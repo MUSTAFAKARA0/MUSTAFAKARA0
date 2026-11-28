@@ -262,3 +262,44 @@ Kanıt: `eval/a/r5/` (map.mjs, secu-*.png, secu-hover.png, L3-*.png, sec/int/mob
 4. Panelde ikinci imza: panel dashboard'a kadastral "ilan parseli" ya da yayın akışı çizgisinin animasyonu; panel puanı 86 → 89.
 5. Mobil hero: re-skin'i 390'da da 2-3 aileyle (düğmesiz, kaydırmaya bağlı) göster.
 6. PAFTA/SAYI/ÖLÇEK bloklarını başlığa yaslayıp boşluğu azalt.
+
+---
+
+# Tur 6 (son tur)
+
+Kanıt: `eval/a/r6/` (r6.mjs, tap.mjs, parcel-*.png, pub-*.png, mhero-*.png + shoot 320-1920, 1440/390 tam sayfa). Taşma 0, JS hatası 0, dış kaynak 0, toplam JS 26,1 KB (3 sayfa), index ≈ 23 KB.
+
+## İddia doğrulaması
+| İddia | Sonuç |
+|---|---|
+| 768 Oynat pencere çubuğundan ayrık | DOĞRU (index-768.png: düğme CTA satırı ile pencereler arasında, çakışma yok). |
+| 1920 marka satırı pencerelerin hemen üstünde | DOĞRU, boşluk kapandı (index-1920.png). 1440'ta satır sağa yaslı, sol kenarı başlık ızgarasına oturmuyor (hafif gevşek). |
+| Parsel haritası klavye/dokunmatik | DOĞRU: Tab ile odaklanır; Enter/Space aria-pressed'i değiştirir ve B ofisi taramalı + kırmızı "Erişim yok" görünür (parcel-enter.png); Space ikinci kez kapatır; 390'da dokunuş çalışır, etiket görünür (parcel-tap390b.png). |
+| Panel yayın çizgisi | DOĞRU: seviye 2'de çizilerek dolar (pub-l2-1500 kısmi -> 3200 tam), seviye 0 ve reduced-motion'da baştan statik tam (pub-l0). <640 px gizli. |
+| Mobil hero 3 skin adımı | Davranış DOĞRU (390, seviye 2: Klasik -> Luxury -> Gece Premium, sonra durur; seviye 0/1/reduced: sabit; yalnız 3 skin yüklenir). Ama görsel etkisi çok zayıf: 390'da arka pencerenin yalnız ~120 px'lik şeridi görünüyor, değişim fark edilmiyor (mhero-l2-8000.png). |
+| PAFTA blokları | Tamam. |
+| 390 / 1440 / tam sayfa | Sorunsuz: ritim sıkı, bölüm akışı çeşitli (sorun/çözüm, sahne, defter, galeri, parsel, adımlar, SSS, form). |
+
+Etkileşim özeti: mobil menü tuzağı/Esc, seviye seçici 0-3 + kalıcılık, reduced-motion -> 0, hikâye adımları, galeri okları, SSS, form hata/başarı, panel tema/iskelet, odak halkası, dokunma hedefi 44 px (küçük hedef 0). Kontrast (sayısal): en düşük metin 5,14:1 (AA; ölçüm yapaylığı olan gradyan düğme/skip hariç).
+
+## Kalan kusurlar (küçük)
+1. Mobil hero re-skin değişimi görünmez denecek kadar küçük (pencere şeridi); ya skin'i öne al ya da mobilde ayrıca gösterme.
+2. 1440 hero marka satırı sol kenarı ızgaraya oturmuyor, "Duraklat" ile arada boşluk.
+3. Panel imzası hâlâ ince (cetvel, çentik, etiket, yayın çizgisi animasyonu); indexe kıyasla az özgün.
+4. İskelet "koyu SaaS" tonu hâlâ tanıdık; imza anları (re-skin, parsel haritası, cetvel/pafta) bunu büyük ölçüde dengeliyor.
+5. Parsel haritası harita metni 10,6 px render, 1440'ta harita bölümün alt kısmında boşluk bırakıyor.
+
+## Tur 6 puanları
+| Ölçüt | Index | Panel |
+|---|---|---|
+| Görsel kalite /20 | 19 | 18 |
+| Marka /15 | 14 | 13 |
+| Özgünlük /15 | 13 | 12 |
+| UX /15 | 14 | 14 |
+| Motion /10 | 9 | 9 |
+| Mobil /10 | 8 | 8 |
+| Performans /10 | 8 | 9 |
+| Erişilebilirlik /5 | 5 | 4 |
+| **Toplam** | **90/100** | **87/100** |
+
+**Genel: 89/100** (T1 74 -> T6 89). Engelleyici yok.

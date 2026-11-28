@@ -89,3 +89,23 @@ Index 88/100 · Panel 86/100 · Genel 87/100
 Engelleyici yok: JS hatasi 0, tasma 0 (320-1920, panel 760/761), dis kaynak 0, ham hex 0, inline style 0, motion.js 18.4 KB, hedef<44px 0 (390/320 her iki sayfa).
 Dogrulananlar: kapak cizimleri sayi bandina oturuyor, kural kesilmiyor (l3-cover.png); bolum III Taslak/Onizleme/Canli uclusu (i1440); hero cizimi buyuk, CTA satirina hizali 1440/1920; panel istatistik: altin grup basliklari, cerceveli "olcek: 14" cipi, elmasli ayirac (p1440-02.png); panel 761-1180 simge rayi, tum baglantilarda aria-label, 55x44 hedefler (panel-1024.png); 760'ta cekmece, Escape kapatir; seviye 3 paralaks degisiyor (6 oge); seviyeler 0-3 kalici, reduce->0; galeri durum satiri "Aile N / 18" butondan ve klavyeden guncelleniyor; form dogrulama/basari calisiyor.
 Kalan: kapak cizimleri kucuk/cekingen; fotograf/zengin gorsel yok (ozgunluk tavani); rayda marka "K" baglantisi 21x44 (genis hedef <44); panel istatistik iki olcekli yapi hala aciklama gerektiriyor; seviye 3 ek etkisi yalniz parallaks+perde; mobilde yayin adimlari ayni ekran goruntusunun kirpimlari.
+
+---
+# Tur 6 (final; kanit: eval/b/r6/; scriptler r6*.mjs)
+
+Index 90/100 · Panel 87/100 · Genel 88.5/100
+
+| Olcut | Max | Index | Panel |
+|---|---|---|---|
+| Gorsel kalite | 20 | 18 | 17 |
+| Marka kimligi | 15 | 14 | 13 |
+| Ozgunluk | 15 | 13 | 12 |
+| UX | 15 | 13 | 13 |
+| Hareket | 10 | 9 | 8 |
+| Mobil | 10 | 9 | 9 |
+| Performans | 10 | 9 | 9 |
+| Erisilebilirlik | 5 | 5 | 5 |
+
+Engelleyici yok. 320/390/768/1024/1440/1920 x (reduce, no-preference) x (index, panel): tasma 0, JS hatasi 0; gizli metin taramasi: yalniz sr-only "KARAYS" logo metni (beklenen); seviye 0 ve JS kapali: gizli 0; seviye 3 (1440/1920): gizli 0; seviye 1 galeri kartlari gorunur oldugunda aciliyor (opaklik 1). Dis kaynak 0, ham hex 0, inline style 0, motion.js 19.5 KB, rayda "K" 71x48.
+Dogrulananlar: hero baskisi hareket acikken gorunur (m2-1440-01), sokak cephesi 8 bina cizimi (FIG. 02), 4 basamak yayin cizimi (FIG. 03), kademeli 4 kat cephe (FIG. 06), kapak cizimleri + alt yazilar, cizimler tam cizilip kaliyor (sss-again), panel istatistik: birim cipleri "adet · 30 gun" + tek cumle ozet; 390 panel arama satiri duzgun (44px); mobil index 12.482 px.
+Kalan: kapak VII kapi cizimi taban cizgisi rakama degiyor; 390'da cizim alt yazilari ~4 px (okunmaz, dekoratif); sticky ust cubuk yari saydam, kaydirirken alttaki baslik/metin sizar (panel 390 ve koyu 1440); 390 hero'da veri cizgileri govde metninin arkasindan geciyor; fotograf/ozgun gorsel yok (yalniz cizim + gercek ekran); panel iki-olcek yapisi hala aciklama gerektiriyor; seviye 3 fark yaratmakla sinirli.

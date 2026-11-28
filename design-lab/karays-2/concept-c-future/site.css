@@ -414,3 +414,6 @@ section[id], div[id='bilgi'] { scroll-margin-top: 72px; }
 
 @media (max-width: 899px) { .nums--row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem var(--s-5); } .hmock .mock { max-width: 360px; } }
 .tilting { transform-style: preserve-3d; -webkit-font-smoothing: subpixel-antialiased; outline: 1px solid transparent; }
+
+/* Satır içi bağlantı: dokunma hedefi ≥ 44 px (değerlendirme tur 5) */
+a.hl { display: inline-flex; align-items: center; min-height: 44px; }

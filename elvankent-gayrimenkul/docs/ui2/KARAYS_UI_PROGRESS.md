@@ -5,7 +5,8 @@
 
 ## Sıradaki adım
 
-UI-02: üç prototipin üretimi (paralel `gan-generator`), ardından bağımsız değerlendirme ve sahibe karşılaştırma.
+**Sahip yön seçimi** (A Obsidian / B Signature / C Future ya da karışım). Seçilmeden UI-03'e geçilmez. Karşılaştırma sayfası
+sahibe gönderildi (özel artifact).
 
 ## Kayıt
 
@@ -24,4 +25,14 @@ UI-02: üç prototipin üretimi (paralel `gan-generator`), ardından bağımsız
 - Gerçek Chromium ile açılan: linear.app, stripe.com, framer.com, vercel.com, apple.com (masaüstü 7, mobil 4 kaydırma noktası +
   hesaplanmış stil verisi). Açılamayan: awwwards.com (bağlantı reddi / 502), godly.website (recent.design'a yönleniyor; o alan izinli
   değil), lapa.ninja (Cloudflare bot doğrulaması — atlatılmadı).
-- Analiz `gan-planner` ajanında (REFERENCES.md).
+- Analiz `gan-planner` ile tamamlandı: `design-lab/karays-2/REFERENCES.md` → [KARAYS_CREATIVE_DIRECTION.md](KARAYS_CREATIVE_DIRECTION.md).
+
+### 28–29.11.2026 · UI-02 · Üç prototip ve bağımsız değerlendirme — tamam (yön seçimi bekleniyor)
+- Üç `gan-generator` ajanı paralel, ayrı klasörlerde: A Obsidian, B Signature, C Future (her biri `index.html` + `panel.html`,
+  belirteçler, hareket motoru 0–3).
+- Üç `gan-evaluator` ajanı (üreticiden bağımsız) 5–6 tur puanladı; her turdan sonra üretici düzeltti. Son: A 90/87, B 90/87,
+  C 91/84 (ana sayfa/panel). Ayrıntı: [KARAYS_VISUAL_QA.md](KARAYS_VISUAL_QA.md).
+- C'nin son turda bulunan panel taşmasını (900–1100 px) orkestratör düzeltti ve ölçtü (0 px); yeniden puanlanmadı.
+- Kesinti: 28.11 akşamı 5 saatlik kullanım sınırı doldu; ajanlar kota yenilenince kaldıkları yerden devam etti, iş kaybı olmadı
+  (ara commit'ler: `82ad849`, `7e7569d`).
+- Canlı siteye, veritabanına, sırlara dokunulmadı.

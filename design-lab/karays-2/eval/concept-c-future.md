@@ -171,3 +171,44 @@ ENGEL yok.
 5. `site.css` 1920: hero kadastro çizimini içerik sütununun sağ hizasına (1440 kapsayıcı) sabitle; şu an geniş kenar boşluğunda yüzüyor görünüyor.
 6. Panel dekorlarının (zaman çizgisi, parsel blokları) `aria-hidden` ve tablo ilişkisini kodda doğrula.
 7. L3 eğim: eğimli karoda `transform-style:preserve-3d` veya `translateZ(0)` ile metin yumuşamasını azalt.
+
+---
+
+# Tur 5 (son)
+
+Kanıt: `eval/c/r5/` (r5.mjs, x.mjs, ov.mjs, i1440/i390/i768/i1920.png, p1024.png, p1440/p390-dark.png, tilt-*.png, hs-*.png, crop/mob.png, crop/tp.png).
+
+## ENGEL: panelde yatay taşma 900-1100 px arasında
+`shoot.mjs` 3/3 çalıştırmada `panel @1024: yatay taşma=83px` (tekrarlanıyor, "yansımayan" değil). `ov.mjs` ile: 1100→45 px, 1024→83, 1000→95, 900→145 px; 1280, 1440, 768 ve altı 0. Neden: `.hd2`, `.sub`, `.vh__row`, `.vt` (Sürüm geçmişi şeridi, `panel.css`) sağ kenarı 1107 px'e uzuyor (viewport 1024). Şerit dört sabit karoyla daralmıyor; 1024'te son iki karo ("Sürüm 11/10") kartların dışına taşıyor (crop/p1024-b.png), ilan tablosunda "Yayında" rozeti kırpılıyor. Düzeltme: `.vh__row` için `grid-template-columns: repeat(auto-fit,minmax(...))` / `min-width:0`, <1100 px'te 2x2.
+
+Diğer ölçümler: index 320/390/768/1024/1440/1920 taşma 0; panel 320/390/768/1440/1920 taşma 0; JS hatası 0, dış istek 0, ham renk yok; JS 20.3 KB (index), 11.5 KB (panel); kontrast AA (en düşük 4.98); menü tuzağı 14/14 ve Escape çalışıyor; 44 px altı hedef yalnız satır içi "Tüm oyun alanı" bağlantısı (329x16, metin bağlantısı).
+
+## Puan
+
+| Ölçüt | Index | Panel |
+|---|---|---|
+| Görsel kalite /20 | 18 | 15 (1024 taşması, kırpılan rozetler) |
+| Marka kimliği /15 | 14 | 14 |
+| Özgünlük /15 | 14 | 13 |
+| UX /15 | 13 | 12 |
+| Hareket /10 | 9 | 8 |
+| Mobil /10 | 9 | 9 |
+| Performans /10 | 9 | 9 |
+| Erişilebilirlik /5 | 5 | 4 |
+| **Toplam /100** | **91** | **84** |
+
+**Genel: 88** (panel taşması giderilirse panel ~88-89).
+
+## Doğrulananlar
+- Mobil index 390/320: 2x2 sayı ızgarası, mini site karosu görünür ve temiz; "5 rol" yetim sorunu bitti. Mobil panel 390 koyu/320 açık: sürüm geçmişi 2x2 pahlı karo olarak düzgün, KPI parsel blokları rakamlardan ayrık, 94 kartı gerçek rakamlarla (74/13/0/0) tam dolu.
+- Panel 1440: durum kartı köşe kesik, "Sürüm geçmişi" şeridi (Taslak 13, Canlı 12, Önceki 11, 10) panele özgü imza olarak işe yarıyor; "örnek sürüm numaraları" etiketli → dürüstlük OK (gerçek ekranda sürüm numarası yok, etiket doğru).
+- 1920: hero çizimi 1440 kapsayıcıya sabit, düzen dengeli.
+- L3 eğimi: matrix3d ≈3°, will-change yalnız eğilirken, bırakınca sıfırlanıyor; kare okunaklı.
+- Header: mesh şeritlerinde 80%/20% eşikleriyle geçiyor; şeritlerde okunaklı, önceki sahne rengi sorunu yok.
+
+## Kalan sorunlar
+1. (ENGEL) Panel 900-1100 px taşma (yukarıda).
+2. 1024'te sürüm geçmişi alt başlığı (`.sub`) satır sonunda taşıyor/kırpılıyor.
+3. Panel sitenin beyaz kart + mono etiket dilini hâlâ büyük ölçüde sürdürüyor (imza yalnız şerit + pahlı köşeler).
+4. "Tüm oyun alanı" satır içi bağlantı ≥44 px hedef değil (WCAG 2.2 AA 24 px'i geçiyor, brif 44 px istiyor).
+5. README bu turda tekrar doğrulanmadı.
