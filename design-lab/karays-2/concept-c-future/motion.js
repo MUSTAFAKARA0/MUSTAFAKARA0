@@ -118,9 +118,10 @@
     el.addEventListener('pointermove', (e) => {
       if (level() < 3 || !fine.matches) return;
       const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.transform = `perspective(900px) rotateX(${(-y * a * 2).toFixed(2)}deg) rotateY(${(x * a * 2).toFixed(2)}deg) translateY(-6px) scale(1.012)`;
+      el.classList.add('tilting');
+      el.style.transform = `perspective(1100px) rotateX(${(-y * a * 1.6).toFixed(1)}deg) rotateY(${(x * a * 1.6).toFixed(1)}deg) translate3d(0,0,0.1px)`;
     });
-    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; el.classList.remove('tilting'); });
   });
 
   /* imleç derinliği (seviye 3): [data-pointer] içindeki [data-depth] katmanları farklı hızda kayar */

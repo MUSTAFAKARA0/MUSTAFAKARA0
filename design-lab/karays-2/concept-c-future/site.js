@@ -20,12 +20,24 @@
   addEventListener('resize', () => innerWidth >= 1040 && sheet.classList.contains('open') && menu(false));
   $('a[href^="#"]').forEach((a) => a.addEventListener('click', () => { if (K && lv() === 0) D.documentElement.style.scrollBehavior = 'auto'; }));
 
-  /* --- Başlık sahne rengi: altındaki sahneye göre açık/koyu --- */
-  const hd = $1('.hd');
-  if ('IntersectionObserver' in window) {
-    const ho = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) hd.dataset.scene = e.target.dataset.scene || 'light'; }), { rootMargin: '-34px 0px ' + (-(innerHeight - 38)) + 'px 0px' });
-    $('.scene[data-scene], footer[data-scene]').forEach((s) => ho.observe(s));
-  }
+  /* --- Başlık sahne rengi: başlığın altındaki sahneye (mesh şeritlerinde konuma) göre --- */
+  const hd = $1('.hd'), secs = $('.scene[data-scene], .mesh, #lead[data-scene]');
+  let hf = 0;
+  const hdrScene = () => {
+    hf = 0;
+    const y = 34; let s = 'light';
+    secs.forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.top > y || r.bottom <= y) return;
+      if (e.classList.contains('mesh')) {
+        const f = (y - r.top) / r.height;
+        s = e.classList.contains('mesh--ld') ? (f > 0.8 ? 'dark' : 'light') : e.classList.contains('mesh--dl') ? (f < 0.2 ? 'dark' : 'light') : 'light';
+      } else s = e.dataset.scene || 'light';
+    });
+    if (hd.dataset.scene !== s) hd.dataset.scene = s;
+  };
+  addEventListener('scroll', () => { if (!hf) hf = requestAnimationFrame(hdrScene); }, { passive: true });
+  hdrScene();
 
   /* --- Gezinme: etkin bölüm --- */
   if ('IntersectionObserver' in window) {

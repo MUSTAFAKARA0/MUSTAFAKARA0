@@ -212,3 +212,53 @@ Kanıt: `eval/a/r4/` (pause.mjs, brand.mjs, sec/int/mob/panel/chips + PNG'ler). 
 4. Özellik defteri / SSS / güvenlik bölümlerine bir ikinci KARAYS imzası (ör. 18 aile sayacının kadastral parsel haritasına dönüşmesi); şu an imza yalnız hero ve panelde.
 5. Galeri -> güvenlik, SSS öncesi boşluk 170 -> ~120 px.
 6. Panel "Beyaz etiket" etiketini tek satıra sığdır ve sidebar logosuyla hizala.
+
+---
+
+# Tur 5
+
+Kanıt: `eval/a/r5/` (map.mjs, secu-*.png, secu-hover.png, L3-*.png, sec/int/mob/panel/chips/pause). shoot 320-1920 + 1440/390: taşma 0, JS hatası 0, dış kaynak 0; JS index+motion ≈ 22,4 KB (toplam 3 sayfa JS 25,6 KB).
+
+## İddia doğrulaması
+| İddia | Sonuç |
+|---|---|
+| Marka satırı + duraklat sahne dışında, 44 px | DOĞRU: 1440 ve 1920'de 7 öğenin tümü 44 px (ölçüm). 1920'de satır tek sıra, 1440'ta temiz. Kusur: 1920'de satır nav'ın hemen altına (y=100) çıkmış, "TASLAK" etiketi satırın altında kopuk kalıyor, satır ile pencereler arası ~130 px boşluk. |
+| 768 | KISMEN: "OYNAT" düğmesi arka pencerenin başlık çubuğunun sağ üst köşesine biniyor (index-768.png, y≈361-404). Yeni kusur. |
+| Çift ellipsis yok <480 | DOĞRU (index-390.png). |
+| Dock ikon + HAREKET 2 | DOĞRU (390 ve panel 320: ikon + sayı, 320'de kırpma yok). |
+| Parsel haritası (güvenlik) | DOĞRU ve en güçlü ikinci imza: A ofisi vurgulu, yollar, RLS anahtarı, ölçeksiz ölçek çubuğu, hover'da B ofisi tarama + "Erişim yok" (secu-hover.png). 390'da yığılmadan okunur. Erişilebilirlik: SVG role="img" + anlamlı aria-label, aynı bilgi sağdaki S1-S4 metninde var; etkileşim yalnız hover (klavye/dokunmatik yok, odaklanabilir parsel 0) ama içerik kaybı yok → kabul. Harita metni 10,6-15,9 px render. |
+| Pafta/Sayı/Ölçek başlık blokları | DOĞRU (L3-13). Biraz süs: başlıkla ayrık, boş alan bırakıyor (başlık bloğu ile 4 adım arası ~90 px). |
+| SSS M.01-M.06 | Tamam, okunur. |
+| --section-y / boşluklar | DOĞRU, ritim artık sıkı ve düzgün (galeri → güvenlik ~130 px). |
+| Panel etiketi tek satır | Beyaz etiket etiketi masaüstünde tek satır; panel 320/390'da düzen temiz, cetvel şeridi. (panel-390.png fade ortasında çekildi, hata değil.) |
+
+## Kalan kusurlar
+1. 768'de Oynat düğmesi pencere çubuğuyla çakışıyor.
+2. 1920 hero: marka satırı ile pencereler arası kopukluk, TASLAK etiketi satır altında yalnız.
+3. Parsel haritası yalnız hover; dokunmatik/klavye için `tabindex` + focus ile aynı "Erişim yok" durumu verilebilir.
+4. Başlık blokları (PAFTA/SAYI/ÖLÇEK) bazı bölümlerde başlıktan kopuk yüzüyor.
+5. Genel iskelet hâlâ koyu SaaS; imza anları (hero re-skin, parsel haritası, cetvel) iyi ama özellik defteri, adımlar ve SSS düzenleri tanıdık.
+6. Gerçek mobil hero hâlâ yalnızca pencere yığını; re-skin ve marka satırı mobilde yok (özgünlük mobilde zayıf).
+
+## Tur 5 puanları
+| Ölçüt | Index | Panel |
+|---|---|---|
+| Görsel kalite /20 | 19 | 18 |
+| Marka /15 | 14 | 13 |
+| Özgünlük /15 | 13 | 12 |
+| UX /15 | 14 | 14 |
+| Motion /10 | 9 | 8 |
+| Mobil /10 | 8 | 8 |
+| Performans /10 | 8 | 9 |
+| Erişilebilirlik /5 | 4 | 4 |
+| **Toplam** | **89/100** | **86/100** |
+
+**Genel: 88/100** (T1 74, T2 79, T3 83, T4 86). Engelleyici yok. 90 altı: panel hareket/imza tek boyutlu, mobil hero'da re-skin yok, 768 ve 1920 hero cilası.
+
+## 90+ için
+1. 768: Oynat/marka satırını pencere çubuğunun üstüne taşı (en az 12 px boşluk) ya da <1100 px'te kontrolü hero metin altına al.
+2. 1920: marka satırını pencerelerin hemen üstüne indir (TASLAK etiketiyle aynı hizada), 130 px boşluğu kapat.
+3. Parsel haritası: parsellere `tabindex="0"` ve `:focus` ile hover durumunu ver; dokunmada tıkla-aç.
+4. Panelde ikinci imza: panel dashboard'a kadastral "ilan parseli" ya da yayın akışı çizgisinin animasyonu; panel puanı 86 → 89.
+5. Mobil hero: re-skin'i 390'da da 2-3 aileyle (düğmesiz, kaydırmaya bağlı) göster.
+6. PAFTA/SAYI/ÖLÇEK bloklarını başlığa yaslayıp boşluğu azalt.

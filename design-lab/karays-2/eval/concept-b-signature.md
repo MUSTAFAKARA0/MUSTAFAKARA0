@@ -69,3 +69,23 @@ Index 87/100 · Panel 85/100 · Genel 86/100
 Engelleyici yok. JS hatasi 0, tasma 0 (320-1920 + 1181/1150/1000), dis kaynak 0, ham hex 0, inline style 0, motion.js 18.2 KB, hedef<44px 0.
 Dogrulananlar: panel 768 ust cubuk tek satir ikonlu (panel-768.png); panel 1920 icerik 388-1804 ortali (panel-1920.png); istatistik iki ayri olcekli grup + aciklama, Portfoy/Populer konumlar 62/32/Talep kaynaklari 7/7 (gercek), dipnot yeniden yazildi; sayfa geneli altin ilerleme cizgisi gorunur (idx-390-*.png); mobil index 12.147 px (15.327'den); bolum kapaklarinda cizgi cizimler + altin kesim isaretleri; galeri sonu "18 / 18 · son aile", sonraki aria-disabled=true ve tiklama etkisiz, sayfa kaymasi yok (gal-end.png); hamburger 1180'de nav, 1150'de hamburger.
 Kalan: katalog kapak cizimi (gal-end.png) yatay kuralin uzerine biniyor; hero/kapak cizimleri gorsel zenginlikte sinirli (fotograf yok), ozgunluk tavani 12/15; seviye 3 perdesi yalniz 1440'ta dogrulandi (<768'de 2'ye sinirli); panel: ayni olcekli cubuk yerine iki olcek aciklamasi dogru ama okuma maliyeti yuksek; panel 1024'te yan menu cekmece (kabul edilebilir).
+
+---
+# Tur 5 (kanit: eval/b/r5/; script eval/b/r5.mjs)
+
+Index 88/100 · Panel 86/100 · Genel 87/100
+
+| Olcut | Max | Index | Panel |
+|---|---|---|---|
+| Gorsel kalite | 20 | 18 | 17 |
+| Marka kimligi | 15 | 14 | 13 |
+| Ozgunluk | 15 | 12 | 12 |
+| UX | 15 | 13 | 13 |
+| Hareket | 10 | 9 | 8 |
+| Mobil | 10 | 9 | 9 |
+| Performans | 10 | 9 | 9 |
+| Erisilebilirlik | 5 | 5 | 5 |
+
+Engelleyici yok: JS hatasi 0, tasma 0 (320-1920, panel 760/761), dis kaynak 0, ham hex 0, inline style 0, motion.js 18.4 KB, hedef<44px 0 (390/320 her iki sayfa).
+Dogrulananlar: kapak cizimleri sayi bandina oturuyor, kural kesilmiyor (l3-cover.png); bolum III Taslak/Onizleme/Canli uclusu (i1440); hero cizimi buyuk, CTA satirina hizali 1440/1920; panel istatistik: altin grup basliklari, cerceveli "olcek: 14" cipi, elmasli ayirac (p1440-02.png); panel 761-1180 simge rayi, tum baglantilarda aria-label, 55x44 hedefler (panel-1024.png); 760'ta cekmece, Escape kapatir; seviye 3 paralaks degisiyor (6 oge); seviyeler 0-3 kalici, reduce->0; galeri durum satiri "Aile N / 18" butondan ve klavyeden guncelleniyor; form dogrulama/basari calisiyor.
+Kalan: kapak cizimleri kucuk/cekingen; fotograf/zengin gorsel yok (ozgunluk tavani); rayda marka "K" baglantisi 21x44 (genis hedef <44); panel istatistik iki olcekli yapi hala aciklama gerektiriyor; seviye 3 ek etkisi yalniz parallaks+perde; mobilde yayin adimlari ayni ekran goruntusunun kirpimlari.

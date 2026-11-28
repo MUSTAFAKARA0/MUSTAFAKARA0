@@ -130,3 +130,44 @@ ENGEL yok. Dürüstlük notu (engel değil): panel Talepler kartı alt satırı 
 5. `site.css` hero: sol sütun artık sayılar + mini site + etiketler ile çok yoğun, ürün penceresi sağda tek başına; mini siteyi pencerenin yanına sabitleyip sayı bloğunu bir satıra indir (hiyerarşi dengesi).
 6. Özgünlük: bento/ mono-etiket + koyu kart dili referans sitelere yakın; bir bölümde (örn. Plan 04 özellikler) tek bir imza düzen kırılması ekle (örn. kadastro parseli şeklinde asimetrik karo sınırları).
 7. 320 px'te index ve panel tam sayfa göz kontrolü yapılmadı (yalnız taşma 0 ölçümü); builder da görmedi, bir tur daha bakın.
+
+---
+
+# Tur 4
+
+Kanıt: `eval/c/r4/` (r4.mjs, x.mjs, i1440/i390/i768/i1920.png, p1440/p390-dark.png, tilt-rest/a/b.png, hs-*.png, crop/hs.png, crop/m390-*.png, crop/m768.png, crop/m320.png).
+
+**Düzeltme (Tur 3 dürüstlük notu geri çekildi):** "14 yeni · 14 açık", Favoriler 74, Tekil ziyaretçi 13, WhatsApp 0, Telefon 0 gerçek ekran görüntüsünde (`before/after-admin-dashboard-d.png`: "İletişim talepleri 14 / 14 yeni · 14 açık", "Etkileşim · son 30 gün") doğrulandı. Tur 3'te işaretlediğim "kaynakta yok" notu yanlıştı; dürüstlük sorunu yok. Ayrıca gerçek panelin günlük grafiği de sonda sıçrama gösteriyor (kaynakta var); yine de günlük seriyi göstermemek güvenli tercih.
+
+Ölçüm: 320/390/768/1024/1440/1920 yatay taşma 0 (index+panel), JS hatası 0, dış istek 0, ham renk yok. JS: motion 8.2 + site 12.1 = 20.3 KB; panel 8.2 + 3.3 = 11.5 KB. Kontrast değişmedi (en düşük 4.98:1). Menü tuzağı 14/14, Escape+odak geri dönüşü çalışıyor, küçük dokunma hedefi yok. Panel `<details>` tablosu 74/13/0/0 dahil.
+
+## Puan (Tur 4)
+
+| Ölçüt | Index | Panel | Kanıt |
+|---|---|---|---|
+| Görsel kalite /20 | 18 | 17 | i1440-00: hero artık dengeli (başlık, tek satır sayılar, mini site ürün penceresine biniyor); 390, 768, 1920 ve 320 sağlam. Kusur: 390/320'de sayı satırında "5 rol" yetim satıra düşüyor, mini site mobilde yok; 1920'de hero çizimi köşede kalıyor. Panel: 94 kartı gerçek rakamlarla dolu (74/13/0/0), 12 ve 14 kartlarında parsel blokları rakamlara çok yaklaşıyor |
+| Marka kimliği /15 | 14 | 13 | "Parsel 01…12" pah kırılmış kadastro karoları (i1440-03/04), Plan 01…08, ADA/PARSEL çizimi, yayın akışı: tutarlı ve KARAYS'a özgü |
+| Özgünlük /15 | 14 | 12 | Pahlı bento kesimi, hero mini site, sticky ADIM n/4 gerçekten ayırt edici; panel hâlâ sitenin kart diline dayanıyor |
+| Kullanıcı deneyimi /15 | 13 | 13 | Form hata/başarı, mini site, filtre, yayın akışı, panel tablo alternatifi ve tek ölçek çubukları sorunsuz |
+| Hareket /10 | 9 | 8 | Header sahne değişimi kaydırırken doğrulandı (hs-*.png): mesh şeritlerinde light→dark ve dark→light geçişi şerit ortasında tetikleniyor, içerikle uyumlu. L3 (8 çekirdek): bento eğimi ≈3° matrix3d, will-change yalnız eğilirken (`transform`), z=3, bırakınca `none`/`auto`'ya dönüyor; eğimli piksellerde metin okunaklı, hafif yumuşama (tilt-a.png), komşuya taşma yok |
+| Mobil /10 | 9 | 9 | 320, 390, 768 sağlam; menü sayfası animasyonlu; tek eksik: mobil hero'da mini site yok ve sayılar sarıyor |
+| Performans /10 | 9 | 9 | Bütçe içi, mobilde ağır efekt yok |
+| Erişilebilirlik /5 | 5 | 4 | Kontrast AA, 3 px odak, tuzak, tablo alternatifi. Panel dekorlarının aria-hidden durumu koddan doğrulanmadı |
+| **Toplam /100** | **91** | **85** | **Genel: 88** (Tur 3: 88 / 85 / 86) |
+
+## Doğrulanan düzeltmeler
+- Header: mesh şeritlerinde ve koyu form kartı üzerinde rAF ile sahne rengini değiştiriyor; Tur 3'teki "önceki sahne rengi" sorunu giderildi. Kalan: şerit alt yarısında kısa süreli kontrast uyuşmazlığı (koyu header açık lilac şerit üzerinde, hs-*.png satır 5).
+- L3 eğim: ~2-3° perspektif, backface-visibility, will-change yalnız eğilirken; metin yumuşaması kabul edilebilir.
+- Panel 94 kartı dengelendi; tek ölçek çubukları; "Parsel" karoları ve pah kırık köşeler tamam.
+
+## Engelleyiciler
+ENGEL yok.
+
+## Kalan düzeltmeler (<90 yalnız panelde)
+1. `panel.css` 12 ve 14 KPI kartları: parsel blokları rakamların sağ kenarına değiyor (p1440: "12" ve "14"); blokları kartın sağ-alt köşesine daha küçük ve rakamdan ayrık yerleştir, "94" kartındaki alt boşluğu (~60 px) daralt.
+2. `panel.css`/`panel.html` özgünlük: panele siteden bağımsız bir imza öğe ekle (ör. Taslak→Canlı zaman çizgisini sürüm geçmişi şeridine genişlet; tablo satırlarında pahlı parsel işaretçisi), sitedeki beyaz kart + mono etiket dilini tekrar etme.
+3. `site.css` mobil hero: sayı satırını 2x2 ızgaraya al (390/320'de "5 rol" yetim kalıyor) ve mini siteyi mobilde ürün penceresinin altına küçük karo olarak göster.
+4. `site.js` header: şerit alt yarısında tema geçişini şerit rengine göre (başlangıç noktasını şerit ortasından alt kenara yakın) yap; kısa süreli kontrast uyuşmazlığını gider.
+5. `site.css` 1920: hero kadastro çizimini içerik sütununun sağ hizasına (1440 kapsayıcı) sabitle; şu an geniş kenar boşluğunda yüzüyor görünüyor.
+6. Panel dekorlarının (zaman çizgisi, parsel blokları) `aria-hidden` ve tablo ilişkisini kodda doğrula.
+7. L3 eğim: eğimli karoda `transform-style:preserve-3d` veya `translateZ(0)` ile metin yumuşamasını azalt.

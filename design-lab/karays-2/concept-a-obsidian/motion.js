@@ -39,7 +39,7 @@
   var dock, dBtn, dPanel, dRow, dNote, NAMES = ['Kapalı', 'Minimal', 'Dengeli', 'Sinematik'];
   function buildDock() {
     dock = d.createElement('div'); dock.className = 'dock';
-    dock.innerHTML = '<button type="button" class="dock__btn" aria-expanded="false" aria-controls="dockp"><span>Hareket</span><b></b></button>' +
+    dock.innerHTML = '<button type="button" class="dock__btn" aria-expanded="false" aria-controls="dockp"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/><circle cx="6" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="8" cy="15" r="2" fill="currentColor"/></svg><span>Hareket</span><b></b></button>' +
       '<div class="dock__panel" id="dockp" hidden role="group" aria-label="Hareket seviyesi"><span class="dock__lbl">Hareket seviyesi</span><div class="dock__row" role="radiogroup" aria-label="Hareket seviyesi"></div><p class="dock__note" aria-live="polite"></p></div>';
     var slot = d.querySelector('[data-dock-slot]'); (slot || d.body).appendChild(dock);
     dBtn = dock.querySelector('.dock__btn'); dPanel = dock.querySelector('.dock__panel');
@@ -66,7 +66,7 @@
   }
   function paintDock() {
     var l = level(), c = cap();
-    dBtn.querySelector('b').innerHTML = '<i class="sh">H</i>' + l + '<em> · ' + NAMES[l] + '</em>'; dBtn.title = dBtn.setAttribute('aria-label', 'Hareket seviyesi: ' + l + ' ' + NAMES[l]) || 'Hareket seviyesi';
+    dBtn.querySelector('b').innerHTML = l + '<em> · ' + NAMES[l] + '</em>'; dBtn.title = dBtn.setAttribute('aria-label', 'Hareket seviyesi: ' + l + ' ' + NAMES[l]) || 'Hareket seviyesi';
     [].forEach.call(dRow.children, function (b) {
       var n = +b.dataset.l; b.setAttribute('aria-checked', n === l); b.tabIndex = n === l ? 0 : -1; b.disabled = n > c;
     });

@@ -356,7 +356,7 @@ html[data-motion="3"] .cover-num{transition:clip-path calc(var(--d-4) * 1.2) var
 .mstate[data-s="2"] img{object-position:50% 30%;filter:none}
 .mstate[data-s="3"] img{object-position:50% 33%;filter:none}
 .mstate[data-s="3"] .frame{aspect-ratio:16/5}
-.mstate[data-s="0"] .frame::after,.mstate[data-s="1"] .frame::after{content:none}
+
 @media (max-width:899px){.mstate .stamp{left:var(--sp-3);top:var(--sp-3);padding:7px 12px;font-size:10px;letter-spacing:.14em}}
 
 /* Tur 4: çizim detayları, baskı işaretleri, görünür ilerleme çizgisi, kısa mobil */
@@ -423,7 +423,7 @@ html[data-motion="0"] .hdr::after{display:block}
 .intro-t .plan-art{height:calc(var(--num) * .82);width:auto;max-width:60%;top:0}
 .cover .plan-art{height:calc(var(--fs-numeral) * .66);width:auto;max-width:62%;top:0}
 .plan-art text{fill:currentColor;stroke:none;font:700 9px var(--font-ui);letter-spacing:.12em}
-html[data-motion="3"] [data-draw] :is(path,line,rect,circle){transition-duration:calc(var(--d-4) * 3.6)}
+html[data-motion="3"] .plan-art :is(path,line,rect,circle){transition-duration:calc(var(--d-4) * 3.6)}
 @media (max-width:899px){
   .intro-t{--num:3.5rem}
   .intro-t .plan-art,.cover .plan-art{height:3rem;width:auto;max-width:55%}
@@ -431,3 +431,40 @@ html[data-motion="3"] [data-draw] :is(path,line,rect,circle){transition-duration
 @media (min-width:900px){
   .hero-art{width:min(33vw,470px);top:56px}
 }
+
+/* Tur 6: büyük çizim dizisi, kaydırmayla tamamlanan çizimler */
+.intro-t .cover-num{min-height:calc(var(--num) * 1.35)}
+.intro-t .plan-art{height:calc(var(--num) * 1.28);width:auto;max-width:62%}
+.cover .cover-num{min-height:calc(var(--fs-numeral) * .98)}
+.cover .plan-art{height:calc(var(--fs-numeral) * .92);width:auto;max-width:72%}
+.plan-art text.cap{font-size:8px;letter-spacing:.14em;fill:var(--c-fg-2)}
+.fig{margin:0 0 var(--sp-6)}
+.fig figcaption{margin-top:var(--sp-2)}
+.wide{width:100%;height:auto;color:var(--c-accent-lg);fill:none;stroke:currentColor;stroke-width:1}
+.wide :is(path,rect,circle,line){vector-effect:non-scaling-stroke}
+.w-street{max-height:230px}
+.fig-stairs{margin-block:0 var(--sp-7)}
+.fig-sky{margin-block:var(--sp-5) 0}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-scrolldraw] :is(path,rect,circle,line){stroke-dasharray:1;stroke-dashoffset:calc(1 - clamp(0, (var(--p,0) * 1.6 - var(--k,0) * .6) * 4, 1))}
+html.js[data-motion="3"] .hero-art svg{transform:translate3d(calc(var(--px,0) * -22px),calc(var(--py,0) * -14px),0);transition:transform .5s var(--ease-out)}
+.hero::before{content:"";position:absolute;inset:var(--header-h) 0 0 0;background-image:linear-gradient(to bottom,color-mix(in srgb,var(--gold-500) 9%,transparent) 1px,transparent 1px);background-size:100% 120px;-webkit-mask-image:linear-gradient(to right,transparent,black 60%);mask-image:linear-gradient(to right,transparent,black 60%);pointer-events:none}
+@media (min-width:900px){.hero-cut{margin-top:var(--sp-6)}.hero-row{margin-top:clamp(24px,3vw,40px)}}
+@media (max-width:899px){
+  .intro-t .cover-num,.cover .cover-num{min-height:0}
+  .intro-t .plan-art,.cover .plan-art{height:3.4rem}
+  .fig{margin-bottom:var(--sp-3)}
+  .fig-sky,.fig-stairs{margin-block:var(--sp-3)}
+  .w-street{max-height:90px}
+}
+/* Mobil yayın aşamaları: renk, ölçek ve çizim farkı */
+.mstate .frame{position:relative}
+.mstate img{transform-origin:var(--o,50% 50%)}
+.mstate[data-s="0"] img{filter:grayscale(1) contrast(.92);transform:scale(1.35);--o:0 100%}
+.mstate[data-s="0"] .frame::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--c-fg) 16%,transparent) 9px 10px)}
+.mstate[data-s="1"] img{filter:sepia(.7) saturate(.7) hue-rotate(-12deg);transform:scale(1.12);--o:50% 0}
+.mstate[data-s="2"] img{filter:none;transform:scale(1.25);--o:0 0}
+.mstate[data-s="3"] img{filter:grayscale(.9) brightness(.92);transform:scale(1.7);--o:62% 30%}
+.mstate[data-s="3"]{box-shadow:12px 12px 0 -1px var(--c-bg-2),12px 12px 0 0 var(--c-rule),24px 24px 0 -1px var(--c-bg-2),24px 24px 0 0 var(--c-rule-soft);margin-right:24px}
+.mstate .stamp i{background:var(--gold-500)}
+.mstate[data-s="2"] .stamp i{background:var(--signal-ok-dk)}
+@media (max-width:899px){html:is([data-motion="2"],[data-motion="3"]) .cover-num{animation:none}}

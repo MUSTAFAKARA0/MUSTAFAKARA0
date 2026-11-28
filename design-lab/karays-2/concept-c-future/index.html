@@ -66,16 +66,15 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
         <a class="btn" href="#bilgi" data-magnetic><span class="btn__label">Bilgi alın</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a>
         <a class="btn-pill" href="#oyun"><i class="plus" aria-hidden="true"></i>Oyun alanını dene</a>
       </div>
+      <dl class="nums nums--row" aria-label="Katalogdaki gerçek sayılar" data-reveal style="--d:5"><div><dd>18</dd><dt>tasarım ailesi</dt></div><div><dd>15</dd><dt>tema</dt></div><div><dd>12</dd><dt>özellik</dt></div><div><dd>5</dd><dt>rol</dt></div></dl>
     </div>
-    <aside class="hero__side" aria-label="Rakamlarla KARAYS" data-reveal style="--d:5">
-      <p class="mono dim">Katalogdaki gerçek sayılar</p>
-      <div class="nums">
-        <div><b>18</b><span>tasarım ailesi</span></div>
-        <div><b>15</b><span>tema</span></div>
-        <div><b>12</b><span>özellik</span></div>
-        <div><b>5</b><span>rol</span></div>
+
+    <div class="stage" data-reveal style="--d:3">
+      <div class="win" data-tilt="3">
+        <div class="win__bar"><i></i><i></i><i></i><span class="mono">Ofis paneli · Dashboard</span></div>
+        <div class="win__v"><img src="../shared/shots/panel-dashboard.webp" width="1400" height="1069" alt="KARAYS ofis paneli dashboard ekranı: aktif ilan, görüntülenme ve talep göstergeleri" fetchpriority="high"></div>
       </div>
-      <div class="hmock" data-reveal style="--d:6">
+            <div class="hmock" data-reveal style="--d:6">
         <p class="mono dim" id="hm-l">Dokunun · markanız seçilsin</p>
         <div class="mock mock--mini" id="hmock" data-th="klasik" data-pal="yesil" data-font="grotesk" role="img" aria-label="Küçük örnek ofis sitesi; seçtiğiniz palete göre renklenir">
           <div class="ms"><div class="ms__head"><b>Örnek Gayrimenkul</b><span class="ms__cta">Bize ulaşın</span></div>
@@ -84,13 +83,6 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
         <div class="hm__sw" role="group" aria-label="Palet seçimi"><button type="button" data-pal="yesil" data-v="yesil" aria-pressed="true" aria-label="Modern Yeşil"></button><button type="button" data-pal="lacivert" data-v="lacivert" aria-pressed="false" aria-label="Kurumsal Lacivert"></button><button type="button" data-pal="altin" data-v="altin" aria-pressed="false" aria-label="Premium Altın"></button><button type="button" data-pal="bej" data-v="bej" aria-pressed="false" aria-label="Sıcak Bej"></button><button type="button" data-pal="civit" data-v="civit" aria-pressed="false" aria-label="Lansman"></button><button type="button" data-pal="gece" data-v="gece" aria-pressed="false" aria-label="Gece"></button></div>
         <a class="mono hl" href="#oyun">Tüm oyun alanı</a>
       </div>
-      <p class="mono dim hero__note2">Gerçek ekran görüntüsü<br>örnek ofis verisi</p>
-    </aside>
-    <div class="stage" data-reveal style="--d:3">
-      <div class="win" data-tilt="3">
-        <div class="win__bar"><i></i><i></i><i></i><span class="mono">Ofis paneli · Dashboard</span></div>
-        <div class="win__v"><img src="../shared/shots/panel-dashboard.webp" width="1400" height="1069" alt="KARAYS ofis paneli dashboard ekranı: aktif ilan, görüntülenme ve talep göstergeleri" fetchpriority="high"></div>
-      </div>
       <div class="float float--pipe" data-depth="36">
         <span class="mono dim">Yayın akışı</span>
         <ul class="pipe"><li>Taslak</li><li>Önizleme</li><li class="on">Canlı</li><li>Önceki sürüm</li></ul>
@@ -98,7 +90,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
       
     </div>
   </div>
-  <p class="hero__note mono hero__note1"><span class="wrap" style="display:block">Gerçek ekran görüntüsü · örnek ofis verisi</span></p>
+  <p class="hero__note mono"><span class="wrap" style="display:block">Gerçek ekran görüntüsü · örnek ofis verisi</span></p>
 </section>
 
 <section class="scene scene--ps" data-scene="light" aria-labelledby="ps-h">
@@ -239,18 +231,18 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
   <div class="wrap">
     <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 04 · 12 özellik</p><h2 class="h2" id="oz-h" data-split>Bir ofisin <span class="dim">ihtiyacı olan her şey.</span></h2></div><p class="lead" data-reveal>Hepsi bugün platformda var; olmayan hiçbir özellik anlatılmıyor.</p></div>
     <div class="bento">
-      <article data-tilt="5" class="bk bk-web" data-reveal><span class="k mono">01 · Web</span><h3>Profesyonel emlak web sitesi</h3><p>Hazır sayfalar: ilanlar, bölgeler, hizmetler, değerleme talebi, blog, iletişim. Kod yazmadan yayına alınır.</p><div class="frame"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" loading="lazy" alt="Klasik Güven ailesiyle hazırlanmış örnek ofis sitesi"></div></article>
-      <article data-tilt="5" class="bk bk-ilan bk--soft" data-reveal style="--d:1"><span class="k mono">02 · İlan</span><h3>İlan yönetimi</h3><p>Adım adım ilan girişi, çoklu fotoğraf, taslak ve onay akışı, satıldı/kiralandı durumu, PDF broşür ve QR kod.</p><ul class="cl"><li>Taslak</li><li>Onay</li><li>Yayında</li><li>Satıldı</li><li>PDF</li><li>QR</li></ul></article>
-      <article data-tilt="5" class="bk bk-talep" data-reveal style="--d:2"><span class="k mono">04 · Talep</span><h3>Talep yönetimi</h3><p>Web sitesinden gelen iletişim, ilan ve değerleme talepleri tek listede; e-posta bildirimi ve durum takibi.</p><ul class="inbox"><li>İlan talebi<em>Yeni</em></li><li>İletişim formu<em>Yeni</em></li><li>Değerleme talebi<em>Yeni</em></li></ul><div class="big2" aria-label="14 talep, örnek veri">14<small>30 günde gelen talep · örnek veri</small></div></article>
-      <article data-tilt="5" class="bk bk-crm bk--line" data-reveal><span class="k mono">03 · CRM</span><h3>CRM ve müşteri yönetimi</h3><p>Müşteri kartları, randevular, koleksiyonlar ve özel paylaşım bağlantıları.</p></article>
-      <article data-tilt="5" class="bk bk-yayin bk--accent" data-reveal style="--d:1"><span class="k mono">06 · Yayın</span><h3>Taslak → önizleme → yayın</h3><p>Tek tıkla yayınlayın; eski sürüme dönülebilir.</p><div class="dots4" aria-hidden="true"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div></article>
-      <article data-tilt="5" class="bk bk-marka" data-reveal><span class="k mono">05 · Marka</span><div style="display:flex;justify-content:space-between;align-items:end;gap:1rem"><div><h3>Marka ve tema</h3><p style="margin-top:.4rem">Hazır renk paletleri, yazı tipi, logo, header ve footer ayarları. Her ofis kendi markasıyla.</p></div><span class="big hl" aria-label="15 tema">15</span></div><div class="sw6" aria-hidden="true"><i data-pal="yesil"></i><i data-pal="lacivert"></i><i data-pal="altin"></i><i data-pal="bej"></i><i data-pal="civit"></i><i data-pal="gece"></i></div></article>
-      <article data-tilt="5" class="bk bk-mobil bk--soft" data-reveal style="--d:2"><span class="k mono">09 · Mobil</span><h3>Mobil uyumlu</h3><p>Site ve yönetim paneli telefonda uygulama gibi çalışır: menü, filtreler, formlar ve fotoğraflar mobile göre tasarlandı.</p><div class="phone"><img src="../shared/shots/panel-mobil.webp" width="390" height="844" loading="lazy" alt="Ofis panelinin telefon ekranı"></div></article>
-      <article data-tilt="5" class="bk bk-olcum bk--line" data-reveal><span class="k mono">10 · Ölçüm</span><h3>Ölçüm</h3><p>İlan görüntülenme, favori, WhatsApp ve telefon tıklamaları ile talep kaynakları; yalnızca gerçek veriler.</p><svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2V60H0z"/><path d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2"/></svg></article>
-      <article data-tilt="5" class="bk bk-alan" data-reveal><span class="k mono">08 · Alan adı</span><h3>Kendi alan adınız</h3><p>Site kendi alan adınızda yayınlanır; DNS adımları panelde gösterilir.</p><div class="dom">ofisiniz.com</div></article>
-      <article data-tilt="5" class="bk bk-seo bk--line" data-reveal style="--d:1"><span class="k mono">07 · SEO</span><h3>SEO</h3><p>Başlıklar, açıklamalar, paylaşım görselleri, site haritası, kanonik adresler.</p><pre class="code" aria-label="Yapılandırılmış veri örneği">{ "@type": <b>"RealEstateAgent"</b> }</pre></article>
-      <article data-tilt="5" class="bk bk-sec bk--ink" data-reveal style="--d:2"><span class="k mono">11 · Güvenlik</span><svg class="lock" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="28" rx="4"/><path d="M20 28v-8a12 12 0 0 1 24 0v8M32 38v8"/></svg><h3>Güvenlik ve yalıtım</h3><p>Her ofisin verisi veritabanı düzeyinde (RLS) ayrı; rol bazlı yetki, iki adımlı doğrulama, işlem kayıtları.</p></article>
-      <article data-tilt="5" class="bk bk-sur bk--soft" data-reveal><span class="k mono">12 · Sürüm</span><h3>Sürüm geçmişi</h3><p>Kim, ne zaman, hangi notla yayınladı görülür ve önceki sürüme dönülür.</p><ul class="vl mono" aria-label="Örnek sürüm listesi"><li><span>Sürüm 13</span><span>Canlı</span></li><li><span>Sürüm 12</span><span>Önceki</span></li><li><span>Sürüm 11</span><span>Önceki</span></li></ul></article>
+      <article data-tilt="5" class="bk bk-web" data-reveal><span class="k mono">Parsel 01 · Web</span><h3>Profesyonel emlak web sitesi</h3><p>Hazır sayfalar: ilanlar, bölgeler, hizmetler, değerleme talebi, blog, iletişim. Kod yazmadan yayına alınır.</p><div class="frame"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" loading="lazy" alt="Klasik Güven ailesiyle hazırlanmış örnek ofis sitesi"></div></article>
+      <article data-tilt="5" class="bk bk-ilan bk--soft" data-reveal style="--d:1"><span class="k mono">Parsel 02 · İlan</span><h3>İlan yönetimi</h3><p>Adım adım ilan girişi, çoklu fotoğraf, taslak ve onay akışı, satıldı/kiralandı durumu, PDF broşür ve QR kod.</p><ul class="cl"><li>Taslak</li><li>Onay</li><li>Yayında</li><li>Satıldı</li><li>PDF</li><li>QR</li></ul></article>
+      <article data-tilt="5" class="bk bk-talep" data-reveal style="--d:2"><span class="k mono">Parsel 04 · Talep</span><h3>Talep yönetimi</h3><p>Web sitesinden gelen iletişim, ilan ve değerleme talepleri tek listede; e-posta bildirimi ve durum takibi.</p><ul class="inbox"><li>İlan talebi<em>Yeni</em></li><li>İletişim formu<em>Yeni</em></li><li>Değerleme talebi<em>Yeni</em></li></ul><div class="big2" aria-label="14 talep, örnek veri">14<small>30 günde gelen talep · örnek veri</small></div></article>
+      <article data-tilt="5" class="bk bk-crm bk--line" data-reveal><span class="k mono">Parsel 03 · CRM</span><h3>CRM ve müşteri yönetimi</h3><p>Müşteri kartları, randevular, koleksiyonlar ve özel paylaşım bağlantıları.</p></article>
+      <article data-tilt="5" class="bk bk-yayin bk--accent" data-reveal style="--d:1"><span class="k mono">Parsel 06 · Yayın</span><h3>Taslak → önizleme → yayın</h3><p>Tek tıkla yayınlayın; eski sürüme dönülebilir.</p><div class="dots4" aria-hidden="true"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div></article>
+      <article data-tilt="5" class="bk bk-marka" data-reveal><span class="k mono">Parsel 05 · Marka</span><div style="display:flex;justify-content:space-between;align-items:end;gap:1rem"><div><h3>Marka ve tema</h3><p style="margin-top:.4rem">Hazır renk paletleri, yazı tipi, logo, header ve footer ayarları. Her ofis kendi markasıyla.</p></div><span class="big hl" aria-label="15 tema">15</span></div><div class="sw6" aria-hidden="true"><i data-pal="yesil"></i><i data-pal="lacivert"></i><i data-pal="altin"></i><i data-pal="bej"></i><i data-pal="civit"></i><i data-pal="gece"></i></div></article>
+      <article data-tilt="5" class="bk bk-mobil bk--soft" data-reveal style="--d:2"><span class="k mono">Parsel 09 · Mobil</span><h3>Mobil uyumlu</h3><p>Site ve yönetim paneli telefonda uygulama gibi çalışır: menü, filtreler, formlar ve fotoğraflar mobile göre tasarlandı.</p><div class="phone"><img src="../shared/shots/panel-mobil.webp" width="390" height="844" loading="lazy" alt="Ofis panelinin telefon ekranı"></div></article>
+      <article data-tilt="5" class="bk bk-olcum bk--line" data-reveal><span class="k mono">Parsel 10 · Ölçüm</span><h3>Ölçüm</h3><p>İlan görüntülenme, favori, WhatsApp ve telefon tıklamaları ile talep kaynakları; yalnızca gerçek veriler.</p><svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2V60H0z"/><path d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2"/></svg></article>
+      <article data-tilt="5" class="bk bk-alan" data-reveal><span class="k mono">Parsel 08 · Alan adı</span><h3>Kendi alan adınız</h3><p>Site kendi alan adınızda yayınlanır; DNS adımları panelde gösterilir.</p><div class="dom">ofisiniz.com</div></article>
+      <article data-tilt="5" class="bk bk-seo bk--line" data-reveal style="--d:1"><span class="k mono">Parsel 07 · SEO</span><h3>SEO</h3><p>Başlıklar, açıklamalar, paylaşım görselleri, site haritası, kanonik adresler.</p><pre class="code" aria-label="Yapılandırılmış veri örneği">{ "@type": <b>"RealEstateAgent"</b> }</pre></article>
+      <article data-tilt="5" class="bk bk-sec bk--ink" data-reveal style="--d:2"><span class="k mono">Parsel 11 · Güvenlik</span><svg class="lock" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="28" rx="4"/><path d="M20 28v-8a12 12 0 0 1 24 0v8M32 38v8"/></svg><h3>Güvenlik ve yalıtım</h3><p>Her ofisin verisi veritabanı düzeyinde (RLS) ayrı; rol bazlı yetki, iki adımlı doğrulama, işlem kayıtları.</p></article>
+      <article data-tilt="5" class="bk bk-sur bk--soft" data-reveal><span class="k mono">Parsel 12 · Sürüm</span><h3>Sürüm geçmişi</h3><p>Kim, ne zaman, hangi notla yayınladı görülür ve önceki sürüme dönülür.</p><ul class="vl mono" aria-label="Örnek sürüm listesi"><li><span>Sürüm 13</span><span>Canlı</span></li><li><span>Sürüm 12</span><span>Önceki</span></li><li><span>Sürüm 11</span><span>Önceki</span></li></ul></article>
       <article data-tilt="5" class="bk bk-num numtile" data-reveal style="--d:1"><span class="k mono">Katalog · yalnız gerçek sayılar</span><div class="row"><div><b data-count="18">18</b><span>aile</span></div><div><b data-count="15">15</b><span>tema</span></div><div><b data-count="12">12</b><span>özellik</span></div><div><b data-count="5">5</b><span>rol</span></div><div><b>4+4</b><span>adım</span></div></div></article>
     </div>
   </div>

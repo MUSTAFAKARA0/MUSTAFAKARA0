@@ -198,3 +198,20 @@ html:not([data-motion="0"]) .p-live-in .p-seg i{animation:segin .5s var(--ease-o
 .p-side::after{content:"";position:absolute;right:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(180deg,var(--line-strong) 0 1px,transparent 1px 16px)}
 .p-side{position:fixed}
 @media (min-width:1024px){.p-side{position:sticky}}
+
+.p-wl{white-space:nowrap;letter-spacing:.04em;margin-top:2px;flex-basis:100%;padding-left:56px}
+@media (max-width:420px){.p-topact .dock__btn span,.p-topact .dock__btn em{display:none}.p-topact .dock__btn{padding:0 8px}}
+.p-wl{padding-left:0!important;letter-spacing:.02em!important;font-size:.7rem}
+
+/* yayın çizgisi: Taslak → Önizleme → Canlı çizilir */
+.p-flow__fill{position:absolute;left:0;top:0;width:50%;height:2px;background:var(--ok);transform-origin:left;z-index:1}
+html:not([data-motion="0"]) .p-live-in .p-flow__fill{animation:fillline 1.4s var(--ease-io) .3s both}
+@keyframes fillline{from{transform:scaleX(0)}}
+@media (max-width:639px){.p-flow__fill{display:none}}
+.p-fs.is-past i{background:var(--ok);border-color:var(--ok)}
+.p-fs.is-past{border-top-color:var(--ok)}
+html:not([data-motion="0"]) .p-live-in .p-fs.is-past i{animation:nodein .4s var(--ease-spring) both}
+html:not([data-motion="0"]) .p-live-in .p-fs.is-past:nth-of-type(1) i{animation-delay:.3s}
+html:not([data-motion="0"]) .p-live-in .p-fs.is-past:nth-of-type(2) i{animation-delay:.9s}
+@keyframes nodein{from{transform:scale(0)}}
+.p-fs.is-past b{color:var(--fg-2)}

@@ -88,9 +88,17 @@
 
   /* ---- Görünür olunca aç ---- */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
-    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); if (e.target.dataset.count) count(e.target); } });
+    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); (e.target._proxy || []).forEach((x) => x.classList.add('is-in')); io.unobserve(e.target); if (e.target.dataset.count) count(e.target); } });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }) : null;
-  $$('[data-reveal],[data-split],[data-draw],[data-count],.cover,.intro-t').forEach((el) => { if (io) io.observe(el); else el.classList.add('is-in'); });
+  /* Kırpılmış (clip-path) öğeler gözlemciyi tetiklemez: üst öğeyi gözleyip maskeyi onun adına aç */
+  $$('[data-reveal],[data-split],[data-draw],[data-count],.cover,.intro-t').forEach((el) => {
+    if (!io) { el.classList.add('is-in'); return; }
+    if (el.dataset.reveal === 'mask' || el.dataset.reveal === 'wipe') {
+      const par = el.parentElement;
+      (par._proxy = par._proxy || []).push(el);
+      io.observe(par);
+    } else io.observe(el);
+  });
   function count(el) {
     const to = +el.dataset.count;
     if (level < 1) { el.textContent = String(to); return; }
@@ -102,6 +110,11 @@
   /* ---- Üst bilgi durumu, paralaks, perde (rAF ile sınırlı) ---- */
   const hdr = $('.hdr');
   const par = $$('[data-parallax]'), cur = $$('[data-curtain]');
+  const sd = $$('[data-scrolldraw]');
+  sd.forEach((s) => {
+    const it = $$('path,rect,circle,line', s);
+    it.forEach((e, i) => e.style.setProperty('--k', (i / Math.max(1, it.length - 1)).toFixed(3)));
+  });
   let tick = false;
   function frame() {
     tick = false;
@@ -109,6 +122,16 @@
       hdr.classList.toggle('scrolled', window.scrollY > 40);
       const mx = document.documentElement.scrollHeight - window.innerHeight;
       hdr.style.setProperty('--prog', mx > 0 ? (window.scrollY / mx).toFixed(4) : '0');
+    }
+    if (level >= 2) {
+      const h0 = window.innerHeight;
+      sd.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (el._done) return;
+        const pr = r.bottom < 0 ? 1 : Math.min(1, Math.max(0, (h0 * 0.95 - r.top) / (h0 * 0.62)));
+        if (pr >= 1) el._done = true;
+        el.style.setProperty('--p', pr.toFixed(3));
+      });
     }
     if (level < 3) return;
     const vh = window.innerHeight;
@@ -124,6 +147,8 @@
   $$('[data-spot]').forEach((s) => s.addEventListener('pointermove', (e) => {
     if (level < 3) return; const r = s.getBoundingClientRect();
     s.style.setProperty('--mx', (e.clientX - r.left) + 'px'); s.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    s.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    s.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
   }, { passive: true }));
   $$('[data-magnet]').forEach((m) => {
     m.addEventListener('pointermove', (e) => { if (level < 3) return; const r = m.getBoundingClientRect(); m.style.transform = 'translate(' + ((e.clientX - r.left - r.width / 2) * .18).toFixed(1) + 'px,' + ((e.clientY - r.top - r.height / 2) * .28).toFixed(1) + 'px)'; });

@@ -27,3 +27,10 @@ Form gönderimi kapalı (doğrulama + başarı/hata gösterilir). Panel toplamla
 - Panel üst çubuğu 1000 px altında yalnız simge gösterir; 1560 px üstünde içerik ortalanır.
 - Mobil (390) sayfa uzunluğu ~15.300 px'ten ~12.000 px'e indirildi (sıkı dikey ritim, küçük numaralar, satır içi adım başlıkları).
 - Galeri: son aileye gelince ileri düğmesi `aria-disabled`, sayaç "18 / 18 · son aile" olarak duyurulur.
+
+## Tur 6 notları
+- Büyük çizim dizisi: sokak cephesi (rakamlar şeridi), dört basamaklı kesit (yayın akışı), kademeli kat cephesi (kurulum). Üçü de kaydırmayla tamamlanır (seviye 2-3; bir kez tamamlanınca kalır; seviye 0-1'de ve JS yoksa tam görünür). Bölüm kapaklarındaki çizimler seriyi tamamlar.
+- Seviye 3 ek etkisi: kapak çizimleri yavaş çizilir, kahraman çizimi imleçle ters yönde kayar (≥768 px).
+- Mobil yayın aşamaları: her adım ayrı ölçek, ton ve kırpımla (taslak: gri + tarama, önizleme: sepya, canlı: renkli, önceki sürüm: yakın kırpım + katmanlı).
+- Panel istatistikleri doğal birimleriyle (adet · 30 gün) ve birer cümlelik özetle.
+- Not: `clip-path` ile gizlenen öğeler IntersectionObserver'ı tetiklemediği için maskeli öğeler üst öğeleri üzerinden açılır.

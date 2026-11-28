@@ -61,7 +61,7 @@
   /* boşluk, yarıçap, çentik */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --sp-7: 48px; --sp-8: 72px; --sp-9: 112px; --sp-10: 168px;
-  --section-y: clamp(64px, 8vw, 112px);
+  --section-y: clamp(52px, 4.6vw, 68px);
   --gutter: clamp(20px, 4vw, 56px);
   --maxw: 1320px;
   --radius: 3px;

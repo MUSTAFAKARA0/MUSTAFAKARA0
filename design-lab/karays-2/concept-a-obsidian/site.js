@@ -95,13 +95,20 @@
     bname.textContent = bchips[i].textContent;
   }
   bchips.forEach(function (b, n) { b.addEventListener('click', function () { skin(n, true); }); });
+  /* parsel haritası: odak / dokunma */
+  $$('.parcel[data-parcel]').forEach(function (g) {
+    function tog() { var on = g.classList.toggle('is-on'); g.setAttribute('aria-pressed', on); g.setAttribute('aria-label', 'Ofis ' + g.dataset.parcel + ': başka ofis' + (on ? '. Erişim yok: bu ofisin verisi sizin ofisinizden okunamaz.' : '. Dokunun: erişim durumunu göster')); }
+    g.addEventListener('click', tog);
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+  });
+  var MAXSKIN = innerWidth < 768 ? 2 : skins.length - 1, STEP = innerWidth < 768 ? 2100 : 2600;
   var ctl = $('[data-skinctl]'), playing = false;
-  function label() { ctl.textContent = playing ? 'Duraklat' : (cur2 >= skins.length - 1 ? 'Yeniden oynat' : 'Oynat'); ctl.setAttribute('aria-pressed', playing); }
-  function tick() { clearTimeout(auto); if (!playing) return; if (cur2 >= skins.length - 1) { playing = false; label(); return; }
-    auto = setTimeout(function () { if (!playing) return; if (KM.level() < 2) { playing = false; label(); return; } skin(cur2 + 1); tick(); }, 2600); }
-  ctl.addEventListener('click', function () { if (playing) { playing = false; clearTimeout(auto); } else { if (cur2 >= skins.length - 1) skin(0); playing = true; tick(); } label(); });
+  function label() { ctl.textContent = playing ? 'Duraklat' : (cur2 >= MAXSKIN ? 'Yeniden oynat' : 'Oynat'); ctl.setAttribute('aria-pressed', playing); }
+  function tick() { clearTimeout(auto); if (!playing) return; if (cur2 >= MAXSKIN) { playing = false; label(); return; }
+    auto = setTimeout(function () { if (!playing) return; if (KM.level() < 2) { playing = false; label(); return; } skin(cur2 + 1); tick(); }, STEP); }
+  ctl.addEventListener('click', function () { if (playing) { playing = false; clearTimeout(auto); } else { if (cur2 >= MAXSKIN) skin(0); playing = true; tick(); } label(); });
   bchips.forEach(function (b) { b.addEventListener('click', function () { playing = false; label(); }); });
-  if (skins.length && KM.level() >= 2 && innerWidth >= 768) setTimeout(function () { playing = true; label(); tick(); }, 2200); else label();
+  if (skins.length && KM.level() >= 2) setTimeout(function () { playing = true; label(); tick(); }, 2200); else label();
 
   /* ---- özellik defteri: dokunmatikte merkez satırı vurgula ---- */
   var feats = $$('.feat');
