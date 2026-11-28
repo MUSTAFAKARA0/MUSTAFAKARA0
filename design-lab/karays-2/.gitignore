@@ -1,0 +1,5 @@
+# Ekran görüntüleri yeniden üretilebilir (tools/shoot.mjs); depoda yalnız seçilmiş karşılaştırma görselleri tutulur.
+concept-*/shots/
+eval/**/*.png
+eval/**/*.jpg
+eval/**/*.mjs

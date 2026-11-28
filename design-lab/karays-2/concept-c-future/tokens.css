@@ -1,0 +1,148 @@
+/* KARAYS Future · tasarım belirteçleri. Ham renkler yalnız burada. Bileşen CSS'i yalnız var(--…) kullanır. */
+@import url('../shared/fonts/fonts.css');
+
+:root {
+  /* ham palet (Atlas/Aurora'dan, AA için ayarlı) */
+  --raw-ink: #0f172a;
+  --raw-night: #111023;
+  --raw-night-2: #1a1838;
+  --raw-night-3: #241f4a;
+  --raw-night-line: #3a3470;
+  --raw-mist: #f8fafc;
+  --raw-mist-2: #eef3fa;
+  --raw-mist-line: #d5e1f0;
+  --raw-white: #ffffff;
+  --raw-violet-600: #5b3fd1;
+  --raw-violet-400: #a58bff;
+  --raw-blue-600: #2563eb;
+  --raw-blue-300: #8fb0ff;
+  --raw-teal-700: #0b7a70;
+  --raw-teal-400: #49c6b8;
+  --raw-slate-600: #475569;
+  --raw-slate-500: #586679;
+  --raw-lilac-100: #f0edff;
+  --raw-lilac-300: #bdb7e2;
+  --raw-amber-700: #8a5a00;
+  --raw-amber-300: #f3c871;
+  --raw-red-700: #b42323;
+  --raw-red-300: #ff9b9b;
+
+  /* tipografi */
+  --font-display: 'Space Grotesk Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --fs-hero: clamp(2.75rem, 1.2rem + 7.4vw, 7.25rem);
+  --fs-h2: clamp(2.1rem, 1.2rem + 3.6vw, 4.5rem);
+  --fs-h3: clamp(1.25rem, 1.05rem + .8vw, 1.75rem);
+  --fs-lead: clamp(1.05rem, 1rem + .35vw, 1.3rem);
+  --fs-body: 1rem;
+  --fs-small: .875rem;
+  --fs-mono: .75rem;
+  --track-display: -.045em;
+  --track-h2: -.04em;
+  --lh-display: .96;
+
+  /* boşluk */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem; --s-9: 7rem; --s-10: 10rem;
+  --gap-bento: .75rem;
+  --wrap: 1360px;
+  --gutter: clamp(1.1rem, 4vw, 3rem);
+
+  /* yarıçap: karışık dil (bloklar 20, düğme 12 + pill) */
+  --r-block: 1.25rem;
+  --r-btn: .75rem;
+  --r-pill: 999px;
+  --r-sm: .5rem;
+
+  /* hareket */
+  --dur-1: 140ms; --dur-2: 260ms; --dur-3: 480ms; --dur-4: 900ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+
+  /* anlamsal (açık sahne) */
+  --bg: var(--raw-mist);
+  --bg-2: var(--raw-mist-2);
+  --surface: var(--raw-white);
+  --surface-2: var(--raw-mist-2);
+  --ink: var(--raw-ink);
+  --ink-2: var(--raw-slate-600);
+  --ink-3: var(--raw-slate-500);
+  --line: var(--raw-mist-line);
+  --accent: var(--raw-violet-600);
+  --accent-2: var(--raw-blue-600);
+  --accent-soft: var(--raw-lilac-100);
+  --live: var(--raw-teal-700);
+  --warn: var(--raw-amber-700);
+  --danger: var(--raw-red-700);
+  --btn-bg: var(--raw-violet-600);
+  --btn-fg: var(--raw-white);
+  --btn-tile: var(--raw-ink);
+  --btn-tile-fg: var(--raw-white);
+  --focus: var(--raw-blue-600);
+  --shadow-1: 0 1px 0 var(--raw-mist-line);
+  --shadow-lift: 0 18px 40px -18px color-mix(in srgb, var(--raw-violet-600) 45%, transparent);
+  --glow: color-mix(in srgb, var(--raw-violet-600) 22%, transparent);
+  color-scheme: light;
+}
+
+/* koyu sahne / koyu tema */
+[data-scene='dark'], html[data-theme='dark'] {
+  --bg: var(--raw-night);
+  --bg-2: var(--raw-night-2);
+  --surface: var(--raw-night-2);
+  --surface-2: var(--raw-night-3);
+  --ink: var(--raw-lilac-100);
+  --ink-2: var(--raw-lilac-300);
+  --ink-3: var(--raw-lilac-300);
+  --line: var(--raw-night-line);
+  --accent: var(--raw-violet-400);
+  --accent-2: var(--raw-blue-300);
+  --accent-soft: var(--raw-night-3);
+  --live: var(--raw-teal-400);
+  --warn: var(--raw-amber-300);
+  --danger: var(--raw-red-300);
+  --btn-bg: var(--raw-violet-400);
+  --btn-fg: var(--raw-night);
+  --btn-tile: var(--raw-lilac-100);
+  --btn-tile-fg: var(--raw-night);
+  --focus: var(--raw-teal-400);
+  --shadow-1: 0 1px 0 var(--raw-night-line);
+  --shadow-lift: 0 18px 40px -18px color-mix(in srgb, var(--raw-violet-400) 55%, transparent);
+  --glow: color-mix(in srgb, var(--raw-violet-400) 28%, transparent);
+  color-scheme: dark;
+}
+/* açık sahne, koyu temanın içinde (panel) kendini korumaz; yalnız index'te kullanılır */
+[data-scene='light'] {
+  --bg: var(--raw-mist); --bg-2: var(--raw-mist-2); --surface: var(--raw-white); --surface-2: var(--raw-mist-2);
+  --ink: var(--raw-ink); --ink-2: var(--raw-slate-600); --ink-3: var(--raw-slate-500); --line: var(--raw-mist-line);
+  --accent: var(--raw-violet-600); --accent-2: var(--raw-blue-600); --accent-soft: var(--raw-lilac-100); --live: var(--raw-teal-700);
+  --warn: var(--raw-amber-700); --danger: var(--raw-red-700); --btn-bg: var(--raw-violet-600); --btn-fg: var(--raw-white);
+  --btn-tile: var(--raw-ink); --btn-tile-fg: var(--raw-white); --focus: var(--raw-blue-600); color-scheme: light;
+}
+
+/* ---- Oyun alanı: mini ofis sitesi paletleri (gerçek palet adları; renkler yaklaşık önizleme) ---- */
+[data-pal='yesil'] { --m-bg: #f7f5ef; --m-surf: #ffffff; --m-ink: #14231d; --m-ink2: #4a5a52; --m-pri: #0f4a3a; --m-on: #ffffff; --m-acc: #b9803a; --m-line: #dcd7c8; }
+[data-pal='lacivert'] { --m-bg: #f4f6fb; --m-surf: #ffffff; --m-ink: #101a33; --m-ink2: #4a5670; --m-pri: #1d3a7a; --m-on: #ffffff; --m-acc: #c9a21c; --m-line: #d6dcec; }
+[data-pal='altin'] { --m-bg: #faf6ec; --m-surf: #fffdf7; --m-ink: #1d1a12; --m-ink2: #5a5340; --m-pri: #8a6a1f; --m-on: #ffffff; --m-acc: #1d1a12; --m-line: #e6dcc0; }
+[data-pal='bej'] { --m-bg: #f3ece2; --m-surf: #fbf7f0; --m-ink: #2c241c; --m-ink2: #62564a; --m-pri: #8a4f2a; --m-on: #ffffff; --m-acc: #5d6b4a; --m-line: #dccfbd; }
+[data-pal='civit'] { --m-bg: #f5f4ff; --m-surf: #ffffff; --m-ink: #1a1740; --m-ink2: #55527e; --m-pri: #3b34b8; --m-on: #ffffff; --m-acc: #d4553f; --m-line: #dcd9f5; }
+[data-pal='gece'] { --m-bg: #14131f; --m-surf: #1f1d30; --m-ink: #f2efe8; --m-ink2: #b9b4c9; --m-pri: #d6b96a; --m-on: #14131f; --m-acc: #8b7cf0; --m-line: #35314f; }
+
+[data-th='klasik'] { --m-r: 16px; --m-rb: 12px; --m-hw: 500; --m-card-border: 0; --m-upper: none; }
+[data-th='yalin'] { --m-r: 2px; --m-rb: 2px; --m-hw: 400; --m-card-border: 1px; --m-upper: none; }
+[data-th='dergi'] { --m-r: 0px; --m-rb: 0px; --m-hw: 300; --m-card-border: 0; --m-upper: uppercase; }
+[data-th='plaza'] { --m-r: 6px; --m-rb: 4px; --m-hw: 700; --m-card-border: 1px; --m-upper: none; }
+[data-th='miras'] { --m-r: 60px 60px 6px 6px; --m-rb: 999px; --m-hw: 500; --m-card-border: 1px; --m-upper: none; }
+
+[data-font='grotesk'] { --m-font: 'Space Grotesk Variable', sans-serif; --m-track: -.035em; }
+[data-font='playfair'] { --m-font: 'Playfair Display Variable', serif; --m-track: -.01em; }
+[data-font='manrope'] { --m-font: 'Manrope Variable', sans-serif; --m-track: -.03em; }
+[data-font='cormorant'] { --m-font: 'Cormorant Garamond Variable', serif; --m-track: -.015em; }
+
+/* sahne zeminleri için gradyan-mesh belirteçleri */
+:root {
+  --mesh-a: color-mix(in srgb, var(--raw-violet-400) 70%, transparent);
+  --mesh-b: color-mix(in srgb, var(--raw-teal-400) 55%, transparent);
+  --mesh-c: color-mix(in srgb, var(--raw-blue-600) 55%, transparent);
+}

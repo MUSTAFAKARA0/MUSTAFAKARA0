@@ -1,0 +1,86 @@
+/* Ortak taban: sıfırlama, tipografi, düğme dili, hareket seviyesi seçici, sahne perdesi. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 16px)}
+html[data-motion="0"]{scroll-behavior:auto}
+body{margin:0;background:var(--c-bg);color:var(--c-fg);font-family:var(--font-ui);font-size:var(--fs-3);line-height:var(--lh-body);font-weight:450;overflow-x:clip;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+h1,h2,h3,h4,p,ul,ol,figure,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--c-focus);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:var(--sp-4);top:-80px;z-index:var(--z-curtain);background:var(--forest-950);color:var(--cream-50);padding:var(--sp-3) var(--sp-5);text-decoration:none;transition:top var(--d-1)}
+.skip:focus{top:var(--sp-3)}
+.display{font-family:var(--font-display);font-weight:400;letter-spacing:var(--tracking-display);line-height:var(--lh-tight);font-optical-sizing:auto}
+.display em,.it{font-style:italic;font-weight:400}
+.eyebrow{font-size:var(--fs-0);letter-spacing:var(--tracking-caps);text-transform:uppercase;font-weight:700;color:var(--c-accent)}
+.folio{font-feature-settings:"tnum";letter-spacing:.12em;font-size:var(--fs-0);font-weight:700;text-transform:uppercase;color:var(--c-fg-2)}
+.lede{font-size:clamp(1.0625rem,.95rem + .5vw,1.3125rem);line-height:1.6;color:var(--c-fg-2);max-width:var(--measure)}
+.wrap{max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter)}
+
+/* Düğmeler: oyma plaka + animasyonlu alt çizgi kuralı */
+.plate{position:relative;display:inline-flex;align-items:center;gap:var(--sp-4);min-height:52px;padding:0 var(--sp-6);background:var(--c-plate-bg);color:var(--c-plate-fg);border:var(--hair) solid var(--c-plate-line);border-radius:var(--r-0);font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;isolation:isolate;overflow:hidden;box-shadow:inset 0 0 0 4px var(--c-plate-bg),inset 0 0 0 5px color-mix(in srgb,var(--c-plate-fg) 45%,transparent);transition:box-shadow var(--d-2) var(--ease-out)}
+.plate::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--c-plate-fg) 14%,var(--c-plate-bg));transform:scaleY(0);transform-origin:bottom;transition:transform var(--d-2) var(--ease-out)}
+.plate:hover,.plate:focus-visible{box-shadow:inset 0 0 0 2px var(--c-plate-bg),inset 0 0 0 3px color-mix(in srgb,var(--c-plate-fg) 70%,transparent)}
+.plate:hover::before,.plate:focus-visible::before{transform:scaleY(1)}
+.plate svg{width:18px;height:10px;transition:transform var(--d-2) var(--ease-out)}
+.plate:hover svg{transform:translateX(5px)}
+.plate[disabled]{opacity:.6;cursor:not-allowed}
+.rule-link{position:relative;display:inline-flex;align-items:center;gap:var(--sp-3);min-height:44px;font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--c-fg);background:none;border:0;padding:0}
+.rule-link::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:1px;background:var(--c-accent-lg);transform-origin:left;transition:transform var(--d-3) var(--ease-out)}
+.rule-link:hover::after,.rule-link:focus-visible::after{animation:rule-redraw var(--d-3) var(--ease-out)}
+.rule-link svg{width:18px;height:10px;transition:transform var(--d-2) var(--ease-out)}
+.rule-link:hover svg{transform:translateX(5px)}
+@keyframes rule-redraw{0%{transform:scaleX(1);transform-origin:right}45%{transform:scaleX(0);transform-origin:right}46%{transform:scaleX(0);transform-origin:left}100%{transform:scaleX(1);transform-origin:left}}
+
+/* Baskı çerçevesi (sanat baskısı): paspartu + altın ince çizgi */
+.print{margin:0;background:var(--c-surface);padding:clamp(10px,1.6vw,24px);border:var(--hair) solid var(--c-rule);position:relative}
+.print .frame{overflow:hidden;background:var(--c-bg-2);line-height:0}
+.print img{width:100%;height:auto}
+.print figcaption{display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;padding-top:var(--sp-3);font-size:var(--fs-0);line-height:1.5;letter-spacing:.06em;color:var(--c-fg-2)}
+.print figcaption b{color:var(--c-fg);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+/* Koyu sahnelerde paspartu taş rengi */
+.scene-forest .print,.scene-moss .print{background:var(--stone-200);--c-fg:var(--ink);--c-fg-2:var(--ink-2);--c-rule:var(--gold-500)}
+
+/* Giriş hareketleri: gizleme yalnız .js + seviye >= 1 iken */
+.js:not([data-motion="0"]) [data-reveal]:not(.is-in){opacity:0}
+[data-reveal]{transition:opacity var(--d-3) var(--ease-out),transform var(--d-3) var(--ease-out),clip-path var(--d-4) var(--ease-inout)}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-reveal="up"]:not(.is-in){transform:translateY(32px)}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-reveal="mask"]:not(.is-in){opacity:1;clip-path:inset(0 0 100% 0)}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-reveal="mask"]:not(.is-in) img{transform:scale(1.14)}
+[data-reveal="mask"] img{transition:transform calc(var(--d-4) * 1.4) var(--ease-out)}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-reveal="wipe"]:not(.is-in){opacity:1;clip-path:inset(0 100% 0 0)}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em .04em .1em;margin:-.14em -.04em -.1em}
+.w>i{display:inline-block;font-style:inherit}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-split]:not(.is-in) .w>i{transform:translateY(112%)}
+[data-split] .w>i{transition:transform var(--d-4) var(--ease-out);transition-delay:calc(var(--i,0) * 60ms * var(--mo))}
+html.js:is([data-motion="2"],[data-motion="3"]) [data-draw]:not(.is-in) path,html.js:is([data-motion="2"],[data-motion="3"]) [data-draw]:not(.is-in) line,html.js:is([data-motion="2"],[data-motion="3"]) [data-draw]:not(.is-in) rect,html.js:is([data-motion="2"],[data-motion="3"]) [data-draw]:not(.is-in) circle{stroke-dashoffset:1}
+[data-draw] :is(path,line,rect,circle){stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset calc(var(--d-4) * 2.2) var(--ease-inout);transition-delay:calc(var(--i,0) * 40ms * var(--mo))}
+
+/* Hareket seviyesi seçici: başlık / yan menü içine yerleşik, içeriği asla kapatmaz */
+.mctl{position:relative;font-size:var(--fs-1)}
+.mctl-t{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);background:none;color:var(--c-fg);border:var(--hair) solid var(--c-rule);border-radius:var(--r-0);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:var(--fs-0)}
+.mctl-t b{color:var(--c-accent);font-size:var(--fs-2);min-width:1ch}
+.mctl-t svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.2}
+.mctl-p{position:absolute;right:0;width:min(300px,calc(100vw - 32px));background:var(--forest-950);color:var(--cream-50);border:var(--hair) solid var(--gold-500);padding:var(--sp-4);display:none;z-index:var(--z-ctl)}
+.mctl[data-drop="down"] .mctl-p{top:calc(100% + 8px)}
+.mctl[data-drop="up"] .mctl-p{bottom:calc(100% + 8px);left:0;right:auto}
+.mctl.open .mctl-p{display:block}
+.mctl-p p{font-size:var(--fs-0);line-height:1.5;color:var(--mist);margin-bottom:var(--sp-3)}
+.mctl-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2)}
+.mctl-row button{min-height:44px;background:none;border:var(--hair) solid color-mix(in srgb,var(--cream-50) 30%,transparent);color:var(--cream-50);font-weight:700;border-radius:var(--r-0)}
+.mctl-row button[aria-pressed="true"]{background:var(--gold-500);color:var(--forest-950);border-color:var(--gold-500)}
+.mctl-row button[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+.mctl-names{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2);margin-top:var(--sp-2);font-size:10px;letter-spacing:.06em;color:var(--mist);text-align:center;text-transform:uppercase}
+@media (max-width:899px){.nav .mctl{width:100%}.nav .mctl-t{width:100%;justify-content:space-between;min-height:52px}.nav .mctl-p{position:static;width:100%;margin-top:var(--sp-2)}}
+
+/* Sahne perdesi (sayfa geçişi) */
+.curtain{position:fixed;inset:0;z-index:var(--z-curtain);background:var(--forest-950);display:grid;place-items:center;clip-path:inset(100% 0 0 0);pointer-events:none;transition:clip-path var(--d-3) var(--ease-inout)}
+.curtain.on{clip-path:inset(0);pointer-events:auto}
+.curtain span{font-family:var(--font-display);font-size:var(--fs-6);letter-spacing:.3em;color:var(--gold-500);padding-left:.3em}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.brand-mark{font-family:var(--font-display);font-size:1.75rem;letter-spacing:.28em;font-weight:500;padding-left:.28em;line-height:1}
+.brand-ver{font-family:var(--font-display);font-style:italic;font-size:1.25rem;color:var(--c-accent)}
