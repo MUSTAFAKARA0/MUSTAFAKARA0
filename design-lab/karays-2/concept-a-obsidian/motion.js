@@ -66,7 +66,7 @@
   }
   function paintDock() {
     var l = level(), c = cap();
-    dBtn.querySelector('b').innerHTML = l + '<em> · ' + NAMES[l] + '</em>';
+    dBtn.querySelector('b').innerHTML = '<i class="sh">H</i>' + l + '<em> · ' + NAMES[l] + '</em>'; dBtn.title = dBtn.setAttribute('aria-label', 'Hareket seviyesi: ' + l + ' ' + NAMES[l]) || 'Hareket seviyesi';
     [].forEach.call(dRow.children, function (b) {
       var n = +b.dataset.l; b.setAttribute('aria-checked', n === l); b.tabIndex = n === l ? 0 : -1; b.disabled = n > c;
     });

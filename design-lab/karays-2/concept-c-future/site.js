@@ -36,6 +36,14 @@
     map.forEach((_, id) => { const s = D.getElementById(id); s && so.observe(s); }); so.observe($1('#top'));
   }
 
+  /* --- Hero mini oyun alanı --- */
+  const hm = $1('#hmock');
+  $1('.hm__sw').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('.hm__sw button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    hm.dataset.pal = b.dataset.v; $1('#hm-l').textContent = b.getAttribute('aria-label') + ' · örnek ofis';
+  });
+
   /* --- Oyun alanı --- */
   const mock = $1('#mock'), wipe = $1('.mock__wipe', mock), state = $1('#pg-state');
   const names = { th: {}, pal: {}, font: {} };

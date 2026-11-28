@@ -51,3 +51,82 @@ Sınırda: günlük seri uydurma ("örnek veri" etiketli ama 94 görüntülenmen
 6. `motion.js` seviye 3: ışık dışında gözle görülür bir sahne etkisi ekle (hero kadastro çiziminde paralaks, ürün penceresinde derinlik, bento'da eğim) ve L3'ü seçici üzerinde ≤4 çekirdekte "bu cihazda sınırlı" notuyla açıkla (şu an sadece soluk disabled).
 7. `panel.css` koyu tema: `.card--live` (Yayın durumu) koyuda farklı yüzey/vurgu kenarı kullan; panelde siteye özgü bir imza öğe ekle (kadastro ızgarası arka plan, yayın akışı şeridi yatay zaman çizgisi) ki panel site kopyası gibi durmasın.
 8. `site.js` form başarı durumu ve `site.css` .form__ok: başarı kutusunu form yüksekliğine göre küçült veya özet (girilen alanları) göster; 22x48 px tek dokunma hedefini (mobil) ≥44 px yap.
+
+---
+
+# Tur 2 (yeniden değerlendirme)
+
+Kanıt: `eval/c/r2/` (r2.mjs, f.mjs, lg.mjs, i1440/i390/i768/i1920.png, p1440(-dark)/p390-dark.png, hdr-*.png, l3-*.png, flow-*.png, form-ok2.png, crop/).
+Ölçüm: 320/390/768/1024/1920 (+1440) yatay taşma 0 (index ve panel), JS hatası 0, dış istek 0. JS: motion 7.4 + site 11.3 = 18.6 KB; panel 7.4 + 3.3 = 10.6 KB. CSS'te ham renk yok, dış URL yok.
+Kontrast (WCAG, tokens.css çiftleri, hesaplandı): ink/mist 17.1; slate-600/mist 7.2; slate-500/mist 5.6, /mist-2 5.2, /lilac-100 5.1; violet-600/mist 6.5, /lilac-100 5.9; beyaz/violet-600 (düğme) 6.8; lilac-100/night 16.3; lilac-300/night 9.8, /night-3 8.1; violet-400/night 6.9; night/violet-400 (düğme) 6.9; teal-700/mist 5.0; teal-400/night 9.0; red-300/night 9.3; red-700/mist 6.3. Tümü AA (en düşük 4.98).
+Odak halkası 3 px #2563EB görünür. Menü: 14 Tab'ın tamamı çekmece içinde (tuzak), Escape kapatır, odak burger'a döner.
+
+## Puan (Tur 2)
+
+| Ölçüt | Index | Panel | Kanıt |
+|---|---|---|---|
+| Görsel kalite /20 | 17 | 16 | i1440: hero boşluğu kapandı, ürün penceresi kırpması düzgün, sayı bloğu pencerenin yanında; rail gutter'a hizalı; "4+4 ADIM" tek satır. Panel p1440: grafik kartı dolu, ölü alan yok. Kalan: hero sayı bloğu altında ~270 px boş sütun; panelde 94 ve 12 kartlarında alt boşluk; 768'de kadastro SVG'si başlığa biniyor |
+| Marka kimliği /15 | 11 | 12 | Panel: Taslak→Canlı zaman çizgisi + "PARSEL 07" kadastro kaplaması KARAYS'a özgü. Index: koyu header'da "karays" yazısı görünmez (aşağıda) |
+| Özgünlük /15 | 12 | 12 | Sticky yayın akışı sol sütunu ("ADIM 1/4 · Taslak" büyük başlık), oyun alanı, basamaklı roller; panel artık siteden ayrışıyor (yayın kartı, zaman çizgisi) |
+| Kullanıcı deneyimi /15 | 12 | 12 | Form: hata özeti, özel onay kutusu (44 px), kompakt başarı özeti (girilen 4 alan listelenir, form-ok2.png). Panel: aralık seçici kaldırıldı, tutarsızlık yok; `<details>` tablo çalışıyor (6 satır, gerçek değerler) |
+| Hareket /10 | 8 | 7 | Seviye 0-3 + localStorage + reduced-motion→0 çalışıyor; ≤4 çekirdekte 3 devre dışı ve "Seviye 3 bu cihazda sınırlı" notu (düzeltme doğrulandı). L3 (8 çekirdek): imleç ışığı + bento kartlarında translateY(26px) giriş/paralaks (matrix(1,0,0,1,0,26)); eğim yok, etki hâlâ ince (l3-bento-a.png, l3-hero-b.png) |
+| Mobil /10 | 8 | 8 | 390/320 temiz; 768'de tek/iki sütun düzen iyi; dokunma hedefi sorunları: yalnızca satır içi "Kaydırıcıyla ilerleyin" etiketi (355x16, etiket) ve form etiketleri (22 px yüksek, tıklanabilir değil/label) |
+| Performans /10 | 9 | 9 | Bütçe içinde, CLS riski düşük |
+| Erişilebilirlik /5 | 4 | 4 | Kontrast AA, odak, tuzak, tablo alternatifi eklendi. Eksi: dark header logo metni |
+| **Toplam /100** | **81** | **80** | **Genel: 80** (Tur 1: 77 / 73 / 75) |
+
+## Düzeltme doğrulamaları
+- Uydurma günlük seri: **kaldırıldı**, panelde yalnız toplamlar (94, 14, 12, 7, 7, 0) ve "Günlük dağılım gösterilmez." Talep kaynakları 7/7 gerçek örnek veridir (koordinatörün belirttiği ekran görüntüsü kaynaklı) → dürüstlük sorunu kapandı. KPI "sparkline"ları artık kadastro çizgisi dekoru.
+- Hero boşluğu, DEMO ORTAMI kırpma, rail hizası, 4+4, panel dead space, kompakt form başarısı, 44 px onay kutusu: doğrulandı.
+- Scene-following header: çalışıyor (`data-scene` light/dark), mesh şeritleri üzerinde okunaklı. **Ama** (a) koyu header'da logo yazısı görünmez, (b) açık sahnede koyu form kartı header'ın altından geçerken gri bulanık leke kalıyor (form-ok2.png üst bant) → kısmi.
+
+## Engelleyiciler
+ENGEL yok (taşma 0, JS hatası 0, dış kaynak 0, uydurma veri yok, menü klavyeyle çalışıyor). README hâlâ eski grafiği anlatıyor (doküman bayatlığı, düzeltilmeli).
+
+## Kalan öncelikli düzeltmeler (<90 nedeni: yeni regresyon + ince detaylar + L3 sönüklüğü)
+1. `site.css` header `[data-scene="dark"]`: logo wordmark rengi (`.logo` metni/`svg` `color`) koyu sahnede `var(--ink)` kalıyor (#0F172A on #111023, oran ~1.1:1) → dark varyantta açık ink ata; i1440 bu yüzden marka kaybı.
+2. `site.js` scene gözlemcisi + `site.css`: header'ı sahne sınırında koyu kart (form/rol) altından geçerken de eşle veya header arka planını opak yap; gri bulanık bant kalmasın.
+3. `site.css` hero (`.hero__stats`): sayı bloğu altındaki ~270 px boşluğu kaldır (blok yüksekliğini içerikle sınırla veya pencereyle üst hizala) ve 768'de kadastro SVG'sini başlıktan uzaklaştır (opaklık/konum).
+4. `panel.css` KPI kartları: 94 / 12 kartlarındaki alt boşluğu kapat; KPI içindeki kadastro polylines sparkline gibi okunuyor → belirgin "dekor" yap (daha soluk, etiketsiz) veya kaldır; "PARSEL 07" yazısı "Bekleyen değişiklik yok" satırıyla çakışıyor (konumunu kaydır).
+5. `panel.html` Talep kaynakları çubukları: 7/7 çubukları 14'e göre ölçekli, üstteki 94/14 çubukları 94'e göre; ortak ölçek ya da ayrı ölçek notu koy.
+6. `motion.js` L3: bento eğimi (rotateX/Y), hero çiziminde imleç paralaksı, ürün penceresinde derinlik; şu an yalnız ışık + 26 px kayma.
+7. `README.md`: grafik, günlük seri, "sentetik seri", 7/30/90 seçici bölümlerini güncelle (totals-only karşılaştırma çubukları, `<details>` tablo, kaydırıcı notu).
+8. Form etiketlerini (`.form label`, 22 px) ve "Kaydırıcıyla ilerleyin" satırını tıklanabilir alan ≥44 px yap veya etiket olarak işaretle; 768'de menü çubuğuyla hizayı kontrol et.
+
+---
+
+# Tur 3
+
+Kanıt: `eval/c/r3/` (r3.mjs, x.mjs, i1440/i390/i768/i1920.png, p1440/p1440-dark/p390-dark.png, hdr-*.png + crop/hdrs.png, l3-*.png, l3-bento-tilt-a.png, l3-hero-win.png, crop/m390-*.png, crop/m768.png).
+Ölçüm: 320/390/768/1024/1440/1920 yatay taşma 0 (index+panel), JS hatası 0, dış istek 0, ham renk/URL yok. JS: motion 8.2 + site 11.6 = 19.8 KB; panel 8.2 + 3.3 = 11.4 KB. Kontrast hesapları Tur 2'deki gibi (tokens değişmedi; en düşük 4.98:1). Menü: 14 Tab içeride, Escape kapatır, odak burger'a döner; küçük dokunma hedefi listesi boş (Tur 2'deki 22 px etiketler giderildi). Odak halkası 3 px mavi.
+
+## Puan (Tur 3)
+
+| Ölçüt | Index | Panel | Kanıt |
+|---|---|---|---|
+| Görsel kalite /20 | 18 | 17 | i1440-00: hero sol sütunu doldu (sayılar + "Dokunun · markanız seçilsin" mini site + 6 palet noktası), ürün penceresi kırpması temiz; 390'da (m390-0/1) ve 768'de (m768) düzen sağlam, "Plan 01…08" bölüm sistemi tutarlı; 1920 içerik 1440'a sabit, geniş kenar boşlukları kabul edilebilir. Panel: KPI kartlarında kadastro parsel blokları dekor olarak temiz; sparkline benzerliği gitti. 94 kartında üst yarı hâlâ boş |
+| Marka kimliği /15 | 13 | 13 | Logo artık koyu header'da okunur (hdrs.png satır 2); Plan numaraları, parsel blokları, zaman çizgisi, "ADA 214/PARSEL 07" tutarlı kadastro dili |
+| Özgünlük /15 | 12 | 12 | Hero mini-site ve sticky "ADIM n/4" gerçekten ayırt edici; bento/mono-etiket dili hâlâ Linear/Vercel çizgisine yakın |
+| Kullanıcı deneyimi /15 | 13 | 13 | Hero'da canlı palet seçimi, form hata/başarı özeti, panel çubukları tek ölçekte ("94 = tam genişlik", 7/7 çubukları kısa) ve tablo alternatifi; panelde sayaçlar 8→12, 10→14 ile başlayıp 94/12/14'e oturuyor (final değerler doğru) |
+| Hareket /10 | 9 | 8 | L3 (8 çekirdek) doğrulandı: bento kartında gerçek 3D eğim (matrix3d ≈3°, l3-bento-tilt-a.png), hero çizimi imleç/scroll ile kayıyor (l3-hero-win.png), imleç ışığı; ≤4 çekirdekte 3 devre dışı + not; reduced-motion → 0. Kusur: eğimli karoda metin hafif yumuşak render, komşu karoya taşan gölge |
+| Mobil /10 | 9 | 9 | 390 index ve panel (açık/koyu) bakıldı: tek sütun, alt sayfa, hedefler ≥44 px, taşma 0; panel koyu mobilde KPI blokları ve çubuklar okunaklı. 320 yalnız kısa kontrol (taşma 0) |
+| Performans /10 | 9 | 9 | Bütçe içi, mobilde ağır efekt yok |
+| Erişilebilirlik /5 | 5 | 4 | Logo kontrastı giderildi, kontrast AA, odak/tuzak/tablo mevcut. Panel: zaman çizgisi ve parsel dekorları aria-hidden doğrulanmadı (koddan bakmadım) |
+| **Toplam /100** | **88** | **85** | **Genel: 86** (Tur 2: 81 / 80 / 80) |
+
+## Doğrulanan düzeltmeler
+- Koyu header'da wordmark: düzeldi. Header opak ve sahneyi izliyor; mesh şeritlerinde bir önceki sahnenin rengini taşıması (açık header koyu→mesh geçişinde, hdrs.png satır 1, 4, 5) bilinçli kabul edildi ama şerit altında kontrast sıçraması görünür kalıyor; açık sahnedeki koyu form kartı altında gri bulanık leke artık yok.
+- Hero boş sütun, PARSEL 07 çakışması, bar ölçeği, dokunma hedefleri, README (kod incelenmedi, panel sayfasındaki metinlerle uyumlu), L3 etkileri: doğrulandı.
+- Cadastral çizim <900 px'te gizli (768 ve 390'da yok); 1440'ta var.
+
+## Engelleyiciler
+ENGEL yok. Dürüstlük notu (engel değil): panel Talepler kartı alt satırı "14 yeni · 14 açık" ve "12 ilan içinde · 8 yeni" gerçek ekran görüntüsündeki "Talepler 14" rozetiyle uyumlu ama "14 açık" ifadesi kaynak ekranda yok; "açık" türevi doğrulanamıyor, kaldırın ya da kaynağa dayandırın.
+
+## <90 nedeni ve kalan düzeltmeler
+1. `panel.html`/`panel.js` Talepler KPI alt satırı: "14 yeni · 14 açık" → yalnız kaynakta olan "14 talep · 30 gün" gibi bir ifade; "açık" iddiasını kaldır.
+2. `site.css` header: mesh şeritlerinde header rengini şeridin üst kenarına göre değiştir (şu an önceki sahne rengi) ya da şerit bölgesinde yarı saydam/nötr arka plan kullan.
+3. `motion.js`/`site.css` L3 bento eğimi: eğimli karoda `backface-visibility:hidden; will-change:transform` ve z-index yükselt ki metin keskin kalsın, komşu karoya kesilme/gölge taşması olmasın.
+4. `panel.css` 94 KPI kartı: sayı ile parsel bloğu arasındaki üst boşluk; sayıyı karta dikeyde ortala ya da kartı küçült (şu an kart komşularından yüksek ve yarısı boş).
+5. `site.css` hero: sol sütun artık sayılar + mini site + etiketler ile çok yoğun, ürün penceresi sağda tek başına; mini siteyi pencerenin yanına sabitleyip sayı bloğunu bir satıra indir (hiyerarşi dengesi).
+6. Özgünlük: bento/ mono-etiket + koyu kart dili referans sitelere yakın; bir bölümde (örn. Plan 04 özellikler) tek bir imza düzen kırılması ekle (örn. kadastro parseli şeklinde asimetrik karo sınırları).
+7. 320 px'te index ve panel tam sayfa göz kontrolü yapılmadı (yalnız taşma 0 ölçümü); builder da görmedi, bir tur daha bakın.

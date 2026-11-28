@@ -86,7 +86,7 @@
   /* ---- beyaz etiket: hero sitesi ofis markalarını giyer ---- */
   var skins = $$('.skin img'), bchips = $$('.bchip'), bname = $('[data-brandname]'), cur2 = 0, auto;
   function skin(i, user) {
-    if (user) clearTimeout(auto);
+    if (user) clearTimeout(auto); if (user && typeof playing !== 'undefined') playing = false;
     if (i === cur2 || !skins[i]) return;
     var prev = skins[cur2]; prev.classList.remove('is-on'); prev.classList.add('is-prev');
     skins[i].classList.add('is-on'); cur2 = i;
@@ -95,8 +95,13 @@
     bname.textContent = bchips[i].textContent;
   }
   bchips.forEach(function (b, n) { b.addEventListener('click', function () { skin(n, true); }); });
-  function autoplay() { if (cur2 >= skins.length - 1) return; auto = setTimeout(function () { if (KM.level() >= 2) { skin(cur2 + 1); autoplay(); } }, 2600); }
-  if (skins.length && KM.level() >= 2) setTimeout(autoplay, 2200);
+  var ctl = $('[data-skinctl]'), playing = false;
+  function label() { ctl.textContent = playing ? 'Duraklat' : (cur2 >= skins.length - 1 ? 'Yeniden oynat' : 'Oynat'); ctl.setAttribute('aria-pressed', playing); }
+  function tick() { clearTimeout(auto); if (!playing) return; if (cur2 >= skins.length - 1) { playing = false; label(); return; }
+    auto = setTimeout(function () { if (!playing) return; if (KM.level() < 2) { playing = false; label(); return; } skin(cur2 + 1); tick(); }, 2600); }
+  ctl.addEventListener('click', function () { if (playing) { playing = false; clearTimeout(auto); } else { if (cur2 >= skins.length - 1) skin(0); playing = true; tick(); } label(); });
+  bchips.forEach(function (b) { b.addEventListener('click', function () { playing = false; label(); }); });
+  if (skins.length && KM.level() >= 2 && innerWidth >= 768) setTimeout(function () { playing = true; label(); tick(); }, 2200); else label();
 
   /* ---- özellik defteri: dokunmatikte merkez satırı vurgula ---- */
   var feats = $$('.feat');

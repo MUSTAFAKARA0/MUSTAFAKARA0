@@ -54,9 +54,9 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 
 <main id="main">
 <!-- ================= SAHNE 1 · AÇIK · HERO ================= -->
-<section class="scene hero" id="top" data-scene="light" data-spot>
+<section class="scene hero" id="top" data-scene="light" data-spot data-pointer>
   <div class="plan" aria-hidden="true"></div>
-  <svg class="parcel" viewBox="0 0 560 360" aria-hidden="true" data-draw data-parallax="-0.12"><path pathLength="1" d="M20 300L90 60l250-40 200 120-60 190z M90 60l130 130 120-170M220 190l260 -50M220 190l-30 110M220 190l190 140"/><text x="104" y="52">ADA 214</text><text x="262" y="240">PARSEL 07</text><text x="40" y="324">1:500</text></svg>
+  <div class="parcel-w" aria-hidden="true" data-parallax="-0.12"><svg class="parcel" viewBox="0 0 560 360" data-draw data-depth="-70"><path pathLength="1" d="M20 300L90 60l250-40 200 120-60 190z M90 60l130 130 120-170M220 190l260 -50M220 190l-30 110M220 190l190 140"/><text x="104" y="52">ADA 214</text><text x="262" y="240">PARSEL 07</text><text x="40" y="324">1:500</text></svg></div>
   <div class="wrap hero__grid">
     <div class="hero__copy">
       <p class="mono tag" data-reveal>KARAYS 2.0 · emlak ofisleri için web sitesi ve yönetim paneli</p>
@@ -75,6 +75,15 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
         <div><b>12</b><span>özellik</span></div>
         <div><b>5</b><span>rol</span></div>
       </div>
+      <div class="hmock" data-reveal style="--d:6">
+        <p class="mono dim" id="hm-l">Dokunun · markanız seçilsin</p>
+        <div class="mock mock--mini" id="hmock" data-th="klasik" data-pal="yesil" data-font="grotesk" role="img" aria-label="Küçük örnek ofis sitesi; seçtiğiniz palete göre renklenir">
+          <div class="ms"><div class="ms__head"><b>Örnek Gayrimenkul</b><span class="ms__cta">Bize ulaşın</span></div>
+          <div class="ms__hero"><small>Sizin renkleriniz</small><h3>Siteniz sizin gibi görünsün.</h3><div class="ms__search"><span>Satılık</span><em>Ara</em></div></div></div>
+        </div>
+        <div class="hm__sw" role="group" aria-label="Palet seçimi"><button type="button" data-pal="yesil" data-v="yesil" aria-pressed="true" aria-label="Modern Yeşil"></button><button type="button" data-pal="lacivert" data-v="lacivert" aria-pressed="false" aria-label="Kurumsal Lacivert"></button><button type="button" data-pal="altin" data-v="altin" aria-pressed="false" aria-label="Premium Altın"></button><button type="button" data-pal="bej" data-v="bej" aria-pressed="false" aria-label="Sıcak Bej"></button><button type="button" data-pal="civit" data-v="civit" aria-pressed="false" aria-label="Lansman"></button><button type="button" data-pal="gece" data-v="gece" aria-pressed="false" aria-label="Gece"></button></div>
+        <a class="mono hl" href="#oyun">Tüm oyun alanı</a>
+      </div>
       <p class="mono dim hero__note2">Gerçek ekran görüntüsü<br>örnek ofis verisi</p>
     </aside>
     <div class="stage" data-reveal style="--d:3">
@@ -82,14 +91,11 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
         <div class="win__bar"><i></i><i></i><i></i><span class="mono">Ofis paneli · Dashboard</span></div>
         <div class="win__v"><img src="../shared/shots/panel-dashboard.webp" width="1400" height="1069" alt="KARAYS ofis paneli dashboard ekranı: aktif ilan, görüntülenme ve talep göstergeleri" fetchpriority="high"></div>
       </div>
-      <div class="float float--pipe" data-parallax="0.06">
+      <div class="float float--pipe" data-depth="36">
         <span class="mono dim">Yayın akışı</span>
         <ul class="pipe"><li>Taslak</li><li>Önizleme</li><li class="on">Canlı</li><li>Önceki sürüm</li></ul>
       </div>
-      <div class="float float--pal" aria-hidden="true" data-parallax="0.1">
-        <span class="mono dim">Marka</span>
-        <span class="sw" data-pal="yesil" style="background:var(--m-pri)"></span><span class="sw" data-pal="lacivert" style="background:var(--m-pri)"></span><span class="sw" data-pal="civit" style="background:var(--m-pri)"></span><span class="sw" data-pal="bej" style="background:var(--m-pri)"></span>
-      </div>
+      
     </div>
   </div>
   <p class="hero__note mono hero__note1"><span class="wrap" style="display:block">Gerçek ekran görüntüsü · örnek ofis verisi</span></p>
@@ -97,7 +103,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 
 <section class="scene scene--ps" data-scene="light" aria-labelledby="ps-h">
   <div class="wrap">
-    <div class="sec-head"><div><p class="mono tag" data-reveal>Neden KARAYS</p><h2 class="h2" id="ps-h" data-split>Dağınık işler, <span class="dim">tek panel.</span></h2></div></div>
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 01 · Neden KARAYS</p><h2 class="h2" id="ps-h" data-split>Dağınık işler, <span class="dim">tek panel.</span></h2></div></div>
     <ul class="ps" id="ps"><li data-reveal style="--d:0"><span class="mono">01</span><span class="p">Web sitesi bir ajansa bağlı; küçük bir değişiklik için bile beklemek gerekiyor.</span><span class="s">Web siteniz, ilanlarınız ve müşterileriniz tek panelde.</span></li><li data-reveal style="--d:1"><span class="mono">02</span><span class="p">İlanlar, müşteriler ve gelen talepler farklı yerlerde dağınık duruyor.</span><span class="s">Markanızı, temanızı ve menünüzü kendiniz yönetin; önce önizleyin, sonra yayınlayın.</span></li><li data-reveal style="--d:2"><span class="mono">03</span><span class="p">Site hazır bir şablona benziyor; ofisin kendi markasını yansıtmıyor.</span><span class="s">Siteden gelen her talep otomatik olarak panelinize düşer.</span></li><li data-reveal style="--d:3"><span class="mono">04</span><span class="p">Telefonda yavaş ya da kullanışsız bir site ziyaretçiyi kaybettiriyor.</span><span class="s">Mobil öncelikli, hızlı ve SEO uyumlu altyapı hazır gelir.</span></li><li data-reveal style="--d:4"><span class="mono">05</span><span class="p">Arama motorlarında görünürlük için teknik ayarlar yapılmamış.</span><span class="s">Kendi alan adınız, kendi logonuz: sitede platformun değil, sizin markanız görünür.</span></li></ul>
   </div>
 </section>
@@ -109,7 +115,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
   <div class="plan" aria-hidden="true"></div>
   <div class="wrap">
     <div class="sec-head">
-      <div><p class="mono tag" data-reveal>Oyun alanı</p><h2 class="h2" id="oy-h" data-split>Markanızı seçin, <span class="dim">site anında değişsin.</span></h2></div>
+      <div><p class="mono tag" data-reveal>Plan 02 · Oyun alanı</p><h2 class="h2" id="oy-h" data-split>Markanızı seçin, <span class="dim">site anında değişsin.</span></h2></div>
       <p class="lead" data-reveal>Tema, palet ve yazı tipine dokunun; aşağıdaki örnek ofis sitesi yerinde yeniden çizilir. Ürün kataloğunda 15 tema var, buradan 5 tanesini deneyebilirsiniz.</p>
     </div>
     <button class="btn-pill pg__open" type="button" aria-expanded="false" aria-controls="pgctl"><i class="plus" aria-hidden="true"></i>Temayı özelleştir</button>
@@ -189,7 +195,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 <!-- ================= SAHNE 3 · AÇIK · YAYIN AKIŞI ================= -->
 <section class="scene" id="akis" data-scene="light" aria-labelledby="ak-h">
   <div class="wrap">
-    <div class="sec-head"><div><p class="mono tag" data-reveal>Yayın akışı · 4 adım</p><h2 class="h2" id="ak-h" data-split>Canlı siteyi bozmadan <span class="dim">değiştirin.</span></h2></div></div>
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 03 · Yayın akışı · 4 adım</p><h2 class="h2" id="ak-h" data-split>Canlı siteyi bozmadan <span class="dim">değiştirin.</span></h2></div></div>
     <div class="fl">
       <div>
         <div class="fl__steps" role="tablist" aria-label="Yayın akışı adımları" id="flsteps">
@@ -231,7 +237,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 <!-- ================= SAHNE 4 · AÇIK-2 · BENTO ================= -->
 <section class="scene scene--tint" id="ozellikler" data-scene="light" aria-labelledby="oz-h" style="padding-top:var(--s-7)">
   <div class="wrap">
-    <div class="sec-head"><div><p class="mono tag" data-reveal>12 özellik</p><h2 class="h2" id="oz-h" data-split>Bir ofisin <span class="dim">ihtiyacı olan her şey.</span></h2></div><p class="lead" data-reveal>Hepsi bugün platformda var; olmayan hiçbir özellik anlatılmıyor.</p></div>
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 04 · 12 özellik</p><h2 class="h2" id="oz-h" data-split>Bir ofisin <span class="dim">ihtiyacı olan her şey.</span></h2></div><p class="lead" data-reveal>Hepsi bugün platformda var; olmayan hiçbir özellik anlatılmıyor.</p></div>
     <div class="bento">
       <article data-tilt="5" class="bk bk-web" data-reveal><span class="k mono">01 · Web</span><h3>Profesyonel emlak web sitesi</h3><p>Hazır sayfalar: ilanlar, bölgeler, hizmetler, değerleme talebi, blog, iletişim. Kod yazmadan yayına alınır.</p><div class="frame"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" loading="lazy" alt="Klasik Güven ailesiyle hazırlanmış örnek ofis sitesi"></div></article>
       <article data-tilt="5" class="bk bk-ilan bk--soft" data-reveal style="--d:1"><span class="k mono">02 · İlan</span><h3>İlan yönetimi</h3><p>Adım adım ilan girişi, çoklu fotoğraf, taslak ve onay akışı, satıldı/kiralandı durumu, PDF broşür ve QR kod.</p><ul class="cl"><li>Taslak</li><li>Onay</li><li>Yayında</li><li>Satıldı</li><li>PDF</li><li>QR</li></ul></article>
@@ -256,7 +262,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 <section class="scene" id="tasarimlar" data-scene="dark" aria-labelledby="ta-h">
   <div class="plan" aria-hidden="true"></div>
   <div class="wrap">
-    <div class="sec-head"><div><p class="mono tag" data-reveal>18 tasarım ailesi</p><h2 class="h2" id="ta-h" data-split>Her ofis <span class="dim">kendi yüzüyle.</span></h2></div>
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 05 · 18 tasarım ailesi</p><h2 class="h2" id="ta-h" data-split>Her ofis <span class="dim">kendi yüzüyle.</span></h2></div>
     <div data-reveal><p class="lead">Ofisler 18 aileden birini seçer, 15 temayla uyarlar. Aşağıdakiler gerçek ürün ekranlarıdır.</p></div></div>
     <div class="rail__ctl" style="margin-bottom:var(--s-5)"><button type="button" data-rail="-1" aria-label="Önceki aileler"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button><button type="button" data-rail="1" aria-label="Sonraki aileler"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button><span class="cnt mono" id="railcnt">18 aile</span></div>
   </div>
@@ -286,7 +292,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
   <div class="wrap" id="guvenlik">
     <div class="sec">
       <div data-reveal>
-        <p class="mono tag">Güvenlik</p>
+        <p class="mono tag">Plan 06 · Güvenlik</p>
         <h2 class="h2" style="margin-block:var(--s-4) var(--s-6)">Ofisler <span class="dim">birbirini göremez.</span></h2>
         <svg class="sec__art" viewBox="0 0 420 260" role="img" aria-label="İki ofisin verisi arasında duvar çizimi">
           <rect class="fillp" x="20" y="40" width="150" height="130"/><rect class="fillp" x="250" y="40" width="150" height="130"/>
@@ -309,7 +315,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 <!-- ================= SAHNE 6 · AÇIK · 4 ADIM ================= -->
 <section class="scene" id="adimlar" data-scene="light" aria-labelledby="ad-h" style="padding-top:var(--s-7)">
   <div class="wrap">
-    <div class="sec-head"><div><p class="mono tag" data-reveal>4 kurulum adımı</p><h2 class="h2" id="ad-h" data-split>Formdan yayına, <span class="dim">dört adımda.</span></h2></div></div>
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 07 · 4 kurulum adımı</p><h2 class="h2" id="ad-h" data-split>Formdan yayına, <span class="dim">dört adımda.</span></h2></div></div>
     <ol class="steps" id="steps"><li class="st" data-reveal style="--d:0"><span class="n">01</span><div><h3>Tanışma</h3><p>Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım.</p></div></li><li class="st" data-reveal style="--d:1"><span class="n">02</span><div><h3>Kurulum</h3><p>Ofisiniz platformda açılır; logo, renkler, tema ve iletişim bilgileriniz taslak olarak hazırlanır.</p></div></li><li class="st" data-reveal style="--d:2"><span class="n">03</span><div><h3>Önizleme ve alan adı</h3><p>Sitenizi yayından önce önizlersiniz; alan adınız bağlanır.</p></div></li><li class="st" data-reveal style="--d:3"><span class="n">04</span><div><h3>Yayın ve yönetim</h3><p>Site yayına alınır; ilanlarınızı, taleplerinizi ve müşterilerinizi kendi panelinizden yönetirsiniz.</p></div></li></ol>
   </div>
 </section>
@@ -318,7 +324,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 <section class="scene scene--tint" id="sss" data-scene="light" aria-labelledby="ss-h">
   <div class="wrap q">
     <div>
-      <p class="mono tag" data-reveal>Sık sorulanlar</p>
+      <p class="mono tag" data-reveal>Plan 08 · Sık sorulanlar</p>
       <h2 class="h2 q__lead" id="ss-h" style="margin-top:var(--s-4)">Kısa <span class="dim">cevaplar.</span></h2>
       <div class="faq" id="faq"><details open><summary>KARAYS bir emlak ofisi mi?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. KARAYS, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. İlan sahibi değildir, emlak hizmeti vermez.</p></details><details><summary>Sitemde KARAYS adı görünür mü?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. Siteniz kendi logonuz, adınız, renkleriniz ve alan adınızla yayınlanır (beyaz etiket).</p></details><details><summary>Mevcut alan adımı kullanabilir miyim?<i class="plus" aria-hidden="true"></i></summary><p>Evet. Alan adınız platforma bağlanır; gerekli DNS kayıtları panelde adım adım gösterilir.</p></details><details><summary>Verilerim diğer ofislerle karışır mı?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. Her ofisin ilanları, müşterileri ve talepleri veritabanı düzeyinde ayrıdır; bir ofis başka bir ofisin verisini göremez.</p></details><details><summary>Sitenin görünümünü kendim değiştirebilir miyim?<i class="plus" aria-hidden="true"></i></summary><p>Evet. 15 tema, renk paletleri, yazı tipleri, menü, ana sayfa bölümleri ve footer ayarlanabilir. Değişiklikler önce taslakta önizlenir, sonra yayınlanır.</p></details><details><summary>Fiyatlandırma nasıl?<i class="plus" aria-hidden="true"></i></summary><p>Ofisinizin ihtiyaçlarına göre bilgi veriyoruz. "Bilgi al" formunu doldurmanız yeterli.</p></details></div>
     </div>

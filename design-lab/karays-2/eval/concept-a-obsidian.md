@@ -106,3 +106,109 @@ Yok (JS hatası 0, taşma 0, dış kaynak 0, dürüstlük temiz, menü klavyeyle
 6. Özgünlük: Linear/Vercel koyu çizgisinden ayrılmak için tek bir KARAYS'a özgü büyük an ekleyin (örn. hero penceresini ofis markasıyla canlı yeniden boyayan "beyaz etiket" geçişi, gerçek 18 tema ekranlarıyla). Şu an en büyük puan kaybı burada (10/15).
 7. Panel mobil tablo: fiyat sütunu için kart düzeni (< 480 px) ya da kenar solması; hâlâ kırpık.
 8. Hero: pencere ilk ekranda 350 -> 400 px (hero alt boşluğunu 24 px azaltın).
+
+---
+
+# Tur 3
+
+Kanıt: `eval/a/r3/` (brand.mjs, sec/int/mob/panel/chips + PNG'ler). shoot 320-1920 + 1440/390 no-preference: taşma 0, JS hatası 0, dış kaynak 0. JS: index 9,4+12,1 = 21,5 KB; CSS 49 KB. Seviye 3: 1440 ve 390 `hardwareConcurrency=8` + `karays-a-motion=3`.
+
+## İddia doğrulaması
+
+| İddia | Sonuç | Kanıt |
+|---|---|---|
+| Seviye 3 parıltı dikişi | DOĞRU, dikiş yok | r3/L3-03, L3-07, L3-11, L3-14 |
+| Mobil hikâye etiketleri gizli, dipnot üstte | DOĞRU, çakışma yok, açıklama ve sahne temiz | r3/m-s03, m-s04 |
+| --section-y + baş boşlukları | KISMEN. Galeri -> güvenlik hâlâ ~230 px; SSS öncesi ~190 px. Önceki turdan belirgin sıkı ama "tam sıkı" değil. | L3-11, L3-14 |
+| Dock <768 yalnız numara; panel 320 sığıyor | DOĞRU (index-320, panel-320). Numara tek başına anlamsız ("0", "2"): aria-label var mı kontrol edilmeli; görsel olarak ipucu yok. | |
+| Mono etiketler >= .7rem | KISMEN. `.p-pow/.p-crumb/.p-nb` 11 px oldu; `.p-nl` 10, `.p-segl` 10, tablo başlıkları ("Fiyat") 10 px kaldı. | chips.mjs |
+| İmza: hero re-skin | DOĞRU ve en güçlü ilerleme. 6 gerçek aile ekranı, clip-path silme, "Her ofis kendi markasıyla · {ad}" başlığı, 6 düğme (1100 px+). Düğmeler klavyeyle: Tab+Enter -> aria-pressed doğru, başlık güncelleniyor, kullanıcı tıklayınca otomatik oynatma duruyor. | r3/brand-kb.png, brand.mjs |
+| Otomatik oynatma bir kez, durur, reduced-motion güvenli | DOĞRU. Seviye 2/3: 2,2 sn sonra başlar, 2,6 sn aralıkla 6. aile (Kurumsal Portföy) görününce durur (20 sn'de sabit). Reduced-motion ve seviye 0: hiç değişmez (Klasik Güven). 390'da satır gizli. | brand.mjs çıktısı |
+| Kadastral cetvel şeritleri | DOĞRU, ince ve markaya özgü (L3-07). | |
+| Panel tablo -> kart <480 | DOĞRU (pm-mid4.png, etiket/değer çiftleri okunaklı, kırpılma yok). | |
+| h1 5.6rem, ~400 px pencere | DOĞRU (1440x900'de pencere y≈480-900, ~420 px). | index-1440.png |
+| 768 / 1920 | Sorunsuz. 1920'de hero sola yaslı, sağda ~600 px boş zemin (hafif dengesiz). | index-768, index-1920 |
+
+## Yeni / kalan hatalar
+1. 320 ve 390 hero: pencere başlık çubuğu "HER OFİS KENDİ MARKASIYLA · {ad}" birkaç satıra sarılıp "OFİS PANELİ · DASHBOARD" ile üst üste biniyor (index-320.png, r3/auto-390-l3-t5500.png). Mobilde gerçek görsel kusur.
+2. Hero içi "CANLI" çipi silme sırasında skin başlığının üstüne biniyor ("güve [CANLI] lun.", index-1920.png, auto-l3-1440-t5500.png).
+3. Otomatik oynatma ~13 sn sürüyor, görünür duraklat düğmesi yok (WCAG 2.2.2 sınırda); yalnız aile düğmesine tıklayınca duruyor. Çip yüksekliği 38 px (<44; yalnız >=1100 px).
+4. 390'da gizli satır için skin görselleri yine yükleniyor/oynuyor (gereksiz, görünmez).
+5. Galeri -> güvenlik ve SSS öncesi 190-230 px boşluk; 1920'de hero sağ yarı boş.
+6. Dock mobilde yalnız rakam; kullanıcıya ne olduğu görsel olarak belli değil.
+
+## Tur 3 puanları
+
+| Ölçüt | Index | Panel | Not |
+|---|---|---|---|
+| Görsel kalite /20 | 17 | 18 | Cetvel şeritleri, hero imzası, net sahne, sıkı ritim. Mobil hero başlık çakışması düşürüyor. |
+| Marka /15 | 13 | 12 | Beyaz etiket imzası KARAYS'ı ayırt ediyor; panel markası hâlâ index kadar belirgin değil. |
+| Özgünlük /15 | 12 | 11 | Re-skin + kadastral şerit + çentik; yapı hâlâ tanıdık "koyu SaaS" iskeleti. |
+| UX /15 | 14 | 14 | Marka seçici anlatıyor, klavye çalışıyor; mobil hero ipucu yok. |
+| Hareket /10 | 8 | 8 | Amaçlı, durur, reduced-motion güvenli, seviye 3 dikişsiz. Duraklat yok. |
+| Mobil /10 | 7 | 8 | Menü, hikâye, panel kartları iyi; hero başlığı 320/390'da çakışıyor. |
+| Performans /10 | 8 | 9 | 21,5 KB JS; skin görselleri lazy. |
+| Erişilebilirlik /5 | 4 | 4 | Tuzak, odak, kontrast (>=5.14:1) tamam; kalan 10 px etiketler. |
+| **Toplam** | **83/100** | **84/100** | **Genel: 83/100** (Tur 1: 74, Tur 2: 79) |
+
+Engelleyici: yok.
+
+## 90'a kalan düzeltmeler
+1. `site.css` hero `.win__bar` başlığı (<480 px): metni "· {ad}" ile kısaltın ya da `white-space:nowrap; overflow:hidden; text-overflow:ellipsis`, `ÖFİS PANELİ` çubuğundan ayrı konumlayın; 320/390 çakışma sıfır.
+2. Hero skin içi "CANLI" çipini skin geçişi sırasında gizleyin ya da pencerenin köşesine (başlık metninin dışına) sabitleyin.
+3. Otomatik oynatmaya küçük "duraklat/tekrar" kontrolü ekleyin ya da 2 turla sınırlayın; `<768` için skin görsellerini hiç yüklemeyin (`data-src`).
+4. Kalan 10 px etiketler (`.p-nl`, `.p-segl`, tablo `th`) -> >= 11,2 px.
+5. Boşluk: `.sec-block` üst/alt padding'i bir kademe daha (galeri -> güvenlik, SSS) ~140 px'e.
+6. 1920 hero: sağ boş alanı kullanın (pencereyi 1,15x büyüt ya da ızgara ışığını sağa kaydır) ve dock rakamına "Hareket" yardım metni (title/tooltip).
+7. Panel markası: sidebar logosu ve başlıkta kadastral cetvel/çentik imzasını da taşıyın (panel -> index kimlik köprüsü).
+
+---
+
+# Tur 4
+
+Kanıt: `eval/a/r4/` (pause.mjs, brand.mjs, sec/int/mob/panel/chips + PNG'ler). shoot 320-1920 + 1440/390: taşma 0, JS hatası 0, dış kaynak 0; JS index 9,5+12,8 = 22,4 KB; seviye 3 kaydırma yakalaması (L3-*.png, hardwareConcurrency=8).
+
+## İddia doğrulaması
+| İddia | Sonuç |
+|---|---|
+| Mobil hero başlık çubuğu nowrap+ellipsis | DOĞRU (index-320.png: "HER OFİS KENDİ …", "OFİS PANELİ · DASHBO…", çakışma yok). Ama iki çubuk hâlâ üst üste yığılı ve kesik, 320'de gürültülü. |
+| CANLI çipi taşındı | DOĞRU, başlık metnini bozmuyor (index-1440, hero-1440). 768'de çip skin üstünde kalıyor, kabul edilebilir. |
+| Duraklat/Oynat/Yeniden oynat | DOĞRU ve klavyeyle tam: Enter duraklatır (6 sn'de değişmez), Space sürdürür, bitince "Yeniden oynat" (Enter -> baştan). Aria-pressed doğru. Otomatik oynatma yalnız >=768 ve seviye >=2; reduced-motion/seviye 0'da oynamaz, "Oynat" düğmesi duruyor. WCAG 2.2.2 karşılanıyor. 390'da satır ve oynatma yok. |
+| Tüm etiketler >= .7rem; chip 44 px | KISMEN. Etiketler 11 px+ (panel `.p-segl`, `th` 11, ölçüldü). Marka çipleri ve kontrol YİNE 38 px (ölçüm 38x38/86x38), 44 değil. |
+| Bölüm boşlukları | KISMEN. Galeri -> güvenlik ~170 px (L3-11), özellik başlığı vb. rahat; artık orantılı, yine de bir kademe geniş. |
+| 1920 hero sağ taraf | DOĞRU, kompozisyon dengeli (index-1920.png). Kusur: 1920'de çipler iki satıra kırılıyor, "KURUMSAL PORTFÖY" tek başına alt satırda (r4/hero-1920.png) ve düğmeler tasarım dışı görünüyor. |
+| Mobil dock "H2" | DOĞRU (aria-label/tooltip; görsel olarak "H0/H2" hâlâ kriptik). |
+| Panel kimliği | DOĞRU ve görünür: cetvel şeridi, çentikli kart köşeleri, kenar çubuğu tik çizgisi, "BEYAZ ETİKET · OFİSİN KENDİ MARKASI" etiketi (p-dark/p-light). Kimlik köprüsü kuruldu. Etiket 2 satıra sarıyor ve sol logo bloğuna sıkışık. |
+| Hero pencereleri aşağı | DOĞRU (1440'ta pencere y≈540'ta, ilk ekranda ~360 px görünür; Tur 3'te ~420 idi, hafif gerileme ama başlık+düğme+çip hiyerarşisi temiz). |
+| Seviye 3 kaydırma | Dikiş yok, parıltı akıcı (L3-08, L3-11). |
+
+## Kalan kusurlar
+1. Marka çipleri ve Duraklat 38 px (<44 px hedef; WCAG 2.5.8 24 px min için geçer ama kendi kuralını bozuyor).
+2. 1920'de çipler 2 satıra kırılıyor, sarkan "KURUMSAL PORTFÖY".
+3. 320 hero'da iki üst üste pencere çubuğu ellipsis'le okunmaz; mobilde ikinci pencereyi gizlemek daha temiz.
+4. Hâlâ "koyu SaaS + ızgara + mor ışık" iskeleti: özgünlük tavanı ~13/15, tek imza (re-skin) hero'da; sonraki bölümlerde benzer imza yok (özellik defteri/SSS standart).
+5. Panel: iç içe KPI satırı ile Aktif ilan bar'ı iyi; boş durum dışında panel hareketi/iskeleti sade, ek imza yok.
+6. Galeri -> güvenlik ~170 px, 1440'ta kısa bir ek sıkıştırma kazandırır.
+
+## Tur 4 puanları
+| Ölçüt | Index | Panel |
+|---|---|---|
+| Görsel kalite /20 | 18 | 18 |
+| Marka /15 | 13 | 13 |
+| Özgünlük /15 | 12 | 12 |
+| UX /15 | 14 | 14 |
+| Motion /10 | 9 | 8 |
+| Mobil /10 | 8 | 8 |
+| Performans /10 | 8 | 9 |
+| Erişilebilirlik /5 | 4 | 4 |
+| **Toplam** | **86/100** | **86/100** |
+
+**Genel: 86/100** (T1 74, T2 79, T3 83). Engelleyici yok.
+
+## 90'a kalan düzeltmeler
+1. `.bchip` ve `.skinctl` min-height 44 px; 1920'de `.brandrow` tek satır (`flex-wrap:nowrap`, gap/padding küçült ya da çip yazısı kısalt).
+2. <480 px hero: `.win--back` çubuğunu gizle ya da pencereyi tek yığına indir; 320'de iki ellipsis yok olsun.
+3. Dock mobil metnini "H 2" yerine simge+sayı ya da görünür "Hareket 2" kısa form.
+4. Özellik defteri / SSS / güvenlik bölümlerine bir ikinci KARAYS imzası (ör. 18 aile sayacının kadastral parsel haritasına dönüşmesi); şu an imza yalnız hero ve panelde.
+5. Galeri -> güvenlik, SSS öncesi boşluk 170 -> ~120 px.
+6. Panel "Beyaz etiket" etiketini tek satıra sığdır ve sidebar logosuyla hizala.

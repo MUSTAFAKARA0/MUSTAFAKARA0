@@ -33,26 +33,26 @@
 <a class="skip" href="#icerik">İçeriğe geç</a>
 <div class="app">
   <aside class="sidebar scene-forest" data-drawer id="menu" aria-label="Yan menü">
-    <a class="sb-brand" href="index.html" data-transition aria-label="KARAYS ana sayfa"><span class="brand-mark">KARAYS</span><span class="brand-ver">2.0</span></a>
+    <a class="sb-brand" href="index.html" data-transition aria-label="KARAYS ana sayfa"><span class="sb-k" aria-hidden="true">K</span><span class="brand-mark">KARAYS</span><span class="brand-ver">2.0</span></a>
     <div class="office"><span class="mono" aria-hidden="true">EG</span><div><b>Elvankent Gayrimenkul</b><span>Ofis yönetimi · Sahip</span></div></div>
     <nav class="sb-nav" aria-label="Panel">
-      <a href="#" aria-current="page"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-list"/></svg>İlanlar</a>
+      <a href="#" aria-current="page"><svg class="i"><use href="#i-dash"/></svg><span class="nl">Dashboard</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-list"/></svg><span class="nl">İlanlar</span></a>
       <h2>Müşteri ilişkileri</h2>
-      <a href="#" data-fake><svg class="i"><use href="#i-users"/></svg>Müşteriler</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-inbox"/></svg>Talepler<span class="cnt">14</span></a>
-      <a href="#" data-fake><svg class="i"><use href="#i-cal"/></svg>Randevular</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-folder"/></svg>Koleksiyonlar</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-chart"/></svg>Favoriler / Etkileşimler</a>
+      <a href="#" data-fake><svg class="i"><use href="#i-users"/></svg><span class="nl">Müşteriler</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-inbox"/></svg><span class="nl">Talepler</span><span class="cnt">14</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-cal"/></svg><span class="nl">Randevular</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-folder"/></svg><span class="nl">Koleksiyonlar</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-chart"/></svg><span class="nl">Favoriler / Etkileşimler</span></a>
       <h2>Web sitesi</h2>
-      <a href="#" data-fake><svg class="i"><use href="#i-brand"/></svg>Marka ve Görünüm</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-globe"/></svg>Site yönetimi</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-doc"/></svg>Blog / İçerikler</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-pin"/></svg>Bölgeler</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-img"/></svg>Medya</a>
-      <a href="#" data-fake><svg class="i"><use href="#i-search"/></svg>SEO</a>
+      <a href="#" data-fake><svg class="i"><use href="#i-brand"/></svg><span class="nl">Marka ve Görünüm</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-globe"/></svg><span class="nl">Site yönetimi</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-doc"/></svg><span class="nl">Blog / İçerikler</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-pin"/></svg><span class="nl">Bölgeler</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-img"/></svg><span class="nl">Medya</span></a>
+      <a href="#" data-fake><svg class="i"><use href="#i-search"/></svg><span class="nl">SEO</span></a>
       <h2>Yönetim</h2>
-      <a href="#" data-fake><svg class="i"><use href="#i-cog"/></svg>Ayarlar</a>
+      <a href="#" data-fake><svg class="i"><use href="#i-cog"/></svg><span class="nl">Ayarlar</span></a>
     </nav>
     <div class="sb-foot"><div class="mslot sb-slot" data-motion-slot data-drop="up"></div>KARAYS altyapısıyla çalışır · prototip</div>
   </aside>
@@ -64,7 +64,7 @@
       <label class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="sr">Ara</span><input type="search" placeholder="İlan no, başlık, müşteri, telefon…"></label>
       <div class="tb-actions"><div class="mslot tb-slot" data-motion-slot data-drop="down"></div>
         <button class="tbtn theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Tema: açık ile koyu orman arasında geçiş"><i class="sw"></i><span>Açık</span></button>
-        <a class="tbtn hm" href="#" data-fake><svg class="i"><use href="#i-ext"/></svg>Siteyi gör</a>
+        <a class="tbtn hm" href="#" data-fake><svg class="i"><use href="#i-ext"/></svg><span class="lbl">Siteyi gör</span></a>
         <a class="plate sm" href="#" data-fake><svg class="i sm"><use href="#i-plus"/></svg><span>Yeni ilan</span></a>
       </div>
     </header>
@@ -122,21 +122,27 @@
           <header><h2 id="h-gr">Son 30 günde ne oldu</h2><small>Adet olarak karşılaştırma · örnek veri</small></header>
           <div class="two">
             <figure class="chartbox">
-              <ol class="hbars" aria-label="Son 30 gün, adet (örnek veri)">
-                <li><span class="k">Görüntülenme</span><b>94</b><span class="bar w94"></span></li>
+              <h3 class="dl-h first">Ziyaret ve ilgi <small>ölçek: 94</small></h3>
+              <ol class="hbars" aria-label="Ziyaret ve ilgi, adet (örnek veri)">
+                <li><span class="k">Görüntülenme</span><b>94</b><span class="bar w100"></span></li>
                 <li><span class="k">Favori</span><b>74</b><span class="bar w74"></span></li>
-                <li><span class="k">İletişim talebi</span><b>14</b><span class="bar w14"></span></li>
                 <li><span class="k">Tekil ziyaretçi</span><b>13</b><span class="bar w13"></span></li>
+              </ol>
+              <h3 class="dl-h">Talep ve iletişim <small>ölçek: 14</small></h3>
+              <ol class="hbars" aria-label="Talep ve iletişim, adet (örnek veri)">
+                <li><span class="k">İletişim talebi</span><b>14</b><span class="bar w100"></span></li>
                 <li><span class="k">WhatsApp tıklaması</span><b>0</b><span class="bar w0"></span></li>
                 <li><span class="k">Telefon tıklaması</span><b>0</b><span class="bar w0"></span></li>
               </ol>
-              <figcaption><span>Çubuk uzunluğu en yüksek değere (94) göre orantılıdır.</span><b>Örnek veri · günlük döküm gösterilmez</b></figcaption>
+              <figcaption><span>Her grup kendi en yüksek değerine göre ölçeklenir; gruplar birbiriyle karşılaştırılmaz.</span><b>Örnek veri · günlük döküm gösterilmez</b></figcaption>
             </figure>
             <div class="side-col">
               <h3 class="dl-h first">Portföy</h3>
               <dl class="dl"><dt>Toplam ilan</dt><dd>12</dd><dt>Satılan / kiralanan</dt><dd>0 / 0</dd><dt>Taslak / onay bekleyen</dt><dd>0 / 0</dd><dt>Öne çıkan</dt><dd>4</dd></dl>
               <h3 class="dl-h">Popüler konumlar · görüntülenmeye göre</h3>
               <dl class="dl"><dt>Elvankent, Etimesgut</dt><dd>62</dd><dt>Eryaman, Etimesgut</dt><dd>32</dd></dl>
+              <h3 class="dl-h">Talep kaynakları · 30 gün</h3>
+              <dl class="dl"><dt>İlan sayfası</dt><dd>7</dd><dt>İletişim formu</dt><dd>7</dd></dl>
             </div>
           </div>
         </section>
@@ -175,7 +181,7 @@
           </div>
         </section>
       </div>
-      <p class="proto-note">Prototip. Değerler gerçek ürün ekran görüntüsündeki örnek ofis verisidir: 12 aktif ilan, 94 görüntülenme (30 gün), 14 talep, 0 yaklaşan randevu. Grafik, gerçek günlük veriyi değil yalnızca çizimsel bir örnek eğriyi gösterir; gün bazlı rakam ve tarih içermez.</p>
+      <p class="proto-note">Prototip. Değerler gerçek ürün ekran görüntüsündeki örnek ofis verisidir: 12 aktif ilan, 94 görüntülenme (30 gün), 14 talep, 0 yaklaşan randevu. Çubuklar yalnızca bu toplam sayıları gösterir; günlük döküm, tarih veya trend içermez.</p>
     </main>
   </div>
 </div>

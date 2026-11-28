@@ -28,7 +28,7 @@
     if (l !== 3) $('[data-tilt]').forEach((e) => (e.style.transform = ''));
     $('.spot').forEach((e) => e.classList.toggle('spot', l === 3 && fine.matches));
     if (l === 3 && fine.matches) $('[data-spot]').forEach((e) => e.classList.add('spot'));
-    if (l < 3) $('[data-parallax]').forEach((e) => (e.style.transform = ''));
+    if (l < 3) $('[data-parallax],[data-depth]').forEach((e) => (e.style.transform = ''));
     if (l === 0) $('[data-reveal],[data-split],[data-draw]').forEach((e) => e.classList.add('in'));
   }
   function setLevel(v) {
@@ -118,9 +118,24 @@
     el.addEventListener('pointermove', (e) => {
       if (level() < 3 || !fine.matches) return;
       const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.transform = `perspective(900px) rotateX(${(-y * a).toFixed(2)}deg) rotateY(${(x * a).toFixed(2)}deg) translateZ(0)`;
+      el.style.transform = `perspective(900px) rotateX(${(-y * a * 2).toFixed(2)}deg) rotateY(${(x * a * 2).toFixed(2)}deg) translateY(-6px) scale(1.012)`;
     });
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+
+  /* imleç derinliği (seviye 3): [data-pointer] içindeki [data-depth] katmanları farklı hızda kayar */
+  $('[data-pointer]').forEach((box) => {
+    const layers = $('[data-depth]', box);
+    let f = 0;
+    box.addEventListener('pointermove', (e) => {
+      if (level() < 3 || !fine.matches || f) return;
+      f = requestAnimationFrame(() => {
+        const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        layers.forEach((l) => { const d = +l.dataset.depth; l.style.transform = `translate3d(${(x * d).toFixed(1)}px, ${(y * d).toFixed(1)}px, 0)`; });
+        f = 0;
+      });
+    });
+    box.addEventListener('pointerleave', () => layers.forEach((l) => (l.style.transform = '')));
   });
 
   /* paralaks (seviye 3, geniş ekran); scroll içinde yalnız rAF */

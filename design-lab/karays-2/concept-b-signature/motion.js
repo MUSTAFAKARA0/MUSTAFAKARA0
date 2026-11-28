@@ -90,7 +90,7 @@
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
     es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); if (e.target.dataset.count) count(e.target); } });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }) : null;
-  $$('[data-reveal],[data-split],[data-draw],[data-count],.cover-num').forEach((el) => { if (io) io.observe(el); else el.classList.add('is-in'); });
+  $$('[data-reveal],[data-split],[data-draw],[data-count],.cover,.intro-t').forEach((el) => { if (io) io.observe(el); else el.classList.add('is-in'); });
   function count(el) {
     const to = +el.dataset.count;
     if (level < 1) { el.textContent = String(to); return; }
@@ -167,12 +167,17 @@
   if (gal) {
     const cards = $$('.gcard', gal), now = $('[data-gal-now]'), prog = $('[data-gal-prog]');
     const prev = $('[data-gal="-1"]'), next = $('[data-gal="1"]');
-    let gt = false;
+    let gt = false, lastIdx = -1;
     const upd = () => {
       gt = false;
       const x = gal.scrollLeft, pad = parseFloat(getComputedStyle(gal).paddingLeft) || 0;
       let idx = 0, best = 1e9; cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - pad - x); if (d < best) { best = d; idx = i; } });
+      const atEnd = x > gal.scrollWidth - gal.clientWidth - 4;
+      if (atEnd) idx = cards.length - 1;
       now.textContent = String(idx + 1).padStart(2, '0');
+      const endEl = $('[data-gal-end]'); if (endEl) endEl.hidden = !atEnd;
+      const st = $('[data-gal-status]');
+      if (st && idx !== lastIdx) { lastIdx = idx; st.textContent = 'Aile ' + (idx + 1) + ' / ' + cards.length + (atEnd ? ', son aile' : ''); }
       const max = gal.scrollWidth - gal.clientWidth;
       prog.style.setProperty('--pg', Math.max(.06, max ? x / max : 1).toFixed(3));
       prev.setAttribute('aria-disabled', String(x < 4)); next.setAttribute('aria-disabled', String(x > max - 4));

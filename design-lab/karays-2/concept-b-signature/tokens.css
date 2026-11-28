@@ -35,7 +35,7 @@
   --fs-5: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
   --fs-6: clamp(2rem, 1.3rem + 2.6vw, 3.75rem);
   --fs-7: clamp(2.5rem, 1.2rem + 5vw, 6rem);
-  --fs-hero: clamp(2.75rem, 0.9rem + 6.2vw, 6.1rem);
+  --fs-hero: clamp(2.75rem, 0.9rem + 6vw, 5.9rem);
   --fs-numeral: clamp(6rem, 3rem + 12vw, 15rem);
   --lh-tight: 0.96;
   --lh-snug: 1.12;
