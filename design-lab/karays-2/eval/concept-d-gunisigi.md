@@ -91,3 +91,42 @@ Kanıt: eval/d/r2/ (shoot 320-1920 + 1100, l3-*, dark-*, parcel-6, t5.mjs). Taş
 | Erişilebilirlik /5 | 5 | 4 |
 | **Toplam** | **91** | **88** |
 **Genel: 90/100.** Engelleyici yok.
+
+---
+
+# Tur 3
+
+Kanıt: eval/d/r3/ (shoot 320-1920 + 1100, panel-320/390-full, dark-320/390/1440-full, link-click, l3-y4000/y6500; scripts t6.mjs, t7.mjs). Taşma 0 (tüm genişlikler, panel 320 dahil), JS hatası 0, dış istek 0, JS toplamı 24,3 KB (3 dosya; sayfa başına <= 17 KB).
+
+## İddia doğrulaması
+| İddia | Sonuç |
+|---|---|
+| 4 hücreli özet satırı | DOĞRU ve dürüst: Canlı Sürüm 12 / Taslak Sürüm 13 / Önizleme "Henüz açılmadı" / Not "örnek veri"; altındaki "YAYINLA: ÖNCE ÖNİZLEYİN" ile tutarlı, sürüm numaraları "örnek sürüm numaraları ve önizlemeler" etiketli. Boşluk kapandı (panel-1440-full.png). "Not" hücresi zayıf (değer yerine etiket gibi). |
+| Seviye 3 reveal | DOĞRU: y 1500/3000/4000/5200/6500/8000/10500/12000'de 450 ms ve 950 ms'de 0 düşük opaklık (builder'ın 4000/6500'deki 7'si tekrarlanmadı). y=9100'deki 6 "P" kapalı SSS yanıtları (SSS bölümü), hata değil. |
+| Hero sahnesi 720 px | 1440/1100'de dengeli (index-1440.png, index-1100.png); telefon 1080+ görünür. |
+| Eyebrow 320'de tek satır | DOĞRU: 16/16 px (320), 19/19 (390-1100). |
+| Parsel <-> "Son eklenen ilanlar" bağı | DOĞRU: 0006 tıklanınca ilgili satır `hl` alır, satır bağlantısı (`a.rowlnk`, href #ilanp, data-k) çalışır; parsel hover/odak aynı bağı yapar. 7 örnek parsel eşleşmez, doğru. |
+| Koyu panel dokusu + amber çentik | DOĞRU: plan ızgarası ve sol amber çentik kartlara işlenmiş, açık temadan ayrışıyor (dark-1440-full.png); koyu yüzeyler artık düz lacivert değil. |
+| 44 px hedef | Panel 320/390/768/1440 ve index 390'da 44 px altı hedef 0 (yeni satır bağlantıları dahil). |
+| Panel 320 / koyu 390 ve 320 | Taşma 0, kartlar tek sütun, parsel ızgarası 6x2; okunabilir (panel-320-full.png, dark-390-full.png). |
+
+## Kalan küçük kusurlar
+1. "Not: örnek veri" hücresi bilgi taşımıyor; "Son yayın: örnek" gibi değer ya da kaldırıp 3 hücreye düşür.
+2. Portföy planı ve Talep kaynakları kartlarında alt ~50-70 px boşluk hâlâ var.
+3. Tema ekran görüntüleri 1920'de yumuşak (kaynak 704 px).
+4. Panel hâlâ index kadar "yüksek özgünlük"te değil: parsel şeridi iyi, ancak bar/KPI bileşenleri tanıdık SaaS dili.
+5. Parsel satır vurgusu görünür olması için satır ekranda olmalı; parsele tıklayınca satıra kaydırma/uyarı yok.
+
+## Tur 3 puanları
+| Ölçüt | Index | Panel |
+|---|---|---|
+| Görsel /20 | 19 | 19 |
+| Marka /15 | 14 | 14 |
+| Özgünlük /15 | 12 | 13 |
+| UX /15 | 14 | 14 |
+| Motion /10 | 9 | 8 |
+| Mobil /10 | 9 | 9 |
+| Performans /10 | 9 | 9 |
+| Erişilebilirlik /5 | 5 | 4 |
+| **Toplam** | **91** | **90** |
+**Genel: 90,5/100.** Engelleyici yok.

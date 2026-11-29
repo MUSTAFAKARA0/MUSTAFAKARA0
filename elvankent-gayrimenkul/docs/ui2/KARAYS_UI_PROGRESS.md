@@ -5,7 +5,7 @@
 
 ## Sıradaki adım
 
-**Sahip yön seçimi** (A Obsidian / B Signature / C Future ya da karışım). Seçilmeden UI-03'e geçilmez. Karşılaştırma sayfası
+**Sahip yön seçimi.** Öneri: D Gün Işığı (sahibin "açık, iç açıcı" geri bildirimiyle; 91/90). Seçilmeden UI-03'e geçilmez. Karşılaştırma sayfası
 sahibe gönderildi (özel artifact).
 
 ## Kayıt
@@ -36,3 +36,9 @@ sahibe gönderildi (özel artifact).
 - Kesinti: 28.11 akşamı 5 saatlik kullanım sınırı doldu; ajanlar kota yenilenince kaldıkları yerden devam etti, iş kaybı olmadı
   (ara commit'ler: `82ad849`, `7e7569d`).
 - Canlı siteye, veritabanına, sırlara dokunulmadı.
+
+### 29.11.2026 · UI-02 ek · Sahip geri bildirimi ve konsept D — tamam
+- Sahip: "Koyu değil, profesyonel açık renk, ayrıntılı; 3'ü de güzel ama iç açıcı değil." ve "KARAYS logosunu değiştirme."
+- Logo: A–C'deki ajan çizimi logolar gerçek `karays-logo-yatay.webp` / `karays-amblem.webp` ile değiştirildi; kural BRIEF ve ana planda.
+- Konsept D "Gün Işığı" (`BRIEF-D.md`): açık zemin, logo mavisi, yeşil "Canlı", az amber; A–C'nin güçlü yanları açık dilde.
+  Bağımsız değerlendirme 3 tur: 87 → 90 → 90,5 (ana sayfa 91, panel 90). Karşılaştırma sayfası güncellendi.

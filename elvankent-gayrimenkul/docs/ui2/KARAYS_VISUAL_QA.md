@@ -8,11 +8,12 @@
 
 | Konsept | Ana sayfa | Panel | Genel | Turlar (genel) | Engelleyici |
 | --- | --- | --- | --- | --- | --- |
+| **D Gün Işığı** (sahip geri bildirimi: açık, iç açıcı) | 91 | 90 | 90,5 | 87 → 90 → 90,5 | yok |
 | A Obsidian | 90 | 87 | 89 | 74 → 79 → 83 → 86 → 88 → 89 | yok |
 | B Signature | 90 | 87 | 88,5 | 70 → 77 → 83,5 → 86 → 87 → 88,5 | yok |
 | C Future | 91 | 84 | 88 | 75 → 80 → 86 → 88 → 88 | tur 5'te panelde 900–1100 px taşma; orkestratör düzeltti (0 px, 900/1000/1024/1100/1200/1280 ölçüldü), yeniden puanlanmadı |
 
-**90 eşiği:** üç konseptin de ana sayfası ≥ 90; panellerin hiçbiri 90'a ulaşmadı (84–87). Panel ekranları, yön seçildikten sonra UI-08'de
+**90 eşiği:** dört konseptin ana sayfası ≥ 90; panellerde yalnız D 90'a ulaştı (A–C 84–87). Panel ekranları, yön seçildikten sonra UI-08'de
 gerçek uygulama içinde yeniden tasarlanacak ve yeniden puanlanacak.
 
 ## Her turda ölçülen (son tur, üç konsept)
