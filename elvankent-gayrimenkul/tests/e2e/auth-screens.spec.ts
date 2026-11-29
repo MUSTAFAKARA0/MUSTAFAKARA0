@@ -1,0 +1,211 @@
+import { randomBytes } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+/**
+ * UI-09 — giriş ekranları (ofis ve platform aileleri), gerçek tarayıcıda.
+ *  AUTH-1  ofis girişi: ofisin adı ve rengi baskın (düğme/işaret ofis renginde), KARAYS logosu/mavisi yok, "KARAYS altyapısıyla çalışır" küçük metin
+ *  AUTH-2  platform girişi: gerçek KARAYS logosu (PlatformWordmark), "Yalnız KARAYS ekibi" damgası, ofis markası yok
+ *  AUTH-3  bölünmüş yerleşim ≥ 960 px (pafta aria-hidden), altında tek sütun, yatay taşma yok, hedefler ≥ 44 px
+ *  AUTH-4  hata durumu duyurulur: role=alert yalnız hata varken; alan aria-invalid + aria-describedby
+ *  AUTH-5  klavye yolu: E-posta → Şifre → göster/gizle → Şifremi unuttum → Giriş yap; görünür odak halkası; göster/gizle etiketi değişir (aria-pressed yok)
+ *  AUTH-6  hareketi azalt: çalışan animasyon yok; diğer ofis ekranları (şifremi unuttum/davet/şifre yenile) aynı çerçevede
+ *  AUTH-7  KARO yalnız geniş ekranda (KARAY-21): 1280 px aside içinde var, 390 px hiç indirilmez
+ * Geçici ofis (alan adı au-<run>.e2e.test) test sonunda silinir. Yalnızca yerel/demo veritabanı.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+
+test.describe.configure({ mode: 'serial' });
+test.skip(!url || !serviceKey, 'Supabase anahtarları tanımlı değil');
+test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
+
+const RUN = randomBytes(3).toString('hex');
+const HOST = `au-${RUN}.e2e.test`;
+const PORT = Number(new URL(baseURL).port || '80');
+const SITE = `http://${HOST}:${PORT}`;
+const NAME = `Bordo Emlak ${RUN}`;
+const PRIMARY = '#a33523';
+
+test.use({
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
+    args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${SITE}`],
+  },
+});
+
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+let orgId: string | undefined;
+
+test.beforeAll(async () => {
+  if (!service) return;
+  const org = await service
+    .from('organizations')
+    .insert({ slug: `e2eau-${RUN}`, name: NAME, reference_prefix: `U${[...RUN.slice(0, 3)].map((c) => String.fromCharCode(65 + parseInt(c, 16))).join('')}`, status: 'active' })
+    .select('id')
+    .single();
+  if (org.error) throw org.error;
+  orgId = org.data.id;
+  await service.from('organization_settings').insert({ organization_id: orgId, display_name: NAME, primary_color: PRIMARY, accent_color: '#c9962b' });
+  await service.from('subscriptions').insert({ organization_id: orgId, plan_id: 'baslangic', status: 'active' });
+  const dom = await service.from('organization_domains').insert({ organization_id: orgId, hostname: HOST, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
+  if (dom.error) throw dom.error;
+});
+
+test.afterAll(async () => {
+  if (service && orgId) await service.from('organizations').delete().eq('id', orgId);
+});
+
+async function prepare(context: BrowserContext) {
+  await context.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+  await context.route(new RegExp(`^https://${HOST.replace(/\./g, '\\.')}/`), (route) =>
+    route.fulfill({ status: 302, headers: { location: route.request().url().replace(`https://${HOST}/`, `${SITE}/`) } }),
+  );
+}
+test.beforeEach(async ({ context }) => prepare(context));
+
+/** Sayfanın kendi uyarısı (Next'in yol duyurucusu hariç) */
+const formAlert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
+const KARAYS_BLUE = 'rgb(0, 76, 250)';
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+const hexToRgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+test('AUTH-1: ofis girişi ofisin adı ve renginde; KARAYS logosu/mavisi yok', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${SITE}/admin/giris`);
+  const shell = page.locator('[data-auth-surface="office"]');
+  await expect(shell).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 1, name: 'Yönetim paneli' })).toBeVisible();
+  // Ofis adı: marka bağlantısında (erişilebilir) ve paftadaki ofis plakasında (dekoratif)
+  await expect(page.getByRole('link', { name: new RegExp(NAME.split(' ')[0]) }).first()).toBeVisible();
+  await expect(shell.locator('aside')).toContainText(NAME);
+  await expect(shell.locator('aside')).toContainText('Sizin ofisiniz');
+  // Renk: ofis renginden türetilen --pn-brand; birincil düğme ve odak bu renkte, ham ofis rengi ya da koyulaştırılmış tonu
+  const brand = await shell.evaluate((el) => getComputedStyle(el).getPropertyValue('--pn-brand').trim());
+  expect(brand).toMatch(/^#[0-9a-f]{6}$/);
+  expect(brand).not.toBe('#004cfa');
+  expect(await bg(page, 'button[type="submit"]')).toBe(hexToRgb(brand));
+  expect(await bg(page, 'button[type="submit"]')).not.toBe(KARAYS_BLUE);
+  // KARAYS marka varlıkları ve mavisi yok; küçük altyapı notu var
+  await expect(page.locator('[data-platform-brand]')).toHaveCount(0);
+  await expect(page.locator('img[src*="karays"], img[alt="KARAYS"]')).toHaveCount(0);
+  const blue = await page.evaluate((c) => [...document.querySelectorAll('body *')].filter((el) => { const s = getComputedStyle(el); return `${s.color}|${s.backgroundColor}|${s.borderTopColor}|${s.outlineColor}`.includes(c); }).length, KARAYS_BLUE);
+  expect(blue).toBe(0);
+  await expect(page.getByText('KARAYS altyapısıyla çalışır')).toBeVisible();
+  await expect(page.getByText('← Siteye dön')).toBeVisible();
+  // Font yüzeyi: ofis paneli yazı tipleri (Poppins yok)
+  const fam = await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(fam).not.toMatch(/Poppins/i);
+});
+
+test('AUTH-2: platform girişi gerçek KARAYS logosu ve ekip damgasıyla; ofis markası yok', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/platform/giris');
+  const shell = page.locator('[data-auth-surface="platform"]');
+  await expect(shell).toHaveCount(1);
+  const logo = page.locator('[data-platform-brand="logo"]');
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute('alt', 'KARAYS');
+  expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // logo oranı bozulmaz (2093 × 681)
+  const box = (await logo.boundingBox())!;
+  expect(box.width / box.height).toBeGreaterThan(3);
+  expect(box.width / box.height).toBeLessThan(3.2);
+  await expect(page.getByRole('heading', { level: 1, name: 'Platform yönetimi' })).toBeVisible();
+  await expect(shell.locator('aside')).toContainText('Yalnız KARAYS ekibi');
+  await expect(shell.locator('aside')).toContainText('Organizasyonlar');
+  await expect(shell.locator('aside')).toHaveAttribute('aria-hidden', 'true');
+  expect(await bg(page, 'button[type="submit"]')).toBe(KARAYS_BLUE);
+  // yazı tipi yüzeyi: Poppins; ofis markası görünmez
+  expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Poppins/i);
+  await expect(page.getByText(NAME)).toHaveCount(0);
+});
+
+test('AUTH-3: ≥ 960 px bölünmüş, altında tek sütun; taşma yok; dokunma hedefleri ≥ 44 px', async ({ page }) => {
+  for (const path of [`${SITE}/admin/giris`, '/platform/giris']) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(path);
+    const aside = page.locator('aside[aria-hidden="true"]');
+    await expect(aside).toBeVisible();
+    expect(await overflow(page), path).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(aside).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await overflow(page), path).toBeLessThanOrEqual(0);
+    await expect(page.getByLabel('E-posta')).toBeVisible();
+    for (const target of [page.getByRole('button', { name: 'Şifreyi göster' }), page.getByRole('link', { name: 'Şifremi unuttum' }), page.getByRole('button', { name: 'Giriş yap' })]) {
+      const b = (await target.boundingBox())!;
+      expect(b.width, path).toBeGreaterThanOrEqual(43.5);
+      expect(b.height, path).toBeGreaterThanOrEqual(43.5);
+    }
+  }
+});
+
+test('AUTH-7: KARO (KARAY-21) platform girişinde yalnız geniş ekranda; dar ekranda KARO görseli hiç indirilmez', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/platform/giris');
+  await expect(page.locator('aside[aria-hidden="true"] img[src*="KARO" i]').first()).toBeAttached();
+  const narrow = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const karo: string[] = [];
+  narrow.on('request', (r) => { if (/karo/i.test(r.url())) karo.push(r.url()); });
+  await narrow.goto(`${baseURL}/platform/giris`);
+  await narrow.waitForLoadState('networkidle');
+  expect(karo).toEqual([]);
+  await narrow.close();
+});
+
+test('AUTH-4: hata duyurulur — role=alert yalnız hata varken, alan işaretlenir', async ({ page }) => {
+  await page.goto(`${SITE}/admin/giris`);
+  await expect(formAlert(page)).toHaveCount(0);
+  await page.getByLabel('E-posta').fill(`yok-${RUN}@example.test`);
+  await page.getByLabel('Şifre', { exact: true }).fill('YanlisSifre-123');
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  const alert = formAlert(page);
+  await expect(alert).toHaveText('E-posta veya şifre hatalı.');
+  await expect(page.getByLabel('E-posta')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Şifre', { exact: true })).toHaveAttribute('aria-describedby', 'login-error');
+  await expect(page.getByLabel('E-posta')).toHaveValue(`yok-${RUN}@example.test`);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('AUTH-5: klavye yolu ve görünür odak; göster/gizle etiketi değişir', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${SITE}/admin/giris`);
+  await expect(page.getByLabel('E-posta')).toBeFocused();
+  const ring = () => page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) }; });
+  const order: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const label = await page.evaluate(() => { const e = document.activeElement as HTMLElement; return e.getAttribute('aria-label') || (e as HTMLInputElement).id || e.textContent?.trim() || e.tagName; });
+    order.push(label);
+    const r = await ring();
+    expect(r.style, label).not.toBe('none');
+    expect(r.width, label).toBeGreaterThanOrEqual(2);
+    await page.keyboard.press('Tab');
+  }
+  expect(order.slice(0, 5)).toEqual(['email', 'password', 'Şifreyi göster', 'Şifremi unuttum', 'Giriş yap']);
+  const eye = page.getByRole('button', { name: /Şifreyi (göster|gizle)/ });
+  await eye.click();
+  await expect(page.getByRole('button', { name: 'Şifreyi gizle' })).toBeVisible();
+  await expect(page.getByLabel('Şifre', { exact: true })).toHaveAttribute('type', 'text');
+  expect(await eye.getAttribute('aria-pressed')).toBeNull();
+  await page.getByRole('button', { name: 'Şifreyi gizle' }).click();
+  await expect(page.getByLabel('Şifre', { exact: true })).toHaveAttribute('type', 'password');
+});
+
+test('AUTH-6: hareketi azalt — çalışan animasyon yok; ofis şifre ekranları aynı çerçevede', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of [`${SITE}/admin/giris`, `${SITE}/admin/sifremi-unuttum`, `${SITE}/admin/sifre-yenile`, `${SITE}/admin/davet`, '/platform/giris', '/platform/sifremi-unuttum']) {
+    await page.goto(path);
+    await expect(page.locator('[data-auth-surface]')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), path).toBe(0);
+    expect(await overflow(page), path).toBeLessThanOrEqual(0);
+  }
+  await page.goto(`${SITE}/admin/sifremi-unuttum?hata=gecersiz`);
+  await expect(formAlert(page)).toContainText('Bağlantının süresi dolmuş veya daha önce kullanılmış.');
+  await page.goto(`${SITE}/admin/davet`);
+  await expect(page.getByTestId('invitation-invalid')).toBeVisible();
+});

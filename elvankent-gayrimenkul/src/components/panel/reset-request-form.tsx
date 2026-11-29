@@ -25,10 +25,10 @@ export function ResetRequestForm({ scope }: { scope?: 'platform' }) {
     <form action={action} className="space-y-5">
       {scope && <input type="hidden" name="scope" value={scope} />}
       <Field label="E-posta" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} autoFocus />
+        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} autoFocus aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? 'reset-error' : undefined} />
       </Field>
       {state.error && (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
+        <p id="reset-error" role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}
         </p>
       )}

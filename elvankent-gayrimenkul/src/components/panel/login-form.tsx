@@ -15,7 +15,7 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
       {next && <input type="hidden" name="next" value={next} />}
       {scope && <input type="hidden" name="scope" value={scope} />}
       <Field label="E-posta" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} autoFocus />
+        <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} autoFocus aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? 'login-error' : undefined} />
       </Field>
       <div>
         <Field label="Şifre" htmlFor="password">
@@ -27,10 +27,13 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
               autoComplete="current-password"
               required
               minLength={6}
+              aria-invalid={state.error ? true : undefined}
+              aria-describedby={state.error ? 'login-error' : undefined}
               className="pr-11"
             />
             <button
               type="button"
+              data-eye
               onClick={() => setShowPassword((v) => !v)}
               className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-muted-foreground hover:text-foreground"
               aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
@@ -46,7 +49,7 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
         </p>
       </div>
       {state.error && (
-        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
+        <p id="login-error" role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}
         </p>
       )}
