@@ -14,7 +14,8 @@ export const buttonVariants = cva(
         danger: 'bg-danger text-white shadow-xs hover:bg-danger/90',
         'danger-ghost': 'text-danger hover:bg-danger-soft',
         whatsapp: 'bg-whatsapp text-white shadow-xs hover:bg-whatsapp-hover',
-        inverse: 'bg-white text-foreground shadow-sm hover:bg-white/90',
+        // Koyu bant (surface-inverse) üstünde açık düğme: bandın kendi renk çiftinin tersi → her temada (koyu temalar dahil) AA.
+        inverse: 'bg-inverse-foreground text-surface-inverse shadow-sm hover:bg-inverse-foreground/90',
         link: 'h-auto px-0 text-primary-ink underline-offset-4 hover:underline',
       },
       size: {

@@ -910,6 +910,8 @@ test('KARAY-33: tema önizlemesindeki düğme ve bağlantı metinleri kendi zemi
   for (const name of ['Klasik', 'Grafit', 'Gece']) {
     await group.getByRole('radio', { name: new RegExp(`^${name}`) }).click();
     await expect(page.locator('#temalar [data-site-theme]').first()).toBeVisible();
+    // Renk geçişleri (150 ms) bitmeden ölçülürse önceki temanın renkleri okunur: son durumu ölç.
+    await page.waitForFunction(() => (document.querySelector('#temalar')?.getAnimations({ subtree: true }) ?? []).every((a) => !('transitionProperty' in a)));
     const low = await page.evaluate(() => {
       const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
       const lum = ([r, g, b]: number[]) => {
