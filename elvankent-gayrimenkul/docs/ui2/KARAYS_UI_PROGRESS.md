@@ -5,8 +5,8 @@
 
 ## Sıradaki adım
 
-karays.com PR'ı sahip incelemesinde (birleştirme/canlıya alma sahip onayıyla). Ardından PR-3: ofis paneli (UI-08) — önce sahibe:
-panel KARAYS mavisi + ofis rengi vurgu mu?
+PR-3 / UI-08 ofis paneli: ofis rengi ağırlıklı Gün Işığı. Önce laboratuvar prototipi (3 örnek ofis rengi) + güncel uygulama planı,
+sonra uygulama.
 
 ## Kayıt
 
@@ -58,3 +58,14 @@ panel KARAYS mavisi + ofis rengi vurgu mu?
 - Testler: birim 1353/1353, lint + tsc temiz; yeni testler (hareket seviyeleri, fontlar, belirteçler, açık tema kontrastı, önizleme izolasyonu).
   Hiçbir test gevşetilmedi; `karays-contrast` yerini daha geniş `karay-light-contrast`'a bıraktı.
 - Canlıya, canlı veritabanına, sırlara, DNS'e dokunulmadı.
+
+### 29.11.2026 · PR #16 birleştirildi (sahip) — karays.com Gün Işığı
+- CI'da KARAY-33 kırmızı: Button `inverse` varyantı koyu paletlerde beyaz üstüne açık metin (1,13:1; ofis sitelerindeki CTA bandı da
+  etkileniyordu, önceden var olan hata). Düzeltme `3803dc3`: bandın renk çiftinin tersi (her palette ≥ 7:1) + birim test; KARAY-33 artık
+  renk geçişi bitince ölçer. Yerel tam E2E 259/259.
+
+### 29.11.2026 · Sahip kararı — ofis paneli rengi
+- Sahip: "Ofisin renginde olsun." → Panelde ağırlık ofisin marka rengi (yalnız vurgu değil). KARAYS mavisi panelde kullanılmaz;
+  KARAYS logosu yalnız platform yüzeylerinde. Erişilebilirlik: ofis rengi ne olursa olsun türetilmiş tonlar AA'yı garanti etmeli.
+- Sahip (29.11): panel alt bilgisindeki "KARAYS altyapısıyla çalışır" ve kurulum listesindeki "KARAYS ekibi…" metinleri **kalır**
+  ("Panelden kalsın, bir şey olmaz"). Panel rengi yine ofis renginde; yalnız bu iki metin KARAYS'ı anar.

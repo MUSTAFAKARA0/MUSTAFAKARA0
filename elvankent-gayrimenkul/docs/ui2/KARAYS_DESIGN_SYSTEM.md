@@ -41,7 +41,7 @@ Mevcut üç katman korunur, D tokenları bunlara eşlenir. Prototipin `tokens.cs
 
 Notlar: `--info` mavi ailesine kayar; `--whatsapp`, `--serp-*` (Google SERP taklidi) **değişmez**. `--sidebar-bg` ve `--topbar-bg` D'de beyaz/sky-25 olur; AT-13 çiftleri (foreground/muted-foreground üzerinde sidebar, topbar, surface-muted; success/warning/danger/info üzerinde soft; inverse-foreground/surface-inverse) yeni değerlerle yeniden doğrulanır, ≥ 4,5:1. Mavi `#004cfa` beyaz üstünde ≈ 7,3:1 (metin için uygun). Amber yalnız dolgu/çizgi; amber metin için `--accent-ink`.
 
-Tenant etkisi: ofis paneli kökü (`admin/layout.tsx`) `themeCss(buildTheme(primary, accent))` ile kiracı rengini `--primary`/`--accent` üzerine bindirir. **Karar:** panelde kiracı birincil rengi vurgu olarak kalır (mevcut davranış, beyaz-etiket), ancak D'nin sabit yapısı (sky zemin, mavi ink, mint canlı) token olarak kalır. PR-3'te `tenant-quality`/`office-brand` testlerinin beklediği davranış bozulmamalı; rengin kontrastını `buildTheme` zaten zorluyorsa dokunulmaz.
+Tenant etkisi: ofis paneli kökü (`admin/layout.tsx`) `themeCss(buildTheme(primary, accent))` ile kiracı rengini `--primary`/`--accent` üzerine bindirir. **Karar (güncellendi 29.11.2026, sahip: "Ofisin renginde olsun"):** panelde ağırlık ofisin marka rengidir (yan menü, başlık, vurgular, grafikler ofis renginden türetilir; KARAYS mavisi panelde yok). Eski karar: panelde kiracı birincil rengi vurgu olarak kalır (mevcut davranış, beyaz-etiket), ancak D'nin sabit yapısı (sky zemin, mavi ink, mint canlı) token olarak kalır. PR-3'te `tenant-quality`/`office-brand` testlerinin beklediği davranış bozulmamalı; rengin kontrastını `buildTheme` zaten zorluyorsa dokunulmaz.
 
 ### 1.3 Tip, boşluk, yarıçap, gölge, hareket
 
@@ -199,3 +199,25 @@ Genel kural: güvenlik, dürüstlük ve izolasyon testleri (SURF, FONT, SF, CL, 
 3. `ui/*` bileşenleri kiracı sitelerinde de kullanılıyorsa PR-3'te kiracı görünümü kayabilir (PR-5 notu).
 4. Hero tema görselleri için 1408 px kaynak ve karay görsel bütçesi.
 5. Poppins'in kaldırılması `karay-branding`/logo testlerini etkilemez (logo görsel dosya), ama `local-fonts` kayıtları güncellenir.
+
+## Ek (29.11.2026): PR-3 güncel plan — ofis paneli ofis renginde (`code-architect`)
+
+Sahip kararı: "Ofisin renginde olsun." Özet (ayrıntı oturum kaydında; kod okunarak çıkarıldı, henüz uygulanmadı):
+
+- **Bugün:** `admin/layout.tsx` (giriş sayfaları, host'tan kiracı) ve `admin/(panel)/layout.tsx` (`getOrgBrand`, kapsam
+  `[data-org-theme=id], body:has([data-org-theme=id])`) `themeCss(buildTheme(primary, accent))` ile ofis rengini yazar. KARAYS rengi
+  sızıntısı yok. Metin sızıntısı: `admin-shell.tsx` "KARAYS altyapısıyla çalışır", `onboarding-checklist.tsx` "KARAYS ekibi…" (sahip kararı).
+  Bulgu: `--ring` doğrudan primary → açık ofis renklerinde (ör. #f2c230) odak halkası beyazda ~1,6:1 (WCAG 1.4.11 altı).
+- **Türetim (yalnız ekleme):** `theme.ts` → `buildPanelTheme` + `panelThemeCss`; `buildTheme`/`themeCss` çıktısı bayt bayt aynı kalır
+  (ofis siteleri, site-icon). Yeni tonlar: sidebarBg (≥ 8:1 beyazla), sidebarFg/Muted/ActiveBg/Indicator, canvasWash, topbarBg,
+  primarySoftInk (bulgu: primaryInk yalnız beyazda garantili), ringOnLight/ringOnSidebar (≥ 3), chart1..5 (≥ 3), kpiBar; koyu varyant
+  org CSS'inin kendisinden (`html[data-theme='dark'] [data-org-theme=…]`), çünkü org kapsamı globals koyu bloğunu ezer.
+- **Paylaşılan ui/\*:** renk token ile gelir; şekil farkları `[data-surface='panel']` kapsamlı CSS ile (portallar için `<html>` üzerinde),
+  bileşen dosyası değişmez → ofis sitesi golden/SF/CL testleri aynı kalmalı.
+- **Yazı tipi:** admin kökü Jakarta/DM/Geist Mono (`ui2` dosyaları yeniden kullanılır); SURF-11 panel izin listesi güncellenir, katalog
+  sızıntı yasağı aynen.
+- **Koyu mod / hareket:** `data-theme` yalnız admin kökü (`ky:admin-theme`); hareket `ky:admin-motion` (level.ts imzası değişmez).
+- **Yeni testler:** `panel-theme.test.mjs` (fuzz + #f2c230/#fff/#000/gri/geçersiz; tüm çiftler eşikte; yalnız #rrggbb; buildTheme
+  regresyon kilidi), `admin-theme.test.mjs`, E2E: iki ofiste farklı sidebar rengi, panelde #004cfa yok.
+- **Adımlar:** 1) theme.ts + test 2) globals varsayılanları + AT-13/14 3) html data-surface 4) yazı tipi + SURF-11 5) kabuk
+  6) koyu mod 7) dashboard/grafik 8) görsel doğrulama + golden + E2E.
