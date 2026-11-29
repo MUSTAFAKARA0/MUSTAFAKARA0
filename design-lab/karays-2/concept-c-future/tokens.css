@@ -146,3 +146,6 @@
   --mesh-b: color-mix(in srgb, var(--raw-teal-400) 55%, transparent);
   --mesh-c: color-mix(in srgb, var(--raw-blue-600) 55%, transparent);
 }
+
+/* KARAYS logosu: dosya değiştirilmez; koyu zeminde beyaz plaka (uygulamadaki PlatformWordmark kuralı) */
+:root { --logo-plate: #ffffff; }

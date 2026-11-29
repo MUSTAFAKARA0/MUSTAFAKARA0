@@ -417,3 +417,8 @@ section[id], div[id='bilgi'] { scroll-margin-top: 72px; }
 
 /* Satır içi bağlantı: dokunma hedefi ≥ 44 px (değerlendirme tur 5) */
 a.hl { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Gerçek KARAYS logosu (shared/brand). Logo yeniden çizilmez, rengi/oranı değişmez; zemin ne olursa olsun beyaz plaka üzerinde. */
+.kl-plate { display: inline-flex; align-items: center; background: var(--logo-plate); padding: 5px 10px; border-radius: 6px; line-height: 0; }
+.kl { display: block; height: auto; max-width: 100%; }
+.kl-amb { display: inline-block; vertical-align: middle; height: auto; }

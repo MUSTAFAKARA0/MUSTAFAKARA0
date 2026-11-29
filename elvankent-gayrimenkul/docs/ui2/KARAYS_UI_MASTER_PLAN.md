@@ -33,6 +33,10 @@ Aynı dosyayı iki ajan aynı anda değiştirmez: her üretici yalnız kendi kla
 Ayrıca aşama başlangıç/bitişleri `TaskCreated/TaskCompleted` olayı olarak röleye elle gönderilir (`.claude/mission-control/relay.mjs`,
 salt okunur kullanım; `.claude/` değiştirilmez). Panoda görünürlüğü sahip doğrular.
 
+**KARAYS logosu değişmez (sahip kararı, 29.11.2026):** tüm aşamalarda yalnız mevcut logo dosyaları
+(`src/platform/branding/assets/karays-logo-yatay.webp`, `karays-amblem.webp`) kullanılır; yeniden çizilmez, rengi/oranı değişmez,
+yazıyla taklit edilmez; koyu zeminde beyaz plaka (`PlatformWordmark`). Prototiplerde ajanların çizdiği logolar gerçek logoyla değiştirildi.
+
 **Ücret:** yalnız mevcut Claude aboneliği. Ücretli API, görsel üretimi, kredi, servis yok. Fontlar açık lisanslı (OFL) ve yerel.
 
 **Referanslar:** linear.app, stripe.com, framer.com, vercel.com, apple.com — sahip isteğiyle ortam izin listesine eklendi (28.11),

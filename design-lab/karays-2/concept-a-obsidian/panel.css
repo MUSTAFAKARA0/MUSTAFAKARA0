@@ -215,3 +215,8 @@ html:not([data-motion="0"]) .p-live-in .p-fs.is-past:nth-of-type(1) i{animation-
 html:not([data-motion="0"]) .p-live-in .p-fs.is-past:nth-of-type(2) i{animation-delay:.9s}
 @keyframes nodein{from{transform:scale(0)}}
 .p-fs.is-past b{color:var(--fg-2)}
+
+/* Gerçek KARAYS logosu (shared/brand). Logo yeniden çizilmez, rengi/oranı değişmez; zemin ne olursa olsun beyaz plaka üzerinde. */
+.kl-plate { display: inline-flex; align-items: center; background: var(--logo-plate); padding: 5px 10px; border-radius: 6px; line-height: 0; }
+.kl { display: block; height: auto; max-width: 100%; }
+.kl-amb { display: inline-block; vertical-align: middle; height: auto; }

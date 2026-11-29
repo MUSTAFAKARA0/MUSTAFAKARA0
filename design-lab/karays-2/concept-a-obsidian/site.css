@@ -592,3 +592,8 @@ html[data-motion="3"] .win--back{transform:translate3d(calc(var(--px,0) * -1.4px
 .parcel:focus-visible path{stroke:var(--focus);stroke-width:2.5}
 .tblock{margin-top:calc(var(--sp-2) * -1)}
 @media (max-width:899px){.tblock{margin-top:0}}
+
+/* Gerçek KARAYS logosu (shared/brand). Logo yeniden çizilmez, rengi/oranı değişmez; zemin ne olursa olsun beyaz plaka üzerinde. */
+.kl-plate { display: inline-flex; align-items: center; background: var(--logo-plate); padding: 5px 10px; border-radius: 6px; line-height: 0; }
+.kl { display: block; height: auto; max-width: 100%; }
+.kl-amb { display: inline-block; vertical-align: middle; height: auto; }

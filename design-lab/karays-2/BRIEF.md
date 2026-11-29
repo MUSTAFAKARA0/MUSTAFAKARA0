@@ -23,6 +23,11 @@ Klasör: `concept-a-obsidian/`, `concept-b-signature/`, `concept-c-future/` — 
 
 ## Ortak kurallar (hepsi zorunlu)
 
+**KARAYS logosu değişmez (sahip kararı, 29.11.2026):** yalnız `shared/brand/karays-logo-yatay.webp` (amblem + "karays") ve küçük
+yerlerde `shared/brand/karays-amblem.webp` kullanılır. Logo yeniden çizilmez, yazıyla taklit edilmez, rengi/oranı değiştirilmez, yanına
+ek ("2.0" gibi) konmaz; koyu zeminde beyaz plaka üzerinde gösterilir (uygulamadaki `PlatformWordmark` kuralı). Dev dekoratif
+"karays" yazıları da kullanılmaz.
+
 **Dürüstlük (sitede test ile korunan kural):** uydurma müşteri sayısı, yorum, referans, logo duvarı ("güvenen markalar"), puan, yıldız,
 yüzde, "X ofis kullanıyor" **yok**. Rakamlar yalnızca gerçek sayılardan: **18 tasarım ailesi, 15 tema, 12 özellik, 5 rol, 4 yayın adımı,
 4 kurulum adımı**. Ürün ekranları `shared/shots/` altındaki **gerçek** ekran görüntüleridir (örnek ofis verisiyle) — üzerinde

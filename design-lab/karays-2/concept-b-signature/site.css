@@ -468,3 +468,8 @@ html.js[data-motion="3"] .hero-art svg{transform:translate3d(calc(var(--px,0) * 
 .mstate .stamp i{background:var(--gold-500)}
 .mstate[data-s="2"] .stamp i{background:var(--signal-ok-dk)}
 @media (max-width:899px){html:is([data-motion="2"],[data-motion="3"]) .cover-num{animation:none}}
+
+/* Gerçek KARAYS logosu (shared/brand). Logo yeniden çizilmez, rengi/oranı değişmez; zemin ne olursa olsun beyaz plaka üzerinde. */
+.kl-plate { display: inline-flex; align-items: center; background: var(--logo-plate); padding: 5px 10px; border-radius: 6px; line-height: 0; }
+.kl { display: block; height: auto; max-width: 100%; }
+.kl-amb { display: inline-block; vertical-align: middle; height: auto; }

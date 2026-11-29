@@ -22,9 +22,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 
 <header class="hd" data-scene="light">
   <div class="wrap hd__in">
-    <a class="logo" href="#top" aria-label="KARAYS ana sayfa">
-      <svg viewBox="0 0 28 28" aria-hidden="true"><rect class="lg-a" x="2" y="2" width="14" height="14" rx="3"/><path class="lg-b" d="M12 12h14v14H12z M12 12l14 14"/></svg>karays
-    </a>
+    <a class="logo" href="#top" aria-label="KARAYS ana sayfa"><span class="kl-plate"><img class="kl" src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="86" height="28"></span></a>
     <nav class="nav" aria-label="Ana gezinme">
       <a href="#oyun">Oyun alanı</a><a href="#akis">Yayın akışı</a><a href="#ozellikler">Özellikler</a><a href="#tasarimlar">Tasarımlar</a><a href="#guvenlik">Güvenlik</a><a href="#sss">SSS</a>
     </nav>
@@ -37,7 +35,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
 </header>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menü" data-scene="light">
-  <div class="sheet__top"><span class="logo">karays</span><button class="sheet__close" type="button" aria-label="Menüyü kapat">×</button></div>
+  <div class="sheet__top"><span class="logo"><span class="kl-plate"><img class="kl" src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="80" height="26"></span></span><button class="sheet__close" type="button" aria-label="Menüyü kapat">×</button></div>
   <nav aria-label="Mobil gezinme">
     <a href="#oyun" style="--i:0"><small>01</small>Oyun alanı</a>
     <a href="#akis" style="--i:1"><small>02</small>Yayın akışı</a>
@@ -350,7 +348,6 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
       <div class="mo" data-motion-select style="flex-wrap:wrap;align-content:start"><span class="mo__lab mono">Hareket</span><div class="mo__set" role="group" aria-label="Hareket seviyesi"><button type="button" data-level="0">0</button><button type="button" data-level="1">1</button><button type="button" data-level="2">2</button><button type="button" data-level="3">3</button></div><p class="mo__note" style="flex-basis:100%">Sistem ayarınız hareketi azaltmayı istiyor; seviye 0'a sabitlendi.</p></div>
     </div>
     <p class="ft__legal">KARAYS bir emlak ofisi değildir; emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. İlan sahibi değildir, emlak hizmeti vermez. Bu sayfa bir tasarım prototipidir; sayfadaki ürün ekranları örnek ofis verisiyle alınmıştır.</p>
-    <div class="ft__mark" aria-hidden="true">karays</div>
   </div>
 </footer>
 <script src="motion.js" defer></script>

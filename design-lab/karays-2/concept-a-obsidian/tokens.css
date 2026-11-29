@@ -109,3 +109,6 @@ html[data-motion="3"] { --mx: 1.2; }
   --warning: #8a5300;
   --error: #b3263f;
 }
+
+/* KARAYS logosu: dosya değiştirilmez; koyu zeminde beyaz plaka (uygulamadaki PlatformWordmark kuralı) */
+:root { --logo-plate: #ffffff; }
