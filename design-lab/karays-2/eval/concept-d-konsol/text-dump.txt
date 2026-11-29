@@ -1,0 +1,793 @@
+
+===== konsol
+İçeriğe geç
+PLATFORM YÖNETİMİ
+Genel bakış
+Organizasyonlar
+Web Siteleri
+(bu prototipte yok)
+KARAYS talepleri
+2
+Planlar ve abonelikler
+(bu prototipte yok)
+Tüm kullanıcılar
+(bu prototipte yok)
+Sistem kayıtları
+KARAYS ayarları
+(bu prototipte yok)
+KARAYS
+Gayrimenkul Teknolojileri
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+/
+Görünüm
+KARAYS sitesi
+PROTOTİP · ÖRNEK VERİ
+Ekran durumu
+Normal
+Yükleniyor
+Hata
+Boş
+Veri
+1 örnek ofis
+Kurgusal çoklu ofis
+
+PLATFORM YÖNETİMİ
+· GENEL BAKIŞ
+
+Genel bakış
+
+KARAYS Gayrimenkul Teknolojileri — müşteri ofisleri, web siteleri, kullanım ve abonelik durumu.
+
+Yeni organizasyon
+Müşteri ofisleri (1)
+
+Platform sahibi KARAYS; her müşteri ofisi kendi sitesiyle ayrı bir parsel. Üst şerit rengi ve rozet şekli durumu gösterir.
+
+Dikkat
+Davet bekliyor
+Kurulumda
+Yayına hazır
+Yayında
+Askıda
+ELVANKENT
+İlk müşteri
+Elvankent Gayrimenkul
+Yayında
+Site
+Ziyaretçiye açık · v2
+İlan (yayında)
+12 (12)
+Kurulum
+7/8
+Boş parsel
+Yeni organizasyon eklendiğinde burada görünür.
+Boş parsel
+Yeni organizasyon eklendiğinde burada görünür.
+
+Örnek veri · yalnız gerçek alanlar: ad, kısa ad, müşteri durumu, site durumu, ilan, kurulum adımları.
+
+MÜŞTERİ OFİSİ örnek
+1
+1 aktif · 0 pasif
+KULLANICI HESABI örnek
+3
+3 aktif üyelik
+İLAN örnek
+12
+12 yayında
+DEPOLAMA örnek
+412 MB
+orijinaller + boyutlar
+TALEP (30 GÜN) örnek
+14
+ofislerin kendi müşteri talepleri
+Müşteri operasyonları
+
+Mevcut kayıtlardan hesaplanır: sahip hesabı, site, alan adı ve abonelik durumu
+
+Dikkat
+0
+süresi dolan davet, ödeme, bekleyen alan adı…
+Davet bekliyor
+0
+sahip hesabı etkinleşmedi
+Kurulumda
+0
+kurulum adımları eksik
+Yayına hazır
+0
+KARAYS teslimi bekliyor
+Yayında
+1
+1 yayınlanmış site açık
+Alan adı bekliyor
+0
+doğrulama veya yönlendirme
+Askıda
+0
+askıda veya kapatılmış
+
+PLAN DAĞILIMI (KAPATILMIŞ HARİÇ)
+
+Kurumsal 1
+Web siteleri
+
+Yayın, bakım ve taslak durumu (örnek kayıtlar)
+
+Yayında
+1
+Bakımda / yayında değil
+0
+Yayınlanmamış taslak
+0
+Özel alan adı bağlı
+0 / 1
+KARAYS talepleri
+
+KARAYS sayfasındaki formdan gelen emlak ofisi adayları
+
+2
+
+yeni (henüz yanıtlanmamış) talep
+
+Örnek veri
+
+Talepleri aç
+Son işlemler
+
+Tüm platform ve müşteri ofislerinde
+
+sahip@elvankent.example Web sitesi değişikliklerini yayınladı (v2)
+
+29.11.2026 09:41 örnek · Web sitesi · Elvankent Gayrimenkul
+
+sahip@elvankent.example EKG-2026-0007 ilanını güncelledi
+
+Değişen alanlar: fiyat, açıklama
+
+29.11.2026 09:12 örnek · İlanlar · Elvankent Gayrimenkul
+
+sahip@elvankent.example Yönetim paneline giriş yaptı
+
+29.11.2026 08:55 örnek · Oturum ve yetki · Elvankent Gayrimenkul
+
+Ziyaretçi Başarısız giriş denemesi
+
+E-posta: bilinmeyen@ornek.example
+
+29.11.2026 08:41 örnek · Oturum ve yetki · Platform
+
+yonetici@karays.example KARAYS talebinin durumunu güncelledi
+
+Yeni → İletişime geçildi
+
+28.11.2026 17:30 örnek · Platform · Platform
+
+yonetici@karays.example Abonelik planını değiştirdi
+
+Plan: Kurumsal
+
+28.11.2026 16:02 örnek · Platform · Elvankent Gayrimenkul
+
+Tüm kayıtlar
+Müşteri ofisleri (organizasyonlar)
+
+Tümünü gör
+
+Müşteri ofisleri
+MÜŞTERİ	DURUM	KURULUM	SAHİP	SİTE / ALAN ADI	PLAN	İLAN (YAYINDA)	SON ETKİNLİK	
+İŞLEMLER
+
+
+Elvankent Gayrimenkul İlk müşteri
+elvankent · 2 ay önce
+	
+Yayında
+	
+7/8
+	
+sahip@elvankent.example
+	
+Ziyaretçiye açık · v2
+özel alan adı yok
+	
+Kurumsal Aktif
+	
+12 (12)
+	
+Bugün
+	
+===== organizasyonlar
+İçeriğe geç
+PLATFORM YÖNETİMİ
+Genel bakış
+Organizasyonlar
+Web Siteleri
+(bu prototipte yok)
+KARAYS talepleri
+2
+Planlar ve abonelikler
+(bu prototipte yok)
+Tüm kullanıcılar
+(bu prototipte yok)
+Sistem kayıtları
+KARAYS ayarları
+(bu prototipte yok)
+KARAYS
+Gayrimenkul Teknolojileri
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+/
+Görünüm
+KARAYS sitesi
+PROTOTİP · ÖRNEK VERİ
+Ekran durumu
+Normal
+Yükleniyor
+Hata
+Boş
+Veri
+1 örnek ofis
+Kurgusal çoklu ofis
+
+PLATFORM YÖNETİMİ
+· MÜŞTERİ DEFTERİ
+
+Organizasyonlar
+
+Her müşteri ofisinin durumu: kurulumda, yayına hazır, yayında veya dikkat isteyen. Durum mevcut kayıtlardan (sahip hesabı, site, alan adı, abonelik) hesaplanır.
+
+Yeni organizasyon
+Tümü
+1
+Dikkat
+0
+Davet bekliyor
+0
+Kurulumda
+0
+Yayına hazır
+0
+Yayında
+1
+Askıda
+0
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+Ara
+Müşteri ofisleri
+MÜŞTERİ	DURUM	KURULUM	SAHİP	SİTE / ALAN ADI	PLAN	İLAN (YAYINDA)	SON ETKİNLİK	
+İŞLEMLER
+
+
+Elvankent Gayrimenkul İlk müşteri
+elvankent · 2 ay önce
+	
+Yayında
+	
+7/8
+	
+sahip@elvankent.example
+	
+Ziyaretçiye açık · v2
+özel alan adı yok
+	
+Kurumsal Aktif
+	
+12 (12)
+	
+Bugün
+	
+Tablodaki tüm değerler örnek veri · durum rozetleri renk + şekil ile ayrışır
+Satırlarda ↑ ↓ ile gezin
+===== organizasyon-detay
+İçeriğe geç
+PLATFORM YÖNETİMİ
+Genel bakış
+Organizasyonlar
+Web Siteleri
+(bu prototipte yok)
+KARAYS talepleri
+2
+Planlar ve abonelikler
+(bu prototipte yok)
+Tüm kullanıcılar
+(bu prototipte yok)
+Sistem kayıtları
+KARAYS ayarları
+(bu prototipte yok)
+KARAYS
+Gayrimenkul Teknolojileri
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+/
+Görünüm
+KARAYS sitesi
+PROTOTİP · ÖRNEK VERİ
+Ekran durumu
+Normal
+Yükleniyor
+Hata
+Organizasyonlar
+
+PLATFORM YÖNETİMİ
+· ORGANİZASYON
+
+Elvankent Gayrimenkul
+
+Yayında
+Varsayılan kiracı
+elvankent · önek EKG · oluşturma 26.09.2026 örnek
+
+Siteyi aç
+Müşteri durumu
+
+Kurulum adımları ofis panelindeki listeyle aynıdır. Kurulum bitince siteyi ziyaretçiye açmak KARAYS'ın teslim adımıdır (Web sitesi › Yayın durumu › Yayında).
+
+Yayında
+kurulum 7/8 · site: Ziyaretçiye açık · yayın v2 örnek
+
+SİTE DURUMU 
+Örnek site durumu:
+Taslak
+Yayında
+Bakımda
+
+Taslak
+ziyaretçiye kapalı
+Yayında
+ziyaretçiye açık · bakımda kapalı
+
+Önizleme bağlantısı
+Taslağı yayınlamadan görmek için 1 saat geçerli ayrı bir bağlantı; site durumu değildir.
+
+v2 · yayında
+örnek
+v1 · önceki sürüm
+örnek
+Tamamlandı:
+Firma bilgileri
+Firma adı ve telefon veya e-posta
+Tamamlandı:
+Logo
+Sitede ve panelde görünen logo
+Tamamlandı:
+İletişim ve adres
+Telefon ve adres (il veya açık adres)
+Tamamlandı:
+Tasarım
+Tasarım ailesi ve tema
+Tamamlandı:
+İlk ilan
+En az bir yayındaki gerçek ilan (demo sayılmaz)
+Tamamlandı:
+Arama motoru (SEO)
+Site başlığı veya açıklaması
+Tamamlandı:
+Değişiklikleri yayınla
+Site yönetimi › Değişiklikleri yayınla
+Bekliyor:
+Alan adı
+Kendi alan adınızı bağlayın
+Tamamlandı:
+Site yayına açıldı (isteğe bağlı)
+KARAYS ekibi kontrol ettikten sonra siteyi ziyaretçilere açar
+Web sitesini yönet
+Plan ve abonelik
+
+Plan değişikliği mevcut aboneliği kapatır ve yenisini başlatır; geçmiş korunur.
+
+Kurumsal
+Aktif
+
+Plan
+Başlangıç
+Profesyonel
+Kurumsal
+Abonelik durumu
+Deneme (14 gün; bitiş aşağıdan değiştirilir)
+Aktif
+Ödeme gecikmiş
+Uygula
+Alan adları
+
+TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.
+
+Özel alan adı bağlı değil. Site elvankent.karays.example adresinde yayınlanır.
+
+örnek adres
+Alan adı ekle
+
+Yalnızca alan adı: ornekemlak.com veya www.ornekemlak.com
+
+Ekle
+KARAYS notları
+
+Destek, satış ve teslim notları. Yalnızca KARAYS ekibi görür; notlar düzenlenmez ve silinmez.
+
+Yeni not
+Not ekle
+
+26.11.2026 14:30 · yonetici@karays.example · örnek veri
+
+Teslim görüşmesi yapıldı; site ziyaretçiye açıldı.
+
+Son işlemler
+
+sahip@elvankent.example Web sitesi değişikliklerini yayınladı (v2)
+
+29.11.2026 09:41 örnek · Web sitesi
+
+sahip@elvankent.example EKG-2026-0007 ilanını güncelledi
+
+Değişen alanlar: fiyat, açıklama
+
+29.11.2026 09:12 örnek · İlanlar
+
+sahip@elvankent.example Yönetim paneline giriş yaptı
+
+29.11.2026 08:55 örnek · Oturum ve yetki
+
+yonetici@karays.example Abonelik planını değiştirdi
+
+Plan: Kurumsal
+
+28.11.2026 16:02 örnek · Platform
+
+sahip@elvankent.example EKG-2026-0003 ilanının durumunu değiştirdi
+
+Taslak → Yayında
+
+27.11.2026 11:20 örnek · İlanlar
+
+yonetici@karays.example Elvankent Gayrimenkul organizasyonunun durumunu değiştirdi
+
+Askıda → Aktif
+
+26.11.2026 14:05 örnek · Platform
+
+Hesap durumu
+Durum
+Aktif
+Askıya alındı (site ve panel kapalı)
+Kapatıldı
+
+Varsayılan kiracı askıya alınamaz.
+
+Sahip hesabı
+
+Şifre kimseye gösterilmez; sahip tek kullanımlık davet bağlantısıyla kendisi belirler.
+
+Sahip
+
+sahip@elvankent.example
+
+Davet kaydı yok; sahip mevcut hesabıyla giriş yapar.
+
+Yeni davet
+İlk kurulum
+
+Sahibin ilk girişteki kurulum akışı ve tek seferlik tasarım seçimi.
+
+Kurulum kaydı yok
+
+Sitedeki tasarım
+Varsayılan
+Kullanım
+
+Sınırlar Kurumsal plandan gelir (sınırsız kullanıcı ve ilan, 50 GB). Kullanım değerleri örnek.
+
+Kullanıcı
+3 / sınırsız
+İlan
+12 / sınırsız
+Depolama
+412 MB örnek / 50 GB
+Yayındaki ilan
+12
+Talep (30 gün)
+14
+Son etkinlik
+Bugün
+Üyeler
+Elif Örnek örnek
+sahip@elvankent.example · Sahip
+Kaan Örnek örnek
+kaan@elvankent.example · Yönetici
+Deniz Örnek örnek
+deniz@elvankent.example · Danışman
+===== talepler
+İçeriğe geç
+PLATFORM YÖNETİMİ
+Genel bakış
+Organizasyonlar
+Web Siteleri
+(bu prototipte yok)
+KARAYS talepleri
+2
+Planlar ve abonelikler
+(bu prototipte yok)
+Tüm kullanıcılar
+(bu prototipte yok)
+Sistem kayıtları
+KARAYS ayarları
+(bu prototipte yok)
+KARAYS
+Gayrimenkul Teknolojileri
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+/
+Görünüm
+KARAYS sitesi
+PROTOTİP · ÖRNEK VERİ
+Ekran durumu
+Normal
+Yükleniyor
+Hata
+Boş
+
+PLATFORM YÖNETİMİ
+· ADAY OFİSLER
+
+KARAYS talepleri
+
+KARAYS şirket sayfasındaki (/karay) Bilgi al / Demo talep et formundan gelen emlak ofisi adayları. Ofislerin kendi müşteri talepleriyle karışmaz.
+
+Formu görüntüle
+Açık
+Yeni
+Kapananlar
+Tümü
+Selin Örnek
+Demo talebi
+Yeni
+
+Örnek Emlak Ofisi · 28.11.2026 18:20 · örnek veri
+
+selin@ornek-emlak.example
++90 500 000 00 01
+Ankara
+
+Ofisimiz için demo görmek istiyoruz. Üç şubeli bir yapıdayız.
+
+Durum
+Yeni
+İletişime geçildi
+Görüşme / teklif
+Kapandı
+İç not (isteğe bağlı)
+Kaydet
+Mert Örnek
+Bilgi talebi
+Yeni
+
+Örnek Gayrimenkul · 27.11.2026 11:05 · örnek veri
+
+mert@ornek-gayrimenkul.example
+İzmir
+
+Planlar ve alan adı bağlama hakkında bilgi alabilir miyim?
+
+Durum
+Yeni
+İletişime geçildi
+Görüşme / teklif
+Kapandı
+İç not (isteğe bağlı)
+Kaydet
+Ayşe Örnek
+Bilgi talebi
+İletişime geçildi
+
+Örnek Konut · 24.11.2026 15:40 · örnek veri
+
+ayse@ornek-konut.example
++90 500 000 00 03
+Bursa
+Durum
+Yeni
+İletişime geçildi
+Görüşme / teklif
+Kapandı
+İç not (isteğe bağlı)
+Kaydet
+===== kayitlar
+İçeriğe geç
+PLATFORM YÖNETİMİ
+Genel bakış
+Organizasyonlar
+Web Siteleri
+(bu prototipte yok)
+KARAYS talepleri
+2
+Planlar ve abonelikler
+(bu prototipte yok)
+Tüm kullanıcılar
+(bu prototipte yok)
+Sistem kayıtları
+KARAYS ayarları
+(bu prototipte yok)
+KARAYS
+Gayrimenkul Teknolojileri
+Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+/
+Görünüm
+KARAYS sitesi
+PROTOTİP · ÖRNEK VERİ
+Ekran durumu
+Normal
+Yükleniyor
+Hata
+Boş
+
+PLATFORM YÖNETİMİ
+· DENETİM DEFTERİ
+
+Sistem kayıtları
+
+Tüm organizasyonların ve platformun denetim kayıtları: giriş denemeleri, yetkisiz erişimler, veri değişiklikleri ve dışa aktarmalar.
+
+Kayıtta ara
+Organizasyon
+Tüm organizasyonlar
+Yalnızca platform
+Elvankent Gayrimenkul
+Kategori
+Tüm işlemler
+Oturum ve yetki
+İlanlar
+Kullanıcılar
+Ayarlar
+İçerik
+Müşteri ilişkileri
+Medya
+Veri dışa aktarma
+Platform
+Web sitesi
+Tarih
+Tüm zamanlar
+Son 24 saat
+Son 7 gün
+Son 30 gün
+Son 90 gün
+Filtrele
+Temizle
+Sistem kayıtları
+ZAMAN	KİM	İŞLEM	KATEGORİ	ORGANİZASYON
+
+29.11.2026 09:41 örnek
+	
+sahip@elvankent.example
+	
+Web sitesi değişikliklerini yayınladı (v2)
+	
+Web sitesi
+	
+Elvankent Gayrimenkul
+
+
+29.11.2026 09:12 örnek
+	
+sahip@elvankent.example
+	
+EKG-2026-0007 ilanını güncelledi
+Değişen alanlar: fiyat, açıklama
+	
+İlanlar
+	
+Elvankent Gayrimenkul
+
+
+29.11.2026 08:55 örnek
+	
+sahip@elvankent.example
+	
+Yönetim paneline giriş yaptı
+	
+Oturum ve yetki
+	
+Elvankent Gayrimenkul
+
+
+29.11.2026 08:41 örnek
+	
+Ziyaretçi
+	
+Başarısız giriş denemesi
+E-posta: bilinmeyen@ornek.example
+	
+Oturum ve yetki
+	
+Platform
+
+
+28.11.2026 17:30 örnek
+	
+yonetici@karays.example
+	
+KARAYS talebinin durumunu güncelledi
+Yeni → İletişime geçildi
+	
+Platform
+	
+Platform
+
+
+28.11.2026 16:02 örnek
+	
+yonetici@karays.example
+	
+Abonelik planını değiştirdi
+Plan: Kurumsal
+	
+Platform
+	
+Elvankent Gayrimenkul
+
+
+27.11.2026 11:20 örnek
+	
+sahip@elvankent.example
+	
+EKG-2026-0003 ilanının durumunu değiştirdi
+Taslak → Yayında
+	
+İlanlar
+	
+Elvankent Gayrimenkul
+
+
+26.11.2026 14:05 örnek
+	
+yonetici@karays.example
+	
+Elvankent Gayrimenkul organizasyonunun durumunu değiştirdi
+Askıda → Aktif
+	
+Platform
+	
+Elvankent Gayrimenkul
+
+
+24.11.2026 10:15 örnek
+	
+sahip@elvankent.example
+	
+Şirket / site ayarlarını güncelledi
+Değişen alanlar: başlık
+	
+Ayarlar
+	
+Elvankent Gayrimenkul
+
+
+17.11.2026 09:00 örnek
+	
+sahip@elvankent.example
+	
+Oturumu kapattı
+	
+Oturum ve yetki
+	
+Elvankent Gayrimenkul
+
+
+09.11.2026 15:45 örnek
+	
+yonetici@karays.example
+	
+Site özelliklerini (özellik bayrakları) değiştirdi
+	
+Web sitesi
+	
+Elvankent Gayrimenkul
+
+
+15.10.2026 13:10 örnek
+	
+yonetici@karays.example
+	
+Elvankent Gayrimenkul organizasyonunu oluşturdu
+	
+Platform
+	
+Elvankent Gayrimenkul
+
+12 kayıt
+Örnek veri

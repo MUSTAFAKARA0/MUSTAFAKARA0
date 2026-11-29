@@ -1,0 +1,158 @@
+/* KARAYS Gün Işığı · tasarım belirteçleri. Ham renkler yalnız bu dosyada; bileşen CSS'i yalnız var(--…) kullanır. */
+@import url('../shared/fonts/fonts.css');
+
+:root {
+  /* ham palet: gün ışığı beyazı, gökyüzü, logo mavisi, nane, güneş */
+  --raw-white: #ffffff;
+  --raw-sky-25: #fafcff;
+  --raw-sky-50: #f3f8ff;
+  --raw-sky-100: #e7f1ff;
+  --raw-sky-200: #d2e4fb;
+  --raw-line: #cfddf0;
+  --raw-ink: #0a1a3c;
+  --raw-ink-2: #34476d;
+  --raw-ink-3: #50628a;
+  --raw-blue: #004cfa;
+  --raw-blue-d: #0039c4;
+  --raw-cyan: #017bfa;
+  --raw-navy: #022368;
+  --raw-draw: #2f6df0;
+  --raw-mint-700: #0a7658;
+  --raw-mint-300: #7fe0bf;
+  --raw-mint-100: #dcf6ec;
+  --raw-sun-500: #f5a524;
+  --raw-sun-200: #ffe3a6;
+  --raw-sun-100: #fff4da;
+  --raw-sun-800: #7a4b00;
+  --raw-red-700: #b3261e;
+  --raw-red-100: #fde8e6;
+  --raw-night: #0b1530;
+  --raw-night-2: #101d40;
+  --raw-night-3: #182a55;
+  --raw-night-line: #2a3d6b;
+  --raw-night-ink: #e9f0ff;
+  --raw-night-ink-2: #b6c6e8;
+  --raw-night-ink-3: #97abd6;
+  --raw-night-blue: #7ba4ff;
+
+  /* tipografi: başlık Plus Jakarta Sans, gövde DM Sans, etiket Geist Mono */
+  --font-display: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --fs-hero: clamp(2.5rem, 1.3rem + 5.2vw, 5.4rem);
+  --fs-h2: clamp(1.95rem, 1.2rem + 2.9vw, 3.6rem);
+  --fs-h3: clamp(1.15rem, 1.02rem + .6vw, 1.5rem);
+  --fs-lead: clamp(1.05rem, 1rem + .3vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: .875rem;
+  --fs-mono: .75rem;
+  --track-display: -.035em;
+  --track-h2: -.03em;
+  --lh-display: 1.02;
+
+  /* boşluk */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem; --s-9: 7rem;
+  --wrap: 1320px;
+  --gutter: clamp(1.1rem, 4vw, 3rem);
+  --sec-y: clamp(4rem, 2.6rem + 5.6vw, 7.4rem);
+
+  /* biçim: kesik köşeli parsel + 12 px düğme */
+  --cut: 18px;
+  --r-btn: .8rem;
+  --r-sm: .5rem;
+  --r-pill: 999px;
+
+  /* hareket */
+  --dur-1: 140ms; --dur-2: 260ms; --dur-3: 520ms; --dur-4: 1100ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+
+  /* anlamsal · açık (varsayılan) */
+  --bg: var(--raw-white);
+  --bg-2: var(--raw-sky-50);
+  --bg-3: var(--raw-sky-100);
+  --surf: var(--raw-white);
+  --surf-2: var(--raw-sky-25);
+  --ink: var(--raw-ink);
+  --ink-2: var(--raw-ink-2);
+  --ink-3: var(--raw-ink-3);
+  --line: var(--raw-line);
+  --line-2: var(--raw-sky-200);
+  --brand: var(--raw-blue);
+  --brand-hover: var(--raw-blue-d);
+  --brand-2: var(--raw-cyan);
+  --brand-ink: var(--raw-navy);
+  --brand-soft: var(--raw-sky-100);
+  --on-brand: var(--raw-white);
+  --draw: var(--raw-draw);
+  --live: var(--raw-mint-700);
+  --live-soft: var(--raw-mint-100);
+  --live-dot: var(--raw-mint-300);
+  --sun: var(--raw-sun-500);
+  --sun-soft: var(--raw-sun-100);
+  --sun-ink: var(--raw-sun-800);
+  --danger: var(--raw-red-700);
+  --danger-soft: var(--raw-red-100);
+  --focus: var(--raw-blue);
+  --plate: var(--raw-white);
+  --sky-top: var(--raw-sky-100);
+  --sh-1: 0 1px 2px color-mix(in srgb, var(--raw-ink) 7%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--raw-ink) 16%, transparent);
+  --sh-2: 0 2px 4px color-mix(in srgb, var(--raw-ink) 6%, transparent), 0 28px 60px -24px color-mix(in srgb, var(--raw-navy) 30%, transparent);
+  --glass: color-mix(in srgb, var(--raw-white) 82%, transparent);
+  color-scheme: light;
+}
+
+/* koyu tema (yalnız panelde isteğe bağlı) */
+html[data-theme='dark'] {
+  --bg: var(--raw-night);
+  --bg-2: var(--raw-night-2);
+  --bg-3: var(--raw-night-3);
+  --surf: var(--raw-night-2);
+  --surf-2: var(--raw-night-3);
+  --ink: var(--raw-night-ink);
+  --ink-2: var(--raw-night-ink-2);
+  --ink-3: var(--raw-night-ink-3);
+  --line: var(--raw-night-line);
+  --line-2: var(--raw-night-3);
+  --brand: var(--raw-night-blue);
+  --brand-hover: var(--raw-sky-200);
+  --brand-ink: var(--raw-night-ink);
+  --brand-soft: var(--raw-night-3);
+  --on-brand: var(--raw-night);
+  --draw: var(--raw-night-blue);
+  --live: var(--raw-mint-300);
+  --live-soft: var(--raw-night-3);
+  --sun: var(--raw-sun-200);
+  --sun-soft: var(--raw-night-3);
+  --sun-ink: var(--raw-sun-200);
+  --danger: #ff9d94;
+  --danger-soft: var(--raw-night-3);
+  --focus: var(--raw-mint-300);
+  --sky-top: var(--raw-night-3);
+  --sh-1: 0 1px 0 var(--raw-night-line);
+  --sh-2: 0 24px 50px -24px color-mix(in srgb, var(--raw-night) 90%, transparent);
+  --glass: color-mix(in srgb, var(--raw-night) 85%, transparent);
+  color-scheme: dark;
+}
+
+
+/* konsol ek belirteçleri */
+:root {
+  --side-w: 17.25rem;
+  --top-h: 4rem;
+  --st-live: var(--live);
+  --st-live-bg: var(--live-soft);
+  --st-ready: var(--sun-ink);
+  --st-ready-bg: var(--sun-soft);
+  --st-setup: var(--brand-ink);
+  --st-setup-bg: var(--brand-soft);
+  --st-invited: var(--ink-2);
+  --st-invited-bg: var(--bg-3);
+  --st-attention: var(--danger);
+  --st-attention-bg: var(--danger-soft);
+  --st-suspended: var(--ink-2);
+  --st-suspended-bg: var(--bg-3);
+  --grid-a: color-mix(in srgb, var(--line) 38%, transparent);
+  --grid-b: color-mix(in srgb, var(--line) 75%, transparent);
+}

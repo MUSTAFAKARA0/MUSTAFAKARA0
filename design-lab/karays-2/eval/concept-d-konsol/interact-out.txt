@@ -1,0 +1,41 @@
+konsol tab stops 60 no-ring 1 [{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true}]
+organizasyonlar tab stops 60 no-ring 1 [{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true}]
+organizasyon-detay tab stops 60 no-ring 1 [{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true}]
+talepler tab stops 60 no-ring 1 [{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true}]
+kayitlar tab stops 60 no-ring 2 [{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true},{"t":"İçeriğe geç\n\n\n\n\n  ","ol":"none 3px","bs":false,"vis":true}]
+rows 6
+start live|A|Elvankent Gayrimen
+Down attention|A|Örnek Ofis Atlas
+Down invited|A|Örnek Ofis Bulut
+End suspended|A|Örnek Ofis Efe
+Home live|A|Elvankent Gayrimen
+Up(from top) live|A|Elvankent Gayrimen
+Tab live|A|
+Tab live|A|
+filter attention visible rows 1
+empty filter text: [ 'Bu filtrede müşteri yok' ]
+burger expanded true
+drawer trap tabs inside 30/30
+after Esc expanded false focus burger
+44px konsol 0 
+44px organizasyonlar 0 
+44px organizasyon-detay 0 
+44px talepler 0 
+44px kayitlar 0 
+motion reduce {"m":"0","total":0,"run":0,"inf":0} {"run":0,"inf":0}
+motion no-preference {"m":"2","total":0,"run":0,"inf":0} {"run":0,"inf":0}
+konsol @320 overflow 0 errs 0
+konsol @390 overflow 0 errs 0
+konsol @768 overflow 0 errs 0
+konsol @1024 overflow 0 errs 0
+konsol @1440 overflow 0 errs 0
+konsol @1920 overflow 0 errs 0
+view menu items 0,1,2,3(dis),theme
+menu closed, focus on Görünüm
+theme dark
+imgs [
+  '../shared/brand/karays-logo-yatay.webp',
+  '../shared/brand/karays-amblem.webp',
+  '../shared/brand/karays-amblem.webp',
+  '../shared/brand/karays-amblem.webp'
+]
