@@ -31,6 +31,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { MotionSelect } from '@/components/admin/motion-select';
+import { ThemeToggle } from '@/components/admin/theme-toggle';
 import { Monogram } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
@@ -82,7 +84,7 @@ function SubLinks({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () =>
   const params = useSearchParams();
   const current = `${pathname}${params.get('durum') ? `?durum=${params.get('durum')}` : ''}`;
   return (
-    <ul className="mt-1 mb-2 ml-[1.35rem] space-y-0.5 border-l border-border pl-3">
+    <ul className="pn-sub mt-1 mb-2 ml-[1.35rem] space-y-0.5 pl-3">
       {item.children?.map((child) => {
         const active = current === child.href;
         return (
@@ -93,7 +95,6 @@ function SubLinks({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () =>
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'block rounded-lg px-2.5 py-2.5 text-[13px] transition lg:py-1.5',
-                active ? 'bg-primary-soft font-semibold text-primary-ink' : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground',
               )}
             >
               {child.label}
@@ -113,7 +114,7 @@ function NavList({ nav, badges, onNavigate }: { nav: AdminNavSection[]; badges?:
     <nav aria-label="Yönetim menüsü" className="space-y-6">
       {nav.map((section, i) => (
         <div key={section.title ?? i}>
-          {section.title && <p className="mb-2 px-3 text-[11px] font-bold tracking-[0.12em] text-muted-foreground/80 uppercase">{section.title}</p>}
+          {section.title && <p className="pn-side-title mb-2 px-3">{section.title}</p>}
           <ul className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = ICONS[item.icon];
@@ -124,17 +125,13 @@ function NavList({ nav, badges, onNavigate }: { nav: AdminNavSection[]; badges?:
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active && !item.children ? 'page' : undefined}
-                    className={cn(
-                      'relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium transition lg:min-h-10',
-                      active
-                        ? 'bg-surface text-foreground shadow-[var(--shadow-1)] ring-1 ring-border before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary'
-                        : 'text-foreground/75 hover:bg-surface/70 hover:text-foreground',
-                    )}
+                    data-active={active}
+                    className="pn-nav"
                   >
-                    <Icon className={cn('size-[18px] shrink-0', active ? 'text-primary' : 'text-muted-foreground')} aria-hidden />
+                    <Icon className="size-[18px] shrink-0" aria-hidden />
                     {item.label}
                     {(badges?.[item.href] ?? 0) > 0 && (
-                      <span className="numeric ml-auto rounded-full bg-primary px-2 py-0.5 text-[12px] leading-none font-bold text-primary-fg">
+                      <span className="pn-count numeric ml-auto rounded-full px-2 py-0.5 text-[12px] leading-none font-bold">
                         {badges![item.href] > 99 ? '99+' : badges![item.href]}
                         <span className="sr-only"> yeni</span>
                       </span>
@@ -147,7 +144,7 @@ function NavList({ nav, badges, onNavigate }: { nav: AdminNavSection[]; badges?:
                       aria-expanded={Boolean(expanded[item.href])}
                       aria-label={`${item.label} alt menüsü`}
                       onClick={() => setExpanded((e) => ({ ...e, [item.href]: !e[item.href] }))}
-                      className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary max-lg:size-11"
+                      className="pn-side-btn absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg transition max-lg:size-11"
                     >
                       <ChevronDown className={cn('size-4 transition-transform', expanded[item.href] && 'rotate-180')} aria-hidden />
                     </button>
@@ -172,7 +169,7 @@ function NavList({ nav, badges, onNavigate }: { nav: AdminNavSection[]; badges?:
 function OrgSwitcher({ org, orgs }: Pick<ShellProps, 'org' | 'orgs'>) {
   const [pending, startTransition] = useTransition();
   const trigger = (
-    <span className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left">
+    <span className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left">
       {/* Ofis kimliği: logo (en-boy oranı korunur) + ofis adı + "Ofis Yönetimi". Platform (KARAY) markası burada yer almaz. */}
       {org.logoUrl ? (
         <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1">
@@ -180,19 +177,19 @@ function OrgSwitcher({ org, orgs }: Pick<ShellProps, 'org' | 'orgs'>) {
           <img src={org.logoUrl} alt="" width={40} height={40} className="max-h-full max-w-full object-contain" />
         </span>
       ) : (
-        <Monogram name={org.name} className="size-11 text-[1rem]" />
+        <Monogram name={org.name} className="pn-mono-mark size-11 text-[1rem]" />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] leading-tight font-bold text-foreground">{org.name}</span>
-        <span className="mt-0.5 block text-[12px] font-medium text-muted-foreground">Ofis Yönetimi</span>
+        <span className="pn-side-name block truncate text-[14.5px] leading-tight font-bold">{org.name}</span>
+        <span className="pn-side-sub mt-0.5 block text-[12px] font-medium">Ofis Yönetimi</span>
       </span>
-      {orgs.length > 1 && <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+      {orgs.length > 1 && <ChevronsUpDown className="pn-side-sub size-4 shrink-0" aria-hidden />}
     </span>
   );
   if (orgs.length <= 1) return <div>{trigger}</div>;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="w-full rounded-2xl transition hover:bg-surface/70" aria-label="Ofis değiştir">
+      <DropdownMenuTrigger className="pn-side-trigger w-full rounded-xl transition" aria-label="Ofis değiştir">
         {trigger}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
@@ -213,7 +210,7 @@ function OrgSwitcher({ org, orgs }: Pick<ShellProps, 'org' | 'orgs'>) {
               <span className="block truncate font-medium">{o.name}</span>
               <span className="block text-[12px] text-muted-foreground">{o.roleLabel}</span>
             </span>
-            {o.id === org.id && <Check className="!text-primary" aria-hidden />}
+            {o.id === org.id && <Check className="!text-primary-ink" aria-hidden />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -225,15 +222,15 @@ function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
   const [pending, startTransition] = useTransition();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-surface/70" aria-label="Hesap menüsü">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-inverse text-[13px] font-bold text-white">
+      <DropdownMenuTrigger className="pn-side-trigger flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition" aria-label="Hesap menüsü">
+        <span className="pn-avatar flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold">
           {user.name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-semibold">{user.name}</span>
-          <span className="block truncate text-[12px] text-muted-foreground">{user.roleLabel}</span>
+          <span className="pn-side-name block truncate text-[13.5px] font-semibold">{user.name}</span>
+          <span className="pn-side-sub block truncate text-[12px]">{user.roleLabel}</span>
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <ChevronsUpDown className="pn-side-sub size-4 shrink-0" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-60">
         <DropdownMenuLabel className="normal-case tracking-normal">
@@ -278,7 +275,7 @@ function SearchBox({ className }: { className?: string }) {
         type="search"
         placeholder="İlan no, başlık, müşteri, telefon…"
         maxLength={80}
-        className="h-10 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-base sm:text-sm placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/12 focus:outline-none"
+        className="pn-input h-11 w-full rounded-xl border pr-3 pl-9 text-base focus:border-primary focus:ring-4 focus:ring-primary/12 focus:outline-none sm:h-10 sm:text-sm"
       />
     </form>
   );
@@ -287,17 +284,20 @@ function SearchBox({ className }: { className?: string }) {
 export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const sidebar = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col">
+    <div className="pn-side flex h-full flex-col">
       <div className="px-3 pt-4 pb-3">
         <OrgSwitcher org={org} orgs={orgs} />
       </div>
       <div className="scroll-fade flex-1 overflow-y-auto px-3 pb-6">
         <NavList nav={nav} badges={badges} onNavigate={onNavigate} />
       </div>
-      <div className="border-t border-border px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="pn-side-sep space-y-1 border-t px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <UserMenu user={user} siteUrl={siteUrl} />
+        <div className="px-2">
+          <MotionSelect />
+        </div>
         {/* Hiyerarşi: ofis, KARAY altyapısının müşterisidir (platform yönetimine erişim yoktur) */}
-        <p className="mt-2 px-2 text-[11px] text-muted-foreground/80">KARAYS altyapısıyla çalışır</p>
+        <p className="pn-side-sub px-2 pt-1 text-[11px]">KARAYS altyapısıyla çalışır</p>
       </div>
     </div>
   );
@@ -310,15 +310,15 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
       >
         İçeriğe geç
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[17rem] border-r border-border bg-sidebar lg:block">{sidebar()}</aside>
+      <aside className="pn-side fixed inset-y-0 left-0 z-30 hidden w-[17rem] lg:block">{sidebar()}</aside>
 
-      <header className="sticky top-0 z-20 border-b border-border bg-topbar/90 backdrop-blur">
+      <header className="pn-top sticky top-0 z-20 border-b border-border backdrop-blur">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <button
                 type="button"
-                className="inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface lg:hidden"
+                className="inline-flex size-11 items-center justify-center rounded-xl border border-border-strong bg-surface text-foreground transition hover:bg-surface-muted lg:hidden"
                 aria-label="Menüyü aç"
               >
                 <Menu className="size-6" />
@@ -342,14 +342,15 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
           <SearchBox className="max-w-md min-w-0 flex-1" />
           <div className="ml-auto flex items-center gap-2">
             {siteUrl && (
-              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
                 <a href={siteUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink /> Siteyi gör
                 </a>
               </Button>
             )}
+            <ThemeToggle />
             {canCreateListing && (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="max-sm:h-11 max-sm:min-w-11">
                 <Link href="/admin/ilanlar/yeni" aria-label="Yeni ilan">
                   <Plus /> <span className="hidden sm:inline">Yeni ilan</span>
                 </Link>

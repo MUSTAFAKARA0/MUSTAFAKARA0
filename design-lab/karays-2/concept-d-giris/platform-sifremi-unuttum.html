@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr" data-motion="2">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Şifremi unuttum</title>
+<link rel="stylesheet" href="giris.css"></head>
+<body>
+<div class="demo" role="region" aria-label="Prototip denetimleri"><a class="demo__home" href="index.html">← Dizin</a>
+<div class="demo__group"><span class="demo__lab">Durum</span><div class="demo__states" role="group" aria-label="Ekran durumu"><button type="button" class="chip" data-s="varsayilan" aria-pressed="false">Varsayılan</button><button type="button" class="chip" data-s="gecersiz-eposta" aria-pressed="false">Geçersiz e-posta</button><button type="button" class="chip" data-s="hata" aria-pressed="false">Çok istek</button><button type="button" class="chip" data-s="baglanti" aria-pressed="false">Süresi dolmuş bağlantı</button><button type="button" class="chip" data-s="yukleniyor" aria-pressed="false">Yükleniyor</button><button type="button" class="chip" data-s="gonderildi" aria-pressed="false">Gönderildi</button></div></div>
+<label class="demo__group"><span class="demo__lab">Hareket</span><select id="mot"><option value="0">0 · Kapalı</option><option value="1">1 · Minimal</option><option value="2">2 · Dengeli</option><option value="3">3 · Sinematik</option></select></label><span id="motInfo" class="demo__lab"></span>
+<span id="note" class="demo__note" role="status"></span></div>
+<div class="shell shell--platform">
+<div class="pane"><header class="top"><a href="index.html" aria-label="KARAYS"><img src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="170" height="55"></a></header>
+<main class="main"><div class="sheet" id="app"><span id="busy" class="sr" role="status"></span>
+<div class="head rise" style="--i:0"><h1 id="h1">Şifrenizi mi unuttunuz?</h1><p id="desc">Platform yöneticisi hesabınızın e-posta adresini girin; şifre yenileme bağlantısı gönderelim.</p></div>
+<div class="rise" style="--i:1"><div class="stack"><p role="alert" class="msg msg--warn" data-in="baglanti"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Bağlantının süresi dolmuş veya daha önce kullanılmış. Lütfen yeni bir bağlantı isteyin.</span></p><form id="f" class="form" method="post" action="#" novalidate data-in="varsayilan hata yukleniyor gecersiz-eposta baglanti">
+<div class="field"><label for="email">E-posta</label>
+<div class="in"><input id="email" name="email" type="email" autocomplete="email" required autofocus spellcheck="false" data-d=""></div>
+</div>
+<div class="slot" data-id="alert"></div><button type="submit" class="btn"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Bağlantı gönder</span><span class="btn__bar"></span></button><a class="link link--muted link--c" href="platform-giris.html">Giriş sayfasına dön</a></form>
+<div role="status" class="done" data-in="gonderildi"><svg class="big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M22 7l-8.97 5.7a2 2 0 0 1-2.06 0L2 7M16 19l2 2 4-4"/></svg><p>Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.</p><a class="link" href="platform-giris.html">Giriş sayfasına dön</a></div></div></div></div></main>
+<footer class="foot"><span>KARAYS · Gayrimenkul Teknolojileri</span></footer></div>
+<aside class="panel" aria-hidden="true"><div class="glow"></div><div class="beam"></div><svg class="panel__plan" viewBox="0 0 720 840" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs><pattern id="g1" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-width=".6"/></pattern><pattern id="g2" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M120 0H0V120" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs>
+<g class="layer" style="--k:-8"><rect class="grid" width="720" height="840" fill="url(#g1)"/><rect class="grid2" width="720" height="840" fill="url(#g2)"/></g>
+<g class="layer" style="--k:14">
+<path class="thin draw" pathLength="1" style="--i:0" d="M-20 250C120 200 240 260 360 220S580 180 740 230"/><path class="thin draw" pathLength="1" style="--i:1" d="M-20 282C120 232 240 292 360 252S580 212 740 262"/>
+<path class="p draw" pathLength="1" style="--i:1" d="M60 110H320L370 160V330H60Z"/>
+<path class="p draw" pathLength="1" style="--i:2" d="M400 110H620L660 150V330H400Z"/>
+<path class="p draw" pathLength="1" style="--i:3" d="M60 360H250L290 400V560H60Z"/>
+<path class="p draw" pathLength="1" style="--i:4" d="M320 360H620L660 400V520H320Z"/>
+<path class="p draw" pathLength="1" style="--i:5" d="M320 550H620L660 590V740H320Z"/>
+<path class="p draw" pathLength="1" style="--i:6" d="M60 590H250L290 630V740H60Z"/>
+<path class="dash" d="M76 126H306L354 174V314H76Z"/><path class="dash" d="M76 376H244L274 406V544H76Z"/>
+<path class="thin draw" pathLength="1" style="--i:7" d="M60 84H660M60 74V94M660 74V94M380 78V90M220 78V90M520 78V90"/>
+<path class="dash" d="M0 790C160 770 300 805 440 780S640 790 720 770"/><path class="thin" d="M0 812C160 792 300 827 440 802S640 812 720 792"/>
+<text x="80" y="150">A</text><text x="420" y="150">B</text><text x="80" y="400">C</text><text x="340" y="400">D</text><text x="340" y="590">E</text><text x="80" y="630">F</text>
+<circle class="thin" cx="650" cy="790" r="20"/><path class="thin" d="M650 772V808M642 782L650 772L658 782"/><text x="642" y="826">K</text>
+</g></svg><div class="panel__in"><div class="lrow"><p class="label">Platform konsolu</p><p class="stamp stamp--p">Yalnız KARAYS ekibi</p></div>
+<div class="tiles"><div class="parcel s3 parcel--hi" style="--i:0"><b>Organizasyonlar</b><small>/organizasyonlar</small></div><div class="parcel s3" style="--i:1"><b>Siteler</b><small>/siteler</small></div><div class="parcel s2" style="--i:2"><b>Kullanıcılar</b><small>/kullanicilar</small></div><div class="parcel s2" style="--i:3"><b>Planlar</b><small>/planlar</small></div><div class="parcel s2" style="--i:4"><b>Talepler</b><small>/talepler</small></div><div class="parcel s4" style="--i:5"><b>Kayıtlar</b><small>/kayitlar</small></div><div class="parcel s2" style="--i:6"><b>Ayarlar</b><small>/ayarlar</small></div></div>
+<div class="cart"><img src="../shared/brand/karays-amblem.webp" alt="" width="32" height="34"><p>KARAYS · Platform yönetimi<br>Gayrimenkul Teknolojileri</p></div></div></aside>
+</div>
+<script type="application/json" id="cfg">{"def":"varsayilan","kind":"reset","after":"gonderildi","busy":"Bağlantı gönderiliyor…","states":{"varsayilan":{},"gecersiz-eposta":{"fill":{"email":"ayse.demir@elvankent"},"alert":["danger","Geçerli bir e-posta adresi girin."],"invalid":["email"]},"hata":{"fill":{"email":"yonetici@karays.example"},"alert":["danger","Çok fazla istek gönderildi. Lütfen biraz sonra tekrar deneyin."]},"baglanti":{},"yukleniyor":{"fill":{"email":"yonetici@karays.example"},"busy":1},"gonderildi":{}}}</script>
+<script src="giris.js"></script>
+</body></html>

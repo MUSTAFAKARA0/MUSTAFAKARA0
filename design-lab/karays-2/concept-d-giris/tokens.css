@@ -1,0 +1,31 @@
+/* KARAYS Gün Işığı · Giriş ekranları. Ham renkler yalnız bu dosyada. Ofis sayfalarında aynı adlı belirteçleri ofis-theme.js satır içi olarak ezer (ofis rengi). */
+:root {
+  --font-display: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --bg: #ffffff; --surf: #ffffff; --bg-2: #f3f8ff; --bg-3: #e7f1ff;
+  --ink: #0a1a3c; --ink-2: #34476d; --ink-3: #50628a;
+  --line: #d2e4fb; --line-2: #e3eefc; --line-ui: #6f84ab;
+  --brand: #004cfa; --brand-hover: #0039c4; --on-brand: #ffffff;
+  --brand-text: #0039c4; --brand-ink: #022368; --brand-soft: #e7f1ff;
+  --draw: #2f6df0; --focus: #004cfa;
+  --sun: #f5a524; --sun-soft: #fff4da; --sun-ink: #7a4b00;
+  --cyan: #017bfa;
+
+  /* sağ panel (platformda gün ışığı gökyüzü; ofiste ofis-theme.js ezer) */
+  --side-bg: #eaf3ff; --side-bg-2: #d6e7ff; --side-ink: #022368; --side-ink-2: #2a3f6b; --side-ink-3: #3f5582;
+  --side-line: #7ea2e6; --side-hi: #004cfa; --side-hi-fg: #ffffff; --side-sun: #f5a524;
+
+  /* anlamsal renkler (ofisten bağımsız) */
+  --danger: #b3261e; --danger-soft: #fde8e6;
+  --warn: #7a4b00; --warn-soft: #fff4da;
+  --ok: #0a6a4e; --meter-mid: #c77700; --ok-soft: #dcf6ec;
+  --white: #ffffff; --glass: color-mix(in srgb, var(--bg-2) 90%, transparent);
+
+  --r: 12px; --cut: 18px;
+  --ease: cubic-bezier(.22, .8, .26, 1);
+  --t-fast: 140ms; --t-mid: 320ms; --t-slow: 900ms;
+}
+:root { --pl: #4a7bd6; --mark: #004cfa; --on-mark: #ffffff; }
+:root{--tile:#f4f8ff}

@@ -69,3 +69,17 @@ sonra uygulama.
   KARAYS logosu yalnız platform yüzeylerinde. Erişilebilirlik: ofis rengi ne olursa olsun türetilmiş tonlar AA'yı garanti etmeli.
 - Sahip (29.11): panel alt bilgisindeki "KARAYS altyapısıyla çalışır" ve kurulum listesindeki "KARAYS ekibi…" metinleri **kalır**
   ("Panelden kalsın, bir şey olmaz"). Panel rengi yine ofis renginde; yalnız bu iki metin KARAYS'ı anar.
+
+### 29.11.2026 · PR-3 / UI-08 · Ofis paneli ofis renginde — PR'a hazır
+- Uygulama (`gan-generator`): `panel-theme.ts` (`--pn-*`, her ofis renginde AA), `src/app/admin/panel.css` (yalnız
+  `html[data-surface='panel']` kapsamı; paylaşılan ui/* ve ofis siteleri değişmedi), admin kökü Jakarta/DM/Geist Mono, koyu tema
+  (`ky:admin-theme`) ve hareket seviyesi (`ky:admin-motion`), dashboard/KPI/grafik ofis renginde; "KARAYS altyapısıyla çalışır" kaldı.
+- Kod incelemesi (`code-reviewer`): ONAY; 4 küçük öneri uygulandı (koyu color-scheme yalnız temalı sayfalarda, org kimliği UUID
+  doğrulaması, base-fonts notu, biçim).
+- Testler: birim 1367/1367; yerel tam E2E 262 geçti / 4 atlandı / 0 hata. Yeni: AT-14, admin-theme, panel-theme (birim), panel-theme.spec
+  (E2E). Güncellenen: UF-06 (panel-fonts izni + tek içe aktaran kuralı), SURF-11 (panel izin listesi; daha sıkı).
+- Ekran görüntüleri: `design-lab/karays-2/eval/real-panel/` (önce/sonra, yeşil ve sarı ofis, açık/koyu, 1440/390).
+
+### 29.11.2026 · UI-09 hazırlık · Giriş ekranları prototipi (concept-d-giris)
+- Sahip isteği: "Giriş ekranlarını da yenile." Ofis girişi (ofis renginde) + KARAYS platform girişi, 9 sayfa, tüm durumlar.
+- Bağımsız değerlendirme: Tur 1 87 → Tur 2 ~90 → Tur 3 **91** (ofis 91, platform 90), engel yok. Gerçek uygulamaya geçiş sonraki PR.

@@ -1,20 +1,12 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
-import {
-  Building2,
-  CalendarClock,
-  CheckCircle2,
-  Eye,
-  FilePen,
-  Inbox,
-  Plus,
-  Sparkles,
-} from 'lucide-react';
+import { Building2, CalendarClock, CheckCircle2, Eye, FilePen, Inbox, Plus, Sparkles } from 'lucide-react';
 import { OnboardingChecklist } from '@/components/admin/onboarding-checklist';
 import { parseOnboardingFlags } from '@/modules/platform/customer-status';
 import { AreaChart, BarList } from '@/components/admin/charts';
 import { Sparkline } from '@/components/panel/sparkline';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, MetricStrip, Panel, StatCard } from '@/components/panel/ui';
+import { Monogram } from '@/components/brand/logo';
 import { MediaImage } from '@/components/common/media-image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,9 +39,25 @@ interface DashboardData {
   lead_sources: { source: Enums<'lead_source'>; count: number }[];
   appointments: Record<'upcoming' | 'requested', number>;
   daily: { day: string; views: number; visitors: number; leads: number }[];
-  top_viewed: { id: string; reference_no: string; title: string; slug: string; views: number }[];
-  top_favorited: { id: string; reference_no: string; title: string; slug: string; favorites: number }[];
-  popular_locations: { district: string | null; neighborhood: string | null; views: number }[];
+  top_viewed: {
+    id: string;
+    reference_no: string;
+    title: string;
+    slug: string;
+    views: number;
+  }[];
+  top_favorited: {
+    id: string;
+    reference_no: string;
+    title: string;
+    slug: string;
+    favorites: number;
+  }[];
+  popular_locations: {
+    district: string | null;
+    neighborhood: string | null;
+    views: number;
+  }[];
 }
 
 export default async function DashboardPage({ searchParams }: PageProps<'/admin'>) {
@@ -108,21 +116,31 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       breadcrumbs={[{ label: ctx.org.name }, { label: 'Dashboard' }]}
       description={`Son ${days} günün özeti`}
       actions={
-        <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Dönem">
-          {PERIODS.map((n) => (
-            <Link
-              key={n}
-              href={n === 30 ? '/admin' : `/admin?gun=${n}`}
-              aria-current={n === days ? 'true' : undefined}
-              className={cn(
-                'inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-[13px] font-semibold transition max-sm:min-h-11',
-                n === days ? 'bg-surface-inverse text-white' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {n} gün
-            </Link>
-          ))}
-        </div>
+        <>
+          {/* İmza: ofisin pafta damgası (ofis adı ve baş harfleri; veri uydurulmaz) */}
+          <div className="pn-stamp mr-2 hidden xl:flex" aria-hidden>
+            <Monogram name={ctx.org.name} className="pn-mono-mark size-11 text-[1rem]" />
+            <div>
+              <p className="pn-kick text-muted-foreground">Sizin ofisiniz</p>
+              <p className="font-display text-[15px] leading-tight font-bold">{ctx.org.name}</p>
+            </div>
+          </div>
+          <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Dönem">
+            {PERIODS.map((n) => (
+              <Link
+                key={n}
+                href={n === 30 ? '/admin' : `/admin?gun=${n}`}
+                aria-current={n === days ? 'true' : undefined}
+                className={cn(
+                  'inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-[13px] font-semibold transition max-sm:min-h-11',
+                  n === days ? 'bg-primary text-primary-fg' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {n} gün
+              </Link>
+            ))}
+          </div>
+        </>
       }
     />
   );
@@ -171,7 +189,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   const viewsSeries = d.daily.map((x) => Number(x.views) || 0);
   const leadsSeries = d.daily.map((x) => Number(x.leads) || 0);
   const heroCards = [
-    <StatCard key="aktif" label="Aktif ilan" value={p.published} icon={CheckCircle2} tone="success" href="/admin/ilanlar?durum=published" hint={`${formatNumber(p.total)} ilan içinde`} />,
+    <StatCard
+      key="aktif"
+      emphasis
+      label="Aktif ilan"
+      value={p.published}
+      icon={CheckCircle2}
+      tone="success"
+      href="/admin/ilanlar?durum=published"
+      hint={`${formatNumber(p.total)} ilan içinde`}
+    />,
     canAnalytics ? (
       <StatCard
         key="views"
@@ -208,7 +235,14 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         hint={d.appointments.requested ? `${d.appointments.requested} onay bekliyor` : 'Onay bekleyen yok'}
       />
     ) : null,
-    <StatCard key="taslak" label="Taslak / onay bekleyen" value={`${formatNumber(p.draft)} / ${formatNumber(p.pending)}`} icon={FilePen} tone="warning" href={p.pending > 0 ? '/admin/ilanlar?durum=pending' : '/admin/ilanlar?durum=draft'} />,
+    <StatCard
+      key="taslak"
+      label="Taslak / onay bekleyen"
+      value={`${formatNumber(p.draft)} / ${formatNumber(p.pending)}`}
+      icon={FilePen}
+      tone="warning"
+      href={p.pending > 0 ? '/admin/ilanlar?durum=pending' : '/admin/ilanlar?durum=draft'}
+    />,
   ]
     .filter(Boolean)
     .slice(0, 4);
@@ -219,7 +253,10 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       {checklist}
 
       {p.demo > 0 && (
-        <div role="note" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/25 bg-warning-soft px-5 py-3.5 text-sm text-warning">
+        <div
+          role="note"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/25 bg-warning-soft px-5 py-3.5 text-sm text-warning"
+        >
           <p>
             <strong>{p.demo} demo ilan</strong> bulunuyor. Gerçek ilanlarınızı ekledikten sonra demo içeriği tek tıkla kaldırabilirsiniz.
           </p>
@@ -256,19 +293,48 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         <MetricStrip
           title="Portföy"
           items={[
-            { label: 'Toplam ilan', value: p.total, href: '/admin/ilanlar', hint: `${p.new_in_period} yeni` },
-            { label: 'Satılan / kiralanan', value: `${formatNumber(p.sold)} / ${formatNumber(p.rented)}`, href: '/admin/ilanlar?durum=sold' },
-            { label: 'Taslak / onay bekleyen', value: `${formatNumber(p.draft)} / ${formatNumber(p.pending)}`, href: p.pending > 0 ? '/admin/ilanlar?durum=pending' : '/admin/ilanlar?durum=draft' },
-            { label: 'Öne çıkan', value: p.featured, href: '/admin/ilanlar?durum=published' },
+            {
+              label: 'Toplam ilan',
+              value: p.total,
+              href: '/admin/ilanlar',
+              hint: `${p.new_in_period} yeni`,
+            },
+            {
+              label: 'Satılan / kiralanan',
+              value: `${formatNumber(p.sold)} / ${formatNumber(p.rented)}`,
+              href: '/admin/ilanlar?durum=sold',
+            },
+            {
+              label: 'Taslak / onay bekleyen',
+              value: `${formatNumber(p.draft)} / ${formatNumber(p.pending)}`,
+              href: p.pending > 0 ? '/admin/ilanlar?durum=pending' : '/admin/ilanlar?durum=draft',
+            },
+            {
+              label: 'Öne çıkan',
+              value: p.featured,
+              href: '/admin/ilanlar?durum=published',
+            },
           ]}
         />
         {canAnalytics && (
           <MetricStrip
             title={`Etkileşim · son ${days} gün`}
             items={[
-              { label: 'Favoriler', value: d.period.favorites, hint: `Toplam ${formatNumber(d.totals.favorites)}` },
-              { label: 'WhatsApp tıklaması', value: d.period.whatsapp_clicks, hint: `Toplam ${formatNumber(d.totals.whatsapp_clicks)}` },
-              { label: 'Telefon tıklaması', value: d.period.phone_clicks, hint: `Toplam ${formatNumber(d.totals.phone_clicks)}` },
+              {
+                label: 'Favoriler',
+                value: d.period.favorites,
+                hint: `Toplam ${formatNumber(d.totals.favorites)}`,
+              },
+              {
+                label: 'WhatsApp tıklaması',
+                value: d.period.whatsapp_clicks,
+                hint: `Toplam ${formatNumber(d.totals.whatsapp_clicks)}`,
+              },
+              {
+                label: 'Telefon tıklaması',
+                value: d.period.phone_clicks,
+                hint: `Toplam ${formatNumber(d.totals.phone_clicks)}`,
+              },
               { label: 'Tekil ziyaretçi', value: d.period.unique_visitors },
             ]}
           />
@@ -289,7 +355,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
           <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
             <BarList
               tone="accent"
-              items={(canLeads ? d.lead_sources : []).map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))}
+              items={(canLeads ? d.lead_sources : []).map((s) => ({
+                key: s.source,
+                label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
+                value: Number(s.count),
+              }))}
               emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
             />
           </Panel>
@@ -299,12 +369,26 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       {canAnalytics && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <Panel title="En çok görüntülenen ilanlar">
-            <BarList items={d.top_viewed.map((t) => ({ key: t.id, label: t.title, value: Number(t.views), href: `/admin/ilanlar/${t.id}`, hint: t.reference_no }))} />
+            <BarList
+              items={d.top_viewed.map((t) => ({
+                key: t.id,
+                label: t.title,
+                value: Number(t.views),
+                href: `/admin/ilanlar/${t.id}`,
+                hint: t.reference_no,
+              }))}
+            />
           </Panel>
           <Panel title="En çok favorilenen ilanlar">
             <BarList
               tone="accent"
-              items={d.top_favorited.map((t) => ({ key: t.id, label: t.title, value: Number(t.favorites), href: `/admin/ilanlar/${t.id}`, hint: t.reference_no }))}
+              items={d.top_favorited.map((t) => ({
+                key: t.id,
+                label: t.title,
+                value: Number(t.favorites),
+                href: `/admin/ilanlar/${t.id}`,
+                hint: t.reference_no,
+              }))}
             />
           </Panel>
           <Panel title="Popüler konumlar" description="Görüntülenmelere göre">

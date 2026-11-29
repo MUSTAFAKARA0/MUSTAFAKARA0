@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildPanelTheme } from '@/platform/branding/panel-theme';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -167,6 +168,56 @@ test('AT-13 panel token çiftleri WCAG AA (metin >= 4.5:1)', () => {
   ];
   const failing = pairs.map(([fg, bg]) => [fg, bg, ratio(tok(fg), tok(bg))]).filter(([, , r]) => r < 4.5);
   assert.deepEqual(failing, []);
+});
+
+test('AT-14 koyu tema: eşlenen panel çiftleri ve koyu durum renkleri WCAG AA (metin >= 4.5:1), her ofis renginde', () => {
+  const css = read('src/app/admin/panel.css');
+  // Eşleme tablosu panel.css'te bu haliyle durmalı (test aşağıdaki çiftleri bu eşlemeye göre hesaplar)
+  const MAP = { foreground: 'ink', 'muted-foreground': 'ink-2', background: 'bg', surface: 'surf', 'surface-muted': 'bg-3', 'surface-sunken': 'line-2', 'primary-fg': 'on-brand', primary: 'brand', 'primary-ink': 'brand-ink', 'primary-soft': 'brand-soft', 'accent-ink': 'sun-ink', 'accent-soft': 'sun-soft', 'inverse-foreground': 'side-ink', 'surface-inverse': 'side-bg' };
+  for (const [tok, pn] of Object.entries(MAP)) assert.match(css, new RegExp(`--${tok}: var\\(--pn-${pn}\\);`), `${tok} -> --pn-${pn}`);
+  const camel = (k) => k.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+  const colours = ['#0e4d45', '#1d3a6b', '#7a1f5c', '#f2c230', '#ffffff', '#000000', '#808080', '#8b2e16', '#2c5f2d', '#e8e8ff'];
+  const failing = [];
+  for (const c of colours) {
+    for (const mode of ['light', 'dark']) {
+      const t = buildPanelTheme(c, '#b5813a', mode);
+      const v = (name) => t[camel(MAP[name])];
+      const pairs = [];
+      for (const bg of ['background', 'surface', 'surface-muted', 'surface-sunken']) for (const fg of ['foreground', 'muted-foreground']) pairs.push([fg, bg]);
+      pairs.push(['primary-fg', 'primary'], ['primary-ink', 'primary-soft'], ['primary-ink', 'surface'], ['accent-ink', 'accent-soft'], ['inverse-foreground', 'surface-inverse']);
+      for (const [fg, bg] of pairs) {
+        // surface-sunken (satır çizgisi tonu) yalnız ikincil metnin AA'sını sürdürmek zorunda; yine de 4,5 aranır
+        const r = ratio(v(fg), v(bg));
+        if (r < 4.5) failing.push([c, mode, fg, bg, r.toFixed(2)]);
+      }
+      if (mode === 'dark') {
+        // Koyu temada "koyu" düğme zemini bg-3 (--surface-inverse override'ı): yazısı ink
+        const r = ratio(t.ink, t.bg3);
+        if (r < 4.5) failing.push([c, mode, 'ink', 'bg3(inverse)', r.toFixed(2)]);
+      }
+    }
+  }
+  assert.deepEqual(failing, []);
+
+  // Koyu durum renkleri: panel.css koyu bloğundan okunur
+  const block = css.slice(css.indexOf("html[data-surface='panel'][data-theme='dark'] [data-org-theme]"));
+  const tok = (name) => {
+    const m = block.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+    assert.ok(m, `koyu --${name} bulunamadı`);
+    return m[1];
+  };
+  const dark = ['success', 'warning', 'danger', 'info'].flatMap((n) => [[n, `${n}-soft`]]).concat([['serp-title', 'success-soft']]);
+  const bad = [];
+  for (const [fg, bg] of dark) if (ratio(tok(fg), tok(bg)) < 4.5) bad.push([fg, bg]);
+  // Durum metni koyu temada gerçek yüzeylerde de okunur: en koyu yüzey tonları üzerinde
+  for (const c of colours) {
+    const t = buildPanelTheme(c, '#b5813a', 'dark');
+    for (const n of ['success', 'warning', 'danger', 'info']) for (const bg of [t.surf, t.bg2, t.bg3]) if (ratio(tok(n), bg) < 4.5) bad.push([c, n, bg]);
+    for (const n of ['serp-title', 'serp-muted']) if (ratio(tok(n), t.surf) < 4.5) bad.push([c, n, 'surf']);
+  }
+  // Dolgu olarak kullanılan durum renkleri (beyaz yazı): koyu temada sabit koyu dolgu
+  for (const hex of ['#b42318', '#9c1f15', '#1b7549']) if (ratio('#ffffff', hex) < 4.5) bad.push(['white', hex]);
+  assert.deepEqual(bad, []);
 });
 
 // AT-10: korunan dizinler (iş mantığı / yetki / auth) görsel fazda değişmez

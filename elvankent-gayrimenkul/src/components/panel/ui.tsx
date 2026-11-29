@@ -26,7 +26,7 @@ export function AdminPageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
+    <div className={cn('pn-head mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
         {back && (
@@ -70,6 +70,7 @@ export function Panel({
     <section id={id} data-variant={variant !== 'default' ? variant : undefined}
       className={cn(
         'min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]',
+        variant === 'default' && 'pn-card',
         variant === 'quiet' && 'border-transparent bg-surface-muted/60 shadow-none',
         variant === 'form-section' && 'overflow-hidden',
         variant === 'danger' && 'border-danger/30',
@@ -110,7 +111,10 @@ export function StatCard({
   loading = false,
   sparkline,
   trendLabel,
+  emphasis = false,
 }: {
+  /** Ofis renginde dolu vurgu kartı (yalnız bir kart; üzerindeki yazı ofis rengiyle AA çiftidir) */
+  emphasis?: boolean;
   loading?: boolean;
   /** Gerçek günlük seriden küçük grafik (Sparkline); veri yoksa verilmez */
   sparkline?: React.ReactNode;
@@ -128,7 +132,7 @@ export function StatCard({
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[13px] font-semibold break-words text-muted-foreground">{label}</p>
+        <p className="pn-k-label min-w-0 text-[13px] font-semibold break-words text-muted-foreground">{label}</p>
         <span
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-xl',
@@ -145,9 +149,9 @@ export function StatCard({
       {loading ? (
         <span className="skeleton mt-3 block h-7 w-20" aria-hidden />
       ) : (
-        <p className="numeric mt-2 text-[1.75rem] leading-none font-bold tracking-tight text-foreground">{typeof value === 'number' ? value.toLocaleString('tr-TR') : value}</p>
+        <p className="pn-k-value numeric mt-2 text-[1.75rem] leading-none font-bold tracking-tight text-foreground">{typeof value === 'number' ? value.toLocaleString('tr-TR') : value}</p>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground [&>*]:min-w-0 [&>*]:break-words">
+      <div className="pn-k-meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground [&>*]:min-w-0 [&>*]:break-words">
         {trend !== undefined && trend !== null && Number.isFinite(trend) && (
           <span className={cn('inline-flex items-center gap-0.5 font-semibold', trend >= 0 ? 'text-success' : 'text-danger')}>
             {trend >= 0 ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}%{Math.abs(Math.round(trend))}
@@ -156,12 +160,12 @@ export function StatCard({
         {trend !== undefined && trend !== null && Number.isFinite(trend) && trendLabel && <span>{trendLabel}</span>}
         {hint}
       </div>
-      {sparkline && <div className="mt-3">{sparkline}</div>}
+      {sparkline && <div className="pn-k-spark mt-3">{sparkline}</div>}
     </>
   );
-  const cls = 'block rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-1)]';
+  const cls = cn('pn-card pn-kpi block rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-1)]', emphasis && 'pn-kpi--hero');
   return href ? (
-    <Link href={href} className={cn(cls, 'transition hover:border-border-strong hover:shadow-[var(--shadow-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary')}>
+    <Link href={href} className={cn(cls, 'transition hover:border-border-strong hover:shadow-[var(--shadow-2)] focus-visible:outline-offset-2')}>
       {body}
     </Link>
   ) : (
@@ -284,8 +288,8 @@ export function Td({ children, className, label, ...rest }: React.ComponentProps
 /** Sıkı metrik şeridi: ikincil sayılar (başlık + 2/4 sütunlu değer listesi); öksüz satır bırakmaz */
 export function MetricStrip({ title, items }: { title: string; items: { label: string; value: React.ReactNode; href?: string; hint?: string }[] }) {
   return (
-    <section aria-label={title} className="min-w-0 rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
-      <h2 className="border-b border-border px-5 py-3 text-[12px] font-bold tracking-[0.1em] text-muted-foreground uppercase">{title}</h2>
+    <section aria-label={title} className="pn-card min-w-0 rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
+      <h2 className="pn-kick border-b border-border px-5 py-3 font-semibold text-muted-foreground">{title}</h2>
       <ul className={cn('grid grid-cols-2', items.length >= 4 ? 'sm:grid-cols-4' : items.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
         {items.map((it, i) => {
           const inner = (
@@ -299,7 +303,7 @@ export function MetricStrip({ title, items }: { title: string; items: { label: s
           return (
             <li key={it.label} className="min-w-0">
               {it.href ? (
-                <Link href={it.href} className={cn(cell, 'transition hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary')}>
+                <Link href={it.href} className={cn(cell, 'transition hover:bg-surface-muted/60 focus-visible:-outline-offset-2')}>
                   {inner}
                 </Link>
               ) : (

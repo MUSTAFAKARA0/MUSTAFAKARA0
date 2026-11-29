@@ -12,6 +12,8 @@
 export type MotionLevel = 0 | 1 | 2 | 3;
 
 export const LEVEL_KEY = 'ky:motion';
+/** Ofis paneli (admin) kendi anahtarını kullanır: karay tercihi panele, panel tercihi karay'a geçmez */
+export const ADMIN_LEVEL_KEY = 'ky:admin-motion';
 export const MOBILE_MAX = 768;
 export const LOW_CORES = 4;
 export const DEFAULT_LEVEL: MotionLevel = 2;
@@ -67,4 +69,8 @@ export function pointerEffectsOn(level: MotionLevel, finePointer: boolean): bool
  * <html> ve .karay-site üzerine yazılır; hareket bir an bile yanlış seviyede oynamaz. Mantık resolveLevel ile aynıdır
  * (birim testi betiği ve işlevi aynı girdilerle karşılaştırır).
  */
-export const MOTION_BOOT_SCRIPT = `try{var d=document.documentElement,w=window,s=null,r=w.matchMedia('(prefers-reduced-motion: reduce)').matches,f=w.matchMedia('(hover: hover) and (pointer: fine)').matches;try{s=localStorage.getItem('${LEVEL_KEY}')}catch(e){}var l=s==='off'?0:(s==='0'||s==='1'||s==='2'||s==='3')?+s:${DEFAULT_LEVEL},m=r?0:(w.innerWidth<${MOBILE_MAX}||(navigator.hardwareConcurrency||8)<=${LOW_CORES}||!f)?2:3;if(l>m)l=m;var a=l===0?'off':''+l;d.setAttribute('data-motion',a);var k=document.querySelector('.karay-site');if(k)k.setAttribute('data-motion',a)}catch(e){}`;
+export function motionBootScript(key: string = LEVEL_KEY): string {
+  return `try{var d=document.documentElement,w=window,s=null,r=w.matchMedia('(prefers-reduced-motion: reduce)').matches,f=w.matchMedia('(hover: hover) and (pointer: fine)').matches;try{s=localStorage.getItem('${key}')}catch(e){}var l=s==='off'?0:(s==='0'||s==='1'||s==='2'||s==='3')?+s:${DEFAULT_LEVEL},m=r?0:(w.innerWidth<${MOBILE_MAX}||(navigator.hardwareConcurrency||8)<=${LOW_CORES}||!f)?2:3;if(l>m)l=m;var a=l===0?'off':''+l;d.setAttribute('data-motion',a);var k=document.querySelector('.karay-site');if(k)k.setAttribute('data-motion',a)}catch(e){}`;
+}
+
+export const MOTION_BOOT_SCRIPT = motionBootScript();

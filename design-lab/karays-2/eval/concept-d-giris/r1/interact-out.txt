@@ -1,0 +1,60 @@
+ofis-giris 
+  fields email|email|email|ac=username|req=true|min=-1|desc=|inv=
+         password|password|password|ac=current-password|req=true|min=6|desc=|inv= 
+  noRingCandidates []
+ofis-sifremi-unuttum 
+  fields email|email|email|ac=email|req=true|min=-1|desc=|inv= 
+  noRingCandidates []
+ofis-sifre-yenile 
+  fields password|password|password|ac=new-password|req=true|min=10|desc=password-hint password-strength|inv=
+         confirm|confirm|password|ac=new-password|req=true|min=10|desc=|inv= 
+  noRingCandidates []
+ofis-davet 
+  fields password|password|password|ac=new-password|req=true|min=10|desc=password-hint|inv=
+         confirm|confirm|password|ac=new-password|req=true|min=10|desc=|inv= 
+  noRingCandidates []
+ofis-dogrulama 
+  fields mfa-code|code|text|ac=one-time-code|req=true|min=-1|desc=mfa-code-hint|inv=
+         mfa-setup-code|code|text|ac=one-time-code|req=true|min=-1|desc=|inv= 
+  noRingCandidates []
+platform-giris 
+  fields email|email|email|ac=username|req=true|min=-1|desc=|inv=
+         password|password|password|ac=current-password|req=true|min=6|desc=|inv= 
+  noRingCandidates []
+platform-sifremi-unuttum 
+  fields email|email|email|ac=email|req=true|min=-1|desc=|inv= 
+  noRingCandidates []
+platform-sifre-yenile 
+  fields password|password|password|ac=new-password|req=true|min=10|desc=password-hint password-strength|inv=
+         confirm|confirm|password|ac=new-password|req=true|min=10|desc=|inv= 
+  noRingCandidates []
+platform-dogrulama 
+  fields mfa-code|code|text|ac=one-time-code|req=true|min=-1|desc=mfa-code-hint|inv=
+         mfa-setup-code|code|text|ac=one-time-code|req=true|min=-1|desc=|inv= 
+  noRingCandidates []
+eye text Şifreyi gizle true
+empty submit alert: "Geçerli bir e-posta adresi girin." focus email inv true desc alert
+short pw alert: "Şifre en az 6 karakter olmalıdır." focus password
+enter submit busy: [ 'true', 'Giriş yapılıyor…', true ]
+after load: "E-posta veya şifre hatalı." Prototip: gönderim kapalı, örnek sonuç gösteriliyor.
+xss/long email ov 0 "Şifre en az 6 karakter olmalıdır."
+yenile ids [ 'password', 'confirm' ]
+strength txt: [ 'Orta', 'Güçlü', 'Zayıf' ]
+strength txt2: [ 'Orta', 'Güçlü', 'Güçlü' ]
+mismatch: "Şifreler birbiriyle eşleşmiyor."
+390 small targets (platform yenile) 0 
+44px ofis-giris demo-bar small: 0 app small: 0 
+44px ofis-sifremi-unuttum demo-bar small: 0 app small: 0 
+44px ofis-sifre-yenile demo-bar small: 0 app small: 0 
+44px ofis-davet demo-bar small: 0 app small: 0 
+44px ofis-dogrulama demo-bar small: 0 app small: 0 
+44px platform-giris demo-bar small: 0 app small: 0 
+44px platform-sifremi-unuttum demo-bar small: 0 app small: 0 
+44px platform-sifre-yenile demo-bar small: 0 app small: 0 
+44px platform-dogrulama demo-bar small: 0 app small: 0 
+motion reduce {"motion":"0","total":0,"running":0,"inf":0} after7s {"running":0,"inf":0}
+motion no-preference {"motion":"2","total":12,"running":10,"inf":0} after7s {"running":0,"inf":0}
+blue office zumrut 0  logo/karays-img false 004cfa in DOM false
+blue office lacivert 0  logo/karays-img false 004cfa in DOM false
+blue office bordo 0  logo/karays-img false 004cfa in DOM false
+blue office sari 0  logo/karays-img false 004cfa in DOM false
