@@ -5,8 +5,7 @@
 
 ## Sıradaki adım
 
-**Sahip yön seçimi.** Öneri: D Gün Işığı (sahibin "açık, iç açıcı" geri bildirimiyle; 91/90). Seçilmeden UI-03'e geçilmez. Karşılaştırma sayfası
-sahibe gönderildi (özel artifact).
+UI-03: D Gün Işığı tasarım sistemini uygulamaya taşıma planı (`code-architect`), ardından karays.com (UI-05).
 
 ## Kayıt
 
@@ -42,3 +41,6 @@ sahibe gönderildi (özel artifact).
 - Logo: A–C'deki ajan çizimi logolar gerçek `karays-logo-yatay.webp` / `karays-amblem.webp` ile değiştirildi; kural BRIEF ve ana planda.
 - Konsept D "Gün Işığı" (`BRIEF-D.md`): açık zemin, logo mavisi, yeşil "Canlı", az amber; A–C'nin güçlü yanları açık dilde.
   Bağımsız değerlendirme 3 tur: 87 → 90 → 90,5 (ana sayfa 91, panel 90). Karşılaştırma sayfası güncellendi.
+
+### 29.11.2026 · Sahip kararı — yön seçildi
+- Sahip: "Gayet güzel olmuş, bu okey." → **Konsept D Gün Işığı** seçildi. A, B, C arşiv olarak `design-lab/` altında kalır.
