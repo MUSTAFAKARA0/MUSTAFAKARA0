@@ -219,3 +219,36 @@ export function panelThemeCss(primary: string | null | undefined, accent: string
     .join(',');
   return `${scope}{${panelThemeDeclarations(light)};--pn-side-scheme:${light.sideLight ? 'light' : 'dark'}}${darkScope}{${panelThemeDeclarations(dark)};--pn-side-scheme:dark}`;
 }
+
+/**
+ * Giriş ekranı türetilmiş belirteçleri (UI-09, yalnız EKLEME): `buildPanelTheme` açık teması + üç ek belirteç.
+ * - pl: sağ paftanın plan çizgisi/harfleri (ofis renginin %60 doygunluğu), pafta zeminlerine (sideBg, sideBg2) ≥ 3:1
+ * - mark / onMark: paftadaki büyük monogram dolgusu ve üzerindeki yazı (parlak ofis renginde parlak dolgu, yazı ≥ 4,5:1)
+ * Hiçbir değer ofise göre elle yazılmaz; her renkte aynı matematik.
+ */
+export interface AuthThemeTokens extends PanelThemeTokens {
+  pl: string;
+  mark: string;
+  onMark: string;
+}
+
+export function buildAuthTheme(primaryColor: string | null | undefined, accentColor: string | null | undefined): AuthThemeTokens {
+  const P = safeColor(primaryColor, PANEL_DEFAULT_PRIMARY);
+  const t = buildPanelTheme(primaryColor, accentColor, 'light');
+  const [h, s, l] = hsl(P);
+  const pl = ensure(unhsl(h, s * 0.6, l), [t.sideBg, t.sideBg2], 3);
+  const mark = lum(P) > 0.3 ? t.brand : t.sideHi;
+  return { ...t, pl, mark, onMark: fgFor(mark) };
+}
+
+/**
+ * Giriş ekranı CSS'i: yalnız `--pn-*` (açık tema) + `--pn-pl|mark|on-mark`. `scope` sunucudaki sabit seçicidir
+ * (`[data-auth-surface="office"]`); değerler doğrulanmış `#rrggbb` olduğundan enjeksiyon yolu yoktur.
+ */
+export function authThemeCss(primary: string | null | undefined, accent: string | null | undefined, scope: string): string {
+  const t = buildAuthTheme(primary, accent);
+  for (const [k, v] of [['pl', t.pl], ['mark', t.mark], ['on-mark', t.onMark]]) {
+    if (!HEX.test(v)) throw new Error(`panel-theme: geçersiz renk ${k}`);
+  }
+  return `${scope}{${panelThemeDeclarations(t)};--pn-pl:${t.pl};--pn-mark:${t.mark};--pn-on-mark:${t.onMark}}`;
+}

@@ -83,3 +83,14 @@ sonra uygulama.
 ### 29.11.2026 · UI-09 hazırlık · Giriş ekranları prototipi (concept-d-giris)
 - Sahip isteği: "Giriş ekranlarını da yenile." Ofis girişi (ofis renginde) + KARAYS platform girişi, 9 sayfa, tüm durumlar.
 - Bağımsız değerlendirme: Tur 1 87 → Tur 2 ~90 → Tur 3 **91** (ofis 91, platform 90), engel yok. Gerçek uygulamaya geçiş sonraki PR.
+
+### 29.11.2026 · PR #17 birleştirildi (sahip) — ofis paneli ofis renginde
+
+### 29.11.2026 · UI-09 · Giriş ekranları (ofis + platform) — PR'a hazır
+- Uygulama (`gan-generator`, concept-d-giris 91 esas): ortak `auth-frame` (≥ 960 px bölünmüş, altında tek sütun; dekoratif pafta
+  aria-hidden SVG), ofis girişi ofis renginde (`buildAuthTheme`, sabit kapsam `[data-auth-surface="office"]`, yalnız #rrggbb),
+  platform girişi gerçek KARAYS logosu + konsol bölümleri parsel + "Yalnız KARAYS ekibi" + KARO (yalnız geniş ekran).
+  Tüm etiket/id/name/autocomplete/mesajlar aynı; kimlik doğrulama, MFA, oturum mantığı değişmedi.
+- Kod incelemesi (`code-reviewer`): ONAY; öneriler uygulandı (KARO testi AUTH-7, test öneki çakışması, dolgu satır, nav adları).
+- Testler: birim 1380/1380, yerel tam E2E 269 geçti / 4 atlandı / 0 hata. Yeni: auth-theme (birim), auth-screens AUTH-1…7 (E2E).
+- Görüntüler: `design-lab/karays-2/eval/real-giris/` (önce/sonra; yeşil ve parlak ofis; platform; 1440/390).
