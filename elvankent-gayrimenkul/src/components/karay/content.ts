@@ -88,3 +88,23 @@ export const FAQ = [
   { q: 'Sitenin görünümünü kendim değiştirebilir miyim?', a: `Evet. ${THEME_LIST.length} tema, renk paletleri, yazı tipleri, menü, ana sayfa bölümleri ve footer ayarlanabilir. Değişiklikler önce taslakta önizlenir, sonra yayınlanır.` },
   { q: 'Fiyatlandırma nasıl?', a: 'Ofisinizin ihtiyaçlarına göre bilgi veriyoruz. "Bilgi al" formunu doldurmanız yeterli.' },
 ] as const;
+
+/** Başlık ve alt bilgi menüsü (D "Gün Işığı"); bölüm kimlikleri page.tsx'tedir */
+export const KARAY_SECTIONS = [
+  { href: '/karay#akis', label: 'Yayın akışı' },
+  { href: '/karay#oyun', label: 'Oyun alanı' },
+  { href: '/karay#ozellikler', label: 'Özellikler' },
+  { href: '/karay#tasarimlar', label: 'Tasarımlar' },
+  { href: '/karay#guvenlik', label: 'Güvenlik' },
+  { href: '/karay#sss', label: 'SSS' },
+] as const;
+
+/** Mobil menüde ek bağlantı (yönetim paneli bölümü) */
+export const KARAY_SHEET_EXTRA = { href: '/karay#panel', label: 'Yönetim paneli' } as const;
+
+/** Panel bölümündeki üç madde: hepsi FEATURES'ta karşılığı olan gerçek yetenekler */
+export const PANEL_POINTS = [
+  'Talepler tek listede, durum takibiyle',
+  'İlan görüntülenme, favori, WhatsApp ve telefon tıklamaları',
+  `Rol bazlı yetki: ${ROLES.map((r) => r.toLocaleLowerCase('tr')).join(', ')}`,
+] as const;

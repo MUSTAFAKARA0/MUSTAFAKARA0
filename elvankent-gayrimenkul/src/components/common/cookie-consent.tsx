@@ -1,11 +1,19 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Switch } from '@/components/ui/form-controls';
-import { cn } from '@/lib/utils';
+import type { ButtonHTMLAttributes } from 'react';
+import { buttonVariants, type ButtonVariantProps } from '@/components/ui/button-variants';
+
+/** Radix Dialog yalnızca pencere ilk açıldığında yüklenir (ilk betik paketi küçük kalır) */
+const Switch = dynamic(() => import('@/components/ui/form-controls').then((m) => m.Switch));
+const CookieDialogShell = dynamic(() => import('@/components/common/cookie-dialog-shell'));
+
+/** ui/button.tsx ile aynı görünüm; Radix Slot ve lucide ikonları ilk betik paketine girmesin diye yalnızca sınıf üreticisini kullanır */
+function Button({ variant, size, className, type = 'button', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & ButtonVariantProps) {
+  return <button type={type} className={buttonVariants({ variant, size, className })} {...props} />;
+}
 
 /* ---------------------------------------------------------------------------
  * Çerez tercihleri (kiracı siteleri ve KARAYS sayfası ortak kullanır; bu yüzden
@@ -110,10 +118,7 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
         <div
           role="region"
           aria-label="Çerez bildirimi"
-          className={cn(
-            'fixed inset-x-3 z-30 mx-auto max-w-xl animate-fade-up rounded-2xl border border-border bg-surface p-4 shadow-lg sm:inset-x-auto sm:left-6 sm:w-[30rem]',
-            raised ? 'bottom-24 lg:bottom-6' : 'bottom-3 sm:bottom-6',
-          )}
+          className={`fixed inset-x-3 z-30 mx-auto max-w-xl animate-fade-up rounded-2xl border border-border bg-surface p-4 shadow-lg sm:inset-x-auto sm:left-6 sm:w-[30rem] ${raised ? 'bottom-24 lg:bottom-6' : 'bottom-3 sm:bottom-6'}`}
         >
           <p className="text-[13.5px] leading-relaxed text-foreground/85">
             Sitemizde yalnızca zorunlu çerezler kullanılır. Anonim ziyaret ve performans ölçümü (Vercel Web Analytics ve Speed Insights) yalnızca izin
@@ -136,8 +141,8 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
           </div>
         </div>
       )}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent title="Çerez tercihleri" description="Hangi çerez türlerine izin verdiğinizi seçebilirsiniz.">
+      {dialogOpen && (
+        <CookieDialogShell open={dialogOpen} onOpenChange={setDialogOpen}>
           <div className="mt-5 space-y-5">
             <Switch
               checked
@@ -166,8 +171,8 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
               Tercihleri kaydet
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </CookieDialogShell>
+      )}
     </>
   );
 }

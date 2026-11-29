@@ -1,15 +1,16 @@
 import Link from 'next/link';
-import { MotionToggle } from '@/components/karay/motion-toggle';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
-import { KARAY_NAV } from '@/modules/karay/nav';
+import { KARAY_SECTIONS } from '@/components/karay/content';
+import { MotionSelect } from '@/components/karay/motion-select';
+import { Facade } from '@/components/karay/plan-drawings';
 import { KARAY_LEGAL } from '@/modules/karay/legal';
 import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
- * KARAY alt bilgisi. Kiracı sitelerinin alt bilgisinden tamamen ayrıdır. Sosyal medya
- * ve iletişim bilgileri yalnızca Platform › KARAY ayarları'nda girildiyse gösterilir.
+ * KARAYS alt bilgisi: cephe şeridi, logo, yazılım şirketi açıklaması, bağlantılar, yasal metinler. Kiracı sitelerinin alt
+ * bilgisinden tamamen ayrıdır. Sosyal medya ve iletişim bilgileri yalnızca Platform › KARAY ayarları'nda girildiyse gösterilir.
  */
 export function KarayFooter({ profile }: { profile: KarayProfile }) {
   const contact = [
@@ -17,82 +18,69 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
     profile.phone && { label: profile.phone, href: `tel:${profile.phone.replace(/[^+0-9]/g, '')}` },
   ].filter(Boolean) as { label: string; href: string }[];
   return (
-    <footer className="ky-footer relative bg-[#0b1b3a] text-white">
-      <div aria-hidden className="ky-noise" />
-      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:py-16">
-        <div className="max-w-sm">
-          <PlatformWordmark tone="dark" height={34} />
-          <p className="mt-5 text-[14.5px] leading-relaxed text-white/70">
-            Emlak ofisleri için web sitesi, ilan, müşteri ve marka yönetimini tek platformda toplayan gayrimenkul teknolojileri ve SaaS altyapısı.
+    <footer className="ky-ft">
+      <Facade variant="B" className="ky-facade--ft" />
+      <div className="ky-wrap ky-ft__in">
+        <div className="ky-ft__brand">
+          <PlatformWordmark height={32} />
+          <p>
+            {PLATFORM_BRAND.name}, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. Emlak ofisi değildir; ilan sahibi değildir.
           </p>
-          {contact.length > 0 && (
-            <ul className="mt-5 space-y-1.5 text-[14px] text-white/80">
+          {(contact.length > 0 || profile.address || profile.city) && (
+            <div className="ky-ft__contact">
               {contact.map((c) => (
-                <li key={c.href}>
-                  <a href={c.href} className="break-all hover:text-white">
-                    {c.label}
-                  </a>
-                </li>
+                <a key={c.href} href={c.href}>
+                  {c.label}
+                </a>
               ))}
-              {(profile.address || profile.city) && <li className="text-white/70">{[profile.address, profile.city].filter(Boolean).join(', ')}</li>}
-            </ul>
+              {(profile.address || profile.city) && <span>{[profile.address, profile.city].filter(Boolean).join(', ')}</span>}
+            </div>
           )}
         </div>
-        <nav aria-label={`${PLATFORM_BRAND.name} alt menü`}>
-          <h2 className="text-[12px] font-bold tracking-[0.14em] text-white/70 uppercase">Platform</h2>
-          <ul className="mt-4 space-y-2.5 text-[14.5px]">
-            {KARAY_NAV.map((l) => (
+        <nav className="ky-ft__nav" aria-label={`${PLATFORM_BRAND.name} alt menü`}>
+          <p className="ky-ft__h">Gezinme</p>
+          <ul>
+            {KARAY_SECTIONS.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="text-white/80 hover:text-white">
-                  {l.label}
-                </a>
+                <a href={l.href}>{l.label}</a>
               </li>
             ))}
             <li>
-              <Link href="/admin/giris" prefetch={false} className="text-white/80 hover:text-white">
+              <a href="/karay#bilgi">Bilgi al</a>
+            </li>
+            <li>
+              <Link href="/admin/giris" prefetch={false}>
                 Müşteri girişi
               </Link>
             </li>
           </ul>
         </nav>
-        <div>
-          <h2 className="text-[12px] font-bold tracking-[0.14em] text-white/70 uppercase">Yasal</h2>
-          <ul className="mt-4 space-y-2.5 text-[14.5px]">
+        <nav className="ky-ft__nav" aria-label="Yasal">
+          <p className="ky-ft__h">Yasal</p>
+          <ul>
             {KARAY_LEGAL.map((l) => (
               <li key={l.slug}>
-                <Link href={`/karay/yasal/${l.slug}`} className="text-white/80 hover:text-white">
-                  {l.title}
-                </Link>
+                <Link href={`/karay/yasal/${l.slug}`}>{l.title}</Link>
               </li>
             ))}
             <li>
-              <CookiePreferencesLink className="cursor-pointer text-white/80 hover:text-white" />
+              <CookiePreferencesLink />
             </li>
+            {profile.socials.map((s) => (
+              <li key={s.href}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer">
+                  {s.label}
+                  <span className="sr-only"> (yeni sekmede açılır)</span>
+                </a>
+              </li>
+            ))}
           </ul>
-          {profile.socials.length > 0 && (
-            <>
-              <h2 className="mt-8 text-[12px] font-bold tracking-[0.14em] text-white/70 uppercase">Sosyal medya</h2>
-              <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
-                {profile.socials.map((s) => (
-                  <li key={s.href}>
-                    <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-white">
-                      {s.label}
-                      <span className="sr-only"> (yeni sekmede açılır)</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </div>
-      <div className="relative border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-[13px] text-white/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri
+        </nav>
+        <div className="ky-ft__bar">
+          <p className="ky-ft__fine ky-mono">
+            © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleridir, veriler örnektir
           </p>
-          <p>Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu</p>
-          <MotionToggle />
+          <MotionSelect />
         </div>
       </div>
     </footer>

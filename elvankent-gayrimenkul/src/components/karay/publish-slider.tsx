@@ -1,0 +1,85 @@
+'use client';
+
+import Image, { type StaticImageData } from 'next/image';
+import { useId, useState } from 'react';
+
+export type PublishStep = { chip: string; title: string; text: string };
+
+/** Ziyaretçinin gördüğü rozet: ürün akışındaki gerçek durum (yayından önce eski tasarım, canlıda yeni, geri alınca önceki sürüm) */
+const VISITOR = ['Eski tasarım', 'Eski tasarım', 'Yeni tasarım', 'Önceki sürüm'] as const;
+
+/**
+ * Taslak -> Önizleme -> Canlı -> Önceki sürüm: aynı değişikliğin ziyaretçiye ve size nasıl göründüğünü gösterir. Kaydırıcı ve
+ * dört durak düğmesi klavyeyle çalışır (ok tuşları, Home/End); metin aria-live ile okunur. Görseller iki farklı tema ailesinin
+ * gerçek ekran görüntüleridir (eski/yeni tasarım yerine kullanılmıştır; altyazı bunu söyler).
+ */
+export function PublishSlider({ steps, oldShot, newShot }: { steps: readonly PublishStep[]; oldShot: StaticImageData; newShot: StaticImageData }) {
+  const [step, setStep] = useState(0);
+  const id = useId();
+  const cur = steps[step];
+  // Yeni tasarım görseli üstte durur (karay.css): görünürken eskisi, görünmezken kendisi ekran okuyuculardan gizlenir
+  const view = (who: 'vis' | 'me', alt: string) => {
+    const newOn = who === 'vis' ? step === 2 : step <= 2;
+    return (
+      <div className="ky-pv__win">
+        <Image className="old" src={oldShot} alt={`${alt}: ${who === 'vis' ? 'eski tasarım' : 'önceki sürüm'}`} aria-hidden={newOn || undefined} sizes="(min-width: 1300px) 360px, (min-width: 560px) 46vw, 92vw" loading="lazy" />
+        <Image className="new" src={newShot} alt={`${alt}: yeni tasarım`} aria-hidden={!newOn || undefined} sizes="(min-width: 1300px) 360px, (min-width: 560px) 46vw, 92vw" loading="lazy" />
+      </div>
+    );
+  };
+  return (
+    <div className="ky-pub" data-step={step}>
+      <div className="ky-pub__ctl ky-pc">
+        <div className="ky-pc__in">
+          <label className="ky-mono ky-pub__lab" htmlFor={`${id}-r`}>
+            Yayın adımı{' '}
+            <b>
+              {step + 1}/{steps.length}
+            </b>
+          </label>
+          <input
+            id={`${id}-r`}
+            className="ky-rng"
+            type="range"
+            min={0}
+            max={steps.length - 1}
+            step={1}
+            value={step}
+            aria-valuetext={cur.chip}
+            style={{ '--v': step } as React.CSSProperties}
+            onChange={(e) => setStep(Number(e.target.value))}
+          />
+          <ol className="ky-pub__stops" aria-label="Yayın adımları">
+            {steps.map((s, i) => (
+              <li key={s.chip}>
+                <button type="button" aria-pressed={i === step} onClick={() => setStep(i)}>
+                  <span className="ky-mono">{s.chip}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="ky-pub__txt" aria-live="polite">
+            <h3>{cur.title}</h3>
+            <p>{cur.text}</p>
+          </div>
+        </div>
+      </div>
+      <div className="ky-pub__views">
+        <figure className="ky-pv ky-pv--vis">
+          <figcaption className="ky-mono">
+            <span>Ziyaretçi görür</span>
+            <b className="ky-bd">{VISITOR[step] ?? VISITOR[0]}</b>
+          </figcaption>
+          {view('vis', 'Ziyaretçinin gördüğü site')}
+        </figure>
+        <figure className="ky-pv ky-pv--me">
+          <figcaption className="ky-mono">
+            <span>Siz görürsünüz</span>
+            <b className="ky-bd">{cur.chip}</b>
+          </figcaption>
+          {view('me', 'Sizin gördüğünüz site')}
+        </figure>
+      </div>
+    </div>
+  );
+}

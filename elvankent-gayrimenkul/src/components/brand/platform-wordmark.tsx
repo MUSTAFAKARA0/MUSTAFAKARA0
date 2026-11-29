@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import logo from '@/platform/branding/assets/karays-logo-yatay.webp';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/cx';
 
 /**
  * KARAYS yatay logosu (amblem + "karays" yazısı; 01_LOGOLAR/karays-logo-yatay.webp, 2093 × 681).
@@ -22,10 +22,10 @@ export function PlatformWordmark({ tone = 'light', height = 36, className }: { t
       sizes={`${width}px`}
       loading="eager"
       data-platform-brand="logo"
-      className={cn('block h-auto max-w-full shrink-0', tone === 'light' && className)}
+      className={cx('block h-auto max-w-full shrink-0', tone === 'light' && className)}
       style={{ width }}
     />
   );
   if (tone === 'light') return image;
-  return <span className={cn('inline-flex max-w-full shrink-0 items-center rounded-lg bg-white px-2.5 py-1.5', className)}>{image}</span>;
+  return <span className={cx('inline-flex max-w-full shrink-0 items-center rounded-lg bg-white px-2.5 py-1.5', className)}>{image}</span>;
 }

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr" data-motion="2" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · KARAYS ofis paneli (prototip)</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../shared/fonts/fonts.css"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="panel.css">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('karays-a-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="p-body">
+<a class="skip" href="#p-main">İçeriğe geç</a>
+<div class="fx" aria-hidden="true"><i class="fx-glow"></i><i class="fx-grid"></i><i class="fx-grid fx-grid--hot"></i><i class="fx-spot"></i></div>
+<div class="p-shell">
+<aside class="p-side" id="p-side" aria-label="Ofis paneli menüsü">
+  <div class="p-brand"><span class="p-logo mono">EG</span><div><strong>Elvankent Gayrimenkul</strong><small>Ofis Yönetimi</small></div><span class="mono p-wl">Beyaz etiket · ofis markası</span></div>
+  <nav class="p-nav" aria-label="Panel">
+    <div class="p-ng"><p class="p-nl mono"></p><a href="#" class="p-na" aria-current="page"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg><span>Dashboard</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M5 21V5l9-2v18M14 8h5v13M8 8h2M8 12h2M8 16h2M3 21h18"/></svg><span>İlanlar</span></a></div>
+    <div class="p-ng"><p class="p-nl mono">Müşteri ilişkileri</p><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.5M18 14.5c1.8.8 3 2.6 3 5.5"/></svg><span>Müşteriler</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"/></svg><span>Talepler</span><b class="p-nb mono">14</b></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Randevular</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3z"/></svg><span>Koleksiyonlar</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg><span>Favoriler / Etkileşimler</span></a></div>
+    <div class="p-ng"><p class="p-nl mono">Web sitesi</p><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="10" height="10"/><rect x="11" y="11" width="10" height="10"/><path d="M11 3h10v8"/></svg><span>Marka ve Görünüm</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11"/></svg><span>Site yönetimi</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 9h8M8 13h8M8 17h5"/></svg><span>Blog / İçerikler</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Bölgeler</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg><span>Medya</span></a><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>SEO</span></a></div>
+    <div class="p-ng"><p class="p-nl mono">Yönetim</p><a href="#" class="p-na"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ayarlar</span></a></div>
+  </nav>
+  <div class="p-user"><span class="p-av">E</span><div><strong>Ofis sahibi</strong><small>Sahip</small></div></div>
+  <p class="p-pow mono"><img class="kl-amb" src="../shared/brand/karays-amblem.webp" alt="" width="15" height="16">KARAYS altyapısıyla çalışır</p>
+</aside>
+<div class="p-scrim" data-scrim></div>
+<div class="p-main-col">
+<div class="p-demo mono">Demo ortamı · bu panelde gösterilen ilanlar, kişiler ve değerler örnektir; gerçek değildir</div>
+<header class="p-top">
+  <button type="button" class="p-ib p-burger" aria-label="Menüyü aç" aria-expanded="false" aria-controls="p-side" data-burger><svg class="pi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <label class="p-search"><span class="sr">Ara</span><svg class="pi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" placeholder="İlan no, başlık, müşteri, telefon…" autocomplete="off"></label>
+  <div class="p-topact">
+    <a class="p-link" href="index.html" aria-label="Siteyi gör"><svg class="pi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg><span>Siteyi gör</span></a>
+    <button type="button" class="p-ib" data-reload aria-label="Yükleme iskeletini yeniden göster" title="Yükleme iskeletini göster"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 11-2.5-5.8M20 4v5h-5"/></svg></button>
+    <span data-dock-slot></span><button type="button" class="p-ib p-theme" data-theme-toggle aria-label="Açık temaya geç" aria-pressed="false"><span class="p-t-sun"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span><span class="p-t-moon"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span></button>
+    <a class="btn btn--primary btn--sm" href="#" aria-label="Yeni ilan" data-magnetic><span class="btn__label">Yeni ilan</span><span class="btn__arrow"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></a>
+  </div>
+</header>
+
+<main id="p-main" class="p-content" tabindex="-1">
+  <p class="p-crumb mono">Elvankent Gayrimenkul / <b>Dashboard</b></p>
+  <div class="p-h"><h1>Dashboard</h1><p>Son 30 günün özeti <span class="mono p-tag">örnek veri</span></p></div>
+
+  <div class="p-skel" data-skel hidden aria-hidden="true" role="presentation">
+    <div class="p-skbrand"><img class="kl-amb kl-pulse" src="../shared/brand/karays-amblem.webp" alt="" width="41" height="44"><span class="mono">Panel hazırlanıyor</span></div>
+    <div class="sk sk-hero"></div>
+    <div class="sk-row"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+    <div class="sk-row sk-row--2"><div class="sk sk-tall"></div><div class="sk sk-tall"></div></div>
+  </div>
+  <p class="sr" role="status" data-status></p>
+
+  <div data-live>
+  <section class="p-focus" aria-labelledby="p-fh">
+    <div class="p-focus__main">
+      <p class="mono p-eb"><i class="dot dot--live"></i>Yayın durumu</p>
+      <h2 id="p-fh">Siteniz <span class="p-live">canlı.</span></h2>
+      <p class="p-fp">Taslak canlı siteyle aynı. Değişiklikler önce taslağa kaydedilir; yayınlayana kadar canlı site değişmez.</p>
+      <div class="p-flow" role="list" aria-label="Yayın akışı"><i class="p-flow__fill" aria-hidden="true"></i>
+        <div role="listitem" class="p-fs is-past"><i></i><b class="mono">Taslak</b><small>Canlıyla aynı</small></div>
+        <div role="listitem" class="p-fs is-past"><i></i><b class="mono">Önizleme</b><small>Yalnız siz görürsünüz</small></div>
+        <div role="listitem" class="p-fs is-now" aria-current="step"><i></i><b class="mono">Canlı</b><small>Ziyaretçiler bunu görür</small></div>
+        <div role="listitem" class="p-fs"><i></i><b class="mono">Önceki sürüm</b><small>Geçmişten dönülür</small></div>
+      </div>
+      <div class="p-fa"><a class="btn btn--ghost btn--sm" href="#"><span class="btn__label">Önizle</span><span class="btn__arrow"><svg class="pi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></a><a class="btn btn--primary btn--sm" href="#" data-magnetic><span class="btn__label">Değişiklikleri yayınla</span><span class="btn__arrow"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 10h13M11 4.5L16.5 10 11 15.5"/></svg></span></a></div>
+    </div>
+    <div class="p-focus__setup">
+      <header><h3>Sitenizi kurun</h3><span class="p-ring mono" role="img" aria-label="Yüzde 13 tamam"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="p-ring__v" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="13 100"/></svg><b>%13</b></span></header>
+      <p class="p-sub">1/8 adım tamam. Her adım ilgili ekranı açar.</p>
+      <ul class="p-chk"><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>Firma bilgileri</b><small>Firma adı ve telefon veya e-posta</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>Logo</b><small>Sitede ve panelde görünen logo</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>İletişim ve adres</b><small>Telefon ve adres</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>Tasarım</b><small>Tasarım ailesi ve tema</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>İlk ilan</b><small>En az bir yayındaki gerçek ilan</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>Arama motoru (SEO)</b><small>Site başlığı veya açıklaması</small></div></li><li class="is-done"><span class="p-cb" aria-hidden="true"></span><div><b>Değişiklikleri yayınla</b><small>Tamam</small></div></li><li class=""><span class="p-cb" aria-hidden="true"></span><div><b>Alan adı</b><small>Kendi alan adınızı bağlayın</small></div></li></ul>
+    </div>
+  </section>
+
+  <section class="p-kpis" aria-label="Göstergeler · örnek veri">
+    <article class="p-kpi"><header><h3>Aktif ilan</h3><span class="p-kic"><svg class="pi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span></header><p class="p-kv" data-n="12">12</p><p class="p-ks">12 ilan içinde</p><div class="p-seg" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i><i style="--k:9"></i><i style="--k:10"></i><i style="--k:11"></i></div><p class="p-segl mono">12 / 12 yayında</p></article>
+    <article class="p-kpi"><header><h3>Görüntülenme (30 gün)</h3><span class="p-kic"><svg class="pi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></header><p class="p-kv" data-n="94">94</p><p class="p-ks">Şematik eğri</p><svg class="p-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32 L70 32 L90 31 L100 28 L108 22 L113 8 L120 4" pathLength="1"/></svg></article>
+    <article class="p-kpi"><header><h3>İletişim talepleri (30 gün)</h3><span class="p-kic"><svg class="pi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"/></svg></span></header><p class="p-kv" data-n="14">14</p><p class="p-ks">14 yeni · 14 açık</p><svg class="p-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32 L72 32 L96 30 L106 24 L112 14 L120 6" pathLength="1"/></svg></article>
+    <article class="p-kpi p-kpi--empty"><header><h3>Yaklaşan randevular</h3><span class="p-kic"><svg class="pi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span></header>
+      <div class="p-empty"><svg viewBox="0 0 120 84" width="96" height="67" aria-hidden="true"><path class="e1" d="M8 12h104v66H8zM8 28h104M36 12v66M64 28v50M92 28v50" pathLength="1"/><path class="e2" d="M44 40h12v12H44z" pathLength="1"/></svg>
+      <p class="p-kv p-kv--z">0</p><h4>Yaklaşan randevu yok</h4><p class="p-ks">Onay bekleyen yok. Bir müşteri kartından randevu planlayabilirsiniz.</p><a class="p-link p-link--a" href="#">Randevu ekle →</a></div></article>
+  </section>
+
+  <section class="p-grid2">
+    <article class="p-card">
+      <header class="p-ch"><h3 class="mono">Etkileşim · son 30 gün</h3><span class="mono p-tag">örnek veri</span></header>
+      <ul class="p-bars" data-bars>
+        <li style="--v:74"><span>Favoriler</span><i><b></b></i><em class="mono">74</em></li>
+        <li style="--v:13"><span>Tekil ziyaretçi</span><i><b></b></i><em class="mono">13</em></li>
+        <li style="--v:0"><span>WhatsApp tıklaması</span><i><b></b></i><em class="mono">0</em></li>
+        <li style="--v:0"><span>Telefon tıklaması</span><i><b></b></i><em class="mono">0</em></li>
+      </ul>
+      <dl class="p-port"><div><dt>Toplam ilan</dt><dd class="mono">12</dd></div><div><dt>Satılan / kiralanan</dt><dd class="mono">0 / 0</dd></div><div><dt>Taslak / onay bekleyen</dt><dd class="mono">0 / 0</dd></div><div><dt>Öne çıkan</dt><dd class="mono">4</dd></div></dl>
+    </article>
+    <article class="p-card p-card--t">
+      <header class="p-ch"><h3 class="mono">Son ilanlar</h3><span class="mono p-tag">örnek veri</span></header>
+      <p class="p-hint mono">Tabloyu yatay kaydırın →</p><div class="p-tw" tabindex="0" role="region" aria-label="Son ilanlar tablosu"><table class="p-table"><thead><tr><th scope="col">İlan</th><th scope="col">Durum</th><th scope="col" class="r">Fiyat</th><th scope="col">Konum</th><th scope="col">Etkileşim</th></tr></thead><tbody>
+      <tr><th scope="row"><b>DEMO – Eryaman'da Havuzlu Satılık 5+2 Villa</b><small>EKG-2026-0009 · Satılık · Villa · <span class="p-star">Öne çıkan</span></small></th><td data-label="Durum"><span class="p-st">Yayında</span></td><td class="r mono" data-label="Fiyat">₺18.500.000</td><td data-label="Konum">Eryaman, Etimesgut</td><td class="mono" data-label="Etkileşim">0 görüntü · 0 favori</td></tr><tr><th scope="row"><b>DEMO – Bağlıca'da Konut İmarlı 540 m² Satılık Arsa</b><small>EKG-2026-0003 · Satılık · Konut İmarlı Arsa</small></th><td data-label="Durum"><span class="p-st">Yayında</span></td><td class="r mono" data-label="Fiyat">₺6.900.000</td><td data-label="Konum">Bağlıca, Etimesgut</td><td class="mono" data-label="Etkileşim">0 görüntü · 0 favori</td></tr><tr><th scope="row"><b>DEMO – Elvankent Ana Cadde Üzerinde Kiralık Dükkan</b><small>EKG-2026-0004 · Kiralık · Dükkan / Mağaza</small></th><td data-label="Durum"><span class="p-st">Yayında</span></td><td class="r mono" data-label="Fiyat">₺35.000 / ay</td><td data-label="Konum">Elvankent, Etimesgut</td><td class="mono" data-label="Etkileşim">0 görüntü · 0 favori</td></tr><tr><th scope="row"><b>DEMO – Elvankent'te Site İçinde Satılık 3+1 Daire</b><small>EKG-2026-0001 · Satılık · Daire · <span class="p-star">Öne çıkan</span></small></th><td data-label="Durum"><span class="p-st">Yayında</span></td><td class="r mono" data-label="Fiyat">₺4.250.000</td><td data-label="Konum">Elvankent, Etimesgut</td><td class="mono" data-label="Etkileşim">32 görüntü · 30 favori</td></tr>
+      </tbody></table></div>
+    </article>
+  </section>
+  </div>
+</main>
+</div>
+</div>
+<script src="motion.js"></script><script src="panel.js"></script>
+</body></html>

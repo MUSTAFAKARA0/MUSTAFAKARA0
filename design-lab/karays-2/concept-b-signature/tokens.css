@@ -1,0 +1,150 @@
+/* KARAYS Signature · belirteçler. Ham renk yalnız bu dosyada; bileşenler var(--…) kullanır. */
+:root {
+  /* Ham palet */
+  --forest-950: #101311;
+  --forest-900: #172019;
+  --forest-800: #22352b;
+  --forest-700: #2f4a3c;
+  --forest-500: #5d7a68;
+  --gold-300: #dcc89d;
+  --gold-500: #b69a65;
+  --gold-600: #9a7f4a;
+  --gold-700: #6b5527;
+  --gold-800: #5a4720;
+  --stone-100: #f1ece0;
+  --stone-200: #e9e1d1;
+  --stone-300: #d6cbb4;
+  --cream-50: #f8f6f0;
+  --cream-0: #fdfcf8;
+  --ink: #14201a;
+  --ink-2: #4e5348;
+  --mist: #aeb1a4;
+  --signal-ok: #3f7a55;
+  --signal-ok-dk: #8fc7a2;
+  --signal-err: #9e3b2e;
+  --signal-err-dk: #e59a8b;
+
+  /* Yazı tipleri */
+  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-0: 0.75rem;
+  --fs-1: 0.8125rem;
+  --fs-2: 0.9375rem;
+  --fs-3: 1.0625rem;
+  --fs-4: 1.375rem;
+  --fs-5: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
+  --fs-6: clamp(2rem, 1.3rem + 2.6vw, 3.75rem);
+  --fs-7: clamp(2.5rem, 1.2rem + 5vw, 6rem);
+  --fs-hero: clamp(2.75rem, 0.9rem + 6vw, 5.9rem);
+  --fs-numeral: clamp(6rem, 3rem + 12vw, 15rem);
+  --lh-tight: 0.96;
+  --lh-snug: 1.12;
+  --lh-body: 1.65;
+  --tracking-display: -0.02em;
+  --tracking-caps: 0.16em;
+
+  /* Boşluk ve düzen */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --sp-6: 32px; --sp-7: 48px; --sp-8: 72px; --sp-9: 112px;
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --section-y: clamp(64px, 12vw, 190px);
+  --measure: 62ch;
+  --max: 1520px;
+  --header-h: 76px;
+
+  /* Yarıçap, çizgi, gölge */
+  --r-0: 0;
+  --r-1: 2px;
+  --hair: 1px;
+  --shadow-print: 0 24px 50px -28px color-mix(in srgb, var(--forest-950) 70%, transparent);
+  --shadow-lift: 0 10px 30px -18px color-mix(in srgb, var(--forest-950) 60%, transparent);
+
+  /* Hareket */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-inout: cubic-bezier(0.76, 0, 0.24, 1);
+  --mo: 1;
+  --d-1: calc(160ms * var(--mo));
+  --d-2: calc(360ms * var(--mo));
+  --d-3: calc(720ms * var(--mo));
+  --d-4: calc(1150ms * var(--mo));
+  --z-header: 50; --z-menu: 60; --z-ctl: 70; --z-curtain: 90;
+}
+html[data-motion="0"] { --mo: 0; }
+html[data-motion="1"] { --mo: 0.6; }
+html[data-motion="2"] { --mo: 1; }
+html[data-motion="3"] { --mo: 1.3; }
+
+/* Sahne (yüzey) belirteçleri. Gövde metni AA, altın yalnız çizgi ve büyük başlık */
+.scene-cream, [data-theme="light"] {
+  --c-bg: var(--cream-50);
+  --c-bg-2: var(--stone-100);
+  --c-surface: var(--cream-0);
+  --c-fg: var(--ink);
+  --c-fg-2: var(--ink-2);
+  --c-rule: color-mix(in srgb, var(--gold-600) 55%, transparent);
+  --c-rule-soft: color-mix(in srgb, var(--ink) 14%, transparent);
+  --c-accent: var(--gold-700);
+  --c-accent-lg: var(--gold-600);
+  --c-plate-bg: var(--forest-800);
+  --c-plate-fg: var(--cream-50);
+  --c-plate-line: var(--gold-500);
+  --c-focus: var(--gold-700);
+  --c-ok: var(--signal-ok);
+  --c-err: var(--signal-err);
+  --c-sidebar: var(--forest-900);
+}
+.scene-stone {
+  --c-bg: var(--stone-200);
+  --c-bg-2: var(--stone-300);
+  --c-surface: var(--stone-100);
+  --c-fg: var(--ink);
+  --c-fg-2: #474c41;
+  --c-rule: color-mix(in srgb, var(--gold-700) 60%, transparent);
+  --c-rule-soft: color-mix(in srgb, var(--ink) 18%, transparent);
+  --c-accent: var(--gold-800);
+  --c-accent-lg: var(--gold-800);
+  --c-plate-bg: var(--forest-800);
+  --c-plate-fg: var(--cream-50);
+  --c-plate-line: var(--gold-500);
+  --c-focus: var(--gold-800);
+  --c-ok: var(--signal-ok);
+  --c-err: var(--signal-err);
+}
+.scene-forest, [data-theme="dark"] {
+  --c-bg: var(--forest-950);
+  --c-bg-2: var(--forest-900);
+  --c-surface: var(--forest-800);
+  --c-fg: var(--stone-200);
+  --c-fg-2: var(--mist);
+  --c-rule: color-mix(in srgb, var(--gold-500) 60%, transparent);
+  --c-rule-soft: color-mix(in srgb, var(--stone-200) 16%, transparent);
+  --c-accent: var(--gold-500);
+  --c-accent-lg: var(--gold-500);
+  --c-plate-bg: var(--gold-500);
+  --c-plate-fg: var(--forest-950);
+  --c-plate-line: var(--forest-950);
+  --c-focus: var(--gold-300);
+  --c-ok: var(--signal-ok-dk);
+  --c-err: var(--signal-err-dk);
+  --c-sidebar: var(--forest-950);
+}
+.scene-moss {
+  --c-bg: var(--forest-800);
+  --c-bg-2: var(--forest-700);
+  --c-surface: var(--forest-900);
+  --c-fg: var(--cream-50);
+  --c-fg-2: #c3c6b8;
+  --c-rule: color-mix(in srgb, var(--gold-300) 55%, transparent);
+  --c-rule-soft: color-mix(in srgb, var(--cream-50) 20%, transparent);
+  --c-accent: var(--gold-300);
+  --c-accent-lg: var(--gold-300);
+  --c-plate-bg: var(--gold-500);
+  --c-plate-fg: var(--forest-950);
+  --c-plate-line: var(--forest-950);
+  --c-focus: var(--gold-300);
+  --c-ok: var(--signal-ok-dk);
+  --c-err: var(--signal-err-dk);
+}
+
+/* KARAYS logosu: dosya değiştirilmez; koyu zeminde beyaz plaka (uygulamadaki PlatformWordmark kuralı) */
+:root { --logo-plate: #ffffff; }

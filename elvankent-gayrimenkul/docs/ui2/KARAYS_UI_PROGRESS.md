@@ -1,0 +1,60 @@
+# KARAYS 2.0 · İlerleme kaydı
+
+> Yalnız gerçekleşen işler yazılır; tahmini yüzde yok. Plan: [KARAYS_UI_MASTER_PLAN.md](KARAYS_UI_MASTER_PLAN.md).
+> Dal: `claude/karays-ui2-lab`. Laboratuvar: `design-lab/karays-2/`.
+
+## Sıradaki adım
+
+karays.com PR'ı sahip incelemesinde (birleştirme/canlıya alma sahip onayıyla). Ardından PR-3: ofis paneli (UI-08) — önce sahibe:
+panel KARAYS mavisi + ofis rengi vurgu mu?
+
+## Kayıt
+
+### 28.11.2026 · UI-00 · Analiz — tamam
+- Dal `claude/karays-ui2-lab` production `ce00896` üzerinden açıldı (izole).
+- ECC: `/root/.claude/agents` altında 71 ajan tanımı sayıldı; görev dağılımı ana planda (yalnız gerçek ajanlar).
+- Mission Control: röle çalışıyor (oturum olayları kayıtlı); aşama olayları elle `TaskCreated/TaskCompleted` olarak gönderiliyor.
+- Mevcut arayüz ekran görüntüleri (yerel sunucu, örnek ofis verisi, 1440 ve 390 px): karays.com, ofis sitesi ana sayfa/ilanlar/ilan
+  detayı, ofis ve platform girişleri; panel ve konsol için 25.11 (Aşama 3) görüntüleri.
+- Tasarım laboratuvarı kuruldu: yerel fontlar (OFL; latin + latin-ext → Türkçe), gerçek ürün ekran görüntüleri (`shared/shots`),
+  ekran görüntüsü ve taşma aracı (`tools/shoot.mjs`), brif (`BRIEF.md`).
+
+### 28.11.2026 · UI-01 · Referans araştırması — sürüyor
+- İlk denemede tüm referans siteler ağ izni dışında (DNS düzeyinde engel). Sahip isteğiyle ortamın izin listesine siteler ve
+  varlık sunucuları eklendi.
+- Gerçek Chromium ile açılan: linear.app, stripe.com, framer.com, vercel.com, apple.com (masaüstü 7, mobil 4 kaydırma noktası +
+  hesaplanmış stil verisi). Açılamayan: awwwards.com (bağlantı reddi / 502), godly.website (recent.design'a yönleniyor; o alan izinli
+  değil), lapa.ninja (Cloudflare bot doğrulaması — atlatılmadı).
+- Analiz `gan-planner` ile tamamlandı: `design-lab/karays-2/REFERENCES.md` → [KARAYS_CREATIVE_DIRECTION.md](KARAYS_CREATIVE_DIRECTION.md).
+
+### 28–29.11.2026 · UI-02 · Üç prototip ve bağımsız değerlendirme — tamam (yön seçimi bekleniyor)
+- Üç `gan-generator` ajanı paralel, ayrı klasörlerde: A Obsidian, B Signature, C Future (her biri `index.html` + `panel.html`,
+  belirteçler, hareket motoru 0–3).
+- Üç `gan-evaluator` ajanı (üreticiden bağımsız) 5–6 tur puanladı; her turdan sonra üretici düzeltti. Son: A 90/87, B 90/87,
+  C 91/84 (ana sayfa/panel). Ayrıntı: [KARAYS_VISUAL_QA.md](KARAYS_VISUAL_QA.md).
+- C'nin son turda bulunan panel taşmasını (900–1100 px) orkestratör düzeltti ve ölçtü (0 px); yeniden puanlanmadı.
+- Kesinti: 28.11 akşamı 5 saatlik kullanım sınırı doldu; ajanlar kota yenilenince kaldıkları yerden devam etti, iş kaybı olmadı
+  (ara commit'ler: `82ad849`, `7e7569d`).
+- Canlı siteye, veritabanına, sırlara dokunulmadı.
+
+### 29.11.2026 · UI-02 ek · Sahip geri bildirimi ve konsept D — tamam
+- Sahip: "Koyu değil, profesyonel açık renk, ayrıntılı; 3'ü de güzel ama iç açıcı değil." ve "KARAYS logosunu değiştirme."
+- Logo: A–C'deki ajan çizimi logolar gerçek `karays-logo-yatay.webp` / `karays-amblem.webp` ile değiştirildi; kural BRIEF ve ana planda.
+- Konsept D "Gün Işığı" (`BRIEF-D.md`): açık zemin, logo mavisi, yeşil "Canlı", az amber; A–C'nin güçlü yanları açık dilde.
+  Bağımsız değerlendirme 3 tur: 87 → 90 → 90,5 (ana sayfa 91, panel 90). Karşılaştırma sayfası güncellendi.
+
+### 29.11.2026 · Sahip kararı — yön seçildi
+- Sahip: "Gayet güzel olmuş, bu okey." → **Konsept D Gün Işığı** seçildi. A, B, C arşiv olarak `design-lab/` altında kalır.
+
+### 29.11.2026 · UI-03 / UI-04 / UI-05 · karays.com Gün Işığı uygulaması — PR'a hazır
+- `code-architect` planı: [KARAYS_DESIGN_SYSTEM.md](KARAYS_DESIGN_SYSTEM.md) (PR-1 temel, PR-2 karays.com, PR-3 panel, PR-4 konsol/giriş, PR-5 kiracı dokunuşları).
+- PR-1 + PR-2 tek PR: yerel Plus Jakarta Sans / DM Sans / Geist Mono (OFL), additive belirteçler (`--dur-*`, `--ease-*`, `--cut`),
+  hareket seviyesi 0–3 (`src/lib/motion/level.ts`; RM → 0, mobil/≤ 4 çekirdek ≤ 2), /karay sayfası D tasarımıyla yeniden yazıldı
+  (hero tema penceresi, yayın kaydırıcısı, oyun alanı, kadastro haritası, plan çizimleri, parsel bento). Logo değişmedi.
+- Bağımsız görsel değerlendirme (`gan-evaluator`): 79 → düzeltme turu (tema önizleme okunurluk engeli, form aria, bölüm numaraları,
+  maskot/çerez bandı mobil, LCP önceliği) → 11 maddenin 10'u kapandı. Kod incelemesi (`code-reviewer`): ONAY.
+- Performans (`performance-optimizer`): Lighthouse mobil medyan 83 → 90; LCP 3,5 sn (hedef 2,5 sn — açık risk).
+  Ayrıntı: [KARAYS_PERFORMANCE_REPORT.md](KARAYS_PERFORMANCE_REPORT.md).
+- Testler: birim 1353/1353, lint + tsc temiz; yeni testler (hareket seviyeleri, fontlar, belirteçler, açık tema kontrastı, önizleme izolasyonu).
+  Hiçbir test gevşetilmedi; `karays-contrast` yerini daha geniş `karay-light-contrast`'a bıraktı.
+- Canlıya, canlı veritabanına, sırlara, DNS'e dokunulmadı.

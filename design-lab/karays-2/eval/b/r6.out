@@ -1,0 +1,48 @@
+320 reduce index.html h=13209 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+320 reduce panel.html h=5588 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+320 no-preference index.html h=13209 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+320 no-preference panel.html h=5683 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+390 reduce index.html h=12482 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+390 reduce panel.html h=5323 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+390 no-preference index.html h=12482 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+390 no-preference panel.html h=5443 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+768 reduce index.html h=12686 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+768 reduce panel.html h=4488 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+768 no-preference index.html h=12686 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+768 no-preference panel.html h=4657 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1024 reduce index.html h=12930 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1024 reduce panel.html h=4482 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1024 no-preference index.html h=12930 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1024 no-preference panel.html h=4675 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1440 reduce index.html h=14406 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1440 reduce panel.html h=3149 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1440 no-preference index.html h=14406 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1440 no-preference panel.html h=3269 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1920 reduce index.html h=14801 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1920 reduce panel.html h=3121 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1920 no-preference index.html h=14801 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+1920 no-preference panel.html h=3242 overflow=0 hidden=1 [ 'SPAN. op=0.00 KARAYS' ] 
+lvl 0 1440 hidden 1 [ 'SPAN. op=0.00 KARAYS' ]
+lvl 1 1440 hidden 15 [
+  'FIGURE.print op=0.00 PL. 04\nGerçek ekran görüntüsü ',
+  'IMG. op=0.00 Yalın Galeri tasarım ailesinin',
+  'SPAN. op=0.00 Gerçek ekran görüntüsü · örnek',
+  'FIGURE.print op=0.00 PL. 05\nGerçek ekran görüntüsü ',
+  'IMG. op=0.00 Kurumsal Portföy tasarım ailes',
+  'SPAN. op=0.00 Gerçek ekran görüntüsü · örnek'
+]
+lvl 3 1440 hidden 1 [ 'SPAN. op=0.00 KARAYS' ]
+lvl 0 1920 hidden 1 [ 'SPAN. op=0.00 KARAYS' ]
+lvl 1 1920 hidden 15 [
+  'FIGURE.print op=0.00 PL. 04\nGerçek ekran görüntüsü ',
+  'IMG. op=0.00 Yalın Galeri tasarım ailesinin',
+  'SPAN. op=0.00 Gerçek ekran görüntüsü · örnek',
+  'FIGURE.print op=0.00 PL. 05\nGerçek ekran görüntüsü ',
+  'IMG. op=0.00 Kurumsal Portföy tasarım ailes',
+  'SPAN. op=0.00 Gerçek ekran görüntüsü · örnek'
+]
+lvl 3 1920 hidden 1 [ 'SPAN. op=0.00 KARAYS' ]
+noJS hidden 0 []
+m2-1440 14406 15
+m2-390 12482 9
+m3-1440 14406 9

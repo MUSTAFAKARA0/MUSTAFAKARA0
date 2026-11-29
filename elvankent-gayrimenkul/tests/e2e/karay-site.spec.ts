@@ -182,10 +182,10 @@ test('KARAY-01: KARAY şirket sayfası açılır (kendi header, menü, bölümle
   const res = await page.goto('/karay');
   expect(res?.status()).toBe(200);
   await expect(page).toHaveTitle(/KARAYS/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Emlak ofisinizin');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Siteniz, ilanlarınız, talepleriniz.');
   const nav = page.getByRole('navigation', { name: 'KARAYS menüsü' });
-  for (const name of ['Platform', 'Özellikler', 'Temalar', 'Nasıl çalışır?', 'Hakkımızda', 'İletişim']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
-  for (const id of ['platform', 'ozellikler', 'temalar', 'nasil-calisir', 'hakkimizda', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
+  for (const name of ['Yayın akışı', 'Oyun alanı', 'Özellikler', 'Tasarımlar', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const id of ['akis', 'oyun', 'ozellikler', 'tasarimlar', 'temalar', 'guvenlik', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
   await expect(page.getByRole('contentinfo')).toContainText('KARAYS');
   // Gerçek ürün ekran görüntüleri, header/footer logoları ve simgeler oturumsuz ziyaretçide yüklenir
   // (kırık görsel yok; K-15: logolar /platform altındayken giriş sayfasına yönleniyordu)
@@ -213,6 +213,9 @@ test('KARAY-24: tanıtım videosu (poster, altyazı, oynatma ayarları) oturumsu
   await expect(video).not.toHaveAttribute('autoplay');
   // Sesli (özgün müzik); kendiliğinden oynamadığı için sessiz başlatılmaz
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
+  // Poster sayfa açılırken inmez (ilk açılış baytları): video ekrana yaklaşınca atanır
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute('poster', /^\/brand\/karays\/video\//);
   const poster = (await video.getAttribute('poster')) ?? '';
   const track = video.locator('track[kind="captions"]');
   await expect(track).toHaveAttribute('srclang', 'tr');
@@ -494,13 +497,13 @@ test('KARAY-13: KARAY sayfası telefonda çalışır (menü, form, taşma yok)',
   await m.page.getByRole('button', { name: 'Menüyü aç' }).click();
   const menu = m.page.getByRole('navigation', { name: 'KARAYS mobil menü' });
   await expect(menu).toBeVisible();
-  await menu.getByRole('link', { name: 'İletişim' }).click();
+  await m.page.getByRole('dialog', { name: 'Menü' }).getByRole('link', { name: 'Bilgi al' }).click();
   await expect(menu).toBeHidden();
   await expect(m.page.locator('#iletisim form')).toBeInViewport();
   await scrollThrough(m.page);
   expect(await overflow(m.page)).toBeLessThanOrEqual(0);
   // Dokunma hedefleri en az 44 px
-  const small = await m.page.locator('#iletisim form button[type=submit], header button').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
+  const small = await m.page.locator('#iletisim form button[type=submit], header button').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).length);
   expect(small).toBe(0);
   await m.close();
 });
@@ -713,11 +716,12 @@ test('KARAY-25: "hareketi azalt": animasyon yok, bekleyen giriş yok, sayfa dura
   await scrollThrough(page);
   expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('.ky-rotor')).toContainText('web siteniz, ilanlarınız, müşterileriniz, talepleriniz, markanız.');
-  await expect(page.locator('#ozellikler li')).toHaveCount(12);
-  await expect(page.locator('#nasil-calisir ol > li')).toHaveCount(4);
-  await expect(page.locator('#platform ol > li')).toHaveCount(4);
-  for (const t of ['Taslağa kaydedin', 'Önizleyin', 'Yayınlayın', 'Gerekirse geri alın']) await expect(page.locator('#platform ol').getByText(t, { exact: true })).toBeVisible();
+  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(12);
+  await expect(page.locator('#kurulum ol > li')).toHaveCount(4);
+  await expect(page.locator('#akis .ky-pub__stops > li')).toHaveCount(4);
+  for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-pub__stops').getByText(t, { exact: true })).toBeVisible();
+  // Seviye 0: hero penceresi durağan (otomatik geçiş düğmesi devre dışı), duraklat düğmesi var
+  await expect(page.getByRole('button', { name: 'Otomatik geçişi başlat' })).toBeDisabled();
   // Tasarım şeridi: hareket yok, kopya sıra gizli ve şerit yatay kaydırılır
   expect(await page.locator('.ky-track > li.ky-copy').first().evaluate((el) => getComputedStyle(el).display)).toBe('none');
   expect(await page.locator('.ky-marquee').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
@@ -727,7 +731,7 @@ test('KARAY-26: hareket açıkken hero ilk çizimde görünür, giriş biter, so
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay', { waitUntil: 'commit' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('.ky-l1 img')).toBeVisible();
+  await expect(page.locator('.ky-win__view img.on')).toBeVisible();
   // Zamana bağlı giriş animasyonları biter (durum hapı ~5,4 sn); kaydırmaya bağlı olanlar kaydırılana dek "çalışır" görünür
   const running = () =>
     page.evaluate(() =>
@@ -757,7 +761,8 @@ test('KARAY-26: hareket açıkken hero ilk çizimde görünür, giriş biter, so
 test('KARAY-27: "Animasyonları durdur" anahtarı tüm hareketi kapatır ve tercih saklanır', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay');
-  const toggle = page.getByRole('button', { name: 'Animasyonları durdur' });
+  // Hareket seviyesi seçici (0-3): alt bilgideki örnek; seviye 0 = "Animasyonları durdur"
+  const toggle = page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i });
   await toggle.scrollIntoViewIfNeeded();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.click();
@@ -767,10 +772,10 @@ test('KARAY-27: "Animasyonları durdur" anahtarı tüm hareketi kapatır ve terc
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await page.reload();
   await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
-  await expect(page.getByRole('button', { name: 'Animasyonları durdur' })).toHaveAttribute('aria-pressed', 'true');
-  // Geri açılır
-  await page.getByRole('button', { name: 'Animasyonları durdur' }).click();
-  await expect(page.locator('.karay-site')).not.toHaveAttribute('data-motion', 'off');
+  await expect(page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i })).toHaveAttribute('aria-pressed', 'true');
+  // Geri açılır: seviye 2
+  await page.getByRole('contentinfo').getByRole('button', { name: /seviyesi 2/i }).click();
+  await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', '2');
 });
 
 test('KARAY-28: kaydırma sırasında hiçbir metin (ya da atası) saydamlaşmaz', async ({ page }) => {
@@ -831,10 +836,10 @@ test('KARAY-30: 320-1440 px yatay taşma yok; hero yığını ve yapışkan çer
     await scrollThrough(m.page);
     expect(await overflow(m.page), `${width}px`).toBeLessThanOrEqual(0);
     await m.page.evaluate(() => window.scrollTo(0, 0));
-    const stack = (await m.page.locator('.ky-stack').boundingBox())!;
+    const stack = (await m.page.locator('.ky-stage').boundingBox())!;
     expect(stack.x, `yığın sol ${width}px`).toBeGreaterThanOrEqual(-1);
     expect(stack.x + stack.width, `yığın sağ ${width}px`).toBeLessThanOrEqual(width + 1);
-    const fig = m.page.locator('.ky-walk-sticky');
+    const fig = m.page.locator('.ky-pub__views');
     await fig.scrollIntoViewIfNeeded();
     const f = (await fig.boundingBox())!;
     expect(f.x, `anlatım çerçevesi sol ${width}px`).toBeGreaterThanOrEqual(-1);
@@ -849,12 +854,14 @@ test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yo
   await page.locator('#temalar').scrollIntoViewIfNeeded();
   await expect(page.getByRole('radiogroup', { name: 'Tema seçin' })).toBeVisible();
   const facts = await page.locator('.ky-fact-real').allTextContents();
+  const features = await page.locator('#ozellikler .ky-bento > li').count();
+  const publishSteps = await page.locator('#akis .ky-pub__stops > li').count();
   const themes = await page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio').count();
   const families = await page.locator('#tasarimlar .ky-track > li:not(.ky-copy)').count();
-  const steps = await page.locator('#nasil-calisir ol > li').count();
+  const steps = await page.locator('#kurulum ol > li').count();
   const roles = await page.locator('ul[aria-label="Rol bazlı yetki rolleri"] > li').count();
-  expect(facts).toEqual([String(themes), String(families), String(steps), String(roles)]);
-  expect([themes, families, steps, roles]).toEqual([15, 18, 4, 5]);
+  expect(facts).toEqual([String(families), String(themes), String(features), String(roles), String(publishSteps), String(steps)]);
+  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 12, 5, 4, 4]);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/\b\d{2,}\s*(\+|%)/);
   expect(text).not.toMatch(/referans|yorum|memnuniyet|güvenen|★|müşteri(miz)?\s+sayısı/i);
@@ -892,4 +899,47 @@ test('KARAY-32: klavye: odak halkası görünür, tema grubu ok tuşlarıyla gez
   await expect(page.locator('details').first()).toHaveAttribute('open', '');
   await page.keyboard.press('Enter');
   await expect(page.locator('details').first()).not.toHaveAttribute('open', '');
+});
+
+test('KARAY-33: tema önizlemesindeki düğme ve bağlantı metinleri kendi zeminlerinde okunur (>= 4,5:1; karay stilleri önizlemeyi ezmez)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/karay');
+  await page.locator('#temalar').scrollIntoViewIfNeeded();
+  const group = page.getByRole('radiogroup', { name: 'Tema seçin' });
+  await expect(group).toBeVisible();
+  for (const name of ['Klasik', 'Grafit', 'Gece']) {
+    await group.getByRole('radio', { name: new RegExp(`^${name}`) }).click();
+    await expect(page.locator('#temalar [data-site-theme]').first()).toBeVisible();
+    // Renk geçişleri (150 ms) bitmeden ölçülürse önceki temanın renkleri okunur: son durumu ölç.
+    await page.waitForFunction(() => (document.querySelector('#temalar')?.getAnimations({ subtree: true }) ?? []).every((a) => !('transitionProperty' in a)));
+    const low = await page.evaluate(() => {
+      const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const bgOf = (el: Element | null): number[] | null => {
+        for (let e = el; e; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          if (cs.backgroundImage !== 'none') return null; // fotoğraf/degrade zemin: ölçülemez
+          const c = parse(cs.backgroundColor);
+          if (c.length >= 3 && (c.length === 3 || c[3] === 1)) return c;
+          if (c.length === 4 && c[3] > 0) return null;
+        }
+        return [255, 255, 255];
+      };
+      const bad: string[] = [];
+      for (const el of Array.from(document.querySelectorAll('#temalar [data-live-preview] :is(button, a)'))) {
+        if (!(el.textContent ?? '').trim() || el.getClientRects().length === 0) continue;
+        const bg = bgOf(el);
+        if (!bg) continue;
+        const fg = parse(getComputedStyle(el).color).slice(0, 3);
+        const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+        const ratio = (hi + 0.05) / (lo + 0.05);
+        if (ratio < 4.5) bad.push(`${(el.textContent ?? '').trim().slice(0, 24)} ${ratio.toFixed(2)}`);
+      }
+      return bad;
+    });
+    expect(low, `${name} teması`).toEqual([]);
+  }
 });

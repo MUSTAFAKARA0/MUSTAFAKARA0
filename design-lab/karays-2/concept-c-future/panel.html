@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Elvankent Gayrimenkul · KARAYS ofis paneli (prototip)</title>
+<meta name="color-scheme" content="light dark">
+<script>(function(d){d.classList.add('js');var l=2,f=0,t='light';try{var s=localStorage.getItem('karays-motion');if(s!==null&&+s>=0&&+s<=3)l=+s;t=localStorage.getItem('karays-theme')||t}catch(e){}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerWidth<768||(navigator.hardwareConcurrency||8)<=4)l=Math.min(l,2);d.dataset.motion=l;if(f)d.dataset.forced=1;d.dataset.theme=t==='dark'?'dark':'light'})(document.documentElement)</script>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-mark" viewBox="0 0 28 28"><rect x="2" y="2" width="14" height="14" rx="3"/><path d="M12 12h14v14H12zM12 12l14 14"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-build" viewBox="0 0 24 24"><path d="M4 21V5l9-2v18M13 9l7 2v10M3 21h18M8 9h2M8 13h2M8 17h2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.200.7 3.500 2.700 3.500 5.500"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2s0-2 1.500-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><path d="M7.500 11h.01M10 7.500h.01M14.500 7.500h.01"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M3 17l5-4 4 3 3-2 6 4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+<symbol id="plan-a" viewBox="0 0 120 120"><path d="M10 10h46v38H10zM60 10h50v38H60zM10 52h30v58H10zM44 52h66v58H44zM60 70h34v22H60z"/></symbol>
+<symbol id="plan-b" viewBox="0 0 120 120"><path d="M10 14h40v44H10zM54 14h56v20H54zM54 38h56v20H54zM10 62h100v48H10zM40 62v48M80 62v48"/></symbol>
+<symbol id="b-daire" viewBox="0 0 160 100"><path d="M10 92H150M44 92V14h72v78M58 28h14M88 28h14M58 44h14M88 44h14M58 60h14M88 60h14M74 92V76h12v16"/></symbol>
+<symbol id="b-villa" viewBox="0 0 160 100"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96zM38 62h14v12H38z"/></symbol>
+<symbol id="b-ofis" viewBox="0 0 160 100"><path d="M10 92H150M36 92V18h52v74M88 38h36v54M46 32h8M62 32h8M46 48h8M62 48h8M46 64h8M62 64h8M98 52h8M112 52h8M98 68h8M112 68h8"/></symbol>
+</svg>
+<div class="scrim" id="scrim"></div>
+<div class="shell">
+<aside class="side" id="side" aria-label="Panel gezinmesi">
+  <div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="index.html" aria-label="KARAYS ana sayfa"><span class="kl-plate"><img class="kl" src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="80" height="26"></span></a><button class="ib side__close" type="button" id="sclose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="office"><span class="office__mark" aria-hidden="true">EG</span><div><b>Elvankent Gayrimenkul</b><span>Ofis Yönetimi</span></div></div>
+  <nav class="sn" aria-label="Ana menü">
+    <a href="#" aria-current="page"><svg aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</a><a href="#" ><svg aria-hidden="true"><use href="#i-build"/></svg>İlanlar</a>
+    <h2>Müşteri ilişkileri</h2>
+    <a href="#" ><svg aria-hidden="true"><use href="#i-users"/></svg>Müşteriler</a><a href="#" ><svg aria-hidden="true"><use href="#i-inbox"/></svg>Talepler<em>14</em></a><a href="#" ><svg aria-hidden="true"><use href="#i-cal"/></svg>Randevular</a><a href="#" ><svg aria-hidden="true"><use href="#i-folder"/></svg>Koleksiyonlar</a><a href="#" ><svg aria-hidden="true"><use href="#i-chart"/></svg>Favoriler / Etkileşimler</a>
+    <h2>Web sitesi</h2>
+    <a href="#" ><svg aria-hidden="true"><use href="#i-palette"/></svg>Marka ve Görünüm</a><a href="#" ><svg aria-hidden="true"><use href="#i-globe"/></svg>Site yönetimi</a><a href="#" ><svg aria-hidden="true"><use href="#i-doc"/></svg>Blog / içerikler</a><a href="#" ><svg aria-hidden="true"><use href="#i-pin"/></svg>Bölgeler</a><a href="#" ><svg aria-hidden="true"><use href="#i-img"/></svg>Medya</a><a href="#" ><svg aria-hidden="true"><use href="#i-search"/></svg>SEO</a>
+    <h2>Yönetim</h2>
+    <a href="#" ><svg aria-hidden="true"><use href="#i-cog"/></svg>Ayarlar</a>
+  </nav>
+  <div class="side__foot">
+    <div class="mo" data-motion-select style="flex-wrap:wrap"><span class="mo__lab mono">Hareket</span><div class="mo__set" role="group" aria-label="Hareket seviyesi"><button type="button" data-level="0">0</button><button type="button" data-level="1">1</button><button type="button" data-level="2">2</button><button type="button" data-level="3">3</button></div><p class="mo__note" style="flex-basis:100%">Sistem ayarınız hareketi azaltmayı istiyor; seviye 0'a sabitlendi.</p></div>
+    <div class="me"><i aria-hidden="true">E</i><div><b>Elvankent Yönetici</b><span>Sahip</span></div></div>
+    <p class="side__kar">KARAYS altyapısıyla çalışır · prototip</p>
+  </div>
+</aside>
+<div class="main">
+  <header class="top">
+    <button class="ib burger" type="button" id="sopen" aria-expanded="false" aria-controls="side" aria-label="Menüyü aç"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Ara</span><input type="search" placeholder="İlan no, başlık, müşteri, telefon…"></label>
+    <a class="btn-pill only-d" href="index.html">Siteyi gör</a>
+    <button class="ib themeb" type="button" id="theme" aria-label="Koyu temaya geç" aria-pressed="false"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <a class="btn btn--sm" href="#" data-magnetic><span class="btn__label">Yeni ilan</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a>
+  </header>
+  <main class="page" id="main">
+    <div class="ph">
+      <div><p class="mono tag-sample" data-reveal>Örnek veri · son 30 gün</p><h1 data-reveal style="margin-top:var(--s-3)">Dashboard</h1><p data-reveal style="--d:1">Elvankent Gayrimenkul · son 30 günün özeti</p></div>
+      <div class="ph__r">
+        <button class="btn-pill" type="button" id="skbtn" aria-pressed="false">Yükleme durumunu göster</button>
+      </div>
+    </div>
+    <div class="bd" id="bd">
+      <section class="bk pub k-pub w2" data-reveal data-tilt aria-labelledby="pub-h"><svg class="pub__plan" viewBox="0 0 400 300" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><path d="M40 280L110 60l210-40 80 120-40 140zM110 60l110 110 100-150M220 170l170-30M220 170l-30 110M220 170l150 110"/><text x="122" y="52">ADA 214</text></svg><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <span class="k mono">Yayın durumu</span>
+        <div class="pub__t"><h2 id="pub-h">Site yayında.</h2><span class="live">Canlı</span></div>
+        <p class="sub">Taslak canlı siteyle aynı. Değişiklik yaptığınızda önce taslağa kaydedilir; yayınlayana kadar ziyaretçiler canlı siteyi görür.</p>
+        <div class="tlw"><ol class="flow" id="tl" aria-label="Yayın akışı"><li><button type="button" data-i="0" aria-pressed="false"><i></i>Taslak</button></li><li><button type="button" data-i="1" aria-pressed="false"><i></i>Önizleme</button></li><li><button type="button" data-i="2" aria-pressed="true"><i></i>Canlı</button></li><li><button type="button" data-i="3" aria-pressed="false"><i></i>Önceki sürüm</button></li></ol><p class="sub tlt" id="tlt" aria-live="polite">Tek tıkla canlıya alın; her yayın yeni bir sürümdür.</p></div>
+        <div class="pub__a"><a class="btn" href="#"><span class="btn__label">Önizle</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a><button class="btn-pill" type="button" disabled style="opacity:.55;cursor:not-allowed">Değişiklikleri yayınla</button><span class="sub">Bekleyen değişiklik yok</span></div>
+        <div class="setup"><div class="setup__row"><b>Kurulum · 1/8 adım tamam</b><span class="sub">Sıradaki adım: Firma bilgileri</span></div><ul><li>Firma bilgileri</li><li>Logo</li><li>İletişim ve adres</li><li>Tasarım</li><li>İlk ilan</li><li>Arama motoru (SEO)</li><li class="ok">✓ Değişiklikleri yayınla</li><li>Alan adı</li></ul></div>
+      </section>
+      <section class="bk k-view" data-reveal style="--d:1" aria-labelledby="v-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <span class="k mono" id="v-h">Görüntülenme · 30 gün</span><div class="num" data-count="94">94</div>
+        <svg class="pmini" viewBox="0 0 120 120" aria-hidden="true"><use href="#plan-a"/></svg>
+        <p class="sub">Örnek veri · ilan sayfası görüntülenmeleri</p>
+        <dl class="ms2"><div><dt>Favoriler</dt><dd>74</dd></div><div><dt>Tekil ziyaretçi</dt><dd>13</dd></div><div><dt>WhatsApp tıklaması</dt><dd>0</dd></div><div><dt>Telefon tıklaması</dt><dd>0</dd></div></dl>
+      </section>
+      <section class="bk kpi--soft k-ilan" data-reveal style="--d:2" aria-labelledby="i-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <svg class="pmini" viewBox="0 0 120 120" aria-hidden="true"><use href="#plan-a"/></svg><span class="k mono" id="i-h">Aktif ilan</span><div class="num" data-count="12">12</div><p class="sub">12 ilan içinde · 8 yeni</p>
+      </section>
+      <section class="bk kpi--line k-tal" data-reveal style="--d:3" aria-labelledby="t-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <span class="k mono" id="t-h">Talepler · 30 gün</span><div class="num" data-count="14">14</div>
+        <svg class="pmini" viewBox="0 0 120 120" aria-hidden="true"><use href="#plan-b"/></svg>
+        <p class="sub">14 yeni · 14 açık</p>
+      </section>
+      <section class="bk k-chart" data-reveal aria-labelledby="c-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <div class="hd2"><div><h2 id="c-h">Görüntülenme ve talepler</h2><p class="sub">Son 30 günün toplamları · örnek veri. Günlük dağılım gösterilmez. Tüm çubuklar aynı ölçektedir (94 = tam genişlik).</p></div></div>
+        <ul class="src cmp" aria-label="Son 30 gün toplamları">
+          <li><div><span>Görüntülenme</span><b class="n" data-count="94">94</b></div><i style="--w:1"></i></li>
+          <li><div><span>Talep</span><b class="n" data-count="14">14</b></div><i class="t" style="--w:.149"></i></li>
+        </ul>
+        <h3 class="mini">Talep kaynakları</h3>
+        <ul class="src" aria-label="Talep kaynakları">
+          <li><div><span>İlan sayfası</span><span>7</span></div><i class="t" style="--w:.0745"></i></li>
+          <li><div><span>İletişim formu</span><span>7</span></div><i class="t2" style="--w:.0745"></i></li>
+        </ul>
+        <details class="tblalt"><summary>Veriyi tablo olarak göster</summary>
+          <table class="tbl"><caption class="sr-only">Son 30 gün örnek toplamlar</caption><thead><tr><th scope="col">Gösterge</th><th scope="col">Değer</th></tr></thead><tbody>
+          <tr><th scope="row">Aktif ilan</th><td>12</td></tr><tr><th scope="row">Görüntülenme (30 gün)</th><td>94</td></tr><tr><th scope="row">Talep (30 gün)</th><td>14</td></tr><tr><th scope="row">Talep kaynağı: ilan sayfası</th><td>7</td></tr><tr><th scope="row">Talep kaynağı: iletişim formu</th><td>7</td></tr><tr><th scope="row">Yaklaşan randevu</th><td>0</td></tr><tr><th scope="row">Favoriler</th><td>74</td></tr><tr><th scope="row">Tekil ziyaretçi</th><td>13</td></tr><tr><th scope="row">WhatsApp / telefon tıklaması</th><td>0 / 0</td></tr></tbody></table>
+        </details>
+      </section>
+      <section class="bk empty k-rand" data-reveal aria-labelledby="r-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <span class="k mono">Randevular</span>
+        <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="14" y="12" width="92" height="68" rx="8"/><path d="M14 30h92M38 6v12M82 6v12"/><path class="dash" d="M30 46h18M56 46h18M82 46h8M30 62h18M56 62h30"/></svg>
+        <div><h3 id="r-h">Yaklaşan randevu yok</h3><p class="sub" style="margin-top:.4rem">0 onay bekleyen randevu. Müşteri kartından randevu eklediğinizde burada görünür.</p></div>
+        <button class="btn-pill" type="button" style="justify-self:start"><i class="plus" aria-hidden="true"></i>Randevu ekle</button>
+      </section>
+      <section class="bk vh k-vh" data-reveal aria-labelledby="vh-h"><div class="hd2"><h2 id="vh-h">Sürüm geçmişi</h2><p class="sub">Kim, ne zaman, hangi notla yayınladı görülür ve önceki sürüme dönülür · örnek sürüm numaraları</p></div>
+        <div class="vh__row" aria-hidden="false"><div class="vt vt--draft"><span class="st2">Taslak</span><b>Sürüm 13</b><p>Bekleyen değişiklik yok</p></div><div class="vt vt--live"><span class="st2">Canlı</span><b>Sürüm 12</b><p>Ziyaretçiler bunu görür</p></div><div class="vt"><span class="st2">Önceki sürüm</span><b>Sürüm 11</b><p>Geçmiş sekmesinden dönülür</p></div><div class="vt"><span class="st2">Önceki sürüm</span><b>Sürüm 10</b><p>Geçmiş sekmesinden dönülür</p></div></div></section>
+      <section class="bk k-il" data-reveal aria-labelledby="l-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <div class="hd2"><h2 id="l-h">Son eklenen ilanlar</h2><a href="#" class="mono hl">Tümü</a></div>
+        <table class="tbl"><thead><tr><th scope="col">İlan</th><th scope="col" class="col-p">Fiyat</th><th scope="col">Durum</th></tr></thead><tbody><tr><td><div class="th"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-daire"/></svg><div><b>Eryaman'da Eşyalı Kiralık 1+1 Daire</b><span>EKG-2026-0006 · 2 gün önce</span></div></div></td><td class="pr col-p">₺16.500 / ay</td><td><span class="st">Yayında</span></td></tr><tr><td><div class="th"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-daire"/></svg><div><b>Elvankent'te Site İçinde Satılık 3+1 Daire</b><span>EKG-2026-0001 · 4 gün önce</span></div></div></td><td class="pr col-p">₺4.250.000</td><td><span class="st">Yayında</span></td></tr><tr><td><div class="th"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-villa"/></svg><div><b>Eryaman'da Havuzlu Satılık 5+2 Villa</b><span>EKG-2026-0009 · 1 hafta önce</span></div></div></td><td class="pr col-p">₺18.500.000</td><td><span class="st">Yayında</span></td></tr><tr><td><div class="th"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-villa"/></svg><div><b>Şehit Osman Avcı'da Teraslı Satılık 4+1 Daire</b><span>EKG-2026-0005 · 1 hafta önce</span></div></div></td><td class="pr col-p">₺9.750.000</td><td><span class="st">Yayında</span></td></tr><tr><td><div class="th"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-ofis"/></svg><div><b>Yenimahalle'de İş Merkezinde Kiralık Ofis</b><span>EKG-2026-0010 · 1 hafta önce</span></div></div></td><td class="pr col-p">₺42.000 / ay</td><td><span class="st">Yayında</span></td></tr></tbody></table>
+      </section>
+      <section class="bk kpi--soft k-rq" data-reveal style="--d:1" aria-labelledby="q-h"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 28 28"><use href="#i-mark"/></svg></div>
+        <div class="hd2"><h2 id="q-h">Son talepler</h2><a href="#" class="mono hl">Tümü</a></div>
+        <ul class="rq"><li><div><b>Örnek ziyaretçi</b><span>İlan sayfası · EKG-2026-0006 · bugün</span></div><em>Yeni</em></li><li><div><b>Örnek ziyaretçi</b><span>İletişim formu · Genel · bugün</span></div><em>Yeni</em></li><li><div><b>Örnek ziyaretçi</b><span>İlan sayfası · EKG-2026-0006 · bugün</span></div><em>Yeni</em></li><li><div><b>Örnek ziyaretçi</b><span>İletişim formu · Genel · bugün</span></div><em>Yeni</em></li><li><div><b>Örnek ziyaretçi</b><span>İlan sayfası · EKG-2026-0001 · bugün</span></div><em>Yeni</em></li></ul>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+<script src="motion.js" defer></script>
+<script src="panel.js" defer></script>
+</body>
+</html>

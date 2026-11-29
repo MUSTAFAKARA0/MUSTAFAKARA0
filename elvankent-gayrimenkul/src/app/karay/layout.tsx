@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { RootDocument, rootMetadata, rootViewport } from '@/components/common/root-document';
+import { rootMetadata, rootViewport } from '@/components/common/root-meta';
+import { RootDocumentLite } from '@/components/common/root-document-lite';
 import { KarayFooter } from '@/components/karay/karay-footer';
 import { KarayHeader } from '@/components/karay/karay-header';
 import { CookieConsent } from '@/components/common/cookie-consent';
 import { karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
-import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
-import { platformFont } from '@/platform/branding/platform-font';
+import { karayThemeCss } from '@/platform/branding/karay-theme';
+import { karayFonts } from '@/platform/branding/karay-fonts';
+import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import '@/app/globals.css';
+import './karay.css';
 
 const DEFAULT_TITLE = `${PLATFORM_BRAND.name} · ${PLATFORM_BRAND.product} ve SaaS Platformu`;
 const DEFAULT_DESCRIPTION =
@@ -60,12 +63,12 @@ export default async function KarayLayout({ children }: LayoutProps<'/karay'>) {
   const profile = await getKarayProfile();
   return (
     // KARAY sayfası örnek (demo) veri içermez: demo şeridi gösterilmez
-    <RootDocument demoNotice={false}>
-      <div className={`${PLATFORM_SCOPE} ${platformFont.className} karay-site min-h-dvh bg-white text-foreground`}>
-        <style href="platform-theme" precedence="high">
-          {platformThemeCss(platformFont.style.fontFamily)}
+    <RootDocumentLite>
+      <div className={`${karayFonts.className} karay-site min-h-dvh`}>
+        <style href="karay-theme" precedence="high">
+          {karayThemeCss(karayFonts.bodyFamily)}
         </style>
-        <a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">
+        <a href="#icerik" className="ky-skip">
           İçeriğe geç
         </a>
         <KarayHeader />
@@ -74,6 +77,6 @@ export default async function KarayLayout({ children }: LayoutProps<'/karay'>) {
         {/* Vercel Web Analytics / Speed Insights (RootDocument) bu sayfada da yalnızca onayla yüklenir */}
         <CookieConsent policyHref={KARAY_COOKIE_POLICY_HREF} />
       </div>
-    </RootDocument>
+    </RootDocumentLite>
   );
 }

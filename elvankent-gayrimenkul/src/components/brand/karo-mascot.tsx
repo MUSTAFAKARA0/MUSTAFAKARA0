@@ -4,7 +4,7 @@ import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import karoStill from '@/platform/branding/assets/karo/KARO-durus.png';
 import karoAnimated from '@/platform/branding/assets/karo/KARO-hareketli.webp';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/cx';
 
 /** Hazır animasyonun bir döngüsü: 90 kare, ≈3 sn (el sallama + göz kırpma; 04_KARO_ANIMASYON/atlas.json) */
 const LOOP_MS = 3000;
@@ -27,11 +27,14 @@ export function KaroMascot({
   sizes = `${width}px`,
   className,
   loading = 'lazy',
+  animate = true,
 }: {
   width: number;
   sizes?: string;
   className?: string;
   loading?: 'eager' | 'lazy';
+  /** false: hareketli dosya hiç istenmez, sabit poz kalır (KARAYS sayfası hareket seviyesi < 2 iken; diğer yüzeyler varsayılanı kullanır) */
+  animate?: boolean;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   // still → loading (hareketli dosya istendi) → animated (bir döngü) → still; yeniden başlamaz
@@ -43,7 +46,7 @@ export function KaroMascot({
     const el = ref.current;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (!el || reduce.matches || saveData || !window.matchMedia(MOTION_MEDIA).matches) return;
+    if (!el || !animate || reduce.matches || saveData || !window.matchMedia(MOTION_MEDIA).matches) return;
     const play = () => {
       if (!reduce.matches) setPhase('loading');
     };
@@ -67,7 +70,7 @@ export function KaroMascot({
       window.removeEventListener('load', play);
       reduce.removeEventListener('change', onPreference);
     };
-  }, []);
+  }, [animate]);
 
   useEffect(() => {
     if (phase !== 'animated') return;
@@ -78,19 +81,21 @@ export function KaroMascot({
   // Hareketli dosya ayrı bir Image ile önceden yüklenmez: önbelleğin 4,2 MB'lık dosyayı tutacağına güvenilemez
   // ve ikinci kez indirilirdi. Aynı öğeye istenir; tarayıcı yeni kaynak yüklenene kadar sabit pozu gösterir.
   // Döngü süresi, hareketli kare gerçekten görününce (load) başlar.
+  // Hareket kapatılınca (animate=false) oynayan ya da yüklenen animasyon hemen sabit poza döner
+  const shown = animate ? phase : 'still';
   return (
     // eslint-disable-next-line @next/next/no-img-element -- sabit poz getImageProps ile boyutlanır; hareketli WebP olduğu gibi sunulur (iyileştirici animasyonu korumaz)
     <img
       {...still}
-      {...(phase === 'still' ? {} : { src: karoAnimated.src, srcSet: undefined })}
+      {...(shown === 'still' ? {} : { src: karoAnimated.src, srcSet: undefined })}
       ref={ref}
       alt=""
       onLoad={phase === 'loading' ? () => setPhase('animated') : undefined}
       onError={phase === 'loading' ? () => setPhase('still') : undefined}
       data-platform-brand="karo"
-      data-karo={phase}
+      data-karo={shown}
       fetchPriority="low"
-      className={cn('pointer-events-none select-none', className)}
+      className={cx('pointer-events-none select-none', className)}
     />
   );
 }

@@ -1,78 +1,149 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Menu } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
-import { KARAY_NAV } from '@/modules/karay/nav';
+import { KARAY_SECTIONS, KARAY_SHEET_EXTRA } from '@/components/karay/content';
+import { MotionSelect } from '@/components/karay/motion-select';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
+const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
+/** Masaüstü menünün göründüğü genişlik (karay.css ile aynı) */
+const DESKTOP_MIN = 1180;
 
 /**
- * KARAY şirket sayfasının başlığı. Kiracı (emlak ofisi) sitesinin başlığından tamamen
- * ayrıdır: KARAY logosu, ürün menüsü, emlakçı müşteri girişi ve demo talebi.
+ * KARAYS sayfasının başlığı: cam efektli yapışkan çubuk (cam yalnızca burada), logo, ürün menüsü, hareket seviyesi seçici,
+ * "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
+ * Kiracı sitesinin başlığından tamamen ayrıdır.
  */
 export function KarayHeader() {
   const [open, setOpen] = useState(false);
+  const burger = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  /** Menüden bir bağlantıyla çıkılınca odak düğmeye dönmez (sayfa bölüme kayar) */
+  const silent = useRef(false);
+  const wasOpen = useRef(false);
+
+  const close = useCallback((restoreFocus: boolean) => {
+    silent.current = !restoreFocus;
+    setOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      document.body.style.overflow = '';
+      // Odak yalnızca açık menü kapanınca düğmeye döner (ilk çizimde değil)
+      if (wasOpen.current && !silent.current) burger.current?.focus({ preventScroll: true });
+      wasOpen.current = false;
+      silent.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    document.body.style.overflow = 'hidden';
+    const box = sheet.current;
+    const first = window.setTimeout(() => box?.querySelector<HTMLElement>('nav a')?.focus(), 40);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        close(true);
+        return;
+      }
+      if (e.key !== 'Tab' || !box) return;
+      const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null || n === document.activeElement);
+      if (!items.length) return;
+      const a = items[0];
+      const z = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === a) {
+        e.preventDefault();
+        z.focus();
+      } else if (!e.shiftKey && document.activeElement === z) {
+        e.preventDefault();
+        a.focus();
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth >= DESKTOP_MIN) close(false);
+    };
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.clearTimeout(first);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      document.body.style.overflow = '';
+    };
+  }, [open, close]);
+
+  const links = [...KARAY_SECTIONS, KARAY_SHEET_EXTRA];
   return (
-    <header className="ky-header sticky top-0 z-40 border-b border-[#e3e8f0] bg-white/97 backdrop-blur supports-[backdrop-filter]:bg-white/97">
-      <span aria-hidden className="ky-progress" />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px]">
-        <Link href="/karay" className="flex shrink-0 items-center rounded-lg" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
-          <PlatformWordmark height={30} />
-        </Link>
-        <nav aria-label={`${PLATFORM_BRAND.name} menüsü`} className="hidden lg:block">
-          <ul className="flex items-center gap-1">
-            {KARAY_NAV.map((l) => (
+    <>
+      <header className="ky-hd">
+        <div className="ky-wrap ky-hd__in">
+          <Link href="/karay" className="ky-logo" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
+            <PlatformWordmark height={32} />
+          </Link>
+          <nav className="ky-nav" aria-label={`${PLATFORM_BRAND.name} menüsü`}>
+            <ul>
+              {KARAY_SECTIONS.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="ky-hd__r">
+            <MotionSelect />
+            <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
+              Müşteri girişi
+            </Link>
+            <a className="ky-btn ky-btn--pri ky-btn--sm" href="/karay#bilgi" data-magnetic>
+              Bilgi al
+            </a>
+            <button
+              ref={burger}
+              className="ky-burger"
+              type="button"
+              aria-expanded={open}
+              aria-controls="ky-sheet"
+              aria-label={open ? 'Menüyü kapat' : 'Menüyü aç'}
+              onClick={() => (open ? close(true) : setOpen(true))}
+            >
+              <span>
+                <i />
+                <i />
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div ref={sheet} className="ky-sheet" id="ky-sheet" role="dialog" aria-modal="true" aria-label="Menü" hidden={!open}>
+        <div className="ky-sheet__top">
+          <PlatformWordmark height={32} />
+          <button className="ky-sheet__close" type="button" onClick={() => close(true)}>
+            Kapat
+          </button>
+        </div>
+        <nav aria-label={`${PLATFORM_BRAND.name} mobil menü`}>
+          <ul>
+            {links.map((l, i) => (
               <li key={l.href}>
-                <a href={l.href} className="ky-navlink rounded-lg px-3 py-2 text-[14px] font-medium text-[#33415c] transition hover:text-[#0b1b3a]">
+                <a href={l.href} style={{ '--i': i } as React.CSSProperties} onClick={() => close(false)}>
+                  <small>{String(i + 1).padStart(2, '0')}</small>
                   {l.label}
                 </a>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/admin/giris" prefetch={false} className="hidden rounded-lg px-3 py-2 text-[14px] font-semibold text-[#33415c] hover:text-[#0b1b3a] md:inline-flex">
+        <div className="ky-sheet__foot">
+          <MotionSelect />
+          <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
+            Bilgi al
+          </a>
+          <Link href="/admin/giris" prefetch={false} className="ky-btn ky-btn--sec">
             Müşteri girişi
           </Link>
-          <Button asChild size="sm" className="hidden sm:inline-flex">
-            <a href="/karay#demo">Demo talep et</a>
-          </Button>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <button type="button" className="inline-flex size-11 items-center justify-center rounded-xl text-[#0b1b3a] hover:bg-[#f1f4f9] lg:hidden" aria-label="Menüyü aç">
-                <Menu className="size-6" />
-              </button>
-            </DialogTrigger>
-            <SheetContent title={PLATFORM_BRAND.name} description={PLATFORM_BRAND.product} className="platform-scope">
-              <nav aria-label={`${PLATFORM_BRAND.name} mobil menü`}>
-                <ul className="space-y-1">
-                  {KARAY_NAV.map((l) => (
-                    <li key={l.href}>
-                      <a href={l.href} onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-xl px-3 text-[16px] font-semibold text-[#0b1b3a] hover:bg-[#f1f4f9]">
-                        {l.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              <div className="mt-6 grid gap-2">
-                <Button asChild size="lg">
-                  <a href="/karay#demo" onClick={() => setOpen(false)}>
-                    Demo talep et
-                  </a>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/admin/giris" prefetch={false}>Müşteri girişi</Link>
-                </Button>
-              </div>
-            </SheetContent>
-          </Dialog>
         </div>
       </div>
-    </header>
+    </>
   );
 }

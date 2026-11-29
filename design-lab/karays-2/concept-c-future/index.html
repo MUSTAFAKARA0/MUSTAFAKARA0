@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KARAYS · Emlak ofisinizin sitesi, ilanları ve talepleri tek yerde</title>
+<meta name="description" content="KARAYS 2.0: emlak ofislerine kendi markalarıyla web sitesi ve yönetim paneli sunan yazılım altyapısı. Prototip.">
+<script>(function(d){d.classList.add('js');var l=2,f=0;try{var s=localStorage.getItem('karays-motion');if(s!==null&&+s>=0&&+s<=3)l=+s}catch(e){}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerWidth<768||(navigator.hardwareConcurrency||8)<=4)l=Math.min(l,2);d.dataset.motion=l;if(f)d.dataset.forced=1})(document.documentElement)</script>
+<link rel="stylesheet" href="site.css">
+<link rel="preload" href="../shared/shots/panel-dashboard.webp" as="image">
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="b-daire" viewBox="0 0 160 100"><path d="M10 92H150M44 92V14h72v78M58 28h14M88 28h14M58 44h14M88 44h14M58 60h14M88 60h14M74 92V76h12v16"/></symbol>
+  <symbol id="b-villa" viewBox="0 0 160 100"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96zM38 62h14v12H38z"/></symbol>
+  <symbol id="b-arsa" viewBox="0 0 160 100"><path d="M12 76l44-36 58 10 34-22M12 76l62 16 74-26M56 40l18 52M114 50L74 92M148 28v38"/></symbol>
+  <symbol id="b-ofis" viewBox="0 0 160 100"><path d="M10 92H150M36 92V18h52v74M88 38h36v54M46 32h8M62 32h8M46 48h8M62 48h8M46 64h8M62 64h8M98 52h8M112 52h8M98 68h8M112 68h8"/></symbol>
+</svg>
+
+<header class="hd" data-scene="light">
+  <div class="wrap hd__in">
+    <a class="logo" href="#top" aria-label="KARAYS ana sayfa"><span class="kl-plate"><img class="kl" src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="86" height="28"></span></a>
+    <nav class="nav" aria-label="Ana gezinme">
+      <a href="#oyun">Oyun alanı</a><a href="#akis">Yayın akışı</a><a href="#ozellikler">Özellikler</a><a href="#tasarimlar">Tasarımlar</a><a href="#guvenlik">Güvenlik</a><a href="#sss">SSS</a>
+    </nav>
+    <div class="hd__r">
+      <div class="mo" data-motion-select><span class="mo__lab mono">Hareket</span><div class="mo__set" role="group" aria-label="Hareket seviyesi"><button type="button" data-level="0">0</button><button type="button" data-level="1">1</button><button type="button" data-level="2">2</button><button type="button" data-level="3">3</button></div></div>
+      <a class="btn btn--sm btn--cta" href="#bilgi" data-magnetic><span class="btn__label">Bilgi al</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menüyü aç"><span><i></i><i></i></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menü" data-scene="light">
+  <div class="sheet__top"><span class="logo"><span class="kl-plate"><img class="kl" src="../shared/brand/karays-logo-yatay.webp" alt="KARAYS" width="80" height="26"></span></span><button class="sheet__close" type="button" aria-label="Menüyü kapat">×</button></div>
+  <nav aria-label="Mobil gezinme">
+    <a href="#oyun" style="--i:0"><small>01</small>Oyun alanı</a>
+    <a href="#akis" style="--i:1"><small>02</small>Yayın akışı</a>
+    <a href="#ozellikler" style="--i:2"><small>03</small>Özellikler</a>
+    <a href="#tasarimlar" style="--i:3"><small>04</small>Tasarımlar</a>
+    <a href="#guvenlik" style="--i:4"><small>05</small>Güvenlik</a>
+    <a href="#sss" style="--i:5"><small>06</small>SSS</a>
+  </nav>
+  <div class="sheet__foot">
+    <div class="mo" data-motion-select><span class="mo__lab mono">Hareket</span><div class="mo__set" role="group" aria-label="Hareket seviyesi"><button type="button" data-level="0">0</button><button type="button" data-level="1">1</button><button type="button" data-level="2">2</button><button type="button" data-level="3">3</button></div></div>
+    <a class="btn" href="#bilgi"><span class="btn__label">Bilgi al</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a>
+  </div>
+</div>
+
+<main id="main">
+<!-- ================= SAHNE 1 · AÇIK · HERO ================= -->
+<section class="scene hero" id="top" data-scene="light" data-spot data-pointer>
+  <div class="plan" aria-hidden="true"></div>
+  <div class="parcel-w" aria-hidden="true" data-parallax="-0.12"><svg class="parcel" viewBox="0 0 560 360" data-draw data-depth="-70"><path pathLength="1" d="M20 300L90 60l250-40 200 120-60 190z M90 60l130 130 120-170M220 190l260 -50M220 190l-30 110M220 190l190 140"/><text x="104" y="52">ADA 214</text><text x="262" y="240">PARSEL 07</text><text x="40" y="324">1:500</text></svg></div>
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="mono tag" data-reveal>KARAYS 2.0 · emlak ofisleri için web sitesi ve yönetim paneli</p>
+      <h1 class="display" data-split>Siteniz, ilanlarınız, talepleriniz. <span class="dim">Hepsi kendi markanızla.</span></h1>
+      <p class="lead" data-reveal style="--d:3">Ofisinizin sitesini ve yönetim panelini tek yerde kurun. Değişiklikleri önce taslakta önizleyin, sonra tek tıkla yayınlayın; sitede sizin logonuz ve alan adınız görünür.</p>
+      <div class="hero__cta" data-reveal style="--d:4">
+        <a class="btn" href="#bilgi" data-magnetic><span class="btn__label">Bilgi alın</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></a>
+        <a class="btn-pill" href="#oyun"><i class="plus" aria-hidden="true"></i>Oyun alanını dene</a>
+      </div>
+      <dl class="nums nums--row" aria-label="Katalogdaki gerçek sayılar" data-reveal style="--d:5"><div><dd>18</dd><dt>tasarım ailesi</dt></div><div><dd>15</dd><dt>tema</dt></div><div><dd>12</dd><dt>özellik</dt></div><div><dd>5</dd><dt>rol</dt></div></dl>
+    </div>
+
+    <div class="stage" data-reveal style="--d:3">
+      <div class="win" data-tilt="3">
+        <div class="win__bar"><i></i><i></i><i></i><span class="mono">Ofis paneli · Dashboard</span></div>
+        <div class="win__v"><img src="../shared/shots/panel-dashboard.webp" width="1400" height="1069" alt="KARAYS ofis paneli dashboard ekranı: aktif ilan, görüntülenme ve talep göstergeleri" fetchpriority="high"></div>
+      </div>
+            <div class="hmock" data-reveal style="--d:6">
+        <p class="mono dim" id="hm-l">Dokunun · markanız seçilsin</p>
+        <div class="mock mock--mini" id="hmock" data-th="klasik" data-pal="yesil" data-font="grotesk" role="img" aria-label="Küçük örnek ofis sitesi; seçtiğiniz palete göre renklenir">
+          <div class="ms"><div class="ms__head"><b>Örnek Gayrimenkul</b><span class="ms__cta">Bize ulaşın</span></div>
+          <div class="ms__hero"><small>Sizin renkleriniz</small><h3>Siteniz sizin gibi görünsün.</h3><div class="ms__search"><span>Satılık</span><em>Ara</em></div></div></div>
+        </div>
+        <div class="hm__sw" role="group" aria-label="Palet seçimi"><button type="button" data-pal="yesil" data-v="yesil" aria-pressed="true" aria-label="Modern Yeşil"></button><button type="button" data-pal="lacivert" data-v="lacivert" aria-pressed="false" aria-label="Kurumsal Lacivert"></button><button type="button" data-pal="altin" data-v="altin" aria-pressed="false" aria-label="Premium Altın"></button><button type="button" data-pal="bej" data-v="bej" aria-pressed="false" aria-label="Sıcak Bej"></button><button type="button" data-pal="civit" data-v="civit" aria-pressed="false" aria-label="Lansman"></button><button type="button" data-pal="gece" data-v="gece" aria-pressed="false" aria-label="Gece"></button></div>
+        <a class="mono hl" href="#oyun">Tüm oyun alanı</a>
+      </div>
+      <div class="float float--pipe" data-depth="36">
+        <span class="mono dim">Yayın akışı</span>
+        <ul class="pipe"><li>Taslak</li><li>Önizleme</li><li class="on">Canlı</li><li>Önceki sürüm</li></ul>
+      </div>
+      
+    </div>
+  </div>
+  <p class="hero__note mono"><span class="wrap" style="display:block">Gerçek ekran görüntüsü · örnek ofis verisi</span></p>
+</section>
+
+<section class="scene scene--ps" data-scene="light" aria-labelledby="ps-h">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 01 · Neden KARAYS</p><h2 class="h2" id="ps-h" data-split>Dağınık işler, <span class="dim">tek panel.</span></h2></div></div>
+    <ul class="ps" id="ps"><li data-reveal style="--d:0"><span class="mono">01</span><span class="p">Web sitesi bir ajansa bağlı; küçük bir değişiklik için bile beklemek gerekiyor.</span><span class="s">Web siteniz, ilanlarınız ve müşterileriniz tek panelde.</span></li><li data-reveal style="--d:1"><span class="mono">02</span><span class="p">İlanlar, müşteriler ve gelen talepler farklı yerlerde dağınık duruyor.</span><span class="s">Markanızı, temanızı ve menünüzü kendiniz yönetin; önce önizleyin, sonra yayınlayın.</span></li><li data-reveal style="--d:2"><span class="mono">03</span><span class="p">Site hazır bir şablona benziyor; ofisin kendi markasını yansıtmıyor.</span><span class="s">Siteden gelen her talep otomatik olarak panelinize düşer.</span></li><li data-reveal style="--d:3"><span class="mono">04</span><span class="p">Telefonda yavaş ya da kullanışsız bir site ziyaretçiyi kaybettiriyor.</span><span class="s">Mobil öncelikli, hızlı ve SEO uyumlu altyapı hazır gelir.</span></li><li data-reveal style="--d:4"><span class="mono">05</span><span class="p">Arama motorlarında görünürlük için teknik ayarlar yapılmamış.</span><span class="s">Kendi alan adınız, kendi logonuz: sitede platformun değil, sizin markanız görünür.</span></li></ul>
+  </div>
+</section>
+
+<div class="mesh mesh--ld" aria-hidden="true"></div>
+
+<!-- ================= SAHNE 2 · KOYU · OYUN ALANI ================= -->
+<section class="scene" id="oyun" data-scene="dark" aria-labelledby="oy-h" data-spot>
+  <div class="plan" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="mono tag" data-reveal>Plan 02 · Oyun alanı</p><h2 class="h2" id="oy-h" data-split>Markanızı seçin, <span class="dim">site anında değişsin.</span></h2></div>
+      <p class="lead" data-reveal>Tema, palet ve yazı tipine dokunun; aşağıdaki örnek ofis sitesi yerinde yeniden çizilir. Ürün kataloğunda 15 tema var, buradan 5 tanesini deneyebilirsiniz.</p>
+    </div>
+    <button class="btn-pill pg__open" type="button" aria-expanded="false" aria-controls="pgctl"><i class="plus" aria-hidden="true"></i>Temayı özelleştir</button>
+    <div class="pg">
+      <div class="pg__scrim" data-pg-scrim></div>
+      <div class="pg__ctl" id="pgctl" role="group" aria-label="Site özelleştirme">
+        <button class="btn-pill pg__close" type="button">Kapat</button>
+        <div class="grp"><span class="mono" id="g-th">Tema</span><div class="chips" role="group" aria-labelledby="g-th" data-grp="th">
+          <button class="chip" type="button" data-v="klasik" aria-pressed="true">Klasik</button><button class="chip" type="button" data-v="yalin" aria-pressed="false">Yalın</button><button class="chip" type="button" data-v="dergi" aria-pressed="false">Dergi</button><button class="chip" type="button" data-v="plaza" aria-pressed="false">Plaza</button><button class="chip" type="button" data-v="miras" aria-pressed="false">Miras</button></div></div>
+        <div class="grp"><span class="mono" id="g-pal">Palet</span><div class="chips" role="group" aria-labelledby="g-pal" data-grp="pal">
+          <button class="chip chip--pal" type="button" data-v="yesil" data-pal="yesil" aria-pressed="true"><span class="dot"></span>Modern Yeşil</button>
+          <button class="chip chip--pal" type="button" data-v="lacivert" data-pal="lacivert" aria-pressed="false"><span class="dot"></span>Kurumsal Lacivert</button>
+          <button class="chip chip--pal" type="button" data-v="altin" data-pal="altin" aria-pressed="false"><span class="dot"></span>Premium Altın</button>
+          <button class="chip chip--pal" type="button" data-v="bej" data-pal="bej" aria-pressed="false"><span class="dot"></span>Sıcak Bej</button>
+          <button class="chip chip--pal" type="button" data-v="civit" data-pal="civit" aria-pressed="false"><span class="dot"></span>Lansman</button>
+          <button class="chip chip--pal" type="button" data-v="gece" data-pal="gece" aria-pressed="false"><span class="dot"></span>Gece</button></div></div>
+        <div class="grp"><span class="mono" id="g-font">Yazı tipi</span><div class="chips" role="group" aria-labelledby="g-font" data-grp="font">
+          <button class="chip chip--font" type="button" data-v="grotesk" data-font="grotesk" aria-pressed="true">Grotesk</button>
+          <button class="chip chip--font" type="button" data-v="playfair" data-font="playfair" aria-pressed="false">Playfair</button>
+          <button class="chip chip--font" type="button" data-v="manrope" data-font="manrope" aria-pressed="false">Manrope</button>
+          <button class="chip chip--font" type="button" data-v="cormorant" data-font="cormorant" aria-pressed="false">Cormorant</button></div></div>
+        <p class="pg__hint">Palet renkleri yaklaşık önizlemedir; gerçek hazır paletlerin adlarıyla gösterilir.</p>
+      </div>
+      <div class="pg__stage">
+        <div class="mock" id="mock" data-th="klasik" data-pal="yesil" data-font="grotesk" role="img" aria-label="Örnek ofis sitesi önizlemesi; seçimlerinize göre değişir">
+          <div class="mock__bar"><i></i><i></i><i></i><span>ornekgayrimenkul.com</span></div>
+          <div class="ms">
+            <div class="ms__head"><b>Örnek Gayrimenkul</b><span class="ms__nav"><span>İlanlar</span><span>Bölgeler</span><span>Hizmetler</span><span>İletişim</span></span><span class="ms__cta">Bize ulaşın</span></div>
+            <div class="ms__hero">
+              <svg class="ms__art" viewBox="0 0 160 100" aria-hidden="true"><use href="#b-ofis"/></svg>
+              <small>Örnek Gayrimenkul</small>
+              <h3>Size uygun gayrimenkulü bulun.</h3>
+              <p>Satılık ve kiralık ilanlar, bölge rehberleri ve ücretsiz değerleme talebi tek sitede.</p>
+              <div class="ms__search"><span>Satılık</span><span>Tüm bölgeler</span><span>Daire</span><em>Ara</em></div>
+            </div>
+            <div class="ms__list">
+              <div class="ms__card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-daire"/></svg><div><b>₺4.250.000</b><span>3+1 Daire · Satılık</span></div></div>
+              <div class="ms__card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-villa"/></svg><div><b>₺18.500.000</b><span>5+2 Villa · Satılık</span></div></div>
+              <div class="ms__card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-ofis"/></svg><div><b>₺42.000 / ay</b><span>İş yeri · Kiralık</span></div></div>
+            </div>
+          </div>
+          <div class="mock__wipe" aria-hidden="true"></div>
+        </div>
+        <p class="pg__cap mono"><span id="pg-state" aria-live="polite">Klasik · Modern Yeşil · Grotesk</span><span>Örnek ofis · örnek veri</span></p>
+      </div>
+    </div>
+
+    <div class="flt" id="filtre">
+      <div data-reveal>
+        <p class="mono tag">Ziyaretçi tarafı</p>
+        <h3 class="h2" style="font-size:var(--fs-h3);margin-top:var(--s-4)">İlan filtresi, <span class="dim">akıcı geçişle.</span></h3>
+        <p class="lead" style="margin-top:var(--s-3)">Ofis sitesindeki ilan listesi örneği. Filtreyi değiştirin; kartlar yerini yumuşakça bulur.</p>
+      </div>
+      <div>
+        <div class="flt__bar" role="group" aria-label="İşlem türü" data-fgrp="deal">
+          <button class="chip" type="button" data-v="all" aria-pressed="true">Tümü</button><button class="chip" type="button" data-v="satilik" aria-pressed="false">Satılık</button><button class="chip" type="button" data-v="kiralik" aria-pressed="false">Kiralık</button>
+        </div>
+        <div class="flt__bar" role="group" aria-label="Emlak tipi" data-fgrp="type">
+          <button class="chip" type="button" data-v="all" aria-pressed="true">Her tip</button><button class="chip" type="button" data-v="daire" aria-pressed="false">Daire</button><button class="chip" type="button" data-v="villa" aria-pressed="false">Villa</button><button class="chip" type="button" data-v="ofis" aria-pressed="false">İş yeri</button><button class="chip" type="button" data-v="arsa" aria-pressed="false">Arsa</button>
+        </div>
+        <div class="flt__grid" id="fgrid" aria-live="polite">
+          <article class="lc" data-deal="satilik" data-type="daire"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-daire"/></svg><div><b>3+1 Daire</b><span>Satılık · örnek ilan</span><span class="pr">₺4.250.000</span></div></article>
+          <article class="lc" data-deal="kiralik" data-type="daire"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-daire"/></svg><div><b>1+1 Eşyalı Daire</b><span>Kiralık · örnek ilan</span><span class="pr">₺16.500 / ay</span></div></article>
+          <article class="lc" data-deal="satilik" data-type="villa"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-villa"/></svg><div><b>5+2 Havuzlu Villa</b><span>Satılık · örnek ilan</span><span class="pr">₺18.500.000</span></div></article>
+          <article class="lc" data-deal="kiralik" data-type="ofis"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-ofis"/></svg><div><b>Merkezde İş Yeri</b><span>Kiralık · örnek ilan</span><span class="pr">₺42.000 / ay</span></div></article>
+          <article class="lc" data-deal="satilik" data-type="arsa"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-arsa"/></svg><div><b>İmarlı Arsa</b><span>Satılık · örnek ilan</span><span class="pr">₺2.900.000</span></div></article>
+          <article class="lc" data-deal="satilik" data-type="villa"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="#b-villa"/></svg><div><b>4+1 Teraslı Villa</b><span>Satılık · örnek ilan</span><span class="pr">₺9.750.000</span></div></article>
+          <p class="flt__empty" id="fempty" hidden>Bu filtreyle eşleşen örnek ilan yok. Başka bir tip deneyin.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="mesh mesh--dl" aria-hidden="true"></div>
+
+<!-- ================= SAHNE 3 · AÇIK · YAYIN AKIŞI ================= -->
+<section class="scene" id="akis" data-scene="light" aria-labelledby="ak-h">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 03 · Yayın akışı · 4 adım</p><h2 class="h2" id="ak-h" data-split>Canlı siteyi bozmadan <span class="dim">değiştirin.</span></h2></div></div>
+    <div class="fl">
+      <div>
+        <div class="fl__steps" role="tablist" aria-label="Yayın akışı adımları" id="flsteps">
+          <button class="fs" role="tab" type="button" aria-selected="true" id="fs0" aria-controls="flpanel"><span class="mono">01</span><span><b>Taslağa kaydedin</b><p>Değişiklikler önce taslağa yazılır; ziyaretçileriniz hiçbir şey görmez.</p></span></button>
+          <button class="fs" role="tab" type="button" aria-selected="false" id="fs1" aria-controls="flpanel" tabindex="-1"><span class="mono">02</span><span><b>Önizleyin</b><p>Taslağı yalnızca sizin tarayıcınızda görün; ziyaretçiler canlı siteyi görmeye devam eder.</p></span></button>
+          <button class="fs" role="tab" type="button" aria-selected="false" id="fs2" aria-controls="flpanel" tabindex="-1"><span class="mono">03</span><span><b>Yayınlayın</b><p>Tek tıkla canlıya alın; her yayın yeni bir sürümdür.</p></span></button>
+          <button class="fs" role="tab" type="button" aria-selected="false" id="fs3" aria-controls="flpanel" tabindex="-1"><span class="mono">04</span><span><b>Gerekirse geri alın</b><p>Geçmiş sekmesinden önceki sürüme dönün.</p></span></button>
+        </div>
+        <div class="fl__range">
+          <label class="mono dim" for="flrange">Kaydırıcıyla ilerleyin</label>
+          <input class="rng" id="flrange" type="range" min="0" max="3" step="1" value="0" aria-valuetext="Taslak">
+          <div class="rng__ticks mono" aria-hidden="true"><span>Taslak</span><span>Önizleme</span><span>Canlı</span><span>Önceki sürüm</span></div>
+        </div>
+        <div class="fl__now" aria-hidden="true"><span class="mono dim" id="nowk">Adım 1/4</span><b id="nowt">Taslak</b><p id="nowp">Ziyaretçiler hâlâ Sürüm 12'yi görür.</p></div>
+      </div>
+      <div class="fl__stage" id="flpanel" role="tabpanel" aria-labelledby="fs0" data-step="0" data-vis="a">
+        <div class="vis">
+          <div class="vis__top"><span class="mono">Ziyaretçi ne görür?</span><span class="badge" id="visbadge">Canlı · Sürüm 12</span></div>
+          <div class="vis__body">
+            <div class="vis__ver" data-v="a"><span class="lines" aria-hidden="true"><i></i><i></i><i></i></span><h4>Size uygun gayrimenkulü bulun.</h4><p>Sürüm 12 · yayında olan mevcut site.</p></div>
+            <div class="vis__ver" data-v="b"><span class="lines" aria-hidden="true"><i></i><i></i><i></i></span><h4>Hayalinizdeki eve bir adım kaldı.</h4><p>Sürüm 13 · yeni başlık ve yenilenen palet.</p></div>
+          </div>
+        </div>
+        <div class="ed">
+          <div class="ed__top"><span class="mono">Siz ne görürsünüz?</span><span class="badge" id="edbadge" data-s="0">Taslak</span></div>
+          <div class="ed__body">
+            <div class="ed__prev"><span class="mono dim" id="edlab">Taslak · yalnızca siz</span><b>Hayalinizdeki eve bir adım kaldı.</b></div>
+            <ul class="vlist" id="vlist"></ul>
+          </div>
+        </div>
+        <p class="fl__cap mono" id="flcap">Örnek veri · sürüm numaraları örnektir</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="mesh mesh--ll" aria-hidden="true"></div>
+
+<!-- ================= SAHNE 4 · AÇIK-2 · BENTO ================= -->
+<section class="scene scene--tint" id="ozellikler" data-scene="light" aria-labelledby="oz-h" style="padding-top:var(--s-7)">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 04 · 12 özellik</p><h2 class="h2" id="oz-h" data-split>Bir ofisin <span class="dim">ihtiyacı olan her şey.</span></h2></div><p class="lead" data-reveal>Hepsi bugün platformda var; olmayan hiçbir özellik anlatılmıyor.</p></div>
+    <div class="bento">
+      <article data-tilt="5" class="bk bk-web" data-reveal><span class="k mono">Parsel 01 · Web</span><h3>Profesyonel emlak web sitesi</h3><p>Hazır sayfalar: ilanlar, bölgeler, hizmetler, değerleme talebi, blog, iletişim. Kod yazmadan yayına alınır.</p><div class="frame"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" loading="lazy" alt="Klasik Güven ailesiyle hazırlanmış örnek ofis sitesi"></div></article>
+      <article data-tilt="5" class="bk bk-ilan bk--soft" data-reveal style="--d:1"><span class="k mono">Parsel 02 · İlan</span><h3>İlan yönetimi</h3><p>Adım adım ilan girişi, çoklu fotoğraf, taslak ve onay akışı, satıldı/kiralandı durumu, PDF broşür ve QR kod.</p><ul class="cl"><li>Taslak</li><li>Onay</li><li>Yayında</li><li>Satıldı</li><li>PDF</li><li>QR</li></ul></article>
+      <article data-tilt="5" class="bk bk-talep" data-reveal style="--d:2"><span class="k mono">Parsel 04 · Talep</span><h3>Talep yönetimi</h3><p>Web sitesinden gelen iletişim, ilan ve değerleme talepleri tek listede; e-posta bildirimi ve durum takibi.</p><ul class="inbox"><li>İlan talebi<em>Yeni</em></li><li>İletişim formu<em>Yeni</em></li><li>Değerleme talebi<em>Yeni</em></li></ul><div class="big2" aria-label="14 talep, örnek veri">14<small>30 günde gelen talep · örnek veri</small></div></article>
+      <article data-tilt="5" class="bk bk-crm bk--line" data-reveal><span class="k mono">Parsel 03 · CRM</span><h3>CRM ve müşteri yönetimi</h3><p>Müşteri kartları, randevular, koleksiyonlar ve özel paylaşım bağlantıları.</p></article>
+      <article data-tilt="5" class="bk bk-yayin bk--accent" data-reveal style="--d:1"><span class="k mono">Parsel 06 · Yayın</span><h3>Taslak → önizleme → yayın</h3><p>Tek tıkla yayınlayın; eski sürüme dönülebilir.</p><div class="dots4" aria-hidden="true"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div></article>
+      <article data-tilt="5" class="bk bk-marka" data-reveal><span class="k mono">Parsel 05 · Marka</span><div style="display:flex;justify-content:space-between;align-items:end;gap:1rem"><div><h3>Marka ve tema</h3><p style="margin-top:.4rem">Hazır renk paletleri, yazı tipi, logo, header ve footer ayarları. Her ofis kendi markasıyla.</p></div><span class="big hl" aria-label="15 tema">15</span></div><div class="sw6" aria-hidden="true"><i data-pal="yesil"></i><i data-pal="lacivert"></i><i data-pal="altin"></i><i data-pal="bej"></i><i data-pal="civit"></i><i data-pal="gece"></i></div></article>
+      <article data-tilt="5" class="bk bk-mobil bk--soft" data-reveal style="--d:2"><span class="k mono">Parsel 09 · Mobil</span><h3>Mobil uyumlu</h3><p>Site ve yönetim paneli telefonda uygulama gibi çalışır: menü, filtreler, formlar ve fotoğraflar mobile göre tasarlandı.</p><div class="phone"><img src="../shared/shots/panel-mobil.webp" width="390" height="844" loading="lazy" alt="Ofis panelinin telefon ekranı"></div></article>
+      <article data-tilt="5" class="bk bk-olcum bk--line" data-reveal><span class="k mono">Parsel 10 · Ölçüm</span><h3>Ölçüm</h3><p>İlan görüntülenme, favori, WhatsApp ve telefon tıklamaları ile talep kaynakları; yalnızca gerçek veriler.</p><svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2V60H0z"/><path d="M0 58C40 58 60 58 90 56S150 50 170 30 190 6 200 2"/></svg></article>
+      <article data-tilt="5" class="bk bk-alan" data-reveal><span class="k mono">Parsel 08 · Alan adı</span><h3>Kendi alan adınız</h3><p>Site kendi alan adınızda yayınlanır; DNS adımları panelde gösterilir.</p><div class="dom">ofisiniz.com</div></article>
+      <article data-tilt="5" class="bk bk-seo bk--line" data-reveal style="--d:1"><span class="k mono">Parsel 07 · SEO</span><h3>SEO</h3><p>Başlıklar, açıklamalar, paylaşım görselleri, site haritası, kanonik adresler.</p><pre class="code" aria-label="Yapılandırılmış veri örneği">{ "@type": <b>"RealEstateAgent"</b> }</pre></article>
+      <article data-tilt="5" class="bk bk-sec bk--ink" data-reveal style="--d:2"><span class="k mono">Parsel 11 · Güvenlik</span><svg class="lock" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="28" rx="4"/><path d="M20 28v-8a12 12 0 0 1 24 0v8M32 38v8"/></svg><h3>Güvenlik ve yalıtım</h3><p>Her ofisin verisi veritabanı düzeyinde (RLS) ayrı; rol bazlı yetki, iki adımlı doğrulama, işlem kayıtları.</p></article>
+      <article data-tilt="5" class="bk bk-sur bk--soft" data-reveal><span class="k mono">Parsel 12 · Sürüm</span><h3>Sürüm geçmişi</h3><p>Kim, ne zaman, hangi notla yayınladı görülür ve önceki sürüme dönülür.</p><ul class="vl mono" aria-label="Örnek sürüm listesi"><li><span>Sürüm 13</span><span>Canlı</span></li><li><span>Sürüm 12</span><span>Önceki</span></li><li><span>Sürüm 11</span><span>Önceki</span></li></ul></article>
+      <article data-tilt="5" class="bk bk-num numtile" data-reveal style="--d:1"><span class="k mono">Katalog · yalnız gerçek sayılar</span><div class="row"><div><b data-count="18">18</b><span>aile</span></div><div><b data-count="15">15</b><span>tema</span></div><div><b data-count="12">12</b><span>özellik</span></div><div><b data-count="5">5</b><span>rol</span></div><div><b>4+4</b><span>adım</span></div></div></article>
+    </div>
+  </div>
+</section>
+
+<div class="mesh mesh--ld" aria-hidden="true"></div>
+
+<!-- ================= SAHNE 5 · KOYU · KATALOG, GÜVENLİK, ROLLER ================= -->
+<section class="scene" id="tasarimlar" data-scene="dark" aria-labelledby="ta-h">
+  <div class="plan" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 05 · 18 tasarım ailesi</p><h2 class="h2" id="ta-h" data-split>Her ofis <span class="dim">kendi yüzüyle.</span></h2></div>
+    <div data-reveal><p class="lead">Ofisler 18 aileden birini seçer, 15 temayla uyarlar. Aşağıdakiler gerçek ürün ekranlarıdır.</p></div></div>
+    <div class="rail__ctl" style="margin-bottom:var(--s-5)"><button type="button" data-rail="-1" aria-label="Önceki aileler"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button><button type="button" data-rail="1" aria-label="Sonraki aileler"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button><span class="cnt mono" id="railcnt">18 aile</span></div>
+  </div>
+  <div class="wrap"><div class="rail" id="rail" tabindex="0" role="region" aria-label="18 tasarım ailesi, yatay kaydırılabilir">
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" loading="lazy" alt="Klasik Güven ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 01/18</span><br><b>Klasik Güven</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-sinematik-vitrin.webp" width="704" height="440" loading="lazy" alt="Sinematik Vitrin ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 02/18</span><br><b>Sinematik Vitrin</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-editoryal-luks.webp" width="704" height="440" loading="lazy" alt="Editoryal Lüks ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 03/18</span><br><b>Editoryal Lüks</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-yalin-galeri.webp" width="704" height="440" loading="lazy" alt="Yalın Galeri ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 04/18</span><br><b>Yalın Galeri</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-kurumsal-portfoy.webp" width="704" height="440" loading="lazy" alt="Kurumsal Portföy ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 05/18</span><br><b>Kurumsal Portföy</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-dogal-yasam.webp" width="704" height="440" loading="lazy" alt="Doğal Yaşam ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 06/18</span><br><b>Doğal Yaşam</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-luxury.webp" width="704" height="440" loading="lazy" alt="Luxury ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 07/18</span><br><b>Luxury</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-architectural.webp" width="704" height="440" loading="lazy" alt="Architectural ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 08/18</span><br><b>Architectural</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-map-first.webp" width="704" height="440" loading="lazy" alt="Map First ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 09/18</span><br><b>Map First</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-deniz-kiyisi.webp" width="704" height="440" loading="lazy" alt="Deniz Kıyısı ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 10/18</span><br><b>Deniz Kıyısı</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-proje-lansman.webp" width="704" height="440" loading="lazy" alt="Proje Lansman ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 11/18</span><br><b>Proje Lansman</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-plaza-ofis.webp" width="704" height="440" loading="lazy" alt="Plaza Ofis ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 12/18</span><br><b>Plaza Ofis</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-arsa-tarla.webp" width="704" height="440" loading="lazy" alt="Arsa &amp; Tarla ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 13/18</span><br><b>Arsa &amp; Tarla</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-kurumsal-zincir.webp" width="704" height="440" loading="lazy" alt="Kurumsal Zincir ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 14/18</span><br><b>Kurumsal Zincir</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-butik-ofis.webp" width="704" height="440" loading="lazy" alt="Butik Ofis ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 15/18</span><br><b>Butik Ofis</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-kiralik-merkezi.webp" width="704" height="440" loading="lazy" alt="Kiralık Merkezi ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 16/18</span><br><b>Kiralık Merkezi</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-miras-konak.webp" width="704" height="440" loading="lazy" alt="Miras Konak ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 17/18</span><br><b>Miras Konak</b></figcaption></figure>
+<figure class="fam"><div class="fam__fr"><img src="../shared/shots/aile-gece-premium.webp" width="704" height="440" loading="lazy" alt="Gece Premium ailesi: örnek ofis sitesi ekran görüntüsü"></div><figcaption><span class="mono">Aile 18/18</span><br><b>Gece Premium</b></figcaption></figure>
+
+  </div>
+  <p class="fam-note mono">Gerçek ekran görüntüleri · örnek ofis verisi</p></div>
+
+  <div class="wrap" id="guvenlik">
+    <div class="sec">
+      <div data-reveal>
+        <p class="mono tag">Plan 06 · Güvenlik</p>
+        <h2 class="h2" style="margin-block:var(--s-4) var(--s-6)">Ofisler <span class="dim">birbirini göremez.</span></h2>
+        <svg class="sec__art" viewBox="0 0 420 260" role="img" aria-label="İki ofisin verisi arasında duvar çizimi">
+          <rect class="fillp" x="20" y="40" width="150" height="130"/><rect class="fillp" x="250" y="40" width="150" height="130"/>
+          <rect x="20" y="40" width="150" height="130"/><rect x="250" y="40" width="150" height="130"/>
+          <path d="M210 20v180" stroke-dasharray="4 6"/><path d="M40 70h110M40 90h80M40 110h100M270 70h110M270 90h90M270 110h100"/>
+          <path d="M20 190h150M250 190h150M40 210h110M270 210h110"/><text x="20" y="30">OFİS A</text><text x="250" y="30">OFİS B</text><text x="186" y="214">RLS</text>
+        </svg>
+      </div>
+      <ol class="sec__list" id="seclist"><li data-reveal style="--d:0"><span class="mono">01</span><div><h3>Veritabanı düzeyinde yalıtım</h3><p>Satır düzeyi güvenlik (RLS): bir ofis başka bir ofisin ilanını, müşterisini veya talebini okuyamaz.</p></div></li><li data-reveal style="--d:1"><span class="mono">02</span><div><h3>Rol bazlı yetki</h3><p>Sahip, yönetici, danışman, editör ve izleyici rolleri; her işlem sunucuda yetkiyle kontrol edilir.</p></div></li><li data-reveal style="--d:2"><span class="mono">03</span><div><h3>İki adımlı doğrulama</h3><p>Yöneticiler için doğrulama uygulamasıyla (TOTP) ikinci adım; ofis bunu zorunlu kılabilir.</p></div></li><li data-reveal style="--d:3"><span class="mono">04</span><div><h3>İşlem kayıtları</h3><p>Önemli işlemler (yayın, marka, kullanıcı, ayar değişikliği) kim ve ne zaman bilgisiyle kaydedilir.</p></div></li></ol>
+    </div>
+    <div class="roles">
+      <div><p class="mono tag" data-reveal>5 rol</p><h3 class="h2" style="font-size:var(--fs-h3);margin-top:var(--s-3)">Yetki basamak basamak.</h3></div>
+      <div class="roles__row" id="roles"><div class="role" data-reveal style="--d:0"><span class="mono">Rol 1/5</span><b>Sahip</b></div><div class="role" data-reveal style="--d:1"><span class="mono">Rol 2/5</span><b>Yönetici</b></div><div class="role" data-reveal style="--d:2"><span class="mono">Rol 3/5</span><b>Danışman</b></div><div class="role" data-reveal style="--d:3"><span class="mono">Rol 4/5</span><b>Editör</b></div><div class="role" data-reveal style="--d:4"><span class="mono">Rol 5/5</span><b>İzleyici</b></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="mesh mesh--dl" aria-hidden="true"></div>
+
+<!-- ================= SAHNE 6 · AÇIK · 4 ADIM ================= -->
+<section class="scene" id="adimlar" data-scene="light" aria-labelledby="ad-h" style="padding-top:var(--s-7)">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="mono tag" data-reveal>Plan 07 · 4 kurulum adımı</p><h2 class="h2" id="ad-h" data-split>Formdan yayına, <span class="dim">dört adımda.</span></h2></div></div>
+    <ol class="steps" id="steps"><li class="st" data-reveal style="--d:0"><span class="n">01</span><div><h3>Tanışma</h3><p>Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım.</p></div></li><li class="st" data-reveal style="--d:1"><span class="n">02</span><div><h3>Kurulum</h3><p>Ofisiniz platformda açılır; logo, renkler, tema ve iletişim bilgileriniz taslak olarak hazırlanır.</p></div></li><li class="st" data-reveal style="--d:2"><span class="n">03</span><div><h3>Önizleme ve alan adı</h3><p>Sitenizi yayından önce önizlersiniz; alan adınız bağlanır.</p></div></li><li class="st" data-reveal style="--d:3"><span class="n">04</span><div><h3>Yayın ve yönetim</h3><p>Site yayına alınır; ilanlarınızı, taleplerinizi ve müşterilerinizi kendi panelinizden yönetirsiniz.</p></div></li></ol>
+  </div>
+</section>
+
+<!-- ================= SAHNE 7 · AÇIK-2 · SSS + FORM ================= -->
+<section class="scene scene--tint" id="sss" data-scene="light" aria-labelledby="ss-h">
+  <div class="wrap q">
+    <div>
+      <p class="mono tag" data-reveal>Plan 08 · Sık sorulanlar</p>
+      <h2 class="h2 q__lead" id="ss-h" style="margin-top:var(--s-4)">Kısa <span class="dim">cevaplar.</span></h2>
+      <div class="faq" id="faq"><details open><summary>KARAYS bir emlak ofisi mi?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. KARAYS, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. İlan sahibi değildir, emlak hizmeti vermez.</p></details><details><summary>Sitemde KARAYS adı görünür mü?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. Siteniz kendi logonuz, adınız, renkleriniz ve alan adınızla yayınlanır (beyaz etiket).</p></details><details><summary>Mevcut alan adımı kullanabilir miyim?<i class="plus" aria-hidden="true"></i></summary><p>Evet. Alan adınız platforma bağlanır; gerekli DNS kayıtları panelde adım adım gösterilir.</p></details><details><summary>Verilerim diğer ofislerle karışır mı?<i class="plus" aria-hidden="true"></i></summary><p>Hayır. Her ofisin ilanları, müşterileri ve talepleri veritabanı düzeyinde ayrıdır; bir ofis başka bir ofisin verisini göremez.</p></details><details><summary>Sitenin görünümünü kendim değiştirebilir miyim?<i class="plus" aria-hidden="true"></i></summary><p>Evet. 15 tema, renk paletleri, yazı tipleri, menü, ana sayfa bölümleri ve footer ayarlanabilir. Değişiklikler önce taslakta önizlenir, sonra yayınlanır.</p></details><details><summary>Fiyatlandırma nasıl?<i class="plus" aria-hidden="true"></i></summary><p>Ofisinizin ihtiyaçlarına göre bilgi veriyoruz. "Bilgi al" formunu doldurmanız yeterli.</p></details></div>
+    </div>
+    <div id="bilgi">
+      <form class="form" id="lead" data-scene="dark" novalidate aria-labelledby="fm-h">
+        <p class="mono tag" style="color:var(--ink-2)">Bilgi al · prototip, gönderim kapalı</p>
+        <h3 id="fm-h">Ofisinizi tanıyalım.</h3>
+        <div class="form__2">
+          <div class="fld"><label for="f-ad">Ad soyad</label><input id="f-ad" name="ad" autocomplete="name" required aria-describedby="e-ad"><span class="err" id="e-ad" role="alert">Adınızı ve soyadınızı yazın.</span></div>
+          <div class="fld"><label for="f-ofis">Ofis adı</label><input id="f-ofis" name="ofis" autocomplete="organization" required aria-describedby="e-ofis"><span class="err" id="e-ofis">Ofisinizin adını yazın.</span></div>
+          <div class="fld"><label for="f-mail">E-posta</label><input id="f-mail" name="mail" type="email" autocomplete="email" required aria-describedby="e-mail"><span class="err" id="e-mail">Geçerli bir e-posta yazın, örn. ad@ofis.com</span></div>
+          <div class="fld"><label for="f-tel">Telefon</label><input id="f-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="e-tel"><span class="err" id="e-tel">Telefon numarası 10 haneli olmalı.</span></div>
+        </div>
+        <div class="fld"><label for="f-msg">İlan sayınız ve ihtiyaçlarınız <span class="dim">(isteğe bağlı)</span></label><textarea id="f-msg" name="msg"></textarea></div>
+        <div class="fld" id="f-kvkk"><label class="chk"><input type="checkbox" name="onay" aria-describedby="e-kvkk"><i aria-hidden="true"></i><span>İletişim bilgilerimin yanıt verilmesi amacıyla kullanılmasını kabul ediyorum.</span></label><span class="err" id="e-kvkk">Devam etmek için onay gerekir.</span></div>
+        <p class="form__msg" id="fmsg" role="alert" data-k=""></p>
+        <button class="btn" type="submit" style="justify-self:start"><span class="btn__label">Doğrula ve dene</span><span class="btn__tile"><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="sh" d="M4 10h12"/><path class="ah" d="M11 5l5 5-5 5"/></svg></span></button>
+        <p class="form__note">Bu bir tasarım prototipidir; form hiçbir yere gönderilmez. Doğrulama ve geri bildirim davranışı gösterilir.</p>
+        <div class="form__ok" id="fok" aria-live="polite"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" pathLength="1"/><path d="M22 37l10 10 18-22" pathLength="1"/></svg><div><h3>Alanlar geçerli.</h3><p style="color:var(--ink-2);margin-top:.4rem">Prototip olduğu için gönderim kapalı; gerçek üründe talebiniz burada onaylanır.</p></div><dl class="sum" id="fsum"></dl><button class="btn-pill" type="button" id="fback">Forma dön</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="scene ft" data-scene="dark">
+  <div class="wrap">
+    <div class="ft__grid">
+      <h2>Emlak ofisleri için yazılım altyapısı.</h2>
+      <nav class="ft__links" aria-label="Alt bilgi gezinme"><a href="#oyun">Oyun alanı</a><a href="#akis">Yayın akışı</a><a href="#ozellikler">Özellikler</a><a href="#tasarimlar">Tasarımlar</a><a href="#sss">SSS</a></nav>
+      <div class="mo" data-motion-select style="flex-wrap:wrap;align-content:start"><span class="mo__lab mono">Hareket</span><div class="mo__set" role="group" aria-label="Hareket seviyesi"><button type="button" data-level="0">0</button><button type="button" data-level="1">1</button><button type="button" data-level="2">2</button><button type="button" data-level="3">3</button></div><p class="mo__note" style="flex-basis:100%">Sistem ayarınız hareketi azaltmayı istiyor; seviye 0'a sabitlendi.</p></div>
+    </div>
+    <p class="ft__legal">KARAYS bir emlak ofisi değildir; emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. İlan sahibi değildir, emlak hizmeti vermez. Bu sayfa bir tasarım prototipidir; sayfadaki ürün ekranları örnek ofis verisiyle alınmıştır.</p>
+  </div>
+</footer>
+<script src="motion.js" defer></script>
+<script src="site.js" defer></script>
+</body>
+</html>
