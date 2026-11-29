@@ -1,9 +1,12 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useSyncExternalStore } from 'react';
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { hasAnalyticsConsent } from '@/components/common/cookie-consent';
+
+/** Ölçüm kütüphaneleri yalnızca onay verilince yüklenir: onaysız ziyaretçinin ilk betik paketine girmezler (mobil performans) */
+const Analytics = dynamic(() => import('@vercel/analytics/next').then((m) => m.Analytics));
+const SpeedInsights = dynamic(() => import('@vercel/speed-insights/next').then((m) => m.SpeedInsights));
 
 const CONSENT_EVENT = 'eg:consent-change';
 

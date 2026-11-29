@@ -300,7 +300,9 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
   expect(karay.siteThemeOutsidePreview).toBe(0);
   expect(karay.catalogVars).toEqual([]);
   expect(karay.preloaded.length).toBeGreaterThan(0);
-  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/Poppins/);
+  // D "Gün Işığı": KARAY sayfası kendi yazı tiplerini (Plus Jakarta Sans, DM Sans) yükler; tema kataloğu yazı tipleri yine yok
+  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/PlusJakartaSans|DMSans/);
+  expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|DMSans|DM Sans/.test(f))).toEqual([]);
   // Ofis paneli: temel yazı tipleri (Manrope, Fraunces) var; tema kataloğu ve tema CSS'i yok
   await page.goto(`${SITE}/admin/giris`);
   const office = await surfaceAssets(page);

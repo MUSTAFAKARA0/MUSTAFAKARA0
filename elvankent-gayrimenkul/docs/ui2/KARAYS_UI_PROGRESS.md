@@ -5,7 +5,8 @@
 
 ## Sıradaki adım
 
-UI-03: D Gün Işığı tasarım sistemini uygulamaya taşıma planı (`code-architect`), ardından karays.com (UI-05).
+karays.com PR'ı sahip incelemesinde (birleştirme/canlıya alma sahip onayıyla). Ardından PR-3: ofis paneli (UI-08) — önce sahibe:
+panel KARAYS mavisi + ofis rengi vurgu mu?
 
 ## Kayıt
 
@@ -44,3 +45,16 @@ UI-03: D Gün Işığı tasarım sistemini uygulamaya taşıma planı (`code-arc
 
 ### 29.11.2026 · Sahip kararı — yön seçildi
 - Sahip: "Gayet güzel olmuş, bu okey." → **Konsept D Gün Işığı** seçildi. A, B, C arşiv olarak `design-lab/` altında kalır.
+
+### 29.11.2026 · UI-03 / UI-04 / UI-05 · karays.com Gün Işığı uygulaması — PR'a hazır
+- `code-architect` planı: [KARAYS_DESIGN_SYSTEM.md](KARAYS_DESIGN_SYSTEM.md) (PR-1 temel, PR-2 karays.com, PR-3 panel, PR-4 konsol/giriş, PR-5 kiracı dokunuşları).
+- PR-1 + PR-2 tek PR: yerel Plus Jakarta Sans / DM Sans / Geist Mono (OFL), additive belirteçler (`--dur-*`, `--ease-*`, `--cut`),
+  hareket seviyesi 0–3 (`src/lib/motion/level.ts`; RM → 0, mobil/≤ 4 çekirdek ≤ 2), /karay sayfası D tasarımıyla yeniden yazıldı
+  (hero tema penceresi, yayın kaydırıcısı, oyun alanı, kadastro haritası, plan çizimleri, parsel bento). Logo değişmedi.
+- Bağımsız görsel değerlendirme (`gan-evaluator`): 79 → düzeltme turu (tema önizleme okunurluk engeli, form aria, bölüm numaraları,
+  maskot/çerez bandı mobil, LCP önceliği) → 11 maddenin 10'u kapandı. Kod incelemesi (`code-reviewer`): ONAY.
+- Performans (`performance-optimizer`): Lighthouse mobil medyan 83 → 90; LCP 3,5 sn (hedef 2,5 sn — açık risk).
+  Ayrıntı: [KARAYS_PERFORMANCE_REPORT.md](KARAYS_PERFORMANCE_REPORT.md).
+- Testler: birim 1353/1353, lint + tsc temiz; yeni testler (hareket seviyeleri, fontlar, belirteçler, açık tema kontrastı, önizleme izolasyonu).
+  Hiçbir test gevşetilmedi; `karays-contrast` yerini daha geniş `karay-light-contrast`'a bıraktı.
+- Canlıya, canlı veritabanına, sırlara, DNS'e dokunulmadı.

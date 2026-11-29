@@ -84,7 +84,8 @@ describe('hareket yalnızca "hareketi azalt" yokken', () => {
 
 describe('metin saydamlaşmaz', () => {
   test('opacity yalnızca dekoratif anahtar karelerde (izinli liste)', () => {
-    const DECORATIVE = new Set(['@keyframes ky-glow-in', '@keyframes ky-hshadow']);
+    // D "Gün Işığı": hiçbir anahtar karede opacity yok (eski tasarımdaki dekoratif ky-glow-in / ky-hshadow kalktı; liste boş = daha sıkı)
+    const DECORATIVE = new Set([]);
     const bad = rules.filter((r) => r.prelude.startsWith('@keyframes') && /opacity/.test(r.body) && !DECORATIVE.has(r.prelude)).map((r) => r.prelude);
     assert.deepEqual(bad, []);
   });

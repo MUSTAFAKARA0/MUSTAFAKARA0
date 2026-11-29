@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { currentLevel } from '@/components/karay/motion-state';
 import { shouldForceReveal, shouldPend } from '@/components/karay/reveal-logic';
 
 /*
- * Kaydırmayla giriş. Öğeler varsayılan olarak SON halindedir (sunucu çıktısı, JavaScript'siz, "hareketi azalt").
- * Yalnızca ilk çizimde ekranın tamamen altında kalanlar "pending" işaretlenir; paylaşılan tek IntersectionObserver
- * görününce "in" yapar. Metin hiçbir zaman opacity ile gizlenmez (yalnızca transform + en çok 4px bulanıklık).
+ * Kaydırmayla giriş (hareket seviyesi >= 2). Öğeler varsayılan olarak SON halindedir (sunucu çıktısı, JavaScript'siz,
+ * "hareketi azalt", seviye 0-1). Yalnızca ilk çizimde ekranın tamamen altında kalanlar "pending" işaretlenir; paylaşılan tek
+ * IntersectionObserver görününce "in" yapar. Metin hiçbir zaman opacity ile gizlenmez (yalnızca transform).
  */
 
-type Tag = 'div' | 'li' | 'p' | 'ul' | 'ol' | 'section' | 'figure' | 'span';
+type Tag = 'div' | 'li' | 'p' | 'ul' | 'ol' | 'section' | 'figure' | 'span' | 'article' | 'header';
 
 let observer: IntersectionObserver | null = null;
 let safetyTimer: number | undefined;
@@ -52,7 +53,7 @@ function enqueue(el: HTMLElement) {
   flushing = true;
   requestAnimationFrame(() => {
     flushing = false;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || currentLevel() < 2;
     const vh = window.innerHeight;
     const pend = [...queued].filter((e) => shouldPend(e.getBoundingClientRect(), vh, reduced));
     queued.clear();
@@ -66,18 +67,13 @@ function enqueue(el: HTMLElement) {
 
 export function Reveal({
   as = 'div',
-  variant = 'rise',
   i = 0,
-  spot = false,
   className,
   children,
 }: {
   as?: Tag;
-  variant?: 'rise' | 'scale' | 'slide-l' | 'slide-r';
-  /** Aşamalı giriş sırası (70 ms adım) */
+  /** Aşamalı giriş sırası (28 ms adım) */
   i?: number;
-  /** SpotGrid içindeki kart: imleç ışığı için işaretlenir */
-  spot?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -93,34 +89,7 @@ export function Reveal({
   }, []);
   const Tag = as as 'div';
   return (
-    <Tag ref={ref as React.RefObject<HTMLDivElement>} className={className} data-reveal="idle" data-variant={variant} data-spot={spot ? '' : undefined} style={{ '--ky-i': i } as CSSProperties}>
-      {children}
-    </Tag>
-  );
-}
-
-/**
- * Izgara üzerinde imleci izleyen ışık: tek yetkilendirilmiş (delegated) pointermove, rAF ile kısıtlı,
- * yalnızca ince imleçli (fare) cihazda. Hiçbir işlev buna bağlı değildir (yalnızca görsel ışık).
- */
-export function SpotGrid({ as = 'ul', className, children }: { as?: 'ul' | 'div'; className?: string; children?: ReactNode }) {
-  const frame = useRef(0);
-  const onMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse' || frame.current) return;
-    const { clientX, clientY } = e;
-    const target = e.target as HTMLElement;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      const card = target.closest<HTMLElement>('[data-spot]');
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${clientX - r.left}px`);
-      card.style.setProperty('--my', `${clientY - r.top}px`);
-    });
-  };
-  const Tag = as as 'div';
-  return (
-    <Tag className={className} onPointerMove={onMove}>
+    <Tag ref={ref as React.RefObject<HTMLDivElement>} className={className} data-reveal="idle" style={{ '--ky-i': i } as CSSProperties}>
       {children}
     </Tag>
   );
