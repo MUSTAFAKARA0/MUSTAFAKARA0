@@ -69,7 +69,7 @@
         e.target.classList.add('in'); io.unobserve(e.target);
         if (e.target.matches('[data-count]')) count(e.target);
         $('[data-count]', e.target).forEach(count);
-      }), { rootMargin: '0px 0px -6% 0px', threshold: 0.05 })
+      }), { rootMargin: '0px 0px 18% 0px', threshold: 0 })
     : null;
   $('[data-reveal],[data-split],[data-count]').forEach((e) => (io ? io.observe(e) : e.classList.add('in')));
 
@@ -100,7 +100,7 @@
       if (r.bottom < -100) { el._p = 1; el.style.setProperty('--p', 1); return; }
       if (r.top > vh + 100) { if (el._p === undefined) { el._p = 0; el.style.setProperty('--p', 0); } return; }
       const span = Math.min(vh * 0.55, r.height + 80);
-      const p = Math.max(el._p || 0, Math.max(0, Math.min(1, (vh * 0.92 - r.top) / (span + r.height * 0.35))));
+      const p = Math.max(el._p || 0, Math.max(0, Math.min(1, (vh * 1.08 - r.top) / (span * 0.7 + r.height * 0.2))));
       el._p = p;
       el.style.setProperty('--p', p.toFixed(3));
     });

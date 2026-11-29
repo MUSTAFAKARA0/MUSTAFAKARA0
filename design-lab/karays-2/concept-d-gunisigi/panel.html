@@ -109,14 +109,15 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
             </ol>
           </div>
           <div class="pubt" aria-live="polite"><h3 id="pubT">Yayınlayın</h3><p id="pubP">Tek tıkla canlıya alın; her yayın yeni bir sürümdür.</p></div>
-          <div class="acts"><button class="btn btn--sec btn--sm" type="button">Önizle</button><button class="btn btn--pri btn--sm" type="button" disabled aria-describedby="noChg">Yayınla</button><span class="mono" id="noChg">Yayınlanacak değişiklik yok</span></div>
+          <div class="acts"><button class="btn btn--sec btn--sm" type="button">Önizle</button><button class="btn btn--pri btn--sm" type="button" disabled aria-describedby="noChg">Yayınla</button><span class="mono" id="noChg">Yayınla: önce önizleyin</span></div>
+          <dl class="sum" aria-label="Yayın özeti (örnek)"><div><dt class="mono">Canlı</dt><dd>Sürüm 12</dd></div><div><dt class="mono">Taslak</dt><dd>Sürüm 13</dd></div><div><dt class="mono">Önizleme</dt><dd>Henüz açılmadı</dd></div><div><dt class="mono">Not</dt><dd>örnek veri</dd></div></dl>
           <div class="vh">
-            <p class="mono vh__t">Sürüm geçmişi <b>örnek sürüm numaraları</b></p>
+            <p class="mono vh__t">Sürüm geçmişi <b class="exb">Örnek sürüm numaraları ve önizlemeler</b></p>
             <ul class="vh__row">
-              <li class="v v--draft"><img src="../shared/shots/aile-architectural.webp" width="704" height="440" alt="" loading="lazy"><b>Sürüm 13</b><span class="st st--sun">Taslak</span></li>
-              <li class="v v--live"><img src="../shared/shots/aile-deniz-kiyisi.webp" width="704" height="440" alt="" loading="lazy"><b>Sürüm 12</b><span class="st st--live">Canlı</span></li>
-              <li class="v"><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" alt="" loading="lazy"><b>Sürüm 11</b><span class="st">Önceki</span></li>
-              <li class="v"><img src="../shared/shots/aile-yalin-galeri.webp" width="704" height="440" alt="" loading="lazy"><b>Sürüm 10</b><span class="st">Önceki</span></li>
+              <li class="v v--draft"><span class="ex mono">örnek</span><img src="../shared/shots/aile-architectural.webp" width="704" height="440" alt="Örnek sürüm 13 önizlemesi (gerçek tema ekran görüntüsü, örnek ofis verisi)" loading="lazy"><b>Sürüm 13</b><span class="st st--sun">Taslak</span></li>
+              <li class="v v--live"><span class="ex mono">örnek</span><img src="../shared/shots/aile-deniz-kiyisi.webp" width="704" height="440" alt="Örnek sürüm 12 önizlemesi (gerçek tema ekran görüntüsü, örnek ofis verisi)" loading="lazy"><b>Sürüm 12</b><span class="st st--live">Canlı</span></li>
+              <li class="v"><span class="ex mono">örnek</span><img src="../shared/shots/aile-klasik-guven.webp" width="704" height="440" alt="Örnek sürüm 11 önizlemesi (gerçek tema ekran görüntüsü, örnek ofis verisi)" loading="lazy"><b>Sürüm 11</b><span class="st">Önceki</span></li>
+              <li class="v"><span class="ex mono">örnek</span><img src="../shared/shots/aile-yalin-galeri.webp" width="704" height="440" alt="Örnek sürüm 10 önizlemesi (gerçek tema ekran görüntüsü, örnek ofis verisi)" loading="lazy"><b>Sürüm 10</b><span class="st">Önceki</span></li>
             </ul>
           </div>
         </div></section>
@@ -151,10 +152,16 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
         <h2 class="sr">Ölçümler</h2>
         <ul class="kpis">
           <li class="pc k k--talep" id="talepler-k"><div class="pc__in"><p class="mono kl2">İletişim talepleri · 30 gün</p><p class="big"><b data-count="14">14</b></p><p class="sm">14 yeni · 14 açık</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-talep"/></svg><a class="lnk" href="#talepler"><span>Taleplere git →</span></a></div></li>
-          <li class="pc k"><div class="pc__in"><p class="mono kl2">Aktif ilan</p><p class="big"><b data-count="12">12</b></p><p class="sm">12 ilan içinde</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ilan"/></svg></div></li>
-          <li class="pc k"><div class="pc__in"><p class="mono kl2">Görüntülenme · 30 gün</p><p class="big"><b data-count="94">94</b></p><p class="sm">Tekil ziyaretçi 13</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg></div></li>
-          <li class="pc k k--empty"><div class="pc__in"><p class="mono kl2">Yaklaşan randevu</p><p class="big"><b>0</b></p><p class="sm">Onay bekleyen yok</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg></div></li>
+          <li class="pc k"><div class="pc__in"><p class="mono kl2">Aktif ilan</p><p class="big"><b data-count="12">12</b></p><p class="sm">12 ilan içinde</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ilan"/></svg><a class="lnk" href="#ilanp"><span>İlan parsellerine git →</span></a></div></li>
+          <li class="pc k"><div class="pc__in"><p class="mono kl2">Görüntülenme · 30 gün</p><p class="big"><b data-count="94">94</b></p><p class="sm">Tekil ziyaretçi 13</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg><a class="lnk" href="#olcum"><span>Ölçüme git →</span></a></div></li>
+          <li class="pc k k--empty"><div class="pc__in"><p class="mono kl2">Yaklaşan randevu</p><p class="big"><b>0</b></p><p class="sm">Onay bekleyen yok</p><svg class="kic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg><a class="lnk" href="#randevu"><span>Randevulara git →</span></a></div></li>
         </ul>
+
+        <section class="pc parc" id="ilanp" aria-labelledby="ipH"><div class="pc__in">
+          <header class="ch"><div><p class="mono kick">Portföy planı · pafta D-02 · örnek veri</p><h2 id="ipH">İlan parselleri</h2></div><span class="chip chip--live">12 / 12 yayında</span></header>
+          <ul class="lots"><li><button type="button" class="lc lc--s" data-t="DEMO – Elvankent'te Site İçinde Satılık 3+1 Daire" data-p="₺4.250.000" data-k="EKG-2026-0001" data-y="Satılık" aria-pressed="false"><span class="mono">0001</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0002" data-y="" aria-pressed="false"><span class="mono">0002</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0003" data-y="" aria-pressed="false"><span class="mono">0003</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0004" data-y="" aria-pressed="false"><span class="mono">0004</span><i></i></button></li><li><button type="button" class="lc lc--s" data-t="DEMO – Şehit Osman Avcı'da Teraslı Satılık 4+1 Daire" data-p="₺9.750.000" data-k="EKG-2026-0005" data-y="Satılık" aria-pressed="false"><span class="mono">0005</span><i></i></button></li><li><button type="button" class="lc lc--k" data-t="DEMO – Eryaman'da Eşyalı Kiralık 1+1 Daire" data-p="₺16.500 / ay" data-k="EKG-2026-0006" data-y="Kiralık" aria-pressed="false"><span class="mono">0006</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0007" data-y="" aria-pressed="false"><span class="mono">0007</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0008" data-y="" aria-pressed="false"><span class="mono">0008</span><i></i></button></li><li><button type="button" class="lc lc--s" data-t="DEMO – Eryaman'da Havuzlu Satılık 5+2 Villa" data-p="₺18.500.000" data-k="EKG-2026-0009" data-y="Satılık" aria-pressed="false"><span class="mono">0009</span><i></i></button></li><li><button type="button" class="lc lc--k" data-t="DEMO – Yenimahalle'de İş Merkezinde Kiralık Ofis" data-p="₺42.000 / ay" data-k="EKG-2026-0010" data-y="Kiralık" aria-pressed="false"><span class="mono">0010</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0011" data-y="" aria-pressed="false"><span class="mono">0011</span><i></i></button></li><li><button type="button" class="lc" data-t="Örnek ilan (ayrıntısı bu prototipte gösterilmiyor)" data-p="" data-k="EKG-2026-0012" data-y="" aria-pressed="false"><span class="mono">0012</span><i></i></button></li></ul>
+          <div class="lotinfo" aria-live="polite"><p class="mono" id="liK">Bir parsele dokunun</p><p id="liT">Her kare bir ilan, numara ilan kodunun sonudur. Satılık üst çizgi mavi, kiralık üst çizgi amber.</p><p class="pr2" id="liP"></p></div>
+        </div></section>
 
         <div class="g g--mid">
           <section class="pc" id="olcum" aria-labelledby="olH"><div class="pc__in">
@@ -180,6 +187,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
               <li class="z"><span>Satılan / kiralanan</span><div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>0 / 0</b></li>
               <li class="z"><span>Taslak / onay bekleyen</span><div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>0 / 0</b></li>
             </ul>
+            <p class="foot foot--b">12 ilanın 12'si aktif; satıldı/kiralandı ve taslak henüz yok.</p>
           </div></section>
         </div>
 
@@ -188,6 +196,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
             <header class="ch"><div><p class="mono kick">Talep kaynakları · 30 gün</p><h2 id="srH">Talepler nereden geliyor</h2></div></header>
             <div class="split" role="img" aria-label="İlan sayfası 7, iletişim formu 7"><i class="a"></i><i class="b"></i></div>
             <ul class="legend"><li><i class="a"></i>İlan sayfası<b>7</b></li><li><i class="b"></i>İletişim formu<b>7</b></li></ul>
+            <p class="foot foot--b">Toplam 14 talep: 7 ilan sayfasından, 7 iletişim formundan.</p>
             </div></section>
 
           <section class="pc" aria-labelledby="tpH"><div class="pc__in">
@@ -202,13 +211,13 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
               <li><em>2</em><span>Eryaman'da Eşyalı Kiralık 1+1 Daire</span><div class="tr"><i class="f f--sun" style="--v:73"></i></div><b>22</b></li>
               <li><em>3</em><span>Yenimahalle'de İş Merkezinde Kiralık Ofis</span><div class="tr"><i class="f f--sun" style="--v:73"></i></div><b>22</b></li>
             </ol>
-            <p class="foot">Yalnızca örnek demo ilanlar listelenir.</p>
+            <p class="foot foot--b">Yalnızca örnek demo ilanlar listelenir.</p>
           </div></section>
 
           <section class="pc" aria-labelledby="pkH"><div class="pc__in">
             <header class="ch"><div><p class="mono kick">Konum · görüntülenmeye göre</p><h2 id="pkH">Popüler konumlar</h2></div></header>
             <ul class="hbar"><li><span>Elvankent, Etimesgut</span><div class="tr"><i class="f" style="--v:100"></i></div><b>62</b></li><li><span>Eryaman, Etimesgut</span><div class="tr"><i class="f" style="--v:52"></i></div><b>32</b></li></ul>
-            <p class="foot">İki konum, toplam 94 görüntülenme.</p>
+            <p class="foot foot--b">İki konum, toplam 94 görüntülenme.</p>
           </div></section>
         </div>
       </div>
@@ -220,11 +229,11 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){l=0;f=1}else if(innerW
             <caption class="sr">Son eklenen beş örnek ilan</caption>
             <thead class="sr"><tr><th>İlan</th><th>Fiyat</th><th>Durum</th></tr></thead>
             <tbody>
-              <tr><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M44 92V14h72v78M58 28h14M88 28h14M58 44h14M88 44h14M58 60h14M88 60h14M74 92V76h12v16M10 92H150"/></svg><span><b>DEMO – Eryaman'da Eşyalı Kiralık 1+1 Daire</b><small>EKG-2026-0006 · 2 gün önce · Demo</small></span></td><td class="pr">₺16.500 / ay</td><td><span class="st st--live">Yayında</span></td></tr>
-              <tr><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96z"/></svg><span><b>DEMO – Elvankent'te Site İçinde Satılık 3+1 Daire</b><small>EKG-2026-0001 · 4 gün önce · Demo</small></span></td><td class="pr">₺4.250.000</td><td><span class="st st--live">Yayında</span></td></tr>
-              <tr><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96zM38 62h14v12H38z"/></svg><span><b>DEMO – Eryaman'da Havuzlu Satılık 5+2 Villa</b><small>EKG-2026-0009 · 1 hafta önce · Demo</small></span></td><td class="pr">₺18.500.000</td><td><span class="st st--live">Yayında</span></td></tr>
-              <tr><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M12 76l44-36 58 10 34-22M12 76l62 16 74-26M56 40l18 52M114 50L74 92"/></svg><span><b>DEMO – Şehit Osman Avcı'da Teraslı Satılık 4+1 Daire</b><small>EKG-2026-0005 · 1 hafta önce · Demo</small></span></td><td class="pr">₺9.750.000</td><td><span class="st st--live">Yayında</span></td></tr>
-              <tr><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M36 92V18h52v74M88 38h36v54M46 32h8M62 32h8M46 48h8M62 48h8M46 64h8M62 64h8"/></svg><span><b>DEMO – Yenimahalle'de İş Merkezinde Kiralık Ofis</b><small>EKG-2026-0010 · 1 hafta önce · Demo</small></span></td><td class="pr">₺42.000 / ay</td><td><span class="st st--live">Yayında</span></td></tr>
+              <tr data-k="EKG-2026-0006"><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M44 92V14h72v78M58 28h14M88 28h14M58 44h14M88 44h14M58 60h14M88 60h14M74 92V76h12v16M10 92H150"/></svg><span><b><a class="rowlnk" href="#ilanp" data-k="EKG-2026-0006">DEMO – Eryaman'da Eşyalı Kiralık 1+1 Daire</a></b><small>EKG-2026-0006 · 2 gün önce · Demo</small></span></td><td class="pr">₺16.500 / ay</td><td><span class="st st--live">Yayında</span></td></tr>
+              <tr data-k="EKG-2026-0001"><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96z"/></svg><span><b><a class="rowlnk" href="#ilanp" data-k="EKG-2026-0001">DEMO – Elvankent'te Site İçinde Satılık 3+1 Daire</a></b><small>EKG-2026-0001 · 4 gün önce · Demo</small></span></td><td class="pr">₺4.250.000</td><td><span class="st st--live">Yayında</span></td></tr>
+              <tr data-k="EKG-2026-0009"><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M30 92V54M130 92V54M18 56L80 16l62 40M62 92V68h16v24M96 62h20v16H96zM38 62h14v12H38z"/></svg><span><b><a class="rowlnk" href="#ilanp" data-k="EKG-2026-0009">DEMO – Eryaman'da Havuzlu Satılık 5+2 Villa</a></b><small>EKG-2026-0009 · 1 hafta önce · Demo</small></span></td><td class="pr">₺18.500.000</td><td><span class="st st--live">Yayında</span></td></tr>
+              <tr data-k="EKG-2026-0005"><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M12 76l44-36 58 10 34-22M12 76l62 16 74-26M56 40l18 52M114 50L74 92"/></svg><span><b><a class="rowlnk" href="#ilanp" data-k="EKG-2026-0005">DEMO – Şehit Osman Avcı'da Teraslı Satılık 4+1 Daire</a></b><small>EKG-2026-0005 · 1 hafta önce · Demo</small></span></td><td class="pr">₺9.750.000</td><td><span class="st st--live">Yayında</span></td></tr>
+              <tr data-k="EKG-2026-0010"><td><svg class="th2" viewBox="0 0 160 100" aria-hidden="true"><path d="M10 92H150M36 92V18h52v74M88 38h36v54M46 32h8M62 32h8M46 48h8M62 48h8M46 64h8M62 64h8"/></svg><span><b><a class="rowlnk" href="#ilanp" data-k="EKG-2026-0010">DEMO – Yenimahalle'de İş Merkezinde Kiralık Ofis</a></b><small>EKG-2026-0010 · 1 hafta önce · Demo</small></span></td><td class="pr">₺42.000 / ay</td><td><span class="st st--live">Yayında</span></td></tr>
             </tbody>
           </table>
         </div></section>

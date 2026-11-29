@@ -57,7 +57,7 @@ html[data-forced] .mo__lab::after{content:" (sistem: azaltılmış)"}
 /* kaydırmayla açılış (yalnız .js ve seviye >= 1) */
 .js[data-motion='1'] [data-reveal]:not(.in),.js[data-motion='2'] [data-reveal]:not(.in),.js[data-motion='3'] [data-reveal]:not(.in){opacity:0}
 .js[data-motion='2'] [data-reveal]:not(.in),.js[data-motion='3'] [data-reveal]:not(.in){transform:translateY(22px)}
-[data-reveal]{transition:opacity var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out);transition-delay:calc(var(--d,0)*70ms)}
+[data-reveal]{transition:opacity .36s var(--ease-out),transform .4s var(--ease-out);transition-delay:calc(var(--d,0)*28ms)}
 .w{display:inline-block;overflow:clip;overflow-clip-margin:.18em;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
 .w>span{display:inline-block}
 .js[data-motion='2'] [data-split]:not(.in) .w>span,.js[data-motion='3'] [data-split]:not(.in) .w>span{transform:translateY(105%)}
