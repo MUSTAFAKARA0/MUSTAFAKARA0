@@ -1,0 +1,103 @@
+/* Ofis paneli katmanı: yan menü ofis renginin derin tonu, kontrol kenarlıkları ≥3:1, demo değiştirici. Renk değeri yok; yalnız var(--…). */
+:root{--demo-h:3.5rem}
+html{scroll-padding-top:calc(var(--demo-h) + 5.5rem)}
+
+/* yan menü: değişkenleri kapsamda yeniden tanımla; mevcut kurallar kendiliğinden ofis rengine döner */
+.side{--ink:var(--side-ink);--ink-2:var(--side-ink-2);--ink-3:var(--side-ink-3);--surf:var(--side-bg);--surf-2:var(--side-bg-2);--bg-2:var(--side-hover);--line:var(--side-line);--line-ui:var(--side-line);--brand:var(--side-hi);--on-brand:var(--side-hi-fg);--brand-soft:var(--side-act);--brand-ink:var(--side-ink);--brand-hover:var(--side-ink);--draw:var(--side-hi);--focus:var(--side-focus);--sun:var(--side-sun);--glass:var(--side-bg);color:var(--side-ink);border-right-color:transparent}
+.side .sn a:hover{background:var(--side-hover)}
+.side .ib:hover{border-color:var(--side-hi)}
+.side .side__brand{border-bottom-color:var(--side-line)}
+.mono-mark.mono-mark--s{width:1.9rem;height:1.9rem;font-size:.72rem;--brand-ink:var(--brand);--surf:var(--on-brand);clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)}
+
+/* kontrol sınırları: metin dışı arayüz ≥3:1 */
+body.app .search input,body.app .rng2,body.app .mo__set,body.app .btn--sec,body.app .ib{border-color:var(--line-ui)}
+body.app .rng2 button+button,body.app .mo__set button+button{border-left-color:var(--line-ui)}
+body.app .chk i,body.app .node{border-color:var(--line-ui)}
+
+/* pencere ışığı: ofis renginden çok hafif bir leke (süs; metin zeminini bozmaz) */
+.main{background-image:radial-gradient(70rem 26rem at 88% -6%,color-mix(in srgb,var(--draw) 7%,transparent),transparent 70%)}
+
+/* demo çubuğu + prototip değiştiricisi */
+.main .demo{position:sticky;top:0;z-index:45;display:flex;align-items:center;justify-content:space-between;gap:.6rem 1rem;min-height:var(--demo-h);padding:.3rem clamp(1rem,3vw,2rem);text-align:left}
+.demo__t{font-size:.78rem;line-height:1.35;min-width:0}
+.main .top{top:var(--demo-h)}
+.pick{display:flex;align-items:center;gap:.15rem;flex:none}
+.pick__l{margin-right:.5rem;font-size:.66rem;color:var(--sun-ink)}
+.pick button{display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border:0;background:transparent;border-radius:50%}
+.pick button i{display:block;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--sw);border:2px solid var(--ink-2);transition:transform var(--dur-2) var(--ease-spring),box-shadow var(--dur-2)}
+.pick button:hover i{transform:scale(1.12)}
+.pick button[aria-checked='true'] i{box-shadow:0 0 0 2px var(--sun-soft),0 0 0 4px var(--ink);transform:scale(1.05)}
+.pick__h{min-width:4.3rem;margin-left:.3rem;font-size:.7rem;color:var(--sun-ink)}
+@media (max-width:900px){.pick__l{display:none}}
+@media (max-width:640px){.demo__t span{display:none}.pick__h{display:none}}
+html[data-motion='0'] .pick button i{transition:none}
+@media (min-width:1000px){.side{height:100vh}}
+
+/* beyaz etiket alt notu: yalnız metin, soluk ton (yan menü ink-3, AA kontrol edilir) */
+.side .powered-t{margin:.1rem 0 0;font-size:.72rem;line-height:1.3;color:var(--ink-3)}
+.help-t{margin-top:.4rem;font-size:.8rem;line-height:1.4;color:var(--ink-3)}
+
+/* açık (krem) yan menü: parlak ofis renklerinde; aktif öğe doygun ofis rengi, ikon yazı rengini alır */
+.side{border-right-color:var(--side-line)}
+.side .sn a[aria-current='page'] svg{stroke:currentColor}
+.side .sn a[aria-current='page']{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--side-ink) 12%,transparent)}
+
+/* uyarı/demo bantları ofis renginde (ikinci renk gürültüsü yok) */
+.main .demo,body.app .notice{background:var(--brand-soft);color:var(--brand-ink);border-color:var(--line)}
+body.app .notice{border-left-color:var(--draw)}
+body.app .notice a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+.main .demo{border-bottom:1px solid var(--line)}
+.pick__l,.pick__h{color:var(--brand-ink)}
+.pick button[aria-checked='true'] i{box-shadow:0 0 0 2px var(--brand-soft),0 0 0 4px var(--ink)}
+.tag-s{background:var(--brand-soft);color:var(--brand-ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* devre dışı Yayınla: açık durum + okunur gerekçe */
+body.app .btn[disabled],body.app .btn[disabled]:hover{opacity:1;background:var(--bg-3);color:var(--ink-3);border:1.5px dashed var(--line-ui);box-shadow:none;transform:none;cursor:not-allowed}
+body.app .mo__set button:disabled{opacity:1;color:var(--ink-3);background:var(--bg-2)}
+.why{font-size:.84rem;line-height:1.35;color:var(--ink-2);max-width:22rem}
+.acts{align-items:center}
+
+/* ofis imzası: pafta damgası (ofis baş harfleri, tarama çizgisi, kesik köşe) */
+.stamp{display:none;align-items:center;gap:.8rem;padding:.55rem 1.3rem .55rem .55rem;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--draw) 11%,transparent) 6px 7px),var(--brand-soft);border:1.5px dashed var(--draw);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);margin-left:auto;margin-right:1rem}
+.stamp__m{display:grid;place-items:center;width:3.2rem;height:3.2rem;background:var(--brand);color:var(--on-brand);font:800 1.35rem var(--font-display);letter-spacing:-.03em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);transition:background var(--dur-3)}
+.stamp__t{display:grid;gap:.05rem;min-width:0}
+.stamp__t b{font:700 .95rem/1.2 var(--font-display);color:var(--ink);letter-spacing:-.01em}
+.stamp__t small{font-size:.62rem;color:var(--ink-3);line-height:1.4}
+@media (min-width:760px){.stamp{display:flex}}
+
+/* kart altı boşlukları: kartlar uzar, içerik doldurur */
+.g--src .pc__in{display:flex;flex-direction:column}
+.g--src .foot{margin-top:auto}
+.g--src .split{flex:1;min-height:5.5rem}
+.g--src .hbar{margin-block:auto}
+.g--src .hbar li{min-height:3.4rem}
+.g--src .legend{margin-bottom:.6rem}
+.g--mid .pc__in{display:flex;flex-direction:column}
+.g--mid .foot{margin-top:auto}
+.g--mid .bars{margin-block:.2rem}
+
+/* dar ekran: sayfayı kısalt (gerçek değerler korunur, açıklama metinleri sıkıştırılır) */
+@media (max-width:560px){
+  body.app .vh__row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:.6rem;padding-bottom:.5rem;margin-inline:-.2rem;padding-inline:.2rem}
+  body.app .vh__row>li{flex:0 0 8.6rem;scroll-snap-align:start}
+  body.app .k .pc__in{min-height:6.4rem}
+  body.app .big{padding-top:.2rem;font-size:2.2rem}
+  body.app .k--talep .big{font-size:2.8rem}
+  body.app .lots{grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+  body.app .lc{min-height:2.75rem;padding:.3rem .3rem}
+  body.app .empty .dr,body.app .r-empty .dr{max-width:5rem}
+  body.app .g,body.app .kpis{gap:.7rem;margin-bottom:.7rem}
+  body.app .page{padding-bottom:2rem}
+  body.app .pubt p{min-height:0}
+  body.app .chk small{display:none}
+  body.app .chk a{min-height:2.75rem}
+  body.app .pc__in{padding-block:1rem}
+  body.app .notice{padding-block:.3rem}
+  body.app .th2{display:none}
+  body.app .chk{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.6rem}
+  body.app .chk b{font-size:.8rem}
+  body.app .chk a{align-items:center;gap:.5rem;margin-inline:-.3rem}
+  body.app .tbl tr{padding-block:.5rem}
+  body.app .reqs li{min-height:2.9rem}
+  body.app .sum dd{font-size:.85rem}
+}

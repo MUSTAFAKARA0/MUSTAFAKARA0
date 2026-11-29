@@ -11,11 +11,29 @@ import { VercelInsights } from '@/components/common/vercel-insights';
  *   fontClassName  <html> üzerindeki yazı tipi değişken sınıfları (tokenlar :root'ta çözülür)
  *   demoNotice     demo ortamı şeridi (KARAY sayfasında yok: örnek veri içermez)
  *   appToaster     yalnızca panel (admin/platform) yüzeylerinde AppToaster; diğer yüzeyler önceki Toaster'ı korur
+ *   surface        <html data-surface>: panel CSS'i yalnızca bu kapsamda (kiracı sitesi ve ortak ui/* görünümü değişmez)
+ *   headScript     içerikten önce çalışan satır içi betik (ofis paneli: tema + hareket seviyesi)
  */
-export function RootDocument({ children, fontClassName, demoNotice = true, appToaster = false }: { children: React.ReactNode; fontClassName?: string; demoNotice?: boolean; appToaster?: boolean }) {
+export function RootDocument({
+  children,
+  fontClassName,
+  demoNotice = true,
+  appToaster = false,
+  surface,
+  headScript,
+}: {
+  children: React.ReactNode;
+  fontClassName?: string;
+  demoNotice?: boolean;
+  appToaster?: boolean;
+  surface?: 'panel';
+  headScript?: string;
+}) {
   return (
-    <html lang="tr" data-scroll-behavior="smooth" className={fontClassName}>
+    <html lang="tr" data-scroll-behavior="smooth" className={fontClassName} data-surface={surface} suppressHydrationWarning={headScript ? true : undefined}>
       <body className="min-h-dvh">
+        {/* Gövdenin ilk öğesi: içerik boyanmadan önce çalışır (tema/hareket yanlış görünmez) */}
+        {headScript && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
         {demoNotice && <DemoNotice />}
         {children}
         {/* Vercel Speed Insights / Analytics yalnızca Vercel ortamında (VERCEL=1) */}

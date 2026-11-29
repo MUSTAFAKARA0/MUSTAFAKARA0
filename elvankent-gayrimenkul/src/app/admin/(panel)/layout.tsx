@@ -7,6 +7,7 @@ import { filterNav } from '@/components/admin/nav-config';
 import { brandingUrl } from '@/modules/media/variants';
 import { siteIconSvg } from '@/modules/seo/site-icon';
 import { ROLE_LABELS } from '@/platform/auth/permissions';
+import { panelThemeCss } from '@/platform/branding/panel-theme';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
 import { getOrgBrand, requirePageContext } from '@/platform/auth/session';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
@@ -58,11 +59,17 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   const nav = filterNav(ctx.can, ctx.plan.features);
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;
+  // Seçiciye yalnız doğrulanmış UUID girer (savunma derinliği; değer oturum bağlamındaki DB kimliği)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ctx.org.id)) throw new Error('Geçersiz organizasyon kimliği');
   const scope = `[data-org-theme="${ctx.org.id}"],body:has([data-org-theme="${ctx.org.id}"])`;
   return (
     <div data-org-theme={ctx.org.id} className="contents">
       <style href={`org-theme-${ctx.org.id}`} precedence="high">
         {themeCss(buildTheme(brand?.primaryColor, brand?.accentColor), scope)}
+      </style>
+      {/* Panel tokenları (--pn-*): ofis renginden türetilir; açık ve koyu blok, panel.css bunları mevcut tokenlara bağlar */}
+      <style href={`org-panel-${ctx.org.id}`} precedence="high">
+        {panelThemeCss(brand?.primaryColor, brand?.accentColor, scope)}
       </style>
       <AdminShell
         nav={nav}

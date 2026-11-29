@@ -1,0 +1,11 @@
+ofis-davet.html: durum=8 js-hata=0 dış-istek=0
+ofis-dogrulama.html: durum=8 js-hata=0 dış-istek=0
+ofis-giris.html: durum=5 js-hata=0 dış-istek=0
+ofis-sifre-yenile.html: durum=9 js-hata=0 dış-istek=0
+ofis-sifremi-unuttum.html: durum=6 js-hata=0 dış-istek=0
+platform-dogrulama.html: durum=8 js-hata=0 dış-istek=0
+platform-giris.html: durum=5 js-hata=0 dış-istek=0
+platform-sifre-yenile.html: durum=9 js-hata=0 dış-istek=0
+platform-sifremi-unuttum.html: durum=6 js-hata=0 dış-istek=0
+metin ölçümü: 7133
+SORUN YOK

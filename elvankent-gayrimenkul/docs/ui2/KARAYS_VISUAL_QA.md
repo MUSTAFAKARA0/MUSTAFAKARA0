@@ -34,3 +34,8 @@ gerçek uygulama içinde yeniden tasarlanacak ve yeniden puanlanacak.
 
 Lighthouse prototiplerde çalıştırılmadı (seçilen yön uygulamaya taşınırken UI-12'de ölçülecek). Hareket seviyesi 3, 4 çekirdekli test
 makinesinde kapalı olduğu için `hardwareConcurrency=8` taklidiyle denendi.
+
+## Ofis paneli — ofis rengi ağırlıklı (concept-d-ofis, 29.11.2026)
+Bağımsız `gan-evaluator`, gerçek Chromium, 4 ofis rengi × açık/koyu: Tur 1 **85** → düzeltme → Tur 2 **90** (engel yok).
+Tur 2 bulgusu "Demo içeriği yönet" bağlantısı 4,1–4,4:1 → orkestratör düzeltti, ölçüldü 7,07–9,40:1 (8 kombinasyon × 2 genişlik).
+Ayrıntı: `design-lab/karays-2/eval/concept-d-ofis.md`.

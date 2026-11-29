@@ -2,6 +2,10 @@ import Link from '@/components/common/intent-link';
 import { formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+/** Grafik renkleri: panelde ofis renginden (draw ≥ 3:1, sun ≥ 3:1 zeminlere karşı); platform konsolunda eski tokenlar */
+const DRAW = 'var(--pn-draw, var(--primary))';
+const SUN = 'var(--pn-sun, var(--accent))';
+
 export interface SeriesPoint {
   label: string;
   value: number;
@@ -53,11 +57,11 @@ export function AreaChart({
     <figure>
       <div className="mb-3 flex flex-wrap gap-4 text-[12.5px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-primary" aria-hidden /> {primaryLabel}
+          <span className="size-2.5 rounded-full" style={{ background: DRAW }} aria-hidden /> {primaryLabel}
         </span>
         {secondary && secondaryLabel && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-accent" aria-hidden /> {secondaryLabel}
+            <span className="size-2.5 rounded-full" style={{ background: SUN }} aria-hidden /> {secondaryLabel}
           </span>
         )}
       </div>
@@ -66,8 +70,8 @@ export function AreaChart({
         <desc>{`${primaryLabel}${secondaryLabel ? ` ve ${secondaryLabel}` : ''}: ${primary.length} günlük veri`}</desc>
         <defs>
           <linearGradient id="chartPrimary" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--primary)" stopOpacity="0.22" />
-            <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
+            <stop offset="0" stopColor={DRAW} stopOpacity="0.22" />
+            <stop offset="1" stopColor={DRAW} stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
@@ -81,11 +85,11 @@ export function AreaChart({
         {primary.length > 1 && (
           <>
             <path d={area(primary)} fill="url(#chartPrimary)" />
-            <path d={line(primary)} fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={line(primary)} fill="none" stroke={DRAW} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
           </>
         )}
         {secondary && secondary.length > 1 && (
-          <path d={line(secondary)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
+          <path d={line(secondary)} fill="none" stroke={SUN} strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
         )}
         {primary.map((p, i) => (
           <g key={p.label}>
@@ -146,7 +150,10 @@ export function BarList({
               className={cn('absolute inset-y-0 left-0 rounded-lg', tone === 'primary' ? 'bg-primary-soft' : 'bg-accent-soft')}
               style={{ width: `${Math.max(4, (item.value / max) * 100)}%` }}
               aria-hidden
-            />
+            >
+              {/* Değer çizgisi: ofis rengi (panelde), kart dolgusunun alt kenarında */}
+              <span className="pn-bar absolute inset-x-0 bottom-0 h-[3px]" style={{ background: tone === 'primary' ? DRAW : SUN }} />
+            </span>
             <span className="relative min-w-0 flex-1 truncate text-[13.5px] font-medium">{item.label}</span>
             <span className="numeric relative shrink-0 text-[13px] font-semibold text-foreground/80">{formatNumber(item.value)}</span>
           </>

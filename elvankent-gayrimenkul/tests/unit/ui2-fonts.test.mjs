@@ -209,14 +209,19 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     }
     return out;
   };
-  test('UF-06 yeni yazı tipleri yalnızca KARAY kök layout\'u (ve kendi modülleri) tarafından içe aktarılır; panel, platform ve kiracı kökleri yüklemez', () => {
+  test('UF-06 yeni yazı tipleri yalnızca KARAY kök layout\'u ve ofis paneli kök layout\'u (kendi modülleri üzerinden) tarafından içe aktarılır; platform ve kiracı kökleri yüklemez', () => {
     const importers = [];
     for (const file of walk(path.join(ROOT, 'src'))) {
       if (file.startsWith(FONTS + path.sep) && !file.endsWith('karay-fonts.ts')) continue;
       const src = readFileSync(file, 'utf8');
       if (/branding\/fonts\/(jakarta|dmsans|geistmono)|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
     }
-    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts']);
+    // PR-3 (UI-08): ofis paneli de aynı yerel dosyaları panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u)
+    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts']);
+    const panelUsers = walk(path.join(ROOT, 'src'))
+      .filter((f) => /branding\/panel-fonts/.test(readFileSync(f, 'utf8')))
+      .map((f) => path.relative(ROOT, f));
+    assert.deepEqual(panelUsers.sort(), ['src/app/admin/layout.tsx']);
   });
   test('UF-07 yeni modüllerde next/font/google, Google adresi ve dış adres yok', () => {
     for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono)/.test(n))) {

@@ -303,12 +303,15 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
   // D "Gün Işığı": KARAY sayfası kendi yazı tiplerini (Plus Jakarta Sans, DM Sans) yükler; tema kataloğu yazı tipleri yine yok
   for (const f of karay.preloaded) expect(f, 'karay').toMatch(/PlusJakartaSans|DMSans/);
   expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|DMSans|DM Sans/.test(f))).toEqual([]);
-  // Ofis paneli: temel yazı tipleri (Manrope, Fraunces) var; tema kataloğu ve tema CSS'i yok
+  // Ofis paneli (PR-3): kendi yazı tipleri (Plus Jakarta Sans, DM Sans, Geist Mono) var; tema kataloğu ve tema CSS'i yok
+  // (eski Manrope/Fraunces paketi panelde artık yüklenmez; kiracı sitesi kendi paketini yüklemeye devam eder)
   await page.goto(`${SITE}/admin/giris`);
   const office = await surfaceAssets(page);
   expect(office.themeRules).toBe(0);
   expect(office.catalogVars).toEqual([]);
-  expect(office.faces.filter((f) => THEME_FONTS.test(f) && !/Manrope|Fraunces/.test(f))).toEqual([]);
+  expect(office.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|Plus Jakarta Sans|DMSans|DM Sans|GeistMono|Geist Mono/.test(f))).toEqual([]);
+  expect(office.faces.filter((f) => /Manrope|Fraunces/.test(f))).toEqual([]);
+  expect(office.faces.some((f) => /PlusJakartaSans|Plus Jakarta Sans|DMSans|DM Sans/.test(f))).toBe(true);
   // Kiracı sitesi: yalnızca seçili tipografi paketi (FONT-ISOLATION) — Klasik için Fraunces + Manrope;
   // katalogdaki diğer yazı tiplerinin değişkenleri ve @font-face'leri yok. Tema sunum CSS'i global
   // değildir (Site Factory izolasyonu): varsayılan Klasik site için hiçbir tema/varyant kuralı yazılmaz.

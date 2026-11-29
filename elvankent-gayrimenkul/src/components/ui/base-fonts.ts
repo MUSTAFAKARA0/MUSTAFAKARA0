@@ -1,3 +1,5 @@
+// Panel artık panel-fonts.ts (Jakarta/DM/Geist Mono) kullanır; bu dosya Manrope/Fraunces paketinin tanımı olarak
+// local-fonts testinin referansı için bilerek tutulur (ofis siteleri bu aileleri kendi yollarıyla yükler).
 import { fraunces } from '@/components/ui/fonts/fraunces';
 import { manrope } from '@/components/ui/fonts/manrope';
 

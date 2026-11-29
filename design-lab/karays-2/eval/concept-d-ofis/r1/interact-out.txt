@@ -1,0 +1,71 @@
+zumrut tabstops 45 noFocusStyle 0 [] sample {"t":"Randevular","ol":"solid 3px rgb(168, 192, 187)","bs":"none","vis":true}
+lacivert tabstops 45 noFocusStyle 0 [] sample {"t":"Randevular","ol":"solid 3px rgb(173, 184, 202)","bs":"none","vis":true}
+bordo tabstops 45 noFocusStyle 0 [] sample {"t":"Randevular","ol":"solid 3px rgb(226, 192, 185)","bs":"none","vis":true}
+sari tabstops 45 noFocusStyle 0 [] sample {"t":"Randevular","ol":"solid 3px rgb(247, 218, 131)","bs":"none","vis":true}
+İçeriğe geç|solid 3px rgb(165, 132, 33)
+Dashboard|solid 3px rgb(247, 218, 131)
+İlanlar|solid 3px rgb(247, 218, 131)
+Müşteriler|solid 3px rgb(247, 218, 131)
+Talepler14|solid 3px rgb(247, 218, 131)
+Randevular|solid 3px rgb(247, 218, 131)
+Koleksiyonlar|solid 3px rgb(247, 218, 131)
+Favoriler / Etkileşiml|solid 3px rgb(247, 218, 131)
+Marka ve Görünüm|solid 3px rgb(247, 218, 131)
+Site yönetimi|solid 3px rgb(247, 218, 131)
+Blog / İçerikler|solid 3px rgb(247, 218, 131)
+Bölgeler|solid 3px rgb(247, 218, 131)
+Medya|solid 3px rgb(247, 218, 131)
+SEO|solid 3px rgb(247, 218, 131)
+Ayarlar|solid 3px rgb(247, 218, 131)
+0|solid 3px rgb(247, 218, 131)
+1|solid 3px rgb(247, 218, 131)
+2|solid 3px rgb(247, 218, 131)
+Parlak sarı, #f2c230 (|solid 3px rgb(165, 132, 33)
+INPUT|solid 3px rgb(165, 132, 33)
+Siteyi gör|solid 3px rgb(165, 132, 33)
+Koyu temaya geç|solid 3px rgb(165, 132, 33)
+Yeni ilan|solid 3px rgb(165, 132, 33)
+7 gün|solid 3px rgb(165, 132, 33)
+30 gün|solid 3px rgb(165, 132, 33)
+90 gün|solid 3px rgb(165, 132, 33)
+Yükleme durumunu göste|solid 3px rgb(165, 132, 33)
+Taslak|solid 3px rgb(165, 132, 33)
+Önizleme|solid 3px rgb(165, 132, 33)
+Canlı|solid 3px rgb(165, 132, 33)
+Önceki sürüm|solid 3px rgb(165, 132, 33)
+Önizle|solid 3px rgb(165, 132, 33)
+Firma bilgileriFirma a|solid 3px rgb(165, 132, 33)
+LogoSitede ve panelde |solid 3px rgb(165, 132, 33)
+İletişim ve adresTelef|solid 3px rgb(165, 132, 33)
+TasarımTasarım ailesi |solid 3px rgb(165, 132, 33)
+İlk ilanEn az bir yayı|solid 3px rgb(165, 132, 33)
+Arama motoru (SEO)Site|solid 3px rgb(165, 132, 33)
+Değişiklikleri yayınla|solid 3px rgb(165, 132, 33)
+Alan adıKendi alan adı|solid 3px rgb(165, 132, 33)
+Sıradaki adım: Firma b|solid 3px rgb(165, 132, 33)
+Demo içeriği yönet|solid 3px rgb(165, 132, 33)
+Taleplere git →|solid 3px rgb(165, 132, 33)
+İlan parsellerine git |solid 3px rgb(165, 132, 33)
+Ölçüme git →|solid 3px rgb(165, 132, 33)
+390 small targets 0 
+
+menu expanded true tabs inside side 40/40 after Esc expanded false focus sopen
+switcher after Right: lacivert #1d3a6b
+after Tab from radio group focus: 
+theme dark true
+motion btns 0:false 1:false 2:true 3:disfalse[Bu cihazda en fazla seviye 2] cores 4
+level 1 1
+level 2 2
+level 3 disabled
+timeline Taslağa kaydedin
+tab sel true
+motion reduce {"motion":"0","running":0,"infinite":[],"total":0} after6s {"running":0,"infinite":[]} loadbar none
+motion no-preference {"motion":"2","running":1,"infinite":[],"total":2} after6s {"running":0,"infinite":[]} loadbar none
+bluescan zumrut light 1 backgroundColor rgb(29, 58, 107 I.
+bluescan zumrut dark 1 backgroundColor rgb(29, 58, 107 I.
+bluescan bordo light 1 backgroundColor rgb(29, 58, 107 I.
+bluescan bordo dark 1 backgroundColor rgb(29, 58, 107 I.
+bluescan sari light 1 backgroundColor rgb(29, 58, 107 I.
+bluescan sari dark 1 backgroundColor rgb(29, 58, 107 I.
+bluescan lacivert light 8 backgroundColor rgb(29, 58, 107 A.skip ; backgroundColor rgb(29, 58, 107 I. ; color rgb(29, 58, 107 BUTTON.ib burger ; outlineColor rgb(29, 58, 107 BUTTON.ib burger ; color rgb(29, 58, 107 svg. ; borderTopColor rgb(29, 58, 107 svg. ; outlineColor rgb(29, 58, 107 svg. ; stroke rgb(29, 58, 107 svg.
+bluescan lacivert dark 8 backgroundColor rgb(29, 58, 107 I. ; backgroundColor rgb(19, 37, 69 BUTTON.ib burger ; backgroundColor rgb(19, 37, 69 INPUT. ; backgroundColor rgb(19, 37, 69 A.btn btn--sec btn--sm site ; backgroundColor rgb(19, 37, 69 BUTTON.ib ; backgroundColor rgb(19, 37, 69 DIV.loadbar ; backgroundColor rgb(19, 37, 69 DIV.rng2 ; backgroundColor rgb(19, 37, 69 BUTTON.btn btn--sec btn--sm

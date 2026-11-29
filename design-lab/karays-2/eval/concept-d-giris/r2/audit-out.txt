@@ -1,0 +1,1 @@
+PAGES=344 textNodes=11928 AAfails(real text)=0 decorativeAriaHiddenFails=1324 minRatio=4.73

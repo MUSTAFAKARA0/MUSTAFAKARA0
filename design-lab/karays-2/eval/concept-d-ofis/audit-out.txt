@@ -1,0 +1,72 @@
+light/zumrut @320: overflow=0 errs=0 ext=0 texts=216 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/zumrut @390: overflow=0 errs=0 ext=0 texts=216 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/zumrut @768: overflow=0 errs=0 ext=0 texts=231 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/zumrut @1024: overflow=0 errs=0 ext=0 texts=260 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/zumrut @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/zumrut @1920: overflow=0 errs=0 ext=0 texts=261 minRatio=1.87 below=1
+   LOW 1.87 fs=13.12 "Sürüm 12" B. fg=rgb(11, 24, 22) bg=rgb(14,77,69)
+light/lacivert @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=1.64 below=1
+   LOW 1.64 fs=13.12 "Sürüm 12" B. fg=rgb(14, 21, 27) bg=rgb(29,58,107)
+light/lacivert @390: overflow=0 errs=0 ext=0 texts=216 minRatio=1.64 below=1
+   LOW 1.64 fs=13.12 "Sürüm 12" B. fg=rgb(14, 21, 27) bg=rgb(29,58,107)
+light/bordo @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=2.64 below=2
+   LOW 2.64 fs=13.12 "Sürüm 12" B. fg=rgb(32, 20, 17) bg=rgb(163,53,35)
+   LOW 4.39 fs=14.08 "Demo içeriği yönet" A. fg=rgb(139, 104, 30) bg=rgb(246,235,233)
+light/bordo @390: overflow=0 errs=0 ext=0 texts=216 minRatio=2.64 below=2
+   LOW 2.64 fs=13.12 "Sürüm 12" B. fg=rgb(32, 20, 17) bg=rgb(163,53,35)
+   LOW 4.39 fs=14.08 "Demo içeriği yönet" A. fg=rgb(139, 104, 30) bg=rgb(246,235,233)
+light/sari @320: overflow=0 errs=0 ext=0 texts=216 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+light/sari @390: overflow=0 errs=0 ext=0 texts=216 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+light/sari @768: overflow=0 errs=0 ext=0 texts=231 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+light/sari @1024: overflow=0 errs=0 ext=0 texts=260 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+light/sari @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+light/sari @1920: overflow=0 errs=0 ext=0 texts=261 minRatio=2.73 below=2
+   LOW 2.73 fs=13.12 "Sürüm 13" B. fg=rgb(43, 40, 19) bg=rgb(181,70,31)
+   LOW 4.24 fs=13.12 "Sürüm 12" B. fg=rgb(43, 40, 19) bg=rgb(166,133,33)
+dark/zumrut @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=2.38 below=3
+   LOW 2.65 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(199,150,83)
+   LOW 2.38 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(36,187,179)
+   LOW 4.2 fs=14.08 "Demo içeriği yönet" A. fg=rgb(199, 150, 83) bg=rgb(12,67,60)
+dark/zumrut @390: overflow=0 errs=0 ext=0 texts=216 minRatio=2.38 below=3
+   LOW 2.65 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(199,150,83)
+   LOW 2.38 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(36,187,179)
+   LOW 4.2 fs=14.08 "Demo içeriği yönet" A. fg=rgb(199, 150, 83) bg=rgb(12,67,60)
+dark/lacivert @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=2.39 below=3
+   LOW 2.7 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(207,146,36)
+   LOW 2.39 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(135,169,223)
+   LOW 4.1 fs=14.08 "Demo içeriği yönet" A. fg=rgb(207, 146, 36) bg=rgb(31,59,108)
+dark/lacivert @390: overflow=0 errs=0 ext=0 texts=216 minRatio=2.39 below=3
+   LOW 2.7 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(207,146,36)
+   LOW 2.39 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(135,169,223)
+   LOW 4.1 fs=14.08 "Demo içeriği yönet" A. fg=rgb(207, 146, 36) bg=rgb(31,59,108)
+dark/bordo @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=2.42 below=3
+   LOW 2.66 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(201,150,43)
+   LOW 2.42 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(228,145,132)
+   LOW 4.14 fs=14.08 "Demo içeriği yönet" A. fg=rgb(201, 150, 43) bg=rgb(109,35,23)
+dark/bordo @390: overflow=0 errs=0 ext=0 texts=216 minRatio=2.42 below=3
+   LOW 2.66 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(201,150,43)
+   LOW 2.42 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(228,145,132)
+   LOW 4.14 fs=14.08 "Demo içeriği yönet" A. fg=rgb(201, 150, 43) bg=rgb(109,35,23)
+dark/sari @1440: overflow=0 errs=0 ext=0 texts=261 minRatio=1.68 below=3
+   LOW 2.69 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(229,132,98)
+   LOW 1.68 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(242,194,48)
+   LOW 4.1 fs=14.08 "Demo içeriği yönet" A. fg=rgb(229, 132, 98) bg=rgb(65,60,42)
+dark/sari @390: overflow=0 errs=0 ext=0 texts=216 minRatio=1.68 below=3
+   LOW 2.69 fs=13.12 "Sürüm 13" B. fg=rgb(255, 255, 255) bg=rgb(229,132,98)
+   LOW 1.68 fs=13.12 "Sürüm 12" B. fg=rgb(255, 255, 255) bg=rgb(242,194,48)
+   LOW 4.1 fs=14.08 "Demo içeriği yönet" A. fg=rgb(229, 132, 98) bg=rgb(65,60,42)
