@@ -14,6 +14,8 @@ export type MotionLevel = 0 | 1 | 2 | 3;
 export const LEVEL_KEY = 'ky:motion';
 /** Ofis paneli (admin) kendi anahtarını kullanır: karay tercihi panele, panel tercihi karay'a geçmez */
 export const ADMIN_LEVEL_KEY = 'ky:admin-motion';
+/** KARAYS platform konsolu da kendi anahtarını kullanır (ky:platform-motion): diğer yüzeylerin tercihi etkilenmez */
+export const PLATFORM_LEVEL_KEY = 'ky:platform-motion';
 export const MOBILE_MAX = 768;
 export const LOW_CORES = 4;
 export const DEFAULT_LEVEL: MotionLevel = 2;

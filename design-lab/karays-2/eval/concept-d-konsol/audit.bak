@@ -1,0 +1,36 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/tmp/claude-0/-home-user/48e43739-6317-5eed-b749-e96e3ba27b05/scratchpad/refocus/elvankent-gayrimenkul/package.json');
+const { chromium } = require('playwright');
+const R='file:///tmp/claude-0/-home-user/48e43739-6317-5eed-b749-e96e3ba27b05/scratchpad/ui2/design-lab/karays-2/concept-d-konsol/';
+const OUT='/tmp/claude-0/-home-user/48e43739-6317-5eed-b749-e96e3ba27b05/scratchpad/ui2/design-lab/karays-2/eval/concept-d-konsol/';
+const pages=['konsol','organizasyonlar','organizasyon-detay','talepler','kayitlar'];
+const fn=()=>{const parse=s=>{const m=s.match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);return {r:p[0],g:p[1],b:p[2],a:p[3]??1}};
+const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};
+const over=(f,bg)=>({r:f.r*f.a+bg.r*(1-f.a),g:f.g*f.a+bg.g*(1-f.a),b:f.b*f.a+bg.b*(1-f.a),a:1});
+const bgOf=el=>{const st=[];let e=el;while(e){const cs=getComputedStyle(e);const c=parse(cs.backgroundColor);if(c&&c.a>0)st.push(c);if(c&&c.a>=1)break;e=e.parentElement}let base=parse(getComputedStyle(document.body).backgroundColor)||{r:255,g:255,b:255,a:1};if(base.a<1)base={r:255,g:255,b:255,a:1};for(let i=st.length-1;i>=0;i--)base=over(st[i],base);return base};
+const res=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+while(n=w.nextNode()){const t=n.textContent.trim();if(!t)continue;const el=n.parentElement;if(!el||el.closest('script,style'))continue;const cs=getComputedStyle(el);const r=el.getBoundingClientRect();if(r.width<1||r.height<1)continue;
+let hid=false,e=el,op=1;while(e){const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden'||e.hidden){hid=true;break}op*=+c.opacity;e=e.parentElement}if(hid||op<.05)continue;
+if(el.closest('.sr,.sr-only'))continue;
+const bg=bgOf(el);let fg=parse(cs.color);fg=over({...fg,a:fg.a*op},bg);const L1=lum(fg),L2=lum(bg);const ra=(Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05);
+const fs=parseFloat(cs.fontSize),bold=+cs.fontWeight>=700;const large=fs>=24||(fs>=18.66&&bold);
+res.push({t:t.slice(0,30),ra:+ra.toFixed(2),fs,large,dis:!!el.closest(':disabled,[aria-disabled=true]'),tag:el.tagName,cls:String(el.className.baseVal??el.className).slice(0,18),aria:!!el.closest('[aria-hidden=true]')})}
+return res};
+const b=await chromium.launch();const lines=[];let tot=0,fails=0,n=0;
+for(const pg of pages)for(const th of ['light','dark'])for(const w of [1440,390])
+ for(const mode of (w===1440?['tek','coklu']:['tek']))for(const st of (w===1440?['normal','yukleniyor','hata','bos']:['normal'])){
+  const ctx=await b.newContext({viewport:{width:w,height:w<768?844:900},reducedMotion:'reduce'});
+  await ctx.addInitScript(([t,m])=>{try{localStorage.setItem('karays-theme',t);localStorage.setItem('karays-konsol-data',m==='coklu'?'multi':'single')}catch(e){}},[th,mode]);
+  const p=await ctx.newPage();const errs=[],ext=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>{const u=r.url();if(!u.startsWith('file:')&&!u.startsWith('data:'))ext.push(u)});
+  await p.goto(R+pg+'.html');await p.waitForTimeout(500);
+  const sb=await p.$(`[data-set-state="${st==='bos'?'empty':st==='yukleniyor'?'loading':st==='hata'?'error':'normal'}"]`);
+  if(st!=='normal'&&sb){await sb.click({force:true})}
+  await p.waitForTimeout(st==='yukleniyor'?300:1200);
+  const ov=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  const d=await p.evaluate(`(${fn.toString()})()`);n++;tot+=d.length;
+  const bad=d.filter(x=>!x.dis&&x.ra<(x.large?3:4.5));fails+=bad.length;
+  if(ov>0||errs.length||ext.length||bad.length)lines.push(`${pg} ${th} @${w} ${mode} ${st}: ov=${ov} errs=${errs.join('/')} ext=${ext.length} low=${bad.length} `+bad.slice(0,4).map(x=>`[${x.ra} ${x.fs}px "${x.t}" ${x.tag}.${x.cls}]`).join(' '));
+  if((w===1440||w===390)&&mode==='tek'&&(st==='normal'||st==='hata')){await p.screenshot({path:OUT+`${pg}-${th}-${st}-${w}.png`,fullPage:w===390&&st==='normal'})}
+  if(st==='bos'&&w===1440&&th==='light'&&mode==='tek')await p.screenshot({path:OUT+`${pg}-bos-1440.png`});
+  await ctx.close()}
+lines.push(`LOADS=${n} text=${tot} fails=${fails}`);console.log(lines.join('\n'));await b.close();

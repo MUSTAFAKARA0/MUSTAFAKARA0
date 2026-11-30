@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { Suspense } from 'react';
 import Link from '@/components/common/intent-link';
-import { Building2, HardDrive, Home, Inbox, Plus, Users } from 'lucide-react';
-import { AdminPageHeader, Panel, StatCard } from '@/components/panel/ui';
+import { Plus } from 'lucide-react';
+import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { OfficeMap } from '@/components/platform/office-map';
+import { KonsolSkeleton } from '@/components/platform/konsol-skeleton';
 import { OrgTable } from '@/components/platform/org-table';
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatNumber } from '@/lib/format';
@@ -12,12 +14,33 @@ import { listAuditLogs } from '@/modules/audit/queries';
 import { AuditList } from '@/components/panel/audit-list';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
-import emblem from '@/platform/branding/assets/karays-amblem.webp';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Genel bakış' };
 
-export default async function PlatformOverviewPage() {
+export default function PlatformOverviewPage() {
+  return (
+    <>
+      <AdminPageHeader
+        title="Genel bakış"
+        description={`${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product} — müşteri ofisleri, web siteleri, kullanım ve abonelik durumu.`}
+        actions={
+          <Button asChild>
+            <Link href="/platform/organizasyonlar/yeni">
+              <Plus /> Yeni organizasyon
+            </Link>
+          </Button>
+        }
+      />
+      {/* Veri gelene kadar KARAYS iskeleti (route düzeyinde loading.tsx yok, AT-08) */}
+      <Suspense fallback={<KonsolSkeleton />}>
+        <OverviewBody />
+      </Suspense>
+    </>
+  );
+}
+
+async function OverviewBody() {
   const session = await requireSuperAdminPage();
   const [orgs, plans, { data: users }, { data: sitesData }, leadsRes, logs] = await Promise.all([
     listCustomers(session),
@@ -39,6 +62,13 @@ export default async function PlatformOverviewPage() {
   const userCount = users?.length ?? 0;
   const m = customerMetrics(orgs);
   const planNames = new Map(plans.map((p) => [p.id, p.name]));
+  const rulerItems: { label: string; value: string; hint?: string; href?: string }[] = [
+    { label: 'Müşteri ofisi', value: formatNumber(orgs.length), hint: `${formatNumber(active)} aktif · ${formatNumber(orgs.length - active)} pasif`, href: '/platform/organizasyonlar' },
+    { label: 'Kullanıcı hesabı', value: userCount >= 500 ? '500+' : formatNumber(userCount), hint: `${formatNumber(sum('member_count'))} aktif üyelik`, href: '/platform/kullanicilar' },
+    { label: 'İlan', value: formatNumber(sum('property_count')), hint: `${formatNumber(sum('published_count'))} yayında` },
+    { label: 'Depolama', value: formatBytes(sum('storage_bytes')), hint: 'orijinaller + boyutlar' },
+    { label: 'Talep (30 gün)', value: formatNumber(sum('leads_30d')) },
+  ];
   const ops: { label: string; value: number; href: string; hint: string; warn?: boolean }[] = [
     { label: 'Dikkat', value: m.attention, href: '/platform/organizasyonlar?durum=attention', hint: 'süresi dolan davet, ödeme, bekleyen alan adı…', warn: m.attention > 0 },
     { label: 'Davet bekliyor', value: m.pendingInvitations, href: '/platform/organizasyonlar?durum=invited', hint: 'sahip hesabı etkinleşmedi' },
@@ -51,57 +81,19 @@ export default async function PlatformOverviewPage() {
 
   return (
     <>
-      <AdminPageHeader
-        title="Genel bakış"
-        description={`${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product} — müşteri ofisleri, web siteleri, kullanım ve abonelik durumu.`}
-        actions={
-          <Button asChild>
-            <Link href="/platform/organizasyonlar/yeni">
-              <Plus /> Yeni organizasyon
-            </Link>
-          </Button>
-        }
-      />
-      {/* Hiyerarşi: KARAY platform sahibi; emlak ofisleri müşteri (kiracı), her birinin kendi sitesi */}
-      <section aria-label="Platform yapısı" className="mb-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            {/* KARAYS amblemi (01_LOGOLAR/karays-amblem.webp, 633 × 681) */}
-            <Image src={emblem} alt="" width={37} height={40} sizes="37px" className="h-10 w-auto" />
-            <div>
-              <p className="text-[15px] font-bold text-foreground">{PLATFORM_BRAND.name}</p>
-              <p className="text-[12.5px] text-muted-foreground">Platform sahibi · {PLATFORM_BRAND.product}</p>
-            </div>
-          </div>
-          <span className="hidden text-muted-foreground sm:block" aria-hidden>
-            →
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Müşteri ofisleri ({formatNumber(orgs.length)})</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {[...orgs]
-                .sort((a, b) => a.created_at.localeCompare(b.created_at))
-                .slice(0, 8)
-                .map((o, i) => (
-                  <li key={o.id}>
-                    <Link href={`/platform/siteler/${o.id}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-[13px] font-semibold hover:border-border-strong">
-                      <span className={cn('size-2 rounded-full', o.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500')} aria-hidden />
-                      {o.name}
-                      {i === 0 && <span className="text-[11.5px] font-medium text-muted-foreground">· ilk müşteri</span>}
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Müşteri ofisi" value={formatNumber(orgs.length)} icon={Building2} tone="primary" hint={`${formatNumber(active)} aktif · ${formatNumber(orgs.length - active)} pasif`} href="/platform/organizasyonlar" />
-        <StatCard label="Kullanıcı hesabı" value={userCount >= 500 ? '500+' : formatNumber(userCount)} icon={Users} hint={`${formatNumber(sum('member_count'))} aktif üyelik`} href="/platform/kullanicilar" />
-        <StatCard label="İlan" value={formatNumber(sum('property_count'))} icon={Home} hint={`${formatNumber(sum('published_count'))} yayında`} />
-        <StatCard label="Depolama" value={formatBytes(sum('storage_bytes'))} icon={HardDrive} hint="orijinaller + boyutlar" />
-        <StatCard label="Talep (30 gün)" value={formatNumber(sum('leads_30d'))} icon={Inbox} />
-      </div>
+      <OfficeMap orgs={orgs} plans={planNames} />
+      <ul className="k-ruler" aria-label="Özet ölçüler">
+        {rulerItems.map((r) => {
+          const inner = (
+            <>
+              <span className="k-ruler__k">{r.label}</span>
+              <span className="k-ruler__v">{r.value}</span>
+              <span className="k-ruler__h">{r.hint ?? '\u00a0'}</span>
+            </>
+          );
+          return <li key={r.label}>{r.href ? <Link href={r.href}>{inner}</Link> : <div>{inner}</div>}</li>;
+        })}
+      </ul>
       <Panel className="mt-6" title="Müşteri operasyonları" description="Mevcut kayıtlardan hesaplanır: sahip hesabı, site, alan adı ve abonelik durumu">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7" data-customer-metrics>
           {ops.map((o) => (
@@ -187,7 +179,7 @@ export default async function PlatformOverviewPage() {
         </Panel>
       </div>
       <Panel className="mt-6" title="Müşteri ofisleri (organizasyonlar)" bodyClassName="p-0 sm:p-0">
-        <OrgTable orgs={orgs} plans={new Map(plans.map((p) => [p.id, p.name]))} />
+        <OrgTable orgs={orgs} plans={planNames} />
       </Panel>
     </>
   );

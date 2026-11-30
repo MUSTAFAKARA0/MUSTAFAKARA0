@@ -1,6 +1,7 @@
 import Link from '@/components/common/intent-link';
 import { TableWrap, Td, Th, Tr } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/platform/status-badge';
 import { formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
@@ -19,7 +20,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
   // Müşteri ofisleri KARAY'ın müşterileridir; en eski kayıt "İlk müşteri" olarak işaretlenir
   const firstCustomerId = [...orgs].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
   return (
-    <TableWrap caption="Müşteri ofisleri" zebra cards className="[&_table]:min-w-[1120px] max-sm:[&_table]:min-w-0">
+    <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw [&_table]:min-w-[1040px] max-sm:[&_table]:min-w-0">
       <thead role="rowgroup" className="border-b border-border bg-surface-muted/50">
         <Tr>
           <Th>Müşteri</Th>
@@ -51,7 +52,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
                 </p>
               </Td>
               <Td className={cn('max-w-64')} label="Durum">
-                <Badge variant={o.customer.tone}>{o.customer.label}</Badge>
+                <StatusBadge status={o.customer.key} label={o.customer.label} />
                 {o.customer.issues.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-[12px] text-danger">
                     {o.customer.issues.map((i) => (

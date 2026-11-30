@@ -11,7 +11,7 @@ import { VercelInsights } from '@/components/common/vercel-insights';
  *   fontClassName  <html> üzerindeki yazı tipi değişken sınıfları (tokenlar :root'ta çözülür)
  *   demoNotice     demo ortamı şeridi (KARAY sayfasında yok: örnek veri içermez)
  *   appToaster     yalnızca panel (admin/platform) yüzeylerinde AppToaster; diğer yüzeyler önceki Toaster'ı korur
- *   surface        <html data-surface>: panel CSS'i yalnızca bu kapsamda (kiracı sitesi ve ortak ui/* görünümü değişmez)
+ *   surface        <html data-surface>: panel / platform konsolu CSS'i yalnızca kendi kapsamında (kiracı sitesi ve ortak ui/* görünümü değişmez)
  *   headScript     içerikten önce çalışan satır içi betik (ofis paneli: tema + hareket seviyesi)
  */
 export function RootDocument({
@@ -26,7 +26,7 @@ export function RootDocument({
   fontClassName?: string;
   demoNotice?: boolean;
   appToaster?: boolean;
-  surface?: 'panel';
+  surface?: 'panel' | 'platform';
   headScript?: string;
 }) {
   return (

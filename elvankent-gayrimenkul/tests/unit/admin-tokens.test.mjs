@@ -98,7 +98,7 @@ test('AT-09 AppToaster yalnızca panel kök layout larında; diğer yüzeyler es
   assert.match(root, /appToaster \? <AppToaster \/> : <Toaster position="top-center" richColors closeButton/);
   assert.match(root, /appToaster = false/);
   assert.match(read('src/app/admin/layout.tsx'), /<RootDocument [^>]*appToaster/);
-  assert.match(read('src/app/platform/layout.tsx'), /<RootDocument appToaster>/);
+  assert.match(read('src/app/platform/layout.tsx'), /<RootDocument [^>]*appToaster/); // PR-4: platform kökü artık surface ve headScript da alır (niyet aynı: AppToaster)
   for (const p of ['src/app/t/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/site-onizleme/layout.tsx']) assert.doesNotMatch(read(p), /appToaster/);
   assert.match(read('src/components/ui/toast.ts'), /ERROR_TOAST_MS = 8000/);
   assert.match(read('src/app/globals.css'), /\.app-toast\[data-rich-colors='true'\]\[data-type='error'\]/);
