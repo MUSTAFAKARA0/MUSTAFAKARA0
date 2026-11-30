@@ -94,3 +94,17 @@ sonra uygulama.
 - Kod incelemesi (`code-reviewer`): ONAY; öneriler uygulandı (KARO testi AUTH-7, test öneki çakışması, dolgu satır, nav adları).
 - Testler: birim 1380/1380, yerel tam E2E 269 geçti / 4 atlandı / 0 hata. Yeni: auth-theme (birim), auth-screens AUTH-1…7 (E2E).
 - Görüntüler: `design-lab/karays-2/eval/real-giris/` (önce/sonra; yeşil ve parlak ofis; platform; 1440/390).
+
+### 29.11.2026 · PR #18 birleştirildi (sahip) — giriş ekranları; ana dal CI yeşil
+
+### 29–30.11.2026 · UI-09b · KARAYS platform konsolu Gün Işığı — PR'a hazır
+- Prototip (concept-d-konsol): bağımsız değerlendirme 86 → 90; Tur 1'deki dürüstlük engelleri (uydurma plan/sınırlar,
+  "gerçek kayıtlar" etiketi, Önizleme'nin durum gibi gösterilmesi) giderildi; değerler seed ile doğrulandı.
+- Uygulama (`gan-generator`): `src/app/platform/konsol.css` (yalnız `html[data-surface='platform'] .konsol`), yeni kabuk (üst çubuk,
+  yan menü, telefon çekmecesi), Genel bakış: gerçek ofislerin parsel haritası + KPI cetveli (sorgular/formüller değişmedi), durum
+  rozetleri şekil + metin, tablo yapışkan başlık, hareket 0–3 (`ky:platform-motion`). Yazı tipi (Poppins) ve koyu tema bu PR'da yok.
+- Kod incelemesi (`code-reviewer`): ONAY; çekmece odak yönetimi eklendi (ilk bağlantıya odak, Tab döngüsü, içerik inert, Esc → düğme).
+- Testler: birim 1391/1391; yerel tam E2E 274 geçti / 4 atlandı / 0 hata. Yeni: platform-konsol PK-01…11 (birim), PKE-1…5 (E2E).
+  Güncellenen: AT-09 (RootDocument ek özellikleri kabul eden regex; niyet aynı).
+- Not: KARAY-29 (karays.com CLS ≤ 0,02) bir tam koşuda 390 px'te 0,025 ölçüldü; bu PR karay dosyalarına dokunmuyor, 8/8 tekrar geçti
+  (yük altında ölçüm değişkenliği; izleniyor).
