@@ -6,7 +6,7 @@
 select sira, ad, deger from (
   select 1 as sira, 'KAYDET organization_setup var mı' as ad, (to_regclass('public.organization_setup') is not null)::text as deger
   union all
-  select 2, 'KAYDET I tetikleyici sayısı', (select count(*)::text from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock') and not tgisinternal)
+  select 2, 'KAYDET I tetikleyici sayısı', (select count(*)::text from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal)
   union all
   select 3, 'KAYDET ofis sayısı', (select count(*)::text from public.organizations)
   union all

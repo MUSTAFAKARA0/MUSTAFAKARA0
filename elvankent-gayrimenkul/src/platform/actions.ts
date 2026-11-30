@@ -94,7 +94,7 @@ const DB_MESSAGES: Record<string, string> = {
   setup_not_required: 'Bu ofis için açık bir kurulum yok.',
   family_required: 'Devam etmek için bir tasarım seçin.',
   invalid_setup_step: 'Geçersiz kurulum adımı.',
-  design_locked: 'Tasarım ailesi ve tema ilk kurulumda seçildi; değiştirmek için KARAYS ile iletişime geçin.',
+  design_locked: 'Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.',
 };
 
 export function mapDbError(error: DbErrorLike): string {

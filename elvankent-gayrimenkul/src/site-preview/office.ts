@@ -11,6 +11,7 @@ import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant, type Tenant } from '@/platform/tenant/tenant';
 import { publishedSiteView, type SiteView } from '@/site-config/load';
 import { parseSiteConfig } from '@/site-config/schema';
+import { isPaletteAllowedForFamily } from '@/modules/onboarding/palette-options';
 import { compileDesign } from '@/site-factory/compile';
 import { findDesignFamily } from '@/site-factory/families';
 import type { PreviewContent } from '@/site-preview/render';
@@ -39,7 +40,7 @@ export interface OfficePreview {
   content: PreviewContent;
 }
 
-export async function loadOfficePreview(familyId: unknown, surface: PreviewSurface): Promise<OfficePreview> {
+export async function loadOfficePreview(familyId: unknown, surface: PreviewSurface, paletteId?: unknown): Promise<OfficePreview> {
   const ctx = await requirePagePermission('settings.manage');
   const family = typeof familyId === 'string' ? findDesignFamily(familyId) : null;
   if (!family) notFound();
@@ -52,7 +53,9 @@ export async function loadOfficePreview(familyId: unknown, surface: PreviewSurfa
 
   // Uygulandığında yayına çıkacak yapılandırmanın AYNISI (applyOfficeDesign ile aynı derleme)
   const current = parseSiteConfig(site.data?.published ?? tenant.site.published);
-  const config = parseSiteConfig({ ...current, ...compileDesign(family, current) });
+  // Kurulum önizlemesi: palet beyaz listede ve aileye uygun olmalı (aksi halde ailenin kendi paleti)
+  const palette = typeof paletteId === 'string' && isPaletteAllowedForFamily(paletteId, family.palette) ? paletteId : undefined;
+  const config = parseSiteConfig({ ...current, ...compileDesign(family, current, palette) });
   const view: SiteView = { ...publishedSiteView(tenant), config, style: resolveStyle(config), status: 'active', maintenanceMessage: null, preview: true };
 
   const [posts, regionPages] = await Promise.all([getPublishedPosts(tenant.id, 3), getRegionPages(tenant.id)]);

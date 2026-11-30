@@ -18,6 +18,9 @@ begin
   if exists (select 1 from pg_trigger where tgname = 'site_configs_design_lock' and tgrelid = to_regclass('public.site_configs') and not tgisinternal) then
     drop trigger if exists site_configs_design_lock on public.site_configs;
   end if;
+  if exists (select 1 from pg_trigger where tgname = 'organization_settings_color_lock' and tgrelid = to_regclass('public.organization_settings') and not tgisinternal) then
+    drop trigger if exists organization_settings_color_lock on public.organization_settings;
+  end if;
   if exists (select 1 from pg_trigger where tgname = 'organization_setup_init' and tgrelid = to_regclass('public.organizations') and not tgisinternal) then
     drop trigger if exists organization_setup_init on public.organizations;
   end if;
@@ -26,6 +29,7 @@ $tetik$;
 drop function if exists public.platform_reopen_org_setup(uuid, text);
 drop function if exists public.org_setup_complete(uuid, text, jsonb);
 drop function if exists public.org_setup_progress(uuid, integer, text);
+drop function if exists public.organization_settings_color_lock();
 drop function if exists public.site_configs_design_lock();
 drop function if exists public.organization_setup_init();
 drop table if exists public.organization_setup;
@@ -34,7 +38,7 @@ notify pgrst, 'reload schema';
 do $kontrol$
 begin
   if to_regclass('public.organization_setup') is not null
-     or exists (select 1 from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock') and not tgisinternal)
+     or exists (select 1 from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal)
      or to_regprocedure('public.org_setup_complete(uuid,text,jsonb)') is not null then
     raise exception 'KONTROL: I nesneleri kaldı; işlem geri alınıyor';
   end if;

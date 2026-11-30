@@ -368,7 +368,7 @@ export default async function KarayPage() {
               ))}
             </div>
             <p className="ky-faq__more">
-              Başka bir sorunuz mu var? <Link href="/karay#bilgi">Bize yazın</Link>
+              Başka bir sorunuz mu var? <Link href="/karay#bilgi" prefetch={false}>Bize yazın</Link>
             </p>
           </div>
         </div>

@@ -60,7 +60,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
           <ul>
             {KARAY_LEGAL.map((l) => (
               <li key={l.slug}>
-                <Link href={`/karay/yasal/${l.slug}`}>{l.title}</Link>
+                <Link href={`/karay/yasal/${l.slug}`} prefetch={false}>{l.title}</Link>
               </li>
             ))}
             <li>

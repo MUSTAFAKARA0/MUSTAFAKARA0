@@ -114,10 +114,13 @@ export function BrandForm({
   initial,
   pendingFields,
   groups = ALL_GROUPS,
+  colorsLocked = false,
 }: {
   initial: Values;
   pendingFields: string[];
   groups?: readonly BrandGroup[];
+  /** Kurulumda seçilen renkler kilitli (ofis paneli, kurulum sonrası): ana / vurgu rengi salt okunur */
+  colorsLocked?: boolean;
 }) {
   const { saveBrand } = useSiteEditor();
   const router = useRouter();
@@ -134,6 +137,11 @@ export function BrandForm({
           title="Marka renkleri"
           description={'Renkler sekmesinde kaynak "Ofisin marka renkleri" seçiliyse site bu iki renkten türetilir (düğmeler, bağlantılar, vurgular). Okunabilirlik için kontrast otomatik düzeltilir.'}
         >
+          {colorsLocked && (
+            <p data-testid="colors-locked" className="mb-4 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[13px] font-medium text-foreground">
+              Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             {(
               [
@@ -145,6 +153,7 @@ export function BrandForm({
                 <ColorInput
                   label={label}
                   value={values[key]}
+                  locked={colorsLocked}
                   onChange={(v) => setValues((x) => ({ ...x, [key]: v }))}
                 />
                 {pendingFields.includes(key) && <PendingMark on />}

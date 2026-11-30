@@ -51,14 +51,14 @@ select sira, kontrol, deger, durum from (
          case when to_regclass('public.organization_setup') is null then 'TAMAM (henüz yok; 05 sonrası da yok olmalı)'
               else 'BİLGİ: zaten var; 03 eksikleri kurar, var olan satırlara dokunmaz (zararsız)' end
   union all
-  select 6, 'I tetikleyicileri (organization_setup_init, site_configs_design_lock)  [KAYDET]',
-         (select count(*)::text from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock') and not tgisinternal),
-         case when (select count(*) from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock') and not tgisinternal) in (0, 2)
+  select 6, 'I tetikleyicileri (organization_setup_init, site_configs_design_lock, organization_settings_color_lock)  [KAYDET]',
+         (select count(*)::text from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal),
+         case when (select count(*) from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal) in (0, 3)
               then 'BİLGİ: 05 sonrası 0 olmalı' else 'DUR: beklenmeyen sayı' end
   union all
   select 7, 'organizations ve site_configs üzerindeki tetikleyici sayısı (I dışı)  [KAYDET]',
          (select count(*)::text from pg_trigger where tgrelid in (to_regclass('public.organizations'), to_regclass('public.site_configs'))
-             and not tgisinternal and tgname not in ('organization_setup_init', 'site_configs_design_lock')),
+             and not tgisinternal and tgname not in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock')),
          'BİLGİ: 05 sonrası aynı olmalı'
   union all
   select 8, 'Ofis sayısı (yalnızca sayı; 03 hepsini "kurulum tamamlandı, eski ofis" olarak işaretler)',

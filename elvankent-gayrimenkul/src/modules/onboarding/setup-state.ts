@@ -5,7 +5,8 @@
  * Durum veritabanındadır (organization_setup); tarayıcı belleği kullanılmaz. Kurallar:
  *   • Satır yok (migration uygulanmamış ya da konsol dışı açılmış ofis) → eski davranış: akış yok, kilit yok
  *   • setup_completed + origin 'legacy' (migration'dan önce var olan ofis) → akış yok, kilit yok
- *   • setup_completed + origin 'onboarding' → akış yok, tasarım ailesi / tema ofis için KİLİTLİ
+ *   • setup_completed + origin 'onboarding' → akış yok, tasarım ailesi / tema / palet (renkler) / yazı tipi / ana-vurgu marka
+ *     rengi ofis için KİLİTLİ (logo, favicon, ad, slogan, iletişim, metinler, menü, SEO serbest)
  *   • diğer durumlar → settings.manage yetkili kullanıcı /admin/kurulum'a yönlenir
  */
 
@@ -16,7 +17,7 @@ export type SetupOrigin = 'legacy' | 'onboarding';
 export interface OrgSetup {
   state: SetupState;
   origin: SetupOrigin;
-  /** Kalınan adım (0–4): devam edildiğinde buradan açılır */
+  /** Kalınan adım (0–5): devam edildiğinde buradan açılır */
   step: number;
   /** Aday ya da kurulumda seçilmiş aile */
   selectedFamily: string | null;
@@ -29,12 +30,15 @@ export const SETUP_STEPS = [
   { key: 'welcome', label: 'Hoş geldiniz' },
   { key: 'office', label: 'Ofis bilgileri' },
   { key: 'design', label: 'Tasarım' },
+  { key: 'palette', label: 'Palet' },
   { key: 'preview', label: 'Önizleme' },
   { key: 'confirm', label: 'Tamamla' },
 ] as const;
 export const LAST_SETUP_STEP = SETUP_STEPS.length - 1;
 
 const FAMILY_ID = /^[a-z0-9-]{1,40}$/;
+/** Palet kimliği (theme-engine/palettes whitelist'i sunucuda ayrıca doğrulanır) */
+export const PALETTE_ID = /^[a-z0-9-]{1,40}$/;
 
 /** Veritabanı satırını güvenle çözer; bozuk / bilinmeyen değer → null (eski davranış, kimse akışa zorlanmaz) */
 export function parseOrgSetup(raw: unknown): OrgSetup | null {
@@ -71,14 +75,15 @@ export function designLocked(setup: OrgSetup | null): boolean {
 }
 
 /**
- * Kilit kapsamı (veritabanındaki site_configs_design_lock ile AYNI): yalnız tema (theme) ve tasarım ailesi
- * (style.origin.family). Renkler, yazı tipi, bileşen stilleri (style'ın diğer anahtarları), marka, metinler, menü vb. serbest.
+ * Kilit kapsamı (veritabanındaki site_configs_design_lock ile AYNI): tema (theme), tasarım ailesi (style.origin.family),
+ * palet (colors), yazı tipi (typography) ve ana / vurgu marka rengi (brand.primary_color, brand.accent_color).
+ * Serbest kalanlar: logo, favicon, ofis adı, slogan, iletişim, metinler, menü, SEO, bileşen stilleri (style'ın diğer anahtarları).
  */
-export const LOCKED_DESIGN_KEYS = ['theme', 'style.origin.family'] as const;
+export const LOCKED_DESIGN_KEYS = ['theme', 'style.origin.family', 'colors', 'typography', 'brand.primary_color', 'brand.accent_color'] as const;
 
 /** Bölüm yazımı kilitli değeri değiştirebilecek mi (yalnız bu bölümlerde mevcut değer okunur) */
 export function sectionTouchesLockedKeys(section: string): boolean {
-  return section === 'theme' || section === 'style';
+  return section === 'theme' || section === 'style' || section === 'colors' || section === 'typography';
 }
 
 export interface LockedDesignValues {
@@ -86,6 +91,45 @@ export interface LockedDesignValues {
   publishedTheme: string | null;
   draftFamily: string | null;
   publishedFamily: string | null;
+  /** colors / typography bölümleri (ham jsonb; yok = null) */
+  draftColors?: unknown;
+  publishedColors?: unknown;
+  draftTypography?: unknown;
+  publishedTypography?: unknown;
+}
+
+/** Anahtar sırasından bağımsız, undefined = null karşılaştırma anahtarı */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v as object)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(v === undefined ? null : v);
+}
+
+/** Yazılan değer mevcut taslak ya da yayın değerinden biri mi (yayınla / taslağı geri al serbest) */
+function isKnownValue(value: unknown, draft: unknown, published: unknown): boolean {
+  const c = canonical(value);
+  return c === canonical(draft) || c === canonical(published);
+}
+
+/**
+ * Marka ana / vurgu rengi bu değere çevrilir mi: değer canlı (organization_settings) ya da bekleyen taslak
+ * değerinden biriyse değişiklik değildir (form aynı değerleri geri gönderir). Renk karşılaştırması harf büyüklüğünden bağımsız.
+ */
+export function isLockedBrandColorChange(
+  input: { primary_color?: string | null; accent_color?: string | null },
+  current: { livePrimary: string | null; liveAccent: string | null; draftPrimary?: string | null; draftAccent?: string | null },
+): boolean {
+  const same = (value: string | null | undefined, live: string | null, draft: string | null | undefined) => {
+    if (value === undefined) return true; // alan gönderilmedi: değişmez
+    const v = (value ?? '').toLowerCase();
+    return v === (live ?? '').toLowerCase() || (draft != null && v === draft.toLowerCase());
+  };
+  return !same(input.primary_color, current.livePrimary, current.draftPrimary) || !same(input.accent_color, current.liveAccent, current.draftAccent);
 }
 
 function familyOf(style: unknown): string | null {
@@ -107,17 +151,24 @@ export function isLockedDesignChange(section: string, value: unknown, current: L
     const family = familyOf(value);
     return family !== current.draftFamily && family !== current.publishedFamily;
   }
+  if (section === 'colors') return !isKnownValue(value, current.draftColors, current.publishedColors);
+  if (section === 'typography') return !isKnownValue(value, current.draftTypography, current.publishedTypography);
   return false;
 }
 
-/** Akışın açılacağı adım: kaydedilmiş adım; tasarım adımı ve sonrası aday aile yoksa tasarım adımına döner */
+/**
+ * Akışın açılacağı adım: kaydedilmiş adım; aday aile yoksa tasarım adımına döner. Palet sunucuda ADAY olarak saklanmaz
+ * (yalnız onayda yazılır): palet adımından sonra kalınmışsa akış palet adımında açılır, palet yeniden onaylanır.
+ */
 export function resumeStep(setup: OrgSetup): number {
-  if (setup.step > 2 && !setup.selectedFamily) return 2;
-  return setup.step;
+  if (setup.step > DESIGN_STEP && !setup.selectedFamily) return DESIGN_STEP;
+  return Math.min(setup.step, PALETTE_STEP);
 }
 
 /** Tasarım adımının numarası (SETUP_STEPS içinde 'design') */
 export const DESIGN_STEP = SETUP_STEPS.findIndex((s) => s.key === 'design');
+/** Palet adımının numarası (tasarımdan hemen sonra) */
+export const PALETTE_STEP = SETUP_STEPS.findIndex((s) => s.key === 'palette');
 
 /**
  * Sunucuya "seçim" olarak yazılacak aile. Ekranda önceden işaretli gelen aile (ofisin mevcut / varsayılan tasarımı) bir

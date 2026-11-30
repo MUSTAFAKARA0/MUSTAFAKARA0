@@ -551,12 +551,20 @@
   "leadNotificationRecipients",
   "notifyNewLead"
  ],
+ "src/modules/onboarding/palette-options.ts": [
+  "PaletteOption",
+  "defaultPaletteFor",
+  "isPaletteAllowedForFamily",
+  "paletteOptionsFor"
+ ],
  "src/modules/onboarding/setup-state.ts": [
   "DESIGN_STEP",
   "LAST_SETUP_STEP",
   "LOCKED_DESIGN_KEYS",
   "LockedDesignValues",
   "OrgSetup",
+  "PALETTE_ID",
+  "PALETTE_STEP",
   "SETUP_STATES",
   "SETUP_STATE_LABELS",
   "SETUP_STEPS",
@@ -565,6 +573,7 @@
   "designLocked",
   "familyToRecord",
   "initialFamily",
+  "isLockedBrandColorChange",
   "isLockedDesignChange",
   "parseOrgSetup",
   "resumeStep",

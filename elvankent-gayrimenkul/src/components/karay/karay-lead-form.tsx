@@ -143,7 +143,7 @@ export function KarayLeadForm() {
           {/* Aydınlatma (bilgilendirme) onayıdır, açık rıza değildir: veriler talebin yanıtlanması için KVKK m.5/2 kapsamında işlenir; rıza/onay dili kullanılmaz. */}
           <span>
             Talebimin yanıtlanması amacıyla kişisel verilerimin işlenmesine ilişkin{' '}
-            <Link href="/karay/yasal/kvkk" target="_blank">
+            <Link href="/karay/yasal/kvkk" target="_blank" prefetch={false}>
               Aydınlatma Metni
             </Link>
             &apos;ni okudum.

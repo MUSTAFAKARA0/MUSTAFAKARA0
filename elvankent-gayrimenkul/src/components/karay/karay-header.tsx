@@ -78,7 +78,7 @@ export function KarayHeader() {
     <>
       <header className="ky-hd">
         <div className="ky-wrap ky-hd__in">
-          <Link href="/karay" className="ky-logo" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
+          <Link href="/karay" prefetch={false} className="ky-logo" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
             <PlatformWordmark height={32} />
           </Link>
           <nav className="ky-nav" aria-label={`${PLATFORM_BRAND.name} menüsü`}>

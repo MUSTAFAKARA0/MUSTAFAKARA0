@@ -12,14 +12,16 @@ import { expect, test, type Browser, type BrowserContext, type Page, type Reques
  *        bekler; KARAY ofisin seçebileceği aileleri daraltır (mevcut Site › Tema izin ekranı)
  *  PO-2  Aynı açılış tekrar gönderilirse ikinci davet / e-posta yok; konsolda "Daveti tekrar gönder" çalışır
  *  PO-3  Aktivasyon → ilk giriş /admin/kurulum; /admin de oraya yönlenir; yalnız izinli aileler (diğerleri HTML'de yok);
- *        seçim sunucuya kaydedilir, oturum kapanınca kalınan adımdan devam; masaüstü + telefon önizlemesi gerçek çerçevede
- *  PO-4  390 px: kurulum akışının her adımı yatay taşmaz
- *  PO-5  Onay: seçim DOĞRU ofise yazılır (yayın yapılandırması + önizleme), site ziyaretçiye kapalı kalır (taslak);
- *        aynı sunucu işleminin tekrarı reddedilir (setup_completed), yapılandırma değişmez
+ *        seçim sunucuya kaydedilir, oturum kapanınca kalınan adımdan devam (palet adımında yeniden onaylanır); Palet adımı:
+ *        aileye uygun paletler, site + panel + giriş önizlemesi, ok tuşlarıyla seçim; masaüstü + telefon önizlemesi gerçek çerçevede
+ *  PO-4  390 px: kurulum akışının her adımı (Palet dahil) yatay taşmaz
+ *  PO-5  Onay: seçim (aile + palet) DOĞRU ofise yazılır (yayın yapılandırması + önizleme + marka rengi), site ziyaretçiye kapalı
+ *        kalır (taslak); aynı sunucu işleminin tekrarı reddedilir (setup_completed), yapılandırma değişmez
  *  PO-6  Sonraki girişte kurulum yok; eski kurulum adresi /admin'e döner; Tasarım sekmesi menüde yok, adres kilit
  *        bildirimi gösterir, aile önizlemesi kapalı
- *  PO-7  Kilit dışı düzenlemeler çalışır: şirket bilgisi (slogan), header, yayınla; tasarım değişmez
- *  PO-8  KARAY seçimi yeniden açar (denetim kaydı) → sahip tasarım adımına döner, başka aile seçer → yayında
+ *  PO-7  Kilit dışı düzenlemeler çalışır: şirket bilgisi (slogan, ofis adı), logo, header, yayınla; tasarım ve RENKLER değişmez:
+ *        renk alanları salt okunur + "KARAYS ile iletişime geçin" notu; salt okunurluk kaldırılıp zorlansa da sunucu reddeder
+ *  PO-8  KARAY seçimi yeniden açar (denetim kaydı) → sahip tasarım adımına döner, başka aile VE palet seçer → yayında
  *  PO-9  E-posta sağlayıcısı hata verirse ofis açılmış kalır, konsol uyarır (data-status="failed"); "Davet gönder" ile
  *        yeniden gönderim çalışır ve tek e-posta gider
  */
@@ -136,7 +138,7 @@ const overflow = (page: Page) => page.evaluate(() => document.documentElement.sc
 const setupRow = async () => (await service!.from('organization_setup').select('state, origin, step, selected_family').eq('organization_id', S.orgId!).single()).data!;
 const siteRow = async () =>
   (await service!.from('site_configs').select('published, draft, published_version, site_status').eq('organization_id', S.orgId!).single()).data as {
-    published: { theme?: string; style?: { origin?: { family?: string } } };
+    published: { theme?: string; colors?: { preset?: string }; style?: { origin?: { family?: string } } };
     draft: { theme?: string };
     published_version: number;
     site_status: string;
@@ -264,15 +266,36 @@ test('PO-3: aktivasyon → ilk giriş kurulum akışı; yalnız izinli aileler; 
   }
   await page.getByRole('radio', { name: 'Sinematik Vitrin' }).click();
   await expect(page.getByRole('radio', { name: 'Sinematik Vitrin' })).toHaveAttribute('aria-checked', 'true');
-  await next(page, 'preview');
+  await next(page, 'palette');
   expect(await setupRow()).toMatchObject({ state: 'theme_selected', step: 3, selected_family: 'sinematik-vitrin' });
+
+  // Palet adımı: yalnız aileye uygun (açık) paletler; ailenin kendi paleti ilk ve seçili; site + panel + giriş önizlemesi
+  const palettes = page.getByRole('radiogroup', { name: 'Renk paletleri' }).getByRole('radio');
+  expect(await palettes.count()).toBeGreaterThan(3);
+  await expect(palettes.first()).toHaveAttribute('data-palette', 'premium-gold');
+  await expect(palettes.first()).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-palette="midnight-brass"]')).toHaveCount(0);
+  for (const id of ['setup-palette-site', 'setup-palette-panel', 'setup-palette-auth']) await expect(page.getByTestId(id)).toBeVisible();
+  // 44 px dokunma hedefi ve klavye (ok tuşları seçimi taşır)
+  expect((await palettes.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await palettes.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(palettes.nth(1)).toHaveAttribute('aria-checked', 'true');
+  await expect(palettes.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(palettes.first()).toHaveAttribute('aria-checked', 'true');
+  // Palet seçimi sunucuya ADAY olarak yazılmaz (yalnız onayda); adım ilerleyince aile kayıtlıdır
+  await next(page, 'preview');
+  expect(await setupRow()).toMatchObject({ state: 'theme_selected', step: 4, selected_family: 'sinematik-vitrin' });
   await ctx.close();
 
   // Oturum kapanır; yeniden girişte kalınan adımdan ve seçimle devam (sunucu kaydı, tarayıcı belleği değil)
   const ctx2 = await freshContext(browser);
   const p2 = await ctx2.newPage();
   await loginOffice(p2, '/admin/kurulum');
-  await expect(flow(p2)).toHaveAttribute('data-step', 'preview');
+  // Palet sunucuda saklanmaz: önizleme sonrasında kalınmışsa akış palet adımında açılır ve palet yeniden onaylanır
+  await expect(flow(p2)).toHaveAttribute('data-step', 'palette');
+  await next(p2, 'preview');
   // Gerçek önizleme çerçevesi (Site yönetimi › Tasarım önizlemesiyle aynı): masaüstü ve telefon
   const preview = p2.getByTestId('setup-preview');
   await expect(preview).toHaveAttribute('data-device', 'masaustu');
@@ -283,8 +306,11 @@ test('PO-3: aktivasyon → ilk giriş kurulum akışı; yalnız izinli aileler; 
   await expect(p2.frameLocator('[data-testid="setup-preview"]').locator('[data-site-preview]')).toHaveAttribute('data-preview-family', 'sinematik-vitrin', { timeout: 30_000 });
   // Geri: seçim korunur
   await p2.getByRole('button', { name: 'Geri' }).click();
+  await expect(flow(p2)).toHaveAttribute('data-step', 'palette');
+  await p2.getByRole('button', { name: 'Geri' }).click();
   await expect(flow(p2)).toHaveAttribute('data-step', 'design');
   await expect(p2.getByRole('radio', { name: 'Sinematik Vitrin' })).toHaveAttribute('aria-checked', 'true');
+  await next(p2, 'palette');
   await next(p2, 'preview');
   await ctx2.close();
 });
@@ -294,14 +320,16 @@ test('PO-4: 390 px telefonda kurulum akışı yatay taşmaz', async ({ browser }
   const ctx = await freshContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await loginOffice(page, '/admin/kurulum');
-  await expect(flow(page)).toHaveAttribute('data-step', 'preview');
+  await expect(flow(page)).toHaveAttribute('data-step', 'palette');
+  expect(await overflow(page), 'palet').toBeLessThanOrEqual(0);
+  await next(page, 'preview');
   expect(await overflow(page), 'önizleme').toBeLessThanOrEqual(0);
-  for (const step of ['design', 'office', 'welcome']) {
+  for (const step of ['palette', 'design', 'office', 'welcome']) {
     await page.getByRole('button', { name: 'Geri' }).click();
     await expect(flow(page)).toHaveAttribute('data-step', step, { timeout: 15_000 });
     expect(await overflow(page), step).toBeLessThanOrEqual(0);
   }
-  for (const step of ['office', 'design', 'preview', 'confirm']) {
+  for (const step of ['office', 'design', 'palette', 'preview', 'confirm']) {
     await next(page, step);
     expect(await overflow(page), step).toBeLessThanOrEqual(0);
   }
@@ -313,8 +341,15 @@ test('PO-5: onay seçimi doğru ofise yazar; site taslak kalır; sunucu işlemin
   const ctx = await freshContext(browser);
   const page = await ctx.newPage();
   await loginOffice(page, '/admin/kurulum');
-  await expect(flow(page)).toHaveAttribute('data-step', 'confirm');
+  // PO-4 onay adımına kadar gitti; palet yeniden onaylanır: ailenin paletinden farklı bir palet seçilir
+  await expect(flow(page)).toHaveAttribute('data-step', 'palette');
+  await page.locator('[data-palette="warm-beige"]').click();
+  await expect(page.locator('[data-palette="warm-beige"]')).toHaveAttribute('aria-checked', 'true');
+  await next(page, 'preview');
+  await expect(page.frameLocator('[data-testid="setup-preview"]').locator('[data-site-preview]')).toHaveAttribute('data-preview-family', 'sinematik-vitrin', { timeout: 30_000 });
+  await next(page, 'confirm');
   await expect(page.getByTestId('setup-summary')).toContainText('Sinematik Vitrin');
+  await expect(page.getByTestId('setup-summary')).toContainText('Sıcak Bej');
   const { data: def } = await service!.from('organizations').select('id').eq('is_default', true).single();
   const defBefore = (await service!.from('site_configs').select('published_version').eq('organization_id', def!.id).single()).data!;
   const before = await siteRow();
@@ -331,6 +366,10 @@ test('PO-5: onay seçimi doğru ofise yazar; site taslak kalır; sunucu işlemin
   expect(after.published.style?.origin?.family).toBe('sinematik-vitrin');
   expect(after.published.theme).toBe('rezidans');
   expect(after.published_version).toBe(before.published_version + 1);
+  // Seçilen palet siteye ve marka rengine (panel + giriş ekranı) aynı işlemde yazıldı
+  expect(after.published.colors?.preset).toBe('warm-beige');
+  const { data: colors } = await service!.from('organization_settings').select('primary_color, accent_color').eq('organization_id', S.orgId!).single();
+  expect(colors).toEqual({ primary_color: '#7a5634', accent_color: '#c08a52' });
   // Ziyaretçiye açma KARAY'ın teslim adımı: kurulum siteyi yayına açmaz
   expect(after.site_status).toBe('draft');
   // Başka ofis (varsayılan kiracı) etkilenmedi
@@ -341,7 +380,7 @@ test('PO-5: onay seçimi doğru ofise yazar; site taslak kalır; sunucu işlemin
 
   // Önizleme çerçevesi seçilen tasarımı gösterir
   const pv = await ctx.newPage();
-  await pv.goto('/site-onizleme/ofis?aile=sinematik-vitrin&s=ana-sayfa');
+  await pv.goto('/site-onizleme/ofis?aile=sinematik-vitrin&palet=warm-beige&s=ana-sayfa');
   await expect(pv.locator('[data-site-preview]')).toHaveAttribute('data-preview-family', 'sinematik-vitrin');
   await pv.close();
 
@@ -385,7 +424,7 @@ test('PO-6: sonraki girişte kurulum yok; eski adres döner; tasarım sekmesi ki
   await ctx.close();
 });
 
-test('PO-7: kilit dışı düzenlemeler çalışır (şirket bilgisi, header, logo, marka rengi, yayın); tasarım değişmez', async ({ browser }) => {
+test('PO-7: kilit dışı düzenlemeler çalışır (şirket bilgisi, ofis adı, header, logo, yayın); tasarım ve renkler değişmez (salt okunur; sunucu reddeder)', async ({ browser }) => {
   test.setTimeout(120_000);
   const ctx = await freshContext(browser);
   const page = await ctx.newPage();
@@ -408,7 +447,7 @@ test('PO-7: kilit dışı düzenlemeler çalışır (şirket bilgisi, header, lo
   expect(site.published.style?.origin?.family).toBe('sinematik-vitrin');
   expect(site.published.theme).toBe('rezidans');
 
-  // Kurulumdan sonra logo ve marka renkleri değiştirilebilir (mevcut ekranlar; kilit yalnız tema + tasarım ailesi)
+  // Kurulumdan sonra logo ve ofis adı değiştirilebilir; renkler kilitli (salt okunur + not; sunucu da reddeder)
   await page.goto('/admin/sirket');
   await page.locator('#branding-logo').setInputFiles({
     name: 'pilot-logo.png',
@@ -416,20 +455,33 @@ test('PO-7: kilit dışı düzenlemeler çalışır (şirket bilgisi, header, lo
     buffer: await sharp({ create: { width: 600, height: 200, channels: 4, background: { r: 26, g: 93, b: 143, alpha: 1 } } }).png().toBuffer(),
   });
   await expect(page.getByText('Logo taslağa kaydedildi', { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('colors-locked')).toContainText('Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.');
+  await expect(page.locator('#primary_color')).toHaveAttribute('readonly', '');
+  await expect(page.getByLabel('Ana renk seçici')).toBeDisabled();
+  // Salt okunurluk tarayıcıdan kaldırılıp renk zorlansa da sunucu reddeder (taslak değişmez)
+  await page.locator('#primary_color').evaluate((el) => el.removeAttribute('readonly'));
+  await page.locator('#primary_color').fill('#123456');
+  await page.getByRole('button', { name: 'Taslağa kaydet' }).click();
+  await expect(page.getByText('Tasarım ve renkler kurulumda seçildi', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await page.goto('/admin/site');
-  await page.getByLabel('Ana renk', { exact: true }).fill('#1a5d8f');
+  await expect(page.getByTestId('colors-locked')).toBeVisible();
+  await expect(page.getByLabel('Ana renk', { exact: true })).toHaveAttribute('readonly', '');
+  // Ofis adı serbest
+  await page.getByLabel('Firma adı').fill(`${NAME} Yeni`);
   await page.getByRole('button', { name: 'Taslağa kaydet' }).click();
   await expect(page.getByText('Taslağa kaydedildi', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Değişiklikleri yayınla' }).click();
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
   await expect(page.getByText(/Yayınlandı \(sürüm \d+\)/)).toBeVisible({ timeout: 20_000 });
-  const { data: brand } = await service!.from('organization_settings').select('logo_url, primary_color').eq('organization_id', S.orgId!).single();
+  const { data: brand } = await service!.from('organization_settings').select('logo_url, primary_color, accent_color, display_name').eq('organization_id', S.orgId!).single();
   expect(brand!.logo_url).toMatch(new RegExp(`^organizations/${S.orgId}/branding/logo-`));
-  expect(brand!.primary_color).toBe('#1a5d8f');
+  expect(brand!.display_name).toBe(`${NAME} Yeni`);
+  expect(brand).toMatchObject({ primary_color: '#7a5634', accent_color: '#c08a52' });
   const after = await siteRow();
   expect(after.published_version).toBe(S.version! + 2);
   expect(after.published.style?.origin?.family).toBe('sinematik-vitrin');
   expect(after.published.theme).toBe('rezidans');
+  expect(after.published.colors?.preset).toBe('warm-beige');
   await ctx.close();
 });
 
@@ -439,7 +491,7 @@ test('PO-8: KARAY seçimi yeniden açar (denetim kaydı); sahip yeniden seçer',
   await page.goto(`/platform/organizasyonlar/${S.orgId}`);
   const card = page.getByTestId('org-setup');
   await expect(card).toHaveAttribute('data-state', 'setup_completed');
-  await card.getByRole('button', { name: 'Tasarım seçimini yeniden aç' }).click();
+  await card.getByRole('button', { name: 'Tasarım ve paleti yeniden aç' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yeniden aç' }).click();
   await expect(card).toHaveAttribute('data-state', 'reopened_by_platform', { timeout: 15_000 });
   const { data: audit } = await service!.from('audit_logs').select('action, actor_id').eq('organization_id', S.orgId!).eq('action', 'site.setup_reopened');
@@ -451,12 +503,18 @@ test('PO-8: KARAY seçimi yeniden açar (denetim kaydı); sahip yeniden seçer',
   await loginOffice(owner, '/admin/kurulum');
   await expect(flow(owner)).toHaveAttribute('data-step', 'design');
   await owner.getByRole('radio', { name: 'Klasik Güven' }).click();
+  await next(owner, 'palette');
+  // Yeniden açılınca renkler de yeniden seçilir
+  await owner.locator('[data-palette="natural-estate"]').click();
   await next(owner, 'preview');
   await next(owner, 'confirm');
   await owner.getByRole('button', { name: 'Kurulumu tamamla' }).click();
   await owner.waitForURL((u) => u.pathname === '/admin', { timeout: 30_000 });
   expect(await setupRow()).toMatchObject({ state: 'setup_completed', selected_family: 'klasik-guven' });
   expect((await siteRow()).published.style?.origin?.family).toBe('klasik-guven');
+  expect((await siteRow()).published.colors?.preset).toBe('natural-estate');
+  const { data: recolored } = await service!.from('organization_settings').select('primary_color, accent_color').eq('organization_id', S.orgId!).single();
+  expect(recolored).toEqual({ primary_color: '#4f6b3a', accent_color: '#b89a64' });
   await ctx.close();
 });
 

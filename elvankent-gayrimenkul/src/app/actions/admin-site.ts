@@ -5,8 +5,9 @@ import { ActionError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission } from '@/platform/auth/session';
 import { selectableFamilies } from '@/modules/platform/design-access';
 import { getOrgSetup } from '@/site-editor/setup';
+import { DESIGN_LOCKED_MESSAGE, assertBrandColorsUnlocked } from '@/site-editor/design-lock';
 import { designLocked, isLockedDesignChange, sectionTouchesLockedKeys } from '@/modules/onboarding/setup-state';
-import type { SiteSection } from '@/site-config/schema';
+import { SECTION_SCHEMAS, type SiteSection } from '@/site-config/schema';
 import type { BrandInput } from '@/site-editor/brand-input';
 import type { SavedDraft } from '@/site-editor/types';
 import {
@@ -42,35 +43,46 @@ async function editor() {
 }
 
 /**
- * PILOT · ilk kurulumda seçilen tasarım ailesi / tema kilitlidir (bekleyen migration I). Burada anlaşılır mesajla
- * reddedilir; veritabanı (site_configs_design_lock) doğrudan RPC ile atlatılmasını ayrıca reddeder. Marka, renk,
- * metin, menü, header/footer, ana sayfa bölümleri ve SEO serbesttir.
+ * PILOT · ilk kurulumda seçilen tasarım ailesi, tema, palet (renkler), yazı tipi ve ana / vurgu marka rengi kilitlidir
+ * (bekleyen migration I). Burada anlaşılır mesajla reddedilir; veritabanı (site_configs_design_lock) doğrudan RPC ile
+ * atlatılmasını ayrıca reddeder. Logo, favicon, ad, slogan, iletişim, metinler, menü, header/footer, ana sayfa bölümleri
+ * ve SEO serbesttir. Kilitsiz (eski) ofislerde hiçbir şey değişmez.
  */
-const DESIGN_LOCKED = 'Tasarım ailesi ve tema ilk kurulumda seçildi; değiştirmek için KARAYS ile iletişime geçin.';
+const DESIGN_LOCKED = DESIGN_LOCKED_MESSAGE;
 
 async function assertDesignUnlocked(ctx: Awaited<ReturnType<typeof editor>>) {
   const { setup } = await getOrgSetup(ctx.supabase, ctx.org.id);
   if (designLocked(setup)) throw new ActionError(DESIGN_LOCKED, 'design_locked');
 }
 
-/** Kapsam veritabanıyla aynı: yalnız tema ve style.origin.family; style'ın diğer anahtarları (bileşen stilleri) serbest */
+/** Kapsam veritabanıyla aynı: tema, style.origin.family, colors, typography; style'ın diğer anahtarları (bileşen stilleri) serbest */
 async function assertSectionAllowed(ctx: Awaited<ReturnType<typeof editor>>, section: SiteSection, value: unknown) {
   if (!sectionTouchesLockedKeys(section)) return;
   const { setup } = await getOrgSetup(ctx.supabase, ctx.org.id);
   if (!designLocked(setup)) return;
   const { data } = await ctx.supabase.from('site_configs').select('draft, published').eq('organization_id', ctx.org.id).maybeSingle();
-  // Ham değerler (veritabanı tetikleyicisi de ham jsonb'yi karşılaştırır; şema varsayılanı kullanılmaz)
-  type Raw = { theme?: unknown; style?: { origin?: { family?: unknown } } } | null;
+  // Ham değerler (veritabanı tetikleyicisi de ham jsonb'yi karşılaştırır). colors / typography kayıtlı değerleri şemadan
+  // geçirilip (varsayılanlar eklenmiş) karşılaştırılır: formun aynı değeri geri göndermesi değişiklik sayılmaz.
+  type Raw = { theme?: unknown; colors?: unknown; typography?: unknown; style?: { origin?: { family?: unknown } } } | null;
   const draft = (data?.draft ?? null) as Raw;
   const published = (data?.published ?? null) as Raw;
   const str = (v: unknown) => (typeof v === 'string' ? v : null);
+  const normalized = (name: 'colors' | 'typography', raw: unknown) => {
+    const r = SECTION_SCHEMAS[name].safeParse(raw ?? {});
+    return r.success ? r.data : raw ?? null;
+  };
   const current = {
     draftTheme: str(draft?.theme),
     publishedTheme: str(published?.theme),
     draftFamily: str(draft?.style?.origin?.family),
     publishedFamily: str(published?.style?.origin?.family),
+    draftColors: normalized('colors', draft?.colors),
+    publishedColors: normalized('colors', published?.colors),
+    draftTypography: normalized('typography', draft?.typography),
+    publishedTypography: normalized('typography', published?.typography),
   };
-  if (isLockedDesignChange(section, value, current)) throw new ActionError(DESIGN_LOCKED, 'design_locked');
+  const candidate = section === 'colors' || section === 'typography' ? normalized(section, value) : value;
+  if (isLockedDesignChange(section, candidate, current)) throw new ActionError(DESIGN_LOCKED, 'design_locked');
 }
 
 /** Geri almada kilit reddi: sürüm farklı bir tasarım kullanıyor */
@@ -90,6 +102,7 @@ export async function saveOfficeSiteSection(section: SiteSection, value: unknown
 export async function updateOfficeSiteBrand(input: BrandInput, expected?: string | null): Promise<ActionResult<SavedDraft>> {
   return runAction(async () => {
     const ctx = await editor();
+    await assertBrandColorsUnlocked(ctx, input);
     const draftToken = await saveBrandDraft(ctx.supabase, ctx.org.id, input, expected);
     revalidatePath(PANEL, 'layout');
     return { draftToken };

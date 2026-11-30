@@ -14,8 +14,9 @@ import { DEFAULT_SITE_TYPE, findSiteType } from '@/site-factory/site-types';
  */
 export type CompiledDesign = CompiledManifest['design'];
 
-export function compileDesign(family: DesignFamily, current: SiteConfig): CompiledDesign {
+export function compileDesign(family: DesignFamily, current: SiteConfig, palette?: string): CompiledDesign {
   // Kayıtlı kaynak katalogda yoksa (eski/elle değiştirilmiş kayıt) varsayılan tip kullanılır
   const siteType = findSiteType(current.style.origin?.siteType ?? '')?.id ?? DEFAULT_SITE_TYPE;
-  return compileManifest({ siteType, designFamily: family.id }, current).design;
+  // Palet verilmezse ailenin paleti; verilirse compileManifest beyaz listeyi (findPalette) doğrular
+  return compileManifest({ siteType, designFamily: family.id, ...(palette ? { palette } : {}) }, current).design;
 }

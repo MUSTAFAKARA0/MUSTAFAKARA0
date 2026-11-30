@@ -36,7 +36,7 @@ export function OrgSetupCard({
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={state === 'setup_completed' ? 'success' : state ? 'warning' : 'neutral'}>{state ? SETUP_STATE_LABELS[state] : 'Kurulum kaydı yok'}</Badge>
-            {setup?.origin === 'legacy' && <span className="text-muted-foreground">(mevcut ofis — tasarım kilitli değil; yeniden açılıp tamamlanırsa kilitlenir)</span>}
+            {setup?.origin === 'legacy' && <span className="text-muted-foreground">(mevcut ofis — tasarım ve renkler kilitli değil; yeniden açılıp tamamlanırsa kilitlenir)</span>}
           </div>
           <dl className="space-y-1.5">
             <div className="flex justify-between gap-3">
@@ -74,13 +74,13 @@ export function OrgSetupCard({
               variant="outline"
               action={() => reopenOrgSetupAction(orgId)}
               confirm={{
-                title: 'Tasarım seçimi yeniden açılsın mı?',
+                title: 'Tasarım ve palet seçimi yeniden açılsın mı?',
                 description:
-                  'Ofis sahibi bir sonraki girişte kurulumun tasarım adımına yönlenir ve izinli tasarımlardan yeniden seçer. Seçim tamamlanınca tasarım ailesi ve tema kilitlenir (daha önce kilitli olmayan mevcut ofisler dahil). İşlem denetim kaydına yazılır.',
+                  'Ofis sahibi bir sonraki girişte kurulumun tasarım adımına yönlenir; izinli tasarımlardan tasarımı VE paleti (renkleri) yeniden seçer. Seçim tamamlanınca tasarım ailesi, tema, palet, yazı tipi ve ana / vurgu marka rengi yeniden kilitlenir (daha önce kilitli olmayan mevcut ofisler dahil). İşlem denetim kaydına yazılır.',
                 confirmLabel: 'Yeniden aç',
               }}
             >
-              <RotateCcw /> Tasarım seçimini yeniden aç
+              <RotateCcw /> Tasarım ve paleti yeniden aç
             </ActionButton>
           )}
         </>

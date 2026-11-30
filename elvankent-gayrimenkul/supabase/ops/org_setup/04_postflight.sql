@@ -10,10 +10,10 @@ f as (
   select p.oid, p.proname::text as ad, p.prosrc, p.prosecdef, p.proconfig from pg_proc p
    where p.oid in (to_regprocedure('public.org_setup_complete(uuid,text,jsonb)'), to_regprocedure('public.org_setup_progress(uuid,integer,text)'),
                    to_regprocedure('public.platform_reopen_org_setup(uuid,text)'), to_regprocedure('public.site_configs_design_lock()'),
-                   to_regprocedure('public.organization_setup_init()'))
+                   to_regprocedure('public.organization_setup_init()'), to_regprocedure('public.organization_settings_color_lock()'))
 ),
 rpc as (select * from f where ad in ('org_setup_complete', 'org_setup_progress', 'platform_reopen_org_setup')),
-trg as (select * from f where ad in ('site_configs_design_lock', 'organization_setup_init')),
+trg as (select * from f where ad in ('site_configs_design_lock', 'organization_setup_init', 'organization_settings_color_lock')),
 satir as (
   select x.organization_id from xmltable('/table/row' passing query_to_xml(
     case when to_regclass('public.organization_setup') is null then 'select null::uuid as organization_id where false'
@@ -44,23 +44,34 @@ select sira, kontrol, deger, durum from (
                               and pg_get_triggerdef(oid) like 'CREATE TRIGGER organization_setup_init AFTER INSERT ON public.organizations FOR EACH ROW EXECUTE FUNCTION %organization_setup_init()')
               then 'TAMAM' else 'HATA' end
   union all
-  select 5, 'Beş fonksiyon: security definer ve boş search_path',
+  select 5, 'Altı fonksiyon: security definer ve boş search_path',
          (select count(*)::text from f where prosecdef and proconfig @> array['search_path=""']),
-         case when (select count(*) from f where prosecdef and proconfig @> array['search_path=""']) = 5 then 'TAMAM' else 'HATA' end
+         case when (select count(*) from f where prosecdef and proconfig @> array['search_path=""']) = 6 then 'TAMAM' else 'HATA' end
   union all
   select 6, 'org_setup_complete() gövde özeti (md5)',
          coalesce((select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_complete'), 'yok'),
-         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_complete') = '7a742d3472f3e550b9822ecfebadf708'
+         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_complete') = 'd6511f1c4060f2ce9d976d7a1dd323ea'
               then 'TAMAM' else 'HATA: gövde bekleneni içermiyor' end
   union all
   select 7, 'site_configs_design_lock() gövde özeti (md5)',
          coalesce((select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'site_configs_design_lock'), 'yok'),
-         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'site_configs_design_lock') = '0f911d49868b165f81b0debb4cb3b867'
+         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'site_configs_design_lock') = '4bed6bca0c916862ce566b8390e0ea12'
+              then 'TAMAM' else 'HATA: gövde bekleneni içermiyor' end
+  union all
+  select 14, 'organization_settings_color_lock tetikleyici tanımı',
+         coalesce((select pg_get_triggerdef(oid) from pg_trigger where tgname = 'organization_settings_color_lock' and not tgisinternal limit 1), 'yok'),
+         case when exists (select 1 from pg_trigger where tgname = 'organization_settings_color_lock' and not tgisinternal
+                              and pg_get_triggerdef(oid) like 'CREATE TRIGGER organization_settings_color_lock BEFORE UPDATE OF primary_color, accent_color ON public.organization_settings FOR EACH ROW EXECUTE FUNCTION %organization_settings_color_lock()')
+              then 'TAMAM' else 'HATA' end
+  union all
+  select 15, 'organization_settings_color_lock() gövde özeti (md5)',
+         coalesce((select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'organization_settings_color_lock'), 'yok'),
+         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'organization_settings_color_lock') = '2216204b1b4ef6e78f630395a5d68039'
               then 'TAMAM' else 'HATA: gövde bekleneni içermiyor' end
   union all
   select 12, 'org_setup_progress() gövde özeti (md5)',
          coalesce((select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_progress'), 'yok'),
-         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_progress') = '3a7eec5f80ccb91bd03f1e30c592b8b5'
+         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from f where ad = 'org_setup_progress') = '18db782bae708deb34a8cf08ccb35674'
               then 'TAMAM' else 'HATA: gövde bekleneni içermiyor' end
   union all
   select 13, 'platform_reopen_org_setup() gövde özeti (md5)',
@@ -76,10 +87,10 @@ select sira, kontrol, deger, durum from (
                 and (select count(*) from rpc cross join pg_roles r where r.rolname = 'authenticated' and has_function_privilege(r.oid, rpc.oid, 'execute')) = 3
               then 'TAMAM' else 'HATA' end
   union all
-  select 9, 'Yetkiler: iki tetikleyici fonksiyonu anon / authenticated / service_role için kapalı',
+  select 9, 'Yetkiler: üç tetikleyici fonksiyonu anon / authenticated / service_role için kapalı',
          coalesce((select string_agg(r.rolname::text || ':' || trg.ad || '=' || has_function_privilege(r.oid, trg.oid, 'execute')::text, ' ' order by r.rolname::text, trg.ad)
                      from trg cross join pg_roles r where r.rolname in ('anon', 'authenticated', 'service_role')), 'yok'),
-         case when (select count(*) from trg) = 2
+         case when (select count(*) from trg) = 3
                 and not exists (select 1 from trg cross join pg_roles r where r.rolname in ('anon', 'authenticated', 'service_role') and has_function_privilege(r.oid, trg.oid, 'execute'))
               then 'TAMAM' else 'HATA' end
   union all
