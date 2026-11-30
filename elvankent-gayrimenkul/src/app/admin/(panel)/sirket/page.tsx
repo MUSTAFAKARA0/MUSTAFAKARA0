@@ -11,6 +11,8 @@ import { brandingUrl } from '@/modules/media/variants';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { getSiteAdmin } from '@/modules/platform/sites';
 import { requirePagePermission } from '@/platform/auth/session';
+import { designLocked } from '@/modules/onboarding/setup-state';
+import { getOrgSetup } from '@/site-editor/setup';
 import { pendingSectionLabels, SiteDraftStatus } from '@/components/admin/site-draft-status';
 
 export const metadata: Metadata = { title: 'Marka ve görünüm' };
@@ -30,6 +32,8 @@ export default async function CompanySettingsPage() {
   ]);
   const licenseNo = legal.data && 'license_no' in legal.data ? ((legal.data as { license_no: string | null }).license_no ?? '') : null;
   if (!site) notFound();
+  // PILOT · kurulumda seçilen renkler kilitli: ana / vurgu rengi salt okunur (ad, slogan, logo, iletişim serbest)
+  const colorsLocked = designLocked((await getOrgSetup(ctx.supabase, ctx.org.id)).setup);
   const s = site.brand;
   const pending = new Set(Object.keys(site.draft.brand));
   const city = taxonomy.cities.find((c) => c.latitude !== null && c.longitude !== null);
@@ -44,6 +48,7 @@ export default async function CompanySettingsPage() {
       <SiteDraftStatus site={site} labels={pendingSectionLabels(site)} />
       <CompanyForm
         draftToken={site.draftUpdatedAt}
+        colorsLocked={colorsLocked}
         initial={{
           display_name: s.display_name,
           legal_name: str(s.legal_name),

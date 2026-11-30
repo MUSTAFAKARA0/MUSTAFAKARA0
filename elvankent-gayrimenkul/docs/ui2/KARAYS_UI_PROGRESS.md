@@ -124,3 +124,14 @@ sonra uygulama.
   başlıkları, motion-reduce, filtre duyurusu, lightbox inert + 44 px, dokunmatikte 44 px düğmeler, çift katman odak halkası, ofis
   sitesinde KARAYS metni yok testi. Altın SHA kaynakları, theme-engine, notFound/redirect/loading/proxy değişmedi.
 - Kod incelemesi: ONAY (düşük bulgular PR notunda). Testler: birim 1401/1401; yerel tam E2E 279 geçti / 4 atlandı / 0 hata.
+
+### 30.11.2026 · Sahip kararları
+- Marka/tasarım seçimi yalnız **ilk kurulumda tek seferlik bağlantıyla**; sonra kapanır ve kalıcı olur (ofis panelinden sürekli değişiklik yok).
+- karays.com hızlandırma: **düzen bozulmayacak** — yalnız görünmez iyileştirmeler, önce/sonra piksel karşılaştırmasıyla.
+
+### 30.11.2026 · Tek seferlik tasarım + palet seçimi, kurulum sonrası kilit — PR'a hazır
+- Kurulum sihirbazına "Palet" adımı (site + panel + giriş önizlemesi); seçilen paletin ana/vurgu rengi marka rengi olarak da yazılır.
+- Kurulum tamamlanınca tema/aile + palet + yazı tipi + ana/vurgu rengi kilitli; logo, ad, iletişim, metinler serbest. Yeniden açma yalnız KARAYS konsolundan.
+- Sunucu aksiyonları kilitliyken reddeder; bekleyen I migration dosyasına `organization_settings_color_lock` tetikleyicisi (canlıya uygulanmadı, sahip onayı gerekir).
+- `security-reviewer`: ONAY (M1 kapatıldı). Testler: birim 1412/1412, test:rls 251/251, yerel tam E2E 279 geçti / 4 atlandı / 0 hata, runbook tekrar oynatma OK.
+- /karay: aynı sayfa ve yasal bağlantılarda `prefetch={false}` (görünüm aynı; ölçülebilir hız kazancı yok, bkz. performans raporu).

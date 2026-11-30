@@ -7,16 +7,21 @@ Yalnızca **sahip**, **yazılı onaydan sonra** çalıştırır. CI `scripts/reh
 satırı (yalnız süper yönetici oturumu, `organization_setup_init`) + sahibin kurulum fonksiyonları (`org_setup_progress`,
 `org_setup_complete` — aile zorunlu, tasarımı mevcut `site_apply_design` ile yazar) + `platform_reopen_org_setup` (yalnız
 süper yönetici, denetim kaydı `site.setup_reopened`; önceki tamamlanma bilgisi satırdan temizlenir, kayıtta kalır) +
-`site_configs_design_lock`.
+`site_configs_design_lock` + `organization_settings_color_lock` (site_rollback marka rengini doğrudan yazdığı için renk kilidinin ikinci kapısı; `organization_settings_guard` değişmez).
 
 ## Kilit kapsamı (uygulama ve veritabanı AYNI)
 
 | Kilitli (kurulum tamamlandıktan sonra, ofis kullanıcıları için) | Serbest |
 |---|---|
-| Tasarım ailesi (`style.origin.family`) | Renkler (`colors`), yazı tipi (`typography`) |
-| Temel tema paketi (`theme`) | Aynı aileyle bileşen stilleri (`style`'ın diğer anahtarları) |
-| | Marka, logo, iletişim, şirket bilgileri, sayfa metinleri, menü, header, footer, ana sayfa bölümleri, SEO |
+| Tasarım ailesi (`style.origin.family`) ve temel tema paketi (`theme`) | Logo, favicon, ofis adı, slogan |
+| Palet (`colors`) ve yazı tipi (`typography`) | İletişim, şirket bilgileri, sayfa metinleri, menü, header, footer, ana sayfa bölümleri, SEO |
+| Ana / vurgu marka rengi (taslakta `brand.primary_color`, `brand.accent_color`) | Aynı aileyle bileşen stilleri (`style`'ın diğer anahtarları) |
 | | İlanlar, CRM, kullanıcılar, alan adı |
+
+Sahip kararı (30.11.2026): ofis kurulumda paletini seçer, akış kapanır ve "hep öyle kalır". Kurulumun son adımında
+`org_setup_complete`, seçilen paletin ana / vurgu rengini aynı işlemde marka rengi olarak ofis ayarlarına yazar (site, panel
+ve giriş ekranı tek kaynaktan). Kilitten sonra renk değişikliği için KARAYS konsolundan "yeniden aç" gerekir (tasarım VE palet
+yeniden seçilir).
 
 Yayınlama ve taslağı geri alma, mevcut taslak ↔ yayın değerleri arasında olduğu için serbesttir. **Geri alma:** kurulumdan
 önceki (farklı tasarımlı) bir sürüme `site_rollback` reddedilir (`design_locked`); panel bunu "Bu sürüm farklı bir tasarım

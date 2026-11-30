@@ -27,8 +27,8 @@ export default async function Page() {
       <div className="rounded-2xl border border-border bg-surface px-5 py-4 text-[13.5px]" data-testid="design-locked">
         <p className="font-semibold">Tasarımınız ilk kurulumda seçildi{current ? `: ${current.name}` : ''}.</p>
         <p className="mt-1 text-muted-foreground">
-          Tasarım ailesi ve tema değiştirilemez; değiştirmek isterseniz KARAYS ile iletişime geçin. Logo, renkler, iletişim bilgileri, sayfa metinleri, menü,
-          header ve footer ayarlarını ilgili sekmelerden düzenlemeye devam edebilirsiniz.
+          Tasarım, palet (renkler) ve yazı tipi kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin. Logo, ofis adı, slogan, iletişim bilgileri,
+          sayfa metinleri, menü, header, footer ve SEO ayarlarını ilgili sekmelerden düzenlemeye devam edebilirsiniz.
         </p>
       </div>
     );

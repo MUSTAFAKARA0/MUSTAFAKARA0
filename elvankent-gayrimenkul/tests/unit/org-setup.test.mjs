@@ -1,9 +1,11 @@
 /**
  * PILOT · İlk kurulum ve tek seferlik tasarım seçimi (bekleyen migration I: supabase/pending/20261108000005_org_setup.sql).
  *
- *  SU-01  Durum çözümleme: bozuk / bilinmeyen satır → null (kimse akışa zorlanmaz); adım 0–4'e kırpılır; aile kimliği doğrulanır
+ *  SU-01  Durum çözümleme: bozuk / bilinmeyen satır → null (kimse akışa zorlanmaz); adım 0–5'e kırpılır; aile kimliği doğrulanır
  *  SU-02  Yönlendirme: yalnız açık kurulum + ayar yetkisi; tamamlanmış / eski ofis / satır yok → yönlendirme yok
- *  SU-03  Kilit: yalnız setup_completed + onboarding; eski (legacy) ofis ve satırsız ofis kilitlenmez; kilitli bölümler aile paketi
+ *  SU-03  Kilit: yalnız setup_completed + onboarding; eski (legacy) ofis ve satırsız ofis kilitlenmez; kilitli kapsam: tema, aile,
+ *         palet (colors), yazı tipi (typography), ana/vurgu marka rengi; logo, ad, slogan, iletişim, metin, menü, SEO serbest
+ *  SU-09  Palet adımı: aileye uygun paletler (açık ↔ koyu), beyaz liste, sunucuda doğrulama; palet marka rengi olarak yazılır
  *  SU-04  Devam: aday aile yoksa tasarım adımına döner; ön seçim yalnız izinli ailelerden
  *  SU-05  Sunucu sınırları: organizasyon oturumdan; panel düzeni yönlendirir; ofis işlemleri kilidi denetler; konsol akışı
  *  SU-06  Migration: var olan ofisler legacy+tamamlandı; definer + boş search_path; yetkiler; kilit tetikleyicisi; satır kilidi
@@ -26,7 +28,12 @@ import {
   SETUP_STATES,
   SETUP_STEPS,
   LAST_SETUP_STEP,
+  PALETTE_STEP,
+  LOCKED_DESIGN_KEYS,
+  isLockedBrandColorChange,
 } from '../../src/modules/onboarding/setup-state.ts';
+import { paletteOptionsFor, isPaletteAllowedForFamily, defaultPaletteFor } from '../../src/modules/onboarding/palette-options.ts';
+import { PALETTES, findPalette } from '../../src/theme-engine/palettes.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, 'utf8');
@@ -46,8 +53,9 @@ describe('SU-01 durum çözümleme', () => {
     assert.equal(parseOrgSetup(row({ selected_family: 'sinematik-vitrin' })).selectedFamily, 'sinematik-vitrin');
     assert.equal(parseOrgSetup(row({ origin: 'legacy' })).origin, 'legacy');
     assert.equal(parseOrgSetup(row({ origin: '?' })).origin, 'onboarding');
-    assert.equal(SETUP_STEPS.length, 5);
-    assert.deepEqual(SETUP_STEPS.map((s) => s.label), ['Hoş geldiniz', 'Ofis bilgileri', 'Tasarım', 'Önizleme', 'Tamamla']);
+    assert.equal(SETUP_STEPS.length, 6);
+    assert.equal(LAST_SETUP_STEP, 5);
+    assert.deepEqual(SETUP_STEPS.map((s) => s.label), ['Hoş geldiniz', 'Ofis bilgileri', 'Tasarım', 'Palet', 'Önizleme', 'Tamamla']);
   });
 });
 
@@ -73,29 +81,119 @@ describe('SU-03 tasarım kilidi', () => {
     assert.equal(designLocked(null), false);
     for (const state of ['setup_pending', 'theme_selection_pending', 'theme_selected', 'reopened_by_platform']) assert.equal(designLocked(parseOrgSetup(row({ state }))), false, state);
   });
-  test('kapsam veritabanıyla aynı: yalnız tema ve style.origin.family; yazı tipi, renk, bileşen stili, marka, metin serbest', () => {
-    const cur = { draftTheme: 'rezidans', publishedTheme: 'rezidans', draftFamily: 'sinematik-vitrin', publishedFamily: 'sinematik-vitrin' };
+  test('kapsam veritabanıyla aynı: tema, style.origin.family, colors, typography, ana/vurgu marka rengi; bileşen stili ve diğer bölümler serbest', () => {
+    assert.deepEqual([...LOCKED_DESIGN_KEYS], ['theme', 'style.origin.family', 'colors', 'typography', 'brand.primary_color', 'brand.accent_color']);
+    const colors = { mode: 'preset', preset: 'premium-gold', scheme: 'light' };
+    const typo = { heading: 'manrope' };
+    const cur = { draftTheme: 'rezidans', publishedTheme: 'rezidans', draftFamily: 'sinematik-vitrin', publishedFamily: 'sinematik-vitrin', draftColors: colors, publishedColors: colors, draftTypography: typo, publishedTypography: typo };
     assert.equal(isLockedDesignChange('theme', 'klasik', cur), true);
     assert.equal(isLockedDesignChange('theme', 'rezidans', cur), false);
     assert.equal(isLockedDesignChange('style', { origin: { family: 'klasik-guven' } }, cur), true);
     assert.equal(isLockedDesignChange('style', { hero: 'centered' }, cur), true, 'aile kaldırılamaz');
     assert.equal(isLockedDesignChange('style', { hero: 'centered', origin: { family: 'sinematik-vitrin' } }, cur), false);
+    // Palet ve yazı tipi: yeni değer reddedilir; aynı değer (anahtar sırası farklı olsa da) serbest
+    assert.equal(isLockedDesignChange('colors', { mode: 'preset', preset: 'corporate-navy', scheme: 'light' }, cur), true);
+    assert.equal(isLockedDesignChange('colors', { ...colors, scheme: 'dark' }, cur), true);
+    assert.equal(isLockedDesignChange('colors', { scheme: 'light', preset: 'premium-gold', mode: 'preset' }, cur), false);
+    assert.equal(isLockedDesignChange('typography', { heading: 'inter' }, cur), true);
+    assert.equal(isLockedDesignChange('typography', {}, cur), true);
+    assert.equal(isLockedDesignChange('typography', { heading: 'manrope' }, cur), false);
     // Yayınla / taslağı geri al: mevcut taslak ya da yayın değeri yazılabilir
     assert.equal(isLockedDesignChange('theme', 'klasik', { ...cur, draftTheme: 'klasik' }), false);
-    for (const s of ['typography', 'colors', 'brand', 'header', 'navigation', 'home', 'footer', 'pages', 'seo']) {
+    assert.equal(isLockedDesignChange('colors', { mode: 'brand', scheme: 'light' }, { ...cur, draftColors: { mode: 'brand', scheme: 'light' } }), false);
+    // Eksik (null) değer: yalnız null yazımı değişmez sayılır
+    assert.equal(isLockedDesignChange('colors', null, { ...cur, draftColors: null, publishedColors: null }), false);
+    assert.equal(isLockedDesignChange('colors', colors, { ...cur, draftColors: null, publishedColors: null }), true);
+    for (const s of ['brand', 'header', 'navigation', 'home', 'footer', 'pages', 'seo']) {
       assert.equal(sectionTouchesLockedKeys(s), false, s);
-      assert.equal(isLockedDesignChange(s, { theme: 'x' }, cur), false, s);
+      assert.equal(isLockedDesignChange(s, { theme: 'x', primary_color: '#000000' }, cur), false, s);
     }
-    assert.equal(sectionTouchesLockedKeys('theme'), true);
-    assert.equal(sectionTouchesLockedKeys('style'), true);
+    for (const s of ['theme', 'style', 'colors', 'typography']) assert.equal(sectionTouchesLockedKeys(s), true, s);
+  });
+  test('marka ana / vurgu rengi: canlı ya da bekleyen taslak değeri değişiklik değildir; yeni renk kilitli; logo / ad serbest', () => {
+    const cur = { livePrimary: '#0e4d45', liveAccent: '#b5813a', draftPrimary: null, draftAccent: null };
+    assert.equal(isLockedBrandColorChange({ primary_color: '#0e4d45', accent_color: '#b5813a' }, cur), false);
+    assert.equal(isLockedBrandColorChange({ primary_color: '#0E4D45', accent_color: '#B5813A' }, cur), false, 'büyük/küçük harf');
+    assert.equal(isLockedBrandColorChange({ primary_color: '#123456', accent_color: '#b5813a' }, cur), true);
+    assert.equal(isLockedBrandColorChange({ primary_color: '#0e4d45', accent_color: '#123456' }, cur), true);
+    assert.equal(isLockedBrandColorChange({ accent_color: '#b5813a' }, cur), false, 'gönderilmeyen alan değişmez');
+    assert.equal(isLockedBrandColorChange({ primary_color: '#123456', accent_color: '#b5813a' }, { ...cur, draftPrimary: '#123456' }), false, 'bekleyen taslak değeri');
+    assert.equal(isLockedBrandColorChange({ primary_color: null, accent_color: '#b5813a' }, cur), true);
+  });
+});
+
+describe('SU-09 palet adımı', () => {
+  test('aileye uygun paletler: ailenin paleti ilk; açık aileye yalnız açık, koyu aileye yalnız koyu palet', () => {
+    const light = paletteOptionsFor('premium-gold');
+    assert.equal(light[0].id, 'premium-gold');
+    assert.equal(light[0].isFamilyDefault, true);
+    assert.equal(light.filter((o) => o.isFamilyDefault).length, 1);
+    assert.ok(light.length > 3);
+    assert.ok(light.every((o) => o.scheme === 'light'));
+    assert.equal(new Set(light.map((o) => o.id)).size, light.length);
+    const dark = paletteOptionsFor('midnight-brass');
+    assert.ok(dark.length >= 2);
+    assert.ok(dark.every((o) => o.scheme === 'dark'));
+    assert.equal(dark[0].id, 'midnight-brass');
+    assert.deepEqual(paletteOptionsFor('yok'), []);
+    assert.deepEqual(paletteOptionsFor(null), []);
+    // Her seçenek beyaz listedeki gerçek paletin ana / vurgu rengini taşır (marka rengi olarak yazılan değer)
+    for (const o of [...light, ...dark]) {
+      const p = findPalette(o.id);
+      assert.ok(p, o.id);
+      assert.equal(o.primary, p.tokens.primary);
+      assert.equal(o.accent, p.tokens.accent);
+      assert.match(o.primary, /^#[0-9a-f]{6}$/);
+      assert.match(o.accent, /^#[0-9a-f]{6}$/);
+    }
+  });
+  test('sunucu doğrulaması: bilinmeyen palet ve görünüm düzeni uyuşmazlığı reddedilir; varsayılan ailenin paleti', () => {
+    assert.equal(isPaletteAllowedForFamily('corporate-navy', 'premium-gold'), true);
+    assert.equal(isPaletteAllowedForFamily('midnight-brass', 'premium-gold'), false, 'açık aileye koyu palet');
+    assert.equal(isPaletteAllowedForFamily('premium-gold', 'midnight-brass'), false, 'koyu aileye açık palet');
+    assert.equal(isPaletteAllowedForFamily('../x', 'premium-gold'), false);
+    assert.equal(isPaletteAllowedForFamily('premium-gold', 'yok'), false);
+    assert.equal(defaultPaletteFor('premium-gold'), 'premium-gold');
+    assert.equal(defaultPaletteFor('yok'), null);
+    assert.ok(PALETTES.length >= 10);
+  });
+  test('palet adımı tasarımdan hemen sonra; tamamlama sunucu işlemi paleti doğrular ve marka rengini yazar', () => {
+    assert.equal(DESIGN_STEP, 2);
+    assert.equal(PALETTE_STEP, 3);
+    const code = read('src/app/actions/setup.ts');
+    assert.match(code, /export async function finishSetup\(familyId: string \| null, paletteId\?: string \| null\)/);
+    assert.match(code, /completeSetup\(ctx\.supabase, ctx\.org\.id, family\.data, palette\.data\)/);
+    const server = read('src/site-editor/setup.ts');
+    assert.match(server, /isPaletteAllowedForFamily\(palette\.id, family\.palette\)/);
+    assert.match(server, /findPalette\(chosen\)/);
+    assert.match(server, /brand: \{ primary_color: palette\.tokens\.primary, accent_color: palette\.tokens\.accent \}/);
+    // Önizleme çerçevesi de aynı beyaz listeyi uygular
+    assert.match(read('src/site-preview/office.ts'), /isPaletteAllowedForFamily\(paletteId, family\.palette\)/);
+  });
+  test('palet adımı arayüzü: panel ve giriş tonları gerçek kuruculardan, CSS metni üretilmez; radyo grubu + klavye + 44 px', () => {
+    const ui = read('src/components/admin/setup-palette-step.tsx');
+    assert.match(ui, /buildPanelTheme\(primary, accent, 'light'\)/);
+    assert.match(ui, /buildAuthTheme\(primary, accent\)/);
+    assert.doesNotMatch(ui, /dangerouslySetInnerHTML|<style|innerHTML|cssText|setProperty/);
+    assert.match(ui, /role="radiogroup" aria-label="Renk paletleri"/);
+    assert.match(ui, /e\.key === 'ArrowRight'/);
+    assert.match(ui, /min-h-11/);
+    assert.match(ui, /motion-reduce:transition-none/);
+    const flow = read('src/components/admin/setup-flow.tsx');
+    assert.match(flow, /finishSetup\(chosen\?\.id \?\? null, paletteId\)/);
+    assert.match(flow, /palet: paletteId/);
   });
 });
 
 describe('SU-04 devam ve ön seçim', () => {
-  test('aday aile yoksa önizleme / onay adımından tasarım adımına dönülür', () => {
-    assert.equal(resumeStep(parseOrgSetup(row({ step: 3 }))), 2);
-    assert.equal(resumeStep(parseOrgSetup(row({ step: 4, selected_family: 'klasik-guven' }))), 4);
+  test('aday aile yoksa palet / önizleme / onay adımından tasarım adımına dönülür', () => {
+    for (const step of [3, 4, 5]) assert.equal(resumeStep(parseOrgSetup(row({ step }))), 2, `adım ${step}`);
     assert.equal(resumeStep(parseOrgSetup(row({ step: 1 }))), 1);
+  });
+  test('palet sunucuda aday olarak saklanmaz: palet adımından sonra kalınmışsa akış palet adımında açılır (yeniden onay)', () => {
+    assert.equal(resumeStep(parseOrgSetup(row({ step: 3, selected_family: 'klasik-guven' }))), 3);
+    for (const step of [4, 5]) assert.equal(resumeStep(parseOrgSetup(row({ step, selected_family: 'klasik-guven' }))), 3, `adım ${step}`);
+    assert.equal(resumeStep(parseOrgSetup(row({ step: 2, selected_family: 'klasik-guven' }))), 2);
   });
   test('ön seçim yalnız izinli ailelerden: aday → mevcut → ilk izinli', () => {
     const allowed = ['klasik-guven', 'sinematik-vitrin'];
@@ -112,6 +210,7 @@ describe('SU-08 varsayılan tasarım ≠ emlakçının seçimi (CI #224 PO-3)', 
     for (const step of [0, 1, 2]) assert.equal(familyToRecord(step, 'sinematik-vitrin'), null, `adım ${step}`);
     assert.equal(familyToRecord(3, 'sinematik-vitrin'), 'sinematik-vitrin');
     assert.equal(familyToRecord(4, 'klasik-guven'), 'klasik-guven');
+    assert.equal(familyToRecord(5, 'klasik-guven'), 'klasik-guven');
     assert.equal(familyToRecord(3, null), null);
   });
   test('istemci ve sunucu işlemi aynı kuralı kullanır (önceden işaretli aile tasarım adımına girerken gönderilmez)', () => {
@@ -138,7 +237,21 @@ describe('SU-05 sunucu sınırları', () => {
   test('ofis tasarım işlemleri ve sayfaları kilidi denetler; tasarım sekmesi kilitliyken menüde yok', () => {
     const actions = read('src/app/actions/admin-site.ts');
     assert.match(actions, /await assertSectionAllowed\(ctx, section, value\);/);
-    assert.match(actions, /if \(isLockedDesignChange\(section, value, current\)\) throw new ActionError\(DESIGN_LOCKED, 'design_locked'\);/);
+    assert.match(actions, /if \(isLockedDesignChange\(section, candidate, current\)\) throw new ActionError\(DESIGN_LOCKED, 'design_locked'\);/);
+    // Marka formları: ana / vurgu rengi kilitliyken reddedilir (Site › Genel ve Şirket Ayarları); ad, slogan, logo serbest
+    assert.match(actions, /export async function updateOfficeSiteBrand[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
+    assert.match(read('src/app/actions/admin-settings.ts'), /export async function saveCompanySettings[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
+    assert.match(read('src/site-editor/design-lock.ts'), /if \(!designLocked\(setup\)\) return;/);
+    assert.match(read('src/site-editor/design-lock.ts'), /Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\./);
+    // Salt okunur renk alanları + not (kilitliyken)
+    for (const f of ['src/components/admin/settings/company-form.tsx', 'src/components/site-editor/brand-form.tsx']) {
+      assert.match(read(f), /data-testid="colors-locked"/, f);
+      assert.match(read(f), /colorsLocked/, f);
+    }
+    assert.match(read('src/app/admin/(panel)/sirket/page.tsx'), /colorsLocked=\{colorsLocked\}/);
+    assert.match(read('src/app/admin/(panel)/site/page.tsx'), /colorsLocked=\{colorsLocked\}/);
+    assert.doesNotMatch(read('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
+    assert.match(read('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
     // Geri almada kilit reddi bağlama özel mesajla
     assert.match(actions, /Bu sürüm farklı bir tasarım kullanıyor; tasarım kilitli olduğu için bu sürüme dönülemez\./);
     assert.match(actions, /e\.code === 'design_locked'\) throw new ActionError\(ROLLBACK_DESIGN_LOCKED, 'design_locked'\)/);
@@ -167,7 +280,7 @@ describe('SU-05 sunucu sınırları', () => {
   });
   test('önizleme mevcut ofis önizleme çerçevesini kullanır (ikinci motor yok)', () => {
     const flow = read('src/components/admin/setup-flow.tsx');
-    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, s: 'ana-sayfa' \}\)\}`\}/);
+    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, \.\.\.\(paletteId \? \{ palet: paletteId \} : \{\}\), s: 'ana-sayfa' \}\)\}`\}/);
     assert.match(flow, /LivePreview/);
     assert.doesNotMatch(flow, /localStorage|sessionStorage/);
   });
@@ -177,7 +290,7 @@ describe('SU-06 migration', () => {
   const sql = read('supabase/pending/20261108000005_org_setup.sql');
   const fn = (name) => sql.slice(sql.indexOf(`create or replace function public.${name}(`), sql.indexOf('\n$$;', sql.indexOf(`create or replace function public.${name}(`)));
   test('var olan ofisler tamamlanmış (legacy) işaretlenir; var olan satıra dokunulmaz', () => {
-    assert.match(sql, /insert into public\.organization_setup \(organization_id, state, origin, step, completed_at\)\nselect o\.id, 'setup_completed', 'legacy', 4, now\(\) from public\.organizations o\non conflict \(organization_id\) do nothing;/);
+    assert.match(sql, /insert into public\.organization_setup \(organization_id, state, origin, step, completed_at\)\nselect o\.id, 'setup_completed', 'legacy', 5, now\(\) from public\.organizations o\non conflict \(organization_id\) do nothing;/);
   });
   test('yeni ofis yalnız süper yönetici oturumuyla açılınca kurulum bekler', () => {
     assert.match(fn('organization_setup_init'), /if \(select auth\.uid\(\)\) is not null and public\.is_super_admin\(\) then/);
@@ -200,22 +313,56 @@ describe('SU-06 migration', () => {
       assert.match(body, /if v_row\.state = 'setup_completed' then\s+raise exception 'setup_completed'/, name);
     }
     assert.match(fn('org_setup_complete'), /if p_family is null then\s+raise exception 'family_required'/);
-    assert.match(fn('org_setup_complete'), /v_version := public\.site_apply_design\(p_org, p_family, p_sections\);/);
+    assert.match(fn('org_setup_complete'), /v_version := public\.site_apply_design\(p_org, p_family, v_design\);/);
     assert.match(fn('platform_reopen_org_setup'), /completed_at = null, completed_by = null,/);
     const reopen = fn('platform_reopen_org_setup');
     assert.match(reopen, /perform public\.assert_super_admin\(\);/);
     assert.match(reopen, /perform public\.write_audit\(p_org, 'site\.setup_reopened'/);
   });
-  test('kilit tetikleyicisi taslak ve yayında tema / aile değişimini süper yönetici olmayan oturumda reddeder', () => {
+  test('kilit tetikleyicisi taslak ve yayında tema / aile / palet / yazı tipi ve taslakta marka rengi değişimini süper yönetici olmayan oturumda reddeder', () => {
     const lock = fn('site_configs_design_lock');
     assert.match(lock, /if \(select auth\.uid\(\)\) is null or public\.is_super_admin\(\) then\s+return new;/);
     assert.match(lock, /s\.state = 'setup_completed' and s\.origin = 'onboarding'/);
     assert.match(lock, /raise exception 'design_locked' using errcode = '42501'/);
     assert.match(sql, /before update of draft, published on public\.site_configs/);
     // Ucuz jsonb karşılaştırması oturum / süper yönetici denetiminden önce
-    assert.ok(lock.indexOf("(new.draft -> 'theme') is not distinct from v_old_draft_theme") < lock.indexOf('public.is_super_admin()'));
-    // Kapsam: yalnız tema ve aile
-    assert.doesNotMatch(lock, /typography|colors|'hero'/);
+    assert.ok(lock.indexOf("new.draft -> 'colors', new.published -> 'colors'") < lock.indexOf('public.is_super_admin()'));
+    // Kapsam: tema, aile, colors, typography (taslak + yayın) ve taslakta brand.primary_color / accent_color
+    assert.match(lock, /array\['theme', 'style,origin,family', 'colors', 'typography'\]/);
+    assert.match(lock, /array\['primary_color', 'accent_color'\]/);
+    assert.match(lock, /new\.draft #> '\{brand,primary_color\}', new\.draft #> '\{brand,accent_color\}'/);
+    // Marka rengi anahtarının taslaktan kalkması (yayında canlıya uygulanıp temizlenir) serbest; yeni değer yazılamaz
+    assert.match(lock, /\(new\.draft #> v_path\) is not null and \(new\.draft #> v_path\) is distinct from \(old\.draft #> v_path\)/);
+    // Serbest kalanlar kilitte geçmez: bileşen stilleri, hero, header, logo, ad
+    assert.doesNotMatch(lock, /'hero'|logo|display_name|tagline|header/);
+  });
+  test('onayda palet rengi aynı işlemde marka rengi olur: site_apply_brand, biçim doğrulaması, bekleyen taslak renklerinin temizliği; tasarım bölümlerine brand girmez', () => {
+    const body = fn('org_setup_complete');
+    assert.match(body, /v_primary !~ '\^#\[0-9a-f\]\{6\}\$'/);
+    assert.match(body, /v_design := p_sections - 'brand';/);
+    assert.match(body, /perform public\.site_apply_brand\(p_org, jsonb_build_object\('primary_color', v_primary, 'accent_color', v_accent\)\);/);
+    assert.match(body, /c\.draft #> '\{brand,primary_color\}' is not null/);
+    // Marka rengi, tasarım yazılmadan ÖNCE uygulanır (sürüm anlık görüntüsü yeni renkleri taşır) ve kurulum durumundan ÖNCE (kilit tetikleyicisi devrede değil)
+    assert.ok(body.indexOf('site_apply_brand') < body.indexOf('site_apply_design'));
+    assert.ok(body.indexOf('site_apply_design') < body.indexOf("set state = 'setup_completed'"));
+    assert.match(body, /'palette', v_design #>> '\{colors,preset\}'/);
+    assert.match(sql, /step smallint not null default 0 check \(step between 0 and 5\)/);
+    assert.match(fn('org_setup_progress'), /p_step > 5/);
+  });
+  test('marka rengi ikinci kapısı: organization_settings_color_lock (site_rollback site_apply_brand ile doğrudan yazar); yalnız renk, kilitli ofis, süper yönetici muaf; canlı guard\'a dokunulmaz', () => {
+    const body = fn('organization_settings_color_lock');
+    assert.match(body, /security definer\nset search_path = ''/);
+    assert.match(body, /new\.primary_color is not distinct from old\.primary_color and new\.accent_color is not distinct from old\.accent_color/);
+    assert.match(body, /if \(select auth\.uid\(\)\) is null or public\.is_super_admin\(\) then\s+return new;/);
+    assert.match(body, /s\.state = 'setup_completed' and s\.origin = 'onboarding'/);
+    assert.match(body, /raise exception 'design_locked' using errcode = '42501'/);
+    assert.ok(sql.includes('revoke all on function public.organization_settings_color_lock() from public, anon, authenticated, service_role;'));
+    assert.match(sql, /create trigger organization_settings_color_lock\n  before update of primary_color, accent_color on public\.organization_settings\n  for each row execute function public\.organization_settings_color_lock\(\);/);
+    assert.doesNotMatch(sql, /create or replace function public\.organization_settings_guard/);
+    assert.ok(sql.indexOf('create trigger organization_settings_color_lock') > sql.lastIndexOf('create or replace function'));
+    assert.match(read('supabase/ops/org_setup/05_rollback.sql'), /drop trigger if exists organization_settings_color_lock on public\.organization_settings;/);
+    assert.match(read('supabase/ops/org_setup/05_rollback.sql'), /drop function if exists public\.organization_settings_color_lock\(\);/);
+    assert.match(fn('org_setup_complete'), /\{colors,preset\}'\) !~ '\^\[a-z0-9-\]\{1,40\}\$'/);
   });
   test('tetikleyiciler işlemin sonunda; yalnız varsa (pg_trigger) kaldırılır, koşulsuz drop trigger yok', () => {
     const body = sql.slice(sql.indexOf('\ncreate table if not exists public.organization_setup ('));
@@ -247,5 +394,47 @@ describe('SU-07 otomatik davet', () => {
   });
   test('gönderildi işareti yazılamazsa uyarı döner', () => {
     assert.match(service, /const marked = await session\.supabase\.rpc\('platform_mark_invitation_sent'[\s\S]*?if \(marked\.error\) \{[\s\S]*?warning:/);
+  });
+});
+
+describe('SU-11 geri alma hata eşlemesi', () => {
+  test('veritabanı design_locked iletisi anlaşılır renk / tasarım mesajına çevrilir; geri alma sürüm mesajına eşlenir', async () => {
+    const { mapDbError } = await import('../../src/platform/actions.ts');
+    assert.equal(mapDbError({ message: 'design_locked', code: '42501' }), 'Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.');
+    assert.match(read('src/app/actions/admin-site.ts'), /e\.code === 'design_locked'\) throw new ActionError\(ROLLBACK_DESIGN_LOCKED, 'design_locked'\)/);
+  });
+});
+
+describe('SU-10 kilit davranışı: kilitsiz (eski / satırsız) ofis renkleri serbestçe düzenler; kilitli ofiste yalnız renk reddedilir', () => {
+  /** Sahte oturum istemcisi: tablo → tek satır; zincir (select/eq) maybeSingle'a kadar */
+  const fake = (tables) => ({
+    from: (name) => {
+      const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: tables[name] ?? null, error: null }) };
+      return chain;
+    },
+  });
+  const ctxOf = (setup, brand = { primary_color: '#0e4d45', accent_color: '#b5813a' }, draft = {}) => ({
+    org: { id: crypto.randomUUID() },
+    supabase: fake({ organization_setup: setup, organization_settings: brand, site_configs: { draft } }),
+  });
+  const done = { state: 'setup_completed', origin: 'onboarding', step: 5, selected_family: 'klasik-guven', completed_at: null, reopened_at: null };
+  const colors = { primary_color: '#123456', accent_color: '#654321' };
+
+  test('assertBrandColorsUnlocked: satırsız, legacy ve kurulumu açık ofis yeni renk yazabilir', async () => {
+    const { assertBrandColorsUnlocked } = await import('../../src/site-editor/design-lock.ts');
+    await assertBrandColorsUnlocked(ctxOf(null), colors);
+    await assertBrandColorsUnlocked(ctxOf({ ...done, origin: 'legacy' }), colors);
+    await assertBrandColorsUnlocked(ctxOf({ ...done, state: 'setup_pending' }), colors);
+    await assertBrandColorsUnlocked(ctxOf({ ...done, state: 'reopened_by_platform' }), colors);
+  });
+  test('assertBrandColorsUnlocked: kilitli ofis yeni rengi reddeder; aynı renk, ad / logo / slogan (renk göndermeyen) serbest', async () => {
+    const { assertBrandColorsUnlocked, DESIGN_LOCKED_MESSAGE } = await import('../../src/site-editor/design-lock.ts');
+    await assert.rejects(assertBrandColorsUnlocked(ctxOf(done), colors), (e) => e.code === 'design_locked' && e.message === DESIGN_LOCKED_MESSAGE);
+    await assert.rejects(assertBrandColorsUnlocked(ctxOf(done), { primary_color: '#0e4d45', accent_color: '#654321' }), (e) => e.code === 'design_locked');
+    await assertBrandColorsUnlocked(ctxOf(done), { primary_color: '#0e4d45', accent_color: '#b5813a' });
+    await assertBrandColorsUnlocked(ctxOf(done), { primary_color: '#0E4D45', accent_color: '#B5813A' });
+    // Form yalnız ad / slogan / logo değiştirir; renk alanları değişmeden döner
+    await assertBrandColorsUnlocked(ctxOf(done, undefined, { brand: { primary_color: '#123456' } }), { primary_color: '#123456', accent_color: '#b5813a' });
+    assert.match(DESIGN_LOCKED_MESSAGE, /^Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\.$/);
   });
 });

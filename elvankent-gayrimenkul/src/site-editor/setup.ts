@@ -5,6 +5,8 @@ import type { SessionUser } from '@/platform/auth/session';
 import { isMissingDesignAccessSchema } from '@/modules/platform/design-access';
 import { parseOrgSetup, type OrgSetup } from '@/modules/onboarding/setup-state';
 import { parseSiteConfig } from '@/site-config/schema';
+import { defaultPaletteFor, isPaletteAllowedForFamily } from '@/modules/onboarding/palette-options';
+import { findPalette } from '@/theme-engine/palettes';
 import { compileDesign } from '@/site-factory/compile';
 import { findDesignFamily } from '@/site-factory/families';
 import type { Json } from '@/types/supabase';
@@ -46,13 +48,17 @@ async function readSetup(db: Db, orgId: string): Promise<OrgSetupRead> {
 export const getOrgSetup = cache(readSetup);
 
 /** Tasarım bölümlerini sitenin YAYINDAKİ yapılandırmasından derler (ofis önizlemesiyle aynı kaynak: site-preview/office.ts) */
-export async function compileSetupDesign(db: Db, orgId: string, familyId: string) {
+export async function compileSetupDesign(db: Db, orgId: string, familyId: string, paletteId?: string | null) {
   const family = findDesignFamily(familyId);
   if (!family) throw new ActionError('Geçersiz tasarım ailesi.');
+  // Palet beyaz listeden (findPalette) ve aileye uygun olmalı; verilmezse ailenin kendi paleti
+  const chosen = paletteId ?? defaultPaletteFor(family.palette);
+  const palette = chosen ? findPalette(chosen) : null;
+  if (!palette || !isPaletteAllowedForFamily(palette.id, family.palette)) throw new ActionError('Bu tasarıma uygun olmayan bir palet seçildi.', 'palette_not_allowed');
   const { data, error } = await db.from('site_configs').select('published').eq('organization_id', orgId).maybeSingle();
   assertNoDbError(error);
   const current = parseSiteConfig(data?.published);
-  return { family, sections: compileDesign(family, current) };
+  return { family, palette, sections: compileDesign(family, current, palette.id) };
 }
 
 /** Sahip: kalınan adımı ve aday aileyi kaydeder */
@@ -67,11 +73,14 @@ export async function saveSetupProgress(db: Db, orgId: string, step: number, fam
  * Sahip: seçimi onaylar. Tasarım sunucuda katalogdan derlenir; veritabanı (org_setup_complete → site_apply_design)
  * aile iznini, bölümleri ve kurulum durumunu tek işlemde doğrular. Tamamlanmış kurulumda 'setup_completed' döner.
  */
-export async function completeSetup(db: Db, orgId: string, familyId: string | null): Promise<number> {
+export async function completeSetup(db: Db, orgId: string, familyId: string | null, paletteId?: string | null): Promise<number> {
   // Aile zorunlu: izinli aile yoksa kurulum tamamlanmaz ve kilitlenmez (veritabanı da 'family_required' ile reddeder)
   if (!familyId) throw new ActionError('Devam etmek için bir tasarım seçin.', 'family_required');
-  const { family, sections } = await compileSetupDesign(db, orgId, familyId);
-  const { data, error } = await db.rpc('org_setup_complete', { p_org: orgId, p_family: family.id, p_sections: sections as unknown as Json });
+  const { family, palette, sections } = await compileSetupDesign(db, orgId, familyId, paletteId);
+  // Seçilen paletin ana / vurgu rengi marka rengi olarak da yazılır (tek renk kaynağı: site, panel ve giriş ekranı);
+  // veritabanı bunu aynı işlemde organization_settings'e uygular ve site_apply_design'a yalnız tasarım bölümlerini verir
+  const payload = { ...sections, brand: { primary_color: palette.tokens.primary, accent_color: palette.tokens.accent } };
+  const { data, error } = await db.rpc('org_setup_complete', { p_org: orgId, p_family: family.id, p_sections: payload as unknown as Json });
   assertNoDbError(error);
   return (data as number) ?? 0;
 }

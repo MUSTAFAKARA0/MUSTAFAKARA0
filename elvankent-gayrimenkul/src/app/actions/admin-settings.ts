@@ -14,6 +14,7 @@ import { requirePermission } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
 import { removeBrandingDraft } from '@/site-editor/branding';
 import { refreshPublicSite } from '@/site-editor/cache';
+import { assertBrandColorsUnlocked } from '@/site-editor/design-lock';
 import { saveBrandFields } from '@/site-editor/service';
 
 /**
@@ -42,6 +43,7 @@ export async function saveCompanySettings(raw: CompanySettingsInput, expected?: 
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
     const input = companySchema.parse(raw);
+    await assertBrandColorsUnlocked(ctx, input);
     const values: BrandDraft = {
       display_name: input.display_name,
       legal_name: input.legal_name ?? null,

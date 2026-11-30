@@ -63,8 +63,11 @@ export function CompanyForm({
   defaultCenter,
   branding,
   draftToken = null,
+  colorsLocked = false,
 }: {
   initial: CompanyValues;
+  /** Kurulumda seçilen renkler kilitli (kurulum sonrası): ana / vurgu rengi salt okunur */
+  colorsLocked?: boolean;
   /** Taslak eşzamanlılık belirteci (sayfa yüklendiğindeki taslak zamanı) */
   draftToken?: string | null;
   map: { attribution: string; maxZoom: number };
@@ -121,10 +124,11 @@ export function CompanyForm({
           type="color"
           aria-label={`${label} seçici`}
           value={/^#[0-9a-f]{6}$/i.test(v[key]) ? v[key] : '#000000'}
+          disabled={colorsLocked}
           onChange={(e) => set(key, e.target.value)}
-          className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-border bg-surface p-1"
+          className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-border bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-60"
         />
-        <Input id={key} value={v[key]} onChange={(e) => set(key, e.target.value.trim())} maxLength={7} className="numeric font-mono uppercase" aria-invalid={Boolean(errors[key])} />
+        <Input id={key} value={v[key]} onChange={(e) => set(key, e.target.value.trim())} maxLength={7} readOnly={colorsLocked} aria-readonly={colorsLocked || undefined} className="numeric font-mono uppercase" aria-invalid={Boolean(errors[key])} />
       </div>
     </Field>
   );
@@ -145,6 +149,11 @@ export function CompanyForm({
       </Panel>
 
       <Panel title="Renkler" description="Yazı renkleri erişilebilirlik için otomatik ayarlanır (WCAG AA, en az 4,5:1).">
+        {colorsLocked && (
+          <p data-testid="colors-locked" className="mb-5 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[13px] font-medium text-foreground">
+            Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="grid gap-5 sm:grid-cols-2">
             {colorField('primary_color', 'Ana renk', 'Butonlar, bağlantılar ve vurgular.')}

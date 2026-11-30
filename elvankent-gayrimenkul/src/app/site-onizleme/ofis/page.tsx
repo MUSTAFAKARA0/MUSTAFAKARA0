@@ -13,7 +13,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function OfficeDesignPreviewPage({ searchParams }: PageProps<'/site-onizleme/ofis'>) {
   const sp = await searchParams;
   const surface = parsePreviewSurface(sp.s);
-  const p = await loadOfficePreview(sp.aile, surface);
+  const p = await loadOfficePreview(sp.aile, surface, sp.palet);
   return (
     <PreviewPage
       surface={surface}

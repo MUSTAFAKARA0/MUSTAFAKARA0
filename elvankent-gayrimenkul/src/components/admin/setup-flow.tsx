@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils';
 import type { FamilyOption } from '@/components/site-editor/design-family-picker';
 import { LivePreview, type Brand } from '@/theme-engine/preview/live-preview';
 import { finishSetup, saveSetupStep } from '@/app/actions/setup';
-import { familyToRecord } from '@/modules/onboarding/setup-state';
-import { LAST_SETUP_STEP, SETUP_STEPS } from '@/modules/onboarding/setup-state';
+import { DESIGN_STEP, LAST_SETUP_STEP, PALETTE_STEP, SETUP_STEPS, familyToRecord } from '@/modules/onboarding/setup-state';
+import { paletteOptionsFor } from '@/modules/onboarding/palette-options';
+import { SetupPaletteStep } from '@/components/admin/setup-palette-step';
 
 export interface SetupOffice {
   name: string;
@@ -21,7 +22,7 @@ export interface SetupOffice {
 
 /**
  * PILOT · İlk kurulum akışı (sahip / yönetici). Her adım geçişi SUNUCUYA kaydedilir (org_setup_progress): sayfa
- * kapanınca kalınan adım ve seçilen tasarımla açılır. Kayıt başarısızsa adım ilerlemez (veri kaybı yok). Tasarım
+ * kapanınca kalınan adım ve seçilen tasarımla açılır; palet yalnız onayda yazılır (palet adımında yeniden onaylanır). Kayıt başarısızsa adım ilerlemez (veri kaybı yok). Tasarım
  * kartları ve önizleme mevcut motoru kullanır: küçük görünüm LivePreview, önizleme /site-onizleme/ofis (Site yönetimi ›
  * Tasarım önizlemesiyle aynı çerçeve, sitenin gerçek verisi). Yalnız KARAYS'in bu ofise izin verdiği aileler gelir
  * (sunucuda süzülür). Gereksiz hareket / animasyon yok.
@@ -44,15 +45,20 @@ export function SetupFlow({
   const router = useRouter();
   const [step, setStep] = useState(initialStep);
   const [family, setFamily] = useState<string | null>(initialFamily);
+  // Seçilen palet (null = tasarımın kendi paleti); aile değişince sıfırlanır
+  const [palette, setPalette] = useState<string | null>(null);
   const [device, setDevice] = useState<'masaustu' | 'mobil'>('masaustu');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chosen = families.find((f) => f.id === family) ?? null;
   const name = office.displayName || office.name;
+  const paletteOptions = chosen ? paletteOptionsFor(chosen.config.colors.preset) : [];
+  const paletteId = paletteOptions.find((p) => p.id === palette)?.id ?? paletteOptions[0]?.id ?? null;
+  const chosenPalette = paletteOptions.find((p) => p.id === paletteId) ?? null;
 
   async function go(next: number) {
     if (next < 0 || next > LAST_SETUP_STEP || pending) return;
-    if (next > 2 && !chosen) {
+    if (next > DESIGN_STEP && !chosen) {
       setError('Devam etmek için bir tasarım seçin.');
       return;
     }
@@ -73,7 +79,7 @@ export function SetupFlow({
     if (pending) return;
     setPending(true);
     setError(null);
-    const res = await finishSetup(chosen?.id ?? null);
+    const res = await finishSetup(chosen?.id ?? null, paletteId);
     if (res.ok || res.code === 'setup_completed' || res.code === 'setup_not_required') {
       router.replace('/admin');
       router.refresh();
@@ -101,7 +107,7 @@ export function SetupFlow({
           <div className="space-y-3">
             <h1 className="font-display text-[1.75rem] leading-tight">Hoş geldiniz, {name}</h1>
             <p className="max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
-              Paneliniz hazır. Birkaç adımda ofis bilgilerinizi kontrol edip sitenizin tasarımını seçeceksiniz. Tasarım seçimi bir kez yapılır; sonrasında logonuzu, renklerinizi,
+              Paneliniz hazır. Birkaç adımda ofis bilgilerinizi kontrol edip sitenizin tasarımını seçeceksiniz. Tasarım ve renk seçimi bir kez yapılır; sonrasında logonuzu, ofis adınızı,
               iletişim bilgilerinizi, sayfa metinlerinizi ve ilanlarınızı her zaman düzenleyebilirsiniz.
             </p>
           </div>
@@ -145,7 +151,10 @@ export function SetupFlow({
                         role="radio"
                         aria-checked={selected}
                         aria-label={f.name}
-                        onClick={() => setFamily(f.id)}
+                        onClick={() => {
+                          setFamily(f.id);
+                          if (f.id !== family) setPalette(null);
+                        }}
                         className={cn('flex w-full flex-col rounded-2xl border bg-surface p-3 text-left', selected ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-border-strong')}
                       >
                         <span className="block overflow-hidden rounded-xl" aria-hidden>
@@ -165,13 +174,17 @@ export function SetupFlow({
           </div>
         )}
 
-        {step === 3 && (
+        {step === PALETTE_STEP && chosen && (
+          <SetupPaletteStep family={chosen} options={paletteOptions} selected={paletteId ?? ''} onSelect={setPalette} brand={brand} darkAllowed={darkAllowed} name={name} />
+        )}
+
+        {step === PALETTE_STEP + 1 && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="font-display text-[1.5rem] leading-tight">Önizleyin</h1>
                 <p className="mt-1 text-[13.5px] text-muted-foreground">
-                  {chosen ? `${chosen.name} tasarımı, sitenizin gerçek bilgileriyle. Önizleme hiçbir şeyi değiştirmez.` : 'Önce bir tasarım seçin.'}
+                  {chosen ? `${chosen.name} tasarımı${chosenPalette ? `, ${chosenPalette.name} paletiyle` : ''}, sitenizin gerçek bilgileriyle. Önizleme hiçbir şeyi değiştirmez.` : 'Önce bir tasarım seçin.'}
                 </p>
               </div>
               <div role="group" aria-label="Cihaz" className="flex rounded-full bg-surface-muted p-1 ring-1 ring-border">
@@ -198,11 +211,11 @@ export function SetupFlow({
             {chosen && (
               <div className="overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
                 <iframe
-                  key={`${chosen.id}-${device}`}
+                  key={`${chosen.id}-${paletteId}-${device}`}
                   title={`${chosen.name} · önizleme`}
                   data-testid="setup-preview"
                   data-device={device}
-                  src={`/site-onizleme/ofis?${new URLSearchParams({ aile: chosen.id, s: 'ana-sayfa' })}`}
+                  src={`/site-onizleme/ofis?${new URLSearchParams({ aile: chosen.id, ...(paletteId ? { palet: paletteId } : {}), s: 'ana-sayfa' })}`}
                   className="mx-auto block max-w-full border-0 bg-white"
                   style={{ height: 640, width: device === 'mobil' ? 390 : '100%' }}
                 />
@@ -211,20 +224,26 @@ export function SetupFlow({
           </div>
         )}
 
-        {step === 4 && (
+        {step === LAST_SETUP_STEP && (
           <div className="space-y-3">
             <h1 className="font-display text-[1.5rem] leading-tight">Kurulumu tamamlayın</h1>
             <p className="text-[14px] text-muted-foreground" data-testid="setup-summary">
               {chosen ? (
                 <>
-                  Seçilen tasarım: <strong className="text-foreground">{chosen.name}</strong>. Onayladığınızda tasarım sitenize uygulanır.
+                  Seçilen tasarım: <strong className="text-foreground">{chosen.name}</strong>
+                  {chosenPalette && (
+                    <>
+                      , palet: <strong className="text-foreground">{chosenPalette.name}</strong>
+                    </>
+                  )}
+                  . Onayladığınızda tasarım ve renkler sitenize, ofis panelinize ve giriş ekranınıza uygulanır.
                 </>
               ) : (
                 'Önce bir tasarım seçin.'
               )}
             </p>
             <p className="text-[13px] text-muted-foreground">
-              Tasarım seçimi bir kez yapılır; sonradan değiştirmek için KARAYS ile iletişime geçmeniz gerekir. Sitenizin ziyaretçilere açılması KARAYS ekibinin kontrolünden sonra olur.
+              Tasarım ve palet seçimi bir kez yapılır; sonradan değiştirmek için KARAYS ile iletişime geçmeniz gerekir. Logonuzu, ofis adınızı ve iletişim bilgilerinizi her zaman düzenleyebilirsiniz. Sitenizin ziyaretçilere açılması KARAYS ekibinin kontrolünden sonra olur.
             </p>
           </div>
         )}
@@ -244,7 +263,7 @@ export function SetupFlow({
             <span />
           )}
           {step < LAST_SETUP_STEP ? (
-            <Button type="button" onClick={() => void go(step + 1)} loading={pending} disabled={step === 2 && !chosen}>
+            <Button type="button" onClick={() => void go(step + 1)} loading={pending} disabled={step === DESIGN_STEP && !chosen}>
               Devam <ArrowRight />
             </Button>
           ) : (

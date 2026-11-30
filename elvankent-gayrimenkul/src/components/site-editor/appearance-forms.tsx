@@ -305,7 +305,7 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
   );
 }
 
-export function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function ColorInput({ label, value, onChange, locked = false }: { label: string; value: string; onChange: (v: string) => void; locked?: boolean }) {
   const id = useId();
   const [text, setText] = useState(value);
   return (
@@ -318,16 +318,19 @@ export function ColorInput({ label, value, onChange }: { label: string; value: s
           type="color"
           aria-label={`${label} seçici`}
           value={value}
+          disabled={locked}
           onChange={(e) => {
             setText(e.target.value);
             onChange(e.target.value);
           }}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-surface p-1"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <Input
           id={id}
           value={text}
           maxLength={7}
+          readOnly={locked}
+          aria-readonly={locked || undefined}
           onChange={(e) => {
             setText(e.target.value);
             if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value.toLowerCase());

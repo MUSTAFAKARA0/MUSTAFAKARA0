@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ActionError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission } from '@/platform/auth/session';
 import { completeSetup, saveSetupProgress } from '@/site-editor/setup';
-import { LAST_SETUP_STEP, familyToRecord } from '@/modules/onboarding/setup-state';
+import { LAST_SETUP_STEP, PALETTE_ID, familyToRecord } from '@/modules/onboarding/setup-state';
 import { refreshPublicSite } from '@/site-editor/cache';
 
 /**
@@ -28,12 +28,17 @@ export async function saveSetupStep(step: number, familyId: string | null): Prom
   });
 }
 
-export async function finishSetup(familyId: string | null): Promise<ActionResult<{ version: number }>> {
+const paletteSchema = z.string().regex(PALETTE_ID).nullable();
+
+/** Palet verilmezse ailenin kendi paleti; verilen palet beyaz listede ve aileye uygun olmalı (sunucuda doğrulanır) */
+export async function finishSetup(familyId: string | null, paletteId?: string | null): Promise<ActionResult<{ version: number }>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
     const family = familySchema.safeParse(familyId ?? null);
     if (!family.success) throw new ActionError('Geçersiz tasarım ailesi.');
-    const version = await completeSetup(ctx.supabase, ctx.org.id, family.data);
+    const palette = paletteSchema.safeParse(paletteId ?? null);
+    if (!palette.success) throw new ActionError('Geçersiz palet.');
+    const version = await completeSetup(ctx.supabase, ctx.org.id, family.data, palette.data);
     refreshPublicSite(ctx.org.id);
     revalidatePath('/admin', 'layout');
     return { version };
