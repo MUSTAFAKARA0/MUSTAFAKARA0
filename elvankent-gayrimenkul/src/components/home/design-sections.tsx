@@ -81,7 +81,7 @@ export function SpotlightSection({ property: p, o }: { property: PropertyCard | 
                 alt={p.cover.alt_text ?? p.title}
                 fill
                 sizes="(min-width: 1280px) 720px, (min-width: 1024px) 58vw, 100vw"
-                className="object-cover transition-transform duration-1000 ease-premium hover:scale-[1.03]"
+                className="object-cover transition-transform duration-1000 ease-premium hover:scale-[1.03] motion-reduce:hover:scale-100"
               />
             )}
             <PropertyBadges property={p} className="absolute top-4 left-4 flex flex-wrap gap-1.5" />

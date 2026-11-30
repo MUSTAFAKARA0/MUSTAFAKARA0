@@ -226,11 +226,13 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 .ky-hero { position: relative; overflow: clip; padding-top: clamp(2.5rem, 1rem + 4vw, 5rem); background: linear-gradient(180deg, var(--ky-sky-top), var(--ky-bg) 88%); }
 .ky-hero::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right, color-mix(in srgb, var(--ky-draw) 10%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--ky-draw) 10%, transparent) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: linear-gradient(180deg, var(--ky-raw-ink) 0, transparent 80%); mask-image: linear-gradient(180deg, var(--ky-raw-ink) 0, transparent 80%); pointer-events: none; }
 .ky-hero__sky { position: absolute; inset: 0; pointer-events: none; }
-.ky-beam { position: absolute; top: -10%; height: 120%; width: 18%; background: linear-gradient(180deg, color-mix(in srgb, var(--ky-raw-white) 85%, transparent), transparent 75%); clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); }
+/* Gökyüzü süsleri bölüm yüksekliğine değil görüntü alanına bağlı: HTML parça parça gelirken bölüm uzadıkça başlangıç kenarları
+   kaymasın (KARAY-29, CLS). */
+.ky-beam { position: absolute; top: -8vh; height: calc(100% + 16vh); width: 18%; background: linear-gradient(180deg, color-mix(in srgb, var(--ky-raw-white) 85%, transparent), transparent 75%); clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); }
 .ky-b1 { left: 38%; }
 .ky-b2 { left: 54%; width: 10%; }
 .ky-b3 { left: 70%; width: 14%; }
-.ky-sunball { position: absolute; right: -8%; top: -30%; width: 46vw; max-width: 720px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--ky-sun-soft), transparent 66%); }
+.ky-sunball { position: absolute; right: -8%; top: -30vh; width: 46vw; max-width: 720px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--ky-sun-soft), transparent 66%); }
 .ky-hero__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 2.5rem; padding-bottom: 1rem; }
 .ky-hero__grid > * { min-width: 0; }
 .ky-hero h1 { margin: 1.2rem 0 1.4rem; font-size: var(--ky-fs-hero); font-weight: 700; line-height: var(--ky-lh-display); letter-spacing: var(--ky-track-display); word-spacing: 0.06em; }
@@ -267,7 +269,10 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 .ky-win__view img.on { opacity: 1; }
 /* Açılışta yalnızca ilk görsel iner (display:none + loading=lazy görseli getirmez); yükleme bitince data-cold kalkar ve diğerleri önceden iner */
 .ky-win__view[data-cold] img:not(.on) { display: none; }
-.ky-win__cap { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0.6rem 0.4rem 1rem; border-top: 1px solid var(--ky-line); background: var(--ky-surf); }
+/* Alt şerit (aile adı + düğmeler) yüksekliği sabit ve pencerede önceden ayrılır: HTML parça parça gelirken hero penceresi önce şeritsiz
+   çizilip sonra 58 px büyümesin (KARAY-29, CLS). Şerit pencerenin alt dolgusuna mutlak konumlanır. */
+.ky-win--main { padding-bottom: calc(3.55rem + 1px); }
+.ky-win__cap { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(3.55rem + 1px); display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0.6rem 0.4rem 1rem; border-top: 1px solid var(--ky-line); background: var(--ky-surf); }
 .ky-win__cap .ky-mono { min-width: 0; color: var(--ky-ink-2); }
 .ky-ctl { display: inline-flex; gap: 0.25rem; }
 .ky-ib { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--ky-line); border-radius: var(--ky-r-btn); background: var(--ky-surf); color: var(--ky-brand-ink); }

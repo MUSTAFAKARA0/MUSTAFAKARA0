@@ -58,7 +58,7 @@ export function PropertyCard({
             fetchPriority={priority ? 'high' : undefined}
             loading={priority ? 'eager' : 'lazy'}
             className={cn(
-              'object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.06]',
+              'object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.06] motion-reduce:group-hover:scale-100',
               inactive && 'grayscale-[35%]',
             )}
           />

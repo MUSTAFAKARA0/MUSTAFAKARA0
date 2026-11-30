@@ -71,7 +71,7 @@ export function CategorySection({ tiles, o }: { tiles: CategoryTile[]; o?: Secti
                     alt=""
                     fill
                     sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover opacity-90 transition-transform duration-700 ease-premium group-hover:scale-[1.04]"
+                    className="object-cover opacity-90 transition-transform duration-700 ease-premium group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
                   />
                 )}
                 <span className="absolute inset-0 scrim-bottom" aria-hidden />
@@ -133,7 +133,7 @@ export function RegionsSection({ regions, counts, o }: { regions: RegionPage[]; 
                 </span>
                 <span className="flex items-center gap-4">
                   <span className="numeric rounded-full bg-primary-soft px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap text-primary-ink">{counts.get(r.slug) ?? 0} ilan</span>
-                  <ArrowRight className="size-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary-ink" aria-hidden />
+                  <ArrowRight className="size-5 text-muted-foreground transition group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0 group-hover:text-primary-ink" aria-hidden />
                 </span>
               </Link>
             </li>
@@ -227,7 +227,7 @@ export function BlogSection({ posts, o }: { posts: PostSummary[]; o?: SectionOve
             <Link href={`/blog/${p.slug}`} className="group block">
               <div className="site-media relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-muted shadow-sm transition-shadow duration-500 group-hover:shadow-md">
                 {p.cover && (
-                  <MediaImage media={p.cover} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />
+                  <MediaImage media={p.cover} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
                 )}
               </div>
               <p className="mt-4 text-[13px] text-muted-foreground">{formatDate(p.publishedAt)}</p>

@@ -31,7 +31,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                       sizes="(min-width: 1312px) 620px, (min-width: 768px) 50vw, 100vw"
                       loading={i < priorityCount ? 'eager' : 'lazy'}
                       fetchPriority={i < priorityCount ? 'high' : undefined}
-                      className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03]"
+                      className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Fotoğraf yok</div>

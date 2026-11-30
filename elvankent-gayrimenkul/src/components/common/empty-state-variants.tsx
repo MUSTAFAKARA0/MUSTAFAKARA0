@@ -22,6 +22,7 @@ export function ContextEmptyState({
   clearHref,
   contactHref = '/iletisim',
   className,
+  headingLevel = 2,
 }: {
   variant: EmptyVariant;
   suggestions?: string[];
@@ -29,7 +30,10 @@ export function ContextEmptyState({
   clearHref?: string;
   contactHref?: string | null;
   className?: string;
+  /** Bölüm başlığının altındaysa 3 (başlık sırası bozulmaz) */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const Icon = ICONS[variant];
   const copy = EMPTY_COPY[variant];
   return (
@@ -37,7 +41,7 @@ export function ContextEmptyState({
       <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
         <Icon className="size-7" aria-hidden />
       </span>
-      <h2 className="mt-5 font-display text-xl text-foreground sm:text-2xl">{copy.title}</h2>
+      <Heading className="mt-5 font-display text-xl text-foreground sm:text-2xl">{copy.title}</Heading>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{copy.description}</p>
       {suggestions.length > 0 && (
         <ul className="mt-5 grid max-w-md gap-2 text-left text-[14px] text-foreground/85" aria-label="Öneriler">

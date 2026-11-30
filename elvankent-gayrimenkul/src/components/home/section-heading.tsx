@@ -32,7 +32,7 @@ export function SectionHeading({
           className="group inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold text-foreground underline-offset-4 hover:underline"
         >
           {action.label}
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" aria-hidden />
         </Link>
       )}
     </div>

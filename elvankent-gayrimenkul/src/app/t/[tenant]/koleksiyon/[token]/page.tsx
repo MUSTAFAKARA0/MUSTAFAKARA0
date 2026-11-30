@@ -57,6 +57,7 @@ export default async function CollectionPage({ params }: PageProps<'/t/[tenant]/
     return (
       <div className="container-page py-16 sm:py-24">
         <EmptyState
+          headingLevel={1}
           icon={collection.status === 'expired' ? CalendarClock : Link2Off}
           title={collection.status === 'expired' ? 'Bu seçkinin süresi doldu' : 'Bu seçki artık paylaşılmıyor'}
           description="Güncel seçenekler için danışmanınızla iletişime geçebilir veya tüm ilanlara göz atabilirsiniz."

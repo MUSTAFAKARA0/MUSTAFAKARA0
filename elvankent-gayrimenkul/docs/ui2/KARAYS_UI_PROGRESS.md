@@ -108,3 +108,19 @@ sonra uygulama.
   Güncellenen: AT-09 (RootDocument ek özellikleri kabul eden regex; niyet aynı).
 - Not: KARAY-29 (karays.com CLS ≤ 0,02) bir tam koşuda 390 px'te 0,025 ölçüldü; bu PR karay dosyalarına dokunmuyor, 8/8 tekrar geçti
   (yük altında ölçüm değişkenliği; izleniyor).
+
+### 30.11.2026 · PR #19 birleştirildi (sahip) — ana dal CI'da KARAY-29 kırmızı → kök neden bulundu
+- KARAY-29 (karays.com CLS ≤ 0,02) yük altında aralıklı kırmızı (CI 1280 px 0,027; yerelde 16 koşuda 3). Kök neden: HTML parça parça
+  gelirken hero penceresi alt şeridi (aile adı + düğmeler, 58 px) gelmeden çiziliyor, sonra pencere büyüyor; ayrıca gökyüzü süsleri
+  (.ky-beam, .ky-sunball) bölüm yüksekliğinin %'si ile konumlandığı için bölüm uzadıkça kayıyor. PR #16 kaynaklı.
+- Düzeltme (karay.css): şerit pencerenin alt dolgusuna mutlak konumlu (yükseklik önceden ayrılır); süsler vh'ye bağlandı. Görünüm aynı.
+  Yük altında 48 açılışta CLS 0; KARAY-29 yük altında CLS'ye ulaşan tüm koşularda geçti.
+
+### 30.11.2026 · UI-10 Brand Studio planı — tamam ([KARAYS_BRAND_STUDIO_PLAN.md](KARAYS_BRAND_STUDIO_PLAN.md))
+- Sahip kararı bekleniyor: yazı tipi ve palet seçimi ofis paneline açılsın mı; Aşama B (şema) maddeleri onaysız yapılmaz.
+
+### 30.11.2026 · PR-5 / UI-06-07 · Ofis siteleri ortak dokunuşlar — PR'a hazır
+- `code-architect` planı → `gan-generator` uygulaması: KVKK onay hatası bağlı, sayfalama 44 px + erişilebilir ad, boş/hata durumu
+  başlıkları, motion-reduce, filtre duyurusu, lightbox inert + 44 px, dokunmatikte 44 px düğmeler, çift katman odak halkası, ofis
+  sitesinde KARAYS metni yok testi. Altın SHA kaynakları, theme-engine, notFound/redirect/loading/proxy değişmedi.
+- Kod incelemesi: ONAY (düşük bulgular PR notunda). Testler: birim 1401/1401; yerel tam E2E 279 geçti / 4 atlandı / 0 hata.

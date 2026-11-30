@@ -28,7 +28,7 @@ import {
 import { countActiveFilters, listingHref, type ListingPreset, type ListingQuery } from '@/modules/properties/filters';
 
 const pill =
-  'inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors data-[state=open]:border-foreground';
+  'inline-flex h-10 pointer-coarse:h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors data-[state=open]:border-foreground';
 
 function PillTrigger({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
@@ -169,7 +169,7 @@ export function ListingToolbar({
         <Popover onOpenChange={(o) => o && resetQuick()}>
           <PillTrigger active={Boolean(priceLabel)}>{priceLabel ?? 'Fiyat'}</PillTrigger>
           <PopoverContent className="w-80">
-            <div className="grid grid-cols-2 gap-3">
+            <div role="group" aria-label="Fiyat aralığı (₺)" className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="tb-pmin">En az (₺)</Label>
                 <NumberInput id="tb-pmin" placeholder="Min" value={quick.minPrice} onValueChange={(v) => setQuick({ ...quick, minPrice: v })} />
@@ -266,7 +266,7 @@ export function ListingToolbar({
             id="tb-sort"
             value={query.sort}
             onChange={(e) => go({ ...query, sort: e.target.value as SortValue, page: 1 })}
-            className="h-10 rounded-full"
+            className="h-10 pointer-coarse:h-11 rounded-full"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -319,7 +319,7 @@ export function ActiveFilterChips({ query, preset, options }: { query: ListingQu
           <button
             type="button"
             onClick={() => navigate(listingHref({ ...query, ...c.remove, page: 1 }))}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface-muted px-3 text-[13px] font-medium text-foreground transition hover:bg-surface-sunken"
+            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-full bg-surface-muted px-3 text-[13px] font-medium text-foreground transition hover:bg-surface-sunken"
           >
             {c.label}
             <X className="size-3.5 opacity-60" aria-label="kaldır" />
@@ -330,7 +330,7 @@ export function ActiveFilterChips({ query, preset, options }: { query: ListingQu
         <button
           type="button"
           onClick={() => navigate(listingHref({ ...locationPreset(preset), sort: query.sort, page: 1 }))}
-          className="h-8 px-2 text-[13px] font-semibold text-primary-ink hover:underline"
+          className="h-8 pointer-coarse:h-11 px-2 text-[13px] font-semibold text-primary-ink hover:underline"
         >
           Tümünü temizle
         </button>

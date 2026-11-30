@@ -8,6 +8,7 @@ export function EmptyState({
   action,
   className,
   compact,
+  headingLevel = 2,
 }: {
   icon: LucideIcon;
   title: string;
@@ -15,7 +16,10 @@ export function EmptyState({
   action?: React.ReactNode;
   className?: string;
   compact?: boolean;
+  /** Sayfada başka h1 yoksa (ör. süresi dolan paylaşım sayfası) 1 verilir */
+  headingLevel?: 1 | 2 | 3;
 }) {
+  const Heading = `h${headingLevel}` as 'h1' | 'h2' | 'h3';
   return (
     <div
       className={cn(
@@ -27,7 +31,7 @@ export function EmptyState({
       <span className={cn('flex items-center justify-center rounded-2xl bg-primary-soft text-primary-ink', compact ? 'size-11' : 'size-14')}>
         <Icon className={compact ? 'size-5' : 'size-7'} aria-hidden />
       </span>
-      <h2 className={cn('font-display text-foreground', compact ? 'mt-4 text-lg' : 'mt-5 text-xl sm:text-2xl')}>{title}</h2>
+      <Heading className={cn('font-display text-foreground', compact ? 'mt-4 text-lg' : 'mt-5 text-xl sm:text-2xl')}>{title}</Heading>
       {description && <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>}
       {action && <div className="mt-6 flex flex-wrap justify-center gap-3">{action}</div>}
     </div>

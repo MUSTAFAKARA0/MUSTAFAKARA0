@@ -13,7 +13,7 @@ export default function TenantError({ error, reset }: { error: Error & { digest?
     if (!error.digest) reportClientError(error, 'boundary');
   }, [error]);
   return (
-    <div className="container-page flex flex-col items-center py-24 text-center">
+    <div role="alert" className="container-page flex flex-col items-center py-24 text-center">
       <h1 className="font-display text-display-lg">Sayfa şu anda yüklenemedi</h1>
       <p className="mt-4 max-w-md text-muted-foreground">
         Geçici bir sorun oluştu; işleminiz etkilenmedi. Birkaç saniye sonra tekrar deneyebilir veya ana sayfaya dönebilirsiniz.
