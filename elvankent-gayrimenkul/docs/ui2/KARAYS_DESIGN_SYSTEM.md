@@ -221,3 +221,18 @@ Sahip kararı: "Ofisin renginde olsun." Özet (ayrıntı oturum kaydında; kod o
   regresyon kilidi), `admin-theme.test.mjs`, E2E: iki ofiste farklı sidebar rengi, panelde #004cfa yok.
 - **Adımlar:** 1) theme.ts + test 2) globals varsayılanları + AT-13/14 3) html data-surface 4) yazı tipi + SURF-11 5) kabuk
   6) koyu mod 7) dashboard/grafik 8) görsel doğrulama + golden + E2E.
+
+## Ek (30.11.2026): PR-5 uygulama listesi (`code-architect`, salt okuma)
+
+Altınlar (`family-golden-compute.mjs`) yalnız catalog/theme-engine/patterns CSS ve site-config çıktısını mühürler; React bileşen
+dosyaları (ui, property, gallery, search, forms, common) hash'e girmez. Kural: o dosyalara dokunulmaz, yeni CSS kuralı/token eklenmez.
+
+Maddeler (sıra: düşük risk → orta → test):
+1. Lead formu KVKK onay kutusu hatası `aria-describedby` ile bağlanır. 2. Sayfalama 44 px, Önceki/Sonraki erişilebilir ad.
+5. İlan kartı/galeri `priority` yalnız ilk görünür görsellerde. 7. Boş/hata durumu başlık hiyerarşisi ve metin. 8. Bileşen içi
+animasyonlarda `motion-reduce:`. 6. Filtre paneli sonuç duyurusu (aria-live), aralık grupları, mobil çekmece odağı. 4. Lightbox gizli
+slaytlarda `inert`, küçük resim 44 px, azaltılmış hareket (`sizes` ve LCP önceliği değişmez). 3. Düğmeler dokunmatikte ≥ 44 px
+(`pointer:coarse`). 9. Açık ofis renklerinde odak halkası (çift katman; theme-engine'e dokunmadan). 10. Ofis sitesinde "KARAYS"
+metni olmadığını doğrulayan test.
+Korunacak 404/yönlendirme testleri: visitor (bilinmeyen ilan 404, /admin yönlendirme), tenant-quality TQ-07, acceptance (çöp 404,
+sitemap), office-site (konsol kapalı, 403, yetkisiz), office-seo, custom-domain. notFound/redirect/loading.tsx/proxy'ye dokunulmaz.

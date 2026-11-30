@@ -188,7 +188,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
                 sizes={hero || tiles.length <= 2 ? '(max-width: 767px) 1px, (min-width: 1312px) 640px, 50vw' : '(max-width: 767px) 1px, (min-width: 1312px) 320px, 25vw'}
                 loading={i === 0 ? 'eager' : 'lazy'}
                 fetchPriority={i === 0 ? 'high' : undefined}
-                className="object-cover transition duration-700 ease-premium group-hover:scale-[1.03]"
+                className="object-cover transition duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
               />
               {last && (
                 <span className="absolute inset-0 flex items-center justify-center bg-black/65 text-white transition group-hover:bg-black/75">

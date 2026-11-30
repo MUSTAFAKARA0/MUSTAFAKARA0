@@ -52,7 +52,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
           />
           <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h1 className="font-display text-display-xl text-foreground">{route.heading}</h1>
-            <p className="numeric text-[15px] text-muted-foreground" aria-live="polite">
+            <p className="numeric text-[15px] text-muted-foreground" aria-live="polite" aria-atomic="true">
               <strong className="font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
             </p>
           </div>
@@ -80,6 +80,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
             <ListingResultsSurface view={view} items={result.items} mapPoints={mapPoints} page={result.page} pageCount={result.pageCount} hrefFor={hrefFor} priorityCount={2} />
           ) : (
             <ContextEmptyState
+              headingLevel={3}
               variant={filtered ? 'filtered' : 'no-listings'}
               suggestions={filtered ? emptySuggestions({ ...query, flagCount: FLAG_KEYS.filter((k) => query[k]).length }) : []}
               clearHref={extras ? route.path : presetOnly ? '/ilanlar' : undefined}

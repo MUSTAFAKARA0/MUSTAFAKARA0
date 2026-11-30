@@ -275,9 +275,11 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
 
       <div>
         <Checkbox
+          id={fid('kvkk')}
           name="kvkk"
           defaultChecked={v.kvkk === 'on'}
           aria-invalid={Boolean(err.kvkk)}
+          aria-describedby={described('kvkk')}
           label={
             <>
               Talebimin yanıtlanması amacıyla kişisel verilerimin işlenmesine ilişkin{' '}
@@ -289,7 +291,7 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
           }
         />
         {err.kvkk && (
-          <p role="alert" className="mt-1.5 text-[13px] font-medium text-danger">
+          <p id={`${fid('kvkk')}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-danger">
             {err.kvkk}
           </p>
         )}

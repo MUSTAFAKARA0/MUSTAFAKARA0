@@ -146,7 +146,7 @@ function ZoomableImage({
         draggable={false}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className="absolute inset-0 m-auto h-full w-full object-contain transition-transform duration-150 ease-out select-none will-change-transform"
+        className="absolute inset-0 m-auto h-full w-full object-contain transition-transform duration-150 ease-out select-none motion-reduce:transition-none will-change-transform"
         style={{ transform: `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})` }}
       />
     </div>
@@ -281,7 +281,7 @@ export function Lightbox({
     }
   };
 
-  const iconButton = 'rounded-full bg-white/10 p-2.5 text-white transition hover:bg-white/20 disabled:opacity-30';
+  const iconButton = 'rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20 disabled:opacity-30';
 
   return (
     <DialogPrimitive.Root
@@ -343,7 +343,7 @@ export function Lightbox({
               )}
             >
               {images.map((img, i) => (
-                <div key={img.id} className="relative h-full w-full shrink-0 snap-center" aria-hidden={i !== index}>
+                <div key={img.id} className="relative h-full w-full shrink-0 snap-center" inert={i !== index}>
                   {Math.abs(i - index) <= 2 && (
                     <ZoomableImage
                       // Aktif slayt değişince bileşen yeniden kurulur → yakınlaştırma sıfırlanır

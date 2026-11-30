@@ -47,7 +47,7 @@ export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant
       />
       <div className="container-page py-12 sm:py-16">
         {regions.length === 0 ? (
-          <EmptyState icon={MapPinned} title="Henüz bölge sayfası yok" description="Bölge rehberleri yakında burada olacak." />
+          <EmptyState icon={MapPinned} title="Henüz bölge sayfası yok" description="Şu anda yayında bölge rehberi yok. Güncel ilanlara göz atabilirsiniz." />
         ) : (
           <ul className="su-enter grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {regions.map((r) => (

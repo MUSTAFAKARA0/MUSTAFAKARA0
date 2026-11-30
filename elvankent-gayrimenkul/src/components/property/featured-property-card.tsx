@@ -29,7 +29,7 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
             alt={p.cover.alt_text ?? p.title}
             fill
             sizes="(min-width: 1280px) 720px, (min-width: 1024px) 58vw, 100vw"
-            className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03]"
+            className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
           />
         )}
         <PropertyBadges property={p} className="absolute top-4 left-4 flex flex-wrap gap-1.5" />
@@ -66,7 +66,7 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
           </dl>
         )}
         <span className="mt-auto inline-flex items-center gap-2 pt-8 text-[15px] font-semibold text-primary-ink">
-          İlanı incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+          İlanı incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" aria-hidden />
         </span>
       </div>
     </article>

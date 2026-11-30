@@ -83,7 +83,7 @@ export function Checkbox({
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: React.ReactNode; description?: React.ReactNode }) {
   return (
-    <label className={cn('flex cursor-pointer items-start gap-2.5 text-sm text-foreground/90 select-none', className)}>
+    <label className={cn('flex cursor-pointer items-start gap-2.5 text-sm text-foreground/90 select-none pointer-coarse:min-h-11', className)}>
       <input
         type="checkbox"
         className="mt-0.5 size-[18px] shrink-0 cursor-pointer rounded-[5px] border-border accent-[var(--primary)]"

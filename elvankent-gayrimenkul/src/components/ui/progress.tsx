@@ -31,7 +31,7 @@ export function Progress({
           tone === 'primary' && 'bg-primary',
           tone === 'success' && 'bg-success',
           tone === 'danger' && 'bg-danger',
-          indeterminate && 'animate-pulse',
+          indeterminate && 'animate-pulse motion-reduce:animate-none',
         )}
         style={{ width: `${indeterminate ? 100 : pct}%` }}
       />

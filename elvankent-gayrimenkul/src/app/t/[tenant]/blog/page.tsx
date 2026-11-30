@@ -96,7 +96,7 @@ export default async function BlogIndexPage({ params, searchParams }: PageProps<
           <EmptyState
             icon={BookOpenText}
             title="Henüz yazı yayınlanmadı"
-            description="Rehber yazıları yakında burada olacak. Bu sırada güncel ilanlara göz atabilirsiniz."
+            description="Şu anda yayında rehber yazısı yok. Güncel ilanlara göz atabilirsiniz."
             action={
               <Button asChild>
                 <Link href="/ilanlar">İlanlara git</Link>

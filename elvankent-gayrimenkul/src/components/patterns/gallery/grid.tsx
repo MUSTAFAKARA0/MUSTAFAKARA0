@@ -50,7 +50,7 @@ export default function GridGallery({ images, title }: GalleryPatternProps) {
                   sizes="(min-width: 1312px) 420px, (min-width: 640px) 33vw, 50vw"
                   loading={i < 2 ? 'eager' : 'lazy'}
                   fetchPriority={i === 0 ? 'high' : undefined}
-                  className="object-cover transition duration-700 ease-premium group-hover:scale-[1.03]"
+                  className="object-cover transition duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                 />
                 <span className="numeric pointer-events-none absolute top-2 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[11.5px] font-semibold text-white" aria-hidden>
                   {String(i + 1).padStart(2, '0')}
