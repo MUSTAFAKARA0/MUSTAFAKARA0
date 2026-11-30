@@ -135,3 +135,15 @@ sonra uygulama.
 - Sunucu aksiyonları kilitliyken reddeder; bekleyen I migration dosyasına `organization_settings_color_lock` tetikleyicisi (canlıya uygulanmadı, sahip onayı gerekir).
 - `security-reviewer`: ONAY (M1 kapatıldı). Testler: birim 1412/1412, test:rls 251/251, yerel tam E2E 279 geçti / 4 atlandı / 0 hata, runbook tekrar oynatma OK.
 - /karay: aynı sayfa ve yasal bağlantılarda `prefetch={false}` (görünüm aynı; ölçülebilir hız kazancı yok, bkz. performans raporu).
+
+### 30.11.2026 · Migration I canlıda (sahip onayıyla, sahip SQL Editor'de çalıştırdı)
+- 01 ön kontrol, canlıda I'nın ESKİ sürümünün kurulu olduğunu yakaladı (2 tetikleyici, adım sınırı 0–4). 02 → 05 (eski sürüm kaldırıldı) →
+  01 (temiz) → 03 → 04: 15/15 TAMAM/BİLGİ, HATA yok. Öncesinde taze yedek (elvankent-backup, başarılı). Elvankent legacy, kilitsiz.
+
+### 30.11.2026 · Brand Studio A1 + A4 + org_setup yükseltme yolu — PR'a hazır
+- A4: `branding-svg-security.test.mjs` (23 test: betik, olay niteliği, foreignObject, dış href/use/url(), @import, XXE, tür/boyut).
+- A1: `contrast-report.ts` + şirket formunda Site / Panel / Giriş okunabilirlik tablosu (ham ve kullanılan oran ayrı; aşağı yuvarlama).
+  **Bulgu:** sitedeki buton/rozet yazısı (`buildTheme`, altın kilitli) orta tonlarda 4,5:1'in altında kalabiliyor (rastgele 8192 örnekte %6,8;
+  18 paletten yalnız modern-urban rozeti 4,46). Gösterge artık bunu "düşük" diye dürüstçe gösterir; düzeltmesi görünür değişiklik → sahip kararı.
+- org_setup: 01 eski I sürümünü tanır (DUR yerine BİLGİ), 03 adım sınırını 0–5'e yükseltir, 04'e 16. satır; CI provasına yükseltme döngüsü.
+- Testler: birim 1442/1442, test:rls 251/251, runbook provası 14/14 + yükseltme, ilgili E2E 91/91.

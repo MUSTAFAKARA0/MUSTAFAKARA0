@@ -54,7 +54,11 @@ select sira, kontrol, deger, durum from (
   select 6, 'I tetikleyicileri (organization_setup_init, site_configs_design_lock, organization_settings_color_lock)  [KAYDET]',
          (select count(*)::text from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal),
          case when (select count(*) from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock', 'organization_settings_color_lock') and not tgisinternal) in (0, 3)
-              then 'BİLGİ: 05 sonrası 0 olmalı' else 'DUR: beklenmeyen sayı' end
+              then 'BİLGİ: 05 sonrası 0 olmalı'
+              when (select count(*) from pg_trigger where tgname in ('organization_setup_init', 'site_configs_design_lock') and not tgisinternal) = 2
+               and not exists (select 1 from pg_trigger where tgname = 'organization_settings_color_lock' and not tgisinternal)
+              then 'BİLGİ: eski I sürümü kurulu (renk kilidi yok); 03 yükseltir (adım sınırı 0–5, renk kilidi eklenir)'
+              else 'DUR: beklenmeyen sayı' end
   union all
   select 7, 'organizations ve site_configs üzerindeki tetikleyici sayısı (I dışı)  [KAYDET]',
          (select count(*)::text from pg_trigger where tgrelid in (to_regclass('public.organizations'), to_regclass('public.site_configs'))

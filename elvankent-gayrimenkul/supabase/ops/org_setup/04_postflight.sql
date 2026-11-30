@@ -109,6 +109,11 @@ select sira, kontrol, deger, durum from (
                 and not has_table_privilege('anon', 'public.organization_setup', 'select')
               then 'TAMAM' else 'HATA' end
   union all
+  select 16, 'Adım sınırı (kurulum 5 adım; eski I sürümünde 0–4)',
+         coalesce((select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = to_regclass('public.organization_setup') and c.conname = 'organization_setup_step_check'), 'yok'),
+         case when (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = to_regclass('public.organization_setup') and c.conname = 'organization_setup_step_check') like '%5%'
+              then 'TAMAM' else 'HATA: adım 5 yazılamaz (03 yeniden çalıştırılmalı)' end
+  union all
   select 11, 'karay_schema_version() (değişmemeli)',
          case when to_regprocedure('public.karay_schema_version()') is null then 'yok'
               else (select x.n from xmltable('/table/row' passing query_to_xml('select public.karay_schema_version() as n', false, false, '') columns n text path 'n') x limit 1) end,
