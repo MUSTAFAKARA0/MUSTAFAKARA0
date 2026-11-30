@@ -53,6 +53,10 @@ create table if not exists public.organization_setup (
 create index if not exists organization_setup_completed_by_idx on public.organization_setup (completed_by) where completed_by is not null;
 create index if not exists organization_setup_reopened_by_idx on public.organization_setup (reopened_by) where reopened_by is not null;
 
+-- Eski I sürümünden yükseltme (canlıda 30.11.2026'da görüldü): adım sınırı 0–4 → 0–5. Yeni kurulumda zaten 0–5; zararsız.
+alter table public.organization_setup drop constraint if exists organization_setup_step_check;
+alter table public.organization_setup add constraint organization_setup_step_check check (step between 0 and 5);
+
 -- RLS: okuma yalnız o ofisin üyelerine ve süper yöneticiye; doğrudan yazma YOK (yalnız aşağıdaki fonksiyonlar)
 alter table public.organization_setup enable row level security;
 drop policy if exists "organization_setup_read" on public.organization_setup;

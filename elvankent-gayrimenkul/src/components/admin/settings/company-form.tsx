@@ -12,7 +12,8 @@ import { ChoiceChip } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/form-controls';
 import { saveCompanySettings } from '@/app/actions/admin-settings';
 import { WEEKDAYS, WEEKDAY_LABELS, type Weekday } from '@/modules/content/hours';
-import { buildTheme, contrastRatio } from '@/platform/branding/theme';
+import { buildTheme } from '@/platform/branding/theme';
+import { buildContrastReport, formatRatio, SURFACE_LABEL } from '@/platform/branding/contrast-report';
 
 export interface CompanyValues {
   display_name: string;
@@ -52,11 +53,6 @@ const SOCIAL: { key: keyof CompanyValues; label: string; placeholder: string }[]
 
 const SHORT_DAY: Record<Weekday, string> = { mo: 'Pzt', tu: 'Sal', we: 'Çar', th: 'Per', fr: 'Cum', sa: 'Cmt', su: 'Paz' };
 
-function ratioLabel(ratio: number) {
-  const rounded = ratio.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-  return ratio >= 4.5 ? `${rounded}:1 · okunaklı` : `${rounded}:1 · düşük`;
-}
-
 export function CompanyForm({
   initial,
   map,
@@ -92,6 +88,7 @@ export function CompanyForm({
   const validPrimary = /^#[0-9a-f]{6}$/i.test(v.primary_color);
   const validAccent = /^#[0-9a-f]{6}$/i.test(v.accent_color);
   const theme = useMemo(() => buildTheme(validPrimary ? v.primary_color : null, validAccent ? v.accent_color : null), [v.primary_color, v.accent_color, validPrimary, validAccent]);
+  const report = useMemo(() => buildContrastReport(validPrimary ? v.primary_color : null, validAccent ? v.accent_color : null), [v.primary_color, v.accent_color, validPrimary, validAccent]);
   const hasPin = v.office_latitude !== '' && v.office_longitude !== '';
   const center = hasPin ? { lat: Number(v.office_latitude), lng: Number(v.office_longitude) } : defaultCenter;
 
@@ -172,16 +169,27 @@ export function CompanyForm({
                 Bağlantı
               </span>
             </div>
-            <dl className="mt-3 space-y-1 text-[12.5px] text-muted-foreground">
-              <div className="flex justify-between gap-3">
-                <dt>Buton yazısı</dt>
-                <dd className="numeric">{ratioLabel(contrastRatio(theme.primary, theme.primaryFg))}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt>Beyaz zeminde metin</dt>
-                <dd className="numeric">{ratioLabel(contrastRatio(theme.primaryInk, '#ffffff'))}</dd>
-              </div>
-            </dl>
+            <table className="mt-3 w-full text-[12.5px] text-muted-foreground" data-testid="contrast-report">
+              <caption className="sr-only">Renk okunabilirliği: site, panel ve giriş ekranı</caption>
+              <thead>
+                <tr className="text-left text-[11.5px]">
+                  <th scope="col" className="font-semibold">Yer</th>
+                  <th scope="col" className="text-right font-semibold">Oran</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.map((r) => (
+                  <tr key={`${r.surface}-${r.label}`} className="align-top">
+                    <th scope="row" className="py-0.5 pr-3 text-left font-normal">
+                      {SURFACE_LABEL[r.surface]} · {r.label}
+                    </th>
+                    <td className="numeric py-0.5 text-right">
+                      {formatRatio(r.final)} · {r.final + 1e-9 < r.target ? 'düşük' : r.adjusted ? `otomatik ayarlandı (seçilen renk ${formatRatio(r.raw)})` : 'okunaklı'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </Panel>

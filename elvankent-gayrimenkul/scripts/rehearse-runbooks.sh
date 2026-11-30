@@ -92,5 +92,23 @@ for rb in "${RUNBOOKS[@]}"; do
   ran=$((ran + 1))
 done
 
+# --- org_setup: eski I surumunden yukseltme provasi (canlida 30.11.2026'da goruldu) -----------------------------
+# Eski surum = renk kilidi yok + adim siniri 0-4. 01 DUR basmamali, 03 yukseltmeli, 04 temiz olmali.
+if [ -d "$OPS/org_setup" ]; then
+  echo "== org_setup: eski I surumunden yukseltme"
+  sql -c "begin;
+    drop trigger if exists organization_settings_color_lock on public.organization_settings;
+    drop function if exists public.organization_settings_color_lock();
+    update public.organization_setup set step = least(step, 4);
+    alter table public.organization_setup drop constraint organization_setup_step_check;
+    alter table public.organization_setup add constraint organization_setup_step_check check (step between 0 and 4);
+    commit;" >/dev/null || fail "org_setup eski surum benzetimi kurulamadi"
+  step org_setup 01_preflight.sql  upg_pre;  no_dur org_setup upg_pre
+  grep -q 'eski I surumu\|eski I sürümü' "$OUT/org_setup.upg_pre.out" || { cat "$OUT/org_setup.upg_pre.out" >&2; fail "org_setup/01 eski surumu tanimadi"; }
+  step org_setup 03_apply.sql      upg_apply
+  step org_setup 04_postflight.sql upg_post; no_dur org_setup upg_post hata
+  echo "  tamam: eski surumden yukseltme"
+fi
+
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
 echo "TAMAM: $ran runbook denendi; hepsi yeniden uygulanmis durumda"
