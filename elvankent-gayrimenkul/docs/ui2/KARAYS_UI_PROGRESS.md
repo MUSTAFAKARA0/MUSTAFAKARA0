@@ -164,3 +164,13 @@ UI-15 tamam: [KARAYS_UI_FINAL_REPORT.md](KARAYS_UI_FINAL_REPORT.md). Kalanlar sa
 - Testler: lint + tsc temiz, birim 1443/1443, tam E2E 279 geçti (4 atlandı), 0 hata.
 - Sahip kararı bekleyen öneriler (tek taraflı yapılmadı): /karay üst menüyü kısaltmak, marka renginin iki yerde düzenlenmesi,
   mobil filtre paneli, mobilde iki sütunlu ilan kartları.
+
+### 05.12.2026 · karays.com "Vitrin" görsel yenilemesi (sahip isteği: "çok çizgili, sade kalmış")
+- Kaldırılan: cephe şeridi (hero + alt bilgi), kat planı çizimi, parsel çizimleri, ızgara zeminler, kesikli çerçeveler, "PAFTA/ÖLÇEK" künyeleri,
+  kesik köşeli ince çerçeveli kartlar. Logo, içerik dürüstlüğü, hareket seviyeleri ve sayfa yapısı aynı.
+- Eklenen: yumuşak renk lekeli zeminler, marka geçişli (mavi → çivit) rakam bandı, düğme ve vurgu kartları; yuvarlak gölgeli kartlar,
+  renkli simge kutuları; "Neden" bölümünde gerçek ekran görüntüsü kolajı; web sitesi kartında gerçek tema görüntüsü; oyun alanındaki
+  mini sitede çizim yerine platformun demo görselleri ("DEMO GÖRSEL" yazılı); SSS ve kurulum adımları kart biçiminde.
+- Ölçüm (yerel, Lighthouse mobil, 3 koşu): performans 89/88/94, erişilebilirlik/en iyi uygulama/SEO 100, CLS 0, LCP 3,0–3,7 sn (öncekiyle aynı aralık).
+  axe (WCAG 2.2 AA) 320/390/1440 px temiz, yatay taşma yok.
+- Testler: lint + tsc temiz, birim 1447/1447 (kontrast testine 4 yeni renk çifti eklendi), /karay ile ilgili E2E 71 geçti.

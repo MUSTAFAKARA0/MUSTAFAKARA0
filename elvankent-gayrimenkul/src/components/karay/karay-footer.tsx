@@ -3,13 +3,12 @@ import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { KARAY_SECTIONS } from '@/components/karay/content';
 import { MotionSelect } from '@/components/karay/motion-select';
-import { Facade } from '@/components/karay/plan-drawings';
 import { KARAY_LEGAL } from '@/modules/karay/legal';
 import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
- * KARAYS alt bilgisi: cephe şeridi, logo, yazılım şirketi açıklaması, bağlantılar, yasal metinler. Kiracı sitelerinin alt
+ * KARAYS alt bilgisi: logo, yazılım şirketi açıklaması, bağlantılar, yasal metinler. Kiracı sitelerinin alt
  * bilgisinden tamamen ayrıdır. Sosyal medya ve iletişim bilgileri yalnızca Platform › KARAY ayarları'nda girildiyse gösterilir.
  */
 export function KarayFooter({ profile }: { profile: KarayProfile }) {
@@ -19,7 +18,6 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
   ].filter(Boolean) as { label: string; href: string }[];
   return (
     <footer className="ky-ft">
-      <Facade variant="B" className="ky-facade--ft" />
       <div className="ky-wrap ky-ft__in">
         <div className="ky-ft__brand">
           <PlatformWordmark height={32} />

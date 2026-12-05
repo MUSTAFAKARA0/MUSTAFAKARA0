@@ -1,15 +1,29 @@
 import { PROBLEMS, SOLUTIONS } from '@/components/karay/content';
-import { FloorPlan } from '@/components/karay/plan-drawings';
+import Image from 'next/image';
+import mobileShot from '@/app/karay/_images/ofis-sitesi-mobil.webp';
+import panelShot from '@/app/karay/_images/panel-dashboard.webp';
 import { Reveal } from '@/components/karay/reveal';
 
-/** "Dağınıklıktan tek plana": kat planı çizimi + sorun/çözüm defteri (içerik content.ts'teki gerçek dizilerden) */
+/** "Dağınıklıktan tek düzene": gerçek ekran görüntüsü kolajı (panel + telefondaki site) + sorun/çözüm defteri (content.ts'teki gerçek diziler) */
 export function Ledger() {
   return (
     <section className="ky-sec" id="sorun" aria-labelledby="karay-sorun">
       <div className="ky-wrap ky-ledger">
-        <div className="ky-ledger__plan">
-          <FloorPlan />
-        </div>
+        <figure className="ky-ledger__plan ky-collage">
+          <div className="ky-collage__panel">
+            <Image src={panelShot} alt="Ofis paneli: kurulum listesi, ilan ve talep ölçümü" sizes="(min-width: 1000px) 34vw, 90vw" loading="lazy" />
+          </div>
+          <div className="ky-collage__phone">
+            <Image src={mobileShot} alt="Aynı ofisin telefondaki sitesi" sizes="160px" loading="lazy" />
+          </div>
+          <figcaption className="ky-collage__cap">
+            <span className="ky-collage__chip">
+              <i aria-hidden="true" />
+              Tek panel, tek marka
+            </span>
+            <small>Gerçek ekran görüntüleri · örnek ofis verisi</small>
+          </figcaption>
+        </figure>
         <div>
           <Reveal>
             <p className="ky-eyebrow">

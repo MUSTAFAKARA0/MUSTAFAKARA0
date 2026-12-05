@@ -13,7 +13,6 @@ import { KarayLeadForm } from '@/components/karay/karay-lead-form';
 import { KarayTourVideo } from '@/components/karay/karay-tour-video';
 import { Ledger } from '@/components/karay/ledger';
 import { LevelEffects } from '@/components/karay/level-effects';
-import { Facade } from '@/components/karay/plan-drawings';
 import { LazyPlayground, LazyPublishSlider } from '@/components/karay/lazy-islands';
 import { Reveal } from '@/components/karay/reveal';
 import { Security } from '@/components/karay/security';
@@ -123,7 +122,6 @@ export default async function KarayPage() {
             <p className="ky-stage__note ky-mono">Gerçek ekran görüntüsü · örnek ofis verisi</p>
           </div>
         </div>
-        <Facade variant="A" />
       </section>
 
       {/* Dürüst rakamlar: yalnızca içerik dizilerinin uzunlukları */}
@@ -224,20 +222,20 @@ export default async function KarayPage() {
         </div>
       </section>
 
-      {/* 12 özellik, parsel haritası */}
+      {/* 12 özellik */}
       <section className="ky-sec" id="ozellikler" aria-labelledby="karay-ozellikler">
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
               <p className="ky-eyebrow">
-                05 <b>/ {FEATURES.length} özellik · parsel haritası</b>
+                05 <b>/ {FEATURES.length} özellik</b>
               </p>
               <h2 id="karay-ozellikler">
-                Bir ofisin ihtiyacı olan her şey, <em>kendi parselinde.</em>
+                Bir ofisin ihtiyacı olan her şey, <em>tek platformda.</em>
               </h2>
             </Reveal>
             <Reveal>
-              <p className="ky-sec__lead">Yalnızca platformda gerçekten var olan özellikler. Her parsel bir özellik.</p>
+              <p className="ky-sec__lead">Yalnızca platformda gerçekten var olan özellikler; hepsi aynı panelden yönetilir.</p>
             </Reveal>
           </header>
           <Bento />
@@ -301,25 +299,10 @@ export default async function KarayPage() {
           </header>
           <figure className="ky-cinema-wrap">
             <KarayTourVideo />
-            <figcaption>
-              <dl className="ky-tblock ky-mono">
-                <div>
-                  <dt>Pafta</dt>
-                  <dd>D-01</dd>
-                </div>
-                <div>
-                  <dt>Konu</dt>
-                  <dd>Ürün turu</dd>
-                </div>
-                <div>
-                  <dt>Süre</dt>
-                  <dd>~1 dk</dd>
-                </div>
-                <div>
-                  <dt>Veri</dt>
-                  <dd>Örnek ofis</dd>
-                </div>
-              </dl>
+            <figcaption className="ky-cinema__cap">
+              <span>Ürün turu</span>
+              <span>~1 dakika</span>
+              <span>Örnek ofis verisi</span>
             </figcaption>
           </figure>
         </div>

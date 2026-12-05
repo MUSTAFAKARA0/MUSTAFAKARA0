@@ -37,18 +37,9 @@ export function CadastreMap({ children }: { children?: ReactNode }) {
                 )}
               </span>
               <small>Parsel {k === 'mine' ? 'A' : k}</small>
-              <svg className="ky-fp" viewBox="0 0 84 64" aria-hidden="true" focusable="false">
-                <path d={FOOTPRINTS[k]} />
-              </svg>
             </button>
           ))}
         </div>
-        <p className="ky-cad__scale ky-mono" aria-hidden="true">
-          <svg className="ky-north" viewBox="0 0 24 24">
-            <path d="M12 3l5 16-5-4-5 4zM12 3v12" />
-          </svg>
-          K · PAFTA C-07 · ÖLÇEK 1:1000 · ÖRNEK HARİTA
-        </p>
       </div>
       <div className="ky-cad__side">
         <div className="ky-cad__st ky-pc" data-s={st.state}>
