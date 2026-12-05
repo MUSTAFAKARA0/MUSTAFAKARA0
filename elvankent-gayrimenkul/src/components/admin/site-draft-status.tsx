@@ -40,10 +40,10 @@ export function pendingSectionLabels(site: SiteAdmin): string[] {
     colors: 'Tasarım',
     typography: 'Tasarım',
     style: 'Tasarım',
-    header: 'Header',
+    header: 'Üst bölüm',
     navigation: 'Menü',
     home: 'Ana sayfa',
-    footer: 'Footer',
+    footer: 'Alt bölüm',
     pages: 'Sayfalar',
     seo: 'SEO',
   };

@@ -53,7 +53,7 @@ export default async function ContentPage({ searchParams }: PageProps<'/admin/ic
           )
         }
       />
-      <nav aria-label="İçerik türü" className="scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <nav aria-label="İçerik türü" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <Link href="/admin/icerikler" aria-current={tab === 'posts' ? 'page' : undefined} className={tabClass(tab === 'posts')}>
           <Newspaper className="size-4" aria-hidden /> Blog yazıları
         </Link>

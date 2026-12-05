@@ -20,14 +20,14 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
   // Müşteri ofisleri KARAY'ın müşterileridir; en eski kayıt "İlk müşteri" olarak işaretlenir
   const firstCustomerId = [...orgs].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
   return (
-    <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw [&_table]:min-w-[1040px] max-sm:[&_table]:min-w-0">
+    <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw lg:[&_td]:px-3 lg:[&_th]:px-3 lg:[&_td:last-child]:pr-5 lg:[&_th:last-child]:pr-5 [&_table]:min-w-[1040px] max-sm:[&_table]:min-w-0">
       <thead role="rowgroup" className="border-b border-border bg-surface-muted/50">
         <Tr>
           <Th>Müşteri</Th>
-          <Th>Durum</Th>
+          <Th className="whitespace-nowrap">Durum</Th>
           <Th>Kurulum</Th>
           <Th>Sahip</Th>
-          <Th>Site / alan adı</Th>
+          <Th className="whitespace-nowrap">Site / alan adı</Th>
           <Th>Plan</Th>
           <Th className="text-right">İlan (yayında)</Th>
           <Th>Son etkinlik</Th>
@@ -54,7 +54,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
               <Td className={cn('max-w-64')} label="Durum">
                 <StatusBadge status={o.customer.key} label={o.customer.label} />
                 {o.customer.issues.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-[12px] text-danger">
+                  <ul className="mt-1 space-y-0.5 text-[12px] whitespace-nowrap text-danger">
                     {o.customer.issues.map((i) => (
                       <li key={i}>{i}</li>
                     ))}
@@ -69,17 +69,16 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
                   <span className="block h-full rounded-full bg-primary" style={{ width: `${o.progress.percent}%` }} />
                 </span>
               </Td>
-              <Td className={cn('max-w-60')} label="Sahip">
+              <Td className={cn('max-w-52')} label="Sahip">
                 <p className="truncate text-[13px]">{o.ownerEmail ?? '—'}</p>
                 {o.ownerPending && <p className="text-[12px] text-muted-foreground">{INVITATION_LABEL[o.invitationStatus ?? 'not_sent'] ?? 'hesap etkin değil'}</p>}
               </Td>
               <Td className={cn('max-w-60')} label="Site / alan adı">
-                <p className="text-[13px]">
-                  {SITE_LABEL[o.siteStatus]}
-                  {o.publishedVersion > 0 ? <span className="text-muted-foreground"> · v{o.publishedVersion}</span> : <span className="text-muted-foreground"> · yayınlanmadı</span>}
-                </p>
-                <p className="truncate text-[12px] text-muted-foreground">
-                  {o.primary_domain ?? (o.domainsWaiting > 0 ? `${o.domainsWaiting} alan adı bekliyor` : 'özel alan adı yok')}
+                <p className="text-[13px] whitespace-nowrap">{SITE_LABEL[o.siteStatus]}</p>
+                <p className="text-[12px] text-muted-foreground">
+                  {/* Satır sonunda kırılsa bile nokta satırın sonunda kalır (başta kalmaz) */}
+                  <span className="whitespace-nowrap">{o.publishedVersion > 0 ? `v${o.publishedVersion}` : 'yayınlanmadı'} ·</span>{' '}
+                  <span className="break-words">{o.primary_domain ?? (o.domainsWaiting > 0 ? `${o.domainsWaiting} alan adı bekliyor` : 'özel alan adı yok')}</span>
                 </p>
               </Td>
               <Td label="Plan">

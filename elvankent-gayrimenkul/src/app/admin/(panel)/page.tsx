@@ -18,7 +18,7 @@ import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/propert
 import { requirePageContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 
-export const metadata: Metadata = { title: 'Dashboard' };
+export const metadata: Metadata = { title: 'Genel bakış' };
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -112,8 +112,8 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
   const header = (
     <AdminPageHeader
-      title={firstName ? `Merhaba, ${firstName}` : 'Dashboard'}
-      breadcrumbs={[{ label: ctx.org.name }, { label: 'Dashboard' }]}
+      title={firstName ? `Merhaba, ${firstName}` : 'Genel bakış'}
+      breadcrumbs={[{ label: ctx.org.name }, { label: 'Genel bakış' }]}
       description={`Son ${days} günün özeti`}
       actions={
         <>
@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
     canLeads ? (
       <StatCard
         key="leads"
-        label={`İletişim talepleri (${days} gün)`}
+        label={`Talepler (${days} gün)`}
         value={d.leads.in_period}
         icon={Inbox}
         tone="primary"

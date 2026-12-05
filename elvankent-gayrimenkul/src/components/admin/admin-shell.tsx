@@ -288,7 +288,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
       <div className="px-3 pt-4 pb-3">
         <OrgSwitcher org={org} orgs={orgs} />
       </div>
-      <div className="scroll-fade flex-1 overflow-y-auto px-3 pb-6">
+      <div className="scroll-fade pn-side-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-6">
         <NavList nav={nav} badges={badges} onNavigate={onNavigate} />
       </div>
       <div className="pn-side-sep space-y-1 border-t px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

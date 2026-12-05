@@ -462,7 +462,7 @@
   --cc: var(--cut);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start; /* başlıklar üstten hizalı (iki satıra kırılan başlık tabanı kaydırmaz), yol yazısı tabanda */
   min-height: 84px;
   padding: 0.85rem 1rem;
   background: var(--au-tile, var(--pn-side-bg));
@@ -474,7 +474,8 @@
   letter-spacing: -0.01em;
 }
 .parcel small {
-  margin-top: 0.2rem;
+  margin-top: auto;
+  padding-top: 0.2rem;
   font: 500 0.75rem/1.3 var(--au-mono);
   color: var(--pn-side-ink-2);
   overflow-wrap: anywhere;

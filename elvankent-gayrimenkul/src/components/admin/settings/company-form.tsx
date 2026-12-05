@@ -317,8 +317,8 @@ export function CompanyForm({
             Kaydedilmemiş değişiklikler var — taslağa kaydedin.
           </p>
         ) : (
-          <p className="mr-auto flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status">
-            <Check className="size-4" aria-hidden /> Değişiklikler taslağa kaydedilir; sitede görünmesi için yayınlayın.
+          <p className="mr-auto flex items-start gap-1.5 text-[13px] leading-5 text-muted-foreground" role="status">
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> Değişiklikler taslağa kaydedilir; sitede görünmesi için yayınlayın.
           </p>
         )}
         <Button type="submit" loading={pending} disabled={!dirty && !pending}>

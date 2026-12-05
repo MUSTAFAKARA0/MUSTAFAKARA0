@@ -1,9 +1,8 @@
-import { ExternalLink, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { DiscardDraftButton, PreviewButton, PublishButton, SiteEditorProvider } from '@/components/site-editor/site-actions';
 import { SiteStatusCards } from '@/components/site-editor/site-status';
 import { SiteTabs } from '@/components/site-editor/site-tabs';
-import { Button } from '@/components/ui/button';
 import {
   applyOfficeDesignFamily,
   createOfficeSitePreviewLink,
@@ -12,7 +11,6 @@ import {
   saveOfficeSiteSection,
   updateOfficeSiteBrand,
 } from '@/app/actions/admin-site';
-import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { getOfficeSite } from '@/app/admin/(panel)/site/site-data';
 import { getOrgSetup } from '@/site-editor/setup';
 import { designLocked } from '@/modules/onboarding/setup-state';
@@ -21,8 +19,8 @@ const TABS = [
   { slug: '', label: 'Genel' },
   { slug: 'tasarim', label: 'Tasarım' },
   { slug: 'ana-sayfa', label: 'Ana Sayfa' },
-  { slug: 'header', label: 'Header' },
-  { slug: 'footer', label: 'Footer' },
+  { slug: 'header', label: 'Üst bölüm' },
+  { slug: 'footer', label: 'Alt bölüm' },
   { slug: 'menu', label: 'Menü' },
   { slug: 'sayfalar', label: 'Sayfalar' },
   { slug: 'seo', label: 'SEO' },
@@ -52,13 +50,12 @@ const SECTION_TABS: Record<string, string[]> = {
  * organizasyon oturumdan gelir. Değişiklikler önce taslağa kaydedilir; "Yayınla" ile canlıya çıkar.
  */
 export default async function OfficeSiteLayout({ children }: LayoutProps<'/admin/site'>) {
-  const [{ ctx, site }, tenant] = await Promise.all([getOfficeSite(), getTenantFromRequest().catch(() => null)]);
+  const { ctx, site } = await getOfficeSite();
   // PILOT · ilk kurulumda seçilen tasarım kilitliyse Tasarım sekmesi menüde yok (adres yine kilit bildirimi gösterir)
   const locked = designLocked((await getOrgSetup(ctx.supabase, ctx.org.id)).setup);
   const tabs = locked ? TABS.filter((t) => t.slug !== 'tasarim') : TABS;
   const pending = [...new Set(site.pendingSections.flatMap((k) => SECTION_TABS[k] ?? []))];
   const pendingLabels = [...new Set(pending.map((slug) => TABS.find((t) => t.slug === slug)?.label).filter((x): x is string => !!x))];
-  const siteUrl = tenant?.id === site.org.id ? '/' : site.primaryDomain ? `https://${site.primaryDomain}` : null;
   const active = site.org.status === 'active';
   return (
     <>
@@ -76,13 +73,6 @@ export default async function OfficeSiteLayout({ children }: LayoutProps<'/admin
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            {siteUrl && active && (
-              <Button asChild variant="outline" size="sm">
-                <a href={siteUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Siteyi gör
-                </a>
-              </Button>
-            )}
             {active && <PreviewButton action={createOfficeSitePreviewLink} />}
             {site.hasUnpublishedChanges && <DiscardDraftButton action={discardOfficeSiteDraft} />}
             <PublishButton action={publishOfficeSite} disabled={!site.hasUnpublishedChanges} />

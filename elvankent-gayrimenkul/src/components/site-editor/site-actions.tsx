@@ -212,16 +212,22 @@ export function SaveBar({ pending, dirty, onSave, onReset, note, saveLabel = 'Ta
   return (
     <div
       className={cn(
-        'sticky bottom-0 z-10 -mx-4 mt-6 border-t bg-background/95 px-4 py-3 backdrop-blur transition-colors sm:mx-0 sm:rounded-2xl sm:border sm:px-5',
+        'sticky bottom-0 z-10 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-colors sm:mx-0 sm:rounded-2xl sm:border sm:px-5 sm:pb-3',
         dirty ? 'border-amber-400 bg-amber-50/95' : 'border-border',
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className={cn('flex items-center gap-2 text-[13px]', dirty ? 'font-semibold text-amber-900' : 'text-muted-foreground')}>
-          {dirty && <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />}
-          {dirty ? 'Kaydedilmemiş değişiklikler var — taslağa kaydedin.' : (note ?? 'Değişiklikler taslağa kaydedilir; canlı site yayınlayana kadar değişmez.')}
+      {/* Telefonda tek satır: kısa durum metni + düğmeler; tam metin ekran okuyucuya ve geniş ekrana kalır */}
+      <div className="flex items-center justify-between gap-3">
+        <p role="status" className={cn('flex min-w-0 items-start gap-2 text-[13px]', dirty ? 'font-semibold text-amber-900' : 'text-muted-foreground')}>
+          {dirty && <span className="mt-[0.4em] size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />}
+          <span aria-hidden className="truncate sm:hidden">
+            {dirty ? 'Kaydedilmemiş değişiklik var' : 'Taslağa kaydedilir'}
+          </span>
+          <span className="sr-only sm:not-sr-only">
+            {dirty ? 'Kaydedilmemiş değişiklikler var — taslağa kaydedin.' : (note ?? 'Değişiklikler taslağa kaydedilir; canlı site yayınlayana kadar değişmez.')}
+          </span>
         </p>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           {onReset && (
             <Button type="button" variant="ghost" size="sm" disabled={!dirty || pending} onClick={onReset}>
               Vazgeç

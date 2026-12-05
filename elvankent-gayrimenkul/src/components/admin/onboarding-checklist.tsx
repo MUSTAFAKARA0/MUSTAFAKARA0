@@ -62,7 +62,7 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex h-full items-start gap-2 rounded-xl px-3 py-2.5 text-[13.5px] opacity-80">{body}</div>
+                  <div className="flex h-full items-start gap-2 rounded-xl bg-surface px-3 py-2.5 text-[13.5px] opacity-75">{body}</div>
                 )}
               </li>
             );

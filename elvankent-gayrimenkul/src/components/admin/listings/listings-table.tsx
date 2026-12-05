@@ -262,12 +262,15 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                           {LISTING_TYPE_LABELS[row.listingType]} · {row.typeName}
                         </span>
                         <span>{row.photos} fotoğraf</span>
+                      </span>
+                      {/* Rozet satırı her satırda ayrı ve aynı yükseklikte: "Demo" hep solda, "Öne çıkan" onun yanında */}
+                      <span className="mt-1 flex min-h-[22px] items-center gap-1.5">
+                        {row.isDemo && <Badge variant="neutral">Demo</Badge>}
                         {row.isFeatured && (
                           <Badge variant="accent-soft">
                             <Star /> Öne çıkan
                           </Badge>
                         )}
-                        {row.isDemo && <Badge variant="neutral">Demo</Badge>}
                       </span>
                     </div>
                   </div>
@@ -324,8 +327,8 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <ListingStatusBadge status={row.status} deleted={Boolean(row.deletedAt)} />
-                {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
                 {row.isDemo && <Badge variant="neutral">Demo</Badge>}
+                {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
               </div>
             </div>
             <RowMenu row={row} trash={trash} perms={perms} onAction={request} onDuplicate={duplicate} />

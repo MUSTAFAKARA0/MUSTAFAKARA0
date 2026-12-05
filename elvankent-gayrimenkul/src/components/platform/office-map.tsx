@@ -62,7 +62,8 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
                       <div>
                         <dt>Site</dt>
                         <dd>
-                          <SiteStateBadge state={o.siteStatus} />
+                          {/* Üstteki müşteri durumu zaten "Yayında" ise aynı rozet ikinci kez çizilmez */}
+                          {o.customer.key === 'live' && o.siteStatus === 'active' ? <span data-site="active">Ziyaretçiye açık</span> : <SiteStateBadge state={o.siteStatus} />}
                           <span className="k-dim"> {o.publishedVersion > 0 ? `v${o.publishedVersion}` : 'yayınlanmadı'}</span>
                         </dd>
                       </div>

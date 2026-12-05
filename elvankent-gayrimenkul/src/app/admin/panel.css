@@ -285,6 +285,29 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-seg button:disabled {
   cursor: not-allowed;
 }
 
+/* ---- Pasif düğmeler: saydamlık yerine sabit zemin/yazı çifti (yazı ≥ 4,5:1), pasif olduğu çerçeveyle de anlaşılır ---- */
+html[data-surface='panel'] body:has([data-org-theme]) .btn:disabled {
+  opacity: 1;
+  background: var(--pn-bg-3);
+  color: var(--pn-ink-2);
+  border: 1px solid var(--pn-line-ui);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---- Yan menü gezinme alanı: son öğeler alt çubuğun altında kalmaz (alt dolgu), kenarda solma ipucu ---- */
+html[data-surface='panel'] body:has([data-org-theme]) .pn-side .pn-side-scroll {
+  padding-bottom: 2.5rem;
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+}
+
+/* ---- Yapışkan kaydet çubuğu formun son alanını örtmesin: içerik altına çubuk yüksekliği kadar boşluk ---- */
+html[data-surface='panel'] body:has([data-org-theme]) main#admin-icerik {
+  padding-bottom: 6rem;
+  scroll-padding-bottom: 6rem;
+}
+
 /* ---- Üst çubuk: ofis renginde ince üst şerit ---- */
 html[data-surface='panel'] body:has([data-org-theme]) .pn-top {
   box-shadow: inset 0 3px 0 var(--pn-brand);

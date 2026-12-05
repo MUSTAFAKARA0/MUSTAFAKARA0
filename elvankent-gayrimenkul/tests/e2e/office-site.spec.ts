@@ -154,8 +154,8 @@ test('OFS-01: ofis kendi sitesini taslak → önizleme → yayın akışıyla y�
   // 7) Taslak kaydedildi: üst durum ve veritabanı
   await page.goto('/admin/site');
   await expect(page.getByTestId('site-status')).toContainText('Taslak değişiklikler var');
-  await expect(page.getByTestId('site-status')).toContainText('Header');
-  await expect(page.getByTestId('site-status')).toContainText('Footer');
+  await expect(page.getByTestId('site-status')).toContainText('Üst bölüm');
+  await expect(page.getByTestId('site-status')).toContainText('Alt bölüm');
   await expect(page.getByTestId('site-status')).toContainText('Menü');
   const drafted = await siteRow(S.a!);
   expect(drafted.has_unpublished_changes).toBe(true);
