@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import http from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * Yüzey ayrımı (KARAY ↔ kiracı alan adı) — SURF-01…10.
@@ -47,7 +48,7 @@ test.beforeAll(async () => {
   if (!service) return;
   const org = await service
     .from('organizations')
-    .insert({ slug: `e2esf-${RUN}`, name: NAME, reference_prefix: `F${RUN.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' })
+    .insert({ slug: `e2esf-${RUN}`, name: NAME, reference_prefix: await freePrefix(service!, 'F'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

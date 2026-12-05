@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * PERMISSION (Aşama D5): tasarım ailesi yetkileri arayüzden uçtan uca.
@@ -47,7 +48,7 @@ async function makeMember(role: 'owner' | 'agent') {
 }
 
 test.beforeAll(async () => {
-  const org = await service!.from('organizations').insert({ slug: `dp-${RUN}`, name: `Tasarım İzin ${RUN}`, reference_prefix: `Z${RUN.slice(0, 2).toUpperCase().replace(/[^A-Z]/g, 'Q')}Q`, status: 'active' }).select('id').single();
+  const org = await service!.from('organizations').insert({ slug: `dp-${RUN}`, name: `Tasarım İzin ${RUN}`, reference_prefix: await freePrefix(service!, 'Z'), status: 'active' }).select('id').single();
   if (org.error) throw org.error;
   S.orgId = org.data.id;
   await service!.from('organization_settings').insert({ organization_id: S.orgId, display_name: `Tasarım İzin Ofisi ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });

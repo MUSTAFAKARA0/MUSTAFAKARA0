@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * P0.1 — Ofis site yönetimi (/admin/site): gerçek bir kiracıda uçtan uca.
@@ -41,7 +42,7 @@ const service = url && serviceKey ? createClient(url, serviceKey, { auth: { pers
 const S: { a?: string; b?: string; users: { id: string; email: string; role: string; org: 'a' | 'b' }[] } = { users: [] };
 
 async function makeOrg(key: 'a' | 'b', host: string) {
-  const org = await service!.from('organizations').insert({ slug: `ofs-${key}-${RUN}`, name: `Ofis Site ${key.toUpperCase()} ${RUN}`, reference_prefix: `O${key.toUpperCase()}${RUN.slice(0, 1).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' }).select('id').single();
+  const org = await service!.from('organizations').insert({ slug: `ofs-${key}-${RUN}`, name: `Ofis Site ${key.toUpperCase()} ${RUN}`, reference_prefix: await freePrefix(service!, 'O'), status: 'active' }).select('id').single();
   if (org.error) throw org.error;
   const id = org.data.id;
   await service!.from('organization_settings').insert({ organization_id: id, display_name: `Ofis Site ${key.toUpperCase()} ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });

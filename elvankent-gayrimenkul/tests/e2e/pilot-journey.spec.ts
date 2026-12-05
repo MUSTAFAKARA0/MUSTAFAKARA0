@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * P0-9 — Pilot hazırlığı: tamamen YENİ bir emlak ofisi (varsayılan kiracı DEĞİL) kendi özel alan adında
@@ -46,7 +47,8 @@ const DOMAIN = `pj-${RUN}.e2e.test`;
 const SITE = `http://${DOMAIN}:${PORT}`;
 const NAME = `Pilot Ofisi ${RUN}`;
 const SLUG = `pilot-${RUN}`;
-const PREFIX = [...randomBytes(5)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
+// Tekil önek beforeAll'da veritabanından doğrulanarak alınır (tests/support/org-prefix.mjs)
+let PREFIX = '';
 const OWNER = `pilot-sahip-${RUN}@example.test`;
 const AGENT = `pilot-danisman-${RUN}@example.test`;
 const VISITOR = `pilot-ziyaretci-${RUN}@example.test`;
@@ -84,6 +86,7 @@ async function listen(server: Server, port: number) {
 }
 
 test.beforeAll(async () => {
+  if (service) PREFIX = await freePrefix(service, 'P');
   mkdirSync(fixtureDir, { recursive: true });
   const colors = ['#2f7c6e', '#c08a3e'];
   await Promise.all(

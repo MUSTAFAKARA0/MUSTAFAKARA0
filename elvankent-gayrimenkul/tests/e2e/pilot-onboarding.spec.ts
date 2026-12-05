@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { expect, test, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * PILOT READY · Yeni ofisin ilk kurulumu (bekleyen migration I: supabase/pending/20261108000005_org_setup.sql).
@@ -43,7 +44,8 @@ test.beforeEach(() => {
 const RUN = randomBytes(3).toString('hex');
 const NAME = `Kurulum Ofisi ${RUN}`;
 const SLUG = `kurulum-${RUN}`;
-const PREFIX = [...randomBytes(5)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
+// Tekil önekler beforeAll'da veritabanından doğrulanarak alınır (tests/support/org-prefix.mjs)
+let PREFIX = '';
 const OWNER = `kurulum-sahip-${RUN}@example.test`;
 const PASSWORD = `Kurulum-${RUN}-Sifre9x`;
 const ALLOWED = ['Klasik Güven', 'Sinematik Vitrin'];
@@ -54,7 +56,7 @@ const S: { orgId?: string; ownerLink?: string; version?: number; failOrgId?: str
 // PO-9: davet gönderimi başarısız olan ikinci ofis
 const FAIL_SLUG = `kurulum-hata-${RUN}`;
 const FAIL_OWNER = `kurulum-hata-sahip-${RUN}@example.test`;
-const FAIL_PREFIX = [...randomBytes(5)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
+let FAIL_PREFIX = '';
 
 type Mail = { to: string[]; subject: string; html: string; text: string };
 const mails: Mail[] = [];
@@ -63,6 +65,10 @@ let mailFailing = false;
 let failedRequests = 0;
 
 test.beforeAll(async () => {
+  if (service) {
+    PREFIX = await freePrefix(service, 'P');
+    FAIL_PREFIX = await freePrefix(service, 'P');
+  }
   mailServer = createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));

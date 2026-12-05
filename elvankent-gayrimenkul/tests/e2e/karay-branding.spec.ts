@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM_BRAND } from '../../src/platform/branding/platform-brand';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * KARAY (platform sahibi) ↔ Elvankent ve diğer kiracılar (müşteri) — TEST-KARAY-01…15.
@@ -57,7 +58,7 @@ test.beforeAll(async () => {
 
   const org = await service
     .from('organizations')
-    .insert({ slug: `e2ekb-${RUN}`, name: B_NAME, reference_prefix: `K${RUN.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' })
+    .insert({ slug: `e2ekb-${RUN}`, name: B_NAME, reference_prefix: await freePrefix(service!, 'K'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

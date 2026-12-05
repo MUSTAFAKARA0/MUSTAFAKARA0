@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * UI-09 — giriş ekranları (ofis ve platform aileleri), gerçek tarayıcıda.
@@ -42,7 +43,7 @@ test.beforeAll(async () => {
   if (!service) return;
   const org = await service
     .from('organizations')
-    .insert({ slug: `e2eau-${RUN}`, name: NAME, reference_prefix: `U${[...RUN.slice(0, 3)].map((c) => String.fromCharCode(65 + parseInt(c, 16))).join('')}`, status: 'active' })
+    .insert({ slug: `e2eau-${RUN}`, name: NAME, reference_prefix: await freePrefix(service!, 'U'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

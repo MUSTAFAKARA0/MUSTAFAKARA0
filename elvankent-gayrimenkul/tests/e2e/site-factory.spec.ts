@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * SITE FACTORY — SF-01…07 (SITE-FACTORY-ISOLATION + DESIGN-ISOLATION).
@@ -45,7 +46,7 @@ const FAMILIES = ['Klasik Güven', 'Sinematik Vitrin', 'Editoryal Lüks', 'Kurum
 async function makeOrg(key: 'a' | 'b', host: string, withListings: boolean) {
   const org = await service!
     .from('organizations')
-    .insert({ slug: `sf${key}-${RUN}`, name: `E2E Site Factory ${key.toUpperCase()} ${RUN}`, reference_prefix: `F${letters(3)}`, status: 'active' })
+    .insert({ slug: `sf${key}-${RUN}`, name: `E2E Site Factory ${key.toUpperCase()} ${RUN}`, reference_prefix: await freePrefix(service!, 'F'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

@@ -26,6 +26,7 @@ import { readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { pruneStaleBasesIn, STRAY_BASE_MIN_AGE_MS } from '../../src/modules/media/stray-bases.ts';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const execFileP = promisify(execFile);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -64,7 +65,6 @@ const psql = async (args, input) => {
 const psqlSql = (sql) => psql([], `${sql.trimEnd().replace(/;$/, '')};\n`);
 
 const RUN = randomBytes(3).toString('hex');
-const prefix = (first) => first + Array.from(randomBytes(4), (b) => String.fromCharCode(65 + (b % 26))).join('');
 const PASSWORD = `Ms-${randomBytes(8).toString('hex')}-7a`;
 const PLAN = `msplan_${RUN}`;
 const createdUsers = [];
@@ -85,7 +85,7 @@ async function makeUser(label) {
 async function makeOrg(label) {
   const { data: org, error } = await service
     .from('organizations')
-    .insert({ slug: `mstest-${RUN}-${label}`, name: `Yuva ${label}`, reference_prefix: prefix('Y'), status: 'active' })
+    .insert({ slug: `mstest-${RUN}-${label}`, name: `Yuva ${label}`, reference_prefix: await freePrefix(service, 'Y'), status: 'active' })
     .select('id')
     .single();
   assert.ifError(error);

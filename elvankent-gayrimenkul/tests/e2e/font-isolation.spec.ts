@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * FONT-ISOLATION — FONT-01…04.
@@ -57,7 +58,7 @@ test.beforeAll(async () => {
   for (const [key, s] of Object.entries(SITES)) {
     const org = await service!
       .from('organizations')
-      .insert({ slug: `fi${key}-${RUN}`, name: `E2E Font ${key.toUpperCase()} ${RUN}`, reference_prefix: `Y${letters(3)}`, status: 'active' })
+      .insert({ slug: `fi${key}-${RUN}`, name: `E2E Font ${key.toUpperCase()} ${RUN}`, reference_prefix: await freePrefix(service!, 'Y'), status: 'active' })
       .select('id')
       .single();
     if (org.error) throw org.error;

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * P0.4 — Müşteri daveti ve güvenli hesap aktivasyonu (gerçek uygulama + yerel veritabanı).
@@ -121,7 +122,7 @@ async function orgWithKnownToken(label: string): Promise<{ orgId: string; token:
   const { data: orgId, error } = await admin.rpc('platform_create_organization', {
     p_slug: `davet-${label}-${RUN}`,
     p_name: `Davet ${label.toUpperCase()} ${RUN}`,
-    p_prefix: `D${label.toUpperCase().slice(0, 1)}${String.fromCharCode(65 + (randomBytes(1)[0] % 26))}`,
+    p_prefix: await freePrefix(service!, 'D'),
     p_plan: 'baslangic',
     p_owner: user.user!.id,
     p_invite_token_hash: createHash('sha256').update(token).digest('hex'),
@@ -136,7 +137,7 @@ test('INV-1: yeni müşteri — davet bekliyor, geçici şifre gösterilmez', as
   await page.goto('/platform/organizasyonlar/yeni');
   await page.getByLabel('Organizasyon adı').fill(ORG.name);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(ORG.slug);
-  await page.getByLabel('İlan no öneki').fill(`V${String.fromCharCode(65 + (parseInt(RUN.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (parseInt(RUN.slice(2, 4), 16) % 26))}`);
+  await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'V'));
   await page.getByLabel('Sahip adı soyadı').fill('Davet Sahibi');
   await page.getByLabel('Sahip e-postası').fill(ORG.owner);
   // PILOT: davet açılışla birlikte kendiliğinden gönderilir; ekran "e-posta sağlayıcısı tarafından kabul edildi" der
