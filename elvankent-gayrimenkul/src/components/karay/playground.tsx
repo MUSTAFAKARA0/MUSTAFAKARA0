@@ -1,7 +1,11 @@
 'use client';
 
 import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { HOUSE_PATH } from '@/components/karay/plan-drawings';
+import Image, { type StaticImageData } from 'next/image';
+import heroImg from '@/app/karay/_images/ornek/mustakil.webp';
+import imgA from '@/app/karay/_images/ornek/apartman.webp';
+import imgB from '@/app/karay/_images/ornek/salon.webp';
+import imgC from '@/app/karay/_images/ornek/bahceli.webp';
 import { DEFAULT_OFFICE, LAYOUTS, MAX_OFFICE, PALETTES, SAMPLE_LISTINGS, officeMark, officeSlug, type LayoutId } from '@/components/karay/playground-data';
 
 /** Radyo grubunda ok tuşlarıyla gezinti (roving tabindex): seçim odakla birlikte değişir */
@@ -13,6 +17,9 @@ function arrowNav(e: KeyboardEvent<HTMLElement>, count: number, current: number,
   pick(next);
   requestAnimationFrame(() => (e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next] as HTMLElement | undefined)?.focus());
 }
+
+/** Örnek ilan görselleri: platformla gelen demo görselleri (üzerlerinde "DEMO GÖRSEL" yazar) */
+const LIST_IMGS: StaticImageData[] = [imgA, imgB, imgC];
 
 /**
  * Oyun alanı: ofis adı, palet (6) ve düzen (3) seçilir; mini ofis sitesi anında değişir. Ad düz metin olarak çizilir (HTML
@@ -104,16 +111,14 @@ export function Playground() {
               <i className="go">Ara</i>
             </span>
           </div>
-          <svg className="ky-ms__art" viewBox="0 0 160 96" aria-hidden="true" focusable="false">
-            <path d={HOUSE_PATH} />
-          </svg>
+          <div className="ky-ms__art">
+            <Image src={heroImg} alt="" sizes="(min-width: 1060px) 30vw, 80vw" loading="lazy" />
+          </div>
         </div>
         <ul className="ky-ms__list" aria-hidden="true">
-          {SAMPLE_LISTINGS.map((l) => (
+          {SAMPLE_LISTINGS.map((l, i) => (
             <li key={l.title}>
-              <svg viewBox="0 0 160 96">
-                <path d={HOUSE_PATH} />
-              </svg>
+              <Image src={LIST_IMGS[i % LIST_IMGS.length]} alt="" sizes="(min-width: 640px) 18vw, 3.4rem" loading="lazy" />
               <b>{l.title}</b>
               <span>{l.price}</span>
             </li>

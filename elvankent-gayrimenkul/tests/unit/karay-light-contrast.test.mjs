@@ -72,6 +72,10 @@ describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
     ['danger', 'bg', 'hata'],
     ['danger', 'surf', 'hata (kart)'],
     ['ink', 'danger-soft', 'hatalı alan metni'],
+    ['on-brand', 'brand-3', 'Vitrin: marka geçişinin çivit ucu (rakam bandı, yayın kartı, seçili tema/düğme)'],
+    ['ink', 'glow-1', 'Vitrin: kolaj zemini'],
+    ['ink-2', 'glow-1', 'Vitrin: kolaj notu'],
+    ['brand-ink', 'tint-violet', 'Vitrin: renkli simge kutusu'],
   ];
   for (const [fg, bg, what] of PAIRS) {
     test(`${fg} / ${bg} (${what})`, () => {
