@@ -155,3 +155,13 @@ sonra uygulama.
   platform konsolu). Bulunan 3 sorun düzeltildi: konsolda mobilde etiketsiz "KARAYS sitesi" bağlantısı ve "Görünüm" düğmesi (aria-label),
   tema galerisi önizlemesinde iç içe etkileşimli öğe (`inert`). Son tarama: 42/42 temiz, yatay taşma yok.
 - Testler: birim 1443/1443; ilgili E2E (tasarım, konsol, ofis sitesi, kurulum, müşteri işlemleri, duyarlı tasarım, a11y) 53 geçti.
+
+### 05.12.2026 · UI-14 görsel denetim 3. tur
+- Bağımsız değerlendirici puanları (ortalama): 78,8 → 83,3 → 89,5 → 87,7 (4. değerlendirici daha katı; puanlar öznel).
+- 4. değerlendiricinin bulduğu gerçek hata: platform konsolu ofis tablosu 1440 px'te kartından taşıyordu (1138/1110) → sütunlar
+  daraltıldı, artık 1110/1110; dar ekranda tablo kendi içinde kayar.
+- Şirket ayarları: "kaydedilmemiş değişiklik yok" durumu, yayınlanmamış değişiklik bilgisi; kurulum listesinde soluk (opacity) metin kaldırıldı;
+  "Görsel yok" yazısı okunur renkte; panel kenar menüsü sıkılaştırıldı; /karay hero yüksekliği ekrana göre.
+- Testler: lint + tsc temiz, birim 1443/1443, tam E2E 279 geçti (4 atlandı), 0 hata.
+- Sahip kararı bekleyen öneriler (tek taraflı yapılmadı): /karay üst menüyü kısaltmak, marka renginin iki yerde düzenlenmesi,
+  mobil filtre paneli, mobilde iki sütunlu ilan kartları.

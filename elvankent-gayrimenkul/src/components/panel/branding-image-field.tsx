@@ -111,7 +111,7 @@ export function BrandingImageField({
             // eslint-disable-next-line @next/next/no-img-element -- depolamadaki marka görseli (boyutu değişken)
             <img src={url} alt={`${label} önizlemesi`} className="max-h-full max-w-full object-contain" />
           ) : (
-            <span className="px-3 text-center text-[12px] text-muted-foreground">Görsel yok</span>
+            <span className="px-3 text-center text-[12px] font-medium text-foreground">Görsel yok</span>
           )}
         </div>
         <div className="min-w-0 flex-1">

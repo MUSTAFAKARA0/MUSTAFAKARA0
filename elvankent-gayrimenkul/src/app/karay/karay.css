@@ -919,7 +919,7 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
 /* Dar ekran: hero metni ilk ekranı doldurur, pencere (hero görseli) ilk ekranın altında başlar. Yaklaşık 750 px'lik ilk ekranda en büyük öğe metin olur:
    görsel sonradan yüklenip çizilse de LCP'yi geciktirmez (mobil performans). */
 @media (max-width: 639px) {
-  .ky-hero__copy { display: flex; flex-direction: column; min-height: calc(100svh - 7rem); }
+  .ky-hero__copy { display: flex; flex-direction: column; min-height: calc(100svh - 10rem); }
   .ky-hero__copy .ky-note { margin-top: auto; padding-top: 1.2rem; }
 }
 

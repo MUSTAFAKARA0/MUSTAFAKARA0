@@ -295,6 +295,13 @@ html[data-surface='panel'] body:has([data-org-theme]) .btn:disabled {
   cursor: not-allowed;
 }
 
+/* Vazgeç gibi metin düğmesi: pasifken dolgu/çerçeve yok, yalnızca sönük metin (basılı görünmez) */
+html[data-surface='panel'] body:has([data-org-theme]) .btn.pn-quiet:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pn-ink-2);
+}
+
 /* Ana eylem (Kaydet / Yayınla) değişiklik yokken de ana renkte kontur + okunur yazı: pasiflik anlamı (disabled) korunur, eylem ayırt edilir.
    Dolu ana renk yalnızca etkin (değişiklik var) durumda; yazı ana renk mürekkebi (--pn-brand-ink, zemin üstünde ≥ 4,5:1). */
 html[data-surface='panel'] body:has([data-org-theme]) .btn.bg-primary:disabled:not([aria-busy='true']) {
@@ -307,15 +314,15 @@ html[data-surface='panel'] body:has([data-org-theme]) .btn.bg-primary:disabled:n
 
 /* ---- Yan menü gezinme alanı: son öğeler alt çubuğun altında kalmaz (alt dolgu), kenarda solma ipucu ---- */
 html[data-surface='panel'] body:has([data-org-theme]) .pn-side .pn-side-scroll {
-  padding-bottom: 2.5rem;
+  padding-bottom: 1rem;
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
   mask-image: linear-gradient(to bottom, black calc(100% - 1.25rem), transparent);
 }
 /* Alçak masaüstü pencerelerinde (≤ 960px) menü sıkılaşır: ilk görünümde bölüm etiketi kesik kalmaz, daha çok öğe sığar */
 @media (min-width: 1024px) and (max-height: 960px) {
   html[data-surface='panel'] body:has([data-org-theme]) .pn-nav {
-    min-height: 2.25rem;
-    padding-block: 0.3rem;
+    min-height: 2rem;
+    padding-block: 0.25rem;
   }
   html[data-surface='panel'] body:has([data-org-theme]) .pn-navlist {
     row-gap: 0;
@@ -324,7 +331,7 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-side .pn-side-scroll {
     margin-block: 0;
   }
   html[data-surface='panel'] body:has([data-org-theme]) .pn-navlist > * + * {
-    margin-top: 1rem;
+    margin-top: 0.75rem;
   }
 }
 

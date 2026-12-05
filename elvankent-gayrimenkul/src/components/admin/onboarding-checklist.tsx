@@ -31,8 +31,13 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
     <Panel
       variant="quiet"
       className="mb-6"
-      actions={<ProgressRing percent={progress.percent} />}
-      title="Sitenizi kurun"
+      actions={<span className="hidden sm:inline-flex"><ProgressRing percent={progress.percent} /></span>}
+      title={
+        <span className="flex items-center justify-between gap-3">
+          Sitenizi kurun
+          <span className="inline-flex sm:hidden"><ProgressRing percent={progress.percent} /></span>
+        </span>
+      }
       description={
         progress.done === progress.total
           ? 'Tüm adımlar tamam. KARAYS ekibi sitenizi kontrol edip ziyaretçilere açacak.'
@@ -62,7 +67,7 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex h-full items-start gap-2 rounded-xl bg-surface px-3 py-2.5 text-[13.5px] opacity-75">{body}</div>
+                  <div className="flex h-full items-start gap-2 rounded-xl bg-surface-muted px-3 py-2.5 text-[13.5px]">{body}</div>
                 )}
               </li>
             );
