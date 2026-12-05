@@ -20,7 +20,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
   // Müşteri ofisleri KARAY'ın müşterileridir; en eski kayıt "İlk müşteri" olarak işaretlenir
   const firstCustomerId = [...orgs].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
   return (
-    <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw lg:[&_td]:px-3 lg:[&_th]:px-3 lg:[&_td:last-child]:pr-5 lg:[&_th:last-child]:pr-5 [&_table]:min-w-[1040px] max-sm:[&_table]:min-w-0">
+    <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw lg:[&_td]:px-2.5 lg:[&_th]:px-2.5 lg:[&_td:last-child]:pr-5 lg:[&_th:last-child]:pr-5 [&_table]:min-w-[1040px] max-sm:[&_table]:min-w-0">
       <thead role="rowgroup" className="border-b border-border bg-surface-muted/50">
         <Tr>
           <Th>Müşteri</Th>
@@ -38,12 +38,12 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
           const sub = o.subscription_status ? SUBSCRIPTION_LABELS[o.subscription_status] : null;
           return (
             <Tr key={o.id} className="hover:bg-surface-muted/40 max-sm:py-3" data-customer-status={o.customer.key}>
-              <Td label="Müşteri" className="max-w-72">
-                <Link href={`/platform/organizasyonlar/${o.id}`} className="font-semibold hover:underline">
+              <Td label="Müşteri" className="max-w-80 min-w-[220px]">
+                <Link href={`/platform/organizasyonlar/${o.id}`} className="block truncate font-semibold hover:underline" title={o.name}>
                   {o.name}
                 </Link>
                 {o.id === firstCustomerId && (
-                  <Badge variant="primary-soft" className="ml-2">
+                  <Badge variant="primary-soft" className="my-1 block w-fit">
                     İlk müşteri
                   </Badge>
                 )}
@@ -65,7 +65,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
                 <span className="numeric text-[13px] font-semibold">
                   {o.progress.done}/{o.progress.total}
                 </span>
-                <span className="mt-1 block h-1.5 w-24 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
+                <span className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
                   <span className="block h-full rounded-full bg-primary" style={{ width: `${o.progress.percent}%` }} />
                 </span>
               </Td>
@@ -82,9 +82,9 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
                 </p>
               </Td>
               <Td label="Plan">
-                <span className="font-medium">{o.plan_id ? (plans.get(o.plan_id) ?? o.plan_id) : '—'}</span>
+                <span className="block font-medium">{o.plan_id ? (plans.get(o.plan_id) ?? o.plan_id) : '—'}</span>
                 {sub && (
-                  <Badge variant={sub.tone} className="ml-2">
+                  <Badge variant={sub.tone} className="mt-1 block w-fit">
                     {sub.label}
                   </Badge>
                 )}

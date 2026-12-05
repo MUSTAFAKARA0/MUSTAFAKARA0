@@ -16,7 +16,7 @@ export function StickyActionBar({ children, dirty, className }: { children: Reac
   return (
     <div
       className={cn(
-        'sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-topbar/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-2)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5',
+        'sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-2)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-background before:to-transparent sm:mx-0 sm:rounded-2xl sm:border sm:px-5',
         className,
       )}
     >

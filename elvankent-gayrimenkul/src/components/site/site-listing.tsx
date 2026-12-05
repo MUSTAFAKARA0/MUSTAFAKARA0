@@ -50,13 +50,11 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
               { name: route.label, path: route.path },
             ]}
           />
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h1 className="font-display text-display-xl text-foreground">{route.heading}</h1>
-            <p className="numeric text-[15px] text-muted-foreground" aria-live="polite" aria-atomic="true">
-              <strong className="font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
-            </p>
-          </div>
-          <p className="mt-3 max-w-3xl text-[15.5px] leading-relaxed text-muted-foreground">{route.description}</p>
+          <h1 className="mt-6 font-display text-display-xl text-foreground">{route.heading}</h1>
+          <p className="numeric mt-3 text-[15px] text-muted-foreground" aria-live="polite" aria-atomic="true">
+            <strong className="font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
+          </p>
+          <p className="mt-2 max-w-3xl text-[15.5px] leading-relaxed text-muted-foreground">{route.description}</p>
           {regionPage && (
             <p className="mt-3 text-sm">
               <Link href={`/bolgeler/${regionPage.slug}`} className="font-semibold text-primary-ink hover:underline">

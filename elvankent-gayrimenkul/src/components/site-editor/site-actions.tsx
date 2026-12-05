@@ -212,8 +212,8 @@ export function SaveBar({ pending, dirty, onSave, onReset, note, saveLabel = 'Ta
   return (
     <div
       className={cn(
-        'sticky bottom-0 z-10 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-colors sm:mx-0 sm:rounded-2xl sm:border sm:px-5 sm:pb-3',
-        dirty ? 'border-amber-400 bg-amber-50/95' : 'border-border',
+        'sticky bottom-0 z-10 -mx-4 mt-6 border-t bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-colors before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-background before:to-transparent sm:mx-0 sm:rounded-2xl sm:border sm:px-5 sm:pb-3',
+        dirty ? 'border-amber-400 bg-amber-50' : 'border-border',
       )}
     >
       {/* Telefonda tek satır: kısa durum metni + düğmeler; tam metin ekran okuyucuya ve geniş ekrana kalır */}

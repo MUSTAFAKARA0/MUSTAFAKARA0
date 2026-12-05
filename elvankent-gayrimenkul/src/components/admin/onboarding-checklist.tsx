@@ -43,7 +43,7 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
         <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label="Kurulum ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
           <div className="h-full rounded-full bg-primary" style={{ width: `${progress.percent}%` }} />
         </div>
-        <ol className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="mt-3 grid gap-2 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3 lg:[&>li:last-child:nth-child(odd)]:col-span-1">
           {steps.map((s) => {
             const body = (
               <>

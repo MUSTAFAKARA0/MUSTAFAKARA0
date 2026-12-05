@@ -82,7 +82,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
         ]}
         className="mb-3"
       />
-      <div className="grid grid-cols-1 overflow-hidden rounded-2xl bg-surface shadow-lg sm:grid-cols-2 lg:grid-cols-[1.35fr_1.1fr_0.8fr_0.95fr_auto] lg:divide-x lg:divide-border">
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl bg-surface shadow-lg sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:divide-x lg:divide-border">
         <FieldShell label="Konum" htmlFor={`${id}-loc`} className="border-b border-border sm:border-r lg:border-0">
           <select id={`${id}-loc`} value={location} onChange={(e) => setLocation(e.target.value)} className={selectClass}>
             <option value="">Tüm bölgeler</option>

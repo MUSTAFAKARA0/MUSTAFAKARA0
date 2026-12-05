@@ -54,7 +54,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         crumbs={[{ name: 'İletişim', path: '/iletisim' }]}
       />
       <div className="container-page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-        <div className="space-y-8">
+        <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
           {/* Ofis bilgi kartı: yalnız ofisin girdiği veriler (olmayan satır gösterilmez); veri yoksa bile ofis adı, slogan ve hizmet bölgesi ile boş sütun kalmaz */}
           <section aria-label="İletişim bilgileri" className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">
             <div className="border-b border-border bg-surface-muted px-6 py-5 sm:px-7">

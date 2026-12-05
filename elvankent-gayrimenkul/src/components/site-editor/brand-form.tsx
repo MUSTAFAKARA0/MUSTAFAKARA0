@@ -129,7 +129,7 @@ export function BrandForm({
   const [, startTransition] = useTransition();
   const dirty = !sameValue(values, initial);
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-none space-y-6">
       {groups.includes("colors") && (
         <Panel
           id="marka-renkleri"

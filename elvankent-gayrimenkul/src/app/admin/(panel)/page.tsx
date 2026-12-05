@@ -118,14 +118,14 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       actions={
         <>
           {/* İmza: ofisin pafta damgası (ofis adı ve baş harfleri; veri uydurulmaz) */}
-          <div className="pn-stamp mr-2 hidden xl:flex" aria-hidden>
+          <div className="pn-stamp mr-2 hidden xl:flex xl:h-16" aria-hidden>
             <Monogram name={ctx.org.name} className="pn-mono-mark size-11 text-[1rem]" />
             <div>
               <p className="pn-kick text-muted-foreground">Sizin ofisiniz</p>
               <p className="font-display text-[15px] leading-tight font-bold">{ctx.org.name}</p>
             </div>
           </div>
-          <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Dönem">
+          <div className="inline-flex rounded-xl border border-border bg-surface p-1 xl:h-16 xl:items-stretch" role="group" aria-label="Dönem">
             {PERIODS.map((n) => (
               <Link
                 key={n}

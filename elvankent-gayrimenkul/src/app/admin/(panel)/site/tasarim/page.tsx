@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Eye } from 'lucide-react';
+import { Eye, Info } from 'lucide-react';
 import Link from '@/components/common/intent-link';
 import { ThemeForm } from '@/components/site-editor/appearance-forms';
 import { DesignFamilyPicker } from '@/components/site-editor/design-family-picker';
@@ -50,9 +50,10 @@ export default async function Page() {
           </Button>
         </div>
       ) : (
-        <p className="rounded-2xl border border-border bg-surface px-5 py-4 text-[13.5px] text-muted-foreground" data-testid="no-families">
-          Ofisiniz için açılmış bir tasarım ailesi yok. Yeni tasarımlar için KARAYS ile iletişime geçin. Tema ve varyantları aşağıdan düzenleyebilirsiniz.
-        </p>
+        <div className="flex items-start gap-3 rounded-2xl bg-surface-muted px-5 py-4 text-[13.5px] leading-relaxed text-foreground" data-testid="no-families">
+          <Info className="mt-0.5 size-[18px] shrink-0 text-muted-foreground" aria-hidden />
+          <p>Ofisiniz için açılmış bir tasarım ailesi yok. Yeni tasarımlar için KARAYS ile iletişime geçin. Tema ve varyantları aşağıdan düzenleyebilirsiniz.</p>
+        </div>
       )}
       <ThemeForm key={formKey} draft={site.draft} brand={brand} darkAllowed={site.overrides.dark_mode === true} name={site.brand.display_name} />
     </div>

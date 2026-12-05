@@ -220,7 +220,7 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                   />
                 )}
               </th>
-              <Th className="px-2">İlan</Th>
+              <Th className="w-[44%] px-2">İlan</Th>
               <Th className="px-3">Durum</Th>
               <Th className="px-3 text-right">Fiyat</Th>
               <Th className="hidden px-3 xl:table-cell">Konum</Th>
@@ -250,9 +250,9 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                     <Thumb row={row} />
                     <div className="min-w-0">
                       {trash ? (
-                        <span className="line-clamp-1 font-semibold">{row.title}</span>
+                        <span className="line-clamp-2 font-semibold">{row.title}</span>
                       ) : (
-                        <Link href={`/admin/ilanlar/${row.id}`} className="line-clamp-1 font-semibold hover:underline">
+                        <Link href={`/admin/ilanlar/${row.id}`} className="line-clamp-2 font-semibold hover:underline">
                           {row.title}
                         </Link>
                       )}
