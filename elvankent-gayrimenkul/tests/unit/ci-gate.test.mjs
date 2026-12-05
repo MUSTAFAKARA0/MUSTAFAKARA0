@@ -74,9 +74,11 @@ describe('elvankent-ci.yml bağlantısı', () => {
     assert.match(job('database'), /needs: quality/);
     assert.match(job('database-legacy-schema'), /needs: quality/);
   });
-  test('changes: belirsizlikte app=true (işler koşar), uygulama ve CI dosyası yolları izlenir', () => {
+  test('changes: belirsizlikte app=true (işler koşar), uygulama/.github/kök dosyalar izlenir, dosya adı günlüğe basılmaz', () => {
     const c = job('changes');
     assert.match(c, /app=true\n/);
-    assert.ok(c.includes("grep -qE '^(elvankent-gayrimenkul/|\\.github/workflows/elvankent-ci\\.yml$)'"), 'izlenen yollar');
+    assert.ok(c.includes("grep -qE '^(elvankent-gayrimenkul/|\\.github/|[^/]+$)'"), 'izlenen yollar: uygulama, .github/, kök dosyalar');
+    assert.doesNotMatch(c, /printf[^\n]*\$files\\"?\n/, 'dosya adları günlüğe basılmaz');
+    assert.match(c, /persist-credentials: false/);
   });
 });

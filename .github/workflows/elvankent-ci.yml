@@ -52,6 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Değişen dosyalar
         id: diff
         working-directory: .
@@ -69,8 +70,10 @@ jobs:
             *) range="" ;;
           esac
           if [ -n "$range" ] && files=$(git diff --name-only "$range"); then
-            if printf '%s\n' "$files" | grep -qE '^(elvankent-gayrimenkul/|\.github/workflows/elvankent-ci\.yml$)'; then app=true; else app=false; fi
-            printf 'Değişen dosyalar (%s):\n%s\n' "$range" "$files"
+            # Uygulama, tüm .github/ (iş akışları, CODEOWNERS) ve kökteki dosyalar (package.json, vercel.json ...) "değişti" sayılır
+            if printf '%s\n' "$files" | grep -qE '^(elvankent-gayrimenkul/|\.github/|[^/]+$)'; then app=true; else app=false; fi
+            # Dosya adları günlüğe basılmaz (::komut enjeksiyonu yok); yalnız sayı
+            echo "Değişen dosya sayısı: $(printf '%s\n' "$files" | grep -c .)"
           fi
           echo "app=$app" | tee -a "$GITHUB_OUTPUT"
 
@@ -367,6 +370,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: elvankent-gayrimenkul/scripts
+          persist-credentials: false
       - name: Zorunlu işlerin sonucu
         env:
           APP: ${{ needs.changes.outputs.app }}
