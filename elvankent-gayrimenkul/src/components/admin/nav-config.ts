@@ -43,7 +43,7 @@ export interface AdminNavSection {
 export const ADMIN_NAV: AdminNavSection[] = [
   {
     items: [
-      { href: '/admin', label: 'Dashboard', icon: 'dashboard', match: ['/admin'] },
+      { href: '/admin', label: 'Genel bakış', icon: 'dashboard', match: ['/admin'] },
       {
         href: '/admin/ilanlar',
         label: 'İlanlar',

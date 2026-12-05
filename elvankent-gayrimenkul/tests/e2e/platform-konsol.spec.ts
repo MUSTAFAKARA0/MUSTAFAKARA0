@@ -49,7 +49,8 @@ test('PKE-2: Genel bakış: gerçek demo ofisi parsel olarak (durum rozeti şeki
   const badge = li.locator('.k-b[data-k]').first();
   await expect(badge).toHaveText(/Yayında|Kurulumda|Yayına hazır|Dikkat|Davet bekliyor|Askıda/);
   expect(await badge.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('""');
-  await expect(li.locator('.k-b[data-site]').first()).toHaveText(/^(Taslak|Yayında|Bakımda)$/);
+  // Müşteri durumu zaten "Yayında" ise site satırı ikinci bir "Yayında" rozeti yerine "Ziyaretçiye açık" yazar
+  await expect(li.locator('[data-site]').first()).toHaveText(/^(Taslak|Yayında|Bakımda|Ziyaretçiye açık)$/);
   // parsel sayısı = tablodaki gerçek ofis sayısı (uydurma parsel yok)
   const rows = await page.locator('tr[data-customer-status]').count();
   await expect(map.locator('li.k-parcel')).toHaveCount(Math.min(rows, 12));

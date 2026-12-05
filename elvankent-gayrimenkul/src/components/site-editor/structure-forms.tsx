@@ -415,7 +415,7 @@ export function NavigationForm({
       list.map((it, j) => (j === i ? { ...it, ...patch } : it)),
     );
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-none">
       {initial === null && (
         <p className="mb-4 rounded-xl bg-info-soft px-4 py-3 text-[13.5px] text-info">
           Şu an varsayılan menü kullanılıyor. Aşağıda düzenleyip kaydederseniz
@@ -592,7 +592,7 @@ export function HomeForm({
     (d) => !sections.some((s) => s.type === d.type),
   );
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-none">
       <ol className="space-y-2">
         {sections.map((s, i) => (
           <li
@@ -811,7 +811,7 @@ export function FooterForm({
   const setColumns = (cols: NonNullable<FooterConfig["columns"]>) =>
     setF((x) => ({ ...x, columns: cols }));
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-none space-y-6">
       <section className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-[15px] font-bold">İçerik</h2>
         <div className="mt-4 space-y-4">
@@ -1081,7 +1081,7 @@ export function PagesForm({
   const set = (k: PageKey, patch: Partial<PageSettings>) =>
     setPages((p) => ({ ...p, [k]: { ...get(k), ...patch } }));
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-none">
       <p className="mb-3 text-[13px] text-muted-foreground" data-testid="pages-draft-scope">
         Buradaki görünürlük, başlık ve arama/paylaşım ayarları taslağa kaydedilir ve &quot;Yayınla&quot; ile sitede
         görünür. Sayfa metinleri (Hakkımızda, KVKK vb.) ofis panelinde İçerikler › Sayfalar ekranından düzenlenir ve
@@ -1225,7 +1225,7 @@ export function SeoForm({
   const title = s.title ?? fallback.title;
   const description = s.description ?? fallback.description;
   return (
-    <div className="grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid max-w-none grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
         <Field
           label="Site başlığı"

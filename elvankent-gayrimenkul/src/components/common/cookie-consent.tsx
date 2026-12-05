@@ -118,26 +118,27 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
         <div
           role="region"
           aria-label="Çerez bildirimi"
-          className={`fixed inset-x-3 z-30 mx-auto max-w-xl animate-fade-up rounded-2xl border border-border bg-surface p-4 shadow-lg sm:inset-x-auto sm:left-6 sm:w-[30rem] ${raised ? 'bottom-24 lg:bottom-6' : 'bottom-3 sm:bottom-6'}`}
+          className={`fixed inset-x-0 z-30 animate-fade-up border-t border-border bg-surface shadow-[0_-4px_16px_rgba(0,0,0,0.08)] ${raised ? 'bottom-24 lg:bottom-0' : 'bottom-0'}`}
         >
-          <p className="text-[13.5px] leading-relaxed text-foreground/85">
-            Sitemizde yalnızca zorunlu çerezler kullanılır. Anonim ziyaret ve performans ölçümü (Vercel Web Analytics ve Speed Insights) yalnızca izin
-            verirseniz çalışır.{' '}
-            <Link href={policyHref} className="font-semibold text-primary-ink underline underline-offset-2">
-              Çerez politikası
-            </Link>
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {/* KVKK Çerez Rehberi (2025): reddetmek kabul etmek kadar kolay ve görünür olmalı → iki düğme aynı görünüm ve büyüklükte */}
-            <Button size="sm" variant="outline" onClick={() => saveConsent(true)}>
-              Kabul et
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => saveConsent(false)}>
-              Reddet
-            </Button>
-            <Button size="sm" variant="ghost" onClick={openPreferences}>
-              Tercihler
-            </Button>
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
+            <p className="text-[12.5px] leading-snug text-foreground/85 sm:text-[13px]">
+              Yalnızca zorunlu çerezler kullanılır; anonim ölçüm (Vercel Web Analytics, Speed&nbsp;Insights) yalnızca izninizle çalışır.{' '}
+              <Link href={policyHref} className="whitespace-nowrap font-semibold text-primary-ink underline underline-offset-2">
+                Çerez politikası
+              </Link>
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              {/* KVKK Çerez Rehberi (2025): reddetmek kabul etmek kadar kolay ve görünür olmalı → iki düğme aynı görünüm ve büyüklükte */}
+              <Button size="sm" variant="outline" onClick={() => saveConsent(true)}>
+                Kabul et
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => saveConsent(false)}>
+                Reddet
+              </Button>
+              <Button size="sm" variant="ghost" onClick={openPreferences}>
+                Tercihler
+              </Button>
+            </div>
           </div>
         </div>
       )}

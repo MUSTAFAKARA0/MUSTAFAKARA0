@@ -57,7 +57,7 @@ export function GalleryControls({ names }: { names: readonly string[] }) {
   return (
     <div className="ky-gal__nav">
       <p className="ky-mono" aria-live="polite">
-        Aile {index + 1}/{names.length} · {names[index]}
+        Aile {index + 1}/{names.length} · <span lang="en">{names[index]}</span>
       </p>
       <span className="ky-ctl">
         <button type="button" className="ky-ib ky-ib--l" aria-label="Önceki aile" onClick={() => step(-1)}>

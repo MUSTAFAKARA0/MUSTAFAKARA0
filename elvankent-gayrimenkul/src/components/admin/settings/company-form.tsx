@@ -311,14 +311,14 @@ export function CompanyForm({
         </div>
       </Panel>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-topbar/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-background before:to-transparent sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
         {dirty ? (
           <p className="mr-auto text-[13px] font-medium text-warning" role="status">
             Kaydedilmemiş değişiklikler var — taslağa kaydedin.
           </p>
         ) : (
-          <p className="mr-auto flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status">
-            <Check className="size-4" aria-hidden /> Değişiklikler taslağa kaydedilir; sitede görünmesi için yayınlayın.
+          <p className="mr-auto flex items-start gap-1.5 text-[13px] leading-5 text-muted-foreground" role="status">
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> Değişiklikler taslağa kaydedilir; sitede görünmesi için yayınlayın.
           </p>
         )}
         <Button type="submit" loading={pending} disabled={!dirty && !pending}>

@@ -63,7 +63,7 @@ export function ListingsFilters() {
           type="search"
           value={q}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder="Başlık veya ilan no (EKG-2026-0001)"
+          placeholder="Başlık veya ilan no"
           maxLength={60}
           className="h-11 w-full rounded-xl border border-border bg-surface pr-10 pl-10 text-base sm:text-sm placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/12 focus:outline-none"
         />

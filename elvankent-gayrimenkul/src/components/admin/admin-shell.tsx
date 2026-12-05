@@ -2,7 +2,7 @@
 
 import Link from '@/components/common/intent-link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useState, useTransition } from 'react';
+import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   BarChart3,
   Building,
@@ -111,7 +111,7 @@ function NavList({ nav, badges, onNavigate }: { nav: AdminNavSection[]; badges?:
   // Alt öğeler (durum süzgeçleri, ilan sekmeleriyle aynı) varsayılan kapalı; açma düğmesi ile gösterilir
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
-    <nav aria-label="Yönetim menüsü" className="space-y-6">
+    <nav aria-label="Yönetim menüsü" className="pn-navlist space-y-6">
       {nav.map((section, i) => (
         <div key={section.title ?? i}>
           {section.title && <p className="pn-side-title mb-2 px-3">{section.title}</p>}
@@ -262,7 +262,16 @@ function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
   );
 }
 
+const NARROW = '(max-width: 639px)';
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
 function SearchBox({ className }: { className?: string }) {
+  // Dar ekranda sığan kısa yer tutucu (uzun metin kesilirdi); etiket ve arama davranışı aynıdır
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   return (
     <form action="/admin/ara" method="get" role="search" className={cn('relative', className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -273,7 +282,7 @@ function SearchBox({ className }: { className?: string }) {
         id="admin-search"
         name="q"
         type="search"
-        placeholder="İlan no, başlık, müşteri, telefon…"
+        placeholder={narrow ? 'Ara' : 'İlan no, başlık, müşteri, telefon…'}
         maxLength={80}
         className="pn-input h-11 w-full rounded-xl border pr-3 pl-9 text-base focus:border-primary focus:ring-4 focus:ring-primary/12 focus:outline-none sm:h-10 sm:text-sm"
       />
@@ -288,7 +297,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
       <div className="px-3 pt-4 pb-3">
         <OrgSwitcher org={org} orgs={orgs} />
       </div>
-      <div className="scroll-fade flex-1 overflow-y-auto px-3 pb-6">
+      <div className="scroll-fade pn-side-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-6">
         <NavList nav={nav} badges={badges} onNavigate={onNavigate} />
       </div>
       <div className="pn-side-sep space-y-1 border-t px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

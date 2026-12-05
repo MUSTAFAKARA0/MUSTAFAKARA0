@@ -54,44 +54,74 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         crumbs={[{ name: 'İletişim', path: '/iletisim' }]}
       />
       <div className="container-page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-        <div className="space-y-8">
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {items.map(({ icon: Icon, label, value, href, external }) => (
-              <li key={label}>
-                {href ? (
-                  <a
-                    href={href}
-                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className="group flex h-full items-start gap-4 rounded-2xl border border-border bg-surface p-5 transition hover:border-border-strong hover:shadow-sm"
-                  >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+        <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
+          {/* Ofis bilgi kartı: yalnız ofisin girdiği veriler (olmayan satır gösterilmez); veri yoksa bile ofis adı, slogan ve hizmet bölgesi ile boş sütun kalmaz */}
+          <section aria-label="İletişim bilgileri" className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">
+            <div className="border-b border-border bg-surface-muted px-6 py-5 sm:px-7">
+              <h2 className="font-display text-2xl">{s.display_name}</h2>
+              {s.tagline && <p className="mt-1 text-[15px] text-muted-foreground">{s.tagline}</p>}
+            </div>
+            <ul className="divide-y divide-border">
+              {items.map(({ icon: Icon, label, value, href, external }) => {
+                const inner = (
+                  <>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
                       <Icon className="size-5" aria-hidden />
                     </span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-muted-foreground">{label}</span>
                       <span className="numeric mt-0.5 block font-semibold break-words text-foreground">{value}</span>
                     </span>
-                    {external && <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />}
-                  </a>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {(hours.length > 0 || s.working_hours_note) && (
-            <div className="rounded-2xl bg-surface-muted p-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <Clock className="size-4" aria-hidden /> Çalışma saatleri
-              </p>
-              <div className="mt-2 space-y-0.5 font-medium">
-                {hours.map((h) => (
-                  <p key={h} className="numeric">
-                    {h}
-                  </p>
-                ))}
-                {s.working_hours_note && <p className="text-muted-foreground">{s.working_hours_note}</p>}
-              </div>
-            </div>
-          )}
+                    {external && <ArrowUpRight className="size-4 shrink-0 self-center text-muted-foreground" aria-hidden />}
+                  </>
+                );
+                return (
+                  <li key={label}>
+                    {href ? (
+                      <a
+                        href={href}
+                        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                        className="flex items-start gap-4 px-6 py-4 transition hover:bg-surface-muted sm:px-7"
+                      >
+                        {inner}
+                      </a>
+                    ) : (
+                      <div className="flex items-start gap-4 px-6 py-4 sm:px-7">{inner}</div>
+                    )}
+                  </li>
+                );
+              })}
+              {s.service_area && (
+                <li className="flex items-start gap-4 px-6 py-4 sm:px-7">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                    <MapPin className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-muted-foreground">Hizmet bölgesi</span>
+                    <span className="mt-0.5 block font-semibold text-foreground">{s.service_area}</span>
+                  </span>
+                </li>
+              )}
+              {(hours.length > 0 || s.working_hours_note) && (
+                <li className="flex items-start gap-4 px-6 py-4 sm:px-7">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                    <Clock className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-muted-foreground">Çalışma saatleri</span>
+                    <span className="mt-0.5 block space-y-0.5 font-medium">
+                      {hours.map((h) => (
+                        <span key={h} className="numeric block">
+                          {h}
+                        </span>
+                      ))}
+                      {s.working_hours_note && <span className="block text-muted-foreground">{s.working_hours_note}</span>}
+                    </span>
+                  </span>
+                </li>
+              )}
+            </ul>
+          </section>
           {hasOffice && (
             <LazyMap
               center={{ lat: Number(s.office_latitude), lng: Number(s.office_longitude) }}

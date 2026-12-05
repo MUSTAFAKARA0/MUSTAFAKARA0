@@ -765,13 +765,13 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
   .ky-ft__bar { grid-column: 1 / -1; } .ky-ft__bar { grid-template-columns: 1fr auto; } }
 
 /* ---------------------------------------------------------------- 19. Paylaşılan bileşenler (karay'a özgü, kiracı görünümü değişmez) */
-/* Çerez bildirimi (components/common/cookie-consent): kompakt, 44 px düğmeler; mantığı değişmedi */
-.karay-site [role='region'][aria-label='Çerez bildirimi'] { padding: 0.75rem 0.9rem; border-radius: 0; border-color: var(--ky-line); background: var(--ky-surf); box-shadow: var(--ky-shadow-2); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+/* Çerez bildirimi (components/common/cookie-consent): alt kenarda kompakt tam genişlik şerit (mobilde ≤ ~120 px), 44 px düğmeler; mantığı değişmedi */
+.karay-site [role='region'][aria-label='Çerez bildirimi'] { border-radius: 0; border-color: var(--ky-line); background: var(--ky-surf); box-shadow: var(--ky-shadow-2); }
+.karay-site [role='region'][aria-label='Çerez bildirimi'] > div { gap: 0.4rem; padding-top: 0.5rem; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 .karay-site [role='region'][aria-label='Çerez bildirimi'] p { font-size: 0.78rem; line-height: 1.4; }
-.karay-site [role='region'][aria-label='Çerez bildirimi'] a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.karay-site [role='region'][aria-label='Çerez bildirimi'] > div { margin-top: 0.2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
-.karay-site [role='region'][aria-label='Çerez bildirimi'] button { min-height: 2.75rem; padding-inline: 0.5rem; font-size: 0.85rem; }
-@media (min-width: 640px) { .karay-site [role='region'][aria-label='Çerez bildirimi'] { width: 24rem; } }
+.karay-site [role='region'][aria-label='Çerez bildirimi'] > div > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.karay-site [role='region'][aria-label='Çerez bildirimi'] button { min-height: 2.75rem; padding-inline: 0.75rem; font-size: 0.85rem; }
+@media (min-width: 640px) { .karay-site [role='region'][aria-label='Çerez bildirimi'] > div > div { display: flex; } }
 /* satır içi bağlantılar: 44 px hedef */
 .ky-faq__more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; }
 .ky-faq__more a,

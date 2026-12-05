@@ -43,8 +43,14 @@ function readableOnWhite(hex: string): string {
   return toHex(rgb);
 }
 
+/**
+ * Dolgu rengi üzerindeki yazı: önce beyaz, sonra marka koyusu (#141a18); orta tonlarda ikisi de 4,5:1'e
+ * ulaşamazsa (ör. #00901b) saf siyah — her renkte en az 4,5:1 (WCAG AA). Diğer renklerde çıktı değişmez.
+ */
 export function foregroundFor(hex: string): string {
-  return contrastRatio(hex, '#ffffff') >= 4.5 ? '#ffffff' : '#141a18';
+  if (contrastRatio(hex, '#ffffff') >= 4.5) return '#ffffff';
+  if (contrastRatio(hex, '#141a18') >= 4.5) return '#141a18';
+  return '#000000';
 }
 
 export function safeColor(value: string | null | undefined, fallback: string): string {

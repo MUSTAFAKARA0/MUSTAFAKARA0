@@ -170,7 +170,7 @@ test('CO-2: kendi adresi olmayan sitede önizleme açık hatayla reddedilir', as
   const row = page.locator('tr').filter({ hasText: NAME });
   await expect(row).toContainText('Adres yok');
   await row.getByRole('button', { name: 'Önizle' }).click();
-  await expect(page.getByText('Bu sitenin henüz bir adresi yok', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Sitenin henüz bir internet adresi yok', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
 });
 
 test('CO-3: KARAY notu eklenir ve listelenir; düzenleme/silme yok', async ({ page }) => {

@@ -280,10 +280,12 @@ html[data-surface='platform'] .konsol {
     grid-template-columns: var(--k-side-w) minmax(0, 1fr);
     min-height: calc(100dvh - var(--k-top-h));
   }
+  /* Demo şeridi (akışta ~1,9rem) varken kenar çubuğunun altı ekran dışına taşıyordu: şerit kadar kısaltılır, sayfa kaydıkça şerit
+     görünümden çıktıkça tam yüksekliğe büyür (kaydırma zaman çizelgesi; desteklenmeyen tarayıcıda kısa kalır = altı yine görünür) */
   & .k-side {
     position: sticky;
     top: var(--k-top-h);
-    height: calc(100dvh - var(--k-top-h));
+    height: calc(100dvh - var(--k-top-h) - var(--k-banner-h, 0rem));
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -644,6 +646,7 @@ html[data-surface='platform'] .konsol {
     overflow-wrap: anywhere;
   }
   & .k-parcel__first {
+    white-space: nowrap;
     font-size: 0.78rem;
     font-weight: 500;
     letter-spacing: 0;
@@ -662,9 +665,12 @@ html[data-surface='platform'] .konsol {
   }
   & .k-parcel dl > div {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
     min-width: 0;
+    /* sabit satır yüksekliği: durum hapı ("Taslak") satırı kaydırmaz, kartlar arasında satırlar hizalı kalır */
+    min-height: 1.75rem;
   }
   & .k-parcel dt {
     color: var(--k-ink-3);
@@ -901,6 +907,25 @@ html[data-surface='platform'] .konsol {
     & .k-ruler div {
       padding-inline: 0.9rem;
     }
+  }
+}
+
+/* Demo şeridi olan ortamlarda (geniş ekran: kenar çubuğu sayfayla birlikte) şerit yüksekliği kadar pay */
+@media (min-width: 1024px) {
+  html[data-surface='platform']:has(.demo-notice) .konsol {
+    --k-banner-h: 1.875rem;
+  }
+  @supports (animation-timeline: scroll()) {
+    html[data-surface='platform']:has(.demo-notice) .konsol .k-side {
+      animation: k-side-grow linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 1.875rem;
+    }
+  }
+}
+@keyframes k-side-grow {
+  to {
+    height: calc(100dvh - var(--k-top-h));
   }
 }
 

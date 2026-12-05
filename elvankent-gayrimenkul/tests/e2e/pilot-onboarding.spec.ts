@@ -413,7 +413,7 @@ test('PO-6: sonraki girişte kurulum yok; eski adres döner; tasarım sekmesi ki
   await page.goto('/admin/site');
   await expect(page.getByRole('heading', { name: 'Site yönetimi', level: 1 })).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Site ayarları' });
-  await expect(tabs.getByRole('link', { name: 'Header' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Üst bölüm' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Tasarım' })).toHaveCount(0);
   await page.goto('/admin/site/tasarim');
   await expect(page.getByTestId('design-locked')).toContainText('Sinematik Vitrin');

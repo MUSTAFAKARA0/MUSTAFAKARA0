@@ -587,8 +587,12 @@
 }
 @media (max-width: 639px) {
   .tab-strip {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, black 1rem, black calc(100% - 1.75rem), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, black 1rem, black calc(100% - 1.75rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 1rem, black calc(100% - 3.5rem), rgb(0 0 0 / 0.08) 100%);
+    mask-image: linear-gradient(to right, transparent 0, black 1rem, black calc(100% - 3.5rem), rgb(0 0 0 / 0.08) 100%);
+  }
+  /* Sağ iç boşluk: en sona kaydırınca son öğe solma bölgesinin dışında, tam görünür kalır */
+  .tab-strip > :last-child {
+    margin-inline-end: 3.5rem;
   }
 }
 

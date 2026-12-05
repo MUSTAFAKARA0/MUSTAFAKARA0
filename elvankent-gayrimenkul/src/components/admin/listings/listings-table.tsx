@@ -220,7 +220,7 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                   />
                 )}
               </th>
-              <Th className="px-2">İlan</Th>
+              <Th className="w-[44%] px-2">İlan</Th>
               <Th className="px-3">Durum</Th>
               <Th className="px-3 text-right">Fiyat</Th>
               <Th className="hidden px-3 xl:table-cell">Konum</Th>
@@ -250,9 +250,9 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                     <Thumb row={row} />
                     <div className="min-w-0">
                       {trash ? (
-                        <span className="line-clamp-1 font-semibold">{row.title}</span>
+                        <span className="line-clamp-2 font-semibold">{row.title}</span>
                       ) : (
-                        <Link href={`/admin/ilanlar/${row.id}`} className="line-clamp-1 font-semibold hover:underline">
+                        <Link href={`/admin/ilanlar/${row.id}`} className="line-clamp-2 font-semibold hover:underline">
                           {row.title}
                         </Link>
                       )}
@@ -262,12 +262,15 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                           {LISTING_TYPE_LABELS[row.listingType]} · {row.typeName}
                         </span>
                         <span>{row.photos} fotoğraf</span>
+                      </span>
+                      {/* Rozet satırı her satırda ayrı ve aynı yükseklikte: "Demo" hep solda, "Öne çıkan" onun yanında */}
+                      <span className="mt-1 flex min-h-[22px] items-center gap-1.5">
+                        {row.isDemo && <Badge variant="neutral">Demo</Badge>}
                         {row.isFeatured && (
                           <Badge variant="accent-soft">
                             <Star /> Öne çıkan
                           </Badge>
                         )}
-                        {row.isDemo && <Badge variant="neutral">Demo</Badge>}
                       </span>
                     </div>
                   </div>
@@ -324,8 +327,8 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <ListingStatusBadge status={row.status} deleted={Boolean(row.deletedAt)} />
-                {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
                 {row.isDemo && <Badge variant="neutral">Demo</Badge>}
+                {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
               </div>
             </div>
             <RowMenu row={row} trash={trash} perms={perms} onAction={request} onDuplicate={duplicate} />
