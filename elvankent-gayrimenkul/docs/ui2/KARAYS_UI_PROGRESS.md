@@ -5,8 +5,7 @@
 
 ## Sıradaki adım
 
-PR-3 / UI-08 ofis paneli: ofis rengi ağırlıklı Gün Işığı. Önce laboratuvar prototipi (3 örnek ofis rengi) + güncel uygulama planı,
-sonra uygulama.
+UI-15 tamam: [KARAYS_UI_FINAL_REPORT.md](KARAYS_UI_FINAL_REPORT.md). Kalanlar sahip kararı bekliyor (raporun 5. bölümü).
 
 ## Kayıt
 
