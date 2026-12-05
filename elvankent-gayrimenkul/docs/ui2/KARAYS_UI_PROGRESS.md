@@ -147,3 +147,11 @@ sonra uygulama.
   18 paletten yalnız modern-urban rozeti 4,46). Gösterge artık bunu "düşük" diye dürüstçe gösterir; düzeltmesi görünür değişiklik → sahip kararı.
 - org_setup: 01 eski I sürümünü tanır (DUR yerine BİLGİ), 03 adım sınırını 0–5'e yükseltir, 04'e 16. satır; CI provasına yükseltme döngüsü.
 - Testler: birim 1442/1442, test:rls 251/251, runbook provası 14/14 + yükseltme, ilgili E2E 91/91.
+
+### 05.12.2026 · Buton yazısı AA (sahip onayı) + UI-11 erişilebilirlik taraması — PR #24
+- `foregroundFor`: beyaz → #141a18 → saf siyah; orta tonlarda site buton/rozet yazısı artık her renkte ≥ 4,5:1 (CR-08, 4000 renk).
+- Önizleme "adres yok" uyarısı sade dil (teknik değişken adı yok).
+- UI-11: axe-core 4.10 (WCAG 2.0/2.1/2.2 A-AA) ile 14 sayfa × 320/390/1440 (ziyaretçi sitesi, /karay, giriş ekranları, ofis paneli,
+  platform konsolu). Bulunan 3 sorun düzeltildi: konsolda mobilde etiketsiz "KARAYS sitesi" bağlantısı ve "Görünüm" düğmesi (aria-label),
+  tema galerisi önizlemesinde iç içe etkileşimli öğe (`inert`). Son tarama: 42/42 temiz, yatay taşma yok.
+- Testler: birim 1443/1443; ilgili E2E (tasarım, konsol, ofis sitesi, kurulum, müşteri işlemleri, duyarlı tasarım, a11y) 53 geçti.

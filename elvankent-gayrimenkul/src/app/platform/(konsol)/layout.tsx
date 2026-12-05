@@ -35,7 +35,7 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
         </Link>
         <span className="k-top__sp" />
         <details className="k-pop">
-          <summary className="k-ib">
+          <summary className="k-ib" aria-label="Görünüm ayarları">
             <SlidersHorizontal className="size-[18px]" aria-hidden />
             <span className="k-lbl">Görünüm</span>
           </summary>
@@ -44,7 +44,7 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
           </div>
         </details>
         {/* KARAY'ın kendi şirket sayfası (kiracı sitesi değil); kiracı sitesi için Web Siteleri › Siteyi gör */}
-        <a href="/karay" target="_blank" rel="noopener noreferrer" className="k-ib k-ib--ext">
+        <a href="/karay" target="_blank" rel="noopener noreferrer" className="k-ib k-ib--ext" aria-label={`${PLATFORM_BRAND.name} sitesi (yeni sekmede açılır)`}>
           <ExternalLink className="size-4" aria-hidden /> <span className="k-lbl">{PLATFORM_BRAND.name} sitesi</span>
         </a>
         <span className="k-mail">{session.user.email}</span>

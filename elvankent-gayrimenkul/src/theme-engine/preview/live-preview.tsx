@@ -88,6 +88,8 @@ export function LivePreview({
     // Önizleme, tema CSS'ini ve önizlenen yazı tiplerini kendisi getirir: KARAY platformu ve
     // KARAY sayfasının kökleri bunları yüklemez (yalnızca önizlemenin bulunduğu sayfalar yükler)
     <div aria-label={label} role="img" style={fontVars} className="overflow-hidden rounded-2xl border border-border shadow-sm">
+      {/* Önizlemedeki düğme/bağlantılar yalnız görseldir: inert → odaklanamaz, yardımcı teknolojiye görünmez (WCAG nested-interactive) */}
+      <div inert className="contents">
       {fontIds.map((f) => (
         <link key={f} rel="stylesheet" href={`/fonts/site/${f}/preview.css`} precedence="default" />
       ))}
@@ -324,6 +326,7 @@ export function LivePreview({
             <span className="font-semibold text-inverse-foreground">{name}</span> · © {new Date().getFullYear()} · KVKK · Gizlilik
           </div>
         )}
+      </div>
       </div>
     </div>
   );
