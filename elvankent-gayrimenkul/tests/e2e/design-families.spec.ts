@@ -65,7 +65,6 @@ test.use({
 });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const letters = (n: number) => [...randomBytes(n)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
 // Ankara merkezinde örnek test konumları (gerçek ilan değil; test sonunda silinir)
 const SPOTS: [number, number, 'exact' | 'approximate'][] = [
   [39.9208, 32.8541, 'exact'],

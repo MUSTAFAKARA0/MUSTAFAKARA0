@@ -52,7 +52,6 @@ test.use({
 });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const letters = (n: number) => [...randomBytes(n)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
 const orgs: string[] = [];
 
 test.beforeAll(async () => {

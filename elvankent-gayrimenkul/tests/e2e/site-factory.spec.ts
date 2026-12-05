@@ -36,7 +36,6 @@ test.use({
 });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const letters = (n: number) => [...randomBytes(n)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
 const S: { a?: string; b?: string } = {};
 
 /** Site Factory kataloğunun hiçbir parçası (aile adları/açıklamaları) müşteri sitesine gitmemeli */
