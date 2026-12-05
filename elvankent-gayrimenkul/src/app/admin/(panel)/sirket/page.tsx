@@ -48,6 +48,7 @@ export default async function CompanySettingsPage() {
       <SiteDraftStatus site={site} labels={pendingSectionLabels(site)} />
       <CompanyForm
         draftToken={site.draftUpdatedAt}
+        hasUnpublishedChanges={site.hasUnpublishedChanges}
         colorsLocked={colorsLocked}
         initial={{
           display_name: s.display_name,

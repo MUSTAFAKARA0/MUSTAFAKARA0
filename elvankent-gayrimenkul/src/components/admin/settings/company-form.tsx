@@ -60,10 +60,13 @@ export function CompanyForm({
   branding,
   draftToken = null,
   colorsLocked = false,
+  hasUnpublishedChanges = false,
 }: {
   initial: CompanyValues;
   /** Kurulumda seçilen renkler kilitli (kurulum sonrası): ana / vurgu rengi salt okunur */
   colorsLocked?: boolean;
+  /** Taslak canlı siteden farklı mı (çubuk metni gerçek duruma göre) */
+  hasUnpublishedChanges?: boolean;
   /** Taslak eşzamanlılık belirteci (sayfa yüklendiğindeki taslak zamanı) */
   draftToken?: string | null;
   map: { attribution: string; maxZoom: number };
@@ -318,7 +321,8 @@ export function CompanyForm({
           </p>
         ) : (
           <p className="mr-auto flex items-start gap-1.5 text-[13px] leading-5 text-muted-foreground" role="status">
-            <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> Değişiklikler taslağa kaydedilir; sitede görünmesi için yayınlayın.
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden />{' '}
+            {hasUnpublishedChanges ? 'Kaydedilmemiş değişiklik yok; taslak canlı siteden farklı, sitede görünmesi için yayınlayın.' : 'Kaydedilmemiş değişiklik yok.'}
           </p>
         )}
         <Button type="submit" loading={pending} disabled={!dirty && !pending}>

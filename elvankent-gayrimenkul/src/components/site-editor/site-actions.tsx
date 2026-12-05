@@ -229,7 +229,7 @@ export function SaveBar({ pending, dirty, onSave, onReset, note, saveLabel = 'Ta
         </p>
         <div className="flex shrink-0 gap-2">
           {onReset && (
-            <Button type="button" variant="ghost" size="sm" disabled={!dirty || pending} onClick={onReset}>
+            <Button type="button" variant="ghost" size="sm" className="pn-quiet" disabled={!dirty || pending} onClick={onReset}>
               Vazgeç
             </Button>
           )}

@@ -61,7 +61,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
           <label htmlFor="org-q" className="sr-only">
             Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
           </label>
-          <Input id="org-q" name="q" defaultValue={q} placeholder="Ofis adı, kısa ad, alan adı veya sahip e-postası" className="h-10 pl-10" />
+          <Input id="org-q" name="q" defaultValue={q} placeholder="Ofis, alan adı veya e-posta" className="h-10 pl-10" />
         </form>
         {rows.length === 0 ? (
           <EmptyPanel icon={Building2} title="Bu filtrede müşteri yok" />
