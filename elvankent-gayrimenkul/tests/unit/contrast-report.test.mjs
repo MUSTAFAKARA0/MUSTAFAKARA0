@@ -69,6 +69,17 @@ describe('contrast-report', () => {
     assert.deepEqual(buildContrastReport('red; } body{', null), buildContrastReport('#0e4d45', '#b5813a'));
   });
 
+  test('CR-08 sitede buton ve rozet yazısı her renkte ≥ 4,5:1 (orta tonlarda saf siyah yazı)', () => {
+    for (const p of colors(4000)) {
+      for (const r of buildContrastReport(p, p).filter((x) => x.surface === 'site')) {
+        assert.ok(r.final >= 4.5 - 1e-9, `${p} ${r.label}: ${r.final.toFixed(2)}`);
+      }
+    }
+    assert.equal(buildTheme('#00901b', '#00901b').primaryFg, '#000000');
+    assert.equal(buildTheme('#0e4d45', '#b5813a').primaryFg, '#ffffff');
+    assert.equal(buildTheme('#0e4d45', '#b5813a').accentFg, '#141a18');
+  });
+
   test('CR-07 oran etiketi aşağı yuvarlar (4,49 → 4,4:1; eşiği geçmiş gibi göstermez)', () => {
     assert.equal(formatRatio(4.49), '4,4:1');
     assert.equal(formatRatio(4.5), '4,5:1');
