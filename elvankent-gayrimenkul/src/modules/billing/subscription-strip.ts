@@ -31,7 +31,11 @@ export type StripState =
   | 'past_due_overdue'
   | 'cancel_scheduled'
   | 'read_only'
-  | 'read_only_ended';
+  | 'read_only_ended'
+  // P1-C: sunucuda uygulanan aşamalar (src/modules/billing/entitlement-notice.ts)
+  | 'grace'
+  | 'restricted'
+  | 'suspended';
 
 export interface SubscriptionRow {
   status: SubscriptionStatus | string;
@@ -51,7 +55,7 @@ export interface SubscriptionStrip {
   /** "Verilerinizi indirin" bağlantısı gösterilsin mi (yalnız dışa aktarma yetkisi olana) */
   exportLink: boolean;
   /** Metnin dayandığı karar (izlenebilirlik; arayüzde görünmez) */
-  policy: 'D-03' | 'D-04' | 'D-05';
+  policy: 'D-03' | 'D-04' | 'D-05' | 'P1-C';
 }
 
 /** Ayarlar › Veri dışa aktarma bölümü (dışa aktarma rotası: /api/admin/export/[entity]) */

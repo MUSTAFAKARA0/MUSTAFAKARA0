@@ -2619,6 +2619,21 @@ export type Database = {
           resent: boolean
         }[]
       }
+      org_entitlement: {
+        Args: { p_org: string }
+        Returns: {
+          phase: string
+          reason: string
+          anchor: string | null
+          days_over: number | null
+          enforced: boolean
+          can_write: boolean
+          site_open: boolean
+          can_crm: boolean
+          paid_grace_days: number
+          site_suspend_after_days: number
+        }[]
+      }
       org_plan: {
         Args: {
           p_org: string
@@ -2921,6 +2936,10 @@ export type Database = {
           seo_description: string
           indexable: boolean
         }[]
+      }
+      public_site_state: {
+        Args: { p_org: string }
+        Returns: string
       }
       public_site_config: {
         Args: {

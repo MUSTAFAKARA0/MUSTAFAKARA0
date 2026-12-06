@@ -119,6 +119,12 @@ export async function createMember(raw: MemberInput): Promise<ActionResult<Creat
       throw new ActionError('Planınızın kullanıcı limitine ulaşıldı. Yeni kullanıcı için planınızı yükseltin veya pasif bir kullanıcıyı çıkarın.', 'plan_limit_users');
     }
 
+    // P1-C: abonelik kısıtlıysa hesap boşuna açılmasın (veritabanı da reddeder; fonksiyon yoksa kontrol atlanır)
+    const { data: entitlement } = await ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id });
+    if (entitlement?.[0] && !entitlement[0].can_write) {
+      throw new ActionError('Aboneliğiniz kısıtlı modda: yeni kullanıcı eklenemez. Aboneliği yenileyince haklar hemen geri gelir.', 'subscription_restricted');
+    }
+
     let userId: string;
     let existing = false;
     const invite = memberInvitationsAvailable();

@@ -72,6 +72,10 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   }
 
   const d = parsed.data;
+  // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
+  if (tenant.siteState !== 'open') {
+    return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+  }
   if (d.kind === 'appointment' && !tenant.features.crm) {
     return { status: 'error', message: 'Online randevu şu anda kullanılamıyor. Lütfen bizi arayın.', values };
   }
@@ -132,6 +136,10 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
         message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.',
         values,
       };
+    }
+    if (error.message === 'subscription_restricted' || error.message === 'plan_feature_crm') {
+      // Site önbelleği (≤5 dk) eski durumu gösterirken veritabanı formu kapattıysa
+      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
     }
     if (error.message === 'invalid_appointment_time') {
       return {

@@ -200,6 +200,10 @@
   "AuditFilters",
   "listAuditLogs"
  ],
+ "src/modules/billing/entitlement-notice.ts": [
+  "EntitlementRow",
+  "entitlementNotice"
+ ],
  "src/modules/billing/subscription-strip.ts": [
   "EXPORT_ANCHOR",
   "EXPORT_HREF",
