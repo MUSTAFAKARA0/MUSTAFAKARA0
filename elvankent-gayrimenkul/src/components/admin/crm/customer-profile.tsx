@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
-import { GitMerge, Mail, MessageCircle, Phone, Plus, Save, Tag, X } from 'lucide-react';
+import { GitMerge, Mail, MessageCircle, Phone, Plus, Save, Tag, Trash2, X } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -348,8 +348,8 @@ export function PurgeCustomerDialog({ id, name }: { id: string; name: string }) 
   return (
     <Dialog open={open} onOpenChange={(v) => !pending && setOpen(v)}>
       <DialogTrigger asChild>
-        <Button variant="danger-ghost" size="sm">
-          Kalıcı olarak sil
+        <Button variant="danger-ghost" size="sm" className="justify-start">
+          <Trash2 /> Kalıcı olarak sil (yalnız sahip)
         </Button>
       </DialogTrigger>
       <DialogContent
