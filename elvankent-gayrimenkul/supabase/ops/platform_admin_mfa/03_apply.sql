@@ -107,4 +107,7 @@ $kontrol$;
 
 commit;
 
-select 'require_platform_admin_mfa' as alan, coalesce((select require_platform_admin_mfa::text from public.platform_settings where id), 'satır yok') as deger;
+-- Sonuç (Supabase SQL Editor betiği çalıştırmadan önce tüm ifadeleri denetler: yeni sütun doğrudan anılırsa betik hiç
+-- çalışmaz; değer bu yüzden çalışma anında okunur)
+select 'require_platform_admin_mfa' as alan,
+       coalesce((select x.n from xmltable('/table/row' passing query_to_xml('select require_platform_admin_mfa::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1), 'satır yok') as deger;
