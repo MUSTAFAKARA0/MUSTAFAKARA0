@@ -1,0 +1,53 @@
+# KARAYS — kesinti izleme (YALNIZ OKUMA; P1-D)
+#
+# 30 dakikada bir karays.com'un ayakta olduğunu denetler: /api/health (uygulama + veritabanı) ve ana sayfa. Geçici ağ
+# dalgalanmasında yanlış alarm vermemek için her adres 3 kez (20 sn arayla) denenir; üçü de başarısızsa kırmızı biter.
+# Kırmızı zamanlanmış koşu için GitHub depo sahibine e-posta gönderir (Ayarlar › Notifications › Actions).
+# Sır kullanmaz, giriş yapmaz, form göndermez; günlüğe yalnız HTTP kodu, durum alanları ve süre yazılır.
+# Not: zamanlanmış iş akışları yalnız varsayılan (production) dalda çalışır; GitHub zamanlamayı birkaç dakika geciktirebilir.
+name: elvankent-kesinti-izleme
+
+on:
+  schedule:
+    - cron: '7,37 * * * *' # her saat :07 ve :37 (UTC)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kesinti-izleme
+  cancel-in-progress: false
+
+jobs:
+  izle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SITE: https://karays.com
+    steps:
+      - name: Sağlık ve ana sayfa (3 deneme)
+        run: |
+          set -uo pipefail
+          T=$(mktemp)
+          dene() { # adres beklenen-kod → 0 başarılı
+            local url="$1" i code
+            for i in 1 2 3; do
+              code=$(curl -sS -o "$T" --max-time 15 -A 'KARAYS-kesinti-izleme' -w '%{http_code}' "$url" 2>/dev/null || echo 000)
+              if [ "$code" = 200 ]; then echo "$code"; return 0; fi
+              [ "$i" -lt 3 ] && sleep 20
+            done
+            echo "$code"; return 1
+          }
+          fail=0
+          if h=$(dene "$SITE/api/health"); then
+            durum=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("status"), d.get("db"), d.get("latencyMs"))' "$T" 2>/dev/null || echo "? ? ?")
+            set -- $durum
+            echo "/api/health: HTTP $h · status=$1 · db=$2 · ${3} ms"
+            if [ "$1" != ok ] || [ "$2" != ok ]; then echo "::error title=Kesinti::/api/health 200 ama status/db ok değil"; fail=1; fi
+          else
+            echo "::error title=Kesinti::/api/health 3 denemede yanıt vermedi (son HTTP $h)"; fail=1
+          fi
+          if a=$(dene "$SITE/"); then echo "Ana sayfa: HTTP $a"; else echo "::error title=Kesinti::Ana sayfa 3 denemede açılmadı (son HTTP $a)"; fail=1; fi
+          echo "### Kesinti izleme ($(date -u +%FT%TZ)): $([ $fail = 0 ] && echo TAMAM || echo SORUN)" >> "$GITHUB_STEP_SUMMARY"
+          exit $fail

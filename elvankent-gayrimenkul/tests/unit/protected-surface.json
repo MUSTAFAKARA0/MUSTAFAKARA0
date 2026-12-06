@@ -133,6 +133,9 @@
   "startMfaEnrollment",
   "verifyMfaCode"
  ],
+ "src/app/actions/platform-monitoring.ts": [
+  "runMonitoringTest"
+ ],
  "src/app/actions/platform.ts": [
   "PlanInput",
   "addDomain",
@@ -531,9 +534,11 @@
  ],
  "src/modules/monitoring/report.ts": [
   "ErrorReport",
+  "MonitoringTestResult",
   "cleanPath",
   "reportError",
-  "scrub"
+  "scrub",
+  "sendMonitoringTest"
  ],
  "src/modules/notifications/auth-emails.ts": [
   "buildPasswordResetEmail",
