@@ -40,16 +40,20 @@
 --
 -- Tekrar çalıştırılabilir. Mevcut veri değişmez; yalnız mevcut ofisler için crm_settings satırı ('all') eklenir.
 --
--- GERİ DÖNÜŞ: (05_rollback.sql — ayrıca entitlement_edit_guard FM gövdesine ve aa2 tetikleyici argümanlarına döner)
+-- GERİ DÖNÜŞ: (05_rollback.sql — ayrıca entitlement_edit_guard FM gövdesine ve aa2 tetikleyici argümanlarına döner.
+--   05, silme defterinde kayıt, ek iletişim / etiket ya da anonimleştirilmiş müşteri varsa DURUR: önce dışa aktarın.)
 --   drop policy if exists crm_scope on public.customers;
 --   drop policy if exists crm_scope on public.leads;
 --   drop policy if exists crm_customer_scope on public.leads;
+--   drop policy if exists crm_customer_scope_update on public.leads;
 --   drop policy if exists crm_scope on public.appointments;
 --   drop policy if exists crm_customer_scope on public.appointments;
+--   drop policy if exists crm_customer_scope_update on public.appointments;
 --   drop policy if exists crm_scope on public.lead_activities;
 --   drop policy if exists crm_scope on public.collections;
---   drop policy if exists crm_customer_scope on public.collections;
 --   drop policy if exists crm_scope on public.collection_items;
+--   drop policy if exists crm_scope on public.customer_contacts;
+--   drop policy if exists crm_scope on public.customer_tag_links;
 --   drop trigger if exists ab_crm_scope_guard on public.customers;
 --   drop trigger if exists ab_crm_scope_guard on public.leads;
 --   drop trigger if exists ab_crm_scope_guard on public.appointments;
@@ -66,7 +70,6 @@
 --   drop function if exists public.crm_transfer_ownership(uuid, uuid, uuid, boolean);
 --   drop function if exists public.crm_merge_customers(uuid, uuid);
 --   drop function if exists public.crm_customer_duplicates(uuid);
---   drop function if exists public.crm_agent_scope(uuid);
 --   drop function if exists public.crm_scope_guard();
 --   drop function if exists public.crm_settings_on_org_insert();
 --   drop function if exists public.crm_settings_stamp();
@@ -77,14 +80,19 @@
 --   drop function if exists public.crm_customer_linked(uuid);
 --   drop function if exists public.crm_pool_org_ids();
 --   drop function if exists public.crm_all_org_ids();
+--   drop function if exists public.crm_agent_scope(uuid);
 --   drop table if exists public.customer_tag_links;
 --   drop table if exists public.customer_tags;
 --   drop table if exists public.customer_contacts;
 --   drop table if exists public.privacy_erasure_ledger;
 --   drop table if exists public.crm_settings;
+--   drop function if exists public.crm_child_tenant_guard();
+--   drop index if exists public.leads_org_assigned_idx;
+--   drop index if exists public.appointments_customer_assigned_idx;
 --   alter table public.customers drop constraint if exists customers_reachable;
 --   alter table public.customers add constraint customers_reachable check (phone is not null or email is not null);
---   alter table public.customers drop column if exists assigned_to, drop column if exists lifecycle_stage, drop column if exists customer_type, drop column if exists preferred_contact, drop column if exists area, drop column if exists archived_at, drop column if exists anonymized_at, drop column if exists merged_into;
+--   alter table public.customers drop constraint if exists customers_merged_self, drop constraint if exists customers_area_check, drop constraint if exists customers_preferred_contact_check, drop constraint if exists customers_customer_type_check, drop constraint if exists customers_lifecycle_stage_check;
+--   alter table public.customers drop column if exists merged_into, drop column if exists anonymized_at, drop column if exists archived_at, drop column if exists area, drop column if exists preferred_contact, drop column if exists customer_type, drop column if exists lifecycle_stage, drop column if exists assigned_to;
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

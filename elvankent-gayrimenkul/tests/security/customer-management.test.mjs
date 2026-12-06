@@ -49,7 +49,6 @@ const at = (days) => new Date(Date.now() + days * DAY).toISOString();
 const users = [];
 const orgs = [];
 let prev;
-let taxonomy;
 let n = 0;
 let phoneSeq = 100;
 
@@ -123,11 +122,6 @@ before(async () => {
   }
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single()).data;
   await settings({ enforce_feature_matrix: false, restricted_edit_lock: false, enforce_subscription_policy: false });
-  const type = await anon.from('property_types').select('id').eq('slug', 'daire').single();
-  assert.ifError(type.error);
-  const district = await anon.from('districts').select('id, city_id').limit(1).single();
-  assert.ifError(district.error);
-  taxonomy = { typeId: type.data.id, districtId: district.data.id, cityId: district.data.city_id };
 });
 
 after(async () => {

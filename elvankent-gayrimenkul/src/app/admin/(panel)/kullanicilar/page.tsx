@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import { assignableRoles, PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePagePermission } from '@/platform/auth/session';
 import { memberInvitationsAvailable } from '@/modules/platform/invitations/member';
+import { TransferForm } from '@/components/admin/crm/transfer-form';
+import { getCrmMode } from '@/modules/crm/customers';
 
 export const metadata: Metadata = { title: 'Kullanıcılar' };
 
@@ -32,6 +34,8 @@ export default async function UsersPage() {
   const limit = ctx.plan.limits.users;
   const full = limit !== null && active >= limit;
   const roles = assignableRoles(ctx.role);
+  const crmMode = await getCrmMode(ctx);
+  const showTransfer = crmMode.available && ctx.hasFeature('crm.customers');
 
   return (
     <>
@@ -113,6 +117,16 @@ export default async function UsersPage() {
           </TableWrap>
         )}
       </Panel>
+
+      {showTransfer && members.length > 1 && (
+        <Panel
+          className="mt-6"
+          title="Kayıt devri"
+          description="Ayrılan ya da görev değiştiren danışmanın müşteri, talep ve randevularını başka bir danışmana ya da ortak havuza toplu olarak aktarın. Abonelik kısıtlıyken de kullanılabilir."
+        >
+          <TransferForm members={members.map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı', active: m.status === 'active' }))} />
+        </Panel>
+      )}
 
       <Panel
         className="mt-6"
