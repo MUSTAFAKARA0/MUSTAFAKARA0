@@ -3,6 +3,8 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { ActionError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
+import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
+import { isDemoOrg } from '@/modules/notifications/demo-org';
 import { buildInvitationEmail } from '@/modules/platform/invitations/email';
 import { createInvitationToken, invitationLink } from '@/modules/platform/invitations/token';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -48,7 +50,14 @@ export async function sendMemberInvitation(ctx: OrgContext, userId: string): Pro
   if (!row) throw new ActionError('Davet oluşturulamadı. Lütfen tekrar deneyin.');
 
   const message = buildInvitationEmail({ organizationName: ctx.org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at });
-  const sent = await sendEmail({ ...message, to: [row.email] }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
+  // Demo ofis (org.demo) gerçek kişiye davet e-postası göndermez (yalnız ayrılmış test alan adları)
+  const to = filterDemoRecipients(await isDemoOrg(ctx.org.id), [row.email]);
+  if (to.length === 0) {
+    // Demo ofis: gerçek adrese gönderim bilinçli olarak yapılmadı (hata değil); davet panelde bekler
+    console.info('[invitation] demo ofis: e-posta gönderilmedi', { invitation: row.invitation_id });
+    return { email: row.email, expiresAt: row.expires_at, sent: false };
+  }
+  const sent = await sendEmail({ ...message, to }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
   if (!sent.ok) {
     console.error('[invitation] member email failed', { invitation: row.invitation_id, org: ctx.org.id, provider: sent.provider, error: sent.error });
     return { email: row.email, expiresAt: row.expires_at, sent: false };

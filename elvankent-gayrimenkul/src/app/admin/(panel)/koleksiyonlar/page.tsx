@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Koleksiyonlar' };
 
 export default async function CollectionsPage() {
   const ctx = await requirePagePermission('collections.manage');
-  if (!ctx.plan.features.crm) {
+  if (!ctx.hasFeature('crm.collections')) {
     return (
       <>
         <AdminPageHeader title="Koleksiyonlar" />

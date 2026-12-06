@@ -2619,6 +2619,26 @@ export type Database = {
           resent: boolean
         }[]
       }
+      org_can: {
+        Args: { p_org: string; p_key: string; p_op: string }
+        Returns: string
+      }
+      org_feature_set: {
+        Args: { p_org: string }
+        Returns: {
+          feature_key: string
+          source: string
+          writable: boolean
+        }[]
+      }
+      org_has_feature_core: {
+        Args: { p_org: string; p_key: string }
+        Returns: boolean
+      }
+      org_has_feature: {
+        Args: { p_org: string; p_key: string }
+        Returns: boolean
+      }
       org_entitlement: {
         Args: { p_org: string }
         Returns: {
@@ -2936,6 +2956,10 @@ export type Database = {
           seo_description: string
           indexable: boolean
         }[]
+      }
+      release_flag: {
+        Args: { p_key: string }
+        Returns: boolean
       }
       public_site_state: {
         Args: { p_org: string }

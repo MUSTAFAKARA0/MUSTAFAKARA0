@@ -68,7 +68,8 @@ with checks(sira, dosya, kosul) as (
   (44, 'pending/20261108000005_org_setup.sql', to_regclass('public.organization_setup') is not null),
   (45, 'pending/20261124000001_tenant_hardening.sql', exists (select 1 from pg_trigger where tgname = 'leads_assignee_guard' and not tgisinternal)),
   (46, 'pending/20261206000001_platform_admin_mfa.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'require_platform_admin_mfa')),
-  (47, 'pending/20261207000001_subscription_entitlements.sql', to_regclass('public.subscription_payment_events') is not null)
+  (47, 'pending/20261207000001_subscription_entitlements.sql', to_regclass('public.subscription_payment_events') is not null),
+  (48, 'pending/20261208000001_feature_matrix.sql', to_regclass('public.plan_features') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

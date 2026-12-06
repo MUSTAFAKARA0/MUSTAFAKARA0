@@ -4,6 +4,8 @@ import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import { sendEmail, type EmailMessage } from '@/modules/notifications/email';
+import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
+import { isDemoOrg } from '@/modules/notifications/demo-org';
 import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
 
 /**
@@ -39,14 +41,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function leadNotificationRecipients(orgId: string): Promise<{ enabled: boolean; emails: string[] }> {
   const db = createServiceClient();
   if (!db) return { enabled: false, emails: [] };
-  const [{ data: prefs }, { data: settings }] = await Promise.all([
+  const [{ data: prefs }, { data: settings }, demo] = await Promise.all([
     db.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', orgId).maybeSingle(),
     db.from('organization_settings').select('email').eq('organization_id', orgId).maybeSingle(),
+    isDemoOrg(orgId),
   ]);
   const enabled = prefs?.notify_new_lead ?? true;
   const configured = (prefs?.emails ?? []).filter((e) => EMAIL_RE.test(e));
   const emails = configured.length > 0 ? configured : settings?.email && EMAIL_RE.test(settings.email) ? [settings.email] : [];
-  return { enabled, emails: [...new Set(emails.map((e) => e.toLowerCase()))].slice(0, 5) };
+  // Demo ofis (org.demo) gerçek kişilere e-posta göndermez: yalnız ayrılmış test alan adları kalır
+  return { enabled, emails: filterDemoRecipients(demo, [...new Set(emails.map((e) => e.toLowerCase()))]).slice(0, 5) };
 }
 
 export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'baseUrl'>, lead: LeadForEmail, details: 'minimal' | 'full'): Omit<EmailMessage, 'to'> {

@@ -45,7 +45,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   const { lead, activities, appointments, otherLeads } = detail;
   const customer = lead.customer;
   const canUpdate = ctx.can('leads.update') && !lead.deleted_at;
-  const canAppointments = ctx.plan.features.crm && ctx.can('appointments.manage');
+  const canAppointments = ctx.hasFeature('crm.appointments') && ctx.can('appointments.manage');
   const picker = canAppointments ? await getPickerOptions(ctx) : { customers: [], properties: [] };
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   const tel = telHref(customer?.phone);
@@ -206,7 +206,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
           <Panel
             title="Müşteri"
             actions={
-              ctx.plan.features.crm &&
+              ctx.hasFeature('crm.appointments') &&
               customer && (
                 <Link href={`/admin/musteriler/${customer.id}`} className="text-[13px] font-semibold text-primary-ink hover:underline">
                   Profil
@@ -256,7 +256,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
             )}
           </Panel>
 
-          {ctx.plan.features.crm && ctx.can('appointments.read') && (
+          {ctx.hasFeature('crm.appointments') && ctx.can('appointments.read') && (
             <Panel
               title="Randevular"
               actions={

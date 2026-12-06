@@ -2,6 +2,8 @@ import 'server-only';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
+import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
+import { isDemoOrg } from '@/modules/notifications/demo-org';
 import { buildInvitationEmail } from '@/modules/platform/invitations/email';
 import { createInvitationToken, invitationLink } from '@/modules/platform/invitations/token';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -67,7 +69,14 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
 
   const message = buildInvitationEmail({ organizationName: org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at });
   // Aynı token için yeniden deneme çift e-posta göndermez; "tekrar gönder" yeni token → yeni anahtar
-  const sent = await sendEmail({ ...message, to: [row.email] }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
+  // Demo ofis (org.demo) gerçek kişiye davet e-postası göndermez (yalnız ayrılmış test alan adları)
+  const to = filterDemoRecipients(await isDemoOrg(orgId), [row.email]);
+  if (to.length === 0) {
+    // Demo ofis: gerçek adrese gönderim bilinçli olarak yapılmadı (hata değil); davet panelde bekler
+    console.info('[invitation] demo ofis: e-posta gönderilmedi', { invitation: row.invitation_id });
+    return { email: row.email, expiresAt: row.expires_at, warning: 'Demo ofis: davet e-postası gerçek adrese gönderilmedi.' };
+  }
+  const sent = await sendEmail({ ...message, to }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
   if (!sent.ok) {
     // Ayrıntı yalnızca güvenli tanımlayıcılarla loglanır (token / bağlantı / e-posta yok)
     console.error('[invitation] email failed', { invitation: row.invitation_id, org: orgId, provider: sent.provider, error: sent.error });

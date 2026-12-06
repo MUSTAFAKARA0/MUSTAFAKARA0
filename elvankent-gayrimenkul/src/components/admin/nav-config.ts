@@ -1,4 +1,5 @@
 import type { Permission } from '@/platform/auth/permissions';
+import type { FeatureKey } from '@/platform/features/catalog';
 
 export type AdminIconKey =
   | 'dashboard'
@@ -18,7 +19,6 @@ export type AdminIconKey =
   | 'company'
   | 'security';
 
-export type PlanFeatureKey = 'crm' | 'analytics' | 'pdf' | 'customDomain';
 
 export interface AdminNavLink {
   href: string;
@@ -28,7 +28,8 @@ export interface AdminNavLink {
 
 export interface AdminNavItem extends AdminNavLink {
   icon: AdminIconKey;
-  feature?: PlanFeatureKey;
+  /** P2-0: merkezi özellik anahtarı (src/platform/features/catalog.ts); okunur kümede yoksa menüde görünmez */
+  feature?: FeatureKey;
   /** Aktif sayılacak yol önekleri (varsayılan: href) */
   match?: string[];
   children?: AdminNavLink[];
@@ -66,11 +67,11 @@ export const ADMIN_NAV: AdminNavSection[] = [
   {
     title: 'Müşteri ilişkileri',
     items: [
-      { href: '/admin/musteriler', label: 'Müşteriler', icon: 'customers', permission: 'leads.read', feature: 'crm' },
+      { href: '/admin/musteriler', label: 'Müşteriler', icon: 'customers', permission: 'leads.read', feature: 'crm.customers' },
       { href: '/admin/talepler', label: 'Talepler', icon: 'leads', permission: 'leads.read' },
-      { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm' },
-      { href: '/admin/koleksiyonlar', label: 'Koleksiyonlar', icon: 'collections', permission: 'collections.manage', feature: 'crm' },
-      { href: '/admin/analitik', label: 'Favoriler / Etkileşimler', icon: 'analytics', permission: 'analytics.read', feature: 'analytics' },
+      { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm.appointments' },
+      { href: '/admin/koleksiyonlar', label: 'Koleksiyonlar', icon: 'collections', permission: 'collections.manage', feature: 'crm.collections' },
+      { href: '/admin/analitik', label: 'Favoriler / Etkileşimler', icon: 'analytics', permission: 'analytics.read', feature: 'analytics.engagement' },
     ],
   },
   {
@@ -96,12 +97,12 @@ export const ADMIN_NAV: AdminNavSection[] = [
 
 export function filterNav(
   can: (p: Permission) => boolean,
-  features: Record<PlanFeatureKey, boolean>,
+  hasFeature: (key: FeatureKey) => boolean,
 ): AdminNavSection[] {
   const sections: AdminNavSection[] = ADMIN_NAV.map((section) => ({
     ...section,
     items: section.items
-      .filter((item) => (!item.permission || can(item.permission)) && (!item.feature || features[item.feature]))
+      .filter((item) => (!item.permission || can(item.permission)) && (!item.feature || hasFeature(item.feature)))
       .map((item) => ({ ...item, children: item.children?.filter((c) => !c.permission || can(c.permission)) })),
   })).filter((s) => s.items.length > 0);
   return sections;

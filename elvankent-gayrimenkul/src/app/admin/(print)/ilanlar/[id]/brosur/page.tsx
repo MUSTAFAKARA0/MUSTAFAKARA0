@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'İlan broşürü' };
 export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar/[id]/brosur'>) {
   const ctx = await requirePageContext();
   const { id } = await params;
-  if (!ctx.plan.features.pdf) {
+  if (!ctx.hasFeature('pdf.brochure')) {
     return (
       <main className="mx-auto max-w-lg px-6 py-20 text-center">
         <h1 className="font-display text-2xl">PDF broşür planınızda bulunmuyor</h1>

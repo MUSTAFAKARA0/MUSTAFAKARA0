@@ -41,7 +41,7 @@ const percent = (part: number, whole: number) => (whole > 0 ? `%${((part / whole
  */
 export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/analitik'>) {
   const ctx = await requirePagePermission('analytics.read');
-  if (!ctx.plan.features.analytics) {
+  if (!ctx.hasFeature('analytics.engagement')) {
     return (
       <>
         <AdminPageHeader title="Etkileşim analitiği" />

@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import { CollectionForm } from '@/components/admin/crm/collection-form';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getPickerOptions } from '@/modules/crm/admin-queries';
-import { requireFeature, requirePagePermission } from '@/platform/auth/session';
+import { requireFeatureKey, requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Yeni seçki' };
 
 export default async function NewCollectionPage() {
   const ctx = await requirePagePermission('collections.manage');
-  requireFeature(ctx, 'crm');
+  requireFeatureKey(ctx, 'crm.collections');
   const [picker, tenant] = await Promise.all([getPickerOptions(ctx, { onlyPublic: true }), getTenant(ctx.org.slug)]);
   return (
     <>

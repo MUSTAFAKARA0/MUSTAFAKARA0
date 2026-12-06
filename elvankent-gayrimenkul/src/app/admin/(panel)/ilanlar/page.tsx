@@ -126,7 +126,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
           <ListingsTable
             rows={rows}
             trash={trash}
-            perms={{ publish: ctx.can('properties.publish'), delete: ctx.can('properties.delete'), create: ctx.can('properties.create'), pdf: ctx.plan.features.pdf }}
+            perms={{ publish: ctx.can('properties.publish'), delete: ctx.can('properties.delete'), create: ctx.can('properties.create'), pdf: ctx.hasFeature('pdf.brochure') }}
           />
         )}
       </div>

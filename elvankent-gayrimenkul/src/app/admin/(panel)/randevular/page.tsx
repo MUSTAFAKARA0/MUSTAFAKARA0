@@ -24,7 +24,7 @@ const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul',
 
 export default async function AppointmentsPage({ searchParams }: PageProps<'/admin/randevular'>) {
   const ctx = await requirePagePermission('appointments.read');
-  if (!ctx.plan.features.crm) {
+  if (!ctx.hasFeature('crm.appointments')) {
     return (
       <>
         <AdminPageHeader title="Randevular" />

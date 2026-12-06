@@ -1,0 +1,149 @@
+/**
+ * P2-0 · Merkezi özellik kataloğu (tek kaynak). Veritabanındaki `feature_catalog` / `plan_features` tohumlarıyla birebir
+ * aynıdır; `tests/unit/feature-matrix.test.mjs` pending migration'ı okuyup karşılaştırır. Yeni bir özellik eklemek:
+ * (1) burada anahtar + etiket, (2) pending migration'da katalog + matris satırı, (3) gerekiyorsa veritabanı koruması.
+ *
+ * Kavramlar ayrıdır: paket özelliği (burası) ≠ abonelik durumu (org_entitlement) ≠ rol/izin (permissions.ts) ≠ kota (plans.max_*)
+ * ≠ yayın bayrağı (release_flags). Bilinmeyen anahtar hiçbir yerde hak vermez.
+ */
+
+export const FEATURE_KEYS = [
+  'crm.leads',
+  'crm.customers',
+  'crm.appointments',
+  'crm.stages_standard',
+  'crm.requests',
+  'crm.stats_basic',
+  'crm.collections',
+  'crm.kanban',
+  'crm.stages_custom',
+  'crm.timeline',
+  'crm.tasks',
+  'crm.calendar_advanced',
+  'analytics.engagement',
+  'analytics.conversion',
+  'analytics.agent_performance',
+  'reports.team',
+  'export.advanced',
+  'pdf.brochure',
+  'domain.custom',
+  'match.core',
+  'org.demo',
+] as const;
+
+export type FeatureKey = (typeof FEATURE_KEYS)[number];
+
+const KNOWN = new Set<string>(FEATURE_KEYS);
+
+export function isFeatureKey(value: unknown): value is FeatureKey {
+  return typeof value === 'string' && KNOWN.has(value);
+}
+
+/** Kullanıcıya gösterilen ad (yükseltme önerisi, hata mesajı) */
+export const FEATURE_LABELS: Record<FeatureKey, string> = {
+  'crm.leads': 'Talep yönetimi',
+  'crm.customers': 'Müşteri kayıtları ve notlar',
+  'crm.appointments': 'Randevu yönetimi',
+  'crm.stages_standard': 'Standart satış aşamaları',
+  'crm.requests': 'Yapılandırılmış müşteri talep kriterleri',
+  'crm.stats_basic': 'Temel CRM istatistikleri',
+  'crm.collections': 'Seçki (müşteriye ilan listesi)',
+  'crm.kanban': 'Kanban CRM',
+  'crm.stages_custom': 'Özelleştirilebilir satış aşamaları',
+  'crm.timeline': 'Müşteri zaman çizelgesi',
+  'crm.tasks': 'Görev ve hatırlatma yönetimi',
+  'crm.calendar_advanced': 'Gelişmiş takvim',
+  'analytics.engagement': 'Ziyaretçi etkileşim analitiği',
+  'analytics.conversion': 'Satış dönüşüm analizi',
+  'analytics.agent_performance': 'Danışman performans analizi',
+  'reports.team': 'Ekip ve ofis raporlaması',
+  'export.advanced': 'Gelişmiş operasyonel dışa aktarma',
+  'pdf.brochure': 'PDF broşür',
+  'domain.custom': 'Özel alan adı',
+  'match.core': 'KARAYS Match',
+  'org.demo': 'Demo / sentetik test ofisi',
+};
+
+export const PLAN_IDS = ['baslangic', 'profesyonel', 'kurumsal'] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
+
+const BASIC: readonly FeatureKey[] = [
+  'crm.leads',
+  'crm.customers',
+  'crm.appointments',
+  'crm.stages_standard',
+  'crm.requests',
+  'crm.stats_basic',
+  'analytics.engagement',
+  'domain.custom',
+];
+const PROFESSIONAL: readonly FeatureKey[] = [
+  ...BASIC,
+  'crm.collections',
+  'crm.kanban',
+  'crm.stages_custom',
+  'crm.timeline',
+  'crm.tasks',
+  'crm.calendar_advanced',
+  'analytics.conversion',
+  'export.advanced',
+  'pdf.brochure',
+  'match.core',
+];
+
+/** Sahip kararı (P1 Nihai Kararlar §5). Veritabanı tohumu ile aynı olmalıdır (birim testi). */
+export const PLAN_FEATURE_MATRIX: Record<PlanId, readonly FeatureKey[]> = {
+  baslangic: BASIC,
+  profesyonel: PROFESSIONAL,
+  kurumsal: [...PROFESSIONAL, 'analytics.agent_performance', 'reports.team'],
+};
+
+/** Eski plan bayrakları (org_plan sütunları) → anahtar. Veritabanındaki eski kip ile aynı eşleme. */
+export type LegacyPlanFeatures = { crm: boolean; analytics: boolean; pdf: boolean; customDomain: boolean };
+
+export const LEGACY_FEATURE_MAP: Record<keyof LegacyPlanFeatures, readonly FeatureKey[]> = {
+  crm: ['crm.customers', 'crm.appointments', 'crm.collections'],
+  analytics: ['analytics.engagement'],
+  pdf: ['pdf.brochure'],
+  customDomain: ['domain.custom'],
+};
+
+/** Matris açılmadan önce her pakette açık olan (bugün de menüde özelliğe bağlı olmayan) anahtarlar */
+export const ALWAYS_LEGACY: readonly FeatureKey[] = ['crm.leads'];
+
+/**
+ * Her anahtarın veritabanındaki "sahibi" (doğrudan API ile paket dışı kullanım nasıl engellenir). Birim testi (FU-07) her anahtarın
+ * burada olduğunu ve `db_trigger` anahtarlarının pending migration'da tetikleyiciyle korunduğunu denetler.
+ *   db_trigger    — aa1_feature_guard (yeni kayıt) tetikleyicisi
+ *   db_rpc        — veritabanı fonksiyonu org_plan() eski sütununu denetler (06 ile matrise eşitlenir)
+ *   all_plans     — her pakette var; ayrıca RLS + P1-C abonelik koruması (aa0)
+ *   read_only     — yalnız kurumun kendi verisini okur (RLS); yazma yolu yok
+ *   module_pending— modül henüz yok (P2-A…F / P3). Modülü getiren alt paket veritabanı korumasını EKLEMEK ZORUNDA (FU-07 bu
+ *                   anahtar için tablo/RPC eklendiğinde 'db_trigger' ya da 'db_rpc' ister)
+ *   marker        — paket hakkı değil, işaret (org.demo)
+ */
+export type FeatureEnforcement = 'db_trigger' | 'db_rpc' | 'all_plans' | 'read_only' | 'module_pending' | 'marker';
+
+export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
+  'crm.leads': 'all_plans',
+  'crm.customers': 'all_plans',
+  'crm.appointments': 'db_trigger',
+  'crm.stages_standard': 'module_pending',
+  'crm.requests': 'module_pending',
+  'crm.stats_basic': 'module_pending',
+  'crm.collections': 'db_trigger',
+  'crm.kanban': 'module_pending',
+  'crm.stages_custom': 'module_pending',
+  'crm.timeline': 'module_pending',
+  'crm.tasks': 'module_pending',
+  'crm.calendar_advanced': 'module_pending',
+  'analytics.engagement': 'read_only',
+  'analytics.conversion': 'module_pending',
+  'analytics.agent_performance': 'module_pending',
+  'reports.team': 'module_pending',
+  'export.advanced': 'module_pending',
+  'pdf.brochure': 'read_only',
+  'domain.custom': 'db_rpc',
+  'match.core': 'module_pending',
+  'org.demo': 'marker',
+};

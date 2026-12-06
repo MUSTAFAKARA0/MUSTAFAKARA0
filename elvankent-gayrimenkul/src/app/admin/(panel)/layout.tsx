@@ -60,7 +60,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
   const canExport = ctx.can('data.export') && ctx.can('settings.manage');
   const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });
-  const nav = filterNav(ctx.can, ctx.plan.features);
+  const nav = filterNav(ctx.can, ctx.hasFeature);
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;
   // Seçiciye yalnız doğrulanmış UUID girer (savunma derinliği; değer oturum bağlamındaki DB kimliği)
