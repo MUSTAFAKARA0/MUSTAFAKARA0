@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { KarayProfileForm } from '@/components/platform/karay-forms';
+import { MonitoringTest } from '@/components/platform/monitoring-test';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'KARAYS ayarları' };
@@ -46,6 +47,7 @@ export default async function KarayProfilePage() {
           }}
         />
       )}
+      <MonitoringTest />
     </>
   );
 }
