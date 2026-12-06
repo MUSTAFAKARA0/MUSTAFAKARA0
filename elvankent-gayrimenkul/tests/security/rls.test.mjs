@@ -27,6 +27,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../../src/platform/auth/permissions.ts';
 import { freshTotp } from './totp.mjs';
+import { elevateToAal2 } from '../support/platform-admin.mjs';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -548,6 +549,7 @@ describe('Platform sahibi ↔ kiracı ayrımı', { skip }, () => {
     if (missing) return;
     platformAdmin = await makeUser('platform');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'platform');
   });
 
   test('herkese açık anahtarla kiracı listesi, ayarları ve alan adları toplu çekilemez', async () => {
@@ -636,6 +638,7 @@ describe('Web sitesi yapılandırması (site_configs) ve oturum bağlamı', { sk
     if (missing) return;
     platformAdmin = await makeUser('siteadmin');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'siteadmin');
   });
 
   test('her yeni kiracı için site kaydı otomatik oluşur', async () => {
@@ -786,6 +789,7 @@ describe('KARAY şirket bilgileri ve KARAY talepleri (platform_settings, platfor
     if (missing) return;
     platformAdmin = await makeUser('karay');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'karay');
   });
   after(async () => {
     if (missing) return;
@@ -872,6 +876,7 @@ describe('PERMISSION: tasarım ailesi yetkileri (design_family_settings, organiz
     if (missing) return;
     platformAdmin = await makeUser('designadmin');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'designadmin');
   });
   after(async () => {
     if (missing) return;
@@ -955,6 +960,7 @@ describe('P0.1: ofis site yönetimi (taslak → yayın → geri alma, kendi site
     if (missing) return;
     platformAdmin = await makeUser('officesiteadmin');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'officesiteadmin');
     assert.ifError((await platformAdmin.client.rpc('platform_set_org_design_families', { p_org: T.A.orgId, p_families: ['sinematik-vitrin', 'editoryal-luks'] })).error);
   });
 
@@ -1299,6 +1305,7 @@ describe('P0.4: sahip daveti ve hesap aktivasyonu', { skip }, () => {
     if (missing) return;
     platformAdmin = await makeUser('inv-platform');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'inv-platform');
   });
   after(async () => {
     if (missing) return;
@@ -1580,6 +1587,7 @@ describe('P0.5: özel alan adı yaşam döngüsü ve kiracı çözümlemesi', { 
     if (missing) return;
     platformAdmin = await makeUser('dom-platform');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'dom-platform');
     // Önceki testler B'nin planını değiştirir; bu blok özel alan adı içeren planla başlar
     for (const key of ['A', 'B']) assert.ifError((await service.from('subscriptions').update({ plan_id: 'kurumsal' }).eq('organization_id', T[key].orgId).eq('status', 'active')).error);
   });
@@ -1787,6 +1795,7 @@ describe('FAZ 1: müşteri operasyonları (ekip daveti, kurulum durumu, KARAY no
     if (missing) return;
     platformAdmin = await makeUser('ops-platform');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', platformAdmin.id)).error);
+    await elevateToAal2(platformAdmin.client, 'ops-platform');
   });
 
   test('ekip daveti fonksiyonu istemciye kapalı (yalnızca sunucu anahtarı)', async () => {

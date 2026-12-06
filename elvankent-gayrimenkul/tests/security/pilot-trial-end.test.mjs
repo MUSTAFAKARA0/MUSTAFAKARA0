@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -62,6 +63,7 @@ before(async () => {
   B = await makeOrg('b', 'trialing');
   admin = await makeUser('admin');
   assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', admin.id)).error);
+  await elevateToAal2(admin.client, 'trial');
   owner = await makeUser('owner');
   assert.ifError((await service.from('organization_members').insert({ organization_id: A, user_id: owner.id, role: 'owner', status: 'active' })).error);
   const probe = await admin.client.rpc('platform_set_trial_end', { p_org: A, p_ends_at: days(20) });

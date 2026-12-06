@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getRequestFingerprint } from '@/lib/request';
 import { ActionError, ForbiddenError, UnauthenticatedError, runAction, type ActionResult } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
-import { getMemberships, getSessionUser, requirePermission } from '@/platform/auth/session';
+import { getMemberships, getSessionUser, platformAdminMfaRequired, requirePermission } from '@/platform/auth/session';
 
 const codeSchema = z
   .string()
@@ -93,7 +93,7 @@ export async function removeMyMfa(): Promise<ActionResult<null>> {
     if (memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'))) {
       throw new ActionError('Ofis politikası gereği sahip ve yöneticiler iki adımlı doğrulamayı kapatamaz.');
     }
-    if (s.profile.isSuperAdmin && process.env.PLATFORM_ADMIN_MFA_REQUIRED === 'true') {
+    if (s.profile.isSuperAdmin && (await platformAdminMfaRequired())) {
       throw new ActionError('Platform politikası gereği süper admin hesaplarında iki adımlı doğrulama kapatılamaz.');
     }
     const { error } = await s.supabase.auth.mfa.unenroll({ factorId: s.mfa.factorId });

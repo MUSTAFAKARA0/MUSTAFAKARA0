@@ -2819,6 +2819,10 @@ export type Database = {
         Args: { p_org: string; p_family: string; p_sections: Json }
         Returns: number
       }
+      platform_admin_mfa_required: {
+        Args: never
+        Returns: boolean
+      }
       platform_reopen_org_setup: {
         Args: { p_org: string; p_reason?: string }
         Returns: string
