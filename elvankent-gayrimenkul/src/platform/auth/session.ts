@@ -12,6 +12,7 @@ import { getTenantFromRequest, getTenantKeyFromRequest } from '@/platform/tenant
 import { ForbiddenError, UnauthenticatedError } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
 import { PERMISSIONS, type OrgRole, type Permission } from '@/platform/auth/permissions';
+import { resolvePlatformMfaRequired } from '@/platform/auth/platform-mfa';
 import type { Enums } from '@/types/supabase';
 
 export const ACTIVE_ORG_COOKIE = 'eg_active_org';
@@ -219,8 +220,16 @@ export const getMfaRequirement = cache(async (): Promise<MfaRequirement> => {
   if (session.mfa.factorId) return session.mfa.aal === 'aal2' ? null : 'challenge';
   const memberships = await getMemberships();
   const orgRequires = memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'));
-  const platformRequires = session.profile.isSuperAdmin && process.env.PLATFORM_ADMIN_MFA_REQUIRED === 'true';
+  const platformRequires = session.profile.isSuperAdmin && (await platformAdminMfaRequired());
   return orgRequires || platformRequires ? 'enroll' : null;
+});
+
+/** Süper admin için MFA zorunlu mu (P1-A; veritabanı bayrağı, fonksiyon yoksa eski ortam değişkeni) */
+export const platformAdminMfaRequired = cache(async (): Promise<boolean> => {
+  const session = await getSessionUser();
+  if (!session) return false;
+  const res = await session.supabase.rpc('platform_admin_mfa_required');
+  return resolvePlatformMfaRequired(res, process.env.PLATFORM_ADMIN_MFA_REQUIRED);
 });
 
 /** Doğrulama sayfasının adresi (geri dönüş adresiyle) */

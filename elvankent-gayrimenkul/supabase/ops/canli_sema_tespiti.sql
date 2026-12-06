@@ -66,7 +66,8 @@ with checks(sira, dosya, kosul) as (
   (42, 'pending/20261108000003_license_no.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'organization_settings' and column_name = 'license_no')),
   (43, 'pending/20261108000004_pilot_trial_end.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_set_trial_end')),
   (44, 'pending/20261108000005_org_setup.sql', to_regclass('public.organization_setup') is not null),
-  (45, 'pending/20261124000001_tenant_hardening.sql', exists (select 1 from pg_trigger where tgname = 'leads_assignee_guard' and not tgisinternal))
+  (45, 'pending/20261124000001_tenant_hardening.sql', exists (select 1 from pg_trigger where tgname = 'leads_assignee_guard' and not tgisinternal)),
+  (46, 'pending/20261206000001_platform_admin_mfa.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'require_platform_admin_mfa'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

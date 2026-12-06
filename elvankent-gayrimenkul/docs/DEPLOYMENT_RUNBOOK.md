@@ -50,7 +50,7 @@ Sunucu fonksiyonları veritabanıyla aynı bölgede çalışmalıdır: her panel
 | `DOMAIN_TARGET_CNAME`, `DOMAIN_TARGET_A` | önerilir | Vercel › Domains'in verdiği gerçek değerler; yoksa özel alan adı bağlantısını yalnızca süper admin elle onaylar |
 | `SENTRY_DSN` veya `ERROR_WEBHOOK_URL` | önerilir | hata iletimi |
 | `MAP_PROVIDER`, `MAP_API_KEY` | önerilir | MapTiler/Stadia |
-| `PLATFORM_ADMIN_MFA_REQUIRED` | önerilir | `true` |
+| `PLATFORM_ADMIN_MFA_REQUIRED` | önerilir (P1-A migration'ı canlıya alınana kadar) | `true` — migration sonrası veritabanı bayrağı geçerlidir |
 | `NEXT_IMAGE_ALLOW_LOCAL_IP` | **TANIMLAMAYIN** | yalnızca yerel |
 
 `NEXT_PUBLIC_` önekiyle hiçbir gizli değer tanımlanmaz (`npm run prelaunch` bunu denetler).
