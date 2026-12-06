@@ -73,7 +73,9 @@ export function MfaEnrollForm({ next, required }: { next: string; required: bool
       <div className="space-y-5 text-[14.5px] leading-relaxed">
         {required && (
           <p className="rounded-xl bg-warning-soft p-3 text-[13.5px] text-warning">
-            Ofisinizin güvenlik politikası gereği panele devam etmeden önce iki adımlı doğrulamayı kurmanız gerekiyor.
+            {next.startsWith('/platform')
+              ? 'KARAYS platform politikası gereği konsola devam etmeden önce iki adımlı doğrulamayı kurmanız gerekiyor.'
+              : 'Ofisinizin güvenlik politikası gereği panele devam etmeden önce iki adımlı doğrulamayı kurmanız gerekiyor.'}
           </p>
         )}
         <ol className="list-decimal space-y-2 pl-5 text-foreground/90">

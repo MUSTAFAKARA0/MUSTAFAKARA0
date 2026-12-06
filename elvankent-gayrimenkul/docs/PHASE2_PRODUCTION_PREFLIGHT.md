@@ -406,7 +406,7 @@ Production erişimi bu fazda bilinçli olarak kullanılmadı. Bu oturumda GitHub
   - Redirect URL listesi (her özel alan adı dahil);
   - kayıt (sign-up) kapalı;
   - TOTP açık.
-- Süper admin için MFA yalnızca `PLATFORM_ADMIN_MFA_REQUIRED=true` iken zorunlu.
+- Süper admin için MFA yalnızca `PLATFORM_ADMIN_MFA_REQUIRED=true` iken zorunlu. **Güncelleme (P1-A, 06.12.2026):** zorunluluk artık veritabanı bayrağıyla (`platform_settings.require_platform_admin_mfa`, varsayılan açık) veritabanında uygulanır; bkz. `supabase/ops/platform_admin_mfa/README.md`.
 - Prelaunch ne bunu ne de Auth ayarlarını denetliyor.
 
 **Kanıt:** `src/platform/auth/session.ts:222`; `src/app/actions/mfa.ts:96`; prelaunch yalnızca ofisin `require_admin_mfa` alanına bakıyor (`scripts/prelaunch-check.mjs:120-121`).
@@ -420,7 +420,7 @@ Production erişimi bu fazda bilinçli olarak kullanılmadı. Bu oturumda GitHub
 
 **Önerilen seçenek**
 - Runbook adım 6'yı uygula.
-- `PLATFORM_ADMIN_MFA_REQUIRED=true` yap; süper admin hesabında TOTP kaydet.
+- `PLATFORM_ADMIN_MFA_REQUIRED=true` yap; süper admin hesabında TOTP kaydet. (P1-A sonrası: süper admin hesabında TOTP kaydet, ardından `supabase/ops/platform_admin_mfa` runbook'unu uygula.)
 - Ayarları operatör kontrol listesine kaydet.
 - Bu kontrolleri prelaunch'a eklemek sonraki fazda küçük bir iş; zorunlu değil.
 

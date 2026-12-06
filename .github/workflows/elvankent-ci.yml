@@ -247,6 +247,10 @@ jobs:
           npm run create-admin -- e2e-admin@example.test 'E2e-Password-12345' --role=owner --super-admin
           npx playwright install --with-deps chromium
           set -a; . ./.env.local; set +a
+          # P1-A (K): platform yöneticisi MFA zorunluluğu varsayılan AÇIK; güvenlik testleri (PM-01…07) açıkken koştu.
+          # Mevcut E2E akışları süper admin girişini kodsuz yapar; bayrak YALNIZ bu E2E veritabanında kapatılır.
+          # MFA'lı platform girişi tests/e2e/platform-mfa.spec.ts'te bayrak açılarak uçtan uca sınanır.
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -c "update public.platform_settings set require_platform_admin_mfa = false where id"
           npm run build
           (npm start > /tmp/next.log 2>&1 &)
           # Sunucu hazır olana kadar en fazla 60 sn beklenir; çalışma anında paket indirilmez

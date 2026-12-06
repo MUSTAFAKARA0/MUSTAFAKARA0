@@ -30,6 +30,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -103,6 +104,7 @@ before(async () => {
   U.admin = await makeUser('admin');
   assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', U.admin.id)).error);
   U.admin.client = await signIn(U.admin);
+  await elevateToAal2(U.admin.client, 'setup');
   for (const label of ['ownerA', 'ownerB', 'ownerC', 'ownerD', 'ownerE', 'agentA', 'viewerA']) U[label] = await makeUser(label.toLowerCase());
   const probe = await U.admin.client.rpc('platform_reopen_org_setup', { p_org: '00000000-0000-0000-0000-000000000000' });
   if (probe.error && /function|schema cache|PGRST202/i.test(`${probe.error.code} ${probe.error.message}`)) {

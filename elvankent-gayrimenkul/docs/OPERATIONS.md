@@ -38,7 +38,7 @@ Kurulum: Vercel › Project › Analytics ve Speed Insights'ı etkinleştirin; U
 - Ofis sahibi **Kullanıcılar › Güvenlik politikası** ile sahip ve yöneticiler için zorunlu kılar (önce kendisi kurmuş olmalı; kilitlenme koruması). Zorunlulukta kurulum yapmayan sahip/yönetici panele giremez.
 - Kural veritabanında da uygulanır: MFA'lı kullanıcının kod girilmemiş oturumu (aal1) ve zorunlu ofisin sahip/yöneticisinin aal1 oturumu hiçbir ofis verisine, dosyaya veya panel fonksiyonuna erişemez (tests/security › MFA testleri).
 - Telefonunu kaybeden üye: sahip **Kullanıcılar › ⋯ › İki adımlı doğrulamayı sıfırla** (kimliği doğrulayarak). Süper admin veya birden fazla ofise üye kişiler: Supabase › Authentication › Users › kullanıcı › MFA factors › sil.
-- Süper admin hesapları için `PLATFORM_ADMIN_MFA_REQUIRED=true` önerilir.
+- Süper admin (KARAYS platform) için MFA **zorunludur** (P1-A): `platform_settings.require_platform_admin_mfa` (varsayılan `true`) açıkken süper admin yetkisi yalnız kod girilmiş (aal2) oturumda geçerlidir; veritabanı `is_super_admin()` içinde uygular, API ile atlatılamaz. Bayrak API ile değiştirilemez, yalnız SQL Editor ile (acil durum). Uygulama ve kurtarma adımları: `supabase/ops/platform_admin_mfa/README.md`. `PLATFORM_ADMIN_MFA_REQUIRED` yalnız bu migration canlıda yokken kullanılır.
 
 ## 4. Harita sağlayıcısı
 
