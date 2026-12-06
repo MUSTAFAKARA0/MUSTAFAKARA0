@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { SubscriptionStrip } from '@/components/admin/subscription-strip';
 import { subscriptionStrip } from '@/modules/billing/subscription-strip';
+import { entitlementNotice } from '@/modules/billing/entitlement-notice';
 import { filterNav } from '@/components/admin/nav-config';
 import { brandingUrl } from '@/modules/media/variants';
 import { siteIconSvg } from '@/modules/seo/site-icon';
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   const ctx = await requirePageContext();
   // Marka (tema/logo) oturum bağlamıyla aynı çağrıda gelir (ek sorgu yok); rozet sayımı paralel
-  const [tenant, newLeads, brand, subscription, setup] = await Promise.all([
+  const [tenant, newLeads, brand, subscription, setup, entitlement] = await Promise.all([
     getTenantFromRequest().catch(() => null),
     // Menüde "yeni talep" rozeti: ofisin henüz ilgilenmediği talepler
     ctx.can('leads.read')
@@ -52,10 +53,13 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
     // PILOT · ilk kurulum: kurulumu açık YENİ ofiste ayar yetkili kullanıcı odaklı akışa yönlenir. Tablo yoksa
     // (bekleyen migration I uygulanmamış) ya da eski ofiste satır 'legacy' → yönlendirme yok.
     ctx.can('settings.manage') ? getOrgSetup(ctx.supabase, ctx.org.id).then((r) => r.setup) : Promise.resolve(null),
+    // P1-C: sunucuda uygulanan abonelik aşaması (fonksiyon yoksa ya da bayrak kapalıysa bildirim yok)
+    ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id }).then((r) => (r.error ? null : (r.data?.[0] ?? null))),
   ]);
   if (shouldRedirectToSetup(setup, ctx.can('settings.manage'))) redirect('/admin/kurulum');
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
-  const strip = subscriptionStrip(subscription, { canExport: ctx.can('data.export') && ctx.can('settings.manage') });
+  const canExport = ctx.can('data.export') && ctx.can('settings.manage');
+  const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });
   const nav = filterNav(ctx.can, ctx.plan.features);
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;

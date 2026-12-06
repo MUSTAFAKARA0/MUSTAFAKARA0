@@ -72,6 +72,10 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   }
 
   const d = parsed.data;
+  // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
+  if (tenant.siteState !== 'open') {
+    return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+  }
   if (d.kind === 'appointment' && !tenant.features.crm) {
     return { status: 'error', message: 'Online randevu şu anda kullanılamıyor. Lütfen bizi arayın.', values };
   }
