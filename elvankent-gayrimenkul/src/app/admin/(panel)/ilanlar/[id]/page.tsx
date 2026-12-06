@@ -31,7 +31,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
         publish: ctx.can('properties.publish'),
         media: ctx.can('media.manage'),
         delete: ctx.can('properties.delete'),
-        pdf: ctx.plan.features.pdf,
+        pdf: ctx.hasFeature('pdf.brochure'),
       }}
       taxonomy={{
         cities: taxonomy.cities.map((c) => ({ id: c.id, name: c.name, latitude: c.latitude, longitude: c.longitude })),

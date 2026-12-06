@@ -544,6 +544,13 @@
   "buildPasswordResetEmail",
   "sendPasswordResetEmail"
  ],
+ "src/modules/notifications/demo-guard.ts": [
+  "filterDemoRecipients",
+  "isReservedTestAddress"
+ ],
+ "src/modules/notifications/demo-org.ts": [
+  "isDemoOrg"
+ ],
  "src/modules/notifications/email.ts": [
   "EmailMessage",
   "EmailProvider",
@@ -874,7 +881,6 @@
   "MfaState",
   "OrgBrand",
   "OrgContext",
-  "PlanFeature",
   "PlanInfo",
   "SESSION_SCOPE_COOKIE",
   "SessionScope",
@@ -887,7 +893,7 @@
   "getSessionUser",
   "mfaUrl",
   "platformAdminMfaRequired",
-  "requireFeature",
+  "requireFeatureKey",
   "requireOrgContext",
   "requirePageContext",
   "requirePagePermission",

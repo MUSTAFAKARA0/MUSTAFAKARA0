@@ -13,6 +13,8 @@ import { ForbiddenError, UnauthenticatedError } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
 import { PERMISSIONS, type OrgRole, type Permission } from '@/platform/auth/permissions';
 import { resolvePlatformMfaRequired } from '@/platform/auth/platform-mfa';
+import { FEATURE_LABELS, type FeatureKey } from '@/platform/features/catalog';
+import { resolveFeatureSet, type FeatureSource } from '@/platform/features/resolve';
 import type { Enums } from '@/types/supabase';
 
 export const ACTIVE_ORG_COOKIE = 'eg_active_org';
@@ -89,6 +91,15 @@ export interface OrgContext extends SessionUser {
   memberships: Membership[];
   plan: PlanInfo;
   can: (permission: Permission) => boolean;
+  /**
+   * P2-0: paket + ofise özel haklardan çözülen özellik kümeleri (tek kaynak: org_feature_set). Bilinmeyen anahtar yoktur.
+   * `hasFeature` = okunur (sayfa/menü, veri ve dışa aktarma; paket düşse de); `canUseFeature` = yeni kayıt ve düzenleme.
+   */
+  features: ReadonlySet<FeatureKey>;
+  writableFeatures: ReadonlySet<FeatureKey>;
+  featureSource: FeatureSource;
+  hasFeature: (key: FeatureKey) => boolean;
+  canUseFeature: (key: FeatureKey) => boolean;
 }
 
 /** Aktif ofisin marka bilgisi (panel başlığı, tema, simge) */
@@ -261,7 +272,8 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
   // Hızlı yol: session_context aynı seçimi (tercih → alan adı → ilk üyelik) veritabanında yaptı
   const context = (await loadSession())?.context;
   if (context?.org && context.role) {
-    return buildOrgContext(session, memberships, context.org, context.role, context.permissions, context.plan ? [context.plan] : []);
+    const ctx = buildOrgContext(session, memberships, context.org, context.role, context.permissions, context.plan ? [context.plan] : []);
+    return withFeatures(ctx, await ctx.supabase.rpc('org_feature_set', { p_org: ctx.org.id }));
   }
 
   const cookieStore = await cookies();
@@ -272,14 +284,37 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
     chosen = active.find((m) => m.orgId === tenant?.id) ?? active[0];
   }
 
-  const [{ data: org }, { data: perms }, { data: plan }] = await Promise.all([
+  const [{ data: org }, { data: perms }, { data: plan }, featureRes] = await Promise.all([
     session.supabase.from('organizations').select('id, slug, name, reference_prefix').eq('id', chosen.orgId).single(),
     session.supabase.from('role_permissions').select('permission').eq('role', chosen.role),
     session.supabase.rpc('org_plan', { p_org: chosen.orgId }),
+    session.supabase.rpc('org_feature_set', { p_org: chosen.orgId }),
   ]);
   if (!org) return null;
-  return buildOrgContext(session, memberships, org, chosen.role, (perms ?? []).map((p) => p.permission), plan ?? []);
+  return withFeatures(buildOrgContext(session, memberships, org, chosen.role, (perms ?? []).map((p) => p.permission), plan ?? []), featureRes);
 });
+
+/**
+ * Özellik kümesini ekler (her istekte veritabanından; paket değişikliği bir sonraki istekte geçerlidir, önbellek yok).
+ * Fonksiyon yoksa (FM uygulanmamış) bugünkü plan bayrakları; başka hata = boş küme (fail-closed, teşhis kaydıyla).
+ */
+type FeatureFields = 'features' | 'writableFeatures' | 'featureSource' | 'hasFeature' | 'canUseFeature';
+
+function withFeatures(ctx: Omit<OrgContext, FeatureFields>, res: { data: unknown; error: { code?: string } | null }): OrgContext {
+  const resolved = resolveFeatureSet(res, ctx.plan.features);
+  if (resolved.source === 'degraded' || resolved.source === 'none') {
+    // Teşhis: yalnız güvenli tanımlayıcılar (hata kodu, ofis kimliği); kişisel veri ya da sır yok
+    console.error('org_feature_set çağrısı başarısız', { code: res.error?.code ?? 'yok', org: ctx.org.id, source: resolved.source });
+  }
+  return {
+    ...ctx,
+    features: resolved.readable,
+    writableFeatures: resolved.writable,
+    featureSource: resolved.source,
+    hasFeature: (key) => resolved.readable.has(key),
+    canUseFeature: (key) => resolved.writable.has(key),
+  };
+}
 
 function buildOrgContext(
   session: SessionUser,
@@ -288,7 +323,7 @@ function buildOrgContext(
   role: OrgRole,
   permissionList: string[],
   plan: NonNullable<ContextRow['plan']>[],
-): OrgContext {
+): Omit<OrgContext, FeatureFields> {
   const known = new Set<string>(PERMISSIONS);
   const permissions = new Set(permissionList.filter((p): p is Permission => known.has(p)));
   const p = plan[0];
@@ -360,18 +395,13 @@ export async function requirePermission(permission: Permission): Promise<OrgCont
   return ctx;
 }
 
-export type PlanFeature = keyof PlanInfo['features'];
-
-const FEATURE_NAMES: Record<PlanFeature, string> = {
-  crm: 'CRM (müşteri ve talep yönetimi)',
-  analytics: 'Analitik',
-  pdf: 'PDF broşür',
-  customDomain: 'Özel alan adı',
-};
-
-export function requireFeature(ctx: OrgContext, feature: PlanFeature): void {
-  if (!ctx.plan.features[feature]) {
-    throw new ForbiddenError(`${FEATURE_NAMES[feature]} özelliği planınızda bulunmuyor.`);
+/**
+ * Server action: yeni kayıt / düzenleme için özellik paketin (ya da etkin abonelikle ofis hakkının) içinde değilse reddeder.
+ * Veritabanı korumaları ayrıca ve son olarak karar verir.
+ */
+export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
+  if (!ctx.canUseFeature(key)) {
+    throw new ForbiddenError(`${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`);
   }
 }
 

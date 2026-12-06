@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Müşteriler' };
 
 export default async function CustomersPage({ searchParams }: PageProps<'/admin/musteriler'>) {
   const ctx = await requirePagePermission('leads.read');
-  if (!ctx.plan.features.crm) return <CrmUpsell />;
+  if (!ctx.hasFeature('crm.customers')) return <CrmUpsell />;
   const sp = await searchParams;
   const q = firstParam(sp.q);
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);

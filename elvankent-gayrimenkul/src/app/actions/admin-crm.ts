@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
 import { emailField, phoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
-import { requireFeature, requirePermission, type OrgContext } from '@/platform/auth/session';
+import { requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
 
 const LEAD_STATUSES = ['new', 'contacted', 'meeting', 'appointment', 'follow_up', 'closed', 'cancelled'] as const;
 const LEAD_INTENTS = ['buy', 'rent', 'sell', 'let', 'valuation', 'other'] as const;
@@ -79,7 +79,7 @@ async function findCustomer(ctx: OrgContext, phone: string | null | undefined, e
 export async function saveCustomer(id: string | null, input: CustomerInput): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
     const ctx = await requirePermission(id ? 'leads.update' : 'leads.create');
-    requireFeature(ctx, 'crm');
+    requireFeatureKey(ctx, 'crm.customers');
     const data = customerSchema.parse(input);
     if (id) {
       await assertOwned(ctx, 'customers', id);
@@ -255,7 +255,7 @@ const appointmentSchema = z.object({
 export async function createAppointment(input: z.input<typeof appointmentSchema>): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
     const ctx = await requirePermission('appointments.manage');
-    requireFeature(ctx, 'crm');
+    requireFeatureKey(ctx, 'crm.appointments');
     const data = appointmentSchema.parse(input);
     await assertOwned(ctx, 'customers', data.customer_id);
     await assertProperty(ctx, data.property_id);
@@ -334,7 +334,7 @@ async function assertProperties(ctx: OrgContext, ids: string[]) {
 export async function saveCollection(id: string | null, input: CollectionInput): Promise<ActionResult<{ id: string; token: string }>> {
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
-    requireFeature(ctx, 'crm');
+    requireFeatureKey(ctx, 'crm.collections');
     const data = collectionSchema.parse(input);
     const ids = data.items.map((i) => i.property_id);
     await assertProperties(ctx, ids);
