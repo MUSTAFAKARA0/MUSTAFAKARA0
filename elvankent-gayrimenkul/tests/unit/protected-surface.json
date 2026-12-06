@@ -855,6 +855,10 @@
   "assignableRoles",
   "roleHasPermission"
  ],
+ "src/platform/auth/platform-mfa.ts": [
+  "FlagResult",
+  "resolvePlatformMfaRequired"
+ ],
  "src/platform/auth/scope-cookie.ts": [
   "writeSessionScopeCookie"
  ],
@@ -877,6 +881,7 @@
   "getSessionScope",
   "getSessionUser",
   "mfaUrl",
+  "platformAdminMfaRequired",
   "requireFeature",
   "requireOrgContext",
   "requirePageContext",
