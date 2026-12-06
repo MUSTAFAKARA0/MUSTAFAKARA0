@@ -296,7 +296,8 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
 
 /**
  * Özellik kümesini ekler (her istekte veritabanından; paket değişikliği bir sonraki istekte geçerlidir, önbellek yok).
- * Fonksiyon yoksa (FM uygulanmamış) bugünkü plan bayrakları; başka hata = boş küme (fail-closed, teşhis kaydıyla).
+ * Fonksiyon yoksa (FM uygulanmamış) bugünkü plan bayrakları; geçici hatada okuma bugünkü bayraklar, yazma kapalı; yetki
+ * hatası = boş küme (fail-closed, teşhis kaydıyla).
  */
 type FeatureFields = 'features' | 'writableFeatures' | 'featureSource' | 'hasFeature' | 'canUseFeature';
 
@@ -401,6 +402,7 @@ export async function requirePermission(permission: Permission): Promise<OrgCont
  */
 export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
   if (!ctx.canUseFeature(key)) {
+    if (ctx.featureSource === 'degraded') throw new ForbiddenError('Paket yetkisi şu anda doğrulanamadı. Lütfen biraz sonra tekrar deneyin.');
     throw new ForbiddenError(`${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`);
   }
 }

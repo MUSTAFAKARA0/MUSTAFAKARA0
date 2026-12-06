@@ -3,7 +3,7 @@
  *
  *   FU-01  katalog ve paket matrisi pending migration tohumuyla birebir (tek kaynak iki yerde kayamaz)
  *   FU-02  eski bayrak eşlemesi SQL'deki eski kip ile aynı
- *   FU-03  resolveFeatureSet: bilinmeyen anahtar düşer; fonksiyon yoksa eski kip; başka hata / beklenmeyen yanıt BOŞ (fail-closed)
+ *   FU-03  resolveFeatureSet: bilinmeyen anahtar düşer; fonksiyon yoksa (PGRST202) eski kip; geçici hatada okunur eski kip, yazma BOŞ; yetki hatası / beklenmeyen yanıt BOŞ (fail-closed)
  *   FU-04  orgCanMessage: bilinmeyen neden de ret mesajı verir
  *   FU-05  demo e-posta koruması: demo ofiste yalnız ayrılmış test alan adları
  *   FU-06  sunucu katmanı bağlantısı: özellik kontrolleri merkezi anahtarlarla; eski plan bayrağı panelde kullanılmıyor
@@ -65,7 +65,18 @@ describe('FU merkezi özellik matrisi', () => {
     for (const error of [{ code: '57014', message: 'timeout' }, { message: 'fetch failed' }, 'timeout', { code: '42883', message: 'iç hata' }]) {
       const r = resolveFeatureSet({ data: null, error }, { ...LEGACY, crm: true });
       assert.equal(r.source, 'degraded', JSON.stringify(error));
-      assert.deepEqual([...r.writable].sort(), [...legacyFeatureSet({ ...LEGACY, crm: true })].sort(), 'geçici hata: bugünkü plan bayrakları (genişleme yok)');
+      assert.deepEqual([...r.readable].sort(), [...legacyFeatureSet({ ...LEGACY, crm: true })].sort(), 'geçici hata: okunur = bugünkü plan bayrakları');
+      assert.equal(r.writable.size, 0, 'geçici hata: yazma fail-closed');
+    }
+    // Uygulanmamış (PGRST202) ile uygulanmış-ama-hata ayrımı: yalnız PGRST202 eski kipe yazma hakkı verir
+    const full = { crm: true, analytics: true, pdf: true, customDomain: true };
+    for (const error of [{ code: 'PGRST203', message: 'belirsiz' }, { code: 'PGRST204' }, { code: '42P01' }, { code: 'PGRST202x' }, { code: 202 }]) {
+      assert.equal(resolveFeatureSet({ data: null, error }, full).writable.size, 0, `uygulanmamış sayılmaz: ${JSON.stringify(error)}`);
+    }
+    // Geçici hatada hiçbir girdi eski kip + matris birleşimi kadar bile yazma vermez (genişleme yok)
+    for (const legacyFlags of [LEGACY, full]) {
+      const r = resolveFeatureSet({ data: [{ feature_key: 'crm.customers', writable: true }], error: { code: '57014' } }, legacyFlags);
+      assert.equal(r.writable.size, 0);
     }
     for (const data of [null, {}, 'crm.customers', 1]) assert.equal(resolveFeatureSet({ data, error: null }, LEGACY).readable.size, 0);
     assert.equal(isFeatureKey('crm.leads'), true);
@@ -111,6 +122,7 @@ describe('FU merkezi özellik matrisi', () => {
     assert.match(session, /rpc\('org_feature_set', \{ p_org: chosen\.orgId \}\)/, 'yavaş yolda diğer çağrılarla paralel');
     assert.match(session, /resolveFeatureSet\(res, ctx\.plan\.features\)/);
     assert.match(session, /if \(!ctx\.canUseFeature\(key\)\) \{/, 'requireFeatureKey yazılır kümeye bakar');
+    assert.match(session, /if \(ctx\.featureSource === 'degraded'\) throw new ForbiddenError\(/, 'geçici hatada yazma reddi açık mesajla');
     assert.doesNotMatch(session, /export function requireFeature\(/, 'eski plan bayrağı kontrolü kaldırıldı');
     for (const f of ['src/modules/notifications/lead.ts', 'src/modules/platform/invitations/member.ts', 'src/modules/platform/invitations/service.ts']) {
       assert.match(read(f), /filterDemoRecipients\(/, `${f}: demo koruması`);

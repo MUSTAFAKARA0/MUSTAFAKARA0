@@ -9,8 +9,11 @@ import { ALWAYS_LEGACY, FEATURE_LABELS, LEGACY_FEATURE_MAP, isFeatureKey, type F
  *  - `org_feature_set` yanıtı: yalnız katalogda bilinen anahtarlar alınır; `writable` yalnız açıkça `true` ise.
  *  - Fonksiyon yok (FM uygulanmamış, PostgREST PGRST202): bugünkü plan bayraklarından türetilir — davranış değişmez.
  *  - Yetki hatası (42501) ya da beklenmeyen yanıt: BOŞ küme (fail-closed).
- *  - Geçici hata (bağlantı, zaman aşımı, 5xx): bugünkü plan bayrakları (`degraded`). Panel bir kesintide "paketinizde yok"
- *    göstermez; hak genişlemez çünkü veritabanı korumaları aynı istekte yine matrise bakar.
+ *  - Geçici hata (bağlantı, zaman aşımı, 5xx; FM uygulanmış ama çağrı başarısız): `degraded`. Okunur küme bugünkü plan
+ *    bayraklarıdır (panel kesintide veriyi gizlemez); yazılır küme BOŞTUR — yetki belirsizken yeni kayıt ve düzenleme
+ *    sunucu eyleminde reddedilir (fail-closed). Veritabanı korumaları ayrıca karar verir.
+ *
+ * "FM uygulanmamış" yalnız PGRST202 (fonksiyon şemada yok) ile ayırt edilir; başka her hata uygulanmış sayılır.
  */
 export type FeatureSource = 'matrix' | 'legacy' | 'degraded' | 'none';
 
@@ -42,8 +45,7 @@ export function resolveFeatureSet(res: { data: unknown; error: unknown }, legacy
       return { readable: keys, writable: keys, source: 'legacy' };
     }
     if (code === '42501' || code.startsWith('PGRST3')) return EMPTY; // yetki / oturum: hak yok
-    const keys = legacyFeatureSet(legacy);
-    return { readable: keys, writable: keys, source: 'degraded' };
+    return { readable: legacyFeatureSet(legacy), writable: new Set(), source: 'degraded' };
   }
   if (!Array.isArray(res.data)) return EMPTY;
   const readable = new Set<FeatureKey>();
