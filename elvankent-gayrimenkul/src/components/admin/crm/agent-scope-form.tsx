@@ -9,7 +9,7 @@ import { setAgentScope } from '@/app/actions/admin-customers';
 import { AGENT_SCOPE_HINTS, AGENT_SCOPE_LABELS, AGENT_SCOPES, type AgentScope } from '@/modules/crm/constants';
 
 /** P2-A · Danışman görünürlük politikası (crm_settings.agent_scope). Karar veritabanında (RLS) uygulanır. */
-export function AgentScopeForm({ initial, disabled }: { initial: AgentScope; disabled?: boolean }) {
+export function AgentScopeForm({ initial }: { initial: AgentScope }) {
   const router = useRouter();
   const [value, setValue] = useState<AgentScope>(initial);
   const [pending, setPending] = useState(false);
@@ -20,14 +20,17 @@ export function AgentScopeForm({ initial, disabled }: { initial: AgentScope; dis
       onSubmit={async (e) => {
         e.preventDefault();
         setPending(true);
-        const res = await setAgentScope(value);
-        setPending(false);
-        if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Kaydedildi.');
-        start(() => router.refresh());
+        try {
+          const res = await setAgentScope(value);
+          if (!res.ok) return void toast.error(res.error);
+          toast.success(res.message ?? 'Kaydedildi.');
+          start(() => router.refresh());
+        } finally {
+          setPending(false);
+        }
       }}
     >
-      <fieldset className="space-y-2.5" disabled={disabled}>
+      <fieldset className="space-y-2.5">
         <legend className="sr-only">Danışman görünürlüğü</legend>
         {AGENT_SCOPES.map((s) => (
           <label
@@ -42,11 +45,9 @@ export function AgentScopeForm({ initial, disabled }: { initial: AgentScope; dis
           </label>
         ))}
       </fieldset>
-      {!disabled && (
-        <Button type="submit" size="sm" loading={pending} disabled={value === initial}>
-          <Save /> Kaydet
-        </Button>
-      )}
+      <Button type="submit" size="sm" loading={pending} disabled={value === initial}>
+        <Save /> Kaydet
+      </Button>
     </form>
   );
 }

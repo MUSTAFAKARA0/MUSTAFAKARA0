@@ -23,13 +23,14 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
   if (!ctx.hasFeature('crm.customers')) return <CrmUpsell />;
   const sp = await searchParams;
   const q = firstParam(sp.q);
-  const stageParam = firstParam(sp.asama);
-  const stage = isLifecycleStage(stageParam) ? stageParam : undefined;
-  const tag = firstParam(sp.etiket) || undefined;
-  const assigned = firstParam(sp.sorumlu) || undefined;
-  const archived = firstParam(sp.arsiv) === '1';
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
   const mode = await getCrmMode(ctx);
+  // Profil filtreleri yalnız CM uygulanmışsa anlamlı (eski şemada yok sayılır ve gösterilmez)
+  const stageParam = firstParam(sp.asama);
+  const stage = mode.available && isLifecycleStage(stageParam) ? stageParam : undefined;
+  const tag = (mode.available && firstParam(sp.etiket)) || undefined;
+  const assigned = (mode.available && firstParam(sp.sorumlu)) || undefined;
+  const archived = mode.available && firstParam(sp.arsiv) === '1';
   const [{ rows, total, pageCount }, tags, members] = await Promise.all([
     listCustomersV2(ctx, { q, page, stage, tag, assigned, archived }),
     listTags(ctx),

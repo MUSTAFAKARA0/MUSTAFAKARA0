@@ -18,11 +18,12 @@ export const metadata: Metadata = { title: 'Kullanıcılar' };
 
 export default async function UsersPage() {
   const ctx = await requirePagePermission('users.manage');
-  const [{ data, error }, { data: mfaRows }, { data: org }, { data: accountRows }] = await Promise.all([
+  const [{ data, error }, { data: mfaRows }, { data: org }, { data: accountRows }, crmMode] = await Promise.all([
     ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }),
     ctx.supabase.rpc('org_member_mfa_status', { p_org: ctx.org.id }),
     ctx.supabase.from('organizations').select('require_admin_mfa').eq('id', ctx.org.id).maybeSingle(),
     ctx.supabase.rpc('org_member_account_states', { p_org: ctx.org.id }),
+    getCrmMode(ctx),
   ]);
   // Hesabını henüz etkinleştirmemiş üyeler (davet bekliyor); fonksiyon yoksa (migration öncesi) boş
   const accounts = new Map((accountRows ?? []).map((r) => [r.user_id, r]));
@@ -34,7 +35,6 @@ export default async function UsersPage() {
   const limit = ctx.plan.limits.users;
   const full = limit !== null && active >= limit;
   const roles = assignableRoles(ctx.role);
-  const crmMode = await getCrmMode(ctx);
   const showTransfer = crmMode.available && ctx.hasFeature('crm.customers');
 
   return (

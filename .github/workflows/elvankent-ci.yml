@@ -353,7 +353,7 @@ jobs:
         env:
           E2E_ADMIN_EMAIL: e2e-admin@example.test
           E2E_ADMIN_PASSWORD: E2e-Password-12345
-        run: npx playwright test tests/e2e/admin.spec.ts tests/e2e/acceptance.spec.ts
+        run: npx playwright test tests/e2e/admin.spec.ts tests/e2e/acceptance.spec.ts tests/e2e/customer-legacy.spec.ts
       - name: Hata ayıklama çıktıları
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

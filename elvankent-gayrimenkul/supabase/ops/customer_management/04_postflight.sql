@@ -32,7 +32,7 @@ select sira, kontrol, deger, durum from (
   union all
   select 7, 'Düzenleme kilidi (P2-0) KVKK istisnasıyla güncel — entitlement_edit_guard gövde özeti',
          coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.entitlement_edit_guard()')), 'yok'),
-         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.entitlement_edit_guard()')) = '9c688b80b4bfa4d302b7ff80b3fdfc73' then 'TAMAM' else 'HATA' end
+         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.entitlement_edit_guard()')) = 'd954179aba68423ef0a64164d9475337' then 'TAMAM' else 'HATA' end
   union all
   select 8, 'Yetkiler: iç fonksiyon istemciye kapalı · defter istemciden yazılamaz · ziyaretçi kişisel veri indiremez',
          has_function_privilege('authenticated', 'public._crm_anonymize_core(uuid)', 'execute')::text || ' · '

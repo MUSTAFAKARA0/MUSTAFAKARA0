@@ -103,7 +103,7 @@ export default async function CustomerDetailPage({ params }: PageProps<'/admin/m
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: 'Açık talep', value: `${openLeads} / ${leads.length}` },
-          { label: 'Randevu', value: String(appointments.length) },
+          { label: 'Randevu', value: String(detail.appointmentCount) },
           { label: 'Son temas', value: lastActivityAt ? formatRelativeDate(lastActivityAt) : '—' },
           { label: 'Sorumlu', value: mode.available ? (assigneeName ?? 'Ortak havuz') : '—' },
         ].map((s) => (

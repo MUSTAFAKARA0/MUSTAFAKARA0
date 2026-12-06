@@ -29,11 +29,17 @@ tetikleyici silinip yeniden kurulur); onaylayın.
 
 - P2-0 runbook'u (`feature_matrix/03_apply.sql`) CM'den SONRA yeniden çalıştırılırsa düzenleme kilidi FM gövdesine döner:
   ardından `customer_management/03_apply.sql` yeniden çalıştırılmalıdır (04 satır 7 bunu yakalar).
-- Yedekten geri yüklemeden sonra (zorunlu adım): `select public.privacy_reapply_erasures();` (service_role / SQL Editor).
-  Silme defterindeki anonimleştirme ve kalıcı silmeleri yeniden uygular; sonuç `{"anonymized": n, "purged": m}`.
+- Yedekten geri yüklemeden sonra zorunlu adım: aşağıdaki "Yedekten geri yükleme (KVKK)" bölümü.
+
+## Yedekten geri yükleme (KVKK)
+
+Silme defteri aynı veritabanındadır: yedek alındıktan SONRA yapılan anonimleştirme / kalıcı silmeler geri yüklenen defterde yoktur.
+Bu yüzden geri yüklemeden ÖNCE canlı defter dışa aktarılır (SQL Editor: `select organization_id, subject_type, subject_id, action,
+created_at from public.privacy_erasure_ledger` → CSV), geri yüklemeden sonra eksik satırlar defter tablosuna service_role ile
+eklenir ve ardından `select public.privacy_reapply_erasures();` çalıştırılır. Sonuç `{"anonymized": n, "purged": m}`.
 
 ## Geri dönüşten önce
 
-05; silme defterinde kayıt, ek iletişim / etiket ya da anonimleştirilmiş müşteri varsa durur. Bu veriler kaybolmasın diye önce
-dışa aktarın (ör. SQL Editor'de `select * from public.privacy_erasure_ledger` → CSV). Anonimleştirilmiş müşteriler için geri
-dönüş önerilmez: eski kısıt (telefon ya da e-posta zorunlu) bu kayıtları kabul etmez.
+05; silme defterinde kayıt, ek iletişim / etiket ya da anonimleştirilmiş müşteri varsa durur. Önce bu verileri dışa aktarın.
+Bilinçli geri dönüş için aynı SQL Editor sorgusunun başına `set karay.cm_rollback_force = 'evet';` yazılır: ek iletişim,
+etiket ve defter tabloları silinir; anonimleştirilmiş müşteriler anonim kalır (eski iletişim kısıtı NOT VALID olarak geri gelir).

@@ -25,11 +25,15 @@ function refreshCustomer(id?: string) {
   if (id) revalidatePath(`/admin/musteriler/${id}`);
 }
 
-async function loadCustomer(ctx: OrgContext, id: string) {
+async function loadCustomer(ctx: OrgContext, id: string, { includeDeleted = false } = {}) {
   if (!isUuid(id)) throw new NotFoundError();
-  const { data, error } = await ctx.supabase.from('customers').select('id, organization_id').eq('id', id).is('deleted_at', null).maybeSingle();
+  let q = ctx.supabase.from('customers').select('id, organization_id, assigned_to').eq('id', id);
+  if (!includeDeleted) q = q.is('deleted_at', null);
+  const { data, error } = await q.maybeSingle();
   assertNoDbError(error);
+  // Etkin ofis dışındaki kayıt (çok ofisli kullanıcı) reddedilir; veritabanı yetkiyi kaydın kendi ofisine göre ayrıca denetler
   if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError();
+  return data;
 }
 
 // -----------------------------------------------------------------------------
@@ -65,11 +69,21 @@ export async function updateCustomerProfile(id: string, input: z.input<typeof pr
 export async function assignCustomer(id: string, userId: string | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
-    await loadCustomer(ctx, id);
+    const current = await loadCustomer(ctx, id);
     if (userId !== null && !isUuid(userId)) throw new ActionError('Geçersiz kullanıcı.');
     // Danışman ('own'/'own_pool') atamayı değiştiremez: veritabanı assignment_forbidden ile reddeder
     const { error } = await ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id).select('id').single();
     assertNoDbError(error);
+    // Önceki sorumlunun bu müşterideki AÇIK talep ve bekleyen randevuları da yeni sorumluya geçer: eski danışman müşteriye
+    // açık kayıt üzerinden erişmeye devam etmez (kapanmış geçmiş kayıtlar müşteriyi göstermez)
+    if (current.assigned_to && current.assigned_to !== userId) {
+      const [leads, appts] = await Promise.all([
+        ctx.supabase.from('leads').update({ assigned_to: userId }).eq('customer_id', id).eq('assigned_to', current.assigned_to).is('deleted_at', null).not('status', 'in', '(closed,cancelled)'),
+        ctx.supabase.from('appointments').update({ assigned_to: userId }).eq('customer_id', id).eq('assigned_to', current.assigned_to).in('status', ['requested', 'confirmed']),
+      ]);
+      assertNoDbError(leads.error);
+      assertNoDbError(appts.error);
+    }
     refreshCustomer(id);
     return null;
   }, userId ? 'Sorumlu danışman atandı.' : 'Müşteri ortak havuza alındı.');
@@ -151,13 +165,15 @@ export async function addCustomerTag(customerId: string, name: string): Promise<
     requireFeatureKey(ctx, 'crm.customers');
     await loadCustomer(ctx, customerId);
     const label = tagName.parse(name);
-    const { data: existing } = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', label).limit(5);
+    // LIKE joker karakterleri (% _ \) kaçışlanır: "a_" adı başka etiketlerle eşleşmez
+    const pattern = label.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const { data: existing } = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
     let tagId = (existing ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
     if (!tagId) {
       const created = await ctx.supabase.from('customer_tags').insert({ organization_id: ctx.org.id, name: label }).select('id').single();
       if (created.error?.code === '23505') {
-        const again = await ctx.supabase.from('customer_tags').select('id').eq('organization_id', ctx.org.id).ilike('name', label).limit(1).maybeSingle();
-        tagId = again.data?.id;
+        const again = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
+        tagId = (again.data ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
       } else {
         assertNoDbError(created.error);
         tagId = created.data?.id;
@@ -190,6 +206,8 @@ export async function mergeCustomers(keepId: string, mergeId: string): Promise<A
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
     if (!isUuid(keepId) || !isUuid(mergeId) || keepId === mergeId) throw new ActionError('Birleştirilecek kayıtlar geçersiz.');
+    await loadCustomer(ctx, keepId);
+    await loadCustomer(ctx, mergeId);
     const { error } = await ctx.supabase.rpc('crm_merge_customers', { p_keep: keepId, p_merge: mergeId });
     assertNoDbError(error);
     refreshCustomer(keepId);
@@ -204,7 +222,7 @@ export async function mergeCustomers(keepId: string, mergeId: string): Promise<A
 export async function anonymizeCustomer(id: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
-    if (!isUuid(id)) throw new NotFoundError();
+    await loadCustomer(ctx, id, { includeDeleted: true });
     const { error } = await ctx.supabase.rpc('crm_anonymize_customer', { p_customer: id });
     assertNoDbError(error);
     refreshCustomer(id);
@@ -216,7 +234,7 @@ export async function purgeCustomer(id: string, confirmation: string): Promise<A
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
     if (ctx.role !== 'owner') throw new ActionError('Kalıcı silmeyi yalnız ofis sahibi yapabilir.');
-    if (!isUuid(id)) throw new NotFoundError();
+    await loadCustomer(ctx, id, { includeDeleted: true });
     if (confirmation.trim() !== PURGE_CONFIRMATION) throw new ActionError(`Onay için "${PURGE_CONFIRMATION}" yazın.`);
     const { error } = await ctx.supabase.rpc('crm_purge_customer', { p_customer: id, p_confirm: PURGE_CONFIRMATION });
     assertNoDbError(error);
@@ -243,7 +261,7 @@ export async function claimLead(leadId: string): Promise<ActionResult<null>> {
 const transferSchema = z.object({
   from: z.uuid(),
   to: z.uuid().nullable(),
-  includeClosed: z.boolean().default(false),
+  includeClosed: z.boolean().default(true),
 });
 
 export async function transferOwnership(input: z.input<typeof transferSchema>): Promise<ActionResult<{ customers: number; leads: number; appointments: number }>> {

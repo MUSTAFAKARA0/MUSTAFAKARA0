@@ -70,11 +70,11 @@ function searchTerm(q: string | undefined): string | undefined {
   return cleaned.length >= 2 ? cleaned : undefined;
 }
 
-/** Ek iletişim bilgilerinde eşleşen müşteri kimlikleri (RLS: yalnız görünen müşterilerin iletişimi döner) */
+/** Ek iletişim bilgilerinde eşleşen müşteri kimlikleri (RLS: yalnız görünen müşterilerin iletişimi döner). En fazla 50 (URL boyu). */
 async function contactMatches(ctx: OrgContext, q: string): Promise<string[]> {
   const digits = q.replace(/\D/g, '');
   const filters = [`value.ilike.*${q}*`, digits.length >= 4 ? `value_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(',');
-  const { data } = await ctx.supabase.from('customer_contacts').select('customer_id').eq('organization_id', ctx.org.id).or(filters).limit(200);
+  const { data } = await ctx.supabase.from('customer_contacts').select('customer_id').eq('organization_id', ctx.org.id).or(filters).limit(50);
   return [...new Set((data ?? []).map((r) => r.customer_id))];
 }
 
@@ -82,8 +82,9 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
   const mode = await getCrmMode(ctx);
   const q = searchTerm(f.q);
   const extended = mode.available;
+  const tagFilter = extended && f.tag && isUuid(f.tag) ? f.tag : undefined;
   const select = extended
-    ? 'id, full_name, phone, email, source, created_at, lifecycle_stage, assigned_to, archived_at, anonymized_at, leads:leads(count), tags:customer_tag_links(tag:customer_tags(id, name))'
+    ? `id, full_name, phone, email, source, created_at, lifecycle_stage, assigned_to, archived_at, anonymized_at, leads:leads(count), tags:customer_tag_links(tag:customer_tags(id, name))${tagFilter ? ', tagged:customer_tag_links!inner(tag_id)' : ''}`
     : 'id, full_name, phone, email, source, created_at, leads:leads(count)';
   let query = ctx.supabase.from('customers').select(select, { count: 'exact' }).eq('organization_id', ctx.org.id).is('deleted_at', null);
   if (extended) {
@@ -92,12 +93,8 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     if (f.assigned === 'me') query = query.eq('assigned_to', ctx.user.id);
     else if (f.assigned === 'none') query = query.is('assigned_to', null);
     else if (f.assigned && isUuid(f.assigned)) query = query.eq('assigned_to', f.assigned);
-    if (f.tag && isUuid(f.tag)) {
-      const { data: links } = await ctx.supabase.from('customer_tag_links').select('customer_id').eq('tag_id', f.tag).limit(1000);
-      const tagged = (links ?? []).map((l) => l.customer_id);
-      if (tagged.length === 0) return { rows: [] as CustomerListRow[], total: 0, pageCount: 0 };
-      query = query.in('id', tagged);
-    }
+    // Etiket filtresi sorgunun içinde (inner join): URL'de kimlik listesi taşınmaz, büyük etiketlerde de çalışır
+    if (tagFilter) query = query.eq('tagged.tag_id', tagFilter);
   }
   if (q) {
     const digits = q.replace(/\D/g, '');
@@ -191,13 +188,14 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
   if (!isUuid(id)) return null;
   const mode = await getCrmMode(ctx);
   const base = 'id, full_name, phone, email, notes, source, kvkk_consent_at, created_at, updated_at, deleted_at';
-  const { data: raw } = await ctx.supabase
+  const { data: raw, error: rawError } = await ctx.supabase
     .from('customers')
     .select(mode.available ? `${base}, lifecycle_stage, customer_type, preferred_contact, area, assigned_to, archived_at, anonymized_at` : base)
     .eq('id', id)
     .eq('organization_id', ctx.org.id)
     .is('deleted_at', null)
     .maybeSingle();
+  if (rawError) throw new Error(`Müşteri yüklenemedi: ${rawError.message}`);
   if (!raw) return null;
   const c = raw as unknown as Record<string, string | null> & { source: LeadSource | null };
   const customer: CustomerProfile = {
@@ -227,14 +225,14 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
     ctx.can('appointments.read')
-      ? ctx.supabase.from('appointments').select('id, scheduled_at, status, property:properties(title, reference_no)').eq('customer_id', id).order('scheduled_at', { ascending: false }).limit(20)
+      ? ctx.supabase.from('appointments').select('id, scheduled_at, status, property:properties(title, reference_no)', { count: 'exact' }).eq('customer_id', id).order('scheduled_at', { ascending: false }).limit(20)
       : Promise.resolve({ data: [] }),
     ctx.can('collections.manage')
       ? ctx.supabase.from('collections').select('id, title, token, view_count, created_at, revoked_at, expires_at').eq('customer_id', id).order('created_at', { ascending: false })
       : Promise.resolve({ data: [] }),
     mode.available ? ctx.supabase.from('customer_contacts').select('id, kind, value, label').eq('customer_id', id).order('created_at') : Promise.resolve({ data: [] }),
     mode.available ? ctx.supabase.from('customer_tag_links').select('tag:customer_tags(id, name)').eq('customer_id', id) : Promise.resolve({ data: [] }),
-    mode.available && !customer.anonymizedAt ? ctx.supabase.rpc('crm_customer_duplicates', { p_customer: id }) : Promise.resolve({ data: [] }),
+    mode.available && !customer.anonymizedAt && ctx.can('leads.delete') ? ctx.supabase.rpc('crm_customer_duplicates', { p_customer: id }) : Promise.resolve({ data: [] }),
     ctx.supabase
       .from('lead_activities')
       .select('created_at, lead:leads!inner(customer_id)')
@@ -242,9 +240,14 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
       .order('created_at', { ascending: false })
       .limit(1),
   ]);
+  for (const r of [leads, appointments, collections, contacts, links]) {
+    const e = (r as { error?: { message: string } | null }).error;
+    if (e) throw new Error(`Müşteri ayrıntısı yüklenemedi: ${e.message}`);
+  }
   return {
     customer,
     mode,
+    appointmentCount: (appointments as { count?: number | null }).count ?? (appointments.data ?? []).length,
     leads: (leads.data ?? []) as unknown as { id: string; status: LeadStatus; source: LeadSource; intent: Enums<'lead_intent'>; created_at: string; assigned_to: string | null; property: Rel<{ title: string; reference_no: string }> }[],
     appointments: (appointments.data ?? []) as unknown as { id: string; scheduled_at: string; status: Enums<'appointment_status'>; property: Rel<{ title: string; reference_no: string }> }[],
     collections: (collections.data ?? []) as { id: string; title: string; token: string; view_count: number; created_at: string; revoked_at: string | null; expires_at: string | null }[],

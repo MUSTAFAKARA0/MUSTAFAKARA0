@@ -18,7 +18,7 @@ export function TransferForm({ members }: { members: { id: string; name: string;
   const uid = useId();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [includeClosed, setIncludeClosed] = useState(false);
+  const [includeClosed, setIncludeClosed] = useState(true);
   const [open, setOpen] = useState(false);
   const [, start] = useTransition();
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? '';
@@ -27,7 +27,14 @@ export function TransferForm({ members }: { members: { id: string; name: string;
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Kimden" htmlFor={`${uid}-from`}>
-          <Select id={`${uid}-from`} value={from} onChange={(e) => setFrom(e.target.value)}>
+          <Select
+            id={`${uid}-from`}
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              if (e.target.value === to) setTo('');
+            }}
+          >
             <option value="">Danışman seçin</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -50,7 +57,7 @@ export function TransferForm({ members }: { members: { id: string; name: string;
           </Select>
         </Field>
       </div>
-      <Checkbox checked={includeClosed} onChange={(e) => setIncludeClosed(e.target.checked)} label="Kapanmış ve iptal edilmiş talepleri de devret" />
+      <Checkbox checked={includeClosed} onChange={(e) => setIncludeClosed(e.target.checked)} label="Kapanmış talepleri ve geçmiş randevuları da devret" description="Önerilir: eski danışman bu müşterilerin geçmiş kayıtlarını da göremez." />
       <Button variant="outline" disabled={!valid} onClick={() => setOpen(true)}>
         <ArrowRightLeft /> Kayıtları devret
       </Button>

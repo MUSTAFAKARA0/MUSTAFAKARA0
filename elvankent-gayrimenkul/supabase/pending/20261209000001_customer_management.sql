@@ -58,6 +58,7 @@
 --   drop trigger if exists ab_crm_scope_guard on public.leads;
 --   drop trigger if exists ab_crm_scope_guard on public.appointments;
 --   drop trigger if exists customers_assignee_guard on public.customers;
+--   drop trigger if exists ab_customer_system_columns on public.customers;
 --   drop trigger if exists organizations_crm_settings on public.organizations;
 --   drop trigger if exists crm_settings_audit on public.crm_settings;
 --   drop function if exists public.privacy_reapply_erasures();
@@ -71,6 +72,7 @@
 --   drop function if exists public.crm_merge_customers(uuid, uuid);
 --   drop function if exists public.crm_customer_duplicates(uuid);
 --   drop function if exists public.crm_scope_guard();
+--   drop function if exists public.crm_customer_system_columns_guard();
 --   drop function if exists public.crm_settings_on_org_insert();
 --   drop function if exists public.crm_settings_stamp();
 --   drop function if exists public.crm_collection_visible(uuid);
@@ -78,6 +80,7 @@
 --   drop function if exists public.crm_lead_mine(uuid);
 --   drop function if exists public.crm_customer_visible(uuid);
 --   drop function if exists public.crm_customer_linked(uuid);
+--   drop function if exists public.crm_linked_customer_ids();
 --   drop function if exists public.crm_pool_org_ids();
 --   drop function if exists public.crm_all_org_ids();
 --   drop function if exists public.crm_agent_scope(uuid);
@@ -90,7 +93,7 @@
 --   drop index if exists public.leads_org_assigned_idx;
 --   drop index if exists public.appointments_customer_assigned_idx;
 --   alter table public.customers drop constraint if exists customers_reachable;
---   alter table public.customers add constraint customers_reachable check (phone is not null or email is not null);
+--   alter table public.customers add constraint customers_reachable check (phone is not null or email is not null) not valid;
 --   alter table public.customers drop constraint if exists customers_merged_self, drop constraint if exists customers_area_check, drop constraint if exists customers_preferred_contact_check, drop constraint if exists customers_customer_type_check, drop constraint if exists customers_lifecycle_stage_check;
 --   alter table public.customers drop column if exists merged_into, drop column if exists anonymized_at, drop column if exists archived_at, drop column if exists area, drop column if exists preferred_contact, drop column if exists customer_type, drop column if exists lifecycle_stage, drop column if exists assigned_to;
 -- =============================================================================
@@ -218,7 +221,8 @@ create table if not exists public.customer_contacts (
   label text check (label is null or char_length(label) <= 40),
   created_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
-  constraint customer_contacts_email_lower check (kind <> 'email' or value = lower(value))
+  constraint customer_contacts_email_lower check (kind <> 'email' or value = lower(value)),
+  constraint customer_contacts_key_present check (value_key is not null)
 );
 create index if not exists customer_contacts_customer_idx on public.customer_contacts (customer_id);
 create index if not exists customer_contacts_org_key_idx on public.customer_contacts (organization_id, value_key);
@@ -436,10 +440,25 @@ set search_path = ''
 as $$
   select exists (
            select 1 from public.leads l
-            where l.customer_id = p_customer and l.deleted_at is null and l.assigned_to = (select auth.uid()))
+            where l.customer_id = p_customer and l.deleted_at is null and l.assigned_to = (select auth.uid())
+              and l.status not in ('closed', 'cancelled'))
       or exists (
            select 1 from public.appointments a
-            where a.customer_id = p_customer and a.assigned_to = (select auth.uid()) and a.status <> 'cancelled');
+            where a.customer_id = p_customer and a.assigned_to = (select auth.uid()) and a.status in ('requested', 'confirmed'));
+$$;
+
+-- Politika için küme hâli: sorgu başına BİR KEZ hesaplanır (hashed subplan), satır başına fonksiyon çağrısı yok
+create or replace function public.crm_linked_customer_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select l.customer_id from public.leads l
+   where l.assigned_to = (select auth.uid()) and l.deleted_at is null and l.status not in ('closed', 'cancelled')
+  union
+  select a.customer_id from public.appointments a where a.assigned_to = (select auth.uid()) and a.status in ('requested', 'confirmed');
 $$;
 
 create or replace function public.crm_customer_visible(p_customer uuid)
@@ -510,11 +529,12 @@ as $$
   );
 $$;
 
-revoke all on function public.crm_agent_scope(uuid), public.crm_all_org_ids(), public.crm_pool_org_ids(),
-  public.crm_customer_linked(uuid), public.crm_customer_visible(uuid), public.crm_lead_mine(uuid),
+revoke all on function public.crm_agent_scope(uuid) from public, anon, authenticated;
+revoke all on function public.crm_all_org_ids(), public.crm_pool_org_ids(),
+  public.crm_customer_linked(uuid), public.crm_linked_customer_ids(), public.crm_customer_visible(uuid), public.crm_lead_mine(uuid),
   public.crm_lead_visible(uuid), public.crm_collection_visible(uuid) from public, anon;
-grant execute on function public.crm_agent_scope(uuid), public.crm_all_org_ids(), public.crm_pool_org_ids(),
-  public.crm_customer_linked(uuid), public.crm_customer_visible(uuid), public.crm_lead_mine(uuid),
+grant execute on function public.crm_all_org_ids(), public.crm_pool_org_ids(),
+  public.crm_customer_linked(uuid), public.crm_linked_customer_ids(), public.crm_customer_visible(uuid), public.crm_lead_mine(uuid),
   public.crm_lead_visible(uuid), public.crm_collection_visible(uuid) to authenticated;
 
 -- -----------------------------------------------------------------------------
@@ -526,13 +546,13 @@ create policy crm_scope on public.customers as restrictive for all to authentica
     organization_id in (select public.crm_all_org_ids())
     or assigned_to = (select auth.uid())
     or (assigned_to is null and organization_id in (select public.crm_pool_org_ids()))
-    or public.crm_customer_linked(id)
+    or id in (select public.crm_linked_customer_ids())
   )
   with check (
     organization_id in (select public.crm_all_org_ids())
     or assigned_to = (select auth.uid())
     or (assigned_to is null and organization_id in (select public.crm_pool_org_ids()))
-    or public.crm_customer_linked(id)
+    or id in (select public.crm_linked_customer_ids())
   );
 
 drop policy if exists crm_scope on public.leads;
@@ -548,13 +568,14 @@ create policy crm_scope on public.leads as restrictive for all to authenticated
     or (assigned_to is null and organization_id in (select public.crm_pool_org_ids()))
   );
 -- Talep yalnız görünen müşteriye bağlanabilir (başkasının müşterisine talep açıp görünürlük kazanılamaz)
+-- (Alt tablolarda bağlı kayıt, ÇAĞIRANIN RLS'iyle okunur: satır başına tanımlayıcı fonksiyon çağrısı yok, birincil anahtar araması)
 drop policy if exists crm_customer_scope on public.leads;
 create policy crm_customer_scope on public.leads as restrictive for insert to authenticated
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id));
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id));
 drop policy if exists crm_customer_scope_update on public.leads;
 create policy crm_customer_scope_update on public.leads as restrictive for update to authenticated
   using (true)
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id));
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id));
 
 drop policy if exists crm_scope on public.appointments;
 create policy crm_scope on public.appointments as restrictive for all to authenticated
@@ -573,45 +594,47 @@ create policy crm_scope on public.appointments as restrictive for all to authent
 drop policy if exists crm_customer_scope on public.appointments;
 create policy crm_customer_scope on public.appointments as restrictive for insert to authenticated
   with check (organization_id in (select public.crm_all_org_ids())
-              or (public.crm_customer_visible(customer_id) and (lead_id is null or public.crm_lead_visible(lead_id))));
+              or (exists (select 1 from public.customers c where c.id = customer_id)
+                  and (lead_id is null or exists (select 1 from public.leads l where l.id = lead_id))));
 drop policy if exists crm_customer_scope_update on public.appointments;
 create policy crm_customer_scope_update on public.appointments as restrictive for update to authenticated
   using (true)
   with check (organization_id in (select public.crm_all_org_ids())
-              or (public.crm_customer_visible(customer_id) and (lead_id is null or public.crm_lead_visible(lead_id))));
+              or (exists (select 1 from public.customers c where c.id = customer_id)
+                  and (lead_id is null or exists (select 1 from public.leads l where l.id = lead_id))));
 
 drop policy if exists crm_scope on public.lead_activities;
 create policy crm_scope on public.lead_activities as restrictive for all to authenticated
-  using (organization_id in (select public.crm_all_org_ids()) or public.crm_lead_visible(lead_id))
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_lead_visible(lead_id));
+  using (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.leads l where l.id = lead_id))
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.leads l where l.id = lead_id));
 
 drop policy if exists crm_scope on public.collections;
 create policy crm_scope on public.collections as restrictive for all to authenticated
   using (
     organization_id in (select public.crm_all_org_ids())
     or (customer_id is null and created_by = (select auth.uid()))
-    or (customer_id is not null and public.crm_customer_visible(customer_id))
+    or (customer_id is not null and exists (select 1 from public.customers c where c.id = customer_id))
   )
   with check (
     organization_id in (select public.crm_all_org_ids())
     or (customer_id is null and created_by = (select auth.uid()))
-    or (customer_id is not null and public.crm_customer_visible(customer_id))
+    or (customer_id is not null and exists (select 1 from public.customers c where c.id = customer_id))
   );
 
 drop policy if exists crm_scope on public.collection_items;
 create policy crm_scope on public.collection_items as restrictive for all to authenticated
-  using (organization_id in (select public.crm_all_org_ids()) or public.crm_collection_visible(collection_id))
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_collection_visible(collection_id));
+  using (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.collections c where c.id = collection_id))
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.collections c where c.id = collection_id));
 
 drop policy if exists crm_scope on public.customer_contacts;
 create policy crm_scope on public.customer_contacts as restrictive for all to authenticated
-  using (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id))
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id));
+  using (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id))
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id));
 
 drop policy if exists crm_scope on public.customer_tag_links;
 create policy crm_scope on public.customer_tag_links as restrictive for all to authenticated
-  using (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id))
-  with check (organization_id in (select public.crm_all_org_ids()) or public.crm_customer_visible(customer_id));
+  using (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id))
+  with check (organization_id in (select public.crm_all_org_ids()) or exists (select 1 from public.customers c where c.id = customer_id));
 
 -- -----------------------------------------------------------------------------
 -- (1d) Atama kuralı (own / own_pool): danışman atamayı değiştiremez; yeni kayıt kendisine atanır.
@@ -660,6 +683,34 @@ drop trigger if exists ab_crm_scope_guard on public.appointments;
 create trigger ab_crm_scope_guard before insert or update of assigned_to on public.appointments
   for each row execute function public.crm_scope_guard();
 
+-- Sistem sütunları (anonimleştirme, birleştirme) yalnız tanımlayıcı fonksiyonlarla değişir: istemci anonymized_at / merged_into
+-- yazarsa silme işlemi "zaten anonim" sanılıp atlanabilirdi.
+create or replace function public.crm_customer_system_columns_guard()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user <> 'authenticated' then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.anonymized_at is not null or new.merged_into is not null then
+      raise exception 'forbidden' using errcode = '42501', hint = 'Anonimleştirme ve birleştirme yalnız ilgili işlemle yapılır.';
+    end if;
+  elsif new.anonymized_at is distinct from old.anonymized_at or new.merged_into is distinct from old.merged_into then
+    raise exception 'forbidden' using errcode = '42501', hint = 'Anonimleştirme ve birleştirme yalnız ilgili işlemle yapılır.';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.crm_customer_system_columns_guard() from public, anon;
+grant execute on function public.crm_customer_system_columns_guard() to authenticated;
+drop trigger if exists ab_customer_system_columns on public.customers;
+create trigger ab_customer_system_columns before insert or update on public.customers
+  for each row execute function public.crm_customer_system_columns_guard();
+
 -- Müşterinin sorumlu danışmanı da kurumun etkin üyesi olmalı (talep / randevuda P1 tetikleyicisi zaten var)
 drop trigger if exists customers_assignee_guard on public.customers;
 create trigger customers_assignee_guard before insert or update of assigned_to on public.customers
@@ -690,7 +741,7 @@ begin
   end if;
   -- KVKK: anonimleştirme her aşamada açık. Deftere yalnız tanımlayıcı fonksiyonlar yazabilir (istemcinin INSERT yetkisi yok).
   if exists (select 1 from public.privacy_erasure_ledger pl
-              where pl.txid = txid_current() and pl.organization_id = new.organization_id) then
+              where pl.txid = txid_current() and pl.created_at = now() and pl.organization_id = new.organization_id) then
     return new;
   end if;
   select * into e from public.org_entitlement_core(new.organization_id);
@@ -856,12 +907,17 @@ begin
     kvkk_consent_at = case when k.kvkk_consent_at is null then m.kvkk_consent_at
                            when m.kvkk_consent_at is null then k.kvkk_consent_at
                            else least(k.kvkk_consent_at, m.kvkk_consent_at) end,
-    assigned_to = coalesce(k.assigned_to, m.assigned_to),
+    assigned_to = coalesce(k.assigned_to, (select m2.user_id from public.organization_members m2
+                                           where m2.organization_id = k.organization_id and m2.user_id = m.assigned_to and m2.status = 'active')),
     customer_type = coalesce(k.customer_type, m.customer_type),
     preferred_contact = coalesce(k.preferred_contact, m.preferred_contact),
     area = coalesce(k.area, m.area)
    where id = k.id;
-  update public.customers set merged_into = k.id, deleted_at = now() where id = m.id;
+  -- Birleşen kayıt: bilgileri tutulan kayda taşındı; kopyada kişisel veri BIRAKILMAZ (iskelet ve bağlantı kalır)
+  update public.customers set merged_into = k.id, deleted_at = now(),
+    full_name = 'Birleştirilen kayıt', phone = null, email = null, notes = null, area = null, preferred_contact = null,
+    anonymized_at = now()
+   where id = m.id;
 
   perform public.write_audit(k.organization_id, 'customer.merged', 'customer', k.id::text, null,
     jsonb_build_object('merged', m.id, 'leads', v_leads, 'appointments', v_appts, 'collections', v_cols));
@@ -874,7 +930,7 @@ grant execute on function public.crm_merge_customers(uuid, uuid) to authenticate
 -- -----------------------------------------------------------------------------
 -- (5) Toplu devir ve havuzdan üstlenme
 -- -----------------------------------------------------------------------------
-create or replace function public.crm_transfer_ownership(p_org uuid, p_from uuid, p_to uuid, p_include_closed boolean default false)
+create or replace function public.crm_transfer_ownership(p_org uuid, p_from uuid, p_to uuid, p_include_closed boolean default true)
 returns jsonb
 language plpgsql
 security definer
@@ -906,7 +962,7 @@ begin
      and (p_include_closed or status not in ('closed', 'cancelled'));
   get diagnostics v_leads = row_count;
   update public.appointments set assigned_to = p_to
-   where organization_id = p_org and assigned_to = p_from and status in ('requested', 'confirmed');
+   where organization_id = p_org and assigned_to = p_from and (p_include_closed or status in ('requested', 'confirmed'));
   get diagnostics v_appts = row_count;
   perform public.write_audit(p_org, 'crm.transferred', 'organization_member', p_from::text, null,
     jsonb_build_object('to', p_to, 'customers', v_customers, 'leads', v_leads, 'appointments', v_appts));
@@ -924,6 +980,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := (select auth.uid());
+  v_customer uuid;
   l public.leads;
   e record;
 begin
@@ -944,11 +1001,12 @@ begin
   end if;
   -- Atomik: aynı talebi iki kişi aynı anda alamaz (ikinci güncelleme satır kilidini bekler, koşulu yeniden değerlendirir)
   update public.leads set assigned_to = v_uid
-   where id = p_lead and assigned_to is null and deleted_at is null;
-  if not found then
+   where id = p_lead and assigned_to is null and deleted_at is null
+  returning customer_id into v_customer;
+  if v_customer is null then
     raise exception 'already_claimed' using errcode = 'P0001', hint = 'Bu talep başka bir danışman tarafından üstlenildi.';
   end if;
-  update public.customers set assigned_to = v_uid where id = l.customer_id and assigned_to is null;
+  update public.customers set assigned_to = v_uid where id = v_customer and assigned_to is null and deleted_at is null;
   return jsonb_build_object('lead', p_lead, 'assigned_to', v_uid);
 end;
 $$;
@@ -972,6 +1030,10 @@ begin
     full_name = 'Anonim müşteri', phone = null, email = null, notes = null, area = null, preferred_contact = null,
     anonymized_at = coalesce(anonymized_at, now())
    where id = p_customer;
+  -- Bu kayda birleştirilmiş eski kopyalar da (merge öncesi sürümden kalmış olabilir)
+  update public.customers set full_name = 'Anonim müşteri', phone = null, email = null, notes = null, area = null,
+    preferred_contact = null, anonymized_at = coalesce(anonymized_at, now())
+   where merged_into = p_customer;
   delete from public.customer_contacts where customer_id = p_customer;
   delete from public.customer_tag_links where customer_id = p_customer;
   update public.leads set message = null, details = '{}'::jsonb, desired_location = null, ip_hash = null, user_agent = null
@@ -982,6 +1044,8 @@ begin
   select coalesce(array_agg(c.id::text), '{}') into v_cols from public.collections c where c.customer_id = p_customer;
   update public.collections set revoked_at = coalesce(revoked_at, now()), message = null, title = 'Anonimleştirilmiş seçki'
    where customer_id = p_customer;
+  update public.collection_items set note = null
+   where collection_id in (select c.id from public.collections c where c.customer_id = p_customer);
   -- Denetim kaydında seçki başlığı kişiyi tanıtabilir: etiket temizlenir (kayıt ve işlem türü kalır)
   update public.audit_logs set target_label = null where target_type = 'collection' and target_id = any (v_cols);
 end;
@@ -1000,7 +1064,9 @@ begin
   select coalesce(array_agg(c.id::text), '{}') into v_cols from public.collections c where c.customer_id = p_customer;
   delete from public.collections where customer_id = p_customer;
   update public.audit_logs set target_label = null where target_type = 'collection' and target_id = any (v_cols);
-  -- Talepler, etkinlikler, randevular, ek iletişim ve etiket bağlantıları yabancı anahtarla (cascade) silinir
+  -- Talepler, etkinlikler, randevular, ek iletişim ve etiket bağlantıları yabancı anahtarla (cascade) silinir;
+  -- bu kayda birleştirilmiş eski kopyalar da silinir
+  delete from public.customers where merged_into = p_customer;
   delete from public.customers where id = p_customer;
 end;
 $$;

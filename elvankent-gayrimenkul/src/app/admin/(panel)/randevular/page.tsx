@@ -36,14 +36,14 @@ export default async function AppointmentsPage({ searchParams }: PageProps<'/adm
   const requested = firstParam((await searchParams).gorunum);
   const view = VIEWS.some((v) => v.value === requested) ? (requested as (typeof VIEWS)[number]['value']) : 'upcoming';
   const canManage = ctx.can('appointments.manage');
-  const [rows, members, picker] = await Promise.all([
+  const [rows, members, crmMode, picker] = await Promise.all([
     listAppointments(ctx, view),
     getMembers(ctx),
+    getCrmMode(ctx),
     canManage ? getPickerOptions(ctx) : Promise.resolve({ customers: [], properties: [] }),
   ]);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   // P2-A: atama yetkisi yoksa ('own'/'own_pool' danışmanı) yeni kayıt yalnız kendisine atanabilir
-  const crmMode = await getCrmMode(ctx);
   const assignable = crmMode.canAssign ? members : members.filter((m) => m.id === ctx.user.id);
   const groups = new Map<string, typeof rows>();
   for (const r of rows) {

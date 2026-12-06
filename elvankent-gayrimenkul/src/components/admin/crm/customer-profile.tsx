@@ -70,14 +70,17 @@ export function CustomerProfileForm({
         const fd = new FormData(e.currentTarget);
         const s = (k: string) => String(fd.get(k) ?? '');
         setPending(true);
-        const res = await updateCustomerProfile(id, {
-          lifecycle_stage: s('lifecycle_stage') as LifecycleStage,
-          customer_type: (s('customer_type') || null) as CustomerType | null,
-          preferred_contact: (s('preferred_contact') || null) as ContactKind | null,
-          area: s('area'),
-        });
-        setPending(false);
-        await report(res, refresh);
+        try {
+          const res = await updateCustomerProfile(id, {
+            lifecycle_stage: s('lifecycle_stage') as LifecycleStage,
+            customer_type: (s('customer_type') || null) as CustomerType | null,
+            preferred_contact: (s('preferred_contact') || null) as ContactKind | null,
+            area: s('area'),
+          });
+          await report(res, refresh);
+        } finally {
+          setPending(false);
+        }
       }}
     >
       <Field label="Yaşam döngüsü" htmlFor={`${uid}-stage`}>
@@ -259,7 +262,7 @@ export function CustomerTags({
             {canEdit && (
               <button
                 type="button"
-                className="ml-0.5 inline-flex size-7 items-center justify-center rounded-full hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                className="ml-0.5 inline-flex size-8 items-center justify-center rounded-full pointer-coarse:size-11 hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                 aria-label={`${t.name} etiketini kaldır`}
                 onClick={async () => void (await report(await removeCustomerTag(customerId, t.id), refresh))}
               >

@@ -20,6 +20,8 @@
  *   CM-12  kiracılar arası: başka ofisin kaydı görülemez, üstlenilemez, devredilemez, anonimleştirilemez; yabancı etiket bağlanamaz
  *   CM-13  'all': danışman sahibiyle aynı sayıyı görür (mevcut davranış birebir)
  *   CM-14  yedekten geri yükleme: privacy_reapply_erasures defteri yeniden uygular (anonimleştirme ve kalıcı silme)
+ *   CM-16  ECC bulguları (regresyon): istemci anonymized_at / merged_into yazamaz; kapanmış talep müşteriyi göstermez; birleşen kopyada
+ *          kişisel veri kalmaz; seçki kalemi notu anonimleştirilir; havuz talebi üstlenilince silinmiş müşteri atanmaz
  *   CM-15  paket koruması: crm.customers ofis hakkıyla kapatılınca yeni ek iletişim / etiket reddedilir (doğrudan API)
  *
  * CM uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
@@ -49,6 +51,7 @@ const at = (days) => new Date(Date.now() + days * DAY).toISOString();
 const users = [];
 const orgs = [];
 let prev;
+let taxonomy;
 let n = 0;
 let phoneSeq = 100;
 
@@ -122,6 +125,11 @@ before(async () => {
   }
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single()).data;
   await settings({ enforce_feature_matrix: false, restricted_edit_lock: false, enforce_subscription_policy: false });
+  const type = await anon.from('property_types').select('id').eq('slug', 'daire').single();
+  assert.ifError(type.error);
+  const district = await anon.from('districts').select('id, city_id').limit(1).single();
+  assert.ifError(district.error);
+  taxonomy = { typeId: type.data.id, districtId: district.data.id, cityId: district.data.city_id };
 });
 
 after(async () => {
@@ -562,5 +570,56 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
     } finally {
       await settings({ enforce_feature_matrix: false });
     }
+  });
+});
+
+describe('CM-16 ECC bulguları (regresyon)', () => {
+  test('CM-16 sistem sütunları, kapanmış talep, birleşen kopya, seçki kalemi notu', async (t) => {
+    if (skip) return t.skip(skip);
+    const f = await ownFixture('ecc');
+    const { o } = f;
+    const A = o.u.a.client;
+    // H1: istemci (danışman ve sahip) anonymized_at / merged_into yazamaz — silme "zaten anonim" sanılıp atlanamaz
+    for (const c of [A, o.u.owner.client]) {
+      assert.ok(rejectedWith(await c.from('customers').update({ anonymized_at: new Date().toISOString() }).eq('id', f.cA.id).select('id'), 'forbidden'));
+      assert.ok(rejectedWith(await c.from('customers').update({ merged_into: f.cB.id }).eq('id', f.cA.id).select('id'), 'forbidden'));
+    }
+    assert.ok(rejectedWith(await A.from('customers').insert({ organization_id: o.id, full_name: 'Sahte anonim', phone: phone(), anonymized_at: new Date().toISOString() }).select('id'), 'forbidden'));
+    const an = await o.u.owner.client.rpc('crm_anonymize_customer', { p_customer: f.cA.id });
+    assert.equal(an.data.status, 'anonymized', 'anonimleştirme gerçekten çalıştı');
+    // M2: kapanmış talep ve tamamlanmış randevu müşteriyi göstermez (devirden sonra eski danışman erişemez)
+    const cX = await customer(o.id, 'Deneme Geçmiş', { assigned_to: o.u.b.id });
+    const lX = await lead(o.id, cX.id, o.u.a.id);
+    assert.equal(await sees(A, 'customers', cX.id), true, 'açık talep: görünür');
+    assert.ifError((await service.from('leads').update({ status: 'closed' }).eq('id', lX)).error);
+    assert.equal(await sees(A, 'customers', cX.id), false, 'kapanmış talep: müşteri görünmez');
+    assert.equal(await sees(A, 'leads', lX), true, 'kendi geçmiş talebini görür');
+    const tr = await o.u.owner.client.rpc('crm_transfer_ownership', { p_org: o.id, p_from: o.u.a.id, p_to: o.u.b.id });
+    assert.ifError(tr.error);
+    assert.equal(await sees(A, 'leads', lX), false, 'varsayılan devir kapanmış talebi de taşır');
+    // H (birleştirme): kopyada kişisel veri kalmaz
+    const keep = await customer(o.id, 'Deneme Tutulan', { email: `tut-${RUN}@example.test` });
+    const dup = await customer(o.id, `Deneme Kopya ${RUN}`, { email: `tut-${RUN}@example.test`, notes: `Kopya notu ${RUN}` });
+    assert.ifError((await o.u.owner.client.rpc('crm_merge_customers', { p_keep: keep.id, p_merge: dup.id })).error);
+    const gone = await service.from('customers').select('full_name, phone, email, notes, anonymized_at, merged_into').eq('id', dup.id).single();
+    assert.equal(gone.data.full_name, 'Birleştirilen kayıt');
+    assert.equal(gone.data.phone, null);
+    assert.equal(gone.data.email, null);
+    assert.equal(gone.data.notes, null);
+    assert.equal(gone.data.merged_into, keep.id);
+    assert.match((await service.from('customers').select('notes').eq('id', keep.id).single()).data.notes, new RegExp(`Kopya notu ${RUN}`), 'not tutulan kayda taşındı');
+    // Kalıcı silme birleşen kopyayı da siler
+    assert.ifError((await o.u.owner.client.rpc('crm_purge_customer', { p_customer: keep.id, p_confirm: 'KALICI SIL' })).error);
+    assert.equal((await service.from('customers').select('id').eq('id', dup.id)).data.length, 0, 'birleşen kopya da silindi');
+    // H3: seçki kalemi notu anonimleştirilir
+    const prop = await service.from('properties').insert({ organization_id: o.id, title: 'Deneme ilan', listing_type: 'sale', property_type_id: taxonomy.typeId, category: 'konut', city_id: taxonomy.cityId, district_id: taxonomy.districtId, slug: '', reference_no: '', status: 'draft' }).select('id').single();
+    assert.ifError(prop.error);
+    const col = await service.from('collections').insert({ organization_id: o.id, customer_id: f.cB.id, title: 'Not seçkisi', token: token() }).select('id').single();
+    assert.ifError((await service.from('collection_items').insert({ collection_id: col.data.id, organization_id: o.id, property_id: prop.data.id, note: `Kalem notu ${RUN}` })).error);
+    assert.ifError((await o.u.owner.client.rpc('crm_anonymize_customer', { p_customer: f.cB.id })).error);
+    const item = await service.from('collection_items').select('note').eq('collection_id', col.data.id).single();
+    assert.equal(item.data.note, null);
+    // L9: görünürlük ayar fonksiyonu istemciye kapalı (ayar yalnız kendi ofisinin satırından okunur)
+    assert.ok(rejectedWith(await A.rpc('crm_agent_scope', { p_org: o.id }), 'permission|42501|PGRST202'));
   });
 });

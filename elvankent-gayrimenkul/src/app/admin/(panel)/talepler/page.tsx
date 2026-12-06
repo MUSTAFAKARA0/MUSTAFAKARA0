@@ -30,15 +30,15 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
   const q = firstParam(sp.q);
   const customerId = firstParam(sp.musteri);
 
-  const [{ rows, pageCount }, counts, members, picker] = await Promise.all([
+  const [{ rows, pageCount }, counts, members, crmMode, picker] = await Promise.all([
     listLeads(ctx, { status, source, assigned, q, page, deleted, customerId }),
     leadStatusCounts(ctx),
     getMembers(ctx),
+    getCrmMode(ctx),
     ctx.can('leads.create') ? getPickerOptions(ctx) : Promise.resolve({ customers: [], properties: [] }),
   ]);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   // P2-A: atama yetkisi yoksa ('own'/'own_pool' danışmanı) yeni kayıt yalnız kendisine atanabilir
-  const crmMode = await getCrmMode(ctx);
   const assignable = crmMode.canAssign ? members : members.filter((m) => m.id === ctx.user.id);
 
   const hrefWith = (changes: Record<string, string | null>) => {
