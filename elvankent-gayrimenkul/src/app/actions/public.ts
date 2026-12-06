@@ -137,6 +137,10 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
         values,
       };
     }
+    if (error.message === 'subscription_restricted' || error.message === 'plan_feature_crm') {
+      // Site önbelleği (≤5 dk) eski durumu gösterirken veritabanı formu kapattıysa
+      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+    }
     if (error.message === 'invalid_appointment_time') {
       return {
         status: 'error',

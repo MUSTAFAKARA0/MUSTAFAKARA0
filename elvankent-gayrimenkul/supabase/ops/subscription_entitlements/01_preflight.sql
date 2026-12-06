@@ -34,12 +34,16 @@ select sira, kontrol, deger, durum from (
                 and to_regtype('public.currency_code') is not null
               then 'TAMAM' else 'DUR: gerekli nesne yok' end
   union all
+  select 8, 'Ön koşul: J (tenant_hardening) ve C (media_storage_slots) canlıda',
+         (exists (select 1 from pg_trigger where tgname = 'leads_assignee_guard' and not tgisinternal) and to_regprocedure('public.media_storage_slot_guard()') is not null)::text,
+         case when exists (select 1 from pg_trigger where tgname = 'leads_assignee_guard' and not tgisinternal) and to_regprocedure('public.media_storage_slot_guard()') is not null then 'TAMAM' else 'DUR: önce J ve C runbook''ları (kısıtlı ofisin medya yüklemesi C ile kapanır)' end
+  union all
   select 5, 'L uygulanmış mı — subscription_payment_events  [KAYDET]', (to_regclass('public.subscription_payment_events') is not null)::text,
          case when to_regclass('public.subscription_payment_events') is not null then 'BİLGİ: zaten var; 03 yeniden kurar (zararsız)' else 'TAMAM (henüz yok; 05 sonrası da yok olmalı)' end
   union all
   select 6, 'active_org_ids() gövde özeti (md5)  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()')), 'yok'),
          case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()')) = '28d0e3a4392d74abd9bfb3c2c4f195d7' then 'TAMAM (M/20260926000002 tanımı)'
-              when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()')) = '54f2271c7b4e9018c8b47b3e3964374a' then 'BİLGİ: L tanımı zaten uygulanmış'
+              when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()')) = 'fdc36fe7bd0aafe8409cce21d6cff54b' then 'BİLGİ: L tanımı zaten uygulanmış'
               when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()')) is null then 'DUR: active_org_ids() yok'
               else 'UYARI: beklenmeyen tanım — 03 bunu L tanımıyla değiştirir; 05 M/20260926000002 tanımına döner' end
   union all

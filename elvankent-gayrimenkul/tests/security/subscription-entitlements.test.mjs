@@ -12,6 +12,9 @@
  *   SE-06  paket özelliği: CRM'siz planda seçki ve randevu reddedilir; herkese açık talep (müşteri + talep) kabul edilir
  *   SE-07  ödeme olayları: başarılı ödeme hakları geri getirir; aynı olay iki kez gelirse bir kez uzar; eşzamanlı aynı olay tek
  *          uygulanır; başarısız ödeme ödenmiş dönem bitmeden hakları kesmez; bekleyen/iptal yalnız kaydedilir
+ *   SE-09  inceleme bulguları: çöp kutusundan geri yükleme engellenir; askıdaki ofisin seçki bağlantısı açılmaz; ödeme dönem
+ *          sonu en çok 400 gün; süresiz aktifte başarısız olay gecikme başlatmaz; süresi bitmiş satır ileri tarihle tam hak almaz;
+ *          ek süre ≥ askı günü ayarı reddedilir
  *   SE-08  yetki: aşama yalnız üyeye ve süper admine; iç fonksiyon istemciye kapalı; ödeme kaydı yalnız service_role/süper admin;
  *          ödeme olayları yalnız ayar yetkilisine görünür
  *
@@ -296,5 +299,43 @@ describe('SE abonelik ve paket hakları', () => {
     assert.equal(((await a.owner.client.from('subscription_payment_events').select('id').eq('organization_id', b.id)).data ?? []).length, 0);
     assert.equal(((await anon.from('subscription_payment_events').select('id')).data ?? []).length, 0);
     assert.ok((await b.owner.client.from('subscription_payment_events').insert({ organization_id: b.id, provider: 'test', provider_event_id: `${RUN}-ins`, status: 'succeeded' })).error);
+  });
+
+  test('SE-09 geri yükleme, seçki bağlantısı, dönem sonu sınırı, süresiz aktif, ileri tarihli süresi bitmiş, gün ayarı', async (t) => {
+    if (skip) return t.skip(skip);
+    await setFlag(false);
+    const org = await makeOrg('restore', { status: 'active', renewal_at: at(-12) });
+    const p = await org.owner.client.from('properties').insert(draft(org.id, 'Geri yükleme ilanı')).select('id').single();
+    assert.ifError(p.error);
+    const c = await service.from('customers').insert({ organization_id: org.id, full_name: 'Geri yükleme', phone: '05320000005' }).select('id').single();
+    assert.ifError(c.error);
+    const col = await service.from('collections').insert({ organization_id: org.id, title: 'Seçki', token: randomBytes(24).toString('hex') }).select('id, token').single();
+    assert.ifError(col.error);
+    const sus = await makeOrg('colsus', { status: 'trialing', trial_ends_at: at(-45) });
+    const susCol = await service.from('collections').insert({ organization_id: sus.id, title: 'Askı seçkisi', token: randomBytes(24).toString('hex') }).select('token').single();
+    assert.ifError(susCol.error);
+    const now = new Date().toISOString();
+    assert.ifError((await service.from('properties').update({ deleted_at: now }).eq('id', p.data.id)).error);
+    assert.ifError((await service.from('customers').update({ deleted_at: now }).eq('id', c.data.id)).error);
+    const legacy = await makeOrg('legacyfail', { status: 'active' });
+    const expFut = await makeOrg('expfuture', { status: 'expired', renewal_at: at(20) });
+    await setFlag(true);
+    // Çöp kutusundan geri yükleme = yeni kayıt
+    assert.ok(restricted(await org.owner.client.from('properties').update({ deleted_at: null }).eq('id', p.data.id)), 'ilan geri yüklendi');
+    assert.ok(restricted(await service.from('customers').update({ deleted_at: null }).eq('id', c.data.id)), 'müşteri geri yüklendi');
+    // Seçki bağlantısı: kısıtlıda açık, askıda kapalı
+    assert.equal((await anon.rpc('get_public_collection', { p_token: col.data.token })).data?.status, 'ok');
+    assert.equal((await anon.rpc('get_public_collection', { p_token: susCol.data.token })).data?.status, 'not_found');
+    // Ödeme dönem sonu üst sınırı
+    const far = await service.rpc('platform_record_payment_event', { p_org: org.id, p_provider: 'test', p_event_id: `${RUN}-far`, p_status: 'succeeded', p_period_end: at(500) });
+    assert.ok(far.error && /invalid_period_end/.test(far.error.message), 'dönem sonu sınırsız uzatıldı');
+    // Süresiz aktif (Elvankent benzeri) başarısız olayla gecikmeye düşmez
+    assert.equal((await service.rpc('platform_record_payment_event', { p_org: legacy.id, p_provider: 'test', p_event_id: `${RUN}-lf`, p_status: 'failed' })).data, 'recorded');
+    assert.deepEqual([(await core(legacy.id)).phase, (await core(legacy.id)).reason], ['full', 'active_open_ended']);
+    // Süresi bitmiş satır ileri tarihle tam hak almaz
+    assert.equal((await core(expFut.id)).phase, 'restricted');
+    // Ek süre askı gününden kısa olmalı
+    const bad = await service.from('platform_settings').update({ paid_grace_days: 40 }).eq('id', true);
+    assert.ok(bad.error, 'ek süre (40) askı gününü (30) aştı');
   });
 });

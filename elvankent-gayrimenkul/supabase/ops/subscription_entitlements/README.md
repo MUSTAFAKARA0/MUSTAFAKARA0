@@ -24,10 +24,15 @@ Süreler `platform_settings.paid_grace_days` (7) ve `site_suspend_after_days` (3
 
 | Konu | Durum |
 |---|---|
-| Bağımlılık | Yok |
+| Bağımlılık | J (tenant_hardening) ve C (media_storage_slots) canlıda olmalı (01 DUR verir). C olmadan kısıtlı ofis Storage'a dosya yükleyebilirdi |
 | Kod sırası | Serbest: uygulama fonksiyon yoksa eski davranışı sürdürür |
 | Mevcut veri | Değişmez; bayrak **kapalı** gelir (davranış aynı) |
 | Geri alma | `05_rollback.sql` (ödeme olayı kayıtları silinir; iş verisi değişmez) |
+
+**Bilinen sınırlar:** Herkese açık medya kovası adresle okunur (askıdaki ofisin daha önce paylaşılmış görsel adresleri açık kalır).
+Blog yazısı, sayfa, bölge sayfası ve yönlendirme kısıtlanmaz (onay listesinde yok). Ziyaretçi sitesi 5 dakikaya kadar önbellekten
+gelir: askı ve yenileme sitede en geç 5 dk içinde görünür (veritabanı her an doğru). L sonrası `tenant_hardening/04`'ün 4. satırı
+HATA gösterir (seçki fonksiyonu L ile güncellendi; doğrulama L/04 8. satırda).
 
 **Sıra:**
 1. Taze yedek → 01 (DUR yok) → 02 (sakla) → 03 → 04 (1–6 TAMAM; 1. satır "kapalı").

@@ -24,10 +24,17 @@
 -- birebir aynıdır (yalnız aşama hesaplanır ve panelde gösterilebilir). Sahip, 04'teki ofis aşama listesini görüp onaylayınca
 -- SQL Editor'de açar. Elvankent (active, dönem sonu yok) "tam hak"tır; kazanılmış hakları değişmez.
 --
+-- Ön koşul (canlıda var olmalı; 01 denetler): J (tenant_hardening, get_public_collection gövdesi) ve C (media_storage_slots:
+-- medya satırı olmadan Storage'a yükleme yuvası açılmaz → kısıtlı ofis medya yükleyemez). Herkese açık medya kovası adresle
+-- okunur: askıdaki ofisin daha önce paylaşılmış görsel adresleri açık kalır (kişisel veri değil; silme yok kuralı).
+-- Kısıtlamaya girmeyen içerik: blog yazısı, sayfa, bölge sayfası, yönlendirme (sahip listesinde yok).
+-- Ziyaretçi sitesi tarafı uygulamada 5 dakikaya kadar önbellekten gelir (veritabanı her an doğru).
+--
 -- Tekrar çalıştırılabilir. Mevcut veriyi değiştirmez.
 --
 -- GERİ DÖNÜŞ: (05_rollback.sql)
 --   active_org_ids(): M/20260926000002_v2_tenancy.sql tanımı yeniden uygulanır.
+--   get_public_collection(text): J (20261124000001_tenant_hardening.sql) gövdesi yeniden uygulanır.
 --   drop trigger if exists aa0_entitlement_guard on public.properties;  (aynı ad: organization_members, media_assets, leads,
 --     customers, appointments, collections, collection_items)
 --   drop function if exists public.platform_record_payment_event(uuid, text, text, public.payment_event_status, timestamptz, numeric, public.currency_code);
@@ -46,6 +53,14 @@ alter table public.platform_settings
   add column if not exists enforce_subscription_policy boolean not null default false,
   add column if not exists paid_grace_days smallint not null default 7 check (paid_grace_days between 0 and 60),
   add column if not exists site_suspend_after_days smallint not null default 30 check (site_suspend_after_days between 7 and 365);
+
+do $gun$
+begin
+  alter table public.platform_settings add constraint platform_settings_entitlement_days_check
+    check (paid_grace_days < site_suspend_after_days);
+exception when duplicate_object then null;
+end
+$gun$;
 
 comment on column public.platform_settings.enforce_subscription_policy is
   'P1-C: true iken abonelik aşaması (org_entitlement_core) yeni kayıtları, yayına almayı ve ziyaretçi sitesini sınırlar.';
@@ -155,6 +170,8 @@ begin
     if phase is null then
       if anchor is null then
         phase := 'restricted'; days_over := null;  -- geçersiz: sınırsız hak yok
+      elsif anchor > now() and v_sub.status = 'expired' then
+        phase := 'restricted'; days_over := 0;  -- süresi bitmiş satır ileri tarihle tam hak almaz
       elsif anchor > now() then
         phase := 'full'; days_over := 0;
       else
@@ -237,11 +254,17 @@ as $$
 declare
   e record;
 begin
-  select * into e from public.org_entitlement_core(new.organization_id);
-  if not e.enforced then
+  -- Bayrak kapalıyken aşama hesaplanmaz (maliyet yok, davranış aynı)
+  if not coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false) then
     return new;
   end if;
+  select * into e from public.org_entitlement_core(new.organization_id);
   if tg_op = 'UPDATE' then
+    -- Çöp kutusundan geri yükleme = yeni kayıt (ilan, müşteri, talep)
+    if (to_jsonb(old) ->> 'deleted_at') is not null and (to_jsonb(new) ->> 'deleted_at') is null and not e.can_write then
+      raise exception 'subscription_restricted' using errcode = 'P0001',
+        hint = 'Abonelik kısıtlı: silinmiş kayıt geri yüklenemez.';
+    end if;
     if tg_table_name = 'properties' then
       if new.status = 'published' and old.status is distinct from 'published' and not e.can_write then
         raise exception 'subscription_restricted' using errcode = 'P0001',
@@ -269,7 +292,7 @@ $$;
 revoke all on function public.entitlement_write_guard() from public, anon, authenticated;
 
 drop trigger if exists aa0_entitlement_guard on public.properties;
-create trigger aa0_entitlement_guard before insert or update of status on public.properties
+create trigger aa0_entitlement_guard before insert or update of status, deleted_at on public.properties
   for each row execute function public.entitlement_write_guard();
 drop trigger if exists aa0_entitlement_guard on public.organization_members;
 create trigger aa0_entitlement_guard before insert or update of status on public.organization_members
@@ -278,10 +301,10 @@ drop trigger if exists aa0_entitlement_guard on public.media_assets;
 create trigger aa0_entitlement_guard before insert on public.media_assets
   for each row execute function public.entitlement_write_guard();
 drop trigger if exists aa0_entitlement_guard on public.leads;
-create trigger aa0_entitlement_guard before insert on public.leads
+create trigger aa0_entitlement_guard before insert or update of deleted_at on public.leads
   for each row execute function public.entitlement_write_guard();
 drop trigger if exists aa0_entitlement_guard on public.customers;
-create trigger aa0_entitlement_guard before insert on public.customers
+create trigger aa0_entitlement_guard before insert or update of deleted_at on public.customers
   for each row execute function public.entitlement_write_guard();
 drop trigger if exists aa0_entitlement_guard on public.appointments;
 create trigger aa0_entitlement_guard before insert on public.appointments
@@ -303,8 +326,66 @@ set search_path = ''
 as $$
   select o.id from public.organizations o
    where o.status = 'active'
-     and (select e.site_open from public.org_entitlement_core(o.id) e);
+     and case
+           when coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false)
+             then coalesce((select e.site_open from public.org_entitlement_core(o.id) e), false)
+           else true
+         end;
 $$;
+
+-- Paylaşılan seçki bağlantısı (Akıllı Sunum): askıdaki ofisin seçkisi açılmaz (J gövdesi + abonelik koşulu)
+create or replace function public.get_public_collection(p_token text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_col public.collections;
+begin
+  if p_token is null or p_token !~ '^[A-Za-z0-9_-]{32,64}$' then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+
+  select c.* into v_col
+    from public.collections c
+    join public.organizations o on o.id = c.organization_id and o.status = 'active'
+   where c.token = p_token
+     and c.organization_id in (select public.active_org_ids());
+
+  if v_col.id is null then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if v_col.revoked_at is not null then
+    return jsonb_build_object('status', 'revoked', 'organization_id', v_col.organization_id);
+  end if;
+  if v_col.expires_at is not null and v_col.expires_at < now() then
+    return jsonb_build_object('status', 'expired', 'organization_id', v_col.organization_id);
+  end if;
+
+  update public.collections set view_count = view_count + 1, last_viewed_at = now() where id = v_col.id;
+
+  return jsonb_build_object(
+    'status', 'ok',
+    'organization_id', v_col.organization_id,
+    'title', v_col.title,
+    'message', v_col.message,
+    'created_at', v_col.created_at,
+    'expires_at', v_col.expires_at,
+    'items', coalesce((
+      select jsonb_agg(jsonb_build_object('property_id', i.property_id, 'note', i.note) order by i.sort_order, i.created_at)
+        from public.collection_items i
+        join public.properties p on p.id = i.property_id and p.organization_id = v_col.organization_id
+       where i.collection_id = v_col.id
+         and p.status in ('published', 'sold', 'rented') and p.deleted_at is null
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.get_public_collection(text) from public;
+grant execute on function public.get_public_collection(text) to anon, authenticated;
 
 -- Ödeme olayı: tekil (sağlayıcı, olay kimliği); aynı olay ikinci kez gelirse hiçbir şey değişmez ('duplicate').
 -- Yalnız 'succeeded' ve yeni dönem sonu mevcut dönemden ileri ise abonelik uzar (bir kez). 'failed' güncel aktif aboneliği
@@ -332,8 +413,8 @@ begin
   if not ((select auth.role()) = 'service_role' or (select public.is_super_admin())) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_status = 'succeeded' and (p_period_end is null or p_period_end <= now()) then
-    raise exception 'invalid_period_end' using errcode = 'P0001', hint = 'Başarılı ödemede gelecekteki dönem sonu zorunludur.';
+  if p_status = 'succeeded' and (p_period_end is null or p_period_end <= now() or p_period_end > now() + interval '400 days') then
+    raise exception 'invalid_period_end' using errcode = 'P0001', hint = 'Başarılı ödemede dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.';
   end if;
   if not exists (select 1 from public.organizations o where o.id = p_org) then
     raise exception 'not_found' using errcode = 'P0001';
@@ -378,7 +459,8 @@ begin
     if v_result in ('applied', 'renewed') then
       update public.subscription_payment_events set applied = true where id = v_event;
     end if;
-  elsif p_status = 'failed' and v_sub.id is not null and v_sub.status = 'active' then
+  elsif p_status = 'failed' and v_sub.id is not null and v_sub.status = 'active' and v_sub.renewal_at is not null then
+    -- Süresiz aktif (dönem sonu yok, ör. Elvankent) başarısız olayla gecikmeye düşmez: yalnız kaydedilir
     update public.subscriptions set status = 'past_due' where id = v_sub.id;
     v_result := 'past_due';
   end if;
