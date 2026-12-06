@@ -134,3 +134,45 @@ export async function reportError(input: ErrorReport): Promise<void> {
     console.error(JSON.stringify({ level: 'warn', source: 'monitoring', message: 'Hata raporu iletilemedi', target: targets[i][0], reason, env: siteEnv() }));
   });
 }
+
+export interface MonitoringTestResult {
+  target: 'sentry' | 'webhook';
+  status: 'ok' | 'not_configured' | 'failed';
+  /** Yalnız "HTTP 4xx/5xx", "DSN çözülemedi" ya da hata türü; adres ve anahtar asla */
+  detail?: string;
+}
+
+/**
+ * P1-D: hata bildiriminin canlıda gerçekten ulaştığını doğrular. Sahte (gerçek olmayan) bir olay, yapılandırılmış her hedefe
+ * doğrudan gönderilir (tekrar süzgeci atlanır) ve hedef başına sonuç döner. Kişisel veri içermez.
+ */
+export async function sendMonitoringTest(): Promise<MonitoringTestResult[]> {
+  const report: ErrorReport = {
+    kind: 'server',
+    name: 'KaraysMonitoringTest',
+    message: 'KARAYS izleme testi: platform yöneticisi tarafından gönderildi (gerçek hata değil)',
+    source: 'monitoring-test',
+    routePath: '/platform/ayarlar',
+  };
+  console.error(JSON.stringify({ level: 'error', source: 'monitoring-test', message: report.message, env: siteEnv() }));
+  const targets: [MonitoringTestResult['target'], string | undefined, (r: ErrorReport, v: string) => Promise<void>][] = [
+    ['sentry', process.env.SENTRY_DSN, toSentry],
+    ['webhook', process.env.ERROR_WEBHOOK_URL, toWebhook],
+  ];
+  const out: MonitoringTestResult[] = [];
+  for (const [target, value, send] of targets) {
+    if (!value) {
+      out.push({ target, status: 'not_configured' });
+      continue;
+    }
+    try {
+      await send(report, value);
+      out.push({ target, status: 'ok' });
+    } catch (e) {
+      const detail = e instanceof Error ? (/^(HTTP \d{3}|DSN çözülemedi)$/.test(e.message) ? e.message : e.name) : 'bilinmiyor';
+      out.push({ target, status: 'failed', detail });
+    }
+  }
+  return out;
+}
+
