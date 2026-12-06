@@ -66,7 +66,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const canLeads = ctx.can('leads.read');
   const canAnalytics = ctx.can('analytics.read');
-  const canAppointments = ctx.plan.features.crm && ctx.can('appointments.read');
+  const canAppointments = ctx.hasFeature('crm.appointments') && ctx.can('appointments.read');
 
   // Kurulum listesi yalnızca site ayarlarını yönetebilenlere (sahip / yönetici)
   const canSetup = ctx.can('settings.manage');

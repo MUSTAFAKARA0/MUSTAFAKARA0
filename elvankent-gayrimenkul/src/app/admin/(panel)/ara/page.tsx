@@ -108,7 +108,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
                   {customers.map((c) => (
                     <li key={c.id}>
                       <Link
-                        href={ctx.plan.features.crm ? `/admin/musteriler/${c.id}` : `/admin/talepler?musteri=${c.id}`}
+                        href={ctx.hasFeature('crm.customers') ? `/admin/musteriler/${c.id}` : `/admin/talepler?musteri=${c.id}`}
                         className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted/60 sm:px-6"
                       >
                         <span className="min-w-0 flex-1">

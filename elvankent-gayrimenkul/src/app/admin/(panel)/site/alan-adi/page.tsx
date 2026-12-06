@@ -26,7 +26,7 @@ export default async function Page() {
     listDomains({ userId: ctx.user.id, platform: false }, ctx.org.id),
     site.org.status === 'active' ? getTenant(site.org.slug) : Promise.resolve(null),
   ]);
-  const canAdd = ctx.plan.features.customDomain;
+  const canAdd = ctx.hasFeature('domain.custom');
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Panel title="Alan adları" description="Kendi alan adınızı bağlayın: önce sahipliği TXT kaydıyla doğrulayın, sonra alan adını KARAYS'a yönlendirin.">
