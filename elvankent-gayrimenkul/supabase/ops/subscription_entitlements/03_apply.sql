@@ -479,4 +479,6 @@ $kontrol$;
 
 commit;
 
-select 'enforce_subscription_policy' as alan, coalesce((select enforce_subscription_policy::text from public.platform_settings where id), 'satır yok') as deger;
+-- Sonuç: Supabase SQL Editor betiği çalıştırmadan önce tüm ifadeleri denetler; yeni sütun çalışma anında okunur
+select 'enforce_subscription_policy' as alan,
+       coalesce((select x.n from xmltable('/table/row' passing query_to_xml('select enforce_subscription_policy::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1), 'satır yok') as deger;
