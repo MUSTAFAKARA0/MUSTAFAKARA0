@@ -18,6 +18,9 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const dbUrl = process.env.DB_URL;
 const localDb = !!dbUrl && /@(127\.0\.0\.1|localhost):/.test(dbUrl);
+if (process.env.CI && (!url || !serviceKey || !localDb)) {
+  throw new Error('CI: PMF testleri için Supabase anahtarları ve yerel DB_URL gerekli (sessizce atlanmaz)');
+}
 test.skip(!url || !serviceKey || !localDb, 'Supabase anahtarları ve yerel DB_URL tanımlı değil');
 test.describe.configure({ mode: 'serial' });
 
@@ -65,8 +68,10 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  psql(`update public.platform_settings set require_platform_admin_mfa = ${previousFlag} where id`);
   for (const id of created) await service?.auth.admin.deleteUser(id);
+  // Geri yükleme başarısızsa sessiz kalmaz: sonraki süper admin akışları kod ekranına düşerdi
+  const restore = psql(`update public.platform_settings set require_platform_admin_mfa = ${previousFlag} where id`);
+  if (restore.status !== 0) throw new Error(`MFA bayrağı geri yüklenemedi (${previousFlag}): ${restore.stderr}`);
 });
 
 test('PMF-1 faktörsüz süper admin konsol yerine kurulum ekranına gider; kurulumla konsol açılır', async ({ page }) => {
@@ -90,6 +95,8 @@ test('PMF-1 faktörsüz süper admin konsol yerine kurulum ekranına gider; kuru
 
 test('PMF-2 yeniden girişte kod istenir; kodsuz konsol açılmaz, kodla açılır', async ({ page }) => {
   test.skip(!secret, 'PMF-1 kurulumu yapılmadı');
+  // Aynı 30 sn'lik dilimde kullanılmış kod tekrar kabul edilmez; freshTotp sonraki dilimi bekleyebilir (≤30 sn)
+  test.setTimeout(120_000);
   await passwordLogin(page, '/platform/giris', adminEmail);
   await expect(page).toHaveURL(/\/admin\/dogrulama/);
   await page.goto('/platform/organizasyonlar');

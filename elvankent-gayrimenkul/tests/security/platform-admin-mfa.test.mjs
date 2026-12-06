@@ -73,7 +73,7 @@ const isSuper = async (client) => {
   return r.data;
 };
 const flag = async () => (await service.from('platform_settings').select('require_platform_admin_mfa').eq('id', true).single()).data?.require_platform_admin_mfa;
-/** Platform yetkisi gerektiren, yan etkisi olmayan bir çağrı: başka kurumun kurulum durumunu okur */
+/** Platform yetkisi gerektiren çağrı: geçici test kurumu B'nin tasarım ailesi izinlerini boşaltır (yalnız test kurumu) */
 const platformCall = (client) => client.rpc('platform_set_org_design_families', { p_org: B, p_families: [] });
 const denied = (r) => Boolean(r.error) && /forbidden|42501|permission/i.test(`${r.error.code} ${r.error.message}`);
 const orgIds = async (client) => {
@@ -168,8 +168,11 @@ describe('PM platform yöneticisi MFA zorunluluğu', () => {
     assert.equal(await flag(), true, 'bayrak değişti');
     // Diğer alanlar süper admin tarafından değiştirilebilmeye devam eder (KARAY ayarları ekranı bozulmaz)
     const prev = (await service.from('platform_settings').select('tagline').eq('id', true).single()).data.tagline;
-    assert.ifError((await sa.client.from('platform_settings').update({ tagline: `pm-${RUN}` }).eq('id', true)).error);
-    assert.ifError((await service.from('platform_settings').update({ tagline: prev }).eq('id', true)).error);
+    try {
+      assert.ifError((await sa.client.from('platform_settings').update({ tagline: `pm-${RUN}` }).eq('id', true)).error);
+    } finally {
+      assert.ifError((await service.from('platform_settings').update({ tagline: prev }).eq('id', true)).error);
+    }
   });
 
   test('PM-05 ofis kullanıcıları etkilenmez: MFA\'sız sahip aal1 oturumla kendi kurumunu okur ve yazar', async (t) => {

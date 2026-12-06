@@ -229,6 +229,10 @@ export const platformAdminMfaRequired = cache(async (): Promise<boolean> => {
   const session = await getSessionUser();
   if (!session) return false;
   const res = await session.supabase.rpc('platform_admin_mfa_required');
+  // Beklenmeyen hata güvenli tarafta "zorunlu" sayılır; teşhis için kaydı düşülür (değer/sır içermez)
+  if (res.error && !['PGRST202', '42883'].includes(res.error.code ?? '')) {
+    console.error('platform_admin_mfa_required çağrısı başarısız; MFA zorunlu sayıldı', { code: res.error.code ?? 'yok' });
+  }
   return resolvePlatformMfaRequired(res, process.env.PLATFORM_ADMIN_MFA_REQUIRED);
 });
 

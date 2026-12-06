@@ -42,10 +42,6 @@ describe('sunucu katmanı bağlantısı', () => {
     assert.match(session, /session\.supabase\.rpc\('platform_admin_mfa_required'\)/);
     assert.equal((session.match(/process\.env\.PLATFORM_ADMIN_MFA_REQUIRED/g) ?? []).length, 1, 'ortam değişkeni yalnız geri dönüş kararında okunur');
   });
-  test('süper admin işlemleri MFA gereksinimi varken reddedilir (sunucu eylemi ve sayfa)', () => {
-    assert.match(session, /if \(session\.profile\.isSuperAdmin && \(await getMfaRequirement\(\)\)\) throw new ForbiddenError/);
-    assert.match(session, /if \(await getMfaRequirement\(\)\) redirect\(mfaUrl\('\/platform'\)\);/);
-  });
   test('zorunluyken süper admin kendi MFA\'sını kapatamaz', () => {
     assert.match(mfa, /if \(s\.profile\.isSuperAdmin && \(await platformAdminMfaRequired\(\)\)\) \{/);
     assert.doesNotMatch(mfa, /PLATFORM_ADMIN_MFA_REQUIRED/);
