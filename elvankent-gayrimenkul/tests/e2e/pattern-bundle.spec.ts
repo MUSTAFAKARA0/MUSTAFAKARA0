@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { PATTERN_REGISTRY } from '../../src/components/patterns/registry';
 import { INTERACTION_CSS } from '../../src/components/patterns/interaction/styles';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * BUNDLE REGRESYON TESTİ (D7 resmi testi): PRODUCTION BUILD → SERVE → GERÇEK SAYFA İSTEĞİ →
@@ -51,16 +52,11 @@ test.use({
 });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const letters = (n: number) => [...randomBytes(n)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
 const orgs: string[] = [];
 
 test.beforeAll(async () => {
   for (const s of SITES) {
-    // reference_prefix tekil ve rastgele (Q + 3 harf): nadir çakışmada (23505, CI #171) yeni harflerle yeniden dene
-    let org = await service!.from('organizations').insert({ slug: `pb${s.key}-${RUN}`, name: `E2E Desen ${s.key} ${RUN}`, reference_prefix: `Q${letters(3)}`, status: 'active' }).select('id').single();
-    for (let i = 0; i < 5 && org.error?.code === '23505' && /reference_prefix/.test(org.error.details ?? ''); i++) {
-      org = await service!.from('organizations').insert({ slug: `pb${s.key}-${RUN}`, name: `E2E Desen ${s.key} ${RUN}`, reference_prefix: `Q${letters(3)}`, status: 'active' }).select('id').single();
-    }
+    const org = await service!.from('organizations').insert({ slug: `pb${s.key}-${RUN}`, name: `E2E Desen ${s.key} ${RUN}`, reference_prefix: await freePrefix(service!, 'Q'), status: 'active' }).select('id').single();
     if (org.error) throw org.error;
     orgs.push(org.data.id);
     await service!.from('organization_settings').insert({ organization_id: org.data.id, display_name: `Desen Testi ${s.key}`, address_city: 'Ankara', service_area: 'Ankara' });

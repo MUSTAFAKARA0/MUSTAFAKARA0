@@ -29,6 +29,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -45,7 +46,6 @@ let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve
 
 const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Os-${randomBytes(8).toString('hex')}-7a`;
-const prefix = () => 'S' + Array.from(randomBytes(4), (b) => String.fromCharCode(65 + (b % 26))).join('');
 const users = [];
 const orgs = [];
 const U = {};
@@ -82,7 +82,7 @@ async function consoleOrg(label, owner) {
   const { data, error } = await U.admin.client.rpc('platform_create_organization', {
     p_slug: `ostest-${RUN}-${label}`,
     p_name: `Kurulum ${label} ${RUN}`,
-    p_prefix: prefix(),
+    p_prefix: await freePrefix(service, 'S'),
     p_plan: 'kurumsal',
     p_owner: owner.id,
   });
@@ -117,7 +117,7 @@ before(async () => {
   await member(O.A, U.agentA, 'agent');
   await member(O.A, U.viewerA, 'viewer');
   // Konsol dışı (service_role) açılan ofis: kurulum satırı yok
-  const d = await service.from('organizations').insert({ slug: `ostest-${RUN}-d`, name: `Kurulum d ${RUN}`, reference_prefix: prefix(), status: 'active' }).select('id').single();
+  const d = await service.from('organizations').insert({ slug: `ostest-${RUN}-d`, name: `Kurulum d ${RUN}`, reference_prefix: await freePrefix(service, 'S'), status: 'active' }).select('id').single();
   assert.ifError(d.error);
   O.D = d.data.id;
   orgs.push(O.D);

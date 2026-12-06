@@ -16,6 +16,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -30,7 +31,6 @@ const anon = missing ? null : createClient(url, anonKey, opts);
 let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve SUPABASE_SERVICE_ROLE_KEY tanımlı değil' : false;
 
 const RUN = randomBytes(3).toString('hex');
-const prefix = (first) => first + Array.from(randomBytes(4), (b) => String.fromCharCode(65 + (b % 26))).join('');
 const PASSWORD = `Tg-${randomBytes(8).toString('hex')}-7a`;
 const createdUsers = [];
 const createdOrgs = [];
@@ -50,7 +50,7 @@ async function makeUser(label) {
 async function makeOrg(label) {
   const org = await service
     .from('organizations')
-    .insert({ slug: `tgtest-${RUN}-${label}`, name: `Üyelik koruması ${label}`, reference_prefix: prefix('T'), status: 'active' })
+    .insert({ slug: `tgtest-${RUN}-${label}`, name: `Üyelik koruması ${label}`, reference_prefix: await freePrefix(service, 'T'), status: 'active' })
     .select('id')
     .single();
   assert.ifError(org.error);

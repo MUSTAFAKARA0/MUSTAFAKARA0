@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * Uygulama katmanında kiracı izolasyonu: A ofisinin sahibi, B ofisine ait
@@ -27,7 +28,7 @@ test.beforeAll(async () => {
   if (!service) return;
   const { data: org, error } = await service
     .from('organizations')
-    .insert({ slug: `e2eiso-${RUN}`, name: `E2E izolasyon ${RUN}`, reference_prefix: `Z${RUN.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' })
+    .insert({ slug: `e2eiso-${RUN}`, name: `E2E izolasyon ${RUN}`, reference_prefix: await freePrefix(service!, 'Z'), status: 'active' })
     .select('id')
     .single();
   if (error) throw error;

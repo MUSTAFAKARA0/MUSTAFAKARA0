@@ -5,6 +5,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PATTERN_REGISTRY } from '../../src/components/patterns/registry';
 import { compileManifest } from '../../src/site-factory/manifest';
 import { parseSiteConfig } from '../../src/site-config/schema';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * D7.3 TASARIM AİLELERİ uçtan uca (gerçek kiracılar, gerçek sayfa istekleri, production build).
@@ -64,7 +65,6 @@ test.use({
 });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const letters = (n: number) => [...randomBytes(n)].map((b) => String.fromCharCode(65 + (b % 26))).join('');
 // Ankara merkezinde örnek test konumları (gerçek ilan değil; test sonunda silinir)
 const SPOTS: [number, number, 'exact' | 'approximate'][] = [
   [39.9208, 32.8541, 'exact'],
@@ -85,7 +85,7 @@ test.beforeAll(async () => {
   if (pair.error || (pair.data?.length ?? 0) < 2) throw pair.error ?? new Error('İkinci ilçe yok');
   const districts = pair.data!;
   for (const [i, s] of SITES.entries()) {
-    const org = await service!.from('organizations').insert({ slug: `fam${i}-${RUN}`, name: `E2E Aile ${key(s.family)} ${RUN}`, reference_prefix: `F${letters(4)}`, status: 'active' }).select('id').single();
+    const org = await service!.from('organizations').insert({ slug: `fam${i}-${RUN}`, name: `E2E Aile ${key(s.family)} ${RUN}`, reference_prefix: await freePrefix(service!, 'F'), status: 'active' }).select('id').single();
     if (org.error) throw org.error;
     s.orgId = org.data.id;
     await service!.from('organization_settings').insert({ organization_id: s.orgId, display_name: `Aile Testi ${key(s.family)}`, address_city: 'Ankara', address_district: 'Çankaya', service_area: 'Ankara' });

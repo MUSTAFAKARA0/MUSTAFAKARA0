@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * PR-5 (UI-06/07) — ofis genel sitelerinde ortak bileşenlerin erişilebilirliği (production build, demo kiracı).
@@ -78,7 +79,7 @@ test.describe('sayfalama', () => {
   test.skip(!service || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yerel Supabase ve sunucu gerekir');
 
   test.beforeAll(async () => {
-    const org = await service!.from('organizations').insert({ slug: `osa-${RUN}`, name: `Sayfalama ${RUN}`, reference_prefix: `Q${[...randomBytes(3)].map((b) => String.fromCharCode(65 + (b % 26))).join('')}`, status: 'active' }).select('id').single();
+    const org = await service!.from('organizations').insert({ slug: `osa-${RUN}`, name: `Sayfalama ${RUN}`, reference_prefix: await freePrefix(service!, 'Q'), status: 'active' }).select('id').single();
     if (org.error) throw org.error;
     orgId = org.data.id;
     await service!.from('organization_settings').insert({ organization_id: orgId, display_name: `Sayfalama ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });

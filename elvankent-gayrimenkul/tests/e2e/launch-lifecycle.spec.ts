@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, request as httpRequest, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * FAZ 0 — Ticari yayın provası: yeni müşterinin KARAY'a girişinden yayındaki sitesine kadar TEK zincir
@@ -172,7 +173,7 @@ test('LC-1: KARAY yöneticisi yeni müşteri açar ve sahip davetini gönderir',
   await page.goto('/platform/organizasyonlar/yeni');
   await page.getByLabel('Organizasyon adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
-  await page.getByLabel('İlan no öneki').fill(`Y${String.fromCharCode(65 + (parseInt(RUN.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (parseInt(RUN.slice(2, 4), 16) % 26))}`);
+  await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'Y'));
   await page.getByLabel('Sahip adı soyadı').fill('Yayin Sahibi');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
   await page.locator('#co-plan').selectOption('kurumsal');

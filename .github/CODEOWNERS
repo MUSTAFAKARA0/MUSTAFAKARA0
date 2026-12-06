@@ -1,0 +1,4 @@
+# Yayın kapısı (P0): iş akışları ve kapı betiği yalnız sahibin incelemesiyle değişir.
+# Etkili olması için ruleset'te "Require review from Code Owners" açılmalıdır (bkz. P0 teslim raporu).
+/.github/                                   @MUSTAFAKARA0
+/elvankent-gayrimenkul/scripts/ci-gate.sh   @MUSTAFAKARA0

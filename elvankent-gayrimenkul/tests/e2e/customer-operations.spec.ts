@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * FAZ 1 — Müşteri operasyonları (gerçek uygulama + yerel veritabanı + sahte e-posta sunucusu).
@@ -110,7 +111,7 @@ test('CO-1: yeni müşteri listede "Dikkat"; arama ve filtre; detayda durum pane
   await page.goto('/platform/organizasyonlar/yeni');
   await page.getByLabel('Organizasyon adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
-  await page.getByLabel('İlan no öneki').fill(`M${String.fromCharCode(65 + (parseInt(RUN.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (parseInt(RUN.slice(2, 4), 16) % 26))}`);
+  await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'M'));
   await page.getByLabel('Sahip adı soyadı').fill('Musteri Sahibi');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
   // PILOT: sahip daveti açılışla birlikte kendiliğinden gider

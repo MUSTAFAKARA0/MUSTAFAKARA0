@@ -24,6 +24,7 @@ import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const execFileP = promisify(execFile);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -63,7 +64,6 @@ if (!skip) {
 }
 
 const RUN = randomBytes(3).toString('hex');
-const prefix = (first) => first + Array.from(randomBytes(4), (b) => String.fromCharCode(65 + (b % 26))).join('');
 const PASSWORD = `Sz-${randomBytes(8).toString('hex')}-7a`;
 const PLAN = `szplan_${RUN}`;
 const JPEG = 'image/jpeg';
@@ -77,7 +77,7 @@ let A;
 async function makeOrg(label) {
   const { data: org, error } = await service
     .from('organizations')
-    .insert({ slug: `sztest-${RUN}-${label}`, name: `Boyut ${label}`, reference_prefix: prefix('Z'), status: 'active' })
+    .insert({ slug: `sztest-${RUN}-${label}`, name: `Boyut ${label}`, reference_prefix: await freePrefix(service, 'Z'), status: 'active' })
     .select('id')
     .single();
   assert.ifError(error);

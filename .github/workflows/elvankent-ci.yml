@@ -7,9 +7,12 @@
 #                           izolasyonu) ve Playwright E2E testlerini çalıştırır.
 #                           Açmak için: Settings › Variables › ELVANKENT_CI_DB_TESTS = true
 #
-# Production'a geçişi engellemek: main (veya production) dalı için branch protection'da
-# "quality" (ve açıldıysa "database") işlerini "required status check" yapın; Vercel'de
-# production dağıtımını yalnızca bu korumalı daldan yapın (docs/DEPLOYMENT_RUNBOOK.md).
+# Yayın kapısı (P0, 06.12.2026): production dalının ruleset'inde ZORUNLU denetim yalnız "ci-gate" işidir.
+# ci-gate her koşuda (always) çalışır ve scripts/ci-gate.sh ile quality, database ve database-legacy-schema
+# sonuçlarını birleştirir: uygulama değiştiyse üçü de "success" olmalıdır; başarısız, iptal edilmiş ya da
+# beklenmedik biçimde atlanmış (ör. ELVANKENT_CI_DB_TESTS kapalı) iş kapıyı KIRMIZI yapar. Uygulama dosyası
+# değişmeyen PR'larda (changes işi) ağır işler atlanır ve kapı yine sonuç üretir; zorunlu denetim askıda kalmaz.
+# Vercel production dağıtımı yalnızca bu korumalı daldan yapılır (docs/DEPLOYMENT_RUNBOOK.md).
 #
 # Çalıştırıcı imajı sabittir: ubuntu-24.04. ubuntu-latest etiketi 19.10.2026'dan itibaren Ubuntu 26'ya
 # taşınıyor; iki iş de en son ubuntu-24.04 imajında doğrulandı. İmaj, CI'da doğrulanarak ayrı bir
@@ -21,11 +24,10 @@
 # Güncelleme: yeni sürümün SHA'sı `git ls-remote` ile alınır, CI'da yeşil görülür, ayrı commit'le değişir.
 name: elvankent-ci
 
+# Yol filtresi tetikleyicide DEĞİL changes işindedir: zorunlu "ci-gate" denetimi her PR'da sonuç üretmelidir
 on:
   push:
-    paths: ['elvankent-gayrimenkul/**', '.github/workflows/elvankent-ci.yml']
   pull_request:
-    paths: ['elvankent-gayrimenkul/**', '.github/workflows/elvankent-ci.yml']
   workflow_dispatch: {}
 
 permissions:
@@ -40,7 +42,44 @@ defaults:
     working-directory: elvankent-gayrimenkul
 
 jobs:
+  # Uygulama ya da CI dosyası değişti mi? Belirsizlikte (ilk push, elle başlatma, git hatası) her zaman "true": işler koşar
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Değişen dosyalar
+        id: diff
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          app=true
+          case "$EVENT" in
+            pull_request) range="$PR_BASE...$PR_HEAD" ;;
+            push) if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then range="$BEFORE..$SHA"; else range=""; fi ;;
+            *) range="" ;;
+          esac
+          if [ -n "$range" ] && files=$(git diff --name-only "$range"); then
+            # Uygulama, tüm .github/ (iş akışları, CODEOWNERS) ve kökteki dosyalar (package.json, vercel.json ...) "değişti" sayılır
+            if printf '%s\n' "$files" | grep -qE '^(elvankent-gayrimenkul/|\.github/|[^/]+$)'; then app=true; else app=false; fi
+            # Dosya adları günlüğe basılmaz (::komut enjeksiyonu yok); yalnız sayı
+            echo "Değişen dosya sayısı: $(printf '%s\n' "$files" | grep -c .)"
+          fi
+          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+
   quality:
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -320,3 +359,23 @@ jobs:
             elvankent-gayrimenkul/test-results
             /tmp/next.log
           retention-days: 7
+
+  # Tek zorunlu denetim: ruleset'te "ci-gate" seçilir. always(): bağımlı işler düşse, iptal edilse ya da atlansa da sonuç üretir
+  ci-gate:
+    if: ${{ always() }}
+    needs: [changes, quality, database, database-legacy-schema]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: elvankent-gayrimenkul/scripts
+          persist-credentials: false
+      - name: Zorunlu işlerin sonucu
+        env:
+          APP: ${{ needs.changes.outputs.app }}
+          R_CHANGES: ${{ needs.changes.result }}
+          R_QUALITY: ${{ needs.quality.result }}
+          R_DATABASE: ${{ needs.database.result }}
+          R_LEGACY: ${{ needs.database-legacy-schema.result }}
+        run: bash scripts/ci-gate.sh

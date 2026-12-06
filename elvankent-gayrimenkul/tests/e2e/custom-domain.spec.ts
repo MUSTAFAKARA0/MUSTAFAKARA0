@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, request as httpRequest, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * P0.5 — Özel alan adı: gerçek uygulama + yerel veritabanı + sahte DNS (DoH) sunucusu.
@@ -68,7 +69,7 @@ function setRecord(name: string, type: 'TXT' | 'CNAME' | 'A', data: string) {
 }
 
 async function makeOrg(key: 'a' | 'b') {
-  const org = await service!.from('organizations').insert({ slug: `cd-${key}-${RUN}`, name: NAME[key], reference_prefix: `C${key.toUpperCase()}${String.fromCharCode(65 + (randomBytes(1)[0] % 26))}`, status: 'active' }).select('id').single();
+  const org = await service!.from('organizations').insert({ slug: `cd-${key}-${RUN}`, name: NAME[key], reference_prefix: await freePrefix(service!, 'C'), status: 'active' }).select('id').single();
   if (org.error) throw org.error;
   await service!.from('organization_settings').insert({ organization_id: org.data.id, display_name: NAME[key], address_city: 'Ankara' });
   await service!.from('subscriptions').insert({ organization_id: org.data.id, plan_id: 'kurumsal', status: 'active' });

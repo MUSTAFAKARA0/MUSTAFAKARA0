@@ -3,6 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * P0.2 — Marka ve site içeriği taslağı: gerçek bir kiracıda uçtan uca.
@@ -53,7 +54,7 @@ const service = url && serviceKey ? createClient(url, serviceKey, { auth: { pers
 const S: { a?: string; b?: string; users: { id: string; email: string; org: 'a' | 'b' }[] } = { users: [] };
 
 async function makeOrg(key: 'a' | 'b', host: string, name: string) {
-  const org = await service!.from('organizations').insert({ slug: `obr-${key}-${RUN}`, name, reference_prefix: `B${key.toUpperCase()}${RUN.slice(0, 1).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' }).select('id').single();
+  const org = await service!.from('organizations').insert({ slug: `obr-${key}-${RUN}`, name, reference_prefix: await freePrefix(service!, 'B'), status: 'active' }).select('id').single();
   if (org.error) throw org.error;
   const id = org.data.id;
   await service!.from('organization_settings').insert({ organization_id: id, display_name: name, phone: OLD_PHONE, address_city: 'Ankara', service_area: 'Ankara' });

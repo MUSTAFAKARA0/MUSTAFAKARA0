@@ -14,6 +14,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -29,7 +30,6 @@ let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve
 
 const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Pt-${randomBytes(8).toString('hex')}-7a`;
-const prefix = () => 'P' + Array.from(randomBytes(4), (b) => String.fromCharCode(65 + (b % 26))).join('');
 const users = [];
 const orgs = [];
 let admin;
@@ -48,7 +48,7 @@ async function makeUser(label) {
   return { id: data.user.id, client };
 }
 async function makeOrg(label, status) {
-  const org = await service.from('organizations').insert({ slug: `pttest-${RUN}-${label}`, name: `Pilot ${label}`, reference_prefix: prefix(), status: 'active' }).select('id').single();
+  const org = await service.from('organizations').insert({ slug: `pttest-${RUN}-${label}`, name: `Pilot ${label}`, reference_prefix: await freePrefix(service, 'P'), status: 'active' }).select('id').single();
   assert.ifError(org.error);
   orgs.push(org.data.id);
   assert.ifError((await service.from('subscriptions').insert({ organization_id: org.data.id, plan_id: 'kurumsal', status, trial_ends_at: status === 'trialing' ? days(14) : null })).error);

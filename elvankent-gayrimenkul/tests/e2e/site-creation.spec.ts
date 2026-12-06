@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * SITE-CREATION + PREVIEW (Aşama D4): "Yeni Site Oluştur → site tipi → tasarım → önizle → oluştur".
@@ -94,7 +95,7 @@ test('SC-01/02: sihirbaz → önizleme → oluştur; manifest kaydedilir, önizl
   await page.locator('#w-city').fill('Ankara');
   await page.getByLabel('Sahip adı soyadı').fill('Deneme Sahip');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
-  await page.getByLabel('İlan no öneki').fill(`Y${String.fromCharCode(65 + (parseInt(RUN.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (parseInt(RUN.slice(2, 4), 16) % 26))}`);
+  await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'Y'));
   await page.getByRole('button', { name: 'Devam' }).click();
 
   // 2 · Site tipi

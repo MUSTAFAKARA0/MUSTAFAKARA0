@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * GERÇEK ÖNİZLEME (D7.2): ANA SAYFA + ARAMA + İLAN DETAYI, kiracı sitesinin aynı bileşenleriyle.
@@ -42,7 +43,7 @@ const S: { orgs: string[]; users: { id: string; email: string }[] } = { orgs: []
 async function makeOrg(key: string, title: string, families: string[]) {
   const org = await service!
     .from('organizations')
-    .insert({ slug: `pv${key}-${RUN}`, name: `Önizleme ${key} ${RUN}`, reference_prefix: `V${key.toUpperCase()}${RUN.slice(0, 1).toUpperCase().replace(/[^A-Z]/g, 'Q')}`, status: 'active' })
+    .insert({ slug: `pv${key}-${RUN}`, name: `Önizleme ${key} ${RUN}`, reference_prefix: await freePrefix(service!, 'V'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

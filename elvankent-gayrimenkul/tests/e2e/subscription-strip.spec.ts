@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
  * KI-21 · ofis panelinde abonelik durum şeridi ve "verilerinizi indirin" bağlantısı (D-04 / D-05 metinleri).
@@ -52,7 +53,7 @@ async function setSubscription(status: string, fields: SubFields = {}) {
 test.beforeAll(async () => {
   const org = await service!
     .from('organizations')
-    .insert({ slug: `sub-${RUN}`, name: `Abonelik ${RUN}`, reference_prefix: `S${RUN.slice(0, 2).toUpperCase().replace(/[^A-Z]/g, 'Q')}Q`, status: 'active' })
+    .insert({ slug: `sub-${RUN}`, name: `Abonelik ${RUN}`, reference_prefix: await freePrefix(service!, 'S'), status: 'active' })
     .select('id')
     .single();
   if (org.error) throw org.error;

@@ -27,6 +27,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../../src/platform/auth/permissions.ts';
 import { freshTotp } from './totp.mjs';
+import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -62,10 +63,6 @@ function denied(res) {
   return res.data === null;
 }
 
-function letters(n) {
-  return Array.from(randomBytes(n), (b) => String.fromCharCode(65 + (b % 26))).join('');
-}
-
 async function makeUser(label) {
   const email = `rls-${RUN}-${label}@example.test`.toLowerCase();
   const { data, error } = await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: `RLS ${label}` } });
@@ -81,7 +78,7 @@ async function makeOrg(key) {
   const t = T[key];
   const { data: org, error } = await service
     .from('organizations')
-    .insert({ slug: `rlstest-${RUN}-${key.toLowerCase()}`, name: `RLS Test ${key}`, reference_prefix: `R${letters(3)}`, status: 'active' })
+    .insert({ slug: `rlstest-${RUN}-${key.toLowerCase()}`, name: `RLS Test ${key}`, reference_prefix: await freePrefix(service, 'R'), status: 'active' })
     .select('id, slug')
     .single();
   assert.ifError(error);
@@ -1285,7 +1282,7 @@ describe('P0.4: sahip daveti ve hesap aktivasyonu', { skip }, () => {
     const res = await platformAdmin.client.rpc('platform_create_organization', {
       p_slug: `rlstest-${RUN}-inv-${label}`,
       p_name: `RLS Davet ${label}`,
-      p_prefix: `I${letters(3)}`,
+      p_prefix: await freePrefix(service, 'I'),
       p_plan: 'baslangic',
       p_owner: data.user.id,
       p_invite_token_hash: sha(token),
@@ -1322,7 +1319,7 @@ describe('P0.4: sahip daveti ve hesap aktivasyonu', { skip }, () => {
     const member = await service.from('organization_members').select('role, status').eq('organization_id', x.orgId).eq('user_id', x.userId).single();
     assert.deepEqual(member.data, { role: 'owner', status: 'active' });
     // Ham token (64 hex olmayan) özet olarak kabul edilmez
-    const raw = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-raw`, p_name: 'Ham', p_prefix: `H${letters(3)}`, p_plan: 'baslangic', p_owner: x.userId, p_invite_token_hash: x.token });
+    const raw = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-raw`, p_name: 'Ham', p_prefix: await freePrefix(service, 'H'), p_plan: 'baslangic', p_owner: x.userId, p_invite_token_hash: x.token });
     if (raw.data) orgs.push(raw.data);
     assert.ok(raw.error, 'ham token kabul edildi');
   });
@@ -1416,9 +1413,9 @@ describe('P0.4: sahip daveti ve hesap aktivasyonu', { skip }, () => {
     assert.ifError((await service.auth.admin.updateUserById(b.userId, { ban_duration: '24h' })).error);
     assert.equal((await accept(b.token)).data[0].result, 'invalid');
     // Mevcut (etkin) hesap için davet oluşturulamaz; davetsiz eski yol aynen çalışır
-    const existing = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-ex`, p_name: 'Mevcut', p_prefix: `E${letters(3)}`, p_plan: 'baslangic', p_owner: outsider.id, p_invite_token_hash: sha(newToken()) });
+    const existing = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-ex`, p_name: 'Mevcut', p_prefix: await freePrefix(service, 'E'), p_plan: 'baslangic', p_owner: outsider.id, p_invite_token_hash: sha(newToken()) });
     assert.match(existing.error?.message ?? '', /account_active/);
-    const legacy = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-legacy`, p_name: 'Eski yol', p_prefix: `L${letters(3)}`, p_plan: 'baslangic', p_owner: outsider.id });
+    const legacy = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-legacy`, p_name: 'Eski yol', p_prefix: await freePrefix(service, 'L'), p_plan: 'baslangic', p_owner: outsider.id });
     assert.ifError(legacy.error);
     orgs.push(legacy.data);
     assert.equal((await row(legacy.data)).length, 0);
@@ -1487,7 +1484,7 @@ describe('P0.4: sahip daveti ve hesap aktivasyonu', { skip }, () => {
       const res = await owner.rpc(fn, args);
       assert.ok(res.error, `${fn}: ofis sahibi çağırabildi`);
     }
-    const create = await owner.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-no`, p_name: 'Yetkisiz', p_prefix: `N${letters(3)}`, p_plan: 'baslangic', p_owner: owner === null ? null : T.A.users.owner.id, p_invite_token_hash: sha(newToken()) });
+    const create = await owner.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-inv-no`, p_name: 'Yetkisiz', p_prefix: await freePrefix(service, 'N'), p_plan: 'baslangic', p_owner: owner === null ? null : T.A.users.owner.id, p_invite_token_hash: sha(newToken()) });
     assert.ok(create.error, 'ofis sahibi organizasyon + davet açtı');
     for (const client of [anon, owner, platformAdmin.client]) {
       for (const fn of ['invitation_lookup', 'invitation_accept']) {
@@ -1919,7 +1916,7 @@ describe('FAZ 1: müşteri operasyonları (ekip daveti, kurulum durumu, KARAY no
     const email = `rls-${RUN}-ops-owner@example.test`;
     const { data: u } = await service.auth.admin.createUser({ email, email_confirm: false });
     createdUsers.push(u.user.id);
-    const org = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-ops`, p_name: 'RLS Ops', p_prefix: `O${letters(3)}`, p_plan: 'baslangic', p_owner: u.user.id, p_invite_token_hash: hash() });
+    const org = await platformAdmin.client.rpc('platform_create_organization', { p_slug: `rlstest-${RUN}-ops`, p_name: 'RLS Ops', p_prefix: await freePrefix(service, 'O'), p_plan: 'baslangic', p_owner: u.user.id, p_invite_token_hash: hash() });
     assert.ifError(org.error);
     try {
       const row = (await platformAdmin.client.rpc('platform_customer_overview')).data.find((r) => r.organization_id === org.data);
