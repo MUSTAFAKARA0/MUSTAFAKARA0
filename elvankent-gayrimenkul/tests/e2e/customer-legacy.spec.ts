@@ -34,6 +34,8 @@ test('CML-01 CM yokken müşteri ekranları eski görünümle açılır', async 
   const first = page.locator('a[href^="/admin/musteriler/"]').first();
   if (await first.count()) {
     await first.click();
+    await expect(page.getByRole('navigation', { name: 'Müşteri bölümleri' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Müşteri bölümleri' }).getByRole('link', { name: 'Profil' }).click();
     await expect(page.getByRole('heading', { name: 'Bilgiler' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Profil' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Etiketler' })).toHaveCount(0);

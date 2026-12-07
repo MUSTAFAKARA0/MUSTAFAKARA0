@@ -14,6 +14,9 @@ import { formatDate, formatDateTime, formatListingPrice, formatNumber, formatPho
 import { one } from '@/lib/utils';
 import { getLeadDetail, getMembers, getPickerOptions } from '@/modules/crm/admin-queries';
 import { getCrmMode } from '@/modules/crm/customers';
+import { canMoveStages, getLeadStageHistory, getStages } from '@/modules/crm/pipeline';
+import { DealForm, LeadStageControl } from '@/components/admin/crm/lead-stage';
+import { LOST_REASON_LABELS, isLostReason, isPriority } from '@/modules/crm/constants';
 import { claimLead } from '@/app/actions/admin-customers';
 import {
   ACTIVITY_KIND_LABELS,
@@ -45,6 +48,24 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   const [detail, members, mode] = await Promise.all([getLeadDetail(ctx, id), getMembers(ctx), getCrmMode(ctx)]);
   if (!detail) notFound();
   const { lead, activities, appointments, otherLeads } = detail;
+  // P2-B: satış aşaması (SP uygulanmamışsa bölüm gösterilmez)
+  const pipeline = await getStages(ctx);
+  const [dealRes, history] = pipeline.available
+    ? await Promise.all([
+        ctx.supabase.from('leads').select('stage_id, version, outcome, lost_reason, lost_note, expected_value, priority').eq('id', lead.id).maybeSingle(),
+        getLeadStageHistory(ctx, lead.id),
+      ])
+    : [{ data: null }, []];
+  const deal = dealRes.data as {
+    stage_id: string | null;
+    version: number;
+    outcome: string | null;
+    lost_reason: string | null;
+    lost_note: string | null;
+    expected_value: number | null;
+    priority: string;
+  } | null;
+  const stageLabel = (id: string | null) => pipeline.stages.find((s) => s.id === id)?.name ?? (id ? 'Arşivlenmiş aşama' : '—');
   const customer = lead.customer;
   const canUpdate = ctx.can('leads.update') && !lead.deleted_at;
   // P2-A: 'own'/'own_pool' ofisinde danışman atamayı değiştiremez (veritabanı da reddeder); havuzdaki talebi üstlenir
@@ -178,15 +199,69 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
         </div>
 
         <div className="space-y-6">
+          {pipeline.available && deal && (
+            <Panel title="Satış">
+              <div className="space-y-5">
+                <LeadStageControl
+                  key={`${deal.stage_id ?? 'yok'}-${deal.version}`}
+                  leadId={lead.id}
+                  version={deal.version}
+                  stageId={deal.stage_id}
+                  stages={pipeline.stages.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    kind: s.kind,
+                  }))}
+                  customerName={customer?.full_name ?? 'Talep'}
+                  disabled={!canUpdate || !canMoveStages(ctx)}
+                />
+                {deal.outcome === 'lost' && isLostReason(deal.lost_reason) && (
+                  <p className="rounded-xl bg-danger-soft/60 px-3 py-2 text-[13px]">
+                    Kayıp nedeni: <strong>{LOST_REASON_LABELS[deal.lost_reason]}</strong>
+                    {deal.lost_note ? ` — ${deal.lost_note}` : ''}
+                  </p>
+                )}
+                <DealForm
+                  leadId={lead.id}
+                  expectedValue={deal.expected_value === null ? null : Number(deal.expected_value)}
+                  priority={isPriority(deal.priority) ? deal.priority : 'normal'}
+                  disabled={!canUpdate}
+                />
+                {history.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-[13px] font-bold">Aşama geçmişi</h3>
+                    <ol className="space-y-2 border-l-2 border-border pl-4">
+                      {history.map((h) => (
+                        <li key={h.id} className="text-[13px]">
+                          <span className="font-semibold">{stageLabel(h.toStageId)}</span>
+                          <span className="text-muted-foreground">
+                            {h.fromStageId ? ` ← ${stageLabel(h.fromStageId)}` : ''} · {formatDateTime(h.at)}
+                            {h.changedBy ? ` · ${memberName.get(h.changedBy) ?? 'Ekip üyesi'}` : ''}
+                            {h.lostReason ? ` · ${LOST_REASON_LABELS[h.lostReason]}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </Panel>
+          )}
           <Panel title="Takip">
             <div className="space-y-4">
               <AutoSaveSelect
+                key={lead.status}
                 label="Durum"
                 value={lead.status}
-                options={LEAD_STATUSES.map((s) => ({ value: s, label: LEAD_STATUS_LABELS[s] }))}
+                options={LEAD_STATUSES.map((s) => ({
+                  value: s,
+                  label: LEAD_STATUS_LABELS[s],
+                }))}
                 onSave={async (v) => {
                   'use server';
-                  return updateLead(lead.id, { status: v as (typeof LEAD_STATUSES)[number] });
+                  return updateLead(lead.id, {
+                    status: v as (typeof LEAD_STATUSES)[number],
+                  });
                 }}
                 disabled={!canUpdate}
               />
@@ -269,7 +344,9 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   {otherLeads.map((o) => (
                     <li key={o.id}>
                       <Link href={`/admin/talepler/${o.id}`} className="flex items-center justify-between gap-2 text-[13.5px] hover:underline">
-                        <span>{LEAD_SOURCE_LABELS[o.source]} · {formatRelativeDate(o.created_at)}</span>
+                        <span>
+                          {LEAD_SOURCE_LABELS[o.source]} · {formatRelativeDate(o.created_at)}
+                        </span>
                         <Badge variant={LEAD_STATUS_TONES[o.status]}>{LEAD_STATUS_LABELS[o.status]}</Badge>
                       </Link>
                     </li>
@@ -290,7 +367,11 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                     customers={picker.customers}
                     properties={picker.properties}
                     members={members}
-                    defaults={{ customerId: customer.id, propertyId: lead.property?.id ?? null, leadId: lead.id }}
+                    defaults={{
+                      customerId: customer.id,
+                      propertyId: lead.property?.id ?? null,
+                      leadId: lead.id,
+                    }}
                     triggerLabel="Ekle"
                   />
                 )
@@ -330,7 +411,11 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                 <ActionButton
                   variant="danger-ghost"
                   redirectTo="/admin/talepler"
-                  confirm={{ title: 'Talep silinsin mi?', description: 'Talep listeden kaldırılır; “Silinenler” sekmesinden geri yüklenebilir.', confirmLabel: 'Sil' }}
+                  confirm={{
+                    title: 'Talep silinsin mi?',
+                    description: 'Talep listeden kaldırılır; “Silinenler” sekmesinden geri yüklenebilir.',
+                    confirmLabel: 'Sil',
+                  }}
                   action={async () => {
                     'use server';
                     return setLeadDeleted(lead.id, true);

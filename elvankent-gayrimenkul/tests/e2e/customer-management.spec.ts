@@ -110,6 +110,12 @@ test('CMU-01 sahip: filtre, profil, etiket, ek iletişim, kopya birleştirme', a
 
   await page.goto(`/admin/musteriler/${S.ids.cA}`);
   await expect(page.getByRole('heading', { name: 'Deneme Ayşe Müşteri' })).toBeVisible();
+  // P2-B: sekmeli detay — özet açılır, kopya uyarısı Yönetim sekmesine götürür
+  await expect(page.getByRole('navigation', { name: 'Müşteri bölümleri' }).getByRole('link', { name: 'Özet' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Kopyaları incele' })).toBeVisible();
+  await shot(page, 'cm-ozet');
+  await page.getByRole('navigation', { name: 'Müşteri bölümleri' }).getByRole('link', { name: 'Profil' }).click();
+  await expect(page).toHaveURL(/sekme=profil/);
   await page.getByLabel('Yaşam döngüsü').selectOption('active');
   await page.getByLabel('Müşteri tipi').selectOption('buyer');
   await page.getByRole('button', { name: 'Profili kaydet' }).click();
@@ -127,6 +133,9 @@ test('CMU-01 sahip: filtre, profil, etiket, ek iletişim, kopya birleştirme', a
   await expect(page.getByText('İletişim bilgisi eklendi.')).toBeVisible();
   await expect(page.getByRole('link', { name: /0555 000 77 88/ })).toBeVisible();
 
+  await shot(page, 'cm-profil');
+  await page.getByRole('navigation', { name: 'Müşteri bölümleri' }).getByRole('link', { name: 'Yönetim' }).click();
+  await expect(page).toHaveURL(/sekme=yonetim/);
   const dup = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Olası kopya kayıtlar' }) });
   await expect(dup.getByText('Deneme Ayşe Kopya')).toBeVisible();
   await shot(page, 'cm-detay');
@@ -149,8 +158,10 @@ test('CMU-02 danışman: kendi kayıtları, başkasının kaydı 404, havuzdan �
   expect(res?.status()).toBe(404);
 
   await page.goto(`/admin/musteriler/${S.ids.cA}`);
-  await expect(page.getByText('Sorumlu danışman', { exact: true })).toHaveCount(0);
   await expect(page.getByText(/size atandığı için görüyorsunuz/)).toBeVisible();
+  await page.goto(`/admin/musteriler/${S.ids.cA}?sekme=profil`);
+  await expect(page.getByRole('heading', { name: 'Etiketler' })).toBeVisible();
+  await expect(page.getByText('Sorumlu danışman', { exact: true })).toHaveCount(0);
   await shot(page, 'cm-danisman-detay');
 
   await page.goto(`/admin/talepler/${S.ids.lP}`);
@@ -165,7 +176,7 @@ test('CMU-02 danışman: kendi kayıtları, başkasının kaydı 404, havuzdan �
 test('CMU-03 kişisel veri: indirme ve anonimleştirme', async ({ page }) => {
   test.skip(!S.available, 'CM uygulanmamış');
   await login(page, 'owner');
-  await page.goto(`/admin/musteriler/${S.ids.cP}`);
+  await page.goto(`/admin/musteriler/${S.ids.cP}?sekme=yonetim`);
   const download = await page.request.get(`/api/admin/musteriler/${S.ids.cP}/kisisel-veri`);
   expect(download.status()).toBe(200);
   expect(download.headers()['content-disposition']).toMatch(/attachment; filename="kisisel-veri-/);
@@ -206,14 +217,14 @@ test('CMU-05 mobil: liste ve müşteri detayında yatay taşma yok; düğmeler g
   test.skip(!S.available, 'CM uygulanmamış');
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, 'owner');
-  for (const [path, name] of [['/admin/musteriler', 'mobil-liste'], [`/admin/musteriler/${S.ids.cA}`, 'mobil-detay'], ['/admin/kullanicilar', 'mobil-devir']] as const) {
+  for (const [path, name] of [['/admin/musteriler', 'mobil-liste'], [`/admin/musteriler/${S.ids.cA}`, 'mobil-detay'], [`/admin/musteriler/${S.ids.cA}?sekme=profil`, 'mobil-profil'], [`/admin/musteriler/${S.ids.cA}?sekme=yonetim`, 'mobil-yonetim'], ['/admin/kullanicilar', 'mobil-devir']] as const) {
     await page.goto(path);
     await expect(page.locator('#admin-icerik')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${path} yatay taşma`).toBeLessThanOrEqual(0);
     await shot(page, name);
   }
-  await page.goto(`/admin/musteriler/${S.ids.cA}`);
+  await page.goto(`/admin/musteriler/${S.ids.cA}?sekme=profil`);
   for (const name of ['Profili kaydet', 'İletişim bilgisi ekle', 'Etiketi ekle']) {
     const box = await page.getByRole('button', { name }).boundingBox();
     expect(box && box.height >= 36, `${name} yüksekliği`).toBeTruthy();

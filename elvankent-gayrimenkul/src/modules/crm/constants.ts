@@ -144,3 +144,26 @@ export const isCustomerType = (v: unknown): v is CustomerType => typeof v === 's
 export const isAgentScope = (v: unknown): v is AgentScope => typeof v === 'string' && (AGENT_SCOPES as readonly string[]).includes(v);
 /** Kalıcı silme onay metni (veritabanı fonksiyonu ile aynı) */
 export const PURGE_CONFIRMATION = 'KALICI SIL';
+
+// -----------------------------------------------------------------------------
+// P2-B · Satış hattı (veritabanı kısıtlarıyla birebir: 20261215000001_sales_pipeline.sql)
+// -----------------------------------------------------------------------------
+export const LOST_REASONS = ['price', 'location', 'financing', 'competitor', 'not_responding', 'changed_mind', 'property_unavailable', 'other'] as const;
+export type LostReason = (typeof LOST_REASONS)[number];
+export const LOST_REASON_LABELS: Record<LostReason, string> = {
+  price: 'Fiyat / bütçe uymadı',
+  location: 'Konum uymadı',
+  financing: 'Kredi / finansman olmadı',
+  competitor: 'Başka ofisle çalıştı',
+  not_responding: 'Dönüş yapmıyor',
+  changed_mind: 'Vazgeçti',
+  property_unavailable: 'Portföy satıldı / kiralandı',
+  other: 'Diğer',
+};
+export const PRIORITIES = ['low', 'normal', 'high'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+export const PRIORITY_LABELS: Record<Priority, string> = { low: 'Düşük', normal: 'Normal', high: 'Yüksek' };
+export const STAGE_KINDS = ['open', 'won', 'lost'] as const;
+export type StageKind = (typeof STAGE_KINDS)[number];
+export const isLostReason = (v: unknown): v is LostReason => typeof v === 'string' && (LOST_REASONS as readonly string[]).includes(v);
+export const isPriority = (v: unknown): v is Priority => typeof v === 'string' && (PRIORITIES as readonly string[]).includes(v);

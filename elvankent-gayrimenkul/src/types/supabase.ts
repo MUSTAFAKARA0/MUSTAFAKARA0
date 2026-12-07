@@ -671,6 +671,84 @@ export type Database = {
           },
         ]
       }
+      pipeline_stages: {
+        Row: {
+          id: string
+          organization_id: string
+          system_key: string | null
+          name: string
+          kind: string
+          sort_order: number
+          archived_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          system_key?: string | null
+          name: string
+          kind?: string
+          sort_order?: number
+          archived_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          system_key?: string | null
+          name?: string
+          kind?: string
+          sort_order?: number
+          archived_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      lead_stage_events: {
+        Row: {
+          id: number
+          organization_id: string
+          lead_id: string
+          from_stage_id: string | null
+          to_stage_id: string | null
+          outcome: string | null
+          lost_reason: string | null
+          changed_by: string | null
+          request_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          organization_id: string
+          lead_id: string
+          from_stage_id?: string | null
+          to_stage_id?: string | null
+          outcome?: string | null
+          lost_reason?: string | null
+          changed_by?: string | null
+          request_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          organization_id?: string
+          lead_id?: string
+          from_stage_id?: string | null
+          to_stage_id?: string | null
+          outcome?: string | null
+          lost_reason?: string | null
+          changed_by?: string | null
+          request_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           id: string
@@ -695,6 +773,14 @@ export type Database = {
           created_at: string
           updated_at: string
           deleted_at: string | null
+          stage_id: string | null
+          stage_changed_at: string | null
+          outcome: string | null
+          lost_reason: string | null
+          lost_note: string | null
+          expected_value: number | null
+          priority: string
+          version: number
         }
         Insert: {
           id?: string
@@ -719,6 +805,14 @@ export type Database = {
           created_at?: string
           updated_at?: string
           deleted_at?: string | null
+          stage_id?: string | null
+          stage_changed_at?: string | null
+          outcome?: string | null
+          lost_reason?: string | null
+          lost_note?: string | null
+          expected_value?: number | null
+          priority?: string
+          version?: number
         }
         Update: {
           id?: string
@@ -743,6 +837,14 @@ export type Database = {
           created_at?: string
           updated_at?: string
           deleted_at?: string | null
+          stage_id?: string | null
+          stage_changed_at?: string | null
+          outcome?: string | null
+          lost_reason?: string | null
+          lost_note?: string | null
+          expected_value?: number | null
+          priority?: string
+          version?: number
         }
         Relationships: [
           {
@@ -2556,6 +2658,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crm_move_lead: {
+        Args: { p_lead: string; p_stage: string; p_version: number; p_request?: string | null; p_lost_reason?: string | null; p_lost_note?: string | null }
+        Returns: Json
+      }
+      crm_reorder_stages: {
+        Args: { p_org: string; p_ids: string[] }
+        Returns: undefined
+      }
+      crm_pipeline_summary: {
+        Args: { p_org: string; p_mine?: boolean }
+        Returns: Json
+      }
+      crm_customer_timeline: {
+        Args: { p_customer: string; p_limit?: number }
+        Returns: {
+          at: string
+          kind: string
+          lead_id: string | null
+          ref_id: string
+          title: string
+          detail: Json
+        }[]
+      }
       crm_agent_scope: {
         Args: { p_org: string }
         Returns: string

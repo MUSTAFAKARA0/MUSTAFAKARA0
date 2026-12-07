@@ -115,9 +115,11 @@ export const ALWAYS_LEGACY: readonly FeatureKey[] = ['crm.leads'];
  * Her anahtarın veritabanındaki "sahibi" (doğrudan API ile paket dışı kullanım nasıl engellenir). Birim testi (FU-07) her anahtarın
  * burada olduğunu ve `db_trigger` anahtarlarının pending migration'da tetikleyiciyle korunduğunu denetler.
  *   db_trigger    — aa1_feature_guard (yeni kayıt) tetikleyicisi
- *   db_rpc        — veritabanı fonksiyonu org_plan() eski sütununu denetler (06 ile matrise eşitlenir)
+ *   db_rpc        — veritabanı fonksiyonu paket hakkını denetler (domain.custom: org_plan() sütunu; crm.stages_custom:
+ *                   crm_stage_write_check → org_has_feature_core, P2-B)
+ *   read_only     — yalnız kurumun kendi verisini okur (RLS); yazma yolu yok ya da yazma başka bir anahtarın korumasıyla
+ *                   (crm.kanban / crm.timeline: görünüm; taşıma standart aşama işlemidir)
  *   all_plans     — her pakette var; ayrıca RLS + P1-C abonelik koruması (aa0)
- *   read_only     — yalnız kurumun kendi verisini okur (RLS); yazma yolu yok
  *   module_pending— modül henüz yok (P2-A…F / P3). Modülü getiren alt paket veritabanı korumasını EKLEMEK ZORUNDA (FU-07 bu
  *                   anahtar için tablo/RPC eklendiğinde 'db_trigger' ya da 'db_rpc' ister)
  *   marker        — paket hakkı değil, işaret (org.demo)
@@ -128,13 +130,13 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'crm.leads': 'all_plans',
   'crm.customers': 'all_plans',
   'crm.appointments': 'db_trigger',
-  'crm.stages_standard': 'module_pending',
+  'crm.stages_standard': 'all_plans',
   'crm.requests': 'module_pending',
   'crm.stats_basic': 'module_pending',
   'crm.collections': 'db_trigger',
-  'crm.kanban': 'module_pending',
-  'crm.stages_custom': 'module_pending',
-  'crm.timeline': 'module_pending',
+  'crm.kanban': 'read_only',
+  'crm.stages_custom': 'db_rpc',
+  'crm.timeline': 'read_only',
   'crm.tasks': 'module_pending',
   'crm.calendar_advanced': 'module_pending',
   'analytics.engagement': 'read_only',
