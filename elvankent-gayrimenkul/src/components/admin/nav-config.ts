@@ -7,6 +7,7 @@ export type AdminIconKey =
   | 'listings'
   | 'customers'
   | 'leads'
+  | 'pipeline'
   | 'appointments'
   | 'collections'
   | 'analytics'
@@ -69,6 +70,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     items: [
       { href: '/admin/musteriler', label: 'Müşteriler', icon: 'customers', permission: 'leads.read', feature: 'crm.customers' },
       { href: '/admin/talepler', label: 'Talepler', icon: 'leads', permission: 'leads.read' },
+      { href: '/admin/satis', label: 'Satış panosu', icon: 'pipeline', permission: 'leads.read', feature: 'crm.kanban', match: ['/admin/satis'] },
       { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm.appointments' },
       { href: '/admin/koleksiyonlar', label: 'Koleksiyonlar', icon: 'collections', permission: 'collections.manage', feature: 'crm.collections' },
       { href: '/admin/analitik', label: 'Favoriler / Etkileşimler', icon: 'analytics', permission: 'analytics.read', feature: 'analytics.engagement' },

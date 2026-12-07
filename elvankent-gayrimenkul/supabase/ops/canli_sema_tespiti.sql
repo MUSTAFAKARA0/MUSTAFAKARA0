@@ -70,7 +70,8 @@ with checks(sira, dosya, kosul) as (
   (46, 'pending/20261206000001_platform_admin_mfa.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'require_platform_admin_mfa')),
   (47, 'pending/20261207000001_subscription_entitlements.sql', to_regclass('public.subscription_payment_events') is not null),
   (48, 'pending/20261208000001_feature_matrix.sql', to_regclass('public.plan_features') is not null),
-  (49, 'pending/20261209000001_customer_management.sql', to_regclass('public.crm_settings') is not null)
+  (49, 'pending/20261209000001_customer_management.sql', to_regclass('public.crm_settings') is not null),
+  (50, 'pending/20261215000001_sales_pipeline.sql', to_regclass('public.pipeline_stages') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

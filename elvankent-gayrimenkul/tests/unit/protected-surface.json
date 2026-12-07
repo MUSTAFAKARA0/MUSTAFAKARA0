@@ -55,6 +55,15 @@
   "setPrimaryOfficeDomain",
   "verifyOfficeDomain"
  ],
+ "src/app/actions/admin-pipeline.ts": [
+  "MoveLeadInput",
+  "createStage",
+  "moveLead",
+  "renameStage",
+  "reorderStages",
+  "setStageArchived",
+  "updateDeal"
+ ],
  "src/app/actions/admin-properties.ts": [
   "BulkAction",
   "BulkResult",
@@ -349,18 +358,28 @@
   "LIFECYCLE_LABELS",
   "LIFECYCLE_STAGES",
   "LIFECYCLE_TONES",
+  "LOST_REASONS",
+  "LOST_REASON_LABELS",
   "LeadIntent",
   "LeadSource",
   "LeadStatus",
   "LifecycleStage",
+  "LostReason",
   "PREFERRED_CONTACTS",
   "PREFERRED_CONTACT_LABELS",
+  "PRIORITIES",
+  "PRIORITY_LABELS",
   "PURGE_CONFIRMATION",
   "PreferredContact",
+  "Priority",
+  "STAGE_KINDS",
+  "StageKind",
   "VALUATION_CONDITIONS",
   "isAgentScope",
   "isCustomerType",
-  "isLifecycleStage"
+  "isLifecycleStage",
+  "isLostReason",
+  "isPriority"
  ],
  "src/modules/crm/customers.ts": [
   "CrmMode",
@@ -375,6 +394,20 @@
   "getCustomerProfile",
   "listCustomersV2",
   "listTags"
+ ],
+ "src/modules/crm/pipeline.ts": [
+  "BOARD_CLOSED_DAYS",
+  "BOARD_OPEN_LIMIT",
+  "BoardCard",
+  "PipelineSummary",
+  "Stage",
+  "StageEvent",
+  "TimelineItem",
+  "getBoard",
+  "getCustomerTimeline",
+  "getLeadStageHistory",
+  "getPipelineSummary",
+  "getStages"
  ],
  "src/modules/crm/validation.ts": [
   "PublicLeadInput",

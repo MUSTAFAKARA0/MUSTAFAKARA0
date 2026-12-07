@@ -137,5 +137,14 @@ describe('FU merkezi özellik matrisi', () => {
     }
     assert.equal(FEATURE_ENFORCEMENT['domain.custom'], 'db_rpc');
     assert.match(read('supabase/migrations/20261009000001_custom_domains.sql'), /custom_domain_enabled from public\.org_plan\(p_org\)/, 'özel alan adı veritabanında paket denetimi');
+    // P2-B: özel satış aşamaları veritabanında paket denetimli (istemci yazımında tetikleyici → crm_stage_write_check)
+    assert.equal(FEATURE_ENFORCEMENT['crm.stages_custom'], 'db_rpc');
+    const sp = read('supabase/pending/20261215000001_sales_pipeline.sql');
+    assert.match(sp, /org_has_feature_core\(p_org, 'crm\.stages_custom'\)/, 'özel aşama paket denetimi');
+    assert.match(sp, /create trigger a1_pipeline_stage_guard before insert or update on public\.pipeline_stages/, 'her istemci yazımında');
+    // Görünüm anahtarları yazma yolu açmaz: Kanban taşıması standart aşama işlemidir (crm.stages_standard, tüm paketler)
+    for (const k of ['crm.kanban', 'crm.timeline']) assert.equal(FEATURE_ENFORCEMENT[k], 'read_only', k);
+    assert.ok(PLAN_FEATURE_MATRIX.baslangic.includes('crm.stages_standard'));
+    for (const k of ['crm.kanban', 'crm.stages_custom', 'crm.timeline']) assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes(k), `Başlangıç: ${k} yok`);
   });
 });

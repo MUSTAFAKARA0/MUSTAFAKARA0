@@ -75,6 +75,14 @@ const DB_MESSAGES: Record<string, string> = {
   district_city_mismatch: 'Seçilen ilçe bu ile ait değil.',
   neighborhood_district_mismatch: 'Seçilen mahalle bu ilçeye ait değil.',
   not_found: 'Kayıt bulunamadı.',
+  // P2-B · satış hattı
+  version_conflict: 'Talep siz açtıktan sonra değişti. Pano yenilendi; lütfen tekrar deneyin.',
+  lost_reason_required: 'Kaybedilen satış için bir neden seçin.',
+  stage_archived: 'Arşivlenmiş aşamaya taşınamaz.',
+  stage_in_use: 'Bu aşamada açık talep var. Önce talepleri başka aşamaya taşıyın.',
+  stage_required: 'Bu aşama arşivlenemez.',
+  invalid_stage_change: 'Aşama değişikliği geçersiz.',
+  plan_feature_missing: 'Bu özellik paketinizde bulunmuyor.',
   // P2-A · müşteri yönetimi
   assignment_forbidden: 'Atamayı yalnız ofis sahibi ya da yöneticisi değiştirebilir. Ortak havuzdaki talebi "Üstlen" ile alabilirsiniz.',
   already_claimed: 'Bu talep başka bir danışman tarafından üstlenildi.',
