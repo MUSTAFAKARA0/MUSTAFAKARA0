@@ -71,7 +71,8 @@ with checks(sira, dosya, kosul) as (
   (47, 'pending/20261207000001_subscription_entitlements.sql', to_regclass('public.subscription_payment_events') is not null),
   (48, 'pending/20261208000001_feature_matrix.sql', to_regclass('public.plan_features') is not null),
   (49, 'pending/20261209000001_customer_management.sql', to_regclass('public.crm_settings') is not null),
-  (50, 'pending/20261215000001_sales_pipeline.sql', to_regclass('public.pipeline_stages') is not null)
+  (50, 'pending/20261215000001_sales_pipeline.sql', to_regclass('public.pipeline_stages') is not null),
+  (51, 'pending/20261222000001_search_criteria.sql', to_regclass('public.search_criteria') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

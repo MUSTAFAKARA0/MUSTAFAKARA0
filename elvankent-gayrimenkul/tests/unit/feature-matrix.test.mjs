@@ -132,7 +132,8 @@ describe('FU merkezi özellik matrisi', () => {
   test('FU-07 her anahtarın veritabanı sahibi tanımlı', () => {
     assert.deepEqual(Object.keys(FEATURE_ENFORCEMENT).sort(), [...FEATURE_KEYS].sort());
     for (const [key, layer] of Object.entries(FEATURE_ENFORCEMENT)) {
-      if (layer === 'db_trigger') assert.match(pending, new RegExp(`execute function public\\.feature_write_guard\\('${key.replace('.', '\\.')}'\\)`), `${key}: aa1 tetikleyicisi`);
+      // P2-0 tohumundaki ya da modülü getiren alt paketteki (P2-D: search_criteria) aa1 tetikleyicisi
+      if (layer === 'db_trigger') assert.match(pending + read('supabase/pending/20261222000001_search_criteria.sql'), new RegExp(`execute function public\\.feature_write_guard\\('${key.replace('.', '\\.')}'\\)`), `${key}: aa1 tetikleyicisi`);
       if (layer === 'marker') assert.match(pending, new RegExp(`\\('${key.replace('.', '\\.')}', '[^']+', 'marker'\\)`), `${key}: işaret türü`);
     }
     assert.equal(FEATURE_ENFORCEMENT['domain.custom'], 'db_rpc');
@@ -146,5 +147,11 @@ describe('FU merkezi özellik matrisi', () => {
     for (const k of ['crm.kanban', 'crm.timeline']) assert.equal(FEATURE_ENFORCEMENT[k], 'read_only', k);
     assert.ok(PLAN_FEATURE_MATRIX.baslangic.includes('crm.stages_standard'));
     for (const k of ['crm.kanban', 'crm.stages_custom', 'crm.timeline']) assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes(k), `Başlangıç: ${k} yok`);
+    // P2-D: yapılandırılmış talep kriterleri üç pakette; yeni kriter veritabanında paket + abonelik denetimli
+    assert.equal(FEATURE_ENFORCEMENT['crm.requests'], 'db_trigger');
+    for (const plan of PLAN_IDS) assert.ok(PLAN_FEATURE_MATRIX[plan].includes('crm.requests'), `${plan}: crm.requests`);
+    const sc = read('supabase/pending/20261222000001_search_criteria.sql');
+    assert.match(sc, /create trigger aa0_entitlement_guard before insert on public\.search_criteria\n/, 'kriter abonelik denetimi');
+    assert.match(sc, /create trigger aa1_feature_guard before insert on public\.search_criteria\n\s+for each row execute function public\.feature_write_guard\('crm\.requests'\)/);
   });
 });

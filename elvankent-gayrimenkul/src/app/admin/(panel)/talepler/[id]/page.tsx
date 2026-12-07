@@ -18,6 +18,9 @@ import { canMoveStages, getLeadStageHistory, getStages } from '@/modules/crm/pip
 import { DealForm, LeadStageControl } from '@/components/admin/crm/lead-stage';
 import { LOST_REASON_LABELS, isLostReason, isPriority } from '@/modules/crm/constants';
 import { claimLead } from '@/app/actions/admin-customers';
+import { LeadCriteria } from '@/components/admin/crm/lead-criteria';
+import { canReadCriteria, canWriteCriteria, getCriteriaTaxonomy, getLeadCriteria } from '@/modules/crm/criteria';
+import { CATEGORY_LABELS, CRITERIA_CURRENCIES, EMPTY_CRITERIA, formatMoney, rangeText, type CriteriaInput } from '@/modules/crm/criteria-schema';
 import {
   ACTIVITY_KIND_LABELS,
   APPOINTMENT_STATUS_LABELS,
@@ -73,6 +76,21 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   const canAppointments = ctx.hasFeature('crm.appointments') && ctx.can('appointments.manage');
   const picker = canAppointments ? await getPickerOptions(ctx) : { customers: [], properties: [] };
   const memberName = new Map(members.map((m) => [m.id, m.name]));
+  // P2-D · arama kriterleri: bu talepten oluşturulanlar + kullanıcı onaylı dönüştürme (serbest metin otomatik çevrilmez)
+  const showCriteria = canReadCriteria(ctx) && Boolean(customer);
+  const [leadCriteria, criteriaTax] = showCriteria ? await Promise.all([getLeadCriteria(ctx, lead.id), getCriteriaTaxonomy()]) : [null, null];
+  const criteriaInitial: CriteriaInput = {
+    ...EMPTY_CRITERIA,
+    listing_type: lead.intent === 'rent' || lead.intent === 'let' ? 'rent' : 'sale',
+    budget_min: lead.budget_min === null ? null : Number(lead.budget_min),
+    budget_max: lead.budget_max === null ? null : Number(lead.budget_max),
+    currency: (CRITERIA_CURRENCIES as readonly string[]).includes(String(lead.currency)) ? (lead.currency as CriteriaInput['currency']) : 'TRY',
+  };
+  const criteriaReference = [
+    lead.budget_min !== null || lead.budget_max !== null ? { label: 'Bütçe', value: rangeText(lead.budget_min, lead.budget_max, false, (v) => formatMoney(v, String(lead.currency ?? 'TRY')) ?? '—') } : null,
+    lead.desired_location ? { label: 'İstenen konum', value: String(lead.desired_location) } : null,
+    lead.message ? { label: 'Mesaj', value: String(lead.message).slice(0, 300) } : null,
+  ].filter((x): x is { label: string; value: string } => x !== null);
   const tel = telHref(customer?.phone);
   const whatsapp = whatsappHref(customer?.phone, `Merhaba ${customer?.full_name?.split(' ')[0] ?? ''}, ${ctx.org.name} olarak talebiniz hakkında yazıyoruz.`);
   const details = Object.entries(lead.details ?? {}).filter(([k, v]) => DETAIL_LABELS[k] && v !== null && v !== '' && k !== 'kind');
@@ -245,6 +263,24 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   </div>
                 )}
               </div>
+            </Panel>
+          )}
+          {showCriteria && leadCriteria?.available && criteriaTax && customer && (
+            <Panel title="Arama kriterleri">
+              <LeadCriteria
+                leadId={lead.id}
+                customerId={customer.id}
+                items={leadCriteria.items.map((c) => ({
+                  id: c.id,
+                  title: c.title,
+                  status: c.status,
+                  summary: `${c.listingType === 'sale' ? 'Satılık' : 'Kiralık'} · ${c.category ? CATEGORY_LABELS[c.category] : 'tür belirtilmedi'} · ${rangeText(c.budgetMin, c.budgetMax, c.budgetAny, (v) => formatMoney(v, c.currency) ?? '—')}`,
+                }))}
+                initial={criteriaInitial}
+                reference={criteriaReference}
+                taxonomy={criteriaTax.client}
+                canCreate={canUpdate && canWriteCriteria(ctx) && ctx.can('leads.create')}
+              />
             </Panel>
           )}
           <Panel title="Takip">

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { PageHeader } from '@/components/common/page-header';
-import { LeadForm } from '@/components/forms/lead-form';
+import { ContactForms } from '@/components/forms/contact-forms';
+import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatPhoneDisplay } from '@/lib/format';
@@ -32,6 +33,15 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
   const hours = formatOpeningHours(parseOpeningHours(s.opening_hours));
   const hasOffice = s.office_latitude !== null && s.office_longitude !== null;
   const map = publicMapConfig();
+  // P2-D · arama talebi (taksonomi yüklenemezse yalnız mesaj formu gösterilir; mahalleler seçilen ilçe için ayrıca yüklenir)
+  const searchTaxonomy = await getTaxonomy()
+    .then((t) => ({
+      cities: t.cities.map((c) => ({ id: c.id, name: c.name })),
+      districts: t.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
+      propertyTypes: t.propertyTypes.map((p) => ({ id: p.id, category: p.category, name: p.name })),
+      features: t.features.map((f) => ({ id: f.id, label: f.label, feature_group: f.feature_group })),
+    }))
+    .catch(() => null);
   const directions = hasOffice
     ? `https://www.google.com/maps/dir/?api=1&destination=${s.office_latitude},${s.office_longitude}`
     : address
@@ -136,8 +146,8 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         </div>
         <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-sm sm:p-8">
           <h2 className="font-display text-2xl">Bize yazın</h2>
-          <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
-          <LeadForm kind="contact" className="mt-6" />
+          <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
+          <ContactForms taxonomy={searchTaxonomy} />
         </div>
       </div>
     </>

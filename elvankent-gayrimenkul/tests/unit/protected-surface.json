@@ -16,6 +16,10 @@
   "saveSeoSettings",
   "setPostDeleted"
  ],
+ "src/app/actions/admin-criteria.ts": [
+  "saveCriteria",
+  "setCriteriaStatus"
+ ],
  "src/app/actions/admin-crm.ts": [
   "CollectionInput",
   "CustomerInput",
@@ -180,9 +184,12 @@
  ],
  "src/app/actions/public.ts": [
   "LeadFormState",
+  "SearchRequestState",
   "getCompareDetails",
   "getPublicCards",
-  "submitLead"
+  "getPublicNeighborhoods",
+  "submitLead",
+  "submitSearchRequest"
  ],
  "src/app/actions/setup.ts": [
   "finishSetup",
@@ -380,6 +387,40 @@
   "isLifecycleStage",
   "isLostReason",
   "isPriority"
+ ],
+ "src/modules/crm/criteria-schema.ts": [
+  "CATEGORY_LABELS",
+  "CRITERIA_CATEGORIES",
+  "CRITERIA_CURRENCIES",
+  "CRITERIA_STATUSES",
+  "CRITERIA_STATUS_LABELS",
+  "CRITERIA_STATUS_TONES",
+  "CURRENCY_SYMBOLS",
+  "CriteriaCategory",
+  "CriteriaCurrency",
+  "CriteriaData",
+  "CriteriaInput",
+  "CriteriaStatus",
+  "EMPTY_CRITERIA",
+  "ROOM_OPTIONS",
+  "criteriaSchema",
+  "formatMoney",
+  "locationSchema",
+  "parseWholeNumber",
+  "rangeText",
+  "roomLabel",
+  "roomsApply"
+ ],
+ "src/modules/crm/criteria.ts": [
+  "Criteria",
+  "CriteriaEvent",
+  "CriteriaLocation",
+  "canReadCriteria",
+  "canWriteCriteria",
+  "getCriteriaHistory",
+  "getCriteriaTaxonomy",
+  "getCustomerCriteria",
+  "getLeadCriteria"
  ],
  "src/modules/crm/customers.ts": [
   "CrmMode",

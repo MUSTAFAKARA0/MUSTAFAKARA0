@@ -444,6 +444,7 @@ export type Database = {
           archived_at: string | null
           anonymized_at: string | null
           merged_into: string | null
+          marketing_consent_at: string | null
         }
         Insert: {
           id?: string
@@ -467,6 +468,7 @@ export type Database = {
           archived_at?: string | null
           anonymized_at?: string | null
           merged_into?: string | null
+          marketing_consent_at?: string | null
         }
         Update: {
           id?: string
@@ -490,6 +492,7 @@ export type Database = {
           archived_at?: string | null
           anonymized_at?: string | null
           merged_into?: string | null
+          marketing_consent_at?: string | null
         }
         Relationships: [
           {
@@ -670,6 +673,168 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      search_criteria: {
+        Row: {
+          id: string
+          organization_id: string
+          customer_id: string
+          lead_id: string | null
+          title: string | null
+          listing_type: Database["public"]["Enums"]["listing_type"]
+          category: Database["public"]["Enums"]["property_category"] | null
+          property_type_ids: number[] | null
+          location_any: boolean
+          budget_min: number | null
+          budget_max: number | null
+          currency: string
+          budget_any: boolean
+          m2_min: number | null
+          m2_max: number | null
+          m2_any: boolean
+          room_counts: number[] | null
+          required_feature_ids: number[]
+          preferred_feature_ids: number[]
+          priority: string
+          valid_until: string | null
+          status: string
+          status_changed_at: string
+          notes: string | null
+          source: string
+          request_id: string | null
+          fingerprint: string | null
+          version: number
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          customer_id: string
+          lead_id?: string | null
+          title?: string | null
+          listing_type: Database["public"]["Enums"]["listing_type"]
+          category?: Database["public"]["Enums"]["property_category"] | null
+          property_type_ids?: number[] | null
+          location_any?: boolean
+          budget_min?: number | null
+          budget_max?: number | null
+          currency?: string
+          budget_any?: boolean
+          m2_min?: number | null
+          m2_max?: number | null
+          m2_any?: boolean
+          room_counts?: number[] | null
+          required_feature_ids?: number[]
+          preferred_feature_ids?: number[]
+          priority?: string
+          valid_until?: string | null
+          status?: string
+          status_changed_at?: string
+          notes?: string | null
+          source?: string
+          request_id?: string | null
+          fingerprint?: string | null
+          version?: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          customer_id?: string
+          lead_id?: string | null
+          title?: string | null
+          listing_type?: Database["public"]["Enums"]["listing_type"]
+          category?: Database["public"]["Enums"]["property_category"] | null
+          property_type_ids?: number[] | null
+          location_any?: boolean
+          budget_min?: number | null
+          budget_max?: number | null
+          currency?: string
+          budget_any?: boolean
+          m2_min?: number | null
+          m2_max?: number | null
+          m2_any?: boolean
+          room_counts?: number[] | null
+          required_feature_ids?: number[]
+          preferred_feature_ids?: number[]
+          priority?: string
+          valid_until?: string | null
+          status?: string
+          status_changed_at?: string
+          notes?: string | null
+          source?: string
+          request_id?: string | null
+          fingerprint?: string | null
+          version?: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      search_criteria_locations: {
+        Row: {
+          id: number
+          criteria_id: string
+          organization_id: string
+          city_id: number
+          district_id: number | null
+          neighborhood_id: number | null
+        }
+        Insert: {
+          id?: number
+          criteria_id: string
+          organization_id: string
+          city_id: number
+          district_id?: number | null
+          neighborhood_id?: number | null
+        }
+        Update: {
+          id?: number
+          criteria_id?: string
+          organization_id?: string
+          city_id?: number
+          district_id?: number | null
+          neighborhood_id?: number | null
+        }
+        Relationships: []
+      }
+      search_criteria_events: {
+        Row: {
+          id: number
+          organization_id: string
+          criteria_id: string
+          version: number
+          action: string
+          snapshot: Json
+          changed_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          organization_id: string
+          criteria_id: string
+          version: number
+          action: string
+          snapshot: Json
+          changed_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          organization_id?: string
+          criteria_id?: string
+          version?: number
+          action?: string
+          snapshot?: Json
+          changed_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
       }
       pipeline_stages: {
         Row: {
@@ -2658,6 +2823,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crm_save_criteria: {
+        Args: { p_id: string | null; p_customer: string | null; p_lead: string | null; p_version: number | null; p_request: string | null; p_data: Json }
+        Returns: Json
+      }
+      crm_set_criteria_status: {
+        Args: { p_id: string; p_version: number; p_status: string }
+        Returns: Json
+      }
+      submit_search_request: {
+        Args: {
+          p_org: string
+          p_full_name: string
+          p_phone: string
+          p_email: string
+          p_message: string
+          p_criteria: Json
+          p_kvkk_consent: boolean
+          p_marketing_consent: boolean
+          p_request: string
+          p_ip_hash: string
+          p_user_agent: string
+        }
+        Returns: string
+      }
       crm_move_lead: {
         Args: { p_lead: string; p_stage: string; p_version: number; p_request?: string | null; p_lost_reason?: string | null; p_lost_note?: string | null }
         Returns: Json

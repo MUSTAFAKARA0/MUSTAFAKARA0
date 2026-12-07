@@ -18,6 +18,8 @@ import { cn, firstParam, one } from '@/lib/utils';
 import { getAssignableMembers, getCustomerProfile, listTags } from '@/modules/crm/customers';
 import { getMembers } from '@/modules/crm/admin-queries';
 import { getCustomerTimeline } from '@/modules/crm/pipeline';
+import { CriteriaList, type CriteriaView } from '@/components/admin/crm/criteria-list';
+import { canReadCriteria, canWriteCriteria, getCriteriaHistory, getCriteriaTaxonomy, getCustomerCriteria } from '@/modules/crm/criteria';
 import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
@@ -35,13 +37,14 @@ import { requirePagePermission } from '@/platform/auth/session';
 export const metadata: Metadata = { title: 'Müşteri' };
 
 /**
- * Müşteri detayı (P2-A + P2-B). Sekmeler: Özet · Talepler · Zaman çizelgesi · Profil · Yönetim. Sekme URL'de (?sekme=) tutulur:
+ * Müşteri detayı (P2-A + P2-B + P2-D). Sekmeler: Özet · Talepler · Arama kriterleri · Zaman çizelgesi · Profil · Yönetim. Sekme URL'de (?sekme=) tutulur:
  * paylaşılabilir, geri tuşu çalışır, sunucu yalnız açık sekmenin verisini çizer. Kayıt silme ve kişisel veri işlemleri ayrı
  * "Yönetim" sekmesindedir. Mobilde sık işlemler (ara, WhatsApp, e-posta) altta sabit çubuktadır.
  */
 const TABS = [
   { key: 'ozet', label: 'Özet' },
   { key: 'talepler', label: 'Talepler' },
+  { key: 'kriterler', label: 'Arama kriterleri' },
   { key: 'zaman', label: 'Zaman çizelgesi' },
   { key: 'profil', label: 'Profil' },
   { key: 'yonetim', label: 'Yönetim' },
@@ -61,7 +64,10 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   const canManagePrivacy = ctx.can('leads.delete');
   const showManage = canManagePrivacy || ctx.can('data.export') || (mode.available && ctx.can('leads.update'));
   const showTimeline = ctx.hasFeature('crm.timeline');
-  const tabs = TABS.filter((t) => (t.key !== 'yonetim' || showManage) && (t.key !== 'zaman' || showTimeline) && (t.key !== 'profil' || !anonymized));
+  const showCriteria = canReadCriteria(ctx);
+  const tabs = TABS.filter(
+    (t) => (t.key !== 'yonetim' || showManage) && (t.key !== 'zaman' || showTimeline) && (t.key !== 'profil' || !anonymized) && (t.key !== 'kriterler' || showCriteria),
+  );
   const requested = firstParam(sp.sekme) as TabKey | undefined;
   const tab: TabKey = tabs.some((t) => t.key === requested) ? requested! : 'ozet';
 
@@ -71,6 +77,8 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
     mode.available && tab === 'profil' ? getAssignableMembers(ctx) : Promise.resolve([]),
     tab === 'zaman' ? getCustomerTimeline(ctx, customer.id) : Promise.resolve(null),
   ]);
+  // P2-D · arama kriterleri (yalnız sekme açıkken)
+  const criteria = tab === 'kriterler' ? await loadCriteria(ctx, customer.id, memberNameOf(members)) : null;
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   const tel = anonymized ? null : telHref(customer.phone);
   const wa = anonymized ? null : whatsappHref(customer.phone, `Merhaba ${customer.fullName.split(' ')[0]},`);
@@ -260,6 +268,24 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
             </Panel>
           )}
         </div>
+      )}
+
+      {tab === 'kriterler' && criteria && (
+        <Panel title="Arama kriterleri" description="Müşterinin aradığı gayrimenkuller. Zorunlu ve tercih edilen özellikler ayrı gösterilir; bütçeler kendi para biriminde saklanır.">
+          {criteria.available ? (
+            <CriteriaList
+              customerId={customer.id}
+              items={criteria.items}
+              history={criteria.history}
+              taxonomy={criteria.taxonomy}
+              neighborhoodNames={criteria.neighborhoodNames}
+              canWrite={canWriteCriteria(ctx) && !anonymized}
+              canCreate={canWriteCriteria(ctx) && ctx.can('leads.create') && !anonymized && !customer.archivedAt}
+            />
+          ) : (
+            <p className="text-[13.5px] text-muted-foreground">Arama kriterleri, ilgili güncelleme uygulandığında burada görünür.</p>
+          )}
+        </Panel>
       )}
 
       {tab === 'zaman' && (
@@ -511,4 +537,48 @@ function LeadList({ leads, title }: { leads: LeadItem[]; title: string }) {
       )}
     </Panel>
   );
+}
+
+const memberNameOf = (members: { id: string; name: string }[]) => new Map(members.map((m) => [m.id, m.name]));
+
+async function loadCriteria(ctx: Parameters<typeof getCustomerCriteria>[0], customerId: string, memberName: Map<string, string>) {
+  const [{ available, items }, { tax, client }] = await Promise.all([getCustomerCriteria(ctx, customerId), getCriteriaTaxonomy()]);
+  const history = available ? await getCriteriaHistory(ctx, items.map((c) => c.id)) : [];
+  const usedHoods = new Set(items.flatMap((c) => c.locations.map((l) => l.neighborhoodId).filter((x): x is number => x !== null)));
+  const neighborhoodNames: Record<number, string> = {};
+  for (const n of tax.neighborhoods) if (usedHoods.has(n.id)) neighborhoodNames[n.id] = n.name;
+  const view: CriteriaView[] = items.map((c) => ({
+    id: c.id,
+    leadId: c.leadId,
+    title: c.title,
+    listingType: c.listingType,
+    category: c.category,
+    propertyTypeIds: c.propertyTypeIds,
+    locationAny: c.locationAny,
+    locations: c.locations,
+    budgetMin: c.budgetMin,
+    budgetMax: c.budgetMax,
+    currency: c.currency,
+    budgetAny: c.budgetAny,
+    m2Min: c.m2Min,
+    m2Max: c.m2Max,
+    m2Any: c.m2Any,
+    roomCounts: c.roomCounts,
+    requiredFeatureIds: c.requiredFeatureIds,
+    preferredFeatureIds: c.preferredFeatureIds,
+    priority: c.priority,
+    validUntil: c.validUntil,
+    status: c.status,
+    notes: c.notes,
+    source: c.source,
+    version: c.version,
+    updatedAt: c.updatedAt,
+  }));
+  return {
+    available,
+    items: view,
+    history: history.map((e) => ({ id: e.id, criteriaId: e.criteriaId, version: e.version, action: e.action, at: e.at, by: e.changedBy ? (memberName.get(e.changedBy) ?? 'Ekip üyesi') : null })),
+    neighborhoodNames,
+    taxonomy: client,
+  };
 }
