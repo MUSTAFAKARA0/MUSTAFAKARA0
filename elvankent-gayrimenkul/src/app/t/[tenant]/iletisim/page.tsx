@@ -163,6 +163,6 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
 async function searchCriteriaApplied(): Promise<boolean> {
   const supabase = createServiceClient();
   if (!supabase) return false;
-  const { error } = await supabase.from('search_criteria').select('id', { head: true, count: 'exact' }).limit(1);
+  const { error } = await supabase.from('search_criteria').select('id').limit(1);
   return !error;
 }

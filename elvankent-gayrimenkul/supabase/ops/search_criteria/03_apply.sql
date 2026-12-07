@@ -26,6 +26,13 @@ begin
   if to_regprocedure('public.feature_write_guard()') is null or to_regprocedure('public.entitlement_write_guard()') is null then
     raise exception 'DUR: ön koşul eksik — P2-0 ve L canlıda olmalı';
   end if;
+  -- PL/pgSQL gövdeleri oluşturulurken doğrulanmaz: çalışma anı bağımlılıkları burada denetlenir
+  if not (to_regprocedure('public.has_org_permission(uuid,text)') is not null and to_regprocedure('public.crm_lead_visible(uuid)') is not null
+            and to_regprocedure('public.org_entitlement_core(uuid)') is not null and to_regprocedure('public.org_has_feature_core(uuid,text)') is not null
+            and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings'
+                   and column_name in ('enforce_subscription_policy', 'enforce_feature_matrix')) = 2) then
+    raise exception 'DUR: çalışma anı bağımlılığı eksik (has_org_permission / crm_lead_visible / org_entitlement_core / org_has_feature_core / platform_settings bayrakları)';
+  end if;
 end
 $koruma$;
 
@@ -40,8 +47,8 @@ create table if not exists public.search_criteria (
   category public.property_category,
   property_type_ids integer[],
   location_any boolean not null default false,
-  budget_min numeric(14, 2) check (budget_min is null or budget_min >= 0),
-  budget_max numeric(14, 2) check (budget_max is null or budget_max >= 0),
+  budget_min numeric(14, 2) check (budget_min is null or (budget_min >= 0 and budget_min <> 'NaN')),
+  budget_max numeric(14, 2) check (budget_max is null or (budget_max >= 0 and budget_max <> 'NaN')),
   currency text not null default 'TRY' check (currency in ('TRY', 'USD', 'EUR', 'GBP')),
   budget_any boolean not null default false,
   m2_min integer check (m2_min is null or m2_min between 0 and 10000000),
@@ -99,10 +106,7 @@ create table if not exists public.search_criteria_events (
   changed_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index if not exists search_criteria_events_criteria_idx on public.search_criteria_events (criteria_id, version desc);
-
--- Pazarlama izni hizmet talebinden ayrıdır: yalnız açık onayla (ziyaretçi formundaki ayrı kutu) yazılır
-alter table public.customers add column if not exists marketing_consent_at timestamptz;
+create unique index if not exists search_criteria_events_criteria_idx on public.search_criteria_events (criteria_id, version desc);
 
 -- -----------------------------------------------------------------------------
 -- (2) Yapı kuralları (her yazım yolu için; tanımlayıcı: taksonomi okunur)
@@ -383,7 +387,23 @@ begin
   if r.listing_type is null then
     raise exception 'invalid_criteria' using errcode = '22023', hint = 'Satılık ya da kiralık seçin.';
   end if;
-  -- "fark etmez" seçilince sınırlar temizlenir; aralık girilince "fark etmez" kalkar
+  if r.budget_min = 'NaN'::numeric or r.budget_max = 'NaN'::numeric then
+    raise exception 'invalid_criteria' using errcode = '22023', hint = 'Geçersiz değer.';
+  end if;
+  -- Aynı yükte hem sınır hem "fark etmez" çelişkidir. Yükte yalnız sınır gelirse "fark etmez" kalkar; yalnız "fark etmez"
+  -- gelirse sınırlar temizlenir. (Değer sessizce kaybolmaz; "fark etmez" ile değer ayrımı korunur.)
+  if (p_data ->> 'budget_min' is not null or p_data ->> 'budget_max' is not null) then
+    if coalesce((p_data ->> 'budget_any')::boolean, false) then
+      raise exception 'invalid_criteria' using errcode = '22023', hint = 'Bütçe için hem aralık hem "fark etmez" seçilemez.';
+    end if;
+    r.budget_any := false;
+  end if;
+  if (p_data ->> 'm2_min' is not null or p_data ->> 'm2_max' is not null) then
+    if coalesce((p_data ->> 'm2_any')::boolean, false) then
+      raise exception 'invalid_criteria' using errcode = '22023', hint = 'Alan için hem aralık hem "fark etmez" seçilemez.';
+    end if;
+    r.m2_any := false;
+  end if;
   if r.budget_any then r.budget_min := null; r.budget_max := null; end if;
   if r.m2_any then r.m2_min := null; r.m2_max := null; end if;
 
@@ -393,6 +413,9 @@ begin
       raise exception 'invalid_criteria' using errcode = '22023', hint = 'En fazla 20 konum seçilebilir.';
     end if;
     if jsonb_typeof(v_loc) = 'array' and jsonb_array_length(v_loc) > 0 then
+      if coalesce((p_data ->> 'location_any')::boolean, false) then
+        raise exception 'invalid_criteria' using errcode = '22023', hint = 'Konum için hem seçim hem "fark etmez" yapılamaz.';
+      end if;
       r.location_any := false;
     end if;
   end if;
@@ -414,7 +437,10 @@ begin
        where s.id = r.id;
     end if;
 
-    if p_data ? 'locations' then
+    if r.location_any then
+      -- "Fark etmez": konum listesi ile birlikte bulunamaz (eşleştirici iki çelişkili bilgi görmesin)
+      delete from public.search_criteria_locations where criteria_id = r.id;
+    elsif p_data ? 'locations' then
       delete from public.search_criteria_locations where criteria_id = r.id;
       if jsonb_typeof(v_loc) = 'array' then
         insert into public.search_criteria_locations (criteria_id, organization_id, city_id, district_id, neighborhood_id)
@@ -458,7 +484,9 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_id is null then
-    select * into c from public.customers x where x.id = p_customer;
+    -- Paylaşımlı kilit: oluşturma, eşzamanlı birleştirme / anonimleştirme ile yarışmaz (takip tetikleyicisinden sonra yeni
+    -- satır kalmaz)
+    select * into c from public.customers x where x.id = p_customer for share;
     if c.id is null or not public.has_org_permission(c.organization_id, 'leads.create') or not public.crm_customer_visible(c.id) then
       raise exception 'not_found' using errcode = 'P0002';
     end if;
@@ -469,7 +497,10 @@ begin
       raise exception 'not_found' using errcode = 'P0002';
     end if;
     if p_request is not null then
-      select s.id into v_existing from public.search_criteria s where s.organization_id = c.organization_id and s.request_id = p_request;
+      -- Aynı istek kimliğiyle eşzamanlı iki çağrı sıraya girer; ikincisi ilk kaydı "duplicate" olarak görür
+      perform pg_advisory_xact_lock(hashtextextended(c.organization_id::text || ':' || p_request::text, 0));
+      select s.id into v_existing from public.search_criteria s
+       where s.organization_id = c.organization_id and s.request_id = p_request and s.customer_id = c.id;
       if v_existing is not null then
         select * into r from public.search_criteria s where s.id = v_existing;
         return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'duplicate');
@@ -486,6 +517,19 @@ begin
     end if;
     if p_version is null or r.version <> p_version then
       raise exception 'version_conflict' using errcode = 'P0001', hint = 'Kriter siz açtıktan sonra değişti. Sayfa yenilendi; tekrar deneyin.';
+    end if;
+    select * into c from public.customers x where x.id = r.customer_id;
+    if c.deleted_at is not null or c.anonymized_at is not null then
+      raise exception 'invalid_criteria' using errcode = '22023', hint = 'Silinmiş ya da anonimleştirilmiş müşterinin kriteri düzenlenemez.';
+    end if;
+    -- Düzenleme de paket ve abonelik denetimli (konum silme gibi yalnız alt tabloyu değiştiren düzenleme kilidi atlayamaz)
+    if coalesce((select ps.enforce_feature_matrix from public.platform_settings ps where ps.id), false)
+       and not public.org_has_feature_core(r.organization_id, 'crm.requests') then
+      raise exception 'plan_feature_missing' using errcode = 'P0001', hint = 'Bu özellik paketinizde bulunmuyor.';
+    end if;
+    if coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false)
+       and not coalesce((select e.can_write from public.org_entitlement_core(r.organization_id) e), false) then
+      raise exception 'subscription_restricted' using errcode = 'P0001', hint = 'Abonelik kısıtlı: kriter düzenlenemez. Durumu değiştirebilir (iptal, karşılandı) ve dışa aktarabilirsiniz.';
     end if;
     v_id := public._crm_criteria_write(r, p_data, r.source, null);
   end if;
@@ -513,7 +557,7 @@ begin
   if r.id is null or not public.has_org_permission(r.organization_id, 'leads.update') or not public.crm_customer_visible(r.customer_id) then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
-  if r.version <> p_version then
+  if p_version is null or r.version <> p_version then
     raise exception 'version_conflict' using errcode = 'P0001', hint = 'Kriter siz açtıktan sonra değişti. Sayfa yenilendi; tekrar deneyin.';
   end if;
   if r.status = p_status then
@@ -523,6 +567,11 @@ begin
   if p_status = 'active' and coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false)
      and not coalesce((select e.can_write from public.org_entitlement_core(r.organization_id) e), false) then
     raise exception 'subscription_restricted' using errcode = 'P0001', hint = 'Abonelik kısıtlı: kriter yeniden etkinleştirilemez.';
+  end if;
+  -- Silinmiş / anonimleştirilmiş müşterinin kriteri yeniden açılamaz (kapatmak serbest)
+  if p_status in ('active', 'on_hold')
+     and exists (select 1 from public.customers x where x.id = r.customer_id and (x.deleted_at is not null or x.anonymized_at is not null)) then
+    raise exception 'invalid_criteria' using errcode = '22023', hint = 'Silinmiş ya da anonimleştirilmiş müşterinin kriteri yeniden açılamaz.';
   end if;
   update public.search_criteria set status = p_status where id = r.id;
   insert into public.search_criteria_events (organization_id, criteria_id, version, action, snapshot, changed_by)
@@ -538,10 +587,12 @@ grant execute on function public.crm_set_criteria_status(uuid, integer, text) to
 -- -----------------------------------------------------------------------------
 -- (5) Ziyaretçi formu (yalnız service_role; kurum sunucuda alan adından belirlenir)
 -- -----------------------------------------------------------------------------
+-- Dönüş: {lead_id, created}. Tekrar eden gönderim (aynı istek / 24 saatte aynı kişi + aynı kriter) yeni kayıt ve bildirim üretmez.
+drop function if exists public.submit_search_request(uuid, text, text, text, text, jsonb, boolean, boolean, uuid, text, text);
 create or replace function public.submit_search_request(
   p_org uuid, p_full_name text, p_phone text, p_email text, p_message text, p_criteria jsonb,
   p_kvkk_consent boolean, p_marketing_consent boolean, p_request uuid, p_ip_hash text, p_user_agent text)
-returns uuid
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -553,15 +604,25 @@ declare
   v_phone_key text := nullif(right(regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g'), 10), '');
   v_email text := nullif(lower(btrim(coalesce(p_email, ''))), '');
   v_intent public.lead_intent;
+  v_existing boolean := false;
   r public.search_criteria;
 begin
   if p_request is null or p_criteria is null or jsonb_typeof(p_criteria) <> 'object' then
     raise exception 'invalid_criteria' using errcode = '22023';
   end if;
+  -- Hız sınırı tekrar yolunda da (aynı isteğin sınırsız yeniden gönderimi ücretsiz olmasın); eşikler submit_lead ile aynı
+  if p_ip_hash is not null
+     and ((select count(*) from public.leads where organization_id = p_org and ip_hash = p_ip_hash and created_at > now() - interval '10 minutes') >= 3
+       or (select count(*) from public.leads where organization_id = p_org and ip_hash = p_ip_hash and created_at > now() - interval '24 hours') >= 10) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
+  -- Eşzamanlı tekrarlar sıraya girer: aynı istek kimliği ve aynı kişi (telefon / e-posta) için tek oturum ilerler
+  perform pg_advisory_xact_lock(hashtextextended(p_org::text || ':' || p_request::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended(p_org::text || ':sr:' || coalesce(v_phone_key, v_email, ''), 0));
   -- Aynı istek (çift tıklama, ağ tekrarı): ilk kayıt döner
   select s.lead_id into v_lead from public.search_criteria s where s.organization_id = p_org and s.request_id = p_request;
   if found then
-    return v_lead;
+    return jsonb_build_object('lead_id', v_lead, 'created', false);
   end if;
   -- Aynı kişi aynı kriteri 24 saat içinde tekrar gönderirse yeni kayıt açılmaz
   v_fp := public._crm_criteria_fingerprint(p_criteria);
@@ -578,7 +639,7 @@ begin
      where s.customer_id = v_customer and s.source = 'web' and s.fingerprint = v_fp and s.created_at > now() - interval '24 hours'
      limit 1;
     if v_lead is not null then
-      return v_lead;
+      return jsonb_build_object('lead_id', v_lead, 'created', false);
     end if;
   end if;
 
@@ -587,15 +648,23 @@ begin
   v_lead := public.submit_lead(p_org, p_full_name, p_phone, p_email, p_message, null::uuid, 'website'::public.lead_source, v_intent,
                                jsonb_build_object('search_request', true), null::timestamptz, p_kvkk_consent, p_ip_hash, p_user_agent);
   select l.customer_id into v_customer from public.leads l where l.id = v_lead;
+  -- Müşteri bu işlemde mi oluştu? (created_at varsayılanı işlem zamanıdır; submit_lead'in kendi eşleştirmesini de kapsar)
+  v_existing := not exists (select 1 from public.customers c where c.id = v_customer and c.created_at = now());
+  -- Pazarlama izni yalnız bu gönderimle oluşan müşteriye yazılır. Mevcut müşteride (telefon / e-posta eşleşmesi kimliği
+  -- kanıtlamaz) yalnız talep ayrıntısına "istendi" notu düşer; ofis kişiyle doğrular.
   if p_marketing_consent is true then
-    update public.customers set marketing_consent_at = coalesce(marketing_consent_at, now()) where id = v_customer;
+    if v_existing then
+      update public.leads set details = details || jsonb_build_object('marketing_consent_requested', true) where id = v_lead;
+    else
+      update public.customers set marketing_consent_at = coalesce(marketing_consent_at, now()) where id = v_customer;
+    end if;
   end if;
   r.customer_id := v_customer;
   r.organization_id := p_org;
   r.lead_id := v_lead;
   r.fingerprint := v_fp;
   perform public._crm_criteria_write(r, p_criteria - 'notes' - 'title', 'web', p_request);
-  return v_lead;
+  return jsonb_build_object('lead_id', v_lead, 'created', true);
 end;
 $$;
 revoke all on function public.submit_search_request(uuid, text, text, text, text, jsonb, boolean, boolean, uuid, text, text) from public, anon, authenticated;
@@ -629,6 +698,9 @@ begin
      where customer_id = new.id;
     update public.search_criteria_events ev set snapshot = ev.snapshot - 'title' - 'notes'
      where ev.criteria_id in (select s.id from public.search_criteria s where s.customer_id = new.id);
+    insert into public.search_criteria_events (organization_id, criteria_id, version, action, snapshot, changed_by)
+    select s.organization_id, s.id, s.version, 'anonymized', public._crm_criteria_snapshot(s.id) - 'title' - 'notes', (select auth.uid())
+      from public.search_criteria s where s.customer_id = new.id;
   end if;
   return null;
 end;
@@ -639,14 +711,38 @@ drop trigger if exists customers_search_criteria_follow on public.customers;
 create trigger customers_search_criteria_follow after update of merged_into, anonymized_at on public.customers
   for each row execute function public.customers_search_criteria_follow();
 
+-- Pazarlama izni hizmet talebinden ayrıdır: yalnız açık onayla (ziyaretçi formundaki ayrı kutu) yazılır. Sütun ekleme
+-- (boş, varsayılansız: yalnız katalog değişikliği) en sona konur; customers üzerindeki özel kilit işlem sonuna kadar kısa kalır.
+alter table public.customers add column if not exists marketing_consent_at timestamptz;
+
+-- Anonimleştirilen (birleştirmede arşivlenen kayıt dahil) müşterinin pazarlama izni silinir. İzin birleştirmede tutulan
+-- kayda taşınmaz: izin kişinin o kayıtta verdiği açık onaydır; gerekirse ofis yeniden alır (güvenli yön).
+-- Ad sırası: aa2 (düzenleme kilidi) sonrasında çalışır.
+create or replace function public.customers_search_criteria_consent()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.anonymized_at is not null and old.anonymized_at is null then
+    new.marketing_consent_at := null;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.customers_search_criteria_consent() from public, anon, authenticated;
+drop trigger if exists customers_search_criteria_consent on public.customers;
+create trigger customers_search_criteria_consent before update of anonymized_at on public.customers
+  for each row execute function public.customers_search_criteria_consent();
+
 notify pgrst, 'reload schema';
 -- ---- gövde sonu ---------------------------------------------------------------------
 
 do $kontrol$
 begin
   if (select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('search_criteria', 'search_criteria_locations', 'search_criteria_events') and c.relrowsecurity) <> 3
-     or not (exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'a1_search_criteria_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa0_entitlement_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa1_feature_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa2_entitlement_edit_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'a1_search_criteria_location_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria_locations') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'customers_search_criteria_follow' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'customers'))
-     or (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_criteria_write(public.search_criteria,jsonb,text,uuid)')) is distinct from 'f5c7db77af482e44fb0c7a7ca2bf4728'
+     or not (exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'a1_search_criteria_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa0_entitlement_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa1_feature_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'aa2_entitlement_edit_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'a1_search_criteria_location_guard' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'search_criteria_locations') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'customers_search_criteria_follow' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'customers') and exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'customers_search_criteria_consent' and not t.tgisinternal and t.tgenabled = 'O' and c.relnamespace = 'public'::regnamespace and c.relname = 'customers') and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'customers' and column_name = 'marketing_consent_at') = 1)
+     or (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_criteria_write(public.search_criteria,jsonb,text,uuid)')) is distinct from 'b2d06978ff19da986439c73e4b785b57'
      or not (not has_table_privilege('authenticated', 'public.search_criteria', 'insert') and not has_table_privilege('authenticated', 'public.search_criteria', 'update')
                 and not has_table_privilege('authenticated', 'public.search_criteria_locations', 'insert') and not has_table_privilege('authenticated', 'public.search_criteria_events', 'insert')
                 and not has_function_privilege('anon', 'public.submit_search_request(uuid,text,text,text,text,jsonb,boolean,boolean,uuid,text,text)', 'execute')

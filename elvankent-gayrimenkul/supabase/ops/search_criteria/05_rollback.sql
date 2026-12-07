@@ -26,6 +26,8 @@ begin
 end
 $koruma$;
 
+drop trigger if exists customers_search_criteria_consent on public.customers;
+drop function if exists public.customers_search_criteria_consent();
 drop trigger if exists customers_search_criteria_follow on public.customers;
 drop function if exists public.customers_search_criteria_follow();
 drop function if exists public.submit_search_request(uuid, text, text, text, text, jsonb, boolean, boolean, uuid, text, text);

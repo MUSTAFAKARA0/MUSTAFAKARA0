@@ -5,8 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
  * P2-D · Ziyaretçi arama talebi (İletişim › "Gayrimenkul arıyorum"). Masaüstü ve mobil projelerde koşar (dosya adı
  * visitor.spec.ts ile biter). Eski mesaj formu varsayılan kalır ve değişmez.
  *
- *  SCV-01  aşamalı form: amaç → tür / alt tür / oda → konum / bütçe / alan → iletişim; ters bütçe aralığı sunucuda reddedilir ve
- *          ilgili adıma dönülür; gönderim talep + müşteri + kriter üretir (pazarlama izni ayrı)
+ *  SCV-01  aşamalı form: amaç → tür / alt tür / oda → konum / bütçe / alan → iletişim; ters bütçe aralığında "İleri" adımda
+ *          kalır ve hatalı alana odaklanır (sunucu tarafı ret SC-02 / SC-08'de); gönderim talep + müşteri + kriter üretir
+ *          (pazarlama izni ayrı)
  *  SCV-02  arsa seçilince oda sayısı alanı görünmez; mobilde yatay taşma yok
  *
  * Veritabanına sentetik bir test talebi yazar ve sonunda siler. Aynı IP'den kısa sürede tekrarlanan gönderimde hız sınırı
@@ -28,11 +29,14 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${SHOT_DIR}/${test.info().project.name}-${name}.png`, fullPage: true });
 }
 
+let pageErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
+  pageErrors = [];
   await page.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
-  page.on('pageerror', (e) => {
-    throw new Error(`Sayfa hatası: ${e.message}`);
-  });
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+});
+test.afterEach(() => {
+  expect(pageErrors, 'sayfada yakalanmamış hata olmamalı').toEqual([]);
 });
 
 test.afterAll(async () => {
@@ -69,33 +73,48 @@ test('SCV-01 aşamalı arama talebi formu', async ({ page }) => {
   await form.getByRole('textbox', { name: /En çok \(/ }).fill('1.000.000');
   await shot(page, 'scv-adim2');
   await form.getByRole('button', { name: 'İleri' }).click();
+  // Ters bütçe aralığı: adımda kalınır, hata gösterilir, odak hatalı alana gider
+  await expect(form.getByText('En yüksek bütçe en düşükten küçük olamaz.')).toBeVisible();
+  await expect(form.getByRole('heading', { name: /Nerede, hangi bütçeyle\?/ })).toBeVisible();
+  await expect(form.locator('[aria-invalid="true"]').first()).toBeFocused();
+  await shot(page, 'scv-adim2-hata');
+  await form.getByRole('textbox', { name: /En çok \(/ }).fill('6.000.000');
+  await form.getByRole('button', { name: 'İleri' }).click();
 
   // 3) İletişim
+  await expect(form.getByRole('heading', { name: /İletişim bilgileriniz/ })).toBeFocused();
   await form.getByLabel(/^Ad soyad/).fill('Deneme Arama Ziyaretçi');
   await form.getByLabel(/^Telefon/).fill(phone);
   await form.getByRole('checkbox').first().check(); // KVKK aydınlatma onayı
   await expect(form.getByRole('checkbox').nth(1)).not.toBeChecked(); // pazarlama izni ayrı ve işaretsiz
-  await form.getByRole('button', { name: 'Talebi gönder' }).click();
-  // Ters bütçe aralığı sunucuda reddedilir; form ilgili adıma döner
-  await expect(form.getByText('En yüksek bütçe en düşükten küçük olamaz.')).toBeVisible();
-  await expect(form.getByRole('heading', { name: /Nerede, hangi bütçeyle\?/ })).toBeVisible();
-  await form.getByRole('textbox', { name: /En çok \(/ }).fill('6.000.000');
-  await form.getByRole('button', { name: 'İleri' }).click();
   await shot(page, 'scv-adim3');
   await form.getByRole('button', { name: 'Talebi gönder' }).click();
   const done = page.getByText('Teşekkürler!').first();
   const limited = page.getByText(/Kısa süre içinde çok sayıda talep/);
   await expect(done.or(limited)).toBeVisible({ timeout: 20_000 });
   await noHorizontalOverflow(page);
-  if (await done.isVisible()) {
+  if (!(await done.isVisible())) {
+    // Aynı IP'den kısa sürede çok gönderim: hız sınırı beklenen sonuçtur; veritabanı doğrulaması bu koşuda yapılamadı
+    test.info().annotations.push({ type: 'hız sınırı', description: 'Gönderim hız sınırına takıldı; kayıt doğrulaması atlandı.' });
+  } else {
     await shot(page, 'scv-tamam');
     const digits = phone.replace(/\D/g, '').slice(-10);
-    const c = await service!.from('customers').select('id, marketing_consent_at, kvkk_consent_at').eq('phone_key', digits).order('created_at', { ascending: false }).limit(1).single();
+    const c = await service!
+      .from('customers')
+      .select('id, marketing_consent_at, kvkk_consent_at')
+      .eq('phone_key', digits)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
     expect(c.error).toBeNull();
     created.push(c.data!.id);
     expect(c.data!.kvkk_consent_at).toBeTruthy();
     expect(c.data!.marketing_consent_at).toBeNull();
-    const k = await service!.from('search_criteria').select('listing_type, category, room_counts, budget_min, budget_max, currency, source, search_criteria_locations(district_id, neighborhood_id)').eq('customer_id', c.data!.id).single();
+    const k = await service!
+      .from('search_criteria')
+      .select('listing_type, category, room_counts, budget_min, budget_max, currency, source, search_criteria_locations(district_id, neighborhood_id)')
+      .eq('customer_id', c.data!.id)
+      .single();
     expect(k.error).toBeNull();
     expect(k.data).toMatchObject({ listing_type: 'sale', category: 'konut', room_counts: [3], currency: 'TRY', source: 'web' });
     expect(Number(k.data!.budget_min)).toBe(5_000_000);

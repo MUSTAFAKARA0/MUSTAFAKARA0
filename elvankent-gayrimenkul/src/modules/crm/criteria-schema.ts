@@ -38,8 +38,12 @@ export const roomLabel = (n: number) => (n === 0 ? 'Stüdyo (1+0)' : n >= 10 ? '
 export const roomsApply = (category: string | null | undefined) => category === 'konut';
 
 const MAX_MONEY = 999_999_999_999;
-const money = z.number().min(0, { error: 'Tutar negatif olamaz.' }).max(MAX_MONEY);
-const area = z.number().int().min(0, { error: 'Alan negatif olamaz.' }).max(10_000_000);
+const money = z.number({ error: 'Rakamla bir tutar girin (ör. 4.500.000).' }).min(0, { error: 'Tutar negatif olamaz.' }).max(MAX_MONEY);
+const area = z
+  .number({ error: 'Rakamla bir alan girin.' })
+  .int({ error: 'Alanı tam sayı olarak girin.' })
+  .min(0, { error: 'Alan negatif olamaz.' })
+  .max(10_000_000);
 
 export const locationSchema = z.object({
   city_id: z.number().int().positive(),
@@ -68,15 +72,23 @@ export const criteriaSchema = z
     priority: z.enum(['low', 'normal', 'high']),
     valid_until: z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Geçerli bir tarih seçin.' })
+      .refine(
+        (v) => {
+          const t = new Date(`${v}T00:00:00Z`);
+          return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v;
+        },
+        { error: 'Geçerli bir tarih seçin.' },
+      )
       .nullable(),
     notes: z.string().trim().max(1000, { error: 'Not en fazla 1000 karakter olabilir.' }).nullable().optional(),
   })
   .superRefine((d, ctx) => {
-    if (d.budget_min !== null && d.budget_max !== null && d.budget_min > d.budget_max) {
+    // "Fark etmez" seçiliyse gizli kalan eski değerler denetlenmez (kaydedilirken zaten temizlenir)
+    if (!d.budget_any && d.budget_min !== null && d.budget_max !== null && d.budget_min > d.budget_max) {
       ctx.addIssue({ code: 'custom', path: ['budget_max'], message: 'En yüksek bütçe en düşükten küçük olamaz.' });
     }
-    if (d.m2_min !== null && d.m2_max !== null && d.m2_min > d.m2_max) {
+    if (!d.m2_any && d.m2_min !== null && d.m2_max !== null && d.m2_min > d.m2_max) {
       ctx.addIssue({ code: 'custom', path: ['m2_max'], message: 'En büyük alan en küçükten küçük olamaz.' });
     }
     if (d.room_counts !== null && !roomsApply(d.category)) {
@@ -85,7 +97,7 @@ export const criteriaSchema = z
     if (d.required_feature_ids.some((x) => d.preferred_feature_ids.includes(x))) {
       ctx.addIssue({ code: 'custom', path: ['preferred_feature_ids'], message: 'Bir özellik hem zorunlu hem tercih olamaz.' });
     }
-    for (const l of d.locations) {
+    for (const l of d.location_any ? [] : d.locations) {
       if (l.neighborhood_id && !l.district_id) {
         ctx.addIssue({ code: 'custom', path: ['locations'], message: 'Mahalle için ilçe seçin.' });
         break;
@@ -152,3 +164,35 @@ export function rangeText(min: number | string | null, max: number | string | nu
   if (a !== null) return `en az ${fmt(a)}`;
   return `en çok ${fmt(b!)}`;
 }
+
+/** İstek kimliği (tekrar korumalı gönderim). randomUUID olmayan eski tarayıcıda getRandomValues ile v4 üretilir. */
+export function newRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Sunucu / şema hata anahtarlarının okunur adları (özet listesinde) */
+export const CRITERIA_FIELD_LABELS: Record<string, string> = {
+  title: 'Kısa başlık',
+  listing_type: 'Amaç',
+  category: 'Tür',
+  property_type_ids: 'Alt tür',
+  room_counts: 'Oda sayısı',
+  location_any: 'Konum',
+  locations: 'Konum',
+  budget_min: 'Bütçe',
+  budget_max: 'Bütçe',
+  currency: 'Para birimi',
+  m2_min: 'Alan',
+  m2_max: 'Alan',
+  required_feature_ids: 'Özellikler',
+  preferred_feature_ids: 'Özellikler',
+  priority: 'Öncelik',
+  valid_until: 'Geçerlilik tarihi',
+  notes: 'Not',
+};

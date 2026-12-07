@@ -28,9 +28,16 @@ export function ContactForms({ taxonomy }: { taxonomy: CriteriaTaxonomy | null }
           { value: 'message', label: 'Mesaj gönder' },
           { value: 'search', label: 'Gayrimenkul arıyorum' },
         ]}
-        className="w-full"
+        // Dar ekranda (320 px) etiketler iki satıra iner; yatay taşma olmaz
+        className="w-full [&>button]:h-auto [&>button]:min-h-11 [&>button]:py-1.5 [&>button]:leading-tight [&>button]:whitespace-normal"
       />
-      {mode === 'message' ? <LeadForm kind="contact" /> : <SearchRequestForm taxonomy={taxonomy} />}
+      {/* İkisi de bağlı kalır: tür değiştirince yazılanlar kaybolmaz */}
+      <div hidden={mode !== 'message'}>
+        <LeadForm kind="contact" />
+      </div>
+      <div hidden={mode !== 'search'}>
+        <SearchRequestForm taxonomy={taxonomy} />
+      </div>
     </div>
   );
 }

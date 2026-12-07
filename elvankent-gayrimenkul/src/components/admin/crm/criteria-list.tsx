@@ -64,7 +64,13 @@ export interface CriteriaHistoryView {
   by: string | null;
 }
 
-const ACTION_LABELS: Record<string, string> = { created: 'Oluşturuldu', updated: 'Güncellendi', status: 'Durum değişti', merged: 'Birleştirmeyle taşındı', anonymized: 'Anonimleştirildi' };
+const ACTION_LABELS: Record<string, string> = {
+  created: 'Oluşturuldu',
+  updated: 'Güncellendi',
+  status: 'Durum değişti',
+  merged: 'Birleştirmeyle taşındı',
+  anonymized: 'Anonimleştirildi',
+};
 const SOURCE_LABELS: Record<string, string> = { panel: 'Panel', web: 'Web formu', lead: 'Talepten' };
 const PRIORITY_LABELS: Record<string, string> = { high: 'Yüksek', normal: 'Normal', low: 'Düşük' };
 
@@ -100,19 +106,40 @@ function useLabels(taxonomy: CriteriaTaxonomy, neighborhoodNames: Record<number,
     const feature = new Map(taxonomy.features.map((f) => [f.id, f.label]));
     const nf = new Intl.NumberFormat('tr-TR');
     return {
-      purpose: (c: CriteriaView) => `${c.listingType === 'sale' ? 'Satılık' : 'Kiralık'} · ${c.category ? CATEGORY_LABELS[c.category as keyof typeof CATEGORY_LABELS] : 'tür belirtilmedi'}`,
-      types: (c: CriteriaView) => (c.propertyTypeIds === null ? 'Belirtilmedi' : c.propertyTypeIds.length === 0 ? 'Fark etmez' : c.propertyTypeIds.map((id) => type.get(id) ?? '—').join(', ')),
+      purpose: (c: CriteriaView) =>
+        `${c.listingType === 'sale' ? 'Satılık' : 'Kiralık'} · ${c.category ? CATEGORY_LABELS[c.category as keyof typeof CATEGORY_LABELS] : 'tür belirtilmedi'}`,
+      types: (c: CriteriaView) =>
+        c.propertyTypeIds === null
+          ? 'Belirtilmedi'
+          : c.propertyTypeIds.length === 0
+            ? 'Fark etmez'
+            : c.propertyTypeIds.map((id) => type.get(id) ?? '—').join(', '),
       locations: (c: CriteriaView) =>
         c.locationAny
           ? 'Fark etmez'
           : c.locations.length === 0
             ? 'Belirtilmedi'
             : c.locations
-                .map((l) => [city.get(l.cityId), l.districtId ? district.get(l.districtId) : null, l.neighborhoodId ? (neighborhoodNames[l.neighborhoodId] ?? 'mahalle') : null].filter(Boolean).join(' › '))
+                .map((l) =>
+                  [
+                    city.get(l.cityId),
+                    l.districtId ? district.get(l.districtId) : null,
+                    l.neighborhoodId ? (neighborhoodNames[l.neighborhoodId] ?? 'mahalle') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' › '),
+                )
                 .join('; '),
       budget: (c: CriteriaView) => rangeText(c.budgetMin, c.budgetMax, c.budgetAny, (v) => formatMoney(v, c.currency) ?? '—'),
       m2: (c: CriteriaView) => rangeText(c.m2Min, c.m2Max, c.m2Any, (v) => `${nf.format(v)} m²`),
-      rooms: (c: CriteriaView) => (c.category !== 'konut' ? '—' : c.roomCounts === null ? 'Belirtilmedi' : c.roomCounts.length === 0 ? 'Fark etmez' : c.roomCounts.map(roomLabel).join(', ')),
+      rooms: (c: CriteriaView) =>
+        c.category !== 'konut'
+          ? '—'
+          : c.roomCounts === null
+            ? 'Belirtilmedi'
+            : c.roomCounts.length === 0
+              ? 'Fark etmez'
+              : c.roomCounts.map(roomLabel).join(', '),
       required: (c: CriteriaView) => c.requiredFeatureIds.map((id) => feature.get(id) ?? '—'),
       preferred: (c: CriteriaView) => c.preferredFeatureIds.map((id) => feature.get(id) ?? '—'),
     };
@@ -210,19 +237,22 @@ export function CriteriaList({
           <Search className="size-8 text-muted-foreground" aria-hidden />
           <p className="mt-3 font-semibold">Henüz arama kriteri yok</p>
           <p className="mt-1 max-w-md text-[13.5px] text-muted-foreground">
-            Müşterinin aradığı gayrimenkulü yapılandırılmış olarak kaydedin: amaç, tür, konum, bütçe, alan ve özellikler. Bir müşteriye birden
-            çok bağımsız kriter eklenebilir.
+            Müşterinin aradığı gayrimenkulü yapılandırılmış olarak kaydedin: amaç, tür, konum, bütçe, alan ve özellikler. Bir müşteriye birden çok bağımsız
+            kriter eklenebilir.
           </p>
         </div>
       )}
 
       {view === 'compare' && items.length > 1 ? (
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <div className="overflow-x-auto rounded-2xl border border-border" role="region" aria-label="Kriter karşılaştırması (yatay kaydırılabilir)" tabIndex={0}>
           <table className="w-full min-w-[40rem] text-[13.5px]">
             <caption className="sr-only">Arama kriterlerinin karşılaştırması</caption>
             <thead>
               <tr className="bg-surface-muted/60">
-                <th scope="col" className="w-32 px-4 py-3 text-left text-[12px] font-bold tracking-wide text-muted-foreground uppercase">
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 w-32 bg-surface-muted px-4 py-3 text-left text-[12px] font-bold tracking-wide text-muted-foreground uppercase"
+                >
                   Ölçüt
                 </th>
                 {items.map((c, i) => (
@@ -238,12 +268,12 @@ export function CriteriaList({
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
                 <tr key={r.label}>
-                  <th scope="row" className="px-4 py-2.5 text-left align-top text-[12.5px] font-semibold text-muted-foreground">
+                  <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2.5 text-left align-top text-[12.5px] font-semibold text-muted-foreground">
                     {r.label}
                   </th>
                   {items.map((c) => (
                     <td key={c.id} className="px-4 py-2.5 align-top">
-                      {r.get(c) || '—'}
+                      <Value v={r.get(c)} />
                     </td>
                   ))}
                 </tr>
@@ -256,7 +286,13 @@ export function CriteriaList({
           {items.map((c, i) => {
             const h = history.filter((e) => e.criteriaId === c.id);
             return (
-              <li key={c.id} className={cn('rounded-2xl border border-border bg-surface p-5 shadow-xs', (c.status === 'cancelled' || c.status === 'fulfilled') && 'opacity-80')}>
+              <li
+                key={c.id}
+                className={cn(
+                  'rounded-2xl border border-border bg-surface p-5 shadow-xs',
+                  (c.status === 'cancelled' || c.status === 'fulfilled') && 'bg-surface-muted/50',
+                )}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-[15px] font-bold">{c.title ?? `Kriter ${i + 1}`}</h3>
@@ -270,7 +306,9 @@ export function CriteriaList({
                   {rows.slice(1).map((r) => (
                     <div key={r.label} className="contents">
                       <dt className="text-muted-foreground">{r.label}</dt>
-                      <dd className="min-w-0 break-words">{r.get(c) || '—'}</dd>
+                      <dd className="min-w-0 break-words">
+                        <Value v={r.get(c)} />
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -295,7 +333,12 @@ export function CriteriaList({
                           </option>
                         ))}
                       </Select>
-                      <Button variant="outline" size="sm" onClick={() => setEditing({ item: c, key: Date.now() })} aria-label={`${c.title ?? `Kriter ${i + 1}`} düzenle`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditing({ item: c, key: Date.now() })}
+                        aria-label={`${c.title ?? `Kriter ${i + 1}`} düzenle`}
+                      >
                         <Pencil /> Düzenle
                       </Button>
                     </>
@@ -339,6 +382,7 @@ export function CriteriaList({
           version={editing.item?.version ?? null}
           initial={editing.item ? toInput(editing.item) : EMPTY_CRITERIA}
           taxonomy={taxonomy}
+          neighborhoodNames={neighborhoodNames}
         />
       )}
     </div>
@@ -357,10 +401,18 @@ function Chips({ items, tone }: { items: string[]; tone: 'required' | 'preferred
             tone === 'required' ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary-ink',
           )}
         >
-          {tone === 'required' ? '● ' : '○ '}
+          <span aria-hidden>{tone === 'required' ? '● ' : '○ '}</span>
+          <span className="sr-only">{tone === 'required' ? 'Zorunlu: ' : 'Tercih: '}</span>
           {x}
         </span>
       ))}
     </span>
   );
+}
+
+/** "Belirtilmedi" (bilgi yok) soluk; "Fark etmez" ve değerler normal yazılır: ikisi görsel olarak ayrılır */
+function Value({ v }: { v: React.ReactNode }) {
+  if (v === null || v === undefined || v === '') return <span className="text-muted-foreground">—</span>;
+  if (v === 'Belirtilmedi') return <span className="text-muted-foreground italic">Belirtilmedi</span>;
+  return <>{v}</>;
 }

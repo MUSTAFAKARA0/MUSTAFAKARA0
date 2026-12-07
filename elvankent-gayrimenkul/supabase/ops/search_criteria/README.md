@@ -18,7 +18,7 @@ Kaynak: `supabase/pending/20261222000001_search_criteria.sql`. Sahibin onayı: "
 |---|---|---|---|
 | 1 | `01_preflight.sql` | Yalnız okur | Hiçbir satırda **DUR** yok |
 | 2 | `02_save_state.sql` | Yalnız okur; geri dönüş referansı | Çıktıyı saklayın |
-| 3 | `03_apply.sql` | Tek işlem; kendi kontrolünü yapar, tutmazsa her şeyi geri alır | kriter_sayisi 0 |
+| 3 | `03_apply.sql` | Tek işlem; kendi kontrolünü yapar, tutmazsa her şeyi geri alır | kriter_sayisi 0 (ilk kurulumda; yeniden çalıştırmada mevcut sayı) |
 | 4 | `04_postflight.sql` | Yalnız okur | 1–5 **TAMAM**, 6 = 0, 7 ve 8 = 02 |
 | — | `05_rollback.sql` | Geri dönüş (gerekirse) | DUR yoksa tek işlemde geri alır |
 

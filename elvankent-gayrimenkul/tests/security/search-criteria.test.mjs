@@ -12,6 +12,8 @@
  *   SC-07  müşteri birleştirme kriterleri taşır; anonimleştirme serbest metni siler ve kriteri iptal eder; kalıcı silme
  *   SC-08  ziyaretçi formu: yalnız sunucu (service_role); KVKK zorunlu; aynı istek ve 24 saat içinde aynı kriter tek kayıt;
  *          pazarlama izni ayrı; kısıtlı ofis reddedilir; eski talep alanları ve eski form akışı değişmez
+ *   SC-10  veri bütünlüğü: aralık / "fark etmez" çelişkisi, NaN, konum listesi + "fark etmez", sürümsüz yazım, istek kimliği
+ *          müşteriye bağlı, kısıtlıda konum silme, anonim müşteride düzenleme / yeniden açma kapalı, geçmiş ve pazarlama izni
  *   SC-09  Match hazırlığı (sentetik): kriterler mevcut ilanlarla SQL'de karşılaştırılabilir; farklı para birimi kur
  *          dönüşümü olmadan eşleşmez
  *
@@ -58,7 +60,11 @@ async function makeUser(label) {
 }
 
 async function makeOrg(label, roles, plan = 'profesyonel', sub = { status: 'active' }, scope = 'all') {
-  const org = await service.from('organizations').insert({ slug: `sctest-${RUN}-${label}`, name: `Kriter ${label}`, reference_prefix: await freePrefix(service, 'K'), status: 'active' }).select('id').single();
+  const org = await service
+    .from('organizations')
+    .insert({ slug: `sctest-${RUN}-${label}`, name: `Kriter ${label}`, reference_prefix: await freePrefix(service, 'K'), status: 'active' })
+    .select('id')
+    .single();
   assert.ifError(org.error);
   orgs.push(org.data.id);
   assert.ifError((await service.from('organization_settings').insert({ organization_id: org.data.id, display_name: `Kriter ${label}` })).error);
@@ -74,9 +80,17 @@ async function makeOrg(label, roles, plan = 'profesyonel', sub = { status: 'acti
 
 const phone = () => `0555 100 ${String(++phoneSeq).slice(0, 2)} ${String(phoneSeq).slice(-2)}`;
 async function customerFor(org, assigned = null) {
-  const c = await service.from('customers').insert({ organization_id: org, full_name: `Deneme ${++n}`, phone: phone(), assigned_to: assigned }).select('id').single();
+  const c = await service
+    .from('customers')
+    .insert({ organization_id: org, full_name: `Deneme ${++n}`, phone: phone(), assigned_to: assigned })
+    .select('id')
+    .single();
   assert.ifError(c.error);
-  const l = await service.from('leads').insert({ organization_id: org, customer_id: c.data.id, assigned_to: assigned, budget_min: 1000, desired_location: 'Eryaman civarı' }).select('id').single();
+  const l = await service
+    .from('leads')
+    .insert({ organization_id: org, customer_id: c.data.id, assigned_to: assigned, budget_min: 1000, desired_location: 'Eryaman civarı' })
+    .select('id')
+    .single();
   assert.ifError(l.error);
   return { id: c.data.id, leadId: l.data.id };
 }
@@ -99,7 +113,8 @@ before(async () => {
     skip = 'P2-D bekleyen migration (SC) bu veritabanında uygulanmamış (supabase/pending)';
     return;
   }
-  prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single()).data;
+  prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single())
+    .data;
   await settings({ enforce_feature_matrix: false, restricted_edit_lock: false, enforce_subscription_policy: false });
   const types = (await service.from('property_types').select('id, slug')).data;
   for (const t of types) T[t.slug.replace(/-/g, '_')] = t.id;
@@ -109,7 +124,11 @@ before(async () => {
   T.city = nb.districts.city_id;
   const other = (await service.from('districts').select('id').eq('city_id', T.city).neq('id', T.district).limit(1).single()).data;
   T.otherDistrict = other.id;
-  const city2 = await service.from('cities').insert({ name: `Deneme İl ${RUN}`, slug: `deneme-il-${RUN}` }).select('id').single();
+  const city2 = await service
+    .from('cities')
+    .insert({ name: `Deneme İl ${RUN}`, slug: `deneme-il-${RUN}` })
+    .select('id')
+    .single();
   assert.ifError(city2.error);
   T.city2 = city2.data.id;
   const f = (await service.from('features').select('id, key').in('key', ['kapici', 'yuzme_havuzu', 'metro'])).data;
@@ -130,7 +149,21 @@ describe('SC arama kriterleri', () => {
     const o = await makeOrg('multi', { owner: 'owner' });
     const c = await customerFor(o.id);
     const O = o.u.owner.client;
-    const a = await save(O, { customer: c.id, lead: c.leadId, data: { ...base(), budget_min: 0, budget_max: 5_000_000, currency: 'USD', room_counts: [2, 3], m2_any: true, required_feature_ids: [T.kapici], preferred_feature_ids: [T.yuzme_havuzu], title: 'Yatırımlık' } });
+    const a = await save(O, {
+      customer: c.id,
+      lead: c.leadId,
+      data: {
+        ...base(),
+        budget_min: 0,
+        budget_max: 5_000_000,
+        currency: 'USD',
+        room_counts: [2, 3],
+        m2_any: true,
+        required_feature_ids: [T.kapici],
+        preferred_feature_ids: [T.yuzme_havuzu],
+        title: 'Yatırımlık',
+      },
+    });
     assert.ifError(a.error);
     const b = await save(O, { customer: c.id, data: { listing_type: 'rent', category: 'arsa', property_type_ids: [], location_any: true, budget_any: true } });
     assert.ifError(b.error);
@@ -150,11 +183,21 @@ describe('SC arama kriterleri', () => {
     const list = await O.from('search_criteria').select('id').eq('customer_id', c.id);
     assert.equal(list.data.length, 2, 'bir müşteriye birden çok kriter');
     // Güncelleme: sürüm artar, geçmişe yazılır; konumlar yenilenir
-    const u = await save(O, { id: a.data.id, version: 1, data: { budget_max: 6_000_000, locations: [{ city_id: T.city, district_id: T.district, neighborhood_id: T.neighborhood }] } });
+    const u = await save(O, {
+      id: a.data.id,
+      version: 1,
+      data: { budget_max: 6_000_000, locations: [{ city_id: T.city, district_id: T.district, neighborhood_id: T.neighborhood }] },
+    });
     assert.ifError(u.error);
     assert.equal(u.data.version, 2);
     const ev = await O.from('search_criteria_events').select('version, action, snapshot').eq('criteria_id', a.data.id).order('version');
-    assert.deepEqual(ev.data.map((e) => [e.version, e.action]), [[1, 'created'], [2, 'updated']]);
+    assert.deepEqual(
+      ev.data.map((e) => [e.version, e.action]),
+      [
+        [1, 'created'],
+        [2, 'updated'],
+      ],
+    );
     assert.equal(ev.data[1].snapshot.locations.length, 1);
     assert.equal(ev.data[1].snapshot.locations[0].neighborhood_id, T.neighborhood);
     // Eski serbest metin talep alanları korunur
@@ -257,7 +300,10 @@ describe('SC arama kriterleri', () => {
     const o = await makeOrg('race', { owner: 'owner', a: 'agent' });
     const c = await customerFor(o.id);
     const req = randomUUID();
-    const [x, y] = await Promise.all([save(o.u.owner.client, { customer: c.id, request: req, data: base() }), save(o.u.owner.client, { customer: c.id, request: req, data: base() })]);
+    const [x, y] = await Promise.all([
+      save(o.u.owner.client, { customer: c.id, request: req, data: base() }),
+      save(o.u.owner.client, { customer: c.id, request: req, data: base() }),
+    ]);
     assert.ok([x, y].some((r) => !r.error));
     assert.equal((await service.from('search_criteria').select('id').eq('customer_id', c.id)).data.length, 1, 'aynı istek tek kayıt');
     const again = await save(o.u.owner.client, { customer: c.id, request: req, data: base() });
@@ -293,7 +339,10 @@ describe('SC arama kriterleri', () => {
     try {
       const O = o.u.owner.client;
       assert.ok(rejectedWith(await save(O, { customer: c.id, data: base() }), 'subscription_restricted'), 'kısıtlıda yeni kriter yok');
-      assert.ok(rejectedWith(await save(O, { id: s.data.id, version: 1, data: { ...base(), budget_max: 10 } }), 'subscription_restricted'), 'kısıtlıda düzenleme yok');
+      assert.ok(
+        rejectedWith(await save(O, { id: s.data.id, version: 1, data: { ...base(), budget_max: 10 } }), 'subscription_restricted'),
+        'kısıtlıda düzenleme yok',
+      );
       const cancel = await setStatus(O, s.data.id, 1, 'cancelled');
       assert.ifError(cancel.error, 'iptal açık (veri yönetimi)');
       assert.ok(rejectedWith(await setStatus(O, s.data.id, cancel.data.version, 'active'), 'subscription_restricted'), 'yeniden etkinleştirme kapalı');
@@ -327,7 +376,10 @@ describe('SC arama kriterleri', () => {
     assert.equal(an.status, 'cancelled');
     assert.equal(an.listing_type, 'sale', 'yapılandırılmış tercih kalır');
     const evs = await service.from('search_criteria_events').select('snapshot').eq('criteria_id', m1.data.id);
-    assert.ok(evs.data.every((e) => !('notes' in e.snapshot) && !('title' in e.snapshot)), 'geçmişte serbest metin kalmaz');
+    assert.ok(
+      evs.data.every((e) => !('notes' in e.snapshot) && !('title' in e.snapshot)),
+      'geçmişte serbest metin kalmaz',
+    );
     assert.ok(rejectedWith(await save(O, { customer: keep.id, data: base() }), 'invalid_criteria'), 'anonim müşteriye yeni kriter yok');
     // Kalıcı silme: kriterler de gider
     const other = await customerFor(o.id);
@@ -345,7 +397,15 @@ describe('SC arama kriterleri', () => {
       p_phone: '0555 999 88 77',
       p_email: '',
       p_message: 'Eryaman çevresinde daire',
-      p_criteria: { listing_type: 'sale', category: 'konut', property_type_ids: [T.daire], room_counts: [3], budget_max: 4_000_000, currency: 'TRY', locations: [{ city_id: T.city, district_id: T.district }] },
+      p_criteria: {
+        listing_type: 'sale',
+        category: 'konut',
+        property_type_ids: [T.daire],
+        room_counts: [3],
+        budget_max: 4_000_000,
+        currency: 'TRY',
+        locations: [{ city_id: T.city, district_id: T.district }],
+      },
       p_kvkk_consent: true,
       p_marketing_consent: false,
       p_request: randomUUID(),
@@ -360,11 +420,14 @@ describe('SC arama kriterleri', () => {
     const a1 = args();
     const r1 = await service.rpc('submit_search_request', a1);
     assert.ifError(r1.error);
+    assert.equal(r1.data.created, true);
     const r2 = await service.rpc('submit_search_request', a1);
-    assert.equal(r2.data, r1.data, 'aynı istek aynı talep');
+    assert.equal(r2.data.lead_id, r1.data.lead_id, 'aynı istek aynı talep');
+    assert.equal(r2.data.created, false, 'tekrar: yeni kayıt ve bildirim yok');
     const r3 = await service.rpc('submit_search_request', args());
-    assert.equal(r3.data, r1.data, '24 saat içinde aynı kişi + aynı kriter tek kayıt');
-    const cr = (await service.from('search_criteria').select('customer_id, source, lead_id').eq('lead_id', r1.data)).data;
+    assert.equal(r3.data.lead_id, r1.data.lead_id, '24 saat içinde aynı kişi + aynı kriter tek kayıt');
+    assert.equal(r3.data.created, false);
+    const cr = (await service.from('search_criteria').select('customer_id, source, lead_id').eq('lead_id', r1.data.lead_id)).data;
     assert.equal(cr.length, 1);
     assert.equal(cr[0].source, 'web');
     const cust = (await service.from('customers').select('marketing_consent_at, kvkk_consent_at').eq('id', cr[0].customer_id).single()).data;
@@ -372,12 +435,32 @@ describe('SC arama kriterleri', () => {
     assert.ok(cust.kvkk_consent_at);
     const r4 = await service.rpc('submit_search_request', args({ p_marketing_consent: true, p_criteria: { listing_type: 'rent', location_any: true } }));
     assert.ifError(r4.error);
-    assert.notEqual(r4.data, r1.data, 'farklı kriter yeni talep');
-    assert.ok((await service.from('customers').select('marketing_consent_at').eq('id', cr[0].customer_id).single()).data.marketing_consent_at);
-    const lead = (await service.from('leads').select('intent, source, status').eq('id', r4.data).single()).data;
+    assert.notEqual(r4.data.lead_id, r1.data.lead_id, 'farklı kriter yeni talep');
+    assert.equal(r4.data.created, true);
+    // Mevcut müşteride telefon eşleşmesi kimliği kanıtlamaz: izin müşteriye yazılmaz, talepte "istendi" notu kalır
+    assert.equal((await service.from('customers').select('marketing_consent_at').eq('id', cr[0].customer_id).single()).data.marketing_consent_at, null);
+    const lead = (await service.from('leads').select('intent, source, status, details').eq('id', r4.data.lead_id).single()).data;
     assert.equal(lead.intent, 'rent');
     assert.equal(lead.source, 'website');
-    assert.ok(rejectedWith(await service.rpc('submit_search_request', args({ p_criteria: { listing_type: 'sale', budget_min: 9, budget_max: 1 } })), 'invalid_criteria'));
+    assert.equal(lead.details.marketing_consent_requested, true);
+    // Yeni kişi açık onay verirse izin müşteriye yazılır
+    const r5 = await service.rpc('submit_search_request', args({ p_phone: '0555 999 11 22', p_marketing_consent: true, p_ip_hash: `sc-new-${RUN}` }));
+    assert.ifError(r5.error);
+    const c5 = (await service.from('leads').select('customer_id').eq('id', r5.data.lead_id).single()).data.customer_id;
+    assert.ok((await service.from('customers').select('marketing_consent_at').eq('id', c5).single()).data.marketing_consent_at);
+    // Hız sınırı tekrar yolunda da geçerli (aynı isteği sınırsız yeniden göndermek bildirim / yük üretmez)
+    const ip = `sc-rl-${RUN}`;
+    const first = args({ p_phone: '0555 999 33 01', p_ip_hash: ip });
+    assert.ifError((await service.rpc('submit_search_request', first)).error);
+    assert.ifError((await service.rpc('submit_search_request', args({ p_phone: '0555 999 33 02', p_ip_hash: ip }))).error);
+    assert.ifError((await service.rpc('submit_search_request', args({ p_phone: '0555 999 33 03', p_ip_hash: ip }))).error);
+    assert.ok(rejectedWith(await service.rpc('submit_search_request', first), 'rate_limited'), 'sınır aşıldıktan sonra tekrar da reddedilir');
+    assert.ok(
+      rejectedWith(
+        await service.rpc('submit_search_request', args({ p_criteria: { listing_type: 'sale', budget_min: 9, budget_max: 1 } })),
+        'invalid_criteria',
+      ),
+    );
     // Kısıtlı ofis yeni talep almaz
     const rs = await makeOrg('web-restricted', { owner: 'owner' }, 'profesyonel', { status: 'active', renewal_at: at(-12) });
     await settings({ enforce_subscription_policy: true });
@@ -388,10 +471,92 @@ describe('SC arama kriterleri', () => {
     }
     // Eski form akışı (submit_lead) aynen çalışır
     const legacy = await service.rpc('submit_lead', {
-      p_org: o.id, p_full_name: 'Deneme Eski Form', p_phone: '0555 999 77 66', p_email: '', p_message: 'Merhaba', p_property_id: null, p_source: 'contact_form',
-      p_intent: null, p_details: {}, p_appointment_at: null, p_kvkk_consent: true, p_ip_hash: `sc-legacy-${RUN}`, p_user_agent: 'test',
+      p_org: o.id,
+      p_full_name: 'Deneme Eski Form',
+      p_phone: '0555 999 77 66',
+      p_email: '',
+      p_message: 'Merhaba',
+      p_property_id: null,
+      p_source: 'contact_form',
+      p_intent: null,
+      p_details: {},
+      p_appointment_at: null,
+      p_kvkk_consent: true,
+      p_ip_hash: `sc-legacy-${RUN}`,
+      p_user_agent: 'test',
     });
     assert.ifError(legacy.error);
+  });
+
+  test('SC-10 veri bütünlüğü: fark etmez / değer, NaN, konum çelişkisi, sürüm, anonim müşteri', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('integrity', { owner: 'owner' });
+    const O = o.u.owner.client;
+    const c = await customerFor(o.id);
+    // Aralık girilince "fark etmez" kalkar; değer sessizce kaybolmaz
+    const s = await save(O, { customer: c.id, data: { listing_type: 'sale', budget_any: true, m2_any: true } });
+    assert.ifError(s.error);
+    const u = await save(O, { id: s.data.id, version: s.data.version, data: { budget_min: 500, m2_max: 120 } });
+    assert.ifError(u.error);
+    const r = await row(s.data.id);
+    assert.equal(r.budget_any, false);
+    assert.equal(Number(r.budget_min), 500);
+    assert.equal(r.m2_any, false);
+    assert.equal(r.m2_max, 120);
+    assert.ok(
+      rejectedWith(await save(O, { customer: c.id, data: { listing_type: 'sale', budget_any: true, budget_min: 0 } }), 'invalid_criteria'),
+      'aralık + fark etmez çelişkisi',
+    );
+    assert.ok(rejectedWith(await save(O, { customer: c.id, data: { listing_type: 'sale', budget_min: 'NaN' } }), 'invalid_criteria'), 'NaN');
+    assert.ok(rejectedWith(await save(O, { customer: c.id, data: { listing_type: 'sale', m2_min: 'NaN' } }), 'invalid_criteria'), 'NaN alan');
+    // Konum: "fark etmez" ile liste birlikte olamaz
+    assert.ok(rejectedWith(await save(O, { customer: c.id, data: { ...base(), location_any: true } }), 'invalid_criteria'), 'liste + fark etmez');
+    const l = await save(O, { customer: c.id, data: base() });
+    const l2 = await save(O, { id: l.data.id, version: l.data.version, data: { location_any: true } });
+    assert.ifError(l2.error);
+    assert.equal((await row(l.data.id)).location_any, true);
+    assert.equal((await service.from('search_criteria_locations').select('id').eq('criteria_id', l.data.id)).data.length, 0, 'fark etmez: konum satırı kalmaz');
+    // Sürümsüz durum değişikliği / güncelleme reddedilir
+    assert.ok(rejectedWith(await setStatus(O, l.data.id, null, 'cancelled'), 'version_conflict'), 'sürümsüz durum');
+    assert.ok(rejectedWith(await save(O, { id: l.data.id, version: null, data: { budget_max: 1 } }), 'version_conflict'), 'sürümsüz güncelleme');
+    // İstek kimliği başka müşterinin kriterini döndürmez
+    const other = await customerFor(o.id);
+    const req = randomUUID();
+    const first = await save(O, { customer: c.id, request: req, data: base() });
+    const cross = await save(O, { customer: other.id, request: req, data: base() });
+    assert.ok(cross.error || cross.data.id !== first.data.id, 'başka müşteride aynı istek kimliği ilk kaydı sızdırmaz');
+    // Kısıtlı ofiste yalnız konum silen düzenleme de kapalı
+    const ro = await makeOrg('integrity-r', { owner: 'owner' }, 'profesyonel', { status: 'active', renewal_at: at(-12) });
+    const rc = await customerFor(ro.id);
+    const rs = await save(ro.u.owner.client, { customer: rc.id, data: base() });
+    await settings({ enforce_subscription_policy: true, restricted_edit_lock: true });
+    try {
+      assert.ok(rejectedWith(await save(ro.u.owner.client, { id: rs.data.id, version: rs.data.version, data: { locations: [] } }), 'subscription_restricted'));
+      assert.equal((await service.from('search_criteria_locations').select('id').eq('criteria_id', rs.data.id)).data.length, 1);
+    } finally {
+      await settings({ enforce_subscription_policy: false, restricted_edit_lock: false });
+    }
+    // Anonimleştirilen müşteri: düzenleme ve yeniden açma kapalı; geçmişe "anonymized" yazılır; pazarlama izni silinir
+    const a = await customerFor(o.id);
+    const ak = await save(O, { customer: a.id, data: { ...base(), notes: 'kişisel not' } });
+    assert.ifError((await service.from('customers').update({ marketing_consent_at: new Date().toISOString() }).eq('id', a.id)).error);
+    assert.ifError((await O.rpc('crm_anonymize_customer', { p_customer: a.id })).error);
+    const ar = await row(ak.data.id);
+    assert.ok(
+      rejectedWith(await save(O, { id: ar.id, version: ar.version, data: { notes: 'geri yazma' } }), 'invalid_criteria'),
+      'anonim müşterinin kriteri düzenlenemez',
+    );
+    assert.ok(rejectedWith(await setStatus(O, ar.id, ar.version, 'active'), 'invalid_criteria'), 'anonim müşterinin kriteri yeniden açılamaz');
+    const aev = (await service.from('search_criteria_events').select('action').eq('criteria_id', ar.id)).data;
+    assert.ok(
+      aev.some((e) => e.action === 'anonymized'),
+      'anonimleştirme geçmişte',
+    );
+    assert.equal(
+      (await service.from('customers').select('marketing_consent_at').eq('id', a.id).single()).data.marketing_consent_at,
+      null,
+      'pazarlama izni silinir',
+    );
   });
 
   test('SC-09 Match hazırlığı: kriter ilanlarla karşılaştırılabilir (sentetik)', async (t) => {
@@ -402,9 +567,20 @@ describe('SC arama kriterleri', () => {
       const r = await service
         .from('properties')
         .insert({
-          organization_id: o.id, title: `Deneme ilan ${++n} başlığı`, description: 'Deneme ilan açıklaması — sentetik test verisidir, gerçek değildir.',
-          slug: `sc-${RUN}-${n}`, listing_type: 'sale', property_type_id: T.daire, price: 3_000_000, currency: 'TRY', city_id: T.city,
-          district_id: T.district, gross_m2: 120, room_count: 3, status: 'published', ...over,
+          organization_id: o.id,
+          title: `Deneme ilan ${++n} başlığı`,
+          description: 'Deneme ilan açıklaması — sentetik test verisidir, gerçek değildir.',
+          slug: `sc-${RUN}-${n}`,
+          listing_type: 'sale',
+          property_type_id: T.daire,
+          price: 3_000_000,
+          currency: 'TRY',
+          city_id: T.city,
+          district_id: T.district,
+          gross_m2: 120,
+          room_count: 3,
+          status: 'published',
+          ...over,
         })
         .select('id')
         .single();
@@ -423,7 +599,15 @@ describe('SC arama kriterleri', () => {
     const { execFileSync } = await import('node:child_process');
     const db = process.env.DB_URL;
     if (!db) return t.skip('DB_URL tanımlı değil (sentetik SQL karşılaştırması psql ile)');
-    const ids = execFileSync('psql', [db, '-X', '-A', '-t', '-c', `
+    const ids = execFileSync(
+      'psql',
+      [
+        db,
+        '-X',
+        '-A',
+        '-t',
+        '-c',
+        `
       select p.id from public.properties p join public.search_criteria s on s.id = '${s.data.id}'
        where p.organization_id = s.organization_id and p.status = 'published' and p.listing_type = s.listing_type
          and (s.property_type_ids is null or cardinality(s.property_type_ids) = 0 or p.property_type_id = any (s.property_type_ids))
@@ -435,7 +619,13 @@ describe('SC arama kriterleri', () => {
               or exists (select 1 from public.search_criteria_locations l where l.criteria_id = s.id and l.city_id = p.city_id
                            and (l.district_id is null or l.district_id = p.district_id)
                            and (l.neighborhood_id is null or l.neighborhood_id = p.neighborhood_id)))
-       order by p.id`], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+       order by p.id`,
+      ],
+      { encoding: 'utf8' },
+    )
+      .trim()
+      .split('\n')
+      .filter(Boolean);
     assert.deepEqual(ids, [fit], 'yalnız uygun ilan');
     for (const x of [pricey, usd, otherArea, rooms2, rent]) assert.ok(!ids.includes(x));
   });

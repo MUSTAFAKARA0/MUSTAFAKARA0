@@ -50,5 +50,15 @@ select sira, kontrol, deger, durum from (
          case when (select count(*) from public.cities) > 0 and (select count(*) from public.property_types) > 0 then 'TAMAM' else 'DUR: taksonomi boş' end
   union all
   select 9, 'Müşteri sayısı (sütun eklenir: marketing_consent_at; veri değişmez)', (select count(*) from public.customers)::text, 'BİLGİ'
+  union all
+  select 10, 'Çalışma anı bağımlılıkları — has_org_permission, crm_lead_visible, org_entitlement_core, org_has_feature_core, platform_settings bayrakları',
+         (to_regprocedure('public.has_org_permission(uuid,text)') is not null and to_regprocedure('public.crm_lead_visible(uuid)') is not null
+            and to_regprocedure('public.org_entitlement_core(uuid)') is not null and to_regprocedure('public.org_has_feature_core(uuid,text)') is not null
+            and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings'
+                   and column_name in ('enforce_subscription_policy', 'enforce_feature_matrix')) = 2)::text,
+         case when (to_regprocedure('public.has_org_permission(uuid,text)') is not null and to_regprocedure('public.crm_lead_visible(uuid)') is not null
+            and to_regprocedure('public.org_entitlement_core(uuid)') is not null and to_regprocedure('public.org_has_feature_core(uuid,text)') is not null
+            and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings'
+                   and column_name in ('enforce_subscription_policy', 'enforce_feature_matrix')) = 2) then 'TAMAM' else 'DUR: bağımlılık eksik (P2-A / P2-0 / L runbook''ları)' end
 ) kontroller
 order by sira;

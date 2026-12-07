@@ -206,7 +206,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   if (tenant.siteState !== 'open') return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
   const d = k.data;
   const { ipHash, userAgent } = await getRequestFingerprint();
-  const { data: leadId, error } = await supabase.rpc('submit_search_request', {
+  const { data, error } = await supabase.rpc('submit_search_request', {
     p_org: tenant.id,
     p_full_name: c.data.fullName,
     p_phone: c.data.phone ?? '',
@@ -248,7 +248,10 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
     return { status: 'error', message: 'Talebiniz gönderilemedi. Lütfen tekrar deneyin veya bizi arayın.' };
   }
   revalidatePath('/admin', 'layout');
-  if (leadId) after(() => notifyNewLead(tenant, leadId));
+  // Tekrar eden gönderim (aynı istek ya da 24 saatte aynı kriter) yeni kayıt açmaz ve ofise ikinci bildirim gitmez
+  const res = (data ?? {}) as { lead_id?: string | null; created?: boolean };
+  const leadId = res.lead_id;
+  if (res.created && leadId) after(() => notifyNewLead(tenant, leadId));
   return { status: 'success', message: 'Talebiniz alındı. Aradığınız özelliklere uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
 }
 

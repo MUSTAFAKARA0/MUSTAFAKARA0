@@ -5,11 +5,21 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/form-controls';
-import { AreaField, BudgetField, FeaturePicker, LocationPicker, PurposeFields, RoomPicker, type CriteriaTaxonomy } from '@/components/crm/criteria-fields';
+import {
+  AreaField,
+  BudgetField,
+  FeaturePicker,
+  LocationPicker,
+  PurposeFields,
+  RoomPicker,
+  withPendingLocation,
+  type CriteriaTaxonomy,
+  type PendingLocation,
+} from '@/components/crm/criteria-fields';
 import { getPublicNeighborhoods, submitSearchRequest, type SearchRequestState } from '@/app/actions/public';
 import { VISITOR_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { cn } from '@/lib/utils';
-import { EMPTY_CRITERIA, type CriteriaInput } from '@/modules/crm/criteria-schema';
+import { criteriaSchema, EMPTY_CRITERIA, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
 /**
  * P2-D · Ziyaretçi arama talebi formu: sade ve aşamalı (1 Ne arıyorsunuz → 2 Nerede, hangi bütçeyle → 3 İletişim). Kriter
@@ -18,6 +28,25 @@ import { EMPTY_CRITERIA, type CriteriaInput } from '@/modules/crm/criteria-schem
  * (çift tıklama, ağ tekrarı) tek kayıt üretir.
  */
 const STEPS = ['Ne arıyorsunuz?', 'Nerede, hangi bütçeyle?', 'İletişim bilgileriniz'] as const;
+// Hata anahtarı → adım (sunucu ya da istemci hatasında kullanıcı ilgili adıma döner)
+const STEP_KEYS: readonly (readonly string[])[] = [
+  ['listing_type', 'category', 'property_type_ids', 'room_counts'],
+  [
+    'location_any',
+    'locations',
+    'budget_min',
+    'budget_max',
+    'currency',
+    'budget_any',
+    'm2_min',
+    'm2_max',
+    'm2_any',
+    'required_feature_ids',
+    'preferred_feature_ids',
+    'valid_until',
+  ],
+];
+const stepOf = (keys: string[]) => STEP_KEYS.findIndex((ks) => keys.some((k) => ks.includes(k)));
 
 export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaTaxonomy; className?: string }) {
   const uid = `sr${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -26,19 +55,40 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
   const [contact, setContact] = useState({ fullName: '', phone: '', email: '', message: '', kvkk: false, marketing: false, website: '' });
   const [state, setState] = useState<SearchRequestState>({ status: 'idle' });
   const [pending, setPending] = useState(false);
-  const [requestId] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : ''));
+  const [requestId] = useState(newRequestId);
+  const [pendingLoc, setPendingLoc] = useState<PendingLocation>(null);
   const mountedAt = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const set = <K extends keyof CriteriaInput>(key: K, v: CriteriaInput[K]) => setValue((prev) => ({ ...prev, [key]: v }));
 
   useEffect(() => {
     mountedAt.current = Date.now();
   }, []);
 
-  function go(next: number) {
+  function go(next: number, focusError = false) {
     setStep(next);
-    // Adım değişince odak yeni adım başlığına (ekran okuyucu ve klavye kullanıcısı yerini kaybetmez)
-    requestAnimationFrame(() => headingRef.current?.focus());
+    // Adım değişince odak yeni adım başlığına; hata varsa ilk hatalı alana (ekran okuyucu ve klavye kullanıcısı yerini kaybetmez)
+    requestAnimationFrame(() => {
+      const bad = focusError ? formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') : null;
+      (bad ?? headingRef.current)?.focus();
+    });
+  }
+
+  // "İleri": yalnız bu adımın alanları denetlenir; geçersizse adımda kalınır
+  function next() {
+    const parsed = criteriaSchema.safeParse(withPendingLocation(value, pendingLoc));
+    const errors: Record<string, string> = {};
+    if (!parsed.success) for (const i of parsed.error.issues) errors[String(i.path[0] ?? '_')] ??= i.message;
+    const own = Object.keys(errors).filter((k) => STEP_KEYS[step]?.includes(k));
+    if (own.length > 0) {
+      setState({ status: 'error', errors: Object.fromEntries(own.map((k) => [k, errors[k]!])) });
+      go(step, true);
+      return;
+    }
+    if (pendingLoc) setValue((v) => withPendingLocation(v, pendingLoc));
+    setState({ status: 'idle' });
+    go(step + 1);
   }
 
   async function submit() {
@@ -46,14 +96,20 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
     setPending(true);
     try {
       const res = await submitSearchRequest(
-        { ...contact, email: contact.email || undefined, phone: contact.phone || undefined, message: contact.message || undefined, requestId, elapsed: Math.round(Math.max(Date.now() - mountedAt.current, performance.now())) },
-        value,
+        {
+          ...contact,
+          email: contact.email || undefined,
+          phone: contact.phone || undefined,
+          message: contact.message || undefined,
+          requestId,
+          elapsed: Date.now() - mountedAt.current,
+        },
+        withPendingLocation(value, pendingLoc),
       );
       setState(res);
       if (res.status === 'error' && res.errors) {
-        const keys = Object.keys(res.errors);
-        if (keys.some((k) => ['listing_type', 'category', 'property_type_ids', 'room_counts'].includes(k))) go(0);
-        else if (keys.some((k) => ['locations', 'budget_min', 'budget_max', 'currency', 'm2_min', 'm2_max', 'preferred_feature_ids'].includes(k))) go(1);
+        const at = stepOf(Object.keys(res.errors));
+        go(at >= 0 ? at : step, true);
       }
     } catch {
       setState({ status: 'error', message: 'Bağlantı kurulamadı. Lütfen tekrar deneyin veya bizi arayın.' });
@@ -73,22 +129,26 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
   }
 
   const err = state.errors ?? {};
-  const budgetErr = err.budget_max ?? err.budget_min ?? (Number.isNaN(value.budget_min as number) || Number.isNaN(value.budget_max as number) ? 'Tam sayı girin (ör. 4.500.000).' : undefined);
+  const budgetErr =
+    err.budget_max ??
+    err.budget_min ??
+    (Number.isNaN(value.budget_min as number) || Number.isNaN(value.budget_max as number) ? 'Tam sayı girin (ör. 4.500.000).' : undefined);
   const areaErr = err.m2_max ?? err.m2_min ?? (Number.isNaN(value.m2_min as number) || Number.isNaN(value.m2_max as number) ? 'Tam sayı girin.' : undefined);
 
   return (
     <form
+      ref={formRef}
       className={cn('space-y-5', className)}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (step < STEPS.length - 1) go(step + 1);
+        if (step < STEPS.length - 1) next();
         else void submit();
       }}
     >
       <ol className="flex gap-2" aria-label="Form adımları">
         {STEPS.map((s, i) => (
-          <li key={s} className="flex-1">
+          <li key={s} className="flex-1" aria-current={i === step ? 'step' : undefined}>
             <span className={cn('block h-1.5 rounded-full', i <= step ? 'bg-primary' : 'bg-border')} aria-hidden />
             <span className="sr-only">
               {i + 1}. adım: {s}
@@ -105,9 +165,16 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
       </h3>
 
       {/* Bot tuzağı: kullanıcılardan ve ekran okuyuculardan gizli */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div aria-hidden inert className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={`${uid}-website`}>Web siteniz</label>
-        <input id={`${uid}-website`} type="text" tabIndex={-1} autoComplete="off" value={contact.website} onChange={(e) => setContact((c) => ({ ...c, website: e.target.value }))} />
+        <input
+          id={`${uid}-website`}
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={contact.website}
+          onChange={(e) => setContact((c) => ({ ...c, website: e.target.value }))}
+        />
       </div>
 
       {step === 0 && (
@@ -120,15 +187,31 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
 
       {step === 1 && (
         <div className="space-y-5">
-          <LocationPicker value={value} set={set} taxonomy={taxonomy} loadNeighborhoods={(d) => getPublicNeighborhoods(d)} max={5} />
-          {err.locations && <p className="text-[13px] font-medium text-danger">{err.locations}</p>}
+          <LocationPicker
+            value={value}
+            set={set}
+            taxonomy={taxonomy}
+            loadNeighborhoods={(d) => getPublicNeighborhoods(d)}
+            max={5}
+            onPendingChange={setPendingLoc}
+          />
+          {(err.locations || err.location_any) && <p className="text-[13px] font-medium text-danger">{err.locations ?? err.location_any}</p>}
           <BudgetField value={value} set={set} idPrefix={uid} error={budgetErr} />
           <AreaField value={value} set={set} idPrefix={uid} error={areaErr} />
           <details className="rounded-xl border border-border">
-            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-semibold">Gelişmiş tercihler (isteğe bağlı)</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-semibold">
+              Gelişmiş tercihler (isteğe bağlı)
+              {value.required_feature_ids.length + value.preferred_feature_ids.length > 0 && (
+                <span className="ml-2 text-[12.5px] font-normal text-muted-foreground">
+                  {value.required_feature_ids.length + value.preferred_feature_ids.length} seçili
+                </span>
+              )}
+            </summary>
             <div className="border-t border-border p-4">
               <FeaturePicker value={value} set={set} taxonomy={taxonomy} />
-              {err.preferred_feature_ids && <p className="mt-2 text-[13px] font-medium text-danger">{err.preferred_feature_ids}</p>}
+              {(err.preferred_feature_ids || err.required_feature_ids) && (
+                <p className="mt-2 text-[13px] font-medium text-danger">{err.preferred_feature_ids ?? err.required_feature_ids}</p>
+              )}
             </div>
           </details>
         </div>
@@ -137,18 +220,55 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
       {step === 2 && (
         <div className="space-y-4">
           <Field label="Ad soyad" htmlFor={`${uid}-name`} error={err.fullName} required>
-            <Input id={`${uid}-name`} autoComplete="name" maxLength={100} value={contact.fullName} onChange={(e) => setContact((c) => ({ ...c, fullName: e.target.value }))} aria-invalid={Boolean(err.fullName)} />
+            <Input
+              id={`${uid}-name`}
+              autoComplete="name"
+              maxLength={100}
+              value={contact.fullName}
+              onChange={(e) => setContact((c) => ({ ...c, fullName: e.target.value }))}
+              aria-invalid={Boolean(err.fullName)}
+            />
           </Field>
+          <p id={`${uid}-reach`} className="text-[13px] text-muted-foreground">
+            Size ulaşabilmemiz için telefon <strong className="font-semibold text-foreground/85">veya</strong> e-posta yazın (en az biri).
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Telefon" htmlFor={`${uid}-phone`} error={err.phone}>
-              <Input id={`${uid}-phone`} type="tel" inputMode="tel" autoComplete="tel" placeholder="05XX XXX XX XX" maxLength={20} value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} aria-invalid={Boolean(err.phone)} />
+              <Input
+                id={`${uid}-phone`}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="05XX XXX XX XX"
+                maxLength={20}
+                aria-describedby={`${uid}-reach`}
+                value={contact.phone}
+                onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))}
+                aria-invalid={Boolean(err.phone)}
+              />
             </Field>
             <Field label="E-posta" htmlFor={`${uid}-email`} error={err.email}>
-              <Input id={`${uid}-email`} type="email" inputMode="email" autoComplete="email" maxLength={160} value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} aria-invalid={Boolean(err.email)} />
+              <Input
+                id={`${uid}-email`}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={160}
+                aria-describedby={`${uid}-reach`}
+                value={contact.email}
+                onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))}
+                aria-invalid={Boolean(err.email)}
+              />
             </Field>
           </div>
           <Field label="Eklemek istedikleriniz" htmlFor={`${uid}-msg`} optional hint={VISITOR_SENSITIVE_HINT} error={err.message}>
-            <Textarea id={`${uid}-msg`} rows={3} maxLength={1000} value={contact.message} onChange={(e) => setContact((c) => ({ ...c, message: e.target.value }))} />
+            <Textarea
+              id={`${uid}-msg`}
+              rows={3}
+              maxLength={1000}
+              value={contact.message}
+              onChange={(e) => setContact((c) => ({ ...c, message: e.target.value }))}
+            />
           </Field>
           <div className="space-y-3">
             <Checkbox
@@ -181,6 +301,7 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
         </div>
       )}
 
+      {step < STEPS.length - 1 && <p className="text-[12.5px] text-muted-foreground">Bilmediğiniz alanları boş bırakabilirsiniz.</p>}
       {state.status === 'error' && state.message && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.message}
@@ -207,7 +328,6 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
           )}
         </Button>
       </div>
-      {step < STEPS.length - 1 && <p className="text-[12.5px] text-muted-foreground">Bilmediğiniz alanları boş bırakabilirsiniz.</p>}
     </form>
   );
 }

@@ -2845,7 +2845,7 @@ export type Database = {
           p_ip_hash: string
           p_user_agent: string
         }
-        Returns: string
+        Returns: Json
       }
       crm_move_lead: {
         Args: { p_lead: string; p_stage: string; p_version: number; p_request?: string | null; p_lost_reason?: string | null; p_lost_note?: string | null }

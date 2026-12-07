@@ -1,16 +1,26 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { Save } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
-import { AreaField, BudgetField, FeaturePicker, LocationPicker, PurposeFields, RoomPicker, type CriteriaTaxonomy } from '@/components/crm/criteria-fields';
+import {
+  AreaField,
+  BudgetField,
+  FeaturePicker,
+  LocationPicker,
+  PurposeFields,
+  RoomPicker,
+  withPendingLocation,
+  type CriteriaTaxonomy,
+  type PendingLocation,
+} from '@/components/crm/criteria-fields';
 import { saveCriteria } from '@/app/actions/admin-criteria';
 import { getDistrictNeighborhoods } from '@/app/actions/locations';
-import { criteriaSchema, type CriteriaInput } from '@/modules/crm/criteria-schema';
+import { CRITERIA_FIELD_LABELS, criteriaSchema, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
 /**
  * P2-D · Panel kriter düzenleyicisi (oluşturma / düzenleme / talepten dönüştürme). Kaydet tek bir sunucu eylemidir; istek kimliği
@@ -26,6 +36,7 @@ export function CriteriaEditor({
   initial,
   taxonomy,
   reference,
+  neighborhoodNames,
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,34 +48,58 @@ export function CriteriaEditor({
   taxonomy: CriteriaTaxonomy;
   /** Talepten dönüştürmede eski serbest metin (yalnız gösterilir, otomatik çevrilmez) */
   reference?: { label: string; value: string }[];
+  /** Düzenlemede mevcut mahalle adları (konum etiketleri "Mahalle" diye görünmesin) */
+  neighborhoodNames?: Record<number, string>;
 }) {
   const router = useRouter();
   const [refreshing, start] = useTransition();
   const uid = useId();
   const [value, setValue] = useState<CriteriaInput>(initial);
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(newRequestId);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingLoc, setPendingLoc] = useState<PendingLocation>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const busy = saving || refreshing;
   const set = <K extends keyof CriteriaInput>(key: K, v: CriteriaInput[K]) => setValue((prev) => ({ ...prev, [key]: v }));
 
+  // Hata gösterildikten sonra odak ilk hatalı alana (yoksa hata özetine) gider
+  function focusFirstError() {
+    requestAnimationFrame(() => {
+      const el = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      (el ?? summaryRef.current)?.focus();
+    });
+  }
+
   async function submit() {
     if (busy) return;
-    const parsed = criteriaSchema.safeParse(value);
+    // Seçilip "Konumu ekle"ye basılmamış konum kaybolmaz
+    const data = withPendingLocation(value, pendingLoc);
+    const parsed = criteriaSchema.safeParse(data);
     if (!parsed.success) {
       const e: Record<string, string> = {};
       for (const i of parsed.error.issues) e[String(i.path[0] ?? '_')] ??= i.message;
       setErrors(e);
       toast.error('Lütfen işaretli alanları kontrol edin.');
+      focusFirstError();
       return;
     }
     setErrors({});
     setSaving(true);
     try {
-      const res = await saveCriteria({ id: criteriaId, customerId, leadId, version, requestId }, value);
+      const res = await saveCriteria({ id: criteriaId, customerId, leadId, version, requestId }, data);
       if (!res.ok) {
         toast.error(res.error);
-        if (res.code === 'version_conflict') start(() => router.refresh());
+        if (res.fieldErrors) {
+          setErrors(Object.fromEntries(Object.entries(res.fieldErrors).map(([k, v]) => [k, Array.isArray(v) ? String(v[0]) : String(v)])));
+          focusFirstError();
+        }
+        // Eski sürüm: pencere kapanır, sayfa güncel kayıtla yenilenir (eski değerle tekrar denenmez)
+        if (res.code === 'version_conflict') {
+          onClose();
+          start(() => router.refresh());
+        }
         return;
       }
       toast.success(res.message ?? 'Kaydedildi.');
@@ -77,7 +112,8 @@ export function CriteriaEditor({
     }
   }
 
-  const numberError = (k: 'budget_min' | 'budget_max' | 'm2_min' | 'm2_max') => (Number.isNaN(value[k] as number) ? 'Tam sayı girin (ör. 4.500.000).' : undefined);
+  const numberError = (k: 'budget_min' | 'budget_max' | 'm2_min' | 'm2_max') =>
+    Number.isNaN(value[k] as number) ? 'Tam sayı girin (ör. 4.500.000).' : undefined;
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -87,6 +123,7 @@ export function CriteriaEditor({
         size="xl"
       >
         <form
+          ref={formRef}
           className="mt-5 space-y-6"
           onSubmit={(e) => {
             e.preventDefault();
@@ -94,6 +131,19 @@ export function CriteriaEditor({
           }}
           noValidate
         >
+          {Object.keys(errors).length > 0 && (
+            <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13px] text-danger outline-none">
+              <p className="font-semibold">Kaydedilemedi; şunları kontrol edin:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {Object.entries(errors).map(([k, m]) => (
+                  <li key={k}>
+                    {CRITERIA_FIELD_LABELS[k] ? `${CRITERIA_FIELD_LABELS[k]}: ` : ''}
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {reference && reference.length > 0 && (
             <div className="rounded-xl border border-dashed border-border bg-surface-muted/60 px-4 py-3 text-[13px]">
               <p className="font-semibold">Talepteki serbest bilgiler (otomatik aktarılmaz, kontrol edip doldurun)</p>
@@ -129,11 +179,18 @@ export function CriteriaEditor({
                 const r = await getDistrictNeighborhoods(d);
                 return r.ok ? r.data.map((n) => ({ id: n.id, name: n.name })) : [];
               }}
+              onPendingChange={setPendingLoc}
+              initialNames={neighborhoodNames}
             />
             {errors.locations && <p className="text-[13px] font-medium text-danger">{errors.locations}</p>}
           </section>
           <section className="grid gap-5 sm:grid-cols-2" aria-label="Bütçe ve alan">
-            <BudgetField value={value} set={set} idPrefix={uid} error={errors.budget_max ?? errors.budget_min ?? numberError('budget_min') ?? numberError('budget_max')} />
+            <BudgetField
+              value={value}
+              set={set}
+              idPrefix={uid}
+              error={errors.budget_max ?? errors.budget_min ?? numberError('budget_min') ?? numberError('budget_max')}
+            />
             <AreaField value={value} set={set} idPrefix={uid} error={errors.m2_max ?? errors.m2_min ?? numberError('m2_min') ?? numberError('m2_max')} />
           </section>
           <details className="group rounded-xl border border-border">
@@ -159,7 +216,13 @@ export function CriteriaEditor({
               </Select>
             </Field>
             <Field label="Geçerlilik tarihi" htmlFor={`${uid}-valid`} optional hint="Bu tarihten sonra kriter güncelliğini yitirmiş sayılır.">
-              <Input id={`${uid}-valid`} type="date" value={value.valid_until ?? ''} onChange={(e) => set('valid_until', e.target.value || null)} />
+              <Input
+                id={`${uid}-valid`}
+                type="date"
+                value={value.valid_until ?? ''}
+                aria-invalid={Boolean(errors.valid_until) || undefined}
+                onChange={(e) => set('valid_until', e.target.value || null)}
+              />
             </Field>
           </section>
           <Field label="Not" htmlFor={`${uid}-notes`} optional hint="Ekip içi not. Sağlık, din gibi özel nitelikli kişisel veri yazmayın.">

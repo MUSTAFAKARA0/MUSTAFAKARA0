@@ -30,45 +30,50 @@ export async function saveCriteria(
   meta: z.input<typeof saveSchema>,
   input: CriteriaInput,
 ): Promise<ActionResult<{ id: string; version: number; status: string }>> {
-  return runAction(async () => {
-    const ctx = await requirePermission(meta.id ? 'leads.update' : 'leads.create');
-    if (!canWriteCriteria(ctx)) requireFeatureKey(ctx, 'crm.requests');
-    const m = saveSchema.parse(meta);
-    const d = criteriaSchema.parse(input);
-    const { data, error } = await ctx.supabase.rpc('crm_save_criteria', {
-      p_id: m.id,
-      p_customer: m.id ? null : m.customerId,
-      p_lead: m.leadId,
-      p_version: m.version,
-      p_request: m.id ? null : m.requestId,
-      p_data: {
-        title: d.title?.replace(/[<>]/g, '') || null,
-        listing_type: d.listing_type,
-        category: d.category,
-        property_type_ids: d.property_type_ids,
-        location_any: d.location_any,
-        locations: d.locations.map((l) => ({ city_id: l.city_id, district_id: l.district_id ?? null, neighborhood_id: l.neighborhood_id ?? null })),
-        budget_min: d.budget_min,
-        budget_max: d.budget_max,
-        currency: d.currency,
-        budget_any: d.budget_any,
-        m2_min: d.m2_min,
-        m2_max: d.m2_max,
-        m2_any: d.m2_any,
-        room_counts: d.room_counts,
-        required_feature_ids: d.required_feature_ids,
-        preferred_feature_ids: d.preferred_feature_ids,
-        priority: d.priority,
-        valid_until: d.valid_until,
-        notes: d.notes?.replace(/[<>]/g, '') || null,
-      },
-    });
-    assertNoDbError(error);
-    const r = (data ?? {}) as { id?: string; version?: number; status?: string };
-    if (!r.id) throw new NotFoundError();
-    refresh(m.customerId, m.leadId);
-    return { id: r.id, version: Number(r.version ?? 1), status: String(r.status ?? 'created') };
-  }, meta.id ? 'Arama kriteri güncellendi.' : 'Arama kriteri eklendi.');
+  return runAction(
+    async () => {
+      const ctx = await requirePermission(meta.id ? 'leads.update' : 'leads.create');
+      if (!canWriteCriteria(ctx)) requireFeatureKey(ctx, 'crm.requests');
+      const m = saveSchema.parse(meta);
+      // Güncelleme sürümsüz gelemez (iyimser kilit atlanmasın)
+      if (m.id && m.version === null) throw new NotFoundError();
+      const d = criteriaSchema.parse(input);
+      const { data, error } = await ctx.supabase.rpc('crm_save_criteria', {
+        p_id: m.id,
+        p_customer: m.id ? null : m.customerId,
+        p_lead: m.leadId,
+        p_version: m.version,
+        p_request: m.id ? null : m.requestId,
+        p_data: {
+          title: d.title?.replace(/[<>]/g, '') || null,
+          listing_type: d.listing_type,
+          category: d.category,
+          property_type_ids: d.property_type_ids,
+          location_any: d.location_any,
+          locations: d.locations.map((l) => ({ city_id: l.city_id, district_id: l.district_id ?? null, neighborhood_id: l.neighborhood_id ?? null })),
+          budget_min: d.budget_min,
+          budget_max: d.budget_max,
+          currency: d.currency,
+          budget_any: d.budget_any,
+          m2_min: d.m2_min,
+          m2_max: d.m2_max,
+          m2_any: d.m2_any,
+          room_counts: d.room_counts,
+          required_feature_ids: d.required_feature_ids,
+          preferred_feature_ids: d.preferred_feature_ids,
+          priority: d.priority,
+          valid_until: d.valid_until,
+          notes: d.notes?.replace(/[<>]/g, '') || null,
+        },
+      });
+      assertNoDbError(error);
+      const r = (data ?? {}) as { id?: string; version?: number; status?: string };
+      if (!r.id) throw new NotFoundError();
+      refresh(m.customerId, m.leadId);
+      return { id: r.id, version: Number(r.version ?? 1), status: String(r.status ?? 'created') };
+    },
+    meta.id ? 'Arama kriteri güncellendi.' : 'Arama kriteri eklendi.',
+  );
 }
 
 export async function setCriteriaStatus(

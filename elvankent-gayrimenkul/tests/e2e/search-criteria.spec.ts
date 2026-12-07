@@ -28,7 +28,11 @@ const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Scu-${randomBytes(6).toString('hex')}-7c`;
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 type Key = 'owner' | 'agent' | 'basic';
-const S: { available?: boolean; orgs: string[]; users: Record<string, { id: string; email: string }>; ids: Record<string, string>; matrixBefore?: boolean } = { orgs: [], users: {}, ids: {} };
+const S: { available?: boolean; orgs: string[]; users: Record<string, { id: string; email: string }>; ids: Record<string, string>; matrixBefore?: boolean } = {
+  orgs: [],
+  users: {},
+  ids: {},
+};
 
 async function makeOrg(tag: string, plan: 'profesyonel' | 'baslangic') {
   const org = await service!
@@ -38,7 +42,9 @@ async function makeOrg(tag: string, plan: 'profesyonel' | 'baslangic') {
     .single();
   if (org.error) throw org.error;
   S.orgs.push(org.data.id);
-  await service!.from('organization_settings').insert({ organization_id: org.data.id, display_name: `Kriter Ofisi ${tag} ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });
+  await service!
+    .from('organization_settings')
+    .insert({ organization_id: org.data.id, display_name: `Kriter Ofisi ${tag} ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });
   const sub = await service!.from('subscriptions').insert({ organization_id: org.data.id, plan_id: plan, status: 'active' });
   if (sub.error) throw sub.error;
   return org.data.id as string;
@@ -75,7 +81,21 @@ test.beforeAll(async () => {
   await service!.from('crm_settings').update({ agent_scope: 'own' }).eq('organization_id', pro);
   await insert('customers', { organization_id: pro, full_name: 'Deneme Gül Alıcı', phone: '0555 200 00 01' }, 'c1');
   await insert('customers', { organization_id: pro, full_name: 'Deneme Hakan Danışan', phone: '0555 200 00 02', assigned_to: S.users.agent.id }, 'c2');
-  await insert('leads', { organization_id: pro, customer_id: S.ids.c1, message: 'Eryaman civarında 3+1 arıyorum, 4-5 milyon', budget_min: 4_000_000, budget_max: 5_000_000, currency: 'TRY', desired_location: 'Eryaman / Elvankent', intent: 'buy', assigned_to: S.users.owner.id }, 'l1');
+  await insert(
+    'leads',
+    {
+      organization_id: pro,
+      customer_id: S.ids.c1,
+      message: 'Eryaman civarında 3+1 arıyorum, 4-5 milyon',
+      budget_min: 4_000_000,
+      budget_max: 5_000_000,
+      currency: 'TRY',
+      desired_location: 'Eryaman / Elvankent',
+      intent: 'buy',
+      assigned_to: S.users.owner.id,
+    },
+    'l1',
+  );
   await insert('customers', { organization_id: basic, full_name: 'Deneme Başlangıç Müşteri', phone: '0555 200 00 09' }, 'cb');
 });
 
