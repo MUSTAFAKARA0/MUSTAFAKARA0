@@ -165,7 +165,16 @@ export function LocationPicker({
   // İl yalnız varsayılan (tek il) ise ve ilçe seçilmemişse bekleyen konum sayılmaz: kullanıcı bilinçli seçim yapmadı
   const pendingOf = (c: number | '', d: number | '', n: number | ''): Loc | null =>
     c && (d || taxonomy.cities.length > 1) ? { city_id: c, district_id: d || null, neighborhood_id: n || null } : null;
-  const pending = pendingOf(city, district, neighborhood);
+  const pendingRaw = pendingOf(city, district, neighborhood);
+  // Seçim zaten listede ise "eklenmemiş" uyarısı gösterilmez
+  const pending =
+    pendingRaw &&
+    !list.some(
+      (l) =>
+        l.city_id === pendingRaw.city_id && (l.district_id ?? null) === pendingRaw.district_id && (l.neighborhood_id ?? null) === pendingRaw.neighborhood_id,
+    )
+      ? pendingRaw
+      : null;
   const labelOf = (l: Loc, extraHood?: string) =>
     [names.city(l.city_id), names.district(l.district_id), l.neighborhood_id ? (hoodNames[l.neighborhood_id] ?? extraHood ?? 'Mahalle') : null]
       .filter(Boolean)
