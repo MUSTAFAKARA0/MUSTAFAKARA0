@@ -18,6 +18,8 @@ import { getSiteAdmin } from '@/modules/platform/sites';
 import { requirePagePermission } from '@/platform/auth/session';
 import { EXPORT_ANCHOR } from '@/modules/billing/subscription-strip';
 import { pendingSectionLabels, SiteDraftStatus } from '@/components/admin/site-draft-status';
+import { AgentScopeForm } from '@/components/admin/crm/agent-scope-form';
+import { getCrmMode } from '@/modules/crm/customers';
 
 export const metadata: Metadata = { title: 'Ayarlar' };
 
@@ -90,6 +92,8 @@ export default async function SettingsPage() {
   const usage = usageRaw as unknown as Usage | null;
   const subStatus = SUBSCRIPTION_LABELS[sub?.status ?? usage?.subscription_status ?? ''];
   const canExport = ctx.can('data.export');
+  const crmMode = await getCrmMode(ctx);
+  const showScope = crmMode.available && ctx.hasFeature('crm.customers') && ctx.can('settings.manage');
 
   return (
     <>
@@ -98,6 +102,7 @@ export default async function SettingsPage() {
         items={[
           { id: 'ana-sayfa', label: 'Ana sayfa' },
           { id: 'bildirimler', label: 'Bildirimler' },
+          ...(showScope ? [{ id: 'danisman-gorunurlugu', label: 'Danışman görünürlüğü' }] : []),
           ...(canExport ? [{ id: EXPORT_ANCHOR, label: 'Veri dışa aktarma' }] : []),
           ...((demoCount ?? 0) > 0 && ctx.can('properties.delete') ? [{ id: 'demo', label: 'Demo ilanlar' }] : []),
           { id: 'plan-ve-kullanim', label: 'Plan ve kullanım' },
@@ -158,6 +163,17 @@ export default async function SettingsPage() {
               </div>
             )}
           </Panel>
+
+          {showScope && (
+            <Panel
+              id="danisman-gorunurlugu"
+              variant="form-section"
+              title="Danışman görünürlüğü"
+              description="Danışmanların hangi müşteri, talep ve randevuları göreceği. Sahip ve yönetici her zaman hepsini görür. Atama değişince eski danışmanın erişimi hemen kalkar."
+            >
+              <AgentScopeForm initial={crmMode.scope} />
+            </Panel>
+          )}
 
           {canExport && (
             <Panel id={EXPORT_ANCHOR} title="Veri dışa aktarma" description="Kayıtlarınızı yedeklemek veya başka bir sisteme aktarmak için indirin. Her dışa aktarma güvenlik kayıtlarına yazılır.">

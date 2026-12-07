@@ -87,6 +87,10 @@ async function makeOrg(key) {
   t.slug = org.slug;
   assert.ifError((await service.from('organization_settings').insert({ organization_id: org.id, display_name: `RLS Test ${key}` })).error);
   assert.ifError((await service.from('subscriptions').insert({ organization_id: org.id, plan_id: 'kurumsal', status: 'active' })).error);
+  // P2-A (CM): bu dosya MEVCUT ofis davranışını sınar (CM mevcut ofislere agent_scope 'all' verir). Yeni ofis varsayılanı
+  // ('own') ve havuz kuralları tests/security/customer-management.test.mjs'te. CM uygulanmamışsa tablo yoktur (eski şema ayağı).
+  const scope = await service.from('crm_settings').update({ agent_scope: 'all' }).eq('organization_id', org.id).select('organization_id');
+  if (!scope.error) assert.equal(scope.data?.length, 1, 'crm_settings satırı yeni ofiste tetikleyiciyle oluşmalı');
   for (const role of ROLES) {
     const user = await makeUser(`${key}-${role}`);
     assert.ifError((await service.from('organization_members').insert({ organization_id: org.id, user_id: user.id, role, status: 'active' })).error);

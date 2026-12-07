@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatPhoneDisplay, formatTime, formatWeekday } from '@/lib/format';
 import { cn, firstParam } from '@/lib/utils';
 import { getMembers, getPickerOptions, listAppointments } from '@/modules/crm/admin-queries';
+import { getCrmMode } from '@/modules/crm/customers';
 import { APPOINTMENT_STATUS_LABELS, APPOINTMENT_STATUS_TONES } from '@/modules/crm/constants';
 import { requirePagePermission } from '@/platform/auth/session';
 
@@ -35,12 +36,15 @@ export default async function AppointmentsPage({ searchParams }: PageProps<'/adm
   const requested = firstParam((await searchParams).gorunum);
   const view = VIEWS.some((v) => v.value === requested) ? (requested as (typeof VIEWS)[number]['value']) : 'upcoming';
   const canManage = ctx.can('appointments.manage');
-  const [rows, members, picker] = await Promise.all([
+  const [rows, members, crmMode, picker] = await Promise.all([
     listAppointments(ctx, view),
     getMembers(ctx),
+    getCrmMode(ctx),
     canManage ? getPickerOptions(ctx) : Promise.resolve({ customers: [], properties: [] }),
   ]);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
+  // P2-A: atama yetkisi yoksa ('own'/'own_pool' danışmanı) yeni kayıt yalnız kendisine atanabilir
+  const assignable = crmMode.canAssign ? members : members.filter((m) => m.id === ctx.user.id);
   const groups = new Map<string, typeof rows>();
   for (const r of rows) {
     const key = dayKey.format(new Date(r.scheduledAt));
@@ -53,7 +57,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<'/adm
         title="Randevular"
         breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Randevular' }]}
         description="Web sitesinden gelen gösterim talepleri ve ekibinizin oluşturduğu randevular."
-        actions={canManage && <NewAppointmentDialog customers={picker.customers} properties={picker.properties} members={members} triggerLabel="Yeni randevu" triggerVariant="primary" />}
+        actions={canManage && <NewAppointmentDialog customers={picker.customers} properties={picker.properties} members={assignable} triggerLabel="Yeni randevu" triggerVariant="primary" />}
       />
       <nav aria-label="Randevu görünümü" className="tab-strip scrollbar-none mb-5 flex gap-1 overflow-x-auto">
         {VIEWS.map((v) => (

@@ -289,6 +289,138 @@ export type Database = {
           },
         ]
       }
+      crm_settings: {
+        Row: {
+          organization_id: string
+          agent_scope: string
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          organization_id: string
+          agent_scope?: string
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          organization_id?: string
+          agent_scope?: string
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      customer_contacts: {
+        Row: {
+          id: string
+          organization_id: string
+          customer_id: string
+          kind: string
+          value: string
+          value_key: string | null
+          label: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id?: string
+          customer_id: string
+          kind: string
+          value: string
+          value_key?: string | null
+          label?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          customer_id?: string
+          kind?: string
+          value?: string
+          value_key?: string | null
+          label?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      customer_tags: {
+        Row: {
+          id: string
+          organization_id: string
+          name: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          name: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          name?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      customer_tag_links: {
+        Row: {
+          customer_id: string
+          tag_id: string
+          organization_id: string
+          created_at: string
+        }
+        Insert: {
+          customer_id: string
+          tag_id: string
+          organization_id?: string
+          created_at?: string
+        }
+        Update: {
+          customer_id?: string
+          tag_id?: string
+          organization_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      privacy_erasure_ledger: {
+        Row: {
+          id: number
+          organization_id: string
+          subject_type: string
+          subject_id: string
+          action: string
+          actor_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          organization_id: string
+          subject_type: string
+          subject_id: string
+          action: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          organization_id?: string
+          subject_type?: string
+          subject_id?: string
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           id: string
@@ -304,6 +436,14 @@ export type Database = {
           created_at: string
           updated_at: string
           deleted_at: string | null
+          assigned_to: string | null
+          lifecycle_stage: string
+          customer_type: string | null
+          preferred_contact: string | null
+          area: string | null
+          archived_at: string | null
+          anonymized_at: string | null
+          merged_into: string | null
         }
         Insert: {
           id?: string
@@ -319,6 +459,14 @@ export type Database = {
           created_at?: string
           updated_at?: string
           deleted_at?: string | null
+          assigned_to?: string | null
+          lifecycle_stage?: string
+          customer_type?: string | null
+          preferred_contact?: string | null
+          area?: string | null
+          archived_at?: string | null
+          anonymized_at?: string | null
+          merged_into?: string | null
         }
         Update: {
           id?: string
@@ -334,6 +482,14 @@ export type Database = {
           created_at?: string
           updated_at?: string
           deleted_at?: string | null
+          assigned_to?: string | null
+          lifecycle_stage?: string
+          customer_type?: string | null
+          preferred_contact?: string | null
+          area?: string | null
+          archived_at?: string | null
+          anonymized_at?: string | null
+          merged_into?: string | null
         }
         Relationships: [
           {
@@ -2400,6 +2556,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crm_agent_scope: {
+        Args: { p_org: string }
+        Returns: string
+      }
+      crm_claim_lead: {
+        Args: { p_lead: string }
+        Returns: Json
+      }
+      crm_transfer_ownership: {
+        Args: { p_org: string; p_from: string; p_to: string | null; p_include_closed?: boolean }
+        Returns: Json
+      }
+      crm_merge_customers: {
+        Args: { p_keep: string; p_merge: string }
+        Returns: Json
+      }
+      crm_customer_duplicates: {
+        Args: { p_customer: string }
+        Returns: {
+          id: string
+          full_name: string
+          reason: string
+          created_at: string
+        }[]
+      }
+      crm_anonymize_customer: {
+        Args: { p_customer: string }
+        Returns: Json
+      }
+      crm_purge_customer: {
+        Args: { p_customer: string; p_confirm: string }
+        Returns: Json
+      }
+      crm_customer_export: {
+        Args: { p_customer: string }
+        Returns: Json
+      }
       active_org_ids: {
         Args: never
         Returns: string[]

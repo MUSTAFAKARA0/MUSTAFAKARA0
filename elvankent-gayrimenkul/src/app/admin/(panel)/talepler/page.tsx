@@ -13,6 +13,7 @@ import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDateTime, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
 import { getMembers, getPickerOptions, leadStatusCounts, listLeads, type LeadSource, type LeadStatus } from '@/modules/crm/admin-queries';
+import { getCrmMode } from '@/modules/crm/customers';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS, LEAD_SOURCES, LEAD_STATUS_LABELS, LEAD_STATUS_TONES, LEAD_STATUSES } from '@/modules/crm/constants';
 import { requirePagePermission } from '@/platform/auth/session';
 
@@ -29,13 +30,16 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
   const q = firstParam(sp.q);
   const customerId = firstParam(sp.musteri);
 
-  const [{ rows, pageCount }, counts, members, picker] = await Promise.all([
+  const [{ rows, pageCount }, counts, members, crmMode, picker] = await Promise.all([
     listLeads(ctx, { status, source, assigned, q, page, deleted, customerId }),
     leadStatusCounts(ctx),
     getMembers(ctx),
+    getCrmMode(ctx),
     ctx.can('leads.create') ? getPickerOptions(ctx) : Promise.resolve({ customers: [], properties: [] }),
   ]);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
+  // P2-A: atama yetkisi yoksa ('own'/'own_pool' danışmanı) yeni kayıt yalnız kendisine atanabilir
+  const assignable = crmMode.canAssign ? members : members.filter((m) => m.id === ctx.user.id);
 
   const hrefWith = (changes: Record<string, string | null>) => {
     const params = new URLSearchParams();
@@ -65,7 +69,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
         title="Talepler"
         breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Talepler' }]}
         description="Web sitesindeki formlardan, WhatsApp'tan ve telefonla gelen tüm talepler."
-        actions={ctx.can('leads.create') && <NewLeadDialog customers={picker.customers} properties={picker.properties} members={members} />}
+        actions={ctx.can('leads.create') && <NewLeadDialog customers={picker.customers} properties={picker.properties} members={assignable} />}
       />
 
       <nav aria-label="Talep durumu" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">

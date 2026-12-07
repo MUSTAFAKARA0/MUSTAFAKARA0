@@ -396,7 +396,7 @@ test('PJ-5: ziyaretçi bilgi formu + randevu gönderir; kayıtlar yeni ofise ba�
   await octx.close();
 });
 
-test('PJ-6: sahip danışman ekler; danışman alan adında girer, talebi görür, sahip sayfalarını açamaz', async ({ browser }) => {
+test('PJ-6: sahip danışman ekler; danışman alan adında girer, atanan talebi görür (atanmamışı görmez), sahip sayfalarını açamaz', async ({ browser }) => {
   test.setTimeout(120_000);
   const ctx = await freshContext(browser);
   const page = await ctx.newPage();
@@ -425,6 +425,19 @@ test('PJ-6: sahip danışman ekler; danışman alan adında girer, talebi görü
   const agent = await lctx.newPage();
   await loginOffice(agent, SITE, AGENT);
   await agent.goto(`${SITE}/admin/talepler`);
+  // P2-A: yeni ofis varsayılanı 'own' — danışman atanmamış talebi görmez; sahip atayınca görür (CM uygulanmamışsa bugünkü gibi görür)
+  const { data: agentRow } = await service!.from('organization_members').select('user_id').eq('organization_id', S.orgId!).eq('role', 'agent').single();
+  const scope = await service!.from('crm_settings').select('agent_scope').eq('organization_id', S.orgId!).maybeSingle();
+  if (!scope.error) {
+    expect(scope.data?.agent_scope).toBe('own');
+    await expect(agent.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(agent.getByText(VISITOR_NAME)).toHaveCount(0);
+    const { data: leadRows } = await service!.from('leads').select('id, customer:customers!inner(full_name)').eq('organization_id', S.orgId!).eq('customer.full_name', VISITOR_NAME);
+    expect(leadRows?.length).toBeGreaterThan(0);
+    const assign = await service!.from('leads').update({ assigned_to: agentRow!.user_id }).in('id', leadRows!.map((l) => l.id));
+    expect(assign.error).toBeNull();
+    await agent.reload();
+  }
   await expect(agent.getByText(VISITOR_NAME).first()).toBeVisible({ timeout: 15_000 });
   await agent.goto(`${SITE}/admin/kullanicilar`);
   await expect(agent).toHaveURL(/\/admin\/yetkisiz\?izin=users\.manage/);

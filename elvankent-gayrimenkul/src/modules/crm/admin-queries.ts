@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
@@ -14,10 +15,11 @@ export interface Member {
   name: string;
 }
 
-export async function getMembers(ctx: OrgContext): Promise<Member[]> {
+/** İstek başına bir kez (React cache): aynı sayfada atama ve ad gösterimi aynı listeyi kullanır */
+export const getMembers = cache(async (ctx: OrgContext): Promise<Member[]> => {
   const { data } = await ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id });
   return (data ?? []).filter((m) => m.status === 'active').map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı' }));
-}
+});
 
 function searchTerm(q: string | undefined): string | undefined {
   const cleaned = (q ?? '').replace(/[^\p{L}\p{N}\s@.+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);

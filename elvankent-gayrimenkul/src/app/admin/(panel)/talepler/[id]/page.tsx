@@ -13,6 +13,8 @@ import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatDateTime, formatListingPrice, formatNumber, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { one } from '@/lib/utils';
 import { getLeadDetail, getMembers, getPickerOptions } from '@/modules/crm/admin-queries';
+import { getCrmMode } from '@/modules/crm/customers';
+import { claimLead } from '@/app/actions/admin-customers';
 import {
   ACTIVITY_KIND_LABELS,
   APPOINTMENT_STATUS_LABELS,
@@ -40,11 +42,13 @@ const DETAIL_LABELS: Record<string, string> = {
 export default async function LeadDetailPage({ params }: PageProps<'/admin/talepler/[id]'>) {
   const ctx = await requirePagePermission('leads.read');
   const { id } = await params;
-  const [detail, members] = await Promise.all([getLeadDetail(ctx, id), getMembers(ctx)]);
+  const [detail, members, mode] = await Promise.all([getLeadDetail(ctx, id), getMembers(ctx), getCrmMode(ctx)]);
   if (!detail) notFound();
   const { lead, activities, appointments, otherLeads } = detail;
   const customer = lead.customer;
   const canUpdate = ctx.can('leads.update') && !lead.deleted_at;
+  // P2-A: 'own'/'own_pool' ofisinde danışman atamayı değiştiremez (veritabanı da reddeder); havuzdaki talebi üstlenir
+  const canClaim = canUpdate && mode.available && mode.scope === 'own_pool' && !lead.assigned_to;
   const canAppointments = ctx.hasFeature('crm.appointments') && ctx.can('appointments.manage');
   const picker = canAppointments ? await getPickerOptions(ctx) : { customers: [], properties: [] };
   const memberName = new Map(members.map((m) => [m.id, m.name]));
@@ -186,18 +190,37 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                 }}
                 disabled={!canUpdate}
               />
-              <AutoSaveSelect
-                label="Sorumlu"
-                value={lead.assigned_to}
-                options={members.map((m) => ({ value: m.id, label: m.name }))}
-                allowEmpty
-                emptyLabel="Atanmadı"
-                onSave={async (v) => {
-                  'use server';
-                  return updateLead(lead.id, { assigned_to: v });
-                }}
-                disabled={!canUpdate}
-              />
+              {mode.canAssign ? (
+                <AutoSaveSelect
+                  label="Sorumlu"
+                  value={lead.assigned_to}
+                  options={members.map((m) => ({ value: m.id, label: m.name }))}
+                  allowEmpty
+                  emptyLabel={mode.scope === 'own_pool' ? 'Ortak havuz' : 'Atanmadı'}
+                  onSave={async (v) => {
+                    'use server';
+                    return updateLead(lead.id, { assigned_to: v });
+                  }}
+                  disabled={!canUpdate}
+                />
+              ) : (
+                <div>
+                  <span className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">Sorumlu</span>
+                  <p className="text-[14px] font-medium">{lead.assigned_to ? (memberName.get(lead.assigned_to) ?? 'Ekip üyesi') : 'Ortak havuz'}</p>
+                </div>
+              )}
+              {canClaim && (
+                <ActionButton
+                  variant="primary"
+                  className="w-full"
+                  action={async () => {
+                    'use server';
+                    return claimLead(lead.id);
+                  }}
+                >
+                  Üstlen
+                </ActionButton>
+              )}
               <FollowUpControl leadId={lead.id} value={lead.next_follow_up_at} disabled={!canUpdate} />
               {lead.closed_at && <p className="text-[12.5px] text-muted-foreground">Kapanış: {formatDateTime(lead.closed_at)}</p>}
             </div>

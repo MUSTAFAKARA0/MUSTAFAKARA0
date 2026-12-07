@@ -75,6 +75,13 @@ const DB_MESSAGES: Record<string, string> = {
   district_city_mismatch: 'Seçilen ilçe bu ile ait değil.',
   neighborhood_district_mismatch: 'Seçilen mahalle bu ilçeye ait değil.',
   not_found: 'Kayıt bulunamadı.',
+  // P2-A · müşteri yönetimi
+  assignment_forbidden: 'Atamayı yalnız ofis sahibi ya da yöneticisi değiştirebilir. Ortak havuzdaki talebi "Üstlen" ile alabilirsiniz.',
+  already_claimed: 'Bu talep başka bir danışman tarafından üstlenildi.',
+  invalid_merge: 'Bu kayıtlar birleştirilemez (silinmiş ya da anonimleştirilmiş kayıt olabilir).',
+  invalid_transfer: 'Devir için kaynak ve hedef farklı kişiler olmalıdır.',
+  confirmation_required: 'Onay metni eşleşmiyor.',
+  invalid_customer: 'Müşteri bulunamadı.',
   forbidden: 'Bu işlem için yetkiniz yok.',
   family_not_allowed: 'Bu tasarım ailesi siteniz için açık değil.',
   stale_draft: 'Bu taslak siz açtıktan sonra değiştirildi. Önce sayfayı yenileyip güncel taslağı inceleyin.',
@@ -107,6 +114,8 @@ export function mapDbError(error: DbErrorLike): string {
       ? `Yayınlamadan önce şu eksikleri tamamlayın: ${missing.join(', ')}.`
       : 'Yayınlamadan önce eksik alanları tamamlayın.';
   }
+  // Kısıtlı aşama: veritabanının işleme özel açıklaması (ör. düzenleme kilidi, birleştirme) genel mesajdan daha doğrudur
+  if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
   if (error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   switch (error.code) {

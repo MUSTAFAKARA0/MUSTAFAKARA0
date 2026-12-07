@@ -88,3 +88,59 @@ export const VALUATION_CONDITIONS = [
   { value: 'orta', label: 'Orta (küçük tadilat gerekebilir)' },
   { value: 'tadilat', label: 'Tadilat gerekli' },
 ] as const;
+
+// -----------------------------------------------------------------------------
+// P2-A · Müşteri profili ve danışman görünürlüğü (veritabanı kısıtlarıyla birebir: 20261209000001_customer_management.sql)
+// -----------------------------------------------------------------------------
+export const LIFECYCLE_STAGES = ['prospect', 'active', 'client', 'dormant', 'lost'] as const;
+export type LifecycleStage = (typeof LIFECYCLE_STAGES)[number];
+export const LIFECYCLE_LABELS: Record<LifecycleStage, string> = {
+  prospect: 'Aday',
+  active: 'Aktif görüşmede',
+  client: 'İşlem yapıldı',
+  dormant: 'Pasif',
+  lost: 'Kaybedildi',
+};
+export const LIFECYCLE_TONES: Record<LifecycleStage, 'info' | 'primary-soft' | 'accent-soft' | 'warning' | 'success' | 'neutral'> = {
+  prospect: 'info',
+  active: 'primary-soft',
+  client: 'success',
+  dormant: 'neutral',
+  lost: 'warning',
+};
+
+export const CUSTOMER_TYPES = ['buyer', 'seller', 'tenant', 'landlord', 'investor'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = {
+  buyer: 'Alıcı',
+  seller: 'Satıcı',
+  tenant: 'Kiracı adayı',
+  landlord: 'Ev sahibi',
+  investor: 'Yatırımcı',
+};
+
+export const PREFERRED_CONTACTS = ['phone', 'whatsapp', 'email'] as const;
+export type PreferredContact = (typeof PREFERRED_CONTACTS)[number];
+export const PREFERRED_CONTACT_LABELS: Record<PreferredContact, string> = { phone: 'Telefon', whatsapp: 'WhatsApp', email: 'E-posta' };
+
+export const CONTACT_KINDS = PREFERRED_CONTACTS;
+export type ContactKind = PreferredContact;
+
+export const AGENT_SCOPES = ['all', 'own', 'own_pool'] as const;
+export type AgentScope = (typeof AGENT_SCOPES)[number];
+export const AGENT_SCOPE_LABELS: Record<AgentScope, string> = {
+  all: 'Herkes bütün kayıtları görür',
+  own: 'Danışman yalnız kendi kayıtlarını görür',
+  own_pool: 'Danışman kendi kayıtlarını ve ortak havuzu görür',
+};
+export const AGENT_SCOPE_HINTS: Record<AgentScope, string> = {
+  all: 'Danışmanlar ofisin bütün müşteri, talep ve randevularını görür ve atayabilir.',
+  own: 'Danışman yalnız kendisine atanmış kayıtları görür; yeni kaydı kendisine atanır. Sahip ve yönetici her şeyi görür ve dağıtır.',
+  own_pool: 'Kendi kayıtlarına ek olarak atanmamış talepleri görür ve "Üstlen" ile alır. Aynı talebi iki kişi alamaz.',
+};
+
+export const isLifecycleStage = (v: unknown): v is LifecycleStage => typeof v === 'string' && (LIFECYCLE_STAGES as readonly string[]).includes(v);
+export const isCustomerType = (v: unknown): v is CustomerType => typeof v === 'string' && (CUSTOMER_TYPES as readonly string[]).includes(v);
+export const isAgentScope = (v: unknown): v is AgentScope => typeof v === 'string' && (AGENT_SCOPES as readonly string[]).includes(v);
+/** Kalıcı silme onay metni (veritabanı fonksiyonu ile aynı) */
+export const PURGE_CONFIRMATION = 'KALICI SIL';
