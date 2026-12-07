@@ -76,7 +76,7 @@ const DB_MESSAGES: Record<string, string> = {
   neighborhood_district_mismatch: 'Seçilen mahalle bu ilçeye ait değil.',
   not_found: 'Kayıt bulunamadı.',
   // P2-B · satış hattı
-  version_conflict: 'Talep siz açtıktan sonra değişti. Pano yenilendi; lütfen tekrar deneyin.',
+  version_conflict: 'Talep siz açtıktan sonra değişti. Sayfa yenilendi; lütfen tekrar deneyin.',
   lost_reason_required: 'Kaybedilen satış için bir neden seçin.',
   stage_archived: 'Arşivlenmiş aşamaya taşınamaz.',
   stage_in_use: 'Bu aşamada açık talep var. Önce talepleri başka aşamaya taşıyın.',

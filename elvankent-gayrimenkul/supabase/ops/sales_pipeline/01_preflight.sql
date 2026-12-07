@@ -49,7 +49,8 @@ select sira, kontrol, deger, durum from (
   select 9, 'Aşamaya yerleşecek açık talep (yeni / iletişim / görüşme / randevu / takipte)', (select count(*) from public.leads l where l.deleted_at is null and l.status in ('new', 'contacted', 'meeting', 'appointment', 'follow_up'))::text,
          'BİLGİ: kapanmış ve iptal talepler aşamasız kalır (sonuç uydurulmaz)'
   union all
-  select 10, 'Ofis başına en çok talep (kilit süresi tahmini)', coalesce((select max(n)::text from (select count(*) as n from public.leads group by organization_id) x), '0'),
-         'BİLGİ: 03 talepleri tek işlemde günceller; çok büyük sayıda 30 sn sınırına dikkat'
+  select 10, 'Toplam talep (03 tek işlemde günceller; leads kısa süre kilitli)', (select count(*) from public.leads)::text,
+         case when (select count(*) from public.leads) > 20000 then 'DUR: büyük tablo — toplu (parçalı) geçiş planı gerekir'
+              else 'TAMAM (küçük tablo; kilit birkaç saniyenin altında)' end
 ) kontroller
 order by sira;

@@ -13,12 +13,22 @@
  *          talebi taşıyamaz
  *   SP-07  kısıtlı abonelik: aşama oluşturma / düzenleme ve taşıma kapalı; talebi kapatma açık
  *   SP-08  Başlangıç standart aşamalar arasında taşır (crm.stages_standard tüm paketlerde)
+ *   SP-09  (ECC) mevcut açık taleplerin geçişi updated_at'i korur, aşama zamanı = son güncelleme, geçmiş kaydı yazılmaz (psql)
+ *   SP-10  (ECC) eski listeden "Kapandı" / "İptal": talep panodan çıkar, özette açık sayılmaz, geçmişe yazılır; yeniden açma
+ *   SP-11  (ECC) doğrudan yazım: stage_id, sonuç, aşama zamanı, kayıp notu taşıma dışında yazılamaz; sahte "kazanıldı" kaydı yok
+ *   SP-12  (ECC) yalnız abonelik politikası açıkken (düzenleme kilidi kapalı) taşıma ve satış bilgisi kapalı
+ *   SP-13  (ECC) istek kimliği farklı hedefle reddedilir; aynı aşamaya taşıma "unchanged"; sıralama listesi tam olmalı;
+ *          durumla eşleşen standart aşama arşivlenemez; özet ve zaman çizelgesi matris açıkken paket dışı ofise kapalı;
+ *          "Bana atananlar" özeti
  *
  * SP uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 
@@ -29,6 +39,15 @@ if (url && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url)) {
   throw new Error(`${process.env.CI ? 'CI: ' : ''}NEXT_PUBLIC_SUPABASE_URL yerel değil; satış hattı testleri yalnızca yerel Supabase ile çalışır`);
 }
 const missing = !url || !anonKey || !serviceKey;
+const dbUrl = process.env.DB_URL;
+const dbUrlLocal = !!dbUrl && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
+const execFileP = promisify(execFile);
+const psqlSql = async (sql) => {
+  assert.ok(dbUrlLocal, 'DB_URL yerel değil; test yalnızca yerel veritabanında çalışır');
+  const child = execFileP('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { maxBuffer: 1 << 24 });
+  child.child.stdin.end(`${sql.trimEnd().replace(/;$/, '')};\n`);
+  return (await child).stdout;
+};
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const service = missing ? null : createClient(url, serviceKey, opts);
 let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve SUPABASE_SERVICE_ROLE_KEY tanımlı değil' : false;
@@ -137,7 +156,7 @@ describe('SP satış hattı', () => {
     assert.deepEqual(ev.data, [{ from_stage_id: o.stages.new, to_stage_id: o.stages.meeting, changed_by: o.u.agent.id, request_id: req }]);
     // Kaybedildi: neden zorunlu
     assert.ok(rejectedWith(await move(o.u.agent.client, l, o.stages.lost), 'lost_reason_required'));
-    assert.ok(rejectedWith(await move(o.u.agent.client, l, o.stages.lost, { p_lost_reason: 'uydurma' }), 'lost_reason|23514|check'));
+    assert.ok(rejectedWith(await move(o.u.agent.client, l, o.stages.lost, { p_lost_reason: 'uydurma' }), 'invalid_stage_change|22023'));
     assert.ifError((await move(o.u.agent.client, l, o.stages.lost, { p_lost_reason: 'price', p_lost_note: 'Bütçe yetmedi' })).error);
     l = await lead(l.id);
     assert.equal(l.outcome, 'lost');
@@ -309,6 +328,148 @@ describe('SP satış hattı', () => {
       const l = await leadFor(o.id);
       assert.ifError((await move(o.u.owner.client, l, o.stages.contacted)).error);
       assert.equal((await lead(l.id)).status, 'contacted');
+    } finally {
+      await settings({ enforce_feature_matrix: false });
+    }
+  });
+
+  test('SP-09 geçiş: updated_at korunur, aşama zamanı son güncelleme, geçmiş yazılmaz', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl && !process.env.CI) return t.skip('DB_URL tanımlı değil');
+    const o = await makeOrg('backfill', { owner: 'owner' });
+    const l = await leadFor(o.id, null, { status: 'meeting' });
+    const pending = readFileSync(new URL('../../supabase/pending/20261215000001_sales_pipeline.sql', import.meta.url), 'utf8');
+    const block = pending.slice(pending.indexOf('-- backfill:start'), pending.indexOf('-- backfill:end'));
+    assert.ok(block.includes('update public.leads'), 'geçiş bloğu bulundu');
+    // SP öncesi durumu taklit et: aşamasız, eski tarihli açık talep (tetikleyiciler bu kurulum için kapalı)
+    const out = await psqlSql(`begin;
+      set local session_replication_role = replica;
+      update public.leads set stage_id = null, stage_changed_at = null, updated_at = '2026-01-02T03:04:05Z' where id = '${l.id}';
+      set local session_replication_role = origin;
+      ${block}
+      select stage_id::text || '|' || updated_at::text || '|' || stage_changed_at::text || '|'
+             || (select count(*) from public.lead_stage_events e where e.lead_id = '${l.id}')::text
+             || '|' || (select string_agg(tgenabled::text, '') from pg_trigger where tgrelid = 'public.leads'::regclass
+                         and tgname in ('leads_updated_at', 'leads_stage_guard', 'leads_after_stage_change'))
+        from public.leads where id = '${l.id}';
+      rollback;`);
+    const [stage, updated, changed, events, enabled] = out.trim().split('|');
+    assert.equal(stage, o.stages.meeting);
+    assert.equal(new Date(updated).toISOString(), '2026-01-02T03:04:05.000Z', 'updated_at korunur');
+    assert.equal(new Date(changed).toISOString(), '2026-01-02T03:04:05.000Z', 'aşama zamanı = son güncelleme');
+    assert.equal(events, '0', 'geçiş geçmiş kaydı yazmaz');
+    assert.equal(enabled, 'OOO', 'tetikleyiciler yeniden etkin');
+  });
+
+  test('SP-10 eski listeden kapatma panodan çıkarır, geçmişe yazılır; yeniden açma', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('legacy-close', { owner: 'owner' });
+    const O = o.u.owner.client;
+    const l = await leadFor(o.id, null, { expected_value: 7000 });
+    assert.ifError((await O.from('leads').update({ status: 'closed' }).eq('id', l.id).select('id')).error);
+    let cur = await lead(l.id);
+    assert.equal(cur.stage_id, null, 'kapanan talep aşamadan çıkar');
+    assert.equal(cur.outcome, null, 'sonuç uydurulmaz');
+    const ev = await service.from('lead_stage_events').select('from_stage_id, to_stage_id').eq('lead_id', l.id);
+    assert.deepEqual(ev.data, [{ from_stage_id: o.stages.new, to_stage_id: null }]);
+    const sum = await O.rpc('crm_pipeline_summary', { p_org: o.id });
+    assert.equal(sum.data.stages.reduce((a, x) => a + Number(x.count), 0), 0, 'özette açık sayılmaz');
+    const tl = await O.rpc('crm_customer_timeline', { p_customer: l.customerId });
+    assert.ok(tl.data.some((x) => x.kind === 'stage_changed' && x.detail.to === 'Kapatıldı'));
+    // İptal de aynı
+    const l2 = await leadFor(o.id);
+    assert.ifError((await O.from('leads').update({ status: 'cancelled' }).eq('id', l2.id).select('id')).error);
+    assert.equal((await lead(l2.id)).stage_id, null);
+    // Yeniden açma (eski liste): eşlenen aşamaya döner
+    assert.ifError((await O.from('leads').update({ status: 'follow_up' }).eq('id', l.id).select('id')).error);
+    cur = await lead(l.id);
+    assert.equal(cur.stage_id, o.stages.follow_up);
+  });
+
+  test('SP-11 doğrudan yazım: aşama, sonuç, zaman ve not taşıma dışında yazılamaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('direct', { owner: 'owner' });
+    const O = o.u.owner.client;
+    // Sahte "kazanıldı" kaydı: sonuç ve aşama zamanı yok sayılır
+    const c = await service.from('customers').insert({ organization_id: o.id, full_name: 'Deneme Sahte', phone: phone() }).select('id').single();
+    const forged = await O.from('leads')
+      .insert({ organization_id: o.id, customer_id: c.data.id, status: 'closed', outcome: 'won', expected_value: 999999999, stage_changed_at: new Date().toISOString() })
+      .select('id, outcome, stage_id, stage_changed_at')
+      .single();
+    if (!forged.error) {
+      assert.equal(forged.data.outcome, null, 'sonuç istemciden yazılamaz');
+      assert.equal(forged.data.stage_id, null);
+      assert.equal(forged.data.stage_changed_at, null);
+    }
+    const sum = await O.rpc('crm_pipeline_summary', { p_org: o.id });
+    assert.equal(Number(sum.data.won.count), 0, 'sahte kazanç özete girmez');
+    // Doğrudan stage_id: sürüm denetimini atlayamaz
+    const l = await leadFor(o.id);
+    assert.ok(rejectedWith(await O.from('leads').update({ stage_id: o.stages.meeting }).eq('id', l.id).select('id'), 'invalid_stage_change'));
+    assert.ok(rejectedWith(await O.from('leads').update({ stage_id: o.stages.won }).eq('id', l.id).select('id'), 'invalid_stage_change'));
+    const before = await service.from('leads').select('stage_changed_at, lost_note').eq('id', l.id).single();
+    assert.ifError((await O.from('leads').update({ stage_changed_at: '2020-01-01T00:00:00Z', lost_note: 'sahte' }).eq('id', l.id).select('id')).error);
+    const afterW = await service.from('leads').select('stage_changed_at, lost_note').eq('id', l.id).single();
+    assert.deepEqual(afterW.data, before.data, 'aşama zamanı ve kayıp notu korunur');
+  });
+
+  test('SP-12 yalnız abonelik politikası (düzenleme kilidi kapalı): taşıma ve satış bilgisi kapalı', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('policy-only', { owner: 'owner' }, 'profesyonel', { status: 'active', renewal_at: at(-12) });
+    const l = await leadFor(o.id);
+    await settings({ enforce_subscription_policy: true, restricted_edit_lock: false });
+    try {
+      const O = o.u.owner.client;
+      assert.ok(rejectedWith(await move(O, l, o.stages.meeting), 'subscription_restricted'));
+      assert.ok(rejectedWith(await O.from('leads').update({ expected_value: 5 }).eq('id', l.id).select('id'), 'subscription_restricted'));
+      assert.ok(rejectedWith(await O.from('leads').update({ priority: 'high' }).eq('id', l.id).select('id'), 'subscription_restricted'));
+      assert.ifError((await O.from('leads').update({ status: 'closed' }).eq('id', l.id).select('id')).error, 'kapatma açık');
+    } finally {
+      await settings({ enforce_subscription_policy: false });
+    }
+  });
+
+  test('SP-13 istek kimliği, aynı aşama, sıralama listesi, standart aşama arşivi, paket görünümleri, bana atananlar', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('edge', { owner: 'owner', a: 'agent' });
+    const O = o.u.owner.client;
+    let l = await leadFor(o.id, o.u.a.id, { expected_value: 300 });
+    await leadFor(o.id, null, { expected_value: 700 });
+    const req = randomUUID();
+    assert.ifError((await move(O, l, o.stages.contacted, { p_request: req })).error);
+    l = await lead(l.id);
+    assert.ok(rejectedWith(await move(O, l, o.stages.meeting, { p_request: req }), 'invalid_stage_change'), 'aynı kimlik farklı hedef');
+    const same = await move(O, l, o.stages.contacted);
+    assert.ifError(same.error);
+    assert.equal(same.data.status, 'unchanged');
+    assert.equal((await lead(l.id)).version, l.version, 'aynı aşama sürümü artırmaz');
+    // Sıralama: eksik / tekrar / başka liste reddedilir
+    assert.ok(rejectedWith(await O.rpc('crm_reorder_stages', { p_org: o.id, p_ids: [o.stages.contacted, o.stages.new] }), 'invalid_stage_change'));
+    assert.ok(
+      rejectedWith(
+        await O.rpc('crm_reorder_stages', {
+          p_org: o.id,
+          p_ids: [o.stages.new, o.stages.new, o.stages.meeting, o.stages.appointment, o.stages.follow_up, o.stages.negotiation],
+        }),
+        'invalid_stage_change',
+      ),
+    );
+    assert.ok(rejectedWith(await o.u.a.client.rpc('crm_reorder_stages', { p_org: o.id, p_ids: [o.stages.new] }), 'forbidden|42501'), 'danışman sıralayamaz');
+    // Durumla eşleşen standart aşama arşivlenemez; Pazarlık arşivlenebilir
+    assert.ok(rejectedWith(await O.from('pipeline_stages').update({ archived_at: new Date().toISOString() }).eq('id', o.stages.new).select('id'), 'stage_required'));
+    assert.ifError((await O.from('pipeline_stages').update({ archived_at: new Date().toISOString() }).eq('id', o.stages.negotiation).select('id')).error);
+    // Bana atananlar
+    const mine = await o.u.a.client.rpc('crm_pipeline_summary', { p_org: o.id, p_mine: true });
+    assert.ifError(mine.error);
+    assert.equal(mine.data.stages.reduce((a, x) => a + Number(x.value), 0), 300);
+    // Paket görünümleri (matris açık): Başlangıç özet ve zaman çizelgesini doğrudan API ile de alamaz
+    await settings({ enforce_feature_matrix: true });
+    try {
+      const b = await makeOrg('edge-basic', { owner: 'owner' }, 'baslangic');
+      const bl = await leadFor(b.id);
+      assert.ok(rejectedWith(await b.u.owner.client.rpc('crm_pipeline_summary', { p_org: b.id }), 'plan_feature_missing'));
+      assert.ok(rejectedWith(await b.u.owner.client.rpc('crm_customer_timeline', { p_customer: bl.customerId }), 'plan_feature_missing'));
+      assert.ifError((await O.rpc('crm_pipeline_summary', { p_org: o.id })).error, 'Profesyonel açık');
     } finally {
       await settings({ enforce_feature_matrix: false });
     }

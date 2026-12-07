@@ -2667,7 +2667,7 @@ export type Database = {
         Returns: undefined
       }
       crm_pipeline_summary: {
-        Args: { p_org: string }
+        Args: { p_org: string; p_mine?: boolean }
         Returns: Json
       }
       crm_customer_timeline: {

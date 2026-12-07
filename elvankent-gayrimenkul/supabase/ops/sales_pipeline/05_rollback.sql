@@ -23,7 +23,7 @@ begin
     raise exception 'DUR: aşama geçmişi kaydı var — önce dışa aktarın (README)';
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'expected_value')
-     and (select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.leads where expected_value is not null or outcome is not null', false, false, '') columns n text path 'n') x limit 1) > 0 then
+     and (select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.leads where expected_value is not null or outcome is not null or priority <> ''normal'' or lost_note is not null', false, false, '') columns n text path 'n') x limit 1) > 0 then
     raise exception 'DUR: tahmini değer ya da satış sonucu girilmiş talep var — önce dışa aktarın (README)';
   end if;
 end
@@ -35,7 +35,8 @@ drop trigger if exists leads_stage_guard on public.leads;
 drop trigger if exists organizations_pipeline_stages on public.organizations;
 drop trigger if exists a1_pipeline_stage_guard on public.pipeline_stages;
 drop function if exists public.crm_customer_timeline(uuid, integer);
-drop function if exists public.crm_pipeline_summary(uuid);
+drop function if exists public.crm_pipeline_summary(uuid, boolean);
+drop function if exists public.crm_feature_check(uuid, text);
 drop function if exists public.crm_reorder_stages(uuid, uuid[]);
 drop function if exists public.crm_move_lead(uuid, uuid, integer, uuid, text, text);
 drop function if exists public.leads_after_stage_change();

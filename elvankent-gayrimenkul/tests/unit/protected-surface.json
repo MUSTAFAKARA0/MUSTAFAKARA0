@@ -403,6 +403,7 @@
   "Stage",
   "StageEvent",
   "TimelineItem",
+  "canMoveStages",
   "getBoard",
   "getCustomerTimeline",
   "getLeadStageHistory",

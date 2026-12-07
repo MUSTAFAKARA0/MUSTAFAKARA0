@@ -30,7 +30,7 @@ select sira, kontrol, deger, durum from (
   union all
   select 6, 'leads_stage_guard(): security definer, boş search_path, gövde özeti',
          coalesce((select case when p.prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(p.proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.leads_stage_guard()')), 'yok'),
-         case when exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.leads_stage_guard()') and p.prosecdef and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = 'dbb729152b81a9bf4dce85a22bf63c82') then 'TAMAM' else 'HATA' end
+         case when exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.leads_stage_guard()') and p.prosecdef and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = 'fb1c63e582d1ca6d1376c4580c771709') then 'TAMAM' else 'HATA' end
   union all
   select 7, 'Yetkiler: aşama geçmişi istemciden yazılamaz · tohumlama istemciye kapalı · ziyaretçi taşıyamaz',
          case when to_regclass('public.lead_stage_events') is null then 'tablo yok'
@@ -42,6 +42,15 @@ select sira, kontrol, deger, durum from (
                 and not has_table_privilege('authenticated', 'public.lead_stage_events', 'update')
                 and not has_function_privilege('authenticated', 'public.seed_pipeline_stages(uuid)', 'execute')
                 and not has_function_privilege('anon', 'public.crm_move_lead(uuid,uuid,integer,uuid,text,text)', 'execute') then 'TAMAM' else 'HATA' end
+  union all
+  select 11, 'Pano ve özet indeksleri; güncelleme zamanı tetikleyicisi yeniden etkin',
+         ((to_regclass('public.leads_board_open_idx') is not null and to_regclass('public.leads_outcome_recent_idx') is not null)::text || ' · '
+          || coalesce((select t.tgenabled::text from pg_trigger t where t.tgrelid = to_regclass('public.leads') and t.tgname = 'leads_updated_at'), 'yok')),
+         case when to_regclass('public.leads_board_open_idx') is not null and to_regclass('public.leads_outcome_recent_idx') is not null
+                and exists (select 1 from pg_trigger t where t.tgrelid = to_regclass('public.leads') and t.tgname = 'leads_updated_at' and t.tgenabled = 'O')
+                and not exists (select 1 from pg_trigger t where t.tgrelid = to_regclass('public.leads') and not t.tgisinternal and t.tgenabled <> 'O'
+                                  and t.tgname in ('leads_stage_guard', 'leads_after_stage_change'))
+              then 'TAMAM' else 'HATA' end
   union all
   select 8, 'Aşama geçmişi kaydı (geçiş sırasında yazılmamalı: 0)',
          coalesce((select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.lead_stage_events', false, false, '') columns n text path 'n') x limit 1)::text, 'tablo yok'),

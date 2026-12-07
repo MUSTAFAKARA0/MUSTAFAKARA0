@@ -1,20 +1,14 @@
-"use client";
+'use client';
 
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { Save } from "lucide-react";
-import { toast } from "@/components/ui/toast";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/form-controls";
-import { LostDialog } from "@/components/admin/crm/pipeline-board";
-import { moveLead, updateDeal } from "@/app/actions/admin-pipeline";
-import {
-  PRIORITIES,
-  PRIORITY_LABELS,
-  type LostReason,
-  type Priority,
-  type StageKind,
-} from "@/modules/crm/constants";
+import { useRouter } from 'next/navigation';
+import { useId, useState, useTransition } from 'react';
+import { Save } from 'lucide-react';
+import { toast } from '@/components/ui/toast';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Select } from '@/components/ui/form-controls';
+import { LostDialog } from '@/components/admin/crm/pipeline-board';
+import { moveLead, updateDeal } from '@/app/actions/admin-pipeline';
+import { PRIORITIES, PRIORITY_LABELS, type LostReason, type Priority, type StageKind } from '@/modules/crm/constants';
 
 /** P2-B · Talep detayında aşama seçimi (tüm paketler; standart + özel aşamalar) ve satış bilgisi. */
 export function LeadStageControl({
@@ -33,15 +27,18 @@ export function LeadStageControl({
   disabled?: boolean;
 }) {
   const router = useRouter();
-  const [, start] = useTransition();
+  const [refreshing, start] = useTransition();
   const uid = useId();
-  const [current, setCurrent] = useState(stageId ?? "");
-  const [busy, setBusy] = useState(false);
+  const [current, setCurrent] = useState(stageId ?? '');
+  const [ver, setVer] = useState(version);
+  const [saving, setBusy] = useState(false);
+  // Yenileme bitene kadar kilitli: sayfa yeni sürümü getirmeden ikinci taşıma gönderilmez (kendi kendine sürüm çakışması yok)
+  const busy = saving || refreshing;
   const [lostFor, setLostFor] = useState<string | null>(null);
 
   async function commit(target: string, reason?: LostReason, note?: string) {
     const kind = stages.find((s) => s.id === target)?.kind;
-    if (kind === "lost" && !reason) {
+    if (kind === 'lost' && !reason) {
       setLostFor(target);
       return;
     }
@@ -52,7 +49,7 @@ export function LeadStageControl({
       const res = await moveLead({
         leadId,
         stageId: target,
-        version,
+        version: ver,
         requestId: crypto.randomUUID(),
         lostReason: reason ?? null,
         lostNote: note ?? null,
@@ -60,17 +57,15 @@ export function LeadStageControl({
       if (!res.ok) {
         setCurrent(previous);
         toast.error(res.error);
-        if (res.code === "version_conflict") start(() => router.refresh());
+        if (res.code === 'version_conflict') start(() => router.refresh());
         return;
       }
-      toast.success(
-        kind === "won"
-          ? "Satış kazanıldı olarak kapatıldı."
-          : kind === "lost"
-            ? "Satış kaybedildi olarak kapatıldı."
-            : "Aşama güncellendi.",
-      );
+      setVer(res.data.version);
+      toast.success(kind === 'won' ? 'Satış kazanıldı olarak kapatıldı.' : kind === 'lost' ? 'Satış kaybedildi olarak kapatıldı.' : 'Aşama güncellendi.');
       start(() => router.refresh());
+    } catch {
+      setCurrent(previous);
+      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
       setBusy(false);
     }
@@ -78,19 +73,10 @@ export function LeadStageControl({
 
   return (
     <div className="space-y-3">
-      <label
-        htmlFor={`${uid}-stage`}
-        className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground"
-      >
+      <label htmlFor={`${uid}-stage`} className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">
         Satış aşaması
       </label>
-      <Select
-        id={`${uid}-stage`}
-        value={current}
-        disabled={disabled || busy}
-        aria-busy={busy || undefined}
-        onChange={(e) => void commit(e.target.value)}
-      >
+      <Select id={`${uid}-stage`} value={current} disabled={disabled || busy} aria-busy={busy || undefined} onChange={(e) => void commit(e.target.value)}>
         {!current && <option value="">Aşama yok (kapanmış talep)</option>}
         {stages.map((s) => (
           <option key={s.id} value={s.id}>
@@ -101,22 +87,16 @@ export function LeadStageControl({
       {!disabled && (
         <div className="grid grid-cols-2 gap-2">
           {stages
-            .filter((s) => s.kind !== "open" && s.id !== current)
+            .filter((s) => s.kind !== 'open' && s.id !== current)
             .map((s) => (
-              <Button
-                key={s.id}
-                variant={s.kind === "won" ? "soft" : "danger-ghost"}
-                size="sm"
-                disabled={busy}
-                onClick={() => void commit(s.id)}
-              >
+              <Button key={s.id} variant={s.kind === 'won' ? 'soft' : 'danger-ghost'} size="sm" disabled={busy} onClick={() => void commit(s.id)}>
                 {s.name}
               </Button>
             ))}
         </div>
       )}
       <LostDialog
-        key={lostFor ?? "kapali"}
+        key={lostFor ?? 'kapali'}
         open={Boolean(lostFor)}
         name={customerName}
         onClose={() => setLostFor(null)}
@@ -142,28 +122,35 @@ export function DealForm({
   disabled?: boolean;
 }) {
   const router = useRouter();
-  const [, start] = useTransition();
+  const [refreshing, start] = useTransition();
   const uid = useId();
-  const [busy, setBusy] = useState(false);
+  const [saving, setBusy] = useState(false);
+  const busy = saving || refreshing;
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
-        const raw = String(fd.get("expected_value") ?? "").replace(
-          /[^\d]/g,
-          "",
-        );
+        // Tam lira; binlik ayırıcı nokta ya da boşluk olabilir ("4.500.000"). Kuruş / ondalık kabul edilmez (yanlış büyütmeyi önler).
+        const input = String(fd.get('expected_value') ?? '').trim();
+        if (input && !/^\d{1,3}([. ]?\d{3})*$/.test(input)) {
+          toast.error('Tahmini değeri tam lira olarak yazın (ör. 4.500.000).');
+          return;
+        }
+        const raw = input.replace(/[. ]/g, '');
+        if (busy) return;
         setBusy(true);
         try {
           const res = await updateDeal(leadId, {
             expected_value: raw ? Number(raw) : null,
-            priority: String(fd.get("priority")) as Priority,
+            priority: String(fd.get('priority')) as Priority,
           });
           if (!res.ok) return void toast.error(res.error);
-          toast.success(res.message ?? "Kaydedildi.");
+          toast.success(res.message ?? 'Kaydedildi.');
           start(() => router.refresh());
+        } catch {
+          toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
         } finally {
           setBusy(false);
         }
@@ -174,19 +161,14 @@ export function DealForm({
           id={`${uid}-value`}
           name="expected_value"
           inputMode="numeric"
-          defaultValue={expectedValue ? String(Math.round(expectedValue)) : ""}
+          defaultValue={expectedValue ? String(Math.round(expectedValue)) : ''}
           placeholder="ör. 4500000"
-          maxLength={15}
+          maxLength={17}
           disabled={disabled}
         />
       </Field>
       <Field label="Öncelik" htmlFor={`${uid}-priority`}>
-        <Select
-          id={`${uid}-priority`}
-          name="priority"
-          defaultValue={priority}
-          disabled={disabled}
-        >
+        <Select id={`${uid}-priority`} name="priority" defaultValue={priority} disabled={disabled}>
           {PRIORITIES.map((p) => (
             <option key={p} value={p}>
               {PRIORITY_LABELS[p]}
