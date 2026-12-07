@@ -5,7 +5,10 @@ import { after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
-import { appointmentTimestamp, publicLeadSchema } from '@/modules/crm/validation';
+import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
+import { criteriaSchema } from '@/modules/crm/criteria-schema';
+import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
+import { z } from 'zod';
 import { notifyNewLead } from '@/modules/notifications/lead';
 import { getPropertiesByIds, getPropertyDetailsByIds } from '@/modules/properties/queries';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
@@ -157,6 +160,110 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   // Ofise e-posta bildirimi yanıt gönderildikten sonra yapılır; ziyaretçiyi bekletmez
   if (leadId) after(() => notifyNewLead(tenant, leadId));
   return { status: 'success', message: SUCCESS[d.kind] };
+}
+
+// -----------------------------------------------------------------------------
+// P2-D · Ziyaretçi arama talebi (yapılandırılmış kriterler). Kurum alan adından sunucuda belirlenir; veritabanı fonksiyonu
+// (submit_search_request, yalnız service_role) mevcut submit_lead akışını kullanır: KVKK, hız sınırı, abonelik, müşteri eşleştirme.
+// -----------------------------------------------------------------------------
+export interface SearchRequestState {
+  status: 'idle' | 'success' | 'error';
+  message?: string;
+  errors?: Record<string, string>;
+}
+
+const searchContactSchema = z
+  .object({
+    fullName: z.string().trim().min(2, { error: 'Adınızı ve soyadınızı yazın.' }).max(100, { error: 'Ad soyad çok uzun.' }),
+    phone: phoneField,
+    email: emailField,
+    message: z.string().trim().max(1000, { error: 'Not en fazla 1000 karakter olabilir.' }).optional(),
+    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+    marketing: z.boolean(),
+    requestId: z.uuid(),
+    elapsed: z.number(),
+    website: z.string().max(200).optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (!d.phone && !d.email) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' });
+  });
+
+export async function submitSearchRequest(contact: unknown, criteria: unknown): Promise<SearchRequestState> {
+  const c = searchContactSchema.safeParse(contact);
+  if (c.success && c.data.website) return { status: 'success', message: 'Talebiniz alındı. Uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
+  const k = criteriaSchema.safeParse(criteria);
+  if (!c.success || !k.success) {
+    const errors: Record<string, string> = {};
+    for (const issue of [...(c.success ? [] : c.error.issues), ...(k.success ? [] : k.error.issues)]) errors[String(issue.path[0] ?? '_')] ??= issue.message;
+    return { status: 'error', message: 'Lütfen işaretli alanları kontrol edin.', errors };
+  }
+  if (!Number.isFinite(c.data.elapsed) || c.data.elapsed < MIN_FILL_MS) {
+    return { status: 'error', message: 'Form çok hızlı gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.' };
+  }
+  const tenant = await getTenantFromRequest();
+  const supabase = createServiceClient();
+  if (!tenant || !supabase) return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.' };
+  if (tenant.siteState !== 'open') return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+  const d = k.data;
+  const { ipHash, userAgent } = await getRequestFingerprint();
+  const { data, error } = await supabase.rpc('submit_search_request', {
+    p_org: tenant.id,
+    p_full_name: c.data.fullName,
+    p_phone: c.data.phone ?? '',
+    p_email: c.data.email ?? '',
+    p_message: c.data.message ?? '',
+    // Ziyaretçiden yalnız arama tercihleri alınır; başlık, not, öncelik ve geçerlilik panelde belirlenir
+    p_criteria: {
+      listing_type: d.listing_type,
+      category: d.category,
+      property_type_ids: d.property_type_ids,
+      location_any: d.location_any,
+      locations: d.locations.slice(0, 5).map((l) => ({ city_id: l.city_id, district_id: l.district_id ?? null, neighborhood_id: l.neighborhood_id ?? null })),
+      budget_min: d.budget_min,
+      budget_max: d.budget_max,
+      currency: d.currency,
+      budget_any: d.budget_any,
+      m2_min: d.m2_min,
+      m2_max: d.m2_max,
+      m2_any: d.m2_any,
+      room_counts: d.room_counts,
+      required_feature_ids: d.required_feature_ids.slice(0, 10),
+      preferred_feature_ids: d.preferred_feature_ids.slice(0, 10),
+    },
+    p_kvkk_consent: true,
+    p_marketing_consent: c.data.marketing,
+    p_request: c.data.requestId,
+    p_ip_hash: ipHash,
+    p_user_agent: userAgent,
+  });
+  if (error) {
+    if (error.message === 'rate_limited') return { status: 'error', message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.' };
+    if (error.message === 'subscription_restricted' || error.message === 'plan_feature_missing' || error.message === 'invalid_organization') {
+      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+    }
+    if (error.message === 'invalid_criteria' || error.message === 'invalid_location') {
+      return { status: 'error', message: error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint) ? error.hint : 'Arama bilgilerinden biri geçersiz. Lütfen kontrol edin.' };
+    }
+    console.error('[submitSearchRequest] rpc failed', error.code);
+    return { status: 'error', message: 'Talebiniz gönderilemedi. Lütfen tekrar deneyin veya bizi arayın.' };
+  }
+  revalidatePath('/admin', 'layout');
+  // Tekrar eden gönderim (aynı istek ya da 24 saatte aynı kriter) yeni kayıt açmaz ve ofise ikinci bildirim gitmez
+  const res = (data ?? {}) as { lead_id?: string | null; created?: boolean };
+  const leadId = res.lead_id;
+  if (res.created && leadId) after(() => notifyNewLead(tenant, leadId));
+  return { status: 'success', message: 'Talebiniz alındı. Aradığınız özelliklere uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
+}
+
+/** Ziyaretçi formu: seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli) */
+export async function getPublicNeighborhoods(districtId: unknown): Promise<{ id: number; name: string }[]> {
+  const id = z.number().int().positive().safeParse(districtId);
+  if (!id.success) return [];
+  try {
+    return (await neighborhoodsOfDistrict(id.data)).map((n) => ({ id: n.id, name: n.name }));
+  } catch {
+    return [];
+  }
 }
 
 /** Tarayıcıda tutulan favori / karşılaştırma kimlikleri için ilan kartları */

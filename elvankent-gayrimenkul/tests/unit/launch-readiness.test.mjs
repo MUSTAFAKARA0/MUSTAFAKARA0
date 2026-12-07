@@ -569,7 +569,7 @@ describe('LR-13 bekleyen migration\'lar (K-19)', () => {
   });
 });
 
-describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, company_name, media_finalize_rpc, media_privileges, media_storage_slots, media_stray_sweep, media_size_guard, tenant_member_guard, license_no, pilot_trial_end, org_setup, tenant_hardening, platform_admin_mfa, subscription_entitlements, feature_matrix, customer_management ve sales_pipeline (supabase/ops)', () => {
+describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, company_name, media_finalize_rpc, media_privileges, media_storage_slots, media_stray_sweep, media_size_guard, tenant_member_guard, license_no, pilot_trial_end, org_setup, tenant_hardening, platform_admin_mfa, subscription_entitlements, feature_matrix, customer_management, sales_pipeline ve search_criteria (supabase/ops)', () => {
   // Bekleyen migration'ları canlıda tek başına uygulayan betikler (karays_brand ile aynı düzen, LR-10).
   // Pending dosya değişip 03/04/05 değişmezse canlıya provası yapılmamış bir gövde gider.
   const runbooks = [
@@ -603,6 +603,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/customer_management/', pending: '20261209000001_customer_management.sql', first: 'create table if not exists public.crm_settings', fn: 'public.crm_customer_visible', hashFrom: 'create or replace function public.crm_customer_visible' },
     // P2-B: SP (satış aşamaları) P2-A ve P2-0'a dayanır
     { dir: 'supabase/ops/sales_pipeline/', pending: '20261215000001_sales_pipeline.sql', first: 'create table if not exists public.pipeline_stages', fn: 'public.leads_stage_guard', hashFrom: 'create or replace function public.leads_stage_guard' },
+    // P2-D: SC (arama kriterleri) P2-B, P2-A ve P2-0'a dayanır
+    { dir: 'supabase/ops/search_criteria/', pending: '20261222000001_search_criteria.sql', first: 'create table if not exists public.search_criteria (', fn: 'public._crm_criteria_write', hashFrom: 'create or replace function public._crm_criteria_write' },
     { dir: 'supabase/ops/tenant_member_guard/', pending: '20261108000002_tenant_member_guard.sql', first: 'create or replace function public.organization_members_target_guard', fn: 'public.organization_members_target_guard', hashFrom: 'create or replace function public.organization_members_target_guard' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
@@ -736,7 +738,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria\)/);
     // KI-42: E varken C'nin 05'i durur (E, C'nin bakım penceresi tablosunu okur)
     assert.match(read('supabase/ops/media_storage_slots/05_rollback.sql'), /media_storage_size_guard[\s\S]*DUR: önce E geri alınır[\s\S]*drop trigger if exists media_storage_slot_guard/);
     assert.match(read('supabase/ops/media_size_guard/01_preflight.sql'), /DUR: apply C first/);

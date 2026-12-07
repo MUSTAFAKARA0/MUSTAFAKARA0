@@ -46,4 +46,8 @@ test('CML-01 CM yokken müşteri ekranları eski görünümle açılır', async 
     await expect(page.locator('#admin-icerik')).toBeVisible();
   }
   await expect(page.getByText('Danışman görünürlüğü')).toHaveCount(0);
+  // P2-D uygulanmamış şema: ziyaretçi iletişim sayfasında arama talebi seçeneği görünmez, eski mesaj formu aynen çalışır
+  await page.goto('/iletisim');
+  await expect(page.getByRole('button', { name: 'Mesajı gönder' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Gayrimenkul arıyorum' })).toHaveCount(0);
 });

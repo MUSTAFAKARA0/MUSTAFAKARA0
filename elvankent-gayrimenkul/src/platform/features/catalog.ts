@@ -131,7 +131,7 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'crm.customers': 'all_plans',
   'crm.appointments': 'db_trigger',
   'crm.stages_standard': 'all_plans',
-  'crm.requests': 'module_pending',
+  'crm.requests': 'db_trigger', // P2-D: search_criteria aa1 (feature_write_guard('crm.requests')) + aa0 abonelik
   'crm.stats_basic': 'module_pending',
   'crm.collections': 'db_trigger',
   'crm.kanban': 'read_only',
