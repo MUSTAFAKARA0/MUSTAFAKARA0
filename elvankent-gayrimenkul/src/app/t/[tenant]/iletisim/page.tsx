@@ -4,6 +4,7 @@ import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { PageHeader } from '@/components/common/page-header';
 import { ContactForms } from '@/components/forms/contact-forms';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
+import { createServiceClient } from '@/lib/supabase/server';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatPhoneDisplay } from '@/lib/format';
@@ -33,8 +34,12 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
   const hours = formatOpeningHours(parseOpeningHours(s.opening_hours));
   const hasOffice = s.office_latitude !== null && s.office_longitude !== null;
   const map = publicMapConfig();
-  // P2-D · arama talebi (taksonomi yüklenemezse yalnız mesaj formu gösterilir; mahalleler seçilen ilçe için ayrıca yüklenir)
-  const searchTaxonomy = await getTaxonomy()
+  // P2-D · arama talebi: yalnız kriter tabloları uygulanmışsa (canlı migration öncesi seçenek görünmez) ve ofis talep kabul
+  // ediyorsa. Taksonomi yüklenemezse yalnız mesaj formu; mahalleler seçilen ilçe için ayrıca yüklenir.
+  const searchAvailable = tenant.siteState === 'open' && (await searchCriteriaApplied());
+  const searchTaxonomy = !searchAvailable
+    ? null
+    : await getTaxonomy()
     .then((t) => ({
       cities: t.cities.map((c) => ({ id: c.id, name: c.name })),
       districts: t.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
@@ -152,4 +157,12 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
       </div>
     </>
   );
+}
+
+/** Kriter tablosu var mı (P2-D migration'ı uygulanmış mı). Hata ya da yapılandırma eksikse seçenek gizlenir. */
+async function searchCriteriaApplied(): Promise<boolean> {
+  const supabase = createServiceClient();
+  if (!supabase) return false;
+  const { error } = await supabase.from('search_criteria').select('id', { head: true, count: 'exact' }).limit(1);
+  return !error;
 }

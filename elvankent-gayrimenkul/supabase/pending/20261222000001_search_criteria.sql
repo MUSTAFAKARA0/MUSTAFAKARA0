@@ -42,11 +42,11 @@
 --   drop function if exists public._crm_criteria_write(public.search_criteria, jsonb, text, uuid);
 --   drop function if exists public._crm_criteria_snapshot(uuid);
 --   drop function if exists public._crm_criteria_fingerprint(jsonb);
---   drop function if exists public.search_criteria_location_guard();
---   drop function if exists public.search_criteria_guard();
 --   drop table if exists public.search_criteria_events;
 --   drop table if exists public.search_criteria_locations;
 --   drop table if exists public.search_criteria;
+--   drop function if exists public.search_criteria_location_guard();
+--   drop function if exists public.search_criteria_guard();
 --   alter table public.customers drop column if exists marketing_consent_at;
 -- =============================================================================
 

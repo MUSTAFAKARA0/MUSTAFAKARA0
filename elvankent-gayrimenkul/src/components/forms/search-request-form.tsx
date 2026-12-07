@@ -154,7 +154,7 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
             <Checkbox
               id={`${uid}-kvkk`}
               checked={contact.kvkk}
-              onChange={(e) => setContact((c) => ({ ...c, kvkk: e.currentTarget.checked }))}
+              onChange={(e) => setContact((c) => ({ ...c, kvkk: e.target.checked }))}
               aria-invalid={Boolean(err.kvkk)}
               label={
                 <>
@@ -174,7 +174,7 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
             <Checkbox
               id={`${uid}-marketing`}
               checked={contact.marketing}
-              onChange={(e) => setContact((c) => ({ ...c, marketing: e.currentTarget.checked }))}
+              onChange={(e) => setContact((c) => ({ ...c, marketing: e.target.checked }))}
               label="Yeni ilan ve kampanyalardan haberdar olmak için benimle iletişime geçilmesine izin veriyorum. (İsteğe bağlı; talebimin yanıtlanması için gerekli değildir.)"
             />
           </div>
