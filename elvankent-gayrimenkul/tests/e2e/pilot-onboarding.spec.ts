@@ -131,7 +131,7 @@ async function loginPlatform(page: Page) {
   await page.waitForURL(/\/platform$/);
 }
 
-async function loginOffice(page: Page, landing: '/admin' | '/admin/kurulum') {
+async function loginOffice(page: Page, landing: '/admin/bugun' | '/admin/kurulum') {
   await page.goto('/admin/giris');
   await page.getByLabel('E-posta').fill(OWNER);
   await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
@@ -413,7 +413,7 @@ test('PO-5: onay seçimi doğru ofise yazar; site taslak kalır; sunucu işlemin
 test('PO-6: sonraki girişte kurulum yok; eski adres döner; tasarım sekmesi kilitli', async ({ browser }) => {
   const ctx = await freshContext(browser);
   const page = await ctx.newPage();
-  await loginOffice(page, '/admin');
+  await loginOffice(page, '/admin/bugun');
   await page.goto('/admin/kurulum');
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto('/admin/site');
@@ -434,7 +434,7 @@ test('PO-7: kilit dışı düzenlemeler çalışır (şirket bilgisi, ofis adı,
   test.setTimeout(120_000);
   const ctx = await freshContext(browser);
   const page = await ctx.newPage();
-  await loginOffice(page, '/admin');
+  await loginOffice(page, '/admin/bugun');
   await page.goto('/admin/sirket');
   await page.getByLabel('Slogan').fill(`Kurulum sonrası ${RUN}`);
   await page.getByRole('button', { name: 'Taslağa kaydet' }).click();

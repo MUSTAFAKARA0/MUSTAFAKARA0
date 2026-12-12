@@ -166,7 +166,7 @@ async function loginOffice(page: Page, origin: string, email = OWNER) {
   await page.getByLabel('E-posta').fill(email);
   await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await page.waitForURL((u) => u.pathname === '/admin', { timeout: 30_000 });
+  await page.waitForURL((u) => u.pathname === '/admin/bugun', { timeout: 30_000 });
 }
 
 async function activate(page: Page, link: string) {

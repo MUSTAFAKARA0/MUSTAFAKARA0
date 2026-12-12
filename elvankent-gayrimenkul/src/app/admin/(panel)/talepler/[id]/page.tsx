@@ -32,6 +32,9 @@ import {
   LEAD_STATUSES,
 } from '@/modules/crm/constants';
 import { requirePagePermission } from '@/platform/auth/session';
+import { NewTaskButton } from '@/components/admin/crm/new-task-button';
+import { TaskList } from '@/components/admin/crm/task-list';
+import { canReadTasks, getTaskAccess, listTasks } from '@/modules/crm/tasks';
 
 export const metadata: Metadata = { title: 'Talep' };
 
@@ -79,6 +82,8 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   // P2-D · arama kriterleri: bu talepten oluşturulanlar + kullanıcı onaylı dönüştürme (serbest metin otomatik çevrilmez)
   const showCriteria = canReadCriteria(ctx) && Boolean(customer);
   const [leadCriteria, criteriaTax] = showCriteria ? await Promise.all([getLeadCriteria(ctx, lead.id), getCriteriaTaxonomy()]) : [null, null];
+  // P2-C1 · bu talebin açık görevleri
+  const [taskAccess, leadTasks] = canReadTasks(ctx) ? await Promise.all([getTaskAccess(ctx), listTasks(ctx, { leadId: lead.id, status: 'open', limit: 50 })]) : [null, null];
   const criteriaInitial: CriteriaInput = {
     ...EMPTY_CRITERIA,
     listing_type: lead.intent === 'rent' || lead.intent === 'let' ? 'rent' : 'sale',
@@ -280,6 +285,28 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                 reference={criteriaReference}
                 taxonomy={criteriaTax.client}
                 canCreate={canUpdate && canWriteCriteria(ctx) && ctx.can('leads.create')}
+              />
+            </Panel>
+          )}
+          {taskAccess && leadTasks?.available && (
+            <Panel
+              title="Görevler"
+              actions={
+                <NewTaskButton
+                  size="sm"
+                  variant="outline"
+                  label="Görev ekle"
+                  perms={{ ...taskAccess, write: taskAccess.write && !lead.deleted_at, currentUserId: ctx.user.id }}
+                  preset={{ leadId: lead.id, leadLabel: customer?.full_name ?? 'Bu talep', customerId: customer?.id ?? null, customerName: customer?.full_name ?? null }}
+                />
+              }
+            >
+              <TaskList
+                tasks={leadTasks.tasks}
+                perms={{ ...taskAccess, currentUserId: ctx.user.id }}
+                showLinks={false}
+                emptyText="Bu talep için açık görev yok."
+                ariaLabel="Talebin görevleri"
               />
             </Panel>
           )}

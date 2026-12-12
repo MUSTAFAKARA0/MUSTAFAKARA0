@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
 import { AuthCard } from '@/components/panel/auth-card';
 import { PlatformAuthCard } from '@/components/panel/platform-auth-card';
@@ -11,8 +12,8 @@ export const metadata: Metadata = { title: 'İki adımlı doğrulama', robots: {
 
 /** Yalnızca panel içi göreli adreslere dönülür (açık yönlendirme engeli) */
 function safeNext(value: string | undefined): string {
-  if (!value || value.startsWith('//') || value.includes('\\')) return '/admin';
-  return /^\/(admin|platform)(\/|\?|$)/.test(value) ? value : '/admin';
+  if (!value || value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
+  return /^\/(admin|platform)(\/|\?|$)/.test(value) ? value : DEFAULT_ADMIN_LANDING;
 }
 
 export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrulama'>) {

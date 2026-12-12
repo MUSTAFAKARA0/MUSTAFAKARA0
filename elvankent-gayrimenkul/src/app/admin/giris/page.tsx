@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
 import { AuthCard } from '@/components/panel/auth-card';
 import { firstParam } from '@/lib/utils';
@@ -9,8 +10,8 @@ export const metadata: Metadata = { title: 'Giriş' };
 
 /** Yalnızca ofis paneli adreslerine dönülür (platforma asla; açık yönlendirme yok) */
 function safeNext(value: string | undefined): string {
-  if (!value || value.startsWith('//') || value.includes('\\')) return '/admin';
-  return /^\/admin(\/|\?|$)/.test(value) && !value.startsWith('/admin/giris') ? value : '/admin';
+  if (!value || value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
+  return /^\/admin(\/|\?|$)/.test(value) && !value.startsWith('/admin/giris') ? value : DEFAULT_ADMIN_LANDING;
 }
 
 export default async function LoginPage({ searchParams }: PageProps<'/admin/giris'>) {

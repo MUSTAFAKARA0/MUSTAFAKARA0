@@ -1,0 +1,224 @@
+import 'server-only';
+import { isUuid, one } from '@/lib/utils';
+import type { OrgContext } from '@/platform/auth/session';
+import { getCrmMode } from './customers';
+import { getMembers, type Member } from './admin-queries';
+import { addDays, dayStartIso, localDate, type TaskPriority, type TaskStatus } from './tasks-schema';
+
+/**
+ * P2-C1 · Görev okuma. Görünürlük ve paket veritabanında (RLS: okunur paket kümesi + P2-A görünürlüğü) uygulanır; buradaki
+ * sorgular yalnız çağıranın oturumuyla çalışır. CT uygulanmamışsa (eski şema) `available: false` döner, ekranlar bölümü gizler.
+ */
+const LEGACY = new Set(['42P01', 'PGRST205', 'PGRST204', '42703', 'PGRST200']);
+const isLegacy = (e: { code?: string } | null | undefined) => Boolean(e && LEGACY.has(e.code ?? ''));
+
+type Rel<T> = T | T[] | null;
+
+export interface TaskView {
+  id: string;
+  title: string;
+  notes: string | null;
+  dueAt: string | null;
+  allDay: boolean;
+  remindAt: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  assignedTo: string | null;
+  assigneeName: string | null;
+  createdBy: string | null;
+  customerId: string | null;
+  customerName: string | null;
+  leadId: string | null;
+  propertyId: string | null;
+  propertyLabel: string | null;
+  appointmentId: string | null;
+  completedAt: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskEventView {
+  id: number;
+  version: number;
+  action: string;
+  changes: Record<string, unknown>;
+  changedBy: string | null;
+  changedByName: string | null;
+  createdAt: string;
+}
+
+const SELECT =
+  'id, title, notes, due_at, all_day, remind_at, priority, status, assigned_to, created_by, customer_id, lead_id, property_id, appointment_id, completed_at, version, created_at, updated_at, customer:customers(id, full_name), property:properties(id, reference_no, title)';
+
+type Row = {
+  id: string;
+  title: string;
+  notes: string | null;
+  due_at: string | null;
+  all_day: boolean;
+  remind_at: string | null;
+  priority: string;
+  status: string;
+  assigned_to: string | null;
+  created_by: string | null;
+  customer_id: string | null;
+  lead_id: string | null;
+  property_id: string | null;
+  appointment_id: string | null;
+  completed_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  customer?: Rel<{ id: string; full_name: string }>;
+  property?: Rel<{ id: string; reference_no: string; title: string }>;
+};
+
+function toView(r: Row, names: Map<string, string>): TaskView {
+  const c = one(r.customer ?? null);
+  const p = one(r.property ?? null);
+  return {
+    id: r.id,
+    title: r.title,
+    notes: r.notes,
+    dueAt: r.due_at,
+    allDay: r.all_day,
+    remindAt: r.remind_at,
+    priority: r.priority as TaskPriority,
+    status: r.status as TaskStatus,
+    assignedTo: r.assigned_to,
+    assigneeName: r.assigned_to ? (names.get(r.assigned_to) ?? 'Eski üye') : null,
+    createdBy: r.created_by,
+    // Müşteri çağırana görünmüyorsa (RLS) ad gelmez: bağlantı "erişim yok" olarak gösterilir
+    customerId: r.customer_id,
+    customerName: c?.full_name ?? null,
+    leadId: r.lead_id,
+    propertyId: r.property_id,
+    propertyLabel: p ? `${p.reference_no} · ${p.title}` : null,
+    appointmentId: r.appointment_id,
+    completedAt: r.completed_at,
+    version: r.version,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+/** Görev modülü okunur mu (paket okunur kümesinde ve CRM okuma yetkisi) */
+export function canReadTasks(ctx: Pick<OrgContext, 'hasFeature' | 'can'>): boolean {
+  return ctx.can('leads.read') && ctx.hasFeature('crm.tasks');
+}
+
+/** Yeni görev / düzenleme (yazılabilir paket + yetki). Abonelik kısıtı ayrıca veritabanında. */
+export function canWriteTasks(ctx: Pick<OrgContext, 'can' | 'canUseFeature'>): boolean {
+  return ctx.can('leads.create') && ctx.canUseFeature('crm.tasks');
+}
+
+/** Tamamla / iptal (kısıtlı abonelikte de açık; okunur paket yeterli) */
+export function canCloseTasks(ctx: Pick<OrgContext, 'can' | 'hasFeature'>): boolean {
+  return ctx.can('leads.update') && ctx.hasFeature('crm.tasks');
+}
+
+export interface TaskAccess {
+  available: boolean;
+  read: boolean;
+  write: boolean;
+  close: boolean;
+  /** Başkasına atayabilir mi (sahip / yönetici ya da 'all' görünürlüğü) */
+  assignOthers: boolean;
+  members: Member[];
+}
+
+export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
+  const read = canReadTasks(ctx);
+  if (!read) return { available: false, read: false, write: false, close: false, assignOthers: false, members: [] };
+  const [mode, members] = await Promise.all([getCrmMode(ctx), getMembers(ctx)]);
+  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.seesAll, members };
+}
+
+export interface TaskFilters {
+  status?: 'open' | 'done' | 'cancelled' | 'all';
+  /** 'me' | 'none' | kullanıcı kimliği | undefined (tümü) */
+  assignee?: string;
+  due?: 'overdue' | 'today' | 'week' | 'none';
+  priority?: TaskPriority;
+  q?: string;
+  customerId?: string;
+  leadId?: string;
+  propertyId?: string;
+  sort?: 'due' | 'priority' | 'created';
+  /** Tek görev (bildirimden gelinen) */
+  id?: string;
+  limit?: number;
+}
+
+function cleanQuery(q: string | undefined): string | undefined {
+  const c = (q ?? '')
+    .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  return c.length >= 2 ? c : undefined;
+}
+
+export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ available: boolean; tasks: TaskView[]; truncated: boolean }> {
+  if (!canReadTasks(ctx)) return { available: false, tasks: [], truncated: false };
+  const limit = Math.min(Math.max(f.limit ?? 200, 1), 500);
+  const today = localDate(new Date());
+  let q = ctx.supabase.from('tasks').select(SELECT).eq('organization_id', ctx.org.id);
+  const status = f.status ?? 'open';
+  if (status !== 'all') q = q.eq('status', status);
+  if (f.assignee === 'me') q = q.eq('assigned_to', ctx.user.id);
+  else if (f.assignee === 'none') q = q.is('assigned_to', null);
+  else if (f.assignee && isUuid(f.assignee)) q = q.eq('assigned_to', f.assignee);
+  if (f.id && isUuid(f.id)) q = q.eq('id', f.id);
+  if (f.priority) q = q.eq('priority', f.priority);
+  if (f.customerId && isUuid(f.customerId)) q = q.eq('customer_id', f.customerId);
+  if (f.leadId && isUuid(f.leadId)) q = q.eq('lead_id', f.leadId);
+  if (f.propertyId && isUuid(f.propertyId)) q = q.eq('property_id', f.propertyId);
+  const term = cleanQuery(f.q);
+  if (term) q = q.ilike('title', `%${term}%`);
+  // Gün süzgeçleri yerel (İstanbul) gün sınırıyla; saatli gecikme ayrıca istemci tarafında kesinleşir (dueState)
+  if (f.due === 'overdue') q = q.lt('due_at', new Date().toISOString());
+  else if (f.due === 'today') q = q.gte('due_at', dayStartIso(today)).lt('due_at', dayStartIso(addDays(today, 1)));
+  else if (f.due === 'week') q = q.lt('due_at', dayStartIso(addDays(today, 7)));
+  else if (f.due === 'none') q = q.is('due_at', null);
+  if (f.sort === 'created') q = q.order('created_at', { ascending: false });
+  else if (f.sort === 'priority') q = q.order('priority', { ascending: true }).order('due_at', { ascending: true, nullsFirst: false });
+  else q = q.order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+  const { data, error } = await q.limit(limit + 1);
+  if (error) {
+    if (isLegacy(error)) return { available: false, tasks: [], truncated: false };
+    throw error;
+  }
+  const names = new Map((await getMembers(ctx)).map((m) => [m.id, m.name]));
+  let rows = (data ?? []) as unknown as Row[];
+  // 'priority' metin sırası (high < low < normal) yerine anlamlı sıra
+  if (f.sort === 'priority') {
+    const rank: Record<string, number> = { high: 0, normal: 1, low: 2 };
+    rows = [...rows].sort((a, b) => (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1));
+  }
+  // Tüm gün görev "bugün" günü boyunca gecikmiş sayılmaz (saat sorgusu gün başını geçmiş sayar)
+  if (f.due === 'overdue') rows = rows.filter((r) => !r.all_day || localDate(r.due_at!) < today);
+  return { available: true, tasks: rows.slice(0, limit).map((r) => toView(r, names)), truncated: rows.length > limit };
+}
+
+export async function getTaskEvents(ctx: OrgContext, taskId: string): Promise<TaskEventView[]> {
+  if (!canReadTasks(ctx) || !isUuid(taskId)) return [];
+  const { data, error } = await ctx.supabase
+    .from('task_events')
+    .select('id, version, action, changes, changed_by, created_at')
+    .eq('task_id', taskId)
+    .order('version', { ascending: false })
+    .limit(100);
+  if (error) return [];
+  const names = new Map((await getMembers(ctx)).map((m) => [m.id, m.name]));
+  return (data ?? []).map((e) => ({
+    id: e.id,
+    version: e.version,
+    action: e.action,
+    changes: (e.changes ?? {}) as Record<string, unknown>,
+    changedBy: e.changed_by,
+    changedByName: e.changed_by ? (names.get(e.changed_by) ?? 'Eski üye') : 'Sistem',
+    createdAt: e.created_at,
+  }));
+}

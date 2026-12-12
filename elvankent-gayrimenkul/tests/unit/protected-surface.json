@@ -99,6 +99,12 @@
   "saveOfficeSiteSection",
   "updateOfficeSiteBrand"
  ],
+ "src/app/actions/admin-tasks.ts": [
+  "getTaskHistory",
+  "markNotificationsRead",
+  "saveTask",
+  "setTaskStatus"
+ ],
  "src/app/actions/admin-users.ts": [
   "CreateMemberResult",
   "MemberInput",
@@ -438,6 +444,13 @@
   "listCustomersV2",
   "listTags"
  ],
+ "src/modules/crm/notifications.ts": [
+  "NotificationItem",
+  "TaskTarget",
+  "loadNotifications",
+  "searchTaskTargets",
+  "unreadCount"
+ ],
  "src/modules/crm/pipeline.ts": [
   "BOARD_CLOSED_DAYS",
   "BOARD_OPEN_LIMIT",
@@ -452,6 +465,52 @@
   "getLeadStageHistory",
   "getPipelineSummary",
   "getStages"
+ ],
+ "src/modules/crm/tasks-schema.ts": [
+  "DueState",
+  "REMINDER_OPTIONS",
+  "ReminderOption",
+  "TASK_FIELD_LABELS",
+  "TASK_PRIORITIES",
+  "TASK_PRIORITY_LABELS",
+  "TASK_STATUSES",
+  "TASK_STATUS_LABELS",
+  "TASK_STATUS_TONES",
+  "TASK_TZ",
+  "TASK_TZ_OFFSET",
+  "TaskData",
+  "TaskInput",
+  "TaskPriority",
+  "TaskStatus",
+  "addDays",
+  "dayStartIso",
+  "dueState",
+  "formatDue",
+  "localDate",
+  "localTime",
+  "taskInputSchema",
+  "toDueIso",
+  "toRemindIso",
+  "toTaskInput"
+ ],
+ "src/modules/crm/tasks.ts": [
+  "TaskAccess",
+  "TaskEventView",
+  "TaskFilters",
+  "TaskView",
+  "canCloseTasks",
+  "canReadTasks",
+  "canWriteTasks",
+  "getTaskAccess",
+  "getTaskEvents",
+  "listTasks"
+ ],
+ "src/modules/crm/today.ts": [
+  "Section",
+  "TodayAppointment",
+  "TodayData",
+  "TodayLead",
+  "getTodayData"
  ],
  "src/modules/crm/validation.ts": [
   "PublicLeadInput",
@@ -976,6 +1035,9 @@
   "siteDescription",
   "siteNoindex",
   "siteTitle"
+ ],
+ "src/platform/auth/landing.ts": [
+  "DEFAULT_ADMIN_LANDING"
  ],
  "src/platform/auth/password-policy.ts": [
   "authPasswordErrorMessage",

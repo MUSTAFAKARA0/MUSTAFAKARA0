@@ -1,6 +1,7 @@
 'use server';
 
 import { createHash, createHmac } from 'node:crypto';
+import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
@@ -42,8 +43,8 @@ const loginSchema = z.object({
 /** Ofis girişi yalnızca ofis paneli içine döner (platform adresine asla; açık yönlendirme de yok) */
 function safeNext(next: FormDataEntryValue | null): string {
   const value = typeof next === 'string' ? next : '';
-  if (value.startsWith('//') || value.includes('\\')) return '/admin';
-  return /^\/(admin|onizleme)(\/|\?|$)/.test(value) ? value : '/admin';
+  if (value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
+  return /^\/(admin|onizleme)(\/|\?|$)/.test(value) ? value : DEFAULT_ADMIN_LANDING;
 }
 
 /** Oturumun alanını (platform / ofis) işaretler — bkz. SESSION_SCOPE_COOKIE */

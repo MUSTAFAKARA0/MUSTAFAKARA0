@@ -306,7 +306,8 @@ test('TEST-OWNER-09: aynı kişi hem süper admin hem ofis sahibi olsa bile iki 
   await p2.getByLabel('E-posta').fill(adminEmail!);
   await p2.getByLabel('Şifre', { exact: true }).fill(adminPassword!);
   await p2.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(p2).toHaveURL(/\/admin(\?|$)/);
+  // Platform hedefi reddedilir; ofis paneli varsayılan açılışına (Bugün) döner
+  await expect(p2).toHaveURL(/\/admin\/bugun(\?|$)/);
   await c2.close();
 
   // Elle yazılmış / sahte alan çerezi platformu açmaz

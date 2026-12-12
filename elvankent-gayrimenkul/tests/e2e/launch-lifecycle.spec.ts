@@ -135,7 +135,7 @@ async function loginOffice(page: Page, origin: string, password = PASSWORD) {
   await page.getByLabel('E-posta').fill(OWNER);
   await page.getByLabel('Şifre', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await page.waitForURL((u) => u.pathname === '/admin', { timeout: 30_000 });
+  await page.waitForURL((u) => u.pathname === '/admin/bugun', { timeout: 30_000 });
 }
 
 function rawGet(host: string, path: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string }> {

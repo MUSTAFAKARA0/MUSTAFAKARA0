@@ -1,0 +1,284 @@
+import { randomBytes } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
+
+/**
+ * P2-C1 · Bugün ekranı, görevler ve uygulama içi bildirimler (supabase/pending/20261229000001_tasks_today.sql).
+ *
+ *  TT-01  Girişten sonra Bugün açılır (next yok); geciken / bugünkü görevler; klavyeyle tamamla + "Geri al"; doğrudan geçişler
+ *  TT-02  Görevler sayfası: yeni görev (müşteri araması, öncelik, sorumlu), süzgeç (geciken), işlem geçmişi
+ *  TT-03  Bildirim: sahip danışmana görev atar → danışmanın zilinde okunmamış; tıklayınca göreve gider, okundu olur
+ *  TT-04  Başlangıç paketi: Bugün görev bölümü olmadan açılır; Görevler menüde yok, sayfa "paketinizde yok"
+ *  TT-05  Danışman ('own'): başkasının görevini görmez; sorumlu alanı yok (kendine atanır)
+ *  TT-06  Mobil (390 px): Bugün ve görev düzenleyici taşmasız; dokunma hedefleri
+ *
+ * Kendi geçici kiracılarını oluşturur ve siler; demo kiracısına dokunmaz. CT uygulanmamışsa atlanır.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+const SHOT_DIR = process.env.SHOT_DIR;
+
+test.describe.configure({ mode: 'serial' });
+test.skip(!url || !serviceKey, 'Supabase anahtarları tanımlı değil');
+test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
+
+const RUN = randomBytes(3).toString('hex');
+const PASSWORD = `Ttd-${randomBytes(6).toString('hex')}-7c`;
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+type Key = 'owner' | 'agent' | 'basic';
+const S: {
+  available?: boolean;
+  orgs: string[];
+  users: Record<string, { id: string; email: string }>;
+  ids: Record<string, string>;
+  matrixBefore?: boolean;
+  pro?: string;
+} = {
+  orgs: [],
+  users: {},
+  ids: {},
+};
+const HOUR = 3_600_000;
+
+async function makeOrg(tag: string, plan: 'profesyonel' | 'baslangic') {
+  const org = await service!
+    .from('organizations')
+    .insert({ slug: `ttd-${tag}-${RUN}`, name: `Görev ${tag} ${RUN}`, reference_prefix: await freePrefix(service!, 'T'), status: 'active' })
+    .select('id')
+    .single();
+  if (org.error) throw org.error;
+  S.orgs.push(org.data.id);
+  await service!
+    .from('organization_settings')
+    .insert({ organization_id: org.data.id, display_name: `Görev Ofisi ${tag} ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });
+  const sub = await service!.from('subscriptions').insert({ organization_id: org.data.id, plan_id: plan, status: 'active' });
+  if (sub.error) throw sub.error;
+  return org.data.id as string;
+}
+
+async function makeMember(key: Key, orgId: string, role: 'owner' | 'agent', name: string) {
+  const email = `ttd-${RUN}-${key}@example.test`;
+  const { data, error } = await service!.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: name } });
+  if (error) throw error;
+  S.users[key] = { id: data.user.id, email };
+  const m = await service!.from('organization_members').insert({ organization_id: orgId, user_id: data.user.id, role, status: 'active' });
+  if (m.error) throw m.error;
+  await service!.from('profiles').update({ full_name: name }).eq('id', data.user.id);
+}
+
+async function insert(table: string, row: Record<string, unknown>, key: string) {
+  const r = await service!.from(table).insert(row).select('id').single();
+  if (r.error) throw r.error;
+  S.ids[key] = (r.data as { id: string }).id;
+}
+
+test.beforeAll(async () => {
+  const probe = await service!.from('tasks').select('id').limit(1);
+  S.available = !probe.error;
+  if (!S.available) return;
+  const ps = await service!.from('platform_settings').select('enforce_feature_matrix').eq('id', true).single();
+  S.matrixBefore = ps.data?.enforce_feature_matrix;
+  await service!.from('platform_settings').update({ enforce_feature_matrix: true }).eq('id', true);
+  const pro = await makeOrg('pro', 'profesyonel');
+  S.pro = pro;
+  const basic = await makeOrg('bas', 'baslangic');
+  await makeMember('owner', pro, 'owner', 'Deneme Görev Sahip');
+  await makeMember('agent', pro, 'agent', 'Deneme Görev Danışman');
+  await makeMember('basic', basic, 'owner', 'Deneme Başlangıç Sahip');
+  await service!.from('crm_settings').update({ agent_scope: 'own' }).eq('organization_id', pro);
+  await insert('customers', { organization_id: pro, full_name: 'Deneme Selin Alıcı', phone: '0555 300 00 01' }, 'c1');
+  await insert('leads', { organization_id: pro, customer_id: S.ids.c1, intent: 'buy', assigned_to: S.users.owner.id }, 'l1');
+  await insert(
+    'tasks',
+    {
+      organization_id: pro,
+      title: 'Deneme geciken arama',
+      due_at: new Date(Date.now() - 3 * HOUR).toISOString(),
+      assigned_to: S.users.owner.id,
+      customer_id: S.ids.c1,
+      priority: 'high',
+    },
+    't1',
+  );
+  await insert(
+    'tasks',
+    {
+      organization_id: pro,
+      title: 'Deneme bugünkü belge takibi',
+      // Tüm gün, bugün (İstanbul): saatli "şimdi + 2 sa" yerel 22:00'den sonra ertesi güne düşüyordu (CI 12.12, 22:20)
+      due_at: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())}T12:00:00+03:00`,
+      all_day: true,
+      assigned_to: S.users.owner.id,
+      lead_id: S.ids.l1,
+    },
+    't2',
+  );
+  await insert('tasks', { organization_id: pro, title: 'Deneme danışmanın görmeyeceği iş', assigned_to: S.users.owner.id }, 't3');
+});
+
+test.afterAll(async () => {
+  if (!service) return;
+  if (S.matrixBefore !== undefined) await service.from('platform_settings').update({ enforce_feature_matrix: S.matrixBefore }).eq('id', true);
+  for (const id of S.orgs) await service.from('organizations').delete().eq('id', id);
+  for (const u of Object.values(S.users)) await service.auth.admin.deleteUser(u.id);
+});
+
+async function login(page: Page, key: Key) {
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(S.users[key].email);
+  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+}
+
+async function shot(page: Page, name: string) {
+  if (!SHOT_DIR) return;
+  await page.screenshot({ path: `${SHOT_DIR}/${test.info().project.name}-${name}.png`, fullPage: true });
+}
+
+const dialog = (page: Page) => page.getByRole('dialog');
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavyeyle tamamla ve geri al', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  await login(page, 'owner');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
+  const summary = page.getByRole('navigation', { name: 'Bugünün özeti' });
+  await expect(summary.getByRole('link', { name: /1\s*Geciken görev/ })).toBeVisible();
+  const overdue = page.getByRole('list', { name: 'Geciken görevler' });
+  await expect(overdue).toContainText('Deneme geciken arama');
+  await expect(overdue).toContainText('Gecikti');
+  await expect(overdue).toContainText('Yüksek öncelik');
+  await expect(page.getByRole('list', { name: 'Bugünkü görevler' })).toContainText('Deneme bugünkü belge takibi');
+  await expect(page.getByRole('progressbar', { name: /Bugünkü ilerleme/ })).toBeVisible();
+  await shot(page, 'tt-bugun');
+  // Doğrudan geçiş: müşteri
+  await expect(overdue.getByRole('link', { name: 'Deneme Selin Alıcı' })).toHaveAttribute('href', `/admin/musteriler/${S.ids.c1}`);
+  // Klavye ile tamamla (Space) → bildirim + Geri al
+  const check = page.getByRole('checkbox', { name: 'Deneme geciken arama' });
+  await check.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Tamamlandı: Deneme geciken arama')).toBeVisible();
+  await page.getByRole('button', { name: 'Geri al' }).click();
+  await expect(page.getByText('Görev yeniden açıldı.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Geciken görevler' })).toContainText('Deneme geciken arama');
+  const t1 = await service!.from('tasks').select('status, version').eq('id', S.ids.t1).single();
+  expect(t1.data).toMatchObject({ status: 'open', version: 3 });
+  // Genel bakış menüde ve başlıkta kalır
+  await page.getByRole('link', { name: 'Genel bakış' }).first().click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test('TT-02 Görevler: yeni görev, süzgeç ve işlem geçmişi', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  await login(page, 'owner');
+  await page.goto('/admin/gorevler');
+  await page.getByRole('button', { name: 'Yeni görev' }).first().click();
+  const d = dialog(page);
+  await d.getByLabel(/^Görev/).fill('Deneme tapu randevusu teyidi');
+  await d.getByRole('button', { name: 'Yarın' }).click();
+  await d.getByLabel(/^Saat/).fill('10:30');
+  await d.getByLabel('Hatırlatma').selectOption('60');
+  await d.getByRole('radio', { name: 'Yüksek' }).click();
+  await d.getByLabel(/^Müşteri/).fill('Selin');
+  await d.getByRole('button', { name: 'Deneme Selin Alıcı' }).click();
+  await expect(d.getByText('Deneme Selin Alıcı')).toBeVisible();
+  await shot(page, 'tt-duzenleyici');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText('Görev eklendi.')).toBeVisible();
+  const row = await service!.from('tasks').select('id, priority, customer_id, remind_at, due_at, all_day').eq('title', 'Deneme tapu randevusu teyidi').single();
+  expect(row.data).toMatchObject({ priority: 'high', customer_id: S.ids.c1, all_day: false });
+  expect(new Date(row.data!.due_at!).getTime() - new Date(row.data!.remind_at!).getTime()).toBe(HOUR);
+  // Süzgeç: geciken
+  await page.locator('select[name="zaman"]').selectOption('gecikmis');
+  await page.getByRole('button', { name: 'Uygula' }).click();
+  await expect(page).toHaveURL(/zaman=gecikmis/);
+  const list = page.getByRole('list', { name: 'Görevler' });
+  await expect(list).toContainText('Deneme geciken arama');
+  await expect(list).not.toContainText('Deneme tapu randevusu teyidi');
+  await shot(page, 'tt-gorevler');
+  // İşlem geçmişi (başlık ve not metni geçmişte yok; yalnız işlem)
+  await page.getByRole('button', { name: 'İşlemler: Deneme geciken arama' }).click();
+  await page.getByRole('menuitem', { name: 'İşlem geçmişi' }).click();
+  await expect(dialog(page).getByText('Yeniden açıldı')).toBeVisible();
+  await expect(dialog(page).getByText('Tamamlandı')).toBeVisible();
+  await shot(page, 'tt-gecmis');
+});
+
+test('TT-03 Bildirim: atanan görev zilde, tıklayınca göreve gider ve okundu olur', async ({ page, browser }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  // Sahip danışmana görev atar (arayüzden)
+  const ctx = await browser.newContext();
+  const owner = await ctx.newPage();
+  await login(owner, 'owner');
+  await owner.goto('/admin/gorevler');
+  await owner.getByRole('button', { name: 'Yeni görev' }).first().click();
+  await dialog(owner)
+    .getByLabel(/^Görev/)
+    .fill('Deneme danışmana atanan iş');
+  await dialog(owner).getByLabel('Sorumlu').selectOption({ label: 'Deneme Görev Danışman' });
+  await dialog(owner).getByRole('button', { name: 'Kaydet' }).click();
+  await expect(owner.getByText('Görev eklendi.')).toBeVisible();
+  await ctx.close();
+
+  await login(page, 'agent');
+  const bell = page.getByRole('button', { name: /Bildirimler, \d+ okunmamış/ });
+  await expect(bell).toBeVisible({ timeout: 15_000 });
+  await bell.click();
+  const item = page.getByRole('list', { name: 'Son bildirimler' }).getByRole('button', { name: /Size görev atandı/ });
+  await expect(item).toContainText('Deneme danışmana atanan iş');
+  await shot(page, 'tt-bildirim');
+  await item.click();
+  await expect(page).toHaveURL(/\/admin\/gorevler\?gorev=/);
+  await expect(dialog(page).getByText('İşlem geçmişi')).toBeVisible();
+  const n = await service!.from('notifications').select('read_at').eq('user_id', S.users.agent.id).eq('kind', 'task_assigned').single();
+  expect(n.data?.read_at).toBeTruthy();
+});
+
+test('TT-04 Başlangıç: görev bölümü yok, Görevler menüde yok', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  await login(page, 'basic');
+  await expect(page.getByText('Görev ve hatırlatma')).toBeVisible();
+  await expect(page.getByText('Profesyonel ve Kurumsal paketlerde', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Bugünkü görevler' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Görevler', exact: true })).toHaveCount(0);
+  await page.goto('/admin/gorevler');
+  await expect(page.getByText('Görev yönetimi paketinizde yok')).toBeVisible();
+  await shot(page, 'tt-baslangic');
+});
+
+test("TT-05 Danışman ('own'): yalnız kendi görevleri; sorumlu alanı yok", async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  await login(page, 'agent');
+  await page.goto('/admin/gorevler?durum=hepsi');
+  const list = page.getByRole('list', { name: 'Görevler' });
+  await expect(list).toContainText('Deneme danışmana atanan iş');
+  await expect(list).not.toContainText('Deneme danışmanın görmeyeceği iş');
+  await expect(list).not.toContainText('Deneme geciken arama');
+  await page.getByRole('button', { name: 'Yeni görev' }).first().click();
+  await expect(dialog(page).getByText('Görev size atanır')).toBeVisible();
+  await expect(dialog(page).getByLabel('Sorumlu')).toHaveCount(0);
+  await dialog(page).getByRole('button', { name: 'Vazgeç' }).click();
+});
+
+test('TT-06 mobil: Bugün ve düzenleyici taşmasız', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'owner');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const check = page.getByRole('checkbox').first();
+  const box = await check.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(24);
+  await shot(page, 'tt-mobil-bugun');
+  await page.getByRole('button', { name: 'Yeni görev' }).first().click();
+  await expect(dialog(page)).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await shot(page, 'tt-mobil-duzenleyici');
+  await dialog(page).getByRole('button', { name: 'Vazgeç' }).click();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/admin/gorevler');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await shot(page, 'tt-mobil-gorevler');
+});
