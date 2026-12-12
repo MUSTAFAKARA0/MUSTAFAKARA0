@@ -73,7 +73,8 @@ with checks(sira, dosya, kosul) as (
   (49, 'pending/20261209000001_customer_management.sql', to_regclass('public.crm_settings') is not null),
   (50, 'pending/20261215000001_sales_pipeline.sql', to_regclass('public.pipeline_stages') is not null),
   (51, 'pending/20261222000001_search_criteria.sql', to_regclass('public.search_criteria') is not null),
-  (52, 'pending/20261229000001_tasks_today.sql', to_regclass('public.tasks') is not null)
+  (52, 'pending/20261229000001_tasks_today.sql', to_regclass('public.tasks') is not null),
+  (53, 'pending/20270105000001_calendar_digest.sql', to_regclass('public.digest_runs') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

@@ -20,6 +20,7 @@ export const FEATURE_KEYS = [
   'crm.timeline',
   'crm.tasks',
   'crm.calendar_advanced',
+  'notify.morning_digest',
   'analytics.engagement',
   'analytics.conversion',
   'analytics.agent_performance',
@@ -53,6 +54,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   'crm.timeline': 'Müşteri zaman çizelgesi',
   'crm.tasks': 'Görev ve hatırlatma yönetimi',
   'crm.calendar_advanced': 'Gelişmiş takvim',
+  'notify.morning_digest': 'Sabah özeti e-postası',
   'analytics.engagement': 'Ziyaretçi etkileşim analitiği',
   'analytics.conversion': 'Satış dönüşüm analizi',
   'analytics.agent_performance': 'Danışman performans analizi',
@@ -85,6 +87,7 @@ const PROFESSIONAL: readonly FeatureKey[] = [
   'crm.timeline',
   'crm.tasks',
   'crm.calendar_advanced',
+  'notify.morning_digest',
   'analytics.conversion',
   'export.advanced',
   'pdf.brochure',
@@ -138,7 +141,8 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'crm.stages_custom': 'db_rpc',
   'crm.timeline': 'read_only',
   'crm.tasks': 'db_trigger', // P2-C1: tasks aa1 (feature_write_guard('crm.tasks')) + aa0 abonelik; okuma RLS (okunur paket kümesi)
-  'crm.calendar_advanced': 'module_pending',
+  'crm.calendar_advanced': 'read_only', // P2-C2: takvim görünümü; yazma görev (crm.tasks) / randevu (crm.appointments) korumasıyla
+  'notify.morning_digest': 'db_rpc', // P2-C2: crm_set_morning_digest + digest_eligible → org_has_feature_core (paket + etkin abonelik)
   'analytics.engagement': 'read_only',
   'analytics.conversion': 'module_pending',
   'analytics.agent_performance': 'module_pending',

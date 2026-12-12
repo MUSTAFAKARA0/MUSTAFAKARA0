@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/panel/action-controls';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PasswordForm } from '@/components/panel/password-form';
 import { ProfileForm } from '@/components/admin/profile-form';
+import { MorningDigestToggle } from '@/components/admin/morning-digest-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { removeMyMfa } from '@/app/actions/mfa';
@@ -19,6 +20,10 @@ export default async function AccountPage({ searchParams }: PageProps<'/admin/he
   const mustChange = firstParam((await searchParams).sifre) === 'degistir' || ctx.profile.passwordChangeRequired;
   const mfaEnabled = Boolean(ctx.mfa.factorId);
   const mfaLocked = ctx.memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'));
+  // P2-C2: sabah özeti tercihi (varsayılan kapalı; eski şemada bölüm gizli)
+  const digest = await ctx.supabase.from('digest_prefs').select('morning_digest').eq('organization_id', ctx.org.id).eq('user_id', ctx.user.id).maybeSingle();
+  const digestAvailable = !digest.error;
+  const digestOn = Boolean(digest.data?.morning_digest);
   return (
     <>
       <AdminPageHeader title="Hesabım" description={ctx.user.email} />
@@ -63,6 +68,13 @@ export default async function AccountPage({ searchParams }: PageProps<'/admin/he
               )}
             </div>
           </Panel>
+          {digestAvailable && (
+            <Panel id="bildirim" title="Bildirimler" description={`${ctx.org.name} için e-posta tercihleri. Panel içi bildirimler her zaman açıktır.`}>
+              <div className="max-w-xl">
+                <MorningDigestToggle initial={digestOn} canEnable={ctx.canUseFeature('notify.morning_digest')} />
+              </div>
+            </Panel>
+          )}
           <Panel title="Kişisel bilgiler">
             <div className="max-w-md">
               <ProfileForm fullName={ctx.profile.fullName ?? ''} />

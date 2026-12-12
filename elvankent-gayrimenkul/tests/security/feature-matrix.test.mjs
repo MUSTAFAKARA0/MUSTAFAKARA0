@@ -51,7 +51,7 @@ let n = 0;
 // Onaylı matris (src/platform/features/catalog.ts ile aynı; birim testi iki kaynağı ayrıca karşılaştırır)
 const BASIC = ['crm.leads', 'crm.customers', 'crm.appointments', 'crm.stages_standard', 'crm.requests', 'crm.stats_basic', 'analytics.engagement', 'domain.custom'];
 const PRO = [...BASIC, 'crm.collections', 'crm.kanban', 'crm.stages_custom', 'crm.timeline', 'crm.tasks', 'crm.calendar_advanced', 'analytics.conversion', 'export.advanced', 'pdf.brochure', 'match.core'];
-const MATRIX = { baslangic: BASIC, profesyonel: PRO, kurumsal: [...PRO, 'analytics.agent_performance', 'reports.team'] };
+const MATRIX = { baslangic: [...BASIC], profesyonel: [...PRO], kurumsal: [...PRO, 'analytics.agent_performance', 'reports.team'] };
 const sorted = (a) => [...a].sort();
 
 async function makeUser(label) {
@@ -109,6 +109,9 @@ before(async () => {
     skip = 'P2-0 bekleyen migration (FM) bu veritabanında uygulanmamış (supabase/pending)';
     return;
   }
+  // P2-C2 (CD) uygulanmışsa sabah özeti Profesyonel + Kurumsal matrisine eklenir (sahip kararı); uygulanmamışsa yok
+  const cd = await service.from('feature_catalog').select('key').eq('key', 'notify.morning_digest');
+  if (!cd.error && cd.data.length === 1) for (const plan of ['profesyonel', 'kurumsal']) MATRIX[plan].push('notify.morning_digest');
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single()).data;
   await settings({ enforce_feature_matrix: false, restricted_edit_lock: false, enforce_subscription_policy: false });
   const type = await anon.from('property_types').select('id').eq('slug', 'daire').single();

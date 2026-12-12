@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron/media-cleanup", "schedule": "17 3 * * *" }],
+  "crons": [
+    { "path": "/api/cron/media-cleanup", "schedule": "17 3 * * *" },
+    { "path": "/api/cron/morning-digest", "schedule": "5 4 * * *" }
+  ],
   "git": {
     "deploymentEnabled": { "**": false, "claude/elvankent-real-estate-platform-vxq9dj": true }
   }
