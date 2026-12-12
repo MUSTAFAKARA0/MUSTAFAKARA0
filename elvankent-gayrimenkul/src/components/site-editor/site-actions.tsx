@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input } from '@/components/ui/form-controls';
 import { cn } from '@/lib/utils';
-import { hasUnsavedChanges, useDirtyGuard } from '@/components/site-editor/dirty-guard';
+import { beginSaveRefresh, hasUnsavedChanges, useDirtyGuard, waitForSaveRefresh } from '@/components/site-editor/dirty-guard';
 import type { ActionResult } from '@/platform/actions';
 import type { BrandInput } from '@/site-editor/brand-input';
 import type { SavedDraft } from '@/site-editor/types';
@@ -117,7 +117,8 @@ export function PublishButton({ action, disabled, size = 'sm' }: { action: Publi
       <Button
         size={size}
         disabled={disabled}
-        onClick={() => {
+        onClick={async () => {
+          await waitForSaveRefresh();
           if (hasUnsavedChanges() && !window.confirm('Bu sekmede kaydedilmemiş değişiklikler var; yayına dahil edilmezler. Yine de devam edilsin mi?')) return;
           setOpen(true);
         }}
@@ -182,12 +183,33 @@ export function DiscardDraftButton({ action, disabled }: { action: DiscardAction
   );
 }
 
+/**
+ * Kaydetme sonrası tazeleme: router.refresh bitene kadar yayın düğmesi bekler (form başlangıç değerleri yenilenmeden
+ * "kaydedilmemiş değişiklik" uyarısı verilmez). Bütün taslak formları bunu kullanır.
+ */
+export function useSaveRefresh(): () => void {
+  const router = useRouter();
+  const [refreshPending, startTransition] = useTransition();
+  const end = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!refreshPending && end.current) {
+      end.current();
+      end.current = null;
+    }
+  }, [refreshPending]);
+  useEffect(() => () => end.current?.(), []);
+  return () => {
+    end.current?.();
+    end.current = beginSaveRefresh();
+    startTransition(() => router.refresh());
+  };
+}
+
 /** Bölüm formlarının ortak kaydetme işlevi: taslağa yazar, sayfayı tazeler */
 export function useSectionSave(section: SiteSection) {
   const { saveSection } = useSiteEditor();
-  const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [, startTransition] = useTransition();
+  const refreshAfterSave = useSaveRefresh();
   async function save(value: unknown): Promise<boolean> {
     setPending(true);
     try {
@@ -197,7 +219,7 @@ export function useSectionSave(section: SiteSection) {
         return false;
       }
       toast.success(res.message ?? 'Taslağa kaydedildi.');
-      startTransition(() => router.refresh());
+      refreshAfterSave();
       return true;
     } finally {
       setPending(false);

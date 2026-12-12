@@ -1,12 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { Panel } from "@/components/panel/ui";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { ColorInput } from "@/components/site-editor/appearance-forms";
-import { SaveBar, useSiteEditor } from "@/components/site-editor/site-actions";
+import { SaveBar, useSaveRefresh, useSiteEditor } from "@/components/site-editor/site-actions";
 import type { BrandInput } from "@/site-editor/brand-input";
 import { sameValue } from "@/lib/same-value";
 
@@ -123,10 +122,9 @@ export function BrandForm({
   colorsLocked?: boolean;
 }) {
   const { saveBrand } = useSiteEditor();
-  const router = useRouter();
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
-  const [, startTransition] = useTransition();
+  const refreshAfterSave = useSaveRefresh();
   const dirty = !sameValue(values, initial);
   return (
     <div className="max-w-none space-y-6">
@@ -220,7 +218,7 @@ export function BrandForm({
           setPending(false);
           if (!res.ok) return void toast.error(res.error);
           toast.success(res.message ?? "Kaydedildi.");
-          startTransition(() => router.refresh());
+          refreshAfterSave();
         }}
       />
     </div>
