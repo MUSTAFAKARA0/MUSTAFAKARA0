@@ -107,7 +107,9 @@ test.beforeAll(async () => {
     {
       organization_id: pro,
       title: 'Deneme bugünkü belge takibi',
-      due_at: new Date(Date.now() + 2 * HOUR).toISOString(),
+      // Tüm gün, bugün (İstanbul): saatli "şimdi + 2 sa" yerel 22:00'den sonra ertesi güne düşüyordu (CI 12.12, 22:20)
+      due_at: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())}T12:00:00+03:00`,
+      all_day: true,
       assigned_to: S.users.owner.id,
       lead_id: S.ids.l1,
     },
