@@ -33,6 +33,9 @@ import {
   PREFERRED_CONTACT_LABELS,
 } from '@/modules/crm/constants';
 import { requirePagePermission } from '@/platform/auth/session';
+import { NewTaskButton } from '@/components/admin/crm/new-task-button';
+import { TaskList, type TaskListPermissions } from '@/components/admin/crm/task-list';
+import { canReadTasks, getTaskAccess, listTasks, type TaskView } from '@/modules/crm/tasks';
 
 export const metadata: Metadata = { title: 'Müşteri' };
 
@@ -45,6 +48,7 @@ const TABS = [
   { key: 'ozet', label: 'Özet' },
   { key: 'talepler', label: 'Talepler' },
   { key: 'kriterler', label: 'Arama kriterleri' },
+  { key: 'gorevler', label: 'Görevler' },
   { key: 'zaman', label: 'Zaman çizelgesi' },
   { key: 'profil', label: 'Profil' },
   { key: 'yonetim', label: 'Yönetim' },
@@ -65,8 +69,9 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   const showManage = canManagePrivacy || ctx.can('data.export') || (mode.available && ctx.can('leads.update'));
   const showTimeline = ctx.hasFeature('crm.timeline');
   const showCriteria = canReadCriteria(ctx);
+  const showTasks = canReadTasks(ctx);
   const tabs = TABS.filter(
-    (t) => (t.key !== 'yonetim' || showManage) && (t.key !== 'zaman' || showTimeline) && (t.key !== 'profil' || !anonymized) && (t.key !== 'kriterler' || showCriteria),
+    (t) => (t.key !== 'yonetim' || showManage) && (t.key !== 'zaman' || showTimeline) && (t.key !== 'profil' || !anonymized) && (t.key !== 'kriterler' || showCriteria) && (t.key !== 'gorevler' || showTasks),
   );
   const requested = firstParam(sp.sekme) as TabKey | undefined;
   const tab: TabKey = tabs.some((t) => t.key === requested) ? requested! : 'ozet';
@@ -79,6 +84,9 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   ]);
   // P2-D · arama kriterleri (yalnız sekme açıkken)
   const criteria = tab === 'kriterler' ? await loadCriteria(ctx, customer.id, memberNameOf(members)) : null;
+  // P2-C1 · görevler (yalnız sekme açıkken): bu müşteriye bağlı açık ve kapanmış görevler
+  const [taskAccess, customerTasks] =
+    tab === 'gorevler' ? await Promise.all([getTaskAccess(ctx), listTasks(ctx, { customerId: customer.id, status: 'all', sort: 'due', limit: 100 })]) : [null, null];
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   const tel = anonymized ? null : telHref(customer.phone);
   const wa = anonymized ? null : whatsappHref(customer.phone, `Merhaba ${customer.fullName.split(' ')[0]},`);
@@ -286,6 +294,22 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
             <p className="text-[13.5px] text-muted-foreground">Arama kriterleri, ilgili güncelleme uygulandığında burada görünür.</p>
           )}
         </Panel>
+      )}
+
+      {tab === 'gorevler' && taskAccess && customerTasks && (
+        <CustomerTasks
+          tasks={customerTasks.tasks}
+          available={customerTasks.available}
+          perms={{
+            write: taskAccess.write && !anonymized && !customer.archivedAt,
+            close: taskAccess.close,
+            assignOthers: taskAccess.assignOthers,
+            members: taskAccess.members,
+            currentUserId: ctx.user.id,
+          }}
+          customerId={customer.id}
+          customerName={customer.fullName}
+        />
       )}
 
       {tab === 'zaman' && (
@@ -581,4 +605,44 @@ async function loadCriteria(ctx: Parameters<typeof getCustomerCriteria>[0], cust
     neighborhoodNames,
     taxonomy: client,
   };
+}
+
+function CustomerTasks({
+  tasks,
+  available,
+  perms,
+  customerId,
+  customerName,
+}: {
+  tasks: TaskView[];
+  available: boolean;
+  perms: TaskListPermissions;
+  customerId: string;
+  customerName: string;
+}) {
+  const open = tasks.filter((t) => t.status === 'open');
+  const closed = tasks.filter((t) => t.status !== 'open');
+  return (
+    <Panel
+      title="Görevler"
+      description="Bu müşteriyle ilgili yapılacak işler. Tamamlamak için yuvarlak işarete dokunun."
+      actions={<NewTaskButton perms={perms} size="sm" preset={{ customerId, customerName }} />}
+    >
+      {!available ? (
+        <p className="text-[13.5px] text-muted-foreground">Görevler, ilgili güncelleme uygulandığında burada görünür.</p>
+      ) : (
+        <>
+          <TaskList tasks={open} perms={perms} showLinks={false} emptyText="Açık görev yok." ariaLabel="Açık görevler" />
+          {closed.length > 0 && (
+            <details className="mt-4 rounded-xl border border-border">
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13.5px] font-semibold">Kapanmış görevler ({closed.length})</summary>
+              <div className="border-t border-border px-4">
+                <TaskList tasks={closed} perms={perms} showLinks={false} ariaLabel="Kapanmış görevler" />
+              </div>
+            </details>
+          )}
+        </>
+      )}
+    </Panel>
+  );
 }

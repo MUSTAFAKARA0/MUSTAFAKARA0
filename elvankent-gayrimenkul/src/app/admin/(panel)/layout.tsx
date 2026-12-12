@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { SubscriptionStrip } from '@/components/admin/subscription-strip';
+import { NotificationBell } from '@/components/admin/notification-bell';
 import { subscriptionStrip } from '@/modules/billing/subscription-strip';
 import { entitlementNotice } from '@/modules/billing/entitlement-notice';
 import { filterNav } from '@/components/admin/nav-config';
@@ -96,6 +97,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         canCreateListing={ctx.can('properties.create')}
         passwordChangeRequired={ctx.profile.passwordChangeRequired}
         badges={{ '/admin/talepler': newLeads }}
+        headerExtra={<NotificationBell />}
       >
         <SubscriptionStrip strip={strip} />
         {children}

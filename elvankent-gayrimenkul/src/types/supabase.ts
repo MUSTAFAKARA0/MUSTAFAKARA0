@@ -674,6 +674,179 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: {
+          id: string
+          organization_id: string
+          title: string
+          notes: string | null
+          due_at: string | null
+          all_day: boolean
+          remind_at: string | null
+          priority: string
+          status: string
+          status_changed_at: string
+          assigned_to: string | null
+          customer_id: string | null
+          lead_id: string | null
+          property_id: string | null
+          appointment_id: string | null
+          completed_at: string | null
+          completed_by: string | null
+          request_id: string | null
+          version: number
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          title: string
+          notes?: string | null
+          due_at?: string | null
+          all_day?: boolean
+          remind_at?: string | null
+          priority?: string
+          status?: string
+          status_changed_at?: string
+          assigned_to?: string | null
+          customer_id?: string | null
+          lead_id?: string | null
+          property_id?: string | null
+          appointment_id?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          request_id?: string | null
+          version?: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          title?: string
+          notes?: string | null
+          due_at?: string | null
+          all_day?: boolean
+          remind_at?: string | null
+          priority?: string
+          status?: string
+          status_changed_at?: string
+          assigned_to?: string | null
+          customer_id?: string | null
+          lead_id?: string | null
+          property_id?: string | null
+          appointment_id?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          request_id?: string | null
+          version?: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_events: {
+        Row: {
+          id: number
+          organization_id: string
+          task_id: string
+          version: number
+          action: string
+          changes: Json
+          changed_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          organization_id: string
+          task_id: string
+          version: number
+          action: string
+          changes?: Json
+          changed_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          organization_id?: string
+          task_id?: string
+          version?: number
+          action?: string
+          changes?: Json
+          changed_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          id: number
+          organization_id: string
+          user_id: string
+          kind: string
+          entity_id: string
+          dedupe_key: string
+          actor_id: string | null
+          read_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          organization_id: string
+          user_id: string
+          kind: string
+          entity_id: string
+          dedupe_key: string
+          actor_id?: string | null
+          read_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          organization_id?: string
+          user_id?: string
+          kind?: string
+          entity_id?: string
+          dedupe_key?: string
+          actor_id?: string | null
+          read_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       search_criteria: {
         Row: {
           id: string
@@ -2823,6 +2996,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crm_save_task: {
+        Args: { p_id: string | null; p_version: number | null; p_request: string | null; p_data: Json }
+        Returns: Json
+      }
+      crm_set_task_status: {
+        Args: { p_id: string; p_version: number; p_status: string }
+        Returns: Json
+      }
+      crm_mark_notifications_read: {
+        Args: { p_ids: number[] | null }
+        Returns: number
+      }
+      crm_sync_my_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      crm_local_date: {
+        Args: { p_at: string }
+        Returns: string
+      }
       crm_save_criteria: {
         Args: { p_id: string | null; p_customer: string | null; p_lead: string | null; p_version: number | null; p_request: string | null; p_data: Json }
         Returns: Json

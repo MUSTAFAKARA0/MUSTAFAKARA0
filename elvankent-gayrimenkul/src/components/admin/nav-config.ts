@@ -3,6 +3,8 @@ import type { FeatureKey } from '@/platform/features/catalog';
 
 export type AdminIconKey =
   | 'dashboard'
+  | 'today'
+  | 'tasks'
   | 'design'
   | 'listings'
   | 'customers'
@@ -45,6 +47,7 @@ export interface AdminNavSection {
 export const ADMIN_NAV: AdminNavSection[] = [
   {
     items: [
+      { href: '/admin/bugun', label: 'Bugün', icon: 'today', match: ['/admin/bugun'] },
       { href: '/admin', label: 'Genel bakış', icon: 'dashboard', match: ['/admin'] },
       {
         href: '/admin/ilanlar',
@@ -70,6 +73,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     items: [
       { href: '/admin/musteriler', label: 'Müşteriler', icon: 'customers', permission: 'leads.read', feature: 'crm.customers' },
       { href: '/admin/talepler', label: 'Talepler', icon: 'leads', permission: 'leads.read' },
+      { href: '/admin/gorevler', label: 'Görevler', icon: 'tasks', permission: 'leads.read', feature: 'crm.tasks', match: ['/admin/gorevler'] },
       { href: '/admin/satis', label: 'Satış panosu', icon: 'pipeline', permission: 'leads.read', feature: 'crm.kanban', match: ['/admin/satis'] },
       { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm.appointments' },
       { href: '/admin/koleksiyonlar', label: 'Koleksiyonlar', icon: 'collections', permission: 'collections.manage', feature: 'crm.collections' },

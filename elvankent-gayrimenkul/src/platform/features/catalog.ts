@@ -137,7 +137,7 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'crm.kanban': 'read_only',
   'crm.stages_custom': 'db_rpc',
   'crm.timeline': 'read_only',
-  'crm.tasks': 'module_pending',
+  'crm.tasks': 'db_trigger', // P2-C1: tasks aa1 (feature_write_guard('crm.tasks')) + aa0 abonelik; okuma RLS (okunur paket kümesi)
   'crm.calendar_advanced': 'module_pending',
   'analytics.engagement': 'read_only',
   'analytics.conversion': 'module_pending',

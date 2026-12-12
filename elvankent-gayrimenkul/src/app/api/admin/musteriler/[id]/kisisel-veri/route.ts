@@ -31,7 +31,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     )
     .eq('customer_id', id)
     .order('created_at');
-  const payload = criteria.error ? data : { ...(data as Record<string, unknown>), search_criteria: criteria.data ?? [] };
+  // P2-C1 · müşteriye bağlı görevler (CT uygulanmamışsa ya da paket kapalıysa (RLS) alan eklenmez)
+  const tasks = await ctx.supabase
+    .from('tasks')
+    .select('title, notes, due_at, all_day, priority, status, completed_at, created_at, updated_at')
+    .eq('customer_id', id)
+    .order('created_at');
+  let payload = criteria.error ? data : { ...(data as Record<string, unknown>), search_criteria: criteria.data ?? [] };
+  if (!tasks.error) payload = { ...(payload as Record<string, unknown>), tasks: tasks.data ?? [] };
   const { ipHash } = await getRequestFingerprint();
   await logSecurityEvent({
     orgId: ctx.org.id,

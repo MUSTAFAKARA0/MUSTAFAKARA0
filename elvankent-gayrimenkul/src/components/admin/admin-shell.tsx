@@ -19,6 +19,8 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
+  ListChecks,
+  Sun,
   LogOut,
   MapPinned,
   Menu,
@@ -44,6 +46,8 @@ import type { AdminIconKey, AdminNavItem, AdminNavSection } from '@/components/a
 
 const ICONS: Record<AdminIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
+  today: Sun,
+  tasks: ListChecks,
   design: Palette,
   listings: Building2,
   customers: Users,
@@ -71,6 +75,8 @@ export interface ShellProps {
   siteUrl: string | null;
   canCreateListing: boolean;
   passwordChangeRequired: boolean;
+  /** Üst çubukta tema düğmesinin solu (bildirim zili) */
+  headerExtra?: React.ReactNode;
   /** Menü öğesi yanında gösterilecek sayılar (ör. yeni talepler) */
   badges?: Record<string, number>;
   children: React.ReactNode;
@@ -292,7 +298,7 @@ function SearchBox({ className }: { className?: string }) {
   );
 }
 
-export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, children }: ShellProps) {
+export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const sidebar = (onNavigate?: () => void) => (
     <div className="pn-side flex h-full flex-col">
@@ -359,6 +365,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
                 </a>
               </Button>
             )}
+            {headerExtra}
             <ThemeToggle />
             {canCreateListing && (
               <Button asChild size="sm" className="max-sm:h-11 max-sm:min-w-11">

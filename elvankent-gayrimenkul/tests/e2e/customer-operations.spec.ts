@@ -214,7 +214,7 @@ test('CO-5: ekip daveti — geçici şifre yok; tekrar gönder eskiyi geçersiz 
   await page.getByLabel('E-posta').fill(OWNER);
   await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await page.waitForURL((u) => u.pathname === '/admin', { timeout: 30_000 });
+  await page.waitForURL((u) => u.pathname === '/admin/bugun', { timeout: 30_000 });
 
   await page.goto('/admin/kullanicilar');
   await page.getByRole('button', { name: 'Yeni kullanıcı' }).click();

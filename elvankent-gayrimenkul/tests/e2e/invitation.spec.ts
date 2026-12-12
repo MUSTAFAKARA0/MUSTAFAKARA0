@@ -267,7 +267,7 @@ test('INV-2 + INV-8: aktivasyon → şifre → /admin; doğru ofis ve rol, manip
   await login.getByLabel('E-posta').fill(ORG.owner);
   await login.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
   await login.getByRole('button', { name: 'Giriş yap' }).click();
-  await login.waitForURL((u) => u.pathname === '/admin');
+  await login.waitForURL((u) => u.pathname === '/admin/bugun');
   await expect(login.getByText(ORG.name).first()).toBeVisible();
   await login.context().close();
 });
@@ -324,7 +324,7 @@ test('INV-7: kiracı izolasyonu — A sahibi B ofisini göremez ve seçemez', as
   await page.getByLabel('E-posta').fill(ORG.owner);
   await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await page.waitForURL((u) => u.pathname === '/admin');
+  await page.waitForURL((u) => u.pathname === '/admin/bugun');
   // Aktif ofis çerezini B'ye çevirmek erişim vermez (üyelik sunucuda doğrulanır)
   await page.context().addCookies([{ name: 'eg_active_org', value: b.id, url: baseURL }]);
   await page.goto('/admin');

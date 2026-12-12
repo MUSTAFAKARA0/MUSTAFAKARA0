@@ -132,8 +132,8 @@ describe('FU merkezi özellik matrisi', () => {
   test('FU-07 her anahtarın veritabanı sahibi tanımlı', () => {
     assert.deepEqual(Object.keys(FEATURE_ENFORCEMENT).sort(), [...FEATURE_KEYS].sort());
     for (const [key, layer] of Object.entries(FEATURE_ENFORCEMENT)) {
-      // P2-0 tohumundaki ya da modülü getiren alt paketteki (P2-D: search_criteria) aa1 tetikleyicisi
-      if (layer === 'db_trigger') assert.match(pending + read('supabase/pending/20261222000001_search_criteria.sql'), new RegExp(`execute function public\\.feature_write_guard\\('${key.replace('.', '\\.')}'\\)`), `${key}: aa1 tetikleyicisi`);
+      // P2-0 tohumundaki ya da modülü getiren alt paketteki (P2-D: search_criteria, P2-C1: tasks) aa1 tetikleyicisi
+      if (layer === 'db_trigger') assert.match(pending + read('supabase/pending/20261222000001_search_criteria.sql') + read('supabase/pending/20261229000001_tasks_today.sql'), new RegExp(`execute function public\\.feature_write_guard\\('${key.replace('.', '\\.')}'\\)`), `${key}: aa1 tetikleyicisi`);
       if (layer === 'marker') assert.match(pending, new RegExp(`\\('${key.replace('.', '\\.')}', '[^']+', 'marker'\\)`), `${key}: işaret türü`);
     }
     assert.equal(FEATURE_ENFORCEMENT['domain.custom'], 'db_rpc');

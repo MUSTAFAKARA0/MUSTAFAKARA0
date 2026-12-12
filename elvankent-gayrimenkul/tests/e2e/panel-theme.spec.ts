@@ -13,7 +13,8 @@ async function login(page: Page) {
   await page.getByLabel('E-posta').fill(email!);
   await page.getByLabel('Şifre', { exact: true }).fill(password!);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL(/\/admin(\?|$)/);
+  // P2-C1: next yoksa varsayılan açılış Bugün ekranı (genel bakış /admin'de kalır)
+  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
 }
 
 test('PT-1: panel ofis renginde: yan menü --pn-side-bg, KARAYS mavisi yok, varsayılan açık tema', async ({ page }) => {

@@ -1,0 +1,485 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { Building2, Save, UserRound, X } from 'lucide-react';
+import { toast } from '@/components/ui/toast';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { SegmentedControl } from '@/components/ui/choice';
+import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { saveTask } from '@/app/actions/admin-tasks';
+import type { TaskTarget } from '@/modules/crm/notifications';
+import { newRequestId } from '@/modules/crm/criteria-schema';
+import {
+  REMINDER_OPTIONS,
+  TASK_FIELD_LABELS,
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
+  addDays,
+  localDate,
+  taskInputSchema,
+  toRemindIso,
+  type ReminderOption,
+  type TaskInput,
+  type TaskPriority,
+} from '@/modules/crm/tasks-schema';
+
+export interface TaskLinkPreset {
+  customerId?: string | null;
+  customerName?: string | null;
+  leadId?: string | null;
+  leadLabel?: string | null;
+  propertyId?: string | null;
+  propertyLabel?: string | null;
+  appointmentId?: string | null;
+}
+
+/**
+ * P2-C1 · Görev düzenleyicisi (oluştur / düzenle). İstek kimliği pencere açılışında üretilir (çift tıklama ikinci kayıt üretmez);
+ * düzenlemede sürüm gönderilir (eşzamanlı değişiklik reddedilir). Bağlantılar yalnız oluştururken seçilir.
+ */
+export function TaskEditor({
+  open,
+  onClose,
+  taskId,
+  version,
+  initial,
+  preset,
+  members,
+  assignOthers,
+  currentUserId,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  taskId: string | null;
+  version: number | null;
+  initial?: TaskInput;
+  preset?: TaskLinkPreset;
+  members: { id: string; name: string }[];
+  assignOthers: boolean;
+  currentUserId: string;
+  onSaved?: () => void;
+}) {
+  const router = useRouter();
+  const uid = useId();
+  const [refreshing, start] = useTransition();
+  const [value, setValue] = useState<TaskInput>(
+    initial ?? { title: '', notes: '', dueDate: localDate(new Date()), dueTime: '', reminder: 'none', priority: 'normal', assignedTo: currentUserId },
+  );
+  const [links, setLinks] = useState<TaskLinkPreset>(preset ?? {});
+  const [requestId] = useState(newRequestId);
+  const [openedAt] = useState(() => Date.now());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const busy = saving || refreshing;
+  const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) =>
+    setValue((p) => {
+      const next = { ...p, [k]: v };
+      // Tarih silinince saat ve hatırlatma da boşalır (görünmeyen eski değer kaydedilmesin)
+      if (k === 'dueDate' && !v) return { ...next, dueTime: '', reminder: 'none' as ReminderOption };
+      return next;
+    });
+  const today = localDate(new Date());
+  const remindIso = value.dueDate ? toRemindIso(value.dueDate, value.dueTime ?? '', value.reminder ?? 'none') : null;
+  const remindPast = Boolean(remindIso && new Date(remindIso).getTime() < openedAt);
+
+  function focusFirstError() {
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  }
+
+  async function submit() {
+    if (busy) return;
+    const input: TaskInput = {
+      ...value,
+      ...(value.dueDate ? {} : { dueTime: '', reminder: 'none' as ReminderOption }),
+      customerId: links.customerId ?? null,
+      leadId: links.leadId ?? null,
+      propertyId: links.propertyId ?? null,
+      appointmentId: links.appointmentId ?? null,
+      // Yetkisiz kullanıcı sorumlu alanını görmez: veritabanı kendisine atar
+      ...(assignOthers ? {} : { assignedTo: undefined }),
+    };
+    const parsed = taskInputSchema.safeParse(input);
+    if (!parsed.success) {
+      const e: Record<string, string> = {};
+      for (const i of parsed.error.issues) e[String(i.path[0] ?? '_')] ??= i.message;
+      setErrors(e);
+      focusFirstError();
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    try {
+      const res = await saveTask(
+        {
+          id: taskId,
+          version,
+          requestId,
+          addCustomer: Boolean(taskId && !preset?.customerId && links.customerId),
+          addProperty: Boolean(taskId && !preset?.propertyId && links.propertyId),
+        },
+        input,
+      );
+      if (!res.ok) {
+        toast.error(res.error);
+        if (res.fieldErrors) {
+          setErrors(Object.fromEntries(Object.entries(res.fieldErrors).map(([k, v]) => [k, String(v[0])])));
+          focusFirstError();
+        }
+        if (res.code === 'version_conflict') {
+          // Düzenleyici açık kalır (yazılanlar kaybolmasın); güncel kayıt arka planda yüklenir
+          setErrors({ _: 'Bu görev siz düzenlerken değişti. Yazdıklarınızı kopyalayın, pencereyi kapatıp görevi yeniden açın.' });
+          start(() => router.refresh());
+        }
+        return;
+      }
+      toast.success(res.message ?? 'Kaydedildi.');
+      onClose();
+      onSaved?.();
+      start(() => router.refresh());
+    } catch {
+      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const quickDates = [
+    { label: 'Bugün', day: today },
+    { label: 'Yarın', day: addDays(today, 1) },
+    { label: 'Gelecek hafta', day: addDays(today, 7) },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
+        title={taskId ? 'Görevi düzenle' : 'Yeni görev'}
+        description="Ne yapılacağını, ne zamana kadar ve kimin sorumlu olduğunu kaydedin."
+        size="lg"
+      >
+        <form
+          ref={formRef}
+          className="mt-5 space-y-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          {Object.keys(errors).length > 0 && (
+            <div role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13px] text-danger">
+              <p className="font-semibold">Kaydedilemedi; şunları kontrol edin:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {Object.entries(errors).map(([k, m]) => (
+                  <li key={k}>
+                    {TASK_FIELD_LABELS[k] ? `${TASK_FIELD_LABELS[k]}: ` : ''}
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Field label="Görev" htmlFor={`${uid}-title`} error={errors.title} required>
+            <Input
+              id={`${uid}-title`}
+              value={value.title}
+              maxLength={120}
+              autoFocus
+              placeholder="ör. Ayşe Hanım'ı arayıp tapu randevusunu teyit et"
+              aria-invalid={Boolean(errors.title) || undefined}
+              onChange={(e) => set('title', e.target.value)}
+            />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+            <Field label="Son tarih" htmlFor={`${uid}-date`} error={errors.dueDate} optional>
+              <Input
+                id={`${uid}-date`}
+                type="date"
+                value={value.dueDate ?? ''}
+                aria-invalid={Boolean(errors.dueDate) || undefined}
+                onChange={(e) => set('dueDate', e.target.value)}
+              />
+            </Field>
+            <Field label="Saat" htmlFor={`${uid}-time`} error={errors.dueTime} optional hint="Boşsa tüm gün">
+              <Input
+                id={`${uid}-time`}
+                type="time"
+                step={300}
+                value={value.dueTime ?? ''}
+                disabled={!value.dueDate}
+                aria-invalid={Boolean(errors.dueTime) || undefined}
+                onChange={(e) => set('dueTime', e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label="Hızlı tarih seç">
+            {quickDates.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => set('dueDate', q.day)}
+                aria-pressed={value.dueDate === q.day}
+                className="min-h-9 rounded-full border border-border px-3 text-[13px] font-medium transition hover:bg-surface-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-ink pointer-coarse:min-h-11"
+              >
+                {q.label}
+              </button>
+            ))}
+            {value.dueDate && (
+              <button
+                type="button"
+                onClick={() => {
+                  set('dueDate', '');
+                  set('dueTime', '');
+                  set('reminder', 'none');
+                }}
+                className="min-h-9 rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
+              >
+                Tarih yok
+              </button>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Hatırlatma"
+              htmlFor={`${uid}-remind`}
+              error={errors.reminder}
+              hint={remindPast ? 'Bu zaman geçmiş: bildirim kaydedince hemen gelir.' : 'Panelde bildirim olarak gelir.'}
+            >
+              <Select
+                id={`${uid}-remind`}
+                value={value.reminder ?? 'none'}
+                disabled={!value.dueDate}
+                aria-invalid={Boolean(errors.reminder) || undefined}
+                onChange={(e) => set('reminder', e.target.value as ReminderOption)}
+              >
+                {REMINDER_OPTIONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {assignOthers ? (
+              <Field label="Sorumlu" htmlFor={`${uid}-assignee`} error={errors.assignedTo}>
+                <Select id={`${uid}-assignee`} value={value.assignedTo ?? ''} onChange={(e) => set('assignedTo', e.target.value || null)}>
+                  <option value="">Atanmamış (ortak)</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id === currentUserId ? `${m.name} (ben)` : m.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : (
+              <div>
+                <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">Sorumlu</p>
+                <p className="flex min-h-11 items-center rounded-xl border border-dashed border-border px-3 text-[13.5px] text-muted-foreground">
+                  Görev size atanır
+                </p>
+              </div>
+            )}
+          </div>
+
+          <fieldset>
+            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">Öncelik</legend>
+            <SegmentedControl<TaskPriority>
+              label="Öncelik"
+              value={(value.priority ?? 'normal') as TaskPriority}
+              onValueChange={(v) => set('priority', v)}
+              options={TASK_PRIORITIES.map((p) => ({ value: p, label: TASK_PRIORITY_LABELS[p] }))}
+              className="w-full sm:w-auto"
+            />
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">Bağlantı</legend>
+            {taskId && <LinkChips links={preset ?? {}} />}
+            {(!taskId || !preset?.customerId || !preset?.propertyId) && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(!taskId || !preset?.customerId) && (
+                  <TargetPicker
+                    kind="customer"
+                    label={taskId ? 'Müşteri ekle' : 'Müşteri'}
+                    icon={<UserRound aria-hidden className="size-4" />}
+                    value={links.customerId ? { id: links.customerId, label: links.customerName ?? 'Müşteri' } : null}
+                    locked={Boolean(!taskId && (preset?.customerId || preset?.leadId))}
+                    onChange={(t) => setLinks((l) => ({ ...l, customerId: t?.id ?? null, customerName: t?.label ?? null }))}
+                  />
+                )}
+                {(!taskId || !preset?.propertyId) && (
+                  <TargetPicker
+                    kind="property"
+                    label={taskId ? 'İlan ekle' : 'İlan'}
+                    icon={<Building2 aria-hidden className="size-4" />}
+                    value={links.propertyId ? { id: links.propertyId, label: links.propertyLabel ?? 'İlan' } : null}
+                    locked={Boolean(!taskId && preset?.propertyId)}
+                    onChange={(t) => setLinks((l) => ({ ...l, propertyId: t?.id ?? null, propertyLabel: t?.label ?? null }))}
+                  />
+                )}
+                {!taskId && links.leadId && <p className="text-[12.5px] text-muted-foreground sm:col-span-2">Talebe bağlı: {links.leadLabel ?? 'Talep'}</p>}
+              </div>
+            )}
+          </fieldset>
+
+          <Field label="Not" htmlFor={`${uid}-notes`} error={errors.notes} optional hint="Ekip içi not. Sağlık, din gibi özel nitelikli kişisel veri yazmayın.">
+            <Textarea id={`${uid}-notes`} rows={3} maxLength={2000} value={value.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
+          </Field>
+
+          <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-2 border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Vazgeç
+            </Button>
+            <Button type="submit" loading={busy}>
+              {!busy && <Save />} Kaydet
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LinkChips({ links }: { links: TaskLinkPreset }) {
+  const items = [
+    links.customerName && `Müşteri: ${links.customerName}`,
+    links.leadId && `Talep: ${links.leadLabel ?? 'bağlı'}`,
+    links.propertyLabel && `İlan: ${links.propertyLabel}`,
+  ].filter(Boolean) as string[];
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map((t) => (
+        <li key={t} className="rounded-full bg-surface-muted px-3 py-1 text-[12.5px] font-medium">
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Basit arama seçici: yazdıkça (≥2 harf) çağıranın görebildiği kayıtlar listelenir */
+function TargetPicker({
+  kind,
+  label,
+  icon,
+  value,
+  locked,
+  onChange,
+}: {
+  kind: 'customer' | 'property';
+  label: string;
+  icon: React.ReactNode;
+  value: TaskTarget | null;
+  locked: boolean;
+  onChange: (t: TaskTarget | null) => void;
+}) {
+  const uid = useId();
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<TaskTarget[]>([]);
+  const [loading, setLoading] = useState(false);
+  const ticket = useRef(0);
+
+  useEffect(() => {
+    const term = q.trim();
+    const my = ++ticket.current;
+    if (term.length < 2) return;
+    const h = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/admin/gorev-hedef?tur=${kind === 'customer' ? 'musteri' : 'ilan'}&q=${encodeURIComponent(term)}`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const body = res.ok ? ((await res.json()) as { items?: TaskTarget[] }) : { items: [] };
+        if (ticket.current === my) setResults(body.items ?? []);
+      } catch {
+        if (ticket.current === my) setResults([]);
+      } finally {
+        if (ticket.current === my) setLoading(false);
+      }
+    }, 250);
+    return () => window.clearTimeout(h);
+  }, [q, kind]);
+
+  if (value) {
+    return (
+      <div>
+        <p className="mb-1 text-[12.5px] font-medium text-muted-foreground">{label}</p>
+        <span className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-border bg-surface-muted/60 px-3 text-[13.5px]">
+          {icon}
+          <span className="truncate">{value.label}</span>
+          {!locked && (
+            <button
+              type="button"
+              onClick={() => onChange(null)}
+              aria-label={`${label} bağlantısını kaldır`}
+              className="rounded-md p-1 hover:bg-surface pointer-coarse:size-11"
+            >
+              <X aria-hidden className="size-4" />
+            </button>
+          )}
+        </span>
+      </div>
+    );
+  }
+  const term = q.trim();
+  return (
+    <div className="relative">
+      <label htmlFor={`${uid}-q`} className="mb-1 block text-[12.5px] font-medium text-muted-foreground">
+        {label} (isteğe bağlı)
+      </label>
+      <Input
+        id={`${uid}-q`}
+        value={q}
+        autoComplete="off"
+        placeholder={kind === 'customer' ? 'Ad ile ara' : 'Başlık ya da ilan no'}
+        aria-controls={`${uid}-list`}
+        onKeyDown={(e) => {
+          // Enter formu göndermesin: tek sonuç varsa onu seç
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (results.length === 1) {
+              onChange(results[0]);
+              setQ('');
+              setResults([]);
+            }
+          }
+        }}
+        onChange={(e) => {
+          setQ(e.target.value);
+          if (e.target.value.trim().length < 2) setResults([]);
+        }}
+      />
+      <p role="status" className="sr-only">
+        {term.length >= 2 && !loading ? `${results.length} sonuç` : ''}
+      </p>
+      {term.length >= 2 && (
+        <ul id={`${uid}-list`} className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-border bg-surface shadow-md">
+          {loading && <li className="px-3 py-2 text-[13px] text-muted-foreground">Aranıyor…</li>}
+          {!loading && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Sonuç yok</li>}
+          {results.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[13.5px] hover:bg-surface-muted focus-visible:bg-surface-muted"
+                onClick={() => {
+                  onChange(r);
+                  setQ('');
+                  setResults([]);
+                }}
+              >
+                {icon}
+                <span className="truncate">{r.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
