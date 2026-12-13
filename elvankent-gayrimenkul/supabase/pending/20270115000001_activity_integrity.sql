@@ -104,4 +104,59 @@ drop trigger if exists zz_lead_assignment_log on public.leads;
 create trigger zz_lead_assignment_log after insert or update of assigned_to on public.leads
   for each row execute function public.crm_lead_assignment_log();
 
+-- -----------------------------------------------------------------------------
+-- (4) Müşteri zaman çizelgesi: devir kayıtları ayrı tür ('assignment') olarak, kronolojik.
+--     P2-B gövdesi AYNEN korunur; yalnız devir satırları 'activity' yerine 'assignment' döner.
+--     İzin / RLS değişmez (invoker; crm.timeline paket denetimi aynı).
+-- -----------------------------------------------------------------------------
+create or replace function public.crm_customer_timeline(p_customer uuid, p_limit integer default 100)
+returns table(at timestamptz, kind text, lead_id uuid, ref_id text, title text, detail jsonb)
+language plpgsql
+stable
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_org uuid;
+begin
+  -- Müşteri çağıran için görünmüyorsa (RLS) boş döner
+  select c.organization_id into v_org from public.customers c where c.id = p_customer;
+  if v_org is null then
+    return;
+  end if;
+  perform public.crm_feature_check(v_org, 'crm.timeline');
+  return query
+  select * from (
+    select l.created_at, 'lead_created', l.id, l.id::text, coalesce(l.intent::text, 'other'), jsonb_build_object('source', l.source)
+      from public.leads l where l.customer_id = p_customer and l.deleted_at is null
+    union all
+    select e.created_at, 'stage_changed', e.lead_id, e.id::text, coalesce(ts.name, 'Kapatıldı'),
+           jsonb_build_object('from', fs.name, 'to', coalesce(ts.name, 'Kapatıldı'), 'outcome', e.outcome, 'lost_reason', e.lost_reason, 'by', e.changed_by)
+      from public.lead_stage_events e
+      join public.leads l on l.id = e.lead_id and l.customer_id = p_customer and l.deleted_at is null
+      left join public.pipeline_stages fs on fs.id = e.from_stage_id
+      left join public.pipeline_stages ts on ts.id = e.to_stage_id
+    union all
+    select a.created_at, 'activity', a.lead_id, a.id::text, a.kind::text, jsonb_build_object('body', left(a.body, 500), 'by', a.created_by)
+      from public.lead_activities a
+      join public.leads l on l.id = a.lead_id and l.customer_id = p_customer and l.deleted_at is null
+     where a.kind <> 'status_change' and not (a.kind = 'system' and a.metadata ->> 'event' = 'assignment')
+    union all
+    select a.created_at, 'assignment', a.lead_id, a.id::text, a.metadata ->> 'action',
+           jsonb_build_object('from', a.metadata ->> 'from', 'to', a.metadata ->> 'to', 'by', a.created_by, 'actor', a.metadata ->> 'actor')
+      from public.lead_activities a
+      join public.leads l on l.id = a.lead_id and l.customer_id = p_customer and l.deleted_at is null
+     where a.kind = 'system' and a.metadata ->> 'event' = 'assignment'
+    union all
+    select ap.scheduled_at, 'appointment', ap.lead_id, ap.id::text, ap.status::text, jsonb_build_object('duration', ap.duration_minutes)
+      from public.appointments ap where ap.customer_id = p_customer
+    union all
+    select c.created_at, 'collection', null::uuid, c.id::text, c.title, jsonb_build_object('revoked', c.revoked_at is not null, 'views', c.view_count)
+      from public.collections c where c.customer_id = p_customer
+  ) t (at, kind, lead_id, ref_id, title, detail)
+  order by t.at desc
+  limit least(greatest(coalesce(p_limit, 100), 1), 300);
+end;
+$$;
+
 notify pgrst, 'reload schema';

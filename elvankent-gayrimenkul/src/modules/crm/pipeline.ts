@@ -218,7 +218,7 @@ export async function getLeadStageHistory(ctx: OrgContext, leadId: string): Prom
 
 export interface TimelineItem {
   at: string;
-  kind: 'lead_created' | 'stage_changed' | 'activity' | 'appointment' | 'collection';
+  kind: 'lead_created' | 'stage_changed' | 'activity' | 'assignment' | 'appointment' | 'collection';
   leadId: string | null;
   refId: string;
   title: string;
@@ -235,7 +235,7 @@ export async function getCustomerTimeline(ctx: OrgContext, customerId: string): 
     if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202') return null;
     throw new Error(`Zaman çizelgesi yüklenemedi: ${error.message}`);
   }
-  const kinds = new Set(['lead_created', 'stage_changed', 'activity', 'appointment', 'collection']);
+  const kinds = new Set(['lead_created', 'stage_changed', 'activity', 'assignment', 'appointment', 'collection']);
   return (data ?? [])
     .filter((r) => kinds.has(r.kind))
     .map((r) => ({

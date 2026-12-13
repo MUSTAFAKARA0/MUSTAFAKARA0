@@ -33,6 +33,9 @@ export interface LeadListFilters {
   customerId?: string;
   q?: string;
   deleted?: boolean;
+  /** P2-E: analitikten gelen oluşturma aralığı (yerel gün, İstanbul; YYYY-AA-GG, iki uç dahil) */
+  createdFrom?: string;
+  createdTo?: string;
   page: number;
 }
 
@@ -48,6 +51,13 @@ export interface LeadRow {
   property: { id: string; title: string; referenceNo: string } | null;
   assignedTo: string | null;
   deletedAt: string | null;
+}
+
+/** Yerel gün (İstanbul, YYYY-AA-GG) başlangıcı → ISO; Türkiye 2016'dan beri sabit +03:00 (yaz saati yok) */
+export function istanbulDayStart(day: string, addDays = 0): string {
+  const d = new Date(`${day}T00:00:00+03:00`);
+  d.setUTCDate(d.getUTCDate() + addDays);
+  return d.toISOString();
 }
 
 export async function listLeads(ctx: OrgContext, f: LeadListFilters) {
@@ -79,6 +89,8 @@ export async function listLeads(ctx: OrgContext, f: LeadListFilters) {
   if (f.assigned === 'none') query = query.is('assigned_to', null);
   if (f.customerId && isUuid(f.customerId)) query = query.eq('customer_id', f.customerId);
   if (customerIds) query = query.in('customer_id', customerIds);
+  if (f.createdFrom) query = query.gte('created_at', istanbulDayStart(f.createdFrom));
+  if (f.createdTo) query = query.lt('created_at', istanbulDayStart(f.createdTo, 1));
 
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + CRM_PAGE_SIZE - 1);

@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/form-controls';
 import { telHref, whatsappHref } from '@/lib/contact-links';
-import { formatDateTime, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
+import { formatDate, formatDateTime, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
 import { getMembers, getPickerOptions, leadStatusCounts, listLeads, type LeadSource, type LeadStatus } from '@/modules/crm/admin-queries';
 import { getCrmMode } from '@/modules/crm/customers';
@@ -29,9 +29,13 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
   const q = firstParam(sp.q);
   const customerId = firstParam(sp.musteri);
+  // P2-E: analitik ekranından gelen dönem (oluşturma tarihi, İstanbul günü)
+  const isDay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined);
+  const createdFrom = isDay(firstParam(sp.bas));
+  const createdTo = isDay(firstParam(sp.bit));
 
   const [{ rows, pageCount }, counts, members, crmMode, picker] = await Promise.all([
-    listLeads(ctx, { status, source, assigned, q, page, deleted, customerId }),
+    listLeads(ctx, { status, source, assigned, q, page, deleted, customerId, createdFrom, createdTo }),
     leadStatusCounts(ctx),
     getMembers(ctx),
     getCrmMode(ctx),
@@ -72,6 +76,17 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
         actions={ctx.can('leads.create') && <NewLeadDialog customers={picker.customers} properties={picker.properties} members={assignable} />}
       />
 
+      {(createdFrom || createdTo) && (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+          <span>
+            Oluşturma tarihi: <strong className="text-foreground">{createdFrom ? formatDate(`${createdFrom}T12:00:00Z`) : '…'}</strong> –{' '}
+            <strong className="text-foreground">{createdTo ? formatDate(`${createdTo}T12:00:00Z`) : '…'}</strong>
+          </span>
+          <Link href={hrefWith({ bas: null, bit: null })} className="font-semibold text-foreground underline underline-offset-4">
+            Tarih filtresini kaldır
+          </Link>
+        </p>
+      )}
       <nav aria-label="Talep durumu" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {tabs.map((tab) => {
           const active = tab.value === activeTab;

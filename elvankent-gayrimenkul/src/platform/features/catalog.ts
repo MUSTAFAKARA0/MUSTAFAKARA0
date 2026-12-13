@@ -144,9 +144,9 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'crm.calendar_advanced': 'read_only', // P2-C2: takvim görünümü; yazma görev (crm.tasks) / randevu (crm.appointments) korumasıyla
   'notify.morning_digest': 'db_rpc', // P2-C2: crm_set_morning_digest + digest_eligible → org_has_feature_core (paket + etkin abonelik)
   'analytics.engagement': 'read_only',
-  'analytics.conversion': 'module_pending',
-  'analytics.agent_performance': 'module_pending',
-  'reports.team': 'module_pending',
+  'analytics.conversion': 'db_rpc', // P2-E: crm_analytics → _crm_an_window (okunur paket kümesi + analytics.read)
+  'analytics.agent_performance': 'db_rpc', // P2-E: crm_analytics_agents (+ users.manage)
+  'reports.team': 'read_only', // P2-E: ekip CSV (sunucu: canExportTeam + data.export); veri crm_analytics_agents ile
   'export.advanced': 'module_pending',
   'pdf.brochure': 'read_only',
   'domain.custom': 'db_rpc',

@@ -1,9 +1,10 @@
 import Link from '@/components/common/intent-link';
-import { ArrowRightLeft, CalendarDays, FolderHeart, Inbox, MessageSquareText, Phone, Trophy, XCircle } from 'lucide-react';
+import { ArrowRightLeft, CalendarDays, FolderHeart, Inbox, MessageSquareText, Phone, Trophy, UserRoundCheck, XCircle } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { formatDate, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { APPOINTMENT_STATUS_LABELS, LEAD_INTENT_LABELS, LOST_REASON_LABELS, isLostReason } from '@/modules/crm/constants';
+import { actorText, assignmentText, readAssignment } from '@/modules/crm/assignment';
 import type { TimelineItem } from '@/modules/crm/pipeline';
 
 /**
@@ -21,7 +22,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   system: 'Sistem',
 };
 
-function describe(item: TimelineItem, who: (id: string | null) => string | null) {
+function describe(item: TimelineItem, who: (id: string | null) => string | null, nameOf: (id: string) => string | undefined) {
   const d = item.detail as Record<string, string | number | boolean | null | undefined>;
   switch (item.kind) {
     case 'lead_created':
@@ -49,6 +50,15 @@ function describe(item: TimelineItem, who: (id: string | null) => string | null)
         title: ACTIVITY_LABELS[item.title] ?? 'Not',
         body: [typeof d.body === 'string' ? d.body : null, who((d.by as string) ?? null)].filter(Boolean).join(' — ') || null,
       };
+    case 'assignment': {
+      const a = readAssignment('system', { event: 'assignment', action: item.title, from: d.from, to: d.to, actor: d.actor });
+      return {
+        icon: UserRoundCheck,
+        tone: 'primary',
+        title: a ? assignmentText(a, nameOf) : 'Sorumlu değişti',
+        body: a ? actorText((d.by as string) ?? null, a.actor, nameOf) : null,
+      };
+    }
     case 'appointment':
       return {
         icon: CalendarDays,
@@ -90,7 +100,7 @@ export function CustomerTimeline({ items, memberName }: { items: TimelineItem[];
           <h3 className="mb-2 text-[12px] font-bold tracking-wide text-muted-foreground uppercase">{formatDate(`${day}T12:00:00Z`)}</h3>
           <ol className="relative space-y-3 border-l-2 border-border pl-5">
             {list.map((it) => {
-              const d = describe(it, who);
+              const d = describe(it, who, (id) => memberName.get(id));
               const Icon = d.icon;
               return (
                 <li key={`${it.kind}-${it.refId}`} className="relative">
