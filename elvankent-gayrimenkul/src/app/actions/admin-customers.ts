@@ -73,6 +73,19 @@ export async function assignCustomer(id: string, userId: string | null): Promise
     if (userId !== null && !isUuid(userId)) throw new ActionError('Geçersiz kullanıcı.');
     // Danışman ('own'/'own_pool') atamayı değiştiremez: veritabanı assignment_forbidden ile reddeder
     // Ekranın okuduğu sorumlu hâlâ geçerliyse uygulanır: arada başka bir değişiklik olduysa eski istek onu ezmez
+    // P2-F: müşteri + açık talepler + bekleyen randevular TEK veritabanı işleminde (crm_assign_customer, çağıran yetkisiyle;
+    // RLS, rol, üyelik, abonelik ve devir kaydı kuralları aynen geçerli). Biri başarısız olursa hiçbiri kalmaz.
+    const rpc = await ctx.supabase.rpc('crm_assign_customer', { p_customer: id, p_expected: current.assigned_to, p_assignee: userId });
+    if (!rpc.error) {
+      refreshCustomer(id);
+      return null;
+    }
+    if (/assignment_conflict/.test(rpc.error.message)) {
+      throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+    }
+    // Yalnız fonksiyonun KENDİSİ yoksa (PostgREST PGRST202: bekleyen dosyası uygulanmamış eski şema) önceki üç adımlı yol.
+    // Fonksiyonun içinden gelen her hata (42883 dahil) olduğu gibi döner: tek işlem güvencesi sessizce düşmez.
+    if (!(rpc.error.code === 'PGRST202' && /crm_assign_customer/.test(rpc.error.message))) assertNoDbError(rpc.error);
     const cur = ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id);
     const { data: changed, error } = await (current.assigned_to ? cur.eq('assigned_to', current.assigned_to) : cur.is('assigned_to', null)).select('id');
     assertNoDbError(error);
