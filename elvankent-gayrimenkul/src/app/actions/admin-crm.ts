@@ -197,15 +197,29 @@ const leadUpdateSchema = z
   .partial()
   .strict();
 
-export async function updateLead(id: string, input: z.input<typeof leadUpdateSchema>): Promise<ActionResult<null>> {
+/**
+ * `expectedAssignee`: ekranın gösterdiği sorumlu. Verilirse güncelleme yalnız sorumlu hâlâ o kişiyse uygulanır; arada başka
+ * biri değiştirdiyse eski ekrandan gelen istek yeni atamayı sessizce ezmez ("Sorumlu bu arada değişti").
+ */
+export async function updateLead(
+  id: string,
+  input: z.input<typeof leadUpdateSchema>,
+  opts: { expectedAssignee?: string | null } = {},
+): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     await assertOwned(ctx, 'leads', id);
     const data = leadUpdateSchema.parse(input);
     if ('assigned_to' in data) await assertMember(ctx, data.assigned_to);
     if ('property_id' in data) await assertProperty(ctx, data.property_id);
-    const { error } = await ctx.supabase.from('leads').update(data).eq('id', id);
+    const expected = opts.expectedAssignee === undefined ? undefined : z.uuid().nullable().parse(opts.expectedAssignee);
+    let q = ctx.supabase.from('leads').update(data).eq('id', id);
+    if (expected !== undefined) q = expected === null ? q.is('assigned_to', null) : q.eq('assigned_to', expected);
+    const { data: rows, error } = await q.select('id');
     assertNoDbError(error);
+    if (expected !== undefined && (rows ?? []).length === 0) {
+      throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+    }
     refresh('/admin/talepler', `/admin/talepler/${id}`, '/admin');
     return null;
   }, 'Talep güncellendi.');

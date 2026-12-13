@@ -337,7 +337,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   emptyLabel={mode.scope === 'own_pool' ? 'Ortak havuz' : 'Atanmadı'}
                   onSave={async (v) => {
                     'use server';
-                    return updateLead(lead.id, { assigned_to: v });
+                    return updateLead(lead.id, { assigned_to: v }, { expectedAssignee: lead.assigned_to });
                   }}
                   disabled={!canUpdate}
                 />
