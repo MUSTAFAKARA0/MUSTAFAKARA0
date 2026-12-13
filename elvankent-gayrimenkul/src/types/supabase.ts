@@ -3134,6 +3134,14 @@ export type Database = {
         Args: { p_customer: string }
         Returns: Json
       }
+      crm_match_for_criteria: {
+        Args: { p_criteria: string; p_include_near?: boolean }
+        Returns: Json
+      }
+      crm_match_for_property: {
+        Args: { p_property: string; p_include_near?: boolean }
+        Returns: Json
+      }
       crm_assign_customer: {
         Args: { p_customer: string; p_expected: string | null; p_assignee: string | null }
         Returns: Json
