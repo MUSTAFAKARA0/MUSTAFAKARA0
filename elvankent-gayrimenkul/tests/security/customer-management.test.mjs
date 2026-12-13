@@ -538,8 +538,9 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
         assert.equal(c, owner, `${who} ${table}`);
       }
     }
-    // Atama da bugünkü gibi serbest (danışman talebi başkasına atayabilir)
-    assert.ifError((await f.o.u.a.client.from('leads').update({ assigned_to: f.o.u.b.id }).eq('id', f.lP).select('id')).error);
+    // Görme ≠ devretme (AS, sahip kararı 13.12.2026): "Tümü" danışmanı havuzdaki talebi başkasına veremez, kendine alabilir
+    assert.ok(rejectedWith(await f.o.u.a.client.from('leads').update({ assigned_to: f.o.u.b.id }).eq('id', f.lP).select('id'), 'assignment_forbidden'));
+    assert.ifError((await f.o.u.a.client.from('leads').update({ assigned_to: f.o.u.a.id }).eq('id', f.lP).select('id')).error);
   });
 
   test('CM-14 geri yükleme sonrası silme defteri yeniden uygulanır', async (t) => {

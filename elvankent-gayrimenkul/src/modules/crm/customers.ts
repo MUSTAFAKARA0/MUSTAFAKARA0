@@ -38,7 +38,8 @@ export const getCrmMode = cache(async (ctx: OrgContext): Promise<CrmMode> => {
     return { available: true, scope: 'own', seesAll: manager, canAssign: manager };
   }
   const scope: AgentScope = isAgentScope(data?.agent_scope) ? data.agent_scope : 'own';
-  return { available: true, scope, seesAll: manager || scope === 'all', canAssign: manager || scope === 'all' };
+  // Görme ≠ devretme (AS): "Tümü" kapsamı danışmana yalnız görme hakkı verir; atama yalnız sahip / yöneticide (veritabanı da reddeder)
+  return { available: true, scope, seesAll: manager || scope === 'all', canAssign: manager };
 });
 
 export interface CustomerListFilters {

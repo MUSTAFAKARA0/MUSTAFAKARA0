@@ -11,7 +11,8 @@
  *   CA-07  kısıtlı abonelik: P2-A kuralı korunur — düzenleme kilidi açıkken de devir izinli (ayrılan danışmanın müşterileri
  *          devredilebilsin); devir yine tek işlemde, üç tablo birlikte. Yeni kayıt açılamaz (kilit içerik düzenlemesini kapatır)
  *   CA-08  havuza alma (sorumlu yok) ve havuzdan atama: talepler yalnız önceki sorumludan taşınır
- *   CA-09  olmayan müşteri customer_not_found; 'all' kapsamında fonksiyon doğrudan güncellemeyle aynı kuralı uygular
+ *   CA-09  olmayan müşteri customer_not_found; 'all' kapsamında danışman devredemez (görme ≠ devretme), fonksiyon doğrudan
+ *          güncellemeyle aynı kuralı uygular
  *   CA-10  silinmiş talep, iptal edilmiş randevu ve havuzdaki (sorumlusuz) talepler taşınmaz
  */
 import { after, before, describe, test } from 'node:test';
@@ -288,14 +289,13 @@ describe('CA müşteri sorumlusu tek işlemde', () => {
     const o = await makeOrg('nf', { owner: 'owner', a: 'agent', b: 'agent' }, { status: 'active' }, 'all');
     const none = await assign(o.u.owner.client, '00000000-0000-0000-0000-000000000001', null, o.u.a.id);
     assert.ok(rejectedWith(none, 'customer_not_found'), errText(none));
-    // 'all' kapsamında danışman atamayı değiştirebilir (P2-A kuralı, ab_crm_scope_guard); fonksiyon da aynı sonucu verir:
-    // kural doğrudan güncellemeyle birebir aynı (fonksiyon ne gevşetir ne sıkılaştırır)
+    // Görme ≠ devretme (AS, sahip kararı 13.12.2026): 'all' kapsamında danışman başkasının müşterisini görür ama
+    // devredemez; fonksiyon doğrudan güncellemeyle aynı kuralı uygular (ne gevşetir ne sıkılaştırır)
     const f = await fixture(o);
     const direct = await o.u.b.client.from('customers').update({ assigned_to: o.u.b.id }).eq('id', f.c).select('id');
-    assert.ifError(direct.error);
-    assert.equal(direct.data.length, 1, 'doğrudan güncelleme izinli (mevcut kural)');
-    const back = await assign(o.u.b.client, f.c, o.u.b.id, o.u.a.id);
-    assert.ifError(back.error);
+    assert.ok(rejectedWith(direct, 'assignment_forbidden'), errText(direct));
+    const viaFn = await assign(o.u.b.client, f.c, o.u.a.id, o.u.b.id);
+    assert.ok(rejectedWith(viaFn, 'assignment_forbidden'), errText(viaFn));
     assert.equal(await owner('customers', f.c), o.u.a.id);
   });
 
