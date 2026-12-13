@@ -25,8 +25,11 @@
 name: elvankent-ci
 
 # Yol filtresi tetikleyicide DEĞİL changes işindedir: zorunlu "ci-gate" denetimi her PR'da sonuç üretmelidir
+# P2-F (13.12.2026): push yalnız production dalında. Geliştirme dalları PR'dan (pull_request) sınanır; önceden aynı commit
+# hem push hem pull_request ile iki kez koşuyordu (son 37 commit'in 23'ü). PR'sız dal için workflow_dispatch kullanılır.
 on:
   push:
+    branches: [claude/elvankent-real-estate-platform-vxq9dj]
   pull_request:
   workflow_dispatch: {}
 
@@ -121,11 +124,22 @@ jobs:
           # Proje klasörüne dokunan tüm commit'ler taranır (node_modules/.next değil)
           ./gitleaks git . --log-opts="-- elvankent-gayrimenkul" --no-banner --redact --exit-code 1
 
+  # P2-F (13.12.2026): iki dengeli parça (matris). CI #403'te tek iş 58 dk sürdü (E2E 42 dk). Parça 1: birim + güvenlik
+  # testleri + E2E'nin geri kalanı; parça 2: KI-24 / KI-23 provaları + ağır site / tasarım / pilot E2E dosyaları
+  # (tests/e2e/parts.mjs; yeni dosya varsayılan olarak parça 1'e düşer, hiçbir dosya dışarıda kalmaz). İki parça da
+  # zorunlu: needs.database.result, parçalardan biri başarısız / iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
   database:
     if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' }}
     needs: quality
     runs-on: ubuntu-24.04
-    timeout-minutes: 70 # 30.11: tam E2E 27 dk, iş 40:03 ile sınırı aştı; 12.12 (P2-C1): E2E 39,4 dk, iş 55:08 ile sınırı aştı (309 test geçmişti)
+    timeout-minutes: 55 # parça başına; tek işte 30.11: 40:03, 12.12: 55:08 sınır aşımları
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    name: database (${{ matrix.part }}/2)
+    env:
+      E2E_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -197,8 +211,10 @@ jobs:
           } > .env.local
           node scripts/check-env-file.mjs .env.local
       - name: Birim + güvenlik testleri (RLS, MFA, kiracı izolasyonu)
+        if: ${{ matrix.part == 1 }}
         run: npm test
       - name: KI-24 sentetik geri yükleme provası (demo verisi; yerel yedek → yerel geçici veritabanı; canlı benzeri şema; K6 Storage)
+        if: ${{ matrix.part == 2 }}
         run: |
           set -euo pipefail
           # Müşteri verisi YOK, sır YOK. scripts/restore-drill-synthetic.sh: A güncel şema (bütünlük + şema TAMAM),
@@ -225,6 +241,7 @@ jobs:
             STORAGE_DRILL_URL="$NEXT_PUBLIC_SUPABASE_URL" STORAGE_DRILL_KEY="$SUPABASE_SERVICE_ROLE_KEY" REQUIRE_STORAGE=1 \
             bash scripts/restore-drill-synthetic.sh
       - name: KI-23 canlı denetim provası (tarihî demo paketleriyle kurulan canlı benzeri şema; salt okunur denetimler)
+        if: ${{ matrix.part == 2 }}
         run: |
           set -euo pipefail
           # Müşteri verisi YOK, sır YOK. scripts/canli-denetim-prova.sh: canlının kuruluş yolu (supabase/demo paketleri,
@@ -264,7 +281,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.part }}
           path: |
             elvankent-gayrimenkul/test-results
             /tmp/next.log
