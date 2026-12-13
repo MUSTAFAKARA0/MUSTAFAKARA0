@@ -255,7 +255,11 @@ describe('AI talep devri kaydı', () => {
     assert.equal(log[0].metadata.from, null);
     // Koşullu güncelleme (ekranın gördüğü sorumlu = final): ikisi aynı anda; yalnız biri uygulanır, diğeri hiçbir şeyi ezmez
     const cas = await Promise.all(
-      [o.u.a.id, o.u.b.id].map((to) => o.u.owner.client.from('leads').update({ assigned_to: to }).eq('id', id).eq('assigned_to', final).select('id')),
+      // İki hedef de son sorumludan FARKLI (aynı kişiye "atama" değişiklik değildir ve iki istek de geçer)
+      [o.u.a.id, o.u.b.id, o.u.admin.id, o.u.owner.id]
+        .filter((x) => x !== final)
+        .slice(0, 2)
+        .map((to) => o.u.owner.client.from('leads').update({ assigned_to: to }).eq('id', id).eq('assigned_to', final).select('id')),
     );
     assert.equal(cas.filter((r) => (r.data ?? []).length === 1).length, 1, 'koşullu güncellemede yalnız biri kazanmalı');
     assert.equal((await assignLog(id)).length, log.length + 1);
