@@ -19,7 +19,7 @@
 --     çıktısındadır; arayüz ve CSV atlayamaz.
 --
 -- Hesap kuralları (plan §3, §12, §14):
---   * Tek referans zamanı p_as_of: hiçbir fonksiyon now() kullanmaz. Pencere = [from 00:00, min(to+1 00:00, as_of)) İstanbul.
+--   * Tek referans zamanı p_as_of: hesapta now() kullanılmaz (yalnız gelecek as_of reddi için). Pencere = [from 00:00, min(to+1 00:00, as_of)) İstanbul.
 --   * Kohort = pencerede OLUŞTURULAN talepler (yeni talep, kaynak, ilk yanıt, yanıtlanmamış, huni, randevu, kaynak dönüşümü).
 --     Kapanış = pencerede KAPANAN talepler (kazanma / kaybetme, kayıp nedeni, medyan kapanış süresi). İkisi karıştırılmaz.
 --   * Kohort metrikleri as_of'a kadar olan olayları sayar ("bugüne kadar"); as_of'tan sonraki olay sayılmaz.
@@ -404,7 +404,7 @@ begin
   ),
   -- Üyeler + üyeliği silinmiş olsa da dönemde kaydı olan kişiler (satır toplamı ofis toplamını tutsun)
   people as (
-    select m.user_id as uid, m.status = 'active' as active from public.organization_members m where m.organization_id = p_org
+    select m.user_id as uid, coalesce(m.status = 'active', false) as active from public.organization_members m where m.organization_id = p_org
     union
     select x.uid, false from (
       select c.assigned_to as uid from cohort c union select cl.assigned_to from closing cl union select f.actor from first_contact f
@@ -452,6 +452,7 @@ begin
        or exists (select 1 from cohort c where c.assigned_to = p.uid)
        or exists (select 1 from closing cl where cl.assigned_to = p.uid)
        or exists (select 1 from first_contact f where f.actor = p.uid)
+       or exists (select 1 from tasks_in t where t.assigned_to = p.uid)
   ) x;
   -- Ofis toplamı bu fonksiyonda YOK: uygulama aynı as_of ile crm_analytics(…, 'office') çağırır (aynı hesap, tutarlılık;
   -- iki kez hesaplanmaz)

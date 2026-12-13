@@ -12,7 +12,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  AN-E03  Danışman: Ekip sekmesi yok, doğrudan adres "yöneticilere açık"; CSV 403; "Kendi taleplerim" kapsamı
  *  AN-E04  Profesyonel: Ekip yok; Başlangıç: Satış "paketinizde yok", Etkileşim çalışır
  *  AN-E05  Talep zaman çizelgesi: devir kayıtları (atandı / devredildi / işlemi yapan)
- *  AN-E06  Mobil (390 / 320 px) ve koyu tema: taşma yok
+ *  AN-E06  Mobil (390 / 320 px), tablet (768 px) ve koyu tema: taşma yok
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -256,6 +256,13 @@ test('AN-E06 mobil ve koyu tema', async ({ page }) => {
     await page.goto(`/admin/analitik?sekme=${sekme}`);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await shot(page, `an-mobil-${sekme}`);
+  }
+  // Tablet (768 px)
+  await page.setViewportSize({ width: 768, height: 1024 });
+  for (const sekme of ['satis', 'ekip']) {
+    await page.goto(`/admin/analitik?sekme=${sekme}`);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, `an-tablet-${sekme}`);
   }
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/admin/analitik?sekme=satis');

@@ -8,6 +8,8 @@
  *   AI-03  istemci sistem türü (status_change / system) ekleyemez
  *   AI-04  istemci etkinliği güncelleyemez, silemez, upsert ile ezemez
  *   AI-05  izin verilen türler (note / call / whatsapp / email / meeting) çalışmaya devam eder
+ *   AI-05b ziyaretçi, karışık toplu ekleme, boş tür, istemci üst verisi reddedilir / silinir; sunucu anahtarı güvenilir yol;
+ *          durum değişikliği kaydı işlemi yapana yazılır
  *
  * Talep devri kaydı (sorumlu değişikliğiyle aynı işlemde, yalnız gerçek değişiklikte, geriye dönük kayıt yok):
  *   AI-06  ilk atama · devir · atamanın kaldırılması; işlemi yapan ve zaman doğru
@@ -180,6 +182,43 @@ describe('AI etkinlik bütünlüğü', () => {
       assert.equal(row.created_by, o.u.a.id, `${kind}: sahip çağıran olmalı`);
       assert.ok(Math.abs(Date.parse(row.created_at) - Date.now()) < 60_000);
     }
+  });
+
+  test('AI-05b ziyaretçi, toplu ekleme, tür boş, istemci kimliği, üst veri; sunucu anahtarı güvenilir yol', async (t) => {
+    if (skip) return t.skip(skip);
+    const anon = createClient(url, anonKey, opts);
+    assert.ok((await anon.from('lead_activities').insert({ organization_id: o.id, lead_id: lead, kind: 'call', body: 'x' })).error, 'ziyaretçi ekleyemez');
+    // Toplu: bir satır sistem türü → tamamı reddedilir (işlem bütünlüğü)
+    const before = (await service.from('lead_activities').select('id').eq('lead_id', lead)).data.length;
+    const batch = await o.u.a.client.from('lead_activities').insert([
+      { organization_id: o.id, lead_id: lead, kind: 'call', body: 'toplu 1' },
+      { organization_id: o.id, lead_id: lead, kind: 'system', body: null, metadata: { event: 'assignment' } },
+    ]);
+    assert.ok(batch.error, 'karışık toplu ekleme reddedilir');
+    assert.equal((await service.from('lead_activities').select('id').eq('lead_id', lead)).data.length, before, 'hiçbir satır eklenmedi');
+    assert.ok((await o.u.a.client.from('lead_activities').insert({ organization_id: o.id, lead_id: lead, kind: null, body: 'x' })).error, 'tür boş olamaz');
+    // İstemcinin verdiği üst veri silinir (sahte devir bilgisi taşıyamaz)
+    const m = await o.u.a.client
+      .from('lead_activities')
+      .insert({ organization_id: o.id, lead_id: lead, kind: 'note', body: 'm', metadata: { event: 'assignment', action: 'transfer', from: o.u.b.id, to: o.u.a.id } })
+      .select('id')
+      .single();
+    assert.ifError(m.error);
+    assert.deepEqual((await byId(m.data.id)).metadata, {});
+    // Sunucu anahtarı (güvenilir yol) tarih ve sahip verebilir — yalnız sunucu kodunda kullanılır, istemciye verilmez
+    const sv = await service
+      .from('lead_activities')
+      .insert({ organization_id: o.id, lead_id: lead, kind: 'call', body: 'sunucu', created_by: o.u.b.id, created_at: '2026-01-01T00:00:00Z' })
+      .select('id')
+      .single();
+    assert.ifError(sv.error);
+    const row = await byId(sv.data.id);
+    assert.deepEqual([row.created_by, row.created_at.slice(0, 10)], [o.u.b.id, '2026-01-01']);
+    // RPC yolu: istemciye açık hiçbir fonksiyon etkinlik tablosuna kullanıcı girdisi yazmaz (yalnız durum değişikliği ve devir tetikleyicisi)
+    const st = await o.u.owner.client.from('leads').update({ status: 'contacted' }).eq('id', lead).select('id');
+    assert.ifError(st.error);
+    const sc = (await service.from('lead_activities').select('kind, created_by, metadata').eq('lead_id', lead).eq('kind', 'status_change')).data;
+    assert.ok(sc.length >= 1 && sc.every((x) => x.created_by === o.u.owner.id), 'durum değişikliği kaydı işlemi yapana yazılır');
   });
 });
 

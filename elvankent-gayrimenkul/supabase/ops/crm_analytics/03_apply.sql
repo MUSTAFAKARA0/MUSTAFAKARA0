@@ -392,7 +392,7 @@ begin
   ),
   -- Üyeler + üyeliği silinmiş olsa da dönemde kaydı olan kişiler (satır toplamı ofis toplamını tutsun)
   people as (
-    select m.user_id as uid, m.status = 'active' as active from public.organization_members m where m.organization_id = p_org
+    select m.user_id as uid, coalesce(m.status = 'active', false) as active from public.organization_members m where m.organization_id = p_org
     union
     select x.uid, false from (
       select c.assigned_to as uid from cohort c union select cl.assigned_to from closing cl union select f.actor from first_contact f
@@ -440,6 +440,7 @@ begin
        or exists (select 1 from cohort c where c.assigned_to = p.uid)
        or exists (select 1 from closing cl where cl.assigned_to = p.uid)
        or exists (select 1 from first_contact f where f.actor = p.uid)
+       or exists (select 1 from tasks_in t where t.assigned_to = p.uid)
   ) x;
   -- Ofis toplamı bu fonksiyonda YOK: uygulama aynı as_of ile crm_analytics(…, 'office') çağırır (aynı hesap, tutarlılık;
   -- iki kez hesaplanmaz)
@@ -470,7 +471,7 @@ begin
   if not (to_regprocedure('public._crm_an_ratio(bigint,bigint)') is not null and to_regprocedure('public._crm_an_stat(double precision[])') is not null and to_regprocedure('public._crm_an_integrity_since()') is not null and to_regprocedure('public._crm_an_window(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)') is not null) or not (not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)'))
           and has_function_privilege('authenticated', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and has_function_privilege('authenticated', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
           and not has_function_privilege('anon', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and not has_function_privilege('anon', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
-          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '59568c5d586a69bafd8b4e7616695605' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '5c92a199d2e68484f61d3bf1e707e745') then
+          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '59568c5d586a69bafd8b4e7616695605' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '2bc44db97e0355bc0e4ae14b9e5c58a3') then
     raise exception 'KONTROL: fonksiyonlar, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end

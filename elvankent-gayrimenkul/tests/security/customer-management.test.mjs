@@ -199,7 +199,7 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
     assert.deepEqual(await ids(A, 'collections', o.id), []);
     // P2-E: A yalnız kendi talebinin devir kaydını ("atandı", sistem) görür; B'nin notu ve talepleri görünmez
     const actsA = (await A.from('lead_activities').select('lead_id, kind').eq('organization_id', o.id)).data;
-    assert.ok(actsA.every((x) => x.lead_id === f.lA && x.kind === 'system'), JSON.stringify(actsA));
+    assert.ok(actsA.length >= 1 && actsA.every((x) => x.lead_id === f.lA && x.kind === 'system'), JSON.stringify(actsA));
     assert.equal((await A.from('customer_contacts').select('id').eq('organization_id', o.id)).data.length, 0);
     assert.equal((await A.from('customer_tag_links').select('customer_id').eq('organization_id', o.id)).data.length, 0);
     assert.ok((await A.from('customer_tags').select('id').eq('organization_id', o.id)).data.length >= 1, 'etiket adları ofis düzeyinde (kişisel veri yok)');
@@ -456,6 +456,7 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
     assert.equal(ex.data.leads.length, 1);
     // P2-E: talebin devir kaydı (sistem, kişisel veri yok) etkinliklerle birlikte dışa aktarılır
     assert.equal(ex.data.leads[0].activities.filter((x) => x.kind !== 'system').length, 1);
+    assert.equal(ex.data.leads[0].activities.filter((x) => x.kind === 'system').length, 1, 'yalnız bu talebin ilk atama kaydı');
     assert.deepEqual(ex.data.tags, [`Yatırımcı ${RUN}`]);
     assert.ok(rejectedWith(await o.u.b.client.rpc('crm_customer_export', { p_customer: f.cB.id }), 'not_found'), 'danışman (data.export yok)');
     const other = await makeOrg('export-other', { owner: 'owner' });

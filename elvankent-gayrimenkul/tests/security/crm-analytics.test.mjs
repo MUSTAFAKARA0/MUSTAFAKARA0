@@ -22,6 +22,7 @@
  *   AN-13b kapanıştaki sorumlu: güvenilir geçmişte devir sonrası kazanan sorumluya yazılır; anonimleştirilen talep sayılmaz
  *   AN-18  o andaki durum: as_of sonrası kazanma / tamamlanma sayılmaz; dönem sonundan sonra yeniden açılan talep geçmiş dönemin
  *          kapanışından düşmez (tekrar üretilebilir rapor)
+ *   AN-19  küçük örneklem sınırı (4 / 5), gerçek sıfır ile veri yok ayrımı, randevu as_of anına göre
  *   AN-17  aşama atlama, geri taşıma ve yeniden açılan talep huniyi şişirmez (adım oranı ≤ %100)
  */
 import { after, before, describe, test } from 'node:test';
@@ -493,4 +494,38 @@ describe('AN CRM analitik', () => {
       ],
     );
   });
+
+  test('AN-19 küçük örneklem sınırı, sıfır / veri yok, as_of sonrası iptal', async (t) => {
+    if (skip) return t.skip(skip);
+    const r = async (num, den) => (await o.u.owner.client.rpc('_crm_an_ratio', { p_num: num, p_den: den })).data;
+    assert.deepEqual(await r(4, 4), { num: 4, den: 4, rate: null }, 'payda 4 → oran yok');
+    assert.deepEqual(await r(5, 5), { num: 5, den: 5, rate: 1 }, 'payda 5 → oran var');
+    assert.deepEqual(await r(0, 5), { num: 0, den: 5, rate: 0 }, 'gerçek sıfır');
+    assert.deepEqual(await r(0, 0), { num: 0, den: 0, rate: null }, 'veri yok');
+    const st = async (vals) => (await o.u.owner.client.rpc('_crm_an_stat', { p_vals: vals })).data;
+    assert.deepEqual(await st([1, 2, 3, 4]), { n: 4, median: null, p90: null });
+    assert.equal((await st([1, 2, 3, 4, 5])).median, 3);
+    // as_of 11.11 12:00: L10'un ilk randevusu (11.11 10:00 oluşturuldu) var; L11'in randevusu 12.11'de oluşturuldu → henüz yok
+    const d = (await sales(o.u.owner.client, o.id, { from: '2026-11-10', to: '2026-11-11', asOf: '2026-11-11T12:00:00+03:00' })).data;
+    assert.deepEqual(d.cohort.appointment, ratio(1, 2), 'L10 (randevu 11.11 10:00) evet, L11 (randevu 12.11) henüz yok');
+    // as_of 13.11: L11'in tek randevusu iptal edilmiş (iptal zamanı yoksa güncelleme zamanı 12.11)
+    const late = (await sales(o.u.owner.client, o.id, { from: '2026-11-11', to: '2026-11-11', asOf: '2026-11-13T00:00:00+03:00' })).data;
+    assert.deepEqual(late.cohort.appointment, ratio(0, 1), 'L11 tek randevusu iptal edildi');
+    // Sonradan iptal: L4'e 07.11'de randevu, 25.11'de iptal → as_of 20.11'de randevulu, as_of 30.11'de değil
+    const l4 = await psqlSql(`select l.id from public.leads l join public.customers c on c.id = l.customer_id where l.organization_id = '${o.id}' and l.source = 'listing'`);
+    const ap = await psqlSql(`begin; set local session_replication_role = replica;
+      insert into public.appointments (organization_id, customer_id, lead_id, scheduled_at, status, created_at, updated_at, cancelled_at)
+      select l.organization_id, l.customer_id, l.id, '2026-11-28T10:00:00+03', 'cancelled', '2026-11-07T10:00:00+03', '2026-11-25T10:00:00+03', '2026-11-25T10:00:00+03'
+        from public.leads l where l.id = '${l4}' returning id; commit;`);
+    try {
+      const before = (await sales(o.u.owner.client, o.id, { from: '2026-11-06', to: '2026-11-06', asOf: '2026-11-20T12:00:00+03:00' })).data;
+      assert.deepEqual(before.cohort.appointment, ratio(1, 1), 'as_of 20.11: randevu henüz iptal edilmemişti');
+      const after = (await sales(o.u.owner.client, o.id, { from: '2026-11-06', to: '2026-11-06' })).data;
+      assert.deepEqual(after.cohort.appointment, ratio(0, 1), 'as_of 30.11: iptal edilmiş');
+    } finally {
+      const apId = ap.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0];
+      if (apId) await psqlSql(`delete from public.appointments where id = '${apId}'`);
+    }
+  });
 });
+
