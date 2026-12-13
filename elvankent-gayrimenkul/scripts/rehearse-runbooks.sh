@@ -110,5 +110,30 @@ if [ -d "$OPS/org_setup" ]; then
   echo "  tamam: eski surumden yukseltme"
 fi
 
+# --- P2-F: geri donus veri varken DURUR (sessiz veri kaybi yok) ---------------------------------------------------
+# Sentetik satir eklenir; 05 DUR ile durmali ve hicbir seyi kaldirmamali; satir silinir, nesneler yerinde kalir.
+guard_check() { # runbook tablo ekleme_sql silme_kosulu beklenen_DUR_iletisi
+  local rb="$1" tbl="$2" ins="$3" msg="$5"
+  [ -d "$OPS/$rb" ] || return 0
+  echo "== $rb: veri varken geri donus"
+  sql -c "$ins" >/dev/null || fail "$rb: sentetik satir eklenemedi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/$rb/05_rollback.sql" >"$OUT/$rb.guard.out" 2>&1; then
+    fail "$rb/05 veri varken DURMADI"
+  fi
+  grep -q "DUR: $msg" "$OUT/$rb.guard.out" || { cat "$OUT/$rb.guard.out" >&2; fail "$rb/05 beklenen DUR iletisini vermedi ($msg)"; }
+  [ "$(sql -Atc "select to_regclass('public.$tbl') is not null")" = t ] || fail "$rb/05 durdugu halde $tbl kaldirildi"
+  sql -c "delete from public.$tbl where $4" >/dev/null
+  echo "  tamam: DUR, $tbl yerinde"
+}
+guard_check feature_matrix org_feature_grants \
+  "insert into public.org_feature_grants (organization_id, feature_key, enabled, reason) select id, (select key from public.feature_catalog limit 1), true, 'p2f-prova' from public.organizations limit 1" \
+  "reason = 'p2f-prova'" "ofise özel paket hakkı"
+guard_check subscription_entitlements subscription_payment_events \
+  "insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status) select id, 'prova', 'p2f-prova', 'pending' from public.organizations limit 1" \
+  "provider_event_id = 'p2f-prova'" "ödeme olayı"
+guard_check tasks_today tasks \
+  "insert into public.tasks (organization_id, title) select id, 'p2f-prova' from public.organizations limit 1" \
+  "title = 'p2f-prova'" "görev kaydı var"
+
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
 echo "TAMAM: $ran runbook denendi; hepsi yeniden uygulanmis durumda"

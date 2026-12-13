@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { avoidIstanbulMidnight } from '../support/day-window.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -111,6 +112,8 @@ before(async () => {
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single())
     .data;
   await settings({ enforce_feature_matrix: true, restricted_edit_lock: false, enforce_subscription_policy: false });
+  // P2-F: gece yarısına 5 dk'dan az kaldıysa gün dönmesi beklenir (bugün / dün / yarın aynı günden hesaplanır)
+  await avoidIstanbulMidnight(300_000);
   today = await localDay(new Date().toISOString());
 });
 

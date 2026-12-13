@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { avoidIstanbulMidnight } from '../support/day-window.mjs';
 
 /**
  * P2-C1 · Bugün ekranı, görevler ve uygulama içi bildirimler (supabase/pending/20261229000001_tasks_today.sql).
@@ -74,7 +75,10 @@ async function insert(table: string, row: Record<string, unknown>, key: string) 
   S.ids[key] = (r.data as { id: string }).id;
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, testInfo) => {
+  // P2-F: kurulum ve doğrulama aynı İstanbul gününde kalsın (gece yarısına 2 dk'dan az kaldıysa gün dönmesi beklenir)
+  testInfo.setTimeout(testInfo.timeout + 180_000);
+  await avoidIstanbulMidnight();
   const probe = await service!.from('tasks').select('id').limit(1);
   S.available = !probe.error;
   if (!S.available) return;

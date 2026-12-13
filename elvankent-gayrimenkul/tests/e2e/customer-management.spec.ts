@@ -183,6 +183,10 @@ test('CMU-03 kişisel veri: indirme ve anonimleştirme', async ({ page }) => {
   const json = await download.json();
   expect(json.format).toBe('karays.customer.v1');
   expect(json.customer.full_name).toBe('Deneme Havuz Müşteri');
+  // P2-F (KVKK kapsamı): P2-D / P2-C1 bölümleri ve pazarlama izni alanı dışa aktarımda (bekleyen dosyalar uygulanmış şema)
+  expect(Array.isArray(json.search_criteria)).toBe(true);
+  expect(Array.isArray(json.tasks)).toBe(true);
+  expect(json).toHaveProperty('marketing_consent_at');
   await page.getByRole('button', { name: /Anonimleştir \(KVKK\)/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Anonimleştir' }).click();
   await expect(page.getByText(/anonimleştirildi/).first()).toBeVisible();

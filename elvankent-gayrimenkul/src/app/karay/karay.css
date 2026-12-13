@@ -567,9 +567,13 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 
 /* ---------------------------------------------------------------- 12. Tema vitrini (gerçek tema motoru) */
 /* Yer tutucu gerçek vitrin yüksekliğine yakındır: tembel yükleme düzeni kaydırmaz, bağlantıyla atlama doğru yere iner */
-.ky-theme-slot { min-height: 76.5rem; }
-@media (min-width: 640px) { .ky-theme-slot { min-height: 64rem; } }
-@media (min-width: 1024px) { .ky-theme-slot { min-height: 58rem; } }
+/* KARAY-29 (P2-F): yer tutucu artık içerikten KISA olamaz. Önceki değerler içerikten 7–93 px kısaydı (1280 px: 928 → 944);
+   vitrin yüklenince altındaki "tanıtım" bölümü kayıyordu (CLS 0,0125; CI'da yazı tipi ölçüsüyle 0,098'e çıkabildi). Ölçüm
+   (13.12.2026): 320 px 1231, 390 px 1291, 430 px 1314, 639 px 1317; 640–1023 px 1032; ≥ 1024 px 944–948. min-height
+   yüklemeden sonra da geçerlidir: içerik kısa kalırsa boşluk kalır, kayma olmaz. KARAY-29b her aralıkta denetler. */
+.ky-theme-slot { min-height: min(calc(1060px + 62vw), 1330px); }
+@media (min-width: 640px) { .ky-theme-slot { min-height: 66rem; } }
+@media (min-width: 1024px) { .ky-theme-slot { min-height: 61rem; } }
 .ky-theme { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .ky-theme > * { min-width: 0; }
 .ky-chips-row { display: flex; gap: 0.5rem; margin-inline: calc(var(--ky-gutter) * -1); padding: 0.25rem var(--ky-gutter) 0.5rem; overflow-x: auto; scroll-padding-inline: var(--ky-gutter); scroll-snap-type: x proximity; scrollbar-width: none; }

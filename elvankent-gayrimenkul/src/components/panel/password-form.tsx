@@ -60,7 +60,7 @@ export function PasswordForm({ onDoneHref, onDoneLabel = 'Panele devam et' }: { 
             type="button"
             data-eye
             onClick={() => setShow((v) => !v)}
-            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-muted-foreground hover:text-foreground"
+            className="absolute top-1/2 right-1 inline-flex -translate-y-1/2 items-center justify-center rounded-lg p-2.5 text-muted-foreground hover:text-foreground pointer-coarse:size-11 pointer-coarse:right-0"
             aria-label={show ? 'Şifreyi gizle' : 'Şifreyi göster'}
           >
             {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

@@ -27,7 +27,7 @@ Süreler `platform_settings.paid_grace_days` (7) ve `site_suspend_after_days` (3
 | Bağımlılık | J (tenant_hardening) ve C (media_storage_slots) canlıda olmalı (01 DUR verir). C olmadan kısıtlı ofis Storage'a dosya yükleyebilirdi |
 | Kod sırası | Serbest: uygulama fonksiyon yoksa eski davranışı sürdürür |
 | Mevcut veri | Değişmez; bayrak **kapalı** gelir (davranış aynı) |
-| Geri alma | `05_rollback.sql` (ödeme olayı kayıtları silinir; iş verisi değişmez) |
+| Geri alma | `05_rollback.sql` (ödeme olayı kaydı varsa DURUR; dışa aktarıp `set karay.se_rollback_force = 'evet';` ile geçilir; iş verisi değişmez) |
 
 **Bilinen sınırlar:** Herkese açık medya kovası adresle okunur (askıdaki ofisin daha önce paylaşılmış görsel adresleri açık kalır).
 Blog yazısı, sayfa, bölge sayfası ve yönlendirme kısıtlanmaz (onay listesinde yok). Ziyaretçi sitesi 5 dakikaya kadar önbellekten

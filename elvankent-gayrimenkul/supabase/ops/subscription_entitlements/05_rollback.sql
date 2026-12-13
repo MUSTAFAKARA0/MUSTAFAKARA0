@@ -3,12 +3,24 @@
 --
 -- Kaynak: pending dosyanın "GERİ DÖNÜŞ" başlığı (LR-14 denetler). active_org_ids() önce M/20260926000002 tanımına döner,
 -- sonra tetikleyiciler, fonksiyonlar, ödeme olayları tablosu ve ayar sütunları kaldırılır. Abonelik ve iş verisi DEĞİŞMEZ.
--- Dikkat: ödeme olayları tablosundaki kayıtlar silinir (geri dönüşten önce gerekirse 02 ile birlikte dışa aktarın).
+-- Dikkat: ödeme olayı kaydı varsa betik DURUR (P2-F); dışa aktarıp karay.se_rollback_force = 'evet' ile geçilir.
 --   psql: psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f 05_rollback.sql
 -- =============================================================================
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
+
+do $koruma$
+begin
+  -- P2-F: ödeme olayları sessizce silinmez. Önce dışa aktarın:
+  --   select * from public.subscription_payment_events order by created_at;
+  -- Bilinçli geri dönüşte aynı oturumda: set karay.se_rollback_force = 'evet';
+  if coalesce(current_setting('karay.se_rollback_force', true), '') <> 'evet'
+     and to_regclass('public.subscription_payment_events') is not null and (select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.subscription_payment_events', false, false, '') columns n text path 'n') x limit 1) > 0 then
+    raise exception 'DUR: ödeme olayı (subscription_payment_events) kaydı var — önce dışa aktarın (README)';
+  end if;
+end
+$koruma$;
 
 create or replace function public.active_org_ids()
 returns setof uuid

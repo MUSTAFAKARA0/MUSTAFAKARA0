@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { partIgnore } from './tests/e2e/parts.mjs';
 
 /**
  * Uçtan uca testler. Çalışan bir uygulamaya (varsayılan http://localhost:3000)
@@ -18,6 +19,8 @@ if (process.env.CI && supabaseUrl && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?
 }
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
+// P2-F: CI'da iki parça (tests/e2e/parts.mjs); yerelde E2E_PART tanımsız, bütün testler koşar
+const part = partIgnore();
 // Headless tarayıcı kullanıcı ajanı istatistikte "bot" sayılmasın diye normal Chrome UA kullanılır
 const userAgent =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 E2E';
@@ -45,17 +48,19 @@ export default defineConfig({
     launchOptions: { executablePath },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], userAgent, launchOptions: { executablePath } }, testIgnore: /acceptance\.spec\.ts/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], userAgent, launchOptions: { executablePath } }, testIgnore: [/acceptance\.spec\.ts/, ...part] },
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'], userAgent: `${devices['Pixel 7'].userAgent} E2E`, launchOptions: { executablePath } },
       testMatch: /visitor\.spec\.ts|responsive\.spec\.ts|acceptance\.spec\.ts/,
+      testIgnore: part,
     },
     {
       // iPhone ekran ölçüsü ve dokunmatik davranışı (Chromium ile; gerçek Safari değildir)
       name: 'iphone',
       use: { ...devices['iPhone 13'], browserName: 'chromium', userAgent: `${devices['iPhone 13'].userAgent} E2E`, launchOptions: { executablePath } },
       testMatch: /acceptance\.spec\.ts/,
+      testIgnore: part,
     },
   ],
 });
