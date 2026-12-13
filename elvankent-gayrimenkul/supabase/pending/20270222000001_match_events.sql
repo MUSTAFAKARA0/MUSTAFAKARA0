@@ -21,6 +21,8 @@
 --     süresi dolmuş kriteri canlı saymaz.
 --   * İLK KURULUMDA geriye dönük olay ve bildirim YOK (tablolar boş başlar). Mevcut uygun ilanlar P3-1 anlık sorgusuyla
 --     görünür; danışman işaretlediğinde satır o anda açılır (bildirimsiz).
+--   * Kriter ve kriter konumu ERTELENMİŞ tetikleyiciyle commit anında, son hâliyle bir kez değerlendirilir (ara yazımda
+--     "konum belirtilmemiş" sanılıp yanlış olay / bildirim üretilmez). Başlık / not / öncelik değişikliği değerlendirme yapmaz.
 --   * Kısıtlı / askıdaki ofiste ve match.core hakkı olmayan pakette YENİ olay ve bildirim üretilmez (sahip kararı 4);
 --     mevcut satırlar gerçeği yansıtsın diye pasif / yeniden etkin güncellemesi yapılır (kullanıcı yazımı değildir).
 --
@@ -55,6 +57,8 @@
 --   drop table if exists public.match_events;
 --   drop function if exists public._match_refresh_trg();
 --   drop function if exists public._match_customer_trg();
+--   drop function if exists public._match_criteria_trg();
+--   drop function if exists public._match_refresh_safe(uuid, uuid[], uuid[]);
 --   drop function if exists public._match_refresh(uuid, uuid[], uuid[]);
 --   drop function if exists public.crm_match_mark(uuid, uuid, text, integer);
 --   drop function if exists public.crm_match_inbox(text, integer);
@@ -84,6 +88,7 @@ create table if not exists public.match_events (
   constraint match_events_pair unique (criteria_id, property_id)
 );
 create index if not exists match_events_org_idx on public.match_events (organization_id, state, status);
+create index if not exists match_events_recent_idx on public.match_events (organization_id, (coalesce(reappeared_at, first_matched_at)) desc) where state = 'active';
 create index if not exists match_events_property_idx on public.match_events (property_id);
 create index if not exists match_events_status_by_idx on public.match_events (status_by) where status_by is not null;
 
@@ -294,6 +299,10 @@ create policy notifications_read on public.notifications for select to authentic
 -- -----------------------------------------------------------------------------
 -- (4) Olay üretimi (tek amaçlı tanımlayıcı; hiçbir role çalıştırma hakkı yok)
 -- -----------------------------------------------------------------------------
+-- Eşzamanlılık: kurum başına işlem kilidi (pg_advisory_xact_lock). İki işlem aynı kurumda aynı anda ilan ve kriter
+-- değiştirirse ikincisi birincinin commit'ini bekler ve onun değişikliğini görerek değerlendirir (yazma çarpıklığı ve
+-- kilit sırası sorunu yok). Bir deyimde 200'den fazla ilan / kriter değişirse olay üretilmez (sayaç 'P3OVF'); eşleşmeler
+-- anlık sorguda (P3-1) görünmeye devam eder. Kullanıcı başına çağrı başına en çok 20 bildirim (P2-C1 görev kuralıyla aynı).
 create or replace function public._match_refresh(p_org uuid, p_props uuid[], p_crits uuid[])
 returns void
 language plpgsql
@@ -318,6 +327,11 @@ begin
         where me.organization_id = p_org and (me.property_id = any (v_props) or me.criteria_id = any (v_crits))) then
     return;
   end if;
+  if cardinality(v_props) + cardinality(v_crits) > 200 then
+    insert into public.match_refresh_failures (organization_id, sqlstate) values (p_org, 'P3OVF');
+    return;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('karays.match:' || p_org::text, 0));
 
   with cur as materialized (
     select m.criteria_id, m.property_id, m.customer_id, m.price, m.currency
@@ -360,23 +374,49 @@ begin
        and not exists (select 1 from public.match_events me where me.criteria_id = c.criteria_id and me.property_id = c.property_id)
     on conflict (criteria_id, property_id) do nothing
     returning id, criteria_id, property_id
+  ),
+  recipients as (
+    select i.id, i.criteria_id, i.property_id, cu.assigned_to as user_id,
+           row_number() over (partition by cu.assigned_to order by i.property_id, i.criteria_id) as rn
+      from ins i
+      join public.search_criteria sc on sc.id = i.criteria_id
+      join public.customers cu on cu.id = sc.customer_id
+     where cu.assigned_to is not null
+       and cu.assigned_to is distinct from v_actor
+       and exists (select 1 from public.organization_members om
+                    where om.organization_id = p_org and om.user_id = cu.assigned_to and om.status = 'active')
   )
   insert into public.notifications (organization_id, user_id, kind, entity_id, dedupe_key, actor_id)
-  select p_org, cu.assigned_to, 'match_new', i.id, 'match:' || i.criteria_id || ':' || i.property_id, v_actor
-    from ins i
-    join public.search_criteria sc on sc.id = i.criteria_id
-    join public.customers cu on cu.id = sc.customer_id
-   where cu.assigned_to is not null
-     and cu.assigned_to is distinct from v_actor
-     and exists (select 1 from public.organization_members om
-                  where om.organization_id = p_org and om.user_id = cu.assigned_to and om.status = 'active')
+  select p_org, r.user_id, 'match_new', r.id, 'match:' || r.criteria_id || ':' || r.property_id, v_actor
+    from recipients r
+   where r.rn <= 20
   on conflict (user_id, dedupe_key) do nothing;
 end;
 $$;
 revoke all on function public._match_refresh(uuid, uuid[], uuid[]) from public, anon, authenticated, service_role;
 
--- Deyim düzeyi tetikleyici: değişen satırların kimlikleri kurum bazında toplanır; değerlendirme yalnız onlar için yapılır.
--- Hata → kayıt yine başarılı, sayaç artar (sahip kararı).
+-- Hata yalıtımı (sahip kararı): olay üretimi hata verirse kayıt yine başarılı; sayaca yazılamıyorsa o da yutulur.
+-- Not: deyim zaman aşımı / iptal (57014) PL/pgSQL'de yakalanamaz; bunu 200 sınırı ve kurum kilidi önler.
+create or replace function public._match_refresh_safe(p_org uuid, p_props uuid[], p_crits uuid[])
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public._match_refresh(p_org, p_props, p_crits);
+exception when others then
+  begin
+    insert into public.match_refresh_failures (organization_id, sqlstate) values (p_org, left(sqlstate, 5));
+  exception when others then
+    null;
+  end;
+end;
+$$;
+revoke all on function public._match_refresh_safe(uuid, uuid[], uuid[]) from public, anon, authenticated, service_role;
+
+-- İlan ve ilan özelliği: deyim düzeyi (toplu ekleme tek değerlendirme). Yalnız yayındaki / yayından çıkan ilanlar ve eşleşmeye
+-- giren alanlar değişince değerlendirilir.
 create or replace function public._match_refresh_trg()
 returns trigger
 language plpgsql
@@ -384,56 +424,86 @@ security definer
 set search_path = ''
 as $$
 declare
-  a_org uuid[];
-  a_pid uuid[];
-  a_cid uuid[];
   r record;
 begin
   -- Her dal yalnız o tetikleyicide tanımlı geçiş tablosunu kullanır (n_rows / o_rows)
   if tg_table_name = 'properties' and tg_op = 'INSERT' then
-    select array_agg(n.organization_id), array_agg(n.id), array_agg(null::uuid) into a_org, a_pid, a_cid from n_rows n;
+    for r in select n.organization_id as org, array_agg(n.id) as ids from n_rows n
+              where n.status = 'published' and n.deleted_at is null group by n.organization_id loop
+      perform public._match_refresh_safe(r.org, r.ids, null);
+    end loop;
   elsif tg_table_name = 'properties' and tg_op = 'UPDATE' then
-    select array_agg(n.organization_id), array_agg(n.id), array_agg(null::uuid) into a_org, a_pid, a_cid
-      from n_rows n join o_rows o on o.id = n.id
-     where (n.status, n.deleted_at, n.price, n.currency, n.listing_type, n.category, n.property_type_id, n.city_id,
-            n.district_id, n.neighborhood_id, n.gross_m2, n.net_m2, n.room_count, n.living_room_count)
-           is distinct from
-           (o.status, o.deleted_at, o.price, o.currency, o.listing_type, o.category, o.property_type_id, o.city_id,
-            o.district_id, o.neighborhood_id, o.gross_m2, o.net_m2, o.room_count, o.living_room_count);
+    for r in select n.organization_id as org, array_agg(n.id) as ids
+               from n_rows n join o_rows o on o.id = n.id
+              where (n.status = 'published' or o.status = 'published')
+                and (n.status, n.deleted_at, n.price, n.currency, n.listing_type, n.category, n.property_type_id, n.city_id,
+                     n.district_id, n.neighborhood_id, n.gross_m2, n.net_m2, n.room_count, n.living_room_count, n.organization_id)
+                    is distinct from
+                    (o.status, o.deleted_at, o.price, o.currency, o.listing_type, o.category, o.property_type_id, o.city_id,
+                     o.district_id, o.neighborhood_id, o.gross_m2, o.net_m2, o.room_count, o.living_room_count, o.organization_id)
+              group by n.organization_id loop
+      perform public._match_refresh_safe(r.org, r.ids, null);
+    end loop;
+    -- Kurum değiştiren ilan (çok kurumlu üye): eski kurumdaki olaylar da yeniden değerlendirilir (pasife düşer)
+    for r in select o.organization_id as org, array_agg(o.id) as ids
+               from n_rows n join o_rows o on o.id = n.id
+              where n.organization_id <> o.organization_id group by o.organization_id loop
+      perform public._match_refresh_safe(r.org, r.ids, null);
+    end loop;
   elsif tg_table_name = 'property_features' and tg_op = 'INSERT' then
-    select array_agg(p.organization_id), array_agg(p.id), array_agg(null::uuid) into a_org, a_pid, a_cid
-      from public.properties p where p.id in (select x.property_id from n_rows x);
+    for r in select p.organization_id as org, array_agg(p.id) as ids from public.properties p
+              where p.id in (select x.property_id from n_rows x) and p.status = 'published' group by p.organization_id loop
+      perform public._match_refresh_safe(r.org, r.ids, null);
+    end loop;
   elsif tg_table_name = 'property_features' and tg_op = 'DELETE' then
-    select array_agg(p.organization_id), array_agg(p.id), array_agg(null::uuid) into a_org, a_pid, a_cid
-      from public.properties p where p.id in (select x.property_id from o_rows x);
-  elsif tg_table_name = 'search_criteria' then
-    select array_agg(n.organization_id), array_agg(null::uuid), array_agg(n.id) into a_org, a_pid, a_cid from n_rows n;
-  elsif tg_table_name = 'search_criteria_locations' and tg_op = 'INSERT' then
-    select array_agg(c.organization_id), array_agg(null::uuid), array_agg(c.id) into a_org, a_pid, a_cid
-      from public.search_criteria c where c.id in (select x.criteria_id from n_rows x);
-  elsif tg_table_name = 'search_criteria_locations' and tg_op = 'DELETE' then
-    select array_agg(c.organization_id), array_agg(null::uuid), array_agg(c.id) into a_org, a_pid, a_cid
-      from public.search_criteria c where c.id in (select x.criteria_id from o_rows x);
+    for r in select p.organization_id as org, array_agg(p.id) as ids from public.properties p
+              where p.id in (select x.property_id from o_rows x) and p.status = 'published' group by p.organization_id loop
+      perform public._match_refresh_safe(r.org, r.ids, null);
+    end loop;
   end if;
-  if a_org is null then
-    return null;
-  end if;
-  for r in
-    select u.org, array_agg(distinct u.pid) filter (where u.pid is not null) as props,
-           array_agg(distinct u.cid) filter (where u.cid is not null) as crits
-      from unnest(a_org, a_pid, a_cid) as u (org, pid, cid)
-     group by u.org
-  loop
-    begin
-      perform public._match_refresh(r.org, r.props, r.crits);
-    exception when others then
-      insert into public.match_refresh_failures (organization_id, sqlstate) values (r.org, left(sqlstate, 5));
-    end;
-  end loop;
   return null;
 end;
 $$;
 revoke all on function public._match_refresh_trg() from public, anon, authenticated, service_role;
+
+-- Kriter ve kriter konumu: ERTELENMİŞ (commit anında) satır tetikleyicisi. Kriter kaydı satırı ve konumlarını ayrı deyimlerde
+-- yazar; değerlendirme yazımın SONUNDA, kriterin son hâliyle bir kez yapılır (ara durumda "konum belirtilmemiş" sanılıp
+-- yanlış olay / bildirim üretilmez). Aynı işlemde aynı kriter bir kez değerlendirilir (işlem yerel işaret).
+create or replace function public._match_criteria_trg()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_org uuid;
+  v_done text;
+begin
+  -- Alan erişimi dallarda (tabloya göre NEW / OLD alanları farklı)
+  if tg_table_name = 'search_criteria' then
+    v_id := new.id;
+  elsif tg_op = 'DELETE' then
+    v_id := old.criteria_id;
+  else
+    v_id := new.criteria_id;
+  end if;
+  if v_id is null then
+    return null;
+  end if;
+  v_done := coalesce(current_setting('karays.match_done', true), '');
+  if position(v_id::text in v_done) > 0 then
+    return null;
+  end if;
+  perform set_config('karays.match_done', left(v_done || ',' || v_id::text, 60000), true);
+  select c.organization_id into v_org from public.search_criteria c where c.id = v_id;
+  if v_org is not null then
+    perform public._match_refresh_safe(v_org, null, array[v_id]);
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public._match_criteria_trg() from public, anon, authenticated, service_role;
 
 -- Not: geçiş tablosu adları her tetikleyicide n_rows / o_rows; gövde yalnız tanımlı olanı kullanır (tg_op dalı).
 -- PostgreSQL bir tetikleyicide geçiş tablosuyla tek olaya izin verir: olay başına ayrı tetikleyici.
@@ -450,17 +520,26 @@ drop trigger if exists zz_match_refresh_del on public.property_features;
 create trigger zz_match_refresh_del after delete on public.property_features
   referencing old table as o_rows for each statement execute function public._match_refresh_trg();
 drop trigger if exists zz_match_refresh_ins on public.search_criteria;
-create trigger zz_match_refresh_ins after insert on public.search_criteria
-  referencing new table as n_rows for each statement execute function public._match_refresh_trg();
+create constraint trigger zz_match_refresh_ins after insert on public.search_criteria
+  deferrable initially deferred for each row execute function public._match_criteria_trg();
+-- Yalnız eşleşmeye giren alanlar (başlık, not, öncelik, sürüm değişikliği yeniden değerlendirme yapmaz)
 drop trigger if exists zz_match_refresh_upd on public.search_criteria;
-create trigger zz_match_refresh_upd after update on public.search_criteria
-  referencing old table as o_rows new table as n_rows for each statement execute function public._match_refresh_trg();
+create constraint trigger zz_match_refresh_upd after update on public.search_criteria
+  deferrable initially deferred for each row
+  when ((old.status, old.listing_type, old.category, old.property_type_ids, old.location_any, old.budget_min, old.budget_max,
+         old.budget_any, old.currency, old.m2_min, old.m2_max, old.m2_any, old.room_counts, old.required_feature_ids,
+         old.preferred_feature_ids, old.valid_until, old.customer_id)
+        is distinct from
+        (new.status, new.listing_type, new.category, new.property_type_ids, new.location_any, new.budget_min, new.budget_max,
+         new.budget_any, new.currency, new.m2_min, new.m2_max, new.m2_any, new.room_counts, new.required_feature_ids,
+         new.preferred_feature_ids, new.valid_until, new.customer_id))
+  execute function public._match_criteria_trg();
 drop trigger if exists zz_match_refresh_ins on public.search_criteria_locations;
-create trigger zz_match_refresh_ins after insert on public.search_criteria_locations
-  referencing new table as n_rows for each statement execute function public._match_refresh_trg();
+create constraint trigger zz_match_refresh_ins after insert on public.search_criteria_locations
+  deferrable initially deferred for each row execute function public._match_criteria_trg();
 drop trigger if exists zz_match_refresh_del on public.search_criteria_locations;
-create trigger zz_match_refresh_del after delete on public.search_criteria_locations
-  referencing old table as o_rows for each statement execute function public._match_refresh_trg();
+create constraint trigger zz_match_refresh_del after delete on public.search_criteria_locations
+  deferrable initially deferred for each row execute function public._match_criteria_trg();
 
 -- Müşteri: silme / anonimleştirme / birleştirme → kriterleri yeniden değerlendirilir (pasife düşer).
 -- Sorumlu değişince eski sorumlunun OKUNMAMIŞ eşleşme bildirimleri silinir (bağlantı üzerinden erişim de RLS ile kalkar).
@@ -483,11 +562,7 @@ begin
   if (new.deleted_at, new.anonymized_at, new.merged_into) is distinct from (old.deleted_at, old.anonymized_at, old.merged_into) then
     select array_agg(c.id) into v_crits from public.search_criteria c where c.customer_id = new.id;
     if v_crits is not null then
-      begin
-        perform public._match_refresh(new.organization_id, null, v_crits);
-      exception when others then
-        insert into public.match_refresh_failures (organization_id, sqlstate) values (new.organization_id, left(sqlstate, 5));
-      end;
+      perform public._match_refresh_safe(new.organization_id, null, v_crits);
     end if;
   end if;
   return null;
@@ -588,37 +663,40 @@ stable
 security invoker
 set search_path = ''
 as $$
-  with base as (
-    select me.*, c.customer_id, cu.full_name as customer_name, cu.assigned_to as customer_assigned_to,
-           p.reference_no, p.title as property_title, p.price, p.currency::text as currency,
+  -- Sayımlar tek taramada (süzgeçli toplam); liste ayrı sorguda önce süzülür ve sınırlanır, ilan / müşteri bilgisi sonra eklenir
+  with base as not materialized (
+    select me.id, me.criteria_id, me.property_id, me.status, me.state, me.status_at, me.version, me.price_at_match,
+           me.currency_at_match, me.first_matched_at, me.reappeared_at, me.stale_at, c.customer_id,
            (me.state = 'active' and c.status = 'active'
               and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
               and p.status = 'published' and p.deleted_at is null) as live
       from public.match_events me
       join public.search_criteria c on c.id = me.criteria_id
-      join public.customers cu on cu.id = c.customer_id
       join public.properties p on p.id = me.property_id
+  ),
+  page as (
+    select b.* from base b
+     where case coalesce(p_tab, 'new') when 'stale' then not b.live else b.live and b.status = coalesce(p_tab, 'new') end
+     order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id
+     limit least(greatest(coalesce(p_limit, 100), 1), 200)
   )
   select jsonb_build_object(
-    'counts', jsonb_build_object(
-      'new', (select count(*) from base b where b.live and b.status = 'new'),
-      'forwarded', (select count(*) from base b where b.live and b.status = 'forwarded'),
-      'dismissed', (select count(*) from base b where b.live and b.status = 'dismissed'),
-      'stale', (select count(*) from base b where not b.live)),
+    'counts', (select jsonb_build_object(
+                 'new', count(*) filter (where b.live and b.status = 'new'),
+                 'forwarded', count(*) filter (where b.live and b.status = 'forwarded'),
+                 'dismissed', count(*) filter (where b.live and b.status = 'dismissed'),
+                 'stale', count(*) filter (where not b.live)) from base b),
     'items', coalesce((
       select jsonb_agg(jsonb_build_object(
-               'id', b.id, 'criteria_id', b.criteria_id, 'property_id', b.property_id, 'customer_id', b.customer_id,
-               'customer_name', b.customer_name, 'reference_no', b.reference_no, 'property_title', b.property_title,
-               'price', b.price, 'currency', b.currency, 'price_at_match', b.price_at_match, 'currency_at_match', b.currency_at_match,
-               'state', b.state, 'live', b.live, 'status', b.status, 'status_at', b.status_at, 'version', b.version,
-               'first_matched_at', b.first_matched_at, 'reappeared_at', b.reappeared_at, 'stale_at', b.stale_at)
-             order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id)
-        from (select * from base b
-               where case coalesce(p_tab, 'new')
-                       when 'stale' then not b.live
-                       else b.live and b.status = coalesce(p_tab, 'new') end
-               order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id
-               limit least(greatest(coalesce(p_limit, 100), 1), 200)) b), '[]'::jsonb));
+               'id', g.id, 'criteria_id', g.criteria_id, 'property_id', g.property_id, 'customer_id', g.customer_id,
+               'customer_name', cu.full_name, 'reference_no', p.reference_no, 'property_title', p.title,
+               'price', p.price, 'currency', p.currency::text, 'price_at_match', g.price_at_match, 'currency_at_match', g.currency_at_match,
+               'state', g.state, 'live', g.live, 'status', g.status, 'status_at', g.status_at, 'version', g.version,
+               'first_matched_at', g.first_matched_at, 'reappeared_at', g.reappeared_at, 'stale_at', g.stale_at)
+             order by coalesce(g.reappeared_at, g.first_matched_at) desc, g.id)
+        from page g
+        join public.customers cu on cu.id = g.customer_id
+        join public.properties p on p.id = g.property_id), '[]'::jsonb));
 $$;
 revoke all on function public.crm_match_inbox(text, integer) from public, anon;
 grant execute on function public.crm_match_inbox(text, integer) to authenticated;

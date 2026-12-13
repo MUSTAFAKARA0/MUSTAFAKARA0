@@ -16,6 +16,9 @@
  *   ME-09  işaret sürümü: eski ekran conflict; "ilgisiz" fiyat değişince de kalıcı
  *   ME-10  hata yalıtımı: olay üretimi hata verse de ilan kaydı başarılı, sayaç artar
  *   ME-11  toplu ekleme: tek deyimde 40 ilan → olaylar doğru, süre raporlanır
+ *   ME-12  kriter kaydı (RPC): konumlar yazılmadan değerlendirme yok → yanlış olay / bildirim yok
+ *   ME-13  tek deyimde 200 üstü değişiklik: olay üretilmez (sayaç), kayıt başarılı, anlık sorgu sürer
+ *   ME-14  eşzamanlı ilan + kriter değişikliği: kurum kilidiyle olay kaybolmaz
  *   MS-07  own: danışman yalnız kendi müşterisinin olaylarını görür / işaretler; sahip hepsini
  *   MS-08  ofisler arası ve ziyaretçi
  *   MS-09  Başlangıç: olay üretilmez, okuma ve işaret reddedilir
@@ -147,8 +150,13 @@ before(async () => {
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single())
     .data;
   await settings({ enforce_feature_matrix: true, restricted_edit_lock: false, enforce_subscription_policy: false });
-  const t = (await psqlSql(`select d.city_id, d.id from public.districts d order by d.id limit 1`)).split('|').map(Number);
-  tax = { city: t[0], d1: t[1] };
+  const t = (
+    await psqlSql(`select d1.city_id, d1.id, d2.id from public.districts d1 join public.districts d2 on d2.city_id = d1.city_id and d2.id <> d1.id
+                    order by d1.id, d2.id limit 1`)
+  )
+    .split('|')
+    .map(Number);
+  tax = { city: t[0], d1: t[1], d2: t[2] };
   O = await makeOrg('main', { owner: 'owner', a: 'agent', b: 'agent' });
   CU.a = randomUUID();
   CU.b = randomUUID();
@@ -272,13 +280,17 @@ describe('ME eşleşme olayları', () => {
     await psqlSql(`update public.search_criteria set budget_max = 3200000 where id = '${C.KB}'`);
     assert.equal((await ev(C.KB, P.PN)).state, 'active');
     // Süre doldu: kural eşleştirmez → pasif; kutu canlı saymaz; yeni bildirim yok
-    // Geçmiş tarih panelden girilemez (kural); süre dolmuş durum tetikleyiciler kapalıyken kurulur, sonraki değişiklik değerlendirir
+    // Süre dolması zamana bağlıdır (değişiklik olmadan gerçekleşir): geçmiş tarih panelden girilemediği için tetikleyiciler
+    // kapalıyken kurulur. Olay satırı değişmez ama kutu ve Bugün sayısı süresi dolan kriteri CANLI saymaz; bildirim üretilmez.
+    // Eşleşmeyle ilgisiz alan (öncelik) değişikliği de yeniden değerlendirme yapmaz.
     await psqlSql(`begin; set local session_replication_role = replica;
                    update public.search_criteria set valid_until = (now() at time zone 'Europe/Istanbul')::date - 1 where id = '${C.KB}'; commit;
                    update public.search_criteria set priority = 'high' where id = '${C.KB}';`);
-    assert.equal((await ev(C.KB, P.PN)).state, 'stale');
-    assert.equal((await inbox(O.u.b.client)).data.counts.new, 0);
-    await psqlSql(`update public.search_criteria set valid_until = null, priority = 'normal' where id = '${C.KB}'`);
+    assert.equal((await inbox(O.u.b.client)).data.counts.new, 0, 'süresi dolan kriter canlı sayılmaz');
+    assert.equal((await O.u.b.client.rpc('crm_match_new_count')).data, 0);
+    assert.ok((await inbox(O.u.b.client, 'stale')).data.items.some((i) => i.criteria_id === C.KB), 'pasif sekmesinde');
+    await psqlSql(`begin; set local session_replication_role = replica;
+                   update public.search_criteria set valid_until = null, priority = 'normal' where id = '${C.KB}'; commit;`);
     assert.equal((await ev(C.KB, P.PN)).state, 'active');
     // Kriter DEĞİŞİKLİĞİ kriteri bütün ilanlara karşı yeniden değerlendirir: kurulumdan önce var olan PA ile çifti artık
     // yeni bir olaydır (yalnız ilk kurulum geriye dönük olay üretmez). Değişikliği yapan sorumlunun kendisi olsaydı
@@ -295,7 +307,7 @@ describe('ME eşleşme olayları', () => {
       insert into public.customers (id, organization_id, full_name, phone, assigned_to) values ('${cu}', '${O.id}', 'Olay Anonim', '0555 888 44 ${RUN.slice(0, 2)}', '${O.u.a.id}');
       ${critSql(O.id, 'KX', cu, { bmax: 3200000 })}
       commit;
-      update public.search_criteria set notes = 'tetikle' where id = '${C.KX}';`);
+      update public.search_criteria set budget_max = 3200001 where id = '${C.KX}';`);
     assert.equal((await ev(C.KX, P.PN)).state, 'active');
     await psqlSql(`update public.customers set anonymized_at = now(), full_name = 'Anonim' where id = '${cu}'`);
     assert.equal((await ev(C.KX, P.PN)).state, 'stale');
@@ -349,9 +361,66 @@ describe('ME eşleşme olayları', () => {
     const ms = Date.now() - t0;
     const rows = JSON.parse(await events(`and e.property_id in (${Array.from({ length: 40 }, (_, i) => `'${P[`PB${i}`]}'`).join(',')})`));
     // 20 ilan 3,0 M (KA, KB, KU ile kesin; KX müşterisi anonim) → 60 olay; 5,0 M olanlar hiçbirine uymaz
-    assert.equal(rows.length, 60);
+    const fails = await psqlSql(`select string_agg(sqlstate, ',') from public.match_refresh_failures where organization_id = '${O.id}'`);
+    assert.equal(rows.length, 60, `olay sayısı (hata sayacı: ${fails || 'yok'})`);
     assert.equal((await notifCount(O.u.a.id, `and created_at > now() - interval '5 minutes'`)) >= 20, true);
     t.diagnostic(`toplu 40 ilan: ${ms} ms (psql dahil)`);
+  });
+
+  test('ME-12 kriter kaydı (RPC): konumlar yazılmadan değerlendirme yapılmaz; yanlış olay / bildirim yok', async (t) => {
+    if (skip) return t.skip(skip);
+    // Sahip b'nin müşterisine kriter açar: yalnız İLÇE 2 (PN ilçe 1'de) → PN ile eşleşmemeli. Kayıt satırı konumlardan önce
+    // yazılır; ertelenmiş değerlendirme olmasaydı ara durumda "konum belirtilmemiş" sanılıp olay ve b'ye bildirim üretilirdi.
+    const before = await notifCount(O.u.b.id);
+    const save = (locs) =>
+      O.u.owner.client.rpc('crm_save_criteria', {
+        p_id: null,
+        p_customer: CU.b,
+        p_lead: null,
+        p_version: null,
+        p_request: randomUUID(),
+        p_data: { listing_type: 'sale', category: 'konut', budget_max: 3200000, currency: 'TRY', locations: locs },
+      });
+    const r = await save([{ city_id: tax.city, district_id: tax.d2, neighborhood_id: null }]);
+    assert.ifError(r.error);
+    const id = r.data.id;
+    assert.equal(Number(await psqlSql(`select count(*) from public.match_events where criteria_id = '${id}'`)), 0, 'ilçe 2: olay yok');
+    assert.equal(await notifCount(O.u.b.id), before, 'yanlış bildirim yok');
+    // Aynı kayıt ilçe 1 ile: PN ve diğer uygun ilanlar için olay + b'ye bildirim (b'nin müşterisi, değişikliği sahip yaptı)
+    const r2 = await save([{ city_id: tax.city, district_id: tax.d1, neighborhood_id: null }]);
+    assert.ifError(r2.error);
+    assert.ok(Number(await psqlSql(`select count(*) from public.match_events where criteria_id = '${r2.data.id}'`)) > 0, 'ilçe 1: olay var');
+    assert.ok((await notifCount(O.u.b.id)) > before);
+  });
+
+  test('ME-13 tek deyimde 200 üstü değişiklik: olay üretilmez, sayaç P3OVF, kayıt başarılı', async (t) => {
+    if (skip) return t.skip(skip);
+    const vals = Array.from({ length: 201 }, (_, i) => propValues(O.id, `PO${i}`, { price: 3000000 })).join(',\n');
+    await psqlSql(`insert into public.properties ${PROP_COLS} values ${vals};`);
+    assert.equal(Number(await psqlSql(`select count(*) from public.properties where id = '${P.PO200}'`)), 1, 'kayıt başarılı');
+    assert.equal(Number(await psqlSql(`select count(*) from public.match_events where property_id = '${P.PO0}'`)), 0);
+    assert.equal(Number(await psqlSql(`select count(*) from public.match_refresh_failures where organization_id = '${O.id}' and sqlstate = 'P3OVF'`)), 1);
+    // Anlık sorgu yine gösterir (P3-1)
+    const live = await O.u.owner.client.rpc('crm_match_for_property', { p_property: P.PO0, p_include_near: false });
+    assert.ok(live.data.exact_count > 0);
+  });
+
+  test('ME-14 eşzamanlı ilan ve kriter değişikliği: olay kaybolmaz (kurum kilidi)', async (t) => {
+    if (skip) return t.skip(skip);
+    // Ayrı ayrı uymayan, ikisi birlikte uyan iki değişiklik iki oturumda aynı anda: ilan TRY→USD, kriter TRY 1 M → USD 3 M
+    const cu = randomUUID();
+    await psqlSql(`begin; set local session_replication_role = replica;
+      insert into public.customers (id, organization_id, full_name, phone, assigned_to) values ('${cu}', '${O.id}', 'Olay Eşzamanlı', '0555 888 66 ${RUN.slice(0, 2)}', '${O.u.a.id}');
+      ${critSql(O.id, 'KZ', cu, { bmax: 1000000 })}
+      ${propSql(O.id, 'PZ', { price: 2500000 })}
+      commit;`);
+    const t1 = psqlSql(`begin; update public.properties set currency = 'USD' where id = '${P.PZ}'; select pg_sleep(1.5); commit;`);
+    await new Promise((r) => setTimeout(r, 400));
+    const t2 = psqlSql(`begin; update public.search_criteria set currency = 'USD', budget_max = 3000000 where id = '${C.KZ}'; commit;`);
+    await Promise.all([t1, t2]);
+    const row = await ev(C.KZ, P.PZ);
+    assert.ok(row, 'çift için olay var');
+    assert.equal(row.state, 'active');
   });
 });
 
@@ -359,9 +428,10 @@ describe('MS eşleşme olayı güvenliği', () => {
   test('MS-07 own: danışman yalnız kendi müşterisi; sahip hepsini', async (t) => {
     if (skip) return t.skip(skip);
     const a = (await inbox(O.u.a.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
-    assert.ok(a.length > 0 && a.every((k) => k === 'KA'), `a: ${a}`);
+    assert.ok(a.length > 0 && a.every((k) => k === 'KA' || k === 'KZ'), `a yalnız kendi müşterileri: ${a}`);
     const b = (await inbox(O.u.b.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
-    assert.ok(b.every((k) => k === 'KB'));
+    // b: KB ve ME-12'de sahibin b'nin müşterisine açtığı kriter; başkalarının müşterileri (KA, KU, KX, KZ) yok
+    assert.ok(b.includes('KB') && !b.some((k) => ['KA', 'KU', 'KX', 'KZ'].includes(k)), `b: ${b}`);
     const own = (await inbox(O.u.owner.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
     assert.ok(own.includes('KU') && own.includes('KA') && own.includes('KB'));
     const pn = await ev(C.KA, P.PN);

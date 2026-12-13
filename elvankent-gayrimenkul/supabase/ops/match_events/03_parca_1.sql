@@ -1,4 +1,4 @@
--- P3-2 03 · PARÇA 1/5 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
+-- P3-2 03 · PARÇA 1/6 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
@@ -38,6 +38,7 @@ create table if not exists public.match_events (
   constraint match_events_pair unique (criteria_id, property_id)
 );
 create index if not exists match_events_org_idx on public.match_events (organization_id, state, status);
+create index if not exists match_events_recent_idx on public.match_events (organization_id, (coalesce(reappeared_at, first_matched_at)) desc) where state = 'active';
 create index if not exists match_events_property_idx on public.match_events (property_id);
 create index if not exists match_events_status_by_idx on public.match_events (status_by) where status_by is not null;
 
@@ -97,4 +98,4 @@ grant execute on function public.crm_match_org_ids(boolean) to authenticated;
 
 
 commit;
-select 'PARÇA 1/5 TAMAM' as durum;
+select 'PARÇA 1/6 TAMAM' as durum;

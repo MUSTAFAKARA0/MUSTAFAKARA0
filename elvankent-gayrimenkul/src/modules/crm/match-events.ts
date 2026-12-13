@@ -33,6 +33,10 @@ export interface MatchEventItem {
 export interface MatchInbox {
   available: boolean;
   locked: boolean;
+  /** Askıdaki abonelik: eşleştirme kapalı (boş liste "eşleşme yok" diye gösterilmez) */
+  suspended: boolean;
+  /** Sekmedeki kayıt sayısı gösterilen satırdan fazlaysa (en çok 100 satır) */
+  truncated: boolean;
   counts: Record<MatchTab, number>;
   items: MatchEventItem[];
 }
@@ -40,22 +44,31 @@ export interface MatchInbox {
 const LEGACY = new Set(['PGRST202', '42883']);
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 const zero: Record<MatchTab, number> = { new: 0, forwarded: 0, dismissed: 0, stale: 0 };
+const LIMIT = 100;
 
 export const isMatchTab = (v: unknown): v is MatchTab => typeof v === 'string' && (MATCH_TABS as string[]).includes(v);
 
 export async function getMatchInbox(ctx: OrgContext, tab: MatchTab): Promise<MatchInbox> {
-  if (!ctx.hasFeature('match.core')) return { available: true, locked: true, counts: zero, items: [] };
-  const { data, error } = await ctx.supabase.rpc('crm_match_inbox', { p_tab: tab, p_limit: 100 });
+  const base = { available: true, locked: false, suspended: false, truncated: false, counts: zero, items: [] as MatchEventItem[] };
+  if (!ctx.hasFeature('match.core')) return { ...base, locked: true };
+  const [inbox, ent] = await Promise.all([
+    ctx.supabase.rpc('crm_match_inbox', { p_tab: tab, p_limit: LIMIT }),
+    ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id }),
+  ]);
+  const { data, error } = inbox;
   if (error) {
-    if (LEGACY.has(error.code ?? '')) return { available: false, locked: false, counts: zero, items: [] };
+    if (LEGACY.has(error.code ?? '')) return { ...base, available: false };
     throw error;
   }
-  const d = data as { counts: Record<MatchTab, number>; items: Record<string, unknown>[] };
+  if (!ent.error && ent.data?.[0]?.phase === 'suspended') return { ...base, suspended: true };
+  const d = (data ?? {}) as { counts?: Partial<Record<MatchTab, number>>; items?: Record<string, unknown>[] };
+  const counts = { ...zero, ...(d.counts ?? {}) };
+  const rows = d.items ?? [];
   return {
-    available: true,
-    locked: false,
-    counts: { ...zero, ...d.counts },
-    items: d.items.map((r) => ({
+    ...base,
+    counts,
+    truncated: counts[tab] > rows.length,
+    items: rows.map((r) => ({
       id: String(r.id),
       criteriaId: String(r.criteria_id),
       propertyId: String(r.property_id),
@@ -81,7 +94,11 @@ export async function getMatchInbox(ctx: OrgContext, tab: MatchTab): Promise<Mat
 export async function getMatchNewCount(ctx: OrgContext): Promise<number | null> {
   if (!ctx.hasFeature('match.core')) return null;
   const { data, error } = await ctx.supabase.rpc('crm_match_new_count');
-  if (error) return null;
+  if (error) {
+    // Eski şema: kart gösterilmez. Başka hata: kart yine gizlenir ama iz bırakılır (kişisel veri yok)
+    if (!LEGACY.has(error.code ?? '')) console.warn(JSON.stringify({ event: 'match_new_count_failed', code: error.code ?? null }));
+    return null;
+  }
   return Number(data ?? 0);
 }
 
@@ -92,6 +109,10 @@ export async function getMatchMarks(
 ): Promise<Map<string, { status: MatchEventItem['status']; version: number }> | null> {
   if (!ctx.hasFeature('match.core') || criteriaIds.length === 0) return null;
   const { data, error } = await ctx.supabase.from('match_events').select('criteria_id, property_id, status, version').in('criteria_id', criteriaIds);
-  if (error) return null; // tablo yok (eski şema): düğmeler gösterilmez
+  if (error) {
+    // Tablo yok (eski şema, 42P01): düğmeler gösterilmez. Başka hata: düğmeler yine gizlenir, iz bırakılır
+    if (error.code !== '42P01' && error.code !== 'PGRST205') console.warn(JSON.stringify({ event: 'match_marks_failed', code: error.code ?? null }));
+    return null;
+  }
   return new Map((data ?? []).map((r) => [`${r.criteria_id}:${r.property_id}`, { status: r.status as MatchEventItem['status'], version: r.version }]));
 }

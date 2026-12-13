@@ -1,87 +1,119 @@
--- P3-2 03 · PARÇA 5/5 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
+-- P3-2 03 · PARÇA 5/6 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-do $sira$ begin if not exists (select 1 from pg_proc where proname = 'crm_match_mark' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 4 çalıştırılmalı'; end if; end $sira$;
--- -----------------------------------------------------------------------------
--- (6) Okuma: eşleşme kutusu ve Bugün sayısı (çağıranın yetkisiyle — RLS)
--- -----------------------------------------------------------------------------
--- p_tab: new | forwarded | dismissed | stale. "Canlı" = olay etkin VE kriter şu an etkin ve süresi dolmamış VE ilan yayında.
--- Pasif sekmesi canlı olmayan her şeyi gösterir. Müşteri adı yalnız çağıranın görebildiği müşteri için döner.
-create or replace function public.crm_match_inbox(p_tab text default 'new', p_limit integer default 100)
-returns jsonb
-language sql
-stable
-security invoker
+do $sira$ begin if not exists (select 1 from pg_proc where proname = '_match_criteria_trg' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 4 çalıştırılmalı'; end if; end $sira$;
+-- Müşteri: silme / anonimleştirme / birleştirme → kriterleri yeniden değerlendirilir (pasife düşer).
+-- Sorumlu değişince eski sorumlunun OKUNMAMIŞ eşleşme bildirimleri silinir (bağlantı üzerinden erişim de RLS ile kalkar).
+create or replace function public._match_customer_trg()
+returns trigger
+language plpgsql
+security definer
 set search_path = ''
 as $$
-  with base as (
-    select me.*, c.customer_id, cu.full_name as customer_name, cu.assigned_to as customer_assigned_to,
-           p.reference_no, p.title as property_title, p.price, p.currency::text as currency,
-           (me.state = 'active' and c.status = 'active'
-              and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
-              and p.status = 'published' and p.deleted_at is null) as live
-      from public.match_events me
-      join public.search_criteria c on c.id = me.criteria_id
-      join public.customers cu on cu.id = c.customer_id
-      join public.properties p on p.id = me.property_id
-  )
-  select jsonb_build_object(
-    'counts', jsonb_build_object(
-      'new', (select count(*) from base b where b.live and b.status = 'new'),
-      'forwarded', (select count(*) from base b where b.live and b.status = 'forwarded'),
-      'dismissed', (select count(*) from base b where b.live and b.status = 'dismissed'),
-      'stale', (select count(*) from base b where not b.live)),
-    'items', coalesce((
-      select jsonb_agg(jsonb_build_object(
-               'id', b.id, 'criteria_id', b.criteria_id, 'property_id', b.property_id, 'customer_id', b.customer_id,
-               'customer_name', b.customer_name, 'reference_no', b.reference_no, 'property_title', b.property_title,
-               'price', b.price, 'currency', b.currency, 'price_at_match', b.price_at_match, 'currency_at_match', b.currency_at_match,
-               'state', b.state, 'live', b.live, 'status', b.status, 'status_at', b.status_at, 'version', b.version,
-               'first_matched_at', b.first_matched_at, 'reappeared_at', b.reappeared_at, 'stale_at', b.stale_at)
-             order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id)
-        from (select * from base b
-               where case coalesce(p_tab, 'new')
-                       when 'stale' then not b.live
-                       else b.live and b.status = coalesce(p_tab, 'new') end
-               order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id
-               limit least(greatest(coalesce(p_limit, 100), 1), 200)) b), '[]'::jsonb));
-$$;
-revoke all on function public.crm_match_inbox(text, integer) from public, anon;
-grant execute on function public.crm_match_inbox(text, integer) to authenticated;
-
--- Bugün kartı: çağıranın göreceği canlı "yeni" eşleşme sayısı (danışman: kendi müşterileri; own_pool / all kurallarıyla)
-create or replace function public.crm_match_new_count()
-returns integer
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select count(*)::int
-    from public.match_events me
-    join public.search_criteria c on c.id = me.criteria_id
-    join public.properties p on p.id = me.property_id
-   where me.state = 'active' and me.status = 'new'
-     and c.status = 'active' and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
-     and p.status = 'published' and p.deleted_at is null;
-$$;
-revoke all on function public.crm_match_new_count() from public, anon;
-grant execute on function public.crm_match_new_count() to authenticated;
-
-notify pgrst, 'reload schema';
-
-
-do $kontrol$
+declare
+  v_crits uuid[];
 begin
-  if not ((select count(*) from pg_class c where c.oid in (to_regclass('public.match_events'), to_regclass('public.match_event_history'), to_regclass('public.match_refresh_failures')) and c.relrowsecurity) = 3 and (select count(*) from pg_trigger t where not t.tgisinternal and t.tgname in ('zz_match_refresh_ins', 'zz_match_refresh_upd', 'zz_match_refresh_del', 'zz_match_customer')) = 9 and ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) is not distinct from '98c357e39f0aaaed105f5b73268952ac' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) is not distinct from '0bd0ca205b0f259e8dcd5d44b28257d7' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_match_mark(uuid,uuid,text,integer)')) is not distinct from 'a0b566de820830957629b1fd18b97c1f' and (select prosecdef from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) and (select proconfig from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) = array['search_path=""']) and (not has_function_privilege('authenticated', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('service_role', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('anon', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and has_function_privilege('authenticated', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and has_function_privilege('authenticated', 'public.crm_match_inbox(text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_inbox(text,integer)', 'execute') and not has_table_privilege('authenticated', 'public.match_events', 'insert') and not has_table_privilege('authenticated', 'public.match_events', 'update') and not has_table_privilege('authenticated', 'public.match_refresh_failures', 'select')) and (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = to_regclass('public.notifications') and c.conname = 'notifications_kind_check') like '%match_new%') then
-    raise exception 'KONTROL: tablolar, tetikleyiciler, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
+  if new.assigned_to is distinct from old.assigned_to and old.assigned_to is not null then
+    delete from public.notifications n
+     where n.user_id = old.assigned_to and n.kind = 'match_new' and n.read_at is null
+       and n.entity_id in (select me.id from public.match_events me
+                             join public.search_criteria c on c.id = me.criteria_id
+                            where c.customer_id = new.id);
   end if;
-end
-$kontrol$;
-commit;
+  if (new.deleted_at, new.anonymized_at, new.merged_into) is distinct from (old.deleted_at, old.anonymized_at, old.merged_into) then
+    select array_agg(c.id) into v_crits from public.search_criteria c where c.customer_id = new.id;
+    if v_crits is not null then
+      perform public._match_refresh_safe(new.organization_id, null, v_crits);
+    end if;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public._match_customer_trg() from public, anon, authenticated, service_role;
+drop trigger if exists zz_match_customer on public.customers;
+create trigger zz_match_customer after update of assigned_to, deleted_at, anonymized_at, merged_into on public.customers
+  for each row execute function public._match_customer_trg();
 
--- Sonuç (Supabase SQL Editor ön analizi yeni tabloyu reddettiği için çalışma anında okunur)
-select coalesce((select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.match_events', false, false, '') columns n text path 'n') x limit 1), 0) as olay_sayisi,
-       (select count(*) from public.properties) as ilan_sayisi;
+-- -----------------------------------------------------------------------------
+-- (5) İşaret: "müşteriye ilettim" (danışman beyanı) / "ilgisiz" / geri al
+-- -----------------------------------------------------------------------------
+create or replace function public.crm_match_mark(p_criteria uuid, p_property uuid, p_status text, p_expected_version integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_org uuid;
+  v_cust uuid;
+  e public.match_events;
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_status is null or p_status not in ('new', 'forwarded', 'dismissed') then
+    raise exception 'invalid_status' using errcode = '22023';
+  end if;
+  select c.organization_id, c.customer_id into v_org, v_cust from public.search_criteria c where c.id = p_criteria;
+  -- Görünmeyen kriter "yok" sayılır (varlığı sızdırılmaz)
+  if v_org is null or not public.crm_customer_visible(v_cust) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if not public.has_org_permission(v_org, 'leads.update') then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_org not in (select public.crm_match_org_ids(false)) then
+    raise exception 'feature_unavailable' using errcode = 'P0001', hint = 'KARAYS Match paketinizde bulunmuyor.';
+  end if;
+  if v_org not in (select public.crm_match_org_ids(true)) then
+    raise exception 'subscription_restricted' using errcode = 'P0001', hint = 'Abonelik kısıtlı: eşleşmeler yalnız okunabilir.';
+  end if;
+  if not exists (select 1 from public.properties p where p.id = p_property and p.organization_id = v_org and p.deleted_at is null) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+
+  select * into e from public.match_events me where me.criteria_id = p_criteria and me.property_id = p_property for update;
+  if e.id is null then
+    -- İlk kurulumda olay satırı olmayan mevcut eşleşme: yalnız ŞU AN kesin eşleşiyorsa açılır (bildirimsiz)
+    if coalesce(p_expected_version, 0) <> 0 then
+      raise exception 'version_conflict' using errcode = '40001';
+    end if;
+    if not exists (select 1 from public._crm_match_pairs(v_org, p_criteria, p_property) m where m.kind = 'exact') then
+      raise exception 'not_matching' using errcode = 'P0001', hint = 'Bu ilan artık kesin eşleşme değil.';
+    end if;
+    insert into public.match_events (organization_id, criteria_id, property_id, status, status_by, status_at, price_at_match, currency_at_match)
+    select v_org, p_criteria, p_property, p_status, v_uid, now(), p.price, p.currency::text
+      from public.properties p where p.id = p_property
+    on conflict (criteria_id, property_id) do nothing
+    returning * into e;
+    if e.id is null then
+      raise exception 'version_conflict' using errcode = '40001';
+    end if;
+  else
+    if p_expected_version is null or p_expected_version <> e.version then
+      raise exception 'version_conflict' using errcode = '40001';
+    end if;
+    if e.status = p_status then
+      return jsonb_build_object('id', e.id, 'status', e.status, 'version', e.version);
+    end if;
+    update public.match_events me
+       set status = p_status, status_by = v_uid, status_at = now(), version = me.version + 1
+     where me.id = e.id
+    returning * into e;
+  end if;
+  insert into public.match_event_history (organization_id, match_event_id, status, actor_id) values (v_org, e.id, p_status, v_uid);
+  -- Bu eşleşmenin okunmamış bildirimi artık iş yapıldığı için okundu sayılır (yalnız çağıranınki)
+  update public.notifications n set read_at = now()
+   where n.user_id = v_uid and n.kind = 'match_new' and n.entity_id = e.id and n.read_at is null;
+  return jsonb_build_object('id', e.id, 'status', e.status, 'version', e.version);
+end;
+$$;
+revoke all on function public.crm_match_mark(uuid, uuid, text, integer) from public, anon;
+grant execute on function public.crm_match_mark(uuid, uuid, text, integer) to authenticated;
+
+
+commit;
+select 'PARÇA 5/6 TAMAM' as durum;

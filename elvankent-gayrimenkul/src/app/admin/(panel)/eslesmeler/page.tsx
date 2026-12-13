@@ -58,15 +58,17 @@ export default async function MatchesPage({ searchParams }: PageProps<'/admin/es
         title="Eşleşmeler"
         description="Müşteri arama kriterleriyle ilanlarınızın kesin eşleşmeleri. Müşteriye otomatik mesaj gönderilmez; ilettiğinizi siz işaretlersiniz."
       />
-      {box.locked || !box.available ? (
+      {box.locked || box.suspended || !box.available ? (
         <Panel>
           <EmptyPanel
             icon={Sparkles}
-            title={box.locked ? 'KARAYS Match paketinizde yok' : 'Eşleşme kutusu henüz kurulmadı'}
+            title={box.locked ? 'KARAYS Match paketinizde yok' : box.suspended ? 'Eşleştirme şu anda kapalı' : 'Eşleşme kutusu henüz kurulmadı'}
             description={
               box.locked
                 ? 'Eşleşme bildirimleri Profesyonel ve Kurumsal paketlerde. Müşterilerinizin arama kriterleri korunur.'
-                : 'İlgili güncelleme uygulandığında yeni eşleşmeler burada görünür. Uygun ilanlar müşterinin Kriterler sekmesinde görünmeye devam eder.'
+                : box.suspended
+                  ? 'Abonelik askıda olduğu için eşleştirme ve eşleşme kutusu kapalı. Aboneliği yenileyince kayıtlarınız olduğu gibi geri gelir.'
+                  : 'İlgili güncelleme uygulandığında yeni eşleşmeler burada görünür. Uygun ilanlar müşterinin Kriterler sekmesinde görünmeye devam eder.'
             }
             action={
               <Button asChild variant="outline">
@@ -112,6 +114,12 @@ export default async function MatchesPage({ searchParams }: PageProps<'/admin/es
                 ))}
               </ul>
             )}
+            {box.truncated && (
+              <p className="mt-3 border-t border-border pt-3 text-[12.5px] text-muted-foreground">
+                En yeni {formatNumber(box.items.length)} eşleşme gösteriliyor ({formatNumber(box.counts[tab])} kayıttan). Eskileri işaretledikçe sıradakiler
+                görünür.
+              </p>
+            )}
           </Panel>
         </>
       )}
@@ -131,6 +139,7 @@ function MatchRow({ m, canWrite }: { m: MatchEventItem; canWrite: boolean }) {
           <span className="truncate text-[13.5px] text-muted-foreground">{m.propertyTitle}</span>
           {m.reappearedAt && m.live && <Badge variant="info">Yeniden uygun</Badge>}
           {!m.live && <Badge variant="neutral">Pasif</Badge>}
+          {!m.live && m.status !== 'new' && <Badge variant={m.status === 'forwarded' ? 'info' : 'neutral'}>{MATCH_TAB_LABELS[m.status]}</Badge>}
         </p>
         <p className="mt-1 text-[13px]">
           <Link href={`/admin/musteriler/${m.customerId}?sekme=kriterler`} className="font-medium hover:underline">
@@ -145,7 +154,14 @@ function MatchRow({ m, canWrite }: { m: MatchEventItem; canWrite: boolean }) {
           </span>
         </p>
       </div>
-      <MatchMarkButtons criteriaId={m.criteriaId} propertyId={m.propertyId} status={m.status} version={m.version} canWrite={canWrite} />
+      <MatchMarkButtons
+        criteriaId={m.criteriaId}
+        propertyId={m.propertyId}
+        status={m.status}
+        version={m.version}
+        canWrite={canWrite}
+        label={`${m.referenceNo} · ${m.customerName}`}
+      />
     </li>
   );
 }

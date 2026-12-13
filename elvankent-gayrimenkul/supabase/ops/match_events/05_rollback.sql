@@ -2,13 +2,25 @@
 -- KARAYS Match olayları — 5/5 GERİ DÖNÜŞ (20270222000001_match_events.sql'i geri alır)
 --
 -- VERİ KORUMASI: eşleşme olayı, işaret geçmişi ya da eşleşme bildirimi VARSA geri dönüş DURUR (kontrolsüz veri kaybı yok).
--- Böyle bir durumda olay üretimini durdurmak için yalnız tetikleyiciler kaldırılabilir (README "yalnız tetikleyiciler").
+-- Böyle bir durumda olay üretimini durdurmak için yalnız tetikleyiciler kaldırılabilir (README "yalnız tetikleyiciler"); veri
+-- varken 05 DURUR ve işlem geri alınır, yani önceki tanımlar (P3-1 kuralı, P2-C1 politikası) da yeni hâlinde kalır.
 -- Boşsa: tetikleyiciler, fonksiyonlar ve tablolar kaldırılır; P3-1 ortak kuralı (_crm_match_pairs), P2-C1 bildirim okuma
 -- politikası ve bildirim türü kısıtı ÖNCEKİ tanımlarıyla birebir geri kurulur.
 -- =============================================================================
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
+
+-- Önce tetikleyiciler (tablo kilidi alınır, yeni olay yazılamaz), SONRA veri denetimi: arada olay kaybolmaz
+drop trigger if exists zz_match_refresh_ins on public.properties;
+drop trigger if exists zz_match_refresh_upd on public.properties;
+drop trigger if exists zz_match_refresh_ins on public.property_features;
+drop trigger if exists zz_match_refresh_del on public.property_features;
+drop trigger if exists zz_match_refresh_ins on public.search_criteria;
+drop trigger if exists zz_match_refresh_upd on public.search_criteria;
+drop trigger if exists zz_match_refresh_ins on public.search_criteria_locations;
+drop trigger if exists zz_match_refresh_del on public.search_criteria_locations;
+drop trigger if exists zz_match_customer on public.customers;
 
 do $koruma$
 begin
@@ -21,15 +33,6 @@ begin
 end
 $koruma$;
 
-drop trigger if exists zz_match_refresh_ins on public.properties;
-drop trigger if exists zz_match_refresh_upd on public.properties;
-drop trigger if exists zz_match_refresh_ins on public.property_features;
-drop trigger if exists zz_match_refresh_del on public.property_features;
-drop trigger if exists zz_match_refresh_ins on public.search_criteria;
-drop trigger if exists zz_match_refresh_upd on public.search_criteria;
-drop trigger if exists zz_match_refresh_ins on public.search_criteria_locations;
-drop trigger if exists zz_match_refresh_del on public.search_criteria_locations;
-drop trigger if exists zz_match_customer on public.customers;
 drop table if exists public.match_refresh_failures;
 drop table if exists public.match_event_history;
 drop table if exists public.match_events;
@@ -46,6 +49,8 @@ create policy notifications_read on public.notifications for select to authentic
 -- Politika artık crm_match_org_ids kullanmıyor: fonksiyonlar kaldırılabilir
 drop function if exists public._match_refresh_trg();
 drop function if exists public._match_customer_trg();
+drop function if exists public._match_criteria_trg();
+drop function if exists public._match_refresh_safe(uuid, uuid[], uuid[]);
 drop function if exists public._match_refresh(uuid, uuid[], uuid[]);
 drop function if exists public.crm_match_mark(uuid, uuid, text, integer);
 drop function if exists public.crm_match_inbox(text, integer);

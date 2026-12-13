@@ -158,12 +158,21 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
 
     if (input.featureIds) {
       const ids = [...new Set(featureIdsSchema.parse(input.featureIds))];
-      const { error: delError } = await ctx.supabase.from('property_features').delete().eq('property_id', id);
-      assertNoDbError(delError);
-      if (ids.length) {
+      // Yalnız fark yazılır (P3-2): değişmeyen özellik silinip yeniden eklenmez; eşleşme olayları gereksiz yere pasife düşüp
+      // "yeniden uygun" olmaz, ikinci istek başarısız olursa da mevcut özellikler kaybolmaz
+      const { data: current, error: curError } = await ctx.supabase.from('property_features').select('feature_id').eq('property_id', id);
+      assertNoDbError(curError);
+      const have = new Set((current ?? []).map((r) => r.feature_id));
+      const removed = [...have].filter((f) => !ids.includes(f));
+      const added = ids.filter((f) => !have.has(f));
+      if (removed.length) {
+        const { error: delError } = await ctx.supabase.from('property_features').delete().eq('property_id', id).in('feature_id', removed);
+        assertNoDbError(delError);
+      }
+      if (added.length) {
         const { error } = await ctx.supabase
           .from('property_features')
-          .insert(ids.map((feature_id) => ({ property_id: id, feature_id, organization_id: ctx.org.id })));
+          .insert(added.map((feature_id) => ({ property_id: id, feature_id, organization_id: ctx.org.id })));
         assertNoDbError(error);
       }
     }

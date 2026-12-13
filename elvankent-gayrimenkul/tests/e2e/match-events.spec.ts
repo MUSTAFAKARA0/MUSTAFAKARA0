@@ -10,7 +10,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   MU-08  danışman: Eşleşmeler kutusunda yalnız kendi müşterisi; "Müşteriye ilettim" → İletildi sekmesi (beyan açıklaması)
  *   MU-09  bildirim zili: "Yeni eşleşme", ilan no; müşteri adı ve telefon yok
  *   MU-10  müşteri Kriterler sekmesi: kesin eşleşmede "İlgisiz" → rozet; bütçeye yakın bölümde düğme yok
- *   MU-11  telefon (390 px): Eşleşmeler sayfasında yatay taşma yok, düğmeler en az 40 px
+ *   MU-11  telefon (390 px, dokunmatik): Eşleşmeler sayfasında yatay taşma yok, düğmeler en az 44 px
  *   MU-12  Başlangıç: menüde Eşleşmeler yok, sayfa paket bilgisi gösterir, Bugün kartı yok
  * Taban veri psql ile tetikleyiciler kapalı kurulur (ilk kurulum: olay yok); olay, tetikleyiciler açıkken fiyat değişikliğiyle oluşur.
  */
@@ -148,7 +148,7 @@ test('MU-08 danışman: yalnız kendi müşterisi; Müşteriye ilettim → İlet
   await expect(page.getByText('Deneme Olay Bora')).toHaveCount(0);
   await expect(page.getByText('Deneme Olay Daire Yakın')).toHaveCount(0);
   await shot(page, 'mev-kutu');
-  await list.getByRole('button', { name: 'Müşteriye ilettim' }).click();
+  await list.getByRole('button', { name: /^Müşteriye ilettim: .*Deneme Olay Ayşe$/ }).click();
   await expect(page.getByText(/sizin beyanınız/)).toBeVisible();
   await page.goto('/admin/eslesmeler?durum=iletildi');
   await expect(page.getByRole('list', { name: 'İletildi eşleşmeler' }).getByRole('link', { name: 'Deneme Olay Ayşe' })).toBeVisible();
@@ -173,32 +173,40 @@ test('MU-10 Kriterler sekmesi: İlgisiz işareti; yakın sonuçta düğme yok', 
   await page.goto(`/admin/musteriler/${S.ids.cb}?sekme=kriterler`);
   const panel = page.getByRole('region', { name: 'Kriter 1: uygun ilanlar' });
   await expect(panel.getByRole('link', { name: 'Deneme Olay Daire Bahçeli' })).toBeVisible();
-  await panel.getByRole('button', { name: 'İlgisiz' }).first().click();
+  await panel.getByRole('button', { name: /^İlgisiz: .*Deneme Olay Daire Bahçeli$/ }).click();
   await expect(page.getByText('İlgisiz olarak işaretlendi.')).toBeVisible();
   await expect(panel.getByText('İlgisiz', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'İşareti kaldır' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^İşareti kaldır: / })).toBeVisible();
   const near = panel.locator('details');
   await near.locator('summary').click();
   await expect(near.getByRole('button')).toHaveCount(0);
   await shot(page, 'mev-kriterler');
 });
 
-test('MU-11 telefon: taşma yok, düğmeler yeterince büyük', async ({ page }) => {
+test('MU-11 telefon (dokunmatik): taşma yok, düğmeler ≥ 44 px', async ({ browser }) => {
   test.skip(!S.available, 'ME uygulanmamış');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await login(page, 'owner');
-  await page.goto('/admin/eslesmeler');
-  await expect(page.getByRole('heading', { name: 'Eşleşmeler', level: 1 })).toBeVisible();
-  expect(await overflow(page)).toBeLessThanOrEqual(1);
-  for (const b of await page.getByRole('button', { name: /Müşteriye ilettim|İlgisiz|İşareti kaldır/ }).all()) {
-    const box = await b.boundingBox();
-    expect(box && box.height).toBeGreaterThanOrEqual(32);
+  // Dokunmatik bağlam: pointer: coarse → düğmeler tasarım dilindeki dokunmatik boyuta (44 px) büyür
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await login(page, 'owner');
+    await page.goto('/admin/eslesmeler');
+    await expect(page.getByRole('heading', { name: 'Eşleşmeler', level: 1 })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+    const buttons = await page.getByRole('button', { name: /Müşteriye ilettim|İlgisiz|İşareti kaldır/ }).all();
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) {
+      const box = await b.boundingBox();
+      expect(box && box.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const l of await page.getByRole('navigation', { name: 'Eşleşme durumu' }).getByRole('link').all()) {
+      const box = await l.boundingBox();
+      expect(box && box.height).toBeGreaterThanOrEqual(40);
+    }
+    await shot(page, 'mev-mobil');
+  } finally {
+    await context.close();
   }
-  for (const l of await page.getByRole('navigation', { name: 'Eşleşme durumu' }).getByRole('link').all()) {
-    const box = await l.boundingBox();
-    expect(box && box.height).toBeGreaterThanOrEqual(40);
-  }
-  await shot(page, 'mev-mobil');
 });
 
 test('MU-12 Başlangıç: menü yok, paket bilgisi, Bugün kartı yok', async ({ page }) => {

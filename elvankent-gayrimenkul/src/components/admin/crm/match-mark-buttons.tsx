@@ -19,22 +19,28 @@ export function MatchMarkButtons({
   status,
   version,
   canWrite,
+  label,
 }: {
   criteriaId: string;
   propertyId: string;
   status: Status;
   version: number;
   canWrite: boolean;
+  /** Ekran okuyucu için satırı ayırt eden ad (ilan no · müşteri) */
+  label?: string;
 }) {
   const router = useRouter();
-  const [, start] = useTransition();
-  const [busy, setBusy] = useState(false);
+  // Yenileme bitene kadar düğmeler kapalı kalır: eski sürümle ikinci tıklama kendi işlemiyle çakışmasın
+  const [pending, start] = useTransition();
+  const [sending, setSending] = useState(false);
+  const busy = sending || pending;
+  const aria = (action: string) => (label ? `${action}: ${label}` : undefined);
 
   if (!canWrite) return null;
 
   async function set(next: Status) {
     if (busy) return;
-    setBusy(true);
+    setSending(true);
     try {
       const res = await markMatch({ criteriaId, propertyId, status: next, version });
       if (!res.ok) {
@@ -49,7 +55,7 @@ export function MatchMarkButtons({
     } catch {
       toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   }
 
@@ -57,15 +63,15 @@ export function MatchMarkButtons({
     <div className="flex flex-wrap gap-2" aria-busy={busy}>
       {status === 'new' ? (
         <>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void set('forwarded')}>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void set('forwarded')} aria-label={aria('Müşteriye ilettim')}>
             <Send aria-hidden /> Müşteriye ilettim
           </Button>
-          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('dismissed')}>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('dismissed')} aria-label={aria('İlgisiz')}>
             <ThumbsDown aria-hidden /> İlgisiz
           </Button>
         </>
       ) : (
-        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('new')}>
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('new')} aria-label={aria('İşareti kaldır')}>
           <RotateCcw aria-hidden /> İşareti kaldır
         </Button>
       )}

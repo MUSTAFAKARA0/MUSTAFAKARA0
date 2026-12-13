@@ -115,7 +115,7 @@ export default async function TodayPage() {
 
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="mb-6">
-          <ul className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', summary.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5')}>
+          <ul className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', summary.length > 5 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5')}>
             {summary.map((s) => (
               <li key={s.key}>
                 <a

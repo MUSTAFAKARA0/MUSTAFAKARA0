@@ -12,7 +12,7 @@
 |---|---|---|
 | Ön kontrol | `01_preflight.sql` | Yalnız okur; DUR satırı olmamalı |
 | Durum kaydı | `02_save_state.sql` | Yalnız okur; çıktıyı saklayın |
-| Uygulama | `03_apply.sql` (36 KB) ya da telefon için `03_parca_1..5.sql` | Tek işlem / parça başına tek işlem; son parça bütünlüğü denetler |
+| Uygulama | `03_apply.sql` (41 KB) ya da telefon için `03_parca_1..6.sql` | Tek işlem / parça başına tek işlem; son parça bütünlüğü denetler |
 | Son kontrol | `04_postflight.sql` | 1–5. satır TAMAM; 6 = 0 / 0; 7 = 02 ile aynı |
 | Geri alma | `05_rollback.sql` | Olay, işaret geçmişi ya da eşleşme bildirimi VARSA DURUR (veri kaybı yok) |
 

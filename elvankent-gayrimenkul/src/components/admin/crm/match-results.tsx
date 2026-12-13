@@ -87,15 +87,21 @@ function PropertyRow({ m, mark }: { m: PropertyMatch; mark?: { criteriaId: strin
         {m.kind === 'near' && m.budgetGap !== null ? ` · bütçenin ${money(Math.abs(m.budgetGap), m.currency)} ${m.budgetGap > 0 ? 'üstünde' : 'altında'}` : ''}
       </p>
       <CheckList checks={m.checks} m2Basis={m.m2Basis} />
-      {mark && m.kind === 'exact' && (
+      {mark && m.kind === 'exact' && (mark.canWrite || (st && st.status !== 'new')) && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {st && st.status !== 'new' && <Badge variant={st.status === 'forwarded' ? 'info' : 'neutral'}>{MARK_LABEL[st.status]}</Badge>}
+          {st && st.status !== 'new' && (
+            <Badge variant={st.status === 'forwarded' ? 'info' : 'neutral'} title={st.status === 'forwarded' ? 'Danışman beyanı: müşteriye iletildi' : undefined}>
+              {MARK_LABEL[st.status]}
+              {st.status === 'forwarded' && <span className="sr-only"> (danışman beyanı)</span>}
+            </Badge>
+          )}
           <MatchMarkButtons
             criteriaId={mark.criteriaId}
             propertyId={m.propertyId}
             status={st?.status ?? 'new'}
             version={st?.version ?? 0}
             canWrite={mark.canWrite}
+            label={`${m.referenceNo} · ${m.title}`}
           />
         </div>
       )}

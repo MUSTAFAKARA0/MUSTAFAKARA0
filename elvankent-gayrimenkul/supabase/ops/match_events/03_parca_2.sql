@@ -1,4 +1,4 @@
--- P3-2 03 · PARÇA 2/5 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
+-- P3-2 03 · PARÇA 2/6 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
@@ -156,4 +156,4 @@ create policy notifications_read on public.notifications for select to authentic
 
 
 commit;
-select 'PARÇA 2/5 TAMAM' as durum;
+select 'PARÇA 2/6 TAMAM' as durum;
