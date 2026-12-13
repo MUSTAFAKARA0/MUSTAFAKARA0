@@ -8,6 +8,7 @@
  *          yerel 12:00 sonrası ve geçmiş gün gönderilmez (expired)
  *   DG-04  uygunluk: üyeliği kapatılan, demo ofis, doğrulanmamış e-posta, Başlangıç (veritabanına elle yazılmış tercih) → gönderilmez
  *   DG-05  yeniden deneme: başarısız hemen alınmaz (20 sn), en çok 3 deneme; hata kodu kişisel veri taşımaz
+ *   DG-06b saatli görev: bugün / gecikmiş ayrımı, beklenti çalışma saatine göre hesaplanır
  *   DG-06  içerik: yalnız sayılar; danışman ('own') yalnız kendi görev / randevu / talebini sayar, sahip ofisin yeni taleplerini;
  *          gece yarısı sınırı (İstanbul); başka ofisin kaydı sayılmaz
  */
@@ -255,13 +256,14 @@ describe('DG sabah özeti', () => {
     for (const k of ['owner', 'a']) assert.ifError((await setPref(o.u[k].client, o.id, true)).error);
     const start = at0(today, '00:00');
     const mk = (row) => service.from('tasks').insert({ organization_id: o.id, created_by: o.u.owner.id, ...row });
-    // a: 1 geciken (dün), 2 bugün (biri yerel 23:59), 1 yarın 00:00 (sayılmaz); b: 1 bugün (a'ya sayılmaz)
+    // a: 1 geciken (dün), 2 bugün (tüm gün), 1 yarın 00:00 (sayılmaz); b: 1 bugün (a'ya sayılmaz)
     const yesterday = await localDay(new Date(Date.now() - 86_400_000).toISOString());
     const tomorrow = await localDay(new Date(Date.now() + 86_400_000).toISOString());
     for (const row of [
       { title: 'g1', assigned_to: o.u.a.id, due_at: at0(yesterday, '10:00') },
-      { title: 'b1', assigned_to: o.u.a.id, due_at: at0(today, '09:00'), priority: 'high' },
-      { title: 'b2', assigned_to: o.u.a.id, due_at: at0(today, '23:59') },
+      // Bugünkü görevler tüm gün: saatli görev testin çalıştığı saatten sonra "gecikmiş" de sayılır (CI 13.12, 10:30'da düştü)
+      { title: 'b1', assigned_to: o.u.a.id, due_at: at0(today, '09:00'), all_day: true, priority: 'high' },
+      { title: 'b2', assigned_to: o.u.a.id, due_at: at0(today, '23:59'), all_day: true },
       { title: 'y1', assigned_to: o.u.a.id, due_at: at0(tomorrow, '00:00') },
       { title: 'x1', assigned_to: o.u.b.id, due_at: at0(today, '10:00') },
     ])
@@ -299,5 +301,35 @@ describe('DG sabah özeti', () => {
     const allowed = ['org', 'tasks_enabled', 'overdue_tasks', 'today_tasks', 'priority_tasks', 'today_appointments', 'new_leads', 'follow_ups'];
     assert.deepEqual(Object.keys(a).sort(), [...allowed].sort(), 'yalnız sayılar');
     assert.ok(!JSON.stringify(a).includes('Gizli') && !JSON.stringify(a).includes('0555'), 'kişisel veri yok');
+  });
+
+  test('DG-06b saatli görev: bugün ve gecikmiş sınıflandırması (saatten bağımsız beklenti)', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('composet', { owner: 'owner', a: 'agent' }, 'profesyonel', { status: 'active' }, 'own');
+    assert.ifError((await setPref(o.u.a.client, o.id, true)).error);
+    const day = await localDay(new Date().toISOString());
+    const yesterday = await localDay(new Date(Date.now() - 86_400_000).toISOString());
+    const tomorrow = await localDay(new Date(Date.now() + 86_400_000).toISOString());
+    const timed = [at0(day, '00:01'), at0(day, '12:00'), at0(day, '23:59')];
+    const rows = [
+      ...timed.map((due_at, i) => ({ title: `t${i}`, due_at })),
+      { title: 'gun', due_at: at0(day, '00:00'), all_day: true }, // bugün, tüm gün: gün bitmeden gecikmiş sayılmaz
+      { title: 'dun', due_at: at0(yesterday, '00:00'), all_day: true }, // dün, tüm gün: gecikmiş
+      { title: 'dunsaat', due_at: at0(yesterday, '23:59') }, // dün, saatli: gecikmiş, bugün değil
+      { title: 'yarin', due_at: at0(tomorrow, '00:00') }, // ne bugün ne gecikmiş
+      { title: 'bitti', due_at: at0(yesterday, '10:00'), status: 'done' }, // kapalı: sayılmaz
+    ];
+    for (const row of rows)
+      assert.ifError((await service.from('tasks').insert({ organization_id: o.id, created_by: o.u.owner.id, assigned_to: o.u.a.id, ...row })).error);
+    const got = await claim(at0(day, '07:40'));
+    const run = got.find((x) => x.user_id === o.u.a.id && x.organization_id === o.id);
+    // Beklenen gecikmiş sayısı, sorgudan hemen önceki ve sonraki saate göre hesaplanır: saat geçişi sırasında ikisinden biri tutmalı
+    const expectOverdue = (ms) => 2 + timed.filter((iso) => Date.parse(iso) < ms).length;
+    const before = expectOverdue(Date.now());
+    const r = await service.rpc('digest_compose', { p_run: run.run_id });
+    const after = expectOverdue(Date.now());
+    assert.ifError(r.error);
+    assert.equal(r.data.today_tasks, 4, 'bugünün 3 saatli + 1 tüm gün görevi; dün, yarın ve kapalı görev hariç');
+    assert.ok([before, after].includes(r.data.overdue_tasks), `gecikmiş ${r.data.overdue_tasks}, beklenen ${before}/${after}`);
   });
 });
