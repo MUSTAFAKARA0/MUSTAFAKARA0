@@ -77,7 +77,8 @@ with checks(sira, dosya, kosul) as (
   (53, 'pending/20270105000001_calendar_digest.sql', to_regclass('public.digest_runs') is not null),
   (54, 'pending/20270115000001_activity_integrity.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'activity_integrity_since')),
   (55, 'pending/20270115000002_crm_analytics.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_analytics')),
-  (56, 'pending/20270201000001_customer_assign.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_assign_customer'))
+  (56, 'pending/20270201000001_customer_assign.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_assign_customer')),
+  (57, 'pending/20270208000001_match_core.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_match_for_criteria'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

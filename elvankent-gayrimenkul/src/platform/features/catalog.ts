@@ -150,6 +150,6 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'export.advanced': 'module_pending',
   'pdf.brochure': 'read_only',
   'domain.custom': 'db_rpc',
-  'match.core': 'module_pending',
+  'match.core': 'db_rpc', // P3-1: crm_match_for_criteria / crm_match_for_property → _crm_match_gate (okunur paket kümesi + leads.read; askı kapalı)
   'org.demo': 'marker',
 };

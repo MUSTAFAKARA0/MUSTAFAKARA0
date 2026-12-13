@@ -508,6 +508,16 @@
   "listCustomersV2",
   "listTags"
  ],
+ "src/modules/crm/match.ts": [
+  "CheckState",
+  "CriteriaMatch",
+  "MATCH_LIMIT",
+  "MatchChecks",
+  "MatchState",
+  "PropertyMatch",
+  "getCriteriaMatches",
+  "getPropertyMatches"
+ ],
  "src/modules/crm/notifications.ts": [
   "NotificationItem",
   "TaskTarget",
