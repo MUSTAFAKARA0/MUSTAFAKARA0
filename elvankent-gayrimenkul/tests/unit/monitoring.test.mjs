@@ -73,8 +73,16 @@ describe('MN-02 Sentry olayı', () => {
     assert.equal(url, 'https://sentry.invalid/api/42/envelope/');
     assert.deepEqual(Object.keys(init.headers).sort(), ['Content-Type', 'X-Sentry-Auth']);
     assert.match(init.headers['X-Sentry-Auth'], /sentry_key=acikanahtar\b/);
-    for (const leaked of ['ali@ornek.com', '0532', KEY, JWT, 'token=gizli', 'parca', 'cookie', 'authorization']) assert.ok(!init.body.toLowerCase().includes(leaked.toLowerCase()), leaked);
-    const event = JSON.parse(init.body.split('\n')[2]);
+    // Rastgele event_id ve zaman damgası (ör. 1797190532.655 → 13.12.2026 19:35:32 UTC) '0532' gibi kısa rakam dizilerini tesadüfen içerebilir;
+    // sızıntı denetimi bu iki üretilmiş alan dışında kalan gövdenin tamamında yapılır.
+    const [header, itemHeader, eventLine] = init.body.split('\n');
+    const eventRest = JSON.parse(eventLine);
+    delete eventRest.event_id;
+    delete eventRest.timestamp;
+    assert.deepEqual(Object.keys(JSON.parse(header)).sort(), ['event_id', 'sent_at']);
+    const scanned = [itemHeader, JSON.stringify(eventRest)].join('\n').toLowerCase();
+    for (const leaked of ['ali@ornek.com', '0532', KEY, JWT, 'token=gizli', 'parca', 'cookie', 'authorization']) assert.ok(!scanned.includes(leaked.toLowerCase()), leaked);
+    const event = JSON.parse(eventLine);
     assert.deepEqual(event.request, { url: '/admin/ilanlar', method: 'POST' });
     assert.equal(event.level, 'error');
     assert.equal(event.platform, 'node');
