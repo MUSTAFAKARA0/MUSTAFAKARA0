@@ -83,8 +83,9 @@ export async function assignCustomer(id: string, userId: string | null): Promise
     if (/assignment_conflict/.test(rpc.error.message)) {
       throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
     }
-    // Fonksiyon yoksa (bekleyen dosyası uygulanmamış eski şema) önceki üç adımlı yol; başka her hata olduğu gibi döner
-    if (!(rpc.error.code === 'PGRST202' || rpc.error.code === '42883')) assertNoDbError(rpc.error);
+    // Yalnız fonksiyonun KENDİSİ yoksa (PostgREST PGRST202: bekleyen dosyası uygulanmamış eski şema) önceki üç adımlı yol.
+    // Fonksiyonun içinden gelen her hata (42883 dahil) olduğu gibi döner: tek işlem güvencesi sessizce düşmez.
+    if (!(rpc.error.code === 'PGRST202' && /crm_assign_customer/.test(rpc.error.message))) assertNoDbError(rpc.error);
     const cur = ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id);
     const { data: changed, error } = await (current.assigned_to ? cur.eq('assigned_to', current.assigned_to) : cur.is('assigned_to', null)).select('id');
     assertNoDbError(error);

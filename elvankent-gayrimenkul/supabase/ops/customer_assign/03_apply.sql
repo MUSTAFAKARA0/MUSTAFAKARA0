@@ -47,6 +47,10 @@ begin
      and assigned_to is not distinct from p_expected;
   get diagnostics v_found = row_count;
   if v_found = 0 then
+    -- Görünür ve beklenen sorumlu hâlâ geçerliyse güncellemeyi RLS engelledi: yetki hatası (yanıltıcı "çakışma" değil)
+    if exists (select 1 from public.customers where id = p_customer and assigned_to is not distinct from p_expected) then
+      raise exception 'forbidden' using errcode = '42501', hint = 'Bu müşterinin sorumlusunu değiştirme yetkiniz yok.';
+    end if;
     if exists (select 1 from public.customers where id = p_customer) then
       raise exception 'assignment_conflict' using errcode = 'P0001',
         hint = 'Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.';
@@ -77,11 +81,12 @@ revoke all on function public.crm_assign_customer(uuid, uuid, uuid) from public,
 grant execute on function public.crm_assign_customer(uuid, uuid, uuid) to authenticated;
 
 notify pgrst, 'reload schema';
+
 -- ---- gövde sonu ---------------------------------------------------------------------
 
 do $kontrol$
 begin
-  if not (to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)') is not null and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)')) and has_function_privilege('authenticated', 'public.crm_assign_customer(uuid,uuid,uuid)', 'execute') and not has_function_privilege('anon', 'public.crm_assign_customer(uuid,uuid,uuid)', 'execute') and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)')) is not distinct from '4c20ec8340462355ac70dd08c505e63e') then
+  if not (to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)') is not null and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)')) and has_function_privilege('authenticated', 'public.crm_assign_customer(uuid,uuid,uuid)', 'execute') and not has_function_privilege('anon', 'public.crm_assign_customer(uuid,uuid,uuid)', 'execute') and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_assign_customer(uuid,uuid,uuid)')) is not distinct from 'e2ea784b5bb99135593aa26a7fe16b0c') then
     raise exception 'KONTROL: fonksiyon, gövde özeti ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end

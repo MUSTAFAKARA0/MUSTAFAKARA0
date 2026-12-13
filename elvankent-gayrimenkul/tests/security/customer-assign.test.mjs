@@ -11,6 +11,8 @@
  *   CA-07  kısıtlı abonelik: P2-A kuralı korunur — düzenleme kilidi açıkken de devir izinli (ayrılan danışmanın müşterileri
  *          devredilebilsin); devir yine tek işlemde, üç tablo birlikte. Yeni kayıt açılamaz (kilit içerik düzenlemesini kapatır)
  *   CA-08  havuza alma (sorumlu yok) ve havuzdan atama: talepler yalnız önceki sorumludan taşınır
+ *   CA-09  olmayan müşteri customer_not_found; 'all' kapsamında fonksiyon doğrudan güncellemeyle aynı kuralı uygular
+ *   CA-10  silinmiş talep, iptal edilmiş randevu ve havuzdaki (sorumlusuz) talepler taşınmaz
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -279,5 +281,36 @@ describe('CA müşteri sorumlusu tek işlemde', () => {
     assert.ifError(fromPool.error);
     assert.deepEqual(fromPool.data, { leads: 0, appointments: 0 }, 'havuzdan atamada önceki sorumlu yok: talep taşınmaz');
     assert.equal(await owner('customers', f.c), o.u.b.id);
+  });
+
+  test('CA-09 olmayan müşteri; kural doğrudan güncellemeyle aynı', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('nf', { owner: 'owner', a: 'agent', b: 'agent' }, { status: 'active' }, 'all');
+    const none = await assign(o.u.owner.client, '00000000-0000-0000-0000-000000000001', null, o.u.a.id);
+    assert.ok(rejectedWith(none, 'customer_not_found'), errText(none));
+    // 'all' kapsamında danışman atamayı değiştirebilir (P2-A kuralı, ab_crm_scope_guard); fonksiyon da aynı sonucu verir:
+    // kural doğrudan güncellemeyle birebir aynı (fonksiyon ne gevşetir ne sıkılaştırır)
+    const f = await fixture(o);
+    const direct = await o.u.b.client.from('customers').update({ assigned_to: o.u.b.id }).eq('id', f.c).select('id');
+    assert.ifError(direct.error);
+    assert.equal(direct.data.length, 1, 'doğrudan güncelleme izinli (mevcut kural)');
+    const back = await assign(o.u.b.client, f.c, o.u.b.id, o.u.a.id);
+    assert.ifError(back.error);
+    assert.equal(await owner('customers', f.c), o.u.a.id);
+  });
+
+  test('CA-10 silinmiş talep, iptal edilmiş randevu ve havuzdaki talep taşınmaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('keep', { owner: 'owner', a: 'agent', b: 'agent' });
+    const f = await fixture(o);
+    const deleted = await lead(o.id, f.c, o.u.a.id, { deleted_at: at(-1) });
+    const cancelled = await appt(o.id, f.c, o.u.a.id, { status: 'cancelled' });
+    const pooled = await lead(o.id, f.c, null);
+    const r = await assign(o.u.owner.client, f.c, o.u.a.id, o.u.b.id);
+    assert.ifError(r.error);
+    assert.equal(await owner('leads', deleted), o.u.a.id, 'silinmiş talep kalır');
+    assert.equal(await owner('appointments', cancelled), o.u.a.id, 'iptal randevu kalır');
+    assert.equal(await owner('leads', pooled), null, 'havuzdaki talep havuzda kalır (önceki davranış)');
+    assert.equal(await owner('leads', f.open), o.u.b.id);
   });
 });

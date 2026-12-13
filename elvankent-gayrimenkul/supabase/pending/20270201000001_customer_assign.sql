@@ -36,6 +36,10 @@ begin
      and assigned_to is not distinct from p_expected;
   get diagnostics v_found = row_count;
   if v_found = 0 then
+    -- Görünür ve beklenen sorumlu hâlâ geçerliyse güncellemeyi RLS engelledi: yetki hatası (yanıltıcı "çakışma" değil)
+    if exists (select 1 from public.customers where id = p_customer and assigned_to is not distinct from p_expected) then
+      raise exception 'forbidden' using errcode = '42501', hint = 'Bu müşterinin sorumlusunu değiştirme yetkiniz yok.';
+    end if;
     if exists (select 1 from public.customers where id = p_customer) then
       raise exception 'assignment_conflict' using errcode = 'P0001',
         hint = 'Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.';
