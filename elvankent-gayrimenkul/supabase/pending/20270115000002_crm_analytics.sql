@@ -32,7 +32,7 @@
 --
 -- Tekrar çalıştırılabilir.
 --
--- GERİ DÖNÜŞ (crm_analytics/05_rollback.sql) — etkinlik güvenliğine (AI) DOKUNMAZ:
+-- GERİ DÖNÜŞ: (crm_analytics/05_rollback.sql) etkinlik güvenliğine (AI) DOKUNMAZ.
 --   drop function if exists public.crm_analytics_agents(uuid, date, date, timestamptz);
 --   drop function if exists public.crm_analytics(uuid, date, date, timestamptz, text);
 --   drop function if exists public._crm_an_integrity_since();

@@ -26,7 +26,7 @@
 --
 -- Tekrar çalıştırılabilir. Mevcut veriye dokunmaz.
 --
--- GERİ DÖNÜŞ (05_rollback.sql): YALNIZ devir tetikleyicisi kaldırılır; etkinlik güvenlik kuralı (a0) KALDIRILMAZ
+-- GERİ DÖNÜŞ: (05_rollback.sql) YALNIZ devir tetikleyicisi kaldırılır; etkinlik güvenlik kuralı (a0) KALDIRILMAZ
 -- (geri alma güvenliği gevşetemez) ve biriken devir kayıtları SİLİNMEZ.
 --   drop trigger if exists zz_lead_assignment_log on public.leads;
 --   drop function if exists public.crm_lead_assignment_log();
