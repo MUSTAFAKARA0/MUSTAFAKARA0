@@ -3,7 +3,7 @@
 import Link from '@/components/common/intent-link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
-import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, ShieldCheck, SlidersHorizontal, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { MotionSelect } from '@/components/admin/motion-select';
 import { ThemeToggle } from '@/components/admin/theme-toggle';
 import { Monogram } from '@/components/brand/logo';
@@ -18,6 +18,7 @@ const ICONS: Record<AdminIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
   today: Sun,
   tasks: ListChecks,
+  matches: Sparkles,
   calendar: CalendarRange,
   design: Palette,
   listings: Building2,
