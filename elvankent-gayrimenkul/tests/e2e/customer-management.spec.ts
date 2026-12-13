@@ -213,6 +213,21 @@ test('CMU-04 görünürlük ayarı ve toplu devir', async ({ page }) => {
   expect(res?.status()).toBe(404);
 });
 
+test('CMU-06 sorumlu değişikliği (P2-F): müşteri ve açık talebi tek işlemde geçer', async ({ page }) => {
+  test.skip(!S.available, 'CM uygulanmamış');
+  // CMU-04'te Ayşe (cA) ve açık talebi (lA) Danışman B'ye devredildi; ekrandan yeniden Danışman A'ya atanır
+  const before = await service!.from('customers').select('assigned_to').eq('id', S.ids.cA).single();
+  expect(before.data?.assigned_to).toBe(S.users.b.id);
+  await login(page, 'owner');
+  await page.goto(`/admin/musteriler/${S.ids.cA}?sekme=profil`);
+  await page.getByLabel('Sorumlu', { exact: true }).selectOption({ label: 'Deneme Danışman A' });
+  await expect(page.getByText('Sorumlu danışman atandı.').first()).toBeVisible();
+  const c = await service!.from('customers').select('assigned_to').eq('id', S.ids.cA).single();
+  const l = await service!.from('leads').select('assigned_to').eq('id', S.ids.lA).single();
+  expect(c.data?.assigned_to).toBe(S.users.a.id);
+  expect(l.data?.assigned_to, 'açık talep de geçer').toBe(S.users.a.id);
+});
+
 test('CMU-05 mobil: liste ve müşteri detayında yatay taşma yok; düğmeler görünür ve erişilebilir (dokunmatik ekranda 44 px: pointer-coarse)', async ({ page }) => {
   test.skip(!S.available, 'CM uygulanmamış');
   await page.setViewportSize({ width: 390, height: 844 });
