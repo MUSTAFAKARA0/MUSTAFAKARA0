@@ -190,7 +190,8 @@ test('MU-11 telefon (dokunmatik): taşma yok, düğmeler ≥ 44 px', async ({ br
   const page = await context.newPage();
   try {
     await login(page, 'owner');
-    await page.goto('/admin/eslesmeler');
+    // Önceki adımlar (MU-08, MU-10) iki eşleşmeyi de işaretledi: düğme "İletildi" sekmesinde (İşareti kaldır)
+    await page.goto('/admin/eslesmeler?durum=iletildi');
     await expect(page.getByRole('heading', { name: 'Eşleşmeler', level: 1 })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     const buttons = await page.getByRole('button', { name: /Müşteriye ilettim|İlgisiz|İşareti kaldır/ }).all();
