@@ -90,5 +90,30 @@ begin
 end;
 $$;
 
+-- Dönemde kapanan talepler (Satış ve Ekip AYNI kümeyi kullanır): dönem sonundaki (p_end) durum kapalı ve son kapanış olayı
+-- dönem içinde. Dönem sonundan sonraki yeniden açma geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan
+-- (P2-B öncesi) talepte güncel sonuç ve stage_changed_at. Invoker: satırlar çağıranın RLS'inden geçer.
+create or replace function public._crm_an_closing(p_org uuid, p_start timestamptz, p_end timestamptz)
+returns table (id uuid, created_at timestamptz, assigned_to uuid, outcome text, lost_reason text, closed_at timestamptz)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
+      from (select distinct e.lead_id from public.lead_stage_events e
+             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= p_start and e.created_at < p_end) k
+      join public.leads l on l.id = k.lead_id and l.deleted_at is null
+      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
+                     where e.lead_id = l.id and e.created_at < p_end order by e.created_at desc, e.id desc limit 1) x on true
+     where x.outcome in ('won', 'lost') and x.at >= p_start
+    union all
+    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
+      from public.leads l
+     where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
+       and l.stage_changed_at >= p_start and l.stage_changed_at < p_end
+       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id);
+$$;
+
 commit;
 select 'PARÇA 1/3 TAMAM' as durum;

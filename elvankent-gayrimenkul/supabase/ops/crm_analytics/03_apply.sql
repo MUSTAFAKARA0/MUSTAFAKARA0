@@ -97,6 +97,31 @@ begin
 end;
 $$;
 
+-- Dönemde kapanan talepler (Satış ve Ekip AYNI kümeyi kullanır): dönem sonundaki (p_end) durum kapalı ve son kapanış olayı
+-- dönem içinde. Dönem sonundan sonraki yeniden açma geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan
+-- (P2-B öncesi) talepte güncel sonuç ve stage_changed_at. Invoker: satırlar çağıranın RLS'inden geçer.
+create or replace function public._crm_an_closing(p_org uuid, p_start timestamptz, p_end timestamptz)
+returns table (id uuid, created_at timestamptz, assigned_to uuid, outcome text, lost_reason text, closed_at timestamptz)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
+      from (select distinct e.lead_id from public.lead_stage_events e
+             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= p_start and e.created_at < p_end) k
+      join public.leads l on l.id = k.lead_id and l.deleted_at is null
+      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
+                     where e.lead_id = l.id and e.created_at < p_end order by e.created_at desc, e.id desc limit 1) x on true
+     where x.outcome in ('won', 'lost') and x.at >= p_start
+    union all
+    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
+      from public.leads l
+     where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
+       and l.stage_changed_at >= p_start and l.stage_changed_at < p_end
+       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id);
+$$;
+
 -- -----------------------------------------------------------------------------
 -- (2) Satış analitiği
 -- -----------------------------------------------------------------------------
@@ -151,6 +176,9 @@ begin
                and a.created_at >= c.created_at and a.created_at < p_as_of) as at
       from cohort c
   ),
+  resp as (
+    select c.id, c.outcome, f.at, extract(epoch from f.at - c.created_at) / 3600.0 as h from cohort c join first_contact f on f.id = c.id
+  ),
   appt as (
     select c.id,
            -- Randevu durumu as_of anına göre: oluşturma / iptal / tamamlanma zamanları (zaman yoksa güncel durum)
@@ -160,24 +188,8 @@ begin
                      and coalesce(ap.completed_at, ap.updated_at) < p_as_of) as done
       from cohort c
   ),
-  -- Dönemde kapanan: dönem sonundaki (w_end) durum kapalı ve son kapanış olayı dönem içinde. Dönem sonundan sonraki yeniden açma
-  -- geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan (P2-B öncesi) talepte güncel sonuç ve stage_changed_at.
   closing as (
-    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
-      from (select distinct e.lead_id from public.lead_stage_events e
-             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= w.w_start and e.created_at < w.w_end) k
-      join public.leads l on l.id = k.lead_id and l.deleted_at is null
-      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
-                     where e.lead_id = l.id and e.created_at < w.w_end order by e.created_at desc, e.id desc limit 1) x on true
-     where x.outcome in ('won', 'lost') and x.at >= w.w_start
-       and (not v_mine or l.assigned_to = v_uid)
-    union all
-    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
-      from public.leads l
-     where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
-       and l.stage_changed_at >= w.w_start and l.stage_changed_at < w.w_end
-       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id)
-       and (not v_mine or l.assigned_to = v_uid)
+    select x.* from public._crm_an_closing(p_org, w.w_start, w.w_end) x where not v_mine or x.assigned_to = v_uid
   ),
   stages as (
     select s.id, s.name, s.kind, s.sort_order, s.system_key
@@ -238,17 +250,14 @@ begin
     'cohort', jsonb_build_object(
       'leads', (select count(*) from cohort),
       'customers', (select count(distinct customer_id) from cohort),
-      'unanswered_open', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at is null and c.outcome is null),
-      'closed_without_contact', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at is null and c.outcome is not null),
-      'response_hours', public._crm_an_stat((select array_agg(extract(epoch from f.at - c.created_at) / 3600.0)
-                                               from cohort c join first_contact f on f.id = c.id where f.at is not null)),
-      'response_unverified', (select count(*) from first_contact f where f.at is not null and (v_since is null or f.at < v_since)),
+      'unanswered_open', (select count(*) from resp where at is null and outcome is null),
+      'closed_without_contact', (select count(*) from resp where at is null and outcome is not null),
+      'response_hours', public._crm_an_stat((select array_agg(h) from resp where at is not null)),
+      'response_unverified', (select count(*) from resp where at is not null and (v_since is null or at < v_since)),
       'response_buckets', jsonb_build_object(
-        'lt1h', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at - c.created_at < interval '1 hour'),
-        'h1_4', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at - c.created_at >= interval '1 hour' and f.at - c.created_at < interval '4 hours'),
-        'h4_24', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at - c.created_at >= interval '4 hours' and f.at - c.created_at < interval '24 hours'),
-        'gt24h', (select count(*) from cohort c join first_contact f on f.id = c.id where f.at - c.created_at >= interval '24 hours'),
-        'none', (select count(*) from first_contact f where f.at is null)),
+        'lt1h', (select count(*) from resp where h < 1), 'h1_4', (select count(*) from resp where h >= 1 and h < 4),
+        'h4_24', (select count(*) from resp where h >= 4 and h < 24), 'gt24h', (select count(*) from resp where h >= 24),
+        'none', (select count(*) from resp where at is null)),
       'contacted', public._crm_an_ratio((select count(*) from first_contact f where f.at is not null), (select count(*) from cohort)),
       'appointment', public._crm_an_ratio((select count(*) from appt where booked), (select count(*) from cohort)),
       'appointment_completed', public._crm_an_ratio((select count(*) from appt where done), (select count(*) from cohort)),
@@ -338,22 +347,8 @@ begin
        and a.created_at >= c.created_at and a.created_at < p_as_of
      order by c.id, a.created_at, a.id
   ),
-  -- Dönemde kapanan: dönem sonundaki (w_end) durum kapalı ve son kapanış olayı dönem içinde. Dönem sonundan sonraki yeniden açma
-  -- geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan (P2-B öncesi) talepte güncel sonuç ve stage_changed_at.
   closing as (
-    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
-      from (select distinct e.lead_id from public.lead_stage_events e
-             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= w.w_start and e.created_at < w.w_end) k
-      join public.leads l on l.id = k.lead_id and l.deleted_at is null
-      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
-                     where e.lead_id = l.id and e.created_at < w.w_end order by e.created_at desc, e.id desc limit 1) x on true
-     where x.outcome in ('won', 'lost') and x.at >= w.w_start
-    union all
-    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
-      from public.leads l
-     where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
-       and l.stage_changed_at >= w.w_start and l.stage_changed_at < w.w_end
-       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id)
+    select * from public._crm_an_closing(p_org, w.w_start, w.w_end)
   ),
   -- Kapanıştaki sorumlu: yalnız talep etkinlik güvenliği yürürlüğe girdikten SONRA oluşturulduysa (geçmişi eksiksiz) hesaplanır
   closing_owner as (
@@ -442,6 +437,8 @@ revoke all on function public._crm_an_ratio(bigint, bigint) from public, anon;
 revoke all on function public._crm_an_stat(double precision[]) from public, anon;
 revoke all on function public._crm_an_integrity_since() from public, anon;
 grant execute on function public._crm_an_integrity_since() to authenticated;
+revoke all on function public._crm_an_closing(uuid, timestamptz, timestamptz) from public, anon;
+grant execute on function public._crm_an_closing(uuid, timestamptz, timestamptz) to authenticated;
 revoke all on function public._crm_an_window(uuid, date, date, timestamptz, text) from public, anon;
 revoke all on function public.crm_analytics(uuid, date, date, timestamptz, text) from public, anon;
 revoke all on function public.crm_analytics_agents(uuid, date, date, timestamptz) from public, anon;
@@ -459,7 +456,7 @@ begin
   if not (to_regprocedure('public._crm_an_ratio(bigint,bigint)') is not null and to_regprocedure('public._crm_an_stat(double precision[])') is not null and to_regprocedure('public._crm_an_integrity_since()') is not null and to_regprocedure('public._crm_an_window(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)') is not null) or not (not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)'))
           and has_function_privilege('authenticated', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and has_function_privilege('authenticated', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
           and not has_function_privilege('anon', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and not has_function_privilege('anon', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
-          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '8c74515a9a07cccc9fe3d8a2b913a933' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from 'd88d27871300c2e5fa76ae774227542d') then
+          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '2203d996914c6ddba0c622f1475c4711' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '230dc1b77a7155dd6ba43174e71e4f6f') then
     raise exception 'KONTROL: fonksiyonlar, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end
