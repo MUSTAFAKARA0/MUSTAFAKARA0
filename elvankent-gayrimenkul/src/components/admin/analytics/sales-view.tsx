@@ -1,3 +1,4 @@
+import Link from '@/components/common/intent-link';
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { LEAD_SOURCE_LABELS, LOST_REASON_LABELS, isLostReason } from '@/modules/crm/constants';
@@ -61,7 +62,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
             sub={
               <>
                 {formatNumber(c.response_hours.n)} yanıtlanan talep
-                {c.response_hours.p90 !== null && <> · %90'ı {duration(c.response_hours.p90)} içinde</>}
+                {c.response_hours.p90 !== null && <> · %90&apos;ı {duration(c.response_hours.p90)} içinde</>}
               </>
             }
             how={
@@ -80,7 +81,9 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
             label="Yanıtlanmamış açık talep"
             value={formatNumber(c.unanswered_open)}
             tone={c.unanswered_open > 0 ? 'warning' : 'default'}
-            sub={c.closed_without_contact > 0 ? `${formatNumber(c.closed_without_contact)} talep temas kaydı olmadan kapandı` : 'Temas kaydı olmayan açık talepler'}
+            sub={
+              c.closed_without_contact > 0 ? `${formatNumber(c.closed_without_contact)} talep temas kaydı olmadan kapandı` : 'Temas kaydı olmayan açık talepler'
+            }
             how={<p>Dönemin talepleri içinde, kayıtlı müşteri teması olmayan ve henüz kazanılmamış / kaybedilmemiş talepler.</p>}
           />
           <MetricCard
@@ -193,9 +196,16 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
                 {data.sources.map((s) => (
                   <tr key={s.source}>
                     <td className={td}>
-                      <a href={listHref({ kaynak: s.source, ...(data.scope === 'mine' ? { atanan: 'me' } : {}) })} className="font-semibold hover:underline">
-                        {LEAD_SOURCE_LABELS[s.source as keyof typeof LEAD_SOURCE_LABELS] ?? 'Bilinmeyen kaynak'}
-                      </a>
+                      {s.source in LEAD_SOURCE_LABELS ? (
+                        <Link
+                          href={listHref({ kaynak: s.source, ...(data.scope === 'mine' ? { atanan: 'me' } : {}) })}
+                          className="font-semibold hover:underline"
+                        >
+                          {LEAD_SOURCE_LABELS[s.source as keyof typeof LEAD_SOURCE_LABELS]}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">Bilinmeyen kaynak</span>
+                      )}
                       {s.source === 'manual' && <span className="mt-0.5 block text-[12px] text-muted-foreground">Panelden girildi, kaynak belirtilmedi</span>}
                     </td>
                     <td className={cn(td, 'numeric text-right font-semibold')}>{formatNumber(s.leads)}</td>
@@ -212,7 +222,9 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
           )}
           <div className="px-5 pb-4">
             <HowCalculated>
-              <p>Talep sayısı, randevu ve kazanılan aynı talep kümesinden (dönemde gelen talepler) hesaplanır; bu yüzden satırlar birbiriyle karşılaştırılabilir.</p>
+              <p>
+                Talep sayısı, randevu ve kazanılan aynı talep kümesinden (dönemde gelen talepler) hesaplanır; bu yüzden satırlar birbiriyle karşılaştırılabilir.
+              </p>
               <p>&quot;Manuel giriş&quot; panelden kaynak belirtilmeden girilen taleplerdir.</p>
             </HowCalculated>
           </div>
@@ -272,8 +284,8 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
               sub={<RatioValue r={data.tasks.on_time_rate} />}
               how={
                 <p>
-                  Vadesinden önce tamamlanan ÷ (tamamlanan + vadesi geçmiş açık). Henüz vadesi gelmemiş görevler paydaya girmez. Tüm gün görevlerde vade, o günün
-                  sonudur (İstanbul saati).
+                  Vadesinden önce tamamlanan ÷ (tamamlanan + vadesi geçmiş açık). Henüz vadesi gelmemiş görevler paydaya girmez. Tüm gün görevlerde vade, o
+                  günün sonudur (İstanbul saati).
                 </p>
               }
             />

@@ -293,9 +293,11 @@ describe('SP satış hattı', () => {
     assert.ifError(tlA.error);
     assert.equal(tlA.data.length, 0, 'başkasının müşterisinin zaman çizelgesi boş');
     const tlB = await o.u.b.client.rpc('crm_customer_timeline', { p_customer: lb.customerId });
-    assert.deepEqual(tlB.data.map((x) => x.kind).sort(), ['lead_created', 'stage_changed']);
+    // P2-E: devir kaydı ('assignment') zaman çizelgesinde ayrı tür olarak görünür (talep B'ye atanmış oluşturuldu)
+    assert.deepEqual(tlB.data.map((x) => x.kind).filter((k) => k !== 'assignment').sort(), ['lead_created', 'stage_changed']);
     const tlOwnA = await o.u.a.client.rpc('crm_customer_timeline', { p_customer: la.customerId });
-    assert.equal(tlOwnA.data.length, 1);
+    assert.equal(tlOwnA.data.filter((x) => x.kind !== 'assignment').length, 1);
+    assert.ok(tlOwnA.data.filter((x) => x.kind === 'assignment').every((x) => x.lead_id === la.id), 'yalnız kendi talebinin devir kaydı');
     // Başka ofisin üyesi
     const x = await makeOrg('scope-x', { owner: 'owner' });
     assert.equal(total((await x.u.owner.client.rpc('crm_pipeline_summary', { p_org: o.id })).data), 0);

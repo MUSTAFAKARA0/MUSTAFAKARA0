@@ -43,8 +43,10 @@ security invoker
 set search_path = ''
 as $$
 begin
-  -- Yalnız istemci rolü (PostgREST 'authenticated'); tanımlayıcı fonksiyonlar (sahibi postgres) ve service_role güvenilir yoldur
-  if current_user <> 'authenticated' then
+  -- İZİN LİSTESİ: yalnız sunucu anahtarı (service_role) ve tanımlayıcı (security definer) fonksiyonların sahibi güvenilir yoldur.
+  -- Başka her rol (authenticated, anon ya da ileride eklenecek bir rol) zorlamaya tabidir. Kural: tanımlayıcı bir fonksiyon bu
+  -- tabloya KULLANICI GİRDİSİ olarak kind / metadata / created_by / created_at yazmaz.
+  if current_user in ('service_role', 'postgres', 'supabase_admin') then
     return new;
   end if;
   if new.kind::text not in ('note', 'call', 'whatsapp', 'email', 'meeting') then
@@ -161,7 +163,7 @@ do $kontrol$
 begin
   if not (exists (select 1 from pg_trigger where tgrelid = to_regclass('public.lead_activities') and tgname = 'a0_activity_integrity' and not tgisinternal) and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.leads') and tgname = 'zz_lead_assignment_log' and not tgisinternal)
           and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'activity_integrity_since')
-          and (select activity_integrity_since is not null from public.platform_settings where id)) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_activity_integrity()')) is not distinct from '29073cfbffee91e4a46082a35c5f6846' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_lead_assignment_log()')) is not distinct from 'a4efc7d8065e82b32f468ca1ccf242af'
+          and (select activity_integrity_since is not null from public.platform_settings where id)) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_activity_integrity()')) is not distinct from '17467d07badd588a0cfadbc48621e4cf' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_lead_assignment_log()')) is not distinct from 'a4efc7d8065e82b32f468ca1ccf242af'
           and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_activity_integrity()'))
           and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_lead_assignment_log()'))
           and not has_function_privilege('authenticated', 'public.crm_activity_integrity()', 'execute')

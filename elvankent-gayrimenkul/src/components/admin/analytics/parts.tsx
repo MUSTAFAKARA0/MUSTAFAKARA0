@@ -11,7 +11,13 @@ export function RatioValue({ r, className }: { r: Ratio; className?: string }) {
   const text = pct(r);
   return (
     <span className={cn('inline-flex flex-wrap items-baseline gap-x-1.5', className)}>
-      {text ? <span className="numeric font-semibold text-foreground">{text}</span> : <span className="text-[12.5px] font-semibold text-muted-foreground">Yetersiz veri</span>}
+      {text ? (
+        <span className="numeric font-semibold text-foreground">{text}</span>
+      ) : (
+        <span className="text-[12.5px] font-semibold text-muted-foreground" title={`Payda ${r.den}; oran için en az ${MIN_SAMPLE} gerekir`}>
+          Yetersiz veri
+        </span>
+      )}
       <span className="numeric text-[12px] text-muted-foreground">
         {formatNumber(r.num)} / {formatNumber(r.den)}
       </span>
@@ -23,7 +29,7 @@ export function RatioValue({ r, className }: { r: Ratio; className?: string }) {
 export function HowCalculated({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <details className={cn('group mt-3 text-[12.5px] text-muted-foreground', className)}>
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded font-semibold text-foreground/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded font-semibold text-foreground/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
         <Info className="size-3.5" aria-hidden /> Nasıl hesaplanır?
       </summary>
       <div className="mt-1.5 space-y-1 leading-relaxed">{children}</div>
@@ -69,7 +75,15 @@ export function MetricCard({
 
 /** Medyan değeri; n < 5 ise "Yetersiz veri" */
 export function StatValue({ s, unit }: { s: Stat; unit: 'hours' | 'days' }) {
-  if (s.median === null) return <span className="text-[1.1rem] font-semibold text-muted-foreground">Yetersiz veri</span>;
+  if (s.median === null)
+    return (
+      <span className="text-[1.1rem] font-semibold text-muted-foreground">
+        Yetersiz veri{' '}
+        <span className="text-[12px] font-normal">
+          (n={s.n}, en az {MIN_SAMPLE})
+        </span>
+      </span>
+    );
   return <>{unit === 'hours' ? duration(s.median) : `${s.median.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün`}</>;
 }
 
@@ -95,11 +109,15 @@ export function Bars({
         const row = (
           <>
             <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
-              <span className="min-w-0 truncate font-medium">{it.label}</span>
+              <span className="min-w-0 truncate font-medium" title={typeof it.label === 'string' ? it.label : undefined}>
+                {it.label}
+              </span>
               <span className="numeric shrink-0 font-semibold">{formatNumber(it.value)}</span>
             </div>
             <div className="mt-1.5 h-2 w-full rounded-full bg-surface-muted" aria-hidden>
-              {it.value > 0 && <div className="h-2 rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${w}%` }} />}
+              {it.value > 0 && (
+                <div className="h-2 rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${w}%` }} />
+              )}
             </div>
             {it.note && <div className="mt-1 text-[12px] text-muted-foreground">{it.note}</div>}
           </>
@@ -119,6 +137,8 @@ export function Bars({
     </ul>
   );
 }
+
+const todayMax = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 
 /** Dönem seçici: hazır dönemler (bağlantı) + özel aralık (GET formu); diğer parametreler korunur */
 export function PeriodPicker({ period, base, keep }: { period: Period; base: string; keep: Record<string, string | undefined> }) {
@@ -149,11 +169,25 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         <label className="text-[12px] font-semibold text-muted-foreground">
           Başlangıç
-          <input type="date" name="bas" defaultValue={period.from} className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground" />
+          <input
+            type="date"
+            name="bas"
+            required
+            max={period.to}
+            defaultValue={period.from}
+            className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground"
+          />
         </label>
         <label className="text-[12px] font-semibold text-muted-foreground">
           Bitiş
-          <input type="date" name="bit" defaultValue={period.to} className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground" />
+          <input
+            type="date"
+            name="bit"
+            required
+            max={todayMax()}
+            defaultValue={period.to}
+            className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground"
+          />
         </label>
         <button type="submit" className="h-9 rounded-lg border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-muted">
           Uygula

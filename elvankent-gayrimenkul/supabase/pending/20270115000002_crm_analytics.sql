@@ -96,7 +96,8 @@ begin
   if not exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = p_feature) then
     raise exception 'feature_unavailable' using errcode = 'P0001', hint = 'Bu analiz paketinizde bulunmuyor.';
   end if;
-  if p_from is null or p_to is null or p_as_of is null or p_from > p_to or p_to - p_from > 365 then
+  -- Gelecek referans zamanı kabul edilmez (geçmiş "o günkü görünüm" serbesttir; yalnız çağıranın görebildiği veri)
+  if p_from is null or p_to is null or p_as_of is null or p_from > p_to or p_to - p_from > 365 or p_as_of > now() + interval '5 minutes' then
     raise exception 'invalid_range' using errcode = '22023', hint = 'Tarih aralığı en çok 366 gün olabilir.';
   end if;
   w_start := p_from::timestamp at time zone 'Europe/Istanbul';
@@ -134,12 +135,25 @@ begin
   v_tasks := exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = 'crm.tasks');
   select min(e.created_at) into v_pipe_since from public.lead_stage_events e where e.organization_id = p_org;
 
-  with cohort as (
-    select l.id, l.source::text as source, l.created_at, l.outcome, l.stage_id, l.customer_id, l.assigned_to
+  with base as (
+    select l.id, l.source::text as source, l.created_at, l.stage_id as cur_stage, l.outcome as cur_outcome, l.customer_id, l.assigned_to
       from public.leads l
      where l.organization_id = p_org and l.deleted_at is null
        and l.created_at >= w.w_start and l.created_at < w.w_end
        and (not v_mine or l.assigned_to = v_uid)
+  ),
+  -- as_of anındaki durum: as_of öncesi son aşama olayı; olay yoksa ilk olayın çıkış aşaması (oluşturulduğu aşama) ya da
+  -- hiç olayı olmayan (P2-B öncesi) talepte güncel aşama / sonuç
+  cohort as (
+    select b.id, b.source, b.created_at, b.customer_id, b.assigned_to,
+           case when le.hit then le.to_stage_id when fe.hit then fe.from_stage_id else b.cur_stage end as stage_id,
+           case when fe.hit then fe.from_stage_id else b.cur_stage end as initial_stage,
+           case when le.hit then le.outcome when fe.hit then null else b.cur_outcome end as outcome
+      from base b
+      left join lateral (select true as hit, e.to_stage_id, e.outcome from public.lead_stage_events e
+                          where e.lead_id = b.id and e.created_at < p_as_of order by e.created_at desc, e.id desc limit 1) le on true
+      left join lateral (select true as hit, e.from_stage_id from public.lead_stage_events e
+                          where e.lead_id = b.id order by e.created_at, e.id limit 1) fe on true
   ),
   first_contact as (
     select c.id,
@@ -150,15 +164,30 @@ begin
   ),
   appt as (
     select c.id,
-           exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.status <> 'cancelled' and ap.created_at < p_as_of) as booked,
-           exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.status = 'completed' and ap.created_at < p_as_of) as done
+           -- Randevu durumu as_of anına göre: oluşturma / iptal / tamamlanma zamanları (zaman yoksa güncel durum)
+           exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.created_at < p_as_of
+                     and not (ap.status = 'cancelled' and coalesce(ap.cancelled_at, ap.updated_at) < p_as_of)) as booked,
+           exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.status = 'completed'
+                     and coalesce(ap.completed_at, ap.updated_at) < p_as_of) as done
       from cohort c
   ),
+  -- Dönemde kapanan: dönem sonundaki (w_end) durum kapalı ve son kapanış olayı dönem içinde. Dönem sonundan sonraki yeniden açma
+  -- geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan (P2-B öncesi) talepte güncel sonuç ve stage_changed_at.
   closing as (
-    select l.id, l.outcome, l.lost_reason, l.created_at, l.stage_changed_at as closed_at
+    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
+      from (select distinct e.lead_id from public.lead_stage_events e
+             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= w.w_start and e.created_at < w.w_end) k
+      join public.leads l on l.id = k.lead_id and l.deleted_at is null
+      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
+                     where e.lead_id = l.id and e.created_at < w.w_end order by e.created_at desc, e.id desc limit 1) x on true
+     where x.outcome in ('won', 'lost') and x.at >= w.w_start
+       and (not v_mine or l.assigned_to = v_uid)
+    union all
+    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
       from public.leads l
      where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
        and l.stage_changed_at >= w.w_start and l.stage_changed_at < w.w_end
+       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id)
        and (not v_mine or l.assigned_to = v_uid)
   ),
   stages as (
@@ -168,6 +197,10 @@ begin
   ),
   reached as (
     select distinct c.id as lead_id, s.id as stage_id
+      from cohort c
+      join stages s on s.id = c.initial_stage
+    union
+    select distinct c.id, s.id
       from cohort c
       join stages s on s.id = c.stage_id
     union
@@ -194,8 +227,12 @@ begin
                and not exists (select 1 from reached r3 where r3.lead_id = r2.lead_id and r3.stage_id = os.id)) as skipped
       from open_stages os
   ),
+  -- Görev durumu as_of anına göre: tamamlanma / iptal zamanı as_of'tan önceyse; aksi halde açık
   tasks_in as (
-    select t.status, t.completed_at,
+    select case when t.completed_at is not null and t.completed_at < p_as_of then 'done'
+                when t.status = 'cancelled' and t.status_changed_at < p_as_of then 'cancelled'
+                else 'open' end as status,
+           t.completed_at,
            case when t.all_day then ((public.crm_local_date(t.due_at) + 1)::timestamp at time zone 'Europe/Istanbul') else t.due_at end as due_end
       from public.tasks t
      where v_tasks and t.organization_id = p_org and t.due_at is not null
@@ -254,13 +291,13 @@ begin
     ),
     'tasks', case when not v_tasks then null else jsonb_build_object(
       'due', (select count(*) from tasks_in where status <> 'cancelled'),
-      'on_time', (select count(*) from tasks_in where status = 'done' and completed_at <= due_end),
-      'late', (select count(*) from tasks_in where status = 'done' and completed_at > due_end),
+      'on_time', (select count(*) from tasks_in where status = 'done' and completed_at < due_end),
+      'late', (select count(*) from tasks_in where status = 'done' and completed_at >= due_end),
       'overdue_open', (select count(*) from tasks_in where status = 'open' and due_end <= p_as_of),
       'not_yet_due', (select count(*) from tasks_in where status = 'open' and due_end > p_as_of),
       'cancelled', (select count(*) from tasks_in where status = 'cancelled'),
       'on_time_rate', public._crm_an_ratio(
-         (select count(*) from tasks_in where status = 'done' and completed_at <= due_end),
+         (select count(*) from tasks_in where status = 'done' and completed_at < due_end),
          (select count(*) from tasks_in where status <> 'cancelled' and (status = 'done' or due_end <= p_as_of))))
     end
   ) into r;
@@ -292,10 +329,17 @@ begin
   v_since := public._crm_an_integrity_since();
   v_tasks := exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = 'crm.tasks');
 
-  with cohort as (
-    select l.id, l.created_at, l.outcome, l.assigned_to
+  with base as (
+    select l.id, l.created_at, l.outcome as cur_outcome, l.assigned_to
       from public.leads l
      where l.organization_id = p_org and l.deleted_at is null and l.created_at >= w.w_start and l.created_at < w.w_end
+  ),
+  cohort as (
+    select b.id, b.created_at, b.assigned_to,
+           case when le.hit then le.outcome when exists (select 1 from public.lead_stage_events e where e.lead_id = b.id) then null else b.cur_outcome end as outcome
+      from base b
+      left join lateral (select true as hit, e.outcome from public.lead_stage_events e
+                          where e.lead_id = b.id and e.created_at < p_as_of order by e.created_at desc, e.id desc limit 1) le on true
   ),
   first_contact as (
     select distinct on (c.id) c.id, c.created_at as lead_at, a.created_at as at, a.created_by as actor
@@ -305,11 +349,22 @@ begin
        and a.created_at >= c.created_at and a.created_at < p_as_of
      order by c.id, a.created_at, a.id
   ),
+  -- Dönemde kapanan: dönem sonundaki (w_end) durum kapalı ve son kapanış olayı dönem içinde. Dönem sonundan sonraki yeniden açma
+  -- geçmiş dönemi DEĞİŞTİRMEZ (tekrar üretilebilir). Olayı hiç olmayan (P2-B öncesi) talepte güncel sonuç ve stage_changed_at.
   closing as (
-    select l.id, l.outcome, l.assigned_to, l.created_at, l.stage_changed_at as closed_at
+    select l.id, l.created_at, l.assigned_to, x.outcome, x.lost_reason, x.at as closed_at
+      from (select distinct e.lead_id from public.lead_stage_events e
+             where e.organization_id = p_org and e.outcome in ('won', 'lost') and e.created_at >= w.w_start and e.created_at < w.w_end) k
+      join public.leads l on l.id = k.lead_id and l.deleted_at is null
+      join lateral (select e.outcome, e.lost_reason, e.created_at as at from public.lead_stage_events e
+                     where e.lead_id = l.id and e.created_at < w.w_end order by e.created_at desc, e.id desc limit 1) x on true
+     where x.outcome in ('won', 'lost') and x.at >= w.w_start
+    union all
+    select l.id, l.created_at, l.assigned_to, l.outcome, l.lost_reason, l.stage_changed_at
       from public.leads l
      where l.organization_id = p_org and l.deleted_at is null and l.outcome in ('won', 'lost')
        and l.stage_changed_at >= w.w_start and l.stage_changed_at < w.w_end
+       and not exists (select 1 from public.lead_stage_events e where e.lead_id = l.id)
   ),
   -- Kapanıştaki sorumlu: yalnız talep etkinlik güvenliği yürürlüğe girdikten SONRA oluşturulduysa (geçmişi eksiksiz) hesaplanır
   closing_owner as (
@@ -324,16 +379,28 @@ begin
       from closing cl
   ),
   tasks_in as (
-    select t.assigned_to, t.status, t.completed_at,
+    select t.assigned_to,
+           case when t.completed_at is not null and t.completed_at < p_as_of then 'done'
+                when t.status = 'cancelled' and t.status_changed_at < p_as_of then 'cancelled'
+                else 'open' end as status,
+           t.completed_at,
            case when t.all_day then ((public.crm_local_date(t.due_at) + 1)::timestamp at time zone 'Europe/Istanbul') else t.due_at end as due_end
       from public.tasks t
-     where v_tasks and t.organization_id = p_org and t.due_at is not null and t.status <> 'cancelled'
+     where v_tasks and t.organization_id = p_org and t.due_at is not null
+       and not (t.status = 'cancelled' and t.status_changed_at < p_as_of)
        and case when t.all_day then public.crm_local_date(t.due_at) >= p_from and public.crm_local_date(t.due_at) <= p_to
                 else t.due_at >= w.w_start and t.due_at < (p_to + 1)::timestamp at time zone 'Europe/Istanbul' end
        and t.created_at < p_as_of
   ),
+  -- Üyeler + üyeliği silinmiş olsa da dönemde kaydı olan kişiler (satır toplamı ofis toplamını tutsun)
   people as (
     select m.user_id as uid, m.status = 'active' as active from public.organization_members m where m.organization_id = p_org
+    union
+    select x.uid, false from (
+      select c.assigned_to as uid from cohort c union select cl.assigned_to from closing cl union select f.actor from first_contact f
+      union select t.assigned_to from tasks_in t
+    ) x
+     where x.uid is not null and not exists (select 1 from public.organization_members m where m.organization_id = p_org and m.user_id = x.uid)
     union select null::uuid, true
   )
   select jsonb_build_object(
@@ -352,7 +419,8 @@ begin
                             and not exists (select 1 from first_contact f where f.id = c.id)),
       'appointment', public._crm_an_ratio(
          (select count(*) from cohort c where c.assigned_to is not distinct from p.uid
-            and exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.status <> 'cancelled' and ap.created_at < p_as_of)),
+            and exists (select 1 from public.appointments ap where ap.lead_id = c.id and ap.created_at < p_as_of
+                          and not (ap.status = 'cancelled' and coalesce(ap.cancelled_at, ap.updated_at) < p_as_of))),
          (select count(*) from cohort c where c.assigned_to is not distinct from p.uid)),
       'won_current', (select count(*) from closing cl where cl.outcome = 'won' and cl.assigned_to is not distinct from p.uid),
       'lost_current', (select count(*) from closing cl where cl.outcome = 'lost' and cl.assigned_to is not distinct from p.uid),
@@ -364,7 +432,7 @@ begin
          (select array_agg(extract(epoch from f.at - f.lead_at) / 3600.0) from first_contact f where f.actor = p.uid)) end,
       'tasks', case when not v_tasks or p.uid is null then null else jsonb_build_object(
          'on_time', public._crm_an_ratio(
-            (select count(*) from tasks_in t where t.assigned_to = p.uid and t.status = 'done' and t.completed_at <= t.due_end),
+            (select count(*) from tasks_in t where t.assigned_to = p.uid and t.status = 'done' and t.completed_at < t.due_end),
             (select count(*) from tasks_in t where t.assigned_to = p.uid and (t.status = 'done' or t.due_end <= p_as_of))),
          'overdue_open', (select count(*) from tasks_in t where t.assigned_to = p.uid and t.status = 'open' and t.due_end <= p_as_of)) end
     ) as row

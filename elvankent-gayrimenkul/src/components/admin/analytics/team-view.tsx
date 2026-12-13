@@ -55,8 +55,8 @@ export function TeamView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-[13px] text-muted-foreground">
           {formatDate(`${period.from}T12:00:00Z`)} – {formatDate(`${period.to}T12:00:00Z`)}. Talep, yanıtlanmamış, randevu ve kazanılan sayıları talebin{' '}
-          <strong className="text-foreground">güncel sorumlusuna</strong>; ilk yanıt teması <strong className="text-foreground">kaydeden danışmana</strong>; görevler
-          görevin sorumlusuna yazılır. {SAMPLE_NOTE}
+          <strong className="text-foreground">güncel sorumlusuna</strong>; ilk yanıt teması <strong className="text-foreground">kaydeden danışmana</strong>;
+          görevler görevin sorumlusuna yazılır. {SAMPLE_NOTE}
         </p>
         {exportHref && (
           <a
@@ -78,11 +78,17 @@ export function TeamView({
                 <Th key={k} className="text-right" sort={k === sort ? (asc ? 'ascending' : 'descending') : undefined}>
                   <Link href={sortHref(k)} className={cn('hover:text-foreground', k === sort && 'text-foreground underline underline-offset-4')}>
                     {TEAM_SORTS[k].label}
+                    {k === sort && (
+                      <>
+                        <span aria-hidden> {asc ? '▲' : '▼'}</span>
+                        <span className="sr-only"> ({asc ? 'artan' : 'azalan'} sıralı)</span>
+                      </>
+                    )}
                   </Link>
                 </Th>
               ))}
               <Th className="text-right" title="Yalnız devir geçmişi eksiksiz olan taleplerde">
-                Kapanışta sorumlu
+                Kapanış anındaki sorumlu
               </Th>
             </tr>
           </thead>
@@ -94,14 +100,24 @@ export function TeamView({
           </tbody>
           <tfoot className="border-t-2 border-border bg-surface-muted/40 text-[13.5px] font-semibold">
             <tr>
-              <td className={td}>Ofis toplamı</td>
+              <th scope="row" className={cn(td, 'text-left')}>
+                Ofis toplamı
+              </th>
               <td className={cn(td, 'numeric text-right')}>{formatNumber(o.cohort.leads)}</td>
-              <td className={cn(td, 'numeric text-right')}>{o.cohort.response_hours.median === null ? '—' : duration(o.cohort.response_hours.median)}</td>
+              <td className={cn(td, 'numeric text-right')}>
+                {o.cohort.response_hours.median === null ? `Yetersiz veri (n=${o.cohort.response_hours.n})` : duration(o.cohort.response_hours.median)}{' '}
+                {o.cohort.response_hours.median !== null && (
+                  <span className="text-[12px] font-normal text-muted-foreground">n={o.cohort.response_hours.n}</span>
+                )}
+              </td>
               <td className={cn(td, 'numeric text-right')}>{formatNumber(o.cohort.unanswered_open)}</td>
               <td className={cn(td, 'text-right')}>
                 <RatioValue r={o.cohort.appointment} className="justify-end" />
               </td>
-              <td className={cn(td, 'numeric text-right')}>{formatNumber(o.closing.won)}</td>
+              <td className={cn(td, 'numeric text-right')}>
+                {formatNumber(o.closing.won)}
+                {o.closing.lost > 0 && <span className="ml-1 text-[12px] font-normal text-muted-foreground">/ {formatNumber(o.closing.lost)} kayıp</span>}
+              </td>
               <td className={td} />
               <td className={td} />
             </tr>
@@ -109,7 +125,10 @@ export function TeamView({
         </TableWrap>
         <div className="px-5 pb-4">
           <HowCalculated>
-            <p>Talep ve randevuya dönüşüm: dönemde gelen talepler, talebin şu anki sorumlusuna göre. Kazanılan: dönemde kazanılan talepler, şu anki sorumluya göre.</p>
+            <p>
+              Talep ve randevuya dönüşüm: dönemde gelen talepler, talebin şu anki sorumlusuna göre. Kazanılan: dönemde kazanılan talepler, şu anki sorumluya
+              göre.
+            </p>
             <p>
               İlk yanıt: talebe ilk müşteri temasını (arama, WhatsApp, e-posta, görüşme) kaydeden danışmana yazılır; talep başkasına atanmış olsa da. Danışmanın
               kaydettiği etkinliğe dayanır, doğrulanmış görüşme değildir.
@@ -129,7 +148,9 @@ export function TeamView({
 function Row({ r, name, muted = false }: { r: AgentRow; name: string; muted?: boolean }) {
   return (
     <tr className={cn(muted && 'text-muted-foreground')}>
-      <td className={cn(td, 'font-semibold')}>{name}</td>
+      <th scope="row" className={cn(td, 'text-left font-semibold')}>
+        {name}
+      </th>
       <td className={cn(td, 'numeric text-right')}>{formatNumber(r.leads)}</td>
       <td className={cn(td, 'numeric text-right')}>
         {r.response_hours === null ? (

@@ -78,7 +78,8 @@ begin
   if not exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = p_feature) then
     raise exception 'feature_unavailable' using errcode = 'P0001', hint = 'Bu analiz paketinizde bulunmuyor.';
   end if;
-  if p_from is null or p_to is null or p_as_of is null or p_from > p_to or p_to - p_from > 365 then
+  -- Gelecek referans zamanı kabul edilmez (geçmiş "o günkü görünüm" serbesttir; yalnız çağıranın görebildiği veri)
+  if p_from is null or p_to is null or p_as_of is null or p_from > p_to or p_to - p_from > 365 or p_as_of > now() + interval '5 minutes' then
     raise exception 'invalid_range' using errcode = '22023', hint = 'Tarih aralığı en çok 366 gün olabilir.';
   end if;
   w_start := p_from::timestamp at time zone 'Europe/Istanbul';

@@ -14,7 +14,7 @@
 --
 --   * a0_activity_integrity (BEFORE INSERT, invoker): istemci rolünden (authenticated) gelen eklemede
 --     created_by := auth.uid(), created_at := now(), metadata := '{}'; tür yalnız note / call / whatsapp / email / meeting.
---     Tanımlayıcı (security definer) tetikleyici ve fonksiyonlar ile sunucu anahtarı (service_role) etkilenmez.
+--     Güvenilir yol İZİN LİSTESİ ile: sunucu anahtarı (service_role) ve tanımlayıcı fonksiyonların sahibi (postgres).
 --     Adı 'a0_' ile başlar: aynı olaydaki diğer BEFORE tetikleyicilerinden (aa2_…) ÖNCE çalışır.
 --   * zz_lead_assignment_log (AFTER INSERT / UPDATE OF assigned_to, definer): sorumlu GERÇEKTEN değiştiğinde aynı işlem
 --     içinde bir 'system' etkinliği yazar: metadata = {event:'assignment', action:'initial'|'transfer'|'unassign',
@@ -48,8 +48,10 @@ security invoker
 set search_path = ''
 as $$
 begin
-  -- Yalnız istemci rolü (PostgREST 'authenticated'); tanımlayıcı fonksiyonlar (sahibi postgres) ve service_role güvenilir yoldur
-  if current_user <> 'authenticated' then
+  -- İZİN LİSTESİ: yalnız sunucu anahtarı (service_role) ve tanımlayıcı (security definer) fonksiyonların sahibi güvenilir yoldur.
+  -- Başka her rol (authenticated, anon ya da ileride eklenecek bir rol) zorlamaya tabidir. Kural: tanımlayıcı bir fonksiyon bu
+  -- tabloya KULLANICI GİRDİSİ olarak kind / metadata / created_by / created_at yazmaz.
+  if current_user in ('service_role', 'postgres', 'supabase_admin') then
     return new;
   end if;
   if new.kind::text not in ('note', 'call', 'whatsapp', 'email', 'meeting') then

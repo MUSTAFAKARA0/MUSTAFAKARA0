@@ -12,7 +12,7 @@ select sira, kontrol, deger, durum from (
   union all
   select 2, 'Fonksiyonlar: gövde özeti, invoker / definer, istemci çalıştıramaz; etkinlik güncelleme / silme kapalı',
          coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_activity_integrity()')), 'yok') || ' · ' || coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_lead_assignment_log()')), 'yok'),
-         case when ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_activity_integrity()')) is not distinct from '29073cfbffee91e4a46082a35c5f6846' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_lead_assignment_log()')) is not distinct from 'a4efc7d8065e82b32f468ca1ccf242af'
+         case when ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_activity_integrity()')) is not distinct from '17467d07badd588a0cfadbc48621e4cf' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_lead_assignment_log()')) is not distinct from 'a4efc7d8065e82b32f468ca1ccf242af'
           and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_activity_integrity()'))
           and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_lead_assignment_log()'))
           and not has_function_privilege('authenticated', 'public.crm_activity_integrity()', 'execute')

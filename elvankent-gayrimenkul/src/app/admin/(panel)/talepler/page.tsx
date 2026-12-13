@@ -34,7 +34,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
   const createdFrom = isDay(firstParam(sp.bas));
   const createdTo = isDay(firstParam(sp.bit));
 
-  const [{ rows, pageCount }, counts, members, crmMode, picker] = await Promise.all([
+  const [{ rows, pageCount, total }, counts, members, crmMode, picker] = await Promise.all([
     listLeads(ctx, { status, source, assigned, q, page, deleted, customerId, createdFrom, createdTo }),
     leadStatusCounts(ctx),
     getMembers(ctx),
@@ -79,7 +79,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
       {(createdFrom || createdTo) && (
         <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
           <span>
-            Oluşturma tarihi: <strong className="text-foreground">{createdFrom ? formatDate(`${createdFrom}T12:00:00Z`) : '…'}</strong> –{' '}
+            <strong className="numeric text-foreground">{total.toLocaleString('tr-TR')}</strong> talep · Oluşturma tarihi: <strong className="text-foreground">{createdFrom ? formatDate(`${createdFrom}T12:00:00Z`) : '…'}</strong> –{' '}
             <strong className="text-foreground">{createdTo ? formatDate(`${createdTo}T12:00:00Z`) : '…'}</strong>
           </span>
           <Link href={hrefWith({ bas: null, bit: null })} className="font-semibold text-foreground underline underline-offset-4">
@@ -110,6 +110,9 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
       <div className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
         <form action="/admin/talepler" method="get" className="flex flex-col gap-2 border-b border-border p-4 sm:flex-row sm:flex-wrap sm:items-center sm:p-5">
           {status && <input type="hidden" name="durum" value={status} />}
+          {createdFrom && <input type="hidden" name="bas" value={createdFrom} />}
+          {createdTo && <input type="hidden" name="bit" value={createdTo} />}
+          {customerId && <input type="hidden" name="musteri" value={customerId} />}
           <div className="relative sm:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <label htmlFor="lead-q" className="sr-only">
@@ -144,8 +147,8 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
         </form>
 
         {rows.length === 0 ? (
-          q || source || assigned ? (
-            <EmptyFiltered clearHref={hrefWith({ q: null, kaynak: null, atanan: null })} title="Bu filtrelere uygun talep yok" />
+          q || source || assigned || createdFrom || createdTo ? (
+            <EmptyFiltered clearHref={hrefWith({ q: null, kaynak: null, atanan: null, bas: null, bit: null })} title="Bu filtrelere uygun talep yok" />
           ) : (
             <EmptyPanel icon={Inbox} title="Bu filtrelere uygun talep yok" description="Sitedeki formlardan gelen talepler burada listelenir." />
           )

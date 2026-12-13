@@ -16,11 +16,18 @@ export const runtime = 'nodejs';
 const rate = (r: Ratio | null | undefined) => (!r || r.rate === null ? 'yetersiz veri' : (r.rate * 100).toFixed(1).replace('.', ','));
 
 export async function GET(request: Request) {
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return new Response('Forbidden', { status: 403 });
+  // Yalnız aynı kökenden (ya da adres çubuğundan) gelen indirme; alt alan adı / başka site tetiklemesi reddedilir
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin' && site !== 'none') return new Response('Forbidden', { status: 403 });
   const ctx = await getOrgContext();
   if (!ctx) return new Response('Unauthorized', { status: 401 });
   if (!canExportTeam(ctx)) {
-    await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission: 'data.export', entity: 'ekip_analitigi' } });
+    await logSecurityEvent({
+      orgId: ctx.org.id,
+      action: 'auth.forbidden',
+      actorId: ctx.user.id,
+      metadata: { permission: 'data.export', entity: 'ekip_analitigi' },
+    });
     return new Response('Forbidden', { status: 403 });
   }
   const url = new URL(request.url);

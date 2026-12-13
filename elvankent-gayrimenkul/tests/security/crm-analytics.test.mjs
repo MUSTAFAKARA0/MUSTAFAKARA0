@@ -20,6 +20,8 @@
  *   AN-13  Ekip: atıf — talep sayıları güncel sorumluya, ilk yanıt teması kaydedene; atanmamış satırı; ofis toplamı Satış ile aynı;
  *          kapanıştaki sorumlu yalnız güvenilir geçmişte (aksi halde sayılmaz)
  *   AN-13b kapanıştaki sorumlu: güvenilir geçmişte devir sonrası kazanan sorumluya yazılır; anonimleştirilen talep sayılmaz
+ *   AN-18  o andaki durum: as_of sonrası kazanma / tamamlanma sayılmaz; dönem sonundan sonra yeniden açılan talep geçmiş dönemin
+ *          kapanışından düşmez (tekrar üretilebilir rapor)
  *   AN-17  aşama atlama, geri taşıma ve yeniden açılan talep huniyi şişirmez (adım oranı ≤ %100)
  */
 import { after, before, describe, test } from 'node:test';
@@ -146,8 +148,8 @@ insert into public.leads (id, organization_id, customer_id, created_at, updated_
          ld.who, (select id from st where k = ld.stage), ld.changed, ld.outcome, ld.lost, ld.deleted, 1
     from ld join cu on cu.i = ld.cu;
 -- Aşama olayları (to = ulaşılan aşama)
-insert into public.lead_stage_events (organization_id, lead_id, to_stage_id, outcome, created_at)
-  select '${o.id}', ld.id, (select id from st where k = e.k), case when e.k in ('won', 'lost') then e.k end, e.t::timestamptz
+insert into public.lead_stage_events (organization_id, lead_id, to_stage_id, outcome, lost_reason, created_at)
+  select '${o.id}', ld.id, (select id from st where k = e.k), case when e.k in ('won', 'lost') then e.k end, case when e.k = 'lost' then 'price' end, e.t::timestamptz
     from (values
       (1, 'new', '2026-11-02T10:00:00+03'), (1, 'contacted', '2026-11-03T10:00:00+03'), (1, 'appointment', '2026-11-05T10:00:00+03'), (1, 'won', '2026-11-10T10:00:00+03'),
       (2, 'new', '2026-11-03T09:00:00+03'), (2, 'contacted', '2026-11-03T12:00:00+03'), (2, 'new', '2026-11-04T08:00:00+03'), (2, 'contacted', '2026-11-04T09:00:00+03'),
@@ -311,8 +313,8 @@ describe('AN CRM analitik', () => {
     assert.equal(nov30, 1, 'L12 (30.11 00:00) 30 Kasım');
     const oct = (await sales(o.u.owner.client, o.id, { from: '2026-10-31', to: '2026-10-31' })).data.cohort.leads;
     assert.equal(oct, 1, 'L13 (31.10 23:59) 31 Ekim');
-    // Yıl geçişi: 2026-12-15 … 2027-01-15, as_of 2027-01-20 → L8 (01.12) yok, aralık sonu ve ocak boş ama hata yok
-    const y = await sales(o.u.owner.client, o.id, { from: '2026-12-15', to: '2027-01-15', asOf: '2027-01-20T00:00:00+03:00' });
+    // Yıl geçişi: 2025-12-15 … 2026-01-15, as_of 2026-01-20 → kayıt yok ama hata yok
+    const y = await sales(o.u.owner.client, o.id, { from: '2025-12-15', to: '2026-01-15', asOf: '2026-01-20T00:00:00+03:00' });
     assert.ifError(y.error);
     assert.equal(y.data.cohort.leads, 0);
     assert.deepEqual(y.data.cohort.response_hours, { n: 0, median: null, p90: null });
@@ -326,8 +328,10 @@ describe('AN CRM analitik', () => {
     const d = (await sales(o.u.owner.client, o.id)).data;
     assert.ok(d.data_since.activity_integrity, 'yürürlük anı döner');
     assert.equal(d.cohort.response_unverified, 5, 'veri seti güvenlik kuralından önce: 5 temasın hepsi doğrulanmamış');
-    const later = (await sales(o.u.owner.client, o.id, { asOf: '2026-12-31T00:00:00+03:00' })).data;
-    assert.equal(later.cohort.response_buckets.none, 3, 'as_of 31.12: L4 teması (01.12) artık sayılır');
+    const later = (await sales(o.u.owner.client, o.id, { asOf: new Date().toISOString() })).data;
+    assert.equal(later.cohort.response_buckets.none, 3, 'as_of bugün: L4 teması (01.12) artık sayılır');
+    // Gelecek referans zamanı reddedilir
+    assert.match(errText(await sales(o.u.owner.client, o.id, { asOf: new Date(Date.now() + 3_600_000).toISOString() })), /invalid_range/);
   });
 
   test('AN-05 / AN-08 / AN-09 kapsam ve görünürlük', async (t) => {
@@ -465,5 +469,29 @@ describe('AN CRM analitik', () => {
     assert.ifError(r.error);
     const rows = Object.fromEntries(r.data.rows.map((x) => [x.user_id ?? 'none', x]));
     assert.deepEqual([rows[k.u.b.id].won_current, rows[k.u.b.id].won_at_close, rows[k.u.a.id].won_at_close], [2, 1, 0]);
+  });
+
+  test('AN-18 o andaki durum ve tekrar üretilebilirlik', async (t) => {
+    if (skip) return t.skip(skip);
+    // as_of 09.11 12:00: L1 henüz kazanılmadı (10.11), L6 henüz kazanılmadı (12.11) → kapanış 0, kazanılan 0
+    const early = (await sales(o.u.owner.client, o.id, { from: '2026-11-01', to: '2026-11-09', asOf: '2026-11-09T12:00:00+03:00' })).data;
+    assert.deepEqual([early.closing.won, early.closing.lost, early.funnel.won, early.cohort.won_to_date.num], [0, 0, 0, 0]);
+    // 1–12 Kasım, as_of bugün: L5 12.11'de kazanıldı, 15.11'de (dönem SONRASI) yeniden açıldı → bu dönemin kapanışında KALIR
+    const past = (await sales(o.u.owner.client, o.id, { from: '2026-11-01', to: '2026-11-12', asOf: new Date().toISOString() })).data;
+    assert.equal(past.closing.won, 3, 'L1, L6 ve L5 (sonradan yeniden açılması geçmişi değiştirmez)');
+    // Bütün Kasım: L5 dönem içinde yeniden açıldı → kapanış değil
+    assert.equal((await sales(o.u.owner.client, o.id, { asOf: new Date().toISOString() })).data.closing.won, 2);
+    // Görev: 'gec' (vade 16.11) 18.11'de tamamlandı; as_of 17.11 12:00 → o anda AÇIK ve gecikmiş
+    const mid = (await sales(o.u.owner.client, o.id, { from: '2026-11-01', to: '2026-11-17', asOf: '2026-11-17T12:00:00+03:00' })).data;
+    assert.deepEqual([mid.tasks.on_time, mid.tasks.late, mid.tasks.overdue_open], [1, 0, 1]);
+    // Huni, as_of 04.11 12:00: kohort L1 L2. L1'in 05.11 'appointment' olayı as_of SONRASI → sayılmaz; L2 geri taşındı → bir kez
+    const h = (await sales(o.u.owner.client, o.id, { from: '2026-11-01', to: '2026-11-04', asOf: '2026-11-04T12:00:00+03:00' })).data;
+    assert.deepEqual(
+      h.funnel.stages.filter((x) => x.reached > 0).map((x) => [x.system_key, x.reached]),
+      [
+        ['new', 2],
+        ['contacted', 2],
+      ],
+    );
   });
 });

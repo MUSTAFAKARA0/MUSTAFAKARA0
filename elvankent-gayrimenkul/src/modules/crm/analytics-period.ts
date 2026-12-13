@@ -102,7 +102,6 @@ export function resolvePeriod(sp: { donem?: string; bas?: string; bit?: string }
   return { period: preset((PERIOD_PRESETS as readonly number[]).includes(n) ? (n as PeriodPreset) : 30), error: null };
 }
 
-
 /** Oran metni: payda < 5 → NULL (yetersiz veri); aksi halde "%55,6" */
 export const pct = (r: Ratio | null | undefined) =>
   !r || r.rate === null ? null : `%${(r.rate * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: r.rate * 100 < 10 ? 1 : 0 })}`;

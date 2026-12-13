@@ -42,7 +42,10 @@ describe('AN-U CSV formül kaçışı', () => {
 });
 
 describe('AN-U devir metni', () => {
-  const names = new Map([['u1', 'Ayşe'], ['u2', 'Mehmet']]);
+  const names = new Map([
+    ['u1', 'Ayşe'],
+    ['u2', 'Mehmet'],
+  ]);
   const nameOf = (id) => names.get(id);
   test('üç işlem türü ve eski üye', () => {
     const t = (m) => assignmentText(readAssignment('system', { event: 'assignment', ...m }), nameOf);
