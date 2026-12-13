@@ -200,7 +200,13 @@ describe('AI etkinlik bütünlüğü', () => {
     // İstemcinin verdiği üst veri silinir (sahte devir bilgisi taşıyamaz)
     const m = await o.u.a.client
       .from('lead_activities')
-      .insert({ organization_id: o.id, lead_id: lead, kind: 'note', body: 'm', metadata: { event: 'assignment', action: 'transfer', from: o.u.b.id, to: o.u.a.id } })
+      .insert({
+        organization_id: o.id,
+        lead_id: lead,
+        kind: 'note',
+        body: 'm',
+        metadata: { event: 'assignment', action: 'transfer', from: o.u.b.id, to: o.u.a.id },
+      })
       .select('id')
       .single();
     assert.ifError(m.error);

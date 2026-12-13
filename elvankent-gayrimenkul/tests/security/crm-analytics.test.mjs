@@ -512,7 +512,9 @@ describe('AN CRM analitik', () => {
     const late = (await sales(o.u.owner.client, o.id, { from: '2026-11-11', to: '2026-11-11', asOf: '2026-11-13T00:00:00+03:00' })).data;
     assert.deepEqual(late.cohort.appointment, ratio(0, 1), 'L11 tek randevusu iptal edildi');
     // Sonradan iptal: L4'e 07.11'de randevu, 25.11'de iptal → as_of 20.11'de randevulu, as_of 30.11'de değil
-    const l4 = await psqlSql(`select l.id from public.leads l join public.customers c on c.id = l.customer_id where l.organization_id = '${o.id}' and l.source = 'listing'`);
+    const l4 = await psqlSql(
+      `select l.id from public.leads l join public.customers c on c.id = l.customer_id where l.organization_id = '${o.id}' and l.source = 'listing'`,
+    );
     const ap = await psqlSql(`begin; set local session_replication_role = replica;
       insert into public.appointments (organization_id, customer_id, lead_id, scheduled_at, status, created_at, updated_at, cancelled_at)
       select l.organization_id, l.customer_id, l.id, '2026-11-28T10:00:00+03', 'cancelled', '2026-11-07T10:00:00+03', '2026-11-25T10:00:00+03', '2026-11-25T10:00:00+03'
@@ -528,4 +530,3 @@ describe('AN CRM analitik', () => {
     }
   });
 });
-

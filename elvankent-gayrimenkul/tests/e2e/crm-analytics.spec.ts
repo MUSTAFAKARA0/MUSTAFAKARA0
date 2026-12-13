@@ -106,16 +106,14 @@ test.beforeAll(async () => {
       if (a.error) throw a.error;
     }
     if (i <= 3) {
-      const ap = await service!
-        .from('appointments')
-        .insert({
-          organization_id: ent,
-          customer_id: c.data.id,
-          lead_id: l.data.id,
-          assigned_to: S.users.agent.id,
-          scheduled_at: new Date(Date.now() + 86_400_000).toISOString(),
-          status: 'confirmed',
-        });
+      const ap = await service!.from('appointments').insert({
+        organization_id: ent,
+        customer_id: c.data.id,
+        lead_id: l.data.id,
+        assigned_to: S.users.agent.id,
+        scheduled_at: new Date(Date.now() + 86_400_000).toISOString(),
+        status: 'confirmed',
+      });
       if (ap.error) throw ap.error;
     }
   }
