@@ -16,7 +16,9 @@
  *   MA-10  zorunlu özelliğin biri eksikse eşleşme yok
  *   MA-11  fiyatı NULL ilan bütçe belirtilmişse eşleşmez, belirtilmemişse eşleşir
  *   MA-12  iki yön aynı sonucu verir (her kriter × her ilan çifti)
- *   MS-01  Başlangıç paketi feature_unavailable; askıdaki (süresi bitmiş) ofis subscription_suspended (veritabanında)
+ *   MA-13  oda: 2+0 "2 oda" değildir; salon girilmemiş 1 oda 1+1 sayılır, stüdyo değildir
+ *   MS-01  Başlangıç paketi feature_unavailable; askıdaki (süresi bitmiş) ofis subscription_suspended — iç fonksiyon
+ *          (_crm_match_pairs) doğrudan çağrıldığında da (veritabanında)
  *   MS-02  own kapsamında danışman başka danışmanın müşterisinin kriterini ve eşleşmesini göremez
  *   MS-03  ofisler arası: başka ofisin kriteri / ilanı bulunamaz; ziyaretçi çağıramaz
  *   MS-04  kısıtlı abonelik okuyabilir
@@ -177,6 +179,9 @@ before(async () => {
     propSql(O.id, 'P9', { price: 9000000, gross: 400, rooms: 10, living: 1 }),
     // P10: fiyatı NULL
     propSql(O.id, 'P10', { price: null, gross: 100, rooms: 3, living: 1, pub: '2026-11-01T10:00:00+03' }),
+    // P11: 2+0 (salonsuz), 5.000.000, brüt 70; P12: 1 oda, salon girilmemiş, 5.500.000, brüt 60
+    propSql(O.id, 'P11', { price: 5000000, gross: 70, rooms: 2, living: 0 }),
+    propSql(O.id, 'P12', { price: 5500000, gross: 60, rooms: 1, living: null }),
   ].join('\n');
   const L = (d, nb) => ({ city: tax.city, d, nb });
   const crits = [
@@ -193,7 +198,7 @@ before(async () => {
       req: [1],
       pref: [2, 3],
     }),
-    // C2 (a): her şey belirtilmemiş → yayında satılık: P1 P2 P3 P5 P8 P9 P10 (P4 kiralık, P6 taslak, P7 silinmiş hariç)
+    // C2 (a): her şey belirtilmemiş → yayında satılık: P1 P2 P3 P5 P8 P9 P10 P11 P12 (P4 kiralık, P6 taslak, P7 silinmiş hariç)
     critSql(O.id, 'C2', CU.a, {}),
     // C3 (a): yalnız üst sınır 3,0 M TRY → kesin P1 (eşit), P5 (1 M), P8 (1,5 M); yakın P2 (3,25 M ≤ 3,3 M); P9 dışarıda; P3 USD; P10 fiyatsız
     critSql(O.id, 'C3', CU.a, { bmax: 3000000 }),
@@ -217,6 +222,9 @@ before(async () => {
     critSql(O.id, 'C14', CU.b, { req: [1, 2] }),
     // C15 (anonimleştirilmiş müşteri) → hiçbir şey
     critSql(O.id, 'C15', CU.anon, {}),
+    // C16: 2 oda → yok (P11 2+0 salonsuz "2 oda" değildir); C17: 1 oda → P12 (salon girilmemiş = 1+1); P8 1+0 stüdyo değil
+    critSql(O.id, 'C16', CU.a, { cat: 'konut', rooms: [2] }),
+    critSql(O.id, 'C17', CU.a, { cat: 'konut', rooms: [1] }),
   ].join('\n');
   await psqlSql(`begin; set local session_replication_role = replica;
     insert into public.customers (id, organization_id, full_name, phone, assigned_to) values
@@ -265,7 +273,7 @@ describe('MA eşleştirme doğruluğu', () => {
     if (skip) return t.skip(skip);
     const r = await forCrit(O.u.owner.client, C.C2);
     assert.ifError(r.error);
-    assert.deepEqual(sorted(exactKeys(r.data)), sorted(['P1', 'P2', 'P3', 'P5', 'P8', 'P9', 'P10']));
+    assert.deepEqual(sorted(exactKeys(r.data)), sorted(['P1', 'P2', 'P3', 'P5', 'P8', 'P9', 'P10', 'P11', 'P12']));
     assert.equal(r.data.matches[0].checks.budget, 'unknown');
     assert.equal(r.data.matches[0].checks.location, 'unknown');
   });
@@ -306,7 +314,7 @@ describe('MA eşleştirme doğruluğu', () => {
 
   test('MA-06 konum hiyerarşisi', async (t) => {
     if (skip) return t.skip(skip);
-    assert.deepEqual(sorted(exactKeys((await forCrit(O.u.owner.client, C.C9)).data)), sorted(['P1', 'P2', 'P3', 'P5', 'P8', 'P9', 'P10']));
+    assert.deepEqual(sorted(exactKeys((await forCrit(O.u.owner.client, C.C9)).data)), sorted(['P1', 'P2', 'P3', 'P5', 'P8', 'P9', 'P10', 'P11', 'P12']));
     assert.deepEqual(exactKeys((await forCrit(O.u.owner.client, C.C10)).data), ['P1']);
   });
 
@@ -346,6 +354,13 @@ describe('MA eşleştirme doğruluğu', () => {
     assert.ok(exactKeys((await forCrit(O.u.owner.client, C.C2)).data).includes('P10'), 'bütçe belirtilmemiş → var');
   });
 
+  test('MA-13 oda: salonsuz 2+0 "2 oda" değildir; salon girilmemiş 1 oda = 1+1, stüdyo değil', async (t) => {
+    if (skip) return t.skip(skip);
+    assert.deepEqual(exactKeys((await forCrit(O.u.owner.client, C.C16)).data), []);
+    assert.deepEqual(exactKeys((await forCrit(O.u.owner.client, C.C17)).data), ['P12']);
+    assert.deepEqual(exactKeys((await forCrit(O.u.owner.client, C.C5)).data), ['P8'], 'stüdyo yalnız salon sayısı açıkça 0 olan');
+  });
+
   test('MA-12 iki yön aynı sonucu verir', async (t) => {
     if (skip) return t.skip(skip);
     const fromCrit = new Set();
@@ -381,6 +396,9 @@ describe('MS eşleştirme güvenliği', () => {
       commit;`);
     const r = await forCrit(basic.u.owner.client, C.B1);
     assert.match(errText(r), /feature_unavailable/);
+    // İç fonksiyon doğrudan çağrılsa da kapı uygulanır (bağımsız inceleme bulgusu)
+    const direct = await basic.u.owner.client.rpc('_crm_match_pairs', { p_org: basic.id, p_criteria: null, p_property: null });
+    assert.match(errText(direct), /feature_unavailable/, 'iç fonksiyon doğrudan');
     assert.match(errText(await forProp(basic.u.owner.client, P.BP1)), /feature_unavailable/);
     // Süresi bitmiş: paket hakkı yok
     await settings({ enforce_subscription_policy: true });
@@ -395,6 +413,11 @@ describe('MS eşleştirme güvenliği', () => {
       );
       const ex = await forCrit(O.u.owner.client, C.C1);
       assert.match(errText(ex), /subscription_suspended/, 'askı: CRM kapalı, eşleştirme de kapalı');
+      assert.match(
+        errText(await O.u.owner.client.rpc('_crm_match_pairs', { p_org: O.id, p_criteria: null, p_property: null })),
+        /subscription_suspended/,
+        'askı: iç fonksiyon doğrudan',
+      );
     } finally {
       assert.ifError((await service.from('subscriptions').update({ status: 'active', renewal_at: null }).eq('organization_id', O.id)).error);
       await settings({ enforce_subscription_policy: false });

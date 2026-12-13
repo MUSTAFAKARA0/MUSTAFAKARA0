@@ -15,7 +15,8 @@
 --   6 Bütçe: para birimi AYNI olmalı (kur çevrimi yok); fiyat [alt, üst] içinde (tek taraflı sınır geçerli, 0 geçerli sınır)
 --   7 m²: belirtilmişse ilanın BRÜT m²'si, brüt yoksa NET m²'si karşılaştırılır ve hangisi olduğu m2_basis ile döner; ikisi de
 --     yoksa koşul tutmaz (m² belirtilmemişse ilanda m² olmaması eşleşmeyi engellemez)
---   8 Oda (yalnız konut): 0 = stüdyo (1+0), 1–9 = n+1 ve üzeri salon, 10 = 10 ve üzeri; ilanda oda yoksa koşul tutmaz
+--   8 Oda (yalnız konut): 0 = stüdyo (salon sayısı AÇIKÇA 0, 1+0); 1–9 = n oda ve en az 1 salon (salon girilmemişse 1 sayılır;
+--     2+0 "2 oda" değildir); 10 = 10 ve üzeri; ilanda oda yoksa koşul tutmaz
 --   9 Zorunlu özelliklerin hepsi ilanda; tercih edilenlerden karşılanan sayısı sıralamada kullanılır
 -- Bütçeye yakın (sahip kararı 1): diğer bütün koşullar tutar, para birimi aynı, fiyat bütçenin ±%10 dışında DEĞİL ama bütçe
 -- aralığının dışında → kind = 'near'. Kesin eşleşme sayılarına, bildirimlere ve analitiğe KATILMAZ (P3-2 yalnız 'exact').
@@ -31,7 +32,32 @@
 --   drop function if exists public.crm_match_for_property(uuid, boolean);
 --   drop function if exists public.crm_match_for_criteria(uuid, boolean);
 --   drop function if exists public._crm_match_pairs(uuid, uuid, uuid);
+--   drop function if exists public._crm_match_gate(uuid);
 -- =============================================================================
+
+-- Erişim kapısı: izin + paket (invoker; görünmeyen kayıt zaten RLS ile bulunmaz)
+create or replace function public._crm_match_gate(p_org uuid)
+returns void
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+begin
+  if p_org is null or not public.has_org_permission(p_org, 'leads.read') then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = 'match.core') then
+    raise exception 'feature_unavailable' using errcode = 'P0001', hint = 'KARAYS Match paketinizde bulunmuyor.';
+  end if;
+  -- Askıdaki ofis: eşleştirme kapalı. Kısıtlı (ek süre sonrası) ofis okuyabilir (sahip kararı 4).
+  if coalesce((select e.phase from public.org_entitlement(p_org) e), 'suspended') = 'suspended' then
+    raise exception 'subscription_suspended' using errcode = 'P0001', hint = 'Abonelik askıda: eşleştirme kapalı.';
+  end if;
+end;
+$$;
+revoke all on function public._crm_match_gate(uuid) from public, anon;
+grant execute on function public._crm_match_gate(uuid) to authenticated;
 
 create or replace function public._crm_match_pairs(p_org uuid, p_criteria uuid, p_property uuid)
 returns table (
@@ -50,11 +76,17 @@ returns table (
   sort_dist numeric,
   published_at timestamptz
 )
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
+#variable_conflict use_column
+begin
+  -- Kapı HER çağrıda: iç fonksiyon da istemciden çağrılabilir (invoker zinciri için authenticated çalıştırma hakkı gerekir);
+  -- paket / askı / izin kuralı bu yoldan da atlanamaz
+  perform public._crm_match_gate(p_org);
+  return query
   with cr as (
     select c.*
       from public.search_criteria c
@@ -116,17 +148,19 @@ as $$
            when x.category <> 'konut' then 'any'
            when x.room_count is null then 'fail'
            when exists (select 1 from unnest(x.room_counts) r
-                         where (r = 0 and x.room_count = 1 and coalesce(x.living_room_count, 0) = 0)
-                            or (r between 1 and 9 and x.room_count = r and not (x.room_count = 1 and coalesce(x.living_room_count, 1) = 0))
+                         where (r = 0 and x.room_count = 1 and x.living_room_count = 0)
+                            or (r between 1 and 9 and x.room_count = r and coalesce(x.living_room_count, 1) >= 1)
                             or (r >= 10 and x.room_count >= 10)) then 'ok'
            else 'fail' end as t_rooms,
       -- 9 özellikler
       case when cardinality(x.required_feature_ids) = 0 then 'any'
            when (select count(distinct f.feature_id) from public.property_features f
-                  where f.property_id = x.id and f.feature_id = any (x.required_feature_ids)) = cardinality(x.required_feature_ids) then 'ok'
+                  where f.property_id = x.id and f.feature_id = any (x.required_feature_ids))
+                = (select count(distinct r) from unnest(x.required_feature_ids) r) then 'ok'
            else 'fail' end as t_req,
       (select count(distinct f.feature_id)::int from public.property_features f
-        where f.property_id = x.id and f.feature_id = any (x.preferred_feature_ids)) as pref_hit
+        where f.property_id = x.id and f.feature_id = any (x.preferred_feature_ids)) as pref_hit,
+      (select count(distinct r)::int from unnest(x.preferred_feature_ids) r) as pref_total
       from pairs x
   )
   select e.cid, e.cust, e.id,
@@ -134,7 +168,7 @@ as $$
          jsonb_build_object('listing_type', 'ok', 'category', case when e.c_category is null then 'any' else 'ok' end,
            'property_type', e.t_type, 'location', e.t_loc, 'budget', e.t_budget, 'm2', e.t_m2, 'rooms', e.t_rooms,
            'required_features', e.t_req),
-         e.pref_hit, cardinality(e.preferred_feature_ids), e.basis, e.m2v, e.price, e.currency,
+         e.pref_hit, e.pref_total, e.basis, e.m2v, e.price, e.currency,
          case when e.t_budget = 'near' then
            case when e.budget_min is not null and e.price < e.budget_min then e.price - e.budget_min
                 else e.price - e.budget_max end end,
@@ -143,33 +177,11 @@ as $$
     from evald e
    where e.t_type <> 'fail' and e.t_loc <> 'fail' and e.t_budget <> 'fail' and e.t_m2 <> 'fail'
      and e.t_rooms <> 'fail' and e.t_req <> 'fail';
+end;
 $$;
 revoke all on function public._crm_match_pairs(uuid, uuid, uuid) from public, anon;
 grant execute on function public._crm_match_pairs(uuid, uuid, uuid) to authenticated;
 
--- Erişim kapısı: izin + paket (invoker; görünmeyen kayıt zaten RLS ile bulunmaz)
-create or replace function public._crm_match_gate(p_org uuid)
-returns void
-language plpgsql
-stable
-security invoker
-set search_path = ''
-as $$
-begin
-  if p_org is null or not public.has_org_permission(p_org, 'leads.read') then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if not exists (select 1 from public.org_feature_set(p_org) f where f.feature_key = 'match.core') then
-    raise exception 'feature_unavailable' using errcode = 'P0001', hint = 'KARAYS Match paketinizde bulunmuyor.';
-  end if;
-  -- Askıdaki ofis: eşleştirme kapalı. Kısıtlı (ek süre sonrası) ofis okuyabilir (sahip kararı 4).
-  if coalesce((select e.phase from public.org_entitlement(p_org) e), 'suspended') = 'suspended' then
-    raise exception 'subscription_suspended' using errcode = 'P0001', hint = 'Abonelik askıda: eşleştirme kapalı.';
-  end if;
-end;
-$$;
-revoke all on function public._crm_match_gate(uuid) from public, anon;
-grant execute on function public._crm_match_gate(uuid) to authenticated;
 
 -- Müşteri kriterinden ilanlara
 create or replace function public.crm_match_for_criteria(p_criteria uuid, p_include_near boolean default true)
@@ -187,17 +199,18 @@ begin
     raise exception 'criteria_not_found' using errcode = 'P0002';
   end if;
   perform public._crm_match_gate(v_org);
-  return jsonb_build_object(
+  return (with m as materialized (select * from public._crm_match_pairs(v_org, p_criteria, null))
+  select jsonb_build_object(
     'criteria_id', p_criteria,
-    'exact_count', (select count(*) from public._crm_match_pairs(v_org, p_criteria, null) m where m.kind = 'exact'),
+    'exact_count', (select count(*) from m where m.kind = 'exact'),
     'matches', coalesce((
       select jsonb_agg(jsonb_build_object(
                'property_id', m.property_id, 'kind', m.kind, 'checks', m.checks, 'preferred_hit', m.preferred_hit,
                'preferred_total', m.preferred_total, 'm2_basis', m.m2_basis, 'm2', m.m2_value, 'price', m.price,
                'currency', m.currency, 'budget_gap', m.budget_gap)
              order by (m.kind = 'near'), m.preferred_hit desc, m.sort_dist asc nulls last, m.published_at desc nulls last, m.property_id)
-        from public._crm_match_pairs(v_org, p_criteria, null) m
-       where p_include_near or m.kind = 'exact'), '[]'::jsonb));
+        from m
+       where p_include_near or m.kind = 'exact'), '[]'::jsonb)));
 end;
 $$;
 revoke all on function public.crm_match_for_criteria(uuid, boolean) from public, anon;
@@ -219,18 +232,19 @@ begin
     raise exception 'property_not_found' using errcode = 'P0002';
   end if;
   perform public._crm_match_gate(v_org);
-  return jsonb_build_object(
+  return (with m as materialized (select * from public._crm_match_pairs(v_org, null, p_property))
+  select jsonb_build_object(
     'property_id', p_property,
-    'exact_count', (select count(*) from public._crm_match_pairs(v_org, null, p_property) m where m.kind = 'exact'),
+    'exact_count', (select count(*) from m where m.kind = 'exact'),
     'matches', coalesce((
       select jsonb_agg(jsonb_build_object(
                'criteria_id', m.criteria_id, 'customer_id', m.customer_id, 'customer_name', cu.full_name, 'kind', m.kind,
                'checks', m.checks, 'preferred_hit', m.preferred_hit, 'preferred_total', m.preferred_total,
                'm2_basis', m.m2_basis, 'budget_gap', m.budget_gap)
              order by (m.kind = 'near'), m.preferred_hit desc, m.sort_dist asc nulls last, m.criteria_id)
-        from public._crm_match_pairs(v_org, null, p_property) m
+        from m
         join public.customers cu on cu.id = m.customer_id
-       where p_include_near or m.kind = 'exact'), '[]'::jsonb));
+       where p_include_near or m.kind = 'exact'), '[]'::jsonb)));
 end;
 $$;
 revoke all on function public.crm_match_for_property(uuid, boolean) from public, anon;

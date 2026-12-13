@@ -613,7 +613,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     // P2-F: CA (müşteri devri tek işlemde, tek fonksiyon) P2-A ve P2-E'ye (AI) dayanır
     { dir: 'supabase/ops/customer_assign/', pending: '20270201000001_customer_assign.sql', first: 'create or replace function public.crm_assign_customer', fn: 'public.crm_assign_customer', hashFrom: 'create or replace function public.crm_assign_customer' },
     // P3-1: MC (KARAYS Match çekirdeği, yalnız okuma fonksiyonları) P2-D, P2-C1, abonelik ve paket matrisine dayanır
-    { dir: 'supabase/ops/match_core/', pending: '20270208000001_match_core.sql', first: 'create or replace function public._crm_match_pairs', fn: 'public._crm_match_pairs', hashFrom: 'create or replace function public._crm_match_pairs' },
+    { dir: 'supabase/ops/match_core/', pending: '20270208000001_match_core.sql', first: 'create or replace function public._crm_match_gate', fn: 'public._crm_match_pairs', hashFrom: 'create or replace function public._crm_match_pairs' },
     { dir: 'supabase/ops/tenant_member_guard/', pending: '20261108000002_tenant_member_guard.sql', first: 'create or replace function public.organization_members_target_guard', fn: 'public.organization_members_target_guard', hashFrom: 'create or replace function public.organization_members_target_guard' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
