@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { setCustomerDeleted } from '@/app/actions/admin-crm';
 import { anonymizeCustomer, assignCustomer, setCustomerArchived } from '@/app/actions/admin-customers';
+import { CriteriaMatchList, MatchUnavailable } from '@/components/admin/crm/match-results';
+import { getCriteriaMatches } from '@/modules/crm/match';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatDateTime, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
@@ -84,6 +86,8 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   ]);
   // P2-D · arama kriterleri (yalnız sekme açıkken)
   const criteria = tab === 'kriterler' ? await loadCriteria(ctx, customer.id, memberNameOf(members)) : null;
+  // P3-1 · KARAYS Match: kriterlere uyan yayındaki ilanlar (yalnız okuma; paket / eski şema durumunda bölüm bilgi gösterir)
+  const matches = criteria?.available && !anonymized ? await getCriteriaMatches(ctx, criteria.items.filter((c) => c.status === 'active').map((c) => c.id)) : null;
   // P2-C1 · görevler (yalnız sekme açıkken): bu müşteriye bağlı açık ve kapanmış görevler
   const [taskAccess, customerTasks] =
     tab === 'gorevler' ? await Promise.all([getTaskAccess(ctx), listTasks(ctx, { customerId: customer.id, status: 'all', sort: 'due', limit: 100 })]) : [null, null];
@@ -292,6 +296,29 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
             />
           ) : (
             <p className="text-[13.5px] text-muted-foreground">Arama kriterleri, ilgili güncelleme uygulandığında burada görünür.</p>
+          )}
+        </Panel>
+      )}
+      {tab === 'kriterler' && criteria?.available && matches && (
+        <Panel
+          title="Uygun ilanlar"
+          description="Etkin kriterlere uyan yayındaki ilanlar. Her ilanda hangi koşulun tuttuğu ayrı gösterilir; puan ya da yüzde kullanılmaz."
+          className="mt-4"
+        >
+          {matches.available && !matches.locked && !matches.suspended ? (
+            criteria.items.some((c) => c.status === 'active') ? (
+              <div className="space-y-5">
+                {criteria.items
+                  .filter((c) => c.status === 'active')
+                  .map((c, i) => (
+                    <CriteriaMatchList key={c.id} title={`Kriter ${i + 1}`} result={matches.byCriteria[c.id]} />
+                  ))}
+              </div>
+            ) : (
+              <p className="text-[13.5px] text-muted-foreground">Etkin arama kriteri yok.</p>
+            )
+          ) : (
+            <MatchUnavailable state={matches} />
           )}
         </Panel>
       )}
