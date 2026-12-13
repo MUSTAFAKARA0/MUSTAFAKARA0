@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { avoidIstanbulMidnight } from '../support/day-window.mjs';
 
 /**
  * P2-C2 · Takvim ve sabah özeti (supabase/pending/20270105000001_calendar_digest.sql; takvim yeni tablo kullanmaz).
@@ -42,13 +43,14 @@ const S: {
   ids: {},
 };
 const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' });
-const TODAY = ymd.format(new Date());
+// P2-F: "bugün" dosya yüklenirken değil, veri kurulurken (beforeAll) hesaplanır; gece yarısına yakınsa gün dönmesi beklenir
+let TODAY = '';
 const plusDays = (day: string, n: number) => {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const TOMORROW = plusDays(TODAY, 1);
+let TOMORROW = '';
 const at = (day: string, hm: string) => new Date(`${day}T${hm}:00+03:00`).toISOString();
 
 async function makeOrg(tag: string, plan: 'profesyonel' | 'baslangic') {
@@ -83,7 +85,12 @@ async function insert(table: string, row: Record<string, unknown>, key: string) 
   S.ids[key] = (r.data as { id: string }).id;
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, testInfo) => {
+  // P2-F: kurulum ve doğrulama aynı İstanbul gününde kalsın (gece yarısına 2 dk'dan az kaldıysa gün dönmesi beklenir)
+  testInfo.setTimeout(testInfo.timeout + 180_000);
+  await avoidIstanbulMidnight();
+  TODAY = ymd.format(new Date());
+  TOMORROW = plusDays(TODAY, 1);
   const probe = await service!.from('digest_runs').select('id').limit(1);
   S.available = !probe.error;
   if (!S.available) return;

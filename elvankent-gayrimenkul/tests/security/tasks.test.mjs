@@ -22,6 +22,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { avoidIstanbulMidnight } from '../support/day-window.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -421,6 +422,7 @@ describe('TK görevler ve bildirimler', () => {
     const o = await makeOrg('tz', { owner: 'owner' });
     const O = o.u.owner.client;
     // Bugün (yerel) tüm gün görev: gün boyunca gecikmiş değil, "bugün"
+    await avoidIstanbulMidnight(); // P2-F: kayıt ve doğrulama aynı İstanbul gününde
     const todayLocal = await q(new Date().toISOString());
     const s = await save(O, { data: { organization_id: o.id, title: 'Bugün tüm gün', all_day: true, due_at: `${todayLocal}T09:00:00+03:00` } });
     assert.ifError(s.error);

@@ -3,7 +3,7 @@
 --
 -- Kaynak: pending dosyanın "GERİ DÖNÜŞ" başlığı (LR-14 denetler). Önce tetikleyiciler, sonra fonksiyonlar, tablolar ve ayar
 -- sütunları kaldırılır. İş verisi DEĞİŞMEZ. Matris açıldıysa (06) önce 07_deactivate.sql ile plans eski sütunları geri alınır.
--- Dikkat: org_feature_grants'taki ofis hakları silinir (geri dönüşten önce gerekirse dışa aktarın).
+-- Dikkat: org_feature_grants'ta kayıt varsa betik DURUR (P2-F); dışa aktarıp karay.fm_rollback_force = 'evet' ile geçilir.
 --   psql: psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f 05_rollback.sql
 -- =============================================================================
 begin;
@@ -12,6 +12,13 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
+  -- P2-F: ofise özel haklar (org_feature_grants) sessizce silinmez. Önce dışa aktarın:
+  --   select * from public.org_feature_grants order by organization_id, feature_key;
+  -- Bilinçli geri dönüşte aynı oturumda: set karay.fm_rollback_force = 'evet';
+  if coalesce(current_setting('karay.fm_rollback_force', true), '') <> 'evet'
+     and to_regclass('public.org_feature_grants') is not null and (select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.org_feature_grants', false, false, '') columns n text path 'n') x limit 1) > 0 then
+    raise exception 'DUR: ofise özel paket hakkı (org_feature_grants) kaydı var — önce dışa aktarın (README)';
+  end if;
   -- Matris açıksa (06 uygulandıysa) önce 07: aksi halde Başlangıç'ın plans.crm_enabled = true değeri eski kipte seçki hakkı verir
   if to_regclass('public.plan_features') is not null then
     if coalesce((select x.n from xmltable('/table/row' passing query_to_xml('select enforce_feature_matrix::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1), 'false') = 'true'

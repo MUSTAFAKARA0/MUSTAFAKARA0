@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 /**
  * P2-A · Kişisel veri dışa aktarma (KVKK md. 11 erişim talebi). Tek müşterinin profil, ek iletişim, etiket, talep, etkinlik,
- * randevu, seçki ve arama kriteri (P2-D) bilgisi JSON olarak indirilir. Veri `crm_customer_export` ile ÇAĞIRANIN oturumundan okunur (RLS ve danışman
+ * randevu, seçki, arama kriteri (P2-D), görev (P2-C1) ve pazarlama izni (P2-D) bilgisi JSON olarak indirilir. Veri `crm_customer_export` ile ÇAĞIRANIN oturumundan okunur (RLS ve danışman
  * görünürlüğü geçerli; yalnız data.export). Her aşamada ve her pakette açık. Dosya sunucuda saklanmaz; denetim kaydına yalnız
  * müşteri kimliği yazılır (ad ya da iletişim bilgisi yazılmaz).
  */
@@ -37,8 +37,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .select('title, notes, due_at, all_day, priority, status, completed_at, created_at, updated_at')
     .eq('customer_id', id)
     .order('created_at');
+  // P2-F (KVKK kapsam denetimi): P2-D'nin pazarlama izni zamanı da kişisel veridir; dışa aktarıma eklenir
+  // (sütun yoksa — eski şema — alan eklenmez)
+  const consent = await ctx.supabase.from('customers').select('marketing_consent_at').eq('id', id).maybeSingle();
   let payload = criteria.error ? data : { ...(data as Record<string, unknown>), search_criteria: criteria.data ?? [] };
   if (!tasks.error) payload = { ...(payload as Record<string, unknown>), tasks: tasks.data ?? [] };
+  if (!consent.error && consent.data) payload = { ...(payload as Record<string, unknown>), marketing_consent_at: consent.data.marketing_consent_at };
   const { ipHash } = await getRequestFingerprint();
   await logSecurityEvent({
     orgId: ctx.org.id,

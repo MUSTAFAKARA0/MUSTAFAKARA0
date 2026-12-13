@@ -12,6 +12,7 @@ import { SalesView } from '@/components/admin/analytics/sales-view';
 import { TEAM_SORTS, TeamView, type TeamSort } from '@/components/admin/analytics/team-view';
 import { PeriodPicker } from '@/components/admin/analytics/parts';
 import { canExportTeam, canSeeTeam, getSalesAnalytics, getTeamAnalytics, resolvePeriod } from '@/modules/crm/analytics';
+import { MIN_SAMPLE } from '@/modules/crm/analytics-period';
 import { getMembers } from '@/modules/crm/admin-queries';
 import type { Enums } from '@/types/supabase';
 
@@ -38,7 +39,11 @@ interface Period {
 
 type PropertyRel = { id: string; title: string; reference_no: string; status: ListingStatus; deleted_at: string | null };
 
-const percent = (part: number, whole: number) => (whole > 0 ? `%${((part / whole) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}` : '—');
+// P2-F: Etkileşim oranları da Satış / Ekip ile aynı küçük örneklem kuralına uyar (payda < 5 → "yetersiz veri"); pay ve
+// payda her zaman yazılır. Tıklama sayısı kişi sayısı değildir: bir ziyaretçi birden çok kez tıklayabilir, oran %100'ü aşabilir.
+const percent = (part: number, whole: number) =>
+  whole >= MIN_SAMPLE ? `%${((part / whole) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}` : whole > 0 ? 'yetersiz veri' : '—';
+const ratioHint = (part: number, whole: number) => `${percent(part, whole)} (${formatNumber(part)} / ${formatNumber(whole)})`;
 
 /**
  * Ziyaretçi etkileşimleri. Kişisel veri toplanmaz: olaylar yalnızca günlük
@@ -157,7 +162,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="İlan görüntülenmesi" value={formatNumber(p.views)} icon={Eye} tone="primary" hint={`${formatNumber(p.unique_visitors)} tekil ziyaretçi`} />
-            <StatCard label="İletişim tıklaması" value={formatNumber(contacts)} icon={MessageCircle} tone="success" hint={`WhatsApp ${formatNumber(p.whatsapp_clicks)} · telefon ${formatNumber(p.phone_clicks)} · ziyaretçilerin ${percent(contacts, Number(p.unique_visitors))}`} />
+            <StatCard label="İletişim tıklaması" value={formatNumber(contacts)} icon={MessageCircle} tone="success" hint={`WhatsApp ${formatNumber(p.whatsapp_clicks)} · telefon ${formatNumber(p.phone_clicks)} · tekil ziyaretçi başına tıklama ${ratioHint(contacts, Number(p.unique_visitors))}`} />
             <StatCard label="Favoriye ekleme" value={formatNumber(p.favorites)} icon={Heart} tone="accent" hint={`Paylaşım ${formatNumber(p.shares)}`} />
             {canLeads ? (
               <StatCard label="Gelen talep" value={formatNumber(d.leads.in_period)} icon={Inbox} hint={`${formatNumber(d.leads.open)} açık talep`} href="/admin/talepler" />
@@ -221,8 +226,8 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
                     </Link>
                   </Th>
                 ))}
-                <Th className="text-right" title="(WhatsApp + telefon + form) / görüntülenme">
-                  İletişim oranı
+                <Th className="text-right" title={`(WhatsApp + telefon + form tıklaması) / görüntülenme; ${MIN_SAMPLE}'ten az görüntülenmede oran gösterilmez`}>
+                  Tıklama / görüntülenme
                 </Th>
               </tr>
             </thead>
@@ -245,7 +250,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
                         {formatNumber(r[SORTS[key].column])}
                       </td>
                     ))}
-                    <td className={cn(td, 'numeric text-right text-muted-foreground')}>{percent(contactsTotal, r.view_count)}</td>
+                    <td className={cn(td, 'numeric text-right text-muted-foreground')}>{ratioHint(contactsTotal, r.view_count)}</td>
                   </tr>
                 );
               })}
