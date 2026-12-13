@@ -845,6 +845,23 @@ test('KARAY-29: düzen kayması (CLS) en çok 0,02; masaüstü ve telefon', asyn
   }
 });
 
+test('KARAY-29b: tema vitrini yer tutucusu yüklenen içerikten kısa değil (tembel yükleme düzeni kaydırmaz)', async ({ browser }) => {
+  test.setTimeout(180_000);
+  // KARAY-29 kök nedeni (P2-F): yer tutucu içerikten kısaydı; vitrin yüklenince alttaki bölüm kayıyordu
+  for (const width of [320, 390, 639, 768, 1023, 1280, 1920]) {
+    const m = await open(browser, '/karay#temalar', { width, height: 800 });
+    await m.page.locator('.ky-theme').first().waitFor();
+    await m.page.waitForTimeout(800);
+    const [reserved, content] = await m.page.evaluate(() => [
+      parseFloat(getComputedStyle(document.querySelector('.ky-theme-slot')!).minHeight),
+      document.querySelector('.ky-theme')!.getBoundingClientRect().height,
+    ]);
+    expect(content, `${width}px: içerik ${content} > yer tutucu ${reserved}`).toBeLessThanOrEqual(reserved);
+    expect(reserved - content, `${width}px: yer tutucu içerikten çok uzun (boşluk)`).toBeLessThanOrEqual(120);
+    await m.close();
+  }
+});
+
 test('KARAY-30: 320-1440 px yatay taşma yok; hero yığını ve yapışkan çerçeve ekran içinde', async ({ browser }) => {
   test.setTimeout(240_000);
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
