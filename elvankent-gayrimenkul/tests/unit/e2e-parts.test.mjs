@@ -22,7 +22,8 @@ describe('E2E parçaları', () => {
     for (const f of PART2_FILES) assert.ok(specs.includes(`${f}.spec.ts`), f);
   });
   test('EP-03 yalnız 1, 2 ya da tanımsız kabul edilir', () => {
-    assert.deepEqual(partIgnore(undefined), []);
+    // Açık değerler (varsayılan parametre CI'daki E2E_PART'ı okur; test ortam değişkeninden bağımsız olmalı)
+    assert.deepEqual(partIgnore(''), []);
     assert.equal(partIgnore('1').length, 1);
     assert.equal(partIgnore('2').length, 1);
     assert.throws(() => partIgnore('3'));
