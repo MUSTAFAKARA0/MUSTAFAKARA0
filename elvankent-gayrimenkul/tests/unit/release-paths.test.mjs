@@ -23,6 +23,12 @@ describe('vercel.json: yalnız production dalı dağıtılır', () => {
   test('uygulama yapılandırması bölge ve zamanlanmış görevi korur', () => {
     const cfg = read('../../vercel.json');
     assert.deepEqual(cfg.regions, ['fra1']);
-    assert.deepEqual(cfg.crons, [{ path: '/api/cron/media-cleanup', schedule: '17 3 * * *' }]);
+    // P2-C2: sabah özeti günde bir kez (Hobby planı: günlük; saat içinde herhangi bir dakikada). Gönderim ayrıca
+    // MORNING_DIGEST_ENABLED=1 ve kullanıcının açık tercihini ister; cron yetkisi CRON_SECRET.
+    assert.deepEqual(cfg.crons, [
+      { path: '/api/cron/media-cleanup', schedule: '17 3 * * *' },
+      { path: '/api/cron/morning-digest', schedule: '5 4 * * *' },
+    ]);
+    for (const c of cfg.crons) assert.match(c.schedule, /^\d{1,2} \d{1,2} \* \* \*$/, `${c.path}: günde en çok bir kez (ücretsiz plan)`);
   });
 });

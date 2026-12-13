@@ -569,7 +569,7 @@ describe('LR-13 bekleyen migration\'lar (K-19)', () => {
   });
 });
 
-describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, company_name, media_finalize_rpc, media_privileges, media_storage_slots, media_stray_sweep, media_size_guard, tenant_member_guard, license_no, pilot_trial_end, org_setup, tenant_hardening, platform_admin_mfa, subscription_entitlements, feature_matrix, customer_management, sales_pipeline, search_criteria ve tasks_today (supabase/ops)', () => {
+describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, company_name, media_finalize_rpc, media_privileges, media_storage_slots, media_stray_sweep, media_size_guard, tenant_member_guard, license_no, pilot_trial_end, org_setup, tenant_hardening, platform_admin_mfa, subscription_entitlements, feature_matrix, customer_management, sales_pipeline, search_criteria, tasks_today ve calendar_digest (supabase/ops)', () => {
   // Bekleyen migration'ları canlıda tek başına uygulayan betikler (karays_brand ile aynı düzen, LR-10).
   // Pending dosya değişip 03/04/05 değişmezse canlıya provası yapılmamış bir gövde gider.
   const runbooks = [
@@ -606,6 +606,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     // P2-D: SC (arama kriterleri) P2-B, P2-A ve P2-0'a dayanır
     { dir: 'supabase/ops/search_criteria/', pending: '20261222000001_search_criteria.sql', first: 'create table if not exists public.search_criteria (', fn: 'public._crm_criteria_write', hashFrom: 'create or replace function public._crm_criteria_write' },
     { dir: 'supabase/ops/tasks_today/', pending: '20261229000001_tasks_today.sql', first: 'create or replace function public.crm_local_date', fn: 'public.crm_save_task', hashFrom: 'create or replace function public.crm_save_task', optional: ['03_parca_1.sql', '03_parca_2.sql', '03_parca_3.sql', '03_parca_4.sql', '03_parca_5.sql'] },
+    { dir: 'supabase/ops/calendar_digest/', pending: '20270105000001_calendar_digest.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.digest_claim', hashFrom: 'create or replace function public.digest_claim', optional: ['03_parca_1.sql', '03_parca_2.sql'] },
     { dir: 'supabase/ops/tenant_member_guard/', pending: '20261108000002_tenant_member_guard.sql', first: 'create or replace function public.organization_members_target_guard', fn: 'public.organization_members_target_guard', hashFrom: 'create or replace function public.organization_members_target_guard' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
@@ -739,7 +740,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest\)/);
     // KI-42: E varken C'nin 05'i durur (E, C'nin bakım penceresi tablosunu okur)
     assert.match(read('supabase/ops/media_storage_slots/05_rollback.sql'), /media_storage_size_guard[\s\S]*DUR: önce E geri alınır[\s\S]*drop trigger if exists media_storage_slot_guard/);
     assert.match(read('supabase/ops/media_size_guard/01_preflight.sql'), /DUR: apply C first/);
@@ -766,8 +767,11 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
   });
 });
 
-describe('LR-14b tasks_today: telefon için parçalı 03 (SQL Editor büyük dosyada donar)', () => {
-  const dir = 'supabase/ops/tasks_today/';
+for (const [name, marker] of [
+  ['tasks_today', '-- ---- 20261229000001_tasks_today ---------------------------------------------------\n'],
+  ['calendar_digest', '-- ---- 20270105000001_calendar_digest ------------------------------------------------\n'],
+]) describe(`LR-14b ${name}: telefon için parçalı 03 (SQL Editor büyük dosyada donar)`, () => {
+  const dir = `supabase/ops/${name}/`;
   const parts = readdirSync(new URL(dir, root))
     .filter((f) => /^03_parca_\d+\.sql$/.test(f))
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
@@ -788,7 +792,7 @@ describe('LR-14b tasks_today: telefon için parçalı 03 (SQL Editor büyük dos
   test('parçaların gövdeleri sırayla birleşince 03 gövdesiyle birebir aynı', () => {
     const between = (sql, a, b) => sql.slice(sql.indexOf(a) + a.length, b ? sql.indexOf(b) : undefined);
     const full = read(dir + '03_apply.sql');
-    const fullBody = between(full, '-- ---- 20261229000001_tasks_today ---------------------------------------------------\n', '-- ---- gövde sonu');
+    const fullBody = between(full, marker, '-- ---- gövde sonu');
     const joined = parts
       .map((f, i) => {
         const sql = read(dir + f);

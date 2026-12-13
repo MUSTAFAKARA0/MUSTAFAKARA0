@@ -20,7 +20,10 @@ import { filterDemoRecipients, isReservedTestAddress } from '@/modules/notificat
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const pending = read('supabase/pending/20261208000001_feature_matrix.sql');
-const block = (from) => pending.slice(pending.indexOf(from), pending.indexOf(';', pending.indexOf(from)));
+// P2-C2 (CD) yeni anahtarı kendi bekleyen migration'ında ekler (notify.morning_digest; Profesyonel + Kurumsal)
+const cd = read('supabase/pending/20270105000001_calendar_digest.sql');
+const blockIn = (src, from) => src.slice(src.indexOf(from), src.indexOf(';', src.indexOf(from)));
+const block = (from) => blockIn(pending, from) + blockIn(cd, from);
 const LEGACY = { crm: false, analytics: false, pdf: false, customDomain: false };
 
 describe('FU merkezi özellik matrisi', () => {
@@ -32,7 +35,7 @@ describe('FU merkezi özellik matrisi', () => {
       const sql = rows.filter(([p]) => p === plan).map(([, k]) => k).sort();
       assert.deepEqual(sql, [...PLAN_FEATURE_MATRIX[plan]].sort(), plan);
     }
-    assert.equal(rows.length, 46);
+    assert.equal(rows.length, 48);
     // Sahip kararı: özel alan adı bütün ücretli paketlerde; danışman performansı yalnız Kurumsal; seçki Başlangıç'ta yok
     for (const plan of PLAN_IDS) assert.ok(PLAN_FEATURE_MATRIX[plan].includes('domain.custom'), plan);
     assert.ok(!PLAN_FEATURE_MATRIX.profesyonel.includes('analytics.agent_performance'));
@@ -144,7 +147,13 @@ describe('FU merkezi özellik matrisi', () => {
     assert.match(sp, /org_has_feature_core\(p_org, 'crm\.stages_custom'\)/, 'özel aşama paket denetimi');
     assert.match(sp, /create trigger a1_pipeline_stage_guard before insert or update on public\.pipeline_stages/, 'her istemci yazımında');
     // Görünüm anahtarları yazma yolu açmaz: Kanban taşıması standart aşama işlemidir (crm.stages_standard, tüm paketler)
-    for (const k of ['crm.kanban', 'crm.timeline']) assert.equal(FEATURE_ENFORCEMENT[k], 'read_only', k);
+    for (const k of ['crm.kanban', 'crm.timeline', 'crm.calendar_advanced']) assert.equal(FEATURE_ENFORCEMENT[k], 'read_only', k);
+    // P2-C2: sabah özeti yalnız Profesyonel + Kurumsal; açma ve her gönderim veritabanında paket + abonelik denetimli
+    assert.equal(FEATURE_ENFORCEMENT['notify.morning_digest'], 'db_rpc');
+    assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes('notify.morning_digest'));
+    for (const plan of ['profesyonel', 'kurumsal']) assert.ok(PLAN_FEATURE_MATRIX[plan].includes('notify.morning_digest'), plan);
+    assert.match(cd, /if p_enabled and not public\.org_has_feature_core\(p_org, 'notify\.morning_digest'\)/, 'açma paket denetimli');
+    assert.match(cd, /and public\.org_has_feature_core\(p_org, 'notify\.morning_digest'\)/, 'gönderim uygunluğu paket denetimli');
     assert.ok(PLAN_FEATURE_MATRIX.baslangic.includes('crm.stages_standard'));
     for (const k of ['crm.kanban', 'crm.stages_custom', 'crm.timeline']) assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes(k), `Başlangıç: ${k} yok`);
     // P2-D: yapılandırılmış talep kriterleri üç pakette; yeni kriter veritabanında paket + abonelik denetimli

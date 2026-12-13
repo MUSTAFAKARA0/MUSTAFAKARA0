@@ -811,6 +811,12 @@ export type Database = {
         }
         Relationships: []
       }
+      digest_prefs: {
+        Row: { user_id: string; organization_id: string; morning_digest: boolean; updated_at: string }
+        Insert: { user_id: string; organization_id: string; morning_digest?: boolean; updated_at?: string }
+        Update: { user_id?: string; organization_id?: string; morning_digest?: boolean; updated_at?: string }
+        Relationships: []
+      }
       notifications: {
         Row: {
           id: number
@@ -3007,6 +3013,26 @@ export type Database = {
       crm_mark_notifications_read: {
         Args: { p_ids: number[] | null }
         Returns: number
+      }
+      crm_set_morning_digest: {
+        Args: { p_org: string; p_enabled: boolean }
+        Returns: boolean
+      }
+      digest_claim: {
+        Args: { p_now?: string; p_limit?: number }
+        Returns: { run_id: number; user_id: string; organization_id: string; local_date: string; attempt: number }[]
+      }
+      digest_compose: {
+        Args: { p_run: number }
+        Returns: Json
+      }
+      digest_finish: {
+        Args: { p_run: number; p_status: string; p_error?: string | null; p_counts?: Json | null }
+        Returns: boolean
+      }
+      digest_eligible: {
+        Args: { p_user: string; p_org: string }
+        Returns: boolean
       }
       crm_sync_my_notifications: {
         Args: Record<PropertyKey, never>

@@ -1,4 +1,8 @@
 {
+ "src/app/actions/admin-calendar.ts": [
+  "rescheduleAppointment",
+  "rescheduleTask"
+ ],
  "src/app/actions/admin-content.ts": [
   "PageInput",
   "PostInput",
@@ -50,6 +54,9 @@
   "setCustomerArchived",
   "transferOwnership",
   "updateCustomerProfile"
+ ],
+ "src/app/actions/admin-digest.ts": [
+  "setMorningDigest"
  ],
  "src/app/actions/admin-domains.ts": [
   "addOfficeDomain",
@@ -345,6 +352,32 @@
   "listCollections",
   "listCustomers",
   "listLeads"
+ ],
+ "src/modules/crm/calendar-schema.ts": [
+  "CALENDAR_KINDS",
+  "CALENDAR_STATES",
+  "CALENDAR_VIEWS",
+  "CALENDAR_VIEW_LABELS",
+  "CalendarEvent",
+  "CalendarKind",
+  "CalendarParams",
+  "CalendarRange",
+  "CalendarState",
+  "CalendarView",
+  "addMonths",
+  "calendarRange",
+  "eventDay",
+  "groupByDay",
+  "isLocalDay",
+  "markConflicts",
+  "parseCalendarParams",
+  "startOfMonth",
+  "startOfWeek",
+  "weekdayIndex"
+ ],
+ "src/modules/crm/calendar.ts": [
+  "CalendarData",
+  "loadCalendar"
  ],
  "src/modules/crm/constants.ts": [
   "ACTIVITY_KIND_LABELS",
@@ -751,6 +784,12 @@
   "buildLeadEmail",
   "leadNotificationRecipients",
   "notifyNewLead"
+ ],
+ "src/modules/notifications/morning-digest.ts": [
+  "DigestCounts",
+  "buildMorningDigestEmail",
+  "digestIsEmpty",
+  "parseDigestCounts"
  ],
  "src/modules/onboarding/palette-options.ts": [
   "PaletteOption",
