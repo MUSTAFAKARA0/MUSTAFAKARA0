@@ -171,8 +171,8 @@ test('AN-E01 Satış: kartlar, açıklama, huni, kaynak bağlantısı, özel ara
   await row.getByRole('link', { name: 'Web sitesi' }).click();
   await expect(page).toHaveURL(/\/admin\/talepler\?.*kaynak=website/);
   await expect(page).toHaveURL(/bas=\d{4}-\d{2}-\d{2}.*bit=\d{4}-\d{2}-\d{2}/);
-  await expect(page.getByText('Oluşturma tarihi:')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Deneme Analitik Müşteri/ })).toHaveCount(4);
+  // Liste aynı süzgeçle aynı sayıyı gösterir
+  await expect(page.getByText(/^4 talep · Oluşturma tarihi:/)).toBeVisible();
   // Özel aralık: geçmiş bir hafta → talep yok
   await page.goto('/admin/analitik?sekme=satis');
   const form = page.getByRole('form', { name: 'Özel tarih aralığı' });

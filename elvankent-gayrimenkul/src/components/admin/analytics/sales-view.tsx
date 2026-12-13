@@ -43,7 +43,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
             sayıları değiştirebilir.
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Yeni talep"
             value={formatNumber(c.leads)}
@@ -89,7 +89,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
           <MetricCard
             label="Randevuya dönüşüm"
             value={pct(c.appointment) ?? <span className="text-[1.1rem] font-semibold text-muted-foreground">Yetersiz veri</span>}
-            sub={<RatioValue r={c.appointment} />}
+            sub={`${formatNumber(c.appointment.num)} / ${formatNumber(c.appointment.den)} talep`}
             how={
               <>
                 <p>Dönemin talepleri içinde en az bir randevusu (iptal edilmemiş) olan taleplerin oranı.</p>
@@ -102,7 +102,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
           />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid items-start gap-6 xl:grid-cols-2">
           <Panel title="Satış hunisi" description="Dönemin talepleri hangi aşamaya kadar ulaştı">
             {c.leads === 0 ? (
               <p className="py-4 text-[13.5px] text-muted-foreground">Bu dönemde talep yok.</p>
@@ -238,7 +238,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
           </h2>
           <p className="text-[12.5px] text-muted-foreground">Ne zaman gelmiş olursa olsun, bu dönemde kazanılan veya kaybedilen talepler.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <MetricCard
             label="Kazanma oranı"
             value={pct(data.closing.win_rate) ?? <span className="text-[1.1rem] font-semibold text-muted-foreground">Yetersiz veri</span>}
@@ -277,11 +277,11 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
             </h2>
             <p className="text-[12.5px] text-muted-foreground">Vadesi bu dönemde olan görevler (iptal edilenler hariç).</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               label="Zamanında tamamlanan"
               value={pct(data.tasks.on_time_rate) ?? <span className="text-[1.1rem] font-semibold text-muted-foreground">Yetersiz veri</span>}
-              sub={<RatioValue r={data.tasks.on_time_rate} />}
+              sub={`${formatNumber(data.tasks.on_time_rate.num)} / ${formatNumber(data.tasks.on_time_rate.den)} görev`}
               how={
                 <p>
                   Vadesinden önce tamamlanan ÷ (tamamlanan + vadesi geçmiş açık). Henüz vadesi gelmemiş görevler paydaya girmez. Tüm gün görevlerde vade, o

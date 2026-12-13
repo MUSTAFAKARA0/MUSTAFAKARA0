@@ -67,6 +67,6 @@ describe('AN-U küçük örneklem', () => {
     assert.equal(pct({ num: 3, den: 4, rate: null }), null);
     assert.equal(pct({ num: 5, den: 9, rate: 0.5556 }), '%55,6');
     assert.equal(pct({ num: 1, den: 9, rate: 0.1111 }), '%11,1');
-    assert.equal(pct({ num: 0, den: 6, rate: 0 }), '%0,0');
+    assert.equal(pct({ num: 0, den: 6, rate: 0 }), '%0');
   });
 });

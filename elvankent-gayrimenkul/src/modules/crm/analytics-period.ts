@@ -103,7 +103,9 @@ export function resolvePeriod(sp: { donem?: string; bas?: string; bit?: string }
 
 /** Oran metni: payda < 5 → NULL (yetersiz veri); aksi halde "%55,6" */
 export const pct = (r: Ratio | null | undefined) =>
-  !r || r.rate === null ? null : `%${(r.rate * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: r.rate * 100 < 10 ? 1 : 0 })}`;
+  !r || r.rate === null
+    ? null
+    : `%${(r.rate * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: r.rate > 0 && r.rate * 100 < 10 ? 1 : 0 })}`;
 
 /** Saat → okunur süre ("45 dk", "3,5 sa", "2,1 gün") */
 export function duration(hours: number | null | undefined) {
