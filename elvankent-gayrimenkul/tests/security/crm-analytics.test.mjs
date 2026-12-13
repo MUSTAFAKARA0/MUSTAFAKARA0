@@ -415,8 +415,7 @@ describe('AN CRM analitik', () => {
     assert.deepEqual(rows[a.id].tasks, { on_time: ratio(1, 3), overdue_open: 1 });
     // Ofis toplamı Satış fonksiyonuyla birebir aynı
     const s = (await sales(o.u.owner.client, o.id)).data;
-    assert.deepEqual(r.data.office.cohort, s.cohort);
-    assert.deepEqual(r.data.office.closing, s.closing);
+    assert.equal(r.data.office, undefined, 'ofis toplamı Satış fonksiyonundan (uygulama aynı as_of ile çağırır)');
     // Satır toplamı = ofis kohortu
     assert.equal(
       r.data.rows.reduce((t2, x) => t2 + x.leads, 0),

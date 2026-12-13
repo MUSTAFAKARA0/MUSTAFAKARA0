@@ -35,7 +35,15 @@ export async function getSalesAnalytics(ctx: OrgContext, period: Period, asOf: D
   return { data: data as unknown as SalesAnalytics, error: null };
 }
 
-export async function getTeamAnalytics(ctx: OrgContext, period: Period, asOf: Date): Promise<RpcResult<TeamAnalytics>> {
+/** Ekip satırları + ofis toplamı. Ofis toplamı Satış fonksiyonundan, AYNI as_of ile paralel alınır (aynı hesap). */
+export async function getTeamAnalytics(ctx: OrgContext, period: Period, asOf: Date): Promise<RpcResult<TeamAnalytics & { office: Pick<SalesAnalytics, 'cohort' | 'closing'> }>> {
+  const [team, office] = await Promise.all([getTeamRows(ctx, period, asOf), getSalesAnalytics(ctx, period, asOf, 'office')]);
+  if (team.error) return team;
+  if (office.error) return { data: null, error: office.error };
+  return { data: { ...team.data, office: { cohort: office.data.cohort, closing: office.data.closing } }, error: null };
+}
+
+async function getTeamRows(ctx: OrgContext, period: Period, asOf: Date): Promise<RpcResult<TeamAnalytics>> {
   const { data, error } = await ctx.supabase.rpc('crm_analytics_agents', {
     p_org: ctx.org.id,
     p_from: period.from,

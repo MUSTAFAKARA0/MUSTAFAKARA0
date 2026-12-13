@@ -65,7 +65,6 @@ export interface TeamAnalytics {
   window: SalesAnalytics['window'];
   data_since: { activity_integrity: string | null };
   rows: AgentRow[];
-  office: { cohort: SalesAnalytics['cohort']; closing: SalesAnalytics['closing'] };
 }
 
 export interface Period {

@@ -158,23 +158,33 @@ begin
   ),
   -- as_of anındaki durum: as_of öncesi son aşama olayı; olay yoksa ilk olayın çıkış aşaması (oluşturulduğu aşama) ya da
   -- hiç olayı olmayan (P2-B öncesi) talepte güncel aşama / sonuç
+  -- Küme tabanlı (talep başına ayrı arama yok): kohortun aşama olayları bir kez okunur
+  ev as (
+    select e.lead_id, e.to_stage_id, e.from_stage_id, e.outcome, e.created_at, e.id
+      from public.lead_stage_events e join base b on b.id = e.lead_id
+     where e.organization_id = p_org
+  ),
+  ev_last as (
+    select distinct on (lead_id) lead_id, to_stage_id, outcome from ev where created_at < p_as_of order by lead_id, created_at desc, id desc
+  ),
+  ev_first as (
+    select distinct on (lead_id) lead_id, from_stage_id from ev order by lead_id, created_at, id
+  ),
   cohort as (
     select b.id, b.source, b.created_at, b.customer_id, b.assigned_to,
-           case when le.hit then le.to_stage_id when fe.hit then fe.from_stage_id else b.cur_stage end as stage_id,
-           case when fe.hit then fe.from_stage_id else b.cur_stage end as initial_stage,
-           case when le.hit then le.outcome when fe.hit then null else b.cur_outcome end as outcome
-      from base b
-      left join lateral (select true as hit, e.to_stage_id, e.outcome from public.lead_stage_events e
-                          where e.lead_id = b.id and e.created_at < p_as_of order by e.created_at desc, e.id desc limit 1) le on true
-      left join lateral (select true as hit, e.from_stage_id from public.lead_stage_events e
-                          where e.lead_id = b.id order by e.created_at, e.id limit 1) fe on true
+           case when le.lead_id is not null then le.to_stage_id when fe.lead_id is not null then fe.from_stage_id else b.cur_stage end as stage_id,
+           case when fe.lead_id is not null then fe.from_stage_id else b.cur_stage end as initial_stage,
+           case when le.lead_id is not null then le.outcome when fe.lead_id is not null then null else b.cur_outcome end as outcome
+      from base b left join ev_last le on le.lead_id = b.id left join ev_first fe on fe.lead_id = b.id
   ),
   first_contact as (
-    select c.id,
-           (select min(a.created_at) from public.lead_activities a
-             where a.lead_id = c.id and a.kind in ('call', 'whatsapp', 'email', 'meeting') and a.created_by is not null
-               and a.created_at >= c.created_at and a.created_at < p_as_of) as at
+    select c.id, f.at
       from cohort c
+      left join (select a.lead_id, min(a.created_at) as at
+                   from public.lead_activities a join base b on b.id = a.lead_id
+                  where a.organization_id = p_org and a.kind in ('call', 'whatsapp', 'email', 'meeting') and a.created_by is not null
+                    and a.created_at >= b.created_at and a.created_at < p_as_of
+                  group by a.lead_id) f on f.lead_id = c.id
   ),
   resp as (
     select c.id, c.outcome, f.at, extract(epoch from f.at - c.created_at) / 3600.0 as h from cohort c join first_contact f on f.id = c.id
@@ -205,28 +215,33 @@ begin
       from cohort c
       join stages s on s.id = c.stage_id
     union
-    select distinct e.lead_id, e.to_stage_id
-      from public.lead_stage_events e
-      join cohort c on c.id = e.lead_id
-     where e.to_stage_id is not null and e.created_at < p_as_of
+    select distinct e.lead_id, e.to_stage_id from ev e where e.to_stage_id is not null and e.created_at < p_as_of
   ),
   open_stages as (
     select s.*, row_number() over (order by s.sort_order, s.name) as pos from stages s where s.kind = 'open'
   ),
+  -- Talep başına tek satır: ulaştığı açık aşama sıraları ve kazanmaya ulaşıp ulaşmadığı (huni tek geçişte, O(aşama × talep))
+  lead_set as (
+    select r.lead_id, coalesce(array_agg(os.pos) filter (where os.pos is not null), '{}') as pos,
+           coalesce(max(os.pos), 0) as mx, bool_or(s.kind = 'won') as won
+      from reached r join stages s on s.id = r.stage_id left join open_stages os on os.id = s.id
+     group by r.lead_id
+  ),
+  -- Aşama başına tek geçiş: ulaşan, önceki aşamadan gelen (ortak küme) ve "sonrasına ulaşan"
+  per_stage as (
+    select u.p, count(*) as reached, count(*) filter (where u.p - 1 = any (ls.pos)) as from_prev,
+           count(*) filter (where ls.mx > u.p or ls.won) as reached_and_later
+      from lead_set ls cross join lateral unnest(ls.pos) as u (p)
+     group by u.p
+  ),
+  -- Atlayan = sonrasına (daha ileri açık aşama ya da kazanma) ulaşan − bu aşamaya da ulaşmış olanlar
   funnel as (
     select os.pos, os.id, os.name, os.system_key,
-           (select count(*) from reached r where r.stage_id = os.id) as reached,
-           (select count(*) from reached r
-             where r.stage_id = os.id
-               and exists (select 1 from open_stages p join reached rp on rp.stage_id = p.id and rp.lead_id = r.lead_id where p.pos = os.pos - 1)) as from_prev,
-           (select count(*) from open_stages p join reached rp on rp.stage_id = p.id where p.pos = os.pos - 1) as prev_reached,
-           -- Atlayan: bu aşamaya hiç girmeden daha sonraki bir açık aşamaya ya da kazanmaya ulaşan
-           (select count(distinct r2.lead_id) from reached r2
-              join stages s2 on s2.id = r2.stage_id
-              left join open_stages o2 on o2.id = s2.id
-             where (o2.pos > os.pos or s2.kind = 'won')
-               and not exists (select 1 from reached r3 where r3.lead_id = r2.lead_id and r3.stage_id = os.id)) as skipped
+           coalesce(ps.reached, 0) as reached, coalesce(ps.from_prev, 0) as from_prev, coalesce(pp.reached, 0) as prev_reached,
+           (select count(*) from lead_set ls where ls.mx > os.pos or ls.won) - coalesce(ps.reached_and_later, 0) as skipped
       from open_stages os
+      left join per_stage ps on ps.p = os.pos
+      left join per_stage pp on pp.p = os.pos - 1
   ),
   -- Görev durumu as_of anına göre: tamamlanma / iptal zamanı as_of'tan önceyse; aksi halde açık
   tasks_in as (
@@ -317,7 +332,6 @@ declare
   w record;
   v_since timestamptz;
   v_tasks boolean;
-  v_office jsonb;
   r jsonb;
 begin
   select * into w from public._crm_an_window(p_org, p_from, p_to, p_as_of, 'analytics.agent_performance');
@@ -427,9 +441,9 @@ begin
        or exists (select 1 from closing cl where cl.assigned_to = p.uid)
        or exists (select 1 from first_contact f where f.actor = p.uid)
   ) x;
-  -- Ofis toplamı: Satış fonksiyonunun ofis kapsamıyla aynı hesap (tutarlılık)
-  v_office := public.crm_analytics(p_org, p_from, p_to, p_as_of, 'office');
-  return r || jsonb_build_object('office', jsonb_build_object('cohort', v_office -> 'cohort', 'closing', v_office -> 'closing'));
+  -- Ofis toplamı bu fonksiyonda YOK: uygulama aynı as_of ile crm_analytics(…, 'office') çağırır (aynı hesap, tutarlılık;
+  -- iki kez hesaplanmaz)
+  return r;
 end;
 $$;
 
@@ -456,7 +470,7 @@ begin
   if not (to_regprocedure('public._crm_an_ratio(bigint,bigint)') is not null and to_regprocedure('public._crm_an_stat(double precision[])') is not null and to_regprocedure('public._crm_an_integrity_since()') is not null and to_regprocedure('public._crm_an_window(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)') is not null) or not (not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)'))
           and has_function_privilege('authenticated', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and has_function_privilege('authenticated', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
           and not has_function_privilege('anon', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and not has_function_privilege('anon', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
-          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '2203d996914c6ddba0c622f1475c4711' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '230dc1b77a7155dd6ba43174e71e4f6f') then
+          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '59568c5d586a69bafd8b4e7616695605' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '5c92a199d2e68484f61d3bf1e707e745') then
     raise exception 'KONTROL: fonksiyonlar, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end

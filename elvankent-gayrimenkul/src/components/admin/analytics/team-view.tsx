@@ -2,7 +2,7 @@ import Link from '@/components/common/intent-link';
 import { Download } from 'lucide-react';
 import { formatDate, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { AgentRow, Period, TeamAnalytics } from '@/modules/crm/analytics-period';
+import type { AgentRow, Period, SalesAnalytics, TeamAnalytics } from '@/modules/crm/analytics-period';
 import { Panel, TableWrap, Th, td } from '@/components/panel/ui';
 import { HowCalculated, RatioValue, SAMPLE_NOTE, duration } from './parts';
 
@@ -28,7 +28,7 @@ export function TeamView({
   sortHref,
   exportHref,
 }: {
-  data: TeamAnalytics;
+  data: TeamAnalytics & { office: Pick<SalesAnalytics, 'cohort' | 'closing'> };
   period: Period;
   nameOf: (id: string) => string | undefined;
   sort: TeamSort;

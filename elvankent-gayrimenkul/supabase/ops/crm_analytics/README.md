@@ -20,4 +20,4 @@ Kaynak: `supabase/pending/20270115000002_crm_analytics.sql`. Sahip onayı: P2-E 
 
 ## Kilit ve performans etkisi
 
-Fonksiyon oluşturma tablo kilidi almaz. İndeks eklenmez (yerel 100 bin talep ölçümünde gerekmedi; rapora bakın). Fonksiyonlar yalnız sayfa açıldığında çalışır.
+Fonksiyon oluşturma tablo kilidi almaz. İndeks eklenmez (mevcut indeksler kullanılır; yerel 100 bin talep ölçümü raporda). Fonksiyonlar yalnız sayfa açıldığında çalışır.
