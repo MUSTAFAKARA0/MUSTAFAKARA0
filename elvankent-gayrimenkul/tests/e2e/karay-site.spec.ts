@@ -811,19 +811,36 @@ test('KARAY-29: düzen kayması (CLS) en çok 0,02; masaüstü ve telefon', asyn
     { width: 390, height: 844 },
   ]) {
     const ctx = await newContext(browser, viewport);
+    // Kayma toplamıyla birlikte kayan öğeler de kaydedilir: CI'da seyrek görülen aşımda (12.12, 1280 px'te 0,098)
+    // hata iletisi hangi öğenin ne kadar kaydığını söyler. Eşik değişmez.
     await ctx.addInitScript(() => {
-      const w = window as unknown as { __cls: number };
+      const w = window as unknown as { __cls: number; __clsSrc: string[] };
       w.__cls = 0;
+      w.__clsSrc = [];
+      const describe = (n: Node | null | undefined) => {
+        if (!n || !(n instanceof Element)) return n ? n.nodeName : '?';
+        const id = n.id ? `#${n.id}` : '';
+        const cls = (n.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join('');
+        return `${n.tagName.toLowerCase()}${id}${cls}`;
+      };
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value;
+        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number; sources?: { node?: Node | null }[] }[]) {
+          if (e.hadRecentInput) continue;
+          w.__cls += e.value;
+          const src = (e.sources ?? []).map((s) => describe(s.node)).join(', ') || '?';
+          w.__clsSrc.push(`${e.value.toFixed(3)} @${Math.round(e.startTime)}ms ${src}`);
+        }
       }).observe({ type: 'layout-shift', buffered: true });
     });
     const page = await ctx.newPage();
     await page.goto(`${baseURL}/karay`);
     await scrollThrough(page);
     await page.waitForTimeout(600);
-    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-    expect(cls, `${viewport.width}px`).toBeLessThanOrEqual(0.02);
+    const { cls, src } = await page.evaluate(() => {
+      const w = window as unknown as { __cls: number; __clsSrc: string[] };
+      return { cls: w.__cls, src: w.__clsSrc };
+    });
+    expect(cls, `${viewport.width}px · kaymalar: ${src.join(' | ') || 'yok'}`).toBeLessThanOrEqual(0.02);
     await ctx.close();
   }
 });
