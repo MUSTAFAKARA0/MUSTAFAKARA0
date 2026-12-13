@@ -2,7 +2,7 @@
  * KT-xx · KI-23 canlı şema tespiti (supabase/ops/canli_sema_tespiti.sql) ve O-5 yükseltme provası (scripts/o5-upgrade-rehearsal.sh).
  *
  *   KT-01  Tespit sorgusu tek bir SELECT: yazma / DDL / ayar / fonksiyon çağrısıyla yan etki yok; kişisel veri yazdırmaz.
- *   KT-02  31 migration'ın HER BİRİ ve 9 bekleyen dosyanın her biri tam bir kez, dosya sırasıyla listelenir (yeni migration
+ *   KT-02  31 migration'ın HER BİRİ ve 11 bekleyen dosyanın her biri tam bir kez, dosya sırasıyla listelenir (yeni migration
  *          eklenip tespit güncellenmezse test kırmızı olur).
  *   KT-03  O-5 provası yalnız yerel veritabanını kabul eder; dosyaları tek işlemde uygular (O-5a dosyası varsa o); KARAYS
  *          runbook'uyla gider; sonda migration geçmişini denetler; canlı benzeri yığın TOTP'yi canlıdaki gibi açar.

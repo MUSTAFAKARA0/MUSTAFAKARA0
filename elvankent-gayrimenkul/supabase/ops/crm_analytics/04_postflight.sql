@@ -1,0 +1,21 @@
+-- =============================================================================
+-- CRM analitik (supabase/pending/20270115000002_crm_analytics.sql, P2-E, AN) — 4/5 SON KONTROL
+--
+-- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
+-- =============================================================================
+select sira, kontrol, deger, durum from (
+  select 1 as sira, 'Fonksiyonlar (Satış, Ekip ve yardımcılar)' as kontrol, (to_regprocedure('public._crm_an_ratio(bigint,bigint)') is not null and to_regprocedure('public._crm_an_stat(double precision[])') is not null and to_regprocedure('public._crm_an_integrity_since()') is not null and to_regprocedure('public._crm_an_window(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)') is not null)::text as deger, case when to_regprocedure('public._crm_an_ratio(bigint,bigint)') is not null and to_regprocedure('public._crm_an_stat(double precision[])') is not null and to_regprocedure('public._crm_an_integrity_since()') is not null and to_regprocedure('public._crm_an_window(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)') is not null then 'TAMAM' else 'HATA' end as durum
+  union all
+  select 2, 'Satış / Ekip: invoker (RLS), oturum açmış kullanıcı çalıştırır, ziyaretçi çalıştıramaz, gövde özeti',
+         coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')), 'yok') || ' · ' || coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')), 'yok'), case when to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)') is not null and (not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)'))
+          and has_function_privilege('authenticated', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and has_function_privilege('authenticated', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
+          and not has_function_privilege('anon', 'public.crm_analytics(uuid,date,date,timestamp with time zone,text)', 'execute') and not has_function_privilege('anon', 'public.crm_analytics_agents(uuid,date,date,timestamp with time zone)', 'execute')
+          and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics(uuid,date,date,timestamp with time zone,text)')) is not distinct from '59568c5d586a69bafd8b4e7616695605' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_analytics_agents(uuid,date,date,timestamp with time zone)')) is not distinct from '2bc44db97e0355bc0e4ae14b9e5c58a3') then 'TAMAM' else 'HATA' end
+  union all
+  select 3, 'Yeni tablo yok · paket satırı sayısı (02 satır 3 ile AYNI olmalı)', (select count(*) from public.plan_features)::text, 'BİLGİ'
+  union all
+  select 4, 'Müşteri / talep / etkinlik sayısı (02 satır 2 ile AYNI olmalı)', (select count(*) from public.customers)::text || ' / ' || (select count(*) from public.leads)::text || ' / ' || (select count(*) from public.lead_activities)::text, 'BİLGİ'
+  union all
+  select 5, 'karay_schema_version() (değişmemeli)', case when to_regprocedure('public.karay_schema_version()') is null then 'fonksiyon yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select public.karay_schema_version() as n', false, false, '') columns n text path 'n') x limit 1) end, 'BİLGİ'
+) kontroller
+order by sira;

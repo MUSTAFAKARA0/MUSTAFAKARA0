@@ -3018,6 +3018,14 @@ export type Database = {
         Args: { p_org: string; p_enabled: boolean }
         Returns: boolean
       }
+      crm_analytics: {
+        Args: { p_org: string; p_from: string; p_to: string; p_as_of: string; p_scope?: string }
+        Returns: Json
+      }
+      crm_analytics_agents: {
+        Args: { p_org: string; p_from: string; p_to: string; p_as_of: string }
+        Returns: Json
+      }
       digest_claim: {
         Args: { p_now?: string; p_limit?: number }
         Returns: { run_id: number; user_id: string; organization_id: string; local_date: string; attempt: number }[]

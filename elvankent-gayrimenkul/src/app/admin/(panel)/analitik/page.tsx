@@ -7,10 +7,15 @@ import { formatNumber } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
 import { LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import type { ListingStatus } from '@/modules/properties/constants';
-import { requirePagePermission } from '@/platform/auth/session';
+import { requirePagePermission, type OrgContext } from '@/platform/auth/session';
+import { SalesView } from '@/components/admin/analytics/sales-view';
+import { TEAM_SORTS, TeamView, type TeamSort } from '@/components/admin/analytics/team-view';
+import { PeriodPicker } from '@/components/admin/analytics/parts';
+import { canExportTeam, canSeeTeam, getSalesAnalytics, getTeamAnalytics, resolvePeriod } from '@/modules/crm/analytics';
+import { getMembers } from '@/modules/crm/admin-queries';
 import type { Enums } from '@/types/supabase';
 
-export const metadata: Metadata = { title: 'Etkileşim analitiği' };
+export const metadata: Metadata = { title: 'Analitik' };
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -39,19 +44,59 @@ const percent = (part: number, whole: number) => (whole > 0 ? `%${((part / whole
  * Ziyaretçi etkileşimleri. Kişisel veri toplanmaz: olaylar yalnızca günlük
  * değişen, geri döndürülemez bir oturum özeti (hash) ile sayılır.
  */
+type Tab = 'etkilesim' | 'satis' | 'ekip';
+type SP = Record<string, string | string[] | undefined>;
+
+/**
+ * Analitik: Etkileşim (ilan ziyaretleri; mevcut), Satış (P2-E; Profesyonel + Kurumsal) ve Ekip (P2-E; Kurumsal, sahip / yönetici).
+ * Bütün sekmeler `analytics.read` izni ister; paket kuralı hem burada hem veritabanı fonksiyonunda uygulanır.
+ */
 export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/analitik'>) {
   const ctx = await requirePagePermission('analytics.read');
+  const sp = await searchParams;
+  const requested = firstParam(sp.sekme);
+  const tab: Tab = requested === 'satis' || requested === 'ekip' ? requested : 'etkilesim';
+  const tabs: { key: Tab; label: string; show: boolean }[] = [
+    { key: 'etkilesim', label: 'Etkileşim', show: true },
+    { key: 'satis', label: 'Satış', show: ctx.can('leads.read') },
+    { key: 'ekip', label: 'Ekip', show: canSeeTeam(ctx) },
+  ];
+  const nav = (
+    <nav aria-label="Analitik bölümleri" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      {tabs
+        .filter((t) => t.show)
+        .map((t) => (
+          <Link
+            key={t.key}
+            href={t.key === 'etkilesim' ? '/admin/analitik' : `/admin/analitik?sekme=${t.key}`}
+            aria-current={t.key === tab ? 'page' : undefined}
+            className={cn(
+              'shrink-0 rounded-lg px-3.5 py-2 text-[13.5px] font-semibold transition',
+              t.key === tab ? 'bg-surface-inverse text-white' : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground',
+            )}
+          >
+            {t.label}
+          </Link>
+        ))}
+    </nav>
+  );
+  if (tab === 'satis') return <SalesTab ctx={ctx} sp={sp} nav={nav} />;
+  if (tab === 'ekip') return <TeamTab ctx={ctx} sp={sp} nav={nav} />;
+  return <EngagementTab ctx={ctx} sp={sp} nav={nav} />;
+}
+
+async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.ReactNode }) {
   if (!ctx.hasFeature('analytics.engagement')) {
     return (
       <>
         <AdminPageHeader title="Etkileşim analitiği" />
+        {nav}
         <Panel>
           <EmptyPanel icon={BarChart3} title="Analitik planınızda bulunmuyor" description="İlan bazında görüntülenme, WhatsApp, telefon ve favori raporları için planınızı yükseltin." />
         </Panel>
       </>
     );
   }
-  const sp = await searchParams;
   const requested = Number(firstParam(sp.gun));
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const sort: SortKey = (Object.keys(SORTS) as SortKey[]).includes(firstParam(sp.sirala) as SortKey) ? (firstParam(sp.sirala) as SortKey) : 'goruntulenme';
@@ -102,6 +147,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/
           </div>
         }
       />
+      {nav}
 
       {!d || !p ? (
         <Panel>
@@ -210,6 +256,154 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/
       <p className="mt-4 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
         <Phone className="size-3.5" aria-hidden /> Telefon ve WhatsApp tıklamaları, ziyaretçinin ilgili düğmeye bastığı anlamına gelir; aramanın gerçekleştiğini göstermez.
       </p>
+    </>
+  );
+}
+
+function Upgrade({ nav, title, text }: { nav: React.ReactNode; title: string; text: string }) {
+  return (
+    <>
+      <AdminPageHeader title="Analitik" />
+      {nav}
+      <Panel>
+        <EmptyPanel icon={BarChart3} title={title} description={text} />
+      </Panel>
+    </>
+  );
+}
+
+function Pending({ nav, title }: { nav: React.ReactNode; title: string }) {
+  return (
+    <>
+      <AdminPageHeader title={title} />
+      {nav}
+      <Panel>
+        <EmptyPanel icon={BarChart3} title="Güncelleme uygulandığında açılacak" description="Bu analiz için veritabanı güncellemesi henüz uygulanmadı. Etkileşim analitiği çalışmaya devam ediyor." />
+      </Panel>
+    </>
+  );
+}
+
+function Failed({ nav, title }: { nav: React.ReactNode; title: string }) {
+  return (
+    <>
+      <AdminPageHeader title={title} />
+      {nav}
+      <Panel>
+        <EmptyPanel icon={BarChart3} title="Veriler yüklenemedi" description="Sayfayı yenileyerek tekrar deneyin." />
+      </Panel>
+    </>
+  );
+}
+
+async function SalesTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.ReactNode }) {
+  if (!ctx.hasFeature('analytics.conversion')) {
+    return <Upgrade nav={nav} title="Satış analitiği Profesyonel ve Kurumsal pakette" text="Satış hunisi, ilk yanıt süresi, kaynak dönüşümü ve görev disiplini için paketinizi yükseltin." />;
+  }
+  const asOf = new Date();
+  const { period, error: periodError } = resolvePeriod({ donem: firstParam(sp.donem), bas: firstParam(sp.bas), bit: firstParam(sp.bit) }, asOf);
+  const scope = firstParam(sp.kapsam) === 'benim' ? 'mine' : 'office';
+  const res = await getSalesAnalytics(ctx, period, asOf, scope);
+  const keep = { sekme: 'satis', kapsam: scope === 'mine' ? 'benim' : undefined };
+  const scopeHref = (mine: boolean) => {
+    const q = new URLSearchParams({ sekme: 'satis' });
+    if (mine) q.set('kapsam', 'benim');
+    if (period.preset === null) {
+      q.set('bas', period.from);
+      q.set('bit', period.to);
+    } else if (period.preset !== 30) q.set('donem', String(period.preset));
+    return `/admin/analitik?${q.toString()}`;
+  };
+  if (res.error === 'not_installed') return <Pending nav={nav} title="Satış analitiği" />;
+  if (res.error === 'feature_unavailable') {
+    return <Upgrade nav={nav} title="Satış analitiği Profesyonel ve Kurumsal pakette" text="Satış hunisi, ilk yanıt süresi, kaynak dönüşümü ve görev disiplini için paketinizi yükseltin." />;
+  }
+  if (res.error) return <Failed nav={nav} title="Satış analitiği" />;
+  return (
+    <>
+      <AdminPageHeader
+        title="Satış analitiği"
+        description="Talepler nereden geliyor, ne kadar hızlı dönülüyor, nerede tıkanıyor? Bütün sayılar paneldeki kayıtlardan hesaplanır."
+        actions={<PeriodPicker period={period} base="/admin/analitik" keep={keep} />}
+      />
+      {nav}
+      {periodError && (
+        <p role="status" className="mb-4 rounded-xl border border-warning/40 bg-warning-soft px-4 py-2.5 text-[13px] text-warning">
+          {periodError}
+        </p>
+      )}
+      <div className="mb-5 inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Kapsam">
+        {[
+          { mine: false, label: 'Ofis geneli' },
+          { mine: true, label: 'Kendi taleplerim' },
+        ].map((o) => (
+          <Link
+            key={o.label}
+            href={scopeHref(o.mine)}
+            aria-current={(scope === 'mine') === o.mine ? 'true' : undefined}
+            className={cn(
+              'rounded-lg px-3 py-1.5 text-[13px] font-semibold transition',
+              (scope === 'mine') === o.mine ? 'bg-surface-inverse text-white' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </div>
+      <SalesView data={res.data} period={period} listBase="/admin/talepler" />
+    </>
+  );
+}
+
+async function TeamTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.ReactNode }) {
+  if (!canSeeTeam(ctx)) {
+    return ctx.hasFeature('analytics.agent_performance') ? (
+      <Upgrade nav={nav} title="Ekip analitiği yöneticilere açık" text="Danışman karşılaştırmasını yalnız ofis sahibi ve yöneticiler görür." />
+    ) : (
+      <Upgrade nav={nav} title="Ekip analitiği Kurumsal pakette" text="Danışman bazında yanıt süresi, dönüşüm ve görev disiplini için Kurumsal pakete geçin." />
+    );
+  }
+  const asOf = new Date();
+  const { period, error: periodError } = resolvePeriod({ donem: firstParam(sp.donem), bas: firstParam(sp.bas), bit: firstParam(sp.bit) }, asOf);
+  const sortParam = firstParam(sp.sirala);
+  const sort: TeamSort = sortParam && sortParam in TEAM_SORTS ? (sortParam as TeamSort) : 'talep';
+  const [res, members] = await Promise.all([getTeamAnalytics(ctx, period, asOf), getMembers(ctx)]);
+  if (res.error === 'not_installed') return <Pending nav={nav} title="Ekip analitiği" />;
+  if (res.error === 'feature_unavailable' || res.error === 'forbidden') {
+    return <Upgrade nav={nav} title="Ekip analitiği kullanılamıyor" text="Bu analiz paketinizde ya da rolünüzde bulunmuyor." />;
+  }
+  if (res.error) return <Failed nav={nav} title="Ekip analitiği" />;
+  const nameMap = new Map(members.map((m) => [m.id, m.name]));
+  const periodQuery = () => {
+    const q = new URLSearchParams({ sekme: 'ekip' });
+    if (period.preset === null) {
+      q.set('bas', period.from);
+      q.set('bit', period.to);
+    } else if (period.preset !== 30) q.set('donem', String(period.preset));
+    return q;
+  };
+  const sortHref = (k: TeamSort) => {
+    const q = periodQuery();
+    if (k !== 'talep') q.set('sirala', k);
+    return `/admin/analitik?${q.toString()}`;
+  };
+  const exportHref = canExportTeam(ctx)
+    ? `/api/admin/analitik/ekip?${new URLSearchParams({ bas: period.from, bit: period.to, asof: asOf.toISOString() }).toString()}`
+    : null;
+  return (
+    <>
+      <AdminPageHeader
+        title="Ekip analitiği"
+        description="Danışman bazında yanıt süresi, randevu dönüşümü, kazanılan talep ve görev disiplini."
+        actions={<PeriodPicker period={period} base="/admin/analitik" keep={{ sekme: 'ekip', sirala: sort === 'talep' ? undefined : sort }} />}
+      />
+      {nav}
+      {periodError && (
+        <p role="status" className="mb-4 rounded-xl border border-warning/40 bg-warning-soft px-4 py-2.5 text-[13px] text-warning">
+          {periodError}
+        </p>
+      )}
+      <TeamView data={res.data} period={period} nameOf={(id) => nameMap.get(id)} sort={sort} sortHref={sortHref} exportHref={exportHref} />
     </>
   );
 }

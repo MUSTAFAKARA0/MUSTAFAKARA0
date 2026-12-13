@@ -79,7 +79,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { href: '/admin/takvim', label: 'Takvim', icon: 'calendar', permission: 'appointments.read', feature: 'crm.calendar_advanced', match: ['/admin/takvim'] },
       { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm.appointments' },
       { href: '/admin/koleksiyonlar', label: 'Koleksiyonlar', icon: 'collections', permission: 'collections.manage', feature: 'crm.collections' },
-      { href: '/admin/analitik', label: 'Favoriler / Etkileşimler', icon: 'analytics', permission: 'analytics.read', feature: 'analytics.engagement' },
+      { href: '/admin/analitik', label: 'Analitik', icon: 'analytics', permission: 'analytics.read', feature: 'analytics.engagement' },
     ],
   },
   {

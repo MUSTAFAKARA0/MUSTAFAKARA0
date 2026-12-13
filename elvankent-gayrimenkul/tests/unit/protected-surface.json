@@ -347,11 +347,42 @@
   "getLeadDetail",
   "getMembers",
   "getPickerOptions",
+  "istanbulDayStart",
   "leadStatusCounts",
   "listAppointments",
   "listCollections",
   "listCustomers",
   "listLeads"
+ ],
+ "src/modules/crm/analytics-period.ts": [
+  "AgentRow",
+  "MAX_RANGE_DAYS",
+  "MIN_SAMPLE",
+  "PERIOD_PRESETS",
+  "Period",
+  "PeriodPreset",
+  "Ratio",
+  "SalesAnalytics",
+  "Stat",
+  "TeamAnalytics",
+  "daysBetween",
+  "duration",
+  "pct",
+  "resolvePeriod"
+ ],
+ "src/modules/crm/analytics.ts": [
+  "*:./analytics-period",
+  "canExportTeam",
+  "canSeeTeam",
+  "getSalesAnalytics",
+  "getTeamAnalytics"
+ ],
+ "src/modules/crm/assignment.ts": [
+  "AssignmentAction",
+  "AssignmentMeta",
+  "actorText",
+  "assignmentText",
+  "readAssignment"
  ],
  "src/modules/crm/calendar-schema.ts": [
   "CALENDAR_KINDS",

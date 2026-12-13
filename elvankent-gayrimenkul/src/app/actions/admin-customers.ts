@@ -72,8 +72,11 @@ export async function assignCustomer(id: string, userId: string | null): Promise
     const current = await loadCustomer(ctx, id);
     if (userId !== null && !isUuid(userId)) throw new ActionError('Geçersiz kullanıcı.');
     // Danışman ('own'/'own_pool') atamayı değiştiremez: veritabanı assignment_forbidden ile reddeder
-    const { error } = await ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id).select('id').single();
+    // Ekranın okuduğu sorumlu hâlâ geçerliyse uygulanır: arada başka bir değişiklik olduysa eski istek onu ezmez
+    const cur = ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id);
+    const { data: changed, error } = await (current.assigned_to ? cur.eq('assigned_to', current.assigned_to) : cur.is('assigned_to', null)).select('id');
     assertNoDbError(error);
+    if ((changed ?? []).length === 0) throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
     // Önceki sorumlunun bu müşterideki AÇIK talep ve bekleyen randevuları da yeni sorumluya geçer: eski danışman müşteriye
     // açık kayıt üzerinden erişmeye devam etmez (kapanmış geçmiş kayıtlar müşteriyi göstermez)
     if (current.assigned_to && current.assigned_to !== userId) {

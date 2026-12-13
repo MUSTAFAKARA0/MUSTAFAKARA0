@@ -74,7 +74,9 @@ with checks(sira, dosya, kosul) as (
   (50, 'pending/20261215000001_sales_pipeline.sql', to_regclass('public.pipeline_stages') is not null),
   (51, 'pending/20261222000001_search_criteria.sql', to_regclass('public.search_criteria') is not null),
   (52, 'pending/20261229000001_tasks_today.sql', to_regclass('public.tasks') is not null),
-  (53, 'pending/20270105000001_calendar_digest.sql', to_regclass('public.digest_runs') is not null)
+  (53, 'pending/20270105000001_calendar_digest.sql', to_regclass('public.digest_runs') is not null),
+  (54, 'pending/20270115000001_activity_integrity.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'activity_integrity_since')),
+  (55, 'pending/20270115000002_crm_analytics.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_analytics'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

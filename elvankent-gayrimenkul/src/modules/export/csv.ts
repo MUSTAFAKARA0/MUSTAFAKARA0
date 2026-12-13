@@ -3,7 +3,8 @@
  * kullanılır. Formül enjeksiyonuna karşı =, +, -, @ ile başlayan hücreler
  * metin olarak işaretlenir (OWASP CSV Injection önerisi).
  */
-const FORMULA_START = /^[=+\-@\t\r]/;
+// Baştaki boşluk / sekme / satır sonu ile gizlenmiş formül başlangıçları da yakalanır (" =1+1", "\n@SUM")
+const FORMULA_START = /^[\s\u00a0\u200b\ufeff]*[=+\-@]|^[\t\r\n]/;
 
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';

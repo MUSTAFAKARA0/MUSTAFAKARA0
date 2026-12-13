@@ -35,6 +35,7 @@ import { requirePagePermission } from '@/platform/auth/session';
 import { NewTaskButton } from '@/components/admin/crm/new-task-button';
 import { TaskList } from '@/components/admin/crm/task-list';
 import { canReadTasks, getTaskAccess, listTasks } from '@/modules/crm/tasks';
+import { assignmentText, readAssignment } from '@/modules/crm/assignment';
 
 export const metadata: Metadata = { title: 'Talep' };
 
@@ -206,7 +207,9 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                       <span className="font-semibold text-foreground">{ACTIVITY_KIND_LABELS[a.kind]}</span> ·{' '}
                       {a.created_by ? (memberName.get(a.created_by) ?? 'Ekip üyesi') : 'Sistem'} · {formatDateTime(a.created_at)}
                     </p>
-                    {a.kind === 'status_change' && a.metadata ? (
+                    {readAssignment(a.kind, a.metadata) ? (
+                      <p className="mt-0.5 text-[14px]">{assignmentText(readAssignment(a.kind, a.metadata)!, (id) => memberName.get(id))}</p>
+                    ) : a.kind === 'status_change' && a.metadata ? (
                       <p className="mt-0.5 text-[14px]">
                         {LEAD_STATUS_LABELS[a.metadata.from as keyof typeof LEAD_STATUS_LABELS] ?? String(a.metadata.from)} →{' '}
                         <strong>{LEAD_STATUS_LABELS[a.metadata.to as keyof typeof LEAD_STATUS_LABELS] ?? String(a.metadata.to)}</strong>
@@ -337,7 +340,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   emptyLabel={mode.scope === 'own_pool' ? 'Ortak havuz' : 'Atanmadı'}
                   onSave={async (v) => {
                     'use server';
-                    return updateLead(lead.id, { assigned_to: v });
+                    return updateLead(lead.id, { assigned_to: v }, { expectedAssignee: lead.assigned_to });
                   }}
                   disabled={!canUpdate}
                 />
