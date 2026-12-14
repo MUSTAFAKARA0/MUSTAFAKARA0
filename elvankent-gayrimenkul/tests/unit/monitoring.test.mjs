@@ -87,9 +87,30 @@ describe('MN-02 Sentry olayı', () => {
     assert.equal(event.level, 'error');
     assert.equal(event.platform, 'node');
     assert.equal(event.exception.values[0].type, 'TypeError');
+    // Olumlu kanıt: telefon ve e-posta maskelenmiş olarak gider (yalnız "yok" denetimi değil)
+    assert.match(event.exception.values[0].value, /\[telefon\]/);
+    assert.match(event.exception.values[0].value, /\[e-posta\]/);
     assert.equal(event.tags.digest, '1234567');
     assert.equal(event.user, undefined); // kullanıcı kimliği, IP veya e-posta hiç eklenmez
     assert.equal(warnings().length, 0);
+  });
+  test('CI #418 anındaki saatle (1797190532.655 = 13.12.2026 19:35:32 UTC) de sızıntı yok; zaman damgası tek "0532" kaynağı', async () => {
+    process.env.SENTRY_DSN = DSN;
+    const realNow = Date.now;
+    Date.now = () => 1797190532655;
+    try {
+      await reportError({ kind: 'server', name: 'TypeError', message: 'MN-02d müşteri 0532 123 45 67', path: '/admin' });
+    } finally {
+      Date.now = realNow;
+    }
+    const eventLine = calls.at(-1).init.body.split('\n')[2];
+    const event = JSON.parse(eventLine);
+    assert.equal(event.timestamp, 1797190532.655);
+    assert.ok(eventLine.includes('0532'), 'ham gövdede 0532 yalnız zaman damgasından gelir (eski denetim bu yüzden düşüyordu)');
+    delete event.timestamp;
+    delete event.event_id;
+    assert.ok(!JSON.stringify(event).includes('0532'), 'telefon numarası maskelenmiş');
+    assert.match(event.exception.values[0].value, /\[telefon\]/);
   });
   test('DSN yoksa dışarı istek gitmez; hata yine tek satır JSON olarak loglanır', async () => {
     await reportError({ kind: 'client', message: 'MN-02b tarayıcı hatası veli@ornek.com', path: '/ilan/1?x=1' });
