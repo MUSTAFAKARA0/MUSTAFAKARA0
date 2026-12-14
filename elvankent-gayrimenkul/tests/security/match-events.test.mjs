@@ -17,7 +17,7 @@
  *   ME-10  hata yalıtımı: olay üretimi hata verse de ilan kaydı başarılı, sayaç artar
  *   ME-11  toplu ekleme: tek deyimde 40 ilan → olaylar doğru, süre raporlanır
  *   ME-12  kriter kaydı (RPC): konumlar yazılmadan değerlendirme yok → yanlış olay / bildirim yok
- *   ME-13  tek deyimde 200 üstü değişiklik: olay üretilmez (sayaç), kayıt başarılı, anlık sorgu sürer
+ *   ME-13  tek deyimde / işlemde 200 üstü ilan ya da kriter: olay üretilmez, kapsamdaki etkin olaylar pasif (sayaç), kayıt başarılı
  *   ME-14  eşzamanlı ilan + kriter değişikliği: kurum kilidiyle olay kaybolmaz
  *   MS-07  own: danışman yalnız kendi müşterisinin olaylarını görür / işaretler; sahip hepsini
  *   MS-08  ofisler arası ve ziyaretçi
@@ -403,6 +403,23 @@ describe('ME eşleşme olayları', () => {
     // Anlık sorgu yine gösterir (P3-1)
     const live = await O.u.owner.client.rpc('crm_match_for_property', { p_property: P.PO0, p_include_near: false });
     assert.ok(live.data.exact_count > 0);
+    // Sınır aşılınca kapsamdaki ETKİN olaylar ihtiyatla pasife alınır (uymayan ilan "Yeni"de kalmaz)
+    assert.equal((await ev(C.KB, P.PN)).state, 'active');
+    const ids = [...Array.from({ length: 201 }, (_, i) => P[`PO${i}`]), P.PN].map((x) => `'${x}'`).join(',');
+    await psqlSql(`update public.properties set price = price + 1 where id in (${ids})`);
+    assert.equal((await ev(C.KB, P.PN)).state, 'stale');
+    await psqlSql(`update public.properties set price = price - 1 where id = '${P.PN}'`);
+    assert.equal((await ev(C.KB, P.PN)).state, 'active', 'sonraki tekil değişiklik yeniden değerlendirir');
+    // Kriter tarafı: tek işlemde 201 kriter → en çok 200 değerlendirilir, sayaç artar, kayıt başarılı
+    const cu = randomUUID();
+    const crits = Array.from({ length: 201 }, (_, i) => critSql(O.id, `KO${i}`, cu, { bmax: 3200000 })).join('\n');
+    await psqlSql(`begin; set local session_replication_role = replica;
+      insert into public.customers (id, organization_id, full_name, phone, assigned_to) values ('${cu}', '${O.id}', 'Olay Toplu', '0555 888 77 ${RUN.slice(0, 2)}', '${O.u.a.id}');
+      ${crits} commit;
+      begin; update public.search_criteria set budget_max = 3200001 where customer_id = '${cu}'; commit;`);
+    assert.equal(Number(await psqlSql(`select count(*) from public.search_criteria where customer_id = '${cu}' and budget_max = 3200001`)), 201);
+    assert.equal(Number(await psqlSql(`select count(*) from public.match_refresh_failures where organization_id = '${O.id}' and sqlstate = 'P3OVF'`)), 3);
+    assert.equal(Number(await psqlSql(`select count(distinct criteria_id) from public.match_events where criteria_id in (select id from public.search_criteria where customer_id = '${cu}')`)), 200);
   });
 
   test('ME-14 eşzamanlı ilan ve kriter değişikliği: olay kaybolmaz (kurum kilidi)', async (t) => {
@@ -428,12 +445,15 @@ describe('MS eşleşme olayı güvenliği', () => {
   test('MS-07 own: danışman yalnız kendi müşterisi; sahip hepsini', async (t) => {
     if (skip) return t.skip(skip);
     const a = (await inbox(O.u.a.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
-    assert.ok(a.length > 0 && a.every((k) => k === 'KA' || k === 'KZ'), `a yalnız kendi müşterileri: ${a}`);
+    assert.ok(a.length > 0 && a.every((k) => k === 'KA' || k === 'KZ' || k.startsWith('KO')), `a yalnız kendi müşterileri: ${a}`);
     const b = (await inbox(O.u.b.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
     // b: KB ve ME-12'de sahibin b'nin müşterisine açtığı kriter; başkalarının müşterileri (KA, KU, KX, KZ) yok
-    assert.ok(b.includes('KB') && !b.some((k) => ['KA', 'KU', 'KX', 'KZ'].includes(k)), `b: ${b}`);
-    const own = (await inbox(O.u.owner.client, 'new')).data.items.map((i) => keyOfC(i.criteria_id));
-    assert.ok(own.includes('KU') && own.includes('KA') && own.includes('KB'));
+    assert.ok(b.includes('KB') && !b.some((k) => (['KA', 'KU', 'KX', 'KZ'].includes(k) || k.startsWith('KO'))), `b: ${b}`);
+    // Sahip hepsini görür: sayısı danışmanların toplamından az değildir ve sorumlusuz müşterinin (KU) olayı da sahipte var
+    const cnt = async (c) => (await inbox(c, 'new')).data.counts.new;
+    assert.ok((await cnt(O.u.owner.client)) >= (await cnt(O.u.a.client)) + (await cnt(O.u.b.client)));
+    const ku = await O.u.owner.client.from('match_events').select('id').eq('criteria_id', C.KU);
+    assert.ok((ku.data ?? []).length > 0, 'sahip sorumlusuz müşterinin olayını görür');
     const pn = await ev(C.KA, P.PN);
     assert.match(errText(await mark(O.u.b.client, C.KA, P.PN, 'dismissed', pn.version)), /not_found/);
     const direct = await O.u.b.client.from('match_events').select('id').eq('criteria_id', C.KA);

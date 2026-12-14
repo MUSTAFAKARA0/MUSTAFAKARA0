@@ -114,6 +114,56 @@ $$;
 revoke all on function public.crm_match_mark(uuid, uuid, text, integer) from public, anon;
 grant execute on function public.crm_match_mark(uuid, uuid, text, integer) to authenticated;
 
+-- -----------------------------------------------------------------------------
+-- (6) Okuma: eşleşme kutusu ve Bugün sayısı (çağıranın yetkisiyle — RLS)
+-- -----------------------------------------------------------------------------
+-- p_tab: new | forwarded | dismissed | stale. "Canlı" = olay etkin VE kriter şu an etkin ve süresi dolmamış VE ilan yayında.
+-- Pasif sekmesi canlı olmayan her şeyi gösterir. Müşteri adı yalnız çağıranın görebildiği müşteri için döner.
+create or replace function public.crm_match_inbox(p_tab text default 'new', p_limit integer default 100)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  -- Sayımlar tek taramada (süzgeçli toplam); liste ayrı sorguda önce süzülür ve sınırlanır, ilan / müşteri bilgisi sonra eklenir
+  with base as not materialized (
+    select me.id, me.criteria_id, me.property_id, me.status, me.state, me.status_at, me.version, me.price_at_match,
+           me.currency_at_match, me.first_matched_at, me.reappeared_at, me.stale_at, c.customer_id,
+           (me.state = 'active' and c.status = 'active'
+              and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
+              and p.status = 'published' and p.deleted_at is null) as live
+      from public.match_events me
+      join public.search_criteria c on c.id = me.criteria_id
+      join public.properties p on p.id = me.property_id
+  ),
+  page as (
+    select b.* from base b
+     where case coalesce(p_tab, 'new') when 'stale' then not b.live else b.live and b.status = coalesce(p_tab, 'new') end
+     order by coalesce(b.reappeared_at, b.first_matched_at) desc, b.id
+     limit least(greatest(coalesce(p_limit, 100), 1), 200)
+  )
+  select jsonb_build_object(
+    'counts', (select jsonb_build_object(
+                 'new', count(*) filter (where b.live and b.status = 'new'),
+                 'forwarded', count(*) filter (where b.live and b.status = 'forwarded'),
+                 'dismissed', count(*) filter (where b.live and b.status = 'dismissed'),
+                 'stale', count(*) filter (where not b.live)) from base b),
+    'items', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', g.id, 'criteria_id', g.criteria_id, 'property_id', g.property_id, 'customer_id', g.customer_id,
+               'customer_name', cu.full_name, 'reference_no', p.reference_no, 'property_title', p.title,
+               'price', p.price, 'currency', p.currency::text, 'price_at_match', g.price_at_match, 'currency_at_match', g.currency_at_match,
+               'state', g.state, 'live', g.live, 'status', g.status, 'status_at', g.status_at, 'version', g.version,
+               'first_matched_at', g.first_matched_at, 'reappeared_at', g.reappeared_at, 'stale_at', g.stale_at)
+             order by coalesce(g.reappeared_at, g.first_matched_at) desc, g.id)
+        from page g
+        join public.customers cu on cu.id = g.customer_id
+        join public.properties p on p.id = g.property_id), '[]'::jsonb));
+$$;
+revoke all on function public.crm_match_inbox(text, integer) from public, anon;
+grant execute on function public.crm_match_inbox(text, integer) to authenticated;
+
 
 commit;
 select 'PARÇA 5/6 TAMAM' as durum;

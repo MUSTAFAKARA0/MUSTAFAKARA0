@@ -287,6 +287,12 @@ begin
     return;
   end if;
   if cardinality(v_props) + cardinality(v_crits) > 200 then
+    -- Değerlendirme yapılmaz; kapsamdaki ETKİN olaylar ihtiyatla pasife alınır (uymayan ilan "Yeni"de kalmasın). Gerçekten
+    -- uyanlar bir sonraki değişiklikte yeniden etkinleşir (işaret korunur, bildirim gitmez); anlık sorgu (P3-1) sürer.
+    update public.match_events me
+       set state = 'stale', stale_at = now()
+     where me.organization_id = p_org and me.state = 'active'
+       and (me.property_id = any (v_props) or me.criteria_id = any (v_crits));
     insert into public.match_refresh_failures (organization_id, sqlstate) values (p_org, 'P3OVF');
     return;
   end if;
@@ -388,7 +394,7 @@ begin
   -- Her dal yalnız o tetikleyicide tanımlı geçiş tablosunu kullanır (n_rows / o_rows)
   if tg_table_name = 'properties' and tg_op = 'INSERT' then
     for r in select n.organization_id as org, array_agg(n.id) as ids from n_rows n
-              where n.status = 'published' and n.deleted_at is null group by n.organization_id loop
+              where n.status = 'published' and n.deleted_at is null group by n.organization_id order by n.organization_id loop
       perform public._match_refresh_safe(r.org, r.ids, null);
     end loop;
   elsif tg_table_name = 'properties' and tg_op = 'UPDATE' then
@@ -400,7 +406,7 @@ begin
                     is distinct from
                     (o.status, o.deleted_at, o.price, o.currency, o.listing_type, o.category, o.property_type_id, o.city_id,
                      o.district_id, o.neighborhood_id, o.gross_m2, o.net_m2, o.room_count, o.living_room_count, o.organization_id)
-              group by n.organization_id loop
+              group by n.organization_id order by n.organization_id loop
       perform public._match_refresh_safe(r.org, r.ids, null);
     end loop;
     -- Kurum değiştiren ilan (çok kurumlu üye): eski kurumdaki olaylar da yeniden değerlendirilir (pasife düşer)
@@ -438,6 +444,7 @@ declare
   v_id uuid;
   v_org uuid;
   v_done text;
+  v_n integer;
 begin
   -- Alan erişimi dallarda (tabloya göre NEW / OLD alanları farklı)
   if tg_table_name = 'search_criteria' then
@@ -455,10 +462,21 @@ begin
     return null;
   end if;
   perform set_config('karays.match_done', left(v_done || ',' || v_id::text, 60000), true);
+  -- İşlem başına en çok 200 kriter değerlendirilir (ilan tarafındaki sınırla aynı); fazlası ihtiyatla pasif + sayaç
+  v_n := coalesce(nullif(current_setting('karays.match_crit_n', true), '')::int, 0) + 1;
+  perform set_config('karays.match_crit_n', v_n::text, true);
   select c.organization_id into v_org from public.search_criteria c where c.id = v_id;
-  if v_org is not null then
-    perform public._match_refresh_safe(v_org, null, array[v_id]);
+  if v_org is null then
+    return null;
   end if;
+  if v_n > 200 then
+    update public.match_events me set state = 'stale', stale_at = now() where me.criteria_id = v_id and me.state = 'active';
+    if v_n = 201 then
+      insert into public.match_refresh_failures (organization_id, sqlstate) values (v_org, 'P3OVF');
+    end if;
+    return null;
+  end if;
+  perform public._match_refresh_safe(v_org, null, array[v_id]);
   return null;
 end;
 $$;
@@ -684,7 +702,7 @@ notify pgrst, 'reload schema';
 
 do $kontrol$
 begin
-  if not ((select count(*) from pg_class c where c.oid in (to_regclass('public.match_events'), to_regclass('public.match_event_history'), to_regclass('public.match_refresh_failures')) and c.relrowsecurity) = 3 and (select count(*) from pg_trigger t where not t.tgisinternal and t.tgname in ('zz_match_refresh_ins', 'zz_match_refresh_upd', 'zz_match_refresh_del', 'zz_match_customer')) = 9 and ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) is not distinct from '527ba753fbd3c1ee7884aaf60f830f33' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) is not distinct from '0bd0ca205b0f259e8dcd5d44b28257d7' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_match_mark(uuid,uuid,text,integer)')) is not distinct from 'a0b566de820830957629b1fd18b97c1f' and (select prosecdef from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) and (select proconfig from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) = array['search_path=""'] and pg_get_userbyid((select proowner from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])'))) in ('postgres', 'supabase_admin') and not has_function_privilege('authenticated', 'public._match_refresh_safe(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('authenticated', 'public._match_criteria_trg()', 'execute') and (select proconfig from pg_proc where oid = to_regprocedure('public.crm_match_mark(uuid,uuid,text,integer)')) = array['search_path=""']) and (not has_function_privilege('authenticated', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('service_role', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('anon', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and has_function_privilege('authenticated', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and has_function_privilege('authenticated', 'public.crm_match_inbox(text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_inbox(text,integer)', 'execute') and not has_table_privilege('authenticated', 'public.match_events', 'insert') and not has_table_privilege('authenticated', 'public.match_events', 'update') and not has_table_privilege('authenticated', 'public.match_refresh_failures', 'select')) and (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = to_regclass('public.notifications') and c.conname = 'notifications_kind_check') like '%match_new%') then
+  if not ((select count(*) from pg_class c where c.oid in (to_regclass('public.match_events'), to_regclass('public.match_event_history'), to_regclass('public.match_refresh_failures')) and c.relrowsecurity) = 3 and (select count(*) from pg_trigger t where not t.tgisinternal and t.tgname in ('zz_match_refresh_ins', 'zz_match_refresh_upd', 'zz_match_refresh_del', 'zz_match_customer')) = 9 and ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) is not distinct from 'b34276f0145e324b321df99e3005fbea' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) is not distinct from '0bd0ca205b0f259e8dcd5d44b28257d7' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_match_mark(uuid,uuid,text,integer)')) is not distinct from 'a0b566de820830957629b1fd18b97c1f' and (select prosecdef from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) and not (select prosecdef from pg_proc where oid = to_regprocedure('public._crm_match_pairs(uuid,uuid,uuid)')) and (select proconfig from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])')) = array['search_path=""'] and pg_get_userbyid((select proowner from pg_proc where oid = to_regprocedure('public._match_refresh(uuid,uuid[],uuid[])'))) in ('postgres', 'supabase_admin') and not has_function_privilege('authenticated', 'public._match_refresh_safe(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('authenticated', 'public._match_criteria_trg()', 'execute') and not has_function_privilege('authenticated', 'public._match_refresh_trg()', 'execute') and not has_function_privilege('authenticated', 'public._match_customer_trg()', 'execute') and (select proconfig from pg_proc where oid = to_regprocedure('public.crm_match_mark(uuid,uuid,text,integer)')) = array['search_path=""']) and (not has_function_privilege('authenticated', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('service_role', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and not has_function_privilege('anon', 'public._match_refresh(uuid,uuid[],uuid[])', 'execute') and has_function_privilege('authenticated', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_mark(uuid,uuid,text,integer)', 'execute') and has_function_privilege('authenticated', 'public.crm_match_inbox(text,integer)', 'execute') and not has_function_privilege('anon', 'public.crm_match_inbox(text,integer)', 'execute') and not has_table_privilege('authenticated', 'public.match_events', 'insert') and not has_table_privilege('authenticated', 'public.match_events', 'update') and not has_table_privilege('authenticated', 'public.match_refresh_failures', 'select')) and (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = to_regclass('public.notifications') and c.conname = 'notifications_kind_check') like '%match_new%') then
     raise exception 'KONTROL: tablolar, tetikleyiciler, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end

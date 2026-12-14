@@ -18,7 +18,7 @@ begin
   -- Her dal yalnız o tetikleyicide tanımlı geçiş tablosunu kullanır (n_rows / o_rows)
   if tg_table_name = 'properties' and tg_op = 'INSERT' then
     for r in select n.organization_id as org, array_agg(n.id) as ids from n_rows n
-              where n.status = 'published' and n.deleted_at is null group by n.organization_id loop
+              where n.status = 'published' and n.deleted_at is null group by n.organization_id order by n.organization_id loop
       perform public._match_refresh_safe(r.org, r.ids, null);
     end loop;
   elsif tg_table_name = 'properties' and tg_op = 'UPDATE' then
@@ -30,7 +30,7 @@ begin
                     is distinct from
                     (o.status, o.deleted_at, o.price, o.currency, o.listing_type, o.category, o.property_type_id, o.city_id,
                      o.district_id, o.neighborhood_id, o.gross_m2, o.net_m2, o.room_count, o.living_room_count, o.organization_id)
-              group by n.organization_id loop
+              group by n.organization_id order by n.organization_id loop
       perform public._match_refresh_safe(r.org, r.ids, null);
     end loop;
     -- Kurum değiştiren ilan (çok kurumlu üye): eski kurumdaki olaylar da yeniden değerlendirilir (pasife düşer)
@@ -68,6 +68,7 @@ declare
   v_id uuid;
   v_org uuid;
   v_done text;
+  v_n integer;
 begin
   -- Alan erişimi dallarda (tabloya göre NEW / OLD alanları farklı)
   if tg_table_name = 'search_criteria' then
@@ -85,10 +86,21 @@ begin
     return null;
   end if;
   perform set_config('karays.match_done', left(v_done || ',' || v_id::text, 60000), true);
+  -- İşlem başına en çok 200 kriter değerlendirilir (ilan tarafındaki sınırla aynı); fazlası ihtiyatla pasif + sayaç
+  v_n := coalesce(nullif(current_setting('karays.match_crit_n', true), '')::int, 0) + 1;
+  perform set_config('karays.match_crit_n', v_n::text, true);
   select c.organization_id into v_org from public.search_criteria c where c.id = v_id;
-  if v_org is not null then
-    perform public._match_refresh_safe(v_org, null, array[v_id]);
+  if v_org is null then
+    return null;
   end if;
+  if v_n > 200 then
+    update public.match_events me set state = 'stale', stale_at = now() where me.criteria_id = v_id and me.state = 'active';
+    if v_n = 201 then
+      insert into public.match_refresh_failures (organization_id, sqlstate) values (v_org, 'P3OVF');
+    end if;
+    return null;
+  end if;
+  perform public._match_refresh_safe(v_org, null, array[v_id]);
   return null;
 end;
 $$;

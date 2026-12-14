@@ -36,6 +36,12 @@ begin
     return;
   end if;
   if cardinality(v_props) + cardinality(v_crits) > 200 then
+    -- Değerlendirme yapılmaz; kapsamdaki ETKİN olaylar ihtiyatla pasife alınır (uymayan ilan "Yeni"de kalmasın). Gerçekten
+    -- uyanlar bir sonraki değişiklikte yeniden etkinleşir (işaret korunur, bildirim gitmez); anlık sorgu (P3-1) sürer.
+    update public.match_events me
+       set state = 'stale', stale_at = now()
+     where me.organization_id = p_org and me.state = 'active'
+       and (me.property_id = any (v_props) or me.criteria_id = any (v_crits));
     insert into public.match_refresh_failures (organization_id, sqlstate) values (p_org, 'P3OVF');
     return;
   end if;
