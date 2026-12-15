@@ -817,6 +817,43 @@ export type Database = {
         Update: { user_id?: string; organization_id?: string; morning_digest?: boolean; updated_at?: string }
         Relationships: []
       }
+      match_events: {
+        Row: {
+          id: string
+          organization_id: string
+          criteria_id: string
+          property_id: string
+          state: string
+          status: string
+          status_by: string | null
+          status_at: string | null
+          first_matched_at: string
+          last_matched_at: string
+          stale_at: string | null
+          reappeared_at: string | null
+          price_at_match: number | null
+          currency_at_match: string | null
+          version: number
+        }
+        Insert: { id?: string; organization_id: string; criteria_id: string; property_id: string; state?: string; status?: string; version?: number }
+        Update: { state?: string; status?: string; version?: number }
+        Relationships: [
+          {
+            foreignKeyName: "match_events_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_events_criteria_id_fkey"
+            columns: ["criteria_id"]
+            isOneToOne: false
+            referencedRelation: "search_criteria"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           id: number
@@ -3140,6 +3177,18 @@ export type Database = {
       }
       crm_match_for_property: {
         Args: { p_property: string; p_include_near?: boolean }
+        Returns: Json
+      }
+      crm_match_inbox: {
+        Args: { p_tab?: string; p_limit?: number }
+        Returns: Json
+      }
+      crm_match_new_count: {
+        Args: never
+        Returns: number
+      }
+      crm_match_mark: {
+        Args: { p_criteria: string; p_property: string; p_status: string; p_expected_version: number | null }
         Returns: Json
       }
       crm_assign_customer: {

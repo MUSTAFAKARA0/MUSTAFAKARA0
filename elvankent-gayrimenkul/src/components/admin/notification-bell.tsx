@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlarmClock, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Inbox } from 'lucide-react';
+import { AlarmClock, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Inbox, Sparkles } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { markNotificationsRead } from '@/app/actions/admin-tasks';
 import type { NotificationItem } from '@/modules/crm/notifications';
@@ -16,6 +16,7 @@ const ICONS: Record<string, typeof Bell> = {
   task_reminder: BellRing,
   lead_assigned: Inbox,
   appointment_assigned: CalendarDays,
+  match_new: Sparkles,
 };
 
 const COUNT_MS = 60_000; // hafif yoklama: yalnız okunmamış sayısı

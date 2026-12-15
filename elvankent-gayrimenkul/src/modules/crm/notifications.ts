@@ -26,6 +26,7 @@ const KIND_TITLES: Record<string, string> = {
   task_reminder: 'Görev hatırlatması',
   lead_assigned: 'Size talep atandı',
   appointment_assigned: 'Size randevu atandı',
+  match_new: 'Yeni eşleşme',
 };
 
 /** Zil: hatırlatma / bugün / gecikme bildirimlerini üretir (tekil) ve son 20 bildirimi döndürür. Metin okunurken çağıranın
@@ -42,15 +43,18 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
   if (error) return { ok: false, unread: 0, items: [] };
   const rows = data ?? [];
   const ids = (kind: string) => [...new Set(rows.filter((r) => r.kind.startsWith(kind)).map((r) => r.entity_id))];
-  const [tasks, leads, appts] = await Promise.all([
+  // Eşleşme: yalnız ilan referans numarası (müşteri adı bildirimde gösterilmez); olay RLS ile görünmüyorsa metin yok
+  const [tasks, leads, appts, matches] = await Promise.all([
     ids('task_').length ? ctx.supabase.from('tasks').select('id, title').in('id', ids('task_')) : null,
     ids('lead_').length ? ctx.supabase.from('leads').select('id, customer:customers(full_name)').in('id', ids('lead_')) : null,
     ids('appointment_').length
       ? ctx.supabase.from('appointments').select('id, scheduled_at, customer:customers(full_name)').in('id', ids('appointment_'))
       : null,
+    ids('match_').length ? ctx.supabase.from('match_events').select('id, property:properties(reference_no)').in('id', ids('match_')) : null,
   ]);
   const taskTitle = new Map((tasks?.data ?? []).map((t) => [t.id, t.title]));
   const leadName = new Map((leads?.data ?? []).map((l) => [l.id, one(l.customer)?.full_name ?? 'Talep']));
+  const matchRef = new Map((matches?.data ?? []).map((m) => [m.id, one(m.property)?.reference_no ?? 'İlan']));
   const appt = new Map((appts?.data ?? []).map((a) => [a.id, `${formatTime(a.scheduled_at)} · ${one(a.customer)?.full_name ?? 'Randevu'}`]));
   const items = rows.map((r): NotificationItem => {
     let detail: string | null = null;
@@ -61,6 +65,10 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
     } else if (r.kind === 'lead_assigned') {
       detail = leadName.get(r.entity_id) ?? null;
       href = detail ? `/admin/talepler/${r.entity_id}` : null;
+    } else if (r.kind === 'match_new') {
+      const ref = matchRef.get(r.entity_id);
+      detail = ref ? `${ref} · müşteri kriterine uydu` : null;
+      href = ref ? '/admin/eslesmeler' : null;
     } else if (r.kind === 'appointment_assigned') {
       detail = appt.get(r.entity_id) ?? null;
       href = detail ? '/admin/randevular' : null;

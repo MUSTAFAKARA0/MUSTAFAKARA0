@@ -14,6 +14,7 @@ import { setCustomerDeleted } from '@/app/actions/admin-crm';
 import { anonymizeCustomer, assignCustomer, setCustomerArchived } from '@/app/actions/admin-customers';
 import { CriteriaMatchList, MatchUnavailable } from '@/components/admin/crm/match-results';
 import { getCriteriaMatches } from '@/modules/crm/match';
+import { getMatchMarks } from '@/modules/crm/match-events';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatDateTime, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
@@ -88,6 +89,9 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   const criteria = tab === 'kriterler' ? await loadCriteria(ctx, customer.id, memberNameOf(members)) : null;
   // P3-1 · KARAYS Match: kriterlere uyan yayındaki ilanlar (yalnız okuma; paket / eski şema durumunda bölüm bilgi gösterir)
   const matches = criteria?.available && !anonymized ? await getCriteriaMatches(ctx, criteria.items.filter((c) => c.status === 'active').map((c) => c.id)) : null;
+  // P3-2 · işaret durumu (tablo yoksa null: düğme gösterilmez); işaret yalnız yazma hakkıyla (kısıtlı abonelikte yok)
+  const marks = matches?.available && !matches.locked && !matches.suspended ? await getMatchMarks(ctx, Object.keys(matches.byCriteria)) : null;
+  const canMark = Boolean(marks) && ctx.can('leads.update') && ctx.canUseFeature('match.core');
   // P2-C1 · görevler (yalnız sekme açıkken): bu müşteriye bağlı açık ve kapanmış görevler
   const [taskAccess, customerTasks] =
     tab === 'gorevler' ? await Promise.all([getTaskAccess(ctx), listTasks(ctx, { customerId: customer.id, status: 'all', sort: 'due', limit: 100 })]) : [null, null];
@@ -311,7 +315,12 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
                 {criteria.items
                   .filter((c) => c.status === 'active')
                   .map((c, i) => (
-                    <CriteriaMatchList key={c.id} title={`Kriter ${i + 1}`} result={matches.byCriteria[c.id]} />
+                    <CriteriaMatchList
+                      key={c.id}
+                      title={`Kriter ${i + 1}`}
+                      result={matches.byCriteria[c.id]}
+                      marks={marks ? { criteriaId: c.id, byPair: marks, canWrite: canMark } : undefined}
+                    />
                   ))}
               </div>
             ) : (
