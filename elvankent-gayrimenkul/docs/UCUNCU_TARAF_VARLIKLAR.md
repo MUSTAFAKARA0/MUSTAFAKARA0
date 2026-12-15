@@ -1,0 +1,50 @@
+# Üçüncü taraf varlıklar ve lisanslar
+
+Bu belge, depoda bulunan ve KARAYS'ın kendi kodu olmayan varlıkları (yazı tipleri, ikonlar, ikili kütüphaneler) ve kaynağı kodla kanıtlanabilen görselleri listeler. Hukuki değerlendirme değildir; lisans yükümlülüklerinin yorumu için hukuk danışmanına başvurulmalıdır.
+
+## 1. Yazı tipleri — SIL Open Font License 1.1
+
+Lisans metinleri: `assets/fonts/OFL-<Aile>.txt`. Site yazı tiplerinde lisans ayrıca yazı tipinin yanında dağıtılır: `public/fonts/site/<aile>/OFL.txt`. Metinlerin kaynağı: `github.com/google/fonts` › `ofl/<aile>/OFL.txt`. `tests/unit/font-licenses.test.mjs` her ailenin lisansını denetler; `scripts/fonts/build-site-fonts.mjs` lisansı olmayan aileyi paketlemez.
+
+| Aile | Kullanım | Telif bildirimi |
+|---|---|---|
+| Manrope | panel, site | The Manrope Project Authors |
+| Fraunces | panel, site | The Fraunces Project Authors |
+| Inter | site | The Inter Project Authors |
+| Playfair Display | site | The Playfair Display Project Authors — ayrılmış ad "Playfair Display" |
+| DM Sans | site, KARAYS | The DM Sans Project Authors |
+| Lora | site | The Lora Project Authors — ayrılmış ad "Lora" |
+| Cormorant Garamond | site | the Cormorant Project Authors |
+| Space Grotesk | site | The Space Grotesk Project Authors |
+| Outfit | site | The Outfit Project Authors |
+| Newsreader | site | The Newsreader Project Authors |
+| Poppins | KARAYS | The Poppins Project Authors |
+| Plus Jakarta Sans | KARAYS | The Plus Jakarta Sans Project Authors |
+| Geist Mono | KARAYS | The Geist Project Authors |
+| DM Serif Display | paylaşım görseli üretimi | Adobe (Source), Google LLC |
+
+OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisans ve telif bildirimi yazı tipiyle birlikte dağıtılır; yazı tipi tek başına satılamaz; değiştirilmiş sürümde ayrılmış ad kullanılamaz. KARAYS yazı tiplerini değiştirmez (yalnız alt küme ve woff2 paketleme).
+
+## 2. İkonlar
+`lucide-react` — ISC.
+
+## 3. sharp / libvips (LGPL-3.0-or-later)
+- `sharp` ve `@img/sharp-linux-x64`: Apache-2.0.
+- `@img/sharp-libvips-linux-x64`: LGPL-3.0-or-later (libvips ve bağımlılıkları; sürümler paketin `versions.json` dosyasında). Kaynak: `github.com/lovell/sharp-libvips`.
+- KARAYS kütüphaneyi değiştirmeden, ayrı paylaşılan kütüphane olarak (dinamik bağlantı) ve yalnız sunucuda kullanır. Yazılım hizmet olarak sunulduğu sürece ikili müşteriye dağıtılmaz. Kurulum paketi olarak dağıtılırsa LGPL metni, telif bildirimleri ve kaynak bağlantısı pakete eklenmelidir.
+
+## 4. Lisans alanı boş paket
+`combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor.
+
+## 5. Görseller ve medya (kaynağı depodaki kodla gösterilebilenler)
+| Varlık | Konum | Kaynak |
+|---|---|---|
+| Demo ilan görselleri (13 sahne, 65 dosya) | `public/demo` | `scripts/generate-assets.mjs` kodla çizer; betik aynı dosyaları bayt bayt yeniden üretir |
+| karays.com örnek görselleri | `src/app/karay/_images/ornek` | demo görsellerinin kopyası |
+| Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri (`scripts/capture-family-shots.mjs`) |
+| Tanıtım videosu ve müziği | `public/brand/karays/video` | ürünün yerel demo kaydı; müzik `scripts/media/karays-tanitim-muzik.py` ile sentezlenir |
+
+Yeniden üretilebilirlik teknik bir kanıttır; tek başına hukuki mülkiyet kanıtı değildir.
+
+## 6. Açık konu — hak sahipliği belgelenecek
+KARAYS logo ailesi, amblem, maskot, uygulama ikonları ve paylaşım görseli (`public/brand/karays`, `public/karay`, `src/platform/branding/assets`): tasarımcı, sözleşme ve hak devri bilgisi depoda yoktur. **Hak sahipliği belgesi ürün sahibi tarafından sağlanacaktır.**

@@ -38,6 +38,6 @@ describe('E2E parçaları', () => {
     // Birim + güvenlik testleri ve provalar atlanmaz, yalnız parçalara dağıtılır
     assert.match(wf, /Birim \+ güvenlik testleri[^\n]*\n\s+if: \$\{\{ matrix\.part == 1 \}\}\n\s+run: npm test/);
     assert.match(wf, /KI-24 sentetik[^\n]*\n\s+if: \$\{\{ matrix\.part == 2 \}\}/);
-    assert.match(wf, /KI-23 canlı denetim[^\n]*\n\s+if: \$\{\{ matrix\.part == 2 \}\}/);
+    assert.match(wf, /KI-23 canlı denetim[^\n]*\n(\s+#[^\n]*\n)*\s+if: \$\{\{ matrix\.part == 2 && needs\.changes\.outputs\.ops != 'false' \}\}/);
   });
 });
