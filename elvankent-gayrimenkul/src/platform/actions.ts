@@ -75,6 +75,10 @@ const DB_MESSAGES: Record<string, string> = {
   district_city_mismatch: 'Seçilen ilçe bu ile ait değil.',
   neighborhood_district_mismatch: 'Seçilen mahalle bu ilçeye ait değil.',
   not_found: 'Kayıt bulunamadı.',
+  // P3 · eşleştirme
+  feature_unavailable: 'Bu özellik paketinizde bulunmuyor.',
+  not_matching: 'Bu ilan artık bu kritere kesin olarak uymuyor; sayfa yenilendi.',
+  invalid_status: 'Geçersiz işaret.',
   // P2-B · satış hattı
   version_conflict: 'Kayıt siz açtıktan sonra değişti. Sayfa yenilendi; lütfen tekrar deneyin.',
   lost_reason_required: 'Kaybedilen satış için bir neden seçin.',

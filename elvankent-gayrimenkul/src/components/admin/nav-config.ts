@@ -5,6 +5,7 @@ export type AdminIconKey =
   | 'dashboard'
   | 'today'
   | 'tasks'
+  | 'matches'
   | 'calendar'
   | 'design'
   | 'listings'
@@ -75,6 +76,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { href: '/admin/musteriler', label: 'Müşteriler', icon: 'customers', permission: 'leads.read', feature: 'crm.customers' },
       { href: '/admin/talepler', label: 'Talepler', icon: 'leads', permission: 'leads.read' },
       { href: '/admin/gorevler', label: 'Görevler', icon: 'tasks', permission: 'leads.read', feature: 'crm.tasks', match: ['/admin/gorevler'] },
+      { href: '/admin/eslesmeler', label: 'Eşleşmeler', icon: 'matches', permission: 'leads.read', feature: 'match.core', match: ['/admin/eslesmeler'] },
       { href: '/admin/satis', label: 'Satış panosu', icon: 'pipeline', permission: 'leads.read', feature: 'crm.kanban', match: ['/admin/satis'] },
       { href: '/admin/takvim', label: 'Takvim', icon: 'calendar', permission: 'appointments.read', feature: 'crm.calendar_advanced', match: ['/admin/takvim'] },
       { href: '/admin/randevular', label: 'Randevular', icon: 'appointments', permission: 'appointments.read', feature: 'crm.appointments' },
