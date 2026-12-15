@@ -10,6 +10,16 @@ import { logSecurityEvent } from '@/platform/audit';
 import { ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { memberInvitationsAvailable, sendMemberInvitation } from '@/modules/platform/invitations/member';
+import {
+  historyMarksPrivileged,
+  MEMBER_ROLE_AUDIT_ACTIONS,
+  memberResetAuditAction,
+  memberResetAuditMetadata,
+  memberResetDenial,
+  performMemberReset,
+  RESET_DENIAL_MESSAGE,
+  type ResetKind,
+} from '@/modules/platform/member-reset';
 
 /**
  * Ekip yönetimi. Üyelik satırları oturum istemcisiyle (RLS: users.manage)
@@ -266,63 +276,106 @@ export async function removeMember(userId: string): Promise<ActionResult<null>> 
 }
 
 /**
- * Geçici şifre belirler. Başka bir organizasyonun hesabını ele geçirmeye
- * dönüşmemesi için YALNIZCA sadece bu ekibe üye olan (ve platform yöneticisi
- * olmayan) kullanıcılar için yapılabilir.
+ * Geçici şifre ve iki adımlı doğrulama sıfırlamanın ortak yolu (kural ve adımlar: src/modules/platform/member-reset.ts).
+ *
+ * Sıra: (1) users.manage yetkisi, (2) kişi kendine uygulayamaz, (3) hedef BU ofisin üyesi olmalı, (4) hedef yönetici ya da
+ * sahipse — ya da bu ofiste daha önce öyle olduysa — işlemi yalnız sahip, yalnız doğrulama koduyla açılmış (AAL2) oturumla
+ * yapabilir, (5) başka ofise de üye olan kullanıcılar ve platform yöneticileri bu yoldan sıfırlanamaz, (6) işlem.
+ * Service-role istemcisi (3)'ten sonra yalnız OKUMA için (rol geçmişi), (4)'ten sonra yazma için kullanılır. Her sonuç (başarı, ret, yarım kalan işlem) denetim kaydına işlemi yapan ve hedef AYRI alanlarda, rolleriyle
+ * yazılır; geçici şifre hiçbir kayda, günlüğe ya da hata iletisine girmez.
  */
-export async function resetMemberPassword(userId: string): Promise<ActionResult<{ temporaryPassword: string }>> {
-  return runAction(async () => {
-    const ctx = await requirePermission('users.manage');
-    assertNotSelf(ctx, userId);
-    const member = await loadMember(ctx, userId);
-    assertOwnerRules(ctx, member.role);
-    const service = requireService();
-    const [{ count: otherOrgs }, { data: profile }] = await Promise.all([
-      service.from('organization_members').select('user_id', { count: 'exact', head: true }).eq('user_id', userId).neq('organization_id', ctx.org.id),
-      service.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
-    ]);
-    if ((otherOrgs ?? 0) > 0 || profile?.is_super_admin) {
-      throw new ForbiddenError('Bu kullanıcı başka bir ofiste de kayıtlı; şifresini yalnızca kendisi "Şifremi unuttum" ile yenileyebilir.');
-    }
-    const password = temporaryPassword();
-    const { error } = await service.auth.admin.updateUserById(userId, { password });
-    if (error) throw new ActionError('Şifre güncellenemedi. Lütfen tekrar deneyin.');
-    await service.from('profiles').update({ password_change_required: true }).eq('id', userId);
-    await logSecurityEvent({ orgId: ctx.org.id, action: 'user.password_reset', actorId: ctx.user.id, targetType: 'user', targetId: userId });
-    refresh();
-    return { temporaryPassword: password };
+async function resetMember(kind: ResetKind, userId: string): Promise<{ temporaryPassword: string }> {
+  const ctx = await requirePermission('users.manage');
+  assertNotSelf(ctx, userId);
+  const member = await loadMember(ctx, userId);
+  const service = requireService();
+  // Rol geçmişi: hedef daha önce yönetici / sahip olduysa (rolü düşürülmüş ya da çıkarılıp yeniden eklenmiş olsa da) ayrıcalıklı
+  // sayılır. Kaynak, üyelik tetikleyicisinin yazdığı denetim kaydıdır; okunamazsa işlem yapılmaz. Ofis süzgeci bilerek yoktur:
+  // üyelik satırı başka ofise taşınıp rolü orada düşürülmüşse kayıt o ofise yazılır.
+  const history = await service
+    .from('audit_logs')
+    .select('action, metadata', { count: 'exact' })
+    .eq('target_type', 'user')
+    .eq('target_id', userId)
+    .in('action', [...MEMBER_ROLE_AUDIT_ACTIONS])
+    .order('created_at', { ascending: true })
+    .limit(1000);
+  if (history.error || !history.data) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+  // Eksik okunan (toplamdan az satır), hiç "eklendi" kaydı olmayan ya da yönetici / sahip rolü gösteren geçmiş: ayrıcalıklı
+  const targetWasPrivileged = historyMarksPrivileged(history.data, history.count);
+  const roles = { actorRole: ctx.role, targetRole: member.role, actorAal: ctx.mfa.aal, targetWasPrivileged };
+  const denial = memberResetDenial(roles);
+  if (denial) {
+    await logSecurityEvent({
+      orgId: ctx.org.id,
+      action: 'user.reset_denied',
+      actorId: ctx.user.id,
+      targetType: 'user',
+      targetId: userId,
+      metadata: {
+        kind,
+        reason: denial,
+        actor_role: roles.actorRole,
+        target_role: roles.targetRole,
+        target_was_privileged: targetWasPrivileged,
+        actor_aal: roles.actorAal,
+      },
+    });
+    throw new ForbiddenError(RESET_DENIAL_MESSAGE[denial]);
+  }
+  const [{ count: otherOrgs, error: orgsError }, { data: profile, error: profileError }] = await Promise.all([
+    service.from('organization_members').select('user_id', { count: 'exact', head: true }).eq('user_id', userId).neq('organization_id', ctx.org.id),
+    service.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
+  ]);
+  // Denetim okunamadıysa işlem yapılmaz (kapalı varsayılan): sayı ya da profil bilinmeden sıfırlama olmaz
+  if (orgsError || profileError || otherOrgs === null || !profile) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+  if (otherOrgs > 0 || profile.is_super_admin) {
+    throw new ForbiddenError(
+      kind === 'mfa'
+        ? 'Bu kullanıcı başka bir ofiste de kayıtlı; iki adımlı doğrulaması yalnızca platform yöneticisi tarafından sıfırlanabilir.'
+        : 'Bu kullanıcı başka bir ofiste de kayıtlı; şifresini yalnızca kendisi "Şifremi unuttum" ile yenileyebilir.',
+    );
+  }
+  const outcome = await performMemberReset(
+    {
+      listFactorIds: async (id) => {
+        const { data, error } = await service.auth.admin.mfa.listFactors({ userId: id });
+        return error ? { error: true } : { ids: data.factors.map((f) => f.id) };
+      },
+      deleteFactor: async (id, factorId) => ({ ok: !(await service.auth.admin.mfa.deleteFactor({ id: factorId, userId: id })).error }),
+      requirePasswordChange: async (id) => ({ ok: !(await service.from('profiles').update({ password_change_required: true }).eq('id', id)).error }),
+      setPassword: async (id, password) => ({ ok: !(await service.auth.admin.updateUserById(id, { password })).error }),
+      generatePassword: temporaryPassword,
+    },
+    { kind, userId },
+  );
+  await logSecurityEvent({
+    orgId: ctx.org.id,
+    action: memberResetAuditAction(outcome),
+    actorId: ctx.user.id,
+    targetType: 'user',
+    targetId: userId,
+    metadata: memberResetAuditMetadata(outcome, roles),
   });
+  refresh();
+  if (!outcome.ok || !outcome.temporaryPassword) throw new ActionError([outcome.error, outcome.recovery].filter(Boolean).join(' '));
+  return { temporaryPassword: outcome.temporaryPassword };
 }
 
 /**
- * Telefonunu kaybeden üyenin iki adımlı doğrulamasını sıfırlar (tüm TOTP
- * faktörleri silinir; kişi bir sonraki girişte yeniden kurar). Geçici şifre ile
- * aynı kurallar: kendine uygulanamaz, sahibe yalnızca sahip uygulayabilir,
- * başka ofislere de üye olan kullanıcılar ve süper adminler bu yoldan sıfırlanamaz.
+ * Geçici şifre belirler; hedefin oturum kayıtları ve yenileme jetonları kimlik sunucusunda silinir. Kişi ilk girişte kendi
+ * şifresini belirler. Başka bir ofisin hesabını ele geçirmeye dönüşmemesi için YALNIZCA sadece bu ekibe üye olan (ve
+ * platform yöneticisi olmayan) kullanıcılar için yapılabilir; yönetici ve sahip hesaplarında yalnız sahip (AAL2) yapabilir.
  */
-export async function resetMemberMfa(userId: string): Promise<ActionResult<null>> {
-  return runAction(async () => {
-    const ctx = await requirePermission('users.manage');
-    assertNotSelf(ctx, userId);
-    const member = await loadMember(ctx, userId);
-    assertOwnerRules(ctx, member.role);
-    const service = requireService();
-    const [{ count: otherOrgs }, { data: profile }] = await Promise.all([
-      service.from('organization_members').select('user_id', { count: 'exact', head: true }).eq('user_id', userId).neq('organization_id', ctx.org.id),
-      service.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
-    ]);
-    if ((otherOrgs ?? 0) > 0 || profile?.is_super_admin) {
-      throw new ForbiddenError('Bu kullanıcı başka bir ofiste de kayıtlı; iki adımlı doğrulaması yalnızca platform yöneticisi tarafından sıfırlanabilir.');
-    }
-    const { data, error } = await service.auth.admin.mfa.listFactors({ userId });
-    if (error) throw new ActionError('Doğrulama bilgileri okunamadı.');
-    if (!data.factors.length) throw new ActionError('Bu kullanıcıda iki adımlı doğrulama kurulu değil.');
-    for (const factor of data.factors) {
-      const res = await service.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
-      if (res.error) throw new ActionError('İki adımlı doğrulama sıfırlanamadı. Lütfen tekrar deneyin.');
-    }
-    await logSecurityEvent({ orgId: ctx.org.id, action: 'user.mfa_reset', actorId: ctx.user.id, targetType: 'user', targetId: userId });
-    refresh();
-    return null;
-  }, 'İki adımlı doğrulama sıfırlandı. Kişi bir sonraki girişte yeniden kurabilir.');
+export async function resetMemberPassword(userId: string): Promise<ActionResult<{ temporaryPassword: string }>> {
+  return runAction(() => resetMember('password', userId));
+}
+
+/**
+ * Telefonunu kaybeden üyenin iki adımlı doğrulamasını sıfırlar: bütün TOTP faktörleri silinir VE şifre geçici şifreyle
+ * yenilenir (faktör silmek açık oturumları kapatmaz; şifre yenileme kapatır). Kişi ilk girişte şifresini belirler ve
+ * doğrulamayı yeniden kurar. Kurallar geçici şifre ile aynıdır.
+ */
+export async function resetMemberMfa(userId: string): Promise<ActionResult<{ temporaryPassword: string }>> {
+  return runAction(() => resetMember('mfa', userId));
 }

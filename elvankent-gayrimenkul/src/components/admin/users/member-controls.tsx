@@ -249,7 +249,7 @@ export function MemberMenu({
         open={confirm === 'reset'}
         onOpenChange={(v) => !v && setConfirm(null)}
         title={`${name} için geçici şifre oluşturulsun mu?`}
-        description="Mevcut şifresi geçersiz olur. Yeni geçici şifre yalnızca bir kez gösterilir; ilk girişte değiştirmesi istenir."
+        description="Mevcut şifresi geçersiz olur ve açık oturumları kapatılır. Yeni geçici şifre yalnızca bir kez gösterilir; ilk girişte değiştirmesi istenir."
         confirmLabel="Şifre oluştur"
         onConfirm={async () => {
           const res = await resetMemberPassword(userId);
@@ -265,10 +265,18 @@ export function MemberMenu({
         open={confirm === 'mfa'}
         onOpenChange={(v) => !v && setConfirm(null)}
         title={`${name} için iki adımlı doğrulama sıfırlansın mı?`}
-        description="Telefonunu kaybeden veya değiştiren kişi için kullanın. Kişinin kimliğini doğruladığınızdan emin olun; bir sonraki girişte doğrulamayı yeniden kurması istenir."
+        description="Telefonunu kaybeden veya değiştiren kişi için kullanın. Kişinin kimliğini doğruladığınızdan emin olun. Doğrulama sıfırlanır, şifresi de yenilenir ve açık oturumları kapatılır; yeni geçici şifre yalnızca bir kez gösterilir. Kişi ilk girişte şifresini belirler ve doğrulamayı yeniden kurar."
         confirmLabel="Sıfırla"
         destructive
-        onConfirm={() => run(() => resetMemberMfa(userId))}
+        onConfirm={async () => {
+          const res = await resetMemberMfa(userId);
+          if (!res.ok) {
+            toast.error(res.error);
+            return false;
+          }
+          setPassword(res.data.temporaryPassword);
+          startTransition(() => router.refresh());
+        }}
       />
       <Dialog open={password !== null} onOpenChange={(v) => !v && setPassword(null)}>
         <DialogContent title="Geçici şifre" description={name} size="lg">
