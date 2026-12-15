@@ -40,20 +40,29 @@ interface Ok {
 type View = { status: 'loading' } | { status: 'not_found' | 'revoked' | 'expired' | 'rate_limited' | 'error' } | Ok;
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
+const REQUEST_TIMEOUT_MS = 15_000;
 const STATE_LABEL: Record<Exclude<State, 'active'>, string> = { sold: 'Satıldı', rented: 'Kiralandı', unavailable: 'Yayında değil' };
 
 async function post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const res = await fetch('/api/sunum', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    cache: 'no-store',
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    // Yanıt gelmeyen istek sonsuza dek beklemesin (randevu penceresi gönderim sürerken kapatılamaz; telefonda Escape yok)
-    signal: AbortSignal.timeout(15_000),
-  });
-  return (await res.json().catch(() => ({ status: 'error' }))) as Record<string, unknown>;
+  // Yanıt gelmeyen istek sonsuza dek beklemesin (randevu penceresi gönderim sürerken kapatılamaz; telefonda Escape yok).
+  // AbortController + zamanlayıcı: AbortSignal.timeout eski tarayıcılarda (iOS 16 öncesi, Chrome 103 öncesi) yoktur ve
+  // orada her isteği düşürürdü. Süre yanıt gövdesinin okunmasını da kapsar.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch('/api/sunum', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+    });
+    return (await res.json().catch(() => ({ status: 'error' }))) as Record<string, unknown>;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function readToken(): string | null {

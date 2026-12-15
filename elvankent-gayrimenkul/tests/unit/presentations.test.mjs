@@ -227,7 +227,12 @@ describe('P4-2 kaynak sözleşmeleri', () => {
   });
 
   test('randevu penceresi: istek 15 sn sonra zaman aşımına uğrar; gönderim sürerken çift gönderim ve kapatma yok; onayda odak iletiye geçer', () => {
-    assert.match(view, /signal: AbortSignal\.timeout\(15_000\)/);
+    // Zaman aşımı AbortController ile kurulur: AbortSignal.timeout eski tarayıcılarda yoktur ve orada her isteği düşürürdü
+    assert.match(view, /const REQUEST_TIMEOUT_MS = 15_000;/);
+    assert.match(view, /const controller = new AbortController\(\);\n\s+const timer = setTimeout\(\(\) => controller\.abort\(\), REQUEST_TIMEOUT_MS\);/);
+    assert.match(view, /signal: controller\.signal,/);
+    assert.match(view, /\} finally \{\n\s+clearTimeout\(timer\);/);
+    assert.doesNotMatch(code(view), /AbortSignal\.timeout/);
     assert.match(view, /if \(pending\) return;/);
     assert.match(view, /onClick=\{onClose\} disabled=\{pending\}/);
     assert.match(view, /e\.target === e\.currentTarget && !pending && onClose\(\)/);
