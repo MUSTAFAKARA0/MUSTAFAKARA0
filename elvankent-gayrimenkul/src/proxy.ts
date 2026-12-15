@@ -137,7 +137,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   }
 
   const response = NextResponse.rewrite(destination, { request: { headers: requestHeaders } });
-  if (isUnderPath(pathname, '/koleksiyon')) {
+  // Sunum bağlantıları (yeni /s#anahtar ve eski /koleksiyon/anahtar): dizine eklenmez, Referer taşımaz, önbelleğe alınmaz
+  if (isUnderPath(pathname, '/koleksiyon') || pathname === '/s') {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');

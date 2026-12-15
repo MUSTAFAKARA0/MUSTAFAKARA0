@@ -162,9 +162,14 @@ export async function GET(request: Request) {
   const queue = await drainFileQueue(service, startedAt + CLEANUP_QUEUE_DEADLINE_MS);
   // Denetim kaydı temizliği süpürmeden önce: süpürme süreyi doldurursa bu adım kaybolmaz
   const { data: purgedAudit } = await service.rpc('purge_old_audit_logs', { p_days: 730 });
+  // P4: sunum olayları ve ziyaretçi özetleri 180 gün saklanır (takma adlı kişisel veri). Fonksiyon henüz kurulmadıysa atlanır.
+  const presentations = await service.rpc('present_purge', { p_days: 180 });
+  if (presentations.error && !/PGRST202|42883|Could not find/.test(`${presentations.error.code} ${presentations.error.message}`)) {
+    console.error('[media-cleanup] present_purge failed', presentations.error.code);
+  }
   const stray = await sweepStray(strayDeps(service));
 
   const timeBudgetHit = staleTimeBudgetHit || Boolean(queue.timeBudgetHit);
   if (timeBudgetHit) console.error('[media-cleanup] time budget hit; remaining work deferred to next run', { staleTimeBudgetHit, queue: Boolean(queue.timeBudgetHit) });
-  return Response.json({ ok: true, staleMediaRemoved: removed, deferred, timeBudgetHit, auditLogsPurged: purgedAudit ?? 0, queue, stray });
+  return Response.json({ ok: true, staleMediaRemoved: removed, deferred, timeBudgetHit, auditLogsPurged: purgedAudit ?? 0, presentationsPurged: presentations.error ? null : presentations.data, queue, stray });
 }

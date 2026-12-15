@@ -382,7 +382,7 @@ export async function deleteRegionPage(id: string): Promise<ActionResult<null>> 
 // -----------------------------------------------------------------------------
 // Yönlendirmeler (seo.manage)
 // -----------------------------------------------------------------------------
-const RESERVED_PREFIXES = ['/admin', '/api', '/platform', '/_next', '/onizleme', '/koleksiyon'];
+const RESERVED_PREFIXES = ['/admin', '/api', '/platform', '/_next', '/onizleme', '/koleksiyon', '/s'];
 
 function normalizePath(value: string): string {
   let p = value.trim();

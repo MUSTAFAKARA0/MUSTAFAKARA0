@@ -40,7 +40,7 @@ test('OS-07 boş durum başlık düzeyi ayarlanabilir; sonuç bölümünde h3, t
   assert.match(read('src/components/common/empty-state.tsx'), /headingLevel = 2/);
   assert.match(read('src/components/common/empty-state-variants.tsx'), /headingLevel = 2/);
   assert.match(read('src/components/site/site-listing.tsx'), /<ContextEmptyState\s+headingLevel=\{3\}/);
-  assert.match(read('src/app/t/[tenant]/koleksiyon/[token]/page.tsx'), /<EmptyState\s+headingLevel=\{1\}/);
+  assert.match(read('src/components/presentation/presentation-view.tsx'), /<EmptyState\s+headingLevel={1}/);
   for (const f of ['src/app/t/[tenant]/blog/page.tsx', 'src/app/t/[tenant]/bolgeler/page.tsx']) assert.doesNotMatch(read(f), /yakında burada/);
   assert.match(read('src/app/t/[tenant]/error.tsx'), /role="alert"/);
 });
