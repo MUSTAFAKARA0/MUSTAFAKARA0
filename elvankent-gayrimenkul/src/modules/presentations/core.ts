@@ -32,8 +32,10 @@ export function contactKeyOf(secret: string, phone: string | null | undefined, e
   return subject ? hmacBytea(secret, `c1|${subject}`) : null;
 }
 
+// Yalnız önizleme / otomasyon araçlarının kendi adları. Uygulama içi tarayıcılar (WhatsApp, Instagram, LinkedIn uygulaması…)
+// ve adında "bot" geçen cihazlar (ör. CUBOT) gerçek kullanıcıdır: genel sözcüklerle eşleşme yapılmaz.
 const BOT_UA =
-  /bot|crawler|spider|preview|headless|lighthouse|slurp|facebookexternalhit|whatsapp|telegram|slack|discord|skype|linkedin|pinterest|embedly|vkshare|quora|outbrain|bitly|curl|wget|python-requests|okhttp|go-http-client|axios|node-fetch|postman|monitor|uptime|scan/i;
+  /(?:^|[^a-z])[a-z]*bot(?![a-z0-9_])|crawler|spider|headlesschrome|lighthouse|slurp|facebookexternalhit|^whatsapp\/|^curl\/|^wget\/|python-requests|^okhttp|go-http-client|^axios\/|node-fetch|postmanruntime|embedly|vkshare|skypeuripreview|slack-imgproxy|google-pagerenderer|bingpreview/i;
 
 /**
  * Bağlantı önizlemeleri ve basit botlar. KESİN İNSAN DOĞRULAMASI DEĞİLDİR: JavaScript çalıştıran gelişmiş otomasyon ayırt
@@ -70,7 +72,7 @@ export const presentationBody = z.discriminatedUnion('action', [
       message: z.string().trim().max(1000),
       kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
       /** Bal küpü: insanlar boş bırakır */
-      website: z.string().max(200).optional(),
+      trap: z.string().max(200).optional(),
     })
     .refine((d) => d.phone !== '' || d.email !== '', { path: ['phone'], error: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }),
 ]);

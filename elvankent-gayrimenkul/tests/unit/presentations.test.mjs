@@ -91,6 +91,17 @@ describe('P4-2 sunum yardımcıları', () => {
       assert.equal(isAutomated(ua, null), true, String(ua));
     }
     assert.equal(isAutomated(CHROME, null), false);
+    // Uygulama içi tarayıcılar ve adında "bot" geçen cihazlar gerçek kullanıcıdır (bağlantılar çoğunlukla WhatsApp'tan açılır)
+    for (const ua of [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.0 (iPhone14,5; iOS 17_5)',
+      'Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/470.0.0.0;]',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.30.1',
+      'Mozilla/5.0 (Linux; Android 13; CUBOT_X70) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 Telegram-Android/11.2.0',
+    ]) {
+      assert.equal(isAutomated(ua, null), false, ua);
+    }
     assert.equal(
       isAutomated(
         'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
@@ -195,6 +206,12 @@ describe('P4-2 kaynak sözleşmeleri', () => {
     assert.match(api, /'Referrer-Policy': 'no-referrer'/);
     assert.match(api, /raw\.organization_id !== tenant\.id\) return reply\(\{ status: 'not_found' \}\)/);
     assert.ok(api.indexOf('if (automated) return reply') < api.indexOf("service.rpc('present_get'"), 'bot denetimi veritabanı çağrısından önce');
+    // Beğeni, görüntüleme, açılış ve randevu işlemleri de kiracı denetiminden SONRA çalışır
+    const guard = api.indexOf("if (own.organization_id && own.organization_id !== tenant.id) return reply({ status: 'not_found' });");
+    assert.ok(guard > 0, 'işlemlerde kiracı denetimi');
+    for (const fn of ['present_seen', 'present_view', 'present_feedback', 'present_request_appointment']) {
+      assert.ok(guard < api.indexOf(`service.rpc('${fn}'`), `${fn} kiracı denetiminden sonra`);
+    }
     assert.doesNotMatch(code(api), /sendEmail|resend|whatsapp|sms/i, 'müşteriye otomatik ileti yok');
     assert.doesNotMatch(api, /console\.(log|error|warn)\([^)]*(token|body)/, 'anahtar günlüğe yazılmaz');
     // Ham IP veritabanına gitmez: yalnız HMAC ve tuzlu özet

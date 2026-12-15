@@ -20,6 +20,9 @@ const dbUrl = process.env.DB_URL;
 const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
 
 test.describe.configure({ mode: 'serial' });
+// Talep hız sınırı (aynı IP özetinden 10 dakikada 3) aynı yerel adresten talep açan diğer testlerle çakışmasın:
+// bu dosya belgeleme aralığından (198.51.100.0/24) kendine ait sentetik bir istemci adresiyle çalışır.
+test.use({ extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${1 + (randomBytes(1)[0] % 250)}` } });
 test.skip(!url || !serviceKey || !dbUrl, 'Supabase anahtarları ya da DB_URL tanımlı değil');
 test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
 test.skip(!!dbUrl && !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl), 'DB_URL yerel değil');
@@ -243,8 +246,7 @@ test('PS-12 eski biçimli bağlantı /s#anahtar biçimine çevrilir; PS-05 iptal
   await next.close();
 
   await page.goto(`/s#${REVOKED}`);
-  // Aynı belgede yalnız parça değiştiği için sayfa yeniden yüklenir
-  await page.reload();
+  // Aynı sekmede yalnız parça değişir: sayfa yeni anahtarla kendiliğinden baştan yüklenir (eski sunum ekranda kalmaz)
   await expect(page.getByRole('heading', { level: 1, name: 'Bu sunum artık paylaşılmıyor' })).toBeVisible();
   await expect(page.getByText(`Deneme İptal ${RUN}`)).toHaveCount(0);
   await page.goto('/s');

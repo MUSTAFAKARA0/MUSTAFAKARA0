@@ -79,13 +79,18 @@ export function PresentationView() {
       if (!t) return { status: 'not_found' };
       const d = await post({ action: 'get', token: t });
       if (d.status === 'ok') return d as unknown as Ok;
+      if (d.status === 'unavailable') return { status: 'error' };
       return { status: ['revoked', 'expired', 'rate_limited', 'error'].includes(String(d.status)) ? (d.status as 'revoked') : 'not_found' };
     };
     load()
       .then((v) => !cancelled && setView(v))
       .catch(() => !cancelled && setView({ status: 'error' }));
+    // Aynı sekmeye başka bir sunum bağlantısı yapıştırılırsa sayfa yeni anahtarla baştan yüklenir
+    const onHash = () => window.location.reload();
+    window.addEventListener('hashchange', onHash);
     return () => {
       cancelled = true;
+      window.removeEventListener('hashchange', onHash);
     };
   }, []);
 
@@ -265,6 +270,10 @@ function PresentationItem({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const live = item.state === 'active';
+  // Yalnız ilan bağlantısına tıklama (orta tuş dahil) görüntüleme sayılır; favori / karşılaştır düğmeleri sayılmaz
+  const viewed = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest('a[href^="/ilan/"]')) onView();
+  };
   async function press(next: 'like' | 'not_interested') {
     setBusy(true);
     setFailed(false);
@@ -275,7 +284,7 @@ function PresentationItem({
   return (
     <li className="flex flex-col">
       {/* İlana gidiş (yeni sekme) bir görüntüleme olarak bildirilir; anahtar ilan sayfasına taşınmaz */}
-      <div className="relative" onClickCapture={interactive ? onView : undefined}>
+      <div className="relative" onClickCapture={interactive ? viewed : undefined} onAuxClickCapture={interactive ? viewed : undefined}>
         <PropertyCard property={card} />
         {!live && (
           <span className="absolute top-4 left-4 z-10 rounded-full bg-foreground px-3 py-1 text-[12.5px] font-semibold text-background">
@@ -341,13 +350,38 @@ function AppointmentDialog({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-
+  const boxRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
   useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  // Odak pencerede tutulur (Tab döngüsü), Escape kapatır, kapanınca odak açan düğmeye döner
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     formRef.current?.querySelector<HTMLInputElement>('input[name="fullName"]')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return closeRef.current();
+      if (e.key !== 'Tab' || !boxRef.current) return;
+      const nodes = [...boxRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([tabindex="-1"]), textarea')].filter(
+        (n) => n.offsetParent !== null,
+      );
+      if (!nodes.length) return;
+      const [first, last] = [nodes[0], nodes[nodes.length - 1]];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      opener?.focus?.();
+    };
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -364,7 +398,7 @@ function AppointmentDialog({
       email: String(f.get('email') ?? ''),
       message: String(f.get('message') ?? ''),
       kvkk: f.get('kvkk') === 'on',
-      website: String(f.get('website') ?? ''),
+      trap: String(f.get('ps_extra') ?? ''),
     }).catch(() => ({ status: 'error' }) as Record<string, unknown>);
     setPending(false);
     if (d.status === 'ok') return setDone('Randevu isteğiniz alındı. Danışmanınız sizinle iletişime geçecek.');
@@ -390,6 +424,7 @@ function AppointmentDialog({
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -415,7 +450,7 @@ function AppointmentDialog({
             <Field label="Ad soyad" htmlFor="ps-name" required>
               <Input id="ps-name" name="fullName" autoComplete="name" required minLength={2} maxLength={100} />
             </Field>
-            <Field label="Telefon" htmlFor="ps-phone" required>
+            <Field label="Telefon" htmlFor="ps-phone" hint="Telefon ya da e-posta gereklidir.">
               <Input id="ps-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="05xx xxx xx xx" />
             </Field>
             <Field label="E-posta" htmlFor="ps-email" optional>
@@ -425,8 +460,8 @@ function AppointmentDialog({
               <Textarea id="ps-message" name="message" rows={3} maxLength={1000} />
             </Field>
             <div className="hidden" aria-hidden>
-              <label htmlFor="ps-website">Web sitesi</label>
-              <input id="ps-website" name="website" tabIndex={-1} autoComplete="off" />
+              <label htmlFor="ps-extra">Bu alanı boş bırakın</label>
+              <input id="ps-extra" name="ps_extra" tabIndex={-1} autoComplete="off" />
             </div>
             <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
               <input type="checkbox" name="kvkk" className="mt-0.5 size-5 shrink-0" required />

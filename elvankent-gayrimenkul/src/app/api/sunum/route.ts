@@ -44,6 +44,15 @@ interface RawOk {
 type Raw = RawOk | { status: 'revoked' | 'expired'; organization_id: string } | { status: string };
 
 export async function POST(request: Request) {
+  try {
+    return await handle(request);
+  } catch {
+    // Ayrıntı (anahtar, gövde, hata iletisi) günlüğe ve yanıta yazılmaz
+    return reply({ status: 'error' }, 500);
+  }
+}
+
+async function handle(request: Request) {
   if (request.headers.get('origin') && !isSameOrigin(request)) return reply({ status: 'not_found' }, 403);
   let json: unknown;
   try {
@@ -124,25 +133,33 @@ export async function POST(request: Request) {
 
   if (!interactive) return reply({ status: 'unavailable' });
 
+  // Başka bir ofisin sunumuna bu alan adından işlem de gönderilemez (okumadaki kiracı denetimiyle aynı): önce salt okunur
+  // çözümleme yapılır; kurum bu sitenin kurumu değilse bulunamadı yanıtı döner ve hiçbir olay yazılmaz.
+  const owner = await service.rpc('present_get', { p_token: body.token, p_visitor: visitor });
+  if (owner.error) return reply({ status: missingFunction(owner.error) ? 'unavailable' : 'error' }, missingFunction(owner.error) ? 200 : 500);
+  const own = (owner.data ?? { status: 'not_found' }) as { status: string; organization_id?: string };
+  if (own.organization_id && own.organization_id !== tenant.id) return reply({ status: 'not_found' });
+  if (own.status !== 'ok') return reply({ status: ['revoked', 'expired', 'rate_limited'].includes(own.status) ? own.status : 'not_found' });
+
   if (body.action === 'seen') {
     const r = await service.rpc('present_seen', { p_token: body.token, p_visitor: visitor });
     if (r.error) return reply({ status: missingFunction(r.error) ? 'unavailable' : 'error' }, missingFunction(r.error) ? 200 : 500);
-    return reply({ status: (r.data as { status: string }).status });
+    return reply({ status: (r.data as { status?: string } | null)?.status ?? 'error' });
   }
   if (body.action === 'view') {
     const r = await service.rpc('present_view', { p_token: body.token, p_visitor: visitor, p_property: body.propertyId });
     if (r.error) return reply({ status: missingFunction(r.error) ? 'unavailable' : 'error' }, missingFunction(r.error) ? 200 : 500);
-    return reply({ status: (r.data as { status: string }).status });
+    return reply({ status: (r.data as { status?: string } | null)?.status ?? 'error' });
   }
   if (body.action === 'feedback') {
     const r = await service.rpc('present_feedback', { p_token: body.token, p_visitor: visitor, p_property: body.propertyId, p_reaction: body.reaction });
     if (r.error) return reply({ status: missingFunction(r.error) ? 'unavailable' : 'error' }, missingFunction(r.error) ? 200 : 500);
-    const d = r.data as { status: string; reaction?: string | null };
+    const d = (r.data ?? { status: 'error' }) as { status: string; reaction?: string | null };
     return reply({ status: d.status, reaction: d.reaction ?? null });
   }
 
   // Randevu isteği. Bal küpü doluysa sessizce "alındı" (bot bilgi edinmesin); talep açılmaz.
-  if (body.website) return reply({ status: 'ok', duplicate: false });
+  if (body.trap) return reply({ status: 'ok', duplicate: false });
   const contact = requestContact(body.phone, body.email);
   if (!contact) return reply({ status: 'invalid_form', message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }, 400);
   const { ipHash } = await getRequestFingerprint();
@@ -162,6 +179,6 @@ export async function POST(request: Request) {
     p_user_agent: userAgent,
   });
   if (r.error) return reply({ status: missingFunction(r.error) ? 'unavailable' : 'error' }, missingFunction(r.error) ? 200 : 500);
-  const d = r.data as { status: string; duplicate?: boolean };
+  const d = (r.data ?? { status: 'error' }) as { status: string; duplicate?: boolean };
   return reply({ status: d.status, duplicate: d.duplicate ?? false });
 }

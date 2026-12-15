@@ -4,8 +4,10 @@ import { requireSiteTenant } from '@/site-config/load';
 
 /**
  * Eski biçimli sunum bağlantısı (/koleksiyon/<anahtar>). Daha önce paylaşılmış bağlantılar çalışmaya devam eder; ancak
- * sunucu anahtarı İŞLEMEZ (okumaz, sorgulamaz, yönlendirme başlığına yazmaz): tarayıcı adresi /s#<anahtar>'a çevirir ve akış
+ * uygulama kodu anahtarı İŞLEMEZ (okumaz, sorgulamaz, yönlendirme başlığına yazmaz): tarayıcı adresi /s#<anahtar>'a çevirir ve akış
  * yeni biçimle sürer. Yeni bağlantılar doğrudan /s#<anahtar> olarak üretilir.
+ * Sınır: eski biçimde anahtar isteğin adres yolundadır; ilk istekte barındırma katmanının erişim günlüğüne girmesi önlenemez
+ * (bağlantı öyle paylaşılmıştı). Bu yüzden eski bağlantılar süreyle sınırlıdır ve yenisi üretilebilir.
  */
 export const dynamic = 'force-dynamic';
 
