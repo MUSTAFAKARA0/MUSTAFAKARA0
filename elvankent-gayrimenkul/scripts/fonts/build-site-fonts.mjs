@@ -19,7 +19,7 @@
  * değişmez (yalnızca o yazı tipini seçen site onu alır).
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -86,6 +86,11 @@ for (const [id, fn, cssVar, weight] of FONTS) {
     ? `@font-face{font-family:'${fontFamily} Fallback';src:local("${m.fallbackFont}");ascent-override:${m.ascentOverride};descent-override:${m.descentOverride};line-gap-override:${m.lineGapOverride};size-adjust:${m.sizeAdjust}}`
     : '';
   packages[id] = { family: fontFamily, cssVar, css: faces + fallback, preload };
+  // Lisans (SIL OFL 1.1) yazı tipiyle birlikte dağıtılır: assets/fonts/OFL-<Aile>.txt → public/fonts/site/<aile>/OFL.txt.
+  // Yeni aile eklenirken lisans metni (github.com/google/fonts › ofl/<aile>/OFL.txt) önce assets/fonts'a konur; yoksa betik durur.
+  const license = path.join(ROOT, 'assets/fonts', `OFL-${fn.replace(/_/g, '')}.txt`);
+  if (!existsSync(license)) throw new Error(`${id}: lisans dosyası yok (${path.relative(ROOT, license)})`);
+  copyFileSync(license, path.join(dir, 'OFL.txt'));
   // Tema önizlemesi (KARAY yüzeyleri) için statik dosya: yalnızca önizlenen aile <link> ile yüklenir,
   // "swap" ile (önizlemenin amacı yazı tipini göstermektir); JS paketine yazı tipi verisi girmez.
   writeFileSync(path.join(dir, 'preview.css'), (faces + fallback).replace(/font-display:optional/g, 'font-display:swap'));
