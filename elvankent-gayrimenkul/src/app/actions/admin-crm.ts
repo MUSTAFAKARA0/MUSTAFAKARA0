@@ -329,7 +329,8 @@ const collectionSchema = z.object({
   title: z.string().trim().min(3, { error: 'Başlık en az 3 karakter olmalıdır.' }).max(120).transform(clean),
   message: optionalText(2000),
   customer_id: z.uuid().nullable().optional(),
-  expires_in_days: z.number().int().min(1).max(365).nullable().optional(),
+  /** P4-1: süresiz bağlantı yok; en fazla 180 gün (veritabanı da reddeder) */
+  expires_in_days: z.number().int().min(1).max(180).nullable().optional(),
   /** Düzenlemede mevcut geçerlilik süresini değiştirme */
   keep_expiry: z.boolean().optional(),
   items: z
@@ -345,7 +346,11 @@ async function assertProperties(ctx: OrgContext, ids: string[]) {
   if ((data ?? []).length !== new Set(ids).size) throw new ActionError('Seçilen ilanlardan bazıları bu ofise ait değil.');
 }
 
-export async function saveCollection(id: string | null, input: CollectionInput): Promise<ActionResult<{ id: string; token: string }>> {
+/** Sunum bağlantısı anahtarı: 256 bit rastgele (43 karakter). Veritabanında yalnız özeti tutulur; bağlantı bir kez gösterilir. */
+const newCollectionToken = () => randomBytes(32).toString('base64url');
+
+/** token: yalnız YENİ seçkide (ya da geçiş öncesi veritabanında) dolu döner; düzenlemede bağlantı değişmez ve yeniden gösterilmez. */
+export async function saveCollection(id: string | null, input: CollectionInput): Promise<ActionResult<{ id: string; token: string | null }>> {
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
     requireFeatureKey(ctx, 'crm.collections');
@@ -353,10 +358,11 @@ export async function saveCollection(id: string | null, input: CollectionInput):
     const ids = data.items.map((i) => i.property_id);
     await assertProperties(ctx, ids);
     if (data.customer_id) await assertOwned(ctx, 'customers', data.customer_id);
-    const expiresAt = data.expires_in_days ? new Date(Date.now() + data.expires_in_days * 86_400_000).toISOString() : null;
+    // Süre verilmezse 30 gün (süresiz bağlantı oluşturulmaz)
+    const expiresAt = new Date(Date.now() + (data.expires_in_days ?? 30) * 86_400_000).toISOString();
 
     let collectionId = id;
-    let token: string;
+    let token: string | null;
     if (id) {
       await assertOwned(ctx, 'collections', id);
       const { data: updated, error } = await ctx.supabase
@@ -371,12 +377,11 @@ export async function saveCollection(id: string | null, input: CollectionInput):
         .select('token')
         .single();
       assertNoDbError(error);
-      token = updated?.token ?? '';
+      token = updated?.token ?? null;
       const { error: delError } = await ctx.supabase.from('collection_items').delete().eq('collection_id', id);
       assertNoDbError(delError);
     } else {
-      // 32 bayt kriptografik rastgele erişim anahtarı (tahmin edilemez bağlantı)
-      token = randomBytes(32).toString('base64url');
+      token = newCollectionToken();
       const { data: created, error } = await ctx.supabase
         .from('collections')
         .insert({
@@ -407,6 +412,21 @@ export async function saveCollection(id: string | null, input: CollectionInput):
     refresh('/admin/koleksiyonlar');
     return { id: collectionId, token };
   }, 'Seçki kaydedildi.');
+}
+
+/** Yeni bağlantı üretir; önceki bağlantı aynı anda geçersiz olur. Yeni bağlantı yalnız bu yanıtta döner. */
+export async function regenerateCollectionLink(id: string): Promise<ActionResult<{ token: string }>> {
+  return runAction(async () => {
+    const ctx = await requirePermission('collections.manage');
+    requireFeatureKey(ctx, 'crm.collections');
+    await assertOwned(ctx, 'collections', id);
+    const token = newCollectionToken();
+    const { data, error } = await ctx.supabase.from('collections').update({ token }).eq('id', id).select('id').maybeSingle();
+    assertNoDbError(error);
+    if (!data) throw new ActionError('Seçki bulunamadı.');
+    refresh('/admin/koleksiyonlar');
+    return { token };
+  }, 'Yeni bağlantı üretildi.');
 }
 
 export async function setCollectionRevoked(id: string, revoked: boolean): Promise<ActionResult<null>> {

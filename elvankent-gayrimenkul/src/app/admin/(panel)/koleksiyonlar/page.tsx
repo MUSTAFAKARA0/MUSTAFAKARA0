@@ -3,6 +3,7 @@ import Link from '@/components/common/intent-link';
 import { Ban, ExternalLink, FolderHeart, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { CopyLinkButton } from '@/components/admin/crm/copy-link-button';
+import { RegenerateLinkButton } from '@/components/admin/crm/regenerate-link-button';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export default async function CollectionsPage() {
     <>
       <AdminPageHeader
         title="Koleksiyonlar"
-        description="Müşterilerinize özel ilan seçkileri. Bağlantıyı yalnızca paylaştığınız kişiler görebilir; arama motorlarında listelenmez."
+        description="Müşterilerinize özel ilan seçkileri. Bağlantıyı yalnızca paylaştığınız kişiler görebilir; arama motorlarında listelenmez. Bağlantı yalnız oluşturulurken gösterilir; gerekirse yenisini üretebilirsiniz."
         actions={
           <Button asChild>
             <Link href="/admin/koleksiyonlar/yeni">
@@ -59,14 +60,16 @@ export default async function CollectionsPage() {
                       <Badge variant={state.variant}>{state.label}</Badge>
                     </p>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">
-                      {[c.customer?.name, `${c.items} ilan`, `${c.viewCount} açılma`, c.lastViewedAt ? `son: ${formatRelativeDate(c.lastViewedAt)}` : null, c.expiresAt ? `bitiş: ${formatDate(c.expiresAt)}` : 'süresiz']
+                      {[c.customer?.name, `${c.items} ilan`, `${c.viewCount} açılma`, c.lastViewedAt ? `son: ${formatRelativeDate(c.lastViewedAt)}` : null, c.expiresAt ? `bitiş: ${formatDate(c.expiresAt)}` : null]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {!c.revokedAt && !expired && <CopyLinkButton url={linkFor(c.token)} />}
-                    {!c.revokedAt && !expired && (
+                    {/* Düz anahtar veritabanında tutulmaz: bağlantı yalnız üretildiği anda gösterilir (geçiş öncesi kayıtta token doludur) */}
+                    {!c.revokedAt && !expired && c.token && <CopyLinkButton url={linkFor(c.token)} />}
+                    {!c.revokedAt && !expired && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkFor('')} />}
+                    {!c.revokedAt && !expired && c.token && (
                       <Button asChild size="xs" variant="ghost">
                         <a href={`/koleksiyon/${c.token}`} target="_blank" rel="noopener noreferrer">
                           <ExternalLink /> Aç

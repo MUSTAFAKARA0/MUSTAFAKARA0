@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -143,6 +143,15 @@ guard_check match_events match_events \
    commit;" \
   "criteria_id = '00000000-0000-4000-8000-00000000e302'" "eşleşme olayı"
 sql -c "begin; set local session_replication_role = replica; delete from public.search_criteria where id = '00000000-0000-4000-8000-00000000e302'; delete from public.customers where id = '00000000-0000-4000-8000-00000000e301'; commit;" >/dev/null
+
+# P4-1: sunum olayi varken 05 durur (anahtar gecisi zaten geri alinmaz; ziyaretci katmani da veri varken kaldirilmaz)
+guard_check presentations collection_events \
+  "begin; set local session_replication_role = replica;
+   insert into public.collections (id, organization_id, title, token_hash, expires_at) select '00000000-0000-4000-8000-00000000e401', id, 'p41-prova', sha256('p41-prova'::bytea), now() + interval '1 day' from public.organizations limit 1;
+   insert into public.collection_events (organization_id, collection_id, kind, visitor_key, event_day) select organization_id, id, 'open', sha256('p41-prova'::bytea), current_date from public.collections where id = '00000000-0000-4000-8000-00000000e401';
+   commit;" \
+  "collection_id = '00000000-0000-4000-8000-00000000e401'" "sunum olayı"
+sql -c "delete from public.collections where id = '00000000-0000-4000-8000-00000000e401'" >/dev/null
 
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
 echo "TAMAM: $ran runbook denendi; hepsi yeniden uygulanmis durumda"

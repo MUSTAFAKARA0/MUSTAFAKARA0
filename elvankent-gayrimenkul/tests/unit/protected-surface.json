@@ -32,6 +32,7 @@
   "createAppointment",
   "createManualLead",
   "deleteCollection",
+  "regenerateCollectionLink",
   "saveCollection",
   "saveCustomer",
   "setCollectionRevoked",

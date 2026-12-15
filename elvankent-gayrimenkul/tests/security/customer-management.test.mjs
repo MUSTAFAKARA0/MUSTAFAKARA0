@@ -394,7 +394,9 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
     const l = await lead(o.id, c.id, o.u.a.id, { message: `Mesaj ${mark}`, desired_location: `Konum ${mark}`, details: { not: mark }, ip_hash: `h${mark}`, user_agent: `ua ${mark}` });
     assert.ifError((await service.from('lead_activities').insert({ lead_id: l, organization_id: o.id, kind: 'call', body: `Arama ${mark}`, metadata: { m: mark } })).error);
     await appt(o.id, c.id, o.u.a.id, { note: `Randevu ${mark}` });
-    const col = await o.u.owner.client.from('collections').insert({ organization_id: o.id, customer_id: c.id, title: `Seçki ${mark}`, message: `Seçki mesajı ${mark}`, token: token() }).select('id').single();
+    // P4-1: düz anahtar veritabanında tutulmaz; anahtar yalnız oluşturulurken bilinir
+    const colToken = token();
+    const col = await o.u.owner.client.from('collections').insert({ organization_id: o.id, customer_id: c.id, title: `Seçki ${mark}`, message: `Seçki mesajı ${mark}`, token: colToken }).select('id').single();
     assert.ifError(col.error);
     assert.ok(rejectedWith(await o.u.a.client.rpc('crm_anonymize_customer', { p_customer: c.id }), 'not_found'), 'danışman anonimleştiremez');
     const r = await o.u.admin.client.rpc('crm_anonymize_customer', { p_customer: c.id });
@@ -413,7 +415,7 @@ describe('CM müşteri yönetimi ve danışman görünürlüğü', () => {
     }
     const colRow = await service.from('collections').select('revoked_at, title').eq('id', col.data.id).single();
     assert.ok(colRow.data.revoked_at, 'seçki bağlantısı iptal');
-    const pub = await anon.rpc('get_public_collection', { p_token: (await service.from('collections').select('token').eq('id', col.data.id).single()).data.token });
+    const pub = await anon.rpc('get_public_collection', { p_token: colToken });
     assert.notEqual(pub.data?.status, 'ok', 'paylaşım bağlantısı artık açılmaz');
     const ledger = await service.from('privacy_erasure_ledger').select('organization_id, subject_type, subject_id, action, actor_id').eq('subject_id', c.id);
     assert.deepEqual(ledger.data, [{ organization_id: o.id, subject_type: 'customer', subject_id: c.id, action: 'anonymize', actor_id: o.u.admin.id }]);

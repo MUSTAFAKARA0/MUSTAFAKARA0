@@ -177,6 +177,169 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_appointment_requests: {
+        Row: {
+          id: string
+          organization_id: string
+          collection_id: string
+          property_id: string | null
+          contact_key: string
+          lead_id: string | null
+          event_day: string
+          created_at: string
+        }
+        Insert: {
+          id: string
+          organization_id: string
+          collection_id: string
+          property_id?: string | null
+          contact_key: string
+          lead_id?: string | null
+          event_day: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          collection_id?: string
+          property_id?: string | null
+          contact_key?: string
+          lead_id?: string | null
+          event_day?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_appointment_requests_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_appointment_requests_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_appointment_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_appointment_requests_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_events: {
+        Row: {
+          id: number
+          organization_id: string
+          collection_id: string
+          property_id: string | null
+          kind: string
+          visitor_key: string
+          event_day: string
+          created_at: string
+        }
+        Insert: {
+          id?: never
+          organization_id: string
+          collection_id: string
+          property_id?: string | null
+          kind: string
+          visitor_key: string
+          event_day: string
+          created_at?: string
+        }
+        Update: {
+          id?: never
+          organization_id?: string
+          collection_id?: string
+          property_id?: string | null
+          kind?: string
+          visitor_key?: string
+          event_day?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_events_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_events_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_feedback: {
+        Row: {
+          collection_id: string
+          property_id: string
+          organization_id: string
+          reaction: string
+          updated_at: string
+        }
+        Insert: {
+          collection_id: string
+          property_id: string
+          organization_id: string
+          reaction: string
+          updated_at?: string
+        }
+        Update: {
+          collection_id?: string
+          property_id?: string
+          organization_id?: string
+          reaction?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_feedback_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_feedback_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_feedback_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       collection_items: {
         Row: {
           collection_id: string
@@ -226,6 +389,24 @@ export type Database = {
           },
         ]
       }
+      collection_rate: {
+        Row: {
+          bucket: string
+          window_start: string
+          hits: number
+        }
+        Insert: {
+          bucket: string
+          window_start: string
+          hits?: number
+        }
+        Update: {
+          bucket?: string
+          window_start?: string
+          hits?: number
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           id: string
@@ -233,7 +414,7 @@ export type Database = {
           customer_id: string | null
           title: string
           message: string | null
-          token: string
+          token: string | null
           expires_at: string | null
           revoked_at: string | null
           view_count: number
@@ -241,6 +422,11 @@ export type Database = {
           created_by: string | null
           created_at: string
           updated_at: string
+          token_hash: string | null
+          source: string
+          legacy_grace_until: string | null
+          first_opened_at: string | null
+          appt_requests: number
         }
         Insert: {
           id?: string
@@ -248,7 +434,7 @@ export type Database = {
           customer_id?: string | null
           title: string
           message?: string | null
-          token: string
+          token?: string | null
           expires_at?: string | null
           revoked_at?: string | null
           view_count?: number
@@ -256,6 +442,11 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          token_hash?: string | null
+          source?: string
+          legacy_grace_until?: string | null
+          first_opened_at?: string | null
+          appt_requests?: number
         }
         Update: {
           id?: string
@@ -263,7 +454,7 @@ export type Database = {
           customer_id?: string | null
           title?: string
           message?: string | null
-          token?: string
+          token?: string | null
           expires_at?: string | null
           revoked_at?: string | null
           view_count?: number
@@ -271,6 +462,11 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          token_hash?: string | null
+          source?: string
+          legacy_grace_until?: string | null
+          first_opened_at?: string | null
+          appt_requests?: number
         }
         Relationships: [
           {
@@ -3093,6 +3289,61 @@ export type Database = {
       }
       crm_set_criteria_status: {
         Args: { p_id: string; p_version: number; p_status: string }
+        Returns: Json
+      }
+      present_feedback: {
+        Args: {
+          p_token: string
+          p_visitor: string
+          p_property: string
+          p_reaction: string
+        }
+        Returns: Json
+      }
+      present_get: {
+        Args: {
+          p_token: string
+          p_visitor: string
+        }
+        Returns: Json
+      }
+      present_purge: {
+        Args: {
+          p_days?: number
+        }
+        Returns: Json
+      }
+      present_request_appointment: {
+        Args: {
+          p_token: string
+          p_visitor: string
+          p_request: string
+          p_property: string
+          p_full_name: string
+          p_phone: string
+          p_email: string
+          p_message: string
+          p_appointment_at: string
+          p_kvkk_consent: boolean
+          p_contact: string
+          p_ip_hash: string
+          p_user_agent: string
+        }
+        Returns: Json
+      }
+      present_seen: {
+        Args: {
+          p_token: string
+          p_visitor: string
+        }
+        Returns: Json
+      }
+      present_view: {
+        Args: {
+          p_token: string
+          p_visitor: string
+          p_property: string
+        }
         Returns: Json
       }
       submit_search_request: {
