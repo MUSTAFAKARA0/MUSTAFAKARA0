@@ -66,6 +66,9 @@
   "setPrimaryOfficeDomain",
   "verifyOfficeDomain"
  ],
+ "src/app/actions/admin-match.ts": [
+  "markMatch"
+ ],
  "src/app/actions/admin-pipeline.ts": [
   "MoveLeadInput",
   "createStage",
@@ -507,6 +510,17 @@
   "getCustomerProfile",
   "listCustomersV2",
   "listTags"
+ ],
+ "src/modules/crm/match-events.ts": [
+  "MATCH_TABS",
+  "MATCH_TAB_LABELS",
+  "MatchEventItem",
+  "MatchInbox",
+  "MatchTab",
+  "getMatchInbox",
+  "getMatchMarks",
+  "getMatchNewCount",
+  "isMatchTab"
  ],
  "src/modules/crm/match.ts": [
   "CheckState",

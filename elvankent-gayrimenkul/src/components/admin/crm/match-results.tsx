@@ -1,6 +1,7 @@
 import Link from '@/components/common/intent-link';
 import { Check, Info, Minus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { MatchMarkButtons } from '@/components/admin/crm/match-mark-buttons';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { CheckState, CriteriaMatch, MatchChecks, MatchState, PropertyMatch } from '@/modules/crm/match';
@@ -8,7 +9,8 @@ import type { CheckState, CriteriaMatch, MatchChecks, MatchState, PropertyMatch 
 /**
  * P3-1 · KARAYS Match sonuçları (yalnız okuma). Uydurma puan / yüzde yok: hangi koşulun tuttuğu tek tek, tercih edilen
  * özelliklerden kaçının karşılandığı gerçek sayıyla, m² karşılaştırmasının brüt mü net mi olduğu açıkça yazılır.
- * "Bütçeye yakın" (±%10) ayrı bölümde; kesin eşleşme sayısına katılmaz. P3-2 (olaylar / iletildi) kurulmadan işlem düğmesi yok.
+ * "Bütçeye yakın" (±%10) ayrı bölümde; kesin eşleşme sayısına katılmaz. P3-2 işaret düğmeleri yalnız kesin eşleşmede ve olay
+ * tablosu kuruluyken (eski şemada düğme yok); işaret ofis genelidir.
  */
 const CHECK_LABELS: Record<keyof MatchChecks, string> = {
   listing_type: 'İlan türü',
@@ -23,6 +25,8 @@ const CHECK_LABELS: Record<keyof MatchChecks, string> = {
 const STATE_TEXT: Record<CheckState, string> = { ok: 'uygun', any: 'fark etmez', unknown: 'belirtilmemiş', near: 'bütçeye yakın', fail: 'uygun değil' };
 const SHOWN: (keyof MatchChecks)[] = ['property_type', 'location', 'budget', 'm2', 'rooms', 'required_features'];
 type Cur = 'TRY' | 'USD' | 'EUR';
+type MarkMap = Map<string, { status: 'new' | 'forwarded' | 'dismissed'; version: number }>;
+const MARK_LABEL = { forwarded: 'İletildi', dismissed: 'İlgisiz' } as const;
 const money = (v: number, c: string) => (['TRY', 'USD', 'EUR'].includes(c) ? formatPrice(v, c as Cur) : `${formatNumber(v)} ${c}`);
 
 function CheckList({ checks, m2Basis }: { checks: MatchChecks; m2Basis: 'gross' | 'net' | null }) {
@@ -65,7 +69,8 @@ export function MatchUnavailable({ state }: { state: MatchState }) {
   );
 }
 
-function PropertyRow({ m }: { m: PropertyMatch }) {
+function PropertyRow({ m, mark }: { m: PropertyMatch; mark?: { criteriaId: string; byPair: MarkMap; canWrite: boolean } }) {
+  const st = mark?.byPair.get(`${mark.criteriaId}:${m.propertyId}`);
   return (
     <li className="rounded-xl border border-border bg-surface p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -82,12 +87,38 @@ function PropertyRow({ m }: { m: PropertyMatch }) {
         {m.kind === 'near' && m.budgetGap !== null ? ` · bütçenin ${money(Math.abs(m.budgetGap), m.currency)} ${m.budgetGap > 0 ? 'üstünde' : 'altında'}` : ''}
       </p>
       <CheckList checks={m.checks} m2Basis={m.m2Basis} />
+      {mark && m.kind === 'exact' && (mark.canWrite || (st && st.status !== 'new')) && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {st && st.status !== 'new' && (
+            <Badge variant={st.status === 'forwarded' ? 'info' : 'neutral'} title={st.status === 'forwarded' ? 'Danışman beyanı: müşteriye iletildi' : undefined}>
+              {MARK_LABEL[st.status]}
+              {st.status === 'forwarded' && <span className="sr-only"> (danışman beyanı)</span>}
+            </Badge>
+          )}
+          <MatchMarkButtons
+            criteriaId={mark.criteriaId}
+            propertyId={m.propertyId}
+            status={st?.status ?? 'new'}
+            version={st?.version ?? 0}
+            canWrite={mark.canWrite}
+            label={`${m.referenceNo} · ${m.title}`}
+          />
+        </div>
+      )}
     </li>
   );
 }
 
 /** Bir kriterin uygun ilanları */
-export function CriteriaMatchList({ title, result }: { title: string; result: { exactCount: number; items: PropertyMatch[] } | undefined }) {
+export function CriteriaMatchList({
+  title,
+  result,
+  marks,
+}: {
+  title: string;
+  result: { exactCount: number; items: PropertyMatch[] } | undefined;
+  marks?: { criteriaId: string; byPair: MarkMap; canWrite: boolean };
+}) {
   const exact = result?.items.filter((m) => m.kind === 'exact') ?? [];
   const near = result?.items.filter((m) => m.kind === 'near') ?? [];
   return (
@@ -100,7 +131,7 @@ export function CriteriaMatchList({ title, result }: { title: string; result: { 
       ) : (
         <ul className="grid gap-2 md:grid-cols-2">
           {exact.map((m) => (
-            <PropertyRow key={m.propertyId} m={m} />
+            <PropertyRow key={m.propertyId} m={m} mark={marks} />
           ))}
         </ul>
       )}

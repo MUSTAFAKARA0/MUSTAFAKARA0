@@ -24,6 +24,7 @@ import { formatRelativeDate, formatTime, formatWeekday } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { APPOINTMENT_STATUS_LABELS, APPOINTMENT_STATUS_TONES, LEAD_INTENT_LABELS } from '@/modules/crm/constants';
 import { getTodayData, type Section, type TodayLead } from '@/modules/crm/today';
+import { getMatchNewCount } from '@/modules/crm/match-events';
 import { localDate } from '@/modules/crm/tasks-schema';
 import { requirePageContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
@@ -44,7 +45,7 @@ function greeting(now: Date): string {
  */
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
-  const d = await getTodayData(ctx);
+  const [d, matchNew] = await Promise.all([getTodayData(ctx), getMatchNewCount(ctx)]);
   const now = new Date();
   const perms: TaskListPermissions = {
     write: d.access.write,
@@ -72,7 +73,16 @@ export default async function TodayPage() {
     },
     d.newLeads && { key: 'talepler', label: 'Yeni talep', value: d.newLeads.total, icon: Inbox, tone: d.newLeads.total ? 'primary' : 'muted' },
     d.followUps && { key: 'takip', label: 'Takibi gelen', value: d.followUps.total, icon: PhoneCall, tone: d.followUps.total ? 'warning' : 'muted' },
-  ].filter(Boolean) as { key: string; label: string; value: number; icon: typeof AlarmClock; tone: string }[];
+    // P3-2 · Yeni eşleşmeler (yalnız Match paketi ve kurulu şema; danışman yalnız görebildiği müşterilerinkini sayar)
+    matchNew !== null && {
+      key: 'eslesmeler',
+      label: 'Yeni eşleşme',
+      value: matchNew,
+      icon: Sparkles,
+      tone: matchNew ? 'primary' : 'muted',
+      href: '/admin/eslesmeler',
+    },
+  ].filter(Boolean) as { key: string; label: string; value: number; icon: typeof AlarmClock; tone: string; href?: string }[];
 
   return (
     <>
@@ -105,11 +115,11 @@ export default async function TodayPage() {
 
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="mb-6">
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', summary.length > 5 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5')}>
             {summary.map((s) => (
               <li key={s.key}>
                 <a
-                  href={`#${s.key}`}
+                  href={s.href ?? `#${s.key}`}
                   className={cn(
                     'group flex min-h-[4.5rem] items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-[var(--shadow-1)] transition hover:-translate-y-px hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:hover:translate-y-0',
                   )}
