@@ -41,7 +41,11 @@ export function scrub(value: string | undefined, max = MAX): string | undefined 
 /** Sorgu parametreleri ve parça (#) atılır */
 export function cleanPath(path: string | undefined): string | undefined {
   if (!path) return path;
-  return path.split(/[?#]/)[0].slice(0, 300);
+  // Eski biçimli sunum bağlantısında (/koleksiyon/<anahtar>) erişim anahtarı rapora yazılmaz
+  return path
+    .split(/[?#]/)[0]
+    .replace(/(\/koleksiyon\/)[^/]+/g, '$1[gizli]')
+    .slice(0, 300);
 }
 
 // Aynı hata kısa sürede tekrar ederse dış servislere yalnızca bir kez gönderilir (log her zaman yazılır)

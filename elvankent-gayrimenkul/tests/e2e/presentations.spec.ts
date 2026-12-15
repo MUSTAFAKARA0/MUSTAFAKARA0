@@ -32,7 +32,7 @@ const TITLE = `Deneme Sunum ${RUN}`;
 const PROP = `Deneme Sunum Dairesi ${RUN}`;
 const psql = (sql: string) => execFileSync('psql', [dbUrl!, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' }).trim();
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-const tokenOf = (text: string) => text.match(/\/koleksiyon\/([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/)?.[1];
+const tokenOf = (text: string) => text.match(/\/s#([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/)?.[1];
 const publicStatus = async (token: string) => (await anon!.rpc('get_public_collection', { p_token: token })).data?.status;
 
 test.beforeAll(async () => {
@@ -125,7 +125,7 @@ test('PU-05 / PU-06 liste: yeni bağlantı üret → yeni bağlantı gösterilir
   await expect(dialog).toContainText('Önceki bağlantı hemen geçersiz olur');
   await dialog.getByRole('button', { name: 'Üret' }).click();
   const status = item.getByRole('status');
-  await expect(status).toContainText('/koleksiyon/');
+  await expect(status).toContainText('/s#');
   const token = tokenOf((await status.textContent()) ?? '');
   expect(token).toBeTruthy();
   expect(token).not.toBe(S.first);

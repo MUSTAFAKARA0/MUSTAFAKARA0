@@ -31,7 +31,21 @@ function subscribe(callback: () => void) {
  * onay geri çekilince her olay burada düşürülür. Tek onay okuyucu: hasAnalyticsConsent (12 ay süresi dahil).
  */
 function gate<T>(event: T): T | null {
-  return hasAnalyticsConsent() ? event : null;
+  if (!hasAnalyticsConsent()) return null;
+  // Sunum sayfaları ölçülmez: eski biçimli bağlantıda erişim anahtarı adres yolundadır, ölçüm servisine gitmemelidir
+  if (isPresentationUrl((event as { url?: unknown } | null)?.url)) return null;
+  return event;
+}
+
+export function isPresentationUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  let path = url;
+  try {
+    path = new URL(url, 'http://x').pathname;
+  } catch {
+    /* göreli ya da bozuk adres: olduğu gibi denetlenir */
+  }
+  return path === '/s' || path.startsWith('/s/') || path.startsWith('/koleksiyon/') || /\/t\/[^/]+\/(s|koleksiyon)(\/|$)/.test(path);
 }
 
 export function VercelInsights() {

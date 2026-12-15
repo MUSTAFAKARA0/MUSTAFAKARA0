@@ -337,6 +337,7 @@
  "src/modules/crm/admin-queries.ts": [
   "AppointmentRow",
   "CRM_PAGE_SIZE",
+  "CollectionActivity",
   "CollectionRow",
   "CustomerRow",
   "LeadActivity",
@@ -347,6 +348,7 @@
   "LeadStatus",
   "Member",
   "getCollection",
+  "getCollectionActivity",
   "getCustomerDetail",
   "getLeadDetail",
   "getMembers",
@@ -953,6 +955,25 @@
   "SiteAdmin",
   "getSiteAdmin",
   "getSiteOr404"
+ ],
+ "src/modules/presentations/core.ts": [
+  "ItemState",
+  "PresentationBody",
+  "TOKEN_RE",
+  "contactKeyOf",
+  "hmacBytea",
+  "isAutomated",
+  "istanbulDay",
+  "maskPresentationPath",
+  "presentationBody",
+  "stateOfStatus",
+  "tokenFromLegacyPath",
+  "visitorKeyOf"
+ ],
+ "src/modules/presentations/server.ts": [
+  "presentationSecretReady",
+  "requestContact",
+  "requestVisitor"
  ],
  "src/modules/properties/admin-queries.ts": [
   "ADMIN_PAGE_SIZE",

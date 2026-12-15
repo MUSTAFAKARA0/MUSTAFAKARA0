@@ -66,7 +66,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
     if (!initial) {
       // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
       setCreatedId(res.data.id);
-      if (res.data.token) setLink(`${siteBase}/koleksiyon/${res.data.token}`);
+      if (res.data.token) setLink(`${siteBase}/s#${res.data.token}`);
     } else router.refresh();
   }
 

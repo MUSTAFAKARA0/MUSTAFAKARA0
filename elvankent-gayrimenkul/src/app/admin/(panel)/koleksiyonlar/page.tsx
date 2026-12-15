@@ -27,7 +27,8 @@ export default async function CollectionsPage() {
     );
   }
   const [rows, tenant] = await Promise.all([listCollections(ctx), getTenant(ctx.org.slug)]);
-  const linkFor = (token: string) => (tenant ? tenantUrl(tenant, `/koleksiyon/${token}`) : `/koleksiyon/${token}`);
+  // P4-2: anahtar URL parçasında taşınır (/s#anahtar): sunucuya, günlüklere ve Referer'a gitmez
+  const linkFor = (token: string) => (tenant ? tenantUrl(tenant, `/s#${token}`) : `/s#${token}`);
 
   return (
     <>
@@ -71,7 +72,7 @@ export default async function CollectionsPage() {
                     {!c.revokedAt && !expired && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkFor('')} />}
                     {!c.revokedAt && !expired && c.token && (
                       <Button asChild size="xs" variant="ghost">
-                        <a href={`/koleksiyon/${c.token}`} target="_blank" rel="noopener noreferrer">
+                        <a href={linkFor(c.token)} target="_blank" rel="noopener noreferrer">
                           <ExternalLink /> Aç
                         </a>
                       </Button>

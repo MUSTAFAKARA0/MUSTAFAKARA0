@@ -212,6 +212,7 @@ jobs:
             env_line DB_URL "${DB_URL:-}"
             env_line NEXT_PUBLIC_SITE_URL http://localhost:3000
             env_line IP_HASH_SALT "ci-$(openssl rand -hex 16)"
+            env_line SUNUM_ZIYARETCI_ANAHTARI "$(openssl rand -hex 32)"
             env_line CRON_SECRET "ci-$(openssl rand -hex 32)"
             env_line NEXT_IMAGE_ALLOW_LOCAL_IP 1
             # E2E demo ortamını bekler (DEMO ORTAMI şeridi, noindex; demo verisi yukarıda yüklenir):
@@ -358,6 +359,7 @@ jobs:
             env_line DB_URL "${DB_URL:-}"
             env_line NEXT_PUBLIC_SITE_URL http://localhost:3000
             env_line IP_HASH_SALT "ci-$(openssl rand -hex 16)"
+            env_line SUNUM_ZIYARETCI_ANAHTARI "$(openssl rand -hex 32)"
             env_line CRON_SECRET "ci-$(openssl rand -hex 32)"
             env_line NEXT_IMAGE_ALLOW_LOCAL_IP 1
             # E2E demo ortamını bekler (DEMO ORTAMI şeridi, noindex; demo verisi yukarıda yüklenir):
