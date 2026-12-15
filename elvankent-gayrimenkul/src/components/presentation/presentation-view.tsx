@@ -50,6 +50,8 @@ async function post(body: Record<string, unknown>): Promise<Record<string, unkno
     cache: 'no-store',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
+    // Yanıt gelmeyen istek sonsuza dek beklemesin (randevu penceresi gönderim sürerken kapatılamaz; telefonda Escape yok)
+    signal: AbortSignal.timeout(15_000),
   });
   return (await res.json().catch(() => ({ status: 'error' }))) as Record<string, unknown>;
 }
@@ -352,6 +354,11 @@ function AppointmentDialog({
   const formRef = useRef<HTMLFormElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  // Onay iletisi gelince odak ona taşınır: gönder düğmesi ekrandan kalkınca odak sayfaya düşmesin, ekran okuyucu iletiyi okusun
+  useEffect(() => {
+    if (done) doneRef.current?.focus();
+  }, [done]);
   useEffect(() => {
     closeRef.current = onClose;
   });
@@ -385,6 +392,7 @@ function AppointmentDialog({
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const f = new FormData(e.currentTarget);
     setPending(true);
     setError(null);
@@ -438,7 +446,7 @@ function AppointmentDialog({
         </p>
         {done ? (
           <div className="mt-6">
-            <p className="rounded-xl bg-success-soft px-4 py-3 text-[14.5px] text-success" role="status">
+            <p ref={doneRef} tabIndex={-1} className="rounded-xl bg-success-soft px-4 py-3 text-[14.5px] text-success outline-none" role="status">
               {done}
             </p>
             <Button className="mt-5 w-full" onClick={onClose}>

@@ -97,8 +97,10 @@ async function handle(request: Request) {
       if (r.error) return reply({ status: 'error' }, 500);
       raw = (r.data ?? { status: 'not_found' }) as unknown as Raw;
     }
-    // Başka bir ofisin sunumu bu alan adında açılamaz
-    if ('organization_id' in raw && raw.organization_id !== tenant.id) return reply({ status: 'not_found' });
+    // Başka bir ofisin sunumu bu alan adında açılamaz. Kapalı varsayılan: bulunan her sunum (ok / revoked / expired) kurum
+    // kimliğini taşımalıdır; taşımıyorsa (ör. bu sürümden eski get_public_collection) ya da kurum farklıysa bulunamadı döner.
+    const rawOrg = 'organization_id' in raw ? raw.organization_id : undefined;
+    if (raw.status !== 'not_found' && raw.status !== 'rate_limited' && rawOrg !== tenant.id) return reply({ status: 'not_found' });
     if (raw.status !== 'ok') return reply({ status: ['revoked', 'expired', 'rate_limited'].includes(raw.status) ? raw.status : 'not_found' });
     const ok = raw as RawOk;
     const cards = await getPropertiesByIds(
@@ -138,7 +140,7 @@ async function handle(request: Request) {
   const owner = await service.rpc('present_get', { p_token: body.token, p_visitor: visitor });
   if (owner.error) return reply({ status: missingFunction(owner.error) ? 'unavailable' : 'error' }, missingFunction(owner.error) ? 200 : 500);
   const own = (owner.data ?? { status: 'not_found' }) as { status: string; organization_id?: string };
-  if (own.organization_id && own.organization_id !== tenant.id) return reply({ status: 'not_found' });
+  if (own.status !== 'not_found' && own.status !== 'rate_limited' && own.organization_id !== tenant.id) return reply({ status: 'not_found' });
   if (own.status !== 'ok') return reply({ status: ['revoked', 'expired', 'rate_limited'].includes(own.status) ? own.status : 'not_found' });
 
   if (body.action === 'seen') {

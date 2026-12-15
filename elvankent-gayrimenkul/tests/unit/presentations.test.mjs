@@ -204,10 +204,18 @@ describe('P4-2 kaynak sözleşmeleri', () => {
     assert.doesNotMatch(api, /export async function GET/);
     assert.match(api, /'Cache-Control': 'private, no-store'/);
     assert.match(api, /'Referrer-Policy': 'no-referrer'/);
-    assert.match(api, /raw\.organization_id !== tenant\.id\) return reply\(\{ status: 'not_found' \}\)/);
+    // Kapalı varsayılan: bulunan sunum kurum kimliği taşımıyorsa ya da kurum farklıysa bulunamadı (kimlik yoksa denetim ATLANMAZ)
+    assert.ok(
+      api.includes("if (raw.status !== 'not_found' && raw.status !== 'rate_limited' && rawOrg !== tenant.id) return reply({ status: 'not_found' });"),
+      'okumada kiracı denetimi (kapalı varsayılan)',
+    );
+    assert.doesNotMatch(api, /'organization_id' in raw && raw\.organization_id !== tenant\.id/, 'kimlik yoksa atlayan eski denetim kalmadı');
+    assert.doesNotMatch(api, /own\.organization_id && own\.organization_id !== tenant\.id/, 'kimlik yoksa atlayan eski denetim kalmadı');
     assert.ok(api.indexOf('if (automated) return reply') < api.indexOf("service.rpc('present_get'"), 'bot denetimi veritabanı çağrısından önce');
     // Beğeni, görüntüleme, açılış ve randevu işlemleri de kiracı denetiminden SONRA çalışır
-    const guard = api.indexOf("if (own.organization_id && own.organization_id !== tenant.id) return reply({ status: 'not_found' });");
+    const guard = api.indexOf(
+      "if (own.status !== 'not_found' && own.status !== 'rate_limited' && own.organization_id !== tenant.id) return reply({ status: 'not_found' });",
+    );
     assert.ok(guard > 0, 'işlemlerde kiracı denetimi');
     for (const fn of ['present_seen', 'present_view', 'present_feedback', 'present_request_appointment']) {
       assert.ok(guard < api.indexOf(`service.rpc('${fn}'`), `${fn} kiracı denetiminden sonra`);
@@ -218,6 +226,13 @@ describe('P4-2 kaynak sözleşmeleri', () => {
     assert.doesNotMatch(api, /x-forwarded-for/);
   });
 
+  test('randevu penceresi: istek 15 sn sonra zaman aşımına uğrar; gönderim sürerken çift gönderim ve kapatma yok; onayda odak iletiye geçer', () => {
+    assert.match(view, /signal: AbortSignal\.timeout\(15_000\)/);
+    assert.match(view, /if \(pending\) return;/);
+    assert.match(view, /onClick=\{onClose\} disabled=\{pending\}/);
+    assert.match(view, /e\.target === e\.currentTarget && !pending && onClose\(\)/);
+    assert.match(view, /if \(done\) doneRef\.current\?\.focus\(\);/);
+  });
   test('PS-21 ölçüm: sunum sayfaları Vercel Analytics / Speed Insights olaylarından düşürülür', () => {
     const insights = read('src/components/common/vercel-insights.tsx');
     assert.match(insights, /if \(isPresentationUrl\(\(event as \{ url\?: unknown \} \| null\)\?\.url\)\) return null;/);
