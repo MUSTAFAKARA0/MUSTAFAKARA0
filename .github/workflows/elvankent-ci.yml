@@ -31,6 +31,9 @@ on:
   push:
     branches: [claude/elvankent-real-estate-platform-vxq9dj]
   pull_request:
+    # CI tasarrufu: taslak PR'da ağır işler (database, eski şema) koşmaz; "Ready for review" yapıldığında (ready_for_review)
+    # ve sonraki her commit'te tam CI koşar. Taslakta ci-gate KIRMIZI kalır: taslak PR birleştirilemez.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch: {}
 
 permissions:
@@ -51,6 +54,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       app: ${{ steps.diff.outputs.app }}
+      draft: ${{ steps.diff.outputs.draft }}
+      ops: ${{ steps.diff.outputs.ops }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +68,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |
@@ -79,6 +85,18 @@ jobs:
             echo "Değişen dosya sayısı: $(printf '%s\n' "$files" | grep -c .)"
           fi
           echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+          # Taslak PR: yalnız pull_request olayında ve GitHub "draft: true" bildirdiğinde. Başka her durumda false (ağır işler koşar)
+          draft=false
+          if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ]; then draft=true; fi
+          echo "draft=$draft" | tee -a "$GITHUB_OUTPUT"
+          # KI-23 canlı denetim provası ve O-5 uygulama betiği testleri (database 2/2): yalnız provanın okuduğu dosyalar değiştiyse.
+          # Belirsizlikte (aralık yok, git hatası, elle başlatma) ops=true. Liste, provanın çağırdığı betiklerin ve okuduğu
+          # klasörlerin kapanışıdır; tests/unit/ci-gate.test.mjs kapanışı yeniden hesaplar ve listede olmayan dosyada düşer.
+          ops=true
+          if [ -n "$range" ] && [ -n "${files+x}" ]; then
+            if printf '%s\n' "$files" | grep -qE '^(\.github/|elvankent-gayrimenkul/(supabase/|package(-lock)?\.json$|scripts/(backup-db|canli-denetim-prova|ki23-[a-z-]+|live-like-stack|o5[a-c]-[a-z-]+|restore-drill[a-z-]*)\.(sh|mjs)$))'; then ops=true; else ops=false; fi
+          fi
+          echo "ops=$ops" | tee -a "$GITHUB_OUTPUT"
 
   quality:
     needs: changes
@@ -129,8 +147,8 @@ jobs:
   # (tests/e2e/parts.mjs; yeni dosya varsayılan olarak parça 1'e düşer, hiçbir dosya dışarıda kalmaz). İki parça da
   # zorunlu: needs.database.result, parçalardan biri başarısız / iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
   database:
-    if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' }}
-    needs: quality
+    if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' && needs.changes.outputs.draft != 'true' }}
+    needs: [changes, quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 55 # parça başına; tek işte 30.11: 40:03, 12.12: 55:08 sınır aşımları
     strategy:
@@ -241,7 +259,9 @@ jobs:
             STORAGE_DRILL_URL="$NEXT_PUBLIC_SUPABASE_URL" STORAGE_DRILL_KEY="$SUPABASE_SERVICE_ROLE_KEY" REQUIRE_STORAGE=1 \
             bash scripts/restore-drill-synthetic.sh
       - name: KI-23 canlı denetim provası (tarihî demo paketleriyle kurulan canlı benzeri şema; salt okunur denetimler)
-        if: ${{ matrix.part == 2 }}
+        # CI tasarrufu: provanın okuduğu dosyalar (supabase/, denetim ve uygulama betikleri, .github/, paket dosyaları)
+        # değişmediyse atlanır; belirsizlikte koşar (changes işi ops=true). KI-24 geri yükleme provası her PR'da koşmaya devam eder.
+        if: ${{ matrix.part == 2 && needs.changes.outputs.ops != 'false' }}
         run: |
           set -euo pipefail
           # Müşteri verisi YOK, sır YOK. scripts/canli-denetim-prova.sh: canlının kuruluş yolu (supabase/demo paketleri,
@@ -293,8 +313,8 @@ jobs:
   # şemayla çalışır. Paralel çalışır (duvar süresi artmaz). PENDING=a (yalnız A) ayağı ayrı iş değil: MF-07 A altında
   # eski kodu, media-storage-slots SL-13 C'nin B'siz durduğunu güvenlik testlerinde sınar (değerlendirme: GELISTIRME_GUNLUGU K-23).
   database-legacy-schema:
-    if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' }}
-    needs: quality
+    if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' && needs.changes.outputs.draft != 'true' }}
+    needs: [changes, quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -395,6 +415,7 @@ jobs:
       - name: Zorunlu işlerin sonucu
         env:
           APP: ${{ needs.changes.outputs.app }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
           R_CHANGES: ${{ needs.changes.result }}
           R_QUALITY: ${{ needs.quality.result }}
           R_DATABASE: ${{ needs.database.result }}
