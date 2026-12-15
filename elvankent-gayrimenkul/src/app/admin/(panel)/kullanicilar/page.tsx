@@ -10,6 +10,7 @@ import { formatDate, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { assignableRoles, PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePagePermission } from '@/platform/auth/session';
+import { memberResetDenial } from '@/modules/platform/member-reset';
 import { memberInvitationsAvailable } from '@/modules/platform/invitations/member';
 import { TransferForm } from '@/components/admin/crm/transfer-form';
 import { getCrmMode } from '@/modules/crm/customers';
@@ -108,7 +109,7 @@ export default async function UsersPage() {
                     <td className={cn(td, 'whitespace-nowrap text-muted-foreground')}>{m.last_sign_in_at ? formatRelativeDate(m.last_sign_in_at) : 'Hiç giriş yapmadı'}</td>
                     <td className={cn(td, 'whitespace-nowrap text-muted-foreground')}>{formatDate(m.created_at)}</td>
                     <td className={cn(td, 'text-right')}>
-                      {!locked && <MemberMenu userId={m.user_id} name={name} email={m.email} status={m.status} canReset={m.role !== 'owner' || ctx.role === 'owner'} mfaEnabled={mfaOn.has(m.user_id)} canInvite={canInvite && Boolean(accounts.get(m.user_id)?.account_pending)} />}
+                      {!locked && <MemberMenu userId={m.user_id} name={name} email={m.email} status={m.status} canReset={memberResetDenial({ actorRole: ctx.role, actorAal: ctx.mfa.aal, targetRole: m.role, targetWasPrivileged: false }) === null} mfaEnabled={mfaOn.has(m.user_id)} canInvite={canInvite && Boolean(accounts.get(m.user_id)?.account_pending)} />}
                     </td>
                   </tr>
                 );
