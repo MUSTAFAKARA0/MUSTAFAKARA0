@@ -23,7 +23,7 @@
 | S-13 | B4: üyelik satırı ofisler arası taşınabiliyor (ön koşul zor) | D | Kaynak ofisin son sahibi | Migration | Claude | Yazma testi yok | Test + kural |
 | S-14 | Doğrulanmamış iddialar: B5, B6, C3, D2, D3, D4 | D | Bilinmiyor | — | Claude | İkinci ajan / test yok | Her biri doğrulandı ya da yanlış pozitif diye kaydedildi |
 | S-15 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | O | Satışta güven | FINAL aşaması; ücret kararı | Sahip | — | Denetim raporu ya da "yapılmadı" beyanı devir dosyasında |
-| S-16 | `RESTORE_DRILL` bayrağı, eski R2 geri yükleme anahtarı, kısmen görünen S3/R2 anahtar rotasyonu | O | Eski anahtar geçerli kalabilir | GitHub / Cloudflare paneli | Sahip | Panel | Sahip teyidi |
+| S-16 | Geri yükleme provası bayrağı, eski R2 geri yükleme anahtarı, kısmen görünen S3/R2 anahtar rotasyonu | O | Eski anahtar geçerli kalabilir | GitHub / Cloudflare paneli | Sahip | Panel | Sahip teyidi |
 
 ## CI
 | # | Sorun | Önc. | Etki | Bağımlılık | Sorumlu | Doğrulama yöntemi | Kapanış kriteri |
@@ -41,7 +41,7 @@
 | T-2 | Yıllık analitik sorgusu 500 ms hedefinin üstünde (≈ 2,4 sn, 100 bin talep) | D | Büyük ofiste yavaşlık | 20.000 talep eşiği | Claude | P2-E ölçümleri | İzleme eşiği aşılınca optimizasyon |
 | T-3 | Geri alma (05_rollback) sırasında veri kaybı koruması | D | Yanlış geri almada veri silinir | — | Claude | P2-F raporu | Bu belge için UNVERIFIED; yeniden doğrulanacak |
 | T-4 | Viresta hakkı `full` → `restricted` (13.12 → 15.12) nedeni bilinmiyor | D | Demo ofisi kısıtlı | Salt okunur sorgu (sahip bir kez reddetti) | Sahip | 02b çıktıları | Neden belgelendi |
-| T-5 | `.env.example` eksikleri: `MORNING_DIGEST_ENABLED`, `MEDIA_STRAY_SWEEP`, `RESEND_API_BASE`, `NEXT_PUBLIC_MAP_ATTRIBUTION` | D | Kurulum hatası | — | Claude | doc-updater taraması | Dosya güncellendi |
+| T-5 | Örnek ortam dosyasında dört ortam değişkeni eksik (sabah özeti, medya temizliği, e-posta servisi tabanı, harita atfı); adlar için kod taraması raporuna bakılır | D | Kurulum hatası | — | Claude | doc-updater taraması | Dosya güncellendi |
 | T-6 | UptimeRobot etkin mi | D | Kesinti fark edilmez | Sahip paneli | Sahip | — | Sahip teyidi |
 | T-7 | Performans önerileri ölçülmedi (yerel veri çok küçük) | D | — | Sentetik ölçek verisi | Claude | — | FINAL'de ölçüm |
 

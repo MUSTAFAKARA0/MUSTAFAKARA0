@@ -11,8 +11,8 @@
 | 19:30 | PR #53 `1eb279a` (açık) | P4-2: istek zaman aşımı `AbortController` ile (eski tarayıcı uyumu) | Yerel birim 1714 PASS, sunum E2E 12/12 iki tur; CI koşuyor | IN PROGRESS |
 | ~18:40 | PR #53 `bdf5a34` | P4-2: çift gönderim kilidi, başarı iletisine odak, `/api/sunum` kiracı denetimi kapalı-varsayılan | CI 6/6 PASS (birim 1714; RLS 438; E2E 230 + 118; eski şema 31); yerel tam E2E 348 PASS / 5 SKIPPED | VERIFIED |
 | ~18:00 | PR #53 `5abdec2` | P4-2: randevu isteği sürerken pencere kapanmaz (telefonda çift dokunma hatası; CI yakaladı) | CI 6/6 PASS | VERIFIED |
-| akşam | Vercel | Sahip `SUNUM_ZIYARETCI_ANAHTARI` ekledi (Sensitive, yalnız Production); bir sonraki yayında devreye girer | Ad ve ortam API ile görüldü; değer görünmez | VERIFIED |
-| 17:25–17:50 | canlı · `presentations` | P4-1 veritabanı katmanı canlıya uygulandı (5 parça); yedek #113 önce alındı | 12/12 fonksiyon özeti kodla aynı; sayımlar geçiş öncesiyle aynı (2/1/16/0/0; 48 satır; RLS'siz tablo 0) | VERIFIED |
+| akşam | Vercel | Sahip, ziyaretçi sunum sayımı için gereken gizli ortam değişkenini ekledi (gizli olarak işaretli, yalnız production ortamında); bir sonraki yayında devreye girer | Tanım ve ortam API ile görüldü; değer görünmez | VERIFIED |
+| 17:25–17:50 | canlı · `presentations` | P4-1 veritabanı katmanı canlıya uygulandı (5 parça); yedek #113 önce alındı | 12/12 fonksiyon özeti kodla aynı; kayıt sayımları geçiş öncesiyle birebir aynı; paket matrisi 48 satır; RLS'siz tablo 0 | VERIFIED |
 | 17:21 | PR #52 → `d3c0e45` | P4-1 Akıllı Sunum: güvenli bağlantı, ziyaretçi uçları, olaylar | Birleştirme sonrası CI PASS; Vercel READY | VERIFIED |
 | 16:31 | PR #50 → `1a4fbb1` | Yazı tipi OFL lisansları + `docs/UCUNCU_TARAF_VARLIKLAR.md` | CI PASS | VERIFIED |
 | 16:29 | PR #51 → `5df1b0b` | CI tasarrufu 1/2: taslak PR'da ağır işler koşmaz; KI-23 provası koşullu | CI PASS | VERIFIED |
@@ -21,7 +21,7 @@
 | ~13:30 | canlı · `assignment_scope` | Devir kuralı canlıda: kural özeti `1327ffd1…`, üç tetikleyici; yedek #112 (14:12) sonraki geçiş için | 04 satır 1 TAMAM; 02b öncekiyle birebir | VERIFIED |
 | 12:56 | PR #47 → `7137746` | Atama yetkisi: görme ≠ devretme | CI PASS | VERIFIED |
 | 12:49 | PR #48 → `a9ccdd2` | MN-02 testi saat damgasından bağımsız (CI #418 düşmüştü) | CI PASS | VERIFIED |
-| gün içi | canlı · `match_core` | P3-1 eşleştirme fonksiyonları canlıda (4 fonksiyon, invoker) | 04 TAMAM; 0 / 16 / 2 sayımları aynı | VERIFIED |
+| gün içi | canlı · `match_core` | P3-1 eşleştirme fonksiyonları canlıda (4 fonksiyon, invoker) | 04 TAMAM; kayıt sayımları geçiş öncesiyle aynı | VERIFIED |
 | gün içi | GitHub | Actions yeniden açıldı; 15 $ harcama limiti (sahip) | İş akışları koşuyor | VERIFIED |
 | gün içi | Supabase bağlayıcı | Doğru organizasyona ("gayrimenkul") bağlandı; salt okunur sorgular oturumdan çalışıyor, yıkıcı komutlar sahibe onay soruyor | Proje listesinde göründü | VERIFIED |
 | gün içi | bulgu (kod değişmedi) | Yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | `sec/rol-deney.mjs` yerelde yürütüldü | VERIFIED — AÇIK (OPEN_ISSUES S-2, S-3) |

@@ -11,7 +11,7 @@
 | K-03 | Canlı Vercel / Supabase ayarı değiştirilmez; production yayını ve geri alma onaya bağlıdır | 15.12 | VERIFIED |
 | K-04 | Depo Private kalır | 15.12 | VERIFIED |
 | K-05 | `enforce_subscription_limits` kapalı kalır; açılmaz, canlıda denenmez | 15.12 | VERIFIED |
-| K-06 | `MORNING_DIGEST_ENABLED` kapalı kalır; gerçek e-posta gönderilmez | 13.12, 15.12 | VERIFIED |
+| K-06 | Sabah özeti gönderim anahtarı (ortam ayarı) kapalı kalır; gerçek e-posta gönderilmez | 13.12, 15.12 | VERIFIED |
 | K-07 | Ücretli servis, abonelik, altyapı satın alınmaz; GitHub Actions harcama limiti değiştirilmez | sürekli | VERIFIED |
 | K-08 | GitHub Actions ayarları, depo sırları, dal koruma kuralları değiştirilmez; sır değerleri hiçbir yerde gösterilmez | 15.12 | VERIFIED |
 | K-09 | Canlıda gerçek müşteri verisiyle test yapılmaz; canlıda test kaydı oluşturulmaz | sürekli | VERIFIED |

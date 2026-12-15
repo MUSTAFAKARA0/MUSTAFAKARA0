@@ -80,7 +80,7 @@
 | CI kısa yolundaki yarış (denetim betiği sınanan ağaçtan çalışıyor) — tasarruf 2/2 bu kapanmadan birleşemez | VERIFIED (S11 yerelde üretildi) |
 | GitHub dakika bütçesi: limit dolarsa CI ay başına kadar durur | VERIFIED (13–15.12'de yaşandı) |
 | Canlı geri yükleme provası en son 01.11 yedeğiyle doğrulandı; pending modül tabloları o yedekte yok | VERIFIED 15.12 (belge taraması) |
-| `RESTORE_DRILL` bayrağı ve eski R2 anahtarının durumu okunamıyor (GitHub sır / değişken uçları kapalı) | BLOCKED (sahip paneli) |
+| Geri yükleme provası bayrağının ve eski depolama (R2) geri yükleme anahtarının durumu okunamıyor (GitHub sır / değişken uçları kapalı) | BLOCKED (sahip paneli) |
 | Denetim kayıtları 730 günde temizleniyor (`media-cleanup` rotası); PR #54 kuralında geçmişi silinen üye "ayrıcalıklı" sayılır → 2 yıl sonra sıfırlamalar yalnız sahibe kalır | VERIFIED 15.12 (kod) — kullanılabilirlik riski |
 | Viresta ofisinin hakkı 13.12'de `full`, 15.12'de `restricted` göründü; nedeni araştırılmadı | UNVERIFIED |
 | UptimeRobot'un etkin olduğu | UNVERIFIED (sahip teyidi bekleniyor) |
@@ -105,9 +105,9 @@ Bkz. DECISIONS.md (tek kaynak).
 |---|---|
 | Depo görünürlüğü: Private | VERIFIED 15.12 |
 | `enforce_subscription_limits` = kapalı (açılmayacak, denenmeyecek) | VERIFIED 15.12 |
-| `MORNING_DIGEST_ENABLED` eklenmeyecek / kapalı | UNVERIFIED (15.12 akşamı yeniden bakılmadı; son kontrol P2-C2 kapanışı) |
+| Sabah özeti gönderim anahtarı (ortam ayarı): eklenmeyecek / kapalı; otomatik e-posta gönderimi yok | UNVERIFIED (15.12 akşamı yeniden bakılmadı; son kontrol P2-C2 kapanışı) |
 | GitHub Actions ayarları, depo sırları, dal koruma kuralları: değiştirilmez | VERIFIED (sahip kararı K-08; ayarların güncel değeri okunmadı) |
-| Vercel production ayarları; `SUNUM_ZIYARETCI_ANAHTARI` (Sensitive, yalnız Production) | VERIFIED 15.12 (ad ve ortam; değer görünmez) |
+| Vercel production ayarları; ziyaretçi sunum sayımının gizli anahtarı tanımlı (gizli işaretli, yalnız production) — değiştirilmez | VERIFIED 15.12 (tanım ve ortam; değer görünmez) |
 | Gitleaks kuralları ve `.gitleaksignore`: değiştirilmez | VERIFIED (sahip kararı K-10) |
 | KARAYS logosu; `.claude/` klasörü: değiştirilmez | VERIFIED (sahip kararı) |
 

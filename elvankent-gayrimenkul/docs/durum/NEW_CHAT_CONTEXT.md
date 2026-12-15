@@ -45,7 +45,7 @@ Sahip Türkçe konuşur, çoğu zaman telefondadır, maliyet ve kota konusunda h
 - Canlı Vercel / Supabase ayarı, production yayını ya da geri alma.
 - GitHub Actions ayarı, depo sırları, dal koruma, harcama limiti değişikliği.
 - Ücretli servis ya da abonelik.
-- `enforce_subscription_limits` bayrağını açmak; `MORNING_DIGEST_ENABLED` eklemek; gerçek e-posta göndermek.
+- `enforce_subscription_limits` bayrağını açmak; sabah özeti gönderimini açan ortam ayarını eklemek; gerçek e-posta göndermek.
 - Depoyu herkese açmak.
 - Sır değerlerini göstermek ya da kaydetmek; gitleaks istisnası eklemek.
 - Testi silerek / gevşeterek yeşil üretmek.
@@ -62,7 +62,7 @@ Serbest olanlar: depoyu okumak, yerel (sentetik veri) geliştirme ve test, ayrı
 - Commit iletileri ve PR metinlerinde model adı yazılmaz.
 
 ## Doğrulanmamış / dikkat
-- Canlı erişim jetonu süresi; UptimeRobot durumu; `RESTORE_DRILL` bayrağı; ödeme sağlayıcı ücretleri; marka / şirket / alan adı belgeleri; Viresta ofisinin neden kısıtlı göründüğü.
+- Canlı erişim jetonu süresi; UptimeRobot durumu; geri yükleme provası bayrağı; ödeme sağlayıcı ücretleri; marka / şirket / alan adı belgeleri; Viresta ofisinin neden kısıtlı göründüğü.
 - Son gerçek geri yükleme provası 01.11 yedeğiyle; yeni modül tablolarını kapsamıyor.
 - `docs/GELISTIRME_GUNLUGU.md` ve `docs/KALAN_ISLER.md` eski (25.11 ve 24.11); çelişkiler MASTER_STATUS sonunda.
 
