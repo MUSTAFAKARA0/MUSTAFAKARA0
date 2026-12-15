@@ -933,6 +933,25 @@
   "invitationLink",
   "isInvitationTokenFormat"
  ],
+ "src/modules/platform/member-reset.ts": [
+  "Aal",
+  "MEMBER_ROLE_AUDIT_ACTIONS",
+  "MemberAuditRow",
+  "MemberResetDeps",
+  "MemberResetOutcome",
+  "MemberRole",
+  "PRIVILEGED_TARGET_ROLES",
+  "RESET_DENIAL_MESSAGE",
+  "ResetDenial",
+  "ResetKind",
+  "StepResult",
+  "historyMarksPrivileged",
+  "memberResetAuditAction",
+  "memberResetAuditMetadata",
+  "memberResetDenial",
+  "performMemberReset",
+  "wasPrivilegedMember"
+ ],
  "src/modules/platform/org-schema.ts": [
   "CreateOrgInput",
   "RESERVED_SLUGS",

@@ -158,7 +158,15 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'user.mfa_reset':
       return { text: `${target} kullanıcısının iki adımlı doğrulamasını sıfırladı`, detail: null, tone: 'warning' };
     case 'user.password_reset':
-      return { text: 'Bir kullanıcı için geçici şifre oluşturdu', detail: null, tone: 'warning' };
+      return { text: `${target || 'Bir kullanıcı'} için geçici şifre oluşturdu`, detail: null, tone: 'warning' };
+    case 'user.mfa_reset_incomplete':
+      return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlandı ama şifre yenilenemedi (oturumları açık kaldı)`, detail: null, tone: 'danger' };
+    case 'user.mfa_reset_failed':
+      return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlanamadı`, detail: null, tone: 'warning' };
+    case 'user.password_reset_failed':
+      return { text: `${target || 'Bir kullanıcı'} için geçici şifre oluşturulamadı`, detail: null, tone: 'warning' };
+    case 'user.reset_denied':
+      return { text: `${target || 'Bir kullanıcı'} için şifre / doğrulama sıfırlama girişimi reddedildi`, detail: null, tone: 'danger' };
     case 'settings.updated':
       return { text: 'Şirket / site ayarlarını güncelledi', detail: fieldList(m.fields), tone: 'neutral' };
     case 'site.draft_saved':
