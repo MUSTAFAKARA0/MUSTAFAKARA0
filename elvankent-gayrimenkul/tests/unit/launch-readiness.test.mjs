@@ -557,7 +557,7 @@ describe('LR-13 bekleyen migration\'lar (K-19)', () => {
     const ci = read('../.github/workflows/elvankent-ci.yml');
     const legacy = ci.split(/\n {2}database-legacy-schema:\n/)[1]?.split(/\n {2}[a-z][\w-]*:\n/)[0] ?? '';
     assert.ok(legacy, 'database-legacy-schema işi var');
-    assert.match(legacy, /needs: quality/);
+    assert.match(legacy, /needs: \[changes, quality\]/);
     assert.doesNotMatch(legacy, /supabase\/pending\/\*\.sql|rehearse-runbooks/, 'bekleyen dosya uygulanmaz');
     assert.match(legacy, /to_regprocedure\('public\.media_finalize\([^)]*\)'\) is null/, 'şemanın bekleyen dosyasız olduğu denetlenir');
     assert.match(legacy, /npx playwright test tests\/e2e\/admin\.spec\.ts tests\/e2e\/acceptance\.spec\.ts/);
