@@ -79,7 +79,8 @@ with checks(sira, dosya, kosul) as (
   (55, 'pending/20270115000002_crm_analytics.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_analytics')),
   (56, 'pending/20270201000001_customer_assign.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_assign_customer')),
   (57, 'pending/20270208000001_match_core.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_match_for_criteria')),
-  (58, 'pending/20270222000001_match_events.sql', to_regclass('public.match_events') is not null)
+  (58, 'pending/20270215000001_assignment_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_manager_org_ids')),
+  (59, 'pending/20270222000001_match_events.sql', to_regclass('public.match_events') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
