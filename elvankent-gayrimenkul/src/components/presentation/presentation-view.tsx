@@ -421,7 +421,7 @@ function AppointmentDialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && !pending && onClose()}
     >
       <div
         ref={boxRef}
@@ -476,7 +476,9 @@ function AppointmentDialog({
               {error ?? ''}
             </p>
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={onClose}>
+              {/* Gönderim sürerken kapalı: çift dokunmada ikinci dokunuş, hata satırı kaybolunca aynı yere kayan bu düğmeye düşüp
+                  pencereyi (ve gelecek onay iletisini) kapatmasın. Escape yine kapatır. */}
+              <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
                 Vazgeç
               </Button>
               <Button type="submit" loading={pending}>
