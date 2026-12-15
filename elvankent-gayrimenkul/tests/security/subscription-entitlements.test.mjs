@@ -309,10 +309,13 @@ describe('SE abonelik ve paket hakları', () => {
     assert.ifError(p.error);
     const c = await service.from('customers').insert({ organization_id: org.id, full_name: 'Geri yükleme', phone: '05320000005' }).select('id').single();
     assert.ifError(c.error);
-    const col = await service.from('collections').insert({ organization_id: org.id, title: 'Seçki', token: randomBytes(24).toString('hex') }).select('id, token').single();
+    // P4-1: düz anahtar veritabanında tutulmaz; anahtar yalnız oluşturulurken bilinir
+    const colToken = randomBytes(24).toString('hex');
+    const susToken = randomBytes(24).toString('hex');
+    const col = await service.from('collections').insert({ organization_id: org.id, title: 'Seçki', token: colToken }).select('id').single();
     assert.ifError(col.error);
     const sus = await makeOrg('colsus', { status: 'trialing', trial_ends_at: at(-45) });
-    const susCol = await service.from('collections').insert({ organization_id: sus.id, title: 'Askı seçkisi', token: randomBytes(24).toString('hex') }).select('token').single();
+    const susCol = await service.from('collections').insert({ organization_id: sus.id, title: 'Askı seçkisi', token: susToken }).select('id').single();
     assert.ifError(susCol.error);
     const now = new Date().toISOString();
     assert.ifError((await service.from('properties').update({ deleted_at: now }).eq('id', p.data.id)).error);
@@ -324,8 +327,8 @@ describe('SE abonelik ve paket hakları', () => {
     assert.ok(restricted(await org.owner.client.from('properties').update({ deleted_at: null }).eq('id', p.data.id)), 'ilan geri yüklendi');
     assert.ok(restricted(await service.from('customers').update({ deleted_at: null }).eq('id', c.data.id)), 'müşteri geri yüklendi');
     // Seçki bağlantısı: kısıtlıda açık, askıda kapalı
-    assert.equal((await anon.rpc('get_public_collection', { p_token: col.data.token })).data?.status, 'ok');
-    assert.equal((await anon.rpc('get_public_collection', { p_token: susCol.data.token })).data?.status, 'not_found');
+    assert.equal((await anon.rpc('get_public_collection', { p_token: colToken })).data?.status, 'ok');
+    assert.equal((await anon.rpc('get_public_collection', { p_token: susToken })).data?.status, 'not_found');
     // Ödeme dönem sonu üst sınırı
     const far = await service.rpc('platform_record_payment_event', { p_org: org.id, p_provider: 'test', p_event_id: `${RUN}-far`, p_status: 'succeeded', p_period_end: at(500) });
     assert.ok(far.error && /invalid_period_end/.test(far.error.message), 'dönem sonu sınırsız uzatıldı');

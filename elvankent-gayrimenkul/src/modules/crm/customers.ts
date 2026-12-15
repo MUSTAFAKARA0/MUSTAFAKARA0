@@ -251,7 +251,7 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
     appointmentCount: (appointments as { count?: number | null }).count ?? (appointments.data ?? []).length,
     leads: (leads.data ?? []) as unknown as { id: string; status: LeadStatus; source: LeadSource; intent: Enums<'lead_intent'>; created_at: string; assigned_to: string | null; property: Rel<{ title: string; reference_no: string }> }[],
     appointments: (appointments.data ?? []) as unknown as { id: string; scheduled_at: string; status: Enums<'appointment_status'>; property: Rel<{ title: string; reference_no: string }> }[],
-    collections: (collections.data ?? []) as { id: string; title: string; token: string; view_count: number; created_at: string; revoked_at: string | null; expires_at: string | null }[],
+    collections: (collections.data ?? []) as { id: string; title: string; token: string | null; view_count: number; created_at: string; revoked_at: string | null; expires_at: string | null }[],
     contacts: (contacts.data ?? []) as CustomerContact[],
     tags: ((links.data ?? []) as unknown as { tag: Rel<CustomerTag> }[]).map((l) => one(l.tag)).filter((t): t is CustomerTag => Boolean(t)),
     duplicates: ((duplicates.data ?? []) as { id: string; full_name: string; reason: string; created_at: string }[]).map<DuplicateCandidate>((d) => ({

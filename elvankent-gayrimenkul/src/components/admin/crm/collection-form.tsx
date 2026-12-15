@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from '@/components/common/intent-link';
 import { useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
 import { ArrowDown, ArrowUp, Copy, Save, Search, X } from 'lucide-react';
@@ -33,6 +34,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
   const [q, setQ] = useState('');
   const [pending, setPending] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const byId = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
   const selected = new Set(items.map((i) => i.property_id));
   const results = properties.filter((p) => !selected.has(p.id) && p.label.toLocaleLowerCase('tr-TR').includes(q.toLocaleLowerCase('tr-TR'))).slice(0, 12);
@@ -54,7 +56,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
       title,
       message: message || null,
       customer_id: customerId || null,
-      expires_in_days: expires === 'keep' || expires === 'none' ? null : Number(expires),
+      expires_in_days: expires === 'keep' ? null : Number(expires),
       keep_expiry: expires === 'keep',
       items: items.map((i) => ({ property_id: i.property_id, note: i.note || null })),
     });
@@ -62,8 +64,9 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
     if (!res.ok) return void toast.error(res.error);
     toast.success('Seçki kaydedildi.');
     if (!initial) {
-      setLink(`${siteBase}/koleksiyon/${res.data.token}`);
-      router.replace(`/admin/koleksiyonlar/${res.data.id}`);
+      // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
+      setCreatedId(res.data.id);
+      if (res.data.token) setLink(`${siteBase}/koleksiyon/${res.data.token}`);
     } else router.refresh();
   }
 
@@ -137,25 +140,47 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
               <option value="14">14 gün</option>
               <option value="30">30 gün</option>
               <option value="90">90 gün</option>
-              <option value="none">Süresiz</option>
+              <option value="180">180 gün</option>
             </Select>
           </Field>
-          <Button type="submit" className="w-full" loading={pending} disabled={items.length === 0 || title.trim().length < 3}>
-            {!pending && <Save />} {initial ? 'Kaydet' : 'Seçkiyi oluştur'}
-          </Button>
-          {link && (
-            <div className="rounded-xl bg-success-soft p-3 text-[13px] text-success">
+          {!createdId && (
+            <Button type="submit" className="w-full" loading={pending} disabled={items.length === 0 || title.trim().length < 3}>
+              {!pending && <Save />} {initial ? 'Kaydet' : 'Seçkiyi oluştur'}
+            </Button>
+          )}
+          {createdId && (
+            <div className="rounded-xl bg-success-soft p-3 text-[13px] text-success" role="status">
               <p className="font-semibold">Paylaşım bağlantısı hazır</p>
-              <button
-                type="button"
-                className="mt-1 inline-flex items-center gap-1.5 font-semibold underline underline-offset-2"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(link);
-                  toast.success('Bağlantı kopyalandı.');
-                }}
-              >
-                <Copy className="size-3.5" aria-hidden /> Kopyala
-              </button>
+              {link ? (
+                <>
+                  <p className="mt-1 break-all font-mono text-[12.5px]">{link}</p>
+                  <button
+                    type="button"
+                    className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 font-semibold underline underline-offset-2"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(link);
+                        toast.success('Bağlantı kopyalandı.');
+                      } catch {
+                        toast.error('Bağlantı kopyalanamadı; adresi elle kopyalayın.');
+                      }
+                    }}
+                  >
+                    <Copy className="size-3.5" aria-hidden /> Kopyala
+                  </button>
+                  <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Koleksiyonlar listesinden yeni bağlantı üretebilirsiniz.</p>
+                </>
+              ) : (
+                <p className="mt-1">Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.</p>
+              )}
+              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+                <Link className="underline underline-offset-2" href="/admin/koleksiyonlar">
+                  Koleksiyonlara dön
+                </Link>
+                <Link className="underline underline-offset-2" href={`/admin/koleksiyonlar/${createdId}`}>
+                  Seçkiyi düzenle
+                </Link>
+              </div>
             </div>
           )}
         </section>

@@ -261,7 +261,7 @@ export async function getCustomerDetail(ctx: OrgContext, id: string) {
     customer,
     leads: (leads.data ?? []) as unknown as { id: string; status: LeadStatus; source: LeadSource; intent: Enums<'lead_intent'>; created_at: string; property: Rel<{ title: string; reference_no: string }> }[],
     appointments: (appointments.data ?? []) as unknown as { id: string; scheduled_at: string; status: Enums<'appointment_status'>; property: Rel<{ title: string; reference_no: string }> }[],
-    collections: (collections.data ?? []) as { id: string; title: string; token: string; view_count: number; created_at: string; revoked_at: string | null; expires_at: string | null }[],
+    collections: (collections.data ?? []) as { id: string; title: string; token: string | null; view_count: number; created_at: string; revoked_at: string | null; expires_at: string | null }[],
   };
 }
 
@@ -341,7 +341,8 @@ export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false } =
 export interface CollectionRow {
   id: string;
   title: string;
-  token: string;
+  /** P4-1 sonrası her zaman null: düz anahtar tutulmaz (bağlantı yalnız üretildiği anda gösterilir) */
+  token: string | null;
   viewCount: number;
   lastViewedAt: string | null;
   createdAt: string;
@@ -362,7 +363,7 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
   return ((data ?? []) as unknown as {
     id: string;
     title: string;
-    token: string;
+    token: string | null;
     view_count: number;
     last_viewed_at: string | null;
     created_at: string;
