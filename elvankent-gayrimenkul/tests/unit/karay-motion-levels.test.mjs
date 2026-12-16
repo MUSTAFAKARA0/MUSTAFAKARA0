@@ -82,9 +82,10 @@ describe('açılış betiği ve seçici', () => {
     assert.match(sel, /aria-pressed=\{v === level\}/);
     assert.match(sel, /title=/);
   });
-  test('yeni animasyon kütüphanesi yok; seviye çekirdeği src/lib/motion/level.ts', () => {
+  // GSAP (gsap, @gsap/react) 16.12.2026'da ürün sahibinin kararıyla izinlidir; KARAYS_DESIGN_SYSTEM.md 2.3 "JS bütçesi".
+  test('GSAP dışında yeni animasyon kütüphanesi yok; seviye çekirdeği src/lib/motion/level.ts', () => {
     const pkg = JSON.parse(read('package.json'));
-    for (const banned of ['framer-motion', 'motion', 'gsap', 'lottie-web', 'react-spring', 'animejs']) assert.ok(!(banned in pkg.dependencies), banned);
+    for (const banned of ['framer-motion', 'motion', 'lottie-web', 'react-spring', 'animejs']) assert.ok(!(banned in pkg.dependencies), banned);
     assert.match(read('src/components/karay/motion-state.ts'), /from '@\/lib\/motion\/level'/);
   });
 });
