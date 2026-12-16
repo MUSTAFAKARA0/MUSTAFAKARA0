@@ -10,6 +10,7 @@ import { logSecurityEvent } from '@/platform/audit';
 import { ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { memberInvitationsAvailable, sendMemberInvitation } from '@/modules/platform/invitations/member';
+import { createMemberInvite, memberAddMode, resendMemberInvite, revokeMemberInvite } from '@/modules/platform/invitations/member-invite';
 import {
   historyMarksPrivileged,
   MEMBER_ROLE_AUDIT_ACTIONS,
@@ -29,9 +30,13 @@ import {
  * şifre belirleme sunucuda service_role ile yapılır (anahtar tarayıcıya gitmez).
  * Şifreler hiçbir koşulda loglanmaz.
  *
- * Yeni kullanıcı (FAZ 1): e-posta yapılandırılmışsa hesap ŞİFRESİZ ve doğrulanmamış açılır, kişiye
- * tek kullanımlık davet bağlantısı gider (sahip daveti ile aynı aktivasyon). E-posta yoksa eski
- * yol: geçici şifre (bir kez gösterilir, ilk girişte değiştirilmesi zorunlu).
+ * Yeni kullanıcı (G-4): üye ekleme her e-posta için aynı işi yapar — bir EKİP DAVETİ açar. Hesap aranmaz, hesap
+ * açılmaz, üyelik yazılmaz; üyelik davetli daveti kabul edince oluşur (bkz. modules/platform/invitations/member-invite).
+ * Yanıt, e-postanın KARAYS'ta hesabı olup olmamasına göre DEĞİŞMEZ.
+ *
+ * Eski yol (createMemberLegacy) hesabı hemen açar ve üyeliği o anda yazar. YALNIZ yalıtılmış "eski şema" test
+ * ortamında (KARAY_LEGACY_SCHEMA_TEST=1, Vercel dışı) ve davet fonksiyonu gerçekten yokken çalışır. Başka her durumda
+ * (canlı dahil) davet altyapısı doğrulanamazsa üye ekleme kapalı başarısız olur.
  */
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -118,6 +123,8 @@ export type CreateMemberResult = {
   invited: boolean;
   /** Davet e-postası sağlayıcıya teslim edildi (false: listeden "Daveti tekrar gönder") */
   invitationSent: boolean;
+  /** Ekip daveti: üyelik henüz yok, davetli kabul edince oluşur */
+  awaitingAcceptance: boolean;
 };
 
 export async function createMember(raw: MemberInput): Promise<ActionResult<CreateMemberResult>> {
@@ -125,6 +132,42 @@ export async function createMember(raw: MemberInput): Promise<ActionResult<Creat
     const ctx = await requirePermission('users.manage');
     const input = memberSchema.parse(raw);
     assertOwnerRules(ctx, input.role);
+    // Davet altyapısı doğrulanamazsa memberAddMode hata fırlatır (kapalı başarısızlık); eski yol yalnız yalıtılmış test ortamında
+    if ((await memberAddMode()) === 'invite') {
+      const res = await createMemberInvite(ctx, { email: input.email, fullName: input.full_name, role: input.role });
+      refresh();
+      return { temporaryPassword: null, existing: false, email: res.email, invited: true, invitationSent: res.sent, awaitingAcceptance: true };
+    }
+    return createMemberLegacy(ctx, input);
+  });
+}
+
+/** Bekleyen ekip davetini yeniden gönderir: yeni bağlantı üretilir, önceki geçersiz olur */
+export async function resendPendingInvite(inviteId: string): Promise<ActionResult<{ email: string; sent: boolean }>> {
+  return runAction(async () => {
+    const ctx = await requirePermission('users.manage');
+    if (!isUuid(inviteId)) throw new NotFoundError('Davet bulunamadı.');
+    const res = await resendMemberInvite(ctx, inviteId);
+    refresh();
+    if (!res.sent) throw new ActionError('Davet e-postası gönderilemedi. Birazdan tekrar deneyin.', 'email_failed');
+    return { email: res.email, sent: res.sent };
+  });
+}
+
+/** Bekleyen ekip davetini iptal eder: bağlantı hemen geçersiz olur, ayrılan koltuk boşalır */
+export async function revokePendingInvite(inviteId: string): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const ctx = await requirePermission('users.manage');
+    if (!isUuid(inviteId)) throw new NotFoundError('Davet bulunamadı.');
+    await revokeMemberInvite(ctx, inviteId);
+    refresh();
+    return null;
+  });
+}
+
+/** Yalıtılmış eski şema test ortamı: hesabı hemen açar, üyeliği o anda yazar (bkz. memberAddMode) */
+async function createMemberLegacy(ctx: OrgContext, input: z.output<typeof memberSchema>): Promise<CreateMemberResult> {
+  {
     const service = requireService();
 
     // Plan limiti (veritabanı da uygular; burada hesap boşuna oluşturulmasın diye önceden bakılır)
@@ -213,8 +256,8 @@ export async function createMember(raw: MemberInput): Promise<ActionResult<Creat
       invitationSent = (await sendMemberInvitation(ctx, userId)).sent;
     }
     refresh();
-    return { temporaryPassword: existing ? null : password, existing, email: input.email, invited: invite && !existing, invitationSent };
-  });
+    return { temporaryPassword: existing ? null : password, existing, email: input.email, invited: invite && !existing, invitationSent, awaitingAcceptance: false };
+  }
 }
 
 /** Hesabını henüz etkinleştirmemiş üyeye daveti (yeniden) gönderir; önceki bağlantı geçersiz olur */
