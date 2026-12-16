@@ -130,7 +130,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/admin/gore
             options={[
               ['', 'Herkes'],
               ['ben', 'Bana atananlar'],
-              ...(access.assignOthers ? ([['atanmamis', 'Atanmamış'], ...access.members.map((m) => [m.id, m.name])] as [string, string][]) : []),
+              ...(access.seesAll ? ([['atanmamis', 'Atanmamış'], ...access.members.map((m) => [m.id, m.name])] as [string, string][]) : []),
             ]}
           />
           <FilterSelect

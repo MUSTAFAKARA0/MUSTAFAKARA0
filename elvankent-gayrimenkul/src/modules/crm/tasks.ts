@@ -123,16 +123,18 @@ export interface TaskAccess {
   read: boolean;
   write: boolean;
   close: boolean;
-  /** Başkasına atayabilir mi (sahip / yönetici ya da 'all' görünürlüğü) */
+  /** Görev sorumlusunu belirleyebilir mi (yalnız sahip / yönetici; 'Tümü' görünürlüğü devretme hakkı vermez) */
   assignOthers: boolean;
+  /** Ofisin tüm görevlerini görür mü (sahip / yönetici ya da 'Tümü' görünürlüğü): sorumluya göre süzme */
+  seesAll: boolean;
   members: Member[];
 }
 
 export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
   const read = canReadTasks(ctx);
-  if (!read) return { available: false, read: false, write: false, close: false, assignOthers: false, members: [] };
+  if (!read) return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [] };
   const [mode, members] = await Promise.all([getCrmMode(ctx), getMembers(ctx)]);
-  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.seesAll, members };
+  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members };
 }
 
 export interface TaskFilters {
