@@ -44,11 +44,14 @@ describe('clientIp: ayrıştırma', () => {
 });
 
 describe('clientIp: öncelik', () => {
-  test('sıra: x-vercel-forwarded-for → x-forwarded-for → x-real-ip', () => {
-    assert.deepEqual([...CLIENT_IP_HEADERS], ['x-vercel-forwarded-for', 'x-forwarded-for', 'x-real-ip']);
+  test('sıra: x-forwarded-for → x-real-ip → x-vercel-forwarded-for (belgede taklit koruması olan başlık önce)', () => {
+    assert.deepEqual([...CLIENT_IP_HEADERS], ['x-forwarded-for', 'x-real-ip', 'x-vercel-forwarded-for']);
     const all = { 'x-vercel-forwarded-for': '192.0.2.1', 'x-forwarded-for': '192.0.2.2', 'x-real-ip': '192.0.2.3' };
-    assert.equal(clientIp(h(all)), '192.0.2.1');
-    assert.equal(clientIp(h({ ...all, 'x-vercel-forwarded-for': '' })), '192.0.2.2');
+    assert.equal(clientIp(h(all)), '192.0.2.2');
+    // İstemci x-vercel-forwarded-for gönderse de Vercel'in yazdığı x-forwarded-for kazanır
+    assert.equal(clientIp(h({ ...all, 'x-vercel-forwarded-for': '198.51.100.9' })), '192.0.2.2');
+    assert.equal(clientIp(h({ ...all, 'x-forwarded-for': '' })), '192.0.2.3');
+    assert.equal(clientIp(h({ 'x-vercel-forwarded-for': '192.0.2.1' })), '192.0.2.1');
     assert.equal(clientIp(h({ 'x-real-ip': '192.0.2.3' })), '192.0.2.3');
   });
   test('Vercel (üç başlık aynı) → eski getRequestFingerprint ile aynı IP', () => {

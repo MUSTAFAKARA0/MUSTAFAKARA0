@@ -5,10 +5,11 @@ import { isIP } from 'node:net';
  * anahtarı yalnız bunu kullanır; src/ altında başka hiçbir dosya bu başlıkları okumaz (birim testi denetler).
  *
  * Öncelik (ilk geçerli IP kazanır):
- *   1. x-vercel-forwarded-for — Vercel kendisi yazar, istemcinin gönderdiğini ezer; Vercel'in önünde başka bir
- *      vekil (proxy) olsa bile değişmez.
- *   2. x-forwarded-for — Vercel'de 1 ile aynı değerdir (istemci değeri ezilir); listeyse İLK adres istemcidir.
- *   3. x-real-ip — Vercel'de 2 ile aynıdır; Vercel dışı ters vekillerde (nginx vb.) yedek.
+ *   1. x-forwarded-for — Vercel bu başlığı kendisi yazar ve istemcinin gönderdiğini ezer (belgelenmiş taklit
+ *      koruması); listeyse İLK adres istemcidir.
+ *   2. x-real-ip — Vercel'de 1 ile aynıdır; Vercel dışı ters vekillerde (nginx vb.) yedek.
+ *   3. x-vercel-forwarded-for — Vercel'de 1 ile aynıdır. İstemci değerinin ezildiği belgede açıkça yazmadığı için
+ *      SON sıradadır: yalnız 1 ve 2 yoksa kullanılır (taklit edilmiş değer önceliği ele geçiremez).
  *   4. Hiçbiri geçerli değilse UNKNOWN_CLIENT_IP ('unknown') — eski davranışla aynı yedek.
  *
  * Geçerlilik: değer net.isIP ile IPv4/IPv6 olarak doğrulanır; çöp/boş değer bir sonraki kaynağa düşer (çöp metin
@@ -21,7 +22,7 @@ import { isIP } from 'node:net';
 export const UNKNOWN_CLIENT_IP = 'unknown';
 
 /** Öncelik sırasıyla okunan başlıklar (küçük harf; Headers.get büyük/küçük harfe duyarsızdır) */
-export const CLIENT_IP_HEADERS = ['x-vercel-forwarded-for', 'x-forwarded-for', 'x-real-ip'] as const;
+export const CLIENT_IP_HEADERS = ['x-forwarded-for', 'x-real-ip', 'x-vercel-forwarded-for'] as const;
 
 type HeaderReader = { get(name: string): string | null | undefined };
 
