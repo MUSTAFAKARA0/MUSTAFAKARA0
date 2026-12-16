@@ -1,6 +1,6 @@
 # KARAYS · Yeni sohbet başlangıç bağlamı
 
-> Tek başına okunur. Son güncelleme: 15.12.2026 19:45 UTC. Ayrıntı için: MASTER_STATUS.md, OPEN_ISSUES.md, DECISIONS.md, CHANGELOG.md. Önce MASTER_STATUS'u oku; geçmiş konuşmaları isteme.
+> Tek başına okunur. Son güncelleme: 15.12.2026 22:55 UTC. Ayrıntı için: MASTER_STATUS.md, OPEN_ISSUES.md, DECISIONS.md, CHANGELOG.md. Önce MASTER_STATUS'u oku; geçmiş konuşmaları isteme.
 
 ## KARAYS nedir
 Emlak ofisleri için çok kiracılı (multi-tenant) SaaS: ofis web siteleri, ofis yönetim paneli, CRM (müşteri, talep, satış aşamaları, görev, takvim, analitik, MATCH eşleştirme, Akıllı Sunum), platform yönetimi. Hedef: 5 Şubat 2027'ye kadar güvenli, test edilmiş, belgelenmiş, devredilebilir bir teknoloji varlığı. Öncelik yeni kod değil; riskleri kapatmak, bitenleri doğrulamak, satış / devir hazırlığı.
@@ -8,7 +8,7 @@ Emlak ofisleri için çok kiracılı (multi-tenant) SaaS: ofis web siteleri, ofi
 Sahip Türkçe konuşur, çoğu zaman telefondadır, maliyet ve kota konusunda hassastır. Yanıtlar kısa ve sade Türkçe olmalı.
 
 ## Teknik çerçeve
-- Depo: `MUSTAFAKARA0/MUSTAFAKARA0` (Private). Uygulama: `elvankent-gayrimenkul/`. Ana (production) dal: `claude/elvankent-real-estate-platform-vxq9dj`, uç `d3c0e45`.
+- Depo: `MUSTAFAKARA0/MUSTAFAKARA0` (Private). Uygulama: `elvankent-gayrimenkul/`. Ana (production) dal: `claude/elvankent-real-estate-platform-vxq9dj`, uç `d629b9b`.
 - Next.js 16 (App Router), React 19, TypeScript, Supabase / PostgreSQL 17 (RLS, roller, MFA), Vercel, GitHub Actions, Playwright, Sentry.
 - Veritabanı: `supabase/migrations` + `supabase/pending`; canlıya `supabase/ops/<modül>/01–05` runbook'larıyla elle uygulanır: yedek → 01 / 02 (salt okunur) → sahip onayı → 03 → 04 + 02b karşılaştırması.
 - CI işleri: changes, quality, database (1/2), database (2/2), database-legacy-schema, ci-gate. Tam tur ≈ 73 faturalı dakika; GitHub harcama limiti 15 $.
@@ -17,13 +17,12 @@ Sahip Türkçe konuşur, çoğu zaman telefondadır, maliyet ve kota konusunda h
 ## Son durum (15.12.2026)
 - P0–P3 tamam ve canlıda. P4-1 (Akıllı Sunum veritabanı katmanı) canlıda.
 - Canlı: şema sürümü `20261018000001`; RLS'si kapalı tablo 0; paket matrisi 48 satır; `enforce_subscription_policy` ve `enforce_feature_matrix` açık, `enforce_subscription_limits` KAPALI; son yedek #113 (15.12 17:25 UTC, başarılı).
-- Açık PR'lar (ikisi de sahip onayı bekleyecek; CI 19:44 UTC'de koşuyordu):
-  - **PR #53** P4-2 ziyaretçi sayfası — `claude/karays-p4-2-presentation-ui` · `1eb279a`.
-  - **PR #54** yönetici → yönetici hesap devralma düzeltmesi — `claude/karays-member-reset-guard` · `02d1866`; migration yok; bağımsız inceleme 0 kritik / 0 yüksek / 1 orta / 3 düşük (yalnız kod okuması; yerel veritabanı doğrulaması içermez).
-- Son tam CI sayıları: birim 1714, güvenlik + RLS 438, E2E 230 + 118 (5 atlanan), eski şema 31 — hepsi PASS.
+- PR #54 (yönetici → yönetici hesap devralma düzeltmesi) `086fdcc` ile, PR #53 (P4-2 ziyaretçi sayfası) `d629b9b` ile birleşti; ikisi de yayında (Vercel READY, çalışma zamanı hatası yok). `d629b9b` birleştirme sonrası CI'ı 6/6 PASS. Açık KARAYS PR'ı yok.
+- Durum belgeleri `claude/karays-durum-belgeleri` dalında; ana dala ayrı PR ile alınacak (sahip onayı).
+- Son tam CI sayıları (`799b420`): birim 1732, güvenlik + RLS 443, E2E 238 + 118 (5 atlanan), eski şema — hepsi PASS.
 
 ## Açık işler (öncelik sırasıyla)
-1. PR #53 ve #54 CI sonucu → sahibe ayrı ayrı birleştirme onayı sor. Birleşirse: birleştirme sonrası CI + Vercel READY doğrula; P4'ü kapat.
+1. P4 kapanışı: sahibin panel kontrolü ve kapanış onayı. Ardından durum belgeleri PR'ı ve günlük salt okunur durum kontrolü görevi (ön koşullar MASTER_STATUS'ta).
 2. Güvenlik: yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor (S-2, S-3). Migration gerekir → önce tasarım + test, sahip kararı.
 3. CI kısa yolu (tasarruf 2/2): yarış durumu AÇIK. Yalnız tasarım + izole test + rapor; PR açma. Yön: doğrulamayı gönderim tarafına taşı (PR zaman çizelgesinde hedef dal değişikliği yoksa, production dalına zorla gönderim yoksa, CI denetim dosyaları değişmediyse kısa yol; aksi tam CI).
 4. Uygulama katmanı bulguları A1–A4 için eksik testler; doğrulanmamış 6 iddia.
@@ -67,4 +66,4 @@ Serbest olanlar: depoyu okumak, yerel (sentetik veri) geliştirme ve test, ayrı
 - `docs/GELISTIRME_GUNLUGU.md` ve `docs/KALAN_ISLER.md` eski (25.11 ve 24.11); çelişkiler MASTER_STATUS sonunda.
 
 ## İlk iş
-PR #53 ve PR #54'ün güncel CI durumunu `gh api repos/MUSTAFAKARA0/MUSTAFAKARA0/commits/<sha>/check-runs` ile kontrol et; sonucu raporla ve birleştirme için sahibin ayrı onayını iste. Birleştirme yapma.
+Ana dalın son commit'inin CI durumunu `gh api repos/MUSTAFAKARA0/MUSTAFAKARA0/commits/<sha>/check-runs` ile kontrol et ve Vercel production durumuna bak; sonucu raporla. Ardından OPEN_ISSUES'taki en yüksek öncelikli açık maddeyi (S-2 / S-3) yalnız tasarım ve test hazırlığı düzeyinde ele al. Birleştirme, migration ya da canlı değişiklik yapma.

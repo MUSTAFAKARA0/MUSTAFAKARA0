@@ -2,26 +2,28 @@
 
 > Kapatılmamış sorunlar. Kapanan satır silinmez; "KAPANDI + tarih + kanıt" yazılıp CHANGELOG'a işlenir.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük). Sorumlu: Sahip = karar / panel işlemi; Claude = hazırlık, kod, test.
-> Son güncelleme: 15.12.2026 19:45 UTC.
+> Son güncelleme: 15.12.2026 22:55 UTC.
 
 ## Güvenlik
 | # | Sorun | Önc. | Etki | Bağımlılık | Sorumlu | Doğrulama yöntemi | Kapanış kriteri |
 |---|---|---|---|---|---|---|---|
-| S-1 | Yönetici → yönetici hesap devralma (şifre / MFA sıfırlama) canlıda açık | Y | Yönetici, başka yöneticinin hesabına girebilir | PR #54 CI + sahip birleştirme onayı | Claude (PR), Sahip (onay) | MR-E01 düzeltmesiz FAIL, düzeltmeli PASS; CI | PR #54 birleşti + birleştirme sonrası CI PASS + Vercel READY |
+| S-1 | Yönetici → yönetici hesap devralma (şifre / MFA sıfırlama) — **KAPANDI 15.12.2026**: PR #54 birleşti (`086fdcc`), birleştirme sonrası CI 6/6 PASS, Vercel READY | Y | — | — | — | MR-E01 düzeltmesiz FAIL, düzeltmeli PASS; CI | Kriter sağlandı. Kalan: canlıda reddin yazma testiyle gösterilmesi NOT RUN (S-18) |
 | S-2 | YK-A: yönetici başka yöneticinin rolünü değiştirebiliyor | Y | Ofis içi yetki düşürme | Sahip kararı; migration | Claude (tasarım), Sahip | `sec/rol-deney.mjs` adım 1 (yerel KABUL) | DB kuralı + önce düşen sonra geçen test + canlı 04 |
 | S-3 | YK-B: yönetici başka yöneticiyi devre dışı bırakabiliyor / çıkarabiliyor | Y | Yönetici erişimini kaybeder | S-2 ile aynı migration | Claude, Sahip | `rol-deney.mjs` adım 2, 3, 5 | S-2 ile aynı |
 | S-4 | YK-C: eski erişim jetonu süresi dolana kadar API'de geçerli | O | Sıfırlanan hesap jetonu bir süre çalışır | Canlı jeton süresi bilinmiyor | Sahip (ayarı okur / karar) | MR-S02, MR-E05 | Süre belgelendi ve sahip kabul etti ya da kısalttı |
-| S-5 | YK-D: fazla tablo yetkileri (anon INSERT `platform_leads`; authenticated TRUNCATE) | D | Yalnız doğrudan SQL erişimiyle anlamlı | Migration | Claude, Sahip | Canlı `has_table_privilege` sorgusu | Yetkiler geri alındı + katalog testi |
+| S-5 | YK-D: fazla tablo yetkileri — yerel katalog: ziyaretçi rolü `platform_leads` üzerinde yazma / güncelleme / silme / boşaltma ve `platform_settings` üzerinde güncelleme; üye rolü 18 tabloda boşaltma (15.12'de kapsam genişledi) | D | Yalnız doğrudan SQL erişimiyle anlamlı; boşaltma RLS'e bakmaz | Migration | Claude, Sahip | Yerel katalog sorgusu; canlıda yalnız iki örnek sorgulandı | Canlı tam liste çıkarıldı + yetkiler geri alındı + katalog testi |
 | S-6 | PR #54 M1: üyelik geçmişi 730 günde temizlenince üye "ayrıcalıklı" sayılır; yönetici düşür-yükselt ile bir danışmanı "yalnız sahip sıfırlar" yapabilir | O | Kullanılabilirlik (istismar değil) | Migration (temizlikten `member.*` hariç) ya da belge | Claude, Sahip | Kod: `media-cleanup/route.ts:164`, `member-reset.ts` | Karar: belgele ya da temizlikten hariç tut |
 | S-7 | PR #54 L1: denetim kaydı yazılamazsa yalnız uyarı; sıfırlama kayıtsız tamamlanabilir | D | İz eksikliği | — (migration yok) | Claude | `src/platform/audit.ts:37` | Kayıt hatasında işlem hata verir ya da önce "deneme" kaydı; test |
-| S-17 | PR #54 bağımsız incelemesi yerel veritabanı doğrulaması içermiyor (S2–S5 yalnız migration metninden) | O | İnceleme sonucu katalogla teyit edilmedi | Yerel yığın (kapalı) ya da CI RLS sonucu | Claude | Yerel katalog sorguları + CI güvenlik işi | Tetikleyici, RLS ve yetkiler katalogdan doğrulandı; CI RLS PASS |
+| S-17 | PR #54 incelemesinin eksik veritabanı doğrulaması — **yerelde KAPANDI 15.12.2026**: tetikleyici, denetim kaydı yetkileri, temizlik fonksiyonu yetkileri ve üyelik politikaları yerel katalogdan doğrulandı; CI RLS 443 PASS | O | Canlı katalogda yinelenmedi | Canlıda salt okunur sorgu | Claude | Aynı katalog sorguları canlıda | Canlı katalog sonuçları yerelle aynı |
+| S-18 | Hesap sıfırlama düzeltmesinin canlıdaki davranışı (ret, oturum iptali) yazma testi olmadan kanıtlanamıyor | O | Canlı kimlik sunucusu sürümü yerelden farklı olabilir | Sahip onayı; sentetik ofis ve kullanıcılar | Sahip, Claude | Tek yazma testi (sentetik veri) | Test sonucu kayıtlı ya da sahip "yapılmayacak" dedi |
+| S-19 | Üye eklerken dönen üç farklı sonuç e-postanın platformda kayıtlı olduğunu ekip yöneticisine ele veriyor; kimsesiz mevcut hesap rızasız ekibe bağlanıyor | O | Platform genelinde e-posta yoklama | — (migration yok) | Claude | Kod okuması (iki ajan); test yok | Tek tip yanıt + hız sınırı + davranış testi |
 | S-8 | PR #54 L3: bazı birim testleri kaynak metnini regex ile sınıyor; eksik senaryolar (ofis taşı-geri taşı, faktörsüz sahip, reddin denetim kaydı) | D | Test gücü | — | Claude | Test dosyaları | Davranış testleri eklendi |
-| S-9 | A1: parola sıfırlama bağlantısı ham `Host` başlığından | O | Vercel dışı kurulumda jeton sızabilir | — | Claude | Test yok | Sabit taban adres + test |
+| S-9 | A1 (15.12'de daraltıldı): sıfırlama bağlantısı ham adres başlığından üretilmiyor; kalan zayıflık: IP adresleri, önizleme alan adları ve yerel adresler canlıda da güvenilir sayılıyor | D | Barındırma katmanı böyle bir isteği geçirirse jeton sızabilir (sınanmadı) | — | Claude | Kod okuması (ikinci ajan); test yok | Canlıda bu adresler reddedilir + birim testi |
 | S-10 | A2: hız sınırı `x-forwarded-for` sırası üç dosyada farklı | D | Vercel dışında atlatma | — | Claude | Test yok | Tek yardımcı + test |
 | S-11 | A3: `/api/monitoring/client-error` kimliksiz | D | Günlük / kota tüketimi (sınırlı) | — | Claude | Test yok | Karar + test |
 | S-12 | A4: önizleme jetonu imza anahtarı = servis anahtarı | D | Anahtar ayrışması yok | Yeni ortam değişkeni (sahip) | Claude, Sahip | Kod okuması | Ayrı anahtar ya da kabul |
 | S-13 | B4: üyelik satırı ofisler arası taşınabiliyor (ön koşul zor) | D | Kaynak ofisin son sahibi | Migration | Claude | Yazma testi yok | Test + kural |
-| S-14 | Doğrulanmamış iddialar: B5, B6, C3, D2, D3, D4 | D | Bilinmiyor | — | Claude | İkinci ajan / test yok | Her biri doğrulandı ya da yanlış pozitif diye kaydedildi |
+| S-14 | B5, B6, C3, D2, D3, D4: 15.12'de ikinci okumayla doğrulandı (yürütülmedi). B6 bilinçli tasarım görünüyor (kısıtlı abonelikte mevcut ilanın düzenlenmesi serbest) — sahip kararı. C3 → S-19 | D | Saklama süresi yok; eşleşme hataları okunmuyor; temizlik rotası hata olsa da başarılı dönüyor; plan ön denetimi hata olursa atlanıyor | — | Claude, Sahip (B6) | Kod okuması | Her biri için test ya da kabul kararı |
 | S-15 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | O | Satışta güven | FINAL aşaması; ücret kararı | Sahip | — | Denetim raporu ya da "yapılmadı" beyanı devir dosyasında |
 | S-16 | Geri yükleme provası bayrağı, eski R2 geri yükleme anahtarı, kısmen görünen S3/R2 anahtar rotasyonu | O | Eski anahtar geçerli kalabilir | GitHub / Cloudflare paneli | Sahip | Panel | Sahip teyidi |
 
@@ -43,6 +45,9 @@
 | T-4 | Viresta hakkı `full` → `restricted` (13.12 → 15.12) nedeni bilinmiyor | D | Demo ofisi kısıtlı | Salt okunur sorgu (sahip bir kez reddetti) | Sahip | 02b çıktıları | Neden belgelendi |
 | T-5 | Örnek ortam dosyasında dört ortam değişkeni eksik (sabah özeti, medya temizliği, e-posta servisi tabanı, harita atfı); adlar için kod taraması raporuna bakılır | D | Kurulum hatası | — | Claude | doc-updater taraması | Dosya güncellendi |
 | T-6 | UptimeRobot etkin mi | D | Kesinti fark edilmez | Sahip paneli | Sahip | — | Sahip teyidi |
+| T-8 | Test borcu: ~45 dosyada kaynak metnini regex ile sınayan testler; 20 güvenlik ve 52 E2E dosyasında koşullu atlama (anahtar / veritabanı / pending migration yoksa sessizce atlanır); üye ekleme ve parola sıfırlama isteği için davranış testi yok | O | Yeşil sonuç gerçek davranışı göstermeyebilir | — | Claude | Ajan sayımı (üst sınır; yürütülmedi) | Kritik yollar için davranış testleri; atlanan test sayısı CI'da raporlanır |
+| T-9 | Kesinti izleme 30 dakikada bir tanımlı ama günde bir-iki kez koşuyor | O | Kesinti geç fark edilir | Harici izleme teyidi (T-6) | Sahip, Claude | İş akışı koşu geçmişi | Neden bulundu ya da harici izleme teyit edildi |
+| T-10 | Geliştirme bağımlılıklarında 8 açık (1 kritik, dolaylı); canlı bağımlılıklarda 0 | D | Yalnız geliştirme / CI ortamı | — | Claude | `npm audit` 15.12 | Güncelleme PR'ı + CI PASS |
 | T-7 | Performans önerileri ölçülmedi (yerel veri çok küçük) | D | — | Sentetik ölçek verisi | Claude | — | FINAL'de ölçüm |
 
 ## Ticari
@@ -60,4 +65,4 @@
 | D-2 | 12 teknik devir belgesi yazılmadı | Y (EXIT) | Satış / devir | D-1, B-3 | Claude | — | 12 belge + kanıt düzeyi |
 | D-3 | `GELISTIRME_GUNLUGU.md` "depo herkese açıktır" diyor (Ç-1); `KALAN_ISLER.md` 24.11'de kalmış (Ç-2) | D | Yanıltıcı | Sahip kararı (güncelle / arşivle) | Sahip, Claude | Dosya başlıkları | Güncellendi ya da DEPRECATED işaretlendi |
 | D-4 | Deponun ~11–12.12'ye kadar herkese açık olduğu devir dosyasına yazılmadı | D | Alıcıya şeffaflık | — | Claude | Önceki API sorgusu | Not eklendi |
-| D-5 | PR #53 açıklamasına son test kanıtları ve "hangi tarayıcı / cihaz projesi" bilgisi | D | PR kaydı | PR #53 CI | Claude | CI günlükleri | Açıklama güncellendi |
+| D-5 | PR #53 açıklamasına test kanıtları — **KAPANDI 15.12.2026** (açıklama güncellendi; PR birleşti) | D | — | — | Claude | PR açıklaması | Sağlandı |

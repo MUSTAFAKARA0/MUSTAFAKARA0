@@ -7,8 +7,12 @@
 ## 15.12.2026
 | Saat (UTC) | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|---|
-| 19:38 | PR #54 `02d1866` (açık) | Yönetici → yönetici hesap devralma düzeltmesi: hedef yönetici / sahipse yalnız AAL2 sahip; rol geçmişi kuralı; MFA sıfırlamada şifre de yenilenir; migration yok | Yerel: birim 1717 PASS, güvenlik 8 PASS, E2E 8/8 PASS; MR-E01 düzeltmesiz FAIL. Bağımsız inceleme 0 kritik / 0 yüksek (kod okuması; yerel veritabanı doğrulaması yok). CI koşuyor | IN PROGRESS |
-| 19:30 | PR #53 `1eb279a` (açık) | P4-2: istek zaman aşımı `AbortController` ile (eski tarayıcı uyumu) | Yerel birim 1714 PASS, sunum E2E 12/12 iki tur; CI koşuyor | IN PROGRESS |
+| 22:13 | PR #53 → `d629b9b` | P4-2 Akıllı Sunum ziyaretçi sayfası birleşti (güncel ana dalla birleştirilmiş `799b420` üzerinden) | Birleştirme öncesi CI 6/6 PASS: birim 1732, güvenlik + RLS 443, E2E 238 + 118 (5 SKIPPED); birleşen ağaç sınanan ağaçla aynı; Vercel READY; son 1 saatte çalışma zamanı hatası yok. Birleştirme sonrası CI 6/6 PASS (22:51) | VERIFIED |
+| 20:28 | yerel ortam / izleme | Yerel test yığını yeniden açıldı; kesinti izleme iş akışı elle koşturuldu | İzleme koşusu PASS | VERIFIED |
+| 20:25 | yedek | Zamanlanmış yedek koştu | Koşu PASS (bütünlük ayrıca doğrulanmadı) | VERIFIED |
+| 20:18 | PR #54 → `086fdcc` | Yönetici → yönetici hesap devralma düzeltmesi birleşti; migration yok | Birleştirme öncesi CI 6/6 PASS (birim 1717, güvenlik + RLS 443, E2E 228 + 118); birleştirme sonrası CI 6/6 PASS; Vercel READY; çalışma zamanı hatası yok. Canlıda yazma testi NOT RUN | VERIFIED |
+| 19:38 | PR #54 `02d1866` | Yönetici → yönetici hesap devralma düzeltmesi PR olarak açıldı: hedef yönetici / sahipse yalnız AAL2 sahip; rol geçmişi kuralı; MFA sıfırlamada şifre de yenilenir; migration yok | Yerel: birim 1717 PASS, güvenlik 8 PASS, E2E 8/8 PASS; MR-E01 düzeltmesiz FAIL. Bağımsız inceleme 0 kritik / 0 yüksek (kod okuması; yerel veritabanı doğrulaması yok) | VERIFIED (20:18'de birleşti) |
+| 19:30 | PR #53 `1eb279a` | P4-2: istek zaman aşımı `AbortController` ile (eski tarayıcı uyumu) | CI 6/6 PASS (birim 1714; RLS 438; E2E 230 + 118); sunum testleri masaüstü + telefon projelerinde koştu; eski tarayıcıda NOT RUN | VERIFIED (22:13'te birleşti) |
 | ~18:40 | PR #53 `bdf5a34` | P4-2: çift gönderim kilidi, başarı iletisine odak, `/api/sunum` kiracı denetimi kapalı-varsayılan | CI 6/6 PASS (birim 1714; RLS 438; E2E 230 + 118; eski şema 31); yerel tam E2E 348 PASS / 5 SKIPPED | VERIFIED |
 | ~18:00 | PR #53 `5abdec2` | P4-2: randevu isteği sürerken pencere kapanmaz (telefonda çift dokunma hatası; CI yakaladı) | CI 6/6 PASS | VERIFIED |
 | akşam | Vercel | Sahip, ziyaretçi sunum sayımı için gereken gizli ortam değişkenini ekledi (gizli olarak işaretli, yalnız production ortamında); bir sonraki yayında devreye girer | Tanım ve ortam API ile görüldü; değer görünmez | VERIFIED |

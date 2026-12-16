@@ -5,7 +5,7 @@
 > Bu belgeye sır, anahtar değeri, müşteri verisi yazılmaz.
 
 ## 13. Son güncelleme
-15.12.2026 19:45 UTC (22:45 TSİ) · ana dal `d3c0e45` · hazırlayan: Claude oturumu (GitHub API, yerel depo, canlıda salt okunur sorgular).
+15.12.2026 22:55 UTC (16.12 01:55 TSİ) · ana dal `d629b9b` · hazırlayan: Claude oturumu (GitHub API, Vercel API, yerel depo, canlıda salt okunur sorgular).
 
 ## 1. Projenin kısa tanımı
 | Madde | Durum |
@@ -38,8 +38,8 @@
 ## 4. Devam eden işler
 | Madde | Durum |
 |---|---|
-| P4-2 ziyaretçi sayfası — PR #53 | IN PROGRESS (CI koşuyor) |
-| Yönetici → yönetici hesap devralma düzeltmesi — PR #54 | IN PROGRESS (CI koşuyor) |
+| P4-2 ziyaretçi sayfası — PR #53 birleşti (`d629b9b`, 15.12 22:13 UTC); birleştirme sonrası CI 6/6 PASS (22:51 UTC) | VERIFIED 15.12 |
+| Yönetici → yönetici hesap devralma düzeltmesi — PR #54 birleşti (`086fdcc`, 15.12 20:18 UTC); birleştirme sonrası CI 6/6 PASS | VERIFIED 15.12 |
 | CI kısa yolu (tasarruf 2/2): yarış durumu açık; yeniden tasarım aşamasında, yerel dal `claude/karays-ci-shortpath`, PR yok | IN PROGRESS |
 | Teknik devir dosyası (12 belge) | IN PROGRESS (envanter ve kanıt toplandı; belgeler yazılmadı) |
 | P5 Talep Radar mimari taslağı, P6 ödeme sağlayıcı ön araştırması | IN PROGRESS (yalnız tasarım; kodlama yasak) |
@@ -48,8 +48,8 @@
 ## 5. Açık PR'lar
 | PR | Dal · commit | Durum |
 |---|---|---|
-| #53 P4-2 Akıllı Sunum | `claude/karays-p4-2-presentation-ui` · `1eb279a` | IN PROGRESS — 19:44 UTC: changes, quality, legacy-schema PASS; database 1/2 ve 2/2 koşuyor. Önceki commit `bdf5a34` 6/6 PASS. Birleştirme sahip onayına bağlı |
-| #54 hesap devralma düzeltmesi | `claude/karays-member-reset-guard` · `02d1866` | IN PROGRESS — changes, quality PASS; legacy-schema PASS (19:48 UTC); database 1/2 ve 2/2 koşuyor. Bağımsız v3 inceleme (kod okuması): 0 kritik / 0 yüksek / 1 orta / 3 düşük. **İnceleme yerel veritabanı doğrulaması içermez**: ajan veritabanına bağlanamadı; S2–S5 senaryoları yalnız migration metnine dayanır, canlı / yerel katalog sorgulanmadı. Migration yok |
+| #53 P4-2 Akıllı Sunum | birleşti → `d629b9b` | VERIFIED 15.12 — birleştirme öncesi CI (`799b420`, güncel ana dalla) 6/6 PASS; Vercel production READY; son 1 saatte çalışma zamanı hatası yok. Birleştirme sonrası CI 6/6 PASS |
+| #54 hesap devralma düzeltmesi | birleşti → `086fdcc` | VERIFIED 15.12 — birleştirme öncesi ve sonrası CI 6/6 PASS; Vercel READY. Bağımsız inceleme (kod okuması): 0 kritik / 0 yüksek / 1 orta / 3 düşük; ilk inceleme veritabanına bağlanamadı, eksik katalog doğrulaması sonradan YEREL veritabanında yapıldı (canlıda yinelenmedi). Migration yok |
 | #1 BREAKLINE (Godot oyunu) | `claude/breakline-android-game-5d5qgz` | UNVERIFIED — KARAYS ile ilgisi yok; kapsam dışı, dokunulmadı |
 
 ## 6. Güvenlik durumu (ayrıntı: OPEN_ISSUES.md)
@@ -57,22 +57,24 @@
 |---|---|
 | Canlıda RLS'si kapalı tablo 0; paket matrisi 48 satır; koruma tetikleyicisi 16 | VERIFIED 15.12 (02b) |
 | `enforce_subscription_policy=true`, `enforce_feature_matrix=true`, `enforce_subscription_limits=false`, `require_platform_admin_mfa=true` | VERIFIED 15.12 (canlı salt okunur) |
-| Yönetici → yönetici hesap devralma: düzeltme PR #54'te, canlıda henüz AÇIK | IN PROGRESS |
+| Yönetici → yönetici hesap devralma: düzeltme canlı kodda (`086fdcc` yayında) | VERIFIED 15.12 (yayın + CI). Canlıda reddin gerçekleştiği yazma testiyle sınanmadı: NOT RUN (sentetik ofisle tek test, sahip onayı ister) |
 | Yönetici, başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | VERIFIED (yerelde yürütüldü) — AÇIK, migration ister |
 | Eski erişim jetonu süresi dolana kadar API'de çalışıyor | VERIFIED (yerel) — kabul edilmiş sınır; canlı jeton süresi UNVERIFIED |
 | Canlıda fazla tablo yetkileri (anon INSERT `platform_leads`; authenticated TRUNCATE) | VERIFIED 15.12 — düşük |
 | Bulgu doğrulama tablosu: 4 yürütülerek doğrulandı, 4 kısmen, 6 doğrulanmadı, 5 yanlış pozitif / düzeltilmiş | VERIFIED (tablo `bulgu-dogrulama-tablosu.md`) |
+| Üye eklerken dönen sonuç, girilen e-postanın platformda kayıtlı olup olmadığını ekip yöneticisine ele veriyor | VERIFIED 15.12 (iki ajan, kod okuması; yürütülmedi) — AÇIK |
+| Yerel katalogda ziyaretçi rolünün `platform_leads` üzerinde yazma / silme / boşaltma ve `platform_settings` üzerinde güncelleme yetkisi; üye rolünün 18 tabloda boşaltma yetkisi (RLS satır yazımını engelliyor) | VERIFIED 15.12 (yerel katalog); canlıda tam liste UNVERIFIED |
 | Bağımsız (üçüncü taraf) güvenlik denetimi | UNVERIFIED — yapılmadı; ajan incelemeleri bağımsız denetim değildir |
 
 ## 7. Test ve CI durumu
 | Madde | Durum |
 |---|---|
-| Ana dal `d3c0e45` birleştirme sonrası CI: tüm zorunlu kontroller PASS | VERIFIED 15.12 |
-| Son tam CI sayıları (PR #53 `bdf5a34`): birim 1714 PASS; güvenlik + RLS 438 PASS; E2E 230 + 118 PASS (4 + 1 SKIPPED); eski şema 31 PASS | VERIFIED 15.12 |
-| PR #54 yerel: birim 1717 PASS; üyelik güvenlik testleri 8 PASS; E2E `member-reset` 8/8 PASS. Tam RLS ve tam E2E yerelde NOT RUN (CI'da koşuyor) | VERIFIED 15.12 |
+| Ana dal birleştirme sonrası CI: `086fdcc` 6/6 PASS; `d629b9b` 6/6 PASS (ağaç, PR'da sınanan `799b420` ağacıyla birebir aynı) | VERIFIED 15.12 |
+| Son tam CI sayıları (PR #53 `799b420`, iki PR birleşik): birim 1732 PASS / 0 FAIL / 0 SKIPPED; güvenlik + RLS 443 PASS; E2E 238 + 118 PASS (4 + 1 SKIPPED); eski şema PASS | VERIFIED 15.12 (CI günlükleri) |
+| PR #54 CI (`02d1866`): birim 1717; güvenlik + RLS 443; E2E 228 + 118 PASS; hesap sıfırlama E2E 8 ve güvenlik 5 testi CI'da koştu | VERIFIED 15.12 |
 | CI işleri: changes, quality, database (1/2), database (2/2), database-legacy-schema, ci-gate (zorunlu). Tam tur ortalama 72,7 faturalı dakika (10 koşu ölçümü) | VERIFIED 15.12 |
 | GitHub Actions: 15 $ harcama limiti; 15.12 akşamına dek yaklaşık 776 dk kullanıldı (sonraki koşular hariç) | UNVERIFIED (kısmi ölçüm; güncel toplam hesaplanmadı) |
-| Yerel yığın (Docker / Supabase): 15.12 19:43 UTC'de KAPALI (kapsayıcı yeniden başlamış) | VERIFIED |
+| Yerel yığın (Docker / Supabase): 19:43 UTC'de kapalıydı (kapsayıcı yeniden başlamış); 20:28 UTC'de yeniden açıldı | VERIFIED 15.12 |
 
 ## 8. Açık riskler
 | Risk | Durum |
@@ -82,6 +84,8 @@
 | Canlı geri yükleme provası en son 01.11 yedeğiyle doğrulandı; pending modül tabloları o yedekte yok | VERIFIED 15.12 (belge taraması) |
 | Geri yükleme provası bayrağının ve eski depolama (R2) geri yükleme anahtarının durumu okunamıyor (GitHub sır / değişken uçları kapalı) | BLOCKED (sahip paneli) |
 | Denetim kayıtları 730 günde temizleniyor (`media-cleanup` rotası); PR #54 kuralında geçmişi silinen üye "ayrıcalıklı" sayılır → 2 yıl sonra sıfırlamalar yalnız sahibe kalır | VERIFIED 15.12 (kod) — kullanılabilirlik riski |
+| Kesinti izleme iş akışı 30 dakikada bir tanımlı, ama kayıtlarda günde bir-iki koşu var; 14–15.12 koşuları harcama limiti nedeniyle başlamadı, 15.12 20:27 elle koşu PASS | VERIFIED 15.12 (koşu geçmişi); seyrek çalışmanın nedeni UNVERIFIED |
+| Geliştirme bağımlılıklarında 8 açık (1 kritik, dolaylı); canlı bağımlılıklarda 0 | VERIFIED 15.12 (`npm audit`) |
 | Viresta ofisinin hakkı 13.12'de `full`, 15.12'de `restricted` göründü; nedeni araştırılmadı | UNVERIFIED |
 | UptimeRobot'un etkin olduğu | UNVERIFIED (sahip teyidi bekleniyor) |
 | Ödeme sağlayıcı ücretleri: hiçbir Türk sağlayıcı rakamı resmî kaynaktan doğrulanmadı | UNVERIFIED |
@@ -90,7 +94,7 @@
 | Adım | Durum |
 |---|---|
 | P0–P3 | VERIFIED (tamam; P0–P2-B için bkz. bölüm 3 notu) |
-| P4 Akıllı Sunum: P4-1 canlıda; P4-2 PR #53 → birleştirme onayı → birleştirme sonrası CI + Vercel | IN PROGRESS |
+| P4 Akıllı Sunum: P4-1 canlıda; P4-2 birleşti ve yayında (`d629b9b`). Birleştirme sonrası CI PASS. Kapanış için kalan: sahibin panel kontrolü ve kapanış onayı | IN PROGRESS |
 | CI tasarrufu 2/2 → P4 kapanışından sonra, yarış kapanmadan olmaz | BLOCKED (tasarım) |
 | P5 Talep Radar → P4 kapanmadan kodlanmaz; teknik tasarım + sahip onayı gerekir | BLOCKED (sıra) |
 | P6 Ticari Hazırlık → P5 kapanmadan kodlanmaz; sağlayıcı araştırması ağ izni ister | BLOCKED (sıra + izin) |
@@ -125,8 +129,8 @@ Bkz. DECISIONS.md (tek kaynak).
 | 12 devir belgesi | IN PROGRESS (yazılmadı) |
 
 ## 14. Bir sonraki yapılacak işler
-1. PR #53 ve PR #54 CI sonuçları → sahibe ayrı ayrı birleştirme onayı sorusu.
-2. Birleşirse: birleştirme sonrası CI + Vercel doğrulaması; P4 kapanışı.
+1. P4 kapanışı: sahibin panel kontrolü ve kapanış onayı.
+2. Durum belgeleri için ayrı PR (sahip onayı) → ana dalda doğrulama → günlük salt okunur durum kontrolü görevi.
 3. YK-A / YK-B (yönetici → yönetici rol / üyelik) için migration tasarımı + test hazırlığı (sahip kararı gerekir).
 4. CI kısa yolu yeniden tasarımı: gönderim tarafında doğrulama + izole test + rapor (PR yok).
 5. Uygulama katmanı A1–A4 bulguları için eksik testler.
