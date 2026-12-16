@@ -1,5 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { clientIp } from '@/lib/client-ip';
 import { contactKeyOf, isAutomated, visitorKeyOf } from './core';
 
 /**
@@ -12,8 +13,8 @@ export const presentationSecretReady = (): boolean => secret().length >= 32;
 
 export async function requestVisitor(): Promise<{ visitor: string; userAgent: string; automated: boolean }> {
   const h = await headers();
-  // Vercel istemci IP'sini kendi başlığında verir (istemci değiştiremez); yoksa proxy zincirinin ilk adresi
-  const ip = h.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  // IP okuma önceliği tek yerde (Vercel başlığı önce): src/lib/client-ip.ts
+  const ip = clientIp(h);
   const userAgent = (h.get('user-agent') ?? '').slice(0, 400);
   return {
     visitor: visitorKeyOf(secret(), ip, userAgent),
