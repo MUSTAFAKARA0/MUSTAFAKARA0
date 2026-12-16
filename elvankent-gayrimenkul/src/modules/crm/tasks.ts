@@ -135,7 +135,17 @@ export interface TaskAccess {
 }
 
 /** Oturumdan görev aktörü: rol yetkileri, ofisin görünürlük ayarı ve paket durumu */
-export function taskActorFor(ctx: OrgContext, scope: AgentScope): TaskActor {
+/**
+ * Abonelik yazmaya açık mı (org_entitlement.can_write). crm_save_task ve yeniden açma, ilke açıkken kısıtlı abonelikte
+ * reddeder; düğmeler de buna göre gizlenir. Okunamazsa (fonksiyon yok / geçici hata) true: karar yine veritabanındadır.
+ */
+export async function orgCanWrite(ctx: OrgContext): Promise<boolean> {
+  const { data, error } = await ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id });
+  if (error) return true;
+  return data?.[0]?.can_write !== false;
+}
+
+export function taskActorFor(ctx: OrgContext, scope: AgentScope, canWrite = true): TaskActor {
   return {
     userId: ctx.user.id,
     role: ctx.role,
@@ -144,7 +154,7 @@ export function taskActorFor(ctx: OrgContext, scope: AgentScope): TaskActor {
     leadsCreate: ctx.can('leads.create'),
     leadsUpdate: ctx.can('leads.update'),
     packageReadable: ctx.hasFeature('crm.tasks'),
-    packageWritable: ctx.canUseFeature('crm.tasks'),
+    packageWritable: ctx.canUseFeature('crm.tasks') && canWrite,
   };
 }
 
@@ -152,9 +162,9 @@ export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
   const read = canReadTasks(ctx);
   if (!read)
     return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [], actor: taskActorFor(ctx, 'own') };
-  const [mode, members] = await Promise.all([getCrmMode(ctx), getMembers(ctx)]);
+  const [mode, members, canWrite] = await Promise.all([getCrmMode(ctx), getMembers(ctx), orgCanWrite(ctx)]);
   // assignOthers: mode.canAssign = sahip / yönetici (task-actions.ts isTaskManager ile aynı); görev başına karar actor ile
-  const actor = taskActorFor(ctx, mode.scope);
+  const actor = taskActorFor(ctx, mode.scope, canWrite);
   return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members, actor };
 }
 

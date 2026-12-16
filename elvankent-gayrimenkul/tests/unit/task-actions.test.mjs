@@ -233,3 +233,28 @@ describe('T-14 sorumlu alanı yalnız doğruyken "Görev size atanır"', () => {
     assert.equal(assigneeToSend({ kind: 'fixed', text: 'Ayşe' }, task(OTHER), OTHER, ME), undefined);
   });
 });
+
+describe('TK-09 bağlam → işlem yapan eşlemesi (abonelik kısıtı)', () => {
+  test('kısıtlı abonelikte (can_write = false) düzenle / üstlen / yeniden aç / yeni görev gizlenir; tamamla ve iptal açık kalır', async () => {
+    const { taskActorFor } = await import('../../src/modules/crm/tasks.ts');
+    const ctx = {
+      user: { id: 'u1' },
+      role: 'agent',
+      can: () => true,
+      hasFeature: () => true,
+      canUseFeature: () => true,
+    };
+    const open = taskActorFor(ctx, 'all', true);
+    const restricted = taskActorFor(ctx, 'all', false);
+    assert.equal(open.packageWritable, true);
+    assert.equal(restricted.packageWritable, false);
+    assert.equal(taskActorFor(ctx, 'all').packageWritable, true, 'varsayılan: yazılabilir (karar yine veritabanında)');
+    const { taskActions, canCreateTask } = await import('../../src/modules/crm/task-actions.ts');
+    const task = { assignedTo: null, createdBy: 'u2', status: 'open' };
+    const a = taskActions(restricted, task);
+    assert.deepEqual([a.edit, a.claim, a.complete, a.cancel], [false, false, true, true]);
+    assert.equal(taskActions(restricted, { ...task, status: 'done' }).reopen, false);
+    assert.equal(canCreateTask(restricted), false);
+    assert.equal(taskActions(open, task).claim, true);
+  });
+});

@@ -611,6 +611,7 @@
   "getTaskAccess",
   "getTaskEvents",
   "listTasks",
+  "orgCanWrite",
   "taskActorFor"
  ],
  "src/modules/crm/today.ts": [

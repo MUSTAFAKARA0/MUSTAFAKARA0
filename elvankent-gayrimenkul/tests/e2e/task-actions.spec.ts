@@ -86,7 +86,20 @@ test.beforeAll(async ({}, testInfo) => {
   await avoidIstanbulMidnight();
   S.today = ymd.format(new Date());
   const probe = await service!.from('tasks').select('id').limit(1);
-  S.available = !probe.error;
+  // Üstlenme kuralı (crm_save_task istisnası) task_scope migration'ındadır: yoksa bu dosya anlamsızdır
+  const scoped = await service!.rpc('crm_task_visible_for', {
+    p_org: '00000000-0000-0000-0000-000000000000',
+    p_assigned: null,
+    p_created: null,
+    p_customer: null,
+    p_uid: null,
+    p_all_orgs: [],
+    p_pool_orgs: [],
+  });
+  // Yalnız "fonksiyon yok" eksiklik sayılır (yetki hatası fonksiyonun var olduğunu gösterir)
+  const scopeMissing = scoped.error?.code === 'PGRST202';
+  if (process.env.CI && (probe.error || scopeMissing)) throw new Error("CI: görev tablosu ya da task_scope migration'ı yok");
+  S.available = !probe.error && !scopeMissing;
   if (!S.available) return;
   const ps = await service!.from('platform_settings').select('enforce_feature_matrix').eq('id', true).single();
   S.matrixBefore = ps.data?.enforce_feature_matrix;
