@@ -83,6 +83,11 @@ function assertOwnerRules(ctx: OrgContext, ...roles: OrgRole[]) {
   if (roles.includes('owner') && ctx.role !== 'owner') throw new ForbiddenError('Sahip (owner) rolüyle ilgili işlemleri yalnızca bir sahip yapabilir.');
 }
 
+/** Yönetici başka bir yöneticinin rolünü, durumunu ya da üyeliğini değiştiremez; bu yalnız sahibindir (veritabanı kuralı: organization_members_admin_guard). */
+function assertPeerAdminRules(ctx: OrgContext, targetRole: OrgRole) {
+  if (targetRole === 'admin' && ctx.role === 'admin') throw new ForbiddenError('Bir yöneticinin rolünü, durumunu ya da üyeliğini yalnız ofis sahibi değiştirebilir.');
+}
+
 const refresh = () => revalidatePath('/admin/kullanicilar');
 
 // -----------------------------------------------------------------------------
@@ -236,6 +241,7 @@ export async function updateMemberRole(userId: string, role: string): Promise<Ac
     assertNotSelf(ctx, userId);
     const member = await loadMember(ctx, userId);
     assertOwnerRules(ctx, member.role, next);
+    assertPeerAdminRules(ctx, member.role);
     if (member.role === next) return null;
     const { error } = await ctx.supabase.from('organization_members').update({ role: next }).eq('organization_id', ctx.org.id).eq('user_id', userId);
     assertNoDbError(error);
@@ -252,6 +258,7 @@ export async function setMemberStatus(userId: string, status: 'active' | 'disabl
       assertNotSelf(ctx, userId);
       const member = await loadMember(ctx, userId);
       assertOwnerRules(ctx, member.role);
+      assertPeerAdminRules(ctx, member.role);
       const { error } = await ctx.supabase.from('organization_members').update({ status: next }).eq('organization_id', ctx.org.id).eq('user_id', userId);
       assertNoDbError(error);
       refresh();
@@ -268,6 +275,7 @@ export async function removeMember(userId: string): Promise<ActionResult<null>> 
     assertNotSelf(ctx, userId);
     const member = await loadMember(ctx, userId);
     assertOwnerRules(ctx, member.role);
+    assertPeerAdminRules(ctx, member.role);
     const { error } = await ctx.supabase.from('organization_members').delete().eq('organization_id', ctx.org.id).eq('user_id', userId);
     assertNoDbError(error);
     refresh();

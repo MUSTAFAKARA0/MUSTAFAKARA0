@@ -66,7 +66,7 @@ export default async function UsersPage() {
             <tbody className="divide-y divide-border">
               {members.map((m) => {
                 const self = m.user_id === ctx.user.id;
-                const locked = self || (m.role === 'owner' && ctx.role !== 'owner');
+                const locked = self || (m.role === 'owner' && ctx.role !== 'owner') || (m.role === 'admin' && ctx.role === 'admin');
                 const name = m.full_name || m.email || 'Kullanıcı';
                 return (
                   <tr key={m.user_id} className={cn(m.status === 'disabled' && 'bg-surface-muted/40')}>

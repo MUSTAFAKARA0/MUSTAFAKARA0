@@ -258,11 +258,9 @@ test('MR-E02 yönetici → danışman korunur: geçici şifre ve doğrulama sıf
 test('MR-E03 yönetici, yönetici ve sahip satırlarında sıfırlama seçeneklerini görmez; danışman satırında görür', async ({ page }) => {
   await login(page, S.users.yonetici);
   await page.goto('/admin/kullanicilar');
-  await openMenu(page, S.users.yonetici2);
-  await expect(page.getByRole('menuitem', { name: 'Ekipten çıkar' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: RESET_MFA })).toHaveCount(0);
-  await expect(page.getByRole('menuitem', { name: RESET_PW })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  // G-3: başka bir yöneticinin satırı yöneticiye kilitlidir (rol, durum, çıkarma ve sıfırlama yalnız sahibindir): işlem düğmesi yok
+  await expect(page.getByRole('row').filter({ hasText: S.users.yonetici2.name })).toBeVisible();
+  await expect(page.getByRole('button', { name: `${S.users.yonetici2.name} için işlemler` })).toHaveCount(0);
   // Sahip satırı yöneticiye zaten kilitlidir (işlem düğmesi yok)
   await expect(page.getByRole('button', { name: `${S.users.sahip.name} için işlemler` })).toHaveCount(0);
   await openMenu(page, S.users.hedef2);
@@ -378,7 +376,7 @@ test('MR-E06 sınırlar: başka ofise de üye olan kullanıcı ve platform yöne
   }
 });
 
-test('MR-E07 DOLAYLI SALDIRI reddedilir: rolü düşürülmüş ya da çıkarılıp yeniden eklenmiş eski yönetici, yönetici tarafından sıfırlanamaz', async ({
+test('MR-E07 DOLAYLI SALDIRI reddedilir: yönetici başka yöneticiyi düşüremez / çıkaramaz; rolü düşmüş ya da yeniden eklenmiş eski yönetici de yönetici tarafından sıfırlanamaz', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -387,20 +385,20 @@ test('MR-E07 DOLAYLI SALDIRI reddedilir: rolü düşürülmüş ya da çıkarıl
   const c = S.users.yonetici4;
   const victim = await apiSession(b);
 
-  // 1. adım (saldırganın kendi oturumuyla, sunucu eylemi olmadan): B'nin rolünü danışmana düşür
+  // 1. adım (saldırganın kendi oturumuyla, sunucu eylemi olmadan): B'nin rolünü düşürme ve C'yi çıkarma denemesi.
+  // G-3 (organization_members_admin_guard): yönetici başka bir yöneticinin rolünü değiştiremez, onu çıkaramaz.
   const attacker = await apiSession(a);
   const demote = await attacker.client.from('organization_members').update({ role: 'agent' }).eq('organization_id', S.org!).eq('user_id', b.id).select('role');
-  // BİLİNEN SINIR: veritabanı kuralı bugün bunu kabul eder (yalnız sahip satırları korunur). Engellenmiş sayılmaz.
-  expect(demote.error, 'bilinen sınır: yönetici, başka bir yöneticinin rolünü düşürebiliyor').toBeNull();
-  expect(psql(`select role from public.organization_members where organization_id = '${S.org}' and user_id = '${b.id}'`)).toBe('agent');
-  // C: çıkar ve danışman olarak yeniden ekle (createMember'ın mevcut hesap yolu ile aynı sonuç)
+  expect(demote.error?.message).toBe('admin_peer_forbidden');
   const remove = await attacker.client.from('organization_members').delete().eq('organization_id', S.org!).eq('user_id', c.id).select('user_id');
-  expect(remove.error).toBeNull();
-  const readd = await attacker.client
-    .from('organization_members')
-    .insert({ organization_id: S.org!, user_id: c.id, role: 'agent', status: 'active' })
-    .select('user_id');
-  expect(readd.error).toBeNull();
+  expect(remove.error?.message).toBe('admin_peer_forbidden');
+  expect(psql(`select string_agg(role::text, ',') from public.organization_members where organization_id = '${S.org}' and user_id in ('${b.id}', '${c.id}')`)).toBe('admin,admin');
+
+  // Derinlemesine savunma: rol başka bir yolla (sahip kararı, sistem işlemi) düşmüş ya da üyelik yeniden kurulmuş olsa bile
+  // eski yönetici, yönetici tarafından sıfırlanamaz (rol geçmişi kuralı).
+  psql(`update public.organization_members set role = 'agent' where organization_id = '${S.org}' and user_id = '${b.id}'`);
+  psql(`delete from public.organization_members where organization_id = '${S.org}' and user_id = '${c.id}'`);
+  psql(`insert into public.organization_members (organization_id, user_id, role, status) values ('${S.org}', '${c.id}', 'agent', 'active')`);
 
   // 2. adım: "danışman" görünen eski yöneticileri sıfırlamayı dene
   await login(page, a);
