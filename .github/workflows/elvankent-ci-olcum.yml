@@ -1,0 +1,50 @@
+name: elvankent-ci-olcum
+
+# ÖLÇÜM (prototip) — zorunlu denetim DEĞİLDİR; ci-gate'e bağlı değildir, hiçbir testi çalıştırmaz ve hiçbir kapıyı etkilemez.
+# Soru: yerel Supabase imajlarını (public.ecr.aws) GitHub önbelleğinde saklamak, her koşuda yeniden çekmeye göre
+# gerçekten kazanç sağlıyor mu? Karar bu ölçümden sonra verilir; kalıcı çözüm bu dosyada DEĞİLDİR.
+# Yalnız bu dosya ya da ölçüm betiği değiştiğinde (PR) ve elle (workflow_dispatch) koşar.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/elvankent-ci-olcum.yml
+      - elvankent-gayrimenkul/scripts/ci-imaj-onbellek-olcum.sh
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: elvankent-ci-olcum-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. iş: önbelleği doldurur (isabet yoksa çeker, kaydeder). 2. iş: taze bir koşucuda önbellekten yükler.
+  olcum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      max-parallel: 1
+      matrix:
+        tur: [1, 2]
+    name: imaj önbelleği ölçümü (tur ${{ matrix.tur }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: elvankent-gayrimenkul/scripts
+          persist-credentials: false
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+        with:
+          version: 2.121.0 # elvankent-ci.yml ile aynı sabit sürüm
+      - name: İmaj önbelleği
+        id: cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: /tmp/supabase-imajlar
+          # Koşu numarası anahtarda: her ölçüm kendi önbelleğini üretir (tur 1 kaydeder, tur 2 okur)
+          key: supabase-imajlar-olcum-2.121.0-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Ölçüm
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          TUR: ${{ matrix.tur }}
+        run: bash elvankent-gayrimenkul/scripts/ci-imaj-onbellek-olcum.sh
