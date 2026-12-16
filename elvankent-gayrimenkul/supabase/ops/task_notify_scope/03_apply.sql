@@ -2,7 +2,8 @@
 -- Görev bildirimi ve sabah özeti: görev görünürlüğüyle aynı kural — 3/5 UYGULAMA: supabase/pending/20270322000001_task_notify_scope.sql (tek işlem)
 --
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı.
--- İki yardımcı fonksiyon eklenir, iki fonksiyon tanımı değişir; tablo, tetikleyici ve politika değişmez; uygulama anında
+-- Üç yardımcı fonksiyon eklenir, üç fonksiyon tanımı değişir (biri tetikleyici fonksiyonu; tetikleyicinin kendisi
+-- yeniden kurulmaz, tabloya kilit alınmaz); tablo ve politika değişmez; uygulama anında
 -- veri DEĞİŞMEZ (görünmeyen görevlerin bildirim satırları sonradan, her kullanıcının kendi eşitlemesinde silinir).
 --   psql: psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f 03_apply.sql
 -- =============================================================================
@@ -23,8 +24,8 @@ begin
   if not (to_regclass('public.tasks') is not null and to_regclass('public.notifications') is not null and to_regclass('public.digest_runs') is not null and to_regprocedure('public.crm_task_visible_for(uuid,uuid,uuid,uuid,uuid,uuid[],uuid[])') is not null and to_regprocedure('public.crm_all_org_ids()') is not null and to_regprocedure('public.crm_pool_org_ids()') is not null and to_regprocedure('public.crm_linked_customer_ids()') is not null) then
     raise exception 'DUR: ön koşul eksik — önce tasks_today, calendar_digest ve task_scope runbook''ları';
   end if;
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') not in ('debc0cfb496973b474616f2c3257f4ac', '0a5b363454464a082d04807d0bcea24d') or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') not in ('566878efd3f8c12941163b1056ef6482', 'f9224204208ad80b6161c6a942ece3b6') then
-    raise exception 'DUR: crm_sync_my_notifications / digest_compose gövdesi beklenen tanım değil';
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') not in ('debc0cfb496973b474616f2c3257f4ac', '0a5b363454464a082d04807d0bcea24d') or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') not in ('566878efd3f8c12941163b1056ef6482', 'f9224204208ad80b6161c6a942ece3b6') or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.tasks_after_write()')), 'yok') not in ('d0109a620156926cd6b9e18e73447857', 'e52872a932f6f307d72c89e68392e29f') then
+    raise exception 'DUR: crm_sync_my_notifications / digest_compose / tasks_after_write gövdesi beklenen tanım değil';
   end if;
 end
 $koruma$;
@@ -81,6 +82,56 @@ as $$
 $$;
 revoke all on function public.crm_visible_customer_ids(uuid[]) from public, anon;
 grant execute on function public.crm_visible_customer_ids(uuid[]) to authenticated;
+
+-- Görevin SORUMLUSU görevi görebilir mi (oturumsuz; sorumlu açık parametre). Atama bildirimi için tetikleyici çağırır.
+-- Sorumlu etkin üye olmalı ve rolü müşteri / talep okuyabilmeli; "tümünü gören" (sahip / yönetici / görünürlük "Tümü") ve
+-- havuz (görünürlük "Kendi + havuz") crm_all_org_ids / crm_pool_org_ids ile aynı ölçütle hesaplanır; müşteri koşulu
+-- digest_task_visible'dadır. Oturumun doğrulama düzeyine (AAL) bağlı değildir. NULL dönmez.
+create or replace function public.crm_task_visible_to_user(p_org uuid, p_customer uuid, p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select public.digest_task_visible(
+             p_org, p_customer, p_user,
+             m.role in ('owner', 'admin') or coalesce(s.agent_scope, 'own') = 'all',
+             coalesce(s.agent_scope, 'own') = 'own_pool')
+      from public.organization_members m
+      left join public.crm_settings s on s.organization_id = m.organization_id
+     where m.organization_id = p_org and m.user_id = p_user and m.status = 'active'
+       and exists (select 1 from public.role_permissions rp where rp.role = m.role and rp.permission = 'leads.read')
+  ), false);
+$$;
+revoke all on function public.crm_task_visible_to_user(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+
+-- Görev atandı bildirimi + silinen görevin bildirimleri (P2-C1); G-6: yalnız sorumlunun görebileceği görev için
+create or replace function public.tasks_after_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    delete from public.notifications n where n.entity_id = old.id and n.kind like 'task\_%';
+    return null;
+  end if;
+  if new.assigned_to is not null and new.status = 'open'
+     and new.assigned_to is distinct from (select auth.uid())
+     and (tg_op = 'INSERT' or new.assigned_to is distinct from old.assigned_to)
+     -- G-6: sorumlu görevi göremeyecekse (müşterisi başkasında) atama bildirimi üretilmez
+     and public.crm_task_visible_to_user(new.organization_id, new.customer_id, new.assigned_to) then
+    insert into public.notifications (organization_id, user_id, kind, entity_id, dedupe_key, actor_id)
+    values (new.organization_id, new.assigned_to, 'task_assigned', new.id, 'task_assigned:' || new.id || ':' || new.version, (select auth.uid()))
+    on conflict (user_id, dedupe_key) do nothing;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.tasks_after_write() from public, anon, authenticated;
 
 create or replace function public.crm_sync_my_notifications()
 returns integer
@@ -249,7 +300,7 @@ notify pgrst, 'reload schema';
 
 do $kontrol$
 begin
-  if not (to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)') is not null and (select prosecdef from pg_proc where oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')), 'yok') = 'e71c3c9975bc1245ed593f7b430eedd3' and not has_function_privilege('anon', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and not has_function_privilege('service_role', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and to_regprocedure('public.crm_visible_customer_ids(uuid[])') is not null and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_visible_customer_ids(uuid[])')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_visible_customer_ids(uuid[])')), 'yok') = '4fdbf659c76fad0def845d3c4c95cda3' and not has_function_privilege('anon', to_regprocedure('public.crm_visible_customer_ids(uuid[])'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.crm_visible_customer_ids(uuid[])'), 'execute') and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') = '0a5b363454464a082d04807d0bcea24d' and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_sync_my_notifications()')) and not has_function_privilege('anon', to_regprocedure('public.crm_sync_my_notifications()'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.crm_sync_my_notifications()'), 'execute') and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') = 'f9224204208ad80b6161c6a942ece3b6' and (select prosecdef from pg_proc where oid = to_regprocedure('public.digest_compose(bigint)')) and not has_function_privilege('anon', to_regprocedure('public.digest_compose(bigint)'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.digest_compose(bigint)'), 'execute') and has_function_privilege('service_role', to_regprocedure('public.digest_compose(bigint)'), 'execute')) then
+  if not (to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)') is not null and (select prosecdef from pg_proc where oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')), 'yok') = 'e71c3c9975bc1245ed593f7b430eedd3' and not has_function_privilege('anon', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and not has_function_privilege('service_role', to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)'), 'execute') and to_regprocedure('public.crm_visible_customer_ids(uuid[])') is not null and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_visible_customer_ids(uuid[])')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_visible_customer_ids(uuid[])')), 'yok') = '4fdbf659c76fad0def845d3c4c95cda3' and not has_function_privilege('anon', to_regprocedure('public.crm_visible_customer_ids(uuid[])'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.crm_visible_customer_ids(uuid[])'), 'execute') and to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)') is not null and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)')), 'yok') = '1b55d5825c0a0ff96d2963060e4771a9' and not has_function_privilege('anon', to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)'), 'execute') and not has_function_privilege('service_role', to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)'), 'execute') and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.tasks_after_write()')), 'yok') = 'e52872a932f6f307d72c89e68392e29f' and (select prosecdef from pg_proc where oid = to_regprocedure('public.tasks_after_write()')) and not has_function_privilege('anon', to_regprocedure('public.tasks_after_write()'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.tasks_after_write()'), 'execute') and (select count(*) from pg_trigger t where t.tgname = 'tasks_after_write' and not t.tgisinternal and t.tgrelid = to_regclass('public.tasks') and t.tgenabled = 'O') = 1 and (select proowner from pg_proc where oid = to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)')) = (select proowner from pg_proc where oid = to_regprocedure('public.tasks_after_write()')) and (select proowner from pg_proc where oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')) = (select proowner from pg_proc where oid = to_regprocedure('public.crm_task_visible_to_user(uuid,uuid,uuid)')) and (select proowner from pg_proc where oid = to_regprocedure('public.digest_task_visible(uuid,uuid,uuid,boolean,boolean)')) = (select proowner from pg_proc where oid = to_regprocedure('public.digest_compose(bigint)')) and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') = '0a5b363454464a082d04807d0bcea24d' and (select prosecdef from pg_proc where oid = to_regprocedure('public.crm_sync_my_notifications()')) and not has_function_privilege('anon', to_regprocedure('public.crm_sync_my_notifications()'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.crm_sync_my_notifications()'), 'execute') and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') = 'f9224204208ad80b6161c6a942ece3b6' and (select prosecdef from pg_proc where oid = to_regprocedure('public.digest_compose(bigint)')) and not has_function_privilege('anon', to_regprocedure('public.digest_compose(bigint)'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.digest_compose(bigint)'), 'execute') and has_function_privilege('service_role', to_regprocedure('public.digest_compose(bigint)'), 'execute')) then
     raise exception 'KONTROL: fonksiyonlar, gövde özetleri ya da yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end

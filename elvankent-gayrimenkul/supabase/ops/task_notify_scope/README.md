@@ -13,20 +13,23 @@ Müşterisi başka danışmana devredilen ama görevde sorumlu kalan danışman,
 - **Sabah özeti:** `digest_compose` üç görev sayısını alıcının görebildiği görevlerle sınırlar (`digest_task_visible`; alıcı
   açık parametredir, kimlik taklidi yoktur).
 
-**Değişmeyenler:** tablo, sütun, tetikleyici, politika, paket ve abonelik kuralları; görev atandığında üretilen bildirim;
-talep ve randevu sayıları; sahip / yönetici ve "Tümü" görünürlüğündeki danışman. Görev, müşteri ve talep verisi değişmez.
+- **Atama:** "size görev atandı" bildirimi (`tasks_after_write`) yalnız sorumlunun görebileceği görev için üretilir
+  (`crm_task_visible_to_user`; oturuma bağlı değildir). Görevi göremeyecek danışmana atamada bildirim satırı hiç oluşmaz.
 
-**Bilinen sınır:** görevi göremeyecek bir danışmana görev atandığında atama bildirimi satırı üretilir ve danışmanın bir sonraki
-eşitlemesine kadar durur (satırda yalnız görev kimliği vardır; başlık ve müşteri görünmez).
+**Değişmeyenler:** tablo, sütun, tetikleyici tanımı, politika, paket ve abonelik kuralları; talep ve randevu sayıları; sahip / yönetici ve "Tümü" görünürlüğündeki danışman. Görev, müşteri ve talep verisi değişmez.
+
+**Bilinen sınırlar:** (1) Görev önce atanıp müşteri SONRADAN danışmana verilirse atama bildirimi geriye dönük üretilmez
+(zamanlı bildirimler üretilir). (2) İki adımlı doğrulaması tamamlanmamış oturumda eski bildirim satırları, doğrulama
+tamamlanıp eşitleme çalışana kadar durur.
 
 | Adım | Dosya | Not |
 |---|---|---|
-| Ön kontrol | `01_preflight.sql` | Yalnız okur; 4. ve 5. satır canlıdaki tanımın P2-C1 / P2-C2 ile aynı olduğunu doğrular |
+| Ön kontrol | `01_preflight.sql` | Yalnız okur; 4., 5. ve 9. satır canlıdaki tanımın P2-C1 / P2-C2 ile aynı olduğunu doğrular |
 | Durum kaydı | `02_save_state.sql` | Yalnız okur |
-| Uygulama | `03_apply.sql` | Tek işlem (16,8 KB); iki yardımcı, iki fonksiyon |
+| Uygulama | `03_apply.sql` | Tek işlem (21,7 KB); üç yardımcı, üç fonksiyon |
 | Son kontrol | `04_postflight.sql` | 1. satır TAMAM |
 | Geri alma | `05_rollback.sql` | Önceki tanımlara birebir döner (G-6 yeniden oluşur); veri silmez |
 
 Sıra: `tasks_today`, `calendar_digest` ve `task_scope` uygulanmış olmalıdır.
 
-Testler: `tests/security/task-notify-scope.test.mjs` (TN-01…15).
+Testler: `tests/security/task-notify-scope.test.mjs` (TN-01…18).

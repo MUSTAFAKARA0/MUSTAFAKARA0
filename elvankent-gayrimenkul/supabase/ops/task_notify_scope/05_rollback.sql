@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Görev bildirimi ve sabah özeti: görev görünürlüğüyle aynı kural — 5/5 GERİ DÖNÜŞ (20270322000001_task_notify_scope.sql'i geri alır)
 --
--- crm_sync_my_notifications P2-C1 (20261229000001_tasks_today.sql), digest_compose P2-C2 (20270105000001_calendar_digest.sql)
+-- crm_sync_my_notifications ve tasks_after_write P2-C1 (20261229000001_tasks_today.sql), digest_compose P2-C2 (20270105000001_calendar_digest.sql)
 -- tanımına BİREBİR döner; G-6 YENİDEN oluşur (müşterisi devredilen eski sorumlu görev bildirimi ve sabah özeti sayısı alır).
 -- Hiçbir veri silinmez; daha önce silinmiş bildirim satırları geri gelmez (zamanlı olanlar eşitlemede yeniden üretilir).
 -- =============================================================================
@@ -138,12 +138,37 @@ $$;
 revoke all on function public.digest_compose(bigint) from public, anon, authenticated;
 grant execute on function public.digest_compose(bigint) to service_role;
 
+create or replace function public.tasks_after_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    delete from public.notifications n where n.entity_id = old.id and n.kind like 'task\_%';
+    return null;
+  end if;
+  if new.assigned_to is not null and new.status = 'open'
+     and new.assigned_to is distinct from (select auth.uid())
+     and (tg_op = 'INSERT' or new.assigned_to is distinct from old.assigned_to) then
+    insert into public.notifications (organization_id, user_id, kind, entity_id, dedupe_key, actor_id)
+    values (new.organization_id, new.assigned_to, 'task_assigned', new.id, 'task_assigned:' || new.id || ':' || new.version, (select auth.uid()))
+    on conflict (user_id, dedupe_key) do nothing;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.tasks_after_write() from public, anon, authenticated;
+
+drop function if exists public.crm_task_visible_to_user(uuid, uuid, uuid);
+
 drop function if exists public.digest_task_visible(uuid, uuid, uuid, boolean, boolean);
 drop function if exists public.crm_visible_customer_ids(uuid[]);
 
 do $kontrol$
 begin
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') <> 'debc0cfb496973b474616f2c3257f4ac' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') <> '566878efd3f8c12941163b1056ef6482' then
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_sync_my_notifications()')), 'yok') <> 'debc0cfb496973b474616f2c3257f4ac' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.digest_compose(bigint)')), 'yok') <> '566878efd3f8c12941163b1056ef6482' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.tasks_after_write()')), 'yok') <> 'd0109a620156926cd6b9e18e73447857' then
     raise exception 'KONTROL: geri dönüş sonrası gövde özetleri önceki tanımla aynı değil; işlem geri alınıyor';
   end if;
 end

@@ -11,17 +11,20 @@
 --              küme hâli; her panel açılışında çalıştığı için).
 --              Daha önce üretilmiş, görevi artık görünmeyen görev bildirimleri eşitlemede çağıranın kendi satırlarından
 --              silinir; okunmamış sayı da buna göre döner.
+--   Atama      "Size görev atandı" bildirimi (tasks_after_write) yalnız sorumlunun görebileceği görev için üretilir
+--              (crm_task_visible_to_user; sorumlu açık parametredir, oturuma bağlı değildir). Görevi göremeyecek
+--              danışmana atamada bildirim satırı hiç oluşmaz.
 --   Sabah özeti  Üç görev sayısı, alıcının görebildiği görevlerle sınırlanır: public.digest_task_visible (kimlik taklidi
 --              yok; alıcı açık parametredir). Kural crm_customer_visible ile aynıdır: "tümünü gören" (sahip / yönetici /
 --              görünürlük "Tümü") ya da müşterisiz görev ya da müşteri alıcıya atanmış / havuzda (havuz açıksa) / alıcının
 --              açık talebi ya da etkin randevusu var.
 --
--- Değişmeyenler: tablo, sütun, tetikleyici, politika, paket ve abonelik kuralları; görev atandığında üretilen bildirim
--- (tasks_after_write); talep / randevu sayıları; sahip / yönetici ve "Tümü" görünürlüğündeki danışman davranışı.
+-- Değişmeyenler: tablo, sütun, tetikleyici tanımı, politika, paket ve abonelik kuralları; talep / randevu sayıları; sahip / yönetici ve "Tümü" görünürlüğündeki danışman davranışı.
 -- Görev, müşteri ve talep verisi değişmez. Ön koşul: tasks_today, calendar_digest, task_scope.
 --
--- GERİ DÖNÜŞ: crm_sync_my_notifications P2-C1, digest_compose P2-C2 tanımına BİREBİR döndürülür
+-- GERİ DÖNÜŞ: crm_sync_my_notifications ve tasks_after_write P2-C1, digest_compose P2-C2 tanımına BİREBİR döndürülür
 -- (supabase/ops/task_notify_scope/05_rollback.sql); ardından:
+--   drop function if exists public.crm_task_visible_to_user(uuid, uuid, uuid);
 --   drop function if exists public.digest_task_visible(uuid, uuid, uuid, boolean, boolean);
 --   drop function if exists public.crm_visible_customer_ids(uuid[]);
 -- =============================================================================
@@ -77,6 +80,56 @@ as $$
 $$;
 revoke all on function public.crm_visible_customer_ids(uuid[]) from public, anon;
 grant execute on function public.crm_visible_customer_ids(uuid[]) to authenticated;
+
+-- Görevin SORUMLUSU görevi görebilir mi (oturumsuz; sorumlu açık parametre). Atama bildirimi için tetikleyici çağırır.
+-- Sorumlu etkin üye olmalı ve rolü müşteri / talep okuyabilmeli; "tümünü gören" (sahip / yönetici / görünürlük "Tümü") ve
+-- havuz (görünürlük "Kendi + havuz") crm_all_org_ids / crm_pool_org_ids ile aynı ölçütle hesaplanır; müşteri koşulu
+-- digest_task_visible'dadır. Oturumun doğrulama düzeyine (AAL) bağlı değildir. NULL dönmez.
+create or replace function public.crm_task_visible_to_user(p_org uuid, p_customer uuid, p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select public.digest_task_visible(
+             p_org, p_customer, p_user,
+             m.role in ('owner', 'admin') or coalesce(s.agent_scope, 'own') = 'all',
+             coalesce(s.agent_scope, 'own') = 'own_pool')
+      from public.organization_members m
+      left join public.crm_settings s on s.organization_id = m.organization_id
+     where m.organization_id = p_org and m.user_id = p_user and m.status = 'active'
+       and exists (select 1 from public.role_permissions rp where rp.role = m.role and rp.permission = 'leads.read')
+  ), false);
+$$;
+revoke all on function public.crm_task_visible_to_user(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+
+-- Görev atandı bildirimi + silinen görevin bildirimleri (P2-C1); G-6: yalnız sorumlunun görebileceği görev için
+create or replace function public.tasks_after_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    delete from public.notifications n where n.entity_id = old.id and n.kind like 'task\_%';
+    return null;
+  end if;
+  if new.assigned_to is not null and new.status = 'open'
+     and new.assigned_to is distinct from (select auth.uid())
+     and (tg_op = 'INSERT' or new.assigned_to is distinct from old.assigned_to)
+     -- G-6: sorumlu görevi göremeyecekse (müşterisi başkasında) atama bildirimi üretilmez
+     and public.crm_task_visible_to_user(new.organization_id, new.customer_id, new.assigned_to) then
+    insert into public.notifications (organization_id, user_id, kind, entity_id, dedupe_key, actor_id)
+    values (new.organization_id, new.assigned_to, 'task_assigned', new.id, 'task_assigned:' || new.id || ':' || new.version, (select auth.uid()))
+    on conflict (user_id, dedupe_key) do nothing;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.tasks_after_write() from public, anon, authenticated;
 
 create or replace function public.crm_sync_my_notifications()
 returns integer

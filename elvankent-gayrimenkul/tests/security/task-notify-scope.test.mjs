@@ -3,6 +3,8 @@
 // sayısı almaz. Her senaryoda "bildirim / özet sayısı = danışmanın RLS ile okuyabildiği görevler" eşitliği de sınanır.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { crmFixture } from '../support/crm-fixture.mjs';
 import { avoidIstanbulMidnight } from '../support/day-window.mjs';
 
@@ -13,6 +15,10 @@ let prev;
 let today;
 let yesterday;
 const HOUR = 3_600_000;
+const dbUrl = process.env.DB_URL;
+if (dbUrl && !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) throw new Error('DB_URL yerel değil');
+if (process.env.CI && !dbUrl) throw new Error('CI: DB_URL tanımlı değil (iki adımlı doğrulama senaryosu psql ile kurulur)');
+const psql = (sql) => execFileSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' }).trim();
 const S = {}; // kapsam → ofis
 // Sistem yoluyla atanan geciken + hatırlatmalı görev: atama (tasks_after_write) + iki zamanlı bildirim
 const FULL = ['task_assigned', 'task_overdue', 'task_reminder'];
@@ -127,11 +133,11 @@ describe('G-6 görev bildirimi: görünürlükle aynı kural', { concurrency: fa
       const o = S[scope];
       const c = await fx.customerFor(o.id, o.u.b.id);
       const id = await dueTask(o, { assignee: o.u.a, c });
-      // Atama anında tasks_after_write bir atama bildirimi üretti (görev satırı okunamasa da)
-      assert.deepEqual(kinds(await stored(o.u.a.id, id)), ['task_assigned']);
+      // Atama anında da bildirim üretilmez (TN-16); eşitleme de üretmez
+      assert.deepEqual(await stored(o.u.a.id, id), [], 'atama bildirimi üretilmedi');
       assert.equal(await canRead(o.u.a.client, id), false);
       await sync(o.u.a.client);
-      assert.deepEqual(await stored(o.u.a.id, id), [], 'zamanlı bildirim üretilmez; atama bildirimi de kalkar');
+      assert.deepEqual(await stored(o.u.a.id, id), [], 'eşitlemeden sonra da hiçbir görev bildirimi yok');
     });
 
     test(`TN-03 [${scope}] erişim geri gelince zamanlı bildirimler yeniden üretilir`, async (t) => {
@@ -240,6 +246,96 @@ describe('G-6 görev bildirimi: görünürlükle aynı kural', { concurrency: fa
     assert.ifError((await service.from('organizations').update({ status: 'active' }).eq('id', o.id)).error);
     await sync(o.u.a.client);
     assert.deepEqual(kinds(await mine(o.u.a.client, own)), FULL, 'ofis yeniden etkin: bildirimler yerinde');
+  });
+
+  test('TN-16 görevi göremeyecek danışmana atama: "size görev atandı" bildirimi HİÇ üretilmez (eşitleme beklenmeden)', async (t) => {
+    if (skip) return t.skip(skip);
+    for (const scope of ['own', 'own_pool']) {
+      const o = S[scope];
+      // (a) Sahip panel yoluyla (crm_save_task) B'nin müşterisine bağlı görevi A'ya atar
+      const c = await fx.customerFor(o.id, o.u.b.id);
+      const s1 = await fx.save(o.u.sahip.client, {
+        data: { organization_id: o.id, title: 'gizli-baslik', customer_id: c.id, lead_id: c.leadId, assigned_to: o.u.a.id },
+      });
+      assert.ifError(s1.error);
+      assert.equal(await canRead(o.u.a.client, s1.data.id), false, `${scope}: A görevi okuyamaz`);
+      assert.deepEqual(await stored(o.u.a.id, s1.data.id), [], `${scope}: panel yolu — bildirim satırı yok`);
+      assert.deepEqual(await mine(o.u.a.client, s1.data.id), [], `${scope}: A doğrudan API ile de satır okuyamaz`);
+      // (b) Sistem yolu (doğrudan ekleme)
+      const sys = await task(o, { assignee: o.u.a, c });
+      assert.deepEqual(await stored(o.u.a.id, sys), [], `${scope}: sistem yolu — bildirim satırı yok`);
+      // (c) Sorumlu değişikliği: görev C'den (müşterinin sahibi B değil) A'ya devredilir
+      const moved = await task(o, { assignee: o.u.b, c });
+      assert.deepEqual(kinds(await stored(o.u.b.id, moved)), ['task_assigned'], `${scope}: müşterinin sahibi B bildirimi alır`);
+      assert.ifError((await service.from('tasks').update({ assigned_to: o.u.a.id }).eq('id', moved)).error);
+      assert.deepEqual(await stored(o.u.a.id, moved), [], `${scope}: devirde de bildirim yok`);
+    }
+    // Havuzdaki (sorumlusuz) müşteri: havuz kapalı ofiste danışman göremez → bildirim yok
+    const pooled = await task(S.own, { assignee: S.own.u.a, c: await fx.customerFor(S.own.id, null) });
+    assert.deepEqual(await stored(S.own.u.a.id, pooled), []);
+  });
+
+  test('TN-17 görevi görebilen sorumlu atama bildirimini almaya devam eder (olumlu)', async (t) => {
+    if (skip) return t.skip(skip);
+    const got = async (uid, id, label) => assert.deepEqual(kinds(await stored(uid, id)), ['task_assigned'], label);
+    for (const scope of ['own', 'own_pool']) {
+      const o = S[scope];
+      await got(o.u.a.id, await task(o, { assignee: o.u.a }), `${scope}: müşterisiz`);
+      await got(o.u.a.id, await task(o, { assignee: o.u.a, c: await fx.customerFor(o.id, o.u.a.id) }), `${scope}: kendi müşterisi`);
+      const linked = await fx.customerFor(o.id, o.u.b.id);
+      assert.ifError((await service.from('leads').insert({ organization_id: o.id, customer_id: linked.id, assigned_to: o.u.a.id })).error);
+      await got(o.u.a.id, await task(o, { assignee: o.u.a, c: linked }), `${scope}: açık talebi üzerinden bağlı`);
+      // Sahip ve yönetici her görevi görür
+      const foreign = await fx.customerFor(o.id, o.u.b.id);
+      await got(o.u.yonetici.id, await task(o, { assignee: o.u.yonetici, c: foreign }), `${scope}: yönetici`);
+      // Panel yolu: sahip A'ya kendi müşterisine bağlı görev atar
+      const own = await fx.customerFor(o.id, o.u.a.id);
+      const s1 = await fx.save(o.u.sahip.client, {
+        data: { organization_id: o.id, title: 'x', customer_id: own.id, lead_id: own.leadId, assigned_to: o.u.a.id },
+      });
+      assert.ifError(s1.error);
+      await got(o.u.a.id, s1.data.id, `${scope}: panel yolu`);
+    }
+    await got(
+      S.own_pool.u.a.id,
+      await task(S.own_pool, { assignee: S.own_pool.u.a, c: await fx.customerFor(S.own_pool.id, null) }),
+      'havuz açık: havuzdaki müşteri',
+    );
+    await got(S.all.u.a.id, await task(S.all, { assignee: S.all.u.a, c: await fx.customerFor(S.all.id, S.all.u.b.id) }), '"Tümü" danışmanı');
+    // Kendine atama (panel yolu) eskisi gibi bildirim üretmez
+    const self = await fx.save(S.own.u.a.client, { data: { organization_id: S.own.id, title: 'kendime' } });
+    assert.ifError(self.error);
+    assert.deepEqual(await stored(S.own.u.a.id, self.data.id), []);
+  });
+
+  test('TN-18 iki adımlı doğrulaması tamamlanmamış oturum (AAL1): eşitleme hiçbir bildirimi silmez; atama bildirimi yine üretilir', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl) return t.skip('DB_URL tanımlı değil');
+    const o = await fx.makeOrg('n-aal1', { sahip: 'owner', a: 'agent', b: 'agent' }, 'own');
+    const own = await dueTask(o, { assignee: o.u.a, c: await fx.customerFor(o.id, o.u.a.id) });
+    const lostCustomer = await fx.customerFor(o.id, o.u.a.id);
+    const lost = await dueTask(o, { assignee: o.u.a, c: lostCustomer });
+    await sync(o.u.a.client);
+    assert.deepEqual(kinds(await stored(o.u.a.id, own)), FULL);
+    // Hesaba doğrulanmış bir doğrulayıcı eklenir; A'nın açık oturumu AAL1'de kalır (kod girilmemiş)
+    psql(
+      `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) values ('${randomUUID()}', '${o.u.a.id}', 'tn18', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP');`,
+    );
+    assert.equal((await o.u.a.client.from('tasks').select('id').eq('organization_id', o.id)).data.length, 0, 'AAL1 oturum görev okuyamaz (ön koşul)');
+    await fx.reassignCustomer(lostCustomer, o.u.b.id);
+    await sync(o.u.a.client);
+    assert.deepEqual(kinds(await stored(o.u.a.id, own)), FULL, 'geçerli bildirimler silinmez');
+    assert.deepEqual(kinds(await stored(o.u.a.id, lost)), FULL, 'görünürlük hesaplanamadığı için hiçbir şey silinmez');
+    // Atama bildirimi oturuma bağlı değildir: görebileceği göreve atanınca üretilir, göremeyeceğine üretilmez
+    const fresh = await task(o, { assignee: o.u.a });
+    assert.deepEqual(kinds(await stored(o.u.a.id, fresh)), ['task_assigned']);
+    const hidden = await task(o, { assignee: o.u.a, c: await fx.customerFor(o.id, o.u.b.id) });
+    assert.deepEqual(await stored(o.u.a.id, hidden), []);
+    // Doğrulayıcı kalkınca (oturum yeniden yetkili): yalnız artık görünmeyen görevin bildirimleri silinir
+    psql(`delete from auth.mfa_factors where user_id = '${o.u.a.id}';`);
+    await sync(o.u.a.client);
+    assert.deepEqual(kinds(await stored(o.u.a.id, own)), FULL);
+    assert.deepEqual(await stored(o.u.a.id, lost), []);
   });
 
   test('TN-08 başka ofis: eşitleme başka ofisin görevi için bildirim üretmez, başka ofisin bildirimini silmez', async (t) => {
