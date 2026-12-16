@@ -6,10 +6,11 @@ import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
 import { ActionError, assertNoDbError, ForbiddenError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
-import { logSecurityEvent } from '@/platform/audit';
+import { logSecurityEvent, logSecurityEventStrict } from '@/platform/audit';
 import { ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { memberInvitationsAvailable, sendMemberInvitation } from '@/modules/platform/invitations/member';
+import { memberPlanPrecheck, PLAN_PRECHECK_MESSAGE } from '@/modules/platform/plan-precheck';
 import {
   historyMarksPrivileged,
   MEMBER_ROLE_AUDIT_ACTIONS,
@@ -127,18 +128,12 @@ export async function createMember(raw: MemberInput): Promise<ActionResult<Creat
     assertOwnerRules(ctx, input.role);
     const service = requireService();
 
-    // Plan limiti (veritabanı da uygular; burada hesap boşuna oluşturulmasın diye önceden bakılır)
-    const { data: usage } = await ctx.supabase.rpc('org_usage', { p_org: ctx.org.id });
-    const u = usage as { limits?: { users?: number | null }; usage?: { users?: number } } | null;
-    if (u?.limits?.users && (u.usage?.users ?? 0) >= u.limits.users) {
-      throw new ActionError('Planınızın kullanıcı limitine ulaşıldı. Yeni kullanıcı için planınızı yükseltin veya pasif bir kullanıcıyı çıkarın.', 'plan_limit_users');
-    }
-
-    // P1-C: abonelik kısıtlıysa hesap boşuna açılmasın (veritabanı da reddeder; fonksiyon yoksa kontrol atlanır)
-    const { data: entitlement } = await ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id });
-    if (entitlement?.[0] && !entitlement[0].can_write) {
-      throw new ActionError('Aboneliğiniz kısıtlı modda: yeni kullanıcı eklenemez. Aboneliği yenileyince haklar hemen geri gelir.', 'subscription_restricted');
-    }
+    // Plan limiti ve abonelik kısıtı (veritabanı da uygular; burada hesap boşuna oluşturulmasın diye önceden bakılır).
+    // S-14: okunamazsa kontrol atlanmaz, işlem reddedilir (kurallar: src/modules/platform/plan-precheck.ts)
+    const usage = await ctx.supabase.rpc('org_usage', { p_org: ctx.org.id });
+    const entitlement = await ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id });
+    const denial = memberPlanPrecheck(usage, entitlement);
+    if (denial) throw new ActionError(PLAN_PRECHECK_MESSAGE[denial], denial);
 
     let userId: string;
     let existing = false;
@@ -344,6 +339,16 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ temporary
         : 'Bu kullanıcı başka bir ofiste de kayıtlı; şifresini yalnızca kendisi "Şifremi unuttum" ile yenileyebilir.',
     );
   }
+  // S-7: geri alınamaz adımdan ÖNCE girişim kaydı (sıkı yol). Yazılamazsa işlem yapılmaz: sıfırlama denetim izi olmadan tamamlanamaz.
+  const attempted = await logSecurityEventStrict({
+    orgId: ctx.org.id,
+    action: 'user.reset_attempt',
+    actorId: ctx.user.id,
+    targetType: 'user',
+    targetId: userId,
+    metadata: { kind, actor_role: roles.actorRole, target_role: roles.targetRole, target_was_privileged: targetWasPrivileged, actor_aal: roles.actorAal },
+  });
+  if (!attempted) throw new ActionError('Denetim kaydı yazılamadığı için işlem yapılmadı. Hiçbir değişiklik olmadı; lütfen tekrar deneyin.', 'audit_unavailable');
   const outcome = await performMemberReset(
     {
       listFactorIds: async (id) => {
@@ -357,7 +362,9 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ temporary
     },
     { kind, userId },
   );
-  await logSecurityEvent({
+  // Sonuç kaydı da sıkı yolla yazılır. İşlem yapılmış olduğundan (şifre değişti) hata döndürülmez — geçici şifre kaybolur ve
+  // kişi hesabına giremezdi; girişim kaydı zaten yazılıdır. Yazılamazsa sessiz kalınmaz (geçici şifre loglanmaz).
+  const recorded = await logSecurityEventStrict({
     orgId: ctx.org.id,
     action: memberResetAuditAction(outcome),
     actorId: ctx.user.id,
@@ -365,6 +372,7 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ temporary
     targetId: userId,
     metadata: memberResetAuditMetadata(outcome, roles),
   });
+  if (!recorded) console.error('[users] reset outcome audit failed', { kind, ok: outcome.ok });
   refresh();
   if (!outcome.ok || !outcome.temporaryPassword) throw new ActionError([outcome.error, outcome.recovery].filter(Boolean).join(' '));
   return { temporaryPassword: outcome.temporaryPassword };

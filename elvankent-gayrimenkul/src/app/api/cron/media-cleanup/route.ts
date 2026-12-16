@@ -4,6 +4,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
 import { serverEnv } from '@/lib/server-env';
 import { isMissingRpc } from '@/modules/media/finalize';
+import { cleanupFailures } from '@/modules/media/cleanup-status';
 import { mediaFolderOf, pathsOwnedByOrg, queueItemIsSafe, removeMediaFiles, removeMediaFolder } from '@/modules/media/server';
 import { MEDIA_BUCKETS } from '@/modules/media/variants';
 import { sweepStray, type StraySweepDeps } from '@/modules/media/stray-sweep';
@@ -39,19 +40,23 @@ const CLEANUP_QUEUE_DEADLINE_MS = 25_000;
  * BAŞARIYLA silinenler `media_queue_done` ile işaretlenir; kalanlar sonraki çalışmada yeniden denenir.
  * RPC yoksa (eski şema) atlanır.
  */
-async function drainFileQueue(service: DB, deadline: number): Promise<{ skipped?: boolean; claimed: number; removed: number; failed: number; unsafe: number; error?: string; timeBudgetHit?: boolean }> {
+async function drainFileQueue(
+  service: DB,
+  deadline: number,
+): Promise<{ skipped?: boolean; claimed: number; removed: number; failed: number; unsafe: number; doneFailed: number; error?: string; timeBudgetHit?: boolean }> {
   const seen = new Set<number>();
   let claimed = 0;
   let removed = 0;
   let failed = 0;
   let skipped = 0;
+  let doneFailed = 0;
   for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-    if (Date.now() >= deadline) return { claimed, removed, failed, unsafe: skipped, timeBudgetHit: true };
+    if (Date.now() >= deadline) return { claimed, removed, failed, unsafe: skipped, doneFailed, timeBudgetHit: true };
     const { data, error } = await service.rpc('media_queue_claim', { p_limit: CLAIM_BATCH });
     if (error) {
-      if (isMissingRpc(error, 'media_queue_claim')) return { skipped: true, claimed, removed, failed, unsafe: skipped };
+      if (isMissingRpc(error, 'media_queue_claim')) return { skipped: true, claimed, removed, failed, unsafe: skipped, doneFailed };
       console.error('[media-cleanup] queue claim failed', { code: error.code, message: error.message });
-      return { claimed, removed, failed, unsafe: skipped, error: 'queue_claim_failed' };
+      return { claimed, removed, failed, unsafe: skipped, doneFailed, error: 'queue_claim_failed' };
     }
     // Güvensiz öğeler silinmez ve done işaretlenmez (elle inceleme için kuyrukta kalır); seen kümesi döngüyü önler
     const items = (data ?? []).filter((item) => {
@@ -88,11 +93,15 @@ async function drainFileQueue(service: DB, deadline: number): Promise<{ skipped?
     }
     if (doneIds.length) {
       const { error: doneError } = await service.rpc('media_queue_done', { p_ids: doneIds });
-      if (doneError) console.error('[media-cleanup] queue done failed', { code: doneError.code, message: doneError.message });
+      // Dosyalar silindi ama kuyrukta işaretlenemedi: sonraki çalışmada yeniden denenir (zararsız) — yine de hata sayılır
+      if (doneError) {
+        doneFailed += doneIds.length;
+        console.error('[media-cleanup] queue done failed', { code: doneError.code, message: doneError.message });
+      }
     }
     if (data && data.length < CLAIM_BATCH) break;
   }
-  return { claimed, removed, failed, unsafe: skipped };
+  return { claimed, removed, failed, unsafe: skipped, doneFailed };
 }
 
 /**
@@ -117,7 +126,8 @@ function strayDeps(service: DB): StraySweepDeps {
  *     silinir (yetim dosya kalmaz).
  *  2. Silme kuyruğu boşaltılır; başıboş dosyalar (KI-38) silinir.
  *  3. 2 yıldan eski denetim kayıtları temizlenir.
- * Yalnızca `Authorization: Bearer CRON_SECRET` başlığıyla çalışır.
+ * Yalnızca `Authorization: Bearer CRON_SECRET` başlığıyla çalışır. Bir adım hata verirse diğerleri yine çalışır, yanıt
+ * 500 ve `failures` listesidir (S-14; değerlendirme: src/modules/media/cleanup-status.ts).
  */
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response('Unauthorized', { status: 401 });
@@ -130,6 +140,7 @@ export async function GET(request: Request) {
 
   let removed = 0;
   let deferred = 0;
+  let staleFailed = 0;
   let staleTimeBudgetHit = false;
   const orgs = new Set<string>();
   for (const media of stale ?? []) {
@@ -148,11 +159,15 @@ export async function GET(request: Request) {
     const files = folder ? await removeMediaFolder(service, folder) : await removeMediaFiles(service, media);
     if (!files.ok) {
       deferred += 1;
+      staleFailed += 1;
       continue;
     }
     const { error: deleteError } = await service.from('media_assets').delete().eq('id', media.id);
-    if (deleteError) deferred += 1;
-    else {
+    if (deleteError) {
+      deferred += 1;
+      staleFailed += 1;
+      console.error('[media-cleanup] stale row delete failed', { mediaId: media.id, code: deleteError.code });
+    } else {
       removed += 1;
       orgs.add(media.organization_id);
     }
@@ -161,15 +176,31 @@ export async function GET(request: Request) {
 
   const queue = await drainFileQueue(service, startedAt + CLEANUP_QUEUE_DEADLINE_MS);
   // Denetim kaydı temizliği süpürmeden önce: süpürme süreyi doldurursa bu adım kaybolmaz
-  const { data: purgedAudit } = await service.rpc('purge_old_audit_logs', { p_days: 730 });
+  const purged = await service.rpc('purge_old_audit_logs', { p_days: 730 });
+  if (purged.error) console.error('[media-cleanup] purge_old_audit_logs failed', purged.error.code);
   // P4: sunum olayları ve ziyaretçi özetleri 180 gün saklanır (takma adlı kişisel veri). Fonksiyon henüz kurulmadıysa atlanır.
   const presentations = await service.rpc('present_purge', { p_days: 180 });
-  if (presentations.error && !/PGRST202|42883|Could not find/.test(`${presentations.error.code} ${presentations.error.message}`)) {
-    console.error('[media-cleanup] present_purge failed', presentations.error.code);
-  }
+  const presentationsPurgeError = Boolean(presentations.error && !/PGRST202|42883|Could not find/.test(`${presentations.error.code} ${presentations.error.message}`));
+  if (presentationsPurgeError) console.error('[media-cleanup] present_purge failed', presentations.error?.code);
   const stray = await sweepStray(strayDeps(service));
 
   const timeBudgetHit = staleTimeBudgetHit || Boolean(queue.timeBudgetHit);
   if (timeBudgetHit) console.error('[media-cleanup] time budget hit; remaining work deferred to next run', { staleTimeBudgetHit, queue: Boolean(queue.timeBudgetHit) });
-  return Response.json({ ok: true, staleMediaRemoved: removed, deferred, timeBudgetHit, auditLogsPurged: purgedAudit ?? 0, presentationsPurged: presentations.error ? null : presentations.data, queue, stray });
+  // S-14: herhangi bir adım hata verdiyse çalışma başarısızdır (500) — cron izleme ekranında görünür; ayrıntı gövdede
+  const failures = cleanupFailures({ staleFailed, queue, auditPurgeError: Boolean(purged.error), presentationsPurgeError, stray });
+  if (failures.length) console.error('[media-cleanup] run finished with errors', { failures });
+  return Response.json(
+    {
+      ok: failures.length === 0,
+      failures,
+      staleMediaRemoved: removed,
+      deferred,
+      timeBudgetHit,
+      auditLogsPurged: purged.error ? null : (purged.data ?? 0),
+      presentationsPurged: presentations.error ? null : presentations.data,
+      queue,
+      stray,
+    },
+    { status: failures.length === 0 ? 200 : 500 },
+  );
 }

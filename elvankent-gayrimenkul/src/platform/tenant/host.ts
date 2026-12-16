@@ -213,3 +213,55 @@ export function defaultHostsFromSiteUrl(siteUrl: string | undefined): string[] {
     return [];
   }
 }
+
+/**
+ * S-9: üretim dağıtımı mı? (VERCEL_ENV=production ya da SITE_ENV=production). E-posta bağlantılarının kökünü
+ * belirlerken kullanılır; geliştirme / önizleme / test davranışı değişmez.
+ */
+export function isProductionDeployment(env: Record<string, string | undefined>): boolean {
+  return env.VERCEL_ENV === 'production' || (env.SITE_ENV ?? '').trim().toLowerCase() === 'production';
+}
+
+/** E-posta bağlantısı (şifre sıfırlama) kökü için Host kararı: hazır köken, kanonik adrese düşme ya da kiracı araması */
+export type EmailLinkHostDecision = { kind: 'origin'; origin: string } | { kind: 'fallback' } | { kind: 'lookup'; host: string };
+
+/**
+ * İstekteki Host başlığından e-posta bağlantısının kökünü seçer (saf; veritabanı araması çağırana bırakılır).
+ *  - Biçimsiz / boş Host → kanonik adres.
+ *  - Geliştirme / önizleme adresleri (localhost, IP, *.vercel.app): yalnız ÜRETİM DIŞINDA kullanılır. Üretimde bu adreslere
+ *    asla bağlantı üretilmez (KARAY_HOSTS içinde localhost olsa da) → kanonik adres.
+ *  - Ortamda tanımlı adresler (KARAY_HOSTS, PLATFORM_ROOT_DOMAIN ve www, NEXT_PUBLIC_SITE_URL ve www) → https ile.
+ *  - Diğer alan adları → yalnız veritabanında aktif kiracıya çözülürse (lookup).
+ */
+export function emailLinkHostDecision(
+  rawHost: string | null | undefined,
+  opts: { production: boolean; karay: KarayHostConfig; defaultHosts: string[] },
+): EmailLinkHostDecision {
+  const raw = (rawHost ?? '').trim().toLowerCase();
+  const host = normalizeHost(raw);
+  if (!host || !/^[a-z0-9.:[\]-]+$/.test(raw)) return { kind: 'fallback' };
+  if (isDevOrPreviewHost(host)) {
+    if (opts.production) return { kind: 'fallback' };
+    const local = host === 'localhost' || host.endsWith('.localhost') || IPV4.test(host) || host.startsWith('[');
+    return { kind: 'origin', origin: `${local ? 'http' : 'https'}://${raw}` };
+  }
+  if (hostSurface(host, opts.karay) !== 'tenant' || opts.defaultHosts.includes(host)) return { kind: 'origin', origin: `https://${host}` };
+  return { kind: 'lookup', host };
+}
+
+/**
+ * Kanonik adres (NEXT_PUBLIC_SITE_URL) üretimde e-posta bağlantısı kökü olabilir mi? Olamıyorsa nedeni (yapılandırma hatası;
+ * çağıran loglar). Geliştirmede denetlenmez.
+ */
+export function canonicalSiteUrlProblem(siteUrl: string, production: boolean): 'invalid' | 'insecure' | 'dev_or_preview' | null {
+  if (!production) return null;
+  let url: URL;
+  try {
+    url = new URL(siteUrl);
+  } catch {
+    return 'invalid';
+  }
+  if (isDevOrPreviewHost(normalizeHost(url.host))) return 'dev_or_preview';
+  if (url.protocol !== 'https:') return 'insecure';
+  return null;
+}

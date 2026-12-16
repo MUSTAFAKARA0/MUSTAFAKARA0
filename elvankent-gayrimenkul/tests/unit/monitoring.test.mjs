@@ -179,9 +179,10 @@ describe('MN-04 kaynak: sunucu ve tarayıcı raporları başlık/çerez/gövde t
   });
   test('tarayıcı uç noktası: çapraz site reddi, boyut sınırı, şema doğrulama, hız sınırı', () => {
     const code = read('src/app/api/monitoring/client-error/route.ts');
-    assert.match(code, /sec-fetch-site'\) === 'cross-site'\) return new Response\(null, \{ status: 403 \}\)/);
-    assert.match(code, /raw\.length > 8000\) return new Response\(null, \{ status: 413 \}\)/);
-    assert.match(code, /schema\.safeParse/);
+    // S-11: kurallar src/modules/monitoring/client-error-guard.ts içinde (davranış testi: client-error-guard.test.mjs)
+    assert.match(code, /if \(!clientErrorOriginAllowed\(request\.headers\)\) return new Response\(null, \{ status: 403 \}\)/);
+    assert.match(code, /if \(raw === null\) return new Response\(null, \{ status: 413 \}\)/);
+    assert.match(code, /clientErrorSchema\.safeParse/);
     assert.match(code, /limited\(ipHash\)\) return new Response\(null, \{ status: 429 \}\)/);
   });
   test('tarayıcı raporu yalnız pathname gönderir (sorgu parametresi yok)', () => {
