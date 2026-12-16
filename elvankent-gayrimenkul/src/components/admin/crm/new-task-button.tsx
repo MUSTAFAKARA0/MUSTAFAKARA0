@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TaskEditor, type TaskLinkPreset } from '@/components/admin/crm/task-editor';
 import type { TaskListPermissions } from '@/components/admin/crm/task-list';
+import { canCreateTask } from '@/modules/crm/task-actions';
 
 /** "Yeni görev" düğmesi + düzenleyici (müşteri / talep / ilan sayfasında bağlantı hazır gelir) */
 export function NewTaskButton({
@@ -22,7 +23,8 @@ export function NewTaskButton({
 }) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
-  if (!perms.write) return null;
+  // Veritabanı kuralı (leads.create + yazılabilir paket) VE sayfa düzeyi üst sınır
+  if (!perms.write || !canCreateTask(perms.actor)) return null;
   return (
     <>
       <Button
@@ -45,7 +47,7 @@ export function NewTaskButton({
           version={null}
           preset={preset}
           members={perms.members}
-          assignOthers={perms.assignOthers}
+          actor={perms.actor}
           currentUserId={perms.currentUserId}
         />
       )}

@@ -121,6 +121,8 @@ export interface CalendarEvent {
   state: 'overdue' | 'upcoming' | 'done' | 'cancelled';
   assignedTo: string | null;
   assigneeName: string | null;
+  /** Görev: oluşturan (işlem kararı için; randevuda null) */
+  createdBy: string | null;
   customerId: string | null;
   customerName: string | null;
   leadId: string | null;

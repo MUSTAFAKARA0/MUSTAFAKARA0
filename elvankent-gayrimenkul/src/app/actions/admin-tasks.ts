@@ -96,6 +96,28 @@ export async function setTaskStatus(
   );
 }
 
+/**
+ * T-13 · Sorumlusuz görevi üstlen: yalnız sorumlu alanı (kendisi) gönderilir; içerik alanları dokunulmaz. Kural veritabanında
+ * (crm_save_task: görünürlük + yazılabilir paket + açık görev; danışman yalnız sorumlusuz görevi KENDİNE alabilir).
+ */
+export async function claimTask(id: string, version: number): Promise<ActionResult<{ version: number }>> {
+  return runAction(async () => {
+    const ctx = await requirePermission('leads.update');
+    if (!canWriteTasks(ctx)) requireFeatureKey(ctx, 'crm.tasks');
+    if (!isUuid(id)) throw new NotFoundError();
+    const { data, error } = await ctx.supabase.rpc('crm_save_task', {
+      p_id: id,
+      p_version: z.number().int().min(1).parse(version),
+      p_request: null,
+      p_data: { assigned_to: ctx.user.id } as never,
+    });
+    assertNoDbError(error);
+    const r = (data ?? {}) as { version?: number };
+    refresh([]);
+    return { version: Number(r.version ?? version + 1) };
+  }, 'Görev üstlenildi.');
+}
+
 export async function getTaskHistory(id: string): Promise<TaskEventView[]> {
   const ctx = await getOrgContext();
   if (!ctx || !canReadTasks(ctx) || !isUuid(id)) return [];

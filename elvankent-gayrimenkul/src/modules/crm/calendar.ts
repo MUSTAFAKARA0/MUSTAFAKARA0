@@ -58,7 +58,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
           let q = ctx.supabase
             .from('tasks')
             .select(
-              'id, title, due_at, all_day, status, priority, assigned_to, customer_id, lead_id, property_id, version, updated_at, customer:customers(full_name), property:properties(reference_no, title)',
+              'id, title, due_at, all_day, status, priority, assigned_to, created_by, customer_id, lead_id, property_id, version, updated_at, customer:customers(full_name), property:properties(reference_no, title)',
             )
             .eq('organization_id', ctx.org.id)
             .gte('due_at', range.startIso)
@@ -104,6 +104,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
       state: active ? (end < nowIso ? 'overdue' : 'upcoming') : a.status === 'completed' ? 'done' : 'cancelled',
       assignedTo: a.assigned_to,
       assigneeName: a.assigned_to ? (names.get(a.assigned_to) ?? 'Eski üye') : null,
+      createdBy: null,
       customerId: a.customer_id,
       customerName: c?.full_name ?? null,
       leadId: a.lead_id,
@@ -124,6 +125,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
     status: string;
     priority: string;
     assigned_to: string | null;
+    created_by: string | null;
     customer_id: string | null;
     lead_id: string | null;
     property_id: string | null;
@@ -147,6 +149,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
       state: t.status === 'done' ? 'done' : t.status === 'cancelled' ? 'cancelled' : end <= nowIso ? 'overdue' : 'upcoming',
       assignedTo: t.assigned_to,
       assigneeName: t.assigned_to ? (names.get(t.assigned_to) ?? 'Eski üye') : null,
+      createdBy: t.created_by,
       customerId: t.customer_id,
       customerName: c?.full_name ?? null,
       leadId: t.lead_id,

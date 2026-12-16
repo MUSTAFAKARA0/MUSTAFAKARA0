@@ -4,6 +4,8 @@ import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
 import { getMembers, type Member } from './admin-queries';
 import { addDays, dayStartIso, localDate, type TaskPriority, type TaskStatus } from './tasks-schema';
+import type { TaskActor } from './task-actions';
+import type { AgentScope } from './constants';
 
 /**
  * P2-C1 · Görev okuma. Görünürlük ve paket veritabanında (RLS: okunur paket kümesi + P2-A görünürlüğü) uygulanır; buradaki
@@ -128,13 +130,32 @@ export interface TaskAccess {
   /** Ofisin tüm görevlerini görür mü (sahip / yönetici ya da 'Tümü' görünürlüğü): sorumluya göre süzme */
   seesAll: boolean;
   members: Member[];
+  /** Görev başına işlem kararı için (task-actions.ts; veritabanı kuralının aynası) */
+  actor: TaskActor;
+}
+
+/** Oturumdan görev aktörü: rol yetkileri, ofisin görünürlük ayarı ve paket durumu */
+export function taskActorFor(ctx: OrgContext, scope: AgentScope): TaskActor {
+  return {
+    userId: ctx.user.id,
+    role: ctx.role,
+    scope,
+    leadsRead: ctx.can('leads.read'),
+    leadsCreate: ctx.can('leads.create'),
+    leadsUpdate: ctx.can('leads.update'),
+    packageReadable: ctx.hasFeature('crm.tasks'),
+    packageWritable: ctx.canUseFeature('crm.tasks'),
+  };
 }
 
 export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
   const read = canReadTasks(ctx);
-  if (!read) return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [] };
+  if (!read)
+    return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [], actor: taskActorFor(ctx, 'own') };
   const [mode, members] = await Promise.all([getCrmMode(ctx), getMembers(ctx)]);
-  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members };
+  // assignOthers: mode.canAssign = sahip / yönetici (task-actions.ts isTaskManager ile aynı); görev başına karar actor ile
+  const actor = taskActorFor(ctx, mode.scope);
+  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members, actor };
 }
 
 export interface TaskFilters {
