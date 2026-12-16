@@ -72,10 +72,13 @@ describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
     ['danger', 'bg', 'hata'],
     ['danger', 'surf', 'hata (kart)'],
     ['ink', 'danger-soft', 'hatalı alan metni'],
-    ['on-brand', 'brand-3', 'Vitrin: marka geçişinin çivit ucu (rakam bandı, yayın kartı, seçili tema/düğme)'],
-    ['ink', 'glow-1', 'Vitrin: kolaj zemini'],
-    ['ink-2', 'glow-1', 'Vitrin: kolaj notu'],
-    ['brand-ink', 'tint-violet', 'Vitrin: renkli simge kutusu'],
+    // Vitrin 2 (16.12.2026): renk lekeleri ve çivit geçişi kaldırıldı; düz alanlar
+    ['ink', 'bg-3', 'Vitrin 2: kolaj plakası, arka plaka'],
+    ['ink-2', 'bg-3', 'Vitrin 2: kolaj notu'],
+    ['ink-2', 'surf-2', 'Vitrin 2: pencere çubuğu, şekil altyazısı'],
+    ['ink-3', 'surf-2', 'Vitrin 2: şekil altyazısı'],
+    ['brand', 'surf', 'Vitrin 2: yayın kartı simgesi, hero etiketi'],
+    ['brand-ink', 'brand-soft', 'Vitrin 2: simge kutusu'],
   ];
   for (const [fg, bg, what] of PAIRS) {
     test(`${fg} / ${bg} (${what})`, () => {
