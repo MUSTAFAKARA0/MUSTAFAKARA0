@@ -2,7 +2,7 @@
 
 > Kapatılmamış sorunlar. Kapanan satır silinmez; "KAPANDI + tarih + kanıt" yazılıp CHANGELOG'a işlenir.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük). Sorumlu: Sahip = karar / panel işlemi; Claude = hazırlık, kod, test.
-> Son güncelleme: 15.12.2026 22:55 UTC.
+> Son güncelleme: 16.12.2026 05:15 UTC.
 
 ## Güvenlik
 | # | Sorun | Önc. | Etki | Bağımlılık | Sorumlu | Doğrulama yöntemi | Kapanış kriteri |
@@ -34,7 +34,9 @@
 | C-2 | GitHub Actions dakika bütçesi (15 $ limit; tur ≈ 72,7 dk) | O | Limit dolarsa CI durur | C-1; güvenli optimizasyonlar (≈ 6,3 dk/tur, PROJEKSİYON) | Claude, Sahip | `scratchpad/meas` ölçümleri | Aylık kullanım limitin altında ölçüldü |
 | C-3 | PO-7 zaman aşımı kök nedeni | D | Aralıklı test | — | Claude | — | Kök neden belgelendi |
 | C-4 | Saate bağımlı testlerin genel denetimi; KARAY-29 aralıklı düzen kayması | D | Aralıklı kırmızı | — | Claude | — | P2-F raporundaki durum yeniden doğrulandı (bu belge için UNVERIFIED) |
-| C-5 | Kalıcı otomasyon yok: CI bekçisi oturumla ölüyor | D | Sonuç geç fark edilir | Sahip onayı | Claude | — | İki salt okunur otomasyon onaylandı ve kuruldu ya da reddedildi |
+| C-5 | Sürekli çalışma: 16.12'de günlük salt okunur durum kontrolü kuruldu (depoya bağlı ayrı oturum, her sabah; ilk çalıştırma doğrulandı). Hâlâ yok: görev kuyruğu, sürekli worker, otomatik yeniden deneme; CI bekçileri oturumla ölüyor | D | Kontrol günde bir; kota doluysa çalışmaz ve bunu ancak ertesi gün bildirir | Sahip kararı (daha fazlası için) | Claude | Günlük rapor oturumu | Sahip mevcut düzeyi yeterli buldu ya da genişletme onaylandı |
+| C-6 | Ana dal birleştirme sonrası CI #443 (`fb86b22`) kırmızı: DC-02 "hareket 5 sn içinde durur" testi `kurumsal-zincir` ailesinde düştü (237 geçti, 1 düştü). PR #55 yalnız belge ekledi. Mekanizma ölçüldü (animasyon `load` olayından sonraki ilk çizimde başlar; eski testin payı 0,4 sn), tetikleyen duraksama yeniden üretilemedi (CPU 20 kat yavaşlatmada hata oluşmadı) | O | Ana dal kırmızı görünür; canlı etkilenmedi | PR #56 (yalnız test) CI + sahip onayı | Claude | CI #443 günlüğü; yerel ölçümler | PR #56 birleşti ve ana dalda DC-02 dahil 6/6 PASS |
+| C-7 | CI altyapısı: Docker imaj çekme sınırı (`toomanyrequests`) bir işi testler başlamadan düşürebiliyor (PR #56, ilk deneme, `database (2/2)`) | D | Fazladan CI süresi; yanlış kırmızı | — | Claude | Koşu 49721928176 günlüğü | Tekrarlarsa imaj önbelleği ya da kimlikli çekme değerlendirilir (sahip kararı) |
 
 ## Teknik
 | # | Sorun | Önc. | Etki | Bağımlılık | Sorumlu | Doğrulama yöntemi | Kapanış kriteri |
@@ -48,6 +50,8 @@
 | T-8 | Test borcu: ~45 dosyada kaynak metnini regex ile sınayan testler; 20 güvenlik ve 52 E2E dosyasında koşullu atlama (anahtar / veritabanı / pending migration yoksa sessizce atlanır); üye ekleme ve parola sıfırlama isteği için davranış testi yok | O | Yeşil sonuç gerçek davranışı göstermeyebilir | — | Claude | Ajan sayımı (üst sınır; yürütülmedi) | Kritik yollar için davranış testleri; atlanan test sayısı CI'da raporlanır |
 | T-9 | Kesinti izleme 30 dakikada bir tanımlı ama günde bir-iki kez koşuyor | O | Kesinti geç fark edilir | Harici izleme teyidi (T-6) | Sahip, Claude | İş akışı koşu geçmişi | Neden bulundu ya da harici izleme teyit edildi |
 | T-10 | Geliştirme bağımlılıklarında 8 açık (1 kritik, dolaylı); canlı bağımlılıklarda 0 | D | Yalnız geliştirme / CI ortamı | — | Claude | `npm audit` 15.12 | Güncelleme PR'ı + CI PASS |
+| T-11 | DC-02 hareket testinin ölçüm sınırları: yalnız CSS / Web Animations ile tanımlı zaman tabanlı animasyonların kendi toplam süresi ölçülür. ÖLÇÜLMEZ: JavaScript ile sürülen hareket (zamanlayıcı, kare döngüsü), CSS geçişleri, betikle tekrar tekrar yeniden başlatılan kısa animasyonlar. Kapsam yalnız dokuz yeni kiracı tasarımının ana sayfası ve yalnız masaüstü Chromium | D | Bu yollarla eklenecek sürekli hareket testten geçer | — | Claude | Test dosyası; kod taraması 16.12 (kiracı tasarımlarında betikle yeniden başlatma bulunmadı) | Karar: kabul ya da ek ölçüm (ör. sayfa genelinde hareket taraması) |
+| T-12 | Ürün politikası değerlendirmesi (DC-02 kapsamı DIŞINDA): kodda üç sonsuz animasyon var — tanıtım sitesindeki kayan şerit ve iki "yükleniyor" parıltısı. "Hareket 5 sn içinde durur" kuralının bunlara uygulanıp uygulanmayacağı tanımlı değil | D | Erişilebilirlik (sürekli hareket) | Sahip kararı | Sahip, Claude | Kod taraması 16.12 | Politika yazıldı; gerekiyorsa test eklendi |
 | T-7 | Performans önerileri ölçülmedi (yerel veri çok küçük) | D | — | Sentetik ölçek verisi | Claude | — | FINAL'de ölçüm |
 
 ## Ticari
