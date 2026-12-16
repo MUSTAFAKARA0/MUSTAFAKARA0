@@ -4,7 +4,6 @@ import Link from '@/components/common/intent-link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
 import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
-import { MotionSelect } from '@/components/admin/motion-select';
 import { ThemeToggle } from '@/components/admin/theme-toggle';
 import { Monogram } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
@@ -282,9 +281,6 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
       </div>
       <div className="pn-side-sep space-y-1 border-t px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <UserMenu user={user} siteUrl={siteUrl} />
-        <div className="px-2">
-          <MotionSelect />
-        </div>
         {/* Hiyerarşi: ofis, KARAY altyapısının müşterisidir (platform yönetimine erişim yoktur) */}
         <p className="pn-side-sub px-2 pt-1 text-[11px]">KARAYS altyapısıyla çalışır</p>
       </div>

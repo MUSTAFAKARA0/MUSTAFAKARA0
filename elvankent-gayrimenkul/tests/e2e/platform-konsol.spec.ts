@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * PR-4 (UI-09b): KARAYS platform konsolu, Gün Işığı kabuğu. Yan menü + üst çubuk, kadastro haritasında gerçek demo ofisi parseli,
- * tabloda klavye odağı, 390 px'te yatay taşma yok, hareket seviyesi (ky:platform-motion, "hareketi azalt" → 0).
+ * tabloda klavye odağı, 390 px'te yatay taşma yok, hareket seçicisi yok ("hareketi azalt" → 0).
  * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (süper admin)
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -110,16 +110,15 @@ test('PKE-4: 390 px: yatay taşma yok, menü çekmecesi açılıp kapanır, tabl
   expect(box!.height).toBeGreaterThanOrEqual(44);
 });
 
-test('PKE-5: hareket: seviye ky:platform-motion anahtarına yazılır (diğer yüzeylere değil); "hareketi azalt" → 0', async ({ page, browser }) => {
+test('PKE-5: hareket seçicisi yok; eski saklanan tercih etkisiz; "hareketi azalt" → 0', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
-  await page.getByText('Görünüm', { exact: true }).click();
-  const btn = page.getByRole('button', { name: 'Hareket seviyesi 1' });
-  await btn.click();
-  await expect(page.locator('html')).toHaveAttribute('data-motion', '1');
-  expect(await page.evaluate(() => [localStorage.getItem('ky:platform-motion'), localStorage.getItem('ky:motion'), localStorage.getItem('ky:admin-motion')])).toEqual(['1', null, null]);
+  await expect(page.getByRole('button', { name: /Hareket seviyesi/ })).toHaveCount(0);
+  await expect(page.getByText('Görünüm', { exact: true })).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('ky:platform-motion', '1'));
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-motion', '1');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', /^[23]$/);
+  await page.evaluate(() => localStorage.removeItem('ky:platform-motion'));
   const ctx = await browser.newContext({ ...test.info().project.use, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const rp = await ctx.newPage();
   await login(rp);
