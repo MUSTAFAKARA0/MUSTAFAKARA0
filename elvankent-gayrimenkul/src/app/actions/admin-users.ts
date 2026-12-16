@@ -267,6 +267,8 @@ export async function resendMemberInvitation(userId: string): Promise<ActionResu
     assertNotSelf(ctx, userId);
     const member = await loadMember(ctx, userId);
     assertOwnerRules(ctx, member.role);
+    // Yönetici başka bir yöneticinin davetini yeniden gönderemez (bağlantı yenilenir, eskisi geçersiz olur): yalnız sahip
+    assertPeerAdminRules(ctx, member.role);
     const res = await sendMemberInvitation(ctx, userId);
     refresh();
     if (!res.sent) throw new ActionError('Davet e-postası gönderilemedi. Birazdan tekrar deneyin.', 'email_failed');

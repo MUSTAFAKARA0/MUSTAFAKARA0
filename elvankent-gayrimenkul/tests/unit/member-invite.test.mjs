@@ -85,6 +85,13 @@ describe('MIU-01 üye ekleme hesap tablosuna dokunmaz', () => {
   });
 });
 
+describe('MIU-01b eski "daveti tekrar gönder" (hesabı etkinleşmemiş üye)', () => {
+  test('sahip ve yönetici ayrımı sunucuda: yönetici başka yöneticinin davetini yeniden gönderemez', () => {
+    const fn = USERS.slice(USERS.indexOf('export async function resendMemberInvitation('));
+    assert.match(fn.slice(0, 700), /assertOwnerRules\(ctx, member\.role\);\s*assertPeerAdminRules\(ctx, member\.role\);\s*const res = await sendMemberInvitation/);
+  });
+});
+
 describe('MIU-02 kabul: istemciden yalnız token, niyet ve şifre', () => {
   test('form alanları ve sabit yönlendirme', () => {
     const keys = [...new Set([...ACCEPT.matchAll(/formData\.get\('([a-z_]+)'\)/g)].map((m) => m[1]))].sort();
