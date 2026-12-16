@@ -1,0 +1,69 @@
+# Veritabanı değişikliklerinin yayın süreci
+
+**Son güncelleme:** 16.12.2026
+**Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops` ve `scripts/rehearse-runbooks.sh` dosyalarının bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
+
+## Üç yer, üç anlam
+
+| Yer | Ne içerir | Nasıl uygulanır |
+| --- | --- | --- |
+| `supabase/migrations/` | Temel şema (31 dosya, `20260922…` ile `20261018…` arası) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
+| `supabase/pending/` | Henüz canlıya alınmamış değişiklikler (32 dosya) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
+| `supabase/ops/<modül>/` | Her pending dosyasının runbook'u | Sırayla `01` → `05` (aşağıda). Her klasörde bir `README.md` |
+
+`supabase/ops/canli_sema_tespiti.sql` tek bir `SELECT`'tir; hiçbir şeye yazmaz. Her migration ve her pending dosyası için, dosyanın oluşturduğu bir nesnenin (tablo, fonksiyon, sütun, kova) var olup olmadığını VAR / YOK olarak gösterir. Pending dosyaları kümesi ile betikteki satırlar birebir aynıdır (doğrulandı). Hangi değişikliğin canlıda olduğunu görmek için ilk adım budur.
+
+## Runbook dosyaları
+
+| Dosya | Görev | Yazar mı? |
+| --- | --- | --- |
+| `01_preflight.sql` | Ön kontrol. Çıktıda `DUR` satırı olmamalı | Hayır (salt okunur oturumda çalışır) |
+| `02_save_state.sql` | Geri dönüş için mevcut durumu kaydeder; çıktıyı saklayın | Hayır |
+| `03_apply.sql` | Uygulama. Tek işlemdir; kendi kontrolünü yapar, tutmazsa geri alır. Büyük modüllerde `03_parca_1…N.sql` sırayla çalıştırılır | Evet |
+| `03b_validate.sql` | Bazı modüllerde ek doğrulama | Hayır |
+| `04_postflight.sql` | Son kontrol. 1. satır `TAMAM` olmalı | Hayır |
+| `05_rollback.sql` | Geri alma. Veri varsa çoğu modülde `DUR` ile durur ve silmez | Evet (veri değişebilir) |
+
+Bazı klasörlerde ek dosyalar vardır (`feature_matrix` için `06_activate.sql` / `07_deactivate.sql`; `karays_brand` için `02_rollback_script.sql`). Her biri kendi README'sinde açıklanır.
+
+## Yayın sırası (bir modül için)
+
+1. **Ön koşulu kontrol edin.** Her runbook README'sinin başındaki "Ön koşul" satırına bakın. Ön koşul canlıda değilse başlamayın. Ön koşul durumu `canli_sema_tespiti.sql` ile görülür.
+2. **Yazılı onay alın.** Runbook README'lerinin ortak ifadesi: canlıya uygulama **ayrı yazılı onaya** tabidir ve yalnızca sahip (O-5 kararı) çalıştırır. Onay olmadan hiçbir adım canlıda çalıştırılmaz. Onayı veren kişi bu belgede adlandırılmaz.
+3. **Yedek alın.** Taze tam yedek, uygulamadan önce alınır. Yöntem için [BACKUP_RESTORE.md](./BACKUP_RESTORE.md).
+4. **Yerelde provayı çalıştırın.** `DB_URL` yalnızca `127.0.0.1` veya `localhost` olabilir; betik uzak veritabanını reddeder. Temiz bir veritabanı gerekir (`supabase db reset` ve seed sonrası). Her runbook için sıra: `01 → 02 → 03 → 04 → 05 → 01 → 03 → 04` (varsa `03b`). Kontroller: `01` ve `04` çıktılarında `DUR` olmamalı; geri dönüş sonrası `01` çıktısı ilkiyle aynı olmalı. Komut: `DB_URL=postgresql://…@127.0.0.1:…/postgres bash scripts/rehearse-runbooks.sh`. CI'daki `database` işi aynı betiği çalıştırır (`.github/workflows/elvankent-ci.yml`).
+5. **Canlıda sırayla çalıştırın.**
+   - `canli_sema_tespiti.sql` (salt okunur)
+   - `01_preflight.sql`: `DUR` yoksa devam
+   - `02_save_state.sql`: çıktıyı saklayın
+   - `03_apply.sql` (ya da `03_parca_1…N.sql`, arka arkaya): parçaları yarıda bırakmayın; yarım kalan modül yarım kurulu kalır
+   - `04_postflight.sql`: 1. satır `TAMAM`
+6. **Kod yayınını SQL ile eşleştirin.** Kod ile SQL'in hangi sırada yayınlanacağı modüle göre değişir ve her README'de yazılıdır. Örneğin görevler modülünde README, yeni kodun tablo yokken de güvenle çalıştığını ve bu yüzden önce birleştirme, sonra `01–04` adımlarının güvenli olduğunu belirtir. Bu bilgi yoksa sahipten yazılı sıra alın.
+7. **Duman testi.** Canlıda ilgili ekranı açıp etkilenen akışı deneyin. Duman testi kapsamı için yayın belgeleri vardır (ör. [K19_YAYIN_HAZIRLIK.md](./K19_YAYIN_HAZIRLIK.md)); bu belgelerin güncelliği bu çalışmada doğrulanmadı.
+
+## Geri alma
+
+- Önce **uygulamayı** önceki sürüme döndürün (Vercel'de önceki dağıtım), sonra `05_rollback.sql`'i çalıştırın. Görevler modülünün README'si bu sırayı açıkça ister.
+- `05` veri varsa çoğu modülde durur (`DUR`) ve silmez. Tetikleyicileri kaldırıp tabloları bırakan seçenekler vardır (ör. `match_events` README'si; tetikleyicilerin tek işlemde kaldırılması).
+- Bazı geri almalar veri siler. Görevler modülünün `05` dosyası görevleri, görev geçmişini ve bildirimleri birlikte siler; yalnızca görev sayısı gösterilir. Bu tür adımlar yazılı onay olmadan çalıştırılmaz.
+- Anahtar geçişi gibi bazı değişiklikler geri alınamaz. Akıllı Sunum README'si, geçişin tek yönlü olduğunu ve `05`'in geçişi geri almadığını açıkça belirtir.
+- Geri dönüş dosyası, "Geri alma" satırında belirtilen dosyadır; uygulamadan önce `02_save_state.sql` çıktısını saklayın.
+
+## Sık karşılaşılan durumlar
+
+- **`55P03` (lock timeout):** Hiçbir şey değişmemiştir. Aynı parçayı birkaç dakika sonra, sakin bir saatte yeniden çalıştırın. Birçok runbook kısa kilit süresi (ör. 3 saniye) tanımlar.
+- **Yarım kalan parça:** Parçaları arka arkaya bitirin. Uygulama yarım kalırsa yeni tablolar RLS ile kilitlidir; istemci okuyamaz ya da yazamaz, ama `05` ile temizlenmesi gerekir.
+- **Eski şema ile yeni kod:** Yeni kod, bekleyen fonksiyon yoksa çoğu yerde bilgi mesajı gösterir ve çökmez (ör. `src/modules/crm/match.ts`, `available: false`). Bu bir tasarım tercihidir; her modülde doğrulanmadı.
+
+## Yayın kontrol listesi
+
+- [ ] Ön koşul modüller canlıda (`canli_sema_tespiti`)
+- [ ] Yazılı onay var
+- [ ] Taze tam yedek alındı
+- [ ] Yerel prova (`rehearse-runbooks.sh`) yeşil
+- [ ] `01` çıktısında `DUR` yok; `02` çıktısı saklandı
+- [ ] `03` (ya da tüm parçalar) tamamlandı; `04` 1. satır `TAMAM`
+- [ ] Kod yayını README'deki sıraya uygun
+- [ ] Duman testi geçti; geri alma adımı ve sorumlu belli
+
+Testlerin nasıl çalıştırılacağı için: [TESTLER.md](./TESTLER.md). Modüllerin ayrıntısı için: [MODULLER.md](./MODULLER.md).
