@@ -286,3 +286,48 @@ test('TT-06 mobil: Bugün ve düzenleyici taşmasız', async ({ page }) => {
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await shot(page, 'tt-mobil-gorevler');
 });
+
+test('TT-07 G-6: müşterisi devredilen görevin bildirimi danışmanın zilinden kalkar', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  const notifyScope = await service!.rpc('digest_task_visible', { p_org: null, p_customer: null, p_user: null, p_all: false, p_pool: false });
+  // Yardımcı istemciye kapalıdır: "fonksiyon yok" (PGRST202) ise G-6 migration'ı uygulanmamıştır
+  test.skip(notifyScope.error?.code === 'PGRST202', 'TN (task_notify_scope) uygulanmamış');
+  await insert('customers', { organization_id: S.pro, full_name: 'Deneme Devir Müşteri', phone: '0555 300 00 07', assigned_to: S.users.agent.id }, 'c7');
+  await insert('leads', { organization_id: S.pro, customer_id: S.ids.c7, intent: 'buy', assigned_to: S.users.agent.id }, 'l7');
+  await insert(
+    'tasks',
+    {
+      organization_id: S.pro,
+      title: 'Deneme devredilen müşteri işi',
+      due_at: new Date(Date.now() - 3 * HOUR).toISOString(),
+      assigned_to: S.users.agent.id,
+      customer_id: S.ids.c7,
+      lead_id: S.ids.l7,
+    },
+    't7',
+  );
+  const rows = async () => (await service!.from('notifications').select('kind').eq('user_id', S.users.agent.id).eq('entity_id', S.ids.t7)).data ?? [];
+  const list = page.getByRole('list', { name: 'Son bildirimler' });
+
+  // Devirden önce: danışman gecikme bildirimini görev başlığıyla görür
+  await login(page, 'agent');
+  await page.getByRole('button', { name: /^Bildirimler/ }).click();
+  await expect(list.getByRole('button', { name: /Geciken görev/ })).toContainText('Deneme devredilen müşteri işi');
+  expect((await rows()).map((r) => r.kind)).toContain('task_overdue');
+
+  // Müşteri ve talebi sahibe devredilir; görev danışmanda sorumlu olarak kalır
+  await service!.from('customers').update({ assigned_to: S.users.owner.id }).eq('id', S.ids.c7);
+  await service!.from('leads').update({ assigned_to: S.users.owner.id }).eq('id', S.ids.l7);
+
+  await page.goto('/admin/bugun');
+  await expect(page.getByRole('main')).not.toContainText('Deneme devredilen müşteri işi');
+  await page.getByRole('button', { name: /^Bildirimler/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Bildirimler' }).or(page.getByLabel('Bildirimler').last())).toBeVisible();
+  await expect(list.getByRole('button', { name: /Geciken görev/ })).toHaveCount(0);
+  await expect(page.getByText('Deneme devredilen müşteri işi')).toHaveCount(0);
+  await shot(page, 'tt-bildirim-devir-sonrasi');
+  expect(await rows()).toEqual([]);
+  // Görev durur; yalnız bildirim kalkar
+  const t = await service!.from('tasks').select('status, assigned_to').eq('id', S.ids.t7).single();
+  expect(t.data).toEqual({ status: 'open', assigned_to: S.users.agent.id });
+});
