@@ -26,6 +26,15 @@ const WIDTHS = [375, 768, 1280];
 const info = { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} };
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const src = (family: string, s: string) => `/site-onizleme?p=${enc({ manifest: { siteType: 'real-estate-office', designFamily: family, variants: {} }, info })}&s=${s}`;
+const MOTION_LIMIT_MS = 5000;
+/** Tarayıcıda çalışır: toplam süresi sınırı aşan ya da sonsuz olan zaman tabanlı animasyonların "ad:süre" listesi. */
+const overLimit = (limitMs: number) =>
+  document
+    .getAnimations()
+    .filter((a) => a.timeline instanceof DocumentTimeline && a.playState !== 'idle')
+    .map((a) => ({ name: (a as CSSAnimation).animationName ?? a.id ?? 'adsız', end: Number(a.effect?.getComputedTiming().endTime ?? Infinity) }))
+    .filter((x) => !Number.isFinite(x.end) || x.end > limitMs)
+    .map((x) => `${x.name}:${Number.isFinite(x.end) ? Math.round(x.end) : 'sonsuz'}`);
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function login(page: Page) {
@@ -69,15 +78,16 @@ test('DC-02: hareket 5 sn içinde durur; hareketi azalt tercihinde animasyon yok
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const [family] of NEW9) {
     await page.goto(src(family, 'ana-sayfa'), { waitUntil: 'load' });
-    await page.waitForTimeout(5200);
-    // Kaydırma/görünüm zaman çizelgeli animasyonlar kullanıcı kaydırmasına bağlıdır; zaman tabanlı olanlar bitmiş olmalı
-    const running = await page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((a) => a.timeline instanceof DocumentTimeline && a.playState === 'running')
-        .map((a) => (a as CSSAnimation).animationName ?? a.id),
-    );
-    expect(running, family).toEqual([]);
+    // Kural: zaman tabanlı her animasyon başladıktan sonra en çok 5 sn sürer (sonsuz hareket yok). Ölçü, animasyonun KENDİ
+    // toplam süresidir (gecikme + süre × tekrar): "yüklemeden 5,2 sn sonra hâlâ koşan var mı" diye duvar saatine bakmak,
+    // öğe geç çizildiğinde (yavaş CI makinesi) 4,8 sn'lik meşru bir animasyonu da yakalıyordu (CI #443).
+    // İki ölçüm: erken (kısa animasyonlar bitmeden) ve 5,2 sn sonra (geç başlayanlar ve hâlâ koşanlar için).
+    // Kaydırma/görünüm zaman çizelgeli animasyonlar kullanıcı kaydırmasına bağlıdır; yalnız zaman tabanlılar ölçülür.
+    await page.waitForTimeout(400);
+    const early = await page.evaluate(overLimit, MOTION_LIMIT_MS);
+    await page.waitForTimeout(4800);
+    const late = await page.evaluate(overLimit, MOTION_LIMIT_MS);
+    expect([...early, ...late], family).toEqual([]);
   }
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000' });
   const p = await ctx.newPage();
