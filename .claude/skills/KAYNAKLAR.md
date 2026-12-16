@@ -19,12 +19,13 @@ Bu klasördeki aşağıdaki skiller, yayımlandıkları depolardan **değiştiri
 - Buton, menü, modal gibi arayüz hareketlerinde `animate` (önce CSS, kütüphane gerekiyorsa sonra). Birden çok öğe birlikte hareket ediyorsa `choreograph`.
 - Tanıtım ve vitrin sayfalarında kaydırmaya bağlı sahneler için GSAP skilleri. Panel gibi her gün kullanılan ekranlarda kaydırma efekti kullanılmaz (`animate` ve `choreograph` bunu da söyler).
 
+## Kurulan kütüphaneler
+
+- `gsap` 3.15.1 ve `@gsap/react` 2.1.2 (`elvankent-gayrimenkul/package.json`): GSAP skillerinin kullandığı resmî paketler. Lisans: GreenSock "Standard no-charge" lisansı (https://gsap.com/standard-license), ticari kullanım ücretsiz.
+
 ## Henüz kurulmayanlar (sonraki adım)
 
-Bu değişiklik uygulamaya hiçbir npm paketi eklemez. Skiller kütüphane olmadan da CSS ile çalışır. İleride gerekirse ayrı bir PR ile:
-
-- `gsap` ve `@gsap/react`: kaydırmaya bağlı sahneler için.
-- `motion` (motion.dev): yay (spring), çıkış ve düzen animasyonları için.
+- `motion` (motion.dev): yay (spring), çıkış ve düzen animasyonları için. Gerekirse ayrı bir PR ile.
 
 `animate` skili `../pick-ui-library/SKILL.md` dosyasına, renk ve yazı skilleri de `better-accessibility`, `better-ui` gibi aynı ailenin başka skillerine atıf yapar. Bunlar bilerek kurulmadı; atıflar yalnızca bilgi amaçlıdır.
 
