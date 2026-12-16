@@ -4,3 +4,4 @@
 # "Review deployments › Approve". Belirli bir yedek için "STAMP=2026-11-01T0423Z" satırı yazın; yoksa en yenisi seçilir.
 # Bu dosyada sır, anahtar ya da adres YAZMAYIN.
 # prova 02.11
+STAMP=2026-12-16T1148Z
