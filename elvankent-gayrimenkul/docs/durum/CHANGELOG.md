@@ -7,7 +7,7 @@
 ## 16.12.2026
 | Saat (UTC) | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|---|
-| 04:53 | PR #56 `fd87eb2` (açık) | DC-02 testi: hareket süresi animasyonun kendi toplam süresiyle ölçülür (yalnız test dosyası; ürün kodu değişmedi) | Yerel: tasarım kataloğu testleri 3/3 PASS; ölçücü 4,8 sn'yi geçirir, 7,2 sn / sonsuz / gecikmeli 6 sn'yi yakalar. CI: ilk denemede `database (2/2)` altyapı hatasıyla düştü (imaj çekme sınırı; test koşmadı) | IN PROGRESS |
+| 04:53 | PR #56 `fd87eb2` (açık) | DC-02 testi: hareket süresi animasyonun kendi toplam süresiyle ölçülür (yalnız test dosyası; ürün kodu değişmedi) | Yerel: tasarım kataloğu testleri 3/3 PASS; ölçücü 4,8 sn'yi geçirir, 7,2 sn / sonsuz / gecikmeli 6 sn'yi yakalar. CI (`fd87eb2`): ilk denemede `database (2/2)` altyapı hatasıyla düştü (imaj çekme sınırı; test koşmadı); tek yeniden denemede geçti → 6/6 PASS (birim 1732, güvenlik + RLS 443, E2E 238 + 118, 5 SKIPPED; DC-02 PASS). Birleşmedi: sahip onayı bekliyor | IN PROGRESS (birleştirme bekliyor) |
 | 04:38 | zamanlanmış görev | Günlük salt okunur durum kontrolü kuruldu: depoya bağlı ayrı oturum, her gün 08:34 TSİ | İlk çalıştırma: erişim 3/3 PASS; 10 satırlık rapor üretti, CI #443'ü yakaladı | VERIFIED |
 | 04:04 | PR #55 → `fb86b22` | Beş durum belgesi ana dala alındı | Birleştirme öncesi CI 6/6 PASS; Vercel READY. Birleştirme sonrası CI #443: FAIL (DC-02, 237 geçti / 1 düştü) — bkz. OPEN_ISSUES C-6 | VERIFIED (birleşme); CI kırmızı AÇIK |
 

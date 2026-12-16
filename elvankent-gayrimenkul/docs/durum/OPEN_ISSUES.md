@@ -2,7 +2,7 @@
 
 > Kapatılmamış sorunlar. Kapanan satır silinmez; "KAPANDI + tarih + kanıt" yazılıp CHANGELOG'a işlenir.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük). Sorumlu: Sahip = karar / panel işlemi; Claude = hazırlık, kod, test.
-> Son güncelleme: 16.12.2026 05:15 UTC.
+> Son güncelleme: 16.12.2026 05:50 UTC.
 
 ## Güvenlik
 | # | Sorun | Önc. | Etki | Bağımlılık | Sorumlu | Doğrulama yöntemi | Kapanış kriteri |
@@ -35,7 +35,7 @@
 | C-3 | PO-7 zaman aşımı kök nedeni | D | Aralıklı test | — | Claude | — | Kök neden belgelendi |
 | C-4 | Saate bağımlı testlerin genel denetimi; KARAY-29 aralıklı düzen kayması | D | Aralıklı kırmızı | — | Claude | — | P2-F raporundaki durum yeniden doğrulandı (bu belge için UNVERIFIED) |
 | C-5 | Sürekli çalışma: 16.12'de günlük salt okunur durum kontrolü kuruldu (depoya bağlı ayrı oturum, her sabah; ilk çalıştırma doğrulandı). Hâlâ yok: görev kuyruğu, sürekli worker, otomatik yeniden deneme; CI bekçileri oturumla ölüyor | D | Kontrol günde bir; kota doluysa çalışmaz ve bunu ancak ertesi gün bildirir | Sahip kararı (daha fazlası için) | Claude | Günlük rapor oturumu | Sahip mevcut düzeyi yeterli buldu ya da genişletme onaylandı |
-| C-6 | Ana dal birleştirme sonrası CI #443 (`fb86b22`) kırmızı: DC-02 "hareket 5 sn içinde durur" testi `kurumsal-zincir` ailesinde düştü (237 geçti, 1 düştü). PR #55 yalnız belge ekledi. Mekanizma ölçüldü (animasyon `load` olayından sonraki ilk çizimde başlar; eski testin payı 0,4 sn), tetikleyen duraksama yeniden üretilemedi (CPU 20 kat yavaşlatmada hata oluşmadı) | O | Ana dal kırmızı görünür; canlı etkilenmedi | PR #56 (yalnız test) CI + sahip onayı | Claude | CI #443 günlüğü; yerel ölçümler | PR #56 birleşti ve ana dalda DC-02 dahil 6/6 PASS |
+| C-6 | Ana dal birleştirme sonrası CI #443 (`fb86b22`) kırmızı: DC-02 "hareket 5 sn içinde durur" testi `kurumsal-zincir` ailesinde düştü (237 geçti, 1 düştü). PR #55 yalnız belge ekledi. Mekanizma ölçüldü (animasyon `load` olayından sonraki ilk çizimde başlar; eski testin payı 0,4 sn), tetikleyen duraksama yeniden üretilemedi (CPU 20 kat yavaşlatmada hata oluşmadı) | O | Ana dal kırmızı görünür; canlı etkilenmedi | PR #56 (yalnız test): CI 6/6 PASS (16.12 05:48 UTC, bir yeniden denemeyle); sahip onayı bekliyor | Claude | CI #443 günlüğü; yerel ölçümler | PR #56 birleşti ve ana dalda DC-02 dahil 6/6 PASS |
 | C-7 | CI altyapısı: Docker imaj çekme sınırı (`toomanyrequests`) bir işi testler başlamadan düşürebiliyor (PR #56, ilk deneme, `database (2/2)`) | D | Fazladan CI süresi; yanlış kırmızı | — | Claude | Koşu 49721928176 günlüğü | Tekrarlarsa imaj önbelleği ya da kimlikli çekme değerlendirilir (sahip kararı) |
 
 ## Teknik
