@@ -215,11 +215,14 @@ export function defaultHostsFromSiteUrl(siteUrl: string | undefined): string[] {
 }
 
 /**
- * S-9: üretim dağıtımı mı? (VERCEL_ENV=production ya da SITE_ENV=production). E-posta bağlantılarının kökünü
- * belirlerken kullanılır; geliştirme / önizleme / test davranışı değişmez.
+ * S-9: üretim dağıtımı mı? VERCEL_ENV=production ya da SITE_ENV=production; ayrıca NODE_ENV=production iken ortamı
+ * belirten hiçbir değişken (VERCEL_ENV, SITE_ENV) yoksa da üretim sayılır (Vercel dışı kurulumda kapalı başarısızlık).
+ * E-posta bağlantılarının kökünü belirlerken kullanılır; geliştirme / önizleme / test davranışı değişmez.
  */
 export function isProductionDeployment(env: Record<string, string | undefined>): boolean {
-  return env.VERCEL_ENV === 'production' || (env.SITE_ENV ?? '').trim().toLowerCase() === 'production';
+  if (env.VERCEL_ENV === 'production' || (env.SITE_ENV ?? '').trim().toLowerCase() === 'production') return true;
+  const unlabeled = !(env.VERCEL_ENV ?? '').trim() && !(env.SITE_ENV ?? '').trim();
+  return unlabeled && env.NODE_ENV === 'production';
 }
 
 /** E-posta bağlantısı (şifre sıfırlama) kökü için Host kararı: hazır köken, kanonik adrese düşme ya da kiracı araması */

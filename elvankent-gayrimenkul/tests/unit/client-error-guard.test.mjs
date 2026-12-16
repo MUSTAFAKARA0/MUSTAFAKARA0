@@ -128,6 +128,20 @@ describe('hız sınırı', () => {
     for (let i = 0; i < 1000; i += 1) limited(`k${i}`, 0);
     assert.ok(limited.size() <= 11);
   });
+  test('CE-33 farklı anahtar seli mevcut sayacı sıfırlamaz; tablo canlı kayıtla doluysa yeni anahtar reddedilir', () => {
+    const limited = createFixedWindowLimiter({ max: 1, windowMs: 60_000, maxKeys: 10 });
+    assert.equal(limited('kurban', 0), false);
+    assert.equal(limited('kurban', 1), true);
+    for (let i = 0; i < 1000; i += 1) limited(`sel${i}`, 2);
+    assert.equal(limited('kurban', 3), true, 'sel sayacı sıfırlamamalı');
+    assert.equal(limited('yeni', 4), true, 'tablo doluyken yeni anahtar sınırlı');
+    assert.equal(limited('yeni', 60_010), false, 'pencere dolunca süresi geçen kayıtlar atılır');
+  });
+  test('CE-34 Türkçe ve kaçışlı alanlarla en büyük gerçek rapor gövde sınırına sığar', () => {
+    // İstemci (src/modules/monitoring/client.ts) alanları karakterle keser: message 1000, name 100, stack 4000, path 500
+    const big = JSON.stringify({ message: 'ğ'.repeat(1000), name: 'ş'.repeat(100), stack: 'ç'.repeat(4000), path: '/ö'.repeat(250), digest: 'x'.repeat(64) });
+    assert.ok(Buffer.byteLength(big) <= CLIENT_ERROR_MAX_BYTES, `gövde ${Buffer.byteLength(big)} bayt`);
+  });
   test('CE-32 üretim sınırı: IP özeti başına dakikada 20', () => {
     assert.deepEqual(CLIENT_ERROR_RATE, { max: 20, windowMs: 60_000, maxKeys: 5000 });
   });

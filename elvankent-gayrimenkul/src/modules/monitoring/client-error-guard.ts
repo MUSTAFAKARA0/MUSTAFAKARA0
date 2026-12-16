@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 
 /** Gövde üst sınırı (bayt). Tarayıcı raporu alan sınırlarıyla en çok ~5,7 KB'tır (src/modules/monitoring/client.ts). */
-export const CLIENT_ERROR_MAX_BYTES = 8000;
+export const CLIENT_ERROR_MAX_BYTES = 16000;
 
 /** IP özeti başına dakikada en çok 20 rapor; anahtar tablosu 5000'i aşınca sıfırlanır (bellek sınırı) */
 export const CLIENT_ERROR_RATE = { max: 20, windowMs: 60_000, maxKeys: 5000 } as const;
@@ -77,7 +77,8 @@ export async function readBodyLimited(request: Request, max: number): Promise<st
 
 /**
  * Bellek içi sabit pencere hız sınırı (sunucu örneği başına; veritabanı gerektirmez). Dönen işlev anahtar sınırı aştıysa
- * true döner. Tablo `maxKeys`'i aşınca temizlenir.
+ * true döner. Tablo `maxKeys`'e ulaşınca önce süresi dolmuş kayıtlar, tablo yine doluysa yeni
+ * anahtar sınırlı sayılır (mevcut sayaçlar silinmez; çok sayıda farklı anahtarla sınır sıfırlanamaz).
  */
 export function createFixedWindowLimiter(opts: {
   max: number;
@@ -88,7 +89,11 @@ export function createFixedWindowLimiter(opts: {
   const limited = (key: string, now = Date.now()): boolean => {
     const entry = hits.get(key);
     if (!entry || now - entry.start > opts.windowMs) {
-      if (hits.size >= opts.maxKeys) hits.clear();
+      if (hits.size >= opts.maxKeys) {
+        for (const [k, v] of hits) if (now - v.start > opts.windowMs) hits.delete(k);
+        // Tablo hâlâ canlı kayıtlarla doluysa yeni anahtar reddedilir (kapalı başarısızlık): mevcut sayaçlar silinmez
+        if (hits.size >= opts.maxKeys) return true;
+      }
       hits.set(key, { count: 1, start: now });
       return false;
     }

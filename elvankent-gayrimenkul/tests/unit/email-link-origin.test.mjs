@@ -23,6 +23,11 @@ describe('ortam', () => {
     assert.equal(isProductionDeployment({ VERCEL_ENV: 'preview' }), false);
     assert.equal(isProductionDeployment({ SITE_ENV: 'demo' }), false);
     assert.equal(isProductionDeployment({}), false);
+    // Vercel dışı kurulum: ortam etiketi yoksa NODE_ENV=production üretim sayılır (kapalı başarısızlık)
+    assert.equal(isProductionDeployment({ NODE_ENV: 'production' }), true);
+    assert.equal(isProductionDeployment({ NODE_ENV: 'production', SITE_ENV: 'demo' }), false);
+    assert.equal(isProductionDeployment({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }), false);
+    assert.equal(isProductionDeployment({ NODE_ENV: 'development' }), false);
   });
 });
 
