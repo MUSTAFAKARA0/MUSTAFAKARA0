@@ -282,6 +282,7 @@ test("TKE-6 takvim: 'all' danışman başkasının görevinde 'Zamanı değişti
 
   await setScope('own');
   await page.goto(day);
-  await expect(page.getByRole('list', { name: 'Gün görünümü' })).toBeVisible();
+  // 'own': başka danışmanın görevi hiç listelenmez; o gün danışmanın başka kaydı olmadığı için boş gün görünür
+  await expect(page.getByText('Bu aralıkta kayıt yok')).toBeVisible();
   await expect(page.getByRole('button', { name: eventRe })).toHaveCount(0);
 });
