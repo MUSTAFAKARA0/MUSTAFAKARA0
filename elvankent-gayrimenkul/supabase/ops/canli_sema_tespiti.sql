@@ -84,7 +84,8 @@ with checks(sira, dosya, kosul) as (
   (60, 'pending/20270301000001_presentations.sql', to_regclass('public.collection_events') is not null),
   (61, 'pending/20270308000001_task_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_task_visible')),
   (62, 'pending/20270315000001_member_admin_guard.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'organization_members_admin_guard')),
-  (63, 'pending/20270322000001_task_notify_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'digest_task_visible'))
+  (63, 'pending/20270322000001_task_notify_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'digest_task_visible')),
+  (64, 'pending/20270510000001_demand_radar.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_radar'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

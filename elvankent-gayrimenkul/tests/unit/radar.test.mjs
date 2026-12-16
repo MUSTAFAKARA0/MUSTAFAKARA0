@@ -1,0 +1,172 @@
+/**
+ * P5-1 · Talep Radar — uygulama tarafı (birim). Veritabanı davranışı tests/security/demand-radar.test.mjs (TR / TD).
+ *
+ *   TU-01  bant etiketleri ve yarı açık sınır (4.000.000 → [4M, 6M)); TS bant dizileri pending migration ile BİREBİR
+ *   TU-02  hücre metni: bastırılmış → "<5 · yetersiz veri"; 0 gerçek sıfır; oran metni (arz yok / bastırılmış)
+ *   TU-03  hata sınıflandırma (not_installed / feature_unavailable / forbidden / subscription_suspended / invalid_filter /
+ *          invalid_range / failed) ve sunucu modülü yalnız okuma, müşteri verisi yok
+ *   TU-04  katalog matrisi: analytics.demand yalnız Profesyonel + Kurumsal, veritabanı kapısıyla (db_rpc)
+ *   TU-05  pending dosya sözleşmesi: bütün Radar fonksiyonları invoker, boş search_path; etkin küme Match cr kümesiyle aynı
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { BUDGET_BANDS_TRY, M2_BANDS, RADAR_K, RADAR_SUPPRESSED_TEXT, bandIndex, bandLabel, cellText, ratioText, roomLabel } from '@/modules/crm/radar-shared';
+import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX } from '@/platform/features/catalog';
+
+const root = new URL('../../', import.meta.url);
+const read = (p) => readFileSync(new URL(p, root), 'utf8');
+const pending = read('supabase/pending/20270510000001_demand_radar.sql');
+const fnBody = (name) => {
+  const i = pending.indexOf(`create or replace function public.${name}(`);
+  assert.ok(i >= 0, name);
+  return pending.slice(i, pending.indexOf('\n$$;', i));
+};
+const sqlArray = (src) => src.split(',').map((x) => Number(x.trim()));
+
+describe('TU-01 bantlar', () => {
+  test('yarı açık sınır: sınır değer üst banda', () => {
+    const s = BUDGET_BANDS_TRY.sale;
+    assert.equal(bandIndex(s, 4_000_000), 2, '4.000.000 → [4M, 6M)');
+    assert.equal(bandIndex(s, 3_999_999.99), 1);
+    assert.equal(bandIndex(s, 0), 0, 'alt sınır 0 geçerli');
+    assert.equal(bandIndex(s, 20_000_000), 5, '20M → üstü açık son bant');
+    assert.equal(bandIndex(s, 900_000_000), 5);
+    assert.equal(bandIndex(s, -1), -1);
+    assert.equal(bandIndex(s, Number.NaN), -1);
+    assert.equal(bandIndex(BUDGET_BANDS_TRY.rent, 15_000), 1, 'kiralık 15B → [15B, 25B)');
+    assert.equal(bandIndex(M2_BANDS, 100), 2);
+  });
+  test('etiketler', () => {
+    const s = BUDGET_BANDS_TRY.sale;
+    const labels = s.map((lo, i) => bandLabel(lo, s[i + 1] ?? null));
+    assert.deepEqual(labels, ['< 2 M', '2 M – 4 M', '4 M – 6 M', '6 M – 10 M', '10 M – 20 M', '20 M ve üzeri']);
+    const r = BUDGET_BANDS_TRY.rent;
+    assert.deepEqual(
+      r.map((lo, i) => bandLabel(lo, r[i + 1] ?? null)),
+      ['< 15 B', '15 B – 25 B', '25 B – 40 B', '40 B – 60 B', '60 B ve üzeri'],
+    );
+    assert.equal(bandLabel(100, 150, 'm2'), '100 m² – 150 m²');
+    assert.equal(bandLabel(300, null, 'm2'), '300 m² ve üzeri');
+    assert.equal(bandLabel(0, 2_500_000), '< 2,5 M');
+    assert.deepEqual([roomLabel(0), roomLabel(3), roomLabel(10)], ['Stüdyo', '3+1', '10+']);
+  });
+  test('TS bant dizileri veritabanı ile birebir (OD-7)', () => {
+    const radar = fnBody('crm_radar');
+    const sale = radar.match(/when f\.listing_type = 'sale' then array\[([^\]]+)\]::numeric\[\]/)[1];
+    const rent = radar.match(/else array\[([^\]]+)\]::numeric\[\] end;/)[1];
+    const m2 = radar.match(/v_m2 numeric\[\] := array\[([^\]]+)\];/)[1];
+    assert.deepEqual(sqlArray(sale), [...BUDGET_BANDS_TRY.sale]);
+    assert.deepEqual(sqlArray(rent), [...BUDGET_BANDS_TRY.rent]);
+    assert.deepEqual(sqlArray(m2), [...M2_BANDS]);
+    // Yarı açık: alt ≤ değer < üst
+    assert.match(fnBody('_crm_radar_bands'), /v\.x >= b\.lo and \(b\.hi is null or v\.x < b\.hi\)/);
+    assert.match(radar, /when f\.currency <> 'TRY' then null/, 'bantlar yalnız TRY');
+  });
+});
+
+describe('TU-02 hücre metni', () => {
+  test('bastırılmış, sıfır, sayı', () => {
+    assert.equal(RADAR_K, 5);
+    assert.equal(RADAR_SUPPRESSED_TEXT, '<5 · yetersiz veri');
+    assert.equal(cellText({ customers: null, criteria: null, suppressed: true }), '<5 · yetersiz veri');
+    assert.equal(cellText({ customers: 0, criteria: 0, suppressed: false }), '0', 'gerçek sıfır gösterilir');
+    assert.equal(cellText({ customers: 1250, criteria: 1300, suppressed: false }), '1.250');
+    assert.equal(cellText(null), '<5 · yetersiz veri', 'eksik hücre sayı uydurmaz');
+    assert.equal(ratioText({ demand_supply: null, no_supply: true, suppressed: false }), 'Portföyde ilan yok');
+    assert.equal(ratioText({ demand_supply: null, no_supply: false, suppressed: true }), '—');
+    assert.equal(ratioText({ demand_supply: 2.5, no_supply: false, suppressed: false }), '2,5');
+  });
+  test('veritabanı hücre kuralı: 1–4 bastırılır, 0 gösterilir', () => {
+    const cell = fnBody('_crm_radar_cell');
+    assert.match(cell, /coalesce\(p_customers, 0\) between 1 and 4/);
+    assert.match(cell, /'customers', null, 'criteria', null, 'suppressed', true/);
+    assert.match(cell, /\nimmutable\n/);
+  });
+});
+
+describe('TU-03 sunucu modülü', () => {
+  test('hata sınıflandırma', async () => {
+    // server-only modülü birim testinde yüklenmez; aynı kural metinden denetlenir
+    const src = read('src/modules/crm/radar.ts');
+    assert.match(src, /^import 'server-only';/);
+    for (const k of ['not_installed', 'feature_unavailable', 'forbidden', 'subscription_suspended', 'invalid_filter', 'invalid_range', 'failed']) {
+      assert.ok(src.includes(`'${k}'`), k);
+    }
+    // Askı / süzgeç / aralık, forbidden'dan ÖNCE sınıflanır (hepsinin ayrı ekranı var)
+    const order = ['feature_unavailable', 'subscription_suspended', 'invalid_filter', 'invalid_range', "code === '42501'"].map((k) =>
+      src.indexOf(k, src.indexOf('export function classifyRadarError')),
+    );
+    assert.deepEqual(
+      [...order].sort((a, b) => a - b),
+      order,
+    );
+    assert.match(src, /code === 'PGRST202' \|\| code === '42883'\) return 'not_installed'/);
+  });
+  test('yalnız okur; müşteri tablosu ve süzgeç günlüğe yazılmaz', () => {
+    const src = read('src/modules/crm/radar.ts');
+    assert.doesNotMatch(src, /\.from\(|\.insert\(|\.update\(|\.delete\(/);
+    assert.deepEqual(
+      [...src.matchAll(/rpc\('(\w+)'/g)].map((m) => m[1]),
+      ['crm_radar', 'crm_radar_trend'],
+    );
+    for (const m of src.matchAll(/console\.error\(([^)]*)\)/g)) assert.doesNotMatch(m[1], /filters|data/, 'günlükte süzgeç / sonuç yok');
+    const shared = read('src/modules/crm/radar-shared.ts');
+    assert.doesNotMatch(shared, /server-only|supabase/, 'saf modül');
+  });
+});
+
+describe('TU-04 katalog', () => {
+  test('analytics.demand: Profesyonel + Kurumsal, db_rpc', () => {
+    assert.ok(FEATURE_KEYS.includes('analytics.demand'));
+    assert.equal(FEATURE_LABELS['analytics.demand'], 'Talep Radar: bölgesel talep analizi');
+    assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes('analytics.demand'), 'Başlangıç yok (OD-1)');
+    for (const plan of ['profesyonel', 'kurumsal']) assert.ok(PLAN_FEATURE_MATRIX[plan].includes('analytics.demand'), plan);
+    assert.equal(FEATURE_ENFORCEMENT['analytics.demand'], 'db_rpc');
+    assert.match(pending, /\('analytics\.demand', 'Talep Radar: bölgesel talep analizi', 'plan'\)/);
+    assert.match(pending, /\('profesyonel', 'analytics\.demand'\), \('kurumsal', 'analytics\.demand'\)/);
+    assert.match(fnBody('_crm_radar_gate'), /f\.feature_key = 'analytics\.demand'/);
+  });
+});
+
+describe('TU-05 pending sözleşmesi', () => {
+  const fns = [
+    '_crm_radar_gate',
+    '_crm_radar_cell',
+    '_crm_radar_bands',
+    '_crm_radar_items',
+    '_crm_radar_filters',
+    '_crm_radar_active',
+    'crm_radar',
+    'crm_radar_trend',
+  ];
+  const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items'];
+  test('definer yok, boş search_path, yetkiler', () => {
+    assert.doesNotMatch(pending.replace(/^--.*$/gm, ''), /security definer/i);
+    for (const f of fns) {
+      const body = fnBody(f);
+      assert.match(body, /\nset search_path = ''\n/, `${f}: search_path`);
+      assert.match(body, pure.includes(f) ? /\nimmutable\n/ : /\nstable\n/, `${f}: oynaklık`);
+      assert.match(pending, new RegExp(`revoke all on function public\\.${f}\\([^)]*\\) from public, anon;`), `${f}: revoke`);
+      assert.match(pending, new RegExp(`grant execute on function public\\.${f}\\([^)]*\\) to authenticated;`), `${f}: grant`);
+    }
+    // Her giriş noktası ve iç küme fonksiyonu kapıdan geçer
+    for (const f of ['_crm_radar_active', 'crm_radar', 'crm_radar_trend']) assert.match(fnBody(f), /perform public\._crm_radar_gate\(p_org\);/, f);
+    assert.match(fnBody('crm_radar_trend'), /public\._crm_an_window\(p_org, p_from, p_to, p_as_of, 'analytics\.demand'\)/);
+  });
+  test('etkin küme (R-ETKIN) Match cr kümesiyle aynı koşullar', () => {
+    const me = read('supabase/pending/20270222000001_match_events.sql');
+    const cr = (src) => src.slice(src.indexOf('with cr as ('), src.indexOf('),', src.indexOf('with cr as (')));
+    const norm = (s) => s.replace(/\s+/g, ' ').trim();
+    const match = norm(cr(me)).replace(' and (p_criteria is null or c.id = p_criteria)', '');
+    const radar = norm(cr(fnBody('_crm_radar_active')));
+    assert.ok(radar.startsWith(match), `Radar cr kümesi Match koşullarıyla başlamalı:\n${match}\n${radar}`);
+  });
+  test('çıktıda kişisel veri yok (kaynak düzeyi)', () => {
+    for (const f of ['crm_radar', 'crm_radar_trend']) {
+      const body = fnBody(f);
+      assert.doesNotMatch(body, /'(customer_id|criteria_id|full_name|phone|email|title|notes)'/, f);
+      assert.doesNotMatch(body, /\bfull_name\b|\bphone\b|\bemail\b|\.title\b|\.notes\b/, f);
+    }
+  });
+});
