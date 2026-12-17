@@ -476,20 +476,20 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-stamp {
   background: linear-gradient(135deg, var(--pn-brand-soft), var(--pn-surf) 70%);
 }
 
-/* ---- Grafik paleti (APEX): aynı anlam her ekranda aynı renk. c1 ofis rengi; c2 açık mavi, c3 turkuaz, c4 mor, c5 amber, c6 yeşil ---- */
+/* ---- Grafik paleti (APEX): aynı anlam her ekranda aynı renk. c1 ofis rengi, c2 ofis renginin açık tonu, c5 ofisin vurgu rengi
+   (üçü de tenant yapılandırmasından); c3 turkuaz, c4 mor, c6 yeşil sabit kategoriler ---- */
 html[data-surface='panel'] body:has([data-org-theme]) {
   --pn-c1: var(--pn-draw);
-  --pn-c2: #75a7ff;
+  --pn-c2: color-mix(in srgb, var(--pn-draw) 48%, var(--pn-surf));
   --pn-c3: #0f9e8e;
   --pn-c4: #8b78f6;
-  --pn-c5: #e9a23b;
+  --pn-c5: var(--pn-sun);
   --pn-c6: #18b889;
 }
 html[data-surface='panel'][data-theme='dark'] body:has([data-org-theme]) {
-  --pn-c2: #8fb8ff;
+  --pn-c2: color-mix(in srgb, var(--pn-draw) 55%, var(--pn-surf));
   --pn-c3: #3fd4c2;
   --pn-c4: #a898ff;
-  --pn-c5: #f2b95c;
   --pn-c6: #4fd6a5;
 }
 html[data-surface='panel'] .pn-donut__seg {

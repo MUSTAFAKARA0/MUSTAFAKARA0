@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { panelThemeCss } from '../../src/platform/branding/panel-theme';
 
 /**
  * Tasarım karşılaştırması (APEX + SIGNATURE, 2027): dört yüzeyin ana ekranlarının ekran görüntüsü, 1440 ve 390 px.
@@ -17,11 +18,12 @@ const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
 
-async function shoot(page: Page, name: string, url: string) {
+async function shoot(page: Page, name: string, url: string, after?: (p: Page) => Promise<void>) {
   for (const width of WIDTHS) {
     try {
       await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
       await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+      if (after) await after(page);
       // Giriş/kaydırma animasyonları bitsin (GSAP ve CSS); görünmeyen bölümler için sayfa bir kez sonuna kadar kaydırılır
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += 600) {
@@ -92,4 +94,26 @@ test('EKR-3 platform konsolu', async ({ page }) => {
     ['konsol-kullanicilar', '/platform/kullanicilar'],
   ] as const)
     await shoot(page, name, url);
+});
+
+/**
+ * EKR-2b: panel başka ofis renklerinde. Sunucunun kullandığı aynı panelThemeCss ile üretilen --pn-* değişkenleri sayfaya
+ * eklenir (veritabanına dokunulmaz); yan menü, düğmeler, aktif menü ve grafikler ofis rengiyle değişmeli.
+ */
+test('EKR-2b emlakçı paneli iki farklı ofis renginde', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).not.toHaveURL(/\/giris/);
+  for (const [tag, primary, accent] of [['yesil', '#0e4d45', '#b5813a'], ['bordo', '#8b2232', '#c9962b']] as const) {
+    const css = panelThemeCss(primary, accent, 'html body [data-org-theme],html body:has([data-org-theme])');
+    const paint = async (p: Page) => {
+      await p.addStyleTag({ content: css });
+      await p.waitForTimeout(200);
+    };
+    await shoot(page, `panel-genel-bakis-${tag}`, '/admin', paint);
+    await shoot(page, `panel-ilanlar-${tag}`, '/admin/ilanlar', paint);
+  }
 });
