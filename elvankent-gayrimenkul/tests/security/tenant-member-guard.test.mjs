@@ -95,6 +95,11 @@ async function makeOrg(label) {
 
 const addMember = (org, userId) =>
   org.owner.client.from('organization_members').insert({ organization_id: org.id, user_id: userId, role: 'agent', status: 'active' }).select('user_id');
+/** G-4 (MI) uygulanmışsa oturum açmış kullanıcı üyeliği doğrudan ekleyemez; üyelik davet kabulüyle ya da sistem yoluyla oluşur */
+let inviteOnly = false;
+const addBySystem = (org, userId) => service.from('organization_members').insert({ organization_id: org.id, user_id: userId, role: 'agent', status: 'active' }).select('user_id');
+/** Boştaki hesabı ofise ekler: MI öncesi sahibin kendi oturumuyla, MI sonrası sistem yoluyla (doğrudan ekleme ayrıca sınanır) */
+const addFree = (org, userId) => (inviteOnly ? addBySystem(org, userId) : addMember(org, userId));
 const memberRow = async (orgId, userId) =>
   (await service.from('organization_members').select('user_id').eq('organization_id', orgId).eq('user_id', userId).maybeSingle()).data;
 
@@ -114,6 +119,8 @@ before(async () => {
     if (process.env.CI) throw new Error('CI: P0-3 bekleyen migration (F) uygulanmamış');
     skip = 'P0-3 bekleyen migration (F) bu veritabanında uygulanmamış (supabase/pending)';
   }
+  inviteOnly = !(await service.rpc('member_invite_lookup', { p_token_hash: '0'.repeat(64) })).error;
+  if (process.env.CI && !inviteOnly) throw new Error("CI: ekip daveti migration'ı (MI) uygulanmamış");
 });
 
 after(async () => {
@@ -142,20 +149,29 @@ describe('TG üyelik hedefi', () => {
     assert.match(r.error.message, /member_unavailable/);
   });
 
-  test('TG-03 hiçbir ofise bağlı olmayan hesap eklenir; çıkarılıp yeniden eklenebilir', async (t) => {
+  test('TG-03 hiçbir ofise bağlı olmayan hesap: doğrudan eklenemez (davet gerekir), sistem yoluyla eklenir; çıkarılıp yeniden eklenebilir', async (t) => {
     if (skip) return t.skip(skip);
     const free = await makeUser('free');
-    assert.ifError((await addMember(O.a, free.id)).error);
+    if (inviteOnly) {
+      // G-4: boştaki hesap, kişinin onayı (davet kabulü) olmadan sahibin oturumuyla eklenemez
+      const direct = await addMember(O.a, free.id);
+      assert.ok(direct.error, 'doğrudan eklenmemeli');
+      assert.match(direct.error.message, /member_invite_required/);
+      assert.equal(await memberRow(O.a.id, free.id), null);
+    }
+    assert.ifError((await addFree(O.a, free.id)).error);
     assert.ok(await memberRow(O.a.id, free.id));
     assert.ifError((await O.a.owner.client.from('organization_members').delete().eq('organization_id', O.a.id).eq('user_id', free.id)).error);
-    assert.ifError((await addMember(O.a, free.id)).error, 'çıkarılan kişi yeniden eklenebilmeli');
+    assert.equal(await memberRow(O.a.id, free.id), null);
+    assert.ifError((await addFree(O.a, free.id)).error, 'çıkarılan kişi yeniden eklenebilmeli');
+    assert.ok(await memberRow(O.a.id, free.id));
   });
 
   test('TG-04 user_id başka bir kişiye çevrilemez; rol güncellenebilir', async (t) => {
     if (skip) return t.skip(skip);
     const m = await makeUser('member');
     const other = await makeUser('other');
-    assert.ifError((await addMember(O.a, m.id)).error);
+    assert.ifError((await addFree(O.a, m.id)).error);
     const swap = await O.a.owner.client.from('organization_members').update({ user_id: other.id }).eq('organization_id', O.a.id).eq('user_id', m.id).select('user_id');
     assert.ok(swap.error, 'user_id değişmemeli');
     assert.match(swap.error.message, /member_user_immutable/);
