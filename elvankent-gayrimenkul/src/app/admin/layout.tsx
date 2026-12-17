@@ -6,6 +6,9 @@ import { panelFonts } from '@/platform/branding/panel-fonts';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import '@/app/admin/panel.css';
 
 /** Tema (data-theme, ky:admin-theme) ve hareket seviyesi (data-motion, cihazdan türer) ilk boyamadan önce */

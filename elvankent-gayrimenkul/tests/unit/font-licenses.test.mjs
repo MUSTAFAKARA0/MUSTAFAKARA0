@@ -41,7 +41,7 @@ describe('FL yazı tipi lisansları', () => {
     for (const name of ['Poppins', 'DMSans', 'GeistMono', 'PlusJakartaSans', 'DMSerifDisplay', 'Manrope', 'Fraunces']) {
       assert.ok(isOfl(read(`assets/fonts/OFL-${name}.txt`)), `assets/fonts/OFL-${name}.txt`);
     }
-    for (const name of ['DMSans', 'GeistMono', 'PlusJakartaSans']) {
+    for (const name of ['DMSans', 'GeistMono', 'PlusJakartaSans', 'Manrope', 'Inter']) {
       assert.ok(isOfl(read(`src/platform/branding/fonts/ui2/OFL-${name}.txt`)), `ui2/OFL-${name}.txt`);
     }
   });

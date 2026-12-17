@@ -4,6 +4,9 @@ import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/bra
 import { platformFont } from '@/platform/branding/platform-font';
 import { motionBootScript } from '@/lib/motion/level';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import '@/app/platform/konsol.css';
 
 const title = `${PLATFORM_BRAND.name} · ${PLATFORM_BRAND.consoleName}`;
