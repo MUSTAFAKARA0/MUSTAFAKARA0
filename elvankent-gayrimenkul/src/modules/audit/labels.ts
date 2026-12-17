@@ -165,6 +165,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlanamadı`, detail: null, tone: 'warning' };
     case 'user.password_reset_failed':
       return { text: `${target || 'Bir kullanıcı'} için geçici şifre oluşturulamadı`, detail: null, tone: 'warning' };
+    case 'user.reset_attempt':
+      return { text: `${target || 'Bir kullanıcı'} için ${m.kind === 'mfa' ? 'iki adımlı doğrulama' : 'şifre'} sıfırlamayı başlattı`, detail: null, tone: 'neutral' };
     case 'user.reset_denied':
       return { text: `${target || 'Bir kullanıcı'} için şifre / doğrulama sıfırlama girişimi reddedildi`, detail: null, tone: 'danger' };
     case 'settings.updated':
