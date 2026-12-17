@@ -310,6 +310,14 @@ jobs:
           E2E_ADMIN_EMAIL: e2e-admin@example.test
           E2E_ADMIN_PASSWORD: E2e-Password-12345
         run: npx playwright test
+      - name: Tasarım ekran görüntüleri (önce/sonra karşılaştırması; tests/e2e/ekranlar.spec.ts)
+        if: ${{ always() && matrix.part == 1 }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ekranlar
+          path: elvankent-gayrimenkul/test-results/ekranlar
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Hata ayıklama çıktıları
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

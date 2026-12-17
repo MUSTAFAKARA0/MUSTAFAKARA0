@@ -1,0 +1,86 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Tasarım karşılaştırması (APEX + SIGNATURE, 2027): dört yüzeyin ana ekranlarının ekran görüntüsü, 1440 ve 390 px.
+ * Hiçbir şeyi doğrulamaz ve başarısız olmaz: bir sayfa açılmazsa o görüntü atlanır. Görüntüler
+ * test-results/ekranlar/ altına yazılır; CI bu klasörü "ekranlar" adıyla her koşuda yükler (önce/sonra karşılaştırması).
+ * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (ofis sahibi + platform yöneticisi; CI'da create-admin ile)
+ */
+const email = process.env.E2E_ADMIN_EMAIL;
+const password = process.env.E2E_ADMIN_PASSWORD;
+const OUT = path.join(process.cwd(), 'test-results', 'ekranlar');
+const WIDTHS = [1440, 390] as const;
+const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
+
+test.describe.configure({ mode: 'serial' });
+test.setTimeout(240_000);
+
+async function shoot(page: Page, name: string, url: string) {
+  for (const width of WIDTHS) {
+    try {
+      await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+      await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+      // Giriş/kaydırma animasyonları bitsin (GSAP ve CSS); görünmeyen bölümler için sayfa bir kez sonuna kadar kaydırılır
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 600) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        window.scrollTo(0, 0);
+      });
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(OUT, `${name}-${width}.png`), fullPage: true, animations: 'disabled' });
+    } catch (e) {
+      console.log(`ekran atlandı: ${name} ${width}: ${(e as Error).message.split('\n')[0]}`);
+    }
+  }
+}
+
+test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
+
+test('EKR-1 oturumsuz yüzeyler: karays.com, girişler, ofis sitesi', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+  await shoot(page, 'karays-com', '/karay');
+  await shoot(page, 'giris-ofis', '/admin/giris');
+  await shoot(page, 'giris-platform', '/platform/giris');
+  await shoot(page, 'site-ana-sayfa', '/');
+  await shoot(page, 'site-ilanlar', '/ilanlar');
+  await shoot(page, 'site-ilan-detay', DETAIL);
+});
+
+test('EKR-2 emlakçı paneli', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).not.toHaveURL(/\/giris/);
+  for (const [name, url] of [
+    ['panel-genel-bakis', '/admin'],
+    ['panel-bugun', '/admin/bugun'],
+    ['panel-ilanlar', '/admin/ilanlar'],
+    ['panel-ilan-yeni', '/admin/ilanlar/yeni'],
+    ['panel-musteriler', '/admin/musteriler'],
+    ['panel-talepler', '/admin/talepler'],
+    ['panel-analitik', '/admin/analitik'],
+    ['panel-ayarlar', '/admin/ayarlar'],
+  ] as const)
+    await shoot(page, name, url);
+});
+
+test('EKR-3 platform konsolu', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  for (const [name, url] of [
+    ['konsol-ana', '/platform'],
+    ['konsol-organizasyonlar', '/platform/organizasyonlar'],
+    ['konsol-kullanicilar', '/platform/kullanicilar'],
+  ] as const)
+    await shoot(page, name, url);
+});

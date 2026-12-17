@@ -43,6 +43,9 @@ const FAMILIES = [
   { id: 'jakarta', family: 'PlusJakartaSans', label: 'Plus Jakarta Sans', dir: 'plus-jakarta-sans', weight: '200 800', variable: '--font-jakarta', license: 'Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)' },
   { id: 'dmsans', family: 'DMSans', label: 'DM Sans', dir: 'dm-sans', weight: '100 1000', variable: '--font-dmsans', license: 'Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)' },
   { id: 'geistmono', family: 'GeistMono', label: 'Geist Mono', dir: 'geist-mono', weight: '100 900', variable: '--font-geistmono', license: 'Copyright 2023 The Geist Project Authors (https://github.com/vercel/geist-font)' },
+  // APEX + SIGNATURE (2027): başlık Manrope, gövde Inter
+  { id: 'manrope', family: 'ApexManrope', label: 'Manrope', dir: 'manrope', weight: '200 800', variable: '--font-apex-manrope', license: 'Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)' },
+  { id: 'inter', family: 'ApexInter', label: 'Inter', dir: 'inter', weight: '100 900', variable: '--font-apex-inter', license: 'Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)' },
 ];
 const SUBSETS = ['latin-ext', 'latin'];
 const HEADER = '// OTOMATİK ÜRETİLİR — elle düzenlemeyin: node scripts/fonts/build-ui2-fonts.mjs';

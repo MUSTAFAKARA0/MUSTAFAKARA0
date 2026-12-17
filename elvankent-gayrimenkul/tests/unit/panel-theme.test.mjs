@@ -53,9 +53,15 @@ describe('panel-theme: kontrast (her ofis renginde AA)', () => {
     for (let i = 0; i < 1500 && bad.length < 5; i++) bad.push(...failures(hex(), hex()));
     assert.deepEqual(bad.slice(0, 5), []);
   });
-  test('parlak ofis rengi açık temada krem yan menü + doygun aktif öğe; koyu renkte derin ton', () => {
-    assert.equal(buildPanelTheme('#f2c230', null, 'light').sideLight, true);
-    assert.equal(buildPanelTheme('#0e4d45', null, 'light').sideLight, false);
+  test('APEX: açık temada her ofis renginde lacivert yan menü (navy-900) ve sabit nötr zemin/metin; koyu temada derin ton', () => {
+    for (const p of ['#f2c230', '#0e4d45', '#004cfa', '#ffffff', '#000000']) {
+      const t = buildPanelTheme(p, null, 'light');
+      assert.equal(t.sideLight, false, p);
+      assert.equal(t.sideBg, '#14213d', p);
+      assert.equal(t.bg2, '#f5f7fb', p);
+      assert.equal(t.line, '#dce2eb', p);
+    }
+    assert.equal(buildPanelTheme(null, null, 'light').brand, '#004cfa');
     assert.equal(buildPanelTheme('#f2c230', null, 'dark').sideLight, false);
   });
 });
