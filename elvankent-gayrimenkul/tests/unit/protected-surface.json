@@ -122,8 +122,10 @@
   "createMember",
   "removeMember",
   "resendMemberInvitation",
+  "resendPendingInvite",
   "resetMemberMfa",
   "resetMemberPassword",
+  "revokePendingInvite",
   "setMemberStatus",
   "updateMemberRole"
  ],
@@ -922,7 +924,25 @@
   "selectableFamilies"
  ],
  "src/modules/platform/invitations/email.ts": [
-  "buildInvitationEmail"
+  "buildInvitationEmail",
+  "buildMemberInviteEmail"
+ ],
+ "src/modules/platform/invitations/member-accept.ts": [
+  "MemberInviteAnswer",
+  "MemberInviteRow",
+  "answerMemberInvite",
+  "findMemberInvite"
+ ],
+ "src/modules/platform/invitations/member-invite.ts": [
+  "MemberInviteDelivery",
+  "PendingMemberInvite",
+  "createMemberInvite",
+  "legacyMemberAddAllowed",
+  "listPendingMemberInvites",
+  "memberAddMode",
+  "memberInviteInfraMissing",
+  "resendMemberInvite",
+  "revokeMemberInvite"
  ],
  "src/modules/platform/invitations/member.ts": [
   "MemberInvitationResult",

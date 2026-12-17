@@ -409,7 +409,7 @@ test('PJ-6: sahip danışman ekler; danışman alan adında girer, atanan talebi
   await dialog.getByLabel('Rol').selectOption('agent');
   const before = mails.length;
   await dialog.getByRole('button', { name: 'Kullanıcıyı ekle' }).click();
-  const added = page.getByRole('dialog', { name: 'Kullanıcı eklendi' });
+  const added = page.getByRole('dialog', { name: 'Davet gönderildi' });
   await expect(added.locator('[data-member-invited]')).toContainText('davet bağlantısı gönderildi');
   S.agentLink = await mailFor(AGENT, before);
   await added.getByRole('button', { name: 'Tamam' }).click();
