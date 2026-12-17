@@ -7,6 +7,9 @@
  *  3. İmza sabit zamanlı doğrulanır → geçersizse 401 ve veritabanına dokunulmaz.
  *  4. Her olay service_role ile platform_apply_payment_event'e verilir; kurum bizim eşlememizden bulunur.
  *  5. Aynı olay tekrar → 200 ('duplicate'). Geçici hata → 503 (sağlayıcı yeniden gönderir).
+ *     Eşleşmeyen sağlayıcı referansı ('unknown_subscription') → 503: olay veritabanında payment_unmatched_events'e tekil
+ *     yazılmıştır; sağlayıcı yeniden gönderdiğinde referans bağlanmışsa uygulanır (ödeme sessizce kaybolmaz).
+ *     Kalıcı ret (geçersiz olay, tutar taşması: SQLSTATE 22xxx) → 200 'rejected' (sonsuz yeniden deneme yok).
  * Günlüğe yalnız sağlayıcı adı, olay kimliğinin SHA-256 özeti ve sonuç yazılır; gövde, başlık ve sır yazılmaz.
  */
 import { MAX_WEBHOOK_BYTES, readBodyWithLimit, sha256Hex } from '@/modules/billing/webhook-signature';
@@ -14,6 +17,13 @@ import type { NormalizedEvent, PaymentProvider } from '@/modules/billing/provide
 import { MANUAL_PROVIDER_ID } from '@/modules/billing/provider/manual';
 
 export type ApplyOutcome = { ok: true; result: string } | { ok: false; retryable: boolean };
+
+/** Kalıcı ret: veri hatası sınıfı (SQLSTATE 22xxx) ya da bilinen geçersiz girdi kodları. Diğer her hata geçicidir. */
+const PERMANENT = /invalid_event|invalid_occurred_at|invalid_period_end|invalid_payload_sha256|invalid_amount|subscription_ref_required|org_mismatch/;
+export function isPermanentApplyError(error: { code?: string | null; message?: string | null; hint?: string | null }): boolean {
+  if (typeof error.code === 'string' && /^22[0-9A-Z]{3}$/.test(error.code)) return true;
+  return PERMANENT.test(`${error.message ?? ''} ${error.hint ?? ''}`);
+}
 
 export interface WebhookLogEntry {
   provider: string;
@@ -71,6 +81,7 @@ export async function handlePaymentWebhook(request: Request, providerParam: stri
       continue;
     }
     deps.log?.({ provider: provider.id, eventIdSha256, result: outcome.result });
+    if (outcome.result === 'unknown_subscription') return json({ error: 'unmatched_subscription' }, 503);
     results.push(outcome.result);
   }
   return json({ ok: true, results }, 200);

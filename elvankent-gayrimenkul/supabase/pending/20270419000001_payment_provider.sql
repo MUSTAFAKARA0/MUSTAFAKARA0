@@ -14,9 +14,15 @@
 --   * org_billing_profiles: fatura bilgisi (en az veri; kart yok). RLS: yalnız billing.manage (ofis sahibi) ve süper
 --     yönetici; anon hiçbir şey göremez. Değişiklik denetim kaydına yalnız alan adlarıyla yazılır (değer yazılmaz).
 --   * plan_provider_refs: plan ↔ sağlayıcı plan kimliği eşlemesi; yalnız süper yönetici okur ve yazar.
---   * platform_settings.accept_online_payments: varsayılan FALSE (çevrimiçi ödeme kapalı). Yalnız süper yönetici (aal2)
---     ya da veritabanı sahibi (SQL Editor) değiştirebilir; service_role dahil API rolleri değiştiremez; her değişiklik
+--   * platform_settings.accept_online_payments: varsayılan FALSE (çevrimiçi ödeme kapalı). Yalnız aal2 oturumlu süper
+--     yönetici (is_super_admin() VE session_aal() = 'aal2'; MFA zorunluluğu kapalı olsa bile) ya da veritabanı sahibi
+--     oturumu (SQL Editor; SET ROLE yok) değiştirebilir; service_role dahil API rolleri değiştiremez. Kilit UPDATE, INSERT,
+--     DELETE ve TRUNCATE yollarının hepsinde uygulanır (satır silip kilidi açık yeniden ekleme kapalı); her değişiklik
 --     denetim kaydına yazılır.
+--   * payment_unmatched_events: bizde eşlemesi olmayan sağlayıcı referansıyla gelen olay (kişisel veri yok: sağlayıcı, olay
+--     kimliği, tür, olay zamanı, gövde özeti, referansın SHA-256 özeti). Tekil (sağlayıcı, olay kimliği); tekrar gelişte
+--     deneme sayısı artar. Yalnız süper yönetici okur. Referans bağlanınca sağlayıcının yeniden gönderdiği olay uygulanır
+--     ve kayıt çözüldü işaretlenir (uygulama bu durumda 503 döndürür: sağlayıcı yeniden dener).
 --   * platform_apply_payment_event(): yalnız service_role ya da süper yönetici. Kurum, gövdedeki değere güvenilerek değil
 --     bizim tablomuzdaki (sağlayıcı, provider_subscription_ref) eşlemesiyle bulunur (elle olayda açık kurum kimliği).
 --     Aynı olay tekrar gelirse 'duplicate'. Sırasız gelen eski 'payment_failed' (son başarılı ödemeden eski) aboneliği
@@ -33,10 +39,13 @@
 --
 -- Tekrar çalıştırılabilir.
 --
--- GERİ DÖNÜŞ: (05_rollback.sql; manual dışı olay, sağlayıcıya bağlı abonelik, plan eşlemesi ya da fatura profili varsa DURUR)
+-- GERİ DÖNÜŞ: (05_rollback.sql; türlü ödeme olayı (manual dahil), eşleşmeyen olay, sağlayıcıya bağlı abonelik, plan eşlemesi,
+--   fatura profili ya da açık kilit varsa DURUR)
+--   drop trigger if exists platform_settings_online_payments_truncate_guard on public.platform_settings;
 --   drop trigger if exists platform_settings_online_payments_guard on public.platform_settings;
 --   drop function if exists public.platform_settings_online_payments_guard();
 --   drop function if exists public.platform_apply_payment_event(text, text, public.payment_event_kind, timestamptz, text, uuid, timestamptz, numeric, public.currency_code, text);
+--   drop table if exists public.payment_unmatched_events;
 --   drop table if exists public.plan_provider_refs;
 --   drop table if exists public.org_billing_profiles;
 --   drop function if exists public.org_billing_profiles_audit();
@@ -62,22 +71,45 @@ alter table public.platform_settings
 comment on column public.platform_settings.accept_online_payments is
   'P6: çevrimiçi ödeme ikinci kilidi (varsayılan false). Kapalıyken ödeme ve webhook yolları kapalıdır (404). Yalnız süper yönetici değiştirir.';
 
--- Kilit: yalnız süper yönetici (aal2) ya da veritabanı sahibi oturumu (SQL Editor / migration). service_role REDDEDİLİR.
+-- Kilit: yalnız aal2 süper yönetici ya da veritabanı sahibi oturumu (SQL Editor / migration; SET ROLE yok).
+-- service_role ve diğer API rolleri REDDEDİLİR. Satır silme ve TRUNCATE yalnız veritabanı sahibine açıktır; ekleme kilidi
+-- açık olarak yalnız yetkiliye açıktır. (Definer içinde current_user sahibe döner; çağıranın rolü 'role' ayarından okunur.)
 create or replace function public.platform_settings_online_payments_guard()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_owner boolean := coalesce(nullif(current_setting('role', true), ''), 'none') in ('none', 'postgres', 'supabase_admin')
+                     and session_user in ('postgres', 'supabase_admin');
+  v_admin boolean := coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2';
+  v_from boolean;
 begin
-  if new.accept_online_payments is distinct from old.accept_online_payments then
-    if not (session_user in ('postgres', 'supabase_admin') or (select public.is_super_admin())) then
+  if tg_level = 'STATEMENT' or tg_op = 'DELETE' then
+    if not v_owner then
       raise exception 'online_payments_flag_forbidden' using errcode = '42501',
-        hint = 'Çevrimiçi ödeme kilidini yalnız platform yöneticisi değiştirebilir.';
+        hint = 'Platform ayar satırı silinemez ve boşaltılamaz.';
     end if;
-    perform public.log_security_event(null, 'platform.online_payments', (select auth.uid()), 'platform_settings', 'accept_online_payments', null,
-      jsonb_build_object('from', old.accept_online_payments, 'to', new.accept_online_payments), null);
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return null;
   end if;
+  if tg_op = 'UPDATE' then
+    v_from := old.accept_online_payments;
+    if new.accept_online_payments is not distinct from v_from then
+      return new;
+    end if;
+  elsif not coalesce(new.accept_online_payments, false) then
+    return new;
+  end if;
+  if not (v_owner or v_admin) then
+    raise exception 'online_payments_flag_forbidden' using errcode = '42501',
+      hint = 'Çevrimiçi ödeme kilidini yalnız iki adımlı doğrulanmış platform yöneticisi değiştirebilir.';
+  end if;
+  perform public.log_security_event(null, 'platform.online_payments', (select auth.uid()), 'platform_settings', 'accept_online_payments', null,
+    jsonb_build_object('from', v_from, 'to', new.accept_online_payments, 'op', lower(tg_op)), null);
   return new;
 end;
 $$;
@@ -85,8 +117,11 @@ $$;
 revoke all on function public.platform_settings_online_payments_guard() from public, anon, authenticated;
 
 drop trigger if exists platform_settings_online_payments_guard on public.platform_settings;
-create trigger platform_settings_online_payments_guard before update on public.platform_settings
+create trigger platform_settings_online_payments_guard before insert or update or delete on public.platform_settings
   for each row execute function public.platform_settings_online_payments_guard();
+drop trigger if exists platform_settings_online_payments_truncate_guard on public.platform_settings;
+create trigger platform_settings_online_payments_truncate_guard before truncate on public.platform_settings
+  for each statement execute function public.platform_settings_online_payments_guard();
 
 -- Abonelik: sağlayıcı alanları (mevcut satırlar 'manual', referanslar boş)
 alter table public.subscriptions
@@ -239,9 +274,36 @@ create policy plan_provider_refs_platform on public.plan_provider_refs
   using ((select public.is_super_admin()))
   with check ((select public.is_super_admin()));
 
+-- Eşleşmeyen olaylar (O-1): kurum bilinmez; kişisel veri yok. Yalnız süper yönetici okur; yazım yalnız apply fonksiyonuyla.
+create table if not exists public.payment_unmatched_events (
+  id uuid primary key default gen_random_uuid(),
+  provider text not null check (provider ~ '^[a-z][a-z0-9_]{1,30}$'),
+  provider_event_id text not null check (char_length(provider_event_id) between 1 and 200),
+  kind public.payment_event_kind not null,
+  occurred_at timestamptz not null,
+  payload_sha256 text check (payload_sha256 is null or payload_sha256 ~ '^[0-9a-f]{64}$'),
+  subscription_ref_sha256 text not null check (subscription_ref_sha256 ~ '^[0-9a-f]{64}$'),
+  attempts integer not null default 1 check (attempts >= 1),
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  constraint payment_unmatched_events_provider_event_key unique (provider, provider_event_id)
+);
+
+create index if not exists payment_unmatched_events_open_idx on public.payment_unmatched_events (last_seen_at desc) where resolved_at is null;
+
+alter table public.payment_unmatched_events enable row level security;
+revoke all on public.payment_unmatched_events from public, anon, authenticated;
+grant select on public.payment_unmatched_events to authenticated;
+
+drop policy if exists payment_unmatched_events_platform_read on public.payment_unmatched_events;
+create policy payment_unmatched_events_platform_read on public.payment_unmatched_events
+  for select to authenticated
+  using ((select public.is_super_admin()));
+
 -- Ödeme olayı uygulama (P6). Tekil (sağlayıcı, olay kimliği); kurum başına sırayla (L ile aynı kilit anahtarı).
 -- Sonuçlar: duplicate · applied · no_extension · past_due · stale · cancel_scheduled · recorded · inactive_subscription ·
--- no_subscription · unknown_subscription (eşleşmeyen sağlayıcı referansı: satır yazılmaz, hak değişmez, denetime yazılır)
+-- no_subscription · unknown_subscription (eşleşmeyen referans: payment_unmatched_events'e tekil yazılır, hak değişmez)
 create or replace function public.platform_apply_payment_event(
   p_provider text,
   p_event_id text,
@@ -282,7 +344,7 @@ begin
   if p_payload_sha256 is not null and p_payload_sha256 !~ '^[0-9a-f]{64}$' then
     raise exception 'invalid_payload_sha256' using errcode = '22023';
   end if;
-  if p_amount is not null and p_amount < 0 then
+  if p_amount is not null and (p_amount < 0 or p_amount > 9999999999.99 or p_amount <> round(p_amount, 2)) then
     raise exception 'invalid_amount' using errcode = '22023';
   end if;
   if p_kind = 'payment_succeeded' and (p_period_end is null or p_period_end > now() + interval '400 days') then
@@ -295,8 +357,12 @@ begin
       from public.subscriptions s
      where s.billing_provider = p_provider and s.provider_subscription_ref = p_subscription_ref;
     if v_org is null then
+      insert into public.payment_unmatched_events (provider, provider_event_id, kind, occurred_at, payload_sha256, subscription_ref_sha256)
+      values (p_provider, p_event_id, p_kind, p_occurred_at, p_payload_sha256, encode(sha256(convert_to(p_subscription_ref, 'UTF8')), 'hex'))
+      on conflict (provider, provider_event_id) do update
+        set attempts = public.payment_unmatched_events.attempts + 1, last_seen_at = now();
       perform public.log_security_event(null, 'subscription.payment_unmatched', (select auth.uid()), 'subscription', null, null,
-        jsonb_build_object('provider', p_provider, 'kind', p_kind), null);
+        jsonb_build_object('provider', p_provider, 'kind', p_kind, 'event_id_sha256', encode(sha256(convert_to(p_event_id, 'UTF8')), 'hex')), null);
       return 'unknown_subscription';
     end if;
     if p_org is not null and p_org <> v_org then
@@ -353,6 +419,10 @@ begin
   if v_event is null then
     return 'duplicate';
   end if;
+
+  -- Daha önce eşleşmeden gelmiş aynı olay artık eşlendi: kayıt çözüldü
+  update public.payment_unmatched_events set resolved_at = now()
+   where provider = p_provider and provider_event_id = p_event_id and resolved_at is null;
 
   v_result := 'recorded';
   if v_sub.id is null then

@@ -19,6 +19,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
@@ -93,6 +94,12 @@ const subRow = async (id) => {
   return r.data;
 };
 const ms = (v) => (v ? new Date(v).getTime() : null);
+const dbUrl = process.env.DB_URL;
+/** psql betiği (yerel; tek işlem). Dönen: { status, out } */
+const psql = (sql) => {
+  const r = spawnSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
+  return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
+};
 const flagValue = async () => (await service.from('platform_settings').select('accept_online_payments').eq('id', true).single()).data.accept_online_payments;
 
 before(async () => {
@@ -117,6 +124,7 @@ after(async () => {
   }
   for (const r of planRefs) await service.from('plan_provider_refs').delete().eq('provider', r.provider).eq('provider_plan_ref', r.ref);
   for (const id of orgs) await service.from('organizations').delete().eq('id', id);
+  await service.from('payment_unmatched_events').delete().like('provider_event_id', `${RUN}-%`);
   await service.from('audit_logs').delete().is('organization_id', null).in('action', ['subscription.payment_unmatched', 'platform.online_payments']).gte('created_at', STARTED);
   for (const id of users) await service.auth.admin.deleteUser(id);
 });
@@ -343,4 +351,75 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     assert.deepEqual(row, { kind: null, occurred_at: null });
     assert.equal((await service.from('subscriptions').select('billing_provider').eq('id', legacy.subId).single()).data.billing_provider, 'manual');
   });
+  test('PP-09 (O-2) kilit DELETE+INSERT ve TRUNCATE ile aşılamaz', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl || !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) return t.skip('DB_URL yerel değil / yok');
+    const grant = 'grant insert, delete, truncate on public.platform_settings to service_role;';
+    // Satırı sil + kilidi açık yeniden ekle (UPDATE tetikleyicisi hiç çalışmaz)
+    const del = psql(`begin; ${grant} set local role service_role; delete from public.platform_settings where id; select 'SILINDI'; rollback;`);
+    assert.notEqual(del.status, 0, `service_role ayar satırını sildi: ${del.out}`);
+    assert.match(del.out, /online_payments_flag_forbidden/);
+    const ins2 = psql(`begin; ${grant} delete from public.platform_settings where id; set local role service_role;
+      insert into public.platform_settings (id, accept_online_payments) values (true, true); select 'ACILDI'; rollback;`);
+    assert.notEqual(ins2.status, 0, `service_role kilidi açık satır ekledi: ${ins2.out}`);
+    assert.match(ins2.out, /online_payments_flag_forbidden/);
+    const tr = psql(`begin; ${grant} set local role service_role; truncate public.platform_settings; select 'BOSALDI'; rollback;`);
+    assert.notEqual(tr.status, 0, `service_role ayar tablosunu boşalttı: ${tr.out}`);
+    assert.match(tr.out, /online_payments_flag_forbidden/);
+    assert.equal(await flagValue(), false);
+  });
+
+  test('PP-10 (O-3) aal1 süper yönetici kilidi açamaz (is_super_admin() true olsa bile)', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl || !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) return t.skip('DB_URL yerel değil / yok');
+    const weak = await makeUser('weak-sa');
+    assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', weak.id)).error);
+    const claims = JSON.stringify({ sub: weak.id, role: 'authenticated', aal: 'aal1' });
+    const sql = (aal) => `begin;
+      update public.platform_settings set require_platform_admin_mfa = false where id;
+      select set_config('request.jwt.claims', '${claims.replace('aal1', aal)}', true);
+      set local role authenticated;
+      select 'SA=' || public.is_super_admin()::text;
+      update public.platform_settings set accept_online_payments = true where id;
+      select 'ACILDI=' || accept_online_payments::text from public.platform_settings where id;
+      rollback;`;
+    const r = psql(sql('aal1'));
+    assert.match(r.out, /SA=true/, `ön koşul: MFA zorunluluğu kapalıyken aal1 süper yönetici is_super_admin() = true olmalı: ${r.out}`);
+    assert.notEqual(r.status, 0, `aal1 süper yönetici kilidi açtı: ${r.out}`);
+    assert.match(r.out, /online_payments_flag_forbidden/);
+    // Karşı kontrol: aal2 açabilir (işlem geri alınır)
+    const ok = psql(sql('aal2'));
+    assert.equal(ok.status, 0, ok.out);
+    assert.match(ok.out, /ACILDI=true/);
+    assert.equal(await flagValue(), false);
+  });
+
+  test('PP-11 (O-1) eşleşmeyen olay kaydı; (D-4) tutar taşması kalıcı ret', async (t) => {
+    if (skip) return t.skip(skip);
+    const ref = `pp-${RUN}-late`;
+    const org = await makeOrg('late', { status: 'active', renewal_at: at(-1) });
+    const args = ev(ref, 'late1', 'payment_succeeded', { p_period_end: at(30), p_payload_sha256: 'b'.repeat(64) });
+    assert.equal((await apply(service, args)).data, 'unknown_subscription');
+    assert.equal((await apply(service, args)).data, 'unknown_subscription');
+    const um = await service.from('payment_unmatched_events').select('provider, provider_event_id, kind, occurred_at, payload_sha256, attempts, resolved_at').eq('provider_event_id', `${RUN}-late1`);
+    assert.ifError(um.error);
+    assert.equal(um.data.length, 1, 'eşleşmeyen olay tekil değil');
+    assert.deepEqual([um.data[0].provider, um.data[0].kind, um.data[0].payload_sha256, um.data[0].attempts, um.data[0].resolved_at], ['fake', 'payment_succeeded', 'b'.repeat(64), 2, null]);
+    // Yalnız süper yönetici okur; ofis sahibi ve anon okuyamaz / yazamaz
+    assert.equal(((await org.owner.client.from('payment_unmatched_events').select('id')).data ?? []).length, 0);
+    const anonRead = await anon.from('payment_unmatched_events').select('id');
+    assert.ok(anonRead.error || (anonRead.data ?? []).length === 0);
+    assert.ok((await org.owner.client.from('payment_unmatched_events').insert({ provider: 'fake', provider_event_id: `${RUN}-x`, kind: 'refund', occurred_at: at(-1) })).error);
+    assert.equal(((await superAdmin.client.from('payment_unmatched_events').select('id').eq('provider_event_id', `${RUN}-late1`)).data ?? []).length, 1);
+    // Referans bağlanınca sağlayıcının yeniden gönderdiği aynı olay uygulanır, kayıt çözülür
+    assert.ifError((await service.from('subscriptions').update({ billing_provider: 'fake', provider_subscription_ref: ref }).eq('id', org.subId)).error);
+    assert.equal((await apply(service, args)).data, 'applied');
+    const after = (await service.from('payment_unmatched_events').select('resolved_at').eq('provider_event_id', `${RUN}-late1`).single()).data;
+    assert.ok(after.resolved_at, 'eşleşmeyen kayıt çözüldü işaretlenmedi');
+    // D-4: numeric(12,2) üstü tutar kalıcı ret kodu (invalid_amount), taşma hatası değil
+    const big = await apply(service, ev(ref, 'big', 'payment_pending', { p_amount: 1e13 }));
+    assert.ok(big.error && /invalid_amount/.test(big.error.message), JSON.stringify(big.error));
+    await service.from('payment_unmatched_events').delete().like('provider_event_id', `${RUN}-%`);
+  });
 });
+

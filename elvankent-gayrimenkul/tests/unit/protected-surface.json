@@ -257,6 +257,7 @@
  "src/modules/billing/provider/fake.ts": [
   "FAKE_PROVIDER_ID",
   "FAKE_SIGNATURE_HEADER",
+  "MAX_AMOUNT",
   "createFakeProvider",
   "isProductionEnv",
   "normalizeFakeEvent"
@@ -331,6 +332,7 @@
   "WebhookDeps",
   "WebhookLogEntry",
   "handlePaymentWebhook",
+  "isPermanentApplyError",
   "notFound"
  ],
  "src/modules/content/admin-queries.ts": [

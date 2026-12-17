@@ -3,7 +3,8 @@
  *
  *  - PAYMENT_PROVIDER boş, 'none', 'manual' ya da bilinmeyen bir değer → manual (çevrimiçi ödeme yok).
  *  - Bu aşamada gerçek sürücü YOKTUR: 'iyzico' dahil her gerçek sağlayıcı adı → manual ('not_implemented').
- *  - 'fake' yalnız production DIŞINDA ve NODE_ENV=test ya da PAYMENT_FAKE_E2E=1 iken; sır eksikse → manual.
+ *  - 'fake' İZİN LİSTESİYLE: NODE_ENV=test ya da (NODE_ENV=development ve PAYMENT_FAKE_E2E=1); ayrıca VERCEL_ENV tanımsız
+ *    ya da 'development' (Vercel preview / production'da asla). Sır eksikse → manual.
  *    Sahte sürücü dinamik içe aktarılır: izin yoksa modül hiç yüklenmez.
  *  - Seçilen sürücünün yapılandırması eksikse (anahtar yok) → manual; gerekçede yalnız anahtar ADI bulunur.
  *  - İkinci kilit veritabanındadır: platform_settings.accept_online_payments (varsayılan false). Biri kapalıysa ödeme kapalı.
@@ -26,8 +27,10 @@ export interface ProviderSelection {
 const NOT_IMPLEMENTED = new Set(['iyzico']);
 
 export function isFakeAllowed(env: PaymentEnv): boolean {
-  if (env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production') return false;
-  return env.NODE_ENV === 'test' || env.PAYMENT_FAKE_E2E === '1';
+  const vercel = env.VERCEL_ENV ?? '';
+  if (vercel !== '' && vercel !== 'development') return false;
+  if (env.NODE_ENV === 'test') return true;
+  return env.NODE_ENV === 'development' && env.PAYMENT_FAKE_E2E === '1';
 }
 
 function manual(requested: string, fallbackReason: FallbackReason | null, missing: readonly string[] = []): ProviderSelection {

@@ -2,7 +2,7 @@
 -- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270419000001_payment_provider.sql, P6-1, PP) — 4/5 SON KONTROL
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
--- Beklenen: 1–9 TAMAM; 10–11 BİLGİ (02 çıktısıyla aynı olmalı).
+-- Beklenen: 1–9 ve 12 TAMAM; 10–11 BİLGİ (02 çıktısıyla aynı olmalı).
 -- =============================================================================
 with
 flag as (select x.n from xmltable('/table/row' passing query_to_xml('select accept_online_payments::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1),
@@ -16,11 +16,15 @@ select sira, kontrol, deger, durum from (
               when (select n from flag) = 'true' then 'BİLGİ: AÇIK — yalnız sahip kararıyla (devir belgesi) açılmış olmalı'
               else 'HATA: sütun yok' end as durum
   union all
-  select 2, 'Kilit tetikleyicisi: yalnız süper yönetici / veritabanı sahibi değiştirir (definer, boş search_path, gövde özeti)',
+  select 2, 'Kilit tetikleyicileri: yalnız aal2 süper yönetici / veritabanı sahibi; INSERT/UPDATE/DELETE + TRUNCATE (definer, boş search_path, gövde özeti)',
          coalesce((select case when prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from guard), 'yok')
-           || ' · tetikleyici ' || exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_guard' and not tgisinternal and tgenabled = 'O')::text,
-         case when exists (select 1 from guard where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = 'fb87bbfe7445d6a764702d4de3aa453e')
-                and exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_guard' and not tgisinternal and tgenabled = 'O')
+           || ' · satır ' || exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_guard' and not tgisinternal and tgenabled = 'O'
+                                       and tgtype & (4 | 8 | 16) = (4 | 8 | 16))::text
+           || ' · truncate ' || exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_truncate_guard' and not tgisinternal and tgenabled = 'O')::text,
+         case when exists (select 1 from guard where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '23475efe387902ce15b9af35d5390cd0')
+                and exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_guard' and not tgisinternal and tgenabled = 'O'
+                              and tgtype & (4 | 8 | 16) = (4 | 8 | 16))
+                and exists (select 1 from pg_trigger where tgname = 'platform_settings_online_payments_truncate_guard' and not tgisinternal and tgenabled = 'O')
               then 'TAMAM' else 'HATA' end
   union all
   select 3, 'subscriptions: 4 sağlayıcı sütunu, (sağlayıcı, ref) tekil, manual satırda referans yok',
@@ -72,9 +76,23 @@ select sira, kontrol, deger, durum from (
                 and not has_table_privilege('anon', 'public.plan_provider_refs', 'select')
               then 'TAMAM' else 'HATA' end
   union all
+  select 12, 'payment_unmatched_events: RLS açık, yalnız süper yönetici okur, istemci yazamaz, (sağlayıcı, olay) tekil',
+         coalesce((select c.relrowsecurity::text from pg_class c where c.oid = to_regclass('public.payment_unmatched_events')), 'yok') || ' · '
+           || (select count(*) from pg_policy where polrelid = to_regclass('public.payment_unmatched_events'))::text || ' · '
+           || exists (select 1 from pg_constraint where conname = 'payment_unmatched_events_provider_event_key')::text,
+         case when coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.payment_unmatched_events')), false)
+                and (select count(*) from pg_policy where polrelid = to_regclass('public.payment_unmatched_events')) = 1
+                and exists (select 1 from pg_policy where polrelid = to_regclass('public.payment_unmatched_events') and polcmd = 'r'
+                              and pg_get_expr(polqual, polrelid) = '( SELECT is_super_admin() AS is_super_admin)')
+                and not has_table_privilege('anon', 'public.payment_unmatched_events', 'select')
+                and not has_table_privilege('authenticated', 'public.payment_unmatched_events', 'insert')
+                and not has_table_privilege('authenticated', 'public.payment_unmatched_events', 'update')
+                and exists (select 1 from pg_constraint where conname = 'payment_unmatched_events_provider_event_key')
+              then 'TAMAM' else 'HATA' end
+  union all
   select 7, 'platform_apply_payment_event(): security definer, boş search_path, gövde özeti',
          coalesce((select case when prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from fn), 'yok'),
-         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = 'c65c887232ee68dc1583d45baed8722d')
+         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '8542f27a0a027f16f3a0a854c20cc8fb')
               then 'TAMAM' else 'HATA' end
   union all
   select 8, 'Yetkiler: olay uygulama anon''a kapalı (içeride yalnız service_role / süper yönetici); iç tetikleyici fonksiyonları istemciye kapalı',

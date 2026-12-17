@@ -48,9 +48,11 @@ select sira, kontrol, deger, durum from (
          case when to_regclass('public.org_billing_profiles') is not null then 'BİLGİ: zaten var; 03 yeniden kurar (zararsız, veri değişmez)'
               else 'TAMAM (henüz yok; 05 sonrası da yok olmalı)' end
   union all
-  select 7, 'Ad çakışması: payment_event_kind türü / plan_provider_refs tablosu (PP dışında oluşturulmuş olmamalı)',
-         (to_regtype('public.payment_event_kind') is not null)::text || ' / ' || (to_regclass('public.plan_provider_refs') is not null)::text,
-         case when (to_regtype('public.payment_event_kind') is not null or to_regclass('public.plan_provider_refs') is not null)
+  select 7, 'Ad çakışması: payment_event_kind türü / plan_provider_refs / payment_unmatched_events (PP dışında oluşturulmuş olmamalı)',
+         (to_regtype('public.payment_event_kind') is not null)::text || ' / ' || (to_regclass('public.plan_provider_refs') is not null)::text
+           || ' / ' || (to_regclass('public.payment_unmatched_events') is not null)::text,
+         case when (to_regtype('public.payment_event_kind') is not null or to_regclass('public.plan_provider_refs') is not null
+                    or to_regclass('public.payment_unmatched_events') is not null)
                    and to_regclass('public.org_billing_profiles') is null
               then 'DUR: PP uygulanmamışken aynı adlı nesne var — elle incele'
               else 'TAMAM' end

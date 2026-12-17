@@ -328,3 +328,46 @@ describe('PU-07 sahte gövde doğrulaması', () => {
     assert.match(src, /handlePaymentWebhook\(request, provider, createWebhookDeps\(\)\)/);
   });
 });
+
+describe('PU-08 inceleme düzeltmeleri (P6_CEKIRDEK_INCELEME: O-1, D-1, D-2, D-4)', () => {
+  const body = JSON.stringify(event());
+  test('O-1: eşleşmeyen sağlayıcı referansı → 503 (sağlayıcı yeniden dener); sonuç kaybolmaz', async () => {
+    const d = deps({ apply: () => ({ ok: true, result: 'unknown_subscription' }) });
+    const res = await handlePaymentWebhook(post(body, { [FAKE_SIGNATURE_HEADER]: sign(body) }), 'fake', d.deps);
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: 'unmatched_subscription' });
+    assert.equal(d.calls.log.at(-1).result, 'unknown_subscription');
+  });
+  test('D-1: rota GET dışındaki her metotta da 404 (405 değil)', async () => {
+    const route = await import('@/app/api/odeme/bildirim/[provider]/route');
+    for (const m of ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+      assert.equal(typeof route[m], 'function', `${m} tanımlı değil`);
+      assert.equal((await route[m]()).status, 404, m);
+    }
+  });
+  test('D-2: sahte sürücü izni izin listesiyle (NODE_ENV=test ya da development + açık E2E bayrağı; VERCEL_ENV yok/development)', () => {
+    assert.equal(isFakeAllowed({ PAYMENT_FAKE_E2E: '1' }), false, 'NODE_ENV tanımsız + E2E');
+    assert.equal(isFakeAllowed({ NODE_ENV: 'staging', PAYMENT_FAKE_E2E: '1' }), false, 'bilinmeyen NODE_ENV');
+    assert.equal(isFakeAllowed({ NODE_ENV: 'test', VERCEL_ENV: 'preview' }), false, 'Vercel preview');
+    assert.equal(isFakeAllowed({ NODE_ENV: 'development', VERCEL_ENV: 'preview', PAYMENT_FAKE_E2E: '1' }), false);
+    assert.equal(isFakeAllowed({ NODE_ENV: 'test', PAYMENT_FAKE_E2E: '1', VERCEL_ENV: 'production' }), false);
+    assert.equal(isFakeAllowed({ NODE_ENV: 'development', PAYMENT_FAKE_E2E: 'true' }), false, 'bayrak yalnız "1"');
+    assert.equal(isFakeAllowed({ NODE_ENV: 'test' }), true);
+    assert.equal(isFakeAllowed({ NODE_ENV: 'test', VERCEL_ENV: 'development' }), true);
+    assert.equal(isFakeAllowed({ NODE_ENV: 'development', PAYMENT_FAKE_E2E: '1' }), true);
+  });
+  test('D-4: tutar üst sınırı (numeric(12,2)) ve en çok 2 ondalık; taşma kalıcı ret sayılır', async () => {
+    assert.equal(normalizeFakeEvent(event({ amount: 1e13 })), null);
+    assert.equal(normalizeFakeEvent(event({ amount: 10_000_000_000 })), null);
+    assert.equal(normalizeFakeEvent(event({ amount: 0.001 })), null);
+    assert.ok(normalizeFakeEvent(event({ amount: 9_999_999_999.99 })));
+    assert.ok(normalizeFakeEvent(event({ amount: 12.5 })));
+    const { isPermanentApplyError } = await import('@/modules/billing/webhook');
+    assert.equal(isPermanentApplyError({ code: '22003', message: 'numeric field overflow' }), true);
+    assert.equal(isPermanentApplyError({ code: '22023', message: 'invalid_amount' }), true);
+    assert.equal(isPermanentApplyError({ code: 'P0001', message: 'org_mismatch' }), true);
+    assert.equal(isPermanentApplyError({ code: '40001', message: 'could not serialize access' }), false);
+    assert.equal(isPermanentApplyError({ code: '57014', message: 'canceling statement due to statement timeout' }), false);
+    assert.equal(isPermanentApplyError({ message: 'fetch failed' }), false);
+  });
+});

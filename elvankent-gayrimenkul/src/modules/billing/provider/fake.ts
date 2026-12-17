@@ -30,6 +30,7 @@ if (isProductionEnv(process.env)) {
 }
 
 const REF = /^[A-Za-z0-9_.:-]{1,200}$/;
+export const MAX_AMOUNT = 9_999_999_999.99;
 
 function isoOrNull(value: unknown): string | null | undefined {
   if (value === null || value === undefined) return null;
@@ -51,7 +52,8 @@ export function normalizeFakeEvent(raw: unknown): NormalizedEvent | null {
   if (!occurredAt || periodEnd === undefined) return null;
   if (kind === 'payment_succeeded' && !periodEnd) return null;
   const amount = o.amount === undefined || o.amount === null ? null : o.amount;
-  if (amount !== null && (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0)) return null;
+  // numeric(12,2): en çok 9.999.999.999,99 ve en çok 2 ondalık (taşma veritabanında kalıcı ret olurdu)
+  if (amount !== null && (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > MAX_AMOUNT || Math.round(amount * 100) / 100 !== amount)) return null;
   const currency = o.currency === undefined || o.currency === null ? null : o.currency;
   if (currency !== null && !PAYMENT_CURRENCIES.includes(currency as PaymentCurrency)) return null;
   return {

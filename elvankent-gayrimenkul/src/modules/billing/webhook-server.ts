@@ -5,10 +5,7 @@ import 'server-only';
  */
 import { createServiceClient } from '@/lib/supabase/server';
 import { selectPaymentProvider } from '@/modules/billing/provider/registry';
-import type { ApplyOutcome, WebhookDeps, WebhookLogEntry } from '@/modules/billing/webhook';
-
-/** Kalıcı ret kodları (SQL: invalid_*, subscription_ref_required, org_mismatch). Diğer her hata geçici sayılır. */
-const PERMANENT = /invalid_event|invalid_occurred_at|invalid_period_end|invalid_payload_sha256|invalid_amount|subscription_ref_required|org_mismatch/;
+import { isPermanentApplyError, type ApplyOutcome, type WebhookDeps, type WebhookLogEntry } from '@/modules/billing/webhook';
 
 export function createWebhookDeps(): WebhookDeps {
   return {
@@ -33,7 +30,7 @@ export function createWebhookDeps(): WebhookDeps {
         p_currency: event.currency ?? undefined,
         p_payload_sha256: payloadSha256,
       });
-      if (error) return { ok: false, retryable: !PERMANENT.test(`${error.message} ${error.hint ?? ''}`) };
+      if (error) return { ok: false, retryable: !isPermanentApplyError(error) };
       return { ok: true, result: typeof data === 'string' ? data : 'unknown' };
     },
     log: (entry: WebhookLogEntry) => {
