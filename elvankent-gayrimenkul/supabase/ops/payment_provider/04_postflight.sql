@@ -49,7 +49,7 @@ select sira, kontrol, deger, durum from (
                 and exists (select 1 from pg_constraint where conname = 'subscription_payment_events_provider_event_key')
               then 'TAMAM' else 'HATA' end
   union all
-  select 5, 'org_billing_profiles: RLS açık, tek politika (billing.manage / süper yönetici), anon yetkisiz, kurum kimliği değiştirilemez',
+  select 5, 'org_billing_profiles: RLS açık, tek politika (billing.manage / aal2 süper yönetici), anon yetkisiz, kurum kimliği değiştirilemez',
          coalesce((select c.relrowsecurity::text from pg_class c where c.oid = to_regclass('public.org_billing_profiles')), 'yok') || ' · '
            || (select count(*) from pg_policy where polrelid = to_regclass('public.org_billing_profiles'))::text || ' · '
            || case when to_regclass('public.org_billing_profiles') is null then 'yok'
@@ -58,32 +58,33 @@ select sira, kontrol, deger, durum from (
          case when coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.org_billing_profiles')), false)
                 and (select count(*) from pg_policy where polrelid = to_regclass('public.org_billing_profiles')) = 1
                 and exists (select 1 from pg_policy where polrelid = to_regclass('public.org_billing_profiles')
-                              and pg_get_expr(polqual, polrelid) like '%billing.manage%' and pg_get_expr(polwithcheck, polrelid) like '%billing.manage%')
+                              and pg_get_expr(polqual, polrelid) = '((( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text)) OR (organization_id IN ( SELECT user_org_ids(''billing.manage''::text) AS user_org_ids)))'
+                              and pg_get_expr(polwithcheck, polrelid) = '((( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text)) OR (organization_id IN ( SELECT user_org_ids(''billing.manage''::text) AS user_org_ids)))')
                 and not has_table_privilege('anon', 'public.org_billing_profiles', 'select')
                 and not has_table_privilege('anon', 'public.org_billing_profiles', 'insert')
                 and not has_column_privilege('authenticated', 'public.org_billing_profiles', 'organization_id', 'update')
                 and not has_column_privilege('authenticated', 'public.org_billing_profiles', 'updated_by', 'update')
               then 'TAMAM' else 'HATA' end
   union all
-  select 6, 'plan_provider_refs: RLS açık, yalnız süper yönetici politikası, anon yetkisiz',
+  select 6, 'plan_provider_refs: RLS açık, yalnız aal2 süper yönetici politikası, anon yetkisiz',
          coalesce((select c.relrowsecurity::text from pg_class c where c.oid = to_regclass('public.plan_provider_refs')), 'yok') || ' · '
            || (select count(*) from pg_policy where polrelid = to_regclass('public.plan_provider_refs'))::text,
          case when coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.plan_provider_refs')), false)
                 and (select count(*) from pg_policy where polrelid = to_regclass('public.plan_provider_refs')) = 1
                 and exists (select 1 from pg_policy where polrelid = to_regclass('public.plan_provider_refs')
-                              and pg_get_expr(polqual, polrelid) = '( SELECT is_super_admin() AS is_super_admin)'
-                              and pg_get_expr(polwithcheck, polrelid) = '( SELECT is_super_admin() AS is_super_admin)')
+                              and pg_get_expr(polqual, polrelid) = '(( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text))'
+                              and pg_get_expr(polwithcheck, polrelid) = '(( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text))')
                 and not has_table_privilege('anon', 'public.plan_provider_refs', 'select')
               then 'TAMAM' else 'HATA' end
   union all
-  select 12, 'payment_unmatched_events: RLS açık, yalnız süper yönetici okur, istemci yazamaz, (sağlayıcı, olay) tekil',
+  select 12, 'payment_unmatched_events: RLS açık, yalnız aal2 süper yönetici okur, istemci yazamaz, (sağlayıcı, olay) tekil',
          coalesce((select c.relrowsecurity::text from pg_class c where c.oid = to_regclass('public.payment_unmatched_events')), 'yok') || ' · '
            || (select count(*) from pg_policy where polrelid = to_regclass('public.payment_unmatched_events'))::text || ' · '
            || exists (select 1 from pg_constraint where conname = 'payment_unmatched_events_provider_event_key')::text,
          case when coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.payment_unmatched_events')), false)
                 and (select count(*) from pg_policy where polrelid = to_regclass('public.payment_unmatched_events')) = 1
                 and exists (select 1 from pg_policy where polrelid = to_regclass('public.payment_unmatched_events') and polcmd = 'r'
-                              and pg_get_expr(polqual, polrelid) = '( SELECT is_super_admin() AS is_super_admin)')
+                              and pg_get_expr(polqual, polrelid) = '(( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text))')
                 and not has_table_privilege('anon', 'public.payment_unmatched_events', 'select')
                 and not has_table_privilege('authenticated', 'public.payment_unmatched_events', 'insert')
                 and not has_table_privilege('authenticated', 'public.payment_unmatched_events', 'update')
