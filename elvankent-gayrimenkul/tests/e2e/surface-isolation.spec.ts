@@ -301,9 +301,9 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
   expect(karay.siteThemeOutsidePreview).toBe(0);
   expect(karay.catalogVars).toEqual([]);
   expect(karay.preloaded.length).toBeGreaterThan(0);
-  // D "Gün Işığı": KARAY sayfası kendi yazı tiplerini (Plus Jakarta Sans, DM Sans) yükler; tema kataloğu yazı tipleri yine yok
-  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/PlusJakartaSans|DMSans/);
-  expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|DMSans|DM Sans/.test(f))).toEqual([]);
+  // APEX + SIGNATURE: KARAY sayfası kendi yazı tiplerini (ApexManrope, ApexInter) yükler; tema kataloğu yazı tipleri yine yok
+  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/Apex(Manrope|Inter)/);
+  expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/Apex(Manrope|Inter)|^(Manrope|Inter) Fallback$/.test(f))).toEqual([]);
   // Ofis paneli (APEX + SIGNATURE): kendi yazı tipleri (ApexManrope, ApexInter, Geist Mono) var; tema kataloğu ve tema CSS'i yok
   // (kataloğun Manrope/Inter/Fraunces paketi ve --font-inter değişkeni panelde yüklenmez; kiracı sitesi kendi paketini yükler)
   await page.goto(`${SITE}/admin/giris`);
