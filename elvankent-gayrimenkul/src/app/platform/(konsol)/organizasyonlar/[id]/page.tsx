@@ -10,6 +10,7 @@ import { OrgNoteForm } from '@/components/platform/karay-forms';
 import { PlatformDomainsPanel } from '@/components/platform/domains-panel';
 import { OwnerInvitationCard } from '@/components/platform/owner-invitation';
 import { OrgSetupCard } from '@/components/platform/org-setup-card';
+import { OrgPaymentsPanel } from '@/components/platform/org-payments';
 import { getOrgSetup } from '@/site-editor/setup';
 import { findDesignFamily } from '@/site-factory/families';
 import { getOwnerInvitation } from '@/modules/platform/invitations/service';
@@ -139,6 +140,8 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             <PlanForm orgId={org.id} plans={plans.map((p) => ({ id: p.id, name: p.name }))} current={org.plan_id} status={org.subscription_status} />
             {org.subscription_status === 'trialing' && <TrialEndForm orgId={org.id} endsAt={org.trial_ends_at} />}
           </Panel>
+
+          <OrgPaymentsPanel session={session} orgId={org.id} />
 
           <Panel title="Alan adları" description="TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.">
             <PlatformDomainsPanel session={session} orgId={org.id} fallbackUrl={tenant?.siteAddress ?? null} />

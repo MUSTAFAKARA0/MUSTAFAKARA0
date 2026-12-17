@@ -1,0 +1,182 @@
+import { randomBytes } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
+import { freshTotp } from '../security/totp.mjs';
+
+/**
+ * P6-2 · Ödeme ekranları uçtan uca (sahte sağlayıcı GEREKMEZ; çevrimiçi ödeme kapalı, varsayılan manual sürücü).
+ *
+ *  ABO-1  Ofis sahibi: Ayarlar › Plan ve kullanım bağlantısıyla /admin/abonelik; durum kartı, paket karşılaştırma (fiyat yoksa
+ *         "Teklif alın"), "Çevrimiçi ödeme alınmıyor — iletişime geçin".
+ *  ABO-2  Fatura bilgisi: geçersiz VKN alan hatası; geçerli TCKN kaydedilir ve yalnız maskeli gösterilir (sayfada tam numara yok).
+ *  ABO-3  billing.manage olmayan yönetici: bağlantı yok, adres yetkisiz sayfasına gider.
+ *  PAY-1  Süper yönetici (aal2): organizasyon › Ödemeler › "Dönemi uzat"; olay listede; /platform/odemeler genel liste, süzgeç
+ *         ve ödeme modu kartı (manual, kapalı; açma düğmesi yok).
+ *
+ * Kendi geçici kiracısını ve kullanıcılarını oluşturur, sonunda siler. Platform bayraklarına dokunmaz: süper yönetici
+ * gerçek kullanıcı gibi TOTP kurar ve kodla aal2'ye yükselir. Yalnız yerel sunucu.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+
+test.describe.configure({ mode: 'serial' });
+test.skip(!url || !serviceKey || !anonKey, 'Supabase anahtarları tanımlı değil');
+test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
+
+const RUN = randomBytes(3).toString('hex');
+const PASSWORD = `Abo-${randomBytes(6).toString('hex')}-7c`;
+const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const service = url && serviceKey ? createClient(url, serviceKey, opts) : null;
+const S: { orgId?: string; users: { id: string; email: string; role: string }[]; secret?: string; counter: number; pxReady: boolean } = { users: [], counter: -1, pxReady: true };
+const emailOf = (role: string) => S.users.find((u) => u.role === role)!.email;
+
+async function makeUser(role: string) {
+  const email = `abo-${RUN}-${role}@example.test`;
+  const { data, error } = await service!.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: `Abonelik ${role}` } });
+  if (error) throw error;
+  S.users.push({ id: data.user.id, email, role });
+  return data.user.id;
+}
+
+test.beforeAll(async () => {
+  const org = await service!.from('organizations').insert({ slug: `abo-${RUN}`, name: `Abonelik E2E ${RUN}`, reference_prefix: await freePrefix(service!, 'A'), status: 'active' }).select('id').single();
+  if (org.error) throw org.error;
+  S.orgId = org.data.id;
+  await service!.from('organization_settings').insert({ organization_id: S.orgId, display_name: `Abonelik Ofisi ${RUN}`, address_city: 'Ankara', service_area: 'Ankara' });
+  const sub = await service!.from('subscriptions').insert({ organization_id: S.orgId, plan_id: 'profesyonel', status: 'active', renewal_at: new Date(Date.now() + 20 * 86_400_000).toISOString() });
+  if (sub.error) throw sub.error;
+  for (const role of ['owner', 'admin'] as const) {
+    const id = await makeUser(role);
+    const m = await service!.from('organization_members').insert({ organization_id: S.orgId, user_id: id, role, status: 'active' });
+    if (m.error) throw m.error;
+  }
+  // Süper yönetici: TOTP faktörü önceden kurulur (tarayıcıda yalnız kod girilir)
+  const adminId = await makeUser('platform');
+  const up = await service!.from('profiles').update({ is_super_admin: true }).eq('id', adminId);
+  if (up.error) throw up.error;
+  const client = createClient(url!, anonKey!, opts);
+  const si = await client.auth.signInWithPassword({ email: emailOf('platform'), password: PASSWORD });
+  if (si.error) throw si.error;
+  const enroll = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: `abo-${RUN}` });
+  if (enroll.error) throw enroll.error;
+  const first = await freshTotp(enroll.data.totp.secret);
+  const v = await client.auth.mfa.challengeAndVerify({ factorId: enroll.data.id, code: first.code });
+  if (v.error) throw v.error;
+  S.secret = enroll.data.totp.secret;
+  S.counter = first.counter;
+  const probe = await service!.rpc('platform_extend_subscription', { p_org: S.orgId, p_period_end: new Date(Date.now() + 86_400_000).toISOString() });
+  S.pxReady = probe.error?.code !== 'PGRST202';
+});
+
+test.afterAll(async () => {
+  if (!service) return;
+  if (S.orgId) {
+    await service.from('audit_logs').delete().eq('organization_id', S.orgId);
+    await service.from('organizations').delete().eq('id', S.orgId);
+  }
+  for (const u of S.users) await service.auth.admin.deleteUser(u.id);
+});
+
+async function officeLogin(page: Page, role: string) {
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(emailOf(role));
+  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).not.toHaveURL(/\/giris/);
+}
+
+test('ABO-1: sahip Ayarlar bağlantısıyla abonelik sayfasına gider; durum, paketler, ödeme kapalı metni', async ({ page }) => {
+  await officeLogin(page, 'owner');
+  await page.goto('/admin/ayarlar');
+  await page.getByRole('link', { name: /Abonelik, fatura bilgisi ve ödeme geçmişi/ }).click();
+  await expect(page).toHaveURL(/\/admin\/abonelik$/);
+  await expect(page.getByRole('heading', { name: 'Abonelik', level: 1 })).toBeVisible();
+  const status = page.getByTestId('subscription-status');
+  await expect(status).toContainText('Aktif');
+  await expect(status.locator('[data-renewal]')).not.toHaveText('—');
+  const cards = page.getByTestId('plan-compare').locator('li[data-plan]');
+  expect(await cards.count()).toBeGreaterThan(0);
+  for (const price of await cards.locator('[data-price]').allInnerTexts()) expect(price).toMatch(/^(Teklif alın|.+ \/ ay)$/);
+  await expect(page.locator('li[data-plan="profesyonel"]')).toHaveAttribute('data-current', 'true');
+  await expect(page.locator('[data-online-payments="closed"]')).toContainText('Çevrimiçi ödeme alınmıyor — iletişime geçin');
+});
+
+test('ABO-2: fatura bilgisi: geçersiz VKN hatası; TCKN kaydedilir ve yalnız maskeli gösterilir', async ({ page }) => {
+  await officeLogin(page, 'owner');
+  await page.goto('/admin/abonelik');
+  const form = page.getByTestId('billing-profile-form');
+  await form.getByLabel('Ünvan / ad soyad').fill(`Abonelik Test ${RUN}`);
+  await form.getByLabel('VKN').fill('123');
+  await form.getByLabel('Fatura e-postası').fill(`fatura-${RUN}@example.test`);
+  await form.getByLabel('Açık adres').fill('Test Mah. Deneme Sk. No 5');
+  await form.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(form.getByText('VKN 10 haneli olmalıdır.')).toBeVisible();
+  await form.getByLabel('Numara türü').selectOption('tckn');
+  await form.getByLabel('TCKN').fill('10000000146');
+  await form.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText('Fatura bilgisi kaydedildi.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('billing-profile-form').getByLabel('TCKN')).toHaveValue('');
+  await expect(page.getByText(/Kayıtlı: 10•••••••46/)).toBeVisible();
+  expect(await page.content()).not.toContain('10000000146');
+  // Boş bırakılan TCKN korunur
+  await page.getByTestId('billing-profile-form').getByLabel('İl').fill('Ankara');
+  await page.getByTestId('billing-profile-form').getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText('Fatura bilgisi kaydedildi.').first()).toBeVisible();
+  const row = await service!.from('org_billing_profiles').select('tax_kind, tax_number, city').eq('organization_id', S.orgId!).single();
+  expect(row.data).toEqual({ tax_kind: 'tckn', tax_number: '10000000146', city: 'Ankara' });
+});
+
+test('ABO-3: billing.manage olmayan yönetici bağlantıyı görmez, sayfaya giremez', async ({ page }) => {
+  await officeLogin(page, 'admin');
+  await page.goto('/admin/ayarlar');
+  await expect(page.locator('#plan-ve-kullanim')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Abonelik, fatura bilgisi/ })).toHaveCount(0);
+  await page.goto('/admin/abonelik');
+  await expect(page).toHaveURL(/\/admin\/yetkisiz\?izin=billing\.manage/);
+});
+
+test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste, süzgeç ve ödeme modu kartı', async ({ page }) => {
+  test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
+  test.setTimeout(120_000);
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(emailOf('platform'));
+  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/dogrulama/);
+  const next = await freshTotp(S.secret!, S.counter);
+  S.counter = next.counter;
+  await page.getByLabel('Doğrulama kodu').fill(next.code);
+  await page.getByRole('button', { name: 'Doğrula ve devam et' }).click();
+  await expect(page).toHaveURL(/\/platform/);
+
+  await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+  const panel = page.locator('#odemeler');
+  await expect(panel).toContainText('Mevcut dönem sonu');
+  const form = panel.getByTestId('extension-form');
+  await form.getByRole('button', { name: '+1 ay' }).click();
+  await form.getByLabel(/Not/).fill(`Havale ${RUN}`);
+  await form.getByRole('button', { name: 'Dönemi uzat' }).click();
+  await expect(page.getByText('Dönem uzatıldı.')).toBeVisible();
+  await expect(panel.locator('tr[data-payment-event="payment_succeeded"]')).toHaveCount(1);
+  await expect(panel.locator('tr[data-payment-event]').first()).toContainText('Elle uzatma');
+  await expect(page.locator('[data-org-notes]')).toContainText(`Havale ${RUN}`);
+  const ev = await service!.from('subscription_payment_events').select('provider, provider_event_id, applied').eq('organization_id', S.orgId!);
+  expect(ev.data).toHaveLength(1);
+  expect(ev.data![0].provider_event_id).toMatch(/^manual-ext-/);
+
+  await page.goto('/platform/odemeler');
+  const mode = page.getByTestId('payment-mode');
+  await expect(mode).toHaveAttribute('data-online', 'closed');
+  await expect(mode.locator('[data-driver]')).toHaveAttribute('data-driver', 'manual');
+  await expect(mode.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` }).first()).toBeVisible();
+  await page.getByLabel('Tür').selectOption('refund');
+  await page.getByRole('button', { name: 'Süz' }).click();
+  await expect(page).toHaveURL(/tur=refund/);
+  await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Eşleşmeyen olaylar' })).toBeVisible();
+});
