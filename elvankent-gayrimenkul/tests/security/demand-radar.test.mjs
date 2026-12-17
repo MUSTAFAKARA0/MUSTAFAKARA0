@@ -488,15 +488,15 @@ describe('TD eğilim (crm_radar_trend)', () => {
         }),
       );
     };
-    // GN1–5: 30.11 23:30 İstanbul (= 20:30Z) → Kasım; konum D2
+    // GN1–5: 29.11 (Pazar) 23:30 İstanbul (= 20:30Z) → 23.11 haftası; konum D2
     for (let i = 1; i <= 5; i++) {
-      make(`GN${i}`, '2026-11-30T23:30:00+03:00', D2);
-      parts.push(ev(`GN${i}`, 1, 'created', '2026-11-30T23:30:00+03:00', D2));
+      make(`GN${i}`, '2026-11-29T23:30:00+03:00', D2);
+      parts.push(ev(`GN${i}`, 1, 'created', '2026-11-29T23:30:00+03:00', D2));
     }
-    // GD1–5: 30.11 21:30Z (= 01.12 00:30 İstanbul) → Aralık; konum D2
+    // GD1–5: 29.11 21:30Z (= 30.11 Pazartesi 00:30 İstanbul) → 30.11 haftası (UTC günüyle 23.11 haftası olurdu); konum D2
     for (let i = 1; i <= 5; i++) {
-      make(`GD${i}`, '2026-11-30T21:30:00Z', D2);
-      parts.push(ev(`GD${i}`, 1, 'created', '2026-11-30T21:30:00Z', D2));
+      make(`GD${i}`, '2026-11-29T21:30:00Z', D2);
+      parts.push(ev(`GD${i}`, 1, 'created', '2026-11-29T21:30:00Z', D2));
     }
     // GL1–5: 15.10 D1'de oluşturuldu, 20.10'da konum D2 yapıldı (güncel konum D2) → eğilimde 1. sürüm (D1)
     for (let i = 1; i <= 5; i++) {
@@ -532,39 +532,38 @@ describe('TD eğilim (crm_radar_trend)', () => {
     await psqlSql(`begin; set local session_replication_role = replica;\n${parts.join('\n')}\ncommit;`);
   });
 
-  test('TD-12 gün sınırı (İstanbul), aylık kova ve 1. sürüm konumu', async (t) => {
+  test('TD-12 gün sınırı (İstanbul), yalnız tamamlanmış kovalar ve 1. sürüm konumu', async (t) => {
     if (skip) return t.skip(skip);
     const d = ok(await trend(x.u.owner.client, x.id));
     assert.equal(d.meta.granularity, 'month', '101 gün → aylık');
-    // Pencere kova sınırlarına genişler (01.09–31.12); as_of İstanbul gününün başına yuvarlanır (10.12 00:00 = 09.12 21:00Z)
+    // Pencere kova sınırlarına genişler (01.09–31.12); as_of 10.12 → Aralık kovası tamamlanmadı: yalnız Eylül–Kasım raporlanır
     assert.deepEqual(
-      [d.meta.window.from, d.meta.window.to, d.meta.window.requested_to, d.meta.as_of_day],
-      ['2026-09-01', '2026-12-31', '2026-12-10', '2026-12-10'],
+      [d.meta.window.from, d.meta.window.to, d.meta.window.requested_to, d.meta.as_of_day, d.meta.complete_until],
+      ['2026-09-01', '2026-12-31', '2026-12-10', '2026-12-10', '2026-11-30'],
     );
-    assert.equal(d.meta.window.end.slice(0, 19), '2026-12-09T21:00:00', 'pencere sonu as_of günü başı');
-    // Yeni: Eylül 0 · Ekim GL 5 · Kasım GN 5 (30.11 23:30) · Aralık GD 5 (01.12 00:30 İstanbul)
+    assert.equal(d.meta.window.end.slice(0, 19), '2026-11-30T21:00:00', 'pencere sonu: as_of kovasının başı (01.12 00:00 İstanbul)');
+    // Yeni: Eylül 0 · Ekim GL 5 · Kasım GN 5 + GD 5
     assert.deepEqual(
       d.series.map((s) => [s.start, s.end, s.new.suppressed ? 'gizli' : s.new.customers]),
       [
         ['2026-09-01', '2026-09-30', 0],
         ['2026-10-01', '2026-10-31', 5],
-        ['2026-11-01', '2026-11-30', 5],
-        ['2026-12-01', '2026-12-31', 5],
+        ['2026-11-01', '2026-11-30', 10],
       ],
     );
-    assert.deepEqual(d.totals.new, cell(15), 'GX1 (silinmiş müşteri) sayılmaz');
-    // 1. sürüm konumu: GL D1'de oluşturuldu (sonra D2) → D1 süzgecinde Ekim 5; D2 süzgecinde Ekim 0, Kasım 5, Aralık 5
+    assert.deepEqual(d.totals.new, cnt(15), 'GX1 (silinmiş müşteri) sayılmaz');
+    // 1. sürüm konumu: GL D1'de oluşturuldu (sonra D2) → D1 süzgecinde Ekim 5; D2 süzgecinde Ekim 0, Kasım 10
     const d1 = ok(await trend(x.u.owner.client, x.id, { filters: { city_id: tax.city, district_id: tax.d1 } }));
     assert.deepEqual(
       d1.series.map((s) => s.new.customers),
-      [0, 5, 0, 0],
+      [0, 5, 0],
     );
     const d2 = ok(await trend(x.u.owner.client, x.id, { filters: { district_id: tax.d2 } }));
     assert.deepEqual(
       d2.series.map((s) => s.new.customers),
-      [0, 0, 5, 5],
+      [0, 0, 10],
     );
-    // Haftalık (≤ 90 gün): 09.11–06.12 → dört hafta (Pazartesi başlangıç). 30.11 haftası GN + GD = 10
+    // Haftalık, İstanbul gün sınırı: GN (29.11 23:30) 23.11 haftasında, GD (30.11 00:30 İstanbul = 29.11 21:30Z) 30.11 haftasında
     const w = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-09', to: '2026-12-06' }));
     assert.equal(w.meta.granularity, 'week');
     assert.deepEqual(
@@ -572,8 +571,8 @@ describe('TD eğilim (crm_radar_trend)', () => {
       [
         ['2026-11-09', '2026-11-15', 0],
         ['2026-11-16', '2026-11-22', 0],
-        ['2026-11-23', '2026-11-29', 0],
-        ['2026-11-30', '2026-12-06', 10],
+        ['2026-11-23', '2026-11-29', 5],
+        ['2026-11-30', '2026-12-06', 5],
       ],
     );
   });
@@ -581,27 +580,42 @@ describe('TD eğilim (crm_radar_trend)', () => {
   test('TD-13 karşılanan / iptal', async (t) => {
     if (skip) return t.skip(skip);
     const d = ok(await trend(x.u.owner.client, x.id));
-    // GF 5 karşılandı, GC 5 iptal (Kasım). R1 son olay etkin; AN1 anonimleştirme; LATE1 as_of sonrası → sayılmaz
-    assert.deepEqual([d.totals.fulfilled, d.totals.cancelled], [cell(5), cell(5)]);
+    // GF 5 karşılandı, GC 5 iptal (Kasım). R1 son olay etkin; AN1 anonimleştirme; LATE1 Aralık (tamamlanmamış kova) → sayılmaz
+    assert.deepEqual([d.totals.fulfilled, d.totals.cancelled], [cnt(5), cnt(5)]);
     const nov = d.series.find((s) => s.start === '2026-11-01');
-    assert.deepEqual([nov.fulfilled, nov.cancelled], [cell(5), cell(5)]);
-    assert.deepEqual(d.series.find((s) => s.start === '2026-12-01').fulfilled, cell(0));
-    // as_of bugün: LATE1 (10.12 15:00) artık pencerede → Aralık'ta 1 müşteri → bastırılır; toplam 6
-    const later = ok(await trend(x.u.owner.client, x.id, { asOf: new Date().toISOString() }));
-    assert.deepEqual(later.totals.fulfilled, cell(6));
-    assert.deepEqual(later.series.find((s) => s.start === '2026-12-01').fulfilled, HIDDEN);
-    // İkincil bastırma: seride tek bastırılmış hücre (Aralık 1) → en küçük görünür (Kasım 5) de bastırılır (6 − 5 = 1 çıkarılamasın)
-    assert.deepEqual(later.series.find((s) => s.start === '2026-11-01').fulfilled, HIDDEN);
-    // Aralık penceresi: yalnız LATE1 karşılandı → dönem toplamı da bastırılır (TR-11)
+    assert.deepEqual([nov.fulfilled, nov.cancelled], [cnt(5), cnt(5)]);
+    assert.equal(
+      d.series.find((s) => s.start === '2026-12-01'),
+      undefined,
+      'Aralık kovası raporlanmaz',
+    );
+    // as_of bugün de Aralık içinde: LATE1 hâlâ sayılmaz
+    assert.deepEqual(ok(await trend(x.u.owner.client, x.id, { asOf: new Date().toISOString() })).totals.fulfilled, cnt(5));
+    // Haftalık 02.11–13.12, as_of bugün (14.12 haftası): 09.11 haftası GF 5, 07.12 haftası LATE1 1 → bastırılır;
+    // ikincil bastırma: seride tek bastırılmış hücre → en küçük görünür (09.11 haftası 5) de bastırılır; dönem toplamı 6 görünür
+    const wk = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-02', to: '2026-12-13', asOf: new Date().toISOString() }));
+    assert.deepEqual(
+      wk.series.map((s) => [s.start, s.fulfilled.suppressed ? 'gizli' : s.fulfilled.customers]),
+      [
+        ['2026-11-02', 0],
+        ['2026-11-09', 'gizli'],
+        ['2026-11-16', 0],
+        ['2026-11-23', 0],
+        ['2026-11-30', 0],
+        ['2026-12-07', 'gizli'],
+      ],
+    );
+    assert.deepEqual(wk.totals.fulfilled, cnt(6));
+    // Aralık penceresi (tamamlanmış haftalar 30.11 ve 07.12): yalnız LATE1 → dönem toplamı da bastırılır (TR-11)
     const dec = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-01', to: '2026-12-31', asOf: new Date().toISOString() }));
-    assert.deepEqual(dec.totals.fulfilled, HIDDEN);
+    assert.deepEqual(dec.totals.fulfilled, HID);
     // 19.10–15.11 (dört hafta): R1'in pencere içindeki son olayı (05.11 karşılandı) → sayılır (tekrar üretilebilir geçmiş)
     const mid = ok(await trend(x.u.owner.client, x.id, { from: '2026-10-19', to: '2026-11-15' }));
-    assert.deepEqual(mid.totals.fulfilled, cell(6), 'GF 5 + R1');
-    assert.deepEqual(mid.totals.cancelled, cell(5), 'AN1 anonimleştirme iptali sayılmaz');
+    assert.deepEqual(mid.totals.fulfilled, cnt(6), 'GF 5 + R1');
+    assert.deepEqual(mid.totals.cancelled, cnt(5), 'AN1 anonimleştirme iptali sayılmaz');
   });
 
-  test('TD-16 fark alma koruması: kova sınırı, en az 28 gün, as_of gün başı (inceleme N2)', async (t) => {
+  test('TD-16 fark alma koruması: kova sınırı, en az 28 gün, yalnız tamamlanmış kovalar (inceleme N2, N2b)', async (t) => {
     if (skip) return t.skip(skip);
     const c = x.u.owner.client;
     // Tek gün ve haftalık kısa pencereler reddedilir (genişletilmiş pencere < 28 gün)
@@ -612,25 +626,45 @@ describe('TD eğilim (crm_radar_trend)', () => {
     ]) {
       assert.match(errText(await trend(c, x.id, { from, to })), /invalid_range/, `${from}…${to}`);
     }
+    // Tamamlanmış kova yoksa (as_of 03.12 → 30.11 haftası sürüyor) reddedilir
+    assert.match(errText(await trend(c, x.id, { from: '2026-12-01', to: '2026-12-31', asOf: '2026-12-03T12:00:00+03:00' })), /invalid_range/);
     // 27 gün (03.11 Salı – 29.11 Pazar) → 02.11 Pazartesi'ye genişler: 28 gün, kabul
     const a = ok(await trend(c, x.id, { from: '2026-11-03', to: '2026-11-29' }));
     assert.deepEqual([a.meta.window.from, a.meta.window.to, a.meta.window.requested_from], ['2026-11-02', '2026-11-29', '2026-11-03']);
-    // Bir gün farklı iki pencere aynı genişletilmiş pencereye düşer → toplamlar ve seri BİREBİR aynı (gün farkı alınamaz)
+    // Bir gün farklı iki pencere aynı genişletilmiş pencereye düşer → toplamlar ve seri BİREBİR aynı
     const b = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-11-29' }));
     const b2 = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-11-28' }));
     assert.deepEqual([b.totals, b.series], [a.totals, a.series]);
     assert.deepEqual([b2.totals, b2.series], [a.totals, a.series]);
-    // Aylık: 05.09–09.12 ile 01.09–10.12 aynı (01.09–31.12)
     const m1 = ok(await trend(c, x.id, { from: '2026-09-05', to: '2026-12-09' }));
     const m2 = ok(await trend(c, x.id));
-    assert.deepEqual([m1.meta.window.from, m1.meta.window.to, m1.totals, m1.series], [m2.meta.window.from, m2.meta.window.to, m2.totals, m2.series]);
-    // as_of aynı gün içinde: 10.12 01:00 ve 23:30 (LATE1 15:00'te karşılandı) → aynı sonuç; o günün olayları sayılmaz
-    const early = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-10T01:00:00+03:00' }));
-    const late = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-10T23:30:00+03:00' }));
-    assert.deepEqual([late.totals, late.series, late.meta.window], [early.totals, early.series, early.meta.window]);
-    assert.deepEqual(late.totals.fulfilled, cell(0), 'LATE1 (10.12) as_of günü: sayılmaz');
-    const next = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-11T00:30:00+03:00' }));
-    assert.deepEqual(next.totals.fulfilled, HIDDEN, 'ertesi gün: LATE1 sayılır (1 → bastırılır)');
+    assert.deepEqual(
+      [m1.meta.window, m1.totals, m1.series],
+      [{ ...m2.meta.window, requested_from: '2026-09-05', requested_to: '2026-12-09' }, m2.totals, m2.series],
+    );
+    // as_of D ve D−1 aynı kova içinde (07.12 haftası: 08.12 ve 13.12) → BİREBİR aynı; LATE1 (10.12) sayılmaz
+    const win = { from: '2026-11-30', to: '2026-12-27' };
+    const e1 = ok(await trend(c, x.id, { ...win, asOf: '2026-12-08T09:00:00+03:00' }));
+    const e2 = ok(await trend(c, x.id, { ...win, asOf: '2026-12-13T23:30:00+03:00' }));
+    assert.deepEqual([e2.totals, e2.series, e2.meta.window, e2.meta.complete_until], [e1.totals, e1.series, e1.meta.window, '2026-12-06']);
+    assert.deepEqual(e1.totals.fulfilled, cnt(0));
+    // Kova sınırını geçince (as_of 14.12) yalnız BÜTÜN bir kova eklenir: önceki seri aynen önek, LATE1 haftası eklenir
+    const e3 = ok(await trend(c, x.id, { ...win, asOf: '2026-12-14T00:30:00+03:00' }));
+    assert.equal(e3.series.length, e1.series.length + 1);
+    assert.deepEqual(e3.series.slice(0, e1.series.length), e1.series);
+    assert.deepEqual([e3.series.at(-1).start, e3.series.at(-1).fulfilled, e3.totals.fulfilled, e3.meta.complete_until], ['2026-12-07', HID, HID, '2026-12-13']);
+    // 5 hafta − 4 hafta: toplam farkı yalnız son kovanın görünür değerini verir (bastırılmışsa hiçbir şey)
+    const four = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-11-29' }));
+    const five = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-12-06' }));
+    for (const k of ['new', 'fulfilled', 'cancelled']) {
+      const last = five.series.at(-1)[k];
+      if (!last.suppressed && !five.totals[k].suppressed && !four.totals[k].suppressed) {
+        assert.ok(five.totals[k].customers - four.totals[k].customers <= last.customers, k);
+      }
+    }
+    assert.deepEqual([five.totals.new, four.totals.new, five.series.at(-1).new], [cnt(10), cnt(5), cnt(5)]);
+    // Eğilim çıktısının hiçbir yerinde kriter sayısı yok
+    for (const o of [a, b, m2, e1, e3, five]) assert.doesNotMatch(JSON.stringify(o), /"criteria"/);
   });
 });
 
@@ -821,6 +855,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     // Üst düzey anahtarlar sabit
     assert.deepEqual(Object.keys(outputs[0]).sort(), ['buckets', 'meta', 'profile', 'regions', 'totals', 'upper']);
     assert.deepEqual(Object.keys(outputs[4]).sort(), ['meta', 'series', 'totals']);
+    assert.doesNotMatch(JSON.stringify(outputs[4]), /"criteria"/, 'eğilimde kriter sayısı yok');
     assert.deepEqual(Object.keys(outputs[0].regions[0]).sort(), ['customers', 'demand_supply', 'id', 'name', 'no_supply', 'supply', 'suppressed']);
     // Bölüntü dışı hücrelerde kriter sayısı yok (N1): kriter kartından çıkarılarak bastırılmış hücre bulunamaz
     for (const o of outputs.slice(0, 4)) {

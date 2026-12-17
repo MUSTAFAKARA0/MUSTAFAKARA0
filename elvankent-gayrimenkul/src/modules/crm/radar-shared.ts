@@ -98,6 +98,8 @@ export interface RadarTrend {
     as_of: string;
     /** as_of İstanbul gününün başına yuvarlanır (o günün olayları sayılmaz) */
     as_of_day: string;
+    /** Yalnız tamamlanmış kovalar raporlanır: as_of gününü içeren kova dışarıda; son tamamlanmış gün */
+    complete_until: string;
     /** from / to kova sınırlarına genişletilmiş pencere (en az 28 gün); requested_* istenen aralık */
     window: { from: string; to: string; requested_from: string; requested_to: string; start: string; end: string };
     granularity: 'week' | 'month';
@@ -106,9 +108,10 @@ export interface RadarTrend {
     k: number;
     filters: { listing_type: RadarListingType; category: string | null; city_id: number | null; district_id: number | null };
   };
-  /** Dönem toplamları da k-anonim hücredir */
-  totals: { new: RadarCell; fulfilled: RadarCell; cancelled: RadarCell };
-  series: { start: string; end: string; new: RadarCell; fulfilled: RadarCell; cancelled: RadarCell }[];
+  /** Dönem toplamları: yalnız tekil müşteri, k-anonim */
+  totals: { new: RadarCount; fulfilled: RadarCount; cancelled: RadarCount };
+  /** Yalnız tamamlanmış kovalar; hücreler yalnız tekil müşteri (kriter sayısı yok) */
+  series: { start: string; end: string; new: RadarCount; fulfilled: RadarCount; cancelled: RadarCount }[];
 }
 
 /**

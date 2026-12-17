@@ -25,7 +25,7 @@
 --   * k-anonimlik (k = 5): HER sayı hücresinde (üst kartlar ve eğilim toplamları DAHİL) tekil müşteri 1–4 ise
 --     {customers: null, criteria: null, suppressed: true}; 0 gösterilir. Gizlilik incelemesi: OD-4'teki "üst kartlar her zaman
 --     gösterilir" kararı burada GEÇERSİZ (dar bir süzgeçle — ilçe, tek gün — bastırılmış hücre üst karttan okunabiliyordu).
---   * Kriter sayısı YALNIZ gerçek bölüntü hücrelerinde (bütçe, m², kaynak, eğilim serisi) ve üst kartlarda döner; bunlar ikincil
+--   * Kriter sayısı YALNIZ gerçek bölüntü hücrelerinde (bütçe, m², kaynak) ve anlık üst kartlarda döner; bunlar ikincil
 --     bastırmayla korunur. Bölüntü OLMAYAN hücreler (bölgeler, üst bölge, konum kovaları, tür / oda / özellik listeleri ve
 --     onların "fark etmez" / "belirtilmemiş" satırları) yalnız tekil müşteri sayısı döndürür {customers, suppressed}: kriter
 --     kartından görünür kriter sayıları çıkarılarak bastırılmış bir hücrenin kriter sayısı bulunamaz. Konum kovaları
@@ -41,7 +41,8 @@
 --     çıkarılabilir; tek tek değerleri bulunamaz. (b) Farklı süzgeçlerin farkı (ör. kategori boş ile konut; kapsam office ile
 --     mine) bir alt kümenin müşteri sayısını sınırlayabilir. İkisi de yetki yükseltmesi DEĞİLDİR: fonksiyonlar çağıranın
 --     RLS'iyle çalışır ve çağıran bu müşterileri listede zaten görür; k-anonimlik çıktı / CSV düzeyinde en aza indirmedir.
---     Kesin kriter sayısı kanalı (bölüntü dışı hücrelerde kriter sayısı) kaldırılmıştır.
+--     Kesin kriter sayısı kanalı (bölüntü dışı hücrelerde ve eğilimde kriter sayısı) kaldırılmıştır. (c) Eğilimde iki pencerenin
+--     (ör. 5 hafta − 4 hafta) müşteri farkı son kovanın müşteri sayısını yalnız SINIRLAR (bir müşteri birden çok kovada olabilir).
 --
 -- Hesap kuralları (plan, "Ortak kurallar" ve M-01…M-17):
 --   * Etkin kriter (R-ETKIN) = KARAYS Match'in cr kümesi BİREBİR: durum active, geçerlilik boş ya da ≥ bugün (İstanbul),
@@ -56,9 +57,12 @@
 --   * Arz: ofisin yayındaki, silinmemiş, aynı ilan türündeki (kategori seçildiyse aynı kategorideki) ilanları (RLS).
 --   * Eğilim: kova ≤ 90 gün istenirse haftalık (ISO, Pazartesi), üstü aylık. Fark alma saldırısına karşı pencere KOVA
 --     SINIRLARINA genişletilir (başlangıç kovanın ilk gününe, bitiş kovanın son gününe), genişletilmiş pencere en az 28 gün
---     olmalıdır (yoksa invalid_range); as_of İstanbul gününün başına yuvarlanır (o günün olayları sayılmaz; aynı gün içindeki
---     iki çağrı aynı sonucu verir). İstenen aralık önce _crm_an_window ile denetlenir (en çok 366 gün, ters, gelecek as_of).
---     Pencere [genişletilmiş başlangıç 00:00, min(bitiş+1 00:00, as_of günü 00:00)) İstanbul. Konum, ilan türü ve kategori kriterin
+--     olmalıdır (yoksa invalid_range). Yalnız TAMAMLANMIŞ kovalar raporlanır: as_of gününü içeren kova (ve sonrası) dışarıda
+--     kalır (meta.complete_until = son tamamlanmış gün; hiç tamamlanmış kova yoksa invalid_range). Böylece aynı kova içinde as_of
+--     değişse sonuç değişmez; kova sınırını geçince yalnız BÜTÜN bir kova eklenir (gün düzeyi fark alınamaz). Eğilim hücreleri ve
+--     dönem toplamları yalnız tekil müşteri döndürür (kriter sayısı yok); seri ikincil bastırmayla korunur. İstenen aralık önce
+--     _crm_an_window ile denetlenir (en çok 366 gün, ters, gelecek as_of).
+--     Pencere [genişletilmiş başlangıç 00:00, min(bitiş+1, as_of kovasının başı) 00:00) İstanbul. Konum, ilan türü ve kategori kriterin
 --     1. sürüm görüntüsünden (created olayı). Karşılanan / iptal: pencerede kriter başına SON durum olayı; anonimleştirme
 --     iptali (anonymized olayı) sayılmaz; as_of sonrası olay sayılmaz.
 --     Silinmiş (deleted_at) müşterinin kriterleri eğilimde de sayılmaz (anlık görünümle tutarlı); anonimleştirilmiş müşteri
@@ -563,6 +567,7 @@ declare
   v_to date;
   v_start timestamptz;
   v_end timestamptz;
+  v_cur date;
   m text;
   v jsonb;
   r jsonb;
@@ -573,16 +578,18 @@ begin
   select * into f from public._crm_radar_filters(p_filters);
   v_unit := case when p_to - p_from + 1 <= 90 then 'week' else 'month' end;
   v_step := case v_unit when 'week' then interval '1 week' else interval '1 month' end;
-  -- Fark alma koruması: kova sınırlarına genişlet, en az 28 gün; as_of İstanbul gününün başına
+  -- Fark alma koruması: kova sınırlarına genişlet, en az 28 gün; yalnız TAMAMLANMIŞ kovalar (as_of gününü içeren kova ve
+  -- sonrası raporlanmaz)
   v_from := date_trunc(v_unit, p_from::timestamp)::date;
   v_to := (date_trunc(v_unit, p_to::timestamp) + v_step)::date - 1;
   if v_to - v_from + 1 < 28 then
     raise exception 'invalid_range' using errcode = '22023', hint = 'Eğilim penceresi en az 28 gün (dört hafta) olmalı.';
   end if;
   v_start := v_from::timestamp at time zone 'Europe/Istanbul';
-  v_end := least((v_to + 1)::timestamp at time zone 'Europe/Istanbul', public.crm_local_date(p_as_of)::timestamp at time zone 'Europe/Istanbul');
+  v_cur := date_trunc(v_unit, public.crm_local_date(p_as_of)::timestamp)::date;
+  v_end := least((v_to + 1)::timestamp at time zone 'Europe/Istanbul', v_cur::timestamp at time zone 'Europe/Istanbul');
   if v_end <= v_start then
-    raise exception 'invalid_range' using errcode = '22023', hint = 'Dönem henüz başlamadı.';
+    raise exception 'invalid_range' using errcode = '22023', hint = 'Pencerede henüz tamamlanmış dönem yok.';
   end if;
 
   -- Pencere olayları (indeks: organization_id, action, created_at) + kriterin 1. sürüm görüntüsü (konum, ilan türü, kategori);
@@ -611,11 +618,13 @@ begin
   buckets as (
     select g::date as b
       from generate_series(v_from::timestamp, v_to::timestamp, v_step) g
+     where g < v_cur
   )
   select jsonb_build_object(
     'meta', jsonb_build_object(
       'as_of', p_as_of,
       'as_of_day', public.crm_local_date(p_as_of),
+      'complete_until', (v_end at time zone 'Europe/Istanbul')::date - 1,
       'window', jsonb_build_object('from', v_from, 'to', v_to, 'requested_from', p_from, 'requested_to', p_to, 'start', v_start, 'end', v_end),
       'granularity', v_unit,
       'data_since', (select min(c.created_at) from public.search_criteria c where c.organization_id = p_org),
@@ -623,21 +632,21 @@ begin
       'k', 5,
       'filters', jsonb_build_object('listing_type', f.listing_type, 'category', f.category, 'city_id', f.city_id, 'district_id', f.district_id)
     ),
-    -- Dönem toplamları: k-anonim hücre (tek günlük pencere de bastırılır)
+    -- Dönem toplamları ve seri: yalnız tekil müşteri (kriter sayısı yok), k-anonim
     'totals', jsonb_build_object(
-      'new', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from created c),
-      'fulfilled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'fulfilled'),
-      'cancelled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'cancelled')
+      'new', (select public._crm_radar_count(count(distinct c.customer_id)) from created c),
+      'fulfilled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.status = 'fulfilled'),
+      'cancelled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.status = 'cancelled')
     ),
-    'series', (
+    'series', coalesce((
       select jsonb_agg(jsonb_build_object(
                'start', k.b,
                'end', (k.b + v_step)::date - 1,
-               'new', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from created c where c.b = k.b),
-               'fulfilled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.b = k.b and c.status = 'fulfilled'),
-               'cancelled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.b = k.b and c.status = 'cancelled'))
+               'new', (select public._crm_radar_count(count(distinct c.customer_id)) from created c where c.b = k.b),
+               'fulfilled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.b = k.b and c.status = 'fulfilled'),
+               'cancelled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.b = k.b and c.status = 'cancelled'))
              order by k.b)
-        from buckets k)
+        from buckets k), '[]'::jsonb)
   ) into r;
   -- İkincil bastırma: her ölçünün zaman serisi bir bölüntüdür (toplamı üst kartta)
   foreach m in array array['new', 'fulfilled', 'cancelled'] loop

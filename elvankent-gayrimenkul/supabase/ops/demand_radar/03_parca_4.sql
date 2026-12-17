@@ -25,6 +25,7 @@ declare
   v_to date;
   v_start timestamptz;
   v_end timestamptz;
+  v_cur date;
   m text;
   v jsonb;
   r jsonb;
@@ -35,16 +36,18 @@ begin
   select * into f from public._crm_radar_filters(p_filters);
   v_unit := case when p_to - p_from + 1 <= 90 then 'week' else 'month' end;
   v_step := case v_unit when 'week' then interval '1 week' else interval '1 month' end;
-  -- Fark alma koruması: kova sınırlarına genişlet, en az 28 gün; as_of İstanbul gününün başına
+  -- Fark alma koruması: kova sınırlarına genişlet, en az 28 gün; yalnız TAMAMLANMIŞ kovalar (as_of gününü içeren kova ve
+  -- sonrası raporlanmaz)
   v_from := date_trunc(v_unit, p_from::timestamp)::date;
   v_to := (date_trunc(v_unit, p_to::timestamp) + v_step)::date - 1;
   if v_to - v_from + 1 < 28 then
     raise exception 'invalid_range' using errcode = '22023', hint = 'Eğilim penceresi en az 28 gün (dört hafta) olmalı.';
   end if;
   v_start := v_from::timestamp at time zone 'Europe/Istanbul';
-  v_end := least((v_to + 1)::timestamp at time zone 'Europe/Istanbul', public.crm_local_date(p_as_of)::timestamp at time zone 'Europe/Istanbul');
+  v_cur := date_trunc(v_unit, public.crm_local_date(p_as_of)::timestamp)::date;
+  v_end := least((v_to + 1)::timestamp at time zone 'Europe/Istanbul', v_cur::timestamp at time zone 'Europe/Istanbul');
   if v_end <= v_start then
-    raise exception 'invalid_range' using errcode = '22023', hint = 'Dönem henüz başlamadı.';
+    raise exception 'invalid_range' using errcode = '22023', hint = 'Pencerede henüz tamamlanmış dönem yok.';
   end if;
 
   -- Pencere olayları (indeks: organization_id, action, created_at) + kriterin 1. sürüm görüntüsü (konum, ilan türü, kategori);
@@ -73,11 +76,13 @@ begin
   buckets as (
     select g::date as b
       from generate_series(v_from::timestamp, v_to::timestamp, v_step) g
+     where g < v_cur
   )
   select jsonb_build_object(
     'meta', jsonb_build_object(
       'as_of', p_as_of,
       'as_of_day', public.crm_local_date(p_as_of),
+      'complete_until', (v_end at time zone 'Europe/Istanbul')::date - 1,
       'window', jsonb_build_object('from', v_from, 'to', v_to, 'requested_from', p_from, 'requested_to', p_to, 'start', v_start, 'end', v_end),
       'granularity', v_unit,
       'data_since', (select min(c.created_at) from public.search_criteria c where c.organization_id = p_org),
@@ -85,21 +90,21 @@ begin
       'k', 5,
       'filters', jsonb_build_object('listing_type', f.listing_type, 'category', f.category, 'city_id', f.city_id, 'district_id', f.district_id)
     ),
-    -- Dönem toplamları: k-anonim hücre (tek günlük pencere de bastırılır)
+    -- Dönem toplamları ve seri: yalnız tekil müşteri (kriter sayısı yok), k-anonim
     'totals', jsonb_build_object(
-      'new', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from created c),
-      'fulfilled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'fulfilled'),
-      'cancelled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'cancelled')
+      'new', (select public._crm_radar_count(count(distinct c.customer_id)) from created c),
+      'fulfilled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.status = 'fulfilled'),
+      'cancelled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.status = 'cancelled')
     ),
-    'series', (
+    'series', coalesce((
       select jsonb_agg(jsonb_build_object(
                'start', k.b,
                'end', (k.b + v_step)::date - 1,
-               'new', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from created c where c.b = k.b),
-               'fulfilled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.b = k.b and c.status = 'fulfilled'),
-               'cancelled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.b = k.b and c.status = 'cancelled'))
+               'new', (select public._crm_radar_count(count(distinct c.customer_id)) from created c where c.b = k.b),
+               'fulfilled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.b = k.b and c.status = 'fulfilled'),
+               'cancelled', (select public._crm_radar_count(count(distinct c.customer_id)) from closed c where c.b = k.b and c.status = 'cancelled'))
              order by k.b)
-        from buckets k)
+        from buckets k), '[]'::jsonb)
   ) into r;
   -- İkincil bastırma: her ölçünün zaman serisi bir bölüntüdür (toplamı üst kartta)
   foreach m in array array['new', 'fulfilled', 'cancelled'] loop
@@ -121,7 +126,7 @@ begin
   if not (to_regprocedure('public._crm_radar_gate(uuid)') is not null and to_regprocedure('public._crm_radar_cell(bigint,bigint)') is not null and to_regprocedure('public._crm_radar_count(bigint)') is not null and to_regprocedure('public._crm_radar_filters(jsonb)') is not null and to_regprocedure('public._crm_radar_bands(numeric[],numeric[],uuid[])') is not null and to_regprocedure('public._crm_radar_items(text,integer[],uuid[])') is not null and to_regprocedure('public._crm_radar_stats(numeric[],uuid[])') is not null and to_regprocedure('public._crm_radar_secondary(jsonb)') is not null and to_regprocedure('public._crm_radar_partition(jsonb)') is not null and to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)') is not null and to_regprocedure('public.crm_radar(uuid,jsonb)') is not null and to_regprocedure('public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)') is not null) or not ((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_count', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend')) = 12
                 and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_count', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend')
                                   and (p.prosecdef or not coalesce(p.proconfig @> array['search_path=""'], false)
-                                       or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')))) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar(uuid,jsonb)')) is not distinct from 'e88404d2c422dd079e1fa766b456b020' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)')) is not distinct from '7b07cf9f2631a17ab6ae524a9fe7aff6' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)')) is not distinct from '5c499c29e7c81c3f125f9ca30ece2933') or not ((select count(*) from public.plan_features where feature_key = 'analytics.demand' and plan_id in ('profesyonel', 'kurumsal')) = 2
+                                       or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')))) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar(uuid,jsonb)')) is not distinct from 'e88404d2c422dd079e1fa766b456b020' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)')) is not distinct from '931054afab96366ca67e294208ba1d99' and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)')) is not distinct from '5c499c29e7c81c3f125f9ca30ece2933') or not ((select count(*) from public.plan_features where feature_key = 'analytics.demand' and plan_id in ('profesyonel', 'kurumsal')) = 2
                 and not exists (select 1 from public.plan_features where feature_key = 'analytics.demand' and plan_id not in ('profesyonel', 'kurumsal'))
                 and exists (select 1 from public.feature_catalog where key = 'analytics.demand' and kind = 'plan')) or not coalesce(pg_get_indexdef(to_regclass('public.search_criteria_events_org_action_idx')) like '%ON public.search_criteria_events USING btree (organization_id, action, created_at)', false) then
     raise exception 'KONTROL: fonksiyonlar, güvenlik (invoker / yetki), gövde özetleri, paket satırları ya da indeks beklenen değil; işlem geri alınıyor';

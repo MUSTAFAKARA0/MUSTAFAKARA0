@@ -206,7 +206,8 @@ describe('TU-05b gizlilik sözleşmesi (inceleme H1, H2, M1, M2, M3)', () => {
     assert.match(radar, /'on_hold', \(select public\._crm_radar_cell\(/);
     assert.doesNotMatch(radar, /on_hold_customers|_crm_an_stat/);
     const trend = fnBody('crm_radar_trend');
-    for (const k of ['new', 'fulfilled', 'cancelled']) assert.ok(trend.includes(`'${k}', (select public._crm_radar_cell(`), k);
+    for (const k of ['new', 'fulfilled', 'cancelled']) assert.ok(trend.includes(`'${k}', (select public._crm_radar_count(`), k);
+    assert.doesNotMatch(trend, /_crm_radar_cell\(/, 'eğilimde kriter sayısı yok');
     assert.doesNotMatch(trend, /new_customers|fulfilled_criteria/);
     const stats = fnBody('_crm_radar_stats');
     assert.match(stats, /when count\(distinct v\.c\) >= 5 then round\(percentile_cont\(0\.5\)/);
@@ -289,13 +290,16 @@ describe('TU-05c inceleme N1 / N2 / N4', () => {
       'müşteri başına tek değer',
     );
   });
-  test('eğilim: kova sınırına genişleme, en az 28 gün, as_of gün başı', () => {
+  test('eğilim: kova sınırına genişleme, en az 28 gün, yalnız tamamlanmış kovalar', () => {
     const trend = fnBody('crm_radar_trend');
     assert.equal(RADAR_TREND_MIN_DAYS, 28);
     assert.match(trend, /v_from := date_trunc\(v_unit, p_from::timestamp\)::date;/);
     assert.match(trend, /v_to := \(date_trunc\(v_unit, p_to::timestamp\) \+ v_step\)::date - 1;/);
     assert.match(trend, new RegExp(`if v_to - v_from \\+ 1 < ${RADAR_TREND_MIN_DAYS} then\\n\\s+raise exception 'invalid_range'`));
-    assert.match(trend, /public\.crm_local_date\(p_as_of\)::timestamp at time zone 'Europe\/Istanbul'/);
+    assert.match(trend, /v_cur := date_trunc\(v_unit, public\.crm_local_date\(p_as_of\)::timestamp\)::date;/);
+    assert.match(trend, /v_end := least\(\(v_to \+ 1\)::timestamp at time zone 'Europe\/Istanbul', v_cur::timestamp at time zone 'Europe\/Istanbul'\);/);
+    assert.match(trend, /where g < v_cur/, 'as_of kovası ve sonrası raporlanmaz');
+    assert.match(trend, /'complete_until', \(v_end at time zone 'Europe\/Istanbul'\)::date - 1/);
     assert.doesNotMatch(trend, /w\.w_start|w\.w_end/, 'pencere genişletilmiş sınırlardan');
     assert.match(pending, /Kabul edilen artıklar/);
   });
