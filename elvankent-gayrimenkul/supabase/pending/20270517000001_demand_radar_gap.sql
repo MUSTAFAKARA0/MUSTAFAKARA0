@@ -39,7 +39,9 @@
 --     toplamı yalnız SINIRLAR; yetki yükseltmesi değildir (çağıran bu müşterileri listede zaten görür).
 --
 -- Hesap kuralları:
---   * Küme: DR ile AYNI (_crm_radar_active + _crm_radar_filters: ilan türü zorunlu, kategori, il / ilçe, kapsam). Para birimi
+--   * Küme: DR ile AYNI (_crm_radar_active + _crm_radar_filters: ilan türü zorunlu, kategori, il / ilçe, kapsam); dolayısıyla DR'nin
+--     ARŞİV KURALI da geçerlidir: arşivli müşterinin kriteri etkin / karşılanmamış / ilan müşteri sayısına girmez, k = 5 arşivli hariç
+--     sayıyla hesaplanır (çiftler `base` ile birleştirildiği için Match'in arşivli müşteri çiftleri düşer). Para birimi
 --     süzgeci kabul edilir ama boşlukta kullanılmaz (bütçe denetimi Match kuralının içindedir).
 --   * Çiftler: kriter seçili kümede (ilan türü, kategori, kapsam) VE ilan seçili kategoride (kategorisi belirtilmemiş kriter yalnız
 --     seçili kategorideki ilanlarla karşılanmış sayılır). Bölge süzgeci çiftleri DEĞİL kriter kümesini (s, DR ile aynı) daraltır.

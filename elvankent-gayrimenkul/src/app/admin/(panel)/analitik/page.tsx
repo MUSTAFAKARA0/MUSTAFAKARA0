@@ -571,7 +571,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     <>
       <AdminPageHeader
         title={title}
-        description="Müşterilerinizin etkin arama kriterlerinden ofis içi, anonim toplu talep görünümü: nerede, hangi bütçeyle, ne aranıyor. Kişi bilgisi gösterilmez."
+        description="Müşterilerinizin etkin arama kriterlerinden ofis içi, anonim toplu talep görünümü: nerede, hangi bütçeyle, ne aranıyor. Arşivlenmiş müşteriler sayılmaz; kişi bilgisi gösterilmez."
         actions={q.section === 'egilim' ? <PeriodPicker period={period} base="/admin/analitik" keep={keep} /> : undefined}
       />
       {nav}

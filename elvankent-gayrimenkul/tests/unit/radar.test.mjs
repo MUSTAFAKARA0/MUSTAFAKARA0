@@ -16,6 +16,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
   BUDGET_BANDS_TRY,
   M2_BANDS,
@@ -302,5 +303,55 @@ describe('TU-05c inceleme N1 / N2 / N4', () => {
     assert.match(trend, /'complete_until', \(v_end at time zone 'Europe\/Istanbul'\)::date - 1/);
     assert.doesNotMatch(trend, /w\.w_start|w\.w_end/, 'pencere genişletilmiş sınırlardan');
     assert.match(pending, /Kabul edilen artıklar/);
+  });
+});
+
+describe('TU-07 arşivlenmiş müşteri kuralı (customers.archived_at)', () => {
+  const dir = 'supabase/ops/demand_radar/';
+  const sha = (s) => createHash('md5').update(s.replace(/\s+/g, ' ').trim()).digest('hex');
+  const bodyOf = (src, name) => {
+    const i = src.indexOf(`create or replace function public.${name}(`);
+    assert.ok(i >= 0, name);
+    const a = src.indexOf('$$', i);
+    return src.slice(a + 2, src.indexOf('$$', a + 2));
+  };
+  const files = ['03_apply.sql', ...readdirSync(new URL(dir, root)).filter((f) => /^03_parca_\d+\.sql$/.test(f))];
+  test('etkin küme, beklemede kümesi ve eğilim arşivli müşteriyi dışlar; mevcut dışlamalar yerinde', () => {
+    assert.match(fnBody('_crm_radar_active'), /cu\.deleted_at is null and cu\.anonymized_at is null and cu\.merged_into is null and cu\.archived_at is null/);
+    // beklemede kartı (crm_radar içinde) da aynı kural
+    assert.match(fnBody('crm_radar'), /cu\.deleted_at is null and cu\.anonymized_at is null and cu\.merged_into is null and cu\.archived_at is null/);
+    assert.match(fnBody('crm_radar_trend'), /and cu\.deleted_at is null and cu\.archived_at is null/);
+    assert.doesNotMatch(fnBody('crm_radar_trend'), /cu\.anonymized_at is null/, 'anonimleştirilmiş geçmişte kalır (OD-14)');
+  });
+  test('runbook gövdeleri bekleyen dosyayla aynı kuralı taşır', () => {
+    for (const f of files) {
+      const sql = read(dir + f);
+      for (const name of ['_crm_radar_active', 'crm_radar', 'crm_radar_trend']) {
+        if (!sql.includes(`create or replace function public.${name}(`)) continue;
+        assert.equal(sha(bodyOf(sql, name)), sha(bodyOf(pending, name)), `${f}: ${name} gövdesi bekleyen dosyayla aynı`);
+      }
+    }
+  });
+  test('gövde özetleri (03, 03_parca_4, 04) bekleyen gövdelerin md5 değeridir', () => {
+    const want = {
+      'public.crm_radar(uuid,jsonb)': sha(bodyOf(pending, 'crm_radar')),
+      'public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)': sha(bodyOf(pending, 'crm_radar_trend')),
+      'public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)': sha(bodyOf(pending, '_crm_radar_active')),
+    };
+    for (const f of ['03_apply.sql', '03_parca_4.sql', '04_postflight.sql']) {
+      const sql = read(dir + f);
+      for (const [sig, md5] of Object.entries(want)) {
+        const m = sql.match(new RegExp(`to_regprocedure\\('${sig.replace(/[().]/g, '\\$&')}'\\)\\)\\s+is not distinct from '([0-9a-f]{32})'`));
+        assert.ok(m, `${f}: ${sig} özeti`);
+        assert.equal(m[1], md5, `${f}: ${sig}`);
+      }
+    }
+  });
+  test('DRG aynı kümeyi kullanır (gövdesinde ayrı müşteri süzgeci yok); README kuralı yazar', () => {
+    const gap = read('supabase/pending/20270517000001_demand_radar_gap.sql');
+    assert.match(gap, /_crm_radar_active\(p_org, f\.listing_type, f\.category, f\.mine\)/);
+    assert.match(gap, /ARŞİV KURALI/);
+    assert.match(read(dir + 'README.md'), /Arşiv kuralı:.*archived_at is not null/s);
+    assert.match(read('supabase/ops/demand_radar_gap/README.md'), /Arşiv kuralı \(DR'den gelir\)/);
   });
 });

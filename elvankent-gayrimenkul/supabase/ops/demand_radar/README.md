@@ -13,6 +13,11 @@ crm_analytics (P2-E: `_crm_an_window`).
 - Yeni paket anahtarı `analytics.demand` (Profesyonel + Kurumsal): bir katalog satırı + iki paket satırı.
 - Eğilim için tek indeks: `search_criteria_events_org_action_idx` (organization_id, action, created_at).
 - **Yeni tablo, görünüm, politika YOK; mevcut veri değişmez.**
+- **Arşiv kuralı:** arşivlenmiş müşterinin (`customers.archived_at is not null`) etkin ve beklemedeki kriterleri HİÇBİR Radar çıktısında
+  (üst kartlar, bölge tablosu, profil, eğilim, karşılanmayan talep, en çok aranan ilan) sayılmaz; müşteri listesi varsayılanı arşivlileri
+  gizlediği için Radar'daki sayı listeyle uyuşur. k = 5 sınırı arşivli HARİÇ sayıyla hesaplanır. Silinmiş / anonimleştirilmiş / birleştirilmiş
+  dışlamaları ve ikincil bastırma değişmez. Arşivden çıkarılan müşteri yeniden sayılır. Gövde özetleri (03, 03_parca_4, 04) bu kurala göre
+  hesaplanmıştır; 04'ün 3. satırı (gövde özetleri) kural öncesi gövdede HATA verir, 03 yeniden çalıştırılır (tekrar çalıştırılabilir).
 - Kişisel veri yok: çıktıda müşteri / kriter kimliği, ad, iletişim, başlık, not bulunmaz. k = 5: her sayı hücresinde (üst kartlar dahil) 1–4 müşteri
   bastırılır (fonksiyon çıktısında; arayüz ve CSV atlayamaz); bölüntü dışı hücrelerde yalnız müşteri sayısı döner; eğilim
   penceresi kova sınırlarına genişletilir (en az 28 gün) ve as_of gün başına yuvarlanır. Kabul edilen artıklar pending başlığında.

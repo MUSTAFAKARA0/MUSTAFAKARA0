@@ -147,7 +147,7 @@ begin
      where c.organization_id = p_org
        and c.status = 'active'
        and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
-       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null
+       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null and cu.archived_at is null
        and c.listing_type = p_listing_type
        and (p_category is null or c.category is null or c.category = p_category)
        and (not coalesce(p_mine, false) or cu.assigned_to = (select auth.uid()))

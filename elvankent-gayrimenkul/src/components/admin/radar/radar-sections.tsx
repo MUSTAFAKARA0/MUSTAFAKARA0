@@ -286,7 +286,7 @@ export function RadarGeneral({
           Özet
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-          <StatCard label="Etkin müşteri" value={cardValue(t)} icon={Users} tone="primary" hint="Etkin kriteri olan tekil müşteri" />
+          <StatCard label="Etkin müşteri" value={cardValue(t)} icon={Users} tone="primary" hint="Etkin kriteri olan tekil müşteri (arşivlenmişler sayılmaz)" />
           <StatCard
             label="Etkin kriter"
             value={visibleCriteria(t) === null ? cardValue({ customers: null, suppressed: true }) : formatNumber(visibleCriteria(t)!)}

@@ -45,8 +45,12 @@
 --     (ör. 5 hafta − 4 hafta) müşteri farkı son kovanın müşteri sayısını yalnız SINIRLAR (bir müşteri birden çok kovada olabilir).
 --
 -- Hesap kuralları (plan, "Ortak kurallar" ve M-01…M-17):
---   * Etkin kriter (R-ETKIN) = KARAYS Match'in cr kümesi BİREBİR: durum active, geçerlilik boş ya da ≥ bugün (İstanbul),
---     müşteri silinmemiş / anonimleştirilmemiş / birleştirilmemiş. Beklemedeki (on_hold) kriterler ayrı kartta sayılır.
+--   * Etkin kriter (R-ETKIN) = KARAYS Match'in cr kümesi + ARŞİV KURALI: durum active, geçerlilik boş ya da ≥ bugün (İstanbul),
+--     müşteri silinmemiş / anonimleştirilmemiş / birleştirilmemiş VE arşivlenmemiş (customers.archived_at is null). Müşteri listesi
+--     varsayılanı arşivlileri gizler; Radar'daki sayı listeyle uyuşsun diye arşivli müşterinin kriterleri HİÇBİR Radar çıktısında
+--     (bölge tablosu, üst kartlar, profil, eğilim, karşılanmayan talep, en çok aranan ilan) sayılmaz ve k = 5 sınırı arşivli HARİÇ
+--     sayıyla hesaplanır. (Match'in kendisi arşivli müşteriyi eşleştirmeyi sürdürür; Radar yalnız sayımda dışlar. Arşivden çıkarılan
+--     müşteri yeniden sayılır.) Beklemedeki (on_hold) kriterler ayrı kartta sayılır; aynı kural onlara da uygulanır.
 --   * Birim tekil müşteri (kriter ikincil). Bir müşteri birden çok hücrede olabilir: kırılım toplamları TOPLANMAZ.
 --   * Kategori süzgeci: kategorisi belirtilmemiş kriter her kategoriyi kapsar (Match kuralı) ve seçili kategoride sayılır.
 --   * Bölge: il görünümünde city_id; ilçe görünümünde yalnız district_id = B; mahalle görünümünde yalnız neighborhood_id = B.
@@ -65,7 +69,7 @@
 --     Pencere [genişletilmiş başlangıç 00:00, min(bitiş+1, as_of kovasının başı) 00:00) İstanbul. Konum, ilan türü ve kategori kriterin
 --     1. sürüm görüntüsünden (created olayı). Karşılanan / iptal: pencerede kriter başına SON durum olayı; anonimleştirme
 --     iptali (anonymized olayı) sayılmaz; as_of sonrası olay sayılmaz.
---     Silinmiş (deleted_at) müşterinin kriterleri eğilimde de sayılmaz (anlık görünümle tutarlı); anonimleştirilmiş müşteri
+--     Silinmiş (deleted_at) ve arşivli (archived_at) müşterinin kriterleri eğilimde de sayılmaz (anlık görünümle tutarlı); anonimleştirilmiş müşteri
 --     geçmişte KALIR (OD-14). Birleştirmede kriterler (ve geçmişleri) tutulan müşteriye taşınır: eğilimde tutulan müşteriye
 --     sayılır (tekil müşteri sayısı birleştirme sonrası durumu yansıtır); kapsam (mine) güncel sorumluya göredir.
 --
@@ -349,7 +353,7 @@ begin
      where c.organization_id = p_org
        and c.status = 'active'
        and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
-       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null
+       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null and cu.archived_at is null
        and c.listing_type = p_listing_type
        and (p_category is null or c.category is null or c.category = p_category)
        and (not coalesce(p_mine, false) or cu.assigned_to = (select auth.uid()))
@@ -410,7 +414,7 @@ begin
      where c.organization_id = p_org
        and c.status = 'on_hold'
        and (c.valid_until is null or c.valid_until >= v_today)
-       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null
+       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null and cu.archived_at is null
        and c.listing_type = f.listing_type
        and (f.category is null or c.category is null or c.category = f.category)
        and (not f.mine or cu.assigned_to = (select auth.uid()))
@@ -593,7 +597,7 @@ begin
   end if;
 
   -- Pencere olayları (indeks: organization_id, action, created_at) + kriterin 1. sürüm görüntüsü (konum, ilan türü, kategori);
-  -- müşteri ve kapsam GÜNCEL kayıttan (RLS); silinmiş müşteri hariç
+  -- müşteri ve kapsam GÜNCEL kayıttan (RLS); silinmiş ve arşivli müşteri hariç
   with ev as materialized (
     select e.id, e.criteria_id, e.action, e.created_at, e.snapshot ->> 'status' as status, s.customer_id,
            date_trunc(v_unit, public.crm_local_date(e.created_at)::timestamp)::date as b
@@ -602,7 +606,7 @@ begin
       join public.search_criteria s on s.id = e.criteria_id
       join public.customers cu on cu.id = s.customer_id
      where e.organization_id = p_org and e.action in ('created', 'status') and e.created_at >= v_start and e.created_at < v_end
-       and cu.deleted_at is null
+       and cu.deleted_at is null and cu.archived_at is null
        and v1.snapshot ->> 'listing_type' = f.listing_type::text
        and (f.category is null or v1.snapshot ->> 'category' is null or v1.snapshot ->> 'category' = f.category::text)
        and (not f.mine or cu.assigned_to = v_uid)

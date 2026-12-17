@@ -47,7 +47,7 @@ begin
      where c.organization_id = p_org
        and c.status = 'on_hold'
        and (c.valid_until is null or c.valid_until >= v_today)
-       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null
+       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null and cu.archived_at is null
        and c.listing_type = f.listing_type
        and (f.category is null or c.category is null or c.category = f.category)
        and (not f.mine or cu.assigned_to = (select auth.uid()))
