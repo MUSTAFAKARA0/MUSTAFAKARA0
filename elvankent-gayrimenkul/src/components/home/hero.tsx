@@ -120,6 +120,8 @@ export function Hero({
           />
         ) : null}
         <div className="absolute inset-0 -z-10 scrim-hero" aria-hidden />
+        {/* Ofis rengi katmanı: görselin alt yarısı ofisin rengine döner (her ofiste kendi rengi; yazı kontrastı scrim'den) */}
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--primary)_62%,transparent)_0%,color-mix(in_srgb,var(--primary)_22%,transparent)_45%,transparent_75%)]" aria-hidden />
 
         <div className={cn('w-full px-5 pt-24 pb-6 sm:px-10 sm:pb-10 lg:px-14 lg:pb-12', centered && 'lg:pb-16')}>
           <div className={cn('max-w-3xl animate-fade-up', centered && 'mx-auto text-center')}>
@@ -133,10 +135,10 @@ export function Hero({
             <HeroSearch options={options} />
           </div>
           {trust.length > 0 && (
-            <ul className={cn('mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] font-medium text-white/85', centered && 'justify-center')}>
+            <ul className={cn('mt-6 flex flex-wrap gap-2 text-[13.5px] font-semibold text-white', centered && 'justify-center')}>
               {trust.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2">
-                  <Icon className="size-4 text-white/60" aria-hidden /> <span className="numeric">{text}</span>
+                <li key={text} className="flex items-center gap-2 rounded-full bg-black/25 px-3.5 py-1.5 ring-1 ring-white/25 backdrop-blur">
+                  <Icon className="size-4 text-white/80" aria-hidden /> <span className="numeric">{text}</span>
                 </li>
               ))}
             </ul>

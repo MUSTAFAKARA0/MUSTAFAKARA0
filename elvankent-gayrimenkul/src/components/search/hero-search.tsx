@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { BedDouble, Building2, MapPin, Search, SlidersHorizontal, Wallet, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import type { SearchOptions } from '@/modules/properties/search-types';
@@ -15,13 +15,18 @@ import { listingHref, type ListingQuery } from '@/modules/properties/filters';
 const SALE_BUDGETS = [2_000_000, 3_000_000, 4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 25_000_000];
 const RENT_BUDGETS = [15_000, 20_000, 25_000, 30_000, 40_000, 60_000, 100_000];
 
-function FieldShell({ label, htmlFor, children, className }: { label: string; htmlFor: string; children: React.ReactNode; className?: string }) {
+function FieldShell({ label, htmlFor, icon: Icon, children, className }: { label: string; htmlFor: string; icon: LucideIcon; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('relative flex min-w-0 flex-col justify-center px-4 py-2.5 lg:px-5', className)}>
-      <label htmlFor={htmlFor} className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
-        {label}
-      </label>
-      {children}
+    <div className={cn('relative flex min-w-0 items-center gap-3 px-4 py-2.5 lg:px-5', className)}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-ink" aria-hidden>
+        <Icon className="size-[18px]" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <label htmlFor={htmlFor} className="text-[12.5px] font-semibold text-muted-foreground">
+          {label}
+        </label>
+        {children}
+      </span>
     </div>
   );
 }
@@ -82,8 +87,8 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
         ]}
         className="mb-3"
       />
-      <div className="grid grid-cols-1 overflow-hidden rounded-2xl bg-surface shadow-lg sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:divide-x lg:divide-border">
-        <FieldShell label="Konum" htmlFor={`${id}-loc`} className="border-b border-border sm:border-r lg:border-0">
+      <div className="grid grid-cols-1 overflow-hidden rounded-[1.25rem] border-t-4 border-primary bg-surface shadow-xl ring-1 ring-black/5 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:divide-x lg:divide-border">
+        <FieldShell label="Konum" icon={MapPin} htmlFor={`${id}-loc`} className="border-b border-border sm:border-r lg:border-0">
           <select id={`${id}-loc`} value={location} onChange={(e) => setLocation(e.target.value)} className={selectClass}>
             <option value="">Tüm bölgeler</option>
             {options.districts.map((d) => {
@@ -101,7 +106,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             })}
           </select>
         </FieldShell>
-        <FieldShell label="Gayrimenkul tipi" htmlFor={`${id}-type`} className="border-b border-border lg:border-0">
+        <FieldShell label="Gayrimenkul tipi" icon={Building2} htmlFor={`${id}-type`} className="border-b border-border lg:border-0">
           <select id={`${id}-type`} value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
             <option value="">Tümü</option>
             {categories.map(([cat, label]) => {
@@ -120,7 +125,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             })}
           </select>
         </FieldShell>
-        <FieldShell label="Oda" htmlFor={`${id}-rooms`} className="border-b border-border sm:border-r sm:border-b-0 lg:border-0">
+        <FieldShell label="Oda" icon={BedDouble} htmlFor={`${id}-rooms`} className="border-b border-border sm:border-r sm:border-b-0 lg:border-0">
           <select id={`${id}-rooms`} value={rooms} onChange={(e) => setRooms(e.target.value as '' | RoomFilter)} className={selectClass}>
             <option value="">Farketmez</option>
             {ROOM_FILTER_OPTIONS.map((r) => (
@@ -130,7 +135,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             ))}
           </select>
         </FieldShell>
-        <FieldShell label="Bütçe (en çok)" htmlFor={`${id}-budget`}>
+        <FieldShell label="Bütçe (en çok)" icon={Wallet} htmlFor={`${id}-budget`}>
           <select id={`${id}-budget`} value={budget} onChange={(e) => setBudget(e.target.value)} className={selectClass}>
             <option value="">Farketmez</option>
             {budgets.map((b) => (
