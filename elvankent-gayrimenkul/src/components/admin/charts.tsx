@@ -71,7 +71,17 @@ export function AreaChart({
   secondaryLabel,
   height = 220,
   caption,
+  color = DRAW,
+  secondaryColor = SUN,
+  area = true,
+  emptyText = 'Sitenizde ziyaret ve talep oluştukça grafik burada görünür.',
 }: {
+  /** false: yalnız çizgiler (çok serili çizgi grafiği); true: ana seri altı dolgulu alan grafiği */
+  area?: boolean;
+  /** Ana serinin rengi (varsayılan ofis rengi); örn. müşteri kazanımı için turkuaz */
+  color?: string;
+  secondaryColor?: string;
+  emptyText?: string;
   primary: SeriesPoint[];
   secondary?: SeriesPoint[];
   primaryLabel: string;
@@ -88,7 +98,7 @@ export function AreaChart({
     return (
       <div role="status" className="pn-chart-empty flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 text-center" style={{ minHeight: height }}>
         <p className="text-[14.5px] font-semibold text-foreground">Henüz yeterli veri yok</p>
-        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">Sitenizde ziyaret ve talep oluştukça grafik burada görünür.</p>
+        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">{emptyText}</p>
       </div>
     );
   }
@@ -116,14 +126,14 @@ export function AreaChart({
       <div className="mb-4 flex flex-wrap items-end gap-x-8 gap-y-3">
         <div>
           <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-            <span className="h-[3px] w-3.5 rounded-full" style={{ background: DRAW }} aria-hidden /> {primaryLabel}
+            <span className="h-[3px] w-3.5 rounded-full" style={{ background: color }} aria-hidden /> {primaryLabel}
           </p>
           <p className="numeric mt-1 text-[26px] font-semibold leading-none tracking-tight text-foreground">{formatNumber(sum(primary))}</p>
         </div>
         {secondary && secondaryLabel && (
           <div>
             <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-              <span className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: SUN }} aria-hidden /> {secondaryLabel}
+              <span className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: secondaryColor }} aria-hidden /> {secondaryLabel}
             </p>
             <p className="numeric mt-1 text-[26px] font-semibold leading-none tracking-tight text-foreground">{formatNumber(sum(secondary))}</p>
           </div>
@@ -135,9 +145,9 @@ export function AreaChart({
         <desc>{`${primaryLabel}${secondaryLabel ? ` ve ${secondaryLabel}` : ''}: ${primary.length} günlük veri`}</desc>
         <defs>
           <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={DRAW} stopOpacity="0.2" />
-            <stop offset="0.7" stopColor={DRAW} stopOpacity="0.04" />
-            <stop offset="1" stopColor={DRAW} stopOpacity="0" />
+            <stop offset="0" stopColor={color} stopOpacity="0.2" />
+            <stop offset="0.7" stopColor={color} stopOpacity="0.04" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
           </linearGradient>
           <clipPath id={`${uid}-clip`}>
             <rect className="pn-chart__reveal" x="0" y="0" width={W} height={H} />
@@ -152,14 +162,14 @@ export function AreaChart({
           </g>
         ))}
         <g clipPath={`url(#${uid}-clip)`}>
-          <path d={pArea} fill={`url(#${uid}-fill)`} />
+          {area && <path d={pArea} fill={`url(#${uid}-fill)`} />}
           {sPts && sPts.length > 1 && (
-            <path d={smoothPath(sPts)} fill="none" stroke={SUN} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={smoothPath(sPts)} fill="none" stroke={secondaryColor} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" />
           )}
-          <path className="pn-chart__line" d={pLine} fill="none" stroke={DRAW} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          <path className="pn-chart__line" d={pLine} fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
         </g>
         {/* Son gün: halkalı işaret */}
-        <circle className="pn-chart__end" cx={x(last)} cy={y(primary[last].value)} r="4.5" fill="var(--surface)" stroke={DRAW} strokeWidth="2.4" />
+        <circle className="pn-chart__end" cx={x(last)} cy={y(primary[last].value)} r="4.5" fill="var(--surface)" stroke={color} strokeWidth="2.4" />
         {primary.map((p, i) => {
           const sv = secondary?.[i]?.value;
           const tip = `${formatNumber(p.value)} ${lower(primaryLabel)}${sv !== undefined && secondaryLabel ? ` · ${formatNumber(sv)} ${lower(secondaryLabel)}` : ''}`;
@@ -172,8 +182,8 @@ export function AreaChart({
               </rect>
               <g className="pn-chart__tip" aria-hidden>
                 <line x1={x(i)} x2={x(i)} y1={pad.top} y2={base} stroke="var(--border-strong)" strokeDasharray="2 3" />
-                {sv !== undefined && sPts && <circle cx={x(i)} cy={y(sv)} r="3.5" fill="var(--surface)" stroke={SUN} strokeWidth="2" />}
-                <circle cx={x(i)} cy={y(p.value)} r="4" fill={DRAW} stroke="var(--surface)" strokeWidth="2" />
+                {sv !== undefined && sPts && <circle cx={x(i)} cy={y(sv)} r="3.5" fill="var(--surface)" stroke={secondaryColor} strokeWidth="2" />}
+                <circle cx={x(i)} cy={y(p.value)} r="4" fill={color} stroke="var(--surface)" strokeWidth="2" />
                 <rect x={tipX} y={pad.top - 14} width={tipW} height="24" rx="6" fill="var(--foreground)" />
                 <text x={tipX + tipW / 2} y={pad.top + 2} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="var(--background)" className="numeric">
                   {tip}

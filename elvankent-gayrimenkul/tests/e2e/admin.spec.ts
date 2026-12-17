@@ -179,7 +179,7 @@ test('İlan fotoğrafı döndürülür (sağa/sola, kalıcı) ve silinir (KI-36/
 test('Talepler listesi ve yönetim sayfaları hatasız açılır', async ({ page }) => {
   await login(page);
   for (const [url, heading] of [
-    ['/admin', /Merhaba|Genel bakış/],
+    ['/admin', /Bugün ofisinizde neler oluyor|Merhaba|Genel bakış/],
     ['/admin/ilanlar', 'İlanlar'],
     ['/admin/talepler', 'Talepler'],
     ['/admin/medya', 'Medya kütüphanesi'],

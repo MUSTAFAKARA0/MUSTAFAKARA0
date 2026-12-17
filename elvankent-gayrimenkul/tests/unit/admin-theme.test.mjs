@@ -78,8 +78,9 @@ describe('Ofis paneli teması (ky:admin-theme)', () => {
     const css = read('src/app/admin/panel.css').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(css, /#004cfa/i);
     const hexes = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase());
-    // yalnız durum renkleri (APEX açık: yazı ≥ 4,5:1; koyu tema) + dolgu
-    const allowed = new Set(['#0f7a5a', '#e8f7f0', '#8f5c07', '#fff5df', '#b8323d', '#fdeeef', '#1b65a6', '#eaf4ff', '#6fd9a3', '#11301f', '#f2c06b', '#33260d', '#ff9a90', '#3a1612', '#86c5f0', '#11293a', '#8ab4f8', '#c4c7cc', '#b42318', '#9c1f15', '#1b7549']);
+    // yalnız durum renkleri (APEX açık: yazı ≥ 4,5:1; koyu tema) + dolgu + APEX grafik paleti (c2-c6, açık/koyu)
+    const chart = ['#75a7ff', '#0f9e8e', '#8b78f6', '#e9a23b', '#18b889', '#8fb8ff', '#3fd4c2', '#a898ff', '#f2b95c', '#4fd6a5'];
+    const allowed = new Set([...chart, '#0f7a5a', '#e8f7f0', '#8f5c07', '#fff5df', '#b8323d', '#fdeeef', '#1b65a6', '#eaf4ff', '#6fd9a3', '#11301f', '#f2c06b', '#33260d', '#ff9a90', '#3a1612', '#86c5f0', '#11293a', '#8ab4f8', '#c4c7cc', '#b42318', '#9c1f15', '#1b7549']);
     assert.deepEqual(hexes.filter((h) => !allowed.has(h)), []);
   });
 });

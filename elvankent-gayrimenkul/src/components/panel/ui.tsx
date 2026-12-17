@@ -112,7 +112,12 @@ export function StatCard({
   sparkline,
   trendLabel,
   emphasis = false,
+  countTo,
+  countPrefix,
 }: {
+  /** Metin değer (ör. "%18") için sayılacak sayı ve önündeki işaret; sayfa hareketi sayıyı 0'dan buna sayar */
+  countTo?: number;
+  countPrefix?: string;
   /** Ofis renginde dolu vurgu kartı (yalnız bir kart; üzerindeki yazı ofis rengiyle AA çiftidir) */
   emphasis?: boolean;
   loading?: boolean;
@@ -149,7 +154,13 @@ export function StatCard({
       {loading ? (
         <span className="skeleton mt-3 block h-7 w-20" aria-hidden />
       ) : (
-        <p className="pn-k-value numeric mt-2 text-[1.75rem] leading-none font-bold tracking-tight text-foreground">{typeof value === 'number' ? value.toLocaleString('tr-TR') : value}</p>
+        <p
+          className="pn-k-value numeric mt-2 text-[1.75rem] leading-none font-bold tracking-tight text-foreground"
+          data-count={typeof value === 'number' ? value : countTo}
+          data-count-prefix={countPrefix}
+        >
+          {typeof value === 'number' ? value.toLocaleString('tr-TR') : value}
+        </p>
       )}
       <div className="pn-k-meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground [&>*]:min-w-0 [&>*]:break-words">
         {trend !== undefined && trend !== null && Number.isFinite(trend) && (
