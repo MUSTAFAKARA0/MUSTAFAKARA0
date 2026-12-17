@@ -13,6 +13,8 @@ import { KarayLeadForm } from '@/components/karay/karay-lead-form';
 import { KarayTourVideo } from '@/components/karay/karay-tour-video';
 import { Ledger } from '@/components/karay/ledger';
 import { LevelEffects } from '@/components/karay/level-effects';
+import { PlanTable } from '@/components/karay/plan-table';
+import { PLAN_NAMES } from '@/components/karay/plans';
 import { LazyPlayground, LazyPublishSlider } from '@/components/karay/lazy-islands';
 import { Reveal } from '@/components/karay/reveal';
 import { Security } from '@/components/karay/security';
@@ -23,6 +25,7 @@ import { MOTION_BOOT_SCRIPT } from '@/lib/motion/level';
 import { karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
+import { PLAN_IDS } from '@/platform/features/catalog';
 import { parseSiteConfig } from '@/site-config/schema';
 import { THEME_LIST } from '@/theme-engine/themes';
 import mobileShot from './_images/ofis-sitesi-mobil.webp';
@@ -176,7 +179,7 @@ export default async function KarayPage() {
               </h2>
             </Reveal>
             <Reveal>
-              <p className="ky-sec__lead">Marka ve tema ayarları ofise aittir: palet, yazı tipi, logo, header ve footer. Aşağıdaki mini site bunun küçük bir önizlemesi; sitede KARAYS değil, sizin adınız görünür.</p>
+              <p className="ky-sec__lead">Palet, yazı tipi ve tema kurulumda bir kez seçilir; logo, header ve footer sonradan da değişir. Aşağıdaki mini site bunun küçük bir önizlemesi; sitede KARAYS değil, sizin adınız görünür.</p>
             </Reveal>
           </header>
           <LazyPlayground />
@@ -222,7 +225,7 @@ export default async function KarayPage() {
         </div>
       </section>
 
-      {/* 12 özellik */}
+      {/* Özellikler (paket rozetleri katalogdan) */}
       <section className="ky-sec" id="ozellikler" aria-labelledby="karay-ozellikler">
         <div className="ky-wrap">
           <header className="ky-sh">
@@ -242,13 +245,42 @@ export default async function KarayPage() {
         </div>
       </section>
 
+      {/* Paketler: tablo src/platform/features/catalog.ts'ten türer (plans.ts); fiyat tanımlı değil */}
+      <section className="ky-sec ky-sec--sky" id="paketler" aria-labelledby="karay-paketler">
+        <div className="ky-wrap">
+          <header className="ky-sh">
+            <Reveal>
+              <p className="ky-eyebrow">
+                06 <b>/ {PLAN_IDS.length} paket</b>
+              </p>
+              <h2 id="karay-paketler">
+                {PLAN_IDS.map((p) => PLAN_NAMES[p]).join(', ')}. <em>Farkı tek tabloda.</em>
+              </h2>
+            </Reveal>
+            <Reveal>
+              <p className="ky-sec__lead">Tablo, platformun paket haklarını tanımlayan koddan üretilir; panelde açılan özellikler bununla aynıdır.</p>
+            </Reveal>
+          </header>
+          <Reveal>
+            <PlanTable />
+          </Reveal>
+          <div className="ky-plans__notes">
+            <p>Her pakette: ofis web sitesi, ilan yönetimi ve QR kod, marka ayarları, taslak → önizleme → yayın, SEO, rol bazlı yetki ve iki adımlı doğrulama.</p>
+            <p>Fiyat ve paket sınırları (kullanıcı, ilan, depolama) için bizimle iletişime geçin.</p>
+          </div>
+          <a className="ky-btn ky-btn--pri ky-plans__cta" href="/karay#bilgi">
+            Fiyat için iletişime geçin <Arrow />
+          </a>
+        </div>
+      </section>
+
       {/* Tasarım aileleri: her ailenin gerçek önizlemesinden ana sayfa görüntüsü */}
       <section className="ky-sec ky-sec--sky" id="tasarimlar" aria-labelledby="karay-tasarimlar">
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
               <p className="ky-eyebrow">
-                06 <b>/ {GALLERY_FAMILIES.length} tasarım ailesi</b>
+                07 <b>/ {GALLERY_FAMILIES.length} tasarım ailesi</b>
               </p>
               <h2 id="karay-tasarimlar">
                 Hepsi aynı altyapı, <em>her biri başka bir ofis.</em>
@@ -269,7 +301,7 @@ export default async function KarayPage() {
           <header className="ky-sh">
             <Reveal>
               <p className="ky-eyebrow">
-                07 <b>/ {THEME_LIST.length} tema · canlı önizleme</b>
+                08 <b>/ {THEME_LIST.length} tema · canlı önizleme</b>
               </p>
               <h2 id="karay-temalar">
                 {THEME_LIST.length} tema, <em>her biri farklı bir karakter.</em>
@@ -289,7 +321,7 @@ export default async function KarayPage() {
           <header className="ky-sh">
             <Reveal>
               <p className="ky-eyebrow">
-                08 <b>/ tanıtım videosu</b>
+                09 <b>/ tanıtım videosu</b>
               </p>
               <h2 id="karay-tanitim">Platformu 1 dakikada görün</h2>
             </Reveal>
@@ -316,7 +348,7 @@ export default async function KarayPage() {
           <header className="ky-sh">
             <Reveal>
               <p className="ky-eyebrow">
-                10 <b>/ kurulum · {STEPS.length} adım</b>
+                11 <b>/ kurulum · {STEPS.length} adım</b>
               </p>
               <h2 id="karay-kurulum">
                 Formdan yayına, <em>{STEPS.length} adımda.</em>
@@ -335,7 +367,7 @@ export default async function KarayPage() {
         <div className="ky-wrap ky-faq">
           <Reveal className="ky-faq__h">
             <p className="ky-eyebrow">
-              11 <b>/ sık sorulanlar</b>
+              12 <b>/ sık sorulanlar</b>
             </p>
             <h2 id="karay-sss">
               Akla gelenler, <em>açık cevaplarla.</em>
@@ -364,7 +396,7 @@ export default async function KarayPage() {
         <div className="ky-wrap ky-formsec">
           <Reveal className="ky-formsec__txt">
             <p className="ky-eyebrow">
-              12 <b>/ bilgi al</b>
+              13 <b>/ bilgi al</b>
             </p>
             <h2 id="karay-iletisim">
               Ofisinizi tanıyalım, <em>siteniz hazır olsun.</em>

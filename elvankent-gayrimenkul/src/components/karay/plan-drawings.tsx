@@ -28,6 +28,11 @@ export const ICONS = {
   olcum: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   guvenlik: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   surum: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v4l2.5 1.5',
+  match: 'M9 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  sunum: 'M3 4h18v12H3zM12 16v4M8 20h8M7 12l3-3 3 2 4-4',
+  gorev: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 15l2 2 4-4',
+  satis: 'M3 4h18l-7 8v6l-4 2v-8z',
+  ekip: 'M8 8a3 3 0 1 0 0 .01M3 20c0-3 2.2-5 5-5s5 2 5 5M16 20v-6M20 20V10',
 } as const;
 
 export type IconName = keyof typeof ICONS;

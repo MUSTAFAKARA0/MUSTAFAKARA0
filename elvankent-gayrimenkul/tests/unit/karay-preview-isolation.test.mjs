@@ -28,10 +28,10 @@ describe('tema önizlemesi izolasyonu', () => {
 });
 
 describe('bölüm numaraları', () => {
-  test('page.tsx ve security.tsx eyebrow numaraları 01..12 ardışık, tekrarsız', () => {
+  test('page.tsx ve security.tsx eyebrow numaraları 01..13 ardışık, tekrarsız (06: paketler)', () => {
     const src = read('src/app/karay/page.tsx') + read('src/components/karay/security.tsx') + read('src/components/karay/ledger.tsx');
     const nums = [...src.matchAll(/\b(\d\d) <b>\//g)].map((m) => Number(m[1])).sort((a, b) => a - b);
-    assert.deepEqual(nums, Array.from({ length: 12 }, (_, i) => i + 1));
+    assert.deepEqual(nums, Array.from({ length: 13 }, (_, i) => i + 1));
   });
 });
 

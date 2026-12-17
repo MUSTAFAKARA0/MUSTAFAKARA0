@@ -185,8 +185,8 @@ test('KARAY-01: KARAY şirket sayfası açılır (kendi header, menü, bölümle
   await expect(page).toHaveTitle(/KARAYS/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Siteniz, ilanlarınız, talepleriniz.');
   const nav = page.getByRole('navigation', { name: 'KARAYS menüsü' });
-  for (const name of ['Yayın akışı', 'Oyun alanı', 'Özellikler', 'Tasarımlar', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
-  for (const id of ['akis', 'oyun', 'ozellikler', 'tasarimlar', 'temalar', 'guvenlik', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
+  for (const name of ['Yayın akışı', 'Oyun alanı', 'Özellikler', 'Paketler', 'Tasarımlar', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const id of ['akis', 'oyun', 'ozellikler', 'paketler', 'tasarimlar', 'temalar', 'guvenlik', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
   await expect(page.getByRole('contentinfo')).toContainText('KARAYS');
   // Gerçek ürün ekran görüntüleri, header/footer logoları ve simgeler oturumsuz ziyaretçide yüklenir
   // (kırık görsel yok; K-15: logolar /platform altındayken giriş sayfasına yönleniyordu)
@@ -717,7 +717,7 @@ test('KARAY-25: "hareketi azalt": animasyon yok, bekleyen giriş yok, sayfa dura
   await scrollThrough(page);
   expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(12);
+  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(17);
   await expect(page.locator('#kurulum ol > li')).toHaveCount(4);
   await expect(page.locator('#akis .ky-pub__stops > li')).toHaveCount(4);
   for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-pub__stops').getByText(t, { exact: true })).toBeVisible();
@@ -896,7 +896,7 @@ test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yo
   const steps = await page.locator('#kurulum ol > li').count();
   const roles = await page.locator('ul[aria-label="Rol bazlı yetki rolleri"] > li').count();
   expect(facts).toEqual([String(families), String(themes), String(features), String(roles), String(publishSteps), String(steps)]);
-  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 12, 5, 4, 4]);
+  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 17, 5, 4, 4]);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/\b\d{2,}\s*(\+|%)/);
   expect(text).not.toMatch(/referans|yorum|memnuniyet|güvenen|★|müşteri(miz)?\s+sayısı/i);
