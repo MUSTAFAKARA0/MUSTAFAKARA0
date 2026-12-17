@@ -85,7 +85,8 @@ with checks(sira, dosya, kosul) as (
   (61, 'pending/20270308000001_task_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_task_visible')),
   (62, 'pending/20270315000001_member_admin_guard.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'organization_members_admin_guard')),
   (63, 'pending/20270322000001_task_notify_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'digest_task_visible')),
-  (64, 'pending/20270329000001_privilege_cleanup.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'privilege_audit'))
+  (64, 'pending/20270329000001_privilege_cleanup.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'privilege_audit')),
+  (65, 'pending/20270405000001_member_invites.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'member_invite_accept'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

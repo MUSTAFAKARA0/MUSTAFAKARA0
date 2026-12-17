@@ -397,6 +397,9 @@ jobs:
             # tests/e2e/acceptance.spec.ts ve visitor.spec.ts. Yerel çalıştırmalarla aynı ortam.
             env_line SITE_ENV demo
             # P0.4 davet e-postası: gerçek gönderim yok; E2E sahte Resend sunucusunu (127.0.0.1:4010) kendisi açar
+            # G-4: yalıtılmış eski şema ortamı. Yalnız BU işte (bekleyen dosyasız şema) eski üye ekleme yolu açılır;
+            # başka her ortamda davet altyapısı doğrulanamazsa üye ekleme kapalı başarısız olur.
+            env_line KARAY_LEGACY_SCHEMA_TEST 1
             env_line EMAIL_PROVIDER resend
             env_line RESEND_API_KEY ci-test-key
             env_line RESEND_API_BASE http://127.0.0.1:4010
