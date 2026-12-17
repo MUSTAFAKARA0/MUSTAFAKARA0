@@ -134,6 +134,9 @@ guard_check subscription_entitlements subscription_payment_events \
 guard_check tasks_today tasks \
   "insert into public.tasks (organization_id, title) select id, 'p2f-prova' from public.organizations limit 1" \
   "title = 'p2f-prova'" "görev kaydı var"
+guard_check member_invites organization_member_invites \
+  "insert into public.organization_member_invites (organization_id, email, full_name, role, token_hash, status, expires_at) select id, 'g4-prova@example.test', 'G4 Prova', 'agent', encode(sha256('g4-prova'::bytea), 'hex'), 'revoked', now() + interval '1 day' from public.organizations limit 1" \
+  "email = 'g4-prova@example.test'" "ekip daveti kaydı var"
 
 guard_check match_events match_events \
   "begin; set local session_replication_role = replica;
