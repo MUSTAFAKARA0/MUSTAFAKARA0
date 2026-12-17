@@ -339,7 +339,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
           perms={{
             write: taskAccess.write && !anonymized && !customer.archivedAt,
             close: taskAccess.close,
-            assignOthers: taskAccess.assignOthers,
+            actor: taskAccess.actor,
             members: taskAccess.members,
             currentUserId: ctx.user.id,
           }}
