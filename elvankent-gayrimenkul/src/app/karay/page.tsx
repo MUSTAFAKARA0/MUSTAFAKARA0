@@ -1,3 +1,4 @@
+import { HeroFlow } from '@/components/karay/hero-flow';
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -105,14 +106,12 @@ export default async function KarayPage() {
                 Platformu keşfet
               </a>
             </div>
-            <ul className="ky-hero__facts ky-rise" style={riseDelay(4)} aria-label="Öne çıkanlar">
-              <li>{THEME_LIST.length} hazır site teması</li>
-              <li>Kendi alan adınız ve markanız</li>
-              <li>Veriler ofisler arasında ayrı</li>
-            </ul>
+            <div className="ky-rise" style={riseDelay(4)}>
+              <HeroFlow />
+            </div>
           </div>
           <figure className="ky-stage ky-rise" style={riseDelay(1)} aria-label={`${PLATFORM_BRAND.name} emlakçı paneli: özet kartları, ziyaret ve talep grafiği, talep kaynakları (örnek veri)`}>
-            <div className="ky-win ky-win--main">
+            <div className="ky-win ky-win--main" data-flow-target="1">
               <div className="ky-win__bar" aria-hidden="true">
                 <span className="ky-dots">
                   <i />
@@ -124,21 +123,21 @@ export default async function KarayPage() {
               </div>
               <ProductMock />
             </div>
-            <div className="ky-float ky-float--a" aria-hidden="true">
+            <div className="ky-float ky-float--a" aria-hidden="true" data-flow-target="3">
               <span className="ky-float__ico ky-float__ico--live" />
               <span>
                 <b>Yeni talep</b>
                 <small>Web sitesinden · satılık 3+1</small>
               </span>
             </div>
-            <div className="ky-float ky-float--b" aria-hidden="true">
+            <div className="ky-float ky-float--b" aria-hidden="true" data-flow-target="2">
               <span className="ky-float__ico ky-float__ico--ok" />
               <span>
                 <b>İlan yayında</b>
                 <small>Kendi alan adınızda</small>
               </span>
             </div>
-            <div className="ky-float ky-float--c" aria-hidden="true">
+            <div className="ky-float ky-float--c" aria-hidden="true" data-flow-target="4">
               <b>Bugünün işleri</b>
               <ul>
                 <li data-done>Fotoğraf çekimi</li>
@@ -146,7 +145,7 @@ export default async function KarayPage() {
                 <li>Geri dönüş araması</li>
               </ul>
             </div>
-            <figure className="ky-phone" aria-label="Ofis sitesi telefonda">
+            <figure className="ky-phone" aria-label="Ofis sitesi telefonda" data-flow-target="2">
               <Image src={mobileShot} alt="Örnek ofis sitesinin telefondaki hali" sizes="150px" loading="lazy" />
             </figure>
             <KarayKaro width={120} sizes="(min-width: 1080px) 120px, (min-width: 640px) 104px, 84px" loading="eager" className="ky-stage__karo" />

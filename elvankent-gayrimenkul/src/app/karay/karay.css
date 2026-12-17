@@ -1476,3 +1476,26 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
 .ky-how__step::after { transition: border-color 250ms var(--ky-ease-out), background-color 250ms var(--ky-ease-out); }
 .ky-how__step[data-active]::after { border-color: color-mix(in srgb, var(--ky-c2) 55%, transparent); background: color-mix(in srgb, var(--ky-raw-white) 8%, transparent); }
 .ky-how__step[data-active] .ky-how__num { background: var(--ky-brand); }
+
+/* ---- Hero: bir ilanın yolculuğu (APEX 2027). Adım listesi + sahnede eşleşen parçanın vurgusu.
+   Vurgu ayrı "scale" özelliği ve halka ile (GSAP'ın transform'una dokunmaz); metin saydamlaşmaz (KARAY-28). ---- */
+.ky-flow { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--ky-line); counter-reset: none; }
+.ky-flow li { min-width: 0; }
+.ky-flow button { display: flex; width: 100%; min-height: 44px; align-items: flex-start; gap: 0.65rem; padding: 0.6rem 0.7rem; border: 1px solid transparent; border-radius: var(--ky-r-card); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ky-flow button:hover { background: var(--ky-surf); border-color: var(--ky-line); }
+.ky-flow button:focus-visible { outline: 2px solid var(--ky-focus); outline-offset: 2px; }
+.ky-flow__n { display: grid; flex: none; width: 1.65rem; height: 1.65rem; place-items: center; border-radius: 50%; background: var(--ky-brand-soft); color: var(--ky-brand-ink); font: 700 0.8125rem/1 var(--ky-font-display); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ky-brand) 25%, transparent); }
+.ky-flow__t { min-width: 0; }
+.ky-flow__t b { display: block; font: 700 0.875rem/1.3 var(--ky-font-display); color: var(--ky-ink); }
+.ky-flow__t small { display: block; margin-top: 0.15rem; font-size: 0.78rem; line-height: 1.35; color: var(--ky-ink-3); }
+.ky-flow li[data-state='done'] .ky-flow__n { background: var(--ky-brand); color: var(--ky-on-brand); }
+.ky-flow li[data-state='active'] button { background: var(--ky-surf); border-color: color-mix(in srgb, var(--ky-brand) 45%, var(--ky-line)); box-shadow: var(--ky-shadow-1); }
+.ky-flow li[data-state='active'] .ky-flow__n { background: var(--ky-brand); color: var(--ky-on-brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ky-brand) 22%, transparent); }
+@media (min-width: 1080px) { .ky-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ky-flow button { flex-direction: column; } }
+
+@media (prefers-reduced-motion: no-preference) { .ky-hero [data-flow-target] { transition: scale var(--ky-dur-3) var(--ky-ease-out), box-shadow var(--ky-dur-3) var(--ky-ease-out); } }
+.ky-hero[data-flow-active='1'] [data-flow-target='1'],
+.ky-hero[data-flow-active='2'] [data-flow-target='2'],
+.ky-hero[data-flow-active='3'] [data-flow-target='3'],
+.ky-hero[data-flow-active='4'] [data-flow-target='4'] { z-index: 4; scale: 1.035; box-shadow: 0 0 0 2px var(--ky-brand), 0 28px 56px -24px color-mix(in srgb, var(--ky-brand) 55%, transparent); }
+.ky-hero[data-flow-active='1'] [data-flow-target='1'] { scale: 1.012; }
