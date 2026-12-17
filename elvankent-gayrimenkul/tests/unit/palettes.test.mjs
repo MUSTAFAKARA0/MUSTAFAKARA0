@@ -32,7 +32,7 @@ describe('Paletler: kimlik, şema, kayıt', () => {
     assert.equal(findPalette('midnight-brass').scheme, 'dark');
     for (const id of NEW_PALETTES.filter((x) => x !== 'midnight-brass')) assert.equal(findPalette(id).scheme, 'light', id);
     assert.equal(findPalette('night').scheme, 'dark');
-    assert.equal(PALETTES.length, 18);
+    assert.equal(PALETTES.length, 21); // 18 + 3 APEX (17.12.2026)
   });
 });
 

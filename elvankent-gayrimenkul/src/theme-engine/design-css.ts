@@ -41,6 +41,15 @@ const CARD_SURFACE: Record<ResolvedStyle['card'], Fragment> = {
 // --------------------------------------------------------------------------- Tema karakterleri
 const THEME: Record<ThemeId, Fragment> = {
   klasik: {},
+  kurumsal: {
+    plain: `[data-site-theme='kurumsal'] :is(h1,h2,h3).font-display{letter-spacing:-.025em}[data-site-theme='kurumsal'] .eyebrow{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--primary)}[data-site-theme='kurumsal'] .eyebrow-line::before{width:1.25rem;height:3px;border-radius:2px;background:var(--primary)}[data-site-theme='kurumsal'] .numeric{font-variant-numeric:tabular-nums}`,
+  },
+  seckin: {
+    plain: `[data-site-theme='seckin'] :is(h1,h2).font-display{letter-spacing:-.005em}[data-site-theme='seckin'] .eyebrow{letter-spacing:.24em;font-weight:500}[data-site-theme='seckin'] .eyebrow-line::before{width:2.75rem;height:1px;background:var(--accent)}[data-site-theme='seckin'] .btn{letter-spacing:.04em}`,
+  },
+  cagdas: {
+    plain: `[data-site-theme='cagdas'] :is(h1,h2,h3).font-display{letter-spacing:-.035em}[data-site-theme='cagdas'] .eyebrow{display:inline-flex;padding:.3em .75em;border-radius:999px;background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary);letter-spacing:.02em;text-transform:none;font-weight:600}[data-site-theme='cagdas'] .eyebrow-line::before{display:none}`,
+  },
   marble: { layered: `[data-site-theme='marble'] .eyebrow{letter-spacing:.24em}` },
   atlas: { layered: `[data-site-theme='atlas'] .eyebrow-line::before{height:3px;background:var(--accent)}` },
   prestij: {

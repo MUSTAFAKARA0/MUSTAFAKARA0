@@ -79,6 +79,43 @@ const HERO = "section[aria-labelledby='hero-baslik']";
 const HERO_IMG = `${HERO} img[fetchpriority='high']`;
 
 export const SIGNATURE: Record<ThemeId, SignatureFragment> = {
+  // ---- APEX + SIGNATURE (17.12.2026) ----
+  kurumsal: {
+    static:
+      `${t('kurumsal')} .property-card.card-lift{border-color:var(--border);box-shadow:0 1px 2px rgb(20 33 61 / .05)}` +
+      `${t('kurumsal')} main>section:not(:first-child) h2.font-display::after{content:'';display:block;width:2.5rem;height:3px;margin-top:.7rem;border-radius:2px;background:var(--primary)}` +
+      `${t('kurumsal')} section[aria-labelledby='rakamlar'] dl>div{border-left:2px solid color-mix(in oklab,var(--primary) 30%,transparent);padding-left:1rem}` +
+      `${HOVER}{${t('kurumsal')} .property-card.card-lift{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease,border-color .25s ease}${t('kurumsal')} .property-card.card-lift:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--primary) 40%,var(--border));box-shadow:0 18px 36px -22px rgb(20 33 61 / .35)}${t('kurumsal')} .property-card .site-media img{transition:transform .8s cubic-bezier(.22,1,.36,1)}${t('kurumsal')} .property-card:hover .site-media img{transform:scale(1.04)}}`,
+    motion:
+      K.rise + K.fade + K.wipe +
+      `${OK}{${m('kurumsal')} #hero-baslik{animation:sig-rise .8s cubic-bezier(.22,1,.36,1) both}${m('kurumsal')} ${HERO} .site-media{animation:sig-wipe 1s cubic-bezier(.77,0,.18,1) .1s both}` +
+      `${VIEW}{${m('kurumsal')} .property-card{${inView('sig-fade', 'entry 0% entry 180px')}}}}`,
+  },
+  seckin: {
+    static:
+      `${t('seckin')} .property-card.card-lift{border-color:color-mix(in oklab,var(--accent) 35%,var(--border));border-radius:0;background:var(--surface)}` +
+      `${t('seckin')} .property-card .site-media{border-radius:0}` +
+      `${t('seckin')} main>section:not(:first-child) h2.font-display{font-weight:500}` +
+      `${t('seckin')} main>section:not(:first-child) h2.font-display::before{content:'';display:block;width:3rem;height:1px;margin-bottom:1rem;background:var(--accent)}` +
+      `${t('seckin')} main>section{padding-block:clamp(3.5rem,7vw,6.5rem)}` +
+      `${HOVER}{${t('seckin')} .property-card .site-media img{transition:transform 1.2s cubic-bezier(.22,1,.36,1)}${t('seckin')} .property-card:hover .site-media img{transform:scale(1.05)}${t('seckin')} .property-card.card-lift{transition:border-color .4s ease}${t('seckin')} .property-card.card-lift:hover{border-color:var(--accent)}}`,
+    motion:
+      K.rise + K.fade + K.zoomOut + K.unveilUp +
+      `${OK}{${m('seckin')} ${HERO_IMG}{animation:sig-zoom-out 2.4s cubic-bezier(.22,1,.36,1) both}${m('seckin')} #hero-baslik{animation:sig-rise 1.1s cubic-bezier(.22,1,.36,1) .15s both}` +
+      `${VIEW}{${m('seckin')} .property-card .site-media{${inView('sig-unveil-up', 'entry 0% entry 260px')}}}}`,
+  },
+  cagdas: {
+    static:
+      `${t('cagdas')} .property-card.card-lift{border-color:transparent;background:var(--surface);box-shadow:0 1px 2px rgb(17 24 39 / .06)}` +
+      `${t('cagdas')} .property-card .site-media{border-radius:1.25rem}` +
+      `${t('cagdas')} form[role='search']{box-shadow:0 18px 44px -24px color-mix(in oklab,var(--primary) 55%,transparent);border-radius:1.25rem}` +
+      `${t('cagdas')} main>section:not(:first-child) h2.font-display{letter-spacing:-.04em}` +
+      `${HOVER}{${t('cagdas')} .property-card.card-lift{transition:transform .3s cubic-bezier(.34,1.3,.64,1),box-shadow .3s ease}${t('cagdas')} .property-card.card-lift:hover{transform:translateY(-4px);box-shadow:0 22px 40px -24px color-mix(in oklab,var(--primary) 60%,transparent)}}`,
+    motion:
+      K.rise + K.pop + K.fade +
+      `${OK}{${m('cagdas')} #hero-baslik{animation:sig-rise .8s cubic-bezier(.22,1,.36,1) both}${m('cagdas')} ${HERO} form[role='search']{animation:sig-pop .7s cubic-bezier(.34,1.3,.64,1) .2s both}` +
+      `${VIEW}{${m('cagdas')} .property-card{${inView('sig-pop', 'entry 0% entry 200px')}}}}`,
+  },
   // ----------------------------------------------------------------- Klasik: ölçülü, güven veren
   klasik: {
     motion:
