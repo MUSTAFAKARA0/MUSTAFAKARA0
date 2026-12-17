@@ -124,7 +124,7 @@ describe('TU-03 sunucu modülü', () => {
     assert.doesNotMatch(src, /\.from\(|\.insert\(|\.update\(|\.delete\(/);
     assert.deepEqual(
       [...src.matchAll(/rpc\('(\w+)'/g)].map((m) => m[1]),
-      ['crm_radar', 'crm_radar_trend'],
+      ['crm_radar', 'crm_radar_trend', 'crm_radar_gap'],
     );
     for (const m of src.matchAll(/console\.error\(([^)]*)\)/g)) assert.doesNotMatch(m[1], /filters|data/, 'günlükte süzgeç / sonuç yok');
     const shared = read('src/modules/crm/radar-shared.ts');

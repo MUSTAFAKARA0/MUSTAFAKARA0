@@ -10,9 +10,18 @@ import type { OrgContext } from '@/platform/auth/session';
  */
 
 export * from './radar-shared';
-import type { RadarFilters, RadarSnapshot, RadarTrend } from './radar-shared';
+import type { RadarFilters, RadarGap, RadarSnapshot, RadarTrend } from './radar-shared';
 
-export type RadarError = 'not_installed' | 'feature_unavailable' | 'forbidden' | 'subscription_suspended' | 'invalid_filter' | 'invalid_range' | 'failed';
+/** too_broad yalnız boşluk (crm_radar_gap): seçim Match hesabı için çok geniş — daha dar bölge ya da kendi müşterileri */
+export type RadarError =
+  | 'not_installed'
+  | 'feature_unavailable'
+  | 'forbidden'
+  | 'subscription_suspended'
+  | 'invalid_filter'
+  | 'invalid_range'
+  | 'too_broad'
+  | 'failed';
 
 export type RadarResult<T> = { data: T; error: null } | { data: null; error: RadarError };
 
@@ -23,6 +32,7 @@ export function classifyRadarError(code: string | undefined, message: string | u
   if (/subscription_suspended/.test(m)) return 'subscription_suspended';
   if (/invalid_filter/.test(m)) return 'invalid_filter';
   if (/invalid_range/.test(m)) return 'invalid_range';
+  if (/too_broad/.test(m)) return 'too_broad';
   if (code === '42501' || /forbidden/.test(m)) return 'forbidden';
   return 'failed';
 }
@@ -57,6 +67,21 @@ export async function getDemandTrend(
     return { data: null, error: kind };
   }
   return { data: data as unknown as RadarTrend, error: null };
+}
+
+/**
+ * P5-3 · Boşluk (karşılanmamış talep, M-14) ve en çok aranan ilanlar (M-15). Ayrı RPC: sekmenin geri kalanından bağımsız
+ * yüklenir; hata yalnız bu bölümü etkiler. Veritabanı ayrıca KARAYS Match paketini (match.core) ister: Radar'ı gören ama
+ * Match'i olmayan ofiste feature_unavailable döner. Süzgeçte para birimi kullanılmaz (bütçe denetimi Match kuralındadır).
+ */
+export async function getDemandGap(ctx: OrgContext, filters: RadarFilters): Promise<RadarResult<RadarGap>> {
+  const { data, error } = await ctx.supabase.rpc('crm_radar_gap', { p_org: ctx.org.id, p_filters: filters });
+  if (error) {
+    const kind = classifyRadarError(error.code, error.message);
+    if (kind === 'failed') console.error('[radar] crm_radar_gap', error.code);
+    return { data: null, error: kind };
+  }
+  return { data: data as unknown as RadarGap, error: null };
 }
 
 /** Sekme görünürlüğü (P5-2): paket + izinler. Veritabanı ayrıca leads.read + analytics.read + askı denetler. */

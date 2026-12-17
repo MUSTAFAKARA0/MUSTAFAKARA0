@@ -163,3 +163,70 @@ export function ratioText(region: Pick<RadarRegion, 'demand_supply' | 'no_supply
 export const roomLabel = (n: number) => (n === 0 ? 'Stüdyo' : n >= 10 ? '10+' : `${n}+1`);
 
 export const RADAR_SOURCE_LABELS: Record<'panel' | 'web' | 'lead', string> = { panel: 'Panel', web: 'Web formu', lead: 'Talepten' };
+
+// -----------------------------------------------------------------------------------------------------------------------------
+// P5-3 · Boşluk (karşılanmamış talep) ve en çok aranan ilanlar — `crm_radar_gap` çıktısı
+// -----------------------------------------------------------------------------------------------------------------------------
+/** Bölgede karşılanmamış talebin nedeni (M-14c): arz 0 → portföyde ilan yok; değilse ilan var ama kriterlere tam uyan yok */
+export type RadarGapReason = 'no_supply' | 'no_match';
+export const RADAR_GAP_REASON_TEXT: Record<RadarGapReason, string> = {
+  no_supply: RADAR_NO_SUPPLY_TEXT,
+  no_match: 'İlan var, kriterlere uyan yok',
+};
+/** İlan listesinde bastırılmış (1–4 müşteri) hücre metni */
+export const RADAR_RANGE_TEXT = `1–${RADAR_K - 1}`;
+
+export interface RadarGapRegion {
+  id: number;
+  name: string | null;
+  /** Bölge talebi (M-03 ile aynı tekil müşteri) */
+  demand: RadarCount;
+  /** Bölgede tam eşleşen ilanı olmayan tekil müşteri (M-14b); {karşılanmamış, karşılanan} bölüntüsü ikincil bastırmalı */
+  unmet: RadarCount;
+  supply: number;
+  no_supply: boolean;
+  /** Yalnız karşılanmamış > 0 iken */
+  reason: RadarGapReason | null;
+}
+export interface RadarGapListing {
+  id: string;
+  title: string;
+  reference_no: string;
+  city: string | null;
+  district: string | null;
+  neighborhood: string | null;
+  published_at: string | null;
+  /** Tam eşleşen tekil müşteri (M-15); 1–4 bastırılır */
+  customers: RadarCount;
+}
+export interface RadarGap {
+  meta: {
+    as_of: string;
+    today: string;
+    scope: RadarScope;
+    k: number;
+    level: RadarLevel;
+    /** Yalnız tam eşleşme sayılır (±%10 yakın eşleşme hariç) */
+    match: 'exact';
+    /** full: tek toplu Match çağrısı · prefilter: seçili bölgeye uyabilecek kriterler için ayrı çağrı */
+    path: 'full' | 'prefilter';
+    listing_limit: number;
+    filters: { listing_type: RadarListingType; category: string | null; city_id: number | null; district_id: number | null };
+  };
+  totals: { active: RadarCount; unmet: RadarCount };
+  regions: RadarGapRegion[];
+  listings: RadarGapListing[];
+}
+
+/** Boşluk nedeni metni (karşılanmamış yoksa boş) */
+export const gapReasonText = (r: Pick<RadarGapRegion, 'reason'>) => (r.reason ? RADAR_GAP_REASON_TEXT[r.reason] : '');
+/** İlan hücresi: bastırılmışsa "1–4", değilse sayı */
+export function gapListingText(cell: RadarCount | null | undefined): string {
+  if (!cell || cell.suppressed || cell.customers === null) return RADAR_RANGE_TEXT;
+  return cell.customers.toLocaleString('tr-TR');
+}
+/** Karşılanmamış payı (%): yalnız iki hücre de görünür ve etkin müşteri > 0 iken; aksi halde null */
+export function gapShare(t: RadarGap['totals']): number | null {
+  if (t.active.suppressed || t.unmet.suppressed || t.active.customers === null || t.unmet.customers === null || t.active.customers <= 0) return null;
+  return Math.round((t.unmet.customers / t.active.customers) * 1000) / 10;
+}

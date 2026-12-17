@@ -16,7 +16,10 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *         paket kartı; askıdaki ofis "Abonelik askıda"
  *  TE-05  CSV: sahip indirir (başlık notları, "<5", kişi verisi yok, denetim kaydı); danışman 403; başka köken 403
  *  TE-07  Erişilebilirlik: 360 / 390 px taşma yok, klavye ile bölüm gezinmesi, tablo başlıkları (caption, th scope)
- *  (TE-06 boşluk görünümü P5-3'tedir.)
+ *  TE-06  Boşluk (P5-3; supabase/pending/20270517000001_demand_radar_gap.sql gerekli, yoksa atlanır): karşılanmamış talep (kartlar,
+ *         bölge / neden, <5), en çok aranan ilanlar (tam eşleşen müşteri, "1–4", ilanın Match bölümüne bağlantı), danışman yalnız
+ *         kendi müşterileri; bölüm AYRI yüklenir: boşluk fonksiyonu hata verince yalnız o bölüm "yüklenemedi" der, sekme çalışır;
+ *         KARAYS Match'i olmayan (Radar hakkı ofise özel verilmiş) ofiste paket kartı
  *
  * Veri psql ile (yerel veritabanı, tetikleyiciler kapalı) sentetik kurulur; Ankara = test ili (D1, D2 ilçe; N1 D1'in mahallesi).
  *  satılık konut TRY: D1 8 müşteri (3 M, oda 3, Daire) · N1 2 müşteri (5 M) · D2 3 müşteri (2,5 M) · konum fark etmez 5 (bütçe yok)
@@ -40,6 +43,7 @@ const service = url && serviceKey ? createClient(url, serviceKey, { auth: { pers
 type Key = 'owner' | 'agent' | 'editor' | 'basic' | 'sus';
 const S: {
   available?: boolean;
+  gap?: boolean;
   orgs: string[];
   users: Record<string, { id: string; email: string }>;
   pro?: string;
@@ -123,6 +127,8 @@ test.beforeAll(async () => {
   const probe = await service!.rpc('crm_radar', { p_org: '00000000-0000-0000-0000-000000000000', p_filters: { listing_type: 'sale' } });
   S.available = !(probe.error && /PGRST202|42883|Could not find/.test(`${probe.error.code} ${probe.error.message}`));
   if (!S.available) return;
+  const gapProbe = await service!.rpc('crm_radar_gap', { p_org: '00000000-0000-0000-0000-000000000000', p_filters: { listing_type: 'sale' } });
+  S.gap = !(gapProbe.error && /PGRST202|42883|Could not find/.test(`${gapProbe.error.code} ${gapProbe.error.message}`));
   const ps = await service!
     .from('platform_settings')
     .select('enforce_feature_matrix, enforce_subscription_policy, restricted_edit_lock')
@@ -384,6 +390,92 @@ test('TE-05 CSV', async ({ page }) => {
   expect((await page.request.get('/api/admin/analitik/talep')).status()).toBe(403);
 });
 
+const GAP_SQL = 'supabase/pending/20270517000001_demand_radar_gap.sql';
+
+test('TE-06 Boşluk: karşılanmamış talep, en çok aranan ilanlar, ayrı yükleme ve hata yalıtımı', async ({ page }) => {
+  test.skip(!S.available || !S.gap, 'Talep Radar boşluk uygulanmamış');
+  const { cityName, d1Name, d2Name, city } = S.tax!;
+  await login(page, 'owner');
+  await page.goto('/admin/analitik?sekme=talep&bolum=bosluk');
+  const sections = page.getByRole('navigation', { name: 'Talep Radar bölümleri' });
+  await expect(sections.getByRole('link', { name: 'Karşılanmamış talep' })).toHaveAttribute('aria-current', 'page');
+  // Etkin 18; tam eşleşen: D1 8 + N1 2 + konum fark etmez 5 = 15 → karşılanmamış 3 (D2) → bastırılır
+  await expect(card(page, 'Etkin müşteri')).toContainText('18');
+  await expect(card(page, 'Hiçbir ilanla tam eşleşmeyen')).toContainText(SUP);
+  const form = page.getByRole('form', { name: 'Talep Radar süzgeçleri' });
+  await expect(form.getByLabel('Para birimi')).toHaveCount(0);
+  const rt = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' });
+  const cityRow = rt.getByRole('row', { name: new RegExp(cityName) });
+  await expect(cityRow).toContainText('13');
+  await expect(cityRow).toContainText(SUP);
+  await expect(cityRow).toContainText('İlan var, kriterlere uyan yok');
+  await expect(page.getByRole('list', { name: 'Okuma notları' })).toContainText('Yalnız tam eşleşme sayılır:');
+  await cityRow.getByRole('link', { name: cityName }).click();
+  await expect(page).toHaveURL(new RegExp(`bolum=bosluk.*il=${city}|il=${city}.*bolum=bosluk`));
+  // D1: talep 10, hepsi D1 ilanıyla tam → 0 · D2: talep 3 (<5), D2'de ilan yok
+  const d1 = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' }).getByRole('row', { name: new RegExp(d1Name) });
+  await expect(d1.getByRole('cell').nth(0)).toHaveText('10');
+  await expect(d1.getByRole('cell').nth(1)).toHaveText('0');
+  const d2 = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' }).getByRole('row', { name: new RegExp(d2Name) });
+  await expect(d2).toContainText('Portföyde ilan yok');
+  await expect(d2.getByRole('link')).toHaveCount(0);
+
+  // En çok aranan ilanlar: p1 15 (D1 8 + N1 2 + fark etmez 5), p2 13 (mahallesiz ilan N1'e uymaz)
+  await page.goto('/admin/analitik?sekme=talep&bolum=ilanlar');
+  const lt = page.getByRole('table', { name: 'En çok aranan ilanlar' });
+  const rows = lt.locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Deneme Radar İlan p1');
+  await expect(rows.nth(0).getByRole('cell').last()).toHaveText('15');
+  await expect(rows.nth(1)).toContainText('Deneme Radar İlan p2');
+  await expect(rows.nth(1).getByRole('cell').last()).toHaveText('13');
+  await expect(page.getByText(/Deneme Radar Kişi|Gizli başlık|gizli not/)).toHaveCount(0);
+  const link = rows.nth(0).getByRole('link', { name: 'Deneme Radar İlan p1' });
+  await expect(link).toHaveAttribute('href', /^\/admin\/ilanlar\/[0-9a-f-]{36}#uygun-musteriler$/);
+  await link.click();
+  await expect(page).toHaveURL(/\/admin\/ilanlar\/[0-9a-f-]{36}(\?[^#]*)?#uygun-musteriler$/);
+  await expect(page.locator('#uygun-musteriler').getByRole('heading', { name: 'Uygun müşteriler' })).toBeVisible();
+
+  // Danışman (own): yalnız kendi 2 müşterisi → iki ilan da "1–4"
+  await page.context().clearCookies();
+  await login(page, 'agent');
+  await page.goto('/admin/analitik?sekme=talep&bolum=ilanlar');
+  const at = page.getByRole('table', { name: 'En çok aranan ilanlar' }).locator('tbody tr');
+  await expect(at).toHaveCount(2);
+  for (const i of [0, 1]) await expect(at.nth(i).getByRole('cell').last()).toHaveText('1–4');
+
+  // Hata yalıtımı: boşluk fonksiyonu beklenmeyen hata verirse yalnız bölüm "yüklenemedi"; süzgeç, gezinme ve Genel çalışır
+  psql(`create or replace function public.crm_radar_gap(p_org uuid, p_filters jsonb default '{}'::jsonb) returns jsonb language plpgsql stable
+        security invoker set search_path = '' as $$ begin raise exception 'e2e boşluk hatası' using errcode = 'XX000'; end; $$;`);
+  try {
+    await page.goto('/admin/analitik?sekme=talep&bolum=bosluk');
+    await expect(page.getByRole('heading', { name: 'Talep Radar', level: 1 })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Bu bölüm yüklenemedi' })).toBeVisible();
+    await expect(page.getByText("Talep Radar'ın diğer bölümleri etkilenmedi")).toBeVisible();
+    await expect(page.getByRole('form', { name: 'Talep Radar süzgeçleri' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Talep Radar bölümleri' }).getByRole('link', { name: 'Genel' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Talep Radar bölümleri' }).getByRole('link', { name: 'Genel' }).click();
+    await expect(page.getByRole('table', { name: 'İllere göre talep' })).toBeVisible();
+  } finally {
+    execFileSync('psql', [dbUrl!, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', GAP_SQL], { encoding: 'utf8' });
+  }
+
+  // KARAYS Match'i olmayan ofis (Başlangıç + ofise özel Talep Radar hakkı): Radar açılır, boşluk paket kartı
+  const basicOrg = psql(`select organization_id from public.organization_members where user_id = '${S.users.basic.id}'`);
+  const grant = await service!.from('org_feature_grants').insert({ organization_id: basicOrg, feature_key: 'analytics.demand', enabled: true, reason: 'e2e-p53' });
+  expect(grant.error).toBeNull();
+  try {
+    await page.context().clearCookies();
+    await login(page, 'basic');
+    await page.goto('/admin/analitik?sekme=talep&bolum=bosluk');
+    await expect(page.getByText('Karşılanmamış talep KARAYS Match ile çalışır')).toBeVisible();
+    await page.goto('/admin/analitik?sekme=talep');
+    await expect(card(page, 'Etkin müşteri')).toContainText('0');
+  } finally {
+    await service!.from('org_feature_grants').delete().eq('organization_id', basicOrg).eq('feature_key', 'analytics.demand');
+  }
+});
+
 test('TE-07 Erişilebilirlik: 360 / 390 px, klavye, tablo başlıkları', async ({ page }) => {
   test.skip(!S.available, 'Talep Radar uygulanmamış');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -393,7 +485,14 @@ test('TE-07 Erişilebilirlik: 360 / 390 px, klavye, tablo başlıkları', async 
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await shot(page, 'radar-genel-mobile-390');
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const bolum of ['', '&bolum=profil', '&bolum=egilim', `&il=${S.tax!.city}`, `&il=${S.tax!.city}&ilce=${S.tax!.d1}`]) {
+  for (const bolum of [
+    '',
+    '&bolum=profil',
+    '&bolum=egilim',
+    ...(S.gap ? ['&bolum=bosluk', '&bolum=ilanlar'] : []),
+    `&il=${S.tax!.city}`,
+    `&il=${S.tax!.city}&ilce=${S.tax!.d1}`,
+  ]) {
     await page.goto(`/admin/analitik?sekme=talep${bolum}`);
     await expect(page.getByRole('heading', { name: 'Talep Radar', level: 1 })).toBeVisible();
     expect(await overflow(page), bolum).toBeLessThanOrEqual(0);

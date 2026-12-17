@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from '@/components/common/intent-link';
 import { BarChart3, Eye, Heart, Inbox, MessageCircle, Phone, QrCode, Share2, Users } from 'lucide-react';
 import { AreaChart, BarList } from '@/components/admin/charts';
@@ -18,7 +19,8 @@ import type { Enums } from '@/types/supabase';
 import { RadarFilterForm, RadarGeneral, RadarNotices, RadarProfile, RadarSectionNav, RadarTrendView } from '@/components/admin/radar/radar-sections';
 import { canExportDemandRadar, getDemandRadar, getDemandTrend, type RadarResult } from '@/modules/crm/radar';
 import { RADAR_TREND_MIN_DAYS, type RadarSnapshot, type RadarTrend } from '@/modules/crm/radar-shared';
-import { parseRadarQuery, radarMapPoints, radarRpcFilters, radarSearch, radarView, type RadarQuery } from '@/modules/crm/radar-view';
+import { isGapSection, parseRadarQuery, radarMapPoints, radarRpcFilters, radarSearch, radarView, type RadarQuery } from '@/modules/crm/radar-view';
+import { RadarGapSection, RadarGapSkeleton } from '@/components/admin/radar/radar-gap';
 import { getCrmMode } from '@/modules/crm/customers';
 import { getTaxonomy, type Taxonomy } from '@/modules/properties/taxonomy';
 import { publicMapConfig } from '@/modules/maps/providers';
@@ -439,6 +441,8 @@ async function visibilityText(ctx: OrgContext, q: RadarQuery) {
 /**
  * P5-2 · Talep Radar sekmesi. Karar sırası (radarView): RPC ÖNCE çağrılır → uygulanmamış (Pending) → paket (Upgrade) → yetki →
  * askı → süzgeç / dönem → hata. Bütün sayılar crm_radar / crm_radar_trend çıktısındandır (k-anonim).
+ * P5-3: boşluk bölümleri (bosluk, ilanlar) sekme kapısından (crm_radar) sonra crm_radar_gap'i AYRI yükler (Suspense); boşluk
+ * hatası yalnız o bölümü etkiler.
  */
 async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.ReactNode }) {
   const q = parseRadarQuery(sp);
@@ -524,6 +528,12 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
           }
         />
       </Panel>
+    );
+  } else if (isGapSection(q.section) && snap?.data) {
+    body = (
+      <Suspense key={radarSearch(q, {}, false).toString()} fallback={<RadarGapSkeleton q={q} />}>
+        <RadarGapSection ctx={ctx} q={q} visibility={visibility} />
+      </Suspense>
     );
   } else if (q.section === 'egilim' && trend?.data) {
     body = <RadarTrendView data={trend.data} visibility={visibility} />;

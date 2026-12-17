@@ -7,9 +7,18 @@ import { RADAR_K, RADAR_OTHER_CURRENCIES_TEXT, RADAR_SOURCE_LABELS, bandLabel, r
 import type { RadarCell, RadarCount, RadarCurrency, RadarFilters, RadarListingType, RadarRegion, RadarScope, RadarSnapshot } from './radar-shared';
 import type { RadarError } from './radar';
 
-export const RADAR_SECTIONS = ['genel', 'profil', 'egilim'] as const;
+export const RADAR_SECTIONS = ['genel', 'profil', 'egilim', 'bosluk', 'ilanlar'] as const;
 export type RadarSection = (typeof RADAR_SECTIONS)[number];
-export const RADAR_SECTION_LABELS: Record<RadarSection, string> = { genel: 'Genel', profil: 'Talep profili', egilim: 'Eğilim' };
+export const RADAR_SECTION_LABELS: Record<RadarSection, string> = {
+  genel: 'Genel',
+  profil: 'Talep profili',
+  egilim: 'Eğilim',
+  bosluk: 'Karşılanmamış talep',
+  ilanlar: 'En çok aranan ilanlar',
+};
+/** P5-3: boşluk bölümleri ayrı RPC (crm_radar_gap) ile, sekmeden bağımsız yüklenir */
+export const RADAR_GAP_SECTIONS: readonly RadarSection[] = ['bosluk', 'ilanlar'];
+export const isGapSection = (s: RadarSection) => RADAR_GAP_SECTIONS.includes(s);
 
 export const RADAR_CATEGORIES = ['konut', 'ticari', 'arsa', 'diger'] as const;
 export type RadarCategory = (typeof RADAR_CATEGORIES)[number];
@@ -135,6 +144,26 @@ export function radarView(error: RadarError | null, allowed: boolean): RadarView
   if (error) return 'failed';
   return allowed ? 'ok' : 'forbidden';
 }
+
+/**
+ * P5-3 · Boşluk bölümü karar sırası (sekme zaten açılmış: Radar paketi ve yetkisi tamam). Uygulanmamış boşluk fonksiyonu
+ * (not_installed) önce; feature_unavailable burada KARAYS Match (match.core) eksikliğidir; too_broad daha dar seçim ister.
+ * Bölüm hatası sekmenin geri kalanını (süzgeç, gezinme) etkilemez.
+ */
+export type RadarGapView = 'ok' | 'pending' | 'upgrade' | 'forbidden' | 'suspended' | 'too_broad' | 'invalid_filter' | 'failed';
+export function radarGapView(error: RadarError | null): RadarGapView {
+  if (error === 'not_installed') return 'pending';
+  if (error === 'feature_unavailable') return 'upgrade';
+  if (error === 'forbidden') return 'forbidden';
+  if (error === 'subscription_suspended') return 'suspended';
+  if (error === 'too_broad') return 'too_broad';
+  if (error === 'invalid_filter') return 'invalid_filter';
+  if (error) return 'failed';
+  return 'ok';
+}
+/** İlandan KARAYS Match bölümüne (ilan düzenleme sayfasındaki "Uygun müşteriler") */
+export const RADAR_MATCH_ANCHOR = 'uygun-musteriler';
+export const gapListingHref = (id: string) => `/admin/ilanlar/${encodeURIComponent(id)}#${RADAR_MATCH_ANCHOR}`;
 
 /** CSV / ekran için hücre değeri: bastırılmış hücre HER ZAMAN "<5" (sayı alanı dolu gelse bile yazılmaz) */
 export const RADAR_CSV_SUPPRESSED = `<${RADAR_K}`;

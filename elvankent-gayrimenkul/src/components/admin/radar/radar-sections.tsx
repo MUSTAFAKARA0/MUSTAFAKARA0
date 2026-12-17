@@ -23,6 +23,7 @@ import {
   RADAR_CURRENCIES,
   RADAR_SECTIONS,
   RADAR_SECTION_LABELS,
+  isGapSection,
   radarHref,
   visibleCriteria,
   type RadarMapPoint,
@@ -161,7 +162,7 @@ export function RadarFilterForm({
             ))}
           </select>
         </label>
-        {q.section !== 'egilim' && (
+        {q.section !== 'egilim' && !isGapSection(q.section) && (
           <label className={fieldLabel}>
             Para birimi
             <select name="pb" defaultValue={f.currency} className={field}>

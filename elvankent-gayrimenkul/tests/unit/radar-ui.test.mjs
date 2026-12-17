@@ -63,12 +63,12 @@ describe('TU-03 adres süzgeçleri', () => {
     assert.deepEqual(radarRpcFilters(ok.filters), { listing_type: 'sale', currency: 'TRY', scope: 'office', city_id: 6, district_id: 12 });
   });
   test('geçersiz kimlik / kategori / para birimi / kapsam', () => {
-    const q = parseRadarQuery({ il: '6; drop', kategori: 'villa', pb: 'BTC', kapsam: 'herkes', bolum: 'bosluk' });
+    const q = parseRadarQuery({ il: '6; drop', kategori: 'villa', pb: 'BTC', kapsam: 'herkes', bolum: 'harita' });
     assert.equal(q.filters.city_id, null);
     assert.equal(q.filters.category, null);
     assert.equal(q.filters.currency, 'TRY');
     assert.equal(q.filters.scope, 'office');
-    assert.equal(q.section, 'genel', 'boşluk / ilanlar P5-3: genel');
+    assert.equal(q.section, 'genel', 'bilinmeyen bölüm: genel');
     assert.equal(q.notices.length, 5, 'il, kategori, para birimi, kapsam, bölüm');
     assert.ok(q.notices.includes('Geçersiz kapsam; ofis geneli gösteriliyor.'));
     assert.ok(q.notices.includes('Geçersiz bölüm; genel görünüm gösteriliyor.'));

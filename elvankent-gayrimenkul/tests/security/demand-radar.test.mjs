@@ -769,7 +769,8 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
       await psqlSql(`select p.proname || '|' || p.prosecdef || '|' || coalesce(array_to_string(p.proconfig, ','), '') || '|' || p.provolatile::text || '|'
                || has_function_privilege('anon', p.oid, 'execute') || '|' || has_function_privilege('authenticated', p.oid, 'execute') || '|'
                || coalesce((select bool_or(a.grantee = 0) from aclexplode(p.proacl) a), false)
-          from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%crm_radar%') order by p.proname`)
+          from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '%crm_radar%')
+           and p.proname <> 'crm_radar_gap' order by p.proname`)
     )
       .split('\n')
       .map((l) => l.split('|'));

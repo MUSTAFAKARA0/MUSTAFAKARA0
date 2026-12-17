@@ -6,7 +6,8 @@
 -- ÖNCE uygulamayı P5 öncesi sürüme döndürün (yeni kod fonksiyon yokken "güncelleme uygulandığında" kartı gösterir).
 -- DURUR: bir ofise özel analytics.demand hakkı verilmişse (platform yöneticisinin bilinçli kaydı sessizce silinmesin; katalog
 -- satırı silinince yabancı anahtar o hakkı da siler) ya da analytics.demand Profesyonel / Kurumsal dışında bir pakete
--- eklenmişse (yalnız bu migration'ın eklediği iki satır silinir). Sonda kendi kontrolü: Radar fonksiyonu ve indeks kalmadı.
+-- eklenmişse (yalnız bu migration'ın eklediği iki satır silinir) ya da P5-3 boşluk (crm_radar_gap) hâlâ kuruluysa (önce onun 05'i).
+-- Sonda kendi kontrolü: Radar fonksiyonu ve indeks kalmadı.
 -- =============================================================================
 begin;
 set local lock_timeout = '3s';
@@ -14,6 +15,9 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
+  if to_regprocedure('public.crm_radar_gap(uuid,jsonb)') is not null then
+    raise exception 'DUR: önce demand_radar_gap geri alınır (P5-3 boşluk bu yardımcıları kullanır; demand_radar_gap/05_rollback.sql)';
+  end if;
   if to_regclass('public.org_feature_grants') is not null and (select count(*) from public.org_feature_grants where feature_key = 'analytics.demand') > 0 then
     raise exception 'DUR: ofise özel analytics.demand hakkı var — önce platform konsolundan kaldırın (README)';
   end if;
