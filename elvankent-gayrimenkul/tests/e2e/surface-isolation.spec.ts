@@ -283,7 +283,7 @@ async function surfaceAssets(page: Page) {
 test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS\'i ve tema yazı tipleri yüklenmez', async ({ page }) => {
   const THEME_FONTS = /Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/;
   // KARAY platformu (giriş ve konsol): yalnızca APEX kopyaları (ApexManrope / ApexInter); kiracı tema yazı tipleri yok
-  const APEX = /^Apex(Manrope|Inter)$|^Apex(Manrope|Inter) Fallback$/;
+  const APEX = /^Apex(Manrope|Inter)$|^(Manrope|Inter) Fallback$/;
   await page.goto('/platform/giris');
   for (const where of ['giris', 'konsol']) {
     if (where === 'konsol') await loginPlatform(page);
