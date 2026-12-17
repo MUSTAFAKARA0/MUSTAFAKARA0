@@ -557,6 +557,18 @@
   "getPipelineSummary",
   "getStages"
  ],
+ "src/modules/crm/region-filter.ts": [
+  "REGION_EMBED",
+  "RegionFilter",
+  "RegionTaxonomy",
+  "ResolvedRegion",
+  "applyRegionFilter",
+  "istanbulToday",
+  "parseRegionParams",
+  "regionLabel",
+  "regionSearchParams",
+  "resolveRegion"
+ ],
  "src/modules/crm/tasks-schema.ts": [
   "DueState",
   "REMINDER_OPTIONS",
