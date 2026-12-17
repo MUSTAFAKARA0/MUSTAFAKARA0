@@ -14,6 +14,8 @@
 --   * org_billing_profiles: fatura bilgisi (en az veri; kart yok). RLS: yalnız billing.manage (ofis sahibi) ve süper
 --     yönetici; anon hiçbir şey göremez. Değişiklik denetim kaydına yalnız alan adlarıyla yazılır (değer yazılmaz).
 --   * plan_provider_refs: plan ↔ sağlayıcı plan kimliği eşlemesi; yalnız süper yönetici okur ve yazar.
+--   * Bu dosyanın tablolarında (fatura profili, plan eşlemesi, eşleşmeyen olaylar) süper yönetici dalı yalnız aal2 oturumda
+--     geçerlidir (is_super_admin() VE session_aal() = 'aal2'; MFA zorunluluğu kapalı olsa bile). billing.manage dalı değişmez.
 --   * platform_settings.accept_online_payments: varsayılan FALSE (çevrimiçi ödeme kapalı). Yalnız aal2 oturumlu süper
 --     yönetici (is_super_admin() VE session_aal() = 'aal2'; MFA zorunluluğu kapalı olsa bile) ya da veritabanı sahibi
 --     oturumu (SQL Editor; SET ROLE yok) değiştirebilir; service_role dahil API rolleri değiştiremez. Kilit UPDATE, INSERT,
@@ -195,10 +197,11 @@ grant insert (organization_id, legal_name, tax_kind, tax_number, tax_office, cit
 grant update (legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email) on public.org_billing_profiles to authenticated;
 
 drop policy if exists org_billing_profiles_access on public.org_billing_profiles;
+-- Süper yönetici dalı yalnız aal2 oturumda (B-1 sınıfı: MFA zorunluluğu kapalıyken is_super_admin() aal1'de de true döner)
 create policy org_billing_profiles_access on public.org_billing_profiles
   for all to authenticated
-  using ((select public.is_super_admin()) or organization_id in (select public.user_org_ids('billing.manage')))
-  with check ((select public.is_super_admin()) or organization_id in (select public.user_org_ids('billing.manage')));
+  using (((select public.is_super_admin()) and (select public.session_aal()) = 'aal2') or organization_id in (select public.user_org_ids('billing.manage')))
+  with check (((select public.is_super_admin()) and (select public.session_aal()) = 'aal2') or organization_id in (select public.user_org_ids('billing.manage')));
 
 -- Değiştiren ve zaman sunucuda yazılır (istemci değeri yok sayılır)
 create or replace function public.org_billing_profiles_stamp()
@@ -272,8 +275,8 @@ grant select, insert, update, delete on public.plan_provider_refs to authenticat
 drop policy if exists plan_provider_refs_platform on public.plan_provider_refs;
 create policy plan_provider_refs_platform on public.plan_provider_refs
   for all to authenticated
-  using ((select public.is_super_admin()))
-  with check ((select public.is_super_admin()));
+  using (((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'))
+  with check (((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
 
 -- Eşleşmeyen olaylar (O-1): kurum bilinmez; kişisel veri yok. Yalnız süper yönetici okur; yazım yalnız apply fonksiyonuyla.
 create table if not exists public.payment_unmatched_events (
@@ -300,7 +303,7 @@ grant select on public.payment_unmatched_events to authenticated;
 drop policy if exists payment_unmatched_events_platform_read on public.payment_unmatched_events;
 create policy payment_unmatched_events_platform_read on public.payment_unmatched_events
   for select to authenticated
-  using ((select public.is_super_admin()));
+  using (((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
 
 -- Ödeme olayı uygulama (P6). Tekil (sağlayıcı, olay kimliği); kurum başına sırayla (L ile aynı kilit anahtarı).
 -- Sonuçlar: duplicate · applied · no_extension · past_due · stale · cancel_scheduled · recorded · inactive_subscription ·

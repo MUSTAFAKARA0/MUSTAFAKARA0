@@ -15,6 +15,9 @@
  *   PP-08  tekrar ve eşzamanlı olay: tek uygulama; tür-durum tutarlılık kuralı; L'nin eski fonksiyonu değişmeden çalışır
  *   PP-12  (B-1) olay uygulama yalnız service_role ve aal2 süper yönetici: MFA bayrağı kapalıyken bile aal1 süper yönetici
  *          reddedilir (bayrak yalnız geri alınan işlem içinde kapatılır)
+ *   PP-13  (B-1 sınıfı) PP tablolarının süper yönetici dalı aal2 ister: MFA bayrağı kapalıyken aal1 süper yönetici fatura
+ *          profili, plan eşlemesi ve eşleşmeyen olayları okuyamaz, plan eşlemesine / fatura profiline yazamaz; aal2 yapabilir;
+ *          billing.manage (ofis sahibi) aal1 oturumla kendi profiline erişmeye devam eder
  *
  * PP uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
@@ -469,5 +472,58 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     // aal1 API oturumu (bayrak açık): is_super_admin() zaten false → forbidden
     const weakApi = await apply(weak.client, manual('api-weak'));
     assert.ok(weakApi.error && weakApi.error.code === '42501', JSON.stringify(weakApi.error));
+  });
+
+  test('PP-13 (B-1 sınıfı) PP tablolarında süper yönetici dalı aal2 ister (MFA bayrağı kapalıyken aal1 reddedilir)', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl || !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) return t.skip('DB_URL yerel değil / yok');
+    const org = await makeOrg('aalrls');
+    const weak = await makeUser('weak-rls');
+    assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', weak.id)).error);
+    const pref = `pp-${RUN}-rls`;
+    // Veri ve bayrak değişikliği yalnız bu işlemin içinde; işlem GERİ ALINIR
+    const sql = (sub, aal) => `begin;
+      update public.platform_settings set require_platform_admin_mfa = false where id;
+      insert into public.org_billing_profiles (organization_id, legal_name, tax_kind, tax_number, address_line, billing_email)
+        values ('${org.id}', 'RLS Prova', 'vkn', '1234567890', 'Prova adresi 1', 'rls-${RUN}@example.test');
+      insert into public.plan_provider_refs (plan_id, provider, billing_period, provider_plan_ref) values ('kurumsal', 'pprls', 'monthly', '${pref}');
+      insert into public.payment_unmatched_events (provider, provider_event_id, kind, occurred_at, subscription_ref_sha256)
+        values ('pprls', '${RUN}-rls', 'refund', now(), repeat('a', 64));
+      select set_config('request.jwt.claims', '${JSON.stringify({ sub, role: 'authenticated', aal })}', true);
+      set local role authenticated;
+      select 'SA=' || public.is_super_admin()::text;
+      select 'PROFIL=' || count(*) from public.org_billing_profiles where organization_id = '${org.id}';
+      select 'PLAN=' || count(*) from public.plan_provider_refs where provider = 'pprls';
+      select 'ESLESMEYEN=' || count(*) from public.payment_unmatched_events where provider = 'pprls';
+      do $t$ declare n int; begin
+        update public.plan_provider_refs set provider_plan_ref = '${pref}-x' where provider = 'pprls';
+        get diagnostics n = row_count; raise notice 'PLAN_GUNCELLE=%', n;
+        update public.org_billing_profiles set legal_name = 'Değişti' where organization_id = '${org.id}';
+        get diagnostics n = row_count; raise notice 'PROFIL_GUNCELLE=%', n;
+        begin
+          insert into public.plan_provider_refs (plan_id, provider, billing_period, provider_plan_ref) values ('kurumsal', 'pprls', 'yearly', '${pref}-y');
+          raise notice 'PLAN_EKLE=tamam';
+        exception when insufficient_privilege then raise notice 'PLAN_EKLE=red %', sqlstate;
+        end;
+      end $t$;
+      rollback;`;
+    const weakRun = psql(sql(weak.id, 'aal1'));
+    assert.equal(weakRun.status, 0, weakRun.out);
+    assert.match(weakRun.out, /SA=true/, `ön koşul: MFA bayrağı kapalıyken aal1 süper yönetici is_super_admin() = true olmalı: ${weakRun.out}`);
+    for (const m of [/PROFIL=0/, /PLAN=0/, /ESLESMEYEN=0/, /PLAN_GUNCELLE=0/, /PROFIL_GUNCELLE=0/, /PLAN_EKLE=red 42501/]) {
+      assert.match(weakRun.out, m, `aal1 süper yönetici: ${m} beklenirdi\n${weakRun.out}`);
+    }
+    // Karşı kontrol: aynı kullanıcı aal2 ile okur ve yazar
+    const strong = psql(sql(weak.id, 'aal2'));
+    assert.equal(strong.status, 0, strong.out);
+    for (const m of [/PROFIL=1/, /PLAN=1/, /ESLESMEYEN=1/, /PLAN_GUNCELLE=1/, /PROFIL_GUNCELLE=1/, /PLAN_EKLE=tamam/]) assert.match(strong.out, m, strong.out);
+    // billing.manage dalı değişmedi: ofis sahibi aal1 oturumla kendi profilini okur ve günceller; eşlemeleri / eşleşmeyenleri göremez
+    const owner = psql(sql(org.owner.id, 'aal1'));
+    assert.equal(owner.status, 0, owner.out);
+    for (const m of [/SA=false/, /PROFIL=1/, /PLAN=0/, /ESLESMEYEN=0/, /PROFIL_GUNCELLE=1/, /PLAN_EKLE=red 42501/]) assert.match(owner.out, m, owner.out);
+    // Kalıcı iz yok; bayrak açık
+    assert.equal(((await service.from('plan_provider_refs').select('plan_id').eq('provider', 'pprls')).data ?? []).length, 0);
+    assert.equal(((await service.from('org_billing_profiles').select('organization_id').eq('organization_id', org.id)).data ?? []).length, 0);
+    assert.equal((await service.from('platform_settings').select('require_platform_admin_mfa').eq('id', true).single()).data.require_platform_admin_mfa, true);
   });
 });
