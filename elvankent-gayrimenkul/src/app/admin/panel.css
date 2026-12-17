@@ -487,6 +487,49 @@ html[data-surface='panel'][data-motion='off'] body *::after {
   }
 }
 
+/* ---- Grafikler (16.12.2026): gün kılavuzu (yalnız CSS), açılışta çizim ve sırayla dolan çubuklar ---- */
+html[data-surface='panel'] .pn-chart__tip {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-surface='panel'] .pn-chart__pt:hover .pn-chart__tip {
+  opacity: 1;
+}
+html[data-surface='panel'] .pn-chart__svg:has(.pn-chart__pt:hover) .pn-chart__end {
+  opacity: 0;
+}
+@keyframes pn-reveal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pn-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-surface='panel']:is([data-motion='1'], [data-motion='2'], [data-motion='3']) .pn-chart__tip {
+    transition: opacity 120ms var(--ease-out);
+  }
+  html[data-surface='panel']:is([data-motion='2'], [data-motion='3']) .pn-chart__reveal {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: pn-reveal 900ms var(--ease-out) both;
+  }
+  html[data-surface='panel']:is([data-motion='2'], [data-motion='3']) .pn-chart__end {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pn-pop 260ms var(--ease-out) 760ms both;
+  }
+}
+
 /* ---- P2-C1: bildirim zili ve Bugün ekranı (işlevsel, kısa; azaltılmış harekette kapalı) ---- */
 @keyframes bell-nudge {
   0%,
