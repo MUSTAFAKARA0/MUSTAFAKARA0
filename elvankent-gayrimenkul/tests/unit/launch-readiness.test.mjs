@@ -765,6 +765,12 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope demand_radar demand_radar_gap\)/);
     // P5-3: boşluk (DRG) varken DR'nin 05'i durur (DRG, DR yardımcılarını kullanır)
     assert.match(read('supabase/ops/demand_radar/05_rollback.sql'), /crm_radar_gap\(uuid,jsonb\)'\) is not null then\s+raise exception 'DUR: önce demand_radar_gap geri alınır/);
+    // P5-3: boşluk varken KARAYS Match geri dönüşleri de durur (boşluk _crm_match_pairs kullanır); match_events'te veri korumasından SONRA
+    for (const rb of ['match_core', 'match_events']) {
+      assert.match(read(`supabase/ops/${rb}/05_rollback.sql`), /crm_radar_gap\(uuid,jsonb\)'\) is not null then\s+raise exception 'DUR: önce demand_radar_gap geri alınır/, rb);
+    }
+    const me5 = read('supabase/ops/match_events/05_rollback.sql');
+    assert.ok(me5.indexOf('DUR: eşleşme olayı') < me5.indexOf('DUR: önce demand_radar_gap'), 'veri DUR iletisi önce (prova guard_check)');
     // KI-42: E varken C'nin 05'i durur (E, C'nin bakım penceresi tablosunu okur)
     assert.match(read('supabase/ops/media_storage_slots/05_rollback.sql'), /media_storage_size_guard[\s\S]*DUR: önce E geri alınır[\s\S]*drop trigger if exists media_storage_slot_guard/);
     assert.match(read('supabase/ops/media_size_guard/01_preflight.sql'), /DUR: apply C first/);

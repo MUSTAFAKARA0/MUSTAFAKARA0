@@ -28,7 +28,7 @@ ayrıca `match.core`), OD-16 (±%10 yakın eşleşme hariç). **Canlıya uygulam
 | — | `05_rollback.sql` | Geri dönüş (gerekirse) | Fonksiyonu siler, kalmadığını denetler; veri yok, DURMAZ |
 
 Geri dönüş sırası: demand_radar (P5-1) ya da match_core / match_events geri alınacaksa **önce bu runbook'un 05'i** çalıştırılır
-(demand_radar/05 crm_radar_gap varken DURUR).
+(demand_radar/05, match_core/05 ve match_events/05 crm_radar_gap varken DURUR).
 
 ## Kilit ve performans
 

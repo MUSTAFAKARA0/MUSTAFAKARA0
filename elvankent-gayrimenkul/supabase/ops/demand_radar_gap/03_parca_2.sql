@@ -13,7 +13,7 @@ begin
   if not (to_regprocedure('public.crm_radar_gap(uuid,jsonb)') is not null) or not ((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'crm_radar_gap') = 1
                 and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'crm_radar_gap'
                                   and (p.prosecdef or p.provolatile <> 's' or not coalesce(p.proconfig @> array['search_path=""'], false)
-                                       or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')))) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')) is not distinct from 'de4d4486f9579e5f65f06c3599b4acd3') then
+                                       or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')))) or not ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')) is not distinct from 'e9e26bb9bee6c4401a18b944c42588af') then
     raise exception 'KONTROL: fonksiyon, güvenlik (invoker / stable / yetki) ya da gövde özeti beklenen değil; işlem geri alınıyor';
   end if;
 end

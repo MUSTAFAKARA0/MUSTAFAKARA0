@@ -557,6 +557,13 @@
   "getPipelineSummary",
   "getStages"
  ],
+ "src/modules/crm/radar-cache.ts": [
+  "RADAR_GAP_CACHE_MAX",
+  "RADAR_GAP_CACHE_TTL_MS",
+  "RadarGapKeyFilters",
+  "TtlPromiseCache",
+  "radarGapCacheKey"
+ ],
  "src/modules/crm/radar-shared.ts": [
   "BUDGET_BANDS_TRY",
   "M2_BANDS",

@@ -15,7 +15,7 @@ select sira, kontrol, deger, durum from (
                                   and (p.prosecdef or p.provolatile <> 's' or not coalesce(p.proconfig @> array['search_path=""'], false)
                                        or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')))) then 'TAMAM' else 'HATA' end
   union all
-  select 3, 'Gövde özeti (crm_radar_gap)', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')), 'yok'), case when ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')) is not distinct from 'de4d4486f9579e5f65f06c3599b4acd3') then 'TAMAM' else 'HATA' end
+  select 3, 'Gövde özeti (crm_radar_gap)', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')), 'yok'), case when ((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_radar_gap(uuid,jsonb)')) is not distinct from 'e9e26bb9bee6c4401a18b944c42588af') then 'TAMAM' else 'HATA' end
   union all
   select 4, 'Ön koşullar hâlâ yerinde (DR ve KARAYS Match)', ((to_regprocedure('public._crm_radar_gate(uuid)') is not null and to_regprocedure('public._crm_radar_filters(jsonb)') is not null
             and to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)') is not null

@@ -7,11 +7,13 @@
  *   TU-14  pending sözleşmesi: tek fonksiyon, invoker, boş search_path, stable, anon / PUBLIC yok; iki kapı; yalnız exact çift;
  *          Match kuralı tekrarlanmaz; tanımlayıcı yok; çıktıda kişi alanı yok; too_broad
  *   TU-15  ekran sözleşmesi: boşluk ayrı Suspense ile yüklenir, beklenmeyen hata yalnız bölümü etkiler; para birimi gizli
+ *   TU-16  boşluk önbelleği: anahtar kullanıcı + ofis + rol + süzgeç (kullanıcılar arası paylaşım yok), 60 sn, hata saklanmaz, sınırlı
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RADAR_GAP_REASON_TEXT, RADAR_NO_SUPPLY_TEXT, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare } from '@/modules/crm/radar-shared';
+import { RADAR_GAP_CACHE_MAX, RADAR_GAP_CACHE_TTL_MS, TtlPromiseCache, radarGapCacheKey } from '@/modules/crm/radar-cache';
 import { RADAR_MATCH_ANCHOR, RADAR_SECTIONS, gapListingHref, isGapSection, parseRadarQuery, radarGapView, radarHref } from '@/modules/crm/radar-view';
 
 const root = new URL('../../', import.meta.url);
@@ -123,6 +125,10 @@ describe('TU-14 pending sözleşmesi', () => {
     assert.doesNotMatch(code, /budget_max \* 1\.1|budget_min \* 0\.9|t_budget|t_loc/, 'kural metni kopyalanmaz');
     assert.match(code, /ex as materialized/);
     assert.match(code, /raise exception 'too_broad'/);
+    // Ölçek sınırı kapsama duyarlı: ofis genelini görmeyen (own / own_pool) çağıranda daha düşük tam yol sınırı ve ön süzgeç ağırlığı
+    assert.match(code, /v_full_cap bigint := 1500000;/);
+    assert.match(code, /if not \(p_org in \(select public\.crm_all_org_ids\(\)\)\) then\s+v_full_cap := 800000;\s+v_pre_weight := 1\.2;/);
+    assert.match(code, /v_pre \* \(v_pub \+ 6000\) \* v_pre_weight > v_pre_cap/);
   });
   test('çıktıda kişi alanı yok; k = 5 hücreleri ve ikincil bastırma', () => {
     for (const k of ['customer_id', 'criteria_id', 'full_name', 'phone', 'email', 'notes']) {
@@ -155,5 +161,56 @@ describe('TU-15 ekran sözleşmesi', () => {
   test('para birimi boşluk bölümlerinde gösterilmez', () => {
     const v = read('src/components/admin/radar/radar-sections.tsx');
     assert.match(v, /q\.section !== 'egilim' && !isGapSection\(q\.section\) && \(/);
+  });
+});
+
+describe('TU-16 boşluk önbelleği (kullanıcıya özel, 60 sn)', () => {
+  const f = { listing_type: 'sale', category: null, city_id: 6, district_id: null, scope: 'office' };
+  test('anahtar: kullanıcı, ofis, rol ve süzgeç ayrı; varsayılan yazımlar aynı; para birimi anahtara girmez', () => {
+    const k = radarGapCacheKey('u1', 'o1', 'owner', f);
+    assert.notEqual(k, radarGapCacheKey('u2', 'o1', 'owner', f), 'başka kullanıcı');
+    assert.notEqual(k, radarGapCacheKey('u1', 'o2', 'owner', f), 'başka ofis');
+    assert.notEqual(k, radarGapCacheKey('u1', 'o1', 'agent', f), 'rol değişince');
+    assert.notEqual(k, radarGapCacheKey('u1', 'o1', 'owner', { ...f, city_id: 7 }));
+    assert.notEqual(k, radarGapCacheKey('u1', 'o1', 'owner', { ...f, scope: 'mine' }));
+    assert.notEqual(k, radarGapCacheKey('u1', 'o1', 'owner', { ...f, listing_type: 'rent' }));
+    assert.equal(k, radarGapCacheKey('u1', 'o1', 'owner', { listing_type: 'sale', city_id: 6, currency: 'USD' }), 'eksik = varsayılan');
+    // Ayırıcı içeren değerler birbirine karışmaz (JSON dizisi)
+    assert.notEqual(radarGapCacheKey('a","b', 'c', 'owner', f), radarGapCacheKey('a', 'b","c', 'owner', f));
+    const src = read('src/modules/crm/radar.ts');
+    assert.match(src, /radarGapCacheKey\(ctx\.user\.id, ctx\.org\.id, ctx\.role, filters\)/);
+    assert.match(src, /\(r\) => r\.error === null/, 'yalnız başarılı sonuç saklanır');
+    assert.equal(RADAR_GAP_CACHE_TTL_MS, 60_000);
+    assert.ok(RADAR_GAP_CACHE_MAX > 0 && RADAR_GAP_CACHE_MAX <= 1000);
+  });
+  test('süre: 60 sn içinde aynı sonuç, sonra yeniden hesap; eşzamanlı istek tek hesap', async () => {
+    let t = 0;
+    let calls = 0;
+    const c = new TtlPromiseCache(60_000, 10, () => t);
+    const load = async () => ({ n: ++calls, error: null });
+    const keep = (r) => r.error === null;
+    const [a, b] = await Promise.all([c.get('k', load, keep), c.get('k', load, keep)]);
+    assert.equal(calls, 1, 'eşzamanlı istekler birleşir');
+    assert.equal(a, b);
+    t = 59_999;
+    assert.equal((await c.get('k', load, keep)).n, 1);
+    t = 60_000;
+    assert.equal((await c.get('k', load, keep)).n, 2, 'süre doldu');
+    assert.equal((await c.get('other', load, keep)).n, 3, 'başka anahtar ayrı');
+  });
+  test('hata saklanmaz; atılan hata saklanmaz; boyut sınırlı', async () => {
+    let calls = 0;
+    const c = new TtlPromiseCache(60_000, 3, () => 0);
+    const keep = (r) => r.error === null;
+    await c.get('e', async () => ({ error: 'failed', n: ++calls }), keep);
+    await c.get('e', async () => ({ error: 'failed', n: ++calls }), keep);
+    assert.equal(calls, 2);
+    await assert.rejects(c.get('x', async () => Promise.reject(new Error('ağ')), keep));
+    assert.equal(c.size, 0);
+    for (const k of ['a', 'b', 'c', 'd']) await c.get(k, async () => ({ error: null }), keep);
+    assert.equal(c.size, 3, 'en eski atılır');
+    let again = 0;
+    await c.get('a', async () => ({ error: null, again: ++again }), keep);
+    assert.equal(again, 1, 'atılan anahtar yeniden hesaplanır');
   });
 });

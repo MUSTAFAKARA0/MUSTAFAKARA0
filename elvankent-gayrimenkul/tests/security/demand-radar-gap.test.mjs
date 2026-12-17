@@ -354,8 +354,9 @@ describe('TG-07 ön süzgeç yolu', () => {
     // Aynı işlemde: önce gerçek fonksiyon (tam yol), sonra tam yol sınırı -1 olan kopyası (her zaman ön süzgeç); geri alınır
     const src = (await import('node:fs')).readFileSync(new URL('../../supabase/pending/20270517000001_demand_radar_gap.sql', import.meta.url), 'utf8');
     const fn = src.slice(src.indexOf('create or replace function public.crm_radar_gap'), src.indexOf('revoke all on function public.crm_radar_gap'));
-    assert.match(fn, /v_full_cap constant bigint := \d+;/);
-    const forced = fn.replace(/v_full_cap constant bigint := \d+;/, 'v_full_cap constant bigint := -1;');
+    assert.match(fn, /v_full_cap bigint := \d+;/);
+    assert.match(fn, /v_full_cap := \d+;/, 'own / own_pool sınırı');
+    const forced = fn.replace(/v_full_cap bigint := \d+;/, 'v_full_cap bigint := -1;').replace(/v_full_cap := \d+;/, 'v_full_cap := -1;');
     const filters = [
       {},
       { city_id: tax.city },

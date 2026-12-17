@@ -52,12 +52,14 @@
 --     kriterlere uyan yok").
 --   * M-15: seçili il / ilçedeki (aynı ilan türü ve kategori) yayındaki ilanlar; tam eşleşen tekil müşteri ≥ 1; ilk 50.
 --   * Ölçek (hedef ≈ 2 sn; PostgREST authenticated statement_timeout 8 sn). Match kuralının maliyeti aday çift (görünür etkin
---     kriter × aynı türdeki yayındaki ilan) başına ≈ 1 µs'dir ve kural değiştirilmez. İki yol, yalnız biri çalışır; sonuç AYNIDIR:
---       tam yol      aday çift ≤ 1,5 M ise _crm_match_pairs(org, null, null) BİR kez (materialized);
+--     kriter × aynı türdeki yayındaki ilan) başına ofis genelini gören çağıranda ≈ 1,1 µs, own / own_pool danışmanda (RLS her
+--     satırda) ≈ 2,3 µs'dir ve kural değiştirilmez. İki yol, yalnız biri çalışır; sonuç AYNIDIR:
+--       tam yol      aday çift ≤ 1,5 M (crm_all_org_ids dışındaki çağıranda ≤ 0,8 M) ise _crm_match_pairs(org, null, null) BİR kez;
 --       ön süzgeç    (plan §6.3) değilse yalnız seçili coğrafyadaki ilanlara uyabilecek kriterler (seçili il / ilçe ile kesişen
 --                    konum, konum fark etmez, konum belirtilmemiş; kapsam dahil) için kriter başına _crm_match_pairs(org, kriter,
 --                    null). Kriter başına ≈ 8 ms + 1,3 µs × yayındaki ilan (Match kapısı her çağrıda); kriter × (ilan + 6.000)
---                    ≤ 1 M değilse too_broad ("bir ilçe seçin ya da Kendi müşterilerim"). Yerel ölçüm P5-3 raporunda.
+--                    (own / own_pool çağıranda × 1,2) ≤ 1 M değilse too_broad ("bir ilçe seçin ya da Kendi müşterilerim").
+--                    Yerel ölçüm P5-3 raporunda.
 --
 -- Tekrar çalıştırılabilir.
 --
@@ -79,9 +81,10 @@ set search_path = ''
 as $$
 declare
   f record;
-  -- Ölçek sınırları (başlıktaki "Ölçek"; hedef ≈ 2 sn)
-  v_full_cap constant bigint := 1500000;
+  -- Ölçek sınırları: başlıktaki "Ölçek" (own / own_pool çağıranda daha düşük)
+  v_full_cap bigint := 1500000;
   v_pre_cap constant bigint := 1000000;
+  v_pre_weight numeric := 1.0;
   v_top constant integer := 50;
   v_full bigint;
   v_pub bigint;
@@ -92,6 +95,10 @@ begin
   perform public._crm_radar_gate(p_org);
   perform public._crm_match_gate(p_org);
   select * into f from public._crm_radar_filters(p_filters);
+  if not (p_org in (select public.crm_all_org_ids())) then
+    v_full_cap := 800000;
+    v_pre_weight := 1.2;
+  end if;
 
   -- Tam yol maliyeti: aday çift = görünür etkin kriter × aynı türdeki yayındaki ilan
   select coalesce(sum(c.n * p.n), 0), coalesce(sum(p.n), 0) into v_full, v_pub
@@ -107,7 +114,7 @@ begin
         or not exists (select 1 from public.search_criteria_locations l where l.criteria_id = b.criteria_id)
         or exists (select 1 from public.search_criteria_locations l where l.criteria_id = b.criteria_id and l.city_id = f.city_id
                      and (f.district_id is null or l.district_id is null or l.district_id = f.district_id));
-    if v_pre * (v_pub + 6000) > v_pre_cap then
+    if v_pre * (v_pub + 6000) * v_pre_weight > v_pre_cap then
       raise exception 'too_broad' using errcode = 'P0001', hint = 'Seçim çok geniş: bir ilçe seçin ya da "Kendi müşterilerim" kapsamına geçin.';
     end if;
     v_lateral := true;
@@ -165,7 +172,7 @@ begin
     select count(distinct s.customer_id) as active, count(distinct s.customer_id) filter (where mc.criteria_id is not null) as met
       from s left join met_c mc on mc.criteria_id = s.criteria_id
   ),
-  -- Bölge talebi (M-03 kuralı) ve bölgede karşılanan (aynı düzeyde aynı bölgedeki ilanla tam çift)
+  -- Bölge talebi (M-03) ve bölgede karşılanan (aynı bölgedeki ilanla tam çift)
   lv as (
     select distinct loc.criteria_id, loc.customer_id,
            case f.level when 'city' then loc.city_id when 'district' then loc.district_id else loc.neighborhood_id end as rid
@@ -192,7 +199,7 @@ begin
       left join sup sp on sp.rid = d.rid
      where d.rid is not null and d.cu > 0
   ),
-  -- M-15: seçili coğrafyadaki ilanlar; tam eşleşen tekil müşteri (kapsam ve RLS dahil)
+  -- M-15: seçili coğrafyadaki ilanlar
   lst as (
     select ex.property_id, count(distinct ex.customer_id) as cu from ex where ex.in_geo group by ex.property_id
   ),

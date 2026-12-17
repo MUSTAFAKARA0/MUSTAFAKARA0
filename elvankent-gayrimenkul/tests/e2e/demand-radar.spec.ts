@@ -448,7 +448,8 @@ test('TE-06 Boşluk: karşılanmamış talep, en çok aranan ilanlar, ayrı yük
   psql(`create or replace function public.crm_radar_gap(p_org uuid, p_filters jsonb default '{}'::jsonb) returns jsonb language plpgsql stable
         security invoker set search_path = '' as $$ begin raise exception 'e2e boşluk hatası' using errcode = 'XX000'; end; $$;`);
   try {
-    await page.goto('/admin/analitik?sekme=talep&bolum=bosluk');
+    // Önbellek (kullanıcı + süzgeç, 60 sn) bu süzgeçte boş: kategori süzgeci daha önce istenmedi
+    await page.goto('/admin/analitik?sekme=talep&bolum=bosluk&kategori=konut');
     await expect(page.getByRole('heading', { name: 'Talep Radar', level: 1 })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Bu bölüm yüklenemedi' })).toBeVisible();
     await expect(page.getByText("Talep Radar'ın diğer bölümleri etkilenmedi")).toBeVisible();
