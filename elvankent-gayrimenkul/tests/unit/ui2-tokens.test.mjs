@@ -74,6 +74,6 @@ describe('KARAY sayfası paylaşılan token teması', () => {
     assert.match(brand, /primaryColor: '#0b1b3a'/);
     assert.match(brand, /headerBackground: '#0b1b3a'/);
     assert.match(brand, /pageBackground: '#f4f7fb'/);
-    assert.match(read('src/platform/branding/platform-font.ts'), /fonts\/poppins/);
+    assert.match(read('src/platform/branding/platform-font.ts'), /fonts\/manrope/);
   });
 });

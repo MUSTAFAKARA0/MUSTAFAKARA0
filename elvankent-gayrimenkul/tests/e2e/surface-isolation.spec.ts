@@ -282,7 +282,8 @@ async function surfaceAssets(page: Page) {
 
 test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS\'i ve tema yazı tipleri yüklenmez', async ({ page }) => {
   const THEME_FONTS = /Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/;
-  // KARAY platformu (giriş ve konsol): yalnızca Poppins
+  // KARAY platformu (giriş ve konsol): yalnızca APEX kopyaları (ApexManrope / ApexInter); kiracı tema yazı tipleri yok
+  const APEX = /^Apex(Manrope|Inter)$|^Apex(Manrope|Inter) Fallback$/;
   await page.goto('/platform/giris');
   for (const where of ['giris', 'konsol']) {
     if (where === 'konsol') await loginPlatform(page);
@@ -290,9 +291,9 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
     expect(a.themeRules, where).toBe(0);
     expect(a.catalogVars, where).toEqual([]);
     expect(a.siteThemeOutsidePreview, where).toBe(0);
-    expect(a.faces.filter((f) => THEME_FONTS.test(f)), where).toEqual([]);
+    expect(a.faces.filter((f) => THEME_FONTS.test(f) && !APEX.test(f)), where).toEqual([]);
     expect(a.preloaded.length, where).toBeGreaterThan(0);
-    for (const f of a.preloaded) expect(f, where).toMatch(/Poppins/);
+    for (const f of a.preloaded) expect(f, where).toMatch(/Apex(Manrope|Inter)|manrope|inter/i);
   }
   // KARAY sayfası: tema vitrini önizlemesi tema CSS'ini yalnızca önizleme kapsayıcısında
   // kullanır; kiracı yazı tipleri önceden yüklenmez, sayfanın kendisi tema almaz

@@ -220,7 +220,8 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
       if (/branding\/fonts\/(jakarta|dmsans|geistmono|manrope|inter)\b|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
     }
     // PR-3 (UI-08): ofis paneli de aynı yerel dosyaları panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u)
-    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts']);
+    // APEX (17.12.2026): platform (konsol + platform girişi) de Manrope/Inter kopyalarını platform-font.ts üzerinden yükler
+    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts', 'src/platform/branding/platform-font.ts']);
     const panelUsers = walk(path.join(ROOT, 'src'))
       .filter((f) => /branding\/panel-fonts/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(ROOT, f));
