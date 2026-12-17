@@ -144,7 +144,7 @@ describe('BU-04 ödeme modu kartı', () => {
     assert.equal(paymentModeSummary(sel, null, undefined).flag, null);
   });
   test('gerçek sürücü adı istense de sürücü yok: manual + gerekçe; ortam yalnız sandbox / live olarak gösterilir', async () => {
-    const sel = await selectPaymentProvider({ NODE_ENV: 'production', PAYMENT_PROVIDER: 'iyzico', IYZICO_SECRET_KEY: 'gizli-deger-123456' });
+    const sel = await selectPaymentProvider({ NODE_ENV: 'production', PAYMENT_PROVIDER: 'iyzico', IYZICO_SECRET_KEY: 'x'.repeat(18) });
     const s = paymentModeSummary(sel, true, 'sandbox');
     assert.equal(s.driver, 'manual');
     assert.equal(s.requested, 'iyzico');
