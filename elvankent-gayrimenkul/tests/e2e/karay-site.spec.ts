@@ -368,7 +368,7 @@ test('KARAY-05: 18 tema listelenir (15 + 3 APEX) (Site Kontrol Merkezi ve KARAY 
   }
   await page.goto('/karay#temalar');
   // KARAYS vitrini şimdilik APEX temaları olmadan (15)
-  await expect(page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio')).toHaveCount(THEME_NAMES.length - 3);
+  await expect(page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio')).toHaveCount(THEME_NAMES.length);
 });
 
 test('KARAY-06: tema önizlemesi gerçek tema motoruyla çizilir; temalar birbirinden farklıdır', async ({ page }) => {

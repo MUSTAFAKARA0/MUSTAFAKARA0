@@ -4,13 +4,7 @@ import { startTransition, useRef, useState, type KeyboardEvent } from 'react';
 import { LivePreview } from '@/theme-engine/preview/live-preview';
 import { DeviceFrame } from '@/components/karay/device-frame';
 import type { SiteConfig } from '@/site-config/schema';
-import { THEME_LIST as ALL_THEMES, THEMES } from '@/theme-engine/themes';
-
-/**
- * Vitrin şimdilik ilk 15 temayı gösterir: APEX temaları (17.12.2026) yer tutucu yüksekliği (KARAY-29b) yeniden
- * ölçülünce eklenecek. Temalar sitede ve Site Kontrol Merkezi'nde seçilebilir.
- */
-const THEME_LIST = ALL_THEMES.filter((t) => !['kurumsal', 'seckin', 'cagdas'].includes(t.id));
+import { THEME_LIST, THEMES } from '@/theme-engine/themes';
 
 const HERO = { overlay: 'Görsel üstü', centered: 'Ortalı', split: 'Bölünmüş' } as const;
 const BUTTON = { rounded: 'Yuvarlak', pill: 'Hap', square: 'Köşeli' } as const;
