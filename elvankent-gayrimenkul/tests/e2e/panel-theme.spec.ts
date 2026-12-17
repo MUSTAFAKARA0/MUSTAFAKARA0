@@ -33,7 +33,8 @@ test('PT-1: panel ofis renginde: yan menü --pn-side-bg, KARAYS mavisi yok, vars
     return { side, asideBg: aside ? getComputedStyle(aside).backgroundColor : null, blue, font: getComputedStyle(document.body).fontFamily };
   });
   expect(r.blue).toBe(0);
-  expect(r.font).toMatch(/DM ?Sans/i);
+  // APEX (17.12.2026): panel gövde yazı tipi Inter (ApexInter kopyası)
+  expect(r.font).toMatch(/ApexInter/i);
   if ((page.viewportSize()?.width ?? 0) >= 1024) expect(r.asideBg).toBe(r.side);
   await expect(page.getByText('KARAYS altyapısıyla çalışır').first()).toBeAttached();
 });
