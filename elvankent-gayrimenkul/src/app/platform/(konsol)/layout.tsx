@@ -29,7 +29,7 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
       <header className="k-top">
         <NavToggle />
         <Link href="/platform" className="k-brand" aria-label={`${PLATFORM_BRAND.name} ${PLATFORM_BRAND.consoleName}`}>
-          <PlatformWordmark height={26} />
+          <PlatformWordmark tone="dark" height={26} />
           <span className="k-mono k-brand__tag">{PLATFORM_BRAND.consoleName}</span>
         </Link>
         <span className="k-top__sp" />

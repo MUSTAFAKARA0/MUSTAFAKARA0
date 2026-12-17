@@ -4,7 +4,7 @@ import { KaroMascot } from '@/components/brand/karo-mascot';
 import { AuthFrame, authStyles } from '@/components/panel/auth-frame';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
-import { platformFont } from '@/platform/branding/platform-font';
+import { platformDisplayFont, platformFont, platformFontClass } from '@/platform/branding/platform-font';
 
 /** Konsolun gerçek bölümleri (platform-nav ile aynı yollar): pafta parselleri; sayı/yorum yok */
 const PARCELS: Array<{ label: string; path: string; span: 's2' | 's3' | 's4'; hi?: boolean }> = [
@@ -24,9 +24,9 @@ const PARCELS: Array<{ label: string; path: string; span: 's2' | 's3' | 's4'; hi
  */
 export function PlatformAuthCard({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className={`${PLATFORM_SCOPE} ${platformFont.className} min-h-dvh bg-background`}>
+    <div className={`${PLATFORM_SCOPE} ${platformFontClass} min-h-dvh bg-background`}>
       <style href="platform-theme" precedence="high">
-        {platformThemeCss(platformFont.style.fontFamily)}
+        {platformThemeCss(platformFont.style.fontFamily, platformDisplayFont.style.fontFamily)}
       </style>
       <AuthFrame
         family="platform"

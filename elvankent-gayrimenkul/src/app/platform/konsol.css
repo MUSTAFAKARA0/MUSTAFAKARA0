@@ -12,32 +12,49 @@
  * Tema yalnızca açık (koyu tema bu sürümde yok). Hareket: <html data-motion> 'off' | 1 | 2 | 3 (cihazdan ve "hareketi azalt" ayarından türer).
  */
 html[data-surface='platform'] .konsol {
-  /* ham palet (Gün Işığı) */
-  --k-bg: #f3f8ff;
-  --k-bg-3: #e7f1ff;
+  /* ham palet (APEX + SIGNATURE, 17.12.2026; önce Gün Işığı) */
+  --k-bg: #f5f7fb;
+  --k-bg-3: #eaf0ff;
   --k-surf: #ffffff;
-  --k-line: #cfddf0;
-  --k-line-2: #d2e4fb;
-  --k-line-ui: #8aa0c6;
-  --k-ink: #0a1a3c;
-  --k-ink-2: #34476d;
-  --k-ink-3: #50628a;
+  --k-line: #dce2eb;
+  --k-line-2: #e9edf4;
+  --k-line-ui: #8491a5;
+  --k-ink: #111827;
+  --k-ink-2: #3f4b5f;
+  --k-ink-3: #64748b;
   --k-brand: #004cfa;
-  --k-brand-hover: #0039c4;
-  --k-brand-ink: #022368;
+  --k-brand-hover: #003cc7;
+  --k-brand-ink: #003cc7;
   --k-on-brand: #ffffff;
-  --k-sun: #f5a524;
-  --k-sun-soft: #fff4da;
-  --k-sun-ink: #7a4b00;
-  --k-live: #0a7658;
-  --k-live-soft: #dcf6ec;
-  --k-danger: #b3261e;
-  --k-danger-soft: #fde8e6;
-  --k-grid-a: rgb(0 76 250 / 0.05);
-  --k-grid-b: rgb(0 76 250 / 0.09);
+  --k-sun: #e9a23b;
+  --k-sun-soft: #fff5df;
+  --k-sun-ink: #8f5c07;
+  --k-live: #0f7a5a;
+  --k-live-soft: #e8f7f0;
+  --k-danger: #b8323d;
+  --k-danger-soft: #fdeeef;
+  --k-info: #1b65a6;
+  --k-info-soft: #eaf4ff;
+  --k-navy: #14213d;
+  --k-navy-2: #1b2c4b;
+  --k-navy-ink: #c9d4e8;
+  --k-navy-hi: #eef2f9;
+  --k-on-navy: #ffffff;
+  --k-hi: #75a7ff;
+  /* grafik paleti (APEX): aşama/kategori renkleri */
+  --k-c1: #004cfa;
+  --k-c2: #75a7ff;
+  --k-c3: #16b8a6;
+  --k-c4: #8b78f6;
+  --k-c5: #e9a23b;
+  --k-c6: #18b889;
+  --k-head-bg: #fafbfd;
+  --k-row-hover: #f3f6ff;
+  --k-grid-a: transparent;
+  --k-grid-b: transparent;
   --k-top-h: 3.75rem;
   --k-side-w: 16.5rem;
-  --k-cut: 14px;
+  --k-cut: 0px;
 
   /* anlamsal tokenlar yalnız bu alt ağaçta */
   --background: var(--k-bg);
@@ -923,5 +940,248 @@ html[data-surface='platform'] .konsol {
     to {
       background-position: -200% 0;
     }
+  }
+}
+
+/*
+ * ---- APEX + SIGNATURE (17.12.2026): konsol ----
+ * Emlakçı panelinin kopyası değildir: daha yoğun veri yerleşimi, lacivert üst çubuk ve yan menü (kontrollü koyu navigasyon),
+ * Manrope başlık + Inter gövde, kesik köşe yok (APEX köşe ölçeği 6/10/14/18). Renkler APEX paletinden; durum renkleri
+ * beyaz/yumuşak zeminlerde yazı olarak ≥ 4,5:1. Hareket kuralları yukarıdaki "hareketi azalt" kapsamında kalır.
+ */
+html[data-surface='platform'] .konsol {
+  --k-r-md: 10px;
+  --k-r-lg: 14px;
+  --k-shadow: 0 1px 2px rgb(20 33 61 / 0.05), 0 1px 1px rgb(20 33 61 / 0.03);
+  --surface-inverse: var(--k-navy);
+  --info: var(--k-info);
+  --info-soft: var(--k-info-soft);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+
+  & :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-display);
+  }
+
+  /* üst çubuk: lacivert, beyaz logo */
+  /* backdrop-filter korunur: üst çubuk, içindeki sabit konumlu perdenin (k-scrim) kapsayıcısıdır; kaldırılırsa perde
+     çekmecenin üstüne taşar ve menü bağlantıları tıklanamaz (PKE-4) */
+  & .k-top {
+    background: var(--k-navy);
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    color: var(--k-on-navy);
+  }
+  & .k-brand__tag {
+    color: var(--k-navy-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    padding-left: 0.75rem;
+    border-left: 1px solid rgb(255 255 255 / 0.16);
+  }
+  & .k-top .k-ib {
+    border-color: rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.04);
+    color: var(--k-navy-hi);
+    border-radius: var(--k-r-md);
+  }
+  & .k-top .k-ib:hover {
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.1);
+    color: var(--k-on-navy);
+  }
+  & .k-mail {
+    color: var(--k-navy-ink);
+  }
+  & .k-top :focus-visible {
+    outline-color: var(--k-hi);
+  }
+
+  /* yan menü: lacivert, aktif öğe açık mavi çizgi */
+  & .k-side {
+    background: linear-gradient(180deg, var(--k-navy-2), var(--k-navy));
+    border-right: 0;
+  }
+  & .k-nav__a {
+    color: var(--k-navy-ink);
+    border-radius: var(--k-r-md);
+    font-weight: 500;
+  }
+  & .k-nav__a svg {
+    opacity: 0.85;
+  }
+  & .k-nav__a:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: var(--k-on-navy);
+  }
+  & .k-nav__a[aria-current='page'] {
+    background: rgb(117 167 255 / 0.14);
+    color: var(--k-on-navy);
+    font-weight: 600;
+  }
+  & .k-nav__a[aria-current='page']::before {
+    background: var(--k-hi);
+  }
+  & .k-side :focus-visible {
+    outline-color: var(--k-hi);
+  }
+  & .k-side__foot {
+    background: transparent;
+    border-top-color: rgb(255 255 255 / 0.08);
+    color: var(--k-navy-ink);
+  }
+
+  /* başlık: kare işaret yok; APEX ölçeği */
+  & .pn-head h1 {
+    font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+    letter-spacing: -0.025em;
+  }
+  & .pn-head h1::before {
+    content: none;
+  }
+
+  /* kartlar: kesik köşe yok, ince kenar, çok hafif gölge */
+  & .pn-card {
+    border-radius: var(--k-r-lg);
+    box-shadow: var(--k-shadow);
+  }
+  & .pn-card::after {
+    content: none;
+  }
+
+  /* yoğun tablolar: sakin başlık, ince satır, satır vurgusu */
+  & .data-table thead th {
+    background: var(--k-head-bg);
+    color: var(--k-ink-2);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .data-table :is(td, th) {
+    padding-block: 0.6rem;
+  }
+  & .data-table tbody tr:hover {
+    background: var(--k-row-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-surface='platform'] .konsol .k-side {
+    transition: none;
+  }
+}
+
+/* ---- APEX 2027, sahibin geri bildirimi (17.12): karakterli grafikler ve operasyon ekranı ---- */
+html[data-surface='platform'] .konsol {
+  /* yan menü sütunu sayfa boyunca lacivert (yapışkan menü kısa kalsa da sütun kesilmez) */
+  @media (min-width: 1024px) {
+    & .k-body {
+      background: linear-gradient(90deg, var(--k-navy) 0 var(--k-side-w), transparent 0);
+    }
+  }
+  /* ölçü cetveli: tek aralıklı büyük harf etiket yerine sakin başlık yazısı, değerin altında oran çubuğu */
+  & .k-ruler__k {
+    font-family: var(--font-display, inherit);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--k-ink-2);
+  }
+  & .k-ruler::before {
+    content: none;
+  }
+  & .k-ruler {
+    border-radius: var(--k-r-lg, 0.875rem);
+    overflow: hidden;
+  }
+  & .k-ruler__bar {
+    display: block;
+    height: 4px;
+    margin-top: 0.6rem;
+    border-radius: 999px;
+    background: var(--k-line-2);
+    overflow: hidden;
+  }
+  & .k-ruler__bar > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--k-c1);
+  }
+  /* müşteri yaşam döngüsü: oransal aşama şeridi + aşama renkli kutular */
+  & .k-pipe {
+    display: flex;
+    height: 0.75rem;
+    gap: 3px;
+    margin-bottom: 1rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--k-line-2);
+  }
+  & .k-pipe > span {
+    min-width: 6px;
+    background: var(--k-stage);
+  }
+  & .k-stage-tile {
+    position: relative;
+    overflow: hidden;
+  }
+  & .k-stage-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--k-stage, var(--k-line));
+  }
+  & .k-stage-dot {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--k-stage);
+    vertical-align: 0.05em;
+  }
+  /* yatay çubuk listesi (plan dağılımı, site durumu) */
+  & .k-bars {
+    display: grid;
+    gap: 0.6rem;
+  }
+  & .k-bars li {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+  & .k-bars__track {
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--k-line-2);
+    overflow: hidden;
+  }
+  & .k-bars__track > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--k-stage, var(--k-c1));
+    transform-origin: left;
+  }
+  & .k-bars b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-surface='platform'] .konsol :is(.k-bars__track > i, .k-ruler__bar > i, .k-pipe > span) {
+    animation: k-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes k-grow {
+    from { transform: scaleX(0); }
+    to { transform: none; }
+  }
+  html[data-surface='platform'] .konsol .k-pipe > span {
+    transform-origin: left;
   }
 }

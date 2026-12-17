@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { RootDocument, rootMetadata, rootViewport } from '@/components/common/root-document';
 import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
-import { platformFont } from '@/platform/branding/platform-font';
+import { platformDisplayFont, platformFont, platformFontClass } from '@/platform/branding/platform-font';
 import { motionBootScript } from '@/lib/motion/level';
 import '@/app/globals.css';
 import '@/app/platform/konsol.css';
@@ -39,9 +39,9 @@ export const viewport: Viewport = rootViewport(PLATFORM_BRAND.headerBackground);
 export default function PlatformRootLayout({ children }: LayoutProps<'/platform'>) {
   return (
     <RootDocument appToaster surface="platform" headScript={BOOT}>
-      <div className={`${PLATFORM_SCOPE} ${platformFont.className} min-h-dvh bg-background text-foreground`}>
+      <div className={`${PLATFORM_SCOPE} ${platformFontClass} min-h-dvh bg-background text-foreground`}>
         <style href="platform-theme" precedence="high">
-          {platformThemeCss(platformFont.style.fontFamily)}
+          {platformThemeCss(platformFont.style.fontFamily, platformDisplayFont.style.fontFamily)}
         </style>
         {children}
       </div>

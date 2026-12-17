@@ -156,7 +156,8 @@ describe('K-13 yerel yazı tipleri', () => {
     const base = readFileSync(path.join(ROOT, 'src/components/ui/base-fonts.ts'), 'utf8');
     assert.match(base, /from '@\/components\/ui\/fonts\/manrope';/);
     assert.match(base, /from '@\/components\/ui\/fonts\/fraunces';/);
-    assert.match(readFileSync(path.join(ROOT, 'src/platform/branding/platform-font.ts'), 'utf8'), /from '@\/platform\/branding\/fonts\/poppins';/);
+    assert.match(readFileSync(path.join(ROOT, 'src/platform/branding/platform-font.ts'), 'utf8'), /from '@\/platform\/branding\/fonts\/manrope';/);
+    assert.match(readFileSync(path.join(ROOT, 'src/platform/branding/platform-font.ts'), 'utf8'), /from '@\/platform\/branding\/fonts\/inter';/);
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     assert.ok(!('@next/font' in { ...pkg.dependencies, ...pkg.devDependencies }), '@next/font bağımlılığı');
   });

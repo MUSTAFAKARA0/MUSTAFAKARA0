@@ -119,8 +119,8 @@ test('AUTH-2: platform girişi gerçek KARAYS logosu ve ekip damgasıyla; ofis m
   await expect(shell.locator('aside')).toContainText('Organizasyonlar');
   await expect(shell.locator('aside')).toHaveAttribute('aria-hidden', 'true');
   expect(await bg(page, 'button[type="submit"]')).toBe(KARAYS_BLUE);
-  // yazı tipi yüzeyi: Poppins; ofis markası görünmez
-  expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Poppins/i);
+  // yazı tipi yüzeyi: APEX Manrope (başlık); ofis markası görünmez
+  expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/ApexManrope/i);
   await expect(page.getByText(NAME)).toHaveCount(0);
 });
 

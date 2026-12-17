@@ -277,7 +277,8 @@ test('SF-05 DESIGN-ISOLATION: KARAY platformunda kiracı yazı tipi, tema CSS\'i
   await loginPlatform(page);
   for (const p of ['/platform', '/platform/siteler']) {
     await page.goto(p, { waitUntil: 'networkidle' });
-    const families = await page.evaluate(() => [...document.fonts].map((f) => f.family).join('|'));
+    // APEX (17.12.2026): platform yazı tipleri ApexManrope/ApexInter kopyalarıdır (kiracı tema yazı tipi değildir)
+    const families = await page.evaluate(() => [...document.fonts].map((f) => f.family).filter((f) => !/^Apex(Manrope|Inter)$|^(Manrope|Inter) Fallback$/.test(f)).join('|'));
     expect(families, p).not.toMatch(/Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/);
     const { css } = await runtimeText(page);
     expect(ids(css, 'theme'), p).toEqual([]);
