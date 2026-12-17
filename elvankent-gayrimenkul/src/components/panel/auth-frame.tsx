@@ -64,7 +64,7 @@ export const authStyles = styles;
 /**
  * Giriş ekranı çerçevesi (UI-09): ≥ 960 px'te form + pafta (bölünmüş), altında tek sütun.
  * family=office: ofis renkleri (kök kapsam `[data-auth-surface="office"]` sunucuda üretilen --pn-* ile), ofis markası.
- * family=platform: KARAYS Gün Işığı sabit değerleri. İşaretleme (h1, form, bağlantılar) AuthCard/PlatformAuthCard'dan gelir.
+ * family=platform: KARAYS Gece sabit değerleri (17.12.2026). İşaretleme (h1, form, bağlantılar) AuthCard/PlatformAuthCard'dan gelir.
  */
 export function AuthFrame({
   family,
