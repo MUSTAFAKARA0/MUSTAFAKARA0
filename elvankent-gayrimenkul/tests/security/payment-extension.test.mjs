@@ -1,5 +1,5 @@
 /**
- * P6-2 · PX: elle dönem uzatma (supabase/pending/20270426000001_payment_manual_extension.sql). Gerçek (yerel) Supabase'e
+ * P6-2 · PX: elle dönem uzatma (supabase/pending/20270607000001_payment_manual_extension.sql). Gerçek (yerel) Supabase'e
  * karşı; kendi geçici kurumlarını (pxtest-*) ve kullanıcılarını oluşturur, sonunda SİLER. Platform bayraklarına
  * (require_platform_admin_mfa, accept_online_payments, enforce_*) DOKUNMAZ. Gerçek ödeme / sağlayıcı yoktur.
  *

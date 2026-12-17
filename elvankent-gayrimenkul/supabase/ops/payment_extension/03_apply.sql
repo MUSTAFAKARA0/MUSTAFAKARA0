@@ -1,5 +1,5 @@
 -- =============================================================================
--- Elle dönem uzatma (P6-2, PX) — 3/5 UYGULAMA: supabase/pending/20270426000001_payment_manual_extension.sql (tek işlem)
+-- Elle dönem uzatma (P6-2, PX) — 3/5 UYGULAMA: supabase/pending/20270607000001_payment_manual_extension.sql (tek işlem)
 --
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı · PP (payment_provider) uygulanmış.
 -- Yalnız bir fonksiyon ekler; mevcut veri güncellenmez; enforce_* bayraklarına ve accept_online_payments'a dokunulmaz.
@@ -36,7 +36,7 @@ begin
 end
 $koruma$;
 
--- ---- 20270426000001_payment_manual_extension ----------------------------------------
+-- ---- 20270607000001_payment_manual_extension ----------------------------------------
 create or replace function public.platform_extend_subscription(
   p_org uuid,
   p_period_end timestamptz,

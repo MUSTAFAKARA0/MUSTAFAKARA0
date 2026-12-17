@@ -1,5 +1,5 @@
 -- =============================================================================
--- Elle dönem uzatma (supabase/pending/20270426000001_payment_manual_extension.sql, P6-2, PX) — 1/5 ÖN KONTROL (KAPI)
+-- Elle dönem uzatma (supabase/pending/20270607000001_payment_manual_extension.sql, P6-2, PX) — 1/5 ÖN KONTROL (KAPI)
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Çıktı geri dönüş sonrası birebir aynı olmalı (sayı yazmaz; sayılar 02'dedir).

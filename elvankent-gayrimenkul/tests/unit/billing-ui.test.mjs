@@ -128,7 +128,7 @@ describe('BU-03 elle dönem uzatma', () => {
     }
   });
   test('(B-3) veritabanı da aynı aralığı reddeder (PX gövdesi)', () => {
-    const px = read('supabase/pending/20270426000001_payment_manual_extension.sql');
+    const px = read('supabase/pending/20270607000001_payment_manual_extension.sql');
     assert.match(px, /v_note ~ '\[\\u202a-\\u202e\\u2066-\\u2069\]'/);
   });
 });

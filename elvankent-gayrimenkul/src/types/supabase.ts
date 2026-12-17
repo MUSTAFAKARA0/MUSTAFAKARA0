@@ -3391,6 +3391,18 @@ export type Database = {
         Args: { p_org: string; p_from: string; p_to: string; p_as_of: string }
         Returns: Json
       }
+      crm_radar: {
+        Args: { p_org: string; p_filters?: Json }
+        Returns: Json
+      }
+      crm_radar_trend: {
+        Args: { p_org: string; p_from: string; p_to: string; p_as_of: string; p_filters?: Json }
+        Returns: Json
+      }
+      crm_radar_gap: {
+        Args: { p_org: string; p_filters?: Json }
+        Returns: Json
+      }
       digest_claim: {
         Args: { p_now?: string; p_limit?: number }
         Returns: { run_id: number; user_id: string; organization_id: string; local_date: string; attempt: number }[]

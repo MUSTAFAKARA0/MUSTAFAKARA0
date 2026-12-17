@@ -1,5 +1,5 @@
 -- =============================================================================
--- Elle dönem uzatma (P6-2, PX) — 5/5 GERİ DÖNÜŞ (20270426000001_payment_manual_extension.sql'i geri alır)
+-- Elle dönem uzatma (P6-2, PX) — 5/5 GERİ DÖNÜŞ (20270607000001_payment_manual_extension.sql'i geri alır)
 --
 -- Kaynak: pending dosyanın "GERİ DÖNÜŞ" başlığı (LR-14 denetler). Yalnız fonksiyonu kaldırır; VERİ KALDIRMAZ: daha önce
 -- yazılmış elle olaylar (subscription_payment_events, 'manual-ext-…'), KARAYS notları ve denetim kayıtları yerinde kalır,

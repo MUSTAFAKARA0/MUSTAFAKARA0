@@ -1,5 +1,5 @@
 -- =============================================================================
--- Elle dönem uzatma (supabase/pending/20270426000001_payment_manual_extension.sql, P6-2, PX) — 2/5 DURUM KAYDI
+-- Elle dönem uzatma (supabase/pending/20270607000001_payment_manual_extension.sql, P6-2, PX) — 2/5 DURUM KAYDI
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Yalnız sayı ve bayrak değeri yazar (kurum adı, kimlik ya da kişisel veri yok). 04 ile karşılaştırılır: sayılar değişmemeli.

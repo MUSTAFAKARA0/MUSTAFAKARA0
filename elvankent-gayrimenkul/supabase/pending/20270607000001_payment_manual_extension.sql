@@ -2,7 +2,7 @@
 -- P6-2 · Elle dönem uzatma (PX): platform_extend_subscription(org, period_end, note)
 --
 -- BEKLEYEN migration: supabase/migrations/ altında DEĞİL, canlıya uygulanmaz. Yayına sahibin yazılı onayı ve
--- supabase/ops/payment_extension/ betikleriyle alınır. PP'ye (20270419000001_payment_provider.sql) dayanır: olay
+-- supabase/ops/payment_extension/ betikleriyle alınır. PP'ye (20270531000001_payment_provider.sql) dayanır: olay
 -- platform_apply_payment_event() üzerinden uygulanır (aynı tekillik, aynı kurum kilidi, aynı durum kuralları).
 --
 -- Neden ayrı dosya: PP (P6-1) henüz birleşmedi ve incelemesi/provası o dosyanın gövde özetine bağlı. Uzatma ayrı dosyada

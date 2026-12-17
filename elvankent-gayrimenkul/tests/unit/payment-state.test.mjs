@@ -108,7 +108,7 @@ describe('PS-03 geçersiz girdi', () => {
 
 describe('PS-04 olay türleri veritabanıyla aynı', () => {
   test('payment_event_kind türü = PAYMENT_EVENT_KINDS', () => {
-    const sql = readFileSync(new URL('../../supabase/pending/20270419000001_payment_provider.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../supabase/pending/20270531000001_payment_provider.sql', import.meta.url), 'utf8');
     const m = sql.match(/create type public\.payment_event_kind as enum \(([^)]*)\)/);
     assert.deepEqual(m[1].split(',').map((s) => s.trim().replace(/'/g, '')), [...PAYMENT_EVENT_KINDS]);
   });

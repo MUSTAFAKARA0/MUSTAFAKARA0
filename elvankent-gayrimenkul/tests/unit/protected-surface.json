@@ -111,6 +111,7 @@
   "updateOfficeSiteBrand"
  ],
  "src/app/actions/admin-tasks.ts": [
+  "claimTask",
   "getTaskHistory",
   "markNotificationsRead",
   "saveTask",
@@ -679,6 +680,113 @@
   "getPipelineSummary",
   "getStages"
  ],
+ "src/modules/crm/radar-cache.ts": [
+  "RADAR_GAP_CACHE_MAX",
+  "RADAR_GAP_CACHE_TTL_MS",
+  "RadarGapKeyFilters",
+  "TtlPromiseCache",
+  "radarGapCacheKey"
+ ],
+ "src/modules/crm/radar-shared.ts": [
+  "BUDGET_BANDS_TRY",
+  "M2_BANDS",
+  "RADAR_GAP_REASON_TEXT",
+  "RADAR_K",
+  "RADAR_NO_SUPPLY_TEXT",
+  "RADAR_OTHER_CURRENCIES_TEXT",
+  "RADAR_RANGE_TEXT",
+  "RADAR_SOURCE_LABELS",
+  "RADAR_SUPPRESSED_TEXT",
+  "RADAR_TREND_MIN_DAYS",
+  "RadarBand",
+  "RadarCell",
+  "RadarCount",
+  "RadarCurrency",
+  "RadarFilters",
+  "RadarGap",
+  "RadarGapListing",
+  "RadarGapReason",
+  "RadarGapRegion",
+  "RadarLevel",
+  "RadarListingType",
+  "RadarRegion",
+  "RadarScope",
+  "RadarSnapshot",
+  "RadarStat",
+  "RadarTrend",
+  "bandIndex",
+  "bandLabel",
+  "cellText",
+  "gapListingText",
+  "gapReasonText",
+  "gapShare",
+  "ratioText",
+  "roomLabel"
+ ],
+ "src/modules/crm/radar-view.ts": [
+  "RADAR_CATEGORIES",
+  "RADAR_CSV_COLUMNS",
+  "RADAR_CSV_SUPPRESSED",
+  "RADAR_CURRENCIES",
+  "RADAR_GAP_SECTIONS",
+  "RADAR_LEVEL_LABELS",
+  "RADAR_MAP_MAX_RADIUS",
+  "RADAR_MAP_SCALE",
+  "RADAR_MATCH_ANCHOR",
+  "RADAR_SECTIONS",
+  "RADAR_SECTION_LABELS",
+  "RADAR_TR_BOUNDS",
+  "RADAR_TUR_SLUG",
+  "RadarCategory",
+  "RadarCsvLabels",
+  "RadarGapView",
+  "RadarMapPoint",
+  "RadarQuery",
+  "RadarSection",
+  "RadarView",
+  "csvCriteria",
+  "csvCustomers",
+  "gapListingHref",
+  "isGapSection",
+  "parseRadarQuery",
+  "radarCircleRadius",
+  "radarCsvRows",
+  "radarGapView",
+  "radarHref",
+  "radarInTurkey",
+  "radarMapPoints",
+  "radarRpcFilters",
+  "radarSearch",
+  "radarView",
+  "visibleCriteria"
+ ],
+ "src/modules/crm/radar.ts": [
+  "*:./radar-shared",
+  "RadarError",
+  "RadarResult",
+  "canExportDemandRadar",
+  "canSeeDemandRadar",
+  "classifyRadarError",
+  "getDemandGap",
+  "getDemandRadar",
+  "getDemandTrend"
+ ],
+ "src/modules/crm/task-actions.ts": [
+  "AssigneeField",
+  "TaskActions",
+  "TaskActor",
+  "TaskSubject",
+  "assigneeField",
+  "assigneeToSend",
+  "canAssignNewTask",
+  "canCreateTask",
+  "isTaskManager",
+  "seesAllTasks",
+  "seesTaskPool",
+  "taskActions",
+  "taskCustomerState",
+  "taskVisibleFor"
+ ],
  "src/modules/crm/tasks-schema.ts": [
   "DueState",
   "REMINDER_OPTIONS",
@@ -714,9 +822,12 @@
   "canCloseTasks",
   "canReadTasks",
   "canWriteTasks",
+  "claimTaskAs",
   "getTaskAccess",
   "getTaskEvents",
-  "listTasks"
+  "listTasks",
+  "orgCanWrite",
+  "taskActorFor"
  ],
  "src/modules/crm/today.ts": [
   "Section",
@@ -833,6 +944,11 @@
   "isOwnBrandingPath",
   "processBranding"
  ],
+ "src/modules/media/cleanup-status.ts": [
+  "CleanupFailure",
+  "CleanupRunSummary",
+  "cleanupFailures"
+ ],
  "src/modules/media/finalize.ts": [
   "FinalizeArgs",
   "FinalizeDecision",
@@ -926,6 +1042,14 @@
   "mediaUrl",
   "pickVariantWidth",
   "planVariantWidths"
+ ],
+ "src/modules/monitoring/client-error-guard.ts": [
+  "CLIENT_ERROR_MAX_BYTES",
+  "CLIENT_ERROR_RATE",
+  "clientErrorOriginAllowed",
+  "clientErrorSchema",
+  "createFixedWindowLimiter",
+  "readBodyLimited"
  ],
  "src/modules/monitoring/client.ts": [
   "reportClientError"
@@ -1097,6 +1221,11 @@
   "RESERVED_SLUGS",
   "hostnameSchema",
   "orgSchema"
+ ],
+ "src/modules/platform/plan-precheck.ts": [
+  "PLAN_PRECHECK_MESSAGE",
+  "PlanPrecheckDenial",
+  "memberPlanPrecheck"
  ],
  "src/modules/platform/provisioning.ts": [
   "OwnerAccountState",

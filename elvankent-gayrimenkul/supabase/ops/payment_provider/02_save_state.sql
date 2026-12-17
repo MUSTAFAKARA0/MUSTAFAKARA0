@@ -1,5 +1,5 @@
 -- =============================================================================
--- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270419000001_payment_provider.sql, P6-1, PP) — 2/5 DURUM KAYDI
+-- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270531000001_payment_provider.sql, P6-1, PP) — 2/5 DURUM KAYDI
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Yalnız sayı ve bayrak değeri yazar (kurum adı, kimlik ya da kişisel veri yok). 04 ile karşılaştırılır: sayılar değişmemeli.

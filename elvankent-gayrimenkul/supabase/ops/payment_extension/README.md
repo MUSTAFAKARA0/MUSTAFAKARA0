@@ -1,4 +1,4 @@
-# Elle dönem uzatma runbook'u — `supabase/pending/20270426000001_payment_manual_extension.sql` (P6-2, PX)
+# Elle dönem uzatma runbook'u — `supabase/pending/20270607000001_payment_manual_extension.sql` (P6-2, PX)
 
 Yalnızca **sahip**, **yazılı onaydan sonra** çalıştırır (Supabase SQL Editor). CI `scripts/rehearse-runbooks.sh` ile prova eder;
 davranış `tests/security/payment-extension.test.mjs` (PX-01…06) ile sınanır.

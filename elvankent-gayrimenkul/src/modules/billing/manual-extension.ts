@@ -1,6 +1,6 @@
 /**
  * P6-2 · Konsoldan elle dönem uzatma (havale / EFT karşılığı; bekleyen migration PX:
- * supabase/pending/20270426000001_payment_manual_extension.sql). Gerçek tahsilat yoktur.
+ * supabase/pending/20270607000001_payment_manual_extension.sql). Gerçek tahsilat yoktur.
  *
  * Gün İstanbul günü olarak seçilir ve o günün sonu (UTC+3) kaydedilir. Sınır veritabanıyla aynıdır: şimdiden ve mevcut
  * dönem sonundan sonra, en çok 400 gün ileride. Asıl karar veritabanındadır (aal2 süper yönetici, sunucuda olay kimliği).

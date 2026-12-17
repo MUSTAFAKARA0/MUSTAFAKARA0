@@ -1,5 +1,5 @@
 /**
- * P6-1 · PP: ödeme sağlayıcısı çekirdeği (supabase/pending/20270419000001_payment_provider.sql). Gerçek (yerel) Supabase'e
+ * P6-1 · PP: ödeme sağlayıcısı çekirdeği (supabase/pending/20270531000001_payment_provider.sql). Gerçek (yerel) Supabase'e
  * karşı; kendi geçici kurumlarını (pptest-*), kullanıcılarını ve plan eşlemelerini oluşturur, sonunda SİLER. Çevrimiçi ödeme
  * kilidini yalnız PP-04'te kısa süre açar ve eski değerine döndürür. Gerçek sağlayıcıya bağlantı YOKTUR.
  *
