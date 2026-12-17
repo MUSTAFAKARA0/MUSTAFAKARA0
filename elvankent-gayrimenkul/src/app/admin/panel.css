@@ -174,7 +174,9 @@ html[data-surface='panel'] body:has([data-org-theme]) .data-table tbody tr:hover
 
 /* ---- Yan menü (APEX lacivert; aktif öğe ofis vurgusu, sol çizgi) ---- */
 html[data-surface='panel'] body:has([data-org-theme]) .pn-side {
-  background:
+  /* zemin rengi düz --pn-side-bg (PT-1 ve kontrast ölçümleri bunu okur); degrade yalnız üstte bir görsel katman */
+  background-color: var(--pn-side-bg);
+  background-image:
     radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--pn-side-hi) 16%, transparent), transparent 60%),
     linear-gradient(180deg, var(--pn-side-bg) 0%, var(--pn-side-bg-2) 100%);
   color: var(--pn-side-ink);
