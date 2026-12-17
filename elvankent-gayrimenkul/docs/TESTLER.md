@@ -1,0 +1,70 @@
+# Test yapısı
+
+**Son güncelleme:** 16.12.2026
+**Kaynak:** `package.json` betikleri, `tests/` klasörü, `playwright.config.ts`, `.github/workflows/elvankent-ci.yml`. Dosya sayıları bu tarihteki dal durumudur.
+
+## Özet
+
+| Katman | Konum | Komut | Gereken ortam |
+| --- | --- | --- | --- |
+| Birim | `tests/unit/` (94 `.mjs` dosyası) | `npm run test:unit` | Node.js 20.9+; çoğu test veritabanı gerektirmez |
+| Güvenlik (RLS, izolasyon, roller) | `tests/security/` (33 `.mjs` dosyası) | `npm run test:rls` | Yerel Supabase; servis anahtarları ve bazı testlerde `DB_URL` |
+| Uçtan uca | `tests/e2e/` (53 `.ts` / `.mjs` dosyası) | `npm run test:e2e` | Çalışan uygulama + Supabase; Playwright ve Chromium |
+| Yardımcılar | `tests/support/`, `tests/security/totp.mjs`, `tests/e2e/parts.mjs` | — | Testler tarafından içe aktarılır |
+
+`npm test` yalnızca `test:unit` ve `test:rls` komutlarını sırayla çalıştırır; E2E ayrıdır.
+
+## Birim testleri (`tests/unit/`)
+
+- Çalıştırma: `npm run test:unit`. Node'un yerleşik test çalıştırıcısı kullanılır; yol takma adları `tests/unit/register-alias.mjs` ile tanımlanır.
+- Dosyalar çoğunlukla kaynak kodun sözleşmesini ve yapılandırmayı denetler. Örnekler: `feature-matrix.test.mjs` (paket matrisi kodu ile bekleyen SQL tohumunu karşılaştırır), `calendar-digest.test.mjs`, `presentations.test.mjs`, `canli-sema-tespiti.test.mjs` (betik güvenliği ve yerel olmayan `DB_URL` reddi).
+- `DB_URL` içeren birkaç birim testi vardır (`launch-readiness`, `security-backup`, `workflow-secrets`, `canli-sema-tespiti`, `restore-drill`, `r2-diagnose`). Bunların `DB_URL` olmadan nasıl davrandığı bu belgede doğrulanmadı.
+
+## Güvenlik testleri (`tests/security/`)
+
+- Çalıştırma: `npm run test:rls`. Betik `.env.local` dosyasını (varsa) okur ve testleri **tek tek** (`--test-concurrency=1`) çalıştırır.
+- Gerekli ortam değişkenleri (yalnız adları): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- `DB_URL` (adı): bazı testler SQL'i doğrudan çalıştırmak için kullanır (ör. `crm-analytics.test.mjs`, `match-events.test.mjs`, `presentations.test.mjs`). Değer yalnızca yerel adres olabilir; bu testler `127.0.0.1` veya `localhost` dışını reddeder. Yerelde `DB_URL` yoksa ilgili testler atlanır; CI'da `crm-analytics.test.mjs` `DB_URL` yoksa hata verir (dosya kodu).
+- `rls.test.mjs` başlığına göre testler kendi geçici organizasyonlarını (`rlstest-*`) ve kullanıcılarını (`rls-*@example.test`) oluşturup sonunda siler; mevcut verilere dokunmaz.
+- Sahip modüllerin testleri: `match-core`, `match-events`, `presentations`, `tasks`, `task-assignment`, `task-visibility`, `task-notify-scope`, `digest`, `crm-analytics`, `activity-integrity`, `assignment-scope`, `sales-pipeline`, `search-criteria`, `subscription-entitlements`, `feature-matrix`, `tenant-hardening`, `platform-admin-mfa` ve diğerleri (tam liste için klasöre bakın).
+
+## Uçtan uca testler (`tests/e2e/`)
+
+- Çalıştırma: `npm run test:e2e` (`playwright.config.ts`). Varsayılan adres `http://localhost:3000`; uygulamanın çalışıyor olması gerekir (`npm run dev` ya da başka bir adrese yönelik ayar).
+- Ortam değişkenleri (yalnız adları):
+  - `E2E_BASE_URL`: uygulama adresi (varsayılan `http://localhost:3000`)
+  - `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`: panel testlerinin giriş yaptığı hesap
+  - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: bazı spec'ler geçici veri için kullanır
+  - `DB_URL`: bazı spec'ler (ör. `presentations.spec.ts`) için
+  - `PLAYWRIGHT_CHROMIUM_PATH`: isteğe bağlı, Chromium yolu
+  - `E2E_PART`: CI'da testleri iki parçaya böler (`tests/e2e/parts.mjs`); yerelde tanımsız bırakılır, bütün testler çalışır
+- Projeler (`playwright.config.ts`): `desktop` (Desktop Chrome), `mobile` (Pixel 7; yalnız `visitor`, `responsive`, `acceptance`), `iphone` (iPhone 13 ekran boyutu ve dokunma, Chromium ile; gerçek Safari değildir).
+- CI güvenlik kuralı: `CI=true` iken `NEXT_PUBLIC_SUPABASE_URL` yerel değilse Playwright yapılandırması başlamaz.
+
+## CI'da veritabanı işi
+
+`.github/workflows/elvankent-ci.yml` içindeki `database` işi sırasıyla şunları yapar (ayrıntı için dosyanın ilgili bölümü):
+
+1. Yerel Supabase'i başlatır; migration'lar sıfırdan uygulanır.
+2. Demo seed'i (`supabase/seed.sql`) ayrıca ve açık onayla uygular.
+3. `scripts/rehearse-runbooks.sh` ile runbook provasını çalıştırır.
+4. `supabase/pending/*.sql` dosyalarının hepsini test veritabanına uygular.
+5. Birim, güvenlik ve E2E testlerini çalıştırır.
+
+Bu adımlar yalnızca CI'daki geçici veritabanında çalışır; canlıya bir etkisi yoktur. Pending dosyaları canlıya bu iş üzerinden alınmaz (bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md)).
+
+## Yerelde tam tur (öneri)
+
+1. Yerel Supabase'i başlatın (`supabase start`) ve veritabanını sıfırlayın (`supabase db reset`); demo seed'i gerekiyorsa ayrıca uygulayın.
+2. `.env.local` dosyasını `.env.example` üzerinden hazırlayın (değerleri kendiniz girin; bu belgede değer yoktur).
+3. `npm run test:unit`
+4. `npm run test:rls`
+5. `npm run test:e2e` (uygulama ayakta olmalı)
+
+Adım 1'in ayrıntıları (Supabase CLI sürümü, portlar, seed) bu belgede doğrulanmadı; kurulum için [SETUP.md](../SETUP.md) ve CI'daki `database` işine bakın.
+
+## Dikkat
+
+- Güvenlik testleri ve runbook provası **yalnızca yerel veya test veritabanında** çalıştırılır. Canlı bağlantı bilgisi hiçbir test komutuna verilmez.
+- Testler `.env.local` dosyasını okur. Bu dosyayı depoya eklemeyin.
+- Bekleyen (pending) dosyalar test veritabanında uygulanmış kabul edilir; yerelde pending uygulanmamış bir veritabanında bazı E2E ve güvenlik testleri beklenen şekilde başarısız olabilir (doğrulanmadı; runbook provası temiz veritabanı ister).

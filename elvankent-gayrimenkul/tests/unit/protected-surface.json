@@ -111,6 +111,7 @@
   "updateOfficeSiteBrand"
  ],
  "src/app/actions/admin-tasks.ts": [
+  "claimTask",
   "getTaskHistory",
   "markNotificationsRead",
   "saveTask",
@@ -650,6 +651,22 @@
   "getDemandRadar",
   "getDemandTrend"
  ],
+ "src/modules/crm/task-actions.ts": [
+  "AssigneeField",
+  "TaskActions",
+  "TaskActor",
+  "TaskSubject",
+  "assigneeField",
+  "assigneeToSend",
+  "canAssignNewTask",
+  "canCreateTask",
+  "isTaskManager",
+  "seesAllTasks",
+  "seesTaskPool",
+  "taskActions",
+  "taskCustomerState",
+  "taskVisibleFor"
+ ],
  "src/modules/crm/tasks-schema.ts": [
   "DueState",
   "REMINDER_OPTIONS",
@@ -685,9 +702,12 @@
   "canCloseTasks",
   "canReadTasks",
   "canWriteTasks",
+  "claimTaskAs",
   "getTaskAccess",
   "getTaskEvents",
-  "listTasks"
+  "listTasks",
+  "orgCanWrite",
+  "taskActorFor"
  ],
  "src/modules/crm/today.ts": [
   "Section",

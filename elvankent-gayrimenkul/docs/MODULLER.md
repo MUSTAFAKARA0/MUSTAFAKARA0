@@ -1,7 +1,7 @@
 # CRM modülleri: Match, Akıllı Sunum, Görevler, Takvim, Sabah özeti, Analitik, Talep Radar
 
 **Son güncelleme:** 17.12.2026 (Talep Radar bölümü ve boşluk eklendi)
-**Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Dört modülün SQL'i bu dalda **bekleyen** durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
+**Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Modüllerin bir kısmının SQL'i **bekleyen** (`supabase/pending/`) durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
 
 Bu modüllerin ortak kuralı: her özellik üç katmanda korunur. Arayüz (menü) gizler, sunucu eylemi izni denetler, veritabanı (RLS, fonksiyon ya da tetikleyici) son sözü söyler. Paket hakkı, abonelik durumu, rol ve kota ayrı kavramlardır (`src/platform/features/catalog.ts` başlığı).
 
@@ -111,6 +111,8 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 | CRM analitik | `20270115000002_crm_analytics.sql` | `crm_analytics` | `activity_integrity` |
 | Görev yetkisi | `20270308000001_task_scope.sql` | `task_scope` | doğrulanmadı |
 | Görev bildirimi | `20270322000001_task_notify_scope.sql` | `task_notify_scope` | doğrulanmadı |
+| Yetki temizliği (G-5; CRM dışı, platform geneli) | `20270329000001_privilege_cleanup.sql` | `privilege_cleanup` | doğrulanmadı |
+| Ekip daveti (G-4; CRM dışı, üyelik) | `20270405000001_member_invites.sql` | `member_invites` | tenant_member_guard, subscription_entitlements, member_admin_guard |
 | Talep Radar | `20270510000001_demand_radar.sql` | `demand_radar` | SC, AN (`crm_analytics`), CT, FM (01 denetler) |
 | Talep Radar boşluk | `20270517000001_demand_radar_gap.sql` | `demand_radar_gap` | DR (`demand_radar`), MC (`match_core` + `match_events`) (01 denetler) |
 

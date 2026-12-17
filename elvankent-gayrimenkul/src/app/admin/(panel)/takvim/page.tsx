@@ -17,7 +17,8 @@ import {
   type CalendarEvent,
   type CalendarParams,
 } from '@/modules/crm/calendar-schema';
-import { canWriteTasks } from '@/modules/crm/tasks';
+import { getCrmMode } from '@/modules/crm/customers';
+import { canWriteTasks, orgCanWrite, taskActorFor } from '@/modules/crm/tasks';
 import { localDate } from '@/modules/crm/tasks-schema';
 import { requirePageContext } from '@/platform/auth/session';
 
@@ -65,9 +66,10 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
 
   const p = parseCalendarParams(await searchParams);
   const range = calendarRange(p.view, p.day);
-  const data = await loadCalendar(ctx, p, range);
+  const [data, mode, canWrite] = await Promise.all([loadCalendar(ctx, p, range), getCrmMode(ctx), orgCanWrite(ctx)]);
   const perms: CalendarPerms = {
     rescheduleTasks: ctx.can('leads.update') && canWriteTasks(ctx),
+    taskActor: data.tasksAvailable ? taskActorFor(ctx, mode.scope, canWrite) : null,
     rescheduleAppointments: ctx.can('appointments.manage') && ctx.canUseFeature('crm.appointments'),
   };
   const today = localDate(new Date());
