@@ -3,8 +3,33 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-do $sira$ begin if not exists (select 1 from pg_proc where proname = '_crm_radar_secondary' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
+do $sira$ begin if not exists (select 1 from pg_proc where proname = '_crm_radar_stats' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
 
+create or replace function public._crm_radar_secondary(p_cells jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  with c as (
+    select t.x, t.i, coalesce((t.x ->> 'suppressed')::boolean, false) or coalesce((t.x ->> 'insufficient')::boolean, false) as hid,
+           (t.x ->> 'customers')::bigint as cu
+      from jsonb_array_elements(coalesce(p_cells, '[]'::jsonb)) with ordinality as t (x, i)
+  ),
+  tgt as (
+    select c.i from c where not c.hid and c.cu > 0 and (select count(*) from c where c.hid) = 1 order by c.cu, c.i limit 1
+  )
+  select coalesce(jsonb_agg(case when c.i in (select tgt.i from tgt)
+                                 then c.x || jsonb_build_object('customers', null, 'suppressed', true)
+                                          || case when c.x ? 'criteria' then '{"criteria": null}'::jsonb else '{}'::jsonb end else c.x end
+                            order by c.i), '[]'::jsonb)
+    from c;
+$$;
+revoke all on function public._crm_radar_secondary(jsonb) from public, anon;
+grant execute on function public._crm_radar_secondary(jsonb) to authenticated;
+
+-- Bölüntü nesnesi: değeri hücre olan anahtarlar ve hücre dizileri (bands, other_currencies) tek bölüntü olarak ele alınır;
+-- diğer anahtarlar (currency, stats) dokunulmadan kalır
 create or replace function public._crm_radar_partition(p jsonb)
 returns jsonb
 language sql
@@ -15,8 +40,8 @@ as $$
     select e.key, 0::bigint as idx, e.value as x from jsonb_each(p) e
      where jsonb_typeof(e.value) = 'object' and (e.value ? 'suppressed' or e.value ? 'insufficient')
     union all
-    select e.key, a.i, a.x from jsonb_each(p) e, jsonb_array_elements(e.value) with ordinality as a (x, i)
-     where jsonb_typeof(e.value) = 'array'
+    select e.key, a.i, a.x
+      from jsonb_each(p) e, jsonb_array_elements(case when jsonb_typeof(e.value) = 'array' then e.value else '[]'::jsonb end) with ordinality as a (x, i)
   ),
   num as (select f.*, row_number() over (order by f.key, f.idx) as n from flat f),
   sec as (select public._crm_radar_secondary(jsonb_agg(num.x order by num.n)) as arr from num),
@@ -140,7 +165,7 @@ grant execute on function public._crm_radar_active(uuid, public.listing_type, pu
 -- -----------------------------------------------------------------------------
 -- base: etkin küme · loc: konumları · s: seçili coğrafya (profil ve üst kartlar) · dem / up_dem: bölge ve üst bölge talebi
 -- (M-03, M-04a) · sup_g: arz (M-12; rid boş = alt bölgesi belirtilmemiş ilan) · bud / m2k / konut: profil (M-05…M-11).
--- Bantlar OD-7 (yalnız TRY; diğerinde tek açık bant). Konumsuz kovalar (M-04b/c) coğrafi süzgeçten bağımsız. Sonda ikincil bastırma.
+-- Bantlar OD-7 (yalnız TRY; diğerinde tek açık bant). Konumsuz kovalar (M-04b/c) coğrafi süzgeçten bağımsız ve çift. Sonda ikincil bastırma.
 
 commit;
 select 'PARÇA 2/4 TAMAM' as durum;

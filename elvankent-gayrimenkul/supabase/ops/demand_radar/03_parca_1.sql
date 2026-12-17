@@ -33,8 +33,8 @@ begin
                   or not exists (select 1 from public.feature_catalog where key = 'analytics.demand' and label = 'Talep Radar: bölgesel talep analizi' and kind = 'plan'))) then
     raise exception 'DUR: analytics.demand başka amaçla kullanılıyor';
   end if;
-  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend')
-                   and p.oid not in (coalesce(to_regprocedure('public._crm_radar_gate(uuid)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_cell(bigint,bigint)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_filters(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_bands(numeric[],numeric[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_items(text,integer[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_stats(numeric[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_secondary(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_partition(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)')::oid, 0), coalesce(to_regprocedure('public.crm_radar(uuid,jsonb)')::oid, 0), coalesce(to_regprocedure('public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)')::oid, 0))) then
+  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_count', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend')
+                   and p.oid not in (coalesce(to_regprocedure('public._crm_radar_gate(uuid)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_cell(bigint,bigint)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_count(bigint)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_filters(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_bands(numeric[],numeric[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_items(text,integer[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_stats(numeric[],uuid[])')::oid, 0), coalesce(to_regprocedure('public._crm_radar_secondary(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_partition(jsonb)')::oid, 0), coalesce(to_regprocedure('public._crm_radar_active(uuid,public.listing_type,public.property_category,boolean)')::oid, 0), coalesce(to_regprocedure('public.crm_radar(uuid,jsonb)')::oid, 0), coalesce(to_regprocedure('public.crm_radar_trend(uuid,date,date,timestamp with time zone,jsonb)')::oid, 0))) then
     raise exception 'DUR: aynı adla farklı imzalı fonksiyon var';
   end if;
   if (to_regclass('public.search_criteria_events_org_action_idx') is not null and not coalesce(pg_get_indexdef(to_regclass('public.search_criteria_events_org_action_idx')) like '%ON public.search_criteria_events USING btree (organization_id, action, created_at)', false)) then
@@ -102,6 +102,19 @@ $$;
 revoke all on function public._crm_radar_cell(bigint, bigint) from public, anon;
 grant execute on function public._crm_radar_cell(bigint, bigint) to authenticated;
 
+-- Bölüntü dışı hücre: yalnız tekil müşteri (kriter sayısı YOK), 1–4 bastırılır
+create or replace function public._crm_radar_count(p_customers bigint)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when coalesce(p_customers, 0) between 1 and 4 then jsonb_build_object('customers', null, 'suppressed', true)
+              else jsonb_build_object('customers', coalesce(p_customers, 0), 'suppressed', false) end;
+$$;
+revoke all on function public._crm_radar_count(bigint) from public, anon;
+grant execute on function public._crm_radar_count(bigint) to authenticated;
+
 -- Sabit bantlar (yarı açık [alt, üst), son bant üstü açık): değer ve müşteri dizileri AYNI sırada (tek toplamadan)
 create or replace function public._crm_radar_bands(p_bounds numeric[], p_vals numeric[], p_customers uuid[])
 returns jsonb
@@ -118,20 +131,20 @@ $$;
 revoke all on function public._crm_radar_bands(numeric[], numeric[], uuid[]) from public, anon;
 grant execute on function public._crm_radar_bands(numeric[], numeric[], uuid[]) to authenticated;
 
--- Kimlik kırılımı (tür, oda, özellik): (kimlik, müşteri) çiftleri → kimliğe göre sıralı hücre listesi
+-- Kimlik kırılımı (tür, oda, özellik; bölüntü değil): (kimlik, müşteri) çiftleri → kimliğe göre sıralı müşteri hücreleri
 create or replace function public._crm_radar_items(p_key text, p_ids integer[], p_customers uuid[])
 returns jsonb
 language sql
 immutable
 set search_path = ''
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object(p_key, t.id) || public._crm_radar_cell(t.cu, t.cr) order by t.id), '[]'::jsonb)
-    from (select v.id, count(distinct v.c) as cu, count(*) as cr from unnest(p_ids, p_customers) as v (id, c) group by v.id) t;
+  select coalesce(jsonb_agg(jsonb_build_object(p_key, t.id) || public._crm_radar_count(t.cu) order by t.id), '[]'::jsonb)
+    from (select v.id, count(distinct v.c) as cu from unnest(p_ids, p_customers) as v (id, c) group by v.id) t;
 $$;
 revoke all on function public._crm_radar_items(text, integer[], uuid[]) from public, anon;
 grant execute on function public._crm_radar_items(text, integer[], uuid[]) to authenticated;
 
--- Bütçe istatistiği (M-06): medyan yalnız tekil müşteri ≥ 5, %90 yalnız ≥ 10; örneklem sayısı döndürülmez
+-- Bütçe istatistiği (M-06): çağıran müşteri başına tek değer verir; medyan yalnız tekil müşteri ≥ 5, %90 yalnız ≥ 10; n döndürülmez
 create or replace function public._crm_radar_stats(p_vals numeric[], p_customers uuid[])
 returns jsonb
 language sql
@@ -148,30 +161,6 @@ grant execute on function public._crm_radar_stats(numeric[], uuid[]) to authenti
 
 -- İkincil bastırma (bölüntü = hücre dizisi; "insufficient" satırı da bastırılmış sayılır): TEK hücre bastırılmışsa en küçük
 -- sıfır olmayan görünür hücre de bastırılır (müşteri sayısı ↑, sonra dizideki sıra ↑ — deterministik)
-create or replace function public._crm_radar_secondary(p_cells jsonb)
-returns jsonb
-language sql
-immutable
-set search_path = ''
-as $$
-  with c as (
-    select t.x, t.i, coalesce((t.x ->> 'suppressed')::boolean, false) or coalesce((t.x ->> 'insufficient')::boolean, false) as hid,
-           (t.x ->> 'customers')::bigint as cu
-      from jsonb_array_elements(coalesce(p_cells, '[]'::jsonb)) with ordinality as t (x, i)
-  ),
-  tgt as (
-    select c.i from c where not c.hid and c.cu > 0 and (select count(*) from c where c.hid) = 1 order by c.cu, c.i limit 1
-  )
-  select coalesce(jsonb_agg(case when c.i in (select tgt.i from tgt)
-                                 then c.x || jsonb_build_object('customers', null, 'criteria', null, 'suppressed', true) else c.x end
-                            order by c.i), '[]'::jsonb)
-    from c;
-$$;
-revoke all on function public._crm_radar_secondary(jsonb) from public, anon;
-grant execute on function public._crm_radar_secondary(jsonb) to authenticated;
-
--- Bölüntü nesnesi: değeri hücre olan anahtarlar ve hücre dizileri (bands, other_currencies) tek bölüntü olarak ele alınır;
--- diğer anahtarlar (currency, stats) dokunulmadan kalır
 
 commit;
 select 'PARÇA 1/4 TAMAM' as durum;

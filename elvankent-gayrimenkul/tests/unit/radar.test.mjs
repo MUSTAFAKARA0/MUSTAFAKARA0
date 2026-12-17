@@ -9,12 +9,25 @@
  *   TU-05  pending dosya sözleşmesi: bütün Radar fonksiyonları invoker, boş search_path; etkin küme Match cr kümesiyle aynı
  *   TU-05b gizlilik: üst kartlar ve dönem toplamları k-anonim hücre; istatistikte n yok; gerçek bölüntülere ikincil bastırma;
  *          eğilim indeksi ve silinmiş müşteri hariç
+ *   TU-05c inceleme N1 / N2 / N4: bölüntü dışı hücrelerde kriter sayısı yok; konum kovaları çift; eğilim kova sınırına
+ *          genişler, en az 28 gün, as_of gün başı; istatistik müşteri başına tek değer
  *   TU-06  telefon parçaları: her fonksiyonun yetkisi (revoke / grant) kendi parçasında; sıra denetimi; ≤ 12 KB; 05 sözleşmesi
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BUDGET_BANDS_TRY, M2_BANDS, RADAR_K, RADAR_SUPPRESSED_TEXT, bandIndex, bandLabel, cellText, ratioText, roomLabel } from '@/modules/crm/radar-shared';
+import {
+  BUDGET_BANDS_TRY,
+  M2_BANDS,
+  RADAR_K,
+  RADAR_SUPPRESSED_TEXT,
+  RADAR_TREND_MIN_DAYS,
+  bandIndex,
+  bandLabel,
+  cellText,
+  ratioText,
+  roomLabel,
+} from '@/modules/crm/radar-shared';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX } from '@/platform/features/catalog';
 
 const root = new URL('../../', import.meta.url);
@@ -136,6 +149,7 @@ describe('TU-05 pending sözleşmesi', () => {
   const fns = [
     '_crm_radar_gate',
     '_crm_radar_cell',
+    '_crm_radar_count',
     '_crm_radar_bands',
     '_crm_radar_items',
     '_crm_radar_stats',
@@ -146,7 +160,15 @@ describe('TU-05 pending sözleşmesi', () => {
     'crm_radar',
     'crm_radar_trend',
   ];
-  const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition'];
+  const pure = [
+    '_crm_radar_cell',
+    '_crm_radar_count',
+    '_crm_radar_bands',
+    '_crm_radar_items',
+    '_crm_radar_stats',
+    '_crm_radar_secondary',
+    '_crm_radar_partition',
+  ];
   test('definer yok, boş search_path, yetkiler', () => {
     assert.doesNotMatch(pending.replace(/^--.*$/gm, ''), /security definer/i);
     for (const f of fns) {
@@ -206,7 +228,7 @@ describe('TU-05b gizlilik sözleşmesi (inceleme H1, H2, M1, M2, M3)', () => {
     );
     assert.match(pending, /--   drop index if exists public\.search_criteria_events_org_action_idx;/);
     const trend = fnBody('crm_radar_trend');
-    assert.match(trend, /e\.organization_id = p_org and e\.action in \('created', 'status'\) and e\.created_at >= w\.w_start and e\.created_at < w\.w_end/);
+    assert.match(trend, /e\.organization_id = p_org and e\.action in \('created', 'status'\) and e\.created_at >= v_start and e\.created_at < v_end/);
     assert.match(trend, /and cu\.deleted_at is null/);
     assert.doesNotMatch(trend, /cu\.anonymized_at is null/, 'anonimleştirilmiş geçmişte kalır (OD-14)');
   });
@@ -232,7 +254,7 @@ describe('TU-06 telefon parçaları ve geri dönüş', () => {
       }
       if (i > 0) assert.match(sql, new RegExp(`önce PARÇA ${i} çalıştırılmalı`), `${f}: sıra`);
     });
-    assert.equal(seen.size, 11, 'bütün fonksiyonlar parçalarda');
+    assert.equal(seen.size, 12, 'bütün fonksiyonlar parçalarda');
   });
   test('05: başka pakette analytics.demand varsa DURUR; yalnız iki paket satırını siler; sonda kontrol', () => {
     const rb = read(dir + '05_rollback.sql');
@@ -241,5 +263,40 @@ describe('TU-06 telefon parçaları ve geri dönüş', () => {
     assert.match(rb, /drop index if exists public\.search_criteria_events_org_action_idx;/);
     assert.match(rb, /do \$kontrol\$[\s\S]*to_regclass\('public\.search_criteria_events_org_action_idx'\) is not null[\s\S]*raise exception 'KONTROL:/);
     assert.ok(rb.indexOf('do $kontrol$') > rb.indexOf('drop function if exists public._crm_radar_gate(uuid);'));
+  });
+});
+
+describe('TU-05c inceleme N1 / N2 / N4', () => {
+  test('bölüntü dışı hücreler yalnız müşteri sayısı; konum kovaları çift', () => {
+    const radar = fnBody('crm_radar');
+    assert.match(fnBody('_crm_radar_count'), /jsonb_build_object\('customers', null, 'suppressed', true\)/);
+    assert.doesNotMatch(fnBody('_crm_radar_count'), /criteria/);
+    assert.match(fnBody('_crm_radar_items'), /public\._crm_radar_count\(t\.cu\)/);
+    assert.match(radar, /'no_supply', g\.supply = 0\) \|\| public\._crm_radar_count\(g\.cu\)/, 'bölgeler');
+    assert.match(radar, /\|\| public\._crm_radar_count\(u\.cu\)/, 'üst bölge');
+    for (const k of ['location_any', 'location_unknown']) assert.ok(radar.includes(`'${k}', (select public._crm_radar_count(`), k);
+    assert.equal((radar.match(/'(any|unspecified)', \(select public\._crm_radar_count\(/g) ?? []).length, 4, 'tür ve oda any / unspecified');
+    assert.ok(radar.includes(`r := jsonb_set(r, '{buckets}', public._crm_radar_partition(r -> 'buckets'));`));
+    assert.match(fnBody('_crm_radar_secondary'), /case when c\.x \? 'criteria' then/, 'yalnız müşteri sayılı hücreye kriter anahtarı eklenmez');
+    assert.match(
+      fnBody('_crm_radar_partition'),
+      /jsonb_array_elements\(case when jsonb_typeof\(e\.value\) = 'array' then e\.value else '\[\]'::jsonb end\)/,
+      'N4',
+    );
+    assert.match(
+      radar,
+      /select x\.customer_id as c, max\(x\.budget_max\) as v from bud x where x\.kind = 'max' and x\.currency = f\.currency group by 1/,
+      'müşteri başına tek değer',
+    );
+  });
+  test('eğilim: kova sınırına genişleme, en az 28 gün, as_of gün başı', () => {
+    const trend = fnBody('crm_radar_trend');
+    assert.equal(RADAR_TREND_MIN_DAYS, 28);
+    assert.match(trend, /v_from := date_trunc\(v_unit, p_from::timestamp\)::date;/);
+    assert.match(trend, /v_to := \(date_trunc\(v_unit, p_to::timestamp\) \+ v_step\)::date - 1;/);
+    assert.match(trend, new RegExp(`if v_to - v_from \\+ 1 < ${RADAR_TREND_MIN_DAYS} then\\n\\s+raise exception 'invalid_range'`));
+    assert.match(trend, /public\.crm_local_date\(p_as_of\)::timestamp at time zone 'Europe\/Istanbul'/);
+    assert.doesNotMatch(trend, /w\.w_start|w\.w_end/, 'pencere genişletilmiş sınırlardan');
+    assert.match(pending, /Kabul edilen artıklar/);
   });
 });

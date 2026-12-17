@@ -7,14 +7,15 @@ crm_analytics (P2-E: `_crm_an_window`).
 ## Ne değişir
 
 - Yalnız OKUMA fonksiyonları: `crm_radar` (anlık bölgesel talep, arz, profil) ve `crm_radar_trend` (yeni / karşılanan / iptal
-  zaman serisi) + yardımcılar `_crm_radar_gate`, `_crm_radar_cell`, `_crm_radar_bands`, `_crm_radar_items`,
+  zaman serisi) + yardımcılar `_crm_radar_gate`, `_crm_radar_cell`, `_crm_radar_count`, `_crm_radar_bands`, `_crm_radar_items`,
   `_crm_radar_stats`, `_crm_radar_secondary`, `_crm_radar_partition`, `_crm_radar_filters`, `_crm_radar_active`. Hepsi
   **SECURITY INVOKER**, boş search_path: satırlar çağıranın RLS'inden geçer (danışman own / own_pool / all aynen).
 - Yeni paket anahtarı `analytics.demand` (Profesyonel + Kurumsal): bir katalog satırı + iki paket satırı.
 - Eğilim için tek indeks: `search_criteria_events_org_action_idx` (organization_id, action, created_at).
 - **Yeni tablo, görünüm, politika YOK; mevcut veri değişmez.**
 - Kişisel veri yok: çıktıda müşteri / kriter kimliği, ad, iletişim, başlık, not bulunmaz. k = 5: her sayı hücresinde (üst kartlar dahil) 1–4 müşteri
-  bastırılır (fonksiyon çıktısında; arayüz ve CSV atlayamaz).
+  bastırılır (fonksiyon çıktısında; arayüz ve CSV atlayamaz); bölüntü dışı hücrelerde yalnız müşteri sayısı döner; eğilim
+  penceresi kova sınırlarına genişletilir (en az 28 gün) ve as_of gün başına yuvarlanır. Kabul edilen artıklar pending başlığında.
 
 ## Sıra
 

@@ -56,7 +56,7 @@ begin
   ),
   dem as (
     select case f.level when 'city' then loc.city_id when 'district' then loc.district_id else loc.neighborhood_id end as rid,
-           count(distinct loc.customer_id) as cu, count(distinct loc.criteria_id) as cr
+           count(distinct loc.customer_id) as cu
       from loc
      where case f.level when 'city' then true
                         when 'district' then loc.city_id = f.city_id and loc.district_id is not null
@@ -64,7 +64,7 @@ begin
      group by 1
   ),
   up_dem as (
-    select count(distinct loc.customer_id) as cu, count(distinct loc.criteria_id) as cr
+    select count(distinct loc.customer_id) as cu
       from loc
      where case f.level when 'district' then loc.city_id = f.city_id and loc.district_id is null
                         when 'neighborhood' then loc.district_id = f.district_id and loc.neighborhood_id is null
@@ -79,7 +79,7 @@ begin
      group by 1
   ),
   reg as (
-    select coalesce(d.rid, s2.rid) as rid, coalesce(d.cu, 0) as cu, coalesce(d.cr, 0) as cr, coalesce(s2.n, 0) as supply
+    select coalesce(d.rid, s2.rid) as rid, coalesce(d.cu, 0) as cu, coalesce(s2.n, 0) as supply
       from dem d full join (select * from sup_g where rid is not null) s2 on s2.rid = d.rid
   ),
   reg_named as (
@@ -119,7 +119,7 @@ begin
     'regions', coalesce((
       select jsonb_agg(jsonb_build_object('id', g.rid, 'name', g.name, 'supply', g.supply,
                'demand_supply', case when g.hidden or g.supply = 0 then null else round(g.cu::numeric / g.supply, 2) end,
-               'no_supply', g.supply = 0) || public._crm_radar_cell(g.cu, g.cr)
+               'no_supply', g.supply = 0) || public._crm_radar_count(g.cu)
              order by g.hidden, case when g.hidden then null else g.cu end desc nulls last, g.supply desc, g.name, g.rid)
         from reg_named g where g.rid is not null), '[]'::jsonb),
     'upper', case when f.level = 'city' then null else (
@@ -128,11 +128,11 @@ begin
                'name', case f.level when 'district' then (select c.name from public.cities c where c.id = f.city_id)
                                     else (select d.name from public.districts d where d.id = f.district_id) end,
                'supply_unspecified', (select count(*) from sup_g where sup_g.rid is null))
-             || public._crm_radar_cell(u.cu, u.cr)
+             || public._crm_radar_count(u.cu)
         from up_dem u) end,
     'buckets', jsonb_build_object(
-      'location_any', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b where b.location_any),
-      'location_unknown', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b
+      'location_any', (select public._crm_radar_count(count(distinct b.customer_id)) from base b where b.location_any),
+      'location_unknown', (select public._crm_radar_count(count(distinct b.customer_id)) from base b
                             where not b.location_any and not exists (select 1 from loc where loc.criteria_id = b.criteria_id))
     ),
     'profile', jsonb_build_object(
@@ -147,17 +147,18 @@ begin
           when (select count(distinct o.customer_id) from oth o) < 5 then jsonb_build_array(jsonb_build_object('currency', null, 'insufficient', true))
           else (select jsonb_agg(jsonb_build_object('currency', o.currency, 'insufficient', false) || public._crm_radar_cell(o.cu, o.cr) order by o.currency)
                   from (select o.currency, count(distinct o.customer_id) as cu, count(*) as cr from oth o group by 1) o) end,
-        'stats', (select public._crm_radar_stats(array_agg(x.budget_max), array_agg(x.customer_id)) from bud x where x.kind = 'max' and x.currency = f.currency)
+        'stats', (select public._crm_radar_stats(array_agg(t.v), array_agg(t.c))
+                    from (select x.customer_id as c, max(x.budget_max) as v from bud x where x.kind = 'max' and x.currency = f.currency group by 1) t)
       ),
       'property_types', jsonb_build_object(
         'items', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.property_type_ids) as u (id)),
-        'any', (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s where cardinality(s.property_type_ids) = 0),
-        'unspecified', (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s where s.property_type_ids is null)
+        'any', (select public._crm_radar_count(count(distinct s.customer_id)) from s where cardinality(s.property_type_ids) = 0),
+        'unspecified', (select public._crm_radar_count(count(distinct s.customer_id)) from s where s.property_type_ids is null)
       ),
       'rooms', case when f.category is not null and f.category <> 'konut' then null else jsonb_build_object(
         'items', (select public._crm_radar_items('rooms', array_agg(u.n::integer), array_agg(k.customer_id)) from konut k, unnest(k.room_counts) as u (n)),
-        'any', (select public._crm_radar_cell(count(distinct k.customer_id), count(*)) from konut k where cardinality(k.room_counts) = 0),
-        'unspecified', (select public._crm_radar_cell(count(distinct k.customer_id), count(*)) from konut k where k.room_counts is null)
+        'any', (select public._crm_radar_count(count(distinct k.customer_id)) from konut k where cardinality(k.room_counts) = 0),
+        'unspecified', (select public._crm_radar_count(count(distinct k.customer_id)) from konut k where k.room_counts is null)
       ) end,
       'features', jsonb_build_object(
         'required', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.required_feature_ids) as u (id)),
@@ -176,6 +177,7 @@ begin
   r := jsonb_set(r, '{profile,budget}', public._crm_radar_partition(r #> '{profile,budget}'));
   r := jsonb_set(r, '{profile,m2}', public._crm_radar_partition(r #> '{profile,m2}'));
   r := jsonb_set(r, '{profile,sources}', public._crm_radar_partition(r #> '{profile,sources}'));
+  r := jsonb_set(r, '{buckets}', public._crm_radar_partition(r -> 'buckets'));
   return r;
 end;
 $$;

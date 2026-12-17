@@ -164,6 +164,10 @@ const cell = (customers, criteria = customers) => ({ customers, criteria, suppre
 const HIDDEN = { customers: null, criteria: null, suppressed: true };
 const strip = (c) => ({ customers: c.customers, criteria: c.criteria, suppressed: c.suppressed });
 const region = (d, id) => d.regions.find((r) => r.id === id);
+// Bölüntü dışı hücreler (bölge, üst bölge, konum kovaları, tür / oda / özellik): yalnız müşteri sayısı (inceleme N1)
+const cnt = (customers) => ({ customers, suppressed: false });
+const HID = { customers: null, suppressed: true };
+const stripC = (c) => ({ customers: c.customers, suppressed: c.suppressed });
 
 before(async () => {
   if (skip) return;
@@ -256,10 +260,10 @@ describe('TD Talep Radar doğruluğu', () => {
     assert.ok(d.meta.today && d.meta.as_of && d.meta.data_since);
     // Ankara: K01–K15 (K09 bir müşteri) + K23 = 16 müşteri; kriter 6 + 2 + 2 + 1 + 5 + 1 = 17. Arz P1, P2 → oran 16 / 2 = 8
     assert.equal(d.regions.length, 1);
-    assert.deepEqual(d.regions[0], { id: tax.city, name: tax.cityName, ...cell(16, 17), supply: 2, demand_supply: 8, no_supply: false });
+    assert.deepEqual(d.regions[0], { id: tax.city, name: tax.cityName, ...cnt(16), supply: 2, demand_supply: 8, no_supply: false });
     assert.equal(d.upper, null, 'il görünümünde üst bölge yok');
     // K16 fark etmez, K17 belirtilmemiş → tek müşteri: bastırılır
-    assert.deepEqual(d.buckets, { location_any: HIDDEN, location_unknown: HIDDEN });
+    assert.deepEqual(d.buckets, { location_any: HID, location_unknown: HID });
   });
 
   test('TD-03 ilçe görünümü ve TD-08 arz', async (t) => {
@@ -267,15 +271,15 @@ describe('TD Talep Radar doğruluğu', () => {
     const d = ok(await radar(O.u.owner.client, O.id, { city_id: tax.city }));
     assert.equal(d.meta.level, 'district');
     // D1: K01–K06, K07, K08 (N1), K09 (a: D1, b: N2), K23 → 10 müşteri / 11 kriter. Arz P1, P2 (P3 kiralık, P4 taslak, P5 silinmiş) → 10 / 2 = 5
-    assert.deepEqual(region(d, tax.d1), { id: tax.d1, name: region(d, tax.d1).name, ...cell(10, 11), supply: 2, demand_supply: 5, no_supply: false });
+    assert.deepEqual(region(d, tax.d1), { id: tax.d1, name: region(d, tax.d1).name, ...cnt(10), supply: 2, demand_supply: 5, no_supply: false });
     // D2: K11–K15 → 5 / 5; satılık arz yok → "Portföyde ilan yok", oran yok
-    assert.deepEqual(strip(region(d, tax.d2)), cell(5, 5));
+    assert.deepEqual(stripC(region(d, tax.d2)), cnt(5));
     assert.equal(region(d, tax.d2).supply, 0);
     assert.equal(region(d, tax.d2).no_supply, true);
     assert.equal(region(d, tax.d2).demand_supply, null);
     assert.equal(d.regions.length, 2);
     // İl geneli: K10 → 1 müşteri, bastırılır; üst bölge alt bölgelere dağıtılmaz
-    assert.deepEqual(d.upper, { level: 'city', id: tax.city, name: tax.cityName, supply_unspecified: 0, ...HIDDEN });
+    assert.deepEqual(d.upper, { level: 'city', id: tax.city, name: tax.cityName, supply_unspecified: 0, ...HID });
     // Sıra: bastırılmamış önce, müşteri sayısına göre
     assert.deepEqual(
       d.regions.map((r) => r.id),
@@ -283,7 +287,7 @@ describe('TD Talep Radar doğruluğu', () => {
     );
     // Kiralık görünüm: K22 D1 (1 müşteri → bastırılır), P3 D2 arz 1
     const rent = ok(await radar(O.u.owner.client, O.id, { listing_type: 'rent', city_id: tax.city }));
-    assert.deepEqual(strip(region(rent, tax.d1)), HIDDEN);
+    assert.deepEqual(stripC(region(rent, tax.d1)), HID);
     assert.equal(region(rent, tax.d1).demand_supply, null, 'pay bastırılmış → oran yok');
     assert.deepEqual([region(rent, tax.d2).supply, region(rent, tax.d2).customers], [1, 0]);
     assert.equal(region(rent, tax.d2).demand_supply, 0);
@@ -294,12 +298,13 @@ describe('TD Talep Radar doğruluğu', () => {
     const d = ok(await radar(O.u.owner.client, O.id, { city_id: tax.city, district_id: tax.d1 }));
     assert.equal(d.meta.level, 'neighborhood');
     // N1: K07, K08 → bastırılır (arz P1) · N2: K09b → bastırılır (arz P2)
-    assert.deepEqual(strip(region(d, tax.nb1)), HIDDEN);
-    assert.deepEqual(strip(region(d, tax.nb2)), HIDDEN);
+    assert.deepEqual(stripC(region(d, tax.nb1)), HID);
+    assert.deepEqual(stripC(region(d, tax.nb2)), HID);
     assert.deepEqual([region(d, tax.nb1).supply, region(d, tax.nb2).supply], [1, 1]);
     assert.deepEqual([region(d, tax.nb1).demand_supply, region(d, tax.nb2).demand_supply], [null, null]);
     // İlçe geneli (mahallesi boş): K01–K06, K09a, K23 → 8 müşteri / 8 kriter
-    assert.deepEqual(strip(d.upper), cell(8, 8));
+    assert.deepEqual(stripC(d.upper), cnt(8));
+    assert.equal('criteria' in d.upper, false);
     assert.deepEqual([d.upper.level, d.upper.id, d.upper.supply_unspecified], ['district', tax.d1, 0]);
     // İlçe süzgeci il olmadan da verilebilir (il ilçeden çözülür)
     const alone = ok(await radar(O.u.owner.client, O.id, { district_id: tax.d1 }));
@@ -354,12 +359,12 @@ describe('TD Talep Radar doğruluğu', () => {
         [3, 8],
       ],
     );
-    assert.deepEqual(strip(p.rooms.items[1]), cell(8, 8));
-    assert.deepEqual([strip(p.rooms.unspecified), strip(p.rooms.any)], [HIDDEN, cell(0)]);
+    assert.deepEqual(p.rooms.items[1], { rooms: 3, ...cnt(8) });
+    assert.deepEqual([p.rooms.unspecified, p.rooms.any], [HID, cnt(0)]);
     // Tür {daire}: K01–K06 = 6; diğerleri belirtilmemiş: K07 K08 K09 K23 = 4 müşteri → bastırılır
-    assert.deepEqual(p.property_types.items, [{ id: 1, ...cell(6) }]);
-    assert.deepEqual(strip(p.property_types.unspecified), HIDDEN);
-    assert.deepEqual(p.features, { required: [{ id: 1, ...cell(6) }], preferred: [] });
+    assert.deepEqual(p.property_types.items, [{ id: 1, ...cnt(6) }]);
+    assert.deepEqual(p.property_types.unspecified, HID);
+    assert.deepEqual(p.features, { required: [{ id: 1, ...cnt(6) }], preferred: [] });
     // m² en çok 120: K01–K06 → [100,150) = 6; diğerleri belirtilmemiş 4 → bastırılır
     // m² bölüntüsünde tek bastırılmış hücre (belirtilmemiş 4) → [100,150) 6 da ikincil olarak bastırılır (11 − 6 = 5 çıkarılamasın)
     assert.deepEqual(strip(p.m2.bands.find((x) => x.min === 100)), HIDDEN);
@@ -380,8 +385,8 @@ describe('TD Talep Radar doğruluğu', () => {
       // a: K01–K03 (D1), K11 (D2)
       const own = ok(await radar(O.u.a.client, O.id, { city_id: tax.city }));
       assert.deepEqual(strip(own.totals), HIDDEN, 'üst kart 4 → bastırılır (TR-11)');
-      assert.deepEqual(strip(region(own, tax.d1)), HIDDEN);
-      assert.deepEqual(strip(region(own, tax.d2)), HIDDEN);
+      assert.deepEqual(stripC(region(own, tax.d1)), HID);
+      assert.deepEqual(stripC(region(own, tax.d2)), HID);
       // b (own): K04–K10, K12–K15 = 11 (K18 beklemede ayrı)
       const ownB = ok(await radar(O.u.b.client, O.id));
       assert.deepEqual([ownB.totals.customers, ownB.totals.on_hold], [11, HIDDEN]);
@@ -405,8 +410,8 @@ describe('TD Talep Radar doğruluğu', () => {
     const city = ok(await radar(O.u.owner.client, O.id, { city_id: tax.city }));
     const dist = ok(await radar(O.u.owner.client, O.id, { city_id: tax.city, district_id: tax.d1 }));
     // Seçili coğrafyanın üst kartı = bir üst görünümdeki satırı
-    assert.deepEqual([city.totals.customers, city.totals.criteria], [country.regions[0].customers, country.regions[0].criteria]);
-    assert.deepEqual([dist.totals.customers, dist.totals.criteria], [region(city, tax.d1).customers, region(city, tax.d1).criteria]);
+    assert.equal(city.totals.customers, country.regions[0].customers);
+    assert.equal(dist.totals.customers, region(city, tax.d1).customers);
     // Ofis geneli = Ankara 16 + fark etmez 1 + belirtilmemiş 1 (ayrık kümeler)
     assert.equal(country.totals.customers, 16 + 1 + 1);
     // Beklemede kartı coğrafyaya göre (K18 D1)
@@ -531,7 +536,12 @@ describe('TD eğilim (crm_radar_trend)', () => {
     if (skip) return t.skip(skip);
     const d = ok(await trend(x.u.owner.client, x.id));
     assert.equal(d.meta.granularity, 'month', '101 gün → aylık');
-    assert.equal(d.meta.window.end.slice(0, 19), '2026-12-10T09:00:00', 'pencere sonu as_of');
+    // Pencere kova sınırlarına genişler (01.09–31.12); as_of İstanbul gününün başına yuvarlanır (10.12 00:00 = 09.12 21:00Z)
+    assert.deepEqual(
+      [d.meta.window.from, d.meta.window.to, d.meta.window.requested_to, d.meta.as_of_day],
+      ['2026-09-01', '2026-12-31', '2026-12-10', '2026-12-10'],
+    );
+    assert.equal(d.meta.window.end.slice(0, 19), '2026-12-09T21:00:00', 'pencere sonu as_of günü başı');
     // Yeni: Eylül 0 · Ekim GL 5 · Kasım GN 5 (30.11 23:30) · Aralık GD 5 (01.12 00:30 İstanbul)
     assert.deepEqual(
       d.series.map((s) => [s.start, s.end, s.new.suppressed ? 'gizli' : s.new.customers]),
@@ -539,7 +549,7 @@ describe('TD eğilim (crm_radar_trend)', () => {
         ['2026-09-01', '2026-09-30', 0],
         ['2026-10-01', '2026-10-31', 5],
         ['2026-11-01', '2026-11-30', 5],
-        ['2026-12-01', '2026-12-10', 5],
+        ['2026-12-01', '2026-12-31', 5],
       ],
     );
     assert.deepEqual(d.totals.new, cell(15), 'GX1 (silinmiş müşteri) sayılmaz');
@@ -554,19 +564,18 @@ describe('TD eğilim (crm_radar_trend)', () => {
       d2.series.map((s) => s.new.customers),
       [0, 0, 5, 5],
     );
-    // Haftalık (≤ 90 gün): 23.11–06.12 → iki hafta (Pazartesi başlangıç). 30.11 haftası GN + GD = 10
-    const w = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-23', to: '2026-12-06' }));
+    // Haftalık (≤ 90 gün): 09.11–06.12 → dört hafta (Pazartesi başlangıç). 30.11 haftası GN + GD = 10
+    const w = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-09', to: '2026-12-06' }));
     assert.equal(w.meta.granularity, 'week');
     assert.deepEqual(
       w.series.map((s) => [s.start, s.end, s.new.customers]),
       [
+        ['2026-11-09', '2026-11-15', 0],
+        ['2026-11-16', '2026-11-22', 0],
         ['2026-11-23', '2026-11-29', 0],
         ['2026-11-30', '2026-12-06', 10],
       ],
     );
-    // Tek gün penceresi: 30.11 → yalnız GN (İstanbul günü)
-    const day = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-30', to: '2026-11-30' }));
-    assert.deepEqual([day.totals.new, day.series.length, day.series[0].start, day.series[0].end], [cell(5), 1, '2026-11-30', '2026-11-30']);
   });
 
   test('TD-13 karşılanan / iptal', async (t) => {
@@ -583,13 +592,45 @@ describe('TD eğilim (crm_radar_trend)', () => {
     assert.deepEqual(later.series.find((s) => s.start === '2026-12-01').fulfilled, HIDDEN);
     // İkincil bastırma: seride tek bastırılmış hücre (Aralık 1) → en küçük görünür (Kasım 5) de bastırılır (6 − 5 = 1 çıkarılamasın)
     assert.deepEqual(later.series.find((s) => s.start === '2026-11-01').fulfilled, HIDDEN);
-    // Tek gün penceresi (10.12): yalnız LATE1 → dönem toplamı da bastırılır (TR-11)
-    const lateDay = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-10', to: '2026-12-10', asOf: new Date().toISOString() }));
-    assert.deepEqual(lateDay.totals.fulfilled, HIDDEN);
-    // 05.11–19.11 penceresi: R1'in son olayı (05.11 karşılandı) pencerede → sayılır (tekrar üretilebilir geçmiş)
-    const mid = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-05', to: '2026-11-19' }));
+    // Aralık penceresi: yalnız LATE1 karşılandı → dönem toplamı da bastırılır (TR-11)
+    const dec = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-01', to: '2026-12-31', asOf: new Date().toISOString() }));
+    assert.deepEqual(dec.totals.fulfilled, HIDDEN);
+    // 19.10–15.11 (dört hafta): R1'in pencere içindeki son olayı (05.11 karşılandı) → sayılır (tekrar üretilebilir geçmiş)
+    const mid = ok(await trend(x.u.owner.client, x.id, { from: '2026-10-19', to: '2026-11-15' }));
     assert.deepEqual(mid.totals.fulfilled, cell(6), 'GF 5 + R1');
     assert.deepEqual(mid.totals.cancelled, cell(5), 'AN1 anonimleştirme iptali sayılmaz');
+  });
+
+  test('TD-16 fark alma koruması: kova sınırı, en az 28 gün, as_of gün başı (inceleme N2)', async (t) => {
+    if (skip) return t.skip(skip);
+    const c = x.u.owner.client;
+    // Tek gün ve haftalık kısa pencereler reddedilir (genişletilmiş pencere < 28 gün)
+    for (const [from, to] of [
+      ['2026-11-30', '2026-11-30'],
+      ['2026-11-23', '2026-12-06'],
+      ['2026-11-04', '2026-11-22'],
+    ]) {
+      assert.match(errText(await trend(c, x.id, { from, to })), /invalid_range/, `${from}…${to}`);
+    }
+    // 27 gün (03.11 Salı – 29.11 Pazar) → 02.11 Pazartesi'ye genişler: 28 gün, kabul
+    const a = ok(await trend(c, x.id, { from: '2026-11-03', to: '2026-11-29' }));
+    assert.deepEqual([a.meta.window.from, a.meta.window.to, a.meta.window.requested_from], ['2026-11-02', '2026-11-29', '2026-11-03']);
+    // Bir gün farklı iki pencere aynı genişletilmiş pencereye düşer → toplamlar ve seri BİREBİR aynı (gün farkı alınamaz)
+    const b = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-11-29' }));
+    const b2 = ok(await trend(c, x.id, { from: '2026-11-02', to: '2026-11-28' }));
+    assert.deepEqual([b.totals, b.series], [a.totals, a.series]);
+    assert.deepEqual([b2.totals, b2.series], [a.totals, a.series]);
+    // Aylık: 05.09–09.12 ile 01.09–10.12 aynı (01.09–31.12)
+    const m1 = ok(await trend(c, x.id, { from: '2026-09-05', to: '2026-12-09' }));
+    const m2 = ok(await trend(c, x.id));
+    assert.deepEqual([m1.meta.window.from, m1.meta.window.to, m1.totals, m1.series], [m2.meta.window.from, m2.meta.window.to, m2.totals, m2.series]);
+    // as_of aynı gün içinde: 10.12 01:00 ve 23:30 (LATE1 15:00'te karşılandı) → aynı sonuç; o günün olayları sayılmaz
+    const early = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-10T01:00:00+03:00' }));
+    const late = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-10T23:30:00+03:00' }));
+    assert.deepEqual([late.totals, late.series, late.meta.window], [early.totals, early.series, early.meta.window]);
+    assert.deepEqual(late.totals.fulfilled, cell(0), 'LATE1 (10.12) as_of günü: sayılmaz');
+    const next = ok(await trend(c, x.id, { from: '2026-11-30', to: '2026-12-27', asOf: '2026-12-11T00:30:00+03:00' }));
+    assert.deepEqual(next.totals.fulfilled, HIDDEN, 'ertesi gün: LATE1 sayılır (1 → bastırılır)');
   });
 });
 
@@ -704,6 +745,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
         '_crm_radar_active',
         '_crm_radar_bands',
         '_crm_radar_cell',
+        '_crm_radar_count',
         '_crm_radar_filters',
         '_crm_radar_gate',
         '_crm_radar_items',
@@ -717,9 +759,15 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     for (const [name, definer, config, volatility, anonExec, authExec, publicExec] of rows) {
       assert.equal(definer, 'false', `${name}: SECURITY INVOKER`);
       assert.equal(config, 'search_path=""', `${name}: boş search_path`);
-      const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition'].includes(
-        name,
-      );
+      const pure = [
+        '_crm_radar_cell',
+        '_crm_radar_count',
+        '_crm_radar_bands',
+        '_crm_radar_items',
+        '_crm_radar_stats',
+        '_crm_radar_secondary',
+        '_crm_radar_partition',
+      ].includes(name);
       assert.equal(volatility, pure ? 'i' : 's', `${name}: ${pure ? 'immutable' : 'stable'}`);
       assert.equal(anonExec, 'false', `${name}: anon çalıştıramaz`);
       assert.equal(publicExec, 'false', `${name}: PUBLIC yetkisi yok`);
@@ -773,7 +821,23 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     // Üst düzey anahtarlar sabit
     assert.deepEqual(Object.keys(outputs[0]).sort(), ['buckets', 'meta', 'profile', 'regions', 'totals', 'upper']);
     assert.deepEqual(Object.keys(outputs[4]).sort(), ['meta', 'series', 'totals']);
-    assert.deepEqual(Object.keys(outputs[0].regions[0]).sort(), ['criteria', 'customers', 'demand_supply', 'id', 'name', 'no_supply', 'supply', 'suppressed']);
+    assert.deepEqual(Object.keys(outputs[0].regions[0]).sort(), ['customers', 'demand_supply', 'id', 'name', 'no_supply', 'supply', 'suppressed']);
+    // Bölüntü dışı hücrelerde kriter sayısı yok (N1): kriter kartından çıkarılarak bastırılmış hücre bulunamaz
+    for (const o of outputs.slice(0, 4)) {
+      const nonPartition = [
+        ...o.regions,
+        ...(o.upper ? [o.upper] : []),
+        o.buckets.location_any,
+        o.buckets.location_unknown,
+        ...o.profile.property_types.items,
+        o.profile.property_types.any,
+        o.profile.property_types.unspecified,
+        ...(o.profile.rooms ? [...o.profile.rooms.items, o.profile.rooms.any, o.profile.rooms.unspecified] : []),
+        ...o.profile.features.required,
+        ...o.profile.features.preferred,
+      ];
+      for (const c of nonPartition) assert.equal('criteria' in c, false, JSON.stringify(c));
+    }
   });
 
   test('TR-10 invalid_filter ve invalid_range', async (t) => {
@@ -803,7 +867,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     if (skip) return t.skip(skip);
     const c = O.u.owner.client;
     // Kiralık ilçe görünümünde D1 (K22, 1 müşteri) bastırılmış
-    assert.deepEqual(strip(region(ok(await radar(c, O.id, { listing_type: 'rent', city_id: tax.city })), tax.d1)), HIDDEN);
+    assert.deepEqual(stripC(region(ok(await radar(c, O.id, { listing_type: 'rent', city_id: tax.city })), tax.d1)), HID);
     // Aynı hücre ilçe süzgeciyle istenince üst kart da bastırılır (önceden 1 / 1 okunabiliyordu)
     for (const f of [{ listing_type: 'rent', district_id: tax.d1 }, { listing_type: 'rent', city_id: tax.city }, { listing_type: 'rent' }]) {
       const d = ok(await radar(c, O.id, f));
@@ -811,7 +875,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     }
     // N1 hücresi (2 müşteri) mahalle görünümünde bastırılmış; üst kartı ise ilçe geneliyle birlikte 10 → görünür ama N1'i vermez
     const nb = ok(await radar(c, O.id, { district_id: tax.d1 }));
-    assert.deepEqual(strip(region(nb, tax.nb1)), HIDDEN);
+    assert.deepEqual(stripC(region(nb, tax.nb1)), HID);
     assert.deepEqual(strip(nb.totals), cell(10, 11));
   });
 
@@ -820,12 +884,17 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     const x = await makeOrg('stats', { owner: 'owner' });
     await psqlSql(`begin; set local session_replication_role = replica;
       ${custSql(x.id, 'S1')}
-      ${[1, 2, 3, 4, 5].map((i) => critSql(x.id, `S1c${i}`, CU.S1, { locs: [{ city: tax.city, d: tax.d1 }], bmax: i * 1000000 })).join('\n')}
+      ${[1, 2, 3, 4, 5].map((i) => critSql(x.id, `S1c${i}`, CU.S1, { locs: [{ city: tax.city, d: tax.d1 }], bmax: 9000000 })).join('\n')}
+      ${[2, 3, 4, 5].map((i) => custSql(x.id, `S${i}`)).join('\n')}
+      ${[2, 3, 4, 5].map((i) => critSql(x.id, `S${i}c`, CU[`S${i}`], { locs: [{ city: tax.city, d: tax.d2 }], bmax: (i - 1) * 1000000 })).join('\n')}
       commit;`);
     // Tek müşterinin 5 kriteri: medyan ve %90 YOK; üst kart da bastırılır
     const d = ok(await radar(x.u.owner.client, x.id, { district_id: tax.d1 }));
     assert.deepEqual(d.profile.budget.stats, { median: null, p90: null });
     assert.deepEqual(strip(d.totals), HIDDEN);
+    // Müşteri başına tek değer: S1 (5 kriter, 9M) tek değer; S2–S5 1–4M → [1, 2, 3, 4, 9] → medyan 3M
+    // (kriter düzeyinde 1, 2, 3, 4, 9, 9, 9, 9, 9 → 9M olurdu: tek müşteri dağılımı domine ederdi)
+    assert.deepEqual(ok(await radar(x.u.owner.client, x.id, { city_id: tax.city })).profile.budget.stats, { median: 3000000, p90: null });
     const st = async (vals, custs) => ok(await x.u.owner.client.rpc('_crm_radar_stats', { p_vals: vals, p_customers: custs }));
     const ids = Array.from({ length: 10 }, () => randomUUID());
     assert.deepEqual(await st([1, 2, 3, 4, 5], ids.slice(0, 5)), { median: 3, p90: null }, '5 müşteri: medyan var, %90 yok');
@@ -848,6 +917,9 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     // "insufficient" (diğer para birimleri) satırı bastırılmış sayılır
     assert.deepEqual(await sec([{ currency: null, insufficient: true }, cell(8)]), [{ currency: null, insufficient: true }, HIDDEN]);
     assert.deepEqual(await sec([]), []);
+    // Yalnız müşteri sayılı hücreye kriter anahtarı eklenmez (konum kovası çifti)
+    assert.deepEqual(await sec([HID, cnt(7)]), [HID, HID]);
+    assert.deepEqual(await sec([HID, cnt(0)]), [HID, cnt(0)]);
     // Nesne bölüntüsü: hücre anahtarları + hücre dizileri tek bölüntü; currency / stats dokunulmaz
     const part = ok(
       await c.rpc('_crm_radar_partition', {
@@ -855,6 +927,21 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
       }),
     );
     assert.deepEqual(part, { currency: 'TRY', any: HIDDEN, unspecified: cell(0), bands: [HIDDEN, cell(8)], stats: { median: 1, p90: null } });
+  });
+
+  test('TR-15 konum kovaları çift: biri bastırılmışsa diğeri de (inceleme N1)', async (t) => {
+    if (skip) return t.skip(skip);
+    const x = await makeOrg('pair', { owner: 'owner' });
+    const keys = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+    await psqlSql(`begin; set local session_replication_role = replica;
+      ${keys.map((k) => custSql(x.id, `Q${k}`)).join('\n')}
+      ${keys.map((k, i) => critSql(x.id, `Q${k}c`, CU[`Q${k}`], i === 0 ? { locAny: true } : {})).join('\n')}
+      commit;`);
+    const d = ok(await radar(x.u.owner.client, x.id));
+    // 1 fark etmez (bastırılır) + 6 belirtilmemiş (görünür olurdu) → çift olarak ikisi de bastırılır; üst kart 7 görünür
+    assert.deepEqual(d.buckets, { location_any: HID, location_unknown: HID });
+    assert.deepEqual(strip(d.totals), cell(7));
+    assert.deepEqual(d.regions, []);
   });
 
   test('TR-14 eğilim indeksi', async (t) => {

@@ -7,6 +7,8 @@
 /** k-anonimlik eşiği: her sayı hücresinde (üst kartlar dahil) tekil müşteri 1–4 ise sayı gösterilmez; gerçek bölüntülerde
  *  ikincil bastırma da uygulanır (tek bastırılmış hücre toplamdan çıkarılamasın) */
 export const RADAR_K = 5;
+/** Eğilim penceresi kova sınırlarına genişletildikten sonra en az bu kadar gün olmalı (fark alma koruması) */
+export const RADAR_TREND_MIN_DAYS = 28;
 export const RADAR_SUPPRESSED_TEXT = `<${RADAR_K} · yetersiz veri`;
 export const RADAR_NO_SUPPLY_TEXT = 'Portföyde ilan yok';
 export const RADAR_OTHER_CURRENCIES_TEXT = 'Diğer para birimleri: yetersiz veri';
@@ -32,11 +34,16 @@ export interface RadarCell {
   criteria: number | null;
   suppressed: boolean;
 }
+/** Bölüntü dışı hücre (bölge, üst bölge, konum kovaları, tür / oda / özellik): yalnız tekil müşteri sayısı, kriter sayısı YOK */
+export interface RadarCount {
+  customers: number | null;
+  suppressed: boolean;
+}
 export interface RadarBand extends RadarCell {
   min: number;
   max: number | null;
 }
-export interface RadarRegion extends RadarCell {
+export interface RadarRegion extends RadarCount {
   id: number;
   name: string | null;
   supply: number;
@@ -64,8 +71,9 @@ export interface RadarSnapshot {
   totals: RadarCell & { on_hold: RadarCell };
   regions: RadarRegion[];
   /** Üst bölge geneli (ilçesi / mahallesi boş kriterler); il görünümünde NULL */
-  upper: (RadarCell & { level: 'city' | 'district'; id: number; name: string | null; supply_unspecified: number }) | null;
-  buckets: { location_any: RadarCell; location_unknown: RadarCell };
+  upper: (RadarCount & { level: 'city' | 'district'; id: number; name: string | null; supply_unspecified: number }) | null;
+  /** Çift: biri bastırılmışsa diğeri de bastırılır */
+  buckets: { location_any: RadarCount; location_unknown: RadarCount };
   profile: {
     budget: {
       currency: RadarCurrency;
@@ -77,9 +85,9 @@ export interface RadarSnapshot {
       other_currencies: ({ currency: null; insufficient: true } | (RadarCell & { currency: RadarCurrency; insufficient: false }))[];
       stats: RadarStat;
     };
-    property_types: { items: (RadarCell & { id: number })[]; any: RadarCell; unspecified: RadarCell };
-    rooms: { items: (RadarCell & { rooms: number })[]; any: RadarCell; unspecified: RadarCell } | null;
-    features: { required: (RadarCell & { id: number })[]; preferred: (RadarCell & { id: number })[] };
+    property_types: { items: (RadarCount & { id: number })[]; any: RadarCount; unspecified: RadarCount };
+    rooms: { items: (RadarCount & { rooms: number })[]; any: RadarCount; unspecified: RadarCount } | null;
+    features: { required: (RadarCount & { id: number })[]; preferred: (RadarCount & { id: number })[] };
     m2: { bands: RadarBand[]; min_only: RadarCell; any: RadarCell; unspecified: RadarCell };
     sources: Record<'panel' | 'web' | 'lead', RadarCell>;
   };
@@ -88,7 +96,10 @@ export interface RadarSnapshot {
 export interface RadarTrend {
   meta: {
     as_of: string;
-    window: { from: string; to: string; start: string; end: string };
+    /** as_of İstanbul gününün başına yuvarlanır (o günün olayları sayılmaz) */
+    as_of_day: string;
+    /** from / to kova sınırlarına genişletilmiş pencere (en az 28 gün); requested_* istenen aralık */
+    window: { from: string; to: string; requested_from: string; requested_to: string; start: string; end: string };
     granularity: 'week' | 'month';
     data_since: string | null;
     scope: RadarScope;
@@ -133,7 +144,7 @@ export function bandLabel(min: number, max: number | null, unit: 'money' | 'm2' 
 }
 
 /** Hücre metni: bastırılmışsa "<5 · yetersiz veri"; değilse müşteri sayısı (0 gerçek sıfırdır) */
-export function cellText(cell: RadarCell | null | undefined): string {
+export function cellText(cell: RadarCount | null | undefined): string {
   if (!cell || cell.suppressed || cell.customers === null) return RADAR_SUPPRESSED_TEXT;
   return cell.customers.toLocaleString('tr-TR');
 }

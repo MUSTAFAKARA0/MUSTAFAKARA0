@@ -32,6 +32,7 @@ drop function if exists public._crm_radar_secondary(jsonb);
 drop function if exists public._crm_radar_stats(numeric[], uuid[]);
 drop function if exists public._crm_radar_bands(numeric[], numeric[], uuid[]);
 drop function if exists public._crm_radar_items(text, integer[], uuid[]);
+drop function if exists public._crm_radar_count(bigint);
 drop function if exists public._crm_radar_cell(bigint, bigint);
 drop function if exists public._crm_radar_gate(uuid);
 drop index if exists public.search_criteria_events_org_action_idx;
@@ -40,7 +41,7 @@ delete from public.feature_catalog where key = 'analytics.demand';
 
 do $kontrol$
 begin
-  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend'))
+  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_crm_radar_gate', '_crm_radar_cell', '_crm_radar_count', '_crm_radar_filters', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition', '_crm_radar_active', 'crm_radar', 'crm_radar_trend'))
      or to_regclass('public.search_criteria_events_org_action_idx') is not null
      or exists (select 1 from public.plan_features where feature_key = 'analytics.demand')
      or exists (select 1 from public.feature_catalog where key = 'analytics.demand') then
