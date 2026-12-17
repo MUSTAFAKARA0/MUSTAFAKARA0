@@ -29,7 +29,7 @@ export function SectionHeading({
       {action && (
         <Link
           href={action.href}
-          className="group inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold text-foreground underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full border border-primary/25 bg-primary-soft px-4 py-2 text-[15px] font-semibold text-primary-ink underline-offset-4 hover:underline sm:self-auto"
         >
           {action.label}
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" aria-hidden />

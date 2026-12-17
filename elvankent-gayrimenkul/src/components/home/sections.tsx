@@ -78,9 +78,9 @@ export function CategorySection({ tiles, o }: { tiles: CategoryTile[]; o?: Secti
                 <span className="relative flex w-full items-end justify-between gap-3">
                   <span>
                     <span className="block font-display text-[1.6rem] leading-tight text-white">{t.title}</span>
-                    <span className="numeric mt-1 block text-sm font-medium text-white/80">{t.count} ilan</span>
+                    <span className="numeric mt-2 inline-block rounded-full bg-primary px-2.5 py-0.5 text-[13px] font-semibold text-primary-fg">{t.count} ilan</span>
                   </span>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition duration-300 group-hover:rotate-45 group-hover:bg-white">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg transition duration-300 group-hover:rotate-45 motion-reduce:group-hover:rotate-0">
                     <ArrowUpRight className="size-5" aria-hidden />
                   </span>
                 </span>
