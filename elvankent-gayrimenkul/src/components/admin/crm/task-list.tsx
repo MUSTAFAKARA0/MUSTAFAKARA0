@@ -3,25 +3,41 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { AlarmClock, Building2, CalendarClock, Check, History, MoreHorizontal, Pencil, RotateCcw, UserRound, XCircle } from 'lucide-react';
+import { AlarmClock, Building2, CalendarClock, Check, Hand, History, MoreHorizontal, Pencil, RotateCcw, UserRound, XCircle } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TaskEditor, type TaskLinkPreset } from '@/components/admin/crm/task-editor';
-import { getTaskHistory, setTaskStatus } from '@/app/actions/admin-tasks';
+import { claimTask, getTaskHistory, setTaskStatus } from '@/app/actions/admin-tasks';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { TaskEventView, TaskView } from '@/modules/crm/tasks';
+import { taskActions, type TaskActor } from '@/modules/crm/task-actions';
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUS_TONES, dueState, formatDue, toTaskInput } from '@/modules/crm/tasks-schema';
 
 export interface TaskListPermissions {
+  /** Sayfa düzeyi üst sınır (ör. anonimleştirilmiş müşteri, silinmiş talep): false ise yeni görev, düzenleme ve yeniden açma yok */
   write: boolean;
+  /** Sayfa düzeyi üst sınır: false ise tamamlama ve iptal yok */
   close: boolean;
-  assignOthers: boolean;
   members: { id: string; name: string }[];
   currentUserId: string;
+  /** Görev başına karar (task-actions.ts: veritabanı kuralının aynası) */
+  actor: TaskActor;
+}
+
+/** Görev başına açık işlemler: veritabanı kuralı (taskActions) VE sayfa düzeyi üst sınır */
+function rowActions(perms: TaskListPermissions, t: TaskView) {
+  const a = taskActions(perms.actor, t);
+  return {
+    edit: a.edit && perms.write,
+    claim: a.claim && perms.write,
+    complete: a.complete && perms.close,
+    cancel: a.cancel && perms.close,
+    reopen: a.reopen && perms.write,
+  };
 }
 
 /**
@@ -101,6 +117,24 @@ export function TaskList({
     }
   }
 
+  async function claim(t: TaskView) {
+    if (pendingFor(t)) return;
+    setPending((p) => ({ ...p, [t.id]: 'claim' }));
+    try {
+      const res = await claimTask(t.id, t.version);
+      clearPending(t.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        if (res.code === 'version_conflict') start(() => router.refresh());
+        return;
+      }
+      toast.success(res.message ?? 'Görev üstlenildi.');
+    } catch {
+      clearPending(t.id);
+      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+    }
+  }
+
   if (tasks.length === 0) return <p className="py-6 text-center text-[13.5px] text-muted-foreground">{emptyText}</p>;
 
   return (
@@ -112,17 +146,20 @@ export function TaskList({
           const busy = Boolean(pendingFor(t));
           const done = (pendingFor(t) ?? t.status) === 'done';
           const closed = t.status !== 'open';
+          const can = rowActions(perms, t);
+          // Onay kutusu: açık görevi tamamlar, tamamlanmışı yeniden açar (her yön kendi kuralıyla); izin yoksa salt gösterim
+          const toggle = t.status === 'open' ? can.complete : t.status === 'done' && can.reopen;
           return (
             <li key={t.id} className={cn('flex items-start gap-3 py-3 transition-opacity', busy && 'opacity-60')} data-task={t.id}>
-              {perms.close && t.status !== 'cancelled' ? (
+              {toggle ? (
                 <button
                   type="button"
                   role="checkbox"
                   aria-checked={done}
                   aria-label={t.title}
-                  aria-disabled={busy || (done && !perms.write) || undefined}
+                  aria-disabled={busy || undefined}
                   onClick={() => {
-                    if (busy || (done && !perms.write)) return;
+                    if (busy) return;
                     void change(t, done ? 'open' : 'done');
                   }}
                   className={cn(
@@ -136,6 +173,7 @@ export function TaskList({
               ) : (
                 <span aria-hidden className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border">
                   {t.status === 'cancelled' && <XCircle className="size-4 text-muted-foreground" />}
+                  {t.status === 'done' && <Check className="size-3.5 text-success" strokeWidth={3} />}
                 </span>
               )}
               <div className="min-w-0 flex-1">
@@ -199,18 +237,23 @@ export function TaskList({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {/* Havuzdaki (atanmamış) görevi yalnız atama yetkisi olan düzenler; danışman tamamlayabilir ya da iptal edebilir */}
-                  {perms.write && t.status === 'open' && (perms.assignOthers || t.assignedTo) && (
+                  {/* Her işlem görev başına veritabanı kuralıyla (rowActions): görünen görev düzenlenebilir; sorumlusuz görev üstlenilebilir */}
+                  {can.edit && (
                     <DropdownMenuItem onSelect={() => setEditing(t)}>
                       <Pencil aria-hidden /> Düzenle
                     </DropdownMenuItem>
                   )}
-                  {perms.close && t.status === 'open' && (
+                  {can.claim && (
+                    <DropdownMenuItem onSelect={() => void claim(t)}>
+                      <Hand aria-hidden /> Üstlen
+                    </DropdownMenuItem>
+                  )}
+                  {can.cancel && (
                     <DropdownMenuItem onSelect={() => void change(t, 'cancelled')}>
                       <XCircle aria-hidden /> İptal et
                     </DropdownMenuItem>
                   )}
-                  {perms.write && t.status !== 'open' && (
+                  {can.reopen && (
                     <DropdownMenuItem onSelect={() => void change(t, 'open', t.version, false)}>
                       <RotateCcw aria-hidden /> Yeniden aç
                     </DropdownMenuItem>
@@ -241,8 +284,9 @@ export function TaskList({
               propertyLabel: editing.propertyLabel,
             } satisfies TaskLinkPreset
           }
+          task={editing}
           members={perms.members}
-          assignOthers={perms.assignOthers}
+          actor={perms.actor}
           currentUserId={perms.currentUserId}
         />
       )}

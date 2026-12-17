@@ -12,6 +12,7 @@ import { toast } from '@/components/ui/toast';
 import { rescheduleAppointment, rescheduleTask } from '@/app/actions/admin-calendar';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent } from '@/modules/crm/calendar-schema';
+import { taskActions, type TaskActor } from '@/modules/crm/task-actions';
 import { localDate, localTime } from '@/modules/crm/tasks-schema';
 
 const STATE_LABEL: Record<CalendarEvent['state'], string> = { overdue: 'Gecikti', upcoming: 'Yaklaşan', done: 'Tamamlandı', cancelled: 'İptal' };
@@ -21,6 +22,8 @@ const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul',
 export interface CalendarPerms {
   rescheduleTasks: boolean;
   rescheduleAppointments: boolean;
+  /** Görev başına karar (task-actions.ts: veritabanı kuralının aynası); yoksa görev zamanı değiştirilemez */
+  taskActor: TaskActor | null;
 }
 
 /** Görsel ayrım: randevu dolu renk + saat simgesi; görev çerçeve + liste simgesi. Durum metinle de yazılır (yalnız renge dayanmaz). */
@@ -88,7 +91,8 @@ function EventDialog({ event, perms, onClose }: { event: CalendarEvent; perms: C
   const [moving, setMoving] = useState(false);
   const canMove =
     (event.kind === 'task'
-      ? perms.rescheduleTasks && event.status === 'open'
+      ? // Zamanı değiştirmek içerik düzenlemesidir (crm_save_task): görevin sorumlusu / oluşturanı / durumu kurala girer
+        perms.rescheduleTasks && perms.taskActor !== null && taskActions(perms.taskActor, event).edit
       : perms.rescheduleAppointments && (event.status === 'requested' || event.status === 'confirmed')) &&
     event.state !== 'done' &&
     event.state !== 'cancelled';
