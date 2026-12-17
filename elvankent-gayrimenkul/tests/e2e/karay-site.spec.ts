@@ -759,24 +759,22 @@ test('KARAY-26: hareket açıkken hero ilk çizimde görünür, giriş biter, so
     .toBe('paused');
 });
 
-test('KARAY-27: "Animasyonları durdur" anahtarı tüm hareketi kapatır ve tercih saklanır', async ({ page }) => {
+test('KARAY-27: hareket seçicisi yok; "hareketi azalt" tüm hareketi kapatır, eski seçicinin sakladığı tercih etkisiz', async ({ page, browser }) => {
+  // 16.12.2026 ürün sahibi kararı: "Hareket 0-3" seçicisi kaldırıldı; seviye cihazdan ve sistem ayarından türer
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay');
-  // Hareket seviyesi seçici (0-3): alt bilgideki örnek; seviye 0 = "Animasyonları durdur"
-  const toggle = page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i });
-  await toggle.scrollIntoViewIfNeeded();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('ky:motion', 'off'));
   await page.reload();
-  await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
-  await expect(page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i })).toHaveAttribute('aria-pressed', 'true');
-  // Geri açılır: seviye 2
-  await page.getByRole('contentinfo').getByRole('button', { name: /seviyesi 2/i }).click();
+  await expect(page.getByRole('button', { name: /hareket seviyesi|animasyonları durdur/i })).toHaveCount(0);
   await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', '2');
+  await page.evaluate(() => localStorage.removeItem('ky:motion'));
+  const ctx = await browser.newContext({ ...test.info().project.use, reducedMotion: 'reduce' });
+  const rp = await ctx.newPage();
+  await rp.goto('/karay');
+  await expect(rp.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
+  await rp.waitForTimeout(400);
+  expect(await rp.evaluate(() => document.getAnimations().length)).toBe(0);
+  await ctx.close();
 });
 
 test('KARAY-28: kaydırma sırasında hiçbir metin (ya da atası) saydamlaşmaz', async ({ page }) => {
