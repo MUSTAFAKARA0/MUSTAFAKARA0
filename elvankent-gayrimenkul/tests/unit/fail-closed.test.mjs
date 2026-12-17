@@ -102,7 +102,17 @@ describe('yeni kullanıcı plan ön kontrolü', () => {
   });
 
   const src = read('src/app/actions/admin-users.ts');
-  const fn = src.slice(src.indexOf('export async function createMember('), src.indexOf('export async function resendMemberInvitation'));
+  // Dilim createMemberLegacy gövdesine bağlanır: başlangıç o bildirim, bitiş bir sonraki üst düzey function/export bildirimi.
+  const legacyStart = src.indexOf('async function createMemberLegacy(');
+  const nextDecl = src.slice(legacyStart + 1).search(/\n(?:\/\*\*[^\n]*\*\/\n)?(?:export\s+)?(?:async\s+)?function\s/);
+  const fn = legacyStart >= 0 && nextDecl >= 0 ? src.slice(legacyStart, legacyStart + 1 + nextDecl) : '';
+  test('FC-30a dilim gerçekten createMemberLegacy gövdesini kapsar (başka fonksiyona taşmaz)', () => {
+    assert.ok(legacyStart >= 0 && nextDecl > 0, 'createMemberLegacy ve sonraki bildirim bulunmalı');
+    assert.match(fn, /^async function createMemberLegacy\(/);
+    assert.ok(fn.includes('memberPlanPrecheck(') && fn.includes('service.auth.admin.createUser('));
+    assert.doesNotMatch(fn, /export async function|async function resendMemberInvitation|async function updateMemberRole/);
+    assert.ok(fn.trimEnd().endsWith('}'));
+  });
   test('FC-30 createMember ön kontrolü hesap açılmadan önce çalışır ve hatayı yutmaz', () => {
     const pre = fn.indexOf('memberPlanPrecheck(');
     assert.ok(pre > 0 && pre < fn.indexOf('service.auth.admin.createUser('));
