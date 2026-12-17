@@ -177,8 +177,9 @@ describe('TU-16 boşluk önbelleği (kullanıcıya özel, 60 sn)', () => {
     assert.equal(k, radarGapCacheKey('u1', 'o1', 'owner', { listing_type: 'sale', city_id: 6, currency: 'USD' }), 'eksik = varsayılan');
     // Ayırıcı içeren değerler birbirine karışmaz (JSON dizisi)
     assert.notEqual(radarGapCacheKey('a","b', 'c', 'owner', f), radarGapCacheKey('a', 'b","c', 'owner', f));
+    assert.notEqual(radarGapCacheKey('u1', 'o1', 'agent/own', f), radarGapCacheKey('u1', 'o1', 'agent/all', f), 'kapsam değişince');
     const src = read('src/modules/crm/radar.ts');
-    assert.match(src, /radarGapCacheKey\(ctx\.user\.id, ctx\.org\.id, ctx\.role, filters\)/);
+    assert.match(src, /radarGapCacheKey\(ctx\.user\.id, ctx\.org\.id, `\$\{ctx\.role\}\/\$\{mode\.scope\}`, filters\)/);
     assert.match(src, /\(r\) => r\.error === null/, 'yalnız başarılı sonuç saklanır');
     assert.equal(RADAR_GAP_CACHE_TTL_MS, 60_000);
     assert.ok(RADAR_GAP_CACHE_MAX > 0 && RADAR_GAP_CACHE_MAX <= 1000);
@@ -213,4 +214,13 @@ describe('TU-16 boşluk önbelleği (kullanıcıya özel, 60 sn)', () => {
     await c.get('a', async () => ({ error: null, again: ++again }), keep);
     assert.equal(again, 1, 'atılan anahtar yeniden hesaplanır');
   });
+});
+
+test('TU-17 boşluk önbelleği: match.core görünmüyorsa önbellek atlanır; anahtarda rol/kapsam', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../../src/modules/crm/radar.ts', import.meta.url), 'utf8');
+  const fn = src.slice(src.indexOf('export async function getDemandGap'));
+  assert.match(fn, /if \(!ctx\.hasFeature\('match\.core'\)\) return compute\(\);/);
+  assert.match(fn, /radarGapCacheKey\(ctx\.user\.id, ctx\.org\.id, `\$\{ctx\.role\}\/\$\{mode\.scope\}`, filters\)/);
+  assert.ok(fn.indexOf("hasFeature('match.core')") < fn.indexOf('gapCache.get'), 'paket denetimi önbellekten önce');
 });

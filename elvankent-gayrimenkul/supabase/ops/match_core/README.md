@@ -11,7 +11,7 @@
 | Ön kontrol | `01_preflight.sql` | Yalnız okur; DUR satırı olmamalı |
 | Durum kaydı | `02_save_state.sql` | Yalnız okur; çıktıyı saklayın |
 | Uygulama | `03_apply.sql` | Tek işlem (13,8 KB); gövde özeti ve yetkiler içeride denetlenir |
-| Son kontrol | `04_postflight.sql` | 1. satır TAMAM; 2–3 = 02 ile aynı |
+| Son kontrol | `04_postflight.sql` | 1. satır TAMAM; 2–3 = 02 ile aynı. Yalnız match_events uygulanmadan ÖNCE geçerlidir: match_events `_crm_match_pairs` gövdesini bilerek değiştirir, sonrasında 1. satırın HATA vermesi beklenir (o noktada match_events/04 esas alınır) |
 | Geri alma | `05_rollback.sql` | Yalnız fonksiyonları kaldırır; veri silmez. P5-3 boşluk (`crm_radar_gap`) kuruluysa **DURUR**: önce `demand_radar_gap/05_rollback.sql` |
 
 Uygulama kodu fonksiyon yokken (eski şema) eşleştirme bölümlerinde bilgi gösterir; geçiş sırası serbesttir. Testler: `tests/security/match-core.test.mjs` (MA-01…12, MS-01…06), `tests/e2e/match.spec.ts` (MU-01…06).

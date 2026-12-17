@@ -11,6 +11,7 @@ import type { OrgContext } from '@/platform/auth/session';
 
 export * from './radar-shared';
 import type { RadarFilters, RadarGap, RadarSnapshot, RadarTrend } from './radar-shared';
+import { getCrmMode } from './customers';
 import { RADAR_GAP_CACHE_MAX, RADAR_GAP_CACHE_TTL_MS, TtlPromiseCache, radarGapCacheKey } from './radar-cache';
 
 /** too_broad yalnız boşluk (crm_radar_gap): seçim Match hesabı için çok geniş — daha dar bölge ya da kendi müşterileri */
@@ -79,21 +80,22 @@ export async function getDemandTrend(
 const gapCache = new TtlPromiseCache<RadarResult<RadarGap>>(RADAR_GAP_CACHE_TTL_MS, RADAR_GAP_CACHE_MAX);
 
 export async function getDemandGap(ctx: OrgContext, filters: RadarFilters): Promise<RadarResult<RadarGap>> {
-  // Kullanıcıya özel 60 sn önbellek: iki boşluk bölümü ve yenileme aynı hesabı kullanır; başka kullanıcıya asla verilmez
-  const key = radarGapCacheKey(ctx.user.id, ctx.org.id, ctx.role, filters);
-  return gapCache.get(
-    key,
-    async () => {
-      const { data, error } = await ctx.supabase.rpc('crm_radar_gap', { p_org: ctx.org.id, p_filters: filters });
-      if (error) {
-        const kind = classifyRadarError(error.code, error.message);
-        if (kind === 'failed') console.error('[radar] crm_radar_gap', error.code);
-        return { data: null, error: kind } as const;
-      }
-      return { data: data as unknown as RadarGap, error: null } as const;
-    },
-    (r) => r.error === null,
-  );
+  const compute = async (): Promise<RadarResult<RadarGap>> => {
+    const { data, error } = await ctx.supabase.rpc('crm_radar_gap', { p_org: ctx.org.id, p_filters: filters });
+    if (error) {
+      const kind = classifyRadarError(error.code, error.message);
+      if (kind === 'failed') console.error('[radar] crm_radar_gap', error.code);
+      return { data: null, error: kind } as const;
+    }
+    return { data: data as unknown as RadarGap, error: null } as const;
+  };
+  // match.core paketi artık görünmüyorsa önbellekten SUNULMAZ: karar her seferinde veritabanı kapısına bırakılır
+  if (!ctx.hasFeature('match.core')) return compute();
+  // Kullanıcıya özel 60 sn önbellek: iki boşluk bölümü ve yenileme aynı hesabı kullanır; başka kullanıcıya asla verilmez.
+  // Anahtarda rol ve danışman görünürlük kapsamı (agent_scope) da var: kapsam değişince eski sonuç kullanılmaz.
+  const mode = await getCrmMode(ctx);
+  const key = radarGapCacheKey(ctx.user.id, ctx.org.id, `${ctx.role}/${mode.scope}`, filters);
+  return gapCache.get(key, compute, (r) => r.error === null);
 }
 
 /** Sekme görünürlüğü (P5-2): paket + izinler. Veritabanı ayrıca leads.read + analytics.read + askı denetler. */
