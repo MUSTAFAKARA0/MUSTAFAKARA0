@@ -9,6 +9,7 @@ import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/passwo
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import { ACTIVE_ORG_COOKIE } from '@/platform/auth/session';
 import { hashInvitationToken, isInvitationTokenFormat } from '@/modules/platform/invitations/token';
+import { answerMemberInvite, findMemberInvite } from '@/modules/platform/invitations/member-accept';
 
 /**
  * Davetle hesap etkinleştirme (P0.4) — yeni hesap kurulumu. Şifre sıfırlamadan AYRIDIR:
@@ -21,17 +22,28 @@ import { hashInvitationToken, isInvitationTokenFormat } from '@/modules/platform
  *  • Şifre Supabase Auth'a yazılır (kendi politikası da uygulanır); oturum Supabase Auth'un
  *    normal şifreli girişiyle açılır (çerezler @supabase/ssr ile). Yönlendirme sabittir: /admin.
  *  • Token loglanmaz ve hata mesajına girmez.
+ *
+ * Ekip daveti (G-4) aynı bağlantı biçimini ve aynı ekranı kullanır; token önce ekip daveti olarak aranır ve öyleyse
+ * işlem modules/platform/invitations/member-accept.ts içinde yürür (kabul / ret, üyelik veritabanında oluşur).
  */
 
 const INVALID = 'Bu davet artık geçerli değil. Bağlantının süresi dolmuş, daha önce kullanılmış veya iptal edilmiş olabilir. Yeni davet için platform yöneticinizle iletişime geçin.';
 const RATE_LIMITED = 'Kısa sürede çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.';
 const UNAVAILABLE = 'Hesap etkinleştirme şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.';
 
-export type InvitationPreview = { ok: true; email: string; organization: string; expiresAt: string } | { ok: false; error: string };
+export type InvitationPreview =
+  | { ok: true; kind: 'account'; email: string; organization: string; expiresAt: string }
+  /** Ekip daveti: mode "create" → şifre belirlenir; "signin" → mevcut şifreyle onaylanır */
+  | { ok: true; kind: 'member'; mode: 'create' | 'signin'; email: string; organization: string; role: string; expiresAt: string }
+  | { ok: false; error: string };
 
 export interface ActivationState {
   error?: string;
   invalid?: boolean;
+  /** Davetli daveti reddetti */
+  declined?: boolean;
+  /** Ekip daveti: hesapta iki adımlı doğrulama var, kod da girilmeli */
+  mfaRequired?: boolean;
 }
 
 export async function inspectInvitation(token: unknown): Promise<InvitationPreview> {
@@ -39,17 +51,24 @@ export async function inspectInvitation(token: unknown): Promise<InvitationPrevi
   const service = createServiceClient();
   if (!service) return { ok: false, error: UNAVAILABLE };
   const { ipHash } = await getRequestFingerprint();
+  const member = await findMemberInvite(service, hashInvitationToken(token), ipHash);
+  if (member === 'rate_limited') return { ok: false, error: RATE_LIMITED };
+  if (member === 'unavailable') return { ok: false, error: UNAVAILABLE };
+  if (member) return { ok: true, kind: 'member', mode: member.mode, email: member.email, organization: member.organization, role: member.role, expiresAt: member.expiresAt };
   const { data, error } = await service.rpc('invitation_lookup', { p_token_hash: hashInvitationToken(token), p_ip_hash: ipHash });
   const row = data?.[0];
   if (error || !row) return { ok: false, error: UNAVAILABLE };
   if (row.result === 'rate_limited') return { ok: false, error: RATE_LIMITED };
   if (row.result !== 'ok' || !row.email || !row.organization_name || !row.expires_at) return { ok: false, error: INVALID };
-  return { ok: true, email: row.email, organization: row.organization_name, expiresAt: row.expires_at };
+  return { ok: true, kind: 'account', email: row.email, organization: row.organization_name, expiresAt: row.expires_at };
 }
 
 export async function activateInvitation(_prev: ActivationState, formData: FormData): Promise<ActivationState> {
   const token = formData.get('token');
   if (!isInvitationTokenFormat(token)) return { error: INVALID, invalid: true };
+  // Ekip daveti (G-4): kabul / ret ayrı modülde yürür; değilse sahip daveti yolu aşağıda aynen sürer
+  const memberAnswer = await answerMemberInvite(token, formData);
+  if (memberAnswer) return memberAnswer;
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm') ?? '');
   const parsed = passwordSchema.safeParse(password);

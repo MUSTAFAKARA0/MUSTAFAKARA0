@@ -407,7 +407,7 @@ test.describe('Yönetim paneli (telefon)', () => {
       await dialog.getByLabel('E-posta').fill(agentEmail);
       await dialog.getByLabel('Rol').selectOption('owner');
       await dialog.getByRole('button', { name: 'Kullanıcıyı ekle' }).click();
-      const added = page.getByRole('dialog', { name: 'Kullanıcı eklendi' });
+      const added = page.getByRole('dialog', { name: 'Davet gönderildi' });
       await expect(added.getByText(/tek kullanımlık davet bağlantısı gönderildi/)).toBeVisible({ timeout: 20_000 });
       await expect(added.locator('code')).toHaveCount(0);
       await expect.poll(() => mails.filter((m) => m.to?.includes(agentEmail)).length, { timeout: 15_000 }).toBeGreaterThan(0);
