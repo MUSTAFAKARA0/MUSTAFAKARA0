@@ -21,14 +21,11 @@ export function Ledger() {
               <i aria-hidden="true" />
               Tek panel, tek marka
             </span>
-            <small>Gerçek ekran görüntüleri · örnek ofis verisi</small>
+            <small>Gerçek ekran görüntüleri, örnek ofis verisiyle</small>
           </figcaption>
         </figure>
         <div>
           <Reveal>
-            <p className="ky-eyebrow">
-              01 <b>/ neden</b>
-            </p>
             <h2 id="karay-sorun">
               Dağınık işler, <em>tek düzenli plan.</em>
             </h2>
@@ -37,7 +34,6 @@ export function Ledger() {
           <ol className="ky-rows">
             {PROBLEMS.map((problem, i) => (
               <Reveal as="li" key={problem} i={i}>
-                <span className="ky-n ky-mono">{String(i + 1).padStart(2, '0')}</span>
                 <p className="ky-pro">{problem}</p>
                 <p className="ky-sol">
                   <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">

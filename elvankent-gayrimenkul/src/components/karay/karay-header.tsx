@@ -79,7 +79,7 @@ export function KarayHeader() {
       <header className="ky-hd">
         <div className="ky-wrap ky-hd__in">
           <Link href="/karay" prefetch={false} className="ky-logo" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
-            <PlatformWordmark height={32} />
+            <PlatformWordmark tone="dark" height={32} />
           </Link>
           <nav className="ky-nav" aria-label={`${PLATFORM_BRAND.name} menüsü`}>
             <ul>
@@ -117,7 +117,7 @@ export function KarayHeader() {
       </header>
       <div ref={sheet} className="ky-sheet" id="ky-sheet" role="dialog" aria-modal="true" aria-label="Menü" hidden={!open}>
         <div className="ky-sheet__top">
-          <PlatformWordmark height={32} />
+          <PlatformWordmark tone="dark" height={32} />
           <button className="ky-sheet__close" type="button" onClick={() => close(true)}>
             Kapat
           </button>

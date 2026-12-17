@@ -57,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** KARAYS çerez politikası (metni modules/karay/legal.ts içinde 'cerez-politikasi' belgesidir) */
 const KARAY_COOKIE_POLICY_HREF = '/karay/yasal/cerez-politikasi';
 
-export const viewport: Viewport = rootViewport('#ffffff');
+export const viewport: Viewport = rootViewport('#070b17');
 
 export default async function KarayLayout({ children }: LayoutProps<'/karay'>) {
   const profile = await getKarayProfile();

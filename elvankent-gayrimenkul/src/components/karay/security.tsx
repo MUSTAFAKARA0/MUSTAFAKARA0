@@ -12,9 +12,6 @@ export function Security() {
       <div className="ky-wrap">
         <header className="ky-sh">
           <Reveal>
-            <p className="ky-eyebrow">
-              09 <b>/ güvenlik ve yalıtım</b>
-            </p>
             <h2 id="karay-guvenlik">
               Her ofis kendi çitinin içinde. <em>Komşu parsele geçiş yok.</em>
             </h2>

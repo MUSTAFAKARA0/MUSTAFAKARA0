@@ -78,7 +78,7 @@ export function HeroSkin({ skins }: { skins: readonly Skin[] }) {
       </div>
       <figcaption className="ky-win__cap">
         <span className="ky-mono" aria-live={touched ? 'polite' : 'off'}>
-          Aile {cur + 1}/{n} · {skins[cur].name}
+          {skins[cur].name} · {cur + 1}/{n}
         </span>
         <span className="ky-ctl">
           <button type="button" className="ky-ib" aria-label="Önceki aile" onClick={() => go(-1)}>

@@ -45,12 +45,13 @@ export const PROBLEMS = [
   'Arama motorlarında görünürlük için teknik ayarlar yapılmamış.',
 ] as const;
 
+/** Her çözüm aynı sıradaki soruna karşılık gelir (PROBLEMS[i] → SOLUTIONS[i]) */
 export const SOLUTIONS = [
-  'Web siteniz, ilanlarınız ve müşterileriniz tek panelde.',
   'Markanızı, temanızı ve menünüzü kendiniz yönetin; önce önizleyin, sonra yayınlayın.',
-  'Siteden gelen her talep otomatik olarak panelinize düşer.',
-  'Mobil öncelikli, hızlı ve SEO uyumlu altyapı hazır gelir.',
+  'İlanlarınız, müşterileriniz ve siteden gelen her talep tek panelde.',
   'Kendi alan adınız, kendi logonuz: sitede platformun değil, sizin markanız görünür.',
+  'Mobil öncelikli, hızlı altyapı hazır gelir; site telefonda uygulama gibi çalışır.',
+  'Sayfa başlıkları, açıklamalar, site haritası ve yapılandırılmış veri hazır gelir.',
 ] as const;
 
 export const STEPS = [

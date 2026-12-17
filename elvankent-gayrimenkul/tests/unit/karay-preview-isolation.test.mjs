@@ -28,10 +28,12 @@ describe('tema önizlemesi izolasyonu', () => {
 });
 
 describe('bölüm numaraları', () => {
-  test('page.tsx ve security.tsx eyebrow numaraları 01..12 ardışık, tekrarsız', () => {
+  // Vitrin 2 (16.12.2026): sıra olmayan bölümlerdeki "02 / ..." numaraları kaldırıldı (numara yalnızca gerçek adım dizilerinde:
+  // yayın akışı ve kurulum). Numara geri eklenirse yine ardışık ve tekrarsız olmalıdır.
+  test('bölüm numarası varsa 01..n ardışık, tekrarsız', () => {
     const src = read('src/app/karay/page.tsx') + read('src/components/karay/security.tsx') + read('src/components/karay/ledger.tsx');
     const nums = [...src.matchAll(/\b(\d\d) <b>\//g)].map((m) => Number(m[1])).sort((a, b) => a - b);
-    assert.deepEqual(nums, Array.from({ length: 12 }, (_, i) => i + 1));
+    assert.deepEqual(nums, Array.from({ length: nums.length }, (_, i) => i + 1));
   });
 });
 

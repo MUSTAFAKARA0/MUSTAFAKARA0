@@ -15,6 +15,7 @@ import { Ledger } from '@/components/karay/ledger';
 import { LevelEffects } from '@/components/karay/level-effects';
 import { LazyPlayground, LazyPublishSlider } from '@/components/karay/lazy-islands';
 import { Reveal } from '@/components/karay/reveal';
+import { ScrollScenes } from '@/components/karay/scroll-scenes';
 import { Security } from '@/components/karay/security';
 import { SetupSteps } from '@/components/karay/setup-steps';
 import { SplitWords } from '@/components/karay/split-words';
@@ -45,14 +46,6 @@ const family = (id: string) => {
   return f;
 };
 
-function Arrow() {
-  return (
-    <svg className="ky-arr" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-      <path d="M4 10h12M11 5l5 5-5 5" />
-    </svg>
-  );
-}
-
 /** Çapa gezintisinden önce content-visibility ertelemesini kapatır (karay.css §18) */
 const ANCHOR_SCRIPT = `(function(){var d=document.documentElement,f=function(){d.setAttribute('data-cv-off','')};if(location.hash)f();addEventListener('hashchange',f);document.addEventListener('click',function(e){var t=e.target,a=t&&t.closest&&t.closest('a[href*="#"]');if(a)f()},true)})()`;
 
@@ -80,14 +73,8 @@ export default async function KarayPage() {
       {/* Çapa kullanımı (açılışta #hash, tıklama, hashchange) ekran dışı bölüm ertelemesini kapatır: hedefe doğru kayılır (karay.css §18) */}
       <script dangerouslySetInnerHTML={{ __html: ANCHOR_SCRIPT }} />
 
-      {/* Hero: gün ışığı, plan ızgarası, beyaz etiket yeniden giydirme penceresi */}
+      {/* Hero: plan ızgarası, beyaz etiket yeniden giydirme penceresi */}
       <section className="ky-hero" id="top" aria-labelledby="karay-hero" data-spot>
-        <div className="ky-hero__sky" aria-hidden="true">
-          <i className="ky-beam ky-b1" data-depth="-26" />
-          <i className="ky-beam ky-b2" data-depth="18" />
-          <i className="ky-beam ky-b3" data-depth="-12" />
-          <i className="ky-sunball" data-depth="30" />
-        </div>
         <div className="ky-wrap ky-hero__grid">
           <div className="ky-hero__copy">
             <p className="ky-eyebrow ky-rise">Emlak ofisleri için yazılım altyapısı</p>
@@ -101,8 +88,8 @@ export default async function KarayPage() {
               Emlak ofisinize web sitesi, ilan yönetimi ve müşteri takibi tek panelde gelir. Önce taslakta hazırlarsınız, önizlersiniz, tek tıkla yayınlarsınız; sitede sizin logonuz ve renkleriniz görünür.
             </p>
             <div className="ky-cta ky-rise" style={riseDelay(3)}>
-              <a className="ky-btn ky-btn--pri" href="/karay#bilgi" data-magnetic>
-                Bilgi al <Arrow />
+              <a className="ky-btn ky-btn--pri" href="/karay#bilgi">
+                Bilgi al
               </a>
               <a className="ky-btn ky-btn--sec" href="/karay#akis">
                 Yayın akışını gör
@@ -119,7 +106,7 @@ export default async function KarayPage() {
               <Image src={mobileShot} alt="Örnek ofis sitesinin telefondaki hali" sizes="170px" loading="lazy" />
             </figure>
             <KarayKaro width={132} sizes="(min-width: 1080px) 132px, (min-width: 640px) 112px, 84px" loading="eager" className="ky-stage__karo" />
-            <p className="ky-stage__note ky-mono">Gerçek ekran görüntüsü · örnek ofis verisi</p>
+            <p className="ky-stage__note">Gerçek ekran görüntüsü, örnek ofis verisiyle</p>
           </div>
         </div>
       </section>
@@ -143,9 +130,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                02 <b>/ yayın akışı · {WALK_STEPS.length} adım</b>
-              </p>
               <h2 id="karay-akis">
                 Önce taslak, sonra önizleme. <em>Canlı site hiç bozulmaz.</em>
               </h2>
@@ -159,7 +143,7 @@ export default async function KarayPage() {
             oldShot={family('klasik-guven').shot}
             newShot={family('deniz-kiyisi').shot}
           />
-          <p className="ky-fine ky-mono">Gerçek tema ekran görüntüleri · örnek ofis verisi · iki farklı tema ailesi eski/yeni tasarım yerine kullanılmıştır.</p>
+          <p className="ky-fine">Gerçek tema ekran görüntüleri, örnek ofis verisiyle. Eski ve yeni tasarım yerine iki farklı tema ailesi kullanıldı.</p>
         </div>
       </section>
 
@@ -168,9 +152,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                03 <b>/ beyaz etiket · oyun alanı</b>
-              </p>
               <h2 id="karay-oyun">
                 Siz seçin, site <em>sizin gibi görünsün.</em>
               </h2>
@@ -188,9 +169,6 @@ export default async function KarayPage() {
         <div className="ky-wrap ky-panelsec">
           <div>
             <Reveal>
-              <p className="ky-eyebrow">
-                04 <b>/ yönetim paneli</b>
-              </p>
               <h2 id="karay-panel">
                 Tüm ofis, <em>tek ekranda.</em>
               </h2>
@@ -201,7 +179,7 @@ export default async function KarayPage() {
                 ))}
               </ul>
               <a className="ky-btn ky-btn--pri" href="/karay#demo">
-                Demo talep et <Arrow />
+                Demo talep et
               </a>
             </Reveal>
           </div>
@@ -212,12 +190,12 @@ export default async function KarayPage() {
                 <i />
                 <i />
               </span>
-              <span className="ky-url ky-mono">panel · dashboard</span>
+              <span className="ky-url ky-mono">panel/dashboard</span>
             </div>
             <div className="ky-shot__img">
               <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli dashboard ekranı: kurulum listesi, ölçüm kartları ve grafikler`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
             </div>
-            <figcaption className="ky-mono">Gerçek ekran görüntüsü · örnek ofis verisi</figcaption>
+            <figcaption>Gerçek ekran görüntüsü, örnek ofis verisiyle</figcaption>
           </Reveal>
         </div>
       </section>
@@ -227,9 +205,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                05 <b>/ {FEATURES.length} özellik</b>
-              </p>
               <h2 id="karay-ozellikler">
                 Bir ofisin ihtiyacı olan her şey, <em>tek platformda.</em>
               </h2>
@@ -247,9 +222,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                06 <b>/ {GALLERY_FAMILIES.length} tasarım ailesi</b>
-              </p>
               <h2 id="karay-tasarimlar">
                 Hepsi aynı altyapı, <em>her biri başka bir ofis.</em>
               </h2>
@@ -260,7 +232,7 @@ export default async function KarayPage() {
           </header>
         </div>
         <DesignGallery />
-        <p className="ky-wrap ky-fine ky-mono">Gerçek tema ekran görüntüleri · örnek ofis verisi</p>
+        <p className="ky-wrap ky-fine">Gerçek tema ekran görüntüleri, örnek ofis verisiyle</p>
       </section>
 
       {/* Temalar: gerçek tema motoruyla çizilen önizleme */}
@@ -268,9 +240,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                07 <b>/ {THEME_LIST.length} tema · canlı önizleme</b>
-              </p>
               <h2 id="karay-temalar">
                 {THEME_LIST.length} tema, <em>her biri farklı bir karakter.</em>
               </h2>
@@ -288,9 +257,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                08 <b>/ tanıtım videosu</b>
-              </p>
               <h2 id="karay-tanitim">Platformu 1 dakikada görün</h2>
             </Reveal>
             <Reveal>
@@ -315,9 +281,6 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <header className="ky-sh">
             <Reveal>
-              <p className="ky-eyebrow">
-                10 <b>/ kurulum · {STEPS.length} adım</b>
-              </p>
               <h2 id="karay-kurulum">
                 Formdan yayına, <em>{STEPS.length} adımda.</em>
               </h2>
@@ -334,9 +297,6 @@ export default async function KarayPage() {
       <section className="ky-sec" id="sss" aria-labelledby="karay-sss">
         <div className="ky-wrap ky-faq">
           <Reveal className="ky-faq__h">
-            <p className="ky-eyebrow">
-              11 <b>/ sık sorulanlar</b>
-            </p>
             <h2 id="karay-sss">
               Akla gelenler, <em>açık cevaplarla.</em>
             </h2>
@@ -363,9 +323,6 @@ export default async function KarayPage() {
         <span id="demo" className="sr-only" aria-hidden />
         <div className="ky-wrap ky-formsec">
           <Reveal className="ky-formsec__txt">
-            <p className="ky-eyebrow">
-              12 <b>/ bilgi al</b>
-            </p>
             <h2 id="karay-iletisim">
               Ofisinizi tanıyalım, <em>siteniz hazır olsun.</em>
             </h2>
@@ -409,6 +366,7 @@ export default async function KarayPage() {
         </div>
       </section>
       <LevelEffects />
+      <ScrollScenes />
     </>
   );
 }
