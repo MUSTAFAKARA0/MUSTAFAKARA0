@@ -82,8 +82,10 @@ describe('GSAP tek giriş noktası', () => {
     }
     // Sayaç: sunucu çıktısı gerçek değerdir; ekran okuyucu son değeri okur; kesintide son değere döner
     const count = code('src/components/motion/count-up.tsx');
-    assert.match(count, /aria-label=\{final\}/);
-    assert.match(count, /\{final\}\s*<\/span>/);
+    assert.doesNotMatch(count, /aria-label/, 'rolsüz span üzerinde aria-label güvenilmez');
+    assert.match(count, /aria-hidden="true"[^>]*>\{final\}<\/span>/, 'animasyonlu metin ekran okuyucudan gizli');
+    assert.match(count, /className="sr-only">\{final\}<\/span>/, 'son değer görsel-gizli metinle verilir');
+    assert.match(count, /root\.firstChild\?\.firstChild/, 'yalnız animasyonlu metin düğümü güncellenir');
     assert.match(count, /node\.nodeValue = final;/);
     assert.match(count, /tabular-nums/);
     // Giriş: yalnız transform (y) ya da clip-path; bitince satır içi stil temizlenir
@@ -91,6 +93,17 @@ describe('GSAP tek giriş noktası', () => {
     assert.match(reveal, /clearProps: 'transform'/);
     assert.match(reveal, /clearProps: 'clipPath'/);
     assert.match(reveal, /once: true/);
+  });
+
+  test('Reveal wipe+scroll: içerik hiçbir koşulda kalıcı gizli kalmaz', () => {
+    const reveal = code('src/components/motion/reveal.tsx');
+    // Gizleme (clip-path) yalnız oynatma güvencesiyle birlikte kurulur
+    assert.match(reveal, /ScrollTrigger\.create\(/, 'wipe için öğe başına tetik');
+    assert.match(reveal, /isInViewport/, 'kurulumda zaten görünümdeyse hemen oynar');
+    assert.match(reveal, /ScrollTrigger\.addEventListener\('refresh'/, 'refresh sonrası görünüm denetimi');
+    assert.match(reveal, /end: 'bottom bottom'/, 'sayfa sonuna ulaşılınca biter');
+    assert.match(reveal, /onLeave:/, 'tetik noktası atlanırsa da oynar');
+    assert.match(reveal, /if \(played\) return/, 'bir kez oynar');
   });
 });
 

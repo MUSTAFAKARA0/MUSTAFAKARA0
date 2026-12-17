@@ -61,9 +61,39 @@ export function Reveal({
         play(targets);
         return;
       }
-      if (effect === 'rise') gsap.set(targets, { y });
-      else gsap.set(targets, { clipPath: 'inset(0 100% 0 0)' });
-      ScrollTrigger.batch(targets, { start: MOTION.scrollStart, once: true, onEnter: (batch) => play(batch as HTMLElement[]) });
+      if (effect === 'rise') {
+        gsap.set(targets, { y });
+        ScrollTrigger.batch(targets, { start: MOTION.scrollStart, once: true, onEnter: (batch) => play(batch as HTMLElement[]) });
+        return;
+      }
+      // wipe: clip-path içeriği tamamen gizler → hiçbir koşulda kalıcı gizli kalmamalı. Sayfanın en altındaki kısa öğe
+      // tetik noktasına (top 88%) hiç ulaşamayabilir; bu yüzden (1) kurulumda/refresh sonrasında zaten görünümdeyse hemen,
+      // (2) sayfa sonuna ulaşılınca (end: 'bottom bottom') ya da tetik atlanınca (onLeave) oynar. Her öğe bir kez oynar.
+      gsap.set(targets, { clipPath: 'inset(0 100% 0 0)' });
+      const triggers = targets.map((el) => {
+        let played = false;
+        const once = () => {
+          if (played) return;
+          played = true;
+          play([el]);
+        };
+        const st = ScrollTrigger.create({ trigger: el, start: MOTION.scrollStart, end: 'bottom bottom', once: true, onEnter: once, onLeave: once });
+        const check = () => {
+          if (!played && (ScrollTrigger.isInViewport(el) || st.progress >= 1)) once();
+        };
+        ScrollTrigger.addEventListener('refresh', check);
+        // Kurulumda zaten görünüm alanındaysa hemen oynat
+        check();
+        return { st, check };
+      });
+      return () => {
+        for (const { st, check } of triggers) {
+          ScrollTrigger.removeEventListener('refresh', check);
+          st.kill();
+        }
+        // Kesintide öğe gizli kalmasın
+        gsap.set(targets, { clearProps: 'clipPath' });
+      };
     },
     [effect, when, each, tone, delay, pre],
   );
