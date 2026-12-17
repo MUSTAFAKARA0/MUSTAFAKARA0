@@ -172,6 +172,10 @@ before(async () => {
     ${critSql(O.id, 'KB', CU.b, { bmax: 3200000 })}
     ${critSql(O.id, 'KU', CU.u, { bmax: 3200000 })}
     commit;`);
+  // Önceki test dosyaları (ör. match-core) bu tablolarda çok sayıda ölü satır ve eski istatistik bırakır; yerel tam turda
+  // müşteri devri tetikleyici zinciri kötü bir plana düşüp 8 sn sınırına takılıyordu (MS-12). Kurallar ve beklentiler
+  // değişmez: yalnız tablo bakımı yapılır (VACUUM işlem içinde çalışamaz; psql her komutu ayrı çalıştırır).
+  await psqlSql('vacuum (analyze) public.match_events; vacuum (analyze) public.notifications; vacuum (analyze) public.customers; vacuum (analyze) public.search_criteria;');
 });
 
 after(async () => {
