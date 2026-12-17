@@ -1,19 +1,73 @@
+import { useId } from 'react';
 import Link from '@/components/common/intent-link';
+import { Reveal } from '@/components/motion/reveal';
 import { formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-/** Grafik renkleri: panelde ofis renginden (draw ≥ 3:1, sun ≥ 3:1 zeminlere karşı); platform konsolunda eski tokenlar */
-const DRAW = 'var(--pn-draw, var(--primary))';
-const SUN = 'var(--pn-sun, var(--accent))';
+/**
+ * Grafik renkleri: tasarım sisteminin seri belirteçleri. Panelde --ks-chart-1 / -3 o ofisin ana ve vurgu renginden türer
+ * (--pn-c1 = draw, --pn-c3 = sun; grafik zeminlerine ≥ 3:1, panel-theme.test). Sabit palet yoktur.
+ */
+const DRAW = 'var(--ks-chart-1, var(--pn-draw, var(--primary)))';
+const SUN = 'var(--ks-chart-3, var(--pn-sun, var(--accent)))';
 
 export interface SeriesPoint {
   label: string;
   value: number;
 }
 
+type Pt = readonly [number, number];
+
+/**
+ * Monoton kübik eğri (Fritsch–Carlson): noktalar arasında yumuşak geçer ama hiçbir zaman veriden taşmaz
+ * (sıfırın altına inmez, tepe değeri aşmaz). Bu yüzden grafik "olmayan" bir değer göstermez.
+ */
+function smoothPath(pts: readonly Pt[]): string {
+  const n = pts.length;
+  if (n === 0) return '';
+  if (n === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(pts[i + 1][0] - pts[i][0]);
+    m.push((pts[i + 1][1] - pts[i][1]) / (dx[i] || 1));
+  }
+  const t: number[] = [m[0]];
+  for (let i = 1; i < n - 1; i++) t.push(m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2);
+  t.push(m[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const k = 3 / Math.sqrt(s);
+      t[i] = k * a * m[i];
+      t[i + 1] = k * b * m[i];
+    }
+  }
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${(pts[i][0] + h).toFixed(1)},${(pts[i][1] + h * t[i]).toFixed(1)} ${(pts[i + 1][0] - h).toFixed(1)},${(pts[i + 1][1] - h * t[i + 1]).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  }
+  return d;
+}
+
+const sum = (pts: readonly SeriesPoint[]) => pts.reduce((a, p) => a + (Number.isFinite(p.value) ? p.value : 0), 0);
+
 /**
  * Sunucuda çizilen alan grafiği (JavaScript gerektirmez). Ekran okuyucular
  * için aynı veriler gizli bir tabloda sunulur.
+ *
+ * Görünüm (16.12.2026): dönem toplamları üstte büyük sayı, yumuşak (monoton) eğri, ofis renginde solan alan,
+ * son günde işaret; fareyle/dokunarak bir güne gelince o günün değerleri ince bir kılavuz çizgiyle gösterilir
+ * (yalnız CSS). Çizim alanı sayfa açılışında bir kez soldan sağa açılır (GSAP, Reveal effect="wipe" when="mount");
+ * "hareketi azalt"ta ve JavaScript'siz sayfada grafik baştan tam görünür.
  */
 export function AreaChart({
   primary,
@@ -30,80 +84,114 @@ export function AreaChart({
   height?: number;
   caption: string;
 }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const W = 640;
   const H = height;
   // Dürüstlük: en az 2 gün gerçek (sıfırdan büyük) veri yoksa çizgi çizilmez
   const activeDays = primary.filter((p, i) => p.value > 0 || (secondary?.[i]?.value ?? 0) > 0).length;
   if (primary.length < 2 || activeDays < 2) {
     return (
-      <div role="status" className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 text-center" style={{ minHeight: height }}>
+      <div role="status" className="pn-chart-empty flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 text-center" style={{ minHeight: height }}>
         <p className="text-[14.5px] font-semibold text-foreground">Henüz yeterli veri yok</p>
         <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">Sitenizde ziyaret ve talep oluştukça grafik burada görünür.</p>
       </div>
     );
   }
-  const pad = { top: 12, right: 8, bottom: 26, left: 36 };
+  const pad = { top: 16, right: 14, bottom: 28, left: 38 };
   const max = Math.max(1, ...primary.map((p) => p.value), ...(secondary ?? []).map((p) => p.value));
-  const niceMax = max <= 5 ? 5 : Math.ceil(max / 5) * 5;
+  const step = max <= 4 ? 1 : max <= 8 ? 2 : Math.ceil(max / 4 / 5) * 5;
+  const niceMax = Math.max(step * 4, step * Math.ceil(max / step));
   const n = Math.max(primary.length - 1, 1);
-  const x = (i: number) => pad.left + (i / n) * (W - pad.left - pad.right);
+  const plotW = W - pad.left - pad.right;
+  const x = (i: number) => pad.left + (i / n) * plotW;
   const y = (v: number) => pad.top + (1 - v / niceMax) * (H - pad.top - pad.bottom);
-  const line = (pts: SeriesPoint[]) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
-  const area = (pts: SeriesPoint[]) => `${line(pts)} L${x(pts.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
-  const ticks = [0, niceMax / 2, niceMax];
+  const base = y(0);
+  const pPts = primary.map((p, i) => [x(i), y(p.value)] as const);
+  const sPts = secondary?.map((p, i) => [x(i), y(p.value)] as const);
+  const pLine = smoothPath(pPts);
+  const pArea = `${pLine} L${x(primary.length - 1).toFixed(1)},${base.toFixed(1)} L${x(0).toFixed(1)},${base.toFixed(1)} Z`;
+  const ticks = Array.from({ length: Math.round(niceMax / step) + 1 }, (_, i) => i * step).filter((_, i, a) => a.length <= 5 || i % 2 === 0 || i === a.length - 1);
   const labelEvery = Math.max(1, Math.ceil(primary.length / 6));
+  const colW = plotW / n;
+  const last = primary.length - 1;
+  const lower = (s?: string) => (s ?? '').toLocaleLowerCase('tr-TR');
 
   return (
-    <figure>
-      <div className="mb-3 flex flex-wrap gap-4 text-[12.5px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full" style={{ background: DRAW }} aria-hidden /> {primaryLabel}
-        </span>
+    <figure className="pn-chart">
+      <div className="mb-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+        <div>
+          <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+            <span className="h-[3px] w-3.5 rounded-full" style={{ background: DRAW }} aria-hidden /> {primaryLabel}
+          </p>
+          <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sum(primary))}</p>
+        </div>
         {secondary && secondaryLabel && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full" style={{ background: SUN }} aria-hidden /> {secondaryLabel}
-          </span>
+          <div>
+            <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+              <span className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: SUN }} aria-hidden /> {secondaryLabel}
+            </p>
+            <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sum(secondary))}</p>
+          </div>
         )}
+        <p className="ml-auto text-[12px] text-muted-foreground">{`${primary.length} günün toplamı`}</p>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={caption}>
+      <Reveal effect="wipe" when="mount">
+      <svg viewBox={`0 0 ${W} ${H}`} className="pn-chart__svg block h-auto w-full overflow-visible" role="img" aria-label={caption}>
         <title>{caption}</title>
         <desc>{`${primaryLabel}${secondaryLabel ? ` ve ${secondaryLabel}` : ''}: ${primary.length} günlük veri`}</desc>
         <defs>
-          <linearGradient id="chartPrimary" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={DRAW} stopOpacity="0.22" />
+          <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={DRAW} stopOpacity="0.2" />
+            <stop offset="0.7" stopColor={DRAW} stopOpacity="0.04" />
             <stop offset="1" stopColor={DRAW} stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.left} x2={W - pad.right} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeDasharray={t === 0 ? undefined : '3 4'} />
-            <text x={pad.left - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted-foreground)">
+            <line x1={pad.left} x2={W - pad.right} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeDasharray={t === 0 ? undefined : '2 5'} strokeLinecap="round" />
+            <text x={pad.left - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted-foreground)" className="numeric">
               {formatNumber(Math.round(t))}
             </text>
           </g>
         ))}
-        {primary.length > 1 && (
-          <>
-            <path d={area(primary)} fill="url(#chartPrimary)" />
-            <path d={line(primary)} fill="none" stroke={DRAW} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
-          </>
-        )}
-        {secondary && secondary.length > 1 && (
-          <path d={line(secondary)} fill="none" stroke={SUN} strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
-        )}
-        {primary.map((p, i) => (
-          <g key={p.label}>
-            <circle cx={x(i)} cy={y(p.value)} r="7" fill="transparent">
-              <title>{`${formatShortDate(p.label)}: ${p.value} ${primaryLabel.toLocaleLowerCase('tr-TR')}${secondary ? `, ${secondary[i]?.value ?? 0} ${secondaryLabel?.toLocaleLowerCase('tr-TR')}` : ''}`}</title>
-            </circle>
-            {i % labelEvery === 0 && (
-              <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
-                {formatShortDate(p.label)}
-              </text>
-            )}
-          </g>
-        ))}
+        <g>
+          <path d={pArea} fill={`url(#${uid}-fill)`} />
+          {sPts && sPts.length > 1 && (
+            <path d={smoothPath(sPts)} fill="none" stroke={SUN} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round" />
+          )}
+          <path className="pn-chart__line" d={pLine} fill="none" stroke={DRAW} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+        </g>
+        {/* Son gün: halkalı işaret */}
+        <circle className="pn-chart__end" cx={x(last)} cy={y(primary[last].value)} r="4.5" fill="var(--surface)" stroke={DRAW} strokeWidth="2.4" />
+        {primary.map((p, i) => {
+          const sv = secondary?.[i]?.value;
+          const tip = `${formatNumber(p.value)} ${lower(primaryLabel)}${sv !== undefined && secondaryLabel ? ` · ${formatNumber(sv)} ${lower(secondaryLabel)}` : ''}`;
+          const tipW = Math.max(96, tip.length * 6.4 + 20);
+          const tipX = Math.min(Math.max(x(i) - tipW / 2, pad.left), W - pad.right - tipW);
+          return (
+            <g key={p.label} className="pn-chart__pt">
+              <rect x={x(i) - colW / 2} y={pad.top} width={colW} height={base - pad.top} fill="transparent">
+                <title>{`${formatShortDate(p.label)}: ${tip}`}</title>
+              </rect>
+              <g className="pn-chart__tip" aria-hidden>
+                <line x1={x(i)} x2={x(i)} y1={pad.top} y2={base} stroke="var(--border-strong)" strokeDasharray="2 3" />
+                {sv !== undefined && sPts && <circle cx={x(i)} cy={y(sv)} r="3.5" fill="var(--surface)" stroke={SUN} strokeWidth="2" />}
+                <circle cx={x(i)} cy={y(p.value)} r="4" fill={DRAW} stroke="var(--surface)" strokeWidth="2" />
+                <rect x={tipX} y={pad.top - 14} width={tipW} height="24" rx="6" fill="var(--foreground)" />
+                <text x={tipX + tipW / 2} y={pad.top + 2} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="var(--background)" className="numeric">
+                  {tip}
+                </text>
+              </g>
+              {(i % labelEvery === 0 || i === last) && (i === last || last - i >= labelEvery) && (
+                <text x={x(i)} y={H - 6} textAnchor={i === last ? 'end' : i === 0 ? 'start' : 'middle'} fontSize="11" fill="var(--muted-foreground)">
+                  {formatShortDate(p.label)}
+                </text>
+              )}
+            </g>
+          );
+        })}
       </svg>
+      </Reveal>
       <figcaption className="sr-only">{caption}</figcaption>
       <div className="sr-only">
       <table>
@@ -129,7 +217,11 @@ export function AreaChart({
   );
 }
 
-/** Yatay çubuk listesi (kaynaklar, konumlar, en çok görüntülenenler) */
+/**
+ * Yatay çubuk listesi (kaynaklar, konumlar, en çok görüntülenenler).
+ * Görünüm (16.12.2026): ad ve değer bir satırda, altında ince bir iz ve ofis renginde dolan çubuk; değerin yanında payı (%).
+ * Okunan veri olduğu için çubuklar hareket etmez.
+ */
 export function BarList({
   items,
   emptyText = 'Bu dönemde veri yok.',
@@ -141,31 +233,35 @@ export function BarList({
 }) {
   if (items.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>;
   const max = Math.max(...items.map((i) => i.value), 1);
+  const total = items.reduce((a, i) => a + i.value, 0) || 1;
   return (
-    <ul className="space-y-2.5">
+    <ul className="pn-bars space-y-1">
       {items.map((item) => {
+        const share = Math.round((item.value / total) * 100);
         const content = (
           <>
-            <span
-              className={cn('absolute inset-y-0 left-0 rounded-lg', tone === 'primary' ? 'bg-primary-soft' : 'bg-accent-soft')}
-              style={{ width: `${Math.max(4, (item.value / max) * 100)}%` }}
-              aria-hidden
-            >
-              {/* Değer çizgisi: ofis rengi (panelde), kart dolgusunun alt kenarında */}
-              <span className="pn-bar absolute inset-x-0 bottom-0 h-[3px]" style={{ background: tone === 'primary' ? DRAW : SUN }} />
+            <span className="flex items-baseline gap-3">
+              <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{item.label}</span>
+              <span className="numeric shrink-0 text-[13px] font-semibold text-foreground">{formatNumber(item.value)}</span>
+              <span className="numeric w-9 shrink-0 text-right text-[12px] text-muted-foreground">{`%${share}`}</span>
             </span>
-            <span className="relative min-w-0 flex-1 truncate text-[13.5px] font-medium">{item.label}</span>
-            <span className="numeric relative shrink-0 text-[13px] font-semibold text-foreground/80">{formatNumber(item.value)}</span>
+            <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
+              {/* Değer çubuğu: ofis rengi (panelde) */}
+              <span
+                className={cn('pn-bar block h-full rounded-full', tone === 'primary' ? 'pn-bar--draw' : 'pn-bar--sun')}
+                style={{ width: `${Math.max(3, (item.value / max) * 100)}%`, background: tone === 'primary' ? DRAW : SUN }}
+              />
+            </span>
           </>
         );
         return (
           <li key={item.key}>
             {item.href ? (
-              <Link href={item.href} className="relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 hover:ring-1 hover:ring-border" title={item.hint}>
+              <Link href={item.href} className="pn-bars__row block rounded-lg px-2.5 py-2 transition-colors hover:bg-surface-muted" title={item.hint}>
                 {content}
               </Link>
             ) : (
-              <div className="relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2" title={item.hint}>
+              <div className="block rounded-lg px-2.5 py-2" title={item.hint}>
                 {content}
               </div>
             )}

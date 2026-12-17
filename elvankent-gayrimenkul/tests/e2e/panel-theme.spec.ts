@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * PR-3 (UI-08): ofis paneli ofisin renginde. Yan menü rengi --pn-side-bg'den gelir (KARAYS mavisi yok), panel
+ * PR-3 (UI-08): ofis paneli ofisin renginde. Yan menü (ray) rengi --pn-side-bg'den gelir (KARAYS mavisi yok), panel
  * <html data-surface="panel">, tema anahtarı (ky:admin-theme) varsayılan açık / isteğe bağlı koyu, hareket seçicisi yok.
  * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (ofis sahibi)
  */
@@ -33,7 +33,8 @@ test('PT-1: panel ofis renginde: yan menü --pn-side-bg, KARAYS mavisi yok, vars
     return { side, asideBg: aside ? getComputedStyle(aside).backgroundColor : null, blue, font: getComputedStyle(document.body).fontFamily };
   });
   expect(r.blue).toBe(0);
-  expect(r.font).toMatch(/DM ?Sans/i);
+  // APEX + SIGNATURE (2027): panel gövdesi tasarım sisteminin Inter'i (system-fonts; next/font/local adı ApexInter)
+  expect(r.font).toMatch(/ApexInter|Inter/i);
   if ((page.viewportSize()?.width ?? 0) >= 1024) expect(r.asideBg).toBe(r.side);
   await expect(page.getByText('KARAYS altyapısıyla çalışır').first()).toBeAttached();
 });

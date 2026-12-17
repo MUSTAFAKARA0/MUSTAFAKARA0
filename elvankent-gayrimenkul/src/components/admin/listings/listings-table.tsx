@@ -338,7 +338,7 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
 
       {/* Toplu işlem çubuğu */}
       {selected.size > 0 && (
-        <div role="region" aria-label="Toplu işlemler" className="bulk-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-surface-inverse p-2.5 pl-4 text-white shadow-[var(--shadow-3)] sm:inset-x-6 lg:left-[calc(17rem+1.5rem)]">
+        <div role="region" aria-label="Toplu işlemler" className="bulk-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-surface-inverse p-2.5 pl-4 text-white shadow-[var(--shadow-3)] sm:inset-x-6 lg:left-[calc(var(--pn-shell-w,17rem)+1.5rem)]">
           <span className="mr-auto text-sm font-semibold">{selected.size} ilan seçildi</span>
           {bulkActions.map((action) => {
             const Icon = { publish: Rocket, archive: Archive, feature: Star, unfeature: StarOff, delete: Trash2, restore: ArchiveRestore, purge: Trash2 }[action];

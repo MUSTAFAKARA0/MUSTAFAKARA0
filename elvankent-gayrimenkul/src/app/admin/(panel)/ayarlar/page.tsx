@@ -110,7 +110,7 @@ export default async function SettingsPage() {
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
-          <Panel id="ana-sayfa" variant="form-section" title="Ana sayfa" description="Ziyaretçinin ilk gördüğü bölüm. Metinler ve görsel taslağa kaydedilir; yayınladığınızda sitede görünür.">
+          <Panel id="ana-sayfa" variant="form-section" split title="Ana sayfa" description="Ziyaretçinin ilk gördüğü bölüm. Metinler ve görsel taslağa kaydedilir; yayınladığınızda sitede görünür.">
             <div className="space-y-6">
               {site && <SiteDraftStatus site={site} labels={pendingSectionLabels(site)} />}
               {pendingHero && <p className="text-[13px] font-semibold text-amber-900">Ana sayfa metni veya görseli taslakta: yayınlanınca sitede görünür.</p>}
@@ -139,7 +139,7 @@ export default async function SettingsPage() {
             </div>
           </Panel>
 
-          <Panel id="bildirimler" variant="form-section" title="Bildirimler" description="Yeni müşteri talebi geldiğinde ofisin haberdar olması için e-posta bildirimi.">
+          <Panel id="bildirimler" variant="form-section" split title="Bildirimler" description="Yeni müşteri talebi geldiğinde ofisin haberdar olması için e-posta bildirimi.">
             <NotificationSettingsForm
               initial={{ notify_new_lead: notify?.notify_new_lead ?? true, emails: notify?.emails ?? [] }}
               fallbackEmail={company?.email ?? null}
@@ -167,7 +167,7 @@ export default async function SettingsPage() {
           {showScope && (
             <Panel
               id="danisman-gorunurlugu"
-              variant="form-section"
+              variant="form-section" split
               title="Danışman görünürlüğü"
               description="Danışmanların hangi müşteri, talep ve randevuları göreceği. Sahip ve yönetici her zaman hepsini görür. Atama değişince eski danışmanın erişimi hemen kalkar."
             >
@@ -234,8 +234,8 @@ export default async function SettingsPage() {
           <Panel id="plan-ve-kullanim" title="Plan ve kullanım">
             {usage ? (
               <div className="space-y-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[17px] font-bold">{plan?.name ?? usage.plan_id ?? 'Plan yok'}</span>
+                <div className="pn-plan flex flex-wrap items-center gap-2">
+                  <span className="pn-plan__name">{plan?.name ?? usage.plan_id ?? 'Plan yok'}</span>
                   {subStatus && <Badge variant={subStatus.tone}>{subStatus.label}</Badge>}
                 </div>
                 {sub?.trial_ends_at && sub.status === 'trialing' && <p className="-mt-3 text-[12.5px] text-muted-foreground">Deneme süresi bitişi: {formatDate(sub.trial_ends_at)}</p>}
