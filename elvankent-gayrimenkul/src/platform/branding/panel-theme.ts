@@ -25,7 +25,7 @@ export const PANEL_DEFAULT_ACCENT = '#e9a23b';
 
 /**
  * APEX + SIGNATURE nötrleri (açık tema): zemin ve metin ofis rengine göre boyanmaz (her ofiste aynı sakin, kurumsal yüzey);
- * ofis rengi yalnız vurgu/eylem/odak tonlarında kalır. Yan menü her ofiste lacivert (navy-900/800).
+ * ofis rengi vurgu/eylem/odak tonlarında ve yan menünün derin tonunda kullanılır.
  */
 const APEX = {
   canvas: '#f5f7fb', canvas2: '#fafbfd', sunk: '#e9edf4', line: '#dce2eb', line2: '#e9edf4',
@@ -167,11 +167,16 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
   const sun = ensure(A, tx, dark ? 4.5 : 3);
   const lineUi = ensure(dark ? mix(P, W, 0.5) : '#8491a5', tx, 3);
 
-  // Yan menü: açık temada her ofiste APEX lacivert (navy-900, alt ton navy-800); koyu temada ofis renginin derin tonu
+  // Yan menü: her ofiste o ofisin kendi renginin derin tonu (tenant yapılandırmasından gelir; sabit KARAYS laciverti yok).
+  // Açık temada ton biraz daha canlı (göreli parlaklık ~0,022), koyu temada daha derin; yazı her zaman ≥ 9:1.
   const sideLight = false;
   let sb: string, sb2: string, act: string, hov: string, si: string;
   if (!dark) {
-    sb = APEX.navy900; sb2 = APEX.navy800; si = APEX.sideInk;
+    si = APEX.sideInk;
+    sb = toLum(P, 0.022);
+    for (let i = 0; i < 60 && ratio(si, sb) < 9; i++) sb = mix(sb, K, 0.94);
+    sb2 = toLum(sb, lum(sb) * 1.55);
+    if (ratio(si, sb2) < 9) sb2 = mix(sb, K, 0.86);
     act = mix(sb, W, 0.84); hov = mix(sb, W, 0.92);
   } else {
     si = mix(P, W, 0.07);
