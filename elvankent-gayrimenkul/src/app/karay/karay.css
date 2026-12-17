@@ -375,6 +375,12 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 .ky-pub__stops button:not([aria-pressed='true']):hover { border-color: var(--ky-brand); color: var(--ky-brand); }
 .ky-pub__txt h3 { font-size: var(--ky-fs-h3); letter-spacing: -0.02em; }
 .ky-pub__txt p { min-height: 3.2em; margin-top: 0.5rem; color: var(--ky-ink-2); }
+.ky-pub__txt { display: grid; }
+.ky-pub__txt > * { grid-area: 1 / 1; min-width: 0; }
+.ky-pub__sizer { visibility: hidden; pointer-events: none; }
+.ky-pub__sizer::before { content: attr(data-title); display: block; font-family: var(--ky-font-display); font-size: var(--ky-fs-h3); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.ky-pub__sizer::after { content: attr(data-text); display: block; min-height: 3.2em; margin-top: 0.5rem; }
+.ky-pub__txt h3, .ky-pub__sizer::before { line-height: 1.2; }
 .ky-pub__views { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
 .ky-pv { margin: 0; }
 .ky-pv figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; color: var(--ky-ink-2); }

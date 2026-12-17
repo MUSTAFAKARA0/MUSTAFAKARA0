@@ -102,9 +102,16 @@ export function PublishSlider({ steps, oldShot, newShot }: { steps: readonly Pub
               </li>
             ))}
           </ol>
-          <div className="ky-pub__txt" aria-live={demo ? 'off' : 'polite'}>
-            <h3>{cur.title}</h3>
-            <p>{cur.text}</p>
+          {/* Yükseklik sabit: tüm adımların metni görünmez ölçü katmanlarında durur, en uzunu kutuyu belirler.
+              Kendiliğinden ilerleyen tanıtım adım değiştirince alttaki bölümler kaymaz (KARAY-29). */}
+          <div className="ky-pub__txt">
+            {steps.map((s) => (
+              <div key={s.chip} className="ky-pub__sizer" data-title={s.title} data-text={s.text} aria-hidden />
+            ))}
+            <div className="ky-pub__now" aria-live={demo ? 'off' : 'polite'}>
+              <h3>{cur.title}</h3>
+              <p>{cur.text}</p>
+            </div>
           </div>
         </div>
       </div>
