@@ -730,7 +730,7 @@ test('KARAY-25: "hareketi azalt": animasyon yok, GSAP izi yok, sayfa durağan ve
   for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-walk').getByText(t, { exact: true })).toBeVisible();
   await expect(page.locator('#paketler .ky-plans > li')).toHaveCount(3);
   // sayaçlar baştan gerçek değerinde
-  for (const c of await page.locator('[data-ks-motion="count"]').all()) expect(await c.textContent()).toBe(await c.getAttribute('data-ks-final'));
+  for (const c of await page.locator('[data-ks-motion="count"]').all()) expect(await c.locator('[aria-hidden="true"]').textContent()).toBe(await c.getAttribute('data-ks-final'));
 });
 
 test('KARAY-26: hareket açıkken hero ilk çizimde görünür, GSAP sahnesi biter ve iz bırakmaz; sonsuz hareket yok', async ({ page }) => {
@@ -881,7 +881,8 @@ test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yo
   // Tema vitrini tembel yüklenir: bölüm ekrana yaklaşınca gelir
   await page.locator('#temalar').scrollIntoViewIfNeeded();
   await expect(page.getByRole('radiogroup', { name: 'Tema seçin' })).toBeVisible();
-  const facts = await page.locator('.ky-fact-real').allTextContents();
+  // Sayaç görünen metni (aria-hidden) ve ekran okuyucu metni (sr-only) ayrı düğümlerdedir: görünen değer okunur
+  const facts = await page.locator('.ky-fact-real [data-ks-motion="count"] > [aria-hidden="true"]').allTextContents();
   const modules = await page.locator('#ozellikler .ky-mods > li').count();
   const themes = await page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio').count();
   const families = await page.locator('#tasarimlar .ky-fam__item').count();
