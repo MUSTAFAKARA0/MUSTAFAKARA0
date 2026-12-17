@@ -626,6 +626,10 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/member_admin_guard/', pending: '20270315000001_member_admin_guard.sql', first: 'create or replace function public.organization_members_admin_guard', fn: 'public.organization_members_admin_guard', hashFrom: 'create or replace function public.organization_members_admin_guard' },
     // G-6: görev bildirimi ve sabah özeti görev görünürlüğüyle aynı kural
     { dir: 'supabase/ops/task_notify_scope/', pending: '20270322000001_task_notify_scope.sql', first: '-- Sabah özeti için görev görünürlüğü: alıcı açık parametre', fn: 'public.crm_sync_my_notifications', hashFrom: 'create or replace function public.crm_sync_my_notifications' },
+    // G-5: istemci rollerinde gereksiz tablo ve sıra yetkileri
+    { dir: 'supabase/ops/privilege_cleanup/', pending: '20270329000001_privilege_cleanup.sql', first: 'revoke truncate, references, trigger on all tables in schema public', fn: 'public.privilege_audit', hashFrom: 'create or replace function public.privilege_audit' },
+    // G-4: ekip daveti — üyelik yalnız davetlinin kabulüyle oluşur; üye ekleme yanıtı hesabın varlığını açığa çıkarmaz
+    { dir: 'supabase/ops/member_invites/', pending: '20270405000001_member_invites.sql', first: 'create table if not exists public.organization_member_invites (', fn: 'public.member_invite_accept', hashFrom: 'create or replace function public.member_invite_accept' },
     // P5-1: Talep Radar (yalnız okuma fonksiyonları + analytics.demand paket satırları)
     { dir: 'supabase/ops/demand_radar/', pending: '20270510000001_demand_radar.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.crm_radar', hashFrom: 'create or replace function public.crm_radar(', optional: ['03_parca_1.sql', '03_parca_2.sql', '03_parca_3.sql', '03_parca_4.sql'] },
     // P5-3: Talep Radar boşluk (tek okuma fonksiyonu; DR ve KARAYS Match'e dayanır)
@@ -762,7 +766,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope demand_radar demand_radar_gap\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap\)/);
     // P5-3: boşluk (DRG) varken DR'nin 05'i durur (DRG, DR yardımcılarını kullanır)
     assert.match(read('supabase/ops/demand_radar/05_rollback.sql'), /crm_radar_gap\(uuid,jsonb\)'\) is not null then\s+raise exception 'DUR: önce demand_radar_gap geri alınır/);
     {

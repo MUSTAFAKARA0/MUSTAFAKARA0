@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import { ShieldCheck, Users } from 'lucide-react';
 import { AutoSaveSelect } from '@/components/panel/action-controls';
-import { MemberMenu, NewMemberDialog } from '@/components/admin/users/member-controls';
+import { InviteActions, MemberMenu, NewMemberDialog } from '@/components/admin/users/member-controls';
 import { MfaPolicyToggle } from '@/components/admin/mfa/mfa-policy';
 import { AdminPageHeader, EmptyPanel, Panel, TableWrap, td, Th } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
 import { updateMemberRole } from '@/app/actions/admin-users';
-import { formatDate, formatRelativeDate } from '@/lib/format';
+import { formatDate, formatDateTime, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { assignableRoles, PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePagePermission } from '@/platform/auth/session';
 import { memberResetDenial } from '@/modules/platform/member-reset';
 import { memberInvitationsAvailable } from '@/modules/platform/invitations/member';
+import { listPendingMemberInvites } from '@/modules/platform/invitations/member-invite';
 import { TransferForm } from '@/components/admin/crm/transfer-form';
 import { getCrmMode } from '@/modules/crm/customers';
 
@@ -19,13 +20,17 @@ export const metadata: Metadata = { title: 'Kullanıcılar' };
 
 export default async function UsersPage() {
   const ctx = await requirePagePermission('users.manage');
-  const [{ data, error }, { data: mfaRows }, { data: org }, { data: accountRows }, crmMode] = await Promise.all([
+  const [{ data, error }, { data: mfaRows }, { data: org }, { data: accountRows }, crmMode, invites] = await Promise.all([
     ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }),
     ctx.supabase.rpc('org_member_mfa_status', { p_org: ctx.org.id }),
     ctx.supabase.from('organizations').select('require_admin_mfa').eq('id', ctx.org.id).maybeSingle(),
     ctx.supabase.rpc('org_member_account_states', { p_org: ctx.org.id }),
     getCrmMode(ctx),
+    // Bekleyen ekip davetleri (G-4); tablo yoksa (migration öncesi şema) boş
+    listPendingMemberInvites(ctx),
   ]);
+  // Süresi dolmamış bekleyen davet bir koltuk ayırır (veritabanı kuralı: _member_invite_seats_full)
+  const reserved = invites.filter((i) => !i.expired).length;
   // Hesabını henüz etkinleştirmemiş üyeler (davet bekliyor); fonksiyon yoksa (migration öncesi) boş
   const accounts = new Map((accountRows ?? []).map((r) => [r.user_id, r]));
   const canInvite = memberInvitationsAvailable();
@@ -34,7 +39,7 @@ export default async function UsersPage() {
   const mfaOn = new Set((mfaRows ?? []).filter((r) => r.mfa_enabled).map((r) => r.user_id));
   const active = members.filter((m) => m.status === 'active').length;
   const limit = ctx.plan.limits.users;
-  const full = limit !== null && active >= limit;
+  const full = limit !== null && active + reserved >= limit;
   const roles = assignableRoles(ctx.role);
   const showTransfer = crmMode.available && ctx.hasFeature('crm.customers');
 
@@ -43,8 +48,8 @@ export default async function UsersPage() {
       <AdminPageHeader
         title="Kullanıcılar"
         breadcrumbs={[{ label: 'Ayarlar', href: '/admin/ayarlar' }, { label: 'Kullanıcılar' }]}
-        description={`Ekibinizdeki kişiler ve rolleri · ${active} aktif kullanıcı${limit ? ` / plan sınırı ${limit}` : ''}`}
-        actions={<NewMemberDialog roles={roles} disabledReason={full ? 'Planınızın kullanıcı limitine ulaşıldı.' : undefined} />}
+        description={`Ekibinizdeki kişiler ve rolleri · ${active} aktif kullanıcı${reserved ? ` + ${reserved} bekleyen davet` : ''}${limit ? ` / plan sınırı ${limit}` : ''}`}
+        actions={<NewMemberDialog roles={roles} disabledReason={full ? 'Planınızın kullanıcı limitine ulaşıldı (bekleyen davetler de koltuk ayırır).' : undefined} />}
       />
       <Panel bodyClassName="p-0 sm:p-0">
         {error ? (
@@ -118,6 +123,49 @@ export default async function UsersPage() {
           </TableWrap>
         )}
       </Panel>
+
+      {invites.length > 0 && (
+        <Panel
+          className="mt-6"
+          title="Bekleyen davetler"
+          description="Davet edilen kişi daveti kabul edince ekibe katılır. Süresi dolmamış her davet bir kullanıcı koltuğu ayırır; iptal edince koltuk boşalır."
+          bodyClassName="p-0 sm:p-0"
+        >
+          <TableWrap caption="Bekleyen ekip davetleri" zebra className="[&_table]:min-w-[720px]">
+            <thead className="border-b border-border bg-surface-muted/50">
+              <tr>
+                <Th>Davet edilen</Th>
+                <Th>Rol</Th>
+                <Th>Durum</Th>
+                <Th>Geçerlilik</Th>
+                <Th>
+                  <span className="sr-only">İşlemler</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {invites.map((i) => {
+                // Sahip davetini yalnız sahip; yönetici davetini daveti gönderen ya da sahip yönetir (veritabanı kuralı)
+                const locked = (i.role === 'owner' && ctx.role !== 'owner') || (i.role === 'admin' && ctx.role === 'admin' && i.invitedBy !== ctx.user.id);
+                return (
+                  <tr key={i.id} data-invite-row>
+                    <td className={cn(td, 'max-w-72')}>
+                      <p className="truncate font-semibold">{i.fullName}</p>
+                      <p className="truncate text-[12.5px] text-muted-foreground">{i.email}</p>
+                    </td>
+                    <td className={cn(td, 'w-40 text-[14px] font-medium')}>{ROLE_LABELS[i.role]}</td>
+                    <td className={td}>
+                      {i.expired ? <Badge variant="warning">Davetin süresi doldu</Badge> : i.sent ? <Badge variant="info">Davet bekliyor</Badge> : <Badge variant="warning">Davet gönderilemedi</Badge>}
+                    </td>
+                    <td className={cn(td, 'whitespace-nowrap text-muted-foreground')}>{formatDateTime(i.expiresAt)}</td>
+                    <td className={cn(td, 'text-right')}>{!locked && <InviteActions inviteId={i.id} email={i.email} canResend={canInvite} />}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableWrap>
+        </Panel>
+      )}
 
       {showTransfer && members.length > 1 && (
         <Panel

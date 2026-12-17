@@ -37,6 +37,6 @@ sekmenin geri kalanından ayrı çalışır; hatası yalnız o bölümü etkiler
 
 ## Kayıt
 
-`supabase/ops/canli_sema_tespiti.sql` satırı: bu dosya **65** numarayla eklendi (demand_radar 64). Açık PR'lar G-4 (member_invites)
-ve G-5 (privilege_cleanup) da 64 / 65'i bekliyor; birleştirme sırasında numaralar yeniden sıralanmalı (KT-02 numaraların ardışık
-olmasını ister; DR ve DRG, G-4 ve G-5'ten sonra birleşirse **66** ve **67** olur).
+`supabase/ops/canli_sema_tespiti.sql` satırı: bu dosya **67** numaralı (demand_radar 66; 64 privilege_cleanup ve
+65 member_invites ana dalda). KT-02 numaraların ardışık olmasını ister; bu PR'dan önce yeni bir bekleyen migration birleşirse
+DR ve DRG numaraları onun ardına kaydırılır.

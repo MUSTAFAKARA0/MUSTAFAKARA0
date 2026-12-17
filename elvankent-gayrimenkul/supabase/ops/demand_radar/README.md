@@ -38,6 +38,6 @@ verilir: yarım kalmış parçalı kurulumda da ziyaretçi çalıştıramaz. Yer
 
 ## Kayıt
 
-`supabase/ops/canli_sema_tespiti.sql` satırı: bu dosya **64** numarayla eklendi (main'de son bekleyen 63). Açık PR'lar G-4
-(member_invites) ve G-5 (privilege_cleanup) da 64 / 65'i bekliyor; birleştirme sırasında numaralar yeniden sıralanmalı
-(KT-02 numaraların ardışık olmasını ister; DR, G-4 ve G-5'ten sonra birleşirse **66** olur).
+`supabase/ops/canli_sema_tespiti.sql` satırı: bu dosya **66** numaralı (64 privilege_cleanup / G-5 ve 65 member_invites / G-4
+ana dalda; demand_radar_gap 67). KT-02 numaraların ardışık olmasını ister; bu PR'dan önce yeni bir bekleyen migration
+birleşirse DR ve DRG numaraları onun ardına kaydırılır.
