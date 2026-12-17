@@ -7,8 +7,8 @@
 
 | Yer | Ne içerir | Nasıl uygulanır |
 | --- | --- | --- |
-| `supabase/migrations/` | Temel şema (31 dosya, `20260922…` ile `20261018…` arası) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
-| `supabase/pending/` | Henüz canlıya alınmamış değişiklikler (32 dosya) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
+| `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
+| `supabase/pending/` | Henüz canlıya alınmamış değişiklikler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
 | `supabase/ops/<modül>/` | Her pending dosyasının runbook'u | Sırayla `01` → `05` (aşağıda). Her klasörde bir `README.md` |
 
 `supabase/ops/canli_sema_tespiti.sql` tek bir `SELECT`'tir; hiçbir şeye yazmaz. Her migration ve her pending dosyası için, dosyanın oluşturduğu bir nesnenin (tablo, fonksiyon, sütun, kova) var olup olmadığını VAR / YOK olarak gösterir. Pending dosyaları kümesi ile betikteki satırlar birebir aynıdır (doğrulandı). Hangi değişikliğin canlıda olduğunu görmek için ilk adım budur.

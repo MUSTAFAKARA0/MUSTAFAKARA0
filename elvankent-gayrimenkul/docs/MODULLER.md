@@ -1,7 +1,7 @@
 # CRM modülleri: Match, Akıllı Sunum, Görevler, Takvim, Sabah özeti, Analitik
 
 **Son güncelleme:** 16.12.2026
-**Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Dört modülün SQL'i bu dalda **bekleyen** durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
+**Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Modüllerin bir kısmının SQL'i **bekleyen** (`supabase/pending/`) durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
 
 Bu modüllerin ortak kuralı: her özellik üç katmanda korunur. Arayüz (menü) gizler, sunucu eylemi izni denetler, veritabanı (RLS, fonksiyon ya da tetikleyici) son sözü söyler. Paket hakkı, abonelik durumu, rol ve kota ayrı kavramlardır (`src/platform/features/catalog.ts` başlığı).
 
