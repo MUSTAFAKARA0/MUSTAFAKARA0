@@ -20,8 +20,8 @@ import { buildTheme, themeCss } from '@/platform/branding/theme';
  *  - Sabit adresle istenen dosyalar burada: sekme ve ana ekran simgeleri public/brand/karays/,
  *    paylaşım görseli public/karay/ altında. Simgeler /platform altında tutulmaz: o yol konsol
  *    rotasıdır ve proxy oturumsuz isteği giriş sayfasına yönlendirir (K-15).
- * Logo yeniden çizilmez, oranı ve renkleri değiştirilmez. Yazısı koyu lacivert ve pakette beyaz logo
- * yok: koyu zeminde açık bir plaka üzerinde gösterilir (PlatformWordmark). /karay rotası, KARAY_HOSTS,
+ * Logo yeniden çizilmez, oranı değiştirilmez. Yazısı koyu lacivert; koyu zeminde aynı logonun yazısı beyaz
+ * sürümü (karays-logo-yatay-beyaz.webp) kullanılır, plaka/çerçeve yok (PlatformWordmark). /karay rotası, KARAY_HOSTS,
  * veritabanı ve kod adları teknik kimliktir; marka geçişinde değişmez.
  */
 export const PLATFORM_BRAND = {

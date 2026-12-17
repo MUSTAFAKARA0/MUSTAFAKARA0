@@ -180,19 +180,6 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 .ky-pc--chamf-bl { clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
 .ky-pc--chamf-bl > .ky-pc__in { clip-path: polygon(0 0, calc(100% - var(--c) + 0.42px) 0, 100% calc(var(--c) - 0.42px), 100% 100%, calc(var(--c) - 0.42px) 100%, 0 calc(100% - var(--c) + 0.42px)); }
 
-/* hareket seviyesi seçici */
-.ky-mo { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-.ky-mo__lab { color: var(--ky-ink-3); font-size: 0.7rem; }
-.ky-mo__set { display: inline-flex; overflow: hidden; border: 1.5px solid var(--ky-line); border-radius: var(--ky-r-btn); background: var(--ky-surf); }
-.ky-mo__set button { min-width: 2.75rem; min-height: 2.75rem; border: 0; background: transparent; color: var(--ky-ink-2); font: 500 0.85rem var(--ky-font-mono); }
-.ky-mo__set button + button { border-left: 1px solid var(--ky-line); }
-.ky-mo__set button[aria-pressed='true'] { background: var(--ky-brand); color: var(--ky-on-brand); }
-.ky-mo__set button:disabled { background: var(--ky-bg-2); color: var(--ky-ink-3); cursor: not-allowed; }
-.ky-mo__set button:disabled:not([aria-pressed='true']) { background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--ky-line) 5px 6px); }
-.ky-mo__set button { font-variant-numeric: lining-nums; font-feature-settings: normal; }
-.ky-hd .ky-mo__cap { display: none; }
-.ky-mo__cap { flex-basis: 100%; font-size: 0.75rem; line-height: 1.4; color: var(--ky-ink-3); }
-
 /* plan çizimleri: mavi çizgi; kaydırmayla tamamlanma bölüm 17'de (CSS, JavaScript'siz), yoksa tam görünür */
 .ky-dr path,
 .ky-dr line,
@@ -212,8 +199,6 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 .ky-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.65rem; border-radius: var(--ky-r-btn); font: 600 0.9rem var(--ky-font-display); white-space: nowrap; color: var(--ky-ink-2); text-decoration: none; }
 .ky-nav a:hover { background: var(--ky-brand-soft); color: var(--ky-brand); }
 .ky-hd__r { display: flex; align-items: center; gap: 0.7rem; }
-.ky-hd__r .ky-mo { display: none; }
-.ky-hd__r .ky-mo__lab { display: none; }
 .ky-hd .ky-btn { white-space: nowrap; }
 .ky-hd__login { display: none; align-items: center; min-height: 2.75rem; padding: 0 0.4rem; font: 600 0.9rem var(--ky-font-display); color: var(--ky-ink-2); text-decoration: none; }
 .ky-hd__login:hover { color: var(--ky-brand); }
@@ -225,10 +210,6 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
 @media (min-width: 1180px) {
   .ky-nav { display: flex; }
   .ky-burger { display: none; }
-  .ky-hd__r .ky-mo { display: inline-flex; }
-}
-@media (min-width: 1360px) {
-  .ky-hd__r .ky-mo__lab { display: inline; }
   .ky-hd__login { display: inline-flex; }
 }
 .ky-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: auto; padding: 1rem var(--ky-gutter) 2rem; background: var(--ky-bg); }
@@ -858,7 +839,6 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
   .ky-btn:hover .ky-arr { transform: translateX(4px); }
   .ky-nav a { transition: color var(--ky-dur-1), background-color var(--ky-dur-1); }
   .ky-burger i { transition: transform var(--ky-dur-2) var(--ky-ease-out); }
-  .ky-mo__set button { transition: background-color var(--ky-dur-1), color var(--ky-dur-1); }
   .ky-ib { transition: background-color var(--ky-dur-1), border-color var(--ky-dur-1), transform var(--ky-dur-2) var(--ky-ease-spring); }
   .ky-ib:active { transform: scale(0.92); }
   .ky-win__view img { transition: opacity 0.9s var(--ky-ease-io); }
@@ -1135,7 +1115,6 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
 .ky-kind label:has(:checked) { border-color: transparent; background: var(--ky-grad-brand); }
 .ky-ft { border-top: 0; background: linear-gradient(180deg, var(--ky-bg-2), var(--ky-bg-3)); }
 .ky-hd { border-bottom-color: color-mix(in srgb, var(--ky-line) 50%, transparent); }
-.ky-mo__set { border-color: transparent; box-shadow: var(--ky-shadow-1); }
 
 @media (prefers-reduced-motion: no-preference) {
   .ky-pc > .ky-pc__in,

@@ -19,8 +19,19 @@ const W = '#ffffff';
 const K = '#000000';
 const DK = '#141a18';
 
-export const PANEL_DEFAULT_PRIMARY = '#0e4d45';
-export const PANEL_DEFAULT_ACCENT = '#b5813a';
+/** APEX + SIGNATURE (2027): renk seçmemiş ofiste KARAYS mavisi ve amber vurgu */
+export const PANEL_DEFAULT_PRIMARY = '#004cfa';
+export const PANEL_DEFAULT_ACCENT = '#e9a23b';
+
+/**
+ * APEX + SIGNATURE nötrleri (açık tema): zemin ve metin ofis rengine göre boyanmaz (her ofiste aynı sakin, kurumsal yüzey);
+ * ofis rengi vurgu/eylem/odak tonlarında ve yan menünün derin tonunda kullanılır.
+ */
+const APEX = {
+  canvas: '#f5f7fb', canvas2: '#fafbfd', sunk: '#e9edf4', line: '#dce2eb', line2: '#e9edf4',
+  ink: '#111827', ink2: '#3f4b5f', ink3: '#64748b',
+  navy900: '#14213d', navy800: '#1b2c4b', sideInk: '#eef2f9',
+} as const;
 
 function lum(hex: string): number {
   const c = parse(hex).map((v) => {
@@ -132,8 +143,8 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
 
   let bg: string, bg2: string, bg3: string, surf: string, surf2: string, brandSoft: string, line2: string, line: string;
   if (!dark) {
-    bg = W; surf = W; bg2 = mix(P, W, 0.035); surf2 = mix(P, W, 0.02); bg3 = mix(P, W, 0.08);
-    brandSoft = mix(P, W, 0.1); line2 = mix(P, W, 0.14); line = mix(P, W, 0.22);
+    bg = W; surf = W; bg2 = APEX.canvas; surf2 = APEX.canvas2; bg3 = APEX.sunk;
+    brandSoft = mix(P, W, 0.085); line2 = APEX.line2; line = APEX.line;
   } else {
     bg = toLum(Pd, 0.007); bg2 = toLum(Pd, 0.012); surf = toLum(Pd, 0.019); surf2 = toLum(Pd, 0.026);
     bg3 = toLum(Pd, 0.036); brandSoft = toLum(Pd, 0.045); line2 = toLum(Pd, 0.05); line = toLum(Pd, 0.085);
@@ -141,9 +152,9 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
   const ti = [bg, bg2, bg3, surf, surf2, brandSoft];
   const tx = [surf, bg2, bg3];
 
-  const ink = ensure(dark ? mix(P, W, 0.07) : mix(P, '#0b0f0e', 0.14), ti, 14);
-  const ink2 = ensure(mix(ink, dark ? bg : W, dark ? 0.8 : 0.72), ti, 7);
-  const ink3 = ensure(mix(ink, dark ? bg : W, dark ? 0.62 : 0.55), ti, 4.5);
+  const ink = ensure(dark ? mix(P, W, 0.07) : APEX.ink, ti, 14);
+  const ink2 = ensure(dark ? mix(ink, bg, 0.8) : APEX.ink2, ti, 7);
+  const ink3 = ensure(dark ? mix(ink, bg, 0.62) : APEX.ink3, ti, 4.5);
   const brandText = ensure(P, ti, 4.5);
   const brandInk = ensure(P, ti, 7);
   const draw = dark ? brandText : ensure(P, tx, 3);
@@ -154,14 +165,19 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
   const sunSoft = dark ? mix(A, bg2, 0.16) : mix(A, W, 0.14);
   const sunInk = ensure(A, [sunSoft, ...tx], 4.5);
   const sun = ensure(A, tx, dark ? 4.5 : 3);
-  const lineUi = ensure(mix(P, W, 0.5), tx, 3);
+  const lineUi = ensure(dark ? mix(P, W, 0.5) : '#8491a5', tx, 3);
 
-  // Yan menü: koyu ofis/koyu tema → ofis renginin derin tonu; parlak ofis (açık tema) → krem tonlu, doygun aktif öğe
-  const sideLight = brightP && !dark;
+  // Yan menü: her ofiste o ofisin kendi renginin derin tonu (tenant yapılandırmasından gelir; sabit KARAYS laciverti yok).
+  // Açık temada ton biraz daha canlı (göreli parlaklık ~0,022), koyu temada daha derin; yazı her zaman ≥ 9:1.
+  const sideLight = false;
   let sb: string, sb2: string, act: string, hov: string, si: string;
-  if (sideLight) {
-    sb = mix(P, W, 0.12); sb2 = mix(P, W, 0.22); hov = mix(P, W, 0.3); act = brand;
-    si = ensure(mix(P, '#0b0f0e', 0.14), [sb, sb2, hov, act], 12);
+  if (!dark) {
+    si = APEX.sideInk;
+    sb = toLum(P, 0.022);
+    for (let i = 0; i < 60 && ratio(si, sb) < 9; i++) sb = mix(sb, K, 0.94);
+    sb2 = toLum(sb, lum(sb) * 1.55);
+    if (ratio(si, sb2) < 9) sb2 = mix(sb, K, 0.86);
+    act = mix(sb, W, 0.84); hov = mix(sb, W, 0.92);
   } else {
     si = mix(P, W, 0.07);
     sb = dark ? toLum(Pd, 0.004) : mix(P, K, 0.55);

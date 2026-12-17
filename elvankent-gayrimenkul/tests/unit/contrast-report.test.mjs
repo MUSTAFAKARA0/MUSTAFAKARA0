@@ -66,7 +66,7 @@ describe('contrast-report', () => {
   });
 
   test('CR-06 geçersiz renk varsayılana düşer, hata atmaz', () => {
-    assert.deepEqual(buildContrastReport('red; } body{', null), buildContrastReport('#0e4d45', '#b5813a'));
+    assert.deepEqual(buildContrastReport('red; } body{', null), buildContrastReport(null, null));
   });
 
   test('CR-08 sitede buton ve rozet yazısı her renkte ≥ 4,5:1 (orta tonlarda saf siyah yazı)', () => {

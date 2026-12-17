@@ -20,6 +20,9 @@ const FAMILIES = [
   { id: 'jakarta', family: 'PlusJakartaSans', label: 'Plus Jakarta Sans', variable: '--font-jakarta', ofl: 'PlusJakartaSans', author: 'Plus Jakarta Sans' },
   { id: 'dmsans', family: 'DMSans', label: 'DM Sans', variable: '--font-dmsans', ofl: 'DMSans', author: 'DM Sans' },
   { id: 'geistmono', family: 'GeistMono', label: 'Geist Mono', variable: '--font-geistmono', ofl: 'GeistMono', author: 'Geist', noLira: true },
+  // APEX + SIGNATURE (2027): başlık Manrope, gövde Inter
+  { id: 'manrope', family: 'ApexManrope', label: 'Manrope', variable: '--font-apex-manrope', ofl: 'Manrope', author: 'Manrope' },
+  { id: 'inter', family: 'ApexInter', label: 'Inter', variable: '--font-apex-inter', ofl: 'Inter', author: 'Inter' },
 ];
 const SUBSETS = ['latin-ext', 'latin'];
 const TURKISH = [...'ğĞşŞıİçÇöÖüÜ'];
@@ -214,7 +217,7 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     for (const file of walk(path.join(ROOT, 'src'))) {
       if (file.startsWith(FONTS + path.sep) && !file.endsWith('karay-fonts.ts')) continue;
       const src = readFileSync(file, 'utf8');
-      if (/branding\/fonts\/(jakarta|dmsans|geistmono)|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
+      if (/branding\/fonts\/(jakarta|dmsans|geistmono|manrope|inter)\b|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
     }
     // PR-3 (UI-08): ofis paneli de aynı yerel dosyaları panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u)
     assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts']);
@@ -224,7 +227,7 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     assert.deepEqual(panelUsers.sort(), ['src/app/admin/layout.tsx']);
   });
   test('UF-07 yeni modüllerde next/font/google, Google adresi ve dış adres yok', () => {
-    for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono)/.test(n))) {
+    for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono|manrope|inter)/.test(n))) {
       const text = readFileSync(path.join(FONTS, f), 'utf8');
       assert.doesNotMatch(text, /next\/font\/google|fonts\.googleapis|fonts\.gstatic|https?:\/\//, f);
     }
