@@ -76,7 +76,7 @@ export default function DemandMapLeaflet({
     <div className={className} style={{ position: 'relative' }}>
       <div ref={containerRef} role="region" aria-label={ariaLabel} className="h-full w-full" />
       {tileError && (
-        <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-center text-xs text-foreground/80 shadow">
+        <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-xs text-foreground/80 shadow">
           Harita görüntüsü şu anda yüklenemiyor. Daireler ve tablo yine de doğrudur.
         </p>
       )}

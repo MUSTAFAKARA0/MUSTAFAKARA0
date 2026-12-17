@@ -198,7 +198,8 @@ test('TE-01 Genel: kartlar, bölge tablosu, notlar, harita, CSV bağlantısı', 
   await expect(card(page, 'Etkin kriter')).toContainText('18');
   await expect(card(page, 'Beklemede')).toContainText('0');
   await expect(card(page, 'Konum fark etmez')).toContainText('5');
-  await expect(card(page, 'Konum belirtilmemiş')).toContainText('0');
+  await expect(card(page, 'Konumsuz')).toContainText('0');
+  await expect(card(page, 'Konumsuz')).toContainText('Konum belirtilmemiş kriterler');
   await expect(card(page, 'Veri başlangıcı')).toContainText(/\d{1,2} \S+ \d{4}/);
   const table = page.getByRole('table', { name: 'İllere göre talep' });
   const row = table.getByRole('row', { name: new RegExp(S.tax!.cityName) });
@@ -261,10 +262,11 @@ test('TE-02 Bölge inişi, ayrı "geneli" satırı, <5 bağlantı değil, satıl
   await expect(card(page, 'Etkin müşteri')).toContainText('6');
   await expect(page.getByRole('table', { name: `${cityName} ilçelerine göre talep` }).getByRole('row', { name: new RegExp(d1Name) })).toContainText('6');
   // Geçersiz tür → satılık; il olmadan ilçe reddedilir
-  await page.goto(`/admin/analitik?sekme=talep&tur=hepsi&ilce=${S.tax!.d1}`);
+  await page.goto(`/admin/analitik?sekme=talep&tur=hepsi&ilce=${S.tax!.d1}&kapsam=herkes`);
   const notice = page.getByRole('status').filter({ hasText: 'Geçersiz ilan türü' });
   await expect(notice).toContainText('Geçersiz ilan türü; satılık gösteriliyor.');
   await expect(notice).toContainText('İlçe süzgeci için önce il seçin');
+  await expect(notice).toContainText('Geçersiz kapsam; ofis geneli gösteriliyor.');
   await expect(card(page, 'Etkin müşteri')).toContainText('18');
   await expect(page.getByRole('table', { name: 'İllere göre talep' })).toBeVisible();
 });
@@ -360,6 +362,9 @@ test('TE-05 CSV', async ({ page }) => {
   ])
     expect(csv).toContain(h);
   expect(csv).toContain(`${S.tax!.d1Name};10;;2;5`);
+  // Bütçe istatistiği ayrı Değer sütununda; müşteri sütunu boş
+  expect(csv).toContain('Değer (tutar)');
+  expect(csv).toContain('Üst sınır medyanı (TRY);;;;;3000000');
   // Bastırılmış D2 → "<5", hiçbir zaman 3
   expect(csv).toContain(`${S.tax!.d2Name};<5;;0;Portföyde ilan yok`);
   expect(csv).not.toMatch(new RegExp(`${S.tax!.d2Name};3`));
@@ -373,6 +378,7 @@ test('TE-05 CSV', async ({ page }) => {
   expect(cross.status()).toBe(403);
   // Geçersiz süzgeç dosyada düzeltilmez
   expect((await page.request.get(`/api/admin/analitik/talep?ilce=${S.tax!.d1}`)).status()).toBe(400);
+  expect((await page.request.get('/api/admin/analitik/talep?kapsam=herkes')).status()).toBe(400);
   await page.context().clearCookies();
   await login(page, 'agent');
   expect((await page.request.get('/api/admin/analitik/talep')).status()).toBe(403);

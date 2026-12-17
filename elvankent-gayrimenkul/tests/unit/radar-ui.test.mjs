@@ -17,7 +17,9 @@ import {
   csvCriteria,
   csvCustomers,
   parseRadarQuery,
+  RADAR_CSV_COLUMNS,
   radarCircleRadius,
+  radarInTurkey,
   radarCsvRows,
   radarHref,
   radarMapPoints,
@@ -67,7 +69,9 @@ describe('TU-03 adres süzgeçleri', () => {
     assert.equal(q.filters.currency, 'TRY');
     assert.equal(q.filters.scope, 'office');
     assert.equal(q.section, 'genel', 'boşluk / ilanlar P5-3: genel');
-    assert.equal(q.notices.length, 3);
+    assert.equal(q.notices.length, 5, 'il, kategori, para birimi, kapsam, bölüm');
+    assert.ok(q.notices.includes('Geçersiz kapsam; ofis geneli gösteriliyor.'));
+    assert.ok(q.notices.includes('Geçersiz bölüm; genel görünüm gösteriliyor.'));
     for (const il of ['0', '-1', '1e3', '01', '1234567890']) assert.equal(parseRadarQuery({ il }).filters.city_id, null, il);
     const full = parseRadarQuery({ tur: 'kiralik', kategori: 'konut', pb: 'USD', kapsam: 'benim', bolum: 'egilim', donem: '90' });
     assert.deepEqual(full.filters, { listing_type: 'rent', category: 'konut', city_id: null, district_id: null, currency: 'USD', scope: 'mine' });
@@ -201,7 +205,16 @@ describe('TU-08 CSV bastırılmış sayı yazmaz', () => {
     assert.equal(byItem('D3').ratio, '', 'bastırılmış bölgede oran yok');
     assert.equal(byItem('Ankara geneli (alt bölgesi belirtilmemiş)').customers, '<5');
     assert.equal(byItem('Diğer para birimleri: yetersiz veri').customers, '<5');
-    assert.equal(byItem('Üst sınır %90').customers, 'yetersiz veri');
+    // İstatistik tutarı ayrı "Değer" sütununda (para birimi satır adında); müşteri sütunu boş
+    assert.equal(byItem('Üst sınır medyanı (TRY)').value, 3000000);
+    assert.equal(byItem('Üst sınır medyanı (TRY)').customers, '');
+    assert.equal(byItem('Üst sınır %90 (TRY)').value, 'yetersiz veri');
+    assert.equal(byItem('Üst sınır %90 (TRY)').customers, '');
+    assert.ok(!rows.some((r) => r.value !== undefined && !/^Üst sınır/.test(r.item)), 'değer yalnız istatistik satırlarında');
+    assert.deepEqual(
+      RADAR_CSV_COLUMNS.map((c) => c.key),
+      ['section', 'item', 'customers', 'criteria', 'supply', 'ratio', 'value'],
+    );
     // Müşteri ve kriter sütunlarında 1–4 sayısı hiçbir satırda yok
     for (const r of rows) {
       for (const k of ['customers', 'criteria']) {
@@ -247,6 +260,35 @@ describe('TU-09 harita noktaları', () => {
     );
     assert.deepEqual(missing, [{ id: 4, name: 'D' }]);
   });
+  test('0/0 ve Türkiye dışı koordinat çizilmez, "konumu tanımsız" listesine girer', () => {
+    const regions = [1, 2, 3, 4, 5].map((id) => ({ id, name: `R${id}`, customers: 9, suppressed: false }));
+    const c = {
+      1: { lat: 39.93, lng: 32.85 },
+      2: { lat: 0, lng: 0 },
+      3: { lat: 51.5, lng: -0.12 },
+      4: { lat: 32.85, lng: 39.93 },
+      5: { lat: 41.0, lng: 28.97 },
+    };
+    const { points, missing } = radarMapPoints(regions, (id) => c[id]);
+    assert.deepEqual(
+      points.map((p) => p.id),
+      [1, 5],
+    );
+    assert.deepEqual(
+      missing.map((m) => m.id),
+      [2, 3, 4],
+      'enlem / boylam ters girilmiş olan da çizilmez',
+    );
+    assert.equal(radarInTurkey(0, 0), false);
+    assert.equal(radarInTurkey(Number.NaN, 30), false);
+    for (const [lat, lng] of [
+      [36.2, 36.16],
+      [41.68, 26.56],
+      [39.92, 44.04],
+      [42.02, 35.15],
+    ])
+      assert.ok(radarInTurkey(lat, lng), `${lat},${lng}`);
+  });
   test('yarıçap ∝ √müşteri, üst sınırlı', () => {
     assert.ok(Math.abs(radarCircleRadius(16) / radarCircleRadius(4) - 2) < 0.01);
     assert.ok(radarCircleRadius(5) > 0);
@@ -266,6 +308,23 @@ describe('TU-09 harita noktaları', () => {
 });
 
 describe('TU-10 ekran sözleşmesi ve belgeler', () => {
+  test('dayanıklılık: referans veri yoksa seçili il / ilçe korunur; CSV RPC sonrası hata sabit 500; kapsam / bölüm 400', () => {
+    const page = read('src/app/admin/(panel)/analitik/page.tsx');
+    assert.match(page, /Yer adları şu anda yüklenemedi/);
+    assert.match(page, /name: `İl #\$\{q\.filters\.city_id\}`/);
+    assert.match(page, /name: `İlçe #\$\{q\.filters\.district_id\}`/);
+    const route = read('src/app/api/admin/analitik/talep/route.ts');
+    const after = route.slice(route.indexOf('const data = res.data;'));
+    assert.ok(after.indexOf('try {') >= 0 && after.indexOf('try {') < after.indexOf('getCrmMode('), 'getCrmMode try içinde');
+    assert.match(after, /catch \([^)]*\) \{[\s\S]*'Dışa aktarma başarısız oldu\.', \{ status: 500 \}/);
+    assert.match(route, /if \(q\.notices\.length\) return new Response\(q\.notices\.join\(' '\), \{ status: 400 \}\)/);
+    assert.ok(parseRadarQuery({ kapsam: 'herkes' }).notices.length === 1, 'CSV geçersiz kapsamı 400 ile reddeder');
+    assert.deepEqual(parseRadarQuery({ kapsam: 'ofis' }).notices, []);
+  });
+  test('renkler belirteçle (ham beyaz yok)', () => {
+    const v = read('src/components/admin/radar/radar-sections.tsx') + read('src/components/admin/radar/demand-map-leaflet.tsx');
+    assert.doesNotMatch(v, /text-white|bg-white/);
+  });
   test('sabit notlar ve bastırılmış hücre bağlantı değil', () => {
     const v = read('src/components/admin/radar/radar-sections.tsx');
     for (const s of [

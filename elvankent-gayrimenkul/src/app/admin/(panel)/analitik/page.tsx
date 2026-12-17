@@ -447,6 +447,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     tax = await getTaxonomy();
   } catch {
     tax = null;
+    q.notices.push('Yer adları şu anda yüklenemedi; seçili il / ilçe kimlik numarasıyla korunuyor, adlar ve harita gösterilemiyor.');
   }
   // İl / ilçe referans verisiyle tutarlı olmalı (form il değişince eski ilçeyi gönderebilir)
   if (tax && q.filters.city_id !== null && !tax.cities.some((c) => c.id === q.filters.city_id)) {
@@ -489,8 +490,20 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     return <Upgrade nav={nav} title="Abonelik askıda: Talep Radar kapalı" text="Abonelik yeniden etkinleştiğinde Talep Radar açılır. Kayıtlarınız silinmedi." />;
   if (view === 'failed') return <Failed nav={nav} title={title} />;
 
-  const cities = (tax?.cities ?? []).map((c) => ({ id: c.id, name: c.name }));
-  const districtsOf = q.filters.city_id === null ? [] : (tax?.districts ?? []).filter((d) => d.city_id === q.filters.city_id).map((d) => ({ id: d.id, name: d.name }));
+  // Referans veri yüklenemezse seçili il / ilçe formdan düşmez (kimlikle seçenek olarak kalır)
+  const cities = tax
+    ? tax.cities.map((c) => ({ id: c.id, name: c.name }))
+    : q.filters.city_id !== null
+      ? [{ id: q.filters.city_id, name: `İl #${q.filters.city_id}` }]
+      : [];
+  const districtsOf =
+    q.filters.city_id === null
+      ? []
+      : tax
+        ? tax.districts.filter((d) => d.city_id === q.filters.city_id).map((d) => ({ id: d.id, name: d.name }))
+        : q.filters.district_id !== null
+          ? [{ id: q.filters.district_id, name: `İlçe #${q.filters.district_id}` }]
+          : [];
   const cityName = cities.find((c) => c.id === q.filters.city_id)?.name ?? null;
   const districtName = districtsOf.find((d) => d.id === q.filters.district_id)?.name ?? null;
   const visibility = await visibilityText(ctx, q);

@@ -182,7 +182,7 @@ export function RadarFilterForm({
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="submit" className="h-9 rounded-lg bg-surface-inverse px-4 text-[13px] font-semibold text-white hover:opacity-90">
+        <button type="submit" className="h-9 rounded-lg bg-surface-inverse px-4 text-[13px] font-semibold text-inverse-foreground hover:opacity-90">
           Uygula
         </button>
         <Link
@@ -300,10 +300,10 @@ export function RadarGeneral({
             hint="Bölge tablosuna girmez; coğrafi süzgeçten bağımsız"
           />
           <StatCard
-            label="Konum belirtilmemiş"
+            label="Konumsuz"
             value={cardValue(data.buckets.location_unknown)}
             icon={MapPinOff}
-            hint="Konumu girilmemiş kriterler; bölge tablosuna girmez"
+            hint="Konum belirtilmemiş kriterler; bölge tablosuna girmez"
           />
           <StatCard
             label="Veri başlangıcı"

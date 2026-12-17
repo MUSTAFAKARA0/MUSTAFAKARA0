@@ -44,6 +44,7 @@ export function parseRadarQuery(sp: Params): RadarQuery {
   const notices: string[] = [];
   const bolum = first(sp.bolum);
   const section: RadarSection = (RADAR_SECTIONS as readonly string[]).includes(bolum ?? '') ? (bolum as RadarSection) : 'genel';
+  if (bolum !== undefined && section !== bolum) notices.push('Geçersiz bölüm; genel görünüm gösteriliyor.');
 
   const tur = first(sp.tur);
   const known = tur !== undefined && Object.hasOwn(TUR, tur);
@@ -75,7 +76,9 @@ export function parseRadarQuery(sp: Params): RadarQuery {
   if (pb !== undefined && !(RADAR_CURRENCIES as readonly string[]).includes(pb)) notices.push('Geçersiz para birimi; TL gösteriliyor.');
   const currency: RadarCurrency = pb && (RADAR_CURRENCIES as readonly string[]).includes(pb) ? (pb as RadarCurrency) : 'TRY';
 
-  const scope: RadarScope = first(sp.kapsam) === 'benim' ? 'mine' : 'office';
+  const kapsam = first(sp.kapsam);
+  if (kapsam !== undefined && kapsam !== 'ofis' && kapsam !== 'benim') notices.push('Geçersiz kapsam; ofis geneli gösteriliyor.');
+  const scope: RadarScope = kapsam === 'benim' ? 'mine' : 'office';
   const period = { donem: first(sp.donem), bas: first(sp.bas), bit: first(sp.bit) };
   return { section, filters: { listing_type, category, city_id, district_id, currency, scope }, period, notices };
 }
@@ -160,8 +163,18 @@ export const RADAR_CSV_COLUMNS = [
   { key: 'criteria', label: 'Etkin kriter' },
   { key: 'supply', label: 'Arz (yayındaki ilan)' },
   { key: 'ratio', label: 'Talep / arz' },
+  { key: 'value', label: 'Değer (tutar)' },
 ];
-type CsvRow = { section: string; item: string; customers: string | number; criteria?: string | number; supply?: string | number; ratio?: string };
+type CsvRow = {
+  section: string;
+  item: string;
+  customers: string | number;
+  criteria?: string | number;
+  supply?: string | number;
+  ratio?: string;
+  /** Yalnız bütçe istatistiği satırları: tutar (para birimi satır adında); müşteri sütunu boş kalır */
+  value?: string | number;
+};
 
 /**
  * CSV satırları (anlık görünüm). Bastırılmış her hücre "<5"; oran yalnız görünür talep ve arz > 0 ise. Kişi bilgisi
@@ -204,8 +217,8 @@ export function radarCsvRows(s: RadarSnapshot, labels: RadarCsvLabels): CsvRow[]
     if (o.insufficient) rows.push({ section: sec, item: RADAR_OTHER_CURRENCIES_TEXT, customers: RADAR_CSV_SUPPRESSED, criteria: RADAR_CSV_SUPPRESSED });
     else cell(sec, `Diğer para birimi: ${o.currency}`, o);
   }
-  rows.push({ section: sec, item: 'Üst sınır medyanı', customers: b.stats.median === null ? 'yetersiz veri' : b.stats.median });
-  rows.push({ section: sec, item: 'Üst sınır %90', customers: b.stats.p90 === null ? 'yetersiz veri' : b.stats.p90 });
+  rows.push({ section: sec, item: `Üst sınır medyanı (${b.currency})`, customers: '', value: b.stats.median === null ? 'yetersiz veri' : b.stats.median });
+  rows.push({ section: sec, item: `Üst sınır %90 (${b.currency})`, customers: '', value: b.stats.p90 === null ? 'yetersiz veri' : b.stats.p90 });
   const t = s.profile.property_types;
   for (const it of t.items) count('Tür', labels.typeName(it.id), it);
   count('Tür', 'Fark etmez', t.any);
@@ -232,6 +245,17 @@ export const RADAR_MAP_MAX_RADIUS = 34;
 export const radarCircleRadius = (customers: number) =>
   Math.min(RADAR_MAP_MAX_RADIUS, Math.round(RADAR_MAP_SCALE * Math.sqrt(Math.max(0, customers)) * 10) / 10);
 
+/** Türkiye sınır kutusu (geniş): 0/0 ya da kutu dışı koordinat "konumu tanımsız" sayılır, haritaya çizilmez */
+export const RADAR_TR_BOUNDS = { minLat: 35.5, maxLat: 42.5, minLng: 25.5, maxLng: 45 } as const;
+export const radarInTurkey = (lat: number, lng: number) =>
+  Number.isFinite(lat) &&
+  Number.isFinite(lng) &&
+  !(lat === 0 && lng === 0) &&
+  lat >= RADAR_TR_BOUNDS.minLat &&
+  lat <= RADAR_TR_BOUNDS.maxLat &&
+  lng >= RADAR_TR_BOUNDS.minLng &&
+  lng <= RADAR_TR_BOUNDS.maxLng;
+
 export interface RadarMapPoint {
   id: number;
   name: string;
@@ -252,7 +276,7 @@ export function radarMapPoints(
     const name = r.name ?? `#${r.id}`;
     const lat = c?.lat === null || c?.lat === undefined ? NaN : Number(c.lat);
     const lng = c?.lng === null || c?.lng === undefined ? NaN : Number(c.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!radarInTurkey(lat, lng)) {
       missing.push({ id: r.id, name });
       continue;
     }

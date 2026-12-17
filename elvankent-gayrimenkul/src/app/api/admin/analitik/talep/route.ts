@@ -49,71 +49,77 @@ export async function GET(request: Request) {
     );
   }
   const data = res.data;
-  let tax: Taxonomy | null = null;
+  // RPC sonrası her hata (referans veri, görünürlük ayarı, denetim, CSV üretimi) sabit 500 iletisiyle döner
   try {
-    tax = await getTaxonomy();
-  } catch {
-    tax = null;
+    let tax: Taxonomy | null = null;
+    try {
+      tax = await getTaxonomy();
+    } catch {
+      tax = null;
+    }
+    const rows = radarCsvRows(data, {
+      typeName: (id) => tax?.propertyTypes.find((t) => t.id === id)?.name ?? `Tür #${id}`,
+      featureName: (id) => tax?.features.find((f) => f.id === id)?.label ?? `Özellik #${id}`,
+    });
+    const f = data.meta.filters;
+    const cityName = f.city_id === null ? 'Tümü' : (tax?.cities.find((c) => c.id === f.city_id)?.name ?? `#${f.city_id}`);
+    const districtName = f.district_id === null ? 'Tümü' : (tax?.districts.find((d) => d.id === f.district_id)?.name ?? `#${f.district_id}`);
+    const mode = await getCrmMode(ctx);
+    const visibility =
+      data.meta.scope === 'mine'
+        ? 'yalnız size atanmış müşteriler (Kendi müşterilerim)'
+        : mode.seesAll
+          ? 'ofisin bütün müşterileri'
+          : mode.scope === 'own_pool'
+            ? 'size atanmış ve sorumlusu olmayan müşteriler'
+            : 'yalnız size atanmış müşteriler';
+    const tur = f.listing_type === 'sale' ? 'Satılık' : 'Kiralık';
+
+    const { ipHash } = await getRequestFingerprint();
+    await logSecurityEvent({
+      orgId: ctx.org.id,
+      action: 'data.exported',
+      actorId: ctx.user.id,
+      targetType: 'talep_radar',
+      targetLabel: `${tur} · ${f.currency} (CSV)`,
+      // Günlüğe yalnız süzgeç (sayı ve sonuç yazılmaz)
+      metadata: {
+        entity: 'talep_radar',
+        format: 'csv',
+        listing_type: f.listing_type,
+        category: f.category,
+        city_id: f.city_id,
+        district_id: f.district_id,
+        currency: f.currency,
+        scope: data.meta.scope,
+      },
+      ipHash,
+    });
+
+    const header = [
+      'Talep Radar: kriterlerden ofis içi anonim toplu istatistik (kişi bilgisi yok)',
+      `Referans zamanı: ${data.meta.as_of}`,
+      `Süzgeç: ilan türü ${tur}; kategori ${f.category ? (CATEGORY[f.category] ?? f.category) : 'Tümü'}; il ${cityName}; ilçe ${districtName}; para birimi ${f.currency}; kapsam ${data.meta.scope === 'mine' ? 'Kendi müşterilerim' : 'Ofis geneli'}`,
+      `Görünürlük: ${visibility}`,
+      `Veri başlangıcı: ${data.meta.data_since ?? '-'}`,
+      `k-anonimlik (k=${RADAR_K}): 1-${RADAR_K - 1} tekil müşteri içeren hücreler "${RADAR_CSV_SUPPRESSED}" yazılır, sayı verilmez; medyan en az 5, %90 en az 10 tekil müşteri ister.`,
+      'Kırılım toplamları toplanmaz: bir müşteri birden çok satırda yer alabilir.',
+      'Arz = ofisinizin yayındaki ilanları (piyasa değil).',
+    ];
+    const body = toCsv(RADAR_CSV_COLUMNS, rows);
+    // Bilgi satırları başta (BOM korunur); her satır formül korumalı hücre olarak yazılır
+    const csv = `${body.slice(0, 1)}${header.map((h) => csvCell(h)).join('\r\n')}\r\n${body.slice(1)}`;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(data.meta.as_of));
+    return new Response(csv, {
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'Content-Disposition': `attachment; filename="${ctx.org.slug}-talep-radar-${RADAR_TUR_SLUG[f.listing_type]}-${today}.csv"`,
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Type': 'text/csv; charset=utf-8',
+      },
+    });
+  } catch (e) {
+    console.error('[radar] csv', e instanceof Error ? e.name : 'error');
+    return new Response('Dışa aktarma başarısız oldu.', { status: 500 });
   }
-  const rows = radarCsvRows(data, {
-    typeName: (id) => tax?.propertyTypes.find((t) => t.id === id)?.name ?? `Tür #${id}`,
-    featureName: (id) => tax?.features.find((f) => f.id === id)?.label ?? `Özellik #${id}`,
-  });
-  const f = data.meta.filters;
-  const cityName = f.city_id === null ? 'Tümü' : (tax?.cities.find((c) => c.id === f.city_id)?.name ?? `#${f.city_id}`);
-  const districtName = f.district_id === null ? 'Tümü' : (tax?.districts.find((d) => d.id === f.district_id)?.name ?? `#${f.district_id}`);
-  const mode = await getCrmMode(ctx);
-  const visibility =
-    data.meta.scope === 'mine'
-      ? 'yalnız size atanmış müşteriler (Kendi müşterilerim)'
-      : mode.seesAll
-        ? 'ofisin bütün müşterileri'
-        : mode.scope === 'own_pool'
-          ? 'size atanmış ve sorumlusu olmayan müşteriler'
-          : 'yalnız size atanmış müşteriler';
-  const tur = f.listing_type === 'sale' ? 'Satılık' : 'Kiralık';
-
-  const { ipHash } = await getRequestFingerprint();
-  await logSecurityEvent({
-    orgId: ctx.org.id,
-    action: 'data.exported',
-    actorId: ctx.user.id,
-    targetType: 'talep_radar',
-    targetLabel: `${tur} · ${f.currency} (CSV)`,
-    // Günlüğe yalnız süzgeç (sayı ve sonuç yazılmaz)
-    metadata: {
-      entity: 'talep_radar',
-      format: 'csv',
-      listing_type: f.listing_type,
-      category: f.category,
-      city_id: f.city_id,
-      district_id: f.district_id,
-      currency: f.currency,
-      scope: data.meta.scope,
-    },
-    ipHash,
-  });
-
-  const header = [
-    'Talep Radar: kriterlerden ofis içi anonim toplu istatistik (kişi bilgisi yok)',
-    `Referans zamanı: ${data.meta.as_of}`,
-    `Süzgeç: ilan türü ${tur}; kategori ${f.category ? (CATEGORY[f.category] ?? f.category) : 'Tümü'}; il ${cityName}; ilçe ${districtName}; para birimi ${f.currency}; kapsam ${data.meta.scope === 'mine' ? 'Kendi müşterilerim' : 'Ofis geneli'}`,
-    `Görünürlük: ${visibility}`,
-    `Veri başlangıcı: ${data.meta.data_since ?? '-'}`,
-    `k-anonimlik (k=${RADAR_K}): 1-${RADAR_K - 1} tekil müşteri içeren hücreler "${RADAR_CSV_SUPPRESSED}" yazılır, sayı verilmez; medyan en az 5, %90 en az 10 tekil müşteri ister.`,
-    'Kırılım toplamları toplanmaz: bir müşteri birden çok satırda yer alabilir.',
-    'Arz = ofisinizin yayındaki ilanları (piyasa değil).',
-  ];
-  const body = toCsv(RADAR_CSV_COLUMNS, rows);
-  // Bilgi satırları başta (BOM korunur); her satır formül korumalı hücre olarak yazılır
-  const csv = `${body.slice(0, 1)}${header.map((h) => csvCell(h)).join('\r\n')}\r\n${body.slice(1)}`;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(data.meta.as_of));
-  return new Response(csv, {
-    headers: {
-      'Cache-Control': 'private, no-store',
-      'Content-Disposition': `attachment; filename="${ctx.org.slug}-talep-radar-${RADAR_TUR_SLUG[f.listing_type]}-${today}.csv"`,
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Type': 'text/csv; charset=utf-8',
-    },
-  });
 }
