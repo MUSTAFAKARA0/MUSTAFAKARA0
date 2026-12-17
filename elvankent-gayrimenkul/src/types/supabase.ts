@@ -3979,6 +3979,7 @@ export type Database = {
         Args: {
           p_org: string
           p_plan: string
+          p_renewal_at?: string
           p_status?: Database["public"]["Enums"]["subscription_status"]
         }
         Returns: undefined

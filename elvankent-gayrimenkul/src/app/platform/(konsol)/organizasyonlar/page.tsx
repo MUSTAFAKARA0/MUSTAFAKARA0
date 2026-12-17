@@ -6,6 +6,7 @@ import { OrgTable } from '@/components/platform/org-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { cn, firstParam } from '@/lib/utils';
+import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { CUSTOMER_STATUS_META } from '@/modules/platform/customer-status';
 import { CUSTOMER_FILTERS, filterCustomers, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
 import { listPlans } from '@/modules/platform/queries';
@@ -21,6 +22,8 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
   const status = isCustomerFilter(rawStatus) ? rawStatus : null;
   const [all, plans] = await Promise.all([listCustomers(session), listPlans(session)]);
   const rows = filterCustomers(all, q, status);
+  // ST: dönem sonu olmayan aktif abonelik süresiz tam haktır; veri değiştirilmez, yalnız görünür kılınır
+  const openEnded = all.filter((r) => r.status === 'active' && isOpenEndedActive(r));
   const count = (key: (typeof CUSTOMER_FILTERS)[number]) => all.filter((r) => r.customer.key === key).length;
   const href = (durum: string | null) => {
     const p = new URLSearchParams();
@@ -44,6 +47,21 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
           </Button>
         }
       />
+      {openEnded.length > 0 && (
+        <div role="alert" data-testid="open-ended-list" className="mb-5 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
+          <p className="font-semibold">Süresiz aktif abonelik ({openEnded.length}): dönem sonu yok, ödeme olmadan süresiz tam hak.</p>
+          <p className="mt-1">Bilinçli istisna değilse ofis sayfasında Plan ve abonelik › Aktif ile dönem sonu atayın.</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {openEnded.map((r) => (
+              <li key={r.id}>
+                <Link href={`/platform/organizasyonlar/${r.id}`} className="font-semibold underline underline-offset-2">
+                  {r.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <nav aria-label="Müşteri durumu filtresi" className="mb-5 flex flex-wrap gap-2">
         <Link href={href(null)} aria-current={!status ? 'page' : undefined} className={chip(!status)}>
           Tümü <span className="numeric opacity-75">{all.length}</span>

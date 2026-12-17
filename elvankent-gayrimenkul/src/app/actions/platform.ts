@@ -11,6 +11,7 @@ import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
+import { renewalEndError, renewalEndFromDay } from '@/modules/billing/subscription-term';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
 
@@ -112,13 +113,33 @@ export async function setOrganizationStatus(orgId: string, status: 'active' | 's
   }, 'Organizasyon durumu güncellendi.');
 }
 
-export async function setOrganizationPlan(orgId: string, plan: string, status: string): Promise<ActionResult<null>> {
+/**
+ * Plan ve abonelik durumu (yalnız süper admin). "Aktif" atamada dönem sonu ZORUNLU (bekleyen migration ST): dönem sonu
+ * olmayan aktif abonelik veritabanında süresiz tam hak sayılır. Gün yerel gün olarak gelir (YYYY-MM-DD) ve o günün sonu
+ * (İstanbul) olarak kaydedilir. Deneme / ödeme gecikmesi için dönem sonu gönderilmez. Sınır veritabanında da denetlenir.
+ */
+export async function setOrganizationPlan(orgId: string, plan: string, status: string, renewalDay?: string | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
     if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
     const planId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/).parse(plan);
     const subStatus = z.enum(['trialing', 'active', 'past_due']).parse(status);
-    const { error } = await session.supabase.rpc('platform_set_org_plan', { p_org: orgId, p_plan: planId, p_status: subStatus });
+    let renewalAt: string | undefined;
+    if (subStatus === 'active') {
+      const end = renewalEndFromDay(renewalDay);
+      if (!end) throw new ActionError('"Aktif" abonelik için dönem sonu seçin (1 ay, 1 yıl ya da tarih).', 'renewal_required');
+      const invalid = renewalEndError(end);
+      if (invalid) throw new ActionError(invalid, 'invalid_renewal_at');
+      renewalAt = end.toISOString();
+    }
+    const { error } = await session.supabase.rpc('platform_set_org_plan', {
+      p_org: orgId,
+      p_plan: planId,
+      p_status: subStatus,
+      ...(renewalAt ? { p_renewal_at: renewalAt } : {}),
+    });
+    if (error?.message?.includes('invalid_renewal_at')) throw new ActionError('Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.', 'invalid_renewal_at');
+    if (error?.code === 'PGRST202') throw new ActionError('Dönem sonu ayarı henüz etkin değil (bekleyen migration ST); "Aktif" atama yapılamaz.', 'renewal_unavailable');
     assertNoDbError(error);
     refreshTenants(orgId);
     return null;
