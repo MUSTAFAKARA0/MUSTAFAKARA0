@@ -14,7 +14,7 @@ davranış `tests/security/payment-provider.test.mjs` (PP-01…08) ve `tests/uni
 | `plan_provider_refs` | Plan ↔ sağlayıcı plan kimliği | Yalnız süper yönetici |
 | `platform_settings.accept_online_payments` | Çevrimiçi ödemenin ikinci kilidi (varsayılan `false`) | Yalnız **aal2 oturumlu** süper yönetici (`is_super_admin()` **ve** `session_aal() = 'aal2'`; MFA zorunluluğu kapalı olsa bile aal1 açamaz) ya da SQL Editor (veritabanı sahibi, SET ROLE yok). service_role ve API rolleri değiştiremez. Kilit UPDATE, INSERT (kilit açık satır), DELETE ve TRUNCATE yollarında uygulanır; satır silinemez / tablo boşaltılamaz (yalnız veritabanı sahibi). Her değişiklik denetim kaydında |
 | `payment_unmatched_events` | Bizde eşlemesi olmayan sağlayıcı referansıyla gelen olay (kişisel veri yok: sağlayıcı, olay kimliği, tür, zaman, gövde özeti, referansın SHA-256 özeti); tekil, tekrar gelişte deneme sayısı artar; referans bağlanıp olay yeniden gelince uygulanır ve "çözüldü" işaretlenir. Uygulama bu durumda 503 döner (sağlayıcı yeniden dener) | Yalnız süper yönetici okur; istemci yazamaz |
-| `platform_apply_payment_event()` | Olay uygulama: kurum bizim eşlememizden bulunur; tekrar → `duplicate`; sırasız eski başarısızlık → `stale` (past_due YAPMAZ); abonelik iptali → `cancelled_at`, dönem sonunda iptal; iade ve bekleyen → yalnız kayıt | Yalnız service_role ve süper yönetici |
+| `platform_apply_payment_event()` | Olay uygulama: kurum bizim eşlememizden bulunur; tekrar → `duplicate`; sırasız eski başarısızlık → `stale` (past_due YAPMAZ); abonelik iptali → `cancelled_at`, dönem sonunda iptal; iade ve bekleyen → yalnız kayıt | Yalnız service_role ve aal2 oturumlu süper yönetici (MFA zorunluluğu kapalı olsa bile) |
 
 | Konu | Durum |
 |---|---|

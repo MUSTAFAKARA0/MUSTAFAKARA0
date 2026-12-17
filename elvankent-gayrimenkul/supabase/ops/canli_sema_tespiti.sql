@@ -87,7 +87,8 @@ with checks(sira, dosya, kosul) as (
   (63, 'pending/20270322000001_task_notify_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'digest_task_visible')),
   (64, 'pending/20270329000001_privilege_cleanup.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'privilege_audit')),
   (65, 'pending/20270405000001_member_invites.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'member_invite_accept')),
-  (66, 'pending/20270419000001_payment_provider.sql', to_regclass('public.org_billing_profiles') is not null)
+  (66, 'pending/20270419000001_payment_provider.sql', to_regclass('public.org_billing_profiles') is not null
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_apply_payment_event' and prosrc like '%session_aal()) = ''aal2''%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

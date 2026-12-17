@@ -92,10 +92,10 @@ select sira, kontrol, deger, durum from (
   union all
   select 7, 'platform_apply_payment_event(): security definer, boş search_path, gövde özeti',
          coalesce((select case when prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from fn), 'yok'),
-         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '8542f27a0a027f16f3a0a854c20cc8fb')
+         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '12150da0406bdfc43cae7cd1455cc10f')
               then 'TAMAM' else 'HATA' end
   union all
-  select 8, 'Yetkiler: olay uygulama anon''a kapalı (içeride yalnız service_role / süper yönetici); iç tetikleyici fonksiyonları istemciye kapalı',
+  select 8, 'Yetkiler: olay uygulama anon''a kapalı (içeride yalnız service_role / aal2 süper yönetici); iç tetikleyici fonksiyonları istemciye kapalı',
          case when to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)') is null then 'yok'
               else has_function_privilege('anon', 'public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)', 'execute')::text || ' · '
                    || has_function_privilege('authenticated', 'public.platform_settings_online_payments_guard()', 'execute')::text || ' · '
