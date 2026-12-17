@@ -27,11 +27,12 @@ describe('tema önizlemesi izolasyonu', () => {
   });
 });
 
-describe('bölüm numaraları', () => {
-  test('page.tsx ve security.tsx eyebrow numaraları 01..12 ardışık, tekrarsız', () => {
-    const src = read('src/app/karay/page.tsx') + read('src/components/karay/security.tsx') + read('src/components/karay/ledger.tsx');
-    const nums = [...src.matchAll(/\b(\d\d) <b>\//g)].map((m) => Number(m[1])).sort((a, b) => a - b);
-    assert.deepEqual(nums, Array.from({ length: 12 }, (_, i) => i + 1));
+describe('bölüm başlıkları (APEX)', () => {
+  test('bölüm etiketleri numaralı değil (01 / 02 ... yok); her bölüm başlığı düz cümle', () => {
+    const src = read('src/app/karay/page.tsx') + read('src/components/karay/security.tsx');
+    assert.doesNotMatch(src, /\b\d\d <b>\//);
+    assert.doesNotMatch(src, /className="ky-eyebrow"/);
+    assert.match(src, /className="ky-kicker"/);
   });
 });
 

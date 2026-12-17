@@ -19,7 +19,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
     <footer className="ky-ft">
       <div className="ky-wrap ky-ft__in">
         <div className="ky-ft__brand">
-          <PlatformWordmark height={32} />
+          <PlatformWordmark tone="dark" height={32} />
           <p>
             {PLATFORM_BRAND.name}, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. Emlak ofisi değildir; ilan sahibi değildir.
           </p>
@@ -43,11 +43,11 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
               </li>
             ))}
             <li>
-              <a href="/karay#bilgi">Bilgi al</a>
+              <a href="/karay#demo">Demo talep et</a>
             </li>
             <li>
               <Link href="/admin/giris" prefetch={false}>
-                Müşteri girişi
+                Giriş
               </Link>
             </li>
           </ul>

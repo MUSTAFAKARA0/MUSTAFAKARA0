@@ -1,15 +1,19 @@
 import {
   BarChart3,
+  BellRing,
   Building2,
   Eye,
   FileClock,
   Globe,
   Inbox,
+  KanbanSquare,
   LayoutTemplate,
   Palette,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -53,12 +57,29 @@ export const SOLUTIONS = [
   'Kendi alan adınız, kendi logonuz: sitede platformun değil, sizin markanız görünür.',
 ] as const;
 
+/** Nasıl çalışır (APEX, 2027): ofisin platformdaki üç aşaması; her biri panelde gerçekten var olan işlerdir */
 export const STEPS = [
-  { title: 'Tanışma', text: 'Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım.' },
-  { title: 'Kurulum', text: 'Ofisiniz platformda açılır; logo, renkler, tema ve iletişim bilgileriniz taslak olarak hazırlanır.' },
-  { title: 'Önizleme ve alan adı', text: 'Sitenizi yayından önce önizlersiniz; alan adınız bağlanır.' },
-  { title: 'Yayın ve yönetim', text: 'Site yayına alınır; ilanlarınızı, taleplerinizi ve müşterilerinizi kendi panelinizden yönetirsiniz.' },
+  { title: 'Ofisini oluştur', text: 'Ofisiniz açılır; logo, renkler, tema ve iletişim bilgileri taslakta hazırlanır, önizlenir ve alan adınızda yayınlanır.' },
+  { title: 'İlanlarını ve müşterilerini yönet', text: 'İlanları adım adım girer, fotoğrafları yüklersiniz; müşteri kartları, randevular ve görevler aynı panelde durur.' },
+  { title: 'Talepleri fırsata dönüştür', text: 'Siteden gelen talepler panele düşer; arama kriterleri uygun ilanlarla eşleşir, satış aşamalarında takip edilir.' },
 ] as const;
+
+/**
+ * Modüller (APEX, 2027): hepsi platformda var olan yetenekler (paket kataloğu: src/platform/features/catalog.ts).
+ * `visual` her modülün kendine özgü mini arayüz çizimidir (modules.tsx); sayılar/kişiler yoktur.
+ */
+export type ModuleVisual = 'ilan' | 'musteri' | 'talep' | 'gorev' | 'asama' | 'kriter' | 'eslesme' | 'site' | 'rapor';
+export const MODULES: readonly { key: ModuleVisual; icon: LucideIcon; title: string; text: string; size: 'l' | 'm' | 's' }[] = [
+  { key: 'ilan', icon: Building2, title: 'İlan yönetimi', text: 'Adım adım ilan girişi, çoklu fotoğraf, taslak ve yayın, satıldı ya da kiralandı durumu, PDF broşür ve QR kod.', size: 'l' },
+  { key: 'talep', icon: Inbox, title: 'Talep yönetimi', text: 'Siteden gelen iletişim, ilan ve değerleme talepleri tek listede; kaynağı ve durumu görünür.', size: 'm' },
+  { key: 'musteri', icon: Users, title: 'Müşteri yönetimi', text: 'Müşteri kartı, notlar, randevular ve zaman çizelgesi; her müşteriyle ne konuşulduğu bir yerde.', size: 'm' },
+  { key: 'asama', icon: KanbanSquare, title: 'Satış aşamaları', text: 'Talepler aşama aşama ilerler; kanban görünümünde sürükleyip bırakırsınız, aşamaları ofisinize göre adlandırırsınız.', size: 'l' },
+  { key: 'gorev', icon: BellRing, title: 'Görev ve bildirimler', text: 'Hatırlatmalar, bugünün işleri, yeni talep bildirimi ve isteğe bağlı sabah özeti e-postası.', size: 's' },
+  { key: 'kriter', icon: SlidersHorizontal, title: 'Arama kriterleri', text: 'Müşterinin aradığı bölge, bütçe, oda sayısı ve tip kayıtlı kalır; ilan seçkisi tek bağlantıyla paylaşılır.', size: 's' },
+  { key: 'eslesme', icon: Sparkles, title: 'Akıllı eşleştirme', text: 'KARAYS Match, arama kriterlerini portföydeki ilanlarla eşleştirir ve uyan ilanları gerekçesiyle gösterir.', size: 's' },
+  { key: 'site', icon: Globe, title: 'Ofis web sitesi', text: `${THEME_LIST.length} tema, kendi alan adınız ve logonuz; ilanlar, bölgeler, blog ve iletişim sayfaları hazır gelir.`, size: 'l' },
+  { key: 'rapor', icon: BarChart3, title: 'Raporlama ve analiz', text: 'İlan görüntülenme, WhatsApp ve telefon tıklamaları, talep kaynakları ve satış dönüşümü; yalnız gerçek veriler.', size: 'm' },
+];
 
 /** Yayın akışı: sticky anlatımın dört adımı; chip, ürün arayüzündeki durum kavramlarıdır (Taslak, Önizleme, Canlı, Önceki sürüm) */
 export const WALK_STEPS = [
@@ -86,21 +107,24 @@ export const FAQ = [
   { q: 'Mevcut alan adımı kullanabilir miyim?', a: 'Evet. Alan adınız platforma bağlanır; gerekli DNS kayıtları panelde adım adım gösterilir.' },
   { q: 'Verilerim diğer ofislerle karışır mı?', a: 'Hayır. Her ofisin ilanları, müşterileri ve talepleri veritabanı düzeyinde ayrıdır; bir ofis başka bir ofisin verisini göremez.' },
   { q: 'Sitenin görünümünü kendim değiştirebilir miyim?', a: `Evet. ${THEME_LIST.length} tema, renk paletleri, yazı tipleri, menü, ana sayfa bölümleri ve footer ayarlanabilir. Değişiklikler önce taslakta önizlenir, sonra yayınlanır.` },
-  { q: 'Fiyatlandırma nasıl?', a: 'Ofisinizin ihtiyaçlarına göre bilgi veriyoruz. "Bilgi al" formunu doldurmanız yeterli.' },
+  { q: 'Paketler arasındaki fark ne?', a: 'Başlangıç; site, ilan, müşteri ve talep yönetimini kapsar. Profesyonel; kanban, görevler, arama kriteri eşleştirmesi ve dönüşüm analizini ekler. Kurumsal; danışman performansı ve ekip raporlamasını da içerir.' },
+  { q: 'Fiyatlandırma nasıl?', a: 'Ofisinizin büyüklüğüne ve seçtiğiniz pakete göre teklif veriyoruz. Demo talep formunu doldurmanız yeterli.' },
 ] as const;
 
-/** Başlık ve alt bilgi menüsü (D "Gün Işığı"); bölüm kimlikleri page.tsx'tedir */
+/** Başlık ve alt bilgi menüsü (APEX); bölüm kimlikleri page.tsx'tedir */
 export const KARAY_SECTIONS = [
-  { href: '/karay#akis', label: 'Yayın akışı' },
-  { href: '/karay#oyun', label: 'Oyun alanı' },
+  { href: '/karay#urun', label: 'Ürün' },
   { href: '/karay#ozellikler', label: 'Özellikler' },
-  { href: '/karay#tasarimlar', label: 'Tasarımlar' },
-  { href: '/karay#guvenlik', label: 'Güvenlik' },
+  { href: '/karay#paketler', label: 'Paketler' },
   { href: '/karay#sss', label: 'SSS' },
 ] as const;
 
-/** Mobil menüde ek bağlantı (yönetim paneli bölümü) */
-export const KARAY_SHEET_EXTRA = { href: '/karay#panel', label: 'Yönetim paneli' } as const;
+/** Mobil menüde ek bağlantılar */
+export const KARAY_SHEET_EXTRA = [
+  { href: '/karay#kurulum', label: 'Nasıl çalışır?' },
+  { href: '/karay#tasarimlar', label: 'Tasarımlar' },
+  { href: '/karay#guvenlik', label: 'Güvenlik' },
+] as const;
 
 /** Panel bölümündeki üç madde: hepsi FEATURES'ta karşılığı olan gerçek yetenekler */
 export const PANEL_POINTS = [

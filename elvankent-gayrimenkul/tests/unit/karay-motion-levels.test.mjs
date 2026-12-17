@@ -48,28 +48,6 @@ describe('seviye kapıları', () => {
   });
 });
 
-describe('hero yeniden giydirme penceresi (WCAG 2.2.2)', () => {
-  const hero = read('src/components/karay/hero-skin.tsx');
-  test('duraklat/oynat düğmesi aria-pressed ve değişen etiketle; önceki/sonraki var', () => {
-    assert.match(hero, /aria-pressed=\{!auto\}/);
-    assert.match(hero, /Otomatik geçişi duraklat/);
-    assert.match(hero, /Otomatik geçişi başlat/);
-    assert.match(hero, /Önceki aile/);
-    assert.match(hero, /Sonraki aile/);
-  });
-  test('otomatik geçiş yalnızca seviye >= 2, aralık sabit ve bir tur sonunda kendiliğinden durur (sonsuz otomatik güncelleme yok)', () => {
-    assert.match(hero, /level >= 2/);
-    assert.match(hero, /steps >= n[\s\S]{0,80}clearInterval/);
-    assert.match(hero, /setPaused\(true\)/);
-    const step = Number(hero.match(/STEP_MS = (\d+)/)?.[1]);
-    assert.ok(step >= 3000 && step <= 8000, `${step} ms`);
-  });
-  test('elle gezinmek otomatik geçişi durdurur; sekme gizliyken ilerlemez', () => {
-    assert.match(hero, /const go = [\s\S]*setPaused\(true\)/);
-    assert.match(hero, /document\.hidden/);
-  });
-});
-
 describe('açılış betiği', () => {
   test('page.tsx satır içi MOTION_BOOT_SCRIPT yazar (hidratasyondan önce)', () => {
     const page = read('src/app/karay/page.tsx');

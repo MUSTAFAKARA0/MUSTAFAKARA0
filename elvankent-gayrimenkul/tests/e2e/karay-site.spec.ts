@@ -183,10 +183,13 @@ test('KARAY-01: KARAY şirket sayfası açılır (kendi header, menü, bölümle
   const res = await page.goto('/karay');
   expect(res?.status()).toBe(200);
   await expect(page).toHaveTitle(/KARAYS/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Siteniz, ilanlarınız, talepleriniz.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Gayrimenkul işinizi geleceğe taşıyın.');
   const nav = page.getByRole('navigation', { name: 'KARAYS menüsü' });
-  for (const name of ['Yayın akışı', 'Oyun alanı', 'Özellikler', 'Tasarımlar', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
-  for (const id of ['akis', 'oyun', 'ozellikler', 'tasarimlar', 'temalar', 'guvenlik', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
+  for (const name of ['Ürün', 'Özellikler', 'Paketler', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const id of ['urun', 'ozellikler', 'kurulum', 'akis', 'oyun', 'tasarimlar', 'temalar', 'paketler', 'guvenlik', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
+  // Paketler yalnız katalogdaki üç paket; fiyat uydurulmaz
+  await expect(page.locator('#paketler .ky-plan')).toHaveCount(3);
+  await expect(page.locator('#paketler')).not.toContainText('₺');
   await expect(page.getByRole('contentinfo')).toContainText('KARAYS');
   // Gerçek ürün ekran görüntüleri, header/footer logoları ve simgeler oturumsuz ziyaretçide yüklenir
   // (kırık görsel yok; K-15: logolar /platform altındayken giriş sayfasına yönleniyordu)
@@ -498,7 +501,7 @@ test('KARAY-13: KARAY sayfası telefonda çalışır (menü, form, taşma yok)',
   await m.page.getByRole('button', { name: 'Menüyü aç' }).click();
   const menu = m.page.getByRole('navigation', { name: 'KARAYS mobil menü' });
   await expect(menu).toBeVisible();
-  await m.page.getByRole('dialog', { name: 'Menü' }).getByRole('link', { name: 'Bilgi al' }).click();
+  await m.page.getByRole('dialog', { name: 'Menü' }).getByRole('link', { name: 'Demo talep et' }).click();
   await expect(menu).toBeHidden();
   await expect(m.page.locator('#iletisim form')).toBeInViewport();
   await scrollThrough(m.page);
@@ -717,12 +720,12 @@ test('KARAY-25: "hareketi azalt": animasyon yok, bekleyen giriş yok, sayfa dura
   await scrollThrough(page);
   expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(12);
-  await expect(page.locator('#kurulum ol > li')).toHaveCount(4);
+  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(9);
+  await expect(page.locator('#kurulum ol > li')).toHaveCount(3);
   await expect(page.locator('#akis .ky-pub__stops > li')).toHaveCount(4);
   for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-pub__stops').getByText(t, { exact: true })).toBeVisible();
-  // Seviye 0: hero penceresi durağan (otomatik geçiş düğmesi devre dışı), duraklat düğmesi var
-  await expect(page.getByRole('button', { name: 'Otomatik geçişi başlat' })).toBeDisabled();
+  // Ürün sunumunun sayıları son değerinde (sayma animasyonu yok)
+  await expect(page.locator('.ky-pm__n').first()).toHaveText(/^\d+$/);
   // Tasarım şeridi: hareket yok, kopya sıra gizli ve şerit yatay kaydırılır
   expect(await page.locator('.ky-track > li.ky-copy').first().evaluate((el) => getComputedStyle(el).display)).toBe('none');
   expect(await page.locator('.ky-marquee').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
@@ -732,7 +735,7 @@ test('KARAY-26: hareket açıkken hero ilk çizimde görünür, giriş biter, so
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay', { waitUntil: 'commit' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('.ky-win__view img.on')).toBeVisible();
+  await expect(page.locator('.ky-hero .ky-win--main')).toBeVisible();
   // Zamana bağlı giriş animasyonları biter (durum hapı ~5,4 sn); kaydırmaya bağlı olanlar kaydırılana dek "çalışır" görünür
   const running = () =>
     page.evaluate(() =>
@@ -894,7 +897,7 @@ test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yo
   const steps = await page.locator('#kurulum ol > li').count();
   const roles = await page.locator('ul[aria-label="Rol bazlı yetki rolleri"] > li').count();
   expect(facts).toEqual([String(families), String(themes), String(features), String(roles), String(publishSteps), String(steps)]);
-  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 12, 5, 4, 4]);
+  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 9, 5, 4, 3]);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/\b\d{2,}\s*(\+|%)/);
   expect(text).not.toMatch(/referans|yorum|memnuniyet|güvenen|★|müşteri(miz)?\s+sayısı/i);
