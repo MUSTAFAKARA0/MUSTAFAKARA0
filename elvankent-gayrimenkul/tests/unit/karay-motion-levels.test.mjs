@@ -70,17 +70,17 @@ describe('hero yeniden giydirme penceresi (WCAG 2.2.2)', () => {
   });
 });
 
-describe('açılış betiği ve seçici', () => {
+describe('açılış betiği', () => {
   test('page.tsx satır içi MOTION_BOOT_SCRIPT yazar (hidratasyondan önce)', () => {
     const page = read('src/app/karay/page.tsx');
     assert.match(page, /<script dangerouslySetInnerHTML=\{\{ __html: MOTION_BOOT_SCRIPT \}\} \/>/);
   });
-  test('MotionSelect 4 seviye, hareketi azalt -> yalnızca 0, tavan üstü devre dışı + açıklama', () => {
-    const sel = read('src/components/karay/motion-select.tsx');
-    assert.match(sel, /level: 0, label: 'Hareket seviyesi 0: animasyonları durdur'/);
-    assert.match(sel, /reduced \? v !== 0 : v > max/);
-    assert.match(sel, /aria-pressed=\{v === level\}/);
-    assert.match(sel, /title=/);
+  // 16.12.2026 ürün sahibi kararı: "Hareket 0-3" seçicisi kaldırıldı; seviye cihazdan ve "hareketi azalt" ayarından türer
+  test('hareket seçicisi yok (karay üst menü, mobil menü, alt bilgi); sayfa seviye seçtirmez', () => {
+    for (const f of ['src/components/karay/karay-header.tsx', 'src/components/karay/karay-footer.tsx', 'src/app/karay/page.tsx']) {
+      assert.doesNotMatch(read(f), /MotionSelect|Hareket seviyesi/, f);
+    }
+    assert.doesNotMatch(read('src/components/karay/motion-state.ts'), /localStorage/);
   });
   // GSAP (gsap, @gsap/react) 16.12.2026'da ürün sahibinin kararıyla izinlidir; KARAYS_DESIGN_SYSTEM.md 2.3 "JS bütçesi".
   test('GSAP dışında yeni animasyon kütüphanesi yok; seviye çekirdeği src/lib/motion/level.ts', () => {
