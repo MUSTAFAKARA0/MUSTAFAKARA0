@@ -30,7 +30,7 @@ export function PlatformAuthCard({ title, description, children }: { title: stri
       </style>
       <AuthFrame
         family="platform"
-        brand={<PlatformWordmark height={56} />}
+        brand={<PlatformWordmark tone="dark" height={56} />}
         title={title}
         description={description}
         footer={

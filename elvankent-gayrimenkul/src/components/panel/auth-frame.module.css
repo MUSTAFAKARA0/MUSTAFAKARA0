@@ -3,7 +3,7 @@
  * Yalnızca bu modülü içe aktaran AuthFrame/PlatformAuthCard kullanır; sınıf adları yerelleştirilir (genel sınıf yok).
  * Renkler `--pn-*` değişkenlerinden gelir:
  *  - ofis: sunucuda ofis renginden üretilir (authThemeCss, kapsam [data-auth-surface="office"]) — burada ham ofis rengi yok;
- *  - platform: `.platform` sınıfındaki sabit KARAYS Gün Işığı değerleri (bu dosyanın PLATFORM bölümü).
+ *  - platform: `.platform` sınıfındaki sabit KARAYS Gece değerleri (17.12.2026; bu dosyanın PLATFORM bölümü).
  * Hareket: tüm animasyonlar sonludur; hareketi azalt / ky:admin-motion=0 → hiçbiri çalışmaz; yalnız opaklık/transform (CLS yok).
  */
 .shell {
@@ -654,41 +654,59 @@
 }
 
 /* ==== PLATFORM ==== */
-/* KARAYS Gün Işığı (tokens.css onaylı değerleri): düğme beyaz yazı 6,1:1; gövde metni lacivert zeminde ≥ 4,5:1 */
+/* KARAYS Gece (17.12.2026, karays.com ile aynı koyu premium dil; sahibin kararı): gece laciverti zemin, beyaz metin;
+   giriş düğmesi logo mavisi (#004cfa, beyaz yazı 6,6:1); bağlantı ve vurgu metni açık mavi (zeminde ≥ 7:1) */
 .platform {
-  --pn-bg: #ffffff;
-  --pn-surf: #ffffff;
-  --pn-bg-2: #f3f8ff;
-  --pn-bg-3: #e7f1ff;
-  --pn-ink: #0a1a3c;
-  --pn-ink-2: #34476d;
-  --pn-ink-3: #50628a;
-  --pn-line: #d2e4fb;
-  --pn-line-2: #e3eefc;
-  --pn-line-ui: #6f84ab;
+  --pn-bg: #070b17;
+  --pn-surf: #0d1527;
+  --pn-bg-2: #0a1020;
+  --pn-bg-3: #111a2e;
+  --pn-ink: #f2f5fb;
+  --pn-ink-2: #b4c0d6;
+  --pn-ink-3: #8e9bb6;
+  --pn-line: #1f2b44;
+  --pn-line-2: #18233a;
+  --pn-line-ui: #5d6f92;
   --pn-brand: #004cfa;
   --pn-brand-hover: #0039c4;
   --pn-on-brand: #ffffff;
-  --pn-brand-text: #0039c4;
-  --pn-brand-ink: #022368;
-  --pn-brand-soft: #e7f1ff;
-  --pn-draw: #2f6df0;
-  --pn-focus: #004cfa;
+  --pn-brand-text: #7aa3ff;
+  --pn-brand-ink: #a9c3ff;
+  --pn-brand-soft: #12224a;
+  --pn-draw: #5b8cff;
+  --pn-focus: #7aa3ff;
   --pn-sun: #f5a524;
-  --pn-cyan: #017bfa;
-  --pn-side-bg: #eaf3ff;
-  --pn-side-bg-2: #d6e7ff;
-  --pn-side-ink: #022368;
-  --pn-side-ink-2: #2a3f6b;
-  --pn-side-ink-3: #3f5582;
+  --pn-cyan: #45b3ff;
+  --pn-side-bg: #0a1020;
+  --pn-side-bg-2: #12224a;
+  --pn-side-ink: #f2f5fb;
+  --pn-side-ink-2: #b4c0d6;
+  --pn-side-ink-3: #8e9bb6;
   --pn-side-hi: #004cfa;
   --pn-side-hi-fg: #ffffff;
   --pn-side-sun: #f5a524;
-  --pn-pl: #4a7bd6;
+  --pn-pl: #2c4a8a;
   --pn-mark: #004cfa;
   --pn-on-mark: #ffffff;
-  --au-tile: #f4f8ff;
+  --au-tile: #0d1527;
   --au-mono: var(--font-sans);
+  /* durum renkleri koyu zeminde (ofis panelinin koyu tema değerleri, AT-14) */
+  --info: #86c5f0;
+  --info-soft: #11293a;
+  --success: #6fd9a3;
+  --success-soft: #11301f;
+  --warning: #f2c06b;
+  --warning-soft: #33260d;
+  --danger: #ff9a90;
+  --danger-soft: #3a1612;
+  color-scheme: dark;
+}
+/* Gece: formun arkasında logo mavisi ışık; sağ paftada ışık kenarı */
+.platform.shell {
+  background: radial-gradient(60% 50% at 15% 0%, rgb(0 76 250 / 0.28), transparent 70%), radial-gradient(50% 60% at 100% 100%, rgb(0 76 250 / 0.18), transparent 70%), var(--pn-bg);
+}
+.platform .panelIn {
+  box-shadow: 0 0 0 1px rgb(242 245 251 / 0.06), 0 30px 80px -30px rgb(0 0 0 / 0.9), 0 0 120px -40px rgb(0 76 250 / 0.55);
 }
 .office {
   --au-mono: var(--font-mono, ui-monospace, monospace);
