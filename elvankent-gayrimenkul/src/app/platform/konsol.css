@@ -957,9 +957,10 @@ html[data-surface='platform'] .konsol {
   }
 
   /* üst çubuk: lacivert, beyaz logo */
+  /* backdrop-filter korunur: üst çubuk, içindeki sabit konumlu perdenin (k-scrim) kapsayıcısıdır; kaldırılırsa perde
+     çekmecenin üstüne taşar ve menü bağlantıları tıklanamaz (PKE-4) */
   & .k-top {
     background: var(--k-navy);
-    backdrop-filter: none;
     border-bottom: 1px solid rgb(255 255 255 / 0.06);
     color: var(--k-on-navy);
   }
