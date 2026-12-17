@@ -1,7 +1,15 @@
-import { poppins } from '@/platform/branding/fonts/poppins';
+import { systemFonts } from '@/platform/branding/system-fonts';
 
 /**
- * KARAY kurumsal yazı tipi (logo paketi): başlık 600, alt başlık 500, metin 400. Yalnızca platform alanında yüklenir.
- * Dosyalar depodadır (next/font/local, ./fonts — scripts/fonts/build-local-fonts.mjs üretir): build Google Fonts'a bağlanmaz (K-13).
+ * KARAYS platform alanının (konsol + platform girişi) yazı tipleri (APEX + SIGNATURE, 2027): başlık Manrope, gövde Inter
+ * (rakamlar tabular). Tasarım sisteminin ortak yerel dosyaları (src/platform/branding/system-fonts.ts; next/font/local,
+ * ağa bağlanmaz, K-13). Önceki kurumsal yazı tipi (Poppins) dosyaları depoda kalır; platform artık yüklemez.
+ * Yalnızca platform kök layout'u ve platform giriş çerçevesi (PlatformAuthCard) kullanır.
  */
-export const platformFont = poppins;
+export const platformFont = {
+  /** Kök kapsayıcı için: üç değişken (--font-apex-manrope/-inter, --font-geistmono) + gövde yazı tipi sınıfı */
+  className: systemFonts.className,
+  style: { fontFamily: systemFonts.bodyFamily },
+  /** Başlık yazı tipinin bileşik adı (platform tema CSS'ine --font-display-face olarak verilir) */
+  displayFamily: systemFonts.displayFamily,
+} as const;

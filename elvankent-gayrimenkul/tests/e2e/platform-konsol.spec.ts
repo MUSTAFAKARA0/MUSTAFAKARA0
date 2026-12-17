@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * PR-4 (UI-09b): KARAYS platform konsolu, Gün Işığı kabuğu. Yan menü + üst çubuk, kadastro haritasında gerçek demo ofisi parseli,
- * tabloda klavye odağı, 390 px'te yatay taşma yok, hareket seçicisi yok ("hareketi azalt" → 0).
+ * PR-4 (UI-09b) + APEX + SIGNATURE (2027): KARAYS platform konsolu, lacivert çerçeve + açık çalışma alanı. Yan menü + üst çubuk,
+ * müşteri ofisleri kartlarında gerçek demo ofisi, tabloda klavye odağı, 390 px'te yatay taşma yok, hareket seçicisi yok
+ * ("hareketi azalt" → 0), başlıklar okunur boyutta ve lacivert menü KARAYS renginde (PKE-6).
  * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (süper admin)
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -126,4 +127,32 @@ test('PKE-5: hareket seçicisi yok; eski saklanan tercih etkisiz; "hareketi azal
   const anim = await rp.evaluate(() => [...document.querySelectorAll('.konsol .k-parcel, .konsol .k-cad, .konsol .k-ruler')].map((el) => getComputedStyle(el).animationName));
   expect(anim.every((a) => a === 'none')).toBe(true);
   await ctx.close();
+});
+
+test('PKE-6: konsol ekranlarında başlık ölçüsü ve kabuk renkleri: h1 ≥ 24 px (Manrope), lacivert menü, açık çalışma alanı, taşma yok', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+    if (width === 1440) await login(page);
+    for (const p of ['/platform', '/platform/organizasyonlar', '/platform/siteler', '/platform/talepler', '/platform/planlar', '/platform/kullanicilar', '/platform/kayitlar', '/platform/ayarlar']) {
+      await page.goto(p);
+      const h1 = page.getByRole('heading', { level: 1 }).first();
+      await expect(h1, p).toBeVisible();
+      const r = await h1.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), family: getComputedStyle(el).fontFamily }));
+      expect(r.size, `${p} @${width}: h1 font-size`).toBeGreaterThanOrEqual(24);
+      expect(r.family, `${p}: h1 yazı tipi`).toMatch(/ApexManrope/);
+      const shell = await page.evaluate(() => ({
+        top: getComputedStyle(document.querySelector('.k-top')!).backgroundColor,
+        main: getComputedStyle(document.querySelector('.k-main')!).backgroundColor,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      expect(shell.top, p).toBe('rgb(20, 33, 61)');
+      expect(shell.main, p).toBe('rgb(245, 247, 251)');
+      expect(shell.overflow, `${p} @${width}: yatay taşma`).toBeLessThanOrEqual(0);
+    }
+  }
+  // Etkin menü öğesi KARAYS mavisi, beyaz yazı
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/platform/organizasyonlar');
+  const active = page.getByRole('navigation', { name: 'Platform menüsü' }).locator('[aria-current="page"]');
+  expect(await active.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 76, 250)');
 });

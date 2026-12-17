@@ -1,7 +1,5 @@
-import Image from 'next/image';
 import Link from '@/components/common/intent-link';
-import emblem from '@/platform/branding/assets/karays-amblem.webp';
-import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
+import { Reveal } from '@/components/motion/reveal';
 import { formatNumber } from '@/lib/format';
 import { CUSTOMER_STATUS_META, type CustomerStatusKey } from '@/modules/platform/customer-status';
 import type { CustomerRow } from '@/modules/platform/customers';
@@ -11,7 +9,8 @@ const MAX_PARCELS = 12;
 const LEGEND: CustomerStatusKey[] = ['attention', 'invited', 'setup', 'ready', 'live', 'suspended'];
 
 /**
- * Kadastro haritası: her gerçek müşteri ofisi bir parsel. Durum üst şeritle (renk) VE rozet şekliyle gösterilir (yalnız renk değil).
+ * Müşteri ofisleri kart ızgarası (eski adıyla kadastro haritası): her gerçek müşteri ofisi bir kart ("parsel"). Durum sol şerit
+ * rengiyle VE rozet şekli + metniyle gösterilir (yalnız renk değil). Kartlar açılışta bir kez sırayla yerine oturur (when="mount").
  * Yalnız gerçek alanlar: ad, kısa ad, müşteri durumu, site durumu ve sürümü, ilan, kurulum adımları, plan, alan adı.
  * Örnek / uydurma değer yok; ofis yoksa gerçek boş metin gösterilir.
  */
@@ -24,14 +23,8 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
       <div className="k-cad__in">
         <div className="k-cad__h">
           <div className="k-cad__t">
-            {/* KARAYS amblemi (01_LOGOLAR/karays-amblem.webp) */}
-            <Image src={emblem} alt="" width={37} height={40} sizes="37px" className="k-cad__emb" />
-            <div>
-              <h2>Müşteri ofisleri ({formatNumber(orgs.length)})</h2>
-              <p>
-                Platform sahibi · {PLATFORM_BRAND.name} {PLATFORM_BRAND.product}. Her müşteri ofisi kendi sitesiyle ayrı bir parsel; üst şerit rengi ve rozet şekli durumu gösterir.
-              </p>
-            </div>
+            <h2>Müşteri ofisleri ({formatNumber(orgs.length)})</h2>
+            <p>Her müşteri ofisi kendi sitesiyle ayrı bir kart; sol şerit rengi ve rozet şekli durumu gösterir. Karta tıklayınca o ofisin web sitesi ayarları açılır.</p>
           </div>
           <ul className="k-legend" aria-label="Durum göstergesi">
             {LEGEND.map((k) => (
@@ -44,9 +37,9 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
         {orgs.length === 0 ? (
           <p className="k-cad__empty">Henüz kayıt yok.</p>
         ) : (
-          <ul className="k-cad__map">
-            {shown.map((o, i) => (
-              <li key={o.id} className="k-parcel" data-k={o.customer.key} style={{ ['--i' as string]: i }}>
+          <Reveal as="ul" when="mount" each pre className="k-cad__map">
+            {shown.map((o) => (
+              <li key={o.id} className="k-parcel" data-k={o.customer.key}>
                 <Link href={`/platform/siteler/${o.id}`} className="k-parcel__a">
                   <span className="k-parcel__in">
                     <span className="k-parcel__top">
@@ -95,12 +88,12 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
                 </Link>
               </li>
             ))}
-          </ul>
+          </Reveal>
         )}
         {orgs.length > shown.length && (
           <p className="k-cad__more">
             <Link href="/platform/organizasyonlar" className="k-lnk">
-              Tüm organizasyonlar ({formatNumber(orgs.length)}) →
+              Tüm organizasyonlar ({formatNumber(orgs.length)})
             </Link>
           </p>
         )}

@@ -14,13 +14,15 @@ import { requireSuperAdminPage } from '@/platform/auth/session';
  * kullanıcılar ve sistem kayıtları. Erişim sunucuda doğrulanır (süper admin değilse
  * sayfa yoktur → 404); veritabanı fonksiyonları ayrıca is_super_admin() ile kontrol eder.
  *
- * Gün Işığı kabuğu (PR-4 / UI-09b): üstte sabit çubuk (logo, hesap), solda yapışkan yan menü, sağda içerik.
- * Görünüm yalnızca `.konsol` kapsamındadır (src/app/platform/konsol.css); ofis paneli ve kiracı stilleri buraya, bu stiller onlara geçmez.
+ * Kabuk (APEX + SIGNATURE, 2027): lacivert "L" çerçeve (üstte sabit çubuk: logo, hesap; solda yapışkan yan menü) ve bu çerçevenin
+ * içine oturan açık çalışma alanı. Görünüm yalnızca `.konsol` kapsamındadır (src/app/platform/konsol.css); ofis paneli ve kiracı
+ * stilleri buraya, bu stiller onlara geçmez.
  * Bu alan hiçbir kiracının markasını taşımaz. Süper adminin bir ofiste üyeliği varsa
  * o ofisin paneline geçiş, organizasyon ayrıntı sayfasından yapılır (başlıkta değil).
  */
 export default async function PlatformConsoleLayout({ children }: LayoutProps<'/platform'>) {
   const session = await requireSuperAdminPage();
+  const email = session.user.email ?? '';
   return (
     <div className="konsol" data-konsol>
       <a href="#icerik" className="k-skip">
@@ -29,15 +31,20 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
       <header className="k-top">
         <NavToggle />
         <Link href="/platform" className="k-brand" aria-label={`${PLATFORM_BRAND.name} ${PLATFORM_BRAND.consoleName}`}>
-          <PlatformWordmark tone="dark" height={26} className="k-plate" />
-          <span className="k-mono k-brand__tag">{PLATFORM_BRAND.consoleName}</span>
+          <PlatformWordmark tone="dark" height={24} className="k-plate" />
+          <span className="k-brand__tag">{PLATFORM_BRAND.consoleName}</span>
         </Link>
         <span className="k-top__sp" />
         {/* KARAY'ın kendi şirket sayfası (kiracı sitesi değil); kiracı sitesi için Web Siteleri › Siteyi gör */}
         <a href="/karay" target="_blank" rel="noopener noreferrer" className="k-ib k-ib--ext" aria-label={`${PLATFORM_BRAND.name} sitesi (yeni sekmede açılır)`}>
           <ExternalLink className="size-4" aria-hidden /> <span className="k-lbl">{PLATFORM_BRAND.name} sitesi</span>
         </a>
-        <span className="k-mail">{session.user.email}</span>
+        <span className="k-user">
+          <span className="k-avatar" aria-hidden>
+            {email.slice(0, 1).toLocaleUpperCase('tr-TR')}
+          </span>
+          <span className="k-mail">{email}</span>
+        </span>
         <form action={signOutPlatform}>
           <button type="submit" aria-label="Çıkış" className="k-ib">
             <LogOut className="size-4" aria-hidden /> <span className="k-lbl">Çıkış</span>
@@ -50,14 +57,13 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
           <div className="k-side__foot">
             <Image src={emblem} alt="" width={28} height={30} sizes="28px" className="k-side__emb" />
             <span>
-              {PLATFORM_BRAND.name}
-              <br />
+              <b>{PLATFORM_BRAND.name}</b>
               {PLATFORM_BRAND.product}
             </span>
           </div>
         </aside>
         <main id="icerik" className="k-main">
-          {children}
+          <div className="k-sheet">{children}</div>
         </main>
       </div>
     </div>

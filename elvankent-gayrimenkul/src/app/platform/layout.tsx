@@ -33,7 +33,7 @@ const BOOT = motionBootScript();
 export const viewport: Viewport = rootViewport(PLATFORM_BRAND.headerBackground);
 
 /**
- * KARAY platform alanının kökü: platform markası, teması ve yazı tipi (Poppins). Kiracı
+ * KARAY platform alanının kökü: platform markası, teması ve yazı tipleri (Manrope + Inter, platform-font.ts). Kiracı
  * sitesi tema CSS'i ve tema yazı tipleri yüklenmez (yalnızca site oluşturucunun tema
  * önizlemesi kendi ihtiyacını yükler). Kiracı (emlak ofisi)
  * teması, logosu veya simgesi bu alanda kullanılmaz; platform teması da yalnızca
@@ -44,7 +44,7 @@ export default function PlatformRootLayout({ children }: LayoutProps<'/platform'
     <RootDocument appToaster surface="platform" headScript={BOOT}>
       <div className={`${PLATFORM_SCOPE} ${platformFont.className} min-h-dvh bg-background text-foreground`}>
         <style href="platform-theme" precedence="high">
-          {platformThemeCss(platformFont.style.fontFamily)}
+          {platformThemeCss(platformFont.style.fontFamily, platformFont.displayFamily)}
         </style>
         {children}
       </div>

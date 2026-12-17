@@ -78,13 +78,13 @@ export const PLATFORM_BRAND = {
  * diyaloglar body altına taşındığı için, kapsayıcı sayfadayken belge köküne) uygulanır.
  * Kök gerekir: `--font-sans` gibi türetilmiş değişkenler :root'ta çözülür, body'de
  * verilen `--font-sans-face` portallara ulaşmaz;
- * sayfadan ayrılınca hiçbir yeri etkilemez. Yazı tipi platformda Poppins'tir
- * (kiracıların yazı tipleri platformda kullanılmaz).
+ * sayfadan ayrılınca hiçbir yeri etkilemez. Yazı tipi platformda tasarım sisteminin Inter (gövde) ve Manrope (başlık)
+ * yazı tipleridir (platform-font.ts; kiracıların yazı tipleri platformda kullanılmaz). Başlık yazı tipi verilmezse gövdeninki.
  */
 export const PLATFORM_SCOPE = 'platform-scope';
 
-export function platformThemeCss(fontFamily: string): string {
+export function platformThemeCss(fontFamily: string, displayFamily: string = fontFamily): string {
   const selector = `.${PLATFORM_SCOPE},:root:has(.${PLATFORM_SCOPE})`;
-  const font = fontFamily.replace(/[^\w\s,'"-]/g, '');
-  return `${themeCss(buildTheme(PLATFORM_BRAND.primaryColor, PLATFORM_BRAND.accentColor), selector)}${selector}{--font-sans-face:${font};--font-display-face:${font};--background:${PLATFORM_BRAND.pageBackground};}`;
+  const clean = (f: string) => f.replace(/[^\w\s,'"-]/g, '');
+  return `${themeCss(buildTheme(PLATFORM_BRAND.primaryColor, PLATFORM_BRAND.accentColor), selector)}${selector}{--font-sans-face:${clean(fontFamily)};--font-display-face:${clean(displayFamily)};--background:${PLATFORM_BRAND.pageBackground};}`;
 }

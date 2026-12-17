@@ -282,7 +282,9 @@ async function surfaceAssets(page: Page) {
 
 test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS\'i ve tema yazı tipleri yüklenmez', async ({ page }) => {
   const THEME_FONTS = /Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/;
-  // KARAY platformu (giriş ve konsol): yalnızca Poppins
+  // KARAY platformu (giriş ve konsol), konsol PR'ı (APEX + SIGNATURE 2027): yalnız tasarım sistemi yazı tipleri (ApexManrope, ApexInter,
+  // Geist Mono; system-fonts.ts). Bunlar kiracı kataloğunun Manrope/Inter paketlerinden AYRI yerel dosyalardır (adları Apex önekli);
+  // kiracı tema kataloğu yazı tipleri ve tema CSS'i yine yok
   await page.goto('/platform/giris');
   for (const where of ['giris', 'konsol']) {
     if (where === 'konsol') await loginPlatform(page);
@@ -290,9 +292,9 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
     expect(a.themeRules, where).toBe(0);
     expect(a.catalogVars, where).toEqual([]);
     expect(a.siteThemeOutsidePreview, where).toBe(0);
-    expect(a.faces.filter((f) => THEME_FONTS.test(f)), where).toEqual([]);
+    expect(a.faces.filter((f) => THEME_FONTS.test(f) && !/^Apex(Manrope|Inter)\b/.test(f)), where).toEqual([]);
     expect(a.preloaded.length, where).toBeGreaterThan(0);
-    for (const f of a.preloaded) expect(f, where).toMatch(/Poppins/);
+    for (const f of a.preloaded) expect(f, where).toMatch(/^Apex(Manrope|Inter)$|GeistMono/);
   }
   // KARAY sayfası: tema vitrini önizlemesi tema CSS'ini yalnızca önizleme kapsayıcısında
   // kullanır; kiracı yazı tipleri önceden yüklenmez, sayfanın kendisi tema almaz

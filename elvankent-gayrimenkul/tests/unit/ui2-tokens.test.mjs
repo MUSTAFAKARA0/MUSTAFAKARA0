@@ -74,6 +74,7 @@ describe('KARAY sayfası paylaşılan token teması', () => {
     assert.match(brand, /primaryColor: '#0b1b3a'/);
     assert.match(brand, /headerBackground: '#0b1b3a'/);
     assert.match(brand, /pageBackground: '#f4f7fb'/);
-    assert.match(read('src/platform/branding/platform-font.ts'), /fonts\/poppins/);
+    // Konsol PR'ı (APEX + SIGNATURE, 2027): platform yazı tipi Manrope + Inter (system-fonts.ts); marka renkleri yukarıdaki gibi aynı
+    assert.match(read('src/platform/branding/platform-font.ts'), /branding\/system-fonts/);
   });
 });

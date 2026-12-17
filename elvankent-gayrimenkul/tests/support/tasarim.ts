@@ -82,7 +82,8 @@ export function motionState(page: Page) {
       moving: els.filter((e) => !settled(getComputedStyle(e).transform)).length,
       inline: els.filter((e) => e.style.transform !== '' || e.style.clipPath !== '').length,
       pending: document.querySelectorAll('[data-ks-pre]:not([data-ks-done])').length,
-      counters: [...document.querySelectorAll<HTMLElement>('[data-ks-motion="count"]')].map((e) => ({ text: e.textContent ?? '', final: e.dataset.ksFinal ?? '' })),
+      // CountUp görünen metni aria-hidden düğümünde, ekran okuyucu metni ayrı sr-only düğümünde (a0e5d04): görünen değer okunur
+      counters: [...document.querySelectorAll<HTMLElement>('[data-ks-motion="count"]')].map((e) => ({ text: (e.querySelector('[aria-hidden="true"]') ?? e).textContent ?? '', final: e.dataset.ksFinal ?? '' })),
     };
   });
 }

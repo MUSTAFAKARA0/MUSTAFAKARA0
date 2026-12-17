@@ -60,6 +60,9 @@ test('EKR-1 oturumsuz yüzeyler: karays.com, girişler, ofis sitesi', async ({ p
   await shoot(page, 'karay-anasayfa', '/karay');
   await shoot(page, 'giris-ofis', '/admin/giris');
   await shoot(page, 'giris-platform', '/platform/giris');
+  await shoot(page, 'giris-ofis-sifremi-unuttum', '/admin/sifremi-unuttum');
+  await shoot(page, 'giris-ofis-davet', '/admin/davet');
+  await shoot(page, 'giris-platform-sifremi-unuttum', '/platform/sifremi-unuttum');
   await shoot(page, 'site-anasayfa', '/');
   await shoot(page, 'site-ilanlar', '/ilanlar');
   // İlan detayı: listedeki ilk ilan (seed'deki sabit bir adrese bağlanmaz)
@@ -110,4 +113,14 @@ test('EKR-3 platform konsolu', async ({ page }) => {
   await login(page, '/platform/giris');
   await shoot(page, 'konsol-genel-bakis', '/platform');
   await shoot(page, 'konsol-organizasyonlar', '/platform/organizasyonlar');
+  // Konsol PR'ı (APEX + SIGNATURE, 2027): konsolun diğer ana ekranları
+  for (const [name, url] of [
+    ['konsol-siteler', '/platform/siteler'],
+    ['konsol-talepler', '/platform/talepler'],
+    ['konsol-planlar', '/platform/planlar'],
+    ['konsol-kullanicilar', '/platform/kullanicilar'],
+    ['konsol-kayitlar', '/platform/kayitlar'],
+    ['konsol-ayarlar', '/platform/ayarlar'],
+  ] as const)
+    await shoot(page, name, url);
 });

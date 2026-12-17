@@ -6,7 +6,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
 /**
  * UI-09 — giriş ekranları (ofis ve platform aileleri), gerçek tarayıcıda.
  *  AUTH-1  ofis girişi: ofisin adı ve rengi baskın (düğme/işaret ofis renginde), KARAYS logosu/mavisi yok, "KARAYS altyapısıyla çalışır" küçük metin
- *  AUTH-2  platform girişi: gerçek KARAYS logosu (PlatformWordmark), "Yalnız KARAYS ekibi" damgası, ofis markası yok
+ *  AUTH-2  platform girişi: gerçek KARAYS logosu (PlatformWordmark), "Yalnız KARAYS ekibi" damgası, ofis markası yok, başlık Manrope
  *  AUTH-3  bölünmüş yerleşim ≥ 960 px (pafta aria-hidden), altında tek sütun, yatay taşma yok, hedefler ≥ 44 px
  *  AUTH-4  hata durumu duyurulur: role=alert yalnız hata varken; alan aria-invalid + aria-describedby
  *  AUTH-5  klavye yolu: E-posta → Şifre → göster/gizle → Şifremi unuttum → Giriş yap; görünür odak halkası; göster/gizle etiketi değişir (aria-pressed yok)
@@ -119,8 +119,10 @@ test('AUTH-2: platform girişi gerçek KARAYS logosu ve ekip damgasıyla; ofis m
   await expect(shell.locator('aside')).toContainText('Organizasyonlar');
   await expect(shell.locator('aside')).toHaveAttribute('aria-hidden', 'true');
   expect(await bg(page, 'button[type="submit"]')).toBe(KARAYS_BLUE);
-  // yazı tipi yüzeyi: Poppins; ofis markası görünmez
-  expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Poppins/i);
+  // yazı tipi yüzeyi (konsol PR'ı, APEX + SIGNATURE 2027): başlık tasarım sisteminin Manrope'u (ApexManrope), Poppins değil; ofis markası görünmez
+  const h1Font = await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(h1Font).toMatch(/ApexManrope/);
+  expect(h1Font).not.toMatch(/Poppins/i);
   await expect(page.getByText(NAME)).toHaveCount(0);
 });
 

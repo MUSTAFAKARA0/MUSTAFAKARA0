@@ -103,3 +103,42 @@ test('HRK-4: herkese açık ana ekranlarda 390 ve 1440 px: yatay taşma yok', as
     await ctx.close();
   }
 });
+
+/** Platform konsolu (oturum gerekir; konsol PR'ı): açılışta KPI kartları, ofis kartları ve sayaçlar; kaydırmaya bağlı efekt yok */
+const KONSOL = ['/platform', '/platform/organizasyonlar', '/platform/siteler', '/platform/kayitlar'];
+
+test('HRK-5: platform konsolu ve girişler: "hareketi azalt"ta iz yok, serbestken her şey yerine oturur, giriş formu hemen kullanılır', async ({ browser }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  for (const reduce of [true, false]) {
+    const { ctx, page } = await context(browser, { reduce });
+    // Giriş: form alanları sayfa açılır açılmaz görünür ve odaklanabilir (hareket formu bekletmez)
+    for (const url of ['/platform/giris', '/admin/giris']) {
+      await page.goto(url);
+      await expect(page.getByLabel('E-posta')).toBeVisible();
+      await expect(page.getByLabel('E-posta')).toBeEditable();
+      const t = await page.getByRole('button', { name: 'Giriş yap' }).evaluate((el) => getComputedStyle(el).transform);
+      expect(t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)', `${url}: giriş düğmesi hareketsiz`).toBe(true);
+    }
+    await page.goto('/platform/giris');
+    await page.getByLabel('E-posta').fill(email!);
+    await page.getByLabel('Şifre', { exact: true }).fill(password!);
+    await page.getByRole('button', { name: 'Giriş yap' }).click();
+    await expect(page).toHaveURL(/\/platform$/);
+    for (const url of KONSOL) {
+      await page.goto(url, { waitUntil: 'networkidle' });
+      if (reduce) {
+        expect(await motionAttr(page), url).toBe('off');
+        expect(await gsapInlineCount(page), `${url}: satır içi dönüşüm`).toBe(0);
+        const s = await motionState(page);
+        expect(s.moving + s.inline, `${url}: ortak giriş öğeleri`).toBe(0);
+        for (const c of s.counters) expect(c.text, `${url}: sayaç`).toBe(c.final);
+      } else {
+        expect(['2', '3'], url).toContain(await motionAttr(page));
+        await expectMotionSettled(page);
+        await expect(page.getByRole('button', { name: /^Hareket/ })).toHaveCount(0);
+      }
+      await expectNoOverflow(page, `${url} ${reduce ? 'azalt' : 'serbest'}`);
+    }
+    await ctx.close();
+  }
+});

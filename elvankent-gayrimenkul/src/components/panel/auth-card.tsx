@@ -15,7 +15,7 @@ function initials(name: string): string {
 const OFFICE_SCOPE = '[data-auth-surface="office"]';
 
 /**
- * Ofis paneli giriş / şifre / doğrulama sayfalarının çerçevesi (UI-09): bulunulan alan adındaki ofisin markası ve rengi
+ * Ofis paneli giriş / şifre / doğrulama / davet sayfalarının çerçevesi (UI-09; APEX + SIGNATURE 2027): bulunulan alan adındaki ofisin markası ve rengi
  * (beyaz etiket; ofis rengi baskın). Renkler sunucuda ofisin doğrulanmış renklerinden üretilir (authThemeCss).
  * KARAY (platform) girişi için PlatformAuthCard kullanılır — bu dosya KARAY yazı tipini, logosunu ve mavisini içe aktarmaz.
  * Ofis adı/logosu yoksa "Yönetim Paneli" ve baş harfleri gösterilir.
@@ -41,15 +41,20 @@ export async function AuthCard({ title, description, children }: { title: string
           </>
         }
         panel={
-          <div className={`${authStyles.panelIn} ${authStyles.center}`}>
-            <div className={authStyles.own}>
+          <div className={authStyles.panelIn}>
+            <p className={authStyles.label} data-au-tile>
+              Yönetim paneli
+            </p>
+            <div className={authStyles.own} data-au-tile>
               <div className={authStyles.bigmono}>
                 <span>{initials(name)}</span>
               </div>
               <p className={authStyles.stamp}>Sizin ofisiniz</p>
               <p className={authStyles.bigname}>{name}</p>
-              <p className={authStyles.label}>Yönetim paneli</p>
             </div>
+            <p className={authStyles.note} data-au-tile>
+              İlanlar, müşteriler, talepler ve web siteniz tek panelde.
+            </p>
           </div>
         }
       >
