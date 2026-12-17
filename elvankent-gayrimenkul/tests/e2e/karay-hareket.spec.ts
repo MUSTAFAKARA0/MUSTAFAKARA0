@@ -59,7 +59,19 @@ test('KH-4: ScrollTrigger: modül kutuları kaydırınca yerine oturur', async (
   await page.goto('/karay', { waitUntil: 'networkidle' });
   const mod = page.locator('.ky-mod').first();
   await mod.scrollIntoViewIfNeeded();
-  await expect.poll(() => mod.evaluate((el) => getComputedStyle(el).transform), { timeout: 6000 }).toMatch(SETTLED);
+  // Son durumda kayma, dönme ve ölçek yok (GSAP'ın bıraktığı perspektif terimi -1/1200 dışında birim matris)
+  await expect
+    .poll(
+      () =>
+        mod.evaluate((el) => {
+          const t = getComputedStyle(el).transform;
+          if (t === 'none') return true;
+          const m = new DOMMatrix(t);
+          return Math.abs(m.m41) < 0.5 && Math.abs(m.m42) < 0.5 && Math.abs(m.m11 - 1) < 0.001 && Math.abs(m.m22 - 1) < 0.001 && Math.abs(m.m23) < 0.001;
+        }),
+      { timeout: 6000 },
+    )
+    .toBe(true);
 });
 
 test('KH-5: 390 ve 1440 px: taşma yok, adım düğmeleri en az 44 px', async ({ page }) => {
