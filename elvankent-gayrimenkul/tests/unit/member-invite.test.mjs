@@ -207,8 +207,13 @@ describe('MIU-03 veritabanı: yalnız sunucu yazar, hesap varlığı dışarı s
       blocked,
       /interval '1 hour'\) >= 20[\s\S]*s\.organization_id = p_org and s\.email_key = public\._member_invite_email_key\(p_email\)[\s\S]*>= 3[\s\S]*count\(distinct s\.organization_id\)[\s\S]*s\.organization_id <> p_org and s\.email_key = public\._member_invite_email_key\(p_email\)[\s\S]*>= 5[\s\S]*interval '1 hour'\) >= 10/,
     );
-    // IP bilinmiyorsa özet gönderilmez (tek ortak kova oluşmaz)
-    assert.match(INVITE, /if \(!h\.get\('x-forwarded-for'\)\?\.split\(','\)\[0\]\?\.trim\(\) && !h\.get\('x-real-ip'\)\) return null;/);
+    // IP bilinmiyorsa özet gönderilmez (tek ortak kova oluşmaz); IP yalnız ortak yardımcıdan okunur (S-10)
+    assert.match(INVITE, /import \{ clientIp, UNKNOWN_CLIENT_IP \} from '@\/lib\/client-ip';/);
+    assert.match(
+      INVITE,
+      /async function senderIpHash\(\): Promise<string \| null> \{\s+if \(clientIp\(await headers\(\)\) === UNKNOWN_CLIENT_IP\) return null;\s+return \(await getRequestFingerprint\(\)\)\.ipHash;\s+\}/,
+    );
+    assert.doesNotMatch(INVITE, /x-(?:vercel-)?forwarded-for|x-real-ip/i);
     assert.equal([...INVITE.matchAll(/p_ip_hash: await senderIpHash\(\)/g)].length, 2);
     for (const name of ['org_member_invite_create', 'org_member_invite_resend']) {
       const body = fn(name);
