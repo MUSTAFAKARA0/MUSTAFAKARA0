@@ -93,3 +93,24 @@ test('EKR-3 platform konsolu', async ({ page }) => {
   ] as const)
     await shoot(page, name, url);
 });
+
+/**
+ * EKR-3: üç yeni ofis teması (Modern Kurumsal, Lüks Konut, Çağdaş) KARAY önizleme rotasında, örnek içerikle:
+ * ana sayfa ve ilan detayı, 1440 ve 390 px. Her tema iki farklı ofis rengiyle (önizleme yükü).
+ */
+test('EKR-3 üç yeni ofis teması', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  test.setTimeout(420_000);
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  const info = { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} };
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  for (const family of ['apex-kurumsal', 'apex-seckin', 'apex-cagdas']) {
+    const p = enc({ manifest: { siteType: 'real-estate-office', designFamily: family, variants: {} }, info });
+    await shoot(page, `tema-${family}-ana`, `/site-onizleme?p=${p}&s=ana-sayfa`);
+    await shoot(page, `tema-${family}-ilan`, `/site-onizleme?p=${p}&s=ilan`);
+  }
+});

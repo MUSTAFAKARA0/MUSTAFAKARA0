@@ -25,7 +25,8 @@ import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="su-sec border-t border-border pt-10">
-      <h2 id={id} className="su-sec font-display text-[1.6rem] leading-tight text-foreground">
+      <h2 id={id} className="su-sec flex items-center gap-3 font-display text-[1.6rem] leading-tight text-foreground">
+        <span className="h-6 w-1 shrink-0 rounded-full bg-primary" aria-hidden />
         {title}
       </h2>
       <div className="mt-6">{children}</div>
@@ -155,9 +156,11 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
         <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
           <div className="min-w-0 space-y-10">
             {navItems.length >= MIN_NAV_ITEMS && <DetailSectionNav items={navItems} />}
-            <div id="ozet" className="su-sec">
-              <p className="numeric text-price font-bold tracking-tight text-foreground">{priceLabel}</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <div id="ozet" className="su-sec relative overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <span className="absolute inset-y-0 left-0 w-1.5 bg-primary" aria-hidden />
+              <p className="text-[13px] font-semibold text-muted-foreground">{LISTING_TYPE_LABELS[p.listingType]} fiyatı</p>
+              <p className="numeric mt-1 text-price font-bold tracking-tight text-primary-ink">{priceLabel}</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground [&>span]:rounded-lg [&>span]:bg-surface-muted [&>span]:px-2.5 [&>span]:py-1">
                 {p.hasPriceDrop && p.pricePrevious && (
                   <span className="inline-flex items-center gap-1 font-semibold text-success">
                     <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatNumber(p.pricePrevious)} ₺
@@ -218,12 +221,19 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           </div>
 
           <aside id="iletisim-kutusu" aria-label="İletişim" className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl bg-surface-muted p-5 sm:p-6">
-              <p className="text-[13px] font-semibold text-muted-foreground">
+            <div className="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-fg sm:p-6">
+              <span className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-white/10" aria-hidden />
+              <p className="relative text-[13px] font-semibold opacity-85">
                 {CATEGORY_LABELS[p.category]} · {p.referenceNo}
               </p>
-              <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight">{priceLabel}</p>
-              <p className="numeric mt-1 text-sm text-muted-foreground">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+              <p className="numeric relative mt-1 text-[1.75rem] font-bold tracking-tight">{priceLabel}</p>
+              <p className="numeric relative mt-1 text-sm opacity-85">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+              <p className="relative mt-4 flex items-center gap-2 border-t border-white/20 pt-3 text-[13.5px] font-semibold">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-[12px] font-bold" aria-hidden>
+                  {s.display_name.slice(0, 2).toLocaleUpperCase('tr-TR')}
+                </span>
+                {s.display_name}
+              </p>
             </div>
             <div className="mt-3">
               {preview ? (

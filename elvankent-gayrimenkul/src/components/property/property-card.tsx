@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Camera, MapPin } from 'lucide-react';
+import { BedDouble, Building2, Camera, CalendarClock, MapPin, Ruler, type LucideIcon } from 'lucide-react';
 import { LinkPendingOverlay } from '@/components/common/link-pending';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
@@ -13,15 +13,17 @@ export function propertyLocation(p: Pick<PropertyCardData, 'neighborhoodName' | 
   return [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || p.cityName;
 }
 
-function specs(p: PropertyCardData): string[] {
-  const list: string[] = [];
-  if (p.roomsLabel) list.push(p.roomsLabel);
+type Spec = { icon: LucideIcon; text: string };
+
+function specs(p: PropertyCardData): Spec[] {
+  const list: Spec[] = [];
+  if (p.roomsLabel) list.push({ icon: BedDouble, text: p.roomsLabel });
   const area = formatArea(p.netM2 ?? p.grossM2);
-  if (area) list.push(p.netM2 ? `${area} net` : area);
+  if (area) list.push({ icon: Ruler, text: p.netM2 ? `${area} net` : area });
   if (p.category === 'konut' || p.category === 'ticari') {
     const floor = floorLabel(p.floor);
-    if (floor) list.push(floor);
-    if (p.buildingAge !== null) list.push(p.buildingAge === 0 ? 'Sıfır bina' : `${p.buildingAge} yaşında`);
+    if (floor) list.push({ icon: Building2, text: floor });
+    if (p.buildingAge !== null) list.push({ icon: CalendarClock, text: p.buildingAge === 0 ? 'Sıfır bina' : `${p.buildingAge} yaşında` });
   }
   return list.slice(0, 4);
 }
@@ -100,11 +102,12 @@ export function PropertyCard({
           <span className="line-clamp-1">{propertyLocation(p)}</span>
         </p>
         {specs(p).length > 0 && (
-          <ul className="pc-specs mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border pt-3 text-[13px] font-medium text-foreground/80">
-            {specs(p).map((s, i) => (
-              <li key={s} className="flex items-center gap-2.5">
-                {i > 0 && <span className="size-1 rounded-full bg-border-strong" aria-hidden />}
-                <span className="numeric">{s}</span>
+          // Ofis siteleri 2027: özellikler ikonlu çipler (ofis rengi yumuşak tonunda ikon); metin aynı kalır
+          <ul className="pc-specs mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-3 text-[12.5px] font-medium text-foreground/85">
+            {specs(p).map(({ icon: Icon, text }) => (
+              <li key={text} className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-2 py-1 [[data-site-card-layout=overlay]_&]:bg-white/15 [[data-site-card-layout=overlay]_&]:backdrop-blur">
+                <Icon className="size-3.5 shrink-0 text-primary-ink [[data-site-card-layout=overlay]_&]:text-white" aria-hidden />
+                <span className="numeric">{text}</span>
               </li>
             ))}
           </ul>
