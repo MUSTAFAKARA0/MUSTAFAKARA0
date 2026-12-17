@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from 'next/image';
+import { ScrollFocus } from '@/components/karay/scroll-focus';
 import { Reveal } from '@/components/motion/reveal';
 // Ekran görüntüleri statik import edilir (bkz. app/karay/page.tsx: /karay/ yolu proxy'de korunur, görsel
 // iyileştiricinin iç isteği orada 404 alır). Görüntüler tasarım ailelerinin GERÇEK önizlemesinden
@@ -55,7 +56,8 @@ export const GALLERY_FAMILIES: readonly { id: string; name: string; text: string
  */
 export function DesignGallery() {
   return (
-    <div className="ky-fam" role="region" aria-label="Tasarım aileleri: örnek ana sayfalar" tabIndex={0}>
+    <div className="ky-fam" role="region" aria-label="Tasarım aileleri: örnek ana sayfalar">
+      <ScrollFocus />
       <Reveal as="ul" className="ky-fam__grid" each tone="marketing">
         {GALLERY_FAMILIES.map((f) => (
           <li key={f.id} className="ky-fam__item">

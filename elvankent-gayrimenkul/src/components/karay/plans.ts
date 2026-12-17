@@ -11,13 +11,44 @@ type Matrix = Record<PlanId, readonly FeatureKey[]>;
 /** Paketlerin müşteriye gösterilen adı (panelin yükseltme mesajlarındaki adlarla aynı) */
 export const PLAN_NAMES: Record<PlanId, string> = { baslangic: 'Başlangıç', profesyonel: 'Profesyonel', kurumsal: 'Kurumsal' };
 
-/** Kodu var ama canlıda çalışmayan hak: sabah özeti gönderimi MORNING_DIGEST_ENABLED ile kapalı tutuluyor */
-const NOT_LIVE: readonly FeatureKey[] = ['notify.morning_digest'];
+/**
+ * Sitede anlatılan haklar: AÇIK İZİN LİSTESİ. Katalog ana dalda büyüdükçe yeni bir anahtar kendiliğinden sayfaya düşmez;
+ * canlıya alındığı doğrulanınca buraya eklenir (tests/unit/karay-plans.test.mjs KP-09 her anahtarın sınıflandığını ister).
+ */
+export const LIVE_ON_SITE: readonly string[] = [
+  'crm.leads',
+  'crm.customers',
+  'crm.appointments',
+  'crm.stages_standard',
+  'crm.requests',
+  'crm.collections',
+  'crm.kanban',
+  'crm.stages_custom',
+  'crm.timeline',
+  'crm.tasks',
+  'crm.calendar_advanced',
+  'analytics.engagement',
+  'analytics.conversion',
+  'analytics.agent_performance',
+  'reports.team',
+  'pdf.brochure',
+  'domain.custom',
+  'match.core',
+  // Talep Radar: iki migration (demand_radar, demand_radar_gap) 17.12.2026'da canlıya uygulandı
+  'analytics.demand',
+];
 
-/** Sitede anlatılabilir mi: işaret (org.demo), modülü henüz olmayan (module_pending) ve canlıda kapalı haklar gösterilmez */
-export function isShownOnSite(key: FeatureKey): boolean {
-  const e = FEATURE_ENFORCEMENT[key];
-  return e !== 'marker' && e !== 'module_pending' && !NOT_LIVE.includes(key);
+/**
+ * Kodu ya da katalog kaydı olan ama canlıda çalışmayan haklar: gösterilmez.
+ * - notify.morning_digest: gönderim MORNING_DIGEST_ENABLED ile kapalı tutuluyor
+ */
+export const NOT_LIVE: readonly string[] = ['notify.morning_digest'];
+
+/** Sitede anlatılabilir mi: yalnız izin listesindeki, işaret / modülü olmayan / canlıda kapalı OLMAYAN haklar */
+export function isShownOnSite(key: string): boolean {
+  if (!LIVE_ON_SITE.includes(key) || NOT_LIVE.includes(key)) return false;
+  const e = FEATURE_ENFORCEMENT[key as FeatureKey];
+  return e !== undefined && e !== 'marker' && e !== 'module_pending';
 }
 
 /** Verilen anahtarların HEPSİNİ içeren paketler (katalog sırasıyla) */

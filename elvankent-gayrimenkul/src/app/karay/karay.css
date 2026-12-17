@@ -212,6 +212,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-hero__card { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(30rem, 26rem + 14vw, 40rem); padding: clamp(1.5rem, 1rem + 2.4vw, 3.25rem); overflow: hidden; border-radius: var(--ky-r-xl); background: var(--ky-grad-hero); color: var(--ky-on-brand); box-shadow: var(--ky-shadow-3); }
 .ky-hero__card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, var(--ky-brand-2) 10%, transparent), transparent 70%); }
 .ky-hero__plan { position: absolute; right: -4%; top: -6%; z-index: -1; width: 92%; height: 72%; fill: none; stroke: var(--ky-on-brand-2); stroke-width: 1.4; stroke-opacity: 0.32; }
+@media (max-width: 1023px) { .ky-hero__plan { width: 70%; height: 38%; } }
 .ky-hero__copy { display: grid; gap: 1.1rem; max-width: 34rem; }
 .ky-hero__kicker { padding-right: 5.5rem; display: inline-flex; align-items: center; gap: 0.6rem; font: 600 0.9rem var(--ky-font-body); color: var(--ky-on-brand-2); }
 .ky-hero__kicker::before { content: ''; width: 1.5rem; height: 2px; border-radius: 2px; background: var(--ky-on-brand-2); }
@@ -230,7 +231,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
   .ky-hero__card { min-height: 40rem; }
 }
 
-.ky-mock { position: relative; padding: 1.25rem 0.5rem 2.75rem; }
+.ky-mock { position: relative; padding: 1rem 0.25rem 4.25rem; }
 .ky-mock svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; }
 .ky-mock__tilt { position: relative; transform-style: preserve-3d; }
 .ky-mock__win { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); overflow: hidden; border: 1px solid var(--ky-line); border-radius: var(--ky-r-lg); background: var(--ky-bg-2); box-shadow: var(--ky-shadow-3); }
@@ -245,7 +246,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-mock__bell { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-left: auto; border: 1px solid var(--ky-line); border-radius: 50%; background: var(--ky-surf); color: var(--ky-ink-2); font-size: 0.85rem; }
 .ky-mock__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .ky-mock__kpi { display: grid; gap: 0.15rem; min-width: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--ky-line); border-radius: var(--ky-r-md); background: var(--ky-surf); }
-.ky-mock__kpi small { overflow: hidden; font-size: 0.66rem; line-height: 1.3; color: var(--ky-ink-3); text-overflow: ellipsis; white-space: nowrap; }
+.ky-mock__kpi small { font-size: 0.66rem; line-height: 1.25; color: var(--ky-ink-3); overflow-wrap: anywhere; hyphens: auto; }
 .ky-mock__kpi b { font: 800 1.35rem/1.1 var(--ky-font-display); font-variant-numeric: tabular-nums; }
 .ky-mock__kpi--hl { border-color: transparent; background: var(--ky-brand); color: var(--ky-on-brand); }
 .ky-mock__kpi--hl small { color: var(--ky-on-brand-2); }
@@ -266,28 +267,32 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-mock__float small { display: block; font-size: 0.66rem; color: var(--ky-ink-3); }
 .ky-mock__float b { display: block; font: 700 0.8rem/1.25 var(--ky-font-display); white-space: nowrap; }
 .ky-mock__float img { width: 3rem; height: 2.25rem; border-radius: var(--ky-r-xs); object-fit: cover; }
-.ky-mock__float--match { right: 0; bottom: -0.5rem; }
-.ky-mock__float--sunum { display: none; left: -0.5rem; top: 42%; }
+.ky-mock__float--match { right: 0.25rem; bottom: -3.6rem; }
+.ky-mock__float--sunum { display: none; left: 0.5rem; bottom: -3.75rem; }
 .ky-mock__float--sunum > svg { width: 2rem; height: 2rem; padding: 0.4rem; border-radius: var(--ky-r-sm); background: var(--ky-brand-soft); color: var(--ky-brand); }
-.ky-mock__float--stage { display: none; right: -0.25rem; top: -0.5rem; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.ky-mock__float--stage { display: none; right: 1.5rem; top: -3.4rem; flex-direction: row; align-items: center; gap: 0.6rem; }
 .ky-mock__ping { position: absolute; left: -0.3rem; top: -0.3rem; width: 0.8rem; height: 0.8rem; border: 2px solid var(--ky-surf); border-radius: 50%; background: var(--ky-live-dot); }
 .ky-mock__stages { display: flex; gap: 0.25rem; }
 .ky-mock__stages i { width: 1.4rem; height: 0.35rem; border-radius: 4px; background: var(--ky-sunk); }
 .ky-mock__stages i[data-on] { background: var(--ky-teal); }
 @media (min-width: 560px) {
-  .ky-mock { padding: 1.75rem 1.5rem 2.5rem 2rem; }
+  /* O-1 (PR #85): kayan kartlar pencerenin DIŞINDA, üst ve alt boşlukta durur; hiçbir metni ya da rakamı kapatmaz */
+  .ky-mock { padding: 3.75rem 1rem 4.25rem; }
   .ky-mock__search { display: inline-flex; }
   .ky-mock__body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .ky-mock__tasks { display: grid; }
   .ky-mock__float--sunum,
   .ky-mock__float--stage { display: flex; }
-  .ky-mock__float--match { right: 0.5rem; bottom: 0; }
+  .ky-mock__float--match { right: 0.5rem; bottom: -3.75rem; }
 }
 
 /* ---------------------------------------------------------------- 5. Rakam şeridi (yalnız dizi uzunlukları) */
 .ky-facts { border-block: 1px solid var(--ky-line); background: var(--ky-bg); }
 .ky-facts__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ky-facts__list li { display: grid; gap: 0.15rem; padding: 1.4rem 0.25rem; border-bottom: 1px solid var(--ky-line); }
+/* D-4: tek sayıda öğede son öğe tam satır (yarım çizgi ve yalnız kalan hücre yok); en alttaki öğede çizgi yok */
+@media (max-width: 899px) { .ky-facts__list li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.ky-facts__list li:last-child { border-bottom: 0; }
 .ky-facts__list b { font: 800 clamp(2rem, 1.6rem + 1.6vw, 3rem)/1 var(--ky-font-display); letter-spacing: -0.03em; color: var(--ky-brand); font-variant-numeric: tabular-nums; }
 .ky-facts__lbl { font-size: var(--ky-fs-small); color: var(--ky-ink-2); }
 @media (min-width: 900px) {
@@ -622,8 +627,8 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 @media (prefers-reduced-motion: no-preference) {
   /* hero ön-durumu: GSAP sahnesi başlayana kadar parçalar birkaç piksel aşağıda (yalnız konum; metin tam görünür).
      Açılış betiği <html data-motion> yazmadıysa ya da "off" ise uygulanmaz; sahne başlarken data-hero-run yazılır. */
-  html[data-motion]:not([data-motion='off']) .ky-hero__scene:not([data-hero-run]) [data-hero='line'] { transform: translateY(44px); }
-  html[data-motion]:not([data-motion='off']) .ky-hero__scene:not([data-hero-run]) :is([data-hero='kicker'], [data-hero='support']) { transform: translateY(20px); }
+  /* D-3 (PR #85): başlık, etiket, açıklama ve düğmeler AYNI miktarda kayar: betik geç yüklenirse de birbirine binmez */
+  html[data-motion]:not([data-motion='off']) .ky-hero__scene:not([data-hero-run]) :is([data-hero='kicker'], [data-hero='line'], [data-hero='support']) { transform: translateY(24px); }
   html[data-motion]:not([data-motion='off']) .ky-hero__scene:not([data-hero-run]) [data-hero='window'] { transform: translateY(70px); }
 
   .ky-btn { transition: background-color var(--ky-dur-1) var(--ky-ease-out), border-color var(--ky-dur-1) var(--ky-ease-out), color var(--ky-dur-1) var(--ky-ease-out), transform var(--ky-dur-1) var(--ky-ease-out); }

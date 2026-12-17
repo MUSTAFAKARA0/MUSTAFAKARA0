@@ -19,13 +19,23 @@ const glide = read('src/components/karay/anchor-glide.tsx');
 describe('hero sahnesi', () => {
   test('ön-durum yalnız hareket serbestken (html[data-motion] ≠ off), sahne başlamadan (data-hero-run yok) ve yalnız transform', () => {
     const pre = blocks.filter((b) => b.sel.includes('[data-hero='));
-    assert.ok(pre.length >= 3, `${pre.length} kural`);
+    assert.ok(pre.length >= 2, `${pre.length} kural`);
     for (const b of pre) {
       assert.match(b.sel, /^html\[data-motion\]:not\(\[data-motion='off'\]\) \.ky-hero__scene:not\(\[data-hero-run\]\)/, b.sel);
       assert.match(b.body.trim(), /^transform: translateY\(\d+px\);?$/, b.sel);
     }
     const i = css.indexOf("[data-hero='line']");
     assert.ok(css.lastIndexOf('@media (prefers-reduced-motion: no-preference)', i) > -1);
+  });
+  test('D-3: başlık, etiket, açıklama ve düğmelerin ön-durum kayması eşit ve GSAP başlangıcıyla aynı (geç yüklemede binme yok)', () => {
+    const offsetOf = (part) => {
+      const b = blocks.find((x) => x.sel.includes('[data-hero=') && new RegExp(`\\[data-hero='${part}'\\]`).test(x.sel));
+      assert.ok(b, part);
+      return Number(b.body.match(/translateY\((\d+)px\)/)[1]);
+    };
+    const ys = ['kicker', 'line', 'support'].map(offsetOf);
+    assert.deepEqual(new Set(ys).size, 1, `kaymalar farklı: ${ys.join(', ')}`);
+    assert.equal(Number(hero.match(/const PRE_Y = (\d+);/)?.[1]), ys[0]);
   });
   test('sahne useMotion ile kurulur (GSAP doğrudan içe aktarılmaz), başlarken data-hero-run yazar, satır içi stilleri temizler', () => {
     assert.match(hero, /from '@\/lib\/motion\/gsap'/);

@@ -1,3 +1,4 @@
+import { ScrollFocus } from '@/components/karay/scroll-focus';
 import { PLAN_NAMES, planComparison, type PlanRow } from '@/components/karay/plans';
 import { PLAN_IDS, type PlanId } from '@/platform/features/catalog';
 
@@ -51,7 +52,8 @@ export function PlanCards() {
 export function PlanTable() {
   const rows = planComparison();
   return (
-    <div className="ky-pt" role="region" aria-label="Paket karşılaştırma tablosu" tabIndex={0}>
+    <div className="ky-pt" role="region" aria-label="Paket karşılaştırma tablosu">
+      <ScrollFocus />
       <table>
         <caption className="sr-only">Hangi özellik hangi pakette</caption>
         <thead>

@@ -26,9 +26,11 @@ export function HeroScene({ children }: { children: ReactNode }) {
     const tl = gsap.timeline({ defaults: { ease: MOTION.gsapEase.scene, clearProps: 'transform' }, onComplete: done });
 
     // Lider: başlık satırları; destek: etiket, açıklama, düğmeler
-    tl.fromTo(q('[data-hero="kicker"]'), { y: 18 }, { y: 0, duration: scene * 0.8 }, 0)
-      .fromTo(q('[data-hero="line"]'), { y: MOTION.distance.marketing, rotate: 1.5 }, { y: 0, rotate: 0, duration: scene, stagger: step }, 0.05)
-      .fromTo(q('[data-hero="support"]'), { y: 22 }, { y: 0, duration: scene * 0.8, stagger: step * 0.8 }, 0.3);
+    // Başlangıç kayması CSS ön-durumuyla aynı (PRE_Y): hidratasyonda sıçrama olmaz; lider satırlar ayrıca hafif döner
+    const PRE_Y = 24;
+    tl.fromTo(q('[data-hero="kicker"]'), { y: PRE_Y }, { y: 0, duration: scene * 0.8 }, 0)
+      .fromTo(q('[data-hero="line"]'), { y: PRE_Y, rotate: 1.5 }, { y: 0, rotate: 0, duration: scene, stagger: step }, 0.05)
+      .fromTo(q('[data-hero="support"]'), { y: PRE_Y }, { y: 0, duration: scene * 0.8, stagger: step * 0.8 }, 0.3);
 
     // Plan çizgileri kendini çizer (dekor, SVG)
     const paths = q<SVGGeometryElement>('[data-hero="draw"] :is(path, line, rect, circle)');

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  MapPinned,
   Building2,
   CalendarCheck,
   Globe,
@@ -12,21 +13,22 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { CARD_PLAN_KEYS, PLAN_NAMES, planPhrase } from '@/components/karay/plans';
+import { ROLES as ROLE_IDS, ROLE_LABELS } from '@/platform/auth/permissions';
 import { PLAN_IDS, type FeatureKey } from '@/platform/features/catalog';
 import { THEME_LIST } from '@/theme-engine/themes';
 
 /*
  * KARAYS tanıtım sayfasının içeriği (APEX + SIGNATURE, 2027). Yalnızca ana dalda ve canlıda GERÇEKTEN var olan yetenekler
  * anlatılır (scratchpad satış envanteri "Canlı" satırları): CRM ve satış aşamaları, görevler / takvim / Bugün, KARAYS Match,
- * Akıllı Sunum, analitik, ekip ve roller, ofis siteleri ve temalar, paketler. Henüz canlı olmayanlar (talep haritası, çevrimiçi
- * ödeme, sabah özeti e-postası gönderimi) YAZILMAZ. Müşteri sayısı, istatistik, referans veya yorum yoktur (KARAY-31); sayfadaki
+ * Akıllı Sunum, analitik, Talep Radar (17.12.2026'da canlı), ekip ve roller, ofis siteleri ve temalar, paketler. Henüz canlı
+ * olmayanlar (çevrimiçi ödeme, sabah özeti e-postası gönderimi) YAZILMAZ. Müşteri sayısı, istatistik, referans veya yorum yoktur (KARAY-31); sayfadaki
  * her sayı bu dizilerin uzunluğundan türetilir. Paket bilgisi elle yazılmaz: plans.ts üzerinden src/platform/features/catalog.ts.
  */
 
 /** Paket adları sırayla: "Başlangıç, Profesyonel ve Kurumsal" */
 const PLAN_LIST = `${PLAN_IDS.slice(0, -1).map((p) => PLAN_NAMES[p]).join(', ')} ve ${PLAN_NAMES[PLAN_IDS[PLAN_IDS.length - 1]]}`;
 
-export type ModuleKey = 'crm' | 'gorev' | 'match' | 'sunum' | 'analitik' | 'ekip' | 'talep' | 'ilan' | 'site' | 'alan';
+export type ModuleKey = 'crm' | 'gorev' | 'match' | 'sunum' | 'analitik' | 'radar' | 'ekip' | 'talep' | 'ilan' | 'site' | 'alan';
 
 export interface ProductModule {
   key: ModuleKey;
@@ -35,6 +37,8 @@ export interface ProductModule {
   text: string;
   /** Rozet: bu anahtarların hepsini içeren paketler (yoksa her pakette) */
   plan?: readonly FeatureKey[];
+  /** Kartın bir kısmı üst pakette: rozete eklenir ("… · <ne>: <paketler>"); kaynak katalog (planPhrase) */
+  more?: { what: string; keys: readonly FeatureKey[] };
   /** Izgarada geniş kart */
   wide?: boolean;
 }
@@ -61,6 +65,7 @@ export const MODULES: readonly ProductModule[] = [
     title: 'Müşteriler ve satış aşamaları',
     text: `Müşteri kartı, notlar, randevular, standart satış aşamaları ve müşterinin aradığı gayrimenkulün kriterleri (bölge, bütçe, oda, m²). Kanban görünümü, özel aşamalar ve müşteri zaman çizelgesi ${planPhrase(['crm.kanban', 'crm.stages_custom', 'crm.timeline'])} paketlerinde.`,
     plan: CARD_PLAN_KEYS.crm,
+    more: { what: 'kanban ve özel aşamalar', keys: ['crm.kanban', 'crm.stages_custom', 'crm.timeline'] },
   },
   {
     key: 'gorev',
@@ -68,31 +73,44 @@ export const MODULES: readonly ProductModule[] = [
     title: 'Görevler, takvim ve Bugün',
     text: 'Son tarihli görevler ve hatırlatmalar, takvim görünümü. Girişte açılan Bugün ekranı günün takiplerini, randevularını ve görevlerini tek listede toplar.',
     plan: CARD_PLAN_KEYS.gorev,
+    wide: true,
   },
   {
     key: 'analitik',
     icon: BarChart3,
     title: 'Analitik',
     text: `İlan görüntülenme, favori, WhatsApp ve telefon tıklamaları her pakette. İlk yanıt süresi, randevuya ve satışa dönüşüm ile kaybedilen işlerin nedenleri ${planPhrase(['analytics.conversion'])} paketlerinde.`,
+    plan: ['analytics.engagement'],
+    more: { what: 'satış analizi', keys: ['analytics.conversion'] },
+    wide: true,
+  },
+  {
+    key: 'radar',
+    icon: MapPinned,
+    title: 'Talep Radar',
+    text: 'Müşteri kriterlerinizden bölge bazında talep ile portföyünüzdeki arzı yan yana görürsünüz: karşılanmayan talep ve en çok aranan ilanlarınız. Arz yalnız kendi portföyünüzdür; beşten az müşterisi olan bölgeler gizlilik için gösterilmez.',
+    plan: ['analytics.demand'],
     wide: true,
   },
   {
     key: 'ekip',
     icon: UsersRound,
     title: 'Ekip, roller ve davet',
-    text: `Ekibinizi panelden davet edersiniz; herkes kendi rolüyle (sahip, yönetici, danışman, editör, izleyici) çalışır. Danışman bazında performans ve ekip raporu ${planPhrase(CARD_PLAN_KEYS.ekip)} paketinde.`,
+    text: `Ekibinizi panelden davet edersiniz; herkes kendi rolüyle (${ROLE_IDS.map((r) => ROLE_LABELS[r].toLocaleLowerCase('tr')).join(', ')}) çalışır. Danışman bazında performans ve ekip raporu ${planPhrase(CARD_PLAN_KEYS.ekip)} paketinde.`,
+    more: { what: 'performans raporu', keys: CARD_PLAN_KEYS.ekip },
   },
   {
     key: 'talep',
     icon: Inbox,
     title: 'Web talepleri',
-    text: 'Sitenizdeki iletişim, ilan, değerleme ve "aradığım gayrimenkul" formları tek listede toplanır; e-posta bildirimi ve durum takibi.',
+    text: 'Sitenizdeki iletişim, ilan, değerleme ve "aradığım gayrimenkul" formları tek listede toplanır; durum takibi ve e-posta bildirimi (ayarlardan kapatılabilir).',
   },
   {
     key: 'ilan',
     icon: Building2,
     title: 'İlan yönetimi',
     text: `Adım adım ilan girişi, çoklu fotoğraf, taslak ve onay, satıldı / kiralandı durumu ve QR kod. PDF broşür ${planPhrase(['pdf.brochure'])} paketlerinde.`,
+    more: { what: 'PDF broşür', keys: ['pdf.brochure'] },
   },
   {
     key: 'site',
@@ -110,8 +128,8 @@ export const MODULES: readonly ProductModule[] = [
 
 /** Bir talebin panel içindeki yolu (gerçek sıra: talep → kriter → eşleşme → sunum → görev → satış aşaması) */
 export const JOURNEY: readonly { title: string; text: string; tag: string; plan?: readonly FeatureKey[] }[] = [
-  { tag: 'Talep', title: 'Talep panele düşer', text: 'Sitenizdeki formlardan gelen her talep Talepler listesinde durumuyla görünür; size e-posta bildirimi gelir.' },
-  { tag: 'Kriter', title: 'Aradığı şey kayda geçer', text: 'Bölge, bütçe, oda, m² ve olmazsa olmaz özellikler müşterinin kriteri olur. Sitedeki arama formu kriteri doğrudan açar.' },
+  { tag: 'Talep', title: 'Talep panele düşer', text: 'Sitenizdeki formlardan gelen her talep Talepler listesinde durumuyla görünür. Bildirim e-postası tanımlıysa e-posta da alırsınız; bunu ayarlardan kapatabilirsiniz.' },
+  { tag: 'Kriter', title: 'Aradığı şey kayda geçer', text: 'Bölge, bütçe, oda, m² ve olmazsa olmaz özellikler müşterinin kriteri olur. Sitedeki "Aradığım gayrimenkul" formu kriteri doğrudan açar.' },
   { tag: 'Eşleşme', title: 'Uyan ilanlar bulunur', text: 'KARAYS Match kriteri yayındaki ilanlarla karşılaştırır; yeni bir ilan girdiğinizde uyan müşteriler de listelenir.', plan: CARD_PLAN_KEYS.match },
   { tag: 'Sunum', title: 'Müşteriye özel seçki gider', text: 'Akıllı Sunum bağlantısını müşteri telefonundan açar; tepkileri ve randevu isteği panele döner.', plan: CARD_PLAN_KEYS.sunum },
   { tag: 'Görev', title: 'Takip unutulmaz', text: 'Randevu ve takip görevi takvime girer; ertesi sabah Bugün ekranında karşınızdadır.', plan: CARD_PLAN_KEYS.gorev },
@@ -128,12 +146,13 @@ export const STEPS = [
 /** Site yayın akışı: chip, ürün arayüzündeki durum kavramlarıdır (Taslak, Önizleme, Canlı, Önceki sürüm) */
 export const WALK_STEPS = [
   { title: 'Taslağa kaydedin', text: 'Değişiklikler önce taslağa yazılır; ziyaretçileriniz hiçbir şey görmez.', chip: 'Taslak' },
-  { title: 'Önizleyin', text: 'Taslağı yalnızca kendi tarayıcınızda görürsünüz; ziyaretçiler canlı siteyi görmeye devam eder.', chip: 'Önizleme' },
+  { title: 'Önizleyin', text: 'Panelden açtığınız önizleme bağlantısı taslağı yalnız o tarayıcıda ve bir saat boyunca gösterir; ziyaretçiler canlı siteyi görmeye devam eder.', chip: 'Önizleme' },
   { title: 'Yayınlayın', text: 'Tek tıkla canlıya alın; her yayın yeni bir sürümdür.', chip: 'Canlı' },
   { title: 'Gerekirse geri alın', text: 'Geçmiş sekmesinden önceki sürüme dönersiniz.', chip: 'Önceki sürüm' },
 ] as const;
 
-export const ROLES = ['Sahip', 'Yönetici', 'Danışman', 'Editör', 'İzleyici'] as const;
+/** Ekip rolleri: tek kaynak src/platform/auth/permissions.ts (ROLES, ROLE_LABELS); elle kopyalanmaz (D-5) */
+export const ROLES: readonly string[] = ROLE_IDS.map((r) => ROLE_LABELS[r]);
 
 export const SECURITY = [
   ['Ofisler birbirinden ayrı', 'Satır düzeyi güvenlik (RLS): bir ofis başka bir ofisin ilanını, müşterisini veya talebini okuyamaz.'],

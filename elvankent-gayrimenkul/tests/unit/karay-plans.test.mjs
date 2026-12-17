@@ -16,7 +16,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX, PLAN_IDS } from '@/platform/features/catalog';
-import { CARD_PLAN_KEYS, PLAN_NAMES, isShownOnSite, planComparison, planPhrase, plansWith } from '@/components/karay/plans';
+import * as PLANS from '@/components/karay/plans';
+const { CARD_PLAN_KEYS, PLAN_NAMES, isShownOnSite, planComparison, planPhrase, plansWith } = PLANS;
 import { LOCKED_DESIGN_KEYS } from '@/modules/onboarding/setup-state';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -54,6 +55,12 @@ describe('KP paket karşılaştırması', () => {
     }
     assert.ok(!keys.includes('org.demo'));
     assert.ok(!keys.includes('notify.morning_digest'), 'sabah özeti gönderimi canlıda kapalı (MORNING_DIGEST_ENABLED)');
+    // Y-1 (PR #85): canlı olmayan her anahtar (NOT_LIVE) tabloda ve kartlarda yok
+    for (const k of PLANS.NOT_LIVE) assert.ok(!keys.includes(k), k);
+    // Talep Radar 17.12.2026'da canlıya alındı: Profesyonel ve Kurumsal altında görünür
+    const radar = planComparison().find((r) => r.key === 'analytics.demand');
+    assert.ok(radar, 'Talep Radar tabloda');
+    assert.deepEqual(radar.plans, { baslangic: false, profesyonel: true, kurumsal: true });
   });
 
   test('KP-04 kart rozetleri katalogdan', () => {
@@ -126,5 +133,37 @@ describe('KP paket karşılaştırması', () => {
     assert.match(page, /<PlanCards \/>/);
     assert.match(page, /<PlanTable \/>/);
     assert.match(page, /id="paketler"/);
+  });
+
+  test('KP-09 izin listesi: katalogdaki her anahtar sayfa için açıkça sınıflanmış; yeni anahtar sessizce sayfaya düşmez', () => {
+    const { LIVE_ON_SITE, NOT_LIVE } = PLANS;
+    assert.ok(Array.isArray(LIVE_ON_SITE) && Array.isArray(NOT_LIVE), 'plans.ts LIVE_ON_SITE ve NOT_LIVE dışa aktarır');
+    for (const k of FEATURE_KEYS) {
+      const e = FEATURE_ENFORCEMENT[k];
+      const classified = LIVE_ON_SITE.includes(k) || NOT_LIVE.includes(k) || e === 'marker' || e === 'module_pending';
+      assert.ok(classified, `${k}: sayfada gösterilip gösterilmeyeceği plans.ts'te açıkça yazılmalı (LIVE_ON_SITE ya da NOT_LIVE)`);
+      assert.ok(!(LIVE_ON_SITE.includes(k) && NOT_LIVE.includes(k)), `${k}: iki listede birden`);
+      // Sayfada görünen her anahtar izin listesinde olmalı (liste dışı anahtar, zorlaması ne olursa olsun görünmez)
+      if (isShownOnSite(k)) assert.ok(LIVE_ON_SITE.includes(k), `${k} izin listesinde değil ama görünüyor`);
+    }
+    // db_rpc ile zorlanan her anahtar ya kasıtlı olarak sayfada ya da NOT_LIVE'da
+    for (const k of FEATURE_KEYS.filter((x) => FEATURE_ENFORCEMENT[x] === 'db_rpc')) assert.ok(LIVE_ON_SITE.includes(k) || NOT_LIVE.includes(k), k);
+    assert.ok(LIVE_ON_SITE.includes('analytics.demand') && !NOT_LIVE.includes('analytics.demand'));
+    // Liste dışı (bilinmeyen) bir anahtar hiçbir zaman gösterilmez
+    assert.equal(isShownOnSite('yeni.ozellik'), false);
+  });
+
+  test('KP-10 modül rozeti katalogla birebir: paket dışı kısmı olan kart bunu rozetinde söyler (D-2)', () => {
+    const src = strip(read('src/components/karay/content.ts'));
+    // Kart metni bir planPhrase(...) içeriyorsa (özelliğin bir kısmı üst pakette), kartta "more" rozet eki olmalı
+    const cards = src.slice(src.indexOf('export const MODULES'), src.indexOf('];', src.indexOf('export const MODULES'))).split(/\n  \{\n/).slice(1);
+    assert.ok(cards.length >= 10, `${cards.length} kart`);
+    for (const c of cards) {
+      const key = c.match(/key: '(\w+)'/)?.[1];
+      const mixed = /planPhrase\(/.test(c.slice(c.indexOf('text:'), c.indexOf('\n', c.indexOf('text:'))));
+      if (mixed && !/\bplan: /.test(c)) assert.match(c, /more: \{/, `${key}: kart metni üst paketi anıyor ama rozet "Tüm paketler" diyor`);
+    }
+    const page = strip(read('src/app/karay/page.tsx'));
+    assert.match(page, /m\.more/);
   });
 });

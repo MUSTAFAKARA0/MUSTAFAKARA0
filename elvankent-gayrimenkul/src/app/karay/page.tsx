@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { Fingerprint, KeyRound, ScrollText, ShieldCheck } from 'lucide-react';
 import { JsonLd } from '@/components/common/json-ld';
 import { AnchorGlide } from '@/components/karay/anchor-glide';
@@ -112,10 +111,10 @@ export default async function KarayPage() {
                   Müşteri takibi, satış aşamaları, görevler, ilan eşleştirme ve kendi markanızla bir web sitesi. Bir talebi ilk mesajdan sunuma ve randevuya kadar aynı yerden yürütürsünüz.
                 </p>
                 <div className="ky-hero__cta" data-hero="support">
-                  <a className="ky-btn ky-btn--light" href="/karay#demo">
+                  <a className="ky-btn ky-btn--light" href="#demo">
                     Demo iste <Arrow />
                   </a>
-                  <a className="ky-btn ky-btn--ghost" href="/karay#yolculuk">
+                  <a className="ky-btn ky-btn--ghost" href="#yolculuk">
                     Nasıl çalıştığını gör
                   </a>
                 </div>
@@ -173,7 +172,10 @@ export default async function KarayPage() {
                   </span>
                   <h3>{m.title}</h3>
                   <p>{m.text}</p>
-                  <p className="ky-mod__plan">{m.plan ? planPhrase(m.plan) : 'Tüm paketler'}</p>
+                  <p className="ky-mod__plan">
+                    {m.plan ? planPhrase(m.plan) : 'Tüm paketler'}
+                    {m.more && ` · ${m.more.what}: ${planPhrase(m.more.keys)}`}
+                  </p>
                   {m.key === 'match' && (
                     <div className="ky-mod__viz ky-mod__viz--match" aria-hidden="true">
                       <span className="ky-chip">Kriter: 3+1 · bütçe · bölge</span>
@@ -311,7 +313,7 @@ export default async function KarayPage() {
             <PlanTable />
           </details>
           <p className="ky-plans__cta">
-            <a className="ky-btn ky-btn--pri" href="/karay#bilgi">
+            <a className="ky-btn ky-btn--pri" href="#bilgi">
               Paketler için bilgi al <Arrow />
             </a>
           </p>
@@ -342,7 +344,7 @@ export default async function KarayPage() {
           <div className="ky-faq__h">
             <SectionHead id="karay-sss" kicker="Sık sorulanlar" title="Akla gelenler, açık cevaplarla." />
             <p className="ky-faq__more">
-              Başka bir sorunuz mu var? <Link href="/karay#bilgi" prefetch={false}>Bize yazın</Link>
+              Başka bir sorunuz mu var? <a href="#bilgi">Bize yazın</a>
             </p>
           </div>
           <div className="ky-faq__l">

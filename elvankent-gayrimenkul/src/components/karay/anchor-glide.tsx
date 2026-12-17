@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { sameKarayPage } from '@/components/karay/anchor-path';
 import { useMotion } from '@/lib/motion/gsap';
 import { MOTION } from '@/lib/motion/tokens';
 
@@ -9,7 +10,8 @@ import { MOTION } from '@/lib/motion/tokens';
  * (karay.css: scroll-behavior: auto); böylece kaydırmaya bağlı tetikleyiciler programlı kaydırmada da doğru çalışır ve
  * "hareketi azalt"ta bağlantı tarayıcının olağan anlık atlamasıyla açılır (bu bileşen hiçbir şey kurmaz).
  * Erişilebilirlik: kayma bitince adres çubuğundaki # güncellenir ve odak hedef bölüme taşınır (klavyeyle devam edilebilir).
- * Yalnız aynı sayfadaki, var olan hedefler; başka sayfaya giden bağlantıya dokunulmaz.
+ * Yalnız aynı sayfadaki, var olan hedefler; başka sayfaya giden bağlantıya dokunulmaz. `/karay#x` ve ayrılmış alan adındaki
+ * `/#x` aynı sayfadır (anchor-path.ts); kayma sonunda adres çubuğuna yalnız parça (#x) yazılır, yol değişmez.
  */
 export function AnchorGlide() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -20,7 +22,7 @@ export function AnchorGlide() {
       const a = (e.target as Element | null)?.closest?.('a[href*="#"]') as HTMLAnchorElement | null;
       if (!a || a.target) return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+      if (url.origin !== location.origin || !sameKarayPage(url.pathname, location.pathname) || !url.hash) return;
       const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
       if (!target) return;
       e.preventDefault();

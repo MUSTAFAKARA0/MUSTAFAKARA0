@@ -32,7 +32,9 @@ test('KG-03 ızgara: kayan şerit ve kopya sıra yok; her görselin alternatif m
   // 17.12.2026 (APEX + SIGNATURE): sonsuz kayan şerit yerine durağan ızgara (telefonda yatay kaydırılan tek sıra)
   assert.doesNotMatch(src, /ky-copy|ky-track|MarqueePause|GalleryControls/);
   assert.match(src, /alt=\{`\$\{f\.name\} tasarım ailesiyle/);
-  assert.match(src, /role="region" aria-label="Tasarım aileleri: örnek ana sayfalar" tabIndex=\{0\}/);
+  // D-5 (PR #85): sekme durağı yalnız gerçekten kaydırılabilirken (ScrollFocus); masaüstünde işlevsiz durak yok
+  assert.match(src, /role="region" aria-label="Tasarım aileleri: örnek ana sayfalar">\s*<ScrollFocus \/>/);
+  assert.doesNotMatch(src, /tabIndex=\{0\}/);
   const css = readFileSync(new URL('../../src/app/karay/karay.css', import.meta.url), 'utf8');
   assert.match(css, /\.ky-fam \{[^}]*overflow-x: auto;/);
   assert.doesNotMatch(css, /\binfinite\b/);
