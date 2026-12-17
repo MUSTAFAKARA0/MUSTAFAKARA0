@@ -7,15 +7,14 @@
  *   3  imleç ışığı / derinlik, manyetik düğme (yalnızca ince imleçli cihaz)
  *
  * Tavan: "hareketi azalt" -> 0; dar ekran (< MOBILE_MAX) ya da <= LOW_CORES çekirdek ya da dokunmatik -> en çok 2.
- * Depolama anahtarı yüzeye özgüdür (karay: ky:motion): bir yüzeydeki tercih diğerini etkilemez.
+ *
+ * 16.12.2026 (ürün sahibi kararı): ekrandaki "Hareket 0-3" seçicileri (karay, ofis paneli, platform konsolu) kaldırıldı.
+ * Seviye artık yalnızca cihazdan ve sistemin "hareketi azalt" ayarından türer; eski seçicilerin sakladığı tercih
+ * (ky:motion, ky:admin-motion, ky:platform-motion) okunmaz. Böylece bir zamanlar 0 seçmiş biri hareketsiz kalmaz,
+ * "hareketi azalt" kullanan biri ise her yüzeyde hareketsiz sayfa görür (WCAG 2.3.3).
  */
 export type MotionLevel = 0 | 1 | 2 | 3;
 
-export const LEVEL_KEY = 'ky:motion';
-/** Ofis paneli (admin) kendi anahtarını kullanır: karay tercihi panele, panel tercihi karay'a geçmez */
-export const ADMIN_LEVEL_KEY = 'ky:admin-motion';
-/** KARAYS platform konsolu da kendi anahtarını kullanır (ky:platform-motion): diğer yüzeylerin tercihi etkilenmez */
-export const PLATFORM_LEVEL_KEY = 'ky:platform-motion';
 export const MOBILE_MAX = 768;
 export const LOW_CORES = 4;
 export const DEFAULT_LEVEL: MotionLevel = 2;
@@ -28,27 +27,15 @@ export function clamp(n: number): MotionLevel {
   return Math.max(0, Math.min(3, Math.trunc(n))) as MotionLevel;
 }
 
-/** Saklanan değeri okur: 'off' ve '0'..'3' geçerlidir; bilinmeyen/eski ('on') değerler null (varsayılan) */
-export function parseStored(raw: string | null | undefined): MotionLevel | null {
-  if (raw === 'off') return 0;
-  if (raw === '0' || raw === '1' || raw === '2' || raw === '3') return Number(raw) as MotionLevel;
-  return null;
-}
-
-/** Saklanacak değer: 0 eski anahtarla uyumlu 'off' olarak yazılır */
-export function serializeLevel(level: MotionLevel): string {
-  return level === 0 ? 'off' : String(level);
-}
-
 export function resolveMaxLevel(env: MotionEnv): MotionLevel {
   if (env.reduce) return 0;
   if (env.width < MOBILE_MAX || env.cores <= LOW_CORES || !env.finePointer) return 2;
   return 3;
 }
 
-/** Etkin seviye = saklanan (yoksa varsayılan), tavanla sınırlı */
-export function resolveLevel(stored: MotionLevel | null, env: MotionEnv): MotionLevel {
-  return Math.min(stored ?? DEFAULT_LEVEL, resolveMaxLevel(env)) as MotionLevel;
+/** Etkin seviye = varsayılan, cihazın tavanıyla sınırlı */
+export function resolveLevel(env: MotionEnv): MotionLevel {
+  return Math.min(DEFAULT_LEVEL, resolveMaxLevel(env)) as MotionLevel;
 }
 
 /** data-motion özniteliği: seviye 0 "off" (eski durdurma anahtarıyla uyumlu), diğerleri sayı */
@@ -67,12 +54,12 @@ export function pointerEffectsOn(level: MotionLevel, finePointer: boolean): bool
 }
 
 /**
- * Sayfa açılırken hidratasyondan ÖNCE çalışan satır içi betik (CSP script-src 'unsafe-inline' izin verir): seçilen seviye
+ * Sayfa açılırken hidratasyondan ÖNCE çalışan satır içi betik (CSP script-src 'unsafe-inline' izin verir): cihazın seviyesi
  * <html> ve .karay-site üzerine yazılır; hareket bir an bile yanlış seviyede oynamaz. Mantık resolveLevel ile aynıdır
- * (birim testi betiği ve işlevi aynı girdilerle karşılaştırır).
+ * (birim testi betiği ve işlevi aynı girdilerle karşılaştırır). Saklanan tercih okunmaz.
  */
-export function motionBootScript(key: string = LEVEL_KEY): string {
-  return `try{var d=document.documentElement,w=window,s=null,r=w.matchMedia('(prefers-reduced-motion: reduce)').matches,f=w.matchMedia('(hover: hover) and (pointer: fine)').matches;try{s=localStorage.getItem('${key}')}catch(e){}var l=s==='off'?0:(s==='0'||s==='1'||s==='2'||s==='3')?+s:${DEFAULT_LEVEL},m=r?0:(w.innerWidth<${MOBILE_MAX}||(navigator.hardwareConcurrency||8)<=${LOW_CORES}||!f)?2:3;if(l>m)l=m;var a=l===0?'off':''+l;d.setAttribute('data-motion',a);var k=document.querySelector('.karay-site');if(k)k.setAttribute('data-motion',a)}catch(e){}`;
+export function motionBootScript(): string {
+  return `try{var d=document.documentElement,w=window,r=w.matchMedia('(prefers-reduced-motion: reduce)').matches,f=w.matchMedia('(hover: hover) and (pointer: fine)').matches,l=${DEFAULT_LEVEL},m=r?0:(w.innerWidth<${MOBILE_MAX}||(navigator.hardwareConcurrency||8)<=${LOW_CORES}||!f)?2:3;if(l>m)l=m;var a=l===0?'off':''+l;d.setAttribute('data-motion',a);var k=document.querySelector('.karay-site');if(k)k.setAttribute('data-motion',a)}catch(e){}`;
 }
 
 export const MOTION_BOOT_SCRIPT = motionBootScript();

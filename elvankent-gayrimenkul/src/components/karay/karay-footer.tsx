@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { KARAY_SECTIONS } from '@/components/karay/content';
-import { MotionSelect } from '@/components/karay/motion-select';
 import { KARAY_LEGAL } from '@/modules/karay/legal';
 import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
@@ -20,7 +19,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
     <footer className="ky-ft">
       <div className="ky-wrap ky-ft__in">
         <div className="ky-ft__brand">
-          <PlatformWordmark height={32} />
+          <PlatformWordmark tone="dark" height={32} />
           <p>
             {PLATFORM_BRAND.name}, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. Emlak ofisi değildir; ilan sahibi değildir.
           </p>
@@ -44,11 +43,11 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
               </li>
             ))}
             <li>
-              <a href="/karay#bilgi">Bilgi al</a>
+              <a href="/karay#demo">Demo talep et</a>
             </li>
             <li>
               <Link href="/admin/giris" prefetch={false}>
-                Müşteri girişi
+                Giriş
               </Link>
             </li>
           </ul>
@@ -78,7 +77,6 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
           <p className="ky-ft__fine ky-mono">
             © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleridir, veriler örnektir
           </p>
-          <MotionSelect />
         </div>
       </div>
     </footer>

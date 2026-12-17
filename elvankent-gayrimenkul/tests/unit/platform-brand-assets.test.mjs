@@ -71,6 +71,15 @@ describe('Platform marka dosyaları (K-15/K-16)', () => {
     for (const [file, [origin, hash]] of Object.entries(PACKAGE_FILES)) assert.equal(sha256(file), hash, `${file} ↔ ${origin}`);
   });
 
+  test('türetilmiş koyu zemin logosu: yalnız lacivert yazısı beyaz, amblem ve oran aynı (karays-logo-yatay-beyaz.webp)', () => {
+    // Paket koyu zemin için logo içermez (K-16); sahip kararı (APEX, 17.12.2026): koyu zeminde plaka yerine yazısı beyaz sürüm.
+    // Üretim: karays-logo-yatay.webp'de genişliğin %32,5'inden sağdaki koyu lacivert pikseller beyaz (alfa korunur), kayıpsız WebP.
+    const file = 'src/platform/branding/assets/karays-logo-yatay-beyaz.webp';
+    assert.equal(sha256(file), '881c93af927f8e767def56929e5a76de0e1936c941765e200889958df427ba8f');
+    const b = readFileSync(path.join(ROOT, file));
+    assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP');
+  });
+
   test('simgeler public/brand/karays/ altında, proxy önekleri dışında ve statik uzantılı', () => {
     assert.equal(ICONS.length, 4);
     for (const a of ICONS) {

@@ -53,9 +53,24 @@ describe('panel-theme: kontrast (her ofis renginde AA)', () => {
     for (let i = 0; i < 1500 && bad.length < 5; i++) bad.push(...failures(hex(), hex()));
     assert.deepEqual(bad.slice(0, 5), []);
   });
-  test('parlak ofis rengi açık temada krem yan menü + doygun aktif öğe; koyu renkte derin ton', () => {
-    assert.equal(buildPanelTheme('#f2c230', null, 'light').sideLight, true);
-    assert.equal(buildPanelTheme('#0e4d45', null, 'light').sideLight, false);
+  test('APEX: yan menü her ofisin kendi renginden türer (sabit lacivert yok); zemin/metin nötr; yazı ≥ 9:1', () => {
+    const seen = new Set();
+    for (const p of ['#f2c230', '#0e4d45', '#004cfa', '#a33523', '#ffffff']) {
+      const t = buildPanelTheme(p, null, 'light');
+      assert.equal(t.sideLight, false, p);
+      assert.notEqual(t.sideBg, '#14213d', p);
+      assert.ok(contrastRatio(t.sideInk, t.sideBg) >= 9, `${p} yan menü yazısı`);
+      assert.ok(contrastRatio(t.sideInk, t.sideBg2) >= 9, `${p} yan menü alt ton`);
+      assert.equal(t.bg2, '#f5f7fb', p);
+      assert.equal(t.line, '#dce2eb', p);
+      seen.add(t.sideBg);
+    }
+    assert.equal(seen.size, 5, 'her ofis rengi farklı yan menü verir');
+    const green = buildPanelTheme('#0e4d45', null, 'light').sideBg;
+    assert.ok(parseInt(green.slice(3, 5), 16) > parseInt(green.slice(1, 3), 16), 'yeşil ofiste yeşil tonlu menü');
+    const red = buildPanelTheme('#a33523', null, 'light').sideBg;
+    assert.ok(parseInt(red.slice(1, 3), 16) > parseInt(red.slice(5, 7), 16), 'kırmızı ofiste kırmızı tonlu menü');
+    assert.equal(buildPanelTheme(null, null, 'light').brand, '#004cfa');
     assert.equal(buildPanelTheme('#f2c230', null, 'dark').sideLight, false);
   });
 });

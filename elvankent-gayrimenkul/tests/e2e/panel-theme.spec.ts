@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * PR-3 (UI-08): ofis paneli ofisin renginde. Yan menü rengi --pn-side-bg'den gelir (KARAYS mavisi yok), panel
- * <html data-surface="panel">, tema anahtarı (ky:admin-theme) varsayılan açık / isteğe bağlı koyu, hareket ky:admin-motion.
+ * <html data-surface="panel">, tema anahtarı (ky:admin-theme) varsayılan açık / isteğe bağlı koyu, hareket seçicisi yok.
  * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (ofis sahibi)
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -33,12 +33,13 @@ test('PT-1: panel ofis renginde: yan menü --pn-side-bg, KARAYS mavisi yok, vars
     return { side, asideBg: aside ? getComputedStyle(aside).backgroundColor : null, blue, font: getComputedStyle(document.body).fontFamily };
   });
   expect(r.blue).toBe(0);
-  expect(r.font).toMatch(/DM ?Sans/i);
+  // APEX (17.12.2026): panel gövde yazı tipi Inter (ApexInter kopyası)
+  expect(r.font).toMatch(/ApexInter/i);
   if ((page.viewportSize()?.width ?? 0) >= 1024) expect(r.asideBg).toBe(r.side);
   await expect(page.getByText('KARAYS altyapısıyla çalışır').first()).toBeAttached();
 });
 
-test('PT-2: koyu tema anahtarı kalıcı (ky:admin-theme), hareket tercihi ayrı anahtarda (ky:admin-motion)', async ({ page }) => {
+test('PT-2: koyu tema anahtarı kalıcı (ky:admin-theme), hareket seçicisi yok', async ({ page }) => {
   test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
   await login(page);
   const toggle = page.getByRole('button', { name: 'Koyu tema' });
@@ -54,12 +55,8 @@ test('PT-2: koyu tema anahtarı kalıcı (ky:admin-theme), hareket tercihi ayrı
   // açık temaya dön
   await page.getByRole('button', { name: 'Koyu tema' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  // hareket: seviye 1 yalnız ky:admin-motion'a yazılır
-  if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    await page.getByRole('button', { name: 'Hareket seviyesi 1' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-motion', '1');
-    expect(await page.evaluate(() => [localStorage.getItem('ky:admin-motion'), localStorage.getItem('ky:motion')])).toEqual(['1', null]);
-  }
+  // hareket: seçici kaldırıldı (16.12.2026); seviye cihazdan türer
+  await expect(page.getByRole('button', { name: /Hareket seviyesi/ })).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem('ky:admin-theme'));
 });
 

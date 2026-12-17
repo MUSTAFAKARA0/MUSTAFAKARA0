@@ -301,18 +301,19 @@ test('SURF-11: kök layout ayrımı — KARAY ve ofis panelinde kiracı tema CSS
   expect(karay.siteThemeOutsidePreview).toBe(0);
   expect(karay.catalogVars).toEqual([]);
   expect(karay.preloaded.length).toBeGreaterThan(0);
-  // D "Gün Işığı": KARAY sayfası kendi yazı tiplerini (Plus Jakarta Sans, DM Sans) yükler; tema kataloğu yazı tipleri yine yok
-  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/PlusJakartaSans|DMSans/);
-  expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|DMSans|DM Sans/.test(f))).toEqual([]);
-  // Ofis paneli (PR-3): kendi yazı tipleri (Plus Jakarta Sans, DM Sans, Geist Mono) var; tema kataloğu ve tema CSS'i yok
-  // (eski Manrope/Fraunces paketi panelde artık yüklenmez; kiracı sitesi kendi paketini yüklemeye devam eder)
+  // APEX + SIGNATURE: KARAY sayfası kendi yazı tiplerini (ApexManrope, ApexInter) yükler; tema kataloğu yazı tipleri yine yok
+  for (const f of karay.preloaded) expect(f, 'karay').toMatch(/Apex(Manrope|Inter)/);
+  expect(karay.faces.filter((f) => THEME_FONTS.test(f) && !/Apex(Manrope|Inter)|^(Manrope|Inter) Fallback$/.test(f))).toEqual([]);
+  // Ofis paneli (APEX + SIGNATURE): kendi yazı tipleri (ApexManrope, ApexInter, Geist Mono) var; tema kataloğu ve tema CSS'i yok
+  // (kataloğun Manrope/Inter/Fraunces paketi ve --font-inter değişkeni panelde yüklenmez; kiracı sitesi kendi paketini yükler)
   await page.goto(`${SITE}/admin/giris`);
   const office = await surfaceAssets(page);
   expect(office.themeRules).toBe(0);
   expect(office.catalogVars).toEqual([]);
-  expect(office.faces.filter((f) => THEME_FONTS.test(f) && !/PlusJakartaSans|Plus Jakarta Sans|DMSans|DM Sans|GeistMono|Geist Mono/.test(f))).toEqual([]);
-  expect(office.faces.filter((f) => /Manrope|Fraunces/.test(f))).toEqual([]);
-  expect(office.faces.some((f) => /PlusJakartaSans|Plus Jakarta Sans|DMSans|DM Sans/.test(f))).toBe(true);
+  const OWN = /Apex(Manrope|Inter)|^(Manrope|Inter) Fallback$|GeistMono|Geist Mono/;
+  expect(office.faces.filter((f) => THEME_FONTS.test(f) && !OWN.test(f))).toEqual([]);
+  expect(office.faces.filter((f) => /Fraunces/.test(f))).toEqual([]);
+  expect(office.faces.some((f) => /Apex(Manrope|Inter)/.test(f))).toBe(true);
   // Kiracı sitesi: yalnızca seçili tipografi paketi (FONT-ISOLATION) — Klasik için Fraunces + Manrope;
   // katalogdaki diğer yazı tiplerinin değişkenleri ve @font-face'leri yok. Tema sunum CSS'i global
   // değildir (Site Factory izolasyonu): varsayılan Klasik site için hiçbir tema/varyant kuralı yazılmaz.

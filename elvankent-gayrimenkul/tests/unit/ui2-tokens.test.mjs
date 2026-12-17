@@ -19,13 +19,16 @@ describe('karay.css jetonları', () => {
       assert.ok(defined.has(`--ky-${t}`), `--ky-${t}`);
     }
   });
-  test('değerler D prototipiyle aynı (marka mavisi, lacivert, nane, güneş)', () => {
+  test('değerler APEX + SIGNATURE paletiyle aynı (marka mavisi, lacivert navy-900, başarı, amber; kesik köşe yok)', () => {
     const v = (n) => tokenBlock.match(new RegExp(`${n}:\\s*([^;]+);`))?.[1].trim();
     assert.equal(v('--ky-raw-blue'), '#004cfa');
-    assert.equal(v('--ky-raw-navy'), '#022368');
-    assert.equal(v('--ky-raw-mint-700'), '#0a7658');
-    assert.equal(v('--ky-raw-sun-500'), '#f5a524');
-    assert.equal(v('--ky-cut'), '18px');
+    assert.equal(v('--ky-raw-blue-d'), '#003cc7');
+    assert.equal(v('--ky-raw-navy'), '#14213d');
+    assert.equal(v('--ky-raw-navy-800'), '#1b2c4b');
+    assert.equal(v('--ky-raw-mint-700'), '#0f7a5a');
+    assert.equal(v('--ky-raw-sun-500'), '#e9a23b');
+    assert.equal(v('--ky-raw-line'), '#dce2eb');
+    assert.equal(v('--ky-cut'), '0px');
     assert.equal(v('--ky-dur-1'), '140ms');
     assert.equal(v('--ky-dur-4'), '1100ms');
   });

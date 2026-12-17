@@ -12,12 +12,8 @@ export function Security() {
       <div className="ky-wrap">
         <header className="ky-sh">
           <Reveal>
-            <p className="ky-eyebrow">
-              09 <b>/ güvenlik ve yalıtım</b>
-            </p>
-            <h2 id="karay-guvenlik">
-              Her ofis kendi çitinin içinde. <em>Komşu parsele geçiş yok.</em>
-            </h2>
+            <p className="ky-kicker">Güvenlik ve yalıtım</p>
+            <h2 id="karay-guvenlik">Her ofisin verisi kendine ait. Başka bir ofis erişemez.</h2>
           </Reveal>
           <Reveal>
             <p className="ky-sec__lead">Haritada bir parsele dokunun ya da Tab ile gezin. Kendi ofisinizin verisi size açık, diğerlerine erişim yok.</p>
