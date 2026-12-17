@@ -32,10 +32,32 @@ export interface TaskSubject {
   createdBy: string | null;
   status: TaskStatus | string;
   /**
-   * Bağlı müşteri çağırana görünür mü (crm_customer_visible). Müşterisiz görevde true. Listelenen görev okuma politikasından
-   * geçtiği için arayüzde varsayılan true'dur; alan kuralın tam aynası olsun diye vardır.
+   * Bağlı müşteri çağırana görünür mü (crm_customer_visible). Müşterisiz görevde true. Görev sorguları (tasks.ts, calendar.ts)
+   * müşteri satırının RLS'ten gelip gelmediğine göre doldurur (taskCustomerState); verilmezse true sayılır.
    */
   customerVisible?: boolean;
+  /**
+   * Bağlı müşteri silinmiş ya da anonimleştirilmiş mi (customers.deleted_at / anonymized_at). crm_set_task_status böyle bir
+   * görevin yeniden açılmasını reddeder (invalid_task); "Yeniden aç" sunulmaz. Verilmezse false sayılır.
+   */
+  customerClosed?: boolean;
+}
+
+/** Görev sorgusunun müşteri gömmesi (customer:customers(..., deleted_at, anonymized_at)); RLS gizlediyse null */
+type CustomerEmbed = { deleted_at?: string | null; anonymized_at?: string | null };
+
+/**
+ * Görev satırından müşteri durumu (TaskSubject.customerVisible / customerClosed). Müşterisiz görev görünür ve etkindir;
+ * bağ var ama müşteri satırı gelmediyse (RLS: crm_scope) görünmez; satır geldiyse silinmiş / anonimleştirilmiş mi bakılır.
+ */
+export function taskCustomerState(
+  customerId: string | null,
+  embed: CustomerEmbed | CustomerEmbed[] | null | undefined,
+): { customerVisible: boolean; customerClosed: boolean } {
+  if (customerId === null) return { customerVisible: true, customerClosed: false };
+  const c = Array.isArray(embed) ? (embed[0] ?? null) : (embed ?? null);
+  if (c === null) return { customerVisible: false, customerClosed: false };
+  return { customerVisible: true, customerClosed: Boolean(c.deleted_at || c.anonymized_at) };
 }
 
 export interface TaskActions {
@@ -47,7 +69,7 @@ export interface TaskActions {
   complete: boolean;
   /** İptal eder (crm_set_task_status → cancelled) */
   cancel: boolean;
-  /** Yeniden açar (crm_set_task_status → open; yazılabilir paket + abonelik gerekir) */
+  /** Yeniden açar (crm_set_task_status → open; yazılabilir paket + abonelik + bağlı müşteri silinmemiş / anonimleştirilmemiş) */
   reopen: boolean;
   /** Sorumlusuz görevi KENDİNE alır (crm_save_task, assigned_to = kendisi) */
   claim: boolean;
@@ -92,8 +114,8 @@ export function taskActions(a: TaskActor, t: TaskSubject): TaskActions {
     edit,
     complete: status && t.status === 'open',
     cancel: status && t.status === 'open',
-    // Yeniden açma yeni iştir: yazılabilir paket ve abonelik gerekir
-    reopen: status && a.packageWritable && t.status !== 'open',
+    // Yeniden açma yeni iştir: yazılabilir paket ve abonelik gerekir; silinmiş / anonimleştirilmiş müşterinin görevi açılmaz
+    reopen: status && a.packageWritable && t.status !== 'open' && t.customerClosed !== true,
     // Danışman: yalnız sorumlusuz görevi kendine; sahip / yönetici zaten serbest (kendine alması da geçerli)
     claim: edit && t.assignedTo === null,
     reassign: edit && manager,

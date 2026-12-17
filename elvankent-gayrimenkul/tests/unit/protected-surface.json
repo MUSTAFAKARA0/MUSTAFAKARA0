@@ -571,6 +571,7 @@
   "seesAllTasks",
   "seesTaskPool",
   "taskActions",
+  "taskCustomerState",
   "taskVisibleFor"
  ],
  "src/modules/crm/tasks-schema.ts": [
@@ -608,6 +609,7 @@
   "canCloseTasks",
   "canReadTasks",
   "canWriteTasks",
+  "claimTaskAs",
   "getTaskAccess",
   "getTaskEvents",
   "listTasks",

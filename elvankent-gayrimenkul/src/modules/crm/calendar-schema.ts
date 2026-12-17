@@ -125,6 +125,10 @@ export interface CalendarEvent {
   createdBy: string | null;
   customerId: string | null;
   customerName: string | null;
+  /** Görev: bağlı müşteri görünür mü (task-actions.ts taskCustomerState; randevuda verilmez) */
+  customerVisible?: boolean;
+  /** Görev: bağlı müşteri silinmiş / anonimleştirilmiş mi (yeniden açılamaz; randevuda verilmez) */
+  customerClosed?: boolean;
   leadId: string | null;
   propertyId: string | null;
   propertyLabel: string | null;

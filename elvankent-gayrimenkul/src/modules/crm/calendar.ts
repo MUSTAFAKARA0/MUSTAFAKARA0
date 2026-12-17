@@ -3,6 +3,7 @@ import { one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import { getMembers, type Member } from './admin-queries';
 import { canReadTasks } from './tasks';
+import { taskCustomerState } from './task-actions';
 import { markConflicts, type CalendarEvent, type CalendarParams, type CalendarRange } from './calendar-schema';
 
 /**
@@ -58,7 +59,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
           let q = ctx.supabase
             .from('tasks')
             .select(
-              'id, title, due_at, all_day, status, priority, assigned_to, created_by, customer_id, lead_id, property_id, version, updated_at, customer:customers(full_name), property:properties(reference_no, title)',
+              'id, title, due_at, all_day, status, priority, assigned_to, created_by, customer_id, lead_id, property_id, version, updated_at, customer:customers(full_name, deleted_at, anonymized_at), property:properties(reference_no, title)',
             )
             .eq('organization_id', ctx.org.id)
             .gte('due_at', range.startIso)
@@ -131,7 +132,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
     property_id: string | null;
     version: number;
     updated_at: string;
-    customer: Rel<{ full_name: string }>;
+    customer: Rel<{ full_name: string; deleted_at: string | null; anonymized_at: string | null }>;
     property: Rel<{ reference_no: string; title: string }>;
   }[]) {
     const c = one(t.customer);
@@ -152,6 +153,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
       createdBy: t.created_by,
       customerId: t.customer_id,
       customerName: c?.full_name ?? null,
+      ...taskCustomerState(t.customer_id, c),
       leadId: t.lead_id,
       propertyId: t.property_id,
       propertyLabel: pr ? `${pr.reference_no} · ${pr.title}` : null,

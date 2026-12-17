@@ -258,3 +258,191 @@ describe('TK-09 bağlam → işlem yapan eşlemesi (abonelik kısıtı)', () => 
     assert.equal(taskActions(open, task).claim, true);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// İnceleme M1 · bağlı müşterisi silinmiş / anonimleştirilmiş görevde "Yeniden aç" sunulmaz
+//   [REOPEN] 20270308000001_task_scope.sql:301-302 crm_set_task_status('open'): müşteri deleted_at / anonymized_at doluysa
+//            invalid_task ("Silinmiş ya da anonimleştirilmiş müşterinin görevi yeniden açılamaz.")
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Supabase sorgu oluşturucusunun sahtesi: her zincir çağrısı kaydedilir, await edildiğinde tablonun satırları döner */
+function fakeDb(rowsByTable) {
+  const calls = [];
+  const builder = (table) => {
+    const b = {
+      then: (ok, bad) => Promise.resolve({ data: rowsByTable[table] ?? [], error: null }).then(ok, bad),
+    };
+    for (const m of ['select', 'eq', 'is', 'in', 'gte', 'lt', 'ilike', 'order', 'limit'])
+      b[m] = (...args) => {
+        calls.push({ table, m, args });
+        return b;
+      };
+    return b;
+  };
+  return {
+    calls,
+    from: (table) => builder(table),
+    rpc: async () => ({ data: [], error: null }),
+  };
+}
+
+const ctxWith = (supabase, userId = ME) => ({
+  supabase,
+  user: { id: userId },
+  org: { id: 'org-1' },
+  role: 'agent',
+  can: () => true,
+  hasFeature: () => true,
+  canUseFeature: () => true,
+});
+
+const taskRow = (over = {}) => ({
+  id: '10000000-0000-4000-8000-000000000001',
+  title: 'Ara',
+  notes: null,
+  due_at: '2026-12-17T09:00:00.000Z',
+  all_day: false,
+  remind_at: null,
+  priority: 'normal',
+  status: 'done',
+  assigned_to: ME,
+  created_by: ME,
+  customer_id: null,
+  lead_id: null,
+  property_id: null,
+  appointment_id: null,
+  completed_at: '2026-12-17T10:00:00.000Z',
+  version: 3,
+  created_at: '2026-12-16T09:00:00.000Z',
+  updated_at: '2026-12-17T10:00:00.000Z',
+  customer: null,
+  property: null,
+  ...over,
+});
+
+const CUST = '20000000-0000-4000-8000-000000000001';
+const ROWS = [
+  taskRow({ id: '10000000-0000-4000-8000-000000000001' }),
+  taskRow({ id: '10000000-0000-4000-8000-000000000002', customer_id: CUST, customer: { id: CUST, full_name: 'Ali', deleted_at: null, anonymized_at: null } }),
+  taskRow({ id: '10000000-0000-4000-8000-000000000003', customer_id: CUST, customer: { id: CUST, full_name: 'Anonim', deleted_at: null, anonymized_at: '2026-12-01T00:00:00Z' } }),
+  taskRow({ id: '10000000-0000-4000-8000-000000000004', customer_id: CUST, customer: [{ id: CUST, full_name: 'Silinen', deleted_at: '2026-12-01T00:00:00Z', anonymized_at: null }] }),
+];
+
+describe('TK-10 bağlı müşteri durumu → "Yeniden aç" (inceleme M1)', () => {
+  test('taskActions: müşterisi kapanmış (silinmiş / anonimleştirilmiş) görev yeniden açılamaz; diğer işlemler değişmez', () => {
+    for (const role of ['owner', 'admin', 'agent'])
+      for (const scope of SCOPES) {
+        const base = { assignedTo: ME, createdBy: ME, status: 'done', customerVisible: true };
+        assert.equal(taskActions(actorOf(role, scope), base).reopen, true, `${role}/${scope}: müşteri etkin`);
+        assert.equal(taskActions(actorOf(role, scope), { ...base, customerClosed: true }).reopen, false, `${role}/${scope}: müşteri kapalı`);
+        const open = taskActions(actorOf(role, scope), { ...base, status: 'open', customerClosed: true });
+        assert.deepEqual([open.complete, open.cancel, open.edit], [true, true, true], 'kapatma / düzenleme veritabanında müşteri durumuna bakmaz');
+      }
+  });
+
+  test('taskCustomerState: müşterisiz görev görünür ve etkin; RLS gizlediyse görünmez; silinmiş / anonimleştirilmiş kapalı', async () => {
+    const { taskCustomerState } = await import('../../src/modules/crm/task-actions.ts');
+    assert.deepEqual(taskCustomerState(null, null), { customerVisible: true, customerClosed: false });
+    assert.deepEqual(taskCustomerState(CUST, null), { customerVisible: false, customerClosed: false });
+    assert.deepEqual(taskCustomerState(CUST, { deleted_at: null, anonymized_at: null }), { customerVisible: true, customerClosed: false });
+    assert.deepEqual(taskCustomerState(CUST, { deleted_at: null, anonymized_at: '2026-12-01' }), { customerVisible: true, customerClosed: true });
+    assert.deepEqual(taskCustomerState(CUST, [{ deleted_at: '2026-12-01', anonymized_at: null }]), { customerVisible: true, customerClosed: true });
+  });
+
+  test('listTasks (/admin/gorevler, /admin/bugun, müşteri detayı): sorgu müşteri durumunu okur, görev alanları doldurulur', async () => {
+    const { listTasks } = await import('../../src/modules/crm/tasks.ts');
+    const db = fakeDb({ tasks: ROWS });
+    const res = await listTasks(ctxWith(db), { status: 'all' });
+    const select = db.calls.find((c) => c.table === 'tasks' && c.m === 'select').args[0];
+    assert.match(select, /customer:customers\([^)]*deleted_at[^)]*anonymized_at[^)]*\)/);
+    assert.deepEqual(
+      res.tasks.map((t) => [t.customerVisible, t.customerClosed]),
+      [
+        [true, false],
+        [true, false],
+        [true, true],
+        [true, true],
+      ],
+    );
+    const agent = actorOf('agent', 'own');
+    assert.deepEqual(
+      res.tasks.map((t) => taskActions(agent, t).reopen),
+      [true, true, false, false],
+      'Yeniden aç yalnız müşterisi etkin görevlerde',
+    );
+  });
+
+  test('loadCalendar (/admin/takvim): görev olayları müşteri durumunu taşır', async () => {
+    const { loadCalendar } = await import('../../src/modules/crm/calendar.ts');
+    const db = fakeDb({ tasks: ROWS, appointments: [] });
+    const data = await loadCalendar(ctxWith(db), { kind: 'gorev', state: 'hepsi', assignee: undefined }, { startIso: '2026-12-01T00:00:00Z', endIso: '2027-01-01T00:00:00Z' });
+    const select = db.calls.find((c) => c.table === 'tasks' && c.m === 'select').args[0];
+    assert.match(select, /customer:customers\([^)]*deleted_at[^)]*anonymized_at[^)]*\)/);
+    const byId = new Map(data.events.map((e) => [e.id, e]));
+    assert.deepEqual(
+      ROWS.map((r) => [byId.get(r.id).customerVisible, byId.get(r.id).customerClosed]),
+      [
+        [true, false],
+        [true, false],
+        [true, true],
+        [true, true],
+      ],
+    );
+    assert.equal(taskActions(actorOf('agent', 'own'), byId.get(ROWS[2].id)).reopen, false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// İnceleme (test eksikleri 5, 7) · claimTask sunucu eyleminin çekirdeği: yalnız "kendine al" gönderilir; sürüm çakışması
+// veritabanından geldiği gibi version_conflict koduyla döner (istemci sayfayı yeniler)
+// ---------------------------------------------------------------------------------------------------------------------
+describe('TK-11 claimTask (görev üstlenme)', () => {
+  const ID = '10000000-0000-4000-8000-0000000000aa';
+  const rpcDb = (result) => {
+    const calls = [];
+    return { calls, rpc: async (fn, args) => (calls.push({ fn, args }), result) };
+  };
+
+  test('yalnız crm_save_task çağrılır; p_data YALNIZ assigned_to = oturumdaki kullanıcı; yeni sürüm döner', async () => {
+    const { claimTaskAs } = await import('../../src/modules/crm/tasks.ts');
+    const db = rpcDb({ data: { id: ID, version: 8, status: 'updated' }, error: null });
+    assert.equal(await claimTaskAs(ctxWith(db), ID, 7), 8);
+    assert.deepEqual(db.calls, [{ fn: 'crm_save_task', args: { p_id: ID, p_version: 7, p_request: null, p_data: { assigned_to: ME } } }]);
+  });
+
+  test('geçersiz kimlik / sürüm veritabanına gitmez', async () => {
+    const { claimTaskAs } = await import('../../src/modules/crm/tasks.ts');
+    const { NotFoundError } = await import('../../src/platform/actions.ts');
+    const db = rpcDb({ data: null, error: null });
+    await assert.rejects(claimTaskAs(ctxWith(db), 'x', 1), NotFoundError);
+    for (const v of [0, -1, 1.5, Number.NaN]) await assert.rejects(claimTaskAs(ctxWith(db), ID, v));
+    assert.equal(db.calls.length, 0);
+  });
+
+  test('sürüm çakışması: version_conflict kodu ve kullanıcı mesajı (istemci bu kodla sayfayı yeniler)', async () => {
+    const { claimTaskAs } = await import('../../src/modules/crm/tasks.ts');
+    const { runAction } = await import('../../src/platform/actions.ts');
+    const db = rpcDb({ data: null, error: { code: 'P0001', message: 'version_conflict', hint: 'Görev siz açtıktan sonra değişti.' } });
+    const res = await runAction(() => claimTaskAs(ctxWith(db), ID, 3));
+    assert.equal(res.ok, false);
+    assert.equal(res.code, 'version_conflict');
+    assert.match(res.error, /siz açtıktan sonra değişti/);
+  });
+
+  test('veritabanı reddi (başkasının görevi / başka ofis / izleyici) olduğu gibi iletilir', async () => {
+    const { claimTaskAs } = await import('../../src/modules/crm/tasks.ts');
+    const { runAction } = await import('../../src/platform/actions.ts');
+    for (const message of ['assignment_forbidden', 'not_found', 'plan_feature_missing']) {
+      const res = await runAction(() => claimTaskAs(ctxWith(rpcDb({ data: null, error: { code: 'P0001', message } })), ID, 2));
+      assert.deepEqual([res.ok, res.code], [false, message]);
+    }
+  });
+
+  test('sunucu eylemi: leads.update + görev paketi denetimi, ardından çekirdek (istemci sorumlu değeri veremez)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../src/app/actions/admin-tasks.ts', import.meta.url), 'utf8');
+    const body = src.slice(src.indexOf('export async function claimTask('), src.indexOf('export async function getTaskHistory'));
+    assert.match(body, /export async function claimTask\(id: string, version: number\)/);
+    assert.match(body, /requirePermission\('leads\.update'\)[\s\S]*requireFeatureKey\(ctx, 'crm\.tasks'\)[\s\S]*claimTaskAs\(ctx, id, version\)/);
+  });
+});
