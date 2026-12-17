@@ -112,6 +112,9 @@ before(async () => {
   // P2-C2 (CD) uygulanmışsa sabah özeti Profesyonel + Kurumsal matrisine eklenir (sahip kararı); uygulanmamışsa yok
   const cd = await service.from('feature_catalog').select('key').eq('key', 'notify.morning_digest');
   if (!cd.error && cd.data.length === 1) for (const plan of ['profesyonel', 'kurumsal']) MATRIX[plan].push('notify.morning_digest');
+  // P5-1 (DR) uygulanmışsa Talep Radar Profesyonel + Kurumsal matrisine eklenir (OD-1); uygulanmamışsa yok
+  const dr = await service.from('feature_catalog').select('key').eq('key', 'analytics.demand');
+  if (!dr.error && dr.data.length === 1) for (const plan of ['profesyonel', 'kurumsal']) MATRIX[plan].push('analytics.demand');
   prev = (await service.from('platform_settings').select('enforce_feature_matrix, restricted_edit_lock, enforce_subscription_policy').eq('id', true).single()).data;
   await settings({ enforce_feature_matrix: false, restricted_edit_lock: false, enforce_subscription_policy: false });
   const type = await anon.from('property_types').select('id').eq('slug', 'daire').single();
