@@ -23,7 +23,8 @@
 --     kimliği, tür, olay zamanı, gövde özeti, referansın SHA-256 özeti). Tekil (sağlayıcı, olay kimliği); tekrar gelişte
 --     deneme sayısı artar. Yalnız süper yönetici okur. Referans bağlanınca sağlayıcının yeniden gönderdiği olay uygulanır
 --     ve kayıt çözüldü işaretlenir (uygulama bu durumda 503 döndürür: sağlayıcı yeniden dener).
---   * platform_apply_payment_event(): yalnız service_role ya da süper yönetici. Kurum, gövdedeki değere güvenilerek değil
+--   * platform_apply_payment_event(): yalnız service_role ya da aal2 oturumlu süper yönetici (MFA zorunluluğu kapalı olsa
+--     bile; B-1). Kurum, gövdedeki değere güvenilerek değil
 --     bizim tablomuzdaki (sağlayıcı, provider_subscription_ref) eşlemesiyle bulunur (elle olayda açık kurum kimliği).
 --     Aynı olay tekrar gelirse 'duplicate'. Sırasız gelen eski 'payment_failed' (son başarılı ödemeden eski) aboneliği
 --     past_due YAPMAZ ('stale'). 'subscription_cancelled' → cancelled_at = olay zamanı, durum değişmez (dönem sonunda
@@ -331,7 +332,10 @@ declare
   v_last_fail timestamptz;
   v_result text;
 begin
-  if not ((select auth.role()) = 'service_role' or (select public.is_super_admin())) then
+  -- Süper yönetici yalnız aal2 oturumla (B-1): MFA zorunluluğu kapalıyken is_super_admin() aal1 oturumda da true döner;
+  -- olay uygulama (dönem uzatma, past_due, iptal) bu bayrağa bağlı bırakılmaz. Webhook yolu service_role'dür.
+  if not ((select auth.role()) = 'service_role'
+          or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2')) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_provider is null or p_provider !~ '^[a-z][a-z0-9_]{1,30}$' or p_kind is null

@@ -13,6 +13,8 @@
  *   PP-06  veritabanı = durum makinesi (src/modules/billing/state.ts): 5 olay × 5 durum
  *   PP-07  sırasız olay: eski başarısızlık past_due yapmaz; abonelik iptali dönem sonunda; iade yalnız kayıt; aşama doğru
  *   PP-08  tekrar ve eşzamanlı olay: tek uygulama; tür-durum tutarlılık kuralı; L'nin eski fonksiyonu değişmeden çalışır
+ *   PP-12  (B-1) olay uygulama yalnız service_role ve aal2 süper yönetici: MFA bayrağı kapalıyken bile aal1 süper yönetici
+ *          reddedilir (bayrak yalnız geri alınan işlem içinde kapatılır)
  *
  * PP uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
@@ -421,5 +423,51 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     assert.ok(big.error && /invalid_amount/.test(big.error.message), JSON.stringify(big.error));
     await service.from('payment_unmatched_events').delete().like('provider_event_id', `${RUN}-%`);
   });
-});
 
+  test('PP-12 (B-1) olay uygulama: aal1 süper yönetici (MFA bayrağı kapalıyken) çağıramaz; aal2 süper yönetici ve service_role çağırır', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!dbUrl || !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) return t.skip('DB_URL yerel değil / yok');
+    const org = await makeOrg('aalapply', { status: 'past_due', renewal_at: at(-2) });
+    const weak = await makeUser('weak-apply');
+    assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', weak.id)).error);
+    const before = await subRow(org.subId);
+    // MFA bayrağı yalnız bu işlemin içinde kapatılır ve işlem GERİ ALINIR (başka oturumlar değişikliği hiç görmez)
+    const sql = (aal, id) => `begin;
+      update public.platform_settings set require_platform_admin_mfa = false where id;
+      select set_config('request.jwt.claims', '${JSON.stringify({ sub: weak.id, role: 'authenticated', aal })}', true);
+      set local role authenticated;
+      select 'SA=' || public.is_super_admin()::text;
+      do $t$ begin
+        raise notice 'SONUC=%', public.platform_apply_payment_event('manual', '${RUN}-${id}', 'payment_succeeded', now() - interval '1 hour',
+          null, '${org.id}'::uuid, now() + interval '40 days');
+      exception when insufficient_privilege then raise notice 'RED=% %', sqlstate, sqlerrm;
+      end $t$;
+      reset role;
+      select 'SATIR=' || count(*) from public.subscription_payment_events where provider_event_id = '${RUN}-${id}';
+      select 'DURUM=' || status from public.subscriptions where id = '${org.subId}';
+      rollback;`;
+    const weakRun = psql(sql('aal1', 'aal1'));
+    assert.equal(weakRun.status, 0, weakRun.out);
+    assert.match(weakRun.out, /SA=true/, `ön koşul: MFA bayrağı kapalıyken aal1 süper yönetici is_super_admin() = true olmalı: ${weakRun.out}`);
+    assert.match(weakRun.out, /RED=42501 forbidden/, `aal1 süper yönetici olay uyguladı: ${weakRun.out}`);
+    assert.match(weakRun.out, /SATIR=0/, `aal1 çağrısı satır yazdı: ${weakRun.out}`);
+    assert.match(weakRun.out, /DURUM=past_due/);
+    // Karşı kontrol: aynı kullanıcı aal2 oturumla uygular (işlem geri alınır)
+    const strong = psql(sql('aal2', 'aal2'));
+    assert.equal(strong.status, 0, strong.out);
+    assert.match(strong.out, /SONUC=applied/, strong.out);
+    assert.match(strong.out, /SATIR=1/);
+    assert.match(strong.out, /DURUM=active/);
+    // Geri alınan işlemler kalıcı iz bırakmadı; bayrak açık
+    assert.deepEqual(await subRow(org.subId), before);
+    assert.equal(((await service.from('subscription_payment_events').select('id').in('provider_event_id', [`${RUN}-aal1`, `${RUN}-aal2`])).data ?? []).length, 0);
+    assert.equal((await service.from('platform_settings').select('require_platform_admin_mfa').eq('id', true).single()).data.require_platform_admin_mfa, true);
+    // API yolu: aal2 süper yönetici (gerçek TOTP) ve service_role (webhook yolu) çağırır
+    const manual = (id) => ({ p_provider: 'manual', p_event_id: `${RUN}-${id}`, p_kind: 'payment_pending', p_occurred_at: at(-1), p_org: org.id });
+    assert.equal((await apply(superAdmin.client, manual('api-sa'))).data, 'recorded');
+    assert.equal((await apply(service, manual('api-svc'))).data, 'recorded');
+    // aal1 API oturumu (bayrak açık): is_super_admin() zaten false → forbidden
+    const weakApi = await apply(weak.client, manual('api-weak'));
+    assert.ok(weakApi.error && weakApi.error.code === '42501', JSON.stringify(weakApi.error));
+  });
+});

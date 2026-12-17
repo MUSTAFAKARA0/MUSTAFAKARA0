@@ -300,7 +300,10 @@ declare
   v_last_fail timestamptz;
   v_result text;
 begin
-  if not ((select auth.role()) = 'service_role' or (select public.is_super_admin())) then
+  -- Süper yönetici yalnız aal2 oturumla (B-1): MFA zorunluluğu kapalıyken is_super_admin() aal1 oturumda da true döner;
+  -- olay uygulama (dönem uzatma, past_due, iptal) bu bayrağa bağlı bırakılmaz. Webhook yolu service_role'dür.
+  if not ((select auth.role()) = 'service_role'
+          or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2')) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_provider is null or p_provider !~ '^[a-z][a-z0-9_]{1,30}$' or p_kind is null
