@@ -32,6 +32,15 @@ async function shoot(page: Page, name: string, url: string) {
       });
       await page.waitForTimeout(1500);
       await page.screenshot({ path: path.join(OUT, `${name}-${width}.png`), fullPage: true, animations: 'disabled' });
+      // CI günlüğüne küçük bir JPEG kopyası (üstten en çok 2400 px): artefakt indirilemeyen ortamlarda da incelenebilsin.
+      // Satır başı "EKRB64|ad|parça|toplam|veri"; günlükten birleştirilip çözülür. Yalnız CI'da.
+      if (process.env.CI) {
+        const height = await page.evaluate(() => Math.min(document.documentElement.scrollHeight, 2400));
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: 0, width, height }, animations: 'disabled' });
+        const b64 = jpg.toString('base64');
+        const parts = Math.ceil(b64.length / 8000);
+        for (let i = 0; i < parts; i++) console.log(`EKRB64|${name}-${width}|${i}|${parts}|${b64.slice(i * 8000, (i + 1) * 8000)}`);
+      }
     } catch (e) {
       console.log(`ekran atlandı: ${name} ${width}: ${(e as Error).message.split('\n')[0]}`);
     }
