@@ -7,10 +7,13 @@
  *          invalid_range / failed) ve sunucu modülü yalnız okuma, müşteri verisi yok
  *   TU-04  katalog matrisi: analytics.demand yalnız Profesyonel + Kurumsal, veritabanı kapısıyla (db_rpc)
  *   TU-05  pending dosya sözleşmesi: bütün Radar fonksiyonları invoker, boş search_path; etkin küme Match cr kümesiyle aynı
+ *   TU-05b gizlilik: üst kartlar ve dönem toplamları k-anonim hücre; istatistikte n yok; gerçek bölüntülere ikincil bastırma;
+ *          eğilim indeksi ve silinmiş müşteri hariç
+ *   TU-06  telefon parçaları: her fonksiyonun yetkisi (revoke / grant) kendi parçasında; sıra denetimi; ≤ 12 KB; 05 sözleşmesi
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { BUDGET_BANDS_TRY, M2_BANDS, RADAR_K, RADAR_SUPPRESSED_TEXT, bandIndex, bandLabel, cellText, ratioText, roomLabel } from '@/modules/crm/radar-shared';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX } from '@/platform/features/catalog';
 
@@ -61,7 +64,7 @@ describe('TU-01 bantlar', () => {
     assert.deepEqual(sqlArray(m2), [...M2_BANDS]);
     // Yarı açık: alt ≤ değer < üst
     assert.match(fnBody('_crm_radar_bands'), /v\.x >= b\.lo and \(b\.hi is null or v\.x < b\.hi\)/);
-    assert.match(radar, /when f\.currency <> 'TRY' then null/, 'bantlar yalnız TRY');
+    assert.match(radar, /when f\.currency <> 'TRY' then array\[0\]::numeric\[\]/, 'bantlar yalnız TRY; diğerinde tek açık bant');
   });
 });
 
@@ -135,12 +138,15 @@ describe('TU-05 pending sözleşmesi', () => {
     '_crm_radar_cell',
     '_crm_radar_bands',
     '_crm_radar_items',
+    '_crm_radar_stats',
+    '_crm_radar_secondary',
+    '_crm_radar_partition',
     '_crm_radar_filters',
     '_crm_radar_active',
     'crm_radar',
     'crm_radar_trend',
   ];
-  const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items'];
+  const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition'];
   test('definer yok, boş search_path, yetkiler', () => {
     assert.doesNotMatch(pending.replace(/^--.*$/gm, ''), /security definer/i);
     for (const f of fns) {
@@ -168,5 +174,72 @@ describe('TU-05 pending sözleşmesi', () => {
       assert.doesNotMatch(body, /'(customer_id|criteria_id|full_name|phone|email|title|notes)'/, f);
       assert.doesNotMatch(body, /\bfull_name\b|\bphone\b|\bemail\b|\.title\b|\.notes\b/, f);
     }
+  });
+});
+
+describe('TU-05b gizlilik sözleşmesi (inceleme H1, H2, M1, M2, M3)', () => {
+  test('üst kartlar ve dönem toplamları hücre; istatistik tekil müşteriye göre', () => {
+    const radar = fnBody('crm_radar');
+    assert.match(radar, /'totals', \(select public\._crm_radar_cell\(count\(distinct s\.customer_id\), count\(\*\)\) from s\)/);
+    assert.match(radar, /'on_hold', \(select public\._crm_radar_cell\(/);
+    assert.doesNotMatch(radar, /on_hold_customers|_crm_an_stat/);
+    const trend = fnBody('crm_radar_trend');
+    for (const k of ['new', 'fulfilled', 'cancelled']) assert.ok(trend.includes(`'${k}', (select public._crm_radar_cell(`), k);
+    assert.doesNotMatch(trend, /new_customers|fulfilled_criteria/);
+    const stats = fnBody('_crm_radar_stats');
+    assert.match(stats, /when count\(distinct v\.c\) >= 5 then round\(percentile_cont\(0\.5\)/);
+    assert.match(stats, /when count\(distinct v\.c\) >= 10 then round\(percentile_cont\(0\.9\)/);
+    assert.doesNotMatch(stats, /'n'/);
+  });
+  test('ikincil bastırma bölüntülere uygulanır; çoklu seçim listelerine uygulanmaz', () => {
+    const radar = fnBody('crm_radar');
+    for (const k of ['budget', 'm2', 'sources'])
+      assert.ok(radar.includes(`jsonb_set(r, '{profile,${k}}', public._crm_radar_partition(r #> '{profile,${k}}'))`), k);
+    for (const k of ['rooms', 'property_types', 'features']) assert.ok(!radar.includes(`_crm_radar_partition(r #> '{profile,${k}}')`), k);
+    assert.match(fnBody('crm_radar_trend'), /foreach m in array array\['new', 'fulfilled', 'cancelled'\] loop/);
+    assert.match(pending, /Çoklu seçim\n-- +listeleri \(oda, tür, özellik\) ve bölgeler bölüntü değildir/);
+  });
+  test('eğilim: indeks, pencere koşulu indeks sırasında, silinmiş müşteri hariç', () => {
+    assert.match(
+      pending,
+      /create index if not exists search_criteria_events_org_action_idx on public\.search_criteria_events \(organization_id, action, created_at\);/,
+    );
+    assert.match(pending, /--   drop index if exists public\.search_criteria_events_org_action_idx;/);
+    const trend = fnBody('crm_radar_trend');
+    assert.match(trend, /e\.organization_id = p_org and e\.action in \('created', 'status'\) and e\.created_at >= w\.w_start and e\.created_at < w\.w_end/);
+    assert.match(trend, /and cu\.deleted_at is null/);
+    assert.doesNotMatch(trend, /cu\.anonymized_at is null/, 'anonimleştirilmiş geçmişte kalır (OD-14)');
+  });
+});
+
+describe('TU-06 telefon parçaları ve geri dönüş', () => {
+  const dir = 'supabase/ops/demand_radar/';
+  const parts = readdirSync(new URL(dir, root))
+    .filter((f) => /^03_parca_\d+\.sql$/.test(f))
+    .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+  test('her fonksiyonun revoke / grant ifadesi kendi parçasında; parçalar ≤ 12 KB; sıra denetimi', () => {
+    assert.ok(parts.length >= 2);
+    const seen = new Set();
+    parts.forEach((f, i) => {
+      const sql = read(dir + f);
+      assert.ok(Buffer.byteLength(sql) <= 12 * 1024, `${f}: ${Buffer.byteLength(sql)} bayt`);
+      for (const m of sql.matchAll(/create or replace function public\.(\w+)\(/g)) {
+        const name = m[1];
+        seen.add(name);
+        const rv = sql.indexOf(`revoke all on function public.${name}(`);
+        assert.ok(rv > m.index, `${f}: ${name} revoke aynı parçada, oluşturmadan sonra`);
+        assert.ok(sql.includes(`grant execute on function public.${name}(`), `${f}: ${name} grant aynı parçada`);
+      }
+      if (i > 0) assert.match(sql, new RegExp(`önce PARÇA ${i} çalıştırılmalı`), `${f}: sıra`);
+    });
+    assert.equal(seen.size, 11, 'bütün fonksiyonlar parçalarda');
+  });
+  test('05: başka pakette analytics.demand varsa DURUR; yalnız iki paket satırını siler; sonda kontrol', () => {
+    const rb = read(dir + '05_rollback.sql');
+    assert.match(rb, /plan_id not in \('profesyonel', 'kurumsal'\)\) then\n\s+raise exception 'DUR:/);
+    assert.match(rb, /delete from public\.plan_features where feature_key = 'analytics\.demand' and plan_id in \('profesyonel', 'kurumsal'\);/);
+    assert.match(rb, /drop index if exists public\.search_criteria_events_org_action_idx;/);
+    assert.match(rb, /do \$kontrol\$[\s\S]*to_regclass\('public\.search_criteria_events_org_action_idx'\) is not null[\s\S]*raise exception 'KONTROL:/);
+    assert.ok(rb.indexOf('do $kontrol$') > rb.indexOf('drop function if exists public._crm_radar_gate(uuid);'));
   });
 });

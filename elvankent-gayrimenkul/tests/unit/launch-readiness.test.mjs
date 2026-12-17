@@ -627,7 +627,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     // G-6: görev bildirimi ve sabah özeti görev görünürlüğüyle aynı kural
     { dir: 'supabase/ops/task_notify_scope/', pending: '20270322000001_task_notify_scope.sql', first: '-- Sabah özeti için görev görünürlüğü: alıcı açık parametre', fn: 'public.crm_sync_my_notifications', hashFrom: 'create or replace function public.crm_sync_my_notifications' },
     // P5-1: Talep Radar (yalnız okuma fonksiyonları + analytics.demand paket satırları)
-    { dir: 'supabase/ops/demand_radar/', pending: '20270510000001_demand_radar.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.crm_radar', hashFrom: 'create or replace function public.crm_radar(', optional: ['03_parca_1.sql', '03_parca_2.sql', '03_parca_3.sql'] },
+    { dir: 'supabase/ops/demand_radar/', pending: '20270510000001_demand_radar.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.crm_radar', hashFrom: 'create or replace function public.crm_radar(', optional: ['03_parca_1.sql', '03_parca_2.sql', '03_parca_3.sql', '03_parca_4.sql'] },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];

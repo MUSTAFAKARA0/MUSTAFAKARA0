@@ -3,10 +3,11 @@
 --
 -- BEKLEYEN migration: supabase/migrations/ altında DEĞİL, canlıya uygulanmaz. Yayına sahibin yazılı onayı ve
 -- supabase/ops/demand_radar/ betikleriyle alınır. Ön koşul: SC (20261222000001_search_criteria.sql), AN
--- (20270115000002_crm_analytics.sql: _crm_an_window, _crm_an_stat), CT (crm_local_date), FM (org_feature_set); 01 denetler.
+-- (20270115000002_crm_analytics.sql: _crm_an_window), CT (crm_local_date), FM (org_feature_set); 01 denetler.
 --
 -- Onay: sahip, "P5 kodlamasına başla" (16.12.2026); açık kararlarda plan varsayılanları (OD-1…OD-16). YENİ TABLO, GÖRÜNÜM,
--- POLİTİKA YOK; mevcut veri DEĞİŞMEZ. Yalnız okuma fonksiyonları ve bir paket anahtarı:
+-- POLİTİKA YOK; mevcut veri DEĞİŞMEZ. Yalnız okuma fonksiyonları, bir paket anahtarı ve eğilim için bir indeks
+-- (search_criteria_events (organization_id, action, created_at)):
 --
 --   * Paket: analytics.demand (yeni anahtar) — Profesyonel ve Kurumsal. Başlangıç değişmez.
 --   * crm_radar(org, filters)                          → anlık görünüm: üst kartlar, bölgeler (talep / arz / oran), konumsuz
@@ -21,9 +22,15 @@
 --     okunur paket kümesinde analytics.demand yoksa feature_unavailable; askıdaki ofis subscription_suspended (kısıtlı okur).
 --   * Kişisel veri YOK: çıktıda müşteri / kriter kimliği, ad, iletişim, kriter başlığı ve not bulunmaz; yalnız sayılar ve
 --     yer / tür / özellik kimlikleri. Ziyaretçi (anon) ve PUBLIC çalıştıramaz.
---   * k-anonimlik (k = 5): kırılmış her hücrede tekil müşteri 1–4 ise {customers: null, criteria: null, suppressed: true};
---     0 gösterilir. Üst kartlar (totals) her zaman gösterilir. Medyan / %90 örneklem < 5 ise NULL (_crm_an_stat). Kural
---     fonksiyon çıktısındadır; arayüz ve CSV atlayamaz. Bastırılmış hücreler sıralamada sayıya göre DİZİLMEZ (sıra sızmaz).
+--   * k-anonimlik (k = 5): HER sayı hücresinde (üst kartlar ve eğilim toplamları DAHİL) tekil müşteri 1–4 ise
+--     {customers: null, criteria: null, suppressed: true}; 0 gösterilir. Gizlilik incelemesi: OD-4'teki "üst kartlar her zaman
+--     gösterilir" kararı burada GEÇERSİZ (dar bir süzgeçle — ilçe, tek gün — bastırılmış hücre üst karttan okunabiliyordu).
+--   * Bütçe medyanı yalnız tekil müşteri ≥ 5, %90 yalnız ≥ 10 ise döner; örneklem sayısı (n) çıktıda YOK.
+--   * İkincil bastırma: gerçek bölüntülerde (her kriter tam bir hücrede: bütçe kovaları + yalnız alt sınır + fark etmez +
+--     belirtilmemiş + diğer para birimleri; m² kovaları; kaynak; eğilim serisinin her ölçüsü) TEK hücre bastırılmışsa, toplamdan
+--     çıkarılarak bulunamasın diye en küçük sıfır olmayan görünür hücre de bastırılır (eşitlikte ilk sıradaki). Çoklu seçim
+--     listeleri (oda, tür, özellik) ve bölgeler bölüntü değildir (bir kriter birden çok hücrede): ikincil bastırma gerekmez.
+--   * Kural fonksiyon çıktısındadır; arayüz ve CSV atlayamaz. Bastırılmış hücreler sıralamada sayıya göre DİZİLMEZ.
 --
 -- Hesap kuralları (plan, "Ortak kurallar" ve M-01…M-17):
 --   * Etkin kriter (R-ETKIN) = KARAYS Match'in cr kümesi BİREBİR: durum active, geçerlilik boş ya da ≥ bugün (İstanbul),
@@ -33,11 +40,15 @@
 --   * Bölge: il görünümünde city_id; ilçe görünümünde yalnız district_id = B; mahalle görünümünde yalnız neighborhood_id = B.
 --     Üst bölge geneli (ilçesi / mahallesi boş satır) ayrı satırdır, alt bölgelere dağıtılmaz. location_any ve konumsuz
 --     kriterler bölge tablosuna girmez; ayrı kovadır (coğrafi süzgeçten bağımsız).
---   * Bütçe bantları yalnız TRY için sabittir (yarı açık [alt, üst)); para birimleri ASLA toplanmaz.
+--   * Bütçe bantları yalnız TRY için sabittir (yarı açık [alt, üst)); TRY dışı seçili para biriminde tek açık bant [0, ∞)
+--     (bölüntü eksiksiz kalır). Para birimleri ASLA toplanmaz.
 --   * Arz: ofisin yayındaki, silinmemiş, aynı ilan türündeki (kategori seçildiyse aynı kategorideki) ilanları (RLS).
 --   * Eğilim: pencere [from 00:00, min(to+1 00:00, as_of)) İstanbul (_crm_an_window). Konum, ilan türü ve kategori kriterin
 --     1. sürüm görüntüsünden (created olayı). Karşılanan / iptal: pencerede kriter başına SON durum olayı; anonimleştirme
 --     iptali (anonymized olayı) sayılmaz; as_of sonrası olay sayılmaz. ≤ 90 gün haftalık, üstü aylık kova.
+--     Silinmiş (deleted_at) müşterinin kriterleri eğilimde de sayılmaz (anlık görünümle tutarlı); anonimleştirilmiş müşteri
+--     geçmişte KALIR (OD-14). Birleştirmede kriterler (ve geçmişleri) tutulan müşteriye taşınır: eğilimde tutulan müşteriye
+--     sayılır (tekil müşteri sayısı birleştirme sonrası durumu yansıtır); kapsam (mine) güncel sorumluya göredir.
 --
 -- Tekrar çalıştırılabilir.
 --
@@ -46,11 +57,15 @@
 --   drop function if exists public.crm_radar(uuid, jsonb);
 --   drop function if exists public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean);
 --   drop function if exists public._crm_radar_filters(jsonb);
+--   drop function if exists public._crm_radar_partition(jsonb);
+--   drop function if exists public._crm_radar_secondary(jsonb);
+--   drop function if exists public._crm_radar_stats(numeric[], uuid[]);
 --   drop function if exists public._crm_radar_bands(numeric[], numeric[], uuid[]);
 --   drop function if exists public._crm_radar_items(text, integer[], uuid[]);
 --   drop function if exists public._crm_radar_cell(bigint, bigint);
 --   drop function if exists public._crm_radar_gate(uuid);
---   delete from public.plan_features where feature_key = 'analytics.demand';
+--   drop index if exists public.search_criteria_events_org_action_idx;
+--   delete from public.plan_features where feature_key = 'analytics.demand' and plan_id in ('profesyonel', 'kurumsal');
 --   delete from public.feature_catalog where key = 'analytics.demand';
 -- =============================================================================
 
@@ -68,7 +83,12 @@ select m.plan_id, m.feature_key
 on conflict (plan_id, feature_key) do nothing;
 
 -- -----------------------------------------------------------------------------
--- (2) Yardımcılar
+-- (2) Eğilim indeksi: pencere taraması (kurum + olay türü + zaman). Kısa SHARE kilidi; runbook lock_timeout 3 sn.
+-- -----------------------------------------------------------------------------
+create index if not exists search_criteria_events_org_action_idx on public.search_criteria_events (organization_id, action, created_at);
+
+-- -----------------------------------------------------------------------------
+-- (3) Yardımcılar
 -- -----------------------------------------------------------------------------
 -- Erişim kapısı. Hata kodları: forbidden (izin), feature_unavailable (paket), subscription_suspended (askı)
 create or replace function public._crm_radar_gate(p_org uuid)
@@ -91,6 +111,8 @@ begin
   end if;
 end;
 $$;
+revoke all on function public._crm_radar_gate(uuid) from public, anon;
+grant execute on function public._crm_radar_gate(uuid) to authenticated;
 
 -- k-anonim hücre: tekil müşteri 1–4 → bastırılır (kriter sayısı da); 0 gösterilir
 create or replace function public._crm_radar_cell(p_customers bigint, p_criteria bigint)
@@ -103,6 +125,8 @@ as $$
               then jsonb_build_object('customers', null, 'criteria', null, 'suppressed', true)
               else jsonb_build_object('customers', coalesce(p_customers, 0), 'criteria', coalesce(p_criteria, 0), 'suppressed', false) end;
 $$;
+revoke all on function public._crm_radar_cell(bigint, bigint) from public, anon;
+grant execute on function public._crm_radar_cell(bigint, bigint) to authenticated;
 
 -- Sabit bantlar (yarı açık [alt, üst), son bant üstü açık): değer ve müşteri dizileri AYNI sırada (tek toplamadan)
 create or replace function public._crm_radar_bands(p_bounds numeric[], p_vals numeric[], p_customers uuid[])
@@ -117,6 +141,8 @@ as $$
          order by b.i)
     from (select i, p_bounds[i] as lo, p_bounds[i + 1] as hi from generate_subscripts(p_bounds, 1) as i) b;
 $$;
+revoke all on function public._crm_radar_bands(numeric[], numeric[], uuid[]) from public, anon;
+grant execute on function public._crm_radar_bands(numeric[], numeric[], uuid[]) to authenticated;
 
 -- Kimlik kırılımı (tür, oda, özellik): (kimlik, müşteri) çiftleri → kimliğe göre sıralı hücre listesi
 create or replace function public._crm_radar_items(p_key text, p_ids integer[], p_customers uuid[])
@@ -128,6 +154,72 @@ as $$
   select coalesce(jsonb_agg(jsonb_build_object(p_key, t.id) || public._crm_radar_cell(t.cu, t.cr) order by t.id), '[]'::jsonb)
     from (select v.id, count(distinct v.c) as cu, count(*) as cr from unnest(p_ids, p_customers) as v (id, c) group by v.id) t;
 $$;
+revoke all on function public._crm_radar_items(text, integer[], uuid[]) from public, anon;
+grant execute on function public._crm_radar_items(text, integer[], uuid[]) to authenticated;
+
+-- Bütçe istatistiği (M-06): medyan yalnız tekil müşteri ≥ 5, %90 yalnız ≥ 10; örneklem sayısı döndürülmez
+create or replace function public._crm_radar_stats(p_vals numeric[], p_customers uuid[])
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'median', case when count(distinct v.c) >= 5 then round(percentile_cont(0.5) within group (order by v.x)::numeric, 2) end,
+    'p90', case when count(distinct v.c) >= 10 then round(percentile_cont(0.9) within group (order by v.x)::numeric, 2) end)
+    from unnest(p_vals, p_customers) as v (x, c);
+$$;
+revoke all on function public._crm_radar_stats(numeric[], uuid[]) from public, anon;
+grant execute on function public._crm_radar_stats(numeric[], uuid[]) to authenticated;
+
+-- İkincil bastırma (bölüntü = hücre dizisi; "insufficient" satırı da bastırılmış sayılır): TEK hücre bastırılmışsa en küçük
+-- sıfır olmayan görünür hücre de bastırılır (müşteri sayısı ↑, sonra dizideki sıra ↑ — deterministik)
+create or replace function public._crm_radar_secondary(p_cells jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  with c as (
+    select t.x, t.i, coalesce((t.x ->> 'suppressed')::boolean, false) or coalesce((t.x ->> 'insufficient')::boolean, false) as hid,
+           (t.x ->> 'customers')::bigint as cu
+      from jsonb_array_elements(coalesce(p_cells, '[]'::jsonb)) with ordinality as t (x, i)
+  ),
+  tgt as (
+    select c.i from c where not c.hid and c.cu > 0 and (select count(*) from c where c.hid) = 1 order by c.cu, c.i limit 1
+  )
+  select coalesce(jsonb_agg(case when c.i in (select tgt.i from tgt)
+                                 then c.x || jsonb_build_object('customers', null, 'criteria', null, 'suppressed', true) else c.x end
+                            order by c.i), '[]'::jsonb)
+    from c;
+$$;
+revoke all on function public._crm_radar_secondary(jsonb) from public, anon;
+grant execute on function public._crm_radar_secondary(jsonb) to authenticated;
+
+-- Bölüntü nesnesi: değeri hücre olan anahtarlar ve hücre dizileri (bands, other_currencies) tek bölüntü olarak ele alınır;
+-- diğer anahtarlar (currency, stats) dokunulmadan kalır
+create or replace function public._crm_radar_partition(p jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  with flat as (
+    select e.key, 0::bigint as idx, e.value as x from jsonb_each(p) e
+     where jsonb_typeof(e.value) = 'object' and (e.value ? 'suppressed' or e.value ? 'insufficient')
+    union all
+    select e.key, a.i, a.x from jsonb_each(p) e, jsonb_array_elements(e.value) with ordinality as a (x, i)
+     where jsonb_typeof(e.value) = 'array'
+  ),
+  num as (select f.*, row_number() over (order by f.key, f.idx) as n from flat f),
+  sec as (select public._crm_radar_secondary(jsonb_agg(num.x order by num.n)) as arr from num),
+  out as (select num.key, num.idx, (select sec.arr -> (num.n::int - 1) from sec) as x from num)
+  select p || coalesce((select jsonb_object_agg(g.key, g.v) from (
+             select o.key, case when max(o.idx) = 0 then (array_agg(o.x))[1] else jsonb_agg(o.x order by o.idx) end as v
+               from out o group by o.key) g), '{}'::jsonb);
+$$;
+revoke all on function public._crm_radar_partition(jsonb) from public, anon;
+grant execute on function public._crm_radar_partition(jsonb) to authenticated;
 
 -- Süzgeç JSON'u: bilinmeyen anahtar ve geçersiz değer → invalid_filter. listing_type zorunlu (sale | rent).
 -- Görünüm düzeyi: süzgeçsiz il; city_id → ilçe; district_id → mahalle (il ilçeden çözülür; verilen il ile tutarlı olmalı).
@@ -183,6 +275,8 @@ begin
   level := case when district_id is not null then 'neighborhood' when city_id is not null then 'district' else 'city' end;
 end;
 $$;
+revoke all on function public._crm_radar_filters(jsonb) from public, anon;
+grant execute on function public._crm_radar_filters(jsonb) to authenticated;
 
 -- Etkin kriter kümesi (R-ETKIN = KARAYS Match cr kümesi) + ilan türü / kategori / kapsam. İç fonksiyon da istemciden
 -- çağrılabilir (invoker zinciri authenticated çalıştırma hakkı ister): kapı her çağrıda uygulanır.
@@ -231,10 +325,15 @@ begin
     from cr;
 end;
 $$;
+revoke all on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) from public, anon;
+grant execute on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) to authenticated;
 
 -- -----------------------------------------------------------------------------
--- (3) Anlık görünüm
+-- (4) Anlık görünüm
 -- -----------------------------------------------------------------------------
+-- base: etkin küme · loc: konumları · s: seçili coğrafya (profil ve üst kartlar) · dem / up_dem: bölge ve üst bölge talebi
+-- (M-03, M-04a) · sup_g: arz (M-12; rid boş = alt bölgesi belirtilmemiş ilan) · bud / m2k / konut: profil (M-05…M-11).
+-- Bantlar OD-7 (yalnız TRY; diğerinde tek açık bant). Konumsuz kovalar (M-04b/c) coğrafi süzgeçten bağımsız. Sonda ikincil bastırma.
 create or replace function public.crm_radar(p_org uuid, p_filters jsonb default '{}'::jsonb)
 returns jsonb
 language plpgsql
@@ -245,14 +344,13 @@ as $$
 declare
   f record;
   v_today date := public.crm_local_date(now());
-  -- OD-7 sabit bantlar (alt sınırlar), yalnız TRY
   v_budget numeric[];
   v_m2 numeric[] := array[0, 75, 100, 150, 200, 300];
   r jsonb;
 begin
   perform public._crm_radar_gate(p_org);
   select * into f from public._crm_radar_filters(p_filters);
-  v_budget := case when f.currency <> 'TRY' then null
+  v_budget := case when f.currency <> 'TRY' then array[0]::numeric[]
                    when f.listing_type = 'sale' then array[0, 2000000, 4000000, 6000000, 10000000, 20000000]::numeric[]
                    else array[0, 15000, 25000, 40000, 60000]::numeric[] end;
 
@@ -265,7 +363,6 @@ begin
       join base b on b.criteria_id = l.criteria_id
      where l.organization_id = p_org
   ),
-  -- Seçili coğrafya kümesi (profil ve üst kartlar bu kümeden)
   s as materialized (
     select b.* from base b
      where f.city_id is null
@@ -286,7 +383,6 @@ begin
        and (f.city_id is null or exists (select 1 from public.search_criteria_locations l where l.criteria_id = c.id and l.city_id = f.city_id
                                            and (f.district_id is null or l.district_id = f.district_id)))
   ),
-  -- Bölge talebi (M-03) ve üst bölge geneli (M-04a)
   dem as (
     select case f.level when 'city' then loc.city_id when 'district' then loc.district_id else loc.neighborhood_id end as rid,
            count(distinct loc.customer_id) as cu, count(distinct loc.criteria_id) as cr
@@ -303,7 +399,6 @@ begin
                         when 'neighborhood' then loc.district_id = f.district_id and loc.neighborhood_id is null
                         else false end
   ),
-  -- Portföy arzı (M-12); rid boş = alt bölgesi belirtilmemiş ilan
   sup_g as (
     select case f.level when 'city' then p.city_id when 'district' then p.district_id else p.neighborhood_id end as rid, count(*) as n
       from public.properties p
@@ -323,7 +418,6 @@ begin
            reg.cu between 1 and 4 as hidden
       from reg
   ),
-  -- Profil (M-05 … M-11): seçili coğrafya kümesi
   bud as (
     select s.customer_id, s.criteria_id, s.currency, s.budget_max,
            case when s.budget_any then 'any' when s.budget_max is null and s.budget_min is null then 'unspecified'
@@ -337,7 +431,6 @@ begin
                 when s.m2_max is not null then 'max' else 'min_only' end as kind
       from s
   ),
-  -- Oda yalnız konut kriterlerinde (konut dışı kategori seçiliyse yok)
   konut as (select * from s where s.category = 'konut' and (f.category is null or f.category = 'konut'))
   select jsonb_build_object(
     'meta', jsonb_build_object(
@@ -350,13 +443,8 @@ begin
       'filters', jsonb_build_object('listing_type', f.listing_type, 'category', f.category, 'city_id', f.city_id,
                                     'district_id', f.district_id, 'currency', f.currency)
     ),
-    -- Üst kartlar (M-01, M-02, beklemede): her zaman gösterilir
-    'totals', jsonb_build_object(
-      'customers', (select count(distinct s.customer_id) from s),
-      'criteria', (select count(*) from s),
-      'on_hold_customers', (select count(distinct h.customer_id) from on_hold h),
-      'on_hold_criteria', (select count(*) from on_hold h)
-    ),
+    'totals', (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s)
+              || jsonb_build_object('on_hold', (select public._crm_radar_cell(count(distinct h.customer_id), count(*)) from on_hold h)),
     'regions', coalesce((
       select jsonb_agg(jsonb_build_object('id', g.rid, 'name', g.name, 'supply', g.supply,
                'demand_supply', case when g.hidden or g.supply = 0 then null else round(g.cu::numeric / g.supply, 2) end,
@@ -371,7 +459,6 @@ begin
                'supply_unspecified', (select count(*) from sup_g where sup_g.rid is null))
              || public._crm_radar_cell(u.cu, u.cr)
         from up_dem u) end,
-    -- Konumsuz kovalar (M-04b fark etmez, M-04c belirtilmemiş): coğrafi süzgeçten bağımsız
     'buckets', jsonb_build_object(
       'location_any', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b where b.location_any),
       'location_unknown', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b
@@ -380,18 +467,16 @@ begin
     'profile', jsonb_build_object(
       'budget', jsonb_build_object(
         'currency', f.currency,
-        'bands', case when v_budget is not null then (select public._crm_radar_bands(v_budget, array_agg(x.budget_max), array_agg(x.customer_id))
-                                                        from bud x where x.kind = 'max' and x.currency = f.currency) end,
+        'bands', (select public._crm_radar_bands(v_budget, array_agg(x.budget_max), array_agg(x.customer_id)) from bud x where x.kind = 'max' and x.currency = f.currency),
         'min_only', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'min_only' and x.currency = f.currency),
         'any', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'any'),
         'unspecified', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'unspecified'),
-        -- Diğer para birimleri: grup < 5 müşteri → tek "yetersiz veri" satırı
         'other_currencies', case
           when (select count(distinct o.customer_id) from oth o) = 0 then '[]'::jsonb
           when (select count(distinct o.customer_id) from oth o) < 5 then jsonb_build_array(jsonb_build_object('currency', null, 'insufficient', true))
           else (select jsonb_agg(jsonb_build_object('currency', o.currency, 'insufficient', false) || public._crm_radar_cell(o.cu, o.cr) order by o.currency)
                   from (select o.currency, count(distinct o.customer_id) as cu, count(*) as cr from oth o group by 1) o) end,
-        'stats', public._crm_an_stat((select array_agg(x.budget_max::double precision) from bud x where x.kind = 'max' and x.currency = f.currency))
+        'stats', (select public._crm_radar_stats(array_agg(x.budget_max), array_agg(x.customer_id)) from bud x where x.kind = 'max' and x.currency = f.currency)
       ),
       'property_types', jsonb_build_object(
         'items', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.property_type_ids) as u (id)),
@@ -417,12 +502,17 @@ begin
                     from unnest(array['panel', 'web', 'lead']) as src (k))
     )
   ) into r;
+  r := jsonb_set(r, '{profile,budget}', public._crm_radar_partition(r #> '{profile,budget}'));
+  r := jsonb_set(r, '{profile,m2}', public._crm_radar_partition(r #> '{profile,m2}'));
+  r := jsonb_set(r, '{profile,sources}', public._crm_radar_partition(r #> '{profile,sources}'));
   return r;
 end;
 $$;
+revoke all on function public.crm_radar(uuid, jsonb) from public, anon;
+grant execute on function public.crm_radar(uuid, jsonb) to authenticated;
 
 -- -----------------------------------------------------------------------------
--- (4) Eğilim (M-16 yeni talep, M-17 karşılanan / iptal)
+-- (5) Eğilim (M-16 yeni talep, M-17 karşılanan / iptal)
 -- -----------------------------------------------------------------------------
 create or replace function public.crm_radar_trend(p_org uuid, p_from date, p_to date, p_as_of timestamptz, p_filters jsonb default '{}'::jsonb)
 returns jsonb
@@ -437,6 +527,8 @@ declare
   v_uid uuid := (select auth.uid());
   v_unit text;
   v_step interval;
+  m text;
+  v jsonb;
   r jsonb;
 begin
   perform public._crm_radar_gate(p_org);
@@ -446,33 +538,29 @@ begin
   v_unit := case when p_to - p_from + 1 <= 90 then 'week' else 'month' end;
   v_step := case v_unit when 'week' then interval '1 week' else interval '1 month' end;
 
-  with v1 as materialized (
-    -- Kriterin 1. sürüm görüntüsü (konum, ilan türü, kategori); müşteri ve kapsam GÜNCEL kayıttan (RLS)
-    select e.criteria_id, e.created_at, s.customer_id
-      from public.search_criteria_events e
-      join public.search_criteria s on s.id = e.criteria_id
-      join public.customers cu on cu.id = s.customer_id
-     where e.organization_id = p_org and e.action = 'created'
-       and e.snapshot ->> 'listing_type' = f.listing_type::text
-       and (f.category is null or e.snapshot ->> 'category' is null or e.snapshot ->> 'category' = f.category::text)
-       and (not f.mine or cu.assigned_to = v_uid)
-       and (f.city_id is null or exists (
-             select 1 from jsonb_array_elements(case when jsonb_typeof(e.snapshot -> 'locations') = 'array' then e.snapshot -> 'locations' else '[]'::jsonb end) x
-              where (x ->> 'city_id')::integer = f.city_id and (f.district_id is null or (x ->> 'district_id')::integer = f.district_id)))
-  ),
-  created as (
-    select v.criteria_id, v.customer_id, date_trunc(v_unit, public.crm_local_date(v.created_at)::timestamp)::date as b
-      from v1 v where v.created_at >= w.w_start and v.created_at < w.w_end
-  ),
-  last_status as (
-    select distinct on (e.criteria_id) e.criteria_id, v.customer_id, e.snapshot ->> 'status' as status,
+  -- Pencere olayları (indeks: organization_id, action, created_at) + kriterin 1. sürüm görüntüsü (konum, ilan türü, kategori);
+  -- müşteri ve kapsam GÜNCEL kayıttan (RLS); silinmiş müşteri hariç
+  with ev as materialized (
+    select e.id, e.criteria_id, e.action, e.created_at, e.snapshot ->> 'status' as status, s.customer_id,
            date_trunc(v_unit, public.crm_local_date(e.created_at)::timestamp)::date as b
       from public.search_criteria_events e
-      join v1 v on v.criteria_id = e.criteria_id
-     where e.organization_id = p_org and e.action = 'status' and e.created_at >= w.w_start and e.created_at < w.w_end
-     order by e.criteria_id, e.created_at desc, e.id desc
+      join public.search_criteria_events v1 on v1.criteria_id = e.criteria_id and v1.version = 1 and v1.action = 'created'
+      join public.search_criteria s on s.id = e.criteria_id
+      join public.customers cu on cu.id = s.customer_id
+     where e.organization_id = p_org and e.action in ('created', 'status') and e.created_at >= w.w_start and e.created_at < w.w_end
+       and cu.deleted_at is null
+       and v1.snapshot ->> 'listing_type' = f.listing_type::text
+       and (f.category is null or v1.snapshot ->> 'category' is null or v1.snapshot ->> 'category' = f.category::text)
+       and (not f.mine or cu.assigned_to = v_uid)
+       and (f.city_id is null or exists (
+             select 1 from jsonb_array_elements(case when jsonb_typeof(v1.snapshot -> 'locations') = 'array' then v1.snapshot -> 'locations' else '[]'::jsonb end) x
+              where (x ->> 'city_id')::integer = f.city_id and (f.district_id is null or (x ->> 'district_id')::integer = f.district_id)))
   ),
-  closed as (select * from last_status where status in ('fulfilled', 'cancelled')),
+  created as (select * from ev where ev.action = 'created'),
+  closed as (
+    select * from (select distinct on (ev.criteria_id) ev.* from ev where ev.action = 'status' order by ev.criteria_id, ev.created_at desc, ev.id desc) x
+     where x.status in ('fulfilled', 'cancelled')
+  ),
   buckets as (
     select g::date as b
       from generate_series(date_trunc(v_unit, p_from::timestamp), date_trunc(v_unit, p_to::timestamp), v_step) g
@@ -487,14 +575,11 @@ begin
       'k', 5,
       'filters', jsonb_build_object('listing_type', f.listing_type, 'category', f.category, 'city_id', f.city_id, 'district_id', f.district_id)
     ),
-    -- Üst kartlar: dönem toplamları (her zaman gösterilir)
+    -- Dönem toplamları: k-anonim hücre (tek günlük pencere de bastırılır)
     'totals', jsonb_build_object(
-      'new_customers', (select count(distinct c.customer_id) from created c),
-      'new_criteria', (select count(*) from created c),
-      'fulfilled_customers', (select count(distinct c.customer_id) from closed c where c.status = 'fulfilled'),
-      'fulfilled_criteria', (select count(*) from closed c where c.status = 'fulfilled'),
-      'cancelled_customers', (select count(distinct c.customer_id) from closed c where c.status = 'cancelled'),
-      'cancelled_criteria', (select count(*) from closed c where c.status = 'cancelled')
+      'new', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from created c),
+      'fulfilled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'fulfilled'),
+      'cancelled', (select public._crm_radar_cell(count(distinct c.customer_id), count(*)) from closed c where c.status = 'cancelled')
     ),
     'series', (
       select jsonb_agg(jsonb_build_object(
@@ -506,25 +591,16 @@ begin
              order by k.b)
         from buckets k)
   ) into r;
+  -- İkincil bastırma: her ölçünün zaman serisi bir bölüntüdür (toplamı üst kartta)
+  foreach m in array array['new', 'fulfilled', 'cancelled'] loop
+    v := public._crm_radar_secondary((select jsonb_agg(t.x -> m order by t.i) from jsonb_array_elements(r -> 'series') with ordinality as t (x, i)));
+    r := jsonb_set(r, '{series}', (select jsonb_agg(t.x || jsonb_build_object(m, v -> (t.i::int - 1)) order by t.i)
+                                     from jsonb_array_elements(r -> 'series') with ordinality as t (x, i)));
+  end loop;
   return r;
 end;
 $$;
-
-revoke all on function public._crm_radar_gate(uuid) from public, anon;
-revoke all on function public._crm_radar_cell(bigint, bigint) from public, anon;
-revoke all on function public._crm_radar_bands(numeric[], numeric[], uuid[]) from public, anon;
-revoke all on function public._crm_radar_items(text, integer[], uuid[]) from public, anon;
-revoke all on function public._crm_radar_filters(jsonb) from public, anon;
-revoke all on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) from public, anon;
-revoke all on function public.crm_radar(uuid, jsonb) from public, anon;
 revoke all on function public.crm_radar_trend(uuid, date, date, timestamptz, jsonb) from public, anon;
-grant execute on function public._crm_radar_gate(uuid) to authenticated;
-grant execute on function public._crm_radar_cell(bigint, bigint) to authenticated;
-grant execute on function public._crm_radar_bands(numeric[], numeric[], uuid[]) to authenticated;
-grant execute on function public._crm_radar_items(text, integer[], uuid[]) to authenticated;
-grant execute on function public._crm_radar_filters(jsonb) to authenticated;
-grant execute on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) to authenticated;
-grant execute on function public.crm_radar(uuid, jsonb) to authenticated;
 grant execute on function public.crm_radar_trend(uuid, date, date, timestamptz, jsonb) to authenticated;
 
 notify pgrst, 'reload schema';

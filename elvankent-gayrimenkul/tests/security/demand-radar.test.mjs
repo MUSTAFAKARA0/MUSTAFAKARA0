@@ -16,19 +16,25 @@
  *   TR-08  katalog: bütün Radar fonksiyonları invoker (prosecdef = false), boş search_path; anon / PUBLIC çalıştıramaz
  *   TR-09  çıktı anahtar beyaz listesi: müşteri / kriter kimliği, ad, iletişim, başlık, not HİÇBİR düzeyde yok
  *   TR-10  invalid_filter / invalid_range
+ *   TR-11  üst kart da k-anonim: bastırılmış bölge hücresi dar süzgeçle (ilçe) üst karttan okunamaz; eğilimde tek gün toplamı
+ *          da bastırılır (gizlilik incelemesi H1; OD-4 "üst kartlar her zaman gösterilir" geçersiz)
+ *   TR-12  bütçe istatistiği: tek müşterinin 5 kriteri → medyan / %90 yok; medyan ≥ 5, %90 ≥ 10 tekil müşteri; n yok (H2)
+ *   TR-13  ikincil bastırma: bölüntüde tek bastırılmış hücre varsa en küçük görünür hücre de bastırılır (M1)
+ *   TR-14  eğilim indeksi var ve pencere sorgusu indeksi kullanır (M2)
  * Doğruluk (Ankara = test ili; D1, D2 ilçe; N1, N2 D1'in mahalleleri; aksi yazılmadıkça satılık konut TRY)
- *   TD-01  üst kartlar: etkin müşteri 18, etkin kriter 19, beklemede 1
+ *   TD-01  üst kartlar: etkin müşteri 18, etkin kriter 19, beklemede 1 (bastırılır)
  *   TD-02  il görünümü: Ankara 16; fark etmez < 5; belirtilmemiş < 5
  *   TD-03  ilçe görünümü: D1 10 müşteri / 11 kriter, D2 5 / 5, il geneli < 5
  *   TD-04  mahalle görünümü (D1): N1 < 5, N2 < 5, ilçe geneli 8
  *   TD-05  D1 bütçe bantları: [2M,4M) 6, [4M,6M) < 5, [6M,10M) < 5; USD "diğer para birimleri: yetersiz veri"
- *   TD-06  D1 TRY bütçe üst sınırı: n = 10, medyan 3.000.000, %90 5.300.000
+ *   TD-06  D1 TRY bütçe üst sınırı: medyan 3.000.000; %90 YOK (10 kriter ama 9 tekil müşteri < 10 — H2); ofis geneli %90 5.000.000
  *   TD-07  D1 oda: 3 → 8, 2 → < 5, belirtilmemiş < 5
  *   TD-08  arz: D1 2, D2 0 → "Portföyde ilan yok"; talep / arz D1 10 / 2
  *   TD-10  etkin küme = KARAYS Match'in gördüğü küme (aynı oturum, aynı ofis)
  *   TD-12  eğilim gün sınırı (İstanbul) ve kriterin 1. sürüm konumu
- *   TD-13  karşılanan / iptal: kriter başına son olay; anonimleştirme iptali ve as_of sonrası olay sayılmaz
- *   TD-14  danışman own: D1 < 5, D2 < 5, üst kart 4
+ *   TD-13  karşılanan / iptal: kriter başına son olay; anonimleştirme iptali ve as_of sonrası olay sayılmaz; silinmiş müşteri
+ *          eğilimde de sayılmaz (M3)
+ *   TD-14  danışman own: D1 < 5, D2 < 5, üst kart 4 → artık bastırılır (TR-11; plan beklentisi gizlilik kararıyla değişti)
  *   TD-15  üst kart tutarlılığı (görünümler arası)
  */
 import { after, before, describe, test } from 'node:test';
@@ -242,7 +248,7 @@ describe('TD Talep Radar doğruluğu', () => {
     if (skip) return t.skip(skip);
     const d = ok(await radar(O.u.owner.client, O.id));
     // Etkin: K01–K17 + K23 = 18 müşteri; K09 iki kriter → 19. Beklemede K18. (K19–K22 etkin değil / kiralık)
-    assert.deepEqual(d.totals, { customers: 18, criteria: 19, on_hold_customers: 1, on_hold_criteria: 1 });
+    assert.deepEqual(d.totals, { ...cell(18, 19), on_hold: HIDDEN }, 'beklemede 1 müşteri → üst kart da bastırılır');
     assert.equal(d.meta.level, 'city');
     assert.equal(d.meta.k, 5);
     assert.equal(d.meta.scope, 'office');
@@ -324,12 +330,17 @@ describe('TD Talep Radar doğruluğu', () => {
     // K23 USD: TRY ile toplanmaz; grup < 5 müşteri → tek "yetersiz veri" satırı
     assert.deepEqual(b.other_currencies, [{ currency: null, insufficient: true }]);
     // TD-06: n = 10 kriter; sıralı 3 3 3 3 3 3 4 5 5 8 (M) → medyan 3M; %90 = 5 + 0,1 × (8 − 5) = 5,3M
-    assert.deepEqual(b.stats, { n: 10, median: 3000000, p90: 5300000 });
+    // Örneklem n çıktıda yok. Medyan tekil müşteri ≥ 5 (9) → var; %90 ≥ 10 ister → yok
+    assert.deepEqual(b.stats, { median: 3000000, p90: null });
+    // Ofis geneli: + K11–K15 2M → 15 kriter, 14 müşteri. Sıralı 2×5, 3×6, 4, 5, 5, 8 → medyan 3M; %90 = v[12] + 0,6 × (v[13] − v[12]) = 5M
+    assert.deepEqual(ok(await radar(O.u.owner.client, O.id)).profile.budget.stats, { median: 3000000, p90: 5000000 });
     // USD seçilirse TRY bantları yok; USD istatistiği n < 5 → NULL; TRY "diğer" grubu ≥ 5 müşteri → para birimi satırı
     const usd = ok(await radar(O.u.owner.client, O.id, { city_id: tax.city, district_id: tax.d1, currency: 'USD' })).profile.budget;
-    assert.equal(usd.bands, null);
-    assert.deepEqual(usd.stats, { n: 1, median: null, p90: null });
-    assert.deepEqual(usd.other_currencies, [{ currency: 'TRY', insufficient: false, ...cell(9, 10) }]);
+    // TRY dışı: tek açık bant (bölüntü eksiksiz kalsın; aksi halde USD sayısı üst karttan çıkarılabilirdi). K23 → bastırılır;
+    // bölüntüde tek bastırılmış hücre → en küçük görünür hücre (TRY satırı 9 müşteri) de bastırılır (ikincil)
+    assert.deepEqual(usd.bands, [{ min: 0, max: null, ...HIDDEN }]);
+    assert.deepEqual(usd.stats, { median: null, p90: null });
+    assert.deepEqual(usd.other_currencies, [{ currency: 'TRY', insufficient: false, ...HIDDEN }]);
   });
 
   test('TD-07 oda, tür, özellik, m², kaynak (D1)', async (t) => {
@@ -350,8 +361,10 @@ describe('TD Talep Radar doğruluğu', () => {
     assert.deepEqual(strip(p.property_types.unspecified), HIDDEN);
     assert.deepEqual(p.features, { required: [{ id: 1, ...cell(6) }], preferred: [] });
     // m² en çok 120: K01–K06 → [100,150) = 6; diğerleri belirtilmemiş 4 → bastırılır
-    assert.deepEqual(strip(p.m2.bands.find((x) => x.min === 100)), cell(6));
+    // m² bölüntüsünde tek bastırılmış hücre (belirtilmemiş 4) → [100,150) 6 da ikincil olarak bastırılır (11 − 6 = 5 çıkarılamasın)
+    assert.deepEqual(strip(p.m2.bands.find((x) => x.min === 100)), HIDDEN);
     assert.deepEqual(strip(p.m2.unspecified), HIDDEN);
+    assert.equal(p.m2.bands.filter((x) => x.suppressed).length, 1);
     assert.deepEqual(p.sources, { panel: cell(10, 11), web: cell(0), lead: cell(0) });
     // Ofis geneli: web K11–K15 = 5
     const all = ok(await radar(O.u.owner.client, O.id)).profile;
@@ -366,12 +379,12 @@ describe('TD Talep Radar doğruluğu', () => {
       await setScope(O.id, 'own');
       // a: K01–K03 (D1), K11 (D2)
       const own = ok(await radar(O.u.a.client, O.id, { city_id: tax.city }));
-      assert.deepEqual([own.totals.customers, own.totals.criteria], [4, 4]);
+      assert.deepEqual(strip(own.totals), HIDDEN, 'üst kart 4 → bastırılır (TR-11)');
       assert.deepEqual(strip(region(own, tax.d1)), HIDDEN);
       assert.deepEqual(strip(region(own, tax.d2)), HIDDEN);
       // b (own): K04–K10, K12–K15 = 11 (K18 beklemede ayrı)
       const ownB = ok(await radar(O.u.b.client, O.id));
-      assert.deepEqual([ownB.totals.customers, ownB.totals.on_hold_customers], [11, 1]);
+      assert.deepEqual([ownB.totals.customers, ownB.totals.on_hold], [11, HIDDEN]);
       await setScope(O.id, 'own_pool');
       // own_pool: kendi 4 + sorumlusuz K16, K17, K23 = 7
       const pool = ok(await radar(O.u.a.client, O.id));
@@ -380,7 +393,7 @@ describe('TD Talep Radar doğruluğu', () => {
       assert.equal(ok(await radar(O.u.a.client, O.id)).totals.customers, 18);
       // 'mine' kapsamı: yalnız sorumlusu çağıran olan müşteriler
       const mine = ok(await radar(O.u.a.client, O.id, { scope: 'mine' }));
-      assert.deepEqual([mine.meta.scope, mine.totals.customers], ['mine', 4]);
+      assert.deepEqual([mine.meta.scope, strip(mine.totals)], ['mine', HIDDEN]);
     } finally {
       await setScope(O.id, 'all');
     }
@@ -397,10 +410,13 @@ describe('TD Talep Radar doğruluğu', () => {
     // Ofis geneli = Ankara 16 + fark etmez 1 + belirtilmemiş 1 (ayrık kümeler)
     assert.equal(country.totals.customers, 16 + 1 + 1);
     // Beklemede kartı coğrafyaya göre (K18 D1)
-    assert.deepEqual([country.totals.on_hold_customers, city.totals.on_hold_customers, dist.totals.on_hold_customers], [1, 1, 1]);
+    assert.deepEqual([country.totals.on_hold, city.totals.on_hold, dist.totals.on_hold], [HIDDEN, HIDDEN, HIDDEN]);
     // Profil aynı kümeden: bütçe kovalarındaki kriterler toplamı = kriter kartı (bir kriter tek kovada)
+    // Bütçe bölüntüsü eksiksiz: görünür hücrelerin kriter toplamı ≤ kriter kartı; örneklem sayısı çıktıda yok
     const b = dist.profile.budget;
-    assert.equal(b.stats.n + 1 /* K23 USD */, dist.totals.criteria);
+    const cells = [...b.bands, b.min_only, b.any, b.unspecified, ...b.other_currencies];
+    assert.ok(cells.reduce((t2, c) => t2 + (c.criteria ?? 0), 0) <= dist.totals.criteria);
+    assert.equal('n' in b.stats, false);
     // Kaynak hücreleri (bastırılmamış) kriter kartını aşmaz; konumsuz kovalar coğrafi süzgeçten bağımsız
     assert.deepEqual(dist.buckets, country.buckets);
     for (const v of [country, city, dist]) {
@@ -441,7 +457,7 @@ describe('TD Talep Radar doğruluğu', () => {
     // Elle: A1 etkin, A4 geçerlilik bugün (dahil), A10 kategorisiz (her kategori) → 3; diğerleri R-ETKIN dışı ya da kiralık
     assert.deepEqual(radarSet, [CR.A1, CR.A4, CR.A10].sort());
     assert.deepEqual(radarSet, matchSet, 'Radar ve Match aynı etkin kümeyi görür');
-    assert.deepEqual(ok(await radar(owner, x.id)).totals, { customers: 3, criteria: 3, on_hold_customers: 1, on_hold_criteria: 1 });
+    assert.deepEqual(ok(await radar(owner, x.id)).totals, { ...HIDDEN, on_hold: HIDDEN }, '3 ve 1 müşteri → bastırılır');
   });
 });
 
@@ -483,6 +499,9 @@ describe('TD eğilim (crm_radar_trend)', () => {
       parts.push(ev(`GL${i}`, 1, 'created', '2026-10-15T10:00:00+03:00', D1));
       parts.push(ev(`GL${i}`, 2, 'updated', '2026-10-20T10:00:00+03:00', D2));
     }
+    // GX1: 16.10 D1'de oluşturuldu ama müşterisi SİLİNMİŞ → eğilimde sayılmaz (Ekim yine 5; anlık görünümle tutarlı)
+    make('GX1', '2026-10-16T10:00:00+03:00', D1, 'active', { deleted: true });
+    parts.push(ev('GX1', 1, 'created', '2026-10-16T10:00:00+03:00', D1));
     // Pencere öncesi (01.08) oluşturulan, D1: GF1–5 karşılandı 10.11 · GC1–5 iptal 12.11
     for (let i = 1; i <= 5; i++) {
       make(`GF${i}`, '2026-08-01T10:00:00+03:00', D1, 'fulfilled');
@@ -523,7 +542,7 @@ describe('TD eğilim (crm_radar_trend)', () => {
         ['2026-12-01', '2026-12-10', 5],
       ],
     );
-    assert.deepEqual([d.totals.new_customers, d.totals.new_criteria], [15, 15]);
+    assert.deepEqual(d.totals.new, cell(15), 'GX1 (silinmiş müşteri) sayılmaz');
     // 1. sürüm konumu: GL D1'de oluşturuldu (sonra D2) → D1 süzgecinde Ekim 5; D2 süzgecinde Ekim 0, Kasım 5, Aralık 5
     const d1 = ok(await trend(x.u.owner.client, x.id, { filters: { city_id: tax.city, district_id: tax.d1 } }));
     assert.deepEqual(
@@ -547,25 +566,30 @@ describe('TD eğilim (crm_radar_trend)', () => {
     );
     // Tek gün penceresi: 30.11 → yalnız GN (İstanbul günü)
     const day = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-30', to: '2026-11-30' }));
-    assert.deepEqual([day.totals.new_criteria, day.series.length, day.series[0].start, day.series[0].end], [5, 1, '2026-11-30', '2026-11-30']);
+    assert.deepEqual([day.totals.new, day.series.length, day.series[0].start, day.series[0].end], [cell(5), 1, '2026-11-30', '2026-11-30']);
   });
 
   test('TD-13 karşılanan / iptal', async (t) => {
     if (skip) return t.skip(skip);
     const d = ok(await trend(x.u.owner.client, x.id));
     // GF 5 karşılandı, GC 5 iptal (Kasım). R1 son olay etkin; AN1 anonimleştirme; LATE1 as_of sonrası → sayılmaz
-    assert.deepEqual([d.totals.fulfilled_criteria, d.totals.fulfilled_customers, d.totals.cancelled_criteria, d.totals.cancelled_customers], [5, 5, 5, 5]);
+    assert.deepEqual([d.totals.fulfilled, d.totals.cancelled], [cell(5), cell(5)]);
     const nov = d.series.find((s) => s.start === '2026-11-01');
     assert.deepEqual([nov.fulfilled, nov.cancelled], [cell(5), cell(5)]);
     assert.deepEqual(d.series.find((s) => s.start === '2026-12-01').fulfilled, cell(0));
     // as_of bugün: LATE1 (10.12 15:00) artık pencerede → Aralık'ta 1 müşteri → bastırılır; toplam 6
     const later = ok(await trend(x.u.owner.client, x.id, { asOf: new Date().toISOString() }));
-    assert.equal(later.totals.fulfilled_criteria, 6);
+    assert.deepEqual(later.totals.fulfilled, cell(6));
     assert.deepEqual(later.series.find((s) => s.start === '2026-12-01').fulfilled, HIDDEN);
+    // İkincil bastırma: seride tek bastırılmış hücre (Aralık 1) → en küçük görünür (Kasım 5) de bastırılır (6 − 5 = 1 çıkarılamasın)
+    assert.deepEqual(later.series.find((s) => s.start === '2026-11-01').fulfilled, HIDDEN);
+    // Tek gün penceresi (10.12): yalnız LATE1 → dönem toplamı da bastırılır (TR-11)
+    const lateDay = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-10', to: '2026-12-10', asOf: new Date().toISOString() }));
+    assert.deepEqual(lateDay.totals.fulfilled, HIDDEN);
     // 05.11–19.11 penceresi: R1'in son olayı (05.11 karşılandı) pencerede → sayılır (tekrar üretilebilir geçmiş)
     const mid = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-05', to: '2026-11-19' }));
-    assert.equal(mid.totals.fulfilled_criteria, 6, 'GF 5 + R1');
-    assert.equal(mid.totals.cancelled_criteria, 5, 'AN1 anonimleştirme iptali sayılmaz');
+    assert.deepEqual(mid.totals.fulfilled, cell(6), 'GF 5 + R1');
+    assert.deepEqual(mid.totals.cancelled, cell(5), 'AN1 anonimleştirme iptali sayılmaz');
   });
 });
 
@@ -580,7 +604,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     const direct = await basic.u.owner.client.rpc('_crm_radar_active', { p_org: basic.id, p_listing_type: 'sale', p_category: null, p_mine: false });
     assert.match(errText(direct), /feature_unavailable/, 'iç fonksiyon doğrudan');
     const corp = await makeOrg('corp', { owner: 'owner' }, 'kurumsal');
-    assert.deepEqual(ok(await radar(corp.u.owner.client, corp.id)).totals, { customers: 0, criteria: 0, on_hold_customers: 0, on_hold_criteria: 0 });
+    assert.deepEqual(ok(await radar(corp.u.owner.client, corp.id)).totals, { ...cell(0), on_hold: cell(0) });
     assert.ifError((await trend(corp.u.owner.client, corp.id)).error);
     assert.ifError((await radar(O.u.owner.client, O.id)).error, 'Profesyonel');
   });
@@ -676,12 +700,26 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
       .map((l) => l.split('|'));
     assert.deepEqual(
       rows.map((r) => r[0]),
-      ['_crm_radar_active', '_crm_radar_bands', '_crm_radar_cell', '_crm_radar_filters', '_crm_radar_gate', '_crm_radar_items', 'crm_radar', 'crm_radar_trend'],
+      [
+        '_crm_radar_active',
+        '_crm_radar_bands',
+        '_crm_radar_cell',
+        '_crm_radar_filters',
+        '_crm_radar_gate',
+        '_crm_radar_items',
+        '_crm_radar_partition',
+        '_crm_radar_secondary',
+        '_crm_radar_stats',
+        'crm_radar',
+        'crm_radar_trend',
+      ],
     );
     for (const [name, definer, config, volatility, anonExec, authExec, publicExec] of rows) {
       assert.equal(definer, 'false', `${name}: SECURITY INVOKER`);
       assert.equal(config, 'search_path=""', `${name}: boş search_path`);
-      const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items'].includes(name);
+      const pure = ['_crm_radar_cell', '_crm_radar_bands', '_crm_radar_items', '_crm_radar_stats', '_crm_radar_secondary', '_crm_radar_partition'].includes(
+        name,
+      );
       assert.equal(volatility, pure ? 'i' : 's', `${name}: ${pure ? 'immutable' : 'stable'}`);
       assert.equal(anonExec, 'false', `${name}: anon çalıştıramaz`);
       assert.equal(publicExec, 'false', `${name}: PUBLIC yetkisi yok`);
@@ -759,5 +797,76 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
     assert.match(await range('2026-12-10', '2026-11-01'), /invalid_range/, 'ters aralık');
     assert.match(await range('2026-11-01', '2026-11-30', new Date(Date.now() + 3_600_000).toISOString()), /invalid_range/, 'gelecek as_of');
     assert.match(errText(await trend(c, O.id, { filters: { district_id: 'x' } })), /invalid_filter/);
+  });
+
+  test('TR-11 üst kart k-anonim: dar süzgeç bastırılmış hücreyi açmaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const c = O.u.owner.client;
+    // Kiralık ilçe görünümünde D1 (K22, 1 müşteri) bastırılmış
+    assert.deepEqual(strip(region(ok(await radar(c, O.id, { listing_type: 'rent', city_id: tax.city })), tax.d1)), HIDDEN);
+    // Aynı hücre ilçe süzgeciyle istenince üst kart da bastırılır (önceden 1 / 1 okunabiliyordu)
+    for (const f of [{ listing_type: 'rent', district_id: tax.d1 }, { listing_type: 'rent', city_id: tax.city }, { listing_type: 'rent' }]) {
+      const d = ok(await radar(c, O.id, f));
+      assert.deepEqual({ ...d.totals, on_hold: undefined }, { ...HIDDEN, on_hold: undefined }, JSON.stringify(f));
+    }
+    // N1 hücresi (2 müşteri) mahalle görünümünde bastırılmış; üst kartı ise ilçe geneliyle birlikte 10 → görünür ama N1'i vermez
+    const nb = ok(await radar(c, O.id, { district_id: tax.d1 }));
+    assert.deepEqual(strip(region(nb, tax.nb1)), HIDDEN);
+    assert.deepEqual(strip(nb.totals), cell(10, 11));
+  });
+
+  test('TR-12 bütçe istatistiği tekil müşteriye göre; n yok', async (t) => {
+    if (skip) return t.skip(skip);
+    const x = await makeOrg('stats', { owner: 'owner' });
+    await psqlSql(`begin; set local session_replication_role = replica;
+      ${custSql(x.id, 'S1')}
+      ${[1, 2, 3, 4, 5].map((i) => critSql(x.id, `S1c${i}`, CU.S1, { locs: [{ city: tax.city, d: tax.d1 }], bmax: i * 1000000 })).join('\n')}
+      commit;`);
+    // Tek müşterinin 5 kriteri: medyan ve %90 YOK; üst kart da bastırılır
+    const d = ok(await radar(x.u.owner.client, x.id, { district_id: tax.d1 }));
+    assert.deepEqual(d.profile.budget.stats, { median: null, p90: null });
+    assert.deepEqual(strip(d.totals), HIDDEN);
+    const st = async (vals, custs) => ok(await x.u.owner.client.rpc('_crm_radar_stats', { p_vals: vals, p_customers: custs }));
+    const ids = Array.from({ length: 10 }, () => randomUUID());
+    assert.deepEqual(await st([1, 2, 3, 4, 5], ids.slice(0, 5)), { median: 3, p90: null }, '5 müşteri: medyan var, %90 yok');
+    assert.deepEqual(await st([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ids), { median: 5.5, p90: 9.1 }, '10 müşteri: ikisi de');
+    assert.deepEqual(await st([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], Array(10).fill(ids[0])), { median: null, p90: null }, 'tek müşteri');
+    assert.deepEqual(await st(null, null), { median: null, p90: null });
+  });
+
+  test('TR-13 ikincil bastırma', async (t) => {
+    if (skip) return t.skip(skip);
+    const c = O.u.owner.client;
+    const sec = async (cells) => ok(await c.rpc('_crm_radar_secondary', { p_cells: cells }));
+    // Tek bastırılmış → en küçük sıfır olmayan görünür (6) de bastırılır; 0 ve büyük hücre kalır
+    assert.deepEqual(await sec([cell(6), HIDDEN, cell(0), cell(7)]), [HIDDEN, HIDDEN, cell(0), cell(7)]);
+    // Eşitlikte dizideki ilk hücre (deterministik); ek anahtarlar korunur
+    assert.deepEqual(await sec([{ min: 0, ...cell(5) }, HIDDEN, { min: 9, ...cell(5) }]), [{ min: 0, ...HIDDEN }, HIDDEN, { min: 9, ...cell(5) }]);
+    // İki bastırılmış hücre → değişiklik yok; hiç yoksa değişiklik yok
+    assert.deepEqual(await sec([cell(6), HIDDEN, HIDDEN]), [cell(6), HIDDEN, HIDDEN]);
+    assert.deepEqual(await sec([cell(6), cell(7)]), [cell(6), cell(7)]);
+    // "insufficient" (diğer para birimleri) satırı bastırılmış sayılır
+    assert.deepEqual(await sec([{ currency: null, insufficient: true }, cell(8)]), [{ currency: null, insufficient: true }, HIDDEN]);
+    assert.deepEqual(await sec([]), []);
+    // Nesne bölüntüsü: hücre anahtarları + hücre dizileri tek bölüntü; currency / stats dokunulmaz
+    const part = ok(
+      await c.rpc('_crm_radar_partition', {
+        p: { currency: 'TRY', any: cell(6), unspecified: cell(0), bands: [HIDDEN, cell(8)], stats: { median: 1, p90: null } },
+      }),
+    );
+    assert.deepEqual(part, { currency: 'TRY', any: HIDDEN, unspecified: cell(0), bands: [HIDDEN, cell(8)], stats: { median: 1, p90: null } });
+  });
+
+  test('TR-14 eğilim indeksi', async (t) => {
+    if (skip) return t.skip(skip);
+    assert.equal(
+      await psqlSql(`select pg_get_indexdef(to_regclass('public.search_criteria_events_org_action_idx'))`),
+      'CREATE INDEX search_criteria_events_org_action_idx ON public.search_criteria_events USING btree (organization_id, action, created_at)',
+    );
+    // Pencere koşulu indeksle çözülebilir (planlayıcı küçük tabloda sıralı taramayı seçebilir: sıralı tarama kapatılarak denetlenir)
+    const plan = await psqlSql(`begin; set local enable_seqscan = off;
+      explain select e.id from public.search_criteria_events e where e.organization_id = '${O.id}' and e.action in ('created', 'status')
+        and e.created_at >= '2026-09-01' and e.created_at < '2026-12-10'; commit;`);
+    assert.match(plan, /search_criteria_events_org_action_idx/);
   });
 });

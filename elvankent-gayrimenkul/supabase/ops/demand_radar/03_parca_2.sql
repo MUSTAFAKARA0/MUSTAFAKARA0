@@ -1,195 +1,146 @@
--- P5-1 DR 03 · PARÇA 2/3 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
+-- P5-1 DR 03 · PARÇA 2/4 — sırayla çalıştırın; her parça kendi içinde tek işlemdir. Hata olursa DURUN ve hatayı iletin.
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-do $sira$ begin if not exists (select 1 from pg_proc where proname = '_crm_radar_active' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
+do $sira$ begin if not exists (select 1 from pg_proc where proname = '_crm_radar_secondary' and pronamespace = 'public'::regnamespace) then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
 
-create or replace function public.crm_radar(p_org uuid, p_filters jsonb default '{}'::jsonb)
+create or replace function public._crm_radar_partition(p jsonb)
 returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  with flat as (
+    select e.key, 0::bigint as idx, e.value as x from jsonb_each(p) e
+     where jsonb_typeof(e.value) = 'object' and (e.value ? 'suppressed' or e.value ? 'insufficient')
+    union all
+    select e.key, a.i, a.x from jsonb_each(p) e, jsonb_array_elements(e.value) with ordinality as a (x, i)
+     where jsonb_typeof(e.value) = 'array'
+  ),
+  num as (select f.*, row_number() over (order by f.key, f.idx) as n from flat f),
+  sec as (select public._crm_radar_secondary(jsonb_agg(num.x order by num.n)) as arr from num),
+  out as (select num.key, num.idx, (select sec.arr -> (num.n::int - 1) from sec) as x from num)
+  select p || coalesce((select jsonb_object_agg(g.key, g.v) from (
+             select o.key, case when max(o.idx) = 0 then (array_agg(o.x))[1] else jsonb_agg(o.x order by o.idx) end as v
+               from out o group by o.key) g), '{}'::jsonb);
+$$;
+revoke all on function public._crm_radar_partition(jsonb) from public, anon;
+grant execute on function public._crm_radar_partition(jsonb) to authenticated;
+
+-- Süzgeç JSON'u: bilinmeyen anahtar ve geçersiz değer → invalid_filter. listing_type zorunlu (sale | rent).
+-- Görünüm düzeyi: süzgeçsiz il; city_id → ilçe; district_id → mahalle (il ilçeden çözülür; verilen il ile tutarlı olmalı).
+create or replace function public._crm_radar_filters(p_filters jsonb,
+  out listing_type public.listing_type, out category public.property_category, out city_id integer, out district_id integer,
+  out currency text, out mine boolean, out level text)
 language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
 declare
-  f record;
-  v_today date := public.crm_local_date(now());
-  -- OD-7 sabit bantlar (alt sınırlar), yalnız TRY
-  v_budget numeric[];
-  v_m2 numeric[] := array[0, 75, 100, 150, 200, 300];
-  r jsonb;
+  f jsonb := coalesce(p_filters, '{}'::jsonb);
+  k text;
+  v_city integer;
+begin
+  if jsonb_typeof(f) <> 'object' then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Süzgeç bir nesne olmalı.';
+  end if;
+  for k in select jsonb_object_keys(f) loop
+    if k not in ('listing_type', 'category', 'city_id', 'district_id', 'currency', 'scope') then
+      raise exception 'invalid_filter' using errcode = '22023', hint = 'Bilinmeyen süzgeç: ' || k;
+    end if;
+  end loop;
+  begin
+    listing_type := (f ->> 'listing_type')::public.listing_type;
+    category := (f ->> 'category')::public.property_category;
+    city_id := (f ->> 'city_id')::integer;
+    district_id := (f ->> 'district_id')::integer;
+  exception when invalid_text_representation or numeric_value_out_of_range or cannot_coerce or invalid_parameter_value then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz süzgeç değeri.';
+  end;
+  if listing_type is null then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Satılık ya da kiralık seçin.';
+  end if;
+  currency := coalesce(f ->> 'currency', 'TRY');
+  if currency not in ('TRY', 'USD', 'EUR', 'GBP') then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz para birimi.';
+  end if;
+  if coalesce(f ->> 'scope', 'office') not in ('office', 'mine') then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Kapsam office ya da mine olmalı.';
+  end if;
+  mine := coalesce(f ->> 'scope', 'office') = 'mine';
+  if district_id is not null then
+    select d.city_id into v_city from public.districts d where d.id = district_id;
+    if v_city is null or (city_id is not null and city_id <> v_city) then
+      raise exception 'invalid_filter' using errcode = '22023', hint = 'İlçe seçilen ile ait değil.';
+    end if;
+    city_id := v_city;
+  elsif city_id is not null and not exists (select 1 from public.cities c where c.id = city_id) then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz il.';
+  end if;
+  level := case when district_id is not null then 'neighborhood' when city_id is not null then 'district' else 'city' end;
+end;
+$$;
+revoke all on function public._crm_radar_filters(jsonb) from public, anon;
+grant execute on function public._crm_radar_filters(jsonb) to authenticated;
+
+-- Etkin kriter kümesi (R-ETKIN = KARAYS Match cr kümesi) + ilan türü / kategori / kapsam. İç fonksiyon da istemciden
+-- çağrılabilir (invoker zinciri authenticated çalıştırma hakkı ister): kapı her çağrıda uygulanır.
+create or replace function public._crm_radar_active(p_org uuid, p_listing_type public.listing_type, p_category public.property_category, p_mine boolean)
+returns table (
+  criteria_id uuid,
+  customer_id uuid,
+  category public.property_category,
+  property_type_ids integer[],
+  location_any boolean,
+  budget_min numeric,
+  budget_max numeric,
+  currency text,
+  budget_any boolean,
+  m2_min integer,
+  m2_max integer,
+  m2_any boolean,
+  room_counts smallint[],
+  required_feature_ids integer[],
+  preferred_feature_ids integer[],
+  source text
+)
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+#variable_conflict use_column
 begin
   perform public._crm_radar_gate(p_org);
-  select * into f from public._crm_radar_filters(p_filters);
-  v_budget := case when f.currency <> 'TRY' then null
-                   when f.listing_type = 'sale' then array[0, 2000000, 4000000, 6000000, 10000000, 20000000]::numeric[]
-                   else array[0, 15000, 25000, 40000, 60000]::numeric[] end;
-
-  with base as materialized (
-    select * from public._crm_radar_active(p_org, f.listing_type, f.category, f.mine)
-  ),
-  loc as materialized (
-    select l.criteria_id, b.customer_id, l.city_id, l.district_id, l.neighborhood_id
-      from public.search_criteria_locations l
-      join base b on b.criteria_id = l.criteria_id
-     where l.organization_id = p_org
-  ),
-  -- Seçili coğrafya kümesi (profil ve üst kartlar bu kümeden)
-  s as materialized (
-    select b.* from base b
-     where f.city_id is null
-        or exists (select 1 from loc where loc.criteria_id = b.criteria_id and loc.city_id = f.city_id
-                     and (f.district_id is null or loc.district_id = f.district_id))
-  ),
-  on_hold as (
-    select c.id, c.customer_id
+  return query
+  with cr as (
+    select c.*
       from public.search_criteria c
       join public.customers cu on cu.id = c.customer_id
      where c.organization_id = p_org
-       and c.status = 'on_hold'
-       and (c.valid_until is null or c.valid_until >= v_today)
+       and c.status = 'active'
+       and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
        and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null
-       and c.listing_type = f.listing_type
-       and (f.category is null or c.category is null or c.category = f.category)
-       and (not f.mine or cu.assigned_to = (select auth.uid()))
-       and (f.city_id is null or exists (select 1 from public.search_criteria_locations l where l.criteria_id = c.id and l.city_id = f.city_id
-                                           and (f.district_id is null or l.district_id = f.district_id)))
-  ),
-  -- Bölge talebi (M-03) ve üst bölge geneli (M-04a)
-  dem as (
-    select case f.level when 'city' then loc.city_id when 'district' then loc.district_id else loc.neighborhood_id end as rid,
-           count(distinct loc.customer_id) as cu, count(distinct loc.criteria_id) as cr
-      from loc
-     where case f.level when 'city' then true
-                        when 'district' then loc.city_id = f.city_id and loc.district_id is not null
-                        else loc.district_id = f.district_id and loc.neighborhood_id is not null end
-     group by 1
-  ),
-  up_dem as (
-    select count(distinct loc.customer_id) as cu, count(distinct loc.criteria_id) as cr
-      from loc
-     where case f.level when 'district' then loc.city_id = f.city_id and loc.district_id is null
-                        when 'neighborhood' then loc.district_id = f.district_id and loc.neighborhood_id is null
-                        else false end
-  ),
-  -- Portföy arzı (M-12); rid boş = alt bölgesi belirtilmemiş ilan
-  sup_g as (
-    select case f.level when 'city' then p.city_id when 'district' then p.district_id else p.neighborhood_id end as rid, count(*) as n
-      from public.properties p
-     where p.organization_id = p_org and p.status = 'published' and p.deleted_at is null
-       and p.listing_type = f.listing_type and (f.category is null or p.category = f.category)
-       and (f.city_id is null or p.city_id = f.city_id) and (f.district_id is null or p.district_id = f.district_id)
-     group by 1
-  ),
-  reg as (
-    select coalesce(d.rid, s2.rid) as rid, coalesce(d.cu, 0) as cu, coalesce(d.cr, 0) as cr, coalesce(s2.n, 0) as supply
-      from dem d full join (select * from sup_g where rid is not null) s2 on s2.rid = d.rid
-  ),
-  reg_named as (
-    select reg.*, case f.level when 'city' then (select c.name from public.cities c where c.id = reg.rid)
-                               when 'district' then (select d.name from public.districts d where d.id = reg.rid)
-                               else (select n.name from public.neighborhoods n where n.id = reg.rid) end as name,
-           reg.cu between 1 and 4 as hidden
-      from reg
-  ),
-  -- Profil (M-05 … M-11): seçili coğrafya kümesi
-  bud as (
-    select s.customer_id, s.criteria_id, s.currency, s.budget_max,
-           case when s.budget_any then 'any' when s.budget_max is null and s.budget_min is null then 'unspecified'
-                when s.budget_max is not null then 'max' else 'min_only' end as kind
-      from s
-  ),
-  oth as (select * from bud x where x.kind in ('max', 'min_only') and x.currency <> f.currency),
-  m2k as (
-    select s.customer_id, s.criteria_id, s.m2_max,
-           case when s.m2_any then 'any' when s.m2_max is null and s.m2_min is null then 'unspecified'
-                when s.m2_max is not null then 'max' else 'min_only' end as kind
-      from s
-  ),
-  -- Oda yalnız konut kriterlerinde (konut dışı kategori seçiliyse yok)
-  konut as (select * from s where s.category = 'konut' and (f.category is null or f.category = 'konut'))
-  select jsonb_build_object(
-    'meta', jsonb_build_object(
-      'as_of', now(),
-      'today', v_today,
-      'data_since', (select min(c.created_at) from public.search_criteria c where c.organization_id = p_org),
-      'scope', case when f.mine then 'mine' else 'office' end,
-      'k', 5,
-      'level', f.level,
-      'filters', jsonb_build_object('listing_type', f.listing_type, 'category', f.category, 'city_id', f.city_id,
-                                    'district_id', f.district_id, 'currency', f.currency)
-    ),
-    -- Üst kartlar (M-01, M-02, beklemede): her zaman gösterilir
-    'totals', jsonb_build_object(
-      'customers', (select count(distinct s.customer_id) from s),
-      'criteria', (select count(*) from s),
-      'on_hold_customers', (select count(distinct h.customer_id) from on_hold h),
-      'on_hold_criteria', (select count(*) from on_hold h)
-    ),
-    'regions', coalesce((
-      select jsonb_agg(jsonb_build_object('id', g.rid, 'name', g.name, 'supply', g.supply,
-               'demand_supply', case when g.hidden or g.supply = 0 then null else round(g.cu::numeric / g.supply, 2) end,
-               'no_supply', g.supply = 0) || public._crm_radar_cell(g.cu, g.cr)
-             order by g.hidden, case when g.hidden then null else g.cu end desc nulls last, g.supply desc, g.name, g.rid)
-        from reg_named g where g.rid is not null), '[]'::jsonb),
-    'upper', case when f.level = 'city' then null else (
-      select jsonb_build_object('level', case f.level when 'district' then 'city' else 'district' end,
-               'id', case f.level when 'district' then f.city_id else f.district_id end,
-               'name', case f.level when 'district' then (select c.name from public.cities c where c.id = f.city_id)
-                                    else (select d.name from public.districts d where d.id = f.district_id) end,
-               'supply_unspecified', (select count(*) from sup_g where sup_g.rid is null))
-             || public._crm_radar_cell(u.cu, u.cr)
-        from up_dem u) end,
-    -- Konumsuz kovalar (M-04b fark etmez, M-04c belirtilmemiş): coğrafi süzgeçten bağımsız
-    'buckets', jsonb_build_object(
-      'location_any', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b where b.location_any),
-      'location_unknown', (select public._crm_radar_cell(count(distinct b.customer_id), count(*)) from base b
-                            where not b.location_any and not exists (select 1 from loc where loc.criteria_id = b.criteria_id))
-    ),
-    'profile', jsonb_build_object(
-      'budget', jsonb_build_object(
-        'currency', f.currency,
-        'bands', case when v_budget is not null then (select public._crm_radar_bands(v_budget, array_agg(x.budget_max), array_agg(x.customer_id))
-                                                        from bud x where x.kind = 'max' and x.currency = f.currency) end,
-        'min_only', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'min_only' and x.currency = f.currency),
-        'any', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'any'),
-        'unspecified', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from bud x where x.kind = 'unspecified'),
-        -- Diğer para birimleri: grup < 5 müşteri → tek "yetersiz veri" satırı
-        'other_currencies', case
-          when (select count(distinct o.customer_id) from oth o) = 0 then '[]'::jsonb
-          when (select count(distinct o.customer_id) from oth o) < 5 then jsonb_build_array(jsonb_build_object('currency', null, 'insufficient', true))
-          else (select jsonb_agg(jsonb_build_object('currency', o.currency, 'insufficient', false) || public._crm_radar_cell(o.cu, o.cr) order by o.currency)
-                  from (select o.currency, count(distinct o.customer_id) as cu, count(*) as cr from oth o group by 1) o) end,
-        'stats', public._crm_an_stat((select array_agg(x.budget_max::double precision) from bud x where x.kind = 'max' and x.currency = f.currency))
-      ),
-      'property_types', jsonb_build_object(
-        'items', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.property_type_ids) as u (id)),
-        'any', (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s where cardinality(s.property_type_ids) = 0),
-        'unspecified', (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s where s.property_type_ids is null)
-      ),
-      'rooms', case when f.category is not null and f.category <> 'konut' then null else jsonb_build_object(
-        'items', (select public._crm_radar_items('rooms', array_agg(u.n::integer), array_agg(k.customer_id)) from konut k, unnest(k.room_counts) as u (n)),
-        'any', (select public._crm_radar_cell(count(distinct k.customer_id), count(*)) from konut k where cardinality(k.room_counts) = 0),
-        'unspecified', (select public._crm_radar_cell(count(distinct k.customer_id), count(*)) from konut k where k.room_counts is null)
-      ) end,
-      'features', jsonb_build_object(
-        'required', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.required_feature_ids) as u (id)),
-        'preferred', (select public._crm_radar_items('id', array_agg(u.id), array_agg(s.customer_id)) from s, unnest(s.preferred_feature_ids) as u (id))
-      ),
-      'm2', jsonb_build_object(
-        'bands', (select public._crm_radar_bands(v_m2, array_agg(x.m2_max::numeric), array_agg(x.customer_id)) from m2k x where x.kind = 'max'),
-        'min_only', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from m2k x where x.kind = 'min_only'),
-        'any', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from m2k x where x.kind = 'any'),
-        'unspecified', (select public._crm_radar_cell(count(distinct x.customer_id), count(*)) from m2k x where x.kind = 'unspecified')
-      ),
-      'sources', (select jsonb_object_agg(src.k, (select public._crm_radar_cell(count(distinct s.customer_id), count(*)) from s where s.source = src.k))
-                    from unnest(array['panel', 'web', 'lead']) as src (k))
-    )
-  ) into r;
-  return r;
+       and c.listing_type = p_listing_type
+       and (p_category is null or c.category is null or c.category = p_category)
+       and (not coalesce(p_mine, false) or cu.assigned_to = (select auth.uid()))
+  )
+  select cr.id, cr.customer_id, cr.category, cr.property_type_ids, cr.location_any, cr.budget_min, cr.budget_max, cr.currency,
+         cr.budget_any, cr.m2_min, cr.m2_max, cr.m2_any, cr.room_counts, cr.required_feature_ids, cr.preferred_feature_ids, cr.source
+    from cr;
 end;
 $$;
+revoke all on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) from public, anon;
+grant execute on function public._crm_radar_active(uuid, public.listing_type, public.property_category, boolean) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- (4) Anlık görünüm
+-- -----------------------------------------------------------------------------
+-- base: etkin küme · loc: konumları · s: seçili coğrafya (profil ve üst kartlar) · dem / up_dem: bölge ve üst bölge talebi
+-- (M-03, M-04a) · sup_g: arz (M-12; rid boş = alt bölgesi belirtilmemiş ilan) · bud / m2k / konut: profil (M-05…M-11).
+-- Bantlar OD-7 (yalnız TRY; diğerinde tek açık bant). Konumsuz kovalar (M-04b/c) coğrafi süzgeçten bağımsız. Sonda ikincil bastırma.
 
 commit;
-select 'PARÇA 2/3 TAMAM' as durum;
+select 'PARÇA 2/4 TAMAM' as durum;

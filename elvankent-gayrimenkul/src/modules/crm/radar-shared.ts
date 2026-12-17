@@ -4,7 +4,8 @@
  * hiçbir sayı üretmez, yalnız gösterir. Bant sınırları pending migration'daki dizilerle BİREBİR aynıdır (birim testi denetler).
  */
 
-/** k-anonimlik eşiği: kırılmış hücrede tekil müşteri 1–4 ise sayı gösterilmez */
+/** k-anonimlik eşiği: her sayı hücresinde (üst kartlar dahil) tekil müşteri 1–4 ise sayı gösterilmez; gerçek bölüntülerde
+ *  ikincil bastırma da uygulanır (tek bastırılmış hücre toplamdan çıkarılamasın) */
 export const RADAR_K = 5;
 export const RADAR_SUPPRESSED_TEXT = `<${RADAR_K} · yetersiz veri`;
 export const RADAR_NO_SUPPLY_TEXT = 'Portföyde ilan yok';
@@ -43,8 +44,8 @@ export interface RadarRegion extends RadarCell {
   demand_supply: number | null;
   no_supply: boolean;
 }
+/** Bütçe istatistiği: medyan yalnız tekil müşteri ≥ 5, %90 yalnız ≥ 10 (örneklem sayısı dönmez) */
 export interface RadarStat {
-  n: number;
   median: number | null;
   p90: number | null;
 }
@@ -59,7 +60,8 @@ export interface RadarSnapshot {
     level: RadarLevel;
     filters: { listing_type: RadarListingType; category: string | null; city_id: number | null; district_id: number | null; currency: RadarCurrency };
   };
-  totals: { customers: number; criteria: number; on_hold_customers: number; on_hold_criteria: number };
+  /** Üst kartlar da k-anonim hücredir (dar süzgeçte bastırılabilir) */
+  totals: RadarCell & { on_hold: RadarCell };
   regions: RadarRegion[];
   /** Üst bölge geneli (ilçesi / mahallesi boş kriterler); il görünümünde NULL */
   upper: (RadarCell & { level: 'city' | 'district'; id: number; name: string | null; supply_unspecified: number }) | null;
@@ -67,7 +69,8 @@ export interface RadarSnapshot {
   profile: {
     budget: {
       currency: RadarCurrency;
-      bands: RadarBand[] | null;
+      /** TRY: OD-7 bantları; diğer para birimi: tek açık bant [0, ∞) */
+      bands: RadarBand[];
       min_only: RadarCell;
       any: RadarCell;
       unspecified: RadarCell;
@@ -92,14 +95,8 @@ export interface RadarTrend {
     k: number;
     filters: { listing_type: RadarListingType; category: string | null; city_id: number | null; district_id: number | null };
   };
-  totals: {
-    new_customers: number;
-    new_criteria: number;
-    fulfilled_customers: number;
-    fulfilled_criteria: number;
-    cancelled_customers: number;
-    cancelled_criteria: number;
-  };
+  /** Dönem toplamları da k-anonim hücredir */
+  totals: { new: RadarCell; fulfilled: RadarCell; cancelled: RadarCell };
   series: { start: string; end: string; new: RadarCell; fulfilled: RadarCell; cancelled: RadarCell }[];
 }
 
