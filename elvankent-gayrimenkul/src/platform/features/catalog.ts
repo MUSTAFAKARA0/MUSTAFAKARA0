@@ -24,6 +24,7 @@ export const FEATURE_KEYS = [
   'analytics.engagement',
   'analytics.conversion',
   'analytics.agent_performance',
+  'analytics.demand',
   'reports.team',
   'export.advanced',
   'pdf.brochure',
@@ -58,6 +59,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   'analytics.engagement': 'Ziyaretçi etkileşim analitiği',
   'analytics.conversion': 'Satış dönüşüm analizi',
   'analytics.agent_performance': 'Danışman performans analizi',
+  'analytics.demand': 'Talep Radar: bölgesel talep analizi',
   'reports.team': 'Ekip ve ofis raporlaması',
   'export.advanced': 'Gelişmiş operasyonel dışa aktarma',
   'pdf.brochure': 'PDF broşür',
@@ -89,6 +91,7 @@ const PROFESSIONAL: readonly FeatureKey[] = [
   'crm.calendar_advanced',
   'notify.morning_digest',
   'analytics.conversion',
+  'analytics.demand',
   'export.advanced',
   'pdf.brochure',
   'match.core',
@@ -146,6 +149,7 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'analytics.engagement': 'read_only',
   'analytics.conversion': 'db_rpc', // P2-E: crm_analytics → _crm_an_window (okunur paket kümesi + analytics.read)
   'analytics.agent_performance': 'db_rpc', // P2-E: crm_analytics_agents (+ users.manage)
+  'analytics.demand': 'db_rpc', // P5-1: crm_radar / crm_radar_trend → _crm_radar_gate (okunur paket kümesi + leads.read + analytics.read; askı kapalı)
   'reports.team': 'read_only', // P2-E: ekip CSV (sunucu: canExportTeam + data.export); veri crm_analytics_agents ile
   'export.advanced': 'module_pending',
   'pdf.brochure': 'read_only',
