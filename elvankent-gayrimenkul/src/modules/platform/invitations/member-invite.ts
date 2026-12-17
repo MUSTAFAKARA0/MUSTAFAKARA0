@@ -1,5 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { clientIp, UNKNOWN_CLIENT_IP } from '@/lib/client-ip';
 import { getRequestFingerprint } from '@/lib/request';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
 import { ActionError } from '@/platform/actions';
@@ -81,12 +82,12 @@ export async function memberAddMode(): Promise<'invite' | 'legacy'> {
 }
 
 /**
- * Gönderim sınırı için işlemi yapanın IP özeti. İstemci adresi bilinmiyorsa (vekil sunucu başlığı yok) null döner: tüm
- * bilinmeyen istekler tek kovaya düşüp birbirini engellemesin; ofis ve alıcı sınırları yine uygulanır.
+ * Gönderim sınırı için işlemi yapanın IP özeti. İstemci adresi bilinmiyorsa (ortak yardımcı UNKNOWN döndürür: vekil
+ * sunucu başlığı yok ya da geçerli IP değil) null döner: tüm bilinmeyen istekler tek kovaya düşüp birbirini
+ * engellemesin; ofis ve alıcı sınırları yine uygulanır. IP okuma önceliği tek yerde: src/lib/client-ip.ts (S-10).
  */
 async function senderIpHash(): Promise<string | null> {
-  const h = await headers();
-  if (!h.get('x-forwarded-for')?.split(',')[0]?.trim() && !h.get('x-real-ip')) return null;
+  if (clientIp(await headers()) === UNKNOWN_CLIENT_IP) return null;
   return (await getRequestFingerprint()).ipHash;
 }
 
