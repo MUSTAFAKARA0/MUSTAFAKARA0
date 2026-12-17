@@ -1,38 +1,29 @@
 import 'server-only';
-import type { Json } from '@/types/supabase';
 import { createServiceClient } from '@/lib/supabase/server';
+import { writeSecurityEvent, type AuditRpcClient, type SecurityEvent } from '@/platform/audit-write';
 
-export interface SecurityEvent {
-  orgId: string | null;
-  action: `${string}.${string}`;
-  actorId?: string | null;
-  targetType?: string;
-  targetId?: string;
-  targetLabel?: string;
-  /** ŞİFRE, TOKEN, OTURUM BİLGİSİ gibi hassas veriler buraya YAZILMAZ. */
-  metadata?: Record<string, Json>;
-  ipHash?: string | null;
-}
+export type { SecurityEvent } from '@/platform/audit-write';
 
 /**
  * Güvenlik olayını denetim kaydına yazar (oturum açma, yetkisiz erişim,
  * dışa aktarma...). Kayıt başarısız olursa kullanıcı işlemi etkilenmez.
+ * Hassas yönetici işlemleri (başka bir üyenin şifresini / doğrulamasını sıfırlama) logSecurityEventStrict kullanır.
  */
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   const service = createServiceClient();
   if (!service) return;
-  // Tüm parametreler (boş olanlar null olarak) gönderilmelidir; aksi halde
-  // PostgREST fonksiyonu imzasıyla eşleştiremez (PGRST202).
-  const nullable = (v: string | null | undefined) => (v ?? null) as unknown as string;
-  const { error } = await service.rpc('log_security_event', {
-    p_org: nullable(event.orgId),
-    p_action: event.action,
-    p_actor: nullable(event.actorId),
-    p_target_type: nullable(event.targetType),
-    p_target_id: nullable(event.targetId),
-    p_target_label: nullable(event.targetLabel),
-    p_metadata: (event.metadata ?? {}) as Json,
-    p_ip_hash: nullable(event.ipHash),
-  });
-  if (error) console.warn('[audit] log_security_event failed', error.code);
+  await writeSecurityEvent(service as unknown as AuditRpcClient, event);
+}
+
+/**
+ * S-7: hassas işlemler için sıkı yol. Kayıt yazılamazsa (servis istemcisi yok, RPC ya da ağ hatası) false döner;
+ * çağıran geri alınamaz adımı YAPMAZ ya da hatayı bildirir. Fırlatmaz.
+ */
+export async function logSecurityEventStrict(event: SecurityEvent): Promise<boolean> {
+  const service = createServiceClient();
+  if (!service) {
+    console.error('[audit] strict audit unavailable: service client missing', event.action);
+    return false;
+  }
+  return writeSecurityEvent(service as unknown as AuditRpcClient, event);
 }

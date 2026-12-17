@@ -9,7 +9,7 @@ const nf = (decimals: number) => new Intl.NumberFormat('tr-TR', { minimumFractio
 /**
  * Sayaç (ortak ilkel): gerçek değer sunucu çıktısında yazılıdır; istemcide, öğe görününce 0'dan o değere sayar ve
  * tam olarak sunucudaki metinle biter. "Hareketi azalt"ta ya da JavaScript'siz sayfada değer baştan beri yerindedir.
- * Rakamlar tabular (genişlik değişmez → yerleşim kaymaz). Ekran okuyucu son değeri okur (aria-label); ara değerler gizlidir.
+ * Rakamlar tabular (genişlik değişmez → yerleşim kaymaz). Ekran okuyucu son değeri ayrı bir sr-only metinden okur; animasyonlu metin aria-hidden'dır (rolsüz span'da aria-label güvenilmez).
  * Yalnız GERÇEK veriyle kullanılır (uydurma istatistik yok, KARAY-31): `value` sayfaya zaten yazılan sayıdır.
  */
 export function CountUp({ value, decimals = 0, prefix = '', suffix = '', when = 'scroll', className }: { value: number; decimals?: number; prefix?: string; suffix?: string; when?: 'scroll' | 'mount'; className?: string }) {
@@ -21,7 +21,7 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', when = 
       if (!Number.isFinite(value) || value === 0) return;
       const box = { p: 0 };
       // React'in tuttuğu metin düğümü yerinde güncellenir (textContent düğümü değiştirir, React güncellemesi kaybolurdu)
-      const node = root.firstChild;
+      const node = root.firstChild?.firstChild;
       if (!node) return;
       const write = () => {
         node.nodeValue = box.p >= 1 ? final : `${prefix}${nf(decimals).format(countValue(value, box.p, decimals))}${suffix}`;
@@ -43,8 +43,9 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', when = 
     [value, decimals, prefix, suffix, when],
   );
   return (
-    <span ref={ref} className={className} style={{ fontVariantNumeric: 'tabular-nums' }} aria-label={final} data-ks-motion="count" data-ks-final={final} suppressHydrationWarning>
-      {final}
+    <span ref={ref} className={className} style={{ fontVariantNumeric: 'tabular-nums' }} data-ks-motion="count" data-ks-final={final}>
+      <span aria-hidden="true" suppressHydrationWarning>{final}</span>
+      <span className="sr-only">{final}</span>
     </span>
   );
 }
