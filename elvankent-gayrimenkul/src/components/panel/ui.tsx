@@ -35,7 +35,7 @@ export function AdminPageHeader({
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="font-display text-[1.85rem] leading-tight tracking-tight text-foreground sm:text-[2.1rem]">{title}</h1>
+          <h1 className="font-display text-[1.75rem] leading-[1.15] font-bold tracking-tight text-foreground sm:text-[2.25rem]">{title}</h1>
           {status}
         </div>
         {description && <div className="mt-1.5 max-w-3xl text-[14.5px] leading-relaxed text-muted-foreground">{description}</div>}
@@ -86,7 +86,7 @@ export function Panel({
         >
           <div className="min-w-0">
             {title && (
-              <h2 id={id ? `${id}-title` : undefined} className="text-[15.5px] font-bold text-foreground">
+              <h2 id={id ? `${id}-title` : undefined} className="font-display text-[1.0625rem] leading-snug font-bold text-foreground sm:text-[1.125rem]">
                 {title}
               </h2>
             )}
@@ -209,13 +209,13 @@ export function EmptyPanel({
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {Icon ? (
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-surface-muted text-muted-foreground">
+        <span className="pn-empty__icon flex size-12 items-center justify-center rounded-2xl bg-surface-muted text-muted-foreground">
           <Icon className="size-6" aria-hidden />
         </span>
       ) : (
         illustration
       )}
-      <p className="mt-4 text-[15.5px] font-semibold text-foreground">{title}</p>
+      <p className="mt-5 font-display text-[1.0625rem] font-bold text-foreground">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -264,7 +264,7 @@ export function TableWrap({
   );
 }
 
-export const th = 'px-4 py-3 text-[12px] font-bold tracking-wide text-muted-foreground uppercase whitespace-nowrap';
+export const th = 'px-4 py-3 text-[12px] font-semibold text-muted-foreground whitespace-nowrap';
 export const td = 'px-4 py-3 align-middle';
 
 /** Sütun başlığı: scope=col, isteğe bağlı sıralama durumu (aria-sort); sıralama bağlantısı children içinde verilir */
