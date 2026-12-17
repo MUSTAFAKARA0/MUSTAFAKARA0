@@ -1,5 +1,5 @@
 -- =============================================================================
--- Ödeme sağlayıcısı çekirdeği (P6-1, PP) — 3/5 UYGULAMA: supabase/pending/20270419000001_payment_provider.sql (tek işlem)
+-- Ödeme sağlayıcısı çekirdeği (P6-1, PP) — 3/5 UYGULAMA: supabase/pending/20270531000001_payment_provider.sql (tek işlem)
 --
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı.
 -- Uygulama sonrası çevrimiçi ödeme KAPALIDIR (accept_online_payments = false); hiçbir ödeme alınmaz, webhook 404 döner.
@@ -33,7 +33,7 @@ begin
 end
 $koruma$;
 
--- ---- 20270419000001_payment_provider ------------------------------------------------
+-- ---- 20270531000001_payment_provider ------------------------------------------------
 alter table public.platform_settings
   add column if not exists accept_online_payments boolean not null default false;
 

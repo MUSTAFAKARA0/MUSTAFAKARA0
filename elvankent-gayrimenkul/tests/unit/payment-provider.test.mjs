@@ -124,7 +124,7 @@ describe('PU-03 manual sürücü ve iki kilit', () => {
     assert.equal(onlinePaymentsOpen(s, true), true);
   });
   test('çevrimiçi ödeme hiçbir yerde varsayılan açık değil: bayrak varsayılanı false, .env.example sağlayıcı seçmez', () => {
-    assert.match(read('supabase/pending/20270419000001_payment_provider.sql'), /add column if not exists accept_online_payments boolean not null default false;/);
+    assert.match(read('supabase/pending/20270531000001_payment_provider.sql'), /add column if not exists accept_online_payments boolean not null default false;/);
     const example = read('.env.example');
     assert.doesNotMatch(example, /^PAYMENT_PROVIDER=(?!none\s*$)\S/m);
     assert.doesNotMatch(example, /^PAYMENT_FAKE_(E2E|SECRET)=\S/m);

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Ödeme sağlayıcısı çekirdeği (P6-1, PP) — 5/5 GERİ DÖNÜŞ (20270419000001_payment_provider.sql'i geri alır)
+-- Ödeme sağlayıcısı çekirdeği (P6-1, PP) — 5/5 GERİ DÖNÜŞ (20270531000001_payment_provider.sql'i geri alır)
 --
 -- Kaynak: pending dosyanın "GERİ DÖNÜŞ" başlığı (LR-14 denetler). Kaldırılan sütun ve tablolar veri taşır; şu durumlardan
 -- BİRİ varsa betik DURUR ve hiçbir şeyi kaldırmaz (önce dışa aktarın, sahiple karar verin):

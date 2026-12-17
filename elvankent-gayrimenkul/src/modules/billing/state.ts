@@ -1,6 +1,6 @@
 /**
  * P6 · Ödeme olayı durum makinesi (saf; yan etki yok). Veritabanındaki platform_apply_payment_event() ile AYNI kurallar
- * (supabase/pending/20270419000001_payment_provider.sql); tests/security/payment-provider.test.mjs ikisini karşılaştırır.
+ * (supabase/pending/20270531000001_payment_provider.sql); tests/security/payment-provider.test.mjs ikisini karşılaştırır.
  * Asıl karar veritabanında verilir; bu modül arayüzde önizleme, testler ve sağlayıcı sürücüleri içindir.
  *
  *   payment_succeeded       ileri tarihli dönem sonu → active + renewal_at (daha yeni başarısızlık varsa past_due sürer)

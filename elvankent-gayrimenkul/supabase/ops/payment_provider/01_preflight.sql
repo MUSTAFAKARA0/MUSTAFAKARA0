@@ -1,5 +1,5 @@
 -- =============================================================================
--- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270419000001_payment_provider.sql, P6-1, PP) — 1/5 ÖN KONTROL (KAPI)
+-- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270531000001_payment_provider.sql, P6-1, PP) — 1/5 ÖN KONTROL (KAPI)
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Sayılar ve bayrak değerleri 02'dedir (01 çıktısı geri dönüş sonrası birebir aynı olmalı).

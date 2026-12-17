@@ -4,7 +4,7 @@
  * aşamada YOKTUR; yalnız `manual` (varsayılan) ve `fake` (yalnız test) vardır.
  */
 
-/** Veritabanındaki public.payment_event_kind ile birebir (supabase/pending/20270419000001_payment_provider.sql). */
+/** Veritabanındaki public.payment_event_kind ile birebir (supabase/pending/20270531000001_payment_provider.sql). */
 export const PAYMENT_EVENT_KINDS = ['payment_succeeded', 'payment_failed', 'payment_pending', 'subscription_cancelled', 'refund'] as const;
 export type PaymentEventKind = (typeof PAYMENT_EVENT_KINDS)[number];
 

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270419000001_payment_provider.sql, P6-1, PP) — 4/5 SON KONTROL
+-- Ödeme sağlayıcısı çekirdeği (supabase/pending/20270531000001_payment_provider.sql, P6-1, PP) — 4/5 SON KONTROL
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Beklenen: 1–9 ve 12 TAMAM; 10–11 BİLGİ (02 çıktısıyla aynı olmalı).

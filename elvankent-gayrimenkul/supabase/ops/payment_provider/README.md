@@ -1,4 +1,4 @@
-# Ödeme sağlayıcısı çekirdeği runbook'u — `supabase/pending/20270419000001_payment_provider.sql` (P6-1, PP)
+# Ödeme sağlayıcısı çekirdeği runbook'u — `supabase/pending/20270531000001_payment_provider.sql` (P6-1, PP)
 
 Yalnızca **sahip**, **yazılı onaydan sonra** çalıştırır (Supabase SQL Editor). CI `scripts/rehearse-runbooks.sh` ile prova eder;
 davranış `tests/security/payment-provider.test.mjs` (PP-01…08) ve `tests/unit/payment-*.test.mjs` ile sınanır.
