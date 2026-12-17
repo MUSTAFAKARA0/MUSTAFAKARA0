@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'react';
 import Image, { type StaticImageData } from 'next/image';
-import { GalleryControls } from '@/components/karay/gallery-controls';
-import { MarqueePause } from '@/components/karay/marquee-pause';
+import { Reveal } from '@/components/motion/reveal';
 // Ekran görüntüleri statik import edilir (bkz. app/karay/page.tsx: /karay/ yolu proxy'de korunur, görsel
 // iyileştiricinin iç isteği orada 404 alır). Görüntüler tasarım ailelerinin GERÇEK önizlemesinden
 // (örnek içerikle, "Önizleme · örnek içerik" rozetiyle) alınmıştır; müşteri sitesi değildir.
@@ -51,45 +49,28 @@ export const GALLERY_FAMILIES: readonly { id: string; name: string; text: string
 ];
 
 /**
- * KARAYS sayfası tasarım şeridi: her tasarım ailesinin ana sayfası, çerçeveli "pafta" kartlarında. Hareket açıkken (seviye >= 2
- * + fare) şerit kendiliğinden akar, fareyle/klavyeyle üzerine gelince durur ve görünür bir duraklat düğmesi vardır; aksi halde
- * (hareketi azalt, seviye 0-1, dokunmatik) yatay kaydırılan bir galeridir (sayaç, önceki/sonraki düğmeleri, ok tuşları).
- * Kopya sıra yalnızca kesintisiz akış içindir: ekran okuyuculardan gizlidir ve odak almaz.
+ * Tasarım aileleri ızgarası (APEX + SIGNATURE): her ailenin gerçek önizlemesinden ana sayfa görüntüsü, sonsuz akış YOK
+ * (eski kayan şerit ve kopya sıra kalktı). Geniş ekranda ızgara, telefonda yatay kaydırılan tek sıra (kaydırma kapsayıcının
+ * içinde: sayfa yatay taşmaz). Giriş hareketi ortak <Reveal each> ilkeliyle (page.tsx), yalnız konum.
  */
 export function DesignGallery() {
-  const items = GALLERY_FAMILIES;
-  const card = (f: (typeof items)[number], copy: boolean, index: number) => (
-    <li key={`${copy ? 'k-' : ''}${f.id}`} className={copy ? 'ky-art ky-copy' : 'ky-art'} aria-hidden={copy || undefined}>
-      <figure>
-        <div className="ky-art__mat">
-          <Image src={f.shot} alt={copy ? '' : `${f.name} tasarım ailesiyle örnek emlak ofisi ana sayfası`} sizes="(min-width: 1100px) 500px, (min-width: 640px) 36vw, 270px" loading="lazy" />
-        </div>
-        <figcaption>
-          <span>
-            <b>{f.name}</b>
-            <span className="ky-art__txt">{f.text}</span>
-          </span>
-          <span className="ky-mono">
-            Aile {String(index + 1).padStart(2, '0')}/{items.length}
-          </span>
-        </figcaption>
-      </figure>
-    </li>
-  );
   return (
-    <div className="ky-gal" id="gal">
-      <div className="ky-wrap ky-gal__top">
-        <GalleryControls names={items.map((f) => f.name)} />
-        <MarqueePause />
-      </div>
-      <div className="ky-marquee-wrap">
-        <div className="ky-marquee" role="region" aria-label="Tasarım aileleri örnek ana sayfalar" tabIndex={0}>
-          <ul className="ky-track" style={{ '--ky-count': items.length } as CSSProperties}>
-            {items.map((f, i) => card(f, false, i))}
-            {items.map((f, i) => card(f, true, i))}
-          </ul>
-        </div>
-      </div>
+    <div className="ky-fam" role="region" aria-label="Tasarım aileleri: örnek ana sayfalar" tabIndex={0}>
+      <Reveal as="ul" className="ky-fam__grid" each tone="marketing">
+        {GALLERY_FAMILIES.map((f) => (
+          <li key={f.id} className="ky-fam__item">
+            <figure>
+              <div className="ky-fam__shot">
+                <Image src={f.shot} alt={`${f.name} tasarım ailesiyle örnek emlak ofisi ana sayfası`} sizes="(min-width: 1100px) 220px, (min-width: 640px) 30vw, 240px" loading="lazy" />
+              </div>
+              <figcaption>
+                <b>{f.name}</b>
+                <span>{f.text}</span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </Reveal>
     </div>
   );
 }

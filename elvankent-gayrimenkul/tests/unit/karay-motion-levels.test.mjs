@@ -1,7 +1,9 @@
 /**
- * KARAYS hareket seviyeleri (0-3, D "Gün Işığı"): kaydırma/giriş animasyonları yalnızca seviye >= 2'de ve "hareketi azalt" yokken;
- * seviye 0 = data-motion="off" eski durdurma anahtarıyla uyumlu; hero penceresi duraklat denetimli ve sonlu (WCAG 2.2.2);
- * reveal metni saydamlaştırmaz; satır içi açılış betiği sayfada.
+ * karays.com hareketi (APEX + SIGNATURE, 17.12.2026): sahne hareketi yalnız GSAP'ta (@/lib/motion/gsap → useMotion: "hareketi azalt"
+ * ya da data-motion="off" iken hiç kurulmaz). CSS yalnız hero ön-durumu ve hover/basma geçişlerini taşır; ikisi de "hareketi azalt"
+ * yokken tanımlıdır. Hero sahnesi sonlu (WCAG 2.2.2), metni saydamlaştırmaz, bitince satır içi stilleri temizler; talep yolu sunucu
+ * çıktısında eksiksizdir; sayfa içi kayma "hareketi azalt"ta tarayıcının anlık atlamasıdır. Açılış betiği sayfada; seçici yok.
+ * (Önceki "Gün Işığı" CSS seviye kapıları, hero yeniden giydirme penceresi ve kayan şerit kaldırıldı; bu test onların yerine geçer.)
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,64 +11,55 @@ import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const css = read('src/app/karay/karay.css').replace(/\/\*[\s\S]*?\*\//g, '');
-/** Süslü parantezsiz (en içteki) bloklar: [seçici, gövde, öncesindeki at-kural yığını yok sayılır] */
 const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-const GATE = "[data-motion='2'], [data-motion='3']";
-const gated = (sel) => sel.includes(`:is(${GATE})`) || sel.includes("[data-motion='3']");
-const offGate = (sel) => sel.includes(":not([data-motion='2']):not([data-motion='3'])");
+const hero = read('src/components/karay/hero-scene.tsx');
+const journey = read('src/components/karay/journey.tsx');
+const glide = read('src/components/karay/anchor-glide.tsx');
 
-describe('seviye kapıları', () => {
-  test('kaydırma/giriş animasyonları (rise, word, draw, grow, count, scroll) yalnızca seviye >= 2 seçicisinde (ya da onu kapatan seçicide)', () => {
-    const SCROLLISH = /animation(-name)?:\s*(ky-rise|ky-word|ky-draw|ky-grow(-y)?|ky-count|ky-scroll)\b/;
-    const found = blocks.filter((b) => SCROLLISH.test(b.body));
-    assert.ok(found.length >= 6, `${found.length} kural`);
-    for (const b of found) assert.ok(gated(b.sel) || offGate(b.sel) || b.sel === '.ky-track', `kapısız: ${b.sel}`);
+describe('hero sahnesi', () => {
+  test('ön-durum yalnız hareket serbestken (html[data-motion] ≠ off), sahne başlamadan (data-hero-run yok) ve yalnız transform', () => {
+    const pre = blocks.filter((b) => b.sel.includes('[data-hero='));
+    assert.ok(pre.length >= 3, `${pre.length} kural`);
+    for (const b of pre) {
+      assert.match(b.sel, /^html\[data-motion\]:not\(\[data-motion='off'\]\) \.ky-hero__scene:not\(\[data-hero-run\]\)/, b.sel);
+      assert.match(b.body.trim(), /^transform: translateY\(\d+px\);?$/, b.sel);
+    }
+    const i = css.indexOf("[data-hero='line']");
+    assert.ok(css.lastIndexOf('@media (prefers-reduced-motion: no-preference)', i) > -1);
   });
-  test('tasarım şeridi: seviye < 2 iken şerit durur ve kopya sıra gizlenir', () => {
-    assert.ok(blocks.some((b) => offGate(b.sel) && b.sel.includes('.ky-track') && /animation:\s*none/.test(b.body)));
-    assert.ok(blocks.some((b) => offGate(b.sel) && b.sel.includes('li.ky-copy') && /display:\s*none/.test(b.body)));
+  test('sahne useMotion ile kurulur (GSAP doğrudan içe aktarılmaz), başlarken data-hero-run yazar, satır içi stilleri temizler', () => {
+    assert.match(hero, /from '@\/lib\/motion\/gsap'/);
+    assert.doesNotMatch(hero, /from 'gsap'|@gsap\/react/);
+    assert.match(hero, /root\.setAttribute\('data-hero-run', ''\)/);
+    assert.match(hero, /clearProps: 'transform'/);
+    assert.doesNotMatch(hero, /opacity|autoAlpha/);
   });
-  test('reveal: [data-reveal] kuralları yalnızca transform kullanır (opacity yok) ve "pending" yalnızca seviye >= 2', () => {
-    for (const b of blocks.filter((x) => x.sel.includes('data-reveal'))) assert.doesNotMatch(b.body, /opacity|visibility|display/, b.sel);
-    const pend = blocks.find((b) => b.sel.includes("[data-reveal='pending']") && /transform:\s*translateY/.test(b.body));
-    assert.ok(pend && gated(pend.sel));
+  test('sonlu: sonsuz tekrar yok, nabız en çok birkaç kez (toplam < 5 sn)', () => {
+    assert.doesNotMatch(hero, /repeat:\s*-1/);
+    const reps = [...hero.matchAll(/repeat:\s*(\d+)/g)].map((m) => Number(m[1]));
+    for (const r of reps) assert.ok(r <= 3, `repeat ${r}`);
   });
-  test('seviye 3 imleç etkisi yalnızca seviye 3 + ince imleç (hover: hover, pointer: fine)', () => {
-    const at = css.indexOf("[data-motion='3'] .ky-hero::after");
-    assert.ok(at > 0);
-    assert.match(css.slice(Math.max(0, at - 200), at), /\(hover: hover\) and \(pointer: fine\)/);
-  });
-  test('seviye 0 (data-motion="off") tüm animasyon ve geçişi kapatır, kopya sırayı gizler, reveal dönüşümünü sıfırlar', () => {
-    assert.match(css, /\.karay-site\[data-motion='off'\] \*[\s\S]*animation: none !important;\s*transition: none !important/);
-    assert.ok(blocks.some((b) => b.sel.includes("[data-motion='off'] [data-reveal]") && /transform:\s*none/.test(b.body)));
-    assert.ok(blocks.some((b) => b.sel.includes("[data-motion='off'] .ky-track > li.ky-copy") && /display:\s*none/.test(b.body)));
-  });
-  test('kaydırmaya bağlı CSS (animation-timeline) özellik sorgusu içinde; desteklemeyen tarayıcı son halde kalır', () => {
-    const i = css.indexOf('@supports (animation-timeline: view())');
-    assert.ok(i > 0);
-    for (const b of blocks.filter((x) => /animation-timeline/.test(x.body))) assert.ok(css.indexOf(b.body) > i, b.sel);
+  test('imleç eğimi yalnız ince imleçte; dinleyiciler temizlenir', () => {
+    assert.match(hero, /\(hover: hover\) and \(pointer: fine\)/);
+    assert.match(hero, /removeEventListener\('pointermove'/);
   });
 });
 
-describe('hero yeniden giydirme penceresi (WCAG 2.2.2)', () => {
-  const hero = read('src/components/karay/hero-skin.tsx');
-  test('duraklat/oynat düğmesi aria-pressed ve değişen etiketle; önceki/sonraki var', () => {
-    assert.match(hero, /aria-pressed=\{!auto\}/);
-    assert.match(hero, /Otomatik geçişi duraklat/);
-    assert.match(hero, /Otomatik geçişi başlat/);
-    assert.match(hero, /Önceki aile/);
-    assert.match(hero, /Sonraki aile/);
+describe('talep yolu ve sayfa içi kayma', () => {
+  test('talep yolu: vurgusuz durum yalnız hareket kurulunca (data-live), sunucu çıktısında bütün adımlar vurgulu', () => {
+    assert.match(journey, /root\.setAttribute\('data-live', ''\)/);
+    assert.match(journey, /root\.removeAttribute\('data-live'\)/);
+    assert.ok(blocks.filter((b) => b.sel.includes('.ky-jr__step:not([data-on])')).every((b) => b.sel.includes('[data-live]')));
+    assert.doesNotMatch(journey, /opacity/);
   });
-  test('otomatik geçiş yalnızca seviye >= 2, aralık sabit ve bir tur sonunda kendiliğinden durur (sonsuz otomatik güncelleme yok)', () => {
-    assert.match(hero, /level >= 2/);
-    assert.match(hero, /steps >= n[\s\S]{0,80}clearInterval/);
-    assert.match(hero, /setPaused\(true\)/);
-    const step = Number(hero.match(/STEP_MS = (\d+)/)?.[1]);
-    assert.ok(step >= 3000 && step <= 8000, `${step} ms`);
+  test('sayfa içi kayma GSAP ile (useMotion); sayfanın kendi kaydırması anlık; kayma bitince odak hedefe taşınır', () => {
+    assert.match(glide, /useMotion\(/);
+    assert.match(glide, /focus\(\{ preventScroll: true \}\)/);
+    assert.match(glide, /history\.pushState/);
+    assert.match(css, /html:has\(\.karay-site\) \{ scroll-padding-top: 5\.5rem; scroll-behavior: auto; \}/);
   });
-  test('elle gezinmek otomatik geçişi durdurur; sekme gizliyken ilerlemez', () => {
-    assert.match(hero, /const go = [\s\S]*setPaused\(true\)/);
-    assert.match(hero, /document\.hidden/);
+  test('seviye 0 (data-motion="off") tüm animasyon ve geçişi kapatır', () => {
+    assert.match(css, /\.karay-site\[data-motion='off'\] \*[\s\S]*animation: none !important;\s*transition: none !important/);
   });
 });
 

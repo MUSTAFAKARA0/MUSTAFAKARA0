@@ -1,27 +1,26 @@
-import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Fingerprint, KeyRound, ScrollText, ShieldCheck } from 'lucide-react';
 import { JsonLd } from '@/components/common/json-ld';
+import { AnchorGlide } from '@/components/karay/anchor-glide';
 import { HelperMascot } from '@/components/brand/helper-mascot';
-import { Bento } from '@/components/karay/bento';
-import { FAQ, FEATURES, PANEL_POINTS, ROLES, STEPS, WALK_STEPS } from '@/components/karay/content';
+import { FAQ, JOURNEY, MODULES, ROLES, SECURITY, STEPS, WALK_STEPS } from '@/components/karay/content';
 import { DesignGallery, GALLERY_FAMILIES } from '@/components/karay/design-gallery';
-import { FactsBand } from '@/components/karay/facts-band';
-import { HeroSkin } from '@/components/karay/hero-skin';
+import { HeroMock } from '@/components/karay/hero-mock';
+import { HeroScene } from '@/components/karay/hero-scene';
+import { Journey } from '@/components/karay/journey';
 import { KarayKaro } from '@/components/karay/karay-karo';
 import { KarayLeadForm } from '@/components/karay/karay-lead-form';
 import { KarayTourVideo } from '@/components/karay/karay-tour-video';
-import { Ledger } from '@/components/karay/ledger';
-import { LevelEffects } from '@/components/karay/level-effects';
-import { LazyPlayground, LazyPublishSlider } from '@/components/karay/lazy-islands';
-import { Reveal } from '@/components/karay/reveal';
-import { Security } from '@/components/karay/security';
-import { SetupSteps } from '@/components/karay/setup-steps';
-import { SplitWords } from '@/components/karay/split-words';
+import { PlanCards, PlanTable } from '@/components/karay/plan-table';
+import { planPhrase } from '@/components/karay/plans';
 import { ThemeStage } from '@/components/karay/theme-stage';
+import { CountUp } from '@/components/motion/count-up';
+import { Reveal } from '@/components/motion/reveal';
 import { MOTION_BOOT_SCRIPT } from '@/lib/motion/level';
 import { karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
+import { PLAN_IDS } from '@/platform/features/catalog';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import { parseSiteConfig } from '@/site-config/schema';
 import { THEME_LIST } from '@/theme-engine/themes';
@@ -29,21 +28,13 @@ import mobileShot from './_images/ofis-sitesi-mobil.webp';
 import panelShot from './_images/panel-dashboard.webp';
 
 /*
- * KARAYS şirket/ürün sayfası: D "Gün Işığı" (açık, plan çizimli). İçerik yalnızca platformda GERÇEKTEN var olan özellikleri
- * anlatır (components/karay/content.ts); müşteri sayısı, istatistik, referans veya yorum gibi doğrulanmamış hiçbir bilgi yoktur.
- * Rakamlar dizi uzunluklarından türer. Ekran görüntüleri platformun kendisinden (örnek bir ofisle) alınmıştır; tema önizlemeleri
- * gerçek tema motoruyla çizilir. Görseller statik import edilir: /karay/ yolu proxy'de alan adına göre korunur, görsel
- * iyileştiricinin Host başlığı taşımayan iç isteği orada 404 alır (P3-F1); statik görsel /_next/static/media altından okunur.
- * Hareket düzeyi (data-motion) cihazdan türer; "hareketi azalt" ya da JavaScript yoksa sayfa durağan ve eksiksizdir.
+ * karays.com tanıtım sayfası: APEX + SIGNATURE (2027). Açık tema; KARAYS mavisi tek vurgu, lacivert ikinci ses; başlık Manrope,
+ * gövde Inter. Tek büyük açılış anı (HeroScene) + kaydırmayla ilerleyen "bir talebin yolu" (Journey); diğer bölümler ortak
+ * <Reveal> ile yerine oturur. "Hareketi azalt"ta ve JavaScript'siz sayfa durağan ve eksiksizdir.
+ * İçerik yalnızca canlıdaki yetenekleri anlatır (components/karay/content.ts); paket bilgisi katalogdan türer (plans.ts).
+ * Müşteri sayısı, istatistik, referans veya yorum yoktur; rakam şeridindeki her sayı bir dizinin uzunluğudur (KARAY-31).
+ * Görseller statik import edilir: /karay/ yolu proxy'de alan adına göre korunur (P3-F1).
  */
-
-/** Hero penceresindeki 5 gerçek tema ailesi (GALLERY_FAMILIES kimlikleriyle) */
-const HERO_SKIN_IDS = ['architectural', 'deniz-kiyisi', 'kiralik-merkezi', 'editoryal-luks', 'plaza-ofis'] as const;
-const family = (id: string) => {
-  const f = GALLERY_FAMILIES.find((x) => x.id === id);
-  if (!f) throw new Error(`tasarım ailesi yok: ${id}`);
-  return f;
-};
 
 function Arrow() {
   return (
@@ -53,10 +44,26 @@ function Arrow() {
   );
 }
 
-/** Çapa gezintisinden önce content-visibility ertelemesini kapatır (karay.css §18) */
-const ANCHOR_SCRIPT = `(function(){var d=document.documentElement,f=function(){d.setAttribute('data-cv-off','')};if(location.hash)f();addEventListener('hashchange',f);document.addEventListener('click',function(e){var t=e.target,a=t&&t.closest&&t.closest('a[href*="#"]');if(a)f()},true)})()`;
+/** Rakam şeridi: yalnız dizi uzunlukları (uydurma istatistik yok) */
+const FACTS = [
+  { value: MODULES.length, label: 'modül, tek panelde' },
+  { value: THEME_LIST.length, label: 'site teması' },
+  { value: GALLERY_FAMILIES.length, label: 'tasarım ailesi' },
+  { value: ROLES.length, label: 'ekip rolü' },
+  { value: PLAN_IDS.length, label: 'paket' },
+] as const;
 
-const riseDelay = (i: number) => ({ '--ky-i': i }) as CSSProperties;
+const SECURITY_ICONS = [ShieldCheck, KeyRound, Fingerprint, ScrollText] as const;
+
+function SectionHead({ id, kicker, title, lead, align = 'start' }: { id: string; kicker: string; title: string; lead?: string; align?: 'start' | 'center' }) {
+  return (
+    <Reveal as="header" className="ky-head" tone="marketing" style={align === 'center' ? { textAlign: 'center', marginInline: 'auto' } : undefined}>
+      <p className="ky-kicker">{kicker}</p>
+      <h2 id={id}>{title}</h2>
+      {lead && <p className="ky-head__lead">{lead}</p>}
+    </Reveal>
+  );
+}
 
 export default async function KarayPage() {
   const profile = await getKarayProfile();
@@ -75,301 +82,289 @@ export default async function KarayPage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      {/* Seçilen hareket seviyesi hidratasyondan ÖNCE uygulanır (CSP script-src 'unsafe-inline' izin verir): hareket bir an bile yanlış seviyede oynamaz */}
+      {/* Hareket düzeyi hidratasyondan ÖNCE yazılır (CSP script-src 'unsafe-inline'): ön-durumlar yalnız hareket serbestken uygulanır */}
       <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
-      {/* Çapa kullanımı (açılışta #hash, tıklama, hashchange) ekran dışı bölüm ertelemesini kapatır: hedefe doğru kayılır (karay.css §18) */}
-      <script dangerouslySetInnerHTML={{ __html: ANCHOR_SCRIPT }} />
+      <AnchorGlide />
 
-      {/* Hero: gün ışığı, plan ızgarası, beyaz etiket yeniden giydirme penceresi */}
-      <section className="ky-hero" id="top" aria-labelledby="karay-hero" data-spot>
-        <div className="ky-hero__sky" aria-hidden="true">
-          <i className="ky-beam ky-b1" data-depth="-26" />
-          <i className="ky-beam ky-b2" data-depth="18" />
-          <i className="ky-beam ky-b3" data-depth="-12" />
-          <i className="ky-sunball" data-depth="30" />
-        </div>
-        <div className="ky-wrap ky-hero__grid">
-          <div className="ky-hero__copy">
-            <p className="ky-eyebrow ky-rise">Emlak ofisleri için yazılım altyapısı</p>
-            <h1 id="karay-hero">
-              <SplitWords text="Siteniz, ilanlarınız, talepleriniz." />{' '}
-              <em>
-                <SplitWords text="Hepsi kendi markanızla." start={3} />
-              </em>
-            </h1>
-            <p className="ky-lead ky-rise" style={riseDelay(2)}>
-              Emlak ofisinize web sitesi, ilan yönetimi ve müşteri takibi tek panelde gelir. Önce taslakta hazırlarsınız, önizlersiniz, tek tıkla yayınlarsınız; sitede sizin logonuz ve renkleriniz görünür.
-            </p>
-            <div className="ky-cta ky-rise" style={riseDelay(3)}>
-              <a className="ky-btn ky-btn--pri" href="/karay#bilgi" data-magnetic>
-                Bilgi al <Arrow />
-              </a>
-              <a className="ky-btn ky-btn--sec" href="/karay#akis">
-                Yayın akışını gör
-              </a>
+      {/* 1. Hero: mavi imza kartı (başlık + tek birincil eylem) ve ürün çizimi */}
+      <section className="ky-hero" id="top" aria-labelledby="karay-hero">
+        <HeroScene>
+          <div className="ky-wrap ky-hero__grid">
+            <div className="ky-hero__card">
+              <svg className="ky-hero__plan" viewBox="0 0 600 600" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false" data-hero="draw">
+                <rect x="250" y="210" width="300" height="340" />
+                <line x1="250" y1="330" x2="400" y2="330" />
+                <line x1="400" y1="210" x2="400" y2="430" />
+                <line x1="400" y1="430" x2="550" y2="430" />
+                <path d="M250 450h80v100" />
+                <path d="M470 330a50 50 0 0 1-50-50" />
+                <circle cx="475" cy="275" r="26" />
+                <path d="M150 600V120l170-90 170 90v90" />
+              </svg>
+              <div className="ky-hero__copy">
+                <p className="ky-hero__kicker" data-hero="kicker">
+                  Emlak ofisleri için yazılım altyapısı
+                </p>
+                <h1 id="karay-hero">
+                  <span data-hero="line">Talepten satışa,</span> <span data-hero="line">ofisinizin bütün işi</span> <span data-hero="line">tek panelde.</span>
+                </h1>
+                <p className="ky-hero__lead" data-hero="support">
+                  Müşteri takibi, satış aşamaları, görevler, ilan eşleştirme ve kendi markanızla bir web sitesi. Bir talebi ilk mesajdan sunuma ve randevuya kadar aynı yerden yürütürsünüz.
+                </p>
+                <div className="ky-hero__cta" data-hero="support">
+                  <a className="ky-btn ky-btn--light" href="/karay#demo">
+                    Demo iste <Arrow />
+                  </a>
+                  <a className="ky-btn ky-btn--ghost" href="/karay#yolculuk">
+                    Nasıl çalıştığını gör
+                  </a>
+                </div>
+              </div>
+              <KarayKaro width={120} sizes="(min-width: 1080px) 120px, 88px" loading="eager" className="ky-hero__karo" />
             </div>
-            <p className="ky-note ky-rise" style={riseDelay(4)}>
-              Ürün görselleri gerçek ekran görüntüleridir, veriler örnektir.
-            </p>
-          </div>
-          <div className="ky-stage ky-rise" style={riseDelay(1)}>
-            <div className="ky-win ky-win--back" aria-hidden="true" />
-            <HeroSkin skins={HERO_SKIN_IDS.map((id) => ({ src: family(id).shot, name: family(id).name }))} />
-            <figure className="ky-phone" aria-label="Aynı site telefonda">
-              <Image src={mobileShot} alt="Örnek ofis sitesinin telefondaki hali" sizes="170px" loading="lazy" />
+            <figure className="ky-hero__stage">
+              <HeroMock />
+              <figcaption className="ky-note">Örnek arayüz çizimi; ad ve sayılar örnektir.</figcaption>
             </figure>
-            <KarayKaro width={132} sizes="(min-width: 1080px) 132px, (min-width: 640px) 112px, 84px" loading="eager" className="ky-stage__karo" />
-            <p className="ky-stage__note ky-mono">Gerçek ekran görüntüsü · örnek ofis verisi</p>
           </div>
-        </div>
+        </HeroScene>
       </section>
 
-      {/* Dürüst rakamlar: yalnızca içerik dizilerinin uzunlukları */}
-      <FactsBand
-        items={[
-          { value: GALLERY_FAMILIES.length, label: 'tasarım ailesi' },
-          { value: THEME_LIST.length, label: 'tema' },
-          { value: FEATURES.length, label: 'özellik' },
-          { value: ROLES.length, label: 'rol' },
-          { value: WALK_STEPS.length, label: 'yayın adımı' },
-          { value: STEPS.length, label: 'kurulum adımı' },
-        ]}
-      />
-
-      <Ledger />
-
-      {/* Yayın akışı */}
-      <section className="ky-sec ky-sec--sky" id="akis" aria-labelledby="karay-akis">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                02 <b>/ yayın akışı · {WALK_STEPS.length} adım</b>
-              </p>
-              <h2 id="karay-akis">
-                Önce taslak, sonra önizleme. <em>Canlı site hiç bozulmaz.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Kaydırıcıyı çekin: aynı değişikliğin ziyaretçiye ve size nasıl göründüğünü adım adım izleyin.</p>
-            </Reveal>
-          </header>
-          <LazyPublishSlider
-            steps={WALK_STEPS.map((s) => ({ chip: s.chip, title: s.title, text: s.text }))}
-            oldShot={family('klasik-guven').shot}
-            newShot={family('deniz-kiyisi').shot}
-          />
-          <p className="ky-fine ky-mono">Gerçek tema ekran görüntüleri · örnek ofis verisi · iki farklı tema ailesi eski/yeni tasarım yerine kullanılmıştır.</p>
-        </div>
+      {/* 2. Rakam şeridi: yalnız dizi uzunlukları */}
+      <section className="ky-facts" aria-label={`${PLATFORM_BRAND.name} kısaca`}>
+        <Reveal as="ul" className="ky-wrap ky-facts__list" each tone="marketing">
+          {FACTS.map((f) => (
+            <li key={f.label}>
+              <b className="ky-fact-real">
+                <CountUp value={f.value} />
+              </b>
+              <span className="ky-facts__lbl">{f.label}</span>
+            </li>
+          ))}
+        </Reveal>
       </section>
 
-      {/* Oyun alanı (beyaz etiket) */}
-      <section className="ky-sec" id="oyun" aria-labelledby="karay-oyun">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                03 <b>/ beyaz etiket · oyun alanı</b>
-              </p>
-              <h2 id="karay-oyun">
-                Siz seçin, site <em>sizin gibi görünsün.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Marka ve tema ayarları ofise aittir: palet, yazı tipi, logo, header ve footer. Aşağıdaki mini site bunun küçük bir önizlemesi; sitede KARAYS değil, sizin adınız görünür.</p>
-            </Reveal>
-          </header>
-          <LazyPlayground />
-        </div>
-      </section>
-
-      {/* Yönetim paneli */}
-      <section className="ky-sec ky-sec--sky ky-sec--grid" id="panel" aria-labelledby="karay-panel">
-        <div className="ky-wrap ky-panelsec">
-          <div>
-            <Reveal>
-              <p className="ky-eyebrow">
-                04 <b>/ yönetim paneli</b>
-              </p>
-              <h2 id="karay-panel">
-                Tüm ofis, <em>tek ekranda.</em>
-              </h2>
-              <p className="ky-sec__lead">Kurulum listesi, ilan ve talep ölçümü, son ilanlar ve gelen talepler. Telefonda da uygulama gibi çalışır.</p>
-              <ul className="ky-tick">
-                {PANEL_POINTS.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-              <a className="ky-btn ky-btn--pri" href="/karay#demo">
-                Demo talep et <Arrow />
-              </a>
-            </Reveal>
+      {/* 3. Bir talebin yolu (kaydırmaya bağlı ilerleme) */}
+      <section className="ky-sec" id="yolculuk" aria-labelledby="karay-yolculuk">
+        <div className="ky-wrap ky-split">
+          <div className="ky-split__aside">
+            <SectionHead
+              id="karay-yolculuk"
+              kicker="Nasıl çalışır"
+              title="Bir talep, tek bir yerde sonuçlanır."
+              lead="Sitenizden gelen mesaj kaybolmaz: kritere dönüşür, uyan ilanla buluşur, müşteriye sunulur ve takvimde takip edilir. Her adım aynı panelde."
+            />
           </div>
-          <Reveal as="figure" className="ky-shot" i={2}>
-            <div className="ky-shot__bar">
-              <span className="ky-dots" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="ky-url ky-mono">panel · dashboard</span>
-            </div>
-            <div className="ky-shot__img">
-              <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli dashboard ekranı: kurulum listesi, ölçüm kartları ve grafikler`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
-            </div>
-            <figcaption className="ky-mono">Gerçek ekran görüntüsü · örnek ofis verisi</figcaption>
+          <Journey steps={JOURNEY.map((s) => ({ tag: s.tag, title: s.title, text: s.text, plan: s.plan ? planPhrase(s.plan) : undefined }))} />
+        </div>
+      </section>
+
+      {/* 4. Modüller */}
+      <section className="ky-sec ky-sec--tint" id="ozellikler" aria-labelledby="karay-ozellikler">
+        <div className="ky-wrap">
+          <SectionHead id="karay-ozellikler" kicker="Özellikler" title="Ofisin her gün kullandığı araçlar, bir arada." lead="Yalnızca platformda bugün çalışan özellikler. Rozet, özelliğin hangi pakette olduğunu gösterir." />
+          <Reveal as="ul" className="ky-mods" each tone="marketing">
+            {MODULES.map((m) => {
+              const Icon = m.icon;
+              return (
+                <li key={m.key} className="ky-mod" data-wide={m.wide ? '' : undefined} data-key={m.key}>
+                  <span className="ky-mod__ic" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <h3>{m.title}</h3>
+                  <p>{m.text}</p>
+                  <p className="ky-mod__plan">{m.plan ? planPhrase(m.plan) : 'Tüm paketler'}</p>
+                  {m.key === 'match' && (
+                    <div className="ky-mod__viz ky-mod__viz--match" aria-hidden="true">
+                      <span className="ky-chip">Kriter: 3+1 · bütçe · bölge</span>
+                      <i />
+                      <span className="ky-chip ky-chip--on">Yayındaki uygun ilanlar</span>
+                    </div>
+                  )}
+                  {m.key === 'analitik' && (
+                    <div className="ky-mod__viz ky-mod__viz--chart" aria-hidden="true">
+                      <svg viewBox="0 0 240 70" preserveAspectRatio="none">
+                        <path className="a" d="M0 58 L30 50 L60 54 L90 38 L120 42 L150 26 L180 30 L210 16 L240 12" />
+                        <path className="b" d="M0 64 L30 60 L60 62 L90 54 L120 56 L150 46 L180 48 L210 40 L240 36" />
+                      </svg>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </Reveal>
         </div>
       </section>
 
-      {/* 12 özellik */}
-      <section className="ky-sec" id="ozellikler" aria-labelledby="karay-ozellikler">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                05 <b>/ {FEATURES.length} özellik</b>
-              </p>
-              <h2 id="karay-ozellikler">
-                Bir ofisin ihtiyacı olan her şey, <em>tek platformda.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Yalnızca platformda gerçekten var olan özellikler; hepsi aynı panelden yönetilir.</p>
-            </Reveal>
-          </header>
-          <Bento />
+      {/* 5. Panel: gerçek ekran görüntüsü, lacivert imza bandı */}
+      <section className="ky-sec ky-sec--navy" id="panel" aria-labelledby="karay-panel">
+        <div className="ky-wrap ky-panelsec">
+          <Reveal className="ky-panelsec__txt" tone="marketing">
+            <p className="ky-kicker ky-kicker--inv">Yönetim paneli</p>
+            <h2 id="karay-panel">Ofisinizin rengiyle, ofisinizin adıyla.</h2>
+            <p className="ky-head__lead">Panelde KARAYS değil sizin markanız görünür: menü, düğmeler ve grafikler ofisinizin rengini alır. Telefonda da aynı panel çalışır.</p>
+            <ul className="ky-tick">
+              <li>Girişte Bugün ekranı: günün görevleri ve randevuları</li>
+              <li>Talepler, müşteriler, ilanlar ve eşleşmeler aynı menüde</li>
+              <li>Her kişi kendi rolüyle: {ROLES.map((r) => r.toLocaleLowerCase('tr')).join(', ')}</li>
+            </ul>
+          </Reveal>
+          <Reveal as="div" className="ky-shot" effect="wipe" tone="marketing">
+            <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli: ölçüm kartları, grafikler, son ilanlar ve gelen talepler`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
+            <p className="ky-shot__cap">Gerçek ekran görüntüsü · örnek ofis verisi</p>
+          </Reveal>
         </div>
       </section>
 
-      {/* Tasarım aileleri: her ailenin gerçek önizlemesinden ana sayfa görüntüsü */}
-      <section className="ky-sec ky-sec--sky" id="tasarimlar" aria-labelledby="karay-tasarimlar">
+      {/* 6. Ofis siteleri: tasarım aileleri + canlı tema vitrini + yayın akışı */}
+      <section className="ky-sec" id="siteler" aria-labelledby="karay-siteler">
         <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                06 <b>/ {GALLERY_FAMILIES.length} tasarım ailesi</b>
-              </p>
-              <h2 id="karay-tasarimlar">
-                Hepsi aynı altyapı, <em>her biri başka bir ofis.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Ana sayfa düzeni, yazı tipi ve renk dili ailelere göre değişir. Aşağıdakiler gerçek tema ekran görüntüleridir.</p>
-            </Reveal>
-          </header>
+          <SectionHead
+            id="karay-siteler"
+            kicker="Ofis siteleri"
+            title="Her ofise kendi sitesi, aynı sağlam altyapı."
+            lead={`${GALLERY_FAMILIES.length} tasarım ailesi ve ${THEME_LIST.length} tema: ana sayfa düzeni, yazı tipi, kartlar ve renk dili değişir. Görseller tasarım ailelerinin gerçek önizlemeleridir, içerik örnektir.`}
+          />
         </div>
-        <DesignGallery />
-        <p className="ky-wrap ky-fine ky-mono">Gerçek tema ekran görüntüleri · örnek ofis verisi</p>
-      </section>
-
-      {/* Temalar: gerçek tema motoruyla çizilen önizleme */}
-      <section className="ky-sec" id="temalar" aria-labelledby="karay-temalar">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                07 <b>/ {THEME_LIST.length} tema · canlı önizleme</b>
-              </p>
-              <h2 id="karay-temalar">
-                {THEME_LIST.length} tema, <em>her biri farklı bir karakter.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Temalar yalnızca renk değildir: yazı tipi, köşeler, kartlar, header, ana sayfa düzeni, düğmeler ve görsel işleme değişir. Önizleme, emlak sitelerinin kullandığı gerçek tema motoruyla çizilir.</p>
-            </Reveal>
-          </header>
+        <div className="ky-wrap" id="tasarimlar">
+          <DesignGallery />
+        </div>
+        <div className="ky-wrap ky-sub" id="temalar">
+          <div className="ky-sub__head">
+            <h3>Temaları canlı deneyin</h3>
+            <p>Önizleme, ofis sitelerinin kullandığı gerçek tema motoruyla çizilir; örnek marka adı gerçek bir müşteri değildir.</p>
+          </div>
           <ThemeStage baseConfig={parseSiteConfig({})} />
         </div>
-      </section>
-
-      {/* Tanıtım videosu: gerçek ürün, örnek verilerle (~1 dk) */}
-      <section className="ky-sec ky-sec--sky" id="tanitim" aria-labelledby="karay-tanitim">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                08 <b>/ tanıtım videosu</b>
-              </p>
-              <h2 id="karay-tanitim">Platformu 1 dakikada görün</h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Platform konsolu, ofis paneli, ilan ekleme, telefonda ofis sitesi ve temalar. Sessiz izlenebilir: ekran yazıları ve Türkçe altyazı var.</p>
-            </Reveal>
-          </header>
-          <figure className="ky-cinema-wrap">
-            <KarayTourVideo />
-            <figcaption className="ky-cinema__cap">
-              <span>Ürün turu</span>
-              <span>~1 dakika</span>
-              <span>Örnek ofis verisi</span>
-            </figcaption>
+        <div className="ky-wrap ky-sub" id="akis">
+          <div className="ky-sub__head">
+            <h3>Önce taslak, sonra yayın. Canlı site hiç bozulmaz.</h3>
+            <p>Logo, metin, menü ya da SEO: her değişiklik aynı {WALK_STEPS.length} adımdan geçer.</p>
+          </div>
+          <Reveal as="ol" className="ky-walk" each tone="marketing">
+            {WALK_STEPS.map((s) => (
+              <li key={s.chip}>
+                <span className="ky-pill" data-status={s.chip}>
+                  {s.chip}
+                </span>
+                <h4>{s.title}</h4>
+                <p>{s.text}</p>
+              </li>
+            ))}
+          </Reveal>
+          <figure className="ky-phone">
+            <Image src={mobileShot} alt="Örnek ofis sitesinin telefondaki hali" sizes="180px" loading="lazy" />
+            <figcaption className="ky-note">Telefonda örnek ofis sitesi · gerçek ekran görüntüsü</figcaption>
           </figure>
         </div>
       </section>
 
-      <Security />
-
-      {/* Kurulum */}
-      <section className="ky-sec ky-sec--sky" id="kurulum" aria-labelledby="karay-kurulum">
-        <div className="ky-wrap">
-          <header className="ky-sh">
-            <Reveal>
-              <p className="ky-eyebrow">
-                10 <b>/ kurulum · {STEPS.length} adım</b>
-              </p>
-              <h2 id="karay-kurulum">
-                Formdan yayına, <em>{STEPS.length} adımda.</em>
-              </h2>
-            </Reveal>
-            <Reveal>
-              <p className="ky-sec__lead">Tanışma, kurulum, önizleme ve yayın. Her adımda ne olacağı baştan bellidir.</p>
-            </Reveal>
-          </header>
-          <SetupSteps />
+      {/* 7. Ürün turu videosu */}
+      <section className="ky-sec ky-sec--tint" id="tanitim" aria-labelledby="karay-tanitim">
+        <div className="ky-wrap ky-video">
+          <SectionHead id="karay-tanitim" kicker="Ürün turu" title="Platformu 1 dakikada görün" lead="Platform konsolu, ofis paneli, ilan ekleme, telefonda ofis sitesi ve temalar. Sessiz izlenebilir: ekran yazıları ve Türkçe altyazı var." />
+          <figure className="ky-cinema-wrap">
+            <KarayTourVideo />
+            <figcaption className="ky-note">Ürün turu · yaklaşık 1 dakika · örnek ofis verisi</figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* SSS */}
-      <section className="ky-sec" id="sss" aria-labelledby="karay-sss">
-        <div className="ky-wrap ky-faq">
-          <Reveal className="ky-faq__h">
-            <p className="ky-eyebrow">
-              11 <b>/ sık sorulanlar</b>
-            </p>
-            <h2 id="karay-sss">
-              Akla gelenler, <em>açık cevaplarla.</em>
-            </h2>
+      {/* 8. Güvenlik */}
+      <section className="ky-sec" id="guvenlik" aria-labelledby="karay-guvenlik">
+        <div className="ky-wrap">
+          <SectionHead id="karay-guvenlik" kicker="Güvenlik" title="Her ofisin verisi yalnız kendisinin." lead="Yalıtım veritabanı düzeyindedir; yetki her işlemde sunucuda denetlenir." />
+          <Reveal as="ul" className="ky-secu" each tone="marketing">
+            {SECURITY.map(([title, text], i) => {
+              const Icon = SECURITY_ICONS[i] ?? ShieldCheck;
+              return (
+                <li key={title}>
+                  <span className="ky-mod__ic" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              );
+            })}
           </Reveal>
-          <div>
-            <div className="ky-faq__l">
-              {FAQ.map((f) => (
-                <details key={f.q}>
-                  <summary>{f.q}</summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
+          <ul className="ky-roles" aria-label="Rol bazlı yetki rolleri">
+            {ROLES.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* 9. Paketler (katalogdan) */}
+      <section className="ky-sec ky-sec--tint" id="paketler" aria-labelledby="karay-paketler">
+        <div className="ky-wrap">
+          <SectionHead
+            id="karay-paketler"
+            kicker="Paketler"
+            title="Ofis büyüdükçe paket de büyür."
+            lead="Her paket bir öncekini kapsar. Fiyat ve paket sınırları (kullanıcı, ilan, depolama) için ofisinizin ihtiyaçlarına göre bilgi veriyoruz."
+          />
+          <PlanCards />
+          <details className="ky-ptd">
+            <summary>Tüm özellikleri karşılaştır</summary>
+            <PlanTable />
+          </details>
+          <p className="ky-plans__cta">
+            <a className="ky-btn ky-btn--pri" href="/karay#bilgi">
+              Paketler için bilgi al <Arrow />
+            </a>
+          </p>
+        </div>
+      </section>
+
+      {/* 10. Kurulum (sıralı adımlar) */}
+      <section className="ky-sec" id="kurulum" aria-labelledby="karay-kurulum">
+        <div className="ky-wrap">
+          <SectionHead id="karay-kurulum" kicker="Kurulum" title={`Formdan yayına, ${STEPS.length} adımda.`} lead="Her adımda ne olacağı baştan bellidir." />
+          <Reveal as="ol" className="ky-steps" each tone="marketing">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <span className="ky-steps__n" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>{s.title}</h3>
+                <p>{s.text}</p>
+              </li>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 11. SSS */}
+      <section className="ky-sec ky-sec--tint" id="sss" aria-labelledby="karay-sss">
+        <div className="ky-wrap ky-faq">
+          <div className="ky-faq__h">
+            <SectionHead id="karay-sss" kicker="Sık sorulanlar" title="Akla gelenler, açık cevaplarla." />
             <p className="ky-faq__more">
               Başka bir sorunuz mu var? <Link href="/karay#bilgi" prefetch={false}>Bize yazın</Link>
             </p>
           </div>
+          <div className="ky-faq__l">
+            {FAQ.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* İletişim */}
+      {/* 12. İletişim */}
       <section className="ky-sec ky-sec--form" id="iletisim" aria-labelledby="karay-iletisim">
         <span id="bilgi" className="sr-only" aria-hidden />
         <span id="demo" className="sr-only" aria-hidden />
         <div className="ky-wrap ky-formsec">
-          <Reveal className="ky-formsec__txt">
-            <p className="ky-eyebrow">
-              12 <b>/ bilgi al</b>
-            </p>
-            <h2 id="karay-iletisim">
-              Ofisinizi tanıyalım, <em>siteniz hazır olsun.</em>
-            </h2>
-            <p className="ky-sec__lead">
+          <div className="ky-formsec__txt">
+            <p className="ky-kicker ky-kicker--inv">Bilgi al</p>
+            <h2 id="karay-iletisim">Ofisinizi tanıyalım, sitenizi birlikte kuralım.</h2>
+            <p className="ky-head__lead">
               Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım. Talebiniz yalnızca {PLATFORM_BRAND.name} ekibine iletilir; herhangi bir emlak ofisiyle paylaşılmaz.
             </p>
             {(profile.email || profile.phone || profile.address) && (
@@ -399,16 +394,13 @@ export default async function KarayPage() {
               </dl>
             )}
             {/* Yardımcı maskot: bu bölümün gerçek destek kanalının (iletişim formu) görsel yüzü; dekoratif */}
-            <HelperMascot width={144} sizes="(min-width: 640px) 112px, 96px" className="ky-helper" />
-          </Reveal>
-          <Reveal className="ky-formcard ky-pc ky-pc--chamf-bl" i={2}>
-            <div className="ky-pc__in">
-              <KarayLeadForm />
-            </div>
+            <HelperMascot width={120} sizes="(min-width: 640px) 104px, 88px" className="ky-helper" />
+          </div>
+          <Reveal className="ky-formcard" tone="marketing">
+            <KarayLeadForm />
           </Reveal>
         </div>
       </section>
-      <LevelEffects />
     </>
   );
 }
