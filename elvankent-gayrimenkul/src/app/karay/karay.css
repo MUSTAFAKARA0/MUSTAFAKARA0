@@ -1193,11 +1193,15 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
 .ky-stage { justify-self: center; width: 100%; max-width: 1040px; margin-right: 0; text-align: left; }
 .ky-win--back { display: none; }
 .ky-win { border-color: color-mix(in srgb, var(--ky-ink) 12%, transparent); }
+/* Geniş ekranda metin solda, sahne sağda: ürün penceresi ve KARO ilk ekranda görünür (KARAY-22); ışık sahnenin arkasında */
 @media (min-width: 1080px) {
-  .ky-hero__grid { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
-  .ky-stage { justify-self: center; margin-right: 0; }
-  .ky-phone { right: -2.4rem; bottom: 5rem; }
-  .ky-stage__karo { left: -3rem; }
+  .ky-hero__grid { grid-template-columns: minmax(0, 5.4fr) minmax(0, 6.6fr); justify-items: stretch; gap: 3rem; text-align: left; }
+  .ky-hero__copy { align-items: flex-start; }
+  .ky-hero h1 { font-size: clamp(3rem, 1rem + 3.3vw, 4.9rem); }
+  .ky-hero .ky-lead { margin-inline: 0; }
+  .ky-hero .ky-cta { justify-content: flex-start; }
+  .ky-stage { justify-self: end; margin-right: 1.4rem; }
+  .ky-hero::after { left: 68%; top: 50%; width: min(980px, 80vw); transform: translate(-50%, -50%); }
 }
 
 /* rakam şeridi: büyük beyaz sayılar, mavi işaret */
@@ -1266,5 +1270,12 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
     from { opacity: 0; transform: translateX(-50%) scale(0.6); }
     to { opacity: 1; transform: translateX(-50%) scale(1); }
   }
+  @keyframes ky-glow-in-wide {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
   .karay-site:is([data-motion='2'], [data-motion='3']) .ky-hero::after { animation: ky-glow-in 1.8s var(--ky-ease-out) 0.2s both; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 1080px) {
+  .karay-site:is([data-motion='2'], [data-motion='3']) .ky-hero::after { animation-name: ky-glow-in-wide; }
 }
