@@ -11,7 +11,7 @@ import { formatDate, formatPhoneDisplay } from '@/lib/format';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { canReadCriteria, getCriteriaTaxonomy } from '@/modules/crm/criteria';
 import { getAssignableMembers, getCrmMode, listCustomersV2, listTags } from '@/modules/crm/customers';
-import { parseRegionParams, regionLabel, regionSearchParams, resolveRegion } from '@/modules/crm/region-filter';
+import { customerListHref, regionFromSearchParams, regionLabel } from '@/modules/crm/region-filter';
 import { LEAD_SOURCE_LABELS, LIFECYCLE_LABELS, LIFECYCLE_STAGES, LIFECYCLE_TONES, isLifecycleStage } from '@/modules/crm/constants';
 import { requirePagePermission } from '@/platform/auth/session';
 
@@ -36,7 +36,7 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
   // Bölge süzgeci (il / ilçe / mahalle): yalnız kriterleri görebilen için; kimlikler hiyerarşiye göre doğrulanır (tutarsız alt düzey düşer)
   const regionEnabled = canReadCriteria(ctx);
   const tax = regionEnabled ? (await getCriteriaTaxonomy()).tax : null;
-  const resolved = tax ? resolveRegion(parseRegionParams({ il: sp.il, ilce: sp.ilce, mahalle: sp.mahalle }), tax) : {};
+  const resolved = regionFromSearchParams(sp, regionEnabled, tax);
   const region = resolved.region;
   const [{ rows, total, pageCount, regionUnavailable }, tags, members] = await Promise.all([
     listCustomersV2(ctx, { q, page, stage, tag, assigned, archived, region }),
@@ -44,9 +44,8 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
     getAssignableMembers(ctx),
   ]);
   const baseParams = { ...(q ? { q } : {}), ...(stage ? { asama: stage } : {}), ...(tag ? { etiket: tag } : {}), ...(assigned ? { sorumlu: assigned } : {}), ...(archived ? { arsiv: '1' } : {}) };
-  const params = { ...baseParams, ...regionSearchParams(region) };
   const filtered = Boolean(q || stage || tag || assigned || archived || region);
-  const withoutRegion = Object.keys(baseParams).length ? `/admin/musteriler?${new URLSearchParams(baseParams)}` : '/admin/musteriler';
+  const withoutRegion = customerListHref(baseParams, undefined, 1);
   const districtOptions = tax && region ? tax.districts.filter((d) => d.city_id === region.cityId) : [];
   const neighborhoodOptions = tax && region?.districtId ? tax.neighborhoods.filter((nb) => nb.district_id === region.districtId) : [];
   const memberName = new Map(members.map((m) => [m.id, m.name]));
@@ -166,10 +165,11 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
             <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full border border-primary/30 bg-primary/10 py-1 pr-1 pl-3 text-[13px] font-semibold">
               <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden />
               <span className="min-w-0 truncate">Bölge: {regionLabel(resolved)}</span>
+              {/* Görünür düğme 32 px; dokunma hedefi görünmez ::after ile her yönde 6 px genişler (44 × 44 px) */}
               <Link
                 href={withoutRegion}
                 aria-label="Bölge süzgecini kaldır"
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
+                className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition after:absolute after:-inset-1.5 after:content-[''] hover:bg-surface-muted hover:text-foreground"
               >
                 <X className="size-4" aria-hidden />
               </Link>
@@ -225,7 +225,7 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
           </ul>
         )}
       </div>
-      <Pagination page={page} pageCount={pageCount} hrefFor={(n) => `/admin/musteriler?${new URLSearchParams({ ...params, ...(n > 1 ? { sayfa: String(n) } : {}) })}`} />
+      <Pagination page={page} pageCount={pageCount} hrefFor={(n) => customerListHref(baseParams, region, n)} />
     </>
   );
 }

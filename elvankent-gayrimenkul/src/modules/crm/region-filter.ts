@@ -107,3 +107,50 @@ export function applyRegionFilter<Q extends RegionFilterable<Q>>(query: Q, regio
   if (region.districtId && region.neighborhoodId) q = q.eq('bolge.konum.neighborhood_id', region.neighborhoodId);
   return q;
 }
+
+/**
+ * Sayfa için doğrulanmış bölge: kriter okuma izni yoksa (ya da taksonomi yüklenemediyse) URL'deki il / ilce / mahalle
+ * tamamen yok sayılır; süzgeç sorguya eklenmez.
+ */
+export function regionFromSearchParams(
+  sp: { il?: Param; ilce?: Param; mahalle?: Param },
+  enabled: boolean,
+  tax: RegionTaxonomy | null,
+): ResolvedRegion {
+  if (!enabled || !tax) return {};
+  return resolveRegion(parseRegionParams({ il: sp.il, ilce: sp.ilce, mahalle: sp.mahalle }), tax);
+}
+
+/** Müşteri listesi bağlantısı: diğer süzgeçler + bölge + sayfa (1. sayfada `sayfa` yazılmaz) */
+export function customerListHref(base: Record<string, string>, region: RegionFilter | undefined, page: number): string {
+  const qs = new URLSearchParams({ ...base, ...regionSearchParams(region), ...(page > 1 ? { sayfa: String(page) } : {}) }).toString();
+  return qs ? `/admin/musteriler?${qs}` : '/admin/musteriler';
+}
+
+export interface QueryErrorLike {
+  code?: string | null;
+  message?: string | null;
+}
+
+const CRITERIA_TABLE = 'search_criteria(?:_locations)?';
+/** Süzgecin kriter tablolarında kullandığı sütunlar (PostgREST gömülü takma adı: search_criteria_1, search_criteria_locations_2) */
+const CRITERIA_COLUMN = '(?:id|status|valid_until|city_id|district_id|neighborhood_id)';
+const EXPECTED_MISSING: Record<string, RegExp> = {
+  // Tablo yok (SC uygulanmamış)
+  '42P01': new RegExp(`^relation "(?:public\\.)?${CRITERIA_TABLE}" does not exist$`),
+  PGRST205: new RegExp(`^Could not find the table '(?:public\\.)?${CRITERIA_TABLE}' in the schema cache$`),
+  // İlişki yok (tablo ya da yabancı anahtar eksik)
+  PGRST200: new RegExp(`^Could not find a relationship between '(?:customers|search_criteria)' and '${CRITERIA_TABLE}' in the schema cache$`),
+  // Kriter tablosunda süzgecin kullandığı sütun eksik (eski SC sürümü)
+  '42703': new RegExp(`^column ${CRITERIA_TABLE}(?:_\\d+)?\\.${CRITERIA_COLUMN} does not exist$`),
+};
+
+/**
+ * Bölge süzgeçli sorgu hatası: yalnız kriter tablolarının / ilişkisinin / süzgeç sütunlarının eksik olduğu (şema henüz uygulanmamış)
+ * durum 'unavailable'dır. Başka her hata (müşteri tablosunda tanımsız sütun gibi gerçek yazım / şema hataları, zaman aşımı,
+ * yetki) 'unexpected': gizlenmez. Her iki durum da çağıran tarafından raporlanır.
+ */
+export function classifyRegionError(error: QueryErrorLike): 'unavailable' | 'unexpected' {
+  const re = error.code ? EXPECTED_MISSING[error.code] : undefined;
+  return re && typeof error.message === 'string' && re.test(error.message) ? 'unavailable' : 'unexpected';
+}

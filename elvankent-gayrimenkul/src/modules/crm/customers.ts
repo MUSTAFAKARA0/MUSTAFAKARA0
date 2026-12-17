@@ -5,7 +5,8 @@ import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 import { CRM_PAGE_SIZE, getMembers, type LeadSource, type LeadStatus, type Member } from './admin-queries';
 import { isAgentScope, isCustomerType, isLifecycleStage, type AgentScope, type ContactKind, type CustomerType, type LifecycleStage } from './constants';
-import { REGION_EMBED, applyRegionFilter, istanbulToday, type RegionFilter } from './region-filter';
+import { reportError } from '@/modules/monitoring/report';
+import { REGION_EMBED, applyRegionFilter, classifyRegionError, istanbulToday, type RegionFilter } from './region-filter';
 
 /**
  * P2-A · Müşteri yönetimi sorguları. Görünürlük (own / own_pool / all) VERİTABANINDA (RLS) uygulanır; buradaki sorgular yalnız
@@ -82,8 +83,6 @@ async function contactMatches(ctx: OrgContext, q: string): Promise<string[]> {
   return [...new Set((data ?? []).map((r) => r.customer_id))];
 }
 
-const REGION_LEGACY = new Set(['42P01', 'PGRST205', 'PGRST204', 'PGRST200', '42703']);
-
 export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
   const mode = await getCrmMode(ctx);
   const q = searchTerm(f.q);
@@ -116,8 +115,20 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
   }
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + CRM_PAGE_SIZE - 1);
-  // Arama kriterleri (SC) uygulanmamış eski şemada bölge süzgeci kullanılamaz: boş liste + işaret (sayfa açıklar)
-  if (error && f.region && REGION_LEGACY.has(error.code ?? '')) return { rows: [], total: 0, pageCount: 0, regionUnavailable: true };
+  if (error && f.region && error.code !== 'PGRST103') {
+    // Arama kriterleri (SC) uygulanmamış eski şemada bölge süzgeci kullanılamaz: boş liste + işaret (sayfa açıklar).
+    // Yalnız kriter tablolarının eksik ilişki / sütunu böyle sayılır; diğer her hata aşağıda atılır. İkisi de raporlanır.
+    const kind = classifyRegionError(error);
+    await reportError({
+      kind: 'server',
+      name: 'CustomerRegionFilterError',
+      message: `Müşteri bölge süzgeci sorgusu başarısız (${kind === 'unavailable' ? 'şema eksik' : 'beklenmeyen'}): ${error.code ?? '-'} ${error.message}`,
+      routePath: '/admin/musteriler',
+      routeType: 'render',
+      source: 'customer-region-filter',
+    });
+    if (kind === 'unavailable') return { rows: [], total: 0, pageCount: 0, regionUnavailable: true };
+  }
   if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`);
   type Row = {
     id: string;

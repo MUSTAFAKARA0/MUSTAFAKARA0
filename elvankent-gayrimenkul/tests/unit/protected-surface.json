@@ -561,13 +561,17 @@
   "getStages"
  ],
  "src/modules/crm/region-filter.ts": [
+  "QueryErrorLike",
   "REGION_EMBED",
   "RegionFilter",
   "RegionTaxonomy",
   "ResolvedRegion",
   "applyRegionFilter",
+  "classifyRegionError",
+  "customerListHref",
   "istanbulToday",
   "parseRegionParams",
+  "regionFromSearchParams",
   "regionLabel",
   "regionSearchParams",
   "resolveRegion"

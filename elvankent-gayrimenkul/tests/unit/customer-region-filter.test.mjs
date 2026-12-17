@@ -7,18 +7,26 @@
  *  RF-04  etiket ve URL parametreleri (sayfa bağlantıları, çip kaldırma)
  *  RF-05  "bugün" Türkiye takvim günüdür (Europe/Istanbul; crm_local_date ile aynı)
  *  RF-06  sorgu kuralı: etkin durum + geçerlilik + seçilen düzeyde birebir konum eşleşmesi
+ *  RF-07  sorgu hatası sınıflandırma: yalnız kriter tablolarının eksik ilişki / sütunu "kullanılamıyor"; diğer her hata beklenmeyen
+ *  RF-08  listCustomersV2: beklenen hata → kullanılamıyor + hata raporu; beklenmeyen → hata raporu + istisna; arşiv varsayılanı korunur
+ *  RF-09  kriter okuma izni olmayan: URL'deki il / ilce / mahalle yok sayılır (süzgeç uygulanmaz)
+ *  RF-10  sayfa bağlantıları: 2. sayfa bölge parametrelerini korur; süzgeci kaldır bağlantısı diğer süzgeçleri korur
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   REGION_EMBED,
   applyRegionFilter,
+  classifyRegionError,
+  customerListHref,
   istanbulToday,
   parseRegionParams,
+  regionFromSearchParams,
   regionLabel,
   regionSearchParams,
   resolveRegion,
 } from '../../src/modules/crm/region-filter.ts';
+import { listCustomersV2 } from '@/modules/crm/customers';
 
 describe('RF-01/02 parametre ayrıştırma', () => {
   test('geçerli üç düzey', () => {
@@ -146,5 +154,156 @@ describe('RF-06 sorgu kuralı', () => {
   test('geçersiz tarih metni reddedilir (sorguya enjeksiyon yok)', () => {
     const { q } = recorder();
     assert.throws(() => applyRegionFilter(q, { cityId: 6 }, '2026-12-17),id.not.is.null'));
+  });
+});
+
+describe('RF-07 sorgu hatası sınıflandırma', () => {
+  const expected = [
+    { code: '42P01', message: 'relation "public.search_criteria" does not exist' },
+    { code: '42P01', message: 'relation "search_criteria_locations" does not exist' },
+    { code: 'PGRST205', message: "Could not find the table 'public.search_criteria_locations' in the schema cache" },
+    { code: 'PGRST200', message: "Could not find a relationship between 'customers' and 'search_criteria' in the schema cache" },
+    { code: 'PGRST200', message: "Could not find a relationship between 'search_criteria' and 'search_criteria_locations' in the schema cache" },
+    { code: '42703', message: 'column search_criteria_1.valid_until does not exist' },
+    { code: '42703', message: 'column search_criteria_locations_2.neighborhood_id does not exist' },
+  ];
+  for (const e of expected) {
+    test(`beklenen: ${e.code} ${e.message.slice(0, 50)}`, () => assert.equal(classifyRegionError(e), 'unavailable'));
+  }
+  const unexpected = [
+    // Müşteri tablosunda tanımsız sütun: gerçek yazım / şema hatası, gizlenmemeli
+    { code: '42703', message: 'column customers.archived_att does not exist' },
+    // Kriter tablosunda süzgecin kullanmadığı (yazım hatalı) sütun
+    { code: '42703', message: 'column search_criteria_1.statuz does not exist' },
+    { code: '42P01', message: 'relation "public.customer_tag_links" does not exist' },
+    { code: 'PGRST205', message: "Could not find the table 'public.customer_tags' in the schema cache" },
+    { code: 'PGRST200', message: "Could not find a relationship between 'customers' and 'customer_tag_links' in the schema cache" },
+    { code: 'PGRST204', message: "Could not find the 'status' column of 'search_criteria' in the schema cache" },
+    { code: '57014', message: 'canceling statement due to statement timeout' },
+    { code: '42501', message: 'permission denied for table search_criteria' },
+    { code: undefined, message: 'fetch failed' },
+    { code: null, message: null },
+  ];
+  for (const e of unexpected) {
+    test(`beklenmeyen: ${e.code} ${String(e.message).slice(0, 50)}`, () => assert.equal(classifyRegionError(e), 'unexpected'));
+  }
+});
+
+/** Zincirlenebilir sahte sorgu kurucusu: çağrıları kaydeder, tabloya göre sonuç döner */
+function fakeCtx(results) {
+  const calls = [];
+  const from = (table) => {
+    const b = new Proxy(
+      {},
+      {
+        get(_, prop) {
+          if (prop === 'then') {
+            const r = results[table] ?? { data: [], count: 0, error: null };
+            return (res, rej) => Promise.resolve(r).then(res, rej);
+          }
+          return (...args) => (calls.push([table, prop, ...args]), b);
+        },
+      },
+    );
+    return b;
+  };
+  return { calls, ctx: { supabase: { from }, org: { id: 'org-1' }, role: 'owner' } };
+}
+
+async function captureErrors(fn) {
+  const lines = [];
+  const original = console.error;
+  console.error = (...args) => lines.push(args.join(' '));
+  try {
+    return { result: await fn().then((v) => ({ value: v }), (error) => ({ error })), lines };
+  } finally {
+    console.error = original;
+  }
+}
+
+describe('RF-08 listCustomersV2 bölge hatası ve arşiv varsayılanı', () => {
+  const region = { cityId: 6, districtId: 61 };
+  const settings = { data: { agent_scope: 'all' }, error: null };
+
+  test('beklenen eksik ilişki → kullanılamıyor + hata raporu', async () => {
+    const { ctx } = fakeCtx({
+      crm_settings: settings,
+      customers: { data: null, count: null, error: { code: 'PGRST200', message: "Could not find a relationship between 'customers' and 'search_criteria' in the schema cache" } },
+    });
+    const { result, lines } = await captureErrors(() => listCustomersV2(ctx, { page: 1, region }));
+    assert.equal(result.error, undefined);
+    assert.equal(result.value.regionUnavailable, true);
+    assert.deepEqual(result.value.rows, []);
+    const logged = lines.map((l) => JSON.parse(l)).find((l) => l.source === 'customer-region-filter');
+    assert.ok(logged, 'hata raporu yazılmalı');
+    assert.match(logged.message, /PGRST200/);
+  });
+
+  test('beklenmeyen 42703 (müşteri sütunu) → gizlenmez: rapor + istisna', async () => {
+    const { ctx } = fakeCtx({
+      crm_settings: settings,
+      customers: { data: null, count: null, error: { code: '42703', message: 'column customers.archived_att does not exist' } },
+    });
+    const { result, lines } = await captureErrors(() => listCustomersV2(ctx, { page: 1, region }));
+    assert.ok(result.error, 'istisna atılmalı');
+    assert.match(result.error.message, /Müşteriler yüklenemedi/);
+    const logged = lines.map((l) => JSON.parse(l)).find((l) => l.source === 'customer-region-filter');
+    assert.ok(logged, 'beklenmeyen hata da raporlanmalı');
+    assert.match(logged.message, /42703/);
+  });
+
+  test('süzgeçsiz sorguda eski davranış: hata atılır (bölge raporu yazılmaz)', async () => {
+    const { ctx } = fakeCtx({ crm_settings: settings, customers: { data: null, count: null, error: { code: '57014', message: 'timeout' } } });
+    const { result, lines } = await captureErrors(() => listCustomersV2(ctx, { page: 1 }));
+    assert.ok(result.error);
+    assert.ok(!lines.some((l) => l.includes('customer-region-filter')));
+  });
+
+  test('bölge süzgecinde arşivli müşteriler varsayılan olarak dışarıda (liste varsayılanıyla aynı)', async () => {
+    const { ctx, calls } = fakeCtx({ crm_settings: settings, customers: { data: [], count: 0, error: null } });
+    const r = await listCustomersV2(ctx, { page: 1, region });
+    assert.equal(r.regionUnavailable, false);
+    const cust = calls.filter((c) => c[0] === 'customers');
+    assert.ok(cust.some((c) => c[1] === 'is' && c[2] === 'archived_at' && c[3] === null), 'archived_at is null');
+    assert.ok(cust.some((c) => c[1] === 'eq' && c[2] === 'bolge.konum.district_id' && c[3] === 61));
+    const { ctx: ctx2, calls: calls2 } = fakeCtx({ crm_settings: settings, customers: { data: [], count: 0, error: null } });
+    await listCustomersV2(ctx2, { page: 1, region, archived: true });
+    assert.ok(calls2.some((c) => c[0] === 'customers' && c[1] === 'not' && c[2] === 'archived_at'), 'Arşiv görünümünde yalnız arşivliler');
+  });
+});
+
+describe('RF-09 kriter okuma izni olmayan', () => {
+  const sp = { il: '6', ilce: '61', mahalle: '6101' };
+  test('izin yok → URL süzgeci yok sayılır', () => {
+    assert.deepEqual(regionFromSearchParams(sp, false, TAX), {});
+    assert.deepEqual(regionFromSearchParams(sp, false, null), {});
+  });
+  test('izin var ama taksonomi yok → süzgeç yok', () => {
+    assert.deepEqual(regionFromSearchParams(sp, true, null), {});
+  });
+  test('izin var → doğrulanmış süzgeç', () => {
+    assert.deepEqual(regionFromSearchParams(sp, true, TAX).region, { cityId: 6, districtId: 61, neighborhoodId: 6101 });
+  });
+});
+
+describe('RF-10 sayfa bağlantıları', () => {
+  const base = { q: 'ali', asama: 'prospect' };
+  const region = { cityId: 6, districtId: 61, neighborhoodId: 6101 };
+  test('2. sayfa bölge ve diğer parametreleri korur', () => {
+    const u = new URL(customerListHref(base, region, 2), 'http://x');
+    assert.equal(u.pathname, '/admin/musteriler');
+    assert.equal(u.searchParams.get('il'), '6');
+    assert.equal(u.searchParams.get('ilce'), '61');
+    assert.equal(u.searchParams.get('mahalle'), '6101');
+    assert.equal(u.searchParams.get('sayfa'), '2');
+    assert.equal(u.searchParams.get('q'), 'ali');
+    assert.equal(u.searchParams.get('asama'), 'prospect');
+  });
+  test('1. sayfada sayfa parametresi yok', () => {
+    assert.equal(customerListHref({}, { cityId: 6 }, 1), '/admin/musteriler?il=6');
+  });
+  test('bölgesiz: kaldır bağlantısı diğer süzgeçleri korur', () => {
+    assert.equal(customerListHref(base, undefined, 1), '/admin/musteriler?q=ali&asama=prospect');
+    assert.equal(customerListHref({}, undefined, 1), '/admin/musteriler');
   });
 });

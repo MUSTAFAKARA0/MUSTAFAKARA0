@@ -8,6 +8,8 @@
  *   RG-04  P2-A 'own': danışman süzgeçle yalnız kendi müşterilerini görür (başka danışmanınki ve havuz yok)
  *   RG-05  ofisler arası: başka ofisin kimliğiyle sorgu boş; aynı bölgede başka ofisin müşterisi görünmez
  *   RG-06  ziyaretçi (anon) hiçbir şey göremez
+ *   RG-07  müşteri okuma izni (leads.read) olmayan rol (editör) süzgeçli sorguyu doğrudan gönderse de hiçbir satır göremez
+ *   RG-08  arşivlenmiş müşteri: liste varsayılanında (archived_at is null) bölge süzgecinde yok; Arşiv görünümünde var
  *
  * Kriter veri seti psql ile (tetikleyiciler kapalı: geçmiş geçerlilik tarihi kurulabilsin) kurulur. SC uygulanmamışsa atlanır;
  * CI'da (CI=true) atlanmaz.
@@ -82,10 +84,10 @@ async function makeOrg(label, roles, scope) {
   return { id: org.data.id, u };
 }
 
-async function customer(key, org, assigned) {
+async function customer(key, org, assigned, extra = {}) {
   const r = await service
     .from('customers')
-    .insert({ organization_id: org, full_name: `Bölge Müşteri ${key}`, email: `rg-${RUN}-${key}@example.test`, assigned_to: assigned ?? null })
+    .insert({ organization_id: org, full_name: `Bölge Müşteri ${key}`, email: `rg-${RUN}-${key}@example.test`, assigned_to: assigned ?? null, ...extra })
     .select('id')
     .single();
   assert.ifError(r.error);
@@ -102,9 +104,10 @@ function critSql(org, customerKey, { status = 'active', until = null, locAny = f
     ${rows ? `insert into public.search_criteria_locations (criteria_id, organization_id, city_id, district_id, neighborhood_id) values ${rows};` : ''}`;
 }
 
-/** Uygulamadaki liste sorgusunun bölge kısmı (listCustomersV2 ile aynı kurulum) */
-async function listIn(client, orgId, region) {
+/** Uygulamadaki liste sorgusunun bölge kısmı (listCustomersV2 ile aynı kurulum; varsayılan görünüm arşivlileri dışlar) */
+async function listIn(client, orgId, region, { archived = false } = {}) {
   let query = client.from('customers').select(`id, ${REGION_EMBED}`, { count: 'exact' }).eq('organization_id', orgId).is('deleted_at', null);
+  query = archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
   query = applyRegionFilter(query, region, istanbulToday());
   const r = await query.order('created_at', { ascending: false }).order('id');
   assert.ifError(r.error);
@@ -126,7 +129,7 @@ before(async () => {
   const nb2 = (await service.from('neighborhoods').select('id').eq('district_id', nb.district_id).neq('id', nb.id).limit(1).maybeSingle()).data;
   tax = { city: nb.districts.city_id, d1: nb.district_id, d2: d2.id, nb1: nb.id, nb2: nb2?.id ?? null };
 
-  A = await makeOrg('a', { owner: 'owner', a1: 'agent', a2: 'agent' }, 'own');
+  A = await makeOrg('a', { owner: 'owner', a1: 'agent', a2: 'agent', ed: 'editor' }, 'own');
   B = await makeOrg('b', { owner: 'owner' }, 'all');
   const a1 = A.u.a1.id;
   await customer('c1', A.id, a1);
@@ -139,6 +142,7 @@ before(async () => {
   await customer('c8', A.id, a1);
   await customer('c9', A.id, a1);
   await customer('pool', A.id, null);
+  await customer('arch', A.id, null, { archived_at: new Date().toISOString() });
   await customer('b1', B.id, null);
   const { city, d1, d2: dd2, nb1, nb2: nbb2 } = tax;
   const today = istanbulToday();
@@ -161,6 +165,7 @@ before(async () => {
     ${critSql(A.id, 'c8', { until: today, locs: [[city, d1, nbb2]] })}
     ${critSql(A.id, 'c9', { locs: [[city, null, null]] })}
     ${critSql(A.id, 'pool', { locs: [[city, d1, null]] })}
+    ${critSql(A.id, 'arch', { locs: [[city, d1, nb1]] })}
     ${critSql(B.id, 'b1', { locs: [[city, d1, nb1]] })}
     commit;`);
 });
@@ -225,5 +230,25 @@ describe('RG bölge süzgeci', () => {
     query = applyRegionFilter(query, { cityId: tax.city }, istanbulToday());
     const r = await query;
     assert.ok(r.error || r.data.length === 0);
+  });
+
+  test('RG-07 leads.read olmayan rol (editör) süzgeçli sorguyla hiçbir şey göremez', async (t) => {
+    if (skip) return t.skip(skip);
+    const ed = A.u.ed.client;
+    assert.deepEqual(await listIn(ed, A.id, { cityId: tax.city }), []);
+    assert.deepEqual(await listIn(ed, A.id, { cityId: tax.city }, { archived: true }), []);
+    const crit = await ed.from('search_criteria').select('id').eq('organization_id', A.id);
+    assert.ok(crit.error || crit.data.length === 0, 'kriter satırı görünmemeli');
+    const locs = await ed.from('search_criteria_locations').select('id').eq('organization_id', A.id);
+    assert.ok(locs.error || locs.data.length === 0, 'konum satırı görünmemeli');
+  });
+
+  test('RG-08 arşivli müşteri varsayılan listede yok, Arşiv görünümünde var', async (t) => {
+    if (skip) return t.skip(skip);
+    const owner = A.u.owner.client;
+    const region = { cityId: tax.city, districtId: tax.d1, neighborhoodId: tax.nb1 };
+    assert.deepEqual(await listIn(owner, A.id, region), ['c1']);
+    assert.deepEqual(await listIn(owner, A.id, region, { archived: true }), ['arch']);
+    assert.ok(!(await listIn(owner, A.id, { cityId: tax.city })).includes('arch'));
   });
 });
