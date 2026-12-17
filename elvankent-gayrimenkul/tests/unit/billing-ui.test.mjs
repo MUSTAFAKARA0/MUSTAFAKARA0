@@ -4,17 +4,20 @@
  *
  *   BU-01  fatura bilgisi şeması (zod): VKN 10 hane, TCKN 11 hane + sağlama (yalnız biçim), KVKK en az alan, temizleme
  *   BU-02  TCKN maskeli gösterilir; boş vergi numarası yalnız aynı türdeki kayıtlı numarayı korur
- *   BU-03  elle uzatma günü → İstanbul gün sonu; yalnız ileri tarih, en çok 400 gün; hazır süreler; not sınırı
+ *   BU-03  elle uzatma günü → İstanbul gün sonu; yalnız ileri tarih, en çok 400 gün; hazır süreler; not sınırı;
+ *          (B-3) notta yön denetim karakteri (U+202A–202E, U+2066–2069) reddedilir
  *   BU-04  ödeme modu kartı: yalnız ad (değer asla), sürücü / yapılandırma / kilit; açma düğmesi yok
  *   BU-05  /platform/odemeler süzgeçleri: yalnız izinli değerler; bilinmeyen değer yok sayılır
  *   BU-06  paket karşılaştırma: fiyat yoksa "Teklif alın"; özellik adları katalogdan; bilinmeyen anahtar gösterilmez
  *   BU-07  yüzey kuralları: sayfa ve eylemler doğru yetkiyle korunur; kurum kimliği oturumdan; kilit arayüzden açılamaz;
  *          panel düzeni ve tasarım dosyalarına dokunulmaz
+ *   BU-08  (B-4) fatura bilgisi ilk kaydı: eşzamanlı ilk kayıtta 23505 gelirse bir kez güncellemeyle yeniden denenir
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { billingProfileSchema, isValidTckn, isValidVkn, maskTaxNumber, resolveTaxNumber } from '@/modules/billing/billing-profile';
+import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
 import { extensionEndFromDay, extensionError, MAX_EXTENSION_DAYS, normalizeExtensionNote, presetExtensionDay } from '@/modules/billing/manual-extension';
 import { eventLabel, parsePaymentFilters, paymentModeSummary, PAYMENT_KIND_LABELS } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
@@ -112,6 +115,21 @@ describe('BU-03 elle dönem uzatma', () => {
     assert.equal(normalizeExtensionNote('x'.repeat(501)).ok, false);
     assert.equal(normalizeExtensionNote('a\u0007b').ok, false);
     assert.deepEqual(normalizeExtensionNote('satır 1\nsatır 2'), { ok: true, value: 'satır 1\nsatır 2' });
+  });
+  test('(B-3) not: yön denetim karakteri (U+202A–202E, U+2066–2069) reddedilir; LRM/RLM ve ZWJ korunur', () => {
+    const bidi = [0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069];
+    for (const c of bidi) {
+      const r = normalizeExtensionNote(`Havale ${String.fromCodePoint(c)}dekont`);
+      assert.equal(r.ok, false, `U+${c.toString(16)}`);
+      assert.match(r.error, /yön denetim/);
+    }
+    for (const ok of ['a\u200eb', 'a\u200fb', 'a\u200db', 'Kadıköy şubesi']) {
+      assert.equal(normalizeExtensionNote(ok).ok, true, JSON.stringify(ok));
+    }
+  });
+  test('(B-3) veritabanı da aynı aralığı reddeder (PX gövdesi)', () => {
+    const px = read('supabase/pending/20270426000001_payment_manual_extension.sql');
+    assert.match(px, /v_note ~ '\[\\u202a-\\u202e\\u2066-\\u2069\]'/);
   });
 });
 
@@ -232,5 +250,43 @@ describe('BU-07 yüzey kuralları', () => {
     assert.doesNotMatch(read('src/app/admin/(panel)/layout.tsx'), /\/admin\/abonelik/);
     assert.doesNotMatch(read('src/components/admin/nav-config.ts'), /\/admin\/abonelik/);
     assert.match(read('src/app/admin/(panel)/ayarlar/page.tsx'), /href="\/admin\/abonelik"/);
+  });
+});
+
+describe('BU-08 (B-4) fatura bilgisi ilk kaydı yarışı', () => {
+  const calls = [];
+  const fake = (insertResults, updateResults) => {
+    calls.length = 0;
+    return {
+      insert: async () => { calls.push('insert'); return insertResults.shift() ?? { error: null }; },
+      update: async () => { calls.push('update'); return updateResults.shift() ?? { error: null }; },
+    };
+  };
+  test('kayıt varsa yalnız güncelleme', async () => {
+    assert.deepEqual(await writeBillingProfile(true, fake([], [])), { error: null });
+    assert.deepEqual(calls, ['update']);
+  });
+  test('kayıt yoksa ekleme; başarılıysa güncelleme yok', async () => {
+    assert.deepEqual(await writeBillingProfile(false, fake([{ error: null }], [])), { error: null });
+    assert.deepEqual(calls, ['insert']);
+  });
+  test('eşzamanlı ilk kayıt (23505) → bir kez güncellemeyle yeniden dener', async () => {
+    assert.deepEqual(await writeBillingProfile(false, fake([{ error: { code: '23505', message: 'duplicate key' } }], [{ error: null }])), { error: null });
+    assert.deepEqual(calls, ['insert', 'update']);
+  });
+  test('yeniden deneme yalnız bir kez; güncelleme hatası ve 23505 dışı hata aynen döner', async () => {
+    const upd = { error: { code: '42501', message: 'forbidden' } };
+    assert.deepEqual(await writeBillingProfile(false, fake([{ error: { code: '23505' } }], [upd])), upd);
+    assert.deepEqual(calls, ['insert', 'update']);
+    const other = { error: { code: '23514', message: 'check' } };
+    assert.deepEqual(await writeBillingProfile(false, fake([other], [])), other);
+    assert.deepEqual(calls, ['insert']);
+  });
+  test('saveBillingProfile ortak yazıcıyı kullanır (yarışta 23505 kullanıcıya hata olarak dönmez)', () => {
+    const actions = read('src/app/actions/billing.ts');
+    const body = actions.slice(actions.indexOf('export async function saveBillingProfile'));
+    const fn = body.slice(0, body.indexOf('\n}\n'));
+    assert.match(fn, /writeBillingProfile\(/);
+    assert.match(fn, /organization_id: ctx\.org\.id/);
   });
 });

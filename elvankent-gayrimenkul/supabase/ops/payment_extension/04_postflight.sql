@@ -10,7 +10,7 @@ fn as (select p.prosrc, p.prosecdef, p.proconfig from pg_proc p
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'platform_extend_subscription(): security definer, boş search_path, gövde özeti' as kontrol,
          coalesce((select case when prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from fn), 'yok') as deger,
-         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = 'b51a6396af3f1f2b4b7d14fb4a8fd029')
+         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '0d447b5ba02554882aa73bc444977aec')
               then 'TAMAM' else 'HATA' end as durum
   union all
   select 2, 'Yetkiler: anon ve service_role çağıramaz; yalnız authenticated (içeride aal2 süper yönetici denetimi); PUBLIC yok',
@@ -38,7 +38,7 @@ select sira, kontrol, deger, durum from (
                     where p.oid = to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)')), 'yok'),
          case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p
                      where p.oid = to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)'))
-                   = '8542f27a0a027f16f3a0a854c20cc8fb'
+                   = '12150da0406bdfc43cae7cd1455cc10f'
               then 'TAMAM' else 'HATA' end
   union all
   select 5, 'Abonelik satırı sayısı (durum: sayı) / ödeme olayı sayısı — 02 ile aynı olmalı',

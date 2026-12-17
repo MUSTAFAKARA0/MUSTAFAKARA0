@@ -6,6 +6,8 @@
  * dönem sonundan sonra, en çok 400 gün ileride. Asıl karar veritabanındadır (aal2 süper yönetici, sunucuda olay kimliği).
  */
 
+import { BIDI_CONTROL_MESSAGE, hasBidiControl } from '@/lib/single-line';
+
 export const MAX_EXTENSION_DAYS = 400;
 export const MAX_EXTENSION_NOTE = 500;
 
@@ -57,5 +59,7 @@ export function normalizeExtensionNote(note: string | null | undefined): { ok: t
   if (!v) return { ok: true, value: null };
   if (v.length > MAX_EXTENSION_NOTE) return { ok: false, error: `Not en çok ${MAX_EXTENSION_NOTE} karakter olabilir.` };
   if (NOTE_CONTROL.test(v)) return { ok: false, error: 'Not görünmez denetim karakteri içeriyor.' };
+  // B-3: yön denetim karakteri (U+202A–202E, U+2066–2069) notun görünen sırasını değiştirir; veritabanı da reddeder
+  if (hasBidiControl(v)) return { ok: false, error: `Not ${BIDI_CONTROL_MESSAGE}` };
   return { ok: true, value: v };
 }

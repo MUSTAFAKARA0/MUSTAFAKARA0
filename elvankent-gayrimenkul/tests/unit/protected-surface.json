@@ -255,6 +255,11 @@
   "AuditFilters",
   "listAuditLogs"
  ],
+ "src/modules/billing/billing-profile-write.ts": [
+  "BillingProfileDbResult",
+  "BillingProfileWriter",
+  "writeBillingProfile"
+ ],
  "src/modules/billing/billing-profile.ts": [
   "BillingProfile",
   "BillingProfileInput",

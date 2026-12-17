@@ -44,7 +44,7 @@ select sira, kontrol, deger, durum from (
   union all
   select 6, 'PP olay uygulama gövdesi incelenen sürümle aynı (md5)',
          coalesce((select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from apply), 'yok'),
-         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from apply) = '8542f27a0a027f16f3a0a854c20cc8fb'
+         case when (select md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from apply) = '12150da0406bdfc43cae7cd1455cc10f'
               then 'TAMAM' else 'DUR: platform_apply_payment_event gövdesi beklenen değil — PP sürümünü doğrulayın' end
   union all
   select 7, 'PX uygulanmış mı — platform_extend_subscription(uuid, timestamptz, text)  [KAYDET]',

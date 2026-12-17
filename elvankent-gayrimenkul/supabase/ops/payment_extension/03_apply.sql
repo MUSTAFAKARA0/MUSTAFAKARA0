@@ -30,7 +30,7 @@ begin
   end if;
   if (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p
        where p.oid = to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)'))
-     is distinct from '8542f27a0a027f16f3a0a854c20cc8fb' then
+     is distinct from '12150da0406bdfc43cae7cd1455cc10f' then
     raise exception 'DUR: platform_apply_payment_event gövdesi incelenen PP sürümüyle aynı değil';
   end if;
 end
@@ -66,8 +66,11 @@ begin
     raise exception 'invalid_period_end' using errcode = '22023',
       hint = 'Dönem sonu şimdiden sonra ve en çok 400 gün ileride olmalıdır.';
   end if;
-  if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]') then
-    raise exception 'invalid_note' using errcode = '22023', hint = 'Not en çok 500 karakter olabilir.';
+  -- Denetim karakteri ve (B-3) yön denetim karakteri (U+202A–202E, U+2066–2069: görünen sırayı değiştirir) reddedilir
+  if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]'
+                             or v_note ~ '[\u202a-\u202e\u2066-\u2069]') then
+    raise exception 'invalid_note' using errcode = '22023',
+      hint = 'Not en çok 500 karakter olabilir; denetim ve yön denetim karakteri içeremez.';
   end if;
 
   -- Ödeme olaylarıyla aynı kurum kilidi (PP / L); apply aynı kilidi yeniden alır (aynı oturumda beklemez)

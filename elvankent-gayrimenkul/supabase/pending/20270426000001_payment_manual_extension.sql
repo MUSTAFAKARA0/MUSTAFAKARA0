@@ -17,6 +17,7 @@
 --     sonu kazanır. Deneme ve ödeme gecikmesi 'active' olur. Uygulama 'applied' dönmezse işlem bütünüyle geri alınır.
 --   * Denetim: audit_logs 'subscription.extended' — yalnız olay kimliği, eski/yeni dönem sonu, eski durum, notun varlığı.
 --     Not METNİ denetim kaydına yazılmaz; varsa yalnız süper yöneticinin gördüğü KARAYS notlarına (platform_org_notes) eklenir.
+--     Notta denetim karakteri ve yön denetim karakteri (U+202A–202E, U+2066–2069) reddedilir (B-3).
 --
 -- DEĞİŞMEYENLER: platform_apply_payment_event, platform_record_payment_event, platform_set_org_plan, ödeme olayı okuma kuralı,
 -- accept_online_payments, enforce_subscription_limits, enforce_feature_matrix, enforce_subscription_policy. Mevcut veri
@@ -57,8 +58,11 @@ begin
     raise exception 'invalid_period_end' using errcode = '22023',
       hint = 'Dönem sonu şimdiden sonra ve en çok 400 gün ileride olmalıdır.';
   end if;
-  if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]') then
-    raise exception 'invalid_note' using errcode = '22023', hint = 'Not en çok 500 karakter olabilir.';
+  -- Denetim karakteri ve (B-3) yön denetim karakteri (U+202A–202E, U+2066–2069: görünen sırayı değiştirir) reddedilir
+  if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]'
+                             or v_note ~ '[\u202a-\u202e\u2066-\u2069]') then
+    raise exception 'invalid_note' using errcode = '22023',
+      hint = 'Not en çok 500 karakter olabilir; denetim ve yön denetim karakteri içeremez.';
   end if;
 
   -- Ödeme olaylarıyla aynı kurum kilidi (PP / L); apply aynı kilidi yeniden alır (aynı oturumda beklemez)

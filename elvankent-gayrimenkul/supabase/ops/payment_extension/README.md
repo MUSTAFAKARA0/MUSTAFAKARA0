@@ -12,11 +12,11 @@ Havale / EFT ile alınan ödemenin konsoldaki karşılığıdır. **Gerçek tahs
 | Olay | Olay kimliğini sunucu üretir (`manual-ext-<uuid>`); `platform_apply_payment_event('manual', …, 'payment_succeeded', now(), …)` ile uygulanır (PP ile aynı tekillik, kurum kilidi ve durum kuralları) |
 | Tarih | Yalnız ileri: şimdiden ve mevcut dönem sonundan sonra, en çok 400 gün ileride. Süresi bitmiş / iptal edilmiş abonelik uzatılmaz (plan atamasıyla yenilenir) |
 | Etki | Deneme ve ödeme gecikmesi `active` olur; süresiz aktif abonelik dönem sonu kazanır; dönem sonunda iptal planı, uzatmadan önceyse kalkar (PP kuralı). Uygulama `applied` dönmezse işlem bütünüyle geri alınır |
-| Denetim | `audit_logs` `subscription.extended`: olay kimliği, eski / yeni dönem sonu, eski durum, notun **varlığı**. Not metni denetime yazılmaz; varsa yalnız süper yöneticinin gördüğü KARAYS notlarına eklenir |
+| Denetim | `audit_logs` `subscription.extended`: olay kimliği, eski / yeni dönem sonu, eski durum, notun **varlığı**. Not metni denetime yazılmaz; varsa yalnız süper yöneticinin gördüğü KARAYS notlarına eklenir. Not en çok 500 karakter; denetim karakteri ve yön denetim karakteri (U+202A–202E, U+2066–2069) reddedilir |
 
 | Konu | Durum |
 |---|---|
-| Bağımlılık | PP (payment_provider) canlıda olmalı ve olay uygulama gövdesi incelenen sürümle aynı olmalı (01 / 03 DUR verir) |
+| Bağımlılık | PP (payment_provider) canlıda olmalı ve olay uygulama gövdesi incelenen sürümle aynı olmalı (gövde özeti `12150da0406bdfc43cae7cd1455cc10f`: süper yönetici dalı aal2 ister; 01 / 03 DUR verir) |
 | Değişmeyen | `platform_apply_payment_event`, `platform_record_payment_event`, `platform_set_org_plan`, ödeme olayı okuma kuralı, `accept_online_payments`, `enforce_*` bayrakları |
 | Mevcut veri | Güncellenmez (yalnız fonksiyon eklenir) |
 | Kod sırası | Serbest: fonksiyon yokken konsol formu "henüz etkin değil" der, hiçbir şey yazılmaz |

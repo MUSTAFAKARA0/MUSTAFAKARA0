@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
+import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
 import { extensionEndFromDay, extensionError, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
@@ -37,9 +38,11 @@ export async function saveBillingProfile(raw: BillingProfileInput): Promise<Acti
       address_line: input.address_line,
       billing_email: input.billing_email,
     };
-    const { error } = existing.data
-      ? await ctx.supabase.from('org_billing_profiles').update(values).eq('organization_id', ctx.org.id)
-      : await ctx.supabase.from('org_billing_profiles').insert({ organization_id: ctx.org.id, ...values });
+    // İlk kayıtta eşzamanlı ekleme 23505 alırsa bir kez güncellemeyle yeniden denenir (B-4)
+    const { error } = await writeBillingProfile(Boolean(existing.data), {
+      insert: () => ctx.supabase.from('org_billing_profiles').insert({ organization_id: ctx.org.id, ...values }),
+      update: () => ctx.supabase.from('org_billing_profiles').update(values).eq('organization_id', ctx.org.id),
+    });
     assertNoDbError(error);
     revalidatePath('/admin/abonelik');
     return null;
@@ -64,7 +67,7 @@ const EXTEND_ERRORS: Record<string, string> = {
   invalid_period_end: 'Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.',
   not_forward: 'Yeni dönem sonu mevcut dönem sonundan sonra olmalıdır.',
   no_active_subscription: 'Etkin abonelik yok (süresi bitmiş ya da iptal edilmiş). Önce "Plan ve abonelik" ile plan atayın.',
-  invalid_note: 'Not en çok 500 karakter olabilir.',
+  invalid_note: 'Not en çok 500 karakter olabilir; görünmez denetim ya da yön denetim karakteri içeremez.',
   extension_not_applied: 'Uzatma uygulanmadı; hiçbir kayıt yazılmadı. Sayfayı yenileyip tekrar deneyin.',
 };
 

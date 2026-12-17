@@ -4,11 +4,14 @@
  * (require_platform_admin_mfa, accept_online_payments, enforce_*) DOKUNMAZ. Gerçek ödeme / sağlayıcı yoktur.
  *
  *   PX-01  yalnız aal2 süper yönetici: anon, ofis sahibi (billing.manage), danışman, service_role ve aal1 süper yönetici
- *          REDDEDİLİR; reddedilen çağrı hiçbir satır yazmaz
+ *          REDDEDİLİR (oturum açmış çağrılarda yalnız 42501); reddedilen çağrı hiçbir satır yazmaz. (B-2) PX'in KENDİ
+ *          session_aal() = 'aal2' koşulu ayrıca sınanır: MFA bayrağı (yalnız geri alınan işlem içinde) kapalıyken
+ *          is_super_admin() = true olan aal1 süper yönetici PX'in kendi ret ipucuyla reddedilir; aal2 karşı kontrolü uzatır
  *   PX-02  aal2 süper yönetici uzatır: olay kimliği sunucuda üretilir (manual-ext-…), olay PP üzerinden uygulanır, dönem sonu
  *          ilerler; denetimde not METNİ yok; not yalnız KARAYS notlarına eklenir
  *   PX-03  yalnız ileri tarih: mevcut dönem sonundan önce / eşit, geçmiş ve 400 günden ileri reddedilir; satır yazılmaz
  *   PX-04  etkin abonelik yoksa (iptal, süresi dolmuş, hiç yok) ve bilinmeyen kurumda reddedilir; geçersiz not reddedilir
+ *          ((B-3) yön denetim karakteri U+202A–202E, U+2066–2069 dahil)
  *   PX-05  süresiz aktif dönem sonu kazanır; deneme ve ödeme gecikmesi aktif olur; mevcut aboneliğin planı değişmez
  *   PX-06  kiracı yalıtımı: B sahibi A'nın elle uzatma olayını göremez; olay kimliği istemciden verilemez (imza yok)
  *
@@ -17,6 +20,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
@@ -73,6 +77,14 @@ const extend = (client, org, end, note) => client.rpc('platform_extend_subscript
 const events = async (org) => (await service.from('subscription_payment_events').select('*').eq('organization_id', org)).data ?? [];
 const subRow = async (id) => (await service.from('subscriptions').select('status, renewal_at, plan_id, cancelled_at').eq('id', id).single()).data;
 const ms = (v) => (v ? new Date(v).getTime() : null);
+const dbUrl = process.env.DB_URL;
+const localDb = Boolean(dbUrl) && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
+/** psql betiği (yerel; tek işlem). Dönen: { status, out } */
+const psql = (sql) => {
+  const r = spawnSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
+  return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
+};
+const PX_FORBIDDEN_HINT = 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
 
 before(async () => {
   if (skip) return;
@@ -103,13 +115,59 @@ describe('PX elle dönem uzatma', () => {
     const a = await makeOrg('yetki');
     const agent = await makeUser('agent');
     assert.ifError((await service.from('organization_members').insert({ organization_id: a.id, user_id: agent.id, role: 'agent', status: 'active' })).error);
-    for (const [who, client] of [['anon', anon], ['ofis sahibi', a.owner.client], ['danışman', agent.client], ['service_role', service], ['aal1 süper yönetici', adminAal1.client]]) {
+    // Oturum açmış çağrılar (ofis sahibi, danışman, aal1 süper yönetici) fonksiyona ULAŞIR ve PX'in kendi denetimiyle 42501
+    // alır: PGRST202 (imza bulunamadı) kabul edilmez, yoksa fonksiyon kaybolsa / imza değişse de test geçerdi.
+    for (const [who, client] of [['ofis sahibi', a.owner.client], ['danışman', agent.client], ['aal1 süper yönetici', adminAal1.client]]) {
       const r = await extend(client, a.id, at(60));
       assert.ok(r.error, `${who} reddedilmeli`);
-      assert.ok(['42501', 'PGRST202'].includes(r.error.code) || /forbidden|permission denied/.test(r.error.message), `${who}: ${r.error.code} ${r.error.message}`);
+      assert.equal(r.error.code, '42501', `${who}: ${r.error.code} ${r.error.message}`);
+      assert.equal(r.error.message, 'forbidden', `${who}: ${r.error.message}`);
+      assert.equal(r.error.hint, PX_FORBIDDEN_HINT, `${who}: ret PX'in kendi denetiminden gelmeli`);
+    }
+    // anon ve service_role yürütme yetkisi olmadan reddedilir (yetki iptali: permission denied, 42501)
+    for (const [who, client] of [['anon', anon], ['service_role', service]]) {
+      const r = await extend(client, a.id, at(60));
+      assert.ok(r.error, `${who} reddedilmeli`);
+      assert.equal(r.error.code, '42501', `${who}: ${r.error.code} ${r.error.message}`);
     }
     assert.equal((await events(a.id)).length, 0);
     assert.equal(ms((await subRow(a.subId)).renewal_at) > Date.now() + 29 * DAY && ms((await subRow(a.subId)).renewal_at) < Date.now() + 31 * DAY, true);
+  });
+
+  test('PX-01b (B-2) PX\'in kendi aal2 koşulu: MFA bayrağı kapalıyken aal1 süper yönetici PX içinde reddedilir', async (t) => {
+    if (skip) return t.skip(skip);
+    if (!localDb) return t.skip('DB_URL yerel değil / yok');
+    const a = await makeOrg('aalpx');
+    const before = await subRow(a.subId);
+    // Bayrak yalnız bu işlemin içinde kapatılır ve işlem GERİ ALINIR (başka oturumlar değişikliği görmez)
+    const sql = (aal) => `begin;
+      update public.platform_settings set require_platform_admin_mfa = false where id;
+      select set_config('request.jwt.claims', '${JSON.stringify({ sub: adminAal1.id, role: 'authenticated', aal })}', true);
+      set local role authenticated;
+      select 'SA=' || public.is_super_admin()::text;
+      do $t$ declare h text; begin
+        raise notice 'SONUC=%', public.platform_extend_subscription('${a.id}'::uuid, now() + interval '60 days', null);
+      exception when insufficient_privilege then
+        get stacked diagnostics h = pg_exception_hint;
+        raise notice 'RED=% % IPUCU=%', sqlstate, sqlerrm, h;
+      end $t$;
+      reset role;
+      select 'SATIR=' || count(*) from public.subscription_payment_events where organization_id = '${a.id}';
+      rollback;`;
+    const weak = psql(sql('aal1'));
+    assert.equal(weak.status, 0, weak.out);
+    assert.match(weak.out, /SA=true/, `ön koşul: MFA bayrağı kapalıyken aal1 süper yönetici is_super_admin() = true olmalı: ${weak.out}`);
+    // İpucu PX'in kendisine ait: ret içteki platform_apply_payment_event'ten (ipucusuz forbidden) değil PX'in kendi koşulundan
+    assert.match(weak.out, new RegExp(`RED=42501 forbidden IPUCU=${PX_FORBIDDEN_HINT.replace(/\./g, '\\.')}`), `aal1 süper yönetici PX içinde reddedilmedi: ${weak.out}`);
+    assert.match(weak.out, /SATIR=0/);
+    // Karşı kontrol: aynı kullanıcı aal2 oturumla uzatır; PX (definer) içteki apply'ı aal2 süper yönetici bağlamıyla çağırır
+    const strong = psql(sql('aal2'));
+    assert.equal(strong.status, 0, strong.out);
+    assert.match(strong.out, /SONUC=\{"result": "applied"/, strong.out);
+    assert.match(strong.out, /SATIR=1/);
+    assert.deepEqual(await subRow(a.subId), before);
+    assert.equal((await events(a.id)).length, 0);
+    assert.equal((await service.from('platform_settings').select('require_platform_admin_mfa').eq('id', true).single()).data.require_platform_admin_mfa, true);
   });
 
   test('PX-02 aal2 süper yönetici: sunucu olay kimliği, PP üzerinden uygulama, denetimde not metni yok', async (t) => {
@@ -177,6 +235,12 @@ describe('PX elle dönem uzatma', () => {
     const a = await makeOrg('not');
     assert.equal((await extend(admin.client, a.id, at(60), 'x'.repeat(501))).error?.message, 'invalid_note');
     assert.equal((await extend(admin.client, a.id, at(60), 'a\u0007b')).error?.message, 'invalid_note');
+    // (B-3) yön denetim karakterleri: görünen metin sırası değiştirilemez
+    for (const c of [0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) {
+      const r = await extend(admin.client, a.id, at(60), `Havale ${String.fromCodePoint(c)}tnokeD`);
+      assert.equal(r.error?.message, 'invalid_note', `U+${c.toString(16)}`);
+    }
+    assert.equal((await service.from('platform_org_notes').select('id').eq('organization_id', a.id)).data.length, 0);
     assert.equal((await events(a.id)).length, 0);
   });
 
