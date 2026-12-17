@@ -1,5 +1,5 @@
 -- =============================================================================
--- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine — 3/5 UYGULAMA: supabase/pending/20270412000001_subscription_term.sql (tek işlem)
+-- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine — 3/5 UYGULAMA: supabase/pending/20270524000001_subscription_term.sql (tek işlem)
 --
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı.
 -- Bir fonksiyon (imza: + p_renewal_at) ve bir okuma politikası değişir; abonelik ve ödeme verisi DEĞİŞMEZ.
@@ -32,7 +32,7 @@ begin
 end
 $koruma$;
 
--- ---- 20270412000001_subscription_term ----------------------------------------------
+-- ---- 20270524000001_subscription_term ----------------------------------------------
 drop function if exists public.platform_set_org_plan(uuid, text, public.subscription_status);
 
 create or replace function public.platform_set_org_plan(

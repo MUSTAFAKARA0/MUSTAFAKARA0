@@ -1,5 +1,5 @@
 -- =============================================================================
--- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine — 5/5 GERİ DÖNÜŞ (20270412000001_subscription_term.sql'i geri alır)
+-- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine — 5/5 GERİ DÖNÜŞ (20270524000001_subscription_term.sql'i geri alır)
 --
 -- platform_set_org_plan eski 3 parametreli tanımına (20260926000007_v2_security.sql) ve ödeme olayı okuma politikası
 -- settings.manage tanımına (20261207000001_subscription_entitlements.sql) BİREBİR döner. Hiçbir veri değişmez: ST ile

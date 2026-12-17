@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
-import { canCloseTasks, canReadTasks, canWriteTasks, getTaskEvents, type TaskEventView } from '@/modules/crm/tasks';
+import { canCloseTasks, canReadTasks, canWriteTasks, claimTaskAs, getTaskEvents, type TaskEventView } from '@/modules/crm/tasks';
 import { unreadCount } from '@/modules/crm/notifications';
 import { TASK_STATUSES, taskInputSchema, toDueIso, toRemindIso, type TaskInput } from '@/modules/crm/tasks-schema';
 import { assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
@@ -94,6 +94,20 @@ export async function setTaskStatus(
     },
     status === 'done' ? 'Görev tamamlandı.' : status === 'open' ? 'Görev yeniden açıldı.' : 'Görev iptal edildi.',
   );
+}
+
+/**
+ * T-13 · Sorumlusuz görevi üstlen: yalnız sorumlu alanı (kendisi) gönderilir; içerik alanları dokunulmaz. Kural veritabanında
+ * (crm_save_task: görünürlük + yazılabilir paket + açık görev; danışman yalnız sorumlusuz görevi KENDİNE alabilir).
+ */
+export async function claimTask(id: string, version: number): Promise<ActionResult<{ version: number }>> {
+  return runAction(async () => {
+    const ctx = await requirePermission('leads.update');
+    if (!canWriteTasks(ctx)) requireFeatureKey(ctx, 'crm.tasks');
+    const next = await claimTaskAs(ctx, id, version);
+    refresh([]);
+    return { version: next };
+  }, 'Görev üstlenildi.');
 }
 
 export async function getTaskHistory(id: string): Promise<TaskEventView[]> {

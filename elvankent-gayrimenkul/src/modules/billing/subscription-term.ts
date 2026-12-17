@@ -1,5 +1,5 @@
 /**
- * Abonelik dönemi (ST, supabase/pending/20270412000001_subscription_term.sql): konsoldan elle "Aktif" atamada dönem sonu.
+ * Abonelik dönemi (ST, supabase/pending/20270524000001_subscription_term.sql): konsoldan elle "Aktif" atamada dönem sonu.
  *
  * Dönem sonu (renewal_at) olmayan aktif abonelik veritabanında süresiz tam hak sayılır (org_entitlement_core:
  * active_open_ended). Elle atamada bu durum açılmaz: konsol dönem sonunu zorunlu ister, veritabanı verilmezse 1 ay yazar.

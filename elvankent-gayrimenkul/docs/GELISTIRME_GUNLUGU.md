@@ -1,5 +1,7 @@
 # KARAYS — Geliştirme günlüğü
 
+> **Tarihsel belge (16.12.2026 itibarıyla güncel değildir).** Bu günlük en son 24.11.2026 tarihinde güncellenmiştir ve artık yazılmamaktadır. Güncel durum için [durum/](./durum/) klasörüne bakın. Depo görünürlüğü bu günlükte geçen tarihten sonra birkaç kez değişti (16.12.2026'da özel, 17.12.2026'da herkese açık; GitHub API ile doğrulandı). Güncel görünürlük için GitHub'a bakın.
+
 Projenin **tek ve sürekli** geliştirme günlüğü. Her çalışma oturumu "Girişler"in en üstüne bir giriş ekler ve "Güncel durum"u yeniler. Faz ve yayın belgeleri (`PHASE*`, `KARAY-FAZ*`, `K17_KARAYS_RELEASE.md`) yazıldıkları günün raporudur; bir maddenin bugünkü durumu burada izlenir.
 
 > Depo herkese açıktır. Buraya proje veya dağıtım kimliği, ortam değişkeni değeri ya da varlığı, alan adı ayarı, kayıt sayısı veya sır yazılmaz.

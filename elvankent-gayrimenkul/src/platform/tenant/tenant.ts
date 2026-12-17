@@ -6,7 +6,17 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured, publicEnv } from '@/lib/env';
 import { serverEnv } from '@/lib/server-env';
 import { createPublicClient, createServiceClient } from '@/lib/supabase/server';
-import { DEFAULT_TENANT_KEY, hostSurface, isDevOrPreviewHost, isValidTenantKey, karayHostConfigFromEnv, karayHostsFromEnv, normalizeHost, tenantBaseUrls, tenantKeyForHost } from '@/platform/tenant/host';
+import {
+  canonicalSiteUrlProblem,
+  DEFAULT_TENANT_KEY,
+  emailLinkHostDecision,
+  isProductionDeployment,
+  isValidTenantKey,
+  karayHostConfigFromEnv,
+  karayHostsFromEnv,
+  tenantBaseUrls,
+  tenantKeyForHost,
+} from '@/platform/tenant/host';
 import { tenantHostConfig } from '@/platform/tenant/config';
 import { parseFeatureOverrides, type FeatureOverrides, type SiteStatus } from '@/platform/tenant/site-state';
 
@@ -209,23 +219,24 @@ export async function getTenantFromRequest(): Promise<Tenant | null> {
 
 /**
  * E-posta bağlantıları (şifre sıfırlama) için GÜVENİLİR kök adres. İstemcinin değiştirebileceği
- * X-Forwarded-Host'a bakılmaz; Host başlığı da ancak şu durumlarda kullanılır:
+ * X-Forwarded-Host'a bakılmaz; Host başlığı da ancak şu durumlarda kullanılır (karar: emailLinkHostDecision):
  *  - ortamda tanımlı adresler (KARAY_HOSTS, NEXT_PUBLIC_SITE_URL, PLATFORM_ROOT_DOMAIN ve www),
- *  - geliştirme / önizleme adresleri (localhost, IP, *.vercel.app),
+ *  - geliştirme / önizleme adresleri (localhost, IP, *.vercel.app) — S-9: YALNIZ üretim dışında,
  *  - veritabanında AKTİF alan adı veya platform alt alan adı olarak çözülen gerçek bir kiracı.
  * Aksi halde NEXT_PUBLIC_SITE_URL döner. Böylece sahte Host ile "şifre sıfırlama zehirlemesi"
- * (bağlantının saldırganın alan adına üretilmesi) yapılamaz.
+ * (bağlantının saldırganın alan adına üretilmesi) yapılamaz. Üretimde kanonik adresin kendisi geliştirme / önizleme
+ * adresiyse ya da https değilse yapılandırma hatası loglanır.
  */
 export async function trustedRequestOrigin(): Promise<string> {
   const fallback = publicEnv.siteUrl.replace(/\/+$/, '');
-  const raw = ((await headers()).get('host') ?? '').trim().toLowerCase();
-  const host = normalizeHost(raw);
-  if (!host || !/^[a-z0-9.:[\]-]+$/.test(raw)) return fallback;
-  if (isDevOrPreviewHost(host)) {
-    const local = host === 'localhost' || host.endsWith('.localhost') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[');
-    return `${local ? 'http' : 'https'}://${raw}`;
-  }
-  if (hostSurface(host, karayHostConfigFromEnv(process.env)) !== 'tenant' || tenantHostConfig().defaultHosts.includes(host)) return `https://${host}`;
+  const production = isProductionDeployment(process.env);
+  const problem = canonicalSiteUrlProblem(fallback, production);
+  if (problem) console.error('[auth] NEXT_PUBLIC_SITE_URL is not a valid production link origin', { problem });
+  const raw = (await headers()).get('host');
+  const decision = emailLinkHostDecision(raw, { production, karay: karayHostConfigFromEnv(process.env), defaultHosts: tenantHostConfig().defaultHosts });
+  if (decision.kind === 'origin') return decision.origin;
+  if (decision.kind === 'fallback') return fallback;
+  const host = decision.host;
   const tenant = await getTenant(tenantKeyForHost(host, tenantHostConfig())).catch(() => null);
   return tenant ? `https://${host}` : fallback;
 }

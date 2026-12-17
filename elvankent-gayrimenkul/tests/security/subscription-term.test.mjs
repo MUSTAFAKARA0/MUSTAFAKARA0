@@ -1,6 +1,6 @@
 /**
  * Abonelik dönemi: elle plan atamada süresiz tam hak açılmaz; ödeme olayları yalnız faturalama yetkilisine görünür
- * (supabase/pending/20270412000001_subscription_term.sql, ST).
+ * (supabase/pending/20270524000001_subscription_term.sql, ST).
  * Gerçek (yerel) Supabase'e karşı; kendi geçici kurumlarını (sttest-*) ve kullanıcılarını oluşturur, sonunda SİLER.
  * enforce_subscription_policy / enforce_subscription_limits / enforce_feature_matrix bayraklarına DOKUNMAZ.
  *

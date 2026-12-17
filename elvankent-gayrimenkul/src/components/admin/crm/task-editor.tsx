@@ -11,6 +11,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveTask } from '@/app/actions/admin-tasks';
 import type { TaskTarget } from '@/modules/crm/notifications';
 import { newRequestId } from '@/modules/crm/criteria-schema';
+import { assigneeField, assigneeToSend, type TaskActor, type TaskSubject } from '@/modules/crm/task-actions';
 import {
   REMINDER_OPTIONS,
   TASK_FIELD_LABELS,
@@ -46,8 +47,9 @@ export function TaskEditor({
   version,
   initial,
   preset,
+  task,
   members,
-  assignOthers,
+  actor,
   currentUserId,
   onSaved,
 }: {
@@ -57,8 +59,11 @@ export function TaskEditor({
   version: number | null;
   initial?: TaskInput;
   preset?: TaskLinkPreset;
+  /** Düzenlenen görevin sorumlu / oluşturan / durum bilgisi (yeni görevde yok) */
+  task?: (TaskSubject & { assigneeName?: string | null }) | null;
   members: { id: string; name: string }[];
-  assignOthers: boolean;
+  /** Sorumlu alanı görev ve çağırana göre (task-actions.ts: veritabanı kuralının aynası) */
+  actor: TaskActor;
   currentUserId: string;
   onSaved?: () => void;
 }) {
@@ -75,6 +80,11 @@ export function TaskEditor({
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const busy = saving || refreshing;
+  // T-14: "Görev size atanır" yalnız gerçekten öyleyse (danışmanın yeni görevi); başkasının görevinde onun adı yazar
+  const subject: (TaskSubject & { assigneeName?: string | null }) | null = taskId
+    ? (task ?? { assignedTo: initial?.assignedTo ?? null, createdBy: null, status: 'open' })
+    : null;
+  const assignee = assigneeField(actor, subject);
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) =>
     setValue((p) => {
       const next = { ...p, [k]: v };
@@ -99,8 +109,9 @@ export function TaskEditor({
       leadId: links.leadId ?? null,
       propertyId: links.propertyId ?? null,
       appointmentId: links.appointmentId ?? null,
-      // Yetkisiz kullanıcı sorumlu alanını görmez: veritabanı kendisine atar
-      ...(assignOthers ? {} : { assignedTo: undefined }),
+      // Sorumlu yalnız veritabanının kabul edeceği değişiklikse gönderilir (yönetici seçimi ya da sorumlusuz görevi üstlenme);
+      // aksi halde alan gönderilmez: sorumlu değişmez, yeni görevde veritabanı oluşturana atar
+      assignedTo: assigneeToSend(assignee, subject, value.assignedTo, currentUserId),
     };
     const parsed = taskInputSchema.safeParse(input);
     if (!parsed.success) {
@@ -264,7 +275,7 @@ export function TaskEditor({
                 ))}
               </Select>
             </Field>
-            {assignOthers ? (
+            {assignee.kind === 'select' ? (
               <Field label="Sorumlu" htmlFor={`${uid}-assignee`} error={errors.assignedTo}>
                 <Select id={`${uid}-assignee`} value={value.assignedTo ?? ''} onChange={(e) => set('assignedTo', e.target.value || null)}>
                   <option value="">Atanmamış (ortak)</option>
@@ -275,12 +286,24 @@ export function TaskEditor({
                   ))}
                 </Select>
               </Field>
+            ) : assignee.kind === 'claim' ? (
+              <Field label="Sorumlu" htmlFor={`${uid}-assignee`} error={errors.assignedTo} hint="Ortak görevi kendinize alabilirsiniz.">
+                <Select
+                  id={`${uid}-assignee`}
+                  value={value.assignedTo === currentUserId ? currentUserId : ''}
+                  onChange={(e) => set('assignedTo', e.target.value || null)}
+                >
+                  <option value="">Atanmamış (ortak)</option>
+                  <option value={currentUserId}>Ben (üstlen)</option>
+                </Select>
+              </Field>
             ) : (
               <div>
                 <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">Sorumlu</p>
                 <p className="flex min-h-11 items-center rounded-xl border border-dashed border-border px-3 text-[13.5px] text-muted-foreground">
-                  Görev size atanır
+                  {assignee.text}
                 </p>
+                {assignee.hint && <p className="mt-1 text-[12.5px] text-muted-foreground">{assignee.hint}</p>}
               </div>
             )}
           </div>

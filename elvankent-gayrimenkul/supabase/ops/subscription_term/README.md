@@ -1,6 +1,6 @@
 # Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine (ST)
 
-`supabase/pending/20270412000001_subscription_term.sql` — abonelik bulguları 3 ve 4 (17.12.2026, ana dalda doğrulandı).
+`supabase/pending/20270524000001_subscription_term.sql` — abonelik bulguları 3 ve 4 (17.12.2026, ana dalda doğrulandı).
 
 Yalnızca **sahip**, **yazılı onaydan sonra** çalıştırır (Supabase SQL Editor). CI `scripts/rehearse-runbooks.sh` ile prova eder;
 davranış `tests/security/subscription-term.test.mjs` (ST-01…07), `tests/unit/subscription-term.test.mjs`.

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine (supabase/pending/20270412000001_subscription_term.sql, ST) — 2/5 DURUM KAYDI
+-- Abonelik dönemi: elle plan atamada süresiz tam hak yok; ödeme olayları yalnız faturalama yetkilisine (supabase/pending/20270524000001_subscription_term.sql, ST) — 2/5 DURUM KAYDI
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- =============================================================================

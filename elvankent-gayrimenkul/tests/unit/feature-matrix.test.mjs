@@ -22,8 +22,10 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const pending = read('supabase/pending/20261208000001_feature_matrix.sql');
 // P2-C2 (CD) yeni anahtarı kendi bekleyen migration'ında ekler (notify.morning_digest; Profesyonel + Kurumsal)
 const cd = read('supabase/pending/20270105000001_calendar_digest.sql');
+// P5-1 (DR) Talep Radar anahtarını kendi bekleyen migration'ında ekler (analytics.demand; Profesyonel + Kurumsal)
+const dr = read('supabase/pending/20270510000001_demand_radar.sql');
 const blockIn = (src, from) => src.slice(src.indexOf(from), src.indexOf(';', src.indexOf(from)));
-const block = (from) => blockIn(pending, from) + blockIn(cd, from);
+const block = (from) => blockIn(pending, from) + blockIn(cd, from) + blockIn(dr, from);
 const LEGACY = { crm: false, analytics: false, pdf: false, customDomain: false };
 
 describe('FU merkezi özellik matrisi', () => {
@@ -35,7 +37,7 @@ describe('FU merkezi özellik matrisi', () => {
       const sql = rows.filter(([p]) => p === plan).map(([, k]) => k).sort();
       assert.deepEqual(sql, [...PLAN_FEATURE_MATRIX[plan]].sort(), plan);
     }
-    assert.equal(rows.length, 48);
+    assert.equal(rows.length, 50);
     // Sahip kararı: özel alan adı bütün ücretli paketlerde; danışman performansı yalnız Kurumsal; seçki Başlangıç'ta yok
     for (const plan of PLAN_IDS) assert.ok(PLAN_FEATURE_MATRIX[plan].includes('domain.custom'), plan);
     assert.ok(!PLAN_FEATURE_MATRIX.profesyonel.includes('analytics.agent_performance'));

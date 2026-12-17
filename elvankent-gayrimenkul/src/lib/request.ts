@@ -2,6 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { serverEnv } from '@/lib/server-env';
+import { clientIp } from '@/lib/client-ip';
 
 /**
  * İstemci IP adresinin tuzlanmış özeti. Ham IP veritabanında saklanmaz
@@ -10,7 +11,8 @@ import { serverEnv } from '@/lib/server-env';
  */
 export async function getRequestFingerprint(): Promise<{ ipHash: string; userAgent: string; sessionHash: string }> {
   const h = await headers();
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown';
+  // IP okuma önceliği tek yerde: src/lib/client-ip.ts
+  const ip = clientIp(h);
   const userAgent = (h.get('user-agent') ?? '').slice(0, 400);
   const salt = serverEnv.ipHashSalt || 'eg-default-salt';
   const day = new Date().toISOString().slice(0, 10);
