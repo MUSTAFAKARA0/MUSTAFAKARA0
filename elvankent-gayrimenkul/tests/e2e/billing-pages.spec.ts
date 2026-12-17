@@ -123,7 +123,7 @@ test('ABO-2: fatura bilgisi: geçersiz VKN hatası; TCKN kaydedilir ve yalnız m
   await expect(page.getByText(/Kayıtlı: 10•••••••46/)).toBeVisible();
   expect(await page.content()).not.toContain('10000000146');
   // Boş bırakılan TCKN korunur
-  await page.getByTestId('billing-profile-form').getByLabel('İl').fill('Ankara');
+  await page.getByTestId('billing-profile-form').locator('#bp-city').fill('Ankara');
   await page.getByTestId('billing-profile-form').getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByText('Fatura bilgisi kaydedildi.').first()).toBeVisible();
   const row = await service!.from('org_billing_profiles').select('tax_kind, tax_number, city').eq('organization_id', S.orgId!).single();
@@ -156,6 +156,8 @@ test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste,
   await page.goto(`/platform/organizasyonlar/${S.orgId}`);
   const panel = page.locator('#odemeler');
   await expect(panel).toContainText('Mevcut dönem sonu');
+  await expect(panel).not.toContainText('iki adımlı doğrulanmış (aal2) oturum gerekir');
+  await expect(panel).not.toContainText('Etkin abonelik yok');
   const form = panel.getByTestId('extension-form');
   await form.getByRole('button', { name: '+1 ay' }).click();
   await form.getByLabel(/Not/).fill(`Havale ${RUN}`);

@@ -141,7 +141,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             {org.subscription_status === 'trialing' && <TrialEndForm orgId={org.id} endsAt={org.trial_ends_at} />}
           </Panel>
 
-          <OrgPaymentsPanel session={session} orgId={org.id} />
+          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} />
 
           <Panel title="Alan adları" description="TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.">
             <PlatformDomainsPanel session={session} orgId={org.id} fallbackUrl={tenant?.siteAddress ?? null} />

@@ -151,8 +151,9 @@ describe('PX elle dönem uzatma', () => {
 
   test('PX-03 yalnız ileri tarih, en çok 400 gün; reddedilen çağrı satır yazmaz', async (t) => {
     if (skip) return t.skip(skip);
-    const a = await makeOrg('ileri', { status: 'active', renewal_at: at(30) });
-    for (const [end, code] of [[at(20), 'not_forward'], [at(30), 'not_forward'], [at(-1), 'invalid_period_end'], [at(401), 'invalid_period_end']]) {
+    const renewal = at(30);
+    const a = await makeOrg('ileri', { status: 'active', renewal_at: renewal });
+    for (const [end, code] of [[at(20), 'not_forward'], [renewal, 'not_forward'], [at(-1), 'invalid_period_end'], [at(401), 'invalid_period_end']]) {
       const r = await extend(admin.client, a.id, end);
       assert.equal(r.error?.message, code, end);
     }
