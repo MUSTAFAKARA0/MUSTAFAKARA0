@@ -62,3 +62,7 @@ export async function getDemandTrend(
 /** Sekme görünürlüğü (P5-2): paket + izinler. Veritabanı ayrıca leads.read + analytics.read + askı denetler. */
 export const canSeeDemandRadar = (ctx: Pick<OrgContext, 'can' | 'hasFeature'>) =>
   ctx.hasFeature('analytics.demand') && ctx.can('leads.read') && ctx.can('analytics.read');
+
+/** CSV (P5-2): Radar görünürlüğü + gelişmiş dışa aktarma paketi + data.export izni (sahip / yönetici) */
+export const canExportDemandRadar = (ctx: Pick<OrgContext, 'can' | 'hasFeature'>) =>
+  canSeeDemandRadar(ctx) && ctx.hasFeature('export.advanced') && ctx.can('data.export');
