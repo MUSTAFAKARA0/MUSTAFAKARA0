@@ -355,9 +355,9 @@ test('KARAY-04: KARAY talebi ile kiracı talebi birbirine karışmaz', async ({ 
   await ctx.close();
 });
 
-const THEME_NAMES = ['Klasik', 'Marble', 'Atlas', 'Prestij', 'Kent', 'Yalın', 'Rezidans', 'Doğa', 'Dergi', 'Grafit', 'Deniz', 'Plaza', 'Tarla', 'Miras', 'Gece'];
+const THEME_NAMES = ['Klasik', 'Marble', 'Atlas', 'Prestij', 'Kent', 'Yalın', 'Rezidans', 'Doğa', 'Dergi', 'Grafit', 'Deniz', 'Plaza', 'Tarla', 'Miras', 'Gece', 'Kurumsal', 'Seçkin', 'Çağdaş'];
 
-test('KARAY-05: 15 tema listelenir (Site Kontrol Merkezi ve KARAY sayfası)', async ({ page }) => {
+test('KARAY-05: 18 tema listelenir (15 + 3 APEX) (Site Kontrol Merkezi ve KARAY sayfası)', async ({ page }) => {
   await loginPlatform(page);
   await page.goto(tabB('tema'));
   const select = page.getByRole('button', { name: /temasını seç$/ });
