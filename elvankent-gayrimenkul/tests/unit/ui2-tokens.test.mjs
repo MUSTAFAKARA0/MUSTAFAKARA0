@@ -10,7 +10,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const karay = strip(read('src/app/karay/karay.css'));
 const globals = strip(read('src/app/globals.css'));
-const tokenBlock = karay.slice(karay.indexOf('.karay-site {'), karay.indexOf('color-scheme: light;'));
+const tokenBlock = karay.slice(karay.indexOf('.karay-site {'), karay.indexOf('color-scheme: dark;'));
 const defined = new Set([...tokenBlock.matchAll(/(--ky-[\w-]+):/g)].map((m) => m[1]));
 
 describe('karay.css jetonları', () => {

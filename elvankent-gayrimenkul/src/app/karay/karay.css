@@ -38,40 +38,67 @@
   --ky-raw-red-700: #b3261e;
   --ky-raw-red-100: #fde8e6;
 
-  /* anlamsal (açık; karay hiç koyu olmaz) */
-  --ky-bg: var(--ky-raw-white);
-  --ky-bg-2: var(--ky-raw-sky-50);
-  --ky-bg-3: var(--ky-raw-sky-100);
-  --ky-surf: var(--ky-raw-white);
-  --ky-surf-2: var(--ky-raw-sky-25);
-  --ky-ink: var(--ky-raw-ink);
-  --ky-ink-2: var(--ky-raw-ink-2);
-  --ky-ink-3: var(--ky-raw-ink-3);
-  --ky-line: var(--ky-raw-line);
-  --ky-line-2: var(--ky-raw-sky-200);
-  --ky-brand: var(--ky-raw-blue);
-  --ky-brand-hover: var(--ky-raw-blue-d);
-  --ky-brand-2: var(--ky-raw-cyan);
-  --ky-brand-ink: var(--ky-raw-navy);
-  --ky-brand-soft: var(--ky-raw-sky-100);
-  --ky-on-brand: var(--ky-raw-white);
-  --ky-draw: var(--ky-raw-draw);
-  --ky-live: var(--ky-raw-mint-700);
-  --ky-live-soft: var(--ky-raw-mint-100);
+  /* Gece (17.12.2026, koyu premium; sahibin kararı): gece laciverti zemin, beyaz metin, açık logo mavisi vurgu.
+     Logo mavisi (#004cfa) ham palette kalır; koyu zeminde okunurluk için vurgu metni ve düğmeler açık tonu kullanır. */
+  --ky-raw-night-900: #070b17;
+  --ky-raw-night-850: #0a1020;
+  --ky-raw-night-800: #0d1527;
+  --ky-raw-night-750: #111a2e;
+  --ky-raw-night-700: #131d33;
+  --ky-raw-night-line: #1f2b44;
+  --ky-raw-night-line-2: #18233a;
+  --ky-raw-snow: #f2f5fb;
+  --ky-raw-mist: #b4c0d6;
+  --ky-raw-fog: #8e9bb6;
+  --ky-raw-blue-l: #5b8cff;
+  --ky-raw-blue-ll: #7aa3ff;
+  --ky-raw-blue-ink-l: #a9c3ff;
+  --ky-raw-blue-night: #12224a;
+  --ky-raw-cyan-l: #45b3ff;
+  --ky-raw-mint-l: #4fd6a2;
+  --ky-raw-mint-night: #0c2a21;
+  --ky-raw-sun-l: #ffcd6e;
+  --ky-raw-sun-night: #2b1f07;
+  --ky-raw-red-l: #ff8f86;
+  --ky-raw-red-night: #34110f;
+  --ky-raw-black: #02040a;
+
+  /* anlamsal (tek tema: koyu) */
+  --ky-bg: var(--ky-raw-night-900);
+  --ky-bg-2: var(--ky-raw-night-850);
+  --ky-bg-3: var(--ky-raw-night-750);
+  --ky-surf: var(--ky-raw-night-800);
+  --ky-surf-2: var(--ky-raw-night-700);
+  --ky-ink: var(--ky-raw-snow);
+  --ky-ink-2: var(--ky-raw-mist);
+  --ky-ink-3: var(--ky-raw-fog);
+  --ky-line: var(--ky-raw-night-line);
+  --ky-line-2: var(--ky-raw-night-line-2);
+  --ky-brand: var(--ky-raw-blue-l);
+  --ky-brand-hover: var(--ky-raw-blue-ll);
+  --ky-brand-2: var(--ky-raw-cyan-l);
+  --ky-brand-ink: var(--ky-raw-blue-ink-l);
+  --ky-brand-soft: var(--ky-raw-blue-night);
+  --ky-brand-deep: var(--ky-raw-blue);
+  --ky-on-brand: var(--ky-raw-night-900);
+  --ky-draw: var(--ky-raw-blue-l);
+  --ky-live: var(--ky-raw-mint-l);
+  --ky-live-soft: var(--ky-raw-mint-night);
   --ky-live-dot: var(--ky-raw-mint-300);
   --ky-sun: var(--ky-raw-sun-500);
-  --ky-sun-soft: var(--ky-raw-sun-100);
-  --ky-sun-ink: var(--ky-raw-sun-800);
-  --ky-danger: var(--ky-raw-red-700);
-  --ky-danger-soft: var(--ky-raw-red-100);
-  --ky-focus: var(--ky-raw-blue);
-  --ky-sky-top: var(--ky-raw-sky-100);
-  --ky-shadow-1: 0 1px 2px color-mix(in srgb, var(--ky-raw-ink) 7%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--ky-raw-ink) 16%, transparent);
-  --ky-shadow-2: 0 2px 4px color-mix(in srgb, var(--ky-raw-ink) 6%, transparent), 0 28px 60px -24px color-mix(in srgb, var(--ky-raw-navy) 30%, transparent);
-  --ky-glass: color-mix(in srgb, var(--ky-raw-white) 82%, transparent);
+  --ky-sun-soft: var(--ky-raw-sun-night);
+  --ky-sun-ink: var(--ky-raw-sun-l);
+  --ky-danger: var(--ky-raw-red-l);
+  --ky-danger-soft: var(--ky-raw-red-night);
+  --ky-focus: var(--ky-raw-blue-ll);
+  --ky-sky-top: var(--ky-raw-night-850);
+  --ky-shadow-1: 0 1px 2px color-mix(in srgb, var(--ky-raw-black) 50%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--ky-raw-black) 70%, transparent);
+  --ky-shadow-2: 0 2px 4px color-mix(in srgb, var(--ky-raw-black) 50%, transparent), 0 28px 60px -24px color-mix(in srgb, var(--ky-raw-black) 80%, transparent);
+  --ky-glass: color-mix(in srgb, var(--ky-raw-night-900) 78%, transparent);
   /* Vitrin 2: düz renk alanları; tek gölge dili (yalnızca ürün pencereleri yükselir) */
-  --ky-shadow-card: 0 1px 2px color-mix(in srgb, var(--ky-raw-ink) 5%, transparent);
-  --ky-shadow-win: 0 1px 2px color-mix(in srgb, var(--ky-raw-ink) 6%, transparent), 0 24px 48px -28px color-mix(in srgb, var(--ky-raw-navy) 34%, transparent);
+  --ky-shadow-card: 0 1px 2px color-mix(in srgb, var(--ky-raw-black) 40%, transparent);
+  --ky-shadow-win: 0 0 0 1px color-mix(in srgb, var(--ky-raw-snow) 8%, transparent), 0 30px 80px -30px color-mix(in srgb, var(--ky-raw-black) 90%, transparent), 0 0 120px -40px color-mix(in srgb, var(--ky-raw-blue) 55%, transparent);
+  --ky-glow: color-mix(in srgb, var(--ky-raw-blue) 42%, transparent);
   --ky-r-win: 0.875rem;
   --ky-r-card: 0.875rem;
   --ky-r-lg: 1.25rem;
@@ -80,8 +107,8 @@
   --ky-font-display: var(--font-jakarta), 'Plus Jakarta Sans Fallback', system-ui, sans-serif;
   --ky-font-body: var(--font-dmsans), 'DM Sans Fallback', system-ui, sans-serif;
   --ky-font-mono: var(--font-geistmono), ui-monospace, monospace;
-  --ky-fs-hero: clamp(2.35rem, 1.4rem + 3.3vw, 4.1rem);
-  --ky-fs-h2: clamp(1.95rem, 1.2rem + 2.9vw, 3.6rem);
+  --ky-fs-hero: clamp(2.6rem, 1.2rem + 5.2vw, 6.2rem);
+  --ky-fs-h2: clamp(2.1rem, 1.1rem + 3.6vw, 4.4rem);
   --ky-fs-h3: clamp(1.15rem, 1.02rem + 0.6vw, 1.5rem);
   --ky-fs-lead: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
   --ky-fs-small: 0.875rem;
@@ -108,7 +135,7 @@
   --ky-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ky-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 @property --ky-c {
@@ -1131,4 +1158,113 @@ html[data-motion='off'] { scroll-behavior: auto !important; }
   .ky-btn--pri:hover,
   .ky-btn--sec:hover { transform: none; box-shadow: none; }
   .ky-btn:active { transform: scale(0.97); }
+}
+
+/* ---------------------------------------------------------------- 21. Gece (17.12.2026, koyu premium; sahibin kararı)
+   Tek tema koyu: gece laciverti zemin, beyaz başlıklar, logo mavisinin açık tonu vurgu. Hero ortalanır ve büyür (ürün penceresi
+   altta, arkasında mavi ışık), bölüm başlıkları ortalı ve iri, kartlar ince açık çizgili koyu yüzeyler. Birincil düğme beyaz (koyu
+   zeminde en güçlü kontrast), ikincil düğme çizgili. Ürün ekran görüntüleri açık kalır ve koyu zeminde öne çıkar. */
+
+/* zemin ve metin */
+.karay-site { background: var(--ky-bg); }
+.ky-hd { border-bottom-color: color-mix(in srgb, var(--ky-ink) 8%, transparent); }
+.ky-nav a { color: var(--ky-ink-2); }
+.ky-nav a:hover { color: var(--ky-ink); }
+
+/* düğmeler: beyaz birincil, çizgili ikincil */
+.ky-btn--pri { background: var(--ky-ink); color: var(--ky-bg); }
+.ky-btn--pri:hover { background: var(--ky-brand-ink); }
+.ky-btn--sec { border-color: color-mix(in srgb, var(--ky-ink) 22%, transparent); background: transparent; color: var(--ky-ink); }
+.ky-btn--sec:hover { border-color: var(--ky-ink); color: var(--ky-ink); }
+
+/* etiket: ince çerçeveli hap */
+.ky-eyebrow { padding: 0.4rem 0.9rem; border: 1px solid color-mix(in srgb, var(--ky-brand) 45%, transparent); border-radius: var(--ky-r-pill); background: var(--ky-brand-soft); font-size: 0.85rem; color: var(--ky-brand-ink); }
+
+/* hero: ortalı metin, iri başlık, altta geniş ürün sahnesi ve arkasında mavi ışık */
+.ky-hero { background: var(--ky-bg); }
+.ky-hero::before { opacity: 0.35; }
+.ky-hero::after { content: ''; position: absolute; left: 50%; top: 38%; width: min(1100px, 120vw); aspect-ratio: 1.6; transform: translateX(-50%); background: radial-gradient(closest-side, var(--ky-glow), transparent); pointer-events: none; }
+.ky-hero__grid { z-index: 1; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(2.5rem, 1.5rem + 3vw, 4.5rem); text-align: center; }
+.ky-hero__copy { display: flex; flex-direction: column; align-items: center; max-width: 62rem; }
+.ky-hero h1 { margin: 1.4rem 0 1.4rem; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; }
+.ky-hero h1 em { display: block; color: var(--ky-brand); background: none; }
+.ky-hero .ky-lead { max-width: 40rem; margin-inline: auto; color: var(--ky-ink-2); }
+.ky-hero .ky-cta { justify-content: center; }
+.ky-stage { justify-self: center; width: 100%; max-width: 1040px; margin-right: 0; text-align: left; }
+.ky-win--back { display: none; }
+.ky-win { border-color: color-mix(in srgb, var(--ky-ink) 12%, transparent); }
+@media (min-width: 1080px) {
+  .ky-hero__grid { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
+  .ky-stage { justify-self: center; margin-right: 0; }
+  .ky-phone { right: -2.4rem; bottom: 5rem; }
+  .ky-stage__karo { left: -3rem; }
+}
+
+/* rakam şeridi: büyük beyaz sayılar, mavi işaret */
+.ky-facts { border-block-color: var(--ky-line); background: var(--ky-bg-2); }
+.ky-fact-num { color: var(--ky-ink); }
+
+/* bölümler: koyu zeminde ortalı iri başlık; dönüşümlü zemin ince çizgiyle ayrılır */
+.ky-sec--sky { border-block-color: var(--ky-line); background: var(--ky-bg-2); }
+.ky-sh { justify-items: center; text-align: center; }
+.ky-sh .ky-sec__lead { margin-inline: auto; }
+@media (min-width: 960px) { .ky-sh { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
+.ky-sh h2,
+.ky-ledger h2,
+.ky-faq h2,
+.ky-formsec h2,
+.ky-panelsec h2 { font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
+.ky-sh h2 em,
+.ky-ledger h2 em,
+.ky-faq h2 em,
+.ky-formsec h2 em,
+.ky-panelsec h2 em { color: var(--ky-brand); }
+
+/* kartlar: koyu yüzey, ince açık çizgi; üzerine gelince mavi çizgi ve hafif ışık */
+.ky-pc > .ky-pc__in,
+.ky-pc--chamf-bl > .ky-pc__in,
+.ky-steps li,
+.ky-lotb { border-color: color-mix(in srgb, var(--ky-ink) 10%, transparent); background: var(--ky-surf); }
+.ky-icbox { background: var(--ky-brand-soft); }
+.ky-t-web .ky-pc__in { background: var(--ky-surf-2); }
+.ky-t-yayin .ky-pc__in { border-color: var(--ky-brand-deep); background: var(--ky-brand-deep); color: var(--ky-raw-white); }
+.ky-t-yayin .ky-pc__in :is(h3, p, .ky-lot) { color: var(--ky-raw-white); }
+.ky-t-yayin .ky-icbox { background: var(--ky-raw-white); }
+.ky-t-yayin .ky-icbox .ky-ic { stroke: var(--ky-brand-deep); }
+@media (prefers-reduced-motion: no-preference) {
+  .ky-bento .ky-pc:not(.ky-t-yayin):hover .ky-pc__in,
+  .ky-art__mat:hover { border-color: var(--ky-brand); box-shadow: 0 0 0 1px var(--ky-brand), 0 20px 60px -30px var(--ky-glow); }
+}
+
+/* ürün pencereleri ve çerçeveler: koyu çubuk, mavi ışıklı gölge */
+.ky-win__bar,
+.ky-shot__bar,
+.ky-ms__bar,
+.ky-frame-bar { border-bottom-color: var(--ky-line); background: var(--ky-surf-2); }
+.ky-collage,
+.ky-theme__frame::before,
+.ky-cinema-wrap::before { background: var(--ky-surf); }
+.ky-phone,
+.ky-collage__phone { border-color: var(--ky-surf-2); }
+
+/* SSS ve form */
+.ky-faq__l,
+.ky-faq details { border-color: var(--ky-line); }
+.ky-sec--form { background: var(--ky-bg-2); }
+.ky-f input:not([type='checkbox']):not([type='radio']),
+.ky-f textarea,
+.ky-kind label { border-color: color-mix(in srgb, var(--ky-ink) 16%, transparent); background: var(--ky-bg); color: var(--ky-ink); }
+.ky-kind label:has(:checked) { border-color: var(--ky-brand); background: var(--ky-brand); color: var(--ky-on-brand); }
+.ky-ft { background: var(--ky-raw-black); }
+
+/* Tanıtım sayfası dışındaki KARAYS sayfaları (yasal metinler, 404) açık belge zemininde kalır: koyu temaya göre yazılmadılar */
+.karay-site:not(:has(.ky-hero)) #icerik { background: var(--ky-raw-white); color: var(--ky-raw-ink); color-scheme: light; }
+
+/* Gece hareketi: hero ışığı açılışta bir kez büyüyerek yanar (yalnız süs katmanı; metin değil). GSAP sahneleri: scroll-scenes.tsx */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ky-glow-in {
+    from { opacity: 0; transform: translateX(-50%) scale(0.6); }
+    to { opacity: 1; transform: translateX(-50%) scale(1); }
+  }
+  .karay-site:is([data-motion='2'], [data-motion='3']) .ky-hero::after { animation: ky-glow-in 1.8s var(--ky-ease-out) 0.2s both; }
 }

@@ -1,4 +1,5 @@
 /**
+ * 17.12.2026: sayfa sahibin kararıyla tek tema KOYU ("Gece") oldu; aynı çiftler koyu jetonlarla aynı katılıkta sınanır.
  * KARAYS sayfası (D "Gün Işığı") renk kontrastı: eski koyu-bölüm kontrast testinin (karays-contrast) açık tasarım karşılığı, AYNI
  * katılıkta (WCAG AA küçük metin, >= 4,5:1; 11-13 px mono etiketler dahil). Jetonlar karay.css'ten okunur ve çözülür; her metin/zemin
  * çifti açıkça listelenir. Ayrıca sayfada koyu bölüm, ham hex ve saydam beyaz metin kalmadığı doğrulanır.
@@ -13,7 +14,7 @@ const dir = new URL('../../src/components/karay/', import.meta.url);
 
 /** --ky-* jetonları (yalnızca ilk .karay-site bloğu) -> hex */
 function tokens() {
-  const block = css.slice(css.indexOf('.karay-site {'), css.indexOf('color-scheme: light;'));
+  const block = css.slice(css.indexOf('.karay-site {'), css.indexOf('color-scheme: dark;'));
   const raw = new Map([...block.matchAll(/(--ky-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
   const resolve = (name, depth = 0) => {
     const v = raw.get(name);
@@ -41,7 +42,7 @@ const ratio = (a, b) => {
 const HATCH = Number(css.match(/var\(--ky-danger\) (\d+)%, transparent\) 7px 8px/)?.[1]) / 100;
 const mix = (a, b, wa) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * wa + parseInt(b.slice(i, i + 2), 16) * (1 - wa)).toString(16).padStart(2, '0')).join('');
 
-describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
+describe('KARAYS koyu tasarım (Gece): metin/zemin çiftleri >= 4,5:1', () => {
   // [metin jetonu, zemin jetonu, nerede kullanılır]
   const PAIRS = [
     ['ink', 'bg', 'gövde, başlıklar'],
@@ -79,6 +80,12 @@ describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
     ['ink-3', 'surf-2', 'Vitrin 2: şekil altyazısı'],
     ['brand', 'surf', 'Vitrin 2: yayın kartı simgesi, hero etiketi'],
     ['brand-ink', 'brand-soft', 'Vitrin 2: simge kutusu'],
+    // Gece (17.12.2026)
+    ['bg', 'ink', 'Gece: beyaz birincil düğme'],
+    ['bg', 'brand-ink', 'Gece: birincil düğme hover'],
+    ['raw-white', 'brand-deep', 'Gece: yayın kartı (logo mavisi dolgu)'],
+    ['brand-ink', 'brand-soft', 'Gece: hero etiketi'],
+    ['on-brand', 'brand', 'Gece: seçili form seçeneği'],
   ];
   for (const [fg, bg, what] of PAIRS) {
     test(`${fg} / ${bg} (${what})`, () => {
@@ -91,14 +98,14 @@ describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
     const worst = mix(hex('--ky-danger'), hex('--ky-danger-soft'), HATCH);
     assert.ok(ratio(hex('--ky-danger'), worst) >= 4.5, `${ratio(hex('--ky-danger'), worst).toFixed(2)}`);
   });
-  test('odak halkası ve çizgiler: odak rengi beyazda >= 3:1 (WCAG 1.4.11)', () => {
+  test('odak halkası ve çizgiler: odak rengi zeminde >= 3:1 (WCAG 1.4.11)', () => {
     assert.ok(ratio(hex('--ky-focus'), hex('--ky-bg')) >= 3);
     assert.ok(ratio(hex('--ky-focus'), hex('--ky-bg-2')) >= 3);
-    assert.ok(ratio(hex('--ky-brand'), hex('--ky-bg')) >= 4.5, 'mavi beyazda metin olarak kullanılabilir');
+    assert.ok(ratio(hex('--ky-brand'), hex('--ky-bg')) >= 4.5, 'mavi zeminde metin olarak kullanılabilir');
   });
 });
 
-describe('KARAYS açık tasarım: koyu bölüm, ham hex ve saydam beyaz metin yok', () => {
+describe('KARAYS: ayrı koyu bölüm sınıfı, ham hex ve saydam beyaz metin yok', () => {
   const sources = [
     ['page.tsx', read('src/app/karay/page.tsx')],
     ...readdirSync(dir).filter((f) => /\.tsx$/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]),
@@ -114,13 +121,14 @@ describe('KARAYS açık tasarım: koyu bölüm, ham hex ve saydam beyaz metin yo
     assert.doesNotMatch(css, /\.ky-dark|ky-mesh|ky-noise/);
   });
   test('CSS: ham hex yalnızca jeton bloğunda; color: rgb(255 255 255 / a) yok', () => {
-    const block = css.slice(css.indexOf('.karay-site {'), css.indexOf('color-scheme: light;'));
+    const block = css.slice(css.indexOf('.karay-site {'), css.indexOf('color-scheme: dark;'));
     const rest = css.replace(block, '');
     assert.doesNotMatch(rest, /#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z-])/, 'jeton bloğu dışında ham renk');
     assert.doesNotMatch(css, /(?<![-\w])color:\s*rgb\(255 255 255/);
   });
-  test('karay.css karanlık tema / data-theme içermez (karay hiç koyu olmaz)', () => {
-    assert.doesNotMatch(css, /data-theme|prefers-color-scheme:\s*dark|color-scheme:\s*dark/);
+  test('karay.css tek temalıdır: açık/koyu geçişi (data-theme, prefers-color-scheme) yok; tema koyu (Gece, 17.12.2026)', () => {
+    assert.doesNotMatch(css, /data-theme|prefers-color-scheme/);
+    assert.match(css, /color-scheme: dark;/);
   });
 });
 
