@@ -260,7 +260,7 @@ describe('SS-07 rota ve göç sözleşmesi', () => {
     assert.match(route, /if \(Date\.now\(\) - startedAt >= CLEANUP_STALE_BUDGET_MS\) \{/);
     assert.match(route, /if \(Date\.now\(\) >= deadline\) return \{ [^}]*timeBudgetHit: true \};/);
     assert.match(route, /drainFileQueue\(service, startedAt \+ CLEANUP_QUEUE_DEADLINE_MS\)/);
-    assert.match(route, /timeBudgetHit, auditLogsPurged/);
+    assert.match(route, /timeBudgetHit,\s+auditLogsPurged/);
     assert.ok(route.indexOf("rpc('purge_old_audit_logs'") < route.indexOf('sweepStray(strayDeps(service))'), 'denetim temizliği süpürmeden önce');
     assert.match(route, /if \(\(data\?\.length \?\? 0\) < CLAIM_BATCH\) break;\n\s*continue;/, 'yalnız güvensiz öğeli parti kuyruğu tıkamaz');
     assert.doesNotMatch(route, /^export const CLEANUP_/m, 'rota dosyası yalnız Next.js alanlarını dışa aktarır');

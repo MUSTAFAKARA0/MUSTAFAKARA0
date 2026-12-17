@@ -10,7 +10,11 @@
 
 | Belge | İçerik |
 | --- | --- |
-| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Güncel durum ve geliştirme günlüğü: son commit, testler, açık kapılar, sıradaki adım (her oturum günceller) |
+| [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
+| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Tarihsel geliştirme günlüğü (24.11.2026'da kadar; güncel değildir) |
+| [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
+| [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
+| [docs/TESTLER.md](./docs/TESTLER.md) | Birim, güvenlik ve uçtan uca testlerin yapısı, komutları ve ortam değişkenleri (yalnız adları) |
 | [SETUP.md](./SETUP.md) | Kurulum, V1 → V2 yükseltme, ortam değişkenleri, canlıya alma kontrol listesi |
 | [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) | Yönetim paneli kullanım kılavuzu |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Mimari, çok kiracılı yapı, güvenlik katmanları, medya hattı, SEO |
@@ -34,7 +38,39 @@ npm install
 npm run dev                       # http://localhost:3000
 ```
 
-Veritabanı: `supabase/migrations/*.sql` dosyaları sırayla uygulanır (ayrıntılar ve V1'den yükseltme için **SETUP.md**). İsteğe bağlı olarak `supabase/seed.sql` DEMO olarak işaretli örnek ilanları ekler.
+Veritabanı: `supabase/migrations/*.sql` dosyaları sırayla uygulanır (ayrıntılar ve V1'den yükseltme için **SETUP.md**). İsteğe bağlı olarak `supabase/seed.sql` DEMO olarak işaretli örnek ilanları ekler. `supabase/pending/` altındaki dosyalar canlıya kendiliğinden uygulanmaz; bkz. aşağıdaki **Veritabanı değişiklikleri** bölümü.
+
+## Modüller (özet)
+
+Ayrıntı ve dosya listesi: [docs/MODULLER.md](./docs/MODULLER.md). Aşağıdaki modüllerin SQL'i şu an `supabase/pending/` altındadır; canlıdaki durumları bu README'de doğrulanmadı.
+
+| Modül | Ne yapar | Paket kapısı |
+| --- | --- | --- |
+| KARAYS Match | Müşteri arama kriteri ↔ yayındaki ilan eşleştirme; kesin eşleşmelerden olay ve işaretler (yeni / iletildi / ilgisiz) | `match.core` (Profesyonel, Kurumsal) |
+| Akıllı Sunum | Seçkiden güvenli sunum bağlantısı; ziyaret, geri bildirim, randevu isteği; anahtar URL parçasında taşınır | `crm.collections` (Profesyonel, Kurumsal) |
+| Görevler ve Bugün | Görevler, `/admin/bugun` ekranı, uygulama içi bildirimler, takvim ve isteğe bağlı sabah özeti e-postası (yalnız sayılar) | `crm.tasks`, `crm.calendar_advanced`, `notify.morning_digest` (Profesyonel, Kurumsal) |
+| CRM analitik | Satış ve ekip performansı; sayılar veritabanında, çağıranın yetkisiyle hesaplanır | `analytics.conversion` (Profesyonel, Kurumsal); `analytics.agent_performance` (Kurumsal) |
+
+Paket özelliği, abonelik durumu, rol ve kota ayrı kavramlardır. Kapıların tam listesi: `src/platform/features/catalog.ts`.
+
+## Veritabanı değişiklikleri
+
+- `supabase/migrations/` → temel şema; yeni kurulumda ve yükseltmede sırayla uygulanır.
+- `supabase/pending/` → canlıya alınmamış değişiklikler. Canlıya yalnızca `supabase/ops/<modül>/` runbook'uyla, **sahibin yazılı onayından sonra** alınır: `01_preflight` → `02_save_state` → `03_apply` → `04_postflight`; geri alma `05_rollback`.
+- Canlıdaki durumu görmek için `supabase/ops/canli_sema_tespiti.sql` (yalnız okur).
+- Runbook provası: `DB_URL=… bash scripts/rehearse-runbooks.sh` (yalnız yerel veritabanı).
+
+Adım adım süreç, onay, yedek ve geri alma kuralları: [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md).
+
+## Testler (özet)
+
+| Katman | Konum | Komut | Gereken ortam |
+| --- | --- | --- | --- |
+| Birim | `tests/unit/` | `npm run test:unit` | Veritabanı çoğunlukla gerekmez |
+| Güvenlik (RLS) | `tests/security/` | `npm run test:rls` | Yerel Supabase; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; bazı testlerde `DB_URL` (yalnız yerel) |
+| Uçtan uca | `tests/e2e/` | `npm run test:e2e` | Çalışan uygulama; `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` |
+
+Ayrıntı: [docs/TESTLER.md](./docs/TESTLER.md). Değer tanımlarını `.env.example` içinde bulursunuz; bu belgede değer yoktur.
 
 Yönetici / süper admin hesabı:
 

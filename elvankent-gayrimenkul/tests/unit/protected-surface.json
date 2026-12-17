@@ -749,6 +749,11 @@
   "isOwnBrandingPath",
   "processBranding"
  ],
+ "src/modules/media/cleanup-status.ts": [
+  "CleanupFailure",
+  "CleanupRunSummary",
+  "cleanupFailures"
+ ],
  "src/modules/media/finalize.ts": [
   "FinalizeArgs",
   "FinalizeDecision",
@@ -842,6 +847,14 @@
   "mediaUrl",
   "pickVariantWidth",
   "planVariantWidths"
+ ],
+ "src/modules/monitoring/client-error-guard.ts": [
+  "CLIENT_ERROR_MAX_BYTES",
+  "CLIENT_ERROR_RATE",
+  "clientErrorOriginAllowed",
+  "clientErrorSchema",
+  "createFixedWindowLimiter",
+  "readBodyLimited"
  ],
  "src/modules/monitoring/client.ts": [
   "reportClientError"
@@ -1013,6 +1026,11 @@
   "RESERVED_SLUGS",
   "hostnameSchema",
   "orgSchema"
+ ],
+ "src/modules/platform/plan-precheck.ts": [
+  "PLAN_PRECHECK_MESSAGE",
+  "PlanPrecheckDenial",
+  "memberPlanPrecheck"
  ],
  "src/modules/platform/provisioning.ts": [
   "OwnerAccountState",
