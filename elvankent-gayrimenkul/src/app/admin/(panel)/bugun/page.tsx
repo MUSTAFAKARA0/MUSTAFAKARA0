@@ -50,7 +50,7 @@ export default async function TodayPage() {
   const perms: TaskListPermissions = {
     write: d.access.write,
     close: d.access.close,
-    assignOthers: d.access.assignOthers,
+    actor: d.access.actor,
     members: d.access.members,
     currentUserId: ctx.user.id,
   };

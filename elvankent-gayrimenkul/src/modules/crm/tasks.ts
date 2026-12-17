@@ -1,9 +1,13 @@
 import 'server-only';
+import { z } from 'zod';
 import { isUuid, one } from '@/lib/utils';
+import { assertNoDbError, NotFoundError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
 import { getMembers, type Member } from './admin-queries';
 import { addDays, dayStartIso, localDate, type TaskPriority, type TaskStatus } from './tasks-schema';
+import { taskCustomerState, type TaskActor } from './task-actions';
+import type { AgentScope } from './constants';
 
 /**
  * P2-C1 · Görev okuma. Görünürlük ve paket veritabanında (RLS: okunur paket kümesi + P2-A görünürlüğü) uygulanır; buradaki
@@ -28,6 +32,10 @@ export interface TaskView {
   createdBy: string | null;
   customerId: string | null;
   customerName: string | null;
+  /** Bağlı müşteri çağırana görünür mü (müşterisiz görevde true) — task-actions.ts taskCustomerState */
+  customerVisible: boolean;
+  /** Bağlı müşteri silinmiş / anonimleştirilmiş mi: görev yeniden açılamaz */
+  customerClosed: boolean;
   leadId: string | null;
   propertyId: string | null;
   propertyLabel: string | null;
@@ -49,7 +57,7 @@ export interface TaskEventView {
 }
 
 const SELECT =
-  'id, title, notes, due_at, all_day, remind_at, priority, status, assigned_to, created_by, customer_id, lead_id, property_id, appointment_id, completed_at, version, created_at, updated_at, customer:customers(id, full_name), property:properties(id, reference_no, title)';
+  'id, title, notes, due_at, all_day, remind_at, priority, status, assigned_to, created_by, customer_id, lead_id, property_id, appointment_id, completed_at, version, created_at, updated_at, customer:customers(id, full_name, deleted_at, anonymized_at), property:properties(id, reference_no, title)';
 
 type Row = {
   id: string;
@@ -70,7 +78,7 @@ type Row = {
   version: number;
   created_at: string;
   updated_at: string;
-  customer?: Rel<{ id: string; full_name: string }>;
+  customer?: Rel<{ id: string; full_name: string; deleted_at: string | null; anonymized_at: string | null }>;
   property?: Rel<{ id: string; reference_no: string; title: string }>;
 };
 
@@ -92,6 +100,7 @@ function toView(r: Row, names: Map<string, string>): TaskView {
     // Müşteri çağırana görünmüyorsa (RLS) ad gelmez: bağlantı "erişim yok" olarak gösterilir
     customerId: r.customer_id,
     customerName: c?.full_name ?? null,
+    ...taskCustomerState(r.customer_id, c),
     leadId: r.lead_id,
     propertyId: r.property_id,
     propertyLabel: p ? `${p.reference_no} · ${p.title}` : null,
@@ -128,13 +137,62 @@ export interface TaskAccess {
   /** Ofisin tüm görevlerini görür mü (sahip / yönetici ya da 'Tümü' görünürlüğü): sorumluya göre süzme */
   seesAll: boolean;
   members: Member[];
+  /** Görev başına işlem kararı için (task-actions.ts; veritabanı kuralının aynası) */
+  actor: TaskActor;
+}
+
+/**
+ * Abonelik yazmaya açık mı (org_entitlement.can_write). crm_save_task ve yeniden açma, ilke açıkken kısıtlı abonelikte
+ * reddeder; düğmeler de buna göre gizlenir. Okunamazsa (fonksiyon yok / geçici hata) true: karar yine veritabanındadır.
+ */
+export async function orgCanWrite(ctx: OrgContext): Promise<boolean> {
+  const { data, error } = await ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id });
+  if (error) return true;
+  return data?.[0]?.can_write !== false;
+}
+
+/** Oturumdan görev aktörü: rol yetkileri, ofisin görünürlük ayarı ve paket durumu */
+export function taskActorFor(ctx: OrgContext, scope: AgentScope, canWrite = true): TaskActor {
+  return {
+    userId: ctx.user.id,
+    role: ctx.role,
+    scope,
+    leadsRead: ctx.can('leads.read'),
+    leadsCreate: ctx.can('leads.create'),
+    leadsUpdate: ctx.can('leads.update'),
+    packageReadable: ctx.hasFeature('crm.tasks'),
+    packageWritable: ctx.canUseFeature('crm.tasks') && canWrite,
+  };
 }
 
 export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
   const read = canReadTasks(ctx);
-  if (!read) return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [] };
-  const [mode, members] = await Promise.all([getCrmMode(ctx), getMembers(ctx)]);
-  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members };
+  if (!read)
+    return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [], actor: taskActorFor(ctx, 'own') };
+  const [mode, members, canWrite] = await Promise.all([getCrmMode(ctx), getMembers(ctx), orgCanWrite(ctx)]);
+  // assignOthers: mode.canAssign = sahip / yönetici (task-actions.ts isTaskManager ile aynı); görev başına karar actor ile
+  const actor = taskActorFor(ctx, mode.scope, canWrite);
+  return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members, actor };
+}
+
+/**
+ * T-13 · Sorumlusuz görevi üstlenmenin çekirdeği (sunucu eylemi claimTask yetki / paket denetiminden sonra çağırır).
+ * Yalnız sorumlu alanı gönderilir ve değeri HER ZAMAN oturumdaki kullanıcıdır; içerik alanlarına dokunulmaz. Kural
+ * veritabanında (crm_save_task: görünürlük + yazılabilir paket + açık görev; danışman yalnız sorumlusuz görevi KENDİNE alır;
+ * sürüm uyuşmazsa version_conflict). Dönüş: görevin yeni sürümü.
+ */
+export async function claimTaskAs(ctx: Pick<OrgContext, 'supabase' | 'user'>, id: string, version: number): Promise<number> {
+  if (!isUuid(id)) throw new NotFoundError();
+  const v = z.number().int().min(1).parse(version);
+  const { data, error } = await ctx.supabase.rpc('crm_save_task', {
+    p_id: id,
+    p_version: v,
+    p_request: null,
+    p_data: { assigned_to: ctx.user.id } as never,
+  });
+  assertNoDbError(error);
+  const r = (data ?? {}) as { version?: number };
+  return Number(r.version ?? v + 1);
 }
 
 export interface TaskFilters {

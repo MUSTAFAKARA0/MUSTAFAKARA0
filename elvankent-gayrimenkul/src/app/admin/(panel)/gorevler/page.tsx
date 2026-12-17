@@ -71,7 +71,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/admin/gore
   const perms: TaskListPermissions = {
     write: access.write,
     close: access.close,
-    assignOthers: access.assignOthers,
+    actor: access.actor,
     members: access.members,
     currentUserId: ctx.user.id,
   };
