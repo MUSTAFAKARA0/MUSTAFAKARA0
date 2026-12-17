@@ -109,7 +109,7 @@ describe('YENİ AİLE sözleşmesi: diğer kiracılara runtime etkisi yok', () =
     const after = extended.slice(0, CATALOG.length).map((f) => JSON.stringify(compileDesign(f, base())));
     assert.deepEqual(after, before);
     // Faz 1: 10–18. aileler SONA eklenmiştir; ilk 9 ailenin derlenmiş çıktısı fixture ile mühürlüdür (family-golden.test.mjs)
-    assert.equal(CATALOG.length, 18);
+    assert.equal(CATALOG.length, 21); // 18 + 3 APEX (17.12.2026)
     assert.deepEqual(CATALOG.slice(0, 9).map((f) => JSON.stringify(compileDesign(f, base()))), before.slice(0, 9));
     // Kayıtlı olmayan aile manifestte reddedilir (katalog dışı paket derlenemez)
     assert.throws(() => compileManifest({ siteType: 'real-estate-office', designFamily: 'yeni-aile-test' }, base()), /Geçersiz tasarım ailesi/);

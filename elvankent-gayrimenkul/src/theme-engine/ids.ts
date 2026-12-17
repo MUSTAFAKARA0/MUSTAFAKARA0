@@ -4,7 +4,7 @@
  * Yeni tema: buraya kimlik + themes.ts'e tanım (+ gerekirse design-css.ts'te sunum parçası). Müşteri başına
  * tema dosyası/kodu oluşturulmaz.
  */
-export const THEME_IDS = ['klasik', 'marble', 'atlas', 'prestij', 'kent', 'yalin', 'rezidans', 'doga', 'dergi', 'grafit', 'deniz', 'plaza', 'tarla', 'miras', 'gece'] as const;
+export const THEME_IDS = ['klasik', 'marble', 'atlas', 'prestij', 'kent', 'yalin', 'rezidans', 'doga', 'dergi', 'grafit', 'deniz', 'plaza', 'tarla', 'miras', 'gece', 'kurumsal', 'seckin', 'cagdas'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const FONT_IDS = ['manrope', 'fraunces', 'inter', 'playfair', 'dm-sans', 'lora', 'cormorant', 'space-grotesk', 'outfit', 'newsreader'] as const;

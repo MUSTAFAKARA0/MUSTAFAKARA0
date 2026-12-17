@@ -17,6 +17,9 @@ import butikOfis from '@/site-factory/catalog/butik-ofis';
 import kiralikMerkezi from '@/site-factory/catalog/kiralik-merkezi';
 import mirasKonak from '@/site-factory/catalog/miras-konak';
 import gecePremium from '@/site-factory/catalog/gece-premium';
+import apexKurumsal from '@/site-factory/catalog/apex-kurumsal';
+import apexSeckin from '@/site-factory/catalog/apex-seckin';
+import apexCagdas from '@/site-factory/catalog/apex-cagdas';
 
 /**
  * TASARIM KATALOĞU — klasör sözleşmesi.
@@ -46,4 +49,4 @@ function deepFreeze<T>(value: T): T {
 
 // İlk 6 aile kilitli (D7 öncesi); D7.3 aileleri yüzey desenleriyle (style.slots) gelir.
 // 10–18. aileler (Faz 1 katalog genişlemesi) SONA eklenir: sıra asla değişmez (galeri ve kilit testleri sıraya bağlıdır).
-export const CATALOG: readonly DesignFamily[] = deepFreeze([klasikGuven, sinematikVitrin, editoryalLuks, kurumsalPortfoy, yalinGaleri, dogalYasam, luxury, architectural, mapFirst, denizKiyisi, projeLansman, plazaOfis, arsaTarla, kurumsalZincir, butikOfis, kiralikMerkezi, mirasKonak, gecePremium]);
+export const CATALOG: readonly DesignFamily[] = deepFreeze([klasikGuven, sinematikVitrin, editoryalLuks, kurumsalPortfoy, yalinGaleri, dogalYasam, luxury, architectural, mapFirst, denizKiyisi, projeLansman, plazaOfis, arsaTarla, kurumsalZincir, butikOfis, kiralikMerkezi, mirasKonak, gecePremium, apexKurumsal, apexSeckin, apexCagdas]);

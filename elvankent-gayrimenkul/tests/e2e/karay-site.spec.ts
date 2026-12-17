@@ -355,9 +355,9 @@ test('KARAY-04: KARAY talebi ile kiracı talebi birbirine karışmaz', async ({ 
   await ctx.close();
 });
 
-const THEME_NAMES = ['Klasik', 'Marble', 'Atlas', 'Prestij', 'Kent', 'Yalın', 'Rezidans', 'Doğa', 'Dergi', 'Grafit', 'Deniz', 'Plaza', 'Tarla', 'Miras', 'Gece'];
+const THEME_NAMES = ['Klasik', 'Marble', 'Atlas', 'Prestij', 'Kent', 'Yalın', 'Rezidans', 'Doğa', 'Dergi', 'Grafit', 'Deniz', 'Plaza', 'Tarla', 'Miras', 'Gece', 'Kurumsal', 'Seçkin', 'Çağdaş'];
 
-test('KARAY-05: 15 tema listelenir (Site Kontrol Merkezi ve KARAY sayfası)', async ({ page }) => {
+test('KARAY-05: 18 tema listelenir (15 + 3 APEX) (Site Kontrol Merkezi ve KARAY sayfası)', async ({ page }) => {
   await loginPlatform(page);
   await page.goto(tabB('tema'));
   const select = page.getByRole('button', { name: /temasını seç$/ });
@@ -367,6 +367,7 @@ test('KARAY-05: 15 tema listelenir (Site Kontrol Merkezi ve KARAY sayfası)', as
     await expect(page.getByRole('button', { name: `${name} temasını önizle` })).toBeVisible();
   }
   await page.goto('/karay#temalar');
+  // KARAYS vitrini şimdilik APEX temaları olmadan (15)
   await expect(page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio')).toHaveCount(THEME_NAMES.length);
 });
 
@@ -894,7 +895,7 @@ test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yo
   const steps = await page.locator('#kurulum ol > li').count();
   const roles = await page.locator('ul[aria-label="Rol bazlı yetki rolleri"] > li').count();
   expect(facts).toEqual([String(families), String(themes), String(features), String(roles), String(publishSteps), String(steps)]);
-  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 12, 5, 4, 4]);
+  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 18, 12, 5, 4, 4]);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/\b\d{2,}\s*(\+|%)/);
   expect(text).not.toMatch(/referans|yorum|memnuniyet|güvenen|★|müşteri(miz)?\s+sayısı/i);

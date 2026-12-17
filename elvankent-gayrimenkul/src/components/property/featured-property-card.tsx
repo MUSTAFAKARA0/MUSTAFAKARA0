@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, MapPin } from 'lucide-react';
+import { ArrowRight, BedDouble, Building2, Camera, CalendarClock, MapPin, Maximize, Ruler, type LucideIcon } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { FavoriteButton } from '@/components/property/property-actions';
@@ -11,13 +11,13 @@ import type { PropertyCard } from '@/modules/properties/types';
 /** Vitrin kartı: büyük görsel + ayrıntı paneli (ana sayfa öne çıkanlar) */
 export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }) {
   const facts = [
-    p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
-    p.grossM2 ? { label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
-    p.netM2 ? { label: 'Net alan', value: formatArea(p.netM2) } : null,
-    p.floor ? { label: 'Kat', value: floorLabel(p.floor, p.totalFloors) } : null,
-    p.buildingAge !== null ? { label: 'Bina yaşı', value: p.buildingAge === 0 ? 'Sıfır' : `${p.buildingAge}` } : null,
+    p.roomsLabel ? { icon: BedDouble, label: 'Oda', value: p.roomsLabel } : null,
+    p.grossM2 ? { icon: Maximize, label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
+    p.netM2 ? { icon: Ruler, label: 'Net alan', value: formatArea(p.netM2) } : null,
+    p.floor ? { icon: Building2, label: 'Kat', value: floorLabel(p.floor, p.totalFloors) } : null,
+    p.buildingAge !== null ? { icon: CalendarClock, label: 'Bina yaşı', value: p.buildingAge === 0 ? 'Sıfır' : `${p.buildingAge}` } : null,
   ]
-    .filter((x): x is { label: string; value: string } => Boolean(x?.value))
+    .filter((x): x is { icon: LucideIcon; label: string; value: string } => Boolean(x?.value))
     .slice(0, 4);
 
   return (
@@ -56,16 +56,21 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
           {formatListingPrice(p.price, p.currency, p.listingType)}
         </p>
         {facts.length > 0 && (
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6">
-            {facts.map((f) => (
-              <div key={f.label}>
-                <dt className="text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">{f.label}</dt>
-                <dd className="numeric mt-1 text-[15px] font-semibold text-foreground">{f.value}</dd>
+          <dl className="mt-6 grid grid-cols-2 gap-2.5">
+            {facts.map(({ icon: Icon, label, value }) => (
+              <div key={label} className="flex items-center gap-3 rounded-xl bg-primary-soft px-3.5 py-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-primary-ink" aria-hidden>
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0">
+                  <dt className="text-[12px] font-medium text-muted-foreground">{label}</dt>
+                  <dd className="numeric truncate text-[15px] font-semibold text-foreground">{value}</dd>
+                </span>
               </div>
             ))}
           </dl>
         )}
-        <span className="mt-auto inline-flex items-center gap-2 pt-8 text-[15px] font-semibold text-primary-ink">
+        <span className="mt-8 inline-flex w-fit items-center gap-2 self-start rounded-full bg-primary px-5 py-2.5 text-[15px] font-semibold text-primary-fg lg:mt-auto">
           İlanı incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" aria-hidden />
         </span>
       </div>

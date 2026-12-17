@@ -15,7 +15,8 @@ const rows = [...src.matchAll(/\{ id: '([a-z-]+)', name: '([^']+)', text: '([^']
 test('KG-01 şerit katalogdaki tüm aileleri aynı sırayla ve aynı adla gösterir', () => {
   assert.deepEqual(
     rows.map((r) => [r.id, r.name]),
-    DESIGN_FAMILIES.map((f) => [f.id, f.name]),
+    // APEX aileleri (17.12.2026) KARAYS galerisine gerçek ekran görüntüleri alındığında eklenir; o zamana kadar şeritte yoktur
+    DESIGN_FAMILIES.filter((f) => !f.id.startsWith('apex-')).map((f) => [f.id, f.name]),
   );
 });
 

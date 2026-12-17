@@ -28,7 +28,7 @@ describe('Faz 2 › kart üstü kontrast (18 aile)', () => {
       assert.deepEqual(bad, [], f);
     }
   });
-  test('CO-02 aile sayısı 18', () => assert.equal(CATALOG.length, 18));
+  test('CO-02 aile sayısı 21 (18 + 3 APEX)', () => assert.equal(CATALOG.length, 21));
   for (const fam of CATALOG) {
     test(`CO-03 ${fam.id}: rozet yazısı, fiyat düştü ve kalp yüzeyde okunur`, () => {
       const v = vars(fam);

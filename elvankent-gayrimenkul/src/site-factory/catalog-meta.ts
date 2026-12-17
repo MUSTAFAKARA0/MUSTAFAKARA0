@@ -161,4 +161,30 @@ export const FAMILY_META: Record<string, FamilyMeta> = {
     density: 'balanced',
     contrast: 'dark',
   },
+  // APEX + SIGNATURE (17.12.2026)
+  'apex-kurumsal': {
+    segments: ['kurumsal', 'konut'],
+    tags: ['beyaz zemin', 'mavi vurgu', 'düzenli ızgara', 'rakam şeridi'],
+    bestFor: ['Kurumsal ve çok danışmanlı ofisler', 'Konut ve ticari karışık portföy'],
+    mood: ['Profesyonel', 'Düzenli'],
+    density: 'balanced',
+    contrast: 'light',
+  },
+  'apex-seckin': {
+    segments: ['villa-luks', 'butik'],
+    tags: ['tam ekran fotoğraf', 'serif başlık', 'pirinç çizgi', 'geniş boşluk'],
+    bestFor: ['Lüks konut, villa ve rezidans', 'Fotoğrafı güçlü portföy'],
+    notFor: 'Fotoğrafı az ya da düşük çözünürlüklü portföyler',
+    mood: ['Zarif', 'Sakin'],
+    density: 'airy',
+    contrast: 'light',
+  },
+  'apex-cagdas': {
+    segments: ['konut', 'kiralik'],
+    tags: ['modern ızgara', 'görsel ağırlıklı kart', 'öne çıkan arama', 'canlı renk'],
+    bestFor: ['Şehir merkezli, dijital odaklı ofisler', 'Kiralık ve konut ağırlıklı portföy'],
+    mood: ['Canlı', 'Modern'],
+    density: 'balanced',
+    contrast: 'light',
+  },
 };

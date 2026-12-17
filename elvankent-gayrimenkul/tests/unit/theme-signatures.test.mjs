@@ -122,10 +122,10 @@ describe('Tema imzaları', () => {
     }
   });
 
-  test('SI-11 tema kimlikleri yalnızca küçük harf (seçici kuralı [a-z]+); 15 tema', () => {
+  test('SI-11 tema kimlikleri yalnızca küçük harf (seçici kuralı [a-z]+); 18 tema (15 + 3 APEX)', () => {
     for (const id of THEME_IDS) assert.match(id, /^[a-z]+$/, id);
-    assert.equal(THEME_IDS.length, 15);
-    assert.equal(new Set(THEME_IDS).size, 15);
+    assert.equal(THEME_IDS.length, 18); // 15 + 3 APEX (17.12.2026)
+    assert.equal(new Set(THEME_IDS).size, 18);
   });
 
   test('SI-12 yeni temaların (deniz, plaza, tarla, miras, gece) imzası vardır; hareket kuralları yalnızca hareketi azalt tercihi yokken', () => {

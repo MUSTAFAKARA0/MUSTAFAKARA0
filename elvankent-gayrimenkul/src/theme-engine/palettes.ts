@@ -135,6 +135,25 @@ export const PALETTES: PalettePreset[] = [
       error: '#f87171',
     },
   },
+  // APEX + SIGNATURE (17.12.2026): Kurumsal, Seçkin ve Çağdaş temalarının önerilen paletleri
+  {
+    id: 'apex-corporate',
+    name: 'APEX Kurumsal (mavi · lacivert)',
+    scheme: 'light',
+    tokens: { primary: '#004cfa', secondary: '#14213d', accent: '#0e7c70', background: '#f5f7fb', surface: '#ffffff', text: '#111827', muted: '#3f4b5f', border: '#dce2eb', ...status },
+  },
+  {
+    id: 'apex-estate',
+    name: 'APEX Seçkin (lacivert · pirinç)',
+    scheme: 'light',
+    tokens: { primary: '#14213d', secondary: '#0b1220', accent: '#8a6420', background: '#faf8f4', surface: '#ffffff', text: '#14161c', muted: '#474c58', border: '#e7e2d8', ...status },
+  },
+  {
+    id: 'apex-contemporary',
+    name: 'APEX Çağdaş (mor · mavi)',
+    scheme: 'light',
+    tokens: { primary: '#5b46d6', secondary: '#111827', accent: '#004cfa', background: '#fafbfd', surface: '#ffffff', text: '#111827', muted: '#475165', border: '#e3e7ef', ...status },
+  },
 ];
 
 export function findPalette(id: string | null | undefined): PalettePreset | null {

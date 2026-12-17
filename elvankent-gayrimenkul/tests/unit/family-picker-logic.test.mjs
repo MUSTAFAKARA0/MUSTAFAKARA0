@@ -24,7 +24,7 @@ const ITEMS = CATALOG.map((f, i) => ({ id: f.id, name: f.name, description: f.de
 
 describe('Filtre', () => {
   test('varsayılan durum hepsini döner; segment filtresi yalnızca o segmenti', () => {
-    assert.equal(filterFamilies(ITEMS, DEFAULT_STATE).length, 18);
+    assert.equal(filterFamilies(ITEMS, DEFAULT_STATE).length, CATALOG.length);
     const ticari = filterFamilies(ITEMS, { ...DEFAULT_STATE, segment: 'ticari' }).map((f) => f.id);
     assert.ok(ticari.includes('plaza-ofis') && ticari.includes('architectural') && ticari.includes('kurumsal-portfoy'));
     assert.ok(!ticari.includes('deniz-kiyisi'));
@@ -42,7 +42,7 @@ describe('Filtre', () => {
     assert.ok(ids('yazlik').includes('deniz-kiyisi'), 'ı/ı duyarsız (yazlık)');
     assert.deepEqual(ids('kemer miras'), ['miras-konak']);
     assert.deepEqual(ids('xyzyok'), []);
-    assert.equal(ids('   ').length, 18);
+    assert.equal(ids('   ').length, CATALOG.length);
   });
 
   test('segment + metin + koyu birlikte (VE)', () => {

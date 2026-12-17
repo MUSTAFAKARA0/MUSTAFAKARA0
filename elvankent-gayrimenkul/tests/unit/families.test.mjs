@@ -319,8 +319,10 @@ const NEW_THEMES = ['deniz', 'plaza', 'tarla', 'miras', 'gece'];
 describe('Faz 1: 9 yeni aile (10–18)', () => {
   test('katalog sırası: ilk 9 aile değişmedi, 9 yeni aile sonuna eklendi', () => {
     assert.deepEqual(CATALOG.slice(0, 9).map((f) => f.id), ['klasik-guven', 'sinematik-vitrin', 'editoryal-luks', 'kurumsal-portfoy', 'yalin-galeri', 'dogal-yasam', ...NEW]);
-    assert.deepEqual(CATALOG.slice(9).map((f) => f.id), NEW9);
-    assert.equal(CATALOG.length, 18);
+    assert.deepEqual(CATALOG.slice(9, 18).map((f) => f.id), NEW9);
+    // APEX + SIGNATURE (17.12.2026): üç aile yine SONA eklendi
+    assert.deepEqual(CATALOG.slice(18).map((f) => f.id), ['apex-kurumsal', 'apex-seckin', 'apex-cagdas']);
+    assert.equal(CATALOG.length, 21);
   });
 
   for (const id of NEW9) {
