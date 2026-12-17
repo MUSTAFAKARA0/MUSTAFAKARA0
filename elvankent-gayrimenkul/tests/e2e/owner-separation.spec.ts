@@ -233,7 +233,8 @@ test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir', async ({ p
   await expect(page.getByRole('banner').getByRole('img', { name: 'KARAYS', exact: true })).toBeVisible();
   await page.goto('/platform/organizasyonlar');
   await expect(page.getByRole('link', { name: 'Elvankent Gayrimenkul' }).first()).toBeVisible();
-  await page.getByRole('link', { name: S.bName }).click();
+  // Ofis tablosundaki satır bağlantısı (süresiz abonelik uyarı listesi aynı ada ikinci bir bağlantı verebilir)
+  await page.locator('tr[data-customer-status]').getByRole('link', { name: S.bName }).click();
   await expect(page.getByRole('heading', { level: 1, name: S.bName })).toBeVisible();
   await page.getByLabel('Plan').selectOption('profesyonel');
   await page.getByRole('button', { name: 'Uygula' }).click();
