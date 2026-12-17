@@ -1,6 +1,6 @@
-# CRM modülleri: Match, Akıllı Sunum, Görevler, Takvim, Sabah özeti, Analitik
+# CRM modülleri: Match, Akıllı Sunum, Görevler, Takvim, Sabah özeti, Analitik, Talep Radar
 
-**Son güncelleme:** 16.12.2026
+**Son güncelleme:** 17.12.2026 (Talep Radar bölümü ve boşluk eklendi)
 **Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Modüllerin bir kısmının SQL'i **bekleyen** (`supabase/pending/`) durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
 
 Bu modüllerin ortak kuralı: her özellik üç katmanda korunur. Arayüz (menü) gizler, sunucu eylemi izni denetler, veritabanı (RLS, fonksiyon ya da tetikleyici) son sözü söyler. Paket hakkı, abonelik durumu, rol ve kota ayrı kavramlardır (`src/platform/features/catalog.ts` başlığı).
@@ -17,6 +17,7 @@ Bu modüllerin ortak kuralı: her özellik üç katmanda korunur. Arayüz (menü
 | `notify.morning_digest` | Profesyonel, Kurumsal | Sabah özeti e-postası |
 | `analytics.conversion` | Profesyonel, Kurumsal | Analitik › Satış |
 | `analytics.agent_performance` | Kurumsal | Analitik › Ekip |
+| `analytics.demand` | Profesyonel, Kurumsal | Analitik › Talep Radar |
 
 Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod kaynağıdır; veritabanı tohumunun aynı olduğu birim testiyle denetlenir (`tests/unit/feature-matrix.test.mjs`).
 
@@ -83,6 +84,19 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 - **SQL:** `supabase/pending/20270115000002_crm_analytics.sql`; runbook `supabase/ops/crm_analytics/` (ön koşul: `activity_integrity`)
 - **Testler:** `tests/security/crm-analytics.test.mjs` (`DB_URL` yoksa atlanır), `tests/unit/analytics.test.mjs`, `tests/e2e/crm-analytics.spec.ts`
 
+## 5. Talep Radar (bölgesel talep analizi)
+
+- **Ne yapar:** Analitik › Talep Radar (`/admin/analitik?sekme=talep`). Müşterilerin **etkin arama kriterlerinden** ofis içi, anonim toplu istatistik üretir (**arşivlenmiş müşterilerin kriterleri hiçbir çıktıda sayılmaz**; müşteri listesi varsayılanı da arşivlileri gizler, k = 5 sınırı arşivli hariç sayıyla hesaplanır): bölgeye göre talep (il → ilçe → mahalle, üst bölge "… geneli" satırı ayrı), ofisin yayındaki ilanlarıyla arz ve talep / arz oranı, bütçe bantları (satılık ve kiralık ayrı; para birimleri toplanmaz), medyan ve %90, emlak türü, oda (yalnız konut), zorunlu ve tercih edilen özellikler, m², kriter kaynağı, haftalık / aylık eğilim (yalnız tamamlanmış dönemler, yalnız tekil müşteri). Bölümler: `&bolum=genel|profil|egilim|bosluk|ilanlar`.
+- **Karşılanmamış talep ve en çok aranan ilanlar (P5-3):** `bolum=bosluk` üst kartta etkin müşteri ve hiçbir yayındaki ilanla **tam** eşleşmeyen müşteri, bölge tablosunda bölgeyi arayıp o bölgedeki hiçbir ilanla tam eşleşmeyen müşteri ve nedeni ("Portföyde ilan yok" / "İlan var, kriterlere uyan yok"); `bolum=ilanlar` kriterine tam uyan tekil müşteri sayısına göre ilk 50 yayındaki ilan (1–4 müşteri "1–4"), ilan adı ilan ekranının "Uygun müşteriler" (KARAYS Match) bölümüne gider. Eşleştirme KARAYS Match kuralıdır (`_crm_match_pairs`), yalnız tam eşleşme sayılır; ±%10 yakın eşleşme sayılmaz. Ayrı fonksiyon (`crm_radar_gap`) ve ayrı yükleme: bu bölümdeki hata sekmenin geri kalanını etkilemez. Ek paket koşulu `match.core`; yoksa bölüm paket kartı gösterir. Seçim Match hesabı için çok genişse (`too_broad`) "bir ilçe seçin ya da Kendi müşterilerim" denir.
+- **Süzgeçler (adres):** `tur=satilik|kiralik` (varsayılan satılık; ikisi hiçbir zaman birlikte sayılmaz), `kategori`, `il`, `ilce` (yalnız il ile), `pb` (varsayılan TRY), `kapsam=ofis|benim`; eğilim dönemi mevcut dönem seçicisiyle (`donem`, `bas`, `bit`). Eğilim istenen aralığı ve dönem sınırlarına genişletilmiş pencereyi, son tamamlanan dönemi (`complete_until`) gösterir.
+- **Gizlilik:** Birim tekil müşteridir. k-anonimlik (k = 5) veritabanı çıktısındadır: 1–4 tekil müşterili her hücre (üst kartlar ve eğilim dahil) "<5 · yetersiz veri" olarak gösterilir; gerçek bölüntülerde ikincil bastırma vardır. Çıktıda müşteri kimliği, ad, iletişim, kriter başlığı ve not yoktur. Bastırılmış hücre bağlantı değildir ve haritada çizilmez. Müşteri / talep listeleri bölge süzgeci desteklemediği için sayı hücreleri listeye bağlanmaz. Kırılım toplamları toplanmaz. Arz = ofisin yayındaki ilanları (piyasa değil).
+- **Kapılar:** Paket `analytics.demand` (Profesyonel, Kurumsal). İzin `leads.read` + `analytics.read`; editör sekmeyi görmez. Danışman yalnız listede görebildiği müşterileri sayar (own / own_pool / all, RLS). Kısıtlı abonelik okur, askıdaki ofiste kapalıdır. Sekme önce veritabanını çağırır: güncelleme uygulanmamışsa "Güncelleme uygulandığında açılacak", sonra paket, yetki ve askı kartları.
+- **Harita:** Bölge merkezinde daire (alan ∝ müşteri, üst sınırlı); mevcut `/api/tiles` vekili ve harita atfı kullanılır, ücretli sağlayıcı yoktur. Koordinatı olmayan bölgeler "Haritada konumu tanımsız bölgeler (n)" listesindedir. Tablo birincil görünümdür.
+- **CSV:** `/api/admin/analitik/talep` — `data.export` izni + `analytics.demand` + `export.advanced` paketi; yalnız aynı köken; her indirme `data.exported` denetim kaydına yalnız süzgeçle yazılır; bastırılmış değerler "<5" yazılır, hiçbir zaman sayı değil; başta referans zamanı, süzgeç, k kuralı ve "arz = portföy" notu.
+- **Kod:** `src/modules/crm/radar.ts` (yalnız okuma RPC sarmalayıcı, `canSeeDemandRadar`, `canExportDemandRadar`), `radar-shared.ts` (tipler, bantlar, hücre metni), `radar-view.ts` (adres süzgeçleri, sekme karar sırası, CSV satırları, harita noktaları), `src/app/admin/(panel)/analitik/page.tsx` (`DemandTab`), `src/components/admin/radar/` (`radar-sections.tsx`, `demand-map.tsx`, `demand-map-leaflet.tsx`), `src/app/api/admin/analitik/talep/route.ts`
+- **SQL:** `supabase/pending/20270510000001_demand_radar.sql` (yalnız okuma fonksiyonları, bir paket anahtarı, eğilim indeksi; yeni tablo yok); runbook `supabase/ops/demand_radar/`
+- **Testler:** `tests/security/demand-radar.test.mjs`, `tests/unit/radar.test.mjs`, `tests/unit/radar-ui.test.mjs`, `tests/e2e/demand-radar.spec.ts`
+
 ## Bekleyen SQL ve runbook özeti
 
 | Modül | Bekleyen dosya | Runbook | Ön koşul (runbook README'sinden) |
@@ -99,5 +113,7 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 | Görev bildirimi | `20270322000001_task_notify_scope.sql` | `task_notify_scope` | doğrulanmadı |
 | Yetki temizliği (G-5; CRM dışı, platform geneli) | `20270329000001_privilege_cleanup.sql` | `privilege_cleanup` | doğrulanmadı |
 | Ekip daveti (G-4; CRM dışı, üyelik) | `20270405000001_member_invites.sql` | `member_invites` | tenant_member_guard, subscription_entitlements, member_admin_guard |
+| Talep Radar | `20270510000001_demand_radar.sql` | `demand_radar` | SC, AN (`crm_analytics`), CT, FM (01 denetler) |
+| Talep Radar boşluk | `20270517000001_demand_radar_gap.sql` | `demand_radar_gap` | DR (`demand_radar`), MC (`match_core` + `match_events`) (01 denetler) |
 
 Yayın sırası ve geri alma için: [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md). Testler için: [TESTLER.md](./TESTLER.md).

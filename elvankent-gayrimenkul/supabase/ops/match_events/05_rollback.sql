@@ -6,6 +6,8 @@
 -- varken 05 DURUR ve işlem geri alınır, yani önceki tanımlar (P3-1 kuralı, P2-C1 politikası) da yeni hâlinde kalır.
 -- Boşsa: tetikleyiciler, fonksiyonlar ve tablolar kaldırılır; P3-1 ortak kuralı (_crm_match_pairs), P2-C1 bildirim okuma
 -- politikası ve bildirim türü kısıtı ÖNCEKİ tanımlarıyla birebir geri kurulur.
+-- DURUR: P5-3 Talep Radar boşluk (crm_radar_gap) kuruluysa — önce demand_radar_gap/05_rollback.sql (boşluk, bu dosyanın geri
+-- kurduğu kuralı sessizce kullanmaya başlamasın; geri dönüş sırası tek yönlü ve denetlenebilir kalsın).
 -- =============================================================================
 begin;
 set local lock_timeout = '3s';
@@ -32,6 +34,14 @@ begin
   end if;
 end
 $koruma$;
+
+do $boslik$
+begin
+  if to_regprocedure('public.crm_radar_gap(uuid,jsonb)') is not null then
+    raise exception 'DUR: önce demand_radar_gap geri alınır (P5-3 boşluk _crm_match_pairs kullanır; demand_radar_gap/05_rollback.sql)';
+  end if;
+end
+$boslik$;
 
 drop table if exists public.match_refresh_failures;
 drop table if exists public.match_event_history;
