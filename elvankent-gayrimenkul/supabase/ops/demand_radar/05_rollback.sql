@@ -15,14 +15,14 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
-  if to_regprocedure('public.crm_radar_gap(uuid,jsonb)') is not null then
-    raise exception 'DUR: önce demand_radar_gap geri alınır (P5-3 boşluk bu yardımcıları kullanır; demand_radar_gap/05_rollback.sql)';
-  end if;
   if to_regclass('public.org_feature_grants') is not null and (select count(*) from public.org_feature_grants where feature_key = 'analytics.demand') > 0 then
     raise exception 'DUR: ofise özel analytics.demand hakkı var — önce platform konsolundan kaldırın (README)';
   end if;
   if exists (select 1 from public.plan_features where feature_key = 'analytics.demand' and plan_id not in ('profesyonel', 'kurumsal')) then
     raise exception 'DUR: analytics.demand başka bir pakette de var — elle inceleyin (README)';
+  end if;
+  if to_regprocedure('public.crm_radar_gap(uuid,jsonb)') is not null then
+    raise exception 'DUR: önce demand_radar_gap geri alınır (P5-3 boşluk bu yardımcıları kullanır; demand_radar_gap/05_rollback.sql)';
   end if;
 end
 $koruma$;
