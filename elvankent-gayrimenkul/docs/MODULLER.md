@@ -97,5 +97,7 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 | CRM analitik | `20270115000002_crm_analytics.sql` | `crm_analytics` | `activity_integrity` |
 | Görev yetkisi | `20270308000001_task_scope.sql` | `task_scope` | doğrulanmadı |
 | Görev bildirimi | `20270322000001_task_notify_scope.sql` | `task_notify_scope` | doğrulanmadı |
+| Yetki temizliği (G-5; CRM dışı, platform geneli) | `20270329000001_privilege_cleanup.sql` | `privilege_cleanup` | doğrulanmadı |
+| Ekip daveti (G-4; CRM dışı, üyelik) | `20270405000001_member_invites.sql` | `member_invites` | tenant_member_guard, subscription_entitlements, member_admin_guard |
 
 Yayın sırası ve geri alma için: [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md). Testler için: [TESTLER.md](./TESTLER.md).
