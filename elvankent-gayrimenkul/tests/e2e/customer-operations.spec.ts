@@ -224,26 +224,24 @@ test('CO-5: ekip daveti — geçici şifre yok; tekrar gönder eskiyi geçersiz 
   await dialog.getByLabel('Rol').selectOption('agent');
   let before = mails.length;
   await dialog.getByRole('button', { name: 'Kullanıcıyı ekle' }).click();
-  const added = page.getByRole('dialog', { name: 'Kullanıcı eklendi' });
+  const added = page.getByRole('dialog', { name: 'Davet gönderildi' });
   await expect(added.locator('[data-member-invited]')).toContainText('davet bağlantısı gönderildi');
   await expect(added.locator('code')).toHaveCount(0);
   const first = await linkFor(AGENT, before);
   await added.getByRole('button', { name: 'Tamam' }).click();
 
-  const { data: users } = await service!.auth.admin.listUsers({ perPage: 1000 });
-  const agent = users.users.find((u) => u.email === AGENT)!;
-  expect(agent.email_confirmed_at ?? null).toBeNull();
-  const { data: profile } = await service!.from('profiles').select('password_change_required').eq('id', agent.id).single();
-  expect(profile!.password_change_required).toBe(false);
+  // G-4: davet açıldı; hesap AÇILMADI ve üyelik OLUŞMADI (davetli kabul edince oluşur)
+  const findAgent = async () => (await service!.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email === AGENT);
+  expect(await findAgent()).toBeUndefined();
+  expect((await service!.from('organization_members').select('user_id').eq('organization_id', S.orgId!).eq('role', 'agent')).data).toHaveLength(0);
 
   await page.reload();
-  const row = page.getByRole('row').filter({ hasText: AGENT });
+  const row = page.locator('tr[data-invite-row]').filter({ hasText: AGENT });
   await expect(row.getByText('Davet bekliyor')).toBeVisible();
-  // Tekrar gönder: yeni bağlantı, eskisi geçersiz
+  // Yeniden gönder: yeni bağlantı, eskisi geçersiz
   before = mails.length;
-  await row.getByRole('button', { name: /için işlemler/ }).click();
-  await page.getByRole('menuitem', { name: 'Daveti tekrar gönder' }).click();
-  await expect(page.getByText('Davet e-postası gönderildi', { exact: false }).first()).toBeVisible();
+  await row.getByRole('button', { name: 'Yeniden gönder' }).click();
+  await expect(page.getByText('yeniden gönderildi', { exact: false }).first()).toBeVisible();
   S.agentLink = await linkFor(AGENT, before);
   expect(S.agentLink).not.toBe(first);
   await ctx.close();
@@ -257,6 +255,10 @@ test('CO-5: ekip daveti — geçici şifre yok; tekrar gönder eskiyi geçersiz 
   const agentCtx = await freshContext(browser);
   const ap = await agentCtx.newPage();
   await activate(ap, S.agentLink!);
+  const agent = (await findAgent())!;
+  expect(agent.email_confirmed_at).toBeTruthy();
+  const { data: profile } = await service!.from('profiles').select('password_change_required').eq('id', agent.id).single();
+  expect(profile!.password_change_required).toBe(false);
   await ap.goto('/admin');
   await expect(ap.getByText(NAME).first()).toBeVisible();
   // Danışman: kurulum listesi yok, kullanıcı yönetimi yok

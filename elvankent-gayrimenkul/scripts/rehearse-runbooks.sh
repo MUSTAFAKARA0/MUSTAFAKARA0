@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -134,6 +134,9 @@ guard_check subscription_entitlements subscription_payment_events \
 guard_check tasks_today tasks \
   "insert into public.tasks (organization_id, title) select id, 'p2f-prova' from public.organizations limit 1" \
   "title = 'p2f-prova'" "görev kaydı var"
+guard_check member_invites organization_member_invites \
+  "insert into public.organization_member_invites (organization_id, email, full_name, role, token_hash, status, expires_at) select id, 'g4-prova@example.test', 'G4 Prova', 'agent', encode(sha256('g4-prova'::bytea), 'hex'), 'revoked', now() + interval '1 day' from public.organizations limit 1" \
+  "email = 'g4-prova@example.test'" "ekip daveti kaydı var"
 
 guard_check match_events match_events \
   "begin; set local session_replication_role = replica;
