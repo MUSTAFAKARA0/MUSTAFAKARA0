@@ -115,37 +115,65 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
         {rows.length === 0 ? (
           <EmptyPanel
             icon={Users}
-            title={filtered ? 'Eşleşen müşteri yok' : 'Henüz müşteri yok'}
-            description={filtered ? 'Filtreleri değiştirip tekrar deneyin.' : 'Sitedeki formlardan gelen talepler müşteri kaydını otomatik oluşturur.'}
+            title={filtered ? 'Eşleşen müşteri yok' : 'Henüz müşteriniz yok'}
+            description={
+              filtered
+                ? 'Filtreleri değiştirip tekrar deneyin.'
+                : 'İlk müşterinizi ekleyin; sitenizdeki formlardan gelen talepler de müşteri kaydını kendiliğinden oluşturur.'
+            }
           />
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="pn-rows divide-y divide-border" aria-label="Müşteriler">
             {rows.map((c) => (
               <li key={c.id}>
-                <Link href={`/admin/musteriler/${c.id}`} className="flex flex-col gap-1.5 px-5 py-4 transition hover:bg-surface-muted/50 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-semibold">{c.fullName}</span>
-                      {c.stage && <Badge variant={LIFECYCLE_TONES[c.stage]}>{LIFECYCLE_LABELS[c.stage]}</Badge>}
-                      {c.anonymized && <Badge variant="warning">Anonim</Badge>}
+                <Link
+                  href={`/admin/musteriler/${c.id}`}
+                  className="pn-row grid gap-3 px-5 py-4 transition hover:bg-surface-muted/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-6"
+                >
+                  <span className="flex min-w-0 items-center gap-3.5">
+                    <span className="pn-avatar" aria-hidden>
+                      {initials(c.fullName)}
                     </span>
-                    <span className="numeric block truncate text-[13px] text-muted-foreground">{[c.phone ? formatPhoneDisplay(c.phone) : null, c.email].filter(Boolean).join(' · ')}</span>
-                    {c.tags.length > 0 && (
-                      <span className="mt-1 flex flex-wrap gap-1">
-                        {c.tags.slice(0, 4).map((t) => (
-                          <span key={t.id} className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">
-                            {t.name}
-                          </span>
-                        ))}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[15px] font-semibold text-foreground">{c.fullName}</span>
+                        {c.stage && <Badge variant={LIFECYCLE_TONES[c.stage]}>{LIFECYCLE_LABELS[c.stage]}</Badge>}
+                        {c.anonymized && <Badge variant="warning">Anonim</Badge>}
                       </span>
+                      <span className="numeric mt-0.5 block truncate text-[13px] text-muted-foreground">{[c.phone ? formatPhoneDisplay(c.phone) : null, c.email].filter(Boolean).join(' · ') || 'İletişim bilgisi yok'}</span>
+                      {c.tags.length > 0 && (
+                        <span className="mt-1.5 flex flex-wrap gap-1">
+                          {c.tags.slice(0, 4).map((t) => (
+                            <span key={t.id} className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">
+                              {t.name}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <dl className="pn-facts grid grid-cols-2 gap-x-5 gap-y-2 pl-[3.375rem] text-[12.5px] sm:flex sm:pl-0">
+                    <div>
+                      <dt>Talep</dt>
+                      <dd className="numeric">{c.leads}</dd>
+                    </div>
+                    {mode.available && mode.seesAll && (
+                      <div>
+                        <dt>Sorumlu</dt>
+                        <dd>{c.assignedTo ? (memberName.get(c.assignedTo) ?? 'Ekip üyesi') : 'Havuz'}</dd>
+                      </div>
                     )}
-                  </span>
-                  <span className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
-                    <span>{c.leads} talep</span>
-                    {mode.available && mode.seesAll && <span>{c.assignedTo ? (memberName.get(c.assignedTo) ?? 'Ekip üyesi') : 'Havuz'}</span>}
-                    {c.source && <span>{LEAD_SOURCE_LABELS[c.source]}</span>}
-                    <span>{formatDate(c.createdAt)}</span>
-                  </span>
+                    {c.source && (
+                      <div>
+                        <dt>Kaynak</dt>
+                        <dd>{LEAD_SOURCE_LABELS[c.source]}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Eklendi</dt>
+                      <dd className="numeric">{formatDate(c.createdAt)}</dd>
+                    </div>
+                  </dl>
                 </Link>
               </li>
             ))}
@@ -154,6 +182,18 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
       </div>
       <Pagination page={page} pageCount={pageCount} hrefFor={(n) => `/admin/musteriler?${new URLSearchParams({ ...params, ...(n > 1 ? { sayfa: String(n) } : {}) })}`} />
     </>
+  );
+}
+
+/** Ad soyadın baş harfleri (Türkçe büyük harf); avatar için */
+function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toLocaleUpperCase('tr-TR'))
+      .join('') || '?'
   );
 }
 

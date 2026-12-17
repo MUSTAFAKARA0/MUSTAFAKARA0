@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
-import { Building2, CalendarClock, CheckCircle2, Eye, FilePen, Inbox, Plus, Sparkles } from 'lucide-react';
+import { Building2, CalendarClock, CheckCircle2, Eye, FilePen, Inbox, Percent, Plus, Sparkles, Users } from 'lucide-react';
 import { OnboardingChecklist } from '@/components/admin/onboarding-checklist';
 import { parseOnboardingFlags } from '@/modules/platform/customer-status';
 import { AreaChart, BarList } from '@/components/admin/charts';
+import { DonutChart } from '@/components/admin/donut-chart';
+import { PanelMotion } from '@/components/panel/panel-motion';
 import { Sparkline } from '@/components/panel/sparkline';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, MetricStrip, Panel, StatCard } from '@/components/panel/ui';
 import { Monogram } from '@/components/brand/logo';
@@ -21,6 +23,9 @@ import type { Enums } from '@/types/supabase';
 export const metadata: Metadata = { title: 'Genel bakış' };
 
 const PERIODS = [7, 30, 90] as const;
+
+/** Gün anahtarı (YYYY-MM-DD, UTC): org_dashboard günlük serisi de UTC gün başlarıyla kurulur */
+const dayKey = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
 /** Son 14 gün toplamı / önceki 14 gün toplamı - 1 (yüzde). Yetersiz veri (< 28 gün) veya önceki dönem 0 ise null: uydurma yok. */
 function deltaPercent(series: number[]): number | null {
@@ -70,7 +75,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
   // Kurulum listesi yalnızca site ayarlarını yönetebilenlere (sahip / yönetici)
   const canSetup = ctx.can('settings.manage');
-  const [dashboardRes, recentRes, leadsRes, appointmentsRes, onboardingRes] = await Promise.all([
+  // Dönem başı org_dashboard ile aynı: bugünün UTC gün başı - (gün - 1)
+  const todayUtc = new Date();
+  todayUtc.setUTCHours(0, 0, 0, 0);
+  const since = new Date(todayUtc.getTime() - (days - 1) * 86_400_000).toISOString();
+  const [dashboardRes, recentRes, leadsRes, appointmentsRes, onboardingRes, customersTotalRes, customersNewRes, closedRes] = await Promise.all([
     ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days }),
     ctx.supabase
       .from('properties')
@@ -102,6 +111,30 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
           .limit(5)
       : Promise.resolve({ data: [] }),
     canSetup ? ctx.supabase.rpc('org_onboarding', { p_org: ctx.org.id }) : Promise.resolve({ data: null, error: null }),
+    // Müşteriler: toplam sayı ve dönem içinde eklenenler (müşteri kazanımı grafiği); talep yetkisiyle okunur
+    canLeads
+      ? ctx.supabase.from('customers').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).is('deleted_at', null)
+      : Promise.resolve({ count: null, error: null }),
+    canLeads
+      ? ctx.supabase
+          .from('customers')
+          .select('created_at')
+          .eq('organization_id', ctx.org.id)
+          .is('deleted_at', null)
+          .gte('created_at', since)
+          .order('created_at')
+          .limit(5000)
+      : Promise.resolve({ data: [], error: null }),
+    // Dönüşüm: dönemde gelen taleplerden "Kapandı" durumuna gelenler (gerçek kayıt; tahmin yok)
+    canLeads
+      ? ctx.supabase
+          .from('leads')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', ctx.org.id)
+          .is('deleted_at', null)
+          .eq('status', 'closed')
+          .gte('created_at', since)
+      : Promise.resolve({ count: null, error: null }),
   ]);
   // Hata (ör. migration uygulanmamış) → liste gösterilmez; panel çalışmaya devam eder
   const checklist = canSetup && !onboardingRes.error && onboardingRes.data ? <OnboardingChecklist flags={parseOnboardingFlags(onboardingRes.data)} /> : null;
@@ -112,9 +145,9 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
   const header = (
     <AdminPageHeader
-      title={firstName ? `Merhaba, ${firstName}` : 'Genel bakış'}
+      title="Bugün ofisinizde neler oluyor?"
       breadcrumbs={[{ label: ctx.org.name }, { label: 'Genel bakış' }]}
-      description={`Son ${days} günün özeti`}
+      description={firstName ? `Merhaba ${firstName}, son ${days} günün özeti burada.` : `Son ${days} günün özeti`}
       actions={
         <>
           {/* İmza: ofisin pafta damgası (ofis adı ve baş harfleri; veri uydurulmaz) */}
@@ -188,18 +221,38 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   // Gerçek günlük seriden son 14 gün / önceki 14 gün değişimi (en az 28 günlük veri yoksa gösterilmez)
   const viewsSeries = d.daily.map((x) => Number(x.views) || 0);
   const leadsSeries = d.daily.map((x) => Number(x.leads) || 0);
+  // Müşteri kazanımı: dönemdeki her gün için yeni müşteri sayısı (günlük seriyle aynı günler)
+  const customersTotal = customersTotalRes.error ? null : customersTotalRes.count;
+  const newCustomers = customersNewRes.error ? null : ((customersNewRes.data ?? []) as { created_at: string }[]);
+  const perDay = new Map<string, number>();
+  for (const c of newCustomers ?? []) perDay.set(dayKey(c.created_at), (perDay.get(dayKey(c.created_at)) ?? 0) + 1);
+  const acquisition = d.daily.map((x) => ({ label: x.day, value: perDay.get(dayKey(x.day)) ?? 0 }));
+  const closed = closedRes.error ? null : closedRes.count;
+  const conversion = closed !== null && d.leads.in_period > 0 ? Math.round((closed / d.leads.in_period) * 100) : null;
+
   const heroCards = [
     <StatCard
       key="aktif"
       emphasis
-      label="Aktif ilan"
+      label="Aktif ilanlar"
       value={p.published}
       icon={CheckCircle2}
       tone="success"
       href="/admin/ilanlar?durum=published"
       hint={`${formatNumber(p.total)} ilan içinde`}
     />,
-    canAnalytics ? (
+    canLeads && customersTotal !== null ? (
+      <StatCard
+        key="musteri"
+        label="Müşteriler"
+        value={customersTotal}
+        icon={Users}
+        tone="primary"
+        href="/admin/musteriler"
+        hint={newCustomers ? `${formatNumber(newCustomers.length)} yeni · son ${days} gün` : undefined}
+        sparkline={newCustomers && newCustomers.length > 0 ? <Sparkline values={acquisition.map((x) => x.value)} label="Günlük yeni müşteri" className="w-full" width={160} height={34} /> : undefined}
+      />
+    ) : canAnalytics ? (
       <StatCard
         key="views"
         label={`Görüntülenme (${days} gün)`}
@@ -214,15 +267,28 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
     canLeads ? (
       <StatCard
         key="leads"
-        label={`Talepler (${days} gün)`}
+        label="Gelen talepler"
         value={d.leads.in_period}
         icon={Inbox}
-        tone="primary"
+        tone="accent"
         href="/admin/talepler"
         hint={`${formatNumber(d.leads.new)} yeni · ${formatNumber(d.leads.open)} açık`}
         trend={deltaPercent(leadsSeries)}
         trendLabel="son 14 gün"
         sparkline={<Sparkline values={leadsSeries} label="Günlük talep" className="w-full" width={160} height={34} />}
+      />
+    ) : null,
+    canLeads ? (
+      <StatCard
+        key="donusum"
+        label="Dönüşüm oranı"
+        value={conversion === null ? '—' : `%${conversion}`}
+        countTo={conversion ?? undefined}
+        countPrefix="%"
+        icon={Percent}
+        tone="success"
+        href="/admin/talepler?durum=closed"
+        hint={conversion === null ? 'Bu dönemde talep yok' : `${formatNumber(closed ?? 0)} talep kapandı · son ${days} gün`}
       />
     ) : null,
     canAppointments ? (
@@ -249,6 +315,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
   return (
     <>
+      <PanelMotion />
       {header}
       {checklist}
 
@@ -289,7 +356,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         {heroCards}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-3 sm:gap-4 lg:grid-cols-2" data-overview-section>
         <MetricStrip
           title="Portföy"
           items={[
@@ -342,43 +409,65 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       </div>
 
       {canAnalytics && (
-        <div className="mt-6 grid gap-6 xl:grid-cols-3">
-          <Panel title="Görüntülenme ve talepler" description="Günlük ilan görüntülenmeleri ve gelen talepler" className="xl:col-span-2">
+        <div className="mt-6 grid gap-6 xl:grid-cols-3" data-overview-section>
+          <Panel title="Ziyaret ve talep performansı" description={`Son ${days} gün, günlük`} className="xl:col-span-2">
             <AreaChart
+              area={false}
               primary={d.daily.map((x) => ({ label: x.day, value: x.views }))}
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
-              primaryLabel="Görüntülenme"
+              primaryLabel="Ziyaret"
               secondaryLabel={canLeads ? 'Talep' : undefined}
-              caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
+              secondaryColor="var(--pn-c3)"
+              caption={`Son ${days} günde günlük ilan ziyaretleri${canLeads ? ' ve gelen talepler' : ''}`}
             />
           </Panel>
           <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
-            <BarList
-              tone="accent"
+            <DonutChart
               items={(canLeads ? d.lead_sources : []).map((s) => ({
                 key: s.source,
                 label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
                 value: Number(s.count),
               }))}
-              emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
+              centerLabel="talep"
+              caption={`Son ${days} günde taleplerin geldiği kanallar`}
+              emptyText={canLeads ? 'Bu dönemde talep gelmedi. Talepler geldikçe hangi kanaldan geldikleri burada görünür.' : 'Talepleri görüntüleme yetkiniz yok.'}
             />
           </Panel>
         </div>
       )}
 
+      {(canLeads || canAnalytics) && (
+        <div className="mt-6 grid gap-6 xl:grid-cols-3" data-overview-section>
+          {canLeads && newCustomers && (
+            <Panel title="Müşteri kazanımı" description={`Son ${days} günde eklenen müşteriler`} className="xl:col-span-2">
+              <AreaChart
+                primary={acquisition}
+                primaryLabel="Yeni müşteri"
+                color="var(--pn-c3)"
+                caption={`Son ${days} günde günlük yeni müşteri sayısı`}
+                emptyText="Bu dönemde yeni müşteri eklenmedi. Müşteri ekledikçe ya da talepler geldikçe grafik burada oluşur."
+              />
+            </Panel>
+          )}
+          {canAnalytics && (
+            <Panel title="İlan performansı" description="En çok ziyaret alan ilanlar" className={canLeads && newCustomers ? undefined : 'xl:col-span-3'}>
+              <BarList
+                items={d.top_viewed.map((t) => ({
+                  key: t.id,
+                  label: t.title,
+                  value: Number(t.views),
+                  href: `/admin/ilanlar/${t.id}`,
+                  hint: t.reference_no,
+                }))}
+                emptyText="Bu dönemde ilanlarınız henüz ziyaret almadı."
+              />
+            </Panel>
+          )}
+        </div>
+      )}
+
       {canAnalytics && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <Panel title="En çok görüntülenen ilanlar">
-            <BarList
-              items={d.top_viewed.map((t) => ({
-                key: t.id,
-                label: t.title,
-                value: Number(t.views),
-                href: `/admin/ilanlar/${t.id}`,
-                hint: t.reference_no,
-              }))}
-            />
-          </Panel>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2" data-overview-section>
           <Panel title="En çok favorilenen ilanlar">
             <BarList
               tone="accent"
@@ -389,21 +478,23 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
                 href: `/admin/ilanlar/${t.id}`,
                 hint: t.reference_no,
               }))}
+              emptyText="Henüz favorilere eklenen ilan yok."
             />
           </Panel>
-          <Panel title="Popüler konumlar" description="Görüntülenmelere göre">
+          <Panel title="Popüler konumlar" description="Ziyaretlere göre">
             <BarList
               items={d.popular_locations.map((l, i) => ({
                 key: `${l.district}-${l.neighborhood}-${i}`,
                 label: [l.neighborhood, l.district].filter(Boolean).join(', ') || 'Belirtilmemiş',
                 value: Number(l.views),
               }))}
+              emptyText="Konum verisi ziyaretler geldikçe oluşur."
             />
           </Panel>
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid gap-6 xl:grid-cols-2" data-overview-section>
         <Panel
           title="Son eklenen ilanlar"
           actions={
@@ -414,7 +505,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
           bodyClassName="p-0 sm:p-0"
         >
           {recent.length === 0 ? (
-            <EmptyPanel icon={Building2} title="Henüz ilan yok" />
+            <EmptyPanel icon={Building2} title="Henüz ilanınız yok" description="İlk ilanınızı ekleyerek dijital vitrininizi oluşturmaya başlayın." />
           ) : (
             <ul className="divide-y divide-border">
               {recent.map((r) => (
