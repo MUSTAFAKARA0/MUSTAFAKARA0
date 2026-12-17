@@ -1847,6 +1847,31 @@ export type Database = {
           },
         ]
       }
+      organization_member_invites: {
+        Row: {
+          id: string
+          organization_id: string
+          email: string
+          full_name: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: string
+          expires_at: string
+          last_sent_at: string | null
+          invited_by: string | null
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "organization_member_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           organization_id: string
@@ -3824,6 +3849,44 @@ export type Database = {
       invitation_accept: {
         Args: { p_token_hash: string; p_ip_hash?: string }
         Returns: { result: string; invitation_id: string | null; organization_id: string | null; user_id: string | null; email: string | null }[]
+      }
+      org_member_invite_create: {
+        Args: { p_actor: string; p_org: string; p_email: string; p_full_name: string; p_role: Database["public"]["Enums"]["org_role"]; p_token_hash: string; p_ip_hash?: string | null }
+        Returns: { invite_id: string; invite_email: string; invite_expires_at: string }[]
+      }
+      org_member_invite_resend: {
+        Args: { p_actor: string; p_org: string; p_invite: string; p_token_hash: string; p_ip_hash?: string | null }
+        Returns: { invite_id: string; invite_email: string; invite_expires_at: string }[]
+      }
+      org_member_invite_mark_sent: {
+        Args: { p_invite: string }
+        Returns: undefined
+      }
+      org_member_invite_revoke: {
+        Args: { p_actor: string; p_org: string; p_invite: string }
+        Returns: undefined
+      }
+      member_invite_lookup: {
+        Args: { p_token_hash: string; p_ip_hash?: string }
+        Returns: {
+          result: string
+          organization_name: string | null
+          invite_email: string | null
+          invite_full_name: string | null
+          invite_role: Database["public"]["Enums"]["org_role"] | null
+          invite_expires_at: string | null
+          mode: string | null
+          account_id: string | null
+          acceptable: boolean | null
+        }[]
+      }
+      member_invite_accept: {
+        Args: { p_token_hash: string; p_user: string | null; p_ip_hash?: string; p_aal2?: boolean }
+        Returns: { result: string; invite_id: string | null; organization_id: string | null; invite_email: string | null; invite_role: Database["public"]["Enums"]["org_role"] | null }[]
+      }
+      member_invite_decline: {
+        Args: { p_token_hash: string; p_ip_hash?: string }
+        Returns: string
       }
       invitation_release: {
         Args: { p_invitation: string }

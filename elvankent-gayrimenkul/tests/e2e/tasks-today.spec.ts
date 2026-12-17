@@ -322,7 +322,7 @@ test('TT-07 G-6: müşterisi devredilen görevin bildirimi danışmanın zilinde
   await page.goto('/admin/bugun');
   await expect(page.getByRole('main')).not.toContainText('Deneme devredilen müşteri işi');
   await page.getByRole('button', { name: /^Bildirimler/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Bildirimler' }).or(page.getByLabel('Bildirimler').last())).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Bildirimler' }).or(page.getByLabel('Bildirimler', { exact: true }).last())).toBeVisible();
   await expect(list.getByRole('button', { name: /Geciken görev/ })).toHaveCount(0);
   await expect(page.getByText('Deneme devredilen müşteri işi')).toHaveCount(0);
   await shot(page, 'tt-bildirim-devir-sonrasi');

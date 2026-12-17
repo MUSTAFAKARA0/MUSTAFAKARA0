@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Field, Input, Select } from '@/components/ui/form-controls';
-import { createMember, removeMember, resendMemberInvitation, resetMemberMfa, resetMemberPassword, setMemberStatus } from '@/app/actions/admin-users';
+import { createMember, removeMember, resendMemberInvitation, resendPendingInvite, resetMemberMfa, resetMemberPassword, revokePendingInvite, setMemberStatus } from '@/app/actions/admin-users';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 
 /** Geçici şifre yalnızca bir kez gösterilir; kaydedilmez ve loglanmaz */
@@ -54,7 +54,7 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [role, setRole] = useState<OrgRole>(roles.includes('agent') ? 'agent' : roles[roles.length - 1]);
-  const [result, setResult] = useState<{ email: string; password: string | null; existing: boolean; invited: boolean; invitationSent: boolean } | null>(null);
+  const [result, setResult] = useState<{ email: string; password: string | null; existing: boolean; invited: boolean; invitationSent: boolean; awaiting: boolean } | null>(null);
 
   return (
     <Dialog
@@ -73,10 +73,24 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
           <UserPlus /> Yeni kullanıcı
         </Button>
       </DialogTrigger>
-      <DialogContent title={result ? 'Kullanıcı eklendi' : 'Yeni kullanıcı'} description={result ? undefined : 'Ekibinize danışman, editör veya yönetici ekleyin.'} size="lg">
+      <DialogContent
+        title={result ? (result.invited ? 'Davet gönderildi' : 'Kullanıcı eklendi') : 'Yeni kullanıcı'}
+        description={result ? undefined : 'Ekibinize danışman, editör veya yönetici davet edin. Kişi daveti kabul edince ekibe katılır.'}
+        size="lg"
+      >
         {result ? (
           <>
-            {result.invited ? (
+            {result.awaiting ? (
+              result.invitationSent ? (
+                <p className="mt-5 rounded-xl bg-success-soft p-4 text-[14px] text-success" data-member-invited>
+                  {result.email} adresine tek kullanımlık davet bağlantısı gönderildi. Kişi daveti kabul ettiğinde ekibinize katılır; o zamana kadar &quot;Bekleyen davetler&quot; listesinde görünür ve bir kullanıcı koltuğu ayrılır.
+                </p>
+              ) : (
+                <p className="mt-5 rounded-xl bg-warning-soft p-4 text-[14px] text-warning" data-member-invited>
+                  Davet oluşturuldu ancak e-posta gönderilemedi. &quot;Bekleyen davetler&quot; listesinden &quot;Yeniden gönder&quot; ile tekrar deneyin.
+                </p>
+              )
+            ) : result.invited ? (
               result.invitationSent ? (
                 <p className="mt-5 rounded-xl bg-success-soft p-4 text-[14px] text-success" data-member-invited>
                   {result.email} adresine tek kullanımlık davet bağlantısı gönderildi. Kişi bağlantıyla kendi şifresini belirleyip hesabını etkinleştirir; şifre kimseye gösterilmez.
@@ -94,7 +108,15 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
               </p>
             )}
             <div className="mt-6 flex justify-end">
-              <Button onClick={() => setOpen(false)}>Tamam</Button>
+              <Button
+                onClick={() => {
+                  // Pencere yeniden açıldığında önceki sonuç değil boş form görünsün
+                  setOpen(false);
+                  setResult(null);
+                }}
+              >
+                Tamam
+              </Button>
             </div>
           </>
         ) : (
@@ -116,7 +138,7 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
                 if (!Object.keys(next).length) setFormError(res.error);
                 return;
               }
-              setResult({ email: res.data.email, password: res.data.temporaryPassword, existing: res.data.existing, invited: res.data.invited, invitationSent: res.data.invitationSent });
+              setResult({ email: res.data.email, password: res.data.temporaryPassword, existing: res.data.existing, invited: res.data.invited, invitationSent: res.data.invitationSent, awaiting: res.data.awaitingAcceptance });
               router.refresh();
             }}
           >
@@ -287,5 +309,50 @@ export function MemberMenu({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Bekleyen ekip daveti: yeniden gönder (yeni bağlantı) / iptal et */
+export function InviteActions({ inviteId, email, canResend }: { inviteId: string; email: string; canResend: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {canResend && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const res = await resendPendingInvite(inviteId);
+              if (!res.ok) toast.error(res.error);
+              else toast.success(`Davet ${email} adresine yeniden gönderildi; önceki bağlantı geçersiz.`);
+              router.refresh();
+            })
+          }
+        >
+          <Mail /> Yeniden gönder
+        </Button>
+      )}
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirm(true)}>
+        İptal et
+      </Button>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Davet iptal edilsin mi?"
+        description={`${email} adresine gönderilen bağlantı hemen geçersiz olur ve ayrılan koltuk boşalır.`}
+        confirmLabel="Daveti iptal et"
+        destructive
+        onConfirm={async () => {
+          const res = await revokePendingInvite(inviteId);
+          if (!res.ok) toast.error(res.error);
+          else toast.success('Davet iptal edildi.');
+          router.refresh();
+        }}
+      />
+    </div>
   );
 }
