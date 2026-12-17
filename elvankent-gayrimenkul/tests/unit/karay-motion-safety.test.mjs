@@ -134,9 +134,10 @@ describe('kendi kendine yeterli (self-hosted) ve yeni bağımlılık yok', () =>
     }
     assert.doesNotMatch(readFileSync(new URL('../../src/app/karay/page.tsx', import.meta.url), 'utf8').replace("'https://schema.org'", ''), /https?:\/\//);
   });
-  test('animasyon kütüphanesi eklenmedi', () => {
+  // GSAP (gsap, @gsap/react) 16.12.2026'da ürün sahibinin kararıyla izinlidir; KARAYS_DESIGN_SYSTEM.md 2.3 "JS bütçesi".
+  test('GSAP dışında animasyon kütüphanesi eklenmedi', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-    for (const banned of ['framer-motion', 'motion', 'gsap', 'lottie-web', '@lottiefiles/react-lottie-player', 'react-spring', 'animejs']) {
+    for (const banned of ['framer-motion', 'motion', 'lottie-web', '@lottiefiles/react-lottie-player', 'react-spring', 'animejs']) {
       assert.ok(!(banned in pkg.dependencies) && !(banned in (pkg.devDependencies ?? {})), banned);
     }
   });
