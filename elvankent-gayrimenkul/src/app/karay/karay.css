@@ -554,7 +554,8 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
    yüklemeden sonra da geçerlidir: içerik kısa kalırsa boşluk kalır, kayma olmaz. KARAY-29b her aralıkta denetler. */
 .ky-theme-slot { min-height: min(calc(1060px + 62vw), 1330px); }
 @media (min-width: 640px) { .ky-theme-slot { min-height: 66rem; } }
-@media (min-width: 1024px) { .ky-theme-slot { min-height: 61rem; } }
+/* 18 tema (APEX 2027): seçici sütunu bir satır uzadı; 1280 px'te içerik ~1005 px */
+@media (min-width: 1024px) { .ky-theme-slot { min-height: 64rem; } }
 .ky-theme { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .ky-theme > * { min-width: 0; }
 .ky-chips-row { display: flex; gap: 0.5rem; margin-inline: calc(var(--ky-gutter) * -1); padding: 0.25rem var(--ky-gutter) 0.5rem; overflow-x: auto; scroll-padding-inline: var(--ky-gutter); scroll-snap-type: x proximity; scrollbar-width: none; }

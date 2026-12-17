@@ -102,11 +102,11 @@ export function PropertyCard({
           <span className="line-clamp-1">{propertyLocation(p)}</span>
         </p>
         {specs(p).length > 0 && (
-          // Ofis siteleri 2027: özellikler ikonlu çipler (ofis rengi yumuşak tonunda ikon); metin aynı kalır
+          // Ofis siteleri 2027: özellikler ikonlu çipler; zemin yazı renginden türer (açık kartta gri, görsel üstü düzende yarı saydam beyaz)
           <ul className="pc-specs mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-3 text-[12.5px] font-medium text-foreground/85">
             {specs(p).map(({ icon: Icon, text }) => (
-              <li key={text} className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-2 py-1 [[data-site-card-layout=overlay]_&]:bg-white/15 [[data-site-card-layout=overlay]_&]:backdrop-blur">
-                <Icon className="size-3.5 shrink-0 text-primary-ink [[data-site-card-layout=overlay]_&]:text-white" aria-hidden />
+              <li key={text} className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,currentColor_8%,transparent)] px-2 py-1">
+                <Icon className="size-3.5 shrink-0 opacity-75" aria-hidden />
                 <span className="numeric">{text}</span>
               </li>
             ))}
