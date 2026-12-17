@@ -62,21 +62,32 @@ async function OverviewBody() {
   const userCount = users?.length ?? 0;
   const m = customerMetrics(orgs);
   const planNames = new Map(plans.map((p) => [p.id, p.name]));
-  const rulerItems: { label: string; value: string; hint?: string; href?: string }[] = [
-    { label: 'Müşteri ofisi', value: formatNumber(orgs.length), hint: `${formatNumber(active)} aktif · ${formatNumber(orgs.length - active)} pasif`, href: '/platform/organizasyonlar' },
+  const ratio = (a: number, b: number) => (b > 0 ? Math.min(1, a / b) : 0);
+  const rulerItems: { label: string; value: string; hint?: string; href?: string; ratio?: number }[] = [
+    { label: 'Müşteri ofisi', value: formatNumber(orgs.length), hint: `${formatNumber(active)} aktif · ${formatNumber(orgs.length - active)} pasif`, href: '/platform/organizasyonlar', ratio: ratio(active, orgs.length) },
     { label: 'Kullanıcı hesabı', value: userCount >= 500 ? '500+' : formatNumber(userCount), hint: `${formatNumber(sum('member_count'))} aktif üyelik`, href: '/platform/kullanicilar' },
-    { label: 'İlan', value: formatNumber(sum('property_count')), hint: `${formatNumber(sum('published_count'))} yayında` },
+    { label: 'İlan', value: formatNumber(sum('property_count')), hint: `${formatNumber(sum('published_count'))} yayında`, ratio: ratio(sum('published_count'), sum('property_count')) },
     { label: 'Depolama', value: formatBytes(sum('storage_bytes')), hint: 'orijinaller + boyutlar' },
     { label: 'Talep (30 gün)', value: formatNumber(sum('leads_30d')) },
   ];
-  const ops: { label: string; value: number; href: string; hint: string; warn?: boolean }[] = [
-    { label: 'Dikkat', value: m.attention, href: '/platform/organizasyonlar?durum=attention', hint: 'süresi dolan davet, ödeme, bekleyen alan adı…', warn: m.attention > 0 },
-    { label: 'Davet bekliyor', value: m.pendingInvitations, href: '/platform/organizasyonlar?durum=invited', hint: 'sahip hesabı etkinleşmedi' },
-    { label: 'Kurulumda', value: m.setup, href: '/platform/organizasyonlar?durum=setup', hint: 'kurulum adımları eksik' },
-    { label: 'Yayına hazır', value: m.ready, href: '/platform/organizasyonlar?durum=ready', hint: 'KARAYS teslimi bekliyor' },
-    { label: 'Yayında', value: m.live, href: '/platform/organizasyonlar?durum=live', hint: `${formatNumber(m.publishedSites)} yayınlanmış site açık` },
-    { label: 'Alan adı bekliyor', value: m.domainsWaiting, href: '/platform/siteler', hint: 'doğrulama veya yönlendirme' },
-    { label: 'Askıda', value: m.suspended, href: '/platform/organizasyonlar?durum=suspended', hint: 'askıda veya kapatılmış' },
+  const ops: { label: string; value: number; href: string; hint: string; warn?: boolean; stage: string; life?: boolean }[] = [
+    { label: 'Dikkat', value: m.attention, href: '/platform/organizasyonlar?durum=attention', hint: 'süresi dolan davet, ödeme, bekleyen alan adı…', warn: m.attention > 0, stage: 'var(--k-danger)' },
+    { label: 'Davet bekliyor', value: m.pendingInvitations, href: '/platform/organizasyonlar?durum=invited', hint: 'sahip hesabı etkinleşmedi', stage: 'var(--k-c5)', life: true },
+    { label: 'Kurulumda', value: m.setup, href: '/platform/organizasyonlar?durum=setup', hint: 'kurulum adımları eksik', stage: 'var(--k-c2)', life: true },
+    { label: 'Yayına hazır', value: m.ready, href: '/platform/organizasyonlar?durum=ready', hint: 'KARAYS teslimi bekliyor', stage: 'var(--k-c4)', life: true },
+    { label: 'Yayında', value: m.live, href: '/platform/organizasyonlar?durum=live', hint: `${formatNumber(m.publishedSites)} yayınlanmış site açık`, stage: 'var(--k-c6)', life: true },
+    { label: 'Alan adı bekliyor', value: m.domainsWaiting, href: '/platform/siteler', hint: 'doğrulama veya yönlendirme', stage: 'var(--k-c3)' },
+    { label: 'Askıda', value: m.suspended, href: '/platform/organizasyonlar?durum=suspended', hint: 'askıda veya kapatılmış', stage: 'var(--k-line-ui)', life: true },
+  ];
+
+  const life = ops.filter((o) => o.life);
+  const planRows = [...m.plans.entries()];
+  const planMax = Math.max(1, ...planRows.map(([, n]) => n));
+  const siteRows = [
+    { label: 'Yayında', value: liveSites, stage: 'var(--k-c6)' },
+    { label: 'Bakımda / yayında değil', value: pausedSites.length, stage: 'var(--k-c5)' },
+    { label: 'Yayınlanmamış taslak', value: pendingDrafts.length, stage: 'var(--k-c4)' },
+    { label: 'Özel alan adı bağlı', value: withDomain, stage: 'var(--k-c1)' },
   ];
 
   return (
@@ -89,17 +100,37 @@ async function OverviewBody() {
               <span className="k-ruler__k">{r.label}</span>
               <span className="k-ruler__v">{r.value}</span>
               <span className="k-ruler__h">{r.hint ?? '\u00a0'}</span>
+              {r.ratio !== undefined && (
+                <span className="k-ruler__bar" aria-hidden="true">
+                  <i style={{ width: `${Math.round(r.ratio * 100)}%` }} />
+                </span>
+              )}
             </>
           );
           return <li key={r.label}>{r.href ? <Link href={r.href}>{inner}</Link> : <div>{inner}</div>}</li>;
         })}
       </ul>
       <Panel className="mt-6" title="Müşteri operasyonları" description="Mevcut kayıtlardan hesaplanır: sahip hesabı, site, alan adı ve abonelik durumu">
+        {/* Yaşam döngüsü şeridi: davetten yayına ve askıya, her aşamanın ofis sayısıyla orantılı (gerçek sayılar) */}
+        <div className="k-pipe" role="img" aria-label={`Müşteri aşamaları: ${life.map((o) => `${o.label} ${o.value}`).join(', ')}`}>
+          {life
+            .filter((o) => o.value > 0)
+            .map((o) => (
+              <span key={o.label} style={{ flexGrow: o.value, ['--k-stage' as string]: o.stage }} />
+            ))}
+        </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7" data-customer-metrics>
           {ops.map((o) => (
             <li key={o.label}>
-              <Link href={o.href} className="block h-full rounded-xl border border-border px-3.5 py-3 hover:border-border-strong">
-                <span className="block text-[12.5px] text-muted-foreground">{o.label}</span>
+              <Link
+                href={o.href}
+                className="k-stage-tile block h-full rounded-xl border border-border px-3.5 py-3 hover:border-border-strong"
+                style={{ ['--k-stage' as string]: o.stage }}
+              >
+                <span className="block text-[12.5px] text-muted-foreground">
+                  <span className="k-stage-dot" aria-hidden="true" />
+                  {o.label}
+                </span>
                 <span className={cn('numeric mt-1 block text-2xl font-semibold', o.warn && 'text-danger')}>{formatNumber(o.value)}</span>
                 <span className="mt-0.5 block text-[11.5px] leading-4 text-muted-foreground">{o.hint}</span>
               </Link>
@@ -107,11 +138,15 @@ async function OverviewBody() {
           ))}
         </ul>
         <div className="mt-4 border-t border-border pt-4">
-          <p className="text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Plan dağılımı (kapatılmış hariç)</p>
-          <ul className="mt-2 flex flex-wrap gap-2 text-[13.5px]">
-            {[...m.plans.entries()].map(([id, n]) => (
-              <li key={id} className="rounded-full bg-surface-muted px-3 py-1">
-                {planNames.get(id) ?? id} <span className="numeric font-semibold">{formatNumber(n)}</span>
+          <p className="text-[13px] font-semibold text-muted-foreground">Plan dağılımı (kapatılmış hariç)</p>
+          <ul className="k-bars mt-3">
+            {planRows.map(([id, n]) => (
+              <li key={id}>
+                <span className="truncate">{planNames.get(id) ?? id}</span>
+                <span className="k-bars__track" aria-hidden="true">
+                  <i style={{ width: `${Math.round((n / planMax) * 100)}%` }} />
+                </span>
+                <b>{formatNumber(n)}</b>
               </li>
             ))}
           </ul>
@@ -119,26 +154,20 @@ async function OverviewBody() {
       </Panel>
       <div className="mt-6 grid gap-6 xl:grid-cols-3 xl:items-start">
         <Panel title="Web siteleri" description="Yayın, bakım ve taslak durumu (gerçek kayıtlar)">
-          <dl className="grid grid-cols-2 gap-4 text-[14px]">
-            <div>
-              <dt className="text-[12.5px] text-muted-foreground">Yayında</dt>
-              <dd className="numeric mt-1 text-2xl font-semibold">{formatNumber(liveSites)}</dd>
-            </div>
-            <div>
-              <dt className="text-[12.5px] text-muted-foreground">Bakımda / yayında değil</dt>
-              <dd className="numeric mt-1 text-2xl font-semibold">{formatNumber(pausedSites.length)}</dd>
-            </div>
-            <div>
-              <dt className="text-[12.5px] text-muted-foreground">Yayınlanmamış taslak</dt>
-              <dd className="numeric mt-1 text-2xl font-semibold">{formatNumber(pendingDrafts.length)}</dd>
-            </div>
-            <div>
-              <dt className="text-[12.5px] text-muted-foreground">Özel alan adı bağlı</dt>
-              <dd className="numeric mt-1 text-2xl font-semibold">
-                {formatNumber(withDomain)} / {formatNumber(sites.length)}
-              </dd>
-            </div>
-          </dl>
+          <p className="numeric text-3xl font-semibold">
+            {formatNumber(sites.length)} <span className="text-[13px] font-normal text-muted-foreground">site</span>
+          </p>
+          <ul className="k-bars mt-4">
+            {siteRows.map((r) => (
+              <li key={r.label} style={{ ['--k-stage' as string]: r.stage }}>
+                <span className="text-muted-foreground">{r.label}</span>
+                <span className="k-bars__track" aria-hidden="true">
+                  <i style={{ width: `${Math.round(ratio(r.value, sites.length) * 100)}%` }} />
+                </span>
+                <b>{formatNumber(r.value)}</b>
+              </li>
+            ))}
+          </ul>
           {pendingDrafts.length > 0 && (
             <ul className="mt-4 space-y-1.5 border-t border-border pt-4 text-[13.5px]">
               {pendingDrafts.slice(0, 5).map((x) => (
