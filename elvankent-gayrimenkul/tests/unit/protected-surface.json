@@ -718,6 +718,22 @@
   "getDemandRadar",
   "getDemandTrend"
  ],
+ "src/modules/crm/region-filter.ts": [
+  "QueryErrorLike",
+  "REGION_EMBED",
+  "RegionFilter",
+  "RegionTaxonomy",
+  "ResolvedRegion",
+  "applyRegionFilter",
+  "classifyRegionError",
+  "customerListHref",
+  "istanbulToday",
+  "parseRegionParams",
+  "regionFromSearchParams",
+  "regionLabel",
+  "regionSearchParams",
+  "resolveRegion"
+ ],
  "src/modules/crm/task-actions.ts": [
   "AssigneeField",
   "TaskActions",
