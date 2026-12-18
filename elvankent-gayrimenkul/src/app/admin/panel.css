@@ -177,7 +177,7 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-rail {
   min-height: 0;
   padding: 0.875rem 0 max(0.875rem, env(safe-area-inset-bottom));
   background:
-    radial-gradient(120% 40% at 50% 0%, var(--pn-side-act), transparent 70%),
+    radial-gradient(120% 40% at 50% 0%, var(--pn-side-hover), transparent 70%),
     var(--pn-side-bg);
   color: var(--pn-side-ink);
 }
@@ -652,7 +652,7 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-mast {
   overflow: hidden;
   border-radius: var(--ks-r-lg);
   background:
-    radial-gradient(60% 120% at 100% 100%, var(--pn-side-act), transparent 70%),
+    radial-gradient(60% 120% at 100% 100%, var(--pn-side-hover), transparent 70%),
     linear-gradient(115deg, var(--pn-side-bg) 30%, var(--pn-side-bg-2));
   color: var(--pn-side-ink);
   box-shadow: var(--ks-shadow-card);
@@ -711,6 +711,10 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-overlap {
   html[data-surface='panel'] body:has([data-org-theme]) .pn-overlap {
     margin: -4rem 1.25rem 1.75rem;
   }
+}
+/* Şeritte saydamlıklı yazı (ör. Bugün açıklamasındaki text-foreground/80) etkin rengi AA'nın altına düşebilir: düz yazı rengi */
+html[data-surface='panel'] body:has([data-org-theme]) .pn-mast .text-foreground\/80 {
+  color: var(--pn-side-ink);
 }
 html[data-surface='panel'] body:has([data-org-theme]) .pn-mast__title {
   font-family: var(--ks-font-display);
@@ -850,7 +854,7 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-plan {
   padding: 1rem 1.125rem;
   border-radius: var(--ks-r-md);
   background:
-    radial-gradient(80% 140% at 100% 100%, var(--pn-side-act), transparent 70%),
+    radial-gradient(80% 140% at 100% 100%, var(--pn-side-hover), transparent 70%),
     var(--pn-side-bg);
   color: var(--pn-side-ink);
 }

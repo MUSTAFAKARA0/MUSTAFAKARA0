@@ -44,15 +44,18 @@ function greeting(now: Date): string {
  * P2-C1 · Bugün: ofisin günlük çalışma merkezi. Girişten sonra varsayılan ekran (açık "next" bağlantısı korunur).
  * Her bölüm kendi yetki ve paket koşuluyla görünür; bir bölüm yüklenemezse yalnız o bölüm uyarı verir.
  */
-/** Özet kartı ızgarası: sütun sayısı kart sayısına göre (boş hücre kalmaz); telefonda tek kalan son kart iki sütunu kaplar */
-const SUMMARY_COLS: Record<number, string> = {
-  0: '',
-  1: 'sm:grid-cols-1',
-  2: 'sm:grid-cols-2',
-  3: 'sm:grid-cols-3',
-  4: 'sm:grid-cols-2 lg:grid-cols-4',
-  5: 'sm:grid-cols-3 lg:grid-cols-5',
-  6: 'sm:grid-cols-3 xl:grid-cols-6',
+/**
+ * Özet kartı ızgarası: sütun sayısı kart sayısına göre; son satırda boş hücre kalmaz. `last`: son kartın genişliği
+ * (telefonda 2 sütun; 5 kartta 640–1023 px'te 3 sütunlu ızgarada son kart 2 sütun, lg'de 5 sütun → 1).
+ */
+const SUMMARY_GRID: Record<number, { grid: string; last: string }> = {
+  0: { grid: '', last: '' },
+  1: { grid: '', last: 'col-span-2' },
+  2: { grid: 'sm:grid-cols-2', last: '' },
+  3: { grid: 'sm:grid-cols-3', last: 'max-sm:col-span-2' },
+  4: { grid: 'sm:grid-cols-2 lg:grid-cols-4', last: '' },
+  5: { grid: 'sm:grid-cols-3 lg:grid-cols-5', last: 'col-span-2 lg:col-span-1' },
+  6: { grid: 'sm:grid-cols-3 xl:grid-cols-6', last: '' },
 };
 
 export default async function TodayPage() {
@@ -129,10 +132,10 @@ export default async function TodayPage() {
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
-          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3', SUMMARY_COLS[Math.min(summary.length, 6)])}>
+          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3', SUMMARY_GRID[Math.min(summary.length, 6)].grid)}>
             {summary.map((s, i) => (
-              // Telefonda tek kalan son kart iki sütunu kaplar (boş hücre kalmaz)
-              <li key={s.key} className={cn(i === summary.length - 1 && summary.length % 2 === 1 && 'max-sm:col-span-2')}>
+              // Son kart son satırdaki boşluğu doldurur (SUMMARY_GRID)
+              <li key={s.key} className={cn(i === summary.length - 1 && SUMMARY_GRID[Math.min(summary.length, 6)].last)}>
                 <a
                   href={s.href ?? `#${s.key}`}
                   className={cn(

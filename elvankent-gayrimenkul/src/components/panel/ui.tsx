@@ -217,7 +217,8 @@ const BADGE_TONE: Record<string, PillTone> = {
   neutral: 'neutral',
   outline: 'neutral',
   primary: 'accent',
-  'primary-soft': 'accent',
+  // "İletişime geçildi" (primary-soft) nötr; görüşme/randevu (accent-soft) ofis renginde: iki aşama ayırt edilir
+  'primary-soft': 'neutral',
   'accent-soft': 'accent',
   accent: 'accent',
 };

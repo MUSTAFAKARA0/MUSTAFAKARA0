@@ -129,6 +129,23 @@ describe('panel-theme: başlık şeridi (AdminPageHeader) yerel eşlemesi', () =
     assert.match(block, /--ks-bg-sunken: var\(--pn-side-hover\);/);
     assert.match(block, /--ks-text-secondary: var\(--pn-side-ink-2\);/);
   });
+  test('D2: ikincil yazı (sideInk2/3) hiçbir şerit/ray zemininde sideAct üstüne düşmez; parıltı side-hover tonundadır; saydam yazı düzdür', () => {
+    // sideInk2/sideAct bazı parlak ofis renklerinde (ör. #3fb5a3, #c9962b, #c9a45c açık tema) < 4,5:1 olduğu için bu çift
+    // arayüzde KULLANILMAZ: şerit, plan kartı ve ray parıltısı side-act yerine side-hover (sideInk2/sideHover ≥ 7:1) kullanır
+    assert.doesNotMatch(css, /var\(--pn-side-act\), transparent/);
+    assert.match(css, /\.pn-mast \.text-foreground\\\/80 \{\s*color: var\(--pn-side-ink\);/);
+    // Etkin öğe zemininde (sideAct) yalnız birincil yazı: rayda seçili düğme ve şeritteki accent etiket
+    assert.match(css, /\.pn-rail__btn\[data-active='true'\] \{\s*background: var\(--pn-side-act\);\s*color: var\(--pn-side-ink\);/);
+    const bad = [];
+    for (const p of [...FIXED, '#8b2232', '#c9962b', '#2c5f2d']) for (const mode of ['light', 'dark']) {
+      const t = buildPanelTheme(p, '#b5813a', mode);
+      for (const [f, b, min] of [['sideInk2', 'sideHover', 4.5], ['sideInk3', 'sideHover', 4.5], ['sideInk', 'sideAct', 4.5], ['sideInk2', 'sideBg2', 4.5]]) {
+        const r = contrastRatio(t[f], t[b]);
+        if (r < min) bad.push(`${p} ${mode} ${f}/${b} ${r.toFixed(2)}`);
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
   test('şerit çiftleri (sideInk/sideAct, sideInk2/sideHover, sideInk/sideHover, sideHiFg/sideHi) her örnek ofis renginde ≥ 4,5:1', () => {
     const bad = [];
     for (const p of [...FIXED, '#8b2232', '#c9962b', '#2c5f2d']) for (const mode of ['light', 'dark']) {

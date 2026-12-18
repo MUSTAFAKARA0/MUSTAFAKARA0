@@ -158,6 +158,20 @@ test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavy
   await expect(page.getByRole('list', { name: 'Bugünkü görevler' })).toContainText('Deneme bugünkü belge takibi');
   await expect(page.getByRole('progressbar', { name: /Bugünkü ilerleme/ })).toBeVisible();
   await shot(page, 'tt-bugun');
+  // Özet ızgarası: telefon, tablet (640–1023 px) ve masaüstünde son satırda boş hücre yok (PR #86 incelemesi D4)
+  const viewport = page.viewportSize();
+  for (const width of [390, 800, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gap = await summary.locator('ul').evaluate((ul) => {
+      const box = ul.getBoundingClientRect();
+      const items = [...ul.children].map((li) => li.getBoundingClientRect());
+      const lastTop = Math.max(...items.map((r) => Math.round(r.top)));
+      const row = items.filter((r) => Math.abs(Math.round(r.top) - lastTop) < 2);
+      return Math.round(box.right - Math.max(...row.map((r) => r.right)));
+    });
+    expect(gap, `${width} px: son satır sağda boşluk`).toBeLessThanOrEqual(2);
+  }
+  if (viewport) await page.setViewportSize(viewport);
   // Doğrudan geçiş: müşteri
   await expect(overdue.getByRole('link', { name: 'Deneme Selin Alıcı' })).toHaveAttribute('href', `/admin/musteriler/${S.ids.c1}`);
   // Klavye ile tamamla (Space) → bildirim + Geri al

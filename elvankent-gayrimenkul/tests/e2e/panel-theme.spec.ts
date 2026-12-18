@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { panelThemeCss } from '../../src/platform/branding/panel-theme';
+import { createClient } from '@supabase/supabase-js';
+import { buildPanelTheme, panelThemeCss } from '../../src/platform/branding/panel-theme';
 
 /**
  * PR-3 (UI-08): ofis paneli ofisin renginde. Yan menü (ray) rengi --pn-side-bg'den gelir (KARAYS mavisi yok), panel
@@ -8,6 +9,8 @@ import { panelThemeCss } from '../../src/platform/branding/panel-theme';
  */
 const email = process.env.E2E_ADMIN_EMAIL;
 const password = process.env.E2E_ADMIN_PASSWORD;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 async function login(page: Page) {
   await page.goto('/admin/giris');
@@ -85,31 +88,53 @@ function contrastOf(fg: string, bg: string) {
 }
 
 test('PT-4: başlık şeridindeki durum etiketleri (ks-pill) her ofis renginde ve koyu temada AA (≥ 4,5:1)', async ({ page }) => {
-  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
-  await login(page);
-  await page.goto('/admin/talepler');
-  const href = await page.locator('a[href^="/admin/talepler/"]').first().getAttribute('href');
-  test.skip(!href, 'talep yok');
-  const cases = [
-    ['yesil', '#0e4d45', '#b5813a', 'light'],
-    ['bordo', '#8b2232', '#c9962b', 'light'],
-    ['sari', '#f2c230', '#2c5f2d', 'light'],
-    ['yesil-koyu', '#0e4d45', '#b5813a', 'dark'],
-    ['bordo-koyu', '#8b2232', '#c9962b', 'dark'],
-  ] as const;
-  for (const [tag, primary, accent, mode] of cases) {
-    await page.evaluate((m) => localStorage.setItem('ky:admin-theme', m), mode);
-    await page.goto(href!);
-    await page.addStyleTag({ content: panelThemeCss(primary, accent, 'html body [data-org-theme],html body:has([data-org-theme])') });
-    // Sayfadaki gerçek durum etiketine ek olarak her ton bir kez şeride konur (veri hangi durumda olursa olsun bütün tonlar denetlenir)
-    await page.locator('.pn-mast').first().evaluate((el) =>
-      el.insertAdjacentHTML('beforeend', ['neutral', 'accent', 'success', 'warning', 'danger', 'info'].map((t) => `<span class="ks-pill" data-tone="${t}" data-test-pill>${t}</span>`).join('')),
-    );
-    const pills = await page.locator('.pn-mast .ks-pill').evaluateAll((els) => els.map((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor, (e.textContent ?? '').trim()]));
-    expect(pills.length, `${tag}: şeritte durum etiketi`).toBeGreaterThan(0);
-    for (const [fg, bg, text] of pills) expect(contrastOf(fg, bg), `${tag} ${text}: ${fg} / ${bg}`).toBeGreaterThanOrEqual(4.5);
+  test.skip(!email || !password || !supabaseUrl || !serviceKey, 'E2E_ADMIN_* veya Supabase service anahtarı tanımlı değil');
+  // Test kendi verisini kurar (CI veritabanında talep olmayabilir): varsayılan ofiste geçici müşteri + talep, sonda silinir
+  const service = createClient(supabaseUrl!, serviceKey!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const org = (await service.from('organizations').select('id').eq('is_default', true).single()).data!;
+  const customer = (await service.from('customers').insert({ organization_id: org.id, full_name: `PT-4 Şerit ${Date.now().toString(36)}`, phone: '05320004444' }).select('id').single()).data!;
+  const lead = (await service.from('leads').insert({ organization_id: org.id, customer_id: customer.id, status: 'meeting', source: 'manual' }).select('id').single()).data!;
+  try {
+    await login(page);
+    const cases = [
+      ['yesil', '#0e4d45', '#b5813a', 'light'],
+      ['bordo', '#8b2232', '#c9962b', 'light'],
+      ['sari', '#f2c230', '#2c5f2d', 'light'],
+      ['yesil-koyu', '#0e4d45', '#b5813a', 'dark'],
+      ['bordo-koyu', '#8b2232', '#c9962b', 'dark'],
+    ] as const;
+    for (const [tag, primary, accent, mode] of cases) {
+      await page.evaluate((m) => localStorage.setItem('ky:admin-theme', m), mode);
+      await page.goto(`/admin/talepler/${lead.id}`);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+      // Kapsam html önekisiz: panelThemeCss koyu bloğun önüne html[data-theme='dark'] ekler (D1)
+      await page.addStyleTag({ content: panelThemeCss(primary, accent, 'body [data-org-theme],body:has([data-org-theme])') });
+      // Enjekte edilen ofis rengi gerçekten etkin: şeridin zemin belirteci beklenen tona eşit
+      const expected = buildPanelTheme(primary, accent, mode).sideBg;
+      const sideBg = await page.locator('[data-org-theme]').first().evaluate((root) => {
+        const probe = document.createElement('div');
+        probe.style.background = 'var(--pn-side-bg)';
+        (root.querySelector('.pn-mast') ?? root).appendChild(probe);
+        const c = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return c;
+      });
+      const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(expected.slice(i, i + 2), 16)).join(', ')})`;
+      expect(sideBg, `${tag}: enjekte edilen şerit rengi`).toBe(rgb);
+      // Sayfadaki gerçek durum etiketine (Görüşme) ek olarak her ton bir kez şeride konur: bütün tonlar denetlenir
+      await expect(page.locator('.pn-mast .ks-pill').first()).toBeVisible();
+      await page.locator('.pn-mast').first().evaluate((el) =>
+        el.insertAdjacentHTML('beforeend', ['neutral', 'accent', 'success', 'warning', 'danger', 'info'].map((t) => `<span class="ks-pill" data-tone="${t}" data-test-pill>${t}</span>`).join('')),
+      );
+      const pills = await page.locator('.pn-mast .ks-pill').evaluateAll((els) => els.map((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor, (e.textContent ?? '').trim()]));
+      expect(pills.length, `${tag}: şeritte durum etiketi`).toBeGreaterThan(6);
+      for (const [fg, bg, text] of pills) expect(contrastOf(fg, bg), `${tag} ${text}: ${fg} / ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.evaluate(() => localStorage.removeItem('ky:admin-theme'));
+  } finally {
+    await service.from('leads').delete().eq('id', lead.id);
+    await service.from('customers').delete().eq('id', customer.id);
   }
-  await page.evaluate(() => localStorage.removeItem('ky:admin-theme'));
 });
 
 test('PT-5: platform konsolu ortak başlıkları (AdminPageHeader, Panel) stilli: h1 ≥ 24 px ve ≥ 600, kart başlığı ≥ 600', async ({ page }) => {
