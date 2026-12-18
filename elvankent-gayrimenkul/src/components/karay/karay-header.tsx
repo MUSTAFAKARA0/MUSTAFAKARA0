@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { KARAY_SECTIONS, KARAY_SHEET_EXTRA } from '@/components/karay/content';
-import { MotionSelect } from '@/components/karay/motion-select';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
@@ -12,8 +11,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not(
 const DESKTOP_MIN = 1180;
 
 /**
- * KARAYS sayfasının başlığı: cam efektli yapışkan çubuk (cam yalnızca burada), logo, ürün menüsü, hareket seviyesi seçici,
- * "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
+ * KARAYS sayfasının başlığı (APEX + SIGNATURE): beyaz yapışkan çubuk, logo, ürün menüsü, "Müşteri girişi" ve "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
  * Kiracı sitesinin başlığından tamamen ayrıdır.
  */
 export function KarayHeader() {
@@ -91,7 +89,6 @@ export function KarayHeader() {
             </ul>
           </nav>
           <div className="ky-hd__r">
-            <MotionSelect />
             <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
               Müşteri girişi
             </Link>
@@ -127,7 +124,6 @@ export function KarayHeader() {
             {links.map((l, i) => (
               <li key={l.href}>
                 <a href={l.href} style={{ '--i': i } as React.CSSProperties} onClick={() => close(false)}>
-                  <small>{String(i + 1).padStart(2, '0')}</small>
                   {l.label}
                 </a>
               </li>
@@ -135,7 +131,6 @@ export function KarayHeader() {
           </ul>
         </nav>
         <div className="ky-sheet__foot">
-          <MotionSelect />
           <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
             Bilgi al
           </a>

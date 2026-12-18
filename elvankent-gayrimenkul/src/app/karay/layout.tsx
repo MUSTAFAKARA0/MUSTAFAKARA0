@@ -7,9 +7,12 @@ import { CookieConsent } from '@/components/common/cookie-consent';
 import { karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
 import { karayThemeCss } from '@/platform/branding/karay-theme';
-import { karayFonts } from '@/platform/branding/karay-fonts';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
+import { systemFonts } from '@/platform/branding/system-fonts';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import './karay.css';
 
 const DEFAULT_TITLE = `${PLATFORM_BRAND.name} · ${PLATFORM_BRAND.product} ve SaaS Platformu`;
@@ -64,9 +67,9 @@ export default async function KarayLayout({ children }: LayoutProps<'/karay'>) {
   return (
     // KARAY sayfası örnek (demo) veri içermez: demo şeridi gösterilmez
     <RootDocumentLite>
-      <div className={`${karayFonts.className} karay-site min-h-dvh`}>
+      <div className={`${systemFonts.className} karay-site min-h-dvh`}>
         <style href="karay-theme" precedence="high">
-          {karayThemeCss(karayFonts.bodyFamily)}
+          {karayThemeCss(systemFonts.bodyFamily, systemFonts.displayFamily)}
         </style>
         <a href="#icerik" className="ky-skip">
           İçeriğe geç

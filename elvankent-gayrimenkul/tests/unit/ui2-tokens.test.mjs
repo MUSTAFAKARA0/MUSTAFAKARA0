@@ -1,10 +1,12 @@
 /**
- * D "Gün Işığı" token sistemi (UI-03): karay.css'te anlamsal jetonlar tanımlı ve kullanılan her var(--ky-*) çözülür; ham renk yalnızca
- * jeton bloğunda; globals.css'e yalnızca YENİ adlar eklendi (mevcut admin/platform/kiracı değerleri değişmedi); yüzey izolasyonu.
+ * karays.com jeton sistemi (UI-03; 17.12.2026'dan beri APEX + SIGNATURE): karay.css'te anlamsal jetonlar tanımlı ve kullanılan her
+ * var(--ky-*) çözülür; ham değerler ortak belirteçlerle (design-tokens.ts RAW) aynı; ham renk yalnızca jeton bloğunda; globals.css'e
+ * yalnızca YENİ adlar eklendi (mevcut admin/platform/kiracı değerleri değişmedi); yüzey izolasyonu.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { RAW } from '@/platform/branding/design-tokens';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -14,22 +16,33 @@ const tokenBlock = karay.slice(karay.indexOf('.karay-site {'), karay.indexOf('co
 const defined = new Set([...tokenBlock.matchAll(/(--ky-[\w-]+):/g)].map((m) => m[1]));
 
 describe('karay.css jetonları', () => {
-  test('D anlamsal adları tanımlı', () => {
-    for (const t of ['bg', 'bg-2', 'bg-3', 'surf', 'surf-2', 'ink', 'ink-2', 'ink-3', 'line', 'line-2', 'brand', 'brand-hover', 'brand-2', 'brand-ink', 'brand-soft', 'on-brand', 'draw', 'live', 'live-soft', 'live-dot', 'sun', 'sun-soft', 'sun-ink', 'danger', 'danger-soft', 'focus', 'sky-top', 'shadow-1', 'shadow-2', 'glass', 'font-display', 'font-body', 'font-mono', 'fs-hero', 'fs-h2', 'fs-h3', 'fs-lead', 'fs-small', 'fs-mono', 'track-display', 'track-h2', 'lh-display', 'wrap', 'gutter', 'sec-y', 'cut', 'r-btn', 'r-sm', 'dur-1', 'dur-2', 'dur-3', 'dur-4', 'ease-out', 'ease-spring', 'ease-io']) {
+  test('anlamsal adlar tanımlı', () => {
+    for (const t of ['bg', 'bg-2', 'bg-3', 'sunk', 'surf', 'ink', 'ink-2', 'ink-3', 'line', 'line-2', 'brand', 'brand-hover', 'brand-deep', 'brand-soft', 'brand-2', 'brand-ink', 'on-brand', 'on-brand-2', 'navy', 'navy-2', 'navy-3', 'on-navy', 'on-navy-2', 'on-navy-3', 'live', 'live-soft', 'warn', 'warn-soft', 'info', 'info-soft', 'danger', 'danger-soft', 'focus', 'shadow-1', 'shadow-2', 'shadow-3', 'font-display', 'font-body', 'font-mono', 'fs-hero', 'fs-h2', 'fs-lead', 'wrap', 'gutter', 'sec-y', 'r-xs', 'r-sm', 'r-md', 'r-lg', 'r-xl', 'dur-1', 'dur-2', 'dur-3', 'dur-4', 'ease-out', 'ease-spring', 'ease-io']) {
       assert.ok(defined.has(`--ky-${t}`), `--ky-${t}`);
     }
   });
-  test('değerler D prototipiyle aynı (marka mavisi, lacivert, nane, güneş)', () => {
+  test('değerler ortak APEX belirteçleriyle aynı (marka mavisi, lacivert, nötrler, köşe ölçeği, süreler)', () => {
     const v = (n) => tokenBlock.match(new RegExp(`${n}:\\s*([^;]+);`))?.[1].trim();
-    assert.equal(v('--ky-raw-blue'), '#004cfa');
-    assert.equal(v('--ky-raw-navy'), '#022368');
-    assert.equal(v('--ky-raw-mint-700'), '#0a7658');
-    assert.equal(v('--ky-raw-sun-500'), '#f5a524');
-    assert.equal(v('--ky-cut'), '18px');
+    assert.equal(v('--ky-raw-blue'), RAW.blue600);
+    assert.equal(v('--ky-raw-blue-700'), RAW.blue700);
+    assert.equal(v('--ky-raw-blue-300'), RAW.blue300);
+    assert.equal(v('--ky-raw-blue-50'), RAW.blue50);
+    assert.equal(v('--ky-raw-navy'), RAW.navy900);
+    assert.equal(v('--ky-raw-navy-2'), RAW.navy800);
+    assert.equal(v('--ky-raw-navy-3'), RAW.navy700);
+    assert.equal(v('--ky-raw-ink'), RAW.ink900);
+    assert.equal(v('--ky-raw-ink-2'), RAW.ink700);
+    assert.equal(v('--ky-raw-line'), RAW.line200);
+    assert.equal(v('--ky-raw-line-2'), RAW.line300);
+    assert.equal(v('--ky-raw-sunk'), RAW.sunk100);
+    assert.equal(v('--ky-raw-canvas'), RAW.canvas50);
+    assert.deepEqual(['xs', 'sm', 'md', 'lg', 'xl'].map((k) => v(`--ky-r-${k}`)), ['6px', '10px', '14px', '18px', '24px']);
     assert.equal(v('--ky-dur-1'), '140ms');
     assert.equal(v('--ky-dur-4'), '1100ms');
   });
-  test('kaldırılan koyu sahne gölgesi (--ky-shadow-3) yok', () => assert.doesNotMatch(karay, /--ky-shadow-3/));
+  // 17.12.2026: --ky-shadow-3 APEX'te yeniden tanımlı (açık zeminde yükseltme gölgesi, --ks-shadow-pop karşılığı); eski "Vitrin"
+  // ışık/doku jetonları kalktı
+  test('eski Vitrin ışık ve doku jetonları (--ky-glow-*, --ky-tint-*, --ky-grad-brand) yok', () => assert.doesNotMatch(karay, /--ky-(glow|tint)-|--ky-grad-brand/));
   test('kullanılan her var(--ky-*) tanımlı (satır içi değerler hariç)', () => {
     const INLINE = new Set(['--ky-i', '--ky-c', '--ky-count']);
     const used = new Set([...karay.matchAll(/var\((--ky-[\w-]+)/g)].map((m) => m[1]));

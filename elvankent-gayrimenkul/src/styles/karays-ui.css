@@ -1,0 +1,155 @@
+/*
+ * KARAYS ortak ilkel bileşen stilleri (APEX + SIGNATURE, 2027): yazı ölçeği sınıfları, kart, KPI kartı, durum etiketi,
+ * bölüm başlığı. Yalnız KARAYS yüzeylerinin kök layout'ları içe aktarır (ofis paneli, platform konsolu, karays.com).
+ *
+ * - Renk, ölçü, köşe, gölge ve süre YALNIZ --ks-* belirteçlerinden gelir (src/styles/karays-tokens.css); ham renk yoktur.
+ *   Emlakçı panelinde --ks-accent / --ks-chart-* o ofisin renginden türer: aynı bileşen her ofiste o ofisin rengindedir.
+ * - Her seçici :where() ile sarılıdır (özgüllük düşük): yüzeyin kendi CSS'i kolayca üzerine yazar; ortak ui/* sınıfları ve
+ *   Tailwind yardımcıları etkilenmez.
+ * - Geçişler yalnız "hareketi azalt" yokken; data-motion="off" iken kapalı.
+ */
+
+/* ---- Yazı ölçeği: 64 / 36 / 28 / 18 / 16 / 14 / 13 / 12 ---- */
+:where(html[data-surface='panel'], html[data-surface='platform'], .karay-site) {
+  & .ks-display,
+  & .ks-h1,
+  & .ks-h2,
+  & .ks-h3 {
+    font-family: var(--ks-font-display);
+    color: var(--ks-text);
+    text-wrap: balance;
+  }
+  & .ks-display { font-size: var(--ks-fs-display); line-height: var(--ks-lh-display); letter-spacing: var(--ks-ls-display); font-weight: var(--ks-fw-display); }
+  & .ks-h1 { font-size: var(--ks-fs-h1); line-height: var(--ks-lh-h1); letter-spacing: var(--ks-ls-h1); font-weight: var(--ks-fw-h1); }
+  & .ks-h2 { font-size: var(--ks-fs-h2); line-height: var(--ks-lh-h2); letter-spacing: var(--ks-ls-h2); font-weight: var(--ks-fw-h2); }
+  & .ks-h3 { font-size: var(--ks-fs-h3); line-height: var(--ks-lh-h3); letter-spacing: var(--ks-ls-h3); font-weight: var(--ks-fw-h3); }
+  & .ks-lead { font-family: var(--ks-font-body); font-size: var(--ks-fs-lead); line-height: var(--ks-lh-lead); color: var(--ks-text-secondary); text-wrap: pretty; max-width: 62ch; }
+  & .ks-body { font-family: var(--ks-font-body); font-size: var(--ks-fs-body); line-height: var(--ks-lh-body); color: var(--ks-text-secondary); }
+  & .ks-small { font-family: var(--ks-font-body); font-size: var(--ks-fs-small); line-height: var(--ks-lh-small); color: var(--ks-text-secondary); }
+  & .ks-caption { font-family: var(--ks-font-body); font-size: var(--ks-fs-caption); line-height: var(--ks-lh-caption); letter-spacing: var(--ks-ls-caption); font-weight: var(--ks-fw-caption); color: var(--ks-text-muted); }
+  /* Değişen/karşılaştırılan sayılar: tabular */
+  & .ks-num { font-variant-numeric: tabular-nums lining-nums; }
+
+  /* ---- Üst etiket (eyebrow) ve bölüm başlığı ---- */
+  & .ks-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--ks-font-body);
+    font-size: var(--ks-fs-caption);
+    line-height: var(--ks-lh-caption);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ks-accent-text);
+  }
+  & .ks-eyebrow::before {
+    content: '';
+    inline-size: 1.25rem;
+    block-size: 2px;
+    border-radius: var(--ks-r-pill);
+    background: var(--ks-accent);
+  }
+  & .ks-sechead { display: grid; gap: 0.6rem; }
+  & .ks-sechead[data-align='center'] { justify-items: center; text-align: center; }
+
+  /* ---- Kart ---- */
+  & .ks-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    background: var(--ks-bg-surface);
+    border: 1px solid var(--ks-border);
+    border-radius: var(--ks-r-lg);
+    box-shadow: var(--ks-shadow-card);
+  }
+  & .ks-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 1.125rem 1.25rem 0;
+  }
+  & .ks-card__title { font-family: var(--ks-font-display); font-size: var(--ks-fs-lead); line-height: 1.3; font-weight: 700; letter-spacing: -0.008em; color: var(--ks-text); }
+  & .ks-card__desc { margin-top: 0.125rem; font-size: var(--ks-fs-small); line-height: var(--ks-lh-small); color: var(--ks-text-muted); }
+  & .ks-card__actions { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+  & .ks-card__body { flex: 1; min-inline-size: 0; padding: 1rem 1.25rem 1.25rem; }
+  & .ks-card[data-flush] > .ks-card__body { padding: 0.75rem 0 0; }
+  & .ks-card:has(a.ks-card__link:focus-visible) { outline: 2px solid var(--ks-focus); outline-offset: 2px; }
+  & .ks-card__link { outline: none; }
+  & .ks-card__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+
+  /* ---- KPI kartı ---- */
+  & .ks-stat { gap: 0.5rem; padding: 1.125rem 1.25rem 1.25rem; }
+  & .ks-stat__top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  & .ks-stat__label { font-size: var(--ks-fs-small); line-height: var(--ks-lh-small); font-weight: 500; color: var(--ks-text-secondary); }
+  & .ks-stat__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--ks-r-sm);
+    background: var(--ks-accent-soft);
+    color: var(--ks-accent-text);
+  }
+  & .ks-stat__value {
+    font-family: var(--ks-font-display);
+    font-size: var(--ks-fs-h2);
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ks-text);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  & .ks-stat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; min-block-size: 1.25rem; font-size: var(--ks-fs-caption); line-height: var(--ks-lh-caption); color: var(--ks-text-muted); }
+  & .ks-stat__delta { display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  & .ks-stat__delta[data-dir='up'] { color: var(--ks-success-text); }
+  & .ks-stat__delta[data-dir='down'] { color: var(--ks-danger-text); }
+  & .ks-stat__delta[data-dir='flat'] { color: var(--ks-text-muted); }
+  & .ks-stat__extra { margin-top: 0.375rem; }
+  /* Vurgulu KPI: ekranın en önemli tek değeri (en çok bir tane) */
+  & .ks-stat[data-emphasis] { background: var(--ks-accent); border-color: transparent; box-shadow: var(--ks-shadow-lift); }
+  & .ks-stat[data-emphasis] :is(.ks-stat__label, .ks-stat__value, .ks-stat__foot, .ks-stat__delta) { color: var(--ks-on-accent); }
+  & .ks-stat[data-emphasis] .ks-stat__icon { background: color-mix(in srgb, var(--ks-on-accent) 16%, transparent); color: var(--ks-on-accent); }
+
+  /* ---- Durum etiketi: renk + şekil + metin (renk tek başına anlam taşımaz) ---- */
+  & .ks-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 1.5rem;
+    padding: 0.125rem 0.625rem 0.125rem 0.5rem;
+    border-radius: var(--ks-r-pill);
+    font-family: var(--ks-font-body);
+    font-size: var(--ks-fs-caption);
+    line-height: 1.3;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--ks-bg-sunken);
+    color: var(--ks-text-secondary);
+  }
+  & .ks-pill__mark { flex: none; inline-size: 0.5rem; block-size: 0.5rem; background: currentColor; }
+  & .ks-pill__mark[data-shape='dot'] { border-radius: 50%; }
+  & .ks-pill__mark[data-shape='square'] { border-radius: 2px; }
+  & .ks-pill__mark[data-shape='diamond'] { border-radius: 1px; transform: rotate(45deg) scale(0.85); }
+  & .ks-pill__mark[data-shape='ring'] { border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+  & .ks-pill[data-tone='accent'] { background: var(--ks-accent-soft); color: var(--ks-accent-text); }
+  & .ks-pill[data-tone='success'] { background: var(--ks-success-soft); color: var(--ks-success-text); }
+  & .ks-pill[data-tone='warning'] { background: var(--ks-warning-soft); color: var(--ks-warning-text); }
+  & .ks-pill[data-tone='danger'] { background: var(--ks-danger-soft); color: var(--ks-danger-text); }
+  & .ks-pill[data-tone='info'] { background: var(--ks-info-soft); color: var(--ks-info-text); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(html[data-surface='panel'], html[data-surface='platform'], html:has(.karay-site)):not([data-motion='off']) {
+    & .ks-card:has(a.ks-card__link) {
+      transition: transform var(--ks-dur-press) var(--ks-ease-out), box-shadow var(--ks-dur-swap) var(--ks-ease-out), border-color var(--ks-dur-press) var(--ks-ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & .ks-card:has(a.ks-card__link):hover { transform: translateY(-2px); box-shadow: var(--ks-shadow-lift); border-color: var(--ks-accent-border); }
+    }
+    & .ks-card:has(a.ks-card__link):active { transform: scale(0.985); }
+  }
+}

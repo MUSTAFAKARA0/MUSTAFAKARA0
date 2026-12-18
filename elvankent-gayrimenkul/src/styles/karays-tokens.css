@@ -1,0 +1,223 @@
+/*
+ * OTOMATİK ÜRETİLİR — elle düzenlemeyin. Kaynak: src/platform/branding/design-tokens.ts
+ * Yenileme (yalnız yerelde): TOKENS_UPDATE=1 npm run test:unit
+ *
+ * KARAYS tasarım belirteçleri (--ks-*). Yalnız KARAYS yüzeylerinin köklerinde tanımlıdır; :root ve ofis ziyaretçi siteleri
+ * etkilenmez. Emlakçı panelinde marka katmanı ofisin kendi renginden (--pn-*) gelir.
+ */
+
+/* 1. Ortak katman: ham palet, nötrler, durum, yazı, köşe, gölge, hareket */
+html[data-surface='panel'],
+html[data-surface='platform'],
+.karay-site {
+  --ks-raw-ink-900: #111827;
+  --ks-raw-ink-700: #3f4b5f;
+  --ks-raw-ink-500: #64748b;
+  --ks-raw-ink-300: #9aa6b8;
+  --ks-raw-line-300: #c5cedb;
+  --ks-raw-line-200: #dce2eb;
+  --ks-raw-sunk-100: #e9edf4;
+  --ks-raw-canvas-50: #f5f7fb;
+  --ks-raw-canvas-25: #fafbfd;
+  --ks-raw-white: #ffffff;
+  --ks-raw-green-500: #159b72;
+  --ks-raw-amber-500: #d99427;
+  --ks-raw-red-500: #d94b55;
+  --ks-raw-sky-500: #2786d8;
+  --ks-bg: #f5f7fb;
+  --ks-bg-surface: #ffffff;
+  --ks-bg-raised: #ffffff;
+  --ks-bg-subtle: #fafbfd;
+  --ks-bg-sunken: #e9edf4;
+  --ks-text: #111827;
+  --ks-text-secondary: #3f4b5f;
+  --ks-text-muted: #5a697d;
+  --ks-text-disabled: #9aa6b8;
+  --ks-text-inverse: #ffffff;
+  --ks-border: #dce2eb;
+  --ks-border-strong: #838992;
+  --ks-separator: #e9edf4;
+  --ks-overlay: rgb(17 24 39 / 0.56);
+  --ks-success: #159b72;
+  --ks-success-strong: #128562;
+  --ks-success-soft: #e3f3ee;
+  --ks-success-border: #a6d9c9;
+  --ks-success-text: #107858;
+  --ks-on-success: #111827;
+  --ks-warning: #d99427;
+  --ks-warning-strong: #98681b;
+  --ks-warning-soft: #faf2e5;
+  --ks-warning-border: #f1d6ad;
+  --ks-warning-text: #895e19;
+  --ks-on-warning: #111827;
+  --ks-danger: #d94b55;
+  --ks-danger-strong: #ce4751;
+  --ks-danger-soft: #fae9eb;
+  --ks-danger-border: #f1bbbe;
+  --ks-danger-text: #ba4049;
+  --ks-on-danger: #000000;
+  --ks-info: #2786d8;
+  --ks-info-strong: #2379c3;
+  --ks-info-soft: #e5f0fa;
+  --ks-info-border: #add1f0;
+  --ks-info-text: #1f6db0;
+  --ks-on-info: #111827;
+  --ks-font-display: var(--font-apex-manrope, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ks-font-body: var(--font-apex-inter, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ks-font-mono: var(--font-geistmono, ui-monospace), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ks-fs-display: clamp(2.375rem, 1.7714rem + 2.4762vw, 4rem);
+  --ks-lh-display: 1.04;
+  --ks-ls-display: -0.032em;
+  --ks-fw-display: 700;
+  --ks-fs-h1: clamp(1.75rem, 1.5643rem + 0.7619vw, 2.25rem);
+  --ks-lh-h1: 1.12;
+  --ks-ls-h1: -0.022em;
+  --ks-fw-h1: 700;
+  --ks-fs-h2: clamp(1.4375rem, 1.3214rem + 0.4762vw, 1.75rem);
+  --ks-lh-h2: 1.18;
+  --ks-ls-h2: -0.016em;
+  --ks-fw-h2: 700;
+  --ks-fs-h3: 1.125rem;
+  --ks-lh-h3: 1.35;
+  --ks-ls-h3: -0.008em;
+  --ks-fw-h3: 650;
+  --ks-fs-lead: 1rem;
+  --ks-lh-lead: 1.6;
+  --ks-ls-lead: 0;
+  --ks-fw-lead: 400;
+  --ks-fs-body: 0.875rem;
+  --ks-lh-body: 1.55;
+  --ks-ls-body: 0;
+  --ks-fw-body: 400;
+  --ks-fs-small: 0.8125rem;
+  --ks-lh-small: 1.5;
+  --ks-ls-small: 0;
+  --ks-fw-small: 400;
+  --ks-fs-caption: 0.75rem;
+  --ks-lh-caption: 1.4;
+  --ks-ls-caption: 0.01em;
+  --ks-fw-caption: 500;
+  --ks-r-xs: 6px;
+  --ks-r-sm: 10px;
+  --ks-r-md: 14px;
+  --ks-r-lg: 18px;
+  --ks-r-xl: 24px;
+  --ks-r-pill: 999px;
+  --ks-shadow-card: 0 1px 2px rgb(20 33 61 / 0.05), 0 1px 1px rgb(20 33 61 / 0.03);
+  --ks-shadow-lift: 0 2px 4px rgb(20 33 61 / 0.05), 0 12px 28px -12px rgb(20 33 61 / 0.18);
+  --ks-shadow-pop: 0 4px 8px rgb(20 33 61 / 0.06), 0 28px 60px -20px rgb(20 33 61 / 0.28);
+  --ks-dur-press: 140ms;
+  --ks-dur-swap: 260ms;
+  --ks-dur-enter: 520ms;
+  --ks-dur-scene: 1100ms;
+  --ks-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ks-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ks-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 2. KARAYS marka katmanı: karays.com, platform konsolu ve platform girişi */
+html[data-surface='platform'],
+.karay-site {
+  --ks-raw-blue-600: #004cfa;
+  --ks-raw-blue-700: #003cc7;
+  --ks-raw-blue-300: #75a7ff;
+  --ks-raw-blue-50: #eaf0ff;
+  --ks-raw-navy-900: #14213d;
+  --ks-raw-navy-800: #1b2c4b;
+  --ks-raw-navy-700: #263a5e;
+  --ks-raw-chart-1: #004cfa;
+  --ks-raw-chart-2: #75a7ff;
+  --ks-raw-chart-3: #16b8a6;
+  --ks-raw-chart-4: #8b78f6;
+  --ks-raw-chart-5: #e9a23b;
+  --ks-raw-chart-6: #18b889;
+  --ks-accent: #004cfa;
+  --ks-accent-hover: #003cc7;
+  --ks-accent-soft: #eaf0ff;
+  --ks-accent-border: #b3c9fe;
+  --ks-accent-text: #004cfa;
+  --ks-on-accent: #ffffff;
+  --ks-focus: #004cfa;
+  --ks-nav-bg: #14213d;
+  --ks-nav-bg-2: #1b2c4b;
+  --ks-nav-line: #263a5e;
+  --ks-nav-text: #eef2f9;
+  --ks-nav-text-muted: #aab6cb;
+  --ks-nav-active: #004cfa;
+  --ks-on-nav-active: #ffffff;
+  --ks-chart-1: #004cfa;
+  --ks-chart-2: #75a7ff;
+  --ks-chart-3: #16b8a6;
+  --ks-chart-4: #8b78f6;
+  --ks-chart-5: #e9a23b;
+  --ks-chart-6: #18b889;
+}
+
+/* 3. Emlakçı paneli, ofis teması olmayan sayfa: marka katmanı nötr (KARAYS mavisi yok) */
+html[data-surface='panel'] {
+  --ks-accent: var(--ks-text);
+  --ks-accent-hover: var(--ks-text);
+  --ks-accent-soft: var(--ks-bg-sunken);
+  --ks-accent-border: var(--ks-border-strong);
+  --ks-accent-text: var(--ks-text);
+  --ks-on-accent: var(--ks-text-inverse);
+  --ks-focus: var(--ks-text);
+  --ks-nav-bg: var(--ks-bg-sunken);
+  --ks-nav-bg-2: var(--ks-bg-sunken);
+  --ks-nav-line: var(--ks-border);
+  --ks-nav-text: var(--ks-text);
+  --ks-nav-text-muted: var(--ks-text-secondary);
+  --ks-nav-active: var(--ks-text);
+  --ks-on-nav-active: var(--ks-text-inverse);
+  --ks-chart-1: var(--ks-text);
+  --ks-chart-2: var(--ks-text-secondary);
+  --ks-chart-3: var(--ks-text-muted);
+  --ks-chart-4: var(--ks-text-secondary);
+  --ks-chart-5: var(--ks-text-muted);
+  --ks-chart-6: var(--ks-text);
+}
+
+/* 4. Ofis katmanı: emlakçı paneli ve ofis girişi. Nötrler, durum ve marka o ofisin --pn-* değişkenlerinden (açık + koyu tema) */
+html[data-surface='panel'] [data-org-theme],
+html[data-surface='panel'] body:has([data-org-theme]),
+html[data-surface='panel'] [data-auth-surface='office'] {
+  --ks-bg: var(--pn-bg-2);
+  --ks-bg-surface: var(--pn-surf);
+  --ks-bg-raised: var(--pn-surf);
+  --ks-bg-subtle: var(--pn-surf-2);
+  --ks-bg-sunken: var(--pn-bg-3);
+  --ks-text: var(--pn-ink);
+  --ks-text-secondary: var(--pn-ink-2);
+  --ks-text-muted: var(--pn-ink-3);
+  --ks-border: var(--pn-line);
+  --ks-border-strong: var(--pn-line-ui);
+  --ks-separator: var(--pn-line-2);
+  --ks-success-text: var(--success);
+  --ks-success-soft: var(--success-soft);
+  --ks-warning-text: var(--warning);
+  --ks-warning-soft: var(--warning-soft);
+  --ks-danger-text: var(--danger);
+  --ks-danger-soft: var(--danger-soft);
+  --ks-info-text: var(--info);
+  --ks-info-soft: var(--info-soft);
+  --ks-accent: var(--pn-brand);
+  --ks-accent-hover: var(--pn-brand-hover);
+  --ks-accent-soft: var(--pn-brand-soft);
+  --ks-accent-border: var(--pn-line-ui);
+  --ks-accent-text: var(--pn-brand-text);
+  --ks-on-accent: var(--pn-on-brand);
+  --ks-focus: var(--pn-focus);
+  --ks-nav-bg: var(--pn-side-bg);
+  --ks-nav-bg-2: var(--pn-side-bg-2);
+  --ks-nav-line: var(--pn-side-line);
+  --ks-nav-text: var(--pn-side-ink);
+  --ks-nav-text-muted: var(--pn-side-ink-3);
+  --ks-nav-active: var(--pn-side-hi);
+  --ks-on-nav-active: var(--pn-side-hi-fg);
+  --ks-chart-1: var(--pn-c1);
+  --ks-chart-2: var(--pn-c2);
+  --ks-chart-3: var(--pn-c3);
+  --ks-chart-4: var(--pn-c4);
+  --ks-chart-5: var(--pn-c5);
+  --ks-chart-6: var(--pn-c6);
+}

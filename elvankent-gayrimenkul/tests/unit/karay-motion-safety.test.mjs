@@ -1,7 +1,7 @@
 /**
  * KARAYS sayfası hareket güvenliği (tasarım şartnamesi "Canlı Vitrin", bölüm 8 ve 11).
  * karay.css parçalanır (parantez derinliği); her animasyon yalnızca "hareketi azalt" yokken tanımlıdır, metin saydamlaşmaz,
- * sonsuz döngü yalnızca tasarım şeridindedir ve duraklar; dışarıya bağlantı, harici betik ve yeni bağımlılık yoktur.
+ * sonsuz döngü yoktur (17.12.2026: kayan şerit kalktı); dışarıya bağlantı, harici betik ve yeni bağımlılık yoktur.
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
@@ -89,11 +89,12 @@ describe('metin saydamlaşmaz', () => {
     const bad = rules.filter((r) => r.prelude.startsWith('@keyframes') && /opacity/.test(r.body) && !DECORATIVE.has(r.prelude)).map((r) => r.prelude);
     assert.deepEqual(bad, []);
   });
-  test('ky-rise, ky-enter ve [data-reveal] kuralları opacity içermez', () => {
-    const bad = rules.filter((r) => /\.ky-rise|\.ky-enter|data-reveal/.test(r.prelude) && /opacity/.test(r.body)).map((r) => r.prelude);
+  // 17.12.2026 (APEX + SIGNATURE): giriş hareketleri GSAP'ta (ortak Reveal / HeroScene: yalnız transform, clip-path); CSS'te
+  // yalnız hero ön-durumu kaldı. Ön-durum ve hareket kuralları opacity içermez.
+  test('hero ön-durumu ([data-hero]) ve hover/basma kuralları opacity içermez', () => {
+    const bad = rules.filter((r) => /data-hero|:hover|:active/.test(r.prelude) && /opacity/.test(r.body)).map((r) => r.prelude);
     assert.deepEqual(bad, []);
-    const kf = rules.find((r) => r.prelude === '@keyframes ky-rise');
-    assert.ok(kf && !/opacity/.test(kf.body));
+    assert.ok(rules.some((r) => r.prelude.includes('[data-hero=')), 'hero ön-durumu bulundu');
   });
   test('bulanıklık en çok 6px', () => {
     for (const d of decls) {
@@ -103,21 +104,12 @@ describe('metin saydamlaşmaz', () => {
   });
 });
 
-describe('sonsuz hareket yalnızca tasarım şeridi', () => {
-  test('infinite yalnızca .ky-track ve fare + hareket serbest bloğunda', () => {
-    const inf = decls.filter((d) => /\binfinite\b/.test(d.value));
-    assert.equal(inf.length, 1);
-    assert.equal(inf[0].stack.at(-1), '.ky-track');
-    assert.ok(inf[0].stack.some((p) => p.includes('(hover: hover)') && p.includes('prefers-reduced-motion: no-preference')));
-  });
-  test('şerit fareyle ve klavye odağıyla durur', () => {
-    const r = rules.find((x) => x.prelude.includes('.ky-marquee:hover .ky-track') && x.prelude.includes('.ky-marquee:focus-within .ky-track'));
-    assert.ok(r && /animation-play-state:paused/.test(r.body));
-  });
-  test('diğer animasyonlar sonludur (iterasyon sayısı sonlu ya da tek geçiş)', () => {
-    for (const d of decls) {
-      if (d.prop === 'animation-iteration-count') assert.ok(!/infinite/.test(d.value) || d.stack.at(-1) === '.ky-track');
-    }
+describe('sonsuz hareket yok', () => {
+  // 17.12.2026: kayan tasarım şeridi (.ky-track) kalktı; sayfada hiçbir sonsuz döngü yoktur (WCAG 2.2.2)
+  test('CSS ve karays.com bileşenlerinde infinite / repeat: -1 yok', () => {
+    assert.doesNotMatch(css, /\binfinite\b/);
+    const dir = new URL('../../src/components/karay/', import.meta.url);
+    for (const f of readdirSync(dir).filter((x) => /\.tsx?$/.test(x))) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /repeat:\s*-1|\binfinite\b/, f);
   });
 });
 

@@ -439,7 +439,7 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-stamp {
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
 }
 
-/* ---- Hareket (ky:admin-motion): 0 yok, 1 yalnız geçişler, 2-3 giriş ve çizim ---- */
+/* ---- Hareket (cihazdan türer): 0 yok, 1 yalnız geçişler, 2-3 giriş ve çizim ---- */
 html[data-surface='panel'][data-motion='off'] body *,
 html[data-surface='panel'][data-motion='off'] body *::before,
 html[data-surface='panel'][data-motion='off'] body *::after {

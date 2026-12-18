@@ -7,7 +7,8 @@ import { freePrefix } from '../support/org-prefix.mjs';
  * KARAY şirket sayfası (/karay), KARAY talepleri ve 15 tema — KARAY-01…18; platform giriş logosu (KARAY-19);
  * KARAYS görsel paketi: paylaşım görseli ve simgeler (KARAY-20), maskotlar ve KARO animasyonu (KARAY-21…22);
  * tanıtım videosu, posteri ve Türkçe altyazısı (KARAY-24); "Canlı Vitrin" yeniden tasarımı: hareket, erişilebilirlik,
- * düzen kararlılığı, taşma ve dürüstlük denetimleri (KARAY-25…32).
+ * düzen kararlılığı, taşma ve dürüstlük denetimleri (KARAY-25…32). 17.12.2026: APEX + SIGNATURE yeniden tasarımı için KARAY-01, 25, 26,
+ * 30, 31 bilinçli güncellendi (yeni başlık/menü/bölümler; hareket CSS'ten GSAP'a geçti; kayan şerit ve hero penceresi kalktı).
  *
  *   KARAY (platform sahibi) ── /karay (kendi markası, kendi talep tablosu: platform_leads)
  *     ├─ Elvankent (varsayılan kiracı; görünümü DEĞİŞTİRİLMEZ, yalnızca okunur)
@@ -183,10 +184,11 @@ test('KARAY-01: KARAY şirket sayfası açılır (kendi header, menü, bölümle
   const res = await page.goto('/karay');
   expect(res?.status()).toBe(200);
   await expect(page).toHaveTitle(/KARAYS/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Siteniz, ilanlarınız, talepleriniz.');
+  // 17.12.2026 (APEX + SIGNATURE): yeni hero başlığı, menü ve bölümler (Paketler eklendi; oyun alanı kalktı)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Talepten satışa, ofisinizin bütün işi tek panelde.');
   const nav = page.getByRole('navigation', { name: 'KARAYS menüsü' });
-  for (const name of ['Yayın akışı', 'Oyun alanı', 'Özellikler', 'Tasarımlar', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
-  for (const id of ['akis', 'oyun', 'ozellikler', 'tasarimlar', 'temalar', 'guvenlik', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
+  for (const name of ['Nasıl çalışır', 'Özellikler', 'Ofis siteleri', 'Paketler', 'Güvenlik', 'SSS']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const id of ['yolculuk', 'ozellikler', 'panel', 'siteler', 'tasarimlar', 'temalar', 'akis', 'tanitim', 'guvenlik', 'paketler', 'kurulum', 'sss', 'iletisim']) await expect(page.locator(`#${id}`), id).toBeAttached();
   await expect(page.getByRole('contentinfo')).toContainText('KARAYS');
   // Gerçek ürün ekran görüntüleri, header/footer logoları ve simgeler oturumsuz ziyaretçide yüklenir
   // (kırık görsel yok; K-15: logolar /platform altındayken giriş sayfasına yönleniyordu)
@@ -709,74 +711,63 @@ test('KARAY-22: KARO animasyonu bir kez oynar; "hareketi azalt" ve dar ekranda i
 // "Canlı Vitrin" yeniden tasarımı (KARAY-25…32): hareketsiz sayfa eksiksiz, hareket kontrollü, metin hiç saydamlaşmaz, kayma yok
 // ---------------------------------------------------------------------------------------------------------------------
 
-test('KARAY-25: "hareketi azalt": animasyon yok, bekleyen giriş yok, sayfa durağan ve eksiksiz', async ({ page }) => {
+test('KARAY-25: "hareketi azalt": animasyon yok, GSAP izi yok, sayfa durağan ve eksiksiz', async ({ page }) => {
+  // 17.12.2026 (APEX + SIGNATURE): hareket GSAP'ta; "hareketi azalt"ta hiçbir tween/tetikleyici kurulmaz
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/karay');
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await scrollThrough(page);
-  expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('#ozellikler .ky-bento > li')).toHaveCount(12);
+  // satır içi dönüşüm / kırpma yok; hero sahnesi ve talep yolu kurulmadı (sunucu çıktısı son halinde)
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *')].filter((e) => e.style.transform || e.style.clipPath).length)).toBe(0);
+  await expect(page.locator('[data-hero-run]')).toHaveCount(0);
+  await expect(page.locator('.ky-jr__list[data-live]')).toHaveCount(0);
+  await expect(page.locator('#yolculuk .ky-jr__list > li')).toHaveCount(6);
+  await expect(page.locator('#ozellikler .ky-mods > li')).toHaveCount(11);
   await expect(page.locator('#kurulum ol > li')).toHaveCount(4);
-  await expect(page.locator('#akis .ky-pub__stops > li')).toHaveCount(4);
-  for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-pub__stops').getByText(t, { exact: true })).toBeVisible();
-  // Seviye 0: hero penceresi durağan (otomatik geçiş düğmesi devre dışı), duraklat düğmesi var
-  await expect(page.getByRole('button', { name: 'Otomatik geçişi başlat' })).toBeDisabled();
-  // Tasarım şeridi: hareket yok, kopya sıra gizli ve şerit yatay kaydırılır
-  expect(await page.locator('.ky-track > li.ky-copy').first().evaluate((el) => getComputedStyle(el).display)).toBe('none');
-  expect(await page.locator('.ky-marquee').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+  await expect(page.locator('#akis .ky-walk > li')).toHaveCount(4);
+  for (const t of ['Taslak', 'Önizleme', 'Canlı', 'Önceki sürüm']) await expect(page.locator('#akis .ky-walk').getByText(t, { exact: true })).toBeVisible();
+  await expect(page.locator('#paketler .ky-plans > li')).toHaveCount(3);
+  // sayaçlar baştan gerçek değerinde
+  for (const c of await page.locator('[data-ks-motion="count"]').all()) expect(await c.locator('[aria-hidden="true"]').textContent()).toBe(await c.getAttribute('data-ks-final'));
 });
 
-test('KARAY-26: hareket açıkken hero ilk çizimde görünür, giriş biter, sonsuz hareket yalnızca şerit ve fareyle durur', async ({ page }) => {
+test('KARAY-26: hareket açıkken hero ilk çizimde görünür, GSAP sahnesi biter ve iz bırakmaz; sonsuz hareket yok', async ({ page }) => {
+  // 17.12.2026 (APEX + SIGNATURE): tek açılış sahnesi (HeroScene, GSAP). Kayan şerit kalktı: sayfada sonsuz animasyon yoktur.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay', { waitUntil: 'commit' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('.ky-win__view img.on')).toBeVisible();
-  // Zamana bağlı giriş animasyonları biter (durum hapı ~5,4 sn); kaydırmaya bağlı olanlar kaydırılana dek "çalışır" görünür
-  const running = () =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((a) => {
-          const t = (a.effect as KeyframeEffect | null)?.target as Element | null;
-          return a.timeline instanceof DocumentTimeline && a.playState === 'running' && !!t?.closest('.ky-hero') && !t.classList.contains('ky-mesh');
-        })
-        .map((a) => ((a.effect as KeyframeEffect).target as Element).className),
-    );
-  await expect.poll(running, { timeout: 9000 }).toEqual([]);
-  const infinite = await page.evaluate(() =>
-    document
-      .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().iterations === Infinity)
-      .map((a) => ((a.effect as KeyframeEffect).target as Element).className),
+  await expect(page.locator('.ky-hero__scene')).toHaveAttribute('data-hero-run', '', { timeout: 15_000 });
+  await expect(page.locator('.ky-hero__scene')).toHaveAttribute('data-hero-done', '', { timeout: 8_000 });
+  const leftovers = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.ky-hero [data-hero]')].filter((e) => e.dataset.hero !== 'tilt' && (e.style.transform || e.style.strokeDashoffset)).map((e) => e.dataset.hero),
   );
-  expect(infinite).toEqual(['ky-track']);
-  await page.locator('.ky-marquee').scrollIntoViewIfNeeded();
-  await page.locator('.ky-marquee').hover();
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().find((a) => a.effect?.getComputedTiming().iterations === Infinity)?.playState))
-    .toBe('paused');
+  expect(leftovers).toEqual([]);
+  const infinite = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length);
+  expect(infinite).toBe(0);
+  // Talep yolu: kaydırınca ilerleme çizgisi dolar, geçilen adım işaretlenir
+  await page.locator('#yolculuk .ky-jr__list > li').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('#yolculuk .ky-jr__list')).toHaveAttribute('data-live', '');
+  await expect.poll(() => page.locator('#yolculuk .ky-jr__list > li[data-on]').count()).toBeGreaterThan(3);
 });
 
-test('KARAY-27: "Animasyonları durdur" anahtarı tüm hareketi kapatır ve tercih saklanır', async ({ page }) => {
+test('KARAY-27: hareket seçicisi yok; "hareketi azalt" tüm hareketi kapatır, eski seçicinin sakladığı tercih etkisiz', async ({ page, browser }) => {
+  // 16.12.2026 ürün sahibi kararı: "Hareket 0-3" seçicisi kaldırıldı; seviye cihazdan ve sistem ayarından türer
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/karay');
-  // Hareket seviyesi seçici (0-3): alt bilgideki örnek; seviye 0 = "Animasyonları durdur"
-  const toggle = page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i });
-  await toggle.scrollIntoViewIfNeeded();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('ky:motion', 'off'));
   await page.reload();
-  await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
-  await expect(page.getByRole('contentinfo').getByRole('button', { name: /animasyonları durdur/i })).toHaveAttribute('aria-pressed', 'true');
-  // Geri açılır: seviye 2
-  await page.getByRole('contentinfo').getByRole('button', { name: /seviyesi 2/i }).click();
+  await expect(page.getByRole('button', { name: /hareket seviyesi|animasyonları durdur/i })).toHaveCount(0);
   await expect(page.locator('.karay-site')).toHaveAttribute('data-motion', '2');
+  await page.evaluate(() => localStorage.removeItem('ky:motion'));
+  const ctx = await browser.newContext({ ...test.info().project.use, reducedMotion: 'reduce' });
+  const rp = await ctx.newPage();
+  await rp.goto('/karay');
+  await expect(rp.locator('.karay-site')).toHaveAttribute('data-motion', 'off');
+  await rp.waitForTimeout(400);
+  expect(await rp.evaluate(() => document.getAnimations().length)).toBe(0);
+  await ctx.close();
 });
 
 test('KARAY-28: kaydırma sırasında hiçbir metin (ya da atası) saydamlaşmaz', async ({ page }) => {
@@ -862,7 +853,7 @@ test('KARAY-29b: tema vitrini yer tutucusu yüklenen içerikten kısa değil (te
   }
 });
 
-test('KARAY-30: 320-1440 px yatay taşma yok; hero yığını ve yapışkan çerçeve ekran içinde', async ({ browser }) => {
+test('KARAY-30: 320-1440 px yatay taşma yok; hero sahnesi ve yayın akışı ekran içinde', async ({ browser }) => {
   test.setTimeout(240_000);
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     const m = await open(browser, '/karay', { width, height: 800 });
@@ -871,10 +862,10 @@ test('KARAY-30: 320-1440 px yatay taşma yok; hero yığını ve yapışkan çer
     await scrollThrough(m.page);
     expect(await overflow(m.page), `${width}px`).toBeLessThanOrEqual(0);
     await m.page.evaluate(() => window.scrollTo(0, 0));
-    const stack = (await m.page.locator('.ky-stage').boundingBox())!;
+    const stack = (await m.page.locator('.ky-hero__stage').boundingBox())!;
     expect(stack.x, `yığın sol ${width}px`).toBeGreaterThanOrEqual(-1);
     expect(stack.x + stack.width, `yığın sağ ${width}px`).toBeLessThanOrEqual(width + 1);
-    const fig = m.page.locator('.ky-pub__views');
+    const fig = m.page.locator('#akis .ky-walk');
     await fig.scrollIntoViewIfNeeded();
     const f = (await fig.boundingBox())!;
     expect(f.x, `anlatım çerçevesi sol ${width}px`).toBeGreaterThanOrEqual(-1);
@@ -884,22 +875,26 @@ test('KARAY-30: 320-1440 px yatay taşma yok; hero yığını ve yapışkan çer
 });
 
 test('KARAY-31: rakam şeridi dizilerden türer; sayfada uydurma istatistik / yorum yok', async ({ page }) => {
+  // 17.12.2026 (APEX + SIGNATURE): şerit modül, tema, tasarım ailesi, rol ve paket sayısını gösterir (sayaçlar "hareketi azalt"ta baştan son değerde)
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/karay');
   // Tema vitrini tembel yüklenir: bölüm ekrana yaklaşınca gelir
   await page.locator('#temalar').scrollIntoViewIfNeeded();
   await expect(page.getByRole('radiogroup', { name: 'Tema seçin' })).toBeVisible();
-  const facts = await page.locator('.ky-fact-real').allTextContents();
-  const features = await page.locator('#ozellikler .ky-bento > li').count();
-  const publishSteps = await page.locator('#akis .ky-pub__stops > li').count();
+  // Sayaç görünen metni (aria-hidden) ve ekran okuyucu metni (sr-only) ayrı düğümlerdedir: görünen değer okunur
+  const facts = await page.locator('.ky-fact-real [data-ks-motion="count"] > [aria-hidden="true"]').allTextContents();
+  const modules = await page.locator('#ozellikler .ky-mods > li').count();
   const themes = await page.getByRole('radiogroup', { name: 'Tema seçin' }).getByRole('radio').count();
-  const families = await page.locator('#tasarimlar .ky-track > li:not(.ky-copy)').count();
-  const steps = await page.locator('#kurulum ol > li').count();
+  const families = await page.locator('#tasarimlar .ky-fam__item').count();
   const roles = await page.locator('ul[aria-label="Rol bazlı yetki rolleri"] > li').count();
-  expect(facts).toEqual([String(families), String(themes), String(features), String(roles), String(publishSteps), String(steps)]);
-  expect([families, themes, features, roles, publishSteps, steps]).toEqual([18, 15, 12, 5, 4, 4]);
+  const plans = await page.locator('#paketler .ky-plans > li').count();
+  expect(facts).toEqual([String(modules), String(themes), String(families), String(roles), String(plans)]);
+  expect([modules, themes, families, roles, plans]).toEqual([11, 15, 18, 5, 3]);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/\b\d{2,}\s*(\+|%)/);
   expect(text).not.toMatch(/referans|yorum|memnuniyet|güvenen|★|müşteri(miz)?\s+sayısı/i);
+  // Canlıda olmayan yetenekler anlatılmaz
+  expect(text).not.toMatch(/çevrimiçi ödeme|sabah özeti/i);
 });
 
 test('KARAY-32: klavye: odak halkası görünür, tema grubu ok tuşlarıyla gezilir, SSS Enter ile açılır', async ({ page }) => {
@@ -977,4 +972,74 @@ test('KARAY-33: tema önizlemesindeki düğme ve bağlantı metinleri kendi zemi
     });
     expect(low, `${name} teması`).toEqual([]);
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// PR #85 incelemesi düzeltmeleri (17.12.2026): O-1 hero kayan kartları, D-4 telefon görünümü, O-2 ayrılmış alan adında sayfa içi kayma
+// ---------------------------------------------------------------------------------------------------------------------
+
+test('KARAY-35: hero çiziminde kayan kartlar hiçbir metni/rakamı kapatmaz; KPI etiketleri kesilmez; rakam şeridinde yarım satır yok', async ({ browser }) => {
+  for (const width of [1440, 1024, 768, 390]) {
+    const ctx = await browser.newContext({ ...test.info().project.use, viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await prepare(ctx);
+    const page = await ctx.newPage();
+    await page.goto(`${baseURL}/karay`);
+    const result = await page.evaluate(() => {
+      const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const floats = [...document.querySelectorAll<HTMLElement>('.ky-mock__float')].filter((f) => f.getClientRects().length > 0);
+      const texts = [...document.querySelectorAll<HTMLElement>('.ky-mock__win *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim()) && el.getClientRects().length > 0);
+      const covered: string[] = [];
+      for (const f of floats) for (const t of texts) if (hit(f.getBoundingClientRect(), t.getBoundingClientRect())) covered.push(`${f.className.split(' ').pop()} → "${(t.textContent ?? '').trim().slice(0, 24)}"`);
+      const cut = [...document.querySelectorAll<HTMLElement>('.ky-mock__kpi small')].filter((s) => s.scrollWidth > s.clientWidth + 1 || getComputedStyle(s).textOverflow === 'ellipsis').map((s) => s.textContent);
+      const list = document.querySelector('.ky-facts__list')!.getBoundingClientRect();
+      const items = [...document.querySelectorAll<HTMLElement>('.ky-facts__list > li')].map((li) => li.getBoundingClientRect());
+      const rows = new Map<number, number>();
+      for (const r of items) rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) ?? 0) + r.width);
+      const partialRows = [...rows.values()].filter((w) => w < list.width - parseFloat(getComputedStyle(document.querySelector('.ky-facts__list')!).paddingLeft) * 2 - 4).length;
+      return { floats: floats.length, covered, cut, partialRows };
+    });
+    expect(result.floats, `${width}px`).toBeGreaterThan(0);
+    expect(result.covered, `${width}px: kapatılan metin`).toEqual([]);
+    expect(result.cut, `${width}px: kesilen KPI etiketi`).toEqual([]);
+    expect(result.partialRows, `${width}px: yarım satır`).toBe(0);
+    await ctx.close();
+  }
+});
+
+test('KARAY-36: karays.com alan adında (yol "/") sayfa içi bağlantılar sayfayı yeniden yüklemeden hedefe kayar', async ({ browser }) => {
+  // Ayrılmış alan adında proxy "/" isteğini /karay'a yeniden yazar, tarayıcı adresi "/" kalır. Yerel sunucuda KARAY_HOSTS
+  // tanımlı değil; bu yüzden ayrılmış alan adı bir yönlendirme katmanıyla taklit edilir: belge isteği /karay'dan, diğer her
+  // istek aynı yoldan yerel sunucudan karşılanır. Sayfadaki betik ve CSS üretimdekiyle aynıdır.
+  const ORIGIN = 'http://karays-tanitim.test';
+  const ctx = await browser.newContext({ ...test.info().project.use, viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+  await ctx.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+  await ctx.route(`${ORIGIN}/**`, async (route) => {
+    const u = new URL(route.request().url());
+    const path = u.pathname === '/' ? '/karay' : u.pathname;
+    const res = await route.fetch({ url: `${baseURL}${path}${u.search}`, headers: { ...route.request().headers(), 'x-forwarded-for': FAKE_IP } });
+    await route.fulfill({ response: res });
+  });
+  const page = await ctx.newPage();
+  await page.goto(`${ORIGIN}/`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.ky-hero__scene')).toHaveAttribute('data-hero-run', '', { timeout: 15_000 });
+  await page.evaluate(() => ((window as unknown as { __ayniSayfa: number }).__ayniSayfa = 1));
+  // Üst menü bağlantısı /karay#paketler biçiminde: aynı sayfa sayılır
+  await page.getByRole('navigation', { name: 'KARAYS menüsü' }).getByRole('link', { name: 'Paketler', exact: true }).click();
+  await expect(page.locator('#paketler')).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => location.pathname + location.hash)).toBe('/#paketler');
+  expect(await page.evaluate(() => (window as unknown as { __ayniSayfa?: number }).__ayniSayfa)).toBe(1);
+  await expect(page.locator('#paketler')).toBeFocused();
+  // Sayfa içi eylem (#demo) de yeniden yükleme yapmaz
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('link', { name: 'Demo iste' }).click();
+  await expect(page.locator('#iletisim form')).toBeInViewport();
+  expect(await page.evaluate(() => location.pathname)).toBe('/');
+  expect(await page.evaluate(() => (window as unknown as { __ayniSayfa?: number }).__ayniSayfa)).toBe(1);
+  // Yasal sayfa ayrı sayfadır: oradan menü bağlantısı tam gezinmeyle tanıtım sayfasına döner
+  await page.goto(`${ORIGIN}/karay/yasal/kvkk`);
+  await page.getByRole('navigation', { name: 'KARAYS menüsü' }).getByRole('link', { name: 'SSS', exact: true }).click();
+  await expect(page).toHaveURL(/\/karay#sss$/);
+  await expect(page.locator('#sss')).toBeAttached();
+  await ctx.close();
 });
