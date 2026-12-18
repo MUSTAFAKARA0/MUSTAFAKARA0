@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from '@/components/common/intent-link';
 import { BarChart3, Eye, Heart, Inbox, MessageCircle, Phone, QrCode, Share2, Users } from 'lucide-react';
 import { AreaChart, BarList } from '@/components/admin/charts';
@@ -15,6 +16,14 @@ import { canExportTeam, canSeeTeam, getSalesAnalytics, getTeamAnalytics, resolve
 import { MIN_SAMPLE } from '@/modules/crm/analytics-period';
 import { getMembers } from '@/modules/crm/admin-queries';
 import type { Enums } from '@/types/supabase';
+import { RadarFilterForm, RadarGeneral, RadarNotices, RadarProfile, RadarSectionNav, RadarTrendView } from '@/components/admin/radar/radar-sections';
+import { canExportDemandRadar, getDemandRadar, getDemandTrend, type RadarResult } from '@/modules/crm/radar';
+import { RADAR_TREND_MIN_DAYS, type RadarSnapshot, type RadarTrend } from '@/modules/crm/radar-shared';
+import { isGapSection, parseRadarQuery, radarMapPoints, radarRpcFilters, radarSearch, radarView, type RadarQuery } from '@/modules/crm/radar-view';
+import { RadarGapSection, RadarGapSkeleton } from '@/components/admin/radar/radar-gap';
+import { getCrmMode } from '@/modules/crm/customers';
+import { getTaxonomy, type Taxonomy } from '@/modules/properties/taxonomy';
+import { publicMapConfig } from '@/modules/maps/providers';
 
 export const metadata: Metadata = { title: 'Analitik' };
 
@@ -49,22 +58,25 @@ const ratioHint = (part: number, whole: number) => `${percent(part, whole)} (${f
  * Ziyaretçi etkileşimleri. Kişisel veri toplanmaz: olaylar yalnızca günlük
  * değişen, geri döndürülemez bir oturum özeti (hash) ile sayılır.
  */
-type Tab = 'etkilesim' | 'satis' | 'ekip';
+type Tab = 'etkilesim' | 'satis' | 'ekip' | 'talep';
 type SP = Record<string, string | string[] | undefined>;
 
 /**
- * Analitik: Etkileşim (ilan ziyaretleri; mevcut), Satış (P2-E; Profesyonel + Kurumsal) ve Ekip (P2-E; Kurumsal, sahip / yönetici).
+ * Analitik: Etkileşim (ilan ziyaretleri; mevcut), Satış (P2-E; Profesyonel + Kurumsal), Ekip (P2-E; Kurumsal, sahip / yönetici) ve
+ * Talep Radar (P5-2; Profesyonel + Kurumsal, talep okuyabilen roller).
  * Bütün sekmeler `analytics.read` izni ister; paket kuralı hem burada hem veritabanı fonksiyonunda uygulanır.
  */
 export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/analitik'>) {
   const ctx = await requirePagePermission('analytics.read');
   const sp = await searchParams;
   const requested = firstParam(sp.sekme);
-  const tab: Tab = requested === 'satis' || requested === 'ekip' ? requested : 'etkilesim';
+  const tab: Tab = requested === 'satis' || requested === 'ekip' || requested === 'talep' ? requested : 'etkilesim';
   const tabs: { key: Tab; label: string; show: boolean }[] = [
     { key: 'etkilesim', label: 'Etkileşim', show: true },
     { key: 'satis', label: 'Satış', show: ctx.can('leads.read') },
     { key: 'ekip', label: 'Ekip', show: canSeeTeam(ctx) },
+    // P5-2: talep verisi (leads.read) gören roller; paket yoksa sekme açılır ve paket kartı gösterilir (editör hiç görmez)
+    { key: 'talep', label: 'Talep Radar', show: ctx.can('leads.read') },
   ];
   const nav = (
     <nav aria-label="Analitik bölümleri" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -87,6 +99,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<'/admin/
   );
   if (tab === 'satis') return <SalesTab ctx={ctx} sp={sp} nav={nav} />;
   if (tab === 'ekip') return <TeamTab ctx={ctx} sp={sp} nav={nav} />;
+  if (tab === 'talep') return <DemandTab ctx={ctx} sp={sp} nav={nav} />;
   return <EngagementTab ctx={ctx} sp={sp} nav={nav} />;
 }
 
@@ -409,6 +422,164 @@ async function TeamTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.R
         </p>
       )}
       <TeamView data={res.data} period={period} nameOf={(id) => nameMap.get(id)} sort={sort} sortHref={sortHref} exportHref={exportHref} />
+    </>
+  );
+}
+
+/** Görünürlük cümlesi (Radar çağıranın RLS'iyle sayar: listede göremediği müşteriyi saymaz) */
+async function visibilityText(ctx: OrgContext, q: RadarQuery) {
+  if (q.filters.scope === 'mine') return 'yalnız size atanmış müşteriler ("Kendi müşterilerim" seçili). Radar, müşteri listesinde görebildiğiniz kayıtları sayar.';
+  const mode = await getCrmMode(ctx);
+  const who = mode.seesAll
+    ? 'ofisin bütün müşterileri'
+    : mode.scope === 'own_pool'
+      ? 'size atanmış ve sorumlusu olmayan müşteriler (ofisin görünürlük ayarı)'
+      : 'yalnız size atanmış müşteriler (ofisin görünürlük ayarı)';
+  return `${who}. Radar, müşteri listesinde görebildiğiniz kayıtları sayar; ofis geneli rakamlar yalnız bu kapsamdadır.`;
+}
+
+/**
+ * P5-2 · Talep Radar sekmesi. Karar sırası (radarView): RPC ÖNCE çağrılır → uygulanmamış (Pending) → paket (Upgrade) → yetki →
+ * askı → süzgeç / dönem → hata. Bütün sayılar crm_radar / crm_radar_trend çıktısındandır (k-anonim).
+ * P5-3: boşluk bölümleri (bosluk, ilanlar) sekme kapısından (crm_radar) sonra crm_radar_gap'i AYRI yükler (Suspense); boşluk
+ * hatası yalnız o bölümü etkiler.
+ */
+async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React.ReactNode }) {
+  const q = parseRadarQuery(sp);
+  let tax: Taxonomy | null = null;
+  try {
+    tax = await getTaxonomy();
+  } catch {
+    tax = null;
+    q.notices.push('Yer adları şu anda yüklenemedi; seçili il / ilçe kimlik numarasıyla korunuyor, adlar ve harita gösterilemiyor.');
+  }
+  // İl / ilçe referans verisiyle tutarlı olmalı (form il değişince eski ilçeyi gönderebilir)
+  if (tax && q.filters.city_id !== null && !tax.cities.some((c) => c.id === q.filters.city_id)) {
+    q.notices.push('Seçilen il bulunamadı; bütün iller gösteriliyor.');
+    q.filters.city_id = null;
+    q.filters.district_id = null;
+  }
+  if (tax && q.filters.district_id !== null) {
+    const d = tax.districts.find((x) => x.id === q.filters.district_id);
+    if (!d || d.city_id !== q.filters.city_id) {
+      q.notices.push('Seçilen ilçe bu ile ait değil; ilçe süzgeci uygulanmadı.');
+      q.filters.district_id = null;
+    }
+  }
+  const asOf = new Date();
+  const { period, error: periodError } = resolvePeriod({ donem: q.period.donem, bas: q.period.bas, bit: q.period.bit }, asOf);
+  const filters = radarRpcFilters(q.filters);
+  let snap: RadarResult<RadarSnapshot> | null = null;
+  let trend: RadarResult<RadarTrend> | null = null;
+  if (q.section === 'egilim') {
+    // Eğilim para birimi kullanmaz (yalnız müşteri sayısı): süzgeçte currency anahtarı gönderilmez
+    const trendFilters: Omit<typeof filters, 'currency'> & { currency?: string } = { ...filters };
+    delete trendFilters.currency;
+    trend = await getDemandTrend(ctx, period, asOf, trendFilters);
+  } else snap = await getDemandRadar(ctx, filters);
+  const error = (snap ?? trend)!.error;
+  const view = radarView(error, ctx.can('leads.read'));
+  const title = 'Talep Radar';
+  if (view === 'pending') return <Pending nav={nav} title={title} />;
+  if (view === 'upgrade')
+    return (
+      <Upgrade
+        nav={nav}
+        title="Talep Radar Profesyonel ve Kurumsal pakette"
+        text="Müşterilerinizin etkin arama kriterlerinden bölgesel talep, bütçe ve eğilim görünümü için paketinizi yükseltin."
+      />
+    );
+  if (view === 'forbidden') return <Upgrade nav={nav} title="Talep Radar'ı görüntüleme yetkiniz yok" text="Talep Radar, talepleri görüntüleyebilen roller içindir." />;
+  if (view === 'suspended')
+    return <Upgrade nav={nav} title="Abonelik askıda: Talep Radar kapalı" text="Abonelik yeniden etkinleştiğinde Talep Radar açılır. Kayıtlarınız silinmedi." />;
+  if (view === 'failed') return <Failed nav={nav} title={title} />;
+
+  // Referans veri yüklenemezse seçili il / ilçe formdan düşmez (kimlikle seçenek olarak kalır)
+  const cities = tax
+    ? tax.cities.map((c) => ({ id: c.id, name: c.name }))
+    : q.filters.city_id !== null
+      ? [{ id: q.filters.city_id, name: `İl #${q.filters.city_id}` }]
+      : [];
+  const districtsOf =
+    q.filters.city_id === null
+      ? []
+      : tax
+        ? tax.districts.filter((d) => d.city_id === q.filters.city_id).map((d) => ({ id: d.id, name: d.name }))
+        : q.filters.district_id !== null
+          ? [{ id: q.filters.district_id, name: `İlçe #${q.filters.district_id}` }]
+          : [];
+  const cityName = cities.find((c) => c.id === q.filters.city_id)?.name ?? null;
+  const districtName = districtsOf.find((d) => d.id === q.filters.district_id)?.name ?? null;
+  const visibility = await visibilityText(ctx, q);
+  const exportHref = canExportDemandRadar(ctx) ? `/api/admin/analitik/talep?${radarSearch(q, { bolum: null }, false).toString()}` : null;
+  const keep: Record<string, string | undefined> = Object.fromEntries([['sekme', 'talep'], ...radarSearch(q, {}, false).entries()]);
+
+  let body: React.ReactNode;
+  if (view === 'invalid_filter' || view === 'invalid_range') {
+    body = (
+      <Panel>
+        <EmptyPanel
+          icon={BarChart3}
+          title={view === 'invalid_range' ? 'Bu dönem için eğilim hesaplanamıyor' : 'Süzgeç geçersiz'}
+          description={
+            view === 'invalid_range'
+              ? `Eğilim penceresi dönem sınırlarına genişletildikten sonra en az ${RADAR_TREND_MIN_DAYS} gün olmalı ve en az bir tamamlanmış dönem içermelidir. 30 gün ya da daha uzun bir dönem seçin.`
+              : 'Seçilen il, ilçe ya da kategori geçerli değil. Süzgeçleri temizleyip yeniden deneyin.'
+          }
+        />
+      </Panel>
+    );
+  } else if (isGapSection(q.section) && snap?.data) {
+    body = (
+      <Suspense key={radarSearch(q, {}, false).toString()} fallback={<RadarGapSkeleton q={q} />}>
+        <RadarGapSection ctx={ctx} q={q} visibility={visibility} />
+      </Suspense>
+    );
+  } else if (q.section === 'egilim' && trend?.data) {
+    body = <RadarTrendView data={trend.data} visibility={visibility} />;
+  } else if (snap?.data && q.section === 'profil') {
+    const typeName = (id: number) => tax?.propertyTypes.find((t) => t.id === id)?.name ?? `Tür #${id}`;
+    const featureName = (id: number) => tax?.features.find((f) => f.id === id)?.label ?? `Özellik #${id}`;
+    body = <RadarProfile data={snap.data} q={q} typeName={typeName} featureName={featureName} visibility={visibility} />;
+  } else if (snap?.data) {
+    const level = snap.data.meta.level;
+    const coords = (id: number) => {
+      const r =
+        level === 'city'
+          ? tax?.cities.find((c) => c.id === id)
+          : level === 'district'
+            ? tax?.districts.find((d) => d.id === id)
+            : tax?.neighborhoods.find((n) => n.id === id);
+      return r ? { lat: r.latitude, lng: r.longitude } : undefined;
+    };
+    const { points, missing } = radarMapPoints(snap.data.regions, coords);
+    const mapCfg = publicMapConfig();
+    body = (
+      <RadarGeneral
+        data={snap.data}
+        q={q}
+        cityName={cityName}
+        districtName={districtName}
+        visibility={visibility}
+        map={{ points, missing, attribution: mapCfg.attribution, maxZoom: mapCfg.maxZoom }}
+        exportHref={exportHref}
+      />
+    );
+  } else body = null;
+
+  return (
+    <>
+      <AdminPageHeader
+        title={title}
+        description="Müşterilerinizin etkin arama kriterlerinden ofis içi, anonim toplu talep görünümü: nerede, hangi bütçeyle, ne aranıyor. Arşivlenmiş müşteriler sayılmaz; kişi bilgisi gösterilmez."
+        actions={q.section === 'egilim' ? <PeriodPicker period={period} base="/admin/analitik" keep={keep} /> : undefined}
+      />
+      {nav}
+      <RadarSectionNav q={q} />
+      {/* Anahtar: süzgeç değişince form yeniden kurulur (denetimsiz seçimler eski değerde kalmasın) */}
+      <RadarFilterForm key={radarSearch(q).toString()} q={q} cities={cities} districts={districtsOf} />
+      <RadarNotices notices={q.section === 'egilim' && periodError ? [...q.notices, periodError] : q.notices} />
+      {body}
     </>
   );
 }
