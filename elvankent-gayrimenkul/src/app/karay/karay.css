@@ -540,7 +540,31 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; }
   .ky-t-olcum,
   .ky-t-guv,
   .ky-t-surum { grid-column: span 3; }
+  .ky-t-match,
+  .ky-t-sunum,
+  .ky-t-gorev { grid-column: span 4; }
+  .ky-t-satis,
+  .ky-t-ekip { grid-column: span 6; }
 }
+/* Paket rozeti (katalogdan; rozetsiz kart her pakettedir) */
+.ky-plan { align-self: flex-start; margin-top: auto; padding: 0.3rem 0.65rem; border-radius: var(--ky-r-pill); background: var(--ky-brand-soft); color: var(--ky-brand-ink); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; }
+
+/* Paket karşılaştırması (plan-table.tsx; hücreler catalog.ts'ten) */
+.ky-plans { --c: 26px; }
+.ky-plans .ky-pc__in { padding: clamp(0.4rem, 0.2rem + 1vw, 1.4rem) clamp(0.75rem, 0.4rem + 1.6vw, 2rem); }
+.ky-plans__t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ky-plans__t th:first-child { width: 38%; }
+.ky-plans__t th,
+.ky-plans__t td { padding: 0.7rem 0.15rem; border-bottom: 1px solid var(--ky-line); vertical-align: middle; }
+.ky-plans__t tbody tr:last-child > * { border-bottom: 0; }
+.ky-plans__t thead th { font: 600 0.68rem var(--ky-font-display); letter-spacing: -0.01em; color: var(--ky-ink-2); text-align: center; }
+.ky-plans__t thead th:first-child { text-align: left; }
+.ky-plans__t tbody th { padding-right: 0.5rem; font-size: 0.86rem; font-weight: 500; line-height: 1.35; color: var(--ky-ink); text-align: left; }
+.ky-plans__t td { text-align: center; color: var(--ky-ink-3); }
+.ky-plans__yes { display: inline-block; width: 0.75rem; height: 0.42rem; border-left: 2px solid var(--ky-live); border-bottom: 2px solid var(--ky-live); transform: translateY(-0.1rem) rotate(-45deg); }
+.ky-plans__notes { display: grid; gap: 0.7rem; margin-top: 1.6rem; max-width: 48rem; font-size: 0.93rem; line-height: 1.55; color: var(--ky-ink-2); }
+.ky-plans__cta { margin-top: 1.6rem; }
+@media (min-width: 700px) { .ky-plans__t th:first-child { width: 46%; } .ky-plans__t thead th { font-size: 0.95rem; letter-spacing: 0; } .ky-plans__t tbody th { font-size: 0.98rem; } .ky-plans__t th, .ky-plans__t td { padding: 0.85rem 0.6rem; } }
 
 /* ---------------------------------------------------------------- 11. Tasarım şeridi (18 aile) */
 .ky-gal__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
