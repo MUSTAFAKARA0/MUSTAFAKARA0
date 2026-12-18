@@ -1011,6 +1011,17 @@ html[data-surface='panel'] body:has([data-org-theme]) .data-table td[data-label]
   font-weight: 600;
 }
 
+/* Talepler: hızlı arama / WhatsApp eylemleri çerçeveli düğme (tıklanabilir olduğu görünür; telefonda 44 px) */
+html[data-surface='panel'] body:has([data-org-theme]) .pn-cards td:last-child a {
+  border: 1px solid var(--ks-border);
+  background: var(--ks-bg-surface);
+  color: var(--ks-text-secondary);
+}
+html[data-surface='panel'] body:has([data-org-theme]) .pn-cards td:last-child a:hover {
+  border-color: var(--pn-line-ui);
+  background: var(--pn-brand-soft);
+  color: var(--pn-brand-ink);
+}
 /* Satır baş harfi (talepler, müşteriler): ofis renginin yumuşak tonu, yazı brand-ink (≥ 4,5:1) */
 html[data-surface='panel'] body:has([data-org-theme]) .pn-initial {
   display: grid;

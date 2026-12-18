@@ -5,7 +5,7 @@ import { ActionButton } from '@/components/panel/action-controls';
 import { BrandingImageField } from '@/components/panel/branding-image-field';
 import { NotificationSettingsForm } from '@/components/admin/settings/notification-settings-form';
 import { SiteSettingsForm } from '@/components/admin/settings/site-settings-form';
-import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { AdminPageHeader, MetricStrip, Panel } from '@/components/panel/ui';
 import { ActiveSectionNav } from '@/components/panel/active-section-nav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -98,6 +98,24 @@ export default async function SettingsPage() {
   return (
     <>
       <AdminPageHeader title="Ayarlar" breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Ayarlar' }]} description="Ana sayfa, ilan varsayılanları, plan kullanımı ve veri dışa aktarma. Marka ve iletişim bilgileri Şirket Ayarları'ndadır." />
+      {/* Plan özeti sayfanın başında: telefonda en altta kalan plan kartına inmeden kullanım görünür (ayrıntı aşağıda) */}
+      {usage && (
+        <div className="mb-5">
+          <MetricStrip
+            title="Plan ve kullanım özeti"
+            items={[
+              { label: 'Plan', value: plan?.name ?? usage.plan_id ?? 'Plan yok', hint: subStatus?.label, href: '#plan-ve-kullanim' },
+              { label: 'Kullanıcı', value: `${formatNumber(usage.usage.users)} / ${usage.limits.users ? formatNumber(usage.limits.users) : 'sınırsız'}` },
+              { label: 'İlan', value: `${formatNumber(usage.usage.properties)} / ${usage.limits.properties ? formatNumber(usage.limits.properties) : 'sınırsız'}` },
+              {
+                label: 'Depolama',
+                value: formatBytes(usage.usage.storage_bytes),
+                hint: usage.limits.storage_mb ? `${formatBytes(usage.limits.storage_mb * 1024 * 1024)} içinde` : 'Sınırsız',
+              },
+            ]}
+          />
+        </div>
+      )}
       <ActiveSectionNav
         items={[
           { id: 'ana-sayfa', label: 'Ana sayfa' },
