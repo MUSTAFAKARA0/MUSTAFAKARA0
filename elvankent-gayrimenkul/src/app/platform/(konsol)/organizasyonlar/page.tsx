@@ -6,10 +6,11 @@ import { OrgTable } from '@/components/platform/org-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { cn, firstParam } from '@/lib/utils';
+import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { CUSTOMER_STATUS_META } from '@/modules/platform/customer-status';
 import { CUSTOMER_FILTERS, filterCustomers, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
-import { listPlans } from '@/modules/platform/queries';
+import { listPlans, ORG_STATUS_LABELS } from '@/modules/platform/queries';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Organizasyonlar' };
@@ -20,10 +21,11 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
   const q = (firstParam(sp.q) ?? '').trim().slice(0, 80);
   const rawStatus = firstParam(sp.durum);
   const status = isCustomerFilter(rawStatus) ? rawStatus : null;
-  const [all, plans] = await Promise.all([listCustomers(session), listPlans(session)]);
+  const [all, plans, openEndedIds] = await Promise.all([listCustomers(session), listPlans(session), listOpenEndedOrgIds(session)]);
   const rows = filterCustomers(all, q, status);
-  // ST: dönem sonu olmayan aktif abonelik süresiz tam haktır; veri değiştirilmez, yalnız görünür kılınır
-  const openEnded = all.filter((r) => r.status === 'active' && isOpenEndedActive(r));
+  // ST: dönem sonu ve iptal bildirimi olmayan aktif abonelik süresiz tam haktır; veri değiştirilmez, yalnız görünür kılınır.
+  // Ofis durumundan bağımsız (D-2): askıdaki ofis yeniden açılırsa süresiz tam hakla döner. Fonksiyon yoksa satır alanlarıyla.
+  const openEnded = all.filter((r) => (openEndedIds ? openEndedIds.has(r.id) : isOpenEndedActive(r)));
   const count = (key: (typeof CUSTOMER_FILTERS)[number]) => all.filter((r) => r.customer.key === key).length;
   const href = (durum: string | null) => {
     const p = new URLSearchParams();
@@ -57,6 +59,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
                 <Link href={`/platform/organizasyonlar/${r.id}`} className="font-semibold underline underline-offset-2">
                   {r.name}
                 </Link>
+                {r.status !== 'active' && <span className="ml-1">({ORG_STATUS_LABELS[r.status]?.label ?? r.status})</span>}
               </li>
             ))}
           </ul>

@@ -7,15 +7,30 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
 import { createOrganization, setOrganizationPlan, setOrganizationTrialEnd } from '@/app/actions/platform';
 import { InitialInvitationResult } from '@/components/platform/owner-invitation';
-import { presetRenewalDay, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
+import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
-export function PlanForm({ orgId, plans, current, status }: { orgId: string; plans: { id: string; name: string }[]; current: string | null; status: string | null }) {
+export function PlanForm({
+  orgId,
+  plans,
+  current,
+  status,
+  aal2,
+}: {
+  orgId: string;
+  plans: { id: string; name: string }[];
+  current: string | null;
+  status: string | null;
+  /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
+  aal2: boolean;
+}) {
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
   const [sub, setSub] = useState(status && ['trialing', 'active', 'past_due'].includes(status) ? status : 'active');
   // ST: "Aktif" atamada dönem sonu zorunlu (dönem sonu olmayan aktif abonelik süresiz tam hak sayılır)
   const [renewal, setRenewal] = useState(() => presetRenewalDay('1m'));
+  // D-6: yarın … bugün+399 (sunucunun her zaman kabul ettiği aralık); "bugün" sunucuda da reddedilir
+  const [bounds] = useState(() => renewalDayBounds());
   const [pending, setPending] = useState(false);
   const [, startTransition] = useTransition();
   return (
@@ -47,9 +62,14 @@ export function PlanForm({ orgId, plans, current, status }: { orgId: string; pla
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={pending} disabled={sub === 'active' && !renewal}>
+      <Button type="submit" loading={pending} disabled={!aal2 || (sub === 'active' && !renewal)}>
         Uygula
       </Button>
+      {!aal2 && (
+        <p data-testid="plan-aal2-required" className="text-[13px] text-warning sm:col-span-3">
+          {PLAN_AAL2_REQUIRED}
+        </p>
+      )}
       {sub === 'active' && (
         <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <Field
@@ -57,7 +77,7 @@ export function PlanForm({ orgId, plans, current, status }: { orgId: string; pla
             htmlFor="org-renewal"
             hint="Ödeme alınmaz. Bu tarihten sonra ek süre ve kısıtlama kuralları işler; süresiz abonelik açılmaz (en çok 400 gün)."
           >
-            <Input id="org-renewal" type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} required />
+            <Input id="org-renewal" type="date" value={renewal} min={bounds.min} max={bounds.max} onChange={(e) => setRenewal(e.target.value)} required />
           </Field>
           <div className="flex gap-2">
             {RENEWAL_PRESETS.map((p) => (

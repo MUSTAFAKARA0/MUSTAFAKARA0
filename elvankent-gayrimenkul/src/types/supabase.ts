@@ -3924,6 +3924,7 @@ export type Database = {
           last_note_at: string | null
         }[]
       }
+      platform_open_ended_orgs: { Args: never; Returns: string[] }
       platform_organizations: {
         Args: never
         Returns: {

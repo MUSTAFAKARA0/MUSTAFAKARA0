@@ -12,14 +12,21 @@
  *   ST-04  mevcut süresiz aktif abonelik (Elvankent benzeri) değişmez: tam hak, active_open_ended; başka kurumun ataması etkilemez
  *   ST-05  denetim kaydı (subscription.plan_set) plan, durum ve dönem sonuyla yazılır
  *   ST-06  ofis sahibi ve anon çağıramaz
- *   ST-07  ödeme olayları: sahip ve süper yönetici görür; yönetici (admin, settings.manage var / billing.manage yok), danışman
- *          ve başka kurumun sahibi görmez
+ *   ST-07  ödeme olayları: sahip ve süper yönetici (aal2) görür; yönetici (admin, settings.manage var / billing.manage yok),
+ *          danışman ve başka kurumun sahibi görmez
+ *   ST-08  (inceleme O-1) MFA zorunluluğu bayrağı KAPALIYKEN de aal1 süper yönetici plan atayamaz (42501, satır yazılmaz) ve
+ *          ödeme olaylarını okuyamaz; aynı anda aal2 süper yönetici atar ve okur; ofis sahibi kendi olaylarını okur
+ *          (bayrak psql ile yalnız bu test süresince kapatılır ve eski değerine döndürülür; DB_URL gerekir)
+ *   ST-09  (inceleme D-2) platform_open_ended_orgs: süresiz aktif aboneliği olan kurumlar ofis durumundan bağımsız (askıdaki
+ *          dahil); iptal bildirimli ve dönemli satır hariç; yalnız süper yönetici
+ *   ST-10  (inceleme D-1) plan ataması ödeme olaylarıyla aynı kurum kilidini bekler ('payment:' + kurum; DB_URL gerekir)
  *
  * ST uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
@@ -27,6 +34,8 @@ import { elevateToAal2 } from '../support/platform-admin.mjs';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const dbUrl = process.env.DB_URL;
+if (dbUrl && !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) throw new Error('DB_URL yerel değil');
 if (url && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url)) {
   throw new Error(`${process.env.CI ? 'CI: ' : ''}NEXT_PUBLIC_SUPABASE_URL yerel değil; abonelik dönemi testleri yalnızca yerel Supabase ile çalışır`);
 }
@@ -73,6 +82,13 @@ const core = async (org) => {
   const r = await service.rpc('org_entitlement_core', { p_org: org });
   assert.ifError(r.error);
   return r.data[0];
+};
+const psql = (sql) => spawnSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+const needDb = (t) => {
+  if (dbUrl) return false;
+  if (process.env.CI) throw new Error('CI: DB_URL tanımlı değil (ST-08 / ST-10 psql gerektirir)');
+  t.skip('DB_URL tanımlı değil');
+  return true;
 };
 const setPlan = (client, org, status, renewal) =>
   client.rpc('platform_set_org_plan', { p_org: org, p_plan: 'profesyonel', p_status: status, ...(renewal === undefined ? {} : { p_renewal_at: renewal }) });
@@ -208,5 +224,83 @@ describe('ST abonelik dönemi ve ödeme olayı görünürlüğü', () => {
     assert.equal(((await anon.from('subscription_payment_events').select('id').eq('organization_id', org.id)).data ?? []).length, 0);
     // Yönetici aboneliğin kendisini (durum, dönem) görmeye devam eder: yalnız ödeme olayları daraltıldı
     assert.equal(((await adm.client.from('subscriptions').select('id').eq('organization_id', org.id)).data ?? []).length, 1);
+  });
+
+  test('ST-08 MFA bayrağı kapalıyken de aal1 süper yönetici plan atayamaz ve ödeme olayı okuyamaz; aal2 yapar', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needDb(t)) return;
+    const org = await makeOrg('aal', { status: 'trialing', trial_ends_at: at(5) });
+    const rec = await service.rpc('platform_record_payment_event', { p_org: org.id, p_provider: 'test', p_event_id: `st-${RUN}-aal`, p_status: 'pending' });
+    assert.ifError(rec.error);
+    const aal1 = await makeUser('aal1-platform');
+    assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', aal1.id)).error);
+    const prev = psql('select require_platform_admin_mfa from public.platform_settings where id');
+    assert.equal(prev.status, 0, prev.stderr);
+    const previous = prev.stdout.trim() === 'f' ? 'false' : 'true';
+    try {
+      const off = psql('update public.platform_settings set require_platform_admin_mfa = false where id');
+      assert.equal(off.status, 0, off.stderr);
+      // Bayrak kapalı: aal1 oturum süper yönetici sayılır (eski davranış) — kural yine de aal2 ister
+      assert.equal((await aal1.client.rpc('is_super_admin')).data, true, 'ön koşul: bayrak kapalıyken aal1 süper yönetici');
+      assert.equal((await aal1.client.rpc('session_aal')).data, 'aal1');
+      const before = await subs(org.id);
+      for (const [status, renewal] of [['active', at(365)], ['active', undefined], ['trialing', undefined], ['past_due', undefined]]) {
+        const r = await setPlan(aal1.client, org.id, status, renewal);
+        assert.ok(r.error, `aal1 ${status} atadı`);
+        assert.equal(r.error.code, '42501', `${status}: ${r.error.code} ${r.error.message}`);
+        assert.match(r.error.message, /forbidden/);
+      }
+      assert.deepEqual(await subs(org.id), before, 'aal1 reddi aboneliği değiştirdi');
+      const events = await aal1.client.from('subscription_payment_events').select('id').eq('organization_id', org.id);
+      assert.ifError(events.error);
+      assert.equal(events.data.length, 0, 'aal1 süper yönetici ödeme olayını gördü');
+      // Aynı anda aal2 süper yönetici (admin) atar ve okur; ofis sahibi kendi olayını okur
+      assert.equal((await admin.client.from('subscription_payment_events').select('id').eq('organization_id', org.id)).data.length, 1);
+      assert.equal((await org.owner.client.from('subscription_payment_events').select('id').eq('organization_id', org.id)).data.length, 1);
+      assert.ifError((await setPlan(admin.client, org.id, 'active', at(30))).error);
+      assert.equal((await current(org.id)).status, 'active');
+    } finally {
+      const restore = psql(`update public.platform_settings set require_platform_admin_mfa = ${previous} where id`);
+      assert.equal(restore.status, 0, `MFA bayrağı geri yüklenemedi: ${restore.stderr}`);
+    }
+  });
+
+  test('ST-09 süresiz aktif kurumlar: ofis durumundan bağımsız, iptal bildirimli ve dönemli satır hariç; yalnız süper yönetici', async (t) => {
+    if (skip) return t.skip(skip);
+    const open = await makeOrg('oe-open', { status: 'active' });
+    const suspended = await makeOrg('oe-susp', { status: 'active' });
+    assert.ifError((await service.from('organizations').update({ status: 'suspended' }).eq('id', suspended.id)).error);
+    const noticed = await makeOrg('oe-cancel', { status: 'active', cancelled_at: at(-1) });
+    const dated = await makeOrg('oe-dated', { status: 'active', renewal_at: at(30) });
+    const r = await admin.client.rpc('platform_open_ended_orgs');
+    assert.ifError(r.error);
+    const ids = new Set(r.data);
+    assert.ok(ids.has(open.id), 'süresiz aktif listede yok');
+    assert.ok(ids.has(suspended.id), 'askıdaki ofisin süresiz aboneliği listede yok');
+    assert.ok(!ids.has(noticed.id), 'iptal bildirimli satır süresiz sayıldı');
+    assert.ok(!ids.has(dated.id), 'dönemli satır süresiz sayıldı');
+    // Tanım veritabanı aşama hesabıyla aynı
+    assert.equal((await core(noticed.id)).reason === 'active_open_ended', false);
+    assert.equal((await core(suspended.id)).reason, 'active_open_ended');
+    const own = await open.owner.client.rpc('platform_open_ended_orgs');
+    assert.ok(own.error, 'ofis sahibi süresiz listeyi okudu');
+    assert.ok((await anon.rpc('platform_open_ended_orgs')).error, 'anon süresiz listeyi okudu');
+  });
+
+  test('ST-10 plan ataması ödeme olaylarıyla aynı kurum kilidini bekler', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needDb(t)) return;
+    const org = await makeOrg('lock', { status: 'trialing', trial_ends_at: at(5) });
+    // Ödeme olayının aldığı kilit 3 sn tutulur; atama kilidin bırakılmasını beklemeli
+    const holder = spawn('psql', [dbUrl, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c',
+      `begin; select pg_advisory_xact_lock(hashtextextended('payment:' || '${org.id}', 0)); select pg_sleep(3); commit;`], { stdio: 'ignore' });
+    const done = new Promise((res) => holder.on('exit', res));
+    await new Promise((r) => setTimeout(r, 800));
+    const started = Date.now();
+    assert.ifError((await setPlan(admin.client, org.id, 'active', at(30))).error);
+    const waited = Date.now() - started;
+    assert.equal(await done, 0, 'kilit tutucu psql başarısız');
+    assert.ok(waited >= 1500, `atama kilidi beklemedi (${waited} ms)`);
+    assert.equal((await current(org.id)).status, 'active');
   });
 });

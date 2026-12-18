@@ -255,6 +255,14 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/open-ended.ts": [
+  "listOpenEndedOrgIds"
+ ],
+ "src/modules/billing/plan-assign.ts": [
+  "PLAN_AAL2_REQUIRED",
+  "PlanAssignInput",
+  "assignOrganizationPlan"
+ ],
  "src/modules/billing/subscription-strip.ts": [
   "EXPORT_ANCHOR",
   "EXPORT_HREF",
@@ -271,10 +279,12 @@
  ],
  "src/modules/billing/subscription-term.ts": [
   "MAX_RENEWAL_DAYS",
+  "PLAN_AAL2_REQUIRED",
   "RENEWAL_PRESETS",
   "RenewalPreset",
   "isOpenEndedActive",
   "presetRenewalDay",
+  "renewalDayBounds",
   "renewalEndError",
   "renewalEndFromDay"
  ],

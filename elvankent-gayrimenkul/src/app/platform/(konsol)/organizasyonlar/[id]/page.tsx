@@ -20,6 +20,7 @@ import { setOrganizationStatus } from '@/app/actions/platform';
 import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDate } from '@/lib/format';
 import { isUuid } from '@/lib/utils';
 import { listAuditLogs } from '@/modules/audit/queries';
+import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
 import { listCustomers } from '@/modules/platform/customers';
@@ -39,6 +40,9 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const [orgs, plans] = await Promise.all([listCustomers(session), listPlans(session)]);
   const org = orgs.find((o) => o.id === id);
   if (!org) notFound();
+  // ST/D-2: süresiz aktif abonelik veritabanı tanımıyla (iptal bildirimi dahil); fonksiyon yoksa satırdaki alanlarla
+  const openEnded = await listOpenEndedOrgIds(session, org.id);
+  const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
   const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes] = await Promise.all([
     session.supabase.rpc('platform_users', { p_limit: 500 }),
@@ -138,13 +142,19 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               {org.trial_ends_at && org.subscription_status === 'trialing' && <span className="text-muted-foreground">deneme bitişi {formatDate(org.trial_ends_at)}</span>}
               {org.renewal_at && org.subscription_status !== 'trialing' && <span className="text-muted-foreground">dönem sonu {formatDate(org.renewal_at)}</span>}
             </p>
-            {isOpenEndedActive(org) && (
+            {openEndedNow && (
               <p role="alert" data-testid="open-ended-warning" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
                 Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse aşağıda
                 &quot;Aktif&quot; ile bir dönem sonu atayın (mevcut abonelik kapanır, geçmiş korunur).
               </p>
             )}
-            <PlanForm orgId={org.id} plans={plans.map((p) => ({ id: p.id, name: p.name }))} current={org.plan_id} status={org.subscription_status} />
+            <PlanForm
+              orgId={org.id}
+              plans={plans.map((p) => ({ id: p.id, name: p.name }))}
+              current={org.plan_id}
+              status={org.subscription_status}
+              aal2={session.mfa.aal === 'aal2'}
+            />
             {org.subscription_status === 'trialing' && <TrialEndForm orgId={org.id} endsAt={org.trial_ends_at} />}
           </Panel>
 
