@@ -107,7 +107,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
               </span>
               <PropertyBadges property={p} className="flex flex-wrap gap-1.5" />
             </div>
-            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance text-foreground">{p.title}</h1>
+            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground">{p.title}</h1>
             {location && (
               <p className="mt-3 flex items-center gap-1.5 text-[15.5px] text-muted-foreground">
                 <MapPin className="size-4 shrink-0" aria-hidden />

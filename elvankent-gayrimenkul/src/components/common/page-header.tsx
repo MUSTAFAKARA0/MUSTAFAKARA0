@@ -24,7 +24,7 @@ export function PageHeader({
         <div className={`mt-10 grid gap-6 ${description ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end lg:gap-16' : ''}`}>
           <div className="min-w-0">
             {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-            <h1 className="max-w-4xl font-display text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.03] tracking-[-0.025em] text-balance text-foreground">{title}</h1>
+            <h1 className="max-w-4xl font-display text-[clamp(2rem,5.6vw,4.5rem)] leading-[1.03] tracking-[-0.025em] text-balance [overflow-wrap:break-word] hyphens-auto text-foreground">{title}</h1>
           </div>
           {description && <div className="max-w-xl border-l-2 border-primary pl-5 text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">{description}</div>}
         </div>

@@ -208,7 +208,7 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
                 ))}
               </dl>
             )}
-            <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="numeric text-[1.5rem] leading-tight font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
               <Link
                 href={`/ilan/${p.slug}`}
