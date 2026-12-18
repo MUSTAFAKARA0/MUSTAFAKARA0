@@ -263,6 +263,50 @@
   "PlanAssignInput",
   "assignOrganizationPlan"
  ],
+ "src/modules/billing/provider/fake.ts": [
+  "FAKE_PROVIDER_ID",
+  "FAKE_SIGNATURE_HEADER",
+  "MAX_AMOUNT",
+  "createFakeProvider",
+  "isProductionEnv",
+  "normalizeFakeEvent"
+ ],
+ "src/modules/billing/provider/manual.ts": [
+  "MANUAL_PROVIDER_ID",
+  "createManualProvider"
+ ],
+ "src/modules/billing/provider/registry.ts": [
+  "FallbackReason",
+  "ProviderSelection",
+  "isFakeAllowed",
+  "onlinePaymentsOpen",
+  "selectPaymentProvider"
+ ],
+ "src/modules/billing/provider/types.ts": [
+  "CheckoutInput",
+  "CheckoutResult",
+  "ConfigCheck",
+  "NormalizedEvent",
+  "PAYMENT_CURRENCIES",
+  "PAYMENT_EVENT_KINDS",
+  "PaymentCurrency",
+  "PaymentEnv",
+  "PaymentEventKind",
+  "PaymentProvider",
+  "ProviderCapabilities",
+  "ProviderSubscriptionState",
+  "WebhookParseResult"
+ ],
+ "src/modules/billing/state.ts": [
+  "ApplyResult",
+  "InvalidPaymentEvent",
+  "PaymentEventInput",
+  "SubscriptionSnapshot",
+  "SubscriptionStatus",
+  "Transition",
+  "transition",
+  "validatePaymentEvent"
+ ],
  "src/modules/billing/subscription-strip.ts": [
   "EXPORT_ANCHOR",
   "EXPORT_HREF",
@@ -287,6 +331,29 @@
   "renewalDayBounds",
   "renewalEndError",
   "renewalEndFromDay"
+ ],
+ "src/modules/billing/webhook-server.ts": [
+  "createWebhookDeps"
+ ],
+ "src/modules/billing/webhook-signature.ts": [
+  "BodyRead",
+  "MAX_WEBHOOK_BYTES",
+  "MIN_SECRET_LENGTH",
+  "SignatureCheck",
+  "SignatureFailure",
+  "VerifyInput",
+  "hmacSha256",
+  "readBodyWithLimit",
+  "sha256Hex",
+  "verifyHmacSha256"
+ ],
+ "src/modules/billing/webhook.ts": [
+  "ApplyOutcome",
+  "WebhookDeps",
+  "WebhookLogEntry",
+  "handlePaymentWebhook",
+  "isPermanentApplyError",
+  "notFound"
  ],
  "src/modules/content/admin-queries.ts": [
   "AdminPage",

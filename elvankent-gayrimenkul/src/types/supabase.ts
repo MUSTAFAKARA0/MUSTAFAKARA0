@@ -2318,6 +2318,7 @@ export type Database = {
           seo_title: string | null
           seo_description: string | null
           indexable: boolean
+          accept_online_payments: boolean
           lead_notify_emails: string[]
           updated_at: string
           updated_by: string | null
@@ -2339,6 +2340,7 @@ export type Database = {
           seo_title?: string | null
           seo_description?: string | null
           indexable?: boolean
+          accept_online_payments?: boolean
           lead_notify_emails?: string[]
           updated_at?: string
           updated_by?: string | null
@@ -2360,6 +2362,7 @@ export type Database = {
           seo_title?: string | null
           seo_description?: string | null
           indexable?: boolean
+          accept_online_payments?: boolean
           lead_notify_emails?: string[]
           updated_at?: string
           updated_by?: string | null
@@ -3988,6 +3991,21 @@ export type Database = {
         Args: { p_ends_at: string; p_org: string }
         Returns: string
       }
+      platform_apply_payment_event: {
+        Args: {
+          p_provider: string
+          p_event_id: string
+          p_kind: Database["public"]["Enums"]["payment_event_kind"]
+          p_occurred_at: string
+          p_subscription_ref?: string
+          p_org?: string
+          p_period_end?: string
+          p_amount?: number
+          p_currency?: Database["public"]["Enums"]["currency_code"]
+          p_payload_sha256?: string
+        }
+        Returns: string
+      }
       platform_set_org_plan: {
         Args: {
           p_org: string
@@ -4382,6 +4400,7 @@ export type Database = {
       member_status: "active" | "disabled"
       org_role: "owner" | "admin" | "agent" | "editor" | "viewer"
       org_status: "active" | "suspended" | "cancelled"
+      payment_event_kind: "payment_succeeded" | "payment_failed" | "payment_pending" | "subscription_cancelled" | "refund"
       property_category: "konut" | "ticari" | "arsa" | "diger"
       property_event_type: "view" | "phone_click" | "whatsapp_click" | "contact_form" | "favorite_add" | "share" | "appointment_request" | "qr_visit" | "compare_add"
       subscription_status: "trialing" | "active" | "past_due" | "cancelled" | "expired"
