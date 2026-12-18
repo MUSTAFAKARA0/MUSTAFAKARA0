@@ -634,6 +634,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/demand_radar/', pending: '20270510000001_demand_radar.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.crm_radar', hashFrom: 'create or replace function public.crm_radar(', optional: ['03_parca_1.sql', '03_parca_2.sql', '03_parca_3.sql', '03_parca_4.sql'] },
     // P5-3: Talep Radar boşluk (tek okuma fonksiyonu; DR ve KARAYS Match'e dayanır)
     { dir: 'supabase/ops/demand_radar_gap/', pending: '20270517000001_demand_radar_gap.sql', first: 'create or replace function public.crm_radar_gap(p_org uuid', fn: 'public.crm_radar_gap', hashFrom: 'create or replace function public.crm_radar_gap(', optional: ['03_parca_1.sql', '03_parca_2.sql'] },
+    // ST: elle plan atamada süresiz tam hak yok (dönem sonu yazılır); ödeme olayları yalnız billing.manage + süper yönetici
+    { dir: 'supabase/ops/subscription_term/', pending: '20270524000001_subscription_term.sql', first: 'drop function if exists public.platform_set_org_plan(uuid, text, public.subscription_status);', fn: 'public.platform_set_org_plan', hashFrom: 'create or replace function public.platform_set_org_plan' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -766,7 +768,9 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term\)/);
+    // ST (PR #80 O-3): P6 ödeme çekirdeği (PP) kuruluysa abonelik döneminin 05'i durur (PP, ST okuma kuralını varsayar)
+    assert.match(read('supabase/ops/subscription_term/05_rollback.sql'), /to_regclass\('public\.org_billing_profiles'\) is not null[\s\S]*raise exception 'DUR: payment_provider \(P6 ödeme çekirdeği\) kurulu[\s\S]*drop function if exists public\.platform_set_org_plan/);
     // P5-3: boşluk (DRG) varken DR'nin 05'i durur (DRG, DR yardımcılarını kullanır)
     assert.match(read('supabase/ops/demand_radar/05_rollback.sql'), /crm_radar_gap\(uuid,jsonb\)'\) is not null then\s+raise exception 'DUR: önce demand_radar_gap geri alınır/);
     {
