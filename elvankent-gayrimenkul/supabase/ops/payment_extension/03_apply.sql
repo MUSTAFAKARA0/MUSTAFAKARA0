@@ -69,30 +69,35 @@ begin
   if p_org is null or not exists (select 1 from public.organizations o where o.id = p_org) then
     raise exception 'not_found' using errcode = 'P0001';
   end if;
-  -- Askıdaki / kapalı ofis uzatılmaz (yetki denetiminden sonra: yetkisiz çağıran ofis durumunu öğrenemez). Ret kalıcı denetime
-  -- yazılır ve hata fırlatılmadan sonuç döner (raise denetim satırını da geri alırdı); başka hiçbir satır yazılmaz.
-  select o.status into v_org_status from public.organizations o where o.id = p_org;
-  if v_org_status is distinct from 'active'::public.org_status then
-    perform public.write_audit(p_org, 'subscription.extension_rejected', 'organization', p_org::text, null,
-      jsonb_build_object('provider', 'manual', 'reason', 'org_not_active', 'org_status', v_org_status,
-                         'period_end_requested', p_period_end, 'has_note', v_note is not null));
-    return jsonb_build_object('result', 'org_not_active', 'org_status', v_org_status);
-  end if;
   if p_period_end is null or p_period_end <= now() or p_period_end > now() + interval '400 days' then
     raise exception 'invalid_period_end' using errcode = '22023',
       hint = 'Dönem sonu şimdiden sonra ve en çok 400 gün ileride olmalıdır.';
   end if;
   -- Denetim karakteri, (B-3) yön denetim karakteri (U+202A–202E, U+2066–2069: görünen sırayı değiştirir) ve görünmez
-  -- karakterler (C1 U+0080–009F, U+200B–200F, U+061C, U+2028, U+2029, U+FEFF) reddedilir; satır sonu ve sekme kabul
+  -- karakterler reddedilir: C1 U+0080–009F, U+00AD, U+061C, U+115F, U+1160, U+180E, U+200B–200F, U+2028, U+2029,
+  -- U+2060–2064, U+206A–206F, U+3164, varyasyon seçicileri U+FE00–FE0F, U+FEFF, U+FFF9–FFFB, etiketler U+E0000–E007F.
+  -- Satır sonu ve sekme kabul. İstemci kuralı (src/modules/billing/manual-extension.ts) aynı kümedir.
   if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]'
                              or v_note ~ '[\u202a-\u202e\u2066-\u2069]'
-                             or v_note ~ '[\u0080-\u009f\u200b-\u200f\u061c\u2028\u2029\ufeff]') then
+                             or v_note ~ '[\u0080-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f]') then
     raise exception 'invalid_note' using errcode = '22023',
       hint = 'Not en çok 500 karakter olabilir; denetim, yön denetim ya da görünmez karakter içeremez.';
   end if;
 
   -- Ödeme olaylarıyla aynı kurum kilidi (PP / L); apply aynı kilidi yeniden alır (aynı oturumda beklemez)
   perform pg_advisory_xact_lock(hashtextextended('payment:' || p_org::text, 0));
+
+  -- Askıdaki / kapalı ofis uzatılmaz. Durum kilitten SONRA ve satır paylaşımlı kilitlenerek (for share) okunur: eşzamanlı askıya
+  -- alma (platform_set_org_status ödeme kilidini almaz) ya bu okumadan önce commit olur (görülür, ret) ya da bu işlem bitene
+  -- kadar bekler (uzatma önce uygulanır, askıya alma sonra). Ret kalıcı denetime yazılır ve hata fırlatılmadan sonuç döner
+  -- (raise denetim satırını da geri alırdı); başka hiçbir satır yazılmaz. Girdi doğrulaması (yukarıda) bu daldan önce gelir.
+  select o.status into v_org_status from public.organizations o where o.id = p_org for share;
+  if v_org_status is distinct from 'active'::public.org_status then
+    perform public.write_audit(p_org, 'subscription.extension_rejected', 'organization', p_org::text, null,
+      jsonb_build_object('provider', 'manual', 'reason', 'org_not_active', 'org_status', v_org_status,
+                         'period_end_requested', p_period_end, 'has_note', v_note is not null));
+    return jsonb_build_object('result', 'org_not_active', 'org_status', v_org_status);
+  end if;
 
   -- Apply'ın elle olay yolundaki seçimle aynı satır
   select s.id, s.status, s.renewal_at, s.cancelled_at into v_sub
@@ -148,7 +153,7 @@ begin
   if not (
     exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.platform_extend_subscription(uuid,timestamptz,text)')
               and p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = 'b800a1331b7be24ac25d83d5324f67b6')
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '98e91ab873ae9f24fc6204b13de4eb2a')
     and (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_extend_subscription') = 1
     and not has_function_privilege('anon', 'public.platform_extend_subscription(uuid,timestamptz,text)', 'execute')
     and not has_function_privilege('service_role', 'public.platform_extend_subscription(uuid,timestamptz,text)', 'execute')

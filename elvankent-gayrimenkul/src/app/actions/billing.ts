@@ -5,7 +5,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
-import { extensionEndFromDay, extensionError, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
+import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
 
@@ -95,13 +95,14 @@ export async function extendSubscription(orgId: string, day: string, note?: stri
     const known = error?.message ? EXTEND_ERRORS[error.message] : undefined;
     if (known) throw new ActionError(known, error!.message);
     assertNoDbError(error);
-    // Askıdaki / kapalı ofis: veritabanı reddi denetime yazar ve hata fırlatmadan sonuç döndürür (hiçbir veri değişmez)
-    if ((data as { result?: string } | null)?.result === 'org_not_active') throw new ActionError(EXTEND_ERRORS.org_not_active, 'org_not_active');
+    // İzin listesi: yalnız 'applied' başarıdır. Askıdaki ofis (ret denetime yazıldı, veri değişmedi) özel metinle; null /
+    // bilinmeyen sonuç uygulanmamış sayılır. Önbellek tazeleme ve başarı yalnız 'applied' sonrası.
+    const outcome = extensionOutcome(data);
+    if (!outcome.ok) throw new ActionError(EXTEND_ERRORS[outcome.code], outcome.code);
     updateTag(cacheTags.tenants);
     updateTag(cacheTags.org(orgId));
     revalidatePath('/platform', 'layout');
-    const out = data as { period_end?: string; status?: string } | null;
-    return { periodEnd: out?.period_end ?? end.toISOString(), status: out?.status ?? null };
+    return { periodEnd: outcome.periodEnd ?? end.toISOString(), status: outcome.status };
   }, 'Dönem uzatıldı.');
   // Uzatma sonrası gerçek durum: ileri tarihli başarısız ödeme varsa abonelik past_due kalabilir; kullanıcıya açıkça söylenir
   return res.ok ? { ...res, message: extensionSuccessMessage(res.data.status) } : res;

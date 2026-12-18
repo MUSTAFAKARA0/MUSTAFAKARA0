@@ -32,6 +32,15 @@
  *   PX-15b aynı anda (Promise.all) farklı ileri tarihlerle çağrılar: olay sayısı = başarılı çağrı sayısı = denetim sayısı;
  *          başarısızlar yalnız not_forward; denetim zinciri tutarlı (her period_end_from bir öncekinin period_end_to'su)
  *   PX-16  canlıdaki PP fonksiyonu platform_apply_payment_event gövde özeti 12150da0406bdfc43cae7cd1455cc10f (değişmedi)
+ *   PX-17  (D-1) askıya alma yarışı: A ofisi askıya alıp commit etmeden beklerken B'nin uzatması ofis satır kilidinde bekler
+ *          (gözlenir); A commit edince B org_not_active döner, abonelik değişmez, ret denetimde kalır
+ *   PX-17b (D-1) ters sıra: B'nin uzatma işlemi açıkken A'nın askıya alması bekler; B önce commit olur (uzatma uygulanmış),
+ *          sonra askıya alma uygulanır; kilitlenme (deadlock) yok
+ *   PX-18  (D-4) girdi doğrulaması ret dalından önce: askıdaki ofis + geçersiz tarih / not → invalid_period_end /
+ *          invalid_note, denetim satırı YOK
+ *
+ * DB_URL (yerel psql) gerektiren testler (PX-01b, PX-15, PX-16, PX-17, PX-17b) yerelde DB_URL yoksa görünür biçimde atlanır;
+ * CI'da (CI=true) atlanmaz, hata verir.
  *
  * PX uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
@@ -97,20 +106,39 @@ const subRow = async (id) => (await service.from('subscriptions').select('status
 const ms = (v) => (v ? new Date(v).getTime() : null);
 const dbUrl = process.env.DB_URL;
 const localDb = Boolean(dbUrl) && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
+/** psql gerektiren test: yerelde DB_URL yoksa görünür atlama; CI'da atlama YOK (hata) */
+const needLocalDb = (t) => {
+  if (localDb) return false;
+  if (process.env.CI) throw new Error('CI: DB_URL yerel psql adresi değil / yok; PX-01b/15/16/17 CI\'da atlanamaz');
+  t.skip('DB_URL yerel değil / yok');
+  return true;
+};
 /** psql betiği (yerel; tek işlem). Dönen: { status, out } */
 const psql = (sql) => {
   const r = spawnSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 };
-/** psql betiği eşzamansız (eşzamanlılık testi için ayrı bağlantı). Dönen: Promise<{ status, out }> */
-const psqlAsync = (sql) => new Promise((resolve) => {
+/** Ayrı psql oturumu (ayrı veritabanı bağlantısı); çıktı akış hâlinde izlenir */
+const spawnTracked = (sql) => {
   const p = spawn('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1']);
-  let out = '';
-  p.stdout.on('data', (d) => { out += d; });
-  p.stderr.on('data', (d) => { out += d; });
-  p.on('close', (status) => resolve({ status, out }));
+  const st = { out: '', endedAt: 0 };
+  p.stdout.on('data', (d) => { st.out += d; });
+  p.stderr.on('data', (d) => { st.out += d; });
+  st.done = new Promise((resolve) => p.on('close', (status) => { st.endedAt = Date.now(); resolve(status); }));
   p.stdin.end(sql);
-});
+  return st;
+};
+const waitFor = async (pred, timeoutMs = 20_000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await pred()) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+};
+/** Uygulama adına göre oturumun verilmemiş (beklenen) kilitleri: "wait_event_type/wait_event/locktype" satırları */
+const lockWaits = (app) => psql(`select a.wait_event_type || '/' || a.wait_event || '/' || l.locktype
+    from pg_stat_activity a join pg_locks l on l.pid = a.pid and not l.granted where a.application_name = '${app}';`).out.trim();
 const auditExt = async (org) => {
   const r = await service.from('audit_logs').select('metadata').eq('organization_id', org).eq('action', 'subscription.extended');
   assert.ifError(r.error);
@@ -168,7 +196,7 @@ describe('PX elle dönem uzatma', () => {
 
   test('PX-01b (B-2) PX\'in kendi aal2 koşulu: MFA bayrağı kapalıyken aal1 süper yönetici PX içinde reddedilir', async (t) => {
     if (skip) return t.skip(skip);
-    if (!localDb) return t.skip('DB_URL yerel değil / yok');
+    if (needLocalDb(t)) return;
     const a = await makeOrg('aalpx');
     const before = await subRow(a.subId);
     // Bayrak yalnız bu işlemin içinde kapatılır ve işlem GERİ ALINIR (başka oturumlar değişikliği görmez)
@@ -493,7 +521,9 @@ describe('PX elle dönem uzatma', () => {
   test('PX-14 yeni reddedilen görünmez karakterler; LF ve sekme kabul edilir', async (t) => {
     if (skip) return t.skip(skip);
     const a = await makeOrg('gorunmez');
-    const bad = [0x80, 0x85, 0x9f, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x061c, 0x2028, 0x2029, 0xfeff];
+    const bad = [0x80, 0x85, 0x9f, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x061c, 0x2028, 0x2029, 0xfeff,
+      // (D-3)
+      0xad, 0x180e, 0x2060, 0x2062, 0x2064, 0x206a, 0x206f, 0x3164, 0x115f, 0x1160, 0xfff9, 0xfffb, 0xfe00, 0xfe0f, 0xe0000, 0xe0041, 0xe007f];
     for (const c of bad) {
       const r = await extend(admin.client, a.id, at(60), `Havale${String.fromCodePoint(c)}dekont`);
       assert.equal(r.error?.message, 'invalid_note', `U+${c.toString(16).padStart(4, '0')}`);
@@ -508,7 +538,7 @@ describe('PX elle dönem uzatma', () => {
 
   test('PX-15 gerçek yarış: ikinci bağlantı kurum kilidinde bekler, birinci commit edince not_forward alır', async (t) => {
     if (skip) return t.skip(skip);
-    if (!localDb) return t.skip('DB_URL yerel değil / yok');
+    if (needLocalDb(t)) return;
     const a = await makeOrg('yaris');
     const end = new Date(Date.now() + 50 * DAY).toISOString();
     const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
@@ -525,33 +555,21 @@ describe('PX elle dönem uzatma', () => {
       reset role;
       select pg_sleep(${hold});
       commit;`;
-    const spawnTracked = (sql) => {
-      const p = spawn('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1']);
-      const st = { out: '', endedAt: 0 };
-      p.stdout.on('data', (d) => { st.out += d; });
-      p.stderr.on('data', (d) => { st.out += d; });
-      st.done = new Promise((resolve) => p.on('close', (status) => { st.endedAt = Date.now(); resolve(status); }));
-      p.stdin.end(sql);
-      return st;
-    };
-    const waitFor = async (pred, ms = 10_000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pred()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
-    const A = spawnTracked(session('A', 4));
+    const A = spawnTracked(session('A', 8));
     assert.ok(await waitFor(() => /A=\{"result": "applied"/.test(A.out)), `A uzatmadı: ${A.out}`);
+    assert.equal(A.endedAt, 0, 'A henüz commit etmemiş olmalı');
     const B = spawnTracked(session('B', 0));
-    const startedB = Date.now();
-    // B'nin kurum kilidinde (advisory) beklediği üçüncü bir bağlantıdan gözlenir
-    const probe = `select a.wait_event_type || '/' || a.wait_event || '/' || l.locktype || '/' || l.granted
-      from pg_stat_activity a join pg_locks l on l.pid = a.pid and not l.granted
-     where a.application_name = 'px-yaris-${RUN}-B'`;
+    // B'nin kurum kilidinde (advisory) beklediği üçüncü bir bağlantıdan pg_stat_activity + pg_locks ile gözlenir (sabit süre yok)
     let seen = '';
-    const waited = await waitFor(async () => { seen = psql(probe).out.trim(); return /^Lock\/advisory\/advisory\/false/.test(seen); });
+    const waited = await waitFor(() => { seen = lockWaits(`px-yaris-${RUN}-B`); return /^Lock\/advisory\/advisory$/m.test(seen); });
     assert.ok(waited, `B kilitte beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(A.endedAt, 0, 'gözlem sırasında A hâlâ açık işlemde olmalı');
     assert.doesNotMatch(B.out, /B=|B_HATA=/, 'A commit etmeden B sonuçlanmamalı');
     const [sa, sb] = await Promise.all([A.done, B.done]);
     assert.equal(sa, 0, A.out);
     assert.equal(sb, 0, B.out);
     assert.match(B.out, /B_HATA=22023 not_forward/, B.out);
-    assert.ok(B.endedAt >= A.endedAt - 200 && B.endedAt - startedB > 2000, `B, A commit edene kadar beklemeli (B süre ${B.endedAt - startedB} ms)`);
+    // Gözleme dayalı sıra: B, kilitte beklerken görüldü ve A'nın işlemi bitmeden sonuç vermedi
     const ev = await events(a.id);
     assert.equal(ev.length, 1, 'tek ödeme olayı');
     assert.equal(ev[0].applied, true);
@@ -591,11 +609,114 @@ describe('PX elle dönem uzatma', () => {
 
   test('PX-16 canlıdaki PP fonksiyonunun gövde özeti değişmedi (12150da0…)', async (t) => {
     if (skip) return t.skip(skip);
-    if (!localDb) return t.skip('DB_URL yerel değil / yok');
+    if (needLocalDb(t)) return;
     const r = psql(`select md5(btrim(regexp_replace(prosrc, '\\s+', ' ', 'g'))) from pg_proc
       where oid = to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)');`);
     assert.equal(r.status, 0, r.out);
     assert.equal(r.out.trim(), '12150da0406bdfc43cae7cd1455cc10f');
+  });
+  test('PX-17 (D-1) askıya alma yarışı: uzatma ofis satır kilidinde bekler, A commit edince org_not_active', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const a = await makeOrg('yarisaski');
+    const subBefore = await subRow(a.subId);
+    const end = new Date(Date.now() + 50 * DAY).toISOString();
+    const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
+    // A: ofisi askıya alır ve commit ETMEDEN bekler (ofis satırını kilitli tutar)
+    const A = spawnTracked(`set application_name = 'px-aski-${RUN}-A';
+      begin;
+      set local statement_timeout = '60s';
+      update public.organizations set status = 'suspended' where id = '${a.id}';
+      select 'A_ASKIDA';
+      select pg_sleep(8);
+      commit;`);
+    assert.ok(await waitFor(() => /A_ASKIDA/.test(A.out)), `A askıya almadı: ${A.out}`);
+    const B = spawnTracked(`set application_name = 'px-aski-${RUN}-B';
+      begin;
+      set local statement_timeout = '60s';
+      select set_config('request.jwt.claims', '${claims}', true);
+      set local role authenticated;
+      do $t$ begin
+        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+      exception when others then
+        raise notice 'B_HATA=% %', sqlstate, sqlerrm;
+      end $t$;
+      commit;`);
+    let seen = '';
+    // B, A'nın satır kilidinde bekler (transactionid / tuple); ödeme kilidi onu engellemez
+    const waited = await waitFor(() => { seen = lockWaits(`px-aski-${RUN}-B`); return /^Lock\/(transactionid|tuple)\//m.test(seen); });
+    assert.ok(waited, `B ofis satır kilidinde beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(A.endedAt, 0, 'gözlem sırasında A açık işlemde');
+    assert.doesNotMatch(B.out, /B=|B_HATA=/, 'A commit etmeden B sonuçlanmamalı');
+    const [sa, sb] = await Promise.all([A.done, B.done]);
+    assert.equal(sa, 0, A.out);
+    assert.equal(sb, 0, B.out);
+    assert.match(B.out, /B=\{"result": "org_not_active", "org_status": "suspended"\}/, B.out);
+    assert.doesNotMatch(A.out + B.out, /deadlock|40P01/i);
+    assert.deepEqual(await subRow(a.subId), subBefore, 'abonelik değişmemeli');
+    assert.equal((await events(a.id)).length, 0);
+    assert.equal((await auditExt(a.id)).length, 0);
+    const rej = await service.from('audit_logs').select('metadata').eq('organization_id', a.id).eq('action', 'subscription.extension_rejected');
+    assert.equal(rej.data.length, 1, 'ret kalıcı denetimde');
+    assert.equal(rej.data[0].metadata.org_status, 'suspended');
+  });
+
+  test('PX-17b (D-1) ters sıra: uzatma açıkken askıya alma bekler; uzatma uygulanır, sonra askıya alınır; deadlock yok', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const a = await makeOrg('yarisaski2');
+    const end = new Date(Date.now() + 50 * DAY).toISOString();
+    const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
+    const B = spawnTracked(`set application_name = 'px-aski2-${RUN}-B';
+      begin;
+      set local statement_timeout = '60s';
+      select set_config('request.jwt.claims', '${claims}', true);
+      set local role authenticated;
+      do $t$ begin
+        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+      exception when others then
+        raise notice 'B_HATA=% %', sqlstate, sqlerrm;
+      end $t$;
+      reset role;
+      select pg_sleep(8);
+      commit;`);
+    assert.ok(await waitFor(() => /B=\{"result": "applied"/.test(B.out)), `B uzatmadı: ${B.out}`);
+    const A = spawnTracked(`set application_name = 'px-aski2-${RUN}-A';
+      begin;
+      set local statement_timeout = '60s';
+      update public.organizations set status = 'suspended' where id = '${a.id}';
+      select 'A_ASKIDA';
+      commit;`);
+    let seen = '';
+    const waited = await waitFor(() => { seen = lockWaits(`px-aski2-${RUN}-A`); return /^Lock\//m.test(seen); });
+    assert.ok(waited, `askıya alma, açık uzatma işleminin kilidinde beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(B.endedAt, 0, 'gözlem sırasında B açık işlemde');
+    assert.doesNotMatch(A.out, /A_ASKIDA/, 'B commit etmeden askıya alma tamamlanmamalı');
+    const [sb, sa] = await Promise.all([B.done, A.done]);
+    assert.equal(sb, 0, B.out);
+    assert.equal(sa, 0, A.out);
+    assert.match(A.out, /A_ASKIDA/);
+    assert.doesNotMatch(A.out + B.out, /deadlock|40P01|HATA|ERROR/i, A.out + B.out);
+    assert.ok(A.endedAt >= B.endedAt, 'askıya alma uzatmadan sonra tamamlanır');
+    const row = await subRow(a.subId);
+    assert.equal(ms(row.renewal_at), ms(end), 'uzatma uygulanmış');
+    assert.equal(row.status, 'active');
+    assert.equal((await events(a.id)).length, 1);
+    assert.equal((await auditExt(a.id)).length, 1);
+    assert.equal((await service.from('organizations').select('status').eq('id', a.id).single()).data.status, 'suspended', 'askıya alma sonra uygulanır');
+  });
+
+  test('PX-18 (D-4) askıdaki ofiste geçersiz girdi: önce doğrulama hatası, denetim satırı yok', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('askigecersiz');
+    assert.ifError((await service.from('organizations').update({ status: 'suspended' }).eq('id', a.id)).error);
+    const audits = async () => (await service.from('audit_logs').select('id', { count: 'exact', head: true }).eq('organization_id', a.id)).count;
+    const before = await audits();
+    for (const [end, note, code] of [[at(-1), undefined, 'invalid_period_end'], [at(401), undefined, 'invalid_period_end'], [at(60), 'a\u200bb', 'invalid_note']]) {
+      const r = await extend(admin.client, a.id, end, note);
+      assert.equal(r.error?.message, code, `${end} ${JSON.stringify(note)}: ${r.error?.message} ${JSON.stringify(r.data)}`);
+    }
+    assert.equal(await audits(), before, 'geçersiz girdide ret denetimi yazılmaz');
   });
 });
 

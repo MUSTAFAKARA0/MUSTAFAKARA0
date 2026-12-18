@@ -314,7 +314,7 @@ describe('BU-09 PX düzeltmesi', () => {
   });
   test('veritabanı gövdesi aynı aralığı reddeder', () => {
     const px = read('supabase/pending/20270607000001_payment_manual_extension.sql');
-    assert.match(px, /v_note ~ '\[\\u0080-\\u009f\\u200b-\\u200f\\u061c\\u2028\\u2029\\ufeff\]'/);
+    assert.match(px, /v_note ~ '\[\\u0080-\\u009f\\u00ad\\u061c\\u115f\\u1160\\u180e\\u200b-\\u200f\\u2028\\u2029\\u2060-\\u2064\\u206a-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff\\ufff9-\\ufffb\\U000e0000-\\U000e007f\]'/);
   });
   test('geçmiş tarihli iptal kaydı ödeme olaylarından çıkarılır (PP kuralı)', () => {
     const f = manualExt.pastCancellation;
@@ -341,7 +341,8 @@ describe('BU-09 PX düzeltmesi', () => {
   });
   test('eylem: org_not_active hata metni, dönüşte durum, gecikme bildirimi', () => {
     const actions = read('src/app/actions/billing.ts');
-    assert.match(actions, /result === 'org_not_active'/, 'hata fırlatmadan dönen ret sonucu Türkçe hataya çevrilir');
+    // Hata fırlatmadan dönen ret sonucu izin listesiyle (extensionOutcome) Türkçe hataya çevrilir (D-2)
+    assert.match(actions, /EXTEND_ERRORS\[outcome\.code\]/);
     assert.match(actions, /org_not_active: 'Askıdaki/);
     assert.match(actions, /extensionSuccessMessage\(/);
     assert.match(actions, /status/);
@@ -361,9 +362,9 @@ describe('BU-09 PX düzeltmesi', () => {
     assert.doesNotMatch(px, /raise exception 'org_not_active'/);
     assert.match(px, /'subscription\.extension_rejected'/);
     assert.match(px, /return jsonb_build_object\('result', 'org_not_active'/);
-    // Sıra (gövdede): yetki → org_not_active → kilit
+    // Sıra (gövdede): yetki → … → kilit → org_not_active (D-1: durum kilitten sonra for share ile; ayrıntı aşağıdaki sıra testinde)
     const fn = px.slice(px.indexOf('create or replace function public.platform_extend_subscription'));
-    assert.ok(fn.indexOf("'forbidden'") > 0 && fn.indexOf("'forbidden'") < fn.indexOf("'org_not_active'") && fn.indexOf("'org_not_active'") < fn.indexOf('pg_advisory_xact_lock'));
+    assert.ok(fn.indexOf("'forbidden'") > 0 && fn.indexOf("'forbidden'") < fn.indexOf('pg_advisory_xact_lock') && fn.indexOf('pg_advisory_xact_lock') < fn.indexOf("'org_not_active'"));
     // Ret denetimi not METNİNİ yazmaz (yalnız varlığı)
     const rej = fn.slice(fn.indexOf("'subscription.extension_rejected'"), fn.indexOf("return jsonb_build_object('result', 'org_not_active'"));
     assert.doesNotMatch(rej, /v_note[^ ]* *[,)]\s*$|'note',/m);
@@ -389,4 +390,40 @@ describe('BU-09 PX düzeltmesi', () => {
     assert.ok(kontrol.includes(`'${hash}'`), '03 son kontrol özeti');
     assert.ok(read('supabase/ops/payment_extension/04_postflight.sql').includes(`'${hash}'`), '04 özeti');
   });
+  test('(D-3) ek görünmez karakterler istemcide reddedilir (DB ile aynı küme)', () => {
+    const bad = [0xad, 0x180e, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x206a, 0x206b, 0x206f, 0x3164, 0x115f, 0x1160, 0xfff9, 0xfffa, 0xfffb, 0xfe00, 0xfe0f, 0xe0000, 0xe0041, 0xe007f];
+    for (const c of bad) {
+      const r = normalizeExtensionNote(`Havale${String.fromCodePoint(c)}dekont`);
+      assert.equal(r.ok, false, `U+${c.toString(16)}`);
+    }
+    // Sınır dışı komşular kabul: U+00AC, U+2065 değil (atanmamış) — yalnız görünür komşular denenir
+    for (const ok of ['Havale ¬ dekont', 'Havale ← dekont', 'Ödeme 😀']) assert.equal(normalizeExtensionNote(ok).ok, true, ok);
+  });
+  test('(D-2) eylem sonucu izin listesi: yalnız applied başarıdır; org_not_active özel metin; bilinmeyen/null hata', () => {
+    const f = manualExt.extensionOutcome;
+    assert.equal(typeof f, 'function');
+    assert.deepEqual(f({ result: 'applied', period_end: '2027-04-01T20:59:59Z', status: 'active' }), { ok: true, periodEnd: '2027-04-01T20:59:59Z', status: 'active' });
+    assert.deepEqual(f({ result: 'org_not_active', org_status: 'suspended' }), { ok: false, code: 'org_not_active' });
+    for (const bad of [null, undefined, {}, { result: null }, { result: 'duplicate' }, { result: 'no_extension' }, 'applied', { result: 'APPLIED' }]) {
+      assert.deepEqual(f(bad), { ok: false, code: 'extension_not_applied' }, JSON.stringify(bad));
+    }
+    const actions = read('src/app/actions/billing.ts');
+    const body = actions.slice(actions.indexOf('export async function extendSubscription'));
+    const fn = body.slice(0, body.indexOf('\n}\n'));
+    assert.match(fn, /extensionOutcome\(data\)/);
+    // Sonuç denetimi önbellek tazelemeden ve başarı dönüşünden ÖNCE
+    assert.ok(fn.indexOf('extensionOutcome(data)') < fn.indexOf('updateTag('), 'izin listesi updateTag öncesi');
+    assert.ok(fn.indexOf('extensionOutcome(data)') < fn.indexOf('revalidatePath('), 'izin listesi revalidatePath öncesi');
+    assert.doesNotMatch(fn, /result === 'org_not_active'/, 'tek tek ret yerine izin listesi');
+  });
+  test('(D-1, D-4) gövde sırası: yetki → not_found → dönem sonu / not → kilit → ofis durumu (for share) → abonelik', () => {
+    const px = read('supabase/pending/20270607000001_payment_manual_extension.sql');
+    const fn = px.slice(px.indexOf('create or replace function public.platform_extend_subscription'));
+    const order = ["'forbidden'", "'not_found'", "'invalid_period_end'", "'invalid_note'", 'pg_advisory_xact_lock', 'for share;', "'org_not_active'", 'from public.subscriptions s'];
+    const idx = order.map((k) => fn.indexOf(k));
+    for (let i = 0; i < idx.length; i++) assert.ok(idx[i] > 0, order[i]);
+    for (let i = 1; i < idx.length; i++) assert.ok(idx[i - 1] < idx[i], `${order[i - 1]} → ${order[i]}`);
+    assert.match(fn, /select o\.status into v_org_status from public\.organizations o where o\.id = p_org for share;/);
+  });
 });
+

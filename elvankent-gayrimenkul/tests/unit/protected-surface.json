@@ -291,6 +291,7 @@
   "MAX_EXTENSION_NOTE",
   "extensionEndFromDay",
   "extensionError",
+  "extensionOutcome",
   "extensionSuccessMessage",
   "normalizeExtensionNote",
   "pastCancellation",

@@ -41,9 +41,12 @@ export function presetExtensionDay(currentEnd: Date | null, months: number, now:
 
 // Satır sonu ve sekme dışındaki denetim karakterleri (veritabanı kuralıyla aynı)
 const NOTE_CONTROL = /[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
-// Görünmez karakterler (veritabanı kuralıyla aynı): C1 denetim (U+0080–009F), sıfır genişlikli boşluk / birleştirici ve yön
-// işaretleri (U+200B–200F), Arapça harf işareti (U+061C), satır / paragraf ayırıcı (U+2028, U+2029), BOM (U+FEFF)
-const NOTE_INVISIBLE = /[\u0080-\u009f\u200b-\u200f\u061c\u2028\u2029\ufeff]/;
+// Görünmez karakterler (veritabanı kuralıyla aynı küme): C1 denetim (U+0080–009F), yumuşak tire (U+00AD), Arapça harf işareti
+// (U+061C), Hangul dolgu (U+115F, U+1160, U+3164), Moğolca ünlü ayırıcı (U+180E), sıfır genişlikli boşluk / birleştirici ve yön
+// işaretleri (U+200B–200F), satır / paragraf ayırıcı (U+2028, U+2029), kelime birleştirici ve görünmez işleçler (U+2060–2064),
+// eski biçim denetimleri (U+206A–206F), varyasyon seçicileri (U+FE00–FE0F), BOM (U+FEFF), satır arası ek açıklama (U+FFF9–FFFB)
+// ve etiket karakterleri (U+E0000–E007F)
+const NOTE_INVISIBLE = /[\u0080-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
 
 /** Not isteğe bağlıdır; boş → null. Not denetim kaydına YAZILMAZ, yalnız KARAYS notlarına eklenir. */
 export function normalizeExtensionNote(note: string | null | undefined): { ok: true; value: string | null } | { ok: false; error: string } {
@@ -102,4 +105,16 @@ export function extensionSuccessMessage(status: string | null | undefined): stri
     return 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor (uzatmadan sonra tarihli başarısız ödeme kaydı var). Ödeme olaylarını kontrol edin.';
   }
   return 'Dönem uzatıldı.';
+}
+
+/**
+ * Veritabanı dönüşünün izin listesi: yalnız result = 'applied' başarıdır. 'org_not_active' (askıdaki ofis; ret denetime yazıldı)
+ * kendi koduyla, null / bilinmeyen her sonuç 'extension_not_applied' ile hatadır (önbellek tazelenmez, başarı bildirilmez).
+ */
+export function extensionOutcome(data: unknown): { ok: true; periodEnd: string | null; status: string | null } | { ok: false; code: 'org_not_active' | 'extension_not_applied' } {
+  const out = data && typeof data === 'object' ? (data as { result?: unknown; period_end?: unknown; status?: unknown }) : null;
+  if (out?.result === 'applied') {
+    return { ok: true, periodEnd: typeof out.period_end === 'string' ? out.period_end : null, status: typeof out.status === 'string' ? out.status : null };
+  }
+  return { ok: false, code: out?.result === 'org_not_active' ? 'org_not_active' : 'extension_not_applied' };
 }
