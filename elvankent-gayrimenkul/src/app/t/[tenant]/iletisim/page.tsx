@@ -69,6 +69,12 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         crumbs={[{ name: 'İletişim', path: '/iletisim' }]}
       />
       <div className="container-page grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
+        {/* 2027: form önce (asıl eylem; DOM sırası = görsel sıra), ofis kartı geniş ekranda sağda, telefonda altta */}
+        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10">
+          <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
+          <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
+          <ContactForms taxonomy={searchTaxonomy} />
+        </div>
         <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
           {/* Ofis bilgi kartı: yalnız ofisin girdiği veriler (olmayan satır gösterilmez); veri yoksa bile ofis adı, slogan ve hizmet bölgesi ile boş sütun kalmaz */}
           <section aria-label="İletişim bilgileri" className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">
@@ -148,12 +154,6 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
               className="h-[320px] overflow-hidden rounded-2xl border border-border"
             />
           )}
-        </div>
-        {/* 2027: geniş ekranda form solda (asıl eylem), ofis kartı sağda; telefonda ofis bilgisi önce */}
-        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10 lg:order-first">
-          <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
-          <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
-          <ContactForms taxonomy={searchTaxonomy} />
         </div>
       </div>
     </>

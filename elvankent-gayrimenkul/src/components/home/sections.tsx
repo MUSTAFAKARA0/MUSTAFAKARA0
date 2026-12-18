@@ -5,6 +5,7 @@ import { MediaImage } from '@/components/common/media-image';
 import { SectionHeading } from '@/components/home/section-heading';
 import { FeaturedPropertyCard } from '@/components/property/featured-property-card';
 import { PropertyGrid } from '@/components/property/property-grid';
+import { categoryGrid, tileClass } from '@/components/home/category-layout';
 import { Reveal } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';
 import { telHref, whatsappHref } from '@/lib/contact-links';
@@ -72,13 +73,14 @@ export interface CategoryTile {
 export function CategorySection({ tiles, o, motion = false }: { tiles: CategoryTile[]; o?: SectionOverride; motion?: boolean }) {
   const visible = tiles.filter((t) => t.count > 0);
   if (visible.length < 2) return null;
+  const grid = categoryGrid(visible.length);
   return (
     <section aria-labelledby="kategoriler" className="py-16 sm:py-24">
       <div className="container-page">
         <SectionHeading id="kategoriler" eyebrow={o?.eyebrow ?? 'Keşfedin'} title={o?.title ?? 'Ne tür bir gayrimenkul arıyorsunuz?'} description={o?.description} />
         <Stagger on={motion} as="ul" className={cn('cat-grid mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4', visible.length >= 3 && 'lg:grid-cols-4 lg:grid-rows-2')}>
           {visible.map((t, i) => (
-            <li key={t.href} className={cn(visible.length >= 3 && i === 0 && 'lg:col-span-2 lg:row-span-2', visible.length === 3 && i > 0 && 'lg:col-span-2')}>
+            <li key={t.href} className={tileClass(grid.span(i))}>
               <Link
                 href={t.href}
                 className={cn(

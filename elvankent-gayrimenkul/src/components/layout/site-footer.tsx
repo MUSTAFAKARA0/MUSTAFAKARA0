@@ -339,7 +339,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
           <div className="container-page flex flex-col gap-6 py-12 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:py-16">
             <p className="max-w-3xl font-display text-[clamp(2.1rem,5.2vw,4.25rem)] leading-[1.02] tracking-[-0.02em] text-balance text-inverse-foreground">{s.display_name}</p>
             <div className="flex flex-wrap gap-3">
-              {phone && s.phone && (
+              {f.showContact && phone && s.phone && (
                 <a href={phone} className="numeric inline-flex min-h-12 items-center gap-2 rounded-full bg-inverse-foreground px-6 text-[15px] font-semibold text-surface-inverse transition-opacity hover:opacity-90">
                   <Phone className="size-4" aria-hidden /> {formatPhoneDisplay(s.phone)}
                 </a>
