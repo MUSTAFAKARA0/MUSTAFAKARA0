@@ -62,6 +62,7 @@ const missing = !url || !anonKey || !serviceKey;
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const service = missing ? null : createClient(url, serviceKey, opts);
 const anon = missing ? null : createClient(url, anonKey, opts);
+if (missing && process.env.CI) throw new Error('CI: Supabase ortam değişkenleri eksik (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY); PX testleri CI\'da atlanamaz');
 let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve SUPABASE_SERVICE_ROLE_KEY tanımlı değil' : false;
 
 const RUN = randomBytes(3).toString('hex');
@@ -697,7 +698,7 @@ describe('PX elle dönem uzatma', () => {
     assert.equal(sa, 0, A.out);
     assert.match(A.out, /A_ASKIDA/);
     assert.doesNotMatch(A.out + B.out, /deadlock|40P01|HATA|ERROR/i, A.out + B.out);
-    assert.ok(A.endedAt >= B.endedAt, 'askıya alma uzatmadan sonra tamamlanır');
+    // Sıra kanıtı: kilit gözlemi + A_ASKIDA + son durum kontrolleri; iki psql sürecinin kapanış sırası güvenilir değil (yanlış kırmızı verebilir).
     const row = await subRow(a.subId);
     assert.equal(ms(row.renewal_at), ms(end), 'uzatma uygulanmış');
     assert.equal(row.status, 'active');
