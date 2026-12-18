@@ -37,8 +37,9 @@
 -- güncellenmez (billing_provider sütunu sabit varsayılanla eklenir: tablo yeniden yazılmaz, tetikleyici çalışmaz).
 --
 -- Okuma kuralı notu: subscription_payment_events okuma politikası bu dosyada YENİDEN TANIMLANMAZ. Ayrı dal
--- (claude/karays-abonelik-sure-duzeltme, 20270412000001_subscription_term.sql) kuralı süper yönetici + billing.manage yapar;
--- PP aynı kuralı varsayar (fatura profili de billing.manage). Birleşme sırası: subscription_term → payment_provider.
+-- (claude/karays-abonelik-sure-duzeltme, 20270524000001_subscription_term.sql) kuralı aal2 süper yönetici + billing.manage
+-- yapar; PP aynı kuralı varsayar (fatura profili de billing.manage). Birleşme ve uygulama sırası: subscription_term →
+-- payment_provider. ops/payment_provider 01 (8. satır) ve 03 ST uygulanmamışsa DUR verir; ST'nin 05'i PP kuruluysa DUR verir.
 --
 -- Tekrar çalıştırılabilir.
 --
