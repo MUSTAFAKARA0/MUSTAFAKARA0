@@ -809,8 +809,9 @@ html[data-surface='panel'] body:has([data-org-theme]) .pn-split {
     display: block;
     padding: 1.5rem 1.25rem;
     border-bottom: 0;
-    border-inline-end: 1px solid var(--ks-separator);
-    background: var(--pn-surf-2);
+    border-inline-end: 1px solid var(--pn-line-2);
+    /* Etiket sütunu ofis renginin yumuşak tonunda: bölümler göz ucuyla ayrılır (ink/ink-2/ink-3 bu zeminde ≥ 4,5:1) */
+    background: var(--pn-brand-soft);
   }
   html[data-surface='panel'] body:has([data-org-theme]) .pn-split .pn-split__grid > .pn-panel__head .pn-panel__title {
     align-items: flex-start;

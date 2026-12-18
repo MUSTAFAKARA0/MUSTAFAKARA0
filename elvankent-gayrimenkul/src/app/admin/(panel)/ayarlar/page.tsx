@@ -98,9 +98,10 @@ export default async function SettingsPage() {
   return (
     <>
       <AdminPageHeader title="Ayarlar" breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Ayarlar' }]} description="Ana sayfa, ilan varsayılanları, plan kullanımı ve veri dışa aktarma. Marka ve iletişim bilgileri Şirket Ayarları'ndadır." />
-      {/* Plan özeti sayfanın başında: telefonda en altta kalan plan kartına inmeden kullanım görünür (ayrıntı aşağıda) */}
+      {/* Plan özeti sayfanın başında (xl altı): telefonda/tablette en altta kalan plan kartına inmeden kullanım görünür;
+          geniş ekranda plan kartı zaten yan sütunun başında olduğu için gizlenir (tekrar yok) */}
       {usage && (
-        <div className="mb-5">
+        <div className="mb-5 xl:hidden">
           <MetricStrip
             title="Plan ve kullanım özeti"
             items={[
