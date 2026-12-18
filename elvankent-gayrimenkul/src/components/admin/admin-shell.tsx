@@ -29,7 +29,9 @@ import type { AdminIconKey, AdminNavItem, AdminNavSection } from '@/components/a
  *   en altta hesap menüsü. Menü sütunu açık yüzeydir; aktif öğe ofis renginde. Bütün bağlantılar tek <nav> içindedir
  *   (yetki/paket süzgeci nav-config.filterNav: kilitli öğe gösterilmez, bu kabuk süzgeci değiştirmez).
  * - Telefonda (< 1024 px) aynı ray + sütun soldan açılan sayfada; üst çubuk ofis işareti + adı, arama ikinci satırda.
- * - Hareket: yalnız basma/hover geçişleri (panel.css); açılışta sahne yoktur (her gün kullanılan ekran).
+ * - Hareket: kabukta yalnız CSS basma/hover geçişleri (panel.css; "hareketi azalt"ta kapalı). Sayfa içeriğinde açılışta bir kez
+ *   GSAP girişi vardır (Reveal / CountUp, when="mount", ton ui; @/lib/motion/gsap) — kaydırmaya bağlı efekt yoktur.
+ *   Not: @/lib/motion/gsap ScrollTrigger'ı statik içe aktarır; panel kullanmasa da paket boyutuna girer (rapordaki öneri).
  */
 const ICONS: Record<AdminIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -114,13 +116,8 @@ function NavList({ nav, badges, onNavigate, idPrefix }: { nav: AdminNavSection[]
   return (
     <nav aria-label="Yönetim menüsü" className="pn-navlist">
       {nav.map((section, i) => (
-        <div key={section.title ?? i} className="pn-navsec">
-          {section.title && (
-            <p className="pn-side-title" id={sectionId(i, idPrefix)} tabIndex={-1}>
-              {section.title}
-            </p>
-          )}
-          {!section.title && <span id={sectionId(i, idPrefix)} tabIndex={-1} className="sr-only">Ofis</span>}
+        <div key={section.title ?? i} className="pn-navsec" id={sectionId(i, idPrefix)}>
+          {section.title && <p className="pn-side-title">{section.title}</p>}
           <ul className="pn-navgroup">
             {section.items.map((item) => {
               const Icon = ICONS[item.icon];
@@ -186,7 +183,7 @@ function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> &
       {/* Ofis kimliği: ofis adı + kullanıcının rolü. Platform (KARAYS) markası burada yer almaz. */}
       <span className="min-w-0 flex-1">
         <span className="pn-side-name block truncate">{org.name}</span>
-        <span className="pn-side-sub mt-0.5 block truncate">Ofis paneli · {userRole}</span>
+        <span className="pn-side-sub mt-0.5 block truncate">Ofis Yönetimi · {userRole}</span>
       </span>
       {orgs.length > 1 && <ChevronsUpDown className="pn-side-sub size-4 shrink-0" aria-hidden />}
     </span>
@@ -288,10 +285,11 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
   const pathname = usePathname();
   const activeSection = nav.findIndex((s) => s.items.some((it) => isActive(it, pathname)));
   const jump = (i: number) => {
-    const target = document.getElementById(sectionId(i, idPrefix));
-    if (!target) return;
-    target.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    target.focus({ preventScroll: true });
+    // Bölüme kaydırır ve odağı bölümün ilk bağlantısına verir (görünür, klavyeyle hemen kullanılabilir hedef)
+    const section = document.getElementById(sectionId(i, idPrefix));
+    if (!section) return;
+    section.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    section.querySelector<HTMLAnchorElement>('a.pn-nav')?.focus({ preventScroll: true });
   };
   return (
     <div className="pn-sidebar">

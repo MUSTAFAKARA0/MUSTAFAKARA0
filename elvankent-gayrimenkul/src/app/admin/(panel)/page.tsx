@@ -342,12 +342,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
               primaryLabel="Görüntülenme"
               secondaryLabel={canLeads ? 'Talep' : undefined}
+              primaryTotal={Number(d.period.views)}
+              secondaryTotal={canLeads ? Number(d.leads.in_period) : undefined}
               caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
             />
           </Panel>
           <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
             <BarList
               tone="accent"
+              // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
+              total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
               items={(canLeads ? d.lead_sources : []).map((s) => ({
                 key: s.source,
                 label: LEAD_SOURCE_LABELS[s.source] ?? s.source,

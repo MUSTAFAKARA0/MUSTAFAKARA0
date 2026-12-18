@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import Link from '@/components/common/intent-link';
 import { Reveal } from '@/components/motion/reveal';
+import { seriesTotal, shareText, type SeriesPoint } from '@/components/admin/chart-math';
 import { formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -11,10 +12,7 @@ import { cn } from '@/lib/utils';
 const DRAW = 'var(--ks-chart-1, var(--pn-draw, var(--primary)))';
 const SUN = 'var(--ks-chart-3, var(--pn-sun, var(--accent)))';
 
-export interface SeriesPoint {
-  label: string;
-  value: number;
-}
+export type { SeriesPoint };
 
 type Pt = readonly [number, number];
 
@@ -58,7 +56,6 @@ function smoothPath(pts: readonly Pt[]): string {
   return d;
 }
 
-const sum = (pts: readonly SeriesPoint[]) => pts.reduce((a, p) => a + (Number.isFinite(p.value) ? p.value : 0), 0);
 
 /**
  * Sunucuda çizilen alan grafiği (JavaScript gerektirmez). Ekran okuyucular
@@ -76,6 +73,8 @@ export function AreaChart({
   secondaryLabel,
   height = 220,
   caption,
+  primaryTotal,
+  secondaryTotal,
 }: {
   primary: SeriesPoint[];
   secondary?: SeriesPoint[];
@@ -83,6 +82,9 @@ export function AreaChart({
   secondaryLabel?: string;
   height?: number;
   caption: string;
+  /** Dönem toplamı (sunucudaki gerçek değer). null: seri toplanamaz, toplam gösterilmez. Verilmezse günlükler toplanır. */
+  primaryTotal?: number | null;
+  secondaryTotal?: number | null;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const W = 640;
@@ -115,6 +117,8 @@ export function AreaChart({
   const colW = plotW / n;
   const last = primary.length - 1;
   const lower = (s?: string) => (s ?? '').toLocaleLowerCase('tr-TR');
+  const pTotal = seriesTotal(primary, primaryTotal);
+  const sTotal = secondary ? seriesTotal(secondary, secondaryTotal) : null;
 
   return (
     <figure className="pn-chart">
@@ -123,17 +127,17 @@ export function AreaChart({
           <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
             <span className="h-[3px] w-3.5 rounded-full" style={{ background: DRAW }} aria-hidden /> {primaryLabel}
           </p>
-          <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sum(primary))}</p>
+          {pTotal !== null && <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(pTotal)}</p>}
         </div>
         {secondary && secondaryLabel && (
           <div>
             <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
               <span className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: SUN }} aria-hidden /> {secondaryLabel}
             </p>
-            <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sum(secondary))}</p>
+            {sTotal !== null && <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sTotal)}</p>}
           </div>
         )}
-        <p className="ml-auto text-[12px] text-muted-foreground">{`${primary.length} günün toplamı`}</p>
+        <p className="ml-auto text-[12px] text-muted-foreground">{`Son ${primary.length} gün${sTotal === null && secondary ? ' · tekil değerler günlük' : ''}`}</p>
       </div>
       <Reveal effect="wipe" when="mount">
       <svg viewBox={`0 0 ${W} ${H}`} className="pn-chart__svg block h-auto w-full overflow-visible" role="img" aria-label={caption}>
@@ -226,24 +230,26 @@ export function BarList({
   items,
   emptyText = 'Bu dönemde veri yok.',
   tone = 'primary',
+  total,
 }: {
   items: { label: React.ReactNode; value: number; href?: string; key: string; hint?: string }[];
   emptyText?: string;
   tone?: 'primary' | 'accent';
+  /** Pay (%) paydası: gerçek dönem toplamı ya da liste tamsa listenin toplamı. Verilmezse yüzde gösterilmez (ilk N listesi). */
+  total?: number | null;
 }) {
   if (items.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>;
   const max = Math.max(...items.map((i) => i.value), 1);
-  const total = items.reduce((a, i) => a + i.value, 0) || 1;
   return (
     <ul className="pn-bars space-y-1">
       {items.map((item) => {
-        const share = Math.round((item.value / total) * 100);
+        const share = shareText(item.value, total);
         const content = (
           <>
             <span className="flex items-baseline gap-3">
               <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{item.label}</span>
               <span className="numeric shrink-0 text-[13px] font-semibold text-foreground">{formatNumber(item.value)}</span>
-              <span className="numeric w-9 shrink-0 text-right text-[12px] text-muted-foreground">{`%${share}`}</span>
+              {share && <span className="numeric w-9 shrink-0 text-right text-[12px] text-muted-foreground">{share}</span>}
             </span>
             <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
               {/* Değer çubuğu: ofis rengi (panelde) */}

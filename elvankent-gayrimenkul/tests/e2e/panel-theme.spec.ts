@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { panelThemeCss } from '../../src/platform/branding/panel-theme';
 
 /**
  * PR-3 (UI-08): ofis paneli ofisin renginde. Yan menü (ray) rengi --pn-side-bg'den gelir (KARAYS mavisi yok), panel
@@ -34,7 +35,7 @@ test('PT-1: panel ofis renginde: yan menü --pn-side-bg, KARAYS mavisi yok, vars
   });
   expect(r.blue).toBe(0);
   // APEX + SIGNATURE (2027): panel gövdesi tasarım sisteminin Inter'i (system-fonts; next/font/local adı ApexInter)
-  expect(r.font).toMatch(/ApexInter|Inter/i);
+  expect(r.font).toMatch(/^["']?ApexInter["']?,/);
   if ((page.viewportSize()?.width ?? 0) >= 1024) expect(r.asideBg).toBe(r.side);
   await expect(page.getByText('KARAYS altyapısıyla çalışır').first()).toBeAttached();
 });
@@ -67,4 +68,65 @@ test('PT-3: platform konsolu ve KARAY data-theme/data-surface=panel yazmaz', asy
   await page.goto('/karay');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   await expect(page.locator('html')).not.toHaveAttribute('data-surface', 'panel');
+});
+
+/** Hesaplanmış renk çiftinin kontrastı (rgb/rgba → WCAG) */
+function contrastOf(fg: string, bg: string) {
+  const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [a, b] = [lum(parse(fg)), lum(parse(bg))].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+test('PT-4: başlık şeridindeki durum etiketleri (ks-pill) her ofis renginde ve koyu temada AA (≥ 4,5:1)', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page);
+  await page.goto('/admin/talepler');
+  const href = await page.locator('a[href^="/admin/talepler/"]').first().getAttribute('href');
+  test.skip(!href, 'talep yok');
+  const cases = [
+    ['yesil', '#0e4d45', '#b5813a', 'light'],
+    ['bordo', '#8b2232', '#c9962b', 'light'],
+    ['sari', '#f2c230', '#2c5f2d', 'light'],
+    ['yesil-koyu', '#0e4d45', '#b5813a', 'dark'],
+    ['bordo-koyu', '#8b2232', '#c9962b', 'dark'],
+  ] as const;
+  for (const [tag, primary, accent, mode] of cases) {
+    await page.evaluate((m) => localStorage.setItem('ky:admin-theme', m), mode);
+    await page.goto(href!);
+    await page.addStyleTag({ content: panelThemeCss(primary, accent, 'html body [data-org-theme],html body:has([data-org-theme])') });
+    // Sayfadaki gerçek durum etiketine ek olarak her ton bir kez şeride konur (veri hangi durumda olursa olsun bütün tonlar denetlenir)
+    await page.locator('.pn-mast').first().evaluate((el) =>
+      el.insertAdjacentHTML('beforeend', ['neutral', 'accent', 'success', 'warning', 'danger', 'info'].map((t) => `<span class="ks-pill" data-tone="${t}" data-test-pill>${t}</span>`).join('')),
+    );
+    const pills = await page.locator('.pn-mast .ks-pill').evaluateAll((els) => els.map((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor, (e.textContent ?? '').trim()]));
+    expect(pills.length, `${tag}: şeritte durum etiketi`).toBeGreaterThan(0);
+    for (const [fg, bg, text] of pills) expect(contrastOf(fg, bg), `${tag} ${text}: ${fg} / ${bg}`).toBeGreaterThanOrEqual(4.5);
+  }
+  await page.evaluate(() => localStorage.removeItem('ky:admin-theme'));
+});
+
+test('PT-5: platform konsolu ortak başlıkları (AdminPageHeader, Panel) stilli: h1 ≥ 24 px ve ≥ 600, kart başlığı ≥ 600', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  for (const url of ['/platform', '/platform/organizasyonlar']) {
+    await page.goto(url);
+    const h1 = await page.locator('main h1').first().evaluate((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), weight: Number(getComputedStyle(e).fontWeight) }));
+    expect(h1.size, `${url} h1 font-size`).toBeGreaterThanOrEqual(24);
+    expect(h1.weight, `${url} h1 font-weight`).toBeGreaterThanOrEqual(600);
+  }
+  await page.goto('/platform');
+  const h2 = await page.locator('main section h2').first().evaluate((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), weight: Number(getComputedStyle(e).fontWeight) }));
+  expect(h2.size).toBeGreaterThanOrEqual(15);
+  expect(h2.weight).toBeGreaterThanOrEqual(600);
 });

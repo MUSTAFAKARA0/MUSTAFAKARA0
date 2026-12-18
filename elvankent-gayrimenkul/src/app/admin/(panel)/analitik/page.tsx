@@ -192,6 +192,9 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
               <AreaChart
                 primary={d.daily.map((x) => ({ label: x.day, value: Number(x.views) }))}
                 secondary={d.daily.map((x) => ({ label: x.day, value: Number(x.visitors) }))}
+                primaryTotal={Number(p.views)}
+                // Tekil ziyaretçi günlükleri toplanamaz: toplam olarak dönemin gerçek tekil sayısı gösterilir (üstteki KPI ile aynı)
+                secondaryTotal={Number(p.unique_visitors)}
                 primaryLabel="Görüntülenme"
                 secondaryLabel="Tekil ziyaretçi"
                 caption={`Son ${days} günde günlük görüntülenme ve tekil ziyaretçi sayıları`}
@@ -199,7 +202,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
             </Panel>
             <Panel title="Talepler nereden geliyor?" description={`Son ${days} gün · talep kaynağına göre`}>
               {canLeads ? (
-                <BarList items={d.lead_sources.map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))} />
+                <BarList total={d.lead_sources.reduce((a, s) => a + Number(s.count), 0)} items={d.lead_sources.map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))} />
               ) : (
                 <p className="py-6 text-center text-sm text-muted-foreground">Talepleri görüntüleme yetkiniz yok.</p>
               )}

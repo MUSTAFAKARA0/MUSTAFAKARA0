@@ -33,22 +33,23 @@ export function AdminPageHeader({
   overlap?: boolean;
 }) {
   return (
-    <header className={cn('pn-mast', className)} data-overlap={overlap ? '' : undefined}>
+    // Temel (Tailwind) sınıflar platform konsolunda da geçerli (konsol.css .pn-head); panelde panel.css .pn-mast* ezer
+    <div className={cn('pn-head pn-mast mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)} data-overlap={overlap ? '' : undefined}>
       <div className="min-w-0">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
         {back && (
-          <Link href={back.href} className="pn-mast__back">
+          <Link href={back.href} className="pn-mast__back mb-2 inline-flex min-h-6 items-center text-[13px] font-medium text-muted-foreground hover:text-foreground">
             ← {back.label}
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className="pn-mast__title">{title}</h1>
+          <h1 className="pn-mast__title font-display text-[1.85rem] leading-tight tracking-tight text-foreground sm:text-[2.1rem]">{title}</h1>
           {status}
         </div>
-        {description && <div className="pn-mast__desc">{description}</div>}
+        {description && <div className="pn-mast__desc mt-1.5 max-w-3xl text-[14.5px] leading-relaxed text-muted-foreground">{description}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-    </header>
+    </div>
   );
 }
 
@@ -81,23 +82,24 @@ export function Panel({
       {(title || actions) && (
         <div
           className={cn(
-            'pn-panel__head flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6',
-            variant === 'form-section' && 'pn-panel__head--form border-b border-border pb-4',
-            variant === 'danger' && 'border-b border-danger/20 bg-danger-soft/50 pb-4',
+            // Temel sınıflar (konsolda da geçerli); panelde panel.css çizgisiz başlığa çevirir
+            'pn-panel__head flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6',
+            variant === 'form-section' && 'pn-panel__head--form bg-surface-muted/50',
+            variant === 'danger' && 'pn-panel__head--danger border-danger/20 bg-danger-soft/50',
           )}
         >
           <div className="min-w-0">
             {title && (
-              <h2 id={id ? `${id}-title` : undefined} className="pn-panel__title">
+              <h2 id={id ? `${id}-title` : undefined} className="pn-panel__title text-[15.5px] font-bold text-foreground">
                 {title}
               </h2>
             )}
-            {description && <p className="pn-panel__desc">{description}</p>}
+            {description && <p className="pn-panel__desc mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={cn('min-w-0 px-5 py-5 sm:px-6', (title || actions) && variant !== 'form-section' && variant !== 'danger' && 'pt-4', bodyClassName)}>{children}</div>
+      <div className={cn('pn-panel__body min-w-0 px-5 py-5 sm:px-6', bodyClassName)}>{children}</div>
     </>
   );
   return (
@@ -241,14 +243,14 @@ export function EmptyPanel({
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {Icon ? (
-        <span className="pn-empty__mark">
+        <span className="pn-empty__mark flex size-12 items-center justify-center rounded-2xl bg-surface-muted text-muted-foreground">
           <Icon className="size-6" aria-hidden />
         </span>
       ) : (
         illustration
       )}
-      <p className="pn-empty__title mt-5">{title}</p>
-      {description && <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground text-pretty">{description}</p>}
+      <p className="pn-empty__title mt-4 text-[15.5px] font-semibold text-foreground">{title}</p>
+      {description && <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -296,8 +298,8 @@ export function TableWrap({
   );
 }
 
-export const th = 'px-4 py-3 text-[12px] font-semibold text-muted-foreground whitespace-nowrap';
-export const td = 'px-4 py-3.5 align-middle';
+export const th = 'px-4 py-3 text-[12px] font-bold tracking-wide text-muted-foreground uppercase whitespace-nowrap';
+export const td = 'px-4 py-3 align-middle';
 
 /** Sütun başlığı: scope=col, isteğe bağlı sıralama durumu (aria-sort); sıralama bağlantısı children içinde verilir */
 export function Th({ children, className, sort, ...rest }: Omit<React.ComponentProps<'th'>, 'aria-sort' | 'scope' | 'role'> & { sort?: 'ascending' | 'descending' | 'none' }) {

@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
-import { Check, Download, FlaskConical, Minus, Trash2 } from 'lucide-react';
+import { Building, Check, ChevronRight, Download, FlaskConical, Minus, Search, Trash2, UserCog } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { BrandingImageField } from '@/components/panel/branding-image-field';
 import { NotificationSettingsForm } from '@/components/admin/settings/notification-settings-form';
 import { SiteSettingsForm } from '@/components/admin/settings/site-settings-form';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
-import { SectionNav } from '@/components/panel/section-nav';
+import { ActiveSectionNav } from '@/components/panel/active-section-nav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -98,7 +98,7 @@ export default async function SettingsPage() {
   return (
     <>
       <AdminPageHeader title="Ayarlar" breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Ayarlar' }]} description="Ana sayfa, ilan varsayılanları, plan kullanımı ve veri dışa aktarma. Marka ve iletişim bilgileri Şirket Ayarları'ndadır." />
-      <SectionNav
+      <ActiveSectionNav
         items={[
           { id: 'ana-sayfa', label: 'Ana sayfa' },
           { id: 'bildirimler', label: 'Bildirimler' },
@@ -108,7 +108,7 @@ export default async function SettingsPage() {
           { id: 'plan-ve-kullanim', label: 'Plan ve kullanım' },
         ]}
       />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Panel id="ana-sayfa" variant="form-section" split title="Ana sayfa" description="Ziyaretçinin ilk gördüğü bölüm. Metinler ve görsel taslağa kaydedilir; yayınladığınızda sitede görünür.">
             <div className="space-y-6">
@@ -176,7 +176,7 @@ export default async function SettingsPage() {
           )}
 
           {canExport && (
-            <Panel id={EXPORT_ANCHOR} title="Veri dışa aktarma" description="Kayıtlarınızı yedeklemek veya başka bir sisteme aktarmak için indirin. Her dışa aktarma güvenlik kayıtlarına yazılır.">
+            <Panel id={EXPORT_ANCHOR} split title="Veri dışa aktarma" description="Kayıtlarınızı yedeklemek veya başka bir sisteme aktarmak için indirin. Her dışa aktarma güvenlik kayıtlarına yazılır.">
               <ul className="divide-y divide-border">
                 {EXPORTS.filter((e) => ctx.can(e.permission)).map((e) => (
                   <li key={e.entity} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -203,7 +203,7 @@ export default async function SettingsPage() {
           )}
 
           {(demoCount ?? 0) > 0 && ctx.can('properties.delete') && (
-            <Panel id="demo" title="Demo ilanlar" description="Kurulumla gelen, sitede “DEMO” olarak işaretli örnek ilanlar.">
+            <Panel id="demo" split title="Demo ilanlar" description="Kurulumla gelen, sitede “DEMO” olarak işaretli örnek ilanlar.">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="flex items-center gap-2.5 text-[14px]">
                   <FlaskConical className="size-5 text-accent-ink" aria-hidden />
@@ -258,30 +258,28 @@ export default async function SettingsPage() {
               <p className="text-sm text-muted-foreground">Plan bilgisi yüklenemedi.</p>
             )}
           </Panel>
-          <Panel title="Diğer ayarlar">
-            <ul className="space-y-2 text-[14px]">
-              <li>
-                <Link href="/admin/sirket" className="font-semibold hover:underline">
-                  Şirket ayarları
-                </Link>
-                <span className="text-muted-foreground"> — logo, renkler, iletişim</span>
-              </li>
-              {ctx.can('seo.manage') && (
-                <li>
-                  <Link href="/admin/seo" className="font-semibold hover:underline">
-                    SEO
-                  </Link>
-                  <span className="text-muted-foreground"> — arama ve paylaşım görünümü</span>
-                </li>
-              )}
-              {ctx.can('users.manage') && (
-                <li>
-                  <Link href="/admin/kullanicilar" className="font-semibold hover:underline">
-                    Kullanıcılar
-                  </Link>
-                  <span className="text-muted-foreground"> — ekip ve roller</span>
-                </li>
-              )}
+          <Panel title="Diğer ayarlar" bodyClassName="p-0 sm:p-0">
+            <ul className="divide-y divide-border">
+              {[
+                { href: '/admin/sirket', label: 'Şirket ayarları', hint: 'Logo, renkler, iletişim', icon: Building, show: true },
+                { href: '/admin/seo', label: 'SEO', hint: 'Arama ve paylaşım görünümü', icon: Search, show: ctx.can('seo.manage') },
+                { href: '/admin/kullanicilar', label: 'Kullanıcılar', hint: 'Ekip ve roller', icon: UserCog, show: ctx.can('users.manage') },
+              ]
+                .filter((l) => l.show)
+                .map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="group flex min-h-14 items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-muted/60 sm:px-6">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                        <l.icon className="size-[18px]" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-semibold text-foreground">{l.label}</span>
+                        <span className="block text-[12.5px] text-muted-foreground">{l.hint}</span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </Panel>
         </aside>

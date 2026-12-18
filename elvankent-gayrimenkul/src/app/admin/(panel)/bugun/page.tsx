@@ -44,6 +44,17 @@ function greeting(now: Date): string {
  * P2-C1 · Bugün: ofisin günlük çalışma merkezi. Girişten sonra varsayılan ekran (açık "next" bağlantısı korunur).
  * Her bölüm kendi yetki ve paket koşuluyla görünür; bir bölüm yüklenemezse yalnız o bölüm uyarı verir.
  */
+/** Özet kartı ızgarası: sütun sayısı kart sayısına göre (boş hücre kalmaz); telefonda tek kalan son kart iki sütunu kaplar */
+const SUMMARY_COLS: Record<number, string> = {
+  0: '',
+  1: 'sm:grid-cols-1',
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4',
+  5: 'sm:grid-cols-3 lg:grid-cols-5',
+  6: 'sm:grid-cols-3 xl:grid-cols-6',
+};
+
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
   const [d, matchNew] = await Promise.all([getTodayData(ctx), getMatchNewCount(ctx)]);
@@ -118,7 +129,7 @@ export default async function TodayPage() {
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
-          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', summary.length > 5 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5')}>
+          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2', SUMMARY_COLS[Math.min(summary.length, 6)])}>
             {summary.map((s) => (
               <li key={s.key}>
                 <a
