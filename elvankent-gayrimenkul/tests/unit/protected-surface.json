@@ -290,6 +290,9 @@
   "onlinePaymentStatus",
   "readOnlinePaymentsFlag"
  ],
+ "src/modules/billing/open-ended.ts": [
+  "listOpenEndedOrgIds"
+ ],
  "src/modules/billing/payment-admin.ts": [
   "ENTITLEMENT_PHASE_LABELS",
   "PAYMENT_KIND_LABELS",
@@ -302,6 +305,11 @@
   "parsePaymentFilters",
   "paymentModeSummary",
   "providerLabel"
+ ],
+ "src/modules/billing/plan-assign.ts": [
+  "PLAN_AAL2_REQUIRED",
+  "PlanAssignInput",
+  "assignOrganizationPlan"
  ],
  "src/modules/billing/plan-compare.ts": [
   "ComparablePlan",
@@ -365,6 +373,17 @@
   "subscriptionStrip",
   "trialDaysLeft",
   "trialEnded"
+ ],
+ "src/modules/billing/subscription-term.ts": [
+  "MAX_RENEWAL_DAYS",
+  "PLAN_AAL2_REQUIRED",
+  "RENEWAL_PRESETS",
+  "RenewalPreset",
+  "isOpenEndedActive",
+  "presetRenewalDay",
+  "renewalDayBounds",
+  "renewalEndError",
+  "renewalEndFromDay"
  ],
  "src/modules/billing/webhook-server.ts": [
   "createWebhookDeps"

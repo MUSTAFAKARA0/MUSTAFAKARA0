@@ -30,6 +30,9 @@ begin
   if to_regclass('public.subscription_payment_events') is null or to_regtype('public.payment_event_status') is null then
     raise exception 'DUR: ön koşul eksik — önce subscription_entitlements (L) runbook''u';
   end if;
+  if not (to_regprocedure('public.platform_set_org_plan(uuid,text,public.subscription_status,timestamp with time zone)') is not null and coalesce((select p.prosrc like '%public.session_aal()%' and p.prosrc like '%payment:%' from pg_proc p where p.oid = to_regprocedure('public.platform_set_org_plan(uuid,text,public.subscription_status,timestamp with time zone)')), false) and coalesce((select pg_get_expr(pol.polqual, pol.polrelid) from pg_policy pol where pol.polname = 'subscription_payment_events_read' and pol.polrelid = to_regclass('public.subscription_payment_events') and pol.polcmd = 'r' and pol.polpermissive and pol.polroles = array[to_regrole('authenticated')]::oid[]), 'yok') = '((( SELECT is_super_admin() AS is_super_admin) AND (( SELECT session_aal() AS session_aal) = ''aal2''::text)) OR (organization_id IN ( SELECT user_org_ids(''billing.manage''::text) AS user_org_ids)))') then
+    raise exception 'DUR: önce subscription_term runbook''u (ST): ödeme olayı okuma kuralı aal2 süper yönetici + billing.manage olmalı';
+  end if;
 end
 $koruma$;
 

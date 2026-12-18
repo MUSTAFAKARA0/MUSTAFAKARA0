@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PLATFORM_BRAND } from '../../src/platform/branding/platform-brand';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { freshTotp } from '../security/totp.mjs';
 
 /**
  * Platform sahibi (KARAY) ↔ kiracı (emlak ofisi) ayrımı — TEST-OWNER-01…08.
@@ -11,8 +12,11 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *                                   →  Kiracı 2: bu test için geçici "B" ofisi
  *
  * Elvankent kullanıcısı olarak süper admin OLMAYAN geçici bir ofis sahibi hesabı
- * oluşturulur (E). B ofisine de geçici bir sahip (BO) eklenir. Test sonunda B ofisi
- * ve geçici hesaplar silinir, Elvankent'in renkleri eski hâline döndürülür.
+ * oluşturulur (E). B ofisine de geçici bir sahip (BO) eklenir. Plan ataması ödemesiz hak açtığı için
+ * yalnız iki adımlı doğrulanmış (aal2) süper yöneticiye açıktır (ST, inceleme O-1): TEST-OWNER-07 bunun için
+ * TOTP faktörü önceden kurulmuş geçici bir süper yönetici (PA) kullanır ve tarayıcıda kodla girer; E2E_ADMIN
+ * (aal1) oturumda formun kapalı olduğunu ayrıca doğrular. Test sonunda B ofisi ve geçici hesaplar silinir,
+ * Elvankent'in renkleri eski hâline döndürülür.
  *
  * Gerekli: E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (süper admin), NEXT_PUBLIC_SUPABASE_URL,
  * NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY. Yalnızca yerel/demo veritabanı.
@@ -41,6 +45,7 @@ const S: {
   bName: string;
   e?: { id: string; email: string };
   bo?: { id: string; email: string };
+  pa?: { id: string; email: string; secret: string; counter: number };
   eClient?: SupabaseClient;
 } = { bName: `E2E Müşteri B ${RUN}` };
 
@@ -75,6 +80,24 @@ test.beforeAll(async () => {
   S.eClient = createClient(url!, anonKey!, opts);
   const signIn = await S.eClient.auth.signInWithPassword({ email: S.e.email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
+
+  // Geçici süper yönetici (PA): TOTP faktörü önceden kurulur, tarayıcıda yalnız kod girilir (aal2)
+  const paEmail = `owner-${RUN}-platform@example.test`;
+  const pa = await service.auth.admin.createUser({ email: paEmail, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Test platform' } });
+  if (pa.error) throw pa.error;
+  S.pa = { id: pa.data.user.id, email: paEmail, secret: '', counter: -1 };
+  const up = await service.from('profiles').update({ is_super_admin: true }).eq('id', pa.data.user.id);
+  if (up.error) throw up.error;
+  const paClient = createClient(url!, anonKey!, opts);
+  const si = await paClient.auth.signInWithPassword({ email: paEmail, password: PASSWORD });
+  if (si.error) throw si.error;
+  const enroll = await paClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: `owner-${RUN}` });
+  if (enroll.error) throw enroll.error;
+  const first = await freshTotp(enroll.data.totp.secret);
+  const v = await paClient.auth.mfa.challengeAndVerify({ factorId: enroll.data.id, code: first.code });
+  if (v.error) throw v.error;
+  S.pa.secret = enroll.data.totp.secret;
+  S.pa.counter = first.counter;
 });
 
 test.afterAll(async () => {
@@ -83,7 +106,7 @@ test.afterAll(async () => {
     await service.from('organization_settings').update({ primary_color: S.elvankentPrimary }).eq('organization_id', S.elvankentId);
   }
   if (S.bId) await service.from('organizations').delete().eq('id', S.bId);
-  for (const u of [S.e, S.bo]) if (u) await service.auth.admin.deleteUser(u.id);
+  for (const u of [S.e, S.bo, S.pa]) if (u) await service.auth.admin.deleteUser(u.id);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -228,24 +251,56 @@ test('TEST-OWNER-06: Elvankent süper admin oluşturamaz, başka kiracıya kulla
   expect(options.join(' ')).not.toMatch(/süper|platform|super/i);
 });
 
-test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir', async ({ page }) => {
+test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir; plan ataması iki adımlı doğrulanmış (aal2) oturumla', async ({ page, browser }) => {
+  // Aynı 30 sn'lik dilimde kullanılmış kod tekrar kabul edilmez; freshTotp sonraki dilimi bekleyebilir (≤30 sn)
+  test.setTimeout(120_000);
+  // aal1 süper yönetici (E2E_ADMIN, MFA zorunluluğu kapalı ortam): konsol açılır, plan formu kapalıdır (sunucu ve veritabanı da reddeder)
   await loginPlatform(page);
-  await expect(page.getByRole('banner').getByRole('img', { name: 'KARAYS', exact: true })).toBeVisible();
-  await page.goto('/platform/organizasyonlar');
-  await expect(page.getByRole('link', { name: 'Elvankent Gayrimenkul' }).first()).toBeVisible();
-  await page.getByRole('link', { name: S.bName }).click();
+  await page.goto(`/platform/organizasyonlar/${S.bId}`);
   await expect(page.getByRole('heading', { level: 1, name: S.bName })).toBeVisible();
-  await page.getByLabel('Plan').selectOption('profesyonel');
-  await page.getByRole('button', { name: 'Uygula' }).click();
+  await expect(page.getByTestId('plan-aal2-required')).toContainText('Bu işlem için iki adımlı doğrulama gerekir');
+  await expect(page.getByRole('button', { name: 'Uygula' })).toBeDisabled();
+
+  // aal2 süper yönetici (PA): şifre + kod
+  const pa = await newPage(browser);
+  const p = pa.page;
+  await p.goto('/platform/giris');
+  await p.getByLabel('E-posta').fill(S.pa!.email);
+  await p.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await p.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(p).toHaveURL(/\/admin\/dogrulama/);
+  const next = await freshTotp(S.pa!.secret, S.pa!.counter);
+  S.pa!.counter = next.counter;
+  await p.getByLabel('Doğrulama kodu').fill(next.code);
+  await p.getByRole('button', { name: 'Doğrula ve devam et' }).click();
+  await expect(p).toHaveURL(/\/platform$/);
+  await expect(p.getByRole('banner').getByRole('img', { name: 'KARAYS', exact: true })).toBeVisible();
+  await p.goto('/platform/organizasyonlar');
+  await expect(p.getByRole('link', { name: 'Elvankent Gayrimenkul' }).first()).toBeVisible();
+  // Ofis tablosundaki satır bağlantısı (süresiz abonelik uyarı listesi aynı ada ikinci bir bağlantı verebilir)
+  await p.locator('tr[data-customer-status]').getByRole('link', { name: S.bName }).click();
+  await expect(p.getByRole('heading', { level: 1, name: S.bName })).toBeVisible();
+  await expect(p.getByTestId('plan-aal2-required')).toHaveCount(0);
+  await p.getByLabel('Plan').selectOption('profesyonel');
+  const before = Date.now();
+  await p.getByRole('button', { name: 'Uygula' }).click();
   await expect
     .poll(async () => (await service!.from('subscriptions').select('plan_id').eq('organization_id', S.bId!).in('status', ['active', 'trialing', 'past_due']).maybeSingle()).data?.plan_id)
     .toBe('profesyonel');
+  // "Aktif" atama dönem sonu yazar (varsayılan 1 ay; süresiz tam hak açılmaz)
+  const sub = (await service!.from('subscriptions').select('status, renewal_at').eq('organization_id', S.bId!).in('status', ['active', 'trialing', 'past_due']).single()).data!;
+  expect(sub.status).toBe('active');
+  expect(sub.renewal_at).not.toBeNull();
+  const end = new Date(sub.renewal_at!).getTime();
+  expect(end).toBeGreaterThan(before + 27 * 86_400_000);
+  expect(end).toBeLessThan(before + 33 * 86_400_000);
   // Elvankent de yönetilebilir bir kiracıdır (ayrıntı sayfası açılır)
-  await page.goto(`/platform/organizasyonlar/${S.elvankentId}`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Elvankent Gayrimenkul' })).toBeVisible();
+  await p.goto(`/platform/organizasyonlar/${S.elvankentId}`);
+  await expect(p.getByRole('heading', { level: 1, name: 'Elvankent Gayrimenkul' })).toBeVisible();
   // Platform çıkışı platform girişine döner
-  await page.getByRole('button', { name: /Çıkış/ }).click();
-  await expect(page).toHaveURL(/\/platform\/giris/);
+  await p.getByRole('button', { name: /Çıkış/ }).click();
+  await expect(p).toHaveURL(/\/platform\/giris/);
+  await pa.ctx.close();
 });
 
 test("TEST-OWNER-08: Elvankent kendi markasını değiştirir; tema yalnızca o kiracıyı etkiler", async ({ page, browser }) => {

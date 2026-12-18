@@ -18,7 +18,7 @@ davranış `tests/security/payment-provider.test.mjs` (PP-01…08) ve `tests/uni
 
 | Konu | Durum |
 |---|---|
-| Bağımlılık | L (subscription_entitlements) canlıda olmalı (01 DUR verir) |
+| Bağımlılık | L (subscription_entitlements) **ve ST (subscription_term)** canlıda olmalı: 01 (5. ve 8. satır) ve 03 DUR verir. ST, ödeme olayı okuma kuralını aal2 süper yönetici + `billing.manage` yapar; PP'nin genişlettiği olay alanları (tür, tutar, gövde özeti) bu kurala bırakılır. ST'nin 05'i PP kuruluysa DUR verir (sıra: payment_extension/05 → payment_provider/05 → subscription_term/05) |
 | Değişmeyen | `platform_record_payment_event`, `platform_set_org_plan`, ödeme olayı okuma kuralı, `enforce_subscription_policy`, `enforce_feature_matrix`, `enforce_subscription_limits` |
 | Mevcut veri | Güncellenmez. `billing_provider` sütunu sabit varsayılanla (`manual`) eklenir: tablo yeniden yazılmaz, denetim tetikleyicisi çalışmaz |
 | Kod sırası | Serbest: uygulama sağlayıcı `manual` iken (varsayılan) veritabanına hiç gitmez; webhook ucu 404 |
