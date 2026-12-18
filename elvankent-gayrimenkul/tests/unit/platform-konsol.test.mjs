@@ -1,5 +1,5 @@
 /**
- * KARAYS platform konsolu (PR-4 / UI-09b): stil kapsamı, uydurma sayı yok, menü etiketleri/adresleri değişmedi, hareket anahtarı.
+ * KARAYS platform konsolu (PR-4 / UI-09b): stil kapsamı, uydurma sayı yok, menü etiketleri/adresleri değişmedi, hareket (seçicisiz).
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { ADMIN_LEVEL_KEY, LEVEL_KEY, PLATFORM_LEVEL_KEY, motionBootScript } from '../../src/lib/motion/level.ts';
+import { motionBootScript } from '../../src/lib/motion/level.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -95,14 +95,13 @@ describe('Platform konsolu: hareket anahtarı', () => {
     vm.runInNewContext(script, { document: { documentElement: { setAttribute: (k, v) => (attrs[k] = v) }, querySelector: () => null }, window: win, navigator: { hardwareConcurrency: 8 }, localStorage: { getItem: (k) => stored[k] ?? null } });
     return attrs;
   };
-  test('PK-11 ky:platform-motion ayrı anahtar; azaltılmış harekette 0, dar ekranda en çok 2', () => {
-    assert.equal(PLATFORM_LEVEL_KEY, 'ky:platform-motion');
-    assert.notEqual(PLATFORM_LEVEL_KEY, LEVEL_KEY);
-    assert.notEqual(PLATFORM_LEVEL_KEY, ADMIN_LEVEL_KEY);
-    const s = motionBootScript(PLATFORM_LEVEL_KEY);
-    assert.equal(run(s, { stored: { [PLATFORM_LEVEL_KEY]: '1', [LEVEL_KEY]: '3' } })['data-motion'], '1');
-    assert.equal(run(s, { stored: { [PLATFORM_LEVEL_KEY]: '3' }, reduce: true })['data-motion'], 'off');
-    assert.equal(run(s, { stored: { [PLATFORM_LEVEL_KEY]: '3' }, width: 390 })['data-motion'], '2');
-    assert.match(read('src/components/platform/motion-select.tsx'), /PLATFORM_LEVEL_KEY/);
+  test('PK-11 seçici yok; saklanan tercih etkisiz, azaltılmış harekette 0, dar ekranda en çok 2', () => {
+    const s = motionBootScript();
+    assert.match(read('src/app/platform/layout.tsx'), /motionBootScript\(\)/);
+    assert.equal(run(s, { stored: { 'ky:platform-motion': '1' } })['data-motion'], '2');
+    assert.equal(run(s, { reduce: true })['data-motion'], 'off');
+    assert.equal(run(s, { width: 390 })['data-motion'], '2');
+    assert.ok(!existsSync(path.join(ROOT, 'src/components/platform/motion-select.tsx')));
+    assert.doesNotMatch(read('src/app/platform/(konsol)/layout.tsx'), /Hareket seviyesi|MotionSelect/);
   });
 });

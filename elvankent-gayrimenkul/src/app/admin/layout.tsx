@@ -1,15 +1,18 @@
 import type { Metadata, Viewport } from 'next';
 import { RootDocument, rootMetadata, rootViewport } from '@/components/common/root-document';
 import { ADMIN_THEME_BOOT_SCRIPT } from '@/lib/admin-theme';
-import { ADMIN_LEVEL_KEY, motionBootScript } from '@/lib/motion/level';
+import { motionBootScript } from '@/lib/motion/level';
 import { panelFonts } from '@/platform/branding/panel-fonts';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import '@/app/admin/panel.css';
 
-/** Tema (data-theme, ky:admin-theme) ve hareket seviyesi (data-motion, ky:admin-motion) ilk boyamadan önce */
-const BOOT = `${ADMIN_THEME_BOOT_SCRIPT}${motionBootScript(ADMIN_LEVEL_KEY)}`;
+/** Tema (data-theme, ky:admin-theme) ve hareket seviyesi (data-motion, cihazdan türer) ilk boyamadan önce */
+const BOOT = `${ADMIN_THEME_BOOT_SCRIPT}${motionBootScript()}`;
 
 export const metadata: Metadata = {
   ...rootMetadata,

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { KARAY_SECTIONS, KARAY_SHEET_EXTRA } from '@/components/karay/content';
-import { MotionSelect } from '@/components/karay/motion-select';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
@@ -91,7 +90,6 @@ export function KarayHeader() {
             </ul>
           </nav>
           <div className="ky-hd__r">
-            <MotionSelect />
             <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
               Müşteri girişi
             </Link>
@@ -135,7 +133,6 @@ export function KarayHeader() {
           </ul>
         </nav>
         <div className="ky-sheet__foot">
-          <MotionSelect />
           <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
             Bilgi al
           </a>
