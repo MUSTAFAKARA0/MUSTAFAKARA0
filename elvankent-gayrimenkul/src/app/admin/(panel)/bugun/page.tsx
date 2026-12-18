@@ -45,18 +45,10 @@ function greeting(now: Date): string {
  * Her bölüm kendi yetki ve paket koşuluyla görünür; bir bölüm yüklenemezse yalnız o bölüm uyarı verir.
  */
 /**
- * Özet kartı ızgarası: sütun sayısı kart sayısına göre; son satırda boş hücre kalmaz. `last`: son kartın genişliği
- * (telefonda 2 sütun; 5 kartta 640–1023 px'te 3 sütunlu ızgarada son kart 2 sütun, lg'de 5 sütun → 1).
+ * Özet kartları esnek satırlarda: her kart en az ~9,5rem, satırdaki boşluğu eşit paylaşır. Kart sayısı ve genişlik ne
+ * olursa olsun son satırda boş hücre kalmaz (telefonda 2, tablette 3, geniş ekranda sığdığı kadar yan yana).
  */
-const SUMMARY_GRID: Record<number, { grid: string; last: string }> = {
-  0: { grid: '', last: '' },
-  1: { grid: '', last: 'col-span-2' },
-  2: { grid: 'sm:grid-cols-2', last: '' },
-  3: { grid: 'sm:grid-cols-3', last: 'max-sm:col-span-2' },
-  4: { grid: 'sm:grid-cols-2 lg:grid-cols-4', last: '' },
-  5: { grid: 'sm:grid-cols-3 lg:grid-cols-5', last: 'col-span-2 lg:col-span-1' },
-  6: { grid: 'sm:grid-cols-3 xl:grid-cols-6', last: '' },
-};
+const SUMMARY_ITEM = 'min-w-[9.5rem] flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] lg:basis-0';
 
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
@@ -132,10 +124,9 @@ export default async function TodayPage() {
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
-          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3', SUMMARY_GRID[Math.min(summary.length, 6)].grid)}>
-            {summary.map((s, i) => (
-              // Son kart son satırdaki boşluğu doldurur (SUMMARY_GRID)
-              <li key={s.key} className={cn(i === summary.length - 1 && SUMMARY_GRID[Math.min(summary.length, 6)].last)}>
+          <Reveal as="ul" each when="mount" pre className="flex flex-wrap gap-3">
+            {summary.map((s) => (
+              <li key={s.key} className={SUMMARY_ITEM}>
                 <a
                   href={s.href ?? `#${s.key}`}
                   className={cn(
