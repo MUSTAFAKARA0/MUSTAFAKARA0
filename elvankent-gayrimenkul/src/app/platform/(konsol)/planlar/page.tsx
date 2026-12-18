@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from '@/components/common/intent-link';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PlanForm } from '@/components/platform/plan-form';
 import { listPlans, listPlatformOrgs } from '@/modules/platform/queries';
@@ -14,6 +15,11 @@ export default async function PlatformPlansPage() {
       <AdminPageHeader
         title="Planlar"
         description="Plan sınırları ve özellikleri veritabanında uygulanır (ilan/kullanıcı limiti, depolama kotası, özellik erişimi). Ödeme altyapısı henüz bağlı değildir; abonelikler buradan elle yönetilir."
+        actions={
+          <Link href="/platform/odemeler" className="text-[13.5px] font-semibold text-primary-ink hover:underline">
+            Ödemeler ve ödeme modu →
+          </Link>
+        }
       />
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (

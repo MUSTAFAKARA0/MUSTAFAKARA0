@@ -16,7 +16,7 @@
  *          sonu en çok 400 gün; süresiz aktifte başarısız olay gecikme başlatmaz; süresi bitmiş satır ileri tarihle tam hak almaz;
  *          ek süre ≥ askı günü ayarı reddedilir
  *   SE-08  yetki: aşama yalnız üyeye ve süper admine; iç fonksiyon istemciye kapalı; ödeme kaydı yalnız service_role/süper admin;
- *          ödeme olayları yalnız ayar yetkilisine görünür
+ *          ödeme olayları yalnız sahibe (ST sonrası billing.manage; yönetici görmez — subscription-term ST-07) görünür
  *
  * L uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
