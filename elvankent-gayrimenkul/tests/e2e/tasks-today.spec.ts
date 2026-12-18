@@ -158,19 +158,36 @@ test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavy
   await expect(page.getByRole('list', { name: 'Bugünkü görevler' })).toContainText('Deneme bugünkü belge takibi');
   await expect(page.getByRole('progressbar', { name: /Bugünkü ilerleme/ })).toBeVisible();
   await shot(page, 'tt-bugun');
-  // Özet ızgarası: telefon, tablet (640–1023 px) ve masaüstünde son satırda boş hücre yok (PR #86 incelemesi D4)
+  // Özet ızgarası (PR #86 incelemesi D4): kart sayısı veriye ve pakete göre 1–6 arasında değişir (CI'da eşleşme şeması yoksa
+  // "Yeni eşleşme" kartı çizilmez). Veriye bağlı kalmamak için gerçek kartlar DOM'da çoğaltılıp/çıkarılarak her sayı (1–6) ve
+  // her genişlikte (390, 640, 800, 1024, 1100, 1440) son satırın sağda boşluk bırakmadığı ölçülür. Son satır, dönüşümsüz
+  // yerleşim konumuyla (offsetTop) seçilir: açılış hareketi sürerken bile satırlar karışmaz.
   const viewport = page.viewportSize();
-  for (const width of [390, 800, 1100, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const gap = await summary.locator('ul').evaluate((ul) => {
-      const box = ul.getBoundingClientRect();
-      const items = [...ul.children].map((li) => li.getBoundingClientRect());
-      const lastTop = Math.max(...items.map((r) => Math.round(r.top)));
-      const row = items.filter((r) => Math.abs(Math.round(r.top) - lastTop) < 2);
-      return Math.round(box.right - Math.max(...row.map((r) => r.right)));
-    });
-    expect(gap, `${width} px: son satır sağda boşluk`).toBeLessThanOrEqual(2);
+  const list = summary.locator('ul');
+  await expect(list).toHaveAttribute('data-ks-done', /.*/, { timeout: 5000 }).catch(() => undefined);
+  const original = await list.evaluate((ul) => ul.innerHTML);
+  for (let n = 1; n <= 6; n++) {
+    await list.evaluate((ul, [html, count]) => {
+      ul.innerHTML = html as string;
+      const items = [...ul.children];
+      while (ul.children.length < (count as number)) ul.appendChild(items[ul.children.length % items.length].cloneNode(true));
+      while (ul.children.length > (count as number)) ul.lastElementChild!.remove();
+    }, [original, n] as const);
+    for (const width of [390, 640, 800, 1024, 1100, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await list.evaluate((ul) => {
+        // offset* değerleri ul'a göre olsun (yerleşimi değiştirmez)
+        ul.style.position = 'relative';
+        const items = [...ul.children] as HTMLElement[];
+        const lastTop = Math.max(...items.map((li) => li.offsetTop));
+        const row = items.filter((li) => li.offsetTop === lastTop);
+        const right = Math.max(...row.map((li) => li.offsetLeft + li.offsetWidth));
+        return { gap: ul.clientWidth - right, rows: new Set(items.map((li) => li.offsetTop)).size, widths: items.map((li) => li.offsetWidth) };
+      });
+      expect(m.gap, `${n} kart, ${width} px: son satır sağda boşluk ${JSON.stringify(m)}`).toBeLessThanOrEqual(2);
+    }
   }
+  await list.evaluate((ul, html) => (ul.innerHTML = html), original);
   if (viewport) await page.setViewportSize(viewport);
   // Doğrudan geçiş: müşteri
   await expect(overdue.getByRole('link', { name: 'Deneme Selin Alıcı' })).toHaveAttribute('href', `/admin/musteriler/${S.ids.c1}`);

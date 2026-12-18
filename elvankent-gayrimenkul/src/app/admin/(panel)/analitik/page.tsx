@@ -176,7 +176,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
       ) : (
         <>
           {/* KPI kartları açılışta bir kez sırayla yerine oturur, sayılar gerçek değere sayar (GSAP, ton ui) */}
-          <Reveal each when="mount" pre className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Reveal each when="mount" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard emphasis label="İlan görüntülenmesi" value={<CountUp value={Number(p.views)} when="mount" />} icon={Eye} tone="primary" hint={`${formatNumber(p.unique_visitors)} tekil ziyaretçi`} />
             <StatCard label="İletişim tıklaması" value={<CountUp value={contacts} when="mount" />} icon={MessageCircle} tone="success" hint={`WhatsApp ${formatNumber(p.whatsapp_clicks)} · telefon ${formatNumber(p.phone_clicks)} · tekil ziyaretçi başına tıklama ${ratioHint(contacts, Number(p.unique_visitors))}`} />
             <StatCard label="Favoriye ekleme" value={<CountUp value={Number(p.favorites)} when="mount" />} icon={Heart} tone="accent" hint={`Paylaşım ${formatNumber(p.shares)}`} />

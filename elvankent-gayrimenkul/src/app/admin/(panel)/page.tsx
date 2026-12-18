@@ -241,9 +241,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   return (
     <>
       {header}
-      {/* KPI kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui), sayılar gerçek değere sayar */}
+      {/* KPI kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui), sayılar gerçek değere sayar.
+          `pre` kullanılmaz: ortak Reveal'de sıralı girişte biten kart (clearProps) tüm grup bitene kadar CSS ön-durumuna
+          (+14 px) geri düşüyordu (PR #86, TT-01 CI kırmızısının kök nedeni) */}
       <div className="pn-overlap" data-hero-kpis>
-        <Reveal each when="mount" pre className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Reveal each when="mount" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {heroCards}
         </Reveal>
       </div>

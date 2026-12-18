@@ -124,7 +124,7 @@ export default async function TodayPage() {
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
-          <Reveal as="ul" each when="mount" pre className="flex flex-wrap gap-3">
+          <Reveal as="ul" each when="mount" className="flex flex-wrap gap-3">
             {summary.map((s) => (
               <li key={s.key} className={SUMMARY_ITEM}>
                 <a
