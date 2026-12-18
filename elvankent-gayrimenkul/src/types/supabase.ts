@@ -1668,6 +1668,52 @@ export type Database = {
           },
         ]
       }
+      org_billing_profiles: {
+        Row: {
+          organization_id: string
+          legal_name: string
+          tax_kind: string
+          tax_number: string
+          tax_office: string | null
+          city: string | null
+          district: string | null
+          address_line: string
+          billing_email: string
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          organization_id: string
+          legal_name: string
+          tax_kind: string
+          tax_number: string
+          tax_office?: string | null
+          city?: string | null
+          district?: string | null
+          address_line: string
+          billing_email: string
+        }
+        Update: {
+          legal_name?: string
+          tax_kind?: string
+          tax_number?: string
+          tax_office?: string | null
+          city?: string | null
+          district?: string | null
+          address_line?: string
+          billing_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_billing_profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_counters: {
         Row: {
           organization_id: string
@@ -2167,6 +2213,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_unmatched_events: {
+        Row: {
+          id: string
+          provider: string
+          provider_event_id: string
+          kind: Database["public"]["Enums"]["payment_event_kind"]
+          occurred_at: string
+          payload_sha256: string | null
+          subscription_ref_sha256: string
+          attempts: number
+          first_seen_at: string
+          last_seen_at: string
+          resolved_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      plan_features: {
+        Row: {
+          plan_id: string
+          feature_key: string
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       plans: {
         Row: {
@@ -3204,6 +3278,36 @@ export type Database = {
           },
         ]
       }
+      subscription_payment_events: {
+        Row: {
+          id: string
+          organization_id: string
+          subscription_id: string | null
+          provider: string
+          provider_event_id: string
+          status: string
+          kind: Database["public"]["Enums"]["payment_event_kind"] | null
+          occurred_at: string | null
+          period_end: string | null
+          amount: number | null
+          currency: Database["public"]["Enums"]["currency_code"] | null
+          payload_sha256: string | null
+          applied: boolean
+          created_by: string | null
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payment_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           id: string
@@ -4005,6 +4109,10 @@ export type Database = {
           p_payload_sha256?: string
         }
         Returns: string
+      }
+      platform_extend_subscription: {
+        Args: { p_org: string; p_period_end: string; p_note?: string }
+        Returns: Json
       }
       platform_set_org_plan: {
         Args: {

@@ -140,6 +140,11 @@
   "updatePassword",
   "updateProfileName"
  ],
+ "src/app/actions/billing.ts": [
+  "deleteBillingProfile",
+  "extendSubscription",
+  "saveBillingProfile"
+ ],
  "src/app/actions/invitation.ts": [
   "ActivationState",
   "InvitationPreview",
@@ -251,17 +256,72 @@
   "AuditFilters",
   "listAuditLogs"
  ],
+ "src/modules/billing/billing-profile-write.ts": [
+  "BillingProfileDbResult",
+  "BillingProfileWriter",
+  "writeBillingProfile"
+ ],
+ "src/modules/billing/billing-profile.ts": [
+  "BillingProfile",
+  "BillingProfileInput",
+  "TAX_KINDS",
+  "TAX_KIND_LABELS",
+  "TaxKind",
+  "billingProfileSchema",
+  "isValidTckn",
+  "isValidVkn",
+  "maskTaxNumber",
+  "resolveTaxNumber"
+ ],
  "src/modules/billing/entitlement-notice.ts": [
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/istanbul-day.ts": [
+  "ISTANBUL_TZ",
+  "addMonthsDay",
+  "istanbulDay",
+  "istanbulDayEnd",
+  "istanbulDayPlus"
+ ],
+ "src/modules/billing/manual-extension.ts": [
+  "EXTENSION_PRESETS",
+  "MAX_EXTENSION_DAYS",
+  "MAX_EXTENSION_NOTE",
+  "extensionEndFromDay",
+  "extensionError",
+  "normalizeExtensionNote",
+  "presetExtensionDay"
+ ],
+ "src/modules/billing/online-status.ts": [
+  "onlinePaymentStatus",
+  "readOnlinePaymentsFlag"
+ ],
  "src/modules/billing/open-ended.ts": [
   "listOpenEndedOrgIds"
+ ],
+ "src/modules/billing/payment-admin.ts": [
+  "ENTITLEMENT_PHASE_LABELS",
+  "PAYMENT_KIND_LABELS",
+  "PROVIDER_LABELS",
+  "PaymentFilters",
+  "PaymentModeSummary",
+  "Tone",
+  "eventLabel",
+  "isManualExtension",
+  "parsePaymentFilters",
+  "paymentModeSummary",
+  "providerLabel"
  ],
  "src/modules/billing/plan-assign.ts": [
   "PLAN_AAL2_REQUIRED",
   "PlanAssignInput",
   "assignOrganizationPlan"
+ ],
+ "src/modules/billing/plan-compare.ts": [
+  "ComparablePlan",
+  "PlanRow",
+  "comparePlans"
  ],
  "src/modules/billing/provider/fake.ts": [
   "FAKE_PROVIDER_ID",

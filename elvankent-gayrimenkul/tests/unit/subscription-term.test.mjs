@@ -215,3 +215,34 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(block, /p_renewal_at\?: string/);
   });
 });
+
+describe('D-3 ortak İstanbul günü modülü; süresiz abonelik uyarısı "Dönem uzat"a yönlendirir', () => {
+  test('gün hesabı tek modülde: dönem sonu (ST) ve elle uzatma (PX) aynı yardımcıları kullanır', async () => {
+    const day = await import('../../src/modules/billing/istanbul-day.ts');
+    assert.equal(day.istanbulDayEnd('2027-02-15')?.toISOString(), '2027-02-15T20:59:59.000Z');
+    for (const bad of ['2027-02-30', '2027-2-15', '', null, undefined]) assert.equal(day.istanbulDayEnd(bad), null, String(bad));
+    assert.equal(day.istanbulDay(new Date('2027-02-28T22:30:00Z')), '2027-03-01');
+    assert.equal(day.addMonthsDay('2027-01-31', 1), '2027-02-28');
+    assert.equal(day.addMonthsDay('2028-02-29', 12), '2029-02-28');
+    assert.equal(day.addMonthsDay('2027-11-15', 3), '2028-02-15');
+    assert.equal(day.istanbulDayPlus(new Date('2027-01-15T21:30:00Z'), 1), '2027-01-17');
+    for (const f of ['src/modules/billing/subscription-term.ts', 'src/modules/billing/manual-extension.ts']) {
+      const src = read(f);
+      assert.match(src, /from '@\/modules\/billing\/istanbul-day'/, f);
+      assert.doesNotMatch(src, /T23:59:59\+03:00/, `${f}: gün sonu kopyası`);
+      assert.doesNotMatch(src, /Date\.UTC\(year, month \+ 1, 0\)/, `${f}: ay sonu kopyası`);
+      assert.doesNotMatch(src, /timeZone: TZ/, `${f}: saat dilimi kopyası`);
+    }
+  });
+
+  test('konsol uyarıları süresiz aboneliği "Ödemeler › Dönemi uzat" yoluna yönlendirir (satır korunur)', () => {
+    const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
+    const warn = detail.slice(detail.indexOf('data-testid="open-ended-warning"'), detail.indexOf('</p>', detail.indexOf('data-testid="open-ended-warning"')));
+    assert.match(warn, /href="#odemeler"/);
+    assert.match(warn, /Dönemi uzat/);
+    assert.doesNotMatch(warn, /&quot;Aktif&quot; ile bir dönem sonu atayın/);
+    const list = read('src/app/platform/(konsol)/organizasyonlar/page.tsx');
+    assert.match(list, /Ödemeler › Dönemi uzat/);
+    assert.doesNotMatch(list, /Plan ve abonelik › Aktif ile dönem sonu atayın/);
+  });
+});
