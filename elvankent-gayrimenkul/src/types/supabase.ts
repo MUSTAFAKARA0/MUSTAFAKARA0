@@ -3927,6 +3927,7 @@ export type Database = {
           last_note_at: string | null
         }[]
       }
+      platform_open_ended_orgs: { Args: never; Returns: string[] }
       platform_organizations: {
         Args: never
         Returns: {
@@ -4009,6 +4010,7 @@ export type Database = {
         Args: {
           p_org: string
           p_plan: string
+          p_renewal_at?: string
           p_status?: Database["public"]["Enums"]["subscription_status"]
         }
         Returns: undefined

@@ -255,6 +255,14 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/open-ended.ts": [
+  "listOpenEndedOrgIds"
+ ],
+ "src/modules/billing/plan-assign.ts": [
+  "PLAN_AAL2_REQUIRED",
+  "PlanAssignInput",
+  "assignOrganizationPlan"
+ ],
  "src/modules/billing/provider/fake.ts": [
   "FAKE_PROVIDER_ID",
   "FAKE_SIGNATURE_HEADER",
@@ -312,6 +320,17 @@
   "subscriptionStrip",
   "trialDaysLeft",
   "trialEnded"
+ ],
+ "src/modules/billing/subscription-term.ts": [
+  "MAX_RENEWAL_DAYS",
+  "PLAN_AAL2_REQUIRED",
+  "RENEWAL_PRESETS",
+  "RenewalPreset",
+  "isOpenEndedActive",
+  "presetRenewalDay",
+  "renewalDayBounds",
+  "renewalEndError",
+  "renewalEndFromDay"
  ],
  "src/modules/billing/webhook-server.ts": [
   "createWebhookDeps"
