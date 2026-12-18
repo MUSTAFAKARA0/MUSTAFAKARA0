@@ -257,7 +257,11 @@ describe('KT-07 KI-24 yolu ve CI', () => {
 
 describe('KT-08 gitleaks yok sayma listesi yalnız CI #147 yanlış alarmları', () => {
   test('her satır: commit 2d71287 + canli_sema_denetimi.sql + iki kural; başka commit/dosya yok; tarama gevşetilmedi', () => {
-    const lines = read('../.gitleaksignore').split('\n').filter((l) => l && !l.startsWith('#'));
+    let lines = read('../.gitleaksignore').split('\n').filter((l) => l && !l.startsWith('#'));
+    // Tek istisna: PR #84 test yer tutucusu (gerçek anahtar değil), tam parmak izi
+    const yerTutucu = '75371ec6898ca318bf4e1c461a21e361ac90c7e6:elvankent-gayrimenkul/tests/unit/billing-ui.test.mjs:generic-api-key:129';
+    assert.equal(lines.filter((l) => l === yerTutucu).length, 1);
+    lines = lines.filter((l) => l !== yerTutucu);
     assert.equal(lines.length, 141);
     for (const l of lines) {
       assert.match(l, /^2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul\/supabase\/ops\/canli_sema_denetimi\.sql:(generic-api-key|facebook-secret):\d+$/, l);
