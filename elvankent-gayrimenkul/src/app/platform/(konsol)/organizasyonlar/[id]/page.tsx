@@ -145,8 +145,11 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             </p>
             {openEndedNow && (
               <p role="alert" data-testid="open-ended-warning" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
-                Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse aşağıda
-                &quot;Aktif&quot; ile bir dönem sonu atayın (mevcut abonelik kapanır, geçmiş korunur).
+                Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse{' '}
+                <a href="#odemeler" className="font-semibold underline underline-offset-2">
+                  Ödemeler › Dönemi uzat
+                </a>{' '}
+                ile bir dönem sonu verin (abonelik satırı korunur; iki adımlı doğrulama gerekir).
               </p>
             )}
             <PlanForm

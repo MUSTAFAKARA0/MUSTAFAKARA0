@@ -52,7 +52,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
       {openEnded.length > 0 && (
         <div role="alert" data-testid="open-ended-list" className="mb-5 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
           <p className="font-semibold">Süresiz aktif abonelik ({openEnded.length}): dönem sonu yok, ödeme olmadan süresiz tam hak.</p>
-          <p className="mt-1">Bilinçli istisna değilse ofis sayfasında Plan ve abonelik › Aktif ile dönem sonu atayın.</p>
+          <p className="mt-1">Bilinçli istisna değilse ofis sayfasında Ödemeler › Dönemi uzat ile dönem sonu verin (abonelik satırı korunur).</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {openEnded.map((r) => (
               <li key={r.id}>

@@ -7,6 +7,7 @@
  */
 
 import { BIDI_CONTROL_MESSAGE, hasBidiControl } from '@/lib/single-line';
+import { addMonthsDay, istanbulDay, istanbulDayEnd } from '@/modules/billing/istanbul-day';
 
 export const MAX_EXTENSION_DAYS = 400;
 export const MAX_EXTENSION_NOTE = 500;
@@ -16,18 +17,11 @@ export const EXTENSION_PRESETS = [
   { months: 12, label: '+1 yıl' },
 ] as const;
 
-const TZ = 'Europe/Istanbul';
-const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
-
-const istanbulDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: TZ });
 
 /** Seçilen gün → o günün sonu (İstanbul). Geçersiz ya da takvimde olmayan gün: null. */
 export function extensionEndFromDay(day: string | null | undefined): Date | null {
-  if (typeof day !== 'string' || !DAY_RE.test(day)) return null;
-  const end = new Date(`${day}T23:59:59+03:00`);
-  if (Number.isNaN(end.getTime()) || istanbulDay(end) !== day) return null;
-  return end;
+  return istanbulDayEnd(day);
 }
 
 /** Veritabanı sınırının istemci karşılığı; geçerliyse null. */
@@ -42,12 +36,7 @@ export function extensionError(end: Date | null, currentEnd: Date | null, now: D
 /** Mevcut dönem sonundan (geçmişte ya da yoksa bugünden) itibaren N ay sonrası, YYYY-MM-DD. Ay sonu taşmaz. */
 export function presetExtensionDay(currentEnd: Date | null, months: number, now: Date = new Date()): string {
   const base = currentEnd && currentEnd.getTime() > now.getTime() ? currentEnd : now;
-  const [y, m, d] = istanbulDay(base).split('-').map(Number);
-  const total = m - 1 + months;
-  const year = y + Math.floor(total / 12);
-  const month = total % 12;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return `${year}-${String(month + 1).padStart(2, '0')}-${String(Math.min(d, lastDay)).padStart(2, '0')}`;
+  return addMonthsDay(istanbulDay(base), months);
 }
 
 // Satır sonu ve sekme dışındaki denetim karakterleri (veritabanı kuralıyla aynı)

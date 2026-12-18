@@ -277,6 +277,13 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/istanbul-day.ts": [
+  "ISTANBUL_TZ",
+  "addMonthsDay",
+  "istanbulDay",
+  "istanbulDayEnd",
+  "istanbulDayPlus"
+ ],
  "src/modules/billing/manual-extension.ts": [
   "EXTENSION_PRESETS",
   "MAX_EXTENSION_DAYS",
