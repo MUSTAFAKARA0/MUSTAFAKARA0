@@ -10,7 +10,7 @@ fn as (select p.prosrc, p.prosecdef, p.proconfig from pg_proc p
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'platform_extend_subscription(): security definer, boş search_path, gövde özeti' as kontrol,
          coalesce((select case when prosecdef then 'definer' else 'invoker' end || ' · ' || coalesce(array_to_string(proconfig, ','), 'ayar yok') || ' · ' || md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) from fn), 'yok') as deger,
-         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = '0d447b5ba02554882aa73bc444977aec')
+         case when exists (select 1 from fn where prosecdef and proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(prosrc, '\s+', ' ', 'g'))) = 'b800a1331b7be24ac25d83d5324f67b6')
               then 'TAMAM' else 'HATA' end as durum
   union all
   select 2, 'Yetkiler: anon ve service_role çağıramaz; yalnız authenticated (içeride aal2 süper yönetici denetimi); PUBLIC yok',
