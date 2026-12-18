@@ -333,6 +333,26 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
           </div>
         </div>
       )}
+      {layout === 'classic' && (
+        // Klasik düzen (2027): ofisin adı büyük yazıyla alt bilginin başlığıdır; yanında doğrudan iletişim
+        <div className="ftr-banner border-b border-inverse-foreground/10">
+          <div className="container-page flex flex-col gap-6 py-12 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:py-16">
+            <p className="max-w-3xl font-display text-[clamp(2.1rem,5.2vw,4.25rem)] leading-[1.02] tracking-[-0.02em] text-balance text-inverse-foreground">{s.display_name}</p>
+            <div className="flex flex-wrap gap-3">
+              {phone && s.phone && (
+                <a href={phone} className="numeric inline-flex min-h-12 items-center gap-2 rounded-full bg-inverse-foreground px-6 text-[15px] font-semibold text-surface-inverse transition-opacity hover:opacity-90">
+                  <Phone className="size-4" aria-hidden /> {formatPhoneDisplay(s.phone)}
+                </a>
+              )}
+              {available('/iletisim') && (
+                <Link href="/iletisim" className="inline-flex min-h-12 items-center rounded-full border border-inverse-foreground/35 px-6 text-[15px] font-semibold text-inverse-foreground transition-colors hover:border-inverse-foreground">
+                  İletişim formu
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       <div className={cn('container-page grid gap-12 py-14 md:grid-cols-2 lg:py-20', columns.length >= 3 ? 'lg:grid-cols-[1.4fr_1fr_1fr_1fr]' : 'lg:grid-cols-[1.4fr_1fr_1fr]')}>
         {brand}
         {navs}

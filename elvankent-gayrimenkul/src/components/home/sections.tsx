@@ -5,6 +5,7 @@ import { MediaImage } from '@/components/common/media-image';
 import { SectionHeading } from '@/components/home/section-heading';
 import { FeaturedPropertyCard } from '@/components/property/featured-property-card';
 import { PropertyGrid } from '@/components/property/property-grid';
+import { Reveal } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,23 @@ export interface SectionOverride {
   description?: string;
   ctaLabel?: string;
   ctaHref?: string;
+}
+
+/**
+ * Kaydırmada ölçülü belirme (2027): yalnız sitenin hareket dili açıksa ve "hareketi azalt" yokken, öğeler sırayla
+ * yerine oturur (GSAP, @/lib/motion/gsap üzerinden; yalnız transform — metin hiçbir anda saydam değildir).
+ * Hareket kapalıysa düz liste çizilir; JavaScript olmadan içerik son halindedir.
+ */
+function Stagger({ on, as, className, children }: { on: boolean; as: 'ul' | 'ol'; className?: string; children: React.ReactNode }) {
+  if (on) {
+    return (
+      <Reveal as={as} each tone="marketing" className={className}>
+        {children}
+      </Reveal>
+    );
+  }
+  const Tag = as;
+  return <Tag className={className}>{children}</Tag>;
 }
 
 export function ShowcaseSection({ items, o }: { items: PropertyCard[]; o?: SectionOverride }) {
@@ -51,43 +69,46 @@ export interface CategoryTile {
   image: MediaSource | null;
 }
 
-export function CategorySection({ tiles, o }: { tiles: CategoryTile[]; o?: SectionOverride }) {
+export function CategorySection({ tiles, o, motion = false }: { tiles: CategoryTile[]; o?: SectionOverride; motion?: boolean }) {
   const visible = tiles.filter((t) => t.count > 0);
   if (visible.length < 2) return null;
   return (
-    <section aria-labelledby="kategoriler" className="bg-glow py-16 sm:py-24">
+    <section aria-labelledby="kategoriler" className="py-16 sm:py-24">
       <div className="container-page">
         <SectionHeading id="kategoriler" eyebrow={o?.eyebrow ?? 'Keşfedin'} title={o?.title ?? 'Ne tür bir gayrimenkul arıyorsunuz?'} description={o?.description} />
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {visible.map((t) => (
-            <li key={t.href}>
+        <Stagger on={motion} as="ul" className={cn('cat-grid mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4', visible.length >= 3 && 'lg:grid-cols-4 lg:grid-rows-2')}>
+          {visible.map((t, i) => (
+            <li key={t.href} className={cn(visible.length >= 3 && i === 0 && 'lg:col-span-2 lg:row-span-2', visible.length === 3 && i > 0 && 'lg:col-span-2')}>
               <Link
                 href={t.href}
-                className="site-media group relative flex aspect-[4/5] items-end overflow-hidden rounded-2xl bg-surface-inverse p-5 shadow-md ring-1 ring-black/5 transition-shadow duration-500 hover:shadow-lg sm:aspect-[3/4]"
+                className={cn(
+                  'site-media group relative flex h-full min-h-[11rem] items-end overflow-hidden rounded-2xl bg-surface-inverse p-5 ring-1 ring-black/5 sm:min-h-[14rem]',
+                  visible.length >= 3 && i === 0 && 'lg:min-h-[30rem]',
+                )}
               >
                 {t.image && (
                   <MediaImage
                     media={t.image}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"
+                    sizes={i === 0 ? '(min-width: 1024px) 620px, (min-width: 640px) 50vw, 100vw' : '(min-width: 1024px) 310px, (min-width: 640px) 50vw, 100vw'}
                     className="object-cover opacity-90 transition-transform duration-700 ease-premium group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
                   />
                 )}
                 <span className="absolute inset-0 scrim-bottom" aria-hidden />
                 <span className="relative flex w-full items-end justify-between gap-3">
                   <span>
-                    <span className="block font-display text-[1.6rem] leading-tight text-white">{t.title}</span>
-                    <span className="numeric mt-1 block text-sm font-medium text-white/80">{t.count} ilan</span>
+                    <span className={cn('block font-display leading-tight text-white', i === 0 ? 'text-[clamp(1.6rem,3vw,2.4rem)]' : 'text-[1.5rem]')}>{t.title}</span>
+                    <span className="numeric mt-1 block text-sm font-medium text-white/85">{t.count} ilan</span>
                   </span>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/90 text-foreground transition duration-300 group-hover:rotate-45 group-hover:bg-white">
-                    <ArrowUpRight className="size-5" aria-hidden />
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/92 text-foreground transition duration-300 group-hover:bg-white">
+                    <ArrowUpRight className="size-5 transition-transform duration-300 group-hover:rotate-45 motion-reduce:group-hover:rotate-0" aria-hidden />
                   </span>
                 </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </Stagger>
       </div>
     </section>
   );
@@ -109,11 +130,11 @@ export function LatestSection({ items, o }: { items: PropertyCard[]; o?: Section
   );
 }
 
-export function RegionsSection({ regions, counts, o }: { regions: RegionPage[]; counts: Map<string, number>; o?: SectionOverride }) {
+export function RegionsSection({ regions, counts, o, motion = false }: { regions: RegionPage[]; counts: Map<string, number>; o?: SectionOverride; motion?: boolean }) {
   if (!regions.length) return null;
   return (
-    <section aria-labelledby="bolgeler" className="border-y border-border bg-glow py-16 sm:py-20">
-      <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+    <section aria-labelledby="bolgeler" className="bg-surface-muted/70 py-16 sm:py-24">
+      <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
         <SectionHeading
           id="bolgeler"
           eyebrow={o?.eyebrow ?? 'Bölgeler'}
@@ -121,24 +142,26 @@ export function RegionsSection({ regions, counts, o }: { regions: RegionPage[]; 
           description={o?.description ?? 'Bölge sayfalarında güncel ilanları ve yayındaki ilanlara göre hesaplanan fiyat aralıklarını bulabilirsiniz.'}
           action={{ href: o?.ctaHref ?? '/bolgeler', label: o?.ctaLabel ?? 'Tüm bölgeler' }}
         />
-        <ul className="grid gap-3">
+        <Stagger on={motion} as="ul" className="region-list divide-y divide-border border-y border-border lg:mt-2">
           {regions.slice(0, 6).map((r) => (
             <li key={r.slug}>
-              <Link href={`/bolgeler/${r.slug}`} className="card-lift group flex items-center justify-between gap-4 rounded-2xl px-5 py-4">
-                <span>
-                  <span className="block font-display text-[1.4rem] text-foreground">{r.name}</span>
+              <Link href={`/bolgeler/${r.slug}`} className="group flex min-h-16 items-center justify-between gap-4 py-4 transition-colors hover:text-primary-ink">
+                <span className="min-w-0">
+                  <span className="block font-display text-[clamp(1.3rem,2.2vw,1.7rem)] leading-tight text-foreground group-hover:text-primary-ink">{r.name}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">
                     {[r.districtName && r.districtName !== r.name ? r.districtName : null, r.cityName].filter(Boolean).join(', ')}
                   </span>
                 </span>
-                <span className="flex items-center gap-4">
-                  <span className="numeric rounded-full bg-primary-soft px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap text-primary-ink">{counts.get(r.slug) ?? 0} ilan</span>
-                  <ArrowRight className="size-5 text-muted-foreground transition group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0 group-hover:text-primary-ink" aria-hidden />
+                <span className="flex shrink-0 items-center gap-4">
+                  <span className="numeric text-[14px] font-semibold whitespace-nowrap text-foreground/80">{counts.get(r.slug) ?? 0} ilan</span>
+                  <span className="flex size-10 items-center justify-center rounded-full border border-border-strong transition group-hover:border-primary group-hover:bg-primary group-hover:text-primary-fg">
+                    <ArrowRight className="size-4" aria-hidden />
+                  </span>
                 </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </Stagger>
       </div>
     </section>
   );
@@ -151,22 +174,24 @@ const STEPS = [
   { title: 'Tapu ve teslim', text: 'Belgeler, tapu randevusu ve teslim adımlarında süreci birlikte takip ederiz.' },
 ];
 
-export function ProcessSection({ o }: { o?: SectionOverride }) {
+export function ProcessSection({ o, motion = false }: { o?: SectionOverride; motion?: boolean }) {
   return (
     <section aria-labelledby="surec" className="container-page py-16 sm:py-24">
       <SectionHeading id="surec" eyebrow={o?.eyebrow ?? 'Çalışma şeklimiz'} title={o?.title ?? 'Gayrimenkul arayışınızda adım adım yanınızdayız'} description={o?.description} />
-      <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      <div className="relative mt-12">
+        <span className="absolute top-6 right-0 left-0 hidden h-px bg-border-strong lg:block" aria-hidden />
+        <Stagger on={motion} as="ol" className="process-steps relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
         {STEPS.map((s, i) => (
-          <li key={s.title} className="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-sm">
-            <span className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary to-accent" aria-hidden />
-            <span className="numeric inline-flex size-12 items-center justify-center rounded-xl bg-accent-soft font-display text-[1.5rem] leading-none text-accent-ink">
-              0{i + 1}
+          <li key={s.title} className="relative pl-16 lg:pl-0">
+            <span className="numeric absolute top-0 left-0 flex size-12 items-center justify-center rounded-full bg-primary font-display text-[1.25rem] leading-none text-primary-fg ring-8 ring-background lg:relative">
+              {i + 1}
             </span>
-            <h3 className="mt-5 text-[17px] font-bold text-foreground">{s.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.text}</p>
+            <h3 className="pt-2.5 text-[17px] font-bold text-foreground lg:mt-6 lg:pt-0">{s.title}</h3>
+            <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-muted-foreground">{s.text}</p>
           </li>
         ))}
-      </ol>
+        </Stagger>
+      </div>
     </section>
   );
 }
@@ -175,35 +200,32 @@ export function OwnerCtaSection({ tenant, o, valuation = true, whatsapp = true }
   const wa = !whatsapp ? null : whatsappHref(tenant.settings.whatsapp ?? tenant.settings.phone, 'Merhaba, gayrimenkulümü satmak/kiraya vermek istiyorum.');
   return (
     <section aria-labelledby="mulk-sahibi" className="container-page pb-16 sm:pb-24">
-      <div className="glow-inverse relative isolate overflow-hidden rounded-[1.75rem] px-6 py-12 text-inverse-foreground shadow-lg sm:px-12 sm:py-16 lg:px-16">
-        <div className="dots-inverse pointer-events-none absolute inset-0 -z-10" aria-hidden />
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
-          <div>
-            <p className="eyebrow eyebrow-line text-accent">{o?.eyebrow ?? 'Mülk sahipleri için'}</p>
-            <h2 id="mulk-sahibi" className="mt-3 font-display text-display-lg text-white">
-              {o?.title ?? 'Gayrimenkulünüzü satmak veya kiraya vermek mi istiyorsunuz?'}
-            </h2>
-            <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/75">
-              {o?.description ??
-                'Mülkünüzün bilgilerini paylaşın; bölgedeki güncel ilanları ve piyasa koşullarını birlikte değerlendirerek size dönüş yapalım. Resmi değerleme raporu gereken durumlarda lisanslı uzmanlara yönlendiririz.'}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            {(valuation || o?.ctaHref) && (
-              <Button asChild size="lg" variant="inverse">
-                <Link href={o?.ctaHref ?? '/degerleme'}>
-                  {o?.ctaLabel ?? 'Değerleme talebi oluştur'} <ArrowRight />
-                </Link>
-              </Button>
-            )}
-            {wa && (
-              <Button asChild size="lg" variant="whatsapp">
-                <a href={wa} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon className="size-5" /> WhatsApp&apos;tan yazın
-                </a>
-              </Button>
-            )}
-          </div>
+      <div className="owner-cta relative isolate grid overflow-hidden rounded-[1.75rem] bg-primary text-primary-fg lg:grid-cols-[1.4fr_1fr]">
+        <div className="px-6 py-12 sm:px-12 sm:py-16 lg:px-16">
+          <p className="eyebrow text-primary-fg">{o?.eyebrow ?? 'Mülk sahipleri için'}</p>
+          <h2 id="mulk-sahibi" className="mt-3 font-display text-display-lg text-balance text-primary-fg">
+            {o?.title ?? 'Gayrimenkulünüzü satmak veya kiraya vermek mi istiyorsunuz?'}
+          </h2>
+          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-primary-fg">
+            {o?.description ??
+              'Mülkünüzün bilgilerini paylaşın; bölgedeki güncel ilanları ve piyasa koşullarını birlikte değerlendirerek size dönüş yapalım. Resmi değerleme raporu gereken durumlarda lisanslı uzmanlara yönlendiririz.'}
+          </p>
+        </div>
+        <div className="flex flex-col justify-center gap-3 border-t border-primary-fg/15 px-6 py-8 sm:flex-row sm:px-12 lg:flex-col lg:border-t-0 lg:border-l lg:px-12">
+          {(valuation || o?.ctaHref) && (
+            <Button asChild size="lg" variant="inverse">
+              <Link href={o?.ctaHref ?? '/degerleme'}>
+                {o?.ctaLabel ?? 'Değerleme talebi oluştur'} <ArrowRight />
+              </Link>
+            </Button>
+          )}
+          {wa && (
+            <Button asChild size="lg" variant="whatsapp">
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon className="size-5" /> WhatsApp&apos;tan yazın
+              </a>
+            </Button>
+          )}
         </div>
       </div>
     </section>

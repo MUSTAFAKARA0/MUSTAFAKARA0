@@ -40,7 +40,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
   const filtered = extras || presetOnly;
   return (
     <ListingSearchProvider>
-      <div className="border-b border-border bg-surface">
+      <div className="listing-head border-b border-border bg-surface-muted/60">
         <div className="container-page pt-7 pb-6 sm:pt-9">
           <Breadcrumbs
             tenant={tenant}
@@ -50,11 +50,14 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
               { name: route.label, path: route.path },
             ]}
           />
-          <h1 className="mt-6 font-display text-display-xl text-foreground">{route.heading}</h1>
-          <p className="numeric mt-3 text-[15px] text-muted-foreground" aria-live="polite" aria-atomic="true">
-            <strong className="font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
-          </p>
-          <p className="mt-2 max-w-3xl text-[15.5px] leading-relaxed text-muted-foreground">{route.description}</p>
+          {/* 2027: başlık solda, gerçek sonuç sayısı sağda büyük rakamla; açıklama başlığın altında */}
+          <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-10">
+            <h1 className="font-display text-display-xl text-balance text-foreground">{route.heading}</h1>
+            <p className="numeric flex items-baseline gap-2 text-[15px] text-muted-foreground sm:flex-col sm:items-end sm:gap-0.5" aria-live="polite" aria-atomic="true">
+              <strong className="font-display text-[clamp(2rem,4vw,3rem)] leading-none font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
+            </p>
+          </div>
+          <p className="mt-3 max-w-3xl border-t border-border pt-3 text-[15.5px] leading-relaxed text-muted-foreground">{route.description}</p>
           {regionPage && (
             <p className="mt-3 text-sm">
               <Link href={`/bolgeler/${regionPage.slug}`} className="font-semibold text-primary-ink hover:underline">
@@ -62,7 +65,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
               </Link>
             </p>
           )}
-          <div className="mt-7">
+          <div className="mt-7 rounded-[1.25rem] bg-surface p-3 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] ring-1 ring-border sm:px-4">
             <ListingSearchSurface view={view} query={query} preset={route.preset} options={options} />
           </div>
         </div>

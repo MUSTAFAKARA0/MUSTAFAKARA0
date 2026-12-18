@@ -111,3 +111,18 @@ test('EKR-3 platform konsolu', async ({ page }) => {
   await shoot(page, 'konsol-genel-bakis', '/platform');
   await shoot(page, 'konsol-organizasyonlar', '/platform/organizasyonlar');
 });
+
+/**
+ * EKR-4: ofis sitelerinin yenilenen üç teması (Klasik Güven, Kurumsal Portföy, Yalın Galeri) yan yana: ana sayfa, ilan
+ * listesi, ilan detayı. KARAY önizleme rotası (süper admin; kiracı bileşenlerinin aynısı, örnek içerikle) kullanılır:
+ * veritabanına yazmaz ve ofise aile izni gerektirmez. Görüntü adı: site-<aile>-<yüzey>-<genişlik>.png
+ */
+test('EKR-4 ofis siteleri: yenilenen üç tema', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/platform/giris');
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  for (const family of ['klasik-guven', 'kurumsal-portfoy', 'yalin-galeri']) {
+    const p = enc({ manifest: { siteType: 'real-estate-office', designFamily: family, variants: {} }, info: { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} } });
+    for (const s of ['ana-sayfa', 'ilanlar', 'ilan']) await shoot(page, `site-${family}-${s}`, `/site-onizleme?p=${p}&s=${s}`);
+  }
+});

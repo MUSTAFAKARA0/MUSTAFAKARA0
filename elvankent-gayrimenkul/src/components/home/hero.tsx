@@ -102,10 +102,12 @@ export function Hero({
     );
   }
 
+  // Fotoğraf üstü (Klasik ve türevleri; 2027 yenilemesi): başlık fotoğrafın üzerinde, arama paneli fotoğrafın alt
+  // kenarına binen ayrı bir yüzey. Fotoğraf üzerinde form sıkışmaz; telefonda panel fotoğrafın hemen altındadır.
   const centered = variant === 'centered';
   return (
-    <section aria-labelledby="hero-baslik" className="container-page pt-3 sm:pt-5">
-      <div className="site-media relative isolate flex min-h-[600px] items-end overflow-hidden rounded-[1.75rem] bg-primary sm:min-h-[620px] lg:min-h-[680px]">
+    <section aria-labelledby="hero-baslik" className="hero-overlay container-page pt-3 sm:pt-5">
+      <div className="site-media hero-media relative isolate flex min-h-[27rem] items-end overflow-hidden rounded-[1.75rem] bg-primary sm:min-h-[33rem] lg:min-h-[38rem]">
         {heroImage ? (
           <Image src={heroImage} alt="" fill preload sizes="(min-width: 1312px) 1248px, 100vw" className="-z-10 object-cover" />
         ) : spotlight?.cover ? (
@@ -120,23 +122,31 @@ export function Hero({
           />
         ) : null}
         <div className="absolute inset-0 -z-10 scrim-hero" aria-hidden />
+        <div className="absolute inset-y-0 left-0 -z-10 w-full bg-[linear-gradient(90deg,rgb(8_10_12/0.5),rgb(8_10_12/0.12)_70%,transparent)]" aria-hidden />
 
-        <div className={cn('w-full px-5 pt-24 pb-6 sm:px-10 sm:pb-10 lg:px-14 lg:pb-12', centered && 'lg:pb-16')}>
-          <div className={cn('max-w-3xl animate-fade-up', centered && 'mx-auto text-center')}>
-            {s.service_area && <p className="eyebrow text-white/80">{o?.eyebrow ?? s.display_name}</p>}
-            <h1 id="hero-baslik" className="mt-3 font-display text-display-2xl text-white">
+        <div
+          className={cn(
+            'grid w-full gap-8 px-5 pt-24 pb-24 sm:px-10 sm:pb-28 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:px-14 lg:pb-32',
+            centered && 'lg:grid-cols-1',
+          )}
+        >
+          <div className={cn('max-w-3xl', centered && 'mx-auto text-center')}>
+            {s.service_area && <p className="eyebrow text-white/85">{o?.eyebrow ?? s.display_name}</p>}
+            <h1 id="hero-baslik" className="mt-4 font-display text-display-2xl text-balance text-white">
               {title}
             </h1>
-            <p className={cn('mt-4 max-w-2xl text-[17px] leading-relaxed text-white/85 sm:text-lg', centered && 'mx-auto')}>{subtitle}</p>
-          </div>
-          <div className={cn('mt-8 max-w-[68rem]', centered && 'mx-auto')}>
-            <HeroSearch options={options} />
+            <p className={cn('mt-5 max-w-xl text-[17px] leading-relaxed text-pretty text-white/88 sm:text-lg', centered && 'mx-auto')}>{subtitle}</p>
           </div>
           {trust.length > 0 && (
-            <ul className={cn('mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] font-medium text-white/85', centered && 'justify-center')}>
+            <ul
+              className={cn(
+                'flex flex-wrap gap-2 text-[13.5px] font-medium text-white lg:flex-col lg:items-end lg:gap-2.5',
+                centered && 'justify-center lg:flex-row lg:items-center',
+              )}
+            >
               {trust.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2">
-                  <Icon className="size-4 text-white/60" aria-hidden /> <span className="numeric">{text}</span>
+                <li key={text} className="inline-flex items-center gap-2 rounded-full bg-black/30 py-1.5 pr-3.5 pl-3 ring-1 ring-white/20 backdrop-blur-sm">
+                  <Icon className="size-4 text-white/75" aria-hidden /> <span className="numeric">{text}</span>
                 </li>
               ))}
             </ul>
@@ -146,12 +156,15 @@ export function Hero({
         {!heroImage && spotlight && (
           <Link
             href={`/ilan/${spotlight.slug}`}
-            className="absolute top-4 right-4 hidden max-w-xs items-center gap-2 rounded-full bg-white/90 py-1.5 pr-3 pl-4 text-[12.5px] font-semibold text-foreground shadow-sm backdrop-blur transition hover:bg-white md:inline-flex"
+            className="absolute top-4 right-4 hidden min-h-11 max-w-xs items-center gap-2 rounded-full bg-white/92 py-1.5 pr-3 pl-4 text-[12.5px] font-semibold text-foreground shadow-sm backdrop-blur transition hover:bg-white md:inline-flex"
           >
             <span className="line-clamp-1">Görseldeki ilan: {spotlight.title}</span>
             <ArrowUpRight className="size-4 shrink-0" aria-hidden />
           </Link>
         )}
+      </div>
+      <div className={cn('relative z-10 mx-2 -mt-16 sm:mx-6 sm:-mt-20 lg:mx-10', centered && 'lg:mx-auto lg:max-w-[64rem]')}>
+        <HeroSearch options={options} />
       </div>
     </section>
   );

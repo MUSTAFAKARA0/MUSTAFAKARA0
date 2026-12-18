@@ -68,13 +68,13 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         description="Aradığınız gayrimenkulü tarif edin, ilgilendiğiniz ilanı sorun veya ofisimize uğrayın."
         crumbs={[{ name: 'İletişim', path: '/iletisim' }]}
       />
-      <div className="container-page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <div className="container-page grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
         <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
           {/* Ofis bilgi kartı: yalnız ofisin girdiği veriler (olmayan satır gösterilmez); veri yoksa bile ofis adı, slogan ve hizmet bölgesi ile boş sütun kalmaz */}
           <section aria-label="İletişim bilgileri" className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">
-            <div className="border-b border-border bg-surface-muted px-6 py-5 sm:px-7">
-              <h2 className="font-display text-2xl">{s.display_name}</h2>
-              {s.tagline && <p className="mt-1 text-[15px] text-muted-foreground">{s.tagline}</p>}
+            <div className="bg-primary px-6 py-6 text-primary-fg sm:px-7">
+              <h2 className="font-display text-[1.75rem] leading-tight text-primary-fg">{s.display_name}</h2>
+              {s.tagline && <p className="mt-1.5 text-[15px] text-primary-fg">{s.tagline}</p>}
             </div>
             <ul className="divide-y divide-border">
               {items.map(({ icon: Icon, label, value, href, external }) => {
@@ -149,8 +149,9 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
             />
           )}
         </div>
-        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-sm sm:p-8">
-          <h2 className="font-display text-2xl">Bize yazın</h2>
+        {/* 2027: geniş ekranda form solda (asıl eylem), ofis kartı sağda; telefonda ofis bilgisi önce */}
+        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10 lg:order-first">
+          <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
           <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
           <ContactForms taxonomy={searchTaxonomy} />
         </div>
