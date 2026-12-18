@@ -5,6 +5,8 @@ import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 import { CRM_PAGE_SIZE, getMembers, type LeadSource, type LeadStatus, type Member } from './admin-queries';
 import { isAgentScope, isCustomerType, isLifecycleStage, type AgentScope, type ContactKind, type CustomerType, type LifecycleStage } from './constants';
+import { reportError } from '@/modules/monitoring/report';
+import { REGION_EMBED, applyRegionFilter, classifyRegionError, istanbulToday, type RegionFilter } from './region-filter';
 
 /**
  * P2-A · Müşteri yönetimi sorguları. Görünürlük (own / own_pool / all) VERİTABANINDA (RLS) uygulanır; buradaki sorgular yalnız
@@ -49,6 +51,8 @@ export interface CustomerListFilters {
   tag?: string;
   assigned?: 'me' | 'none' | string;
   archived?: boolean;
+  /** Bölge süzgeci: etkin arama kriterinde seçilen il / ilçe / mahalle (bkz. region-filter.ts) */
+  region?: RegionFilter;
 }
 
 export interface CustomerListRow {
@@ -84,9 +88,11 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
   const q = searchTerm(f.q);
   const extended = mode.available;
   const tagFilter = extended && f.tag && isUuid(f.tag) ? f.tag : undefined;
-  const select = extended
+  const base = extended
     ? `id, full_name, phone, email, source, created_at, lifecycle_stage, assigned_to, archived_at, anonymized_at, leads:leads(count), tags:customer_tag_links(tag:customer_tags(id, name))${tagFilter ? ', tagged:customer_tag_links!inner(tag_id)' : ''}`
     : 'id, full_name, phone, email, source, created_at, leads:leads(count)';
+  // Bölge süzgeci de sorgunun içinde (iki düzey inner join): kimlik listesi taşınmaz; görünürlük (RLS) kriter tablolarında da geçerli
+  const select = f.region ? `${base}, ${REGION_EMBED}` : base;
   let query = ctx.supabase.from('customers').select(select, { count: 'exact' }).eq('organization_id', ctx.org.id).is('deleted_at', null);
   if (extended) {
     query = f.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
@@ -97,6 +103,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     // Etiket filtresi sorgunun içinde (inner join): URL'de kimlik listesi taşınmaz, büyük etiketlerde de çalışır
     if (tagFilter) query = query.eq('tagged.tag_id', tagFilter);
   }
+  if (f.region) query = applyRegionFilter(query, f.region, istanbulToday());
   if (q) {
     const digits = q.replace(/\D/g, '');
     const extra = extended ? await contactMatches(ctx, q) : [];
@@ -108,6 +115,20 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
   }
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + CRM_PAGE_SIZE - 1);
+  if (error && f.region && error.code !== 'PGRST103') {
+    // Arama kriterleri (SC) uygulanmamış eski şemada bölge süzgeci kullanılamaz: boş liste + işaret (sayfa açıklar).
+    // Yalnız kriter tablolarının eksik ilişki / sütunu böyle sayılır; diğer her hata aşağıda atılır. İkisi de raporlanır.
+    const kind = classifyRegionError(error);
+    await reportError({
+      kind: 'server',
+      name: 'CustomerRegionFilterError',
+      message: `Müşteri bölge süzgeci sorgusu başarısız (${kind === 'unavailable' ? 'şema eksik' : 'beklenmeyen'}): ${error.code ?? '-'} ${error.message}`,
+      routePath: '/admin/musteriler',
+      routeType: 'render',
+      source: 'customer-region-filter',
+    });
+    if (kind === 'unavailable') return { rows: [], total: 0, pageCount: 0, regionUnavailable: true };
+  }
   if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`);
   type Row = {
     id: string;
@@ -137,7 +158,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     anonymized: Boolean(c.anonymized_at),
     tags: (c.tags ?? []).map((t) => one(t.tag)).filter((t): t is { id: string; name: string } => Boolean(t)),
   }));
-  return { rows, total: count ?? 0, pageCount: Math.ceil((count ?? 0) / CRM_PAGE_SIZE) };
+  return { rows, total: count ?? 0, pageCount: Math.ceil((count ?? 0) / CRM_PAGE_SIZE), regionUnavailable: false };
 }
 
 export interface CustomerTag {
