@@ -11,6 +11,7 @@ import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
+import { assignOrganizationPlan } from '@/modules/billing/plan-assign';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
 
@@ -112,14 +113,15 @@ export async function setOrganizationStatus(orgId: string, status: 'active' | 's
   }, 'Organizasyon durumu güncellendi.');
 }
 
-export async function setOrganizationPlan(orgId: string, plan: string, status: string): Promise<ActionResult<null>> {
+/**
+ * Plan ve abonelik durumu (yalnız süper admin, iki adımlı doğrulanmış (aal2) oturum; MFA zorunluluğu kapalı olsa bile).
+ * "Aktif" atamada dönem sonu ZORUNLU (bekleyen migration ST): dönem sonu olmayan aktif abonelik veritabanında süresiz tam hak
+ * sayılır. Gövde ve hata eşlemesi: modules/billing/plan-assign.ts (birim testi sahte istemciyle). Sınır veritabanında da denetlenir.
+ */
+export async function setOrganizationPlan(orgId: string, plan: string, status: string, renewalDay?: string | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
-    const planId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/).parse(plan);
-    const subStatus = z.enum(['trialing', 'active', 'past_due']).parse(status);
-    const { error } = await session.supabase.rpc('platform_set_org_plan', { p_org: orgId, p_plan: planId, p_status: subStatus });
-    assertNoDbError(error);
+    await assignOrganizationPlan(session, { orgId, plan, status, renewalDay });
     refreshTenants(orgId);
     return null;
   }, 'Plan güncellendi.');

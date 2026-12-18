@@ -86,7 +86,14 @@ with checks(sira, dosya, kosul) as (
   (62, 'pending/20270315000001_member_admin_guard.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'organization_members_admin_guard')),
   (63, 'pending/20270322000001_task_notify_scope.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'digest_task_visible')),
   (64, 'pending/20270329000001_privilege_cleanup.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'privilege_audit')),
-  (65, 'pending/20270405000001_member_invites.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'member_invite_accept'))
+  (65, 'pending/20270405000001_member_invites.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'member_invite_accept')),
+  (66, 'pending/20270510000001_demand_radar.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_radar')),
+  (67, 'pending/20270517000001_demand_radar_gap.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'crm_radar_gap')),
+  (68, 'pending/20270524000001_subscription_term.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_open_ended_orgs') and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_set_org_plan' and prosrc like '%session_aal%' and prosrc like '%payment:%')),
+  (69, 'pending/20270531000001_payment_provider.sql', to_regclass('public.org_billing_profiles') is not null
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_apply_payment_event' and prosrc like '%session_aal()) = ''aal2''%')
+                                                       and exists (select 1 from pg_policy where polrelid = to_regclass('public.plan_provider_refs') and pg_get_expr(polqual, polrelid) like '%session_aal()%')),
+  (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
