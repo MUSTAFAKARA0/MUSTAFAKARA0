@@ -20,6 +20,9 @@ const FAMILIES = [
   { id: 'jakarta', family: 'PlusJakartaSans', label: 'Plus Jakarta Sans', variable: '--font-jakarta', ofl: 'PlusJakartaSans', author: 'Plus Jakarta Sans' },
   { id: 'dmsans', family: 'DMSans', label: 'DM Sans', variable: '--font-dmsans', ofl: 'DMSans', author: 'DM Sans' },
   { id: 'geistmono', family: 'GeistMono', label: 'Geist Mono', variable: '--font-geistmono', ofl: 'GeistMono', author: 'Geist', noLira: true },
+  // APEX + SIGNATURE (2027): başlık Manrope, gövde Inter (src/platform/branding/system-fonts.ts)
+  { id: 'manrope', family: 'ApexManrope', label: 'Manrope', variable: '--font-apex-manrope', ofl: 'Manrope', author: 'Manrope' },
+  { id: 'inter', family: 'ApexInter', label: 'Inter', variable: '--font-apex-inter', ofl: 'Inter', author: 'Inter' },
 ];
 const SUBSETS = ['latin-ext', 'latin'];
 const TURKISH = [...'ğĞşŞıİçÇöÖüÜ'];
@@ -216,15 +219,26 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
       const src = readFileSync(file, 'utf8');
       if (/branding\/fonts\/(jakarta|dmsans|geistmono)|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
     }
-    // PR-3 (UI-08): ofis paneli de aynı yerel dosyaları panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u)
-    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts']);
+    // PR-3 (UI-08): ofis paneli yazı tiplerini panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u). APEX + SIGNATURE
+    // (2027): panel-fonts.ts artık eski Jakarta/DM Sans dosyalarını değil tasarım sisteminin system-fonts.ts'ini kullanır
+    // (Manrope + Inter + Geist Mono); system-fonts.ts Geist Mono'yu aynı yerel modülden alır
+    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/system-fonts.ts']);
     const panelUsers = walk(path.join(ROOT, 'src'))
       .filter((f) => /branding\/panel-fonts/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(ROOT, f));
     assert.deepEqual(panelUsers.sort(), ['src/app/admin/layout.tsx']);
   });
+  test('UF-06b tasarım sistemi yazı tipleri (Manrope, Inter) yalnız system-fonts.ts üzerinden yüklenir; yalnız KARAYS yüzeylerinin kök layout\'ları içe aktarabilir, kiracı kökleri asla', () => {
+    const files = walk(path.join(ROOT, 'src')).filter((f) => !f.startsWith(FONTS + path.sep));
+    const direct = files.filter((f) => /branding\/fonts\/(manrope|inter)\b/.test(readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f));
+    assert.deepEqual(direct, ['src/platform/branding/system-fonts.ts']);
+    // Yüzeyler yeni yazı tiplerine kendi PR'larında geçer; izinli kökler bunlardır (liste yalnız bu köklerle büyüyebilir)
+    const ALLOWED = new Set(['src/app/admin/layout.tsx', 'src/app/platform/layout.tsx', 'src/app/karay/layout.tsx', 'src/platform/branding/panel-fonts.ts', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/platform-font.ts']);
+    const users = files.filter((f) => /from '@\/platform\/branding\/system-fonts'/.test(readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f));
+    assert.deepEqual(users.filter((f) => !ALLOWED.has(f)), []);
+  });
   test('UF-07 yeni modüllerde next/font/google, Google adresi ve dış adres yok', () => {
-    for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono)/.test(n))) {
+    for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono|manrope|inter)/.test(n))) {
       const text = readFileSync(path.join(FONTS, f), 'utf8');
       assert.doesNotMatch(text, /next\/font\/google|fonts\.googleapis|fonts\.gstatic|https?:\/\//, f);
     }

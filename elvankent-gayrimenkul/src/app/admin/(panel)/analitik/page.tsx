@@ -4,6 +4,8 @@ import Link from '@/components/common/intent-link';
 import { BarChart3, Eye, Heart, Inbox, MessageCircle, Phone, QrCode, Share2, Users } from 'lucide-react';
 import { AreaChart, BarList } from '@/components/admin/charts';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel, StatCard, TableWrap, td, Th } from '@/components/panel/ui';
+import { CountUp } from '@/components/motion/count-up';
+import { Reveal } from '@/components/motion/reveal';
 import { formatNumber } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
 import { LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
@@ -157,7 +159,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
                 key={n}
                 href={hrefFor({ gun: n })}
                 aria-current={n === days ? 'true' : undefined}
-                className={cn('rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', n === days ? 'bg-surface-inverse text-white' : 'text-muted-foreground hover:text-foreground')}
+                className={cn('inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors max-sm:min-h-11', n === days ? 'bg-primary text-primary-fg' : 'text-muted-foreground hover:text-foreground')}
               >
                 {n} gün
               </Link>
@@ -173,22 +175,26 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
         </Panel>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="İlan görüntülenmesi" value={formatNumber(p.views)} icon={Eye} tone="primary" hint={`${formatNumber(p.unique_visitors)} tekil ziyaretçi`} />
-            <StatCard label="İletişim tıklaması" value={formatNumber(contacts)} icon={MessageCircle} tone="success" hint={`WhatsApp ${formatNumber(p.whatsapp_clicks)} · telefon ${formatNumber(p.phone_clicks)} · tekil ziyaretçi başına tıklama ${ratioHint(contacts, Number(p.unique_visitors))}`} />
-            <StatCard label="Favoriye ekleme" value={formatNumber(p.favorites)} icon={Heart} tone="accent" hint={`Paylaşım ${formatNumber(p.shares)}`} />
+          {/* KPI kartları açılışta bir kez sırayla yerine oturur, sayılar gerçek değere sayar (GSAP, ton ui) */}
+          <Reveal each when="mount" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard emphasis label="İlan görüntülenmesi" value={<CountUp value={Number(p.views)} when="mount" />} icon={Eye} tone="primary" hint={`${formatNumber(p.unique_visitors)} tekil ziyaretçi`} />
+            <StatCard label="İletişim tıklaması" value={<CountUp value={contacts} when="mount" />} icon={MessageCircle} tone="success" hint={`WhatsApp ${formatNumber(p.whatsapp_clicks)} · telefon ${formatNumber(p.phone_clicks)} · tekil ziyaretçi başına tıklama ${ratioHint(contacts, Number(p.unique_visitors))}`} />
+            <StatCard label="Favoriye ekleme" value={<CountUp value={Number(p.favorites)} when="mount" />} icon={Heart} tone="accent" hint={`Paylaşım ${formatNumber(p.shares)}`} />
             {canLeads ? (
-              <StatCard label="Gelen talep" value={formatNumber(d.leads.in_period)} icon={Inbox} hint={`${formatNumber(d.leads.open)} açık talep`} href="/admin/talepler" />
+              <StatCard label="Gelen talep" value={<CountUp value={Number(d.leads.in_period)} when="mount" />} icon={Inbox} hint={`${formatNumber(d.leads.open)} açık talep`} href="/admin/talepler" />
             ) : (
-              <StatCard label="QR ile ziyaret" value={formatNumber(p.qr_visits)} icon={QrCode} />
+              <StatCard label="QR ile ziyaret" value={<CountUp value={Number(p.qr_visits)} when="mount" />} icon={QrCode} />
             )}
-          </div>
+          </Reveal>
 
           <div className="mt-6 grid gap-6 xl:grid-cols-3">
             <Panel title="Günlük görüntülenme" description="İlan görüntülenmeleri ve tekil ziyaretçiler" className="xl:col-span-2">
               <AreaChart
                 primary={d.daily.map((x) => ({ label: x.day, value: Number(x.views) }))}
                 secondary={d.daily.map((x) => ({ label: x.day, value: Number(x.visitors) }))}
+                primaryTotal={Number(p.views)}
+                // Tekil ziyaretçi günlükleri toplanamaz: toplam olarak dönemin gerçek tekil sayısı gösterilir (üstteki KPI ile aynı)
+                secondaryTotal={Number(p.unique_visitors)}
                 primaryLabel="Görüntülenme"
                 secondaryLabel="Tekil ziyaretçi"
                 caption={`Son ${days} günde günlük görüntülenme ve tekil ziyaretçi sayıları`}
@@ -196,7 +202,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
             </Panel>
             <Panel title="Talepler nereden geliyor?" description={`Son ${days} gün · talep kaynağına göre`}>
               {canLeads ? (
-                <BarList items={d.lead_sources.map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))} />
+                <BarList total={d.lead_sources.reduce((a, s) => a + Number(s.count), 0)} items={d.lead_sources.map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))} />
               ) : (
                 <p className="py-6 text-center text-sm text-muted-foreground">Talepleri görüntüleme yetkiniz yok.</p>
               )}

@@ -10,6 +10,9 @@ import { karayThemeCss } from '@/platform/branding/karay-theme';
 import { karayFonts } from '@/platform/branding/karay-fonts';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import './karay.css';
 
 const DEFAULT_TITLE = `${PLATFORM_BRAND.name} · ${PLATFORM_BRAND.product} ve SaaS Platformu`;

@@ -4,7 +4,7 @@
  * Renkler `--pn-*` değişkenlerinden gelir:
  *  - ofis: sunucuda ofis renginden üretilir (authThemeCss, kapsam [data-auth-surface="office"]) — burada ham ofis rengi yok;
  *  - platform: `.platform` sınıfındaki sabit KARAYS Gün Işığı değerleri (bu dosyanın PLATFORM bölümü).
- * Hareket: tüm animasyonlar sonludur; hareketi azalt / ky:admin-motion=0 → hiçbiri çalışmaz; yalnız opaklık/transform (CLS yok).
+ * Hareket: tüm animasyonlar sonludur; hareketi azalt → hiçbiri çalışmaz; yalnız opaklık/transform (CLS yok).
  */
 .shell {
   --cut: 18px;

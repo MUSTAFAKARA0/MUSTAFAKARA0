@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { Reveal } from '@/components/motion/reveal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -43,6 +44,12 @@ function greeting(now: Date): string {
  * P2-C1 · Bugün: ofisin günlük çalışma merkezi. Girişten sonra varsayılan ekran (açık "next" bağlantısı korunur).
  * Her bölüm kendi yetki ve paket koşuluyla görünür; bir bölüm yüklenemezse yalnız o bölüm uyarı verir.
  */
+/**
+ * Özet kartları esnek satırlarda: her kart en az ~9,5rem, satırdaki boşluğu eşit paylaşır. Kart sayısı ve genişlik ne
+ * olursa olsun son satırda boş hücre kalmaz (telefonda 2, tablette 3, geniş ekranda sığdığı kadar yan yana).
+ */
+const SUMMARY_ITEM = 'min-w-[9.5rem] flex-1 basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] lg:basis-0';
+
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
   const [d, matchNew] = await Promise.all([getTodayData(ctx), getMatchNewCount(ctx)]);
@@ -87,6 +94,7 @@ export default async function TodayPage() {
   return (
     <>
       <AdminPageHeader
+        overlap={summary.length > 0}
         title={firstName ? `${greeting(now)}, ${firstName}` : greeting(now)}
         description={
           <>
@@ -114,14 +122,15 @@ export default async function TodayPage() {
       />
 
       {summary.length > 0 && (
-        <nav aria-label="Bugünün özeti" className="mb-6">
-          <ul className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', summary.length > 5 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5')}>
+        <nav aria-label="Bugünün özeti" className="pn-overlap">
+          {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
+          <Reveal as="ul" each when="mount" className="flex flex-wrap gap-3">
             {summary.map((s) => (
-              <li key={s.key}>
+              <li key={s.key} className={SUMMARY_ITEM}>
                 <a
                   href={s.href ?? `#${s.key}`}
                   className={cn(
-                    'group flex min-h-[4.5rem] items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-[var(--shadow-1)] transition hover:-translate-y-px hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:hover:translate-y-0',
+                    'pn-card pn-kpi group flex h-full min-h-[4.75rem] flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-1)]',
                   )}
                 >
                   <span
@@ -138,13 +147,13 @@ export default async function TodayPage() {
                     <s.icon className="size-5" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[1.6rem] leading-none font-bold tabular-nums">{s.value}</span>
-                    <span className="mt-1 block text-[12.5px] leading-tight text-muted-foreground">{s.label}</span>
+                    <span className="pn-k-value block">{s.value}</span>
+                    <span className="mt-1 block text-[0.8125rem] leading-tight text-muted-foreground">{s.label}</span>
                   </span>
                 </a>
               </li>
             ))}
-          </ul>
+          </Reveal>
         </nav>
       )}
 

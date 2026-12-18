@@ -8,6 +8,8 @@
  *   çizgi, grafik) ≥ 3:1'e getirilir — her giriş renginde (beyaz, siyah, gri, parlak sarı dahil; birim test: panel-theme).
  * - Parlak ofis renginde (göreli parlaklık > 0,3) açık temada yan menü krem tonludur, aktif öğe doygun ofis rengidir;
  *   koyu temada açma işlemi HSL açıklığıyla yapılır (ton ve doygunluk korunur).
+ * - Grafik serileri (`--pn-c1..c6`) de ofisin ana ve vurgu renginden türer; panelde sabit KARAYS mavisi/laciverti yoktur
+ *   (birim test: panel-theme "sabit palet yok").
  * - Çıktı yalnız `#rrggbb` → CSS'e yazılırken enjeksiyon yolu yok. Prototip: design-lab/karays-2/concept-d-ofis (aynı matematik).
  */
 import { contrastRatio as ratio, parse, safeColor, toHex } from '@/platform/branding/theme';
@@ -118,8 +120,42 @@ export interface PanelThemeTokens {
   sun: string; sunSoft: string; sunInk: string; focus: string;
   sideBg: string; sideBg2: string; sideInk: string; sideInk2: string; sideInk3: string; sideAct: string; sideHover: string;
   sideLine: string; sideHi: string; sideHiFg: string; sideFocus: string; sideSun: string;
+  /**
+   * Grafik paleti (APEX, 2027): altı seri rengi de O OFİSİN ana ve vurgu renginden türer (sabit palet yok).
+   * c1 ana seri (= draw), c2 karşılaştırma serisi (aynı ton, belirgin biçimde açık/koyu), c3 vurgu rengi (= sun),
+   * c4-c6 ana ve vurgu tonunun komşu tonları. Hepsi grafik zeminlerinde (surf, bg2, bg3) ≥ 3:1 (WCAG 1.4.11).
+   */
+  c1: string; c2: string; c3: string; c4: string; c5: string; c6: string;
   /** Yan menü zemini açık mı (parlak ofis rengi, açık tema) */
   sideLight: boolean;
+}
+
+/**
+ * Grafik serileri. Ton kaydırma HSL'de yapılır; renksiz (gri/siyah/beyaz) ofiste kaydırılacak ton olmadığından vurgu
+ * renginin tonu, o da renksizse açıklık basamakları kullanılır. Her renk zeminlerin en kötüsüne karşı ≥ 3:1'e getirilir.
+ */
+function chartSeries(P: string, A: string, draw: string, sun: string, bgs: string[], dark: boolean): [string, string, string, string, string, string] {
+  const [ph, ps] = hsl(P);
+  const [ah, as] = hsl(A);
+  const chromaP = ps >= 0.12;
+  const chromaA = as >= 0.12;
+  const fit = (c: string) => ensure(c, bgs, 3);
+  const L = dark ? 0.66 : 0.46;
+  const tone = (h: number, s: number, l: number) => fit(unhsl(((h % 360) + 360) % 360, Math.min(0.82, Math.max(0.42, s)), l));
+  const [, , dl] = hsl(draw);
+  // c2: aynı tonun ikinci basamağı. Önce zeminden uzak olmayan yön denenir (açık temada daha açık); 3:1 tutmuyorsa
+  // (parlak ofis rengi) öbür yöne gidilir: ana seriyle arasında her durumda belirgin açıklık farkı kalır.
+  const step = (l: number) => (chromaP ? unhsl(ph, Math.min(0.82, Math.max(0.42, ps * 0.9)), l) : unhsl(0, 0, l));
+  const near = fit(step(dark ? Math.max(0.3, dl - 0.2) : Math.min(0.7, dl + 0.2)));
+  const c2 = Math.abs(hsl(near)[2] - dl) >= 0.1 ? near : fit(step(dark ? Math.min(0.92, dl + 0.16) : Math.max(0.14, dl - 0.16)));
+  const baseH = chromaP ? ph : chromaA ? ah : 0;
+  const baseS = chromaP ? ps : chromaA ? as : 0;
+  if (!chromaP && !chromaA) {
+    return [draw, c2, sun, fit(unhsl(0, 0, dark ? 0.78 : 0.3)), fit(unhsl(0, 0, dark ? 0.58 : 0.44)), fit(unhsl(0, 0, dark ? 0.88 : 0.18))];
+  }
+  const accH = chromaA ? ah : baseH + 150;
+  const accS = chromaA ? as : baseS;
+  return [draw, c2, sun, tone(baseH + 38, baseS, L), tone(accH + 34, accS, L + 0.04), tone(baseH - 42, baseS, L - 0.04)];
 }
 
 export function buildPanelTheme(primaryColor: string | null | undefined, accentColor: string | null | undefined, mode: PanelMode = 'light'): PanelThemeTokens {
@@ -168,6 +204,7 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
     for (let i = 0; i < 60 && ratio(si, sb) < 9; i++) sb = mix(sb, K, 0.94);
     sb2 = mix(sb, K, 0.78); act = mix(sb, W, 0.84); hov = mix(sb, W, 0.92);
   }
+  const [c1, c2, c3, c4, c5, c6] = chartSeries(P, A, draw, sun, tx, dark);
   const sg = [sb, sb2, hov];
   const sideHi = fill(ensure(P, sg, sideLight ? 3 : 4.5), sideLight ? 0 : true);
 
@@ -180,6 +217,7 @@ export function buildPanelTheme(primaryColor: string | null | undefined, accentC
     sideInk2: ensure(mix(si, sb, 0.78), sg, 7), sideInk3: ensure(mix(si, sb, 0.62), sg, 4.5),
     sideAct: act, sideHover: hov, sideLine: mix(sb, sideLight ? P : W, 0.8),
     sideHi, sideHiFg: fgFor(sideHi), sideFocus: ensure(P, [...sg, act], 3), sideSun: ensure(A, sg, 3),
+    c1, c2, c3, c4, c5, c6,
     sideLight,
   };
 }
@@ -193,7 +231,11 @@ const CSS_NAMES: [string, keyof PanelThemeTokens][] = [
   ['side-bg', 'sideBg'], ['side-bg-2', 'sideBg2'], ['side-ink', 'sideInk'], ['side-ink-2', 'sideInk2'], ['side-ink-3', 'sideInk3'],
   ['side-act', 'sideAct'], ['side-hover', 'sideHover'], ['side-line', 'sideLine'], ['side-hi', 'sideHi'], ['side-hi-fg', 'sideHiFg'],
   ['side-focus', 'sideFocus'], ['side-sun', 'sideSun'],
+  ['c1', 'c1'], ['c2', 'c2'], ['c3', 'c3'], ['c4', 'c4'], ['c5', 'c5'], ['c6', 'c6'],
 ];
+
+/** Üretilen `--pn-*` adları (tasarım belirteçleri testi, bağlantıların gerçekten var olduğunu doğrular) */
+export const CSS_NAMES_FOR_TEST: readonly string[] = CSS_NAMES.map(([name]) => name);
 
 const HEX = /^#[0-9a-f]{6}$/;
 

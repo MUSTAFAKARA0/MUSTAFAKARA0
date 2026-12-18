@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import { RootDocument, rootMetadata, rootViewport } from '@/components/common/root-document';
 import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
 import { platformFont } from '@/platform/branding/platform-font';
-import { PLATFORM_LEVEL_KEY, motionBootScript } from '@/lib/motion/level';
+import { motionBootScript } from '@/lib/motion/level';
 import '@/app/globals.css';
+import '@/styles/karays-tokens.css';
+import '@/styles/karays-ui.css';
+import '@/styles/karays-motion.css';
 import '@/app/platform/konsol.css';
 
 const title = `${PLATFORM_BRAND.name} · ${PLATFORM_BRAND.consoleName}`;
@@ -24,8 +27,8 @@ export const metadata: Metadata = {
   },
 };
 
-/** Hareket seviyesi (data-motion, ky:platform-motion) ilk boyamadan önce; tema (açık) sabittir, koyu tema yoktur */
-const BOOT = motionBootScript(PLATFORM_LEVEL_KEY);
+/** Hareket seviyesi (data-motion, cihazdan türer) ilk boyamadan önce; tema (açık) sabittir, koyu tema yoktur */
+const BOOT = motionBootScript();
 
 export const viewport: Viewport = rootViewport(PLATFORM_BRAND.headerBackground);
 

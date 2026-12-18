@@ -1,0 +1,119 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { panelThemeCss } from '../../src/platform/branding/panel-theme';
+import { dismissConsent, scrollThrough } from '../support/tasarim';
+
+/**
+ * Tasarım karşılaştırması (APEX + SIGNATURE, 2027): dört yüzeyin ana ekranlarının ekran görüntüsü, 1440 ve 390 px.
+ * Hiçbir şeyi doğrulamaz ve başarısız olmaz: bir sayfa açılmazsa o görüntü atlanır. Görüntüler
+ * test-results/ekranlar/<yüzey>-<ekran>-<genişlik>.png olarak yazılır (yüzey: karay | giris | site | panel | konsol).
+ * CI'da her görüntünün küçük bir JPEG kopyası günlüğe "EKRB64|ad|parça|toplam|veri" satırlarıyla basılır (artefakt
+ * indirilemeyen ortamlarda günlükten birleştirilip çözülür). Yerelde önce/sonra karşılaştırması için aynı ad düzeni
+ * kullanılır. Yaklaşım önceki APEX denemesinin (PR #75/#77/#79) ekran görüntüsü testinden alınmıştır.
+ * Gerekli: E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (ofis sahibi + platform yöneticisi; CI'da create-admin ile)
+ */
+const email = process.env.E2E_ADMIN_EMAIL;
+const password = process.env.E2E_ADMIN_PASSWORD;
+const OUT = path.join(process.cwd(), 'test-results', 'ekranlar');
+const WIDTHS = [1440, 390] as const;
+
+test.describe.configure({ mode: 'serial' });
+test.setTimeout(300_000);
+
+async function shoot(page: Page, name: string, url: string | null, after?: (p: Page) => Promise<void>) {
+  for (const width of WIDTHS) {
+    try {
+      if (!url) throw new Error('adres bulunamadı');
+      await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+      await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+      if (after) await after(page);
+      // Giriş/kaydırma animasyonları bitsin (GSAP ve CSS): sayfa bir kez sonuna kadar kaydırılır
+      await scrollThrough(page);
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(OUT, `${name}-${width}.png`), fullPage: true, animations: 'disabled' });
+      if (process.env.CI) {
+        const height = await page.evaluate(() => Math.min(document.documentElement.scrollHeight, 2400));
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: 0, width, height }, animations: 'disabled' });
+        const b64 = jpg.toString('base64');
+        const parts = Math.ceil(b64.length / 8000);
+        for (let i = 0; i < parts; i++) console.log(`EKRB64|${name}-${width}|${i}|${parts}|${b64.slice(i * 8000, (i + 1) * 8000)}`);
+      }
+    } catch (e) {
+      console.log(`ekran atlandı: ${name} ${width}: ${(e as Error).message.split('\n')[0]}`);
+    }
+  }
+}
+
+async function login(page: Page, where: '/admin/giris' | '/platform/giris') {
+  await page.goto(where);
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).not.toHaveURL(/\/giris/);
+}
+
+test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
+test.beforeEach(async ({ page }) => dismissConsent(page));
+
+test('EKR-1 oturumsuz yüzeyler: karays.com, girişler, ofis sitesi', async ({ page }) => {
+  await shoot(page, 'karay-anasayfa', '/karay');
+  await shoot(page, 'giris-ofis', '/admin/giris');
+  await shoot(page, 'giris-platform', '/platform/giris');
+  await shoot(page, 'site-anasayfa', '/');
+  await shoot(page, 'site-ilanlar', '/ilanlar');
+  // İlan detayı: listedeki ilk ilan (seed'deki sabit bir adrese bağlanmaz)
+  await page.goto('/ilanlar', { waitUntil: 'networkidle' }).catch(() => null);
+  const detail = await page.evaluate(() => {
+    const a = document.querySelector<HTMLAnchorElement>('a[href^="/ilan/"]');
+    return a ? new URL(a.href).pathname : null;
+  });
+  await shoot(page, 'site-ilan-detay', detail);
+  await shoot(page, 'site-iletisim', '/iletisim');
+});
+
+const PANEL = [
+  ['panel-genel-bakis', '/admin'],
+  ['panel-ilanlar', '/admin/ilanlar'],
+  ['panel-musteriler', '/admin/musteriler'],
+  ['panel-talepler', '/admin/talepler'],
+  ['panel-analitik', '/admin/analitik'],
+  ['panel-ayarlar', '/admin/ayarlar'],
+  // APEX panel PR'ı: günlük iş ekranları
+  ['panel-bugun', '/admin/bugun'],
+  ['panel-gorevler', '/admin/gorevler'],
+  ['panel-takvim', '/admin/takvim'],
+  ['panel-satis', '/admin/satis'],
+  ['panel-eslesmeler', '/admin/eslesmeler'],
+] as const;
+
+test('EKR-2 emlakçı paneli', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/admin/giris');
+  for (const [name, url] of PANEL) await shoot(page, name, url);
+});
+
+/**
+ * EKR-2b: panel başka ofis renklerinde. Sunucunun kullandığı aynı panelThemeCss ile üretilen --pn-* değişkenleri sayfaya
+ * eklenir (veritabanına dokunulmaz): yan menü, düğmeler, aktif menü ve grafikler ofis rengiyle birlikte değişmelidir.
+ */
+test('EKR-2b emlakçı paneli iki farklı ofis renginde', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/admin/giris');
+  for (const [tag, primary, accent] of [['yesil', '#0e4d45', '#b5813a'], ['bordo', '#8b2232', '#c9962b']] as const) {
+    const css = panelThemeCss(primary, accent, 'html body [data-org-theme],html body:has([data-org-theme])');
+    const paint = async (p: Page) => {
+      await p.addStyleTag({ content: css });
+      await p.waitForTimeout(200);
+    };
+    await shoot(page, `panel-genel-bakis-${tag}`, '/admin', paint);
+    await shoot(page, `panel-ilanlar-${tag}`, '/admin/ilanlar', paint);
+  }
+});
+
+test('EKR-3 platform konsolu', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/platform/giris');
+  await shoot(page, 'konsol-genel-bakis', '/platform');
+  await shoot(page, 'konsol-organizasyonlar', '/platform/organizasyonlar');
+});
