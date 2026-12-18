@@ -129,9 +129,10 @@ export default async function TodayPage() {
       {summary.length > 0 && (
         <nav aria-label="Bugünün özeti" className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
-          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2', SUMMARY_COLS[Math.min(summary.length, 6)])}>
-            {summary.map((s) => (
-              <li key={s.key}>
+          <Reveal as="ul" each when="mount" pre className={cn('grid grid-cols-2 gap-3', SUMMARY_COLS[Math.min(summary.length, 6)])}>
+            {summary.map((s, i) => (
+              // Telefonda tek kalan son kart iki sütunu kaplar (boş hücre kalmaz)
+              <li key={s.key} className={cn(i === summary.length - 1 && summary.length % 2 === 1 && 'max-sm:col-span-2')}>
                 <a
                   href={s.href ?? `#${s.key}`}
                   className={cn(
