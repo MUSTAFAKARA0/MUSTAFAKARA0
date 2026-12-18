@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { KARAY_SECTIONS } from '@/components/karay/content';
-import { MotionSelect } from '@/components/karay/motion-select';
 import { KARAY_LEGAL } from '@/modules/karay/legal';
 import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
@@ -78,7 +77,6 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
           <p className="ky-ft__fine ky-mono">
             © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleridir, veriler örnektir
           </p>
-          <MotionSelect />
         </div>
       </div>
     </footer>

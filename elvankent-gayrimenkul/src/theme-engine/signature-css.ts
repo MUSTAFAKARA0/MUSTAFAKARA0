@@ -157,6 +157,14 @@ export const SIGNATURE: Record<ThemeId, SignatureFragment> = {
   // ----------------------------------------------------------------- Yalın (Yalın Galeri): galeri sessizliği
   yalin: {
     static:
+      // 2027 "galeri duvarı": bölüm başlıkları çizgisiz ve iri, eylemler düz bağlantı, arama paneli açık zeminde çizgi formu (fotoğraf üstü panel opak kalır),
+      // kart etiketleri sessiz; ilan detayında başlık galerinin altında iri ve tek sütun ritminde.
+      `${t('yalin')} .section-heading{border-top:0;padding-top:0}${t('yalin')} .section-heading h2{font-size:clamp(2rem,4.6vw,3.75rem);line-height:1.02;letter-spacing:-.035em}` +
+      `${t('yalin')} .section-action{border-color:transparent;padding-inline:0;text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1px}${t('yalin')} .section-action:hover{background:transparent;color:var(--foreground);border-color:transparent}` +
+      `${t('yalin')} .hero-search:not([data-tone='photo']){background:transparent;box-shadow:none;padding:0;border-radius:0}${t('yalin')} .hero-search:not([data-tone='photo']) .hs-top{padding-inline:0}${t('yalin')} .hero-search:not([data-tone='photo']) .hs-fields{border-radius:0;background:transparent;box-shadow:none;border-block:1px solid var(--foreground)}${t('yalin')} .hero-search:not([data-tone='photo']) .hs-fields .btn{border-radius:9999px}` +
+      `${t('yalin')} .property-card .pc-type{background:var(--surface);color:var(--foreground);box-shadow:none}${t('yalin')} .property-card .pc-specs li{border:0;padding:0}${t('yalin')} .property-card .pc-specs li+li::before{content:'/';margin-inline-end:.4em;opacity:.45}` +
+      `${t('yalin')} .listing-head h1{font-size:clamp(2.4rem,6vw,4.75rem);letter-spacing:-.035em;line-height:1}${t('yalin')} .listing-head{background:transparent}` +
+      `${t('yalin')} .detail-head{border-bottom:1px solid var(--foreground)}${t('yalin')} .detail-head h1{font-size:clamp(2.2rem,5.4vw,4.25rem);letter-spacing:-.035em;line-height:1.02}${t('yalin')} .detail-head .bg-primary{background:transparent;color:var(--foreground);padding-inline:0}` +
       `${t('yalin')} .property-card .site-media img{filter:saturate(.82) contrast(1.02)}` +
       // Yalnızca metin içi bağlantılar; arka plan rengi ve kart bağlantıları etkilenmez (yalnızca background-image/size)
       `${t('yalin')} main :where(p,li,dd)>a:not(.btn){background-image:linear-gradient(currentColor,currentColor);background-position:0 100%;background-size:0 1px;background-repeat:no-repeat}` +
@@ -170,6 +178,14 @@ export const SIGNATURE: Record<ThemeId, SignatureFragment> = {
   // ----------------------------------------------------------------- Grafit (Kurumsal Portföy): cam ve degrade
   grafit: {
     static:
+      // 2027 "portföy masası": bölüm başlığında kısa marka çizgisi + nötr çizgi, tablo hissi veren künye kutuları,
+      // tabular rakamlar, ilan detayında kutulu künye başlığı ve liste başlığında ızgara dokusu.
+      `${t('grafit')} .section-heading{border-top-width:3px;border-image:linear-gradient(90deg,var(--primary) 0 4.5rem,var(--border) 4.5rem) 1}` +
+      `${t('grafit')} :is(.pc-price,.pc-specs,.listing-head strong,.detail-head .numeric){font-variant-numeric:tabular-nums}${t('grafit')} .property-card .pc-specs li{border-color:transparent;border-radius:4px;background:color-mix(in oklab,var(--primary) 8%,transparent)}${t('grafit')} .property-card .pc-type{border-radius:4px}` +
+      `${t('grafit')} .hero-search{border-radius:.875rem}${t('grafit')} .hero-search .hs-fields{border-radius:.5rem}${t('grafit')} .hero-search .hs-fields .btn{border-radius:.5rem}` +
+      `${t('grafit')} .listing-head{background-image:linear-gradient(color-mix(in oklab,var(--foreground) 4%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in oklab,var(--foreground) 4%,transparent) 1px,transparent 1px);background-size:32px 32px}` +
+      `${t('grafit')} .detail-head{border:1px solid var(--border);border-radius:1.25rem;background:var(--surface);padding:1.5rem}@media (min-width:1024px){${t('grafit')} .detail-head{padding:2rem 2.25rem}}${t('grafit')} .detail-head .bg-primary{border-radius:4px}` +
+      `${t('grafit')} .region-list{border:1px solid var(--border);border-radius:1rem;background:var(--surface);padding-inline:1.25rem}` +
       `${t('grafit')} section[aria-labelledby='rakamlar']>div{position:relative;isolation:isolate}${t('grafit')} section[aria-labelledby='rakamlar']>div::before{content:'';position:absolute;inset:-1px -1rem;z-index:-1;border-radius:1.5rem;background:radial-gradient(40rem 14rem at 15% 0%,color-mix(in oklab,var(--accent) 14%,transparent),transparent 70%),radial-gradient(36rem 16rem at 90% 100%,color-mix(in oklab,var(--primary) 12%,transparent),transparent 70%)}` +
       `${t('grafit')} section[aria-labelledby='rakamlar'] dd.numeric{background:linear-gradient(120deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}` +
       `@media (forced-colors:active){${t('grafit')} section[aria-labelledby='rakamlar'] dd.numeric{color:CanvasText;background:none}}` +

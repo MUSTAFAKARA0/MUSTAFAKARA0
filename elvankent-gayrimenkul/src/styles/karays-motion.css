@@ -1,0 +1,14 @@
+/*
+ * KARAYS ortak hareket ön-durumları (APEX + SIGNATURE, 2027). Yalnız KARAYS yüzeylerinin kök layout'ları içe aktarır
+ * (ofis paneli, platform konsolu, karays.com); ofis ziyaretçi siteleri etkilenmez.
+ *
+ * İlk ekrandaki <Reveal pre> öğeleri hidratasyondan ÖNCE başlangıç konumuna alınır; GSAP oradan 0'a getirir ve
+ * data-ks-done yazar. Yalnız konum kayması: metin hiçbir anda saydam değildir. JavaScript çalışmazsa içerik birkaç piksel
+ * aşağıda ama tam görünür kalır. "Hareketi azalt"ta ve data-motion="off" iken hiçbir ön-durum uygulanmaz.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion]:not([data-motion='off']) [data-ks-pre='']:not([data-ks-done]),
+  html[data-motion]:not([data-motion='off']) [data-ks-pre='each']:not([data-ks-done]) > * {
+    transform: translateY(var(--ks-pre-y, 14px));
+  }
+}

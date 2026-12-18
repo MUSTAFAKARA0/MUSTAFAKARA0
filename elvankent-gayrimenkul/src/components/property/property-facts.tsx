@@ -29,16 +29,15 @@ export function KeyFacts({ p }: { p: PropertyDetail }) {
   ].filter((f): f is { icon: typeof Maximize; label: string; value: string } => Boolean(f?.value));
   if (!facts.length) return null;
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    // 2027: tek parça künye şeridi (hücreler arası ince çizgi), etiket cümle düzeninde, simge ofis renginde
+    <dl className="key-facts grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border sm:grid-cols-3">
       {facts.slice(0, 6).map(({ icon: Icon, label, value }) => (
-        <div key={label} className="su-tile min-w-0 px-3.5 py-3.5">
-          <dt className="flex items-center gap-2 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-            <span className="su-tile-icon shrink-0" aria-hidden>
-              <Icon className="size-4" />
-            </span>
+        <div key={label} className="min-w-0 bg-surface px-4 py-4">
+          <dt className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+            <Icon className="size-4 shrink-0 text-primary-ink" aria-hidden />
             {label}
           </dt>
-          <dd className="numeric mt-2 truncate text-[16px] font-bold text-foreground">{value}</dd>
+          <dd className="numeric mt-1.5 truncate text-[18px] font-semibold text-foreground">{value}</dd>
         </div>
       ))}
     </dl>

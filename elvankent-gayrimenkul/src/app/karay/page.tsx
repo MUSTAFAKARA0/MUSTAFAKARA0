@@ -34,7 +34,7 @@ import panelShot from './_images/panel-dashboard.webp';
  * Rakamlar dizi uzunluklarından türer. Ekran görüntüleri platformun kendisinden (örnek bir ofisle) alınmıştır; tema önizlemeleri
  * gerçek tema motoruyla çizilir. Görseller statik import edilir: /karay/ yolu proxy'de alan adına göre korunur, görsel
  * iyileştiricinin Host başlığı taşımayan iç isteği orada 404 alır (P3-F1); statik görsel /_next/static/media altından okunur.
- * Hareket seviyesi 0-3 (data-motion); "hareketi azalt" ya da JavaScript yoksa sayfa durağan ve eksiksizdir.
+ * Hareket düzeyi (data-motion) cihazdan türer; "hareketi azalt" ya da JavaScript yoksa sayfa durağan ve eksiksizdir.
  */
 
 /** Hero penceresindeki 5 gerçek tema ailesi (GALLERY_FAMILIES kimlikleriyle) */
