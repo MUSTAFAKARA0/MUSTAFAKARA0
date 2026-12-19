@@ -31,7 +31,7 @@ import type { AdminIconKey, AdminNavItem, AdminNavSection } from '@/components/a
  * - Telefonda (< 1024 px) aynı ray + sütun soldan açılan sayfada; üst çubuk ofis işareti + adı, arama ikinci satırda.
  * - Hareket: kabukta yalnız CSS basma/hover geçişleri (panel.css; "hareketi azalt"ta kapalı). Sayfa içeriğinde açılışta bir kez
  *   GSAP girişi vardır (Reveal / CountUp, when="mount", ton ui; @/lib/motion/gsap) — kaydırmaya bağlı efekt yoktur.
- *   Not: @/lib/motion/gsap ScrollTrigger'ı statik içe aktarır; panel kullanmasa da paket boyutuna girer (rapordaki öneri).
+ *   ScrollTrigger yalnız kaydırmalı kurulumda (useMotion { scroll: true }) ayrı parçadan yüklenir; panel onu hiç indirmez.
  */
 const ICONS: Record<AdminIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,

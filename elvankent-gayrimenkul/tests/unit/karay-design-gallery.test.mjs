@@ -28,13 +28,14 @@ test('KG-02 her ailenin görüntüsü statik olarak içe aktarılır ve depoda k
   }
 });
 
-test('KG-03 kopya sıra ekran okuyuculardan gizli; asıl görsellerin alternatif metni vardır', () => {
-  assert.match(src, /aria-hidden=\{copy \|\| undefined\}/);
-  assert.match(src, /alt=\{copy \? '' : `\$\{f\.name\} tasarım ailesiyle/);
+test('KG-03 ızgara: kayan şerit ve kopya sıra yok; her görselin alternatif metni var; telefonda kaydırma kapsayıcının içinde', () => {
+  // 17.12.2026 (APEX + SIGNATURE): sonsuz kayan şerit yerine durağan ızgara (telefonda yatay kaydırılan tek sıra)
+  assert.doesNotMatch(src, /ky-copy|ky-track|MarqueePause|GalleryControls/);
+  assert.match(src, /alt=\{`\$\{f\.name\} tasarım ailesiyle/);
+  // D-5 (PR #85): sekme durağı yalnız gerçekten kaydırılabilirken (ScrollFocus); masaüstünde işlevsiz durak yok
+  assert.match(src, /role="region" aria-label="Tasarım aileleri: örnek ana sayfalar">\s*<ScrollFocus \/>/);
+  assert.doesNotMatch(src, /tabIndex=\{0\}/);
   const css = readFileSync(new URL('../../src/app/karay/karay.css', import.meta.url), 'utf8');
-  // Kopya sıra yalnızca hareket açıkken görünür; hareket yoksa şerit yatay kaydırılan galeridir
-  assert.match(css, /\.ky-track > li\.ky-copy \{\s*display: none;/);
-  const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
-  assert.match(motion, /\.ky-track > li\.ky-copy \{ display: block; \}/);
-  assert.match(motion, /animation-play-state: paused/);
+  assert.match(css, /\.ky-fam \{[^}]*overflow-x: auto;/);
+  assert.doesNotMatch(css, /\binfinite\b/);
 });

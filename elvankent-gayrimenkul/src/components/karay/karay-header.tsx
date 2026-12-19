@@ -11,8 +11,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not(
 const DESKTOP_MIN = 1180;
 
 /**
- * KARAYS sayfasının başlığı: cam efektli yapışkan çubuk (cam yalnızca burada), logo, ürün menüsü, hareket seviyesi seçici,
- * "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
+ * KARAYS sayfasının başlığı (APEX + SIGNATURE): beyaz yapışkan çubuk, logo, ürün menüsü, "Müşteri girişi" ve "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
  * Kiracı sitesinin başlığından tamamen ayrıdır.
  */
 export function KarayHeader() {
@@ -125,7 +124,6 @@ export function KarayHeader() {
             {links.map((l, i) => (
               <li key={l.href}>
                 <a href={l.href} style={{ '--i': i } as React.CSSProperties} onClick={() => close(false)}>
-                  <small>{String(i + 1).padStart(2, '0')}</small>
                   {l.label}
                 </a>
               </li>
