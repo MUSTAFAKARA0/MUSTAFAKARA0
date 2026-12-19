@@ -7,6 +7,8 @@
  * Bilinçli değişiklikler: Faz 1 düzeltmesi — Rezidans imzasındaki 48 sn'lik sig-ken-burns tek geçişli 5 sn yapıldı
  * (WCAG 2.2.2) ve Atlas imzasındaki sig-pulse 2,6 sn × 2 → 2,4 sn × 2 yapıldı (toplam <= 5 sn); yalnızca
  * sinematik-vitrin (rezidans) ve map-first (atlas) CSS kayıtları değişti.
+ * PR #87 O-1: Yalın temasında "Mülk sahipleri" bandının etiketi bandın ön plan rengini alır (.owner-cta .eyebrow);
+ * yalnızca yalin-galeri CSS kayıtları değişti (derlenmiş çıktı ve öznitelikler aynı).
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

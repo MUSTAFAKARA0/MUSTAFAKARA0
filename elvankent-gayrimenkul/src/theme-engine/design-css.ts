@@ -50,7 +50,9 @@ const THEME: Record<ThemeId, Fragment> = {
     plain: `[data-site-theme='kent'] :is(h1,h2,h3).font-display{letter-spacing:-.03em}[data-site-theme='kent'] .eyebrow{display:inline-flex;padding:.3em .6em;background:var(--accent);color:var(--accent-fg);letter-spacing:.08em}[data-site-theme='kent'] .eyebrow-line::before{display:none}`,
   },
   yalin: {
-    plain: `[data-site-theme='yalin'] :is(h1,h2).font-display{letter-spacing:-.035em}[data-site-theme='yalin'] .eyebrow{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--muted-foreground)}[data-site-theme='yalin'] .eyebrow-line::before{display:none}[data-site-theme='yalin'] .card-lift{border-color:transparent}`,
+    // Sessiz (soluk) etiket yalnız açık zeminler için; ana renk zeminli "Mülk sahipleri" bandında etiket bandın ön plan
+    // rengini korur (PR #87 O-1; tests/unit/owner-cta-contrast.test.mjs)
+    plain: `[data-site-theme='yalin'] :is(h1,h2).font-display{letter-spacing:-.035em}[data-site-theme='yalin'] .eyebrow{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--muted-foreground)}[data-site-theme='yalin'] .owner-cta .eyebrow{color:var(--primary-fg)}[data-site-theme='yalin'] .eyebrow-line::before{display:none}[data-site-theme='yalin'] .card-lift{border-color:transparent}`,
   },
   rezidans: {
     plain: `[data-site-theme='rezidans'] :is(h1,h2).font-display{letter-spacing:-.015em}[data-site-theme='rezidans'] .card-lift{box-shadow:0 2px 4px rgb(20 26 24 / .05),0 18px 40px -18px rgb(20 26 24 / .35)}[data-site-theme='rezidans'] .eyebrow-line::before{width:2.25rem;background:var(--accent)}`,

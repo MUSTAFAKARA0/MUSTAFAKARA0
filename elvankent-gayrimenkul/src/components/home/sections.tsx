@@ -6,7 +6,7 @@ import { SectionHeading } from '@/components/home/section-heading';
 import { FeaturedPropertyCard } from '@/components/property/featured-property-card';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { categoryGrid, tileClass } from '@/components/home/category-layout';
-import { Reveal } from '@/components/motion/reveal';
+import { MotionStagger } from '@/components/home/motion-stagger';
 import { Button } from '@/components/ui/button';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { cn } from '@/lib/utils';
@@ -29,14 +29,15 @@ export interface SectionOverride {
 /**
  * Kaydırmada ölçülü belirme (2027): yalnız sitenin hareket dili açıksa ve "hareketi azalt" yokken, öğeler sırayla
  * yerine oturur (GSAP, @/lib/motion/gsap üzerinden; yalnız transform — metin hiçbir anda saydam değildir).
- * Hareket kapalıysa düz liste çizilir; JavaScript olmadan içerik son halindedir.
+ * Hareket kapalıysa düz liste çizilir; JavaScript olmadan içerik son halindedir. GSAP parçası yalnız hareket açıkken
+ * istenir (MotionStagger: ortak Reveal'i ayrı parçadan yükler; hareket kapalı sitede hiç indirilmez).
  */
 function Stagger({ on, as, className, children }: { on: boolean; as: 'ul' | 'ol'; className?: string; children: React.ReactNode }) {
   if (on) {
     return (
-      <Reveal as={as} each tone="marketing" className={className}>
+      <MotionStagger as={as} className={className}>
         {children}
-      </Reveal>
+      </MotionStagger>
     );
   }
   const Tag = as;

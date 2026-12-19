@@ -32,6 +32,9 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
             className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
           />
         )}
+        {/* Görsel de ilana götürür: panel konumlu olduğundan başlık bağlantısının ::after yüzeyi yalnız paneli kaplar.
+            Tek sekme durağı ve erişilebilir ad başlık bağlantısındadır; bu yüzey klavyeden ve ekran okuyucudan gizlidir. */}
+        <Link href={`/ilan/${p.slug}`} tabIndex={-1} aria-hidden="true" className="featured-media-link absolute inset-0" />
         <PropertyBadges property={p} className="absolute top-4 left-4 flex flex-wrap gap-1.5" />
         <FavoriteButton propertyId={p.id} title={p.title} className="absolute top-4 right-4" />
         {p.imageCount > 1 && (

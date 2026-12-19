@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { dismissConsent, expectMotionSettled, expectNoOverflow, gsapInlineCount, motionAttr, motionState, scrollThrough } from '../support/tasarim';
+import { dismissConsent, expectMotionSettled, expectNoOverflow, gsapInlineCount, motionAttr, motionState, scrollThrough, watchGsapChunks } from '../support/tasarim';
 
 /**
  * Ortak hareket sözleşmesi, gerçek tarayıcıda (APEX + SIGNATURE, 2027). Yüzeyler yenilendikçe aynı ölçütler geçerlidir:
@@ -9,6 +9,8 @@ import { dismissConsent, expectMotionSettled, expectNoOverflow, gsapInlineCount,
  *  HRK-3  ortak ilkel bileşenler (data-ks-motion) kullanılan sayfalarda yerine oturur: birim dönüşüm, satır içi stil
  *         temizlenmiş, ön-durumda kalan yok, sayaçlar sunucudaki değerde
  *  HRK-4  herkese açık ana ekranlarda 390 ve 1440 px'te yatay taşma yok
+ *  HRK-5  hareket dili kapalı ("none") ofis sitesinde GSAP çekirdeği, @gsap/react ve ScrollTrigger hiç istenmez
+ *         (ilk yükleme, kaydırma ve sayfa geçişi dahil; PR #87 O-2). Hareket açık sitenin karşılığı: site-factory SF-08
  * Oturum gerektiren yüzeyler (panel, konsol) E2E_ADMIN_* tanımlıysa eklenir.
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -131,4 +133,26 @@ test('HRK-4: herkese açık ana ekranlarda 390 ve 1440 px: yatay taşma yok', as
     }
     await ctx.close();
   }
+});
+
+test('HRK-5: hareket dili kapalı ofis sitesinde GSAP parçaları hiç istenmez', async ({ browser }) => {
+  const { ctx, page } = await context(browser);
+  const gsap = watchGsapChunks(page);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  // Ön koşul: bu ofis sitesinin hareket dili kapalı (tema hareket özniteliği yok) ve ana sayfada bölüm listeleri var
+  await expect(page.locator('[data-site-theme]').first()).toBeVisible();
+  await expect(page.locator('[data-site-motion]')).toHaveCount(0);
+  await expect(page.locator('[data-ks-motion]')).toHaveCount(0);
+  await scrollThrough(page);
+  await page.waitForTimeout(500);
+  // İstemci geçişi (ilan listesi) ve geri dönüş de GSAP istemez
+  await page.locator('a[href="/ilanlar"]:visible').first().click();
+  await page.waitForURL(/\/ilanlar/);
+  await page.waitForLoadState('networkidle');
+  await page.goBack({ waitUntil: 'networkidle' });
+  await scrollThrough(page);
+  const r = await gsap.result();
+  expect(r.scripts, 'JavaScript parçaları gözlendi').toBeGreaterThan(0);
+  expect({ core: r.core, react: r.react, scrollTrigger: r.scrollTrigger }).toEqual({ core: [], react: [], scrollTrigger: [] });
+  await ctx.close();
 });
