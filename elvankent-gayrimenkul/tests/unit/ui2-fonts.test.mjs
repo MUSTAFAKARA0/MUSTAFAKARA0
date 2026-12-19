@@ -221,7 +221,8 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     }
     // PR-3 (UI-08): ofis paneli de aynı yerel dosyaları panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u)
     // system-fonts.ts (tasarım sistemi): Geist Mono'yu aynı yerel modülden alır
-    assert.deepEqual(importers.sort(), ['src/app/karay/layout.tsx', 'src/platform/branding/karay-fonts.ts', 'src/platform/branding/panel-fonts.ts', 'src/platform/branding/system-fonts.ts']);
+    // 17.12.2026: karays.com Manrope + Inter'e geçti (system-fonts.ts); karay-fonts.ts (Plus Jakarta Sans + DM Sans) kaldırıldı
+    assert.deepEqual(importers.sort(), ['src/platform/branding/panel-fonts.ts', 'src/platform/branding/system-fonts.ts']);
     const panelUsers = walk(path.join(ROOT, 'src'))
       .filter((f) => /branding\/panel-fonts/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(ROOT, f));

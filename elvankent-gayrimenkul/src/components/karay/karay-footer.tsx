@@ -75,7 +75,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
         </nav>
         <div className="ky-ft__bar">
           <p className="ky-ft__fine ky-mono">
-            © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleridir, veriler örnektir
+            © {new Date().getFullYear()} {profile.companyName} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleri ya da arayüz çizimleridir; veriler örnektir
           </p>
         </div>
       </div>
