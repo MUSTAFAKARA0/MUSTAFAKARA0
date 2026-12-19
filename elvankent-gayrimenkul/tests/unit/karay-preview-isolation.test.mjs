@@ -1,6 +1,6 @@
 /**
  * KARAY sayfası: (1) canlı tema önizlemesi (gerçek tema motoru, data-live-preview) karay temel sıfırlamalarından etkilenmez — katmansız karay CSS'i
- * katmanlı Tailwind sınıflarını (text-white, mt-2 ...) ezerdi: önizlemede okunmaz metin (koyu üstüne koyu) çıkardı; (2) bölüm numaraları 01-12 ardışık;
+ * katmanlı Tailwind sınıflarını (text-white, mt-2 ...) ezerdi: önizlemede okunmaz metin (koyu üstüne koyu) çıkardı; (2) bölüm başlık kimlikleri tekil;
  * (3) KARO hareketi yalnızca KARAY sayfasında seviye kapılı (opt-in), diğer yüzeyler varsayılanı korur.
  */
 import { describe, test } from 'node:test';
@@ -27,11 +27,17 @@ describe('tema önizlemesi izolasyonu', () => {
   });
 });
 
-describe('bölüm numaraları', () => {
-  test('page.tsx ve security.tsx eyebrow numaraları 01..12 ardışık, tekrarsız', () => {
-    const src = read('src/app/karay/page.tsx') + read('src/components/karay/security.tsx') + read('src/components/karay/ledger.tsx');
-    const nums = [...src.matchAll(/\b(\d\d) <b>\//g)].map((m) => Number(m[1])).sort((a, b) => a - b);
-    assert.deepEqual(nums, Array.from({ length: 12 }, (_, i) => i + 1));
+describe('bölüm başlıkları', () => {
+  // 17.12.2026 (APEX + SIGNATURE): "01 / …" numaralı etiketler kalktı (numara yalnız gerçek sıralı içerikte: talep yolu, kurulum).
+  // Her bölümün kimliği ve başlığı tekildir; başlık sırası h1 → h2 → h3.
+  test('page.tsx: tek h1; bölüm başlık kimlikleri (karay-*) tekrarsız; aria-labelledby karşılıkları var', () => {
+    const src = read('src/app/karay/page.tsx');
+    assert.equal((src.match(/<h1\b/g) ?? []).length, 1);
+    const ids = [...src.matchAll(/id="(karay-[a-z]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, ids.join(','));
+    for (const m of src.matchAll(/aria-labelledby="(karay-[a-z]+)"/g)) assert.ok(ids.includes(m[1]), m[1]);
+    assert.ok(ids.length >= 10, `${ids.length} bölüm`);
+    assert.doesNotMatch(src, /\b\d\d <b>\//);
   });
 });
 

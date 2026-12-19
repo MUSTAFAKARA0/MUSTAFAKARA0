@@ -1,7 +1,8 @@
 /**
- * KARAYS sayfası (D "Gün Işığı") renk kontrastı: eski koyu-bölüm kontrast testinin (karays-contrast) açık tasarım karşılığı, AYNI
- * katılıkta (WCAG AA küçük metin, >= 4,5:1; 11-13 px mono etiketler dahil). Jetonlar karay.css'ten okunur ve çözülür; her metin/zemin
- * çifti açıkça listelenir. Ayrıca sayfada koyu bölüm, ham hex ve saydam beyaz metin kalmadığı doğrulanır.
+ * karays.com (APEX + SIGNATURE, 2027) renk kontrastı: WCAG AA küçük metin (>= 4,5:1, 12-13 px notlar dahil). Jetonlar karay.css'ten
+ * okunur ve çözülür; her metin/zemin çifti açıkça listelenir (lacivert bantlar ve mavi hero dahil). Sayfa koyu temaya geçmez; ham hex
+ * ve saydam beyaz metin yoktur. 17.12.2026: D "Gün Işığı" çiftleri APEX jetonlarıyla değiştirildi; oyun alanı ve kadastro haritası
+ * (tarama payı) kalktığı için o denetimler kaldırıldı.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,45 +38,45 @@ const ratio = (a, b) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-/** CSS'teki taramanın tehlike rengi payı (.ky-lotb[aria-pressed] repeating-linear-gradient) */
-const HATCH = Number(css.match(/var\(--ky-danger\) (\d+)%, transparent\) 7px 8px/)?.[1]) / 100;
+/** Hero kartının ışık lekesi: marka-2 rengi, mavi zemin üstünde bu payla karışır (karay.css .ky-hero__card::before) */
+const GLOW = Number(css.match(/color-mix\(in srgb, var\(--ky-brand-2\) (\d+)%, transparent\), transparent 70%\)/)?.[1]) / 100;
 const mix = (a, b, wa) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * wa + parseInt(b.slice(i, i + 2), 16) * (1 - wa)).toString(16).padStart(2, '0')).join('');
 
-describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
+describe('karays.com (APEX + SIGNATURE): metin/zemin çiftleri >= 4,5:1', () => {
   // [metin jetonu, zemin jetonu, nerede kullanılır]
   const PAIRS = [
     ['ink', 'bg', 'gövde, başlıklar'],
-    ['ink', 'bg-2', 'gökyüzü bölümü'],
-    ['ink', 'bg-3', 'dolgu yüzey'],
-    ['ink', 'surf', 'kart'],
-    ['ink-2', 'bg', 'ikincil metin, lead'],
-    ['ink-2', 'bg-2', 'ikincil metin (gökyüzü bölümü)'],
-    ['ink-2', 'bg-3', 'ikincil metin (dolgu)'],
-    ['ink-2', 'surf', 'kart metni'],
-    ['ink-3', 'bg', '11-13 px mono etiketler, notlar'],
-    ['ink-3', 'bg-2', 'mono etiketler (gökyüzü bölümü)'],
-    ['ink-3', 'bg-3', 'rozet / dolgu üstünde etiket'],
-    ['ink-3', 'surf', 'kart üstünde etiket'],
-    ['brand', 'bg', 'bağlantı, vurgulu başlık sözcüğü'],
-    ['brand', 'bg-2', 'vurgulu sözcük (gökyüzü)'],
-    ['brand', 'brand-soft', 'seçili/hover bağlantı zemini'],
-    ['brand-ink', 'bg', 'etiket (eyebrow)'],
-    ['brand-ink', 'bg-2', 'etiket (gökyüzü)'],
-    ['brand-ink', 'brand-soft', 'rozet'],
-    ['brand-ink', 'surf', 'kart etiketi'],
-    ['on-brand', 'brand', 'birincil düğme, seçili düğme, yayın parseli'],
+    ['ink', 'bg-2', 'açık gri bölüm'],
+    ['ink', 'bg-3', 'hero sahnesi'],
+    ['ink-2', 'bg', 'ikincil metin, açıklama'],
+    ['ink-2', 'bg-2', 'ikincil metin (açık gri bölüm)'],
+    ['ink-2', 'bg-3', 'ikincil metin (hero sahnesi)'],
+    ['ink-2', 'sunk', 'rol hapı, sakin yol etiketi'],
+    ['ink-3', 'bg', 'not, küçük açıklama'],
+    ['ink-3', 'bg-2', 'not (açık gri bölüm)'],
+    ['ink-3', 'bg-3', 'hero notu'],
+    ['ink-3', 'sunk', 'devre dışı düğme'],
+    ['brand', 'bg', 'bağlantı, üst etiket'],
+    ['brand', 'bg-2', 'üst etiket (açık gri bölüm)'],
+    ['brand', 'brand-soft', 'simge kutusu'],
+    ['brand-ink', 'bg-2', 'paket rozeti, rol hapı'],
+    ['brand-ink', 'brand-soft', 'yol etiketi, tema özelliği'],
+    ['on-brand', 'brand', 'birincil düğme, seçili tema, mavi hero'],
     ['on-brand', 'brand-hover', 'düğme hover'],
+    ['on-brand', 'brand-deep', 'mavi hero geçişinin koyu ucu'],
+    ['on-brand-2', 'brand', 'hero etiketi ve açıklaması'],
+    ['on-brand', 'navy', 'lacivert bant başlığı, kurulum numarası'],
+    ['on-navy', 'navy', 'lacivert bant metni'],
+    ['on-navy-2', 'navy', 'lacivert bant açıklaması'],
+    ['on-navy-2', 'navy-2', 'ekran görüntüsü notu'],
+    ['on-navy-3', 'navy', 'iletişim etiketi'],
+    ['brand-2', 'navy', 'lacivert bant üst etiketi'],
     ['live', 'live-soft', 'Canlı rozeti'],
-    ['live', 'bg', 'Canlı çerçeve metni'],
-    ['sun-ink', 'sun-soft', 'Taslak rozeti, not kutusu'],
-    ['danger', 'danger-soft', 'hata mesajı / erişim yok'],
+    ['warn', 'warn-soft', 'Taslak rozeti, yasal taslak notu'],
+    ['info', 'info-soft', 'Önizleme rozeti'],
+    ['danger', 'danger-soft', 'hata mesajı'],
     ['danger', 'bg', 'hata'],
-    ['danger', 'surf', 'hata (kart)'],
     ['ink', 'danger-soft', 'hatalı alan metni'],
-    ['on-brand', 'brand-3', 'Vitrin: marka geçişinin çivit ucu (rakam bandı, yayın kartı, seçili tema/düğme)'],
-    ['ink', 'glow-1', 'Vitrin: kolaj zemini'],
-    ['ink-2', 'glow-1', 'Vitrin: kolaj notu'],
-    ['brand-ink', 'tint-violet', 'Vitrin: renkli simge kutusu'],
   ];
   for (const [fg, bg, what] of PAIRS) {
     test(`${fg} / ${bg} (${what})`, () => {
@@ -83,15 +84,19 @@ describe('KARAYS açık tasarım: metin/zemin çiftleri >= 4,5:1', () => {
       assert.ok(r >= 4.5, `${fg} ${hex(`--ky-${fg}`)} / ${bg} ${hex(`--ky-${bg}`)} = ${r.toFixed(2)}`);
     });
   }
-  test('tarama payı CSS dosyasından okunur ve küçüktür', () => assert.ok(HATCH > 0 && HATCH <= 0.15, `${HATCH}`));
-  test('kesikli kadastro parseli "Erişim yok": tehlike metni taramalı (hatch) zeminde de >= 4,5:1 (en kötü karışım)', () => {
-    const worst = mix(hex('--ky-danger'), hex('--ky-danger-soft'), HATCH);
-    assert.ok(ratio(hex('--ky-danger'), worst) >= 4.5, `${ratio(hex('--ky-danger'), worst).toFixed(2)}`);
+  test('hero ışık lekesi CSS dosyasından okunur ve küçüktür', () => assert.ok(GLOW > 0 && GLOW <= 0.12, `${GLOW}`));
+  test('hero metni ışık lekesinin en açık noktasında da >= 4,5:1', () => {
+    const worst = mix(hex('--ky-brand-2'), hex('--ky-brand'), GLOW);
+    for (const fg of ['--ky-on-brand', '--ky-on-brand-2']) assert.ok(ratio(hex(fg), worst) >= 4.5, `${fg}: ${ratio(hex(fg), worst).toFixed(2)}`);
   });
   test('odak halkası ve çizgiler: odak rengi beyazda >= 3:1 (WCAG 1.4.11)', () => {
     assert.ok(ratio(hex('--ky-focus'), hex('--ky-bg')) >= 3);
     assert.ok(ratio(hex('--ky-focus'), hex('--ky-bg-2')) >= 3);
-    assert.ok(ratio(hex('--ky-brand'), hex('--ky-bg')) >= 4.5, 'mavi beyazda metin olarak kullanılabilir');
+    // mavi ve lacivert zeminde odak halkası beyaz (karay.css): beyaz / mavi ve beyaz / lacivert >= 3
+    assert.ok(ratio(hex('--ky-on-brand'), hex('--ky-brand')) >= 3);
+    assert.ok(ratio(hex('--ky-on-brand'), hex('--ky-navy')) >= 3);
+    assert.match(css, /\.ky-hero__card :focus-visible \{ outline-color: var\(--ky-on-brand\); \}/);
+    assert.match(css, /\.ky-sec--navy :focus-visible \{ outline-color: var\(--ky-on-brand\); \}/);
   });
 });
 
@@ -119,17 +124,4 @@ describe('KARAYS açık tasarım: koyu bölüm, ham hex ve saydam beyaz metin yo
   test('karay.css karanlık tema / data-theme içermez (karay hiç koyu olmaz)', () => {
     assert.doesNotMatch(css, /data-theme|prefers-color-scheme:\s*dark|color-scheme:\s*dark/);
   });
-});
-
-describe('Oyun alanı paletleri (örnek mini site): okunur çiftler >= 4,5:1', () => {
-  const src = read('src/components/karay/playground-data.ts');
-  const pals = [...src.matchAll(/\{ id: '(\w+)', name: '[^']+', bg: '(#\w+)', surf: '(#\w+)', ink: '(#\w+)', ink2: '(#\w+)', pri: '(#\w+)', on: '(#\w+)', acc: '(#\w+)', line: '(#\w+)' \}/g)].map((m) => ({ id: m[1], bg: m[2], surf: m[3], ink: m[4], ink2: m[5], pri: m[6], on: m[7], acc: m[8] }));
-  test('6 palet bulundu', () => assert.equal(pals.length, 6));
-  for (const p of pals) {
-    test(p.id, () => {
-      for (const [fg, bg, what] of [[p.ink, p.bg, 'ink/bg'], [p.ink, p.surf, 'ink/surf'], [p.ink2, p.bg, 'ink2/bg'], [p.ink2, p.surf, 'ink2/surf'], [p.on, p.pri, 'on/pri'], [p.pri, p.surf, 'pri/surf (fiyat)'], [p.pri, p.bg, 'pri/bg (etiket)'], [p.ink, p.acc, 'ink/acc (Ara düğmesi)']]) {
-        assert.ok(ratio(fg, bg) >= 4.5, `${p.id} ${what}: ${fg} / ${bg} = ${ratio(fg, bg).toFixed(2)}`);
-      }
-    });
-  }
 });
