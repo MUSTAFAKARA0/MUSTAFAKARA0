@@ -4,7 +4,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +14,14 @@ import {
   bildirimleriOku,
   eksikBildirimler,
   gsapBildirimleriniIsle,
+  gsapIceAktarimDenetimi,
+  gsapModulunuCoz,
+  gsapTelifKancasi,
+  iceAktarimlariBul,
   kaynakBildirimi,
+  modulBilesenleri,
   parcadakiBilesenler,
+  surumDizesiSayisi,
 } from '../../scripts/gsap-telif-bildirimi.ts';
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
@@ -168,18 +174,22 @@ describe('GSAP telif bildirimi › derleme çıktısı işleme (geçici klasör)
 
   test('GT-12 çıktı klasörü yoksa GSAP parçası bulunmaz (boş rapor); çağıran bunu hata sayar', () => {
     const rapor = gsapBildirimleriniIsle({ projectDir: KOK, distDir: path.join(tmpdir(), 'gsap-telif-yok-boyle-klasor'), yaz: false });
-    assert.deepEqual(rapor, { taranan: 0, parcalar: [] });
+    assert.deepEqual(rapor, { taranan: 0, parcalar: [], aciklanamayan: [] });
   });
 });
 
 describe('GSAP telif bildirimi › bağlantılar', () => {
-  test('GT-13 next.config.ts derleme sonrası kancasında bildirimleri ekler ve hata derlemeyi düşürmez', () => {
+  test('GT-13 next.config.ts derleme sonrası kancası gsapTelifKancasi\'nı çağırır; hata YUTULMAZ (derleme düşer)', () => {
     const config = oku('next.config.ts');
-    const kanca = config.slice(config.indexOf('runAfterProductionCompile'));
-    assert.match(config, /import \{ gsapBildirimleriniIsle \} from '\.\/scripts\/gsap-telif-bildirimi'/);
-    assert.match(kanca, /gsapBildirimleriniIsle\(\{ projectDir, distDir, yaz: true \}\)/);
-    assert.match(kanca.slice(0, kanca.indexOf('gsapBildirimleriniIsle(')), /try \{/, 'kanca try/catch içinde çalışmalı');
-    assert.match(kanca, /\} catch \(/);
+    const kanca = config.slice(config.indexOf('runAfterProductionCompile:'), config.indexOf('experimental:'));
+    assert.match(config, /import \{ gsapTelifKancasi \} from '\.\/scripts\/gsap-telif-bildirimi'/);
+    assert.match(kanca, /gsapTelifKancasi\(\{ projectDir, distDir \}\)/);
+    assert.doesNotMatch(kanca, /\btry\s*\{|\bcatch\b|console\.warn|\.catch\(/, 'kanca hatayı yakalayıp uyarıya çevirmemeli');
+    // Yapılandırmanın yüklenmesi (next dev / next start) typescript paketine bağlanmaz: betik onu yalnız tarama anında yükler
+    assert.doesNotMatch(oku('scripts/gsap-telif-bildirimi.ts'), /^import (?!type )[^\n]*from 'typescript'/m);
+    // Next 16 kancadan gelen hatayı yeniden fırlatır (yutsaydı derleme düşmezdi): kurulu sürümde dayanak
+    const next = oku('node_modules/next/dist/build/after-production-compile.js');
+    assert.match(next, /await run\(metadata\);[\s\S]*\} catch \(err\) \{[\s\S]*throw err;/, 'Next kanca hatasını yeniden fırlatmıyor: derlemenin düşmesi için başka yol gerekir');
   });
 
   test('GT-14 derleme çıktısı denetimi CI\'da "Production build" adımının hemen ardından koşar', () => {
@@ -194,5 +204,211 @@ describe('GSAP telif bildirimi › bağlantılar', () => {
     assert.equal(pkg.dependencies['@gsap/react'], '^2.1.2');
     assert.equal(pkg.scripts.build, 'next build');
     assert.equal(pkg.scripts.postbuild, undefined);
+  });
+});
+
+describe('GSAP telif bildirimi › bileşen listesinin eksiksizliği (kaynak düzeyi)', () => {
+  test('GT-16 içe aktarım taraması: statik/yan etki/yeniden dışa/dinamik/require sayılır; tür içe aktarımı, yorum ve dize sayılmaz', () => {
+    const metin = [
+      "import { gsap } from 'gsap';", // 1
+      "import type { ScrollTrigger } from 'gsap/ScrollTrigger';", // 2 tür
+      "import { type Flip } from 'gsap/Flip';", // 3 tür (yalnız type belirleyici)
+      "import 'gsap/CustomEase';", // 4 yan etki
+      "export { Draggable } from 'gsap/Draggable';", // 5
+      "export type { SplitText } from 'gsap/SplitText';", // 6 tür
+      "// import { Flip } from 'gsap/Flip';", // 7 yorum
+      "/* import('gsap/Flip') */ const a = \"import { Flip } from 'gsap/Flip'\";", // 8 yorum + dize
+      'const b = `gsap/Flip`; type T = typeof import(\'gsap/Observer\');', // 9 dize + tür
+      "const c = await import('gsap/ScrollToPlugin');", // 10 dinamik
+      "const d = require('gsap/TextPlugin');", // 11 require
+      "import e = require('gsap/EasePack');", // 12
+      "import { useGSAP, type ContextSafeFunc } from '@gsap/react';", // 13 karışık → çalışma zamanı
+      "const f = import(`gsap/Draggable${''}`);", // 14 değişkenli şablon: belirlenemez, sayılmaz
+    ].join('\n');
+    assert.deepEqual(
+      iceAktarimlariBul(metin, 'x.tsx').map((i) => `${i.satir} ${i.tur} ${i.modul}`),
+      ['1 statik gsap', '4 yan-etki gsap/CustomEase', '5 yeniden-disa gsap/Draggable', '10 dinamik gsap/ScrollToPlugin', '11 require gsap/TextPlugin', '12 require gsap/EasePack', '13 statik @gsap/react'],
+    );
+  });
+
+  test('GT-17 modül → bileşen eşlemesi node_modules\'tan geçişli izlenir (gsap → çekirdek + CSSPlugin; ScrollTrigger → + Observer)', () => {
+    assert.equal(gsapModulunuCoz(NM, 'gsap'), path.join(NM, 'gsap/index.js'));
+    assert.equal(gsapModulunuCoz(NM, 'gsap/ScrollTrigger'), path.join(NM, 'gsap/ScrollTrigger.js'));
+    assert.equal(gsapModulunuCoz(NM, 'gsap/ScrollTrigger', 'require'), path.join(NM, 'gsap/dist/ScrollTrigger.js'));
+    assert.equal(gsapModulunuCoz(NM, '@gsap/react'), path.join(NM, '@gsap/react/src/index.js'));
+    const e = (m, t) => modulBilesenleri(NM, m, t);
+    assert.deepEqual(e('gsap'), { bilesenler: ['gsap-core', 'CSSPlugin'], listedeOlmayan: [], cozulemeyen: [] });
+    assert.deepEqual(e('gsap/ScrollTrigger'), { bilesenler: ['Observer', 'ScrollTrigger'], listedeOlmayan: [], cozulemeyen: [] });
+    assert.deepEqual(e('gsap/ScrollTrigger', 'dinamik'), e('gsap/ScrollTrigger'));
+    assert.deepEqual(e('@gsap/react'), { bilesenler: ['gsap-core', 'CSSPlugin', '@gsap/react'], listedeOlmayan: [], cozulemeyen: [] });
+    assert.deepEqual(e('gsap/Observer').bilesenler, ['Observer']);
+    // Listede olmayan eklentiler (ve geçişli yardımcıları) yakalanır
+    assert.deepEqual(e('gsap/Flip').listedeOlmayan, ['gsap/Flip.js', 'gsap/utils/matrix.js']);
+    assert.deepEqual(e('gsap/SplitText').listedeOlmayan, ['gsap/SplitText.js']);
+    assert.ok(e('gsap/Draggable').listedeOlmayan.includes('gsap/Draggable.js'));
+    assert.ok(e('gsap/all').listedeOlmayan.length > 20, 'gsap/all bütün eklentileri getirir');
+    assert.deepEqual(e('gsap/Flip', 'require').listedeOlmayan, ['gsap/dist/Flip.js'], 'require → UMD dağıtımı');
+    assert.deepEqual(e('gsap/dist/gsap').listedeOlmayan, ['gsap/dist/gsap.js']);
+    assert.deepEqual(e('gsap/YokBoyle').cozulemeyen, ['gsap/YokBoyle']);
+  });
+
+  test('GT-18 uygulamanın bütün çalışma zamanı GSAP içe aktarımları listede karşılık bulur ve liste fazlalık içermez', () => {
+    const d = gsapIceAktarimDenetimi(KOK);
+    assert.ok(d.iceAktarimlar.length >= 2, `tarama boş döndü (${JSON.stringify(d.iceAktarimlar)})`);
+    assert.ok(d.iceAktarimlar.every((i) => i.dosya.startsWith('src/')));
+    assert.deepEqual(d.sorunlar, [], `Listede karşılığı olmayan GSAP içe aktarımı:\n  ${d.sorunlar.join('\n  ')}`);
+    assert.deepEqual(d.beklenenBilesenler, GSAP_BILESENLERI.map((b) => b.ad), 'GSAP_BILESENLERI uygulamanın getirdiği bileşenlerle birebir aynı olmalı');
+    // Taranmayan kaynak kökü yok: Next kökte app/ ya da pages/ olsaydı onları da derlerdi
+    for (const kok of ['app', 'pages']) assert.ok(!existsSync(path.join(KOK, kok)), `${kok}/ kökü var: KAYNAK_KOKLERI'ne ekleyin`);
+  });
+
+  test('GT-19 negatif: src\'ye listede olmayan bir eklenti içe aktarımı eklenince denetim dosya:satır, modül ve yapılacak işle düşer', () => {
+    const proje = sahteProje({ 'src/a.tsx': "'use client';\n// import { Flip } from 'gsap/Flip' (yorum sayılmaz)\nimport { gsap } from 'gsap';\nimport { Flip } from 'gsap/Flip';\n", 'src/b.ts': "export const x = () => import('gsap/SplitText');\nconst y = 'gsap/Draggable';\n" });
+    try {
+      const d = gsapIceAktarimDenetimi(proje);
+      assert.deepEqual(d.iceAktarimlar.map((i) => `${i.dosya}:${i.satir} ${i.modul}`), ['src/a.tsx:3 gsap', 'src/a.tsx:4 gsap/Flip', 'src/b.ts:1 gsap/SplitText']);
+      assert.equal(d.sorunlar.length, 2);
+      assert.match(d.sorunlar[0], /^src\/a\.tsx:4 \(statik\) 'gsap\/Flip': GSAP_BILESENLERI'nde karşılığı olmayan GSAP kodu getiriyor → node_modules\/gsap\/Flip\.js, node_modules\/gsap\/utils\/matrix\.js\. Ne yapılmalı: /);
+      assert.match(d.sorunlar[1], /^src\/b\.ts:1 \(dinamik\) 'gsap\/SplitText': .*node_modules\/gsap\/SplitText\.js/);
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('GSAP telif bildirimi › çıktı düzeyi (sürüm dizesi)', () => {
+  const surum = JSON.parse(oku('node_modules/gsap/package.json')).version;
+
+  test('GT-20 dayanak: GreenSock başlıklı her GSAP eklenti kaynağında tırnaklı sürüm dizesi tam bir kez geçer (CSSPlugin hariç: hep çekirdekle gelir); uygulama kodunda geçmez', () => {
+    const dosyalar = readdirSync(path.join(NM, 'gsap')).filter((f) => f.endsWith('.js'));
+    for (const f of dosyalar) {
+      const metin = readFileSync(path.join(NM, 'gsap', f), 'utf8');
+      if (!kaynakBildirimi(metin) || f === 'CSSPlugin.js') continue;
+      assert.equal(surumDizesiSayisi(metin, surum), 1, `gsap/${f}: sürüm dizesi sayısı`);
+    }
+    assert.equal(surumDizesiSayisi(oku('node_modules/gsap/CSSPlugin.js'), surum), 0);
+    assert.deepEqual(modulBilesenleri(NM, 'gsap/CSSPlugin').bilesenler, ['gsap-core', 'CSSPlugin'], 'CSSPlugin çekirdeği getirir');
+    const tara = (dizin) => readdirSync(dizin, { withFileTypes: true }).flatMap((g) => (g.isDirectory() ? tara(path.join(dizin, g.name)) : [path.join(dizin, g.name)]));
+    for (const dosya of tara(path.join(KOK, 'src'))) assert.equal(surumDizesiSayisi(readFileSync(dosya, 'utf8'), surum), 0, `${path.relative(KOK, dosya)} GSAP sürüm dizesini içeriyor`);
+  });
+
+  test('GT-21 listedeki bileşenlerle açıklanamayan sürüm dizesi taşıyan parça raporlanır (yeni eklenti ayrı ya da aynı parçada)', () => {
+    const dist = mkdtempSync(path.join(tmpdir(), 'gsap-telif-'));
+    mkdirSync(path.join(dist, 'static', 'chunks'), { recursive: true });
+    const v = `version:"${surum}"`;
+    writeFileSync(path.join(dist, 'static/chunks/a.js'), `${sahteParca('gsap-core', 'CSSPlugin', '@gsap/react')}let a={${v}};`); // çekirdek: 1 beklenir
+    writeFileSync(path.join(dist, 'static/chunks/b.js'), `${sahteParca('Observer', 'ScrollTrigger')}let a={${v}},b={${v}};`); // 2 beklenir
+    writeFileSync(path.join(dist, 'static/chunks/c.js'), `let f={${v},getState(){}};`); // yeni eklenti, ayrı parça
+    writeFileSync(path.join(dist, 'static/chunks/d.js'), `${sahteParca('gsap-core', 'CSSPlugin')}let a={${v}},f={${v}};`); // aynı parçada fazladan
+    try {
+      const r = gsapBildirimleriniIsle({ projectDir: KOK, distDir: dist, yaz: false });
+      assert.deepEqual(r.aciklanamayan.map((a) => [a.dosya, a.surumDizesi, a.beklenen]), [['static/chunks/c.js', 1, 0], ['static/chunks/d.js', 2, 1]]);
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  });
+});
+
+/** Geçici proje: verilen kaynak dosyaları + node_modules (varsayılan: gerçek node_modules'a bağlantı) */
+function sahteProje(kaynaklar, { nodeModules = 'bag' } = {}) {
+  const proje = mkdtempSync(path.join(tmpdir(), 'gsap-proje-'));
+  for (const [ad, metin] of Object.entries(kaynaklar)) {
+    mkdirSync(path.dirname(path.join(proje, ad)), { recursive: true });
+    writeFileSync(path.join(proje, ad), metin);
+  }
+  if (nodeModules === 'bag') symlinkSync(NM, path.join(proje, 'node_modules'), 'dir');
+  if (nodeModules === 'kopya') {
+    for (const d of ['gsap/package.json', 'gsap/index.js', '@gsap/react/package.json', ...GSAP_BILESENLERI.map((b) => b.kaynak)]) {
+      mkdirSync(path.dirname(path.join(proje, 'node_modules', d)), { recursive: true });
+      cpSync(path.join(NM, d), path.join(proje, 'node_modules', d));
+    }
+  }
+  return proje;
+}
+
+describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)', () => {
+  const surum = JSON.parse(oku('node_modules/gsap/package.json')).version;
+  const KULLANAN = { 'src/m.ts': "import { gsap } from 'gsap';\nimport { useGSAP } from '@gsap/react';\nexport const s = () => import('gsap/ScrollTrigger');\n" };
+  /** Bütün bileşenleri doğru dağılımla taşıyan sahte çıktı */
+  const ciktiYaz = (proje, dosyalar) => {
+    mkdirSync(path.join(proje, '.next', 'static', 'chunks'), { recursive: true });
+    mkdirSync(path.join(proje, '.next', 'server'), { recursive: true });
+    for (const [ad, metin] of Object.entries(dosyalar)) writeFileSync(path.join(proje, '.next', ad), metin);
+  };
+  const v = `version:"${surum}"`;
+  const tamCikti = { 'static/chunks/a.js': `${sahteParca('gsap-core', 'CSSPlugin', '@gsap/react')}let a={${v}};`, 'static/chunks/b.js': `${sahteParca('Observer', 'ScrollTrigger')}let a={${v}},b={${v}};` };
+  const calistir = (proje) => gsapTelifKancasi({ projectDir: proje, distDir: '.next' });
+
+  test('GT-22 olağan durum: başlıklar eklenir, özet döner (hata yok)', () => {
+    const proje = sahteProje(KULLANAN);
+    try {
+      ciktiYaz(proje, tamCikti);
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi\.$/);
+      assert.match(calistir(proje), /, 0 başlık eklendi\.$/, 'ikinci çalıştırma yinelenebilir');
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-23 meşru durum: uygulama GSAP içe aktarmıyor ve çıktıda GSAP yok → hata yok (paket kurulu olsa da olmasa da)', () => {
+    for (const nodeModules of ['bag', 'yok']) {
+      const proje = sahteProje({ 'src/a.ts': "export const gsapEase = 'x'; // gsap yok\n" }, { nodeModules });
+      try {
+        ciktiYaz(proje, { 'static/chunks/a.js': 'e.s(["x",0,()=>1]);' });
+        assert.match(calistir(proje), /uygulama GSAP içe aktarmıyor.*yapılacak iş yok\.$/, nodeModules);
+      } finally {
+        rmSync(proje, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test('GT-24 (iii) bir bileşenin başlık kaynağı yok ya da biçimi değişmiş → hata bileşeni ve dosyayı adlandırır', () => {
+    const proje = sahteProje(KULLANAN, { nodeModules: 'kopya' });
+    try {
+      ciktiYaz(proje, tamCikti);
+      rmSync(path.join(proje, 'node_modules/gsap/Observer.js'));
+      assert.throws(() => calistir(proje), /GSAP telif bildirimi: \d+ sorun — derleme durduruldu[\s\S]*\[işlenemedi\] GSAP başlığı okunamadı: Observer → node_modules\/gsap\/Observer\.js dosyası yok/);
+      cpSync(path.join(NM, 'gsap/Observer.js'), path.join(proje, 'node_modules/gsap/Observer.js'));
+      const st = path.join(proje, 'node_modules/gsap/ScrollTrigger.js');
+      writeFileSync(st, readFileSync(st, 'utf8').replace('/*!', '/*'));
+      assert.throws(() => calistir(proje), /\[işlenemedi\] GSAP başlığı okunamadı: ScrollTrigger → node_modules\/gsap\/ScrollTrigger\.js içinde "GreenSock" geçen \/\*! … \*\/ başlığı yok/);
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-25 (iv) GSAP içe aktarılıyor ama parça/iz bulunamıyor → hata eksik bileşeni, içe aktarımı ve izi adlandırır', () => {
+    const proje = sahteProje(KULLANAN);
+    try {
+      ciktiYaz(proje, { 'static/chunks/a.js': 'e.s(["x",0,()=>1]);' });
+      const hata = (() => { try { calistir(proje); } catch (e) { return e.message; } return ''; })();
+      for (const ad of ['gsap-core', 'CSSPlugin', 'Observer', 'ScrollTrigger', '@gsap/react']) assert.match(hata, new RegExp(`\\[iz bulunamadı\\] ${ad.replace('/', '\\/')}: uygulama içe aktarıyor \\(src/m\\.ts:1 'gsap'`));
+      rmSync(path.join(proje, '.next/static/chunks/a.js'));
+      ciktiYaz(proje, { 'static/chunks/a.js': tamCikti['static/chunks/a.js'] }); // ScrollTrigger parçası yok
+      assert.throws(() => calistir(proje), (e) => /\[iz bulunamadı\] Observer:/.test(e.message) && /\[iz bulunamadı\] ScrollTrigger:.*iz: "Please gsap\.registerPlugin\(ScrollTrigger\)".*kaynak node_modules\/gsap\/ScrollTrigger\.js/.test(e.message) && !/\[iz bulunamadı\] gsap-core/.test(e.message));
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-26 (v) listede olmayan GSAP içe aktarımı ya da çıktıda açıklanamayan GSAP kodu → hata', () => {
+    const proje = sahteProje({ ...KULLANAN, 'src/f.tsx': "import { Flip } from 'gsap/Flip';\n" });
+    try {
+      ciktiYaz(proje, { ...tamCikti, 'static/chunks/f.js': `let f={${v}};` });
+      assert.throws(() => calistir(proje), (e) => /\[listede yok\] src\/f\.tsx:1 \(statik\) 'gsap\/Flip'/.test(e.message) && /\[açıklanamayan GSAP kodu\] static\/chunks\/f\.js \(istemci\): 1 GSAP sürüm dizesi var/.test(e.message));
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-27 (i) işleme sırasında istisna (ör. bozuk node_modules/gsap/package.json) hata olur ve dosyayı adlandırır', () => {
+    const proje = sahteProje(KULLANAN, { nodeModules: 'kopya' });
+    try {
+      ciktiYaz(proje, tamCikti);
+      writeFileSync(path.join(proje, 'node_modules/gsap/package.json'), '{ bozuk');
+      assert.throws(() => calistir(proje), /\[işlenemedi\] .*node_modules\/gsap\/package\.json: geçersiz JSON/);
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
   });
 });

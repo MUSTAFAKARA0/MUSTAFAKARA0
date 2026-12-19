@@ -12,11 +12,31 @@
  * Kapsam: yalnız GSAP izi taşıyan parçalar yeniden yazılır; diğer parçalara dokunulmaz. Parça adları (içerik özeti)
  * ve sayısı sabitlenmez. Çalışma zamanı davranışı değişmez (eklenen yalnız yorumdur).
  *
+ * Sabit bileşen listesinin (GSAP_BILESENLERI) eksik kalmaması iki katmanda denetlenir:
+ * - Kaynak: uygulamanın (src) bütün çalışma zamanı GSAP içe aktarımları ve bunların node_modules'ta geçişli olarak
+ *   getirdiği, başlık taşıyan her GSAP dosyası listede olmalıdır (gsapIceAktarimDenetimi).
+ * - Çıktı: GSAP sürüm dizesi (ör. "3.15.1") her GSAP eklentisinin kaynağında tam bir kez geçer; bir parçada listedeki
+ *   bileşenlerle açıklanamayan fazladan sürüm dizesi, listede olmayan GSAP eklenti kodu demektir (aciklanamayan).
+ *
+ * Derleme kancası (gsapTelifKancasi) herhangi bir sorunda hata atar ve `next build` düşer; ileti dosya/bileşeni adlandırır.
+ *
  * Doğrulama: tests/unit/gsap-telif-bildirimi.test.mjs (saf işlevler) ve tests/build/gsap-telif-ciktisi.test.mjs
  * (gerçek derleme çıktısı; CI'da "Production build" adımından sonra koşar).
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+import type * as TS from 'typescript';
+
+let tsModulu: typeof TS | null = null;
+/**
+ * typescript yalnız içe aktarım taraması gerektiğinde (derleme kancası, testler) yüklenir: next.config.ts'in yüklenmesi
+ * (`next dev`, `next start`) bu pakete bağlanmaz. Çözümleme çalışma dizininden (uygulama kökü) yapılır.
+ */
+function tsYukle(): typeof TS {
+  tsModulu ??= createRequire(path.join(process.cwd(), 'package.json'))('typescript') as typeof TS;
+  return tsModulu;
+}
 
 export interface GsapBileseni {
   /** Raporlarda görünen ad */
@@ -52,11 +72,233 @@ export function bildirimleriOku(nodeModulesDir: string): Map<string, string> {
   const bildirimler = new Map<string, string>();
   for (const b of GSAP_BILESENLERI) {
     const dosya = path.join(nodeModulesDir, b.kaynak);
-    const bildirim = existsSync(dosya) ? kaynakBildirimi(readFileSync(dosya, 'utf8')) : null;
-    if (!bildirim) throw new Error(`GSAP başlığı okunamadı: node_modules/${b.kaynak}`);
+    if (!existsSync(dosya)) throw new Error(`GSAP başlığı okunamadı: ${b.ad} → node_modules/${b.kaynak} dosyası yok (paket kurulu mu, dosya yolu değişti mi?)`);
+    const bildirim = kaynakBildirimi(readFileSync(dosya, 'utf8'));
+    if (!bildirim) throw new Error(`GSAP başlığı okunamadı: ${b.ad} → node_modules/${b.kaynak} içinde "GreenSock" geçen /*! … */ başlığı yok (biçim değişmiş olabilir)`);
     bildirimler.set(b.ad, bildirim);
   }
   return bildirimler;
+}
+
+// ── Kaynak düzeyi: uygulamanın GSAP içe aktarımları ──────────────────────────────────────────────────────────────
+
+/** Uygulama kodunun tarandığı kökler (paketleyiciye giren kaynak yalnız src altındadır; kökte app/ ya da pages/ yok) */
+export const KAYNAK_KOKLERI = ['src'] as const;
+const KAYNAK_UZANTILARI = /\.(?:[cm]?[jt]sx?)$/;
+
+export type IceAktarimTuru = 'statik' | 'yan-etki' | 'yeniden-disa' | 'dinamik' | 'require';
+export interface IceAktarim {
+  modul: string;
+  /** 1'den başlayan satır */
+  satir: number;
+  tur: IceAktarimTuru;
+}
+
+/** GSAP modülü mü: `gsap`, `gsap/…`, `@gsap/…` */
+export const gsapModuluMu = (modul: string): boolean => modul === 'gsap' || modul.startsWith('gsap/') || modul.startsWith('@gsap/');
+
+/**
+ * Metindeki ÇALIŞMA ZAMANI içe aktarımları (sözdizim ağacından; yorum ve dize içindeki metin sayılmaz).
+ * Tür içe aktarımları (`import type`, yalnız `type` belirleyicili `import { type X }`, `export type … from`,
+ * `typeof import('x')`) derlenmiş koda girmez ve sayılmaz.
+ */
+export function iceAktarimlariBul(metin: string, dosyaAdi = 'kaynak.ts'): IceAktarim[] {
+  const ts = tsYukle();
+  const tur = /\.[cm]?[jt]sx$/.test(dosyaAdi) ? ts.ScriptKind.TSX : /\.[cm]?js$/.test(dosyaAdi) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(dosyaAdi, metin, ts.ScriptTarget.Latest, true, tur);
+  const sonuc: IceAktarim[] = [];
+  const ekle = (dugum: TS.Node, modul: string, t: IceAktarimTuru) => sonuc.push({ modul, satir: sf.getLineAndCharacterOfPosition(dugum.getStart(sf)).line + 1, tur: t });
+  const dizeMi = (d: TS.Node | undefined): d is TS.StringLiteral | TS.NoSubstitutionTemplateLiteral => !!d && (ts.isStringLiteral(d) || ts.isNoSubstitutionTemplateLiteral(d));
+  const gez = (d: TS.Node): void => {
+    if (ts.isImportDeclaration(d) && dizeMi(d.moduleSpecifier)) {
+      const c = d.importClause;
+      const yalnizTur = !!c && (c.isTypeOnly || (!c.name && !!c.namedBindings && ts.isNamedImports(c.namedBindings) && c.namedBindings.elements.length > 0 && c.namedBindings.elements.every((e) => e.isTypeOnly)));
+      if (!yalnizTur) ekle(d, d.moduleSpecifier.text, c ? 'statik' : 'yan-etki');
+    } else if (ts.isExportDeclaration(d) && dizeMi(d.moduleSpecifier)) {
+      const yalnizTur = d.isTypeOnly || (!!d.exportClause && ts.isNamedExports(d.exportClause) && d.exportClause.elements.length > 0 && d.exportClause.elements.every((e) => e.isTypeOnly));
+      if (!yalnizTur) ekle(d, d.moduleSpecifier.text, 'yeniden-disa');
+    } else if (ts.isImportEqualsDeclaration(d) && !d.isTypeOnly && ts.isExternalModuleReference(d.moduleReference) && dizeMi(d.moduleReference.expression)) {
+      ekle(d, d.moduleReference.expression.text, 'require');
+    } else if (ts.isCallExpression(d) && dizeMi(d.arguments[0])) {
+      if (d.expression.kind === ts.SyntaxKind.ImportKeyword) ekle(d, d.arguments[0].text, 'dinamik');
+      else if (ts.isIdentifier(d.expression) && d.expression.text === 'require') ekle(d, d.arguments[0].text, 'require');
+    }
+    ts.forEachChild(d, gez);
+  };
+  gez(sf);
+  return sonuc;
+}
+
+export interface KonumluIceAktarim extends IceAktarim {
+  /** Proje köküne göre yol */
+  dosya: string;
+}
+
+/** Uygulama kaynağındaki (KAYNAK_KOKLERI) bütün çalışma zamanı GSAP içe aktarımları */
+export function uygulamaGsapIceAktarimlari(projectDir: string): KonumluIceAktarim[] {
+  const sonuc: KonumluIceAktarim[] = [];
+  const tara = (dizin: string): void => {
+    if (!existsSync(dizin)) return;
+    for (const g of readdirSync(dizin, { withFileTypes: true })) {
+      const yol = path.join(dizin, g.name);
+      if (g.isDirectory()) {
+        if (g.name !== 'node_modules') tara(yol);
+      } else if (g.isFile() && KAYNAK_UZANTILARI.test(g.name) && !g.name.endsWith('.d.ts')) {
+        const metin = readFileSync(yol, 'utf8');
+        if (!metin.includes('gsap')) continue; // hızlı ön eleme; karar sözdizim ağacından verilir
+        const dosya = path.relative(projectDir, yol).split(path.sep).join('/');
+        for (const i of iceAktarimlariBul(metin, g.name)) if (gsapModuluMu(i.modul)) sonuc.push({ ...i, dosya });
+      }
+    }
+  };
+  for (const kok of KAYNAK_KOKLERI) tara(path.join(projectDir, kok));
+  return sonuc.sort((a, b) => a.dosya.localeCompare(b.dosya) || a.satir - b.satir);
+}
+
+/** package.json `exports` hedefinden koşullara göre yol seçer (Node çözümleme kuralı: nesne sırası, ilk uyan koşul) */
+function exportsHedefi(hedef: unknown, kosullar: readonly string[]): string | null {
+  if (typeof hedef === 'string') return hedef;
+  if (Array.isArray(hedef)) {
+    for (const h of hedef) {
+      const y = exportsHedefi(h, kosullar);
+      if (y) return y;
+    }
+    return null;
+  }
+  if (hedef && typeof hedef === 'object') {
+    for (const [k, v] of Object.entries(hedef)) if (kosullar.includes(k)) return exportsHedefi(v, kosullar);
+  }
+  return null;
+}
+
+/**
+ * Bir GSAP modül belirtecini node_modules'taki dosyaya çözer (paketleyicinin ESM / require koşullarıyla).
+ * Çözülemezse null.
+ */
+export function gsapModulunuCoz(nodeModulesDir: string, modul: string, tur: IceAktarimTuru = 'statik'): string | null {
+  const parcalar = modul.split('/');
+  const paketAdi = modul.startsWith('@') ? parcalar.slice(0, 2).join('/') : parcalar[0];
+  const alt = modul.slice(paketAdi.length); // '' ya da '/X'
+  const paketDizini = path.join(nodeModulesDir, paketAdi);
+  const pkgYolu = path.join(paketDizini, 'package.json');
+  if (!existsSync(pkgYolu)) return null;
+  const pkg = jsonOku<{ exports?: unknown; module?: string; main?: string }>(pkgYolu);
+  const kosullar = tur === 'require' ? ['require', 'node', 'browser', 'default'] : ['import', 'module', 'node', 'browser', 'default'];
+  let goreli: string | null = null;
+  const anahtar = `.${alt}`;
+  if (pkg.exports && typeof pkg.exports === 'object' && !Array.isArray(pkg.exports) && Object.keys(pkg.exports).some((k) => k.startsWith('.'))) {
+    const harita = pkg.exports as Record<string, unknown>;
+    if (anahtar in harita) goreli = exportsHedefi(harita[anahtar], kosullar);
+    else {
+      const adaylar = Object.keys(harita)
+        .filter((k) => k.includes('*'))
+        .map((k) => ({ k, on: k.slice(0, k.indexOf('*')), son: k.slice(k.indexOf('*') + 1) }))
+        .filter(({ on, son }) => anahtar.startsWith(on) && anahtar.endsWith(son) && anahtar.length >= on.length + son.length)
+        .sort((a, b) => b.on.length - a.on.length || b.k.length - a.k.length);
+      if (adaylar[0]) {
+        const { k, on, son } = adaylar[0];
+        const y = exportsHedefi(harita[k], kosullar);
+        goreli = y ? y.split('*').join(anahtar.slice(on.length, anahtar.length - son.length)) : null;
+      }
+    }
+  } else if (pkg.exports !== undefined && !alt) {
+    goreli = exportsHedefi(pkg.exports, kosullar);
+  } else if (!alt) {
+    goreli = (tur !== 'require' && pkg.module) || pkg.main || 'index.js';
+  } else {
+    goreli = `.${alt}`;
+  }
+  if (!goreli) return null;
+  for (const aday of [goreli, `${goreli}.js`, path.join(goreli, 'index.js')]) {
+    const yol = path.join(paketDizini, aday);
+    if (existsSync(yol) && statSync(yol).isFile()) return yol;
+  }
+  return null;
+}
+
+export interface ModulBilesenleri {
+  /** Modülün (geçişli olarak) getirdiği, listedeki bileşenler (GSAP_BILESENLERI sırasıyla) */
+  bilesenler: string[];
+  /** Geçişli olarak gelen, GreenSock başlığı taşıyan ama listede OLMAYAN dosyalar (node_modules'a göre) */
+  listedeOlmayan: string[];
+  /** Çözülemeyen GSAP belirteçleri */
+  cozulemeyen: string[];
+}
+
+/**
+ * Bir GSAP modülünün getirdiği bütün GSAP dosyalarını izler (göreli içe aktarımlar ve başka GSAP paketlerine giden
+ * içe aktarımlar; `react` gibi GSAP dışı paketler izlenmez). Ör. `gsap` → gsap-core + CSSPlugin;
+ * `gsap/ScrollTrigger` → ScrollTrigger + Observer; `@gsap/react` → @gsap/react + (içindeki `gsap`) gsap-core + CSSPlugin.
+ */
+export function modulBilesenleri(nodeModulesDir: string, modul: string, tur: IceAktarimTuru = 'statik'): ModulBilesenleri {
+  const kaynakAdi = new Map(GSAP_BILESENLERI.map((b) => [path.join(nodeModulesDir, b.kaynak), b.ad]));
+  const gorulen = new Set<string>();
+  const bulunan = new Set<string>();
+  const listedeOlmayan: string[] = [];
+  const cozulemeyen: string[] = [];
+  const ziyaret = (dosya: string): void => {
+    if (gorulen.has(dosya)) return;
+    gorulen.add(dosya);
+    const metin = readFileSync(dosya, 'utf8');
+    const ad = kaynakAdi.get(dosya);
+    if (ad) bulunan.add(ad);
+    else if (kaynakBildirimi(metin)) listedeOlmayan.push(path.relative(nodeModulesDir, dosya).split(path.sep).join('/'));
+    for (const i of iceAktarimlariBul(metin, path.basename(dosya))) {
+      if (i.modul.startsWith('.')) {
+        const hedef = path.resolve(path.dirname(dosya), i.modul);
+        const yol = [hedef, `${hedef}.js`].find((y) => existsSync(y) && statSync(y).isFile());
+        if (yol) ziyaret(yol);
+        else cozulemeyen.push(`${path.relative(nodeModulesDir, dosya)} → ${i.modul}`);
+      } else if (gsapModuluMu(i.modul)) {
+        const yol = gsapModulunuCoz(nodeModulesDir, i.modul, i.tur);
+        if (yol) ziyaret(yol);
+        else cozulemeyen.push(i.modul);
+      }
+    }
+  };
+  const giris = gsapModulunuCoz(nodeModulesDir, modul, tur);
+  if (giris) ziyaret(giris);
+  else cozulemeyen.push(modul);
+  return { bilesenler: GSAP_BILESENLERI.map((b) => b.ad).filter((a) => bulunan.has(a)), listedeOlmayan, cozulemeyen };
+}
+
+export interface IceAktarimDenetimi {
+  iceAktarimlar: KonumluIceAktarim[];
+  /** Uygulamanın içe aktarımlarıyla derlemeye girmesi beklenen bileşenler (GSAP_BILESENLERI sırasıyla) */
+  beklenenBilesenler: string[];
+  /** Listede karşılığı olmayan içe aktarımlar: her satır dosya:satır, modül, sorun ve yapılacak iş */
+  sorunlar: string[];
+}
+
+/**
+ * Sabit bileşen listesinin eksiksizliği (kaynak düzeyi): her çalışma zamanı GSAP içe aktarımının getirdiği, başlık
+ * taşıyan her GSAP dosyası GSAP_BILESENLERI'nde bulunmalıdır. Yoksa o kodun başlığı derlenmiş parçaya eklenmez.
+ */
+export function gsapIceAktarimDenetimi(projectDir: string): IceAktarimDenetimi {
+  const nm = path.join(projectDir, 'node_modules');
+  const iceAktarimlar = uygulamaGsapIceAktarimlari(projectDir);
+  const beklenen = new Set<string>();
+  const sorunlar: string[] = [];
+  for (const i of iceAktarimlar) {
+    const m = modulBilesenleri(nm, i.modul, i.tur);
+    m.bilesenler.forEach((b) => beklenen.add(b));
+    const yer = `${i.dosya}:${i.satir} (${i.tur}) '${i.modul}'`;
+    if (m.cozulemeyen.length) sorunlar.push(`${yer}: node_modules'ta çözülemedi (${m.cozulemeyen.join(', ')}).`);
+    if (m.listedeOlmayan.length) {
+      sorunlar.push(
+        `${yer}: GSAP_BILESENLERI'nde karşılığı olmayan GSAP kodu getiriyor → ${m.listedeOlmayan.map((d) => `node_modules/${d}`).join(', ')}. ` +
+          `Ne yapılmalı: scripts/gsap-telif-bildirimi.ts › GSAP_BILESENLERI'ne bu dosya(lar) için { ad, kaynak, izler } girdisi ekleyin (izler: küçültmeden sağ çıkan, yalnız o dosyada geçen dizeler).`,
+      );
+    }
+  }
+  return { iceAktarimlar, beklenenBilesenler: GSAP_BILESENLERI.map((b) => b.ad).filter((a) => beklenen.has(a)), sorunlar };
+}
+
+// ── Çıktı düzeyi: sürüm dizesi sayımı ───────────────────────────────────────────────────────────────────────────
+
+/** Metindeki tırnaklı sürüm dizesi (ör. "3.15.1") sayısı */
+export function surumDizesiSayisi(metin: string, surum: string): number {
+  return metin.split(`"${surum}"`).length - 1 + (metin.split(`'${surum}'`).length - 1);
 }
 
 /** Parça metninde kütüphane kodu bulunan GSAP bileşenlerinin adları */
@@ -87,6 +329,15 @@ export function bildirimEkle(parca: string, bildirimler: readonly string[]): str
   return `${blok}\n${parca}`;
 }
 
+/** JSON dosyası okur; bozuksa hangi dosya olduğunu söyler */
+function jsonOku<T>(yol: string): T {
+  try {
+    return JSON.parse(readFileSync(yol, 'utf8')) as T;
+  } catch (error) {
+    throw new Error(`${yol}: geçersiz JSON ya da okunamadı (${error instanceof Error ? error.message : String(error)})`);
+  }
+}
+
 function jsDosyalari(dizin: string): string[] {
   if (!existsSync(dizin)) return [];
   const sonuc: string[] = [];
@@ -110,9 +361,24 @@ export interface GsapParcaRaporu {
   eksik: string[];
 }
 
+export interface AciklanamayanParca {
+  dosya: string;
+  taraf: 'istemci' | 'sunucu';
+  /** Parçadaki tırnaklı GSAP sürüm dizesi sayısı */
+  surumDizesi: number;
+  /** Parçada saptanan bileşenlerin kaynaklarındaki sürüm dizesi toplamı */
+  beklenen: number;
+  bilesenler: string[];
+}
+
 export interface GsapBildirimRaporu {
   taranan: number;
   parcalar: GsapParcaRaporu[];
+  /**
+   * Listedeki bileşenlerle açıklanamayan GSAP kodu taşıyan parçalar: her GSAP eklentisi kaynağında sürüm dizesi
+   * (`version: "3.15.1"`) bulunur; parçadaki sayı, saptanan bileşenlerinkinden fazlaysa listede olmayan eklenti vardır.
+   */
+  aciklanamayan: AciklanamayanParca[];
 }
 
 /**
@@ -121,17 +387,25 @@ export interface GsapBildirimRaporu {
  */
 export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDir: string; distDir: string; yaz: boolean }): GsapBildirimRaporu {
   const cikti = path.resolve(projectDir, distDir);
-  const bildirimler = bildirimleriOku(path.join(projectDir, 'node_modules'));
+  const nm = path.join(projectDir, 'node_modules');
+  const bildirimler = bildirimleriOku(nm);
+  const surum = jsonOku<{ version: string }>(path.join(nm, 'gsap', 'package.json')).version;
+  const surumSayisi = new Map(GSAP_BILESENLERI.map((b) => [b.ad, surumDizesiSayisi(readFileSync(path.join(nm, b.kaynak), 'utf8'), surum)]));
   const hedefler = [
     { taraf: 'istemci' as const, dizin: path.join(cikti, 'static', 'chunks') },
     { taraf: 'sunucu' as const, dizin: path.join(cikti, 'server') },
   ];
-  const rapor: GsapBildirimRaporu = { taranan: 0, parcalar: [] };
+  const rapor: GsapBildirimRaporu = { taranan: 0, parcalar: [], aciklanamayan: [] };
   for (const { taraf, dizin } of hedefler) {
     for (const yol of jsDosyalari(dizin)) {
       rapor.taranan++;
       const metin = readFileSync(yol, 'utf8');
       const bilesenler = parcadakiBilesenler(metin);
+      const sayi = surumDizesiSayisi(metin, surum);
+      const beklenenSayi = bilesenler.reduce((n, ad) => n + (surumSayisi.get(ad) ?? 0), 0);
+      if (sayi > beklenenSayi) {
+        rapor.aciklanamayan.push({ dosya: path.relative(cikti, yol).split(path.sep).join('/'), taraf, surumDizesi: sayi, beklenen: beklenenSayi, bilesenler });
+      }
       if (!bilesenler.length) continue;
       const beklenen = bilesenler.map((ad) => bildirimler.get(ad) as string);
       const onceEksik = bilesenler.filter((ad) => !metin.includes(bildirimler.get(ad) as string));
@@ -150,4 +424,62 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
     }
   }
   return rapor;
+}
+
+/**
+ * Derleme kancası (next.config.ts › compiler.runAfterProductionCompile). Başlıkları ekler ve şu durumlarda HATA ATAR
+ * (Next hatayı yeniden fırlatır, `next build` sıfır dışı çıkışla biter):
+ *  (i)   işleme sırasında istisna (dosya okunamadı/yazılamadı vb.),
+ *  (ii)  GSAP kodu taşıyan bir parçada içerdiği bileşenin başlığı ekleme sonrası hâlâ yok,
+ *  (iii) bir bileşenin başlığı node_modules'tan okunamadı (dosya yok / biçim değişmiş),
+ *  (iv)  uygulama GSAP içe aktarıyor ama beklenen bir bileşen hiçbir parçada bulunamadı (izler bozulmuş),
+ *  (v)   listede karşılığı olmayan GSAP içe aktarımı ya da çıktıda açıklanamayan GSAP eklenti kodu var.
+ * Meşru durum: uygulama GSAP içe aktarmıyorsa ve çıktıda GSAP parçası yoksa hata yoktur.
+ * Dönen değer günlüğe yazılacak tek satırlık özettir.
+ */
+export function gsapTelifKancasi({ projectDir, distDir }: { projectDir: string; distDir: string }): string {
+  const sorunlar: string[] = [];
+  let rapor: GsapBildirimRaporu | null = null;
+  let denetim: IceAktarimDenetimi | null = null;
+  try {
+    denetim = gsapIceAktarimDenetimi(projectDir);
+    sorunlar.push(...denetim.sorunlar.map((s) => `[listede yok] ${s}`));
+    const gsapKurulu = existsSync(path.join(projectDir, 'node_modules', 'gsap', 'package.json'));
+    if (!denetim.iceAktarimlar.length && !gsapKurulu) return 'GSAP telif bildirimi: uygulama GSAP içe aktarmıyor ve paket kurulu değil; yapılacak iş yok.';
+    rapor = gsapBildirimleriniIsle({ projectDir, distDir, yaz: true });
+  } catch (error) {
+    sorunlar.push(`[işlenemedi] ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (rapor && denetim) {
+    for (const p of rapor.parcalar) {
+      if (p.eksik.length) sorunlar.push(`[başlık eksik] ${p.dosya} (${p.taraf}): ${p.eksik.join(', ')} başlığı eklenemedi.`);
+    }
+    for (const a of rapor.aciklanamayan) {
+      sorunlar.push(
+        `[açıklanamayan GSAP kodu] ${a.dosya} (${a.taraf}): ${a.surumDizesi} GSAP sürüm dizesi var, saptanan bileşenler (${a.bilesenler.join(', ') || 'yok'}) yalnız ${a.beklenen} tanesini açıklıyor → ` +
+          'listede olmayan bir GSAP eklentisi derlemeye girmiş; GSAP_BILESENLERI\'ne ekleyin.',
+      );
+    }
+    const bulunan = new Set(rapor.parcalar.flatMap((p) => p.bilesenler));
+    for (const ad of denetim.beklenenBilesenler.filter((a) => !bulunan.has(a))) {
+      const b = GSAP_BILESENLERI.find((x) => x.ad === ad) as GsapBileseni;
+      const kaynaklar = denetim.iceAktarimlar.map((i) => `${i.dosya}:${i.satir} '${i.modul}'`).join(', ');
+      sorunlar.push(
+        `[iz bulunamadı] ${ad}: uygulama içe aktarıyor (${kaynaklar}) ama hiçbir derlenmiş parçada izi yok (iz: ${b.izler.map((i) => JSON.stringify(i)).join(' + ')}; kaynak node_modules/${b.kaynak}). ` +
+          'GSAP sürümüyle iz metni değişmiş olabilir; izi güncelleyin.',
+      );
+    }
+    if (!denetim.iceAktarimlar.length && !rapor.parcalar.length && !sorunlar.length) {
+      return `GSAP telif bildirimi: uygulama GSAP içe aktarmıyor, ${rapor.taranan} parçada GSAP kodu yok; yapılacak iş yok.`;
+    }
+  }
+  if (sorunlar.length) {
+    throw new Error(
+      `GSAP telif bildirimi: ${sorunlar.length} sorun — derleme durduruldu (GSAP lisansı bildirimlerin kaldırılmasını yasaklar).\n  - ${sorunlar.join('\n  - ')}\n` +
+        '  Ayrıntı: scripts/gsap-telif-bildirimi.ts; yerelde `npm run build` ile yineleyin.',
+    );
+  }
+  const r = rapor as GsapBildirimRaporu;
+  const eklenen = r.parcalar.reduce((n, p) => n + p.eklenen.length, 0);
+  return `GSAP telif bildirimi: ${r.parcalar.length} GSAP parçası (${r.parcalar.map((p) => `${p.dosya}: ${p.bilesenler.join('+')}`).join('; ')}), ${eklenen} başlık eklendi.`;
 }

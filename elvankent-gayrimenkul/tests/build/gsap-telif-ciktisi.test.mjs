@@ -62,4 +62,10 @@ describe('GSAP telif bildirimi › derleme çıktısı', () => {
       }
     }
   });
+
+  test('GC-05 çıktıda listedeki bileşenlerle açıklanamayan GSAP kodu yoktur (fazladan GSAP sürüm dizesi taşıyan parça yok)', () => {
+    assert.ok(ciktiVar, CIKTI_YOK);
+    const fazla = rapor.aciklanamayan.map((a) => `${a.dosya}: ${a.surumDizesi} sürüm dizesi, bileşenler (${a.bilesenler.join(', ') || 'yok'}) ${a.beklenen} tanesini açıklıyor`);
+    assert.deepEqual(fazla, [], `Listede olmayan GSAP eklentisi derlemeye girmiş (GSAP_BILESENLERI'ne ekleyin):\n  ${fazla.join('\n  ')}`);
+  });
 });
