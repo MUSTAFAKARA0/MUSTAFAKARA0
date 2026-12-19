@@ -4,7 +4,7 @@ import { Inbox, Phone, Search } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { EmptyFiltered } from '@/components/panel/empty-filtered';
 import { NewLeadDialog } from '@/components/admin/crm/new-lead-dialog';
-import { AdminPageHeader, EmptyPanel, TableWrap, Td, Th, Tr } from '@/components/panel/ui';
+import { AdminPageHeader, EmptyPanel, TableWrap, Td, Th, Tr, ToneStatus } from '@/components/panel/ui';
 import { Pagination } from '@/components/common/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -153,7 +153,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
             <EmptyPanel icon={Inbox} title="Bu filtrelere uygun talep yok" description="Sitedeki formlardan gelen talepler burada listelenir." />
           )
         ) : (
-          <TableWrap caption="Talepler" cards inlineLabels zebra className="[&_table]:min-w-[860px]">
+          <TableWrap caption="Talepler" cards inlineLabels zebra className="pn-cards [&_table]:min-w-[860px]">
             <thead role="rowgroup" className="border-b border-border bg-surface-muted/50">
               <Tr>
                 <Th>Ad / telefon</Th>
@@ -174,13 +174,21 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
                 return (
                   <Tr key={r.id} className="hover:bg-surface-muted/50">
                     <Td label="Ad / telefon" className="max-w-72">
-                      <Link href={`/admin/talepler/${r.id}`} className="text-[15px] font-semibold hover:underline">
-                        {name}
-                      </Link>
-                      <p className="numeric mt-0.5 text-[13px] text-muted-foreground">
-                        {[r.customer?.phone ? formatPhoneDisplay(r.customer.phone) : null, r.customer?.email].filter(Boolean).join(' · ') || '—'}
-                      </p>
-                      {r.message && <p className="mt-1 line-clamp-1 text-[12.5px] text-muted-foreground">{r.message}</p>}
+                      <div className="flex items-start gap-3">
+                        {/* Baş harf: satırı göz ucuyla bulmak için (ofis renginin yumuşak tonu; dekoratif) */}
+                        <span className="pn-initial" aria-hidden>
+                          {name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}
+                        </span>
+                        <div className="min-w-0">
+                          <Link href={`/admin/talepler/${r.id}`} className="text-[0.9375rem] font-semibold hover:underline">
+                            {name}
+                          </Link>
+                          <p className="numeric mt-0.5 text-[0.8125rem] text-muted-foreground">
+                            {[r.customer?.phone ? formatPhoneDisplay(r.customer.phone) : null, r.customer?.email].filter(Boolean).join(' · ') || '—'}
+                          </p>
+                          {r.message && <p className="mt-1 line-clamp-1 text-[0.8125rem] text-muted-foreground">{r.message}</p>}
+                        </div>
+                      </div>
                     </Td>
                     <Td label="İlan" className="max-w-64">
                       <p className="line-clamp-2 text-[13.5px] text-foreground/85">
@@ -203,9 +211,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
                     </Td>
                     <Td label="Durum">
                       <span className="inline-flex flex-wrap items-center gap-1.5">
-                        <Badge variant={LEAD_STATUS_TONES[r.status]} size="lg">
-                          {LEAD_STATUS_LABELS[r.status]}
-                        </Badge>
+                        <ToneStatus tone={LEAD_STATUS_TONES[r.status]}>{LEAD_STATUS_LABELS[r.status]}</ToneStatus>
                         {r.deletedAt && <Badge variant="danger">Silindi</Badge>}
                       </span>
                     </Td>

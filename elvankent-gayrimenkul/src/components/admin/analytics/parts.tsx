@@ -55,8 +55,8 @@ export function MetricCard({
 }) {
   return (
     <section className="pn-card flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-1)]" aria-label={label}>
-      <h3 className="text-[13px] font-semibold text-muted-foreground">{label}</h3>
-      <p className={cn('numeric mt-2 text-[1.75rem] leading-none font-bold tracking-tight', tone === 'warning' ? 'text-warning' : 'text-foreground')}>
+      <h3 className="pn-k-label">{label}</h3>
+      <p className={cn('pn-k-value mt-2', tone === 'warning' && '!text-warning')}>
         {href ? (
           <Link href={href} className="rounded hover:underline focus-visible:outline-offset-4">
             {value}

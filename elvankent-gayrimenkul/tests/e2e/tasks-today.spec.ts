@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { avoidIstanbulMidnight } from '../support/day-window.mjs';
+import { expectMotionSettled, gsapInlineCount, motionAttr } from '../support/tasarim';
 
 /**
  * P2-C1 · Bugün ekranı, görevler ve uygulama içi bildirimler (supabase/pending/20261229000001_tasks_today.sql).
@@ -145,6 +146,39 @@ async function shot(page: Page, name: string) {
 const dialog = (page: Page) => page.getByRole('dialog');
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/**
+ * Bugün özet kartlarının açılış girişi (<Reveal as="ul" each when="mount">, src/components/motion/reveal.tsx; kapı:
+ * src/lib/motion/gsap.ts useMotion). Sözleşme:
+ *  - hareket serbest: tween bitince (onComplete) ul'a data-ks-done YAZILIR → zorunlu beklenir, hata yutulmaz
+ *  - "hareketi azalt": <html data-motion="off">, tween kurulmaz → data-ks-done HİÇ yazılmaz
+ * Her iki durumda kartlar sonunda dönüşümsüzdür (computed transform none ya da kimlik matrisi) ve satır içi GSAP izi kalmaz.
+ * Kehanet uygulamadan bağımsız okunur (matchMedia): uygulama hareketi yanlışlıkla kapatırsa test bunu "azalt" diye geçirmez.
+ */
+async function expectEntryMotion(page: Page, list: Locator, timeout = 5000) {
+  const reduce = await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const level = (await motionAttr(page)) ?? '';
+  if (reduce) {
+    expect(level, 'hareketi azalt: data-motion="off" bekleniyordu').toBe('off');
+    await expect(list, 'hareketi azalt: giriş hareketi kurulmamalı (data-ks-done yazılmamalı)').not.toHaveAttribute('data-ks-done');
+  } else {
+    expect(level, 'hareket serbest: data-motion 1-3 bekleniyordu').toMatch(/^[123]$/);
+    // Yutma yok: işaret gelmezse (hareket kurulmadı, takıldı ya da onComplete çağrılmadı) test burada kırmızı olur
+    await expect(list, 'Reveal data-ks-done yazmadı: giriş hareketi başlamadı ya da tamamlanmadı').toHaveAttribute('data-ks-done', '', { timeout });
+  }
+  await expectMotionSettled(page, 3000);
+  expect(await gsapInlineCount(page), 'GSAP satır içi dönüşüm kalıntısı').toBe(0);
+  const moved = await list.evaluate((ul) =>
+    [...ul.children]
+      .map((li) => getComputedStyle(li).transform)
+      .filter((t) => {
+        if (t === 'none') return false;
+        const m = new DOMMatrix(t);
+        return Math.abs(m.m41) > 0.5 || Math.abs(m.m42) > 0.5 || Math.abs(m.m11 - 1) > 0.001 || Math.abs(m.m22 - 1) > 0.001;
+      }),
+  );
+  expect(moved, 'giriş bittikten sonra dönüşümlü kart kaldı').toEqual([]);
+}
+
 test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavyeyle tamamla ve geri al', async ({ page }) => {
   test.skip(!S.available, 'CT uygulanmamış');
   await login(page, 'owner');
@@ -158,6 +192,37 @@ test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavy
   await expect(page.getByRole('list', { name: 'Bugünkü görevler' })).toContainText('Deneme bugünkü belge takibi');
   await expect(page.getByRole('progressbar', { name: /Bugünkü ilerleme/ })).toBeVisible();
   await shot(page, 'tt-bugun');
+  // Özet ızgarası (PR #86 incelemesi D4): kart sayısı veriye ve pakete göre 1–6 arasında değişir (CI'da eşleşme şeması yoksa
+  // "Yeni eşleşme" kartı çizilmez). Veriye bağlı kalmamak için gerçek kartlar DOM'da çoğaltılıp/çıkarılarak her sayı (1–6) ve
+  // her genişlikte (390, 640, 800, 1024, 1100, 1440) son satırın sağda boşluk bırakmadığı ölçülür. Son satır, dönüşümsüz
+  // yerleşim konumuyla (offsetTop) seçilir: açılış hareketi sürerken bile satırlar karışmaz.
+  const viewport = page.viewportSize();
+  const list = summary.locator('ul');
+  await expectEntryMotion(page, list);
+  const original = await list.evaluate((ul) => ul.innerHTML);
+  for (let n = 1; n <= 6; n++) {
+    await list.evaluate((ul, [html, count]) => {
+      ul.innerHTML = html as string;
+      const items = [...ul.children];
+      while (ul.children.length < (count as number)) ul.appendChild(items[ul.children.length % items.length].cloneNode(true));
+      while (ul.children.length > (count as number)) ul.lastElementChild!.remove();
+    }, [original, n] as const);
+    for (const width of [390, 640, 800, 1024, 1100, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await list.evaluate((ul) => {
+        // offset* değerleri ul'a göre olsun (yerleşimi değiştirmez)
+        ul.style.position = 'relative';
+        const items = [...ul.children] as HTMLElement[];
+        const lastTop = Math.max(...items.map((li) => li.offsetTop));
+        const row = items.filter((li) => li.offsetTop === lastTop);
+        const right = Math.max(...row.map((li) => li.offsetLeft + li.offsetWidth));
+        return { gap: ul.clientWidth - right, rows: new Set(items.map((li) => li.offsetTop)).size, widths: items.map((li) => li.offsetWidth) };
+      });
+      expect(m.gap, `${n} kart, ${width} px: son satır sağda boşluk ${JSON.stringify(m)}`).toBeLessThanOrEqual(2);
+    }
+  }
+  await list.evaluate((ul, html) => (ul.innerHTML = html), original);
+  if (viewport) await page.setViewportSize(viewport);
   // Doğrudan geçiş: müşteri
   await expect(overdue.getByRole('link', { name: 'Deneme Selin Alıcı' })).toHaveAttribute('href', `/admin/musteriler/${S.ids.c1}`);
   // Klavye ile tamamla (Space) → bildirim + Geri al
@@ -173,6 +238,48 @@ test('TT-01 Bugün: varsayılan açılış, geciken / bugünkü görevler, klavy
   // Genel bakış menüde ve başlıkta kalır
   await page.getByRole('link', { name: 'Genel bakış' }).first().click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test('TT-01b Bugün: giriş hareketi gerçekten oynar ve makul sürede biter', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  // Her karede özet kartlarının dönüşümü örneklenir: hareket gerçekten oynadı mı (kart kaydı mı), işaret ne zaman geldi
+  await page.addInitScript(() => {
+    const w = window as unknown as { __ks?: { first: number; done: number; maxTy: number } };
+    if (w.__ks) return;
+    const ks = (w.__ks = { first: 0, done: 0, maxTy: 0 });
+    const tick = () => {
+      const ul = document.querySelector('nav[aria-label="Bugünün özeti"] ul');
+      if (ul) {
+        if (!ks.first) ks.first = performance.now();
+        for (const li of Array.from(ul.children)) {
+          const t = getComputedStyle(li).transform;
+          if (t !== 'none') ks.maxTy = Math.max(ks.maxTy, Math.abs(new DOMMatrix(t).m42));
+        }
+        if (ul.hasAttribute('data-ks-done')) ks.done = performance.now();
+      }
+      if (!ks.done) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await login(page, 'owner');
+  const read = () => page.evaluate(() => (window as unknown as { __ks: { first: number; done: number; maxTy: number } }).__ks);
+  await expect.poll(async () => (await read()).done, { timeout: 6000, message: 'data-ks-done hiç yazılmadı' }).toBeGreaterThan(0);
+  const k = await read();
+  expect(k.maxTy, 'giriş hareketi hiç oynamadı (kartlar kaymadı)').toBeGreaterThan(0.5);
+  expect(k.done - k.first, 'giriş hareketi çok uzun sürdü (takılma?)').toBeLessThan(4000);
+});
+
+test.describe('TT-01c hareketi azalt', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('Bugün: giriş hareketi kurulmaz, işaret yazılmaz, kartlar baştan son halinde', async ({ page }) => {
+    test.skip(!S.available, 'CT uygulanmamış');
+    await login(page, 'owner');
+    const list = page.getByRole('navigation', { name: 'Bugünün özeti' }).locator('ul');
+    await expect(list).toBeVisible();
+    // Yanlışlıkla kurulan bir giriş hareketinin (≈ 0,8 sn) başlayıp bitmesine yetecek süre: olumsuz kanıt
+    await page.waitForTimeout(1500);
+    await expectEntryMotion(page, list);
+  });
 });
 
 test('TT-02 Görevler: yeni görev, süzgeç ve işlem geçmişi', async ({ page }) => {

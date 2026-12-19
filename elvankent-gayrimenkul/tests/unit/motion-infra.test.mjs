@@ -6,6 +6,8 @@
  *  MI-04 ilkel bileşenler: istemci bileşeni, metin saydamlaşmaz (opacity/autoAlpha yok), sunucu çıktısı son halinde
  *  MI-05 "Hareket 0-3" seçicisi yok (PR #68): seçici bileşeni, saklanan tercih anahtarı ve depolama okuması kalmadı
  *  MI-06 GSAP dışında animasyon kütüphanesi yok; GSAP sürümü kilit dosyasında, lisans notu KAYNAKLAR.md'de
+ *  MI-07 ScrollTrigger ihtiyaç anında: statik içe aktarma yok; dinamik içe aktarma yalnız kaydırmalı dalda, yükleme bitmeden
+ *        içerik gizlenmez, sökülmede geç gelen kurulum iptal edilir; açılışta-giriş (when="mount") ScrollTrigger istemez
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,7 +59,9 @@ describe('GSAP tek giriş noktası', () => {
     const direct = walk('src').filter((f) => /from\s+['"](gsap(\/[\w-]+)?|@gsap\/react)['"]|import\(\s*['"]gsap/.test(code(f)));
     assert.deepEqual(direct, [entry]);
     assert.match(read(entry), /^'use client';/);
-    assert.match(code(entry), /gsap\.registerPlugin\(useGSAP, ScrollTrigger\)/);
+    // useGSAP kaydı modül yüklenince yapılır; ScrollTrigger burada KAYDEDİLMEZ (ayrı parça, MI-07)
+    assert.match(code(entry), /gsap\.registerPlugin\(useGSAP\);/);
+    assert.doesNotMatch(code(entry), /registerPlugin\(useGSAP, ScrollTrigger\)/);
     // sunucuda çalışmaz: kayıt tarayıcı denetimiyle
     assert.match(code(entry), /typeof window === 'undefined'/);
   });
@@ -68,7 +72,7 @@ describe('GSAP tek giriş noktası', () => {
     assert.match(src, /if \(!motionAllowed\(\)\) return;/);
     assert.match(src, /return \(\) => mm\.revert\(\);/);
     assert.match(src, /useGSAP\(/);
-    assert.match(src, /scope, dependencies, revertOnUpdate: true/);
+    assert.match(src, /scope, dependencies: \[\.\.\.dependencies, scroll\], revertOnUpdate: true/);
   });
   test('MI-04 ilkel bileşenler: istemci bileşeni, yalnız useMotion, metin saydamlaşmaz', () => {
     const files = walk('src/components/motion');
@@ -104,6 +108,81 @@ describe('GSAP tek giriş noktası', () => {
     assert.match(reveal, /end: 'bottom bottom'/, 'sayfa sonuna ulaşılınca biter');
     assert.match(reveal, /onLeave:/, 'tetik noktası atlanırsa da oynar');
     assert.match(reveal, /if \(played\) return/, 'bir kez oynar');
+  });
+});
+
+describe('ScrollTrigger ihtiyaç anında yüklenir', () => {
+  const entry = 'src/lib/motion/gsap.ts';
+  // useMotion gövdesi (uygulama imzasından dosya sonuna kadar olan bölüm)
+  const useMotionBody = () => {
+    const src = code(entry);
+    const start = src.search(/export function useMotion\(.*options: \{ scroll\?: boolean \} = \{\}\): void \{$/m);
+    assert.ok(start > 0, 'useMotion uygulama imzası (options: { scroll?: boolean } = {})');
+    return src.slice(start);
+  };
+
+  test('MI-07a statik ScrollTrigger içe aktarması ve değer dışa aktarımı yok; tek dinamik içe aktarma yükleyicide', () => {
+    const src = code(entry);
+    // gsap/ScrollTrigger'dan yalnız TÜR alınabilir (derlemede silinir, pakete girmez)
+    const lines = src.split('\n').filter((l) => /from\s+['"]gsap\/ScrollTrigger['"]/.test(l));
+    assert.ok(lines.length >= 1, 'tür içe aktarması beklenir');
+    for (const l of lines) assert.match(l, /^import type \{/, `statik değer içe aktarması olmamalı: ${l}`);
+    assert.doesNotMatch(src, /require\(\s*['"]gsap\/ScrollTrigger/);
+    // Dışa aktarım: ScrollTrigger değeri yeniden dışa aktarılmaz (başka modülün statik olarak çekmesi engellenir)
+    assert.match(src, /^export \{ gsap, useGSAP \};$/m);
+    assert.doesNotMatch(src, /^export \{[^}]*\bScrollTrigger\b[^}]*\}/m);
+    // Tam olarak bir dinamik içe aktarma, loadScrollTrigger içinde; başarısızlıkta önbellek boşaltılır (yeniden denenir)
+    const dyn = src.match(/import\(\s*['"]gsap\/ScrollTrigger['"]\s*\)/g) ?? [];
+    assert.equal(dyn.length, 1, 'tek dinamik içe aktarma');
+    const loader = src.slice(src.indexOf('export function loadScrollTrigger('), src.indexOf('export function motionAllowed('));
+    assert.match(loader, /typeof window === 'undefined'/, 'sunucuda yüklenmez');
+    assert.match(loader, /scrollTriggerLoad \?\?= import\('gsap\/ScrollTrigger'\)/, 'tek sefer yüklenir');
+    assert.match(loader, /gsap\.registerPlugin\(ScrollTrigger\)/, 'yüklenince kaydedilir');
+    assert.match(loader, /ScrollTrigger\.refresh\(\)/, 'load sonrası yeniden ölçüm yükleyiciye taşındı');
+    assert.match(loader, /\.catch\([^)]*\) => \{\s*scrollTriggerLoad = null;\s*throw/, 'hata: önbellek boşalır, hata çağırana iletilir');
+    // registerGsap ScrollTrigger'a dokunmaz
+    const reg = src.slice(src.indexOf('export function registerGsap('), src.indexOf('let scrollTriggerLoad'));
+    assert.doesNotMatch(reg, /ScrollTrigger/);
+  });
+
+  test('MI-07b useMotion: yükleyici yalnız kaydırmalı dalda; içerik yükleme bitene dek kurulmaz; iptal ve bağlam temizliği', () => {
+    const body = useMotionBody();
+    // Yükleyici useMotion'da tam bir kez ve "scroll değilse dön" dalından SONRA çağrılır
+    const calls = body.match(/loadScrollTrigger\(\)/g) ?? [];
+    assert.equal(calls.length, 1);
+    const gate = body.indexOf('if (!motionAllowed()) return;');
+    const mountBranch = body.search(/if \(!scroll\) return \(setup as \(tools: MotionTools\) => Cleanup\)\(\{ gsap, root \}\)/);
+    const load = body.indexOf('loadScrollTrigger()');
+    assert.ok(gate > 0 && mountBranch > gate && load > mountBranch, 'sıra: hareket kapısı → açılışta-giriş dönüşü → yükleme');
+    // Açılışta-giriş dalı ScrollTrigger vermez
+    assert.doesNotMatch(body.slice(mountBranch, load), /ScrollTrigger/);
+    assert.equal(body.match(/options\.scroll === true/g)?.length, 1, 'yalnız açıkça scroll: true');
+    // Kurulum yalnız yükleme SONRASINDA, iptal edilmemişse ve hareket hâlâ serbestse; matchMedia bağlamına eklenir
+    const after = body.slice(load);
+    assert.match(after, /if \(cancelled \|\| !motionAllowed\(\)\) return;\s*ctx\.add\(\(\) => setup\(\{ gsap, ScrollTrigger, root \}\)\);/);
+    // setup çağrısı yükleyiciden önce (senkron) yapılmaz: kaydırmalı dalda setup tek yerde, then içinde
+    assert.equal(body.match(/setup\(\{ gsap, ScrollTrigger, root \}\)/g)?.length, 1);
+    // Bağlam geri alınınca (sökülme, bağımlılık değişimi, "hareketi azalt") geç gelen kurulum iptal edilir
+    assert.match(after, /return \(\) => \{\s*cancelled = true;\s*\};/);
+    // Yalnız yükleme hatası yutulur (then'in ikinci işlevi); setup hatası yutan bir .catch yok
+    assert.match(after, /\(\) => undefined,\s*\);/);
+    assert.doesNotMatch(after.slice(0, after.indexOf('return () => mm.revert();')), /\.catch\(/);
+  });
+
+  test('MI-07c ilkeller: kaydırmalı istek yalnız when="scroll"; gizleme/öteleme ScrollTrigger hazırken kurulur', () => {
+    const reveal = code('src/components/motion/reveal.tsx');
+    const count = code('src/components/motion/count-up.tsx');
+    for (const [f, src] of [['reveal', reveal], ['count-up', count]]) {
+      assert.match(src, /\{ scroll: when === 'scroll' \},?\s*\);/, `${f}: scroll seçeneği yalnız when="scroll"`);
+    }
+    // Reveal: açılışta-giriş dalı önce döner; ScrollTrigger yoksa hiçbir gizleme (clip-path) / öteleme (y) kurulmaz
+    const mount = reveal.indexOf("if (when === 'mount') {");
+    const guard = reveal.indexOf('if (!ScrollTrigger) return;');
+    const firstSet = reveal.indexOf('gsap.set(targets');
+    assert.ok(mount > 0 && guard > mount && firstSet > guard, 'sıra: mount dönüşü → ScrollTrigger koruması → gsap.set');
+    // Repo genelinde ScrollTrigger değeri @/lib/motion/gsap'tan statik olarak alınmaz
+    const users = walk('src').filter((f) => /import\s*\{[^}]*\bScrollTrigger\b[^}]*\}\s*from\s*['"]@\/lib\/motion\/gsap['"]/.test(code(f)));
+    assert.deepEqual(users, []);
   });
 });
 

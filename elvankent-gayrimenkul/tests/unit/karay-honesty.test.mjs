@@ -5,6 +5,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { planComparison } from '@/components/karay/plans';
 
 const dir = new URL('../../src/components/karay/', import.meta.url);
 const page = readFileSync(new URL('../../src/app/karay/page.tsx', import.meta.url), 'utf8');
@@ -37,19 +38,38 @@ describe('uydurma istatistik, yorum ve referans yok', () => {
 });
 
 describe('rakamlar sabitlerden türetilir', () => {
+  // 17.12.2026 (APEX + SIGNATURE): rakam şeridi FactsBand yerine page.tsx'teki FACTS dizisi + ortak <CountUp> (yalnız gerçek veri)
   test('page.tsx rakam şeridi dizi uzunluklarını kullanır', () => {
-    assert.match(page, /THEME_LIST\.length/);
-    assert.match(page, /GALLERY_FAMILIES\.length/);
-    assert.match(page, /STEPS\.length/);
-    assert.match(page, /ROLES\.length/);
+    for (const re of [/MODULES\.length/, /THEME_LIST\.length/, /GALLERY_FAMILIES\.length/, /ROLES\.length/, /PLAN_IDS\.length/]) assert.match(page, re);
   });
-  test('<FactsBand değerleri elle yazılmış sayı değil', () => {
-    const band = page.slice(page.indexOf('<FactsBand'), page.indexOf('/>', page.indexOf('<FactsBand')));
-    assert.ok(band.length > 20);
-    assert.doesNotMatch(band, /value:\s*\d/);
+  test('FACTS değerleri elle yazılmış sayı değil', () => {
+    const facts = page.slice(page.indexOf('const FACTS = ['), page.indexOf('] as const', page.indexOf('const FACTS = [')));
+    assert.ok(facts.length > 40);
+    assert.doesNotMatch(facts, /value:\s*\d/);
+    assert.equal((facts.match(/value:/g) ?? []).length, (facts.match(/\.length/g) ?? []).length);
   });
-  test('count-up yalnızca facts-band.tsx değerini gösterir (sunucu çıktısında gerçek sayı)', () => {
-    const fb = readFileSync(new URL('facts-band.tsx', dir), 'utf8');
-    assert.match(fb, /ky-fact-real">\{f\.value\}/);
+  test('sayaç sunucu çıktısında gerçek sayıyı yazar (CountUp, ky-fact-real)', () => {
+    assert.match(page, /<b className="ky-fact-real">\s*<CountUp value=\{f\.value\} \/>/);
+    const cu = readFileSync(new URL('../../src/components/motion/count-up.tsx', import.meta.url), 'utf8');
+    assert.match(cu, /\{final\}/);
+  });
+  test('hero ürün çizimi örnek olduğunu söyler; yorum/puan/yüzde içermez', () => {
+    assert.match(page, /Örnek arayüz çizimi; ad ve sayılar örnektir\./);
+    const mock = readFileSync(new URL('hero-mock.tsx', dir), 'utf8');
+    assert.match(mock, /aria-hidden="true"/);
+    for (const t of copyOf(mock)) assert.doesNotMatch(t, /%|★|puan|yorum/i, t);
+  });
+  test('canlı olmayan yetenekler anlatılmaz (çevrimiçi ödeme, sabah özeti e-postası; Talep Radar 17.12.2026 canlı)', () => {
+    for (const [name, src] of files) {
+      const text = copyOf(src).join(' ');
+      assert.doesNotMatch(text, /çevrimiçi ödeme|online ödeme|kredi kart|sabah özeti/i, name);
+    }
+  });
+});
+
+describe('katalogdan çalışma anında gelen metin', () => {
+  // Y-1 (PR #85): paket etiketleri kaynakta değil katalogda; canlı olmayan yetenek etiketi sayfaya sızmaz
+  test('paket karşılaştırma etiketlerinde canlı olmayan yetenek yok', () => {
+    for (const r of planComparison()) assert.doesNotMatch(r.label, /ödeme|sabah özeti/i, r.key);
   });
 });
