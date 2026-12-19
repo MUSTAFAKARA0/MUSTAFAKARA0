@@ -41,7 +41,8 @@ export function Journey({ steps }: { steps: readonly JourneyStep[] }) {
       root.removeAttribute('data-live');
       for (const el of items) el.removeAttribute('data-on');
     };
-  });
+    // Kaydırmaya bağlı hareket: ScrollTrigger ayrı parçadan, kurulum anında yüklenir
+  }, [], { scroll: true });
   return (
     <div className="ky-jr">
       <span className="ky-jr__rail" aria-hidden="true">
