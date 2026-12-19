@@ -41,6 +41,8 @@ export function CountUp({ value, decimals = 0, prefix = '', suffix = '', when = 
       };
     },
     [value, decimals, prefix, suffix, when],
+    // scroll: tween'in scrollTrigger seçeneği ScrollTrigger eklentisini ister; yalnız bu durumda ayrı parça yüklenir
+    { scroll: when === 'scroll' },
   );
   return (
     <span ref={ref} className={className} style={{ fontVariantNumeric: 'tabular-nums' }} data-ks-motion="count" data-ks-final={final}>

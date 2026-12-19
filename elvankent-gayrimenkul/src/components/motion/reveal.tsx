@@ -10,7 +10,8 @@ import { MOTION, seconds, staggerDelay, type MotionTone } from '@/lib/motion/tok
  *
  *   effect   rise  → aşağıdan yerine oturur (kart, satır, başlık)
  *            wipe  → soldan sağa açılır (grafik, ilerleme çubuğu, görsel)
- *   when     scroll → görünüm alanına girince, bir kez (ScrollTrigger; tanıtım ve uzun sayfalar)
+ *   when     scroll → görünüm alanına girince, bir kez (ScrollTrigger; tanıtım ve uzun sayfalar). ScrollTrigger yalnız bu
+ *                     durumda, ayrı parça olarak yüklenir; yüklenene dek öğe son halinde durur
  *            mount  → sayfa açılır açılmaz (panel/konsol gibi her gün kullanılan ekranlar: kaydırmaya bağlı efekt yok)
  *   each     true ise doğrudan çocuklar sırayla girer (toplam gecikme sınırlı: staggerDelay)
  *   tone     ui (küçük, hızlı) | marketing (belirgin, yavaş)
@@ -61,6 +62,9 @@ export function Reveal({
         play(targets);
         return;
       }
+      // Kaydırmalı dal: useMotion { scroll: true } ile kurulur, setup ScrollTrigger parçası yüklendikten sonra çağrılır.
+      // O ana dek (ve parça hiç gelmezse) öğe son halindedir: aşağıdaki gizleme/öteleme yalnız ScrollTrigger hazırken kurulur.
+      if (!ScrollTrigger) return;
       if (effect === 'rise') {
         gsap.set(targets, { y });
         ScrollTrigger.batch(targets, { start: MOTION.scrollStart, once: true, onEnter: (batch) => play(batch as HTMLElement[]) });
@@ -96,6 +100,7 @@ export function Reveal({
       };
     },
     [effect, when, each, tone, delay, pre],
+    { scroll: when === 'scroll' },
   );
   const preStyle = pre ? ({ '--ks-pre-y': `${MOTION.distance[tone]}px`, ...style } as CSSProperties) : style;
   // Etiket adı dinamik: JSX için tek bir öğe türüne daraltılır (ref türü yalnız HTMLElement gerektirir)
