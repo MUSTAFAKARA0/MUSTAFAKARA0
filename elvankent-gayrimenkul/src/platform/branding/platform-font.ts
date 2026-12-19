@@ -7,6 +7,8 @@ import { systemFonts } from '@/platform/branding/system-fonts';
  * Yalnızca platform kök layout'u ve platform giriş çerçevesi (PlatformAuthCard) kullanır.
  */
 export const platformFont = {
+  /** <html> için yalnız değişkenler: --ks-font-* belirteçleri <html>'de çözüldüğü için orada da tanımlı olmalı */
+  variables: systemFonts.variables,
   /** Kök kapsayıcı için: üç değişken (--font-apex-manrope/-inter, --font-geistmono) + gövde yazı tipi sınıfı */
   className: systemFonts.className,
   style: { fontFamily: systemFonts.bodyFamily },

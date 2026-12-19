@@ -277,8 +277,11 @@ test('SF-05 DESIGN-ISOLATION: KARAY platformunda kiracı yazı tipi, tema CSS\'i
   await loginPlatform(page);
   for (const p of ['/platform', '/platform/siteler']) {
     await page.goto(p, { waitUntil: 'networkidle' });
-    const families = await page.evaluate(() => [...document.fonts].map((f) => f.family).join('|'));
-    expect(families, p).not.toMatch(/Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/);
+    // Konsol PR'ı (APEX + SIGNATURE 2027): platform yalnız tasarım sistemi yazı tiplerini yükler (ApexManrope, ApexInter, Geist Mono;
+    // system-fonts.ts). Bunlar kiracı kataloğunun Manrope/Inter paketlerinden ayrı yerel dosyalardır; tam adla izinli, başka tema yazı tipi yok
+    const families = await page.evaluate(() => [...new Set([...document.fonts].map((f) => f.family.replace(/["']/g, '')))]);
+    const tenant = families.filter((f) => !/^(Apex(Manrope|Inter)|GeistMono|Geist Mono)( Fallback)?$|^(Manrope|Inter) Fallback$/.test(f));
+    expect(tenant.join('|'), p).not.toMatch(/Manrope|Fraunces|Inter|Playfair|DM Sans|Lora|Cormorant|Space Grotesk|Outfit|Newsreader/);
     const { css } = await runtimeText(page);
     expect(ids(css, 'theme'), p).toEqual([]);
   }

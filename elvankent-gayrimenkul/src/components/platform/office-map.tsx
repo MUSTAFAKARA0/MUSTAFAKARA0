@@ -1,5 +1,6 @@
 import Link from '@/components/common/intent-link';
 import { Reveal } from '@/components/motion/reveal';
+import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import { formatNumber } from '@/lib/format';
 import { CUSTOMER_STATUS_META, type CustomerStatusKey } from '@/modules/platform/customer-status';
 import type { CustomerRow } from '@/modules/platform/customers';
@@ -24,7 +25,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
         <div className="k-cad__h">
           <div className="k-cad__t">
             <h2>Müşteri ofisleri ({formatNumber(orgs.length)})</h2>
-            <p>Her müşteri ofisi kendi sitesiyle ayrı bir kart; sol şerit rengi ve rozet şekli durumu gösterir. Karta tıklayınca o ofisin web sitesi ayarları açılır.</p>
+            <p>Platform sahibi · {PLATFORM_BRAND.name} {PLATFORM_BRAND.product}. Her müşteri ofisi kendi sitesiyle ayrı bir kart; sol şerit rengi ve rozet şekli durumu gösterir. Karta tıklayınca o ofisin web sitesi ayarları açılır.</p>
           </div>
           <ul className="k-legend" aria-label="Durum göstergesi">
             {LEGEND.map((k) => (

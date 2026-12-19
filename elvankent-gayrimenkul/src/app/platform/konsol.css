@@ -1143,6 +1143,8 @@ html[data-surface='platform'] .konsol {
       left: 0;
       width: min(18rem, 86vw);
       height: auto;
+      /* karartma (.k-scrim) üst çubuğun yığın bağlamında (z 60) çizilir: çekmece onun üstünde olmalı; üst çubukla örtüşmez */
+      z-index: 61;
       transform: translateX(-100%);
       visibility: hidden;
       box-shadow: var(--ks-shadow-pop);
@@ -1182,7 +1184,8 @@ html[data-surface='platform'] .konsol {
     }
     & .k-main {
       border-radius: 0;
-      background: linear-gradient(var(--ks-nav-bg) 0 2rem, var(--ks-bg) 2rem);
+      background-color: var(--ks-bg);
+      background-image: linear-gradient(var(--ks-nav-bg) 0 2rem, transparent 2rem);
     }
   }
   @media (max-width: 767px) {
