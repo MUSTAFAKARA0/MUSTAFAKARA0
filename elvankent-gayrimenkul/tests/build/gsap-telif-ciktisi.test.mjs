@@ -6,6 +6,11 @@
  *
  * Kural: GSAP kütüphane kodu taşıyan HER derlenmiş parça (tarayıcı + sunucu), içerdiği her GSAP bileşeninin
  * node_modules'taki özgün `/*!` ile başlayan başlığını aynen taşımalıdır. Parça adı ve sayısı sabitlenmez.
+ *
+ * Tarayıcı parçaları .next/static altında ÖZYİNELEMELİ aranır: yerel/CI düzeni static/chunks, Vercel düzeni
+ * static/immutable/chunks (bkz. tests/build/vercel-duzeni-adaptoru.mjs). CI bu testi iki düzende de koşar; Vercel
+ * düzenindeki koşuda GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU=static/immutable/chunks verilir ve GC-08 düzenin gerçekten
+ * uygulandığını doğrular (bağdaştırıcı sessizce etkisiz kalırsa koşu anlamsız yeşil olmaz).
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,15 +22,19 @@ import { GSAP_BILESENLERI, bildirimleriOku, gsapBildirimleriniIsle } from '../..
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
 const DIST = path.join(KOK, '.next');
-const ciktiVar = existsSync(path.join(DIST, 'BUILD_ID')) && existsSync(path.join(DIST, 'static', 'chunks'));
-const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] };
+const ciktiVar = existsSync(path.join(DIST, 'BUILD_ID')) && existsSync(path.join(DIST, 'static'));
+const BOS_RAPOR = { taranan: 0, istemciTaranan: 0, sunucuTaranan: 0, istemciKlasorleri: [], parcalar: [], aciklanamayan: [], iziDegismis: [], istemcideYok: [] };
+const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : BOS_RAPOR;
 const istemci = rapor.parcalar.filter((p) => p.taraf === 'istemci');
-const CIKTI_YOK = 'Derleme çıktısı (.next/BUILD_ID, .next/static/chunks) yok: bu test derlemeden SONRA koşar → önce `npm run build`.';
+const CIKTI_YOK = 'Derleme çıktısı (.next/BUILD_ID, .next/static) yok: bu test derlemeden SONRA koşar → önce `npm run build`.';
+const BEKLENEN_KLASOR = (process.env.GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU ?? '').trim();
 
 describe('GSAP telif bildirimi › derleme çıktısı', () => {
   test('GC-01 derleme çıktısı vardır (yoksa test düşer; atlanmaz)', () => {
     assert.ok(ciktiVar, CIKTI_YOK);
     assert.ok(rapor.taranan > 0, 'taranan parça yok');
+    assert.ok(rapor.istemciTaranan > 0, `.next/static altında taranan istemci .js yok (klasörler: ${rapor.istemciKlasorleri.join(', ') || 'yok'})`);
+    assert.ok(rapor.sunucuTaranan > 0, '.next/server altında taranan sunucu .js yok');
   });
 
   test('GC-02 tarayıcıya giden parçalarda GSAP bulunur: en az bir parça ve uygulamanın içe aktardığı her bileşen', () => {
@@ -73,5 +82,22 @@ describe('GSAP telif bildirimi › derleme çıktısı', () => {
     assert.ok(ciktiVar, CIKTI_YOK);
     const degismis = rapor.iziDegismis.map((d) => `${d.dosya}: ${d.bilesen}`);
     assert.deepEqual(degismis, [], `İzi değişmiş (başlığı eklenemeyen) GSAP bileşeni:\n  ${degismis.join('\n  ')}`);
+  });
+
+  test('GC-07 sunucu parçasında bulunan her GSAP bileşeni bir istemci parçasında da bulunur (istemci parçaları taranmayan bir klasörde değil)', () => {
+    assert.ok(ciktiVar, CIKTI_YOK);
+    const yok = rapor.istemcideYok.map((y) => `${y.bilesen} (sunucu: ${y.sunucuParcalari.join(', ')})`);
+    assert.deepEqual(yok, [], `Sunucuda olup istemcide bulunamayan GSAP bileşeni (taranan ${rapor.istemciTaranan} istemci .js; klasörler: ${rapor.istemciKlasorleri.join(', ')}):\n  ${yok.join('\n  ')}`);
+  });
+
+  test('GC-08 beklenen istemci düzeni (GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU verilmişse): GSAP istemci parçalarının hepsi o klasördedir', (t) => {
+    assert.ok(ciktiVar, CIKTI_YOK);
+    if (!BEKLENEN_KLASOR) {
+      t.diagnostic('GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU verilmedi: düzen sabitlenmez (yerel/CI varsayılanı)');
+      return;
+    }
+    assert.ok(istemci.length >= 1, 'GSAP içeren istemci parçası yok');
+    const disarida = istemci.filter((p) => !p.dosya.startsWith(`${BEKLENEN_KLASOR}/`)).map((p) => p.dosya);
+    assert.deepEqual(disarida, [], `GSAP istemci parçaları ${BEKLENEN_KLASOR} altında değil (bağdaştırıcı/düzen uygulanmadı mı?)`);
   });
 });

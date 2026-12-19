@@ -30,7 +30,7 @@
  * Doğrulama: tests/unit/gsap-telif-bildirimi.test.mjs (saf işlevler) ve tests/build/gsap-telif-ciktisi.test.mjs
  * (gerçek derleme çıktısı; CI'da "Production build" adımından sonra koşar).
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type * as TS from 'typescript';
@@ -392,21 +392,35 @@ function jsonOku<T>(yol: string): T {
   }
 }
 
-function jsDosyalari(dizin: string): string[] {
+/**
+ * Dizin altındaki bütün .js dosyaları (özyinelemeli, sıralı). Sembolik bağlar İZLENMEZ (Dirent lstat bilgisi taşır: bağ
+ * ne dosya ne dizin sayılır), böylece döngü ya da çıktı dışına taşma olmaz. `atlanan` adlı alt klasörlere girilmez.
+ */
+function jsDosyalari(dizin: string, atlanan: ReadonlySet<string> = new Set()): string[] {
   if (!existsSync(dizin)) return [];
   const sonuc: string[] = [];
   for (const giris of readdirSync(dizin, { withFileTypes: true })) {
     const yol = path.join(dizin, giris.name);
-    if (giris.isDirectory()) sonuc.push(...jsDosyalari(yol));
-    else if (giris.isFile() && giris.name.endsWith('.js')) sonuc.push(yol);
+    if (giris.isDirectory()) {
+      if (!atlanan.has(giris.name)) sonuc.push(...jsDosyalari(yol, atlanan));
+    } else if (giris.isFile() && giris.name.endsWith('.js')) sonuc.push(yol);
   }
   return sonuc.sort();
 }
 
+/**
+ * Tarayıcıya giden parçaların kökü <distDir>/static'tir; altındaki klasör düzeni sabit DEĞİLDİR:
+ * - yerel `next build` / CI: static/chunks/…
+ * - Vercel: static/immutable/chunks/… (Vercel bağdaştırıcısının modifyConfig'i `supportsImmutableAssets`'i açar; Next
+ *   Turbopack'te değişmeyen varlıkları static/immutable altına yazar — node_modules/next/dist/server/config.js).
+ * Bu yüzden static altı özyinelemeli taranır; yalnız .js dosyalarına bakılır (media klasörüne hiç girilmez; css vb. elenir).
+ */
+const ISTEMCI_ATLANAN_KLASORLER: ReadonlySet<string> = new Set(['media']);
+
 export interface GsapParcaRaporu {
-  /** Çıktı dizinine göre yol (ör. static/chunks/abc.js) */
+  /** Çıktı dizinine göre GERÇEK yol (ör. static/chunks/abc.js ya da Vercel düzeninde static/immutable/chunks/abc.js) */
   dosya: string;
-  /** istemci: tarayıcıya giden parça (static/chunks); sunucu: sunucu tarafı işleme parçası (server) */
+  /** istemci: tarayıcıya giden parça (<distDir>/static altı); sunucu: sunucu tarafı işleme parçası (<distDir>/server altı) */
   taraf: 'istemci' | 'sunucu';
   bilesenler: string[];
   /** Bu çağrıda eklenen başlıkların bileşen adları (yaz: false iken hep boş) */
@@ -434,8 +448,21 @@ export interface IziDegismisBilesen {
   bilesen: string;
 }
 
+export interface IstemcideOlmayanBilesen {
+  bilesen: string;
+  /** Bileşenin tanındığı sunucu parçaları */
+  sunucuParcalari: string[];
+}
+
 export interface GsapBildirimRaporu {
+  /** Taranan .js dosyası sayısı (istemci + sunucu) */
   taranan: number;
+  /** <distDir>/static altında taranan .js sayısı */
+  istemciTaranan: number;
+  /** <distDir>/server altında taranan .js sayısı */
+  sunucuTaranan: number;
+  /** İstemci .js dosyalarının bulunduğu klasörler (çıktı dizinine göre, sıralı; ör. static/chunks, static/immutable/chunks) */
+  istemciKlasorleri: string[];
   parcalar: GsapParcaRaporu[];
   /**
    * Listedeki bileşenlerle açıklanamayan GSAP kodu taşıyan parçalar: her GSAP eklentisi kaynağı sürümünü bir kez beyan
@@ -444,11 +471,19 @@ export interface GsapBildirimRaporu {
   aciklanamayan: AciklanamayanParca[];
   /** Kodu ikincil izden pakette görünen ama birincil izi eşleşmeyen (başlığı eklenemeyen) bileşenler */
   iziDegismis: IziDegismisBilesen[];
+  /**
+   * Sunucu parçasında tanınan ama HİÇBİR istemci parçasında bulunamayan bileşenler. GSAP tarayıcıda çalışan bir
+   * kütüphanedir: sunucu parçasındaki GSAP kodu, aynı bileşenin tarayıcıya giden bir parçada da olduğunu gösterir.
+   * Bulunamıyorsa istemci parçaları taranmayan bir yerdedir (çıktı düzeni değişmiş) ve başlıkları eklenmemiştir.
+   * Ters yön denetlenmez: dinamik yüklenen eklentiler (Observer, ScrollTrigger) sunucu parçasında hiç olmayabilir.
+   */
+  istemcideYok: IstemcideOlmayanBilesen[];
 }
 
 /**
  * Derleme çıktısını tarar. `yaz: true` eksik başlıkları ekler; `yaz: false` yalnız denetler (dosya yazmaz).
- * Taranan yerler: <distDir>/static/chunks (tarayıcı) ve <distDir>/server (sunucu). Önbellek ve diğer klasörler taranmaz.
+ * Taranan yerler: <distDir>/static altı özyinelemeli (tarayıcı; media hariç, yalnız .js) ve <distDir>/server altı (sunucu).
+ * Önbellek ve diğer klasörler taranmaz. Aynı dosya (gerçek yol) bir kez işlenir.
  */
 export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDir: string; distDir: string; yaz: boolean }): GsapBildirimRaporu {
   const cikti = path.resolve(projectDir, distDir);
@@ -457,18 +492,27 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
   const surum = jsonOku<{ version: string }>(path.join(nm, 'gsap', 'package.json')).version;
   const beyanSayisi = new Map(GSAP_BILESENLERI.map((b) => [b.ad, surumBeyaniSayisi(readFileSync(path.join(nm, b.kaynak), 'utf8'), surum)]));
   const hedefler = [
-    { taraf: 'istemci' as const, dizin: path.join(cikti, 'static', 'chunks') },
-    { taraf: 'sunucu' as const, dizin: path.join(cikti, 'server') },
+    { taraf: 'istemci' as const, dizin: path.join(cikti, 'static'), atlanan: ISTEMCI_ATLANAN_KLASORLER },
+    { taraf: 'sunucu' as const, dizin: path.join(cikti, 'server'), atlanan: new Set<string>() },
   ];
-  const rapor: GsapBildirimRaporu = { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] };
-  for (const { taraf, dizin } of hedefler) {
-    for (const yol of jsDosyalari(dizin)) {
+  const rapor: GsapBildirimRaporu = { taranan: 0, istemciTaranan: 0, sunucuTaranan: 0, istemciKlasorleri: [], parcalar: [], aciklanamayan: [], iziDegismis: [], istemcideYok: [] };
+  const islenen = new Set<string>();
+  const istemciKlasorleri = new Set<string>();
+  for (const { taraf, dizin, atlanan } of hedefler) {
+    for (const yol of jsDosyalari(dizin, atlanan)) {
+      const gercek = realpathSync(yol);
+      if (islenen.has(gercek)) continue; // aynı parça iki kez işlenmez
+      islenen.add(gercek);
       rapor.taranan++;
+      const goreli = path.relative(cikti, yol).split(path.sep).join('/');
+      if (taraf === 'istemci') {
+        rapor.istemciTaranan++;
+        istemciKlasorleri.add(path.posix.dirname(goreli));
+      } else rapor.sunucuTaranan++;
       const metin = readFileSync(yol, 'utf8');
       const bilesenler = parcadakiBilesenler(metin);
       const sayi = gsapBaglamiVar(metin) ? surumBeyaniSayisi(metin, surum) : 0;
       const beklenenSayi = bilesenler.reduce((n, ad) => n + (beyanSayisi.get(ad) ?? 0), 0);
-      const goreli = path.relative(cikti, yol).split(path.sep).join('/');
       if (sayi > beklenenSayi) {
         rapor.aciklanamayan.push({ dosya: goreli, taraf, surumBeyani: sayi, beklenen: beklenenSayi, bilesenler, alintilar: surumBeyaniAlintilari(metin, surum) });
       }
@@ -484,13 +528,20 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
         writeFileSync(yol, son);
       }
       rapor.parcalar.push({
-        dosya: path.relative(cikti, yol).split(path.sep).join('/'),
+        dosya: goreli,
         taraf,
         bilesenler,
         eklenen: yaz ? onceEksik : [],
         eksik: bilesenler.filter((ad) => !son.includes(bildirimler.get(ad) as string)),
       });
     }
+  }
+  rapor.istemciKlasorleri = [...istemciKlasorleri].sort();
+  const istemcideki = new Set(rapor.parcalar.filter((p) => p.taraf === 'istemci').flatMap((p) => p.bilesenler));
+  for (const b of GSAP_BILESENLERI) {
+    if (istemcideki.has(b.ad)) continue;
+    const sunucuParcalari = rapor.parcalar.filter((p) => p.taraf === 'sunucu' && p.bilesenler.includes(b.ad)).map((p) => p.dosya);
+    if (sunucuParcalari.length) rapor.istemcideYok.push({ bilesen: b.ad, sunucuParcalari });
   }
   return rapor;
 }
@@ -505,7 +556,10 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
  *  (iv)  bir parçada GSAP sürüm beyanı (GSAP bağlamıyla) var ama listedeki bileşenler bunu açıklamıyor: listede olmayan
  *        bir GSAP eklentisi pakete girmiş ya da GSAP güncellemesiyle bir bileşenin izi değişmiş (başlığı eklenemez),
  *  (v)   sürüm beyanı taşımayan bir bileşenin (CSSPlugin, @gsap/react) ikincil izi parçada var ama birincil izi yok:
- *        kodu pakette, başlığı eklenemedi (iz değişmiş).
+ *        kodu pakette, başlığı eklenemedi (iz değişmiş),
+ *  (vi)  bir bileşen sunucu parçasında tanındı ama hiçbir istemci parçasında bulunamadı: tarayıcıya giden parçalar
+ *        taranmayan bir yerde (çıktı düzeni değişmiş) → başlıkları eklenmemiş olabilir. (Yalnız bu yön: GSAP tarayıcı
+ *        kütüphanesidir; dinamik yüklenen eklentilerin sunucu parçasında hiç olmaması olağandır.)
  * Hata YOK: GSAP paketi kurulu değilse; çıktıda GSAP kodu yoksa (src GSAP içe aktarsa bile — ör. içe aktaran dosya
  * derlemeye girmiyor); uygulama kodunda GSAP sürüm numarası serbest dize olarak geçiyorsa.
  * Dönen değer günlüğe yazılacak tek satırlık özettir.
@@ -543,6 +597,14 @@ export function gsapTelifKancasi({ projectDir, distDir }: { projectDir: string; 
           `scripts/gsap-telif-bildirimi.ts › GSAP_BILESENLERI'nde izleri node_modules/${b.kaynak} kaynağına göre güncelleyin (birim testi GT-04).`,
       );
     }
+    const statikKlasor = path.relative(projectDir, path.resolve(projectDir, distDir, 'static')).split(path.sep).join('/');
+    for (const y of rapor.istemcideYok) {
+      sorunlar.push(
+        `[istemcide yok] ${y.bilesen}: sunucu parçasında (${y.sunucuParcalari.join(', ')}) GSAP kodu var ama taranan ${rapor.istemciTaranan} istemci .js dosyasının ` +
+          `(${statikKlasor} altı; klasörler: ${rapor.istemciKlasorleri.join(', ') || 'yok'}) hiçbirinde bulunamadı → tarayıcıya giden parçanın başlığı eklenmemiş olabilir. ` +
+          'Olası neden: istemci parçaları taranmayan bir klasöre yazılıyor (Next/Vercel çıktı düzeni değişmiş) ya da bileşenin izi istemci parçasında küçültmeyle değişmiş.',
+      );
+    }
   }
   if (sorunlar.length) {
     throw new Error(
@@ -553,5 +615,10 @@ export function gsapTelifKancasi({ projectDir, distDir }: { projectDir: string; 
   const r = rapor as GsapBildirimRaporu;
   if (!r.parcalar.length) return `GSAP telif bildirimi: ${r.taranan} parçada GSAP kodu yok; yapılacak iş yok.`;
   const eklenen = r.parcalar.reduce((n, p) => n + p.eklenen.length, 0);
-  return `GSAP telif bildirimi: ${r.parcalar.length} GSAP parçası (${r.parcalar.map((p) => `${p.dosya}: ${p.bilesenler.join('+')}`).join('; ')}), ${eklenen} başlık eklendi.`;
+  const istemciParca = r.parcalar.filter((p) => p.taraf === 'istemci').length;
+  return (
+    `GSAP telif bildirimi: ${r.parcalar.length} GSAP parçası (${istemciParca} istemci + ${r.parcalar.length - istemciParca} sunucu: ` +
+    `${r.parcalar.map((p) => `${p.dosya}: ${p.bilesenler.join('+')}`).join('; ')}), ${eklenen} başlık eklendi; ` +
+    `taranan .js: ${r.istemciTaranan} istemci (${r.istemciKlasorleri.join(', ')}) + ${r.sunucuTaranan} sunucu.`
+  );
 }
