@@ -130,6 +130,8 @@ jobs:
         run: npm run demo:sql -- --check
       - name: Production build
         run: npm run build
+      - name: Derleme çıktısı denetimi (GSAP telif bildirimleri derlenmiş parçalarda)
+        run: npm run test:build
       - name: Bağımlılık güvenlik taraması (production bağımlılıkları, yüksek/kritik)
         run: npm audit --omit=dev --audit-level=high
       - name: Gizli anahtar taraması (gitleaks)

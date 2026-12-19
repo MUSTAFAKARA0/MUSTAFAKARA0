@@ -5,6 +5,7 @@ import { storageImagePatterns } from './src/lib/image-remote-patterns';
 import { storageUrlFor } from './src/lib/supabase-origins';
 import { karayHostConfigFromEnv } from './src/platform/tenant/host';
 import { STATIC_ASSET_PATHS, hstsStaticHeaderRules } from './src/platform/tenant/hsts';
+import { gsapBildirimleriniIsle } from './scripts/gsap-telif-bildirimi';
 
 /** Değişken değeri (baştaki/sondaki boşluk ve satır sonları atılır) */
 function envValue(name: string): string {
@@ -102,6 +103,23 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/t/*/og': ['./assets/fonts/**/*'],
     '/t/*/ilan/*/og': ['./assets/fonts/**/*'],
+  },
+  compiler: {
+    // GSAP telif / lisans bildirimleri: küçültücü kaynak dosyalardaki `/*! … */` başlıklarını siler ve bunu kapatacak
+    // bir ayar sunmaz. Derleme bitince (tür denetimi ve statik sayfa üretiminden önce) GSAP kodu taşıyan parçalara
+    // özgün başlıklar node_modules'taki kaynaktan aynen geri konur (scripts/gsap-telif-bildirimi.ts).
+    // Kanca derlemeyi DÜŞÜRMEZ (yayın bu adım yüzünden kırılmaz); eksik bildirimi CI'daki `npm run test:build` yakalar.
+    runAfterProductionCompile: async ({ projectDir, distDir }) => {
+      try {
+        const { parcalar } = gsapBildirimleriniIsle({ projectDir, distDir, yaz: true });
+        const eksik = parcalar.filter((p) => p.eksik.length).length;
+        const ozet = `${parcalar.length} GSAP parçası, ${parcalar.reduce((n, p) => n + p.eklenen.length, 0)} başlık eklendi`;
+        if (!parcalar.length || eksik) console.warn(`⚠ GSAP telif bildirimi: ${ozet}; ${parcalar.length ? `${eksik} parçada eksik var` : 'GSAP parçası bulunamadı'}.`);
+        else console.log(`  GSAP telif bildirimi: ${ozet}.`);
+      } catch (error) {
+        console.warn(`⚠ GSAP telif bildirimi eklenemedi: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    },
   },
   experimental: {
     optimizePackageImports: ['lucide-react'],
