@@ -3,6 +3,7 @@ import { Panel } from '@/components/panel/ui';
 import { ExtensionForm } from '@/components/platform/extension-form';
 import { PaymentEventsTable, type PaymentEventRow } from '@/components/platform/payment-panels';
 import { formatDate } from '@/lib/format';
+import { pastCancellation, type CancellationEvent } from '@/modules/billing/manual-extension';
 import type { SessionUser } from '@/platform/auth/session';
 
 const MISSING = ['PGRST205', 'PGRST202', '42P01', '42703'];
@@ -23,17 +24,27 @@ export async function OrgPaymentsPanel({
   subscriptionStatus: string | null;
   renewalAt: string | null;
 }) {
-  const [eventsRes] = await Promise.all([
+  const [eventsRes, cancelRes] = await Promise.all([
     session.supabase
       .from('subscription_payment_events')
       .select('id, organization_id, provider, provider_event_id, status, kind, occurred_at, created_at, period_end, amount, currency, applied')
       .eq('organization_id', orgId)
       .order('created_at', { ascending: false })
       .limit(50),
+    // İptal kaydı uyarısı: aynı tablo, aynı oturum (RLS), yalnız iptal kaydını etkileyen uygulanmış olaylar (PP kuralı)
+    session.supabase
+      .from('subscription_payment_events')
+      .select('subscription_id, kind, occurred_at, created_at, applied')
+      .eq('organization_id', orgId)
+      .eq('applied', true)
+      .in('kind', ['subscription_cancelled', 'payment_succeeded'])
+      .order('created_at', { ascending: false })
+      .limit(500),
   ]);
   const sub = subscriptionStatus && ['trialing', 'active', 'past_due'].includes(subscriptionStatus) ? { renewal_at: renewalAt } : null;
   const ready = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
   const rows = (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[];
+  const cancelledAt = sub && !cancelRes.error ? pastCancellation((cancelRes.data ?? []) as CancellationEvent[]) : null;
 
   return (
     <Panel
@@ -54,7 +65,13 @@ export async function OrgPaymentsPanel({
             {sub?.renewal_at ? formatDate(sub.renewal_at) : sub ? 'yok (süresiz)' : '—'}
           </span>
         </p>
-        <ExtensionForm orgId={orgId} currentEnd={sub?.renewal_at ?? null} canExtend={!!sub} aal2={session.mfa.aal === 'aal2'} />
+        <ExtensionForm
+          orgId={orgId}
+          currentEnd={sub?.renewal_at ?? null}
+          canExtend={!!sub}
+          aal2={session.mfa.aal === 'aal2'}
+          pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
+        />
       </div>
       <div className="-mx-5 border-t border-border sm:-mx-6">
         {ready ? (

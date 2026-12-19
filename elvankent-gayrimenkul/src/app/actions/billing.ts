@@ -5,7 +5,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
-import { extensionEndFromDay, extensionError, normalizeExtensionNote } from '@/modules/billing/manual-extension';
+import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
 
@@ -64,10 +64,11 @@ export async function deleteBillingProfile(): Promise<ActionResult<null>> {
 const EXTEND_ERRORS: Record<string, string> = {
   forbidden: 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.',
   not_found: 'Organizasyon bulunamadı.',
+  org_not_active: 'Askıdaki ofisin aboneliği uzatılamaz; önce ofisi etkinleştirin.',
   invalid_period_end: 'Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.',
   not_forward: 'Yeni dönem sonu mevcut dönem sonundan sonra olmalıdır.',
   no_active_subscription: 'Etkin abonelik yok (süresi bitmiş ya da iptal edilmiş). Önce "Plan ve abonelik" ile plan atayın.',
-  invalid_note: 'Not en çok 500 karakter olabilir; görünmez denetim ya da yön denetim karakteri içeremez.',
+  invalid_note: 'Not en çok 500 karakter olabilir; görünmez denetim, yön denetim ya da görünmez biçim karakteri içeremez.',
   extension_not_applied: 'Uzatma uygulanmadı; hiçbir kayıt yazılmadı. Sayfayı yenileyip tekrar deneyin.',
 };
 
@@ -75,8 +76,8 @@ const EXTEND_ERRORS: Record<string, string> = {
  * Konsol: elle dönem uzatma (havale / EFT). Yalnız süper yönetici ve aal2 oturum. Olay kimliğini VERİTABANI üretir;
  * olay platform_apply_payment_event üzerinden uygulanır (bekleyen migration PX). Gün İstanbul günü, o günün sonu kaydedilir.
  */
-export async function extendSubscription(orgId: string, day: string, note?: string | null): Promise<ActionResult<{ periodEnd: string }>> {
-  return runAction(async () => {
+export async function extendSubscription(orgId: string, day: string, note?: string | null): Promise<ActionResult<{ periodEnd: string; status: string | null }>> {
+  const res = await runAction(async () => {
     const session = await requireSuperAdmin();
     if (session.mfa.aal !== 'aal2') throw new ForbiddenError(EXTEND_ERRORS.forbidden);
     if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
@@ -94,10 +95,15 @@ export async function extendSubscription(orgId: string, day: string, note?: stri
     const known = error?.message ? EXTEND_ERRORS[error.message] : undefined;
     if (known) throw new ActionError(known, error!.message);
     assertNoDbError(error);
+    // İzin listesi: yalnız 'applied' başarıdır. Askıdaki ofis (ret denetime yazıldı, veri değişmedi) özel metinle; null /
+    // bilinmeyen sonuç uygulanmamış sayılır. Önbellek tazeleme ve başarı yalnız 'applied' sonrası.
+    const outcome = extensionOutcome(data);
+    if (!outcome.ok) throw new ActionError(EXTEND_ERRORS[outcome.code], outcome.code);
     updateTag(cacheTags.tenants);
     updateTag(cacheTags.org(orgId));
     revalidatePath('/platform', 'layout');
-    const periodEnd = (data as { period_end?: string } | null)?.period_end ?? end.toISOString();
-    return { periodEnd };
+    return { periodEnd: outcome.periodEnd ?? end.toISOString(), status: outcome.status };
   }, 'Dönem uzatıldı.');
+  // Uzatma sonrası gerçek durum: ileri tarihli başarısız ödeme varsa abonelik past_due kalabilir; kullanıcıya açıkça söylenir
+  return res.ok ? { ...res, message: extensionSuccessMessage(res.data.status) } : res;
 }
