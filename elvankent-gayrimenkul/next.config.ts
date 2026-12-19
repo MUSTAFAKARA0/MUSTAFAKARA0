@@ -5,6 +5,7 @@ import { storageImagePatterns } from './src/lib/image-remote-patterns';
 import { storageUrlFor } from './src/lib/supabase-origins';
 import { karayHostConfigFromEnv } from './src/platform/tenant/host';
 import { STATIC_ASSET_PATHS, hstsStaticHeaderRules } from './src/platform/tenant/hsts';
+import { gsapTelifKancasi } from './scripts/gsap-telif-bildirimi';
 
 /** Değişken değeri (baştaki/sondaki boşluk ve satır sonları atılır) */
 function envValue(name: string): string {
@@ -102,6 +103,18 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/t/*/og': ['./assets/fonts/**/*'],
     '/t/*/ilan/*/og': ['./assets/fonts/**/*'],
+  },
+  compiler: {
+    // GSAP telif / lisans bildirimleri: küçültücü kaynak dosyalardaki `/*! … */` başlıklarını siler ve bunu kapatacak
+    // bir ayar sunmaz. Derleme bitince (tür denetimi ve statik sayfa üretiminden önce) GSAP kodu taşıyan parçalara
+    // özgün başlıklar node_modules'taki kaynaktan aynen geri konur (scripts/gsap-telif-bildirimi.ts).
+    // Karar yalnız derleme çıktısına (pakete gerçekten giren GSAP koduna) dayanır. Gerçek eksiklikte (başlık okunamadı/
+    // eklenemedi, çıktıda listedeki bileşenlerle tanınmayan ya da izi değişmiş GSAP kodu) HATA ATAR: Next
+    // (build/after-production-compile.js) hatayı yeniden fırlatır ve `next build` sıfır dışı çıkışla biter; bildirimsiz
+    // GSAP kodu yayına çıkmaz. İleti sorunlu dosya/bileşeni adlandırır. Yalnız üretim derlemesinde çalışır (`next dev` değil).
+    runAfterProductionCompile: async ({ projectDir, distDir }) => {
+      console.log(`  ${gsapTelifKancasi({ projectDir, distDir })}`);
+    },
   },
   experimental: {
     optimizePackageImports: ['lucide-react'],
