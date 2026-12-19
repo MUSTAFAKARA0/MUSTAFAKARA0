@@ -7,7 +7,7 @@ import { ActionButton, AutoSaveSelect } from '@/components/panel/action-controls
 import { CustomerEditForm } from '@/components/admin/crm/customer-form';
 import { CustomerContacts, CustomerProfileForm, CustomerTags, DuplicateMerge, PurgeCustomerDialog } from '@/components/admin/crm/customer-profile';
 import { CustomerTimeline } from '@/components/admin/crm/customer-timeline';
-import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { AdminPageHeader, Panel, ToneStatus } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { setCustomerDeleted } from '@/app/actions/admin-crm';
@@ -589,7 +589,7 @@ function LeadList({ leads, title }: { leads: LeadItem[]; title: string }) {
                     {LEAD_SOURCE_LABELS[l.source]} · {formatRelativeDate(l.created_at)}
                   </span>
                 </span>
-                <Badge variant={LEAD_STATUS_TONES[l.status]}>{LEAD_STATUS_LABELS[l.status]}</Badge>
+                <ToneStatus tone={LEAD_STATUS_TONES[l.status]}>{LEAD_STATUS_LABELS[l.status]}</ToneStatus>
               </Link>
             </li>
           ))}
