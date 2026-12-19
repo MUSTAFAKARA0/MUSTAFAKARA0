@@ -14,13 +14,40 @@
  *          ((B-3) yön denetim karakteri U+202A–202E, U+2066–2069 dahil)
  *   PX-05  süresiz aktif dönem sonu kazanır; deneme ve ödeme gecikmesi aktif olur; mevcut aboneliğin planı değişmez
  *   PX-06  kiracı yalıtımı: B sahibi A'nın elle uzatma olayını göremez; olay kimliği istemciden verilemez (imza yok)
+ *   PX-07  iptal kaydı: geçmiş tarihli cancelled_at uzatmada kalkar, gelecek tarihli korunur; denetimde cancelled_at_from/_to,
+ *          status_from/_to ve dönüşte status
+ *   PX-08  ileri tarihli başarısız olay + gecikme: 'applied' döner ama durum past_due kalır; dönüş ve denetim bunu söyler
+ *   PX-09  askıdaki / kapalı ofis (organizations.status <> active) uzatılamaz: hata fırlatılmadan result='org_not_active'
+ *          döner ve ret KALICI denetim kaydına yazılır (subscription.extension_rejected; not metni yok). Abonelik, ofis, ödeme
+ *          olayı ve not satırları önce/sonra aynı; yalnız 1 denetim satırı artar. Yetki denetimi önce gelir (aal1 → 42501,
+ *          denetim yazılmaz)
+ *   PX-10  dönemi dolmuş active / past_due uzatılır ve active olur
+ *   PX-11  birden çok abonelik satırı: yalnız güncel (deneme/aktif/gecikme) satır uzatılır; eski satırlar değişmez
+ *   PX-12  ofis yöneticisi (admin, billing.manage yok) reddedilir; null kurum not_found
+ *   PX-13  uzatma platform_settings'i ve diğer ofislerin aboneliklerini değiştirmez
+ *   PX-14  yeni reddedilen görünmez karakterler (U+0080–009F, U+200B–200F, U+061C, U+2028, U+2029, U+FEFF); LF ve sekme kabul
+ *   PX-15  gerçek yarış: iki ayrı bağlantı, ikisi de açık işlemde; birincisi uzatıp commit etmeden kilidi tutar, ikincisi
+ *          aynı tarihle çağrılır ve kurum kilidinde BEKLEDİĞİ pg_stat_activity / pg_locks ile gözlenir; birinci commit edince
+ *          ikinci not_forward alır. Tek ödeme olayı, tek subscription.extended
+ *   PX-15b aynı anda (Promise.all) farklı ileri tarihlerle çağrılar: olay sayısı = başarılı çağrı sayısı = denetim sayısı;
+ *          başarısızlar yalnız not_forward; denetim zinciri tutarlı (her period_end_from bir öncekinin period_end_to'su)
+ *   PX-16  canlıdaki PP fonksiyonu platform_apply_payment_event gövde özeti 12150da0406bdfc43cae7cd1455cc10f (değişmedi)
+ *   PX-17  (D-1) askıya alma yarışı: A ofisi askıya alıp commit etmeden beklerken B'nin uzatması ofis satır kilidinde bekler
+ *          (gözlenir); A commit edince B org_not_active döner, abonelik değişmez, ret denetimde kalır
+ *   PX-17b (D-1) ters sıra: B'nin uzatma işlemi açıkken A'nın askıya alması bekler; B önce commit olur (uzatma uygulanmış),
+ *          sonra askıya alma uygulanır; kilitlenme (deadlock) yok
+ *   PX-18  (D-4) girdi doğrulaması ret dalından önce: askıdaki ofis + geçersiz tarih / not → invalid_period_end /
+ *          invalid_note, denetim satırı YOK
+ *
+ * DB_URL (yerel psql) gerektiren testler (PX-01b, PX-15, PX-16, PX-17, PX-17b) yerelde DB_URL yoksa görünür biçimde atlanır;
+ * CI'da (CI=true) atlanmaz, hata verir.
  *
  * PX uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
@@ -35,6 +62,7 @@ const missing = !url || !anonKey || !serviceKey;
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const service = missing ? null : createClient(url, serviceKey, opts);
 const anon = missing ? null : createClient(url, anonKey, opts);
+if (missing && process.env.CI) throw new Error('CI: Supabase ortam değişkenleri eksik (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY); PX testleri CI\'da atlanamaz');
 let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve SUPABASE_SERVICE_ROLE_KEY tanımlı değil' : false;
 
 const RUN = randomBytes(3).toString('hex');
@@ -79,10 +107,43 @@ const subRow = async (id) => (await service.from('subscriptions').select('status
 const ms = (v) => (v ? new Date(v).getTime() : null);
 const dbUrl = process.env.DB_URL;
 const localDb = Boolean(dbUrl) && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
+/** psql gerektiren test: yerelde DB_URL yoksa görünür atlama; CI'da atlama YOK (hata) */
+const needLocalDb = (t) => {
+  if (localDb) return false;
+  if (process.env.CI) throw new Error('CI: DB_URL yerel psql adresi değil / yok; PX-01b/15/16/17 CI\'da atlanamaz');
+  t.skip('DB_URL yerel değil / yok');
+  return true;
+};
 /** psql betiği (yerel; tek işlem). Dönen: { status, out } */
 const psql = (sql) => {
   const r = spawnSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
+};
+/** Ayrı psql oturumu (ayrı veritabanı bağlantısı); çıktı akış hâlinde izlenir */
+const spawnTracked = (sql) => {
+  const p = spawn('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1']);
+  const st = { out: '', endedAt: 0 };
+  p.stdout.on('data', (d) => { st.out += d; });
+  p.stderr.on('data', (d) => { st.out += d; });
+  st.done = new Promise((resolve) => p.on('close', (status) => { st.endedAt = Date.now(); resolve(status); }));
+  p.stdin.end(sql);
+  return st;
+};
+const waitFor = async (pred, timeoutMs = 20_000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await pred()) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+};
+/** Uygulama adına göre oturumun verilmemiş (beklenen) kilitleri: "wait_event_type/wait_event/locktype" satırları */
+const lockWaits = (app) => psql(`select a.wait_event_type || '/' || a.wait_event || '/' || l.locktype
+    from pg_stat_activity a join pg_locks l on l.pid = a.pid and not l.granted where a.application_name = '${app}';`).out.trim();
+const auditExt = async (org) => {
+  const r = await service.from('audit_logs').select('metadata').eq('organization_id', org).eq('action', 'subscription.extended');
+  assert.ifError(r.error);
+  return r.data.map((x) => x.metadata);
 };
 const PX_FORBIDDEN_HINT = 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
 
@@ -136,7 +197,7 @@ describe('PX elle dönem uzatma', () => {
 
   test('PX-01b (B-2) PX\'in kendi aal2 koşulu: MFA bayrağı kapalıyken aal1 süper yönetici PX içinde reddedilir', async (t) => {
     if (skip) return t.skip(skip);
-    if (!localDb) return t.skip('DB_URL yerel değil / yok');
+    if (needLocalDb(t)) return;
     const a = await makeOrg('aalpx');
     const before = await subRow(a.subId);
     // Bayrak yalnız bu işlemin içinde kapatılır ve işlem GERİ ALINIR (başka oturumlar değişikliği görmez)
@@ -279,4 +340,384 @@ describe('PX elle dönem uzatma', () => {
     assert.ok(forged.error);
     assert.equal((await events(a.id)).length, 1);
   });
+
+  test('PX-07 geçmiş tarihli iptal kaydı kalkar ve denetime yazılır; gelecek tarihli korunur', async (t) => {
+    if (skip) return t.skip(skip);
+    const past = at(-3);
+    const a = await makeOrg('iptalgecmis', { status: 'active', renewal_at: at(30), cancelled_at: past });
+    const end = at(60);
+    const r = await extend(admin.client, a.id, end);
+    assert.ifError(r.error);
+    assert.equal(r.data.result, 'applied');
+    assert.equal(r.data.status, 'active', 'dönüşte uzatma sonrası durum');
+    assert.equal((await subRow(a.subId)).cancelled_at, null, 'geçmiş tarihli iptal kaydı uzatmada kalkar (PP kuralı)');
+    const [m] = await auditExt(a.id);
+    assert.ok(m, 'subscription.extended yazıldı');
+    assert.equal(ms(m.cancelled_at_from), ms(past), 'silinmeden önceki iptal tarihi denetimde');
+    assert.ok('cancelled_at_to' in m, 'cancelled_at_to alanı var');
+    assert.equal(m.cancelled_at_to, null);
+    assert.equal(m.status_from, 'active');
+    assert.equal(m.status_to, 'active');
+    assert.equal(ms(m.period_end_to), ms(end));
+
+    const future = at(10);
+    const b = await makeOrg('iptalgelecek', { status: 'active', renewal_at: at(5), cancelled_at: future });
+    const rb = await extend(admin.client, b.id, at(60));
+    assert.ifError(rb.error);
+    assert.equal(ms((await subRow(b.subId)).cancelled_at), ms(future), 'gelecek tarihli iptal kaydı korunur');
+    const [mb] = await auditExt(b.id);
+    assert.equal(ms(mb.cancelled_at_from), ms(future));
+    assert.equal(ms(mb.cancelled_at_to), ms(future));
+
+    const c = await makeOrg('iptalyok');
+    assert.ifError((await extend(admin.client, c.id, at(60))).error);
+    const [mc] = await auditExt(c.id);
+    assert.ok('cancelled_at_from' in mc && 'cancelled_at_to' in mc, 'iptal kaydı yokken de alanlar (null) yazılır');
+    assert.equal(mc.cancelled_at_from, null);
+    assert.equal(mc.cancelled_at_to, null);
+  });
+
+  test('PX-08 ileri tarihli başarısız olay + gecikme: applied ama durum past_due kalır ve raporlanır', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('gecikmebasarisiz', { status: 'past_due', renewal_at: at(-2) });
+    const fail = await service.from('subscription_payment_events').insert({
+      organization_id: a.id, subscription_id: a.subId, provider: 'manual', provider_event_id: `px-${RUN}-ileri-basarisiz`,
+      status: 'failed', kind: 'payment_failed', occurred_at: at(1), applied: true,
+    });
+    assert.ifError(fail.error);
+    const end = at(45);
+    const r = await extend(admin.client, a.id, end);
+    assert.ifError(r.error);
+    assert.equal(r.data.result, 'applied');
+    assert.equal(r.data.status, 'past_due', 'dönüş gerçek durumu söyler');
+    const row = await subRow(a.subId);
+    assert.equal(row.status, 'past_due');
+    assert.equal(ms(row.renewal_at), ms(end));
+    const [m] = await auditExt(a.id);
+    assert.equal(m.status_from, 'past_due');
+    assert.equal(m.status_to, 'past_due');
+    // Başarısız olay yokken gecikme aktif olur (karşı kontrol)
+    const b = await makeOrg('gecikmetemiz', { status: 'past_due', renewal_at: at(-2) });
+    const rb = await extend(admin.client, b.id, at(45));
+    assert.ifError(rb.error);
+    assert.equal(rb.data.status, 'active');
+    const [mb] = await auditExt(b.id);
+    assert.equal(mb.status_to, 'active');
+  });
+
+  test('PX-09 askıdaki / kapalı ofis: ret kalıcı denetime yazılır, hiçbir veri değişmez; yetki önce', async (t) => {
+    if (skip) return t.skip(skip);
+    const count = async (table, org) => (await service.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', org)).count;
+    const total = async (table) => (await service.from(table).select('id', { count: 'exact', head: true })).count;
+    for (const status of ['suspended', 'cancelled']) {
+      const a = await makeOrg(`ofis-${status}`);
+      assert.ifError((await service.from('organizations').update({ status }).eq('id', a.id)).error);
+      const orgRow = async () => (await service.from('organizations').select('*').eq('id', a.id).single()).data;
+      const subs = async () => (await service.from('subscriptions').select('*').eq('organization_id', a.id).order('id')).data;
+      const snap = async () => ({ org: await orgRow(), subs: await subs(), ev: await events(a.id), notes: await count('platform_org_notes', a.id),
+        evAll: await total('subscription_payment_events'), notesAll: await total('platform_org_notes'), audit: await count('audit_logs', a.id) });
+      const before = await snap();
+      // Yetkisiz çağıran ofis durumunu öğrenemez ve denetim yazdıramaz: önce 42501
+      const weak = await extend(adminAal1.client, a.id, at(60));
+      assert.equal(weak.error?.code, '42501', `${status}: aal1 önce yetkiden reddedilmeli`);
+      assert.equal(await count('audit_logs', a.id), before.audit, `${status}: yetkisiz çağrı denetim yazmaz`);
+      const end = at(60);
+      const r = await extend(admin.client, a.id, end, `askıda not ${RUN}`);
+      assert.ifError(r.error);
+      assert.equal(r.data.result, 'org_not_active', status);
+      assert.equal(r.data.org_status, status);
+      assert.equal(r.data.event_id, undefined, 'olay üretilmez');
+      const after = await snap();
+      assert.deepEqual(after.org, before.org, `${status}: ofis satırı değişmemeli`);
+      assert.deepEqual(after.subs, before.subs, `${status}: abonelik satırları değişmemeli`);
+      assert.deepEqual(after.ev, before.ev, `${status}: ödeme olayı yazılmamalı`);
+      assert.equal(after.evAll, before.evAll);
+      assert.equal(after.notes, before.notes, `${status}: not eklenmemeli`);
+      assert.equal(after.notesAll, before.notesAll);
+      assert.equal(after.audit, before.audit + 1, `${status}: yalnız 1 denetim satırı artar`);
+      const rej = await service.from('audit_logs').select('action, actor_id, target_type, target_id, metadata').eq('organization_id', a.id).eq('action', 'subscription.extension_rejected');
+      assert.ifError(rej.error);
+      assert.equal(rej.data.length, 1);
+      const m = rej.data[0].metadata;
+      assert.equal(rej.data[0].actor_id, admin.id);
+      assert.equal(m.reason, 'org_not_active');
+      assert.equal(m.org_status, status);
+      assert.equal(ms(m.period_end_requested), ms(end));
+      assert.equal(m.has_note, true);
+      assert.doesNotMatch(JSON.stringify(rej.data), new RegExp(`askıda not|${RUN}`), 'not metni denetime yazılmaz');
+      assert.equal((await auditExt(a.id)).length, 0, 'subscription.extended yazılmaz');
+    }
+  });
+
+  test('PX-10 dönemi dolmuş active ve past_due uzatılır, active olur', async (t) => {
+    if (skip) return t.skip(skip);
+    for (const [label, sub] of [['dolmusaktif', { status: 'active', renewal_at: at(-5) }], ['dolmusgecikme', { status: 'past_due', renewal_at: at(-10) }]]) {
+      const o = await makeOrg(label, sub);
+      const end = at(30);
+      const r = await extend(admin.client, o.id, end);
+      assert.ifError(r.error);
+      assert.equal(r.data.status, 'active', label);
+      const row = await subRow(o.subId);
+      assert.equal(row.status, 'active', label);
+      assert.equal(ms(row.renewal_at), ms(end), label);
+      const [m] = await auditExt(o.id);
+      assert.equal(m.status_from, sub.status, label);
+      assert.equal(m.status_to, 'active', label);
+      assert.equal(ms(m.period_end_from), ms(sub.renewal_at), label);
+    }
+  });
+
+  test('PX-11 birden çok abonelik satırı: yalnız güncel satır uzatılır', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('cokluabone', { status: 'active', renewal_at: at(10), started_at: at(-200) });
+    // Daha yeni başlamış ama güncel olmayan satırlar (iptal, süresi dolmuş)
+    const olds = [];
+    for (const [status, started] of [['cancelled', at(-1)], ['expired', at(-2)]]) {
+      const s = await service.from('subscriptions').insert({ organization_id: a.id, plan_id: 'baslangic', status, renewal_at: at(-3), started_at: started }).select('id').single();
+      assert.ifError(s.error);
+      olds.push([s.data.id, await subRow(s.data.id)]);
+    }
+    const end = at(40);
+    const r = await extend(admin.client, a.id, end);
+    assert.ifError(r.error);
+    assert.equal(ms((await subRow(a.subId)).renewal_at), ms(end));
+    for (const [id, before] of olds) assert.deepEqual(await subRow(id), before, 'güncel olmayan satır değişmemeli');
+    const ev = await events(a.id);
+    assert.equal(ev.length, 1);
+    assert.equal(ev[0].subscription_id, a.subId);
+  });
+
+  test('PX-12 ofis yöneticisi (billing.manage yok) reddedilir; null kurum not_found', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('yonetici');
+    const adm = await makeUser('ofis-admin');
+    assert.ifError((await service.from('organization_members').insert({ organization_id: a.id, user_id: adm.id, role: 'admin', status: 'active' })).error);
+    const r = await extend(adm.client, a.id, at(60));
+    assert.equal(r.error?.code, '42501', `${r.error?.code} ${r.error?.message}`);
+    assert.equal(r.error?.hint, PX_FORBIDDEN_HINT);
+    assert.equal((await events(a.id)).length, 0);
+    const nul = await admin.client.rpc('platform_extend_subscription', { p_org: null, p_period_end: at(60) });
+    assert.equal(nul.error?.message, 'not_found');
+    assert.equal(nul.error?.code, 'P0001');
+  });
+
+  test('PX-13 uzatma platform_settings\'i ve diğer ofislerin aboneliklerini değiştirmez', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('etkia');
+    const b = await makeOrg('etkib');
+    const settings = async () => (await service.from('platform_settings').select('*').eq('id', true).single()).data;
+    const others = async () => (await service.from('subscriptions').select('id, organization_id, status, renewal_at, cancelled_at, plan_id, trial_ends_at, updated_at').neq('organization_id', a.id).order('id')).data;
+    const s0 = await settings();
+    const o0 = await others();
+    assert.ok(o0.some((x) => x.id === b.subId));
+    assert.ifError((await extend(admin.client, a.id, at(60), 'etki notu')).error);
+    assert.deepEqual(await settings(), s0, 'platform_settings değişmemeli');
+    assert.deepEqual(await others(), o0, 'diğer ofislerin abonelikleri değişmemeli');
+    assert.equal((await events(b.id)).length, 0);
+    assert.equal((await auditExt(b.id)).length, 0);
+    assert.equal(s0.require_platform_admin_mfa, true);
+    assert.equal(s0.accept_online_payments, false);
+  });
+
+  test('PX-14 yeni reddedilen görünmez karakterler; LF ve sekme kabul edilir', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('gorunmez');
+    const bad = [0x80, 0x85, 0x9f, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x061c, 0x2028, 0x2029, 0xfeff,
+      // (D-3)
+      0xad, 0x180e, 0x2060, 0x2062, 0x2064, 0x206a, 0x206f, 0x3164, 0x115f, 0x1160, 0xfff9, 0xfffb, 0xfe00, 0xfe0f, 0xe0000, 0xe0041, 0xe007f];
+    for (const c of bad) {
+      const r = await extend(admin.client, a.id, at(60), `Havale${String.fromCodePoint(c)}dekont`);
+      assert.equal(r.error?.message, 'invalid_note', `U+${c.toString(16).padStart(4, '0')}`);
+    }
+    assert.equal((await events(a.id)).length, 0);
+    assert.equal((await service.from('platform_org_notes').select('id').eq('organization_id', a.id)).data.length, 0);
+    const ok = await extend(admin.client, a.id, at(60), 'Havale\tdekont\nikinci satır Kadıköy');
+    assert.ifError(ok.error);
+    const notes = await service.from('platform_org_notes').select('body').eq('organization_id', a.id);
+    assert.match(notes.data[0].body, /Havale\tdekont\nikinci satır Kadıköy$/);
+  });
+
+  test('PX-15 gerçek yarış: ikinci bağlantı kurum kilidinde bekler, birinci commit edince not_forward alır', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const a = await makeOrg('yaris');
+    const end = new Date(Date.now() + 50 * DAY).toISOString();
+    const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
+    // İki ayrı psql süreci = iki ayrı veritabanı oturumu; ikisi de açık işlemde. A uzatır ve commit ETMEDEN bekler.
+    const session = (tag, hold) => `set application_name = 'px-yaris-${RUN}-${tag}';
+      begin;
+      select set_config('request.jwt.claims', '${claims}', true);
+      set local role authenticated;
+      do $t$ begin
+        raise notice '${tag}=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+      exception when others then
+        raise notice '${tag}_HATA=% %', sqlstate, sqlerrm;
+      end $t$;
+      reset role;
+      select pg_sleep(${hold});
+      commit;`;
+    const A = spawnTracked(session('A', 8));
+    assert.ok(await waitFor(() => /A=\{"result": "applied"/.test(A.out)), `A uzatmadı: ${A.out}`);
+    assert.equal(A.endedAt, 0, 'A henüz commit etmemiş olmalı');
+    const B = spawnTracked(session('B', 0));
+    // B'nin kurum kilidinde (advisory) beklediği üçüncü bir bağlantıdan pg_stat_activity + pg_locks ile gözlenir (sabit süre yok)
+    let seen = '';
+    const waited = await waitFor(() => { seen = lockWaits(`px-yaris-${RUN}-B`); return /^Lock\/advisory\/advisory$/m.test(seen); });
+    assert.ok(waited, `B kilitte beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(A.endedAt, 0, 'gözlem sırasında A hâlâ açık işlemde olmalı');
+    assert.doesNotMatch(B.out, /B=|B_HATA=/, 'A commit etmeden B sonuçlanmamalı');
+    const [sa, sb] = await Promise.all([A.done, B.done]);
+    assert.equal(sa, 0, A.out);
+    assert.equal(sb, 0, B.out);
+    assert.match(B.out, /B_HATA=22023 not_forward/, B.out);
+    // Gözleme dayalı sıra: B, kilitte beklerken görüldü ve A'nın işlemi bitmeden sonuç vermedi
+    const ev = await events(a.id);
+    assert.equal(ev.length, 1, 'tek ödeme olayı');
+    assert.equal(ev[0].applied, true);
+    assert.equal((await auditExt(a.id)).length, 1, 'tek subscription.extended');
+    assert.equal(ms((await subRow(a.subId)).renewal_at), ms(end));
+  });
+
+  test('PX-15b aynı anda farklı ileri tarihler: olay = başarılı çağrı = denetim; zincir tutarlı', async (t) => {
+    if (skip) return t.skip(skip);
+    for (let round = 0; round < 3; round++) {
+      const initial = at(20);
+      const a = await makeOrg(`paralel${round}`, { status: 'active', renewal_at: initial });
+      const ends = [40, 55, 70, 85, 100].map((d) => at(d + round));
+      // Eşzamanlı HTTP istekleri: PostgREST her isteği ayrı havuz bağlantısında işler; kurum kilidi sıralar
+      const results = await Promise.all(ends.map((e) => extend(admin.client, a.id, e)));
+      const ok = results.filter((r) => !r.error);
+      const bad = results.filter((r) => r.error);
+      for (const r of bad) assert.equal(r.error.message, 'not_forward', `beklenmeyen hata: ${r.error.code} ${r.error.message}`);
+      for (const r of ok) assert.equal(r.data.result, 'applied');
+      assert.ok(ok.length >= 1);
+      const ev = await events(a.id);
+      const audits = await auditExt(a.id);
+      assert.equal(ev.length, ok.length, 'olay sayısı = başarılı çağrı');
+      assert.equal(audits.length, ok.length, 'denetim sayısı = başarılı çağrı');
+      assert.equal(new Set(ev.map((e) => e.provider_event_id)).size, ev.length);
+      assert.equal(ms((await subRow(a.subId)).renewal_at), Math.max(...ends.map(ms)), 'son dönem sonu en ileri tarih');
+      // Zincir: sıralı uygulamada her uzatmanın period_end_from'u bir öncekinin period_end_to'su
+      const chain = audits.map((m) => [ms(m.period_end_from), ms(m.period_end_to)]).sort((x, y) => x[1] - y[1]);
+      let prev = ms(initial);
+      for (const [from, to] of chain) {
+        assert.equal(from, prev, 'denetim zinciri kopuk');
+        assert.ok(to > from);
+        prev = to;
+      }
+    }
+  });
+
+  test('PX-16 canlıdaki PP fonksiyonunun gövde özeti değişmedi (12150da0…)', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const r = psql(`select md5(btrim(regexp_replace(prosrc, '\\s+', ' ', 'g'))) from pg_proc
+      where oid = to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)');`);
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.out.trim(), '12150da0406bdfc43cae7cd1455cc10f');
+  });
+  test('PX-17 (D-1) askıya alma yarışı: uzatma ofis satır kilidinde bekler, A commit edince org_not_active', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const a = await makeOrg('yarisaski');
+    const subBefore = await subRow(a.subId);
+    const end = new Date(Date.now() + 50 * DAY).toISOString();
+    const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
+    // A: ofisi askıya alır ve commit ETMEDEN bekler (ofis satırını kilitli tutar)
+    const A = spawnTracked(`set application_name = 'px-aski-${RUN}-A';
+      begin;
+      set local statement_timeout = '60s';
+      update public.organizations set status = 'suspended' where id = '${a.id}';
+      select 'A_ASKIDA';
+      select pg_sleep(8);
+      commit;`);
+    assert.ok(await waitFor(() => /A_ASKIDA/.test(A.out)), `A askıya almadı: ${A.out}`);
+    const B = spawnTracked(`set application_name = 'px-aski-${RUN}-B';
+      begin;
+      set local statement_timeout = '60s';
+      select set_config('request.jwt.claims', '${claims}', true);
+      set local role authenticated;
+      do $t$ begin
+        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+      exception when others then
+        raise notice 'B_HATA=% %', sqlstate, sqlerrm;
+      end $t$;
+      commit;`);
+    let seen = '';
+    // B, A'nın satır kilidinde bekler (transactionid / tuple); ödeme kilidi onu engellemez
+    const waited = await waitFor(() => { seen = lockWaits(`px-aski-${RUN}-B`); return /^Lock\/(transactionid|tuple)\//m.test(seen); });
+    assert.ok(waited, `B ofis satır kilidinde beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(A.endedAt, 0, 'gözlem sırasında A açık işlemde');
+    assert.doesNotMatch(B.out, /B=|B_HATA=/, 'A commit etmeden B sonuçlanmamalı');
+    const [sa, sb] = await Promise.all([A.done, B.done]);
+    assert.equal(sa, 0, A.out);
+    assert.equal(sb, 0, B.out);
+    assert.match(B.out, /B=\{"result": "org_not_active", "org_status": "suspended"\}/, B.out);
+    assert.doesNotMatch(A.out + B.out, /deadlock|40P01/i);
+    assert.deepEqual(await subRow(a.subId), subBefore, 'abonelik değişmemeli');
+    assert.equal((await events(a.id)).length, 0);
+    assert.equal((await auditExt(a.id)).length, 0);
+    const rej = await service.from('audit_logs').select('metadata').eq('organization_id', a.id).eq('action', 'subscription.extension_rejected');
+    assert.equal(rej.data.length, 1, 'ret kalıcı denetimde');
+    assert.equal(rej.data[0].metadata.org_status, 'suspended');
+  });
+
+  test('PX-17b (D-1) ters sıra: uzatma açıkken askıya alma bekler; uzatma uygulanır, sonra askıya alınır; deadlock yok', async (t) => {
+    if (skip) return t.skip(skip);
+    if (needLocalDb(t)) return;
+    const a = await makeOrg('yarisaski2');
+    const end = new Date(Date.now() + 50 * DAY).toISOString();
+    const claims = JSON.stringify({ sub: admin.id, role: 'authenticated', aal: 'aal2' });
+    const B = spawnTracked(`set application_name = 'px-aski2-${RUN}-B';
+      begin;
+      set local statement_timeout = '60s';
+      select set_config('request.jwt.claims', '${claims}', true);
+      set local role authenticated;
+      do $t$ begin
+        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+      exception when others then
+        raise notice 'B_HATA=% %', sqlstate, sqlerrm;
+      end $t$;
+      reset role;
+      select pg_sleep(8);
+      commit;`);
+    assert.ok(await waitFor(() => /B=\{"result": "applied"/.test(B.out)), `B uzatmadı: ${B.out}`);
+    const A = spawnTracked(`set application_name = 'px-aski2-${RUN}-A';
+      begin;
+      set local statement_timeout = '60s';
+      update public.organizations set status = 'suspended' where id = '${a.id}';
+      select 'A_ASKIDA';
+      commit;`);
+    let seen = '';
+    const waited = await waitFor(() => { seen = lockWaits(`px-aski2-${RUN}-A`); return /^Lock\//m.test(seen); });
+    assert.ok(waited, `askıya alma, açık uzatma işleminin kilidinde beklerken gözlenemedi: ${seen} | A: ${A.out} | B: ${B.out}`);
+    assert.equal(B.endedAt, 0, 'gözlem sırasında B açık işlemde');
+    assert.doesNotMatch(A.out, /A_ASKIDA/, 'B commit etmeden askıya alma tamamlanmamalı');
+    const [sb, sa] = await Promise.all([B.done, A.done]);
+    assert.equal(sb, 0, B.out);
+    assert.equal(sa, 0, A.out);
+    assert.match(A.out, /A_ASKIDA/);
+    assert.doesNotMatch(A.out + B.out, /deadlock|40P01|HATA|ERROR/i, A.out + B.out);
+    // Sıra kanıtı: kilit gözlemi + A_ASKIDA + son durum kontrolleri; iki psql sürecinin kapanış sırası güvenilir değil (yanlış kırmızı verebilir).
+    const row = await subRow(a.subId);
+    assert.equal(ms(row.renewal_at), ms(end), 'uzatma uygulanmış');
+    assert.equal(row.status, 'active');
+    assert.equal((await events(a.id)).length, 1);
+    assert.equal((await auditExt(a.id)).length, 1);
+    assert.equal((await service.from('organizations').select('status').eq('id', a.id).single()).data.status, 'suspended', 'askıya alma sonra uygulanır');
+  });
+
+  test('PX-18 (D-4) askıdaki ofiste geçersiz girdi: önce doğrulama hatası, denetim satırı yok', async (t) => {
+    if (skip) return t.skip(skip);
+    const a = await makeOrg('askigecersiz');
+    assert.ifError((await service.from('organizations').update({ status: 'suspended' }).eq('id', a.id)).error);
+    const audits = async () => (await service.from('audit_logs').select('id', { count: 'exact', head: true }).eq('organization_id', a.id)).count;
+    const before = await audits();
+    for (const [end, note, code] of [[at(-1), undefined, 'invalid_period_end'], [at(401), undefined, 'invalid_period_end'], [at(60), 'a\u200bb', 'invalid_note']]) {
+      const r = await extend(admin.client, a.id, end, note);
+      assert.equal(r.error?.message, code, `${end} ${JSON.stringify(note)}: ${r.error?.message} ${JSON.stringify(r.data)}`);
+    }
+    assert.equal(await audits(), before, 'geçersiz girdide ret denetimi yazılmaz');
+  });
 });
+
