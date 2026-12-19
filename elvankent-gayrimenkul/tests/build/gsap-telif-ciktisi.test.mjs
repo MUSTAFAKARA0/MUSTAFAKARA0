@@ -18,7 +18,7 @@ import { GSAP_BILESENLERI, bildirimleriOku, gsapBildirimleriniIsle } from '../..
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
 const DIST = path.join(KOK, '.next');
 const ciktiVar = existsSync(path.join(DIST, 'BUILD_ID')) && existsSync(path.join(DIST, 'static', 'chunks'));
-const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : { taranan: 0, parcalar: [] };
+const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : { taranan: 0, parcalar: [], aciklanamayan: [] };
 const istemci = rapor.parcalar.filter((p) => p.taraf === 'istemci');
 const CIKTI_YOK = 'Derleme çıktısı (.next/BUILD_ID, .next/static/chunks) yok: bu test derlemeden SONRA koşar → önce `npm run build`.';
 
@@ -63,9 +63,9 @@ describe('GSAP telif bildirimi › derleme çıktısı', () => {
     }
   });
 
-  test('GC-05 çıktıda listedeki bileşenlerle açıklanamayan GSAP kodu yoktur (fazladan GSAP sürüm dizesi taşıyan parça yok)', () => {
+  test('GC-05 çıktıda listedeki bileşenlerle açıklanamayan GSAP kodu yoktur (fazladan GSAP sürüm beyanı taşıyan parça yok)', () => {
     assert.ok(ciktiVar, CIKTI_YOK);
-    const fazla = rapor.aciklanamayan.map((a) => `${a.dosya}: ${a.surumDizesi} sürüm dizesi, bileşenler (${a.bilesenler.join(', ') || 'yok'}) ${a.beklenen} tanesini açıklıyor`);
-    assert.deepEqual(fazla, [], `Listede olmayan GSAP eklentisi derlemeye girmiş (GSAP_BILESENLERI'ne ekleyin):\n  ${fazla.join('\n  ')}`);
+    const fazla = rapor.aciklanamayan.map((a) => `${a.dosya}: ${a.surumBeyani} sürüm beyanı, bileşenler (${a.bilesenler.join(', ') || 'yok'}) ${a.beklenen} tanesini açıklıyor`);
+    assert.deepEqual(fazla, [], `Tanınmayan GSAP kodu (listede olmayan eklenti → GSAP_BILESENLERI'ne ekleyin; ya da izi değişmiş bileşen → izi güncelleyin):\n  ${fazla.join('\n  ')}`);
   });
 });

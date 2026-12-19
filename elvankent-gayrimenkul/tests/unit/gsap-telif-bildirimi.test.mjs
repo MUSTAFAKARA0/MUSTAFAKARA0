@@ -21,7 +21,8 @@ import {
   kaynakBildirimi,
   modulBilesenleri,
   parcadakiBilesenler,
-  surumDizesiSayisi,
+  gsapBaglamiVar,
+  surumBeyaniSayisi,
 } from '../../scripts/gsap-telif-bildirimi.ts';
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
@@ -187,6 +188,11 @@ describe('GSAP telif bildirimi › bağlantılar', () => {
     assert.doesNotMatch(kanca, /\btry\s*\{|\bcatch\b|console\.warn|\.catch\(/, 'kanca hatayı yakalayıp uyarıya çevirmemeli');
     // Yapılandırmanın yüklenmesi (next dev / next start) typescript paketine bağlanmaz: betik onu yalnız tarama anında yükler
     assert.doesNotMatch(oku('scripts/gsap-telif-bildirimi.ts'), /^import (?!type )[^\n]*from 'typescript'/m);
+    // Derleme kararı yalnız çıktıya dayanır: kanca kaynak taramasını (ve dolayısıyla typescript'i) hiç çağırmaz
+    const betik = oku('scripts/gsap-telif-bildirimi.ts');
+    const kancaGovdesi = betik.slice(betik.indexOf('export function gsapTelifKancasi('));
+    assert.ok(kancaGovdesi.length > 100);
+    assert.doesNotMatch(kancaGovdesi, /gsapIceAktarimDenetimi|uygulamaGsapIceAktarimlari|iceAktarimlariBul|modulBilesenleri|tsYukle/, 'kanca kaynak taramasına bağlanmamalı');
     // Next 16 kancadan gelen hatayı yeniden fırlatır (yutsaydı derleme düşmezdi): kurulu sürümde dayanak
     const next = oku('node_modules/next/dist/build/after-production-compile.js');
     assert.match(next, /await run\(metadata\);[\s\S]*\} catch \(err\) \{[\s\S]*throw err;/, 'Next kanca hatasını yeniden fırlatmıyor: derlemenin düşmesi için başka yol gerekir');
@@ -276,33 +282,51 @@ describe('GSAP telif bildirimi › bileşen listesinin eksiksizliği (kaynak dü
   });
 });
 
-describe('GSAP telif bildirimi › çıktı düzeyi (sürüm dizesi)', () => {
+describe('GSAP telif bildirimi › çıktı düzeyi (sürüm beyanı)', () => {
   const surum = JSON.parse(oku('node_modules/gsap/package.json')).version;
 
-  test('GT-20 dayanak: GreenSock başlıklı her GSAP eklenti kaynağında tırnaklı sürüm dizesi tam bir kez geçer (CSSPlugin hariç: hep çekirdekle gelir); uygulama kodunda geçmez', () => {
+  test('GT-20 dayanak: GreenSock başlıklı her GSAP eklenti kaynağı sürümünü tam bir kez beyan eder ve GSAP bağlamı taşır (CSSPlugin ve @gsap/react: beyan yok); uygulama kodunda beyan yok', () => {
     const dosyalar = readdirSync(path.join(NM, 'gsap')).filter((f) => f.endsWith('.js'));
+    let sayilan = 0;
     for (const f of dosyalar) {
       const metin = readFileSync(path.join(NM, 'gsap', f), 'utf8');
       if (!kaynakBildirimi(metin) || f === 'CSSPlugin.js') continue;
-      assert.equal(surumDizesiSayisi(metin, surum), 1, `gsap/${f}: sürüm dizesi sayısı`);
+      sayilan++;
+      assert.equal(surumBeyaniSayisi(metin, surum), 1, `gsap/${f}: sürüm beyanı sayısı`);
+      assert.ok(gsapBaglamiVar(metin), `gsap/${f}: GSAP bağlamı (registerPlugin / window.gsap) yok — beyanı derleme çıktısında sayılmaz`);
     }
-    assert.equal(surumDizesiSayisi(oku('node_modules/gsap/CSSPlugin.js'), surum), 0);
+    assert.ok(sayilan >= 20, `taranan GSAP eklenti kaynağı az (${sayilan})`);
+    for (const k of ['gsap/Flip.js', 'gsap/Draggable.js', 'gsap/SplitText.js']) assert.ok(gsapBaglamiVar(oku(`node_modules/${k}`)), k);
+    assert.equal(surumBeyaniSayisi(oku('node_modules/gsap/CSSPlugin.js'), surum), 0);
+    assert.equal(surumBeyaniSayisi(oku('node_modules/@gsap/react/src/index.js'), surum), 0);
     assert.deepEqual(modulBilesenleri(NM, 'gsap/CSSPlugin').bilesenler, ['gsap-core', 'CSSPlugin'], 'CSSPlugin çekirdeği getirir');
     const tara = (dizin) => readdirSync(dizin, { withFileTypes: true }).flatMap((g) => (g.isDirectory() ? tara(path.join(dizin, g.name)) : [path.join(dizin, g.name)]));
-    for (const dosya of tara(path.join(KOK, 'src'))) assert.equal(surumDizesiSayisi(readFileSync(dosya, 'utf8'), surum), 0, `${path.relative(KOK, dosya)} GSAP sürüm dizesini içeriyor`);
+    for (const dosya of tara(path.join(KOK, 'src'))) assert.equal(surumBeyaniSayisi(readFileSync(dosya, 'utf8'), surum), 0, `${path.relative(KOK, dosya)} GSAP sürüm beyanı (version: "${surum}") içeriyor`);
   });
 
-  test('GT-21 listedeki bileşenlerle açıklanamayan sürüm dizesi taşıyan parça raporlanır (yeni eklenti ayrı ya da aynı parçada)', () => {
+  test('GT-20b sürüm beyanı küçültülmüş biçimleri sayar; serbest dize, JSON anahtarı, başka ad ve karşılaştırma sayılmaz', () => {
+    const v = surum;
+    assert.equal(surumBeyaniSayisi(`a.version=b.version=c.version="${v}",F.version="${v}";let o={name:"x",version:'${v}'};`, v), 3);
+    assert.equal(surumBeyaniSayisi(`X.version = "${v}";`, v), 1);
+    for (const yok of [`"data-surum":"${v}"`, `data-surum="${v}"`, `{"version":"${v}"}`, `appVersion:"${v}"`, `e.version==="${v}"`, `version:"${v}.1"`, `version:"1${v}"`, `version:\`${v}\``, `let s="${v}"`]) {
+      assert.equal(surumBeyaniSayisi(yok, v), 0, yok);
+    }
+  });
+
+  test('GT-21 listedeki bileşenlerle açıklanamayan sürüm beyanı taşıyan parça raporlanır (yeni eklenti ayrı ya da aynı parçada); GSAP bağlamı olmayan ya da beyan olmayan parça raporlanmaz', () => {
     const dist = mkdtempSync(path.join(tmpdir(), 'gsap-telif-'));
     mkdirSync(path.join(dist, 'static', 'chunks'), { recursive: true });
     const v = `version:"${surum}"`;
     writeFileSync(path.join(dist, 'static/chunks/a.js'), `${sahteParca('gsap-core', 'CSSPlugin', '@gsap/react')}let a={${v}};`); // çekirdek: 1 beklenir
     writeFileSync(path.join(dist, 'static/chunks/b.js'), `${sahteParca('Observer', 'ScrollTrigger')}let a={${v}},b={${v}};`); // 2 beklenir
-    writeFileSync(path.join(dist, 'static/chunks/c.js'), `let f={${v},getState(){}};`); // yeni eklenti, ayrı parça
+    writeFileSync(path.join(dist, 'static/chunks/c.js'), `let f={${v},getState(){}};f.core=window.gsap;`); // yeni eklenti, ayrı parça
     writeFileSync(path.join(dist, 'static/chunks/d.js'), `${sahteParca('gsap-core', 'CSSPlugin')}let a={${v}},f={${v}};`); // aynı parçada fazladan
+    writeFileSync(path.join(dist, 'static/chunks/e.js'), `(0,t.gsap).registerPlugin(s);let j=(0,r.jsx)("span",{"data-surum":"${surum}",children:"${surum}"});`); // uygulama: serbest dize
+    writeFileSync(path.join(dist, 'static/chunks/f.js'), `n.version="${surum}";let p={name:"baska-paket",${v}};`); // GSAP dışı paket, aynı sürüm numarası, GSAP bağlamı yok
+    writeFileSync(path.join(dist, 'static/chunks/g.js'), `g.registerPlugin(x);let pkg={"name":"x","version":"${surum}"};`); // JSON anahtarı
     try {
       const r = gsapBildirimleriniIsle({ projectDir: KOK, distDir: dist, yaz: false });
-      assert.deepEqual(r.aciklanamayan.map((a) => [a.dosya, a.surumDizesi, a.beklenen]), [['static/chunks/c.js', 1, 0], ['static/chunks/d.js', 2, 1]]);
+      assert.deepEqual(r.aciklanamayan.map((a) => [a.dosya, a.surumBeyani, a.beklenen]), [['static/chunks/c.js', 1, 0], ['static/chunks/d.js', 2, 1]]);
     } finally {
       rmSync(dist, { recursive: true, force: true });
     }
@@ -350,12 +374,12 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
     }
   });
 
-  test('GT-23 meşru durum: uygulama GSAP içe aktarmıyor ve çıktıda GSAP yok → hata yok (paket kurulu olsa da olmasa da)', () => {
-    for (const nodeModules of ['bag', 'yok']) {
+  test('GT-23 meşru durum: çıktıda GSAP yok → hata yok (paket kurulu olsa da olmasa da)', () => {
+    for (const [nodeModules, beklenen] of [['bag', /^GSAP telif bildirimi: 1 parçada GSAP kodu yok; yapılacak iş yok\.$/], ['yok', /^GSAP telif bildirimi: GSAP paketi kurulu değil .*yapılacak iş yok\.$/]]) {
       const proje = sahteProje({ 'src/a.ts': "export const gsapEase = 'x'; // gsap yok\n" }, { nodeModules });
       try {
         ciktiYaz(proje, { 'static/chunks/a.js': 'e.s(["x",0,()=>1]);' });
-        assert.match(calistir(proje), /uygulama GSAP içe aktarmıyor.*yapılacak iş yok\.$/, nodeModules);
+        assert.match(calistir(proje), beklenen, nodeModules);
       } finally {
         rmSync(proje, { recursive: true, force: true });
       }
@@ -377,25 +401,44 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
     }
   });
 
-  test('GT-25 (iv) GSAP içe aktarılıyor ama parça/iz bulunamıyor → hata eksik bileşeni, içe aktarımı ve izi adlandırır', () => {
+  test('GT-25 (iv) çıktıda GSAP kodu var ama bileşen izleri eşleşmiyor (izler bozulmuş) → hata parçayı, sayıları ve olası nedeni adlandırır', () => {
     const proje = sahteProje(KULLANAN);
     try {
-      ciktiYaz(proje, { 'static/chunks/a.js': 'e.s(["x",0,()=>1]);' });
-      const hata = (() => { try { calistir(proje); } catch (e) { return e.message; } return ''; })();
-      for (const ad of ['gsap-core', 'CSSPlugin', 'Observer', 'ScrollTrigger', '@gsap/react']) assert.match(hata, new RegExp(`\\[iz bulunamadı\\] ${ad.replace('/', '\\/')}: uygulama içe aktarıyor \\(src/m\\.ts:1 'gsap'`));
+      // Çekirdek kodu (sürüm beyanı + registerPlugin) var ama iz metni değişmiş: hiçbir bileşen tanınmaz
+      ciktiYaz(proje, { 'static/chunks/a.js': `let g={registerPlugin(){}};g.v=g.version="${surum}";` });
+      assert.throws(() => calistir(proje), (e) => /\[tanınmayan GSAP kodu\] static\/chunks\/a\.js \(istemci\): 1 GSAP sürüm beyanı .*saptanan bileşenler \(yok\) yalnız 0 tanesini açıklıyor → bu parçadaki GSAP kodunun başlığı eklenemez\. Olası neden: \(1\) listede olmayan .*\(2\) GSAP güncellemesiyle bir bileşenin iz metni değişmiş/.test(e.message));
+      // ScrollTrigger'ın izi değişmiş: parçada yalnız Observer tanınır, ikinci beyan açıklanamaz
       rmSync(path.join(proje, '.next/static/chunks/a.js'));
-      ciktiYaz(proje, { 'static/chunks/a.js': tamCikti['static/chunks/a.js'] }); // ScrollTrigger parçası yok
-      assert.throws(() => calistir(proje), (e) => /\[iz bulunamadı\] Observer:/.test(e.message) && /\[iz bulunamadı\] ScrollTrigger:.*iz: "Please gsap\.registerPlugin\(ScrollTrigger\)".*kaynak node_modules\/gsap\/ScrollTrigger\.js/.test(e.message) && !/\[iz bulunamadı\] gsap-core/.test(e.message));
+      ciktiYaz(proje, { 'static/chunks/a.js': tamCikti['static/chunks/a.js'], 'static/chunks/b.js': `${sahteParca('Observer')}let a={${v}},b={${v}};` });
+      assert.throws(() => calistir(proje), (e) => /\[tanınmayan GSAP kodu\] static\/chunks\/b\.js \(istemci\): 2 GSAP sürüm beyanı .*saptanan bileşenler \(Observer\) yalnız 1 tanesini/.test(e.message) && !/static\/chunks\/a\.js/.test(e.message));
     } finally {
       rmSync(proje, { recursive: true, force: true });
     }
   });
 
-  test('GT-26 (v) listede olmayan GSAP içe aktarımı ya da çıktıda açıklanamayan GSAP kodu → hata', () => {
+  test('GT-26 (iv) listede olmayan GSAP eklentisi pakete girmiş (ayrı parça, beyan + window.gsap) → hata parçayı adlandırır; kaynak taraması kancada yok', () => {
     const proje = sahteProje({ ...KULLANAN, 'src/f.tsx': "import { Flip } from 'gsap/Flip';\n" });
     try {
-      ciktiYaz(proje, { ...tamCikti, 'static/chunks/f.js': `let f={${v}};` });
-      assert.throws(() => calistir(proje), (e) => /\[listede yok\] src\/f\.tsx:1 \(statik\) 'gsap\/Flip'/.test(e.message) && /\[açıklanamayan GSAP kodu\] static\/chunks\/f\.js \(istemci\): 1 GSAP sürüm dizesi var/.test(e.message));
+      ciktiYaz(proje, { ...tamCikti, 'static/chunks/f.js': `let f={${v}};f.core=window.gsap;` });
+      assert.throws(() => calistir(proje), (e) => /^GSAP telif bildirimi: 1 sorun — derleme durduruldu/.test(e.message) && /\[tanınmayan GSAP kodu\] static\/chunks\/f\.js \(istemci\): 1 GSAP sürüm beyanı/.test(e.message) && !/\[listede yok\]|\[iz bulunamadı\]/.test(e.message));
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-28 yanlış alarm yok: derlemeye girmeyen src dosyası (listede olmayan ya da listedeki eklenti), uygulamadaki serbest sürüm dizesi, yorum/dizedeki modül adı, src içe aktarıp çıktıda GSAP olmaması', () => {
+    const proje = sahteProje({
+      ...KULLANAN,
+      'src/olu-draggable.ts': "export const d = () => import('gsap/Draggable');\n",
+      'src/olu-scrolltrigger.ts': "import { ScrollTrigger } from 'gsap/ScrollTrigger';\nexport { ScrollTrigger };\n",
+      'src/yorum.tsx': `// 'gsap/Flip'\nexport const a = <i data-surum="${surum}">{'gsap/Flip'}</i>;\n`,
+    });
+    try {
+      ciktiYaz(proje, { ...tamCikti, 'static/chunks/c.js': `(0,t.gsap).registerPlugin(s);let j=(0,r.jsx)("i",{"data-surum":"${surum}",children:"gsap/Flip"});` });
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi\.$/);
+      // src GSAP içe aktarıyor ama çıktıda hiç GSAP yok (içe aktaranlar derlemeye girmiyor) → hata yok
+      for (const f of ['a.js', 'b.js']) rmSync(path.join(proje, '.next/static/chunks', f));
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 1 parçada GSAP kodu yok; yapılacak iş yok\.$/);
     } finally {
       rmSync(proje, { recursive: true, force: true });
     }
