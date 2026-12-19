@@ -1,7 +1,7 @@
 /**
  * Ofis paneli açık/koyu tema tercihi (KARAYS 2.0, PR-3). Varsayılan AÇIK; koyu isteğe bağlıdır.
  * Yalnızca ofis paneli kökü (src/app/admin/layout.tsx) <html data-theme> yazar; platform ve karay kökleri bu betiği
- * yüklemez. Depolama anahtarı yüzeye özgüdür (karay hareket: ky:motion, panel hareket: ky:admin-motion).
+ * yüklemez. Hareket seviyesi saklanmaz; cihazdan ve "hareketi azalt" ayarından türer (src/lib/motion/level.ts).
  */
 export type AdminTheme = 'light' | 'dark';
 

@@ -9,7 +9,7 @@
  * Renkler yalnız aşağıdaki --k-* belirteçlerindedir; anlamsal tokenlar (--primary, --surface …) yalnızca .konsol alt ağacında
  * yeniden eşlenir, böylece mevcut sayfaların Tailwind sınıfları (bg-surface, text-muted-foreground …) kendiliğinden yeni renkleri alır.
  * Belge köküne (body / :root) yazılmaz: platform teması (PLATFORM_BRAND) kökte aynen kalır.
- * Tema yalnızca açık (koyu tema bu sürümde yok). Hareket: <html data-motion> 'off' | 1 | 2 | 3 (ky:platform-motion).
+ * Tema yalnızca açık (koyu tema bu sürümde yok). Hareket: <html data-motion> 'off' | 1 | 2 | 3 (cihazdan ve "hareketi azalt" ayarından türer).
  */
 html[data-surface='platform'] .konsol {
   /* ham palet (Gün Işığı) */
@@ -194,8 +194,7 @@ html[data-surface='platform'] .konsol {
   & .k-ib::-webkit-details-marker {
     display: none;
   }
-  & .k-ib:hover,
-  & .k-pop[open] > .k-ib {
+  & .k-ib:hover {
     border-color: var(--k-brand);
     color: var(--k-brand);
   }
@@ -213,65 +212,6 @@ html[data-surface='platform'] .konsol {
   }
   & .k-burger {
     display: none;
-  }
-  & .k-pop {
-    position: relative;
-  }
-  & .k-pop__box {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.5rem);
-    z-index: 70;
-    min-width: 16rem;
-    max-width: calc(100vw - 1.5rem);
-    padding: 0.9rem;
-    background: var(--k-surf);
-    border: 1px solid var(--k-line);
-    border-radius: 0.75rem;
-    box-shadow: 0 2px 4px rgb(10 26 60 / 0.06), 0 28px 60px -24px rgb(2 35 104 / 0.3);
-  }
-  & .k-pop__sec {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  & .k-pop__sec .k-mono {
-    color: var(--k-ink-3);
-  }
-  & .k-seg {
-    display: inline-flex;
-    align-self: flex-start;
-    border: 1px solid var(--k-line);
-    border-radius: 0.8rem;
-    overflow: hidden;
-    background: var(--k-surf);
-  }
-  & .k-seg button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    border: 0;
-    background: transparent;
-    font-family: var(--k-mono-face);
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--k-ink-2);
-    cursor: pointer;
-  }
-  & .k-seg button + button {
-    border-left: 1px solid var(--k-line);
-  }
-  & .k-seg button[aria-pressed='true'] {
-    background: var(--k-brand);
-    color: var(--k-on-brand);
-  }
-  & .k-seg button:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  & .k-hint {
-    font-size: 0.78rem;
-    line-height: 1.4;
-    color: var(--k-ink-3);
   }
 
   /* ---- kabuk: yapışkan yan menü + içerik ---- */
@@ -929,7 +869,7 @@ html[data-surface='platform'] .konsol {
   }
 }
 
-/* Hareket seviyesi <html data-motion> üzerindedir ('off' | 1 | 2 | 3; ky:platform-motion): 'off' ve sistem "hareketi azalt" tercihinde animasyon/geçiş yoktur.
+/* Hareket seviyesi <html data-motion> üzerindedir ('off' | 1 | 2 | 3; cihazdan türer): 'off' ve sistem "hareketi azalt" tercihinde animasyon/geçiş yoktur.
    1 yalnız geçişler; 2 giriş + iskelet ışıltısı; 3 parsel çizimi + üzerine gelince yükselme. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-surface='platform'][data-motion='2'] .konsol .k-parcel,
