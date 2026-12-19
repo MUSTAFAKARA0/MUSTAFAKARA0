@@ -4,7 +4,7 @@
 # "_fkey" ve bir sütun adındaki "facebook", ardından gelen 32 haneli onaltılık değeri "anahtar" gibi gösterdi. Sır değildir.
 # Dosya sonraki commit'te (kategori, özet, nesne) sırasına çevrildi: aynı yanlış alarm yeniden oluşmaz. Geçmiş zorla
 # değiştirilmediği (force push yasak) için bu commit'in bulguları burada, YALNIZ bu commit ve bu dosya için yok sayılır.
-# Başka commit ya da dosya eklenmez (birim testi KT-08 denetler). Sayı: 141
+# Başka commit ya da dosya eklenmez (birim testi KT-08 denetler). Sayı: 141 (CI #147) + 1 (PR #84, aşağıda)
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:258
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:263
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:265
@@ -146,3 +146,7 @@
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:686
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:691
 2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul/supabase/ops/canli_sema_denetimi.sql:generic-api-key:853
+# commit 75371ec'teki tests/unit/billing-ui.test.mjs satır 129 — test yer tutucusu, gerçek anahtar değil
+# (IYZICO_SECRET_KEY için uydurma 18 karakterlik değer). Dosya sonraki commit'te açıkça sahte değere çevrildi; geçmiş
+# yeniden yazılmadığı için bu tek parmak izi yok sayılır.
+75371ec6898ca318bf4e1c461a21e361ac90c7e6:elvankent-gayrimenkul/tests/unit/billing-ui.test.mjs:generic-api-key:129
