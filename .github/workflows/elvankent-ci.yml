@@ -132,6 +132,13 @@ jobs:
         run: npm run build
       - name: Derleme çıktısı denetimi (GSAP telif bildirimleri derlenmiş parçalarda)
         run: npm run test:build
+      # Vercel'de tarayıcı parçaları static/immutable/chunks altına yazılır (Vercel bağdaştırıcısı supportsImmutableAssets'i
+      # açar). Aynı düzen test bağdaştırıcısıyla yeniden üretilir; kanca ve çıktı denetimi bu düzende de koşar (ek ~1 derleme).
+      - name: Derleme çıktısı denetimi, Vercel düzeni (static/immutable; GSAP telif bildirimleri)
+        env:
+          NEXT_ADAPTER_PATH: ${{ github.workspace }}/elvankent-gayrimenkul/tests/build/vercel-duzeni-adaptoru.mjs
+          GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU: static/immutable/chunks
+        run: npm run build && npm run test:build
       - name: Bağımlılık güvenlik taraması (production bağımlılıkları, yüksek/kritik)
         run: npm audit --omit=dev --audit-level=high
       - name: Gizli anahtar taraması (gitleaks)

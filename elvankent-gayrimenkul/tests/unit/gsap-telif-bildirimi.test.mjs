@@ -199,7 +199,48 @@ describe('GSAP telif bildirimi › derleme çıktısı işleme (geçici klasör)
 
   test('GT-12 çıktı klasörü yoksa GSAP parçası bulunmaz (boş rapor); çağıran bunu hata sayar', () => {
     const rapor = gsapBildirimleriniIsle({ projectDir: KOK, distDir: path.join(tmpdir(), 'gsap-telif-yok-boyle-klasor'), yaz: false });
-    assert.deepEqual(rapor, { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] });
+    assert.deepEqual(rapor, { taranan: 0, istemciTaranan: 0, sunucuTaranan: 0, istemciKlasorleri: [], parcalar: [], aciklanamayan: [], iziDegismis: [], istemcideYok: [] });
+  });
+
+  test('GT-31 Vercel düzeni: istemci parçaları static/immutable/chunks altında özyinelemeli bulunur; yollar gerçek konumu gösterir; media ve sembolik bağ taranmaz; aynı parça iki kez işlenmez', () => {
+    const dist = mkdtempSync(path.join(tmpdir(), 'gsap-telif-vercel-'));
+    try {
+      for (const d of ['static/immutable/chunks', 'static/immutable/media', 'static/media', 'static/BUILDID', 'server/chunks/ssr']) mkdirSync(path.join(dist, d), { recursive: true });
+      const dosyalar = {
+        'static/immutable/chunks/a.js': sahteParca('gsap-core', 'CSSPlugin', '@gsap/react'),
+        'static/immutable/chunks/b.js': sahteParca('Observer', 'ScrollTrigger'),
+        'static/immutable/chunks/c.css': sahteParca('gsap-core'), // .js değil: taranmaz
+        'static/immutable/media/m.js': sahteParca('gsap-core'), // media klasörü: taranmaz
+        'static/media/n.js': sahteParca('gsap-core'),
+        'static/BUILDID/_buildManifest.js': 'self.__BUILD_MANIFEST={};',
+        'server/chunks/ssr/d.js': `module.exports=["${iz('gsap-core')};${iz('CSSPlugin')};${iz('@gsap/react')}"];\n\n//# sourceMappingURL=d.js.map`,
+      };
+      for (const [ad, metin] of Object.entries(dosyalar)) writeFileSync(path.join(dist, ad), metin);
+      // static altındaki sembolik bağlar izlenmez (aynı parça bağ yoluyla ikinci kez sayılmaz; döngü olmaz)
+      symlinkSync(path.join(dist, 'static/immutable/chunks/a.js'), path.join(dist, 'static/immutable/chunks/a-bag.js'));
+      symlinkSync(path.join(dist, 'static/immutable'), path.join(dist, 'static/immutable/chunks/dongu'), 'dir');
+      const ilk = gsapBildirimleriniIsle({ projectDir: KOK, distDir: dist, yaz: true });
+      assert.deepEqual(
+        ilk.parcalar.map((p) => [p.dosya, p.taraf, p.bilesenler, p.eklenen, p.eksik]),
+        [
+          ['static/immutable/chunks/a.js', 'istemci', ['gsap-core', 'CSSPlugin', '@gsap/react'], ['gsap-core', 'CSSPlugin', '@gsap/react'], []],
+          ['static/immutable/chunks/b.js', 'istemci', ['Observer', 'ScrollTrigger'], ['Observer', 'ScrollTrigger'], []],
+          ['server/chunks/ssr/d.js', 'sunucu', ['gsap-core', 'CSSPlugin', '@gsap/react'], ['gsap-core', 'CSSPlugin', '@gsap/react'], []],
+        ],
+      );
+      assert.deepEqual([ilk.taranan, ilk.istemciTaranan, ilk.sunucuTaranan], [4, 3, 1]);
+      assert.deepEqual(ilk.istemciKlasorleri, ['static/BUILDID', 'static/immutable/chunks']);
+      assert.deepEqual(ilk.istemcideYok, []);
+      for (const ad of ['static/immutable/chunks/c.css', 'static/immutable/media/m.js', 'static/media/n.js']) assert.equal(readFileSync(path.join(dist, ad), 'utf8'), dosyalar[ad], `${ad} değişmemeli`);
+      const a = readFileSync(path.join(dist, 'static/immutable/chunks/a.js'), 'utf8');
+      for (const ad of ['gsap-core', 'CSSPlugin', '@gsap/react']) assert.equal(a.split(bildirimler.get(ad)).length - 1, 1, `${ad} başlığı tam bir kez`);
+      // Yinelenebilir: ikinci çağrı hiçbir şey eklemez, dosyalar aynı kalır
+      const ikinci = gsapBildirimleriniIsle({ projectDir: KOK, distDir: dist, yaz: true });
+      assert.ok(ikinci.parcalar.every((p) => p.eklenen.length === 0 && p.eksik.length === 0));
+      assert.equal(readFileSync(path.join(dist, 'static/immutable/chunks/a.js'), 'utf8'), a);
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
   });
 });
 
@@ -226,6 +267,14 @@ describe('GSAP telif bildirimi › bağlantılar', () => {
     const ci = readFileSync(path.join(KOK, '..', '.github', 'workflows', 'elvankent-ci.yml'), 'utf8');
     assert.match(ci, /- name: Production build\n {8}run: npm run build\n {6}- name: [^\n]*GSAP[^\n]*\n {8}run: npm run test:build\n/);
     assert.equal(JSON.parse(oku('package.json')).scripts['test:build'], 'node --test tests/build/*.test.mjs');
+    // Vercel düzeni (static/immutable): test bağdaştırıcısıyla ikinci derleme + aynı çıktı denetimi, düzen sabitlenerek
+    assert.match(
+      ci,
+      /- name: [^\n]*Vercel düzeni[^\n]*\n {8}env:\n {10}NEXT_ADAPTER_PATH: \$\{\{ github\.workspace \}\}\/elvankent-gayrimenkul\/tests\/build\/vercel-duzeni-adaptoru\.mjs\n {10}GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU: static\/immutable\/chunks\n {8}run: npm run build && npm run test:build\n/,
+    );
+    assert.match(oku('tests/build/vercel-duzeni-adaptoru.mjs'), /modifyConfig\(config\) \{\n {4}config\.supportsImmutableAssets = true;/);
+    // Dayanak: kurulu Next, bağdaştırıcının açtığı supportsImmutableAssets ile parçaları static/immutable altına yazar
+    assert.match(oku('node_modules/next/dist/server/config.js'), /supportsImmutableAssets/);
   });
 
   test('GT-15 GSAP sürümü ve bağımlılık listesi bu düzeltmeyle değişmez (yeni paket yok)', () => {
@@ -391,8 +440,8 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
     const proje = sahteProje(KULLANAN);
     try {
       ciktiYaz(proje, tamCikti);
-      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi\.$/);
-      assert.match(calistir(proje), /, 0 başlık eklendi\.$/, 'ikinci çalıştırma yinelenebilir');
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(2 istemci \+ 0 sunucu: static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi; taranan \.js: 2 istemci \(static\/chunks\) \+ 0 sunucu\.$/);
+      assert.match(calistir(proje), /, 0 başlık eklendi; /, 'ikinci çalıştırma yinelenebilir');
     } finally {
       rmSync(proje, { recursive: true, force: true });
     }
@@ -459,7 +508,7 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
     });
     try {
       ciktiYaz(proje, { ...tamCikti, 'static/chunks/c.js': `(0,t.gsap).registerPlugin(s);let j=(0,r.jsx)("i",{"data-surum":"${surum}",children:"gsap/Flip"});` });
-      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi\.$/);
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 2 GSAP parçası \(2 istemci \+ 0 sunucu: static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger\), 5 başlık eklendi; taranan \.js: 3 istemci \(static\/chunks\) \+ 0 sunucu\.$/);
       // src GSAP içe aktarıyor ama çıktıda hiç GSAP yok (içe aktaranlar derlemeye girmiyor) → hata yok
       for (const f of ['a.js', 'b.js']) rmSync(path.join(proje, '.next/static/chunks', f));
       assert.match(calistir(proje), /^GSAP telif bildirimi: 1 parçada GSAP kodu yok; yapılacak iş yok\.$/);
@@ -499,6 +548,40 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
     try {
       ciktiYaz(proje, { ...tamCikti, 'static/chunks/u.js': `t.registerPlugin(s);window.__k={name:"gsap",version:"${surum}"};` });
       assert.throws(() => calistir(proje), (e) => /\[tanınmayan GSAP kodu\] static\/chunks\/u\.js .*\(3\) uygulama kodu ya da başka bir paket aynı parçada aynı biçimde sürüm beyan ediyor .*Parçadaki beyanlar: "….*window\.__k=\{name:\\"gsap\\",version:\\"3\.15\.1\\"\}.*…"$/m.test(e.message));
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-32 (vi) sunucu parçasında tanınan bileşen hiçbir istemci parçasında yoksa (istemci parçaları taranmayan bir yerde) hata: bileşen, sunucu parçası, taranan istemci .js sayısı ve klasörleri', () => {
+    const sunucu = `module.exports=["${iz('gsap-core')};${iz('CSSPlugin')};${iz('@gsap/react')}"];`;
+    const proje = sahteProje(KULLANAN);
+    try {
+      // İstemci GSAP parçaları static dışında (taranmaz); static altında yalnız GSAP'siz bir parça var
+      mkdirSync(path.join(proje, '.next/baska-klasor'), { recursive: true });
+      writeFileSync(path.join(proje, '.next/baska-klasor/a.js'), tamCikti['static/chunks/a.js']);
+      mkdirSync(path.join(proje, '.next/static/x'), { recursive: true });
+      ciktiYaz(proje, { 'static/x/y.js': 'e.s(["x",0,()=>1]);', 'server/s.js': sunucu });
+      assert.throws(
+        () => calistir(proje),
+        (e) =>
+          /^GSAP telif bildirimi: 3 sorun — derleme durduruldu/.test(e.message) &&
+          ['gsap-core', 'CSSPlugin', '@gsap/react'].every((ad) =>
+            e.message.includes(`[istemcide yok] ${ad}: sunucu parçasında (server/s.js) GSAP kodu var ama taranan 1 istemci .js dosyasının (.next/static altı; klasörler: static/x) hiçbirinde bulunamadı → tarayıcıya giden parçanın başlığı eklenmemiş olabilir.`),
+          ) &&
+          !/\[istemcide yok\] (Observer|ScrollTrigger)/.test(e.message),
+      );
+      // static altında hiç .js yoksa da düşer ("klasörler: yok")
+      rmSync(path.join(proje, '.next/static/x'), { recursive: true });
+      assert.throws(() => calistir(proje), (e) => e.message.includes('[istemcide yok] gsap-core: sunucu parçasında (server/s.js) GSAP kodu var ama taranan 0 istemci .js dosyasının (.next/static altı; klasörler: yok)'));
+      // Bileşen istemcide de varsa hata yok; dinamik eklentilerin (Observer, ScrollTrigger) sunucuda olmaması olağandır
+      // (sunucu parçasının 3 başlığı önceki, hata veren çağrılarda zaten eklendi: yalnız istemcinin 5 başlığı eklenir)
+      ciktiYaz(proje, tamCikti);
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 3 GSAP parçası \(2 istemci \+ 1 sunucu: static\/chunks\/a\.js: gsap-core\+CSSPlugin\+@gsap\/react; static\/chunks\/b\.js: Observer\+ScrollTrigger; server\/s\.js: gsap-core\+CSSPlugin\+@gsap\/react\), 5 başlık eklendi; taranan \.js: 2 istemci \(static\/chunks\) \+ 1 sunucu\.$/);
+      // Yalnız sunucuda olan dinamik eklenti (ScrollTrigger) istemcide yoksa yine düşer: yön sunucu → istemci
+      rmSync(path.join(proje, '.next/static/chunks/b.js'));
+      writeFileSync(path.join(proje, '.next/server/t.js'), `module.exports=["${iz('ScrollTrigger')}"];`);
+      assert.throws(() => calistir(proje), (e) => /^GSAP telif bildirimi: 1 sorun/.test(e.message) && e.message.includes('[istemcide yok] ScrollTrigger: sunucu parçasında (server/t.js)'));
     } finally {
       rmSync(proje, { recursive: true, force: true });
     }
