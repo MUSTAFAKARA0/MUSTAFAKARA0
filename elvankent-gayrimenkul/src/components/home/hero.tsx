@@ -85,7 +85,8 @@ export function Hero({
             </h1>
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-muted-foreground">{subtitle}</p>
             <div className="mt-8">
-              <HeroSearch options={options} />
+              {/* Panel fotoğraf üstünde değil, bg-surface kartın içinde: ton "surface" (yalın çizgi formu burada da uygulanır) */}
+              <HeroSearch options={options} tone="surface" />
             </div>
             {trust.length > 0 && (
               <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] font-medium text-muted-foreground">
