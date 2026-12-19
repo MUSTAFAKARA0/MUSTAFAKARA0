@@ -18,7 +18,7 @@ import { GSAP_BILESENLERI, bildirimleriOku, gsapBildirimleriniIsle } from '../..
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
 const DIST = path.join(KOK, '.next');
 const ciktiVar = existsSync(path.join(DIST, 'BUILD_ID')) && existsSync(path.join(DIST, 'static', 'chunks'));
-const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : { taranan: 0, parcalar: [], aciklanamayan: [] };
+const rapor = ciktiVar ? gsapBildirimleriniIsle({ projectDir: KOK, distDir: DIST, yaz: false }) : { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] };
 const istemci = rapor.parcalar.filter((p) => p.taraf === 'istemci');
 const CIKTI_YOK = 'Derleme çıktısı (.next/BUILD_ID, .next/static/chunks) yok: bu test derlemeden SONRA koşar → önce `npm run build`.';
 
@@ -67,5 +67,11 @@ describe('GSAP telif bildirimi › derleme çıktısı', () => {
     assert.ok(ciktiVar, CIKTI_YOK);
     const fazla = rapor.aciklanamayan.map((a) => `${a.dosya}: ${a.surumBeyani} sürüm beyanı, bileşenler (${a.bilesenler.join(', ') || 'yok'}) ${a.beklenen} tanesini açıklıyor`);
     assert.deepEqual(fazla, [], `Tanınmayan GSAP kodu (listede olmayan eklenti → GSAP_BILESENLERI'ne ekleyin; ya da izi değişmiş bileşen → izi güncelleyin):\n  ${fazla.join('\n  ')}`);
+  });
+
+  test('GC-06 izi değişmiş bileşen yoktur (ikincil izi bulunan her bileşen birincil iziyle de tanınır; başlıksız GSAP kodu yok)', () => {
+    assert.ok(ciktiVar, CIKTI_YOK);
+    const degismis = rapor.iziDegismis.map((d) => `${d.dosya}: ${d.bilesen}`);
+    assert.deepEqual(degismis, [], `İzi değişmiş (başlığı eklenemeyen) GSAP bileşeni:\n  ${degismis.join('\n  ')}`);
   });
 });

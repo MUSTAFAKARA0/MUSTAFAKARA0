@@ -65,14 +65,26 @@ export interface GsapBileseni {
    * bulunduğunu ve başka GSAP dosyasında ya da uygulama kodunda geçmediğini denetler.
    */
   izler: readonly string[];
+  /**
+   * Sürüm beyanı taşımayan bileşenler (CSSPlugin, @gsap/react) için BAĞIMSIZ ikinci iz: birincil izden farklı, yine
+   * küçültmeden sağ çıkan dizeler. Bir parça ikincil izlerin hepsini taşıyıp birincil izi taşımıyorsa bileşenin kodu
+   * pakettedir ama tanınamamıştır (GSAP güncellemesiyle birincil iz değişmiş): başlığı eklenemez → derleme düşer.
+   * (Sürüm beyanı taşıyan bileşenlerde bu işi beyan sayımı görür.)
+   */
+  yedekIzler?: readonly string[];
 }
 
 export const GSAP_BILESENLERI: readonly GsapBileseni[] = [
   { ad: 'gsap-core', kaynak: 'gsap/gsap-core.js', izler: ['Missing plugin? gsap.registerPlugin()'] },
-  { ad: 'CSSPlugin', kaynak: 'gsap/CSSPlugin.js', izler: ['smoothOrigin', 'svgOrigin'] },
+  { ad: 'CSSPlugin', kaynak: 'gsap/CSSPlugin.js', izler: ['smoothOrigin', 'svgOrigin'], yedekIzler: ['data-svg-origin', 'O,Moz,ms,Ms,Webkit'] },
   { ad: 'Observer', kaynak: 'gsap/Observer.js', izler: ['Please gsap.registerPlugin(Observer)'] },
   { ad: 'ScrollTrigger', kaynak: 'gsap/ScrollTrigger.js', izler: ['Please gsap.registerPlugin(ScrollTrigger)'] },
-  { ad: '@gsap/react', kaynak: '@gsap/react/src/index.js', izler: ['First parameter must be a function or config object', 'contextSafe'] },
+  {
+    ad: '@gsap/react',
+    kaynak: '@gsap/react/src/index.js',
+    izler: ['First parameter must be a function or config object', 'contextSafe'],
+    yedekIzler: ['"dependencies"', 'revertOnUpdate'],
+  },
 ];
 
 /** Kaynak dosyadaki GreenSock başlığı: `/*!` ile başlayan ilk blok, olduğu gibi */
@@ -319,9 +331,19 @@ export function gsapIceAktarimDenetimi(projectDir: string): IceAktarimDenetimi {
  * Zincirli atamada (`a.version = b.version = "3.15.1"`) bir sayılır. Serbest dize (`data-surum="3.15.1"`), JSON anahtarı
  * (`"version":"3.15.1"`), başka ad (`appVersion:"3.15.1"`) ve karşılaştırma (`version==="3.15.1"`) sayılmaz.
  */
+const surumBeyaniDeseni = (surum: string): RegExp =>
+  new RegExp(`(?<![\\w$"'\`])version\\s*[:=]\\s*(["'])${surum.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1`, 'g');
+
 export function surumBeyaniSayisi(metin: string, surum: string): number {
-  const s = surum.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return (metin.match(new RegExp(`(?<![\\w$"'\`])version\\s*[:=]\\s*(["'])${s}\\1`, 'g')) ?? []).length;
+  return (metin.match(surumBeyaniDeseni(surum)) ?? []).length;
+}
+
+/** Sürüm beyanlarının çevresinden kısa alıntılar (her biri ±40 karakter, en çok 3) */
+export function surumBeyaniAlintilari(metin: string, surum: string, en = 3): string[] {
+  return [...metin.matchAll(surumBeyaniDeseni(surum))].slice(0, en).map((m) => {
+    const i = m.index ?? 0;
+    return `…${metin.slice(Math.max(0, i - 40), i + m[0].length + 40).replace(/\s+/g, ' ')}…`;
+  });
 }
 
 /**
@@ -401,6 +423,15 @@ export interface AciklanamayanParca {
   /** Parçada saptanan bileşenlerin kaynaklarındaki sürüm beyanı toplamı */
   beklenen: number;
   bilesenler: string[];
+  /** Parçadaki sürüm beyanlarının çevresinden kısa alıntılar (en çok 3; hangisinin açıklanamadığını bulmak için) */
+  alintilar: string[];
+}
+
+export interface IziDegismisBilesen {
+  dosya: string;
+  taraf: 'istemci' | 'sunucu';
+  /** İkincil izi parçada bulunan ama birincil izi bulunmayan bileşen */
+  bilesen: string;
 }
 
 export interface GsapBildirimRaporu {
@@ -411,6 +442,8 @@ export interface GsapBildirimRaporu {
    * eder; parçadaki beyan sayısı saptanan bileşenlerinkinden fazlaysa listede olmayan eklenti ya da izi değişmiş bileşen vardır.
    */
   aciklanamayan: AciklanamayanParca[];
+  /** Kodu ikincil izden pakette görünen ama birincil izi eşleşmeyen (başlığı eklenemeyen) bileşenler */
+  iziDegismis: IziDegismisBilesen[];
 }
 
 /**
@@ -427,7 +460,7 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
     { taraf: 'istemci' as const, dizin: path.join(cikti, 'static', 'chunks') },
     { taraf: 'sunucu' as const, dizin: path.join(cikti, 'server') },
   ];
-  const rapor: GsapBildirimRaporu = { taranan: 0, parcalar: [], aciklanamayan: [] };
+  const rapor: GsapBildirimRaporu = { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] };
   for (const { taraf, dizin } of hedefler) {
     for (const yol of jsDosyalari(dizin)) {
       rapor.taranan++;
@@ -435,8 +468,12 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
       const bilesenler = parcadakiBilesenler(metin);
       const sayi = gsapBaglamiVar(metin) ? surumBeyaniSayisi(metin, surum) : 0;
       const beklenenSayi = bilesenler.reduce((n, ad) => n + (beyanSayisi.get(ad) ?? 0), 0);
+      const goreli = path.relative(cikti, yol).split(path.sep).join('/');
       if (sayi > beklenenSayi) {
-        rapor.aciklanamayan.push({ dosya: path.relative(cikti, yol).split(path.sep).join('/'), taraf, surumBeyani: sayi, beklenen: beklenenSayi, bilesenler });
+        rapor.aciklanamayan.push({ dosya: goreli, taraf, surumBeyani: sayi, beklenen: beklenenSayi, bilesenler, alintilar: surumBeyaniAlintilari(metin, surum) });
+      }
+      for (const b of GSAP_BILESENLERI) {
+        if (b.yedekIzler && !bilesenler.includes(b.ad) && b.yedekIzler.every((iz) => metin.includes(iz))) rapor.iziDegismis.push({ dosya: goreli, taraf, bilesen: b.ad });
       }
       if (!bilesenler.length) continue;
       const beklenen = bilesenler.map((ad) => bildirimler.get(ad) as string);
@@ -466,7 +503,9 @@ export function gsapBildirimleriniIsle({ projectDir, distDir, yaz }: { projectDi
  *  (ii)  bir bileşenin başlığı node_modules'tan okunamadı (dosya yok / biçim değişmiş),
  *  (iii) GSAP kodu taşıyan bir parçada içerdiği bileşenin başlığı ekleme sonrası hâlâ yok,
  *  (iv)  bir parçada GSAP sürüm beyanı (GSAP bağlamıyla) var ama listedeki bileşenler bunu açıklamıyor: listede olmayan
- *        bir GSAP eklentisi pakete girmiş ya da GSAP güncellemesiyle bir bileşenin izi değişmiş (başlığı eklenemez).
+ *        bir GSAP eklentisi pakete girmiş ya da GSAP güncellemesiyle bir bileşenin izi değişmiş (başlığı eklenemez),
+ *  (v)   sürüm beyanı taşımayan bir bileşenin (CSSPlugin, @gsap/react) ikincil izi parçada var ama birincil izi yok:
+ *        kodu pakette, başlığı eklenemedi (iz değişmiş).
  * Hata YOK: GSAP paketi kurulu değilse; çıktıda GSAP kodu yoksa (src GSAP içe aktarsa bile — ör. içe aktaran dosya
  * derlemeye girmiyor); uygulama kodunda GSAP sürüm numarası serbest dize olarak geçiyorsa.
  * Dönen değer günlüğe yazılacak tek satırlık özettir.
@@ -491,7 +530,17 @@ export function gsapTelifKancasi({ projectDir, distDir }: { projectDir: string; 
         `[tanınmayan GSAP kodu] ${a.dosya} (${a.taraf}): ${a.surumBeyani} GSAP sürüm beyanı (version="<gsap sürümü>", GSAP bağlamında) var, ` +
           `saptanan bileşenler (${a.bilesenler.join(', ') || 'yok'}) yalnız ${a.beklenen} tanesini açıklıyor → bu parçadaki GSAP kodunun başlığı eklenemez. ` +
           'Olası neden: (1) listede olmayan bir GSAP eklentisi pakete girmiş → GSAP_BILESENLERI\'ne ekleyin; ' +
-          '(2) GSAP güncellemesiyle bir bileşenin iz metni değişmiş → izleri güncelleyin (birim testi GT-04 hangisi olduğunu gösterir).',
+          '(2) GSAP güncellemesiyle bir bileşenin iz metni değişmiş → izleri güncelleyin (birim testi GT-04 hangisi olduğunu gösterir); ' +
+          '(3) uygulama kodu ya da başka bir paket aynı parçada aynı biçimde sürüm beyan ediyor (version: "<gsap sürümü>") → o beyanı değiştirin. ' +
+          `Parçadaki beyanlar: ${a.alintilar.map((x) => JSON.stringify(x)).join(' | ')}`,
+      );
+    }
+    for (const d of rapor.iziDegismis) {
+      const b = GSAP_BILESENLERI.find((x) => x.ad === d.bilesen) as GsapBileseni;
+      sorunlar.push(
+        `[iz değişmiş] ${d.bilesen}: ${d.dosya} (${d.taraf}) parçasında ${d.bilesen} kodu var (ikincil iz: ${(b.yedekIzler ?? []).map((i) => JSON.stringify(i)).join(' + ')}) ` +
+          `ama birincil iz (${b.izler.map((i) => JSON.stringify(i)).join(' + ')}) yok → başlığı eklenemedi. GSAP güncellemesiyle iz metni değişmiş olabilir: ` +
+          `scripts/gsap-telif-bildirimi.ts › GSAP_BILESENLERI'nde izleri node_modules/${b.kaynak} kaynağına göre güncelleyin (birim testi GT-04).`,
       );
     }
   }

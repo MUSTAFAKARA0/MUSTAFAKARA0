@@ -81,6 +81,30 @@ describe('GSAP telif bildirimi › bileşen izleri', () => {
     }
   });
 
+  test('GT-04b ikincil izler: beyan taşımayan bileşenlerde (CSSPlugin, @gsap/react) var; kendi kaynağında geçer, başka hiçbir GSAP dosyasında geçmez, birincil izden bağımsızdır; birlikte hiçbir uygulama dosyasında geçmez', () => {
+    const surum = JSON.parse(oku('node_modules/gsap/package.json')).version;
+    const yedekli = GSAP_BILESENLERI.filter((b) => b.yedekIzler);
+    assert.deepEqual(yedekli.map((b) => b.ad), ['CSSPlugin', '@gsap/react']);
+    for (const b of GSAP_BILESENLERI) {
+      // Beyan taşıyan bileşenin izi değişirse beyan sayımı yakalar; taşımayanın ikincil izi olmalı
+      if (surumBeyaniSayisi(oku(`node_modules/${b.kaynak}`), surum) === 0) assert.ok(b.yedekIzler?.length, `${b.ad}: sürüm beyanı yok, ikincil iz gerekli`);
+    }
+    const digerleri = [
+      ...readdirSync(path.join(NM, 'gsap')).filter((f) => f.endsWith('.js') && !['all.js', 'index.js'].includes(f)).map((f) => `gsap/${f}`),
+      '@gsap/react/src/index.js',
+    ];
+    const tara = (dizin) => readdirSync(dizin, { withFileTypes: true }).flatMap((g) => (g.isDirectory() ? tara(path.join(dizin, g.name)) : [path.join(dizin, g.name)]));
+    const uygulama = tara(path.join(KOK, 'src')).map((f) => [path.relative(KOK, f), readFileSync(f, 'utf8')]);
+    for (const b of yedekli) {
+      for (const i of b.yedekIzler) {
+        assert.ok(oku(`node_modules/${b.kaynak}`).includes(i), `${b.ad}: ikincil iz "${i}" kaynakta yok (GSAP sürümü değişti mi?)`);
+        for (const d of digerleri.filter((d) => d !== b.kaynak)) assert.ok(!oku(`node_modules/${d}`).includes(i), `ikincil iz "${i}" ${d} içinde de geçiyor`);
+        for (const p of b.izler) assert.ok(!i.includes(p) && !p.includes(i), `${b.ad}: ikincil iz "${i}" birincil iz "${p}" ile örtüşüyor (bağımsız değil)`);
+      }
+      for (const [ad, metin] of uygulama) assert.ok(!b.yedekIzler.every((i) => metin.includes(i)), `${b.ad} ikincil izlerinin hepsi ${ad} içinde geçiyor`);
+    }
+  });
+
   test('GT-06 parça yalnız BÜTÜN izlerini taşıdığı bileşeni içerir; "gsap" sözcüğü tek başına yetmez', () => {
     assert.deepEqual(parcadakiBilesenler(sahteParca('gsap-core', 'CSSPlugin', '@gsap/react')), ['gsap-core', 'CSSPlugin', '@gsap/react']);
     assert.deepEqual(parcadakiBilesenler(sahteParca('Observer', 'ScrollTrigger')), ['Observer', 'ScrollTrigger']);
@@ -175,7 +199,7 @@ describe('GSAP telif bildirimi › derleme çıktısı işleme (geçici klasör)
 
   test('GT-12 çıktı klasörü yoksa GSAP parçası bulunmaz (boş rapor); çağıran bunu hata sayar', () => {
     const rapor = gsapBildirimleriniIsle({ projectDir: KOK, distDir: path.join(tmpdir(), 'gsap-telif-yok-boyle-klasor'), yaz: false });
-    assert.deepEqual(rapor, { taranan: 0, parcalar: [], aciklanamayan: [] });
+    assert.deepEqual(rapor, { taranan: 0, parcalar: [], aciklanamayan: [], iziDegismis: [] });
   });
 });
 
@@ -439,6 +463,42 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
       // src GSAP içe aktarıyor ama çıktıda hiç GSAP yok (içe aktaranlar derlemeye girmiyor) → hata yok
       for (const f of ['a.js', 'b.js']) rmSync(path.join(proje, '.next/static/chunks', f));
       assert.match(calistir(proje), /^GSAP telif bildirimi: 1 parçada GSAP kodu yok; yapılacak iş yok\.$/);
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-29 (v) sürüm beyanı taşımayan bileşenin (CSSPlugin, @gsap/react) birincil izi değişmiş ama ikincil izi parçada → hata bileşeni ve parçayı adlandırır; parça bölünmesi yanlış alarm üretmez', () => {
+    const yedek = (ad) => GSAP_BILESENLERI.find((b) => b.ad === ad).yedekIzler.join(';');
+    const proje = sahteProje(KULLANAN);
+    try {
+      // CSSPlugin ve @gsap/react kodu çekirdekle aynı parçada, birincil izleri değişmiş
+      ciktiYaz(proje, { ...tamCikti, 'static/chunks/a.js': `${sahteParca('gsap-core')}let a={${v}},y="${yedek('CSSPlugin')};${yedek('@gsap/react')}";` });
+      assert.throws(
+        () => calistir(proje),
+        (e) =>
+          /^GSAP telif bildirimi: 2 sorun — derleme durduruldu/.test(e.message) &&
+          /\[iz değişmiş\] CSSPlugin: static\/chunks\/a\.js \(istemci\) parçasında CSSPlugin kodu var \(ikincil iz: "data-svg-origin" \+ .*\) ama birincil iz \("smoothOrigin" \+ "svgOrigin"\) yok → başlığı eklenemedi\. .*node_modules\/gsap\/CSSPlugin\.js/.test(e.message) &&
+          /\[iz değişmiş\] @gsap\/react: static\/chunks\/a\.js \(istemci\) .*node_modules\/@gsap\/react\/src\/index\.js/.test(e.message),
+      );
+      // Ayrı parçaya düşen (sunucu) @gsap/react: yalnız o parça adlandırılır
+      rmSync(path.join(proje, '.next/static/chunks/a.js'));
+      ciktiYaz(proje, { ...tamCikti, 'server/r.js': `let r="${yedek('@gsap/react')}";` });
+      assert.throws(() => calistir(proje), (e) => /^GSAP telif bildirimi: 1 sorun/.test(e.message) && /\[iz değişmiş\] @gsap\/react: server\/r\.js \(sunucu\)/.test(e.message));
+      // Bileşenler ayrı parçalara bölünmüş ama tanınıyor; yalnız çekirdek (CSSPlugin'siz) parça → hata yok
+      rmSync(path.join(proje, '.next/server/r.js'));
+      ciktiYaz(proje, { 'static/chunks/a.js': `${sahteParca('gsap-core')}let a={${v}};`, 'static/chunks/c.js': `${sahteParca('CSSPlugin')}let y="${yedek('CSSPlugin')}";`, 'static/chunks/r.js': `${sahteParca('@gsap/react')}let y="${yedek('@gsap/react')}";` });
+      assert.match(calistir(proje), /^GSAP telif bildirimi: 4 GSAP parçası/);
+    } finally {
+      rmSync(proje, { recursive: true, force: true });
+    }
+  });
+
+  test('GT-30 [tanınmayan GSAP kodu] iletisi beyanların alıntısını ve üçüncü olası nedeni (uygulama/başka paket beyanı) verir', () => {
+    const proje = sahteProje(KULLANAN);
+    try {
+      ciktiYaz(proje, { ...tamCikti, 'static/chunks/u.js': `t.registerPlugin(s);window.__k={name:"gsap",version:"${surum}"};` });
+      assert.throws(() => calistir(proje), (e) => /\[tanınmayan GSAP kodu\] static\/chunks\/u\.js .*\(3\) uygulama kodu ya da başka bir paket aynı parçada aynı biçimde sürüm beyan ediyor .*Parçadaki beyanlar: "….*window\.__k=\{name:\\"gsap\\",version:\\"3\.15\.1\\"\}.*…"$/m.test(e.message));
     } finally {
       rmSync(proje, { recursive: true, force: true });
     }
