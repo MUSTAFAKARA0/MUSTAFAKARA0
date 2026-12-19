@@ -23,6 +23,17 @@ const PUBLIC = [
 /** data-motion yazan kökler (ofis ziyaretçi sitesi kendi tema hareketini kullanır, bu özniteliği taşımaz) */
 const WITH_LEVEL = ['/karay', '/admin/giris', '/platform/giris'];
 
+/** Panel ekranları (oturum gerekir): açılışta KPI/grafik girişi ve sayaçlar burada */
+const PANEL = ['/admin', '/admin/bugun', '/admin/ilanlar', '/admin/talepler', '/admin/analitik', '/admin/ayarlar'];
+
+async function panelLogin(page: import('@playwright/test').Page) {
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).not.toHaveURL(/\/giris/);
+}
+
 async function context(browser: Browser, opts: { reduce?: boolean; width?: number; touch?: boolean } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: opts.width ?? 1440, height: 900 },
@@ -47,6 +58,17 @@ test('HRK-1: "hareketi azalt": data-motion="off", GSAP izi yok, ortak öğeler s
     expect(s.moving + s.inline, `${name}: ortak giriş öğeleri`).toBe(0);
     for (const c of s.counters) expect(c.text, `${name}: sayaç`).toBe(c.final);
   }
+  if (email && password) {
+    await panelLogin(page);
+    for (const url of PANEL) {
+      await page.goto(url, { waitUntil: 'networkidle' });
+      expect(await motionAttr(page), url).toBe('off');
+      expect(await gsapInlineCount(page), `${url}: satır içi dönüşüm`).toBe(0);
+      const s = await motionState(page);
+      expect(s.moving + s.inline, `${url}: ortak giriş öğeleri`).toBe(0);
+      for (const c of s.counters) expect(c.text, `${url}: sayaç`).toBe(c.final);
+    }
+  }
   await ctx.close();
 });
 
@@ -61,6 +83,13 @@ test('HRK-2: düzey cihazdan türer; "Hareket" seçicisi yok', async ({ browser 
     await desktop.page.evaluate(() => ['ky:motion', 'ky:admin-motion', 'ky:platform-motion'].forEach((k) => localStorage.setItem(k, 'off')));
     await desktop.page.reload({ waitUntil: 'networkidle' });
     expect(['2', '3'], `${url} (eski tercih)`).toContain(await motionAttr(desktop.page));
+  }
+  if (email && password) {
+    // Panel: kaydırmaya bağlı efekt yok, açılış hareketi düzeyi yine cihazdan türer
+    await panelLogin(desktop.page);
+    await desktop.page.goto('/admin', { waitUntil: 'networkidle' });
+    expect(['2', '3'], '/admin').toContain(await motionAttr(desktop.page));
+    await expect(desktop.page.getByRole('button', { name: /^Hareket/ })).toHaveCount(0);
   }
   await desktop.ctx.close();
   const phone = await context(browser, { width: 390, touch: true });
@@ -78,7 +107,7 @@ test('HRK-3: ortak hareket ilkel bileşenleri yerine oturur (kullanılan sayfala
     await page.getByLabel('Şifre', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Giriş yap' }).click();
     await expect(page).not.toHaveURL(/\/giris/);
-    pages.push('/admin', '/admin/ilanlar', '/admin/analitik');
+    pages.push(...PANEL);
   }
   let used = 0;
   for (const url of pages) {

@@ -82,6 +82,12 @@ const PANEL = [
   ['panel-talepler', '/admin/talepler'],
   ['panel-analitik', '/admin/analitik'],
   ['panel-ayarlar', '/admin/ayarlar'],
+  // APEX panel PR'ı: günlük iş ekranları
+  ['panel-bugun', '/admin/bugun'],
+  ['panel-gorevler', '/admin/gorevler'],
+  ['panel-takvim', '/admin/takvim'],
+  ['panel-satis', '/admin/satis'],
+  ['panel-eslesmeler', '/admin/eslesmeler'],
 ] as const;
 
 test('EKR-2 emlakçı paneli', async ({ page }) => {

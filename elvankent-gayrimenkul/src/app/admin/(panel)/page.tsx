@@ -5,10 +5,10 @@ import { OnboardingChecklist } from '@/components/admin/onboarding-checklist';
 import { parseOnboardingFlags } from '@/modules/platform/customer-status';
 import { AreaChart, BarList } from '@/components/admin/charts';
 import { Sparkline } from '@/components/panel/sparkline';
-import { AdminPageHeader, EmptyPanel, ListingStatusBadge, MetricStrip, Panel, StatCard } from '@/components/panel/ui';
-import { Monogram } from '@/components/brand/logo';
+import { AdminPageHeader, EmptyPanel, ListingStatusBadge, MetricStrip, Panel, StatCard, ToneStatus } from '@/components/panel/ui';
+import { CountUp } from '@/components/motion/count-up';
+import { Reveal } from '@/components/motion/reveal';
 import { MediaImage } from '@/components/common/media-image';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
@@ -114,33 +114,24 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
     <AdminPageHeader
       title={firstName ? `Merhaba, ${firstName}` : 'Genel bakış'}
       breadcrumbs={[{ label: ctx.org.name }, { label: 'Genel bakış' }]}
-      description={`Son ${days} günün özeti`}
+      description={`${ctx.org.name} · son ${days} günün özeti`}
+      overlap={Boolean(d && p)}
       actions={
-        <>
-          {/* İmza: ofisin pafta damgası (ofis adı ve baş harfleri; veri uydurulmaz) */}
-          <div className="pn-stamp mr-2 hidden xl:flex xl:h-16" aria-hidden>
-            <Monogram name={ctx.org.name} className="pn-mono-mark size-11 text-[1rem]" />
-            <div>
-              <p className="pn-kick text-muted-foreground">Sizin ofisiniz</p>
-              <p className="font-display text-[15px] leading-tight font-bold">{ctx.org.name}</p>
-            </div>
-          </div>
-          <div className="inline-flex rounded-xl border border-border bg-surface p-1 xl:h-16 xl:items-stretch" role="group" aria-label="Dönem">
-            {PERIODS.map((n) => (
-              <Link
-                key={n}
-                href={n === 30 ? '/admin' : `/admin?gun=${n}`}
-                aria-current={n === days ? 'true' : undefined}
-                className={cn(
-                  'inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-[13px] font-semibold transition max-sm:min-h-11',
-                  n === days ? 'bg-primary text-primary-fg' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {n} gün
-              </Link>
-            ))}
-          </div>
-        </>
+        <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Dönem">
+          {PERIODS.map((n) => (
+            <Link
+              key={n}
+              href={n === 30 ? '/admin' : `/admin?gun=${n}`}
+              aria-current={n === days ? 'true' : undefined}
+              className={cn(
+                'inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors max-sm:min-h-11',
+                n === days ? 'bg-primary text-primary-fg' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {n} gün
+            </Link>
+          ))}
+        </div>
       }
     />
   );
@@ -193,7 +184,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       key="aktif"
       emphasis
       label="Aktif ilan"
-      value={p.published}
+      value={<CountUp value={p.published} when="mount" />}
       icon={CheckCircle2}
       tone="success"
       href="/admin/ilanlar?durum=published"
@@ -203,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       <StatCard
         key="views"
         label={`Görüntülenme (${days} gün)`}
-        value={d.period.views}
+        value={<CountUp value={d.period.views} when="mount" />}
         icon={Eye}
         tone="primary"
         trend={deltaPercent(viewsSeries)}
@@ -215,7 +206,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       <StatCard
         key="leads"
         label={`Talepler (${days} gün)`}
-        value={d.leads.in_period}
+        value={<CountUp value={d.leads.in_period} when="mount" />}
         icon={Inbox}
         tone="primary"
         href="/admin/talepler"
@@ -229,7 +220,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
       <StatCard
         key="randevu"
         label="Yaklaşan randevular"
-        value={d.appointments.upcoming}
+        value={<CountUp value={d.appointments.upcoming} when="mount" />}
         icon={CalendarClock}
         href="/admin/randevular"
         hint={d.appointments.requested ? `${d.appointments.requested} onay bekliyor` : 'Onay bekleyen yok'}
@@ -250,6 +241,14 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   return (
     <>
       {header}
+      {/* KPI kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui), sayılar gerçek değere sayar.
+          `pre` kullanılmaz: ortak Reveal'de sıralı girişte biten kart (clearProps) tüm grup bitene kadar CSS ön-durumuna
+          (+14 px) geri düşüyordu (PR #86, TT-01 CI kırmızısının kök nedeni) */}
+      <div className="pn-overlap" data-hero-kpis>
+        <Reveal each when="mount" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {heroCards}
+        </Reveal>
+      </div>
       {checklist}
 
       {p.demo > 0 && (
@@ -284,10 +283,6 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
           />
         </Panel>
       ) : null}
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-hero-kpis>
-        {heroCards}
-      </div>
 
       <div className="mt-4 grid gap-3 sm:gap-4 lg:grid-cols-2">
         <MetricStrip
@@ -349,12 +344,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
               primaryLabel="Görüntülenme"
               secondaryLabel={canLeads ? 'Talep' : undefined}
+              primaryTotal={Number(d.period.views)}
+              secondaryTotal={canLeads ? Number(d.leads.in_period) : undefined}
               caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
             />
           </Panel>
           <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
             <BarList
               tone="accent"
+              // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
+              total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
               items={(canLeads ? d.lead_sources : []).map((s) => ({
                 key: s.source,
                 label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
@@ -469,7 +468,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
                             {property ? ` · ${property.reference_no}` : ''} · {formatRelativeDate(l.created_at)}
                           </span>
                         </span>
-                        <Badge variant={LEAD_STATUS_TONES[l.status]}>{LEAD_STATUS_LABELS[l.status]}</Badge>
+                        <ToneStatus tone={LEAD_STATUS_TONES[l.status]}>{LEAD_STATUS_LABELS[l.status]}</ToneStatus>
                       </Link>
                     </li>
                   );

@@ -5,7 +5,7 @@ import { CalendarClock, Mail, Phone, ShieldCheck, Trash2, Undo2 } from 'lucide-r
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { ActionButton, AutoSaveSelect } from '@/components/panel/action-controls';
 import { ActivityComposer, FollowUpControl, NewAppointmentDialog } from '@/components/admin/crm/lead-controls';
-import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { AdminPageHeader, Panel, ToneStatus } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { setLeadDeleted, updateLead } from '@/app/actions/admin-crm';
@@ -108,7 +108,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
         title={customer?.full_name ?? 'Talep'}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <Badge variant={LEAD_STATUS_TONES[lead.status]}>{LEAD_STATUS_LABELS[lead.status]}</Badge>
+            <ToneStatus tone={LEAD_STATUS_TONES[lead.status]}>{LEAD_STATUS_LABELS[lead.status]}</ToneStatus>
             {LEAD_SOURCE_LABELS[lead.source]} · {formatDateTime(lead.created_at)}
             {lead.deleted_at && <Badge variant="danger">Silindi</Badge>}
           </span>
@@ -413,7 +413,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                         <span>
                           {LEAD_SOURCE_LABELS[o.source]} · {formatRelativeDate(o.created_at)}
                         </span>
-                        <Badge variant={LEAD_STATUS_TONES[o.status]}>{LEAD_STATUS_LABELS[o.status]}</Badge>
+                        <ToneStatus tone={LEAD_STATUS_TONES[o.status]}>{LEAD_STATUS_LABELS[o.status]}</ToneStatus>
                       </Link>
                     </li>
                   ))}
