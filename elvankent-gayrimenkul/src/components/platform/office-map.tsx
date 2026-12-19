@@ -37,7 +37,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
         {orgs.length === 0 ? (
           <p className="k-cad__empty">Henüz kayıt yok.</p>
         ) : (
-          <Reveal as="ul" when="mount" each pre className="k-cad__map">
+          <Reveal as="ul" when="mount" each className="k-cad__map">
             {shown.map((o) => (
               <li key={o.id} className="k-parcel" data-k={o.customer.key}>
                 <Link href={`/platform/siteler/${o.id}`} className="k-parcel__a">

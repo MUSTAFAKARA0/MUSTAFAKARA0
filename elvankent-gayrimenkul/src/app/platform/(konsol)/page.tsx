@@ -87,7 +87,7 @@ async function OverviewBody() {
     <>
       {/* Özet ölçüler: yalnız gerçek toplamlar (sayaç sunucudaki değerle biter; "hareketi azalt"ta baştan yerinde) */}
       <section aria-label="Özet ölçüler">
-      <Reveal as="ul" when="mount" each pre className="k-kpis">
+      <Reveal as="ul" when="mount" each className="k-kpis">
         <li>
           <StatCard
             emphasis
