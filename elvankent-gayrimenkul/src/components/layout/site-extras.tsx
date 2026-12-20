@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { GitCompareArrows, X } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { Button } from '@/components/ui/button';
+import { showFloatingWhatsApp } from '@/components/layout/floating-whatsapp-logic';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
 import { cn } from '@/lib/utils';
 
@@ -42,7 +43,7 @@ export function FloatingWhatsApp({ href }: { href: string | null }) {
   const pathname = usePathname();
   const { items } = useCompare();
   const hydrated = useHydrated();
-  if (!href || pathname.startsWith('/ilan/') || pathname.startsWith('/karsilastir')) return null;
+  if (!href || !showFloatingWhatsApp(pathname)) return null;
   const raised = hydrated && items.length > 0;
   return (
     <a

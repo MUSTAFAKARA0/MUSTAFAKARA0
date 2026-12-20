@@ -66,7 +66,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
             <DemoNote p={p} />
             {p.description && (
               <DetailSection id="aciklama" title="Açıklama">
-                <div className="prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
               </DetailSection>
             )}
             <DetailSection id="ozellikler" title="Özellikler">

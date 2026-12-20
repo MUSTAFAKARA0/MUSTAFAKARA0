@@ -190,7 +190,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
 
             {p.description && (
               <Section id="aciklama" title="Açıklama">
-                <div className="prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
               </Section>
             )}
 

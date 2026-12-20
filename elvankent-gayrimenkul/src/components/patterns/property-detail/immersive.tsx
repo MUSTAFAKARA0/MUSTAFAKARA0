@@ -50,7 +50,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
           <DemoNote p={p} />
           {p.description && (
             <section id="aciklama" aria-label="Açıklama" className="kp-prose su-sec">
-              <div className="prose-content whitespace-pre-line">{p.description}</div>
+              <div className="listing-description prose-content whitespace-pre-line">{p.description}</div>
             </section>
           )}
           <DetailSection id="ozellikler" title="Özellikler">

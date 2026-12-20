@@ -53,7 +53,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
             </DetailSection>
             {p.description && (
               <DetailSection id="aciklama" title="Açıklama">
-                <div className="prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
               </DetailSection>
             )}
             {p.features.length > 0 && (
