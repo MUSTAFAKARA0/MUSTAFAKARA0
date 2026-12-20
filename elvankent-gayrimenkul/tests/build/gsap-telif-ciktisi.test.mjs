@@ -7,10 +7,11 @@
  * Kural: GSAP kütüphane kodu taşıyan HER derlenmiş parça (tarayıcı + sunucu), içerdiği her GSAP bileşeninin
  * node_modules'taki özgün `/*!` ile başlayan başlığını aynen taşımalıdır. Parça adı ve sayısı sabitlenmez.
  *
- * Tarayıcı parçaları .next/static altında ÖZYİNELEMELİ aranır: yerel/CI düzeni static/chunks, Vercel düzeni
- * static/immutable/chunks (bkz. tests/build/vercel-duzeni-adaptoru.mjs). CI bu testi iki düzende de koşar; Vercel
- * düzenindeki koşuda GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU=static/immutable/chunks verilir ve GC-08 düzenin gerçekten
- * uygulandığını doğrular (bağdaştırıcı sessizce etkisiz kalırsa koşu anlamsız yeşil olmaz).
+ * Tarayıcı parçaları .next/static altında ÖZYİNELEMELİ aranır: static/chunks ya da (immutable düzen açıksa)
+ * static/immutable/chunks. CI bu testi iki derlemede koşar: bağdaştırıcısız ve Vercel'in modifyConfig kararını taklit eden
+ * test bağdaştırıcısıyla (bkz. tests/build/vercel-duzeni-adaptoru.mjs). next.config.ts immutable düzeni kapattığından
+ * ikinci koşuda GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU=static/chunks verilir ve GC-08 parçaların dağıtıma özel klasörde
+ * kaldığını doğrular (ayar kaldırılırsa parçalar static/immutable/chunks'a gider ve GC-08 düşer).
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

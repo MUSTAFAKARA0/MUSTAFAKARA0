@@ -411,8 +411,9 @@ function jsDosyalari(dizin: string, atlanan: ReadonlySet<string> = new Set()): s
 /**
  * Tarayıcıya giden parçaların kökü <distDir>/static'tir; altındaki klasör düzeni sabit DEĞİLDİR:
  * - yerel `next build` / CI: static/chunks/…
- * - Vercel: static/immutable/chunks/… (Vercel bağdaştırıcısının modifyConfig'i `supportsImmutableAssets`'i açar; Next
- *   Turbopack'te değişmeyen varlıkları static/immutable altına yazar — node_modules/next/dist/server/config.js).
+ * - immutable düzen açıkken (Vercel bağdaştırıcısının varsayılanı): static/immutable/chunks/… Bu projede next.config.ts
+ *   düzeni kapatır (`supportsImmutableAssets: false`): bu düzende kancanın yaptığı değişiklik Vercel'de sunulmaz, çünkü
+ *   parça adı ve paylaşılan addaki dosya, kancadan ÖNCE hesaplanan içerik özetine bağlıdır.
  * Bu yüzden static altı özyinelemeli taranır; yalnız .js dosyalarına bakılır (media klasörüne hiç girilmez; css vb. elenir).
  */
 const ISTEMCI_ATLANAN_KLASORLER: ReadonlySet<string> = new Set(['media']);

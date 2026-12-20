@@ -5,6 +5,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -267,14 +268,17 @@ describe('GSAP telif bildirimi › bağlantılar', () => {
     const ci = readFileSync(path.join(KOK, '..', '.github', 'workflows', 'elvankent-ci.yml'), 'utf8');
     assert.match(ci, /- name: Production build\n {8}run: npm run build\n {6}- name: [^\n]*GSAP[^\n]*\n {8}run: npm run test:build\n/);
     assert.equal(JSON.parse(oku('package.json')).scripts['test:build'], 'node --test tests/build/*.test.mjs');
-    // Vercel düzeni (static/immutable): test bağdaştırıcısıyla ikinci derleme + aynı çıktı denetimi, düzen sabitlenerek
+    // Vercel düzeni: Vercel'in modifyConfig'ini taklit eden test bağdaştırıcısıyla ikinci derleme + aynı çıktı denetimi.
+    // next.config.ts immutable düzeni kapattığından parçalar static/chunks altında beklenir (GC-08) ve günlükte
+    // bağdaştırıcının gerçekten yüklendiği aranır (yüklenmeseydi static/chunks zaten varsayılan olurdu: anlamsız yeşil).
     assert.match(
       ci,
-      /- name: [^\n]*Vercel düzeni[^\n]*\n {8}env:\n {10}NEXT_ADAPTER_PATH: \$\{\{ github\.workspace \}\}\/elvankent-gayrimenkul\/tests\/build\/vercel-duzeni-adaptoru\.mjs\n {10}GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU: static\/immutable\/chunks\n {8}run: npm run build && npm run test:build\n/,
+      /- name: [^\n]*Vercel düzeni[^\n]*\n {8}env:\n {10}NEXT_ADAPTER_PATH: \$\{\{ github\.workspace \}\}\/elvankent-gayrimenkul\/tests\/build\/vercel-duzeni-adaptoru\.mjs\n {10}GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU: static\/chunks\n {8}run: \|\n {10}set -o pipefail\n {10}npm run build 2>&1 \| tee "\$RUNNER_TEMP\/vercel-duzeni-derleme\.log"\n {10}grep -F 'Applying modifyConfig from vercel-duzeni-deneme' "\$RUNNER_TEMP\/vercel-duzeni-derleme\.log"\n {10}npm run test:build\n/,
     );
-    assert.match(oku('tests/build/vercel-duzeni-adaptoru.mjs'), /modifyConfig\(config\) \{\n {4}config\.supportsImmutableAssets = true;/);
-    // Dayanak: kurulu Next, bağdaştırıcının açtığı supportsImmutableAssets ile parçaları static/immutable altına yazar
-    assert.match(oku('node_modules/next/dist/server/config.js'), /supportsImmutableAssets/);
+    // Test bağdaştırıcısı Vercel'in kararını aynen taklit eder (koşulsuz true YAZMAZ; kullanıcı vazgeçmesine uyar)
+    const adaptor = oku('tests/build/vercel-duzeni-adaptoru.mjs');
+    assert.match(adaptor, /if \(ctx\?\.phase === 'phase-production-build'\) \{\n[^\n]*\n {6}config\.experimental\.supportsImmutableAssets = config\.experimental\.supportsImmutableAssets \?\? true;\n/);
+    assert.doesNotMatch(adaptor, /\bconfig\.supportsImmutableAssets\s*=/, 'test bağdaştırıcısı üst düzey değeri ezmemeli (Vercel bağdaştırıcısı ezmez)');
   });
 
   test('GT-15 GSAP sürümü ve bağımlılık listesi bu düzeltmeyle değişmez (yeni paket yok)', () => {
@@ -595,6 +599,59 @@ describe('GSAP telif bildirimi › derleme kancası hata verir (derleme düşer)
       assert.throws(() => calistir(proje), /\[işlenemedi\] .*node_modules\/gsap\/package\.json: geçersiz JSON/);
     } finally {
       rmSync(proje, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('GSAP telif bildirimi › immutable varlık düzeni kapalı (Vercel başlıkları sunsun)', () => {
+  /**
+   * Kanca parçaları Turbopack içerik özetini hesapladıktan SONRA değiştirir. Immutable düzende Vercel parçayı bu (başlıksız
+   * içeriğin) özetinden türeyen, dağıtımlar arası paylaşılan adla sunar → başlıklar yayına ulaşmaz. Bu yüzden düzen kapalı
+   * olmalı ve Vercel benzeri bir bağdaştırıcı varken de kapalı KALMALI. Karar, kurulu Next'in kendi yapılandırma
+   * yükleyicisiyle (loadConfig: kullanıcı yapılandırması → bağdaştırıcı modifyConfig → finalizeConfig) sınanır.
+   */
+  const ADAPTOR = path.join(KOK, 'tests/build/vercel-duzeni-adaptoru.mjs');
+  // Next, NEXT_ADAPTER_PATH'i yapılandırma modülü yüklenirken bir kez okur (varsayılan adapterPath): bu yüzden her
+  // yükleme, değişken baştan verilmiş AYRI bir süreçte yapılır (Vercel derlemesindeki gibi).
+  const YUKLE = [
+    "import { createRequire } from 'node:module';",
+    "const istek = createRequire(process.argv[2] + '/package.json');", // Next her zaman uygulamanın node_modules'undan
+    "const loadConfig = istek('next/dist/server/config.js').default;",
+    "const { PHASE_PRODUCTION_BUILD } = istek('next/dist/shared/lib/constants.js');",
+    "const c = await loadConfig(PHASE_PRODUCTION_BUILD, process.argv[1], { silent: true });",
+    "process.stdout.write('\\nSONUC ' + JSON.stringify({ ust: c.supportsImmutableAssets ?? null, deneysel: c.experimental?.supportsImmutableAssets ?? null, adaptor: c.adapterPath ?? null }) + '\\n');",
+  ].join('\n');
+  const bagdastiriciyla = (dizin) => {
+    const cikti = execFileSync(process.execPath, ['--input-type=module', '-e', YUKLE, dizin, KOK], {
+      cwd: KOK,
+      env: { ...process.env, NEXT_ADAPTER_PATH: ADAPTOR },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const satir = cikti.split('\n').find((s) => s.startsWith('SONUC '));
+    assert.ok(satir, `yapılandırma yüklenemedi: ${cikti.slice(-500)}`);
+    return JSON.parse(satir.slice('SONUC '.length));
+  };
+
+  test('GT-33 next.config.ts üst düzeyde supportsImmutableAssets: false verir (experimental altında değil, true hiç yok)', () => {
+    const yapilandirma = oku('next.config.ts');
+    assert.match(yapilandirma, /^ {2}supportsImmutableAssets: false,$/m);
+    assert.equal((yapilandirma.match(/supportsImmutableAssets\s*:/g) ?? []).length, 1, 'supportsImmutableAssets yalnız bir kez (üst düzeyde) verilmeli');
+  });
+
+  test('GT-34 Vercel benzeri bağdaştırıcı varken Next son yapılandırmada immutable düzeni KAPALI tutar; ayarsız projede aynı bağdaştırıcı düzeni AÇAR (negatif kontrol)', () => {
+    const proje = bagdastiriciyla(KOK);
+    assert.equal(proje.adaptor, ADAPTOR, 'test bağdaştırıcısı yüklenmedi');
+    // Bağdaştırıcı gerçekten çalıştı (Vercel'deki gibi experimental değeri true yaptı) ama son karar kullanıcınınki:
+    assert.equal(proje.deneysel, true, 'bağdaştırıcının modifyConfig\'i uygulanmadı: denetim anlamsız yeşil olurdu');
+    assert.equal(proje.ust, false, 'bağdaştırıcı kullanıcı vazgeçmesini ezdi: parçalar static/immutable altına gider, başlıklar Vercel\'de sunulmaz');
+    const bos = mkdtempSync(path.join(tmpdir(), 'immutable-kontrol-'));
+    try {
+      writeFileSync(path.join(bos, 'next.config.js'), 'module.exports = {};\n');
+      const kontrol = bagdastiriciyla(bos);
+      assert.equal(kontrol.ust, true, 'test bağdaştırıcısı etkisiz: GT-34\'ün ilk denetimi anlamsız yeşil olurdu');
+    } finally {
+      rmSync(bos, { recursive: true, force: true });
     }
   });
 });
