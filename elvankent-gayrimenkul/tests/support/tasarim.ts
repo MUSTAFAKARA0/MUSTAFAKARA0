@@ -104,3 +104,30 @@ export const runningAnimations = (page: Page) => page.evaluate(() => document.ge
 /** GSAP'ın bıraktığı satır içi izler (transform, translate/rotate/scale, clip-path) taşıyan öğe sayısı */
 export const gsapInlineCount = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => /translate|rotate|scale|matrix/.test(e.style.transform) || e.style.translate || e.style.rotate || e.style.scale).length);
+
+/**
+ * Sayfanın indirdiği JavaScript parçalarında GSAP izleri (PR #87 O-2). Parça adı ve sayısı derlemeye göre değiştiği için
+ * içerikten tanınır: çekirdek (GreenSockGlobals), @gsap/react (useGSAP'in contextSafe'i), ScrollTrigger eklentisi.
+ * `watchGsapChunks(page)` sayfa açılmadan çağrılır; `result()` o ana dek gelen yanıtları okuyup özetler.
+ */
+export function watchGsapChunks(page: Page) {
+  const bodies: Promise<{ url: string; body: string }>[] = [];
+  page.on('response', (r) => {
+    const url = r.url();
+    if (r.request().resourceType() !== 'script' && !/\.js(\?|$)/.test(url)) return;
+    if (!/\/_next\/static\//.test(url)) return;
+    bodies.push(r.text().then((body) => ({ url, body }), () => ({ url, body: '' })));
+  });
+  return {
+    async result() {
+      const all = await Promise.all(bodies);
+      const name = (u: string) => u.split('/').pop()!.split('?')[0];
+      return {
+        scripts: all.length,
+        core: all.filter((b) => /GreenSockGlobals/.test(b.body)).map((b) => name(b.url)),
+        react: all.filter((b) => /contextSafe/.test(b.body)).map((b) => name(b.url)),
+        scrollTrigger: all.filter((b) => /_scrollers/.test(b.body) && /refreshPriority/.test(b.body)).map((b) => name(b.url)),
+      };
+    },
+  };
+}

@@ -50,7 +50,9 @@ const THEME: Record<ThemeId, Fragment> = {
     plain: `[data-site-theme='kent'] :is(h1,h2,h3).font-display{letter-spacing:-.03em}[data-site-theme='kent'] .eyebrow{display:inline-flex;padding:.3em .6em;background:var(--accent);color:var(--accent-fg);letter-spacing:.08em}[data-site-theme='kent'] .eyebrow-line::before{display:none}`,
   },
   yalin: {
-    plain: `[data-site-theme='yalin'] :is(h1,h2).font-display{letter-spacing:-.035em}[data-site-theme='yalin'] .eyebrow{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--muted-foreground)}[data-site-theme='yalin'] .eyebrow-line::before{display:none}[data-site-theme='yalin'] .card-lift{border-color:transparent}`,
+    // Sessiz (soluk) etiket yalnız açık zeminler için; ana renk zeminli "Mülk sahipleri" bandında etiket bandın ön plan
+    // rengini korur (PR #87 O-1; tests/unit/owner-cta-contrast.test.mjs)
+    plain: `[data-site-theme='yalin'] :is(h1,h2).font-display{letter-spacing:-.035em}[data-site-theme='yalin'] .eyebrow{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--muted-foreground)}[data-site-theme='yalin'] .owner-cta .eyebrow{color:var(--primary-fg)}[data-site-theme='yalin'] .eyebrow-line::before{display:none}[data-site-theme='yalin'] .card-lift{border-color:transparent}`,
   },
   rezidans: {
     plain: `[data-site-theme='rezidans'] :is(h1,h2).font-display{letter-spacing:-.015em}[data-site-theme='rezidans'] .card-lift{box-shadow:0 2px 4px rgb(20 26 24 / .05),0 18px 40px -18px rgb(20 26 24 / .35)}[data-site-theme='rezidans'] .eyebrow-line::before{width:2.25rem;background:var(--accent)}`,
@@ -112,7 +114,8 @@ const IMAGE: Record<ResolvedStyle['image'], Fragment> = {
 };
 
 // --------------------------------------------------------------------------- Kart düzeni (yapısal)
-// Aynı kart işaretlemesi (property-card.tsx'teki pc-* kancaları) farklı düzenle yerleşir;
+// Aynı kart işaretlemesi (property-card.tsx'teki pc-* kancaları) farklı düzenle yerleşir (2027: standart kartta görsel
+// üst kenara yaslıdır; kutusuz ve yatay düzende görsel kendi köşesini alır, :where ile temanın görsel işlemesi üstün kalır);
 // telefonda her düzen tek sütun ve dokunmaya uygun kalır.
 const CARD_LAYOUT: Record<ResolvedStyle['cardLayout'], Fragment> = {
   standard: {},
@@ -124,11 +127,11 @@ const CARD_LAYOUT: Record<ResolvedStyle['cardLayout'], Fragment> = {
   },
   // Editoryal: kutusuz, dikey (4:5) görsel, serif başlık, sade künye
   editorial: {
-    plain: `[data-site-card-layout='editorial'] .property-card{padding:0;background:transparent;border-color:transparent;box-shadow:none}[data-site-card-layout='editorial'] .property-card:hover{transform:none;box-shadow:none}[data-site-card-layout='editorial'] .property-card .pc-media{aspect-ratio:4/5}[data-site-card-layout='editorial'] .property-card .pc-body{padding:1rem 0 0}[data-site-card-layout='editorial'] .property-card .pc-title{order:-1;margin-top:0;font-family:var(--font-display);font-size:1.3rem;line-height:1.2;font-weight:var(--site-heading-weight,500)}[data-site-card-layout='editorial'] .property-card .pc-pricebox{margin-top:.5rem}[data-site-card-layout='editorial'] .property-card .pc-price{font-size:1.05rem}[data-site-card-layout='editorial'] .property-card .pc-specs{border-top:0;padding-top:0;margin-top:.5rem;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px}[data-site-card-layout='editorial'] .property-card .pc-highlights{display:none}`,
+    plain: `[data-site-card-layout='editorial'] .property-card{padding:0;background:transparent;border-color:transparent;box-shadow:none}[data-site-card-layout='editorial'] .property-card:hover{transform:none;box-shadow:none}[data-site-card-layout='editorial'] .property-card .pc-media{aspect-ratio:4/5}[data-site-card-layout='editorial'] .property-card .pc-body{padding:1rem 0 0}[data-site-card-layout='editorial'] .property-card .pc-title{order:-1;margin-top:0;font-family:var(--font-display);font-size:1.3rem;line-height:1.2;font-weight:var(--site-heading-weight,500)}[data-site-card-layout='editorial'] .property-card .pc-pricebox{margin-top:.5rem}[data-site-card-layout='editorial'] .property-card .pc-price{font-size:1.05rem}[data-site-card-layout='editorial'] .property-card .pc-specs{border-top:0;padding-top:0;margin-top:.5rem;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px}[data-site-card-layout='editorial'] .property-card .pc-highlights{display:none}:where([data-site-card-layout='editorial'] .property-card) .pc-media{border-radius:1rem}`,
   },
   // Yatay: geniş ekranda görsel solda, bilgiler sağda (listelerde 2 sütun); telefonda dikey
   horizontal: {
-    plain: `@media (min-width:640px){[data-site-card-layout='horizontal'] .property-card{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:.25rem;align-items:stretch}[data-site-card-layout='horizontal'] .property-card .pc-media{aspect-ratio:auto;min-height:13.5rem;height:100%}[data-site-card-layout='horizontal'] .property-card .pc-body{padding:.75rem .75rem .5rem 1rem}[data-site-card-layout='horizontal'] .listing-grid{grid-template-columns:repeat(1,minmax(0,1fr))}}@media (min-width:1024px){[data-site-card-layout='horizontal'] .listing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`,
+    plain: `@media (min-width:640px){[data-site-card-layout='horizontal'] .property-card{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:.25rem;align-items:stretch}[data-site-card-layout='horizontal'] .property-card .pc-media{aspect-ratio:auto;min-height:13.5rem;height:100%}[data-site-card-layout='horizontal'] .property-card .pc-body{padding:.75rem .75rem .5rem 1rem}[data-site-card-layout='horizontal'] .listing-grid{grid-template-columns:repeat(1,minmax(0,1fr))}:where([data-site-card-layout='horizontal'] .property-card) .pc-media{border-radius:1.2rem 0 0 1.2rem}}@media (min-width:1024px){[data-site-card-layout='horizontal'] .listing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`,
   },
   // Sıkı satır: solda küçük görsel, ortada başlık + künye, sağda fiyat; her genişlikte tek sütun (telefonda fiyat üstte)
   compact: {

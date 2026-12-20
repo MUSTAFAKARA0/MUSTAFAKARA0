@@ -24,10 +24,13 @@ import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="su-sec border-t border-border pt-10">
-      <h2 id={id} className="su-sec font-display text-[1.6rem] leading-tight text-foreground">
-        {title}
-      </h2>
+    <section aria-labelledby={id} className="su-sec pt-4">
+      <div className="flex items-center gap-5">
+        <h2 id={id} className="su-sec shrink-0 font-display text-[1.75rem] leading-tight text-foreground">
+          {title}
+        </h2>
+        <span className="h-px flex-1 bg-border" aria-hidden />
+      </div>
       <div className="mt-6">{children}</div>
     </section>
   );
@@ -90,16 +93,21 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           ]}
         />
 
-        <header className="mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        {/* 2027 yenilemesi: önce galeri (ilanın kendisi), ardından iki sütunlu künye başlığı (başlık ↔ fiyat) */}
+        <div className="detail-gallery mt-5">
+          <GallerySurface view={view} images={p.images} title={p.title} />
+        </div>
+
+        <header className="detail-head mt-8 grid gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-bold tracking-[0.12em] text-accent-ink uppercase">
+              <span className="rounded-md bg-primary px-2.5 py-1 text-[12.5px] font-semibold text-primary-fg">
                 {LISTING_TYPE_LABELS[p.listingType]}
                 {p.typeName ? ` · ${p.typeName}` : ''}
               </span>
               <PropertyBadges property={p} className="flex flex-wrap gap-1.5" />
             </div>
-            <h1 className="mt-3 max-w-4xl font-display text-display-lg text-foreground">{p.title}</h1>
+            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground">{p.title}</h1>
             {location && (
               <p className="mt-3 flex items-center gap-1.5 text-[15.5px] text-muted-foreground">
                 <MapPin className="size-4 shrink-0" aria-hidden />
@@ -127,18 +135,17 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
               </span>
             </p>
           </div>
-          {!preview && (
-            <div className="flex shrink-0 gap-2">
-              <FavoriteButton propertyId={p.id} title={p.title} variant="outline" />
-              <ShareButton propertyId={p.id} url={url} title={p.title} variant="outline" />
-              <CompareToggle propertyId={p.id} variant="outline" className="hidden sm:inline-flex" />
-            </div>
-          )}
+          <div className="flex flex-col gap-4 lg:items-end">
+            <p className="numeric text-[clamp(1.9rem,3.4vw,2.6rem)] leading-none font-bold tracking-tight text-primary-ink">{priceLabel}</p>
+            {!preview && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <FavoriteButton propertyId={p.id} title={p.title} variant="outline" />
+                <ShareButton propertyId={p.id} url={url} title={p.title} variant="outline" />
+                <CompareToggle propertyId={p.id} variant="outline" className="hidden sm:inline-flex" />
+              </div>
+            )}
+          </div>
         </header>
-
-        <div className="mt-6">
-          <GallerySurface view={view} images={p.images} title={p.title} />
-        </div>
 
         {(p.status === 'sold' || p.status === 'rented') && (
           <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl bg-surface-inverse p-5 text-inverse-foreground">
@@ -152,27 +159,28 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           </div>
         )}
 
-        <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+        <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
           <div className="min-w-0 space-y-10">
             {navItems.length >= MIN_NAV_ITEMS && <DetailSectionNav items={navItems} />}
-            <div id="ozet" className="su-sec">
-              <p className="numeric text-price font-bold tracking-tight text-foreground">{priceLabel}</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                {p.hasPriceDrop && p.pricePrevious && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-success">
-                    <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatNumber(p.pricePrevious)} ₺
-                    {p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
-                  </span>
-                )}
-                {p.grossM2 && p.price && p.listingType === 'sale' && (
-                  <span className="numeric">m² fiyatı ≈ {formatNumber(Math.round(p.price / p.grossM2))} ₺</span>
-                )}
-                {p.dues ? <span className="numeric">Aidat {formatNumber(p.dues)} ₺</span> : null}
-                {p.priceNegotiable && <span>Pazarlık payı var</span>}
-              </div>
+            {/* Özet: fiyat başlıkta büyük yazılır; burada fiyat notları (düşüş, m² fiyatı, aidat) ve temel künye */}
+            <div id="ozet" className="su-sec space-y-5">
+              {(Boolean(p.hasPriceDrop && p.pricePrevious) || Boolean(p.grossM2 && p.price && p.listingType === 'sale') || Boolean(p.dues) || p.priceNegotiable) && (
+                <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                  {p.hasPriceDrop && p.pricePrevious && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2.5 py-1 font-semibold text-success">
+                      <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatNumber(p.pricePrevious)} ₺
+                      {p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
+                    </span>
+                  )}
+                  {p.grossM2 && p.price && p.listingType === 'sale' && (
+                    <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">m² fiyatı ≈ {formatNumber(Math.round(p.price / p.grossM2))} ₺</span>
+                  )}
+                  {p.dues ? <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">Aidat {formatNumber(p.dues)} ₺</span> : null}
+                  {p.priceNegotiable && <span className="rounded-md bg-surface-muted px-2.5 py-1">Pazarlık payı var</span>}
+                </div>
+              )}
+              <KeyFacts p={p} />
             </div>
-
-            <KeyFacts p={p} />
 
             {p.isDemo && (
               <p role="note" className="rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-warning">
@@ -218,12 +226,12 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           </div>
 
           <aside id="iletisim-kutusu" aria-label="İletişim" className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl bg-surface-muted p-5 sm:p-6">
-              <p className="text-[13px] font-semibold text-muted-foreground">
+            <div className="rounded-2xl bg-primary p-5 text-primary-fg sm:p-6">
+              <p className="text-[13px] font-semibold text-primary-fg">
                 {CATEGORY_LABELS[p.category]} · {p.referenceNo}
               </p>
-              <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight">{priceLabel}</p>
-              <p className="numeric mt-1 text-sm text-muted-foreground">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+              <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight text-primary-fg">{priceLabel}</p>
+              <p className="numeric mt-1 text-sm text-primary-fg">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="mt-3">
               {preview ? (

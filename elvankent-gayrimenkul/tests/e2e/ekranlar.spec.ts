@@ -117,3 +117,74 @@ test('EKR-3 platform konsolu', async ({ page }) => {
   await shoot(page, 'konsol-genel-bakis', '/platform');
   await shoot(page, 'konsol-organizasyonlar', '/platform/organizasyonlar');
 });
+
+/**
+ * EKR-4: ofis sitelerinin yenilenen üç teması (Klasik Güven, Kurumsal Portföy, Yalın Galeri) yan yana: ana sayfa, ilan
+ * listesi, ilan detayı. KARAY önizleme rotası (süper admin; kiracı bileşenlerinin aynısı, örnek içerikle) kullanılır:
+ * veritabanına yazmaz ve ofise aile izni gerektirmez. Görüntü adı: site-<aile>-<yüzey>-<genişlik>.png
+ */
+test('EKR-4 ofis siteleri: yenilenen üç tema', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/platform/giris');
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  for (const family of ['klasik-guven', 'kurumsal-portfoy', 'yalin-galeri']) {
+    const p = enc({ manifest: { siteType: 'real-estate-office', designFamily: family, variants: {} }, info: { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} } });
+    for (const s of ['ana-sayfa', 'ilanlar', 'ilan']) {
+      const url = `/site-onizleme?p=${p}&s=${s}`;
+      await shoot(page, `site-${family}-${s}`, url);
+      // Görüntünün yanında gerçek doğrulama: her iki genişlikte yatay taşma yok, sayfada tek h1
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+        await page.goto(url, { waitUntil: 'networkidle' });
+        const r = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, h1: document.querySelectorAll('h1').length }));
+        expect(r.overflow, `${family} ${s} @${width}: yatay taşma`).toBeLessThanOrEqual(0);
+        expect(r.h1, `${family} ${s} @${width}: h1 sayısı`).toBe(1);
+      }
+    }
+  }
+});
+
+/**
+ * EKR-5 (PR #87 incelemesi): Yalın temada fotoğraf üstü hero (overlay / centered) seçilirse arama paneli fotoğraf
+ * perdesine biner; panel yine OPAK yüzeydir ve üst satırı ("Detaylı arama") panel zeminiyle AA (>= 4.5:1) okunur.
+ * Yalın temanın saydam "çizgi formu" yalnız açık zemindeki panele uygulanır.
+ */
+test('EKR-5 yalın + fotoğraf üstü hero: arama paneli opak ve okunur', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_* tanımlı değil');
+  await login(page, '/platform/giris');
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  for (const hero of ['centered', 'overlay'] as const) {
+    const p = enc({ manifest: { siteType: 'real-estate-office', designFamily: 'yalin-galeri', variants: { hero } }, info: { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} } });
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+      await page.goto(`/site-onizleme?p=${p}&s=ana-sayfa`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-site-theme]').first()).toHaveAttribute('data-site-theme', 'yalin');
+      const form = page.locator('form.hero-search[data-tone="photo"]');
+      await expect(form, `${hero}: fotoğraf tonlu panel`).toHaveCount(1);
+      const r = await form.evaluate((el) => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 1;
+        const cx = cv.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+        const rgba = (c: string) => {
+          cx.clearRect(0, 0, 1, 1);
+          cx.fillStyle = '#000';
+          cx.fillStyle = c;
+          cx.fillRect(0, 0, 1, 1);
+          const d = cx.getImageData(0, 0, 1, 1).data;
+          return [d[0], d[1], d[2], d[3] / 255];
+        };
+        const lum = (c: number[]) => {
+          const f = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+          return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+        };
+        const bg = rgba(getComputedStyle(el).backgroundColor);
+        const link = el.querySelector('a[href="/ilanlar"]') as HTMLElement;
+        const fg = rgba(getComputedStyle(link).color);
+        const [a, b] = [lum(fg), lum(bg)].sort((m, n) => n - m);
+        return { alpha: bg[3], ratio: (a + 0.05) / (b + 0.05) };
+      });
+      expect(r.alpha, `${hero} @${width}: panel zemini opak`).toBeGreaterThanOrEqual(0.99);
+      expect(r.ratio, `${hero} @${width}: "Detaylı arama" kontrastı`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});

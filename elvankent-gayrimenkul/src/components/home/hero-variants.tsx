@@ -115,51 +115,43 @@ export function CinematicHero({ c }: { c: HeroContent }) {
 }
 
 /**
- * Editoryal: asimetrik ızgara — solda büyük serif başlık ve arama, sağda dikey çerçeveli
- * görsel ve üzerine binen künye kartı. Telefonda: başlık → görsel (çerçevesiz) → arama.
+ * Editoryal (Yalın Galeri, Editoryal Lüks; 2027 "galeri duvarı"): önce kenardan kenara büyük başlık, altında ince
+ * çizgiyle ayrılmış açıklama + gerçek ilan sayısı, ardından geniş panoramik görsel ve görselin altında künye satırı
+ * (galeri etiketi gibi), en sonda arama. Telefonda aynı sıra; görsel 4:3.
  */
 export function EditorialHero({ c }: { c: HeroContent }) {
   const s = c.spotlight;
   return (
-    <section aria-labelledby="hero-baslik" className="container-page pt-8 pb-4 sm:pt-12 lg:pt-16">
-      <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-7 lg:pb-6">
-          {(c.eyebrow || c.locationLabel) && (
-            <p className="eyebrow eyebrow-line">{[c.eyebrow, c.locationLabel].filter(Boolean).join(' · ')}</p>
-          )}
-          <h1 id="hero-baslik" className="mt-5 font-display text-[clamp(2.5rem,6.2vw,5.4rem)] leading-[1.02] tracking-[-0.02em] text-balance text-foreground">
-            {c.title}
-          </h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted-foreground sm:text-lg">{c.subtitle}</p>
-          {c.publishedCount > 0 && (
-            <p className="mt-8 flex items-baseline gap-3 border-t border-border pt-5">
-              <span className="numeric font-display text-[2.6rem] leading-none text-foreground">{c.publishedCount}</span>
-              <span className="text-[14px] font-medium text-muted-foreground">yayında ilan</span>
-            </p>
-          )}
-        </div>
-        <div className="relative lg:col-span-5">
-          <div className="pointer-events-none absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[1.75rem] border border-border-strong lg:block" aria-hidden />
-          <div className="hero-media site-media relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-surface-muted lg:aspect-[4/5]">
-            <HeroImage c={c} sizes="(min-width: 1024px) 40vw, 100vw" />
-          </div>
-          {s && !c.heroImage && (
-            <Link
-              href={`/ilan/${s.slug}`}
-              className="group absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 rounded-2xl bg-surface/92 p-3.5 shadow-lg ring-1 ring-black/5 backdrop-blur transition hover:bg-surface sm:right-auto sm:max-w-sm lg:-left-8"
-            >
-              <span className="min-w-0">
-                <span className="block text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Görseldeki ilan</span>
-                <span className="mt-0.5 line-clamp-1 block text-[14px] font-semibold text-foreground">{s.title}</span>
-              </span>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                <ArrowUpRight className="size-4" aria-hidden />
-              </span>
-            </Link>
-          )}
-        </div>
+    <section aria-labelledby="hero-baslik" className="hero-editorial container-page pt-10 pb-4 sm:pt-14 lg:pt-20">
+      {(c.eyebrow || c.locationLabel) && <p className="eyebrow eyebrow-line">{[c.eyebrow, c.locationLabel].filter(Boolean).join(' · ')}</p>}
+      <h1 id="hero-baslik" className="mt-5 max-w-[16ch] font-display text-[clamp(2.6rem,8vw,6.75rem)] leading-[0.98] tracking-[-0.035em] text-balance text-foreground">
+        {c.title}
+      </h1>
+      <div className="mt-8 grid gap-6 border-t border-border pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end lg:mt-12">
+        <p className="max-w-xl text-[17px] leading-relaxed text-pretty text-muted-foreground sm:text-lg">{c.subtitle}</p>
+        {c.publishedCount > 0 && (
+          <p className="flex items-baseline gap-3">
+            <span className="numeric font-display text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-foreground">{c.publishedCount}</span>
+            <span className="text-[14px] font-medium text-muted-foreground">yayında ilan</span>
+          </p>
+        )}
       </div>
-      <div className="mt-10 lg:mt-12">
+      <figure className="mt-10 lg:mt-14">
+        <div className="hero-media site-media relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-surface-muted sm:aspect-[16/9] lg:aspect-[21/9]">
+          <HeroImage c={c} sizes="(min-width: 1312px) 1248px, 100vw" />
+        </div>
+        {s && !c.heroImage && (
+          <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px]">
+            <span className="min-w-0 truncate text-muted-foreground">
+              Görseldeki ilan: <span className="font-semibold text-foreground">{s.title}</span>
+            </span>
+            <Link href={`/ilan/${s.slug}`} className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline">
+              İncele <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+            </Link>
+          </figcaption>
+        )}
+      </figure>
+      <div className="mt-8 lg:mt-10">
         <HeroSearch options={c.options} tone="surface" />
       </div>
     </section>
@@ -167,59 +159,73 @@ export function EditorialHero({ c }: { c: HeroContent }) {
 }
 
 /**
- * İlan öncelikli vitrin: başlık satırı + geniş vitrin ilanı fotoğrafı ve üzerine binen ilan
- * paneli (fiyat, konum, temel bilgiler, bağlantı). Vitrin ilanı yoksa sinematik düzene döner.
- * Telefonda panel fotoğrafın altına iner (üst üste binme yok, dokunma alanları çakışmaz).
+ * İlan öncelikli vitrin (Kurumsal Portföy; 2027 "portföy masası"): solda başlık, açıklama ve arama paneli dikey bir
+ * çalışma sütunu; sağda vitrin ilanının uzun görseli ve görselin altına binen künye paneli (fiyat, konum, temel
+ * bilgiler). Sayılar yalnız gerçek veridir. Vitrin ilanı yoksa sinematik düzene döner. Telefonda: başlık → görsel →
+ * künye → arama (üst üste binme yok, dokunma alanları çakışmaz).
  */
 export function ShowcaseHero({ c }: { c: HeroContent }) {
   const p = c.spotlight;
   if (!p) return <CinematicHero c={c} />;
-  const facts = [p.roomsLabel, p.grossM2 ? formatArea(p.grossM2) : null, `${LISTING_TYPE_LABELS[p.listingType]} · ${p.typeName}`].filter(Boolean) as string[];
+  const facts = [
+    p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
+    p.grossM2 ? { label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
+    { label: LISTING_TYPE_LABELS[p.listingType], value: p.typeName },
+  ].filter((x): x is { label: string; value: string } => Boolean(x?.value));
   return (
-    <section aria-labelledby="hero-baslik" className="container-page pt-8 sm:pt-12">
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-12">
-        <div>
+    <section aria-labelledby="hero-baslik" className="hero-showcase container-page pt-8 pb-4 sm:pt-12">
+      <div className="grid gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10">
+        <div className="flex min-w-0 flex-col lg:col-span-5 lg:row-start-1 lg:pt-4">
           {c.locationLabel && <LocationPill text={c.locationLabel} tone="dark" />}
-          <h1 id="hero-baslik" className="mt-4 font-display text-[clamp(2.2rem,5.4vw,4.4rem)] leading-[1.02] tracking-[-0.02em] text-balance text-foreground">
+          <h1 id="hero-baslik" className="mt-5 font-display text-[clamp(2.3rem,4.6vw,4rem)] leading-[1.02] tracking-[-0.025em] text-balance text-foreground">
             {c.title}
           </h1>
-        </div>
-        <p className="max-w-lg text-[17px] leading-relaxed text-muted-foreground lg:pb-2">{c.subtitle}</p>
-      </div>
-      <div className="relative mt-8 lg:mt-10">
-        <div className="hero-media site-media relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-surface-muted sm:aspect-[16/9] lg:aspect-[21/9]">
-          {p.cover && <MediaImage media={p.cover} alt={p.cover.alt_text ?? p.title} fill loading="eager" fetchPriority="high" sizes="(min-width: 1312px) 1248px, 100vw" className="object-cover" />}
-        </div>
-        <article className="relative z-10 mx-3 -mt-10 rounded-[1.5rem] bg-surface p-5 shadow-[0_30px_60px_-30px_rgb(10_14_13/0.45)] ring-1 ring-black/5 sm:mx-6 sm:p-6 lg:absolute lg:right-8 lg:-bottom-10 lg:mx-0 lg:mt-0 lg:w-[24rem]">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Vitrindeki ilan</p>
-          <p className="numeric mt-2 text-[1.6rem] leading-tight font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
-          <h2 className="mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">{p.title}</h2>
-          <p className="mt-1.5 flex items-center gap-1 text-[13.5px] text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0" aria-hidden />
-            <span className="line-clamp-1">{propertyLocation(p)}</span>
-          </p>
-          {facts.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              {facts.map((f) => (
-                <li key={f} className="numeric rounded-full bg-surface-muted px-2.5 py-1 text-[12.5px] font-medium text-foreground/80">
-                  {f}
-                </li>
-              ))}
-            </ul>
+          <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-pretty text-muted-foreground">{c.subtitle}</p>
+          {c.publishedCount > 0 && (
+            <p className="mt-6 inline-flex items-baseline gap-2 text-[14px] font-medium text-muted-foreground">
+              <span className="numeric font-display text-[2rem] leading-none text-foreground">{c.publishedCount}</span> yayında ilan
+            </p>
           )}
-          <Link
-            href={`/ilan/${p.slug}`}
-            className="btn group mt-5 inline-flex w-full items-center justify-between gap-3 rounded-full bg-primary py-1.5 pr-1.5 pl-5 text-[14.5px] font-semibold text-primary-fg transition active:scale-[0.98]"
-          >
-            İlanı inceleyin
-            <span className="flex size-9 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-              <ArrowUpRight className="size-4" aria-hidden />
-            </span>
-          </Link>
-        </article>
-      </div>
-      <div className="mt-8 lg:mt-20">
-        <HeroSearch options={c.options} tone="surface" />
+        </div>
+        <div className="relative min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+          <div className="hero-media site-media relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-surface-muted lg:aspect-auto lg:h-full lg:min-h-[36rem]">
+            {p.cover && <MediaImage media={p.cover} alt={p.cover.alt_text ?? p.title} fill loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 720px, 100vw" className="object-cover" />}
+          </div>
+          <article className="showcase-panel relative z-10 mx-3 -mt-10 rounded-[1.25rem] bg-surface p-5 shadow-[0_30px_60px_-30px_rgb(10_14_13/0.45)] ring-1 ring-black/5 sm:mx-6 sm:p-6 lg:absolute lg:bottom-6 lg:left-6 lg:mx-0 lg:mt-0 lg:w-[23rem]">
+            <p className="text-[13px] font-semibold text-muted-foreground">Vitrindeki ilan</p>
+            <h2 className="mt-1.5 line-clamp-2 text-[17px] leading-snug font-semibold text-foreground">{p.title}</h2>
+            <p className="mt-1.5 flex items-center gap-1 text-[13.5px] text-muted-foreground">
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              <span className="line-clamp-1">{propertyLocation(p)}</span>
+            </p>
+            {facts.length > 0 && (
+              <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-border ring-1 ring-border">
+                {facts.map((f) => (
+                  <div key={f.label} className="min-w-0 bg-surface px-2.5 py-2">
+                    <dt className="truncate text-[12px] text-muted-foreground">{f.label}</dt>
+                    <dd className="numeric mt-0.5 truncate text-[14px] font-semibold text-foreground">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="numeric text-[1.5rem] leading-tight font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
+              <Link
+                href={`/ilan/${p.slug}`}
+                aria-label={`İlanı inceleyin: ${p.title}`}
+                className="btn group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary py-1.5 pr-1.5 pl-4 text-[14px] font-semibold text-primary-fg transition active:scale-[0.98]"
+              >
+                İlanı inceleyin
+                <span className="flex size-8 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </span>
+              </Link>
+            </div>
+          </article>
+        </div>
+        <div className="min-w-0 lg:col-span-5 lg:row-start-2 lg:self-end">
+          <HeroSearch options={c.options} tone="surface" />
+        </div>
       </div>
     </section>
   );

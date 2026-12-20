@@ -76,6 +76,8 @@ export function SiteHome({ tenant, view, data }: { tenant: Tenant; view: SiteVie
   // Mozaik hero için gerçek ilanların kapakları (yinelenmeden, en çok 3)
   const mosaic = [...new Map([...showcase, ...latestPool].filter((p) => p.cover).map((p) => [p.id, p])).values()].slice(0, 3);
   const sections = view.config.home?.sections ?? DEFAULT_HOME_SECTIONS;
+  // Sitenin hareket dili açıksa bölüm listeleri kaydırmada ölçülü belirir (GSAP; "hareketi azalt"ta kurulmaz)
+  const motion = view.style.motion !== 'none';
   const render = (sec: HomeSectionConfig) => {
     const o: SectionOverride = { eyebrow: sec.eyebrow, title: sec.title, description: sec.description, ctaLabel: sec.ctaLabel, ctaHref: sec.ctaHref };
     switch (sec.type) {
@@ -84,13 +86,13 @@ export function SiteHome({ tenant, view, data }: { tenant: Tenant; view: SiteVie
       case 'showcase':
         return <ShowcaseSection items={showcase} o={o} />;
       case 'categories':
-        return <CategorySection tiles={tiles} o={o} />;
+        return <CategorySection tiles={tiles} o={o} motion={motion} />;
       case 'latest':
         return <LatestSection items={latest.slice(0, latestCount)} o={o} />;
       case 'regions':
-        return view.config.pages.bolgeler?.visible === false ? null : <RegionsSection regions={regions} counts={regionListingCounts} o={o} />;
+        return view.config.pages.bolgeler?.visible === false ? null : <RegionsSection regions={regions} counts={regionListingCounts} o={o} motion={motion} />;
       case 'process':
-        return <ProcessSection o={o} />;
+        return <ProcessSection o={o} motion={motion} />;
       case 'owner_cta':
         return <OwnerCtaSection tenant={tenant} o={o} valuation={view.features.valuation && view.config.pages.degerleme?.visible !== false} whatsapp={view.features.whatsapp} />;
       case 'text':

@@ -8,7 +8,7 @@ import { formatArea, formatListingPrice } from '@/lib/format';
 import { floorLabel, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard } from '@/modules/properties/types';
 
-/** Vitrin kartı: büyük görsel + ayrıntı paneli (ana sayfa öne çıkanlar) */
+/** Vitrin kartı (2027): kenardan kenara geniş görsel ve üzerine binen ilan paneli; telefonda panel görselin altına iner */
 export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }) {
   const facts = [
     p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
@@ -21,53 +21,56 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
     .slice(0, 4);
 
   return (
-    <article className="site-media card-lift group relative grid overflow-hidden rounded-[1.5rem] lg:grid-cols-[1.45fr_1fr]">
-      <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted lg:aspect-auto lg:min-h-[440px]">
+    <article className="featured-card group relative">
+      <div className="site-media relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-surface-muted sm:aspect-[16/9] lg:aspect-[21/9]">
         {p.cover && (
           <MediaImage
             media={p.cover}
             alt={p.cover.alt_text ?? p.title}
             fill
-            sizes="(min-width: 1280px) 720px, (min-width: 1024px) 58vw, 100vw"
+            sizes="(min-width: 1312px) 1248px, 100vw"
             className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
           />
         )}
+        {/* Görsel de ilana götürür: panel konumlu olduğundan başlık bağlantısının ::after yüzeyi yalnız paneli kaplar.
+            Tek sekme durağı ve erişilebilir ad başlık bağlantısındadır; bu yüzey klavyeden ve ekran okuyucudan gizlidir. */}
+        <Link href={`/ilan/${p.slug}`} tabIndex={-1} aria-hidden="true" className="featured-media-link absolute inset-0" />
         <PropertyBadges property={p} className="absolute top-4 left-4 flex flex-wrap gap-1.5" />
         <FavoriteButton propertyId={p.id} title={p.title} className="absolute top-4 right-4" />
         {p.imageCount > 1 && (
-          <span className="numeric absolute right-4 bottom-4 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
+          <span className="numeric absolute right-4 bottom-4 inline-flex items-center gap-1 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
             <Camera className="size-3.5" aria-hidden /> {p.imageCount} fotoğraf
           </span>
         )}
       </div>
-      <div className="flex flex-col p-6 sm:p-8">
+      <div className="card-lift relative z-10 mx-3 -mt-12 flex flex-col rounded-[1.25rem] p-5 sm:mx-6 sm:p-7 lg:absolute lg:bottom-8 lg:left-8 lg:mx-0 lg:mt-0 lg:w-[27rem]">
         <p className="eyebrow eyebrow-line">
           {LISTING_TYPE_LABELS[p.listingType]} · {p.typeName}
         </p>
-        <h3 className="mt-3 font-display text-[1.6rem] leading-tight text-foreground sm:text-[1.85rem]">
+        <h3 className="mt-3 font-display text-[1.5rem] leading-tight text-balance text-foreground sm:text-[1.75rem]">
           <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
             {p.title}
           </Link>
         </h3>
-        <p className="mt-3 flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
+        <p className="mt-2 flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
           <MapPin className="size-4 shrink-0" aria-hidden /> {propertyLocation(p)}
         </p>
-        <p className="numeric mt-6 text-price font-bold tracking-tight text-primary-ink">
-          {formatListingPrice(p.price, p.currency, p.listingType)}
-        </p>
         {facts.length > 0 && (
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6">
+          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-4 lg:grid-cols-2">
             {facts.map((f) => (
-              <div key={f.label}>
-                <dt className="text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">{f.label}</dt>
-                <dd className="numeric mt-1 text-[15px] font-semibold text-foreground">{f.value}</dd>
+              <div key={f.label} className="bg-surface px-3 py-2.5">
+                <dt className="text-[12.5px] font-medium text-muted-foreground">{f.label}</dt>
+                <dd className="numeric mt-0.5 text-[15px] font-semibold text-foreground">{f.value}</dd>
               </div>
             ))}
           </dl>
         )}
-        <span className="mt-auto inline-flex items-center gap-2 pt-8 text-[15px] font-semibold text-primary-ink">
-          İlanı incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" aria-hidden />
-        </span>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="numeric text-price font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
+          <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-foreground">
+            İlanı incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" aria-hidden />
+          </span>
+        </div>
       </div>
     </article>
   );

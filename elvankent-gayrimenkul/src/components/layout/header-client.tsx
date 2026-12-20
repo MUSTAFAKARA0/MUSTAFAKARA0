@@ -109,7 +109,7 @@ export function HeaderActions({
       {compareCount > 0 && (
         <Link
           href="/karsilastir"
-          className="relative hidden size-10 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground sm:inline-flex"
+          className="relative hidden size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground sm:inline-flex"
           aria-label={`Karşılaştırma listesi (${compareCount} ilan)`}
         >
           <GitCompareArrows className="size-5" />
@@ -119,7 +119,7 @@ export function HeaderActions({
       {showFavorites && (
         <Link
           href="/favoriler"
-          className="relative inline-flex size-10 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground"
+          className="relative inline-flex size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground"
           aria-label={favCount > 0 ? `Favorilerim (${favCount} ilan)` : 'Favorilerim'}
         >
           <Heart className="size-5" />
@@ -129,7 +129,7 @@ export function HeaderActions({
       {mobilePhoneHref && (
         <a
           href={mobilePhoneHref}
-          className="inline-flex size-10 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:hidden"
           aria-label="Arayın"
         >
           <Phone className="size-5" />
@@ -140,7 +140,7 @@ export function HeaderActions({
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden size-10 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:inline-flex"
+          className="hidden size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:inline-flex"
           aria-label="WhatsApp'tan yazın"
         >
           <WhatsAppIcon className="size-5" />
@@ -192,7 +192,7 @@ export function MobileMenu({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted lg:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted lg:hidden"
           aria-label="Menüyü aç"
         >
           <Menu className="size-6" />

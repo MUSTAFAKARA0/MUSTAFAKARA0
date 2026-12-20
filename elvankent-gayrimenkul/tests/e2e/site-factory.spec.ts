@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { scrollThrough, watchGsapChunks } from '../support/tasarim';
 
 /**
  * SITE FACTORY — SF-01…07 (SITE-FACTORY-ISOLATION + DESIGN-ISOLATION).
@@ -56,9 +57,11 @@ async function makeOrg(key: 'a' | 'b', host: string, withListings: boolean) {
   if (dom.error) throw dom.error;
   if (withListings) {
     const anon = createClient(url!, anonKey!, { auth: { persistSession: false } });
-    const type = await anon.from('property_types').select('id').eq('slug', 'daire').single();
+    // 4. ilan müstakil ev: ana sayfada iki kategori karosu olur (hareket dili açıkken kaydırmalı liste; SF-08)
+    const types = await anon.from('property_types').select('id, slug').in('slug', ['daire', 'mustakil-ev']);
     const district = await anon.from('districts').select('id, city_id').limit(1).single();
-    if (type.error || district.error) throw type.error ?? district.error;
+    if (types.error || district.error) throw types.error ?? district.error;
+    const typeId = (slug: string) => types.data.find((t) => t.slug === slug)!.id;
     const photos = ['/demo/villa', '/demo/living-room', '/demo/apartment-facade', '/demo/house-garden'];
     for (const [i, photo] of photos.entries()) {
       const p = await service!
@@ -66,7 +69,7 @@ async function makeOrg(key: 'a' | 'b', host: string, withListings: boolean) {
         .insert({
           organization_id: id,
           listing_type: i === 3 ? 'rent' : 'sale',
-          property_type_id: type.data.id,
+          property_type_id: typeId(i === 3 ? 'mustakil-ev' : 'daire'),
           category: 'konut',
           city_id: district.data.city_id,
           district_id: district.data.id,
@@ -271,6 +274,47 @@ test('SF-04 DESIGN-ISOLATION: A\'nın tasarımı B\'yi, Elvankent\'i ve KARAY pl
     expect(k.css.includes("data-site-theme='rezidans'"), p).toBe(false);
     await expect(page.locator('[data-site-theme]:not([data-live-preview])'), p).toHaveCount(0);
   }
+});
+
+/**
+ * SF-08 (PR #87 O-2): GSAP yalnız hareket dili açık sitede istenir. A (Sinematik Vitrin, hareket "subtle"): çekirdek ve
+ * @gsap/react parçası gelir, kaydırmalı giriş kurulur (ScrollTrigger ayrı parçadan) ve öğeler yerine oturur. B (hareket
+ * kapalı): hiçbiri istenmez. Parçalar içerikten tanınır (tests/support/tasarim.ts watchGsapChunks).
+ */
+test('SF-08: GSAP yalnız hareket dili açık sitede yüklenir ve giriş kurulur; kapalı sitede istenmez', async ({ page }) => {
+  const on = watchGsapChunks(page);
+  await page.goto(`${SITE_A}/`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-site-motion]').first()).toHaveAttribute('data-site-motion', 'subtle');
+  const roots = page.locator('main [data-ks-motion]');
+  expect(await roots.count(), 'hareketli bölüm listesi').toBeGreaterThan(0);
+  // Kaydırmalı giriş: liste görünüm alanına gelince oynar ve biter (data-ks-done)
+  await expect
+    .poll(
+      async () => {
+        await roots.first().scrollIntoViewIfNeeded();
+        return page.locator('main [data-ks-done]').count();
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
+  await scrollThrough(page);
+  const a = await on.result();
+  expect(a.core.length, 'A: GSAP çekirdeği').toBeGreaterThan(0);
+  expect(a.react.length, 'A: @gsap/react').toBeGreaterThan(0);
+  expect(a.scrollTrigger.length, 'A: ScrollTrigger (kaydırmalı kurulum)').toBeGreaterThan(0);
+  expect(a.scrollTrigger.filter((f) => a.core.includes(f)), 'A: ScrollTrigger çekirdekten ayrı parçada').toEqual([]);
+
+  const ctx = await page.context().browser()!.newContext();
+  await ctx.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+  const off = await ctx.newPage();
+  const watch = watchGsapChunks(off);
+  await off.goto(`${SITE_B}/`, { waitUntil: 'networkidle' });
+  await expect(off.locator('[data-site-motion]')).toHaveCount(0);
+  await scrollThrough(off);
+  const b = await watch.result();
+  expect(b.scripts).toBeGreaterThan(0);
+  expect({ core: b.core, react: b.react, scrollTrigger: b.scrollTrigger }, 'B: hareket kapalı').toEqual({ core: [], react: [], scrollTrigger: [] });
+  await ctx.close();
 });
 
 test('SF-05 DESIGN-ISOLATION: KARAY platformunda kiracı yazı tipi, tema CSS\'i ve katalog yok', async ({ page }) => {
