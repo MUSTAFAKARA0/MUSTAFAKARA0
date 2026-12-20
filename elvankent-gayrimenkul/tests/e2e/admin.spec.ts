@@ -107,7 +107,9 @@ test('İlan sihirbazı: taslak, konum, fotoğraflar, fiyat, açıklama ve yayın
   await page.getByRole('button', { name: /Yayınlama/ }).first().click();
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
   await expect(page.getByText('İlan yayınlandı.')).toBeVisible({ timeout: 30_000 });
-  publicPath = (await page.locator('a[href^="/ilan/"]').first().getAttribute('href')) ?? '';
+  const siteHref = (await page.locator('a[target="_blank"][href*="/ilan/"]:not([href*="/onizleme/"])').first().getAttribute('href')) ?? '';
+  expect(siteHref).toMatch(/^https?:\/\/[^/]+\/ilan\/[a-z0-9-]+$/); // KT-01: bağlantı ofisin site adresine mutlak
+  publicPath = new URL(siteHref).pathname;
   expect(publicPath).toMatch(/^\/ilan\/[a-z0-9-]+$/);
 });
 
