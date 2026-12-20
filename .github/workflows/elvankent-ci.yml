@@ -130,6 +130,22 @@ jobs:
         run: npm run demo:sql -- --check
       - name: Production build
         run: npm run build
+      - name: Derleme çıktısı denetimi (GSAP telif bildirimleri derlenmiş parçalarda)
+        run: npm run test:build
+      # Vercel bağdaştırıcısı immutable varlık düzenini varsayılan olarak açar (parçalar static/immutable/chunks, dağıtımlar
+      # arası paylaşılan ad); next.config.ts bunu kapatır, çünkü telif kancası parçaları içerik özeti hesaplandıktan sonra
+      # değiştirir ve Vercel paylaşılan addaki eski (başlıksız) dosyayı sunar. Bu adım Vercel'in modifyConfig kararını taklit
+      # eden test bağdaştırıcısıyla derler; bağdaştırıcının yüklendiğini günlükten, parçaların dağıtıma özel static/chunks
+      # altında kaldığını GC-08'le ve başlıkları aynı çıktı denetimiyle doğrular (ek ~1 derleme).
+      - name: Derleme çıktısı denetimi, Vercel düzeni (bağdaştırıcıyla; static/chunks; GSAP telif bildirimleri)
+        env:
+          NEXT_ADAPTER_PATH: ${{ github.workspace }}/elvankent-gayrimenkul/tests/build/vercel-duzeni-adaptoru.mjs
+          GSAP_TELIF_BEKLENEN_ISTEMCI_KLASORU: static/chunks
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee "$RUNNER_TEMP/vercel-duzeni-derleme.log"
+          grep -F 'Applying modifyConfig from vercel-duzeni-deneme' "$RUNNER_TEMP/vercel-duzeni-derleme.log"
+          npm run test:build
       - name: Bağımlılık güvenlik taraması (production bağımlılıkları, yüksek/kritik)
         run: npm audit --omit=dev --audit-level=high
       - name: Gizli anahtar taraması (gitleaks)
