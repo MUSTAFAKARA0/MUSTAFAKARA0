@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
 import { CheckCircle2, Circle, Copy, ExternalLink, Eye, FileText, Heart, Phone, QrCode, Star, TrendingDown } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
@@ -161,12 +162,15 @@ const TRANSITION_LABELS: Partial<Record<ListingStatus, string>> = {
 };
 
 export function StepPublish({
+  siteBase,
   onStatus,
   statusPending,
   stats,
   priceHistory,
   history,
 }: {
+  /** KT-01 · ofisin kendi site adresi; yoksa null */
+  siteBase: string | null;
   onStatus: (status: ListingStatus) => void;
   statusPending: ListingStatus | null;
   stats: { views: number; favorites: number; whatsapp: number; phone: number };
@@ -181,8 +185,8 @@ export function StepPublish({
     const visibility = ['published', 'sold', 'rented'].includes(s) || ['published', 'sold', 'rented'].includes(values.status);
     return visibility ? perms.publish : perms.update;
   });
-  const isPublic = ['published', 'sold', 'rented'].includes(values.status);
-  const publicPath = `/ilan/${values.slug}`;
+  const siteLink = listingSiteLink(siteBase, values);
+  const isPublic = siteLink.kind === 'public';
 
   return (
     <div className="space-y-8">
@@ -248,17 +252,23 @@ export function StepPublish({
 
       <StepSection title="Paylaş ve yazdır">
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <a href={isPublic ? publicPath : `/onizleme/ilan/${values.id}`} target="_blank" rel="noopener noreferrer">
+          {siteLink.href ? (
+            <Button asChild variant="outline">
+              <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
+              </a>
+            </Button>
+          ) : (
+            <Button variant="outline" disabled title={SITE_ADDRESS_MISSING_HINT}>
               {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
-            </a>
-          </Button>
-          {isPublic && (
+            </Button>
+          )}
+          {isPublic && siteLink.href && (
             <Button
               variant="outline"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(`${window.location.origin}${publicPath}`);
+                  await navigator.clipboard.writeText(siteLink.href ?? '');
                   toast.success('İlan bağlantısı kopyalandı.');
                 } catch {
                   toast.error('Bağlantı kopyalanamadı.');

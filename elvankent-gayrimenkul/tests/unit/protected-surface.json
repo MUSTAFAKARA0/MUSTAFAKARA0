@@ -1430,6 +1430,12 @@
  "src/modules/properties/search-types.ts": [
   "SearchOptions"
  ],
+ "src/modules/properties/site-links.ts": [
+  "ListingSiteLink",
+  "PUBLIC_LISTING_STATUSES",
+  "SITE_ADDRESS_MISSING_HINT",
+  "listingSiteLink"
+ ],
  "src/modules/properties/taxonomy.ts": [
   "City",
   "District",

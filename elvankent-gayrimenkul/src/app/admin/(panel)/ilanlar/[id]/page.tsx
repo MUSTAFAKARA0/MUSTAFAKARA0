@@ -31,6 +31,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
         data={data}
         initialStep={step}
         siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'}
+        siteBase={tenant?.siteAddress ?? null}
         map={publicMapConfig()}
         perms={{
           update: ctx.can('properties.update'),
