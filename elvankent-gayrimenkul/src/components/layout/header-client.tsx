@@ -10,10 +10,7 @@ import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
 import { useCompare, useFavorites, useHydrated } from '@/hooks/use-local-list';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/site-config/nav';
-
-function isActive(pathname: string, item: NavItem): boolean {
-  return (item.match ?? [item.href]).some((m) => pathname === m || pathname.startsWith(`${m}-`) || pathname.startsWith(`${m}/`));
-}
+import { isNavItemActive, isNavItemOrChildActive } from '@/components/layout/nav-active';
 
 /** Site içi bağlantı Next Link, dış bağlantı yeni sekmede */
 function NavLink({ item, children, ...props }: { item: NavItem; children: React.ReactNode } & Omit<React.ComponentProps<'a'>, 'href'>) {
@@ -38,7 +35,7 @@ export function DesktopNav({ items, placement = 'inline' }: { items: NavItem[]; 
     <nav aria-label="Ana menü" className="hidden lg:block">
       <ul className="flex items-center gap-1">
         {items.map((item) => {
-          const active = isActive(pathname, item) || (item.children ?? []).some((c) => isActive(pathname, c));
+          const active = isNavItemOrChildActive(pathname, item);
           const hasChildren = (item.children?.length ?? 0) > 0;
           return (
             <li key={item.href + item.label} className={cn(hasChildren && 'group relative')}>
@@ -223,7 +220,7 @@ export function MobileMenu({
         <nav aria-label="Mobil menü">
           <ul className="-mx-2 space-y-0.5">
             {items.map((item) => {
-              const active = isActive(pathname, item);
+              const active = isNavItemActive(pathname, item);
               return (
                 <li key={item.href + item.label}>
                   <NavLink
