@@ -123,8 +123,12 @@ const nextConfig: NextConfig = {
   // dosyayı özet hesaplandıktan SONRA değiştirdiği için ad ve özet başlıksız içeriği gösterir; Vercel'de bu adlarda başlıksız
   // dosyanın sunulduğu gözlendi: GSAP başlıkları yayına ulaşmıyor. Kapalıyken parçalar dağıtıma özel /_next/static/chunks/*
   // altında (skew protection açıksa `?dpl=<dağıtım>` ile) sunulur ve kancanın yazdığı baytlar gider.
-  // Next'te bu üst düzey değer, bağdaştırıcının modifyConfig'i experimental.supportsImmutableAssets'i true yapsa da geçerli
-  // kalır (node_modules/next/dist/server/config.js › finalizeConfig); Vercel bağdaştırıcısı da kullanıcı vazgeçmesine uyar.
+  // Öncelik mekanizması: gerçek Vercel bağdaştırıcısı (@vercel/next) yalnız experimental.supportsImmutableAssets değerini
+  // yazar, üst düzey değeri görmez ve kullanıcı vazgeçmesine "uyma" mantığı da yoktur. Üst düzey false'u koruyan Next'in
+  // kendi finalizeConfig önceliğidir (node_modules/next/dist/server/config.js: `config.supportsImmutableAssets ??
+  // config.experimental.supportsImmutableAssets`; üst düzey değer tanımlıysa experimental değeri onu ezmez).
+  // RİSK: ileride bağdaştırıcı üst düzey alanı yazmaya başlarsa bu ayar sessizce ezilir; bunu yalnız GERÇEK yayından
+  // indirilen istemci dosyalarında telif başlığı kontrolü yakalar (CI'daki Vercel düzeni adımı bağdaştırıcıyı taklit eder).
   // Doğrulama: CI "Vercel düzeni" adımı (tests/build/vercel-duzeni-adaptoru.mjs, Vercel'in modifyConfig mantığı).
   supportsImmutableAssets: false,
   experimental: {
