@@ -116,6 +116,21 @@ const nextConfig: NextConfig = {
       console.log(`  ${gsapTelifKancasi({ projectDir, distDir })}`);
     },
   },
+  // Immutable statik varlık düzeni KAPALI (Next 16.3+ resmî kullanıcı vazgeçme ayarı; nextjs.org/docs/app/api-reference/
+  // config/next-config-js/supportsImmutableAssets). Neden: Vercel bağdaştırıcısı bu düzeni varsayılan olarak açar; o zaman
+  // parçalar dağıtımlar arası PAYLAŞILAN /_next/static/immutable/* ad alanına, Turbopack'in derleme sırasında hesapladığı
+  // içerik özetiyle (immutable-static-hashes.json; dosya adı bu özetin ilk 13 karakteri) yüklenir. Yukarıdaki telif kancası
+  // dosyayı özet hesaplandıktan SONRA değiştirdiği için ad ve özet başlıksız içeriği gösterir; Vercel'de bu adlarda başlıksız
+  // dosyanın sunulduğu gözlendi: GSAP başlıkları yayına ulaşmıyor. Kapalıyken parçalar dağıtıma özel /_next/static/chunks/*
+  // altında (skew protection açıksa `?dpl=<dağıtım>` ile) sunulur ve kancanın yazdığı baytlar gider.
+  // Öncelik mekanizması: gerçek Vercel bağdaştırıcısı (@vercel/next) yalnız experimental.supportsImmutableAssets değerini
+  // yazar, üst düzey değeri görmez ve kullanıcı vazgeçmesine "uyma" mantığı da yoktur. Üst düzey false'u koruyan Next'in
+  // kendi finalizeConfig önceliğidir (node_modules/next/dist/server/config.js: `config.supportsImmutableAssets ??
+  // config.experimental.supportsImmutableAssets`; üst düzey değer tanımlıysa experimental değeri onu ezmez).
+  // RİSK: ileride bağdaştırıcı üst düzey alanı yazmaya başlarsa bu ayar sessizce ezilir; bunu yalnız GERÇEK yayından
+  // indirilen istemci dosyalarında telif başlığı kontrolü yakalar (CI'daki Vercel düzeni adımı bağdaştırıcıyı taklit eder).
+  // Doğrulama: CI "Vercel düzeni" adımı (tests/build/vercel-duzeni-adaptoru.mjs, Vercel'in modifyConfig mantığı).
+  supportsImmutableAssets: false,
   experimental: {
     optimizePackageImports: ['lucide-react'],
     // Yüzey başına ayrı kök layout (kiracı sitesi, ofis paneli, KARAY platformu, KARAY sayfası)
