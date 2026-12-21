@@ -15,6 +15,7 @@ import { isEmailConfigured } from '@/modules/notifications/email';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
 import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
+import { clearPasswordChangeFlag, PASSWORD_FLAG_NOT_CLEARED_MESSAGE } from '@/platform/auth/password-flag';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import {
   ACTIVE_ORG_COOKIE,
@@ -250,9 +251,11 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
   if (error) {
     return { error: authPasswordErrorMessage(error.message) };
   }
-  await session.supabase.rpc('clear_password_change_required');
+  // G-SEC-11 (M-2): bayrak temizlenemezse sessiz kalınmaz (kişi Hesabım'a kilitli kalırdı): bir kez yeniden denenir, olmazsa açık ileti
+  const cleared = await clearPasswordChangeFlag(() => session.supabase.rpc('clear_password_change_required'));
   await logSecurityEvent({ orgId: null, action: 'auth.password_changed', actorId: session.user.id });
   revalidatePath('/admin', 'layout');
+  if (!cleared) return { error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE };
   return { message: 'Şifreniz güncellendi.' };
 }
 
