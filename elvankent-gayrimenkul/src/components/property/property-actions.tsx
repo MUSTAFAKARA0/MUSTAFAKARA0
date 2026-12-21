@@ -123,11 +123,15 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
 export function ShareButton({
   propertyId,
   url,
+  path,
   variant = 'outline',
   className,
 }: {
   propertyId: string;
-  url: string;
+  /** Ofisin kendi adresinde mutlak ilan adresi; ofis kendi adresinde açılmıyorsa null (listingShareUrl) */
+  url: string | null;
+  /** İlanın site içi yolu (`/ilan/slug`); url null ise tarayıcının gerçek adresine eklenir */
+  path: string;
   title?: string;
   variant?: Variant;
   className?: string;
@@ -136,7 +140,9 @@ export function ShareButton({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      // Adres YALNIZ tıklanınca hesaplanır (render sırasında window yok → hydration uyumsuzluğu olmaz).
+      // url yoksa ziyaretçinin şu an bulunduğu adres (bu ofisin kendi adresi) kullanılır; başka ofisin adresi asla.
+      await navigator.clipboard.writeText(url ?? `${window.location.origin}${path}`);
       setCopied(true);
       toast.success('Bağlantı kopyalandı');
       trackEvent(propertyId, 'share');
