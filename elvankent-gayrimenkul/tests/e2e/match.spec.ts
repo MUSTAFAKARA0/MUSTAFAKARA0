@@ -139,6 +139,10 @@ test('MU-01 Kriterler sekmesi: uygun ilanlar, koşullar, bütçeye yakın ayrı'
   await expect(panel.getByText('1 uygun ilan')).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Deneme Eşleşme Daire Bahçeli' })).toBeVisible();
   await expect(panel.getByText('Brüt m²: uygun').first()).toBeVisible();
+  // KT-14: kriter Konut, alt tür seçilmemiş → kategori "uygun", alt tür "belirtilmemiş"; kategori asla "belirtilmemiş" değil
+  await expect(panel.getByText('Gayrimenkul türü: uygun').first()).toBeVisible();
+  await expect(panel.getByText('Alt tür: belirtilmemiş').first()).toBeVisible();
+  await expect(panel.getByText('Gayrimenkul türü: belirtilmemiş')).toHaveCount(0);
   // P2: 3,2 M > 3,0 M bütçe (±%10 içinde) → yalnız "Bütçeye yakın" bölümünde; net m² etiketi
   await panel.getByText(/Bütçeye yakın \(1\)/).click();
   await expect(panel.getByRole('link', { name: 'Deneme Eşleşme Daire Net' })).toBeVisible();

@@ -13,3 +13,10 @@ test('MT-01 eşleşme ekranı kategoriyi "Gayrimenkul türü", alt türü "Alt t
   assert.match(form, />\n\s+Gayrimenkul türü\n\s+<\/p>/);
   assert.match(form, /Alt tür <span/);
 });
+
+test('MT-02 eşleştirme kuralında kategori koşulu yalnız "uygun" ya da "fark etmez" olur (hiçbir kategoride "belirtilmemiş" değil)', () => {
+  const sql = read('supabase/pending/20270208000001_match_core.sql');
+  assert.match(sql, /'category', case when e\.c_category is null then 'any' else 'ok' end,/);
+  // Alt tür ayrı koşul: boşsa (null) belirtilmemiş, [] ise fark etmez
+  assert.match(sql, /case when x\.property_type_ids is null then 'unknown' when cardinality\(x\.property_type_ids\) = 0 then 'any'/);
+});
