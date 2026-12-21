@@ -13,6 +13,8 @@
  *   NL-04  unreadCount (zil rozeti): bayat okunmamış satır sayılmaz; diğer türlerin sayısı aynen eklenir
  *   NL-05  başka kullanıcının görevi sızmaz: RLS'nin döndürmediği görev için zamanlı bildirim gizlenir, metin gösterilmez
  *   NL-06  Bugün ekranı ile aynı karar: aynı görev kümesinde zilde görünen gecikme sayısı = Bugün'ün gecikmiş sayısı
+ *   NL-07  rozet yoklamasının maliyeti: okunmamış zamanlı bildirim yoksa görev sorgusu atılmaz; varsa yalnız o bildirimlerin
+ *          görevleri (kimlik listesiyle, parçalı) okunur; 1000'den fazla açık görevde de doğru sayar
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -148,6 +150,7 @@ describe('NL-02 diğer türler etkilenmez', () => {
 // ---------------------------------------------------------------------------------------------------------------------
 function fakeCtx({ notifications, tasks, rlsVisible }) {
   const calls = [];
+  const taskIdBatches = [];
   const parseList = (v) => v.replace(/^\(|\)$/g, '').split(',');
   const from = (table) => {
     const filters = [];
@@ -161,7 +164,7 @@ function fakeCtx({ notifications, tasks, rlsVisible }) {
       },
       eq: (c, v) => (filters.push((r) => r[c] === v), b),
       is: (c, v) => (filters.push((r) => (r[c] ?? null) === v), b),
-      in: (c, vs) => (filters.push((r) => vs.includes(r[c])), b),
+      in: (c, vs) => (table === 'tasks' && c === 'id' && taskIdBatches.push(vs.length), filters.push((r) => vs.includes(r[c])), b),
       not: (c, op, v) => (assert.equal(op, 'in'), filters.push((r) => !parseList(v).includes(r[c])), b),
       lt: (c, v) => (filters.push((r) => r[c] !== null && Date.parse(r[c]) < Date.parse(v)), b),
       order: (c, o) => ((order = [c, o?.ascending !== false]), b),
@@ -184,6 +187,7 @@ function fakeCtx({ notifications, tasks, rlsVisible }) {
   const supabase = { from, rpc: async () => ({ data: 0, error: null }) };
   return {
     calls,
+    taskIdBatches,
     ctx: {
       supabase,
       org: { id: ORG },
@@ -357,5 +361,55 @@ describe('NL-06 Bugün ekranı ile tutarlılık', () => {
     );
     const bellOverdue = new Set(res.items.filter((i) => i.kind === 'task_overdue').map((i) => i.href));
     assert.equal(bellOverdue.size, todayOverdue.length);
+  });
+});
+
+describe('NL-07 rozet yoklamasının maliyeti', () => {
+  const late = () => new Date(Date.now() - 2 * 86_400_000).toISOString();
+  const unreadRow = (id, kind, t) => ({
+    id,
+    organization_id: ORG,
+    user_id: ME,
+    kind,
+    entity_id: t.id,
+    dedupe_key: `${kind}:${t.id}:${kind === 'task_overdue' ? dueEpochStamp(t.due_at) : 'x'}`,
+    read_at: null,
+    created_at: new Date(Date.now() - id * 1000).toISOString(),
+  });
+
+  test('okunmamış zamanlı bildirim yoksa görev sorgusu atılmaz (2 sorgu)', async () => {
+    seq = 5000;
+    const t = task({ due_at: late() });
+    const { ctx, calls } = fakeCtx({ notifications: [unreadRow(1, 'task_reminder', t)], tasks: [t], rlsVisible: () => true });
+    assert.equal(await unreadCount(ctx), 1);
+    assert.deepEqual(calls, ['notifications', 'notifications'], 'görev tablosu sorgulanmaz');
+  });
+
+  test('1200 açık gecikmiş görev: görev sorgusu yalnız bildirimi olan görevlerle sınırlı ve sayım doğru', async () => {
+    seq = 6000;
+    const tasks = Array.from({ length: 1200 }, () => task({ due_at: late() }));
+    // Bildirimi olan görevler listenin farklı yerlerinden (eski "son tarihe göre ilk 1000" kesmesinin dışında kalanlar dahil)
+    const picked = [0, 500, 999, 1000, 1100, 1199].map((k) => tasks[k]);
+    const done = { ...tasks[1150], status: 'done' };
+    const all = tasks.map((t) => (t.id === done.id ? done : t));
+    const notifications = [
+      ...picked.map((t, k) => unreadRow(k + 1, 'task_overdue', t)),
+      unreadRow(50, 'task_overdue', done),
+      unreadRow(51, 'lead_assigned', task()),
+    ];
+    const { ctx, calls, taskIdBatches } = fakeCtx({ notifications, tasks: all, rlsVisible: () => true });
+    assert.equal(await unreadCount(ctx), picked.length + 1, '6 gerçek gecikme + 1 talep; tamamlanan görevinki sayılmaz');
+    assert.deepEqual(calls, ['notifications', 'notifications', 'tasks']);
+    assert.deepEqual(taskIdBatches, [7], 'yalnız 7 görev kimliği sorulur');
+  });
+
+  test('çok sayıda farklı görev: kimlikler 200lük parçalarla sorulur, hepsi sayılır', async () => {
+    seq = 9000;
+    const tasks = Array.from({ length: 450 }, () => task({ due_at: late() }));
+    const notifications = tasks.map((t, k) => unreadRow(k + 1, 'task_overdue', t));
+    const { ctx, calls, taskIdBatches } = fakeCtx({ notifications, tasks, rlsVisible: () => true });
+    assert.equal(await unreadCount(ctx), 450);
+    assert.equal(calls.filter((c) => c === 'tasks').length, 3);
+    assert.deepEqual(taskIdBatches, [200, 200, 50]);
   });
 });

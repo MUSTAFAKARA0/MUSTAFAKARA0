@@ -3,7 +3,6 @@ import { formatTime } from '@/lib/format';
 import { one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import { canWriteTasks } from './tasks';
-import { addDays, dayStartIso, localDate } from './tasks-schema';
 import { isTaskNotificationLive, TIMED_TASK_KINDS, type LiveTaskRow } from './task-notification-live';
 
 /**
@@ -36,8 +35,10 @@ const KIND_TITLES: Record<string, string> = {
 const LIST_LIMIT = 20;
 // Bayat zamanlı görev bildirimleri süzüldükten sonra da 20 satır kalabilsin diye biraz fazlası okunur
 const LIST_FETCH = 60;
-// Rozet: okunmamış zamanlı görev bildirimleri ve "bana atanmış açık, son günü yarından önce" görevler için üst sınır
+// Rozet: taranan okunmamış zamanlı görev bildirimi üst sınırı; görev durumu yalnız bu bildirimlerin görevleri için okunur
 const TIMED_SCAN_LIMIT = 1000;
+// .in('id', …) adres uzunluğu sınırlı kalsın diye görev kimlikleri parçalar hâlinde sorulur
+const TASK_ID_CHUNK = 200;
 const TASK_LIVE_SELECT = 'id, title, status, assigned_to, due_at, all_day';
 
 /** Zil: hatırlatma / bugün / gecikme bildirimlerini üretir (tekil) ve son 20 bildirimi döndürür. Metin okunurken çağıranın
@@ -111,10 +112,10 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
   return { ok: true, unread: await unreadCount(ctx), items };
 }
 
-/** Etkin ofisteki okunmamış bildirim sayısı (listeyle aynı kapsam ve aynı KT-12 kuralı: bayat gecikme / bugün bildirimi sayılmaz). */
+/** Etkin ofisteki okunmamış bildirim sayısı (listeyle aynı kapsam ve aynı KT-12 kuralı: bayat gecikme / bugün bildirimi sayılmaz).
+ *  Dakikalık yoklama: okunmamış zamanlı bildirim yoksa görev sorgusu hiç atılmaz; varsa yalnız o bildirimlerin görevleri okunur. */
 export async function unreadCount(ctx: OrgContext): Promise<number> {
-  const now = new Date();
-  const [others, timed, live] = await Promise.all([
+  const [others, timed] = await Promise.all([
     ctx.supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
@@ -127,21 +128,22 @@ export async function unreadCount(ctx: OrgContext): Promise<number> {
       .eq('organization_id', ctx.org.id)
       .is('read_at', null)
       .in('kind', [...TIMED_TASK_KINDS])
-      .limit(TIMED_SCAN_LIMIT),
-    // Bugün ekranıyla aynı kaynak: bana atanmış açık görevler (RLS); gecikmiş / bugün olanların son günü yarından öncedir
-    ctx.supabase
-      .from('tasks')
-      .select('id, status, assigned_to, due_at, all_day')
-      .eq('organization_id', ctx.org.id)
-      .eq('assigned_to', ctx.user.id)
-      .eq('status', 'open')
-      .lt('due_at', dayStartIso(addDays(localDate(now), 1)))
-      .order('due_at', { ascending: false })
+      .order('created_at', { ascending: false })
       .limit(TIMED_SCAN_LIMIT),
   ]);
-  const liveTask = new Map<string, LiveTaskRow>(((live.error ? null : live.data) ?? []).map((t) => [t.id, t]));
-  const timedLive = ((timed.error ? null : timed.data) ?? []).filter((r) => isTaskNotificationLive(r, liveTask.get(r.entity_id), ctx.user.id, now)).length;
-  return (others.count ?? 0) + timedLive;
+  const base = others.count ?? 0;
+  const rows = (timed.error ? null : timed.data) ?? [];
+  if (rows.length === 0) return base;
+  const ids = [...new Set(rows.map((r) => r.entity_id))];
+  const chunks: string[][] = [];
+  for (let k = 0; k < ids.length; k += TASK_ID_CHUNK) chunks.push(ids.slice(k, k + TASK_ID_CHUNK));
+  // Görev çağıranın oturumuyla (RLS) okunur; sorgu hatasında o parçanın bildirimleri sayılmaz (fail-closed)
+  const parts = await Promise.all(
+    chunks.map((chunk) => ctx.supabase.from('tasks').select('id, status, assigned_to, due_at, all_day').eq('organization_id', ctx.org.id).in('id', chunk)),
+  );
+  const liveTask = new Map<string, LiveTaskRow>(parts.flatMap((p) => (p.error ? [] : (p.data ?? []))).map((t) => [t.id, t]));
+  const now = new Date();
+  return base + rows.filter((r) => isTaskNotificationLive(r, liveTask.get(r.entity_id), ctx.user.id, now)).length;
 }
 
 // Görev düzenleyicisi: müşteri ve ilan arama (yalnız çağıranın görebildiği kayıtlar)
