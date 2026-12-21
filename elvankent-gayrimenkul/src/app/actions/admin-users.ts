@@ -363,7 +363,13 @@ const RESET_LINK_SENT: Record<ResetKind, string> = {
  * Service-role istemcisi (3)'ten sonra yalnız OKUMA için (rol geçmişi), (4)'ten sonra yazma için kullanılır. Her sonuç (başarı, ret, yarım kalan işlem) denetim kaydına işlemi yapan ve hedef AYRI alanlarda, rolleriyle
  * yazılır; şifre ve bağlantı hiçbir kayda, günlüğe, dönüş değerine ya da hata iletisine girmez.
  */
-async function resetMember(kind: ResetKind, userId: string): Promise<{ email: string }> {
+type ResetAction = ResetKind | 'link';
+
+/**
+ * Sıfırlama ve bağlantıyı yeniden gönderme için ORTAK yetki ve ön koşul yolu (G-SEC-11 M-3: yeniden gönderim de aynı kuralları
+ * baştan geçer). Hiçbir yazma yapmaz (ret kaydı dışında); bağlantı gönderilemeyecekse burada durur.
+ */
+async function authorizeMemberReset(kind: ResetAction, userId: string) {
   const ctx = await requirePermission('users.manage');
   assertNotSelf(ctx, userId);
   const member = await loadMember(ctx, userId);
@@ -425,7 +431,30 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ email: st
     throw new ActionError('Demo ofiste yalnız test adreslerine e-posta gönderilir; bu kişiye bağlantı gönderilemez. Hiçbir değişiklik yapılmadı.', 'email_blocked');
   }
   const origin = await trustedRequestOrigin();
+  return { ctx, service, roles, targetWasPrivileged, targetEmail, origin };
+}
 
+/** Şifre belirleme bağlantısı: şifre değiştikten SONRA üretilir; bağlantı yalnız e-posta gövdesine girer (dönüş, kayıt, günlük yok) */
+function recoveryLinkSender(service: DB, targetEmail: string, origin: string, kind: ResetAction): () => Promise<{ ok: boolean }> {
+  return async () => {
+    const { data, error } = await service.auth.admin.generateLink({ type: 'recovery', email: targetEmail });
+    const tokenHash = data?.properties?.hashed_token;
+    if (error || !tokenHash) return { ok: false };
+    const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent('/admin/sifre-yenile')}`;
+    const sent = await sendPasswordResetEmail(targetEmail, {
+      link,
+      platform: false,
+      reason: kind === 'mfa' ? 'office_mfa' : 'office_password',
+      idempotencyKey: `member-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}`,
+    });
+    // Ayrıntı yalnız güvenli tanımlayıcılarla (bağlantı / jeton / adres yok)
+    if (!sent.ok) console.error('[users] reset email failed', { kind, provider: sent.provider, error: sent.error });
+    return { ok: sent.ok };
+  };
+}
+
+async function resetMember(kind: ResetKind, userId: string): Promise<{ email: string }> {
+  const { ctx, service, roles, targetWasPrivileged, targetEmail, origin } = await authorizeMemberReset(kind, userId);
   // S-7: geri alınamaz adımdan ÖNCE girişim kaydı (sıkı yol). Yazılamazsa işlem yapılmaz: sıfırlama denetim izi olmadan tamamlanamaz.
   const attempted = await logSecurityEventStrict({
     orgId: ctx.org.id,
@@ -446,22 +475,7 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ email: st
       requirePasswordChange: async (id) => ({ ok: !(await service.from('profiles').update({ password_change_required: true }).eq('id', id)).error }),
       setPassword: async (id, password) => ({ ok: !(await service.auth.admin.updateUserById(id, { password })).error }),
       generatePassword: unknownPassword,
-      // Şifre değiştikten SONRA üretilir; bağlantı yalnız e-posta gövdesine girer (dönüş, kayıt, günlük yok)
-      sendRecoveryLink: async () => {
-        const { data, error } = await service.auth.admin.generateLink({ type: 'recovery', email: targetEmail });
-        const tokenHash = data?.properties?.hashed_token;
-        if (error || !tokenHash) return { ok: false };
-        const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent('/admin/sifre-yenile')}`;
-        const sent = await sendPasswordResetEmail(targetEmail, {
-          link,
-          platform: false,
-          reason: kind === 'mfa' ? 'office_mfa' : 'office_password',
-          idempotencyKey: `member-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}`,
-        });
-        // Ayrıntı yalnız güvenli tanımlayıcılarla (bağlantı / jeton / adres yok)
-        if (!sent.ok) console.error('[users] reset email failed', { kind, provider: sent.provider, error: sent.error });
-        return { ok: sent.ok };
-      },
+      sendRecoveryLink: recoveryLinkSender(service, targetEmail, origin, kind),
     },
     { kind, userId },
   );
@@ -498,4 +512,42 @@ export async function resetMemberPassword(userId: string): Promise<ActionResult<
  */
 export async function resetMemberMfa(userId: string): Promise<ActionResult<{ email: string }>> {
   return runAction(() => resetMember('mfa', userId), RESET_LINK_SENT.mfa);
+}
+
+/**
+ * G-SEC-11 (M-3): şifre belirleme bağlantısını YENİDEN gönderir. Sıfırlamada e-posta gidemediyse (user.reset_link_failed) ya da
+ * bağlantının süresi dolduysa üye hesabının dışında kalmasın. Şifreye ve oturumlara dokunmaz; yalnız yeni bağlantı üretir (öncekiler
+ * geçersiz olur). Sıfırlamayla AYNI yetki kuralları baştan uygulanır (users.manage, kendine değil, bu ofisin üyesi, yönetici / sahip
+ * ve geçmişte öyle olan hedefte yalnız AAL2 sahip, başka ofis / platform yöneticisi değil, e-posta hazır). Yalnız şifre
+ * değişikliği bekleyen (password_change_required) üye için yapılır.
+ */
+export async function resendMemberResetLink(userId: string): Promise<ActionResult<{ email: string }>> {
+  return runAction(async () => {
+    const { ctx, service, roles, targetWasPrivileged, targetEmail, origin } = await authorizeMemberReset('link', userId);
+    const { data: pending, error } = await service.from('profiles').select('password_change_required').eq('id', userId).maybeSingle();
+    if (error || !pending) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+    if (!pending.password_change_required) {
+      throw new ActionError('Bu kişi şifre belirleme beklemiyor; bağlantı gerekmez. Şifresini unuttuysa "Şifremi unuttum" kullanabilir.', 'not_pending');
+    }
+    const sent = await recoveryLinkSender(service, targetEmail, origin, 'link')();
+    const recorded = await logSecurityEventStrict({
+      orgId: ctx.org.id,
+      action: sent.ok ? 'user.reset_link_resent' : 'user.reset_link_failed',
+      actorId: ctx.user.id,
+      targetType: 'user',
+      targetId: userId,
+      metadata: {
+        kind: 'link',
+        actor_role: roles.actorRole,
+        target_role: roles.targetRole,
+        target_was_privileged: targetWasPrivileged,
+        actor_aal: roles.actorAal,
+        recovery_email: sent.ok ? 'ok' : 'failed',
+      },
+    });
+    if (!recorded) console.error('[users] reset link audit failed', { ok: sent.ok });
+    refresh();
+    if (!sent.ok) throw new ActionError('Şifre belirleme bağlantısı e-postayla gönderilemedi. Birazdan yeniden deneyin.', 'email_failed');
+    return { email: targetEmail };
+  }, 'Şifre belirleme bağlantısı yeniden gönderildi; önceki bağlantılar geçersiz.');
 }

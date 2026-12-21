@@ -330,7 +330,8 @@ describe('işlem adımları', () => {
 
 describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
   const src = read('src/app/actions/admin-users.ts');
-  const body = src.slice(src.indexOf('async function resetMember('), src.indexOf('export async function resetMemberPassword'));
+  // Ortak yetki yolu (authorizeMemberReset) + bağlantı gönderici + sıfırlama gövdesi (G-SEC-11 M-3: yeniden gönderim de aynı yoldan)
+  const body = src.slice(src.indexOf('async function authorizeMemberReset('), src.indexOf('export async function resetMemberPassword'));
   test('MR-U11 sıra: yetki → kendine uygulanamaz → bu ofisin üyesi → rol / AAL2 kuralı → service-role', () => {
     const order = [
       "requirePermission('users.manage')",
@@ -345,7 +346,7 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
       'filterDemoRecipients(',
       "action: 'user.reset_attempt'",
       'performMemberReset(',
-      'service.auth.admin',
+      'service.auth.admin.updateUserById',
     ];
     const idx = order.map((s) => body.indexOf(s));
     assert.ok(
@@ -406,7 +407,9 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     // E-posta yoksa: geri alınamaz adımdan ve girişim kaydından ÖNCE açık hata (geçici şifreye dönülmez)
     assert.match(body, /if \(!isEmailConfigured\(\)\) \{\n\s+throw new ActionError\('E-posta gönderimi yapılandırılmamış: [^']*Hiçbir değişiklik yapılmadı\.', 'email_not_configured'\);/);
     // Bağlantı: generateLink (recovery) + mevcut şifre sıfırlama e-postası; bağlantı ve jeton günlüğe girmez
-    const link = body.slice(body.indexOf('sendRecoveryLink:'), body.indexOf('{ kind, userId }'));
+    assert.match(body, /sendRecoveryLink: recoveryLinkSender\(service, targetEmail, origin, kind\),/);
+    assert.match(src, /async function resetMember\(kind: ResetKind, userId: string\): Promise<\{ email: string \}> \{\n\s+const \{ ctx, service, roles, targetWasPrivileged, targetEmail, origin \} = await authorizeMemberReset\(kind, userId\);/);
+    const link = src.slice(src.indexOf('function recoveryLinkSender('), src.indexOf('async function resetMember('));
     assert.match(link, /service\.auth\.admin\.generateLink\(\{ type: 'recovery', email: targetEmail \}\)/);
     assert.match(link, /sendPasswordResetEmail\(targetEmail, \{/);
     assert.match(link, /\/admin\/auth\/callback\?token_hash=/);
@@ -423,6 +426,27 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.match(menu, /Şifre belirleme bağlantısı gönder/);
     assert.match(menu, /onConfirm=\{\(\) => run\(\(\) => resetMemberPassword\(userId\)\)\}/);
     assert.match(menu, /onConfirm=\{\(\) => run\(\(\) => resetMemberMfa\(userId\)\)\}/);
+  });
+
+  test('MR-U19 M-3 bağlantıyı yeniden gönder: aynı yetki yolu baştan; yalnız bekleyen üye; şifre ve oturumlara dokunmaz; sıkı kayıt', () => {
+    const fn = src.slice(src.indexOf('export async function resendMemberResetLink('));
+    const steps = [
+      "await authorizeMemberReset('link', userId)",
+      ".select('password_change_required')",
+      'if (!pending.password_change_required)',
+      "recoveryLinkSender(service, targetEmail, origin, 'link')()",
+      'logSecurityEventStrict(',
+    ];
+    const idx = steps.map((x) => fn.indexOf(x));
+    assert.ok(idx.every((i) => i >= 0), `eksik: ${steps[idx.indexOf(-1)]}`);
+    assert.deepEqual([...idx].sort((a, b) => a - b), idx);
+    assert.doesNotMatch(fn, /updateUserById|deleteFactor|performMemberReset|password_change_required: (true|false)/);
+    assert.match(fn, /action: sent\.ok \? 'user\.reset_link_resent' : 'user\.reset_link_failed'/);
+    assert.match(fn, /if \(!sent\.ok\) throw new ActionError\(/);
+    // Ekran: yalnız sıfırlama yetkisi olan ve şifre değişikliği bekleyen satırda
+    const ui = read('src/components/admin/users/member-controls.tsx');
+    assert.match(ui, /\{canReset && !canInvite && resetPending && status === 'active' && \(\n\s+<DropdownMenuItem onSelect=\{\(\) => void run\(\(\) => resendMemberResetLink\(userId\)\)\}>/);
+    assert.match(read('src/app/admin/(panel)/kullanicilar/page.tsx'), /resetPending=\{Boolean\(m\.password_change_required\)\}/);
   });
 
   test('MR-U15 migration yok: bu düzeltme veritabanı dosyası eklemez', () => {

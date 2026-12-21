@@ -170,6 +170,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlanamadı`, detail: null, tone: 'warning' };
     case 'user.password_reset_failed':
       return { text: `${target || 'Bir kullanıcı'} için şifre sıfırlanamadı`, detail: null, tone: 'warning' };
+    case 'user.reset_link_resent':
+      return { text: `${target || 'Bir kullanıcı'} için şifre belirleme bağlantısını yeniden gönderdi`, detail: 'Önceki bağlantılar geçersiz oldu', tone: 'neutral' };
     case 'user.reset_link_failed':
       return {
         text: `${target || 'Bir kullanıcı'}: şifre sıfırlandı ama şifre belirleme bağlantısı e-postayla gönderilemedi`,

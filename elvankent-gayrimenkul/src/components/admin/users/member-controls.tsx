@@ -9,7 +9,17 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Field, Input, Select } from '@/components/ui/form-controls';
-import { createMember, removeMember, resendMemberInvitation, resendPendingInvite, resetMemberMfa, resetMemberPassword, revokePendingInvite, setMemberStatus } from '@/app/actions/admin-users';
+import {
+  createMember,
+  removeMember,
+  resendMemberInvitation,
+  resendMemberResetLink,
+  resendPendingInvite,
+  resetMemberMfa,
+  resetMemberPassword,
+  revokePendingInvite,
+  setMemberStatus,
+} from '@/app/actions/admin-users';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 
 /**
@@ -189,6 +199,7 @@ export function MemberMenu({
   canReset,
   mfaEnabled = false,
   canInvite = false,
+  resetPending = false,
 }: {
   userId: string;
   name: string;
@@ -198,6 +209,8 @@ export function MemberMenu({
   mfaEnabled?: boolean;
   /** Hesap henüz etkinleştirilmedi ve e-posta yapılandırılmış: davet (yeniden) gönderilebilir */
   canInvite?: boolean;
+  /** Şifre değişikliği bekliyor (ör. sıfırlama bağlantısı gidemedi ya da süresi doldu): bağlantı yeniden gönderilebilir */
+  resetPending?: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -235,6 +248,11 @@ export function MemberMenu({
           {canInvite && status === 'active' && (
             <DropdownMenuItem onSelect={() => void run(() => resendMemberInvitation(userId))}>
               <Mail /> Daveti tekrar gönder
+            </DropdownMenuItem>
+          )}
+          {canReset && !canInvite && resetPending && status === 'active' && (
+            <DropdownMenuItem onSelect={() => void run(() => resendMemberResetLink(userId))}>
+              <Mail /> Bağlantıyı yeniden gönder
             </DropdownMenuItem>
           )}
           {canReset && !canInvite && (
