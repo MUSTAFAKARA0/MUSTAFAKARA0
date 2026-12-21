@@ -139,10 +139,10 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
                 ))}
               </Select>
             </Field>
-            <Field label="Bütçe (en az)" htmlFor="nl-bmin" optional>
+            <Field label="Bütçe (en az)" htmlFor="nl-bmin" error={errors.budget_min} optional>
               <NumberInput id="nl-bmin" value={budgetMin} onValueChange={setBudgetMin} placeholder="₺" />
             </Field>
-            <Field label="Bütçe (en fazla)" htmlFor="nl-bmax" optional>
+            <Field label="Bütçe (en fazla)" htmlFor="nl-bmax" error={errors.budget_max} optional>
               <NumberInput id="nl-bmax" value={budgetMax} onValueChange={setBudgetMax} placeholder="₺" />
             </Field>
             <Field label="İstenen bölge" htmlFor="nl-loc" optional>

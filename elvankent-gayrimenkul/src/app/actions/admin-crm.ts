@@ -116,6 +116,14 @@ export async function setCustomerDeleted(id: string, deleted: boolean): Promise<
 // -----------------------------------------------------------------------------
 // Talepler (leads)
 // -----------------------------------------------------------------------------
+/** Bütçe aralığı: en fazla, en azdan küçük olamaz (veritabanındaki leads_budget_range kuralının alan düzeyindeki karşılığı). */
+const BUDGET_RANGE_MESSAGE = 'En fazla bütçe, en az bütçeden küçük olamaz.';
+function budgetRangeIssue(d: { budget_min?: number | null; budget_max?: number | null }, ctx: z.RefinementCtx) {
+  if (d.budget_min != null && d.budget_max != null && d.budget_max < d.budget_min) {
+    ctx.addIssue({ code: 'custom', path: ['budget_max'], message: BUDGET_RANGE_MESSAGE });
+  }
+}
+
 const manualLeadSchema = z.object({
   customer_id: z.uuid().nullable().optional(),
   full_name: z.string().trim().max(100).optional(),
@@ -129,7 +137,7 @@ const manualLeadSchema = z.object({
   budget_max: z.number().min(0).max(999_999_999_999).nullable().optional(),
   desired_location: optionalText(160),
   assigned_to: z.uuid().nullable().optional(),
-});
+}).superRefine(budgetRangeIssue);
 
 export type ManualLeadInput = z.input<typeof manualLeadSchema>;
 
@@ -195,7 +203,8 @@ const leadUpdateSchema = z
     property_id: z.uuid().nullable(),
   })
   .partial()
-  .strict();
+  .strict()
+  .superRefine(budgetRangeIssue);
 
 /**
  * `expectedAssignee`: ekranın gösterdiği sorumlu. Verilirse güncelleme yalnız sorumlu hâlâ o kişiyse uygulanır; arada başka
