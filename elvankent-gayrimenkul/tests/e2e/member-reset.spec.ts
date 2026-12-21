@@ -1,13 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { createServer, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { freshTotp } from '../security/totp.mjs';
 
 /**
  * Üye şifre / iki adımlı doğrulama sıfırlama: yetki kuralı uçtan uca (gerçek sunucu eylemleri, sentetik hesaplar).
  *
  * Bulgu: yönetici, aynı ofisteki başka bir yöneticinin doğrulamasını sıfırlayıp geçici şifresini alarak hesabını devralabiliyordu.
+ * G-SEC-11: yönetici artık hiçbir şifre görmez. Sıfırlama, hedefin şifresini kimsenin bilmediği değere çevirir (oturumlar kapanır)
+ * ve hedefin e-postasına tek kullanımlık şifre belirleme bağlantısı gönderir. Şifre değişikliği bekleyen kullanıcı panelde
+ * yalnız Hesabım sayfasını açabilir (diğer sayfalar oraya yönlenir), çıkış yapabilir; şifresini belirleyince serbest kalır.
  * Kural (src/modules/platform/member-reset.ts): hedef yönetici / sahip ise işlemi yalnız sahip, yalnız AAL2 oturumla yapar.
  *
  * Menü, izin verilmeyen satırlarda sıfırlama seçeneklerini göstermez; bu yüzden SUNUCU denetimi "bayat ekran" ile sınanır:
@@ -16,12 +20,14 @@ import { freshTotp } from '../security/totp.mjs';
  *
  *   MR-E01  SALDIRI: yönetici → yönetici (doğrulama sıfırlama ve geçici şifre) sunucuda reddedilir; hedefin şifresi, doğrulayıcısı
  *           ve oturumu değişmez; ret denetim kaydına işlemi yapan ve hedef ayrı yazılır. (Düzeltmeden önce bu test KIRMIZIydı.)
- *   MR-E02  yönetici → danışman korunur: geçici şifre ve doğrulama sıfırlama çalışır; hedefin eski oturumu kapanır
+ *   MR-E02  yönetici → danışman korunur: doğrulama ve şifre sıfırlama çalışır; şifre ekrana ve eylem yanıtına düşmez; kişiye
+ *           bağlantı gider (yenisi eskisini geçersiz kılar); bağlantıyla giren kişi panelde Hesabım'a yönlenir, şifresini
+ *           belirleyince panel açılır; hedefin eski oturumu kapanır
  *   MR-E03  yönetici satırında yönetici ve sahip için sıfırlama seçenekleri görünmez
  *   MR-E04  doğrulama koduyla girmemiş (AAL1) sahip → yönetici: reddedilir
  *   MR-E05  AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenilenir, eski oturum ve yenileme jetonu geçersiz;
  *           BİLİNEN SINIR: eski erişim jetonu doğrudan API'de süresi dolana kadar çalışır; denetim kaydında şifre yok;
- *           hedef geçici şifreyle girince şifre değiştirme ekranına yönlendirilir
+ *           hedef e-postadaki bağlantıyla girer; bayrak açıkken panel sayfaları şifre ekranına yönlenir (döngü yok), çıkış yapılır
  *   MR-E06  sınırlar korunur: başka ofise de üye olan kullanıcı ve platform yöneticisi sahip tarafından da sıfırlanamaz;
  *           başka ofisin üyesi listede hiç görünmez
  *
@@ -31,6 +37,9 @@ import { freshTotp } from '../security/totp.mjs';
  *           SINIR (açıkça doğrulanır): rol düşürmenin kendisi bugün veritabanında serbesttir; bu test onu engellenmiş saymaz.
  *   MR-E08  geçmişi doğrulanamayan hedef: "eklendi" denetim kaydı olmayan danışman ve rolü BAŞKA ofiste düşürülmüş görünen
  *           danışman, yönetici tarafından sıfırlanamaz (kapalı varsayılan)
+ *
+ * E-posta: uygulama EMAIL_PROVIDER=resend + RESEND_API_BASE=http://127.0.0.1:4010 ile başlatılır (CI); bu dosya o adreste sahte
+ * bir sağlayıcı açar ve gönderilen bağlantıyı yakalar (gerçek e-posta gönderilmez).
  *
  * Gerekli: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, DB_URL (hepsi yerel)
  */
@@ -59,6 +68,39 @@ const psql = (sql: string) => {
 const count = (sql: string) => Number(psql(sql));
 
 type U = { id: string; email: string; password: string; name: string; secret?: string; counter: number };
+type Mail = { to: string[]; subject: string; text: string; html: string; key: string | null };
+const mails: Mail[] = [];
+let mailServer: Server | null = null;
+const LINK_RE = /https?:\/\/[^\s"<>]+\/admin\/auth\/callback\?token_hash=[^\s"<>]+/;
+/** `from` sırasından sonra hedefe giden ilk sıfırlama e-postası ve bağlantısı */
+async function resetMailFor(u: U, from: number) {
+  await expect.poll(() => mails.slice(from).filter((m) => m.to?.includes(u.email)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const mail = mails.slice(from).find((m) => m.to.includes(u.email))!;
+  const link = LINK_RE.exec(mail.text)?.[0];
+  expect(link, 'e-postada şifre belirleme bağlantısı').toBeTruthy();
+  expect(mail.key).toMatch(/^member-reset\/[0-9a-f]{32}$/);
+  return { mail, link: link!.replace(/^https?:\/\/[^/]+/, '') };
+}
+/** Sunucu eylemi yanıtlarını toplar (yanıtta şifre olmadığını göstermek için) */
+function captureActionResponses(page: Page): string[] {
+  const bodies: string[] = [];
+  page.on('response', async (r) => {
+    if (r.request().method() !== 'POST' || !r.request().headers()['next-action']) return;
+    try {
+      bodies.push(await r.text());
+    } catch {
+      // yönlendirme / kapanmış sayfa
+    }
+  });
+  return bodies;
+}
+/** Bağlantıyı yeni bir tarayıcı bağlamında açar (e-postayı alan kişi) */
+async function openLink(browser: Browser, link: string) {
+  const ctx = await browser.newContext({ ...test.info().project.use });
+  const p = await ctx.newPage();
+  await p.goto(link);
+  return { ctx, p };
+}
 const S: { org?: string; other?: string; users: Record<string, U> } = { users: {} };
 const created: string[] = [];
 
@@ -129,9 +171,27 @@ const openMenu = async (page: Page, target: U) => {
   await page.getByRole('button', { name: `${target.name} için işlemler` }).click();
 };
 const RESET_MFA = 'İki adımlı doğrulamayı sıfırla';
-const RESET_PW = 'Geçici şifre oluştur';
+const RESET_PW = 'Şifre belirleme bağlantısı gönder';
+const CONFIRM_PW = 'Bağlantı gönder';
 
 test.beforeAll(async () => {
+  mailServer = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        mails.push({ ...(JSON.parse(body || '{}') as Mail), key: (req.headers['idempotency-key'] as string) ?? null });
+      } catch {
+        // geçersiz gövde yok sayılır
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ id: `mr-${mails.length}` }));
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    mailServer!.once('error', reject);
+    mailServer!.listen(4010, '127.0.0.1', () => resolve());
+  });
   S.org = psql("select id from public.organizations where slug = 'elvankent'");
   S.other = psql(`select id from public.organizations where id <> '${S.org}' and status = 'active' order by created_at limit 1`);
   await makeUser('sahip', 'owner'); // AAL2 ile girecek sahip
@@ -159,6 +219,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await new Promise<void>((resolve) => (mailServer ? mailServer.close(() => resolve()) : resolve()));
   if (!service) return;
   for (const id of created) {
     psql(`delete from public.organization_members where user_id = '${id}'`);
@@ -187,7 +248,7 @@ test('MR-E01 SALDIRI reddedilir: yönetici, yöneticiye yükseltilmiş hedefin d
 
   await openMenu(page, t);
   await page.getByRole('menuitem', { name: RESET_PW }).click();
-  await page.getByRole('button', { name: 'Şifre oluştur' }).click();
+  await page.getByRole('button', { name: CONFIRM_PW }).click();
   await expect(page.getByText('yalnızca ofis sahibi yapabilir').first()).toBeVisible();
   await expect(page.locator('code.select-all')).toHaveCount(0);
 
@@ -206,27 +267,35 @@ test('MR-E01 SALDIRI reddedilir: yönetici, yöneticiye yükseltilmiş hedefin d
     expect(d.metadata).toMatchObject({ reason: 'owner_required', actor_role: 'admin', target_role: 'admin', actor_aal: 'aal1' });
   }
   expect(audit('user.mfa_reset', t).length + audit('user.password_reset', t).length).toBe(0);
+  expect(mails.filter((m) => m.to?.includes(t.email))).toHaveLength(0);
 });
 
-test('MR-E02 yönetici → danışman korunur: geçici şifre ve doğrulama sıfırlama çalışır, hedefin eski oturumu kapanır', async ({ page }) => {
+test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir, şifre ekrana / yanıta düşmez; bayraklı kişi Hesabım\'a yönlenir', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
   const a = S.users.yonetici;
   const g = S.users.danisman;
   const before = await apiSession(g);
+  const actions = captureActionResponses(page);
   await login(page, a);
   await page.goto('/admin/kullanicilar');
+  let from = mails.length;
   await openMenu(page, g);
   await page.getByRole('menuitem', { name: RESET_MFA }).click();
+  await expect(page.getByText('Kişinin e-posta adresine şifre belirleme bağlantısı gönderilir')).toBeVisible();
   await page.getByRole('button', { name: 'Sıfırla', exact: true }).click();
-  const code = page.locator('code.select-all');
-  await expect(code).toBeVisible();
-  const temp = (await code.innerText()).trim();
-  expect(temp).toMatch(/^[A-Za-z0-9]{4}(-[A-Za-z0-9]{4}){3}$/);
+  await expect(page.getByText('şifre belirleme bağlantısı kişinin e-posta adresine gönderildi').first()).toBeVisible();
+  await expect(page.locator('code.select-all')).toHaveCount(0);
+  await expect(page.getByText('Geçici şifre', { exact: true })).toHaveCount(0);
   expect(factors(g)).toBe(0);
   expect((await refresh(before.session.refresh_token)).status).not.toBe(200);
   expect(await canSignIn(g, g.password)).toBe(false);
-  expect(await canSignIn(g, temp)).toBe(true);
-  g.password = temp;
   g.secret = undefined;
+  const first = await resetMailFor(g, from);
+  expect(first.mail.text).toMatch(/iki adımlı doğrulamanızı sıfırladı/);
+  expect(psql(`select password_change_required from public.profiles where id = '${g.id}'`)).toBe('t');
   const ok = audit('user.mfa_reset', g);
   expect(ok.length).toBe(1);
   expect(ok[0].actor_id).toBe(a.id);
@@ -236,23 +305,51 @@ test('MR-E02 yönetici → danışman korunur: geçici şifre ve doğrulama sıf
     mfa: 'ok',
     mfa_factors_deleted: 1,
     password: 'ok',
+    recovery_email: 'ok',
     sessions: 'revoked',
     force_change: 'ok',
   });
-  expect(ok[0].raw).not.toContain(temp);
-  await page.getByRole('button', { name: 'Tamam' }).click();
+  expect(ok[0].raw).not.toContain('token_hash');
 
-  // Geçici şifre (doğrulayıcısı kalmayan danışman için)
-  const again = await apiSession(g);
+  // Şifre sıfırlama (doğrulayıcısı kalmayan danışman için): yeni bağlantı, önceki bağlantı geçersiz
+  await page.reload();
+  from = mails.length;
   await openMenu(page, g);
   await page.getByRole('menuitem', { name: RESET_PW }).click();
-  await page.getByRole('button', { name: 'Şifre oluştur' }).click();
-  await expect(code).toBeVisible();
-  const temp2 = (await code.innerText()).trim();
-  expect(temp2).not.toBe(temp);
-  expect((await refresh(again.session.refresh_token)).status).not.toBe(200);
-  expect(await canSignIn(g, temp2)).toBe(true);
-  expect(audit('user.password_reset', g)[0].raw).not.toContain(temp2);
+  await expect(page.getByText(`${g.email} adresine tek kullanımlık şifre belirleme bağlantısı gönderilir`)).toBeVisible();
+  await page.getByRole('button', { name: CONFIRM_PW }).click();
+  await expect(page.getByText('açık oturumları kapatıldı').first()).toBeVisible();
+  await expect(page.locator('code.select-all')).toHaveCount(0);
+  const second = await resetMailFor(g, from);
+  expect(second.link).not.toBe(first.link);
+  expect(audit('user.password_reset', g)[0].metadata).toMatchObject({ recovery_email: 'ok', sessions: 'revoked' });
+  // Eylem yanıtlarında şifre alanı yok
+  await expect.poll(() => actions.length).toBeGreaterThanOrEqual(2);
+  for (const body of actions) expect(body).not.toMatch(/temporaryPassword/);
+
+  const stale = await openLink(browser, first.link);
+  await expect(stale.p).toHaveURL(/\/admin\/sifremi-unuttum\?hata=gecersiz/);
+  await stale.ctx.close();
+
+  // Kişi bağlantıyla girer; bayrak açıkken panel sayfaları Hesabım'a yönlenir (Hesabım'ın kendisi açılır, döngü yok)
+  const { ctx, p } = await openLink(browser, second.link);
+  await expect(p).toHaveURL(/\/admin\/sifre-yenile/);
+  for (const path of ['/admin/bugun', '/admin/ilanlar', '/admin/kurulum', '/admin']) {
+    await p.goto(path);
+    await expect(p, path).toHaveURL(/\/admin\/hesap\?sifre=degistir$/);
+  }
+  await expect(p.getByRole('alert').filter({ hasText: 'şifre değişikliği gerekiyor' })).toBeVisible();
+  const own = pw();
+  await p.getByLabel('Yeni şifre', { exact: true }).fill(own);
+  await p.getByLabel('Yeni şifre (tekrar)').fill(own);
+  await p.getByRole('button', { name: 'Şifreyi kaydet' }).click();
+  await expect(p.getByText('Şifreniz güncellendi', { exact: false })).toBeVisible({ timeout: 15_000 });
+  expect(psql(`select password_change_required from public.profiles where id = '${g.id}'`)).toBe('f');
+  await p.goto('/admin/ilanlar');
+  await expect(p).toHaveURL(/\/admin\/ilanlar/);
+  await ctx.close();
+  g.password = own;
+  expect(await canSignIn(g, own)).toBe(true);
 });
 
 test('MR-E03 yönetici, yönetici ve sahip satırlarında sıfırlama seçeneklerini görmez; danışman satırında görür', async ({ page }) => {
@@ -278,7 +375,7 @@ test('MR-E04 doğrulama koduyla girmemiş (AAL1) sahip, yöneticiyi sıfırlayam
   setRole(t, 'admin');
   await openMenu(page, t);
   await page.getByRole('menuitem', { name: RESET_PW }).click();
-  await page.getByRole('button', { name: 'Şifre oluştur' }).click();
+  await page.getByRole('button', { name: CONFIRM_PW }).click();
   await expect(page.getByText('iki adımlı doğrulama koduyla açmış olmanız gerekir')).toBeVisible();
   await expect(page.locator('code.select-all')).toHaveCount(0);
   expect(await canSignIn(t, t.password)).toBe(true);
@@ -291,7 +388,7 @@ test('MR-E04 doğrulama koduyla girmemiş (AAL1) sahip, yöneticiyi sıfırlayam
   await expect(page.getByRole('menuitem', { name: RESET_PW })).toHaveCount(0);
 });
 
-test('MR-E05 AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenilenir, oturumlar kapanır; bilinen sınır açıkça doğrulanır', async ({ page }) => {
+test('MR-E05 AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenilenir, oturumlar kapanır; bilinen sınır açıkça doğrulanır', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const o = S.users.sahip;
   const b = S.users.yonetici2;
@@ -301,10 +398,11 @@ test('MR-E05 AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenileni
   await openMenu(page, b);
   await page.getByRole('menuitem', { name: RESET_MFA }).click();
   await expect(page.getByText('şifresi de yenilenir ve açık oturumları kapatılır')).toBeVisible();
+  const from = mails.length;
   await page.getByRole('button', { name: 'Sıfırla', exact: true }).click();
-  const code = page.locator('code.select-all');
-  await expect(code).toBeVisible();
-  const temp = (await code.innerText()).trim();
+  await expect(page.getByText('şifre belirleme bağlantısı kişinin e-posta adresine gönderildi').first()).toBeVisible();
+  await expect(page.locator('code.select-all')).toHaveCount(0);
+  const { mail, link } = await resetMailFor(b, from);
 
   expect(factors(b)).toBe(0);
   expect(count(`select count(*) from auth.sessions where user_id = '${b.id}'`)).toBe(0);
@@ -332,20 +430,31 @@ test('MR-E05 AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenileni
     mfa_factors_deleted: 1,
     force_change: 'ok',
     password: 'ok',
+    recovery_email: 'ok',
     sessions: 'revoked',
   });
-  expect(ok[0].raw).not.toContain(temp);
-  expect(count(`select count(*) from public.audit_logs where organization_id = '${S.org}' and to_jsonb(audit_logs)::text like '%${temp}%'`)).toBe(0);
+  const tokenHash = new URL(link, baseURL).searchParams.get('token_hash')!;
+  expect(ok[0].raw).not.toContain(tokenHash);
+  expect(count(`select count(*) from public.audit_logs where organization_id = '${S.org}' and to_jsonb(audit_logs)::text like '%${tokenHash}%'`)).toBe(0);
+  expect(mail.subject).not.toMatch(/token|http/i);
 
-  // Hedef geçici şifreyle girer: doğrulama kodu istenmez (faktör yok), şifre değiştirme ekranına yönlendirilir
-  b.password = temp;
+  // Hedef e-postadaki bağlantıyla girer: doğrulama kodu istenmez (faktör yok). Bayrak açıkken panel sayfaları şifre
+  // ekranına yönlenir; Hesabım açılır (döngü yok); kişi çıkış yapabilir (kilitlenmez)
   b.secret = undefined;
-  await page.context().clearCookies();
-  await page.goto('/admin/giris');
-  await page.getByLabel('E-posta').fill(b.email);
-  await page.getByLabel('Şifre', { exact: true }).fill(temp);
-  await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL(/\/admin\/hesap\?sifre=degistir/);
+  const { ctx, p } = await openLink(browser, link);
+  await expect(p).toHaveURL(/\/admin\/sifre-yenile/);
+  for (const path of ['/admin/kullanicilar', '/admin/talepler', '/admin/ayarlar']) {
+    await p.goto(path);
+    await expect(p, path).toHaveURL(/\/admin\/hesap\?sifre=degistir$/);
+  }
+  await expect(p.getByRole('heading', { name: 'Hesabım' })).toBeVisible();
+  await p.getByRole('button', { name: 'Hesap menüsü' }).first().click();
+  await p.getByRole('menuitem', { name: /Çıkış yap/ }).click();
+  await expect(p).toHaveURL(/\/admin\/giris/);
+  await p.goto('/admin/hesap');
+  await expect(p).toHaveURL(/\/admin\/giris/);
+  await ctx.close();
+  expect(psql(`select password_change_required from public.profiles where id = '${b.id}'`)).toBe('t');
 });
 
 test('MR-E06 sınırlar: başka ofise de üye olan kullanıcı ve platform yöneticisi sahip tarafından da sıfırlanamaz; başka ofisin üyesi listede yok', async ({
@@ -360,7 +469,7 @@ test('MR-E06 sınırlar: başka ofise de üye olan kullanıcı ve platform yöne
     if (key === 'cokofis' && !S.other) continue;
     await openMenu(page, t);
     await page.getByRole('menuitem', { name: RESET_PW }).click();
-    await page.getByRole('button', { name: 'Şifre oluştur' }).click();
+    await page.getByRole('button', { name: CONFIRM_PW }).click();
     await expect(page.getByText('başka bir ofiste de kayıtlı').first()).toBeVisible();
     await expect(page.locator('code.select-all')).toHaveCount(0);
     expect(await canSignIn(t, t.password)).toBe(true);
@@ -417,7 +526,7 @@ test('MR-E07 DOLAYLI SALDIRI reddedilir: yönetici başka yöneticiyi düşürem
     }
     await openMenu(page, t);
     await page.getByRole('menuitem', { name: RESET_PW }).click();
-    await page.getByRole('button', { name: 'Şifre oluştur' }).click();
+    await page.getByRole('button', { name: CONFIRM_PW }).click();
     await expect(page.getByText('yalnızca ofis sahibi yapabilir').first()).toBeVisible();
     await expect(page.locator('code.select-all')).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -437,15 +546,24 @@ test('MR-E07 DOLAYLI SALDIRI reddedilir: yönetici başka yöneticiyi düşürem
   // Sahip (AAL2) aynı hedefi sıfırlayabilir: kural yetkiyi kaldırmaz, sahibe bırakır
   await login(page, S.users.sahip);
   await page.goto('/admin/kullanicilar');
+  const from = mails.length;
   await openMenu(page, c);
   await page.getByRole('menuitem', { name: RESET_PW }).click();
-  await page.getByRole('button', { name: 'Şifre oluştur' }).click();
-  const code = page.locator('code.select-all');
-  await expect(code).toBeVisible();
-  expect(await canSignIn(c, (await code.innerText()).trim())).toBe(true);
+  await page.getByRole('button', { name: CONFIRM_PW }).click();
+  await expect(page.getByText('açık oturumları kapatıldı').first()).toBeVisible();
+  await expect(page.locator('code.select-all')).toHaveCount(0);
+  await resetMailFor(c, from);
+  expect(await canSignIn(c, c.password)).toBe(false);
   const ok = audit('user.password_reset', c);
   expect(ok.length).toBe(1);
-  expect(ok[0].metadata).toMatchObject({ actor_role: 'owner', target_role: 'agent', target_was_privileged: true, actor_aal: 'aal2', sessions: 'revoked' });
+  expect(ok[0].metadata).toMatchObject({
+    actor_role: 'owner',
+    target_role: 'agent',
+    target_was_privileged: true,
+    actor_aal: 'aal2',
+    sessions: 'revoked',
+    recovery_email: 'ok',
+  });
 });
 
 test('MR-E08 geçmişi doğrulanamayan hedef yönetici tarafından sıfırlanamaz: "eklendi" kaydı yok / rol başka ofiste düşürülmüş', async ({ page }) => {
@@ -465,7 +583,7 @@ test('MR-E08 geçmişi doğrulanamayan hedef yönetici tarafından sıfırlanama
   for (const t of S.other ? [g, m] : [g]) {
     await openMenu(page, t);
     await page.getByRole('menuitem', { name: RESET_PW }).click();
-    await page.getByRole('button', { name: 'Şifre oluştur' }).click();
+    await page.getByRole('button', { name: CONFIRM_PW }).click();
     await expect(page.getByText('yalnızca ofis sahibi yapabilir').first()).toBeVisible();
     await expect(page.locator('code.select-all')).toHaveCount(0);
     expect(await canSignIn(t, t.password)).toBe(true);

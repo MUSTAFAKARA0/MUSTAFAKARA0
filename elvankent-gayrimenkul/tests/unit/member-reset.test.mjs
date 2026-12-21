@@ -6,8 +6,10 @@
  *   MR-U01  ESKİ kural açığı gösterir: yönetici → yönetici serbestti (düzeltmeden önceki davranışın belgesi)
  *   MR-U02  YENİ kural aynı senaryoyu reddeder
  *   MR-U03  rol × hedef × doğrulama seviyesi tablosunun tamamı (elle yazılmış beklenen değerlerle)
- *   MR-U04… işlem adımları: sıra, her adımın başarısızlığı, yarım durumun gizlenmemesi, geçici şifrenin sızmaması
+ *   MR-U04… işlem adımları: sıra, her adımın başarısızlığı, yarım durumun gizlenmemesi, atanan şifrenin sızmaması
  *   MR-U10… eylem dosyasındaki sıra: yetki ve rol denetimi service-role kullanımından önce; migration yok
+ *   MR-U16… G-SEC-11: sonuçta şifre yok; şifre belirleme bağlantısı e-postalanır; e-posta yoksa hiçbir değişiklik olmadan
+ *           açık hata; bağlantı gidemezse yarım durum ayrı denetim olayıyla; ekran şifre göstermez
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -159,7 +161,7 @@ describe('yetki kuralı', () => {
 /** Sahte kimlik sunucusu: çağrı sırasını kaydeder, istenen adımı düşürür */
 function fake({ factors = ['f1', 'f2'], fail = {} } = {}) {
   const calls = [];
-  const state = { factors: [...factors], passwordSet: null, flag: false };
+  const state = { factors: [...factors], passwordSet: null, flag: false, linkSent: false };
   const deps = {
     listFactorIds: async () => {
       calls.push('list');
@@ -187,6 +189,13 @@ function fake({ factors = ['f1', 'f2'], fail = {} } = {}) {
       return { ok: true };
     },
     generatePassword: () => 'Gecici-Sifre-9xQ2',
+    sendRecoveryLink: async () => {
+      calls.push('link');
+      if (fail.link === 'throw') throw new Error('GİZLİ-HATA-METNİ');
+      if (fail.link) return { ok: false };
+      state.linkSent = true;
+      return { ok: true };
+    },
   };
   return { deps, calls, state };
 }
@@ -194,25 +203,27 @@ const roles = { actorRole: 'owner', targetRole: 'admin', actorAal: 'aal2' };
 const noSecret = (value) => assert.doesNotMatch(JSON.stringify(value), /Gecici-Sifre-9xQ2|GİZLİ-HATA-METNİ/);
 
 describe('işlem adımları', () => {
-  test('MR-U06 şifre sıfırlama: önce değiştirme zorunluluğu, sonra şifre; oturumlar iptal sayılır; şifre yalnız dönüş değerinde', () => {
+  test('MR-U06 şifre sıfırlama: önce değiştirme zorunluluğu, sonra şifre, SONRA bağlantı; oturumlar iptal sayılır; şifre hiçbir yerde yok', () => {
     const f = fake();
     return performMemberReset(f.deps, { kind: 'password', userId: 'u' }).then((o) => {
-      assert.deepEqual(f.calls, ['flag', 'password']);
+      assert.deepEqual(f.calls, ['flag', 'password', 'link']);
       assert.equal(o.ok, true);
-      assert.equal(o.temporaryPassword, 'Gecici-Sifre-9xQ2');
-      assert.deepEqual([o.mfa, o.forceChange, o.password, o.sessions], ['not_requested', 'ok', 'ok', 'revoked']);
+      assert.equal(f.state.passwordSet, 'Gecici-Sifre-9xQ2', 'şifre kimlik sunucusuna yazıldı');
+      assert.equal('temporaryPassword' in o, false, 'sonuçta şifre alanı yok');
+      assert.deepEqual([o.mfa, o.forceChange, o.password, o.recoveryEmail, o.sessions], ['not_requested', 'ok', 'ok', 'ok', 'revoked']);
       assert.equal(memberResetAuditAction(o), 'user.password_reset');
-      noSecret(memberResetAuditMetadata(o, roles));
+      noSecret([o, memberResetAuditMetadata(o, roles)]);
     });
   });
 
   test('MR-U07 doğrulama sıfırlama: bütün faktörler silinir, SONRA şifre yenilenir (oturumları kapatan adım)', async () => {
     const f = fake();
     const o = await performMemberReset(f.deps, { kind: 'mfa', userId: 'u' });
-    assert.deepEqual(f.calls, ['list', 'delete:f1', 'delete:f2', 'flag', 'password']);
+    assert.deepEqual(f.calls, ['list', 'delete:f1', 'delete:f2', 'flag', 'password', 'link']);
     assert.equal(o.ok, true);
     assert.deepEqual([o.mfa, o.mfaFactorsFound, o.mfaFactorsDeleted, o.password, o.sessions], ['ok', 2, 2, 'ok', 'revoked']);
-    assert.equal(o.temporaryPassword, 'Gecici-Sifre-9xQ2');
+    assert.equal('temporaryPassword' in o, false);
+    noSecret(o);
     assert.equal(memberResetAuditAction(o), 'user.mfa_reset');
     const meta = memberResetAuditMetadata(o, roles);
     assert.deepEqual(meta, {
@@ -226,6 +237,7 @@ describe('işlem adımları', () => {
       mfa_factors_deleted: 2,
       force_change: 'ok',
       password: 'ok',
+      recovery_email: 'ok',
       sessions: 'revoked',
     });
     noSecret(meta);
@@ -236,12 +248,13 @@ describe('işlem adımları', () => {
       const f = fake({ fail });
       const o = await performMemberReset(f.deps, { kind: 'mfa', userId: 'u' });
       assert.equal(o.ok, false, JSON.stringify(fail));
-      assert.equal(o.temporaryPassword, null);
+      assert.equal(o.recoveryEmail, 'not_attempted', 'şifre yenilenmeden bağlantı gönderilmez');
+      assert.ok(!f.calls.includes('link'));
       assert.equal(o.mfa, 'ok');
       assert.equal(o.mfaFactorsDeleted, 2);
       assert.equal(o.sessions, 'not_revoked');
       assert.match(o.error, /oturumları KAPATILAMADI/);
-      assert.match(o.recovery, /Geçici şifre oluştur/);
+      assert.match(o.recovery, /Şifre belirleme bağlantısı gönder/);
       assert.equal(memberResetAuditAction(o), 'user.mfa_reset_incomplete');
       const meta = memberResetAuditMetadata(o, roles);
       assert.equal(meta.sessions, 'not_revoked');
@@ -286,13 +299,32 @@ describe('işlem adımları', () => {
     let f = fake({ fail: { flag: true } });
     let o = await performMemberReset(f.deps, { kind: 'password', userId: 'u' });
     assert.deepEqual(f.calls, ['flag'], 'şifre çağrısı yapılmadı');
-    assert.deepEqual([o.ok, o.forceChange, o.password, o.sessions, o.temporaryPassword], [false, 'failed', 'not_attempted', 'not_revoked', null]);
+    assert.deepEqual([o.ok, o.forceChange, o.password, o.sessions, o.recoveryEmail], [false, 'failed', 'not_attempted', 'not_revoked', 'not_attempted']);
     assert.equal(memberResetAuditAction(o), 'user.password_reset_failed');
     f = fake({ fail: { password: true } });
     o = await performMemberReset(f.deps, { kind: 'password', userId: 'u' });
-    assert.deepEqual([o.ok, o.forceChange, o.password, o.sessions, o.temporaryPassword], [false, 'ok', 'failed', 'not_revoked', null]);
+    assert.deepEqual([o.ok, o.forceChange, o.password, o.sessions, o.recoveryEmail], [false, 'ok', 'failed', 'not_revoked', 'not_attempted']);
+    assert.deepEqual(f.calls, ['flag', 'password'], 'bağlantı gönderilmedi');
     assert.equal(o.recovery, null);
     noSecret(o);
+  });
+
+  test('MR-U16 bağlantı e-postası gönderilemedi: şifre yenilendi ve oturumlar kapandı ama başarı YOK; ayrı denetim olayı; sırlar sızmaz', async () => {
+    for (const kind of ['password', 'mfa']) {
+      for (const link of [true, 'throw']) {
+        const f = fake({ fail: { link } });
+        const o = await performMemberReset(f.deps, { kind, userId: 'u' });
+        assert.equal(o.ok, false);
+        assert.deepEqual([o.password, o.sessions, o.recoveryEmail], ['ok', 'revoked', 'failed']);
+        assert.equal(f.calls.at(-1), 'link');
+        assert.match(o.error, /bağlantısı e-postayla gönderilemedi/);
+        assert.match(o.recovery, /Şifremi unuttum/);
+        assert.equal(memberResetAuditAction(o), 'user.reset_link_failed');
+        const meta = memberResetAuditMetadata(o, roles);
+        assert.equal(meta.recovery_email, 'failed');
+        noSecret([o, meta]);
+      }
+    }
   });
 });
 
@@ -307,6 +339,11 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
       ".from('audit_logs')",
       'historyMarksPrivileged(history.data, history.count)',
       'memberResetDenial(roles)',
+      'profile.is_super_admin',
+      'isEmailConfigured()',
+      'targetEmailFor(service, userId)',
+      'filterDemoRecipients(',
+      "action: 'user.reset_attempt'",
       'performMemberReset(',
       'service.auth.admin',
     ];
@@ -336,8 +373,8 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.doesNotMatch(beforeDenial, /\.(update|insert|delete|upsert)\(|auth\.admin/);
   });
   test('MR-U12 iki eylem de ortak yoldan geçer; eski tek satırlık koruma bu eylemlerde tek başına kalmadı', () => {
-    assert.ok(src.includes("return runAction(() => resetMember('password', userId));"));
-    assert.ok(src.includes("return runAction(() => resetMember('mfa', userId));"));
+    assert.ok(src.includes("return runAction(() => resetMember('password', userId), RESET_LINK_SENT.password);"));
+    assert.ok(src.includes("return runAction(() => resetMember('mfa', userId), RESET_LINK_SENT.mfa);"));
     for (const name of ['resetMemberPassword', 'resetMemberMfa']) {
       const fn = src.slice(src.indexOf(`export async function ${name}(`)).split('\n}\n')[0];
       assert.equal(fn.split('\n').length, 2, `${name} yalnız ortak yolu çağırır`);
@@ -359,6 +396,35 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.doesNotMatch(body, /metadata:[^\n]*(password|temporaryPassword)\b(?!_)/i);
     assert.doesNotMatch(src, /console\.(log|warn|error)\([^)]*(password|temporaryPassword)/i);
   });
+  test('MR-U17 G-SEC-11 eylem: sonuçta şifre yok; e-posta yapılandırılmamışsa hiçbir değişiklik olmadan açık hata; bağlantı şifreden sonra', () => {
+    // Dönüş tipi ve değeri: yalnız adres (yönetici zaten listede görür); şifre yok
+    assert.match(src, /async function resetMember\(kind: ResetKind, userId: string\): Promise<\{ email: string \}>/);
+    assert.match(src, /export async function resetMemberPassword\(userId: string\): Promise<ActionResult<\{ email: string \}>>/);
+    assert.match(src, /export async function resetMemberMfa\(userId: string\): Promise<ActionResult<\{ email: string \}>>/);
+    assert.match(body, /return \{ email: targetEmail \};\n\}/);
+    assert.doesNotMatch(body, /temporaryPassword/);
+    // E-posta yoksa: geri alınamaz adımdan ve girişim kaydından ÖNCE açık hata (geçici şifreye dönülmez)
+    assert.match(body, /if \(!isEmailConfigured\(\)\) \{\n\s+throw new ActionError\('E-posta gönderimi yapılandırılmamış: [^']*Hiçbir değişiklik yapılmadı\.', 'email_not_configured'\);/);
+    // Bağlantı: generateLink (recovery) + mevcut şifre sıfırlama e-postası; bağlantı ve jeton günlüğe girmez
+    const link = body.slice(body.indexOf('sendRecoveryLink:'), body.indexOf('{ kind, userId }'));
+    assert.match(link, /service\.auth\.admin\.generateLink\(\{ type: 'recovery', email: targetEmail \}\)/);
+    assert.match(link, /sendPasswordResetEmail\(targetEmail, \{/);
+    assert.match(link, /\/admin\/auth\/callback\?token_hash=/);
+    assert.doesNotMatch(link, /console\.\w+\([^)]*(link|token|targetEmail)/i);
+    // Atanan şifre gösterilmeyen rastgele değer (yalnız eski şifreyi ve oturumları geçersiz kılar)
+    assert.match(body, /generatePassword: unknownPassword,/);
+    assert.match(src, /function unknownPassword\(\): string \{\n\s+return `\$\{randomBytes\(32\)\.toString\('base64url'\)\}-aA1`;/);
+  });
+
+  test('MR-U18 ekran: üye menüsü şifre göstermez; sıfırlama bağlantı gönderir', () => {
+    const ui = read('src/components/admin/users/member-controls.tsx');
+    const menu = ui.slice(ui.indexOf('export function MemberMenu('), ui.indexOf('export function InviteActions('));
+    assert.doesNotMatch(menu, /temporaryPassword|TemporaryPassword|setPassword|Geçici şifre|geçici şifre|select-all/);
+    assert.match(menu, /Şifre belirleme bağlantısı gönder/);
+    assert.match(menu, /onConfirm=\{\(\) => run\(\(\) => resetMemberPassword\(userId\)\)\}/);
+    assert.match(menu, /onConfirm=\{\(\) => run\(\(\) => resetMemberMfa\(userId\)\)\}/);
+  });
+
   test('MR-U15 migration yok: bu düzeltme veritabanı dosyası eklemez', () => {
     const sql = [...readdirSync(new URL('../../supabase/pending/', import.meta.url)), ...readdirSync(new URL('../../supabase/migrations/', import.meta.url))];
     assert.equal(sql.filter((f) => /member.?reset|session.?revoke/i.test(f)).length, 0);

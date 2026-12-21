@@ -27,7 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
-  const ctx = await requirePageContext();
+  // Düzen her panel sayfasını (Hesabım dahil) sarar: şifre değişikliği kapısı sayfaların kendisindedir (requirePageContext)
+  const ctx = await requirePageContext(undefined, { allowPasswordChangePending: true });
   // Marka (tema/logo) oturum bağlamıyla aynı çağrıda gelir (ek sorgu yok); rozet sayımı paralel
   const [tenant, newLeads, brand, subscription, setup, entitlement] = await Promise.all([
     getTenantFromRequest().catch(() => null),
@@ -57,7 +58,8 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
     // P1-C: sunucuda uygulanan abonelik aşaması (fonksiyon yoksa ya da bayrak kapalıysa bildirim yok)
     ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id }).then((r) => (r.error ? null : (r.data?.[0] ?? null))),
   ]);
-  if (shouldRedirectToSetup(setup, ctx.can('settings.manage'))) redirect('/admin/kurulum');
+  // Şifre değişikliği bekleyen kullanıcı önce şifresini belirler (kurulum sayfası da şifre kapısından geçer; döngü olmasın)
+  if (!ctx.profile.passwordChangeRequired && shouldRedirectToSetup(setup, ctx.can('settings.manage'))) redirect('/admin/kurulum');
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
   const canExport = ctx.can('data.export') && ctx.can('settings.manage');
   const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });

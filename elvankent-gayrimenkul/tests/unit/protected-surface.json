@@ -1109,6 +1109,7 @@
   "sendMonitoringTest"
  ],
  "src/modules/notifications/auth-emails.ts": [
+  "PasswordResetReason",
   "buildPasswordResetEmail",
   "sendPasswordResetEmail"
  ],
@@ -1527,6 +1528,8 @@
   "MfaState",
   "OrgBrand",
   "OrgContext",
+  "PASSWORD_CHANGE_PATH",
+  "PASSWORD_CHANGE_REQUIRED_MESSAGE",
   "PlanInfo",
   "SESSION_SCOPE_COOKIE",
   "SessionScope",
