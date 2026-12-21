@@ -39,3 +39,21 @@ test('Girişliyken giriş sayfası next hedefine döner, dış adrese dönmez', 
   await page.goto('/admin/giris?next=/admin');
   await expect(page).toHaveURL(/\/admin(\?|$)/);
 });
+
+test('G-SEC-09b: Supabase oturum çerezi HttpOnly gelir, sayfa betiği okuyamaz', async ({ page, context }) => {
+  await login(page);
+  const session = (await context.cookies()).filter((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+  expect(session.length, 'oturum çerezi yazılmalı').toBeGreaterThan(0);
+  for (const c of session) {
+    expect(c.httpOnly, c.name).toBe(true);
+    expect(c.sameSite, c.name).toBe('Lax');
+    expect(c.path, c.name).toBe('/');
+  }
+  expect(await page.evaluate(() => document.cookie)).not.toMatch(/auth-token/);
+  // Proxy'nin geçtiği başka bir panel sayfasında oturum sürer ve çerez yine HttpOnly kalır
+  await page.goto('/admin/ilanlar');
+  await expect(page).toHaveURL(/\/admin\/ilanlar/);
+  const after = (await context.cookies()).filter((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+  expect(after.length).toBeGreaterThan(0);
+  expect(after.every((c) => c.httpOnly)).toBe(true);
+});
