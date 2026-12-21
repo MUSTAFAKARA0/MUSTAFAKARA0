@@ -38,8 +38,11 @@ test.beforeAll(async () => {
   await service!.from('organization_domains').insert({ organization_id: S.org, hostname: HOST, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
   const type = await service!.from('property_types').select('id').eq('slug', 'daire').single();
   const district = await service!.from('districts').select('id, city_id').limit(1).single();
-  const prop = await service!.from('properties').insert({ organization_id: S.org, title: `Paylaşım ilanı ${RUN}`, listing_type: 'sale', property_type_id: type.data!.id, category: 'konut', city_id: district.data!.city_id, district_id: district.data!.id, slug: '', reference_no: '', status: 'draft', price: 1500000, currency: 'TRY' }).select('id').single();
+  const prop = await service!.from('properties').insert({ organization_id: S.org, title: `Paylaşım ilanı ${RUN}`, listing_type: 'sale', property_type_id: type.data!.id, category: 'konut', city_id: district.data!.city_id, district_id: district.data!.id, slug: '', reference_no: '', status: 'draft', price: 1500000, currency: 'TRY', description: 'Paylaşım bağlantısı testi için sentetik ilan açıklaması.' }).select('id').single();
   if (prop.error) throw prop.error;
+  // Yayın kontrol listesi (publish_checklist) açıklama ve en az bir hazır fotoğraf ister.
+  const media = await service!.from('media_assets').insert({ organization_id: S.org, property_id: prop.data.id, kind: 'property_photo', status: 'ready', public_base: '/demo/living-room', variant_widths: [320, 640, 960, 1440, 1920], width: 1920, height: 1280, sort_order: 0, is_cover: true });
+  if (media.error) throw media.error;
   const pub = await service!.from('properties').update({ status: 'published' }).eq('id', prop.data.id).select('slug').single();
   if (pub.error) throw pub.error;
   S.slug = pub.data.slug;
