@@ -256,9 +256,10 @@ jobs:
             env_line DOMAIN_TARGET_A 203.0.113.10
           } > .env.local
           node scripts/check-env-file.mjs .env.local
+      # G-SEC-03: ortam eksikse güvenlik testleri sessizce atlanır; kapı atlanan / todo / sıfır test özetini kırmızı yapar
       - name: Birim + güvenlik testleri (RLS, MFA, kiracı izolasyonu)
         if: ${{ matrix.part == 1 }}
-        run: npm test
+        run: npm test > "$RUNNER_TEMP/npm-test.log" 2>&1 || s=$?; cat "$RUNNER_TEMP/npm-test.log"; [ "${s:-0}" -eq 0 ] || exit "$s"; node scripts/assert-no-skipped-tests.mjs "$RUNNER_TEMP/npm-test.log"
       - name: KI-24 sentetik geri yükleme provası (demo verisi; yerel yedek → yerel geçici veritabanı; canlı benzeri şema; K6 Storage)
         if: ${{ matrix.part == 2 }}
         run: |
