@@ -32,6 +32,9 @@ export function StepBasics() {
   const { values, set, errors, taxonomy, readOnly } = useEditor();
   const types = taxonomy.propertyTypes.map((t) => ({ value: t.id, label: t.name, group: CATEGORY_LABELS[t.category as keyof typeof CATEGORY_LABELS] }));
   const isRent = values.listing_type === 'rent';
+  // KT-15: arsada aidat yok; daha önce girilmiş bir değer varsa temizlenebilsin diye alan yine görünür
+  const isLand = taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.category === 'arsa';
+  const showDues = !isLand || values.dues != null;
   return (
     <div className="space-y-8">
       <StepSection title="İlan" description="Başlık ilanın sitedeki, arama motorlarındaki ve paylaşımlardaki adıdır.">
@@ -91,7 +94,7 @@ export function StepBasics() {
           />
         </div>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />
+          {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
           {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}
         </div>
         <div className="mt-5">
