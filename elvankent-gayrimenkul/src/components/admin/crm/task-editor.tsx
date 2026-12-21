@@ -11,7 +11,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveTask } from '@/app/actions/admin-tasks';
 import type { TaskTarget } from '@/modules/crm/notifications';
 import { newRequestId } from '@/modules/crm/criteria-schema';
-import { DEBOUNCE_MS, MIN_TERM, TargetCache, interimResults, normalizeTerm, type TargetAnswer } from '@/lib/target-search';
+import { CACHE_TTL_MS, DEBOUNCE_MS, MIN_TERM, dropAnswer, interimResults, normalizeTerm, putAnswer, type Answers, type TargetAnswer } from '@/lib/target-search';
 import { assigneeField, assigneeToSend, type TaskActor, type TaskSubject } from '@/modules/crm/task-actions';
 import {
   REMINDER_OPTIONS,
@@ -404,21 +404,24 @@ function TargetPicker({
 }) {
   const uid = useId();
   const [q, setQ] = useState('');
-  const [answer, setAnswer] = useState<TargetAnswer | null>(null);
+  const [last, setLast] = useState<TargetAnswer | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
   const [failedTerm, setFailedTerm] = useState<string | null>(null);
-  const [cache] = useState(() => new TargetCache());
+  const expiry = useRef<number[]>([]);
   const term = normalizeTerm(q);
   const key = `${kind}:${term}`;
 
-  // KT-13: kesin sonuç (önbellek/son yanıt) → yoksa önceki yanıttan süzülmüş geçici sonuç; liste yenilenirken boşalmaz
-  const exact = term.length >= MIN_TERM ? cache.get(key) : null;
+  // KT-13: render hiçbir şeyi değiştirmez; yalnız state'ten okur. Kesin sonuç yoksa önceki yanıttan süzülmüş geçici sonuç gösterilir
+  const exact = term.length >= MIN_TERM ? (answers[key] ?? null) : null;
   const failed = failedTerm === term;
   const loading = term.length >= MIN_TERM && !exact && !failed;
-  const results: TaskTarget[] = term.length < MIN_TERM ? [] : (exact ?? (failed ? [] : interimResults(answer, term)));
+  const results: TaskTarget[] = term.length < MIN_TERM ? [] : (exact ?? (failed ? [] : interimResults(last, term)));
+  const hasExact = exact !== null;
 
-  // Yazma durunca (DEBOUNCE_MS) tek istek; yeni tuş ya da kapanış önceki isteği iptal eder
+  // Yazma durunca (DEBOUNCE_MS) tek istek; yeni tuş ya da kapanış önceki isteği iptal eder.
+  // Yanıt CACHE_TTL_MS sonra state'ten düşer: `hasExact` false olunca bu efekt yeniden çalışır ve terim yeniden getirilir.
   useEffect(() => {
-    if (term.length < MIN_TERM || cache.get(key)) return;
+    if (term.length < MIN_TERM || hasExact) return;
     const ctl = new AbortController();
     const h = window.setTimeout(async () => {
       try {
@@ -430,8 +433,9 @@ function TargetPicker({
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { items?: TaskTarget[] };
         const items = body.items ?? [];
-        cache.set(key, items);
-        setAnswer({ term, items });
+        setAnswers((p) => putAnswer(p, key, items));
+        setLast({ term, items });
+        expiry.current.push(window.setTimeout(() => setAnswers((p) => dropAnswer(p, key)), CACHE_TTL_MS));
       } catch {
         if (!ctl.signal.aborted) setFailedTerm(term);
       }
@@ -440,7 +444,12 @@ function TargetPicker({
       window.clearTimeout(h);
       ctl.abort();
     };
-  }, [term, key, kind, cache]);
+  }, [term, key, kind, hasExact]);
+
+  useEffect(() => {
+    const timers = expiry.current;
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, []);
 
   if (value) {
     return (
@@ -501,8 +510,11 @@ function TargetPicker({
             <li key={r.id} className={loading ? 'opacity-60' : undefined}>
               <button
                 type="button"
+                aria-disabled={loading || undefined}
                 className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[13.5px] hover:bg-surface-muted focus-visible:bg-surface-muted"
                 onClick={() => {
+                  // Geçici (yenileniyor) listeden seçilmez: kesin sonuç gelene kadar yanlış kayıt seçilemez
+                  if (loading) return;
                   onChange(r);
                   setQ('');
                 }}

@@ -23,9 +23,9 @@ const fold = (x: string): string => x.toLocaleLowerCase('tr');
 export const MIN_TERM = 2;
 /** Son tuştan isteğe kadar bekleme (ms). Eski değer 250. */
 export const DEBOUNCE_MS = 150;
-/** Önbellek kaydı geçerlilik süresi (ms): açık bir pencerede kayıtlar değişebilir */
+/** Yanıtın geçerlilik süresi (ms): süre dolunca kayıt state'ten düşer ve terim yeniden getirilir (açık pencerede kayıtlar değişebilir) */
 export const CACHE_TTL_MS = 60_000;
-const CACHE_MAX = 40;
+export const CACHE_MAX = 40;
 
 export interface TargetAnswer {
   term: string;
@@ -42,29 +42,21 @@ export function interimResults(prev: TargetAnswer | null, term: string): TaskTar
   return prev.items.filter((i) => fold(i.label).includes(t));
 }
 
-export class TargetCache {
-  private map = new Map<string, { at: number; items: TaskTarget[] }>();
-  private now: () => number;
-  private ttl: number;
-  constructor(now: () => number = Date.now, ttl = CACHE_TTL_MS) {
-    this.now = now;
-    this.ttl = ttl;
-  }
-  get(term: string): TaskTarget[] | null {
-    const e = this.map.get(term);
-    if (!e) return null;
-    if (this.now() - e.at > this.ttl) {
-      this.map.delete(term);
-      return null;
-    }
-    return e.items;
-  }
-  set(term: string, items: TaskTarget[]): void {
-    this.map.delete(term);
-    this.map.set(term, { at: this.now(), items });
-    if (this.map.size > CACHE_MAX) this.map.delete(this.map.keys().next().value as string);
-  }
-  get size(): number {
-    return this.map.size;
-  }
+/** Tamamlanmış yanıtlar: terim anahtarı → kayıtlar (en eski kayıt sınır aşılınca atılır). Saf: yeni nesne döner, React state'ine uygundur. */
+export type Answers = Readonly<Record<string, TaskTarget[]>>;
+
+export function putAnswer(answers: Answers, key: string, items: TaskTarget[]): Answers {
+  const next: Record<string, TaskTarget[]> = { ...answers };
+  delete next[key]; // yeniden eklenen kayıt en yeni sayılır (ekleme sırası)
+  next[key] = items;
+  const keys = Object.keys(next);
+  for (const k of keys.slice(0, Math.max(0, keys.length - CACHE_MAX))) delete next[k];
+  return next;
+}
+
+export function dropAnswer(answers: Answers, key: string): Answers {
+  if (!(key in answers)) return answers;
+  const next: Record<string, TaskTarget[]> = { ...answers };
+  delete next[key];
+  return next;
 }
