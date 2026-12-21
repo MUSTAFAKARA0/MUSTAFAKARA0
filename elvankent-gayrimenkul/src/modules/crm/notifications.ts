@@ -3,6 +3,7 @@ import { formatTime } from '@/lib/format';
 import { one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import { canWriteTasks } from './tasks';
+import { isTaskNotificationLive, TIMED_TASK_KINDS, type LiveTaskRow } from './task-notification-live';
 
 /**
  * P2-C1 · Uygulama içi bildirimler (dışarıya e-posta / SMS / WhatsApp GÖNDERİLMEZ) ve görev düzenleyicisinin hedef araması.
@@ -31,23 +32,39 @@ const KIND_TITLES: Record<string, string> = {
   collection_appointment: 'Sunumdan randevu isteği',
 };
 
+const LIST_LIMIT = 20;
+// Bayat zamanlı görev bildirimleri süzüldükten sonra da 20 satır kalabilsin diye biraz fazlası okunur
+const LIST_FETCH = 60;
+// Rozet: taranan okunmamış zamanlı görev bildirimi üst sınırı; görev durumu yalnız bu bildirimlerin görevleri için okunur
+const TIMED_SCAN_LIMIT = 1000;
+// .in('id', …) adres uzunluğu sınırlı kalsın diye görev kimlikleri parçalar hâlinde sorulur
+const TASK_ID_CHUNK = 200;
+const TASK_LIVE_SELECT = 'id, title, status, assigned_to, due_at, all_day';
+
 /** Zil: hatırlatma / bugün / gecikme bildirimlerini üretir (tekil) ve son 20 bildirimi döndürür. Metin okunurken çağıranın
- *  yetkisiyle oluşturulur: erişimi kalkan kaydın adı görünmez. */
+ *  yetkisiyle oluşturulur: erişimi kalkan kaydın adı görünmez.
+ *  KT-12: gecikme / bugün bildirimi yalnız görev hâlâ açık, hâlâ çağırana atanmış ve hâlâ gecikmiş / bugün son günü ise
+ *  gösterilir (Bugün ekranıyla aynı kural; task-notification-live.ts). Bayat satır silinmez, okundu bilgisi değişmez. */
 export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean; unread: number; items: NotificationItem[] }> {
   const sync = await ctx.supabase.rpc('crm_sync_my_notifications');
   if (sync.error) return { ok: false, unread: 0, items: [] };
   const { data, error } = await ctx.supabase
     .from('notifications')
-    .select('id, kind, entity_id, read_at, created_at')
+    .select('id, kind, entity_id, dedupe_key, read_at, created_at')
     .eq('organization_id', ctx.org.id)
     .order('created_at', { ascending: false })
-    .limit(20);
+    .limit(LIST_FETCH);
   if (error) return { ok: false, unread: 0, items: [] };
-  const rows = data ?? [];
+  const fetched = data ?? [];
+  const taskIds = [...new Set(fetched.filter((r) => r.kind.startsWith('task_')).map((r) => r.entity_id))];
+  const tasks = taskIds.length ? await ctx.supabase.from('tasks').select(TASK_LIVE_SELECT).in('id', taskIds) : null;
+  // Görev çağıranın oturumuyla (RLS) okunur: göremediği görevin durumu bilinmez → zamanlı bildirimi gizlenir (sızıntı yok)
+  const liveTask = new Map<string, LiveTaskRow>(((tasks && !tasks.error ? tasks.data : null) ?? []).map((t) => [t.id, t]));
+  const now = new Date();
+  const rows = fetched.filter((r) => isTaskNotificationLive(r, liveTask.get(r.entity_id), ctx.user.id, now)).slice(0, LIST_LIMIT);
   const ids = (kind: string) => [...new Set(rows.filter((r) => r.kind.startsWith(kind)).map((r) => r.entity_id))];
   // Eşleşme: yalnız ilan referans numarası (müşteri adı bildirimde gösterilmez); olay RLS ile görünmüyorsa metin yok
-  const [tasks, leads, appts, matches, shows] = await Promise.all([
-    ids('task_').length ? ctx.supabase.from('tasks').select('id, title').in('id', ids('task_')) : null,
+  const [leads, appts, matches, shows] = await Promise.all([
     ids('lead_').length ? ctx.supabase.from('leads').select('id, customer:customers(full_name)').in('id', ids('lead_')) : null,
     ids('appointment_').length
       ? ctx.supabase.from('appointments').select('id, scheduled_at, customer:customers(full_name)').in('id', ids('appointment_'))
@@ -95,10 +112,38 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
   return { ok: true, unread: await unreadCount(ctx), items };
 }
 
-/** Etkin ofisteki okunmamış bildirim sayısı (listeyle aynı kapsam). */
+/** Etkin ofisteki okunmamış bildirim sayısı (listeyle aynı kapsam ve aynı KT-12 kuralı: bayat gecikme / bugün bildirimi sayılmaz).
+ *  Dakikalık yoklama: okunmamış zamanlı bildirim yoksa görev sorgusu hiç atılmaz; varsa yalnız o bildirimlerin görevleri okunur. */
 export async function unreadCount(ctx: OrgContext): Promise<number> {
-  const { count } = await ctx.supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).is('read_at', null);
-  return count ?? 0;
+  const [others, timed] = await Promise.all([
+    ctx.supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('organization_id', ctx.org.id)
+      .is('read_at', null)
+      .not('kind', 'in', `(${TIMED_TASK_KINDS.join(',')})`),
+    ctx.supabase
+      .from('notifications')
+      .select('kind, entity_id, dedupe_key')
+      .eq('organization_id', ctx.org.id)
+      .is('read_at', null)
+      .in('kind', [...TIMED_TASK_KINDS])
+      .order('created_at', { ascending: false })
+      .limit(TIMED_SCAN_LIMIT),
+  ]);
+  const base = others.count ?? 0;
+  const rows = (timed.error ? null : timed.data) ?? [];
+  if (rows.length === 0) return base;
+  const ids = [...new Set(rows.map((r) => r.entity_id))];
+  const chunks: string[][] = [];
+  for (let k = 0; k < ids.length; k += TASK_ID_CHUNK) chunks.push(ids.slice(k, k + TASK_ID_CHUNK));
+  // Görev çağıranın oturumuyla (RLS) okunur; sorgu hatasında o parçanın bildirimleri sayılmaz (fail-closed)
+  const parts = await Promise.all(
+    chunks.map((chunk) => ctx.supabase.from('tasks').select('id, status, assigned_to, due_at, all_day').eq('organization_id', ctx.org.id).in('id', chunk)),
+  );
+  const liveTask = new Map<string, LiveTaskRow>(parts.flatMap((p) => (p.error ? [] : (p.data ?? []))).map((t) => [t.id, t]));
+  const now = new Date();
+  return base + rows.filter((r) => isTaskNotificationLive(r, liveTask.get(r.entity_id), ctx.user.id, now)).length;
 }
 
 // Görev düzenleyicisi: müşteri ve ilan arama (yalnız çağıranın görebildiği kayıtlar)

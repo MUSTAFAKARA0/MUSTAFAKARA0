@@ -20,6 +20,7 @@ import {
 } from '@/components/crm/criteria-fields';
 import { saveCriteria } from '@/app/actions/admin-criteria';
 import { getDistrictNeighborhoods } from '@/app/actions/locations';
+import '@/lib/zod-tr';
 import { CRITERIA_FIELD_LABELS, criteriaSchema, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
 /**

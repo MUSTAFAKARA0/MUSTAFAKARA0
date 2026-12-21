@@ -836,6 +836,16 @@
   "taskCustomerState",
   "taskVisibleFor"
  ],
+ "src/modules/crm/task-notification-live.ts": [
+  "LiveTaskRow",
+  "TIMED_TASK_KINDS",
+  "TimedNotificationRow",
+  "TimedTaskKind",
+  "dueEpochStamp",
+  "isTaskNotificationLive",
+  "isTimedTaskKind",
+  "notificationStamp"
+ ],
  "src/modules/crm/tasks-schema.ts": [
   "DueState",
   "REMINDER_OPTIONS",

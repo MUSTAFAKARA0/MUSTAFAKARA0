@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { slugify } from '@/lib/slug';
 import { cn } from '@/lib/utils';
+import '@/lib/zod-tr';
 import { encodePreviewPayload, siteInfoSchema, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
 import { FamilyFilters } from '@/components/site-editor/family-filters';
 import { DEFAULT_STATE, filterFamilies, resultText, segmentCounts, sortFamilies, type CatalogState } from '@/components/site-editor/family-catalog-logic';

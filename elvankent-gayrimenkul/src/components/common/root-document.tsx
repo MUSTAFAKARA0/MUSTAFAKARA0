@@ -2,6 +2,7 @@ import { Toaster } from 'sonner';
 import { AppToaster } from '@/components/ui/toaster';
 import { DemoNotice } from '@/components/common/demo-notice';
 import { VercelInsights } from '@/components/common/vercel-insights';
+import { FormValidationTr } from '@/components/common/form-validation-tr';
 
 /**
  * Kök layout'ların ortak <html>/<body> kabuğu. Her yüzeyin (kiracı sitesi, ofis paneli,
@@ -36,6 +37,8 @@ export function RootDocument({
         {headScript && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
         {demoNotice && <DemoNotice />}
         {children}
+        {/* KT-09: yerel doğrulama mesajları Türkçe ve alan altında */}
+        <FormValidationTr />
         {/* Vercel Speed Insights / Analytics yalnızca Vercel ortamında (VERCEL=1) */}
         {process.env.VERCEL === '1' && <VercelInsights />}
         {appToaster ? <AppToaster /> : <Toaster position="top-center" richColors closeButton toastOptions={{ classNames: { toast: 'font-sans rounded-xl' } }} />}
