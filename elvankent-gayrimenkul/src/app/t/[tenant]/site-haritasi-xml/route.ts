@@ -18,12 +18,14 @@ function escapeXml(value: string): string {
 }
 
 /**
- * Kiracıya özel site haritası (/sitemap.xml → proxy → /t/{kiracı}/sitemap.xml).
+ * Kiracıya özel site haritası (/sitemap.xml → proxy → /t/{kiracı}/site-haritasi-xml).
+ * İç rota adı bilerek "sitemap" DEĞİL (KT-12): Next "sitemap" adını her klasörde meta veri rotası sayar;
+ * Vercel'de dinamik [tenant] altında bu rota [slug]'a düşüp 500 veriyordu. İç adres dışarıdan 404'tür (proxy).
  * Yalnızca dizine eklenmesi istenen, içeriği olan sayfalar listelenir: demo,
  * satılmış/kiralanmış ilanlar, favoriler, karşılaştırma, özel seçkiler ve
  * filtre kombinasyonları dahil edilmez.
  */
-export async function GET(_request: Request, { params }: RouteContext<'/t/[tenant]/sitemap.xml'>) {
+export async function GET(_request: Request, { params }: RouteContext<'/t/[tenant]/site-haritasi-xml'>) {
   const tenant = await getTenant(decodeURIComponent((await params).tenant));
   if (!tenant) return new Response('Not found', { status: 404 });
   // KARAY › Sayfalar'dan gizlenen veya özelliği kapatılan sayfalar listelenmez;

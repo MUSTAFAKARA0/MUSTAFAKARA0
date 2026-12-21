@@ -10,7 +10,8 @@ import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/m
 import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, listingOgImage } from '@/modules/seo/og';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
+import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 
 export const revalidate = 300;
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key);
   const p = await getPublicPropertyBySlug(tenant.id, slug);
-  if (!p) return { title: 'İlan bulunamadı', robots: { index: false } };
+  if (!p) return { title: 'İlan bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
   const og = listingOgImage(p);
   const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType)}`;
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
     description,
     alternates: { canonical: `/ilan/${p.slug}` },
     // Demo ve satılmış/kiralanmış ilanlar dizine eklenmez (bağlantıları çalışmaya devam eder)
-    robots: p.isDemo || p.status !== 'published' ? { index: false, follow: true } : undefined,
+    ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' ? { index: false, follow: true } : null),
     openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description, url: `/ilan/${p.slug}`, images: [og] },
     twitter: { card: 'summary_large_image', title: p.title, description, images: [og] },
   };

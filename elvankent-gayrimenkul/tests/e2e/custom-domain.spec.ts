@@ -157,15 +157,15 @@ async function status(host: string, path = '/'): Promise<number> {
   });
 }
 
-function rawGet(host: string, path: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string }> {
+function rawGet(host: string, path: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string; headers: Record<string, string | string[] | undefined> }> {
   return new Promise((resolve) => {
     const req = httpRequest({ host: '127.0.0.1', port: Number(PORT), path, headers: { Host: `${host}:${PORT}`, ...headers } }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (c) => (body += c));
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body, headers: res.headers }));
     });
-    req.on('error', () => resolve({ status: 0, body: '' }));
+    req.on('error', () => resolve({ status: 0, body: '', headers: {} }));
     req.end();
   });
 }
@@ -225,6 +225,57 @@ test('E1 + E9 + E2 + E3 + E4: ofis A alan adını ekler → bekliyor (site açı
   await expect(pub.getByText(NAME.a).first()).toBeVisible();
   await expect(pub.getByText(NAME.b)).toHaveCount(0);
   await pub.close();
+});
+
+test('KT-12: site haritası iç rotası dışarıdan 404; /sitemap.xml yalnız A ofisinin yayındaki ilanlarını içerir', async () => {
+  // Sentetik ilanlar yalnız bu testin ofislerinde (yerel veritabanı); varsayılan ofisin yayındaki bir ilanı şablon
+  const org = await service!.from('organizations').select('id').eq('is_default', true).single();
+  expect(org.error).toBeNull();
+  const src = await service!.from('properties').select('*').eq('organization_id', org.data!.id).eq('status', 'published').is('deleted_at', null).limit(1).single();
+  expect(src.error, 'şablon için yayındaki ilan yok').toBeNull();
+  const base: Record<string, unknown> = { ...src.data };
+  for (const c of ['id', 'rooms_label', 'floor_position']) delete base[c];
+  const now = new Date().toISOString();
+  const rows = [
+    { key: 'aYayinda', org: S.a, status: 'published', deleted_at: null, is_demo: false },
+    { key: 'aTaslak', org: S.a, status: 'draft', deleted_at: null, is_demo: false },
+    { key: 'aCop', org: S.a, status: 'published', deleted_at: now, is_demo: false },
+    { key: 'aDemo', org: S.a, status: 'published', deleted_at: null, is_demo: true },
+    { key: 'bYayinda', org: S.b, status: 'published', deleted_at: null, is_demo: false },
+  ] as const;
+  const slug: Record<string, string> = {};
+  const ids: string[] = [];
+  try {
+    for (const [i, r] of rows.entries()) {
+      slug[r.key] = `kt12-${r.key.toLowerCase()}-${RUN}`;
+      const ins = await service!
+        .from('properties')
+        .insert({ ...base, organization_id: r.org, slug: slug[r.key], title: `KT-12 ${r.key} ${RUN} & <özel> "karakter"`, reference_no: `KT12${RUN.toUpperCase()}${i}`, status: r.status, deleted_at: r.deleted_at, is_demo: r.is_demo, published_at: now, seo_title: null, seo_description: null } as never)
+        .select('id')
+        .single();
+      expect(ins.error, `${r.key} eklenemedi`).toBeNull();
+      ids.push(ins.data!.id);
+    }
+
+    // İç adres dışarıdan açılmaz (kopya site haritası yok)
+    for (const path of ['/site-haritasi-xml', '/site-haritasi-xml/x']) expect((await rawGet(DOM_A, path)).status, path).toBe(404);
+
+    const res = await rawGet(DOM_A, '/sitemap.xml');
+    expect(res.status).toBe(200);
+    expect(String(res.headers['content-type'])).toMatch(/^application\/xml/);
+    expect(res.body.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+    expect(res.body).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    const locs = [...res.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(new Set(locs).size).toBe(locs.length); // yinelenen adres yok
+    for (const loc of locs) expect(loc === `https://${DOM_A}` || loc.startsWith(`https://${DOM_A}/`), loc).toBe(true);
+    expect(locs).toContain(`https://${DOM_A}/ilan/${slug.aYayinda}`);
+    // Taslak, çöpteki, demo ve başka ofisin ilanı yok
+    for (const k of ['aTaslak', 'aCop', 'aDemo', 'bYayinda']) expect(res.body, k).not.toContain(slug[k]);
+    // Ham < > & XML'e kaçışsız girmez (başlıklar site haritasında yok; adresler kaçışlı)
+    expect(res.body).not.toMatch(/<özel>/);
+  } finally {
+    if (ids.length) await service!.from('properties').delete().in('id', ids);
+  }
 });
 
 test('E5 + E6 + E7: kanonik adres, sitemap, robots, OG, manifest ve simge özel alan adından / doğru kiracıdan', async ({ page }) => {

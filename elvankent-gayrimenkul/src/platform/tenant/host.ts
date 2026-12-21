@@ -132,6 +132,13 @@ export type RequestRoute =
   | { kind: 'tenant-site' };
 
 /** Yol öneki: /platform hem /platform hem /platform/... eşleşir; /platformlar eşleşmez */
+/** Kiracı site haritasının iç rota adı (src/app/t/[tenant]/site-haritasi-xml); dış adres /sitemap.xml */
+export const SITEMAP_INTERNAL_PATH = '/site-haritasi-xml';
+/** Ziyaretçinin gördüğü yolu kiracı iç rotasına çevirir: yalnız /sitemap.xml değişir */
+export function sitemapInternalPath(pathname: string): string {
+  return pathname === '/sitemap.xml' ? SITEMAP_INTERNAL_PATH : pathname;
+}
+
 export function isUnderPath(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }

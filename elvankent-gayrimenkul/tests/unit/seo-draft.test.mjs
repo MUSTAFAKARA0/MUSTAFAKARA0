@@ -185,7 +185,7 @@ describe('SEO-05/06: metadata üretici (önizleme = taslak, yayın = canlı)', (
     assert.equal(m.alternates, undefined);
     assert.equal(m.openGraph.url, undefined);
     // Kod tabanında sabit kiracı alan adı yok
-    for (const f of ['src/modules/seo/site-metadata.ts', 'src/modules/seo/og.ts', 'src/app/t/[tenant]/layout.tsx', 'src/app/t/[tenant]/sitemap.xml/route.ts', 'src/app/t/[tenant]/robots.txt/route.ts']) {
+    for (const f of ['src/modules/seo/site-metadata.ts', 'src/modules/seo/og.ts', 'src/app/t/[tenant]/layout.tsx', 'src/app/t/[tenant]/site-haritasi-xml/route.ts', 'src/app/t/[tenant]/robots.txt/route.ts']) {
       assert.doesNotMatch(read(f), /elvankentgayrimenkul\.com/, f);
     }
   });
@@ -238,7 +238,7 @@ describe('SEO-08: JSON-LD, sitemap, robots', () => {
   });
 
   test('sitemap ve robots yalnızca yayındaki kiracıyı okur (taslak / önizleme yok)', () => {
-    for (const f of ['src/app/t/[tenant]/sitemap.xml/route.ts', 'src/app/t/[tenant]/robots.txt/route.ts']) {
+    for (const f of ['src/app/t/[tenant]/site-haritasi-xml/route.ts', 'src/app/t/[tenant]/robots.txt/route.ts']) {
       const src = read(f);
       assert.match(src, /getTenant\(/, f);
       assert.doesNotMatch(src, /siteTenantForRoute|withPreviewBrand|requireSiteTenant|draft/i, f);

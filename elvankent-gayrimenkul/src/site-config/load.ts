@@ -7,6 +7,8 @@ import { PREVIEW_COOKIE, verifyPreviewToken } from '@/site-config/preview';
 import { applyBrandDraft, hasBrandDraft } from '@/site-config/brand';
 import { getTenant, requireTenant, type Tenant } from '@/platform/tenant/tenant';
 import { resolveStyle, type ResolvedStyle } from '@/theme-engine/themes';
+import { isIndexable } from '@/lib/site-env';
+import { siteNoindex } from '@/modules/seo/site-metadata';
 
 /** Kiracı sitesinin o istekteki görünümü */
 export interface SiteView {
@@ -126,4 +128,13 @@ export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {
     features: siteFeatures(tenant.site.overrides),
     preview,
   };
+});
+
+/**
+ * Site düzeyinde dizine kapatma kararı (KT-12): düzenin meta verisiyle (buildSiteMetadata) aynı girdiler.
+ * Kendi robots kararını veren sayfalar bunu pageRobots ile birleştirir.
+ */
+export const siteIsNoindex = cache(async (tenant: Tenant): Promise<boolean> => {
+  const view = await getSiteView(tenant);
+  return siteNoindex({ indexable: isIndexable(), active: view.status === 'active', preview: view.preview, seo: view.config.seo });
 });

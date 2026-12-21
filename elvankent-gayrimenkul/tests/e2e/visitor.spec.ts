@@ -198,11 +198,21 @@ test.describe('Ziyaretçi', () => {
       expect(robots).not.toMatch(/Sitemap:/);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
       await expect(page.getByText('DEMO ORTAMI')).toBeVisible();
+      // KT-12: site kapalıyken ilan detayı ve liste sayfaları da noindex, nofollow; HTTP başlığıyla aynı karar
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      for (const path of ['/ilanlar', '/satilik', '/favoriler', '/karsilastir']) {
+        const res = await page.goto(path);
+        expect(res?.headers()['x-robots-tag'], path).toBe('noindex, nofollow');
+        await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex, nofollow');
+      }
     }
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.status()).toBe(200);
+    expect(sitemap.headers()['content-type']).toMatch(/^application\/xml/);
     const xml = await sitemap.text();
     expect(xml).toContain('<urlset');
+    // KT-12: iç rota dışarıdan açılmaz
+    expect((await request.get('/site-haritasi-xml')).status()).toBe(404);
     expect(xml).toMatch(/\/satilik<\/loc>/);
     expect((await request.get('/ilan/bu-ilan-yok-123456')).status()).toBe(404);
     expect((await request.get('/admin/ilanlar', { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);

@@ -14,7 +14,8 @@ import { findRedirect } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { articleJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, siteOgImage } from '@/modules/seo/og';
-import { requireSiteTenant } from '@/site-config/load';
+import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key);
   const post = await getPostBySlug(tenant.id, slug);
-  if (!post) return { title: 'Yazı bulunamadı', robots: { index: false } };
+  if (!post) return { title: 'Yazı bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const description = post.seoDescription ?? post.excerpt ?? markdownToPlainText(post.body, 160);
   const og = post.cover ? { url: mediaUrl(post.cover, 1440), width: 1440, alt: post.title } : siteOgImage(tenant);
   return {
