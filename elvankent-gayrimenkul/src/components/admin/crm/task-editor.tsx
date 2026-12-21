@@ -11,6 +11,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveTask } from '@/app/actions/admin-tasks';
 import type { TaskTarget } from '@/modules/crm/notifications';
 import { newRequestId } from '@/modules/crm/criteria-schema';
+import { CACHE_TTL_MS, DEBOUNCE_MS, MIN_TERM, dropAnswer, interimResults, normalizeTerm, putAnswer, type Answers, type TargetAnswer } from '@/lib/target-search';
 import { assigneeField, assigneeToSend, type TaskActor, type TaskSubject } from '@/modules/crm/task-actions';
 import {
   REMINDER_OPTIONS,
@@ -403,31 +404,52 @@ function TargetPicker({
 }) {
   const uid = useId();
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<TaskTarget[]>([]);
-  const [loading, setLoading] = useState(false);
-  const ticket = useRef(0);
+  const [last, setLast] = useState<TargetAnswer | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [failedTerm, setFailedTerm] = useState<string | null>(null);
+  const expiry = useRef<number[]>([]);
+  const term = normalizeTerm(q);
+  const key = `${kind}:${term}`;
 
+  // KT-13: render hiçbir şeyi değiştirmez; yalnız state'ten okur. Kesin sonuç yoksa önceki yanıttan süzülmüş geçici sonuç gösterilir
+  const exact = term.length >= MIN_TERM ? (answers[key] ?? null) : null;
+  const failed = failedTerm === term;
+  const loading = term.length >= MIN_TERM && !exact && !failed;
+  const results: TaskTarget[] = term.length < MIN_TERM ? [] : (exact ?? (failed ? [] : interimResults(last, term)));
+  const hasExact = exact !== null;
+
+  // Yazma durunca (DEBOUNCE_MS) tek istek; yeni tuş ya da kapanış önceki isteği iptal eder.
+  // Yanıt CACHE_TTL_MS sonra state'ten düşer: `hasExact` false olunca bu efekt yeniden çalışır ve terim yeniden getirilir.
   useEffect(() => {
-    const term = q.trim();
-    const my = ++ticket.current;
-    if (term.length < 2) return;
+    if (term.length < MIN_TERM || hasExact) return;
+    const ctl = new AbortController();
     const h = window.setTimeout(async () => {
-      setLoading(true);
       try {
         const res = await fetch(`/api/admin/gorev-hedef?tur=${kind === 'customer' ? 'musteri' : 'ilan'}&q=${encodeURIComponent(term)}`, {
           cache: 'no-store',
           credentials: 'same-origin',
+          signal: ctl.signal,
         });
-        const body = res.ok ? ((await res.json()) as { items?: TaskTarget[] }) : { items: [] };
-        if (ticket.current === my) setResults(body.items ?? []);
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { items?: TaskTarget[] };
+        const items = body.items ?? [];
+        setAnswers((p) => putAnswer(p, key, items));
+        setLast({ term, items });
+        expiry.current.push(window.setTimeout(() => setAnswers((p) => dropAnswer(p, key)), CACHE_TTL_MS));
       } catch {
-        if (ticket.current === my) setResults([]);
-      } finally {
-        if (ticket.current === my) setLoading(false);
+        if (!ctl.signal.aborted) setFailedTerm(term);
       }
-    }, 250);
-    return () => window.clearTimeout(h);
-  }, [q, kind]);
+    }, DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(h);
+      ctl.abort();
+    };
+  }, [term, key, kind, hasExact]);
+
+  useEffect(() => {
+    const timers = expiry.current;
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, []);
 
   if (value) {
     return (
@@ -450,7 +472,6 @@ function TargetPicker({
       </div>
     );
   }
-  const term = q.trim();
   return (
     <div className="relative">
       <label htmlFor={`${uid}-q`} className="mb-1 block text-[12.5px] font-medium text-muted-foreground">
@@ -466,34 +487,36 @@ function TargetPicker({
           // Enter formu göndermesin: tek sonuç varsa onu seç
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (results.length === 1) {
+            if (results.length === 1 && !loading) {
               onChange(results[0]);
               setQ('');
-              setResults([]);
             }
           }
         }}
         onChange={(e) => {
           setQ(e.target.value);
-          if (e.target.value.trim().length < 2) setResults([]);
+          setFailedTerm(null);
         }}
       />
       <p role="status" className="sr-only">
-        {term.length >= 2 && !loading ? `${results.length} sonuç` : ''}
+        {term.length >= MIN_TERM && !loading && !failed ? `${results.length} sonuç` : ''}
       </p>
-      {term.length >= 2 && (
-        <ul id={`${uid}-list`} className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-border bg-surface shadow-md">
-          {loading && <li className="px-3 py-2 text-[13px] text-muted-foreground">Aranıyor…</li>}
-          {!loading && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Sonuç yok</li>}
+      {term.length >= MIN_TERM && (
+        <ul id={`${uid}-list`} aria-busy={loading} className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-border bg-surface shadow-md">
+          {loading && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Aranıyor…</li>}
+          {failed && <li className="px-3 py-2 text-[13px] text-danger">Arama şu an yapılamadı. Yazmaya devam edin ya da biraz sonra tekrar deneyin.</li>}
+          {!loading && !failed && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Sonuç yok</li>}
           {results.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className={loading ? 'opacity-60' : undefined}>
               <button
                 type="button"
+                aria-disabled={loading || undefined}
                 className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[13.5px] hover:bg-surface-muted focus-visible:bg-surface-muted"
                 onClick={() => {
+                  // Geçici (yenileniyor) listeden seçilmez: kesin sonuç gelene kadar yanlış kayıt seçilemez
+                  if (loading) return;
                   onChange(r);
                   setQ('');
-                  setResults([]);
                 }}
               >
                 {icon}
