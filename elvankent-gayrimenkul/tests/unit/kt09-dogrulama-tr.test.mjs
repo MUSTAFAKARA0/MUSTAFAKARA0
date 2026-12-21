@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { validationMessageTr } from '@/lib/form-validation-tr';
+import { showValue, validationMessageTr } from '@/lib/form-validation-tr';
 import '@/lib/zod-tr';
 
 const base = {
@@ -38,6 +38,9 @@ describe('V-01 yerel doğrulama → Türkçe', () => {
     assert.equal(m({ patternMismatch: true, title: '6 haneli kod' }), 'Beklenen biçim: 6 haneli kod');
     assert.equal(m({ patternMismatch: true }), 'Girilen değer beklenen biçimde değil.');
     assert.equal(m({ rangeUnderflow: true, type: 'date', min: '2026-12-31' }), '31.12.2026 ya da sonrası bir değer girin.');
+    assert.equal(m({ rangeUnderflow: true, type: 'datetime-local', min: '2026-12-31T09:30' }), '31.12.2026 09:30 ya da sonrası bir değer girin.');
+    assert.equal(m({ rangeOverflow: true, type: 'month', max: '2026-12' }), 'Aralık 2026 ya da öncesi bir değer girin.');
+    assert.equal(showValue('week', '2026-W05'), '2026 yılı 5. hafta');
     assert.equal(m({ rangeOverflow: true, type: 'number', max: '10' }), 'Değer en çok 10 olabilir.');
     assert.equal(m({ badInput: true, type: 'number' }), 'Lütfen yalnızca rakam girin.');
   });
@@ -66,16 +69,15 @@ describe('V-02 Zod varsayılan mesajları Türkçe', () => {
   test('şemadaki özel mesaj öncelikli', () => assert.equal(msg(z.string({ error: 'Adı yazın.' }), undefined), 'Adı yazın.'));
 });
 
-describe('V-03 bağlantı', () => {
+describe('V-03 bağlantı (davranış kanıtı: tests/e2e/kt09-dogrulama-tr.spec.ts)', () => {
   const root = readFileSync(new URL('../../src/components/common/root-document.tsx', import.meta.url), 'utf8');
-  const comp = readFileSync(new URL('../../src/components/common/form-validation-tr.tsx', import.meta.url), 'utf8');
   test('kök düzende bağlı (panel, platform, site, KARAY aynı kabuğu kullanır)', () => assert.match(root, /<FormValidationTr \/>/));
-  test('kabarcık kapatılır, mesaj alanın altında ve erişilebilir', () => {
-    assert.match(comp, /addEventListener\('invalid'[\s\S]*true\)/);
-    assert.match(comp, /e\.preventDefault\(\)/);
-    assert.match(comp, /insertAdjacentElement\('afterend'/);
-    assert.match(comp, /role', 'alert'/);
-    assert.match(comp, /aria-describedby/);
-    assert.match(comp, /aria-invalid/);
+  test('Zod yerel ayarı yalnız tr; bileşen Zod yüklemez, şema çalıştıran istemci bileşenleri yükler', () => {
+    const z = readFileSync(new URL('../../src/lib/zod-tr.ts', import.meta.url), 'utf8');
+    assert.match(z, /zod\/v4\/locales\/tr\.js/);
+    assert.doesNotMatch(readFileSync(new URL('../../src/components/common/form-validation-tr.tsx', import.meta.url), 'utf8'), /zod/);
+    for (const f of ['admin/crm/task-editor', 'admin/crm/criteria-editor', 'admin/editor/property-editor', 'platform/site-wizard/site-wizard', 'forms/search-request-form']) {
+      assert.match(readFileSync(new URL(`../../src/components/${f}.tsx`, import.meta.url), 'utf8'), /import '@\/lib\/zod-tr';/, f);
+    }
   });
 });

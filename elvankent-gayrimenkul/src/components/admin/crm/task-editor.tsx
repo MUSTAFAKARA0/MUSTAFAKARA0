@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import '@/lib/zod-tr';
 import { saveTask } from '@/app/actions/admin-tasks';
 import type { TaskTarget } from '@/modules/crm/notifications';
 import { newRequestId } from '@/modules/crm/criteria-schema';

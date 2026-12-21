@@ -1,9 +1,10 @@
 /**
  * KT-09 · Şemalarda özel mesajı olmayan Zod hataları İngilizce kalmasın.
  * Türkçe yerel ayar + sık görülen durumlar için kullanıcıya dönük kısa mesajlar. Yan etkili içe aktarma:
- * sunucu eylemleri (platform/actions.ts) ve istemcide şema kullanan form bileşeni yükler. Şemadaki `error:` metinleri önceliklidir.
+ * sunucu eylemleri (platform/actions.ts) ve istemcide Zod şeması çalıştıran form bileşenleri yükler (yalnız tr yerel ayarı). Şemadaki `error:` metinleri önceliklidir.
  */
 import { z } from 'zod';
+import tr from 'zod/v4/locales/tr.js';
 
 type Issue = z.core.$ZodRawIssue;
 
@@ -29,4 +30,4 @@ export function zodMessageTr(iss: Issue): string | undefined {
   return undefined; // kalan durumlar Türkçe yerel ayardan
 }
 
-z.config({ ...z.locales.tr(), customError: zodMessageTr });
+z.config({ ...tr(), customError: zodMessageTr });
