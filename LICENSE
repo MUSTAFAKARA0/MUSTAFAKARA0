@@ -1,0 +1,60 @@
+KARAYS — TÜM HAKLARI SAKLIDIR / ALL RIGHTS RESERVED
+
+Copyright (c) 2026 KARAYS projesinin hak sahibi. Tüm hakları saklıdır.
+Copyright (c) 2026 the rights holder of the KARAYS project. All rights reserved.
+
+1. KAPSAM / SCOPE
+Bu bildirim, bu depodaki KARAYS'a ait olduğu doğrulanabilen özgün içerik için
+geçerlidir: kaynak kod, belgeler, veritabanı betikleri, tasarım ve metinler.
+Hak sahibinin adı bu dosyada bilerek yazılmamıştır; doğrulanmış bir ad ya da
+ticaret unvanı belirlendiğinde ürün sahibi tarafından eklenecektir.
+
+This notice applies to the original content in this repository that can be
+verified as belonging to KARAYS: source code, documentation, database scripts,
+designs and texts. The rights holder's name is deliberately not stated here; it
+will be added by the product owner once a verified name or legal title exists.
+
+2. İZİN VERİLMEYENLER / NO LICENSE GRANTED
+Bu depo AÇIK KAYNAK DEĞİLDİR. Hak sahibinin önceden yazılı izni olmadan, bu
+içeriğin kullanılması, çoğaltılması, değiştirilmesi, türev eser üretilmesi,
+yeniden dağıtılması, yayımlanması, alt lisanslanması, satılması, ticari amaçla
+veya hizmet olarak sunulması yasaktır. Bu bildirim hiçbir açık kaynak lisansı,
+ticari kullanım izni ya da yeniden dağıtım izni vermez. Aşağıdaki 4. madde
+saklıdır.
+
+This repository is NOT open source. Without the rights holder's prior written
+permission, no use, copying, modification, derivative work, redistribution,
+publication, sublicensing, sale, commercial use or offering as a service of
+this content is permitted. This notice grants no open-source license, no
+commercial-use permission and no redistribution permission. Section 4 below is
+reserved.
+
+3. ÜÇÜNCÜ TARAF İÇERİK / THIRD-PARTY CONTENT
+Bu depo ve bağımlılıkları KARAYS'a ait olmayan üçüncü taraf içerik barındırır
+(ör. yazı tipleri, kütüphaneler, GSAP, ikonlar, kaynak belirtilen görseller).
+Bu içeriğin hakları ilgili hak sahiplerine aittir ve her biri KENDİ lisansıyla
+geçerlidir; bu dosya onların haklarını KARAYS'a aitmiş gibi göstermez, onların
+lisans koşullarını değiştirmez. Ayrıntı: THIRD_PARTY.md ve
+elvankent-gayrimenkul/docs/UCUNCU_TARAF_VARLIKLAR.md.
+
+This repository and its dependencies contain third-party content that does not
+belong to KARAYS (e.g. fonts, libraries, GSAP, icons, attributed images). The
+rights in that content belong to their respective owners and each item remains
+under its OWN license. This file does not present those rights as KARAYS's and
+does not alter their license terms. See THIRD_PARTY.md and
+elvankent-gayrimenkul/docs/UCUNCU_TARAF_VARLIKLAR.md.
+
+4. BİLGİ NOTU: GITHUB / INFORMATIONAL NOTE: GITHUB
+Depo herkese açıktır. Bu bildirim GitHub'da depoyu görüntülemeyi veya fork
+etmeyi teknik olarak engellemez; GitHub Kullanım Koşulları herkese açık depoların
+GitHub üzerinde görüntülenmesine ve fork edilmesine izin verir. Bu cümle bir
+bilgi notudur, hukuki sonuç ya da hukuki görüş değildir.
+
+The repository is public. This notice does not technically prevent viewing or
+forking on GitHub; the GitHub Terms of Service allow public repositories to be
+viewed and forked on GitHub. This sentence is an informational note, not a legal
+conclusion or legal advice.
+
+5. GARANTİ YOKTUR / NO WARRANTY
+İçerik "OLDUĞU GİBİ" sunulur; açık ya da örtülü hiçbir garanti verilmez.
+The content is provided "AS IS", without warranty of any kind.
