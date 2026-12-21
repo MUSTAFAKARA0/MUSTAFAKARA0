@@ -14,6 +14,7 @@ import { expectMotionSettled, gsapInlineCount, motionAttr } from '../support/tas
  *  TT-04  Başlangıç paketi: Bugün görev bölümü olmadan açılır; Görevler menüde yok, sayfa "paketinizde yok"
  *  TT-05  Danışman ('own'): başkasının görevini görmez; sorumlu alanı yok (kendine atanır)
  *  TT-06  Mobil (390 px): Bugün ve görev düzenleyici taşmasız; dokunma hedefleri
+ *  TT-08  KT-12: tamamlanan / ileri alınan görevin gecikme bildirimi zilde ve rozette görünmez (Bugün ile aynı)
  *
  * Kendi geçici kiracılarını oluşturur ve siler; demo kiracısına dokunmaz. CT uygulanmamışsa atlanır.
  */
@@ -437,4 +438,72 @@ test('TT-07 G-6: müşterisi devredilen görevin bildirimi danışmanın zilinde
   // Görev durur; yalnız bildirim kalkar
   const t = await service!.from('tasks').select('status, assigned_to').eq('id', S.ids.t7).single();
   expect(t.data).toEqual({ status: 'open', assigned_to: S.users.agent.id });
+});
+
+test('TT-08 KT-12: tamamlanan / ileri alınan görevin gecikme bildirimi zilde ve rozette kalmaz; Bugün ile aynı', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  const late = new Date(Date.now() - 3 * HOUR).toISOString();
+  const base = {
+    organization_id: S.pro,
+    due_at: late,
+    assigned_to: S.users.agent.id,
+    created_by: S.users.agent.id,
+  };
+  await insert('tasks', { ...base, title: 'Deneme KT12 gerçek gecikme' }, 't8');
+  await insert('tasks', { ...base, title: 'Deneme KT12 tamamlanacak' }, 't9');
+  await insert('tasks', { ...base, title: 'Deneme KT12 ileri alınacak' }, 't10');
+  type Feed = {
+    ok: boolean;
+    unread: number;
+    items: { kind: string; detail: string | null; read: boolean }[];
+  };
+  const feed = async () => (await (await page.request.get('/api/admin/bildirimler?tam=1')).json()) as Feed;
+  const overdueTitles = (f: Feed) =>
+    f.items
+      .filter((i) => i.kind === 'task_overdue')
+      .map((i) => i.detail)
+      .filter((d) => d?.startsWith('Deneme KT12'))
+      .sort();
+  const list = page.getByRole('list', { name: 'Son bildirimler' });
+
+  // Önce: üç görev de gerçekten gecikmiş; zil üçünü de gösterir
+  await login(page, 'agent');
+  const f0 = await feed();
+  expect(overdueTitles(f0)).toEqual(['Deneme KT12 gerçek gecikme', 'Deneme KT12 ileri alınacak', 'Deneme KT12 tamamlanacak']);
+
+  // Görev tamamlanır, diğerinin son tarihi ileri alınır (bildirim satırları veritabanında kalır)
+  await service!.from('tasks').update({ status: 'done' }).eq('id', S.ids.t9);
+  await service!
+    .from('tasks')
+    .update({ due_at: new Date(Date.now() + 72 * HOUR).toISOString() })
+    .eq('id', S.ids.t10);
+  const stale = await service!
+    .from('notifications')
+    .select('read_at')
+    .eq('user_id', S.users.agent.id)
+    .eq('kind', 'task_overdue')
+    .in('entity_id', [S.ids.t9, S.ids.t10]);
+  expect(stale.data?.map((r) => r.read_at)).toEqual([null, null]);
+
+  // Sonra: zil yalnız gerçek gecikmeyi gösterir; rozet iki bayat satırı saymaz
+  const f1 = await feed();
+  expect(overdueTitles(f1)).toEqual(['Deneme KT12 gerçek gecikme']);
+  expect(f1.unread).toBe(f0.unread - 2);
+  await page.goto('/admin/bugun');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Deneme KT12 gerçek gecikme');
+  await expect(main).not.toContainText('Deneme KT12 tamamlanacak');
+  const bell = page.getByRole('button', {
+    name: f1.unread > 0 ? `Bildirimler, ${f1.unread} okunmamış` : 'Bildirimler',
+    exact: true,
+  });
+  await expect(bell).toBeVisible();
+  await bell.click();
+  const overdueItem = (title: string) => list.getByRole('button', { name: /Geciken görev/ }).filter({ hasText: title });
+  await expect(overdueItem('Deneme KT12 gerçek gecikme')).toHaveCount(1);
+  // Gecikme bildirimi kalkar; atama bildirimi ("Size görev atandı") bu düzeltmenin kapsamında değildir, kalır
+  await expect(overdueItem('Deneme KT12 tamamlanacak')).toHaveCount(0);
+  await expect(overdueItem('Deneme KT12 ileri alınacak')).toHaveCount(0);
+  await expect(list.getByRole('button', { name: /Size görev atandı/ }).filter({ hasText: 'Deneme KT12 tamamlanacak' })).toHaveCount(1);
+  await shot(page, 'tt-kt12-bayat-gecikme');
 });
