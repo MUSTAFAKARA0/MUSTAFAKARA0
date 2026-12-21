@@ -65,3 +65,12 @@ export function hashString(value: string): string {
   for (let i = 0; i < value.length; i++) h = ((h << 5) + h + value.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
+
+/**
+ * Metindeki HTML etiketlerini siler, kalan < > işaretlerini atar (KT-10).
+ * Yalnız etikete benzeyen parçalar (`<b>`, `</script>`, `<img …>`) silinir; "< 100 m² >" gibi
+ * boşlukla başlayan karşılaştırma ifadelerinin arasındaki metin korunur.
+ */
+export function stripTags(value: string): string {
+  return value.replace(/<\/?[a-zA-Z!][^<>]*>/g, '').replace(/[<>]/g, '');
+}

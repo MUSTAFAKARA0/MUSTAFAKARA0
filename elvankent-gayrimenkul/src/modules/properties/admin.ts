@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SLUG_PATTERN } from '@/lib/slug';
+import { stripTags } from '@/lib/utils';
 
 /**
  * Yönetim paneli ilan doğrulama şemaları. Tarayıcıda (anlık geri bildirim) ve
@@ -27,7 +28,7 @@ const optionalText = (max: number, label: string) =>
     .string()
     .trim()
     .max(max, { error: `${label} en fazla ${max} karakter olabilir.` })
-    .transform((v) => (v === '' ? null : v.replace(/[<>]/g, '')))
+    .transform((v) => (v === '' ? null : stripTags(v).trim() || null))
     .nullable();
 
 const nullableEnum = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).nullable();
@@ -48,7 +49,11 @@ export const propertyPatchSchema = z
       .trim()
       .min(3, { error: 'Başlık en az 3 karakter olmalıdır.' })
       .max(120, { error: 'Başlık en fazla 120 karakter olabilir.' })
-      .transform((v) => v.replace(/[<>]/g, '')),
+      .transform((v, ctx) => {
+        const clean = stripTags(v).replace(/\s+/g, ' ').trim();
+        if (clean.length < 3) ctx.addIssue({ code: 'custom', message: 'Başlık en az 3 karakter olmalıdır.' });
+        return clean;
+      }),
     description: optionalText(10_000, 'Açıklama'),
     listing_type: z.enum(['sale', 'rent'], { error: 'İlan türünü seçin.' }),
     property_type_id: z.number({ error: 'Emlak tipini seçin.' }).int().positive({ error: 'Emlak tipini seçin.' }),
