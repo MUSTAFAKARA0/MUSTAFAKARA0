@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageCanonical } from '@/modules/seo/og';
 import { PageHeader } from '@/components/common/page-header';
 import { CompareView } from '@/components/property/compare-view';
 import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsil
     description: 'Seçtiğiniz ilanları fiyat, alan, oda, kat, bina yaşı ve özelliklerine göre yan yana karşılaştırın.',
     // KT-12: site kapalıysa (demo, bakım, ofis ayarı) noindex, nofollow; açıksa noindex, follow
     ...pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }),
-    alternates: { canonical: '/karsilastir' },
+    ...pageCanonical(tenant, '/karsilastir'),
   };
 }
 

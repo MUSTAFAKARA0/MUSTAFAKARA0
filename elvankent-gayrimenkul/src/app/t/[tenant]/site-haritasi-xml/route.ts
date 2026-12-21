@@ -2,6 +2,7 @@ import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { LISTING_TYPE_TO_SLUG, type ListingType } from '@/modules/properties/constants';
 import { getInventoryCounts, getRegionCounts, getSitemapProperties } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
+import { siteListsSitemap } from '@/modules/seo/site-metadata';
 import { publishedSiteView } from '@/site-config/load';
 import { isPageAvailable } from '@/site-config/pages';
 import type { PageKey } from '@/site-config/schema';
@@ -32,6 +33,8 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   // bakımdaki / yayında olmayan sitenin haritası boştur
   const view = publishedSiteView(tenant);
   const pageOn = (key: PageKey) => view.status === 'active' && isPageAvailable(view, key);
+  // Ofis dizine eklemeyi kapattıysa ya da site kendi adresinde açılmıyorsa (kanonik adres başka müşterinin) harita boştur
+  const listed = siteListsSitemap({ active: view.status === 'active', ownAddress: tenant.siteAddress !== null, seo: view.config.seo });
 
   const [properties, inventory, regionCounts, regions, posts] = await Promise.all([
     getSitemapProperties(tenant.id),
@@ -83,7 +86,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   for (const path of ['/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari']) entries.push({ path, priority: 0.2 });
 
   const seen = new Set<string>();
-  const urls = (view.status === 'active' ? entries : [])
+  const urls = (listed ? entries : [])
     .filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)))
     .map((e) => {
       const lastmod = e.lastModified ? `<lastmod>${new Date(e.lastModified).toISOString()}</lastmod>` : '';

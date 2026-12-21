@@ -1,4 +1,6 @@
 import { isIndexable } from '@/lib/site-env';
+import { siteListsSitemap } from '@/modules/seo/site-metadata';
+import { publishedSiteView } from '@/site-config/load';
 import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
 
 /**
@@ -10,6 +12,10 @@ import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
 export async function GET(_request: Request, { params }: RouteContext<'/t/[tenant]/robots.txt'>) {
   const tenant = await getTenant(decodeURIComponent((await params).tenant));
   if (!tenant) return new Response('User-agent: *\nDisallow: /\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+
+  // Sitemap satırı yalnız haritanın gerçekten URL listelediği sitede duyurulur (site-haritasi-xml ile aynı karar)
+  const view = publishedSiteView(tenant);
+  const announceSitemap = isIndexable() && siteListsSitemap({ active: view.status === 'active', ownAddress: tenant.siteAddress !== null, seo: view.config.seo });
 
   const body = [
     'User-agent: *',
@@ -24,7 +30,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
     '',
     // Demo/önizleme: site haritası duyurulmaz; tüm yanıtlar X-Robots-Tag: noindex taşır
     // (taramayı engellemek yerine noindex kullanılır; engellenen sayfanın noindex'i görülemez)
-    ...(isIndexable() ? [`Sitemap: ${tenantUrl(tenant, '/sitemap.xml')}`, ''] : ['# Demo / önizleme ortamı: dizine eklenmez', '']),
+    ...(announceSitemap ? [`Sitemap: ${tenantUrl(tenant, '/sitemap.xml')}`, ''] : ['# Site haritası duyurulmuyor: demo / önizleme ortamı ya da dizine kapalı site', '']),
   ].join('\n');
 
   return new Response(body, {

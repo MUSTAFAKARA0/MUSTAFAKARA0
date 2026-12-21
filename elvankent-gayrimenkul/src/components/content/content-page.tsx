@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageCanonical } from '@/modules/seo/og';
 import { Scale } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
 import { formatDate } from '@/lib/format';
@@ -20,7 +21,7 @@ export async function contentPageMetadata(tenantKey: string, key: PageKey): Prom
   return applyPageSeo(settings, {
     title: page.seoTitle ?? settings?.title ?? page.title,
     description: page.seoDescription ?? (markdownToPlainText(page.body, 160) || page.description),
-    alternates: { canonical: page.path },
+    ...pageCanonical(tenant, page.path),
   });
 }
 
