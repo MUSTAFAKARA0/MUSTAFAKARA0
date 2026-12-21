@@ -44,6 +44,24 @@ export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 
   return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex';
 }
 
+export interface PageRobots {
+  index: boolean;
+  follow?: boolean;
+  nocache?: boolean;
+}
+
+/**
+ * Sayfa düzeyindeki robots kararı site düzeyindeki kapatmayla birleştirilir (KT-12). Site kapalıysa
+ * (önizleme, demo / önizleme ortamı, bakım, ofisin "dizine ekleme" ayarı) sayfa her zaman
+ * noindex, nofollow alır: bu, demo ortamındaki X-Robots-Tag başlığıyla aynı karardır. Site açıksa
+ * sayfanın kendi kararı (ör. süzgeçli liste noindex, follow) geçer; ikisi de yoksa anahtar hiç
+ * yazılmaz. `robots: undefined` YAZILMAZ: Next'te bu, düzendeki kararı siler.
+ */
+export function pageRobots(siteClosed: boolean, page?: PageRobots | null): Pick<Metadata, 'robots'> {
+  if (siteClosed) return { robots: { index: false, follow: false, ...(page?.nocache ? { nocache: true } : {}) } };
+  return page ? { robots: page } : {};
+}
+
 export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
   const s = i.settings;
   const name = s.display_name;

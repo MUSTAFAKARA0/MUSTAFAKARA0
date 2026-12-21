@@ -1486,8 +1486,10 @@
   "siteIconSvg"
  ],
  "src/modules/seo/site-metadata.ts": [
+  "PageRobots",
   "SiteMetadataInput",
   "buildSiteMetadata",
+  "pageRobots",
   "siteDescription",
   "siteNoindex",
   "siteTitle"

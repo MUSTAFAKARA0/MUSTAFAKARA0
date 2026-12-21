@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/common/page-header';
 import { CompareView } from '@/components/property/compare-view';
-import { requireSiteTenant } from '@/site-config/load';
+import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
 
-export const metadata: Metadata = {
-  title: 'İlan karşılaştırma',
-  description: 'Seçtiğiniz ilanları fiyat, alan, oda, kat, bina yaşı ve özelliklerine göre yan yana karşılaştırın.',
-  robots: { index: false, follow: true },
-  alternates: { canonical: '/karsilastir' },
-};
+export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsilastir'>): Promise<Metadata> {
+  const tenant = await requireSiteTenant((await params).tenant);
+  return {
+    title: 'İlan karşılaştırma',
+    description: 'Seçtiğiniz ilanları fiyat, alan, oda, kat, bina yaşı ve özelliklerine göre yan yana karşılaştırın.',
+    // KT-12: site kapalıysa (demo, bakım, ofis ayarı) noindex, nofollow; açıksa noindex, follow
+    ...pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }),
+    alternates: { canonical: '/karsilastir' },
+  };
+}
 
 export default async function ComparePage({ params }: PageProps<'/t/[tenant]/karsilastir'>) {
   const tenant = await requireSiteTenant((await params).tenant);

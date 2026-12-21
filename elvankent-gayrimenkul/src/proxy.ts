@@ -1,6 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { DEFAULT_TENANT_KEY, defaultHostsFromSiteUrl, isUnderPath, karayHostConfigFromEnv, resolveRequestSurface, tenantKeyForHost, type TenantHostConfig } from '@/platform/tenant/host';
+import {
+  DEFAULT_TENANT_KEY,
+  defaultHostsFromSiteUrl,
+  isUnderPath,
+  karayHostConfigFromEnv,
+  resolveRequestSurface,
+  SITEMAP_INTERNAL_PATH,
+  sitemapInternalPath,
+  tenantKeyForHost,
+  type TenantHostConfig,
+} from '@/platform/tenant/host';
 import { hstsForHost } from '@/platform/tenant/hsts';
 
 /**
@@ -127,8 +137,13 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
   }
 
+  // KT-12: site haritası iç rotası "sitemap" adını taşımaz (Next bu adı her klasörde meta veri rotası sayar; Vercel'de
+  // /t/[tenant] altında [slug]'a düşüp 500 veriyordu). Dış adres /sitemap.xml kalır; iç adres dışarıdan 404'tür.
+  if (isUnderPath(pathname, SITEMAP_INTERNAL_PATH)) return notFound();
+  const internalPath = sitemapInternalPath(pathname);
+
   const destination = request.nextUrl.clone();
-  destination.pathname = `/t/${encodeURIComponent(tenantKey)}${pathname === '/' ? '' : pathname}`;
+  destination.pathname = `/t/${encodeURIComponent(tenantKey)}${internalPath === '/' ? '' : internalPath}`;
 
   // Taslak önizleme: oturum çerezi gerekir (sayfa ayrıca yetki kontrolü yapar)
   if (isUnderPath(pathname, '/onizleme')) {

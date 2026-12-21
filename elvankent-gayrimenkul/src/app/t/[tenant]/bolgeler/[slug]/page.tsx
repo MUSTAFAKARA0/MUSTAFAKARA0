@@ -14,7 +14,8 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { regionListingPath } from '@/modules/properties/routes';
-import { requireSiteTenant } from '@/site-config/load';
+import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key);
   const region = await getRegionPageBySlug(tenant.id, slug);
-  if (!region) return { robots: { index: false } };
+  if (!region) return pageRobots(await siteIsNoindex(tenant), { index: false });
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
   // İnce içerik koruması: ilan yoksa ve metin kısaysa dizine eklenmez
   const thin = result.total === 0 && region.body.length < 400;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
     title: region.seoTitle ?? `${region.name} satılık ve kiralık gayrimenkuller`,
     description: region.seoDescription ?? region.intro ?? undefined,
     alternates: { canonical: `/bolgeler/${region.slug}` },
-    robots: thin ? { index: false, follow: true } : undefined,
+    ...pageRobots(await siteIsNoindex(tenant), thin ? { index: false, follow: true } : null),
   };
 }
 

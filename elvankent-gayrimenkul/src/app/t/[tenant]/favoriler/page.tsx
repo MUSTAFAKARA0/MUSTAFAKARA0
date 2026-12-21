@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/common/page-header';
 import { FavoritesView } from '@/components/property/favorites-view';
-import { requireSiteTenant } from '@/site-config/load';
+import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
 
-export const metadata: Metadata = {
-  title: 'Favorilerim',
-  description: 'Favorilerinize eklediğiniz ilanlar.',
-  robots: { index: false, follow: true },
-  alternates: { canonical: '/favoriler' },
-};
+export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favoriler'>): Promise<Metadata> {
+  const tenant = await requireSiteTenant((await params).tenant);
+  return {
+    title: 'Favorilerim',
+    description: 'Favorilerinize eklediğiniz ilanlar.',
+    // KT-12: site kapalıysa (demo, bakım, ofis ayarı) noindex, nofollow; açıksa noindex, follow
+    ...pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }),
+    alternates: { canonical: '/favoriler' },
+  };
+}
 
 export default async function FavoritesPage({ params }: PageProps<'/t/[tenant]/favoriler'>) {
   const tenant = await requireSiteTenant((await params).tenant);

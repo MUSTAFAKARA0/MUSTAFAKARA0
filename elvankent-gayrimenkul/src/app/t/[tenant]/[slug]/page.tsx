@@ -9,7 +9,8 @@ import { followRedirect } from '@/modules/seo/redirects';
 import { resolveListingRoute } from '@/modules/properties/routes';
 import { getSearchOptions } from '@/modules/properties/search-options';
 import { baseOpenGraph, siteOgImage } from '@/modules/seo/og';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
+import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
@@ -26,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
     description: route.description,
     alternates: { canonical },
     // Filtre kombinasyonları dizine eklenmez (yinelenen içerik önlenir); bağlantılar izlenir
-    robots: filtered ? { index: false, follow: true } : undefined,
+    ...pageRobots(await siteIsNoindex(tenant), filtered ? { index: false, follow: true } : null),
     openGraph: { type: 'website', ...baseOpenGraph(tenant), title: route.heading, description: route.description, url: route.path, images: [og] },
     twitter: { card: 'summary_large_image', title: route.heading, description: route.description, images: [og] },
   };
