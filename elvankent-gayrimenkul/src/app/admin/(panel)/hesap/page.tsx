@@ -23,7 +23,8 @@ export default async function AccountPage({ searchParams }: PageProps<'/admin/he
   const mfaLocked = ctx.memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'));
   // P2-C2: sabah özeti tercihi (varsayılan kapalı; eski şemada bölüm gizli)
   const digest = await ctx.supabase.from('digest_prefs').select('morning_digest').eq('organization_id', ctx.org.id).eq('user_id', ctx.user.id).maybeSingle();
-  const digestAvailable = !digest.error;
+  // Sabah özeti tercihi şifre değişikliği beklerken gizli (eylemi getOrgContext ister; kapı onu reddeder)
+  const digestAvailable = !digest.error && !ctx.profile.passwordChangeRequired;
   const digestOn = Boolean(digest.data?.morning_digest);
   return (
     <>

@@ -99,7 +99,8 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         canCreateListing={ctx.can('properties.create')}
         passwordChangeRequired={ctx.profile.passwordChangeRequired}
         badges={{ '/admin/talepler': newLeads }}
-        headerExtra={<NotificationBell />}
+        // Şifre değişikliği beklerken bildirim ucu kapalı (getOrgContext → 401): zil hiç yüklenmez, boş yoklama olmaz
+        headerExtra={ctx.profile.passwordChangeRequired ? null : <NotificationBell />}
       >
         <SubscriptionStrip strip={strip} />
         {children}
