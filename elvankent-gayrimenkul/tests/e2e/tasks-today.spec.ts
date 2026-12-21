@@ -400,7 +400,7 @@ test('TT-02d KT-13: kesin sonuç gelmeden geçici listeden tıklama müşteri se
   await input.fill('Sel'); // 'Sel' yanıtı bekletilir; liste 'Se' yanıtından süzülmüş geçici sonucu gösterir
   const temp = list.getByRole('button', { name: 'Selin Geçici' });
   await expect(temp).toHaveAttribute('aria-disabled', 'true');
-  await temp.click();
+  await temp.click({ force: true }); // aria-disabled düğme Playwright'ta "etkin değil" sayılır; kullanıcı yine de tıklayabilir
   await expect(input).toBeVisible(); // seçilmedi: arama kutusu yerinde, bağlantı çipi yok
   await expect(d.getByRole('button', { name: /bağlantısını kaldır/ })).toHaveCount(0);
   releaseSel();
