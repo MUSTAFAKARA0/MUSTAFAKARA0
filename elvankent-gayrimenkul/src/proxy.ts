@@ -12,6 +12,7 @@ import {
   type TenantHostConfig,
 } from '@/platform/tenant/host';
 import { hstsForHost } from '@/platform/tenant/hsts';
+import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
 
 /**
  * İstek yönlendirici (Next.js 16 proxy, Node.js çalışma zamanı).
@@ -67,6 +68,7 @@ async function withSession(request: NextRequest, requestHeaders: Headers, rewrit
   if (!url || !key) return { response, hasUser: false };
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return request.cookies.getAll();
