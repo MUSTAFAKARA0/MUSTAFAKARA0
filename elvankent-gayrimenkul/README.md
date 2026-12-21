@@ -100,3 +100,7 @@ npm run create-admin -- eposta@ornek.com 'Guclu-Sifre-123' --super-admin   # + p
 ## Teknoloji
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix UI · Supabase (PostgreSQL + RLS, Auth, Storage) · Zod · sharp · tus-js-client · Leaflet · Playwright
+
+## Lisans
+
+Tüm hakları saklıdır; açık kaynak değildir. Ayrıntı: [kök LICENSE](../LICENSE). Üçüncü taraf varlıklar: [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md).
