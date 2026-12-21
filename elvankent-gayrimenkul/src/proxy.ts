@@ -97,7 +97,7 @@ export async function proxy(request: NextRequest) {
   const response = await handle(request);
   // Dizinleme başlığı host'a göre (KARAY_HOSTS dışında production dışı: noindex); KARAY alan adında başlık eklenmez.
   // Yalnız Host başlığına bakılır (diğer adres başlıkları yok sayılır). Ayrıntı: src/platform/tenant/robots-tag.ts
-  const robotsTag = robotsTagForHost(request.headers.get('host'), SURFACE_CONFIG, isIndexable());
+  const robotsTag = robotsTagForHost(request.headers.get('host'), SURFACE_CONFIG, isIndexable(), request.nextUrl.pathname);
   if (robotsTag) response.headers.set('X-Robots-Tag', robotsTag);
   const hsts = hstsForHost(request.headers.get('host'), SURFACE_CONFIG);
   if (hsts) response.headers.set('Strict-Transport-Security', hsts);

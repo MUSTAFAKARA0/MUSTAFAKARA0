@@ -19,10 +19,27 @@ import { hostSurface, type KarayHostConfig } from './host';
 
 export const ROBOTS_NOINDEX = 'noindex, nofollow';
 
-/** Bu Host için eklenecek X-Robots-Tag; null → başlık eklenmez (dizinlenebilir ortam ya da KARAY alan adı) */
-export function robotsTagForHost(rawHost: string | null | undefined, config: KarayHostConfig, indexable: boolean): string | null {
+/** KARAY alan adında bile dizinlenmeyecek özel yüzeyler (API, KARAY konsolu, site önizlemesi, ofis paneli, taslak önizleme) */
+const PRIVATE_PREFIXES = ['/api', '/platform', '/site-onizleme', '/admin', '/onizleme'];
+const isPrivatePath = (pathname: string) => PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+/**
+ * Bu Host için eklenecek X-Robots-Tag; null → başlık eklenmez (dizinlenebilir ortam ya da KARAY alan adı).
+ * KARAY alan adında yalnız özel yüzeyler (`pathname` verilirse: /api, /platform…) noindex alır; herkese açık sayfalar açık kalır.
+ */
+export function robotsTagForHost(rawHost: string | null | undefined, config: KarayHostConfig, indexable: boolean, pathname?: string): string | null {
   if (indexable) return null;
-  return hostSurface(rawHost, config) === 'karay' ? null : ROBOTS_NOINDEX;
+  if (hostSurface(rawHost, config) !== 'karay') return ROBOTS_NOINDEX;
+  return pathname !== undefined && isPrivatePath(pathname) ? ROBOTS_NOINDEX : null;
+}
+
+/**
+ * Derleme uyarısı: KARAY sayfasının meta robots / canonical / site haritası DERLEME anında üretilir; KARAY_HOSTS derlemede
+ * tanımlı değilken ve SITE_ENV≠production iken çıktı "paylaşılan adres, noindex" olur (karays.com dizinlenmez). Uyarı metni ya da null.
+ */
+export function karayHostsBuildWarning(env: Record<string, string | undefined>, indexable: boolean): string | null {
+  if (indexable || (env.KARAY_HOSTS ?? '').trim()) return null;
+  return 'UYARI: KARAY_HOSTS derleme ortamında tanımlı değil ve SITE_ENV production değil. KARAYS sayfasının meta robots, canonical ve site haritası derleme anında üretilir; bu derlemede KARAYS sayfası noindex olur. KARAYS ana alan adı için KARAY_HOSTS hem derlemede hem çalışma zamanında tanımlı olmalıdır (docs/KARAY_SITESI.md).';
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

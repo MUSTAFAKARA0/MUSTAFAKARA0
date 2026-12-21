@@ -318,13 +318,21 @@ jobs:
           # Mevcut E2E akışları süper admin girişini kodsuz yapar; bayrak YALNIZ bu E2E veritabanında kapatılır.
           # MFA'lı platform girişi tests/e2e/platform-mfa.spec.ts'te bayrak açılarak uçtan uca sınanır.
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -c "update public.platform_settings set require_platform_admin_mfa = false where id"
+          # KARAY ana alan adı dizinleme testi (karay-dizinleme.spec.ts) GERÇEK çıktıyı sınar: KARAY sayfasının meta robots,
+          # canonical ve site haritası DERLEME anında üretilir (KARAY_HOSTS derlemede de tanımlı olmalı, Vercel'de de öyle).
+          # Bu yüzden ikinci sunucu (3001) KARAY_HOSTS ile AYRI derlenir; 3000 derlemesi (KARAY_HOSTS'suz, ofis/demo testleri) değişmez.
+          # Derleme çıktısı geçici klasöre alınır, uygulama kopyasında (node_modules bağlantılı) 3001'de çalışır.
+          KARAY_HOSTS=karay.example.test npm run build
+          mv .next /tmp/next-karay-build
           npm run build
           (npm start > /tmp/next.log 2>&1 &)
           # Sunucu hazır olana kadar en fazla 60 sn beklenir; çalışma anında paket indirilmez
           timeout 60 bash -c 'until curl -fs -o /dev/null http://localhost:3000/api/health; do sleep 1; done'
-          # KARAY ana alan adı dizinleme testi (karay-dizinleme.spec.ts): AYNI derleme, KARAY_HOSTS tanımlı ikinci sunucu (3001).
-          # Proxy KARAY_HOSTS'u çalışma anında okur; SITE_ENV demo kalır (canlıdaki durum: SITE_ENV≠production)
-          (KARAY_HOSTS=karay.example.test npm start -- -p 3001 > /tmp/next-karay.log 2>&1 &)
+          mkdir /tmp/karay-app
+          rsync -a --exclude node_modules --exclude .next ./ /tmp/karay-app/
+          ln -s "$PWD/node_modules" /tmp/karay-app/node_modules
+          mv /tmp/next-karay-build /tmp/karay-app/.next
+          (cd /tmp/karay-app && KARAY_HOSTS=karay.example.test npm start -- -p 3001 > /tmp/next-karay.log 2>&1 &)
           timeout 60 bash -c 'until curl -fs -o /dev/null http://localhost:3001/api/health; do sleep 1; done'
       - name: Playwright E2E
         env:
@@ -340,6 +348,7 @@ jobs:
           path: |
             elvankent-gayrimenkul/test-results
             /tmp/next.log
+            /tmp/next-karay.log
           retention-days: 7
 
   # KI-37 · CI PENDING matrisi (K-22 DB R3): "yeni kod + bekleyen dosyasız şema" = canlıdaki şema. database işi bekleyen

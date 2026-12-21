@@ -5,7 +5,7 @@ import { storageImagePatterns } from './src/lib/image-remote-patterns';
 import { storageUrlFor } from './src/lib/supabase-origins';
 import { karayHostConfigFromEnv } from './src/platform/tenant/host';
 import { STATIC_ASSET_PATHS, hstsStaticHeaderRules } from './src/platform/tenant/hsts';
-import { robotsStaticHeaderRules } from './src/platform/tenant/robots-tag';
+import { karayHostsBuildWarning, robotsStaticHeaderRules } from './src/platform/tenant/robots-tag';
 import { gsapTelifKancasi } from './scripts/gsap-telif-bildirimi';
 
 /** Değişken değeri (baştaki/sondaki boşluk ve satır sonları atılır) */
@@ -83,6 +83,12 @@ const securityHeaders = [
 
 // Proxy'nin atladığı statik yollar (STATIC_ASSET_PATHS) için aynı alan adı kararı
 const hstsStaticRules = hstsStaticHeaderRules(STATIC_ASSET_PATHS, karayHostConfigFromEnv(process.env));
+
+// Derleme uyarısı (yalnız `next build`): KARAY_HOSTS derlemede yoksa KARAY sayfası noindex derlenir
+if (process.env.NEXT_PHASE === 'phase-production-build') {
+  const warning = karayHostsBuildWarning(process.env, isIndexable());
+  if (warning) console.warn(warning);
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

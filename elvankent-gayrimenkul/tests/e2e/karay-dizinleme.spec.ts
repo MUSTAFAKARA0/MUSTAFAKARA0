@@ -1,10 +1,11 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 /**
- * KARAY ana alan adının dizinlenmesi (gerçek sunucu, gerçek proxy). CI, aynı derlemeyi KARAY_HOSTS=karay.example.test ile
+ * KARAY ana alan adının dizinlenmesi (gerçek sunucu, gerçek proxy). CI, KARAY_HOSTS=karay.example.test ile derlenmiş uygulamayı
  * ikinci bir portta (E2E_KARAY_BASE_URL) başlatır; ortam SITE_ENV=demo'dur (canlıdaki durum: SITE_ENV≠production).
  * Host başlığı istekte elle verilir. Ayrıntılı host × ortam tablosu birim testindedir (tests/unit/karay-dizinleme.test.mjs).
- * Not: KARAY sayfasının meta/canonical/site haritası derleme anında üretilir; onlar birim testi ve derleme çıktısıyla sınanır.
+ * KARAY sayfasının meta/canonical/site haritası DERLEME anında üretildiğinden CI, 3001 için KARAY_HOSTS ile AYRI bir derleme kullanır
+ * (elvankent-ci.yml); burada gerçek çıktı sınanır.
  */
 const BASE = process.env.E2E_KARAY_BASE_URL;
 const KARAY = 'karay.example.test';
@@ -31,6 +32,24 @@ test.describe('KARAY_HOSTS=karay.example.test, SITE_ENV=demo', () => {
     }
     const home = await (await get(KARAY, '/')).text();
     expect(home).toContain('KARAYS');
+  });
+
+  test('KD-06: KARAY alanında GERÇEK çıktı: meta robots index, canonical, robots.txt Allow + Sitemap, site haritasında ana adres', async () => {
+    const home = await (await get(KARAY, '/')).text();
+    expect(home).toMatch(/<meta name="robots" content="index, follow"\s*\/?>/);
+    expect(home).toMatch(new RegExp(`<link rel="canonical" href="https://${KARAY.replace(/\./g, '\\.')}/?"`));
+    const robots = await (await get(KARAY, '/robots.txt')).text();
+    expect(robots).toMatch(/^User-agent: \*\nAllow: \//);
+    expect(robots).toContain(`Sitemap: https://${KARAY}/sitemap.xml`);
+    const sitemap = await (await get(KARAY, '/sitemap.xml')).text();
+    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([`https://${KARAY}/`]);
+  });
+
+  test('KD-07: KARAY alanında /api ve /platform yolları noindex (özel yüzeyler)', async () => {
+    for (const path of ['/api/health', '/platform/giris', '/platform']) {
+      const res = await get(KARAY, path);
+      expect(res.headers()['x-robots-tag'], path).toBe(NOINDEX);
+    }
   });
 
   test('KD-02: ofis alan adı ve vercel.app noindex, nofollow kalır (sayfa, robots.txt, site haritası, ilan yolu)', async () => {

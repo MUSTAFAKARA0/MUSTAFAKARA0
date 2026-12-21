@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire, register } from 'node:module';
 import { karayHostConfigFromEnv } from '../../src/platform/tenant/host.ts';
-import { ROBOTS_NOINDEX, robotsStaticHeaderRules, robotsTagForHost } from '../../src/platform/tenant/robots-tag.ts';
+import { ROBOTS_NOINDEX, karayHostsBuildWarning, robotsStaticHeaderRules, robotsTagForHost } from '../../src/platform/tenant/robots-tag.ts';
 import { STATIC_ASSET_PATHS } from '../../src/platform/tenant/hsts.ts';
 import { karayIndexableHere } from '../../src/modules/karay/site.ts';
 
@@ -231,5 +231,25 @@ describe('KARAY robots.txt ve site haritası (gerçek rota işleyicileri; Supaba
     const { robots, sitemap } = await run({ SITE_ENV: 'demo', KARAY_HOSTS: undefined, VERCEL_ENV: undefined });
     assert.equal(robots, 'User-agent: *\nDisallow: /\n');
     assert.doesNotMatch(sitemap, /<loc>/);
+  });
+});
+
+describe('KARAY alanında özel yüzeyler ve derleme uyarısı', () => {
+  test('KARAY alanında /api, /platform, /site-onizleme, /admin, /onizleme noindex; herkese açık sayfalar açık', () => {
+    for (const p of ['/api/health', '/api', '/platform', '/platform/giris', '/site-onizleme/x', '/admin', '/onizleme/a']) assert.equal(robotsTagForHost('karays.com', cfg, false, p), ROBOTS_NOINDEX, p);
+    for (const p of ['/', '/robots.txt', '/sitemap.xml', '/karay', '/apix', '/platformlar']) assert.equal(robotsTagForHost('karays.com', cfg, false, p), null, p);
+    assert.equal(robotsTagForHost('karays.com', cfg, true, '/api/health'), null, 'production: önceki davranış (başlık yok)');
+  });
+  test('derleme uyarısı: KARAY_HOSTS yok ve production değil → uyarı; tanımlı ya da production → yok', () => {
+    assert.match(karayHostsBuildWarning({ SITE_ENV: 'demo' }, false), /KARAY_HOSTS derleme ortamında tanımlı değil/);
+    assert.match(karayHostsBuildWarning({ KARAY_HOSTS: '  ' }, false), /UYARI/);
+    assert.equal(karayHostsBuildWarning({ KARAY_HOSTS }, false), null);
+    assert.equal(karayHostsBuildWarning({}, true), null);
+  });
+  test('next.config.ts uyarıyı yalnız derleme aşamasında yazar; proxy yolu iletir; belge derleme+çalışma zamanını söyler', () => {
+    const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    assert.match(read('next.config.ts'), /NEXT_PHASE === 'phase-production-build'[\s\S]{0,200}karayHostsBuildWarning\(process\.env, isIndexable\(\)\)/);
+    assert.match(read('src/proxy.ts'), /robotsTagForHost\([\s\S]*?request\.nextUrl\.pathname\)/);
+    assert.match(read('docs/KARAY_SITESI.md'), /hem \*\*derleme\*\* hem \*\*çalışma zamanı\*\*/);
   });
 });
