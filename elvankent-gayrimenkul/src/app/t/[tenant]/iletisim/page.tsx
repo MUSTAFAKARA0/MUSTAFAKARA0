@@ -10,8 +10,8 @@ import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatPhoneDisplay } from '@/lib/format';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { publicMapConfig } from '@/modules/maps/providers';
-import { pageShare } from '@/modules/seo/og';
-import { requireSiteTenant } from '@/site-config/load';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
+import { getSiteView, requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -23,8 +23,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletis
   return applyPageSeo(await sitePageSettings(tenant, 'iletisim'), {
     title,
     description,
-    alternates: { canonical: '/iletisim' },
-    ...pageShare(tenant, { title, description, path: '/iletisim' }),
+    ...pageCanonical(tenant, '/iletisim'),
+    ...pageShare(tenant, { title, description, path: '/iletisim' }, (await getSiteView(tenant)).preview),
   });
 }
 

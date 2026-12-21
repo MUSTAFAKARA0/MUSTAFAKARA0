@@ -8,7 +8,7 @@ import { findRedirect, getMapPoints, searchProperties } from '@/modules/properti
 import { followRedirect } from '@/modules/seo/redirects';
 import { resolveListingRoute } from '@/modules/properties/routes';
 import { getSearchOptions } from '@/modules/properties/search-options';
-import { baseOpenGraph, siteOgImage } from '@/modules/seo/og';
+import { baseOpenGraph, pageCanonical, shareUrl, siteOgImage } from '@/modules/seo/og';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 
@@ -25,10 +25,10 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   return {
     title: `${route.heading}${pageSuffix}`,
     description: route.description,
-    alternates: { canonical },
+    ...pageCanonical(tenant, canonical),
     // Filtre kombinasyonları dizine eklenmez (yinelenen içerik önlenir); bağlantılar izlenir
     ...pageRobots(await siteIsNoindex(tenant), filtered ? { index: false, follow: true } : null),
-    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: route.heading, description: route.description, url: route.path, images: [og] },
+    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: route.heading, description: route.description, url: shareUrl(tenant, route.path), images: [og] },
     twitter: { card: 'summary_large_image', title: route.heading, description: route.description, images: [og] },
   };
 }

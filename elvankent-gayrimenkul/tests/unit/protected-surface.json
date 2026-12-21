@@ -1458,6 +1458,7 @@
  ],
  "src/modules/seo/jsonld-text.ts": [
   "jsonLdTelephone",
+  "jsonLdUrl",
   "listingJsonLdDescription"
  ],
  "src/modules/seo/jsonld.ts": [
@@ -1483,8 +1484,14 @@
   "OgImageRef",
   "baseOpenGraph",
   "listingOgImage",
+  "pageCanonical",
   "pageShare",
+  "shareUrl",
   "siteOgImage"
+ ],
+ "src/modules/seo/page-seo.ts": [
+  "PageSeoSettings",
+  "applyPageSeo"
  ],
  "src/modules/seo/redirects.ts": [
   "followRedirect"

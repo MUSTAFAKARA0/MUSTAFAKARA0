@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
 import { LeadForm } from '@/components/forms/lead-form';
-import { pageShare } from '@/modules/seo/og';
-import { requireSiteTenant } from '@/site-config/load';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
+import { getSiteView, requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/degerl
   return applyPageSeo(await sitePageSettings(tenant, 'degerleme'), {
     title,
     description,
-    alternates: { canonical: '/degerleme' },
-    ...pageShare(tenant, { title, description, path: '/degerleme' }),
+    ...pageCanonical(tenant, '/degerleme'),
+    ...pageShare(tenant, { title, description, path: '/degerleme' }, (await getSiteView(tenant)).preview),
   });
 }
 

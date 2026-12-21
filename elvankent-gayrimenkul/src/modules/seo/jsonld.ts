@@ -1,10 +1,10 @@
 import { openingHoursSchema, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl, mediaUrl } from '@/modules/media/variants';
-import { jsonLdTelephone, listingJsonLdDescription } from '@/modules/seo/jsonld-text';
+import { jsonLdTelephone, jsonLdUrl as tenantUrl, listingJsonLdDescription } from '@/modules/seo/jsonld-text';
 import { siteOgImage } from '@/modules/seo/og';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
-import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
+import type { Tenant } from '@/platform/tenant/tenant';
 
 /**
  * Schema.org yapılandırılmış verileri.

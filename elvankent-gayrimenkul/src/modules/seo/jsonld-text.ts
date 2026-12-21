@@ -19,3 +19,12 @@ export function listingJsonLdDescription(
 export function jsonLdTelephone(phone: string): string {
   return telHref(phone)?.replace(/^tel:/, "") ?? phone;
 }
+
+/**
+ * JSON-LD adresi. Kiracının kendi adresi yoksa (siteAddress=null) baseUrl BAŞKA bir müşterinin alan adıdır; onu @id / url olarak
+ * yazmak yanlış kuruluşa işaret eder. Bu durumda kiracının kendi göreli yolu kullanılır (site zaten noindex'tir).
+ */
+export function jsonLdUrl(tenant: { baseUrl: string; siteAddress?: string | null }, path = '/'): string {
+  const p = path.startsWith('/') ? path : `/${path}`;
+  return tenant.siteAddress === null ? p : `${tenant.baseUrl}${p}`;
+}

@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { ArrowRight, MapPinned } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
-import { pageShare } from '@/modules/seo/og';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getRegionPages } from '@/modules/content/queries';
 import { getRegionCounts } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
-import { requireSiteTenant } from '@/site-config/load';
+import { getSiteView, requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   return applyPageSeo(await sitePageSettings(tenant, 'bolgeler'), {
     title,
     description,
-    alternates: { canonical: '/bolgeler' },
-    ...pageShare(tenant, { title, description, path: '/bolgeler' }),
+    ...pageCanonical(tenant, '/bolgeler'),
+    ...pageShare(tenant, { title, description, path: '/bolgeler' }, (await getSiteView(tenant)).preview),
   });
 }
 

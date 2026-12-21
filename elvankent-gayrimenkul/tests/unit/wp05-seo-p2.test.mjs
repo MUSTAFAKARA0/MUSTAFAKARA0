@@ -195,3 +195,163 @@ describe("WP-05 P3 paylaşım üst verisi ve JSON-LD", () => {
     );
   });
 });
+
+describe("WP-05 M1 adressiz kiracıda kanonik / og:url / JSON-LD adresi", () => {
+  const settings = {
+    display_name: "Ofis",
+    og_image_url: null,
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  const own = { settings, siteAddress: "https://ofis.example" };
+  const bare = { settings, siteAddress: null };
+
+  test("W5-11 pageCanonical / shareUrl: adressizda yazılmaz; adreslide değişmez", async () => {
+    const { pageCanonical, shareUrl } = await import("@/modules/seo/og");
+    assert.deepEqual(pageCanonical(own, "/iletisim"), {
+      alternates: { canonical: "/iletisim" },
+    });
+    assert.deepEqual(pageCanonical(bare, "/iletisim"), {});
+    assert.equal(shareUrl(own, "/iletisim"), "/iletisim");
+    assert.equal(shareUrl(bare, "/iletisim"), undefined);
+  });
+  test("W5-12 pageShare: adressizda og:url anahtarı yok; adreslide var; önizlemede önizleme görseli", async () => {
+    const { pageShare } = await import("@/modules/seo/og");
+    assert.equal(
+      "url" in pageShare(bare, { title: "T", path: "/x" }).openGraph,
+      false,
+    );
+    assert.equal(
+      pageShare(own, { title: "T", path: "/x" }).openGraph.url,
+      "/x",
+    );
+    assert.doesNotMatch(
+      pageShare(own, { title: "T", path: "/x" }).openGraph.images[0].url,
+      /onizleme=1/,
+    );
+    assert.match(
+      pageShare(own, { title: "T", path: "/x" }, true).openGraph.images[0].url,
+      /&onizleme=1$/,
+    );
+  });
+  test("W5-13 jsonLdUrl: adressizda kiracının göreli yolu (başka müşterinin alan adı yok); adreslide baseUrl", async () => {
+    const { jsonLdUrl } = await import("@/modules/seo/jsonld-text");
+    assert.equal(
+      jsonLdUrl(
+        { baseUrl: "https://baska.example", siteAddress: null },
+        "/ilan/x",
+      ),
+      "/ilan/x",
+    );
+    assert.equal(
+      jsonLdUrl({ baseUrl: "https://baska.example", siteAddress: null }, "x"),
+      "/x",
+    );
+    assert.equal(
+      jsonLdUrl(
+        {
+          baseUrl: "https://ofis.example",
+          siteAddress: "https://ofis.example",
+        },
+        "/ilan/x",
+      ),
+      "https://ofis.example/ilan/x",
+    );
+  });
+  test('W5-14 kiracı sayfalarında doğrudan "alternates: { canonical" yok (pageCanonical kullanılır); og url shareUrl ile', () => {
+    const files = [
+      "[slug]",
+      "karsilastir",
+      "ilan/[slug]",
+      "blog/[slug]",
+      "blog",
+      "favoriler",
+      "iletisim",
+      "degerleme",
+      "bolgeler/[slug]",
+      "bolgeler",
+    ].map((f) => `src/app/t/[tenant]/${f}/page.tsx`);
+    files.push(
+      "src/app/t/[tenant]/page.tsx",
+      "src/components/content/content-page.tsx",
+    );
+    for (const f of files) {
+      const src = read(f);
+      assert.doesNotMatch(src, /alternates:\s*\{\s*canonical/, f);
+      assert.match(src, /pageCanonical\(tenant, /, f);
+    }
+    for (const f of ["[slug]", "ilan/[slug]", "blog/[slug]"])
+      assert.match(
+        read(`src/app/t/[tenant]/${f}/page.tsx`),
+        /url: shareUrl\(tenant, /,
+        f,
+      );
+    assert.doesNotMatch(
+      read("src/modules/seo/jsonld.ts"),
+      /import \{ tenantUrl/,
+    );
+  });
+});
+
+describe("WP-05 M2 paylaşım başlığı çözülmüş SEO başlığını izler", () => {
+  const meta = () => ({
+    title: "Varsayılan",
+    description: "Varsayılan açıklama",
+    openGraph: {
+      type: "website",
+      title: "Varsayılan",
+      description: "Varsayılan açıklama",
+      url: "/x",
+      images: [{ url: "/og" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Varsayılan",
+      description: "Varsayılan açıklama",
+      images: [{ url: "/og" }],
+    },
+  });
+  test("W5-15 yalnız seoTitle/seoDescription: og ve twitter onu izler, görsel/url korunur", async () => {
+    const { applyPageSeo } = await import("@/modules/seo/page-seo");
+    const r = applyPageSeo(
+      { seoTitle: "SEO başlık", seoDescription: "SEO açıklama" },
+      meta(),
+    );
+    assert.equal(r.title, "SEO başlık");
+    for (const k of ["openGraph", "twitter"]) {
+      assert.equal(r[k].title, "SEO başlık", k);
+      assert.equal(r[k].description, "SEO açıklama", k);
+      assert.deepEqual(r[k].images, [{ url: "/og" }], k);
+    }
+    assert.equal(r.openGraph.url, "/x");
+  });
+  test("W5-16 öncelik ogTitle > seoTitle > varsayılan (açıklama için aynı); twitter da aynı", async () => {
+    const { applyPageSeo } = await import("@/modules/seo/page-seo");
+    const r = applyPageSeo(
+      { seoTitle: "S", ogTitle: "O", seoDescription: "SD" },
+      meta(),
+    );
+    assert.equal(r.openGraph.title, "O");
+    assert.equal(r.twitter.title, "O");
+    assert.equal(r.openGraph.description, "SD");
+    const d = applyPageSeo({ ogDescription: "OD" }, meta());
+    assert.equal(d.openGraph.title, "Varsayılan");
+    assert.equal(d.openGraph.description, "OD");
+    assert.equal(d.twitter.description, "OD");
+    assert.deepEqual(applyPageSeo({}, meta()).openGraph, meta().openGraph);
+    assert.equal(applyPageSeo(undefined, meta()).title, "Varsayılan");
+  });
+  test("W5-17 sayfa openGraph vermemişse yalnız seo alanları paylaşım nesnesi YAZMAZ (düzen mirası); ogTitle yazar", async () => {
+    const { applyPageSeo } = await import("@/modules/seo/page-seo");
+    const bare = { title: "V" };
+    const a = applyPageSeo({ seoTitle: "S" }, bare);
+    assert.equal("openGraph" in a, false);
+    assert.equal("twitter" in a, false);
+    assert.equal(applyPageSeo({ ogTitle: "O" }, bare).openGraph.title, "O");
+  });
+  test("W5-18 pages.ts applyPageSeo'yu page-seo.ts'den yeniden dışa aktarır", () => {
+    assert.match(
+      read("src/site-config/pages.ts"),
+      /export \{ applyPageSeo \} from '@\/modules\/seo\/page-seo';/,
+    );
+  });
+});

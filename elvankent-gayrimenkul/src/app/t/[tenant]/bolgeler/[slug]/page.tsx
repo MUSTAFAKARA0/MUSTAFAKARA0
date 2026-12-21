@@ -12,10 +12,10 @@ import { Markdown } from '@/modules/content/markdown';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
-import { pageShare } from '@/modules/seo/og';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { followRedirect } from '@/modules/seo/redirects';
 import { regionListingPath } from '@/modules/properties/routes';
-import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
 
@@ -38,8 +38,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   return {
     title,
     description,
-    alternates: { canonical: `/bolgeler/${region.slug}` },
-    ...pageShare(tenant, { title, description, path: `/bolgeler/${region.slug}` }),
+    ...pageCanonical(tenant, `/bolgeler/${region.slug}`),
+    ...pageShare(tenant, { title, description, path: `/bolgeler/${region.slug}` }, (await getSiteView(tenant)).preview),
     ...pageRobots(await siteIsNoindex(tenant), thin ? { index: false, follow: true } : null),
   };
 }

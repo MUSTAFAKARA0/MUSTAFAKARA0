@@ -36,14 +36,32 @@ export function listingOgImage(p: { slug: string; title: string; updatedAt: stri
 }
 
 /**
- * Sayfa düzeyinde paylaşım (Open Graph + Twitter) üst verisi. Sayfa openGraph vermezse düzendeki SİTE başlığı ve açıklaması
- * miras kalır (paylaşımda her sayfa aynı başlıkla görünür, og:url eksik kalır); bu yardımcı sayfanın kendi başlığını,
- * açıklamasını ve kanonik yolunu yazar. Görsel sitenin paylaşım görselidir.
+ * Kiracının kendi adresi yoksa (siteAddress=null) metadataBase varsayılan kiracınındır, yani BAŞKA bir müşterinin alan adıdır:
+ * göreli kanonik adres ve og:url o alan adına çözülürdü. Bu durumda yazılmazlar (site zaten noindex'tir).
  */
-export function pageShare(tenant: Pick<Tenant, 'settings'>, p: { title: string; description?: string; path: string }): Required<Pick<Metadata, 'openGraph' | 'twitter'>> {
-  const image = siteOgImage(tenant);
+export function pageCanonical(tenant: Pick<Tenant, 'siteAddress'>, path: string): Pick<Metadata, 'alternates'> {
+  return tenant.siteAddress === null ? {} : { alternates: { canonical: path } };
+}
+
+/** og:url için aynı kural: adressiz kiracıda undefined (anahtar yazılmaz) */
+export function shareUrl(tenant: Pick<Tenant, 'siteAddress'>, path: string): string | undefined {
+  return tenant.siteAddress === null ? undefined : path;
+}
+
+/**
+ * Sayfa düzeyinde paylaşım (Open Graph + Twitter) üst verisi. Sayfa openGraph vermezse düzendeki SİTE başlığı ve açıklaması
+ * miras kalır; bu yardımcı sayfanın kendi başlığını, açıklamasını ve (kendi adresi varsa) og:url'sini yazar.
+ * Görsel sitenin paylaşım görselidir (önizlemede önizleme görseli).
+ */
+export function pageShare(
+  tenant: Pick<Tenant, 'settings' | 'siteAddress'>,
+  p: { title: string; description?: string; path: string },
+  preview = false,
+): Required<Pick<Metadata, 'openGraph' | 'twitter'>> {
+  const image = siteOgImage(tenant, preview);
+  const url = shareUrl(tenant, p.path);
   return {
-    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description: p.description, url: p.path, images: [image] },
+    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description: p.description, ...(url ? { url } : {}), images: [image] },
     twitter: { card: 'summary_large_image', title: p.title, description: p.description, images: [image] },
   };
 }

@@ -9,9 +9,9 @@ import { MediaImage } from '@/components/common/media-image';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
-import { pageShare } from '@/modules/seo/og';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getPostsPage, type PostSummary } from '@/modules/content/queries';
-import { requireSiteTenant } from '@/site-config/load';
+import { getSiteView, requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -29,8 +29,8 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   return applyPageSeo(page > 1 ? undefined : await sitePageSettings(tenant, 'blog'), {
     title,
     description,
-    alternates: { canonical },
-    ...pageShare(tenant, { title, description, path: canonical }),
+    ...pageCanonical(tenant, canonical),
+    ...pageShare(tenant, { title, description, path: canonical }, (await getSiteView(tenant)).preview),
   });
 }
 
