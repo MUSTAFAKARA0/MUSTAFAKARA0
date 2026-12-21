@@ -33,6 +33,7 @@ import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/form
 import { cn } from '@/lib/utils';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
+import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
 
 interface Permissions {
   publish: boolean;
@@ -70,17 +71,22 @@ const CONFIRM: Partial<Record<BulkAction, { title: string; description: string; 
 function RowMenu({
   row,
   trash,
+  siteBase,
   perms,
   onAction,
   onDuplicate,
 }: {
   row: AdminListRow;
   trash: boolean;
+  /** KT-01 · ofisin kendi site adresi; yoksa null */
+  siteBase: string | null;
   perms: Permissions;
   onAction: (ids: string[], action: BulkAction) => void;
   onDuplicate: (id: string) => void;
 }) {
-  const isPublic = ['published', 'sold', 'rented'].includes(row.status) && !row.deletedAt;
+  // Çöp kutusundaki ilan sitede görünmez: önizleme bağlantısı verilir (önceki davranış)
+  const siteLink = listingSiteLink(siteBase, row.deletedAt ? { ...row, status: 'draft' } : row);
+  const isPublic = siteLink.kind === 'public';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -96,11 +102,17 @@ function RowMenu({
             </Link>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href={isPublic ? `/ilan/${row.slug}` : `/onizleme/ilan/${row.id}`} target="_blank" rel="noopener noreferrer">
+        {siteLink.href ? (
+          <DropdownMenuItem asChild>
+            <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
+              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
+            </a>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem disabled title={SITE_ADDRESS_MISSING_HINT}>
             {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
-          </a>
-        </DropdownMenuItem>
+          </DropdownMenuItem>
+        )}
         {!trash && perms.create && (
           <DropdownMenuItem onSelect={() => onDuplicate(row.id)}>
             <Copy /> Kopyasını oluştur
@@ -149,7 +161,18 @@ function Thumb({ row }: { row: AdminListRow }) {
   );
 }
 
-export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; trash: boolean; perms: Permissions }) {
+export function ListingsTable({
+  rows,
+  trash,
+  perms,
+  siteBase,
+}: {
+  rows: AdminListRow[];
+  trash: boolean;
+  perms: Permissions;
+  /** KT-01 · ofisin kendi site adresi; yoksa null */
+  siteBase: string | null;
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<{ ids: string[]; action: BulkAction } | null>(null);
@@ -292,7 +315,7 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                 </td>
                 <td className="px-3 py-3 text-[13px] whitespace-nowrap text-muted-foreground">{formatRelativeDate(row.deletedAt ?? row.updatedAt)}</td>
                 <td className="px-3 py-3">
-                  <RowMenu row={row} trash={trash} perms={perms} onAction={request} onDuplicate={duplicate} />
+                  <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />
                 </td>
               </tr>
             ))}
@@ -331,7 +354,7 @@ export function ListingsTable({ rows, trash, perms }: { rows: AdminListRow[]; tr
                 {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
               </div>
             </div>
-            <RowMenu row={row} trash={trash} perms={perms} onAction={request} onDuplicate={duplicate} />
+            <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />
           </li>
         ))}
       </ul>

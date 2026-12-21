@@ -20,6 +20,7 @@ import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/co
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
+import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
 import { EDITOR_STEPS, type EditorStepId } from './editor-steps';
 
 type SaveState = { kind: 'idle' } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string } | { kind: 'invalid' };
@@ -33,9 +34,11 @@ interface Props {
   map: { attribution: string; maxZoom: number };
   initialStep: EditorStepId;
   siteHost: string;
+  /** KT-01 · ofisin kendi site adresi (Tenant.siteAddress); site kendi adresinde açılmıyorsa null */
+  siteBase: string | null;
 }
 
-export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHost }: Props) {
+export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHost, siteBase }: Props) {
   const [values, setValues] = useState<EditorProperty>(data.property);
   const [location, setLocationState] = useState(data.location);
   const [featureIds, setFeatureIdsState] = useState<number[]>(data.featureIds);
@@ -245,7 +248,8 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   };
   const doneCount = EDITOR_STEPS.filter((s) => complete[s.id]).length;
   const stepIndex = EDITOR_STEPS.findIndex((s) => s.id === step);
-  const isPublic = ['published', 'sold', 'rented'].includes(values.status);
+  const siteLink = listingSiteLink(siteBase, values);
+  const isPublic = siteLink.kind === 'public';
 
   const ctx = useMemo<EditorCtx>(
     () => ({ values, set, errors, location, setLocation, featureIds, setFeatureIds, media, setMedia, taxonomy, perms, map, readOnly }),
@@ -269,11 +273,17 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SaveIndicator state={save} onRetry={() => void flush()} readOnly={readOnly} />
-          <Button asChild variant="outline" size="sm">
-            <a href={isPublic ? `/ilan/${values.slug}` : `/onizleme/ilan/${values.id}`} target="_blank" rel="noopener noreferrer">
+          {siteLink.href ? (
+            <Button asChild variant="outline" size="sm">
+              <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
+              </a>
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" disabled title={SITE_ADDRESS_MISSING_HINT}>
               {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
-            </a>
-          </Button>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -345,7 +355,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
             {step === 'aciklama' && <StepDescription />}
             {step === 'seo' && <StepSeo siteHost={siteHost} />}
             {step === 'yayin' && (
-              <StepPublish onStatus={changeStatus} statusPending={statusPending} stats={data.stats} priceHistory={data.priceHistory} history={data.history} />
+              <StepPublish siteBase={siteBase} onStatus={changeStatus} statusPending={statusPending} stats={data.stats} priceHistory={data.priceHistory} history={data.history} />
             )}
           </div>
 

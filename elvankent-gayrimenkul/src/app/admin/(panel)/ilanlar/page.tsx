@@ -13,6 +13,7 @@ import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
 import { adminStatusCounts, listAdminProperties, type AdminListFilters, type AdminStatusFilter } from '@/modules/properties/admin-queries';
 import { STATUS_LABELS, type ListingType, type PropertyCategory } from '@/modules/properties/constants';
 import { requirePagePermission } from '@/platform/auth/session';
+import { getTenantFromRequest } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'İlanlar' };
 
@@ -49,7 +50,11 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
     page: Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1),
   };
 
-  const [{ rows, total, pageCount }, counts] = await Promise.all([listAdminProperties(ctx, filters), adminStatusCounts(ctx)]);
+  const [{ rows, total, pageCount }, counts, tenant] = await Promise.all([
+    listAdminProperties(ctx, filters),
+    adminStatusCounts(ctx),
+    getTenantFromRequest().catch(() => null),
+  ]);
   const trash = status === 'cop';
   const filtersActive = Boolean(filters.q || listingType || category || days || filters.minPrice || filters.maxPrice);
   const visibleTabs = TABS.filter((t) => t.value !== 'cop' || ctx.can('properties.delete') || counts.cop > 0);
@@ -126,6 +131,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
           <ListingsTable
             rows={rows}
             trash={trash}
+            siteBase={tenant?.siteAddress ?? null}
             perms={{ publish: ctx.can('properties.publish'), delete: ctx.can('properties.delete'), create: ctx.can('properties.create'), pdf: ctx.hasFeature('pdf.brochure') }}
           />
         )}
