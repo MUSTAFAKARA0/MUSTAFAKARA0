@@ -123,6 +123,7 @@
   "createMember",
   "removeMember",
   "resendMemberInvitation",
+  "resendMemberResetLink",
   "resendPendingInvite",
   "resetMemberMfa",
   "resetMemberPassword",
@@ -1497,6 +1498,11 @@
  ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
+ ],
+ "src/platform/auth/password-flag.ts": [
+  "ClearFlagRpc",
+  "PASSWORD_FLAG_NOT_CLEARED_MESSAGE",
+  "clearPasswordChangeFlag"
  ],
  "src/platform/auth/password-policy.ts": [
   "authPasswordErrorMessage",

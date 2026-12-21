@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
@@ -35,6 +35,10 @@ import { freshTotp } from '../security/totp.mjs';
  *           sıfırlamayı dener → reddedilir (rol geçmişi denetim kaydından okunur). Çıkarılıp danışman olarak yeniden eklenen
  *           eski yönetici de reddedilir. Sahip (AAL2) aynı hedefi sıfırlayabilir.
  *           SINIR (açıkça doğrulanır): rol düşürmenin kendisi bugün veritabanında serbesttir; bu test onu engellenmiş saymaz.
+ *   MR-E09  G-SEC-11 M-3: e-posta gidemezse (user.reset_link_failed) üye dışarıda kalmaz: "Bağlantıyı yeniden gönder" aynı
+ *           yetki kurallarıyla çalışır (bayat ekranda yöneticiye yükseltilmiş hedef reddedilir; AAL2 sahip gönderir)
+ *   M-1 (MR-E05 içinde): bayraklı kullanıcının dışa aktarma ve kişisel veri uçlarına gerçek isteği reddedilir (401); bayrak
+ *           kalkınca aynı istek geçer (ret bayraktan kaynaklanır)
  *   MR-E08  geçmişi doğrulanamayan hedef: "eklendi" denetim kaydı olmayan danışman ve rolü BAŞKA ofiste düşürülmüş görünen
  *           danışman, yönetici tarafından sıfırlanamaz (kapalı varsayılan)
  *
@@ -70,6 +74,8 @@ const count = (sql: string) => Number(psql(sql));
 type U = { id: string; email: string; password: string; name: string; secret?: string; counter: number };
 type Mail = { to: string[]; subject: string; text: string; html: string; key: string | null };
 const mails: Mail[] = [];
+/** Bu adreslere gönderim sağlayıcıda kalıcı hatayla (422) reddedilir: "e-posta gidemedi" durumu */
+const failing = new Set<string>();
 let mailServer: Server | null = null;
 const LINK_RE = /https?:\/\/[^\s"<>]+\/admin\/auth\/callback\?token_hash=[^\s"<>]+/;
 /** `from` sırasından sonra hedefe giden ilk sıfırlama e-postası ve bağlantısı */
@@ -179,11 +185,18 @@ test.beforeAll(async () => {
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {
+      let mail: Mail | null = null;
       try {
-        mails.push({ ...(JSON.parse(body || '{}') as Mail), key: (req.headers['idempotency-key'] as string) ?? null });
+        mail = { ...(JSON.parse(body || '{}') as Mail), key: (req.headers['idempotency-key'] as string) ?? null };
       } catch {
         // geçersiz gövde yok sayılır
       }
+      if (mail?.to?.some((t) => failing.has(t))) {
+        res.writeHead(422, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ message: 'reddedildi' }));
+        return;
+      }
+      if (mail) mails.push(mail);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id: `mr-${mails.length}` }));
     });
@@ -207,6 +220,7 @@ test.beforeAll(async () => {
   await makeUser('yonetici4', 'admin'); // MR-E07: çıkarılıp danışman olarak yeniden eklenen yönetici
   await makeUser('gecmissiz', 'agent'); // MR-E08: "eklendi" kaydı olmayan danışman
   await makeUser('tasinmis', 'agent'); // MR-E08: rolü başka ofiste düşürülmüş görünen danışman
+  await makeUser('baglanti', 'agent'); // MR-E09: sıfırlama e-postası gidemeyen danışman
   for (const k of ['sahip', 'hedef1', 'yonetici2', 'danisman', 'yonetici3']) await enrollTotp(S.users[k]);
   // Başka ofise de üyelik: bugün "tek ofis" tetikleyicisi bunu engeller; eskiden oluşmuş kayıtları temsil etmek için
   // tetikleyiciler bu tek satırda devre dışı bırakılır (yalnız yerel sentetik veri).
@@ -448,6 +462,21 @@ test('MR-E05 AAL2 sahip → yönetici: doğrulama sıfırlanır, şifre yenileni
     await expect(p, path).toHaveURL(/\/admin\/hesap\?sifre=degistir$/);
   }
   await expect(p.getByRole('heading', { name: 'Hesabım' })).toBeVisible();
+
+  // M-1: bayraklı oturumla dışa aktarma ve kişisel veri uçlarına GERÇEK istek reddedilir (getOrgContext kapısı)
+  const customer = psql(`select coalesce((select id::text from public.customers where organization_id = '${S.org}' and deleted_at is null limit 1), '')`);
+  const personal = `/api/admin/musteriler/${customer || randomUUID()}/kisisel-veri`;
+  for (const path of ['/api/admin/export/musteriler?format=json', '/api/admin/export/ilanlar', personal, '/api/admin/bildirimler']) {
+    expect((await p.request.get(path)).status(), path).toBe(401);
+  }
+  // Karşılaştırma: aynı oturumda bayrak kalkınca aynı istekler geçer (ret yalnız bayraktan); bayrak geri konur
+  psql(`update public.profiles set password_change_required = false where id = '${b.id}'`);
+  expect((await p.request.get('/api/admin/export/musteriler?format=json')).status()).toBe(200);
+  // Kişisel veri: kapıdan geçer (401 değil); müşteri yoksa ya da paket CRM dışıysa uç 404 döner
+  expect([200, 404]).toContain((await p.request.get(personal)).status());
+  psql(`update public.profiles set password_change_required = true where id = '${b.id}'`);
+  expect((await p.request.get('/api/admin/export/musteriler?format=json')).status()).toBe(401);
+
   await p.getByRole('button', { name: 'Hesap menüsü' }).first().click();
   await p.getByRole('menuitem', { name: /Çıkış yap/ }).click();
   await expect(p).toHaveURL(/\/admin\/giris/);
@@ -593,4 +622,55 @@ test('MR-E08 geçmişi doğrulanamayan hedef yönetici tarafından sıfırlanama
     await page.keyboard.press('Escape');
     await page.reload();
   }
+});
+
+test('MR-E09 M-3 e-posta gidemezse üye dışarıda kalmaz: bağlantı yeniden gönderilir; yeniden gönderim aynı yetki kurallarıyla', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const a = S.users.yonetici;
+  const t = S.users.baglanti;
+  failing.add(t.email);
+  await login(page, a);
+  await page.goto('/admin/kullanicilar');
+  await openMenu(page, t);
+  await expect(page.getByRole('menuitem', { name: 'Bağlantıyı yeniden gönder' })).toHaveCount(0); // bayrak yokken seçenek yok
+  await page.getByRole('menuitem', { name: RESET_PW }).click();
+  await page.getByRole('button', { name: CONFIRM_PW }).click();
+  await expect(page.getByText('bağlantısı e-postayla gönderilemedi').first()).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  // Şifre değişti, oturumlar kapandı, bağlantı gitmedi: yarım durum ayrı olay
+  expect(await canSignIn(t, t.password)).toBe(false);
+  expect(psql(`select password_change_required from public.profiles where id = '${t.id}'`)).toBe('t');
+  expect(audit('user.reset_link_failed', t).length).toBe(1);
+  expect(audit('user.reset_link_failed', t)[0].metadata).toMatchObject({ password: 'ok', sessions: 'revoked', recovery_email: 'failed' });
+  expect(mails.filter((m) => m.to?.includes(t.email))).toHaveLength(0);
+
+  // Listede seçenek görünür (sayfa açılırken hedef danışman). Hedef arka planda yöneticiye yükseltilir: sunucu reddeder
+  await page.reload();
+  await openMenu(page, t);
+  await expect(page.getByRole('menuitem', { name: 'Bağlantıyı yeniden gönder' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  setRole(t, 'admin');
+  failing.delete(t.email);
+  await openMenu(page, t);
+  await page.getByRole('menuitem', { name: 'Bağlantıyı yeniden gönder' }).click();
+  await expect(page.getByText('yalnızca ofis sahibi yapabilir').first()).toBeVisible();
+  expect(mails.filter((m) => m.to?.includes(t.email))).toHaveLength(0);
+  const denied = audit('user.reset_denied', t);
+  expect(denied.at(-1)!.metadata).toMatchObject({ kind: 'link', reason: 'owner_required', actor_role: 'admin', target_role: 'admin' });
+
+  // AAL2 sahip yeniden gönderir: e-posta gider, bağlantı açılır (kişi hesabına geri döner)
+  await login(page, S.users.sahip);
+  await page.goto('/admin/kullanicilar');
+  const from = mails.length;
+  await openMenu(page, t);
+  await page.getByRole('menuitem', { name: 'Bağlantıyı yeniden gönder' }).click();
+  await expect(page.getByText('bağlantısı yeniden gönderildi').first()).toBeVisible();
+  const { link } = await resetMailFor(t, from);
+  const resent = audit('user.reset_link_resent', t);
+  expect(resent.length).toBe(1);
+  expect(resent[0].actor_id).toBe(S.users.sahip.id);
+  expect(resent[0].metadata).toMatchObject({ kind: 'link', actor_role: 'owner', target_role: 'admin', actor_aal: 'aal2', recovery_email: 'ok' });
+  const { ctx, p } = await openLink(browser, link);
+  await expect(p).toHaveURL(/\/admin\/sifre-yenile/);
+  await ctx.close();
 });

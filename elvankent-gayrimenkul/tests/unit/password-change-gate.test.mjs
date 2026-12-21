@@ -5,6 +5,9 @@
  *  PCG-02  requireOrgContext (ve onu kullanan requirePermission): bayrak açıksa işlem reddedilir.
  *  PCG-03  kilitlenme yok: şifre değiştirme, çıkış, profil adı ve iki adımlı doğrulama eylemleri bu kapıdan geçmez;
  *          şifre yenileme ve doğrulama sayfaları kapıyı çağırmaz; düzen, bayrak açıkken kurulum sayfasına yönlendirmez.
+ *  PCG-05  M-1: getOrgContext (doğrudan kullanan API uçları ve eylemler) bayraklı kullanıcıya bağlam vermez; kapısız iç
+ *          yükleyici yalnız kapıyı kendisi uygulayan yollarda; giriş sayfası Hesabım'a gönderir; zil ve sabah özeti gizli
+ *  PCG-06  M-2: bayrak temizleme hatası yutulmaz: bir kez yeniden denenir, olmazsa açık ileti; günlükte yalnız hata kodu
  *  PCG-04  kurtarma e-postası: ofis sıfırlamasında "yok sayabilirsiniz; şifreniz değişmez" denmez; bağlantı gövdededir.
  */
 import { describe, test } from 'node:test';
@@ -28,7 +31,8 @@ describe('şifre değişikliği kapısı (session.ts)', () => {
     assert.match(page, /requirePageContext\(next\?: string, options: \{ allowPasswordChangePending\?: boolean \} = \{\}\)/);
     assert.match(page, /if \(ctx\) \{\n\s+if \(ctx\.profile\.passwordChangeRequired && !options\.allowPasswordChangePending\) redirect\(PASSWORD_CHANGE_PATH\);\n\s+return ctx;\n\s+\}/);
     // getOrgContext MFA tamamlanmadan bağlam vermez: bayrak kapısı ancak bağlam varken (MFA sonrası) çalışır
-    assert.match(fn(session, 'export const getOrgContext'), /if \(await getMfaRequirement\(\)\) return null;/);
+    assert.match(fn(session, 'const loadOrgContext = cache('), /if \(await getMfaRequirement\(\)\) return null;/);
+    assert.match(page, /const ctx = await loadOrgContext\(\);/);
     assert.match(session, /export const PASSWORD_CHANGE_PATH = '\/admin\/hesap\?sifre=degistir';/);
   });
 
@@ -91,5 +95,102 @@ describe('PCG-04 kurtarma e-postası metni', () => {
       assert.doesNotMatch(m.subject, /http|token/i);
       assert.equal(/iki adımlı doğrulama/.test(m.text), reason === 'office_mfa');
     }
+  });
+});
+
+describe('PCG-05 M-1 merkezi kapı: getOrgContext', () => {
+  const session = read('src/platform/auth/session.ts');
+  test('getOrgContext bayraklı kullanıcıya null döner; kapısız yükleyici dışarı açılmaz', () => {
+    assert.match(
+      session,
+      /export const getOrgContext = cache\(async \(\): Promise<OrgContext \| null> => \{\n\s+const ctx = await loadOrgContext\(\);\n\s+return ctx && !ctx\.profile\.passwordChangeRequired \? ctx : null;\n\}\);/,
+    );
+    assert.doesNotMatch(session, /export const loadOrgContext/);
+    // Kapısız yükleyiciyi yalnız: getOrgContext, marka (görünüm), requireOrgContext ve requirePageContext (ikisi kapıyı uygular)
+    const uses = session.split('await loadOrgContext()').length - 1;
+    assert.equal(uses, 4);
+    assert.match(fn(session, 'export const getOrgBrand'), /await loadOrgContext\(\)/);
+    assert.match(fn(session, 'export async function requireOrgContext('), /await loadOrgContext\(\)/);
+  });
+  test('doğrudan getOrgContext kullanan uç ve eylemler kapıdan geçer (kendi bağlam kopyaları yok)', () => {
+    for (const p of [
+      'src/app/api/admin/export/[entity]/route.ts',
+      'src/app/api/admin/musteriler/[id]/kisisel-veri/route.ts',
+      'src/app/api/admin/analitik/talep/route.ts',
+      'src/app/api/admin/analitik/ekip/route.ts',
+      'src/app/api/admin/bildirimler/route.ts',
+      'src/app/api/admin/branding/route.ts',
+      'src/app/api/admin/gorev-hedef/route.ts',
+      'src/app/api/admin/properties/[id]/qr/route.ts',
+      'src/app/actions/admin-tasks.ts',
+      'src/app/actions/admin-digest.ts',
+    ]) {
+      const src = read(p);
+      assert.match(src, /const ctx = await getOrgContext\(\);\n\s+if \(!ctx\)/, p);
+      assert.doesNotMatch(src, /loadOrgContext|session_context/, p);
+    }
+  });
+  test("giriş sayfası bayraklı oturumu Hesabım'a gönderir; zil ve sabah özeti bayrak açıkken yok", () => {
+    const login = read('src/app/admin/giris/page.tsx');
+    assert.match(login, /if \(session && !platformSession && session\.profile\.passwordChangeRequired\) redirect\(PASSWORD_CHANGE_PATH\);/);
+    assert.ok(login.indexOf('passwordChangeRequired) redirect') < login.indexOf('await getOrgContext()'));
+    assert.match(read('src/app/admin/(panel)/layout.tsx'), /headerExtra=\{ctx\.profile\.passwordChangeRequired \? null : <NotificationBell \/>\}/);
+    assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /const digestAvailable = !digest\.error && !ctx\.profile\.passwordChangeRequired;/);
+  });
+});
+
+describe('PCG-06 M-2 bayrak temizleme', () => {
+  const load = () => import('@/platform/auth/password-flag');
+  test('ilk denemede başarılı: tek çağrı, log yok', async () => {
+    const { clearPasswordChangeFlag } = await load();
+    const logs = [];
+    let calls = 0;
+    assert.equal(
+      await clearPasswordChangeFlag(
+        async () => (calls++, { error: null }),
+        (...a) => logs.push(a),
+      ),
+      true,
+    );
+    assert.deepEqual([calls, logs.length], [1, 0]);
+  });
+  test('ilk deneme hata, ikinci başarılı: iki çağrı, log yok', async () => {
+    const { clearPasswordChangeFlag } = await load();
+    const logs = [];
+    let calls = 0;
+    const rpc = async () => (++calls === 1 ? { error: { code: '57014', message: 'zaman aşımı' } } : { error: null });
+    assert.equal(await clearPasswordChangeFlag(rpc, (...a) => logs.push(a)), true);
+    assert.deepEqual([calls, logs.length], [2, 0]);
+  });
+  test('iki deneme de başarısız (hata ya da istisna): false, tek log yalnız hata koduyla', async () => {
+    const { clearPasswordChangeFlag } = await load();
+    for (const rpc of [
+      async () => ({ error: { code: 'PGRST301', message: 'kisi@example.test için hata' } }),
+      async () => {
+        throw new Error('kisi@example.test');
+      },
+    ]) {
+      const logs = [];
+      let calls = 0;
+      assert.equal(
+        await clearPasswordChangeFlag(
+          async () => (calls++, rpc()),
+          (...a) => logs.push(a),
+        ),
+        false,
+      );
+      assert.equal(calls, 2);
+      assert.equal(logs.length, 1);
+      assert.equal(logs[0][0], '[auth] clear_password_change_required failed');
+      assert.deepEqual(Object.keys(logs[0][1]), ['code']);
+      assert.doesNotMatch(JSON.stringify(logs), /example\.test|kisi/);
+    }
+  });
+  test('updatePassword hatayı yutmaz: temizlenemezse açık ileti döner', () => {
+    const auth = read('src/app/actions/auth.ts');
+    const body = fn(auth, 'export async function updatePassword(');
+    assert.match(body, /const cleared = await clearPasswordChangeFlag\(\(\) => session\.supabase\.rpc\('clear_password_change_required'\)\);/);
+    assert.match(body, /if \(!cleared\) return \{ error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE \};\n\s+return \{ message: 'Şifreniz güncellendi\.' \};/);
+    assert.doesNotMatch(body, /await session\.supabase\.rpc\('clear_password_change_required'\);/);
   });
 });
