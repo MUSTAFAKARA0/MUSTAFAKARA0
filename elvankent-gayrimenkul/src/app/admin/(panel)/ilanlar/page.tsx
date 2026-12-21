@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
 import { Suspense } from 'react';
 import { Building2, Plus, Trash2 } from 'lucide-react';
-import { ListingsFilters } from '@/components/admin/listings/listings-filters';
+import { ListingsFilters, ListingsFiltersSkeleton } from '@/components/admin/listings/listings-filters';
 import { ListingsTable } from '@/components/admin/listings/listings-table';
 import { EmptyFiltered } from '@/components/panel/empty-filtered';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
@@ -101,7 +101,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
 
       <div className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
         <div className="border-b border-border p-4 sm:p-5">
-          <Suspense fallback={<div className="h-11" />}>
+          <Suspense fallback={<ListingsFiltersSkeleton active={filtersActive} />}>
             <ListingsFilters />
           </Suspense>
         </div>

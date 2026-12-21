@@ -7,6 +7,7 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/form-controls';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { cn } from '@/lib/utils';
 
 const SORTS = [
   { value: 'guncel', label: 'Son güncellenen' },
@@ -121,6 +122,47 @@ export function ListingsFilters() {
               startTransition(() => router.replace(keep.size ? `${pathname}?${keep}` : pathname, { scroll: false }));
             }}
           >
+            <X /> Filtreleri temizle
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Süzgeçler yüklenene kadar gösterilen iskelet (Suspense fallback). ListingsFilters ile AYNI düzen ve ölçüler:
+ * aynı kapsayıcı / ızgara sınıfları ve aynı genişlikte 44 px'lik kutular. Böylece süzgeçler sonradan gelince liste
+ * kaymaz (telefonda eski 44 px'lik yer tutucu listeyi ~210 px itiyor, açık satır menüsünü ekran dışına taşıyordu).
+ * `active`: sunucunun bildiği süzgeç durumu; "Filtreleri temizle" düğmesi satırı da aynı yeri tutar.
+ */
+export function ListingsFiltersSkeleton({ active = false }: { active?: boolean }) {
+  const box = 'h-11 w-full rounded-xl border border-border bg-surface';
+  return (
+    <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center" aria-hidden data-testid="listings-filters-skeleton">
+      <div className="relative flex-1 md:max-w-md 2xl:max-w-sm">
+        <div className={box} />
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative">
+          <div className={cn(box, 'sm:w-40')} />
+        </div>
+        <div className="relative">
+          <div className={cn(box, 'sm:w-40')} />
+        </div>
+        <div className="relative col-span-2 sm:col-span-1">
+          <div className={cn(box, 'sm:w-52')} />
+        </div>
+        <div className="relative col-span-2 sm:col-span-1">
+          <div className={cn(box, 'sm:w-52')} />
+        </div>
+        <div className="col-span-2 flex items-center gap-2">
+          <div className={cn(box, 'sm:w-28')} />
+          <span className="text-muted-foreground">–</span>
+          <div className={cn(box, 'sm:w-28')} />
+        </div>
+        {active && (
+          <Button variant="ghost" size="sm" className="invisible col-span-2 sm:col-span-1" tabIndex={-1}>
             <X /> Filtreleri temizle
           </Button>
         )}
