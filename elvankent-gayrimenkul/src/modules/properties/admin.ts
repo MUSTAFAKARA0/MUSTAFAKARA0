@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SLUG_PATTERN } from '@/lib/slug';
-import { stripTags } from '@/lib/utils';
+import { stripHtmlTags } from '@/lib/utils';
 
 /**
  * Yönetim paneli ilan doğrulama şemaları. Tarayıcıda (anlık geri bildirim) ve
@@ -28,7 +28,7 @@ const optionalText = (max: number, label: string) =>
     .string()
     .trim()
     .max(max, { error: `${label} en fazla ${max} karakter olabilir.` })
-    .transform((v) => (v === '' ? null : stripTags(v).trim() || null))
+    .transform((v) => (v === '' ? null : v.replace(/[<>]/g, '')))
     .nullable();
 
 const nullableEnum = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).nullable();
@@ -50,7 +50,8 @@ export const propertyPatchSchema = z
       .min(3, { error: 'Başlık en az 3 karakter olmalıdır.' })
       .max(120, { error: 'Başlık en fazla 120 karakter olabilir.' })
       .transform((v, ctx) => {
-        const clean = stripTags(v).replace(/\s+/g, ' ').trim();
+        // KT-10: etiketler silinir; boşluklar ve "< 5 milyon >" gibi ifadeler olduğu gibi kalır
+        const clean = stripHtmlTags(v).trim();
         if (clean.length < 3) ctx.addIssue({ code: 'custom', message: 'Başlık en az 3 karakter olmalıdır.' });
         return clean;
       }),

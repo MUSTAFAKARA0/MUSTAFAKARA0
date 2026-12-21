@@ -66,11 +66,21 @@ export function hashString(value: string): string {
   return (h >>> 0).toString(36);
 }
 
+const HTML_TAG = /<\/?[a-zA-Z!][^<>]*>/g;
+
 /**
- * Metindeki HTML etiketlerini siler, kalan < > işaretlerini atar (KT-10).
- * Yalnız etikete benzeyen parçalar (`<b>`, `</script>`, `<img …>`) silinir; "< 100 m² >" gibi
- * boşlukla başlayan karşılaştırma ifadelerinin arasındaki metin korunur.
+ * İlan başlığındaki HTML etiketlerini siler (KT-10). Yalnız etikete benzeyen parçalar
+ * (`<b>`, `</script>`, `<img …>`, `<!-- … -->`) silinir; "< 5 milyon >" gibi boşlukla başlayan
+ * karşılaştırma ifadeleri ve tek başına < > işaretleri olduğu gibi kalır. Silme sonrası yeniden
+ * oluşan etiketler (`<scr<b>ipt>`) de temizlenir. Bu yalnız metin düzenidir: XSS koruması
+ * çıktıdaki kaçışlamadır (React, JSON-LD `\u003c`, e-posta escapeHtml).
  */
-export function stripTags(value: string): string {
-  return value.replace(/<\/?[a-zA-Z!][^<>]*>/g, '').replace(/[<>]/g, '');
+export function stripHtmlTags(value: string): string {
+  let current = value;
+  for (let i = 0; i < 10; i += 1) {
+    const next = current.replace(HTML_TAG, '');
+    if (next === current) return next;
+    current = next;
+  }
+  return current.replace(/[<>]/g, '');
 }

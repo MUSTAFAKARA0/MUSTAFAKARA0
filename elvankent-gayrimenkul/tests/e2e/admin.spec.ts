@@ -129,6 +129,44 @@ test('Yayındaki ilan sitede görünür; fiyat değişikliği yansır', async ({
   }).toPass({ timeout: 30_000 });
 });
 
+test('KT-10 başlıktaki HTML etiketleri panelde ve ilan sayfasında temizlenir; karşılaştırma korunur', async ({ page }) => {
+  test.skip(!publicPath, 'Önceki test ilanı yayınlamadı');
+  const siteLink = page.locator('a[target="_blank"][href*="/ilan/"]:not([href*="/onizleme/"])').first();
+  const dirty = `${title} <script>x</script><img src=x onerror=alert(1)> < 5 milyon >`;
+  const clean = `${title} x < 5 milyon >`;
+  let dialogs = 0;
+  page.on('dialog', (d) => {
+    dialogs += 1;
+    void d.dismiss();
+  });
+
+  await login(page);
+  await page.goto(`${editorUrl}?adim=temel`);
+  await page.getByLabel('İlan başlığı').fill(dirty);
+  await expect(page.getByText(/Kaydedildi/).first()).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.getByLabel('İlan başlığı')).toHaveValue(clean); // panel: kayıtlı başlık temiz
+  const href = (await siteLink.getAttribute('href')) ?? '';
+  await expect(async () => {
+    await page.goto(new URL(href).pathname);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(clean, { timeout: 2_000 }); // ilan sayfası
+  }).toPass({ timeout: 30_000 });
+  expect(await page.locator('script', { hasText: /^x$/ }).count()).toBe(0);
+  expect(dialogs).toBe(0);
+
+  // Sonraki testler özgün başlığı bekler: geri al
+  await page.goto(`${editorUrl}?adim=temel`);
+  await page.getByLabel('İlan başlığı').fill(title);
+  await expect(page.getByText(/Kaydedildi/).first()).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.getByLabel('İlan başlığı')).toHaveValue(title);
+  publicPath = new URL((await siteLink.getAttribute('href')) ?? '').pathname;
+  await expect(async () => {
+    await page.goto(publicPath);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+});
+
 test('İlan fotoğrafı döndürülür (sağa/sola, kalıcı) ve silinir (KI-36/KI-45)', async ({ page }) => {
   test.skip(!editorUrl, 'Test ilanı oluşturulmadı');
   test.setTimeout(180_000);
