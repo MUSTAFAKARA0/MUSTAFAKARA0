@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServerClient } from '@supabase/ssr';
-import { SESSION_COOKIE_OPTIONS } from '../../src/lib/supabase/cookie-options.ts';
+import { SESSION_COOKIE_OPTIONS, sessionCookieOptions } from '../../src/lib/supabase/cookie-options.ts';
 
 const SRC = new URL('../../src/', import.meta.url).pathname;
 const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
@@ -77,17 +77,28 @@ async function signInAndCollectCookies(cookieOptions) {
 
 describe('Supabase oturum çerezi (G-SEC-09b)', () => {
   test('sabit: httpOnly true, sameSite lax, path /', () => {
-    assert.deepEqual({ ...SESSION_COOKIE_OPTIONS }, { httpOnly: true, sameSite: 'lax', path: '/' });
+    assert.deepEqual({ ...SESSION_COOKIE_OPTIONS }, { httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production' });
+  });
+
+  test('L-2 secure: üretim derlemesinde açık, geliştirme ve testte kapalı', () => {
+    assert.deepEqual(sessionCookieOptions({ NODE_ENV: 'production' }), { httpOnly: true, sameSite: 'lax', path: '/', secure: true });
+    for (const NODE_ENV of ['development', 'test', undefined]) assert.equal(sessionCookieOptions({ NODE_ENV }).secure, false, String(NODE_ENV));
   });
 
   test('girişte yazılan her sb-…-auth-token çerezi HttpOnly', async () => {
     const cookies = await signInAndCollectCookies(SESSION_COOKIE_OPTIONS);
     for (const c of cookies) {
+      assert.equal(c.options.secure, SESSION_COOKIE_OPTIONS.secure, c.name);
       assert.equal(c.options.httpOnly, true, c.name);
       assert.equal(c.options.sameSite, 'lax', c.name);
       assert.equal(c.options.path, '/', c.name);
       assert.ok(Number(c.options.maxAge) > 0, `${c.name}: kalıcı oturum süresi korunur`);
     }
+  });
+
+  test('L-2 üretim seçenekleriyle girişte yazılan çerez Secure + HttpOnly', async () => {
+    const cookies = await signInAndCollectCookies(sessionCookieOptions({ NODE_ENV: 'production' }));
+    for (const c of cookies) assert.deepEqual([c.options.secure, c.options.httpOnly], [true, true], c.name);
   });
 
   test('kütüphane varsayılanı httpOnly:false (seçenek verilmezse çerez betikten okunur)', async () => {

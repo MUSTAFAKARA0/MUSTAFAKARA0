@@ -10,10 +10,17 @@ import type { CookieOptionsWithName } from '@supabase/ssr';
  *
  * İki `createServerClient` çağrısı da bu sabiti kullanmalıdır; biri unutulursa proxy'nin yenilediği çerez
  * yeniden HttpOnly olmadan yazılır (`tests/unit/session-cookie.test.mjs` iki çağrıyı da denetler).
- * `secure` burada yazılmaz: canlı yalnız HTTPS'tir (HSTS) ve yerel/CI E2E HTTP üzerinden çalışır.
+ * `secure` (L-2): üretim derlemesinde (NODE_ENV=production) açıktır; uygulamanın kendi çerezleriyle (`eg_active_org`,
+ * `eg_site_preview`) aynı kural. Tarayıcılar localhost'u güvenli bağlam saydığından yerel/CI E2E (HTTP + `next start`) çalışır;
+ * geliştirme sunucusunda (NODE_ENV=development) kapalıdır.
  */
-export const SESSION_COOKIE_OPTIONS = {
-  httpOnly: true,
-  sameSite: 'lax',
-  path: '/',
-} as const satisfies CookieOptionsWithName;
+export function sessionCookieOptions(env: { NODE_ENV?: string } = process.env) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    secure: env.NODE_ENV === 'production',
+  } as const satisfies CookieOptionsWithName;
+}
+
+export const SESSION_COOKIE_OPTIONS = sessionCookieOptions();
