@@ -60,7 +60,12 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
       toast.error(res.error);
       return;
     }
-    toast.success('Talep oluşturuldu.');
+    const linked = res.data.linkedCustomerName;
+    if (linked !== null && linked.trim().toLocaleLowerCase('tr') !== (input.full_name ?? '').trim().toLocaleLowerCase('tr')) {
+      toast.success(`Talep oluşturuldu. Bu telefon / e-posta ${linked ? `"${linked}"` : 'mevcut bir müşteri'} adına kayıtlı olduğu için talep o müşteriye bağlandı.`);
+    } else {
+      toast.success('Talep oluşturuldu.');
+    }
     setOpen(false);
     router.push(`/admin/talepler/${res.data.id}`);
   }
@@ -139,10 +144,10 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
                 ))}
               </Select>
             </Field>
-            <Field label="Bütçe (en az)" htmlFor="nl-bmin" optional>
+            <Field label="Bütçe (en az)" htmlFor="nl-bmin" error={errors.budget_min} optional>
               <NumberInput id="nl-bmin" value={budgetMin} onValueChange={setBudgetMin} placeholder="₺" />
             </Field>
-            <Field label="Bütçe (en fazla)" htmlFor="nl-bmax" optional>
+            <Field label="Bütçe (en fazla)" htmlFor="nl-bmax" error={errors.budget_max} optional>
               <NumberInput id="nl-bmax" value={budgetMax} onValueChange={setBudgetMax} placeholder="₺" />
             </Field>
             <Field label="İstenen bölge" htmlFor="nl-loc" optional>

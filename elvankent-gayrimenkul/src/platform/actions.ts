@@ -129,6 +129,8 @@ export function mapDbError(error: DbErrorLike): string {
   // Kısıtlı aşama: veritabanının işleme özel açıklaması (ör. düzenleme kilidi, birleştirme) genel mesajdan daha doğrudur
   if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
+  // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
+  if (error.code === '23514' && key.includes('leads_budget_range')) return 'En fazla bütçe, en az bütçeden küçük olamaz.';
   if (error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   switch (error.code) {
     case '23505':
