@@ -1,4 +1,4 @@
-import { karaySiteUrl } from '@/modules/karay/site';
+import { karayIndexableHere, karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
 
 /**
@@ -8,7 +8,7 @@ import { getKarayProfile } from '@/modules/karay/profile';
  */
 export async function GET() {
   const [profile, base] = await Promise.all([getKarayProfile(), karaySiteUrl()]);
-  const body = profile.indexable
+  const body = profile.indexable && karayIndexableHere()
     ? ['User-agent: *', 'Allow: /', 'Disallow: /admin', 'Disallow: /platform', 'Disallow: /api/', '', `Sitemap: ${base.origin}${base.path('/sitemap.xml')}`, ''].join('\n')
     : 'User-agent: *\nDisallow: /\n';
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

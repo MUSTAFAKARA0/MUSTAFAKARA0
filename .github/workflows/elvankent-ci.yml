@@ -322,10 +322,15 @@ jobs:
           (npm start > /tmp/next.log 2>&1 &)
           # Sunucu hazır olana kadar en fazla 60 sn beklenir; çalışma anında paket indirilmez
           timeout 60 bash -c 'until curl -fs -o /dev/null http://localhost:3000/api/health; do sleep 1; done'
+          # KARAY ana alan adı dizinleme testi (karay-dizinleme.spec.ts): AYNI derleme, KARAY_HOSTS tanımlı ikinci sunucu (3001).
+          # Proxy KARAY_HOSTS'u çalışma anında okur; SITE_ENV demo kalır (canlıdaki durum: SITE_ENV≠production)
+          (KARAY_HOSTS=karay.example.test npm start -- -p 3001 > /tmp/next-karay.log 2>&1 &)
+          timeout 60 bash -c 'until curl -fs -o /dev/null http://localhost:3001/api/health; do sleep 1; done'
       - name: Playwright E2E
         env:
           E2E_ADMIN_EMAIL: e2e-admin@example.test
           E2E_ADMIN_PASSWORD: E2e-Password-12345
+          E2E_KARAY_BASE_URL: http://localhost:3001
         run: npx playwright test
       - name: Hata ayıklama çıktıları
         if: failure()

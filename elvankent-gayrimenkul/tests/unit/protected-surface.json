@@ -970,6 +970,7 @@
   "getKarayProfile"
  ],
  "src/modules/karay/site.ts": [
+  "karayIndexableHere",
   "karaySiteUrl"
  ],
  "src/modules/maps/providers.ts": [
