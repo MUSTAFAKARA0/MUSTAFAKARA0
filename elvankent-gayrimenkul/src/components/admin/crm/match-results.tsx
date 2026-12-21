@@ -14,8 +14,9 @@ import type { CheckState, CriteriaMatch, MatchChecks, MatchState, PropertyMatch 
  */
 const CHECK_LABELS: Record<keyof MatchChecks, string> = {
   listing_type: 'İlan türü',
-  category: 'Kategori',
-  property_type: 'Gayrimenkul türü',
+  // KT-14: kriter formuyla aynı adlar — "Gayrimenkul türü" kategori (Konut, Ticari…), "Alt tür" daire / villa…
+  category: 'Gayrimenkul türü',
+  property_type: 'Alt tür',
   location: 'Konum',
   budget: 'Bütçe',
   m2: 'm²',
@@ -23,7 +24,7 @@ const CHECK_LABELS: Record<keyof MatchChecks, string> = {
   required_features: 'Zorunlu özellikler',
 };
 const STATE_TEXT: Record<CheckState, string> = { ok: 'uygun', any: 'fark etmez', unknown: 'belirtilmemiş', near: 'bütçeye yakın', fail: 'uygun değil' };
-const SHOWN: (keyof MatchChecks)[] = ['property_type', 'location', 'budget', 'm2', 'rooms', 'required_features'];
+const SHOWN: (keyof MatchChecks)[] = ['category', 'property_type', 'location', 'budget', 'm2', 'rooms', 'required_features'];
 type Cur = 'TRY' | 'USD' | 'EUR';
 type MarkMap = Map<string, { status: 'new' | 'forwarded' | 'dismissed'; version: number }>;
 const MARK_LABEL = { forwarded: 'İletildi', dismissed: 'İlgisiz' } as const;
