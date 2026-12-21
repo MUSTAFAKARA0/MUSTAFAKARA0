@@ -272,26 +272,29 @@ test('KARAY-23: platform yüzeylerinde eski marka adı (KARAY) görünmez; metin
   }
 });
 
-test('KARAY-02: KARAY_HOSTS tanımsız paylaşılan adreste (/karay) production dışında noindex; demo kiracının noindex kuralı korunur', async ({ page, request }) => {
-  // KARAY ana alan adı (KARAY_HOSTS) dışındaki her adres production dışında noindex'tir; KARAY_HOSTS'lu hâli karay-dizinleme.spec.ts sınar.
-  // Başlık (proxy), meta robots, robots.txt ve site haritası aynı karardadır.
-  const demo = process.env.SITE_ENV === 'demo';
+test('KARAY-02: KARAY_HOSTS tanımsız paylaşılan adreste (/karay) production dışında noindex, production’da index; demo kiracının noindex kuralı korunur', async ({ page, request }) => {
+  // KARAY ana alan adı (KARAY_HOSTS) dışındaki her adres production dışında (demo, preview, development) noindex'tir;
+  // KARAY_HOSTS'lu hâli karay-dizinleme.spec.ts sınar. Başlık (proxy), meta robots, robots.txt ve site haritası aynı karardadır.
+  const production = process.env.SITE_ENV === 'production';
   const res = await request.get('/karay');
-  if (demo) expect(res.headers()['x-robots-tag'] ?? '').toContain('noindex');
+  const tag = res.headers()['x-robots-tag'] ?? '';
+  if (production) expect(tag).not.toContain('noindex');
+  else expect(tag).toContain('noindex');
   await page.goto('/karay');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', demo ? /noindex/ : /index, follow/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', production ? /index, follow/ : /noindex/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/karay$|^https?:\/\/[^/]+\/?$/);
   await expect(page.locator('script[type="application/ld+json"]').first()).toBeAttached();
   const sitemap = await request.get('/karay/sitemap.xml');
   expect(sitemap.status()).toBe(200);
   const sitemapText = await sitemap.text();
-  if (demo) expect(sitemapText).not.toContain('<loc>');
-  else expect(sitemapText).toContain('/karay');
+  if (production) expect(sitemapText).toContain('/karay');
+  else expect(sitemapText).not.toContain('<loc>');
   const robots = await request.get('/karay/robots.txt');
-  expect(await robots.text()).toMatch(demo ? /Disallow: \/\n/ : /Allow: \//);
-  // Kiracı sayfaları: ortamın (demo) robots kuralı aynen devam eder; yasal taslaklar noindex
+  expect(await robots.text()).toMatch(production ? /Allow: \// : /Disallow: \/\n/);
+  // Kiracı sayfaları: ortamın robots kuralı aynen devam eder; yasal taslaklar noindex
   const home = await request.get('/');
   const tenantRobots = home.headers()['x-robots-tag'] ?? '';
-  if (demo) expect(tenantRobots).toContain('noindex');
+  if (!production) expect(tenantRobots).toContain('noindex');
   await page.goto('/karay/yasal/kvkk');
   await expect(page.getByText('TASLAK', { exact: false }).first()).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
