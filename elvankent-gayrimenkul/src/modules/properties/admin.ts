@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SLUG_PATTERN } from '@/lib/slug';
+import { stripHtmlTags } from '@/lib/utils';
 
 /**
  * Yönetim paneli ilan doğrulama şemaları. Tarayıcıda (anlık geri bildirim) ve
@@ -48,7 +49,12 @@ export const propertyPatchSchema = z
       .trim()
       .min(3, { error: 'Başlık en az 3 karakter olmalıdır.' })
       .max(120, { error: 'Başlık en fazla 120 karakter olabilir.' })
-      .transform((v) => v.replace(/[<>]/g, '')),
+      .transform((v, ctx) => {
+        // KT-10: etiketler silinir; boşluklar ve "< 5 milyon >" gibi ifadeler olduğu gibi kalır
+        const clean = stripHtmlTags(v).trim();
+        if (clean.length < 3) ctx.addIssue({ code: 'custom', message: 'Başlık en az 3 karakter olmalıdır.' });
+        return clean;
+      }),
     description: optionalText(10_000, 'Açıklama'),
     listing_type: z.enum(['sale', 'rent'], { error: 'İlan türünü seçin.' }),
     property_type_id: z.number({ error: 'Emlak tipini seçin.' }).int().positive({ error: 'Emlak tipini seçin.' }),

@@ -41,7 +41,8 @@ export interface CreatePropertyState {
 }
 
 const createSchema = z.object({
-  title: z.string().trim().min(3, { error: 'Başlık en az 3 karakter olmalıdır.' }).max(120, { error: 'Başlık en fazla 120 karakter olabilir.' }),
+  // KT-10: oluşturma ve düzenleme aynı başlık kuralını kullanır (etiket temizliği dahil)
+  title: propertyPatchSchema.shape.title.unwrap(),
   listing_type: z.enum(['sale', 'rent'], { error: 'İlan türünü seçin.' }),
   property_type_id: z.coerce.number({ error: 'Emlak tipini seçin.' }).int().positive({ error: 'Emlak tipini seçin.' }),
 });
@@ -70,7 +71,7 @@ export async function createProperty(_prev: CreatePropertyState, formData: FormD
       .from('properties')
       .insert({
         organization_id: ctx.org.id,
-        title: parsed.data.title.replace(/[<>]/g, ''),
+        title: parsed.data.title,
         listing_type: parsed.data.listing_type,
         property_type_id: parsed.data.property_type_id,
         category: type.category,
