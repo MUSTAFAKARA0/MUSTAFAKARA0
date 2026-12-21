@@ -85,7 +85,7 @@ const securityHeaders = [
 const hstsStaticRules = hstsStaticHeaderRules(STATIC_ASSET_PATHS, karayHostConfigFromEnv(process.env));
 
 // Derleme uyarısı (yalnız `next build`): KARAY_HOSTS derlemede yoksa KARAY sayfası noindex derlenir
-if (process.env.NEXT_PHASE === 'phase-production-build') {
+if (process.env.NEXT_PHASE === 'phase-production-build' || process.argv.includes('build')) {
   const warning = karayHostsBuildWarning(process.env, isIndexable());
   if (warning) console.warn(warning);
 }

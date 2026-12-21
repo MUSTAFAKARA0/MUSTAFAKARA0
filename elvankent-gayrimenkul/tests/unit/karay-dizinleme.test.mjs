@@ -248,7 +248,7 @@ describe('KARAY alanında özel yüzeyler ve derleme uyarısı', () => {
   });
   test('next.config.ts uyarıyı yalnız derleme aşamasında yazar; proxy yolu iletir; belge derleme+çalışma zamanını söyler', () => {
     const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-    assert.match(read('next.config.ts'), /NEXT_PHASE === 'phase-production-build'[\s\S]{0,200}karayHostsBuildWarning\(process\.env, isIndexable\(\)\)/);
+    assert.match(read('next.config.ts'), /NEXT_PHASE === 'phase-production-build' \|\| process\.argv\.includes\('build'\)[\s\S]{0,200}karayHostsBuildWarning\(process\.env, isIndexable\(\)\)/);
     assert.match(read('src/proxy.ts'), /robotsTagForHost\([\s\S]*?request\.nextUrl\.pathname\)/);
     assert.match(read('docs/KARAY_SITESI.md'), /hem \*\*derleme\*\* hem \*\*çalışma zamanı\*\*/);
   });
