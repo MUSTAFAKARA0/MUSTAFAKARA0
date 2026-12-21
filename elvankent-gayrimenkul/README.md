@@ -103,4 +103,4 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix UI 
 
 ## Lisans
 
-Tüm hakları saklıdır; açık kaynak değildir. Ayrıntı: [kök LICENSE](../LICENSE). Üçüncü taraf varlıklar: [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md).
+Bu depo açık kaynak değildir ve kullanım izni verilmemiştir. Hak sahipliği henüz belgelenmemiştir; LICENSE dosyası taslaktır. Ayrıntı: [kök LICENSE](../LICENSE) (taslak). Üçüncü taraf varlıklar: [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md).
