@@ -29,3 +29,18 @@ describe('KT-06 talep bütçe aralığı', () => {
     assert.match(src, /htmlFor="nl-bmax" error=\{errors\.budget_max\}/);
   });
 });
+
+describe('KT-08 aynı telefon / e-posta ile açılan talep', () => {
+  const src = read('src/app/actions/admin-crm.ts');
+  test('LBR-05 mevcut müşteriye bağlanan talep müşteri adını döndürür; pencere farklı adda kullanıcıyı bilgilendirir', () => {
+    assert.match(src, /customerId = await findCustomer\(ctx, data\.phone, data\.email\);\n\s+if \(customerId\) \{\n\s+const \{ data: found, error: foundError \} = await ctx\.supabase\.from\('customers'\)\.select\('full_name'\)/);
+    assert.match(src, /return \{ id: lead\.id, linkedCustomerName \};/);
+    const dlg = read('src/components/admin/crm/new-lead-dialog.tsx');
+    assert.match(dlg, /adına kayıtlı olduğu için talep o müşteriye bağlandı/);
+  });
+  test('LBR-06 e-posta eşleştirmesinde % _ \\ joker değil, harf olarak aranır', () => {
+    assert.match(src, /\.ilike\('email', email\.replace\(\/\[\\\\%_\]\/g, \(c\) => `\\\\\$\{c\}`\)\)/);
+    const esc = (e) => e.replace(/[\\%_]/g, (c) => `\\${c}`);
+    assert.equal(esc('a_b%c\\d@x.com'), 'a\\_b\\%c\\\\d@x.com');
+  });
+});

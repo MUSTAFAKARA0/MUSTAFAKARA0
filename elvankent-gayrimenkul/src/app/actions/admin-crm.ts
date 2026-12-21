@@ -70,7 +70,7 @@ async function findCustomer(ctx: OrgContext, phone: string | null | undefined, e
     if (data) return data.id;
   }
   if (email) {
-    const { data } = await ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).ilike('email', email).is('deleted_at', null).limit(1).maybeSingle();
+    const { data } = await ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).ilike('email', email.replace(/[\\%_]/g, (c) => `\\${c}`)).is('deleted_at', null).limit(1).maybeSingle();
     if (data) return data.id;
   }
   return null;
@@ -141,7 +141,7 @@ const manualLeadSchema = z.object({
 
 export type ManualLeadInput = z.input<typeof manualLeadSchema>;
 
-export async function createManualLead(input: ManualLeadInput): Promise<ActionResult<{ id: string }>> {
+export async function createManualLead(input: ManualLeadInput): Promise<ActionResult<{ id: string; linkedCustomerName: string | null }>> {
   return runAction(async () => {
     const ctx = await requirePermission('leads.create');
     const data = manualLeadSchema.parse(input);
@@ -149,13 +149,19 @@ export async function createManualLead(input: ManualLeadInput): Promise<ActionRe
     await assertMember(ctx, data.assigned_to);
 
     let customerId = data.customer_id ?? null;
+    // KT-08: girilen telefon / e-posta mevcut bir müşteriye aitse talep ona bağlanır; kullanıcıya hangi müşteri olduğu söylenir
+    let linkedCustomerName: string | null = null;
     if (customerId) {
       await assertOwned(ctx, 'customers', customerId);
     } else {
       if (!data.full_name || data.full_name.length < 2) throw new ActionError('Müşteri adı gerekli.', 'validation', { full_name: ['Ad soyad en az 2 karakter olmalıdır.'] });
       if (!data.phone && !data.email) throw new ActionError('Telefon veya e-posta gerekli.', 'validation', { phone: ['Telefon veya e-posta girin.'] });
       customerId = await findCustomer(ctx, data.phone, data.email);
-      if (!customerId) {
+      if (customerId) {
+        const { data: found, error: foundError } = await ctx.supabase.from('customers').select('full_name').eq('id', customerId).maybeSingle();
+        assertNoDbError(foundError);
+        linkedCustomerName = found?.full_name ?? '';
+      } else {
         const { data: created, error } = await ctx.supabase
           .from('customers')
           .insert({ organization_id: ctx.org.id, full_name: clean(data.full_name), phone: data.phone ?? null, email: data.email ?? null, source: data.source, created_by: ctx.user.id })
@@ -187,7 +193,7 @@ export async function createManualLead(input: ManualLeadInput): Promise<ActionRe
     assertNoDbError(error);
     if (!lead) throw new ActionError('Talep kaydedilemedi.');
     refresh('/admin/talepler', '/admin');
-    return { id: lead.id };
+    return { id: lead.id, linkedCustomerName };
   }, 'Talep oluşturuldu.');
 }
 
