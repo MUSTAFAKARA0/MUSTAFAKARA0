@@ -12,6 +12,7 @@ import { Markdown } from '@/modules/content/markdown';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
+import { pageShare } from '@/modules/seo/og';
 import { followRedirect } from '@/modules/seo/redirects';
 import { regionListingPath } from '@/modules/properties/routes';
 import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
@@ -32,10 +33,13 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
   // İnce içerik koruması: ilan yoksa ve metin kısaysa dizine eklenmez
   const thin = result.total === 0 && region.body.length < 400;
+  const title = region.seoTitle ?? `${region.name} satılık ve kiralık gayrimenkuller`;
+  const description = region.seoDescription ?? region.intro ?? undefined;
   return {
-    title: region.seoTitle ?? `${region.name} satılık ve kiralık gayrimenkuller`,
-    description: region.seoDescription ?? region.intro ?? undefined,
+    title,
+    description,
     alternates: { canonical: `/bolgeler/${region.slug}` },
+    ...pageShare(tenant, { title, description, path: `/bolgeler/${region.slug}` }),
     ...pageRobots(await siteIsNoindex(tenant), thin ? { index: false, follow: true } : null),
   };
 }

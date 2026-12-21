@@ -1,5 +1,6 @@
 import { openingHoursSchema, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl, mediaUrl } from '@/modules/media/variants';
+import { jsonLdTelephone, listingJsonLdDescription } from '@/modules/seo/jsonld-text';
 import { siteOgImage } from '@/modules/seo/og';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
@@ -48,7 +49,7 @@ export function organizationJsonLd(tenant: Tenant, seo?: { schemaType: 'RealEsta
     ...(logo ? { logo: absolute(tenant, logo) } : {}),
     image: absolute(tenant, siteOgImage(tenant).url),
     ...(s.description || s.tagline ? { description: s.description ?? s.tagline } : {}),
-    ...(s.phone ? { telephone: s.phone } : {}),
+    ...(s.phone ? { telephone: jsonLdTelephone(s.phone) } : {}),
     ...(s.email ? { email: s.email } : {}),
     ...(hasAddress
       ? {
@@ -137,7 +138,7 @@ export function listingJsonLd(tenant: Tenant, p: PropertyDetail) {
     '@id': url,
     url,
     name: p.title,
-    description: p.seoDescription ?? (p.description ?? '').slice(0, 300),
+    description: listingJsonLdDescription(p.seoDescription, p.description),
     datePosted: p.publishedAt ?? p.createdAt,
     dateModified: p.updatedAt,
     image: p.images.slice(0, 8).map((img) => absolute(tenant, mediaUrl(img, 1440))),

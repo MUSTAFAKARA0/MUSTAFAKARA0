@@ -26,6 +26,8 @@ export interface SiteMetadataInput {
   active: boolean;
   /** İmzalı taslak önizlemesi (her zaman noindex) */
   preview: boolean;
+  /** Kiracı kendi adresinde mi açılıyor (Tenant.siteAddress dolu). false ise kanonik adres başka bir müşterinindir → noindex. Verilmezse true */
+  ownAddress?: boolean;
   /** Ortam düzeyindeki yedek doğrulama kodu */
   envVerification?: string | null;
 }
@@ -40,8 +42,18 @@ export function siteDescription(i: Pick<SiteMetadataInput, 'settings' | 'seo'>):
 }
 
 /** Önizleme ve taslak sayfaları her koşulda arama motorlarına kapalıdır */
-export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 'preview' | 'seo'>): boolean {
-  return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex';
+export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 'preview' | 'seo' | 'ownAddress'>): boolean {
+  // Kendi adresi olmayan kiracının kanonik adresi başka müşterinin (varsayılan kiracının) alan adına düşer: dizine eklenmez
+  return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex' || i.ownAddress === false;
+}
+
+/**
+ * Site haritası ve robots.txt'teki "Sitemap:" satırı için: yalnız yayındaki, kendi adresinde açılan ve ofisin dizine ekleme
+ * ayarı kapatılmamış site listelenir. Aksi halde harita, sayfaların kendisinin noindex dediği adresleri (veya başka bir
+ * müşterinin alan adını) listeler. Demo / önizleme ortamı kararı (isIndexable) çağıranda kalır.
+ */
+export function siteListsSitemap(i: Pick<SiteMetadataInput, 'active' | 'seo' | 'ownAddress'>): boolean {
+  return i.active && i.ownAddress !== false && i.seo.robots !== 'noindex';
 }
 
 export interface PageRobots {

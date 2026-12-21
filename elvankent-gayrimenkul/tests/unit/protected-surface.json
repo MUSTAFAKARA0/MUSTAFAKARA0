@@ -463,6 +463,9 @@
   "fillPlaceholders",
   "markdownToPlainText"
  ],
+ "src/modules/content/plain-text.ts": [
+  "markdownToPlainText"
+ ],
  "src/modules/content/queries.ts": [
   "ContentPage",
   "POSTS_PAGE_SIZE",
@@ -1453,6 +1456,10 @@
   "PropertyDetail",
   "PropertyImage"
  ],
+ "src/modules/seo/jsonld-text.ts": [
+  "jsonLdTelephone",
+  "listingJsonLdDescription"
+ ],
  "src/modules/seo/jsonld.ts": [
   "Crumb",
   "articleJsonLd",
@@ -1476,6 +1483,7 @@
   "OgImageRef",
   "baseOpenGraph",
   "listingOgImage",
+  "pageShare",
   "siteOgImage"
  ],
  "src/modules/seo/redirects.ts": [
@@ -1491,6 +1499,7 @@
   "buildSiteMetadata",
   "pageRobots",
   "siteDescription",
+  "siteListsSitemap",
   "siteNoindex",
   "siteTitle"
  ],

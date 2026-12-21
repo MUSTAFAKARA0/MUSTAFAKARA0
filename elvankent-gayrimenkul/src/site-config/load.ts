@@ -136,5 +136,5 @@ export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {
  */
 export const siteIsNoindex = cache(async (tenant: Tenant): Promise<boolean> => {
   const view = await getSiteView(tenant);
-  return siteNoindex({ indexable: isIndexable(), active: view.status === 'active', preview: view.preview, seo: view.config.seo });
+  return siteNoindex({ indexable: isIndexable(), active: view.status === 'active', preview: view.preview, seo: view.config.seo, ownAddress: tenant.siteAddress !== null });
 });

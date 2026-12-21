@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: LayoutProps<'/t/[tenant]'>): 
     indexable: isIndexable(),
     active: view.status === 'active',
     preview: view.preview,
+    ownAddress: tenant.siteAddress !== null,
     envVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? null,
   });
 }

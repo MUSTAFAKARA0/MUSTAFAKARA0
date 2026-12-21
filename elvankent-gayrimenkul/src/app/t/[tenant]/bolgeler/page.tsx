@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, MapPinned } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
+import { pageShare } from '@/modules/seo/og';
 import { getRegionPages } from '@/modules/content/queries';
 import { getRegionCounts } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
@@ -13,10 +14,13 @@ export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler'>): Promise<Metadata> {
   const tenant = await requireSiteTenant((await params).tenant);
+  const title = 'Bölgeler';
+  const description = `${tenant.settings.display_name} bölge rehberleri: güncel ilanlar ve yayındaki ilanlara göre fiyat aralıkları.`;
   return applyPageSeo(await sitePageSettings(tenant, 'bolgeler'), {
-    title: 'Bölgeler',
-    description: `${tenant.settings.display_name} bölge rehberleri: güncel ilanlar ve yayındaki ilanlara göre fiyat aralıkları.`,
+    title,
+    description,
     alternates: { canonical: '/bolgeler' },
+    ...pageShare(tenant, { title, description, path: '/bolgeler' }),
   });
 }
 
