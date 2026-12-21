@@ -4,12 +4,16 @@ import { SiteHome } from '@/components/site/site-home';
 import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { getInventoryCounts, getLatestProperties, getRegionCounts, getShowcaseProperties } from '@/modules/properties/queries';
 import { getSearchOptions } from '@/modules/properties/search-options';
+import { pageCanonical } from '@/modules/seo/og';
 import { organizationJsonLd, websiteJsonLd } from '@/modules/seo/jsonld';
 import { getSiteView, requireSiteTenant } from '@/site-config/load';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = { alternates: { canonical: '/' } };
+export async function generateMetadata({ params }: PageProps<'/t/[tenant]'>): Promise<Metadata> {
+  const tenant = await requireSiteTenant((await params).tenant);
+  return pageCanonical(tenant, '/');
+}
 
 export default async function HomePage({ params }: PageProps<'/t/[tenant]'>) {
   const tenant = await requireSiteTenant((await params).tenant);

@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import '@/lib/zod-tr';
 
 /**
  * Sunucu işlemlerinin (server action) standart dönüş tipi. Kullanıcıya her
