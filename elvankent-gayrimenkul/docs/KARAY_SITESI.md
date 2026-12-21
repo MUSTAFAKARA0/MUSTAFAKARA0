@@ -60,6 +60,17 @@ KARAYS görsel paketi (K-16; `PLATFORM_VE_KIRACI.md` › KARAYS logosu ve maskot
 | `KARAY_HOSTS` | (isteğe bağlı) KARAY sayfasının kendi alan adları, virgülle |
 | `PLATFORM_ROOT_DOMAIN` | (isteğe bağlı) platform kök alan adı; KARAY sayfası burada da `/karay`'da açılır |
 
+### KARAY_HOSTS: derleme VE çalışma zamanı
+
+`KARAY_HOSTS` hem **derleme** hem **çalışma zamanı** ortamında tanımlı olmalıdır (Vercel'de aynı proje ortam değişkeni ikisine de uygulanır). Nedeni:
+KARAY sayfasının meta robots, canonical, robots.txt ve site haritası derleme anında üretilir; proxy (yüzey ayrımı, X-Robots-Tag kararı) ise değeri çalışma zamanında okur.
+Derlemede yoksa ve `SITE_ENV≠production` ise KARAY sayfası noindex derlenir (karays.com dizinlenmez); `next build` bu durumda uyarı yazar.
+Değeri değiştirmek **yeniden yayın (yeni derleme)** gerektirir; yalnız değişkeni güncellemek yetmez.
+
+Dizinleme kararı (SITE_ENV≠production): `KARAY_HOSTS` adlarında `X-Robots-Tag` yoktur (dizinlenme KARAY ayarlarında); ofis alan adları, `*.vercel.app`,
+platform kökü ve listede olmayan her ad `noindex, nofollow` alır. KARAY alan adında bile `/api`, `/platform`, `/site-onizleme`, `/admin` noindex'tir.
+Başlık yalnız `Host` başlığından belirlenir (`X-Forwarded-Host` vb. kullanılmaz).
+
 ## Testler
 
 - E2E: `tests/e2e/karay-site.spec.ts` — KARAY-01…22
