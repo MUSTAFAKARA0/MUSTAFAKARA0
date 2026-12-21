@@ -13,7 +13,7 @@ import { mediaUrl } from '@/modules/media/variants';
 import { findRedirect } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { articleJsonLd } from '@/modules/seo/jsonld';
-import { baseOpenGraph, pageCanonical, shareUrl, siteOgImage } from '@/modules/seo/og';
+import { baseOpenGraph, pageCanonical, shareImages, shareUrl, siteOgImage } from '@/modules/seo/og';
 import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
@@ -43,9 +43,9 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
       url: shareUrl(tenant, `/blog/${post.slug}`),
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
-      images: [og],
+      images: shareImages(tenant.siteAddress !== null, [og]),
     },
-    twitter: { card: 'summary_large_image', title: post.title, description, images: [og] },
+    twitter: { card: 'summary_large_image', title: post.title, description, images: shareImages(tenant.siteAddress !== null, [og]) },
   };
 }
 

@@ -36,6 +36,17 @@ export function listingOgImage(p: { slug: string; title: string; updatedAt: stri
 }
 
 /**
+ * Paylaşım görselleri (og:image / twitter:image). Kiracının kendi adresi yoksa göreli görsel adresi (/og, /ilan/x/og)
+ * metadataBase üzerinden BAŞKA bir müşterinin alan adına çözülürdü; bu durumda yalnız mutlak adresli görseller
+ * (kiracının yüklediği depolama adresi) kalır, göreliler düşer. Hiç görsel kalmazsa undefined (etiket yazılmaz).
+ * Adresli kiracıda liste aynen döner.
+ */
+export function shareImages<T extends { url: string }>(hasOwnAddress: boolean, images: T[]): T[] | undefined {
+  const kept = hasOwnAddress ? images : images.filter((img) => /^https?:\/\//.test(img.url));
+  return kept.length > 0 ? kept : undefined;
+}
+
+/**
  * Kiracının kendi adresi yoksa (siteAddress=null) metadataBase varsayılan kiracınındır, yani BAŞKA bir müşterinin alan adıdır:
  * göreli kanonik adres ve og:url o alan adına çözülürdü. Bu durumda yazılmazlar (site zaten noindex'tir).
  */
@@ -58,11 +69,11 @@ export function pageShare(
   p: { title: string; description?: string; path: string },
   preview = false,
 ): Required<Pick<Metadata, 'openGraph' | 'twitter'>> {
-  const image = siteOgImage(tenant, preview);
+  const images = shareImages(tenant.siteAddress !== null, [siteOgImage(tenant, preview)]);
   const url = shareUrl(tenant, p.path);
   return {
-    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description: p.description, ...(url ? { url } : {}), images: [image] },
-    twitter: { card: 'summary_large_image', title: p.title, description: p.description, images: [image] },
+    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description: p.description, ...(url ? { url } : {}), images },
+    twitter: { card: 'summary_large_image', title: p.title, description: p.description, images },
   };
 }
 

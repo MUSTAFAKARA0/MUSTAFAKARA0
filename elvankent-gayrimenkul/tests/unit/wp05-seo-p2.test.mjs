@@ -355,3 +355,245 @@ describe("WP-05 M2 paylaşım başlığı çözülmüş SEO başlığını izler
     );
   });
 });
+
+describe('WP-05 M1b adressiz kiracıda paylaşım görseli ve "sızıntı yok"', () => {
+  const DEFAULT_HOST = "varsayilan-musteri.example";
+  const settings = {
+    display_name: "Adressiz Ofis",
+    description: "Açıklama",
+    service_area: null,
+    favicon_url: null,
+    og_image_url: null,
+    google_site_verification: null,
+    updated_at: "2026-01-01T00:00:00Z",
+    address_line: null,
+    address_city: null,
+    logo_url: null,
+    opening_hours: null,
+    office_latitude: null,
+    office_longitude: null,
+    phone: "0507 000 00 00",
+    email: null,
+    tagline: null,
+    legal_name: null,
+    address_district: null,
+    postal_code: null,
+    service_area_x: null,
+    instagram_url: null,
+    facebook_url: null,
+    x_url: null,
+    youtube_url: null,
+    linkedin_url: null,
+    tiktok_url: null,
+  };
+  const bare = {
+    baseUrl: `https://${DEFAULT_HOST}`,
+    siteAddress: null,
+    settings,
+  };
+  const own = {
+    baseUrl: "https://ofis.example",
+    siteAddress: "https://ofis.example",
+    settings,
+  };
+  const meta = (t) => ({
+    settings: t.settings,
+    seo: { title: null, description: null, robots: "index" },
+    baseUrl: t.baseUrl,
+    indexable: true,
+    active: true,
+    preview: false,
+    ownAddress: t.siteAddress !== null,
+  });
+  const property = {
+    slug: "x",
+    title: "İlan",
+    description: "Açıklama",
+    seoDescription: null,
+    publishedAt: "2026-01-01",
+    createdAt: "2026-01-01",
+    updatedAt: "2026-01-02",
+    images: [],
+    referenceNo: "R1",
+    listingType: "sale",
+    category: "konut",
+    typeSlug: "daire",
+    status: "published",
+    price: 100,
+    currency: "TRY",
+    grossM2: null,
+    roomCount: null,
+    livingRoomCount: null,
+    bathroomCount: null,
+    locationPrecision: "approx",
+    latitude: null,
+    longitude: null,
+    neighborhoodName: "M",
+    districtName: "D",
+    cityName: "C",
+  };
+
+  test("W5-19 shareImages: adressizde göreli görsel düşer, mutlak (kiracının kendi deposu) kalır; adreslide aynen", async () => {
+    const { shareImages } = await import("@/modules/seo/og");
+    const rel = { url: "/og?v=1" };
+    const abs = { url: "https://depo.example/og.jpg" };
+    assert.equal(shareImages(false, [rel]), undefined);
+    assert.deepEqual(shareImages(false, [rel, abs]), [abs]);
+    assert.deepEqual(shareImages(true, [rel, abs]), [rel, abs]);
+  });
+  test("W5-20 buildSiteMetadata: adressizde og/twitter görseli, manifest ve otomatik simge yazılmaz; adreslide aynen", async () => {
+    const { buildSiteMetadata } = await import("@/modules/seo/site-metadata");
+    const b = buildSiteMetadata(meta(bare));
+    assert.equal(b.openGraph.images, undefined);
+    assert.equal(b.twitter.images, undefined);
+    assert.equal("manifest" in b, false);
+    assert.equal("icons" in b, false);
+    const o = buildSiteMetadata(meta(own));
+    assert.match(o.openGraph.images[0].url, /^\/og\?v=/);
+    assert.match(o.twitter.images[0].url, /^\/og\?v=/);
+    assert.equal(o.manifest, "/manifest.webmanifest");
+    assert.equal(o.icons.icon.url, "/site-icon");
+    const custom = buildSiteMetadata({
+      ...meta(bare),
+      settings: { ...settings, og_image_url: "https://depo.example/og.jpg" },
+    });
+    assert.ok(
+      custom.openGraph.images === undefined ||
+        custom.openGraph.images.every((i) => /^https?:/.test(i.url)),
+      "mutlak görsel varsa yalnız mutlak",
+    );
+  });
+  test("W5-21 SIZINTI YOK: adressiz kiracı için üretilen tüm adresler varsayılan kiracının alan adını içermez ve göreli adres bırakmaz", async () => {
+    const { buildSiteMetadata, siteListsSitemap, siteNoindex } =
+      await import("@/modules/seo/site-metadata");
+    const { pageCanonical, pageShare, shareUrl, shareImages, listingOgImage } =
+      await import("@/modules/seo/og");
+    const {
+      organizationJsonLd,
+      websiteJsonLd,
+      breadcrumbJsonLd,
+      listingJsonLd,
+      articleJsonLd,
+    } = await import("@/modules/seo/jsonld");
+
+    const { metadataBase, ...layout } = buildSiteMetadata(meta(bare));
+    const page = {
+      ...pageCanonical(bare, "/iletisim"),
+      ...pageShare(bare, { title: "T", description: "D", path: "/iletisim" }),
+      og: shareImages(false, [
+        listingOgImage({ slug: "x", title: "İlan", updatedAt: "2026-01-01" }),
+      ]),
+      ogUrl: shareUrl(bare, "/ilan/x"),
+    };
+    const jsonld = [
+      organizationJsonLd(bare),
+      websiteJsonLd(bare),
+      breadcrumbJsonLd(bare, [
+        { name: "Ana sayfa", path: "/" },
+        { name: "İlan", path: "/ilan/x" },
+      ]),
+      listingJsonLd(bare, property),
+      articleJsonLd(bare, {
+        slug: "y",
+        title: "Y",
+        excerpt: null,
+        publishedAt: "2026-01-01",
+        updatedAt: "2026-01-01",
+        imageUrl: null,
+      }),
+    ];
+
+    // 1) Üst veri: hiçbir adres alanı göreli kalmaz (göreli adres metadataBase ile varsayılan kiracının alan adına çözülürdü)
+    const ADDRESS_KEYS = new Set([
+      "url",
+      "canonical",
+      "manifest",
+      "icon",
+      "apple",
+      "images",
+      "og",
+      "ogUrl",
+    ]);
+    const offenders = [];
+    const walk = (v, key = "") => {
+      if (typeof v === "string") {
+        if (ADDRESS_KEYS.has(key) && v.startsWith("/"))
+          offenders.push(`${key}=${v}`);
+        return;
+      }
+      if (Array.isArray(v)) return v.forEach((x) => walk(x, key));
+      if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v))
+          walk(
+            x,
+            ADDRESS_KEYS.has(key) &&
+              !ADDRESS_KEYS.has(k) &&
+              ["images", "icon", "apple"].includes(key)
+              ? key
+              : k,
+          );
+    };
+    walk({ layout, page });
+    assert.deepEqual(
+      offenders,
+      [],
+      `göreli adres kalmış: ${offenders.join(", ")}`,
+    );
+    assert.equal(page.alternates, undefined, "canonical yok");
+    assert.equal("url" in page.openGraph, false, "og:url yok");
+    assert.equal(page.openGraph.images, undefined, "og:image yok");
+    assert.equal(page.twitter.images, undefined, "twitter:image yok");
+
+    // 2) JSON-LD: varsayılan kiracının alan adı hiçbir @id / url / image alanında yok
+    assert.doesNotMatch(
+      JSON.stringify(jsonld),
+      new RegExp(DEFAULT_HOST.replace(/\./g, "\\.")),
+    );
+    assert.equal(jsonld[0]["@id"], "/#organization");
+    assert.equal(jsonld[3].url, "/ilan/x");
+
+    // 3) Site noindex, sitemap boş, robots.txt Sitemap satırı yok
+    assert.equal(
+      siteNoindex({
+        indexable: true,
+        active: true,
+        preview: false,
+        seo: { robots: "index" },
+        ownAddress: false,
+      }),
+      true,
+    );
+    assert.equal(layout.robots.index, false);
+    assert.equal(
+      siteListsSitemap({
+        active: true,
+        ownAddress: false,
+        seo: { robots: "index" },
+      }),
+      false,
+    );
+    const sitemap = read("src/app/t/[tenant]/site-haritasi-xml/route.ts");
+    assert.match(sitemap, /const urls = \(listed \? entries : \[\]\)/);
+    const robots = read("src/app/t/[tenant]/robots.txt/route.ts");
+    assert.match(
+      robots,
+      /announceSitemap = isIndexable\(\) && siteListsSitemap\(/,
+    );
+    assert.match(
+      robots,
+      /\.\.\.\(announceSitemap \? \[`Sitemap: \$\{tenantUrl\(tenant, '\/sitemap\.xml'\)\}`/,
+    );
+  });
+  test("W5-22 sayfa paylaşım görselleri shareImages ile (kaynak denetimi)", () => {
+    for (const f of ["[slug]", "ilan/[slug]", "blog/[slug]"])
+      assert.match(
+        read(`src/app/t/[tenant]/${f}/page.tsx`),
+        /images: shareImages\(tenant\.siteAddress !== null, \[og\]\)/,
+        f,
+      );
+    assert.doesNotMatch(
+      read("src/app/t/[tenant]/blog/[slug]/page.tsx"),
+      /images: \[og\]/,
+    );
+  });
+});

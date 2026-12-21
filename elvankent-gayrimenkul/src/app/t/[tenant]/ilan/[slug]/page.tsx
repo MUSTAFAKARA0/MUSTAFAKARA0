@@ -9,7 +9,7 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
-import { baseOpenGraph, listingOgImage, pageCanonical, shareUrl } from '@/modules/seo/og';
+import { baseOpenGraph, listingOgImage, pageCanonical, shareImages, shareUrl } from '@/modules/seo/og';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 
@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
     ...pageCanonical(tenant, `/ilan/${p.slug}`),
     // Demo ve satılmış/kiralanmış ilanlar dizine eklenmez (bağlantıları çalışmaya devam eder)
     ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' ? { index: false, follow: true } : null),
-    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description, url: shareUrl(tenant, `/ilan/${p.slug}`), images: [og] },
-    twitter: { card: 'summary_large_image', title: p.title, description, images: [og] },
+    openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description, url: shareUrl(tenant, `/ilan/${p.slug}`), images: shareImages(tenant.siteAddress !== null, [og]) },
+    twitter: { card: 'summary_large_image', title: p.title, description, images: shareImages(tenant.siteAddress !== null, [og]) },
   };
 }
 
