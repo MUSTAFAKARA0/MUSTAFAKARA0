@@ -119,7 +119,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
               href={href({ view: v })}
               className={cn(
                 'inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-[13px] font-semibold transition pointer-coarse:min-h-11 sm:flex-none',
-                p.view === v ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground/80 hover:bg-surface-muted',
+                p.view === v ? 'bg-primary text-primary-fg shadow-sm' : 'text-foreground/80 hover:bg-surface-muted',
               )}
             >
               {CALENDAR_VIEW_LABELS[v]}
@@ -244,7 +244,7 @@ function MonthView({ days, month, today, byDay, perms, dayHref }: ViewProps & { 
                   className={cn(
                     'mb-1 inline-flex size-7 items-center justify-center rounded-full text-[12.5px] font-semibold hover:bg-surface-muted',
                     outside && 'text-muted-foreground',
-                    d === today && 'bg-primary text-primary-foreground hover:bg-primary',
+                    d === today && 'bg-primary text-primary-fg hover:bg-primary',
                   )}
                 >
                   {Number(d.slice(8))}
