@@ -11,9 +11,15 @@ import { cn } from '@/lib/utils';
 export function FormSuccess({ message, icon: Icon = CheckCircle2, className }: { message?: string; icon?: LucideIcon; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
-    // Zaten görünüyorsa sayfa kaymaz; üst menü payı html scroll-padding-top'tan gelir (globals.css)
-    ref.current?.scrollIntoView({ block: 'nearest' });
+    const box = ref.current;
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    // Üst menünün yüksekliği desene göre değişir (arama çubuklu menü telefonda ~122 px): sabit scroll-padding-top yetmiyorsa fark eklenir
+    const header = document.querySelector<HTMLElement>('.site-header');
+    const headerHeight = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+    const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    box.style.scrollMarginTop = `${Math.max(0, headerHeight + 8 - padding)}px`;
+    box.scrollIntoView({ block: 'nearest' }); // zaten görünüyorsa sayfa kaymaz
   }, []);
   return (
     <div ref={ref} role="status" tabIndex={-1} className={cn('flex flex-col items-center rounded-2xl bg-success-soft px-5 py-8 text-center outline-none', className)}>
