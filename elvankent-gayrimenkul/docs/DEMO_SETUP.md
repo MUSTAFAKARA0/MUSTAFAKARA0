@@ -5,10 +5,10 @@ Amaç: canlı sisteme hiç dokunmadan, telefondan açılabilen bir demo:
 - `https://DEMO-ADRESI/` (ziyaretçi sitesi)
 - `https://DEMO-ADRESI/admin/giris` (yönetim paneli)
 
-> **Bilgisayarda dolu gösterim ofisi (en kolayı):** yerel Supabase açıkken (`docs/SETUP.md`) aşağıdaki komutlar 24 ilanlı, müşterili, eşleşmeli tamamen kurgusal bir ofis kurar. Yalnız yerelde çalışır; uzak adres ya da barındırılan anahtar görürse durur.
+> **Bilgisayarda dolu gösterim ofisi (en kolayı):** yerel Supabase açıkken ve `supabase/pending` dosyaları yerele uygulanmışken ([SETUP.md](../SETUP.md) › Yerel Supabase, 8. adım) aşağıdaki komutlar 24 ilanlı, müşterili, eşleşmeli tamamen kurgusal bir ofis kurar. Yalnız yerelde çalışır; uzak adres ya da barındırılan anahtar görürse durur.
 >
 > ```bash
-> node --env-file=.env.local scripts/seed-vitrin.mjs            # kur / yenile (kullanıcı adları ve şifre ekrana yazılır)
+> node --env-file=.env.local scripts/seed-vitrin.mjs --varsayilan   # kur / yenile (kullanıcı adları ve şifre ekrana yazılır)
 > DEFAULT_TENANT_SLUG=cinar-ornek npm run dev                   # http://localhost:3000
 > node --env-file=.env.local scripts/seed-vitrin.mjs --purge    # yalnız bu ofisi sil
 > ```

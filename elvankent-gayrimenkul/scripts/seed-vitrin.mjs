@@ -4,6 +4,8 @@
  *
  *   node --env-file=.env.local scripts/seed-vitrin.mjs           # siler ve yeniden kurar (yalnız kendi ofisi ve kullanıcıları)
  *   node --env-file=.env.local scripts/seed-vitrin.mjs --purge   # yalnız siler
+ *   node --env-file=.env.local scripts/seed-vitrin.mjs --varsayilan   # + yerelde varsayılan ofis yapar: panelde paylaşım
+ *                                                                #   bağlantısı ve QR açılır (--purge eski varsayılanı geri verir)
  *   DEFAULT_TENANT_SLUG=cinar-ornek npm run dev                  # http://localhost:3000 bu ofisin sitesi olur
  *
  * İçerik: 24 ilan (20 yayında), 28 müşteri, talepler, satış aşamaları, görevler, randevular, arama kriterleri, bunlardan doğan
@@ -29,10 +31,11 @@ const DAY = 86_400_000;
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const PASSWORD = process.env.DEMO_SEED_PASSWORD || `Vitrin-${randomBytes(9).toString('base64url')}-7a`;
 const at = (days, hour) => {
-  const d = new Date(Date.now() + days * DAY);
-  // Saat İstanbul saatidir (UTC+3)
-  if (hour !== undefined) d.setUTCHours(hour - 3, 0, 0, 0);
-  return d.toISOString();
+  if (hour === undefined) return new Date(Date.now() + days * DAY).toISOString();
+  // Gün ve saat İstanbul'a göredir (UTC+3): gece yarısından sonra kurulunca da "bugün" doğru gündür
+  const d = new Date(Date.now() + days * DAY + 3 * 3_600_000);
+  d.setUTCHours(hour, 0, 0, 0);
+  return new Date(d.getTime() - 3 * 3_600_000).toISOString();
 };
 const must = (where, res) => {
   if (res.error) {
@@ -54,6 +57,10 @@ async function purge() {
       process.exit(1);
     }
     must('ofis sil', await db.from('organizations').delete().eq('id', org.id));
+    // --varsayilan ile alınmışsa varsayılan ofis işareti en eski ofise (seed.sql) geri döner
+    const other = must('varsayılan ara', await db.from('organizations').select('id').eq('is_default', true).maybeSingle());
+    const oldest = other ? null : must('ilk ofis', await db.from('organizations').select('id').order('created_at').limit(1).maybeSingle());
+    if (oldest) must('varsayılanı geri ver', await db.from('organizations').update({ is_default: true }).eq('id', oldest.id));
   }
   for (let page = 1; page < 50; page++) {
     const { users } = must('kullanıcılar', await db.auth.admin.listUsers({ page, perPage: 200 }));
@@ -146,6 +153,7 @@ const LEADS = [
 /** Görevler: [başlık, gün, saat | null (gün boyu), öncelik, müşteri, ilan, danışman, durum] */
 const TASKS = [
   ['Elvankent daire gösterimi hazırlığı', 0, 11, 'high', 0, 0, 1, 'open'],
+  ['Haftalık portföy raporunu gözden geçir', 0, 17, 'normal', null, null, 0, 'open'],
   ['Kira sözleşmesi taslağını gönder', 0, 14, 'normal', 6, 12, 2, 'open'],
   ['Göl manzaralı daire için geri ara', 0, 16, 'high', 1, 1, 1, 'open'],
   ['Villa için gösterim saatini teyit et', 0, null, 'normal', 14, 9, 2, 'open'],
@@ -163,6 +171,14 @@ const TASKS = [
 ];
 
 async function main() {
+  // Ofis eklenmeden önce: yeni modül tabloları yoksa hiçbir şey yazılmaz (yarım ofis kalmaz)
+  for (const table of ['org_feature_grants', 'plan_features', 'pipeline_stages', 'search_criteria', 'tasks', 'match_events', 'collection_items']) {
+    const { error } = await db.from(table).select('*').limit(1);
+    if (error) {
+      console.error(`Gösterim ofisi kurulmadı: "${table}" tablosu yok. Önce yerel veritabanına supabase/pending dosyalarını uygulayın (SETUP.md › Yerel Supabase, 8. adım).`);
+      process.exit(2);
+    }
+  }
   await purge();
   if (process.argv.includes('--purge')) return console.log('Gösterim ofisi kaldırıldı.');
   const clash = must('önek', await db.from('organizations').select('slug').eq('reference_prefix', PREFIX).maybeSingle());
@@ -231,7 +247,10 @@ async function main() {
       created_by: agent(i), created_at: at(-(days ?? 1) - 2), published_at: days === null ? null : at(-days),
     }).select('id').single());
     props.push(p.id);
-    must('görseller', await db.from('media_assets').insert(ROOMS[set].map((img, k) => ({
+    // Dairelerde kapak sırayla değişir: liste tek görselden oluşmaz
+    const cover = set === 'daire' ? [0, 1, 5, 2][i % 4] : 0;
+    const shots = [ROOMS[set][cover], ...ROOMS[set].filter((_, k) => k !== cover)];
+    must('görseller', await db.from('media_assets').insert(shots.map((img, k) => ({
       property_id: p.id, organization_id: org, kind: 'property_photo', status: 'ready', public_base: `/demo/${img}`, variant_widths: [320, 640, 960, 1440, 1920], width: 1920, height: 1280, mime_type: 'image/webp', alt_text: `${ALT[img]} (illüstrasyon)`, sort_order: k, is_cover: k === 0, original_filename: `${img}.webp`,
     }))));
     if (home) must('özellik', await db.from('property_features').insert(['ankastre_mutfak', 'celik_kapi', 'pvc_isicam', 'market', 'okul', 'otobus', ...(rooms > 2 ? ['ebeveyn_banyosu', 'guvenlik_24', 'oyun_parki'] : [])].map((k) => ({ property_id: p.id, feature_id: features[k] }))));
@@ -287,6 +306,11 @@ async function main() {
   const token = randomBytes(24).toString('base64url');
   const col = must('sunum', await db.from('collections').insert({ organization_id: org, customer_id: customers[0], title: 'Elvankent ve çevresi 3+1 seçkisi', message: 'Bütçenize ve istediğiniz konuma göre seçtim. Beğendiklerinizi işaretleyebilirsiniz.', token, created_by: agent(0), expires_at: at(30) }).select('id').single());
   must('sunum ilanları', await db.from('collection_items').insert([0, 3, 4, 1].map((k, n) => ({ organization_id: org, collection_id: col.id, property_id: props[k], sort_order: n, note: n === 0 ? 'Okula ve parka yürüme mesafesinde' : null }))));
+
+  if (process.argv.includes('--varsayilan')) {
+    must('eski varsayılan', await db.from('organizations').update({ is_default: false }).eq('is_default', true));
+    must('yeni varsayılan', await db.from('organizations').update({ is_default: true }).eq('id', org));
+  }
 
   const count = async (table) => (await db.from(table).select('*', { count: 'exact', head: true }).eq('organization_id', org)).count;
   const summary = {};
