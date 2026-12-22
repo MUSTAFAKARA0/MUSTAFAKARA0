@@ -5,7 +5,7 @@
  *   node --env-file=.env.local scripts/seed-vitrin.mjs           # siler ve yeniden kurar (yalnız kendi ofisi ve kullanıcıları)
  *   node --env-file=.env.local scripts/seed-vitrin.mjs --purge   # yalnız siler
  *   node --env-file=.env.local scripts/seed-vitrin.mjs --varsayilan   # + yerelde varsayılan ofis yapar: panelde paylaşım
- *                                                                #   bağlantısı ve QR açılır (--purge eski varsayılanı geri verir)
+ *                                                                #   bağlantısı ve QR açılır (--purge işareti en eski ofise, yani seed.sql ofisine verir)
  *   DEFAULT_TENANT_SLUG=cinar-ornek npm run dev                  # http://localhost:3000 bu ofisin sitesi olur
  *
  * İçerik: 24 ilan (20 yayında), 28 müşteri, talepler, satış aşamaları, görevler, randevular, arama kriterleri, bunlardan doğan
@@ -180,7 +180,7 @@ async function main() {
   for (const table of ['org_feature_grants', 'plan_features', 'pipeline_stages', 'search_criteria', 'tasks', 'match_events', 'collection_items']) {
     const { error } = await db.from(table).select('*').limit(1);
     if (error) {
-      console.error(`Gösterim ofisi kurulmadı: "${table}" tablosu yok. Önce yerel veritabanına supabase/pending dosyalarını uygulayın (SETUP.md › Yerel Supabase, 8. adım).`);
+      console.error(`Gösterim ofisi kurulmadı: "${table}" okunamadı (${error.message}). Tablo yoksa önce yerel veritabanına supabase/pending dosyalarını uygulayın (SETUP.md › Yerel Supabase, 8. adım).`);
       process.exit(2);
     }
   }
