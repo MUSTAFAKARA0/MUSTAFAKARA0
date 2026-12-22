@@ -332,18 +332,25 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                 disabled={!canUpdate}
               />
               {mode.canAssign ? (
-                <AutoSaveSelect
-                  label="Sorumlu"
-                  value={lead.assigned_to}
-                  options={members.map((m) => ({ value: m.id, label: m.name }))}
-                  allowEmpty
-                  emptyLabel={mode.scope === 'own_pool' ? 'Ortak havuz' : 'Atanmadı'}
-                  onSave={async (v) => {
-                    'use server';
-                    return updateLead(lead.id, { assigned_to: v }, { expectedAssignee: lead.assigned_to });
-                  }}
-                  disabled={!canUpdate}
-                />
+                <div>
+                  <AutoSaveSelect
+                    label="Sorumlu"
+                    value={lead.assigned_to}
+                    options={members.map((m) => ({ value: m.id, label: m.name }))}
+                    allowEmpty
+                    emptyLabel={mode.scope === 'own_pool' ? 'Ortak havuz' : 'Atanmadı'}
+                    onSave={async (v) => {
+                      'use server';
+                      return updateLead(lead.id, { assigned_to: v }, { expectedAssignee: lead.assigned_to });
+                    }}
+                    disabled={!canUpdate}
+                  />
+                  {/* KT-17: talep ve müşteri sorumlusu ayrıdır; müşteri devrinde yalnız ESKİ sorumludaki açık talepler taşınır (crm_assign_customer) */}
+                  <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
+                    Yalnız bu talep devredilir; müşterinin sorumlusu değişmez. Müşteri devredilirse, eski sorumlusundaki açık talepler de yeni sorumluya
+                    geçer.
+                  </p>
+                </div>
               ) : (
                 <div>
                   <span className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">Sorumlu</span>
