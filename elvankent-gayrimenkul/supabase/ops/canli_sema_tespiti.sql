@@ -93,7 +93,8 @@ with checks(sira, dosya, kosul) as (
   (69, 'pending/20270531000001_payment_provider.sql', to_regclass('public.org_billing_profiles') is not null
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_apply_payment_event' and prosrc like '%session_aal()) = ''aal2''%')
                                                        and exists (select 1 from pg_policy where polrelid = to_regclass('public.plan_provider_refs') and pg_get_expr(polqual, polrelid) like '%session_aal()%')),
-  (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription'))
+  (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription')),
+  (71, 'pending/20270614000001_lead_note_anonymize.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'leads_lost_note_scrub'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
