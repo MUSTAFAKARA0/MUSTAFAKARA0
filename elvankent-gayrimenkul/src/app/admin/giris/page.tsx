@@ -3,7 +3,7 @@ import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
 import { AuthCard } from '@/components/panel/auth-card';
 import { firstParam } from '@/lib/utils';
-import { getMfaRequirement, getOrgContext, getSessionScope, getSessionUser, mfaUrl } from '@/platform/auth/session';
+import { getMfaRequirement, getOrgContext, getSessionScope, getSessionUser, mfaUrl, PASSWORD_CHANGE_PATH } from '@/platform/auth/session';
 import { LoginForm } from '@/components/panel/login-form';
 
 export const metadata: Metadata = { title: 'Giriş' };
@@ -20,6 +20,8 @@ export default async function LoginPage({ searchParams }: PageProps<'/admin/giri
   const platformSession = session ? (await getSessionScope()) === 'platform' : false;
   // Şifre doğru girilmiş, iki adımlı doğrulama bekleniyor (yalnızca ofis oturumu)
   if (session && !platformSession && (await getMfaRequirement())) redirect(mfaUrl(safeNext(next)));
+  // G-SEC-11: şifre değişikliği bekleyen oturum (ör. kurtarma bağlantısıyla girilmiş) → şifre ekranı
+  if (session && !platformSession && session.profile.passwordChangeRequired) redirect(PASSWORD_CHANGE_PATH);
   // Açık ofis oturumu → panel. Platform oturumu ofis paneline geçemez: ofis hesabıyla giriş gerekir.
   if (session && !platformSession && (await getOrgContext())) redirect(safeNext(next));
   return (

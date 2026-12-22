@@ -87,7 +87,8 @@ describe('kaynak: audit.ts ve admin-users.ts', () => {
   });
 
   const src = read('src/app/actions/admin-users.ts');
-  const body = src.slice(src.indexOf('async function resetMember('), src.indexOf('export async function resetMemberPassword'));
+  // Ortak yetki yolu (ret kararı: authorizeMemberReset) + sıfırlama gövdesi (G-SEC-11 M-3)
+  const body = src.slice(src.indexOf('async function authorizeMemberReset('), src.indexOf('export async function resetMemberPassword'));
   test('AS-11 sıfırlama: girişim kaydı ret kararından SONRA, geri alınamaz adımdan (performMemberReset) ÖNCE sıkı yolla yazılır', () => {
     const denial = body.indexOf('memberResetDenial(roles)');
     const attempt = body.indexOf("action: 'user.reset_attempt'");

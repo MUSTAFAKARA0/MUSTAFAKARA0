@@ -14,13 +14,13 @@ import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
-import { propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
+import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
 import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
-import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
+import type { Tenant } from '@/platform/tenant/tenant';
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -51,7 +51,7 @@ interface PropertyDetailViewProps {
 export function PropertyDetailView({ tenant, p, similar, mode = 'public', deletedAt, view }: PropertyDetailViewProps) {
   const preview = mode === 'preview';
   const s = tenant.settings;
-  const url = tenantUrl(tenant, `/ilan/${p.slug}`);
+  const url = listingShareUrl(tenant, p.slug);
   const tel = telHref(s.phone);
   const whatsapp = tenant.site.overrides.whatsapp === false ? null : whatsappHref(s.whatsapp ?? s.phone, propertyWhatsappMessage(p.title, p.referenceNo, url));
   const priceLabel = formatListingPrice(p.price, p.currency, p.listingType);
@@ -140,7 +140,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
             {!preview && (
               <div className="flex shrink-0 flex-wrap gap-2">
                 <FavoriteButton propertyId={p.id} title={p.title} variant="outline" />
-                <ShareButton propertyId={p.id} url={url} title={p.title} variant="outline" />
+                <ShareButton propertyId={p.id} url={url} path={`/ilan/${p.slug}`} title={p.title} variant="outline" />
                 <CompareToggle propertyId={p.id} variant="outline" className="hidden sm:inline-flex" />
               </div>
             )}

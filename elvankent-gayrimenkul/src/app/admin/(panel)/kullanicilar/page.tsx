@@ -114,7 +114,7 @@ export default async function UsersPage() {
                     <td className={cn(td, 'whitespace-nowrap text-muted-foreground')}>{m.last_sign_in_at ? formatRelativeDate(m.last_sign_in_at) : 'Hiç giriş yapmadı'}</td>
                     <td className={cn(td, 'whitespace-nowrap text-muted-foreground')}>{formatDate(m.created_at)}</td>
                     <td className={cn(td, 'text-right')}>
-                      {!locked && <MemberMenu userId={m.user_id} name={name} email={m.email} status={m.status} canReset={memberResetDenial({ actorRole: ctx.role, actorAal: ctx.mfa.aal, targetRole: m.role, targetWasPrivileged: false }) === null} mfaEnabled={mfaOn.has(m.user_id)} canInvite={canInvite && Boolean(accounts.get(m.user_id)?.account_pending)} />}
+                      {!locked && <MemberMenu userId={m.user_id} name={name} email={m.email} status={m.status} canReset={memberResetDenial({ actorRole: ctx.role, actorAal: ctx.mfa.aal, targetRole: m.role, targetWasPrivileged: false }) === null} mfaEnabled={mfaOn.has(m.user_id)} canInvite={canInvite && Boolean(accounts.get(m.user_id)?.account_pending)} resetPending={Boolean(m.password_change_required)} />}
                     </td>
                   </tr>
                 );
