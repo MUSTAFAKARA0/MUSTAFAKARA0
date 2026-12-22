@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { getCompareDetails } from '@/app/actions/public';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
-import { formatArea, formatListingPrice, formatNumber, yesNo } from '@/lib/format';
+import { formatArea, formatListingPrice, formatNumber, formatPrice, yesNo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
@@ -28,7 +28,7 @@ const ROWS: Row[] = [
   { label: 'Fiyat', value: (p) => formatListingPrice(p.price, p.currency, p.listingType), best: 'min', numeric: (p) => p.price },
   {
     label: 'm² fiyatı',
-    value: (p) => (p.price && p.grossM2 && p.listingType === 'sale' ? `${formatNumber(Math.round(p.price / p.grossM2))} ₺` : null),
+    value: (p) => (p.price && p.grossM2 && p.listingType === 'sale' ? formatPrice(Math.round(p.price / p.grossM2), p.currency) : null),
     best: 'min',
     numeric: (p) => (p.price && p.grossM2 && p.listingType === 'sale' ? p.price / p.grossM2 : null),
   },

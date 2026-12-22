@@ -17,6 +17,7 @@ import {
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
+import { hasPublicPriceDrop } from '@/modules/properties/price-drop';
 
 const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
 
@@ -119,12 +120,7 @@ export function toCard(row: CardRow, now = Date.now()): PropertyCard {
     imageCount: row.images?.length ?? 0,
     highlights: highlightsOf(row),
     isNew: row.status === 'published' && daysAgo(row.published_at, NEW_LISTING_DAYS, now),
-    hasPriceDrop:
-      row.status === 'published' &&
-      price !== null &&
-      pricePrevious !== null &&
-      price < pricePrevious &&
-      daysAgo(row.price_dropped_at, PRICE_DROP_DAYS, now),
+    hasPriceDrop: hasPublicPriceDrop(row, price, pricePrevious, now),
   };
 }
 

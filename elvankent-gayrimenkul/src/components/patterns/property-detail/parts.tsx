@@ -8,7 +8,7 @@ import { ContactPanel } from '@/components/property/contact-panel';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
-import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay } from '@/lib/format';
+import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
 import { regionListingPath } from '@/modules/properties/routes';
@@ -138,10 +138,11 @@ export function PriceFacts({ p }: { p: PropertyDetail }) {
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {p.hasPriceDrop && p.pricePrevious && (
         <span className="inline-flex items-center gap-1 font-semibold text-success">
-          <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatNumber(p.pricePrevious)} ₺{p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
+          <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatPrice(p.pricePrevious, p.currency)}
+          {p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
         </span>
       )}
-      {p.grossM2 && p.price && p.listingType === 'sale' && <span className="numeric">m² fiyatı ≈ {formatNumber(Math.round(p.price / p.grossM2))} ₺</span>}
+      {p.grossM2 && p.price && p.listingType === 'sale' && <span className="numeric">m² fiyatı ≈ {formatPrice(Math.round(p.price / p.grossM2), p.currency)}</span>}
       {p.dues ? <span className="numeric">Aidat {formatNumber(p.dues)} ₺</span> : null}
       {p.priceNegotiable && <span>Pazarlık payı var</span>}
     </div>
