@@ -18,14 +18,15 @@ dusus as (
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'properties_before_write · audit_changed_fields yeni gövde; security definer, boş search_path, tetikleyici etkin' as kontrol,
          coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok') || ' · ' || coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')), 'yok') as deger,
-         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) = '2187570ab08d12926f7b3f369652625b'
-               and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')) = '5cf99f19dc6229b22c487eb4e820e697'
+         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) = '90c003f8b970aa8599358626fd04beb8'
+               and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')) = '9245575150c169ce99b81ec919c815a0'
                and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()') and p.prosecdef and p.proconfig @> array['search_path=""'])
                and (select count(*) from pg_trigger t where t.tgrelid = to_regclass('public.properties') and t.tgfoid = to_regprocedure('public.properties_before_write()') and t.tgenabled = 'O') = 1
               then 'TAMAM' else 'HATA' end as durum
   union all
-  select 2, 'Yeni sütunlar: price_previous_currency, price_basis_at', (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name in ('price_previous_currency', 'price_basis_at'))::text,
-         case when (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name in ('price_previous_currency', 'price_basis_at')) = 2 then 'TAMAM' else 'HATA' end
+  select 2, 'Yeni sütun price_previous_currency ve tablo property_public_prices (RLS açık, istemci yetkisi yok)',
+         (exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null)::text || ' · ' || (exists (select 1 from pg_class c where c.oid = to_regclass('public.property_public_prices') and c.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'property_public_prices' and g.grantee in ('anon', 'authenticated', 'PUBLIC')))::text,
+         case when (exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null) and (exists (select 1 from pg_class c where c.oid = to_regclass('public.property_public_prices') and c.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'property_public_prices' and g.grantee in ('anon', 'authenticated', 'PUBLIC'))) then 'TAMAM' else 'HATA' end
   union all
   select 3, 'İlan / önceki fiyatı olan / düşüş tarihi olan ilan sayısı (02 ile AYNI)',
          (select count(*)::text || ' / ' || count(price_previous)::text || ' / ' || count(price_dropped_at)::text from public.properties), 'BİLGİ'
@@ -48,6 +49,10 @@ select sira, kontrol, deger, durum from (
          (select count(*) from dusus where status = 'published' and currency = 'TRY' and price_dropped_at > published_at
              and price_dropped_at >= now() - interval '30 days')::text, 'BİLGİ'
   union all
-  select 10, 'Yeni kuralla yazılmış (para birimi kayıtlı) düşüş', (select count(price_previous_currency) from public.properties)::text, 'BİLGİ: uygulama anında 0, zamanla artar'
+  select 10, 'Yayındaki ilan / açık fiyat dönemi sayısı (eşit olmalı)',
+         (select count(*) from public.properties where status = 'published' and deleted_at is null)::text || ' / '
+           || (select count(*) from public.property_public_prices where ended_at is null)::text, 'BİLGİ'
+  union all
+  select 11, 'Yeni kuralla yazılmış (para birimi kayıtlı) düşüş', (select count(price_previous_currency) from public.properties)::text, 'BİLGİ: uygulama anında 0, zamanla artar'
 ) kontroller
 order by sira;

@@ -27,16 +27,16 @@ select sira, kontrol, deger, durum from (
   select 3, 'properties_before_write gövdesi  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok'),
          case (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()'))
               when 'bbb3199c1fa99a54aa10980485dcc616' then 'TAMAM (20260926000003 tanımı)'
-              when '2187570ab08d12926f7b3f369652625b' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
+              when '90c003f8b970aa8599358626fd04beb8' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
               else 'DUR: beklenmeyen tanım' end
   union all
   select 4, 'audit_changed_fields gövdesi  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')), 'yok'),
          case (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)'))
               when '0130b41d5b602954f6d0e205c74e161c' then 'TAMAM (20260926000006 tanımı)'
-              when '5cf99f19dc6229b22c487eb4e820e697' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
+              when '9245575150c169ce99b81ec919c815a0' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
               else 'DUR: beklenmeyen tanım' end
   union all
-  select 5, 'Yeni sütunlar (uygulama öncesi 0)', (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name in ('price_previous_currency', 'price_basis_at'))::text, 'BİLGİ'
+  select 5, 'Yeni sütun ve tablo (uygulama öncesi false)', (exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null)::text, 'BİLGİ'
   union all
   select 6, 'Düşüş kaydı olan ilan (çöp kutusu hariç)', (select count(*) from dusus)::text, 'BİLGİ'
   union all

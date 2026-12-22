@@ -51,7 +51,7 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
     assert.equal(needsDropCurrency({ ...usd, price_previous_currency: 'USD' }, NOW), false);
     const src = readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8');
     const card = src.slice(src.indexOf('const CARD_SELECT'), src.indexOf("].join(', ')"));
-    assert.doesNotMatch(card, /price_previous_currency|price_basis_at/);
+    assert.doesNotMatch(card, /price_previous_currency/);
     assert.equal(src.match(/toCard\(r, now\)/g).length, src.match(/withDropCurrency\(orgId, \(data \?\? \[\]\) as unknown as CardRow\[\], now\)/g).length, 'her kart listesi');
   });
   test('FDY-04 önceki fiyat ve m² fiyatı ilanın para birimiyle yazılır', () => {

@@ -97,7 +97,7 @@ with checks(sira, dosya, kosul) as (
   (71, 'pending/20270614000003_password_flag_server_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'clear_password_change_required')
                                                        and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'clear_password_change_required'
                                                                        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')))),
-  (72, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency')
+  (72, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%'))
 ),
 mig as (select * from checks where sira <= 31),

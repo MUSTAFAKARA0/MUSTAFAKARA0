@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Fiyat düşüşü kuralı (PD) — 5/5 GERİ DÖNÜŞ (20270614000006_price_drop_rule.sql'i geri alır)
 --
--- properties_before_write 20260926000003, audit_changed_fields 20260926000006 tanımına BİREBİR döner; iki sütun kaldırılır.
--- Kaybolan veri yalnız önceki fiyatın para birimi ve karşılaştırma başlangıcıdır (ilan, fiyat ve fiyat geçmişi değişmez). Dövizli
+-- properties_before_write 20260926000003, audit_changed_fields 20260926000006 tanımına BİREBİR döner; sütun ve tablo kaldırılır.
+-- Kaybolan veri yalnız önceki fiyatın para birimi ve yayındaki fiyat dönemleridir (ilan, fiyat ve fiyat geçmişi değişmez). Dövizli
 -- ilanda düşüş yeniden gösterilmez; ₺ ilanda uygulamanın dar kuralı geçerli kalır. Uygulamayı geri almak gerekmez.
 -- =============================================================================
 begin;
@@ -195,7 +195,8 @@ as $$
                      'location_precision', 'floor_position', 'rooms_label');
 $$;
 
-alter table public.properties drop column if exists price_previous_currency, drop column if exists price_basis_at;
+alter table public.properties drop column if exists price_previous_currency;
+drop table if exists public.property_public_prices;
 
 do $kontrol$
 begin
