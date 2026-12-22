@@ -92,6 +92,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 
 1. [supabase.com](https://supabase.com) üzerinde yeni proje oluşturun (bölge: Frankfurt `eu-central-1` önerilir).
 2. `supabase/migrations/` klasöründeki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
+   - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
@@ -117,9 +118,9 @@ Uygulama derlemesi (`npm run build`) ortam değişkeni istemez; eksik değişken
 
 ### Yerel Supabase
 
-`test:rls` ve `test:e2e` (ve bazı `test:unit` dosyaları) için yerel veritabanı gerekir. Aşağıdaki adımlar CI'daki `database` işinden (`.github/workflows/elvankent-ci.yml` › "Yerel Supabase") türetilmiştir; bu belgeyi yazan oturumda **çalıştırılmamıştır**. Yalnız yerel yığına uygulayın, canlı bağlantı bilgisi kullanmayın.
+`test:rls` ve `test:e2e` (ve bazı `test:unit` dosyaları) için yerel veritabanı gerekir. Aşağıdaki adımlar CI'daki `database` işinden (`.github/workflows/elvankent-ci.yml` › "Yerel Supabase") türetilmiştir ve 23.12.2026'da temiz bir klonda baştan sona denenmiştir (Linux, Node 22). Yalnız yerel yığına uygulayın, canlı bağlantı bilgisi kullanmayın.
 
-1. **Docker** çalışıyor olmalı. **Supabase CLI 2.121.0** kurun: CI bu sürümü sabitler (`supabase/setup-cli` › `version: 2.121.0`), çünkü `supabase init` şablonu sürüme göre değişir.
+1. **Docker** çalışıyor olmalı. **Supabase CLI 2.121.0** kurun (ör. ayrı bir klasörde `npm i supabase@2.121.0`, komut `node_modules/.bin/supabase`): CI bu sürümü sabitler (`supabase/setup-cli` › `version: 2.121.0`), çünkü `supabase init` şablonu sürüme göre değişir.
 2. Depoda `supabase/config.toml` yoktur. Uygulama klasöründe bir kez oluşturun: `supabase init` (CI: `[ -f supabase/config.toml ] || supabase init --force`).
 3. TOTP/MFA testleri için `supabase/config.toml` içinde `[auth.mfa.totp]` altındaki `enroll_enabled` ve `verify_enabled` değerlerini `true` yapın. CI bunu şu komutla yapar:
    ```bash
@@ -130,6 +131,21 @@ Uygulama derlemesi (`npm run build`) ortam değişkeni istemez; eksik değişken
 6. `supabase status -o env` çıktısındaki `API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY` ve `DB_URL` değerlerini `.env.local` içine şu adlarla yazın: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DB_URL`. Ayrıca `NEXT_IMAGE_ALLOW_LOCAL_IP=1`, `NEXT_PUBLIC_SITE_URL=http://localhost:3000` ve yerelde üretilmiş `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET` ekleyin (`openssl rand -hex 32`). `.env.local` yazdıktan sonra `node scripts/check-env-file.mjs .env.local` ile bash ve Node'un dosyayı aynı okuduğunu denetleyebilirsiniz.
 7. Demo verisi (isteğe bağlı): `PGOPTIONS='-c app.allow_demo_seed=on' psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql`.
 8. `supabase/pending/` dosyaları migration değildir; ancak RLS ve E2E testleri bunların uygulanmış olduğu bir veritabanı bekler. CI bunları dosya adı sırasıyla uygular: `for f in supabase/pending/*.sql; do psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$f"; done`. Önce `bash scripts/rehearse-runbooks.sh` (yalnız yerel veritabanı) çalıştırılır; ayrıntı: [docs/TESTLER.md](./docs/TESTLER.md).
+
+9. Bilgisayarda dolu bir gösterim ofisi isterseniz: [docs/DEMO_SETUP.md](./docs/DEMO_SETUP.md).
+
+Kaldırmak için: `supabase stop --no-backup` (yalnız bu yerel yığını ve verisini siler). Proje kimliği klasör adından gelir; aynı adlı iki kopya aynı yerel veritabanını paylaşır.
+
+### Uçtan uca test hazırlığı
+
+CI'daki "E2E hazırlık" adımının yereldeki karşılığıdır. Yukarıdaki 8 adımdan sonra (7. adımdaki demo verisi bu testler için **gereklidir**):
+
+1. `.env.local` içindeki şu satırları doldurun, yoksa ekleyin (gerçek e-posta ve DNS yok; testler sahte sunucuları kendisi açar): `SITE_ENV=demo`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=ci-test-key`, `RESEND_API_BASE=http://127.0.0.1:4010`, `EMAIL_FROM='KARAY CI <davet@example.test>'`, `DOMAIN_DNS_RESOLVER_URL=http://127.0.0.1:4011/dns-query`, `DOMAIN_TARGET_CNAME=sites.karay.test`, `DOMAIN_TARGET_A=203.0.113.10`.
+2. Yerel test yöneticisi: `npm run create-admin -- e2e-admin@example.test 'KENDI-TEST-SIFRENIZ' --role=owner --super-admin` (yalnız yerel veritabanı).
+3. Tarayıcı: `npx playwright install chromium`.
+4. Testler platform girişini kodsuz yapar; bayrak yalnız bu yerel veritabanında kapatılır (adres bilerek elle yazılır, `$DB_URL` kullanılmaz): `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "update public.platform_settings set require_platform_admin_mfa = false where id"`. Güvenlik testlerini (`test:rls`) yeniden çalıştırmadan önce `true` yapın.
+5. `npm run build` ve `npm start` (3000). Dizinleme testi ikinci bir derleme ister: uygulamanın ayrı bir kopyasında `KARAY_HOSTS=karay.example.test npm run build`, sonra `KARAY_HOSTS=karay.example.test npm start -- -p 3001`.
+6. `E2E_ADMIN_EMAIL=e2e-admin@example.test E2E_ADMIN_PASSWORD='KENDI-TEST-SIFRENIZ' E2E_KARAY_BASE_URL=http://localhost:3001 npm run test:e2e`.
 
 `DB_URL` yalnız **yerel** adres olabilir (testler `127.0.0.1`/`localhost` dışını reddeder). `DATABASE_URL`'den farklıdır: o yalnız `npm run db:types` içindir.
 
