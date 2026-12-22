@@ -112,12 +112,12 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
     <span className="flex min-w-0 flex-col leading-tight">
       <span className={cn('truncate font-display text-[1.02rem] font-semibold tracking-tight sm:text-[1.12rem]', light ? 'text-inverse-foreground' : 'text-foreground')}>{name}</span>
       {tagline && ' '}
-      {tagline && <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/70' : 'text-muted-foreground')}>{tagline}</span>}
+      {tagline && <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/80' : 'text-muted-foreground')}>{tagline}</span>}
     </span>
   ) : tagline ? (
     <span className="flex min-w-0 flex-col leading-tight">
       <span className={cn('truncate font-display text-[1.15rem] font-semibold tracking-tight sm:text-[1.22rem]', light ? 'text-inverse-foreground' : 'text-foreground')}>{name}</span>{' '}
-      <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/70' : 'text-muted-foreground')}>{tagline}</span>
+      <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/80' : 'text-muted-foreground')}>{tagline}</span>
     </span>
   ) : (
     <span className="flex min-w-0 flex-col leading-none">
@@ -125,7 +125,7 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
       {/* Kelime arası boşluk (ekran okuyucu ve metin olarak "Ofis Adı"; esnek kutuda görünmez) */}
       {rest.length > 0 && ' '}
       {rest.length > 0 && (
-        <span className={cn('mt-[5px] truncate text-[9.5px] font-bold tracking-[0.3em] uppercase', light ? 'text-inverse-foreground/70' : 'text-muted-foreground')}>
+        <span className={cn('mt-[5px] truncate text-[9.5px] font-bold tracking-[0.3em] uppercase', light ? 'text-inverse-foreground/80' : 'text-muted-foreground')}>
           {rest.join(' ')}
         </span>
       )}

@@ -1,0 +1,98 @@
+import { randomBytes } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
+
+/**
+ * Ofis sitesi renk kontrastı (axe-core, WCAG 2 AA "color-contrast"; production build).
+ *  FC-01  Demo kiracı: ana sayfa, liste, ilan detayı ve iletişim (390 ve 1440 px) kontrast ihlali yok
+ *  FC-02  "Doğal Yaşam" kurgusu (natural-estate, footer 'brand', düzen 'contact'; 21.12 denetiminde 2,91:1 ölçülen yer):
+ *         alt bilgi zemini --primary-deep (#465e33), iletişim kartları ve logo alt yazısı dahil alt bilgide ihlal yok
+ * Paletler × tonlar hesabı birim testinde: tests/unit/footer-inverse-contrast.test.mjs.
+ * FC-02 geçici bir kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
+ */
+const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+const RUN = randomBytes(3).toString('hex');
+const HOST = `fc-${RUN}.e2e.test`;
+const PORT = new URL(baseURL).port || '80';
+
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`] } });
+
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+let orgId: string | undefined;
+
+test.beforeEach(async ({ page }) => {
+  // Çerez bandı kapalı: bant yazıları ayrı denetlenir, burada sayfanın kendi kontrastı ölçülür
+  await page.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+});
+
+test.afterAll(async () => {
+  if (orgId) await service!.from('organizations').delete().eq('id', orgId);
+});
+
+/** axe color-contrast ihlallerini okunur özet olarak döner (boş dizi = ihlal yok) */
+async function contrastViolations(page: Page, include?: string) {
+  let axe = new AxeBuilder({ page }).withRules(['color-contrast']);
+  if (include) axe = axe.include(include);
+  const { violations } = await axe.analyze();
+  return violations.flatMap((v) =>
+    v.nodes.map((n) => `${n.target.join(' ')} → ${(n.any[0]?.data as { contrastRatio?: number } | undefined)?.contrastRatio ?? '?'}:1 ${n.html.slice(0, 120)}`),
+  );
+}
+
+for (const width of [390, 1440]) {
+  test(`FC-01 demo kiracı sayfalarında renk kontrastı ihlali yok @${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/ilanlar', DETAIL, '/iletisim']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      expect(await contrastViolations(page), `${path} @${width}`).toEqual([]);
+    }
+  });
+}
+
+test.describe('Doğal Yaşam kurgusu (brand alt bilgi, iletişim düzeni)', () => {
+  test.skip(!service || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yerel Supabase ve sunucu gerekir');
+
+  test.beforeAll(async () => {
+    const org = await service!.from('organizations').insert({ slug: `fc-${RUN}`, name: `Kontrast ${RUN}`, reference_prefix: await freePrefix(service!, 'K'), status: 'active' }).select('id').single();
+    if (org.error) throw org.error;
+    orgId = org.data.id;
+    const settings = await service!.from('organization_settings').insert({
+      organization_id: orgId,
+      display_name: `Kontrast Gayrimenkul ${RUN}`,
+      address_city: 'Ankara',
+      address_district: 'Etimesgut',
+      service_area: 'Ankara',
+      phone: '03120000000',
+      whatsapp: '05000000000',
+      email: `kontrast-${RUN}@example.test`,
+    });
+    if (settings.error) throw settings.error;
+    await service!.from('subscriptions').insert({ organization_id: orgId, plan_id: 'kurumsal', status: 'active' });
+    await service!.from('organization_domains').insert({ organization_id: orgId, hostname: HOST, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
+    // Canlıdaki ofisin seçtiği aile ile aynı: tema doga, palet natural-estate, alt bilgi brand + iletişim düzeni
+    const published = { theme: 'doga', colors: { mode: 'preset', preset: 'natural-estate', scheme: 'light' }, style: { footer: 'brand', footerLayout: 'contact' } };
+    const sc = await service!.from('site_configs').upsert({ organization_id: orgId, published, draft: published, published_version: 1 });
+    if (sc.error) throw sc.error;
+  });
+
+  for (const width of [390, 1440]) {
+    test(`FC-02 alt bilgi: --primary-deep zemin, iletişim kartları ve logo alt yazısı okunur @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://${HOST}:${PORT}/`);
+      const footer = page.locator('footer.site-footer');
+      await expect(footer).toBeVisible();
+      // iletişim düzeni gerçekten çizildi (ölçülen öğeler sayfada)
+      for (const label of ['Telefon', 'WhatsApp', 'E-posta']) await expect(footer.getByText(label, { exact: true })).toBeVisible();
+      // natural-estate ana rengi #4f6b3a beyazla 6,01:1; brand alt bilgi zemini 7:1 tonu #465e33 olmalı
+      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(70, 94, 51)');
+      await footer.scrollIntoViewIfNeeded();
+      expect(await contrastViolations(page, 'footer.site-footer'), `alt bilgi @${width}`).toEqual([]);
+    });
+  }
+});

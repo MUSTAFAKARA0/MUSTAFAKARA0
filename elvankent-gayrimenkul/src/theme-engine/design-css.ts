@@ -101,7 +101,8 @@ const BUTTON: Record<ResolvedStyle['button'], Fragment> = {
 const FOOTER_TONE: Record<ResolvedStyle['footer'], Fragment> = {
   dark: {},
   light: { plain: `[data-site-footer='light'] .site-footer{--surface-inverse:var(--surface-muted);--inverse-foreground:var(--foreground);border-top:1px solid var(--border)}` },
-  brand: { plain: `[data-site-footer='brand'] .site-footer{--surface-inverse:var(--primary);--inverse-foreground:var(--primary-fg)}` },
+  // brand: zemin --primary-deep (siteCss; ana rengin primary-fg ile >= 7:1 tonu); token yoksa (eski CSS) ana renk
+  brand: { plain: `[data-site-footer='brand'] .site-footer{--surface-inverse:var(--primary-deep,var(--primary));--inverse-foreground:var(--primary-fg)}` },
 };
 
 const IMAGE: Record<ResolvedStyle['image'], Fragment> = {

@@ -3,7 +3,7 @@ import { FONT_CATALOG } from '@/theme-engine/typography/catalog';
 import { findPalette } from '@/theme-engine/palettes';
 import type { ColorTokens } from '@/theme-engine/settings';
 import type { BrandColors, ThemeInput } from '@/theme-engine/types';
-import { THEMES } from '@/theme-engine/themes';
+import { resolveStyle, THEMES } from '@/theme-engine/themes';
 
 /**
  * Site tasarım tokenları → CSS değişkenleri. Bileşenler renk/yazı tipi/köşe değerlerini
@@ -105,6 +105,11 @@ export function siteCss(config: ThemeInput, brand: BrandColors, darkAllowed: boo
     '--danger': ensureContrast(t.error, t.surface),
     '--danger-soft': mixHex(t.error, t.surface, 0.1),
   };
+
+  // "brand" alt bilgi zemini (design-css.ts FOOTER_TONE.brand): ana rengin, üstündeki yazıyla (primary-fg) en az 7:1 kontrast
+  // veren tonu — koyu alt bilgiyle aynı eşik; yarı saydam alt bilgi yazıları ve kart zeminleri 4,5:1'in altına düşmez. Çoğu
+  // palette ana rengin kendisidir. Yalnız brand alt bilgi seçilmişse yazılır: diğer sitelerin CSS'i bayt bayt aynı kalır.
+  if (resolveStyle(config).footer === 'brand') vars['--primary-deep'] = ensureContrast(t.primary, base.primaryFg, 7);
 
   // Tipografi (tema varsayılanı + kiracı seçimi)
   const heading = FONT_CATALOG[config.typography.heading ?? theme.fonts.heading];
