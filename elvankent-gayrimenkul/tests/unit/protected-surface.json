@@ -1441,7 +1441,8 @@
  "src/modules/properties/price-drop.ts": [
   "PRICE_DROP_FILTER_LIMIT",
   "PriceDropRow",
-  "hasPublicPriceDrop"
+  "hasPublicPriceDrop",
+  "needsDropCurrency"
  ],
  "src/modules/properties/queries.ts": [
   "RegionCount",

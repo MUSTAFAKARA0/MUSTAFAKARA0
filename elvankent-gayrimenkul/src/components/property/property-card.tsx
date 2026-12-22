@@ -4,7 +4,7 @@ import { LinkPendingOverlay } from '@/components/common/link-pending';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
-import { formatArea, formatListingPrice, formatNumber } from '@/lib/format';
+import { formatArea, formatListingPrice, formatNumber, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { floorLabel, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
@@ -107,8 +107,8 @@ export function PropertyCard({
             {formatListingPrice(p.price, p.currency, p.listingType)}
           </p>
           {p.hasPriceDrop && p.pricePrevious && (
-            <p className="numeric text-[13px] text-muted-foreground line-through" aria-label={`Önceki fiyat ${formatNumber(p.pricePrevious)}`}>
-              {formatNumber(p.pricePrevious)}
+            <p className="numeric text-[13px] text-muted-foreground line-through" aria-label={`Önceki fiyat ${formatPrice(p.pricePrevious, p.currency)}`}>
+              {p.currency === 'TRY' ? formatNumber(p.pricePrevious) : formatPrice(p.pricePrevious, p.currency)}
             </p>
           )}
         </div>
