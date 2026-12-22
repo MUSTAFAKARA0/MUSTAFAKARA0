@@ -44,6 +44,11 @@ const must = (where, res) => {
   }
   return res.data;
 };
+/** Ofis ve ilan kimlikleri sabittir: yeniden kurulunca çalışan sunucunun önbelleğindeki site verisi geçerli kalır */
+const fixedId = (key) => {
+  const h = createHash('sha256').update(`vitrin:${key}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
 const email = (label) => `vitrin-${label}@example.test`;
 const phone = (n) => `0555 000 ${String(Math.floor(n / 100)).padStart(2, '0')} ${String(n % 100).padStart(2, '0')}`;
 
@@ -187,7 +192,7 @@ async function main() {
     process.exit(1);
   }
 
-  const org = must('ofis', await db.from('organizations').insert({ slug: SLUG, name: NAME, reference_prefix: PREFIX, status: 'active' }).select('id').single()).id;
+  const org = must('ofis', await db.from('organizations').insert({ id: fixedId('ofis'), slug: SLUG, name: NAME, reference_prefix: PREFIX, status: 'active' }).select('id').single()).id;
   // Önce demo işareti: bu ofis hiçbir adımda gerçek kişiye e-posta göndermez
   must('demo işareti', await db.from('org_feature_grants').insert({ organization_id: org, feature_key: 'org.demo', enabled: true, reason: 'Gösterim ofisi (kurgusal veri)' }));
   must('ayarlar', await db.from('organization_settings').insert({
@@ -239,7 +244,7 @@ async function main() {
     const { dropTo, ...rest } = extra;
     const home = types[type].category === 'konut';
     const p = must(`ilan ${title}`, await db.from('properties').insert({
-      organization_id: org, title, slug: '', reference_no: '', listing_type: listing, property_type_id: types[type].id, category: types[type].category, status, is_demo: true, price, currency,
+      id: fixedId(`ilan-${i}`), organization_id: org, title, slug: '', reference_no: '', listing_type: listing, property_type_id: types[type].id, category: types[type].category, status, is_demo: true, price, currency,
       description: `${title}. ${home ? 'Aydınlık odaları ve kullanışlı planıyla günlük yaşama hazır; ulaşım, okul ve alışveriş noktalarına yakın.' : 'Konumu ve ulaşım bağlantılarıyla kullanıma ve yatırıma uygun.'}\n\nBu ilan KARAYS gösterimi için hazırlanmış kurgusal bir kayıttır; gerçek bir mülkü temsil etmez.`,
       city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hood ? hoods[hood] : null, gross_m2: gross, net_m2: home ? Math.round(gross * 0.86) : null, room_count: rooms, living_room_count: living,
       building_age: age, floor, total_floors: floors, ...(home ? { bathroom_count: rooms > 3 ? 2 : 1, balcony_count: 1, heating: 'kombi-dogalgaz', has_elevator: (floors ?? 0) > 4, parking: rooms > 2 ? 'kapali' : 'acik', in_complex: rooms > 2, credit_eligible: listing === 'sale', dues: listing === 'sale' ? 1200 : 900 } : {}),
