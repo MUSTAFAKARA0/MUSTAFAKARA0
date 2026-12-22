@@ -159,7 +159,7 @@
         "expressive/light": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120",
         "expressive/dark": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120"
       },
-      "patternCss": "35a93bb51e77b12336cf1dcc00a7321823fc9c1a523d990c310b5e455937d79e"
+      "patternCss": "a3aa9f708a334e1d8c793b69f3672e9bac97aac0aed88c88e9167e236a154df9"
     },
     "architectural": {
       "compiled": "044b9575c02eaf88c7698f6bbff80216ba0bf43c755bfc39bb456be01a7e7abc",
@@ -182,7 +182,7 @@
         "expressive/light": "2cfe58600cb32a0c2a542af60dcfe502afb7884db3856e30459e500bc4b56313",
         "expressive/dark": "2cfe58600cb32a0c2a542af60dcfe502afb7884db3856e30459e500bc4b56313"
       },
-      "patternCss": "aeea78548df157a1bc0219ae9b67e22be3f24f8d93456833e5873b44ca676abe"
+      "patternCss": "af2c9a19342f5511b04883a916e2aa94fc18c9310d088dafdc4982860cf7360f"
     },
     "map-first": {
       "compiled": "9c234df0caf8e6bb71f9881efeb81b823091eec7d6e97a447d12a23c261fc18f",
@@ -205,7 +205,7 @@
         "expressive/light": "cd21021434c6853a161f1aaa1627d0c348979fdd09173e1ecc1c0805e504c613",
         "expressive/dark": "cd21021434c6853a161f1aaa1627d0c348979fdd09173e1ecc1c0805e504c613"
       },
-      "patternCss": "777dd23afe9b553eb5dfc1b47efda18a4f887baecb40ef84f8330404f15bcd86"
+      "patternCss": "86e9ca4903b546c1894e4034b7d942544721f4d97379c8ae62feaad886523f8c"
     }
   },
   "patternCss": {
@@ -226,9 +226,9 @@
     "header/transparent": "4845a470c639f21caa6d992667809589de8f84aec34f18fd73e578bd640146e6",
     "header/structured": "67a4e7fa5ded7a9cf5c3ec00a0cb7fe7fd1620e105de4e1360bcca6f4c84e74f",
     "header/search-bar": "c486a7773cc0a9a07391c6c251f13cf37395c75fcf97a630d69cae464c3bcb59",
-    "footer/editorial": "d1b17f014e0dcff522ee5da016f5e4154ae3440a4d281679b23591f577768f39",
-    "footer/structured": "d156ee70fc258ceeb8bd2190c0a1f391e42b0aa27034c7f5f33db46b7c0c4b5d",
-    "footer/discovery": "7b3dc142bc25b2424faa445f27e23fc4bdbfcdb55bcb9b399a5c4ff4ab3e58d2",
+    "footer/editorial": "dae438d0b4e7496affd3648e50b2dab392405db75302d81053c9db285dcc3d12",
+    "footer/structured": "7bdedbbcc4f69b0f14dcc74495cd6398f54e8069edbbf2d88e4af26f0a653721",
+    "footer/discovery": "83f11ff4f6793f7d3f2dc3959ffce38f3914737920c3b08316ef3ab773dc5fef",
     "(empty)": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "interactionCss": {

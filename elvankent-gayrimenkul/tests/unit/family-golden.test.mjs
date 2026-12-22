@@ -4,6 +4,8 @@
  * değerleri DEĞİŞTİRMEMELİDİR. Fixture yalnızca bilinçli bir tasarım değişikliğinde yenilenir:
  *   GOLDEN_UPDATE=1 node --import ./tests/unit/register-alias.mjs --conditions=react-server --test tests/unit/family-golden.test.mjs
  * Fixture eksikse test ASLA kendiliğinden yazmaz (başarısız olur); CI'da yenileme reddedilir.
+ * A11Y-02: alt bilgi desenlerindeki (editorial, structured, discovery, band) %55–70 saydam yazılar %80 oldu (>= 4,5:1);
+ * yalnızca kayıtlı üç alt bilgi deseninin (band kayıtlı değil) ve onları kullanan üç ailenin desen CSS kayıtları değişti.
  * Bilinçli değişiklikler: Faz 1 düzeltmesi — Rezidans imzasındaki 48 sn'lik sig-ken-burns tek geçişli 5 sn yapıldı
  * (WCAG 2.2.2) ve Atlas imzasındaki sig-pulse 2,6 sn × 2 → 2,4 sn × 2 yapıldı (toplam <= 5 sn); yalnızca
  * sinematik-vitrin (rezidans) ve map-first (atlas) CSS kayıtları değişti.

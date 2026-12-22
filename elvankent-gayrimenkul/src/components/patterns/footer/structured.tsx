@@ -20,7 +20,7 @@ export function StructuredFooter(props: FooterPatternInput) {
       <div className="container-page kp-ftr-grid">
         <div className="kp-ftr-cell">
           {m.logo()}
-          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/70">{m.about}</p>}
+          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80">{m.about}</p>}
           <SocialList m={m} className="mt-6 flex flex-wrap gap-2" />
         </div>
         {m.columns.map((c, i) => (
