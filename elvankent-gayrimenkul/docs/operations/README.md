@@ -22,31 +22,53 @@ Müşteri durumu (KARAY konsolu › Organizasyonlar) mevcut kayıtlardan hesapla
 | Dikkat | Süresi dolan / gönderilmemiş davet, ödeme gecikmesi, deneme bitti, abonelik yok, 3 günden uzun bekleyen alan adı | Nedeni satırda yazar; çöz |
 | Askıda | Organizasyon askıda veya kapatılmış | — |
 
+## Süre dolunca ne olur
+
+Kural veritabanındadır (`org_entitlement_core`, [abonelik hakları](../../supabase/pending/20261207000001_subscription_entitlements.sql)); elle
+adım gerekmez. Uygulanıp uygulanmadığını `platform_settings.enforce_subscription_policy` bayrağı belirler. Bayrağın o ortamdaki durumunu
+varsaymayın: konsolda organizasyon sayfasındaki tarih alanlarının açıklaması ya da ofisin Abonelik sayfası ("Abonelik kısıtlamaları şu anda
+uygulanmıyor" yazıyorsa kapalı) gösterir.
+
+| Durum | Politika **açık** | Politika **kapalı** |
+| --- | --- | --- |
+| Deneme / pilot süresi içinde, ödenmiş dönem içinde | Tam kullanım | Tam kullanım |
+| Deneme / pilot bitti | **Ek süre yok:** hemen kısıtlı | Kısıtlama yok; panelde uyarı, konsolda **Dikkat** |
+| Ödenmiş dönem bitti | 7 gün ek süre (tam kullanım), sonra kısıtlı | Kısıtlama yok; dönem sonu geçmiş görünür |
+| Bitişten 30 gün sonra (deneme ya da ödenmiş dönem) | Ziyaretçi sitesi de kapanır | Site açık kalır |
+| Aktif, dönem sonu yok (süresiz) | Tam kullanım; konsol uyarır | Tam kullanım; konsol uyarır |
+
+- **Kısıtlı:** yeni ilan, kullanıcı, medya ve müşteri kaydı açılamaz, ilan yayına alınamaz, sitedeki talep formları kapalıdır. Okuma,
+  düzenleme, yayından kaldırma, dışa aktarma ve silme açıktır.
+- 7 ve 30 gün varsayılan değerlerdir (`paid_grace_days`, `site_suspend_after_days`).
+- Yenilenince haklar hemen, site önbelleği nedeniyle birkaç dakika içinde geri gelir. **Hiçbir aşamada otomatik veri silme yoktur.**
+- `enforce_subscription_limits` (OPS-02) ayrı bir bayraktır: yalnız etkin aboneliği olmayan ofisin kotalarını belirler, bu tabloyu değiştirmez.
+- Süre bitmeden hatırlatma otomatik gönderilmez; elle yapılır ve KARAY notuna yazılır.
+
 ## Ödeme gecikmesi ve iptal (sahip kararları D-04 / D-05, 01.11.2026)
 
-Kararlar ve açık noktalar: [OPS02_ABONELIK_DURUMLARI.md §5](../OPS02_ABONELIK_DURUMLARI.md). **Hiçbir aşamada otomatik veri silme yoktur.**
+Kararlar ve açık noktalar: [OPS02_ABONELIK_DURUMLARI.md §5](../OPS02_ABONELIK_DURUMLARI.md). Yukarıdaki tablo bu kararlardan sonra
+onaylanan ve kodda uygulanan politikadır; ikisi ayrışırsa sistemin yaptığı tablodur.
 
-**Önemli (canlı kod, OPS-02 bayrağı canlıda yok):** Abonelik KARAY konsolunda **"iptal" ya da "sona erdi" yapılmaz** (konsol zaten
-seçtirmez; doğrudan SQL ile de yapılmaz). Aboneliği bu durumlara geçen ofisin kullanıcı, ilan ve depolama limitleri kalkar (sınırsız
-olur). Bu kural, OPS-02 dosyaları canlıya alınıp bayrak sahibin kararıyla açılana kadar geçerlidir.
+Abonelik KARAY konsolunda **"iptal" ya da "sona erdi" yapılmaz** (konsol seçtirmez; doğrudan SQL ile de yapılmaz): OPS-02 bayrağı
+kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
 
-### Ödeme gecikmesi (D-04)
-1. Ödeme gecikince abonelik durumunu konsoldan **Ödeme gecikmiş** (`past_due`) yapın; tarihi KARAY notuna yazın. Site ve panel çalışmaya
-   devam eder (kararın gereği).
-2. **7 takvim günü** ek süre. Bu sürede hatırlatma yapın — sayı, gün/saat ve kanal **henüz kararlaştırılmadı** (açık karar); karar verilene
-   kadar elle ve KARAY notuna kayıtla.
-3. Ödeme gelirse durumu **Aktif** yapın.
-4. 7 gün sonunda kısıtlama **uygulanabilir**; türü (bakım modu, yeni kayıt engeli, askı) ve zamanı **açık karar**. Karar verilene kadar
-   KARAY durumu sahibe bildirir, sahibin yazılı talimatıyla uygular. Veri silinmez.
+### Yenileme ve ödeme gecikmesi (D-04)
+1. Ödeme gelince: organizasyon › Plan ve abonelik › aynı paket, durum **Aktif**, yeni dönem sonu. Yeni dönem sonu = mevcut bitiş (geçmişse
+   bugün) + ödenen süre; uygulamadan önce tarihi okuyun. "Ödemeler › Dönemi uzat" yalnız PX migration'ı uygulanmış ortamda çalışır.
+2. Ödeme gecikince durumu değiştirmeyin: dönem sonu geçince ek süre kendiliğinden başlar. **Ödeme gecikmiş** seçeneği dönem sonunu siler ve
+   7 günlük ek süreyi atama anından yeniden başlatır.
+3. Politika açıksa sonraki aşamalar (kısıtlama, site kapanışı) tabloya göre kendiliğinden işler; elle askıya alma gerekmez. Kapalıysa
+   kısıtlama uygulanmaz; ne yapılacağı sahibin yazılı talimatıyla belirlenir.
+4. Hatırlatmanın sayısı, gün/saati ve kanalı **açık karar**; o zamana kadar elle ve KARAY notuna kayıtla.
 
 ### İptal (D-05)
 1. Müşteri iptal bildirince **ödenmiş dönemin sonuna kadar hiçbir şey değiştirmeyin** (tam erişim). İptal ve dönem sonu tarihini KARAY
    notuna yazın (konsol `cancelled_at` alanını doldurmaz).
-2. Dönem sonundan itibaren **14 gün salt okunur** süre. Canlıda bu teknik olarak zorlanamaz (OPS-02 bayrağı yok; aboneliği "iptal" yapmak
-   limitleri kaldırır). Geçici uygulama: abonelik **Aktif** bırakılır (müşteri lehine), müşteriden yeni kayıt girmemesi ve verisini
-   **dışa aktarması** istenir. Bu geçici uygulama sahibin onayına sunuldu (OPS02 §5.3 #3); "salt okunur"un kapsamı açık karar.
-3. Dışa aktarma: ofis panelinden ilanlar, müşteriler ve talepler. Görseller dahil değildir (talep üzerine elle; yöntem açık karar).
-4. 14 günün sonunda organizasyonu KARAY konsolundan **Askıya al**. Site ve panel kapanır, **veri silinmez**. Plan ve abonelik olduğu gibi
-   bırakılır. Tarihi KARAY notuna yazın.
+2. Müşteriden dönem sonuna kadar verisini **dışa aktarması** istenir: ofis panelinden ilanlar, müşteriler ve talepler. Görseller dahil
+   değildir (talep üzerine elle; yöntem açık karar). Dışa aktarma kısıtlı aşamada da açıktır; organizasyon askıya alınınca kapanır.
+3. Karar metni dönem sonundan sonra **14 gün salt okunur**, ardından askı der. Politika açıkken uygulanan süre tablodakidir (7 gün ek süre,
+   30. günden sonra site kapanır); müşteriye karar metnindeki 14 günü vaat etmeyin. İki sürenin hizalanması **açık karar**.
+4. Politika kapalıysa dönem sonunda hiçbir şey kendiliğinden kapanmaz: 14 günün sonunda organizasyonu konsoldan **Askıya alın**. Site ve panel
+   kapanır, **veri silinmez**. Tarihi KARAY notuna yazın.
 5. Askıdaki verinin saklama süresi ve nihai silme **hukuki değerlendirmeye bağlı** (D-10); silme yalnız sahibin yazılı talimatıyla, elle ve
    kayıtla yapılır.
