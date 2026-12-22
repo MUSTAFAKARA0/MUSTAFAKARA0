@@ -12,7 +12,6 @@ import { provisionOrganization, type OwnerAccountState } from '@/modules/platfor
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
 import { assignOrganizationPlan, type PlanAssignOutcome } from '@/modules/billing/plan-assign';
-import { trialEndLostMessage } from '@/modules/billing/plan-change';
 import { listPlatformOrgs } from '@/modules/platform/queries';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
@@ -118,21 +117,30 @@ export async function setOrganizationStatus(orgId: string, status: 'active' | 's
 /**
  * Plan ve abonelik durumu (yalnız süper admin, iki adımlı doğrulanmış (aal2) oturum; MFA zorunluluğu kapalı olsa bile).
  * "Aktif" atamada dönem sonu ZORUNLU (bekleyen migration ST): dönem sonu olmayan aktif abonelik veritabanında süresiz tam hak
- * sayılır. Süreyi kısaltan / baştan başlatan atama `confirmed` ister. Gövde ve hata eşlemesi: modules/billing/plan-assign.ts (birim testi sahte istemciyle). Sınır veritabanında da denetlenir.
+ * sayılır. Süreyi kısaltan / baştan başlatan atama `confirmed` ister. Süren denemede paket değişikliği bitişi korur; `seenTrial` ekranda
+ * görünen denemedir, arada değişmişse hiçbir şey yazılmaz. Gövde ve hata eşlemesi: modules/billing/plan-assign.ts (birim testi sahte istemciyle). Sınır veritabanında da denetlenir.
  */
-export async function setOrganizationPlan(orgId: string, plan: string, status: string, renewalDay?: string | null, confirmed?: boolean): Promise<ActionResult<PlanAssignOutcome>> {
+export async function setOrganizationPlan(
+  orgId: string,
+  plan: string,
+  status: string,
+  renewalDay?: string | null,
+  confirmed?: boolean,
+  seenTrial?: { plan: string; endsAt: string } | null,
+): Promise<ActionResult<PlanAssignOutcome>> {
   const res = await runAction(async () => {
     const session = await requireSuperAdmin();
+    const seen = z.object({ plan: z.string().max(40), endsAt: z.string().max(40) }).nullish().parse(seenTrial);
     const readCurrent = async () => {
       const org = (await listPlatformOrgs(session)).find((o) => o.id === orgId);
       if (!org) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
-      return { status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
+      return { planId: org.plan_id ?? null, status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
     };
-    const outcome = await assignOrganizationPlan(session, { orgId, plan, status, renewalDay, confirmed: confirmed === true, readCurrent });
+    const outcome = await assignOrganizationPlan(session, { orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, readCurrent });
     refreshTenants(orgId);
     return outcome;
   }, 'Plan güncellendi.');
-  return res.ok && res.data.trialEndLost ? { ...res, message: trialEndLostMessage(res.data.trialEndLost) } : res;
+  return res.ok && res.data.result === 'unchanged' ? { ...res, message: 'Değişiklik yok: ofis zaten bu pakette denemede.' } : res;
 }
 
 /**

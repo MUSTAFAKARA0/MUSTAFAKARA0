@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runAction } from '@/platform/actions';
 import { assignOrganizationPlan } from '@/modules/billing/plan-assign';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, trialEndLostMessage, trialEndToKeep } from '@/modules/billing/plan-change';
-import { extensionAvailable, trialEndAvailable } from '@/modules/billing/rpc-probe';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { extensionAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
 import { presetRenewalDay } from '@/modules/billing/subscription-term';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 
@@ -17,7 +17,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const NOW = new Date('2027-01-15T07:00:00Z');
 const at = (days) => new Date(NOW.getTime() + days * 86_400_000).toISOString();
 const active = (renewalAt) => ({ status: 'active', trialEndsAt: null, renewalAt });
-const trial = (trialEndsAt) => ({ status: 'trialing', trialEndsAt, renewalAt: null });
+const trial = (trialEndsAt) => ({ planId: 'baslangic', status: 'trialing', trialEndsAt, renewalAt: null });
 const ORG = '11111111-1111-4111-8111-111111111111';
 
 describe('G-02 hazır dönem mevcut bitişten sayar', () => {
@@ -59,67 +59,98 @@ describe('G-05 form mevcut durum ve tarihle açılır', () => {
     assert.deepEqual(initialPlanSelection({ status: null, trialEndsAt: null, renewalAt: null }, NOW), { status: 'active', renewalDay: '' });
   });
 
-  test('korunacak bitiş: yalnız deneme → deneme ve 1 günden fazla kalmışsa', () => {
+  test('korunacak bitiş: yalnız deneme → deneme ve süre bitmemişse', () => {
     assert.equal(trialEndToKeep(trial(at(60)), 'trialing', NOW)?.toISOString(), at(60));
     assert.equal(trialEndToKeep(trial(at(60)), 'active', NOW), null);
     assert.equal(trialEndToKeep(active(at(60)), 'trialing', NOW), null);
-    assert.equal(trialEndToKeep(trial(at(0.5)), 'trialing', NOW), null);
+    assert.equal(trialEndToKeep(trial(at(0.5)), 'trialing', NOW)?.toISOString(), at(0.5), '1 günden az kalan süre de korunur');
+    assert.equal(planChangeWarning(trial(at(0.5)), 'trialing', null, NOW), null);
+    assert.equal(trialEndToKeep(trial(at(-1)), 'trialing', NOW), null);
     assert.match(planChangeWarning(trial(at(-2)), 'trialing', null, NOW), /yeni deneme açar/);
     assert.equal(currentEnd({ status: 'cancelled', trialEndsAt: null, renewalAt: at(5) }), null);
   });
 });
 
-/** Yanıtlar: fonksiyon adı → hata (GET yoklaması `fn:get` adıyla ayrılır) */
-function fake(errors = {}, aal = 'aal2') {
+/** Yanıtlar: fonksiyon adı → hata; data: fonksiyon adı → dönüş */
+function fake(errors = {}, aal = 'aal2', data = {}) {
   const calls = [];
   const supabase = {
-    rpc: async (fn, args, options) => {
-      const key = options?.get ? `${fn}:get` : fn;
-      calls.push([key, args]);
-      return { data: null, error: errors[key] ?? null };
+    rpc: async (fn, args) => {
+      calls.push([fn, args]);
+      return { data: data[fn] ?? null, error: errors[fn] ?? null };
     },
   };
   return { session: { supabase, mfa: { aal } }, calls };
 }
-const probeOk = { 'platform_set_trial_end:get': { code: 'P0001', message: 'invalid_trial_end' } };
 const assign = (f, input) => runAction(() => assignOrganizationPlan(f.session, { orgId: ORG, plan: 'kurumsal', ...input }, NOW));
 
 describe('plan atama: onay ve deneme bitişinin korunması', () => {
-  test('G-05 yalnız paket: atamadan sonra bitiş aynı anla geri yazılır', async () => {
-    const f = fake(probeOk);
-    const res = await assign(f, { status: 'trialing', readCurrent: async () => trial(at(60)) });
-    assert.deepEqual(res.data, { trialEndLost: null });
-    assert.deepEqual(f.calls.slice(1), [
-      ['platform_set_org_plan', { p_org: ORG, p_plan: 'kurumsal', p_status: 'trialing' }],
-      ['platform_set_trial_end', { p_org: ORG, p_ends_at: at(60) }],
-    ]);
-    assert.equal(f.calls[0][0], 'platform_set_trial_end:get');
+  const seen = { plan: 'baslangic', endsAt: at(60) };
+  const input = { status: 'trialing', seenTrial: seen, readCurrent: async () => trial(at(60)) };
+  const call = ['platform_change_trial_plan', { p_org: ORG, p_plan: 'kurumsal', p_expected_plan: 'baslangic', p_expected_trial_end: at(60) }];
+
+  test('süren denemede yalnız paket: TEK veritabanı çağrısı; platform_set_org_plan ve platform_set_trial_end çağrılmaz', async () => {
+    for (const [result, data] of [['changed', { result: 'changed' }], ['unchanged', { result: 'unchanged' }]]) {
+      const f = fake({}, 'aal2', { platform_change_trial_plan: data });
+      const res = await assign(f, input);
+      assert.deepEqual(res.data, { result });
+      assert.deepEqual(f.calls, [call]);
+    }
   });
 
-  test('geri yazma başarısızsa eski bitiş hem dönüşte hem sunucu günlüğünde kalır (hata yanıtı ve kopan istek)', async (t) => {
-    const log = t.mock.method(console, 'error', () => {});
-    const input = { status: 'trialing', readCurrent: async () => trial(at(60)) };
-    const res = await assign(fake({ ...probeOk, platform_set_trial_end: { code: 'XX000', message: 'x' } }), input);
-    assert.deepEqual(res.data, { trialEndLost: at(60) });
-    assert.deepEqual(log.mock.calls[0].arguments, ['deneme bitişi geri yazılamadı', { org: ORG, code: 'XX000', previousEnd: at(60) }]);
-
-    const f = fake(probeOk);
-    const rpc = f.session.supabase.rpc;
-    f.session.supabase.rpc = async (fn, args, options) => {
-      if (fn === 'platform_set_trial_end' && !options?.get) throw new TypeError('fetch failed');
-      return rpc(fn, args, options);
-    };
-    assert.deepEqual((await assign(f, input)).data, { trialEndLost: at(60) });
-    assert.equal(log.mock.calls[1].arguments[1].previousEnd, at(60));
+  test('ekran değeri gelmezse sunucunun okuduğu paket ve bitiş beklenir', async () => {
+    const f = fake();
+    assert.equal((await assign(f, { ...input, seenTrial: undefined })).ok, true);
+    assert.deepEqual(f.calls, [call]);
   });
 
-  test('kaybolan bitiş ekranda tarihle ve kalıcı uyarı olarak gösterilir', () => {
-    assert.match(trialEndLostMessage('2027-03-16T07:00:00Z'), /Eski bitiş 16 Mart 2027;/);
-    assert.match(read('src/app/actions/platform.ts'), /message: trialEndLostMessage\(res\.data\.trialEndLost\)/);
-    const src = read('src/components/platform/org-controls.tsx');
-    const outer = src.slice(src.indexOf('export function PlanForm('), src.indexOf('function PlanFields('));
-    // Uyarı, atamadan sonra yeniden kurulan (key) alanların DIŞINDA durur
-    assert.match(outer, /useState<string \| null>\(null\)[\s\S]*data-testid="plan-trial-lost"[\s\S]*<PlanFields key=/);
+  test('fonksiyon yoksa (bekleyen migration) hiçbir şey yazılmaz; onaylı istek de iki adımlı yola düşmez', async () => {
+    for (const confirmed of [false, true]) {
+      const f = fake({ platform_change_trial_plan: { code: 'PGRST202' } });
+      const res = await assign(f, { ...input, confirmed });
+      assert.equal(res.code, 'trial_plan_unavailable');
+      assert.equal(res.error, TRIAL_PLAN_UNAVAILABLE);
+      assert.deepEqual(f.calls.map((c) => c[0]), ['platform_change_trial_plan']);
+    }
+    const src = read('src/modules/billing/plan-assign.ts');
+    assert.doesNotMatch(src, /platform_set_trial_end/, 'iki adımlı geri yazma yolu kodda kalmadı');
+  });
+
+  test('"Aktif" atama fonksiyon yokken de çalışır', async () => {
+    const f = fake({ platform_change_trial_plan: { code: 'PGRST202' } });
+    const res = await assign(f, { status: 'active', renewalDay: '2027-04-20', seenTrial: seen, readCurrent: async () => trial(at(60)) });
+    assert.deepEqual(res.data, { result: 'assigned' });
+    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_org_plan']);
+  });
+
+  test('abonelik arada değişmişse açıklanır, yazılmaz (veritabanı reddi ve sunucunun okuduğu durum)', async () => {
+    for (const message of ['subscription_changed', 'no_trial_subscription', 'trial_expired']) {
+      const res = await assign(fake({ platform_change_trial_plan: { code: 'P0001', message } }), input);
+      assert.equal(res.code, 'subscription_changed', message);
+      assert.match(res.error, /hiçbir şey yazılmadı.*yenileyip/);
+    }
+    // Ekranda deneme, sunucuda ödenmiş abonelik: onaylı istek bile 300 günlük dönemi 14 günlük denemeye çevirmez
+    const f = fake();
+    const res = await assign(f, { ...input, confirmed: true, readCurrent: async () => active(at(300)) });
+    assert.equal(res.code, 'subscription_changed');
+    assert.deepEqual(f.calls, []);
+  });
+
+  test('yetki ve bilinmeyen hata: ret açıklanır, ikinci çağrı yapılmaz', async () => {
+    const denied = fake({ platform_change_trial_plan: { code: '42501', message: 'forbidden' } });
+    assert.equal((await assign(denied, input)).code, 'forbidden');
+    const broken = fake({ platform_change_trial_plan: { code: 'XX000', message: 'x' } });
+    assert.equal((await assign(broken, input)).ok, false);
+    assert.equal(broken.calls.length, 1);
+  });
+
+  test('bitmiş denemede yeni 14 günlük deneme yalnız onayla açılır', async () => {
+    const f = fake();
+    const ended = { status: 'trialing', seenTrial: { plan: 'baslangic', endsAt: at(-2) }, readCurrent: async () => trial(at(-2)) };
+    assert.equal((await assign(f, ended)).code, PLAN_CONFIRM_CODE);
+    assert.deepEqual(f.calls, []);
+    assert.deepEqual((await assign(f, { ...ended, confirmed: true })).data, { result: 'assigned' });
+    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_org_plan']);
   });
 
   test('atamadan sonraki tazeleme bitene kadar form kilitli (arada yapılan seçim silinmez)', () => {
@@ -130,20 +161,13 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.match(form, /type="submit" loading=\{busy\}/);
   });
 
-  test('form metni ve sunucu onayı aynı yoklamaya bağlı', () => {
-    assert.match(read('src/components/platform/org-controls.tsx'), /trialEndReady\s+\? `Paket değişse de deneme bitişi korunur[\s\S]*korunamıyor/);
-    assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialEndAvailable\(session\.supabase\)/);
-    assert.match(read('src/modules/billing/plan-assign.ts'), /trialEndAvailable\(session\.supabase\)/);
-  });
-
-  test('bitişi yazan fonksiyon yoksa atamadan ÖNCE onay istenir', async () => {
-    const f = fake({ 'platform_set_trial_end:get': { code: 'PGRST202' } });
-    const input = { status: 'trialing', readCurrent: async () => trial(at(60)) };
-    const res = await assign(f, input);
-    assert.equal(res.code, PLAN_CONFIRM_CODE);
-    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_trial_end:get']);
-    assert.equal((await assign(f, { ...input, confirmed: true })).ok, true);
-    assert.equal(f.calls.at(-1)[0], 'platform_set_org_plan');
+  test('form: ekranda görünen deneme gönderilir; fonksiyon yoksa düğme kapalı ve nedeni yazılı', () => {
+    const src = read('src/components/platform/org-controls.tsx');
+    assert.match(src, /const seenTrial = status === 'trialing' && trialEndsAt \? \{ plan: current \?\? '', endsAt: trialEndsAt \} : null;/);
+    assert.match(src, /const trialPlanClosed = Boolean\(keptTrialEnd\) && !trialPlanReady;/);
+    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed\}/);
+    assert.match(src, /trialPlanReady \? `Paket değişse de deneme bitişi korunur[^\n]*: TRIAL_PLAN_UNAVAILABLE\}/);
+    assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialPlanChangeAvailable\(session\.supabase\)/);
   });
 
   test('G-02 geriye tarih onaysız yazılmaz, onayla yazılır', async () => {
@@ -168,7 +192,7 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
 
 describe('G-03 uzatma fonksiyonu yoksa form kapalı görünür', () => {
   test('yoklama salt okunur (GET) ve reddedilen değerlerle; yalnız PGRST202 "yok" sayılır', async () => {
-    for (const [probe, fn] of [[extensionAvailable, 'platform_extend_subscription'], [trialEndAvailable, 'platform_set_trial_end']]) {
+    for (const [probe, fn] of [[extensionAvailable, 'platform_extend_subscription'], [trialPlanChangeAvailable, 'platform_change_trial_plan']]) {
       const seen = [];
       const client = (error) => ({ rpc: async (...a) => (seen.push(a), { error }) });
       assert.equal(await probe(client({ code: 'PGRST202' })), false);
@@ -178,7 +202,7 @@ describe('G-03 uzatma fonksiyonu yoksa form kapalı görünür', () => {
         assert.equal(name, fn);
         assert.deepEqual(options, { get: true });
         assert.equal(args.p_org, '00000000-0000-0000-0000-000000000000');
-        assert.ok(new Date(args.p_period_end ?? args.p_ends_at) < NOW);
+        assert.ok(new Date(args.p_period_end ?? args.p_expected_trial_end) < NOW);
       }
     }
   });

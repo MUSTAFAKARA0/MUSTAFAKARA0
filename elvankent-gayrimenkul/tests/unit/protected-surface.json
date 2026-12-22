@@ -329,11 +329,11 @@
   "CurrentSubscription",
   "NEW_TRIAL_DAYS",
   "PLAN_CONFIRM_CODE",
+  "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
   "initialPlanSelection",
   "isAssignable",
   "planChangeWarning",
-  "trialEndLostMessage",
   "trialEndToKeep"
  ],
  "src/modules/billing/plan-compare.ts": [
@@ -378,7 +378,7 @@
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
-  "trialEndAvailable"
+  "trialPlanChangeAvailable"
  ],
  "src/modules/billing/state.ts": [
   "ApplyResult",

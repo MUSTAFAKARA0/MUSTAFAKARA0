@@ -9,7 +9,7 @@ import { createOrganization, setOrganizationPlan, setOrganizationTrialEnd } from
 import { InitialInvitationResult } from '@/components/platform/owner-invitation';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/format';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
@@ -22,28 +22,15 @@ interface PlanFormProps {
   renewalAt: string | null;
   /** Dönem sonu geçince ne olur (modules/billing/term-rules.ts) */
   termRule: string;
-  /** platform_set_trial_end bu ortamda var mı: yoksa paket değişince deneme bitişi korunamaz */
-  trialEndReady: boolean;
+  /** platform_change_trial_plan bu ortamda var mı: yoksa süren denemede paket değişikliği kapalıdır */
+  trialPlanReady: boolean;
   /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
   aal2: boolean;
 }
 
-/**
- * Seçimler mevcut paket, durum ve dönem sonuyla açılır; bu değerler değişince alanlar yeniden kurulur (key). Kaybolan deneme
- * bitişi uyarısı yeniden kurulumdan etkilenmesin diye burada, alanların dışında tutulur (toast kapansa da ekranda kalır).
- */
+/** Seçimler mevcut paket, durum ve dönem sonuyla açılır; bu değerler değişince alanlar yeniden kurulur (key). */
 export function PlanForm(props: PlanFormProps) {
-  const [lost, setLost] = useState<string | null>(null);
-  return (
-    <>
-      {lost && (
-        <p role="alert" data-testid="plan-trial-lost" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
-          {lost}
-        </p>
-      )}
-      <PlanFields key={[props.current, props.status, props.trialEndsAt, props.renewalAt].join('|')} {...props} onTrialEndLost={setLost} />
-    </>
-  );
+  return <PlanFields key={[props.current, props.status, props.trialEndsAt, props.renewalAt].join('|')} {...props} />;
 }
 
 /** Mevcut süreyi kısaltan ya da baştan başlatan atamayı sunucu onaysız reddeder, metni onay penceresinde gösterilir. */
@@ -55,10 +42,9 @@ function PlanFields({
   trialEndsAt,
   renewalAt,
   termRule,
-  trialEndReady,
+  trialPlanReady,
   aal2,
-  onTrialEndLost,
-}: PlanFormProps & { onTrialEndLost: (message: string | null) => void }) {
+}: PlanFormProps) {
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
   const existing = { status, trialEndsAt, renewalAt };
@@ -76,12 +62,14 @@ function PlanFields({
   const [refreshing, startTransition] = useTransition();
   const busy = pending || refreshing;
   const keptTrialEnd = trialEndToKeep(existing, sub === 'trialing' ? 'trialing' : 'active', now);
+  const trialPlanClosed = Boolean(keptTrialEnd) && !trialPlanReady;
   const base = end && end.getTime() > now.getTime() ? end : null;
 
   async function apply(confirmed: boolean): Promise<boolean> {
     setPending(true);
     try {
-      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed);
+      const seenTrial = status === 'trialing' && trialEndsAt ? { plan: current ?? '', endsAt: trialEndsAt } : null;
+      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed, seenTrial);
       if (!res.ok) {
         if (res.code === PLAN_CONFIRM_CODE && !confirmed) {
           setQuestion(res.error);
@@ -89,8 +77,7 @@ function PlanFields({
         } else toast.error(res.error);
         return false;
       }
-      onTrialEndLost(res.data.trialEndLost ? (res.message ?? 'Deneme bitişi korunamadı.') : null);
-      if (!res.data.trialEndLost) toast.success(res.message ?? 'Plan güncellendi.');
+      toast.success(res.message ?? 'Plan güncellendi.');
       startTransition(() => router.refresh());
       return true;
     } finally {
@@ -123,7 +110,7 @@ function PlanFields({
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal)}>
+      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed}>
         Uygula
       </Button>
       {!aal2 && (
@@ -133,9 +120,7 @@ function PlanFields({
       )}
       {keptTrialEnd && (
         <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          {trialEndReady
-            ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).`
-            : `Deneme bitişi (${formatDate(keptTrialEnd)}) bu ortamda korunamıyor: paket değişirse bugünden 14 günlük yeni deneme açılır (onay istenir).`}
+          {trialPlanReady ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).` : TRIAL_PLAN_UNAVAILABLE}
         </p>
       )}
       {sub === 'active' && (
