@@ -441,11 +441,16 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
           <Panel title="Kayıt ve kişisel veri" variant="danger" description="Bu işlemler kayıt altına alınır. Anonimleştirme ve kalıcı silme geri alınamaz.">
             <div className="flex flex-col gap-2">
               {ctx.can('data.export') && (
-                <Button asChild variant="outline" size="sm" className="justify-start">
-                  <a href={`/api/admin/musteriler/${customer.id}/kisisel-veri`} download>
-                    <Download /> Kişisel verileri indir (JSON)
-                  </a>
-                </Button>
+                <>
+                  <Button asChild variant="outline" size="sm" className="justify-start">
+                    <a href={`/api/admin/musteriler/${customer.id}/kisisel-veri`} download>
+                      <Download /> Kişisel verileri indir (JSON)
+                    </a>
+                  </Button>
+                  <p className="text-[12.5px] text-muted-foreground">
+                    Dosya danışman notlarını da içerir. Müşteriye vermeden önce notlarda başka kişilerin bilgisi olup olmadığına bakın.
+                  </p>
+                </>
               )}
               {mode.available && ctx.can('leads.update') && !anonymized && (
                 <ActionButton
