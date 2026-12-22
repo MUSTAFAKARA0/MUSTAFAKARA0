@@ -321,7 +321,20 @@
  "src/modules/billing/plan-assign.ts": [
   "PLAN_AAL2_REQUIRED",
   "PlanAssignInput",
+  "PlanAssignOutcome",
   "assignOrganizationPlan"
+ ],
+ "src/modules/billing/plan-change.ts": [
+  "AssignableStatus",
+  "CurrentSubscription",
+  "NEW_TRIAL_DAYS",
+  "PLAN_CONFIRM_CODE",
+  "currentEnd",
+  "initialPlanSelection",
+  "isAssignable",
+  "planChangeWarning",
+  "trialEndLostMessage",
+  "trialEndToKeep"
  ],
  "src/modules/billing/plan-compare.ts": [
   "ComparablePlan",
@@ -362,6 +375,11 @@
   "ProviderSubscriptionState",
   "WebhookParseResult"
  ],
+ "src/modules/billing/rpc-probe.ts": [
+  "ProbeClient",
+  "extensionAvailable",
+  "trialEndAvailable"
+ ],
  "src/modules/billing/state.ts": [
   "ApplyResult",
   "InvalidPaymentEvent",
@@ -396,6 +414,11 @@
   "renewalDayBounds",
   "renewalEndError",
   "renewalEndFromDay"
+ ],
+ "src/modules/billing/term-rules.ts": [
+  "TermPolicy",
+  "termPolicy",
+  "termRule"
  ],
  "src/modules/billing/webhook-server.ts": [
   "createWebhookDeps"
@@ -1292,6 +1315,10 @@
  "src/modules/platform/provisioning.ts": [
   "OwnerAccountState",
   "provisionOrganization"
+ ],
+ "src/modules/platform/public-contact.ts": [
+  "PlatformContactInfo",
+  "getPlatformContact"
  ],
  "src/modules/platform/queries.ts": [
   "ORG_STATUS_LABELS",

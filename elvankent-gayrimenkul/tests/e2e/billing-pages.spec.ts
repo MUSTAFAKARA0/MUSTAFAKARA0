@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { addMonthsDay, istanbulDay, istanbulDayPlus } from '../../src/modules/billing/istanbul-day';
 import { freshTotp } from '../security/totp.mjs';
 
 /**
@@ -13,6 +14,9 @@ import { freshTotp } from '../security/totp.mjs';
  *  ABO-3  billing.manage olmayan yönetici: bağlantı yok, adres yetkisiz sayfasına gider.
  *  PAY-1  Süper yönetici (aal2): organizasyon › Ödemeler › "Dönemi uzat"; olay listede; /platform/odemeler genel liste, süzgeç
  *         ve ödeme modu kartı (manual, kapalı; açma düğmesi yok).
+ *
+ *  PAY-2  Plan ataması: denemede yalnız paket değişince bitiş korunur; "+1 ay" mevcut bitişten sayar; geriye tarih onay ister.
+ *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
  * Kendi geçici kiracısını ve kullanıcılarını oluşturur, sonunda siler. Platform bayraklarına dokunmaz: süper yönetici
  * gerçek kullanıcı gibi TOTP kurar ve kodla aal2'ye yükselir. Yalnız yerel sunucu.
@@ -88,6 +92,19 @@ async function officeLogin(page: Page, role: string) {
   await expect(page).not.toHaveURL(/\/giris/);
 }
 
+async function platformLogin(page: Page) {
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(emailOf('platform'));
+  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/dogrulama/);
+  const next = await freshTotp(S.secret!, S.counter);
+  S.counter = next.counter;
+  await page.getByLabel('Doğrulama kodu').fill(next.code);
+  await page.getByRole('button', { name: 'Doğrula ve devam et' }).click();
+  await expect(page).toHaveURL(/\/platform/);
+}
+
 test('ABO-1: sahip Ayarlar bağlantısıyla abonelik sayfasına gider; durum, paketler, ödeme kapalı metni', async ({ page }) => {
   await officeLogin(page, 'owner');
   await page.goto('/admin/ayarlar');
@@ -102,6 +119,11 @@ test('ABO-1: sahip Ayarlar bağlantısıyla abonelik sayfasına gider; durum, pa
   for (const price of await cards.locator('[data-price]').allInnerTexts()) expect(price).toMatch(/^(Teklif alın|.+ \/ ay)$/);
   await expect(page.locator('li[data-plan="profesyonel"]')).toHaveAttribute('data-current', 'true');
   await expect(page.locator('[data-online-payments="closed"]')).toContainText('Çevrimiçi ödeme alınmıyor — iletişime geçin');
+  // G-06: KARAYS iletişim yolları yalnız konsolda kayıtlıysa görünür (uydurma bilgi yok)
+  const profile = await service!.rpc('public_platform_profile');
+  const p = profile.data?.[0] as { contact_email: string | null; contact_phone: string | null; whatsapp: string | null } | undefined;
+  await expect(page.getByTestId('platform-contact')).toHaveCount(p?.contact_email || p?.contact_phone || p?.whatsapp ? 1 : 0);
+  if (p?.contact_email) await expect(page.getByTestId('platform-contact').getByRole('link', { name: p.contact_email })).toHaveAttribute('href', `mailto:${p.contact_email}`);
 });
 
 test('ABO-2: fatura bilgisi: geçersiz VKN hatası; TCKN kaydedilir ve yalnız maskeli gösterilir', async ({ page }) => {
@@ -142,16 +164,7 @@ test('ABO-3: billing.manage olmayan yönetici bağlantıyı görmez, sayfaya gir
 test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste, süzgeç ve ödeme modu kartı', async ({ page }) => {
   test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
   test.setTimeout(120_000);
-  await page.goto('/platform/giris');
-  await page.getByLabel('E-posta').fill(emailOf('platform'));
-  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL(/\/admin\/dogrulama/);
-  const next = await freshTotp(S.secret!, S.counter);
-  S.counter = next.counter;
-  await page.getByLabel('Doğrulama kodu').fill(next.code);
-  await page.getByRole('button', { name: 'Doğrula ve devam et' }).click();
-  await expect(page).toHaveURL(/\/platform/);
+  await platformLogin(page);
 
   await page.goto(`/platform/organizasyonlar/${S.orgId}`);
   const panel = page.locator('#odemeler');
@@ -182,3 +195,87 @@ test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste,
   await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Eşleşmeyen olaylar' })).toBeVisible();
 });
+
+const currentSub = async () => {
+  const r = await service!.from('subscriptions').select('plan_id, status, trial_ends_at, renewal_at').eq('organization_id', S.orgId!).in('status', ['trialing', 'active', 'past_due']).single();
+  if (r.error) throw r.error;
+  return r.data;
+};
+
+// Konsol işlemleri iki ekran boyutunda sınanır (mobil proje bu dosyayı koşmaz)
+for (const size of [
+  { name: 'masaüstü', viewport: { width: 1280, height: 720 } },
+  { name: 'mobil', viewport: { width: 390, height: 844 } },
+]) {
+  test(`PAY-2 (${size.name}): paket değişince deneme bitişi korunur; +1 ay mevcut bitişten sayar; geriye tarih onay ister`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(150_000);
+    const trialEnd = new Date(Date.now() + 60 * 86_400_000);
+    const seed = await service!.from('subscriptions').update({ status: 'trialing', trial_ends_at: trialEnd.toISOString(), renewal_at: null }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
+    if (seed.error) throw seed.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const form = page.getByTestId('plan-form');
+    const apply = form.getByRole('button', { name: 'Uygula' });
+
+    // G-05: durum "Deneme" olarak açılır; yalnız paket değişir, bitiş aynı an kalır
+    await expect(form.getByLabel('Abonelik durumu')).toHaveValue('trialing');
+    await expect(form.getByTestId('plan-trial-kept')).toBeVisible();
+    await form.getByLabel('Plan', { exact: true }).selectOption('kurumsal');
+    await apply.click();
+    await expect(page.getByText('Plan güncellendi.').first()).toBeVisible();
+    let sub = await currentSub();
+    expect(sub).toMatchObject({ plan_id: 'kurumsal', status: 'trialing' });
+    expect(new Date(sub.trial_ends_at!).getTime()).toBe(trialEnd.getTime());
+
+    // G-02: "Aktif"te tarih boş başlar; +1 ay deneme bitişinden sayar
+    await form.getByLabel('Abonelik durumu').selectOption('active');
+    await expect(apply).toBeDisabled();
+    const expected = addMonthsDay(istanbulDay(trialEnd), 1);
+    await form.getByRole('button', { name: '+1 ay' }).click();
+    await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
+    await apply.click();
+    await expect.poll(async () => (await currentSub()).status).toBe('active');
+    sub = await currentSub();
+    expect(istanbulDay(new Date(sub.renewal_at!))).toBe(expected);
+
+    // Yenilenen sayfada form mevcut durum ve tarihle açılır; geriye tarih onaysız uygulanmaz
+    await page.reload();
+    await expect(form.getByLabel('Abonelik durumu')).toHaveValue('active');
+    await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
+    const tomorrow = istanbulDayPlus(new Date(), 1);
+    await form.getByLabel('Dönem sonu').fill(tomorrow);
+    await apply.click();
+    const dialog = page.getByRole('alertdialog', { name: 'Mevcut süre değişecek' });
+    await expect(dialog).toContainText('kalan günlerini kaybeder');
+    await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(dialog).toBeHidden();
+    expect((await currentSub()).renewal_at).toBe(sub.renewal_at);
+    await apply.click();
+    await dialog.getByRole('button', { name: 'Yine de uygula' }).click();
+    await expect.poll(async () => istanbulDay(new Date((await currentSub()).renewal_at!))).toBe(tomorrow);
+  });
+
+  test(`PAY-3 (${size.name}): askıya alma onaysız uygulanmaz`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(150_000);
+    const reset = await service!.from('organizations').update({ status: 'active' }).eq('id', S.orgId!);
+    if (reset.error) throw reset.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const status = async () => (await service!.from('organizations').select('status').eq('id', S.orgId!).single()).data!.status;
+    const select = page.getByLabel('Durum', { exact: true }).filter({ has: page.locator('option[value="suspended"]') });
+    await select.selectOption('suspended');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(`Abonelik E2E ${RUN} askıya alınsın mı?`);
+    await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(select).toHaveValue('active');
+    expect(await status()).toBe('active');
+    await select.selectOption('suspended');
+    await dialog.getByRole('button', { name: 'Askıya al' }).click();
+    await expect(page.getByText('Organizasyon durumu güncellendi.').first()).toBeVisible();
+    await expect(select).toHaveValue('suspended');
+    expect(await status()).toBe('suspended');
+  });
+}

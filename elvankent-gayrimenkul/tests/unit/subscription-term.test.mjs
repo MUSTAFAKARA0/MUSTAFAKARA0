@@ -22,8 +22,8 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const DAY = 86_400_000;
 
 describe('ST dönem sonu yardımcıları', () => {
-  test('hazır dönemler: 1 ay ve 1 yıl (İstanbul günü; ay sonu taşmaz)', () => {
-    assert.deepEqual(RENEWAL_PRESETS.map((p) => [p.id, p.label]), [['1m', '1 ay'], ['1y', '1 yıl']]);
+  test('hazır dönemler: +1 ay ve +1 yıl (İstanbul günü; ay sonu taşmaz)', () => {
+    assert.deepEqual(RENEWAL_PRESETS.map((p) => [p.id, p.label]), [['1m', '+1 ay'], ['1y', '+1 yıl']]);
     // 15.01.2027 10:00 İstanbul
     const now = new Date('2027-01-15T07:00:00Z');
     assert.equal(presetRenewalDay('1m', now), '2027-02-15');
@@ -155,8 +155,10 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
   test('eylem süper yönetici oturumunu doğrular ve gövdeyi plan-assign modülüne bırakır', () => {
     const src = read('src/app/actions/platform.ts');
     const fn = src.slice(src.indexOf('export async function setOrganizationPlan'), src.indexOf('export async function setOrganizationTrialEnd'));
-    assert.match(fn, /setOrganizationPlan\(orgId: string, plan: string, status: string, renewalDay\?: string \| null\)/);
-    assert.match(fn, /const session = await requireSuperAdmin\(\);\s+await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay \}\);/);
+    assert.match(fn, /setOrganizationPlan\(orgId: string, plan: string, status: string, renewalDay\?: string \| null, confirmed\?: boolean\)/);
+    assert.match(fn, /^\s+const session = await requireSuperAdmin\(\);/m);
+    assert.match(fn, /await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay, confirmed: confirmed === true, readCurrent \}\);/);
+    assert.ok(fn.indexOf('requireSuperAdmin()') < fn.indexOf('listPlatformOrgs(session)'), 'önce yetki');
     const mod = read('src/modules/billing/plan-assign.ts');
     assert.match(mod, /session\.mfa\.aal !== 'aal2'/);
     assert.match(mod, /p_renewal_at: renewalAt/);
@@ -171,7 +173,7 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(form, /sub === 'active'/);
     assert.match(form, /RENEWAL_PRESETS\.map/);
     assert.match(form, /presetRenewalDay\(/);
-    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null\)/);
+    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null, confirmed\)/);
     assert.match(form, /required/);
     // D-6: yarın … bugün+399 (sunucu sınırıyla aynı)
     assert.match(form, /min=\{bounds\.min\}/);

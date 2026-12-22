@@ -3,6 +3,7 @@ import Link from '@/components/common/intent-link';
 import { Check, Receipt, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { AdminPageHeader, EmptyPanel, Panel, TableWrap, Td, Th, Tr } from '@/components/panel/ui';
+import { PlatformContact } from '@/components/admin/billing/platform-contact';
 import { BillingProfileForm } from '@/components/admin/billing/billing-profile-form';
 import { Badge } from '@/components/ui/badge';
 import { deleteBillingProfile } from '@/app/actions/billing';
@@ -11,6 +12,7 @@ import { maskTaxNumber, type TaxKind } from '@/modules/billing/billing-profile';
 import { onlinePaymentStatus } from '@/modules/billing/online-status';
 import { ENTITLEMENT_PHASE_LABELS, eventLabel } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
+import { getPlatformContact } from '@/modules/platform/public-contact';
 import { SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
 import { requirePagePermission } from '@/platform/auth/session';
 
@@ -27,7 +29,7 @@ const money = (amount: number | null, currency: string | null) =>
  */
 export default async function SubscriptionPage() {
   const ctx = await requirePagePermission('billing.manage');
-  const [subRes, entRes, plansRes, featuresRes, profileRes, eventsRes, payment] = await Promise.all([
+  const [subRes, entRes, plansRes, featuresRes, profileRes, eventsRes, payment, contact] = await Promise.all([
     ctx.supabase
       .from('subscriptions')
       .select('plan_id, status, trial_ends_at, renewal_at, cancelled_at, started_at')
@@ -45,6 +47,7 @@ export default async function SubscriptionPage() {
       .order('created_at', { ascending: false })
       .limit(50),
     onlinePaymentStatus(),
+    getPlatformContact(),
   ]);
 
   const subs = subRes.data ?? [];
@@ -226,14 +229,15 @@ export default async function SubscriptionPage() {
           <Panel id="odeme" title="Ödeme">
             {payment.online ? (
               <p className="text-[13.5px]" data-online-payments="open">
-                Çevrimiçi ödeme bu ekrandan henüz başlatılamıyor. Paket değişikliği ve yenileme için platform yöneticinizle iletişime geçin.
+                Çevrimiçi ödeme bu ekrandan henüz başlatılamıyor. Paket değişikliği ve yenileme için KARAYS ile iletişime geçin.
               </p>
             ) : (
               <div className="space-y-2 text-[13.5px]" data-online-payments="closed">
                 <p className="font-semibold">Çevrimiçi ödeme alınmıyor — iletişime geçin</p>
-                <p className="text-muted-foreground">Yenileme, paket değişikliği ve havale / EFT bilgileri için platform yöneticinizle iletişime geçin. Ödemeniz işlendiğinde dönem sonu burada güncellenir.</p>
+                <p className="text-muted-foreground">Yenileme, paket değişikliği ve havale / EFT bilgileri için KARAYS ile iletişime geçin. Ödemeniz işlendiğinde dönem sonu burada güncellenir.</p>
               </div>
             )}
+            <PlatformContact contact={contact} />
           </Panel>
           <p className="text-[12.5px] text-muted-foreground">
             Kullanım ve kotalar için{' '}

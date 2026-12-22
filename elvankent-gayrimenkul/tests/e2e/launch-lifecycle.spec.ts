@@ -446,6 +446,7 @@ test('LC-8: askıya alınan ofis (KARAY konsolundan) — site 404, panel kapalı
   await loginPlatform(page);
   await page.goto(`/platform/organizasyonlar/${S.orgId}`);
   await page.getByLabel('Durum').filter({ has: page.locator('option[value="suspended"]') }).selectOption('suspended');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Askıya al' }).click();
   await expect(page.getByText('Organizasyon durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   // Önbellek etiketi yenilendiği için beklemeden kapanır
   expect((await rawGet(DOMAIN, '/')).status).toBe(404);
@@ -461,7 +462,10 @@ test('LC-8: askıya alınan ofis (KARAY konsolundan) — site 404, panel kapalı
   await expect(office).toHaveURL(/\/admin\/(erisim-yok|yetkisiz|giris)/);
   await ctx.close();
 
+  // Yeniden açma telefon boyutunda: onay penceresi dar ekranda da kullanılabilir
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel('Durum').filter({ has: page.locator('option[value="suspended"]') }).selectOption('active');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Yeniden aç' }).click();
   await expect(page.getByText('Organizasyon durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await rawGet(DOMAIN, '/')).status, { timeout: 20_000 }).toBe(200);
 });
