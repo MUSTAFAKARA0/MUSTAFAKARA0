@@ -24,7 +24,7 @@ Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projes
 | Kod tarafında hazır olanlar | Sizin hesaplarınızda yapmanız gerekenler |
 | --- | --- |
 | `supabase/demo/01…05` SQL dosyaları: migration'lar doğru sırada; 12 DEMO ilan; yönetici yetkisi | Supabase'de yeni `elvankent-demo` projesini açmak |
-| SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–06 bu işaret yoksa hiçbir şey yapmadan durur. **Bu koruma yalnız işarete bakar:** "DEMO" işareti taşıyan bir veritabanı sonradan canlı kullanıma geçtiyse koruma durdurmaz; `supabase/demo/` dosyaları canlı kullanılan hiçbir veritabanında çalıştırılmaz. | 5 SQL dosyasını SQL Editor'de sırayla çalıştırmak |
+| SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–06 bu işaret yoksa hiçbir şey yapmadan durur. **Bu koruma yalnız işarete bakar:** "DEMO" işareti taşıyan bir veritabanı sonradan canlı kullanıma geçtiyse koruma durdurmaz; `supabase/demo/` dosyaları canlı kullanılan hiçbir veritabanında çalıştırılmaz. | SQL dosyalarını (01–06) SQL Editor'de sırayla çalıştırmak |
 | `SITE_ENV=demo`: bütün sayfalarda `noindex`, robots.txt'de site haritası yok, "DEMO ORTAMI" şeridi görünür | Demo yönetici kullanıcısını ve şifresini oluşturmak |
 | `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Elvankent) bağlanır | Vercel'de yeni `elvankent-demo` projesini açmak ve ortam değişkenlerini girmek |
 | Demo görselleri kodun içinde (`public/demo`), ayrıca yükleme gerekmez | Supabase Auth adres ayarlarını yapmak |
