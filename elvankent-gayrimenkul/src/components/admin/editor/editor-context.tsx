@@ -27,6 +27,8 @@ export interface EditorPerms {
 
 export interface EditorCtx {
   values: EditorProperty;
+  /** Düzenleyici açıldığında kayıtlı olan fiyat (olağan dışı fiyat uyarısı bununla karşılaştırır; adım değişince değişmez) */
+  loadedPrice: { price: number | null; currency: EditorProperty['currency']; listingType: EditorProperty['listing_type'] };
   set: <K extends EditableKey>(key: K, value: EditorProperty[K]) => void;
   errors: Record<string, string | undefined>;
   location: { address: string | null; latitude: number | null; longitude: number | null };
