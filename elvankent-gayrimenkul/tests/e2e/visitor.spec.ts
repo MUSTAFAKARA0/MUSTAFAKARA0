@@ -169,7 +169,11 @@ test.describe('Ziyaretçi', () => {
     await form.getByLabel(/^Telefon/).fill('0532 000 00 00');
     await form.getByLabel(/^Mesajınız/).fill('Elvankent bölgesinde 3+1 daire arıyorum, bilgi rica ederim. (E2E test)');
     await form.getByRole('checkbox').check();
-    await form.getByRole('button', { name: 'Mesajı gönder' }).click();
+    const send = form.getByRole('button', { name: 'Mesajı gönder' });
+    // Düğmeye yumuşak kaydırma bitsin (ziyaretçi durmuş bir sayfada dokunur); yoksa süren kaydırma onayın konumunu değiştirir
+    await send.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => new Promise((done) => { const y = scrollY; setTimeout(() => done(scrollY === y), 150); }))).toBe(true);
+    await send.click();
     // Aynı IP'den kısa sürede tekrarlanan gönderimde spam koruması devreye girer; bu da beklenen bir sonuçtur
     await expect(page.getByText('Teşekkürler!').first().or(page.getByText(/Kısa süre içinde çok sayıda talep/))).toBeVisible({ timeout: 20_000 });
     // Onay, form kısaldıktan sonra da görünür alanda ve yapışkan üst menünün altında kalır; odak onaydadır (telefonda menünün arkasındaydı)
