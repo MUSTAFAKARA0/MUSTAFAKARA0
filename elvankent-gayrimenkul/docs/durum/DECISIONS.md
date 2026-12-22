@@ -64,5 +64,5 @@
 | K-62 | Denemede paket değişikliği tek veritabanı işleminde olur; iki ayrı bağlantıyla yarış testi yazılır; bekleyen dosya uygulanmadıysa hiçbir veri yazılmaz | 22.12 | VERIFIED |
 | K-63 | Her canlı geçiş ayrı onay, taze yedek ve runbook sırasıyla yapılır; bir geçişin onayı diğerini kapsamaz | 22.12 | VERIFIED |
 | K-64 | `supabase/demo/` altındaki hiçbir dosya canlıda çalıştırılmaz | 22.12 | VERIFIED |
-| K-65 | Denemedeki ofisin paketi, K-62 düzeltmesi canlıya çıkana kadar değiştirilmez | 22.12 | VERIFIED |
+| K-65 | Denemedeki ofisin paketi, K-62 düzeltmesi tamamlanana kadar değiştirilmez | 22.12 | VERIFIED |
 | K-66 | Kişisel veri dosyası (#119) kendi ön koşulu tamamlanana kadar gruplara katılmaz | 22.12 | VERIFIED |

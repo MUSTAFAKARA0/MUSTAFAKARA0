@@ -18,7 +18,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 
 ## Son durum
 - #131 (Grup 1) ve #132 (Grup 2) birleşti ve yayında. Ana dal CI #736: 6/6.
-- Açık işler: #119, #133, #134. Eski tasarım PR'ları #69, #70, #73–#79 için kapatma kararı sahiptedir.
+- Açık işler: #111 (taslak), #119, #133, #134. Eski tasarım PR'ları #69, #70, #73–#79 için kapatma kararı sahiptedir.
 - PR'lar gruplar hâlinde sınanır: her PR kendi merge commit'iyle tek dala alınır, tam CI koşar, sahip onayıyla "Create a merge commit" ile birleştirilir.
 
 ## Açık onay olmadan yapılmaz
@@ -28,7 +28,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - Zorla push, geçmişi yeniden yazma; test silme, gevşetme, atlama; gitleaks istisnası.
 - `enforce_subscription_limits` bayrağını açmak; sabah özeti gönderimini açmak; gerçek e-posta göndermek.
 - `supabase/demo/` dosyalarını canlıda çalıştırmak.
-- Denemedeki ofisin paketini canlıda değiştirmek (#133'ün bekleyen dosyası uygulanana kadar).
+- Denemedeki ofisin paketini değiştirmek (#133 tamamlanana kadar).
 
 ## Çalışma kuralları
 - Önce MASTER_STATUS okunur; iş bitince yalnız değişen satır ve CHANGELOG güncellenir. Görülmemiş sonuç "doğrulandı" yazılmaz.

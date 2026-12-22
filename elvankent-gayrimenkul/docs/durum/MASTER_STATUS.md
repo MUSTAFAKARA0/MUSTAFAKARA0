@@ -4,7 +4,6 @@
 > Etiketler: **DOĞRULANDI** (belirtilen gün komut, API ya da CI ile görüldü) · **SÜRÜYOR** · **AÇIK** · **BİLİNMİYOR**.
 > Bu depo herkese açıktır. Buraya sır, kişisel veri, canlı kayıt sayısı, açık güvenlik ayrıntısı, canlı veritabanının hangi geçişte
 > olduğu, hak sahipliği ya da hukuki değerlendirme **yazılmaz**; bunlar sahibin depo dışındaki kayıtlarındadır.
-> 15.12.2026 tarihli eski gövde git geçmişindedir (`463c8e0`).
 
 ## 1. Proje
 | Madde | Durum |
@@ -25,7 +24,7 @@
 ## 3. Tamamlanan aşamalar
 | Aşama | PR |
 |---|---|
-| P0–P3 (temel, abonelik, CRM, görevler, takvim, analitik, MATCH) | #1–#49 |
+| P0–P3 (temel, abonelik, CRM, görevler, takvim, analitik, MATCH) | #49'a kadar (#1 KARAYS ile ilgisiz, açık) |
 | P4 Akıllı Sunum | #52, #53 |
 | P5 Talep Radar | #72 |
 | P6 ödeme çekirdeği ve abonelik ekranları (çevrimiçi ödeme **kapalı**; sağlayıcı seçilmedi) | #80, #81, #84, #88 |
@@ -53,8 +52,9 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 | Denemedeki ofiste paket değişikliği tek veritabanı işleminde (yeni bekleyen dosya) | #133 |
 | Bağlantı formlarının kuralı yayın kuralıyla aynı | #134 |
 | Kişisel veri dosyası: eksik alanlar | #119 |
+| Lisans bildirimi (taslak; sahip kararı bekliyor) | #111 |
 
-Kural: #133'ün bekleyen dosyası uygulanana kadar canlıda **denemedeki ofisin paketi değiştirilmez**.
+Kural: #133 tamamlanana kadar **denemedeki ofisin paketi değiştirilmez**.
 
 ## 6. Değiştirilmeyecek ayarlar
 - `enforce_subscription_limits` kapalı kalır (K-05). Sabah özeti gönderim anahtarı kapalı kalır (K-06).
