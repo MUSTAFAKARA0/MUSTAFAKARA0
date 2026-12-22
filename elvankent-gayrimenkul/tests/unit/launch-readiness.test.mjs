@@ -48,10 +48,14 @@ describe('LR-01 canlı geçiş belgesi', () => {
     assert.deepEqual(listed, expected, 'docs/PRODUCTION_MIGRATION.md listesi migration klasörüyle aynı olmalı');
     assert.match(doc, new RegExp(`Toplam \\*\\*${expected.length} dosya\\*\\*`));
   });
-  test('runbook dosya sayısı güncel', () => {
-    const n = migrations.filter((f) => !f.startsWith('20260922')).length;
+  test('runbook dosya sayısı güncel (klasörden hesaplanır)', () => {
+    const v1 = migrations.filter((f) => f.startsWith('20260922')).length;
     const runbook = read('docs/DEPLOYMENT_RUNBOOK.md');
-    assert.match(runbook, new RegExp(`\\(${n} dosya, sırayla\\)`));
+    const m = runbook.match(/klasörde (\d+) dosya; V1'de (\d+)'ü uygulanmış, geri kalan (\d+) dosya sırayla uygulanır/);
+    assert.ok(m, 'runbook adım 3: "klasörde N dosya; V1\'de K\'ü uygulanmış, geri kalan M dosya sırayla uygulanır" biçimi yok');
+    assert.equal(Number(m[1]), migrations.length, 'runbook: klasördeki toplam migration sayısı yanlış');
+    assert.equal(Number(m[2]), v1, 'runbook: V1 dosya sayısı yanlış');
+    assert.equal(Number(m[3]), migrations.length - v1, 'runbook: uygulanacak dosya sayısı yanlış');
   });
 });
 
