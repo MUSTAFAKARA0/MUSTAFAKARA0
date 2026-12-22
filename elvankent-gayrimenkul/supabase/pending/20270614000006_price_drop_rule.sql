@@ -50,31 +50,28 @@ alter table public.property_public_prices enable row level security;
 revoke all on public.property_public_prices from public, anon, authenticated;
 revoke all on sequence public.property_public_prices_id_seq from public, anon, authenticated;
 
--- Şu an yayındaki ilanlar: yürürlükteki fiyat "şimdi başladı" sayılır (temkinli; ilk 24 saatte yeni düşüş yazılmaz). Son 30 günün aynı
--- birimdeki eski fiyatları ve şu an yayında olmayan ilanların son fiyatı yalnız karşılaştırma fiyatını AŞAĞI çekebilir. İlan satırları değişmez.
+-- Var olan ilanlar (satırları değişmez). Daha önce yayınlanmış her ilanın son 30 gündeki fiyatları 'history' olarak yazılır: ilanın o
+-- anda yayında olup olmadığı bilinmediği için yalnız karşılaştırma fiyatını AŞAĞI çekebilir, tek başına düşüş yazdıramaz.
+-- Şu an yayındaki fiyat 'seed' olarak "şimdi başladı" sayılır (temkinli; ilk 24 saatte yeni düşüş yazılmaz).
 insert into public.property_public_prices (property_id, price, currency, listing_type, source, started_at, ended_at)
 select g.property_id, g.price, g.currency, g.listing_type, 'history', greatest(g.started_at, g.published_at), g.ended_at
   from (
-    select p.id as property_id, p.published_at, p.currency, p.listing_type,
-           coalesce(h.old_price, lag(h.new_price) over w) as price, -- fiyat arada boşaltıldıysa old_price boştur
-           coalesce(lag(h.currency) over w, h.currency) as eski_birim,
-           coalesce(lag(h.changed_at) over w, p.published_at) as started_at, h.changed_at as ended_at
+    select p.id as property_id, p.published_at, p.listing_type, h.new_price as price, h.currency, h.changed_at as started_at,
+           coalesce(lead(h.changed_at) over (partition by p.id order by h.changed_at, h.id), now()) as ended_at
       from public.properties p
       join public.property_price_history h on h.property_id = p.id
      where p.published_at is not null
-       and not exists (select 1 from public.property_public_prices x where x.property_id = p.id)
-    window w as (partition by p.id order by h.changed_at, h.id)
+    union all
+    -- Geçmişi eksik ilan: ilk kayıttan önceki fiyat ya da hiç kayıt yoksa yürürlükteki fiyat
+    select p.id, p.published_at, p.listing_type, coalesce(f.old_price, p.price), coalesce(f.currency, p.currency), p.published_at, coalesce(f.changed_at, now())
+      from public.properties p
+      left join lateral (select h.* from public.property_price_history h where h.property_id = p.id order by h.changed_at, h.id limit 1) f on true
+     where p.published_at is not null and (f.id is null or f.old_price is not null)
   ) g
- where g.price is not null and g.eski_birim = g.currency
+ where g.price > 0
    and g.ended_at > greatest(g.published_at, now() - interval '30 days')
-   and g.ended_at - greatest(g.started_at, g.published_at) >= interval '1 hour';
-insert into public.property_public_prices (property_id, price, currency, listing_type, source, started_at, ended_at)
-select p.id, p.price, p.currency, p.listing_type, 'history', p.published_at, now()
-  from public.properties p
- where p.published_at is not null and (p.status <> 'published' or p.deleted_at is not null)
-   and not exists (select 1 from public.property_public_prices x where x.property_id = p.id and x.source <> 'history')
-   and not exists (select 1 from public.property_public_prices x where x.property_id = p.id and x.price is not distinct from p.price
-                     and x.ended_at >= greatest(p.status_changed_at, p.deleted_at));
+   and (g.ended_at = now() or g.ended_at - greatest(g.started_at, g.published_at) >= interval '1 hour')
+   and not exists (select 1 from public.property_public_prices x where x.property_id = g.property_id);
 insert into public.property_public_prices (property_id, price, currency, listing_type, source, previous_price, previous_currency, dropped_at)
 select p.id, p.price, p.currency, p.listing_type, 'seed', p.price_previous, p.price_previous_currency, p.price_dropped_at
   from public.properties p

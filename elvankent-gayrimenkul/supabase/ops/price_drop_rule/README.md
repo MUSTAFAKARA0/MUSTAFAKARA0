@@ -41,7 +41,8 @@ Eski kayıtlarda `price_previous_currency` boş kalır ve uygulama dar kuralı k
 ayırt edilemeyen (dövizli), bugün gösterilebilen.
 
 **Uygulama anında** yayındaki ilanların yürürlükteki fiyatı tabloya yazılır ve "şimdi başladı" sayılır: ilk 24 saatte hiçbir ilanda yeni düşüş
-yazılmaz; eski bir "Fiyat düştü" bilgisi, fiyat bu sürede yeniden inerse kalkar. Son 30 günün eski fiyatları ve yayında olmayan ilanların son fiyatı `property_price_history`'den yaklaşık olarak eklenir; yalnız karşılaştırma fiyatını aşağı çekebilir
+yazılmaz; eski bir "Fiyat düştü" bilgisi, fiyat bu sürede yeniden inerse kalkar. Daha önce yayınlanmış
+her ilanın son 30 gündeki fiyatları `property_price_history`'den yaklaşık olarak eklenir; yalnız karşılaştırma fiyatını aşağı çekebilir
 (indirimi gizleme yönünde), indirim üretemez.
 
 "Denetim kaydına göre hatalı görünen" sayısı 0 değilse bu ilanlar ₺ ise 30 gün dolana dek "Fiyat düştü" gösterebilir; ilanın fiyatı
