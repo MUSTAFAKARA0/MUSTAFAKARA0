@@ -13,20 +13,7 @@ import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, trialEndToKeep } f
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
-/**
- * Seçimler mevcut paket, durum ve dönem sonuyla açılır; sayfa bu değerler değişince formu yeniden kurar (key). Mevcut süreyi
- * kısaltan ya da baştan başlatan atamayı sunucu onaysız reddeder, metni onay penceresinde gösterilir.
- */
-export function PlanForm({
-  orgId,
-  plans,
-  current,
-  status,
-  trialEndsAt,
-  renewalAt,
-  termRule,
-  aal2,
-}: {
+interface PlanFormProps {
   orgId: string;
   plans: { id: string; name: string }[];
   current: string | null;
@@ -35,9 +22,43 @@ export function PlanForm({
   renewalAt: string | null;
   /** Dönem sonu geçince ne olur (modules/billing/term-rules.ts) */
   termRule: string;
+  /** platform_set_trial_end bu ortamda var mı: yoksa paket değişince deneme bitişi korunamaz */
+  trialEndReady: boolean;
   /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
   aal2: boolean;
-}) {
+}
+
+/**
+ * Seçimler mevcut paket, durum ve dönem sonuyla açılır; bu değerler değişince alanlar yeniden kurulur (key). Kaybolan deneme
+ * bitişi uyarısı yeniden kurulumdan etkilenmesin diye burada, alanların dışında tutulur (toast kapansa da ekranda kalır).
+ */
+export function PlanForm(props: PlanFormProps) {
+  const [lost, setLost] = useState<string | null>(null);
+  return (
+    <>
+      {lost && (
+        <p role="alert" data-testid="plan-trial-lost" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
+          {lost}
+        </p>
+      )}
+      <PlanFields key={[props.current, props.status, props.trialEndsAt, props.renewalAt].join('|')} {...props} onTrialEndLost={setLost} />
+    </>
+  );
+}
+
+/** Mevcut süreyi kısaltan ya da baştan başlatan atamayı sunucu onaysız reddeder, metni onay penceresinde gösterilir. */
+function PlanFields({
+  orgId,
+  plans,
+  current,
+  status,
+  trialEndsAt,
+  renewalAt,
+  termRule,
+  trialEndReady,
+  aal2,
+  onTrialEndLost,
+}: PlanFormProps & { onTrialEndLost: (message: string | null) => void }) {
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
   const existing = { status, trialEndsAt, renewalAt };
@@ -66,8 +87,8 @@ export function PlanForm({
         } else toast.error(res.error);
         return false;
       }
-      if (res.data.trialEndLost) toast.warning(res.message ?? 'Deneme bitişi korunamadı.');
-      else toast.success(res.message ?? 'Plan güncellendi.');
+      onTrialEndLost(res.data.trialEndLost ? (res.message ?? 'Deneme bitişi korunamadı.') : null);
+      if (!res.data.trialEndLost) toast.success(res.message ?? 'Plan güncellendi.');
       startTransition(() => router.refresh());
       return true;
     } finally {
@@ -110,7 +131,9 @@ export function PlanForm({
       )}
       {keptTrialEnd && (
         <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          Paket değişse de deneme bitişi korunur ({formatDate(keptTrialEnd)}).
+          {trialEndReady
+            ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).`
+            : `Deneme bitişi (${formatDate(keptTrialEnd)}) bu ortamda korunamıyor: paket değişirse bugünden 14 günlük yeni deneme açılır (onay istenir).`}
         </p>
       )}
       {sub === 'active' && (

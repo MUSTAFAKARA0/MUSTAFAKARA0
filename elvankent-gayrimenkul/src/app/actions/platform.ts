@@ -12,6 +12,7 @@ import { provisionOrganization, type OwnerAccountState } from '@/modules/platfor
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
 import { assignOrganizationPlan, type PlanAssignOutcome } from '@/modules/billing/plan-assign';
+import { trialEndLostMessage } from '@/modules/billing/plan-change';
 import { listPlatformOrgs } from '@/modules/platform/queries';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
@@ -131,7 +132,7 @@ export async function setOrganizationPlan(orgId: string, plan: string, status: s
     refreshTenants(orgId);
     return outcome;
   }, 'Plan güncellendi.');
-  return res.ok && res.data.trialEndLost ? { ...res, message: 'Paket değişti ama deneme bitişi korunamadı: ofis bugünden 14 günlük denemede. Doğru tarihi "Deneme / pilot bitişi" alanından kaydedin.' } : res;
+  return res.ok && res.data.trialEndLost ? { ...res, message: trialEndLostMessage(res.data.trialEndLost) } : res;
 }
 
 /**

@@ -39,8 +39,8 @@ export interface PlanAssignInput {
 }
 
 export interface PlanAssignOutcome {
-  /** Paket değişti ama deneme bitişi geri yazılamadı: ofis yeni 14 günlük denemede kaldı */
-  trialEndLost: boolean;
+  /** Paket değişti ama deneme bitişi geri yazılamadı (ofis yeni 14 günlük denemede kaldı): kaybolan eski bitiş; yoksa null */
+  trialEndLost: string | null;
 }
 
 export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: PlanAssignInput, now: Date = new Date()): Promise<PlanAssignOutcome> {
@@ -76,9 +76,18 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
   if (error?.message?.includes('invalid_renewal_at')) throw new ActionError('Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.', 'invalid_renewal_at');
   if (error?.code === 'PGRST202') throw new ActionError('Dönem sonu ayarı henüz etkin değil (bekleyen migration ST); "Aktif" atama yapılamaz.', 'renewal_unavailable');
   assertNoDbError(error);
-  if (!keepTrialEnd) return { trialEndLost: false };
+  if (!keepTrialEnd) return { trialEndLost: null };
   // Atama yeni denemeyi 14 gün olarak yazdı; bitiş aynı anla geri konur. Başarısızsa atama geri alınmaz, çağıran açıkça bildirir.
-  const kept = await session.supabase.rpc('platform_set_trial_end', { p_org: input.orgId, p_ends_at: keepTrialEnd.toISOString() });
-  if (kept.error) console.error('deneme bitişi geri yazılamadı', { org: input.orgId, code: kept.error.code ?? 'yok' });
-  return { trialEndLost: Boolean(kept.error) };
+  // Eski tarih artık hiçbir abonelik satırının güncel değeri değildir: elle geri girilebilsin diye günlüğe ve çağırana verilir.
+  const previousEnd = keepTrialEnd.toISOString();
+  const lost = (code: string) => {
+    console.error('deneme bitişi geri yazılamadı', { org: input.orgId, code, previousEnd });
+    return { trialEndLost: previousEnd };
+  };
+  try {
+    const kept = await session.supabase.rpc('platform_set_trial_end', { p_org: input.orgId, p_ends_at: previousEnd });
+    return kept.error ? lost(kept.error.code ?? 'yok') : { trialEndLost: null };
+  } catch {
+    return lost('istek');
+  }
 }

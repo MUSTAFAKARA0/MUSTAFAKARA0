@@ -202,70 +202,80 @@ const currentSub = async () => {
   return r.data;
 };
 
-test('PAY-2: paket değişince deneme bitişi korunur; +1 ay mevcut bitişten sayar; geriye tarih onay ister', async ({ page }) => {
-  test.setTimeout(150_000);
-  const trialEnd = new Date(Date.now() + 60 * 86_400_000);
-  const seed = await service!.from('subscriptions').update({ status: 'trialing', trial_ends_at: trialEnd.toISOString(), renewal_at: null }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
-  if (seed.error) throw seed.error;
-  await platformLogin(page);
-  await page.goto(`/platform/organizasyonlar/${S.orgId}`);
-  const form = page.getByTestId('plan-form');
-  const apply = form.getByRole('button', { name: 'Uygula' });
+// Konsol işlemleri iki ekran boyutunda sınanır (mobil proje bu dosyayı koşmaz)
+for (const size of [
+  { name: 'masaüstü', viewport: { width: 1280, height: 720 } },
+  { name: 'mobil', viewport: { width: 390, height: 844 } },
+]) {
+  test(`PAY-2 (${size.name}): paket değişince deneme bitişi korunur; +1 ay mevcut bitişten sayar; geriye tarih onay ister`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(150_000);
+    const trialEnd = new Date(Date.now() + 60 * 86_400_000);
+    const seed = await service!.from('subscriptions').update({ status: 'trialing', trial_ends_at: trialEnd.toISOString(), renewal_at: null }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
+    if (seed.error) throw seed.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const form = page.getByTestId('plan-form');
+    const apply = form.getByRole('button', { name: 'Uygula' });
 
-  // G-05: durum "Deneme" olarak açılır; yalnız paket değişir, bitiş aynı an kalır
-  await expect(form.getByLabel('Abonelik durumu')).toHaveValue('trialing');
-  await expect(form.getByTestId('plan-trial-kept')).toBeVisible();
-  await form.getByLabel('Plan', { exact: true }).selectOption('kurumsal');
-  await apply.click();
-  await expect(page.getByText('Plan güncellendi.').first()).toBeVisible();
-  let sub = await currentSub();
-  expect(sub).toMatchObject({ plan_id: 'kurumsal', status: 'trialing' });
-  expect(new Date(sub.trial_ends_at!).getTime()).toBe(trialEnd.getTime());
+    // G-05: durum "Deneme" olarak açılır; yalnız paket değişir, bitiş aynı an kalır
+    await expect(form.getByLabel('Abonelik durumu')).toHaveValue('trialing');
+    await expect(form.getByTestId('plan-trial-kept')).toBeVisible();
+    await form.getByLabel('Plan', { exact: true }).selectOption('kurumsal');
+    await apply.click();
+    await expect(page.getByText('Plan güncellendi.').first()).toBeVisible();
+    let sub = await currentSub();
+    expect(sub).toMatchObject({ plan_id: 'kurumsal', status: 'trialing' });
+    expect(new Date(sub.trial_ends_at!).getTime()).toBe(trialEnd.getTime());
 
-  // G-02: "Aktif"te tarih boş başlar; +1 ay deneme bitişinden sayar
-  await form.getByLabel('Abonelik durumu').selectOption('active');
-  await expect(apply).toBeDisabled();
-  const expected = addMonthsDay(istanbulDay(trialEnd), 1);
-  await form.getByRole('button', { name: '+1 ay' }).click();
-  await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
-  await apply.click();
-  await expect.poll(async () => (await currentSub()).status).toBe('active');
-  sub = await currentSub();
-  expect(istanbulDay(new Date(sub.renewal_at!))).toBe(expected);
+    // G-02: "Aktif"te tarih boş başlar; +1 ay deneme bitişinden sayar
+    await form.getByLabel('Abonelik durumu').selectOption('active');
+    await expect(apply).toBeDisabled();
+    const expected = addMonthsDay(istanbulDay(trialEnd), 1);
+    await form.getByRole('button', { name: '+1 ay' }).click();
+    await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
+    await apply.click();
+    await expect.poll(async () => (await currentSub()).status).toBe('active');
+    sub = await currentSub();
+    expect(istanbulDay(new Date(sub.renewal_at!))).toBe(expected);
 
-  // Yenilenen sayfada form mevcut durum ve tarihle açılır; geriye tarih onaysız uygulanmaz
-  await page.reload();
-  await expect(form.getByLabel('Abonelik durumu')).toHaveValue('active');
-  await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
-  const tomorrow = istanbulDayPlus(new Date(), 1);
-  await form.getByLabel('Dönem sonu').fill(tomorrow);
-  await apply.click();
-  const dialog = page.getByRole('alertdialog', { name: 'Mevcut süre değişecek' });
-  await expect(dialog).toContainText('kalan günlerini kaybeder');
-  await dialog.getByRole('button', { name: 'Vazgeç' }).click();
-  await expect(dialog).toBeHidden();
-  expect((await currentSub()).renewal_at).toBe(sub.renewal_at);
-  await apply.click();
-  await dialog.getByRole('button', { name: 'Yine de uygula' }).click();
-  await expect.poll(async () => istanbulDay(new Date((await currentSub()).renewal_at!))).toBe(tomorrow);
-});
+    // Yenilenen sayfada form mevcut durum ve tarihle açılır; geriye tarih onaysız uygulanmaz
+    await page.reload();
+    await expect(form.getByLabel('Abonelik durumu')).toHaveValue('active');
+    await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
+    const tomorrow = istanbulDayPlus(new Date(), 1);
+    await form.getByLabel('Dönem sonu').fill(tomorrow);
+    await apply.click();
+    const dialog = page.getByRole('alertdialog', { name: 'Mevcut süre değişecek' });
+    await expect(dialog).toContainText('kalan günlerini kaybeder');
+    await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(dialog).toBeHidden();
+    expect((await currentSub()).renewal_at).toBe(sub.renewal_at);
+    await apply.click();
+    await dialog.getByRole('button', { name: 'Yine de uygula' }).click();
+    await expect.poll(async () => istanbulDay(new Date((await currentSub()).renewal_at!))).toBe(tomorrow);
+  });
 
-test('PAY-3: askıya alma onaysız uygulanmaz', async ({ page }) => {
-  test.setTimeout(150_000);
-  await platformLogin(page);
-  await page.goto(`/platform/organizasyonlar/${S.orgId}`);
-  const status = async () => (await service!.from('organizations').select('status').eq('id', S.orgId!).single()).data!.status;
-  const select = page.getByLabel('Durum', { exact: true }).filter({ has: page.locator('option[value="suspended"]') });
-  await select.selectOption('suspended');
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText(`Abonelik E2E ${RUN} askıya alınsın mı?`);
-  await dialog.getByRole('button', { name: 'Vazgeç' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(select).toHaveValue('active');
-  expect(await status()).toBe('active');
-  await select.selectOption('suspended');
-  await dialog.getByRole('button', { name: 'Askıya al' }).click();
-  await expect(page.getByText('Organizasyon durumu güncellendi.').first()).toBeVisible();
-  await expect(select).toHaveValue('suspended');
-  expect(await status()).toBe('suspended');
-});
+  test(`PAY-3 (${size.name}): askıya alma onaysız uygulanmaz`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(150_000);
+    const reset = await service!.from('organizations').update({ status: 'active' }).eq('id', S.orgId!);
+    if (reset.error) throw reset.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const status = async () => (await service!.from('organizations').select('status').eq('id', S.orgId!).single()).data!.status;
+    const select = page.getByLabel('Durum', { exact: true }).filter({ has: page.locator('option[value="suspended"]') });
+    await select.selectOption('suspended');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(`Abonelik E2E ${RUN} askıya alınsın mı?`);
+    await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(select).toHaveValue('active');
+    expect(await status()).toBe('active');
+    await select.selectOption('suspended');
+    await dialog.getByRole('button', { name: 'Askıya al' }).click();
+    await expect(page.getByText('Organizasyon durumu güncellendi.').first()).toBeVisible();
+    await expect(select).toHaveValue('suspended');
+    expect(await status()).toBe('suspended');
+  });
+}

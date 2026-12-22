@@ -333,6 +333,7 @@
   "initialPlanSelection",
   "isAssignable",
   "planChangeWarning",
+  "trialEndLostMessage",
   "trialEndToKeep"
  ],
  "src/modules/billing/plan-compare.ts": [

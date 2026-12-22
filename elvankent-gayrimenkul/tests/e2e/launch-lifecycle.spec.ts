@@ -462,6 +462,8 @@ test('LC-8: askıya alınan ofis (KARAY konsolundan) — site 404, panel kapalı
   await expect(office).toHaveURL(/\/admin\/(erisim-yok|yetkisiz|giris)/);
   await ctx.close();
 
+  // Yeniden açma telefon boyutunda: onay penceresi dar ekranda da kullanılabilir
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel('Durum').filter({ has: page.locator('option[value="suspended"]') }).selectOption('active');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yeniden aç' }).click();
   await expect(page.getByText('Organizasyon durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });

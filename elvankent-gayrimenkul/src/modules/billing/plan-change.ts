@@ -71,3 +71,8 @@ export function planChangeWarning(sub: CurrentSubscription | null, target: Assig
   if (sub.status === 'trialing') return `Deneme süresi bitmiş ya da 1 günden az kalmış: bu atama bugünden ${NEW_TRIAL_DAYS} günlük yeni deneme açar.`;
   return `Ofis bugünden başlayan ${NEW_TRIAL_DAYS} günlük denemeye geçer.${loses}`;
 }
+
+/** Paket değişti ama deneme bitişi geri yazılamadı: eski tarih yöneticiye açıkça verilir (elle geri girilir). */
+export function trialEndLostMessage(previousEnd: string): string {
+  return `Paket değişti ama deneme bitişi korunamadı: ofis bugünden ${NEW_TRIAL_DAYS} günlük denemede. Eski bitiş ${formatDate(previousEnd)}; bu tarihi "Deneme / pilot bitişi" alanından kaydedin.`;
+}

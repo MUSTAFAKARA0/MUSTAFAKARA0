@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runAction } from '@/platform/actions';
 import { assignOrganizationPlan } from '@/modules/billing/plan-assign';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, trialEndToKeep } from '@/modules/billing/plan-change';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, trialEndLostMessage, trialEndToKeep } from '@/modules/billing/plan-change';
 import { extensionAvailable, trialEndAvailable } from '@/modules/billing/rpc-probe';
 import { presetRenewalDay } from '@/modules/billing/subscription-term';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
@@ -88,7 +88,7 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
   test('G-05 yalnız paket: atamadan sonra bitiş aynı anla geri yazılır', async () => {
     const f = fake(probeOk);
     const res = await assign(f, { status: 'trialing', readCurrent: async () => trial(at(60)) });
-    assert.deepEqual(res.data, { trialEndLost: false });
+    assert.deepEqual(res.data, { trialEndLost: null });
     assert.deepEqual(f.calls.slice(1), [
       ['platform_set_org_plan', { p_org: ORG, p_plan: 'kurumsal', p_status: 'trialing' }],
       ['platform_set_trial_end', { p_org: ORG, p_ends_at: at(60) }],
@@ -96,11 +96,36 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.equal(f.calls[0][0], 'platform_set_trial_end:get');
   });
 
-  test('geri yazma başarısızsa sessiz geçilmez', async () => {
-    const f = fake({ ...probeOk, platform_set_trial_end: { code: 'XX000', message: 'x' } });
-    const res = await assign(f, { status: 'trialing', readCurrent: async () => trial(at(60)) });
-    assert.deepEqual(res.data, { trialEndLost: true });
-    assert.match(read('src/app/actions/platform.ts'), /trialEndLost \? \{ \.\.\.res, message: 'Paket değişti ama deneme bitişi korunamadı/);
+  test('geri yazma başarısızsa eski bitiş hem dönüşte hem sunucu günlüğünde kalır (hata yanıtı ve kopan istek)', async (t) => {
+    const log = t.mock.method(console, 'error', () => {});
+    const input = { status: 'trialing', readCurrent: async () => trial(at(60)) };
+    const res = await assign(fake({ ...probeOk, platform_set_trial_end: { code: 'XX000', message: 'x' } }), input);
+    assert.deepEqual(res.data, { trialEndLost: at(60) });
+    assert.deepEqual(log.mock.calls[0].arguments, ['deneme bitişi geri yazılamadı', { org: ORG, code: 'XX000', previousEnd: at(60) }]);
+
+    const f = fake(probeOk);
+    const rpc = f.session.supabase.rpc;
+    f.session.supabase.rpc = async (fn, args, options) => {
+      if (fn === 'platform_set_trial_end' && !options?.get) throw new TypeError('fetch failed');
+      return rpc(fn, args, options);
+    };
+    assert.deepEqual((await assign(f, input)).data, { trialEndLost: at(60) });
+    assert.equal(log.mock.calls[1].arguments[1].previousEnd, at(60));
+  });
+
+  test('kaybolan bitiş ekranda tarihle ve kalıcı uyarı olarak gösterilir', () => {
+    assert.match(trialEndLostMessage('2027-03-16T07:00:00Z'), /Eski bitiş 16 Mart 2027;/);
+    assert.match(read('src/app/actions/platform.ts'), /message: trialEndLostMessage\(res\.data\.trialEndLost\)/);
+    const src = read('src/components/platform/org-controls.tsx');
+    const outer = src.slice(src.indexOf('export function PlanForm('), src.indexOf('function PlanFields('));
+    // Uyarı, atamadan sonra yeniden kurulan (key) alanların DIŞINDA durur
+    assert.match(outer, /useState<string \| null>\(null\)[\s\S]*data-testid="plan-trial-lost"[\s\S]*<PlanFields key=/);
+  });
+
+  test('form metni ve sunucu onayı aynı yoklamaya bağlı', () => {
+    assert.match(read('src/components/platform/org-controls.tsx'), /trialEndReady\s+\? `Paket değişse de deneme bitişi korunur[\s\S]*korunamıyor/);
+    assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialEndAvailable\(session\.supabase\)/);
+    assert.match(read('src/modules/billing/plan-assign.ts'), /trialEndAvailable\(session\.supabase\)/);
   });
 
   test('bitişi yazan fonksiyon yoksa atamadan ÖNCE onay istenir', async () => {

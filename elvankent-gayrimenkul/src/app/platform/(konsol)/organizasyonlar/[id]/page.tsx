@@ -22,7 +22,7 @@ import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDa
 import { isUuid } from '@/lib/utils';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
-import { extensionAvailable } from '@/modules/billing/rpc-probe';
+import { extensionAvailable, trialEndAvailable } from '@/modules/billing/rpc-probe';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
@@ -47,7 +47,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEnded = await listOpenEndedOrgIds(session, org.id);
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
-  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady] = await Promise.all([
+  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialEndReady] = await Promise.all([
     session.supabase.rpc('platform_users', { p_limit: 500 }),
     listAuditLogs(session.supabase, { orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
@@ -58,6 +58,8 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     session.supabase.rpc('org_entitlement', { p_org: id }),
     // PX · fonksiyon yoksa uzatma formu kapalı gösterilir ve uyarı çalışan yola yönlendirir
     extensionAvailable(session.supabase),
+    // H · yalnız denemedeki ofiste sorulur (form metni sunucunun onay isteğiyle aynı duruma bağlı)
+    org.subscription_status === 'trialing' ? trialEndAvailable(session.supabase) : Promise.resolve(true),
   ]);
   const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
@@ -165,7 +167,6 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               </p>
             )}
             <PlanForm
-              key={[org.plan_id, org.subscription_status, org.trial_ends_at, org.renewal_at].join('|')}
               orgId={org.id}
               plans={plans.map((p) => ({ id: p.id, name: p.name }))}
               current={org.plan_id}
@@ -173,6 +174,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               trialEndsAt={org.trial_ends_at ?? null}
               renewalAt={org.renewal_at ?? null}
               termRule={termRule('paid', policy)}
+              trialEndReady={trialEndReady}
               aal2={session.mfa.aal === 'aal2'}
             />
             {org.subscription_status === 'trialing' && <TrialEndForm key={org.trial_ends_at} orgId={org.id} endsAt={org.trial_ends_at} termRule={termRule('trial', policy)} />}
