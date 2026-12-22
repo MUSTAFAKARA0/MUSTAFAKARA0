@@ -1,5 +1,6 @@
 import 'server-only';
 import type { z } from 'zod';
+import { safeExternalHref, SOCIAL_URL_FIELDS } from '@/lib/safe-url';
 import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
@@ -84,7 +85,14 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   const draft: BrandDraft = { ...parseSiteConfig(site.data?.draft).brand };
   for (const [k, v] of Object.entries(checked.data) as [BrandField, BrandValue][]) {
     if (canonical(live[k] ?? null) === canonical(v)) delete draft[k];
-    else draft[k] = v;
+    else {
+      // M-01: DEĞİŞEN sosyal bağlantı yalnız http(s) olabilir (her çağıran için; formlar ayrıca https ister).
+      // Canlıdaki eski değer aynen gönderilirse dokunulmaz (veritabanı tetikleyicisiyle aynı kural)
+      if ((SOCIAL_URL_FIELDS as readonly string[]).includes(k) && typeof v === 'string' && v.trim() !== '' && !safeExternalHref(v)) {
+        throw new ActionError('Sosyal medya bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır.', 'social_url_invalid');
+      }
+      draft[k] = v;
+    }
   }
   const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, 'brand', draft, expected));
   assertNoDbError(error);
