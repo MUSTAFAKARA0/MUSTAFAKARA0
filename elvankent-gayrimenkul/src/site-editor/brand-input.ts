@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
 
 /**
  * Marka ve iletişim formunun doğrulaması (KARAY Site Builder ve ofis /admin/site ortak).
@@ -11,14 +10,11 @@ const optional = (max: number) =>
     .trim()
     .max(max)
     .transform((v) => (v === '' ? null : v.replace(/[<>]/g, '')));
-const socialUrl = z
-  .string()
-  .trim()
-  .max(300)
-  .refine((v) => v === '' || isFormSocialUrl(v), { message: FORM_SOCIAL_URL_MESSAGE })
-  .transform((v) => (v === '' ? null : v));
-/** Harita bağlantısı: yer adında kesme işareti olabilir (ör. google.com/maps/place/Ali'nin+Ofisi) */
-const mapsUrl = z
+/**
+ * Sosyal bağlantının yayın kuralı (tırnak vb.) burada DEĞİL, saveBrandFields'tedir: orada yalnız canlıdan farklı değer sınanır,
+ * eski bir bağlantı başka alanların kaydını kilitlemez.
+ */
+const optionalUrl = z
   .string()
   .trim()
   .max(300)
@@ -42,13 +38,13 @@ export const brandSchema = z.object({
   address_line: optional(240),
   address_district: optional(80),
   address_city: optional(80),
-  maps_url: mapsUrl,
-  instagram_url: socialUrl,
-  facebook_url: socialUrl,
-  x_url: socialUrl,
-  youtube_url: socialUrl,
-  linkedin_url: socialUrl,
-  tiktok_url: socialUrl,
+  maps_url: optionalUrl,
+  instagram_url: optionalUrl,
+  facebook_url: optionalUrl,
+  x_url: optionalUrl,
+  youtube_url: optionalUrl,
+  linkedin_url: optionalUrl,
+  tiktok_url: optionalUrl,
   primary_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, { message: 'Renk #RRGGBB biçiminde olmalıdır.' }).transform((v) => v.toLowerCase()),
   accent_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, { message: 'Renk #RRGGBB biçiminde olmalıdır.' }).transform((v) => v.toLowerCase()),
 });

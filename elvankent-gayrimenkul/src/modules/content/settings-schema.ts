@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
+import { isFormSocialUrl } from '@/lib/safe-url';
 import { BIDI_CONTROL_MESSAGE, hasBidiControl, singleLine } from '@/lib/single-line';
 import { openingHoursSchema } from '@/modules/content/hours-schema';
 import { emailField, phoneField } from '@/modules/crm/validation';

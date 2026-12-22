@@ -34,5 +34,15 @@ export function safeExternalHref(value: unknown): string | null {
 export const isFormSocialUrl = (v: string): boolean => /^https:\/\//i.test(v) && safeExternalHref(v) === v;
 export const FORM_SOCIAL_URL_MESSAGE = 'Bağlantı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.';
 
+/** Hata iletisinde alanın adı (form yalnız bildirim gösterirken hangi bağlantının hatalı olduğu anlaşılsın) */
+export const SOCIAL_URL_LABELS: Record<string, string> = {
+  instagram_url: 'Instagram',
+  facebook_url: 'Facebook',
+  x_url: 'X',
+  youtube_url: 'YouTube',
+  linkedin_url: 'LinkedIn',
+  tiktok_url: 'TikTok',
+};
+
 /** Ofis ayarlarındaki sosyal medya sütunları (veritabanı tetikleyicisiyle aynı liste) */
 export const SOCIAL_URL_FIELDS = ['instagram_url', 'facebook_url', 'x_url', 'youtube_url', 'linkedin_url', 'tiktok_url'] as const;
