@@ -13,7 +13,7 @@
  *
  * Gerçek kişi, telefon, e-posta, adres YOK: soyadlar uydurma, telefonlar 0555 000 00 00 aralığında, e-postalar @example.test,
  * konum yalnız ilçe / mahalle. Görseller depodaki kodla çizilmiş public/demo illüstrasyonlarıdır (scripts/generate-assets.mjs).
- * Canlıda ÇALIŞMAZ: scripts/demo-guard.mjs. `org.demo` hakkı verildiği için ofis kimseye e-posta göndermez.
+ * Canlıda ÇALIŞMAZ: scripts/demo-guard.mjs. `org.demo` hakkı verildiği için ofis gerçek kişiye e-posta göndermez (yalnız .test adresleri).
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -43,6 +43,11 @@ const must = (where, res) => {
     process.exit(1);
   }
   return res.data;
+};
+/** Ofis ve ilan kimlikleri sabittir: yeniden kurulunca çalışan sunucunun önbelleğindeki site verisi geçerli kalır */
+const fixedId = (key) => {
+  const h = createHash('sha256').update(`vitrin:${key}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
 const email = (label) => `vitrin-${label}@example.test`;
 const phone = (n) => `0555 000 ${String(Math.floor(n / 100)).padStart(2, '0')} ${String(n % 100).padStart(2, '0')}`;
@@ -84,7 +89,7 @@ const LISTINGS = [
   ['Bağlıca’da Yeni Binada 2+1 Daire', 'daire', 'daire', 'sale', 3_950_000, 'TRY', 'etimesgut', 'baglica', 98, 2, 1, 1, '2', 6, 'published', 2, {}],
   ['Göksu Parkı Yakınında 3+1 Ara Kat', 'daire', 'daire', 'sale', 5_850_000, 'TRY', 'etimesgut', 'goksu', 140, 3, 1, 8, '5', 10, 'published', 21, { views: ['park'] }],
   ['Güzelkent’te Bahçe Katı 3+1 Daire', 'daire', 'daire', 'sale', 4_700_000, 'TRY', 'etimesgut', 'guzelkent', 130, 3, 1, 14, 'bahce', 5, 'published', 33, {}],
-  ['Çankaya’da Merkezi Konumda 3+1 Daire', 'daire', 'daire', 'sale', 9_250_000, 'TRY', 'cankaya', null, 150, 3, 1, 18, '3', 6, 'published', 9, { is_featured: true }],
+  ['Çankaya’da Merkezi Konumda 3+1 Daire', 'daire', 'daire', 'sale', 9_250_000, 'TRY', 'cankaya', null, 150, 3, 1, 18, '3', 6, 'published', 9, { is_featured: true, dropTo: 8_950_000 }],
   ['Yenimahalle’de Metroya Yakın 2+1 Daire', 'daire', 'daire', 'sale', 4_150_000, 'TRY', 'yenimahalle', null, 105, 2, 1, 22, '2', 4, 'published', 27, {}],
   ['Çankaya’da Şehir Manzaralı Rezidans Dairesi', 'rezidans', 'daire', 'sale', 385_000, 'USD', 'cankaya', null, 120, 2, 1, 2, '17', 26, 'published', 7, { views: ['sehir'] }],
   ['Bağlıca’da Bahçeli Müstakil Ev', 'mustakil-ev', 'ev', 'sale', 11_500_000, 'TRY', 'etimesgut', 'baglica', 240, 4, 1, 9, null, 2, 'published', 16, {}],
@@ -187,8 +192,8 @@ async function main() {
     process.exit(1);
   }
 
-  const org = must('ofis', await db.from('organizations').insert({ slug: SLUG, name: NAME, reference_prefix: PREFIX, status: 'active' }).select('id').single()).id;
-  // Önce demo işareti: bu ofis hiçbir adımda kimseye e-posta göndermez
+  const org = must('ofis', await db.from('organizations').insert({ id: fixedId('ofis'), slug: SLUG, name: NAME, reference_prefix: PREFIX, status: 'active' }).select('id').single()).id;
+  // Önce demo işareti: bu ofis hiçbir adımda gerçek kişiye e-posta göndermez
   must('demo işareti', await db.from('org_feature_grants').insert({ organization_id: org, feature_key: 'org.demo', enabled: true, reason: 'Gösterim ofisi (kurgusal veri)' }));
   must('ayarlar', await db.from('organization_settings').insert({
     organization_id: org, display_name: NAME, short_name: 'Çınar Örnek', tagline: 'Kurgusal gösterim ofisi', primary_color: '#14532d', accent_color: '#b45309',
@@ -239,7 +244,7 @@ async function main() {
     const { dropTo, ...rest } = extra;
     const home = types[type].category === 'konut';
     const p = must(`ilan ${title}`, await db.from('properties').insert({
-      organization_id: org, title, slug: '', reference_no: '', listing_type: listing, property_type_id: types[type].id, category: types[type].category, status, is_demo: true, price, currency,
+      id: fixedId(`ilan-${i}`), organization_id: org, title, slug: '', reference_no: '', listing_type: listing, property_type_id: types[type].id, category: types[type].category, status, is_demo: true, price, currency,
       description: `${title}. ${home ? 'Aydınlık odaları ve kullanışlı planıyla günlük yaşama hazır; ulaşım, okul ve alışveriş noktalarına yakın.' : 'Konumu ve ulaşım bağlantılarıyla kullanıma ve yatırıma uygun.'}\n\nBu ilan KARAYS gösterimi için hazırlanmış kurgusal bir kayıttır; gerçek bir mülkü temsil etmez.`,
       city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hood ? hoods[hood] : null, gross_m2: gross, net_m2: home ? Math.round(gross * 0.86) : null, room_count: rooms, living_room_count: living,
       building_age: age, floor, total_floors: floors, ...(home ? { bathroom_count: rooms > 3 ? 2 : 1, balcony_count: 1, heating: 'kombi-dogalgaz', has_elevator: (floors ?? 0) > 4, parking: rooms > 2 ? 'kapali' : 'acik', in_complex: rooms > 2, credit_eligible: listing === 'sale', dues: listing === 'sale' ? 1200 : 900 } : {}),
@@ -254,6 +259,12 @@ async function main() {
       property_id: p.id, organization_id: org, kind: 'property_photo', status: 'ready', public_base: `/demo/${img}`, variant_widths: [320, 640, 960, 1440, 1920], width: 1920, height: 1280, mime_type: 'image/webp', alt_text: `${ALT[img]} (illüstrasyon)`, sort_order: k, is_cover: k === 0, original_filename: `${img}.webp`,
     }))));
     if (home) must('özellik', await db.from('property_features').insert(['ankastre_mutfak', 'celik_kapi', 'pvc_isicam', 'market', 'okul', 'otobus', ...(rooms > 2 ? ['ebeveyn_banyosu', 'guvenlik_24', 'oyun_parki'] : [])].map((k) => ({ property_id: p.id, feature_id: features[k] }))));
+    if (status === 'published') {
+      // "Fiyat düştü" yalnız 24 saatten uzun yayında kalmış fiyata göre yazılır: ilk fiyat dönemi yayın gününden başlatılır (gösterimde
+      // elle yapılan indirim de görünür). price_drop_rule uygulanmamış yerelde tablo yoktur; düşüşü eski kural yazar
+      const { error } = await db.from('property_public_prices').insert({ property_id: p.id, price, currency, listing_type: listing, started_at: at(-days), run_started_at: at(-days) });
+      if (error && !['42P01', 'PGRST205'].includes(error.code)) must('fiyat dönemi', { error });
+    }
     if (dropTo) must('fiyat', await db.from('properties').update({ price: dropTo }).eq('id', p.id));
   }
 
