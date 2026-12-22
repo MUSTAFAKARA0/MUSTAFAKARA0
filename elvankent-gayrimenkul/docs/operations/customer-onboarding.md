@@ -17,7 +17,7 @@ aşağıdaki "Kontrol" sütunu canlıda gözle yapılacak olanıdır.
 | # | Kim | Ekran / işlem | Kontrol |
 |---|---|---|---|
 | 1 | KARAY | Konsol › **Organizasyonlar › Yeni**: Organizasyon adı, Kısa ad, İlan no öneki, Sahip adı soyadı, Sahip e-postası › **Organizasyonu oluştur** | "Organizasyon oluşturuldu." Sahip daveti **kendiliğinden** gider (tek kullanımlık, 72 saat, e-postada şifre yok). Gönderim başarısızsa ofis kalır; organizasyon sayfasında **Daveti tekrar gönder** |
-| 2 | KARAY | Organizasyon › Plan ve abonelik: plan **Deneme**, **Deneme / pilot bitişi** (1–365 gün; ödeme alınmaz) | Sahip panelinde şerit doğru tarihi gösterir. Pilot bitince otomatik kısıtlama yoktur (OPS-02 kapalı) |
+| 2 | KARAY | Organizasyon › Plan ve abonelik: plan **Deneme**, **Deneme / pilot bitişi** (1–365 gün; ödeme alınmaz) | Sahip panelinde şerit doğru tarihi gösterir. Bitiş tarihini ofise yazılı bildirin: abonelik politikası açıkken bu tarih geçince ofis **ek süre olmadan kısıtlanır**, 30 gün sonra sitesi kapanır; politika kapalıyken yalnız uyarı görünür ([kurallar](README.md#süre-dolunca-ne-olur)) |
 | 3 | KARAY | (İsteğe bağlı) Site › Tema: ofise açık tasarım aileleri daraltılır | Kurulumda yalnız izinli aileler görünür |
 | 4 | Ofis sahibi | E-postadaki bağlantı › Yeni şifre (iki kez) › **Hesabımı etkinleştir** | Giriş sonrası panel yerine `/admin/kurulum` açılır |
 | 5 | Ofis sahibi | Kurulum: Hoş geldiniz › Ofis bilgileri › **Tasarım** › Önizleme (masaüstü/mobil) › **Tamamla** | Yarıda bırakılırsa kaldığı adımdan devam eder. Önceden işaretli aile "seçim" sayılmaz; sahibin onayı gerekir |
@@ -47,8 +47,8 @@ Her iki yolda:
   önizleme çalışır. Siteyi açmak teslim adımıdır ([customer-handoff.md](customer-handoff.md)).
   Sihirbazın son adımındaki **"Oluşturduktan sonra siteyi hemen yayına al"** işaretliyse (varsayılan)
   teslim o anda yapılmış olur; müşterinin ilanları ve iletişim bilgileri hazır değilse işareti kaldırın.
-- Plan seçilir; abonelik "deneme" durumunda başlar. Deneme bitişi otomatik işlem yapmaz;
-  süresi geçince müşteri listede **Dikkat** olarak görünür (ödeme entegrasyonu sonraki fazda).
+- Plan seçilir; abonelik 14 günlük "deneme" durumunda başlar. Süresi geçince müşteri listede **Dikkat** olarak görünür;
+  ofise ne olacağı abonelik politikasının açık ya da kapalı olmasına bağlıdır: [Süre dolunca ne olur](README.md#süre-dolunca-ne-olur).
 
 ## 2. Sahip davetini gönder
 
