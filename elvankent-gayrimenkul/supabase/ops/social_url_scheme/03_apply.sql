@@ -1,5 +1,5 @@
 -- =============================================================================
--- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000001_social_url_scheme.sql, SU) — M-01 — 3/5 UYGULAMA (tek işlem)
+-- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000002_social_url_scheme.sql, SU) — M-01 — 3/5 UYGULAMA (tek işlem)
 --
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı.
 -- Bir fonksiyon ve organization_settings üzerinde bir tetikleyici eklenir (kısa süreli tablo kilidi; lock_timeout 3 sn);
@@ -26,7 +26,7 @@ begin
 end
 $koruma$;
 
--- ---- 20270614000001_social_url_scheme ------------------------------------------------
+-- ---- 20270614000002_social_url_scheme ------------------------------------------------
 create or replace function public.organization_settings_social_url_guard()
 returns trigger
 language plpgsql

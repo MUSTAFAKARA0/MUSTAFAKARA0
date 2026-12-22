@@ -641,7 +641,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     // P6-2: PX (elle dönem uzatma) PP'ye dayanır; yalnız fonksiyon ekler, 05 veri kaldırmaz
     { dir: 'supabase/ops/payment_extension/', pending: '20270607000001_payment_manual_extension.sql', first: 'create or replace function public.platform_extend_subscription(', fn: 'public.platform_extend_subscription', hashFrom: 'create or replace function public.platform_extend_subscription' },
     // M-01: SU (sosyal bağlantı şeması) yalnız tetikleyici ekler; mevcut veri değişmez, 05 veri kaldırmaz
-    { dir: 'supabase/ops/social_url_scheme/', pending: '20270614000001_social_url_scheme.sql', first: 'create or replace function public.organization_settings_social_url_guard()', fn: 'public.organization_settings_social_url_guard', hashFrom: 'create or replace function public.organization_settings_social_url_guard' },
+    { dir: 'supabase/ops/social_url_scheme/', pending: '20270614000002_social_url_scheme.sql', first: 'create or replace function public.organization_settings_social_url_guard()', fn: 'public.organization_settings_social_url_guard', hashFrom: 'create or replace function public.organization_settings_social_url_guard' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];

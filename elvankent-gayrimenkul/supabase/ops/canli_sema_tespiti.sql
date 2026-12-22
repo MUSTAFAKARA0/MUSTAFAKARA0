@@ -94,7 +94,7 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_apply_payment_event' and prosrc like '%session_aal()) = ''aal2''%')
                                                        and exists (select 1 from pg_policy where polrelid = to_regclass('public.plan_provider_refs') and pg_get_expr(polqual, polrelid) like '%session_aal()%')),
   (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription')),
-  (71, 'pending/20270614000001_social_url_scheme.sql', exists (select 1 from pg_trigger where tgname = 'organization_settings_social_url_guard' and tgrelid = to_regclass('public.organization_settings') and not tgisinternal))
+  (71, 'pending/20270614000002_social_url_scheme.sql', exists (select 1 from pg_trigger where tgname = 'organization_settings_social_url_guard' and tgrelid = to_regclass('public.organization_settings') and not tgisinternal))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

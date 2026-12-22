@@ -1,5 +1,5 @@
 -- =============================================================================
--- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000001_social_url_scheme.sql, SU) — M-01 — 5/5 GERİ DÖNÜŞ (20270614000001_social_url_scheme.sql'i geri alır)
+-- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000002_social_url_scheme.sql, SU) — M-01 — 5/5 GERİ DÖNÜŞ (20270614000002_social_url_scheme.sql'i geri alır)
 --
 -- Kaynak: pending dosyanın "GERİ DÖNÜŞ" başlığı. Yalnızca onayla.
 -- Tetikleyici ve fonksiyon kaldırılır: sosyal bağlantı sütunlarına yeniden her şema yazılabilir (M-01 veritabanı kuralı

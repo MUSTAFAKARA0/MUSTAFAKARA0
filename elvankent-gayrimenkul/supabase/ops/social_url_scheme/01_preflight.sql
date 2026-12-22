@@ -1,5 +1,5 @@
 -- =============================================================================
--- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000001_social_url_scheme.sql, SU) — M-01 — 1/5 ÖN KONTROL (KAPI)
+-- Sosyal bağlantı şeması: yalnız http(s) (supabase/pending/20270614000002_social_url_scheme.sql, SU) — M-01 — 1/5 ÖN KONTROL (KAPI)
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- Çıktının TAMAMINI saklayın. "durum" sütununda DUR varsa 03 UYGULANMAZ. Kişi verisi ve bağlantı içeriği yazdırılmaz:

@@ -6,7 +6,7 @@
  * çağıran bağlantıyı HİÇ göstermez. Kayıt yerindeki doğrulama (form, sunucu, veritabanı tetikleyicisi) atlansa ya da
  * veritabanında eski bir değer kalsa bile ziyaretçiye yalnız bu kuraldan geçen adres basılır.
  *
- * Veritabanı kuralı (supabase/pending/20270614000001_social_url_scheme.sql) aynı izin listesini uygular.
+ * Veritabanı kuralı (supabase/pending/20270614000002_social_url_scheme.sql) aynı izin listesini uygular.
  */
 // "//" sonrası ilk karakter ana makinedir ("/", "?", "#" olamaz). Denetim karakterleri C0, DEL ve C1 (\u0080-\u009f);
 // \s Unicode boşluklarını da kapsar. Veritabanı düzenli ifadesiyle aynı izin listesi; buna ek olarak adres URL olarak

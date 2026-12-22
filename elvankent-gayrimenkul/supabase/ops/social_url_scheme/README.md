@@ -1,4 +1,4 @@
-# Sosyal bağlantı şeması runbook'u — `supabase/pending/20270614000001_social_url_scheme.sql` (SU, M-01)
+# Sosyal bağlantı şeması runbook'u — `supabase/pending/20270614000002_social_url_scheme.sql` (SU, M-01)
 
 Bekleyen migration'ı canlıda **tek başına** uygulayan betikler. Yalnızca **sahip**, **yazılı onaydan sonra** çalıştırır.
 CI `scripts/rehearse-runbooks.sh` ile yerel veritabanında prova eder.

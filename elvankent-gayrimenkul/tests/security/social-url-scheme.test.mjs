@@ -1,4 +1,4 @@
-// M-01 · Sosyal bağlantı şeması (supabase/pending/20270614000001_social_url_scheme.sql).
+// M-01 · Sosyal bağlantı şeması (supabase/pending/20270614000002_social_url_scheme.sql).
 // Gerçek (yerel) Supabase'e karşı çalışır; kendi geçici ofislerini ve kullanıcılarını oluşturur, sonunda SİLER.
 //
 //   SU-01  settings.manage yetkili sahip, formu atlayıp taslak + yayın fonksiyonlarıyla "javascript:" yazamaz; canlı değer değişmez

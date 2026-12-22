@@ -64,7 +64,7 @@ describe('SUU-01/02 güvenli dış bağlantı', () => {
     assert.equal(safeExternalHref('  https://instagram.com/ofis  '), 'https://instagram.com/ofis');
   });
   test('sütun listesi veritabanı tetikleyicisiyle aynı', () => {
-    const pending = read('supabase/pending/20270614000001_social_url_scheme.sql');
+    const pending = read('supabase/pending/20270614000002_social_url_scheme.sql');
     const arr = pending.match(/foreach k in array array\[([^\]]+)\]/)[1].split(',').map((s) => s.trim().replace(/'/g, ''));
     assert.deepEqual(arr, [...SOCIAL_URL_FIELDS]);
     const of = pending.match(/before insert or update of ([^\n]+)\n/)[1].split(',').map((s) => s.trim());
@@ -151,7 +151,7 @@ describe('SUU-04 sunucu doğrulaması (saveBrandFields)', () => {
 });
 
 describe('SUU-05 bekleyen migration', () => {
-  const pending = read('supabase/pending/20270614000001_social_url_scheme.sql');
+  const pending = read('supabase/pending/20270614000002_social_url_scheme.sql');
   const rx = pending.match(/!~\* ('\^https\?:\/\/.*?\$')/)[1];
   test('tetikleyici yalnız yeni / değişen değeri sınar; NULL ve boş serbest; definer, istemciye kapalı', () => {
     assert.match(pending, /v_new is not null and v_new <> '' and v_new is distinct from v_old/);
