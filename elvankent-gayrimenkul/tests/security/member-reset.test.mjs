@@ -11,6 +11,7 @@
  *           kurtarma bağlantısıyla (hedefin kendisi) girilir; bağlantıyla açılan oturum şifre değişikliği işaretlidir ve kişi
  *           kendi şifresini belirleyince normal girer. Eskiden geçici şifre sıfırlamayı yapana dönüyordu (ele geçirme zinciri).
  *   MR-S06  bağlantı şifre DEĞİŞTİKTEN SONRA üretilir: önceden üretilmiş kurtarma bağlantısı sıfırlamadan sonra çalışmaz
+ *   (C-1 bayrağı oturum kullanıcısı kaldıramaz: tests/security/password-flag-server-only.test.mjs, PFS-01…05)
  *
  * Kurtarma bağlantısı: eylem dosyasındaki gibi generateLink({ type: 'recovery' }) ile üretilir; e-posta yerine özet jeton
  * burada yakalanır (gerçek e-posta gönderilmez) ve /admin/auth/callback'in yaptığı gibi verifyOtp ile doğrulanır.
@@ -209,7 +210,8 @@ describe('üye sıfırlama: kimlik sunucusu davranışı', { skip }, () => {
     assert.ifError(link.error);
     const own = newPassword();
     assert.ifError((await link.client.auth.updateUser({ password: own })).error);
-    assert.ifError((await link.client.rpc('clear_password_change_required')).error);
+    // C-1: bayrağı oturum kullanıcısı değil, şifre değişikliğinden sonra sunucu temizler (updatePassword ile aynı yol)
+    assert.ifError((await service.from('profiles').update({ password_change_required: false }).eq('id', victim.id)).error);
     assert.equal(psql(`select password_change_required from public.profiles where id = '${victim.id}'`), 'f');
     assert.ok((await signIn(victim.email, own)).session, 'kişi kendi şifresiyle girer');
     assert.ok((await signIn(victim.email, generated)).error, 'atanan rastgele şifre artık geçersiz');

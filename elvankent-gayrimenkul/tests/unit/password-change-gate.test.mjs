@@ -189,7 +189,10 @@ describe('PCG-06 M-2 bayrak temizleme', () => {
   test('updatePassword hatayı yutmaz: temizlenemezse açık ileti döner', () => {
     const auth = read('src/app/actions/auth.ts');
     const body = fn(auth, 'export async function updatePassword(');
-    assert.match(body, /const cleared = await clearPasswordChangeFlag\(\(\) => session\.supabase\.rpc\('clear_password_change_required'\)\);/);
+    assert.match(body, /const cleared = await clearPasswordChangeFlag\(\(\) =>\n\s+service\n\s+\? service\.from\('profiles'\)\.update\(\{ password_change_required: false \}\)\.eq\('id', session\.user\.id\)\n\s+: session\.supabase\.rpc\('clear_password_change_required'\),\n\s+\);/);
+    // C-1: temizleme şifre değişikliğinden SONRA (aynı istekte, başarılı updateUser ardından)
+    assert.ok(body.indexOf('auth.updateUser({ password: parsed.data })') < body.indexOf('clearPasswordChangeFlag('));
+    assert.match(body.slice(body.indexOf('auth.updateUser({'), body.indexOf('clearPasswordChangeFlag(')), /if \(error\) \{\n\s+return \{ error: authPasswordErrorMessage\(error\.message\) \};/);
     assert.match(body, /if \(!cleared\) return \{ error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE \};\n\s+return \{ message: 'Şifreniz güncellendi\.' \};/);
     assert.doesNotMatch(body, /await session\.supabase\.rpc\('clear_password_change_required'\);/);
   });

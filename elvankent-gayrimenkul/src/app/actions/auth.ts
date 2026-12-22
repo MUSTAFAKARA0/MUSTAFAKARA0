@@ -253,7 +253,15 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
     return { error: authPasswordErrorMessage(error.message) };
   }
   // G-SEC-11 (M-2): bayrak temizlenemezse sessiz kalınmaz (kişi Hesabım'a kilitli kalırdı): bir kez yeniden denenir, olmazsa açık ileti
-  const cleared = await clearPasswordChangeFlag(() => session.supabase.rpc('clear_password_change_required'));
+  // G-SEC-11 (C-1): bayrak yalnız sunucuda ve yalnız bu istekte şifre değişikliği başarılı olduktan sonra temizlenir (service_role).
+  // Oturum kullanıcısının clear_password_change_required() yetkisi bekleyen migration'la kaldırılır (20270614000003); o uygulanana
+  // kadar service_role yoksa eski yol (kendi oturumuyla RPC) kullanılır.
+  const service = createServiceClient();
+  const cleared = await clearPasswordChangeFlag(() =>
+    service
+      ? service.from('profiles').update({ password_change_required: false }).eq('id', session.user.id)
+      : session.supabase.rpc('clear_password_change_required'),
+  );
   await logSecurityEvent({ orgId: null, action: 'auth.password_changed', actorId: session.user.id });
   revalidatePath('/admin', 'layout');
   if (!cleared) return { error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE };
