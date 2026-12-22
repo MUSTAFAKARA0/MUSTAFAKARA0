@@ -1,5 +1,6 @@
 import 'server-only';
 import { isUuid, one, toNumber } from '@/lib/utils';
+import { turkishMatch } from '@/lib/turkish-search';
 import type { AdminMedia } from '@/modules/media/server';
 import { ADMIN_MEDIA_FIELDS } from '@/modules/media/server';
 import type { MediaSource } from '@/modules/media/variants';
@@ -75,7 +76,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
   if (f.maxPrice !== undefined) query = query.lte('price', f.maxPrice);
   if (q) {
     const upper = q.toLocaleUpperCase('tr-TR');
-    query = /^[A-Z]{2,5}-\d{4}-\d{2,}$/.test(upper) ? query.eq('reference_no', upper) : query.or(`title.ilike.*${q}*,reference_no.ilike.*${upper}*`);
+    query = /^[A-Z]{2,5}-\d{4}-\d{2,}$/.test(upper) ? query.eq('reference_no', upper) : query.or(`${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`);
   }
 
   switch (f.sort) {

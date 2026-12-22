@@ -4,6 +4,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createPublicClient, type DB } from '@/lib/supabase/server';
 import { isUuid, one, toNumber } from '@/lib/utils';
+import { turkishMatch } from '@/lib/turkish-search';
 import {
   NEW_LISTING_DAYS,
   PAGE_SIZE,
@@ -215,7 +216,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
       query = query.eq('reference_no', f.q);
     } else {
       // Metin filtreleri parseListingQuery'de temizlenir (yalnızca harf/rakam/boşluk/tire)
-      query = query.or(`title.ilike.*${f.q}*,description.ilike.*${f.q}*`);
+      query = query.or(`${turkishMatch('title', f.q)},${turkishMatch('description', f.q)}`);
     }
   }
 
