@@ -17,12 +17,15 @@ export async function OrgPaymentsPanel({
   orgId,
   subscriptionStatus,
   renewalAt,
+  extensionReady,
 }: {
   session: SessionUser;
   orgId: string;
   /** platform_organizations: güncel abonelik (süper yönetici subscriptions tablosunu doğrudan okuyamaz; üye kuralı) */
   subscriptionStatus: string | null;
   renewalAt: string | null;
+  /** platform_extend_subscription (bekleyen migration PX) bu ortamda var mı */
+  extensionReady: boolean;
 }) {
   const [eventsRes, cancelRes] = await Promise.all([
     session.supabase
@@ -65,13 +68,19 @@ export async function OrgPaymentsPanel({
             {sub?.renewal_at ? formatDate(sub.renewal_at) : sub ? 'yok (süresiz)' : '—'}
           </span>
         </p>
-        <ExtensionForm
-          orgId={orgId}
-          currentEnd={sub?.renewal_at ?? null}
-          canExtend={!!sub}
-          aal2={session.mfa.aal === 'aal2'}
-          pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
-        />
+        {extensionReady ? (
+          <ExtensionForm
+            orgId={orgId}
+            currentEnd={sub?.renewal_at ?? null}
+            canExtend={!!sub}
+            aal2={session.mfa.aal === 'aal2'}
+            pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
+          />
+        ) : (
+          <p data-testid="extension-unavailable" className="rounded-xl bg-muted px-4 py-3 text-[13.5px] text-muted-foreground">
+            Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX). Yenilemeyi yukarıdaki &quot;Plan ve abonelik&quot; bölümünden yapın: aynı paket, durum Aktif, yeni dönem sonu.
+          </p>
+        )}
       </div>
       <div className="-mx-5 border-t border-border sm:-mx-6">
         {ready ? (

@@ -22,6 +22,8 @@ import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDa
 import { isUuid } from '@/lib/utils';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
+import { extensionAvailable } from '@/modules/billing/rpc-probe';
+import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
 import { listCustomers } from '@/modules/platform/customers';
@@ -45,7 +47,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEnded = await listOpenEndedOrgIds(session, org.id);
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
-  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes] = await Promise.all([
+  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady] = await Promise.all([
     session.supabase.rpc('platform_users', { p_limit: 500 }),
     listAuditLogs(session.supabase, { orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
@@ -53,7 +55,11 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     session.supabase.from('platform_org_notes').select('id, body, created_at, author_id').eq('organization_id', id).order('created_at', { ascending: false }).limit(30),
     getOrgSetup(session.supabase, id),
     session.supabase.from('site_configs').select('published').eq('organization_id', id).maybeSingle(),
+    session.supabase.rpc('org_entitlement', { p_org: id }),
+    // PX · fonksiyon yoksa uzatma formu kapalı gösterilir ve uyarı çalışan yola yönlendirir
+    extensionAvailable(session.supabase),
   ]);
+  const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
   const publishedFamily = ((siteRes.data?.published ?? null) as { style?: { origin?: { family?: string } } } | null)?.style?.origin?.family ?? null;
   const notes = notesRes.data ?? [];
@@ -146,23 +152,33 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             {openEndedNow && (
               <p role="alert" data-testid="open-ended-warning" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
                 Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse{' '}
-                <a href="#odemeler" className="font-semibold underline underline-offset-2">
-                  Ödemeler › Dönemi uzat
-                </a>{' '}
-                ile bir dönem sonu verin (abonelik satırı korunur; iki adımlı doğrulama gerekir).
+                {extensionReady ? (
+                  <>
+                    <a href="#odemeler" className="font-semibold underline underline-offset-2">
+                      Ödemeler › Dönemi uzat
+                    </a>{' '}
+                    ile bir dönem sonu verin (abonelik satırı korunur; iki adımlı doğrulama gerekir).
+                  </>
+                ) : (
+                  <>aşağıda durum Aktif iken bir dönem sonu seçip uygulayın (yeni abonelik satırı açılır; iki adımlı doğrulama gerekir).</>
+                )}
               </p>
             )}
             <PlanForm
+              key={[org.plan_id, org.subscription_status, org.trial_ends_at, org.renewal_at].join('|')}
               orgId={org.id}
               plans={plans.map((p) => ({ id: p.id, name: p.name }))}
               current={org.plan_id}
               status={org.subscription_status}
+              trialEndsAt={org.trial_ends_at ?? null}
+              renewalAt={org.renewal_at ?? null}
+              termRule={termRule('paid', policy)}
               aal2={session.mfa.aal === 'aal2'}
             />
-            {org.subscription_status === 'trialing' && <TrialEndForm orgId={org.id} endsAt={org.trial_ends_at} />}
+            {org.subscription_status === 'trialing' && <TrialEndForm key={org.trial_ends_at} orgId={org.id} endsAt={org.trial_ends_at} termRule={termRule('trial', policy)} />}
           </Panel>
 
-          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} />
+          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} extensionReady={extensionReady} />
 
           <Panel title="Alan adları" description="TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.">
             <PlatformDomainsPanel session={session} orgId={org.id} fallbackUrl={tenant?.siteAddress ?? null} />
@@ -200,6 +216,11 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
                 { value: 'suspended', label: 'Askıya alındı (site ve panel kapalı)' },
                 { value: 'cancelled', label: 'Kapatıldı' },
               ]}
+              confirm={{
+                active: { title: `${org.name} yeniden açılsın mı?`, description: 'Üyeler panele yeniden girer; site yayın durumuna ve aboneliğe göre ziyaretçiye açılır.', confirmLabel: 'Yeniden aç' },
+                suspended: { title: `${org.name} askıya alınsın mı?`, description: 'Ziyaretçi sitesi hemen kapanır ve ofis üyeleri panele giremez (verilerini de indiremez). Veriler silinmez; durum yeniden Aktif yapılabilir.', confirmLabel: 'Askıya al' },
+                cancelled: { title: `${org.name} kapatılsın mı?`, description: 'Ziyaretçi sitesi hemen kapanır ve ofis üyeleri panele giremez (verilerini de indiremez). Veriler silinmez; durum yeniden Aktif yapılabilir.', confirmLabel: 'Ofisi kapat' },
+              }}
               onSave={async (value) => {
                 'use server';
                 return setOrganizationStatus(org.id, (value ?? 'active') as 'active' | 'suspended' | 'cancelled');

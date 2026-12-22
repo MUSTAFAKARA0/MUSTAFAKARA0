@@ -7,43 +7,81 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
 import { createOrganization, setOrganizationPlan, setOrganizationTrialEnd } from '@/app/actions/platform';
 import { InitialInvitationResult } from '@/components/platform/owner-invitation';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { formatDate } from '@/lib/format';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, trialEndToKeep } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
+/**
+ * Seçimler mevcut paket, durum ve dönem sonuyla açılır; sayfa bu değerler değişince formu yeniden kurar (key). Mevcut süreyi
+ * kısaltan ya da baştan başlatan atamayı sunucu onaysız reddeder, metni onay penceresinde gösterilir.
+ */
 export function PlanForm({
   orgId,
   plans,
   current,
   status,
+  trialEndsAt,
+  renewalAt,
+  termRule,
   aal2,
 }: {
   orgId: string;
   plans: { id: string; name: string }[];
   current: string | null;
   status: string | null;
+  trialEndsAt: string | null;
+  renewalAt: string | null;
+  /** Dönem sonu geçince ne olur (modules/billing/term-rules.ts) */
+  termRule: string;
   /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
   aal2: boolean;
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
-  const [sub, setSub] = useState(status && ['trialing', 'active', 'past_due'].includes(status) ? status : 'active');
+  const existing = { status, trialEndsAt, renewalAt };
+  const end = currentEnd(existing);
+  const [now] = useState(() => new Date());
+  const [sub, setSub] = useState<string>(() => initialPlanSelection(existing, now).status);
   // ST: "Aktif" atamada dönem sonu zorunlu (dönem sonu olmayan aktif abonelik süresiz tam hak sayılır)
-  const [renewal, setRenewal] = useState(() => presetRenewalDay('1m'));
+  const [renewal, setRenewal] = useState(() => initialPlanSelection(existing, now).renewalDay);
   // D-6: yarın … bugün+399 (sunucunun her zaman kabul ettiği aralık); "bugün" sunucuda da reddedilir
   const [bounds] = useState(() => renewalDayBounds());
   const [pending, setPending] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
   const [, startTransition] = useTransition();
+  const keptTrialEnd = trialEndToKeep(existing, sub === 'trialing' ? 'trialing' : 'active', now);
+  const base = end && end.getTime() > now.getTime() ? end : null;
+
+  async function apply(confirmed: boolean): Promise<boolean> {
+    setPending(true);
+    try {
+      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed);
+      if (!res.ok) {
+        if (res.code === PLAN_CONFIRM_CODE && !confirmed) {
+          setQuestion(res.error);
+          setAsking(true);
+        } else toast.error(res.error);
+        return false;
+      }
+      if (res.data.trialEndLost) toast.warning(res.message ?? 'Deneme bitişi korunamadı.');
+      else toast.success(res.message ?? 'Plan güncellendi.');
+      startTransition(() => router.refresh());
+      return true;
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <form
+      data-testid="plan-form"
       className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        setPending(true);
-        const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null);
-        setPending(false);
-        if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Plan güncellendi.');
-        startTransition(() => router.refresh());
+        void apply(false);
       }}
     >
       <Field label="Plan" htmlFor="org-plan">
@@ -57,7 +95,7 @@ export function PlanForm({
       </Field>
       <Field label="Abonelik durumu" htmlFor="org-sub">
         <Select id="org-sub" value={sub} onChange={(e) => setSub(e.target.value)}>
-          <option value="trialing">Deneme (14 gün; bitiş aşağıdan değiştirilir)</option>
+          <option value="trialing">{status === 'trialing' ? 'Deneme' : 'Deneme (bugünden 14 gün)'}</option>
           <option value="active">Aktif (dönem sonu zorunlu)</option>
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
@@ -70,24 +108,40 @@ export function PlanForm({
           {PLAN_AAL2_REQUIRED}
         </p>
       )}
+      {keptTrialEnd && (
+        <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
+          Paket değişse de deneme bitişi korunur ({formatDate(keptTrialEnd)}).
+        </p>
+      )}
       {sub === 'active' && (
         <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <Field
             label="Dönem sonu"
             htmlFor="org-renewal"
-            hint="Ödeme alınmaz. Bu tarihten sonra ek süre ve kısıtlama kuralları işler; süresiz abonelik açılmaz (en çok 400 gün)."
+            hint={`Ödeme alınmaz; en çok 400 gün. ${termRule} Hazır dönemler ${base ? `mevcut bitişten (${formatDate(base)})` : 'bugünden'} sayar.`}
           >
             <Input id="org-renewal" type="date" value={renewal} min={bounds.min} max={bounds.max} onChange={(e) => setRenewal(e.target.value)} required />
           </Field>
           <div className="flex gap-2">
-            {RENEWAL_PRESETS.map((p) => (
-              <Button key={p.id} type="button" variant="outline" size="sm" onClick={() => setRenewal(presetRenewalDay(p.id))}>
-                {p.label}
-              </Button>
-            ))}
+            {RENEWAL_PRESETS.map((p) => {
+              const day = presetRenewalDay(p.id, now, end);
+              return (
+                <Button key={p.id} type="button" variant="outline" size="sm" disabled={day > bounds.max} title={day > bounds.max ? '400 gün sınırını aşıyor' : undefined} onClick={() => setRenewal(day)}>
+                  {p.label}
+                </Button>
+              );
+            })}
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Mevcut süre değişecek"
+        description={question}
+        confirmLabel="Yine de uygula"
+        onConfirm={() => apply(true)}
+      />
     </form>
   );
 }
@@ -193,7 +247,7 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
 }
 
 /** PILOT · deneme (pilot) bitiş tarihi; yalnız abonelik "Deneme" durumundayken gösterilir */
-export function TrialEndForm({ orgId, endsAt }: { orgId: string; endsAt: string | null }) {
+export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsAt: string | null; termRule: string }) {
   const router = useRouter();
   const [day, setDay] = useState(endsAt ? new Date(endsAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : '');
   const [pending, setPending] = useState(false);
@@ -212,7 +266,7 @@ export function TrialEndForm({ orgId, endsAt }: { orgId: string; endsAt: string 
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Deneme / pilot bitişi" htmlFor="org-trial-end" hint="Ödeme alınmaz; yalnız panelde gösterilen deneme süresi değişir (en çok 365 gün).">
+      <Field label="Deneme / pilot bitişi" htmlFor="org-trial-end" hint={`Ödeme alınmaz; en çok 365 gün. ${termRule}`}>
         <Input id="org-trial-end" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
       </Field>
       <Button type="submit" variant="outline" loading={pending} disabled={!day}>
