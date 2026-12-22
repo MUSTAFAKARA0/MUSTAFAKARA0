@@ -6,7 +6,7 @@ import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants'
 import { sendEmail, type EmailMessage } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
-import { tenantUrl, type Tenant } from '@/platform/tenant/tenant';
+import type { Tenant } from '@/platform/tenant/tenant';
 
 /**
  * Yeni talep bildirimi.
@@ -53,11 +53,12 @@ export async function leadNotificationRecipients(orgId: string): Promise<{ enabl
   return { enabled, emails: filterDemoRecipients(demo, [...new Set(emails.map((e) => e.toLowerCase()))]).slice(0, 5) };
 }
 
-export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'baseUrl'>, lead: LeadForEmail, details: 'minimal' | 'full'): Omit<EmailMessage, 'to'> {
+export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'panelBaseUrl'>, lead: LeadForEmail, details: 'minimal' | 'full'): Omit<EmailMessage, 'to'> {
   const source = LEAD_SOURCE_LABELS[lead.source] ?? 'Web sitesi';
   const intent = lead.intent ? LEAD_INTENT_LABELS[lead.intent] : null;
   const appointment = lead.appointments?.[0]?.scheduled_at ?? null;
-  const link = tenantUrl(tenant, `/admin/talepler/${lead.id}`);
+  // Panel bağlantısı: davet e-postalarıyla aynı kök. baseUrl kendi adresi olmayan ofiste BAŞKA ofisin alan adıdır
+  const link = `${tenant.panelBaseUrl}/admin/talepler/${lead.id}`;
 
   const rows: [string, string][] = [
     ['Kaynak', source],
@@ -92,7 +93,7 @@ ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5d6763;whit
 }
 
 /** Yeni web talebi için bildirimleri gönderir ve sonucu kaydeder. Hiçbir zaman hata fırlatmaz. */
-export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'baseUrl'>, leadId: string): Promise<void> {
+export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelBaseUrl'>, leadId: string): Promise<void> {
   const db = createServiceClient();
   if (!db) return;
   try {

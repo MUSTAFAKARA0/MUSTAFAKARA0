@@ -9,8 +9,9 @@ import { firstParam } from '@/lib/utils';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { getEditorData } from '@/modules/properties/admin-queries';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
+import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'İlan düzenle' };
 
@@ -20,7 +21,7 @@ export const maxDuration = 60;
 export default async function EditListingPage({ params, searchParams }: PageProps<'/admin/ilanlar/[id]'>) {
   const ctx = await requirePagePermission('properties.read');
   const { id } = await params;
-  const [data, taxonomy, tenant] = await Promise.all([getEditorData(ctx, id), getTaxonomy(), getTenantFromRequest().catch(() => null)]);
+  const [data, taxonomy, tenant] = await Promise.all([getEditorData(ctx, id), getTaxonomy(), getTenant(ctx.org.slug).catch(() => null)]);
   if (!data) notFound();
   const step = parseEditorStep(firstParam((await searchParams).adim));
   // P3-1 · KARAYS Match: yayındaki ilana uyan müşteri kriterleri (müşteri okuma izni olanlara; yalnız görebildiği müşteriler)
@@ -30,7 +31,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
       <PropertyEditor
         data={data}
         initialStep={step}
-        siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'}
+        siteHost={officeSiteHost(tenant?.siteAddress)}
         siteBase={tenant?.siteAddress ?? null}
         map={publicMapConfig()}
         perms={{

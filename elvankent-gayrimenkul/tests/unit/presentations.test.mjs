@@ -245,9 +245,9 @@ describe('P4-2 kaynak sözleşmeleri', () => {
   });
 
   test('panel bağlantıları yeni biçimde üretilir (/s#anahtar); proxy sunum sayfalarını dizine kapatır', () => {
-    assert.match(read('src/app/admin/(panel)/koleksiyonlar/page.tsx'), /tenantUrl\(tenant, `\/s#\$\{token\}`\)/);
-    assert.match(read('src/app/admin/(panel)/koleksiyonlar/[id]/page.tsx'), /tenantUrl\(tenant, '\/s#'\)/);
-    assert.match(read('src/components/admin/crm/collection-form.tsx'), /setLink\(`\$\{siteBase\}\/s#\$\{res\.data\.token\}`\)/);
+    assert.match(read('src/app/admin/(panel)/koleksiyonlar/page.tsx'), /officeSiteHref\(tenant\?\.siteAddress, '\/s#'\)/);
+    assert.match(read('src/app/admin/(panel)/koleksiyonlar/[id]/page.tsx'), /officeSiteHref\(tenant\?\.siteAddress, '\/s#'\)/);
+    assert.match(read('src/components/admin/crm/collection-form.tsx'), /setLink\(officeSiteHref\(siteBase, `\/s#\$\{res\.data\.token\}`\)\)/);
     assert.match(read('src/proxy.ts'), /isUnderPath\(pathname, '\/koleksiyon'\) \|\| pathname === '\/s'/);
   });
 

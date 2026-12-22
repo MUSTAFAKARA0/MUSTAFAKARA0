@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PostEditor } from '@/components/admin/content/post-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminPost } from '@/modules/content/admin-queries';
+import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -33,8 +34,8 @@ export default async function EditPostPage({ params }: PageProps<'/admin/icerikl
           seoDescription: post.seoDescription,
           cover: post.cover,
         }}
-        siteBase={tenant?.baseUrl ?? ''}
-        siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'}
+        siteBase={tenant?.siteAddress ?? null}
+        siteHost={officeSiteHost(tenant?.siteAddress)}
         canUpload={ctx.can('media.manage')}
       />
     </>

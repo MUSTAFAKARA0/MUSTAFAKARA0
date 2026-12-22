@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveCollection } from '@/app/actions/admin-crm';
 import { cn } from '@/lib/utils';
+import { officeSiteHref, PRESENTATION_ADDRESS_MISSING } from '@/modules/properties/site-links';
 
 interface Option {
   id: string;
@@ -24,7 +25,7 @@ interface Initial {
   items: { property_id: string; note: string | null }[];
 }
 
-export function CollectionForm({ initial, customers, properties, siteBase }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string }) {
+export function CollectionForm({ initial, customers, properties, siteBase }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null }) {
   const router = useRouter();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [message, setMessage] = useState(initial?.message ?? '');
@@ -66,7 +67,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
     if (!initial) {
       // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
       setCreatedId(res.data.id);
-      if (res.data.token) setLink(`${siteBase}/s#${res.data.token}`);
+      if (res.data.token) setLink(officeSiteHref(siteBase, `/s#${res.data.token}`));
     } else router.refresh();
   }
 
@@ -150,7 +151,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
           )}
           {createdId && (
             <div className="rounded-xl bg-success-soft p-3 text-[13px] text-success" role="status">
-              <p className="font-semibold">Paylaşım bağlantısı hazır</p>
+              <p className="font-semibold">{siteBase ? 'Paylaşım bağlantısı hazır' : 'Seçki kaydedildi'}</p>
               {link ? (
                 <>
                   <p className="mt-1 break-all font-mono text-[12.5px]">{link}</p>
@@ -171,7 +172,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
                   <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Koleksiyonlar listesinden yeni bağlantı üretebilirsiniz.</p>
                 </>
               ) : (
-                <p className="mt-1">Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.</p>
+                <p className="mt-1">{siteBase ? 'Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.' : PRESENTATION_ADDRESS_MISSING}</p>
               )}
               <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
                 <Link className="underline underline-offset-2" href="/admin/koleksiyonlar">

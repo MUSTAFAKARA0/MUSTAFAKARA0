@@ -20,8 +20,9 @@ import { pendingSectionLabels } from '@/components/admin/site-draft-status';
 import Link from '@/components/common/intent-link';
 import { notFound } from 'next/navigation';
 import { brandingUrl } from '@/modules/media/variants';
+import { officeSiteHost, officeSiteHref, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'SEO' };
 
@@ -33,8 +34,9 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
   // P0.3: değerler TASLAKTAN (canlı + bekleyen) okunur; yayındaki değer ayrıca gösterilir
   const [site, redirects, tenant] = await Promise.all([getSiteAdmin(ctx, ctx.org.id), listRedirects(ctx, q, page), getTenant(ctx.org.slug)]);
   if (!site) notFound();
-  const siteLink = (path: string) => (tenant ? tenantUrl(tenant, path) : path);
-  const siteHost = tenant ? new URL(tenant.baseUrl).host : 'site';
+  // Ofisin KENDİ adresi (siteAddress); yoksa null: başka ofisin (varsayılan sitenin) adresi yazılmaz
+  const siteLink = (path: string) => officeSiteHref(tenant?.siteAddress, path);
+  const siteHost = officeSiteHost(tenant?.siteAddress);
   const name = site.brand.display_name;
   const ogUrl = brandingUrl(site.brand.og_image_url);
   const ogPending = 'og_image_url' in site.draft.brand;
@@ -169,14 +171,18 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
           <Panel title="Arama motoru dosyaları">
             <ul className="space-y-3 text-[13.5px]">
               {[
-                { path: '/sitemap.xml', label: 'Site haritası', desc: 'Yayındaki ilanlar, kategori, bölge ve blog sayfaları. Search Console’a bu adresi gönderin.' },
-                { path: '/robots.txt', label: 'robots.txt', desc: 'Yönetim paneli, önizleme ve özel bağlantılar dizine kapalıdır.' },
+                { path: '/sitemap.xml', href: siteLink('/sitemap.xml'), label: 'Site haritası', desc: 'Yayındaki ilanlar, kategori, bölge ve blog sayfaları. Search Console’a bu adresi gönderin.' },
+                { path: '/robots.txt', href: siteLink('/robots.txt'), label: 'robots.txt', desc: 'Yönetim paneli, önizleme ve özel bağlantılar dizine kapalıdır.' },
               ].map((f) => (
                 <li key={f.path}>
-                  <a href={siteLink(f.path)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold hover:underline">
-                    {f.label} <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{f.desc}</p>
+                  {f.href ? (
+                    <a href={f.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold hover:underline">
+                      {f.label} <ExternalLink className="size-3.5" aria-hidden />
+                    </a>
+                  ) : (
+                    <span className="font-semibold">{f.label}</span>
+                  )}
+                  <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{f.href ? f.desc : SITE_ADDRESS_MISSING_HINT}</p>
                 </li>
               ))}
             </ul>

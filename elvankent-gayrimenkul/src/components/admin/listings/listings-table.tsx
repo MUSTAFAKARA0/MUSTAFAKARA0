@@ -33,7 +33,7 @@ import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/form
 import { cn } from '@/lib/utils';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
-import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
+import { listingSiteLink, QR_ADDRESS_MISSING, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
 
 interface Permissions {
   publish: boolean;
@@ -118,7 +118,12 @@ function RowMenu({
             <Copy /> Kopyasını oluştur
           </DropdownMenuItem>
         )}
-        {!trash && (
+        {!trash && !siteLink.href && (
+          <DropdownMenuItem disabled title={QR_ADDRESS_MISSING}>
+            <QrCode /> QR kodu indir
+          </DropdownMenuItem>
+        )}
+        {!trash && siteLink.href && (
           <DropdownMenuItem asChild>
             <a href={`/api/admin/properties/${row.id}/qr?format=png`} download={`${row.referenceNo}-qr.png`}>
               <QrCode /> QR kodu indir

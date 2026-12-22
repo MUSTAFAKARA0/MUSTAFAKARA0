@@ -8,8 +8,9 @@ import { formatDate, formatRelativeDate } from '@/lib/format';
 import { isFutureDate } from '@/lib/utils';
 import Link from '@/components/common/intent-link';
 import { getCollection, getCollectionActivity, getPickerOptions } from '@/modules/crm/admin-queries';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Seçki' };
 
@@ -23,7 +24,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
     getCollectionActivity(ctx, id),
   ]);
   if (!collection) notFound();
-  const linkBase = tenant ? tenantUrl(tenant, '/s#') : '/s#';
+  const linkBase = officeSiteHref(tenant?.siteAddress, '/s#');
   const propertyLabel = new Map(picker.properties.map((p) => [p.id, p.label]));
   const expired = collection.expires_at ? !isFutureDate(collection.expires_at) : false;
   return (
@@ -35,6 +36,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
         actions={
           !collection.revoked_at &&
           !expired &&
+          linkBase &&
           (collection.token ? <CopyLinkButton url={`${linkBase}${collection.token}`} /> : <RegenerateLinkButton id={collection.id} linkBase={linkBase} />)
         }
       />
@@ -97,7 +99,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
         initial={{ id: collection.id, title: collection.title, message: collection.message, customer_id: collection.customer_id, items: collection.items }}
         customers={picker.customers}
         properties={picker.properties}
-        siteBase={tenant?.baseUrl ?? ''}
+        siteBase={tenant?.siteAddress ?? null}
       />
     </>
   );

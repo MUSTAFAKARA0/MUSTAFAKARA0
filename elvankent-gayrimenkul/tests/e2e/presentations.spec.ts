@@ -50,6 +50,10 @@ test.beforeAll(async () => {
   if (org.error) throw org.error;
   S.org = org.data.id;
   await service!.from('organization_settings').insert({ organization_id: S.org, display_name: `Sunum Ofisi ${RUN}` });
+  // Paylaşım bağlantısı yalnız ofisin kendi adresi varken üretilir (adressiz durum: office-address.spec.ts)
+  const now = new Date().toISOString();
+  const domain = await service!.from('organization_domains').insert({ organization_id: S.org, hostname: `psu-${RUN}.e2e.test`, is_primary: true, verified_at: now, status: 'active', activated_at: now });
+  if (domain.error) throw domain.error;
   const sub = await service!.from('subscriptions').insert({ organization_id: S.org, plan_id: 'profesyonel', status: 'active' });
   if (sub.error) throw sub.error;
   const email = `psu-${RUN}-owner@example.test`;

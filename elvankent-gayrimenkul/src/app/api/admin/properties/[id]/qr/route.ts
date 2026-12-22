@@ -1,11 +1,14 @@
 import QRCode from 'qrcode';
 import { isUuid } from '@/lib/utils';
+import { officeSiteHref, QR_ADDRESS_MISSING } from '@/modules/properties/site-links';
 import { getOrgContext } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 /**
  * İlan QR kodu (PNG veya baskı için SVG). Kod, ilanın herkese açık adresini
  * `?kaynak=qr` ile açar → ziyaretler istatistiklerde "QR" olarak sayılır.
+ * Adres yalnız ofisin KENDİ site adresidir (Tenant.siteAddress); yoksa kod üretilmez (409 + açıklama):
+ * baseUrl'e düşülseydi basılı kod başka bir ofisin (varsayılan sitenin) alan adına giderdi.
  * Yalnızca ilanın organizasyonundaki, ilanları görüntüleme yetkisi olan
  * kullanıcılar üretebilir.
  */
@@ -25,7 +28,10 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
   if (!property) return new Response('Not found', { status: 404 });
 
   const tenant = await getTenant(ctx.org.slug);
-  const target = tenant ? tenantUrl(tenant, `/ilan/${property.slug}?kaynak=qr`) : `/ilan/${property.slug}?kaynak=qr`;
+  const target = officeSiteHref(tenant?.siteAddress, `/ilan/${property.slug}?kaynak=qr`);
+  if (!target) {
+    return new Response(QR_ADDRESS_MISSING, { status: 409, headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
   const format = new URL(request.url).searchParams.get('format') === 'svg' ? 'svg' : 'png';
   const headers = {
     'Cache-Control': 'private, no-store',
