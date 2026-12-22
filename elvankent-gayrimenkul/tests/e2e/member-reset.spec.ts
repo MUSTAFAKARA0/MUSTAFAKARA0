@@ -298,6 +298,7 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   let from = mails.length;
   await openMenu(page, g);
   await page.getByRole('menuitem', { name: RESET_MFA }).click();
+  const captured = actions.length;
   await expect(page.getByText('Kişinin e-posta adresine şifre belirleme bağlantısı gönderilir')).toBeVisible();
   await page.getByRole('button', { name: 'Sıfırla', exact: true }).click();
   await expect(page.getByText('şifre belirleme bağlantısı kişinin e-posta adresine gönderildi').first()).toBeVisible();
@@ -325,6 +326,9 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   });
   expect(ok[0].raw).not.toContain('token_hash');
 
+  // Bildirim yanıtın ilk parçasıyla görünür, sayfa ağacı akışla sürer: akış bitmeden yenilenirse bu yanıtın gövdesi hiç
+  // yakalanamaz ve aşağıdaki "yanıtta şifre yok" denetimi onu görmeden kalırdı. Önce doğrulama sıfırlama yanıtı kaydedilir.
+  await expect.poll(() => actions.length).toBeGreaterThan(captured);
   // Şifre sıfırlama (doğrulayıcısı kalmayan danışman için): yeni bağlantı, önceki bağlantı geçersiz
   await page.reload();
   from = mails.length;
