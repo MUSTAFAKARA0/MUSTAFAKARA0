@@ -1,0 +1,134 @@
+import { randomBytes } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type Page } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
+
+/**
+ * Ofis sitesi renk kontrastı (axe-core, WCAG 2 AA "color-contrast"; production build).
+ *  FC-01  Demo kiracı: ana sayfa, liste, ilan detayı ve iletişim (390 ve 1440 px) kontrast ihlali yok
+ *  FC-02  "Doğal Yaşam" kurgusu (natural-estate, footer 'brand', düzen 'contact'; 21.12 denetiminde 2,91:1 ölçülen yer):
+ *         alt bilgi zemini --primary-deep (#465e33), iletişim kartları ve logo alt yazısı dahil alt bilgide ihlal yok
+ *  FC-03  Aynı kurgu, premium-gold: zemin özgün altın (#8a6a2b; koyulaştırılmaz), kartların üzerine gelince de ihlal yok
+ *  FC-04  premium-gold, düzen 'classic': telefon düğmesi üzerine gelince saydamlaşmaz, okunur kalır
+ * Paletler × tonlar hesabı birim testinde: tests/unit/footer-inverse-contrast.test.mjs.
+ * FC-02, FC-03 ve FC-04 geçici birer kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
+ */
+const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+const RUN = randomBytes(3).toString('hex');
+const NATURAL = { slug: `fc-${RUN}`, host: `fc-${RUN}.e2e.test`, preset: 'natural-estate' };
+const GOLD = { slug: `fc-altin-${RUN}`, host: `fc-altin-${RUN}.e2e.test`, preset: 'premium-gold' };
+const GOLD_CLASSIC = { slug: `fc-altin-klasik-${RUN}`, host: `fc-altin-klasik-${RUN}.e2e.test`, preset: 'premium-gold', layout: 'classic' };
+const PORT = new URL(baseURL).port || '80';
+
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${NATURAL.host} 127.0.0.1,MAP ${GOLD.host} 127.0.0.1,MAP ${GOLD_CLASSIC.host} 127.0.0.1`] } });
+
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const orgIds: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  // Çerez bandı kapalı: bant yazıları ayrı denetlenir, burada sayfanın kendi kontrastı ölçülür
+  await page.addInitScript(() => localStorage.setItem('eg:consent', JSON.stringify({ v: 1, analytics: false, at: new Date().toISOString() })));
+});
+
+test.afterAll(async () => {
+  if (orgIds.length) await service!.from('organizations').delete().in('id', orgIds);
+});
+
+/** axe color-contrast ihlallerini okunur özet olarak döner (boş dizi = ihlal yok) */
+async function contrastViolations(page: Page, include?: string) {
+  let axe = new AxeBuilder({ page }).withRules(['color-contrast']);
+  if (include) axe = axe.include(include);
+  const { violations } = await axe.analyze();
+  return violations.flatMap((v) =>
+    v.nodes.map((n) => `${n.target.join(' ')} → ${(n.any[0]?.data as { contrastRatio?: number } | undefined)?.contrastRatio ?? '?'}:1 ${n.html.slice(0, 120)}`),
+  );
+}
+
+for (const width of [390, 1440]) {
+  test(`FC-01 demo kiracı sayfalarında renk kontrastı ihlali yok @${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/ilanlar', DETAIL, '/iletisim']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      expect(await contrastViolations(page), `${path} @${width}`).toEqual([]);
+    }
+  });
+}
+
+test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve premium-gold)', () => {
+  test.skip(!service || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yerel Supabase ve sunucu gerekir');
+
+  test.beforeAll(async () => {
+    for (const office of [NATURAL, GOLD, GOLD_CLASSIC]) {
+      const org = await service!.from('organizations').insert({ slug: office.slug, name: `Kontrast ${RUN}`, reference_prefix: await freePrefix(service!, 'K'), status: 'active' }).select('id').single();
+      if (org.error) throw org.error;
+      const orgId = org.data.id;
+      orgIds.push(orgId);
+      const settings = await service!.from('organization_settings').insert({
+        organization_id: orgId,
+        display_name: `Kontrast Gayrimenkul ${RUN}`,
+        address_city: 'Ankara',
+        address_district: 'Etimesgut',
+        service_area: 'Ankara',
+        phone: '03120000000',
+        whatsapp: '05000000000',
+        email: `kontrast-${RUN}@example.test`,
+      });
+      if (settings.error) throw settings.error;
+      await service!.from('subscriptions').insert({ organization_id: orgId, plan_id: 'kurumsal', status: 'active' });
+      await service!.from('organization_domains').insert({ organization_id: orgId, hostname: office.host, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
+      // Canlıdaki ofisin seçtiği aile ile aynı: tema doga, palet natural-estate (FC-03'te premium-gold), alt bilgi brand + iletişim düzeni
+      const published = { theme: 'doga', colors: { mode: 'preset', preset: office.preset, scheme: 'light' }, style: { footer: 'brand', footerLayout: 'layout' in office ? office.layout : 'contact' } };
+      const sc = await service!.from('site_configs').upsert({ organization_id: orgId, published, draft: published, published_version: 1 });
+      if (sc.error) throw sc.error;
+    }
+  });
+
+  for (const width of [390, 1440]) {
+    test(`FC-02 alt bilgi: --primary-deep zemin, iletişim kartları ve logo alt yazısı okunur @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://${NATURAL.host}:${PORT}/`);
+      const footer = page.locator('footer.site-footer');
+      await expect(footer).toBeVisible();
+      // iletişim düzeni gerçekten çizildi (ölçülen öğeler sayfada)
+      for (const label of ['Telefon', 'WhatsApp', 'E-posta']) await expect(footer.getByText(label, { exact: true })).toBeVisible();
+      // natural-estate ana rengi #4f6b3a beyazla 6,01:1; brand alt bilgi zemini 7:1 tonu #465e33 olmalı
+      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(70, 94, 51)');
+      // harf kutusu zeminle bütün (ayrı kare değil); üst menüdeki kutu ana renkte kalır
+      await expect(footer.locator('.ftr-monogram')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(page.locator('header a[href="/"] > span[aria-hidden]').first()).toHaveCSS('background-color', 'rgb(79, 107, 58)');
+      await footer.scrollIntoViewIfNeeded();
+      expect(await contrastViolations(page, 'footer.site-footer'), `alt bilgi @${width}`).toEqual([]);
+    });
+
+    test(`FC-03 premium-gold: özgün altın zemin; kartlar normal ve üzerine gelince okunur @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://${GOLD.host}:${PORT}/`);
+      const footer = page.locator('footer.site-footer');
+      await expect(footer).toBeVisible();
+      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(138, 106, 43)');
+      await footer.scrollIntoViewIfNeeded();
+      expect(await contrastViolations(page, 'footer.site-footer'), `alt bilgi @${width}`).toEqual([]);
+      const card = footer.getByRole('link', { name: /^Telefon/ });
+      await card.hover();
+      await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.08)');
+      expect(await contrastViolations(page, 'footer.site-footer'), `kart üzerinde @${width}`).toEqual([]);
+    });
+
+    test(`FC-04 premium-gold klasik düzen: telefon düğmesi üzerine gelince okunur @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://${GOLD_CLASSIC.host}:${PORT}/`);
+      const button = page.locator('footer.site-footer .ftr-banner a[href^="tel:"]');
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      expect(await button.evaluate((el) => el.matches(':hover'))).toBe(true);
+      // geçiş (150 ms) bittikten sonraki değer
+      expect(await button.evaluate(async (el) => (await Promise.all(el.getAnimations().map((a) => a.finished)), getComputedStyle(el).opacity))).toBe('1');
+      expect(await contrastViolations(page, 'footer.site-footer'), `düğme üzerinde @${width}`).toEqual([]);
+    });
+  }
+});
