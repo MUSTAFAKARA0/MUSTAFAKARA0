@@ -64,7 +64,8 @@ revoke all on sequence public.property_public_prices_id_seq from public, anon, a
 insert into public.property_public_prices (property_id, price, currency, listing_type, source, started_at, ended_at)
 select g.property_id, g.price, g.currency, g.listing_type, 'history', greatest(g.started_at, g.published_at), g.ended_at
   from (
-    select p.id as property_id, p.published_at, p.currency, p.listing_type, h.old_price as price,
+    select p.id as property_id, p.published_at, p.currency, p.listing_type,
+           coalesce(h.old_price, lag(h.new_price) over w) as price, -- fiyat arada boşaltıldıysa old_price boştur
            coalesce(lag(h.currency) over w, h.currency) as eski_birim,
            coalesce(lag(h.changed_at) over w, p.published_at) as started_at, h.changed_at as ended_at
       from public.properties p

@@ -322,6 +322,7 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
   it('FDK-14 uygulama anında yayındaki ilanlar temkinli başlar; ilan satırları değişmez', async () => {
     const id = await listing({ days: 60 });
     const pump = await listing({ days: 60 });
+    await set(pump, { price: null }); // boş ara kayıt fiyat geçmişine yazılmaz
     await set(pump, { price: 6_000_000 });
     const badge = await listing({ days: 60 }); // uygulama öncesinden gelen düşüş, sonraki yazım hatasında kaybolmaz
     await set(badge, { price: 4_500_000 });
