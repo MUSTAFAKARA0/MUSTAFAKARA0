@@ -39,6 +39,7 @@ uygulanmıyor" yazıyorsa kapalı) gösterir.
 
 - **Kısıtlı:** yeni ilan, kullanıcı, medya ve müşteri kaydı açılamaz, ilan yayına alınamaz, sitedeki talep formları kapalıdır. Okuma,
   düzenleme, yayından kaldırma, dışa aktarma ve silme açıktır.
+  Ayrı bir bayrak olan `platform_settings.restricted_edit_lock` açıksa kısıtlı ofiste içerik düzenleme de kapanır.
 - 7 ve 30 gün varsayılan değerlerdir (`paid_grace_days`, `site_suspend_after_days`).
 - Yenilenince haklar hemen, site önbelleği nedeniyle birkaç dakika içinde geri gelir. **Hiçbir aşamada otomatik veri silme yoktur.**
 - `enforce_subscription_limits` (OPS-02) ayrı bir bayraktır: yalnız etkin aboneliği olmayan ofisin kotalarını belirler, bu tabloyu değiştirmez.
