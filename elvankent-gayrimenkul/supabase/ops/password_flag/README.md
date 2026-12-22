@@ -18,7 +18,7 @@ yalnız uygulama temizler: `updatePassword` (src/app/actions/auth.ts), şifre de
 | Mevcut veri | Değişmez (bayraklı hesap sayısı 02 ve 04'te aynı olmalı) |
 | Değişmeyen | Fonksiyon gövdesi (özet `b3fbb383f5ec90062877ddb05907b54e`; 01 / 03 farklıysa DUR), profil sütun yetkileri (oturum kullanıcısı yalnız `full_name`, `phone` güncelleyebilir), RLS |
 | Geri alma | `05_rollback.sql`: `authenticated` yetkisini geri verir (önceki durum; canlı şema denetimindeki yetki özeti `authenticated + service_role`). Veri durağı gerekmez. **Geri alınınca C-1 yeniden açılır** |
-| Kapsam dışı (C-2) | Bayraklı oturum, veri API'sinde (PostgREST) RLS'nin rolüne izin verdiği ölçüde kendi ofisinin verisine erişmeye devam eder; başka ofise erişemez. Kapı uygulama katmanındadır (`tests/security/password-flag-db-boundary.test.mjs`, PFB-01…04) |
+| Kapsam dışı (C-2) | Bayraklı oturumun veri API'sinde kendi ofisinin verisine erişmesi ayrı dosyayla kapanır: `supabase/ops/password_flag_gate/` (20270614000004). Sıra: önce bu runbook, sonra o. O uygulanana kadar kapı yalnız uygulama katmanındadır |
 
 | Adım | Dosya | Not |
 |---|---|---|
