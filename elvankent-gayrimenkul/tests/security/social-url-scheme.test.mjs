@@ -3,7 +3,10 @@
 //
 //   SU-01  settings.manage yetkili sahip, formu atlayıp taslak + yayın fonksiyonlarıyla "javascript:" yazamaz; canlı değer değişmez
 //   SU-02  data:, vbscript:, // ve şemasız değerler her sosyal sütunda reddedilir; https ve boşaltma yayınlanır
-//   SU-03  doğrudan veri API'siyle (PATCH organization_settings) sosyal bağlantı yazılamaz
+//   SU-03  ofis sahibi doğrudan veri API'siyle (PATCH organization_settings) sosyal bağlantı yazamaz (mevcut yayın kuralı
+//          brand_requires_publish ya da yeni kural). Yalnız yeni tetikleyicinin koruduğu doğrudan yol SU-04'tedir (service_role:
+//          auth.uid() yok, organization_settings_guard atlanır). Süper yönetici ofis üyesi olmadığından RLS ile zaten yazamaz;
+//          onun yolu taslak + yayındır (SU-01 ile aynı site_apply_brand)
 //   SU-04  service_role (sistem yolu) da zararlı şema yazamaz (ekleme ve güncelleme)
 //   SU-05  mevcut eski değer bozulmaz: ilgisiz yayın sürer, değer https ile değiştirilebilir
 //   SU-06  kiracı yalıtımı: A ofisinin sahibi B ofisinin taslağına / yayınına dokunamaz; tetikleyici fonksiyonu RPC olarak çağrılamaz
@@ -88,7 +91,7 @@ describe('SU kayıt yolları', { concurrency: false }, () => {
     if (skip) return t.skip(skip);
     const prev = await live(A.id, 'facebook_url');
     const r = await A.u.owner.client.from('organization_settings').update({ facebook_url: 'javascript:alert(1)' }).eq('organization_id', A.id).select('facebook_url');
-    assert.ok(r.error || (r.data ?? []).length === 0, 'doğrudan yazım reddedilmeli');
+    assert.match(errText(r), /brand_requires_publish|social_url_invalid/, 'doğrudan yazım reddedilmeli');
     assert.equal(await live(A.id, 'facebook_url'), prev);
   });
 

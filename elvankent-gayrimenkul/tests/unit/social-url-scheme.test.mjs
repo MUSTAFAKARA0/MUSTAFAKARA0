@@ -43,6 +43,9 @@ const BAD = [
   'https://example.com/<script>',
   'https://example.com\\@evil.example',
   'https://example.com/\u0000',
+  'https://example.com/\u0085',
+  'https://example.com/\u00a0x',
+  'https://example.com/\u2028x',
   '',
   '   ',
   null,
@@ -93,7 +96,7 @@ describe('SUU-03 render katmanı', () => {
 
 describe('SUU-04 sunucu doğrulaması (saveBrandFields)', () => {
   const LIVE = { organization_id: ORG, display_name: 'Canlı Ofis', instagram_url: 'instagram.com/eski-sema', primary_color: '#112233', accent_color: '#445566' };
-  const fakeDb = () => {
+  const fakeDb = (stored = {}) => {
     const calls = [];
     return {
       calls,
@@ -102,7 +105,7 @@ describe('SUU-04 sunucu doğrulaması (saveBrandFields)', () => {
         return Promise.resolve({ data: '2026-12-22T10:00:00+00:00', error: null });
       },
       from(table) {
-        const q = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data: table === 'site_configs' ? { draft: {} } : LIVE, error: null }) };
+        const q = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data: table === 'site_configs' ? { draft: { brand: stored } } : LIVE, error: null }) };
         return q;
       },
     };
@@ -128,6 +131,22 @@ describe('SUU-04 sunucu doğrulaması (saveBrandFields)', () => {
     db = fakeDb();
     await service.saveBrandFields(db, ORG, { instagram_url: LIVE.instagram_url, display_name: 'Yeni Ad' });
     assert.deepEqual(db.calls[0].args.p_value, { display_name: 'Yeni Ad' });
+  });
+  test('baştaki / sondaki boşluk kırpılarak saklanır (veritabanı kuralı boşluğu kabul etmez)', async () => {
+    const service = await import('@/site-editor/service');
+    const db = fakeDb();
+    await service.saveBrandFields(db, ORG, { linkedin_url: '  https://linkedin.com/company/ofis \n' });
+    assert.deepEqual(db.calls[0].args.p_value, { linkedin_url: 'https://linkedin.com/company/ofis' });
+  });
+  test('taslakta önceden duran zararlı değer (doğrudan RPC ile yazılmış) başka alan kaydedilirken de reddedilir', async () => {
+    const service = await import('@/site-editor/service');
+    const db = fakeDb({ tiktok_url: 'javascript:alert(1)' });
+    await assert.rejects(() => service.saveBrandFields(db, ORG, { display_name: 'Yeni Ad' }), (e) => e.code === 'social_url_invalid');
+    assert.equal(db.calls.length, 0);
+    // Kullanıcı bağlantıyı düzeltirse kayıt sürer
+    const fixed = fakeDb({ tiktok_url: 'javascript:alert(1)' });
+    await service.saveBrandFields(fixed, ORG, { display_name: 'Yeni Ad', tiktok_url: 'https://tiktok.com/@ofis' });
+    assert.deepEqual(fixed.calls[0].args.p_value, { display_name: 'Yeni Ad', tiktok_url: 'https://tiktok.com/@ofis' });
   });
 });
 

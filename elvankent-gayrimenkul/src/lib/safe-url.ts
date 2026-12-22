@@ -8,8 +8,10 @@
  *
  * Veritabanı kuralı (supabase/pending/20270614000001_social_url_scheme.sql) aynı izin listesini uygular.
  */
-// "//" sonrası ilk karakter ana makinedir ("/", "?", "#" olamaz); veritabanındaki düzenli ifadeyle aynı kural
-const SAFE_EXTERNAL = /^https?:\/\/[^/?#\s<>"'`\\\u0000-\u001f\u007f][^\s<>"'`\\\u0000-\u001f\u007f]*$/i;
+// "//" sonrası ilk karakter ana makinedir ("/", "?", "#" olamaz). Denetim karakterleri C0, DEL ve C1 (\u0080-\u009f);
+// \s Unicode boşluklarını da kapsar. Veritabanı düzenli ifadesiyle aynı izin listesi; buna ek olarak adres URL olarak
+// ayrıştırılamıyorsa (ör. "https://%zz") bağlantı gösterilmez — fark yalnız "gösterme" yönündedir.
+const SAFE_EXTERNAL = /^https?:\/\/[^/?#\s<>"'`\\\u0000-\u001f\u007f-\u009f][^\s<>"'`\\\u0000-\u001f\u007f-\u009f]*$/i;
 
 export function safeExternalHref(value: unknown): string | null {
   if (typeof value !== 'string') return null;
