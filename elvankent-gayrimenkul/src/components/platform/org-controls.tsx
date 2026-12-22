@@ -72,7 +72,9 @@ function PlanFields({
   const [pending, setPending] = useState(false);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
-  const [, startTransition] = useTransition();
+  // Atamadan sonraki tazeleme alanları yeniden kurar (key): bitene kadar kilitli kalır ki arada yapılan seçim sessizce silinmesin
+  const [refreshing, startTransition] = useTransition();
+  const busy = pending || refreshing;
   const keptTrialEnd = trialEndToKeep(existing, sub === 'trialing' ? 'trialing' : 'active', now);
   const base = end && end.getTime() > now.getTime() ? end : null;
 
@@ -106,7 +108,7 @@ function PlanFields({
       }}
     >
       <Field label="Plan" htmlFor="org-plan">
-        <Select id="org-plan" value={plan} onChange={(e) => setPlan(e.target.value)}>
+        <Select id="org-plan" value={plan} disabled={busy} onChange={(e) => setPlan(e.target.value)}>
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -115,13 +117,13 @@ function PlanFields({
         </Select>
       </Field>
       <Field label="Abonelik durumu" htmlFor="org-sub">
-        <Select id="org-sub" value={sub} onChange={(e) => setSub(e.target.value)}>
+        <Select id="org-sub" value={sub} disabled={busy} onChange={(e) => setSub(e.target.value)}>
           <option value="trialing">{status === 'trialing' ? 'Deneme' : 'Deneme (bugünden 14 gün)'}</option>
           <option value="active">Aktif (dönem sonu zorunlu)</option>
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={pending} disabled={!aal2 || (sub === 'active' && !renewal)}>
+      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal)}>
         Uygula
       </Button>
       {!aal2 && (
@@ -143,13 +145,13 @@ function PlanFields({
             htmlFor="org-renewal"
             hint={`Ödeme alınmaz; en çok 400 gün. ${termRule} Hazır dönemler ${base ? `mevcut bitişten (${formatDate(base)})` : 'bugünden'} sayar.`}
           >
-            <Input id="org-renewal" type="date" value={renewal} min={bounds.min} max={bounds.max} onChange={(e) => setRenewal(e.target.value)} required />
+            <Input id="org-renewal" type="date" value={renewal} disabled={busy} min={bounds.min} max={bounds.max} onChange={(e) => setRenewal(e.target.value)} required />
           </Field>
           <div className="flex gap-2">
             {RENEWAL_PRESETS.map((p) => {
               const day = presetRenewalDay(p.id, now, end);
               return (
-                <Button key={p.id} type="button" variant="outline" size="sm" disabled={day > bounds.max} title={day > bounds.max ? '400 gün sınırını aşıyor' : undefined} onClick={() => setRenewal(day)}>
+                <Button key={p.id} type="button" variant="outline" size="sm" disabled={busy || day > bounds.max} title={day > bounds.max ? '400 gün sınırını aşıyor' : undefined} onClick={() => setRenewal(day)}>
                   {p.label}
                 </Button>
               );

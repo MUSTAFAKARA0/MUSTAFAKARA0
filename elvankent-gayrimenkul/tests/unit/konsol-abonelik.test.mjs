@@ -122,6 +122,14 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.match(outer, /useState<string \| null>\(null\)[\s\S]*data-testid="plan-trial-lost"[\s\S]*<PlanFields key=/);
   });
 
+  test('atamadan sonraki tazeleme bitene kadar form kilitli (arada yapılan seçim silinmez)', () => {
+    const src = read('src/components/platform/org-controls.tsx');
+    const form = src.slice(src.indexOf('function PlanFields('), src.indexOf('export function CreateOrgForm'));
+    assert.match(form, /const busy = pending \|\| refreshing;/);
+    for (const id of ['org-plan', 'org-sub', 'org-renewal']) assert.match(form, new RegExp(`id="${id}"[^>]*disabled=\\{busy\\}`), id);
+    assert.match(form, /type="submit" loading=\{busy\}/);
+  });
+
   test('form metni ve sunucu onayı aynı yoklamaya bağlı', () => {
     assert.match(read('src/components/platform/org-controls.tsx'), /trialEndReady\s+\? `Paket değişse de deneme bitişi korunur[\s\S]*korunamıyor/);
     assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialEndAvailable\(session\.supabase\)/);
