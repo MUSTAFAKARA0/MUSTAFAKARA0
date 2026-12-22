@@ -24,7 +24,7 @@ export const PRICE_DROP_FILTER_LIMIT = 200;
  */
 export function hasPublicPriceDrop(row: PriceDropRow, now: number): boolean {
   if (row.status !== 'published' || row.currency !== (row.price_previous_currency ?? 'TRY') || row.price === null || row.price_previous === null) return false;
-  if (Number(row.price) >= Number(row.price_previous)) return false;
+  if (!(Number(row.price) > 0) || Number(row.price) >= Number(row.price_previous)) return false; // 0: "Fiyat için arayın"
   if (!row.price_dropped_at || !row.published_at) return false;
   const dropped = Date.parse(row.price_dropped_at);
   return dropped > Date.parse(row.published_at) && now - dropped <= PRICE_DROP_DAYS * 86_400_000;

@@ -217,6 +217,20 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     await age(empty, 25 / 24);
     assertNone(await set(empty, { price: 5_000_000 }), 'boş ara kayıt gerçek geçmişi gizlemez');
   });
+  it('FDK-08b boş ve 0 fiyat ("Fiyat için arayın") ne düşüştür ne karşılaştırma fiyatı', async () => {
+    const zero = await listing();
+    assertNone(await set(zero, { price: 0 }), '0 yazıldı');
+    await age(zero, 1);
+    await set(zero, { price: 5_000_000 });
+    await age(zero, 0.5);
+    assertDrop(await set(zero, { price: 4_500_000 }), 5_000_000);
+    const empty = await listing({ days: 40 });
+    await set(empty, { price: null });
+    await age(empty, 31);
+    await set(empty, { price: 48_000_000 });
+    await age(empty, 2 / 24);
+    assertNone(await set(empty, { price: 4_800_000 }), 'boş geçen süre 24 saat ölçüsüne girmez');
+  });
   it('FDK-09 yayında değilken geçen süre ve fiyat sayılmaz', async () => {
     const id = await listing();
     await set(id, { status: 'sold' });
@@ -237,6 +251,14 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
       await set(back, { status: 'published' });
       assertNone(await set(back, { price: 4_500_000 }), `yayın dışında ${offline}`);
     }
+    // Yazım hatası yayından kaldırılarak düzeltilirse de iz bırakmaz
+    const fixed = await listing();
+    await set(fixed, { price: 450 });
+    await set(fixed, { status: 'archived' });
+    await set(fixed, { price: 5_000_000 });
+    await set(fixed, { status: 'published' });
+    await age(fixed, 2);
+    assertDrop(await set(fixed, { price: 4_500_000 }), 5_000_000);
     const bin = await listing();
     await set(bin, { deleted_at: new Date().toISOString() });
     const open = async () => ok(await service.from(LOG).select('id').eq('property_id', bin).is('ended_at', null)).length;
@@ -303,15 +325,20 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     await set(pump, { price: 6_000_000 });
     const badge = await listing({ days: 60 }); // uygulama öncesinden gelen düşüş, sonraki yazım hatasında kaybolmaz
     await set(badge, { price: 4_500_000 });
+    const archived = await listing({ days: 60 });
+    await set(archived, { status: 'archived' });
     // Kural hiç yokmuş gibi: kayıtlar silinir, bekleyen dosya yeniden çalışır; işlem geri alınır
     const pending = readFileSync(new URL('../../supabase/pending/20270614000006_price_drop_rule.sql', import.meta.url), 'utf8');
     const out = execFileSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'ignore'],
       input: `begin;
-        delete from public.property_public_prices where property_id in ('${id}', '${pump}', '${badge}');
+        delete from public.property_public_prices where property_id in ('${id}', '${pump}', '${badge}', '${archived}');
         update public.property_price_history set changed_at = now() - interval '60 days' where property_id = '${pump}' and old_price is null;
-        create temp table onceki on commit drop as select p.* from public.properties p where p.id in ('${id}', '${pump}', '${badge}');
+        set local session_replication_role = replica;
+        update public.properties set price_previous_currency = null where id = '${badge}'; -- eski kuralla yazılmış düşüş
+        set local session_replication_role = origin;
+        create temp table onceki on commit drop as select p.* from public.properties p where p.id in ('${id}', '${pump}', '${badge}', '${archived}');
         ${pending}
         select 'ayni', count(*) from public.properties p join onceki o on o.id = p.id where to_jsonb(p) = to_jsonb(o);
         select 'donem', source, price::int, ended_at is null from public.property_public_prices where property_id = '${pump}' order by id;
@@ -326,9 +353,14 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
         update public.properties set price = 4500000 where id = '${badge}';
         select 'eski', p.price_previous::int, p.price_dropped_at = o.price_dropped_at from public.properties p join onceki o using (id) where id = '${badge}';
         update public.properties set price = 4400000 where id = '${badge}';
-        select 'daha', p.price_previous::int, p.price_dropped_at = o.price_dropped_at from public.properties p join onceki o using (id) where id = '${badge}';
+        select 'daha', p.price_previous from public.properties p where id = '${badge}';
+        update public.properties set price = 6000000 where id = '${archived}';
+        update public.properties set status = 'published' where id = '${archived}';
+        update public.property_public_prices set started_at = now() - interval '25 hours', run_started_at = now() - interval '25 hours' where property_id = '${archived}' and ended_at is null;
+        update public.properties set price = 5000000 where id = '${archived}';
+        select 'arsiv', price_previous from public.properties where id = '${archived}';
         rollback;`,
     }).trim().split('\n');
-    assert.deepEqual(out, ['ayni|3', 'donem|history|5000000|f', 'donem|seed|6000000|t', 'ilk|', 'eskiye|', 'altina|5000000', 'eski|5000000|t', 'daha|5000000|t']);
+    assert.deepEqual(out, ['ayni|4', 'donem|history|5000000|f', 'donem|seed|6000000|t', 'ilk|', 'eskiye|', 'altina|5000000', 'eski|5000000|t', 'daha|', 'arsiv|']);
   });
 });

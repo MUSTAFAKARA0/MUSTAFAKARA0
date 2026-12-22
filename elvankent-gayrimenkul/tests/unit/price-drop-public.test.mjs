@@ -25,6 +25,7 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
     assert.equal(drop({ published_at: '2026-01-01T00:00:00Z', price_dropped_at: '2026-02-01T00:00:00Z' }), false);
     assert.equal(drop({ price: 46_000_000 }), false);
     assert.equal(drop({ status: 'sold' }), false);
+    assert.equal(drop({ price: 0 }), false, '0: "Fiyat için arayın"');
   });
   test('FDY-03b kart, ayrıntı ve "Fiyatı düşenler" süzgeci aynı kuralı kullanır', () => {
     const src = readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8');
