@@ -26,6 +26,7 @@ import {
   type LocationPrecision,
 } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
+import { PriceWarning } from './price-warning';
 import { MultiChips, NumberField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
 
 export function StepBasics() {
@@ -93,6 +94,7 @@ export function StepBasics() {
             disabled={readOnly}
           />
         </div>
+        <PriceWarning />
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
           {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}

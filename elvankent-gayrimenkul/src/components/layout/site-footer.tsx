@@ -12,6 +12,7 @@ import {
 import { Logo } from '@/components/brand/logo';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { telHref, whatsappHref } from '@/lib/contact-links';
+import { safeExternalHref } from '@/lib/safe-url';
 import { formatPhoneDisplay } from '@/lib/format';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
@@ -42,7 +43,10 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
     { href: s.youtube_url, label: 'YouTube', Icon: YoutubeIcon },
     { href: s.linkedin_url, label: 'LinkedIn', Icon: LinkedinIcon },
     { href: s.tiktok_url, label: 'TikTok', Icon: TikTokIcon },
-  ].filter((x): x is { href: string; label: string; Icon: typeof InstagramIcon } => Boolean(x.href));
+  ]
+    // M-01: yalnız http(s) adresi bağlantı olur; başka şema (javascript:, data:…) hiç gösterilmez
+    .map((x) => ({ ...x, href: safeExternalHref(x.href) }))
+    .filter((x): x is { href: string; label: string; Icon: typeof InstagramIcon } => Boolean(x.href));
 
   const listingLinks = [
     { href: '/satilik-daire', label: 'Satılık daire' },
@@ -289,7 +293,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                 <li>
                   <a href={phone} className="group flex items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4 transition hover:bg-inverse-foreground/14">
                     <span>
-                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground/60 uppercase">Telefon</span>
+                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground uppercase">Telefon</span>
                       <span className="numeric mt-0.5 block text-[17px] font-semibold">{formatPhoneDisplay(s.phone)}</span>
                     </span>
                     <Phone className="size-5 text-inverse-foreground/60 transition-transform group-hover:-rotate-12" aria-hidden />
@@ -300,7 +304,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                 <li>
                   <a href={wa} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4 transition hover:bg-inverse-foreground/14">
                     <span>
-                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground/60 uppercase">WhatsApp</span>
+                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground uppercase">WhatsApp</span>
                       <span className="mt-0.5 block text-[17px] font-semibold">Mesaj yazın</span>
                     </span>
                     <WhatsAppIcon className="size-5 text-inverse-foreground/60" />
@@ -311,7 +315,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                 <li className={cn(!s.email && 'sm:col-span-2')}>
                   <div className="flex h-full items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4">
                     <span className="min-w-0">
-                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground/60 uppercase">Ofis</span>
+                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground uppercase">Ofis</span>
                       <span className="mt-0.5 block text-[15px] font-semibold">{address}</span>
                     </span>
                     <MapPin className="size-5 shrink-0 text-inverse-foreground/60" aria-hidden />
@@ -322,7 +326,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                 <li className={cn(!address && 'sm:col-span-2')}>
                   <a href={`mailto:${s.email}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4 transition hover:bg-inverse-foreground/14">
                     <span className="min-w-0">
-                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground/60 uppercase">E-posta</span>
+                      <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground uppercase">E-posta</span>
                       <span className="mt-0.5 block truncate text-[17px] font-semibold">{s.email}</span>
                     </span>
                     <Mail className="size-5 shrink-0 text-inverse-foreground/60" aria-hidden />

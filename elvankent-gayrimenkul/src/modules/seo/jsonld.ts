@@ -1,4 +1,5 @@
 import { openingHoursSchema, parseOpeningHours } from '@/modules/content/hours';
+import { safeExternalHref } from '@/lib/safe-url';
 import { brandingUrl, mediaUrl } from '@/modules/media/variants';
 import { jsonLdTelephone, jsonLdUrl as tenantUrl, listingJsonLdDescription } from '@/modules/seo/jsonld-text';
 import { siteOgImage } from '@/modules/seo/og';
@@ -32,7 +33,8 @@ export function organizationId(tenant: Tenant): string {
 
 export function organizationJsonLd(tenant: Tenant, seo?: { schemaType: 'RealEstateAgent' | 'LocalBusiness' | 'Organization'; priceRange?: string }) {
   const s = tenant.settings;
-  const sameAs = [s.instagram_url, s.facebook_url, s.x_url, s.youtube_url, s.linkedin_url, s.tiktok_url].filter(Boolean);
+  // M-01: yalnız http(s) adresleri (veritabanında kalmış başka şemalı değer yapılandırılmış veriye girmez)
+  const sameAs = [s.instagram_url, s.facebook_url, s.x_url, s.youtube_url, s.linkedin_url, s.tiktok_url].map(safeExternalHref).filter((v): v is string => Boolean(v));
   const hasAddress = Boolean(s.address_line && s.address_city);
   const logo = brandingUrl(s.logo_url);
   const hours = parseOpeningHours(s.opening_hours);

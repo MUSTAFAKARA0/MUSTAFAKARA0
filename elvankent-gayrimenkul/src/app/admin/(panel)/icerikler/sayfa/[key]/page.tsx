@@ -5,6 +5,7 @@ import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminPage } from '@/modules/content/admin-queries';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import { placeholderValues } from '@/modules/content/queries';
+import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -25,8 +26,8 @@ export default async function EditContentPage({ params }: PageProps<'/admin/icer
         legal={def.legal}
         initial={page}
         previewValues={tenant ? placeholderValues(tenant) : {}}
-        siteBase={tenant?.baseUrl ?? ''}
-        siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'}
+        siteBase={tenant?.siteAddress ?? null}
+        siteHost={officeSiteHost(tenant?.siteAddress)}
       />
     </>
   );

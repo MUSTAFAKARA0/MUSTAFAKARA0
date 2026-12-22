@@ -44,6 +44,13 @@ test.beforeAll(async () => {
     .toFile(rotateImage);
 });
 
+/** Kayıtlı fiyat (service_role ile yalnız okuma): otomatik kaydın gerçekten yazıldığını gösterir */
+async function savedPrice(editor: string): Promise<number | null> {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data } = await db.from('properties').select('price').eq('id', editor.split('/').pop()!).single();
+  return data?.price == null ? null : Number(data.price);
+}
+
 async function login(page: Page) {
   await page.goto('/admin/giris');
   await page.getByLabel('E-posta').fill(email!);
@@ -92,6 +99,9 @@ test('İlan sihirbazı: taslak, konum, fotoğraflar, fiyat, açıklama ve yayın
 
   // Fiyat, özellikler, açıklama
   await page.getByRole('button', { name: /Temel bilgiler/ }).first().click();
+  // Taslakta fazladan sıfırla kaydedilip düzeltilen fiyat: sitede "Fiyat düştü" sayılmamalı (aşağıda denetlenir)
+  await page.getByLabel('Satış fiyatı').fill('45000000');
+  await expect.poll(() => savedPrice(editorUrl), { timeout: 30_000 }).toBe(45_000_000);
   await page.getByLabel('Satış fiyatı').fill('4500000');
   await page.getByRole('button', { name: /Özellikler/ }).first().click();
   await page.getByLabel('Brüt alan').fill('145');
@@ -118,6 +128,11 @@ test('Yayındaki ilan sitede görünür; fiyat değişikliği yansır', async ({
   await page.goto(publicPath);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText(/4\.500\.000/).first()).toBeVisible();
+  await expect(page.getByText(/Önceki fiyat/)).toHaveCount(0); // düşüş taslaktayken oldu, hiç yayınlanmadı
+  const inDropFilter = () => page.getByRole('region', { name: 'Arama sonuçları' }).getByRole('heading', { name: title });
+  await page.goto('/ilanlar?fiyat_dustu=1');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(inDropFilter()).toHaveCount(0); // süzgeç de aynı kuralı izler
 
   await login(page);
   await page.goto(`${editorUrl}?adim=temel`);
@@ -126,6 +141,9 @@ test('Yayındaki ilan sitede görünür; fiyat değişikliği yansır', async ({
   await expect(async () => {
     await page.goto(publicPath);
     await expect(page.getByText(/4\.250\.000/).first()).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByText(/Önceki fiyat ₺4\.500\.000/).first()).toBeVisible({ timeout: 2_000 }); // yayındaki gerçek indirim gösterilir
+    await page.goto('/ilanlar?fiyat_dustu=1');
+    await expect(inDropFilter()).toHaveCount(1, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 });
 

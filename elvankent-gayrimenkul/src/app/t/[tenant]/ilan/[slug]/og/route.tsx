@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const facts = [p.roomsLabel, formatArea(p.grossM2)].filter((v): v is string => Boolean(v));
 
   return renderListingOgImage({
-    brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: new URL(tenant.baseUrl).host },
+    brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: tenant.siteAddress && new URL(tenant.siteAddress).host },
     kicker: `${LISTING_TYPE_LABELS[p.listingType]} · ${p.typeName}`,
     title: p.title,
     price: formatListingPrice(p.price, p.currency, p.listingType),

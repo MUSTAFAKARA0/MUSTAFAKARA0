@@ -4,10 +4,12 @@ import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { ArrowDown, ArrowUp, ExternalLink, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
 import { MarkdownEditor } from '@/components/admin/content/markdown-editor';
 import { SerpPreview } from '@/components/admin/content/serp-preview';
+import { SiteLinkButton } from '@/components/panel/site-link-button';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -41,7 +43,7 @@ type Faq = { key: number; q: string; a: string };
 
 let faqKey = 0;
 
-export function RegionEditor({ initial, locations, siteBase, siteHost }: { initial: RegionEditorInitial | null; locations: LocationOptions; siteBase: string; siteHost: string }) {
+export function RegionEditor({ initial, locations, siteBase, siteHost }: { initial: RegionEditorInitial | null; locations: LocationOptions; siteBase: string | null; siteHost: string }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? '');
   const [slug, setSlug] = useState(initial?.slug ?? '');
@@ -315,11 +317,9 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
               {!pending && <Save />} Kaydet
             </Button>
             {savedStatus === 'published' && savedSlug && (
-              <Button asChild variant="ghost">
-                <a href={`${siteBase}/bolgeler/${savedSlug}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Sitede görüntüle
-                </a>
-              </Button>
+              <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, `/bolgeler/${savedSlug}`)}>
+                Sitede görüntüle
+              </SiteLinkButton>
             )}
           </div>
         </section>

@@ -11,8 +11,9 @@ import { deleteCollection, setCollectionRevoked } from '@/app/actions/admin-crm'
 import { formatDate, formatRelativeDate } from '@/lib/format';
 import { isFutureDate } from '@/lib/utils';
 import { listCollections } from '@/modules/crm/admin-queries';
+import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Koleksiyonlar' };
 
@@ -28,7 +29,8 @@ export default async function CollectionsPage() {
   }
   const [rows, tenant] = await Promise.all([listCollections(ctx), getTenant(ctx.org.slug)]);
   // P4-2: anahtar URL parçasında taşınır (/s#anahtar): sunucuya, günlüklere ve Referer'a gitmez
-  const linkFor = (token: string) => (tenant ? tenantUrl(tenant, `/s#${token}`) : `/s#${token}`);
+  // Ofisin KENDİ adresi yoksa null: müşteriye başka ofisin sitesine giden bağlantı verilmez
+  const linkBase = officeSiteHref(tenant?.siteAddress, '/s#');
 
   return (
     <>
@@ -43,6 +45,11 @@ export default async function CollectionsPage() {
           </Button>
         }
       />
+      {!linkBase && (
+        <p role="note" className="mb-5 rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning">
+          {presentationAddressMissing(ctx.can('settings.manage'))}
+        </p>
+      )}
       <div className="rounded-2xl border border-border bg-surface shadow-xs">
         {rows.length === 0 ? (
           <EmptyPanel icon={FolderHeart} title="Henüz seçki yok" description="Müşterinin kriterlerine uyan ilanları seçip tek bir bağlantıyla paylaşın; açılma sayısını buradan takip edin." />
@@ -68,11 +75,11 @@ export default async function CollectionsPage() {
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {/* Düz anahtar veritabanında tutulmaz: bağlantı yalnız üretildiği anda gösterilir (geçiş öncesi kayıtta token doludur) */}
-                    {!c.revokedAt && !expired && c.token && <CopyLinkButton url={linkFor(c.token)} />}
-                    {!c.revokedAt && !expired && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkFor('')} />}
-                    {!c.revokedAt && !expired && c.token && (
+                    {!c.revokedAt && !expired && linkBase && c.token && <CopyLinkButton url={`${linkBase}${c.token}`} />}
+                    {!c.revokedAt && !expired && linkBase && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkBase} />}
+                    {!c.revokedAt && !expired && linkBase && c.token && (
                       <Button asChild size="xs" variant="ghost">
-                        <a href={linkFor(c.token)} target="_blank" rel="noopener noreferrer">
+                        <a href={`${linkBase}${c.token}`} target="_blank" rel="noopener noreferrer">
                           <ExternalLink /> Aç
                         </a>
                       </Button>

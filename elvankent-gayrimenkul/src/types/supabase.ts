@@ -2610,6 +2610,7 @@ export type Database = {
           price_previous: number | null
           price_changed_at: string | null
           price_dropped_at: string | null
+          price_previous_currency: Database['public']['Enums']['currency_code'] | null
           floor_position: string | null
           og_media_id: string | null
         }
@@ -2680,6 +2681,7 @@ export type Database = {
           price_previous?: number | null
           price_changed_at?: string | null
           price_dropped_at?: string | null
+          price_previous_currency?: Database['public']['Enums']['currency_code'] | null
           floor_position?: never
           og_media_id?: string | null
         }
@@ -2750,6 +2752,7 @@ export type Database = {
           price_previous?: number | null
           price_changed_at?: string | null
           price_dropped_at?: string | null
+          price_previous_currency?: Database['public']['Enums']['currency_code'] | null
           floor_position?: never
           og_media_id?: string | null
         }

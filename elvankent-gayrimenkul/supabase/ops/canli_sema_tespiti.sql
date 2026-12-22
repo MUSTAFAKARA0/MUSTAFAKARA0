@@ -94,9 +94,17 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_apply_payment_event' and prosrc like '%session_aal()) = ''aal2''%')
                                                        and exists (select 1 from pg_policy where polrelid = to_regclass('public.plan_provider_refs') and pg_get_expr(polqual, polrelid) like '%session_aal()%')),
   (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription')),
-  (71, 'pending/20270614000003_password_flag_server_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'clear_password_change_required')
+  (71, 'pending/20270614000001_lead_note_anonymize.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'leads_lost_note_scrub')),
+  (72, 'pending/20270614000002_social_url_scheme.sql', exists (select 1 from pg_trigger where tgname = 'organization_settings_social_url_guard' and tgrelid = to_regclass('public.organization_settings') and not tgisinternal)),
+  (73, 'pending/20270614000003_password_flag_server_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'clear_password_change_required')
                                                        and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'clear_password_change_required'
-                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))))
+                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')))),
+  (74, 'pending/20270614000004_password_flag_db_gate.sql', (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('user_org_ids', 'set_require_admin_mfa') and prosrc like '%password_change_required%') = 2
+                                                       and exists (select 1 from pg_policy where polrelid = to_regclass('public.site_configs') and polname = 'site_configs_password_gate' and not polpermissive)),
+  (75, 'pending/20270614000005_privacy_minimize.sql', exists (select 1 from pg_trigger where tgname = 'property_events_contact_hash_drop' and not tgisinternal and tgrelid = to_regclass('public.property_events'))
+                                                       and exists (select 1 from pg_trigger where tgname = 'audit_logs_email_mask' and not tgisinternal and tgrelid = to_regclass('public.audit_logs'))),
+  (76, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

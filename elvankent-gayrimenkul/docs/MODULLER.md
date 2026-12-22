@@ -115,5 +115,7 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 | Ekip daveti (G-4; CRM dışı, üyelik) | `20270405000001_member_invites.sql` | `member_invites` | tenant_member_guard, subscription_entitlements, member_admin_guard |
 | Talep Radar | `20270510000001_demand_radar.sql` | `demand_radar` | SC, AN (`crm_analytics`), CT, FM (01 denetler) |
 | Talep Radar boşluk | `20270517000001_demand_radar_gap.sql` | `demand_radar_gap` | DR (`demand_radar`), MC (`match_core` + `match_events`) (01 denetler) |
+| KVKK: talep kayıp notu anonimleştirme (OP22 D-02) | `20270614000001_lead_note_anonymize.sql` | `lead_note_anonymize` | CM (`customer_management`), SP (`sales_pipeline`) (01 denetler) |
+| KVKK veri azaltma (platform geneli) | `20270614000005_privacy_minimize.sql` | `privacy_minimize` | yok |
 
 Yayın sırası ve geri alma için: [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md). Testler için: [TESTLER.md](./TESTLER.md).

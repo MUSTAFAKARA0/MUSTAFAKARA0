@@ -4,6 +4,16 @@
 > Durum etiketleri: **VERIFIED** (belirtilen tarihte komut / sorgu / CI ile doğrulandı) · **IN PROGRESS** · **BLOCKED** · **UNVERIFIED** (kanıt yok ya da eski) · **DEPRECATED**.
 > Bu belgeye sır, anahtar değeri, müşteri verisi yazılmaz.
 
+## 0. Düzeltme notu (21.12.2026, ana dal `c6fc043`)
+Bu belgenin gövdesi 15.12.2026 durumudur. Aşağıdaki maddeler 21.12.2026'da devir provası sonrası düzeltilmiştir; çelişirse bu bölüm geçerlidir.
+
+| Madde | Durum |
+|---|---|
+| Canlı migration durumu: koordinatörün 21.12.2026'daki **salt okunur** kontrolüne göre `supabase/pending/` içinde canlıda **eksik** olan yalnız 2 dosya var: `20270329000001_privilege_cleanup.sql` ve `20270607000001_payment_manual_extension.sql`. Diğer pending dosyaları canlıda uygulanmış durumdadır. (Bu belgeyi yazan oturum canlıya bakmadı; kaynak koordinatörün kontrolüdür.) | VERIFIED 21.12 (koordinatör, salt okunur); belge yazarı doğrulamadı |
+| `supabase/pending` dosya sayısı 29 değil, depoda **39** (`supabase/migrations`: 31) | VERIFIED 21.12 (depo) |
+| Depo görünürlüğü: **herkese açık (lisans kararı bekliyor)**. Depoda LICENSE dosyası yok; lisans seçimi ürün sahibinin kararıdır. Bölüm 1, bölüm 11 ve Ç-1 bu nedenle eskimiştir ("Private" yazan yerler yanlıştır). | VERIFIED 21.12 (GitHub API: `visibility=public`, `license=null`) |
+| Üretim bağımlılığında **1 orta düzey** açık: `semver`, `sharp` üzerinden. Bölüm 8 "canlı bağımlılıklarda 0" artık yanlıştır. Geliştirme zincirinde ek olarak 1 kritik, dolaylı (`cross-spawn`) bulgu vardır. | VERIFIED 21.12 (`npm audit`) |
+
 ## 13. Son güncelleme
 15.12.2026 22:55 UTC (16.12 01:55 TSİ) · ana dal `d629b9b` · hazırlayan: Claude oturumu (GitHub API, Vercel API, yerel depo, canlıda salt okunur sorgular).
 
@@ -12,7 +22,7 @@
 |---|---|
 | KARAYS: emlak ofisleri için çok kiracılı (multi-tenant) SaaS. Bölümler: ofis web siteleri, ofis yönetim paneli, CRM, platform yönetimi | VERIFIED (kod) |
 | Hedef: 5 Şubat 2027'ye kadar güvenli, test edilmiş, belgelenmiş, devredilebilir teknoloji varlığı | VERIFIED (sahip kararı) |
-| Depo `MUSTAFAKARA0/MUSTAFAKARA0`, Private; uygulama `elvankent-gayrimenkul/` klasöründe; ana (production) dal `claude/elvankent-real-estate-platform-vxq9dj` | VERIFIED 15.12 (GitHub API) |
+| Depo `MUSTAFAKARA0/MUSTAFAKARA0`, herkese açık (lisans kararı bekliyor; bkz. bölüm 0); uygulama `elvankent-gayrimenkul/` klasöründe; ana (production) dal `claude/elvankent-real-estate-platform-vxq9dj` | VERIFIED 21.12 (GitHub API) |
 
 ## 2. Güncel teknik mimari
 | Madde | Durum |
@@ -20,7 +30,7 @@
 | Next.js 16.4.6 (App Router), React 19.2.8, TypeScript 5, `@supabase/supabase-js` 2.x, Playwright 1.63 | VERIFIED (`package.json`, `d3c0e45`) |
 | Supabase / PostgreSQL 17.6; RLS, rol tabanlı erişim, `agent_scope` görünürlüğü, MFA | VERIFIED (canlı salt okunur sorgu 13–15.12) |
 | Barındırma Vercel (production = ana dal); yedekler GitHub Actions `elvankent-backup` ile | VERIFIED 15.12 |
-| Veritabanı değişiklikleri: `supabase/migrations` (31 dosya) + `supabase/pending` (29 dosya); canlıya `supabase/ops/<modül>/01–05` runbook'larıyla, elle ve onayla uygulanır | VERIFIED (depo) |
+| Veritabanı değişiklikleri: `supabase/migrations` (31 dosya) + `supabase/pending` (29 dosya; 21.12'de 39 — bkz. bölüm 0); canlıya `supabase/ops/<modül>/01–05` runbook'larıyla, elle ve onayla uygulanır | VERIFIED (depo) |
 | Canlı şema sürümü `karay_schema_version()` = `20261018000001`; pending modüller sürümü değiştirmez | VERIFIED 15.12 |
 | Envanter: 70 tablo, 246 fonksiyon, 22 API yolu | UNVERIFIED (önceki rapor; bu oturumda yeniden sayılmadı) |
 | Sunucu işlemi sayısı 150 (yetki envanteri tam okundu) | VERIFIED 15.12 (ajan envanteri; bağımsız sayım yok) |
@@ -85,7 +95,7 @@
 | Geri yükleme provası bayrağının ve eski depolama (R2) geri yükleme anahtarının durumu okunamıyor (GitHub sır / değişken uçları kapalı) | BLOCKED (sahip paneli) |
 | Denetim kayıtları 730 günde temizleniyor (`media-cleanup` rotası); PR #54 kuralında geçmişi silinen üye "ayrıcalıklı" sayılır → 2 yıl sonra sıfırlamalar yalnız sahibe kalır | VERIFIED 15.12 (kod) — kullanılabilirlik riski |
 | Kesinti izleme iş akışı 30 dakikada bir tanımlı, ama kayıtlarda günde bir-iki koşu var; 14–15.12 koşuları harcama limiti nedeniyle başlamadı, 15.12 20:27 elle koşu PASS | VERIFIED 15.12 (koşu geçmişi); seyrek çalışmanın nedeni UNVERIFIED |
-| Geliştirme bağımlılıklarında 8 açık (1 kritik, dolaylı); canlı bağımlılıklarda 0 | VERIFIED 15.12 (`npm audit`) |
+| Geliştirme bağımlılıklarında 8 açık (1 kritik, dolaylı); üretim bağımlılığında 1 orta (`semver`, `sharp` üzerinden) | VERIFIED 21.12 (`npm audit`; 15.12'de canlıda 0 yazıyordu) |
 | Viresta ofisinin hakkı 13.12'de `full`, 15.12'de `restricted` göründü; nedeni araştırılmadı | UNVERIFIED |
 | UptimeRobot'un etkin olduğu | UNVERIFIED (sahip teyidi bekleniyor) |
 | Ödeme sağlayıcı ücretleri: hiçbir Türk sağlayıcı rakamı resmî kaynaktan doğrulanmadı | UNVERIFIED |
@@ -107,7 +117,7 @@ Bkz. DECISIONS.md (tek kaynak).
 ## 11. Kesinlikle değiştirilmemesi gereken ayarlar
 | Ayar | Durum |
 |---|---|
-| Depo görünürlüğü: Private | VERIFIED 15.12 |
+| Depo görünürlüğü: herkese açık (lisans kararı bekliyor) | VERIFIED 21.12 |
 | `enforce_subscription_limits` = kapalı (açılmayacak, denenmeyecek) | VERIFIED 15.12 |
 | Sabah özeti gönderim anahtarı (ortam ayarı): eklenmeyecek / kapalı; otomatik e-posta gönderimi yok | UNVERIFIED (15.12 akşamı yeniden bakılmadı; son kontrol P2-C2 kapanışı) |
 | GitHub Actions ayarları, depo sırları, dal koruma kuralları: değiştirilmez | VERIFIED (sahip kararı K-08; ayarların güncel değeri okunmadı) |
@@ -139,7 +149,7 @@ Bkz. DECISIONS.md (tek kaynak).
 ## Çelişki kayıtları (karar verilmedi; sahibe sunulur)
 | # | Eski kayıt | Yeni kayıt |
 |---|---|---|
-| Ç-1 | `docs/GELISTIRME_GUNLUGU.md` başlığı: "Depo herkese açıktır" (25.11) | GitHub API 15.12: `visibility=private` |
+| Ç-1 | `docs/GELISTIRME_GUNLUGU.md` başlığı: "Depo herkese açıktır" (25.11) | GitHub API 15.12: `visibility=private`; 21.12: `visibility=public`, `license=null` (güncel durum: herkese açık) |
 | Ç-2 | `docs/KALAN_ISLER.md` (24.11): production `6d84bae`, çalışma dalı `claude/karays-refocus-…` | 15.12: production `d3c0e45`, dal `claude/elvankent-real-estate-platform-vxq9dj` |
 | Ç-3 | `docs/KARAYS_GELISTIRME_PLANI.md` (08.11): "canlı DB 39 migration" | Depoda 31 migration + 29 pending dosyası; canlıdaki uygulanmış sayı bu oturumda sayılmadı |
 | Ç-4 | 15.12 master prompt: "birim 1.655, güvenlik 413/413" | Son CI: birim 1714, güvenlik + RLS 438 |

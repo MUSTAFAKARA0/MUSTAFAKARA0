@@ -21,7 +21,7 @@ import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/co
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
-import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
+import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
 import { EDITOR_STEPS, type EditorStepId } from './editor-steps';
 
 type SaveState = { kind: 'idle' } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string } | { kind: 'invalid' };
@@ -44,6 +44,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const [location, setLocationState] = useState(data.location);
   const [featureIds, setFeatureIdsState] = useState<number[]>(data.featureIds);
   const [media, setMedia] = useState<AdminMedia[]>(data.media);
+  const [loadedPrice] = useState({ price: data.property.price, currency: data.property.currency, listingType: data.property.listing_type });
   const [step, setStep] = useState<EditorStepId>(initialStep);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
@@ -253,8 +254,8 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const isPublic = siteLink.kind === 'public';
 
   const ctx = useMemo<EditorCtx>(
-    () => ({ values, set, errors, location, setLocation, featureIds, setFeatureIds, media, setMedia, taxonomy, perms, map, readOnly }),
-    [values, set, errors, location, setLocation, featureIds, setFeatureIds, media, taxonomy, perms, map, readOnly],
+    () => ({ values, loadedPrice, set, errors, location, setLocation, featureIds, setFeatureIds, media, setMedia, taxonomy, perms, map, readOnly }),
+    [values, loadedPrice, set, errors, location, setLocation, featureIds, setFeatureIds, media, taxonomy, perms, map, readOnly],
   );
 
   return (
@@ -281,9 +282,12 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
               </a>
             </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled title={SITE_ADDRESS_MISSING_HINT}>
-              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
-            </Button>
+            <span className="inline-flex flex-col items-center gap-0.5">
+              <Button variant="outline" size="sm" disabled>
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
+              </Button>
+              <span className="text-[12px] leading-tight text-muted-foreground">{SITE_ADDRESS_MISSING_NOTE}</span>
+            </span>
           )}
         </div>
       </div>

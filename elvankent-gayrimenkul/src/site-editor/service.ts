@@ -1,5 +1,6 @@
 import 'server-only';
 import type { z } from 'zod';
+import { safeExternalHref, SOCIAL_URL_FIELDS } from '@/lib/safe-url';
 import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
@@ -82,9 +83,22 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   if (!settings.data) throw new ActionError('Site bulunamadı.');
   const live = settings.data as unknown as Record<string, unknown>;
   const draft: BrandDraft = { ...parseSiteConfig(site.data?.draft).brand };
-  for (const [k, v] of Object.entries(checked.data) as [BrandField, BrandValue][]) {
+  const social = SOCIAL_URL_FIELDS as readonly string[];
+  for (const [k, raw] of Object.entries(checked.data) as [BrandField, BrandValue][]) {
+    // Sosyal bağlantı kırpılmış hâliyle saklanır (veritabanı kuralı baştaki boşluğu kabul etmez)
+    const v = social.includes(k) && typeof raw === 'string' ? raw.trim() : raw;
     if (canonical(live[k] ?? null) === canonical(v)) delete draft[k];
     else draft[k] = v;
+  }
+  // M-01: yayınlanacak (canlıdan farklı) her sosyal bağlantı http(s) olmalı — bu çağrıda gelen ve taslakta önceden duran
+  // (ör. site_save_draft doğrudan çağrılarak yazılmış) değerler dahil. Canlıdaki eski değer aynen kalırsa taslakta yoktur,
+  // sınanmaz (veritabanı tetikleyicisiyle aynı kural). Bekleyen migration uygulanana kadar veritabanı taslak değerini
+  // doğrulamaz; ziyaretçiye basılan bağlantıyı ayrıca src/lib/safe-url.ts süzer. Formlar ayrıca https ister.
+  for (const k of social) {
+    const v = draft[k as BrandField];
+    if (typeof v === 'string' && v !== '' && safeExternalHref(v) !== v) {
+      throw new ActionError('Sosyal medya bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır.', 'social_url_invalid');
+    }
   }
   const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, 'brand', draft, expected));
   assertNoDbError(error);

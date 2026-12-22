@@ -271,7 +271,7 @@ export default async function SettingsPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-[12.5px] text-muted-foreground">Plan değişikliği için platform yöneticisiyle iletişime geçin.</p>
+                <p className="text-[12.5px] text-muted-foreground">Plan değişikliği için KARAYS ile iletişime geçin.</p>
                 {ctx.can('billing.manage') && (
                   <Link href="/admin/abonelik" className="inline-block text-[13.5px] font-semibold hover:underline">
                     Abonelik, fatura bilgisi ve ödeme geçmişi →

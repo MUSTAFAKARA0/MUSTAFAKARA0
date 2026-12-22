@@ -15,16 +15,20 @@ export const MAX_RENEWAL_DAYS = 400;
 export const PLAN_AAL2_REQUIRED = 'Bu işlem için iki adımlı doğrulama gerekir. Hesabınızda iki adımlı doğrulamayı açın ve kodla giriş yapın.';
 
 export const RENEWAL_PRESETS = [
-  { id: '1m', label: '1 ay', months: 1 },
-  { id: '1y', label: '1 yıl', months: 12 },
+  { id: '1m', label: '+1 ay', months: 1 },
+  { id: '1y', label: '+1 yıl', months: 12 },
 ] as const;
 
 export type RenewalPreset = (typeof RENEWAL_PRESETS)[number]['id'];
 
-/** Bugünden (İstanbul günü) itibaren hazır dönemin son günü, YYYY-MM-DD. Ay sonu taşmaz (31.01 + 1 ay = 28/29.02). */
-export function presetRenewalDay(preset: RenewalPreset, now: Date = new Date()): string {
+/**
+ * Hazır dönemin son günü, YYYY-MM-DD: mevcut bitişten (ileri tarihliyse), yoksa bugünden (İstanbul günü) sayılır; erken ödeyen
+ * ofis kalan günlerini kaybetmez (elle uzatmayla aynı kural: presetExtensionDay). Ay sonu taşmaz (31.01 + 1 ay = 28/29.02).
+ */
+export function presetRenewalDay(preset: RenewalPreset, now: Date = new Date(), currentEnd: Date | null = null): string {
   const months = RENEWAL_PRESETS.find((p) => p.id === preset)?.months ?? 1;
-  return addMonthsDay(istanbulDay(now), months);
+  const base = currentEnd && currentEnd.getTime() > now.getTime() ? currentEnd : now;
+  return addMonthsDay(istanbulDay(base), months);
 }
 
 /** Seçilen gün → o günün sonu (İstanbul, UTC+3). Geçersiz gün: null. */

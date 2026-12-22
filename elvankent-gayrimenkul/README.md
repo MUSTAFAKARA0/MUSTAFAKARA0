@@ -29,12 +29,30 @@
 | [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (hukukçu incelemesi için; hukuki görüş değildir) |
 | [docs/GO_LIVE_CONTENT_CHECKLIST.md](./docs/GO_LIVE_CONTENT_CHECKLIST.md) | Gerçek içerik ve SEO geçiş listesi |
 | [TESLIM_RAPORU.md](./TESLIM_RAPORU.md) | V1 teknik teslim raporu (tarihsel) |
+| [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md) | Üçüncü taraf varlıklar ve lisanslar: yazı tipleri, ikonlar, kütüphaneler, GSAP, görsel kaynakları |
+
+### Belge indeksi (diğer klasörler)
+
+`docs/` altında yukarıdaki tabloda olmayan belgeler de vardır. Güncel durum için önce `docs/durum/` okunur.
+
+| Konum | İçerik |
+| --- | --- |
+| [docs/durum/](./docs/durum/) | `MASTER_STATUS.md` (tek merkezi durum belgesi), karar kayıtları, açık sorunlar |
+| [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
+| [docs/legal/](./docs/legal/) | Hukuk incelemesi için hazırlanmış taslaklar (hukuki görüş değildir) |
+| [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
+| [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
+| `docs/KI*`, `docs/PHASE*`, `docs/O4_*`, `docs/O5_*`, `docs/P1B_*`, `docs/PR3_*` | Aşama ve yayın planları, ön kontroller, geri yükleme planları (tarihsel kayıt; güncel durum için `docs/durum/`) |
+| `KARAY-FAZ0-LAUNCH-READINESS.md`, `KARAY-FAZ1-COMMERCIAL-OPERATIONS.md` | KARAY Faz 0 ve Faz 1 hazırlık belgeleri |
+| `ops-requests/` | Canlıya yazan **tek kullanımlık** tetik dosyaları. Sahip onayı olmadan düzenlenmez ve yeniden tetiklenmez |
 
 ## Hızlı başlangıç
 
+Gereksinimler: **Node.js 22** önerilir (en az 20.9; `package.json` › `engines`; CI ve Vercel 22 kullanır) ve npm 10+. Yerel veritabanı gerektiren testler için ayrıca Docker ve Supabase CLI 2.121.0 gerekir (bkz. [SETUP.md](./SETUP.md) › "Yerel Supabase").
+
 ```bash
 cp .env.example .env.local        # değerleri doldurun
-npm install
+npm ci                            # kilit dosyasındaki sürümleri kurar (npm install değil)
 npm run dev                       # http://localhost:3000
 ```
 
@@ -66,7 +84,7 @@ Adım adım süreç, onay, yedek ve geri alma kuralları: [docs/VERITABANI_YAYIN
 
 | Katman | Konum | Komut | Gereken ortam |
 | --- | --- | --- | --- |
-| Birim | `tests/unit/` | `npm run test:unit` | Veritabanı çoğunlukla gerekmez |
+| Birim | `tests/unit/` | `npm run test:unit` | Veritabanı çoğunlukla gerekmez; **tüm depo** gerekir (bkz. [docs/TESTLER.md](./docs/TESTLER.md)) |
 | Güvenlik (RLS) | `tests/security/` | `npm run test:rls` | Yerel Supabase; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; bazı testlerde `DB_URL` (yalnız yerel) |
 | Uçtan uca | `tests/e2e/` | `npm run test:e2e` | Çalışan uygulama; `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` |
 
@@ -76,8 +94,8 @@ Yönetici / süper admin hesabı:
 
 ```bash
 npm run create-admin -- eposta@ornek.com                                   # güçlü şifre üretir, bir kez gösterir
-npm run create-admin -- eposta@ornek.com 'Guclu-Sifre-123'                 # varsayılan ofiste owner
-npm run create-admin -- eposta@ornek.com 'Guclu-Sifre-123' --super-admin   # + platform yöneticisi
+npm run create-admin -- eposta@ornek.com '<yerel-test-parolasi>'                 # varsayılan ofiste owner
+npm run create-admin -- eposta@ornek.com '<yerel-test-parolasi>' --super-admin   # + platform yöneticisi
 ```
 
 ## Komutlar

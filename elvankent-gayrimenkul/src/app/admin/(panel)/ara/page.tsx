@@ -4,6 +4,7 @@ import { Building2, SearchX, Users } from 'lucide-react';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel } from '@/components/panel/ui';
 import { formatListingPrice, formatPhoneDisplay } from '@/lib/format';
 import { firstParam } from '@/lib/utils';
+import { turkishMatch } from '@/lib/turkish-search';
 import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
 import { requirePageContext } from '@/platform/auth/session';
 
@@ -29,7 +30,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
               .from('properties')
               .select('id, reference_no, title, status, price, currency, listing_type, deleted_at')
               .eq('organization_id', ctx.org.id)
-              .or(isReference ? `reference_no.eq.${upper}` : `title.ilike.*${q}*,reference_no.ilike.*${upper}*`)
+              .or(isReference ? `reference_no.eq.${upper}` : `${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`)
               .order('updated_at', { ascending: false })
               .limit(20)
           : Promise.resolve({ data: [] }),
@@ -40,7 +41,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
               .eq('organization_id', ctx.org.id)
               .is('deleted_at', null)
               .or(
-                [`full_name.ilike.*${q}*`, q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
+                [turkishMatch('full_name', q), q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
                   .filter(Boolean)
                   .join(','),
               )
