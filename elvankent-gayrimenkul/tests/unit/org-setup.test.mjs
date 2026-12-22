@@ -229,7 +229,11 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(code, /completeSetup\(ctx\.supabase, ctx\.org\.id,/);
   });
   test('panel düzeni açık kurulumda /admin/kurulum\'a yönlendirir; kurulum sayfası tamamlanmışta /admin\'e döner', () => {
-    assert.match(read('src/app/admin/(panel)/layout.tsx'), /if \(shouldRedirectToSetup\(setup, ctx\.can\('settings\.manage'\)\)\) redirect\('\/admin\/kurulum'\);/);
+    // G-SEC-11: şifre değişikliği bekleyen kullanıcı önce şifresini belirler (kurulum ↔ Hesabım döngüsü olmasın)
+    assert.match(
+      read('src/app/admin/(panel)/layout.tsx'),
+      /if \(!ctx\.profile\.passwordChangeRequired && shouldRedirectToSetup\(setup, ctx\.can\('settings\.manage'\)\)\) redirect\('\/admin\/kurulum'\);/,
+    );
     const page = read('src/app/admin/kurulum/page.tsx');
     assert.match(page, /if \(!setup \|\| !shouldRedirectToSetup\(setup, true\)\) redirect\('\/admin'\);/);
     assert.match(page, /selectableFamilies\(ctx\.supabase, ctx\.org\.id\)/);

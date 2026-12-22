@@ -9,10 +9,24 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Field, Input, Select } from '@/components/ui/form-controls';
-import { createMember, removeMember, resendMemberInvitation, resendPendingInvite, resetMemberMfa, resetMemberPassword, revokePendingInvite, setMemberStatus } from '@/app/actions/admin-users';
+import {
+  createMember,
+  removeMember,
+  resendMemberInvitation,
+  resendMemberResetLink,
+  resendPendingInvite,
+  resetMemberMfa,
+  resetMemberPassword,
+  revokePendingInvite,
+  setMemberStatus,
+} from '@/app/actions/admin-users';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 
-/** Geçici şifre yalnızca bir kez gösterilir; kaydedilmez ve loglanmaz */
+/**
+ * Geçici şifre: YALNIZ yalıtılmış eski şema test ortamındaki üye ekleme yolu (createMemberLegacy, e-posta yapılandırılmamış)
+ * kullanır. Şifre ve doğrulama sıfırlama (G-SEC-11) hiçbir zaman şifre göstermez; kişiye e-postayla bağlantı gider.
+ * Yalnızca bir kez gösterilir; kaydedilmez ve loglanmaz.
+ */
 function TemporaryPassword({ email, password, label = 'E-posta' }: { email: string; password: string; label?: string }) {
   return (
     <div className="mt-5 space-y-4">
@@ -185,6 +199,7 @@ export function MemberMenu({
   canReset,
   mfaEnabled = false,
   canInvite = false,
+  resetPending = false,
 }: {
   userId: string;
   name: string;
@@ -194,11 +209,12 @@ export function MemberMenu({
   mfaEnabled?: boolean;
   /** Hesap henüz etkinleştirilmedi ve e-posta yapılandırılmış: davet (yeniden) gönderilebilir */
   canInvite?: boolean;
+  /** Şifre değişikliği bekliyor (ör. sıfırlama bağlantısı gidemedi ya da süresi doldu): bağlantı yeniden gönderilebilir */
+  resetPending?: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<null | 'disable' | 'remove' | 'reset' | 'mfa'>(null);
-  const [password, setPassword] = useState<string | null>(null);
 
   async function run(fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) {
     const res = await fn();
@@ -234,9 +250,14 @@ export function MemberMenu({
               <Mail /> Daveti tekrar gönder
             </DropdownMenuItem>
           )}
+          {canReset && !canInvite && resetPending && status === 'active' && (
+            <DropdownMenuItem onSelect={() => void run(() => resendMemberResetLink(userId))}>
+              <Mail /> Bağlantıyı yeniden gönder
+            </DropdownMenuItem>
+          )}
           {canReset && !canInvite && (
             <DropdownMenuItem onSelect={() => setConfirm('reset')}>
-              <KeyRound /> Geçici şifre oluştur
+              <KeyRound /> Şifre belirleme bağlantısı gönder
             </DropdownMenuItem>
           )}
           {canReset && mfaEnabled && (
@@ -270,44 +291,20 @@ export function MemberMenu({
       <ConfirmDialog
         open={confirm === 'reset'}
         onOpenChange={(v) => !v && setConfirm(null)}
-        title={`${name} için geçici şifre oluşturulsun mu?`}
-        description="Mevcut şifresi geçersiz olur ve açık oturumları kapatılır. Yeni geçici şifre yalnızca bir kez gösterilir; ilk girişte değiştirmesi istenir."
-        confirmLabel="Şifre oluştur"
-        onConfirm={async () => {
-          const res = await resetMemberPassword(userId);
-          if (!res.ok) {
-            toast.error(res.error);
-            return false;
-          }
-          setPassword(res.data.temporaryPassword);
-          startTransition(() => router.refresh());
-        }}
+        title={`${name} için şifre sıfırlansın mı?`}
+        description={`Mevcut şifresi geçersiz olur ve açık oturumları kapatılır. ${email ?? 'Kişinin'} adresine tek kullanımlık şifre belirleme bağlantısı gönderilir; şifreyi kişi kendisi belirler, kimseye gösterilmez.`}
+        confirmLabel="Bağlantı gönder"
+        onConfirm={() => run(() => resetMemberPassword(userId))}
       />
       <ConfirmDialog
         open={confirm === 'mfa'}
         onOpenChange={(v) => !v && setConfirm(null)}
         title={`${name} için iki adımlı doğrulama sıfırlansın mı?`}
-        description="Telefonunu kaybeden veya değiştiren kişi için kullanın. Kişinin kimliğini doğruladığınızdan emin olun. Doğrulama sıfırlanır, şifresi de yenilenir ve açık oturumları kapatılır; yeni geçici şifre yalnızca bir kez gösterilir. Kişi ilk girişte şifresini belirler ve doğrulamayı yeniden kurar."
+        description="Telefonunu kaybeden veya değiştiren kişi için kullanın. Kişinin kimliğini doğruladığınızdan emin olun. Doğrulama sıfırlanır, şifresi de yenilenir ve açık oturumları kapatılır. Kişinin e-posta adresine şifre belirleme bağlantısı gönderilir; şifresini kendisi belirler ve doğrulamayı yeniden kurar."
         confirmLabel="Sıfırla"
         destructive
-        onConfirm={async () => {
-          const res = await resetMemberMfa(userId);
-          if (!res.ok) {
-            toast.error(res.error);
-            return false;
-          }
-          setPassword(res.data.temporaryPassword);
-          startTransition(() => router.refresh());
-        }}
+        onConfirm={() => run(() => resetMemberMfa(userId))}
       />
-      <Dialog open={password !== null} onOpenChange={(v) => !v && setPassword(null)}>
-        <DialogContent title="Geçici şifre" description={name} size="lg">
-          {password && <TemporaryPassword email={email ?? name} label={email ? 'E-posta' : 'Kullanıcı'} password={password} />}
-          <div className="mt-6 flex justify-end">
-            <Button onClick={() => setPassword(null)}>Tamam</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

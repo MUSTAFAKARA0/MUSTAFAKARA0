@@ -16,13 +16,15 @@ import { requirePageContext } from '@/platform/auth/session';
 export const metadata: Metadata = { title: 'Hesabım' };
 
 export default async function AccountPage({ searchParams }: PageProps<'/admin/hesap'>) {
-  const ctx = await requirePageContext('/admin/hesap');
+  // G-SEC-11: şifre değişikliği bekleyen kullanıcının açabileceği tek panel sayfası
+  const ctx = await requirePageContext('/admin/hesap', { allowPasswordChangePending: true });
   const mustChange = firstParam((await searchParams).sifre) === 'degistir' || ctx.profile.passwordChangeRequired;
   const mfaEnabled = Boolean(ctx.mfa.factorId);
   const mfaLocked = ctx.memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'));
   // P2-C2: sabah özeti tercihi (varsayılan kapalı; eski şemada bölüm gizli)
   const digest = await ctx.supabase.from('digest_prefs').select('morning_digest').eq('organization_id', ctx.org.id).eq('user_id', ctx.user.id).maybeSingle();
-  const digestAvailable = !digest.error;
+  // Sabah özeti tercihi şifre değişikliği beklerken gizli (eylemi getOrgContext ister; kapı onu reddeder)
+  const digestAvailable = !digest.error && !ctx.profile.passwordChangeRequired;
   const digestOn = Boolean(digest.data?.morning_digest);
   return (
     <>
@@ -31,7 +33,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/admin/he
         <div className="space-y-6">
           {mustChange && (
             <p role="alert" className="rounded-2xl border border-warning/25 bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning">
-              Hesabınız geçici bir şifreyle oluşturuldu. Devam etmeden önce kendinize ait yeni bir şifre belirleyin.
+              Hesabınız için şifre değişikliği gerekiyor. Panelin diğer bölümlerine geçmeden önce kendinize ait yeni bir şifre belirleyin.
             </p>
           )}
           <Panel id="sifre" title="Şifre değiştir" description="Güçlü ve başka sitelerde kullanmadığınız bir şifre seçin.">
