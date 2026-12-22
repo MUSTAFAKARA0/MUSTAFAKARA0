@@ -1,8 +1,9 @@
 /**
  * KARAY yasal sayfalarının canonical adresi: GERÇEK derleme çıktısının (önceden çizilmiş HTML) denetimi.
  * `npm run build` SONRASINDA koşar (`npm run test:build`). Çıktı yoksa sessizce geçmez: test düşer.
- * Beklenen: her yasal belge kendi adresini canonical verir (KARAY_HOSTS tanımsızken {NEXT_PUBLIC_SITE_URL}/karay/yasal/{slug},
- * tanımlıyken https://{ilk KARAY_HOSTS}/yasal/{slug}); robots noindex, follow (taslak); ana sayfanın canonical'ı değişmez.
+ * Beklenen adres ortam değişkenlerinden DEĞİL derleme çıktısından türetilir (derleme .env* dosyalarını okur, bu test okumaz):
+ * ana sayfanın canonical'ı {origin}/karay ise paylaşılan adres → belge {origin}/karay/yasal/{slug};
+ * kökteyse (KARAY_HOSTS) → {origin}/yasal/{slug}. Taslak belgeler noindex, follow kalır.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,25 +13,29 @@ import { fileURLToPath } from 'node:url';
 import { KARAY_LEGAL } from '../../src/modules/karay/legal.ts';
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
-const APP = path.join(KOK, '.next', 'server', 'app', 'karay');
-const ilkKarayHost = (process.env.KARAY_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)[0];
-const origin = ilkKarayHost ? `https://${ilkKarayHost}` : new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').origin;
-const yol = (p) => (ilkKarayHost ? p : `/karay${p === '/' ? '' : p}`);
+const APP = path.join(KOK, '.next', 'server', 'app');
 const kanonik = (html) => [...html.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map((m) => m[1]);
+const oku = (f) => {
+  assert.ok(existsSync(path.join(KOK, '.next', 'BUILD_ID')), 'Derleme çıktısı yok: bu test derlemeden SONRA koşar → önce `npm run build`.');
+  assert.ok(existsSync(f), `önceden çizilmiş sayfa yok: ${f}`);
+  return readFileSync(f, 'utf8');
+};
 
 test('KYK-B01 her yasal belgenin önceden çizilmiş HTML\'i kendi canonical adresini taşır (ana sayfa değil)', () => {
-  assert.ok(existsSync(path.join(KOK, '.next', 'BUILD_ID')), 'Derleme çıktısı yok: bu test derlemeden SONRA koşar → önce `npm run build`.');
+  const [ana] = kanonik(oku(path.join(APP, 'karay.html')));
+  assert.ok(ana, 'KARAY ana sayfasında canonical yok');
+  const { origin, pathname } = new URL(ana);
+  const onEk = pathname.replace(/\/$/, '') === '/karay' ? '/karay' : '';
   for (const d of KARAY_LEGAL) {
-    const f = path.join(APP, 'yasal', `${d.slug}.html`);
-    assert.ok(existsSync(f), `önceden çizilmiş sayfa yok: ${f}`);
-    const html = readFileSync(f, 'utf8');
-    assert.deepEqual(kanonik(html), [`${origin}${yol(`/yasal/${d.slug}`)}`], d.slug);
+    const html = oku(path.join(APP, 'karay', 'yasal', `${d.slug}.html`));
+    assert.deepEqual(kanonik(html), [`${origin}${onEk}/yasal/${d.slug}`], d.slug);
+    assert.notEqual(kanonik(html)[0], ana, `${d.slug}: canonical ana sayfa`);
     assert.match(html, /<meta name="robots" content="noindex, follow"\/>/, d.slug);
   }
 });
 
-test('KYK-B02 KARAY ana sayfasının canonical\'ı değişmedi', () => {
-  const f = path.join(KOK, '.next', 'server', 'app', 'karay.html');
-  assert.ok(existsSync(f), `önceden çizilmiş sayfa yok: ${f}`);
-  assert.deepEqual(kanonik(readFileSync(f, 'utf8')), [`${origin}${yol('/')}`]);
+test('KYK-B02 KARAY ana sayfasının canonical\'ı değişmedi: kökte ya da /karay (tek etiket)', () => {
+  const k = kanonik(oku(path.join(APP, 'karay.html')));
+  assert.equal(k.length, 1);
+  assert.match(new URL(k[0]).pathname, /^\/(karay)?$/);
 });
