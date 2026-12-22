@@ -387,7 +387,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
         </div>
         {passwordChangeRequired && (
           <div className="pn-top__notice">
-            Güvenliğiniz için geçici şifrenizi değiştirin.{' '}
+            Devam etmek için yeni şifrenizi belirleyin.{' '}
             <Link href="/admin/hesap#sifre" className="font-bold underline underline-offset-2">
               Şifreyi şimdi değiştir
             </Link>

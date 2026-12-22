@@ -257,8 +257,11 @@ export function mfaUrl(next?: string): string {
  * DEĞİL; kullanıcının veritabanındaki gerçek üyeliklerine göre seçilir.
  * Tercih sırası: seçili organizasyon çerezi → bulunulan alan adının kiracısı →
  * ilk aktif üyelik. Çerez yalnızca bir tercihtir; üyelik yoksa yok sayılır.
+ *
+ * İÇ KULLANIM: şifre değişikliği kapısını UYGULAMAZ. Yalnız kapıyı kendisi uygulayan requirePageContext / requireOrgContext ve
+ * yalnız görünüm için marka (getOrgBrand) kullanır; dışarıya getOrgContext (kapılı) açılır.
  */
-export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
+const loadOrgContext = cache(async (): Promise<OrgContext | null> => {
   const session = await getSessionUser();
   if (!session) return null;
   // Platform (KARAY) oturumu ofis paneline erişemez: ofis girişi ayrıca yapılmalıdır
@@ -292,6 +295,17 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
   ]);
   if (!org) return null;
   return withFeatures(buildOrgContext(session, memberships, org, chosen.role, (perms ?? []).map((p) => p.permission), plan ?? []), featureRes);
+});
+
+/**
+ * Aktif organizasyon bağlamı (bkz. loadOrgContext). G-SEC-11 (M-1): şifre değişikliği bekleyen (password_change_required)
+ * kullanıcıya bağlam VERİLMEZ (null). Doğrudan getOrgContext kullanan bütün uçlar (dışa aktarma, kişisel veri, analitik,
+ * bildirim zili, QR, marka, görev hedefi, sunucu eylemleri) böylece tek yerden kapanır: oturumsuz gibi 401 / boş sonuç döner.
+ * Kişi yalnız Hesabım'da şifresini değiştirebilir (requirePageContext + allowPasswordChangePending) ve çıkış yapabilir.
+ */
+export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
+  const ctx = await loadOrgContext();
+  return ctx && !ctx.profile.passwordChangeRequired ? ctx : null;
 });
 
 /**
@@ -355,7 +369,8 @@ function buildOrgContext(
  * yoksa tek sorgu (RLS: yalnızca üyesi olduğu ofis).
  */
 export const getOrgBrand = cache(async (): Promise<OrgBrand | null> => {
-  const ctx = await getOrgContext();
+  // Yalnız görünüm (tema / logo): Hesabım sayfası şifre değişikliği beklerken de ofis temasıyla açılır
+  const ctx = await loadOrgContext();
   if (!ctx) return null;
   const context = (await loadSession())?.context;
   const b =
@@ -366,15 +381,24 @@ export const getOrgBrand = cache(async (): Promise<OrgBrand | null> => {
   return { displayName: b.display_name, logoUrl: b.logo_url, faviconUrl: b.favicon_url, primaryColor: b.primary_color, accentColor: b.accent_color };
 });
 
-/** Server action / route handler: oturum + organizasyon zorunlu. */
+/**
+ * G-SEC-11: şifre değişikliği bekleyen (password_change_required) kullanıcının panelde gidebileceği tek sayfa ve iletisi.
+ * Şifre değiştirme (updatePassword), çıkış ve iki adımlı doğrulama eylemleri oturum kullanıcısıyla (getSessionUser) çalışır,
+ * bu kapıdan geçmez; böylece kişi kilitlenmez: şifresini değiştirebilir ya da çıkış yapabilir.
+ */
+export const PASSWORD_CHANGE_PATH = '/admin/hesap?sifre=degistir';
+export const PASSWORD_CHANGE_REQUIRED_MESSAGE = 'Devam etmeden önce Hesabım sayfasından yeni şifrenizi belirleyin.';
+
+/** Server action / route handler: oturum + organizasyon zorunlu. Şifre değişikliği bekleyen kullanıcı işlem yapamaz. */
 export async function requireOrgContext(): Promise<OrgContext> {
-  const ctx = await getOrgContext();
+  const ctx = await loadOrgContext();
   if (!ctx) {
     if (!(await getSessionUser())) throw new UnauthenticatedError();
     if ((await getSessionScope()) === 'platform') throw new ForbiddenError('Ofis paneli için ofis giriş sayfasından oturum açın.');
     if (await getMfaRequirement()) throw new ForbiddenError('Bu işlem için iki adımlı doğrulama gerekiyor. Sayfayı yenileyip doğrulama kodunu girin.');
     throw new ForbiddenError('Aktif bir organizasyon üyeliğiniz bulunmuyor.');
   }
+  if (ctx.profile.passwordChangeRequired) throw new ForbiddenError(PASSWORD_CHANGE_REQUIRED_MESSAGE);
   return ctx;
 }
 
@@ -407,10 +431,18 @@ export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
   }
 }
 
-/** Sayfalar için: oturum yoksa girişe, organizasyon yoksa erişim sayfasına yönlendirir. */
-export async function requirePageContext(next?: string): Promise<OrgContext> {
-  const ctx = await getOrgContext();
-  if (ctx) return ctx;
+/**
+ * Sayfalar için: oturum yoksa girişe, organizasyon yoksa erişim sayfasına yönlendirir. Şifre değişikliği bekleyen kullanıcı
+ * (G-SEC-11) her panel sayfasından şifre değiştirme ekranına yönlendirilir; yalnız o ekran (Hesabım) ve onu saran panel
+ * düzeni `allowPasswordChangePending` ile açılır. Sıra: oturum → platform alanı → iki adımlı doğrulama → şifre değişikliği;
+ * doğrulama ve şifre sayfaları bu kapıyı çağırmadığı için döngü oluşmaz.
+ */
+export async function requirePageContext(next?: string, options: { allowPasswordChangePending?: boolean } = {}): Promise<OrgContext> {
+  const ctx = await loadOrgContext();
+  if (ctx) {
+    if (ctx.profile.passwordChangeRequired && !options.allowPasswordChangePending) redirect(PASSWORD_CHANGE_PATH);
+    return ctx;
+  }
   if (!(await getSessionUser())) redirect(next ? `/admin/giris?next=${encodeURIComponent(next)}` : '/admin/giris');
   if ((await getSessionScope()) === 'platform') redirect('/admin/giris?alan=platform');
   if (await getMfaRequirement()) redirect(mfaUrl(next));

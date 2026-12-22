@@ -1,5 +1,10 @@
 /**
- * Ekip üyesi için geçici şifre / iki adımlı doğrulama sıfırlama: yetki kuralı ve işlemin kendisi.
+ * Ekip üyesi için şifre / iki adımlı doğrulama sıfırlama: yetki kuralı ve işlemin kendisi.
+ *
+ * G-SEC-11: yönetici artık hiçbir şifre GÖRMEZ. Sıfırlama, hedefin şifresini kimsenin bilmediği rastgele bir değere çevirir
+ * (oturumları kapanır) ve hedefin kendi e-posta adresine tek kullanımlık şifre belirleme (kurtarma) bağlantısı gönderir.
+ * Eskiden geçici şifre yöneticiye gösteriliyordu; yönetici o şifreyle üye adına giriş yapabiliyor ve sonraki işlemler denetim
+ * kaydında üyeye yazılıyordu (kimliğe bürünme, inkâr edilemezlik kaybı).
  *
  * Neden ayrı modül: kural ve adımlar çerçeveden (Next, Supabase istemcisi) bağımsızdır; birim testleri kuralın bütün
  * rol / doğrulama seviyesi birleşimlerini ve her adımın başarısızlığını doğrudan sınar (tests/unit/member-reset.test.mjs).
@@ -23,11 +28,11 @@
  *   - Yönetim API'siyle şifre değişince kimlik sunucusu hedefin oturum kayıtlarını ve yenileme jetonlarını siler (yerel
  *     GoTrue v2.199.0 ile ölçüldü; tests/security/member-reset.test.mjs her koşuda yeniden doğrular).
  *   - Doğrulayıcı silmek oturumu KAPATMAZ (oturum yalnız bir sonraki yenilemede AAL1'e düşer). Bu yüzden doğrulama
- *     sıfırlama her zaman şifreyi de yeniler: faktörler silinir, ardından geçici şifre atanır.
+ *     sıfırlama her zaman şifreyi de yeniler: faktörler silinir, ardından kimsenin bilmediği rastgele şifre atanır.
  *   - BİLİNEN SINIR: daha önce verilmiş erişim jetonu, süresi dolana kadar veritabanı API'sinde doğrudan kullanılabilir
  *     (panel her istekte oturumu kimlik sunucusuna sorduğu için panel erişimi hemen kesilir). Tam iptal DEĞİLDİR.
  *
- * Geçici şifre yalnız dönüş değerindedir: denetim kaydına, hata iletisine ya da günlüğe yazılmaz.
+ * Rastgele şifre yalnız bu işlem sırasında bellekte durur: dönüş değerine, denetim kaydına, hata iletisine ya da günlüğe girmez.
  */
 import type { Json } from '@/types/supabase';
 
@@ -108,7 +113,10 @@ export interface MemberResetDeps {
   requirePasswordChange(userId: string): Promise<{ ok: boolean }>;
   /** Yönetim API'siyle şifreyi değiştirir (kimlik sunucusu hedefin oturumlarını ve yenileme jetonlarını siler) */
   setPassword(userId: string, password: string): Promise<{ ok: boolean }>;
+  /** Kimsenin bilmediği, gösterilmeyen rastgele şifre (yalnız oturumları kapatmak ve eski şifreyi geçersiz kılmak için) */
   generatePassword(): string;
+  /** Hedefin kendi e-posta adresine tek kullanımlık şifre belirleme (kurtarma) bağlantısı gönderir */
+  sendRecoveryLink(userId: string): Promise<{ ok: boolean }>;
 }
 
 export type StepResult = 'ok' | 'failed' | 'not_attempted' | 'not_requested';
@@ -116,13 +124,13 @@ export type StepResult = 'ok' | 'failed' | 'not_attempted' | 'not_requested';
 export interface MemberResetOutcome {
   ok: boolean;
   kind: ResetKind;
-  /** Yalnız ok === true iken dolu; başka hiçbir yere yazılmaz */
-  temporaryPassword: string | null;
   mfa: StepResult;
   mfaFactorsFound: number;
   mfaFactorsDeleted: number;
   forceChange: StepResult;
   password: StepResult;
+  /** Şifre belirleme bağlantısı e-postası */
+  recoveryEmail: StepResult;
   /** Oturum kayıtları ve yenileme jetonları: şifre yenilendiyse kimlik sunucusu siler; yenilenmediyse açık kalır */
   sessions: 'revoked' | 'not_revoked';
   /** Kullanıcıya gösterilecek hata (başarısızlıkta) */
@@ -133,20 +141,21 @@ export interface MemberResetOutcome {
 
 /**
  * Sıfırlamayı sırayla yürütür ve her adımın sonucunu ayrı ayrı bildirir. Hiçbir adım sessizce yutulmaz:
- *   password: (1) ilk girişte değiştirme zorunluluğu → (2) şifre yenileme
- *   mfa:      (1) faktörleri listele → (2) hepsini sil → (3) zorunluluk → (4) şifre yenileme
- * Zorunluluk şifreden ÖNCE işaretlenir: işaret yazılamazsa şifre hiç değişmez (kişi geçici şifreyle kalıcı olarak kalmaz).
+ *   password: (1) şifre değiştirme zorunluluğu → (2) rastgele şifre (oturumlar kapanır) → (3) bağlantı e-postası
+ *   mfa:      (1) faktörleri listele → (2) hepsini sil → (3) zorunluluk → (4) rastgele şifre → (5) bağlantı e-postası
+ * Zorunluluk şifreden ÖNCE işaretlenir: işaret yazılamazsa şifre hiç değişmez. Bağlantı, şifre değiştikten SONRA üretilir
+ * (önceki bağlantılar ve oturumlar geçersiz olduktan sonra); gönderilemezse işlem yarım sayılır ve yeniden çalıştırılabilir.
  */
 export async function performMemberReset(deps: MemberResetDeps, input: { kind: ResetKind; userId: string }): Promise<MemberResetOutcome> {
   const out: MemberResetOutcome = {
     ok: false,
     kind: input.kind,
-    temporaryPassword: null,
     mfa: input.kind === 'mfa' ? 'not_attempted' : 'not_requested',
     mfaFactorsFound: 0,
     mfaFactorsDeleted: 0,
     forceChange: 'not_attempted',
     password: 'not_attempted',
+    recoveryEmail: 'not_attempted',
     sessions: 'not_revoked',
     error: null,
     recovery: null,
@@ -194,7 +203,7 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
 
   // Bundan sonra başarısız olan her adım, doğrulama sıfırlamada YARIM durum demektir: faktörler silinmiş, oturumlar açık
   const half = input.kind === 'mfa';
-  const halfRecovery = 'Aynı kullanıcı için "Geçici şifre oluştur" işlemini hemen çalıştırın; şifre yenilenince açık oturumlar kapanır.';
+  const halfRecovery = 'Aynı kullanıcı için "Şifre belirleme bağlantısı gönder" işlemini hemen çalıştırın; şifre yenilenince açık oturumlar kapanır.';
 
   if (!(await step(() => deps.requirePasswordChange(input.userId)))) {
     out.forceChange = 'failed';
@@ -217,7 +226,14 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
   }
   out.password = 'ok';
   out.sessions = 'revoked';
-  out.temporaryPassword = password;
+
+  if (!(await step(() => deps.sendRecoveryLink(input.userId)))) {
+    out.recoveryEmail = 'failed';
+    out.error = 'Şifre sıfırlandı ve açık oturumlar kapatıldı, ancak şifre belirleme bağlantısı e-postayla gönderilemedi.';
+    out.recovery = 'İşlemi birazdan yeniden çalıştırın; kişi giriş sayfasındaki "Şifremi unuttum" ile de kendi bağlantısını isteyebilir.';
+    return out;
+  }
+  out.recoveryEmail = 'ok';
   out.ok = true;
   return out;
 }
@@ -238,6 +254,7 @@ export function memberResetAuditMetadata(
     mfa_factors_deleted: outcome.mfaFactorsDeleted,
     force_change: outcome.forceChange,
     password: outcome.password,
+    recovery_email: outcome.recoveryEmail,
     sessions: outcome.sessions,
   };
 }
@@ -245,6 +262,8 @@ export function memberResetAuditMetadata(
 /** Denetim kaydındaki olay adı */
 export function memberResetAuditAction(outcome: MemberResetOutcome): `user.${string}` {
   if (outcome.ok) return outcome.kind === 'mfa' ? 'user.mfa_reset' : 'user.password_reset';
+  // Şifre yenilendi (oturumlar kapandı) ama bağlantı e-postası gitmedi: kişi "Şifremi unuttum" ya da yeniden gönderimle girer
+  if (outcome.password === 'ok' && outcome.recoveryEmail === 'failed') return 'user.reset_link_failed';
   // Faktör silinmiş ama şifre yenilenememiş: açık oturum riski taşıyan yarım durum
   if (outcome.kind === 'mfa' && outcome.mfaFactorsDeleted > 0) return 'user.mfa_reset_incomplete';
   return outcome.kind === 'mfa' ? 'user.mfa_reset_failed' : 'user.password_reset_failed';
