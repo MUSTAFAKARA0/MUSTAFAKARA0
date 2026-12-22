@@ -9,15 +9,19 @@ import type { Database } from '@/types/supabase';
  *   - aşama geçmişinde işlemi yapan üye, talepte atanan danışman yazılmaz;
  *   - sunumdan gelen randevu isteği yalnız BU müşterinin talebine bağlıysa eklenir (bağlantıyı başkası kullanmış olabilir;
  *     onun isteği kendi kaydındadır); sunumun başlığı bu bölümde yazılmaz (başka müşterinin sunumu olabilir);
+ *   - ilan tepkisi müşterinin sunum BAĞLANTISINDAN gelir; bağlantıyı açan herkes tepki verebilir (kimliği tutulmaz), bu yüzden
+ *     alanın adı `presentation_link_feedback`: müşterinin kendi beyanı sayılmaz;
  *   - sunum açılış / görüntüleme olayları eklenmez (bağlantıyı kimin açtığı bilinmez);
  *   - panel bildirimleri eklenmez: üyenin gelen kutusudur, müşteriye ait içerik taşımaz (yalnız tür ve kayıt kimliği).
  *
  * Tablo ya da sütun yoksa (eski şema) bölüm eklenmez. Başka bir okuma hatasında dosya VERİLMEZ: eksik dosya tam sanılmamalı.
+ * PGRST200 (ilişki bulunamadı) eski şema sayılmaz: olmayan ana tabloda gömme olsa da PGRST205 döner. PGRST205, olmayan tablo için
+ * PostgREST'in tek yanıtıdır; tablo yeni eklenmiş ama önbellek henüz yenilenmemişse de aynı kod gelir (ayırt edilemez).
  */
-const LEGACY = new Set(['42P01', 'PGRST205', 'PGRST204', '42703', 'PGRST200']);
+const LEGACY = new Set(['42P01', '42703', 'PGRST205']);
 /** `in (…)` süzgeci adres satırına yazılır; çok talepli müşteride parça parça okunur */
 const CHUNK = 100;
-/** PostgREST en çok 1000 satır döndürür; aşama geçmişi sayfa sayfa okunur */
+/** PostgREST en çok 1000 satır döndürür; listeler sayfa sayfa okunur */
 const PAGE = 1000;
 
 type Row = Record<string, unknown>;
@@ -58,7 +62,12 @@ async function byIds(section: string, all: string[], read: (ids: string[], from:
   return out;
 }
 
-export async function collectPersonalData(db: SupabaseClient<Database>, customerId: string): Promise<PersonalData> {
+/** `orgId`: çağıranın ETKİN ofisi. Birden çok ofise üye kişinin diğer ofisteki müşterisi verilmez: denetim kaydı etkin ofise yazılır. */
+export async function collectPersonalData(db: SupabaseClient<Database>, orgId: string, customerId: string): Promise<PersonalData> {
+  const own = await db.from('customers').select('id').eq('id', customerId).eq('organization_id', orgId);
+  if (own.error?.code === '42501') return { status: 'not_found' }; // oturumsuz: tabloda yetki yok
+  if (own.error) return { status: 'incomplete', section: 'customer', code: own.error.code ?? null };
+  if (!own.data.length) return { status: 'not_found' };
   const base = await db.rpc('crm_customer_export', { p_customer: customerId });
   if (base.error || !base.data) return { status: 'not_found' };
   const payload: Row = { ...(base.data as Row) };
@@ -66,22 +75,28 @@ export async function collectPersonalData(db: SupabaseClient<Database>, customer
   const leadIds = leads.map((l) => String(l.id));
   try {
     // P2-D · arama kriterleri
-    const criteria = rows(
-      'search_criteria',
-      await db
+    const criteria = await byIds('search_criteria', [customerId], (ids, from, to) =>
+      db
         .from('search_criteria')
         .select(
           'title, listing_type, category, property_type_ids, location_any, budget_min, budget_max, currency, budget_any, m2_min, m2_max, m2_any, room_counts, required_feature_ids, preferred_feature_ids, priority, valid_until, status, notes, source, created_at, updated_at, search_criteria_locations(city_id, district_id, neighborhood_id)',
         )
-        .eq('customer_id', customerId)
-        .order('created_at'),
+        .in('customer_id', ids)
+        .order('created_at')
+        .order('id')
+        .range(from, to),
     );
     if (criteria) payload.search_criteria = criteria;
 
     // P2-C1 · müşteriye bağlı görevler
-    const tasks = rows(
-      'tasks',
-      await db.from('tasks').select('title, notes, due_at, all_day, priority, status, completed_at, created_at, updated_at').eq('customer_id', customerId).order('created_at'),
+    const tasks = await byIds('tasks', [customerId], (ids, from, to) =>
+      db
+        .from('tasks')
+        .select('title, notes, due_at, all_day, priority, status, completed_at, created_at, updated_at')
+        .in('customer_id', ids)
+        .order('created_at')
+        .order('id')
+        .range(from, to),
     );
     if (tasks) payload.tasks = tasks;
 
@@ -120,17 +135,19 @@ export async function collectPersonalData(db: SupabaseClient<Database>, customer
       };
     });
 
-    // P4-1 · müşterinin sunumlarındaki ilan tepkileri
-    const feedback = rows(
-      'presentation_feedback',
-      await db
+    // P4-1 · müşterinin sunum bağlantısından gelen ilan tepkileri (tepkiyi verenin kimliği bilinmez)
+    const feedback = await byIds('presentation_link_feedback', [customerId], (ids, from, to) =>
+      db
         .from('collection_feedback')
         .select('reaction, updated_at, collections!inner(title, customer_id), properties(reference_no, title)')
-        .eq('collections.customer_id', customerId)
-        .order('updated_at'),
+        .in('collections.customer_id', ids)
+        .order('updated_at')
+        .order('collection_id')
+        .order('property_id')
+        .range(from, to),
     );
     if (feedback) {
-      payload.presentation_feedback = feedback.map((f) => ({
+      payload.presentation_link_feedback = feedback.map((f) => ({
         presentation: (f.collections as Row | null)?.title ?? null,
         property: f.properties ?? null,
         reaction: f.reaction,

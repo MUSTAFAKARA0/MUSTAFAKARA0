@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission: 'data.export', entity: 'customer_personal_data' } });
     return new Response('Forbidden', { status: 403 });
   }
-  const file = await collectPersonalData(ctx.supabase, id);
+  const file = await collectPersonalData(ctx.supabase, ctx.org.id, id);
   if (file.status === 'not_found') return new Response('Not found', { status: 404 });
   if (file.status === 'incomplete') {
     // Eksik dosya tam sanılmasın: bölüm okunamadıysa dosya verilmez (günlüğe yalnız bölüm adı ve hata kodu)

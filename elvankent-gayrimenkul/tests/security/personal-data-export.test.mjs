@@ -6,6 +6,7 @@
  *           üyenin kimliği; iletişim ve IP özetleri; bu müşterinin sunumundan başka birinin yaptığı istek
  *   PDX-03  yetki ve kiracı: danışman ve izleyici (data.export yok), başka ofisin sahibi ve oturumsuz istemci dosya alamaz
  *   PDX-04  yönetici de alır; başka müşterinin dosyası kendi istek ve notunu taşır (kayıt kaybolmaz)
+ *   PDX-05  iki ofise üye sahip: etkin ofis dışındaki müşterinin dosyası verilmez (denetim kaydı yanlış ofise düşmesin)
  *
  * Bekleyen dosyalar uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir. Platform ayarlarını değiştirmez.
  */
@@ -67,7 +68,7 @@ async function makeOrg(label, roles) {
 const insert = async (table, row) => ok(await service.from(table).insert(row).select('id').single()).id;
 /** Dosya; alınamadıysa hata */
 async function fileOf(client, customer) {
-  const r = await collectPersonalData(client, customer);
+  const r = await collectPersonalData(client, O.id, customer);
   assert.equal(r.status, 'ok', JSON.stringify(r));
   return r.payload;
 }
@@ -131,10 +132,10 @@ describe('KV-EXP kişisel veri dosyası', () => {
     const last = l.stage_history.at(-1);
     assert.deepEqual([last.from, last.to, last.outcome, last.lost_reason], ['Yeni', 'Kaybedildi', 'lost', 'price']);
     assert.ok(last.created_at);
-    assert.equal(f.presentation_feedback.length, 1);
-    assert.equal(f.presentation_feedback[0].presentation, `sunum-a-${RUN}`);
-    assert.equal(f.presentation_feedback[0].reaction, 'like');
-    assert.equal(f.presentation_feedback[0].property.title, 'Dosya test ilanı P1');
+    assert.equal(f.presentation_link_feedback.length, 1);
+    assert.equal(f.presentation_link_feedback[0].presentation, `sunum-a-${RUN}`);
+    assert.equal(f.presentation_link_feedback[0].reaction, 'like');
+    assert.equal(f.presentation_link_feedback[0].property.title, 'Dosya test ilanı P1');
     assert.deepEqual(f.presentation_appointment_requests.map((r) => [r.lead_id, r.event_day, r.property.title]), [[L.a, '2026-12-01', 'Dosya test ilanı P1']]);
     for (const k of ['search_criteria', 'tasks']) assert.ok(Array.isArray(f[k]), k);
     assert.ok('marketing_consent_at' in f);
@@ -156,7 +157,7 @@ describe('KV-EXP kişisel veri dosyası', () => {
     if (skip) return t.skip(skip);
     const anon = createClient(url, anonKey, opts);
     for (const [who, client] of Object.entries({ danışman: O.u.agent.client, izleyici: O.u.viewer.client, 'başka ofisin sahibi': X.u.owner.client, oturumsuz: anon })) {
-      assert.deepEqual(await collectPersonalData(client, C.a), { status: 'not_found' }, who);
+      assert.deepEqual(await collectPersonalData(client, O.id, C.a), { status: 'not_found' }, who);
     }
   });
 
@@ -166,5 +167,11 @@ describe('KV-EXP kişisel veri dosyası', () => {
     assert.equal(f.leads[0].lost_note, `kayıp-notu-b-${RUN}`);
     assert.deepEqual(f.presentation_appointment_requests.map((r) => [r.lead_id, r.event_day]), [[L.b, '2026-12-02']]);
     assert.ok(!JSON.stringify(f).includes(`sunum-a-${RUN}`), 'istek başka müşterinin sunumundan yapıldı: başlık yazılmaz');
+  });
+  test('PDX-05 iki ofise üye sahip: yalnız etkin ofisin müşterisi', async (t) => {
+    if (skip) return t.skip(skip);
+    ok(await service.from('organization_members').insert({ organization_id: O.id, user_id: X.u.owner.id, role: 'admin', status: 'active' }));
+    assert.equal((await collectPersonalData(X.u.owner.client, O.id, C.a)).status, 'ok', 'üye olduğu etkin ofis (ön koşul)');
+    assert.deepEqual(await collectPersonalData(X.u.owner.client, X.id, C.a), { status: 'not_found' });
   });
 });
