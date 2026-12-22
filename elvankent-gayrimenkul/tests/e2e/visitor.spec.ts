@@ -172,6 +172,17 @@ test.describe('Ziyaretçi', () => {
     await form.getByRole('button', { name: 'Mesajı gönder' }).click();
     // Aynı IP'den kısa sürede tekrarlanan gönderimde spam koruması devreye girer; bu da beklenen bir sonuçtur
     await expect(page.getByText('Teşekkürler!').first().or(page.getByText(/Kısa süre içinde çok sayıda talep/))).toBeVisible({ timeout: 20_000 });
+    // Onay, form kısaldıktan sonra da görünür alanda ve yapışkan üst menünün altında kalır; odak onaydadır (telefonda menünün arkasındaydı)
+    const done = page.getByRole('status').filter({ hasText: 'Teşekkürler!' });
+    if (await done.count()) {
+      await expect(done).toBeFocused();
+      await expect
+        .poll(async () => {
+          const [box, header] = await Promise.all([done.boundingBox(), page.locator('header').first().boundingBox()]);
+          return Boolean(box && header && box.y >= header.y + header.height && box.y + box.height <= page.viewportSize()!.height);
+        })
+        .toBe(true);
+    }
   });
 
   test('SEO: canonical, Open Graph, yapılandırılmış veri, robots, site haritası ve 404', async ({ page, request }) => {
