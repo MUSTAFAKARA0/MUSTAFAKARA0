@@ -16,6 +16,7 @@ import { isEmailConfigured } from '@/modules/notifications/email';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
 import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
+import { clearPasswordChangeFlag, PASSWORD_FLAG_NOT_CLEARED_MESSAGE } from '@/platform/auth/password-flag';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import {
   ACTIVE_ORG_COOKIE,
@@ -251,9 +252,19 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
   if (error) {
     return { error: authPasswordErrorMessage(error.message) };
   }
-  await session.supabase.rpc('clear_password_change_required');
+  // G-SEC-11 (M-2): bayrak temizlenemezse sessiz kalınmaz (kişi Hesabım'a kilitli kalırdı): bir kez yeniden denenir, olmazsa açık ileti
+  // G-SEC-11 (C-1): bayrak yalnız sunucuda ve yalnız bu istekte şifre değişikliği başarılı olduktan sonra temizlenir (service_role).
+  // Oturum kullanıcısının clear_password_change_required() yetkisi bekleyen migration'la kaldırılır (20270614000003); o uygulanana
+  // kadar service_role yoksa eski yol (kendi oturumuyla RPC) kullanılır.
+  const service = createServiceClient();
+  const cleared = await clearPasswordChangeFlag(() =>
+    service
+      ? service.from('profiles').update({ password_change_required: false }).eq('id', session.user.id)
+      : session.supabase.rpc('clear_password_change_required'),
+  );
   await logSecurityEvent({ orgId: null, action: 'auth.password_changed', actorId: session.user.id });
   revalidatePath('/admin', 'layout');
+  if (!cleared) return { error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE };
   return { message: 'Şifreniz güncellendi.' };
 }
 
