@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PostEditor } from '@/components/admin/content/post-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
+import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -15,7 +16,7 @@ export default async function NewPostPage() {
   return (
     <>
       <AdminPageHeader title="Yeni yazı" back={{ href: '/admin/icerikler', label: 'Blog ve içerikler' }} />
-      <PostEditor initial={null} siteBase={tenant?.baseUrl ?? ''} siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'} canUpload={ctx.can('media.manage')} />
+      <PostEditor initial={null} siteBase={tenant?.siteAddress ?? null} siteHost={officeSiteHost(tenant?.siteAddress)} canUpload={ctx.can('media.manage')} />
     </>
   );
 }

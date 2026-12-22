@@ -36,6 +36,12 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 ## 4. Lisans alanı boş paket
 `combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor.
 
+## 4b. GSAP (animasyon kütüphanesi)
+- Paketler: `gsap` ve `@gsap/react` (sürümler `package.json` ve `package-lock.json` içinde). Kullanım: kaydırmaya bağlı sahneler; yalnız istemcide (bkz. `docs/ui2/KARAYS_DESIGN_SYSTEM.md`).
+- Lisans: paketlerin kendi lisans bildirimine göre GreenSock "Standard 'no charge'" lisansı (https://gsap.com/standard-license).
+- Depodaki önlem: `scripts/gsap-telif-bildirimi.ts` ve `next.config.ts` kancası, derleme çıktısında telif/lisans başlıklarını korur; `tests/build/gsap-telif-ciktisi.test.mjs` bunu denetler (`npm run test:build`).
+- **Durum: yazılı teyit yok, karar bekliyor.** Lisans koşullarının KARAYS'ın kullanım biçimine (ticari SaaS, üçüncü kişilere hizmet) uygunluğu hiçbir yazılı kaynakla (lisans sahibinden teyit, hukuk görüşü) doğrulanmadı. Bu belge bir sonuç bildirmez; karar ürün sahibine ve hukuk danışmanına aittir.
+
 ## 5. Görseller ve medya (kaynağı depodaki kodla gösterilebilenler)
 | Varlık | Konum | Kaynak |
 |---|---|---|

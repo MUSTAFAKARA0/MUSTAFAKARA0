@@ -20,7 +20,7 @@ Bu rapor; kullanılan teknolojileri, proje yapısını, veritabanını, kurulum 
 | Doğrulama | **Zod 4** | Sunucu ve form doğrulaması |
 | Görsel işleme | **sharp** (sunucu), canvas (tarayıcıda ön küçültme) | WebP dönüştürme, EXIF/GPS temizleme, boyutlandırma |
 | Harita | **Leaflet** + OpenStreetMap (sunucu proxy'si üzerinden) | Anahtarsız çalışır; ücretli sağlayıcıya geçişte anahtar sunucuda kalır |
-| Sürükle-bırak | **@dnd-kit** | Fotoğraf sıralama (fare, dokunmatik, klavye) |
+| Sürükle-bırak | Tarayıcının yerel HTML5 sürükle-bırak API'si (ek paket yok) | Fotoğraf sıralama: fareyle sürükleme; klavye ve dokunmatik için fotoğraf menüsündeki "Öne al / Arkaya al" komutları (`media-manager.tsx`) |
 | Test | **Playwright** (E2E), **node:test** (RLS) | Gerçek tarayıcı ve gerçek veritabanı testleri |
 
 Gereksiz bağımlılık eklenmemiştir: durum yönetimi kütüphanesi, CSS-in-JS, grafik kütüphanesi vb. kullanılmadı (panel grafiği saf SVG).

@@ -75,7 +75,10 @@ export function ActionButton({
   );
 }
 
-/** Değiştiği anda kaydedilen seçim kutusu (durum, atanan kişi...) */
+/**
+ * Değiştiği anda kaydedilen seçim kutusu (durum, atanan kişi...). `confirm` içinde karşılığı olan değer hemen kaydedilmez:
+ * önce onay penceresi açılır, vazgeçilirse seçim eski değerinde kalır (etkisi geniş durumlar için, ör. ofisi askıya alma).
+ */
 export function AutoSaveSelect({
   label,
   value,
@@ -85,6 +88,7 @@ export function AutoSaveSelect({
   allowEmpty,
   emptyLabel = 'Seçilmedi',
   className,
+  confirm,
 }: {
   label: string;
   value: string | null;
@@ -94,12 +98,37 @@ export function AutoSaveSelect({
   allowEmpty?: boolean;
   emptyLabel?: string;
   className?: string;
+  confirm?: Record<string, { title: string; description: string; confirmLabel: string }>;
 }) {
   const router = useRouter();
   const [current, setCurrent] = useState(value ?? '');
   const [pending, setPending] = useState(false);
+  // Onay bekleyen değer; kapanış animasyonunda metin boşalmasın diye açık/kapalı ayrı tutulur
+  const [asked, setAsked] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
-  return (
+
+  async function save(next: string): Promise<boolean> {
+    const previous = current;
+    setCurrent(next);
+    setPending(true);
+    try {
+      const res = await onSave(next || null);
+      if (!res.ok) {
+        setCurrent(previous);
+        toast.error(res.error);
+        return false;
+      }
+      toast.success(res.message ?? 'Kaydedildi.');
+      startTransition(() => router.refresh());
+      return true;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const question = asked !== null ? confirm?.[asked] : undefined;
+  const select = (
     <label className={className}>
       <span className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">{label}</span>
       <Select
@@ -107,20 +136,14 @@ export function AutoSaveSelect({
         value={current}
         disabled={disabled || pending}
         aria-busy={pending || undefined}
-        onChange={async (e) => {
+        onChange={(e) => {
           const next = e.target.value;
-          const previous = current;
-          setCurrent(next);
-          setPending(true);
-          const res = await onSave(next || null);
-          setPending(false);
-          if (!res.ok) {
-            setCurrent(previous);
-            toast.error(res.error);
+          if (confirm?.[next]) {
+            setAsked(next);
+            setOpen(true);
             return;
           }
-          toast.success(res.message ?? 'Kaydedildi.');
-          startTransition(() => router.refresh());
+          void save(next);
         }}
       >
         {allowEmpty && <option value="">{emptyLabel}</option>}
@@ -131,5 +154,21 @@ export function AutoSaveSelect({
         ))}
       </Select>
     </label>
+  );
+  if (!confirm) return select;
+  return (
+    <>
+      {select}
+      {question && asked !== null && (
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          title={question.title}
+          description={question.description}
+          confirmLabel={question.confirmLabel}
+          onConfirm={() => save(asked)}
+        />
+      )}
+    </>
   );
 }

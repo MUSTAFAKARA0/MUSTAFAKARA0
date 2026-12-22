@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
+import { listingSiteLink, qrAddressMissing } from '@/modules/properties/site-links';
 import { CheckCircle2, Circle, Copy, ExternalLink, Eye, FileText, Heart, Phone, QrCode, Star, TrendingDown } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { PUBLISH_CHECKS, publishChecklist, seoChecklist } from '@/modules/properties/admin';
 import { STATUS_LABELS, allowedTransitions, type ListingStatus } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
+import { PriceWarning } from './price-warning';
 import { StepSection, TextAreaField, TextField } from './fields';
 
 export function StepSeo({ siteHost }: { siteHost: string }) {
@@ -208,6 +209,8 @@ export function StepPublish({
           ))}
         </ul>
 
+        <PriceWarning />
+
         {!readOnly && transitions.length > 0 && (
           <div className="mt-6 flex flex-wrap gap-2">
             {transitions.map((s) => (
@@ -259,7 +262,7 @@ export function StepPublish({
               </a>
             </Button>
           ) : (
-            <Button variant="outline" disabled title={SITE_ADDRESS_MISSING_HINT}>
+            <Button variant="outline" disabled>
               {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
             </Button>
           )}
@@ -278,16 +281,24 @@ export function StepPublish({
               <Copy /> Bağlantıyı kopyala
             </Button>
           )}
-          <Button asChild variant="outline">
-            <a href={`/api/admin/properties/${values.id}/qr?format=png`} download={`${values.reference_no}-qr.png`}>
-              <QrCode /> QR kod (PNG)
-            </a>
-          </Button>
-          <Button asChild variant="outline">
-            <a href={`/api/admin/properties/${values.id}/qr?format=svg`} download={`${values.reference_no}-qr.svg`}>
-              <QrCode /> QR kod (baskı, SVG)
-            </a>
-          </Button>
+          {siteLink.href ? (
+            <>
+              <Button asChild variant="outline">
+                <a href={`/api/admin/properties/${values.id}/qr?format=png`} download={`${values.reference_no}-qr.png`}>
+                  <QrCode /> QR kod (PNG)
+                </a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href={`/api/admin/properties/${values.id}/qr?format=svg`} download={`${values.reference_no}-qr.svg`}>
+                  <QrCode /> QR kod (baskı, SVG)
+                </a>
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" disabled>
+              <QrCode /> QR kod
+            </Button>
+          )}
           {perms.pdf && (
             <Button asChild variant="outline">
               <a href={`/admin/ilanlar/${values.id}/brosur`} target="_blank" rel="noopener noreferrer">
@@ -296,7 +307,7 @@ export function StepPublish({
             </Button>
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-muted-foreground">QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.</p>
+        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : qrAddressMissing(perms.site)}</p>
       </StepSection>
 
       <StepSection title="Performans">

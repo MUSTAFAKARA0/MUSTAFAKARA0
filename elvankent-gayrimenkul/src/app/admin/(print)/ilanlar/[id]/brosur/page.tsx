@@ -6,8 +6,9 @@ import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDi
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import { getPropertyForPreview } from '@/modules/properties/queries';
 import { brandingUrl } from '@/modules/media/variants';
+import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
 import { requirePageContext } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 import { PrintToolbar } from './print-toolbar';
 
 export const metadata: Metadata = { title: 'İlan broşürü' };
@@ -32,8 +33,9 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
   const p = result.property;
   const tenant = await getTenant(ctx.org.slug);
   const s = tenant?.settings;
-  const url = tenant ? tenantUrl(tenant, `/ilan/${p.slug}?kaynak=qr`) : `/ilan/${p.slug}`;
-  const qrSvg = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1f1c', light: '#ffffff' } });
+  // Yalnız ofisin KENDİ adresi (siteAddress); yoksa broşür QR'sız basılır, başka ofisin adresi kodlanmaz
+  const url = officeSiteHref(tenant?.siteAddress, `/ilan/${p.slug}?kaynak=qr`);
+  const qrSvg = url && (await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b1f1c', light: '#ffffff' } }));
   const photos = p.images.slice(0, 5);
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
   const description = (p.description ?? '').length > 1400 ? `${(p.description ?? '').slice(0, 1400).trimEnd()}…` : (p.description ?? '');
@@ -54,6 +56,11 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
     <>
       <style>{`@page { size: A4; margin: 11mm; } @media print { html, body { background: #fff !important; } }`}</style>
       <PrintToolbar backHref={`/admin/ilanlar/${p.id}?adim=yayin`} />
+      {!qrSvg && (
+        <p role="note" className="mx-auto mt-4 max-w-[210mm] rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning print:hidden">
+          {qrAddressMissing(ctx.can('settings.manage'))} Broşürü QR kodsuz yazdırabilirsiniz.
+        </p>
+      )}
       <main className="mx-auto my-6 max-w-[210mm] bg-white p-[11mm] text-[#16201e] shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
         <header className="flex items-start justify-between gap-6 border-b-2 border-[var(--primary)] pb-4">
           <div>
@@ -94,7 +101,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
           </section>
         )}
 
-        <section className="mt-5 grid grid-cols-[1fr_46mm] gap-6">
+        <section className={qrSvg ? 'mt-5 grid grid-cols-[1fr_46mm] gap-6' : 'mt-5'}>
           <div>
             <dl className="grid grid-cols-3 gap-x-4 gap-y-2.5 rounded-lg bg-[#f4f2ee] p-3.5">
               {facts.map((f) => (
@@ -111,10 +118,12 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
               </p>
             )}
           </div>
-          <aside className="flex flex-col items-center text-center">
-            <div className="w-[40mm]" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="İlan sayfasının QR kodu" />
-            <p className="mt-2 text-[10px] leading-snug text-[#5b6563]">Tüm fotoğraflar, konum ve güncel bilgiler için okutun.</p>
-          </aside>
+          {qrSvg && (
+            <aside className="flex flex-col items-center text-center">
+              <div className="w-[40mm]" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="İlan sayfasının QR kodu" />
+              <p className="mt-2 text-[10px] leading-snug text-[#5b6563]">Tüm fotoğraflar, konum ve güncel bilgiler için okutun.</p>
+            </aside>
+          )}
         </section>
 
         <footer className="mt-6 border-t border-[#d9d5ce] pt-3 text-[9px] leading-relaxed text-[#6b7472]">

@@ -4,12 +4,14 @@ import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { CalendarClock, ExternalLink, EyeOff, Save, Send, Trash2 } from 'lucide-react';
+import { CalendarClock, EyeOff, Save, Send, Trash2 } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
 import { CoverUpload, type CoverMedia } from '@/components/admin/content/cover-upload';
 import { MarkdownEditor } from '@/components/admin/content/markdown-editor';
 import { SerpPreview } from '@/components/admin/content/serp-preview';
 import { Badge } from '@/components/ui/badge';
+import { SiteLinkButton } from '@/components/panel/site-link-button';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input } from '@/components/ui/form-controls';
@@ -66,7 +68,7 @@ function draftOf(p: PostEditorInitial | null): Draft {
   };
 }
 
-export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial: PostEditorInitial | null; siteBase: string; siteHost: string; canUpload: boolean }) {
+export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial: PostEditorInitial | null; siteBase: string | null; siteHost: string; canUpload: boolean }) {
   const router = useRouter();
   const [id, setId] = useState(initial?.id ?? null);
   const [draft, setDraft] = useState<Draft>(() => draftOf(initial));
@@ -317,11 +319,9 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
               </>
             )}
             {status === 'published' && !scheduled && !dirty && (
-              <Button asChild variant="ghost">
-                <a href={`${siteBase}/blog/${saved.slug}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Sitede görüntüle
-                </a>
-              </Button>
+              <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, `/blog/${saved.slug}`)}>
+                Sitede görüntüle
+              </SiteLinkButton>
             )}
           </div>
           <p className="mt-3 text-[12px] text-muted-foreground">Kısayol: Ctrl + S ile kaydedebilirsiniz.</p>

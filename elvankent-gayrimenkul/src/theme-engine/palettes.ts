@@ -10,6 +10,12 @@ export interface PalettePreset {
   name: string;
   scheme: 'light' | 'dark';
   tokens: ColorTokens;
+  /**
+   * 'primary': marka renginde (brand) alt bilginin zemini ana rengin kendisi kalır, koyulaştırılmaz; okunabilirliği yazı ve
+   * kart tarafı sağlar (tokens.ts brandGroundCss). Koyulaşınca karakterini yitiren renkler içindir (altın → kahverengi).
+   * Verilmezse zemin --primary-deep'tir.
+   */
+  brandGround?: 'primary';
 }
 
 const status = { success: '#1b7549', warning: '#945f06', error: '#b42318' };
@@ -31,6 +37,7 @@ export const PALETTES: PalettePreset[] = [
     id: 'premium-gold',
     name: 'Premium Altın',
     scheme: 'light',
+    brandGround: 'primary',
     tokens: { primary: '#8a6a2b', secondary: '#1b1814', accent: '#c9a45c', background: '#faf8f4', surface: '#ffffff', text: '#1b1814', muted: '#625b50', border: '#e9e2d6', ...status },
   },
   {

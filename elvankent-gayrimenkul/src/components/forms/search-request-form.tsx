@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Send } from 'lucide-react';
+import { FormSuccess } from '@/components/forms/form-success';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/form-controls';
 import {
@@ -119,15 +120,7 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
     }
   }
 
-  if (state.status === 'success') {
-    return (
-      <div role="status" className={cn('flex flex-col items-center rounded-2xl bg-success-soft px-5 py-8 text-center', className)}>
-        <CheckCircle2 className="size-10 text-success" aria-hidden />
-        <p className="mt-3 font-display text-xl text-foreground">Teşekkürler!</p>
-        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-foreground/80">{state.message}</p>
-      </div>
-    );
-  }
+  if (state.status === 'success') return <FormSuccess message={state.message} className={className} />;
 
   const err = state.errors ?? {};
   const budgetErr =

@@ -40,9 +40,9 @@ export function BandFooter(props: FooterPatternInput) {
       <div className="container-page kp-ftr-cols">
         <div>
           {m.logo()}
-          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/70">{m.about}</p>}
+          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80">{m.about}</p>}
           {(m.email || m.address) && (
-            <ul className="mt-5 space-y-1.5 text-[14px] text-inverse-foreground/75">
+            <ul className="mt-5 space-y-1.5 text-[14px] text-inverse-foreground/80">
               {m.email && (
                 <li>
                   <a href={`mailto:${m.email}`} className="break-all hover:text-inverse-foreground">

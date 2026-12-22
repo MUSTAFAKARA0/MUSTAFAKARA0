@@ -1,6 +1,7 @@
 import 'server-only';
 import { formatTime } from '@/lib/format';
 import { one } from '@/lib/utils';
+import { turkishMatch, turkishPattern } from '@/lib/turkish-search';
 import type { OrgContext } from '@/platform/auth/session';
 import { canWriteTasks } from './tasks';
 import { isTaskNotificationLive, TIMED_TASK_KINDS, type LiveTaskRow } from './task-notification-live';
@@ -167,7 +168,7 @@ export async function searchTaskTargets(ctx: OrgContext, kind: 'customer' | 'pro
       .eq('organization_id', ctx.org.id)
       .is('deleted_at', null)
       .is('anonymized_at', null)
-      .ilike('full_name', `%${term}%`)
+      .filter('full_name', 'imatch', turkishPattern(term))
       .order('full_name')
       .limit(8);
     return (data ?? []).map((c) => ({ id: c.id, label: c.full_name }));
@@ -178,7 +179,7 @@ export async function searchTaskTargets(ctx: OrgContext, kind: 'customer' | 'pro
     .select('id, reference_no, title')
     .eq('organization_id', ctx.org.id)
     .is('deleted_at', null)
-    .or(`title.ilike.%${term}%,reference_no.ilike.%${term}%`)
+    .or(`${turkishMatch('title', term)},${turkishMatch('reference_no', term)}`)
     .order('created_at', { ascending: false })
     .limit(8);
   return (data ?? []).map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}` }));

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
-import { ExternalLink, FileText, ImageIcon, Newspaper, PencilLine, Plus, RotateCcw, Scale, Search, Trash2 } from 'lucide-react';
+import { FileText, ImageIcon, Newspaper, PencilLine, Plus, RotateCcw, Scale, Search, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
+import { SiteLinkButton } from '@/components/panel/site-link-button';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Pagination } from '@/components/common/pagination';
 import { MediaImage } from '@/components/common/media-image';
@@ -12,8 +13,9 @@ import { purgePost, setPostDeleted } from '@/app/actions/admin-content';
 import { formatDate, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, isFutureDate, parsePositiveInt } from '@/lib/utils';
 import { listAdminPages, listAdminPosts, postCounts, type PostFilter } from '@/modules/content/admin-queries';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Blog ve içerikler' };
 
@@ -36,7 +38,8 @@ export default async function ContentPage({ searchParams }: PageProps<'/admin/ic
   const sp = await searchParams;
   const tab = firstParam(sp.sekme) === 'sayfalar' ? 'pages' : 'posts';
   const tenant = await getTenant(ctx.org.slug);
-  const siteLink = (path: string) => (tenant ? tenantUrl(tenant, path) : path);
+  // Ofisin KENDİ adresi (siteAddress); yoksa null: başka ofisin (varsayılan sitenin) adresi yazılmaz
+  const siteLink = (path: string) => officeSiteHref(tenant?.siteAddress, path);
 
   return (
     <>
@@ -68,7 +71,7 @@ export default async function ContentPage({ searchParams }: PageProps<'/admin/ic
 
 type Ctx = Awaited<ReturnType<typeof requirePagePermission>>;
 
-async function PostsTab({ sp, siteLink, ctx }: { sp: Record<string, string | string[] | undefined>; siteLink: (path: string) => string; ctx: Ctx }) {
+async function PostsTab({ sp, siteLink, ctx }: { sp: Record<string, string | string[] | undefined>; siteLink: (path: string) => string | null; ctx: Ctx }) {
   const filter = (FILTERS.some((f) => f.value === firstParam(sp.durum)) ? firstParam(sp.durum) : 'all') as PostFilter;
   const q = firstParam(sp.q);
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
@@ -202,11 +205,9 @@ async function PostsTab({ sp, siteLink, ctx }: { sp: Record<string, string | str
                           </Link>
                         </Button>
                         {p.status === 'published' && !scheduled && (
-                          <Button asChild size="xs" variant="ghost">
-                            <a href={siteLink(`/blog/${p.slug}`)} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink /> Görüntüle
-                            </a>
-                          </Button>
+                          <SiteLinkButton size="xs" variant="ghost" href={siteLink(`/blog/${p.slug}`)}>
+                            Görüntüle
+                          </SiteLinkButton>
                         )}
                         <ActionButton
                           size="xs"
@@ -233,7 +234,7 @@ async function PostsTab({ sp, siteLink, ctx }: { sp: Record<string, string | str
   );
 }
 
-async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) => string }) {
+async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) => string | null }) {
   const pages = await listAdminPages(ctx);
   const pendingLegal = pages.filter((p) => p.legal && !p.legalReviewed).length;
   return (
@@ -270,11 +271,9 @@ async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) 
                     <PencilLine /> Düzenle
                   </Link>
                 </Button>
-                <Button asChild size="xs" variant="ghost">
-                  <a href={siteLink(p.path)} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink /> Görüntüle
-                  </a>
-                </Button>
+                <SiteLinkButton size="xs" variant="ghost" href={siteLink(p.path)}>
+                  Görüntüle
+                </SiteLinkButton>
               </div>
             </li>
           ))}

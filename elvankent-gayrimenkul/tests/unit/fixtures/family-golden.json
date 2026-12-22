@@ -118,15 +118,15 @@
     "dogal-yasam": {
       "compiled": "5cb4eb70a8e55524cd772f369c6f6df1af2d0b3808a6023cec819ed94a3219b8",
       "css": {
-        "none": "c04490d6e76e3d4926ed6b23f5d71fb358a885b8b084236879ea369afaa18f56",
-        "none/full/light": "3686ac6dd4fc541885a2d3799ab9239fe6ba5c13133df46ebc3159a765597ddd",
-        "none/full/dark": "3686ac6dd4fc541885a2d3799ab9239fe6ba5c13133df46ebc3159a765597ddd",
-        "subtle": "b2ca772c7f34f3ba04d843e126e1f18b0e259c67a875a929365dddf6e6a528e5",
-        "subtle/full/light": "973b01f8ca65d1827921f2dc0ef94ab70317b5f9aecdf370e74ab115a0d61cba",
-        "subtle/full/dark": "973b01f8ca65d1827921f2dc0ef94ab70317b5f9aecdf370e74ab115a0d61cba",
-        "expressive": "ce7264a97c95d084a60f31ebf747a6d032f848a7974d09c397c3c4142a0ec55f",
-        "expressive/full/light": "e436db1d4c8a8cfc7cb0131124bbdbce1eed7ee3b247f403197fb32c1ba0ee35",
-        "expressive/full/dark": "e436db1d4c8a8cfc7cb0131124bbdbce1eed7ee3b247f403197fb32c1ba0ee35"
+        "none": "0fbbe4e288f4401317d80de2f042da92c5ebbe26669b1f71f5e4524deddbc638",
+        "none/full/light": "b9b431d34a315e893a482e2b7ea6ad5e5951822519966fd63ae55112ef2441c8",
+        "none/full/dark": "b9b431d34a315e893a482e2b7ea6ad5e5951822519966fd63ae55112ef2441c8",
+        "subtle": "efdd5260237a1608f842ba15fc48b2937d96a96226edb4058c236029f8a3ee17",
+        "subtle/full/light": "5edc71bca85e8bd65b443d3e41490b6a982b1ba03cd6a609ddaff9d1e65e213d",
+        "subtle/full/dark": "5edc71bca85e8bd65b443d3e41490b6a982b1ba03cd6a609ddaff9d1e65e213d",
+        "expressive": "54872c14b122e424911db94bbd334ebaa7dc7d8c3ea2da84b521209d05a2748b",
+        "expressive/full/light": "9b80df9c50be6f00b62b03d6270416a919fe3ab0353d185e7409a7ebaf6728a1",
+        "expressive/full/dark": "9b80df9c50be6f00b62b03d6270416a919fe3ab0353d185e7409a7ebaf6728a1"
       },
       "attributes": {
         "none/light": "c73ae338b7b4bdfa8c9196d111653120e3666d218d58115100655b3ed8d133a6",
@@ -159,20 +159,20 @@
         "expressive/light": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120",
         "expressive/dark": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120"
       },
-      "patternCss": "35a93bb51e77b12336cf1dcc00a7321823fc9c1a523d990c310b5e455937d79e"
+      "patternCss": "a3aa9f708a334e1d8c793b69f3672e9bac97aac0aed88c88e9167e236a154df9"
     },
     "architectural": {
       "compiled": "044b9575c02eaf88c7698f6bbff80216ba0bf43c755bfc39bb456be01a7e7abc",
       "css": {
-        "none": "691a74b9f8d1e1d512a5466b717fb46083ff3909328d979c7bdf8f06509a9785",
-        "none/full/light": "b3f6208ad3f17885d6bb3d58648a41eeb402f17fe7f4ce7e21d075f12c6c4dde",
-        "none/full/dark": "b3f6208ad3f17885d6bb3d58648a41eeb402f17fe7f4ce7e21d075f12c6c4dde",
-        "subtle": "a584efc29dbee93cc8b841baf2bbe5396d4dffa68421629d0071b4c2eb3465a2",
-        "subtle/full/light": "8d989554399b3b29767be7e6b0c10566adc13c4755a87becd2742bda1f968927",
-        "subtle/full/dark": "8d989554399b3b29767be7e6b0c10566adc13c4755a87becd2742bda1f968927",
-        "expressive": "b3386092febf293ca3435f32bf75b5ee9715c33387c8f1dba75fe6990afeb291",
-        "expressive/full/light": "03cb81bb1b426683aa9439052d2131e30b33cb4ec36aa3c07d558fffbcddf575",
-        "expressive/full/dark": "03cb81bb1b426683aa9439052d2131e30b33cb4ec36aa3c07d558fffbcddf575"
+        "none": "6d67d4c9cad911906b9a68d0936ca0761bad4bfda0bcb45d6a8ee0bd49f83200",
+        "none/full/light": "89c61a56e2f8cfed6035062c952c1320eb8fb9089326e9ffcba9fb631acb7357",
+        "none/full/dark": "89c61a56e2f8cfed6035062c952c1320eb8fb9089326e9ffcba9fb631acb7357",
+        "subtle": "2f6d2dbf788eb649b3cda43c99d8440ca15f7207508c9dc52c880c99226007cc",
+        "subtle/full/light": "fc4011c9af996f34b90dc5d9e89922d039fae06a1a017796e3747678e6c762a7",
+        "subtle/full/dark": "fc4011c9af996f34b90dc5d9e89922d039fae06a1a017796e3747678e6c762a7",
+        "expressive": "fec08b0b8f6b339983806fcabc1240cb3fa11bb36e19365c40800600f595366b",
+        "expressive/full/light": "c869498b666a647717da3bfe8c1557dd1f9a1cb541cd171457121e8cd2134c35",
+        "expressive/full/dark": "c869498b666a647717da3bfe8c1557dd1f9a1cb541cd171457121e8cd2134c35"
       },
       "attributes": {
         "none/light": "d05230791a5c14f313e5df67f32e9ef80c3171223bef3cfbf566692af916c715",
@@ -182,7 +182,7 @@
         "expressive/light": "2cfe58600cb32a0c2a542af60dcfe502afb7884db3856e30459e500bc4b56313",
         "expressive/dark": "2cfe58600cb32a0c2a542af60dcfe502afb7884db3856e30459e500bc4b56313"
       },
-      "patternCss": "aeea78548df157a1bc0219ae9b67e22be3f24f8d93456833e5873b44ca676abe"
+      "patternCss": "af2c9a19342f5511b04883a916e2aa94fc18c9310d088dafdc4982860cf7360f"
     },
     "map-first": {
       "compiled": "9c234df0caf8e6bb71f9881efeb81b823091eec7d6e97a447d12a23c261fc18f",
@@ -205,7 +205,7 @@
         "expressive/light": "cd21021434c6853a161f1aaa1627d0c348979fdd09173e1ecc1c0805e504c613",
         "expressive/dark": "cd21021434c6853a161f1aaa1627d0c348979fdd09173e1ecc1c0805e504c613"
       },
-      "patternCss": "777dd23afe9b553eb5dfc1b47efda18a4f887baecb40ef84f8330404f15bcd86"
+      "patternCss": "86e9ca4903b546c1894e4034b7d942544721f4d97379c8ae62feaad886523f8c"
     }
   },
   "patternCss": {
@@ -226,9 +226,9 @@
     "header/transparent": "4845a470c639f21caa6d992667809589de8f84aec34f18fd73e578bd640146e6",
     "header/structured": "67a4e7fa5ded7a9cf5c3ec00a0cb7fe7fd1620e105de4e1360bcca6f4c84e74f",
     "header/search-bar": "c486a7773cc0a9a07391c6c251f13cf37395c75fcf97a630d69cae464c3bcb59",
-    "footer/editorial": "d1b17f014e0dcff522ee5da016f5e4154ae3440a4d281679b23591f577768f39",
-    "footer/structured": "d156ee70fc258ceeb8bd2190c0a1f391e42b0aa27034c7f5f33db46b7c0c4b5d",
-    "footer/discovery": "7b3dc142bc25b2424faa445f27e23fc4bdbfcdb55bcb9b399a5c4ff4ab3e58d2",
+    "footer/editorial": "dae438d0b4e7496affd3648e50b2dab392405db75302d81053c9db285dcc3d12",
+    "footer/structured": "7bdedbbcc4f69b0f14dcc74495cd6398f54e8069edbbf2d88e4af26f0a653721",
+    "footer/discovery": "83f11ff4f6793f7d3f2dc3959ffce38f3914737920c3b08316ef3ab773dc5fef",
     "(empty)": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "interactionCss": {

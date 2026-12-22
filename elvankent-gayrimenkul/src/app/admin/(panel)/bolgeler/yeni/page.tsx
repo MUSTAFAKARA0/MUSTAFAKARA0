@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { RegionEditor } from '@/components/admin/content/region-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
+import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -20,8 +21,8 @@ export default async function NewRegionPage() {
           districts: taxonomy.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
           neighborhoods: [],
         }}
-        siteBase={tenant?.baseUrl ?? ''}
-        siteHost={tenant ? new URL(tenant.baseUrl).host : 'site'}
+        siteBase={tenant?.siteAddress ?? null}
+        siteHost={officeSiteHost(tenant?.siteAddress)}
       />
     </>
   );

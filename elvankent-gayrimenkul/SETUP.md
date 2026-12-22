@@ -17,23 +17,9 @@ Bu belge; mevcut V1 sitesini V2'ye yükseltmeyi, sıfırdan kurulumu ve yerel ge
 
 ### 2. Migration'ları sırayla uygulayın
 
-V1'de ilk dört dosya (`20260922000001…04`) zaten uygulanmıştır. **Bunları tekrar çalıştırmayın.** Yalnızca şu dosyaları **bu sırayla** uygulayın:
+V1'de ilk dört dosya (`20260922000001…04`) zaten uygulanmıştır. **Bunları tekrar çalıştırmayın.** Bu dosyalardan sonraki **tüm** dosyaları (`20260926000001_v2_enums.sql` ile başlar), `supabase/migrations/` klasöründe bulunduğu haliyle **dosya adı sırasıyla** uygulayın. Güncel liste için `ls supabase/migrations` kullanın; bu belgede dosya listesi ya da sayısı tutulmaz, çünkü klasör büyür.
 
-```
-20260926000001_v2_enums.sql
-20260926000002_v2_tenancy.sql
-20260926000003_v2_properties.sql
-20260926000004_v2_crm.sql
-20260926000005_v2_content.sql
-20260926000006_v2_audit.sql
-20260926000007_v2_security.sql
-20260926000008_v2_storage.sql
-20260926000009_v2_reference_data.sql
-20260927000001_v2_platform_fixes.sql
-20260928000001_stage3_notifications.sql
-20260928000002_stage3_mfa.sql
-20260928000003_stage3_location_codes.sql
-```
+> `supabase/pending/` klasöründeki dosyalar **migration değildir**; bu adımda uygulanmaz. Canlıya yalnızca `supabase/ops/<modül>/` runbook'uyla ve sahibin yazılı onayıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)).
 
 > Canlıda uygulamadan önce ayrıntılı prova, kontrol ve geri dönüş planı: [docs/PRODUCTION_MIGRATION.md](./docs/PRODUCTION_MIGRATION.md). Canlıya çıkış sırası: [docs/DEPLOYMENT_RUNBOOK.md](./docs/DEPLOYMENT_RUNBOOK.md).
 
@@ -51,12 +37,16 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 | Değişken | Zorunlu | Gizli | Not |
 | --- | --- | --- | --- |
 | `DEFAULT_TENANT_SLUG` | Evet | Hayır | `elvankent` |
-| `CRON_SECRET` | Evet | **Evet** | `openssl rand -hex 32` — günlük medya temizliği için |
+| `CRON_SECRET` | Evet | **Evet** | `openssl rand -hex 32` — iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
+| `SUNUM_ZIYARETCI_ANAHTARI` | Evet (Akıllı Sunum için) | **Evet** | `openssl rand -hex 32` (en az 32 karakter). `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır: açılış sayımı, geri bildirim ve randevu isteği kapalı kalır |
+| `MORNING_DIGEST_ENABLED` | Hayır | Hayır | Yalnız `1` iken sabah özeti e-postası gönderilir; boş ya da başka değer = kapalı (`/api/cron/morning-digest` bu durumda hiçbir şey göndermez) |
+| `MEDIA_STRAY_SWEEP` | Hayır | Hayır | Medya temizliğindeki sahipsiz dosya süpürmesini kapatan anahtar: yalnız `off` değeri kapatır. Veritabanını yedekten geri yüklemeden önce `off` yapın ([docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md)) |
+| `PAYMENT_ENV` | Hayır | Hayır | `sandbox` ya da `live`. Yalnız süper admin › Ödemeler ekranında ödeme modu özetinde gösterilir; başka bir değer ya da boş = ortam gösterilmez. Ödeme davranışını değiştirmez |
 | `PLATFORM_ROOT_DOMAIN` | Hayır | Hayır | SaaS alt alan adları için (ör. `platform.com`) |
 | `NEXT_PUBLIC_SUPABASE_STORAGE_URL` | Hayır | Hayır | Boşsa otomatik türetilir |
 | `MAP_PROVIDER`, `MAP_API_KEY`, `MAP_STYLE`, `MAP_ATTRIBUTION` | Hayır | `MAP_API_KEY` gizli | Harita sağlayıcısı (V1'deki `MAP_TILE_URL` çalışmaya devam eder) |
 
-`SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `CRON_SECRET`, `MAP_API_KEY` **asla** `NEXT_PUBLIC_` önekiyle tanımlanmaz.
+`SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET`, `MAP_API_KEY` **asla** `NEXT_PUBLIC_` önekiyle tanımlanmaz.
 
 ### 4. Supabase Auth ayarları
 
@@ -69,14 +59,14 @@ Dashboard › **Authentication › URL Configuration**:
 
 ### 5. Dağıtım (deploy)
 
-Kodu `main` dalına birleştirin (veya Vercel'de ilgili dalı yayınlayın). `vercel.json` içindeki günlük zamanlanmış görev (`/api/cron/media-cleanup`, 03:17 UTC) otomatik tanımlanır; Vercel `CRON_SECRET` değerini isteğe otomatik ekler.
+Kodu production dalına birleştirin. Bu depoda production dalı **`claude/elvankent-real-estate-platform-vxq9dj`**'dir (`main` dalı yoktur); Vercel yalnız bu dalı yayınlar (`vercel.json` › `git.deploymentEnabled`). `vercel.json` içindeki iki zamanlanmış görev (`/api/cron/media-cleanup` 03:17 UTC, `/api/cron/morning-digest` 04:05 UTC) otomatik tanımlanır; Vercel `CRON_SECRET` değerini isteğe otomatik ekler.
 
 ### 6. Süper admin (platform yöneticisi) hesabı
 
 Kendi bilgisayarınızda, `.env.local` içinde `NEXT_PUBLIC_SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` tanımlıyken:
 
 ```bash
-npm run create-admin -- sizin@eposta.com 'Guclu-Bir-Sifre-123' --super-admin
+npm run create-admin -- sizin@eposta.com '<guclu-parola>' --super-admin
 ```
 
 Bu komut hesabı varsayılan kiracıya **owner** olarak da ekler. Yalnızca platform yöneticisi olacaksanız `--no-org` ekleyin.
@@ -101,7 +91,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 ## B. Sıfırdan kurulum (yeni proje)
 
 1. [supabase.com](https://supabase.com) üzerinde yeni proje oluşturun (bölge: Frankfurt `eu-central-1` önerilir).
-2. `supabase/migrations/` altındaki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
+2. `supabase/migrations/` klasöründeki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
@@ -115,13 +105,33 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 
 ## D. Yerel geliştirme
 
+Gereksinimler: **Node.js 22** önerilir (en az 20.9; `package.json` › `engines`; CI ve Vercel 22 kullanır), npm 10+.
+
 ```bash
 cp .env.example .env.local   # yerel veya test Supabase projesinin bilgileri
-npm install
+npm ci                       # kilit dosyasındaki sürümleri kurar (npm install değil)
 npm run dev                  # http://localhost:3000
 ```
 
-Yerel Supabase kullanıyorsanız (`supabase start`), `.env.local` içinde `NEXT_IMAGE_ALLOW_LOCAL_IP=1` tanımlayın (yalnızca yerelde).
+Uygulama derlemesi (`npm run build`) ortam değişkeni istemez; eksik değişkenler çalışma zamanında hata verir.
+
+### Yerel Supabase
+
+`test:rls` ve `test:e2e` (ve bazı `test:unit` dosyaları) için yerel veritabanı gerekir. Aşağıdaki adımlar CI'daki `database` işinden (`.github/workflows/elvankent-ci.yml` › "Yerel Supabase") türetilmiştir; bu belgeyi yazan oturumda **çalıştırılmamıştır**. Yalnız yerel yığına uygulayın, canlı bağlantı bilgisi kullanmayın.
+
+1. **Docker** çalışıyor olmalı. **Supabase CLI 2.121.0** kurun: CI bu sürümü sabitler (`supabase/setup-cli` › `version: 2.121.0`), çünkü `supabase init` şablonu sürüme göre değişir.
+2. Depoda `supabase/config.toml` yoktur. Uygulama klasöründe bir kez oluşturun: `supabase init` (CI: `[ -f supabase/config.toml ] || supabase init --force`).
+3. TOTP/MFA testleri için `supabase/config.toml` içinde `[auth.mfa.totp]` altındaki `enroll_enabled` ve `verify_enabled` değerlerini `true` yapın. CI bunu şu komutla yapar:
+   ```bash
+   sed -i '/^\[auth.mfa.totp\]/,/^\[/ { s/enroll_enabled = false/enroll_enabled = true/; s/verify_enabled = false/verify_enabled = true/ }' supabase/config.toml
+   ```
+4. Demo seed'i açık onay ister; `start` sırasında kendiliğinden çalışmasın diye dosyayı geçici olarak kenara alın (`mv supabase/seed.sql /tmp/seed.sql`; işiniz bitince geri koyun, depoya değişiklik olarak eklemeyin).
+5. Yığını başlatın: `supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor`. `supabase/migrations/` dosyaları sıfırdan uygulanır. (CI aynı komutu imaj çekme sınırı için `scripts/ci-supabase-start.sh` ile artan beklemeli yeniden denemeyle çalıştırır.)
+6. `supabase status -o env` çıktısındaki `API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY` ve `DB_URL` değerlerini `.env.local` içine şu adlarla yazın: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DB_URL`. Ayrıca `NEXT_IMAGE_ALLOW_LOCAL_IP=1`, `NEXT_PUBLIC_SITE_URL=http://localhost:3000` ve yerelde üretilmiş `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET` ekleyin (`openssl rand -hex 32`). `.env.local` yazdıktan sonra `node scripts/check-env-file.mjs .env.local` ile bash ve Node'un dosyayı aynı okuduğunu denetleyebilirsiniz.
+7. Demo verisi (isteğe bağlı): `PGOPTIONS='-c app.allow_demo_seed=on' psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql`.
+8. `supabase/pending/` dosyaları migration değildir; ancak RLS ve E2E testleri bunların uygulanmış olduğu bir veritabanı bekler. CI bunları dosya adı sırasıyla uygular: `for f in supabase/pending/*.sql; do psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$f"; done`. Önce `bash scripts/rehearse-runbooks.sh` (yalnız yerel veritabanı) çalıştırılır; ayrıntı: [docs/TESTLER.md](./docs/TESTLER.md).
+
+`DB_URL` yalnız **yerel** adres olabilir (testler `127.0.0.1`/`localhost` dışını reddeder). `DATABASE_URL`'den farklıdır: o yalnız `npm run db:types` içindir.
 
 ## E. Kalite kontrolleri
 
