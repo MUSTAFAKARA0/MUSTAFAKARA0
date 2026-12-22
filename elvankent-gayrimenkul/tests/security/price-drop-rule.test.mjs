@@ -346,7 +346,7 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
         create temp table onceki on commit drop as select p.* from public.properties p where p.id in ('${id}', '${pump}', '${badge}', '${archived}', '${cleared}', '${foreign}');
         ${pending}
         select 'ayni', count(*) from public.properties p join onceki o on o.id = p.id where to_jsonb(p) = to_jsonb(o);
-        select 'donem', source, price::int, ended_at is null from public.property_public_prices where property_id = '${pump}' order by id;
+        select 'donem', source, price::int, ended_at is null from public.property_public_prices where property_id = '${pump}';
         update public.properties set price = 4500000 where id = '${id}';
         select 'ilk', price_previous from public.properties where id = '${id}';
         update public.property_public_prices set started_at = now() - interval '2 days', run_started_at = now() - interval '2 days' where property_id = '${pump}' and source = 'seed';
@@ -371,6 +371,10 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
         select 'bos-doviz', count(price_previous) from public.properties where id in ('${cleared}', '${foreign}');
         rollback;`,
     }).trim().split('\n');
-    assert.deepEqual(out, ['ayni|6', 'donem|history|5000000|f', 'donem|history|6000000|f', 'donem|seed|6000000|t', 'ilk|', 'eskiye|', 'altina|5000000', 'eski|5000000|t', 'daha|', 'arsiv|', 'bos-doviz|0']);
+    // Dönemlerin ekleniş (id) sırası kuralın parçası değil: zamanı started_at / ended_at taşır, fonksiyon sıraya bakmaz. Küme olarak
+    // karşılaştırılır; eksik, fazla, yinelenen ya da farklı değerli satır yine düşürür.
+    const isPeriod = (line) => line.startsWith('donem|');
+    assert.deepEqual(out.filter(isPeriod).sort(), ['donem|history|5000000|f', 'donem|history|6000000|f', 'donem|seed|6000000|t']);
+    assert.deepEqual(out.filter((line) => !isPeriod(line)), ['ayni|6', 'ilk|', 'eskiye|', 'altina|5000000', 'eski|5000000|t', 'daha|', 'arsiv|', 'bos-doviz|0']);
   });
 });
