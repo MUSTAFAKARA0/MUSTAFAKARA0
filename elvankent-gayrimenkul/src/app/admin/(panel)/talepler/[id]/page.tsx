@@ -403,12 +403,12 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   <dt className="text-[12.5px] font-semibold text-muted-foreground">Kayıt</dt>
                   <dd>{formatDate(customer.created_at)}</dd>
                 </div>
-                {customer.kvkk_consent_at && (
-                  <p className="flex items-center gap-1.5 text-[12.5px] text-success">
-                    <ShieldCheck className="size-4" aria-hidden /> KVKK aydınlatma onayı: {formatDate(customer.kvkk_consent_at)}
-                  </p>
-                )}
               </dl>
+            )}
+            {customer?.kvkk_consent_at && (
+              <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-success">
+                <ShieldCheck className="size-4" aria-hidden /> KVKK aydınlatma onayı: {formatDate(customer.kvkk_consent_at)}
+              </p>
             )}
             {otherLeads.length > 0 && (
               <div className="mt-5 border-t border-border pt-4">
