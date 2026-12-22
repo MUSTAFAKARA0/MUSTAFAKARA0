@@ -650,6 +650,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/lead_note_anonymize/', pending: '20270614000001_lead_note_anonymize.sql', first: 'create or replace function public.leads_lost_note_scrub()', fn: 'public.leads_lost_note_scrub', hashFrom: 'create or replace function public.leads_lost_note_scrub' },
     // G-SEC-11 C-1: PF yalnız yetki değiştirir (gövde yok); 05 oturum kullanıcısının yürütme yetkisini geri verir
     { dir: 'supabase/ops/password_flag/', pending: '20270614000003_password_flag_server_only.sql', first: 'revoke execute on function public.clear_password_change_required()', fn: null, hashFrom: null },
+    // G-SEC-11 C-2: PG kapıyı user_org_ids() içine koyar; 05 iki fonksiyonu 20260928000002 tanımına birebir döndürür (aşağıda)
+    { dir: 'supabase/ops/password_flag_gate/', pending: '20270614000004_password_flag_db_gate.sql', first: 'create or replace function public.user_org_ids(', fn: 'public.user_org_ids', hashFrom: 'create or replace function public.user_org_ids(' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -782,7 +784,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -820,6 +822,25 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
   test('ops02: quota_lock\'tan sonra uygulanır (03 ve 01 aa_quota_lock eksikse DUR)', () => {
     assert.match(read('supabase/ops/ops02_limits/03_apply.sql'), /aa_quota_lock eksik[^\n]*quota_lock\/03_apply\.sql/);
     assert.match(read('supabase/ops/ops02_limits/01_preflight.sql'), /DUR: quota_lock\/03_apply\.sql henüz uygulanmamış/);
+  });
+  test('password_flag_gate 05: iki fonksiyon, onları SON tanımlayan migration\'dan birebir geri kurulur; pending yalnız bayrak koşulunu ekler', () => {
+    const rollback = norm(read('supabase/ops/password_flag_gate/05_rollback.sql'));
+    const pending = read('supabase/pending/20270614000004_password_flag_db_gate.sql');
+    const defOf = (src, name) => src.slice(src.lastIndexOf(`create or replace function public.${name}(`)).match(/^[\s\S]*?\n\$\$;/)[0];
+    for (const [name, added] of [
+      ['user_org_ids', ' and not exists ( select 1 from public.profiles pr where pr.id = (select auth.uid()) and pr.password_change_required )'],
+      ['set_require_admin_mfa', ' or exists ( select 1 from public.profiles pr where pr.id = (select auth.uid()) and pr.password_change_required )'],
+    ]) {
+      const last = migrations.filter((f) => read(`supabase/migrations/${f}`).includes(`create or replace function public.${name}(`)).at(-1);
+      assert.equal(last, '20260928000002_stage3_mfa.sql', `${name}: son tanımlayan migration değişti, 05'i güncelleyin`);
+      const others = readdirSync(new URL('supabase/pending/', root)).filter((f) => f !== '20270614000004_password_flag_db_gate.sql' && read(`supabase/pending/${f}`).includes(`create or replace function public.${name}(`));
+      assert.deepEqual(others, [], `${name}: başka bekleyen dosya da tanımlıyor`);
+      const old = norm(defOf(read(`supabase/migrations/${last}`), name));
+      assert.ok(rollback.includes(old), `${name}: 05 birebir`);
+      const next = norm(defOf(pending, name));
+      assert.ok(next.includes(added), `${name}: bayrak koşulu`);
+      assert.equal(next.replace(added, ''), old, `${name}: bayrak koşulu dışında fark yok`);
+    }
   });
   test('ops02 05: org_plan, onu SON tanımlayan migration\'dan birebir geri kurulur; sütun sonra silinir', () => {
     const last = migrations.filter((f) => /create or replace function public\.org_plan\(/.test(read(`supabase/migrations/${f}`))).at(-1);

@@ -98,7 +98,9 @@ with checks(sira, dosya, kosul) as (
   (72, 'pending/20270614000002_social_url_scheme.sql', exists (select 1 from pg_trigger where tgname = 'organization_settings_social_url_guard' and tgrelid = to_regclass('public.organization_settings') and not tgisinternal)),
   (73, 'pending/20270614000003_password_flag_server_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'clear_password_change_required')
                                                        and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'clear_password_change_required'
-                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))))
+                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')))),
+  (74, 'pending/20270614000004_password_flag_db_gate.sql', (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('user_org_ids', 'set_require_admin_mfa') and prosrc like '%password_change_required%') = 2
+                                                       and exists (select 1 from pg_policy where polrelid = to_regclass('public.site_configs') and polname = 'site_configs_password_gate' and not polpermissive))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
