@@ -5,6 +5,14 @@ Amaç: canlı sisteme hiç dokunmadan, telefondan açılabilen bir demo:
 - `https://DEMO-ADRESI/` (ziyaretçi sitesi)
 - `https://DEMO-ADRESI/admin/giris` (yönetim paneli)
 
+> **Bilgisayarda dolu gösterim ofisi (en kolayı):** yerel Supabase açıkken ve `supabase/pending` dosyaları yerele uygulanmışken ([SETUP.md](../SETUP.md) › Yerel Supabase, 8. adım) aşağıdaki komutlar 24 ilanlı, müşterili, eşleşmeli tamamen kurgusal bir ofis kurar. Yalnız yerelde çalışır; uzak adres ya da barındırılan anahtar görürse durur.
+>
+> ```bash
+> node --env-file=.env.local scripts/seed-vitrin.mjs --varsayilan   # kur / yenile (kullanıcı adları ve şifre ekrana yazılır)
+> DEFAULT_TENANT_SLUG=cinar-ornek npm run dev                   # http://localhost:3000
+> node --env-file=.env.local scripts/seed-vitrin.mjs --purge    # yalnız bu ofisi sil
+> ```
+
 Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projesi** (`elvankent-demo`) ve **ayrı bir Vercel projesi** (`elvankent-demo`). Canlı Supabase projesinden veya canlı Vercel projesinden hiçbir değer kopyalanmaz.
 
 > Kurulumu **bilgisayardan** yapın (kopyala-yapıştır adımları var). Süre: 30–45 dakika. Telefon yalnızca testte kullanılır.
@@ -16,7 +24,7 @@ Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projes
 | Kod tarafında hazır olanlar | Sizin hesaplarınızda yapmanız gerekenler |
 | --- | --- |
 | `supabase/demo/01…05` SQL dosyaları: migration'lar doğru sırada; 12 DEMO ilan; yönetici yetkisi | Supabase'de yeni `elvankent-demo` projesini açmak |
-| SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–05 bu işaret yoksa hiçbir şey yapmadan durur. Canlı veritabanında yanlışlıkla çalıştırılsalar bile hata verip dururlar. | 5 SQL dosyasını SQL Editor'de sırayla çalıştırmak |
+| SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–06 bu işaret yoksa hiçbir şey yapmadan durur. **Bu koruma yalnız işarete bakar:** "DEMO" işareti taşıyan bir veritabanı sonradan canlı kullanıma geçtiyse koruma durdurmaz; `supabase/demo/` dosyaları canlı kullanılan hiçbir veritabanında çalıştırılmaz. | 5 SQL dosyasını SQL Editor'de sırayla çalıştırmak |
 | `SITE_ENV=demo`: bütün sayfalarda `noindex`, robots.txt'de site haritası yok, "DEMO ORTAMI" şeridi görünür | Demo yönetici kullanıcısını ve şifresini oluşturmak |
 | `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Elvankent) bağlanır | Vercel'de yeni `elvankent-demo` projesini açmak ve ortam değişkenlerini girmek |
 | Demo görselleri kodun içinde (`public/demo`), ayrıca yükleme gerekmez | Supabase Auth adres ayarlarını yapmak |
