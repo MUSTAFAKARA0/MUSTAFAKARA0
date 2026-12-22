@@ -2,8 +2,9 @@
  * Alt bilgi DESENLERİ (kp-ftr-*: editorial, structured, discovery, band) — yarı saydam yazıların kontrastı
  * (WCAG 1.4.3, en az 4,5:1). Sorun (A11Y-02): başlık ve künye etiketleri %55, yasal satır %60, iletişim satırı %70 saydamdı;
  * açık (light) alt bilgide en kötü 3,52:1 (warm-beige).
- * Zeminler design-css.ts FOOTER_TONE ile aynıdır. 'brand' tonunun zemini PR #117 ile ana rengin primary-fg ile >= 7:1 tonu
- * (--primary-deep) olur; bu token yoksa aynı tanımla burada hesaplanır, yani brand sonucu #117'nin birleşmesine bağlıdır.
+ * Zeminler design-css.ts FOOTER_TONE ile aynıdır. 'brand' tonu yalnız zemini >= 7:1 veren --primary-deep tokenı üretiliyorsa
+ * denetlenir (PR #117): bugünkü zemin (--primary) tam opak yazıya bile her palette yetmez, saydamlık tek başına düzeltemez.
+ * Token geldiğinde denetim kendiliğinden açılır; yokken sonuç brand için "geçti" SAYILMAZ (FPC-03 durumu yazar).
  * Saydam katman tarayıcıdaki gibi sRGB'de zemine karıştırılır. Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
@@ -12,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { PALETTES } from '@/theme-engine/palettes';
 import { siteCss } from '@/theme-engine/tokens';
 import { surfacePatternCss } from '@/components/patterns/surface-css';
-import { contrastRatio, ensureContrast, mixHex } from '@/platform/branding/theme';
+import { contrastRatio, mixHex } from '@/platform/branding/theme';
 
 const PATTERNS = ['editorial', 'structured', 'discovery', 'band'];
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -28,7 +29,7 @@ function tones(p) {
   return {
     dark: [v['surface-inverse'], v['inverse-foreground']],
     light: [v['surface-muted'], v.foreground],
-    brand: [v['primary-deep'] ?? ensureContrast(v.primary, v['primary-fg'], 7), v['primary-fg']],
+    ...(v['primary-deep'] ? { brand: [v['primary-deep'], v['primary-fg']] } : {}),
   };
 }
 
@@ -50,7 +51,7 @@ function textRules(css) {
   });
 }
 
-describe('Alt bilgi desenleri: yarı saydam yazılar her palet × tonda >= 4,5:1', () => {
+describe('Alt bilgi desenleri: yarı saydam yazılar her palette (dark, light; token varsa brand) >= 4,5:1', () => {
   for (const id of PATTERNS) {
     test(`FPC-01 footer/${id}: desen CSS'indeki yazılar`, () => {
       const rules = textRules(surfacePatternCss([`footer/${id}`]));
@@ -78,5 +79,13 @@ describe('Alt bilgi desenleri: yarı saydam yazılar her palet × tonda >= 4,5:1
           }
       }
     assert.ok(seen >= 3, `sınıf bulunamadı (${seen})`);
+  });
+
+  test('FPC-03 kapsam: dark ve light her palette denetlenir; brand ya her palette ya hiçbirinde', (t) => {
+    const all = PALETTES.map((p) => Object.keys(tones(p)));
+    assert.ok(all.every((k) => k.includes('dark') && k.includes('light')));
+    const brand = all.filter((k) => k.includes('brand')).length;
+    assert.ok(brand === 0 || brand === PALETTES.length, `brand yalnız ${brand} palette`);
+    if (!brand) t.diagnostic('brand tonu denetlenmedi: --primary-deep yok (PR #117 birleşince denetlenir)');
   });
 });
