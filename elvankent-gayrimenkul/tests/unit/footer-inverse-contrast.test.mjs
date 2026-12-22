@@ -7,6 +7,7 @@
  * Düzeltme: 'brand' zemini --primary-deep (ana rengin primary-fg ile >= 7:1 tonu); kart etiketleri tam opak; logo alt yazısı %80.
  * Hesap GERÇEK token üreticisiyle (siteCss) 18 palet × 3 alt bilgi tonu (dark, light, brand) için yapılır; saydam katman
  * tarayıcıdaki gibi sRGB'de zemine karıştırılır (axe'nin ölçtüğü 2,91 bu hesapla aynı çıkar: FIC-06).
+ * Zemini ana renkte kalan palet (PalettePreset.brandGround: premium-gold; koyulaşınca kahverengi okunuyordu): FIC-08…10.
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
@@ -16,6 +17,7 @@ import { PALETTES, findPalette } from '@/theme-engine/palettes';
 import { siteCss } from '@/theme-engine/tokens';
 import { designCss } from '@/theme-engine/design-css';
 import { resolveStyle } from '@/theme-engine/themes';
+import { SURFACE_PATTERN_CSS } from '@/components/patterns/surface-css';
 import { contrastRatio, mixHex } from '@/platform/branding/theme';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -123,3 +125,49 @@ describe('site-footer.tsx: yarı saydam yazılar her palet × tonda >= 4,5:1', (
   });
 });
 
+
+describe('Zemini ana renkte kalan palet (brandGround): premium-gold', () => {
+  const NONE = { primary_color: null, accent_color: null };
+  const css = (id, { footer = 'brand', mode = 'preset', tokens, brand = NONE } = {}) =>
+    siteCss({ theme: 'klasik', colors: { mode, preset: id, scheme: findPalette(id).scheme, tokens }, typography: {}, style: { footer } }, brand, true, 'x');
+  const F = 'x .site-footer.site-footer';
+
+  test('FIC-08 yalnız premium-gold ve yalnız brand alt bilgide; özgün altın zemin, diğer 17 paletin CSS\'inde ek kural yok', () => {
+    assert.deepEqual(PALETTES.filter((p) => css(p.id).includes('.site-footer')).map((p) => p.id), ['premium-gold']);
+    assert.ok(css('premium-gold').includes(`${F}{--surface-inverse:var(--primary);`));
+    assert.equal(vars('premium-gold').primary, '#8a6a2b');
+    for (const footer of ['dark', 'light']) assert.doesNotMatch(css('premium-gold', { footer }), /site-footer/);
+    // ofis ana rengi değiştirdiyse ya da kendi marka rengini kullanıyorsa istisna düşer, zemin --primary-deep olur
+    assert.doesNotMatch(css('premium-gold', { mode: 'custom', tokens: { primary: '#b8860b' } }), /site-footer/);
+    assert.doesNotMatch(css('premium-gold', { mode: 'brand', brand: { primary_color: '#8a6a2b', accent_color: null } }), /site-footer/);
+  });
+
+  test('FIC-09 yazı opak >= 4,5:1, ikon %80 >= 3:1; kart zemini açılmaz, üzerine gelince koyulaşır', () => {
+    const c = css('premium-gold');
+    const v = vars('premium-gold');
+    const pair = { bg: v.primary, fg: v['primary-fg'] };
+    const icon = Number(c.match(/ svg\[class\*='text-inverse-foreground\/'\]\{color:color-mix\(in srgb,var\(--inverse-foreground\) (\d+)%,transparent\)\}/)[1]) / 100;
+    const hover = Number(c.match(/:hover\{background:rgb\(0 0 0\/(\.\d+)\)\}/)[1]);
+    assert.match(c, /\{background:transparent;box-shadow:/);
+    for (const bg of [pair.bg, mixHex('#000000', pair.bg, hover)]) {
+      assert.ok(contrastRatio(pair.fg, bg) >= 4.5, `yazı ${bg}: ${contrastRatio(pair.fg, bg).toFixed(2)}`);
+      assert.ok(ratio({ bg, fg: pair.fg }, icon) >= 3, `ikon ${bg}: ${ratio({ bg, fg: pair.fg }, icon).toFixed(2)}`);
+    }
+    // negatif kontrol: eski %8 beyaz kart dolgusu bu zeminde opak yazıyı bile düşürür
+    assert.ok(ratio(pair, 1, 0.08) < 4.5);
+  });
+
+  test('FIC-10 alt bilgi desenlerindeki (kp-ftr-*) her yarı saydam yazı ve dolgu istisna kuralında kapsanır', () => {
+    const c = css('premium-gold');
+    const rules = Object.entries(SURFACE_PATTERN_CSS)
+      .filter(([k]) => k.startsWith('footer/'))
+      .flatMap(([, s]) => [...s.matchAll(/([^{}]*\.kp-ftr[^{}]*)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]));
+    const text = rules.filter(([, b]) => /(?:^|;)color:color-mix\(in oklab,var\(--inverse-foreground\)/.test(b)).map(([s]) => s);
+    const fill = rules.filter(([, b]) => /(?:^|;)background:color-mix\(in oklab,var\(--inverse-foreground\)/.test(b)).map(([s]) => s);
+    assert.ok(text.length >= 10 && fill.length >= 4, `${text.length}/${fill.length}`);
+    // [class*='kp-ftr-'] tek sınıflı seçicileri, .kp-ftr-facts dt/dd kuralı alt öğeleri kapsar
+    for (const s of text) assert.ok(/^\.kp-ftr-[a-z]+$/.test(s) || /^\.kp-ftr-facts (dt|dd)$/.test(s), `yazı kapsanmıyor: ${s}`);
+    const [base, hover] = [c.match(/ :is\(([^{}]*)\)\{background:transparent/)[1].split(','), c.match(/ :is\(([^{}]*)\):hover\{background:rgb/)[1].split(',')];
+    for (const s of fill) assert.ok(s.endsWith(':hover') ? hover.includes(s.slice(0, -6)) : base.includes(s), `dolgu kapsanmıyor: ${s}`);
+  });
+});

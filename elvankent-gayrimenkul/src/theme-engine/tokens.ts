@@ -62,6 +62,30 @@ const RADII: Record<'soft' | 'sharp' | 'medium' | 'round', Record<string, string
   sharp: { lg: '0.2rem', xl: '0.25rem', '2xl': '0.3rem', '3xl': '0.4rem' },
 };
 
+/** Palet "zemin ana renk kalsın" diyor mu? Ofis ana rengi değiştirdiyse geçersizdir: o renk için --primary-deep kullanılır. */
+function keepsPrimaryGround(config: ThemeInput, primary: string): boolean {
+  const preset = config.colors.mode === 'brand' ? null : findPalette(config.colors.preset);
+  return preset?.brandGround === 'primary' && preset.tokens.primary === primary;
+}
+
+/**
+ * Zemini ana renkte kalan "brand" alt bilgi (PalettePreset.brandGround). Ana renk üstünde yazıya kalan pay küçüktür
+ * (premium-gold 5,03:1); bu yüzden yarı saydam yazılar tam opak olur, ikonlar %80'de kalır (>= 3:1) ve zemini AÇAN beyaz
+ * kart dolgusu yerine ince vurgu çizgisi gelir. Üzerine gelince zemin hafif koyulaşır (kontrast artar); odak çerçevesi
+ * ana renk zeminde kaybolmasın diye yazı rengini alır. Desen alt bilgileri (kp-ftr-*) de kapsanır.
+ */
+function brandGroundCss(selector: string): string {
+  const f = `${selector} .site-footer.site-footer`;
+  const fill = `[class*='bg-inverse-foreground/'],.kp-ftr-social,.kp-ftr-chip`;
+  return (
+    `${f}{--surface-inverse:var(--primary);--ring:var(--inverse-foreground)}` +
+    `${f} :is([class*='text-inverse-foreground/'],[class*='kp-ftr-'],.kp-ftr-facts :is(dt,dd)){color:var(--inverse-foreground)}` +
+    `${f} svg[class*='text-inverse-foreground/']{color:color-mix(in srgb,var(--inverse-foreground) 80%,transparent)}` +
+    `${f} :is(${fill}){background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 70%,transparent)}` +
+    `${f} :is(${fill},.kp-ftr-cta):hover{background:rgb(0 0 0/.08)}`
+  );
+}
+
 /** Tokenlardan tam CSS (seçici: kiracı sitesi kökü veya önizleme alanı) */
 export function siteCss(config: ThemeInput, brand: BrandColors, darkAllowed: boolean, selector = 'html:root'): string {
   const { tokens: raw, scheme } = resolveColors(config, brand, darkAllowed);
@@ -109,7 +133,8 @@ export function siteCss(config: ThemeInput, brand: BrandColors, darkAllowed: boo
   // "brand" alt bilgi zemini (design-css.ts FOOTER_TONE.brand): ana rengin, üstündeki yazıyla (primary-fg) en az 7:1 kontrast
   // veren tonu — koyu alt bilgiyle aynı eşik; yarı saydam alt bilgi yazıları ve kart zeminleri 4,5:1'in altına düşmez. Çoğu
   // palette ana rengin kendisidir. Yalnız brand alt bilgi seçilmişse yazılır: diğer sitelerin CSS'i bayt bayt aynı kalır.
-  if (resolveStyle(config).footer === 'brand') vars['--primary-deep'] = ensureContrast(t.primary, base.primaryFg, 7);
+  const brandFooter = resolveStyle(config).footer === 'brand';
+  if (brandFooter) vars['--primary-deep'] = ensureContrast(t.primary, base.primaryFg, 7);
 
   // Tipografi (tema varsayılanı + kiracı seçimi)
   const heading = FONT_CATALOG[config.typography.heading ?? theme.fonts.heading];
@@ -126,5 +151,5 @@ export function siteCss(config: ThemeInput, brand: BrandColors, darkAllowed: boo
     .map(([k, v]) => `${k}:${v}`)
     .join(';');
   const fontSize = scale !== 1 ? `${selector}{font-size:${(scale * 100).toFixed(1)}%}` : '';
-  return `${selector}{${body_};color-scheme:${dark ? 'dark' : 'light'}}${fontSize}`;
+  return `${selector}{${body_};color-scheme:${dark ? 'dark' : 'light'}}${fontSize}${brandFooter && keepsPrimaryGround(config, t.primary) ? brandGroundCss(selector) : ''}`;
 }
