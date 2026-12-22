@@ -102,7 +102,9 @@ with checks(sira, dosya, kosul) as (
   (74, 'pending/20270614000004_password_flag_db_gate.sql', (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('user_org_ids', 'set_require_admin_mfa') and prosrc like '%password_change_required%') = 2
                                                        and exists (select 1 from pg_policy where polrelid = to_regclass('public.site_configs') and polname = 'site_configs_password_gate' and not polpermissive)),
   (75, 'pending/20270614000005_privacy_minimize.sql', exists (select 1 from pg_trigger where tgname = 'property_events_contact_hash_drop' and not tgisinternal and tgrelid = to_regclass('public.property_events'))
-                                                       and exists (select 1 from pg_trigger where tgname = 'audit_logs_email_mask' and not tgisinternal and tgrelid = to_regclass('public.audit_logs')))
+                                                       and exists (select 1 from pg_trigger where tgname = 'audit_logs_email_mask' and not tgisinternal and tgrelid = to_regclass('public.audit_logs'))),
+  (76, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

@@ -654,6 +654,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/password_flag_gate/', pending: '20270614000004_password_flag_db_gate.sql', first: 'create or replace function public.user_org_ids(', fn: 'public.user_org_ids', hashFrom: 'create or replace function public.user_org_ids(' },
     // KVKK: PM (form olayında IP özeti yok, denetimde e-posta maskeli) bağımsız
     { dir: 'supabase/ops/privacy_minimize/', pending: '20270614000005_privacy_minimize.sql', first: 'create or replace function public.property_events_contact_hash_drop()', fn: 'public.property_events_contact_hash_drop', hashFrom: 'create or replace function public.property_events_contact_hash_drop' },
+    // PD: "Fiyat düştü" yalnız yayındaki gerçek düşüşte; 05 iki fonksiyonu v2 tanımına birebir döndürür
+    { dir: 'supabase/ops/price_drop_rule/', pending: '20270614000006_price_drop_rule.sql', first: 'alter table public.properties\n  add column if not exists price_previous_currency', fn: 'public.properties_before_write', hashFrom: 'create or replace function public.properties_before_write' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -786,7 +788,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -853,6 +855,24 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     assert.ok(norm(rollback).includes(norm(def)), 'tanım birebir');
     assert.match(rollback, new RegExp(`'${md5(prosrc(src, 'create or replace function public.org_plan('))}'`), 'özet');
     assert.ok(rollback.indexOf('create or replace function public.org_plan') < rollback.indexOf('drop column if exists enforce_subscription_limits'));
+  });
+  test('price_drop_rule: 05 iki fonksiyonu SON tanımlayan migration\'dan birebir kurar; 01 ve 03 aynı özetleri kapı olarak kullanır', () => {
+    const rollback = norm(read('supabase/ops/price_drop_rule/05_rollback.sql'));
+    for (const [fn, expected] of [['properties_before_write', '20260926000003_v2_properties.sql'], ['audit_changed_fields', '20260926000006_v2_audit.sql']]) {
+      const head = `create or replace function public.${fn}(`;
+      const last = migrations.filter((f) => read(`supabase/migrations/${f}`).includes(head)).at(-1);
+      assert.equal(last, expected, 'son tanımlayan migration değişti: 05\'i güncelleyin');
+      const others = readdirSync(new URL('supabase/pending/', root)).filter((f) => read(`supabase/pending/${f}`).includes(head));
+      assert.deepEqual(others, ['20270614000006_price_drop_rule.sql'], 'başka bekleyen dosya aynı fonksiyonu değiştiriyor: 05 ve özetler gözden geçirilmeli');
+      const src = read(`supabase/migrations/${last}`);
+      assert.ok(rollback.includes(norm(src.slice(src.lastIndexOf(head)).match(/^[\s\S]*?\n\$\$;/)[0])), `${fn}: tanım birebir`);
+      const before = md5(prosrc(src, head));
+      const now = md5(prosrc(read('supabase/pending/20270614000006_price_drop_rule.sql'), head));
+      for (const f of ['01_preflight.sql', '03_apply.sql']) {
+        const sql = read(`supabase/ops/price_drop_rule/${f}`);
+        assert.ok(sql.includes(`'${before}'`) && sql.includes(`'${now}'`), `${f}: ${fn} özetleri`);
+      }
+    }
   });
 });
 
