@@ -21,6 +21,8 @@ export interface EditorPerms {
   media: boolean;
   delete: boolean;
   pdf: boolean;
+  /** Site ayarları (alan adı) yetkisi: adres eksikken kime yönlendirileceğini belirler */
+  site: boolean;
 }
 
 export interface EditorCtx {

@@ -1,22 +1,25 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
-import { ExternalLink, MapPinned, PencilLine, Plus, Trash2 } from 'lucide-react';
+import { MapPinned, PencilLine, Plus, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
+import { SiteLinkButton } from '@/components/panel/site-link-button';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { deleteRegionPage } from '@/app/actions/admin-content';
 import { formatRelativeDate } from '@/lib/format';
 import { listAdminRegions } from '@/modules/content/admin-queries';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenant, tenantUrl } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Bölge sayfaları' };
 
 export default async function RegionsPage() {
   const ctx = await requirePagePermission('content.manage');
   const [rows, tenant] = await Promise.all([listAdminRegions(ctx), getTenant(ctx.org.slug)]);
-  const siteLink = (path: string) => (tenant ? tenantUrl(tenant, path) : path);
+  // Ofisin KENDİ adresi (siteAddress); yoksa null: başka ofisin (varsayılan sitenin) adresi yazılmaz
+  const siteLink = (path: string) => officeSiteHref(tenant?.siteAddress, path);
 
   return (
     <>
@@ -69,11 +72,9 @@ export default async function RegionsPage() {
                     </Link>
                   </Button>
                   {r.status === 'published' && (
-                    <Button asChild size="xs" variant="ghost">
-                      <a href={siteLink(`/bolgeler/${r.slug}`)} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink /> Görüntüle
-                      </a>
-                    </Button>
+                    <SiteLinkButton size="xs" variant="ghost" href={siteLink(`/bolgeler/${r.slug}`)}>
+                      Görüntüle
+                    </SiteLinkButton>
                   )}
                   <ActionButton
                     size="xs"

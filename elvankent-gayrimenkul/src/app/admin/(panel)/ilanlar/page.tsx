@@ -13,7 +13,7 @@ import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
 import { adminStatusCounts, listAdminProperties, type AdminListFilters, type AdminStatusFilter } from '@/modules/properties/admin-queries';
 import { STATUS_LABELS, type ListingType, type PropertyCategory } from '@/modules/properties/constants';
 import { requirePagePermission } from '@/platform/auth/session';
-import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'İlanlar' };
 
@@ -53,7 +53,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
   const [{ rows, total, pageCount }, counts, tenant] = await Promise.all([
     listAdminProperties(ctx, filters),
     adminStatusCounts(ctx),
-    getTenantFromRequest().catch(() => null),
+    getTenant(ctx.org.slug).catch(() => null),
   ]);
   const trash = status === 'cop';
   const filtersActive = Boolean(filters.q || listingType || category || days || filters.minPrice || filters.maxPrice);

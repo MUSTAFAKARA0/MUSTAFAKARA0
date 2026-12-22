@@ -3,10 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { ExternalLink, RotateCcw, Save, Scale } from 'lucide-react';
+import { RotateCcw, Save, Scale } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
 import { MarkdownEditor } from '@/components/admin/content/markdown-editor';
 import { SerpPreview } from '@/components/admin/content/serp-preview';
+import { SiteLinkButton } from '@/components/panel/site-link-button';
+import { officeSiteHref } from '@/modules/properties/site-links';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/form-controls';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -37,7 +39,7 @@ export function PageEditor({
   legal: boolean;
   initial: { title: string; body: string; seoTitle: string | null; seoDescription: string | null; legalReviewed: boolean; updatedAt: string | null; saved: boolean };
   previewValues: Record<string, string | null>;
-  siteBase: string;
+  siteBase: string | null;
   siteHost: string;
 }) {
   const router = useRouter();
@@ -156,11 +158,9 @@ export function PageEditor({
             <Button onClick={() => void save()} loading={pending}>
               {!pending && <Save />} Kaydet ve yayınla
             </Button>
-            <Button asChild variant="ghost">
-              <a href={`${siteBase}${path}`} target="_blank" rel="noopener noreferrer">
-                <ExternalLink /> Sitede görüntüle
-              </a>
-            </Button>
+            <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, path)}>
+              Sitede görüntüle
+            </SiteLinkButton>
             {(initial.saved || savedAt) && (
               <Button variant="danger-ghost" onClick={() => setConfirmReset(true)}>
                 <RotateCcw /> Varsayılan şablona dön

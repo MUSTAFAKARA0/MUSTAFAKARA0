@@ -111,7 +111,8 @@ export interface OgBrand {
   name: string;
   primary: string;
   accent: string;
-  domain: string;
+  /** Görselin köşesine yazılan alan adı; ofisin kendi adresi yoksa null (başka ofisin alan adı yazılmaz) */
+  domain: string | null;
 }
 
 function BrandChip({ brand }: { brand: OgBrand }) {

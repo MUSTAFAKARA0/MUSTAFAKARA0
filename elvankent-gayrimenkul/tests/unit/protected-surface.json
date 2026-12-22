@@ -1455,7 +1455,12 @@
   "ListingSiteLink",
   "PUBLIC_LISTING_STATUSES",
   "SITE_ADDRESS_MISSING_HINT",
-  "listingSiteLink"
+  "SITE_ADDRESS_MISSING_NOTE",
+  "listingSiteLink",
+  "officeSiteHost",
+  "officeSiteHref",
+  "presentationAddressMissing",
+  "qrAddressMissing"
  ],
  "src/modules/properties/taxonomy.ts": [
   "City",

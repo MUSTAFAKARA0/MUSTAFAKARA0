@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const photo = await imageAsJpegDataUrl(photoSrc, request.url, OG_SIZE.width, OG_SIZE.height);
 
   return renderSiteOgImage({
-    brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: new URL(tenant.baseUrl).host },
+    brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: tenant.siteAddress && new URL(tenant.siteAddress).host },
     headline: s.hero_title ?? s.tagline ?? 'Satılık ve kiralık gayrimenkuller',
     subline: s.service_area ? `${s.service_area} satılık ve kiralık daire, villa, ticari gayrimenkul ve arsa ilanları` : s.description,
     photo,

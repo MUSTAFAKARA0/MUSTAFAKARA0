@@ -2,7 +2,7 @@
 
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition, type ReactNode } from 'react';
 import { toast } from '@/components/ui/toast';
 import {
   Archive,
@@ -33,13 +33,29 @@ import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/form
 import { cn } from '@/lib/utils';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
-import { listingSiteLink, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
+import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
 
 interface Permissions {
   publish: boolean;
   delete: boolean;
   create: boolean;
   pdf: boolean;
+}
+
+/**
+ * Ofisin kendi site adresi yokken kapalı menü satırı. `disabled` verilmez: Radix onu klavye gezinmesinden çıkarır;
+ * aria-disabled ile satır odaklanabilir kalır, seçilince bir şey yapmaz ve nedeni satırın içinde okunur.
+ */
+function AddressMissingItem({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <DropdownMenuItem aria-disabled onSelect={(e) => e.preventDefault()} className="cursor-default items-start text-muted-foreground">
+      {icon}
+      <span>
+        {label}
+        <span className="block text-[12px] leading-tight">{SITE_ADDRESS_MISSING_NOTE}</span>
+      </span>
+    </DropdownMenuItem>
+  );
 }
 
 const ACTION_LABELS: Record<BulkAction, { verb: string; done: string }> = {
@@ -109,16 +125,17 @@ function RowMenu({
             </a>
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem disabled title={SITE_ADDRESS_MISSING_HINT}>
-            {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
-          </DropdownMenuItem>
+          <AddressMissingItem icon={isPublic ? <ExternalLink /> : <Eye />} label={isPublic ? 'Sitede görüntüle' : 'Önizle'} />
         )}
         {!trash && perms.create && (
           <DropdownMenuItem onSelect={() => onDuplicate(row.id)}>
             <Copy /> Kopyasını oluştur
           </DropdownMenuItem>
         )}
-        {!trash && (
+        {!trash && !siteLink.href && (
+          <AddressMissingItem icon={<QrCode />} label="QR kodu indir" />
+        )}
+        {!trash && siteLink.href && (
           <DropdownMenuItem asChild>
             <a href={`/api/admin/properties/${row.id}/qr?format=png`} download={`${row.referenceNo}-qr.png`}>
               <QrCode /> QR kodu indir
