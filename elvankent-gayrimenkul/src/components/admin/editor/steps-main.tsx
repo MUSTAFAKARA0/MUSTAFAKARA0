@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Info, MapPin } from 'lucide-react';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { SegmentedControl } from '@/components/ui/choice';
@@ -36,8 +36,6 @@ export function StepBasics() {
   // KT-15: arsada aidat yok; daha önce girilmiş bir değer varsa temizlenebilsin diye alan yine görünür
   const isLand = taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.category === 'arsa';
   const showDues = !isLand || values.dues != null;
-  // Olağan dışı fiyat uyarısı için karşılaştırma: adım açıldığındaki fiyat (tür ya da para birimi değişirse kullanılmaz)
-  const [before] = useState({ price: values.price, currency: values.currency, listingType: values.listing_type });
   return (
     <div className="space-y-8">
       <StepSection title="İlan" description="Başlık ilanın sitedeki, arama motorlarındaki ve paylaşımlardaki adıdır.">
@@ -96,7 +94,7 @@ export function StepBasics() {
             disabled={readOnly}
           />
         </div>
-        <PriceWarning previous={before.currency === values.currency && before.listingType === values.listing_type ? before.price : null} />
+        <PriceWarning />
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
           {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}

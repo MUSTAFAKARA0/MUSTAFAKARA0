@@ -44,6 +44,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const [location, setLocationState] = useState(data.location);
   const [featureIds, setFeatureIdsState] = useState<number[]>(data.featureIds);
   const [media, setMedia] = useState<AdminMedia[]>(data.media);
+  const [loadedPrice] = useState({ price: data.property.price, currency: data.property.currency, listingType: data.property.listing_type });
   const [step, setStep] = useState<EditorStepId>(initialStep);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
@@ -253,8 +254,8 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const isPublic = siteLink.kind === 'public';
 
   const ctx = useMemo<EditorCtx>(
-    () => ({ values, set, errors, location, setLocation, featureIds, setFeatureIds, media, setMedia, taxonomy, perms, map, readOnly }),
-    [values, set, errors, location, setLocation, featureIds, setFeatureIds, media, taxonomy, perms, map, readOnly],
+    () => ({ values, loadedPrice, set, errors, location, setLocation, featureIds, setFeatureIds, media, setMedia, taxonomy, perms, map, readOnly }),
+    [values, loadedPrice, set, errors, location, setLocation, featureIds, setFeatureIds, media, taxonomy, perms, map, readOnly],
   );
 
   return (
