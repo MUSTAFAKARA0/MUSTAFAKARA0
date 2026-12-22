@@ -53,9 +53,8 @@ select sira, kontrol, deger, durum from (
          (select count(*) from dusus where status = 'published' and currency = 'TRY' and price_dropped_at > published_at
              and price_dropped_at >= now() - interval '30 days')::text, 'BİLGİ'
   union all
-  select 11, 'Son 1 saatte fiyatı değişen yayındaki ilan (0 olana dek beklemek iyi olur)',
-         (select count(distinct p.id) from public.properties p join public.property_price_history h on h.property_id = p.id
-           where p.status = 'published' and p.deleted_at is null and h.old_price is not null and h.changed_at > now() - interval '1 hour')::text,
+  select 11, 'Son 1 saatte düzenlenen, daha önce yayınlanmış ilan (0 olana dek beklemek iyi olur)',
+         (select count(*) from public.properties where published_at is not null and updated_at > now() - interval '1 hour')::text,
          'BİLGİ: o an yarım yazılmış fiyat 30 gün karşılaştırmaya girer (indirimi gizler)'
 ) kontroller
 order by sira;
