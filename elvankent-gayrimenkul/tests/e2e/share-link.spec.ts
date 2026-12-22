@@ -7,8 +7,9 @@ import { freePrefix } from '../support/org-prefix.mjs';
  * Paylaşım / WhatsApp bağlantısı (ilan detayı): adresli ofiste kopyalanan bağlantı ve WhatsApp `href`'i
  * yalnız o ofisin kendi alan adını taşır; başka kiracının adresi görünmez.
  *
- * Adressiz ofis (siteAddress = null) bu dosyada YOK: /t/* iç yolları dışarıdan 404, önizleme kipinde
- * paylaş/WhatsApp düğmesi çizilmez. Adressiz davranış tests/unit/listing-share-url.test.mjs ile kilitlidir.
+ * SHR-02: adressiz ofis (siteAddress = null; birincil olmayan etkin alan adıyla açılan site) — kopyalanan
+ * bağlantı ziyaretçinin o anki adresidir, varsayılan kiracının adresi değildir; WhatsApp metninde bağlantı yok.
+ * Saf davranış ayrıca tests/unit/listing-share-url.test.mjs ile kilitlidir.
  * Geçici kiracı test sonunda silinir. Yalnızca yerel DB.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -58,8 +59,7 @@ test('SHR-01 adresli ofis: kopyalanan bağlantı ve WhatsApp href yalnız o ofis
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
   await page.goto(`${SITE}/ilan/${S.slug}`);
   await page.getByRole('button', { name: 'İlan bağlantısını kopyala' }).first().click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toBe(`https://${HOST}/ilan/${S.slug}`);
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`https://${HOST}/ilan/${S.slug}`);
 
   const wa = page.locator('a[href^="https://wa.me/"]').first();
   const text = new URL((await wa.getAttribute('href'))!).searchParams.get('text')!;
@@ -78,7 +78,9 @@ test('SHR-01 adresli ofis: kopyalanan bağlantı ve WhatsApp href yalnız o ofis
 const N: { org?: string; slug?: string; name?: string } = {};
 
 test.describe('SHR-02 adressiz ofis', () => {
-  test.skip(Boolean(process.env.PLATFORM_ROOT_DOMAIN || process.env.DEFAULT_TENANT_SLUG), 'Kök alan adı ya da varsayılan kiracı tanımlıyken adressiz durum üretilemez');
+  // Kök alan adı tanımlıyken her ofis adres alır; adressiz durum üretilemez. CI'da bu sessizce atlanmasın.
+  if (process.env.CI && process.env.PLATFORM_ROOT_DOMAIN) throw new Error('SHR-02: CI ortamında PLATFORM_ROOT_DOMAIN tanımlı; adressiz kiracı testi koşamaz');
+  test.skip(Boolean(process.env.PLATFORM_ROOT_DOMAIN), 'Kök alan adı tanımlıyken adressiz durum üretilemez');
 
   test.beforeAll(async () => {
     N.name = `Adressiz ${RUN}`;
@@ -115,8 +117,8 @@ test.describe('SHR-02 adressiz ofis', () => {
     await expect(page.getByText(`Adressiz ilan ${RUN}`).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'İlan bağlantısını kopyala' }).first().click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${SITE_NP}/ilan/${N.slug}`);
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toBe(`${SITE_NP}/ilan/${N.slug}`);
 
     const other = new URL(baseURL).host; // başka sitenin (varsayılan) adresi
     const wa = page.locator('a[href^="https://wa.me/"]').first();
