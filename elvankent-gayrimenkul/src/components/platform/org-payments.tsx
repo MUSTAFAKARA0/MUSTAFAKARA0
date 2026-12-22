@@ -77,7 +77,7 @@ export async function OrgPaymentsPanel({
             pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
           />
         ) : (
-          <p data-testid="extension-unavailable" className="rounded-xl bg-muted px-4 py-3 text-[13.5px] text-muted-foreground">
+          <p data-testid="extension-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
             Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX). Yenilemeyi yukarıdaki &quot;Plan ve abonelik&quot; bölümünden yapın: aynı paket, durum Aktif, yeni dönem sonu.
           </p>
         )}
