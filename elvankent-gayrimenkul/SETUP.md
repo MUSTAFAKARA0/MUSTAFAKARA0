@@ -92,7 +92,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 
 1. [supabase.com](https://supabase.com) üzerinde yeni proje oluşturun (bölge: Frankfurt `eu-central-1` önerilir).
 2. `supabase/migrations/` klasöründeki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
-   - **Yalnız yeni ve boş veritabanında**, ardından `supabase/pending/` dosyalarını da dosya adı sırasıyla uygulayın (D › "Yerel Supabase" 8. adımdaki döngü). Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri bu dosyalardadır; uygulanmazsa bu ekranlar kapalı kalır. Verisi olan ya da canlı kullanılan veritabanında bu yol kullanılmaz: orada her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla tek tek alınır.
+   - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
@@ -138,12 +138,12 @@ Kaldırmak için: `supabase stop --no-backup` (yalnız bu yerel yığını ve ve
 
 ### Uçtan uca test hazırlığı
 
-CI'daki "E2E hazırlık" adımının yereldeki karşılığıdır. Yukarıdaki 8 adımdan sonra:
+CI'daki "E2E hazırlık" adımının yereldeki karşılığıdır. Yukarıdaki 8 adımdan sonra (7. adımdaki demo verisi bu testler için **gereklidir**):
 
 1. `.env.local` içindeki şu satırları doldurun, yoksa ekleyin (gerçek e-posta ve DNS yok; testler sahte sunucuları kendisi açar): `SITE_ENV=demo`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=ci-test-key`, `RESEND_API_BASE=http://127.0.0.1:4010`, `EMAIL_FROM='KARAY CI <davet@example.test>'`, `DOMAIN_DNS_RESOLVER_URL=http://127.0.0.1:4011/dns-query`, `DOMAIN_TARGET_CNAME=sites.karay.test`, `DOMAIN_TARGET_A=203.0.113.10`.
 2. Yerel test yöneticisi: `npm run create-admin -- e2e-admin@example.test 'KENDI-TEST-SIFRENIZ' --role=owner --super-admin` (yalnız yerel veritabanı).
 3. Tarayıcı: `npx playwright install chromium`.
-4. Testler platform girişini kodsuz yapar; bayrak yalnız bu yerel veritabanında kapatılır: `psql "$DB_URL" -c "update public.platform_settings set require_platform_admin_mfa = false where id"`. Güvenlik testlerini (`test:rls`) yeniden çalıştırmadan önce `true` yapın.
+4. Testler platform girişini kodsuz yapar; bayrak yalnız bu yerel veritabanında kapatılır (adres bilerek elle yazılır, `$DB_URL` kullanılmaz): `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "update public.platform_settings set require_platform_admin_mfa = false where id"`. Güvenlik testlerini (`test:rls`) yeniden çalıştırmadan önce `true` yapın.
 5. `npm run build` ve `npm start` (3000). Dizinleme testi ikinci bir derleme ister: uygulamanın ayrı bir kopyasında `KARAY_HOSTS=karay.example.test npm run build`, sonra `KARAY_HOSTS=karay.example.test npm start -- -p 3001`.
 6. `E2E_ADMIN_EMAIL=e2e-admin@example.test E2E_ADMIN_PASSWORD='KENDI-TEST-SIFRENIZ' E2E_KARAY_BASE_URL=http://localhost:3001 npm run test:e2e`.
 
