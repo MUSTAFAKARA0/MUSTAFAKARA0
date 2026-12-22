@@ -269,7 +269,7 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       // Kapının kendisi / koşulu kendi gövdesinde taşıyan (davranışı PFB-01 ve PFB-05 sınar)
       user_org_ids: 'kapı', set_require_admin_mfa: 'bayrak koşulu gövdede (PFB-05)',
       // Yalnız platform (süper yönetici; ofis üyesi giremez). Bayrağa bağlı değildir (README: kapsam dışı)
-      is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_apply_payment_event: 'platform (aal2)', platform_extend_subscription: 'platform (aal2)',
+      is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_apply_payment_event: 'platform (aal2)', platform_extend_subscription: 'platform (aal2)', platform_change_trial_plan: 'platform (aal2)',
       platform_record_payment_event: 'platform', platform_set_org_plan: 'platform (aal2)',
       // Yalnız ofis ya da kayıt kimliği döndürür; veri politikaları ayrıca user_org_ids ister
       crm_all_org_ids: 'kimlik kümesi', crm_manager_org_ids: 'kimlik kümesi', crm_pool_org_ids: 'kimlik kümesi', crm_task_org_ids: 'kimlik kümesi',

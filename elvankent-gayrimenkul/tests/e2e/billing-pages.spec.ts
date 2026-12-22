@@ -16,6 +16,7 @@ import { freshTotp } from '../security/totp.mjs';
  *         ve ödeme modu kartı (manual, kapalı; açma düğmesi yok).
  *
  *  PAY-2  Plan ataması: denemede yalnız paket değişince bitiş korunur; "+1 ay" mevcut bitişten sayar; geriye tarih onay ister.
+ *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
  *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
  * Kendi geçici kiracısını ve kullanıcılarını oluşturur, sonunda siler. Platform bayraklarına dokunmaz: süper yönetici
@@ -254,6 +255,29 @@ for (const size of [
     await apply.click();
     await dialog.getByRole('button', { name: 'Yine de uygula' }).click();
     await expect.poll(async () => istanbulDay(new Date((await currentSub()).renewal_at!))).toBe(tomorrow);
+  });
+
+  test(`PAY-2b (${size.name}): ekran açıkken ödenmişe geçen abonelik denemeye çevrilmez`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(120_000);
+    const trialEnd = new Date(Date.now() + 45 * 86_400_000).toISOString();
+    const setSub = async (values: Record<string, string | null>) => {
+      const r = await service!.from('subscriptions').update(values).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
+      if (r.error) throw r.error;
+    };
+    await setSub({ status: 'trialing', trial_ends_at: trialEnd, renewal_at: null, plan_id: 'profesyonel' });
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const form = page.getByTestId('plan-form');
+    await form.getByLabel('Plan', { exact: true }).selectOption('kurumsal');
+    // Başka sekmede / ödeme olayıyla ödenmiş aboneliğe geçti
+    const renewal = new Date(Date.now() + 300 * 86_400_000).toISOString();
+    await setSub({ status: 'active', trial_ends_at: null, renewal_at: renewal });
+    await form.getByRole('button', { name: 'Uygula' }).click();
+    await expect(page.getByText(/Abonelik siz sayfayı açtıktan sonra değişti; hiçbir şey yazılmadı/).first()).toBeVisible();
+    const sub = await currentSub();
+    expect(sub).toMatchObject({ plan_id: 'profesyonel', status: 'active', trial_ends_at: null });
+    expect(new Date(sub.renewal_at!).getTime()).toBe(new Date(renewal).getTime());
   });
 
   test(`PAY-3 (${size.name}): askıya alma onaysız uygulanmaz`, async ({ page }) => {
