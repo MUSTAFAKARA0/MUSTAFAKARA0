@@ -15,7 +15,7 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
-import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay } from '@/lib/format';
+import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
 import { regionListingPath } from '@/modules/properties/routes';
@@ -168,12 +168,12 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
                 <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
                   {p.hasPriceDrop && p.pricePrevious && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2.5 py-1 font-semibold text-success">
-                      <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatNumber(p.pricePrevious)} ₺
+                      <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatPrice(p.pricePrevious, p.currency)}
                       {p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
                     </span>
                   )}
                   {p.grossM2 && p.price && p.listingType === 'sale' && (
-                    <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">m² fiyatı ≈ {formatNumber(Math.round(p.price / p.grossM2))} ₺</span>
+                    <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">m² fiyatı ≈ {formatPrice(Math.round(p.price / p.grossM2), p.currency)}</span>
                   )}
                   {p.dues ? <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">Aidat {formatNumber(p.dues)} ₺</span> : null}
                   {p.priceNegotiable && <span className="rounded-md bg-surface-muted px-2.5 py-1">Pazarlık payı var</span>}
