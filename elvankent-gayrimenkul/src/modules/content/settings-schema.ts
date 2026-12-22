@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
 import { BIDI_CONTROL_MESSAGE, hasBidiControl, singleLine } from '@/lib/single-line';
 import { openingHoursSchema } from '@/modules/content/hours-schema';
 import { emailField, phoneField } from '@/modules/crm/validation';
@@ -40,7 +41,7 @@ const httpsUrl = (label: string) =>
     .string()
     .trim()
     .max(300, { error: `${label} adresi çok uzun.` })
-    .refine((v) => v === '' || /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s<>"']*)?$/i.test(v), { error: `${label} için https:// ile başlayan geçerli bir adres girin.` })
+    .refine((v) => v === '' || (/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s<>"']*)?$/i.test(v) && isFormSocialUrl(v)), { error: `${label} için https:// ile başlayan geçerli bir adres girin; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.` })
     .transform((v) => (v === '' ? null : v))
     .nullable()
     .optional();

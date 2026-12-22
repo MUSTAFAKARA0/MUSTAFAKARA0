@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
 import { BIDI_CONTROL_MESSAGE, hasBidiControl, singleLine } from '@/lib/single-line';
 
 /**
@@ -25,6 +26,13 @@ export const companyNameSchema = z
       .refine((v) => !hasBidiControl(v), { message: `Şirket adı ${BIDI_CONTROL_MESSAGE}` }),
   );
 
+const socialUrl = z
+  .string()
+  .trim()
+  .max(300)
+  // Veritabanı kısıtı küçük harfli https:// ister
+  .refine((v) => v === '' || (v.startsWith('https://') && isFormSocialUrl(v)), { message: FORM_SOCIAL_URL_MESSAGE })
+  .transform((v) => (v === '' ? null : v));
 const url = z
   .string()
   .trim()
@@ -52,10 +60,10 @@ export const profileSchema = z.object({
   address: text(240),
   city: text(80),
   website_url: url,
-  linkedin_url: url,
-  instagram_url: url,
-  x_url: url,
-  youtube_url: url,
+  linkedin_url: socialUrl,
+  instagram_url: socialUrl,
+  x_url: socialUrl,
+  youtube_url: socialUrl,
   seo_title: text(70),
   seo_description: text(200),
   indexable: z.boolean(),

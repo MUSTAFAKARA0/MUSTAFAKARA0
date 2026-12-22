@@ -27,5 +27,12 @@ export function safeExternalHref(value: unknown): string | null {
   return v;
 }
 
+/**
+ * Sosyal bağlantı formlarının ortak kuralı: yayında gösterilecek adresin AYNISI ve yalnız https. Form bundan gevşek olursa
+ * bağlantı kaydedilir gibi görünüp sunucuda yanıltıcı mesajla reddedilir ya da sitede hiç görünmez.
+ */
+export const isFormSocialUrl = (v: string): boolean => /^https:\/\//i.test(v) && safeExternalHref(v) === v;
+export const FORM_SOCIAL_URL_MESSAGE = 'Bağlantı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.';
+
 /** Ofis ayarlarındaki sosyal medya sütunları (veritabanı tetikleyicisiyle aynı liste) */
 export const SOCIAL_URL_FIELDS = ['instagram_url', 'facebook_url', 'x_url', 'youtube_url', 'linkedin_url', 'tiktok_url'] as const;

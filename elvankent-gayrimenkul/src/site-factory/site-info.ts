@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
 import { encodePreviewPayload as encodePayload } from '@/site-factory/preview-payload';
 import { parseSiteConfig, SECTION_SCHEMAS } from '@/site-config/schema';
 import { compileManifest, siteManifestSchema, type SiteManifest } from '@/site-factory/manifest';
@@ -15,11 +16,11 @@ const optionalText = (max: number) =>
   text(max)
     .transform((v) => v || undefined)
     .optional();
-const optionalUrl = z
+const socialUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === '' || /^https:\/\/[^\s<>"']+$/.test(v), { message: 'Bağlantı https:// ile başlamalıdır.' })
+  .refine((v) => v === '' || isFormSocialUrl(v), { message: FORM_SOCIAL_URL_MESSAGE })
   .transform((v) => v || undefined)
   .optional();
 const phone = z
@@ -50,7 +51,7 @@ export const siteInfoSchema = z.object({
     .transform((v) => v || undefined)
     .optional(),
   address: z.object({ line: optionalText(240), district: optionalText(80), city: optionalText(80) }).default({}),
-  social: z.partialRecord(z.enum(SOCIAL_KEYS), optionalUrl).default({}),
+  social: z.partialRecord(z.enum(SOCIAL_KEYS), socialUrl).default({}),
   seo: z.object({ title: optionalText(70), description: optionalText(200) }).default({}),
 });
 export type SiteInfo = z.infer<typeof siteInfoSchema>;
