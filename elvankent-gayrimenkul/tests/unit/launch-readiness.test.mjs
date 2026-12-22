@@ -642,6 +642,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/payment_extension/', pending: '20270607000001_payment_manual_extension.sql', first: 'create or replace function public.platform_extend_subscription(', fn: 'public.platform_extend_subscription', hashFrom: 'create or replace function public.platform_extend_subscription' },
     // M-01: SU (sosyal bağlantı şeması) yalnız tetikleyici ekler; mevcut veri değişmez, 05 veri kaldırmaz
     { dir: 'supabase/ops/social_url_scheme/', pending: '20270614000002_social_url_scheme.sql', first: 'create or replace function public.organization_settings_social_url_guard()', fn: 'public.organization_settings_social_url_guard', hashFrom: 'create or replace function public.organization_settings_social_url_guard' },
+    // G-SEC-11 C-1: PF yalnız yetki değiştirir (gövde yok); 05 oturum kullanıcısının yürütme yetkisini geri verir
+    { dir: 'supabase/ops/password_flag/', pending: '20270614000003_password_flag_server_only.sql', first: 'revoke execute on function public.clear_password_change_required()', fn: null, hashFrom: null },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -657,7 +659,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
   const rollbackStatements = (rb) => {
     const p = pendingOf(rb);
     const block = p.slice(p.indexOf('GERİ DÖNÜŞ:'), p.indexOf('-- ====', p.indexOf('GERİ DÖNÜŞ:')));
-    return [...block.matchAll(/^--\s+((?:drop|alter)\b.*;)\s*$/gim)].map((m) => m[1]);
+    return [...block.matchAll(/^--\s+((?:drop|alter|grant|revoke)\b.*;)\s*$/gim)].map((m) => m[1]);
   };
 
   for (const rb of runbooks) {
@@ -774,7 +776,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension social_url_scheme\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension social_url_scheme password_flag\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);

@@ -158,13 +158,26 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'user.mfa_reset':
       return { text: `${target} kullanıcısının iki adımlı doğrulamasını sıfırladı`, detail: null, tone: 'warning' };
     case 'user.password_reset':
-      return { text: `${target || 'Bir kullanıcı'} için geçici şifre oluşturdu`, detail: null, tone: 'warning' };
+      // G-SEC-11 sonrası: şifre kimsenin bilmediği değere çevrilir, kişiye şifre belirleme bağlantısı e-postalanır (eski kayıtlarda alan yok)
+      return {
+        text: `${target || 'Bir kullanıcı'} için şifreyi sıfırladı`,
+        detail: m.recovery_email === 'ok' ? 'Şifre belirleme bağlantısı kişinin e-postasına gönderildi' : null,
+        tone: 'warning',
+      };
     case 'user.mfa_reset_incomplete':
       return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlandı ama şifre yenilenemedi (oturumları açık kaldı)`, detail: null, tone: 'danger' };
     case 'user.mfa_reset_failed':
       return { text: `${target || 'Bir kullanıcı'}: iki adımlı doğrulama sıfırlanamadı`, detail: null, tone: 'warning' };
     case 'user.password_reset_failed':
-      return { text: `${target || 'Bir kullanıcı'} için geçici şifre oluşturulamadı`, detail: null, tone: 'warning' };
+      return { text: `${target || 'Bir kullanıcı'} için şifre sıfırlanamadı`, detail: null, tone: 'warning' };
+    case 'user.reset_link_resent':
+      return { text: `${target || 'Bir kullanıcı'} için şifre belirleme bağlantısını yeniden gönderdi`, detail: 'Önceki bağlantılar geçersiz oldu', tone: 'neutral' };
+    case 'user.reset_link_failed':
+      return {
+        text: `${target || 'Bir kullanıcı'}: şifre sıfırlandı ama şifre belirleme bağlantısı e-postayla gönderilemedi`,
+        detail: 'Oturumları kapatıldı; işlem yeniden çalıştırılabilir ya da kişi "Şifremi unuttum" kullanabilir',
+        tone: 'danger',
+      };
     case 'user.reset_attempt':
       return { text: `${target || 'Bir kullanıcı'} için ${m.kind === 'mfa' ? 'iki adımlı doğrulama' : 'şifre'} sıfırlamayı başlattı`, detail: null, tone: 'neutral' };
     case 'user.reset_denied':
