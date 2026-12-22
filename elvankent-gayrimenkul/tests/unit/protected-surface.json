@@ -1411,6 +1411,10 @@
   "parseListingQuery",
   "sanitizeSearchText"
  ],
+ "src/modules/properties/price-drop.ts": [
+  "PriceDropRow",
+  "hasPublicPriceDrop"
+ ],
  "src/modules/properties/queries.ts": [
   "RegionCount",
   "RegionPriceStat",
