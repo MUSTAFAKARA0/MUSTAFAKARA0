@@ -94,12 +94,17 @@ before(async () => {
 });
 
 after(async () => {
-  if (missing || skip) return;
+  if (missing) return;
+  // Temizlik hatası sessiz geçmez: biri başarısız olsa da kalanlar denenir, sonunda hepsi birlikte bildirilir
+  const errors = [];
+  const check = (what, error) => { if (error) errors.push(`${what}: ${error.message}`); };
   // Sapma sınaması yarıda kalırsa deneme tablosu kalmasın
-  psql(`drop table if exists public.${PROBE};`);
-  if (orgs.length) await service.from('audit_logs').delete().in('organization_id', orgs);
-  for (const id of orgs) await service.from('organizations').delete().eq('id', id);
-  for (const id of users) await service.auth.admin.deleteUser(id);
+  const drop = psql(`drop table if exists public.${PROBE};`);
+  if (drop.status !== 0) errors.push(`deneme tablosu: ${drop.out}`);
+  if (orgs.length) check('denetim kayıtları', (await service.from('audit_logs').delete().in('organization_id', orgs)).error);
+  for (const id of orgs) check(`kurum ${id}`, (await service.from('organizations').delete().eq('id', id)).error);
+  for (const id of users) check(`kullanıcı ${id}`, (await service.auth.admin.deleteUser(id)).error);
+  assert.deepEqual(errors, [], 'test verisi temizlenemedi');
 });
 
 describe('PX ek', () => {
