@@ -12,6 +12,7 @@ import {
 import { Logo } from '@/components/brand/logo';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { telHref, whatsappHref } from '@/lib/contact-links';
+import { safeExternalHref } from '@/lib/safe-url';
 import { formatPhoneDisplay } from '@/lib/format';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
@@ -42,7 +43,10 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
     { href: s.youtube_url, label: 'YouTube', Icon: YoutubeIcon },
     { href: s.linkedin_url, label: 'LinkedIn', Icon: LinkedinIcon },
     { href: s.tiktok_url, label: 'TikTok', Icon: TikTokIcon },
-  ].filter((x): x is { href: string; label: string; Icon: typeof InstagramIcon } => Boolean(x.href));
+  ]
+    // M-01: yalnız http(s) adresi bağlantı olur; başka şema (javascript:, data:…) hiç gösterilmez
+    .map((x) => ({ ...x, href: safeExternalHref(x.href) }))
+    .filter((x): x is { href: string; label: string; Icon: typeof InstagramIcon } => Boolean(x.href));
 
   const listingLinks = [
     { href: '/satilik-daire', label: 'Satılık daire' },

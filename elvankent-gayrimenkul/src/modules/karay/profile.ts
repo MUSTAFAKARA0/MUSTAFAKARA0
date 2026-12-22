@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
+import { safeExternalHref } from '@/lib/safe-url';
 import { createPublicClient } from '@/lib/supabase/server';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
@@ -56,8 +57,9 @@ export const getKarayProfile = cache(async (): Promise<KarayProfile> => {
       ['YouTube', row.youtube_url],
     ] as const
   )
-    .filter(([, href]) => Boolean(href))
-    .map(([label, href]) => ({ label, href: href as string }));
+    // M-01: yalnız http(s) adresi bağlantı olur (veritabanı kuralına ek savunma)
+    .map(([label, href]) => ({ label, href: safeExternalHref(href) }))
+    .filter((x): x is { label: (typeof x)['label']; href: string } => Boolean(x.href));
   return {
     companyName: row.company_name || PLATFORM_BRAND.name,
     tagline: row.tagline,
