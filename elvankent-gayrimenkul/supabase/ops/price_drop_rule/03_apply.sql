@@ -20,7 +20,7 @@ begin
   if surum is null or surum < '20261018000001' then
     raise exception 'DUR: şema sürümü % — en az 20261018000001 gerekir', surum;
   end if;
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok') not in ('bbb3199c1fa99a54aa10980485dcc616', '90c003f8b970aa8599358626fd04beb8')
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok') not in ('bbb3199c1fa99a54aa10980485dcc616', 'be56a928beac9ea4be78937b81593aeb')
      or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')), 'yok') not in ('0130b41d5b602954f6d0e205c74e161c', '9245575150c169ce99b81ec919c815a0') then
     raise exception 'DUR: properties_before_write ya da audit_changed_fields gövdesi incelenen sürümle aynı değil';
   end if;
@@ -43,7 +43,15 @@ create table if not exists public.property_public_prices (
   -- live: yayındayken yazıldı · seed: kural devreye girdiğinde yürürlükteki fiyat · history: eski fiyat geçmişinden (yaklaşık)
   source text not null default 'live' check (source in ('live', 'seed', 'history')),
   started_at timestamptz not null default now(),
-  ended_at timestamptz
+  ended_at timestamptz,
+  -- Kesintisiz yayında, aynı para birimi ve türde olunan sürenin başı
+  run_started_at timestamptz not null default now(),
+  -- Yayındayken bu dönemin yerini aldığı dönem (yayına girişte boş)
+  prev_id bigint,
+  -- Bu dönemde ilanda gösterilen düşüş
+  previous_price numeric(14, 2),
+  previous_currency public.currency_code,
+  dropped_at timestamptz
 );
 create unique index if not exists property_public_prices_open_idx on public.property_public_prices (property_id) where ended_at is null;
 create index if not exists property_public_prices_property_idx on public.property_public_prices (property_id, ended_at);
@@ -51,7 +59,7 @@ alter table public.property_public_prices enable row level security;
 revoke all on public.property_public_prices from public, anon, authenticated;
 revoke all on sequence public.property_public_prices_id_seq from public, anon, authenticated;
 
--- Şu an yayındaki ilanlar: yürürlükteki fiyat "şimdi başladı" sayılır (temkinli; ilk 24 saatte düşüş yazılmaz). Son 30 günün aynı
+-- Şu an yayındaki ilanlar: yürürlükteki fiyat "şimdi başladı" sayılır (temkinli; ilk 24 saatte yeni düşüş yazılmaz). Son 30 günün aynı
 -- birimdeki eski fiyatları yalnız karşılaştırma fiyatını AŞAĞI çekebilir. İlan satırları değişmez.
 insert into public.property_public_prices (property_id, price, currency, listing_type, source, started_at, ended_at)
 select g.property_id, g.price, g.currency, g.listing_type, 'history', greatest(g.started_at, g.published_at), g.ended_at
@@ -66,9 +74,10 @@ select g.property_id, g.price, g.currency, g.listing_type, 'history', greatest(g
     window w as (partition by p.id order by h.changed_at, h.id)
   ) g
  where g.price is not null and g.eski_birim = g.currency
-   and g.ended_at > greatest(g.published_at, now() - interval '30 days');
-insert into public.property_public_prices (property_id, price, currency, listing_type, source)
-select p.id, p.price, p.currency, p.listing_type, 'seed'
+   and g.ended_at > greatest(g.published_at, now() - interval '30 days')
+   and g.ended_at - greatest(g.started_at, g.published_at) >= interval '1 hour';
+insert into public.property_public_prices (property_id, price, currency, listing_type, source, previous_price, previous_currency, dropped_at)
+select p.id, p.price, p.currency, p.listing_type, 'seed', p.price_previous, p.price_previous_currency, p.price_dropped_at
   from public.properties p
  where p.status = 'published' and p.deleted_at is null
    and not exists (select 1 from public.property_public_prices x where x.property_id = p.id and x.ended_at is null);
@@ -104,8 +113,8 @@ declare
   v_was_public boolean;
   v_is_public boolean;
   v_price_edit boolean;
-  v_other timestamptz;
-  v_since timestamptz;
+  v_same boolean;
+  v_cur public.property_public_prices;
   v_reference numeric;
   v_held boolean;
   v_known boolean;
@@ -257,26 +266,11 @@ begin
   end if;
 
   -- "Fiyat düştü": önceki fiyat yalnız YAYINDAKİ ilanın AYNI para birimi ve ilan türünde gerçekten düşmesinde tutulur.
-  -- Kaynak property_public_prices'tır (yalnız ziyaretçinin gördüğü fiyat dönemleri); her değişiklikte baştan hesaplanır, bu yüzden
-  -- otomatik kaydın ara değerleri ve yanlışlıkla değiştirip geri alma ne sahte indirim üretir ne de gerçek indirimi siler.
+  -- Dayanak property_public_prices'tır: yalnız ziyaretçinin gördüğü fiyat dönemleri (v_cur: şu an yürürlükteki dönem).
   if tg_op = 'UPDATE' then
     v_was_public := old.status = 'published' and old.deleted_at is null;
     v_is_public := new.status = 'published' and new.deleted_at is null;
     v_price_edit := (new.price, new.currency, new.listing_type) is distinct from (old.price, old.currency, old.listing_type);
-
-    if v_was_public <> v_is_public or (v_is_public and v_price_edit) then
-      update public.property_public_prices set ended_at = now() where property_id = new.id and ended_at is null;
-      if not found and v_was_public then
-        -- Yayında eklenmiş ilan (içe aktarım): ne zamandır bu fiyatta olduğu bilinmiyor
-        insert into public.property_public_prices (property_id, price, currency, listing_type, source, started_at, ended_at)
-        values (new.id, old.price, old.currency, old.listing_type, 'seed', now(), now());
-      end if;
-      if v_is_public then
-        insert into public.property_public_prices (property_id, price, currency, listing_type)
-        values (new.id, new.price, new.currency, new.listing_type);
-      end if;
-      delete from public.property_public_prices where property_id = new.id and ended_at < now() - interval '90 days';
-    end if;
 
     if v_price_edit then
       if new.price is distinct from old.price and old.price is not null and new.price is not null then
@@ -285,46 +279,69 @@ begin
       new.price_previous := null;
       new.price_previous_currency := null;
       new.price_dropped_at := null;
+    end if;
 
-      if v_was_public and v_is_public and new.price is not null then
-        -- Bu fiyat ne zamandır geçerli? 1 saatten kısa süren farklı fiyatlar (yazım hatası) araya girmiş sayılmaz.
-        select max(x.ended_at) into v_other
-          from public.property_public_prices x
-         where x.property_id = new.id and x.currency = new.currency and x.listing_type = new.listing_type
-           and x.price <> new.price and x.ended_at - x.started_at >= interval '1 hour';
-        select min(x.started_at) into v_since
-          from public.property_public_prices x
-         where x.property_id = new.id and x.currency = new.currency and x.listing_type = new.listing_type
-           and x.price = new.price and x.source <> 'history' and x.started_at >= coalesce(v_other, '-infinity'::timestamptz);
-
-        -- Karşılaştırma fiyatı: ondan önceki 30 günde yayında görülen EN DÜŞÜK fiyat (yeni fiyattan düşük ve 1 saatten kısa
-        -- süren yazım hatası hariç). Önce artırıp eski fiyata dönmek bu yüzden indirim olmaz.
-        select min(x.price), bool_or(x.source <> 'history' and x.ended_at - x.started_at >= interval '24 hours')
-          into v_reference, v_held
-          from public.property_public_prices x
-         where x.property_id = new.id and x.currency = new.currency and x.listing_type = new.listing_type
-           and x.ended_at <= v_since and x.ended_at > v_since - interval '30 days'
-           and not (x.price < new.price and x.ended_at - x.started_at < interval '1 hour');
-        -- 24 saat yayında kalmış fiyat yoksa yalnız ilk 24 saatindeki yeni ilanda karşılaştırılır: para birimi / tür geçişinde ilk
-        -- değer çoğunlukla eski sayıdır; uygulama anında var olan ilanın geçmişi bilinmez.
-        select new.published_at > v_since - interval '24 hours'
-               and not exists (
-                 select 1 from public.property_public_prices x
-                  where x.property_id = new.id and x.ended_at <= v_since
-                    and (x.source <> 'live' or x.currency <> new.currency or x.listing_type <> new.listing_type))
-          into v_known;
-
-        if new.price < v_reference and (v_held or v_known)
-           -- Geçiş yayındayken oldu: bir önceki fiyat tam o anda bitti (yayından kaldırılmışken indirilen fiyat düşüş değildir)
-           and exists (
-             select 1 from public.property_public_prices x
-              where x.property_id = new.id and x.ended_at = v_since
-                and (x.price, x.currency, x.listing_type) is distinct from (new.price, new.currency, new.listing_type)) then
-          new.price_previous := v_reference;
-          new.price_previous_currency := new.currency;
-          new.price_dropped_at := v_since;
-        end if;
+    if v_was_public and (v_price_edit or not v_is_public) then
+      select x.* into v_cur from public.property_public_prices x where x.property_id = new.id and x.ended_at is null;
+      if v_cur.id is null then
+        -- Yayında eklenmiş ilan (içe aktarım): ne zamandır bu fiyatta olduğu bilinmiyor
+        insert into public.property_public_prices
+          (property_id, price, currency, listing_type, source, previous_price, previous_currency, dropped_at)
+        values (new.id, old.price, old.currency, old.listing_type, 'seed', old.price_previous, old.price_previous_currency, old.price_dropped_at)
+        returning * into v_cur;
       end if;
+
+      if v_is_public and v_cur.prev_id is not null and v_cur.started_at > now() - interval '1 hour' then
+        -- 1 saat içinde yeniden değişen değer (otomatik kaydın ara değeri, yazım hatası) hiç olmamış sayılır: önceki dönem sürer
+        delete from public.property_public_prices where id = v_cur.id;
+        update public.property_public_prices set ended_at = null where id = v_cur.prev_id returning * into v_cur;
+      end if;
+
+      if v_is_public and (new.price, new.currency, new.listing_type) is not distinct from (v_cur.price, v_cur.currency, v_cur.listing_type) then
+        -- Yanlış değer geri alındı: dönem de, varsa düşüşü de kendi tarihiyle sürer
+        new.price_previous := v_cur.previous_price;
+        new.price_previous_currency := v_cur.previous_currency;
+        new.price_dropped_at := v_cur.dropped_at;
+      else
+        v_same := v_is_public and new.currency = v_cur.currency and new.listing_type = v_cur.listing_type;
+        if v_same and new.price is not null then
+          -- Karşılaştırma fiyatı: son 30 günde yayında görülen EN DÜŞÜK fiyat; önce artırıp eski fiyata dönmek indirim olmaz
+          select min(x.price),
+                 bool_or(x.source <> 'history' and x.started_at >= v_cur.run_started_at
+                         and coalesce(x.ended_at, now()) - x.started_at >= interval '24 hours')
+            into v_reference, v_held
+            from public.property_public_prices x
+           where x.property_id = new.id and x.currency = new.currency and x.listing_type = new.listing_type
+             and coalesce(x.ended_at, now()) > now() - interval '30 days';
+          -- Kesintisiz yayında 24 saat kalmış fiyat yoksa yalnız ilk 24 saatindeki yeni ilan karşılaştırılır: para birimi / tür
+          -- geçişinde ilk değer çoğunlukla eski sayıdır; içe aktarılan ilanın geçmişi bilinmez
+          v_known := new.published_at > now() - interval '24 hours' and not exists (
+            select 1 from public.property_public_prices x
+             where x.property_id = new.id
+               and (x.source <> 'live' or x.currency <> new.currency or x.listing_type <> new.listing_type));
+          if new.price < v_reference and (v_held or v_known) then
+            new.price_previous := v_reference;
+            new.price_previous_currency := new.currency;
+            new.price_dropped_at := now();
+          elsif new.price < v_cur.price then
+            -- Yeni düşüş yazılamıyor ama fiyat daha da indi: var olan düşüş doğru kalır
+            new.price_previous := v_cur.previous_price;
+            new.price_previous_currency := v_cur.previous_currency;
+            new.price_dropped_at := v_cur.dropped_at;
+          end if;
+        end if;
+        update public.property_public_prices set ended_at = now() where id = v_cur.id;
+        if v_is_public then
+          insert into public.property_public_prices
+            (property_id, price, currency, listing_type, prev_id, run_started_at, previous_price, previous_currency, dropped_at)
+          values (new.id, new.price, new.currency, new.listing_type, v_cur.id, case when v_same then v_cur.run_started_at else now() end,
+                  new.price_previous, new.price_previous_currency, new.price_dropped_at);
+        end if;
+        delete from public.property_public_prices where property_id = new.id and ended_at < now() - interval '90 days';
+      end if;
+    elsif v_is_public and not v_was_public then
+      insert into public.property_public_prices (property_id, price, currency, listing_type, previous_price, previous_currency, dropped_at)
+      values (new.id, new.price, new.currency, new.listing_type, new.price_previous, new.price_previous_currency, new.price_dropped_at);
     end if;
   end if;
 
@@ -341,7 +358,7 @@ begin
      or not (exists (select 1 from pg_class c where c.oid = to_regclass('public.property_public_prices') and c.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'property_public_prices' and g.grantee in ('anon', 'authenticated', 'PUBLIC')))
      or exists (select 1 from public.properties p where p.status = 'published' and p.deleted_at is null
                   and not exists (select 1 from public.property_public_prices x where x.property_id = p.id and x.ended_at is null))
-     or (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) is distinct from '90c003f8b970aa8599358626fd04beb8'
+     or (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) is distinct from 'be56a928beac9ea4be78937b81593aeb'
      or (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')) is distinct from '9245575150c169ce99b81ec919c815a0'
      or not exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()') and p.prosecdef and p.proconfig @> array['search_path=""'])
      or (select count(*) from pg_trigger t where t.tgrelid = 'public.properties'::regclass and t.tgfoid = to_regprocedure('public.properties_before_write()') and t.tgenabled = 'O') <> 1 then

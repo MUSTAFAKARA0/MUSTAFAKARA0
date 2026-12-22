@@ -73,7 +73,7 @@ async function listing({ days = 10, status = 'published', ...row } = {}) {
   ok(await service.from('media_assets').insert({
     organization_id: org, property_id: p.id, kind: 'property_photo', status: 'ready', legacy_path: '/demo/sinama.webp', is_cover: true,
   }));
-  if (status === 'published') await period(p.id, { price: row.price ?? 5_000_000, currency: row.currency ?? 'TRY', started_at: at, ended_at: null });
+  if (status === 'published') await period(p.id, { price: row.price ?? 5_000_000, currency: row.currency ?? 'TRY', started_at: at, run_started_at: at });
   return p.id;
 }
 /** Yayında görülmüş bir fiyat dönemi ekler (geçmişi zamanla kurmak için; tabloyu yalnız sunucu yazabilir) */
@@ -83,6 +83,8 @@ async function age(id, days) {
   const at = ago(days); // iki dönem tam aynı anda biter / başlar
   const [open, before] = ok(await service.from(LOG).select('id').eq('property_id', id).order('id', { ascending: false }).limit(2));
   ok(await service.from(LOG).update({ started_at: at }).eq('id', open.id));
+  ok(await service.from(LOG).update({ run_started_at: at }).eq('id', open.id).gt('run_started_at', at));
+  ok(await service.from(LOG).update({ dropped_at: at }).eq('id', open.id).not('dropped_at', 'is', null));
   if (before) ok(await service.from(LOG).update({ ended_at: at }).eq('id', before.id));
 }
 const set = async (id, patch) => {
@@ -192,6 +194,8 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     assertNone(await set(id, { price: 95_000 }), 'birim yeni değişti');
     await age(id, 2);
     assertDrop(await set(id, { price: 90_000 }), 95_000, 'USD');
+    await age(id, 1);
+    assertNone(await set(id, { currency: 'TRY', price: 4_100_000 }), 'günler sonra eski birime dönüş de birim değişimidir');
   });
   it('FDK-07 satılık → kiralık iki adımda kaydedilse de düşüş değildir', async () => {
     const id = await listing();
@@ -225,6 +229,14 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     await set(old, { price: 10_000_000 });
     await set(old, { status: 'published' });
     assertNone(await set(old, { price: 6_000_000 }), 'birkaç dakika görülen fiyat');
+    // Yayından kaldırılmışken indirilip (ya da yanlış yazılıp) yayına dönen fiyatın düzeltilmesi de düşüş değildir
+    for (const offline of [4_400_000, 45_000_000]) {
+      const back = await listing();
+      await set(back, { status: 'archived' });
+      await set(back, { price: offline });
+      await set(back, { status: 'published' });
+      assertNone(await set(back, { price: 4_500_000 }), `yayın dışında ${offline}`);
+    }
     const bin = await listing();
     await set(bin, { deleted_at: new Date().toISOString() });
     const open = async () => ok(await service.from(LOG).select('id').eq('property_id', bin).is('ended_at', null)).length;
@@ -264,7 +276,7 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
   it('FDK-13 hemen geri alınan yanlış değer, gerçek düşüşü tarihiyle geri getirir ve geçmişi silmez', async () => {
     const id = await listing();
     await set(id, { price: 4_500_000 });
-    await age(id, 3);
+    await age(id, 3); // ilan satırındaki tarih sunucu tarafında geri alınamaz; dönem satırındaki geri yüklenir
     for (const slip of [{ price: 45_000_000 }, { price: null }, { price: 450 }, { currency: 'USD' }, { listing_type: 'rent' }]) {
       await set(id, slip);
       assertDrop(await set(id, { price: 4_500_000, currency: 'TRY', listing_type: 'sale' }), 5_000_000, 'TRY', 3);
@@ -275,31 +287,48 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     await set(pump, { price: 6_000_000 });
     await age(pump, 25 / 24);
     assertNone(await set(pump, { price: 5_000_000 }), 'birim yanlışlığı aylarca süren fiyatı unutturmaz');
+    const near = await listing();
+    await set(near, { price: 4_510_000 });
+    assertDrop(await set(near, { price: 4_500_000 }), 5_000_000); // birkaç saniye görülen 4.510.000 önceki fiyat olmaz
+    const split = await listing({ days: 23 / 24 }); // 23 saat + yazım hatası + 23 saat: aynı fiyat kesintisiz sayılır
+    ok(await service.from(LOG).update({ source: 'seed' }).eq('property_id', split));
+    await set(split, { price: 50_000_000 });
+    await set(split, { price: 5_000_000 });
+    ok(await service.from(LOG).update({ started_at: ago(46 / 24), run_started_at: ago(46 / 24) }).eq('property_id', split));
+    assertDrop(await set(split, { price: 4_500_000 }), 5_000_000);
   });
   it('FDK-14 uygulama anında yayındaki ilanlar temkinli başlar; ilan satırları değişmez', async () => {
     const id = await listing({ days: 60 });
     const pump = await listing({ days: 60 });
     await set(pump, { price: 6_000_000 });
+    const badge = await listing({ days: 60 }); // uygulama öncesinden gelen düşüş, sonraki yazım hatasında kaybolmaz
+    await set(badge, { price: 4_500_000 });
     // Kural hiç yokmuş gibi: kayıtlar silinir, bekleyen dosya yeniden çalışır; işlem geri alınır
     const pending = readFileSync(new URL('../../supabase/pending/20270614000006_price_drop_rule.sql', import.meta.url), 'utf8');
     const out = execFileSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'ignore'],
       input: `begin;
-        delete from public.property_public_prices where property_id in ('${id}', '${pump}');
-        create temp table onceki on commit drop as select p.* from public.properties p where p.id in ('${id}', '${pump}');
+        delete from public.property_public_prices where property_id in ('${id}', '${pump}', '${badge}');
+        update public.property_price_history set changed_at = now() - interval '60 days' where property_id = '${pump}' and old_price is null;
+        create temp table onceki on commit drop as select p.* from public.properties p where p.id in ('${id}', '${pump}', '${badge}');
         ${pending}
         select 'ayni', count(*) from public.properties p join onceki o on o.id = p.id where to_jsonb(p) = to_jsonb(o);
         select 'donem', source, price::int, ended_at is null from public.property_public_prices where property_id = '${pump}' order by id;
         update public.properties set price = 4500000 where id = '${id}';
         select 'ilk', price_previous from public.properties where id = '${id}';
-        update public.property_public_prices set started_at = now() - interval '2 days' where property_id = '${pump}' and source = 'seed';
+        update public.property_public_prices set started_at = now() - interval '2 days', run_started_at = now() - interval '2 days' where property_id = '${pump}' and source = 'seed';
         update public.properties set price = 5000000 where id = '${pump}';
         select 'eskiye', price_previous from public.properties where id = '${pump}';
         update public.properties set price = 4800000 where id = '${pump}';
         select 'altina', price_previous::int from public.properties where id = '${pump}';
+        update public.properties set price = 45000000 where id = '${badge}';
+        update public.properties set price = 4500000 where id = '${badge}';
+        select 'eski', p.price_previous::int, p.price_dropped_at = o.price_dropped_at from public.properties p join onceki o using (id) where id = '${badge}';
+        update public.properties set price = 4400000 where id = '${badge}';
+        select 'daha', p.price_previous::int, p.price_dropped_at = o.price_dropped_at from public.properties p join onceki o using (id) where id = '${badge}';
         rollback;`,
     }).trim().split('\n');
-    assert.deepEqual(out, ['ayni|2', 'donem|history|5000000|f', 'donem|seed|6000000|t', 'ilk|', 'eskiye|', 'altina|5000000']);
+    assert.deepEqual(out, ['ayni|3', 'donem|history|5000000|f', 'donem|seed|6000000|t', 'ilk|', 'eskiye|', 'altina|5000000', 'eski|5000000|t', 'daha|5000000|t']);
   });
 });

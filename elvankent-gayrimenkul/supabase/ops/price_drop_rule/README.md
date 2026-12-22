@@ -9,9 +9,9 @@ gösteremiyordu.
 
 ## Kural
 
-`price_previous`, `price_previous_currency` ve `price_dropped_at` birlikte dolar ya da birlikte boşalır. Her değişiklikte
-`property_public_prices` tablosundan (yalnız **yayındayken** görülen fiyat dönemleri) yeniden hesaplanır. **Karşılaştırma fiyatı:**
-düşüşten önceki 30 günde, aynı para birimi ve türde yayında görülen **en düşük** fiyat.
+`price_previous`, `price_previous_currency` ve `price_dropped_at` birlikte dolar ya da birlikte boşalır. Dayanak
+`property_public_prices` tablosudur: yalnız **yayındayken** görülen fiyat dönemleri. **Karşılaştırma fiyatı:**
+son 30 günde, aynı para birimi ve türde yayında görülen **en düşük** fiyat.
 
 | Olay | Sonuç |
 |---|---|
@@ -21,15 +21,15 @@ düşüşten önceki 30 günde, aynı para birimi ve türde yayında görülen *
 | Fiyat artar | Boşalır |
 | İndirim geri çekilir | Boşalır; 30 gün içinde aynı indirim yeniden yapılırsa düşüş sayılmaz |
 | Önce artırılıp eski fiyata dönülür | Düşüş sayılmaz |
-| Para birimi (₺ → $) ya da satılık ↔ kiralık değişir | Boşalır; başka birimin / türün fiyatı karşılaştırılmaz. Yeni birimde bir fiyat 24 saat yayında kalmadan düşüş yazılmaz |
-| Yanlış fiyat, boş alan, yanlış birim ya da tür **1 saat içinde** düzeltilir | Hiç olmamış sayılır; var olan düşüş kendi tarihiyle geri gelir |
-| İlk yayının üzerinden 24 saat geçmeden fiyat iner | Düşüş yazılır (ziyaretçi yüksek fiyatı gördü) |
-| 24 saat yayında kalmış fiyatı olmayan başka ilan (yeniden yayınlanan, içe aktarılan) | Düşüş yazılmaz |
+| Para birimi (₺ → $) ya da satılık ↔ kiralık değişir | Boşalır; başka birimin / türün fiyatı karşılaştırılmaz, günler sonra eski birime dönmek de değişimdir. Yeni birimde bir fiyat 24 saat yayında kalmadan düşüş yazılmaz |
+| Yayındayken girilen yanlış fiyat, boş alan, yanlış birim ya da tür **1 saat içinde** değiştirilir | Hiç olmamış sayılır; eski değere dönülürse var olan düşüş kendi tarihiyle geri gelir |
+| İlk yayının üzerinden 24 saat geçmeden fiyat iner (birim ve tür hiç değişmediyse) | Düşüş yazılır (ziyaretçi yüksek fiyatı gördü) |
+| Kesintisiz yayında 24 saat kalmış fiyatı olmayan başka ilan (yeniden yayınlanan, içe aktarılan) | Yeni düşüş yazılmaz; fiyat daha da indiyse var olan düşüş kalır |
 | Panel ya da API'den bu alanlara yazma | Yok sayılır |
 
 **Bilinen sınırlar:** fazla sıfırla **yayınlanıp** ilk 24 saatte düzeltilen ilan düşüş gösterir (o fiyatla gerçekten yayınlanmıştır; form
-uyarısı bunu önlemek içindir). Yanlış birim ya da tür 24 saatten uzun yayında kalırsa o fiyat gerçek sayılır. 1 saatten kısa süren düşük fiyat
-yazım hatası sayılır.
+uyarısı bunu önlemek içindir). Yanlış birim ya da tür 24 saatten uzun yayında kalırsa o fiyat gerçek sayılır. Yanlış düşük
+fiyatla yayına giren ilan 30 gün boyunca o fiyata göre karşılaştırılır (indirimi gizleme yönünde).
 
 ## Mevcut kayıtlar
 

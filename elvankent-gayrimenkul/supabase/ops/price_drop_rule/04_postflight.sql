@@ -18,7 +18,7 @@ dusus as (
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'properties_before_write · audit_changed_fields yeni gövde; security definer, boş search_path, tetikleyici etkin' as kontrol,
          coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok') || ' · ' || coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')), 'yok') as deger,
-         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) = '90c003f8b970aa8599358626fd04beb8'
+         case when (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')) = 'be56a928beac9ea4be78937b81593aeb'
                and (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')) = '9245575150c169ce99b81ec919c815a0'
                and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()') and p.prosecdef and p.proconfig @> array['search_path=""'])
                and (select count(*) from pg_trigger t where t.tgrelid = to_regclass('public.properties') and t.tgfoid = to_regprocedure('public.properties_before_write()') and t.tgenabled = 'O') = 1

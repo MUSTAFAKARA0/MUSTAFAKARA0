@@ -27,7 +27,7 @@ select sira, kontrol, deger, durum from (
   select 3, 'properties_before_write gövdesi  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()')), 'yok'),
          case (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.properties_before_write()'))
               when 'bbb3199c1fa99a54aa10980485dcc616' then 'TAMAM (20260926000003 tanımı)'
-              when '90c003f8b970aa8599358626fd04beb8' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
+              when 'be56a928beac9ea4be78937b81593aeb' then 'BİLGİ: PD zaten uygulanmış; 03 yeniden kurar'
               else 'DUR: beklenmeyen tanım' end
   union all
   select 4, 'audit_changed_fields gövdesi  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_changed_fields(jsonb,jsonb)')), 'yok'),
