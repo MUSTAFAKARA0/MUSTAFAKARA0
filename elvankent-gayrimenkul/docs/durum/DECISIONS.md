@@ -9,7 +9,7 @@
 | K-01 | Her PR birleştirmesi sahibin ayrı ve açık onayına bağlıdır; CI yeşil olsa da otomatik birleştirme yok | sürekli; son teyit 15.12 | VERIFIED |
 | K-02 | Her canlı migration / canlı veritabanı değişikliği ayrı onay ister; öncesinde yedek + 01–02 ön kontrol, sonrasında 04 + 02b | sürekli; son teyit 15.12 | VERIFIED |
 | K-03 | Canlı Vercel / Supabase ayarı değiştirilmez; production yayını ve geri alma onaya bağlıdır | 15.12 | VERIFIED |
-| K-04 | Depo Private kalır | 15.12 | VERIFIED |
+| K-04 | Depo Private kalır | 15.12 | **Yerine geçti: K-60** |
 | K-05 | `enforce_subscription_limits` kapalı kalır; açılmaz, canlıda denenmez | 15.12 | VERIFIED |
 | K-06 | Sabah özeti gönderim anahtarı (ortam ayarı) kapalı kalır; gerçek e-posta gönderilmez | 13.12, 15.12 | VERIFIED |
 | K-07 | Ücretli servis, abonelik, altyapı satın alınmaz; GitHub Actions harcama limiti değiştirilmez | sürekli | VERIFIED |
@@ -22,7 +22,7 @@
 | # | Karar | Tarih | Durum |
 |---|---|---|---|
 | K-20 | Sıra: P3 → P4 → P5 → P6 → FINAL → EXIT. Önceki kapanmadan sonrakinin kodlamasına geçilmez; tasarım ve araştırma paralel yapılabilir | 15.12 | VERIFIED |
-| K-21 | PR #53 ve PR #54 birbirinden bağımsız kalır; birinde çalışırken diğerinin dosyalarına dokunulmaz | 15.12 | VERIFIED |
+| K-21 | PR #53 ve PR #54 birbirinden bağımsız kalır; birinde çalışırken diğerinin dosyalarına dokunulmaz | 15.12 | Tamamlandı (ikisi de birleşti) |
 | K-22 | P6 tamamlanınca yeni özellik dönemi kapanır; 5 Şubat 2027'ye kadar sağlamlaştırma, bağımsız denetim, satış belgeleri | 13.12 | VERIFIED |
 | K-23 | Kapsam dışı yeni özellik, yeni modül, teknoloji değişimi, gereksiz refactoring yapılmaz; zorunlu olmayan iş BACKLOG'a yazılır | 15.12 | VERIFIED |
 | K-24 | AI asistanı ve mobil uygulama kapsam dışındadır | 15.12 (bu belge talebinde belirtildi) | VERIFIED |
@@ -55,3 +55,14 @@
 | K-52 | Rapor biçimi: Görev / Yürüten / Bağımlılık / Dokunulan kaynak / Durum / Entegre mi / Kanıt; sonuçlar PASS / FAIL / SKIPPED / NOT RUN | 15.12 | VERIFIED |
 | K-53 | Her görevde önce MASTER_STATUS.md okunur; görev sonunda yalnız değişen bilgi güncellenir; güncel olmayan bilgi VERIFIED yazılmaz | 15.12 | VERIFIED |
 | K-54 | Firecrawl araçları kullanılmaz | 13–14.12 (gün kesin değil) | VERIFIED |
+
+## E. 22.12.2026 kararları
+| # | Karar | Tarih | Durum |
+|---|---|---|---|
+| K-60 | Depo, işler bitene kadar herkese açık kalır | 22.12 | VERIFIED |
+| K-61 | PR'lar gruplar hâlinde sınanır ve yayımlanır; birleştirme yalnız "Create a merge commit" ile yapılır | 22.12 | VERIFIED |
+| K-62 | Denemede paket değişikliği tek veritabanı işleminde olur; iki ayrı bağlantıyla yarış testi yazılır; bekleyen dosya uygulanmadıysa hiçbir veri yazılmaz | 22.12 | VERIFIED |
+| K-63 | Her canlı geçiş ayrı onay, taze yedek ve runbook sırasıyla yapılır; bir geçişin onayı diğerini kapsamaz | 22.12 | VERIFIED |
+| K-64 | `supabase/demo/` altındaki hiçbir dosya canlıda çalıştırılmaz | 22.12 | VERIFIED |
+| K-65 | Denemedeki ofisin paketi, K-62 düzeltmesi canlıya çıkana kadar değiştirilmez | 22.12 | VERIFIED |
+| K-66 | Kişisel veri dosyası (#119) kendi ön koşulu tamamlanana kadar gruplara katılmaz | 22.12 | VERIFIED |
