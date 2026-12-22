@@ -283,11 +283,12 @@ test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir; plan atamas
   await expect(p.getByTestId('plan-aal2-required')).toHaveCount(0);
   await p.getByLabel('Plan').selectOption('profesyonel');
   // Süresiz abonelikte dönem sonu kendiliğinden seçilmez (yalnız paket değiştirirken ofis sessizce 1 aya düşmesin)
-  await expect(p.getByLabel('Dönem sonu')).toHaveValue('');
-  await expect(p.getByRole('button', { name: 'Uygula' })).toBeDisabled();
-  await p.getByRole('button', { name: '+1 ay' }).click();
+  const form = p.getByTestId('plan-form');
+  await expect(form.getByLabel('Dönem sonu')).toHaveValue('');
+  await expect(form.getByRole('button', { name: 'Uygula' })).toBeDisabled();
+  await form.getByRole('button', { name: '+1 ay' }).click();
   const before = Date.now();
-  await p.getByRole('button', { name: 'Uygula' }).click();
+  await form.getByRole('button', { name: 'Uygula' }).click();
   await expect
     .poll(async () => (await service!.from('subscriptions').select('plan_id').eq('organization_id', S.bId!).in('status', ['active', 'trialing', 'past_due']).maybeSingle()).data?.plan_id)
     .toBe('profesyonel');
