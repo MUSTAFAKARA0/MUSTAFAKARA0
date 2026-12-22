@@ -1448,13 +1448,14 @@
  ],
  "src/modules/properties/site-links.ts": [
   "ListingSiteLink",
-  "PRESENTATION_ADDRESS_MISSING",
   "PUBLIC_LISTING_STATUSES",
-  "QR_ADDRESS_MISSING",
   "SITE_ADDRESS_MISSING_HINT",
+  "SITE_ADDRESS_MISSING_NOTE",
   "listingSiteLink",
   "officeSiteHost",
-  "officeSiteHref"
+  "officeSiteHref",
+  "presentationAddressMissing",
+  "qrAddressMissing"
  ],
  "src/modules/properties/taxonomy.ts": [
   "City",

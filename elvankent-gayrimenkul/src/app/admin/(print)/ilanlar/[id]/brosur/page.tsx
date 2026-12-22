@@ -6,7 +6,7 @@ import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDi
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import { getPropertyForPreview } from '@/modules/properties/queries';
 import { brandingUrl } from '@/modules/media/variants';
-import { officeSiteHref, QR_ADDRESS_MISSING } from '@/modules/properties/site-links';
+import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
 import { requirePageContext } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 import { PrintToolbar } from './print-toolbar';
@@ -58,7 +58,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
       <PrintToolbar backHref={`/admin/ilanlar/${p.id}?adim=yayin`} />
       {!qrSvg && (
         <p role="note" className="mx-auto mt-4 max-w-[210mm] rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning print:hidden">
-          {QR_ADDRESS_MISSING} Broşürü QR kodsuz yazdırabilirsiniz.
+          {qrAddressMissing(ctx.can('settings.manage'))} Broşürü QR kodsuz yazdırabilirsiniz.
         </p>
       )}
       <main className="mx-auto my-6 max-w-[210mm] bg-white p-[11mm] text-[#16201e] shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">

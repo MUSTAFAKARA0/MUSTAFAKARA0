@@ -10,6 +10,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   OAD-01  adressiz ama açılan ofis (birincil olmayan etkin alan adı): panel yüzeyleri
  *   OAD-02  hiç alan adı olmayan ofis: aynı denetim
  *   OAD-03  adresli ofis: QR, broşür, sunum ve panel bağlantıları kendi alan adını taşır
+ *   OAD-05  site ayarı yetkisi olmayan danışman: açıklama ofis yöneticisine yönlendirir
  *   OAD-04  adressiz ofisin ziyaretçi sayfaları: canonical / og:url / og:image yok, varsayılan sitenin adresi hiç geçmez
  * Panel varsayılan sitenin adresinde (localhost) açılır: bağlantı panelin adresinden de türetilmemeli.
  * Geçici ofisler ve kullanıcılar sonda silinir. Yalnızca yerel DB.
@@ -32,6 +33,7 @@ const PORT = new URL(baseURL).port || '80';
 const HOSTS = { adresli: `oad-a-${RUN}.e2e.test`, acilan: `oad-b-${RUN}.e2e.test` };
 type Office = { org: string; user?: string; email: string; prop: string; slug: string; post: string; region: string };
 const O: Record<string, Office> = {};
+let agentId: string | undefined;
 const NOTE = 'birincil alan adı henüz ayarlı değil';
 
 test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=${Object.values(HOSTS).map((h) => `MAP ${h} 127.0.0.1`).join(',')}`] } });
@@ -79,7 +81,23 @@ test.beforeAll(async () => {
   expect(prim.data ?? []).toHaveLength(0);
 });
 
+test('OAD-05 danışman (site ayarı yetkisi yok): açıklama ofis yöneticisine yönlendirir', async ({ page }) => {
+  const o = O.alansiz;
+  const email = `oad-danisman-${RUN}@example.test`;
+  const u = await service!.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Adres Danışman' } });
+  if (u.error) throw u.error;
+  agentId = u.data.user.id;
+  ok(await service!.from('organization_members').insert({ organization_id: o.org, user_id: agentId, role: 'agent', status: 'active' }).select('organization_id'));
+  await login(page, email);
+  const qr = await page.request.get(`/api/admin/properties/${o.prop}/qr?format=png`);
+  expect(qr.status()).toBe(409);
+  const text = await qr.text();
+  expect(text).toContain('ofis yöneticinize iletin');
+  expect(text).not.toContain('Site yönetimi');
+});
+
 test.afterAll(async () => {
+  if (agentId) await service!.auth.admin.deleteUser(agentId);
   for (const o of Object.values(O)) {
     await service!.from('organizations').delete().eq('id', o.org);
     if (o.user) await service!.auth.admin.deleteUser(o.user);
@@ -155,6 +173,20 @@ for (const [id, key, label] of [
     await expect(page.getByText(`Adres seçkisi ${RUN}`)).toBeVisible();
     await expect(page.getByRole('note').filter({ hasText: NOTE })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Yeni bağlantı üret' })).toHaveCount(0);
+    await page.getByRole('link', { name: `Adres seçkisi ${RUN}` }).click();
+    await expect(page).toHaveURL(/\/admin\/koleksiyonlar\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('note').filter({ hasText: NOTE })).toBeVisible();
+
+    // Kapalı bağlantıların nedeni görünür yazıdır (ipucuna bağlı değil); menüde klavyeyle de odaklanır
+    await page.goto('/admin/bolgeler');
+    await expect(page.getByText('Site adresi ayarlı değil')).toBeVisible();
+    await page.goto('/admin/ilanlar');
+    await page.getByRole('button', { name: `Adres ilanı ${key} ${RUN} için işlemler` }).filter({ visible: true }).first().click();
+    const item = page.getByRole('menuitem', { name: /QR kodu indir/ });
+    await expect(item).toContainText('Site adresi ayarlı değil');
+    await expect(item).toHaveAttribute('aria-disabled', 'true');
+    for (let i = 0; i < 6 && !(await item.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowDown');
+    await expect(item).toBeFocused();
 
     for (const path of panelPages(o)) expect(await serverHtml(page, path), path).not.toContain(DEFAULT_SITE);
   });

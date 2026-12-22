@@ -50,10 +50,20 @@ export function listingSiteLink(
 /** Site adresi yokken düğmenin yanında gösterilecek açıklama */
 export const SITE_ADDRESS_MISSING_HINT = 'Ofis sitesi henüz kendi adresinde yayında değil; alan adı ayarlandığında bağlantı açılır.';
 
+/** Kapalı bağlantı düğmesinin yanında HER ZAMAN görünen kısa neden (ipucu dokunmatikte ve klavyede okunamaz) */
+export const SITE_ADDRESS_MISSING_NOTE = 'Site adresi ayarlı değil';
+
+/** Birincil alan adını yalnız site ayarı yetkisi (settings.manage) olan kullanıcı değiştirebilir */
+function addressNextStep(canManageSite: boolean): string {
+  return canManageSite ? 'Site yönetimi › Alan Adı bölümünden birincil alan adını ayarlayın.' : 'Birincil alan adının ayarlanması için ofis yöneticinize iletin.';
+}
+
 /** QR kod / broşür: adres yokken kod üretilmez (basılı kod başka ofisin sitesine giderdi) */
-export const QR_ADDRESS_MISSING =
-  'Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden QR kod üretilmedi. Site yönetimi › Alan adı bölümünden birincil alan adını ayarladıktan sonra yeniden deneyin.';
+export function qrAddressMissing(canManageSite: boolean): string {
+  return `Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden QR kod üretilmedi. ${addressNextStep(canManageSite)}`;
+}
 
 /** Sunum (seçki) bağlantısı: adres yokken üretilmez */
-export const PRESENTATION_ADDRESS_MISSING =
-  'Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden paylaşım bağlantısı gösterilmiyor. Alan adı ayarlandığında Koleksiyonlar listesinden bağlantı üretebilirsiniz.';
+export function presentationAddressMissing(canManageSite: boolean): string {
+  return `Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden paylaşım bağlantısı gösterilmiyor. ${addressNextStep(canManageSite)}`;
+}

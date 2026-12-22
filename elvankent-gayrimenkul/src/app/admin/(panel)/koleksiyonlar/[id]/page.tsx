@@ -8,7 +8,7 @@ import { formatDate, formatRelativeDate } from '@/lib/format';
 import { isFutureDate } from '@/lib/utils';
 import Link from '@/components/common/intent-link';
 import { getCollection, getCollectionActivity, getPickerOptions } from '@/modules/crm/admin-queries';
-import { officeSiteHref } from '@/modules/properties/site-links';
+import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -40,6 +40,11 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
           (collection.token ? <CopyLinkButton url={`${linkBase}${collection.token}`} /> : <RegenerateLinkButton id={collection.id} linkBase={linkBase} />)
         }
       />
+      {!linkBase && !collection.revoked_at && !expired && (
+        <p role="note" className="mb-6 rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning">
+          {presentationAddressMissing(ctx.can('settings.manage'))}
+        </p>
+      )}
       {activity.available && (
         <section className="mb-6 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6" aria-labelledby="sunum-etkinligi">
           <h2 id="sunum-etkinligi" className="text-[15.5px] font-bold">
@@ -100,6 +105,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
         customers={picker.customers}
         properties={picker.properties}
         siteBase={tenant?.siteAddress ?? null}
+        canManageSite={ctx.can('settings.manage')}
       />
     </>
   );

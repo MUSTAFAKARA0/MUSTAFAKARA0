@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveCollection } from '@/app/actions/admin-crm';
 import { cn } from '@/lib/utils';
-import { officeSiteHref, PRESENTATION_ADDRESS_MISSING } from '@/modules/properties/site-links';
+import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 
 interface Option {
   id: string;
@@ -25,7 +25,7 @@ interface Initial {
   items: { property_id: string; note: string | null }[];
 }
 
-export function CollectionForm({ initial, customers, properties, siteBase }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null }) {
+export function CollectionForm({ initial, customers, properties, siteBase, canManageSite }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null; canManageSite: boolean }) {
   const router = useRouter();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [message, setMessage] = useState(initial?.message ?? '');
@@ -172,7 +172,7 @@ export function CollectionForm({ initial, customers, properties, siteBase }: { i
                   <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Koleksiyonlar listesinden yeni bağlantı üretebilirsiniz.</p>
                 </>
               ) : (
-                <p className="mt-1">{siteBase ? 'Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.' : PRESENTATION_ADDRESS_MISSING}</p>
+                <p className="mt-1">{siteBase ? 'Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.' : presentationAddressMissing(canManageSite)}</p>
               )}
               <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
                 <Link className="underline underline-offset-2" href="/admin/koleksiyonlar">

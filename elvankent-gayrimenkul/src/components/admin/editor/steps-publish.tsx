@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { listingSiteLink, QR_ADDRESS_MISSING, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
+import { listingSiteLink, qrAddressMissing } from '@/modules/properties/site-links';
 import { CheckCircle2, Circle, Copy, ExternalLink, Eye, FileText, Heart, Phone, QrCode, Star, TrendingDown } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
@@ -259,7 +259,7 @@ export function StepPublish({
               </a>
             </Button>
           ) : (
-            <Button variant="outline" disabled title={SITE_ADDRESS_MISSING_HINT}>
+            <Button variant="outline" disabled>
               {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
             </Button>
           )}
@@ -292,7 +292,7 @@ export function StepPublish({
               </Button>
             </>
           ) : (
-            <Button variant="outline" disabled title={QR_ADDRESS_MISSING}>
+            <Button variant="outline" disabled>
               <QrCode /> QR kod
             </Button>
           )}
@@ -304,7 +304,7 @@ export function StepPublish({
             </Button>
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : QR_ADDRESS_MISSING}</p>
+        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : qrAddressMissing(perms.site)}</p>
       </StepSection>
 
       <StepSection title="Performans">

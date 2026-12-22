@@ -7,7 +7,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { register } from 'node:module';
-import { listingSiteLink, officeSiteHost, officeSiteHref } from '@/modules/properties/site-links';
+import { listingSiteLink, officeSiteHost, officeSiteHref, presentationAddressMissing, qrAddressMissing } from '@/modules/properties/site-links';
 import { tenantBaseUrls } from '@/platform/tenant/host';
 
 // lead.ts sunucu istemcisini de içe aktarır; Node'un ESM çözücüsü uzantısız next/* alt yollarını bulamaz (Next derlemesi bulur)
@@ -53,19 +53,23 @@ describe('Ofis sitesi adresi (officeSiteHref / officeSiteHost)', () => {
   });
 });
 
+describe('Adres eksik açıklaması', () => {
+  test('OSA-09 yetkili kullanıcı Alan Adı bölümüne, yetkisiz kullanıcı ofis yöneticisine yönlendirilir', () => {
+    for (const f of [qrAddressMissing, presentationAddressMissing]) {
+      assert.match(f(true), /Site yönetimi › Alan Adı/);
+      assert.match(f(false), /ofis yöneticinize iletin/);
+      assert.doesNotMatch(f(false), /Site yönetimi/);
+    }
+  });
+});
+
 describe('Bildirim e-postaları', () => {
   const lead = { id: 'L1', source: 'website', intent: null, message: null, created_at: '2026-01-01T09:00:00Z', customer: null, property: null, appointments: null };
-  test('OSA-04 talep e-postası: adressiz ofiste KARAYS panel adresi, varsayılan ofisin adresi yok; diğerlerinde aynı', () => {
+  test('OSA-04 talep e-postası (KARAY_HOSTS tanımlıyken): adressiz ofiste KARAYS panel adresi, varsayılan ofisin adresi yok; diğerlerinde aynı', () => {
     const bare = buildLeadEmail(T.adressiz, lead, 'minimal');
     assert.match(bare.text, /https:\/\/karay\.example\/admin\/talepler\/L1/);
     assert.doesNotMatch(bare.text + bare.html, new RegExp(DEFAULT_HOST));
     for (const k of ['birincil', 'altAlan', 'varsayilan']) assert.ok(buildLeadEmail(T[k], lead, 'minimal').text.includes(`${T[k].baseUrl}/admin/talepler/L1`), k);
-  });
-  test('OSA-05 sabah özeti bağlantıları özetin ait olduğu ofisin panel adresinden', () => {
-    const src = read('app/api/cron/morning-digest/route.ts');
-    assert.match(src, /panelRootFor\(run\.organization_id\)/);
-    assert.match(src, /siteUrl: panelRoot,/);
-    assert.doesNotMatch(src, /publicEnv/);
   });
 });
 

@@ -11,7 +11,7 @@ import { deleteCollection, setCollectionRevoked } from '@/app/actions/admin-crm'
 import { formatDate, formatRelativeDate } from '@/lib/format';
 import { isFutureDate } from '@/lib/utils';
 import { listCollections } from '@/modules/crm/admin-queries';
-import { officeSiteHref, PRESENTATION_ADDRESS_MISSING } from '@/modules/properties/site-links';
+import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -47,7 +47,7 @@ export default async function CollectionsPage() {
       />
       {!linkBase && (
         <p role="note" className="mb-5 rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning">
-          {PRESENTATION_ADDRESS_MISSING}
+          {presentationAddressMissing(ctx.can('settings.manage'))}
         </p>
       )}
       <div className="rounded-2xl border border-border bg-surface shadow-xs">

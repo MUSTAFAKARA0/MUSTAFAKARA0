@@ -57,7 +57,8 @@ export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'panelBaseUrl'>, le
   const source = LEAD_SOURCE_LABELS[lead.source] ?? 'Web sitesi';
   const intent = lead.intent ? LEAD_INTENT_LABELS[lead.intent] : null;
   const appointment = lead.appointments?.[0]?.scheduled_at ?? null;
-  // Panel bağlantısı: davet e-postalarıyla aynı kök. baseUrl kendi adresi olmayan ofiste BAŞKA ofisin alan adıdır
+  // Panel bağlantısı: davet e-postalarıyla aynı kök. baseUrl kendi adresi olmayan ofiste BAŞKA ofisin alan adıdır.
+  // KARAY_HOSTS tanımlıyken adressiz ofiste KARAYS alan adıdır; tanımsızsa (tek kiracılı kurulum) NEXT_PUBLIC_SITE_URL'e düşer
   const link = `${tenant.panelBaseUrl}/admin/talepler/${lead.id}`;
 
   const rows: [string, string][] = [

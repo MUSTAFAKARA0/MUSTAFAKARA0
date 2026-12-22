@@ -53,7 +53,8 @@ export async function GET(request: Request) {
   const totals: Totals = { claimed: 0, sent: 0, failed: 0, skipped: 0, empty: 0, finishErrors: 0 };
   let budgetHit = false;
   // Bağlantılar özetin ait olduğu ofisin paneline gider (davet ve talep e-postalarıyla aynı kök: Tenant.panelBaseUrl);
-  // NEXT_PUBLIC_SITE_URL varsayılan ofisin, yani diğer ofisler için BAŞKA bir müşterinin alan adıdır
+  // NEXT_PUBLIC_SITE_URL varsayılan ofisin, yani diğer ofisler için BAŞKA bir müşterinin alan adıdır.
+  // Adressiz ofiste KARAY_HOSTS tanımlıyken KARAYS alan adı kullanılır (canlıdaki yapılandırma)
   const panelRoots = new Map<string, string>();
   const panelRootFor = async (orgId: string): Promise<string | null> => {
     const known = panelRoots.get(orgId);
