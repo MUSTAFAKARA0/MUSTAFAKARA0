@@ -129,6 +129,11 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
       assert.equal(res.code, 'subscription_changed', message);
       assert.match(res.error, /hiçbir şey yazılmadı.*yenileyip/);
     }
+    // Ekran denemede DEĞİLDİ, arada başka yönetici 60 günlük denemeye geçirdi: paket sessizce değiştirilmez
+    const g = fake();
+    const other = await assign(g, { ...input, seenTrial: null, confirmed: true });
+    assert.equal(other.code, 'subscription_changed');
+    assert.deepEqual(g.calls, []);
     // Ekranda deneme, sunucuda ödenmiş abonelik: onaylı istek bile 300 günlük dönemi 14 günlük denemeye çevirmez
     const f = fake();
     const res = await assign(f, { ...input, confirmed: true, readCurrent: async () => active(at(300)) });

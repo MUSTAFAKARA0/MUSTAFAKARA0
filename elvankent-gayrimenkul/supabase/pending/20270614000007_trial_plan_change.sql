@@ -9,7 +9,8 @@
 -- Şimdi: platform_change_trial_plan(ofis, yeni paket, beklenen paket, beklenen bitiş) eski satırı kapatır, yeni satırı ESKİ
 --   bitişle açar ve denetim kaydını yazar. Hepsi tek işlemdir: ya tamamı olur ya hiçbiri.
 --   * Yalnız iki adımlı doğrulanmış (aal2) süper yönetici; service_role, SQL Editor, ofis kullanıcısı ve ziyaretçi çağıramaz.
---   * Ödeme olayları ve platform_set_org_plan ile aynı ofis kilidi: eşzamanlı istekler sırayla işlenir.
+--   * Ödeme olayları ve (20270524000001 uygulanmışsa) platform_set_org_plan ile aynı ofis kilidi: eşzamanlı istekler sırayla
+--     işlenir. O dosya uygulanmamışsa satır kilidi ve tek güncel abonelik dizini korur (ikinci istek hata alır, veri yitmez).
 --   * Ofis denemede değilse (ör. arada ödenmiş aboneliğe geçmişse) 'no_trial_subscription'; deneme bitmişse 'trial_expired';
 --     paket ya da bitiş ekranda görülenden farklıysa 'subscription_changed'. Reddedilen istek hiçbir satır yazmaz.
 --   * Yinelenen istek (paket zaten istenen paket, bitiş aynı) 'unchanged' döner; yeni satır ve denetim kaydı açılmaz.

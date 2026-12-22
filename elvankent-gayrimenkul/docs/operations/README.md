@@ -64,7 +64,7 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
 
 ### Denemede paket değiştirme
 Süren denemede yalnız paket değiştirilince deneme bitişi aynı kalır (tek veritabanı işlemi: `supabase/ops/trial_plan_change/`). Bu migration
-uygulanmamış ortamda konsol paket değişikliğini **kapalı** gösterir ve hiçbir şey yazmaz; "Aktif" atama ve **Deneme / pilot bitişi** alanı çalışır.
+uygulanmamış ortamda konsol paket değişikliğini **kapalı** gösterir ve hiçbir şey yazmaz.
 
 ### İptal (D-05)
 1. Müşteri iptal bildirince **ödenmiş dönemin sonuna kadar hiçbir şey değiştirmeyin** (tam erişim). İptal ve dönem sonu tarihini KARAY

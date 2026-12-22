@@ -34,7 +34,7 @@ export interface PlanAssignInput {
   renewalDay?: string | null;
   /** Mevcut süreyi kısaltan / baştan başlatan atama yöneticiye onaylatıldı */
   confirmed?: boolean;
-  /** Yöneticinin ekranında görünen deneme (ekran denemede değilse null): arada değişmişse hiçbir şey yazılmaz */
+  /** Yöneticinin ekranında görünen deneme (ekran denemede değilse null; bilinmiyorsa verilmez): arada değişmişse hiçbir şey yazılmaz */
   seenTrial?: { plan: string; endsAt: string } | null;
   /** Güncel abonelik; yetki ve girdi denetiminden SONRA okunur */
   readCurrent?: () => Promise<CurrentSubscription | null>;
@@ -73,6 +73,7 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
   const current = input.readCurrent ? await input.readCurrent() : null;
   if (subStatus === 'trialing' && input.seenTrial && current?.status !== 'trialing') throw changedMeanwhile();
   if (current && trialEndToKeep(current, subStatus, now)) {
+    if (input.seenTrial === null) throw changedMeanwhile();
     return changeTrialPlan(session.supabase, input.orgId, planId, input.seenTrial ?? { plan: current.planId ?? '', endsAt: current.trialEndsAt ?? '' });
   }
   const warning = planChangeWarning(current, subStatus, renewalEnd, now);

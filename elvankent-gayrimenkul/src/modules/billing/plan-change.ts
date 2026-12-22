@@ -24,7 +24,7 @@ export interface CurrentSubscription {
 export const PLAN_CONFIRM_CODE = 'plan_confirmation_required';
 
 /** TP bekleyen migration'ı uygulanana kadar süren denemede paket değişikliği kapalıdır (form ve sunucu aynı metni kullanır) */
-export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez. "Aktif" atama ve deneme bitişi alanı çalışır.';
+export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez.';
 
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
