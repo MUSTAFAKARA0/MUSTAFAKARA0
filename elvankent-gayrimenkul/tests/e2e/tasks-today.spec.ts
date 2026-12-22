@@ -10,10 +10,12 @@ import { expectMotionSettled, gsapInlineCount, motionAttr } from '../support/tas
  *
  *  TT-01  Girişten sonra Bugün açılır (next yok); geciken / bugünkü görevler; klavyeyle tamamla + "Geri al"; doğrudan geçişler
  *  TT-02  Görevler sayfası: yeni görev (müşteri araması, öncelik, sorumlu), süzgeç (geciken), işlem geçmişi
+ *  TT-02b/c/d  KT-13: müşteri arama seçicisi (yavaş eski yanıt, süre dolumu, geçici listeden seçim yok; page.route ile)
  *  TT-03  Bildirim: sahip danışmana görev atar → danışmanın zilinde okunmamış; tıklayınca göreve gider, okundu olur
  *  TT-04  Başlangıç paketi: Bugün görev bölümü olmadan açılır; Görevler menüde yok, sayfa "paketinizde yok"
  *  TT-05  Danışman ('own'): başkasının görevini görmez; sorumlu alanı yok (kendine atanır)
  *  TT-06  Mobil (390 px): Bugün ve görev düzenleyici taşmasız; dokunma hedefleri
+ *  TT-08  KT-12: tamamlanan / ileri alınan görevin gecikme bildirimi zilde ve rozette görünmez (Bugün ile aynı)
  *
  * Kendi geçici kiracılarını oluşturur ve siler; demo kiracısına dokunmaz. CT uygulanmamışsa atlanır.
  */
@@ -318,6 +320,98 @@ test('TT-02 Görevler: yeni görev, süzgeç ve işlem geçmişi', async ({ page
   await shot(page, 'tt-gecmis');
 });
 
+/**
+ * KT-13 · müşteri araması (TargetPicker): uç noktanın yanıtı page.route ile denetlenir (gecikme, sıra, sayaç).
+ * Gerçek sunucu sorgusu TT-02'de sınanır; burada istemci davranışı kanıtlanır.
+ */
+const PICKER = '**/api/admin/gorev-hedef**';
+const searchDialog = async (page: Page) => {
+  await login(page, 'owner');
+  await page.goto('/admin/gorevler');
+  await page.getByRole('button', { name: 'Yeni görev' }).first().click();
+  const d = dialog(page);
+  return { d, input: d.getByLabel(/^Müşteri/), list: d.locator('ul[id$="-list"]') };
+};
+const termOf = (url: string) => new URL(url).searchParams.get('q');
+
+test('TT-02b KT-13: yavaş eski yanıt yeni terimin sonucunu ezmez; geçici sonuç boşalmaz', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  const seen: string[] = [];
+  let releaseSe: () => void = () => {};
+  const held = new Promise<void>((r) => (releaseSe = r));
+  await page.route(PICKER, async (route) => {
+    const q = termOf(route.request().url());
+    seen.push(String(q));
+    if (q === 'Se') {
+      await held;
+      return route.fulfill({ json: { items: [{ id: '00000000-0000-4000-8000-000000000001', label: 'Eski Cevap' }] } }).catch(() => {});
+    }
+    return route.fulfill({ json: { items: [{ id: '00000000-0000-4000-8000-000000000002', label: 'Selin Yeni' }] } });
+  });
+  const { input, list } = await searchDialog(page);
+  await input.fill('Se');
+  await expect.poll(() => seen.includes('Se')).toBe(true);
+  await input.fill('Sel');
+  await expect(list.getByRole('button', { name: 'Selin Yeni' })).toBeVisible();
+  releaseSe(); // eski ('Se') yanıtı şimdi gelse de görünmez
+  await page.waitForTimeout(600);
+  await expect(list.getByText('Eski Cevap')).toHaveCount(0);
+  await expect(list.getByRole('button', { name: 'Selin Yeni' })).toBeVisible();
+});
+
+test('TT-02c KT-13: yanıtın süresi dolunca terim yeniden istenir (takılı "Aranıyor…" kalmaz); süre dolmadan aynı terim istek atmaz', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  let count = 0;
+  await page.route(PICKER, (route) => {
+    count++;
+    return route.fulfill({ json: { items: [{ id: '00000000-0000-4000-8000-000000000003', label: `Selin Yanıt ${count}` }] } });
+  });
+  const { input, list } = await searchDialog(page);
+  await page.clock.install();
+  await input.fill('Sel');
+  await expect(list.getByRole('button', { name: 'Selin Yanıt 1' })).toBeVisible();
+  // silip yeniden yaz: önbellekten, yeni istek yok
+  await input.fill('');
+  await input.fill('Sel');
+  await expect(list.getByRole('button', { name: 'Selin Yanıt 1' })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(count).toBe(1);
+  // süre dolar: kayıt düşer, açık terim kendiliğinden yeniden getirilir
+  await page.clock.fastForward(61_000);
+  await expect(list.getByRole('button', { name: 'Selin Yanıt 2' })).toBeVisible();
+  await expect(list.getByText('Aranıyor…')).toHaveCount(0);
+  expect(count).toBe(2);
+});
+
+test('TT-02d KT-13: kesin sonuç gelmeden geçici listeden tıklama müşteri seçmez', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  let releaseSel: () => void = () => {};
+  const held = new Promise<void>((r) => (releaseSel = r));
+  await page.route(PICKER, async (route) => {
+    const q = termOf(route.request().url());
+    if (q === 'Sel') {
+      await held;
+      return route.fulfill({ json: { items: [{ id: '00000000-0000-4000-8000-000000000004', label: 'Selin Kesin' }] } }).catch(() => {});
+    }
+    return route.fulfill({ json: { items: [{ id: '00000000-0000-4000-8000-000000000005', label: 'Selin Geçici' }] } });
+  });
+  const { d, input, list } = await searchDialog(page);
+  await input.fill('Se');
+  await expect(list.getByRole('button', { name: 'Selin Geçici' })).toBeVisible();
+  await input.fill('Sel'); // 'Sel' yanıtı bekletilir; liste 'Se' yanıtından süzülmüş geçici sonucu gösterir
+  const temp = list.getByRole('button', { name: 'Selin Geçici' });
+  await expect(temp).toHaveAttribute('aria-disabled', 'true');
+  await temp.click({ force: true }); // aria-disabled düğme Playwright'ta "etkin değil" sayılır; kullanıcı yine de tıklayabilir
+  await expect(input).toBeVisible(); // seçilmedi: arama kutusu yerinde, bağlantı çipi yok
+  await expect(d.getByRole('button', { name: /bağlantısını kaldır/ })).toHaveCount(0);
+  releaseSel();
+  const sure = list.getByRole('button', { name: 'Selin Kesin' });
+  await expect(sure).toBeVisible();
+  await expect(sure).not.toHaveAttribute('aria-disabled', 'true');
+  await sure.click();
+  await expect(d.getByText('Selin Kesin')).toBeVisible();
+});
+
 test('TT-03 Bildirim: atanan görev zilde, tıklayınca göreve gider ve okundu olur', async ({ page, browser }) => {
   test.skip(!S.available, 'CT uygulanmamış');
   // Sahip danışmana görev atar (arayüzden)
@@ -437,4 +531,72 @@ test('TT-07 G-6: müşterisi devredilen görevin bildirimi danışmanın zilinde
   // Görev durur; yalnız bildirim kalkar
   const t = await service!.from('tasks').select('status, assigned_to').eq('id', S.ids.t7).single();
   expect(t.data).toEqual({ status: 'open', assigned_to: S.users.agent.id });
+});
+
+test('TT-08 KT-12: tamamlanan / ileri alınan görevin gecikme bildirimi zilde ve rozette kalmaz; Bugün ile aynı', async ({ page }) => {
+  test.skip(!S.available, 'CT uygulanmamış');
+  const late = new Date(Date.now() - 3 * HOUR).toISOString();
+  const base = {
+    organization_id: S.pro,
+    due_at: late,
+    assigned_to: S.users.agent.id,
+    created_by: S.users.agent.id,
+  };
+  await insert('tasks', { ...base, title: 'Deneme KT12 gerçek gecikme' }, 't8');
+  await insert('tasks', { ...base, title: 'Deneme KT12 tamamlanacak' }, 't9');
+  await insert('tasks', { ...base, title: 'Deneme KT12 ileri alınacak' }, 't10');
+  type Feed = {
+    ok: boolean;
+    unread: number;
+    items: { kind: string; detail: string | null; read: boolean }[];
+  };
+  const feed = async () => (await (await page.request.get('/api/admin/bildirimler?tam=1')).json()) as Feed;
+  const overdueTitles = (f: Feed) =>
+    f.items
+      .filter((i) => i.kind === 'task_overdue')
+      .map((i) => i.detail)
+      .filter((d) => d?.startsWith('Deneme KT12'))
+      .sort();
+  const list = page.getByRole('list', { name: 'Son bildirimler' });
+
+  // Önce: üç görev de gerçekten gecikmiş; zil üçünü de gösterir
+  await login(page, 'agent');
+  const f0 = await feed();
+  expect(overdueTitles(f0)).toEqual(['Deneme KT12 gerçek gecikme', 'Deneme KT12 ileri alınacak', 'Deneme KT12 tamamlanacak']);
+
+  // Görev tamamlanır, diğerinin son tarihi ileri alınır (bildirim satırları veritabanında kalır)
+  await service!.from('tasks').update({ status: 'done' }).eq('id', S.ids.t9);
+  await service!
+    .from('tasks')
+    .update({ due_at: new Date(Date.now() + 72 * HOUR).toISOString() })
+    .eq('id', S.ids.t10);
+  const stale = await service!
+    .from('notifications')
+    .select('read_at')
+    .eq('user_id', S.users.agent.id)
+    .eq('kind', 'task_overdue')
+    .in('entity_id', [S.ids.t9, S.ids.t10]);
+  expect(stale.data?.map((r) => r.read_at)).toEqual([null, null]);
+
+  // Sonra: zil yalnız gerçek gecikmeyi gösterir; rozet iki bayat satırı saymaz
+  const f1 = await feed();
+  expect(overdueTitles(f1)).toEqual(['Deneme KT12 gerçek gecikme']);
+  expect(f1.unread).toBe(f0.unread - 2);
+  await page.goto('/admin/bugun');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Deneme KT12 gerçek gecikme');
+  await expect(main).not.toContainText('Deneme KT12 tamamlanacak');
+  const bell = page.getByRole('button', {
+    name: f1.unread > 0 ? `Bildirimler, ${f1.unread} okunmamış` : 'Bildirimler',
+    exact: true,
+  });
+  await expect(bell).toBeVisible();
+  await bell.click();
+  const overdueItem = (title: string) => list.getByRole('button', { name: /Geciken görev/ }).filter({ hasText: title });
+  await expect(overdueItem('Deneme KT12 gerçek gecikme')).toHaveCount(1);
+  // Gecikme bildirimi kalkar; atama bildirimi ("Size görev atandı") bu düzeltmenin kapsamında değildir, kalır
+  await expect(overdueItem('Deneme KT12 tamamlanacak')).toHaveCount(0);
+  await expect(overdueItem('Deneme KT12 ileri alınacak')).toHaveCount(0);
+  await expect(list.getByRole('button', { name: /Size görev atandı/ }).filter({ hasText: 'Deneme KT12 tamamlanacak' })).toHaveCount(1);
+  await shot(page, 'tt-kt12-bayat-gecikme');
 });

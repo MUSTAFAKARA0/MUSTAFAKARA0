@@ -464,6 +464,9 @@
   "fillPlaceholders",
   "markdownToPlainText"
  ],
+ "src/modules/content/plain-text.ts": [
+  "markdownToPlainText"
+ ],
  "src/modules/content/queries.ts": [
   "ContentPage",
   "POSTS_PAGE_SIZE",
@@ -834,6 +837,16 @@
   "taskCustomerState",
   "taskVisibleFor"
  ],
+ "src/modules/crm/task-notification-live.ts": [
+  "LiveTaskRow",
+  "TIMED_TASK_KINDS",
+  "TimedNotificationRow",
+  "TimedTaskKind",
+  "dueEpochStamp",
+  "isTaskNotificationLive",
+  "isTimedTaskKind",
+  "notificationStamp"
+ ],
  "src/modules/crm/tasks-schema.ts": [
   "DueState",
   "REMINDER_OPTIONS",
@@ -971,6 +984,7 @@
   "getKarayProfile"
  ],
  "src/modules/karay/site.ts": [
+  "karayIndexableHere",
   "karaySiteUrl"
  ],
  "src/modules/maps/providers.ts": [
@@ -1455,6 +1469,11 @@
   "PropertyDetail",
   "PropertyImage"
  ],
+ "src/modules/seo/jsonld-text.ts": [
+  "jsonLdTelephone",
+  "jsonLdUrl",
+  "listingJsonLdDescription"
+ ],
  "src/modules/seo/jsonld.ts": [
   "Crumb",
   "articleJsonLd",
@@ -1478,7 +1497,15 @@
   "OgImageRef",
   "baseOpenGraph",
   "listingOgImage",
+  "pageCanonical",
+  "pageShare",
+  "shareImages",
+  "shareUrl",
   "siteOgImage"
+ ],
+ "src/modules/seo/page-seo.ts": [
+  "PageSeoSettings",
+  "applyPageSeo"
  ],
  "src/modules/seo/redirects.ts": [
   "followRedirect"
@@ -1493,6 +1520,7 @@
   "buildSiteMetadata",
   "pageRobots",
   "siteDescription",
+  "siteListsSitemap",
   "siteNoindex",
   "siteTitle"
  ],

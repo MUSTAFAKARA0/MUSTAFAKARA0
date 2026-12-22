@@ -14,6 +14,7 @@ import { saveProperty, setPropertyStatus } from '@/app/actions/admin-properties'
 import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { AdminMedia } from '@/modules/media/server';
+import '@/lib/zod-tr';
 import { propertyPatchSchema, publishChecklist, type PropertyPatch } from '@/modules/properties/admin';
 import type { EditorData, EditorProperty } from '@/modules/properties/admin-queries';
 import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/constants';

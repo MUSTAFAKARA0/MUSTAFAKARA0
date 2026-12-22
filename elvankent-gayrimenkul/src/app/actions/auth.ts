@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { maskEmail } from '@/lib/format';
 import { getRequestFingerprint } from '@/lib/request';
+import { resolveIpHashSalt } from '@/lib/ip-hash-salt';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient, createSessionClient } from '@/lib/supabase/server';
 import { isEmailConfigured } from '@/modules/notifications/email';
@@ -179,7 +180,7 @@ async function platformScopeAllowedHere(): Promise<boolean> {
 
 /** Şifre sıfırlama hız sınırı anahtarı: e-postanın tuzlu özeti (düz e-posta veritabanına yazılmaz) */
 function resetEmailHash(email: string): string {
-  const key = serverEnv.ipHashSalt || serverEnv.supabaseServiceRoleKey || 'eg-default-salt';
+  const key = serverEnv.ipHashSalt || serverEnv.supabaseServiceRoleKey || resolveIpHashSalt();
   return createHmac('sha256', key).update(`eg-password-reset|${email}`).digest('hex');
 }
 

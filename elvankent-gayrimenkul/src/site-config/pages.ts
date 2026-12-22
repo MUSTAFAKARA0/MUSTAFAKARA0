@@ -1,5 +1,4 @@
 import 'server-only';
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSiteView, type SiteView } from '@/site-config/load';
 import type { PageKey, PageSettings } from '@/site-config/schema';
@@ -23,11 +22,4 @@ export async function sitePageSettings(tenant: Tenant, key: PageKey): Promise<Pa
   return (await getSiteView(tenant)).config.pages[key];
 }
 
-/** Sayfa SEO ayarlarını (başlık, açıklama, paylaşım başlığı/açıklaması) sayfanın varsayılanlarının üzerine uygular */
-export function applyPageSeo(p: PageSettings | undefined, meta: Metadata): Metadata {
-  if (!p) return meta;
-  const title = p.seoTitle ?? meta.title;
-  const description = p.seoDescription ?? meta.description;
-  const og = p.ogTitle || p.ogDescription ? { ...(meta.openGraph ?? {}), ...(p.ogTitle ? { title: p.ogTitle } : {}), ...(p.ogDescription ? { description: p.ogDescription } : {}) } : meta.openGraph;
-  return { ...meta, title, description, ...(og ? { openGraph: og } : {}) };
-}
+export { applyPageSeo } from '@/modules/seo/page-seo';

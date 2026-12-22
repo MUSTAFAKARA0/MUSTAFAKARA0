@@ -5,6 +5,7 @@ import { storageImagePatterns } from './src/lib/image-remote-patterns';
 import { storageUrlFor } from './src/lib/supabase-origins';
 import { karayHostConfigFromEnv } from './src/platform/tenant/host';
 import { STATIC_ASSET_PATHS, hstsStaticHeaderRules } from './src/platform/tenant/hsts';
+import { karayHostsBuildWarning, robotsStaticHeaderRules } from './src/platform/tenant/robots-tag';
 import { gsapTelifKancasi } from './scripts/gsap-telif-bildirimi';
 
 /** Değişken değeri (baştaki/sondaki boşluk ve satır sonları atılır) */
@@ -83,6 +84,12 @@ const securityHeaders = [
 // Proxy'nin atladığı statik yollar (STATIC_ASSET_PATHS) için aynı alan adı kararı
 const hstsStaticRules = hstsStaticHeaderRules(STATIC_ASSET_PATHS, karayHostConfigFromEnv(process.env));
 
+// Derleme uyarısı (yalnız `next build`): KARAY_HOSTS derlemede yoksa KARAY sayfası noindex derlenir
+if (process.env.NEXT_PHASE === 'phase-production-build' || process.argv.includes('build')) {
+  const warning = karayHostsBuildWarning(process.env, isIndexable());
+  if (warning) console.warn(warning);
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
@@ -138,9 +145,10 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   async headers() {
-    // Production dışındaki ortamlar (demo, önizleme, yerel) dizine eklenmez. İstisna: KARAY'ın
-    // kendi şirket sayfası (/karay) — dizinlenme KARAY ayarlarından (sayfanın robots etiketi)
-    // yönetilir; kiracı (demo) sitelerinin noindex kuralı değişmez.
+    // Production dışındaki ortamlar (demo, önizleme, yerel) dizine eklenmez; TEK istisna KARAY_HOSTS alan adlarıdır.
+    // Bu karar host'a bağlıdır: proxy'nin işlediği yollarda başlığı YALNIZ proxy verir (src/proxy.ts, robotsTagForHost;
+    // yapılandırma başlığı istek adresini görür, proxy'nin /karay'a yeniden yazdığı yolu görmez ve proxy onu silemez).
+    // Burada yalnız proxy'nin atladığı statik dosya yolları kalır (KARAY alan adı `missing` host koşuluyla hariç).
     const robots = isIndexable() ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
     // Site önizlemeleri (KARAY sihirbazı, ofis tasarım önizlemesi) yalnızca kendi panellerinde çerçeve içinde açılır:
     // aynı köken dışında çerçevelenemez (yalnızca bu yolda 'none' → 'self')
@@ -153,7 +161,7 @@ const nextConfig: NextConfig = {
       { source: '/site-onizleme', headers: previewHeaders },
       // Ofis tasarım önizlemesi: yalnızca ofis panelinin kendi sayfasında (aynı köken) çerçevelenir
       { source: '/site-onizleme/ofis', headers: previewHeaders },
-      ...(robots.length ? [{ source: '/:path((?!karay(?:/|$)).*)', headers: robots }] : []),
+      ...(robots.length ? robotsStaticHeaderRules(STATIC_ASSET_PATHS, karayHostConfigFromEnv(process.env)) : []),
     ];
   },
   async redirects() {

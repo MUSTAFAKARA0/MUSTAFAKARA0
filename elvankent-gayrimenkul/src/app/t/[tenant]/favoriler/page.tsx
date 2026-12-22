@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageCanonical } from '@/modules/seo/og';
 import { PageHeader } from '@/components/common/page-header';
 import { FavoritesView } from '@/components/property/favorites-view';
 import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favori
     description: 'Favorilerinize eklediğiniz ilanlar.',
     // KT-12: site kapalıysa (demo, bakım, ofis ayarı) noindex, nofollow; açıksa noindex, follow
     ...pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }),
-    alternates: { canonical: '/favoriler' },
+    ...pageCanonical(tenant, '/favoriler'),
   };
 }
 
