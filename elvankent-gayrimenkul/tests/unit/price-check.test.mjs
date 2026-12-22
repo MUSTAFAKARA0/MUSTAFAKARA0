@@ -1,12 +1,12 @@
 /**
- * İlan fiyatı olağan dışı değer uyarısı (src/modules/properties/price-check.ts). Uyarı engellemez: kayıt ve yayın kuralları
+ * İlan fiyatı olağan dışı değer uyarısı (src/components/admin/editor/price-check.ts). Uyarı engellemez: kayıt ve yayın kuralları
  * (propertyPatchSchema, publishChecklist) bu değerleri kabul etmeye devam eder (FYU-05).
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unusualPrice } from '@/modules/properties/price-check';
+import { unusualPrice } from '@/components/admin/editor/price-check';
 import { propertyPatchSchema, publishChecklist } from '@/modules/properties/admin';
 
 const home = { price: 4_500_000, currency: 'TRY', listingType: 'sale', category: 'konut', grossM2: 145 };

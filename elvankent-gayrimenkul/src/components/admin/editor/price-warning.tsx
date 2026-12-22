@@ -1,7 +1,7 @@
 'use client';
 
 import { TriangleAlert } from 'lucide-react';
-import { unusualPrice } from '@/modules/properties/price-check';
+import { unusualPrice } from './price-check';
 import type { PropertyCategory } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
 
