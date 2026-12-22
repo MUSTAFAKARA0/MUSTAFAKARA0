@@ -177,4 +177,15 @@ describe('Zemini ana renkte kalan palet (brandGround): premium-gold', () => {
     const [base, hover] = [c.match(/ :is\(([^{}]*)\)\{background:transparent/)[1].split(','), c.match(/ :is\(([^{}]*)\):hover\{background:rgb/)[1].split(',')];
     for (const s of fill) assert.ok(s.endsWith(':hover') ? hover.includes(s.slice(0, -6)) : base.includes(s), `dolgu kapsanmıyor: ${s}`);
   });
+
+  test('FIC-12 klasik düzen telefon düğmesi üzerine gelince saydamlaşmaz (5,03:1 korunur); başka saydamlık sınıfı yok', () => {
+    assert.ok(css('premium-gold').includes(`${F} [class*='hover:opacity-90']:hover{opacity:1}`));
+    const files = [FOOTER, ...['editorial', 'structured', 'discovery', 'band', 'parts'].map((f) => `src/components/patterns/footer/${f}.tsx`)];
+    const classes = files.flatMap((f) => read(f).match(/(?<![\w-])(?:[\w-]+:)*opacity-\d+/g) ?? []);
+    assert.deepEqual([...new Set(classes)], ['hover:opacity-90']);
+    // negatif kontrol: %90 saydam düğme (yazı ve dolgu zemine karışır) 4,5:1'in altında
+    const v = vars('premium-gold');
+    const old = [v.primary, mixHex(v['primary-fg'], v.primary, 0.9)];
+    assert.ok(contrastRatio(...old) < 4.5, contrastRatio(...old).toFixed(2));
+  });
 });

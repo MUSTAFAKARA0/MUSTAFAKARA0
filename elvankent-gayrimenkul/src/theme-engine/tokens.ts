@@ -72,7 +72,8 @@ function keepsPrimaryGround(config: ThemeInput, primary: string): boolean {
  * Zemini ana renkte kalan "brand" alt bilgi (PalettePreset.brandGround). Ana renk üstünde yazıya kalan pay küçüktür
  * (premium-gold 5,03:1); bu yüzden yarı saydam yazılar tam opak olur, ikonlar %80'de kalır (>= 3:1) ve zemini AÇAN beyaz
  * kart dolgusu yerine ince vurgu çizgisi gelir. Üzerine gelince zemin hafif koyulaşır (kontrast artar); odak çerçevesi
- * ana renk zeminde kaybolmasın diye yazı rengini alır. Desen alt bilgileri (kp-ftr-*) de kapsanır.
+ * ana renk zeminde kaybolmasın diye yazı rengini alır. Klasik düzenin telefon düğmesi üzerine gelince saydamlaşmaz
+ * (%90 saydamlık 5,03'ü 4,41'e düşürüyordu). Desen alt bilgileri (kp-ftr-*) de kapsanır.
  */
 function brandGroundCss(selector: string): string {
   const f = `${selector} .site-footer.site-footer`;
@@ -82,7 +83,8 @@ function brandGroundCss(selector: string): string {
     `${f} :is([class*='text-inverse-foreground/'],[class*='kp-ftr-'],.kp-ftr-facts :is(dt,dd)){color:var(--inverse-foreground)}` +
     `${f} svg[class*='text-inverse-foreground/']{color:color-mix(in srgb,var(--inverse-foreground) 80%,transparent)}` +
     `${f} :is(${fill}){background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 70%,transparent)}` +
-    `${f} :is(${fill},.kp-ftr-cta):hover{background:rgb(0 0 0/.08)}`
+    `${f} :is(${fill},.kp-ftr-cta):hover{background:rgb(0 0 0/.08)}` +
+    `${f} [class*='hover:opacity-90']:hover{opacity:1}`
   );
 }
 

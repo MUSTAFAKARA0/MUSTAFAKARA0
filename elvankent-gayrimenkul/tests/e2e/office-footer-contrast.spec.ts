@@ -10,8 +10,9 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  FC-02  "Doğal Yaşam" kurgusu (natural-estate, footer 'brand', düzen 'contact'; 21.12 denetiminde 2,91:1 ölçülen yer):
  *         alt bilgi zemini --primary-deep (#465e33), iletişim kartları ve logo alt yazısı dahil alt bilgide ihlal yok
  *  FC-03  Aynı kurgu, premium-gold: zemin özgün altın (#8a6a2b; koyulaştırılmaz), kartların üzerine gelince de ihlal yok
+ *  FC-04  premium-gold, düzen 'classic': telefon düğmesi üzerine gelince saydamlaşmaz, okunur kalır
  * Paletler × tonlar hesabı birim testinde: tests/unit/footer-inverse-contrast.test.mjs.
- * FC-02 ve FC-03 geçici birer kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
+ * FC-02, FC-03 ve FC-04 geçici birer kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
  */
 const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -20,9 +21,10 @@ const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
 const RUN = randomBytes(3).toString('hex');
 const NATURAL = { slug: `fc-${RUN}`, host: `fc-${RUN}.e2e.test`, preset: 'natural-estate' };
 const GOLD = { slug: `fc-altin-${RUN}`, host: `fc-altin-${RUN}.e2e.test`, preset: 'premium-gold' };
+const GOLD_CLASSIC = { slug: `fc-altin-klasik-${RUN}`, host: `fc-altin-klasik-${RUN}.e2e.test`, preset: 'premium-gold', layout: 'classic' };
 const PORT = new URL(baseURL).port || '80';
 
-test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${NATURAL.host} 127.0.0.1,MAP ${GOLD.host} 127.0.0.1`] } });
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${NATURAL.host} 127.0.0.1,MAP ${GOLD.host} 127.0.0.1,MAP ${GOLD_CLASSIC.host} 127.0.0.1`] } });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 const orgIds: string[] = [];
@@ -61,7 +63,7 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
   test.skip(!service || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yerel Supabase ve sunucu gerekir');
 
   test.beforeAll(async () => {
-    for (const office of [NATURAL, GOLD]) {
+    for (const office of [NATURAL, GOLD, GOLD_CLASSIC]) {
       const org = await service!.from('organizations').insert({ slug: office.slug, name: `Kontrast ${RUN}`, reference_prefix: await freePrefix(service!, 'K'), status: 'active' }).select('id').single();
       if (org.error) throw org.error;
       const orgId = org.data.id;
@@ -80,7 +82,7 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
       await service!.from('subscriptions').insert({ organization_id: orgId, plan_id: 'kurumsal', status: 'active' });
       await service!.from('organization_domains').insert({ organization_id: orgId, hostname: office.host, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
       // Canlıdaki ofisin seçtiği aile ile aynı: tema doga, palet natural-estate (FC-03'te premium-gold), alt bilgi brand + iletişim düzeni
-      const published = { theme: 'doga', colors: { mode: 'preset', preset: office.preset, scheme: 'light' }, style: { footer: 'brand', footerLayout: 'contact' } };
+      const published = { theme: 'doga', colors: { mode: 'preset', preset: office.preset, scheme: 'light' }, style: { footer: 'brand', footerLayout: 'layout' in office ? office.layout : 'contact' } };
       const sc = await service!.from('site_configs').upsert({ organization_id: orgId, published, draft: published, published_version: 1 });
       if (sc.error) throw sc.error;
     }
@@ -115,6 +117,18 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
       await card.hover();
       await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.08)');
       expect(await contrastViolations(page, 'footer.site-footer'), `kart üzerinde @${width}`).toEqual([]);
+    });
+
+    test(`FC-04 premium-gold klasik düzen: telefon düğmesi üzerine gelince okunur @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://${GOLD_CLASSIC.host}:${PORT}/`);
+      const button = page.locator('footer.site-footer .ftr-banner a[href^="tel:"]');
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      expect(await button.evaluate((el) => el.matches(':hover'))).toBe(true);
+      // geçiş (150 ms) bittikten sonraki değer
+      expect(await button.evaluate(async (el) => (await Promise.all(el.getAnimations().map((a) => a.finished)), getComputedStyle(el).opacity))).toBe('1');
+      expect(await contrastViolations(page, 'footer.site-footer'), `düğme üzerinde @${width}`).toEqual([]);
     });
   }
 });
