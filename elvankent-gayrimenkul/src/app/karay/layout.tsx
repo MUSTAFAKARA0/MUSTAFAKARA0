@@ -4,7 +4,7 @@ import { RootDocumentLite } from '@/components/common/root-document-lite';
 import { KarayFooter } from '@/components/karay/karay-footer';
 import { KarayHeader } from '@/components/karay/karay-header';
 import { CookieConsent } from '@/components/common/cookie-consent';
-import { karaySiteUrl } from '@/modules/karay/site';
+import { karayIndexableHere, karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
 import { karayThemeCss } from '@/platform/branding/karay-theme';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: `${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product}`,
     alternates: { canonical: base.path('/') },
-    robots: profile.indexable ? { index: true, follow: true } : { index: false, follow: false },
+    robots: profile.indexable && karayIndexableHere() ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
       type: 'website',
       locale: 'tr_TR',

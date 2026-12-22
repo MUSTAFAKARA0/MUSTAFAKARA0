@@ -9,8 +9,9 @@ import { MediaImage } from '@/components/common/media-image';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
+import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getPostsPage, type PostSummary } from '@/modules/content/queries';
-import { requireSiteTenant } from '@/site-config/load';
+import { getSiteView, requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -22,10 +23,14 @@ function pageFrom(searchParams: Record<string, string | string[] | undefined>): 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/blog'>): Promise<Metadata> {
   const tenant = await requireSiteTenant((await params).tenant);
   const page = pageFrom(await searchParams);
+  const title = page > 1 ? `Gayrimenkul rehberi – Sayfa ${page}` : 'Gayrimenkul rehberi';
+  const description = `${tenant.settings.display_name} rehberi: alım, satım, kiralama ve yatırım süreçleri hakkında bilgilendirici yazılar.`;
+  const canonical = page > 1 ? `/blog?sayfa=${page}` : '/blog';
   return applyPageSeo(page > 1 ? undefined : await sitePageSettings(tenant, 'blog'), {
-    title: page > 1 ? `Gayrimenkul rehberi – Sayfa ${page}` : 'Gayrimenkul rehberi',
-    description: `${tenant.settings.display_name} rehberi: alım, satım, kiralama ve yatırım süreçleri hakkında bilgilendirici yazılar.`,
-    alternates: { canonical: page > 1 ? `/blog?sayfa=${page}` : '/blog' },
+    title,
+    description,
+    ...pageCanonical(tenant, canonical),
+    ...pageShare(tenant, { title, description, path: canonical }, (await getSiteView(tenant)).preview),
   });
 }
 

@@ -77,8 +77,8 @@ describe('KT-12 P1-2 site düzeyindeki noindex', () => {
     const cfg = read('next.config.ts');
     assert.match(cfg, /const robots = isIndexable\(\) \? \[\] : \[\{ key: 'X-Robots-Tag', value: 'noindex, nofollow' \}\];/);
     const load = read('src/site-config/load.ts');
-    assert.match(load, /siteNoindex\(\{ indexable: isIndexable\(\), active: view\.status === 'active', preview: view\.preview, seo: view\.config\.seo \}\)/);
+    assert.match(load, /siteNoindex\(\{ indexable: isIndexable\(\), active: view\.status === 'active', preview: view\.preview, seo: view\.config\.seo, ownAddress: tenant\.siteAddress !== null \}\)/);
     const layout = read('src/app/t/[tenant]/layout.tsx');
-    assert.match(layout, /indexable: isIndexable\(\),\n\s+active: view\.status === 'active',\n\s+preview: view\.preview,/);
+    assert.match(layout, /indexable: isIndexable\(\),\n\s+active: view\.status === 'active',\n\s+preview: view\.preview,\n\s+ownAddress: tenant\.siteAddress !== null,/);
   });
 });

@@ -19,6 +19,7 @@ import {
 import { getPublicNeighborhoods, submitSearchRequest, type SearchRequestState } from '@/app/actions/public';
 import { VISITOR_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { cn } from '@/lib/utils';
+import '@/lib/zod-tr';
 import { criteriaSchema, EMPTY_CRITERIA, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
 /**

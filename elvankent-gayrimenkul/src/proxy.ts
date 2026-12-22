@@ -12,6 +12,8 @@ import {
   type TenantHostConfig,
 } from '@/platform/tenant/host';
 import { hstsForHost } from '@/platform/tenant/hsts';
+import { robotsTagForHost } from '@/platform/tenant/robots-tag';
+import { isIndexable } from '@/lib/site-env';
 import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
 
 /**
@@ -28,6 +30,7 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
  *    oturum yoksa giriş sayfasına yönlendirilir. Yetki (rol/izin) kontrolü
  *    ayrıca sunucuda ve veritabanında (RLS) yapılır — proxy tek başına
  *    güvenlik sınırı değildir.
+ * 3b) X-Robots-Tag: production dışında KARAY_HOSTS dışındaki her adres noindex (robotsTagForHost).
  * 4) Strict-Transport-Security alan adına göre her yanıta eklenir (hstsForHost, D-15/PF-10):
  *    KARAYS alan adlarında includeSubDomains; preload, müşteri alan adlarında yalnızca max-age.
  */
@@ -94,6 +97,10 @@ async function withSession(request: NextRequest, requestHeaders: Headers, rewrit
 
 export async function proxy(request: NextRequest) {
   const response = await handle(request);
+  // Dizinleme başlığı host'a göre (KARAY_HOSTS dışında production dışı: noindex); KARAY alan adında başlık eklenmez.
+  // Yalnız Host başlığına bakılır (diğer adres başlıkları yok sayılır). Ayrıntı: src/platform/tenant/robots-tag.ts
+  const robotsTag = robotsTagForHost(request.headers.get('host'), SURFACE_CONFIG, isIndexable(), request.nextUrl.pathname);
+  if (robotsTag) response.headers.set('X-Robots-Tag', robotsTag);
   const hsts = hstsForHost(request.headers.get('host'), SURFACE_CONFIG);
   if (hsts) response.headers.set('Strict-Transport-Security', hsts);
   else response.headers.delete('Strict-Transport-Security');

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { brandingUrl } from '@/modules/media/variants';
-import { baseOpenGraph, siteOgImage } from '@/modules/seo/og';
+import { baseOpenGraph, shareImages, siteOgImage } from '@/modules/seo/og';
 import type { SeoConfig } from '@/site-config/schema';
 import type { OrgSettings } from '@/platform/tenant/tenant';
 
@@ -26,6 +26,8 @@ export interface SiteMetadataInput {
   active: boolean;
   /** İmzalı taslak önizlemesi (her zaman noindex) */
   preview: boolean;
+  /** Kiracı kendi adresinde mi açılıyor (Tenant.siteAddress dolu). false ise kanonik adres başka bir müşterinindir → noindex. Verilmezse true */
+  ownAddress?: boolean;
   /** Ortam düzeyindeki yedek doğrulama kodu */
   envVerification?: string | null;
 }
@@ -40,8 +42,18 @@ export function siteDescription(i: Pick<SiteMetadataInput, 'settings' | 'seo'>):
 }
 
 /** Önizleme ve taslak sayfaları her koşulda arama motorlarına kapalıdır */
-export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 'preview' | 'seo'>): boolean {
-  return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex';
+export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 'preview' | 'seo' | 'ownAddress'>): boolean {
+  // Kendi adresi olmayan kiracının kanonik adresi başka müşterinin (varsayılan kiracının) alan adına düşer: dizine eklenmez
+  return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex' || i.ownAddress === false;
+}
+
+/**
+ * Site haritası ve robots.txt'teki "Sitemap:" satırı için: yalnız yayındaki, kendi adresinde açılan ve ofisin dizine ekleme
+ * ayarı kapatılmamış site listelenir. Aksi halde harita, sayfaların kendisinin noindex dediği adresleri (veya başka bir
+ * müşterinin alan adını) listeler. Demo / önizleme ortamı kararı (isIndexable) çağıranda kalır.
+ */
+export function siteListsSitemap(i: Pick<SiteMetadataInput, 'active' | 'seo' | 'ownAddress'>): boolean {
+  return i.active && i.ownAddress !== false && i.seo.robots !== 'noindex';
 }
 
 export interface PageRobots {
@@ -67,7 +79,8 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
   const name = s.display_name;
   const title = siteTitle(i);
   const description = siteDescription(i);
-  const og = siteOgImage({ settings: s as never }, i.preview);
+  const hasOwnAddress = i.ownAddress !== false;
+  const images = shareImages(hasOwnAddress, [siteOgImage({ settings: s as never }, i.preview)]);
   const favicon = brandingUrl(s.favicon_url);
   const verification = s.google_site_verification ?? i.envVerification ?? undefined;
   return {
@@ -76,12 +89,13 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
     description,
     applicationName: name,
     // Kanonik adres ve og:url sayfa düzeyindedir (düzende verilirse alt sayfalara yanlış miras kalır)
-    openGraph: { type: 'website', ...baseOpenGraph({ settings: s as never }), title, description, images: [og] },
-    twitter: { card: 'summary_large_image', title, description, images: [og] },
-    manifest: '/manifest.webmanifest',
+    openGraph: { type: 'website', ...baseOpenGraph({ settings: s as never }), title, description, images },
+    twitter: { card: 'summary_large_image', title, description, images },
+    // Göreli manifest / otomatik simge adresleri metadataBase ile başka müşterinin alan adına çözülürdü: adressizde yazılmaz
+    ...(hasOwnAddress ? { manifest: '/manifest.webmanifest' } : {}),
     ...(siteNoindex(i) ? { robots: { index: false, follow: false } } : {}),
     // Ofisin yüklediği simge; yoksa ofis adından ve renginden üretilen otomatik simge
-    icons: favicon ? { icon: favicon, apple: favicon } : { icon: { url: '/site-icon', type: 'image/svg+xml' }, apple: '/site-icon/apple' },
+    ...(favicon ? { icons: { icon: favicon, apple: favicon } } : hasOwnAddress ? { icons: { icon: { url: '/site-icon', type: 'image/svg+xml' }, apple: '/site-icon/apple' } } : {}),
     ...(verification && !i.preview ? { verification: { google: verification } } : {}),
   };
 }
