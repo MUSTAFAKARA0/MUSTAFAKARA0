@@ -110,6 +110,23 @@ if [ -d "$OPS/org_setup" ]; then
   echo "  tamam: eski surumden yukseltme"
 fi
 
+# --- password_flag_gate: on kosul (password_flag) yokken 01 DUR basar, 03 durur ve iz birakmaz -------------------------
+if [ -d "$OPS/password_flag_gate" ]; then
+  echo "== password_flag_gate: password_flag uygulanmamisken"
+  step password_flag_gate 05_rollback.sql  neg_rb
+  step password_flag      05_rollback.sql  neg_rb
+  step password_flag_gate 01_preflight.sql neg_pre
+  grep -q 'DUR: önce password_flag' "$OUT/password_flag_gate.neg_pre.out" || { cat "$OUT/password_flag_gate.neg_pre.out" >&2; fail "password_flag_gate/01 on kosul eksikken DUR basmadi"; }
+  if sql -f "$OPS/password_flag_gate/03_apply.sql" >"$OUT/pfg.out" 2>"$OUT/pfg.err"; then fail "password_flag_gate/03 password_flag yokken BASARILI oldu (reddedilmeliydi)"; fi
+  grep -q 'DUR: önce password_flag' "$OUT/pfg.err" || { cat "$OUT/pfg.err" >&2; fail "password_flag_gate/03 beklenen korumayla reddedilmedi"; }
+  [ "$(sql -Atc "select count(*) from pg_proc where oid = 'public.user_org_ids(text)'::regprocedure and prosrc like '%password_change_required%'")" = 0 ] || fail "reddedilen password_flag_gate/03 iz birakti"
+  step password_flag      03_apply.sql      neg_re
+  step password_flag_gate 01_preflight.sql  neg_pre2;  no_dur password_flag_gate neg_pre2
+  step password_flag_gate 03_apply.sql      neg_re
+  step password_flag_gate 04_postflight.sql neg_post;  no_dur password_flag_gate neg_post hata
+  echo "  tamam: 01 DUR, 03 reddedildi, iz yok; ikisi yeniden uygulandi"
+fi
+
 # --- P2-F: geri donus veri varken DURUR (sessiz veri kaybi yok) ---------------------------------------------------
 # Sentetik satir eklenir; 05 DUR ile durmali ve hicbir seyi kaldirmamali; satir silinir, nesneler yerinde kalir.
 guard_check() { # runbook tablo ekleme_sql silme_kosulu beklenen_DUR_iletisi

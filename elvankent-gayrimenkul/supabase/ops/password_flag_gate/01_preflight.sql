@@ -22,7 +22,8 @@ f as (
                     from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                     left join pg_roles r on r.oid = x.grantee
                    where p.oid = to_regprocedure('public.set_require_admin_mfa(uuid,boolean)') and coalesce(r.rolname, 'PUBLIC') in ('anon', 'authenticated', 'service_role', 'PUBLIC')), 'yok') as ym,
-         exists (select 1 from pg_policy where polrelid = to_regclass('public.site_configs') and polname = 'site_configs_password_gate' and not polpermissive and polcmd = 'r' and pg_get_expr(polqual, polrelid) like '%password_change_required%') as pol
+         exists (select 1 from pg_policy where polrelid = to_regclass('public.site_configs') and polname = 'site_configs_password_gate' and not polpermissive and polcmd = 'r' and pg_get_expr(polqual, polrelid) like '%password_change_required%') as pol,
+         not coalesce(has_function_privilege('authenticated', to_regprocedure('public.clear_password_change_required()'), 'execute') or has_function_privilege('anon', to_regprocedure('public.clear_password_change_required()'), 'execute'), true) as pf
 )
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'Ortam işareti' as kontrol,
@@ -62,7 +63,10 @@ select sira, kontrol, deger, durum from (
          case when to_regclass('public.site_configs') is null then 'DUR: tablo yok (20260930000002 eksik)'
               when (select pol from f) then 'BİLGİ: zaten kurulu' else 'TAMAM (henüz yok; 05 sonrası da yok olmalı)' end
   union all
-  select 9, 'Şifre değişikliği bekleyen etkin üye sayısı (uygulanınca bu kişiler şifre belirleyene kadar ofis verisine erişemez)',
+  select 9, 'Ön koşul: password_flag (20270614000003) uygulanmış', (select pf from f)::text,
+         case when (select pf from f) then 'TAMAM' else 'DUR: önce password_flag runbook''u (20270614000003)' end
+  union all
+  select 10, 'Şifre değişikliği bekleyen etkin üye sayısı (uygulanınca bu kişiler şifre belirleyene kadar ofis verisine erişemez)',
          (select count(distinct m.user_id) from public.organization_members m join public.profiles p on p.id = m.user_id
            where m.status = 'active' and p.password_change_required)::text, 'BİLGİ'
 ) kontroller

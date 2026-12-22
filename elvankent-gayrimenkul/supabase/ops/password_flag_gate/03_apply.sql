@@ -27,6 +27,9 @@ begin
      or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.set_require_admin_mfa(uuid,boolean)')), '') not in ('76509f39cc8a8d9052c2b3bf0af6a246', '1e51186558969618cc045009c32623d9') then
     raise exception 'DUR: user_org_ids() ya da set_require_admin_mfa() gövdesi incelenen sürüm değil';
   end if;
+  if coalesce(has_function_privilege('authenticated', to_regprocedure('public.clear_password_change_required()'), 'execute') or has_function_privilege('anon', to_regprocedure('public.clear_password_change_required()'), 'execute'), true) then
+    raise exception 'DUR: önce password_flag runbook''u uygulanmalı (20270614000003)';
+  end if;
 end
 $koruma$;
 

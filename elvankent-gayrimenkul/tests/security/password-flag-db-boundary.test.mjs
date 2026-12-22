@@ -250,22 +250,27 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
 
   test('PFB-09 katalog: oturum kullanıcısına açık her SECURITY DEFINER fonksiyon kapıdan geçer ya da gerekçeli istisnadır', (t) => {
     if (skip) return t.skip(skip);
-    const rows = JSON.parse(psql(`select json_agg(json_build_object('n', proname, 's', prosrc, 'open', prosecdef and prorettype <> 'trigger'::regtype
-      and has_function_privilege('authenticated', oid, 'execute'))) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'`));
-    const src = new Map();
-    for (const r of rows) src.set(r.n, `${src.get(r.n) ?? ''}\n${r.s.replace(/--[^\n]*/g, '')}`);
-    // Kapı: bayrağı kendisi okuyan, user_org_ids'e ya da (bayraktan bağımsız, platform) is_super_admin'e dayanan fonksiyon
-    const gated = (name, seen = new Set()) => {
-      if (name === 'user_org_ids' || name === 'is_super_admin') return true;
-      if (seen.has(name)) return false;
-      seen.add(name);
-      const body = src.get(name) ?? '';
-      if (/\bpassword_change_required\b/.test(body)) return true;
-      return [...body.matchAll(/public\.(\w+)\s*\(/g)].some((m) => src.has(m[1]) && gated(m[1], seen));
-    };
+    const LIST = `select 'J' || json_agg(json_build_object('n', proname, 's', prosrc, 'open', prosecdef and prorettype <> 'trigger'::regtype
+      and has_function_privilege('authenticated', oid, 'execute'), 'anon', has_function_privilege('anon', oid, 'execute'))) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f';`;
+    const catalog = (setup = '') => JSON.parse(psql(`begin; ${setup} ${LIST} rollback;`).split('\n').find((l) => l.startsWith('J')).slice(1));
+    // Kapı: gövde, bayrağı uygulayan ya da yetkisizde hata veren dört fonksiyondan birini DOĞRUDAN çağırır. Bayrak sütununun adının
+    // geçmesi, is_super_admin() / member_org_ids() çağrısı ve dolaylı zincir kapı SAYILMAZ: "üye YA DA süper yönetici" koşulu
+    // bayraklı üyeyi geçirir; zincir ise yetkiyle ilgisiz bir dalda olabilir. Ziyaretçiye (anon) açık fonksiyon hiçbir zaman kapılı
+    // sayılmaz. Aynı adlı fonksiyonların (imza farkı) her biri ayrı denetlenir. Denetim metinseldir; davranışı PFB-05 ve PFB-08 sınar.
+    const GATE = /\bpublic\.(user_org_ids|has_org_permission|assert_site_editor|assert_super_admin)\s*\(/;
+    const strip = (body) => body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '').replace(/'(?:[^']|'')*'/g, "''");
+    const ungated = (rows) => [...new Set(rows.filter((r) => r.open && (r.anon || !GATE.test(strip(r.s)))).map((r) => r.n))].sort();
     const ALLOWED = {
       // Hesabım kabuğu: ofis adı / markası / özellik adları üyelikle okunur
       member_org_ids: 'ofis kimliği (kabuk)',
+      // Üye YA DA süper yönetici: Hesabım kabuğu menüyü ve abonelik şeridini bunlarla çizer; özellik adı / abonelik aşaması / tasarım hakkı döner
+      org_feature_set: 'özellik adları (kabuk)', org_has_feature: 'evet / hayır', org_can: 'işlem sonucu kodu', org_entitlement: 'abonelik aşaması (kabuk)',
+      org_design_family_access: 'tasarım ailesi adları',
+      // Kapının kendisi / koşulu kendi gövdesinde taşıyan (davranışı PFB-01 ve PFB-05 sınar)
+      user_org_ids: 'kapı', set_require_admin_mfa: 'bayrak koşulu gövdede (PFB-05)',
+      // Yalnız platform (süper yönetici; ofis üyesi giremez). Bayrağa bağlı değildir (README: kapsam dışı)
+      is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_apply_payment_event: 'platform (aal2)', platform_extend_subscription: 'platform (aal2)',
+      platform_record_payment_event: 'platform', platform_set_org_plan: 'platform (aal2)',
       // Yalnız ofis ya da kayıt kimliği döndürür; veri politikaları ayrıca user_org_ids ister
       crm_all_org_ids: 'kimlik kümesi', crm_manager_org_ids: 'kimlik kümesi', crm_pool_org_ids: 'kimlik kümesi', crm_task_org_ids: 'kimlik kümesi',
       crm_match_org_ids: 'kimlik kümesi', crm_linked_customer_ids: 'kendi bağlantılarının kimlikleri', crm_customer_linked: 'evet / hayır', crm_lead_mine: 'evet / hayır',
@@ -273,13 +278,31 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       crm_mark_notifications_read: 'kendi bildirimi', crm_set_morning_digest: 'kendi tercihi', user_has_mfa: 'kendi faktörü',
       // Kişiye bağlı olmayan ayar / herkese açık (anon'a da açık) okuma
       crm_feature_check: 'paket denetimi', _crm_an_integrity_since: 'platform tarihi', platform_admin_mfa_required: 'platform ayarı', release_flag: 'yayın bayrağı',
-      active_org_ids: 'herkese açık', get_public_collection: 'herkese açık', public_platform_profile: 'herkese açık', public_site_config: 'herkese açık',
+      active_org_ids: 'herkese açık', org_plan: 'herkese açık: site özellik bayrakları', get_public_collection: 'herkese açık', public_platform_profile: 'herkese açık', public_site_config: 'herkese açık',
       public_site_state: 'herkese açık', public_tenant: 'herkese açık', public_tenant_domains: 'herkese açık', public_tenant_settings: 'herkese açık',
     };
-    const open = [...new Set(rows.filter((r) => r.open).map((r) => r.n))];
-    assert.ok(open.length >= 60, `fonksiyonlar bulundu: ${open.length}`);
-    assert.deepEqual(open.filter((n) => !gated(n) && !ALLOWED[n]).sort(), [], 'kapısız fonksiyon: user_org_ids / has_org_permission kullanın ya da gerekçesiyle listeye ekleyin');
-    assert.deepEqual(Object.keys(ALLOWED).filter((n) => !open.includes(n)), [], 'listede artık açık olmayan fonksiyon var');
+    const rows = catalog();
+    const open = new Set(rows.filter((r) => r.open).map((r) => r.n));
+    assert.ok(open.size >= 60, `fonksiyonlar bulundu: ${open.size}`);
+    const found = ungated(rows);
+    assert.deepEqual(found.filter((n) => !ALLOWED[n]), [], 'kapısız fonksiyon: user_org_ids / has_org_permission kullanın ya da gerekçesiyle listeye ekleyin');
+    assert.deepEqual(Object.keys(ALLOWED).filter((n) => !found.includes(n)), [], 'listede artık gerekmeyen istisna var');
+
+    // Karşı kanıt: gerçek katalogda, geri alınan işlemde kurulan sentetik fonksiyonlar. Kapısızlar yakalanır, kapılı geçer
+    const fn = (name, args, body) => `create function public.${name}(${args}) returns bigint language sql stable security definer set search_path = '' as $f$ ${body} $f$; revoke execute on function public.${name}(${args.replace('p ', '')}) from public, anon; grant execute on function public.${name}(${args.replace('p ', '')}) to authenticated;`;
+    const seen = ungated(catalog([
+      fn('pfb_s_duz', '', 'select count(*) from public.customers'),
+      fn('pfb_s_bayrak_adi', '', 'select count(*) from public.profiles where password_change_required'),
+      fn('pfb_s_super', 'p uuid', 'select count(*) from public.customers where public.is_super_admin() or p in (select public.member_org_ids())'),
+      fn('pfb_s_imza', 'p uuid', "select count(*) from public.customers where public.has_org_permission(p, 'leads.read')"),
+      fn('pfb_s_imza', '', 'select count(*) from public.customers /* public.user_org_ids() */ -- public.user_org_ids()\n'),
+      fn('pfb_s_kapili', 'p uuid', "select count(*) from public.customers where public.has_org_permission(p, 'leads.read')"),
+      fn('pfb_s_zincir', 'p uuid', 'select public.pfb_s_kapili(p)'),
+      `${fn('pfb_s_anon', 'p uuid', "select count(*) from public.customers where public.has_org_permission(p, 'leads.read')")} grant execute on function public.pfb_s_anon(uuid) to anon;`,
+      fn('pfb_s_metin', '', "select count(*) from public.customers where 'public.user_org_ids()' <> ''"),
+    ].join('\n'))).filter((n) => n.startsWith('pfb_s_'));
+    assert.deepEqual(seen, ['pfb_s_anon', 'pfb_s_bayrak_adi', 'pfb_s_duz', 'pfb_s_imza', 'pfb_s_metin', 'pfb_s_super', 'pfb_s_zincir']);
+    assert.equal(psql("select count(*) from pg_proc where proname like 'pfb_s_%'"), '0', 'sentetik fonksiyonlar geri alındı');
   });
 });
 
