@@ -5,6 +5,7 @@
  *   LN-02  anonimleştirmeden sonra talep yeniden "Kaybedildi"ye taşınsa da yeni not yazılmaz
  *   LN-03  anonim OLMAYAN müşteri: not korunur (aşama değişmeyen güncellemede de; regresyon)
  *   LN-04  yedekten geri yükleme sonrası privacy_reapply_erasures: not yeniden silinir
+ *   LN-06  tek seferlik temizlik (03): kural yokken anonimleştirilmiş müşterinin kalan notu silinir; başka not ve alan değişmez
  *   LN-05  nesne: tanımlayıcı, boş search_path, istemci çalıştıramaz; tetikleyici leads_stage_guard'dan sonra (psql)
  *
  * LN uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
@@ -13,6 +14,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
@@ -27,6 +29,7 @@ const missing = !url || !anonKey || !serviceKey;
 const dbUrl = process.env.DB_URL;
 const dbUrlLocal = !!dbUrl && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
 const execFileP = promisify(execFile);
+const APPLY = fileURLToPath(new URL('../../supabase/ops/lead_note_anonymize/03_apply.sql', import.meta.url));
 const psqlSql = async (sql) => {
   assert.ok(dbUrlLocal, 'DB_URL yerel değil; test yalnızca yerel veritabanında çalışır');
   const child = execFileP('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { maxBuffer: 1 << 24 });
@@ -174,6 +177,32 @@ describe('LN talep kayıp notu anonimleştirme', () => {
     assert.ifError(re.error);
     assert.ok(re.data.anonymized >= 1);
     assert.equal((await leadRow(l.id)).lost_note, null, 'defter yeniden uygulanınca not silinir');
+  });
+
+  test('LN-06 tek seferlik temizlik: kuraldan önce anonimleştirilmiş müşterinin notu silinir, başkası değişmez', async (t) => {
+    if (skip) return t.skip(skip);
+    const o = await makeOrg('backfill');
+    const O = o.owner.client;
+    const old = await leadFor(o.id);
+    const keep = await leadFor(o.id);
+    await moveTo(O, old.id, o.stages.lost, { p_lost_reason: 'price', p_lost_note: NOTE });
+    await moveTo(O, keep.id, o.stages.lost, { p_lost_reason: 'financing', p_lost_note: 'Kredi onayı çıkmadı' });
+    const keepBefore = await leadRow(keep.id);
+    try {
+      // Kuraldan önceki durum: tetikleyici yokken gerçek anonimleştirme → not kalır (düzeltilen kusur)
+      await psqlSql('alter table public.leads disable trigger zz_lead_lost_note_scrub');
+      assert.ifError((await O.rpc('crm_anonymize_customer', { p_customer: old.customerId })).error);
+      assert.equal((await leadRow(old.id)).lost_note, NOTE, 'kural yokken not kalır (ön koşul)');
+    } finally {
+      // Runbook'un gerçek dosyası (gövdesi pending ile aynı: LR-14); tetikleyiciyi de yeniden kurar ve etkinleştirir
+      await execFileP('psql', [dbUrl, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', APPLY], { maxBuffer: 1 << 24 });
+    }
+    const r = await leadRow(old.id);
+    assert.equal(r.lost_note, null, 'tek seferlik temizlik notu sildi');
+    assert.equal(r.lost_reason, 'price');
+    assert.equal(r.outcome, 'lost');
+    assert.equal(r.stage_id, o.stages.lost);
+    assert.deepEqual(await leadRow(keep.id), keepBefore, 'anonim olmayan müşterinin talebi (not, sürüm) değişmez');
   });
 
   test('LN-05 nesne: tanımlayıcı, boş search_path, istemci çalıştıramaz, tetikleyici sırası', async (t) => {

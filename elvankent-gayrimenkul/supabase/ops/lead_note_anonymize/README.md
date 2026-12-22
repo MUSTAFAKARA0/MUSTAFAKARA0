@@ -24,7 +24,12 @@ müşterilerin notları; anonimleştirme, kalıcı silme ve geri yükleme fonksi
 | Son kontrol | `04_postflight.sql` | 1–3. satırlar TAMAM; 2. satır 0 |
 | Geri alma | `05_rollback.sql` | Tetikleyici ve fonksiyon kaldırılır (açık yeniden oluşur); silinen notlar geri gelmez |
 
-**Geri alma notu:** Silinen notlar kişisel veridir; KVKK gereği yedekten geri yüklenmemelidir. Yedekten geri yüklemeden
-sonra `privacy_reapply_erasures()` çalıştırıldığında bu kural uygulanmışsa notlar yeniden silinir.
+**Geri alma notu:** Silinen notlar kişisel veridir; KVKK gereği yedekten geri yüklenmemelidir.
 
-Testler: `tests/security/lead-note-anonymize.test.mjs` (LN-01…05).
+**Yedekten geri yükleme sonrası:** Yedek 03'ten önce alınmışsa hem kural hem tek seferlik temizlik kaybolur ve silinmiş notlar
+geri gelir. Sıra: geri yükleme → silme defteri (`supabase/ops/customer_management/README.md`) → **01 → 02 → 03 → 04 yeniden** →
+`select public.privacy_reapply_erasures();` → 04 satır 2 = 0. `privacy_reapply_erasures()` tek başına yetmez: kural kurulu değilse
+notu silmez; kural kuruluyken de yalnız yedekte henüz anonim **olmayan** müşterileri işler. Yedekte zaten anonim görünen müşterinin
+notunu yalnız 03'ün tek seferlik temizliği siler. 03 yeniden çalıştırılabilir (kural varsa da zararsızdır).
+
+Testler: `tests/security/lead-note-anonymize.test.mjs` (LN-01…06; LN-06 tek seferlik temizliği eski davranışla oluşturulmuş veride sınar).
