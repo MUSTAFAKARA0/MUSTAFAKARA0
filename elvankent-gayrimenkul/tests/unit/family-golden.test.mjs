@@ -9,6 +9,8 @@
  * sinematik-vitrin (rezidans) ve map-first (atlas) CSS kayıtları değişti.
  * PR #87 O-1: Yalın temasında "Mülk sahipleri" bandının etiketi bandın ön plan rengini alır (.owner-cta .eyebrow);
  * yalnızca yalin-galeri CSS kayıtları değişti (derlenmiş çıktı ve öznitelikler aynı).
+ * A11Y-02: alt bilgi desenlerindeki (editorial, structured, discovery, band) %55–70 saydam yazılar %80 oldu (>= 4,5:1);
+ * yalnızca kayıtlı üç alt bilgi deseninin (band kayıtlı değil) ve onları kullanan üç ailenin desen CSS kayıtları değişti.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
