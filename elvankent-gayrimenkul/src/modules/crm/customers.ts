@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { isUuid, one } from '@/lib/utils';
+import { turkishMatch } from '@/lib/turkish-search';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 import { CRM_PAGE_SIZE, getMembers, type LeadSource, type LeadStatus, type Member } from './admin-queries';
@@ -108,7 +109,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     const digits = q.replace(/\D/g, '');
     const extra = extended ? await contactMatches(ctx, q) : [];
     query = query.or(
-      [`full_name.ilike.*${q}*`, `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null, extra.length ? `id.in.(${extra.join(',')})` : null]
+      [turkishMatch('full_name', q), `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null, extra.length ? `id.in.(${extra.join(',')})` : null]
         .filter(Boolean)
         .join(','),
     );

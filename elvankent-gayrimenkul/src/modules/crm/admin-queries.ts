@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { isUuid, one, toNumber } from '@/lib/utils';
+import { turkishMatch } from '@/lib/turkish-search';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 
@@ -69,7 +70,7 @@ export async function listLeads(ctx: OrgContext, f: LeadListFilters) {
       .from('customers')
       .select('id')
       .eq('organization_id', ctx.org.id)
-      .or([`full_name.ilike.*${q}*`, `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','))
+      .or([turkishMatch('full_name', q), `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','))
       .limit(200);
     customerIds = (data ?? []).map((c) => c.id);
     if (customerIds.length === 0) return { rows: [] as LeadRow[], total: 0, pageCount: 0 };
@@ -222,7 +223,7 @@ export async function listCustomers(ctx: OrgContext, f: { q?: string; page: numb
     .is('deleted_at', null);
   if (q) {
     const digits = q.replace(/\D/g, '');
-    query = query.or([`full_name.ilike.*${q}*`, `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','));
+    query = query.or([turkishMatch('full_name', q), `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','));
   }
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, from + CRM_PAGE_SIZE - 1);

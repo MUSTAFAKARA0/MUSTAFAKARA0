@@ -1,6 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { isUuid, one } from '@/lib/utils';
+import { turkishPattern } from '@/lib/turkish-search';
 import { assertNoDbError, NotFoundError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
@@ -236,7 +237,7 @@ export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ avai
   if (f.leadId && isUuid(f.leadId)) q = q.eq('lead_id', f.leadId);
   if (f.propertyId && isUuid(f.propertyId)) q = q.eq('property_id', f.propertyId);
   const term = cleanQuery(f.q);
-  if (term) q = q.ilike('title', `%${term}%`);
+  if (term) q = q.filter('title', 'imatch', turkishPattern(term));
   // Gün süzgeçleri yerel (İstanbul) gün sınırıyla; saatli gecikme ayrıca istemci tarafında kesinleşir (dueState)
   if (f.due === 'overdue') q = q.lt('due_at', new Date().toISOString());
   else if (f.due === 'today') q = q.gte('due_at', dayStartIso(today)).lt('due_at', dayStartIso(addDays(today, 1)));
