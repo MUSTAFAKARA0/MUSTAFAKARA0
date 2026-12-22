@@ -22,7 +22,7 @@ son 30 günde, aynı para birimi ve türde yayında görülen **en düşük** fi
 | İndirim geri çekilir | Boşalır; 30 gün içinde aynı indirim yeniden yapılırsa düşüş sayılmaz |
 | Önce artırılıp eski fiyata dönülür | Düşüş sayılmaz |
 | Para birimi (₺ → $) ya da satılık ↔ kiralık değişir | Boşalır; başka birimin / türün fiyatı karşılaştırılmaz, günler sonra eski birime dönmek de değişimdir. Yeni birimde bir fiyat 24 saat yayında kalmadan düşüş yazılmaz |
-| Yayındayken girilen yanlış fiyat, boş alan, yanlış birim ya da tür **1 saat içinde** değiştirilir ya da ilan yayından kaldırılır | Hiç olmamış sayılır; eski değere dönülürse var olan düşüş kendi tarihiyle geri gelir |
+| Yayındayken girilen yanlış fiyat, boş alan, yanlış birim ya da tür **1 saat içinde** değiştirilir ya da ilan yayından kaldırılır | Hiç olmamış sayılır; yayındayken eski değere dönülürse var olan düşüş kendi tarihiyle geri gelir (yayından kaldırıp düzeltilirse gelmez) |
 | İlk yayının üzerinden 24 saat geçmeden fiyat iner (birim ve tür hiç değişmediyse) | Düşüş yazılır (ziyaretçi yüksek fiyatı gördü) |
 | Kesintisiz yayında 24 saat kalmış fiyatı olmayan başka ilan (yeniden yayınlanan, içe aktarılan) | Yeni düşüş yazılmaz; fiyat daha da indiyse bu kuralla yazılmış düşüş kalır |
 | Fiyat boşaltılır ya da 0 yapılır ("Fiyat için arayın") | Boşalır; boş ve 0 fiyat karşılaştırmaya girmez |
@@ -52,7 +52,7 @@ bir sonraki değişiklikte yeni kurala göre yeniden hesaplanır.
 
 | Adım | Dosya | Not |
 |---|---|---|
-| Ön kontrol | `01_preflight.sql` | Yalnız okur; 2–4 TAMAM, 5. satır false; 6–10 mevcut kayıt sayıları |
+| Ön kontrol | `01_preflight.sql` | Yalnız okur; 2–4 TAMAM, 5. satır false; 6–10 mevcut kayıt sayıları; 11. satır 0 değilse ilanlar düzenleniyordur, bir saat sonra yinelemek iyi olur |
 | Durum kaydı | `02_save_state.sql` | Yalnız okur; gövde özetleri, sayılar |
 | Uygulama | `03_apply.sql` | Tek işlem; bir boş sütun, bir istemciye kapalı tablo, iki fonksiyon tanımı; ilan satırı değişmez; tutmazsa geri alır |
 | Son kontrol | `04_postflight.sql` | 1–2 TAMAM; 3–4, 02 ile aynı; 10. satırda iki sayı eşit |
