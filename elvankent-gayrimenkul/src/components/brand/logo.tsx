@@ -140,7 +140,7 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
           {mobileLogoUrl && size === 'header' && <BrandImage src={mobileLogoUrl} alt={showName ? '' : name} variant="mobile" className="sm:hidden" />}
         </>
       ) : (
-        <Monogram name={name} className={size === 'footer' ? 'size-11' : undefined} />
+        <Monogram name={name} className={size === 'footer' ? 'ftr-monogram size-11' : undefined} />
       )}
       {showName && nameBlock}
       <span className="sr-only"> – Ana sayfa</span>

@@ -96,6 +96,9 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
       for (const label of ['Telefon', 'WhatsApp', 'E-posta']) await expect(footer.getByText(label, { exact: true })).toBeVisible();
       // natural-estate ana rengi #4f6b3a beyazla 6,01:1; brand alt bilgi zemini 7:1 tonu #465e33 olmalı
       expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(70, 94, 51)');
+      // harf kutusu zeminle bütün (ayrı kare değil); üst menüdeki kutu ana renkte kalır
+      await expect(footer.locator('.ftr-monogram')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(page.locator('header a[href="/"] > span[aria-hidden]').first()).toHaveCSS('background-color', 'rgb(79, 107, 58)');
       await footer.scrollIntoViewIfNeeded();
       expect(await contrastViolations(page, 'footer.site-footer'), `alt bilgi @${width}`).toEqual([]);
     });

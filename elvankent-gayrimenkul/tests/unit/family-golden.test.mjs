@@ -12,6 +12,7 @@
  * 22.12.2026 erişilebilirlik (WCAG 1.4.3): "brand" alt bilgi zemini --primary-deep (ana rengin primary-fg ile >= 7:1 tonu);
  * token yalnız brand alt bilgide yazılır. Yalnızca brand alt bilgili dogal-yasam ve architectural CSS kayıtları değişti
  * (derlenmiş çıktı ve öznitelikler aynı). Ayrıntı: tests/unit/footer-inverse-contrast.test.mjs.
+ * Aynı kapsamda ikinci değişiklik: brand alt bilgide harf kutusunun (.ftr-monogram) dolgusu saydam; yine yalnız bu iki aile.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

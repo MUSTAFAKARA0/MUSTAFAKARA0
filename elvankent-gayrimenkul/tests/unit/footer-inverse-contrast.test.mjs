@@ -84,6 +84,13 @@ describe('Alt bilgi brand tonu: zemin tokenı --primary-deep', () => {
     assert.doesNotMatch(css('dark'), /data-site-footer/);
     assert.match(css('light'), /\[data-site-footer='light'\] \.site-footer\{--surface-inverse:var\(--surface-muted\);--inverse-foreground:var\(--foreground\);border-top:1px solid var\(--border\)\}/);
   });
+
+  test('FIC-11 harf kutusu brand alt bilgide zeminle bütünleşir (saydam dolgu); dark/light tonu ve üst menü logosu değişmez', () => {
+    const css = (footer) => designCss('klasik', resolveStyle({ theme: 'klasik', style: { footer } }));
+    assert.ok(css('brand').includes("[data-site-footer='brand'] .site-footer .ftr-monogram{background:transparent}"));
+    for (const footer of ['dark', 'light']) assert.doesNotMatch(css(footer), /ftr-monogram/);
+    assert.match(read('src/components/brand/logo.tsx'), /<Monogram name=\{name\} className=\{size === 'footer' \? 'ftr-monogram size-11' : undefined\} \/>/);
+  });
 });
 
 describe('site-footer.tsx: yarı saydam yazılar her palet × tonda >= 4,5:1', () => {
