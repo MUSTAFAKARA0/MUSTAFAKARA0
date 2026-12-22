@@ -6,12 +6,14 @@
  *   PM-03  form olayına özet sonradan da (güncellemeyle) yazılamaz; diğer olay türlerinin özeti değişmez
  *   PM-04  denetim: adı olmayan üyenin ve davetin etiketinde e-posta maskeli (maskEmail ile aynı biçim); kimlikler yerinde
  *   PM-05  denetim: e-posta olmayan etiket birebir; 200 karakter sınırındaki etiket kaydı bozmaz; adı olan üye adıyla görünür
+ *   PM-06  tek seferlik silme (03 ile aynı ifade): eski form / randevu özetleri boşalır, olay sayısı ve diğer türler aynı kalır
  *
  * Her test tek bir işlemde çalışır ve geri alınır (iz bırakmaz). PM uygulanmamış veritabanında atlanır; CI'da atlanmaz, hata verir.
  */
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { maskEmail } from '../../src/lib/format.ts';
 
@@ -96,11 +98,14 @@ describe('PM KVKK veri azaltma', () => {
     if (skip) return t.skip(skip);
     const r = await run(`select set_config('request.jwt.claims', '{"sub":"${NAMELESS}","role":"authenticated"}', true);
       select public.write_audit('${ORG}', 'invitation.created', 'user', '${NAMED}', 'davetli.kisi@ornek.test');
-      insert into public.audit_logs (organization_id, action, target_label) values ('${ORG}', 'invitation.member_sent', 'x@y.test, iki.kisi@alt.ornek.test');
+      insert into public.audit_logs (organization_id, action, target_label) values ('${ORG}', 'invitation.member_sent', 'x@y.test, iki.kisi@alt.ornek.test'),
+        ('${ORG}', 'invitation.member_sent', 'bir@ornek.test,iki@ornek.test'), ('${ORG}', 'invitation.member_sent', 'oda x@y ve a%40ornek.test');
       select jsonb_build_object('created', ${AUDIT('invitation.created')}, 'sent', ${AUDIT('invitation.member_sent')});`);
     assert.deepEqual(r.created, [{ actor: maskEmail('adsiz.uye@ornek.test'), actor_id: NAMELESS, target: maskEmail('davetli.kisi@ornek.test'), target_id: NAMED }]);
     assert.equal(r.created[0].target, 'd***@ornek.test');
     assert.equal(r.sent[0].target, 'x***@y.test, i***@alt.ornek.test');
+    assert.doesNotMatch(r.sent[1].target, /bir@|iki@/, 'boşluksuz listede ikinci adres de maskeli');
+    assert.equal(r.sent[2].target, 'oda x@y ve a%40ornek.test', 'alan adında nokta yok / kodlanmış: değişmez (bilinen sınır)');
   });
 
   test('PM-05 e-posta olmayan etiket birebir; uzun etiket kaydı bozmaz; adı olan üye adıyla', async (t) => {
@@ -113,5 +118,19 @@ describe('PM KVKK veri azaltma', () => {
     assert.deepEqual(r.plain.map((x) => [x.actor, x.target]), [['Sentetik Üye', '3+1 daire @ Çankaya · 5.000.000 TL'], ['Sentetik Üye', null]]);
     assert.equal(r.long[0].target.length, 200);
     assert.ok(!r.long[0].target.includes('a@ornek') && r.long[0].target.includes('a***@'));
+  });
+  test('PM-06 mevcut satırlarda tek seferlik silme', async (t) => {
+    if (skip) return t.skip(skip);
+    const sql = readFileSync(new URL('../../supabase/pending/20270614000005_privacy_minimize.sql', import.meta.url), 'utf8');
+    const cleanup = sql.match(/^update public\.property_events set session_hash = null[\s\S]*?;$/m)[0];
+    const r = await run(`alter table public.property_events disable trigger property_events_contact_hash_drop;
+      insert into public.property_events (property_id, event_type, session_hash)
+        values ('${PROP}', 'contact_form', '${IP}'), ('${PROP}', 'contact_form', null), ('${PROP}', 'appointment_request', '${IP}'), ('${PROP}', 'view', '${DAILY}');
+      alter table public.property_events enable trigger property_events_contact_hash_drop;
+      create temp table pm_b on commit drop as select ${EVENTS} as e;
+      ${cleanup}
+      select jsonb_build_object('before', (select e from pm_b), 'after', ${EVENTS});`);
+    assert.deepEqual(r.before.appointment_request, [IP], 'eski kayıt özet taşıyordu (ön koşul)');
+    assert.deepEqual(r.after, { contact_form: [null, null], appointment_request: [null], view: [DAILY] });
   });
 });

@@ -17,7 +17,7 @@ select sira, kontrol, deger, durum from (
   select 2, 'audit_logs_email_mask: boş search_path, kimse doğrudan çağıramaz, gövde özeti · tetikleyici audit_logs (ekleme öncesi)',
          coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.audit_logs_email_mask()')), 'yok'),
          case when (select count(*) from pg_proc p where p.oid = to_regprocedure('public.audit_logs_email_mask()') and not p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2e38af41dd7812febdcde3bc60629336') = 1
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = 'a9cf54764edf11d84704b8ad0aaa8a6a') = 1
          and (select count(*) from pg_trigger t where t.tgname = 'audit_logs_email_mask' and not t.tgisinternal and t.tgrelid = to_regclass('public.audit_logs')
                 and t.tgenabled = 'O' and t.tgtype = 7 and t.tgqual is not null and t.tgfoid = to_regprocedure('public.audit_logs_email_mask()')) = 1
          and not exists (select 1 from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x

@@ -4,6 +4,8 @@
 -- ÖN KOŞUL: 01'de DUR yok · 02 saklandı · tam yedek alındı · sahibin yazılı onayı.
 -- İki tetikleyici fonksiyonu ve iki tetikleyici eklenir (kısa süreli tablo kilidi; lock_timeout 3 sn). VERİ: yalnız form
 -- olaylarının session_hash değeri boşaltılır (02 satır 3 kadar satır); geri getirilemez. Denetim kayıtları değişmez.
+-- KİLİT: property_events commit'e kadar yazmaya kapalıdır (sayaç ve form bekler). Tablo büyükse güncelleme 30 sn'yi aşar ve
+-- işlemin TÜMÜ geri alınır. Trafiğin düşük olduğu saatte uygulayın.
 --   psql: psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f 03_apply.sql
 -- =============================================================================
 begin;
@@ -57,9 +59,10 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  -- maskEmail (src/lib/format.ts) ile aynı biçim: a***@ornek.com. left(): sütun sınırı 200 (maske metni uzatabilir)
-  new.actor_label := left(regexp_replace(new.actor_label, '([^[:space:]@])[^[:space:]@]*@', '\1***@', 'g'), 200);
-  new.target_label := left(regexp_replace(new.target_label, '([^[:space:]@])[^[:space:]@]*@', '\1***@', 'g'), 200);
+  -- maskEmail (src/lib/format.ts) ile aynı biçim: a***@ornek.com. left(): sütun sınırı 200 (maske metni uzatabilir).
+  -- Alan adında nokta aranır: "x@y" gibi e-posta olmayan metin değişmez
+  new.actor_label := left(regexp_replace(new.actor_label, '([^[:space:]@])[^[:space:]@]*@(?=[^[:space:]@]+\.[^[:space:]@])', '\1***@', 'g'), 200);
+  new.target_label := left(regexp_replace(new.target_label, '([^[:space:]@])[^[:space:]@]*@(?=[^[:space:]@]+\.[^[:space:]@])', '\1***@', 'g'), 200);
   return new;
 end;
 $$;
@@ -84,7 +87,7 @@ begin
     raise exception 'KONTROL: property_events_contact_hash_drop fonksiyonu, tetikleyicisi ya da yetkileri beklenen değil; işlem geri alınıyor';
   end if;
   if not ((select count(*) from pg_proc p where p.oid = to_regprocedure('public.audit_logs_email_mask()') and not p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2e38af41dd7812febdcde3bc60629336') = 1
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = 'a9cf54764edf11d84704b8ad0aaa8a6a') = 1
          and (select count(*) from pg_trigger t where t.tgname = 'audit_logs_email_mask' and not t.tgisinternal and t.tgrelid = to_regclass('public.audit_logs')
                 and t.tgenabled = 'O' and t.tgtype = 7 and t.tgqual is not null and t.tgfoid = to_regprocedure('public.audit_logs_email_mask()')) = 1
          and not exists (select 1 from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
