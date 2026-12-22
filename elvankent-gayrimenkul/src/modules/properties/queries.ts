@@ -17,7 +17,7 @@ import {
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
-import { hasPublicPriceDrop, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
+import { hasPublicPriceDrop, needsDropCurrency, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
 
 const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
 
@@ -48,6 +48,7 @@ interface CardRow {
   currency: CurrencyCode;
   price_previous: number | string | null;
   price_dropped_at: string | null;
+  price_previous_currency?: string | null;
   gross_m2: number | null;
   net_m2: number | null;
   room_count: number | null;
@@ -144,6 +145,22 @@ export interface SearchResult {
   pageCount: number;
 }
 
+/**
+ * Dövizli ilanda önceki fiyatın para birimi. Sütun bekleyen migration'la gelir (20270614000006); CARD_SELECT'e yazılsaydı uygulanmamış
+ * şemada bütün ilan listeleri hata verirdi. Yalnız gereken satırlar için ayrı okunur; okunamazsa düşüş gösterilmez (güvenli taraf).
+ */
+async function withDropCurrency<T extends PriceDropRow & { id: string }>(orgId: string, rows: T[], now: number): Promise<T[]> {
+  const ids = rows.filter((r) => needsDropCurrency(r, now)).map((r) => r.id);
+  if (!ids.length) return rows;
+  const { data, error } = await client(orgId).from('properties').select('id, price_previous_currency').eq('organization_id', orgId).in('id', ids);
+  if (error) {
+    if (error.code !== '42703') console.error('[ilan] önceki fiyatın para birimi okunamadı', error.code);
+    return rows;
+  }
+  const byId = new Map((data ?? []).map((r) => [r.id, r.price_previous_currency]));
+  return rows.map((r) => (byId.has(r.id) ? { ...r, price_previous_currency: byId.get(r.id) } : r));
+}
+
 const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0 });
 
 /** "Fiyatı düşenler" süzgeci: rozetle AYNI kural. PostgREST iki sütunu karşılaştıramadığı için kimlikler önce burada ayıklanır. */
@@ -159,7 +176,8 @@ async function publicPriceDropIds(orgId: string): Promise<string[]> {
     .order('price_dropped_at', { ascending: false })
     .limit(PRICE_DROP_FILTER_LIMIT);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
-  return ((data ?? []) as unknown as (PriceDropRow & { id: string })[]).filter((r) => hasPublicPriceDrop(r, now)).map((r) => r.id);
+  const rows = await withDropCurrency(orgId, (data ?? []) as unknown as (PriceDropRow & { id: string })[], now);
+  return rows.filter((r) => hasPublicPriceDrop(r, now)).map((r) => r.id);
 }
 
 /** Filtrelere göre sayfalı ilan araması (yalnızca yayındaki ilanlar) */
@@ -243,7 +261,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   const total = count ?? 0;
   const now = Date.now();
   return {
-    items: ((data ?? []) as unknown as CardRow[]).map((r) => toCard(r, now)),
+    items: (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)),
     total,
     page: f.page,
     pageCount: Math.ceil(total / pageSize),
@@ -261,7 +279,7 @@ export async function getShowcaseProperties(orgId: string, limit = 6): Promise<P
     .limit(limit);
   if (error) throw new Error(`Vitrin ilanları yüklenemedi: ${error.message}`);
   const now = Date.now();
-  return ((data ?? []) as unknown as CardRow[]).map((r) => toCard(r, now));
+  return (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
 }
 
 export async function getLatestProperties(orgId: string, limit = 8, excludeIds: string[] = []): Promise<PropertyCard[]> {
@@ -271,7 +289,7 @@ export async function getLatestProperties(orgId: string, limit = 8, excludeIds: 
   const { data, error } = await query.order('published_at', { ascending: false, nullsFirst: false }).limit(limit);
   if (error) throw new Error(`Yeni ilanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  return ((data ?? []) as unknown as CardRow[]).map((r) => toCard(r, now));
+  return (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
 }
 
 /** Favoriler / karşılaştırma: tarayıcıda tutulan kimliklere göre (verilen sırayla) */
@@ -281,7 +299,7 @@ export async function getPropertiesByIds(orgId: string, ids: string[]): Promise<
   const { data, error } = await baseCardQuery(orgId).in('status', ['published', 'sold', 'rented']).in('id', valid);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  const cards = ((data ?? []) as unknown as CardRow[]).map((r) => toCard(r, now));
+  const cards = (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
   return valid.map((id) => cards.find((c) => c.id === id)).filter((c): c is PropertyCard => Boolean(c));
 }
 

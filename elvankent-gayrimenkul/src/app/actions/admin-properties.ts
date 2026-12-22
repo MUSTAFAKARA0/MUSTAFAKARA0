@@ -273,7 +273,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     if (!source) throw new NotFoundError();
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
-      'status_changed_at', 'price_previous', 'price_changed_at', 'price_dropped_at', 'og_media_id', 'is_featured', 'show_on_homepage',
+      'status_changed_at', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'price_basis_at', 'og_media_id', 'is_featured', 'show_on_homepage',
       'is_demo', 'floor_position', 'rooms_label', 'public_latitude', 'public_longitude', 'created_by',
     ]);
     const copy = Object.fromEntries(Object.entries(source).filter(([k]) => !omit.has(k)));

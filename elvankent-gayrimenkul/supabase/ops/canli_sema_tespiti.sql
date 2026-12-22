@@ -96,7 +96,9 @@ with checks(sira, dosya, kosul) as (
   (70, 'pending/20270607000001_payment_manual_extension.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_extend_subscription')),
   (71, 'pending/20270614000003_password_flag_server_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'clear_password_change_required')
                                                        and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'clear_password_change_required'
-                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))))
+                                                                       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')))),
+  (72, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency')
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
