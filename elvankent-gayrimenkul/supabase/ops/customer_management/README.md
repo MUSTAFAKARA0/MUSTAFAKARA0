@@ -38,6 +38,10 @@ Bu yüzden geri yüklemeden ÖNCE canlı defter dışa aktarılır (SQL Editor: 
 created_at from public.privacy_erasure_ledger` → CSV), geri yüklemeden sonra eksik satırlar defter tablosuna service_role ile
 eklenir ve ardından `select public.privacy_reapply_erasures();` çalıştırılır. Sonuç `{"anonymized": n, "purged": m}`.
 
+Talep kayıp notu (LN) canlıda uygulanmışsa ve yedek ondan önce alındıysa bu adım tek başına yetmez: `privacy_reapply_erasures()`
+**öncesinde** `supabase/ops/lead_note_anonymize/` 01 → 02 → 03 → 04 yeniden çalıştırılır; sonunda LN 04 satır 2 = 0 olmalıdır
+(ayrıntı: `supabase/ops/lead_note_anonymize/README.md`, "Yedekten geri yükleme sonrası").
+
 ## Geri dönüşten önce
 
 05; silme defterinde kayıt, ek iletişim / etiket ya da anonimleştirilmiş müşteri varsa durur. Önce bu verileri dışa aktarın.
