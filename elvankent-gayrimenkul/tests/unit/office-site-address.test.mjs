@@ -61,6 +61,12 @@ describe('Bildirim e-postaları', () => {
     assert.doesNotMatch(bare.text + bare.html, new RegExp(DEFAULT_HOST));
     for (const k of ['birincil', 'altAlan', 'varsayilan']) assert.ok(buildLeadEmail(T[k], lead, 'minimal').text.includes(`${T[k].baseUrl}/admin/talepler/L1`), k);
   });
+  test('OSA-05 sabah özeti bağlantıları özetin ait olduğu ofisin panel adresinden', () => {
+    const src = read('app/api/cron/morning-digest/route.ts');
+    assert.match(src, /panelRootFor\(run\.organization_id\)/);
+    assert.match(src, /siteUrl: panelRoot,/);
+    assert.doesNotMatch(src, /publicEnv/);
+  });
 });
 
 describe('Çağrı yerleri', () => {

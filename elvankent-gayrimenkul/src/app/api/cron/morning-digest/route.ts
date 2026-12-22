@@ -1,11 +1,11 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { publicEnv } from '@/lib/env';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/modules/notifications/email';
 import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
 import { reportError } from '@/modules/monitoring/report';
+import { getTenant } from '@/platform/tenant/tenant';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,6 +52,17 @@ export async function GET(request: Request) {
   const started = Date.now();
   const totals: Totals = { claimed: 0, sent: 0, failed: 0, skipped: 0, empty: 0, finishErrors: 0 };
   let budgetHit = false;
+  // Bağlantılar özetin ait olduğu ofisin paneline gider (davet ve talep e-postalarıyla aynı kök: Tenant.panelBaseUrl);
+  // NEXT_PUBLIC_SITE_URL varsayılan ofisin, yani diğer ofisler için BAŞKA bir müşterinin alan adıdır
+  const panelRoots = new Map<string, string>();
+  const panelRootFor = async (orgId: string): Promise<string | null> => {
+    const known = panelRoots.get(orgId);
+    if (known) return known;
+    const { data: org } = await service.from('organizations').select('slug').eq('id', orgId).maybeSingle();
+    const tenant = org ? await getTenant(org.slug).catch(() => null) : null;
+    if (tenant) panelRoots.set(orgId, tenant.panelBaseUrl);
+    return tenant?.panelBaseUrl ?? null;
+  };
 
   for (let pass = 0; pass < PASSES; pass++) {
     for (;;) {
@@ -111,7 +122,14 @@ export async function GET(request: Request) {
           totals.skipped++;
           continue;
         }
-        const message = buildMorningDigestEmail(counts, { siteUrl: publicEnv.siteUrl, localDate: run.local_date });
+        const panelRoot = await panelRootFor(run.organization_id);
+        if (!panelRoot) {
+          // Geçici okuma hatası: yanlış adresle göndermek yerine sonraki tura bırakılır (en çok 3 deneme)
+          await finish('failed', 'panel_address');
+          totals.failed++;
+          continue;
+        }
+        const message = buildMorningDigestEmail(counts, { siteUrl: panelRoot, localDate: run.local_date });
         const res = await sendEmail({ ...message, to: [email] }, { idempotencyKey: `digest/${run.run_id}`, retries: 1 });
         if (res.ok) {
           await finish('sent', undefined, numbers);
