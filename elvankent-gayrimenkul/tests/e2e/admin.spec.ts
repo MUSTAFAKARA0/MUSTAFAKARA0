@@ -129,6 +129,10 @@ test('Yayındaki ilan sitede görünür; fiyat değişikliği yansır', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText(/4\.500\.000/).first()).toBeVisible();
   await expect(page.getByText(/Önceki fiyat/)).toHaveCount(0); // düşüş taslaktayken oldu, hiç yayınlanmadı
+  const inDropFilter = () => page.getByRole('region', { name: 'Arama sonuçları' }).getByRole('heading', { name: title });
+  await page.goto('/ilanlar?fiyat_dustu=1');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(inDropFilter()).toHaveCount(0); // süzgeç de aynı kuralı izler
 
   await login(page);
   await page.goto(`${editorUrl}?adim=temel`);
@@ -138,6 +142,8 @@ test('Yayındaki ilan sitede görünür; fiyat değişikliği yansır', async ({
     await page.goto(publicPath);
     await expect(page.getByText(/4\.250\.000/).first()).toBeVisible({ timeout: 2_000 });
     await expect(page.getByText(/Önceki fiyat ₺4\.500\.000/).first()).toBeVisible({ timeout: 2_000 }); // yayındaki gerçek indirim gösterilir
+    await page.goto('/ilanlar?fiyat_dustu=1');
+    await expect(inDropFilter()).toHaveCount(1, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 });
 

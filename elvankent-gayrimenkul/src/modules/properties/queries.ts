@@ -17,7 +17,7 @@ import {
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
-import { hasPublicPriceDrop } from '@/modules/properties/price-drop';
+import { hasPublicPriceDrop, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
 
 const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
 
@@ -120,7 +120,7 @@ export function toCard(row: CardRow, now = Date.now()): PropertyCard {
     imageCount: row.images?.length ?? 0,
     highlights: highlightsOf(row),
     isNew: row.status === 'published' && daysAgo(row.published_at, NEW_LISTING_DAYS, now),
-    hasPriceDrop: hasPublicPriceDrop(row, price, pricePrevious, now),
+    hasPriceDrop: hasPublicPriceDrop(row, now),
   };
 }
 
@@ -145,6 +145,22 @@ export interface SearchResult {
 }
 
 const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0 });
+
+/** "Fiyatı düşenler" süzgeci: rozetle AYNI kural. PostgREST iki sütunu karşılaştıramadığı için kimlikler önce burada ayıklanır. */
+async function publicPriceDropIds(orgId: string): Promise<string[]> {
+  const now = Date.now();
+  const { data, error } = await client(orgId)
+    .from('properties')
+    .select('id, status, price, price_previous, currency, published_at, price_dropped_at')
+    .eq('organization_id', orgId)
+    .eq('status', 'published')
+    .is('deleted_at', null)
+    .gte('price_dropped_at', new Date(now - PRICE_DROP_DAYS * 86_400_000).toISOString())
+    .order('price_dropped_at', { ascending: false })
+    .limit(PRICE_DROP_FILTER_LIMIT);
+  if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
+  return ((data ?? []) as unknown as (PriceDropRow & { id: string })[]).filter((r) => hasPublicPriceDrop(r, now)).map((r) => r.id);
+}
 
 /** Filtrelere göre sayfalı ilan araması (yalnızca yayındaki ilanlar) */
 export async function searchProperties(orgId: string, f: ListingQuery, pageSize = PAGE_SIZE): Promise<SearchResult> {
@@ -184,7 +200,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   if (f.investment) query = query.eq('investment_suitable', true);
   if (f.featured) query = query.eq('is_featured', true);
   if (f.isNew) query = query.gte('published_at', new Date(Date.now() - NEW_LISTING_DAYS * 86_400_000).toISOString());
-  if (f.priceDrop) query = query.gte('price_dropped_at', new Date(Date.now() - PRICE_DROP_DAYS * 86_400_000).toISOString());
+  if (f.priceDrop) query = query.in('id', await publicPriceDropIds(orgId));
 
   if (f.rooms?.length) {
     const exact = f.rooms.filter((r) => r !== '5+');

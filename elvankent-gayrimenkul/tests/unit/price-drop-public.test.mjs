@@ -1,7 +1,7 @@
 /**
  * "Fiyat düştü" / "Önceki fiyat" yalnız ziyaretçinin gördüğü bir fiyat düştüyse gösterilir. Akış denemesinde (22.12.2026) taslakta
  * 45.000.000.000 yazılıp 4.500.000'e düzeltilen ilan, ilk yayınında "Fiyat düştü · Önceki fiyat 45.000.000.000 ₺" gösteriyordu.
- * Ayrıca önceki fiyat ve m² fiyatı ilanın para birimiyle yazılır (dövizli ilanda ₺ yazıyordu).
+ * Ayrıca m² fiyatı ilanın para birimiyle yazılır (dövizli ilanda ₺ yazıyordu).
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
@@ -10,8 +10,8 @@ import { readFileSync } from 'node:fs';
 import { hasPublicPriceDrop } from '@/modules/properties/price-drop';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');
-const drop = ({ price = 4_500_000, previous = 45_000_000, ...row } = {}) =>
-  hasPublicPriceDrop({ status: 'published', published_at: '2026-12-20T10:00:00Z', price_dropped_at: '2026-12-21T10:00:00Z', ...row }, price, previous, NOW);
+const drop = (row = {}) =>
+  hasPublicPriceDrop({ status: 'published', price: '4500000.00', price_previous: 45_000_000, currency: 'TRY', published_at: '2026-12-20T10:00:00Z', price_dropped_at: '2026-12-21T10:00:00Z', ...row }, NOW);
 
 describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
   test('FDY-01 yayından sonraki düşüş gösterilir', () => assert.equal(drop({}), true));
@@ -26,8 +26,14 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
     assert.equal(drop({ price: 46_000_000 }), false);
     assert.equal(drop({ status: 'sold' }), false);
   });
-  test('FDY-03b kart ve ayrıntı aynı kuralı kullanır', () => {
-    assert.match(readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8'), /hasPriceDrop: hasPublicPriceDrop\(row, price, pricePrevious, now\)/);
+  test('FDY-03b kart, ayrıntı ve "Fiyatı düşenler" süzgeci aynı kuralı kullanır', () => {
+    const src = readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8');
+    assert.match(src, /hasPriceDrop: hasPublicPriceDrop\(row, now\)/);
+    assert.match(src, /if \(f\.priceDrop\) query = query\.in\('id', await publicPriceDropIds\(orgId\)\)/);
+    assert.match(src, /\.filter\(\(r\) => hasPublicPriceDrop\(r, now\)\)/);
+  });
+  test('FDY-03c dövizli ilanda düşüş gösterilmez (önceki fiyatın para birimi bilinmiyor)', () => {
+    assert.equal(drop({ currency: 'USD', price: 100_000, price_previous: 4_250_000 }), false);
   });
   test('FDY-04 önceki fiyat ve m² fiyatı ilanın para birimiyle yazılır', () => {
     for (const f of ['property/property-detail-view', 'patterns/property-detail/parts', 'property/compare-view']) {
