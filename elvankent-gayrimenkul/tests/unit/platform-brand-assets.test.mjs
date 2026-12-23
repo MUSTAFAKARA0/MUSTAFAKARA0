@@ -93,23 +93,21 @@ describe('Platform marka dosyaları (K-15/K-16)', () => {
   });
 
   test('tanıtım videosu: public/brand/karays/video/ altında, proxy önekleri dışında, statik uzantılı ve boyut bütçesinde', () => {
-    const { webm, mp4, poster, captions, width, height } = PLATFORM_BRAND.video;
-    assert.deepEqual([width, height], [1280, 720]);
+    const { mp4, poster, captions, width, height } = PLATFORM_BRAND.video;
+    assert.deepEqual([width, height], [1920, 1080]);
     const read = (a) => readFileSync(path.join(ROOT, 'public', a));
-    for (const a of [webm, mp4, poster, captions]) {
+    for (const a of [mp4, poster, captions]) {
       assert.ok(a.startsWith('/brand/karays/video/'), a);
       assert.ok(existsSync(path.join(ROOT, 'public', a)), a);
       for (const p of PREFIXES) assert.ok(!a.startsWith(`${p}/`), `${a} → ${p} rotası`);
       assert.match(a, STATIC, `${a}: uzantı proxy'den geçer`);
     }
-    // Biçim imzaları: WebM (EBML), MP4 (ftyp), WebP (RIFF....WEBP)
-    assert.equal(read(webm).readUInt32BE(0), 0x1a45dfa3, 'WebM değil');
+    // Biçim imzaları: MP4 (ftyp), WebP (RIFF....WEBP)
     assert.equal(read(mp4).toString('latin1', 4, 8), 'ftyp', 'MP4 değil');
     const p = read(poster);
     assert.equal(p.toString('latin1', 0, 4) + p.toString('latin1', 8, 12), 'RIFFWEBP', 'WebP değil');
-    // Boyut bütçesi: her video ≤ 4 MB, poster ≤ 150 KB
-    assert.ok(read(webm).length <= 4 * 1024 * 1024, 'webm > 4 MB');
-    assert.ok(read(mp4).length <= 4 * 1024 * 1024, 'mp4 > 4 MB');
+    // Boyut bütçesi: video ≤ 9 MB, poster ≤ 150 KB
+    assert.ok(read(mp4).length <= 9 * 1024 * 1024, 'mp4 > 9 MB');
     assert.ok(p.length <= 150 * 1024, 'poster > 150 KB');
     // Türkçe altyazı: geçerli WebVTT, sıralı zamanlar, eski marka adı yok
     const vtt = read(captions).toString('utf8');
@@ -120,7 +118,7 @@ describe('Platform marka dosyaları (K-15/K-16)', () => {
       assert.ok(a < b, `satır ${i + 1}: başlangıç < bitiş`);
       if (i) assert.ok(a >= times[i - 1][1] - 0.001, `satır ${i + 1}: çakışma`);
     }
-    assert.ok(times.at(-1)[1] <= 65, 'video ~1 dakikayı aşmamalı');
+    assert.ok(times.at(-1)[1] <= 135, 'video 2 dk 15 sn süresini aşmamalı');
     assert.match(vtt, /KARAYS/);
     assert.doesNotMatch(vtt, /\bKARAY(?![A-Za-zÇĞİÖŞÜçğıöşü])/);
     assert.doesNotMatch(vtt, /Elvankent/i, 'altyazıda kiracı adı yok');

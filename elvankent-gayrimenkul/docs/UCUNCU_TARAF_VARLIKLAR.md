@@ -48,7 +48,17 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 | Demo ilan görselleri (13 sahne, 65 dosya) | `public/demo` | `scripts/generate-assets.mjs` kodla çizer; betik aynı dosyaları bayt bayt yeniden üretir |
 | karays.com örnek görselleri | `src/app/karay/_images/ornek` | demo görsellerinin kopyası |
 | Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri (`scripts/capture-family-shots.mjs`) |
-| Tanıtım videosu ve müziği | `public/brand/karays/video` | ürünün yerel demo kaydı; müzik `scripts/media/karays-tanitim-muzik.py` ile sentezlenir |
+| Tanıtım videosu (v2; kapak ve altyazı, MP4 yeni sesle eklenecek) | `public/brand/karays/video` | videodaki nota göre ekranlar gerçek uygulamadan, kişi ve ilan verileri örnektir; ses ve fotoğraflar için aşağıdaki tabloya bakın |
+
+Tanıtım videosunun (v2) içindeki varlıklar:
+
+| Varlık | Kaynak | Ticari kullanım izni |
+|---|---|---|
+| Türkçe seslendirme | ElevenLabs ile üretildi | bu sürümün ticari izni yok; ücretli planda yeniden üretilecek ([ElevenLabs açıklaması](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)) |
+| Ses efektleri | bilinmiyor | bilinmiyor |
+| Örnek ilanlarda görünen iç mekân fotoğrafları | bilinmiyor | bilinmiyor |
+
+Arka plan müziği: ölçümde cümle araları sessizdir, müzik duyulmuyor. Seslendirme yenilenene kadar v2 MP4 dosyası depoya eklenmez. `scripts/media/karays-tanitim-muzik.py` önceki (59 sn) videonun müziğini üretir.
 
 Yeniden üretilebilirlik teknik bir kanıttır; tek başına hukuki mülkiyet kanıtı değildir.
 
