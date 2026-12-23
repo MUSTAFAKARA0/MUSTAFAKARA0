@@ -55,7 +55,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
                     </span>
                     <span className="k-parcel__name">
                       {o.name}
-                      {o.id === firstId && <span className="k-parcel__first"> · ilk müşteri</span>}
+                      {o.id === firstId && <span className="k-parcel__first"> · ilk ofis</span>}
                     </span>
                     {o.customer.issues[0] && <span className="k-parcel__issue">{o.customer.issues[0]}</span>}
                     <dl>

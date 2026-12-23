@@ -3,16 +3,16 @@
 ```
 KARAY  — platform sahibi, SaaS altyapı sağlayıcısı (süper admin: /platform)
   └─ Gayrimenkul Platformu
-       ├─ Kiracı 1: Elvankent Gayrimenkul  (ilk müşteri; kendi sitesi + /admin)
+       ├─ Kiracı 1: Elvankent Gayrimenkul  (örnek ofis; kendi sitesi + /admin)
        ├─ Kiracı 2: …                        (gelecekte)
        └─ Kiracı N: …
 ```
 
-Elvankent Gayrimenkul platformun sahibi değildir; platformun ilk müşterisidir. KARAY ile Elvankent hiçbir ekranda aynı şirket gibi görünmez.
+Elvankent Gayrimenkul platformun sahibi değildir; platformun ilk açılan, örnek ofisidir (gerçek işletme değildir). KARAY ile Elvankent hiçbir ekranda aynı şirket gibi görünmez.
 
 | Deneyim | Marka | Başlık |
 | --- | --- | --- |
-| KARAY Super Admin (`/platform`) | Platform markası (`platform-brand.ts`, kodla; KARAY logo paketi, Poppins, lacivert) | `[KARAY] Platform yönetimi`; genel bakışta "Platform sahibi → müşteri ofisleri", ilk müşteri etiketli |
+| KARAY Super Admin (`/platform`) | Platform markası (`platform-brand.ts`, kodla; KARAY logo paketi, Poppins, lacivert) | `[KARAY] Platform yönetimi`; genel bakışta "Platform sahibi → müşteri ofisleri", ilk ofis etiketli |
 | Ofis paneli (`/admin`) | Kiracı markası (`organization_settings`) | `[ofis logosu] Elvankent Gayrimenkul · Ofis Yönetimi`; menüde "Web sitesi › Marka ve Görünüm"; altta küçük "KARAY altyapısıyla çalışır" |
 | Kiracı sitesi | Kiracı markası + site yapılandırması (`site_configs`) | `[logo] Elvankent Gayrimenkul`; KARAY adı/logosu/renkleri yer almaz |
 
