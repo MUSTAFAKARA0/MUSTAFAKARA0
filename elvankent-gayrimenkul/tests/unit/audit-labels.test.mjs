@@ -187,4 +187,9 @@ describe('alan adları ve ayrıntı', () => {
       assert.ok(t === 'ilanlar' || t === 'talepler' || !text.includes(t), text);
     }
   });
+
+  test('AL-24 marka görselini kaldırma "yüklendi" diye görünmez', () => {
+    assert.equal(describeRow('site.branding_uploaded', { target_label: 'Mobil logo kaldırıldı (taslak)' }).text, '“Mobil logo” kaldırıldı (KARAYS)');
+    assert.equal(describeRow('site.branding_uploaded', { target_label: 'Mobil logo (taslak)' }).text, '“Mobil logo (taslak)” yüklendi (KARAYS)');
+  });
 });

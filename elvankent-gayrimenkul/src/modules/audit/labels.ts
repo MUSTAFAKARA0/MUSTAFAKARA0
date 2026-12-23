@@ -331,8 +331,12 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Site özelliklerini (özellik bayrakları) değiştirdi', detail: featureDiff(m.old, m.new), tone: 'warning' };
     case 'site.brand_updated':
       return { text: 'Marka ve iletişim bilgilerini güncelledi (KARAYS)', detail: fieldList(m.fields), tone: 'neutral' };
-    case 'site.branding_uploaded':
+    case 'site.branding_uploaded': {
+      // Kaldırma da aynı kodla yazılır (api/platform/branding DELETE); farkı yalnız etiketin sonu gösterir
+      const removed = row.target_label?.match(/^(.+) kaldırıldı \(taslak\)$/);
+      if (removed) return { text: `“${removed[1]}” kaldırıldı (KARAYS)`, detail: null, tone: 'neutral' };
       return { text: `${target || 'Marka görseli'} yüklendi (KARAYS)`, detail: null, tone: 'neutral' };
+    }
     case 'site.design_applied':
       return { text: 'Web sitesinin tasarımını değiştirip yayınladı', detail: m.version ? `Sürüm ${m.version}` : null, tone: 'success' };
     case 'site.design_families_changed':
