@@ -6,6 +6,7 @@ import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { KarayLeadEditor } from '@/components/platform/karay-forms';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
 import { Badge } from '@/components/ui/badge';
+import { mailtoHref } from '@/lib/contact-links';
 import { formatDateTime } from '@/lib/format';
 import { cn, firstParam } from '@/lib/utils';
 import { requireSuperAdminPage } from '@/platform/auth/session';
@@ -82,7 +83,7 @@ export default async function KarayLeadsPage({ searchParams }: PageProps<'/platf
                   {r.email && (
                     <li className="inline-flex items-center gap-1.5">
                       <Mail className="size-4 text-muted-foreground" aria-hidden />
-                      <a href={`mailto:${r.email}`} className="break-all hover:underline">
+                      <a href={mailtoHref(r.email)} className="break-all hover:underline">
                         {r.email}
                       </a>
                     </li>
