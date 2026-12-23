@@ -1,4 +1,5 @@
 import 'server-only';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 
 /**
@@ -9,12 +10,13 @@ import type { SessionUser } from '@/platform/auth/session';
  * (iptal bildirimini içermez) geri düşer.
  */
 export async function listOpenEndedOrgIds(session: SessionUser, orgId?: string): Promise<Set<string> | null> {
-  const { data, error } = await session.supabase.rpc('platform_open_ended_orgs');
+  // Tek değer döndüren fonksiyonda sıra istenemez; sonuç küme olduğundan yinelenen kimlik etkisizdir
+  const { data, error } = await fetchAll((from, to) => session.supabase.rpc('platform_open_ended_orgs').range(from, to));
   if (error) {
     if (error.code !== 'PGRST202') console.error('süresiz abonelik listesi okunamadı', { code: error.code ?? 'yok' });
     return null;
   }
-  const ids = new Set((data ?? []) as string[]);
+  const ids = new Set(data as string[]);
   if (orgId) return ids.has(orgId) ? new Set([orgId]) : new Set();
   return ids;
 }

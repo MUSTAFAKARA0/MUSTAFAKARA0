@@ -286,3 +286,46 @@ describe('YH-8 içerik yönetimi', async () => {
     assert.deepEqual(await postCounts(ctxOf(supabase)), { all: 1188, draft: 495, published: 693, scheduled: 0, cop: 12 });
   });
 });
+
+describe('YH-9 KARAYS konsolu', async () => {
+  const { listCustomers } = await import('@/modules/platform/customers');
+  const { listPlatformSites } = await import('@/modules/platform/queries');
+  const { listOpenEndedOrgIds } = await import('@/modules/billing/open-ended');
+  const { familyUsage } = await import('@/modules/platform/design-access');
+  const N = 1300;
+
+  test('YH-9a organizasyon, müşteri durumu, site ve süresiz abonelik listeleri 1.000 ofiste kesilmez', async () => {
+    const { calls, supabase } = postgrestFake(({ table }) =>
+      table === 'rpc/platform_organizations'
+        ? times(N, (i) => ({ id: uuid(i), name: `Ofis ${i}`, slug: `o${i}`, status: 'active' }))
+        : table === 'rpc/platform_customer_overview'
+          ? times(N, (i) => ({ organization_id: uuid(i), owner_email: `s${i}@example.test`, owner_user_id: uuid(i) }))
+          : table === 'rpc/platform_sites'
+            ? times(N, (i) => ({ organization_id: uuid(i) }))
+            : times(N, (i) => uuid(i)),
+    );
+    const session = { supabase, user: { id: uuid(2) } };
+    const customers = await listCustomers(session);
+    assert.equal(customers.length, N);
+    assert.equal(customers.at(-1).ownerEmail, `s${N - 1}@example.test`);
+    assert.equal((await listPlatformSites(session)).length, N);
+    assert.equal((await listOpenEndedOrgIds(session)).size, N);
+    const order = (table) => calls.find((c) => c.table === `rpc/${table}`).params.get('order');
+    assert.equal(order('platform_organizations'), 'is_default.desc,created_at.asc,id.asc');
+    assert.equal(order('platform_sites'), 'is_default.desc,name.asc,organization_id.asc');
+    assert.equal(order('platform_customer_overview'), 'organization_id.asc');
+  });
+  test('YH-9b tasarım kataloğu: kullanan site sayısı ofis kimlikleri adrese yazılmadan sayılır', async () => {
+    const { calls, supabase } = postgrestFake(() => times(N, (i) => ({ published: { style: { origin: { family: i % 2 ? 'a' : 'b' } } } })));
+    assert.deepEqual(Object.fromEntries(await familyUsage(supabase)), { a: 650, b: 650 });
+    assert.ok(calls.every((c) => c.table === 'site_configs' && c.params.get('organization_id') === null && c.params.get('order') === 'organization_id.asc'));
+    const page = readFileSync(new URL('../../src/app/platform/(konsol)/siteler/tasarim-katalogu/page.tsx', import.meta.url), 'utf8');
+    assert.match(page, /familyUsage\(session\.supabase\)/);
+  });
+  test('YH-9c platform_sites yalnız sayfalayan işlevden okunur', () => {
+    for (const p of ['page.tsx', 'siteler/page.tsx', 'siteler/tasarim-katalogu/page.tsx']) {
+      const src = readFileSync(new URL(`../../src/app/platform/(konsol)/${p}`, import.meta.url), 'utf8');
+      assert.doesNotMatch(src, /rpc\(["']platform_sites["']\)/, p);
+    }
+  });
+});
