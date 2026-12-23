@@ -259,3 +259,21 @@ describe('YH-6 müşteri kartındaki eşleşmeler', async () => {
     assert.ok(calls.every((c) => c.params.get('order') === 'id.asc'));
   });
 });
+
+describe('YH-7 Bugün ekranı: ekipteki geciken / bugünkü görev sayısı', async () => {
+  const { getTodayData } = await import('@/modules/crm/today');
+
+  test('YH-7a 1.000 açık görevden sonrası da sayılır', async () => {
+    const [a, b] = [uuid(2), uuid(3)];
+    const team = times(2400, (i) => ({ assigned_to: i % 2 ? a : b, due_at: '2020-01-01T10:00:00Z', all_day: false }));
+    const { calls, supabase } = postgrestFake(({ table, params }) => {
+      if (table === 'rpc/list_org_members') return [a, b].map((id) => ({ user_id: id, full_name: id, status: 'active' }));
+      if (table === 'tasks' && params.get('select') === 'assigned_to,due_at,all_day') return team;
+      return [];
+    });
+    const today = await getTodayData(ctxOf(supabase, { role: 'owner' }));
+    assert.deepEqual(today.team?.map((m) => m.overdue), [1200, 1200]);
+    const pages = calls.filter((c) => c.params.get('select') === 'assigned_to,due_at,all_day');
+    assert.deepEqual(pages.map((c) => [c.params.get('order'), c.params.get('organization_id'), c.params.get('status')]), times(3, () => ['id.asc', `eq.${ORG}`, 'eq.open']));
+  });
+});
