@@ -17,7 +17,7 @@
 ## Birim testleri (`tests/unit/`)
 
 - Çalıştırma: `npm run test:unit`. Node'un yerleşik test çalıştırıcısı kullanılır; yol takma adları `tests/unit/register-alias.mjs` ile tanımlanır.
-- **Devir notu — tüm depo gerekir.** Birim testlerin bir kısmı (CI iş akışı, yedek, GSAP ve motion kuralları) uygulama klasörünün **üstündeki** dosyaları okur: depo kökündeki `.github/workflows/*` ve `.claude/` altındaki dosyalar (ör. `.claude/skills/KAYNAKLAR.md`). Bu yüzden devir paketi yalnız `elvankent-gayrimenkul/` değil, **tüm depo** olmalıdır. Yalnız uygulama klasörü kopyalanırsa `npm run test:unit` içinde bu testler `ENOENT` ile kırmızı olur (21.12.2026 devir provasında temiz kopyada 30 test kırmızı; tüm ağaçta 2318 geçti, 0 kaldı, 0 atlandı, c6fc043).
+- **Tüm depo gerekir.** Birim testlerin bir kısmı (CI iş akışı, yedek, GSAP ve hareket kuralları) uygulama klasörünün **üstündeki** dosyaları okur (`.github/workflows/*`, `.claude/skills/KAYNAKLAR.md`). Yalnız `elvankent-gayrimenkul/` kopyalanırsa bu testler `ENOENT` ile düşer.
 - Dosyalar çoğunlukla kaynak kodun sözleşmesini ve yapılandırmayı denetler. Örnekler: `feature-matrix.test.mjs` (paket matrisi kodu ile bekleyen SQL tohumunu karşılaştırır), `calendar-digest.test.mjs`, `presentations.test.mjs`, `canli-sema-tespiti.test.mjs` (betik güvenliği ve yerel olmayan `DB_URL` reddi).
 - `DB_URL` içeren birkaç birim testi vardır (`launch-readiness`, `security-backup`, `workflow-secrets`, `canli-sema-tespiti`, `restore-drill`, `r2-diagnose`). Bunların `DB_URL` olmadan nasıl davrandığı bu belgede doğrulanmadı.
 

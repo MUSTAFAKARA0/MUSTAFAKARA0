@@ -50,7 +50,7 @@ Danışmanın hangi müşteri, talep ve randevuları göreceğini ofis belirler 
 | PDF broşür | – | ✓ | ✓ |
 | Ekip (danışman) analitiği ve ekip CSV'si | – | – | ✓ |
 
-Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paketinizi ve kullanımınızı **Ayarlar › Plan ve kullanım** bölümünde görürsünüz.
+Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paketinizi ve kullanımınızı **Ayarlar › Plan ve kullanım** bölümünde görürsünüz (sahip ve yönetici). Tablo, paket kuralları platformda açıkken geçerlidir; kapalıyken ofisinizde daha farklı ekranlar görünebilir.
 
 ## Giriş ve hesap
 
@@ -198,7 +198,7 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 ### Bölgeler, Medya, SEO
 
 - **Bölgeler:** il, ilçe ve mahalle rehber sayfaları. O bölgedeki ilanlar ve fiyat aralıkları kendiliğinden eklenir. Doğrulayamadığınız iddialar yazmayın.
-- **Medya:** bütün görseller ve depolama kullanımı. Kullanılmayan görselleri buradan silebilirsiniz; silme kalıcıdır.
+- **Medya:** bütün görseller ve depolama kullanımı. Görselleri buradan silebilirsiniz; silme kalıcıdır ve kullanımdaki görsel ilandan ya da yazıdan da kalkar.
 - **SEO:** ana sayfa başlığı ve açıklaması, Google Search Console kodu, paylaşım görseli. **Yönlendirmeler** kaydedildiği anda geçerli olur.
 
 ## Yönetim
@@ -216,7 +216,7 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 
 Ayarlar içindeki **Abonelik, fatura bilgisi ve ödeme geçmişi** bağlantısıyla açılır: paket karşılaştırması, abonelik durumu, fatura bilgisi, ödeme geçmişi. **Çevrimiçi ödeme alınmaz**; yenileme ve paket değişikliği için ekrandaki iletişim bilgilerini kullanın.
 
-Abonelik süresi dolduğunda panel uyarı şeridi gösterir. Kısıtlı modda yeni kayıt açılamaz ve sitedeki talep formları kapanır; görüntüleme ve dışa aktarma açık kalır. Süre daha da uzarsa ziyaretçi sitesi askıya alınır. Yenileyince haklar geri gelir; verileriniz otomatik silinmez.
+Abonelik süresi dolduğunda panel uyarı şeridi gösterir. Platformda abonelik kuralı açıksa kısıtlı modda yeni kayıt açılamaz ve sitedeki talep formları kapanır; görüntüleme ve dışa aktarma açık kalır. Süre daha da uzarsa ziyaretçi sitesi askıya alınır. Yenileyince haklar geri gelir; verileriniz otomatik silinmez.
 
 ### Kullanıcılar
 

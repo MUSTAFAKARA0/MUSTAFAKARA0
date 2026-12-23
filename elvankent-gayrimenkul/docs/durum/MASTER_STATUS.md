@@ -35,7 +35,7 @@
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
 | Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
 | Yasal metinlerde yedek ifadesi, durum belgeleri, SQL başlık yorumu | #142 → `a458777`, #143 → `3df4ddc` |
-| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 → `f184104` |
+| Grup 4: küçük arayüz hataları (veritabanı değişikliği yok) | #144 → `f184104` |
 | Grup 5: sunumdan gelen randevu isteğinin ataması (bir bekleyen dosya), konsolda örnek ofis etiketi | #145 → `f617229` |
 | Kişisel veri dosyasında eksik alanlar | #119 → `45f53ec` |
 

@@ -1,6 +1,6 @@
 # Yedekleme ve geri yükleme
 
-> **Güncel durum (22.12.2026):** Gece yedeği iş akışı **açık ve çalışıyor**: GitHub Actions › `elvankent-backup` son çalışmaları başarılı. Zamanlama 04:23 (TR) olsa da GitHub çoğunlukla daha geç başlatır. Eski durum notları ve sağlayıcı hesabının ayrıntıları depo dışında tutulur.
+> Gece yedeği `elvankent-backup` iş akışıyla alınır (04:23 TR; GitHub çoğunlukla daha geç başlatır). Güncel durum için iş akışının son koşularına bakın.
 
 ## İki ayrı yedek: sağlayıcının yedeği ≠ KARAY'ın yedeği
 

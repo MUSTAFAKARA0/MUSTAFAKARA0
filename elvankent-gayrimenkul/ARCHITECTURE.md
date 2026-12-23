@@ -70,7 +70,7 @@ Bir işlemin yapılabilmesi için birbirinden ayrı dört soru sorulur:
 
 **Paket özellikleri:** `PLAN_FEATURE_MATRIX` üç paketi tanımlar (Başlangıç, Profesyonel, Kurumsal). `hasFeature` okumayı, `canUseFeature` yeni kayıt ve düzenlemeyi belirler. Paket matrisi veritabanındaki `enforce_feature_matrix` bayrağıyla devreye girer; kapalıyken `plans` tablosundaki eski özellik sütunları geçerlidir. Bilinmeyen anahtar hak vermez.
 
-**Abonelik aşamaları:** tam hak → ek süre → kısıtlı (yeni kayıt kapalı, görüntüleme ve dışa aktarma açık) → askıda (ziyaretçi sitesi de kapalı). Süreler `platform_settings` içindedir; veriler otomatik silinmez.
+**Abonelik aşamaları** (`enforce_subscription_policy` bayrağı açıkken)**:** tam hak → ek süre → kısıtlı (yeni kayıt kapalı, görüntüleme ve dışa aktarma açık) → askıda (ziyaretçi sitesi de kapalı). Süreler `platform_settings` içindedir; veriler otomatik silinmez.
 
 **Oturum:** `/admin` ve `/platform` ayrı girişlerdir; biriyle açılan oturum diğerinde geçmez. İki adımlı doğrulama (TOTP) kuran kişi, kodu girmeden ofis verisine erişemez. Ofis sahibi bunu sahip ve yöneticiler için zorunlu kılabilir; süper admin zorunluluğu veritabanı bayrağıyla yönetilir. Şifre değişikliği bekleyen kullanıcı yalnız Hesabım sayfasını açabilir.
 

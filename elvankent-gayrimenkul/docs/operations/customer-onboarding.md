@@ -3,10 +3,8 @@
 Satış tamamlandıktan sonra KARAY yöneticisinin yaptığı işler. Teknik bilgi gerektiren tek adım
 alan adıdır ([domain-connection.md](domain-connection.md)).
 
-> **14.11.2026 güncellemesi (pilot):** Aşağıdaki §0, geliştirme dalı `claude/karays-refocus-t84k81` production'a
-> çıktıktan ve migration'lar G, H, I canlıda uygulandıktan **sonra** geçerlidir. Bunlardan önce §1–§5 (eski akış) geçerlidir.
-> Pilot ofis I uygulanmadan **açılmaz**: I'dan önce açılan her ofis "eski ofis" (legacy) sayılır; ilk kurulum akışı ve
-> tasarım kilidi o ofiste çalışmaz.
+> §0, `supabase/pending/20261108000005_org_setup.sql` (ilk kurulum akışı) uygulanmış veritabanı içindir; uygulanmamışsa §1–§5
+> geçerlidir. Bu dosyadan önce açılan ofis "eski ofis" (legacy) sayılır; ilk kurulum akışı ve tasarım kilidi o ofiste çalışmaz.
 
 ## 0. Pilot ofis açılışı (kod yayını + E/F/G/H/I sonrası)
 
@@ -32,7 +30,7 @@ aşağıdaki "Kontrol" sütunu canlıda gözle yapılacak olanıdır.
 Pilot süresince: Sentry e-posta bildirimi ve günlük yedek sonucu izlenir; sorun önem derecesine göre
 [incident-response.md](incident-response.md). Ofisten gelen her talep **KARAY notları** paneline yazılır.
 
-## 1. Müşteriyi aç (KARAY konsolu) — eski akış (I canlıda değilken)
+## 1. Müşteriyi aç (KARAY konsolu) — ilk kurulum dosyası uygulanmamışken
 
 İki yol vardır, ikisi aynı çekirdeği kullanır (`provisionOrganization`):
 

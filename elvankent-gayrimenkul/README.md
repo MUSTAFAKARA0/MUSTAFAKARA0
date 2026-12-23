@@ -27,7 +27,6 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 | [docs/LOCATION_DATA.md](./docs/LOCATION_DATA.md) | Türkiye il/ilçe/mahalle verisi: kaynak, CSV biçimi, içe aktarma |
 | [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (teknik envanter; hukuki görüş değildir) |
 | [docs/GO_LIVE_CONTENT_CHECKLIST.md](./docs/GO_LIVE_CONTENT_CHECKLIST.md) | Gerçek içerik ve SEO geçiş listesi |
-| [TESLIM_RAPORU.md](./TESLIM_RAPORU.md) | V1 teknik teslim raporu (tarihsel) |
 | [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md) | Üçüncü taraf varlıklar ve lisanslar: yazı tipleri, ikonlar, kütüphaneler, GSAP, görsel kaynakları |
 
 ### Belge indeksi (diğer klasörler)
@@ -40,8 +39,6 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 | [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
 | [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
 | [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
-| `docs/KI*`, `docs/PHASE*`, `docs/O4_*`, `docs/O5_*`, `docs/P1B_*`, `docs/PR3_*` | Aşama ve yayın planları, ön kontroller, geri yükleme planları (tarihsel kayıt; güncel durum için `docs/durum/`) |
-| `KARAY-FAZ0-LAUNCH-READINESS.md`, `KARAY-FAZ1-COMMERCIAL-OPERATIONS.md` | KARAY Faz 0 ve Faz 1 hazırlık belgeleri |
 | `ops-requests/` | Canlıya yazan **tek kullanımlık** tetik dosyaları. Sahip onayı olmadan düzenlenmez ve yeniden tetiklenmez |
 
 ## Hızlı başlangıç
