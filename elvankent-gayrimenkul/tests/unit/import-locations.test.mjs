@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -89,5 +89,13 @@ describe('konum içe aktarma', () => {
     assert.equal(r.code, 2);
     assert.match(r.out, /2 hatalı satır/);
     assert.equal(writes.length, 0);
+  });
+
+  test('IL-04 hazır il ve ilçe dosyası hatasız okunur: 81 il, 973 ilçe; lisans metni yanında', async () => {
+    const csv = readFileSync('supabase/data/konum/il_ilce.csv', 'utf8');
+    const r = await run(csv);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /CSV: 81 il, 973 ilçe, 0 mahalle\n/);
+    assert.match(readFileSync('supabase/data/konum/UNICODE-LICENSE.txt', 'utf8'), /UNICODE LICENSE V3/i);
   });
 });
