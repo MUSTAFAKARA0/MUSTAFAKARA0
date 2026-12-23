@@ -9,7 +9,7 @@
 | Madde | Durum |
 |---|---|
 | KARAYS: emlak ofisleri için çok kiracılı SaaS. Ofis web siteleri, ofis yönetim paneli, CRM, platform konsolu | DOĞRULANDI (kod) |
-| Hedef: güvenli, sınanmış, belgelenmiş, devredilebilir teknoloji varlığı. Yeni özellik dönemi kapalıdır (K-22) | Sahip kararı |
+| Hedef: güvenli, sınanmış ve belgelenmiş ürün. Yeni özellik dönemi kapalıdır | Sahip kararı |
 | Uygulama `elvankent-gayrimenkul/` klasöründe. Ana ve production dalı `claude/elvankent-real-estate-platform-vxq9dj` (`main` yoktur). Bu dala her birleştirme canlı yayını başlatır | DOĞRULANDI 22.12 |
 | Depo herkese açık; LICENSE dosyası yok | DOĞRULANDI 22.12 (GitHub API) |
 
@@ -35,7 +35,7 @@
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
 | Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
 | Yasal metinlerde yedek ifadesi, durum belgeleri, SQL başlık yorumu | #142 → `a458777`, #143 → `3df4ddc` |
-| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 → `f184104` |
+| Grup 4: küçük arayüz hataları (veritabanı değişikliği yok) | #144 → `f184104` |
 | Grup 5: sunumdan gelen randevu isteğinin ataması (bir bekleyen dosya), konsolda örnek ofis etiketi | #145 → `f617229` |
 | Kişisel veri dosyasında eksik alanlar | #119 → `45f53ec` |
 
@@ -70,5 +70,4 @@ Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**
 ## 7. Bilinen çelişkiler
 | Eski kayıt | Güncel durum |
 |---|---|
-| `docs/KALAN_ISLER.md` (24.11) ve `docs/GELISTIRME_GUNLUGU.md` (25.11) güncel görünür | Tarihsel kayıttır; güncel durum bu klasördedir |
 | Eski belgelerdeki test sayıları ve migration sayıları | §2 ve §4 geçerlidir |

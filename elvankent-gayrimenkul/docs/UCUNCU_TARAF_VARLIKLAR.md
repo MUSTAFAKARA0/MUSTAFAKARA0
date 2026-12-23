@@ -40,7 +40,7 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 - Paketler: `gsap` ve `@gsap/react` (sürümler `package.json` ve `package-lock.json` içinde). Kullanım: kaydırmaya bağlı sahneler; yalnız istemcide (bkz. `docs/ui2/KARAYS_DESIGN_SYSTEM.md`).
 - Lisans: paketlerin kendi lisans bildirimine göre GreenSock "Standard 'no charge'" lisansı (https://gsap.com/standard-license).
 - Depodaki önlem: `scripts/gsap-telif-bildirimi.ts` ve `next.config.ts` kancası, derleme çıktısında telif/lisans başlıklarını korur; `tests/build/gsap-telif-ciktisi.test.mjs` bunu denetler (`npm run test:build`).
-- **Durum: yazılı teyit yok, karar bekliyor.** Lisans koşullarının KARAYS'ın kullanım biçimine (ticari SaaS, üçüncü kişilere hizmet) uygunluğu hiçbir yazılı kaynakla (lisans sahibinden teyit, hukuk görüşü) doğrulanmadı. Bu belge bir sonuç bildirmez; karar ürün sahibine ve hukuk danışmanına aittir.
+- Lisans koşulları için yukarıdaki resmî sayfa esastır; bu belge hukuki sonuç bildirmez.
 
 ## 5. Görseller ve medya (kaynağı depodaki kodla gösterilebilenler)
 | Varlık | Konum | Kaynak |
@@ -83,5 +83,5 @@ Tanıtım videosunun (v2) içindeki varlıklar (kaynak: ürün sahibinin 23.12.2
 
 Yeniden üretilebilirlik teknik bir kanıttır; tek başına hukuki mülkiyet kanıtı değildir.
 
-## 6. Açık konu — hak sahipliği belgelenecek
-KARAYS logo ailesi, amblem, maskot, uygulama ikonları ve paylaşım görseli (`public/brand/karays`, `public/karay`, `src/platform/branding/assets`): tasarımcı, sözleşme ve hak devri bilgisi depoda yoktur. **Hak sahipliği belgesi ürün sahibi tarafından sağlanacaktır.**
+## 6. KARAYS marka varlıkları
+Logo ailesi, amblem, maskot, uygulama ikonları ve paylaşım görseli: `public/brand/karays`, `public/karay`, `src/platform/branding/assets`. Kaynak ve hak sahipliği bilgisi bu depoda yer almaz.

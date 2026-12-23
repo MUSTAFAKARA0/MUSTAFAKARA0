@@ -2,7 +2,7 @@
 
 > 22.11.2026 · Kod yayınından (PR #8) **sonra** uygulanır. Canlı veritabanı Claude'un oturumuna bağlı değildir; dosyaları
 > sahip yapıştırır, çıktının **ekran görüntüsünü** (değer, e-posta, kişi adı görünmeden) Claude'a iletir; Claude her adımda GO/NO-GO söyler.
-> Ayrıntılı kurallar ve geri dönüşler her runbook'un `README.md`'sinde; risk tablosu [../PILOT_YAYIN_GO_NOGO.md](../PILOT_YAYIN_GO_NOGO.md) §4.
+> Ayrıntılı kurallar ve geri dönüşler her runbook'un `README.md`'sindedir.
 
 ## Dosyaları nereden kopyalarım
 Her dosya GitHub'da açılır › sağ üstte **Copy raw file** (iki kâğıt simgesi). Kök:

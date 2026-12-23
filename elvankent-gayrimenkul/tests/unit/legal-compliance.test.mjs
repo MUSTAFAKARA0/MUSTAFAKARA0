@@ -1,4 +1,4 @@
-// 22.11.2026 hukuk uyum doğrulaması (docs/legal/HUKUK_UYUM_2026-11-22.md) — metin gerçeği söyler, EİDS paylaşım riski, çerez eşitliği,
+// 22.11.2026 hukuk uyum doğrulaması — metin gerçeği söyler, EİDS paylaşım riski, çerez eşitliği,
 // ilanda yetki belgesi no, özel nitelikli veri uyarısı. Bu testler kodu mevzuat araştırmasındaki kararlara sabitler.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

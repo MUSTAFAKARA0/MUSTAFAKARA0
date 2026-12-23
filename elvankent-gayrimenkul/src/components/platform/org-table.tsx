@@ -17,7 +17,7 @@ const INVITATION_LABEL: Record<string, string> = {
 
 /** KARAY müşteri listesi (FAZ 1): müşteri durumu, kurulum, sahip, site ve alan adı tek satırda */
 export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<string, string> }) {
-  // Müşteri ofisleri KARAY'ın müşterileridir; en eski kayıt "İlk müşteri" olarak işaretlenir
+  // Müşteri ofisleri KARAY'ın müşterileridir; en eski kayıt "İlk ofis" olarak işaretlenir
   const firstCustomerId = [...orgs].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
   return (
     <TableWrap caption="Müşteri ofisleri" zebra cards className="k-tw lg:[&_td]:px-2.5 lg:[&_th]:px-2.5 lg:[&_td:last-child]:pr-5 lg:[&_th:last-child]:pr-5 [&_table]:min-w-[980px] max-sm:[&_table]:min-w-0">
@@ -44,7 +44,7 @@ export function OrgTable({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<stri
                 </Link>
                 {o.id === firstCustomerId && (
                   <Badge variant="primary-soft" className="my-1 block w-fit">
-                    İlk müşteri
+                    İlk ofis
                   </Badge>
                 )}
                 <p className="truncate text-[12.5px] text-muted-foreground">

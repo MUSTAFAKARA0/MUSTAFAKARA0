@@ -68,7 +68,7 @@ durumu, Önizle, Yayınla, Taslağı at, son sürümler ve Geri yükle.
 tema ve aile (`LOCKED_DESIGN_KEYS`). **Renkler, palet, yazı tipi ve marka renkleri kilitli değil** (sahip kararıyla çelişir).
 Kilidi `org_setup_complete` koyar, `platform_reopen_org_setup` (yalnız süper yönetici, denetim kaydıyla) açar; konsolda
 `organizasyonlar/[id]` → kurulum kartı. Veritabanı tetikleyicisi `site_configs_design_lock` bekleyen I dosyasında
-(`supabase/pending/20261108000005_org_setup.sql`) — **canlıda değil**.
+(`supabase/pending/20261108000005_org_setup.sql`).
 
 **Bağlantı:** yeni anonim token yerine mevcut **sahip davet e-postası** (256 bit, özeti saklanır, 72 sa, tek kullanım) + ilk girişte
 zorunlu `/admin/kurulum` sihirbazı (tamamlanınca kapanır). Konsoldaki "yeniden aç" sahibi bir sonraki girişte tasarım adımına götürür.
@@ -95,5 +95,5 @@ Sahip: "Ne yapılması gerekiyorsa en uygununu yap, bütün hesaplamaları yapı
   günlük işi (telefon, adres değişikliği) KARAYS'a bağımlı olmamalı.
 - (c) Kurulumda seçilen paletin ana/vurgu rengi **marka rengi olarak da yazılır** (site, panel ve giriş ekranı aynı renk kaynağından).
   Gerekçe: tek kaynak; panel ve giriş tonları `panel-theme.ts` ile her renkte AA garantili.
-- (d) Bekleyen I migration dosyası (`supabase/pending/20261108000005_org_setup.sql`, canlıda değil) ve runbook'u güncellenir.
+- (d) Bekleyen I migration dosyası (`supabase/pending/20261108000005_org_setup.sql`) ve runbook'u güncellenir.
   **Canlıya uygulama yine ayrı sahip onayıdır**; biz uygulamayız.

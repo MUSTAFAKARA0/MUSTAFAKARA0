@@ -1,6 +1,6 @@
 # Yedekleme ve geri yükleme
 
-> **Güncel durum (22.12.2026):** Gece yedeği iş akışı **açık ve çalışıyor**: GitHub Actions › `elvankent-backup` son çalışmaları başarılı. Zamanlama 04:23 (TR) olsa da GitHub çoğunlukla daha geç başlatır. Eski durum notları ve sağlayıcı hesabının ayrıntıları depo dışında tutulur.
+> Gece yedeği `elvankent-backup` iş akışıyla alınır (04:23 TR; GitHub çoğunlukla daha geç başlatır). Güncel durum için iş akışının son koşularına bakın.
 
 ## İki ayrı yedek: sağlayıcının yedeği ≠ KARAY'ın yedeği
 
@@ -126,9 +126,20 @@ ADMIN_DB_URL="postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" bas
 
 Tatbikat kaynak veritabanında hiçbir şeyi değiştirmez (yedek alma yalnızca okur). Production veritabanı tatbikat hedefi **olmaz**; production yedeği yalnızca test sunucusunda denenir.
 
+## Gerçek yedekle prova (GitHub Actions)
+
+`elvankent-restore-drill` iş akışı son gece yedeğini çalıştırıcıdaki **yerel** veritabanına yükler, bütünlüğü ve şemayı denetler, örnek Storage
+dosyalarını karşılaştırır ve hepsini siler. Canlıya bağlanacak sırrı yoktur; günlüğe kayıt içeriği yazılmaz. Yalnız şu üç koşulla çalışır:
+
+1. Depo değişkeni `RESTORE_DRILL_REAL_DATA_APPROVED=true` (depo sahibi açar, provadan sonra kapatır; kapalıyken iş atlanır).
+2. GitHub ortamı `restore-drill`: her çalışma depo sahibinin onayını bekler.
+3. Elle başlatma: Actions › `elvankent-restore-drill` › **Run workflow** (production dalı).
+
+Gereken sırlar: yalnız okuma yetkili `RESTORE_S3_ACCESS_KEY_ID` ve `RESTORE_S3_SECRET_ACCESS_KEY`. Üç ayda bir yineleyin.
+
 ## Doğrulama kaydı (FAZ 3, yerel, 11.10.2026)
 
-Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Production veritabanına, gerçek Supabase projesine ve gerçek müşteri verisine **dokunulmadı**; yazma gerektiren denemeler `karay_p3_*` adlı geçici veritabanlarında ve geçici bir kovada yapıldı, sonda silindi. Ayrıntı: [PHASE3_SECURITY_BACKUP.md](PHASE3_SECURITY_BACKUP.md) › Yedekleme ve geri yükleme.
+Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Production veritabanına, gerçek Supabase projesine ve gerçek müşteri verisine **dokunulmadı**; yazma gerektiren denemeler `karay_p3_*` adlı geçici veritabanlarında ve geçici bir kovada yapıldı, sonda silindi.
 
 | Deneme | Sonuç |
 | --- | --- |

@@ -355,7 +355,7 @@ jobs:
   # dosyaların HEPSİ uygulanmış şemayı sınar (PENDING=all); bu iş hiçbirini uygulamaz (PENDING=none) ve yalnız medya E2E'sini
   # (yükleme, işleme, döndürme, silme: admin.spec.ts + acceptance.spec.ts) koşar: yeni kodun RPC'siz yedek yolu canlıdaki
   # şemayla çalışır. Paralel çalışır (duvar süresi artmaz). PENDING=a (yalnız A) ayağı ayrı iş değil: MF-07 A altında
-  # eski kodu, media-storage-slots SL-13 C'nin B'siz durduğunu güvenlik testlerinde sınar (değerlendirme: GELISTIRME_GUNLUGU K-23).
+  # eski kodu, media-storage-slots SL-13 C'nin B'siz durduğunu güvenlik testlerinde sınar.
   database-legacy-schema:
     if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' && needs.changes.outputs.draft != 'true' }}
     needs: [changes, quality]

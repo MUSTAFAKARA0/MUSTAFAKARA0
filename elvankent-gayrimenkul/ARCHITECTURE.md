@@ -1,169 +1,240 @@
-# Mimari (V2)
+# Mimari
 
-Elvankent Gayrimenkul V2; tek bir kod tabanı ve tek bir Supabase veritabanı üzerinde **birden fazla emlak ofisini (kiracı / tenant)** barındırabilen, SaaS'a hazır bir gayrimenkul platformudur. Elvankent Gayrimenkul **varsayılan kiracıdır**.
+KARAYS, emlak ofisleri için bir yazılım platformudur. Tek kod tabanı ve tek veritabanı üzerinde birden fazla emlak ofisi (kiracı) çalışır; her ofisin kendi web sitesi, yönetim paneli, kullanıcıları ve yalıtılmış verisi vardır. Yeni ofis kodla değil **veriyle** açılır: müşteri başına klasör, tema kopyası ya da kod dallanması yoktur.
+
+Bu belge genel bakıştır. Ayrıntılar: [docs/MIMARI_KATMANLAR.md](./docs/MIMARI_KATMANLAR.md) (katmanlar, tema, site düzenleyici), [docs/MODULLER.md](./docs/MODULLER.md) (CRM modülleri), [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) (veritabanı yayını), [docs/TESTLER.md](./docs/TESTLER.md) (testler). Panel kullanımı: [ADMIN_GUIDE.md](./ADMIN_GUIDE.md).
 
 ```
-Ziyaretçi ──► Vercel (Next.js 16) ──► proxy.ts: alan adı → kiracı anahtarı
-                 │                         │
-                 │                         └─► /t/{kiracı}/… (herkese açık site, ISR önbellek)
-                 │                         └─► /admin/…  (ofis yönetim paneli, oturum zorunlu)
-                 │                         └─► /platform/… (süper admin, oturum + is_super_admin)
-                 ▼
-          Supabase: PostgreSQL (RLS) · Auth · Storage (media-originals / media / branding)
+İstek ──► src/proxy.ts: alan adı → yüzey ve kiracı anahtarı
+             ├─► /t/{kiracı}/…   herkese açık ofis sitesi (ISR önbelleği)
+             ├─► /admin/…        ofis paneli (ofis oturumu)
+             ├─► /platform/…     KARAYS konsolu (platform oturumu + süper admin)
+             ├─► /karay/…        KARAYS tanıtım sayfası
+             └─► /api/…          uç noktalar
+                    │
+                    ▼
+          Supabase: PostgreSQL (RLS) · Auth · Storage
 ```
 
 ## 1. Teknoloji
 
 | Katman | Teknoloji |
 | --- | --- |
-| Uygulama | Next.js 16 (App Router, Turbopack, Server Actions, `proxy.ts`), React 19, TypeScript (strict) |
-| Arayüz | Tailwind CSS 4, Radix UI primitive'leri, lucide-react, sonner |
-| Veri | Supabase PostgreSQL + Row Level Security, Supabase Auth (`@supabase/ssr`), Supabase Storage |
-| Doğrulama | Zod 4 (sunucu tarafında her işlemde) |
-| Görsel işleme | sharp (sunucu), tus-js-client (devam ettirilebilir yükleme) |
-| Harita | Leaflet + sunucu üzerinden döşeme proxy'si (OSM / MapTiler / Mapbox / özel) |
-| OG görselleri | `next/og` (Satori) — DM Serif Display + Manrope (OFL lisanslı, `assets/fonts`) |
-| Test | node:test (güvenlik/RLS), Playwright (E2E) |
+| Uygulama | Next.js 16 (App Router, Server Actions, `proxy.ts`), React 19, TypeScript |
+| Arayüz | Tailwind CSS 4, Radix UI, lucide-react, sonner; hareket için GSAP |
+| Veri | Supabase PostgreSQL + Row Level Security (RLS), Supabase Auth (`@supabase/ssr`), Supabase Storage |
+| Doğrulama | Zod 4 (sunucuda) |
+| Görsel | sharp (sunucuda işleme), tus-js-client (devam ettirilebilir yükleme) |
+| Harita | Leaflet + sunucu üzerinden döşeme vekili |
+| Diğer | `next/og` (paylaşım görselleri), qrcode (QR kod) |
+| Test | node:test (birim, güvenlik, derleme), Playwright + axe (uçtan uca) |
+
+Node.js 20.9 ya da üstü gerekir. Barındırma yapılandırması `vercel.json` ve `next.config.ts` içindedir.
 
 ## 2. Çok kiracılı (multi-tenant) yapı
 
-**Kiracı çözümleme** (`src/platform/tenant/host.ts`, `src/proxy.ts`):
+### Alan adı → yüzey → kiracı
 
-1. `localhost`, IP adresleri, `*.vercel.app` ve `NEXT_PUBLIC_SITE_URL` alan adı → `DEFAULT_TENANT_SLUG` (elvankent).
-2. `{kısa-ad}.{PLATFORM_ROOT_DOMAIN}` → o kısa ad (SaaS alt alan adı).
-3. Diğer alan adları → `organization_domains` tablosunda aranır (özel alan adı).
+Karar tek yerdedir: `src/platform/tenant/host.ts`. `src/proxy.ts` bunu oturum çerezlerine dokunmadan önce çağırır.
 
-Proxy, istemcinin gönderdiği `x-tenant-key` başlığını **her zaman ezer** ve isteği `/t/{anahtar}/…` rotasına yeniden yazar. Böylece her kiracının sayfaları ISR önbelleğinde ayrı tutulur. Askıya alınmış veya bilinmeyen kiracı için site 404 döner.
+| Yüzey | Alan adı | Ne açılır |
+| --- | --- | --- |
+| `karay` | `KARAY_HOSTS` listesi | Kökte tanıtım sayfası, `/platform`, `/admin` girişi |
+| `shared` | `PLATFORM_ROOT_DOMAIN`, `localhost`, IP, `*.vercel.app` | Varsayılan kiracının sitesi, `/admin`, `/platform`; `KARAY_HOSTS` tanımlı değilse `/karay` |
+| `tenant` | Ofislerin alan adları ve `{kısa-ad}.{PLATFORM_ROOT_DOMAIN}` | Yalnız ofis sitesi ve `/admin`; `/platform` ve `/karay` 404 |
 
-**Veri izolasyonu** üç katmanlıdır:
+Kiracı anahtarı: geliştirme / önizleme adresleri ve `NEXT_PUBLIC_SITE_URL` → varsayılan kiracı (`DEFAULT_TENANT_SLUG`, yoksa veritabanındaki `organizations.is_default`); platform alt alan adı → kısa ad; diğerleri → `organization_domains` tablosundaki **aktif** alan adı. Proxy istemcinin gönderdiği `x-tenant-key` başlığını her zaman ezer ve isteği `/t/{anahtar}/…` yoluna yeniden yazar; `/t/*` dışarıdan 404'tür. Böylece her ofisin sayfaları önbellekte ayrı durur.
 
-1. **Veritabanı (asıl güvence):** Kiracıya ait her tabloda `organization_id` vardır ve RLS politikaları `user_org_ids('izin')` fonksiyonuyla kullanıcının **gerçek ve aktif üyeliğini** doğrular. İstemciden gelen `organization_id` değerine güvenilmez; başka bir kiracı adına kayıt eklemek RLS tarafından reddedilir.
-2. **Tetikleyiciler:** kiracılar arası referansları (`cross_tenant_reference`), `organization_id` değiştirilmesini (`organization_immutable`), sahip/rol kurallarını, plan limitlerini ve yayın kontrol listesini veritabanında uygular.
-3. **Sunucu katmanı:** Her server action ve route handler `requirePermission()` ile oturumu ve yetkiyi doğrular, organizasyonu kullanıcının doğrulanmış aktif üyeliğinden alır ve sorguları ayrıca `organization_id` ile sınırlar. (Buton gizlemek güvenlik değildir; yalnızca kullanıcı deneyimi içindir.)
+### Veri yalıtımı
 
-Bu davranışlar `tests/security/rls.test.mjs` ile gerçek veritabanına karşı test edilir (Tenant A ↔ Tenant B, 5 rol, anonim ziyaretçi, depolama, yetki yükseltme, IDOR).
+1. **Veritabanı (asıl güvence):** Ofise ait tablolarda `organization_id` vardır. RLS, `user_org_ids('<izin>')` ile kullanıcının gerçek, etkin üyeliğini, rol iznini ve oturumun iki adımlı doğrulama düzeyini denetler.
+2. **Tetikleyiciler ve fonksiyonlar:** kiracılar arası bağlantıyı, ofis değiştirmeyi, üyelik kurallarını, kota ve paket sınırlarını, yayın koşullarını uygular.
+3. **Sunucu:** Sayfa, sunucu eylemi ve API uçları ofisi istemciden almaz; oturumun doğrulanmış üyeliğinden alır (`src/platform/auth/session.ts`). Menüde bir öğenin gizlenmesi güvenlik önlemi değildir.
 
-## 3. Roller ve yetkiler
+## 3. Yetki modeli
 
-Merkezi yetki listesi `src/platform/auth/permissions.ts` ile veritabanındaki `role_permissions` tablosu **birebir aynıdır** (test ile doğrulanır).
+Bir işlemin yapılabilmesi için birbirinden ayrı dört soru sorulur:
 
-| Rol | Özet |
+| Soru | Kaynak (kod) | Veritabanı |
+| --- | --- | --- |
+| Rolün izni var mı? | `src/platform/auth/permissions.ts` | `role_permissions` + `user_org_ids()` |
+| Paket bu özelliği içeriyor mu? | `src/platform/features/catalog.ts`, `resolve.ts` | `plan_features`, ofise özel haklar, `org_feature_set()` |
+| Abonelik yazmaya açık mı? | `src/modules/billing/` | `org_entitlement()` |
+| Kota doldu mu? | `plans` sınırları | Kullanıcı, ilan ve depolama tetikleyicileri |
+
+**Roller:** `owner` (Sahip), `admin` (Yönetici), `agent` (Danışman), `editor` (Editör), `viewer` (İzleyici). Yöneticinin sahipten farkı `billing.manage` iznidir; ayrıca sahip rolünü yalnız sahip atar, bir yöneticinin rolünü yalnız sahip değiştirir ve kimse kendi üyeliğini değiştiremez. Ofis üyeliğinden bağımsız **süper admin** işareti (`profiles.is_super_admin`) yalnız sunucuda `scripts/create-admin.mjs` ile verilir.
+
+İzin listesi: `properties.read/create/update/publish/delete`, `media.manage`, `leads.read/create/update/delete`, `appointments.read/manage`, `collections.manage`, `content.manage`, `seo.manage`, `settings.manage`, `users.manage`, `analytics.read`, `audit.read`, `data.export`, `billing.manage`.
+
+**Danışman görünürlüğü** (`crm_settings.agent_scope`): danışman yalnız kendi kayıtlarını (`own`), kendi kayıtları ile ortak havuzu (`own_pool`) ya da hepsini (`all`) görür. Yeni ofiste varsayılan `own`'dur. Kural RLS'tedir; liste, arama, eşleşme, görev ve analitik aynı kuralı paylaşır. Atamayı yalnız sahip ve yönetici değiştirir; havuz görünürlüğünde danışman atanmamış talebi üstlenebilir.
+
+**Paket özellikleri:** `PLAN_FEATURE_MATRIX` üç paketi tanımlar (Başlangıç, Profesyonel, Kurumsal). `hasFeature` okumayı, `canUseFeature` yeni kayıt ve düzenlemeyi belirler. Paket matrisi veritabanındaki `enforce_feature_matrix` bayrağıyla devreye girer; kapalıyken `plans` tablosundaki eski özellik sütunları geçerlidir. Bilinmeyen anahtar hak vermez.
+
+**Abonelik aşamaları** (`enforce_subscription_policy` bayrağı açıkken)**:** tam hak → ek süre → kısıtlı (yeni kayıt kapalı, görüntüleme ve dışa aktarma açık) → askıda (ziyaretçi sitesi de kapalı). Süreler `platform_settings` içindedir; veriler otomatik silinmez.
+
+**Oturum:** `/admin` ve `/platform` ayrı girişlerdir; biriyle açılan oturum diğerinde geçmez. İki adımlı doğrulama (TOTP) kuran kişi, kodu girmeden ofis verisine erişemez. Ofis sahibi bunu sahip ve yöneticiler için zorunlu kılabilir; süper admin zorunluluğu veritabanı bayrağıyla yönetilir. Şifre değişikliği bekleyen kullanıcı yalnız Hesabım sayfasını açabilir.
+
+## 4. Katmanlar ve klasörler
+
+Bir dosya kendi katmanını ve alt katmanları içe aktarabilir. Sınırlar `eslint.config.mjs` ile zorunludur ve `tests/unit/boundaries.test.mjs` ile denetlenir.
+
+| Katman | Klasörler | Sorumluluk |
+| --- | --- | --- |
+| Ofis paneli | `src/app/admin`, `src/components/admin`, `src/app/api/admin`, `src/app/actions/admin-*.ts` | İlan, CRM, içerik, ayarlar |
+| KARAYS konsolu | `src/app/platform`, `src/components/platform`, `src/app/api/platform` | Ofisler, planlar, siteler |
+| Ofis sitesi (Site Engine) | `src/app/t`, `src/components/{layout,home,property,search,content,gallery,forms,site,patterns}` | Yapılandırmayı çizer |
+| Tanıtım sayfası | `src/app/karay`, `src/components/karay`, `src/modules/karay` | KARAYS sayfası ve başvuru formu |
+| Site önizlemesi | `src/app/site-onizleme`, `src/site-preview` | Tasarımı gerçek bileşenlerle gösterir |
+| Site düzenleyici | `src/site-editor`, `src/components/site-editor` | Taslak, yayın, geri alma; iki panelin ortak kodu |
+| Tasarım kataloğu | `src/site-factory` | Site tipleri ve tasarım aileleri (yalnız veri) |
+| Yapılandırma / tema | `src/site-config`, `src/theme-engine` | Şema, varsayılanlar; renk, yazı tipi, varyantlar |
+| Alan servisleri | `src/modules/*` | properties, crm, presentations, media, content, billing, domains, notifications, onboarding, seo, maps, audit, export, monitoring… |
+| Ortak arayüz | `src/components/{ui,panel,brand,common}` | Temel bileşenler |
+| Çekirdek | `src/lib`, `src/platform`, `src/types`, `src/hooks` | Oturum, izin, paket, kiracı çözümleme, istemciler |
+
+Diğer klasörler:
+
+```
+supabase/migrations/   temel şema (sırayla uygulanır)
+supabase/pending/      runbook ile yayınlanan veritabanı değişiklikleri
+supabase/ops/          her değişikliğin runbook'u ve salt okunur denetim sorguları
+tests/                 unit · security · e2e · build · support
+scripts/               yönetici oluşturma, yedek/geri yükleme, konum aktarımı, prova betikleri
+docs/                  işletim, yayın ve modül belgeleri
+```
+
+`src/app/layout.tsx` yoktur: her yüzeyin (`t`, `admin`, `platform`, `karay`, `site-onizleme`) kendi kök düzeni ve kendi stil yükü vardır.
+
+## 5. Veritabanı
+
+Başlıca tablo grupları:
+
+| Grup | Örnek tablolar |
 | --- | --- |
-| **Süper admin** (`profiles.is_super_admin`) | Platform paneli: organizasyonlar, planlar, abonelikler, alan adları, tüm kayıtlar. Yalnızca sunucuda `create-admin --super-admin` ile verilir. |
-| **owner** (Sahip) | Tüm yetkiler, sahiplik işlemleri |
-| **admin** (Yönetici) | Abonelik hariç tüm yetkiler; sahip atayamaz |
-| **agent** (Danışman) | İlan ekler/yayınlar, müşteri/talep/randevu/koleksiyon yönetir |
-| **editor** (Editör) | İlan ve içerik hazırlar, yayın için onaya gönderir, SEO |
-| **viewer** (İzleyici) | Salt okuma |
+| Kiracılık | `organizations`, `organization_domains`, `organization_members`, `role_permissions`, `organization_settings`, davet tabloları |
+| Paket ve abonelik | `plans`, `plan_features`, `subscriptions`, `subscription_payment_events`, `org_billing_profiles`, `platform_settings` |
+| İlan | `properties`, `property_locations`, `media_assets`, `redirects` |
+| CRM | `customers`, `leads`, `appointments`, `search_criteria`, `match_events`, `collections`, `tasks`, `task_events`, `notifications`, `crm_settings` |
+| Site | `site_configs`, `site_config_revisions` |
+| Kayıt | `audit_logs`, `notification_deliveries` |
 
-İzinler: `properties.read/create/update/publish/delete`, `media.manage`, `leads.read/create/update/delete`, `appointments.read/manage`, `collections.manage`, `content.manage`, `seo.manage`, `settings.manage`, `users.manage`, `analytics.read`, `audit.read`, `data.export`, `billing.manage`.
+Öne çıkan kurallar:
 
-Üyelik kuralları (`organization_members_guard`): yalnızca sahip, sahip rolü atayabilir/değiştirebilir; son aktif sahip düşürülemez; kimse kendi üyeliğini değiştiremez; plan kullanıcı limiti aşılamaz.
+- **İlan numarası** ofise özel öneklidir (ör. `ABC-2026-0001`). Yayındaki ilanın adresi değişirse eski adres yenisine yönlenir.
+- **Konum gizliliği:** açık adres ve kesin koordinat ayrı tablodadır (`property_locations`) ve ziyaretçiye gönderilmez. Herkese açık nokta *tam*, *yaklaşık (~200 m)* ya da *yalnız mahalle* olarak hesaplanır.
+- **Denetim kaydı** tetikleyicilerle yazılır, panelden değiştirilemez; 730 günden eski kayıtları günlük görev siler.
+- **Eşzamanlı düzenleme:** ilan, talep, görev ve site taslağı kayıtları sürüm ya da zaman damgasıyla korunur; eski sürümün üzerine sessizce yazılmaz.
 
-## 4. Veritabanı
+### Veritabanı yayın yöntemi
 
-Migration dosyaları `supabase/migrations/` altında **sırayla** uygulanır:
+`supabase/migrations/` yeni kurulumun temel şemasıdır. Sonraki değişiklikler `supabase/pending/` altında durur ve canlıya **kendiliğinden uygulanmaz**. Her birinin `supabase/ops/<modül>/` altında bir runbook'u vardır: `01` ön kontrol, `02` durumu kaydet, `03` uygula, `04` son kontrol, `05` geri al. Sıra: ön koşul → yazılı onay → taze yedek → yerel prova (`scripts/rehearse-runbooks.sh`, yalnız yerel adres kabul eder) → uygulama. Bir ortamda hangi değişikliğin bulunduğu, hiçbir şey yazmayan `supabase/ops/canli_sema_tespiti.sql` ile görülür.
 
-| Dosya | İçerik |
-| --- | --- |
-| `20260922000001…04` | V1: şema, güvenlik, depolama, referans veriler |
-| `20260926000001_v2_enums` | İlan durumları (`draft/pending/published/archived/sold/rented`), kategoriler |
-| `…02_v2_tenancy` | Organizasyonlar, alan adları, planlar, abonelikler, üyelikler, rol-yetki tablosu, organizasyon ayarları; V1 verisinin varsayılan kiracıya taşınması |
-| `…03_v2_properties` | İlanların kiracıya bağlanması, referans no, slug ve yönlendirmeler, fiyat geçmişi, medya varlıkları, konum gizliliği |
-| `…04_v2_crm` | Müşteriler, talepler (lead), aktiviteler, randevular, koleksiyonlar (paylaşım bağlantısı) |
-| `…05_v2_content` | Blog yazıları, düzenlenebilir sayfalar (hukuki metin inceleme onayı), bölge sayfaları |
-| `…06_v2_audit` | Denetim kaydı (kim / ne / ne zaman / hedef), tetikleyiciler |
-| `…07_v2_security` | RLS politikaları, yetkiler, RPC fonksiyonları (panel özeti, kullanım, platform) |
-| `…08_v2_storage` | Kiracı klasörlü depolama kovaları ve politikaları |
-| `…09_v2_reference_data` | Referans veri güncellemeleri |
-| `20260927000001_v2_platform_fixes` | Süper admin'in organizasyon oluşturabilmesi, organizasyonun silinebilmesi (zincirleme silmede tetikleyici düzeltmeleri), anonim role medya tablosunda yalnızca görüntüleme sütunları |
+CI, `pending` dosyalarını test veritabanına uygular; ayrıca `pending` uygulanmamış eski şemayla da bir iş çalıştırır. Yeni kod, ilgili fonksiyon ya da tablo yoksa çoğu ekranda "güncelleme uygulandığında görünür" türünden bir bilgi gösterir. Yöntemin tamamı: [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md).
 
-Öne çıkan mekanizmalar:
+## 6. Başlıca veri akışları
 
-- **İlan no** kiracıya özel öneklidir (`EKG-2026-0001`). Slug veritabanında benzersiz üretilir; yayındaki ilanın adresi değişirse eski adres **308** ile yeni adrese, kalıcı silinen ilanın adresi ilgili kategoriye yönlenir.
-- **Konum gizliliği:** açık adres ve kesin koordinat `property_locations` tablosundadır ve ziyaretçiye hiç gönderilmez. Herkese açık koordinat; *tam*, *yaklaşık (~200 m, ilana özgü sabit kaydırma)* veya *yalnızca mahalle* olarak tetikleyiciyle hesaplanır.
-- **Plan limitleri** (ilan, kullanıcı, depolama) ve özellikleri (CRM, analitik, PDF, özel alan adı) veritabanında uygulanır.
-- **Denetim kaydı** tetikleyicilerle yazılır; değiştirilemez ve silinemez (yalnızca okuma yetkisi). Şifre, token, oturum bilgisi kaydedilmez; değişen alanların yalnızca adları tutulur. Saklama süresi 730 gün (günlük görevle temizlenir).
+**Web formu → talep.** Form → `submitLead` (`src/app/actions/public.ts`): gizli tuzak alanı, en kısa doldurma süresi, Zod ve KVKK onayı → `submit_lead` (veritabanında IP özetine göre hız sınırı) → müşteri + talep, gerekirse randevu → panelde rozet → yanıttan sonra e-posta bildirimi ve `notification_deliveries` kaydı. E-posta gönderilemese de talep panelde kalır.
 
-## 5. Medya hattı (4K)
+**Satış panosu.** Talepler ofisin aşamaları arasında taşınır (`src/modules/crm/pipeline.ts`). Kazanıldı ve Kaybedildi sabittir; kaybedilende neden istenir. Aşama geçmişi satış analitiğinin girdisidir.
+
+**KARAYS Match.** Müşterinin arama kriterleri yayındaki ilanlarla karşılaştırılır. Kural veritabanında tek fonksiyondadır (`_crm_match_pairs`); müşteriden ilana ve ilandan müşteriye aynı kural çalışır. Yalnız kesin eşleşme olay üretir; yalnız fiyatı bütçe aralığını en çok %10 aşan ya da altında kalan ilanlar "bütçeye yakın" başlığıyla ayrı gösterilir. Müşteriye kendiliğinden mesaj gitmez.
+
+**Akıllı Sunum.** Seçki bağlantısı `/s#<anahtar>` biçimindedir: anahtar adresin sunucuya gönderilmeyen parçasındadır, istek gövdesiyle iletilir ve veritabanında yalnız özeti tutulur. Ziyaretçi ilanları görür, beğenir ya da ilgilenmediğini bildirir, randevu ister (`/api/sunum`). `SUNUM_ZIYARETCI_ANAHTARI` tanımlı değilse sunum salt okunur açılır.
+
+**Görev, Bugün, takvim.** Görevler müşteri, talep ya da ilana bağlanabilir. Bugün ekranı her bölümü ayrı yükler; biri hata verirse diğerleri çalışır (`src/modules/crm/today.ts`). Takvim ayrı tablo tutmaz; randevu ve görevleri birlikte okur. Panel içi bildirimler `notifications` tablosundan gelir.
+
+**Analitik.** Ziyaretçi etkileşimi `/api/track` ile çerezsiz sayılır. Satış ve ekip sayıları veritabanı fonksiyonlarında hesaplanır; danışman listede görmediği kaydı analitikte de görmez. Talep Radar etkin arama kriterlerinden ofis içi toplu görünüm üretir; 5'ten az tekil müşteriye dayanan hücrelerde sayı gösterilmez.
+
+**Site düzenleyici.** Ofis (`/admin/site`) ve konsol (`/platform/siteler`) aynı formları ve aynı servisi (`src/site-editor/service.ts`) kullanır:
 
 ```
-Tarayıcı ──(1) createMediaUpload: yetki + ilan sahipliği + kota + limit kontrolü, "pending" kayıt, imzalı yükleme adresi
-        ──(2) Dosya DOĞRUDAN Supabase Storage'a (≤6 MB standart, >6 MB TUS ile devam ettirilebilir, 6 MB parçalar)
-        ──(3) finalizeMediaUpload: sunucu dosyayı indirir → sharp ile GERÇEK türü doğrular → döndürür (EXIF)
-              → sRGB → WebP boyutları 320 · 640 · 960 · 1440 · 2048 · 2880 px (büyütme yapılmaz) → bulanık önizleme
+form → site_configs.draft → Önizle (yalnız imzalı önizleme çereziyle) → Yayınla → site_configs.published + sürüm
+                                                                              → ofis sitesi → Theme Engine → CSS değişkenleri
 ```
 
-- **Kovalar:** `media-originals` (özel, 50 MB, orijinaller; EXIF/GPS burada kalır), `media` (herkese açık, üretilen WebP'ler; meta veri temizlenmiş), `branding` (logo, simge, ana sayfa ve paylaşım görseli).
-- **Yol düzeni** kullanıcı girdisi içermez: `organizations/{org}/properties/{ilan}/images/{medya}/original` ve `…/{sürüm}/w{genişlik}.webp`. İlk iki klasör Storage RLS ile doğrulanır; Tenant A, Tenant B'nin klasörüne yazamaz/okuyamaz.
-- **Neden Supabase görsel dönüşümü değil?** Dönüşüm servisi en fazla 2500 px genişlik ve 25 MB kaynakla sınırlıdır ve ücretlidir. Önceden üretilen boyutlar 2880 px'e kadar her planda çalışır; 4K orijinal ziyaretçiye hiç gönderilmez.
-- Sınırlar: dosya başına 50 MB, en az 600×400 px, en fazla 100 MP, ilan başına 50 fotoğraf. HEIC tarayıcıda JPEG'e çevrilmeye çalışılır; çevrilemezse kullanıcıya açıklayıcı mesaj gösterilir.
-- **Temizlik:** 24 saatten eski tamamlanmamış/başarısız yüklemeler günlük görevle (`/api/cron/media-cleanup`, `CRON_SECRET`) silinir.
+Marka, renk, menü, sayfa, SEO ve alt/üst bölüm bu akıştan geçer; her yayın geri yüklenebilir bir sürümdür. Tek taslak vardır: ofis ve konsol aynı taslağı düzenler. Taslak dışında kalıp hemen geçerli olanlar: sabit sayfa metinleri, yönlendirmeler, yetki belgesi numarası, alan adları.
 
-## 6. Önbellek
+**Davet.** Ofis sahibi ve ekip üyeleri e-postadaki tek kullanımlık, süreli bağlantıyla katılır; şifreyi kişi kendisi belirler. Anahtar adres parçasında (`#t=`) taşınır, veritabanında özeti durur. Ekip üyeliği, davet kabul edilince oluşur.
 
-Herkese açık veriler Next.js veri önbelleğinde kiracıya özel etiketlerle tutulur (`org:{id}`, `org:{id}:properties`, `org:{id}:content`, `org:{id}:redirects`). Yönetim işlemleri `updateTag` (server action) veya `revalidateTag(…, { expire: 0 })` (route handler) ile yalnızca ilgili kiracının önbelleğini anında geçersiz kılar.
+**İlk kurulum.** Yeni açılan ofiste ayar yetkisi olan kullanıcı `/admin/kurulum` akışına yönlenir: ofis bilgileri, tasarım, palet, önizleme, onay. Tamamlanınca tasarım ailesi, tema, renkler ve yazı tipi ofis için kilitlenir; konsoldan yeniden açılabilir.
 
-İlan, bölge ve blog detay sayfaları ISR ile üretilir (ilk istekte oluşturulur, sonra önbellekten sunulur). Bu sayfaların ağacındaki bileşenler — Next.js her sayfada önceden render ettiği için `not-found.tsx` dosyaları dahil — `headers()` / `cookies()` **kullanmamalıdır**; aksi halde sayfa çalışma anında dinamiğe döner ve 500 hatası verir (yalnızca production'da görülür, `next dev`'de görülmez).
+**Özel alan adı.** Ekle → TXT kaydıyla sahiplik doğrulaması → DNS yönlendirme kontrolü → aktif (`src/modules/domains/service.ts`). Site yalnız aktif alan adında açılır. Barındırma tarafındaki alan adı kaydı uygulama tarafından yapılmaz; elle eklenir.
 
-## 7. SEO
+**Abonelik ve ödeme.** Abonelikler konsoldan elle yönetilir; dönem uzatma `subscription_payment_events` tablosuna olay olarak yazılır. **Çevrimiçi ödeme kapalıdır:** depoda gerçek bir ödeme sağlayıcısı sürücüsü yoktur, `/api/odeme/bildirim/*` 404 döner. Açılması için hem yapılandırılmış gerçek sürücü hem veritabanı bayrağı gerekir. Tasarım: [docs/BILLING_ARCHITECTURE.md](./docs/BILLING_ARCHITECTURE.md).
 
-- Her sayfada başlık/açıklama, kanonik adres, Open Graph ve Twitter etiketleri.
-- **Dinamik OG görselleri:** site (`/og`) ve ilan (`/ilan/{slug}/og`: kapak fotoğrafı + başlık + fiyat), 1200×630.
-- **Yapılandırılmış veri:** `RealEstateAgent`/`Organization`, `WebSite`, `BreadcrumbList`, `BlogPosting`, ilanlarda `RealEstateListing` + `Offer` + yer bilgisi. Sahte puan/yorum (`aggregateRating`, `review`) **eklenmez**; Google'ın emlak ilanı için bir zengin sonuç türü olmadığı kod içinde belgelenmiştir.
-- Kiracıya özel `sitemap.xml` (demo ilanlar hariç), `robots.txt` (panel, önizleme, özel bağlantılar kapalı), `manifest.webmanifest`.
-- Yönlendirme tablosu (panelden yönetilir; kalıcı → 308, geçici → 307), ince içerikli bölge sayfalarında `noindex`.
-
-## 8. Harita
-
-Döşemeler tarayıcıya `/api/tiles/{z}/{x}/{y}` üzerinden sunulur; sağlayıcı API anahtarı yalnızca sunucudadır (`MAP_PROVIDER`, `MAP_API_KEY`, `MAP_STYLE`, `MAP_TILE_URL`). Google Maps, kullanım koşulları döşemelerin proxy/önbellekle sunulmasına izin vermediği için bu mimaride desteklenmez.
-
-## 9. Güvenlik özeti
-
-- `SUPABASE_SERVICE_ROLE_KEY` yalnızca sunucuda (`server-only` modülleri); dar kapsamlı işlemler için kullanılır: herkese açık form kaydı (`submit_lead`, hız sınırlı), olay sayaçları, denetim kaydı, kullanıcı hesabı oluşturma/şifre belirleme (yetki önce sunucuda doğrulanır), zamanlanmış temizlik, platform okuma işlemleri.
-- Form güvenliği: Zod doğrulama, HTML temizleme, gizli tuzak alanı ve en kısa doldurma süresi (bot koruması), IP özeti başına hız sınırı (10 dakikada 3, 24 saatte 10 talep).
-- IP adresleri ve oturumlar geri döndürülemez şekilde özetlenir (`sha256(tuz:ip:tarayıcı:gün)`); analitik kişisel veri toplamaz.
-- Güvenlik başlıkları ve CSP `next.config.ts` içinde; panel ve platform sayfaları `noindex` + `no-store`.
-- Dışa aktarma (CSV/JSON) `data.export` yetkisi ister, siteler arası isteği reddeder ve denetim kaydına yazılır; CSV formül enjeksiyonuna karşı korunur.
-- Marka görselleri sunucuda yeniden kodlanır (SVG kabul edilmez), dosya adı depolama yolunda kullanılmaz.
-- İki adımlı doğrulama (TOTP): `user_org_ids()` oturumun doğrulama düzeyini (`aal`) kontrol eder; MFA kurmuş kullanıcının kod girilmemiş oturumu ve MFA zorunlu ofisin sahip/yöneticisi hiçbir ofis verisine erişemez (veritabanında zorlanır, sunucu katmanı `/admin/dogrulama`'ya yönlendirir).
-- Ortam ayrımı: `SITE_ENV` (`production` / `demo` / `preview` / `development`, yoksa `VERCEL_ENV`). Canlı dışındaki her ortam `noindex` başlığı, site haritasız robots.txt ve "DEMO ORTAMI" bandı ile sunulur (`src/lib/site-env.ts`). `supabase/seed.sql` yalnızca açık onayla ve gerçek ilan bulunmayan veritabanında çalışır.
-
-## 9a. Bildirimler ve izleme (Stage 3)
-
-- Yeni talep → `submit_lead` → yanıt sonrası (`after()`) e-posta (`src/modules/notifications`; Resend HTTP API veya kapalı). Varsayılan e-posta içeriği kişisel veri içermez. Alıcılar `organization_notification_settings` (herkese kapalı tablo), gönderimler `notification_deliveries` tablosuna yazılır; kanal alanı WhatsApp/webhook eklenmesine hazırdır.
-- Hatalar: `src/instrumentation.ts` (`onRequestError`) ve tarayıcı hataları (`/api/monitoring/client-error`) → tek satır JSON log + isteğe bağlı Sentry (SDK'sız) / webhook; kişisel veri maskelenir. `GET /api/health` uptime içindir.
-- Vercel Speed Insights her zaman, Web Analytics yalnızca analitik çerez onayıyla yüklenir.
-- Özel alan adları `src/modules/domains` üzerinden (`DOMAIN_PROVIDER=manual|vercel`).
-
-## 10. Klasör yapısı (özet)
+## 7. Medya hattı
 
 ```
-src/
-├── proxy.ts                     # kiracı çözümleme, oturum yenileme, yeniden yazma
-├── app/
-│   ├── t/[tenant]/…             # herkese açık site (her kiracı için)
-│   ├── admin/(panel)/…          # ofis yönetim paneli
-│   ├── admin/(print)/…          # yazdırılabilir PDF broşür
-│   ├── platform/…               # süper admin paneli
-│   ├── actions/…                # server action'lar (yetki + doğrulama + RLS)
-│   └── api/…                    # tiles, track, cron, admin (QR, branding, export)
-├── components/                  # ui, layout, property, gallery, admin, platform…
-├── modules/                     # properties, media, content, crm, seo, maps, audit, export, platform
-├── platform/                    # auth (oturum, yetkiler), tenant, branding (tema), audit, actions
-└── lib/                         # supabase istemcileri, env, format, slug, utils
-supabase/migrations/             # veritabanı şeması (sırayla uygulanır)
-tests/security/rls.test.mjs      # güvenlik testleri (MFA dahil)
-tests/unit/*.test.mjs            # birim testleri
-docs/                            # işletim, yedekleme, canlıya çıkış belgeleri
-scripts/                         # create-admin, prelaunch, yedek/geri yükleme, konum içe aktarma
-tests/e2e/*.spec.ts              # Playwright uçtan uca testler
+Tarayıcı ─(1) yetki + kota + sınır kontrolü, "pending" kayıt, imzalı yükleme adresi
+         ─(2) dosya doğrudan Storage'a (6 MB'tan büyükse TUS ile devam ettirilebilir)
+         ─(3) sunucu gerçek dosya türünü doğrular, yönü düzeltir, WebP boyutlarını üretir
 ```
 
-## 11. Bilinen sınırlamalar
+- **Boyutlar:** 320 · 640 · 960 · 1440 · 2048 · 2880 px; büyütme yapılmaz.
+- **Sınırlar:** dosya başına 50 MB, en az 600×400 px, en çok 100 MP, ilan başına 50 fotoğraf. JPG, PNG, WEBP, AVIF kabul edilir; HEIC tarayıcıda dönüştürülmeye çalışılır.
+- **Kovalar:** `media-originals` (özel; orijinal ve konum bilgisi burada kalır), `media` (herkese açık, üretilen boyutlar), `branding` (marka görselleri). `property-images` eski kovadır.
+- **Yollar** `organizations/{ofis}/…` ile başlar ve kullanıcının dosya adını içermez.
+- **Marka görselleri** sunucuda yeniden kodlanır. SVG yalnız logo, mobil logo ve site simgesinde, güvenlik denetiminden sonra kabul edilir ve PNG'ye çevrilir.
 
-- Ödeme altyapısı bağlı değildir; abonelikler süper admin panelinden elle yönetilir (veritabanı yapısı hazırdır).
-- Referans konum verisi şu an Ankara'nın bir bölümünü kapsar (1 il, 5 ilçe, 15 mahalle); Türkiye geneli veri `npm run import:locations` ile resmî kaynaktan yüklenir (docs/LOCATION_DATA.md).
-- Özel alan adı için DNS kaydı platform dışında yapılır; Vercel'e ekleme `DOMAIN_PROVIDER=vercel` ile otomatikleşir, aksi halde elle yapılır.
-- Yeni talep e-posta bildirimi e-posta sağlayıcısı (Resend) yapılandırılınca çalışır; WhatsApp bildirimi henüz yoktur.
-- Oturum açmış bir kullanıcı, başka bir kiracının **yayındaki** ilan görselinin iç meta verilerini (ör. orijinal dosya adı) API üzerinden okuyabilir; anonim ziyaretçi için bu sütunlar kapalıdır. Özel dosyalar ve yayında olmayan içerik her durumda kapalıdır.
+## 8. Önbellek
+
+Herkese açık veriler ofise özel etiketlerle önbelleğe alınır (`src/lib/cache-tags.ts`: `org:{id}`, `:properties`, `:content`, `:redirects`). Panelden yapılan değişiklik yalnız ilgili ofisin etiketlerini geçersiz kılar. Ofis sitesi sayfaları en geç 300 saniyede yenilenir. Panel ve önizleme yanıtları önbelleğe alınmaz.
+
+ISR sayfalarının ağacında (`not-found.tsx` dahil) `headers()` ve `cookies()` kullanılmamalıdır; sayfayı istek anında dinamiğe çevirir.
+
+## 9. SEO
+
+- Başlık, açıklama, kanonik adres, Open Graph ve paylaşım görselleri (`/og`, `/ilan/{slug}/og`).
+- Yapılandırılmış veri: `RealEstateAgent` / `LocalBusiness` / `Organization`, `WebSite`, `BreadcrumbList`, `RealEstateListing`, `BlogPosting`. Uydurma puan ya da yorum eklenmez.
+- Ofise özel `sitemap.xml` (demo ilanlar hariç), `robots.txt`, `manifest.webmanifest`.
+- Üretim dışındaki ortamlar arama motorlarına kapalıdır (`SITE_ENV`, `src/lib/site-env.ts`); yalnız `KARAY_HOSTS` alan adlarında bu karar ayrıdır.
+
+## 10. Zamanlanmış işler
+
+`vercel.json` iki günlük görev tanımlar; ikisi de `CRON_SECRET` ister.
+
+| Yol | Saat (UTC) | İş |
+| --- | --- | --- |
+| `/api/cron/media-cleanup` | 03:17 | 24 saatten eski yarım yüklemeleri, silme kuyruğunu ve sahipsiz dosyaları temizler; 730 günden eski denetim kayıtlarını ve 180 günden eski sunum olaylarını siler |
+| `/api/cron/morning-digest` | 04:05 | Sabah özeti e-postası. **Varsayılan kapalıdır:** `MORNING_DIGEST_ENABLED=1` değilse hiçbir e-posta göndermez |
+
+Sahipsiz dosya temizliği `MEDIA_STRAY_SWEEP=off` ile durdurulur; veritabanı geri yüklemeden önce kapatılması gerekir ([docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md)). Günlük yedek, yedek izleme ve kesinti izleme GitHub Actions iş akışlarındadır.
+
+## 11. Dış servisler
+
+| Servis | Kullanım | Yapılandırma |
+| --- | --- | --- |
+| Supabase | Veritabanı, kimlik doğrulama, depolama | Zorunlu |
+| Vercel | Barındırma, zamanlanmış görev; Speed Insights ve Web Analytics yalnız ziyaretçi analitik onayı verirse yüklenir | `vercel.json` |
+| E-posta (Resend) | Talep bildirimi, davet, şifre sıfırlama | `EMAIL_PROVIDER`; varsayılan `none` (gönderilmez) |
+| Harita | OSM, MapTiler, Stadia, Mapbox ya da özel şablon; döşemeler `/api/tiles` üzerinden gelir, anahtar tarayıcıya gitmez | `MAP_PROVIDER` |
+| Hata izleme | Tek satır JSON günlük; isteğe bağlı Sentry ve webhook; kişisel veri maskelenir | `SENTRY_DSN`, `ERROR_WEBHOOK_URL` |
+
+WhatsApp ve telefon düğmeleri yalnız bağlantıdır; WhatsApp ya da SMS gönderen bir bütünleşme yoktur. `GET /api/health` uygulama ve veritabanı erişimini bildirir. Ortam değişkenlerinin adları ve açıklamaları `.env.example` dosyasındadır.
+
+## 12. Güvenlik özeti
+
+- `SUPABASE_SERVICE_ROLE_KEY` yalnız sunucu modüllerinde (`server-only`), dar kapsamlı sistem işlemleri için kullanılır.
+- IP adresi düz metin olarak değil, tuzlu özet olarak işlenir. Talep e-postası varsayılan olarak kişisel veri içermez.
+- İçerik güvenliği politikası ve güvenlik başlıkları `next.config.ts`, alan adına bağlı başlıklar `src/proxy.ts` içindedir.
+- Panel, konsol, önizleme ve sunum sayfaları `noindex` ve `no-store` ile sunulur.
+- Dışa aktarma izin ister, denetim kaydına yazılır; CSV çıktısı formül enjeksiyonuna karşı korunur.
+- Kişisel veri işlemleri (dışa aktarma, anonimleştirme, kalıcı silme) müşteri kartından yapılır.
+
+## 13. Testler
+
+| Katman | Konum | Komut |
+| --- | --- | --- |
+| Birim ve sözleşme | `tests/unit/` | `npm run test:unit` |
+| Güvenlik (RLS, roller, yalıtım) | `tests/security/` | `npm run test:rls` (yalnız yerel ya da ayrı test veritabanı) |
+| Uçtan uca | `tests/e2e/` | `npm run test:e2e` |
+| Derleme çıktısı | `tests/build/` | `npm run test:build` (önce `npm run build`) |
+
+`npm run check` tür denetimi, lint ve derlemeyi çalıştırır. CI (`elvankent-ci`) bunlara ek olarak bağımlılık ve gizli anahtar taraması, runbook ve geri yükleme provası yapar; sonuç `ci-gate` işinde toplanır.
+
+## 14. Bilinen sınırlamalar
+
+- Çevrimiçi ödeme ve sabah özeti kapalıdır (bkz. §6 ve §10).
+- WhatsApp, SMS ve takvim eşitlemesi yoktur; bildirimler panel içi ve e-postadır.
+- Depodaki başlangıç konum verisi sınırlıdır; tam veri `npm run import:locations` ile yüklenir ([docs/LOCATION_DATA.md](./docs/LOCATION_DATA.md)).
+- Özel alan adının barındırmaya eklenmesi elle yapılır. `DOMAIN_PROVIDER` seçeneği eski soyutlamadan kalmıştır; bugünkü akış onu çağırmaz.

@@ -9,7 +9,6 @@
 -- buradan alınır. "durum" sütununda DUR varsa migration UYGULANMAZ.
 -- Tablo/fonksiyon yoksa ya da tablo boşsa sorgu hata vermez, satır "yok" der (query_to_xml + xmltable
 -- ile dolaylı okuma; değerler XML kaçışı olmadan, veritabanındaki hâliyle gösterilir).
--- Adımlar ve gerekçe: docs/K17_KARAYS_RELEASE.md
 -- =============================================================================
 with
 v as (

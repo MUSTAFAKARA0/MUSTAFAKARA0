@@ -58,7 +58,7 @@ Tetikleyici `WHEN (media-originals, sahibi dolu)` koşuluyla yalnız ilgili yaz�
 | Mevcut müşteri verisine etkisi | **Yok.** Satır/dosya değiştirilmez, mevcut nesneler denetlenmez; yalnız uygulamadan **sonraki** orijinal yazımları etkiler. 01'in 9. satırı bildirilenden büyük orijinali olan bekleyen satırları yalnız sayar (bilgi) |
 | Kesinti | CREATE TRIGGER `storage.objects` üzerinde birkaç ms'lik kilit; `lock_timeout` 3 sn; yüklemeler kısa süre bekleyebilir, okumalar/site etkilenmez. Düşük trafikte |
 | Geri alma | `05_rollback.sql` (tek işlem; yalnız tetikleyici + fonksiyon silinir; veri yok). Sonra 01: 7. satır 0. Uygulama kodu geri alınmaz (gerekmez). Ayrıca Vercel geri dönüşü gerekmez |
-| Kanıt (kod) | CI #210: SZ-01…SZ-08 gerçek Storage'a karşı yeşil (FormData ve TUS dahil); CI #211 üç iş (sonuç KALAN_ISLER KI-42'de); yerel prova 01→05→01→03→04 yeşil; database-reviewer ve security-reviewer: engelleyici/kritik yok |
+| Kanıt (kod) | CI #210: SZ-01…SZ-08 gerçek Storage'a karşı yeşil (FormData ve TUS dahil); CI #211 üç iş; yerel prova 01→05→01→03→04 yeşil; database-reviewer ve security-reviewer: engelleyici/kritik yok |
 
 **Uygulama sırası (sahip, yazılı onaydan sonra):**
 1. Taze yedek: Actions › `elvankent-backup` › Run workflow › **production dalı** (KI-41 Aşama 1'den beri yedek ortamı yalnız bu dalda) ›

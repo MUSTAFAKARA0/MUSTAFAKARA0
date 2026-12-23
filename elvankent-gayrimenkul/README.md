@@ -1,9 +1,9 @@
-# Elvankent Gayrimenkul — Emlak Platformu (V2)
+# KARAYS
 
-`elvankentgayrimenkul.com` için geliştirilmiş; mobil öncelikli, SEO uyumlu ve **çok kiracılı (SaaS'a hazır)** gayrimenkul platformu. Elvankent Gayrimenkul varsayılan kiracıdır; aynı altyapıda başka emlak ofisleri kendi alan adı, markası, kullanıcıları ve yalıtılmış verileriyle çalışabilir.
+Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi web sitesi, ilan yönetimi, CRM'i, alan adı, markası ve yalıtılmış verisi olur. "Elvankent Gayrimenkul" depodaki örnek (varsayılan) ofistir. Klasör adı tarihsel nedenlerle `elvankent-gayrimenkul` olarak kalmıştır.
 
 - **Ziyaretçi:** gelişmiş arama ve filtreler, SEO dostu kategori ve bölge sayfaları, 4K fotoğraflardan üretilen hızlı galeri (tam ekran, yakınlaştırma, klavye/kaydırma), gizlilik korumalı harita, WhatsApp/telefon, bilgi-randevu-değerleme formları, favoriler ve karşılaştırma (üyeliksiz), paylaşım, müşteriye özel ilan seçkileri, blog, dinamik paylaşım görselleri.
-- **Ofis paneli (`/admin`):** özet panel, otomatik kaydeden ilan sihirbazı, 4K fotoğraf yükleme (devam ettirilebilir), sıralama/kapak/döndürme, QR kod ve PDF broşür, CRM (talepler, müşteriler, randevular, koleksiyonlar), analitik, medya kütüphanesi, blog ve sayfalar, bölge sayfaları, SEO ve yönlendirmeler, şirket ayarları (white-label), kullanıcılar ve roller, güvenlik kayıtları, veri dışa aktarma.
+- **Ofis paneli (`/admin`):** özet panel, otomatik kaydeden ilan sihirbazı, 4K fotoğraf yükleme (devam ettirilebilir), sıralama/kapak/döndürme, QR kod ve PDF broşür, CRM (talepler, müşteriler, arama kriterleri, görevler ve Bugün, satış panosu, takvim, randevular), KARAYS Match, Akıllı Sunum, Talep Radar, analitik, medya kütüphanesi, blog ve sayfalar, bölge sayfaları, SEO ve yönlendirmeler, şirket ayarları (white-label), kullanıcılar ve roller, güvenlik kayıtları, veri dışa aktarma.
 - **Süper admin (`/platform`):** organizasyonlar, planlar ve abonelikler, alan adları, kullanıcılar, sistem kayıtları.
 
 ## Belgeler
@@ -11,7 +11,6 @@
 | Belge | İçerik |
 | --- | --- |
 | [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
-| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Tarihsel geliştirme günlüğü (25.11.2026'ya kadar; güncel değildir) |
 | [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
 | [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
 | [docs/TESTLER.md](./docs/TESTLER.md) | Birim, güvenlik ve uçtan uca testlerin yapısı, komutları ve ortam değişkenleri (yalnız adları) |
@@ -26,9 +25,8 @@
 | [docs/OPERATIONS.md](./docs/OPERATIONS.md) | Bildirimler, hata izleme/uptime, MFA, harita sağlayıcısı, alan adları |
 | [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md) | Veritabanı + Storage yedekleme ve geri yükleme |
 | [docs/LOCATION_DATA.md](./docs/LOCATION_DATA.md) | Türkiye il/ilçe/mahalle verisi: kaynak, CSV biçimi, içe aktarma |
-| [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (hukukçu incelemesi için; hukuki görüş değildir) |
+| [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (teknik envanter; hukuki görüş değildir) |
 | [docs/GO_LIVE_CONTENT_CHECKLIST.md](./docs/GO_LIVE_CONTENT_CHECKLIST.md) | Gerçek içerik ve SEO geçiş listesi |
-| [TESLIM_RAPORU.md](./TESLIM_RAPORU.md) | V1 teknik teslim raporu (tarihsel) |
 | [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md) | Üçüncü taraf varlıklar ve lisanslar: yazı tipleri, ikonlar, kütüphaneler, GSAP, görsel kaynakları |
 
 ### Belge indeksi (diğer klasörler)
@@ -39,11 +37,8 @@
 | --- | --- |
 | [docs/durum/](./docs/durum/) | `MASTER_STATUS.md` (tek merkezi durum belgesi), karar kayıtları, açık sorunlar |
 | [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
-| [docs/legal/](./docs/legal/) | Hukuk incelemesi için hazırlanmış taslaklar (hukuki görüş değildir) |
 | [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
 | [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
-| `docs/KI*`, `docs/PHASE*`, `docs/O4_*`, `docs/O5_*`, `docs/P1B_*`, `docs/PR3_*` | Aşama ve yayın planları, ön kontroller, geri yükleme planları (tarihsel kayıt; güncel durum için `docs/durum/`) |
-| `KARAY-FAZ0-LAUNCH-READINESS.md`, `KARAY-FAZ1-COMMERCIAL-OPERATIONS.md` | KARAY Faz 0 ve Faz 1 hazırlık belgeleri |
 | `ops-requests/` | Canlıya yazan **tek kullanımlık** tetik dosyaları. Sahip onayı olmadan düzenlenmez ve yeniden tetiklenmez |
 
 ## Hızlı başlangıç
