@@ -6,6 +6,7 @@ import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { SaveBar } from '@/components/site-editor/site-actions';
 import { setSiteFeatures } from '@/app/actions/site-builder';
+import { sameValue } from '@/lib/same-value';
 import { cn } from '@/lib/utils';
 import type { FeatureKey, FeatureOverrides } from '@/site-config/schema';
 
@@ -31,7 +32,7 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
   const [values, setValues] = useState<FeatureOverrides>(initial);
   const [pending, setPending] = useState(false);
   const [, startTransition] = useTransition();
-  const dirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const dirty = !sameValue(values, initial);
   return (
     <div className="max-w-4xl">
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">

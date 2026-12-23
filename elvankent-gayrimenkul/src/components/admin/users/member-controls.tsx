@@ -20,6 +20,7 @@ import {
   revokePendingInvite,
   setMemberStatus,
 } from '@/app/actions/admin-users';
+import { memberDialogTitle } from '@/components/admin/users/member-dialog-title';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 
 /**
@@ -88,7 +89,7 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
         </Button>
       </DialogTrigger>
       <DialogContent
-        title={result ? (result.invited ? 'Davet gönderildi' : 'Kullanıcı eklendi') : 'Yeni kullanıcı'}
+        title={memberDialogTitle(result)}
         description={result ? undefined : 'Ekibinize danışman, editör veya yönetici davet edin. Kişi daveti kabul edince ekibe katılır.'}
         size="lg"
       >

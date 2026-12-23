@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { panelThemeCss } from '../../src/platform/branding/panel-theme';
 import { dismissConsent, scrollThrough } from '../support/tasarim';
 
@@ -21,12 +21,62 @@ const WIDTHS = [1440, 390] as const;
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(300_000);
 
-async function shoot(page: Page, name: string, url: string | null, after?: (p: Page) => Promise<void>) {
+type Open = (page: Page, url: string) => Promise<unknown>;
+const openIdle: Open = (page, url) => page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+
+/**
+ * /site-onizleme için `networkidle` karşılığı. Önizlemedeki hayalî ilanların (/ilan/ornek-…) RSC ön yüklemelerinde yanıt
+ * milisaniyeler içinde gelir ama gövdesi okunmadan bırakılır; Chromium isteği 7-30 sn sonra bitmiş sayar ve `networkidle`
+ * o kadar bekler. Burada YALNIZ ön yüklemelerin bitişi beklenmez (sessizlik süresini onlar da baştan başlatır); öteki bütün
+ * istekler (betik, stil, yazı tipi, görsel) sonuna kadar beklenir ve ölçüt aynıdır: 500 ms ağ sessizliği. Ardından yazı
+ * tiplerinin hazır, ekrandaki görsellerin yüklü ve sayfa ölçülerinin durağan olması beklenir.
+ */
+const openPreview: Open = async (page, url) => {
+  const pending = new Set<Request>();
+  let quietSince = Date.now();
+  const start = (r: Request) => {
+    if (!r.headers()['next-router-prefetch']) pending.add(r);
+    quietSince = Date.now();
+  };
+  const end = (r: Request) => {
+    if (pending.delete(r)) quietSince = Date.now();
+  };
+  // Önceki belge kapanır: yarım kalan isteklerine bitiş olayı gelmeyebilir, bu sayfanın hesabına karışmasın
+  await page.goto('about:blank');
+  page.on('request', start).on('requestfinished', end).on('requestfailed', end);
+  try {
+    const res = await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
+    expect(res?.status(), 'önizleme yanıtı').toBe(200);
+    await expect
+      .poll(() => (Date.now() - quietSince < 500 ? 'ağ etkin' : [...pending].map((r) => r.url()).join(' ')), { message: '500 ms ağ sessizliği', timeout: 30_000, intervals: [50] })
+      .toBe('');
+  } finally {
+    page.off('request', start).off('requestfinished', end).off('requestfailed', end);
+  }
+  await page.waitForFunction(
+    async () => {
+      await document.fonts.ready;
+      const loaded = [...document.images].every((i) => {
+        const b = i.getBoundingClientRect();
+        const onScreen = b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth;
+        return i.complete || !onScreen;
+      });
+      const size = () => [document.documentElement.scrollWidth, document.documentElement.scrollHeight].join('x');
+      const before = size();
+      await new Promise((r) => setTimeout(r, 100));
+      return loaded && document.fonts.status === 'loaded' && size() === before;
+    },
+    undefined,
+    { timeout: 30_000 },
+  );
+};
+
+async function shoot(page: Page, name: string, url: string | null, after?: (p: Page) => Promise<void>, open: Open = openIdle) {
   for (const width of WIDTHS) {
     try {
       if (!url) throw new Error('adres bulunamadı');
       await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+      await open(page, url);
       if (after) await after(page);
       // Giriş/kaydırma animasyonları bitsin (GSAP ve CSS): sayfa bir kez sonuna kadar kaydırılır
       await scrollThrough(page);
@@ -131,11 +181,11 @@ test('EKR-4 ofis siteleri: yenilenen üç tema', async ({ page }) => {
     const p = enc({ manifest: { siteType: 'real-estate-office', designFamily: family, variants: {} }, info: { siteName: 'Örnek Emlak', address: { city: 'Ankara' }, social: {}, seo: {} } });
     for (const s of ['ana-sayfa', 'ilanlar', 'ilan']) {
       const url = `/site-onizleme?p=${p}&s=${s}`;
-      await shoot(page, `site-${family}-${s}`, url);
+      await shoot(page, `site-${family}-${s}`, url, undefined, openPreview);
       // Görüntünün yanında gerçek doğrulama: her iki genişlikte yatay taşma yok, sayfada tek h1
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
-        await page.goto(url, { waitUntil: 'networkidle' });
+        await openPreview(page, url);
         const r = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, h1: document.querySelectorAll('h1').length }));
         expect(r.overflow, `${family} ${s} @${width}: yatay taşma`).toBeLessThanOrEqual(0);
         expect(r.h1, `${family} ${s} @${width}: h1 sayısı`).toBe(1);
