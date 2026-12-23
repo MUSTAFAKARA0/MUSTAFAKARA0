@@ -127,6 +127,55 @@ if [ -d "$OPS/password_flag_gate" ]; then
   echo "  tamam: 01 DUR, 03 reddedildi, iz yok; ikisi yeniden uygulandi"
 fi
 
+# --- task_read_fast: politika ya da RLS bilinen durumda degilken 01 DUR, 03 ve 05 durur, 04 HATA; hicbiri politikaya dokunmaz ---
+# Her bozuk durum veritabaninda kurulur, denenir ve kayitli kosulla geri alinir (alter policy: kosul birebir geri yazilir).
+if [ -d "$OPS/task_read_fast" ]; then
+  echo "== task_read_fast: bozuk politika ve kapali RLS"
+  trf_qual() { sql -Atc "select qual from pg_policies where schemaname = 'public' and tablename = '$1' and policyname = '$2'"; }
+  trf_state() { sql -Atc "select (select string_agg(p::text, E'\n' order by p.tablename, p.policyname) from pg_policies p where p.schemaname = 'public' and p.tablename in ('tasks', 'customers'))
+    || (select string_agg(relname || ':' || relrowsecurity, ',' order by relname) from pg_class where oid in ('public.tasks'::regclass, 'public.customers'::regclass))"; }
+  trf_stops() { # etiket dosya: betik DUR ile durmali, politika ve RLS aynen kalmali
+    local before; before="$(trf_state)"
+    if sql -f "$OPS/task_read_fast/$2" >"$OUT/trf.out" 2>"$OUT/trf.err"; then fail "task_read_fast/$2 durmadi: $1"; fi
+    grep -q 'DUR: ' "$OUT/trf.err" || { cat "$OUT/trf.err" >&2; fail "task_read_fast/$2 beklenen korumayla durmadi: $1"; }
+    [ "$(trf_state)" = "$before" ] || fail "task_read_fast/$2 durdugu halde politika degisti: $1"
+  }
+  trf_broken() { # etiket bozma_SQL geri_alma_SQL [05 de durmali: evet]
+    local clean; clean="$(trf_state)"
+    sql -c "$2" >/dev/null || fail "task_read_fast: bozuk durum kurulamadi: $1"
+    [ "$(trf_state)" != "$clean" ] || fail "task_read_fast: bozuk durum hicbir sey degistirmedi: $1"
+    step task_read_fast 01_preflight.sql  neg_pre
+    grep -Eq '\bDUR\b' "$OUT/task_read_fast.neg_pre.out" || { cat "$OUT/task_read_fast.neg_pre.out" >&2; fail "task_read_fast/01 DUR basmadi: $1"; }
+    step task_read_fast 04_postflight.sql neg_post
+    grep -Eq '\bHATA\b' "$OUT/task_read_fast.neg_post.out" || { cat "$OUT/task_read_fast.neg_post.out" >&2; fail "task_read_fast/04 HATA basmadi: $1"; }
+    trf_stops "$1" 03_apply.sql
+    [ "${4:-}" != evet ] || trf_stops "$1" 05_rollback.sql
+    sql -c "$3" >/dev/null || fail "task_read_fast: bozuk durum geri alinamadi: $1"
+    [ "$(trf_state)" = "$clean" ] || fail "task_read_fast: geri alma sonrasi durum ilk durumla ayni degil: $1"
+    echo "  tamam: $1"
+  }
+  trf_scope="$(trf_qual customers crm_scope)"; trf_cread="$(trf_qual customers customers_read)"
+  # 01, 03 ve 05 iki yazilista da sinanir; 04 eski yazilista zaten HATA verir, onun kaniti TQ turudur
+  for form in TQ TS; do
+    [ "$form" = TQ ] || step task_read_fast 05_rollback.sql neg_rb
+    q="$(trf_qual tasks tasks_read)"
+    back="alter policy tasks_read on public.tasks using ($q)"
+    trf_broken "$form: tasks_read kosuluna 'or true' eklenmis" "alter policy tasks_read on public.tasks using (($q) or true)" "$back" evet
+    trf_broken "$form: tasks_read elle sikilastirilmis" "alter policy tasks_read on public.tasks using (($q) and status <> 'done')" "$back" evet
+    trf_broken "$form: tasks_read baska role de acik" "alter policy tasks_read on public.tasks to authenticated, anon" "alter policy tasks_read on public.tasks to authenticated" evet
+    trf_broken "$form: tasks tablosunda RLS kapali" "alter table public.tasks disable row level security" "alter table public.tasks enable row level security" evet
+    trf_broken "$form: customers crm_scope degismis" "alter policy crm_scope on public.customers using (($trf_scope) or source is not null)" "alter policy crm_scope on public.customers using ($trf_scope)"
+    trf_broken "$form: customers_read degismis" "alter policy customers_read on public.customers using (($trf_cread) or true)" "alter policy customers_read on public.customers using ($trf_cread)"
+    trf_broken "$form: customers tablosunda RLS kapali" "alter table public.customers disable row level security" "alter table public.customers enable row level security"
+  done
+  # Saglam semada (iki yazilis) kapilar acik kalir
+  step task_read_fast 01_preflight.sql  neg_ok1; no_dur task_read_fast neg_ok1
+  step task_read_fast 03_apply.sql      neg_re
+  step task_read_fast 01_preflight.sql  neg_ok2; no_dur task_read_fast neg_ok2
+  step task_read_fast 04_postflight.sql neg_ok3; no_dur task_read_fast neg_ok3 hata
+  echo "  tamam: saglam semada 01 ve 04 temiz; yeniden uygulandi"
+fi
+
 # --- P2-F: geri donus veri varken DURUR (sessiz veri kaybi yok) ---------------------------------------------------
 # Sentetik satir eklenir; 05 DUR ile durmali ve hicbir seyi kaldirmamali; satir silinir, nesneler yerinde kalir.
 guard_check() { # runbook tablo ekleme_sql silme_kosulu beklenen_DUR_iletisi

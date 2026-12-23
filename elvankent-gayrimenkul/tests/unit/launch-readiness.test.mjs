@@ -910,6 +910,28 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       for (const f of ['01_preflight.sql', '03_apply.sql', '04_postflight.sql']) assert.ok(read(`supabase/ops/task_read_fast/${f}`).includes(`'${hash}'`), `${f}: ${name} özeti`);
     }
   });
+  test('task_read_fast: politikalar parça aramayla değil özetle tanınır; 01, 03 ve 04 aynı ölçütü, 05 aynı tasks_read ölçütünü kullanır', () => {
+    // Özetlerin veritabanındaki gerçek politikalarla eşleştiğini ve bozuk durumlarda DUR / HATA verildiğini rehearse-runbooks.sh sınar
+    const sql = Object.fromEntries(files.map((f) => [f, norm(read(`supabase/ops/task_read_fast/${f}`))]));
+    const pick = (f, re) => {
+      const all = [...sql[f].matchAll(re)].map((m) => m[0]);
+      assert.ok(all.length >= 1, `${f}: ölçüt bulundu`);
+      assert.equal(new Set(all).size, 1, `${f}: ölçüt dosya içinde tek`);
+      return all[0];
+    };
+    const state = /coalesce\(\(select case when p\.cmd <> 'SELECT' or p\.permissive <> 'PERMISSIVE' or p\.roles <> array\['authenticated'\]::name\[\] then .*?'tasks_read'\), 'yok'\)/g;
+    const customers = /\(coalesce\(\(select c\.relrowsecurity from pg_class c where c\.oid = to_regclass\('public\.customers'\)\), false\) and .*?customers_read:PERMISSIVE:SELECT:\{authenticated\}:[0-9a-f]{32}'\)/g;
+    const gates = ['01_preflight.sql', '03_apply.sql', '04_postflight.sql'];
+    for (const f of [...gates, '05_rollback.sql']) {
+      assert.doesNotMatch(sql[f], /\bqual (not )?i?like\b/i, `${f}: koşul parça aramayla tanınmaz`);
+      assert.equal(pick(f, state), pick('01_preflight.sql', state), `${f}: tasks_read ölçütü`);
+      assert.ok(sql[f].includes("coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.tasks')), false)"), `${f}: tasks RLS`);
+    }
+    assert.equal(pick('01_preflight.sql', state).match(/= '[0-9a-f]{32}' then 'T[SQ]'/g)?.length, 2, 'iki bilinen tanım: TS ve TQ');
+    for (const f of gates) assert.equal(pick(f, customers), pick('01_preflight.sql', customers), `${f}: customers ölçütü`);
+    const rehearse = read('scripts/rehearse-runbooks.sh');
+    for (const s of ['or true', 'elle sikilastirilmis', 'crm_scope degismis', 'tasks tablosunda RLS kapali']) assert.ok(rehearse.includes(s), `prova: ${s}`);
+  });
   test('presentation_request_assign: 05 fonksiyonu presentations tanımından birebir kurar; 01, 03 ve 05 iki özeti kapı olarak kullanır', () => {
     const head = 'create or replace function public.present_request_appointment(';
     const others = readdirSync(new URL('supabase/pending/', root)).filter((f) => read(`supabase/pending/${f}`).includes(`\n${head}`)).sort();

@@ -13,21 +13,22 @@ select sira, kontrol, deger, durum from (
          case when to_regprocedure('public.karay_schema_version()') is not null and case when to_regprocedure('public.karay_schema_version()') is null then 'fonksiyon yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select public.karay_schema_version() as n', false, false, '') columns n text path 'n') x limit 1) end >= '20261018000001' then 'TAMAM (bu betik sürümü DEĞİŞTİRMEZ)' else 'DUR: şema sürümü en az 20261018000001 olmalı' end
   union all
   select 3, 'tasks_read politikası (TS = task_scope tanımı, TQ = bu değişiklik)  [KAYDET]', coalesce((select case
-            when p.qual like '%crm_task_visible_for(organization_id, assigned_to, created_by, customer_id,%' then 'TS'
-            when p.qual like '%crm_task_visible_for(organization_id, assigned_to, created_by, NULL::uuid,%' and p.qual like '%customers c%' and p.qual like '%(c.id = tasks.customer_id)%'
-                 and p.qual like '%user_org_ids(''leads.read''::text)%' and p.qual like '%crm_task_org_ids(false)%' then 'TQ'
+            when p.cmd <> 'SELECT' or p.permissive <> 'PERMISSIVE' or p.roles <> array['authenticated']::name[] then 'tanınmıyor'
+            when md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g'))) = '3b9c1cb21cba664756f47a5084af62dc' then 'TS'
+            when md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g'))) = 'f7d37b90d06c05e3c2183f50ddd7d814' then 'TQ'
             else 'tanınmıyor' end
-          from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks' and p.policyname = 'tasks_read'
-           and p.cmd = 'SELECT' and p.permissive = 'PERMISSIVE' and p.roles = array['authenticated']::name[]), 'yok'),
+          from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks' and p.policyname = 'tasks_read'), 'yok'),
          case coalesce((select case
-            when p.qual like '%crm_task_visible_for(organization_id, assigned_to, created_by, customer_id,%' then 'TS'
-            when p.qual like '%crm_task_visible_for(organization_id, assigned_to, created_by, NULL::uuid,%' and p.qual like '%customers c%' and p.qual like '%(c.id = tasks.customer_id)%'
-                 and p.qual like '%user_org_ids(''leads.read''::text)%' and p.qual like '%crm_task_org_ids(false)%' then 'TQ'
+            when p.cmd <> 'SELECT' or p.permissive <> 'PERMISSIVE' or p.roles <> array['authenticated']::name[] then 'tanınmıyor'
+            when md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g'))) = '3b9c1cb21cba664756f47a5084af62dc' then 'TS'
+            when md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g'))) = 'f7d37b90d06c05e3c2183f50ddd7d814' then 'TQ'
             else 'tanınmıyor' end
-          from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks' and p.policyname = 'tasks_read'
-           and p.cmd = 'SELECT' and p.permissive = 'PERMISSIVE' and p.roles = array['authenticated']::name[]), 'yok') when 'TS' then 'TAMAM' when 'TQ' then 'BİLGİ: zaten uygulanmış; 03 zararsız' else 'DUR: önce task_scope runbook''u (ya da politika elle değiştirilmiş; inceleyin)' end
+          from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks' and p.policyname = 'tasks_read'), 'yok') when 'TS' then 'TAMAM' when 'TQ' then 'BİLGİ: zaten uygulanmış; 03 zararsız' else 'DUR: önce task_scope runbook''u (ya da politika elle değiştirilmiş; inceleyin)' end
   union all
-  select 4, 'tasks tablosunda başka politika yok', ((select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks') = 1)::text, case when (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks') = 1 then 'TAMAM' else 'DUR: beklenmeyen politika; inceleyin' end
+  select 4, 'tasks tablosunda satır güvenliği (RLS) açık ve başka politika yok',
+         'RLS ' || case when coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.tasks')), false) then 'açık' else 'KAPALI' end || ' · politika: ' || (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks')::text,
+         case when not coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.tasks')), false) then 'DUR: tasks tablosunda RLS kapalı; politikalar uygulanmıyor, önce inceleyin'
+              when (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'tasks') = 1 then 'TAMAM' else 'DUR: beklenmeyen politika; inceleyin' end
   union all
   select 5, 'Eşdeğerlik koşulu: görev ve müşteri görünürlük fonksiyonları bilinen tanımda (4)', ((coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_task_visible_for(uuid,uuid,uuid,uuid,uuid,uuid[],uuid[])')), 'yok') = 'f71ef695eca8a3f466dff6d4e5b364ad'
           and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_customer_visible(uuid)')), 'yok') = '23f79dfebc0a28c7b1da89f4d5751a71'
@@ -39,17 +40,13 @@ select sira, kontrol, deger, durum from (
           and coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_linked_customer_ids()')), 'yok') = '21626630a2b5559546a054e314996f05') then 'TAMAM' else 'DUR: görünürlük fonksiyonlarından biri değişmiş; eşdeğerlik yeniden sınanmalı' end
   union all
   select 6, 'Eşdeğerlik koşulu: customers okuma politikaları (customers_read, crm_scope) bilinen biçimde', ((coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.customers')), false)
-          and (select coalesce(string_agg(p.policyname || ':' || p.permissive || ':' || p.cmd, ',' order by p.policyname), '') from pg_policies p
-                where p.schemaname = 'public' and p.tablename = 'customers' and p.cmd in ('SELECT', 'ALL')) = 'crm_scope:RESTRICTIVE:ALL,customers_read:PERMISSIVE:SELECT'
-          and (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.policyname = 'crm_scope' and p.qual like '%crm_all_org_ids()%'
-                and p.qual like '%assigned_to = ( SELECT %uid()%' and p.qual like '%crm_pool_org_ids()%' and p.qual like '%crm_linked_customer_ids()%') = 1
-          and (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.policyname = 'customers_read' and p.qual like '%user_org_ids(''leads.read''::text)%') = 1))::text,
+          and (select coalesce(string_agg(concat_ws(':', p.policyname, p.permissive, p.cmd, p.roles::text, md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g')))), ',' order by p.policyname), '')
+                 from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.cmd in ('SELECT', 'ALL'))
+              = 'crm_scope:RESTRICTIVE:ALL:{authenticated}:95ba050bc1689e93f29826527d806ee2,customers_read:PERMISSIVE:SELECT:{authenticated}:eeeb11fca86833ca18a63f0a505f3aad'))::text,
          case when (coalesce((select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.customers')), false)
-          and (select coalesce(string_agg(p.policyname || ':' || p.permissive || ':' || p.cmd, ',' order by p.policyname), '') from pg_policies p
-                where p.schemaname = 'public' and p.tablename = 'customers' and p.cmd in ('SELECT', 'ALL')) = 'crm_scope:RESTRICTIVE:ALL,customers_read:PERMISSIVE:SELECT'
-          and (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.policyname = 'crm_scope' and p.qual like '%crm_all_org_ids()%'
-                and p.qual like '%assigned_to = ( SELECT %uid()%' and p.qual like '%crm_pool_org_ids()%' and p.qual like '%crm_linked_customer_ids()%') = 1
-          and (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.policyname = 'customers_read' and p.qual like '%user_org_ids(''leads.read''::text)%') = 1) then 'TAMAM' else 'DUR: customers okuma politikaları değişmiş; eşdeğerlik yeniden sınanmalı' end
+          and (select coalesce(string_agg(concat_ws(':', p.policyname, p.permissive, p.cmd, p.roles::text, md5(btrim(regexp_replace(p.qual, '\s+', ' ', 'g')))), ',' order by p.policyname), '')
+                 from pg_policies p where p.schemaname = 'public' and p.tablename = 'customers' and p.cmd in ('SELECT', 'ALL'))
+              = 'crm_scope:RESTRICTIVE:ALL:{authenticated}:95ba050bc1689e93f29826527d806ee2,customers_read:PERMISSIVE:SELECT:{authenticated}:eeeb11fca86833ca18a63f0a505f3aad') then 'TAMAM' else 'DUR: customers okuma politikaları değişmiş; eşdeğerlik yeniden sınanmalı' end
   union all
   select 7, 'Görev / görev geçmişi sayısı (veri değişmez)', (select count(*) from public.tasks)::text || ' / ' || (select count(*) from public.task_events)::text, 'BİLGİ'
   union all
