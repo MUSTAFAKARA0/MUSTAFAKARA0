@@ -449,3 +449,45 @@ test('WK-14 sayfa açılır açılmaz yazma: kontrollü alanın değeri korunur 
   }
   console.log('WK-BILGI hidrasyon öncesi yazma:', JSON.stringify(sonuc));
 });
+
+test('WK-15 hareketi azalt: tanıtım sayfasında ve panelde kalan animasyon / satır içi dönüşüm (bilgi)', async ({ browser }) => {
+  const canli = () => document.getAnimations().map((a) => {
+    const e = (a.effect as KeyframeEffect | null)?.target as HTMLElement | null;
+    const t = a.effect?.getComputedTiming();
+    return `${a.constructor.name}:${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? ''} ${a.playState} ${e?.tagName}.${String(e?.className).slice(0, 60)}${(a.effect as KeyframeEffect | null)?.pseudoElement ?? ''} süre=${String(t?.duration)} tekrar=${t?.iterations} dolgu=${t?.fill}`;
+  });
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    const ctx = await browser.newContext({ ...test.info().project.use, reducedMotion });
+    const p = await ctx.newPage();
+    await p.goto('/karay');
+    for (const ms of [400, 3000]) {
+      await p.waitForTimeout(ms);
+      console.log(`WK-BILGI /karay ${reducedMotion} +${ms}:`, JSON.stringify(await p.evaluate(canli)));
+    }
+    await ctx.close();
+  }
+});
+
+test('WK-16 panel ve site sayfalarında yerine oturmayan hareket öğesi yok', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const ctx = await browser.newContext({ ...test.info().project.use, reducedMotion: 'no-preference' });
+  const page = await ctx.newPage();
+  await login(page);
+  const kalan: string[] = [];
+  for (const u of ['/karay', '/', '/ilanlar', '/admin', '/admin/bugun', '/admin/analitik', '/admin/ilanlar', '/admin/satis', '/platform']) {
+    await page.goto(u, { waitUntil: 'networkidle' });
+    await scrollThrough(page);
+    await page.waitForTimeout(6000);
+    const l = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-ks-motion="rise"],[data-ks-motion="wipe"]')]
+        .flatMap((r) => [r, ...(Array.from(r.children) as HTMLElement[])])
+        .filter((e) => e.style.transform || e.style.clipPath || getComputedStyle(e).transform !== 'none')
+        .map((e) => `${e.tagName}.${e.className.slice(0, 50)} style="${e.getAttribute('style')}" hesap=${getComputedStyle(e).transform} ust=${Math.round(e.getBoundingClientRect().top)}`)
+        .concat([...document.querySelectorAll<HTMLElement>('[data-ks-motion="count"]')].map((e) => [(e.querySelector('[aria-hidden="true"]') ?? e).textContent, e.dataset.ksFinal]).filter(([x, y]) => x !== y).map((x) => `sayaç ${x.join(' ≠ ')}`)),
+    );
+    for (const x of l) kalan.push(`${u} ${x}`);
+  }
+  console.log('WK-BILGI oturmayan hareket:', JSON.stringify(kalan));
+  await ctx.close();
+  expect(kalan).toEqual([]);
+});

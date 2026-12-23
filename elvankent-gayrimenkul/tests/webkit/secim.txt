@@ -1,0 +1,14 @@
+--repeat-each=2
+tests/webkit
+e2e-https/design-catalog-new
+e2e-https/site-creation
+e2e-https/site-factory.spec
+e2e-https/design-families
+e2e-https/office-address
+e2e-https/hareket
+e2e-https/visitor
+e2e-https/admin.spec
+e2e-https/listing-description
+e2e-https/acceptance
+e2e-https/owner-separation
+e2e-https/member-reset

@@ -21,20 +21,12 @@ function yama(page: Page, context: BrowserContext) {
   const C = Object.getPrototypeOf(context) as any;
   const L = Object.getPrototypeOf(page.locator('body')) as any;
 
-  const sar = new WeakMap<object, any>();
-  const on = P.on;
-  P.on = function (ev: string, fn: any) {
-    if (ev !== 'pageerror' && ev !== 'console') return on.call(this, ev, fn);
-    const w = (x: any) => {
-      const text = ev === 'pageerror' ? x.message : x.text();
-      if (!IPTAL.test(text)) fn(x);
-    };
-    sar.set(fn, w);
-    return on.call(this, ev, w);
-  };
-  const off = P.off;
-  P.off = function (ev: string, fn: any) {
-    return off.call(this, ev, sar.get(fn) ?? fn);
+  // pageerror / console olayları yayınlanırken süzülür (dinleyici bağlama işlevi her örneğin kendi özelliğidir)
+  const emit = P.emit;
+  P.emit = function (ev: string, ...a: any[]) {
+    if (ev === 'pageerror' && IPTAL.test(a[0]?.message ?? '')) return false;
+    if (ev === 'console' && IPTAL.test(a[0]?.text?.() ?? '')) return false;
+    return emit.call(this, ev, ...a);
   };
 
   const goto = P.goto;
@@ -49,6 +41,12 @@ function yama(page: Page, context: BrowserContext) {
     }
   };
 
+  const newPage = C.newPage;
+  C.newPage = async function () {
+    const p = await newPage.call(this);
+    p.on('crash', () => console.log('WK-COKME', p.url(), '|', test.info().title));
+    return p;
+  };
   const grant = C.grantPermissions;
   C.grantPermissions = function (list: string[], o: any) {
     return grant.call(this, list.filter((x) => x !== 'clipboard-write'), o);
@@ -98,14 +96,11 @@ export const test = base.extend<{ wk: void }>({
       if (browserName === 'webkit' && !yamali) {
         const c = await browser.newContext();
         yama(await c.newPage(), c);
+        browser.on('disconnected', () => console.log('WK-TARAYICI-KAPANDI', test.info().title));
         await c.close();
       }
       await use();
     },
     { auto: true },
   ],
-  page: async ({ page }, use) => {
-    page.on('crash', () => console.log('WK-COKME', page.url()));
-    await use(page);
-  },
 });

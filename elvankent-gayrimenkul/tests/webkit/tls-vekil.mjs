@@ -70,7 +70,7 @@ const proxy = http.createServer((q, r) => {
 proxy.on('connect', (req, sock, head) => {
   const port = Number(req.url.split(':').pop());
   sock.on('error', quiet);
-  if (port !== APP_TLS && port !== SUPA_TLS) return sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+  if (port !== APP_TLS && port !== SUPA_TLS && port !== SUPA) return sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
   const up = net.connect(port, '127.0.0.1', () => {
     sock.write('HTTP/1.1 200 OK\r\n\r\n');
     if (head.length) up.write(head);
