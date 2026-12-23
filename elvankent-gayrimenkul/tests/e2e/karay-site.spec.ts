@@ -501,6 +501,23 @@ test('KARAY-12: KARAY marka/iletişim ayarı kiracı sitelerine sızmaz', async 
   await expect.poll(async () => (await page.request.get('/karay')).text(), { timeout: 15000 }).not.toContain(KARAY_MAIL);
 });
 
+test('KARAY-12b: KARAYS ayarlarında hatalı bağlantı alanında işaretlenir, hiçbir şey kaydedilmez', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/platform/ayarlar');
+  const before = await service!.from('platform_settings').select('*').eq('id', true).single();
+  const field = page.getByLabel('Instagram');
+  await field.fill('instagram.com/karays');
+  await page.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.locator('#kp-instagram_url-error')).toContainText('https:// ile başlayan geçerli bir adres');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toBeFocused();
+  await expect(page.getByText('Lütfen işaretli alanları kontrol edin.').first()).toBeVisible();
+  const after = await service!.from('platform_settings').select('*').eq('id', true).single();
+  expect(after.data).toEqual(before.data);
+  await page.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(page.locator('#kp-instagram_url-error')).toHaveCount(0);
+});
+
 test('KARAY-13: KARAY sayfası telefonda çalışır (menü, form, taşma yok)', async ({ browser }) => {
   const m = await open(browser, '/karay', { width: 390, height: 844 });
   await expect(m.page.getByRole('heading', { level: 1 })).toBeVisible();

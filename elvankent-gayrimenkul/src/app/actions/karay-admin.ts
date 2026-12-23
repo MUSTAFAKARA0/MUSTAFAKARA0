@@ -30,7 +30,8 @@ export async function updateKarayLead(id: string, status: string, note: string):
 export async function updateKarayProfile(input: KarayProfileInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const parsed = profileSchema.safeParse(input);
-    if (!parsed.success) throw new ActionError(parsed.error.issues[0]?.message ?? 'Geçersiz değer.');
+    // Bütün hatalı alanlar formda işaretlenir (runAction ZodError'ı alan hatalarına çevirir)
+    if (!parsed.success) throw parsed.error;
     const session = await requireSuperAdmin();
     const { error } = await session.supabase
       .from('platform_settings')

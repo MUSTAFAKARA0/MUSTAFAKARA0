@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { SaveBar } from '@/components/site-editor/site-actions';
+import { firstFieldErrors, focusFirstInvalid } from '@/lib/field-errors';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
 import { addOrgNote, updateKarayLead, updateKarayProfile } from '@/app/actions/karay-admin';
 import type { KarayProfileInput } from '@/modules/karay/profile-schema';
@@ -104,20 +105,22 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
   const [, startTransition] = useTransition();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const rootRef = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   return (
-    <div className="max-w-4xl space-y-6">
+    <div ref={rootRef} className="max-w-4xl space-y-6">
       {GROUPS.map((g) => (
         <section key={g.title} className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-[15px] font-bold">{g.title}</h2>
           <p className="mt-1 text-[13px] text-muted-foreground">{g.description}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {g.fields.map((f) => (
-              <Field key={f.key} label={f.label} htmlFor={`kp-${f.key}`} hint={f.hint} optional={f.key !== 'company_name'} className={f.textarea ? 'sm:col-span-2' : undefined}>
+              <Field key={f.key} label={f.label} htmlFor={`kp-${f.key}`} hint={f.hint} error={errors[f.key]} optional={f.key !== 'company_name'} className={f.textarea ? 'sm:col-span-2' : undefined}>
                 {f.textarea ? (
-                  <Textarea id={`kp-${f.key}`} rows={3} maxLength={f.max} value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
+                  <Textarea id={`kp-${f.key}`} rows={3} maxLength={f.max} value={values[f.key]} aria-invalid={Boolean(errors[f.key]) || undefined} aria-describedby={errors[f.key] ? `kp-${f.key}-error` : undefined} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
                 ) : (
-                  <Input id={`kp-${f.key}`} type={f.type ?? 'text'} maxLength={f.max} value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
+                  <Input id={`kp-${f.key}`} type={f.type ?? 'text'} maxLength={f.max} value={values[f.key]} aria-invalid={Boolean(errors[f.key]) || undefined} aria-describedby={errors[f.key] ? `kp-${f.key}-error` : undefined} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
                 )}
               </Field>
             ))}
@@ -139,12 +142,20 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
         dirty={dirty}
         saveLabel="Kaydet"
         note="Kaydedilince KARAYS sayfasında (5 dk önbellek yenilenerek) hemen görünür."
-        onReset={() => setValues(initial)}
+        onReset={() => {
+          setValues(initial);
+          setErrors({});
+        }}
         onSave={async () => {
           setPending(true);
           const res = await updateKarayProfile(values);
           setPending(false);
-          if (!res.ok) return void toast.error(res.error);
+          setErrors({});
+          if (!res.ok) {
+            setErrors(firstFieldErrors(res.fieldErrors));
+            focusFirstInvalid(rootRef.current);
+            return void toast.error(res.error);
+          }
           toast.success(res.message ?? 'Kaydedildi.');
           startTransition(() => router.refresh());
         }}
