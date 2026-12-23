@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { serverEnv } from '@/lib/server-env';
+import { signingKey } from '@/lib/signing-key';
 
 /**
  * Site önizleme belirteci: taslak yapılandırmayı YALNIZCA bu belirteci taşıyan tarayıcı
@@ -10,16 +10,12 @@ import { serverEnv } from '@/lib/server-env';
 export const PREVIEW_COOKIE = 'eg_site_preview';
 const TTL_SECONDS = 60 * 60;
 
-function key(): string | null {
-  return serverEnv.supabaseServiceRoleKey || serverEnv.ipHashSalt || null;
-}
-
 function sign(payload: string, k: string): string {
   return createHmac('sha256', k).update(`eg-site-preview|${payload}`).digest('base64url');
 }
 
 export function createPreviewToken(orgId: string, now = Date.now()): string | null {
-  const k = key();
+  const k = signingKey();
   if (!k) return null;
   const payload = `${orgId}.${Math.floor(now / 1000) + TTL_SECONDS}`;
   return `${payload}.${sign(payload, k)}`;
@@ -27,7 +23,7 @@ export function createPreviewToken(orgId: string, now = Date.now()): string | nu
 
 /** Geçerliyse kiracı kimliğini döndürür */
 export function verifyPreviewToken(token: string | null | undefined, now = Date.now()): string | null {
-  const k = key();
+  const k = signingKey();
   if (!k || !token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;

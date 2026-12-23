@@ -979,6 +979,7 @@
  ],
  "src/modules/domains/verification.ts": [
   "hashVerificationValue",
+  "legacyVerificationValue",
   "newVerification",
   "verificationValue"
  ],

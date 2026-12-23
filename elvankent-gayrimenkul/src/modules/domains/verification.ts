@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { serverEnv } from '@/lib/server-env';
+import { legacySigningKey, signingKey } from '@/lib/signing-key';
 
 /**
  * Alan adı doğrulama kodu (TXT değeri). Veritabanına yazılmaz: kod sunucu anahtarıyla
@@ -13,19 +13,35 @@ import { serverEnv } from '@/lib/server-env';
  */
 const PREFIX = 'karay-site-verification=';
 
-function key(): string | null {
-  return serverEnv.supabaseServiceRoleKey || serverEnv.ipHashSalt || null;
-}
-
 export function hashVerificationValue(value: string): string {
   return createHash('sha256').update(value.trim(), 'utf8').digest('hex');
 }
 
-export function verificationValue(input: { id: string; orgId: string; hostname: string; nonce: string }): string | null {
-  const k = key();
+interface VerificationInput {
+  id: string;
+  orgId: string;
+  hostname: string;
+  nonce: string;
+}
+
+function sign(input: VerificationInput, k: string | null): string | null {
   if (!k) return null;
   const mac = createHmac('sha256', k).update(`eg-domain-verify|${input.id}|${input.orgId}|${input.hostname}|${input.nonce}`).digest('base64url');
   return `${PREFIX}${mac}`;
+}
+
+export function verificationValue(input: VerificationInput): string | null {
+  return sign(input, signingKey());
+}
+
+/**
+ * APP_SIGNING_SECRET tanımlanmadan önce üretilmiş, hâlâ bekleyen kod (en fazla 7 gün yaşar). Yalnız ekranda doğru kodu
+ * göstermek içindir; doğrulamayı veritabanındaki özet belirler. İmza anahtarı değişmediyse ya da imza kapalıysa null.
+ */
+export function legacyVerificationValue(input: VerificationInput): string | null {
+  const current = signingKey();
+  const legacy = legacySigningKey();
+  return current && legacy !== current ? sign(input, legacy) : null;
 }
 
 export function newVerification(input: { id: string; orgId: string; hostname: string }): { nonce: string; value: string; hash: string } | null {
