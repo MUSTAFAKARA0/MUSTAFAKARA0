@@ -41,7 +41,7 @@ Hizmet için ücret, komisyon veya başka bir bedel talep edilmez. Ofis'in alan 
 7.2 **Talimat:** KARAYS verileri yalnızca Ofis'in belgelenmiş talimatı (bu sözleşme, panel ayarları ve yazılı talimatlar) doğrultusunda ve Hizmet'in sunulması amacıyla işler. Verileri kendi amaçları için kullanmaz, satmaz, pazarlamada kullanmaz. Talimatın mevzuata aykırı olduğunu düşünürse Ofis'i bilgilendirir.
 7.3 **İşlemenin niteliği:** İlgili kişiler: site ziyaretçileri ve form dolduranlar, müşteri ve adayları, mülk sahipleri, Ofis çalışanları. Veri kategorileri: kimlik, iletişim, talep ve müşteri işlem bilgileri, gayrimenkul bilgileri, işlem güvenliği kayıtları. İşlemeler: kaydetme, depolama, barındırma, yedekleme, görüntüleme, e-posta bildirimi, dışa aktarma, silme.
 7.4 **Özel nitelikli veri:** İşlenmesi amaçlanmaz. Ofis, serbest metin alanlarına bu tür veri girmemeyi ve çalışanlarını buna göre yönlendirmeyi kabul eder. Girilmesi hâlinde KVKK m.6 kapsamındaki işleme şartından Ofis sorumludur; KARAYS, Ofis talimatıyla bu verileri siler.
-7.5 **Güvenlik (KVKK m.12/1):** KARAYS en az şu tedbirleri alır: TLS ile şifreli iletim; ofisler arası satır bazlı yetkilendirme; rol bazlı erişim ve iki adımlı doğrulama seçeneği; denetim kayıtları; form kayıtlarında ham IP yerine geri döndürülemez özet; hız sınırlama; şifreli yedekleme ve geri yükleme testi; hata kayıtlarında e-posta ve telefonun maskelenmesi; verilere yalnızca zorunlu hâllerde ve kayıt altında erişim.
+7.5 **Güvenlik (KVKK m.12/1):** KARAYS en az şu tedbirleri alır: TLS ile şifreli iletim; ofisler arası satır bazlı yetkilendirme; rol bazlı erişim ve iki adımlı doğrulama seçeneği; denetim kayıtları; form kayıtlarında ham IP yerine geri döndürülemez özet; hız sınırlama; yedekleme (veriler depolanırken sağlayıcı tarafından şifrelenir) ve geri yükleme testi; hata kayıtlarında e-posta ve telefonun maskelenmesi; verilere yalnızca zorunlu hâllerde ve kayıt altında erişim.
 7.6 **Gizlilik:** KARAYS ve verilere erişen kişiler gizlilik yükümlülüğü altındadır. Bu yükümlülük sözleşme sona erdikten sonra da devam eder.
 7.7 **İlgili kişi başvuruları:** KARAYS, Ofis'in KVKK m.11 başvurularını yanıtlayabilmesi için dışa aktarma, düzeltme ve silme işlevlerini sağlar. KARAYS'a doğrudan gelen başvuruları [3] iş günü içinde Ofis'e iletir ve başvuruyu kendisi yanıtlamaz.
 7.8 **Veri ihlali:** KARAYS, Ofis verilerini etkileyen bir ihlali öğrendiği andan itibaren gecikmeksizin ve en geç **24 saat** içinde Ofis'e bildirir. Bildirimde bilinen ölçüde ihlalin niteliği, zamanı, etkilenen veri kategorileri ve kişi sayısı, olası sonuçları ve alınan tedbirler yer alır. Ofis'in Kurul'a 72 saat içinde ve ilgili kişilere bildirim yapabilmesi için gereken desteği verir.
@@ -57,7 +57,7 @@ Hizmet için ücret, komisyon veya başka bir bedel talep edilmez. Ofis'in alan 
 | Vercel Inc. (ABD) | Barındırma, içerik dağıtım ağı | AB-Almanya (fra1) + küresel CDN | [durum/tarih] |
 | Resend, Inc. (ABD) | Bildirim e-postası | Gönderim AB-İrlanda; saklama ABD | [durum/tarih] |
 | Functional Software Inc. – Sentry (ABD) | Hata kaydı (kişisel veri maskelenir) | [AB] | [durum/tarih] |
-| Cloudflare Inc. (ABD) – R2 | Şifreli yedek | [AB yargı alanı] | [durum/tarih] |
+| Cloudflare Inc. (ABD) – R2 | Yedek depolama (depolanırken sağlayıcı tarafından şifrelenir) | [AB yargı alanı] | [durum/tarih] |
 | [Google LLC – Gmail] (ABD) | Destek yazışmaları | ABD | [durum/tarih] |
 
 8.2 KARAYS, yeni bir alt veri işleyen eklemeden en az [15] gün önce Ofis'e e-posta ile bildirir. Ofis haklı gerekçeyle itiraz ederse fesih hakkını kullanabilir.

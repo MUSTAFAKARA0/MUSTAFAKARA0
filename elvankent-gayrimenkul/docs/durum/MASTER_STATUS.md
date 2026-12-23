@@ -1,6 +1,6 @@
 # KARAYS · MASTER STATUS
 
-> Tek merkezi durum belgesi. Son güncelleme: **22.12.2026**, ana dal `fd32aa3` (PR #131 ve #132 sonrası).
+> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `1734377` (PR #141 sonrası).
 > Etiketler: **DOĞRULANDI** (belirtilen gün komut, API ya da CI ile görüldü) · **SÜRÜYOR** · **AÇIK** · **BİLİNMİYOR**.
 > Bu depo herkese açıktır. Buraya sır, kişisel veri, canlı kayıt sayısı, açık güvenlik ayrıntısı, canlı veritabanının hangi geçişte
 > olduğu, hak sahipliği ya da hukuki değerlendirme **yazılmaz**; bunlar sahibin depo dışındaki kayıtlarındadır.
@@ -17,7 +17,7 @@
 | Madde | Durum |
 |---|---|
 | Next.js 16.4.6 (App Router), React 19.2.8, TypeScript, Supabase / PostgreSQL 17 (RLS, roller, iki adımlı doğrulama), Vercel, GitHub Actions, Playwright 1.63 | DOĞRULANDI 22.12 (`package.json`) |
-| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 45 dosya | DOĞRULANDI 22.12 |
+| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 46 dosya | DOĞRULANDI 23.12 |
 | Bekleyen dosya canlıya **kendiliğinden uygulanmaz**. Her biri `supabase/ops/<modül>/01–05` runbook'uyla, yedek ve sahibin ayrı onayıyla elle uygulanır. PR birleştirmek veritabanını değiştirmez | DOĞRULANDI 22.12 (iş akışları ve derleme günlüğü incelendi) |
 | Bağımlılık denetimi: üretimde 0, bütün zincirde 0 bilinen açık | DOĞRULANDI 22.12 (`npm audit`) |
 
@@ -33,15 +33,17 @@
 | Kabul testi düzeltmeleri | #95, #97, #98, #99, #100, #101, #102, #105, #106 |
 | Grup 1: 14 PR'ın birleşik yayını | #131 → `ba6fb4f` |
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
+| Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
 
 Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 
 ## 4. Test ve yayın
 | Madde | Durum |
 |---|---|
-| Ana dal CI #736 (`fd32aa3`): 6/6. Birim 2605, güvenlik 690, tarayıcı 331 + 121 + 32; başarısız 0, atlanan 5 | DOĞRULANDI 22.12 |
+| Ana dal CI #756 (`1734377`): 6/6. Birim 2630, güvenlik 700, tarayıcı 334 + 121 + 32; başarısız 0, atlanan 5 | DOĞRULANDI 23.12 |
 | Atlanan 5 tarayıcı testi bilinçli koşullara bağlıdır (ölçüm testi yalnız istenince, biri yalnız eski şemada, üçü yalnız masaüstünde) | DOĞRULANDI 22.12 (kod) |
-| Yayın sonrası 30. ve 60. dakika kontrolleri: sağlık, sayfalar, arama, ilan, hata kayıtları temiz | DOĞRULANDI 22.12 |
+| Yayın sonrası 30. ve 60. dakika kontrolleri: sağlık, sayfalar, arama, ilan, hata kayıtları temiz | DOĞRULANDI 23.12 |
+| Temiz klonda yalnız belgeler izlenerek kurulum, yerel veritabanı, testler ve derleme (#139) | DOĞRULANDI 23.12 (yerel); yeni barındırılan hesaplarla uçtan uca kurulum denenmedi |
 | CI'da birim ve güvenlik testleri sessizce atlanamaz (#96) | DOĞRULANDI |
 | Canlıda uygulanmış geçişlerin birebir bileşimi CI'da sınanmaz: CI "hepsi" ve "hiçbiri" uçlarını sınar | Bilinen sınır |
 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | AÇIK |
@@ -49,12 +51,12 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 ## 5. Süren işler
 | İş | PR |
 |---|---|
-| Denemedeki ofiste paket değişikliği tek veritabanı işleminde (yeni bekleyen dosya) | #133 |
-| Bağlantı formlarının kuralı yayın kuralıyla aynı | #134 |
+| Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
 | Kişisel veri dosyası: eksik alanlar | #119 |
+| Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |
 | Lisans bildirimi (taslak; sahip kararı bekliyor) | #111 |
 
-Kural: #133 tamamlanana kadar **denemedeki ofisin paketi değiştirilmez**.
+Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**. Veritabanı işlevi yoksa konsol, denemede kalan ofiste paket değişikliğini kapalı gösterir; ofisi "Aktif" ya da "Ödeme gecikmiş" yapan atama bu kapsamda değildir.
 
 ## 6. Değiştirilmeyecek ayarlar
 - `enforce_subscription_limits` kapalı kalır (K-05). Sabah özeti gönderim anahtarı kapalı kalır (K-06).
