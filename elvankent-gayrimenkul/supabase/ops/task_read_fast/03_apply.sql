@@ -8,6 +8,7 @@
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
+set local search_path = public, extensions; -- politika metni (ve özeti) oturumun yoluna göre yazılır
 
 do $koruma$
 declare surum text;

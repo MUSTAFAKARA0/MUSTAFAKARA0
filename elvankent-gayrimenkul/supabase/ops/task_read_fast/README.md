@@ -48,5 +48,8 @@ runbook'un `05`'i çalıştırılır.
 
 **Bakım kuralı:** `customers` okuma politikası ile `crm_customer_visible()` birlikte değiştirilir. Yalnız biri değişirse TQ-02 kırmızı olur.
 
+**Rol:** betikleri `postgres` rolüyle çalıştırın (Supabase SQL Editor'ün varsayılanı). `03` ve `05` arama yolunu kendileri ayarlar; `01` ve `04`
+başka bir rolle sağlam şemada da `DUR` / `HATA` verebilir. `tasks_read` gerçekten elle değiştirilmişse `task_scope/03` onu bilinen hâline döndürür.
+
 **Sıra:** taze yedek → 01 (DUR yok) → 02 (sakla) → 03 → 04 (1. satır TAMAM) → kabul testi: danışman hesabıyla Görevler ve Analitik ›
 Satış açılır; görev sayısı öncekiyle aynıdır.
