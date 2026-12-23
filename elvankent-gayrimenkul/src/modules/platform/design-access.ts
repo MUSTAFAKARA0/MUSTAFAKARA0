@@ -1,4 +1,5 @@
 import 'server-only';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 
 /**
@@ -17,6 +18,18 @@ export async function disabledFamilies(db: Db): Promise<{ available: boolean; di
   const { data, error } = await db.from('design_family_settings').select('family_id, enabled');
   if (error) return { available: !missingSchema(error), disabled: new Set() };
   return { available: true, disabled: new Set((data ?? []).filter((r) => !r.enabled).map((r) => r.family_id)) };
+}
+
+/** Aile → yayındaki yapılandırması o aileyi kullanan site sayısı (yalnız süper yönetici: RLS bütün siteleri gösterir). Okunamazsa boş. */
+export async function familyUsage(db: Db): Promise<Map<string, number>> {
+  const { data, error } = await fetchAll((from, to) => db.from('site_configs').select('published').order('organization_id').range(from, to));
+  if (error) console.error('tasarım ailesi kullanımı okunamadı', { code: error.code ?? 'yok' });
+  const usedBy = new Map<string, number>();
+  for (const c of error ? [] : data) {
+    const fam = (c.published as { style?: { origin?: { family?: string } } } | null)?.style?.origin?.family;
+    if (fam) usedBy.set(fam, (usedBy.get(fam) ?? 0) + 1);
+  }
+  return usedBy;
 }
 
 /** Kiracıya izin verilmiş aileler (global kapatılanlar dahil — KARAY ekranı için) */

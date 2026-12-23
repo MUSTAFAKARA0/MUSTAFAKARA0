@@ -1,5 +1,6 @@
 import 'server-only';
 import { FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
 
@@ -20,9 +21,21 @@ export const SUBSCRIPTION_LABELS: Record<string, { label: string; tone: 'success
 };
 
 export async function listPlatformOrgs(session: SessionUser): Promise<PlatformOrg[]> {
-  const { data, error } = await session.supabase.rpc('platform_organizations');
+  const { data, error } = await fetchAll((from, to) =>
+    session.supabase.rpc('platform_organizations').order('is_default', { ascending: false }).order('created_at').order('id').range(from, to),
+  );
   if (error) throw new Error(`Organizasyonlar yüklenemedi: ${error.message}`);
-  return data ?? [];
+  return data;
+}
+
+export type PlatformSite = Database['public']['Functions']['platform_sites']['Returns'][number];
+
+export async function listPlatformSites(session: SessionUser): Promise<PlatformSite[]> {
+  const { data, error } = await fetchAll((from, to) =>
+    session.supabase.rpc('platform_sites').order('is_default', { ascending: false }).order('name').order('organization_id').range(from, to),
+  );
+  if (error) console.error('site listesi okunamadı', { code: error.code ?? 'yok' });
+  return error ? [] : data;
 }
 
 export async function listPlans(session: SessionUser) {

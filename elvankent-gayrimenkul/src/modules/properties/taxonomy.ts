@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import { createPublicClient } from '@/lib/supabase/server';
 import type { Tables } from '@/types/supabase';
 
@@ -22,25 +23,11 @@ export interface Taxonomy {
 const EMPTY: Taxonomy = { cities: [], districts: [], neighborhoods: [], propertyTypes: [], features: [] };
 const collator = new Intl.Collator('tr');
 
-/**
- * Tablonun TÜM satırları: Supabase API'si istek başına en fazla 1000 satır döndürür;
- * Türkiye geneli mahalle verisi (~50 bin) yüklendiğinde listeler sessizce eksik
- * kalmasın diye 1000'erlik sayfalarla okunur (her sayfa ayrı önbelleğe alınır).
- */
-async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<{ data: T[]; error: { message: string } | null }> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await build(from, from + 999);
-    if (error) return { data: rows, error };
-    rows.push(...(data ?? []));
-    if (!data || data.length < 1000) return { data: rows, error: null };
-  }
-}
-
 /** Platform geneli referans veriler: konum hiyerarşisi, emlak tipleri, özellikler (1 saat önbellek). */
 export const getTaxonomy = cache(async (): Promise<Taxonomy> => {
   if (!isSupabaseConfigured()) return EMPTY;
   const supabase = createPublicClient([cacheTags.taxonomy], 3600);
+  // Türkiye geneli mahalle verisi (~50 bin) 1000'erlik sayfalarla okunur; her sayfa ayrı önbelleğe alınır
   const [cities, districts, neighborhoods, types, features] = await Promise.all([
     fetchAll((a, b) => supabase.from('cities').select('id, name, slug, latitude, longitude').order('id').range(a, b)),
     fetchAll((a, b) => supabase.from('districts').select('id, city_id, name, slug, latitude, longitude').order('id').range(a, b)),

@@ -283,12 +283,12 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
     <footer className="site-footer bg-surface-inverse text-inverse-foreground">
       {contactBand && (
         <div className="border-b border-inverse-foreground/10">
-          <div className="container-page grid gap-8 py-12 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-16 lg:py-16">
+          <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 py-12 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-16 lg:py-16">
             <div>
               <p className={heading}>İletişim</p>
               <h2 className="font-display text-[clamp(2rem,4.2vw,3.4rem)] leading-[1.05] tracking-[-0.01em] text-balance text-inverse-foreground">Bir sonraki adresiniz için konuşalım.</h2>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
               {phone && s.phone && (
                 <li>
                   <a href={phone} className="group flex items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4 transition hover:bg-inverse-foreground/14">
@@ -327,7 +327,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                   <a href={`mailto:${s.email}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-inverse-foreground/8 px-5 py-4 transition hover:bg-inverse-foreground/14">
                     <span className="min-w-0">
                       <span className="block text-[12px] font-semibold tracking-[0.12em] text-inverse-foreground uppercase">E-posta</span>
-                      <span className="mt-0.5 block truncate text-[17px] font-semibold">{s.email}</span>
+                      <span className="mt-0.5 block break-all text-[17px] font-semibold sm:truncate">{s.email}</span>
                     </span>
                     <Mail className="size-5 shrink-0 text-inverse-foreground/60" aria-hidden />
                   </a>

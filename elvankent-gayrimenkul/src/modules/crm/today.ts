@@ -1,5 +1,6 @@
 import 'server-only';
 import { one } from '@/lib/utils';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
 import { getTaskAccess, listTasks, type TaskAccess, type TaskView } from './tasks';
@@ -102,14 +103,16 @@ export async function getTodayData(ctx: OrgContext): Promise<TodayData> {
           .then((r) => (r.error ? null : (r.count ?? 0)))
       : null,
     access.read && mode.seesAll
-      ? ctx.supabase
-          .from('tasks')
-          .select('assigned_to, due_at, all_day')
-          .eq('organization_id', ctx.org.id)
-          .eq('status', 'open')
-          .lt('due_at', tomorrowStart)
-          .limit(1000)
-          .then((r) => (r.error ? null : r.data))
+      ? fetchAll((from, to) =>
+          ctx.supabase
+            .from('tasks')
+            .select('assigned_to, due_at, all_day')
+            .eq('organization_id', ctx.org.id)
+            .eq('status', 'open')
+            .lt('due_at', tomorrowStart)
+            .order('id')
+            .range(from, to),
+        ).then((r) => (r.error ? null : r.data))
       : null,
     canAppts
       ? ctx.supabase

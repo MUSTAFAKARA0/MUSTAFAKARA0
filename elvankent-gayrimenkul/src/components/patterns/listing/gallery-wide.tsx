@@ -16,7 +16,7 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCount = 2 }: ListingResultsPatternProps) {
   return (
     <div data-pattern="karay-pattern:listing/gallery-wide">
-      <ul className="kp-wide-grid grid md:grid-cols-2">
+      <ul className="kp-wide-grid grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
         {items.map((p, i) => {
           const specs = [p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ');
           return (
@@ -44,7 +44,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                     <p className="kp-kicker text-muted-foreground">
                       {LISTING_TYPE_LABELS[p.listingType]} · {p.typeName} · {propertyLocation(p)}
                     </p>
-                    <h3 className="mt-2 font-display text-[1.6rem] leading-tight text-foreground">
+                    <h3 className="mt-2 font-display text-[1.6rem] leading-tight text-foreground wrap-anywhere">
                       <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
                         {p.title}
                       </Link>

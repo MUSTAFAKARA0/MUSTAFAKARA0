@@ -158,3 +158,24 @@ describe('panel-theme: başlık şeridi (AdminPageHeader) yerel eşlemesi', () =
     assert.deepEqual(bad, []);
   });
 });
+
+describe('Panel kapsam işareti (html[data-org-panel])', () => {
+  const read = (f) => require('node:fs').readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+  const css = read('src/app/admin/panel.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  test('alt öğe kuralı body:has(…) ile yazılmaz: gövdeye her eklemede bütün sayfanın stili yeniden hesaplanırdı', () => {
+    // Yalnız gövdenin kendisini hedefleyen belirteç blokları kalabilir
+    assert.deepEqual(css.match(/:has\(\[data-org-theme\]\)\s+[^\s{,][^{,]*/g) ?? [], []);
+    assert.ok((css.match(/\[data-surface='panel'\]\[data-org-panel\]/g) ?? []).length > 100);
+  });
+
+  test('işareti panel düzeni yazar (ilk boyamadan önce betik, yumuşak geçişte bileşen) ve çıkışta kaldırır', () => {
+    const layout = read('src/app/admin/(panel)/layout.tsx');
+    assert.ok(layout.indexOf('ORG_PANEL_SCOPE_SCRIPT }') < layout.indexOf('<AdminShell'));
+    assert.match(layout, /<OrgPanelScope \/>/);
+    const scope = read('src/components/admin/org-panel-scope.tsx');
+    assert.match(scope, /useLayoutEffect/);
+    assert.match(scope, /return \(\) => document\.documentElement\.removeAttribute\(ORG_PANEL_ATTR\)/);
+    assert.match(read('src/lib/org-panel-scope.ts'), /ORG_PANEL_ATTR = 'data-org-panel'/);
+  });
+});

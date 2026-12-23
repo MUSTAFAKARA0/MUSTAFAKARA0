@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { KanbanSquare } from 'lucide-react';
 import { StageManager } from '@/components/admin/crm/stage-manager';
 import { AdminPageHeader, EmptyPanel, Panel } from '@/components/panel/ui';
-import { getStages } from '@/modules/crm/pipeline';
+import { getStages, openLeadCounts } from '@/modules/crm/pipeline';
 import { requirePagePermission } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Satış aşamaları' };
@@ -32,16 +32,7 @@ export default async function StagesPage() {
     );
   }
   // Aşama başına açık talep sayısı (çöp kutusundakiler dahil; arşiv düğmesi için, veritabanı ayrıca denetler)
-  const { data: counts, error: countError } = await ctx.supabase
-    .from('leads')
-    .select('stage_id')
-    .eq('organization_id', ctx.org.id)
-    .is('outcome', null)
-    .not('stage_id', 'is', null)
-    .limit(5000);
-  if (countError) throw new Error(`Aşama talep sayıları yüklenemedi: ${countError.message}`);
-  const open = new Map<string, number>();
-  for (const r of counts ?? []) if (r.stage_id) open.set(r.stage_id, (open.get(r.stage_id) ?? 0) + 1);
+  const open = await openLeadCounts(ctx, stages);
   const writable = ctx.canUseFeature('crm.stages_custom');
   return (
     <>
