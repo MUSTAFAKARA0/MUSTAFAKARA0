@@ -6,7 +6,7 @@ import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favoriler'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/favoriler');
   return {
     title: 'Favorilerim',
     description: 'Favorilerinize eklediğiniz ilanlar.',
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favori
 }
 
 export default async function FavoritesPage({ params }: PageProps<'/t/[tenant]/favoriler'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/favoriler');
   return (
     <>
       <PageHeader

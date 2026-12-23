@@ -1,13 +1,19 @@
 import 'server-only';
 import { cache } from 'react';
 import { cookies, draftMode } from 'next/headers';
+import { notFound } from 'next/navigation';
+import type { Locale } from '@/i18n/cekirdek';
+import { setLocale } from '@/i18n/sunucu';
 import { createServiceClient } from '@/lib/supabase/server';
 import { parseSiteConfig, type FeatureOverrides, type SiteConfig, type SiteStatus } from '@/site-config/schema';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '@/site-config/preview';
 import { applyBrandDraft, hasBrandDraft } from '@/site-config/brand';
-import { getTenant, requireTenant, type Tenant } from '@/platform/tenant/tenant';
+import { dilAnahtari } from '@/platform/tenant/dil-anahtari';
+import { getTenant, type Tenant } from '@/platform/tenant/tenant';
 import { resolveStyle, type ResolvedStyle } from '@/theme-engine/themes';
 import { isIndexable } from '@/lib/site-env';
+import { findRedirect } from '@/modules/properties/queries';
+import { followRedirect } from '@/modules/seo/redirects';
 import { siteNoindex } from '@/modules/seo/site-metadata';
 
 /** Kiracı sitesinin o istekteki görünümü */
@@ -88,13 +94,26 @@ export async function withPreviewBrand(tenant: Tenant): Promise<Tenant> {
   return { ...tenant, settings: applyBrandDraft(tenant.settings, brand) };
 }
 
+/** İngilizce site açık mı: yayındaki ayar; geçerli önizleme çerezi varsa taslaktaki ayar */
+async function ingilizceAcik(tenant: Tenant): Promise<boolean> {
+  return parseSiteConfig((await loadPreviewDraft(tenant.id)) ?? tenant.site.published).header.languages.includes('en');
+}
+
+/** Rota (route handler) için yayındaki kiracı, dili çözülmüş; yoksa ya da İngilizcesi kapalı ofiste /en istendiyse null → 404 */
+export async function publicTenantForRoute(rawKey: string): Promise<Tenant | null> {
+  const { key, locale } = dilAnahtari(rawKey);
+  const tenant = await getTenant(key);
+  if (!tenant || locale === 'tr') return tenant;
+  return (await ingilizceAcik(tenant)) ? { ...tenant, locale } : null;
+}
+
 /**
  * Kiracı sitesi ROTALARI (paylaşım görseli /og, site simgesi, manifest) için kiracı: sayfalarla
  * aynı kural — taslak marka YALNIZCA imzalı önizleme çerezi bu kiracıya aitse bindirilir
  * (adres/sorgu parametresiyle taslak açılamaz). `preview` doğruysa yanıt önbelleğe alınmamalıdır.
  */
 export async function siteTenantForRoute(rawKey: string): Promise<{ tenant: Tenant; preview: boolean } | null> {
-  const base = await getTenant(rawKey);
+  const base = await publicTenantForRoute(rawKey);
   if (!base) return null;
   const draft = await loadPreviewDraft(base.id);
   if (!draft) return { tenant: base, preview: false };
@@ -107,12 +126,43 @@ export function routeCacheControl(preview: boolean, published: string): string {
   return preview ? 'private, no-store' : published;
 }
 
+/** İstek başına: bu adreste kiracı yok (kök 404, markalı 404'ten ayrılır) */
+const istekDurumu = cache((): { bilinmeyen: boolean } => ({ bilinmeyen: false }));
+export const kiraciBilinmiyor = (): boolean => istekDurumu().bilinmeyen;
+
+/**
+ * İç rota parçasından (`{kiracı}` ya da `en~{kiracı}`) kiracı ve dil. ATMAZ: kök düzen bunu kullanır (kök düzende
+ * notFound() çerçevesiz kalırdı); sayfalar requireSiteTenant ile 404 verir. İstek dilini burada, tek yerde yazar.
+ * `kapali`: /en istendi ama ofisin İngilizcesi kapalı → çerçeve Türkçe çizilir, sayfa 404'tür.
+ */
+export const cozSiteTenant = cache(async (rawKey: string): Promise<{ tenant: Tenant | null; kapali: boolean; locale: Locale }> => {
+  const { key, locale } = dilAnahtari(decodeURIComponent(rawKey));
+  const base = await getTenant(key);
+  if (!base) {
+    istekDurumu().bilinmeyen = true;
+    return { tenant: null, kapali: false, locale: 'tr' };
+  }
+  const tenant = await withPreviewBrand(base);
+  if (locale === 'tr') return { tenant, kapali: false, locale };
+  if (!(await ingilizceAcik(base))) return { tenant, kapali: true, locale: 'tr' };
+  setLocale(locale);
+  return { tenant: { ...tenant, locale }, kapali: false, locale };
+});
+
 /**
  * Kiracı sitesi sayfaları için kiracı: yoksa / askıdaysa 404; KARAY önizlemesi açıksa
- * taslak marka üste bindirilir (yalnızca o tarayıcıda).
+ * taslak marka üste bindirilir (yalnızca o tarayıcıda). İngilizcesi kapalı ofiste /en de 404'tür.
+ * `yol`: sayfanın öneksiz yolu; yalnız kapalı ofiste eski /en/… yönlendirme kaydını aramak için.
  */
-export async function requireSiteTenant(rawKey: string): Promise<Tenant> {
-  return withPreviewBrand(await requireTenant(rawKey));
+export async function requireSiteTenant(rawKey: string, yol?: string): Promise<Tenant> {
+  const { tenant, kapali } = await cozSiteTenant(rawKey);
+  if (tenant && kapali && yol !== undefined) {
+    // Eski siteden kalma /en/… yönlendirmesi, İngilizce kapalıyken bugünkü gibi çalışır (404'ten önce)
+    const target = await findRedirect(tenant.id, `/en${yol === '/' ? '' : yol}`);
+    if (target) followRedirect(target);
+  }
+  if (!tenant || kapali) notFound();
+  return tenant;
 }
 
 export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {

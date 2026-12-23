@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useSyncExternalStore } from 'react';
+import { dilYolu } from '@/i18n/yol';
 import { hasAnalyticsConsent } from '@/components/common/cookie-consent';
 
 /** Ölçüm kütüphaneleri yalnızca onay verilince yüklenir: onaysız ziyaretçinin ilk betik paketine girmezler (mobil performans) */
@@ -45,6 +46,7 @@ export function isPresentationUrl(url: unknown): boolean {
   } catch {
     /* göreli ya da bozuk adres: olduğu gibi denetlenir */
   }
+  path = dilYolu(path).path; // /en/s ve /en/koleksiyon/… aynı kuralı alır
   return path === '/s' || path.startsWith('/s/') || path.startsWith('/koleksiyon/') || /\/t\/[^/]+\/(s|koleksiyon)(\/|$)/.test(path);
 }
 

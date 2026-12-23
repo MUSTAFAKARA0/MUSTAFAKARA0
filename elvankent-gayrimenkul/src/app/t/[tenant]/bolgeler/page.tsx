@@ -13,7 +13,7 @@ import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pag
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/bolgeler');
   const title = 'Bölgeler';
   const description = `${tenant.settings.display_name} bölge rehberleri: güncel ilanlar ve yayındaki ilanlara göre fiyat aralıkları.`;
   return applyPageSeo(await sitePageSettings(tenant, 'bolgeler'), {
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
 }
 
 export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant]/bolgeler'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/bolgeler');
   await guardSitePage(tenant, 'bolgeler');
   const [regions, counts] = await Promise.all([getRegionPages(tenant.id), getRegionCounts(tenant.id)]);
   const districtTotals = new Map<string, { name: string; path: string; count: number }>();

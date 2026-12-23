@@ -6,7 +6,7 @@ import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsilastir'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/karsilastir');
   return {
     title: 'İlan karşılaştırma',
     description: 'Seçtiğiniz ilanları fiyat, alan, oda, kat, bina yaşı ve özelliklerine göre yan yana karşılaştırın.',
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsil
 }
 
 export default async function ComparePage({ params }: PageProps<'/t/[tenant]/karsilastir'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/karsilastir');
   return (
     <>
       <PageHeader

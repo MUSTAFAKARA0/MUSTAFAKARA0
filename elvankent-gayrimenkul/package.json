@@ -2,6 +2,12 @@
   "name": "elvankent-gayrimenkul",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#i18n": {
+      "react-server": "./src/i18n/sunucu.ts",
+      "default": "./src/i18n/istemci.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

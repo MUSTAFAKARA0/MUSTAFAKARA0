@@ -11,6 +11,8 @@ import {
   tenantKeyForHost,
   type TenantHostConfig,
 } from '@/platform/tenant/host';
+import { dilYolu } from '@/i18n/yol';
+import { kiraciParcasi, SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { hstsForHost } from '@/platform/tenant/hsts';
 import { robotsTagForHost } from '@/platform/tenant/robots-tag';
 import { isIndexable } from '@/lib/site-env';
@@ -22,6 +24,8 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
  * 1) Çok kiracılı site: alan adından kiracı anahtarı çözülür ve istek
  *    /t/{anahtar}{yol} rotasına YENİDEN YAZILIR (adres çubuğu değişmez).
  *    Böylece her ofisin sayfaları ISR önbelleğinde ayrı tutulur.
+ * 1b) İngilizce: /en{yol} → /t/en~{anahtar}{yol}. Ofisin İngilizcesi açık mı kararı burada DEĞİL sayfadadır
+ *    (requireSiteTenant; kapalıysa 404). Dil yalnız adresten gelir: IP, Accept-Language ve çereze bakılmaz.
  * 2) Güvenlik: istemcinin gönderdiği `x-tenant-key` başlığı HER ZAMAN sunucuda
  *    hesaplanan değerle değiştirilir; /t/* iç rotalarına doğrudan erişim kapalıdır.
  * 2b) Yüzey ayrımı (resolveRequestSurface): kiracı alan adında KARAY konsolu
@@ -53,6 +57,11 @@ function notFound(): NextResponse {
     status: 404,
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' },
   });
+}
+
+/** Sunum sayfaları: ÖNEKSİZ yolla sorulur (dilYolu); /en altındaki karşılıkları da aynı başlıkları alır */
+function isPresentationPath(pathname: string): boolean {
+  return isUnderPath(pathname, '/koleksiyon') || pathname === '/s';
 }
 
 function privateHeaders(response: NextResponse): NextResponse {
@@ -120,6 +129,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers);
   // İstemcinin gönderdiği değer her zaman sunucuda hesaplananla değiştirilir
   requestHeaders.set(TENANT_HEADER, tenantKey);
+  requestHeaders.set(SITE_LOCALE_HEADER, 'tr');
 
   // Yönetim paneli ve süper admin: oturum zorunlu (giriş/şifre sayfaları hariç)
   if (route.kind === 'panel') {
@@ -149,10 +159,13 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // KT-12: site haritası iç rotası "sitemap" adını taşımaz (Next bu adı her klasörde meta veri rotası sayar; Vercel'de
   // /t/[tenant] altında [slug]'a düşüp 500 veriyordu). Dış adres /sitemap.xml kalır; iç adres dışarıdan 404'tür.
   if (isUnderPath(pathname, SITEMAP_INTERNAL_PATH)) return notFound();
-  const internalPath = sitemapInternalPath(pathname);
+  // Bundan sonraki bütün yol kararları ÖNEKSİZ yola göredir (gizlilik başlıkları dahil): /en/s ile /s aynı kuralı alır
+  const { locale, path } = dilYolu(pathname);
+  requestHeaders.set(SITE_LOCALE_HEADER, locale);
+  const internalPath = sitemapInternalPath(path);
 
   const destination = request.nextUrl.clone();
-  destination.pathname = `/t/${encodeURIComponent(tenantKey)}${internalPath === '/' ? '' : internalPath}`;
+  destination.pathname = `/t/${kiraciParcasi(tenantKey, locale)}${internalPath === '/' ? '' : internalPath}`;
 
   // Taslak önizleme: oturum çerezi gerekir (sayfa ayrıca yetki kontrolü yapar)
   if (isUnderPath(pathname, '/onizleme')) {
@@ -162,7 +175,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   const response = NextResponse.rewrite(destination, { request: { headers: requestHeaders } });
   // Sunum bağlantıları (yeni /s#anahtar ve eski /koleksiyon/anahtar): dizine eklenmez, Referer taşımaz, önbelleğe alınmaz
-  if (isUnderPath(pathname, '/koleksiyon') || pathname === '/s') {
+  if (isPresentationPath(path)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');

@@ -21,7 +21,7 @@ function pageFrom(searchParams: Record<string, string | string[] | undefined>): 
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/blog'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/blog');
   const page = pageFrom(await searchParams);
   const title = page > 1 ? `Gayrimenkul rehberi – Sayfa ${page}` : 'Gayrimenkul rehberi';
   const description = `${tenant.settings.display_name} rehberi: alım, satım, kiralama ve yatırım süreçleri hakkında bilgilendirici yazılar.`;
@@ -78,7 +78,7 @@ function PostCard({ post, featured = false }: { post: PostSummary; featured?: bo
 }
 
 export default async function BlogIndexPage({ params, searchParams }: PageProps<'/t/[tenant]/blog'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/blog');
   await guardSitePage(tenant, 'blog');
   const page = pageFrom(await searchParams);
   const { items, pageCount } = await getPostsPage(tenant.id, page);

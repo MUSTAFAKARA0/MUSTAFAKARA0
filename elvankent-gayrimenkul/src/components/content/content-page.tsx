@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { formatDate } from '@/lib/format';
 import { getContentPage } from '@/modules/content/queries';
 import { Markdown, markdownToPlainText } from '@/modules/content/markdown';
-import type { PageKey } from '@/modules/content/default-pages';
+import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import { requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 import type { PageKey as SitePageKey } from '@/site-config/schema';
@@ -14,7 +14,7 @@ import type { PageKey as SitePageKey } from '@/site-config/schema';
 const MANAGED: Partial<Record<PageKey, SitePageKey>> = { about: 'hakkimizda', services: 'hizmetlerimiz' };
 
 export async function contentPageMetadata(tenantKey: string, key: PageKey): Promise<Metadata> {
-  const tenant = await requireSiteTenant(tenantKey);
+  const tenant = await requireSiteTenant(tenantKey, PAGE_DEFINITIONS[key].path);
   const page = await getContentPage(tenant, key);
   const managed = MANAGED[key];
   const settings = managed ? await sitePageSettings(tenant, managed) : undefined;
@@ -27,7 +27,7 @@ export async function contentPageMetadata(tenantKey: string, key: PageKey): Prom
 
 /** Yönetim panelinden düzenlenebilen sayfalar (Hakkımızda, KVKK, gizlilik...) */
 export async function ContentPageView({ tenantKey, pageKey, children }: { tenantKey: string; pageKey: PageKey; children?: React.ReactNode }) {
-  const tenant = await requireSiteTenant(tenantKey);
+  const tenant = await requireSiteTenant(tenantKey, PAGE_DEFINITIONS[pageKey].path);
   const managed = MANAGED[pageKey];
   const settings = managed ? await guardSitePage(tenant, managed) : undefined;
   const page = await getContentPage(tenant, pageKey);

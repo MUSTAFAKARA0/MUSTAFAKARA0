@@ -63,6 +63,8 @@ export const headerSchema = z.object({
   showTagline: z.boolean().default(false),
   cta: z.object({ label: text(40).min(2), href: linkHref }).optional(),
   mobile: z.object({ showPhone: z.boolean().default(false), showWhatsapp: z.boolean().default(true) }).default({ showPhone: false, showWhatsapp: true }),
+  /** Türkçeye ek açık diller. Boş (varsayılan): /en 404'tür, dil seçici çizilmez, site tek dillidir */
+  languages: z.array(z.enum(['en'])).max(1).default([]).catch([]),
 });
 export type HeaderConfig = z.infer<typeof headerSchema>;
 

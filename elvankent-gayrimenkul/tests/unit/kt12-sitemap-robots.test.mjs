@@ -22,7 +22,7 @@ describe('KT-12 P1-1 site haritası iç rotası', () => {
   test('KS-03 proxy iç adresi dışarıya 404 verir ve kiracı yeniden yazımından ÖNCE kontrol eder', () => {
     const src = read('src/proxy.ts');
     const guard = src.indexOf('if (isUnderPath(pathname, SITEMAP_INTERNAL_PATH)) return notFound();');
-    const rewrite = src.indexOf('destination.pathname = `/t/${encodeURIComponent(tenantKey)}${internalPath');
+    const rewrite = src.indexOf('destination.pathname = `/t/${kiraciParcasi(tenantKey, locale)}${internalPath');
     assert.ok(guard > 0 && rewrite > guard);
   });
   test('KS-04 site haritası yalnız kiracının yayındaki, çöpte olmayan, demo olmayan ilanlarını okur; adresler kaçışlı', () => {

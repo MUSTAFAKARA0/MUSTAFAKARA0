@@ -1564,7 +1564,8 @@
   "applyPageSeo"
  ],
  "src/modules/seo/redirects.ts": [
-  "followRedirect"
+  "followRedirect",
+  "siteRedirect"
  ],
  "src/modules/seo/site-icon.ts": [
   "siteIconParts",

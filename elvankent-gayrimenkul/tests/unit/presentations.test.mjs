@@ -194,7 +194,7 @@ describe('P4-2 kaynak sözleşmeleri', () => {
     assert.match(view, /referrerPolicy: 'no-referrer'/);
     assert.match(view, /credentials: 'omit'/);
     assert.doesNotMatch(view, /fetch\(`[^`]*\$\{[^}]*token/i, 'anahtar adres satırına yazılmaz');
-    assert.match(view, /window\.history\.replaceState\(null, '', `\/s#\$\{legacy\[1\]\}`\)/);
+    assert.match(view, /window\.history\.replaceState\(null, '', `\$\{dildekiYol\(locale, '\/s'\)\}#\$\{legacy\[1\]\}`\)/);
     assert.match(view, /document\.visibilityState !== 'visible'/);
     assert.match(view, /\}, 2000\);/);
     assert.match(view, /kesin insan doğrulaması değildir|Danışman notu/);

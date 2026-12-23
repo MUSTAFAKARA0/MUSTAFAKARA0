@@ -4,12 +4,12 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { getPublicPropertyBySlug } from '@/modules/properties/queries';
 import { imageAsJpegDataUrl, OG_SIZE, renderListingOgImage } from '@/modules/seo/og-image';
 import { buildTheme } from '@/platform/branding/theme';
-import { getTenant } from '@/platform/tenant/tenant';
+import { publicTenantForRoute } from '@/site-config/load';
 
 /** İlanın dinamik paylaşım görseli (/ilan/{slug}/og → /t/{kiracı}/ilan/{slug}/og) */
 export async function GET(request: Request, { params }: RouteContext<'/t/[tenant]/ilan/[slug]/og'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await getTenant(decodeURIComponent(key));
+  const tenant = await publicTenantForRoute(decodeURIComponent(key));
   if (!tenant) return new Response('Not found', { status: 404 });
   const p = await getPublicPropertyBySlug(tenant.id, decodeURIComponent(slug));
   if (!p) return new Response('Not found', { status: 404 });

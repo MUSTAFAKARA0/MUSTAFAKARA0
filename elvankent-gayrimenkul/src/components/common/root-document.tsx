@@ -2,6 +2,7 @@ import { Toaster } from 'sonner';
 import { AppToaster } from '@/components/ui/toaster';
 import { DemoNotice } from '@/components/common/demo-notice';
 import { VercelInsights } from '@/components/common/vercel-insights';
+import type { Locale } from '@/i18n/cekirdek';
 import { FormValidationTr } from '@/components/common/form-validation-tr';
 
 /**
@@ -14,6 +15,7 @@ import { FormValidationTr } from '@/components/common/form-validation-tr';
  *   appToaster     yalnızca panel (admin/platform) yüzeylerinde AppToaster; diğer yüzeyler önceki Toaster'ı korur
  *   surface        <html data-surface>: panel / platform konsolu CSS'i yalnızca kendi kapsamında (kiracı sitesi ve ortak ui/* görünümü değişmez)
  *   headScript     içerikten önce çalışan satır içi betik (ofis paneli: tema + hareket seviyesi)
+ *   lang           sayfa dili (yalnız İngilizcesi açık ofis sitesinde 'en')
  */
 export function RootDocument({
   children,
@@ -22,6 +24,7 @@ export function RootDocument({
   appToaster = false,
   surface,
   headScript,
+  lang = 'tr',
 }: {
   children: React.ReactNode;
   fontClassName?: string;
@@ -29,9 +32,10 @@ export function RootDocument({
   appToaster?: boolean;
   surface?: 'panel' | 'platform';
   headScript?: string;
+  lang?: Locale;
 }) {
   return (
-    <html lang="tr" data-scroll-behavior="smooth" className={fontClassName} data-surface={surface} suppressHydrationWarning={headScript ? true : undefined}>
+    <html lang={lang} data-scroll-behavior="smooth" className={fontClassName} data-surface={surface} suppressHydrationWarning={headScript ? true : undefined}>
       <body className="min-h-dvh">
         {/* Gövdenin ilk öğesi: içerik boyanmadan önce çalışır (tema/hareket yanlış görünmez) */}
         {headScript && <script dangerouslySetInnerHTML={{ __html: headScript }} />}

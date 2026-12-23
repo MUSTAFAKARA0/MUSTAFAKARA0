@@ -27,7 +27,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/bolgeler/${slug}`);
   const region = await getRegionPageBySlug(tenant.id, slug);
   if (!region) return pageRobots(await siteIsNoindex(tenant), { index: false });
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
@@ -46,13 +46,13 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
 
 export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolgeler/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/bolgeler/${slug}`);
   await guardSitePage(tenant, 'bolgeler');
   const region = await getRegionPageBySlug(tenant.id, slug);
   if (!region) {
     // Adresi değişen / silinen içerik: tanımlı yönlendirme varsa uygula
     const target = await findRedirect(tenant.id, `/bolgeler/${slug}`);
-    if (target) followRedirect(target);
+    if (target) followRedirect(target, tenant.locale);
     notFound();
   }
 

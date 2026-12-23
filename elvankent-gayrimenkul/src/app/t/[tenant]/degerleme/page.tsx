@@ -9,7 +9,7 @@ import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pag
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/degerleme'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/degerleme');
   const title = 'Gayrimenkul değerleme talebi';
   const description = 'Satmak veya kiraya vermek istediğiniz gayrimenkulün bilgilerini paylaşın; bölgedeki güncel piyasa koşullarıyla birlikte değerlendirip size dönüş yapalım.';
   return applyPageSeo(await sitePageSettings(tenant, 'degerleme'), {
@@ -31,7 +31,7 @@ const POINTS = [
  * gerçek bir veri modeli olmadan rakam vermek yanıltıcı olur.
  */
 export default async function ValuationPage({ params }: PageProps<'/t/[tenant]/degerleme'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/degerleme');
   await guardSitePage(tenant, 'degerleme');
   return (
     <>

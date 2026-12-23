@@ -26,7 +26,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/blog/${slug}`);
   const post = await getPostBySlug(tenant.id, slug);
   if (!post) return { title: 'Yazı bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const description = post.seoDescription ?? post.excerpt ?? markdownToPlainText(post.body, 160);
@@ -51,13 +51,13 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
 
 export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/blog/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/blog/${slug}`);
   await guardSitePage(tenant, 'blog');
   const post = await getPostBySlug(tenant.id, slug);
   if (!post) {
     // Adresi değişen / silinen içerik: tanımlı yönlendirme varsa uygula
     const target = await findRedirect(tenant.id, `/blog/${slug}`);
-    if (target) followRedirect(target);
+    if (target) followRedirect(target, tenant.locale);
     notFound();
   }
   const others = (await getPublishedPosts(tenant.id, 4)).filter((p) => p.id !== post.id).slice(0, 3);

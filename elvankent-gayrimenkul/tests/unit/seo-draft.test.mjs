@@ -193,10 +193,15 @@ describe('SEO-05/06: metadata üretici (önizleme = taslak, yayın = canlı)', (
   test('kiracı düzeni metadata\'yı tek üreticiden alır; önizlemede taslak (tenant + view.config.seo)', () => {
     const layout = read('src/app/t/[tenant]/layout.tsx');
     assert.match(layout, /buildSiteMetadata\(\{[\s\S]*?settings: tenant\.settings,[\s\S]*?seo: view\.config\.seo,[\s\S]*?preview: view\.preview/);
-    assert.match(layout, /const tenant = await requireSiteTenant\(/);
+    // Kök düzen artık [tenant] düzeyinde (html lang): kiracı cozSiteTenant'tan gelir; o da taslak markayı bindirir ve
+    // requireSiteTenant (sayfalar) aynı işlevi kullanır
+    assert.match(layout, /const \{ tenant \} = await cozSiteTenant\(/);
+    assert.doesNotMatch(layout, /\bgetTenant\(|\brequireTenant\(/);
     assert.doesNotMatch(layout, /seo_title|seo_description/);
     const load = read('src/site-config/load.ts');
     assert.match(load, /const raw: unknown = draft \?\? tenant\.site\.published;/);
+    assert.match(load, /cozSiteTenant = cache\(async[\s\S]*?const tenant = await withPreviewBrand\(base\);/);
+    assert.match(load, /function requireSiteTenant\([\s\S]*?await cozSiteTenant\(rawKey\)/);
   });
 });
 

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { patternNeeds } from '@/components/patterns/resolver';
 import { SiteListing } from '@/components/site/site-listing';
 import { getRegionPages } from '@/modules/content/queries';
 import { countActiveFilters, listingHref, listingQueryToParams, parseListingQuery } from '@/modules/properties/filters';
 import { findRedirect, getMapPoints, searchProperties } from '@/modules/properties/queries';
-import { followRedirect } from '@/modules/seo/redirects';
+import { followRedirect, siteRedirect } from '@/modules/seo/redirects';
 import { resolveListingRoute } from '@/modules/properties/routes';
 import { getSearchOptions } from '@/modules/properties/search-options';
 import { baseOpenGraph, pageCanonical, shareImages, shareUrl, siteOgImage } from '@/modules/seo/og';
@@ -14,7 +14,7 @@ import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/loa
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/${slug}`);
   const route = await resolveListingRoute(slug, tenant.settings.service_area);
   if (!route) return {};
   const query = parseListingQuery(await searchParams, route.preset);
@@ -49,7 +49,7 @@ async function ListingBody({ tenant, route, query }: { tenant: Tenant; route: Ro
   ]);
 
   if (query.page > 1 && result.pageCount > 0 && query.page > result.pageCount) {
-    redirect(listingHref({ ...query, page: result.pageCount }));
+    siteRedirect(listingHref({ ...query, page: result.pageCount }), tenant.locale);
   }
 
   const regionPage = route.region
@@ -83,12 +83,12 @@ async function ListingBody({ tenant, route, query }: { tenant: Tenant; route: Ro
 
 export default async function ListingPage({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/${slug}`);
   const route = await resolveListingRoute(slug, tenant.settings.service_area);
 
   if (!route) {
     const target = await findRedirect(tenant.id, `/${slug}`);
-    if (target) followRedirect(target);
+    if (target) followRedirect(target, tenant.locale);
     notFound();
   }
 
@@ -98,7 +98,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<'/
   // Filtreler bir SEO yoluna karşılık geliyorsa oraya yönlendir (ör. /ilanlar?tip=satilik → /satilik)
   if (route.kind === 'listing') {
     const target = listingHref(query);
-    if (target.split('?')[0] !== route.path) redirect(target);
+    if (target.split('?')[0] !== route.path) siteRedirect(target, tenant.locale);
   }
 
   return <ListingBody tenant={tenant} route={route} query={query} />;

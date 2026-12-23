@@ -80,7 +80,7 @@ export type PresentationBody = z.infer<typeof presentationBody>;
 
 /** Eski biçimli bağlantı yolu: /koleksiyon/<anahtar> → anahtar (tarayıcıda /s#<anahtar>'a çevrilir) */
 export function tokenFromLegacyPath(pathname: string): string | null {
-  const m = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(pathname);
+  const m = /^(?:\/en)?\/koleksiyon\/([^/?#]+)\/?$/.exec(pathname);
   return m && TOKEN_RE.test(m[1]) ? m[1] : null;
 }
 

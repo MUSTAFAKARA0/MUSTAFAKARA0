@@ -7,6 +7,7 @@ import { PropertyCard } from '@/components/property/property-card';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form-controls';
 import { telHref } from '@/lib/contact-links';
+import { dildekiYol, dilYolu } from '@/i18n/yol';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
@@ -66,10 +67,11 @@ async function post(body: Record<string, unknown>): Promise<Record<string, unkno
 }
 
 function readToken(): string | null {
-  const legacy = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(window.location.pathname);
+  const { locale, path } = dilYolu(window.location.pathname);
+  const legacy = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(path);
   if (legacy && TOKEN_RE.test(legacy[1])) {
     // Anahtar adres yolundan parçaya taşınır: sonraki isteklerde ve paylaşımlarda sunucuya gitmez
-    window.history.replaceState(null, '', `/s#${legacy[1]}`);
+    window.history.replaceState(null, '', `${dildekiYol(locale, '/s')}#${legacy[1]}`);
     return legacy[1];
   }
   const hash = window.location.hash.replace(/^#/, '');

@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/ilan/${slug}`);
   const p = await getPublicPropertyBySlug(tenant.id, slug);
   if (!p) return { title: 'İlan bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
@@ -43,11 +43,11 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
 
 export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await requireSiteTenant(key, `/ilan/${slug}`);
   const p = await getPublicPropertyBySlug(tenant.id, slug);
   if (!p) {
     const target = await findRedirect(tenant.id, `/ilan/${slug}`);
-    if (target) followRedirect(target);
+    if (target) followRedirect(target, tenant.locale);
     notFound();
   }
   const [similar, view] = await Promise.all([getSimilarProperties(tenant.id, p.id, 4), getSiteView(tenant)]);

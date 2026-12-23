@@ -1,0 +1,10 @@
+{
+  "aciklama": "metin: sabit Türkçe metin yasak (scripts/i18n-say.mjs --yasak). baglanti: next/link, next/navigation useRouter/redirect yerine site-link (eslint). Paket taşındıkça dosya/klasör eklenir.",
+  "metin": [],
+  "baglanti": [
+    "src/app/t/[tenant]/layout.tsx",
+    "src/app/t/[tenant]/not-found.tsx",
+    "src/app/t/[tenant]/page.tsx",
+    "src/app/t/[tenant]/[slug]/**"
+  ]
+}

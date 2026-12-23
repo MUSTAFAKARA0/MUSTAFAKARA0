@@ -1,6 +1,12 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { readFileSync } from "node:fs";
+
+/* Dil öneki: site-link'e geçmiş dosyalar (src/i18n/tasinan/*.json › baglanti). Paketler taşıdıkça liste büyür. */
+const DIL_BAGLANTI = JSON.parse(readFileSync(new URL("./src/i18n/tasinan/site.json", import.meta.url), "utf8")).baglanti.map((f) =>
+  f.replace(/[[\]]/g, "\\$&"),
+);
 
 /*
  * Mimari katman sınırları (docs/MIMARI_KATMANLAR.md).
@@ -99,7 +105,7 @@ const forbidWith = (paths, ...zones) => ({
 });
 const forbid = (...zones) => forbidWith([], ...zones);
 
-const CORE_UI = ["src/lib/**", "src/hooks/**", "src/types/**", "src/platform/**", "src/components/{ui,panel,brand,common}/**"];
+const CORE_UI = ["src/i18n/**", "src/lib/**", "src/hooks/**", "src/types/**", "src/platform/**", "src/components/{ui,panel,brand,common}/**"];
 const LOWER_LAYERS = [...CORE_UI, "src/site-config/**", "src/modules/**"];
 
 const eslintConfig = defineConfig([
@@ -176,6 +182,27 @@ const eslintConfig = defineConfig([
         {
           selector: "ImportDeclaration[source.value=/^\\.\\.\\//]",
           message: "Üst klasöre göreli içe aktarım yerine @/ yolunu kullanın (katman sınırları @/ yollarıyla denetlenir).",
+        },
+      ],
+    },
+  },
+  // Dil önekini atlayan bağlantı/yönlendirme yasak (yukarıdaki göreli yol kuralı burada da geçerlidir)
+  {
+    files: DIL_BAGLANTI,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportDeclaration[source.value=/^\\.\\.\\//]",
+          message: "Üst klasöre göreli içe aktarım yerine @/ yolunu kullanın (katman sınırları @/ yollarıyla denetlenir).",
+        },
+        {
+          selector: "ImportDeclaration[source.value='next/link']",
+          message: "Kiracı sitesinde @/components/common/site-link kullanın: İngilizce sayfada /en öneki kaybolmasın.",
+        },
+        {
+          selector: "ImportDeclaration[source.value='next/navigation'] ImportSpecifier[imported.name=/^(useRouter|redirect|permanentRedirect)$/]",
+          message: "Kiracı sitesinde useSiteRouter (@/components/common/use-site-router) ya da siteRedirect (@/modules/seo/redirects) kullanın: dil öneki korunur.",
         },
       ],
     },

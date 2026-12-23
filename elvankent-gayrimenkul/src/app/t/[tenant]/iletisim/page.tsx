@@ -17,7 +17,7 @@ import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pag
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletisim'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/iletisim');
   const title = 'İletişim';
   const description = `${tenant.settings.display_name} iletişim bilgileri: telefon, WhatsApp, e-posta, ofis adresi ve çalışma saatleri.`;
   return applyPageSeo(await sitePageSettings(tenant, 'iletisim'), {
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletis
 }
 
 export default async function ContactPage({ params }: PageProps<'/t/[tenant]/iletisim'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/iletisim');
   await guardSitePage(tenant, 'iletisim');
   const s = tenant.settings;
   const phone = telHref(s.phone);

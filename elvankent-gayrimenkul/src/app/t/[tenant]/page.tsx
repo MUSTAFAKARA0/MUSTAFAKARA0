@@ -11,12 +11,12 @@ import { getSiteView, requireSiteTenant } from '@/site-config/load';
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/');
   return pageCanonical(tenant, '/');
 }
 
 export default async function HomePage({ params }: PageProps<'/t/[tenant]'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await requireSiteTenant((await params).tenant, '/');
   const [showcase, latestPool, inventory, options, regions, regionCounts, posts] = await Promise.all([
     getShowcaseProperties(tenant.id, 4),
     getLatestProperties(tenant.id, 24),

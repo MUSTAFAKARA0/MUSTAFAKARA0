@@ -44,14 +44,14 @@ describe('Ofis paneli teması (ky:admin-theme)', () => {
   test('AD-04 data-theme betiği yalnızca ofis paneli kökünde; platform, karay, kiracı ve önizleme kökleri yazmaz', () => {
     assert.match(read('src/app/admin/layout.tsx'), /ADMIN_THEME_BOOT_SCRIPT/);
     assert.match(read('src/app/admin/layout.tsx'), /surface="panel"/);
-    for (const f of ['src/app/platform/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/karay/page.tsx', 'src/app/t/layout.tsx', 'src/app/site-onizleme/layout.tsx']) {
+    for (const f of ['src/app/platform/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/karay/page.tsx', 'src/app/t/[tenant]/layout.tsx', 'src/app/site-onizleme/layout.tsx']) {
       assert.doesNotMatch(read(f), /admin-theme|ADMIN_THEME|ky:admin|data-theme|surface="panel"/, f);
     }
     assert.doesNotMatch(read('src/components/karay/motion-state.ts'), /ky:admin/);
   });
   test('AD-05 panel CSS yalnızca ofis paneli kökünde ve yalnızca panel kapsamında (kiracı/KARAY/platform etkilenmez)', () => {
     const css = read('src/app/admin/panel.css');
-    for (const f of ['src/app/platform/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/t/layout.tsx', 'src/app/site-onizleme/layout.tsx', 'src/app/layout.tsx']) {
+    for (const f of ['src/app/platform/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/t/[tenant]/layout.tsx', 'src/app/site-onizleme/layout.tsx', 'src/app/layout.tsx']) {
       let src = '';
       try { src = read(f); } catch { continue; }
       assert.doesNotMatch(src, /admin\/panel\.css/, f);

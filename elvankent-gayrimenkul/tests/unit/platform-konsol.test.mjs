@@ -18,7 +18,7 @@ describe('Platform konsolu: stil kapsamı', () => {
   test('PK-01 konsol.css yalnızca platform kök layout\'u tarafından içe aktarılır', () => {
     const users = walk(path.join(ROOT, 'src')).filter((f) => /\.(tsx?|css)$/.test(f) && /import\s+'[^']*platform\/konsol\.css'/.test(readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f));
     assert.deepEqual(users, ['src/app/platform/layout.tsx']);
-    for (const f of ['src/app/admin/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/t/layout.tsx', 'src/app/site-onizleme/layout.tsx']) assert.doesNotMatch(read(f), /konsol\.css/, f);
+    for (const f of ['src/app/admin/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/t/[tenant]/layout.tsx', 'src/app/site-onizleme/layout.tsx']) assert.doesNotMatch(read(f), /konsol\.css/, f);
   });
   test('PK-02 her üst düzey kural html[data-surface=\'platform\'] .konsol kapsamında (veya yalnız html[data-surface=platform] .konsol alt ağacında)', () => {
     const tops = [...css.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((s) => !s.startsWith('&') && !s.startsWith(':') && !/^(from|to)$/.test(s) && !/^\d/.test(s));
