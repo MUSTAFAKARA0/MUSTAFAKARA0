@@ -170,7 +170,8 @@ describe('alan adları ve ayrıntı', () => {
   });
 
   test('AL-22 davet kaydı e-postadan önce yazılır: "gönderdi" denmez', () => {
-    for (const action of ['member_invite.sent', 'invitation.member_sent']) {
+    // Sahip daveti de dahil: platform_send_owner_invitation kaydı e-posta sonucundan önce yazar (e-posta gitmeyebilir)
+    for (const action of ['member_invite.sent', 'invitation.member_sent', 'invitation.sent', 'invitation.resent']) {
       for (const resent of [false, true]) assert.doesNotMatch(describeRow(action, { target_label: 'a@ornek.test', metadata: { resent } }).text, /gönder/);
     }
   });

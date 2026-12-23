@@ -564,4 +564,23 @@ test('PO-9: davet gönderilemezse ofis kalır, konsol uyarır; yeniden gönderim
   expect(after![0].last_sent_at).not.toBeNull();
   await page.goto(`/platform/organizasyonlar/${S.failOrgId}`);
   await expect(page.getByTestId('owner-invitation')).toContainText('e-posta sağlayıcısı tarafından kabul edildi');
+  // Yeniden gönderim başarısız: bağlantı yenilenmiştir, önceki gönderimin zamanı kalmaz; hiçbir ekran "gönderildi" demez
+  mailFailing = true;
+  try {
+    await page.getByTestId('owner-invitation').getByRole('button', { name: 'Daveti tekrar gönder' }).click();
+    await expect(page.getByText('Davet e-postası gönderilemedi.', { exact: false }).first()).toBeVisible({ timeout: 60_000 });
+  } finally {
+    mailFailing = false;
+  }
+  await expect(page.getByTestId('owner-invitation')).toContainText('Davet gönderilmeye hazır.');
+  const { data: failedAgain } = await service!.from('organization_invitations').select('status, last_sent_at').eq('organization_id', S.failOrgId!);
+  expect(failedAgain).toEqual([{ status: 'pending', last_sent_at: null }]);
+  await page.reload();
+  await expect(page.getByTestId('owner-invitation')).toContainText('Davet gönderilmeye hazır.');
+  await expect(page.getByText('için hesap etkinleştirme davetini yeniledi', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('gönderdi', { exact: false })).toHaveCount(0);
+  await page.goto(`/platform/organizasyonlar?q=${FAIL_SLUG}`);
+  const row = page.locator('tbody tr', { hasText: FAIL_SLUG });
+  await expect(row).toContainText('davet gönderilmedi');
+  await expect(row).not.toContainText('davet gönderildi');
 });
