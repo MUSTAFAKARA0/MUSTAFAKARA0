@@ -9,7 +9,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  * KARAY (platform sahibi) ↔ Elvankent ve diğer kiracılar (müşteri) — TEST-KARAY-01…15.
  *
  *   KARAY (süper admin, /platform)
- *     ├─ Elvankent Gayrimenkul (ilk müşteri; localhost'ta açılan varsayılan kiracı)
+ *     ├─ Elvankent Gayrimenkul (ilk ofis; localhost'ta açılan varsayılan kiracı)
  *     └─ Kiracı B (bu test için geçici; kendi test alan adı: kb-<run>.e2e.test)
  *
  * Elvankent'e süper admin OLMAYAN geçici bir sahip hesabı (E) eklenir. Elvankent'in
@@ -147,7 +147,7 @@ async function liveB(browser: Browser, p = '/', viewport?: { width: number; heig
 
 const headerName = (page: Page) => page.getByRole('banner').first();
 
-test('TEST-KARAY-01: Süper admin KARAY markasını görür; Elvankent "ilk müşteri" olarak listelenir', async ({ page }) => {
+test('TEST-KARAY-01: Süper admin KARAY markasını görür; Elvankent "ilk ofis" olarak listelenir', async ({ page }) => {
   await loginPlatform(page);
   const banner = page.getByRole('banner');
   await expect(banner.getByRole('img', { name: PLATFORM_BRAND.name })).toBeVisible();
@@ -157,7 +157,7 @@ test('TEST-KARAY-01: Süper admin KARAY markasını görür; Elvankent "ilk mü�
   expect(await bodyVar(page, '--primary')).toBe(PLATFORM_BRAND.primaryColor);
   const structure = page.getByRole('region', { name: 'Platform yapısı' });
   await expect(structure.getByText('Platform sahibi', { exact: false })).toBeVisible();
-  await expect(structure.getByRole('link', { name: /Elvankent Gayrimenkul/ })).toContainText('ilk müşteri');
+  await expect(structure.getByRole('link', { name: /Elvankent Gayrimenkul/ })).toContainText('ilk ofis');
   const icons = await page.locator('link[rel="icon"]').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
   expect(icons).toEqual(expect.arrayContaining([PLATFORM_BRAND.icons.ico, PLATFORM_BRAND.icons.png]));
 });

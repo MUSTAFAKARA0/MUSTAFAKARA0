@@ -658,6 +658,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/price_drop_rule/', pending: '20270614000006_price_drop_rule.sql', first: 'alter table public.properties\n  add column if not exists price_previous_currency', fn: 'public.properties_before_write', hashFrom: 'create or replace function public.properties_before_write' },
     // TP: denemede paket değişikliği tek işlemde; yalnız fonksiyon ekler, 05 veri kaldırmaz
     { dir: 'supabase/ops/trial_plan_change/', pending: '20270614000007_trial_plan_change.sql', first: 'create or replace function public.platform_change_trial_plan(', fn: 'public.platform_change_trial_plan', hashFrom: 'create or replace function public.platform_change_trial_plan' },
+    // SR: sunumdan gelen randevu isteği bildirimi alan danışmana atanır; 05 fonksiyonu presentations tanımına birebir döndürür (aşağıda)
+    { dir: 'supabase/ops/presentation_request_assign/', pending: '20270614000008_presentation_request_assign.sql', first: 'create or replace function public.present_request_appointment(', fn: 'public.present_request_appointment', hashFrom: 'create or replace function public.present_request_appointment(' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -790,7 +792,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -874,6 +876,18 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
         const sql = read(`supabase/ops/price_drop_rule/${f}`);
         assert.ok(sql.includes(`'${before}'`) && sql.includes(`'${now}'`), `${f}: ${fn} özetleri`);
       }
+    }
+  });
+  test('presentation_request_assign: 05 fonksiyonu presentations tanımından birebir kurar; 01, 03 ve 05 iki özeti kapı olarak kullanır', () => {
+    const head = 'create or replace function public.present_request_appointment(';
+    const others = readdirSync(new URL('supabase/pending/', root)).filter((f) => read(`supabase/pending/${f}`).includes(`\n${head}`)).sort();
+    assert.deepEqual(others, ['20270301000001_presentations.sql', '20270614000008_presentation_request_assign.sql']);
+    const [before, now] = others.map((f) => read(`supabase/pending/${f}`));
+    const def = before.slice(before.indexOf(`\n${head}`) + 1).match(/^[\s\S]*?\n\$\$;/)[0];
+    assert.ok(norm(read('supabase/ops/presentation_request_assign/05_rollback.sql')).includes(norm(def)), 'tanım birebir');
+    for (const f of ['01_preflight.sql', '03_apply.sql', '05_rollback.sql']) {
+      const sql = read(`supabase/ops/presentation_request_assign/${f}`);
+      for (const src of [before, now]) assert.ok(sql.includes(`'${md5(prosrc(src, `\n${head}`))}'`), f);
     }
   });
 });

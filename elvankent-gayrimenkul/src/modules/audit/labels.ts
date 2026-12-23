@@ -1,10 +1,15 @@
+import { formatDate } from '@/lib/format';
+import { AGENT_SCOPE_LABELS, type AgentScope } from '@/modules/crm/constants';
 import { STATUS_LABELS, type ListingStatus } from '@/modules/properties/constants';
-import { ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
+import { PERMISSION_LABELS, ROLE_LABELS, type OrgRole, type Permission } from '@/platform/auth/permissions';
+import { THEMES } from '@/theme-engine/themes';
+import type { ThemeId } from '@/theme-engine/ids';
 
 /**
  * Denetim kayıtlarının Türkçe anlatımı: "kim, ne yaptı, ne zaman, neye".
  * Kayıtlarda şifre, token veya oturum bilgisi bulunmaz; burada yalnızca
  * eylem adı, hedef etiketi ve değişen alan adları kullanılır.
+ * Yeni bir eylem kodu eklenince etiketi de burada yazılır (tests/unit/audit-labels.test.mjs SQL ve TS kaynağını tarar).
  */
 
 export type AuditCategory = 'auth' | 'property' | 'team' | 'settings' | 'content' | 'crm' | 'media' | 'data' | 'platform' | 'site';
@@ -12,13 +17,13 @@ export type AuditCategory = 'auth' | 'property' | 'team' | 'settings' | 'content
 export const AUDIT_CATEGORIES: Record<AuditCategory, { label: string; prefixes: string[] }> = {
   auth: { label: 'Oturum ve yetki', prefixes: ['auth.'] },
   property: { label: 'İlanlar', prefixes: ['property.'] },
-  team: { label: 'Kullanıcılar', prefixes: ['member.', 'user.'] },
-  settings: { label: 'Ayarlar', prefixes: ['settings.', 'domain.'] },
+  team: { label: 'Kullanıcılar', prefixes: ['member.', 'user.', 'invitation.', 'member_invite.'] },
+  settings: { label: 'Ayarlar', prefixes: ['settings.', 'domain.', 'billing_profile.'] },
   content: { label: 'İçerik', prefixes: ['content.'] },
-  crm: { label: 'Müşteri ilişkileri', prefixes: ['collection.', 'customer.', 'lead.'] },
+  crm: { label: 'Müşteri ilişkileri', prefixes: ['collection.', 'customer.', 'lead.', 'crm.'] },
   media: { label: 'Medya', prefixes: ['media.'] },
   data: { label: 'Veri dışa aktarma', prefixes: ['data.'] },
-  platform: { label: 'Platform', prefixes: ['organization.', 'plan.', 'subscription.', 'platform.'] },
+  platform: { label: 'Platform', prefixes: ['organization.', 'plan.', 'subscription.', 'platform.', 'design_family.', 'monitoring.'] },
   site: { label: 'Web sitesi', prefixes: ['site.', 'domain.'] },
 };
 
@@ -52,6 +57,78 @@ const FIELD_LABELS: Record<string, string> = {
   address_line: 'adres',
   default_location_precision: 'konum gösterimi',
   google_site_verification: 'Search Console kodu',
+  // Ofis ayarları ve marka
+  legal_name: 'ticari unvan',
+  short_name: 'kısa ad',
+  license_no: 'yetki belgesi no',
+  tagline: 'slogan',
+  service_area: 'hizmet bölgesi',
+  logo_mobile_url: 'mobil logo',
+  maps_url: 'harita bağlantısı',
+  address_district: 'ilçe',
+  address_city: 'il',
+  postal_code: 'posta kodu',
+  office_latitude: 'ofis konumu (enlem)',
+  office_longitude: 'ofis konumu (boylam)',
+  working_hours_note: 'çalışma saati notu',
+  instagram_url: 'Instagram bağlantısı',
+  facebook_url: 'Facebook bağlantısı',
+  x_url: 'X bağlantısı',
+  youtube_url: 'YouTube bağlantısı',
+  linkedin_url: 'LinkedIn bağlantısı',
+  tiktok_url: 'TikTok bağlantısı',
+  // Fatura bilgileri
+  tax_kind: 'vergi numarası türü',
+  tax_number: 'vergi numarası',
+  tax_office: 'vergi dairesi',
+  city: 'il',
+  district: 'ilçe',
+  billing_email: 'fatura e-postası',
+  // İlanlar
+  listing_type: 'ilan türü',
+  property_type_id: 'emlak tipi',
+  category: 'kategori',
+  reference_no: 'ilan no',
+  is_featured: 'öne çıkarma',
+  is_demo: 'örnek ilan işareti',
+  show_on_homepage: 'ana sayfada gösterme',
+  price_negotiable: 'pazarlık payı',
+  price_previous_currency: 'önceki fiyatın para birimi',
+  dues: 'aidat',
+  deposit: 'depozito',
+  city_id: 'il',
+  district_id: 'ilçe',
+  neighborhood_id: 'mahalle',
+  gross_m2: 'brüt alan',
+  net_m2: 'net alan',
+  room_count: 'oda sayısı',
+  living_room_count: 'salon sayısı',
+  building_age: 'bina yaşı',
+  floor: 'bulunduğu kat',
+  total_floors: 'kat sayısı',
+  bathroom_count: 'banyo sayısı',
+  balcony_count: 'balkon sayısı',
+  heating: 'ısıtma',
+  has_elevator: 'asansör',
+  parking: 'otopark',
+  is_furnished: 'eşyalı',
+  in_complex: 'site içinde',
+  complex_name: 'site adı',
+  has_air_conditioning: 'klima',
+  credit_eligible: 'krediye uygunluk',
+  investment_suitable: 'yatırıma uygunluk',
+  deed_status: 'tapu durumu',
+  usage_status: 'kullanım durumu',
+  facades: 'cephe',
+  views: 'manzara',
+  swap_available: 'takasa uygunluk',
+  zoning_status: 'imar durumu',
+  block_no: 'ada no',
+  parcel_no: 'parsel no',
+  floor_area_ratio: 'emsal (KAKS)',
+  height_limit: 'gabari',
+  og_media_id: 'paylaşım görseli',
+  created_by: 'ilanı ekleyen',
 };
 
 export interface AuditRow {
@@ -83,13 +160,41 @@ const SITE_SECTION_LABELS: Record<string, string> = {
   footer: 'Footer', pages: 'Sayfalar', seo: 'SEO', brand: 'Marka', style: 'Bileşen stilleri',
 };
 const SITE_STATUS_LABELS: Record<string, string> = { active: 'Yayında', maintenance: 'Bakımda', draft: 'Yayında değil' };
+const SITE_FEATURE_LABELS: Record<string, string> = {
+  crm: 'CRM', analytics: 'Analitik', pdf: 'PDF ilan broşürü', custom_domain: 'Özel alan adı', blog: 'Blog / Rehber', valuation: 'Değerleme talebi',
+  whatsapp: 'WhatsApp', favorites: 'Favoriler ve karşılaştırma', advanced_seo: 'Gelişmiş SEO', dark_mode: 'Koyu görünüm',
+};
+const ORG_STATUS: Record<string, string> = { active: 'Aktif', suspended: 'Askıda', cancelled: 'Kapatıldı' };
+const PLATFORM_LEAD_STATUS: Record<string, string> = { new: 'Yeni', contacted: 'İletişime geçildi', qualified: 'Görüşme / teklif', closed: 'Kapandı' };
+const PLAN_NAMES: Record<string, string> = { baslangic: 'Başlangıç', profesyonel: 'Profesyonel', kurumsal: 'Kurumsal' };
+const SUBSCRIPTION_STATUS: Record<string, string> = { trialing: 'Deneme', active: 'Aktif', past_due: 'Ödeme gecikmiş', cancelled: 'İptal', expired: 'Süresi doldu' };
+/** Dışa aktarılan veri (data.exported hedef türü) */
+const EXPORT_LABELS: Record<string, string> = {
+  ilanlar: 'ilanlar', musteriler: 'müşteriler', talepler: 'talepler', customer: 'bir müşterinin kişisel verileri', talep_radar: 'Talep Radar', ekip_analitigi: 'ekip analitiği',
+};
+/** Ödeme olayının türü (kind) ya da eski kayıtlarda durumu (status) */
+const PAYMENT_EVENT_LABELS: Record<string, string> = {
+  payment_succeeded: 'Başarılı ödeme bildirimi', payment_failed: 'Başarısız ödeme bildirimi', payment_pending: 'Bekleyen ödeme bildirimi',
+  subscription_cancelled: 'Abonelik iptali bildirimi', refund: 'İade bildirimi',
+  succeeded: 'Başarılı ödeme bildirimi', failed: 'Başarısız ödeme bildirimi', pending: 'Bekleyen ödeme bildirimi', cancelled: 'İptal bildirimi',
+};
+const PAYMENT_RESULT_LABELS: Record<string, string> = {
+  recorded: 'yalnız kaydedildi', applied: 'aboneliğe uygulandı', renewed: 'yeni dönem açıldı', no_extension: 'dönem uzamadı', no_subscription: 'abonelik bulunamadı',
+  inactive_subscription: 'abonelik etkin değil, uygulanmadı', past_due: 'abonelik gecikmeye alındı', stale: 'eski tarihli, uygulanmadı', cancel_scheduled: 'iptal tarihi işlendi',
+};
+const pick = (labels: Record<string, string>, v: unknown) => (v === null || v === undefined || v === '' ? '—' : (labels[String(v)] ?? String(v)));
+const plan = (v: unknown) => pick(PLAN_NAMES, v);
+const theme = (v: unknown) => THEMES[v as ThemeId]?.name ?? String(v ?? 'Klasik');
+const day = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? formatDate(v) : '—');
+const joined = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ') || null;
+
 function featureDiff(oldV: unknown, newV: unknown): string | null {
   const o = (oldV && typeof oldV === 'object' ? oldV : {}) as Record<string, boolean>;
   const n = (newV && typeof newV === 'object' ? newV : {}) as Record<string, boolean>;
   const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])].filter((k) => o[k] !== n[k]);
   if (!keys.length) return null;
   const v = (x: boolean | undefined) => (x === undefined ? 'plan' : x ? 'açık' : 'kapalı');
-  return keys.map((k) => `${k}: ${v(o[k])} → ${v(n[k])}`).join(', ');
+  return keys.map((k) => `${SITE_FEATURE_LABELS[k] ?? k}: ${v(o[k])} → ${v(n[k])}`).join(', ');
 }
 
 /** Kayıt için kısa bir cümle ve (varsa) ayrıntı satırı */
@@ -114,7 +219,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'auth.mfa_verified':
       return { text: 'İki adımlı doğrulama ile oturumu onayladı', detail: null, tone: 'success' };
     case 'auth.forbidden':
-      return { text: 'Yetkisiz işlem denemesi engellendi', detail: typeof m.permission === 'string' ? `Gerekli yetki: ${m.permission}` : null, tone: 'danger' };
+      return { text: 'Yetkisiz işlem denemesi engellendi', detail: typeof m.permission === 'string' ? `Gerekli yetki: ${PERMISSION_LABELS[m.permission as Permission] ?? m.permission}` : null, tone: 'danger' };
     case 'property.created':
       return { text: `${target} ilanını oluşturdu`, detail: null, tone: 'neutral' };
     case 'property.updated':
@@ -151,6 +256,21 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Daveti kabul edip hesabını etkinleştirdi', detail: null, tone: 'success' };
     case 'invitation.activation_failed':
       return { text: 'Geçersiz davet bağlantısı denemesi', detail: null, tone: 'danger' };
+    case 'invitation.member_sent':
+      // Kayıt e-postadan ÖNCE yazılır: gönderildi denmez
+      return { text: `${target} için hesap etkinleştirme davetini ${m.resent ? 'yeniledi' : 'oluşturdu'}`, detail: m.resent ? 'Önceki davet bağlantısı geçersiz oldu' : null, tone: 'neutral' };
+    case 'member_invite.sent':
+      return {
+        text: `${target} için ekip davetini ${m.resent ? 'yeniledi' : 'oluşturdu'}`,
+        detail: joined(m.role ? `Rol: ${role(m.role)}` : null, m.resent ? 'Önceki davet bağlantısı geçersiz oldu' : null),
+        tone: 'neutral',
+      };
+    case 'member_invite.revoked':
+      return { text: `${target} için bekleyen ekip davetini iptal etti`, detail: null, tone: 'warning' };
+    case 'member_invite.accepted':
+      return { text: 'Ekip davetini kabul etti', detail: m.role ? `Rol: ${role(m.role)}` : null, tone: 'success' };
+    case 'member_invite.declined':
+      return { text: `${target} için ekip daveti reddedildi`, detail: null, tone: 'warning' };
     case 'user.mfa_enabled':
       return { text: 'İki adımlı doğrulamayı açtı', detail: null, tone: 'success' };
     case 'user.mfa_disabled':
@@ -191,14 +311,14 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
           Array.isArray(m.fields) && m.fields.length
             ? fieldList(m.fields)
             : m.old !== undefined && m.new !== undefined && (m.old || m.new)
-              ? `Tema: ${m.old ?? 'Klasik'} → ${m.new}`
+              ? `Tema: ${theme(m.old)} → ${theme(m.new)}`
               : null,
         tone: 'neutral',
       };
     case 'site.published':
       return {
         text: `Web sitesi değişikliklerini yayınladı (${row.target_label ?? 'yeni sürüm'})`,
-        detail: m.old_theme !== m.new_theme && m.new_theme ? `Tema: ${m.old_theme ?? 'klasik'} → ${m.new_theme}` : typeof m.note === 'string' && m.note ? `Not: ${m.note}` : null,
+        detail: m.old_theme !== m.new_theme && m.new_theme ? `Tema: ${theme(m.old_theme)} → ${theme(m.new_theme)}` : typeof m.note === 'string' && m.note ? `Not: ${m.note}` : null,
         tone: 'success',
       };
     case 'site.rolled_back':
@@ -211,8 +331,36 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Site özelliklerini (özellik bayrakları) değiştirdi', detail: featureDiff(m.old, m.new), tone: 'warning' };
     case 'site.brand_updated':
       return { text: 'Marka ve iletişim bilgilerini güncelledi (KARAYS)', detail: fieldList(m.fields), tone: 'neutral' };
-    case 'site.branding_uploaded':
+    case 'site.branding_uploaded': {
+      // Kaldırma da aynı kodla yazılır (api/platform/branding DELETE); farkı yalnız etiketin sonu gösterir
+      const removed = row.target_label?.match(/^(.+) kaldırıldı \(taslak\)$/);
+      if (removed) return { text: `“${removed[1]}” kaldırıldı (KARAYS)`, detail: null, tone: 'neutral' };
       return { text: `${target || 'Marka görseli'} yüklendi (KARAYS)`, detail: null, tone: 'neutral' };
+    }
+    case 'site.design_applied':
+      return { text: 'Web sitesinin tasarımını değiştirip yayınladı', detail: m.version ? `Sürüm ${m.version}` : null, tone: 'success' };
+    case 'site.design_families_changed':
+      return {
+        text: 'Ofisin kullanabileceği tasarımları değiştirdi',
+        detail: Array.isArray(m.old) && Array.isArray(m.new) ? `${m.old.length} tasarım → ${m.new.length} tasarım` : null,
+        tone: 'neutral',
+      };
+    case 'site.setup_completed':
+      return { text: 'Site kurulumunu tamamladı', detail: m.version ? `Sürüm ${m.version}` : null, tone: 'success' };
+    case 'site.setup_reopened':
+      return { text: 'Site kurulumunu yeniden açtı', detail: null, tone: 'warning' };
+    case 'design_family.toggled':
+      return {
+        text: `Bir tasarımı ofislerin kullanımına ${m.enabled ? 'açtı' : 'kapattı'}`,
+        detail: row.target_label ? `Tasarım kimliği: ${row.target_label}` : null,
+        tone: m.enabled ? 'neutral' : 'warning',
+      };
+    case 'domain.checked':
+      return { text: `${target} alan adının DNS kaydını denetledi`, detail: null, tone: 'neutral' };
+    case 'domain.verified':
+      return { text: `${target} alan adının sahipliğini doğruladı`, detail: null, tone: 'success' };
+    case 'domain.activated':
+      return { text: `${target} alan adını etkinleştirdi`, detail: m.manual ? 'DNS denetimi yerine elle onaylandı' : null, tone: 'success' };
     case 'domain.added':
       return { text: `${target} alan adını ekledi`, detail: null, tone: 'neutral' };
     case 'domain.removed':
@@ -233,24 +381,88 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} seçkisini sildi`, detail: null, tone: 'warning' };
     case 'customer.deleted':
       return { text: `${target} müşteri kaydını sildi`, detail: null, tone: 'warning' };
+    case 'customer.merged':
+      return {
+        text: 'İki müşteri kaydını birleştirdi',
+        detail: `Taşınan kayıtlar: ${Number(m.leads ?? 0)} talep, ${Number(m.appointments ?? 0)} randevu, ${Number(m.collections ?? 0)} seçki`,
+        tone: 'warning',
+      };
+    case 'customer.anonymized':
+      return { text: 'Bir müşteri kaydını anonimleştirdi', detail: null, tone: 'warning' };
+    case 'customer.purged':
+      return { text: 'Bir müşteri kaydını kalıcı olarak sildi', detail: null, tone: 'danger' };
+    case 'crm.transferred':
+      return {
+        text: m.to ? 'Bir kullanıcının müşteri kayıtlarını başka bir kullanıcıya devretti' : 'Bir kullanıcının müşteri kayıtlarını sorumlusuz bıraktı',
+        detail: `${Number(m.customers ?? 0)} müşteri, ${Number(m.leads ?? 0)} talep, ${Number(m.appointments ?? 0)} randevu`,
+        tone: 'warning',
+      };
+    case 'crm.scope_changed':
+      return {
+        text: 'Danışmanların müşteri kayıtlarını görme kapsamını değiştirdi',
+        detail: `${AGENT_SCOPE_LABELS[m.from as AgentScope] ?? '—'} → ${AGENT_SCOPE_LABELS[m.to as AgentScope] ?? '—'}`,
+        tone: 'warning',
+      };
     case 'lead.deleted':
       return { text: 'Bir talebi sildi', detail: null, tone: 'warning' };
     case 'media.deleted':
       return { text: 'Bir görseli sildi', detail: null, tone: 'neutral' };
     case 'data.exported':
-      return { text: `Veri dışa aktardı: ${row.target_type ?? ''}`.trim(), detail: row.target_label, tone: 'warning' };
+      return { text: `Veri dışa aktardı${row.target_type ? `: ${pick(EXPORT_LABELS, row.target_type)}` : ''}`, detail: row.target_label, tone: 'warning' };
     case 'organization.created':
       return { text: `${target} organizasyonunu oluşturdu`, detail: null, tone: 'neutral' };
     case 'organization.status_changed':
-      return { text: `${target} organizasyonunun durumunu değiştirdi`, detail: m.from || m.to ? `${m.from ?? ''} → ${m.to ?? ''}` : null, tone: 'warning' };
+      return { text: `${target} organizasyonunun durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
     case 'plan.updated':
       return { text: `${target} planını güncelledi`, detail: null, tone: 'neutral' };
     case 'platform.lead_updated':
-      return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${m.old_status ?? ''} → ${m.new_status ?? ''}` : null, tone: 'neutral' };
+      return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${pick(PLATFORM_LEAD_STATUS, m.old_status)} → ${pick(PLATFORM_LEAD_STATUS, m.new_status)}` : null, tone: 'neutral' };
     case 'platform.settings_updated':
       return { text: 'KARAYS şirket ayarlarını güncelledi', detail: null, tone: 'neutral' };
     case 'subscription.changed':
-      return { text: 'Abonelik planını değiştirdi', detail: m.plan ? `Plan: ${m.plan}` : null, tone: 'neutral' };
+      // Tetikleyici her abonelik satırı değişikliğinde yazar (uzatma, durum, plan): yalnız plan değişti denmez
+      return {
+        text: 'Abonelik kaydını güncelledi',
+        detail: joined(row.target_label ? `Plan: ${plan(row.target_label)}` : null, m.status ? `Durum: ${pick(SUBSCRIPTION_STATUS, m.status)}` : null),
+        tone: 'neutral',
+      };
+    case 'subscription.plan_set':
+      return {
+        text: 'Abonelik planını atadı',
+        detail: joined(`Plan: ${plan(m.plan)}`, `Durum: ${pick(SUBSCRIPTION_STATUS, m.status)}`, m.renewal_at ? `Dönem sonu: ${day(m.renewal_at)}` : null),
+        tone: 'neutral',
+      };
+    case 'subscription.trial_end_set':
+      return { text: 'Deneme süresinin bitişini değiştirdi', detail: `${day(m.from)} → ${day(m.to)}`, tone: 'neutral' };
+    case 'subscription.trial_plan_changed':
+      return { text: 'Deneme planını değiştirdi', detail: joined(`${plan(m.plan_from)} → ${plan(m.plan_to)}`, `Deneme bitişi: ${day(m.trial_ends_at)}`), tone: 'neutral' };
+    case 'subscription.extended':
+      return { text: 'Abonelik dönemini uzattı', detail: `Dönem sonu: ${day(m.period_end_from)} → ${day(m.period_end_to)}`, tone: 'neutral' };
+    case 'subscription.extension_rejected':
+      return {
+        text: 'Abonelik dönemini uzatma isteği reddedildi',
+        detail: m.reason === 'org_not_active' ? `Ofis etkin değil (durum: ${pick(ORG_STATUS, m.org_status)})` : null,
+        tone: 'warning',
+      };
+    case 'subscription.payment_event':
+      // Elle uzatma da bu kaydı üretir: elle olayda tahsilat iddiası yapılmaz
+      return {
+        text: 'Abonelik ödeme olayı işlendi',
+        detail: joined(m.provider === 'manual' ? 'Elle girilen olay' : pick(PAYMENT_EVENT_LABELS, m.kind ?? m.status), m.result ? `Sonuç: ${pick(PAYMENT_RESULT_LABELS, m.result)}` : null),
+        tone: 'neutral',
+      };
+    case 'subscription.payment_unmatched':
+      return { text: 'Ödeme bildirimi hiçbir abonelikle eşleşmedi, uygulanmadı', detail: m.kind ? pick(PAYMENT_EVENT_LABELS, m.kind) : null, tone: 'warning' };
+    case 'billing_profile.created':
+      return { text: 'Fatura bilgilerini ekledi', detail: null, tone: 'neutral' };
+    case 'billing_profile.updated':
+      return { text: 'Fatura bilgilerini güncelledi', detail: fieldList(m.fields), tone: 'neutral' };
+    case 'billing_profile.deleted':
+      return { text: 'Fatura bilgilerini sildi', detail: null, tone: 'warning' };
+    case 'platform.online_payments':
+      return { text: `Çevrimiçi ödeme iznini ${m.to ? 'açtı' : 'kapattı'}`, detail: null, tone: 'warning' };
+    case 'monitoring.test':
+      return { text: 'Hata izleme bildirimini sınadı', detail: null, tone: 'neutral' };
     default:
       return { text: row.action, detail: target || null, tone: 'neutral' };
   }
