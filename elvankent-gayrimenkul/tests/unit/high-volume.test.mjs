@@ -206,6 +206,9 @@ describe('YH-5 dışa aktarma', async () => {
     t = 0;
     const last = await loadExportRows(source(2500), () => (t += 15_000));
     assert.deepEqual([last.rows.length, last.truncated], [2500, false]);
+    t = 0;
+    const whole = await loadExportRows(source(3000), () => (t += 15_000));
+    assert.deepEqual([whole.rows.length, whole.truncated], [3000, false], 'süre dolduğunda kayıtlar tam bittiyse dosya eksik değildir');
   });
   test('YH-5h sonraki sayfa atlama sayısıyla değil son satırdan sorulur (eşit zamanda kimlikle); araya giren silme satır atlatmaz', async () => {
     const { calls, supabase } = postgrestFake(() => []);

@@ -39,14 +39,13 @@ export async function loadExportRows<T extends Cursor>(
   const rows: T[] = [];
   const started = now();
   for (;;) {
-    // Sınır dolunca tek satır sorulur: gerçekten daha fazlası var mı
-    const full = rows.length >= EXPORT_MAX_ROWS;
-    const { data, error } = await load(rows.at(-1) ?? null, full ? 1 : PAGE);
+    // Kayıt sınırı ya da süre bütçesi dolunca tek satır sorulur: gerçekten daha fazlası var mı
+    const stop = rows.length >= EXPORT_MAX_ROWS || (rows.length > 0 && now() - started >= READ_BUDGET_MS);
+    const { data, error } = await load(rows.at(-1) ?? null, stop ? 1 : PAGE);
     if (error) throw new Error(error.message);
-    if (full) return { rows, truncated: Boolean(data?.length) };
+    if (stop) return { rows, truncated: Boolean(data?.length) };
     for (const r of data ?? []) rows.push(r);
     if (!data || data.length < PAGE) return { rows, truncated: false };
-    if (now() - started >= READ_BUDGET_MS) return { rows, truncated: true };
   }
 }
 
