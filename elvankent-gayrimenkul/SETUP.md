@@ -57,7 +57,7 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 | Açık site önizleme bağlantısı | Geçersiz olur; panelden yeniden açılır (ömrü zaten 1 saat) |
 | Bekleyen alan adı doğrulama kodu | Çalışmaya devam eder: panel aynı kodu gösterir, DNS'e yazılmış kod doğrulanır. Yeni kodlar yeni sırla üretilir |
 
-Supabase anahtarını yenileyecekseniz sırrı önce tanımlayın ve en az 7 gün bekleyin (bekleyen kodların ömrü); beklemezseniz o sırada bekleyen alan adları için panelden **Yeni kod oluştur** gerekebilir. Sırrın kendisini sonradan değiştirmek de aynı etkiyi yapar; sır silinirse imzalar yeniden `SUPABASE_SERVICE_ROLE_KEY` ile üretilir.
+Supabase anahtarını yenileyecekseniz sırrı önce tanımlayın ve en az 7 gün bekleyin (bekleyen kodların ömrü); beklemezseniz o sırada bekleyen alan adları için panelden **Yeni kod oluştur** gerekebilir. Sır sonradan **değiştirilir, silinir ya da sırsız eski bir dağıtıma dönülürse** platform oturumu ve açık önizleme bağlantıları yine geçersiz olur; bekleyen alan adlarında panel farklı bir kod gösterebilir. DNS'e önceden yazılmış kod doğrulanmaya devam eder; kod henüz yazılmadıysa panelden **Yeni kod oluştur** kullanın. Sır silinirse imzalar yeniden `SUPABASE_SERVICE_ROLE_KEY` ile üretilir.
 
 ### 4. Supabase Auth ayarları
 
