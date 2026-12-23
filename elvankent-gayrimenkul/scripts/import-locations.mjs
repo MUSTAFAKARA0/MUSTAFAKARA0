@@ -2,9 +2,8 @@
 /**
  * Türkiye il / ilçe / mahalle referans verisini CSV'den içe aktarır.
  *
- * KAYNAK: Resmî ve güncel bir veri seti kullanın (ör. PTT posta kodu listesi —
- * il, ilçe, semt/bucak, mahalle, posta kodu — veya TÜİK/İçişleri UAVT çıktısı).
- * Kaynağı belli olmayan listeler kullanmayın. Ayrıntı: docs/LOCATION_DATA.md
+ * KAYNAK: Yalnız lisansı ticari kullanıma ve yeniden dağıtıma izin veren bir veri seti
+ * kullanın. Hazır il/ilçe dosyası ve kaynak kuralları: docs/LOCATION_DATA.md
  *
  * CSV biçimi (UTF-8, başlık satırı zorunlu, ayraç ; veya ,):
  *   il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam
@@ -59,6 +58,7 @@ lines.slice(1).forEach((line, i) => {
   if (il.length < 2 || ilce.length === 1 || mah.length === 1 || (mah && !ilce)) { errors.push(`satır ${i + 2}: eksik ad`); return; }
   const c = slugify(il), d = slugify(ilce), n = slugify(mah);
   const lat = num(v[col('enlem')]), lng = num(v[col('boylam')]);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) { errors.push(`satır ${i + 2}: koordinat sayı değil`); return; }
   if ((lat !== null && (lat < 35 || lat > 43)) || (lng !== null && (lng < 25 || lng > 45.5))) { errors.push(`satır ${i + 2}: koordinat Türkiye dışında`); return; }
   if (!cities.has(c)) cities.set(c, { slug: c, name: il, code: col('il_kodu') >= 0 && v[col('il_kodu')] ? v[col('il_kodu')].padStart(2, '0') : null });
   if (!ilce) return;

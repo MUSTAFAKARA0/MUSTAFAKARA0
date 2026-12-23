@@ -91,6 +91,13 @@ describe('konum içe aktarma', () => {
     assert.equal(writes.length, 0);
   });
 
+  test('IL-05 sayı olmayan koordinat satırı reddedilir; kayıtlı koordinat boş değerle silinmez', async () => {
+    const r = await run(`${HEAD}Ankara;Etimesgut;Elvankent;06;;;-;yok\n`, '--apply');
+    assert.match(r.out, /1 hatalı satır/);
+    assert.match(r.out, /koordinat sayı değil/);
+    assert.equal(writes.flatMap((w) => w.rows).some((x) => 'latitude' in x && x.latitude === null), false);
+  });
+
   test('IL-04 hazır il ve ilçe dosyası hatasız okunur: 81 il, 973 ilçe; lisans metni yanında', async () => {
     const csv = readFileSync('supabase/data/konum/il_ilce.csv', 'utf8');
     const r = await run(csv);

@@ -277,7 +277,9 @@ export async function updatePlan(raw: PlanInput): Promise<ActionResult<null>> {
     const session = await requireSuperAdmin();
     const p = planSchema.parse(raw);
     // Paket matrisi yürürlükteyse eski sütunlar formdan değil matristen yazılır: alan adı izni ve randevu formu onları okur
-    const keys = (await getPlanMatrix(session))?.get(p.id);
+    const matrix = await getPlanMatrix(session);
+    // Matriste satırı olmayan planın özelliği yoktur; form değerine dönülmez
+    const keys = matrix && (matrix.get(p.id) ?? []);
     const flags = keys ? legacyFlagsFromMatrix(keys) : { crm: p.crm, analytics: p.analytics, pdf: p.pdf, customDomain: p.custom_domain };
     // Tüm parametreler gönderilir (boş olanlar null): PostgREST imza eşleşmesi için gerekli
     const { error } = await session.supabase.rpc('platform_update_plan', {

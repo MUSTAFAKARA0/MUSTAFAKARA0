@@ -27,7 +27,7 @@ export default async function PlatformPlansPage() {
           <Panel key={p.id} title={p.name} description={`${p.id} · ${orgs.filter((o) => o.plan_id === p.id).length} organizasyon`}>
             <PlanForm
               plan={{ ...p, price_monthly: p.price_monthly === null ? null : Number(p.price_monthly) }}
-              features={matrix?.get(p.id)?.map((k) => FEATURE_LABELS[k])}
+              features={matrix ? (matrix.get(p.id) ?? []).map((k) => FEATURE_LABELS[k]) : undefined}
             />
           </Panel>
         ))}
