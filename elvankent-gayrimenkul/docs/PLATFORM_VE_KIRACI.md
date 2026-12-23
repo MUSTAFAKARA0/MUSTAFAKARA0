@@ -84,7 +84,7 @@ Aynı kişi hem süper admin hem bir ofisin üyesi olsa bile iki alan **ayrı ot
 
 ## KARAYS logosu ve maskotlar
 
-Platformun görünen adı KARAYS'tır (eski adı KARAY; `/karay` rotası, `KARAY_HOSTS` ve kod adları teknik kimlik olarak kalır). Onaylı KARAYS görsel paketinden (`KARAYS_Orijinal_Gorsel_Paketi`, K-16) yalnızca kullanılan dosyalar eklendi; her dosya paketteki `VARLIK_LISTESI.json` ile doğrulandı ve değiştirilmeden kopyalandı (birim testi SHA-256 ile denetler: `tests/unit/platform-brand-assets.test.mjs`):
+Platformun görünen adı KARAYS'tır (eski adı KARAY; `/karay` rotası, `KARAY_HOSTS` ve kod adları teknik kimlik olarak kalır). Onaylı KARAYS görsel paketinden (`KARAYS_Orijinal_Gorsel_Paketi`, K-16) yalnızca kullanılan dosyalar eklendi; her dosya paketteki `VARLIK_LISTESI.json` ile doğrulandı ve KARO animasyonu dışında değiştirilmeden kopyalandı (birim testi SHA-256 ile denetler: `tests/unit/platform-brand-assets.test.mjs`):
 
 | Dosya | Nerede |
 | --- | --- |
@@ -97,7 +97,8 @@ Platformun görünen adı KARAYS'tır (eski adı KARAY; `/karay` rotası, `KARAY
 
 - Sayfada çizilen görseller statik import edilir (`next/image` boyutlandırır, `/_next/static/media` değişmez önbellek; proxy'den geçmez). Sabit adresle istenen simgeler `public/brand/karays/` altındadır; `/platform` altında tutulmaz (o yol konsol rotasıdır, proxy oturumsuz isteği giriş sayfasına yönlendirir; K-15).
 - Logodaki yazı koyu lacivert, pakette beyaz logo yok: koyu zeminde (konsol başlığı, KARAYS alt bilgisi) logo açık bir plaka üzerindedir.
-- KARO: sunucu çiziminde ve "hareketi azalt" tercihinde animasyonla eşleşen sabit poz; hareket serbest ve ekran genişse (≥ 768 px) sayfa yüklendikten sonra hazır animasyon (90 kare, ≈3 sn) bir kez oynar ve sabit poza döner (otomatik hareket 5 saniyeyi geçmez). Animasyon dosyası (4,2 MB) aynı görsel öğeye istenir ve bir kez indirilir; yüklenirken sabit poz görünür kalır. Dar ekranda indirilmez.
+- KARO: sunucu çiziminde ve "hareketi azalt" tercihinde animasyonla eşleşen sabit poz; hareket serbest ve ekran genişse (≥ 768 px) sayfa yüklendikten sonra hazır animasyon (90 kare, ≈3 sn) bir kez oynar ve sabit poza döner (otomatik hareket 5 saniyeyi geçmez). Animasyon dosyası (2,1 MB) aynı görsel öğeye istenir ve bir kez indirilir; yüklenirken sabit poz görünür kalır. Dar ekranda indirilmez.
+- `KARO-hareketli.webp` paketteki özgün dosyanın (`04_KARO_ANIMASYON/KARO-hareketli.webp`, 384 × 512, 4.214.142 bayt, SHA-256 `819c1ff4…1d720`) küçültülmüş türevidir: 300 × 400 (en büyük gösterim 150 px × 2 yoğunluk), WebP kalite 80, 2.084.962 bayt. 90 kare, kare süreleri (3 sn), döngü ve saydamlık aynıdır; saydamlık kanalındaki gürültü (gövdede 248–254, boşlukta 1–8) tam opak/tam saydama çekildi. Özgün dosyada üst veri (EXIF, XMP, C2PA köken kaydı) yoktu; dönüşümde silinen köken kaydı yoktur. Özgün dosya görsel paketinde ve git geçmişindedir.
 - Yardımcı maskotun özel adı yoktur ve statiktir; yalnızca gerçek bir destek/rehber alanının görsel yüzüdür. Sohbet, çevrimiçi durumu veya yanıt göstermez.
 - Kiracı (emlak ofisi) sitelerinde ve ofis panelinde platform logosu ve maskotlar kullanılmaz (white-label; birim testi ve E2E TEST-KARAY-02/06).
 - Eklenmeyenler: PDF/MP4 önizleme, WebM (alfa desteği tarayıcıya göre değişir; `.webm` proxy'nin statik uzantıları arasında değildir), kareler, sprite atlas, üretim betiği, HTML katalog, yalnız yazı ("karays-yazi") ve sunum referansı.
