@@ -15,7 +15,7 @@ verilmeden kod yazılmaz.
 | Plan değişimi | KARAY konsolu › organizasyon › Plan ve abonelik | Mevcut aboneliği kapatır, yenisini açar (geçmiş korunur). Yükseltme / düşürme aynı işlem |
 | Limit uygulama | Veritabanı | Kullanıcı ve ilan limiti tetikleyicide (aşılırsa ekleme reddedilir); depolama limiti yükleme başlarken `media_upload_allowed` ile (beyan edilen boyut + varyant payı) |
 | Askı | `organizations.status = suspended` | Site 404, panel kapalı, veri korunur — elle |
-| Deneme bitişi / gecikme | — | **Otomatik işlem yok.** FAZ 1: müşteri listesinde **Dikkat** ("Deneme süresi bitti", "Ödeme gecikmede", "Aktif abonelik yok") |
+| Deneme bitişi / gecikme | `enforce_subscription_policy` bayrağı | Kapalıyken otomatik işlem yok; açıkken [aşamalar](OPS02_ABONELIK_DURUMLARI.md) işler. Müşteri listesinde **Dikkat** ("Deneme süresi bitti", "Ödeme gecikmede", "Aktif abonelik yok") |
 | Fatura / ödeme kaydı | — | Yok |
 
 Düşürmede (ör. Kurumsal → Başlangıç) mevcut veri silinmez; limit üstündeki kayıtlar korunur, yeni
@@ -76,7 +76,7 @@ sağlayıcılar (ör. Stripe — Türkiye'de kurulu şirketlere doğrudan hizmet
 ## 4. Billing fazına girmeden önce verilecek kararlar
 
 1. Plan fiyatları ve faturalama dönemi (aylık / yıllık), KDV dahil/hariç gösterim.
-2. Deneme süresi uzunluğu ve deneme bitince ne olacağı (otomatik askı mı, KARAY araması mı).
-3. Gecikmede ek süre (gün) ve askıya alma politikası.
+2. Deneme süresi uzunluğu.
+3. Deneme bitişi, ek süre ve askı: tasarlandı ve kodda, bkz. [OPS02_ABONELIK_DURUMLARI.md](OPS02_ABONELIK_DURUMLARI.md).
 4. Sağlayıcı ve e-fatura entegratörü seçimi (yukarıdaki tablo doldurulmuş olarak).
 5. Düşürmede özel alan adı ve limit aşımı politikası.

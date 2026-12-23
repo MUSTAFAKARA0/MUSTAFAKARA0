@@ -17,7 +17,7 @@ kullanıcı limiti tetikleyicide, depolama `media_upload_allowed()` içinde dene
 Etkin aboneliği olmayan ofiste sonuç `platform_settings.enforce_subscription_limits` bayrağına bağlıdır: kapalıyken (varsayılan) bu üç
 kota uygulanmaz, açıkken üç limit de sıfırdır.
 
-Paket özellikleri (CRM, analitik, PDF, alan adı) kotadan ayrı hesaplanır: `supabase/pending/20261208000001_feature_matrix.sql`.
+Paket özellikleri (CRM, analitik, PDF, alan adı) kotadan ayrı hesaplanır; etkin aboneliği olmayan ofiste kapanabilir: `supabase/pending/20261208000001_feature_matrix.sql`.
 
 ## 2. Abonelik aşamaları (`enforce_subscription_policy` açıkken)
 | Durum | Süre | Sonuç |
@@ -27,13 +27,14 @@ Paket özellikleri (CRM, analitik, PDF, alan adı) kotadan ayrı hesaplanır: `s
 | Ödenmiş dönem (`active`, `past_due`, `cancelled`) | Dönem sonuna kadar | Tam hak |
 | Ödenmiş dönem bitti | 1–7. gün | Ek süre: tam kullanım, yenileme uyarısı |
 | Ödenmiş dönem bitti | 8–30. gün | Kısıtlı |
-| İkisi de | 31. günden itibaren | Ziyaretçi sitesi askıda |
+| `expired` | — | Dönem sonu yazılıysa ödenmiş dönem, değilse deneme kuralı işler |
+| Deneme ya da dönem bitti | 31. günden itibaren | Ziyaretçi sitesi askıda |
 
 Kısıtlı aşamada yeni ilan, kullanıcı, medya ve CRM kaydı açılamaz, ilan yayına alınamaz; ziyaretçi sitesi açık kalır, talep ve randevu
-formları kapanır. Mevcut kayıtlar okunur ve
-düzenlenir (`restricted_edit_lock` açıksa düzenleme de kapanır); dışa aktarma, yayından kaldırma ve kişisel veri silme çalışır. Dönem sonu olmayan `active`
-abonelik süresizdir; aboneliği olmayan ofis kısıtlı sayılır. Süreler `paid_grace_days` (7) ve `site_suspend_after_days` (30) ayarlarından gelir. Aşama saklanmaz, her sorguda
-hesaplanır: yenilemede haklar kendiliğinden döner. Hiçbir aşamada otomatik veri silme yoktur. Bayrak kapalıyken aşama yalnız hesaplanır.
+formları kapanır. Mevcut kayıtlar okunur ve düzenlenir (`restricted_edit_lock` açıksa düzenleme de kapanır); dışa aktarma, yayından
+kaldırma ve kişisel veri silme çalışır. Dönem sonu ve iptal tarihi olmayan `active` abonelik süresizdir; aboneliği olmayan ofis kısıtlı
+sayılır. Süreler `paid_grace_days` (7) ve `site_suspend_after_days` (30) ayarlarından gelir. Aşama saklanmaz, her sorguda hesaplanır:
+yenilemede haklar kendiliğinden döner. Hiçbir aşamada otomatik veri silme yoktur. Bayrak kapalıyken aşama yalnız hesaplanır.
 
 ## 3. Veritabanı dosyaları
 | Dosya | Ne yapar |
