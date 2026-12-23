@@ -29,7 +29,7 @@ Sınıflar: **A** tamamlanmış ve doğrulanmış · **B** kodda düzeltilmiş, 
 | R35 F02 · R84 KI-42 | Bildirilen boyutla kota atlama | **C** | Kodda düzeltme yoktu (bu oturumda kontrol edildi: `media_storage_slot_guard` boyut denetlemiyor) | **P0-1 (başladı)** |
 | R35 F03 · R84 OPS-02 | Abonelik limitleri fail-open | **D** (kod hazır) | Bayraklı düzeltme canlıda (Aşama 3, bayrak `false`); açmak D-04/D-05 alt kararlarına ve aboneliksiz aktif ofis incelemesine bağlı (KI-31) | P0-6 |
 | R35 F04 · R84 DR-01 | Gerçek yedekle geri yükleme yok | **A** | Rapor eskimiş: restore-drill #2 (02.11, K-42) gerçek yedek `db-2026-11-01T1549Z`, BÜTÜNLÜK TAMAM 17/17 + 72/72, Storage K6 23/23, ≈2 dk. Sonraki prova 3 ayda bir | P0-10 (takvim) |
-| R35 F05 | Vercel Hobby ticari kullanıma kapalı | **D** | Sahip kararı (D-11); Supabase Free'de platform yedeği/PITR yok (31.10 kanıtı) | P0-4 |
+| R35 F05 | Vercel Hobby ticari kullanıma kapalı | **D** | Sahip kararı (D-11); sağlayıcı yedeğine güvenilmez (31.10 kanıtı) | P0-4 |
 | R35 F06 · R84 KVKK-01 | Aydınlatma ile açık rıza aynı kutuda | **B + D** | `84c60e9`, `4eb6e17`, `c204cad` (07.11): KARAYS formunda aydınlatma/rıza ayrımı, analitik yalnız onayla, onay geri çekme; **production'da değil**, avukat onayı yok | P0-5 |
 | R35 F07 · R84 EİDS-01 | EİDS / yetki belgesi | **C + D** | Kodda yetki belgesi alanı yok (kontrol edildi); EİDS kapsamı avukat görüşü (D-20) | P0-8 |
 | R35 F08 · R84 BILL-01 | Faturalama/tahsilat yolu kararsız | **D** | D-01/D-02/D-03/D-07/D-08 bekliyor | P0-6, P0-7 |
@@ -129,7 +129,7 @@ Sınıflar: **A** tamamlanmış ve doğrulanmış · **B** kodda düzeltilmiş, 
   testle sabit; açık HIGH/CRITICAL yok.
 
 ### P0-4 · Ticari altyapı planları (D-11) — sahip
-Vercel Hobby ticari kullanıma kapalı (R35 F05, sağlayıcı API kanıtı); Supabase Free'de platform yedeği/PITR yok. **Kabul:** ödeme
+Vercel Hobby ticari kullanıma kapalı (R35 F05, sağlayıcı API kanıtı); sağlayıcı yedeğine güvenilmez. **Kabul:** ödeme
 alınmadan önce Vercel Pro ve Supabase Pro etkin, harcama alarmı tanımlı, gece yedeği yeşil kalıyor. Claude: geçiş kontrol listesi.
 
 ### P0-5 · Satıcı kimliği, yasal metinler, KVKK aktarım, saklama — sahip + avukat

@@ -397,8 +397,7 @@ VERBİS istisnası; ofis–KARAYS ihlal bildirimi süresi; Supabase Storage CDN 
 
 **Soru:** Hangi ücretli planlar alınacak, aylık tavan ne?
 
-**Neden acil:** [BACKUP_RESTORE.md](BACKUP_RESTORE.md) (31.10.2026, sahip kanıtı) canlı Supabase projesinin **Free planda** olduğunu ve
-"Free Plan does not include project backups" yazdığını kaydediyor; tek yedek R2 gece yedeği. Vercel Hobby ise yalnız kişisel, ticari olmayan
+**Neden acil:** sağlayıcı yedeğine güvenilmez (hesap planı depo dışında izlenir); asıl yedek KARAY'ın gece yedeğidir. Vercel Hobby ise yalnız kişisel, ticari olmayan
 kullanım içindir; ticari kullanım hesabın duraklatılma sebepleri arasında [K24].
 
 | Kalem | Plan | Fiyat (arama özeti, 02.11.2026) | Not |

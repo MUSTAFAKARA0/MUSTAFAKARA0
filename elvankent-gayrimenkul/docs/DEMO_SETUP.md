@@ -313,7 +313,7 @@ Her sorun için şunları iletin: **test numarası + sayfa adresi + telefon mode
 
 ## Demoyu kaldırma
 
-> **Silmeden önce proje adına güvenmeyin.** Adında "demo" geçen bir proje canlı sitenin veritabanı olabilir. Önce Vercel'deki canlı projenin `NEXT_PUBLIC_SUPABASE_URL` değerine bakın; sileceğiniz Supabase projesinin kimliği (Settings › General › Reference ID) o adreste geçiyorsa **silmeyin**.
+> **Silmeden önce proje adına güvenmeyin.** Önce Vercel'deki canlı projenin `NEXT_PUBLIC_SUPABASE_URL` değerine bakın; sileceğiniz Supabase projesinin kimliği (Settings › General › Reference ID) o adreste geçiyorsa **silmeyin**.
 
 Bu denetimden sonra: Supabase › ofis-demo-test › Settings › General › **Delete project**, ardından Vercel › ofis-demo-test › Settings › **Delete Project**.
 

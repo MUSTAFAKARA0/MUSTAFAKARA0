@@ -37,7 +37,7 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 | Değişken | Zorunlu | Gizli | Not |
 | --- | --- | --- | --- |
 | `DEFAULT_TENANT_SLUG` | Hayır | Hayır | Ör. `elvankent`. Boşsa veritabanında varsayılan işaretli ofis kullanılır |
-| `KARAY_HOSTS` | Çok kiracılı canlıda evet | Hayır | KARAYS alan adları, virgülle. Alan adı bağlanmamış ofislerin davet bağlantıları buraya gider |
+| `KARAY_HOSTS` | Çok kiracılı canlıda evet | Hayır | KARAYS alan adları, virgülle. `PLATFORM_ROOT_DOMAIN` tanımlı değilse, alan adı bağlanmamış ofislerin davet bağlantıları buraya gider |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Canlıda evet | `RESEND_API_KEY` gizli | `EMAIL_PROVIDER=resend`. Yoksa davet ve bildirim e-postası gönderilemez |
 | `CRON_SECRET` | Evet | **Evet** | `openssl rand -hex 32` — iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
 | `SUNUM_ZIYARETCI_ANAHTARI` | Evet (Akıllı Sunum için) | **Evet** | `openssl rand -hex 32` (en az 32 karakter). `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır: açılış sayımı, geri bildirim ve randevu isteği kapalı kalır |
@@ -101,7 +101,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 
 ## C. Yeni bir emlak ofisi (kiracı) ekleme
 
-1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; platform ekranındaki **Davet gönder** ile giden bağlantıdan sahip şifresini kendisi belirler (`EMAIL_PROVIDER=resend` gerekir).
+1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; davet e-postası kendiliğinden gider ve sahip şifresini o bağlantıdan belirler (`EMAIL_PROVIDER=resend` gerekir). E-posta gidemezse organizasyon sayfasındaki **Davet gönder** düğmesini kullanın.
 2. Özel alan adı kullanılacaksa: organizasyon sayfasında alan adını ekleyin (birincil işaretleyin), **Vercel › Domains** bölümüne aynı alan adını ekleyin ve DNS kaydını (CNAME/A) sağlayıcınızda tanımlayın. Supabase Auth › Redirect URLs listesine `https://ALANADI/admin/auth/callback` ekleyin.
 3. Alt alan adı kullanılacaksa `PLATFORM_ROOT_DOMAIN` tanımlı olmalı ve Vercel'e joker alan adı (`*.platform.com`) eklenmelidir.
 4. Ofis sahibi giriş yapıp **Şirket Ayarları**'ndan logo, renk ve iletişim bilgilerini girer.

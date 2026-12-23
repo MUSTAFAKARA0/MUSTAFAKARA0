@@ -48,7 +48,7 @@ kaydı ifadeleri doldurur. (2) "İÇERİKSİZ = `migration repair` ile işaretle
 **En olası kök neden (henüz canlıda doğrulanmadı):** canlı veritabanı, depodaki **demo kurulum paketleriyle** (SQL Editor) kurulmuş
 ve güncellenmiş; kayıtlar bu paketlerin sonundaki `(version, name)` satırıyla yazılmış. Bu bir varsayım olarak bırakılır;
 canlıda doğrulaması §2.4'teki köken sorgusudur. **Dikkat:** paketlerin başlığı "YALNIZCA DEMO SUPABASE PROJESİ İÇİNDİR. Canlı
-(production) veritabanında çalıştırmayın" der; doğrulanırsa production'ın bağlı olduğu veritabanı bir **demo kurulumudur**
+(production) veritabanında çalıştırmayın" der; doğrulanırsa production'ın bağlı olduğu veritabanı bir **demo kurulumudur**.
 Bu, KI-23'ün asıl sorusu olan "canlı DB kimliği"ne doğrudan bilgi verir (demo ilanları /
 demo yönetici hesabı olup olmadığı ayrıca, veri okumadan, sahipçe değerlendirilmelidir).
 

@@ -145,7 +145,7 @@ Sahip "başla" dediğinde, sırayla (her kutu işaretlenmeden sonrakine geçilme
 Durdurma ölçütleri: iş 45 dakikayı aşarsa iptal; BÜTÜNLÜK HATA → yedek iş akışı incelenir (O-5 bu yedeğe güvenerek başlatılmaz);
 günlükte yol/e-posta/kayıt içeriği görülürse koşu günlüğü silinir ve iş akışı düzeltilir.
 
-Bu provanın O-5 için önemi: Supabase Free planında panelden yedek geri yükleme/PITR'a güvenilemez; O-5'in son çare geri dönüşü
+Bu provanın O-5 için önemi: sağlayıcının panelden geri yüklemesine güvenilmez; O-5'in son çare geri dönüşü
 R2 yedeğidir. Bu yüzden O-5'in ilk migration'ından önce gerçek prova en az bir kez **TAMAM** olmalıdır (O5_YAYIN_PLANI.md §0).
 
 ## 9. Yeniden değerlendirme (K-39, 02.11.2026) — sahip ayarları yapıldı, prova BAŞLATILMADI
