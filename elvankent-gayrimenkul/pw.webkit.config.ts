@@ -14,6 +14,8 @@ const webkit = { browserName: 'webkit' as const };
 
 // Telefon genişliğinde de anlamlı olan mevcut dosyalar (geri kalanı masaüstü menüsüne dayanır)
 const TELEFON = /tests[\\/]webkit[\\/]akislar\.spec\.ts|e2e-https[\\/](visitor|acceptance|responsive|presentation-visitor|search-visitor|invitation|session|auth-screens|platform-konsol|karay-site)\.spec\.ts/;
+// Masaüstü üst menüsünü / kullanıcı düğmesini arayan iki test telefonda anlamsız (karşılığı: WK-01, WK-13)
+const MASAUSTU_MENUSU = /KARAY-01:|Hesap menüsünden çıkış yapılır/;
 // Tarayıcıdan bağımsız ya da ikinci (KARAY_HOSTS'lu) sunucu / eski şema isteyen dosyalar
 const DISARIDA = [/karay-dizinleme|customer-legacy|custom-domain|ekranlar/];
 
@@ -37,10 +39,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'off',
   },
+  // Telefon önce: acceptance.spec.ts dokunulmamış demo ilan sayısını bekler, masaüstü dosyaları ilan ekler
   projects: [
+    { name: 'safari-iphone', use: { ...devices['iPhone 13'], ...webkit }, testMatch: TELEFON, grepInvert: MASAUSTU_MENUSU },
     { name: 'safari-masaustu', use: { ...devices['Desktop Safari'], ...webkit }, testIgnore: [...DISARIDA, /acceptance/] },
-    { name: 'safari-iphone', use: { ...devices['iPhone 13'], ...webkit }, testMatch: TELEFON },
+    { name: 'chromium-iphone', use: { ...devices['iPhone 13'], ...chromium }, testMatch: TELEFON, grepInvert: MASAUSTU_MENUSU },
     { name: 'chromium-masaustu', use: { ...devices['Desktop Safari'], ...chromium }, testIgnore: [...DISARIDA, /acceptance/] },
-    { name: 'chromium-iphone', use: { ...devices['iPhone 13'], ...chromium }, testMatch: TELEFON },
   ],
 });

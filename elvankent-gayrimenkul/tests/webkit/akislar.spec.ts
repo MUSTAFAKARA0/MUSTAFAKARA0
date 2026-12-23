@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { createClient } from '@supabase/supabase-js';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './pw';
 import { dismissConsent, expectNoOverflow, scrollThrough } from '../support/tasarim';
 
 /**
@@ -21,6 +21,7 @@ test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
 test.beforeEach(async ({ page }) => {
   hatalar = [];
   page.on('pageerror', (e) => hatalar.push(`pageerror ${page.url()}: ${e.message}`));
+  page.on('crash', () => console.log('WK-COKME', page.url()));
   page.on('console', (m) => {
     if (m.type() === 'error' && /content security policy|hydrat|refused/i.test(m.text())) hatalar.push(`console ${page.url()}: ${m.text().slice(0, 300)}`);
   });
@@ -416,4 +417,35 @@ test('WK-13 çıkış: oturum kapanır, geri tuşu panel içeriğini göstermez'
   console.log('WK-BILGI çıkıştan sonra geri:', page.url(), '| başlık:', await page.getByRole('heading', { level: 1 }).first().textContent().catch(() => '-'));
   await page.reload();
   await expect(page).toHaveURL(/\/admin\/giris/);
+});
+
+/** Hidrasyondan önce yazılan değer kaybolur mu? (sarmalayıcının beklemesi olmadan, ham klavye girdisiyle) */
+test('WK-14 sayfa açılır açılmaz yazma: kontrollü alanın değeri korunur mu (bilgi)', async ({ page }) => {
+  await login(page);
+  const sonuc: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.goto('/admin/sirket', { waitUntil: i % 2 ? 'load' : 'commit' });
+    const r = await page.evaluate(async () => {
+      const bekle = (ms: number) => new Promise((x) => setTimeout(x, ms));
+      const hidrate = (e: Element) => Object.keys(e).some((k) => k.startsWith('__react'));
+      let el: HTMLInputElement | null = null;
+      for (let j = 0; j < 400 && !el; j++) {
+        el = document.querySelector<HTMLInputElement>('form #primary_color')?.form?.querySelector<HTMLInputElement>('input[maxlength="160"]') ?? null;
+        if (!el) await bekle(10);
+      }
+      if (!el) return 'alan yok';
+      const once = hidrate(el);
+      const t = performance.now();
+      const eski = el.value;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, `${eski} x`);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      while (!hidrate(el) && performance.now() - t < 10_000) await bekle(10);
+      const h = Math.round(performance.now() - t);
+      await bekle(800);
+      const kaydet = [...document.querySelectorAll<HTMLButtonElement>('button[type=submit]')].find((b) => /Taslağa kaydet/.test(b.textContent ?? ''));
+      return `yazarken hidrate=${once} hidrasyon +${h} ms, alandaki değer ${el.value === eski ? 'ESKİ' : 'YENİ'}, kaydet ${kaydet?.disabled ? 'KAPALI' : 'açık'}`;
+    });
+    sonuc.push(r);
+  }
+  console.log('WK-BILGI hidrasyon öncesi yazma:', JSON.stringify(sonuc));
 });

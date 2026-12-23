@@ -23,11 +23,13 @@ function handler(target, secure, rewriteLocation) {
     const headers = { ...req.headers };
     if (secure) {
       headers['x-forwarded-proto'] = 'https';
-      headers['x-forwarded-host'] = req.headers.host;
+      headers['x-forwarded-host'] ??= req.headers.host; // testin bilerek verdiği sahte başlık korunur
     }
     const up = http.request({ host: '127.0.0.1', port: target, method: req.method, path: req.url, headers }, (r) => {
       const h = { ...r.headers };
       if (rewriteLocation && h.location) h.location = h.location.replace(/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/, `https://127.0.0.1:${SUPA_TLS}`);
+      // Next, yönlendirmede kendi dinlediği adresi kullanabilir (route handler request.url); Vercel'de bu genel adrestir
+      if (secure && !rewriteLocation && h.location) h.location = h.location.replace(/^https?:\/\/localhost:3064(?=[\/?#]|$)/, `https://${req.headers.host}`);
       res.writeHead(r.statusCode, h);
       r.pipe(res);
       r.on('error', () => res.destroy());
@@ -58,7 +60,13 @@ dual(APP_TLS, APP, false);
 dual(SUPA_TLS, SUPA, true);
 
 // Tarayıcı vekili: yalnız iki yerel porta izin verir; alan adı ne olursa olsun 127.0.0.1
-const proxy = http.createServer((_q, r) => r.writeHead(403).end());
+// Düz HTTP: yalnız yerel Supabase (testlerin tarayıcı bağlamından yaptığı doğrudan REST istekleri)
+const proxy = http.createServer((q, r) => {
+  const u = URL.canParse(q.url) ? new URL(q.url) : null;
+  if (!u || Number(u.port) !== SUPA || !/^(127\.0\.0\.1|localhost)$/.test(u.hostname)) return r.writeHead(403).end();
+  q.url = u.pathname + u.search;
+  handler(SUPA, false, false)(q, r);
+});
 proxy.on('connect', (req, sock, head) => {
   const port = Number(req.url.split(':').pop());
   sock.on('error', quiet);
