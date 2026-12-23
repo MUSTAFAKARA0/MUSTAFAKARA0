@@ -2,25 +2,51 @@ import { toCsv } from './csv';
 
 /**
  * Tek dosyadaki en çok kayıt. Satırlar önce belleğe alınır (yarıda kalan okuma yarım dosya değil hata olur; denetim kaydına gerçek
- * sayı yazılır), sonra parça parça gönderilir. Sınır işlev belleğini ve 60 sn süreyi korur; aşılırsa dosya bunu açıkça söyler.
+ * sayı yazılır), sonra parça parça gönderilir. Kayıt sınırı işlev belleğini, süre bütçesi 60 sn'lik işlev süresini korur; biri
+ * aşılırsa dosya eksik olduğunu adında ve içinde söyler.
  */
 export const EXPORT_MAX_ROWS = 50_000;
+const READ_BUDGET_MS = 40_000;
 const PAGE = 1000;
 const CHUNK_BYTES = 64 * 1024;
 
-type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 export type ExportRow = Record<string, unknown>;
+export interface Cursor {
+  created_at: string;
+  id: string;
+}
 
-export async function loadExportRows<T>(load: (from: number, to: number) => Page<T>): Promise<{ rows: T[]; truncated: boolean }> {
+interface PageQuery<Q> {
+  lte(column: 'created_at', value: string): Q;
+  or(filters: string): Q;
+  order(column: 'created_at' | 'id', options?: { ascending: boolean }): Q;
+  limit(count: number): Q;
+}
+
+/**
+ * En yeni önce, son okunan satırdan sonrası. Atlama sayısı (offset) kullanılmaz: derin sayfada her seferinde baştan okunur ve okuma
+ * sürerken silinen bir kayıt başka bir kaydın atlanmasına yol açar.
+ */
+export function afterRow<Q extends PageQuery<Q>>(query: Q, after: Cursor | null, limit: number): Q {
+  const page = after ? query.lte('created_at', after.created_at).or(`created_at.lt."${after.created_at}",id.gt.${after.id}`) : query;
+  return page.order('created_at', { ascending: false }).order('id').limit(limit);
+}
+
+export async function loadExportRows<T extends Cursor>(
+  load: (after: Cursor | null, limit: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  now: () => number = Date.now,
+): Promise<{ rows: T[]; truncated: boolean }> {
   const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
+  const started = now();
+  for (;;) {
     // Sınır dolunca tek satır sorulur: gerçekten daha fazlası var mı
-    const last = from >= EXPORT_MAX_ROWS;
-    const { data, error } = await load(from, last ? from : from + PAGE - 1);
+    const full = rows.length >= EXPORT_MAX_ROWS;
+    const { data, error } = await load(rows.at(-1) ?? null, full ? 1 : PAGE);
     if (error) throw new Error(error.message);
-    if (last) return { rows, truncated: Boolean(data?.length) };
+    if (full) return { rows, truncated: Boolean(data?.length) };
     for (const r of data ?? []) rows.push(r);
     if (!data || data.length < PAGE) return { rows, truncated: false };
+    if (now() - started >= READ_BUDGET_MS) return { rows, truncated: true };
   }
 }
 

@@ -1,4 +1,4 @@
-import { exportFile, loadExportRows, type ExportRow } from '@/modules/export/rows';
+import { afterRow, exportFile, loadExportRows, type ExportRow } from '@/modules/export/rows';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from '@/modules/crm/constants';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
 import { logSecurityEvent } from '@/platform/audit';
@@ -76,16 +76,17 @@ const COLUMNS: Record<Entity, Column[]> = {
 async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: ExportRow[]; truncated: boolean }> {
   const db = ctx.supabase;
   if (entity === 'ilanlar') {
-    const { rows, truncated } = await loadExportRows((from, to) =>
-      db
-        .from('properties')
-        .select(
-          'reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
-        )
-        .eq('organization_id', ctx.org.id)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range(from, to),
+    const { rows, truncated } = await loadExportRows((after, limit) =>
+      afterRow(
+        db
+          .from('properties')
+          .select(
+            'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
+          )
+          .eq('organization_id', ctx.org.id),
+        after,
+        limit,
+      ),
     );
     const mapped = rows.map((r) => ({
       ...r,
@@ -103,30 +104,32 @@ async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: Export
     return { rows: mapped, truncated };
   }
   if (entity === 'musteriler') {
-    return loadExportRows((from, to) =>
-      db
-        .from('customers')
-        .select('full_name, phone, email, source, notes, kvkk_consent_at, created_at')
-        .eq('organization_id', ctx.org.id)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range(from, to),
+    return loadExportRows((after, limit) =>
+      afterRow(
+        db
+          .from('customers')
+          .select('id, full_name, phone, email, source, notes, kvkk_consent_at, created_at')
+          .eq('organization_id', ctx.org.id)
+          .is('deleted_at', null),
+        after,
+        limit,
+      ),
     );
   }
   type Person = { full_name: string; phone: string | null; email: string | null };
   type Prop = { reference_no: string; title: string };
-  const { rows, truncated } = await loadExportRows((from, to) =>
-    db
-      .from('leads')
-      .select(
-        'created_at, status, source, intent, message, budget_min, budget_max, desired_location, next_follow_up_at, closed_at, customer:customers(full_name, phone, email), property:properties(reference_no, title)',
-      )
-      .eq('organization_id', ctx.org.id)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .order('id')
-      .range(from, to),
+  const { rows, truncated } = await loadExportRows((after, limit) =>
+    afterRow(
+      db
+        .from('leads')
+        .select(
+          'id, created_at, status, source, intent, message, budget_min, budget_max, desired_location, next_follow_up_at, closed_at, customer:customers(full_name, phone, email), property:properties(reference_no, title)',
+        )
+        .eq('organization_id', ctx.org.id)
+        .is('deleted_at', null),
+      after,
+      limit,
+    ),
   );
   const mapped = rows.map((r) => {
     const c = one(r.customer as Person | Person[] | null);

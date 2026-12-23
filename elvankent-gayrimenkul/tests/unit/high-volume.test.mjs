@@ -172,10 +172,12 @@ describe('YH-4 satış aşamalarındaki açık talep sayısı', async () => {
 });
 
 describe('YH-5 dışa aktarma', async () => {
-  const { EXPORT_MAX_ROWS, exportFile, loadExportRows } = await import('@/modules/export/rows');
-  const source = (n, seen = []) => async (from, to) => {
-    seen.push([from, to]);
-    return { data: times(Math.max(0, Math.min(to, n - 1) - from + 1), (i) => ({ no: from + i })), error: null };
+  const { EXPORT_MAX_ROWS, afterRow, exportFile, loadExportRows } = await import('@/modules/export/rows');
+  // Satır i: her 3 satır aynı anda oluşturulmuş (sayfa sınırı eşit zamanlara denk gelir)
+  const row = (i) => ({ id: uuid(i), created_at: `t${Math.floor(i / 3)}`, no: i });
+  const source = (n) => async (after, limit) => {
+    const from = after ? Number(after.id.slice(-12)) + 1 : 0;
+    return { data: times(Math.max(0, Math.min(limit, n - from)), (i) => row(from + i)), error: null };
   };
   const text = (parts) => new Response(parts).text();
   const columns = [{ key: 'no', label: 'No' }, { key: 'ad', label: 'Ad' }];
@@ -195,7 +197,26 @@ describe('YH-5 dışa aktarma', async () => {
     assert.deepEqual([over.rows.length, over.truncated], [50_000, true]);
   });
   test('YH-5c bir sayfa okunamazsa yarım dosya verilmez', async () => {
-    await assert.rejects(loadExportRows(async (from) => (from ? { data: null, error: { message: 'zaman aşımı' } } : { data: times(1000, () => ({})), error: null })), /zaman aşımı/);
+    await assert.rejects(loadExportRows(async (after) => (after ? { data: null, error: { message: 'zaman aşımı' } } : { data: times(1000, row), error: null })), /zaman aşımı/);
+  });
+  test('YH-5g süre bütçesi dolunca okuma durur ve dosya eksik sayılır; bütçe içinde biten okuma eksik sayılmaz', async () => {
+    let t = 0;
+    const slow = await loadExportRows(source(9000), () => (t += 15_000));
+    assert.deepEqual([slow.rows.length, slow.truncated], [3000, true]);
+    t = 0;
+    const last = await loadExportRows(source(2500), () => (t += 15_000));
+    assert.deepEqual([last.rows.length, last.truncated], [2500, false]);
+  });
+  test('YH-5h sonraki sayfa atlama sayısıyla değil son satırdan sorulur (eşit zamanda kimlikle); araya giren silme satır atlatmaz', async () => {
+    const { calls, supabase } = postgrestFake(() => []);
+    const at = '2026-12-01T10:00:00.123456+00:00';
+    await afterRow(supabase.from('leads').select('id, created_at').eq('organization_id', ORG), null, 1000);
+    await afterRow(supabase.from('leads').select('id, created_at').eq('organization_id', ORG), { created_at: at, id: uuid(9) }, 1000);
+    const [first, next] = calls.map((c) => c.params);
+    for (const p of [first, next]) assert.deepEqual([p.get('order'), p.get('limit'), p.get('offset'), p.get('organization_id')], ['created_at.desc,id.asc', '1000', null, `eq.${ORG}`]);
+    assert.equal(first.get('or'), null);
+    assert.equal(next.get('created_at'), `lte.${at}`);
+    assert.equal(next.get('or'), `(created_at.lt."${at}",id.gt.${uuid(9)})`);
   });
   test('YH-5d kesilen dosya bunu adında ve içinde söyler; tam dosyanın biçimi değişmez', async () => {
     const rows = [{ no: 1, ad: 'İnci' }, { no: 2, ad: '=1+1' }];
@@ -217,15 +238,14 @@ describe('YH-5 dışa aktarma', async () => {
   });
   test('YH-5e büyük dosya parça parça gönderilir, içerik bozulmaz', async () => {
     const rows = times(5000, (i) => ({ no: i, ad: 'Şğıİöü'.repeat(10) }));
-    let chunks = 0;
     const parts = [];
-    for await (const c of file({ rows, truncated: false }, 'csv').body) (chunks++, parts.push(c));
-    assert.ok(chunks > 5, `${chunks} parça`);
+    for await (const c of file({ rows, truncated: false }, 'csv').body) parts.push(c);
+    assert.ok(parts.length > 5, `${parts.length} parça`);
     assert.equal(Buffer.concat(parts).toString('utf8').split('\r\n').length, 5002);
   });
   test('YH-5f uç bu yükleyiciyi kullanır; kesilme denetim kaydına da yazılır', () => {
     const route = readFileSync(new URL('../../src/app/api/admin/export/[entity]/route.ts', import.meta.url), 'utf8');
-    assert.equal(route.match(/loadExportRows\(\(from, to\) =>/g).length, 3);
+    assert.equal(route.match(/loadExportRows\(\(after, limit\) =>/g).length, 3);
     assert.match(route, /metadata: \{ entity, format, rows: rows\.length, truncated \}/);
     assert.doesNotMatch(route, /10_000/);
   });

@@ -739,7 +739,8 @@
   "getCustomerTimeline",
   "getLeadStageHistory",
   "getPipelineSummary",
-  "getStages"
+  "getStages",
+  "openLeadCounts"
  ],
  "src/modules/crm/radar-cache.ts": [
   "RADAR_GAP_CACHE_MAX",
@@ -985,6 +986,14 @@
  "src/modules/export/csv.ts": [
   "csvCell",
   "toCsv"
+ ],
+ "src/modules/export/rows.ts": [
+  "Cursor",
+  "EXPORT_MAX_ROWS",
+  "ExportRow",
+  "afterRow",
+  "exportFile",
+  "loadExportRows"
  ],
  "src/modules/karay/lead-status.ts": [
   "LEAD_STATUS"
@@ -1239,6 +1248,7 @@
  ],
  "src/modules/platform/design-access.ts": [
   "disabledFamilies",
+  "familyUsage",
   "grantedFamilies",
   "isMissingDesignAccessSchema",
   "selectableFamilies"
@@ -1327,9 +1337,11 @@
  "src/modules/platform/queries.ts": [
   "ORG_STATUS_LABELS",
   "PlatformOrg",
+  "PlatformSite",
   "SUBSCRIPTION_LABELS",
   "listPlans",
-  "listPlatformOrgs"
+  "listPlatformOrgs",
+  "listPlatformSites"
  ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",
