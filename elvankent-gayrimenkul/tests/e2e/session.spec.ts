@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -56,4 +57,44 @@ test('G-SEC-09b: Supabase oturum çerezi HttpOnly gelir, sayfa betiği okuyamaz'
   const after = (await context.cookies()).filter((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
   expect(after.length).toBeGreaterThan(0);
   expect(after.every((c) => c.httpOnly)).toBe(true);
+});
+
+test('Giriş denemesi sınırı uygulamada da denetlenir; başka bağlantı etkilenmez', async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  test.skip(!url || !key || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url), 'Yalnızca yerel Supabase ile çalışır');
+  const service = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const octet = () => 1 + Math.floor(Math.random() * 254);
+  const net = `198.18.${octet()}`;
+  const submit = async (pass: string) => {
+    await page.goto('/admin/giris');
+    await page.getByLabel('E-posta').fill(email!);
+    await page.getByLabel('Şifre', { exact: true }).fill(pass);
+    await page.getByRole('button', { name: 'Giriş yap' }).click();
+  };
+  const since = new Date(Date.now() - 1000).toISOString();
+  let ipHash: string | undefined;
+  try {
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `${net}.10` });
+    await submit('yanlis-sifre-123');
+    await expect(page.getByText('E-posta veya şifre hatalı.')).toBeVisible();
+    const { data } = await service.from('audit_logs').select('ip_hash').eq('action', 'auth.login_failed').gte('created_at', since).order('id', { ascending: false }).limit(1).single();
+    ipHash = data!.ip_hash as string;
+    for (let i = 0; i < 19; i++) {
+      const { error } = await service.rpc('log_security_event', {
+        p_org: null, p_action: 'auth.login_failed', p_actor: null, p_target_type: null, p_target_id: null, p_target_label: null,
+        p_metadata: { reason: 'invalid_credentials' }, p_ip_hash: ipHash,
+      });
+      expect(error).toBeNull();
+    }
+    // Sınır dolu: doğru şifre de kimlik hizmetine gönderilmez, açık ileti görünür
+    await submit(password!);
+    await expect(page.getByText('çok fazla başarısız giriş denemesi')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/giris/);
+    // Aynı hesap başka bağlantıdan girer (hesap kilitlenmez)
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `${net}.11` });
+    await login(page);
+  } finally {
+    if (ipHash) await service.from('audit_logs').delete().eq('ip_hash', ipHash);
+  }
 });

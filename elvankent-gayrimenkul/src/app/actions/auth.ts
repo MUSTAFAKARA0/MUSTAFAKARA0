@@ -27,6 +27,7 @@ import {
 } from '@/platform/auth/session';
 import { requestHostSurface } from '@/platform/tenant/config';
 import { platformConsoleAllowed } from '@/platform/tenant/host';
+import { SIGN_IN_LIMITED_MESSAGE, throttleSignIn } from '@/platform/sign-in-throttle';
 import { getTenantFromRequest, trustedRequestOrigin } from '@/platform/tenant/tenant';
 
 export interface AuthFormState {
@@ -69,16 +70,24 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   }
   const tenant = await getTenantFromRequest().catch(() => null);
   const supabase = await createSessionClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  // İstemci başına sınır Supabase Auth'tan ÖNCE denetlenir; doluysa istek Auth'a gitmez ve yeni kayıt yazılmaz
+  const attempt = await throttleSignIn(ipHash, async () => {
+    const result = await supabase.auth.signInWithPassword(parsed.data);
+    if (result.error || !result.data.user) {
+      // Şifre ve token ASLA kaydedilmez; e-posta maskelenir
+      await logSecurityEvent({
+        orgId: tenant?.id ?? null,
+        action: 'auth.login_failed',
+        metadata: { email: maskEmail(email), reason: result.error?.status === 429 ? 'rate_limited' : 'invalid_credentials' },
+        ipHash,
+      });
+    }
+    return result;
+  });
+  if (attempt.limited) return { error: SIGN_IN_LIMITED_MESSAGE, email };
+  const { data, error } = attempt.value;
 
   if (error || !data.user) {
-    // Şifre ve token ASLA kaydedilmez; e-posta maskelenir
-    await logSecurityEvent({
-      orgId: tenant?.id ?? null,
-      action: 'auth.login_failed',
-      metadata: { email: maskEmail(email), reason: error?.status === 429 ? 'rate_limited' : 'invalid_credentials' },
-      ipHash,
-    });
     return {
       error:
         error?.status === 429
