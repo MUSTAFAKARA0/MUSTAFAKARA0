@@ -35,6 +35,7 @@
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
 | Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
 | Yasal metinlerde yedek ifadesi, durum belgeleri, SQL başlık yorumu | #142 → `a458777`, #143 → `3df4ddc` |
+| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 (bu belgeyle birlikte birleşir) |
 
 Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 
@@ -52,7 +53,6 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 ## 5. Süren işler
 | İş | PR |
 |---|---|
-| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 |
 | Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
 | Kişisel veri dosyası: eksik alanlar | #119 |
 | Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |

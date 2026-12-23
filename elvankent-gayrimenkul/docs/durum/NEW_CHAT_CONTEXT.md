@@ -17,7 +17,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - GitHub'a `gh api` (REST) ile erişilir. Kurulum: [SETUP.md](../../SETUP.md). Testler: [TESTLER.md](../TESTLER.md).
 
 ## Son durum
-- #131 (Grup 1), #132 (Grup 2), #141 (Grup 3), #142 ve #143 birleşti. Grup 4 (#144) açık. Ana dal CI #756: 6/6.
+- #131 (Grup 1), #132 (Grup 2), #141 (Grup 3), #142 ve #143 birleşti ve yayında. Grup 4 (#144) bu belgeyle birlikte birleşir. Test sayıları ve CI: MASTER_STATUS §4.
 - Açık PR'lar: #111 (taslak), #119, #78 (saklanıyor), #1 (KARAYS ile ilgisiz). Eski tasarım PR'ları #69, #70, #73–#77 ve #79 birleştirilmeden kapatıldı; dalları duruyor.
 - Yerelde dolu gösterim ofisi: [DEMO_SETUP.md](../DEMO_SETUP.md).
 - PR'lar gruplar hâlinde sınanır: her PR kendi merge commit'iyle tek dala alınır, tam CI koşar, sahip onayıyla "Create a merge commit" ile birleştirilir.
