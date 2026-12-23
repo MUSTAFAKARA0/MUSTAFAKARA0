@@ -36,13 +36,15 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 
 | Değişken | Zorunlu | Gizli | Not |
 | --- | --- | --- | --- |
-| `DEFAULT_TENANT_SLUG` | Evet | Hayır | `elvankent` |
+| `DEFAULT_TENANT_SLUG` | Hayır | Hayır | Ör. `elvankent`. Boşsa veritabanında varsayılan işaretli ofis kullanılır |
+| `KARAY_HOSTS` | Çok kiracılı canlıda evet | Hayır | KARAYS alan adları, virgülle. `PLATFORM_ROOT_DOMAIN` tanımlı değilse, alan adı bağlanmamış ofislerin davet bağlantıları buraya gider |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Canlıda evet | `RESEND_API_KEY` gizli | `EMAIL_PROVIDER=resend`. Yoksa davet ve bildirim e-postası gönderilemez |
 | `CRON_SECRET` | Evet | **Evet** | `openssl rand -hex 32` — iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
 | `SUNUM_ZIYARETCI_ANAHTARI` | Evet (Akıllı Sunum için) | **Evet** | `openssl rand -hex 32` (en az 32 karakter). `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır: açılış sayımı, geri bildirim ve randevu isteği kapalı kalır |
 | `MORNING_DIGEST_ENABLED` | Hayır | Hayır | Yalnız `1` iken sabah özeti e-postası gönderilir; boş ya da başka değer = kapalı (`/api/cron/morning-digest` bu durumda hiçbir şey göndermez) |
 | `MEDIA_STRAY_SWEEP` | Hayır | Hayır | Medya temizliğindeki sahipsiz dosya süpürmesini kapatan anahtar: yalnız `off` değeri kapatır. Veritabanını yedekten geri yüklemeden önce `off` yapın ([docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md)) |
 | `PAYMENT_ENV` | Hayır | Hayır | `sandbox` ya da `live`. Yalnız süper admin › Ödemeler ekranında ödeme modu özetinde gösterilir; başka bir değer ya da boş = ortam gösterilmez. Ödeme davranışını değiştirmez |
-| `PLATFORM_ROOT_DOMAIN` | Hayır | Hayır | SaaS alt alan adları için (ör. `platform.com`) |
+| `PLATFORM_ROOT_DOMAIN` | Çok kiracılı canlıda evet | Hayır | SaaS alt alan adları için (ör. `platform.com`). Yoksa özel alan adı olmayan ofisin sitesi açılmaz |
 | `NEXT_PUBLIC_SUPABASE_STORAGE_URL` | Hayır | Hayır | Boşsa otomatik türetilir |
 | `MAP_PROVIDER`, `MAP_API_KEY`, `MAP_STYLE`, `MAP_ATTRIBUTION` | Hayır | `MAP_API_KEY` gizli | Harita sağlayıcısı (V1'deki `MAP_TILE_URL` çalışmaya devam eder) |
 
@@ -99,7 +101,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 
 ## C. Yeni bir emlak ofisi (kiracı) ekleme
 
-1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa geçici şifreyle oluşturulur ve şifre **yalnızca bir kez** gösterilir.
+1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; davet e-postası kendiliğinden gider ve sahip şifresini o bağlantıdan belirler (`EMAIL_PROVIDER=resend` gerekir). E-posta gidemezse organizasyon sayfasındaki **Davet gönder** düğmesini kullanın.
 2. Özel alan adı kullanılacaksa: organizasyon sayfasında alan adını ekleyin (birincil işaretleyin), **Vercel › Domains** bölümüne aynı alan adını ekleyin ve DNS kaydını (CNAME/A) sağlayıcınızda tanımlayın. Supabase Auth › Redirect URLs listesine `https://ALANADI/admin/auth/callback` ekleyin.
 3. Alt alan adı kullanılacaksa `PLATFORM_ROOT_DOMAIN` tanımlı olmalı ve Vercel'e joker alan adı (`*.platform.com`) eklenmelidir.
 4. Ofis sahibi giriş yapıp **Şirket Ayarları**'ndan logo, renk ve iletişim bilgilerini girer.
@@ -163,7 +165,7 @@ npm run prelaunch    # canlıya çıkış kontrolü (-- --production ile canlı 
 npm run db:types     # Veritabanı şemasından TypeScript tipleri (DATABASE_URL gerekir)
 ```
 
-> `test:rls` ve `test:e2e` gerçek veritabanına yazar. Canlı veritabanında çalıştırmadan önce yedek alın; mümkünse ayrı bir test projesi kullanın.
+> `test:rls` ve `test:e2e` gerçek veritabanına yazar. **Canlı veritabanında çalıştırılmaz**; yalnız yerel ya da ayrı bir test projesinde kullanın.
 
 ## F. Yedekleme ve veri dışa aktarma
 

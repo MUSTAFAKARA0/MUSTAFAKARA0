@@ -29,7 +29,7 @@ V1 şeması + V1 demo verisi + gerçekçi canlı kayıtlar (yönetici, gerçek i
 
 **Not (FAZ 0):** Önceki sürümde bu listede yalnızca 18 dosya vardı; P0.1–P0.5 dosyaları eksikti. Güncel uygulama kodu bu dosyalar olmadan çalışmaz (davet, alan adı, ofis site yönetimi). Son kontrol artık eksik dosyayı HATA olarak gösterir; `npm run prelaunch -- --production` da şema sürümünü denetler.
 
-Prova Supabase'e benzeyen yerel bir PostgreSQL 16 üzerinde yapıldı. Ayrıca aynı migration'lar gerçek Supabase'te **boş** demo projesine (`elvankent-demo`, SQL Editor, `supabase/demo/01–04`) sorunsuz uygulandı. Henüz yapılmayan: gerçek Supabase'te **V1 verisi bulunan** bir veritabanında yükseltme provası → aşağıdaki "Canlıdan önce son prova" adımı.
+Prova Supabase'e benzeyen yerel bir PostgreSQL 16 üzerinde yapıldı. Ayrıca aynı migration'lar gerçek Supabase'te **boş** demo projesine (SQL Editor, `supabase/demo/01–04`) sorunsuz uygulandı. Henüz yapılmayan: gerçek Supabase'te **V1 verisi bulunan** bir veritabanında yükseltme provası → aşağıdaki "Canlıdan önce son prova" adımı.
 
 ## Uygulanacak dosyalar ve sıra
 

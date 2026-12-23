@@ -11,7 +11,7 @@
 | Belge | İçerik |
 | --- | --- |
 | [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
-| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Tarihsel geliştirme günlüğü (24.11.2026'da kadar; güncel değildir) |
+| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Tarihsel geliştirme günlüğü (25.11.2026'ya kadar; güncel değildir) |
 | [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
 | [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
 | [docs/TESTLER.md](./docs/TESTLER.md) | Birim, güvenlik ve uçtan uca testlerin yapısı, komutları ve ortam değişkenleri (yalnız adları) |

@@ -711,7 +711,7 @@ Sağlık iş akışının ilk üç koşusu betik hatalarıyla kırmızıydı (ba
 **Başlangıç:** `d2c01e5` (Mission Control izleme v2). Production `ff2f7da`, değişmedi; canlı veritabanına bağlanılmadı; Vercel, DNS ve OPS-02 bayrağına dokunulmadı; `.claude/` değişmedi.
 
 **Commit'ler (dağıtımı kapalı çalışma dalında):**
-- `87337a5` P0-1 kanıtı: 31.10'da sahip Supabase › elvankent-demo (eu-central-1, main PRODUCTION) › Database › Backups'ta "Free Plan does not include project backups" gösterdi: zamanlanmış sağlayıcı yedeği ve PITR **yok**. O-3 kararı: KARAY'ın kendi gece yedeği (`elvankent-backup.yml`); **henüz çalışmıyor** (kova, anahtarlar ve GitHub sırları sahipte). KI-22, KI-28, [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
+- `87337a5` P0-1 kanıtı: 31.10'da sahip sağlayıcı yedeğinin durumunu gösterdi (ayrıntı depo dışında). O-3 kararı: KARAY'ın kendi gece yedeği (`elvankent-backup.yml`); **henüz çalışmıyor** (kova, anahtarlar ve GitHub sırları sahipte). KI-22, KI-28, [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 - `8b4d3b3` KI-37 / WP-A2 C: `pending/20261027000003_media_storage_slots.sql` (yuva isteyen storage politikaları + `storage.objects` tetikleyicisi + bakım penceresi), runbook `supabase/ops/media_storage_slots/` 01–05 + README, provada; B'nin 05'i C varken durur; CI'da yeni `database-legacy-schema` işi (PENDING=none). K-19 §8 birim 4f.
 - `d415c90` KI-18: ESLint 0 uyarı.
 - `cc706e0` KI-21 iskeleti: panel abonelik şeridi + "Verilerinizi indirin" (metinler D-05'e kadar yer tutucu).
