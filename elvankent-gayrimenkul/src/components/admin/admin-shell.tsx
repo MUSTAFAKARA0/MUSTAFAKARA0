@@ -329,9 +329,26 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
   );
 }
 
-export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
+/** Telefon menüsü: açık/kapalı durumu burada tutulur; menü açılırken kabuğun geri kalanı (gizli masaüstü menüsü dahil) yeniden çizilmez */
+function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'>) {
   const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className="pn-iconbtn inline-flex lg:hidden" aria-label="Menüyü aç">
+          <Menu className="size-6" />
+        </button>
+      </DialogTrigger>
+      <SheetContent side="left" title={org.name} description="Yönetim menüsü" hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
+        <div className="pn-side h-full">
+          <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
+        </div>
+      </SheetContent>
+    </Dialog>
+  );
+}
 
+export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
   return (
     <div className="pn-shell">
       <a
@@ -346,18 +363,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
 
       <header className="pn-top sticky top-0 z-20">
         <div className="pn-top__row">
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <button type="button" className="pn-iconbtn inline-flex lg:hidden" aria-label="Menüyü aç">
-                <Menu className="size-6" />
-              </button>
-            </DialogTrigger>
-            <SheetContent side="left" title={org.name} description="Yönetim menüsü" hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
-              <div className="pn-side h-full">
-                <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
-              </div>
-            </SheetContent>
-          </Dialog>
+          <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
           {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
           <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={`${org.name} – Ofis Yönetimi`}>
             <OrgMark org={org} size="sm" />

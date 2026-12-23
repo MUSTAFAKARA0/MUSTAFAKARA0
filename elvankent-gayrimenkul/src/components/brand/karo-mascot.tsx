@@ -8,7 +8,7 @@ import { cx } from '@/lib/cx';
 
 /** Hazır animasyonun bir döngüsü: 90 kare, ≈3 sn (el sallama + göz kırpma; 04_KARO_ANIMASYON/atlas.json) */
 const LOOP_MS = 3000;
-/** Animasyon (4,2 MB) bu genişlikten itibaren oynatılır; dar ekranlarda sabit poz kalır */
+/** Animasyon (2,1 MB) bu genişlikten itibaren oynatılır; dar ekranlarda sabit poz kalır */
 const MOTION_MEDIA = '(min-width: 768px)';
 
 /**
@@ -19,8 +19,9 @@ const MOTION_MEDIA = '(min-width: 768px)';
  * olduğunda, sayfa yüklendikten sonra hazır animasyon (KARO-hareketli.webp) aynı öğeye istenir, bir kez
  * oynar ve sabit poza döner: hareket 5 saniyeyi geçmez (WCAG 2.2.2), ana içeriği ve LCP'yi geciktirmez.
  * Tercih sonradan "hareketi azalt" olursa animasyon hemen durur. Kutu boyutu baştan bellidir (sayfa kayması
- * yok); kaynak 384 × 512 olduğundan 2x ekranda 192 px genişliğe kadar keskindir. Ekran genişliğiyle boyu
- * değişen yerleşimde `sizes` CSS genişliklerini bildirir. Görsel dekoratiftir (alt="").
+ * yok); sabit poz 384 × 512, animasyon 300 × 400 olduğundan animasyon 2x ekranda 150 px genişliğe (en büyük
+ * kullanım: platform girişi) kadar keskindir; KARO daha büyük kullanılacaksa animasyon özgün paketten yeniden
+ * türetilir. Ekran genişliğiyle boyu değişen yerleşimde `sizes` CSS genişliklerini bildirir. Görsel dekoratiftir (alt="").
  */
 export function KaroMascot({
   width,
@@ -78,7 +79,7 @@ export function KaroMascot({
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  // Hareketli dosya ayrı bir Image ile önceden yüklenmez: önbelleğin 4,2 MB'lık dosyayı tutacağına güvenilemez
+  // Hareketli dosya ayrı bir Image ile önceden yüklenmez: önbelleğin 2,1 MB'lık dosyayı tutacağına güvenilemez
   // ve ikinci kez indirilirdi. Aynı öğeye istenir; tarayıcı yeni kaynak yüklenene kadar sabit pozu gösterir.
   // Döngü süresi, hareketli kare gerçekten görününce (load) başlar.
   // Hareket kapatılınca (animate=false) oynayan ya da yüklenen animasyon hemen sabit poza döner
