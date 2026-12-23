@@ -14,6 +14,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *          Taşan içerik telefonda yerleşim genişliğini (innerWidth) büyütür; bu yüzden ölçü, istenen genişliğe göredir.
  *
  *  ILT-02  Aynı sitelerin ana sayfası, alt bilgisi ve KVKK sayfası uzun e-posta ve bağlantıyla da 360 px'e sığar.
+ *  ILT-03  Çerez tablosunda sözcükler ortadan bölünmez; sığmayan tablo kendi kutusunda kayar.
  *
  * Geçici ofisler test sonunda silinir. Yalnız yerel veritabanı.
  */
@@ -107,5 +108,32 @@ test('ILT-02 ana sayfa, alt bilgi ve KVKK sayfası 360 px ekrana sığar (her ta
       expect(res?.status(), `${s.host}${path}`).toBe(200);
       expect.soft(await page.evaluate(() => innerWidth), `${s.family ?? 'ailesiz'} ${path}: sayfa genişliği`).toBe(360);
     }
+  }
+});
+
+test('ILT-03 çerez tablosunda sözcük bölünmez, sayfa taşmaz (360 ve 1440 px)', async ({ page }) => {
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const res = await page.goto(`http://${SITES[0].host}:${PORT}/cerez-politikasi`);
+    expect(res?.status()).toBe(200);
+    const { cells, split } = await page.evaluate(() => {
+      const found = [...document.querySelectorAll('.prose-content :is(td, th)')];
+      const broken: string[] = [];
+      for (const cell of found) {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const m of (node.textContent ?? '').matchAll(/[\p{L}\p{N}_]+/gu)) {
+            const range = document.createRange();
+            range.setStart(node, m.index);
+            range.setEnd(node, m.index + m[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(m[0]);
+          }
+        }
+      }
+      return { cells: found.length, split: broken };
+    });
+    expect(cells, 'çerez tablosu').toBeGreaterThan(5);
+    expect(split, `${width} px: bölünen sözcükler`).toEqual([]);
+    expect(await page.evaluate(() => innerWidth)).toBe(width);
   }
 });
