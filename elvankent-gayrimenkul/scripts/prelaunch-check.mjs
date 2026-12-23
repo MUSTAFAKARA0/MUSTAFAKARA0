@@ -36,7 +36,7 @@ const env = (name) => (process.env[name] ?? '').trim();
 for (const name of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_SITE_URL', 'IP_HASH_SALT', 'CRON_SECRET']) {
   if (!env(name)) add('error', 'env', `${name} tanımlı değil`);
 }
-for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'IP_HASH_SALT', 'CRON_SECRET', 'MAP_API_KEY', 'RESEND_API_KEY', 'SENTRY_DSN', 'VERCEL_API_TOKEN']) {
+for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'APP_SIGNING_SECRET', 'IP_HASH_SALT', 'CRON_SECRET', 'MAP_API_KEY', 'RESEND_API_KEY', 'SENTRY_DSN', 'VERCEL_API_TOKEN']) {
   if (env(`NEXT_PUBLIC_${name}`)) add('error', 'env', `NEXT_PUBLIC_${name} tanımlı: gizli değer tarayıcıya sızar, hemen kaldırın`);
 }
 const siteEnv = env('SITE_ENV') || (env('VERCEL_ENV') === 'production' ? 'production' : '');
@@ -45,6 +45,10 @@ if (!production && siteEnv === 'production') add('warn', 'env', 'SITE_ENV=produc
 if (production && !/^https:\/\//.test(env('NEXT_PUBLIC_SITE_URL'))) add('error', 'env', 'NEXT_PUBLIC_SITE_URL https:// ile başlamalı');
 if (env('IP_HASH_SALT') && env('IP_HASH_SALT').length < 16) add('warn', 'env', 'IP_HASH_SALT en az 16 karakter olmalı');
 if (env('CRON_SECRET') && env('CRON_SECRET').length < 32) add('warn', 'env', 'CRON_SECRET en az 32 karakter olmalı');
+const signingSecret = env('APP_SIGNING_SECRET');
+if (!signingSecret) add('info', 'env', 'APP_SIGNING_SECRET tanımlı değil: imzalar SUPABASE_SERVICE_ROLE_KEY ile üretilir; Supabase anahtarını yenilemeden önce tanımlayın (SETUP.md)');
+else if (signingSecret.length < 32) add('error', 'env', 'APP_SIGNING_SECRET en az 32 karakter olmalı');
+else for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'IP_HASH_SALT', 'SUNUM_ZIYARETCI_ANAHTARI', 'CRON_SECRET']) if (signingSecret === env(name)) add('warn', 'env', `APP_SIGNING_SECRET, ${name} ile aynı: ayrı bir değer üretin`);
 if (env('NEXT_IMAGE_ALLOW_LOCAL_IP') === '1' && production) add('error', 'env', 'NEXT_IMAGE_ALLOW_LOCAL_IP=1 production\'da kapalı olmalı');
 
 const mapProvider = (env('MAP_PROVIDER') || (env('MAP_TILE_URL') ? 'custom' : 'osm')).toLowerCase();

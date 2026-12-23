@@ -7,6 +7,8 @@ import 'server-only';
  */
 export const serverEnv = {
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
+  /** İmza sırrı (isteğe bağlı, en az 32 karakter); doğrudan okunmaz, bkz. src/lib/signing-key.ts */
+  appSigningSecret: (process.env.APP_SIGNING_SECRET ?? '').trim(),
   ipHashSalt: (process.env.IP_HASH_SALT ?? '').trim(),
   /** Zamanlanmış görevlerin (cron) yetkilendirme sırrı */
   cronSecret: (process.env.CRON_SECRET ?? '').trim(),

@@ -8,7 +8,7 @@ import { domainConfig } from '@/modules/domains/config';
 import { getDnsResolver, type DnsResolver } from '@/modules/domains/dns';
 import { parseDomainInput } from '@/modules/domains/hostname';
 import { isApexDomain } from '@/modules/domains/provider';
-import { hashVerificationValue, newVerification, verificationValue } from '@/modules/domains/verification';
+import { hashVerificationValue, legacyVerificationValue, newVerification, verificationValue } from '@/modules/domains/verification';
 
 /**
  * Özel alan adı yaşam döngüsü (P0.5): ekle (pending) → TXT ile doğrula (verified) → DNS
@@ -91,14 +91,33 @@ function connectionRecords(hostname: string): DnsInstruction[] {
 
 const actorArgs = (actor: DomainActor, orgId: string) => ({ p_actor: actor.userId, p_org: orgId, p_platform: actor.platform });
 
+/**
+ * İmza sırrı (APP_SIGNING_SECRET) sonradan tanımlandıysa bekleyen alan adının kodu eski anahtarla üretilmiş olabilir. Saklanan
+ * özet eski kodunkiyle eşleşen satırlar için o kod döner: ekrandaki kod, müşterinin DNS'e yazdığıyla aynı kalır.
+ * Ayrı sır yoksa sorgu yapılmaz.
+ */
+async function legacyVerifications(orgId: string, rows: { id: string; hostname: string; status: string; verification_nonce: string | null }[]): Promise<Map<string, string>> {
+  const values = new Map<string, string>();
+  for (const d of rows) {
+    const value = d.status === 'pending' && d.verification_nonce ? legacyVerificationValue({ id: d.id, orgId, hostname: d.hostname, nonce: d.verification_nonce }) : null;
+    if (value) values.set(d.id, value);
+  }
+  if (!values.size) return values;
+  const { data, error } = await db().from('organization_domains').select('id').eq('organization_id', orgId).in('verification_token_hash', [...values.values()].map(hashVerificationValue));
+  if (error) fail(error);
+  const matched = new Set((data ?? []).map((d) => d.id));
+  return new Map([...values].filter(([id]) => matched.has(id)));
+}
+
 export async function listDomains(actor: DomainActor, orgId: string): Promise<DomainView[]> {
   const { data, error } = await db().rpc('domain_list', actorArgs(actor, orgId));
   if (error) fail(error);
   const record = domainConfig().verificationRecord;
   const now = Date.now();
+  const legacy = await legacyVerifications(orgId, data ?? []);
   return (data ?? []).map((d) => {
     const expired = d.status === 'pending' && (!d.verification_expires_at || new Date(d.verification_expires_at).getTime() <= now);
-    const value = d.status === 'pending' && d.verification_nonce && !expired ? verificationValue({ id: d.id, orgId, hostname: d.hostname, nonce: d.verification_nonce }) : null;
+    const value = d.status === 'pending' && d.verification_nonce && !expired ? legacy.get(d.id) ?? verificationValue({ id: d.id, orgId, hostname: d.hostname, nonce: d.verification_nonce }) : null;
     return {
       id: d.id,
       hostname: d.hostname,
