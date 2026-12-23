@@ -77,3 +77,14 @@ describe('LC-05 özel nitelikli veri uyarısı (KVKK md.6)', () => {
     }
   });
 });
+
+describe('Yedek ifadesi gerçekte yapılanı anlatır', () => {
+  // Yedek dosyası uygulamada ayrıca şifrelenmez; şifreleme, depolama sağlayıcısının kendi özelliğidir
+  const texts = { 'legal.ts': readFileSync(new URL('../../src/modules/karay/legal.ts', import.meta.url), 'utf8'), 'default-pages.ts': readFileSync(new URL('../../src/modules/content/default-pages.ts', import.meta.url), 'utf8') };
+  for (const [file, text] of Object.entries(texts)) {
+    test(`${file}: "şifreli yedek" denmez; şifrelemeyi sağlayıcının yaptığı yazılır`, () => {
+      assert.doesNotMatch(text, /şifreli yedek/i);
+      assert.match(text, /R2 \([^)]*depolanırken sağlayıcı tarafından şifrelenir/);
+    });
+  }
+});

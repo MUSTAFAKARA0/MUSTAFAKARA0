@@ -4,6 +4,12 @@
 > "Test kanıtı" sütununda yalnız görülmüş sonuç yazılır; görülmemişse "bu belge için doğrulanmadı" denir.
 > 12.12.2026 öncesi için ayrıntılı kayıt: `docs/GELISTIRME_GUNLUGU.md` (25.11'e kadar) ve aşama teslim raporları.
 
+## 23.12.2026
+| PR / commit | Açıklama | Test kanıtı | Durum |
+|---|---|---|---|
+| PR #141 → `1734377` | Grup 3: #133–#140. Denemede paket değişikliği tek işlemde (bir bekleyen veritabanı dosyası), bağlantı formu kuralı, site içi yönlendirme kuralı, erişilebilirlik, yerel gösterim ofisi, devir ve durum belgeleri, MR-E02 testi | Birleştirme öncesi CI #755 6/6; sonrası #756 6/6 (birim 2630, güvenlik 700, tarayıcı 334 + 121 + 32); 30. ve 60. dakika temiz | DOĞRULANDI |
+| #69, #70, #73–#77, #79 | Eski tasarım PR'ları birleştirilmeden kapatıldı; dalları duruyor | — | Kapatıldı |
+
 ## 22.12.2026
 | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|
