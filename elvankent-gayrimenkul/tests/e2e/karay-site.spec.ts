@@ -214,7 +214,7 @@ test('KARAY-24: tanıtım videosu (poster, altyazı, oynatma ayarları) oturumsu
   await expect(video).toHaveAttribute('playsinline', '');
   await expect(video).toHaveAttribute('preload', 'none');
   await expect(video).not.toHaveAttribute('autoplay');
-  // Sesli (Türkçe seslendirme); kendiliğinden oynamadığı için sessiz başlatılmaz
+  // Sesli (Türkçe seslendirme ve hafif müzik); kendiliğinden oynamadığı için sessiz başlatılmaz
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
   // Poster sayfa açılırken inmez (ilk açılış baytları): video ekrana yaklaşınca atanır
   await video.scrollIntoViewIfNeeded();

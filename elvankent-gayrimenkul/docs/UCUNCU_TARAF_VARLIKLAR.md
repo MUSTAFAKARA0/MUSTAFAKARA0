@@ -48,17 +48,38 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 | Demo ilan görselleri (13 sahne, 65 dosya) | `public/demo` | `scripts/generate-assets.mjs` kodla çizer; betik aynı dosyaları bayt bayt yeniden üretir |
 | karays.com örnek görselleri | `src/app/karay/_images/ornek` | demo görsellerinin kopyası |
 | Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri (`scripts/capture-family-shots.mjs`) |
-| Tanıtım videosu (v2; kapak ve altyazı, MP4 yeni sesle eklenecek) | `public/brand/karays/video` | videodaki nota göre ekranlar gerçek uygulamadan, kişi ve ilan verileri örnektir; ses ve fotoğraflar için aşağıdaki tabloya bakın |
+| Tanıtım videosu (v2; MP4, kapak, altyazı) | `public/brand/karays/video` | dosyalar ürün sahibinden hazır geldi; ekranlar uygulamanın yerel gösterim ofisinden, kişi ve ilan verileri kurgusaldır. İçindeki varlıklar aşağıdaki tablolarda |
 
-Tanıtım videosunun (v2) içindeki varlıklar:
+Tanıtım videosunun (v2) içindeki varlıklar (kaynak: ürün sahibinin 23.12.2026 tarihli lisans listesi):
 
 | Varlık | Kaynak | Ticari kullanım izni |
 |---|---|---|
-| Türkçe seslendirme | ElevenLabs ile üretildi | ilk sürümün ticari kullanım izni belgelenmedi; ses yenilenecek ([ElevenLabs açıklaması](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)) |
-| Ses efektleri | bilinmiyor | bilinmiyor |
-| Örnek ilanlarda görünen iç mekân fotoğrafları | bilinmiyor | bilinmiyor |
+| Türkçe seslendirme | ElevenLabs Starter planı (`eleven_v4`), 23.12.2026 | Var: ücretli planda üretilen içerik ticari kullanılabilir ([ElevenLabs açıklaması](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)) |
+| Arka plan müziği (sözsüz) | ElevenLabs Starter planı (`eleven_music_v2_5`), 23.12.2026 | Var; film, TV, radyo, stüdyo oyunları ve müzik yayın platformları hariç ([Music Terms](https://elevenlabs.io/music-terms)) |
+| Ses efekti | Yok | — |
+| Manrope yazı tipi | [Google Fonts](https://fonts.google.com/specimen/Manrope) | Var: SIL Open Font License 1.1 |
+| Örnek ilanlardaki iç mekân fotoğrafları (29 adet) | Unsplash, 23.12.2026'da indirildi; bağlantılar aşağıda | Var: [Unsplash Lisansı](https://unsplash.com/license); atıf zorunlu değildir |
 
-Arka plan müziği: ölçümde cümle araları sessizdir, müzik duyulmuyor. Seslendirme yenilenene kadar v2 MP4 dosyası depoya eklenmez. `scripts/media/karays-tanitim-muzik.py` önceki (59 sn) videonun müziğini üretir.
+| Fotoğrafçı | Unsplash bağlantıları |
+|---|---|
+| Point3D Commercial Imaging Ltd. (@3dottawa) | [Cu2xZLKgn10](https://unsplash.com/photos/Cu2xZLKgn10) · [nQlVMCHPysY](https://unsplash.com/photos/nQlVMCHPysY) · [6GruB-1L9kE](https://unsplash.com/photos/6GruB-1L9kE) · [hfXcKWPGxQs](https://unsplash.com/photos/hfXcKWPGxQs) |
+| Zac Gudakov (@zacgudakov) | [-TiONiwniJs](https://unsplash.com/photos/-TiONiwniJs) · [pJClFZuRc3c](https://unsplash.com/photos/pJClFZuRc3c) · [Xl4irfaAg5M](https://unsplash.com/photos/Xl4irfaAg5M) · [mIF41cC_H3Q](https://unsplash.com/photos/mIF41cC_H3Q) |
+| Francesca Tosolini (@fromitaly) | [tHkJAMcO3QE](https://unsplash.com/photos/tHkJAMcO3QE) · [qnSTxcs0EEs](https://unsplash.com/photos/qnSTxcs0EEs) |
+| aes (@aislinns) | [fhJY7RqBPK8](https://unsplash.com/photos/fhJY7RqBPK8) · [LTMPLbMfs08](https://unsplash.com/photos/LTMPLbMfs08) · [reuIAvaxUMk](https://unsplash.com/photos/reuIAvaxUMk) |
+| Lotus Design N Print (@lotusdnp) | [wRzBarqn3hs](https://unsplash.com/photos/wRzBarqn3hs) · [Alp8v3dpGh0](https://unsplash.com/photos/Alp8v3dpGh0) · [SkRGMIbmhzA](https://unsplash.com/photos/SkRGMIbmhzA) |
+| Nubelson Fernandes (@nublson) | [0h1fzWOzMQU](https://unsplash.com/photos/0h1fzWOzMQU) · [BF1TnemCU0A](https://unsplash.com/photos/BF1TnemCU0A) |
+| Danilo Rios (@danrop) | [AgK_XAqSbfk](https://unsplash.com/photos/AgK_XAqSbfk) |
+| Huy Nguyen (@huynguyen_pch) | [QGxBeUDkeWk](https://unsplash.com/photos/QGxBeUDkeWk) |
+| Collov Home Design (@collovhome) | [SrioT6tdWII](https://unsplash.com/photos/SrioT6tdWII) |
+| Bozica Uglesic (@bozica24) | [7MGj75YLNTw](https://unsplash.com/photos/7MGj75YLNTw) |
+| Parth Savani (@iparthsavani) | [OhezdWyzXTI](https://unsplash.com/photos/OhezdWyzXTI) |
+| Aalo Lens (@aalolens) | [ugIfsN9l_q4](https://unsplash.com/photos/ugIfsN9l_q4) · [otrBpvmVmNk](https://unsplash.com/photos/otrBpvmVmNk) |
+| Med Badr Chemmaoui (@medbadrc) | [xtDpXi_a-YQ](https://unsplash.com/photos/xtDpXi_a-YQ) |
+| Bohdan Stocek (@bohdans) | [J_pSdNTqncI](https://unsplash.com/photos/J_pSdNTqncI) |
+| Craig Lovelidge (@craigology) | [afFpd6TaLhU](https://unsplash.com/photos/afFpd6TaLhU) |
+| Brian Wangenheim (@brianwangenheim) | [ohLMHYT25Y0](https://unsplash.com/photos/ohLMHYT25Y0) |
+
+`scripts/media/karays-tanitim-muzik.py` önceki (59 sn) videonun müziğini üretir; v2'de kullanılmaz.
 
 Yeniden üretilebilirlik teknik bir kanıttır; tek başına hukuki mülkiyet kanıtı değildir.
 

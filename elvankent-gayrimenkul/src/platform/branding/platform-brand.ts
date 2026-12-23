@@ -48,7 +48,7 @@ export const PLATFORM_BRAND = {
    */
   ogImage: { url: '/karay/og-karays.png', width: 1200, height: 630 },
   /**
-   * KARAYS sayfasındaki ürün tanıtım videosu (1920 × 1080, 2 dk 14 sn; Türkçe seslendirme ve altyazı).
+   * KARAYS sayfasındaki ürün tanıtım videosu (1920 × 1080, 2 dk 14 sn; Türkçe seslendirme, hafif müzik ve altyazı).
    * Yerel derlemede örnek (demo) verilerle kaydedildi. public/brand/karays/video/ altındadır: /karay ve /platform
    * proxy önekleri dışında, uzantıları (mp4, vtt, webp) proxy'nin statik dosya olarak geçirdiği uzantılardır. Tek biçim MP4 (H.264 + AAC): WebM
    * denendi, MP4'ten büyük çıktı.
