@@ -15,6 +15,7 @@ import { FONT_IDS, type ColorTokens, type ColorsConfig, type FontId, type SiteCo
 import { resolveStyle, THEME_LIST, THEMES } from '@/theme-engine/themes';
 import { resolveColors } from '@/theme-engine/tokens';
 import { sameValue } from '@/lib/same-value';
+import { colorsToSave } from '@/components/site-editor/draft-form-state';
 
 export { LivePreview, type Brand } from '@/theme-engine/preview/live-preview';
 
@@ -220,7 +221,7 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
   const initial = draft.colors;
   const [colors, setColors] = useState<ColorsConfig>(initial);
   const { save, pending } = useSectionSave('colors');
-  const dirty = !sameValue(colors, initial);
+  const dirty = !sameValue(colorsToSave(colors), colorsToSave(initial));
   const resolved = resolveColors({ ...draft, colors }, brand, darkAllowed).tokens;
   const palettes = PALETTES.filter((p) => p.scheme === 'light' || darkAllowed);
   const setToken = (k: keyof ColorTokens, v: string) => setColors((c) => ({ ...c, mode: 'custom', preset: c.preset ?? 'modern-green', tokens: { ...(c.tokens ?? {}), [k]: v } }));
@@ -295,7 +296,7 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
           <SaveBar
             pending={pending}
             dirty={dirty}
-            onSave={() => void save(colors.mode === 'brand' ? { mode: 'brand', scheme: 'light' } : { ...colors, scheme: findPalette(colors.preset)?.scheme ?? 'light' })}
+            onSave={() => void save(colorsToSave(colors))}
             onReset={() => setColors(initial)}
           />
         </>

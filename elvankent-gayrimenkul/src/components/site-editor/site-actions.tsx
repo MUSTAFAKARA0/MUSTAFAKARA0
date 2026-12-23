@@ -228,8 +228,11 @@ export function useSectionSave(section: SiteSection) {
   return { save, pending };
 }
 
-/** Formların altındaki yapışkan kaydetme çubuğu (telefonda da erişilebilir) */
-export function SaveBar({ pending, dirty, onSave, onReset, note, saveLabel = 'Taslağa kaydet' }: { pending: boolean; dirty: boolean; onSave: () => void; onReset?: () => void; note?: string; saveLabel?: string }) {
+/**
+ * Formların altındaki yapışkan kaydetme çubuğu (telefonda da erişilebilir).
+ * `dirty` uyarıyı, çıkış sorusunu ve "Vazgeç"i yönetir; `canSave` yalnız kaydet düğmesini (verilmezse `dirty` ile aynı).
+ */
+export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note, saveLabel = 'Taslağa kaydet' }: { pending: boolean; dirty: boolean; canSave?: boolean; onSave: () => void; onReset?: () => void; note?: string; saveLabel?: string }) {
   useDirtyGuard(dirty);
   return (
     <div
@@ -255,7 +258,7 @@ export function SaveBar({ pending, dirty, onSave, onReset, note, saveLabel = 'Ta
               Vazgeç
             </Button>
           )}
-          <Button type="button" size="sm" loading={pending} disabled={!dirty} onClick={onSave}>
+          <Button type="button" size="sm" loading={pending} disabled={!canSave} onClick={onSave}>
             {!pending && <Save />} {saveLabel}
           </Button>
         </div>

@@ -42,6 +42,7 @@ import {
   type SiteConfig,
 } from "@/site-config/schema";
 import { sameValue } from "@/lib/same-value";
+import { draftFormState } from "@/components/site-editor/draft-form-state";
 
 const newId = (prefix: string) =>
   `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
@@ -135,9 +136,11 @@ export function HeaderForm({
 }) {
   const [h, setH] = useState<HeaderConfig>(initial);
   const [ctaOn, setCtaOn] = useState(Boolean(initial.cta));
-  const [cta, setCta] = useState(
-    initial.cta ?? { label: "Değerleme talebi", href: "/degerleme" },
-  );
+  const startCta = initial.cta ?? {
+    label: "Değerleme talebi",
+    href: "/degerleme",
+  };
+  const [cta, setCta] = useState(startCta);
   const { save, pending } = useSectionSave("header");
   const value = { ...h, cta: ctaOn ? cta : undefined };
   const dirty =
@@ -296,6 +299,7 @@ export function HeaderForm({
           onReset={() => {
             setH(initial);
             setCtaOn(Boolean(initial.cta));
+            setCta(startCta);
           }}
         />
       </div>
@@ -408,8 +412,7 @@ export function NavigationForm({
   const start = initial ?? defaults;
   const [items, setItems] = useState<NavItemConfig[]>(start);
   const { save, pending } = useSectionSave("navigation");
-  const dirty =
-    !sameValue(items, start) || initial === null;
+  const { dirty, canSave } = draftFormState(items, initial, defaults);
   const update = (i: number, patch: Partial<NavItemConfig>) =>
     setItems((list) =>
       list.map((it, j) => (j === i ? { ...it, ...patch } : it)),
@@ -552,6 +555,7 @@ export function NavigationForm({
       <SaveBar
         pending={pending}
         dirty={dirty}
+        canSave={canSave}
         onSave={() => void save(items)}
         onReset={() => setItems(start)}
       />
@@ -584,8 +588,11 @@ export function HomeForm({
   const [sections, setSections] = useState<HomeSectionConfig[]>(start);
   const [open, setOpen] = useState<string | null>(null);
   const { save, pending } = useSectionSave("home");
-  const dirty =
-    !sameValue(sections, start) || initial === null;
+  const { dirty, canSave } = draftFormState(
+    sections,
+    initial,
+    DEFAULT_HOME_SECTIONS,
+  );
   const update = (i: number, patch: Partial<HomeSectionConfig>) =>
     setSections((l) => l.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const missing = [...DEFAULT_HOME_SECTIONS, ...OPTIONAL_HOME_SECTIONS].filter(
@@ -789,6 +796,7 @@ export function HomeForm({
       <SaveBar
         pending={pending}
         dirty={dirty}
+        canSave={canSave}
         onSave={() => void save({ sections })}
         onReset={() => setSections(start)}
       />
