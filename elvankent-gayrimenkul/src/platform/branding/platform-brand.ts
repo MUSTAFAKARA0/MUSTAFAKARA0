@@ -48,17 +48,17 @@ export const PLATFORM_BRAND = {
    */
   ogImage: { url: '/karay/og-karays.png', width: 1200, height: 630 },
   /**
-   * KARAYS sayfasındaki ürün tanıtım videosu (1280 × 720, ~1 dk, sessiz; ekran yazıları ve Türkçe altyazı).
+   * KARAYS sayfasındaki ürün tanıtım videosu (1920 × 1080, 2 dk 14 sn; Türkçe seslendirme, hafif müzik ve altyazı).
    * Yerel derlemede örnek (demo) verilerle kaydedildi. public/brand/karays/video/ altındadır: /karay ve /platform
-   * proxy önekleri dışında, uzantıları (webm, mp4, vtt, webp) proxy'nin statik dosya olarak geçirdiği uzantılardır.
+   * proxy önekleri dışında, uzantıları (mp4, vtt, webp) proxy'nin statik dosya olarak geçirdiği uzantılardır. Tek biçim MP4 (H.264 + AAC): WebM
+   * denendi, MP4'ten büyük çıktı.
    */
   video: {
-    webm: '/brand/karays/video/karays-tanitim.webm',
-    mp4: '/brand/karays/video/karays-tanitim.mp4',
-    poster: '/brand/karays/video/karays-tanitim-poster.webp',
-    captions: '/brand/karays/video/karays-tanitim.tr.vtt',
-    width: 1280,
-    height: 720,
+    mp4: '/brand/karays/video/karays-tanitim-v2.mp4',
+    poster: '/brand/karays/video/karays-tanitim-v2-poster.webp',
+    captions: '/brand/karays/video/karays-tanitim-v2.tr.vtt',
+    width: 1920,
+    height: 1080,
   },
   /**
    * Platform renkleri: lacivert, sinyal mavisi, turkuaz, arduvaz, bulut. Sinyal mavisi küçük metinde AA

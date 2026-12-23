@@ -207,14 +207,14 @@ test('KARAY-24: tanıtım videosu (poster, altyazı, oynatma ayarları) oturumsu
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/karay');
   const section = page.locator('#tanitim');
-  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Platformu 1 dakikada görün');
+  await expect(section.getByRole('heading', { level: 2 })).toHaveText("KARAYS'ı 2 dakikada görün");
   const video = section.locator('video');
   await expect(video).toHaveCount(1);
   await expect(video).toHaveAttribute('controls', '');
   await expect(video).toHaveAttribute('playsinline', '');
   await expect(video).toHaveAttribute('preload', 'none');
   await expect(video).not.toHaveAttribute('autoplay');
-  // Sesli (özgün müzik); kendiliğinden oynamadığı için sessiz başlatılmaz
+  // Sesli (Türkçe seslendirme ve hafif müzik); kendiliğinden oynamadığı için sessiz başlatılmaz
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
   // Poster sayfa açılırken inmez (ilk açılış baytları): video ekrana yaklaşınca atanır
   await video.scrollIntoViewIfNeeded();
@@ -224,7 +224,7 @@ test('KARAY-24: tanıtım videosu (poster, altyazı, oynatma ayarları) oturumsu
   await expect(track).toHaveAttribute('srclang', 'tr');
   const captions = (await track.getAttribute('src')) ?? '';
   const sources = await video.locator('source').evaluateAll((els) => els.map((e) => [e.getAttribute('src') ?? '', e.getAttribute('type') ?? '']));
-  expect(sources.map(([, type]) => type)).toEqual(['video/webm', 'video/mp4']);
+  expect(sources.map(([, type]) => type)).toEqual(['video/mp4']);
   // Sabit 16:9 oran (yüklenirken kayma yok); hareket azaltma tercihinde de video duraklatılmış kalır
   const box = (await video.boundingBox())!;
   expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);

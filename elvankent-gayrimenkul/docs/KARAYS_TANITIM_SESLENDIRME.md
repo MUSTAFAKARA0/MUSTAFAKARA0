@@ -1,5 +1,7 @@
 # KARAYS tanıtım videosu — Türkçe seslendirme metni
 
+> Bu metin önceki (59 sn) videoya aittir ve arşiv olarak durur. Yeni (v2) videonun metni altyazı dosyasındadır.
+
 Video 59 sn. Metin sahnelere göre 6 parçadır; her parça kendi süresine sığacak uzunlukta (yaklaşık 2,3 kelime/sn, sakin ve akıcı).
 Okurken acele etmeyin; parça sonunda kısa nefes payı bırakılmıştır. Müzik konuşmanın altında kısılır.
 

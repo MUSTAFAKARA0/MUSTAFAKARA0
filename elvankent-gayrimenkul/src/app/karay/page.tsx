@@ -264,10 +264,10 @@ export default async function KarayPage() {
       {/* 7. Ürün turu videosu */}
       <section className="ky-sec ky-sec--tint" id="tanitim" aria-labelledby="karay-tanitim">
         <div className="ky-wrap ky-video">
-          <SectionHead id="karay-tanitim" kicker="Ürün turu" title="Platformu 1 dakikada görün" lead="Platform konsolu, ofis paneli, ilan ekleme, telefonda ofis sitesi ve temalar. Sessiz izlenebilir: ekran yazıları ve Türkçe altyazı var." />
+          <SectionHead id="karay-tanitim" kicker="Ürün turu" title="KARAYS'ı 2 dakikada görün" lead="Bir müşteri mesajının talepten sunuma, randevudan satış takibine uzanan yolu. Türkçe seslendirme ve altyazı var." />
           <figure className="ky-cinema-wrap">
             <KarayTourVideo />
-            <figcaption className="ky-note">Ürün turu · yaklaşık 1 dakika · örnek ofis verisi</figcaption>
+            <figcaption className="ky-note">Ürün turu · yaklaşık 2 dakika · örnek ofis verisi</figcaption>
           </figure>
         </div>
       </section>
