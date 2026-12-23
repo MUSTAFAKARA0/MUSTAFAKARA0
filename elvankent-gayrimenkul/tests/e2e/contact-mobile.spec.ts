@@ -1,0 +1,109 @@
+import { randomBytes } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test } from '@playwright/test';
+import { CATALOG } from '../../src/site-factory/catalog';
+import { compileManifest } from '../../src/site-factory/manifest';
+import { parseSiteConfig } from '../../src/site-config/schema';
+import { freePrefix } from '../support/org-prefix.mjs';
+
+/**
+ * ILT · Ofis sitesinin İletişim sayfası telefonda ekrana sığar.
+ *
+ *  ILT-01  Her tasarım ailesinde ve ailesiz sitede, 360 / 390 / 430 px'te "Bize yazın" kartı ve ofis kartı iki yanda eşit
+ *          boşluk bırakır; içlerindeki hiçbir öğe ekranın dışına çıkmaz (iki talep türünde de).
+ *          Taşan içerik telefonda yerleşim genişliğini (innerWidth) büyütür; bu yüzden ölçü, istenen genişliğe göredir.
+ *
+ *  ILT-02  Aynı sitelerin ana sayfası ve alt bilgisi, uzun e-posta adresiyle de 360 px'e sığar.
+ *
+ * Geçici ofisler test sonunda silinir. Yalnız yerel veritabanı.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+test.skip(!url || !serviceKey, 'Supabase anahtarları tanımlı değil');
+test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
+
+const RUN = randomBytes(3).toString('hex');
+const PORT = new URL(baseURL).port || '80';
+const WIDTHS = [360, 390, 430];
+const SITES = [...CATALOG.map((f) => f.id), null].map((family, i) => ({ family, host: `ilt${i}-${RUN}.e2e.test`, orgId: '' }));
+
+test.use({
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
+    args: [`--host-resolver-rules=MAP *-${RUN}.e2e.test 127.0.0.1`],
+  },
+  isMobile: true,
+  hasTouch: true,
+  viewport: { width: 390, height: 844 },
+});
+
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+
+test.beforeAll(async () => {
+  for (const [i, s] of SITES.entries()) {
+    const org = await service!.from('organizations').insert({ slug: `ilt${i}-${RUN}`, name: `E2E İletişim ${i} ${RUN}`, reference_prefix: await freePrefix(service!, 'I'), status: 'active' }).select('id').single();
+    if (org.error) throw org.error;
+    s.orgId = org.data.id;
+    const now = new Date().toISOString();
+    const design = s.family ? compileManifest({ siteType: 'real-estate-office', designFamily: s.family, variants: {} }, parseSiteConfig({})).design : { theme: 'klasik' };
+    for (const r of [
+      await service!.from('organization_settings').insert({
+        organization_id: s.orgId, display_name: 'Örnek Gayrimenkul Danışmanlık', tagline: 'Deneme ofisi', phone: '+903120000000', email: 'iletisim.bilgisi@ornekgayrimenkul.example',
+        address_line: 'Örnek Mahallesi, Deneme Caddesi No: 1', address_city: 'Ankara', address_district: 'Çankaya', service_area: 'Ankara',
+      }),
+      await service!.from('subscriptions').insert({ organization_id: s.orgId, plan_id: 'kurumsal', status: 'active' }),
+      await service!.from('organization_domains').insert({ organization_id: s.orgId, hostname: s.host, is_primary: true, verified_at: now, status: 'active', activated_at: now }),
+      await service!.from('site_configs').upsert({ organization_id: s.orgId, published: design, draft: design, published_version: 1 }),
+    ]) if (r.error) throw r.error;
+  }
+});
+
+test.afterAll(async () => {
+  for (const s of SITES) if (s.orgId) await service!.from('organizations').delete().eq('id', s.orgId);
+});
+
+test('ILT-01 iletişim kartları telefonda ekrana sığar (her tasarım ailesi, 360 / 390 / 430 px)', async ({ page }) => {
+  test.setTimeout(300_000);
+  for (const s of SITES) {
+    const res = await page.goto(`http://${s.host}:${PORT}/iletisim`);
+    expect(res?.status(), s.host).toBe(200);
+    for (const mode of ['Mesaj gönder', 'Gayrimenkul arıyorum']) {
+      const tab = page.getByRole('radio', { name: mode });
+      await expect(tab, s.host).toBeVisible();
+      await tab.click();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 844 });
+        const cards = await page.evaluate((width) => {
+          const form = [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Bize yazın')!.parentElement!;
+          const office = document.querySelector('section[aria-label="İletişim bilgileri"]')!;
+          return [form, office].map((el) => {
+            const b = el.getBoundingClientRect();
+            const out = [...el.querySelectorAll('*')]
+              .filter((x) => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !x.closest('[aria-hidden="true"]') && (r.right > width + 0.5 || r.left < -0.5); })
+              .slice(0, 3)
+              .map((x) => `${x.tagName.toLowerCase()} "${(x.textContent ?? '').trim().slice(0, 30)}"`);
+            return { left: b.left, right: width - b.right, out };
+          });
+        }, width);
+        expect.soft(await page.evaluate(() => innerWidth), `${s.family ?? 'ailesiz'} · ${mode} · ${width} px: sayfa genişliği`).toBe(width);
+        for (const [i, c] of cards.entries()) {
+          const where = `${s.family ?? 'ailesiz'} · ${mode} · ${width} px · ${i ? 'ofis' : 'form'} kartı`;
+          expect.soft(Math.abs(c.left - c.right), `${where}: sol ${c.left.toFixed(1)}, sağ ${c.right.toFixed(1)}`).toBeLessThanOrEqual(1);
+          expect.soft(c.left, `${where}: kenar boşluğu`).toBeGreaterThanOrEqual(12);
+          expect.soft(c.out, `${where}: ekran dışına taşan öğe`).toEqual([]);
+        }
+      }
+    }
+  }
+});
+
+test('ILT-02 ana sayfa ve alt bilgi 360 px ekrana sığar (her tasarım ailesi, uzun e-posta)', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 360, height: 844 });
+  for (const s of SITES) {
+    const res = await page.goto(`http://${s.host}:${PORT}/`);
+    expect(res?.status(), s.host).toBe(200);
+    expect.soft(await page.evaluate(() => innerWidth), `${s.family ?? 'ailesiz'}: sayfa genişliği`).toBe(360);
+  }
+});
