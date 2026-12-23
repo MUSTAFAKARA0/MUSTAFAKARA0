@@ -63,33 +63,27 @@ export function istanbulDayStart(day: string, addDays = 0): string {
 
 export async function listLeads(ctx: OrgContext, f: LeadListFilters) {
   const q = searchTerm(f.q);
-  let customerIds: string[] | undefined;
-  if (q) {
-    const digits = q.replace(/\D/g, '');
-    const { data } = await ctx.supabase
-      .from('customers')
-      .select('id')
-      .eq('organization_id', ctx.org.id)
-      .or([turkishMatch('full_name', q), `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','))
-      .limit(200);
-    customerIds = (data ?? []).map((c) => c.id);
-    if (customerIds.length === 0) return { rows: [] as LeadRow[], total: 0, pageCount: 0 };
-  }
-
   let query = ctx.supabase
     .from('leads')
     .select(
-      'id, status, source, intent, message, created_at, next_follow_up_at, assigned_to, deleted_at, customer:customers(id, full_name, phone, email), property:properties(id, title, reference_no)',
+      `id, status, source, intent, message, created_at, next_follow_up_at, assigned_to, deleted_at, customer:customers${q ? '!inner' : ''}(id, full_name, phone, email), property:properties(id, title, reference_no)`,
       { count: 'exact' },
     )
     .eq('organization_id', ctx.org.id);
+  if (q) {
+    // Müşteri koşulu aynı sorguda (iç birleştirme): kimlik listesi adrese yazılsaydı çok eşleşmede istek reddedilir, sonuç eksik kalırdı.
+    // Müşteri tablosunun RLS'i burada da geçerlidir. Arama yokken birleştirme iç değildir (müşterisi görünmeyen talep düşmez).
+    const digits = q.replace(/\D/g, '');
+    query = query
+      .eq('customer.organization_id', ctx.org.id)
+      .or([turkishMatch('full_name', q), `email.ilike.*${q}*`, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(','), { referencedTable: 'customer' });
+  }
   query = f.deleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
   if (f.status) query = query.eq('status', f.status);
   if (f.source) query = query.eq('source', f.source);
   if (f.assigned === 'me') query = query.eq('assigned_to', ctx.user.id);
   if (f.assigned === 'none') query = query.is('assigned_to', null);
   if (f.customerId && isUuid(f.customerId)) query = query.eq('customer_id', f.customerId);
-  if (customerIds) query = query.in('customer_id', customerIds);
   if (f.createdFrom) query = query.gte('created_at', istanbulDayStart(f.createdFrom));
   if (f.createdTo) query = query.lt('created_at', istanbulDayStart(f.createdTo, 1));
 
