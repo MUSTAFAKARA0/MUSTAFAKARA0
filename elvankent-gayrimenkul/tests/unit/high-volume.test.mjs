@@ -277,3 +277,12 @@ describe('YH-7 Bugün ekranı: ekipteki geciken / bugünkü görev sayısı', as
     assert.deepEqual(pages.map((c) => [c.params.get('order'), c.params.get('organization_id'), c.params.get('status')]), times(3, () => ['id.asc', `eq.${ORG}`, 'eq.open']));
   });
 });
+
+describe('YH-8 içerik yönetimi', async () => {
+  const { postCounts } = await import('@/modules/content/admin-queries');
+
+  test('YH-8a yazı sayıları 1.000 yazıda kesilmez', async () => {
+    const { supabase } = postgrestFake(() => times(1200, (i) => ({ status: i < 700 ? 'published' : 'draft', published_at: '2020-01-01T00:00:00Z', deleted_at: i % 100 ? null : '2020-01-01T00:00:00Z' })));
+    assert.deepEqual(await postCounts(ctxOf(supabase)), { all: 1188, draft: 495, published: 693, scheduled: 0, cop: 12 });
+  });
+});

@@ -1,4 +1,5 @@
 import 'server-only';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import { isUuid, one } from '@/lib/utils';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
@@ -70,10 +71,10 @@ export async function listAdminPosts(ctx: OrgContext, filter: PostFilter, q: str
 }
 
 export async function postCounts(ctx: OrgContext): Promise<Record<PostFilter, number>> {
-  const { data } = await ctx.supabase.from('posts').select('status, published_at, deleted_at').eq('organization_id', ctx.org.id).limit(5000);
+  const { data } = await fetchAll((from, to) => ctx.supabase.from('posts').select('status, published_at, deleted_at').eq('organization_id', ctx.org.id).order('id').range(from, to));
   const now = Date.now();
   const counts: Record<PostFilter, number> = { all: 0, draft: 0, published: 0, scheduled: 0, cop: 0 };
-  for (const p of data ?? []) {
+  for (const p of data) {
     if (p.deleted_at) {
       counts.cop++;
       continue;
