@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
-import { serverEnv } from '@/lib/server-env';
+import { signingKey } from '@/lib/signing-key';
 import { createSessionClient, type DB } from '@/lib/supabase/server';
 import { requestHostSurface } from '@/platform/tenant/config';
 import { platformConsoleAllowed } from '@/platform/tenant/host';
@@ -46,7 +46,7 @@ export function sessionIdFromAccessToken(token: string | null | undefined): stri
  * İmza anahtarı yalnızca sunucudadır; yoksa platform alanı açılmaz (güvenli varsayılan).
  */
 export function sessionScopeValue(scope: SessionScope, userId: string, sessionId: string | null): string | null {
-  const key = serverEnv.supabaseServiceRoleKey || serverEnv.ipHashSalt;
+  const key = signingKey();
   if (!key || !sessionId) return null;
   const signature = createHmac('sha256', key).update(`eg-scope|${scope}|${userId}|${sessionId}`).digest('base64url');
   return `${scope}.${signature}`;

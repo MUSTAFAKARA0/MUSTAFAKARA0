@@ -51,6 +51,8 @@ function checkDeploymentEnv(): void {
   const service = envValue('SUPABASE_SERVICE_ROLE_KEY');
   if (anon && service && anon === service) problems.push('SUPABASE_SERVICE_ROLE_KEY, anon anahtarıyla aynı. Supabase\'deki service_role (secret) anahtarını girin.');
   if (anon.startsWith('sb_secret_')) problems.push('NEXT_PUBLIC_SUPABASE_ANON_KEY alanına gizli (sb_secret_) anahtar girilmiş. Buraya anon / publishable anahtar yazılır.');
+  const signing = envValue('APP_SIGNING_SECRET');
+  if (signing && signing.length < 32) problems.push('APP_SIGNING_SECRET en az 32 karakter olmalı (openssl rand -hex 32) ya da hiç tanımlanmamalı.');
   if (problems.length) {
     throw new Error(`Ortam değişkenlerinde ${problems.length} sorun var:\n  - ${problems.join('\n  - ')}\n`);
   }

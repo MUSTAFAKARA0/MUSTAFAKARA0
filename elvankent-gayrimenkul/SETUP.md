@@ -39,6 +39,7 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 | `DEFAULT_TENANT_SLUG` | Evet | Hayır | `elvankent` |
 | `CRON_SECRET` | Evet | **Evet** | `openssl rand -hex 32` — iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
 | `SUNUM_ZIYARETCI_ANAHTARI` | Evet (Akıllı Sunum için) | **Evet** | `openssl rand -hex 32` (en az 32 karakter). `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır: açılış sayımı, geri bildirim ve randevu isteği kapalı kalır |
+| `APP_SIGNING_SECRET` | Hayır (önerilir) | **Evet** | `openssl rand -hex 32` (en az 32 karakter; diğer sırlardan farklı). Sunucu imzalarını Supabase anahtarından ayırır; aşağıdaki "İmza sırrı" bölümü |
 | `MORNING_DIGEST_ENABLED` | Hayır | Hayır | Yalnız `1` iken sabah özeti e-postası gönderilir; boş ya da başka değer = kapalı (`/api/cron/morning-digest` bu durumda hiçbir şey göndermez) |
 | `MEDIA_STRAY_SWEEP` | Hayır | Hayır | Medya temizliğindeki sahipsiz dosya süpürmesini kapatan anahtar: yalnız `off` değeri kapatır. Veritabanını yedekten geri yüklemeden önce `off` yapın ([docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md)) |
 | `PAYMENT_ENV` | Hayır | Hayır | `sandbox` ya da `live`. Yalnız süper admin › Ödemeler ekranında ödeme modu özetinde gösterilir; başka bir değer ya da boş = ortam gösterilmez. Ödeme davranışını değiştirmez |
@@ -46,7 +47,17 @@ Tam liste ve açıklamalar `.env.example` dosyasındadır. V1'e göre **yeni** o
 | `NEXT_PUBLIC_SUPABASE_STORAGE_URL` | Hayır | Hayır | Boşsa otomatik türetilir |
 | `MAP_PROVIDER`, `MAP_API_KEY`, `MAP_STYLE`, `MAP_ATTRIBUTION` | Hayır | `MAP_API_KEY` gizli | Harita sağlayıcısı (V1'deki `MAP_TILE_URL` çalışmaya devam eder) |
 
-`SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET`, `MAP_API_KEY` **asla** `NEXT_PUBLIC_` önekiyle tanımlanmaz.
+`SUPABASE_SERVICE_ROLE_KEY`, `APP_SIGNING_SECRET`, `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET`, `MAP_API_KEY` **asla** `NEXT_PUBLIC_` önekiyle tanımlanmaz.
+
+**İmza sırrı (`APP_SIGNING_SECRET`).** Platform oturumu, site önizleme bağlantısı ve alan adı doğrulama kodu bu sırla imzalanır. Tanımlı değilse imzalar önceki gibi `SUPABASE_SERVICE_ROLE_KEY` ile üretilir ve o anahtar yenilenince geçersizleşir. 32 karakterden kısa değer kabul edilmez: Vercel derlemesi durur. Sır tanımlanıp yeniden dağıtılınca bir kez şunlar olur:
+
+| İmza | Ne olur |
+| --- | --- |
+| Platform (KARAYS) oturumu | Platform yöneticisi `/platform/giris` üzerinden yeniden girer. Ofis kullanıcılarının oturumu etkilenmez |
+| Açık site önizleme bağlantısı | Geçersiz olur; panelden yeniden açılır (ömrü zaten 1 saat) |
+| Bekleyen alan adı doğrulama kodu | Çalışmaya devam eder: panel aynı kodu gösterir, DNS'e yazılmış kod doğrulanır. Yeni kodlar yeni sırla üretilir |
+
+Supabase anahtarını yenileyecekseniz sırrı önce tanımlayın ve en az 7 gün bekleyin (bekleyen kodların ömrü); beklemezseniz o sırada bekleyen alan adları için panelden **Yeni kod oluştur** gerekebilir. Sırrın kendisini sonradan değiştirmek de aynı etkiyi yapar; sır silinirse imzalar yeniden `SUPABASE_SERVICE_ROLE_KEY` ile üretilir.
 
 ### 4. Supabase Auth ayarları
 
