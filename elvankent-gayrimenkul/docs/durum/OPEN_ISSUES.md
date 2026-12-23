@@ -1,6 +1,6 @@
 # KARAYS · OPEN ISSUES
 
-> Kapatılmamış işler. Son güncelleme: **23.12.2026** (`1734377`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
+> Kapatılmamış işler. Son güncelleme: **23.12.2026** (`3df4ddc`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
 > yazılmaz**; sahibin depo dışındaki kayıtlarındadır. Güvenlik bildirimi için depo sahibine özel kanaldan ulaşın, issue açmayın.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük).
 
@@ -11,8 +11,7 @@
 | GV-2 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | O | Rapor ya da devir dosyasında açık beyan |
 | AB-1 | Denemedeki ofisin paketi değişince süre 14 güne dönebilir. Kod düzeltmesi birleşti (#133); bir bekleyen dosya gerektirir | O | Sahip kapanışı onaylar (durum depo dışında izlenir) |
 | AB-2 | Bitmiş denemeyi yenileme ile deneme bitişi uzatma aynı ana denk gelirse son yazan geçerli olur | D | Kabul ya da ayrı düzeltme |
-| FY-1 | Düşüşü olan dövizli ilanın yalnız para birimi TL'ye çevrilirse eski veritabanı kuralı yanlış "Fiyat düştü" gösterebilir | D | `price_drop_rule` uygulanır |
-| BL-1 | `20270614000004` dosyasının başlık yorumu "başka bekleyen dosyaya bağlı değildir" diyor; doğrusu: `password_flag` ön koşuldur (runbook doğru denetler) | D | Yorum düzeltilir |
+| FY-1 | Düşüşü olan dövizli ilanın yalnız para birimi TL'ye çevrilirse eski veritabanı kuralı yanlış "Fiyat düştü" gösterebilir | D | `price_drop_rule` uygulanır (durum depo dışında izlenir) |
 | C-1 | CI kısa yolu (aynı kodun yeniden sınanmaması) kullanılmıyor; yeniden tasarım gerekir | D | Karar |
 | T-9 | Kesinti izleme iş akışı 30 dakikada bir tanımlı ama daha seyrek koşuyor | O | Neden bulunur ya da harici izleme teyit edilir |
 | T-1 | Geri yükleme provası güncel yedek ve yeni modül tablolarıyla yinelenmedi | Y | Prova ve tablo sayımı kanıtı |
@@ -20,8 +19,6 @@
 | T-3 | Geri alma betiklerinde veri kaybı koruması: her pakette yeniden doğrulanacak | D | Prova kanıtı |
 | T-7 | Büyük veriyle performans ölçümü yapılmadı | D | Sentetik ölçek verisiyle ölçüm |
 | T-8 | Bazı birim testleri kaynak metnini sınıyor; kritik yollarda davranış testi artırılmalı | D | Davranış testleri |
-| T-11 | EKR-4 tarayıcı testi CI'da 5 dakikalık sınırın yaklaşık 4–4,5 dakikasını kullanıyor: önizlemedeki örnek ilanların ön yükleme istekleri "ağ sessizliği"ni geciktiriyor | D | Test ağ sessizliğine bağlı olmadan aynı denetimi yapar |
-| UX-1 | Davet e-postası gidemezse uyarı doğru çıkar, pencere başlığı yine "Davet gönderildi" der | D | Başlık sonuca göre değişir |
 | C-3, C-4 | Aralıklı test düşmelerinin (PO-7, saate bağlı testler) kök neden kaydı | D | Kök neden ya da belirgin süre temiz koşu |
 | C-5 | Kalıcı salt okunur CI / durum otomasyonu | D | Sahip kararı |
 | D-2 | Teknik devir belgeleri tamamlanacak (yerel kurulum ve testler #139 ile denendi; mimari ve panel kılavuzu eski) | Y | Belgeler ve kanıt düzeyi |
@@ -41,4 +38,8 @@
 | — | Bağlantı formu kuralı yayın kuralından farklıydı | #134 |
 | — | Türkçe harfli yönlendirme hedefi 500 veriyordu | #136 |
 | — | MR-E02 testinde yanıt yakalama yarışı | #140 |
+| BL-1 | `20270614000004` başlık yorumunda `password_flag` ön koşulu | #143 |
+| T-11 | EKR-4 testi süre sınırına yakın çalışıyordu (CI'da 4,3 dk → 1,4 dk; sınır ve denetimler aynı) | #144 |
+| UX-1 | Davet e-postası gidemeyince pencere başlığı "Davet gönderildi" diyordu | #144 |
+| — | Site yönetiminde sahte "kaydedilmemiş değişiklik" uyarısı; işlem kayıtlarında ham eylem kodları | #144 |
 | D-1, D-3 (eski) | Modül, veritabanı yayın süreci ve test belgeleri | #67, #109 |

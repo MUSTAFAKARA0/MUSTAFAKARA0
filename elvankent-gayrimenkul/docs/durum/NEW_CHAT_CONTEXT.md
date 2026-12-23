@@ -1,6 +1,6 @@
 # KARAYS · Yeni sohbet başlangıç bağlamı
 
-> Tek başına okunur. Son güncelleme: **23.12.2026** (`1734377`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
+> Tek başına okunur. Son güncelleme: **23.12.2026** (`3df4ddc`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
 > [DECISIONS.md](DECISIONS.md), [CHANGELOG.md](CHANGELOG.md). Depo herkese açıktır: buraya sır, kişisel veri, canlı durum ayrıntısı yazılmaz.
 
 ## KARAYS nedir
@@ -17,7 +17,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - GitHub'a `gh api` (REST) ile erişilir. Kurulum: [SETUP.md](../../SETUP.md). Testler: [TESTLER.md](../TESTLER.md).
 
 ## Son durum
-- #131 (Grup 1), #132 (Grup 2) ve #141 (Grup 3) birleşti ve yayında. Ana dal CI #756: 6/6.
+- #131 (Grup 1), #132 (Grup 2), #141 (Grup 3), #142 ve #143 birleşti. Grup 4 (#144) açık. Ana dal CI #756: 6/6.
 - Açık PR'lar: #111 (taslak), #119, #78 (saklanıyor), #1 (KARAYS ile ilgisiz). Eski tasarım PR'ları #69, #70, #73–#77 ve #79 birleştirilmeden kapatıldı; dalları duruyor.
 - Yerelde dolu gösterim ofisi: [DEMO_SETUP.md](../DEMO_SETUP.md).
 - PR'lar gruplar hâlinde sınanır: her PR kendi merge commit'iyle tek dala alınır, tam CI koşar, sahip onayıyla "Create a merge commit" ile birleştirilir.
