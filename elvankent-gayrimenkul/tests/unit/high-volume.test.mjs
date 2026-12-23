@@ -96,3 +96,50 @@ describe('YH-2 site haritası ve yayındaki ilan sayıları', async () => {
     assert.equal((await run(999)).calls.length, 1);
   });
 });
+
+describe('YH-3 "Fiyatı düşenler" süzgeci', async () => {
+  const { searchProperties } = await import('@/modules/properties/queries');
+  const ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  /** valid: rozet kuralına uyan düşüş; invalid: yayından önce (taslakta) düzeltilmiş fiyat */
+  const candidates = (valid, invalid, extra = {}) =>
+    times(valid + invalid, (i) => ({ id: uuid(i + 10), status: 'published', price: 90, price_previous: 100, currency: 'TRY', published_at: ago(i < valid ? 40 : 1), price_dropped_at: ago(5), ...extra }));
+  const run = async (rows, currencies = []) => {
+    const answer = ({ params }) => {
+      const select = params.get('select') ?? '';
+      if (select === 'id,price_previous_currency') return currencies.filter((c) => params.get('id').includes(c.id));
+      return select.startsWith('id,status,price,') ? rows : { rows: [], count: 777 };
+    };
+    const { result, calls } = await withPublicFake(answer, () => searchProperties(ORG, { priceDrop: true, page: 1 }));
+    const list = calls.find((c) => (c.params.get('select') ?? '').includes('cover:'));
+    return { result, calls, list, ids: (key) => (list.params.getAll('id').find((v) => v.startsWith(key)) ?? '').match(/[0-9a-f-]{36}/g) ?? [] };
+  };
+
+  test('YH-3a az düşüşte yalnız uyan kimlikler sorulur', async () => {
+    const { ids, list } = await run(candidates(3, 2));
+    assert.deepEqual(ids('in.'), [uuid(10), uuid(11), uuid(12)]);
+    assert.equal(list.params.get('price_dropped_at'), null);
+  });
+  test('YH-3b çok düşüşte adres taşmaz ve sonuç eksilmez: aday kümesi sorulur, uymayanlar dışlanır', async () => {
+    const { result, ids, list } = await run(candidates(1500, 4));
+    assert.equal(result.total, 777);
+    assert.deepEqual(ids('in.'), [], 'uyan 1.500 kimlik adrese yazılmaz');
+    assert.deepEqual(ids('not.in.'), times(4, (i) => uuid(i + 1510)));
+    assert.match(list.params.get('price_dropped_at'), /^gte\./);
+    assert.deepEqual([list.params.get('organization_id'), list.params.get('status'), list.params.get('deleted_at')], [`eq.${ORG}`, 'eq.published', 'is.null']);
+  });
+  test('YH-3c çok düşüş, uymayan yok: dışlama yazılmaz', async () => {
+    const { ids, list } = await run(candidates(300, 0));
+    assert.deepEqual([ids('in.'), ids('not.in.')], [[], []]);
+    assert.match(list.params.get('price_dropped_at'), /^gte\./);
+  });
+  test('YH-3d uyan da uymayan da çoksa en yeni düşüşlerle sınırlanır; adres yine taşmaz', async () => {
+    const { ids } = await run(candidates(400, 400));
+    assert.deepEqual(ids('in.'), times(100, (i) => uuid(i + 10)));
+  });
+  test('YH-3e dövizli çok ilanda önceki para birimi parça parça okunur', async () => {
+    const rows = candidates(450, 0, { currency: 'USD' });
+    const { calls, ids } = await run(rows, rows.slice(0, 449).map((r) => ({ id: r.id, price_previous_currency: 'USD' })));
+    assert.equal(calls.filter((c) => c.params.get('select') === 'id,price_previous_currency').length, 5);
+    assert.deepEqual(ids('not.in.'), [uuid(459)], 'para birimi bilinmeyen ilan düşüş sayılmaz');
+  });
+});

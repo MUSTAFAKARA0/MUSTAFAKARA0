@@ -30,8 +30,9 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
   test('FDY-03b kart, ayrıntı ve "Fiyatı düşenler" süzgeci aynı kuralı kullanır', () => {
     const src = readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8');
     assert.match(src, /hasPriceDrop: hasPublicPriceDrop\(row, now\)/);
-    assert.match(src, /if \(f\.priceDrop\) query = query\.in\('id', await publicPriceDropIds\(orgId\)\)/);
-    assert.match(src, /\.filter\(\(r\) => hasPublicPriceDrop\(r, now\)\)/);
+    // Süzgecin ürettiği istek davranışla da sınanır: high-volume.test.mjs YH-3
+    assert.match(src, /if \(f\.priceDrop\) \{\s+const drop = await publicPriceDrops\(orgId\);/);
+    assert.match(src, /const ids = rows\.filter\(\(r\) => hasPublicPriceDrop\(r, now\)\)/);
   });
   test('FDY-03c dövizli ilanda düşüş gösterilmez (önceki fiyatın para birimi bilinmiyor)', () => {
     assert.equal(drop({ currency: 'USD', price: 100_000, price_previous: 4_250_000 }), false);

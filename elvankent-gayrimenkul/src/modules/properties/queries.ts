@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
-import { fetchAll } from '@/lib/supabase/fetch-all';
+import { chunkIds, fetchAll } from '@/lib/supabase/fetch-all';
 import { createPublicClient, type DB } from '@/lib/supabase/server';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
@@ -154,32 +154,44 @@ export interface SearchResult {
 async function withDropCurrency<T extends PriceDropRow & { id: string }>(orgId: string, rows: T[], now: number): Promise<T[]> {
   const ids = rows.filter((r) => needsDropCurrency(r, now)).map((r) => r.id);
   if (!ids.length) return rows;
-  const { data, error } = await client(orgId).from('properties').select('id, price_previous_currency').eq('organization_id', orgId).in('id', ids);
-  if (error) {
-    if (error.code !== '42703') console.error('[ilan] önceki fiyatın para birimi okunamadı', error.code);
-    return rows;
+  const byId = new Map<string, string | null>();
+  for (const part of chunkIds(ids)) {
+    const { data, error } = await client(orgId).from('properties').select('id, price_previous_currency').eq('organization_id', orgId).in('id', part);
+    if (error) {
+      if (error.code !== '42703') console.error('[ilan] önceki fiyatın para birimi okunamadı', error.code);
+      return rows;
+    }
+    for (const r of data ?? []) byId.set(r.id, r.price_previous_currency);
   }
-  const byId = new Map((data ?? []).map((r) => [r.id, r.price_previous_currency]));
   return rows.map((r) => (byId.has(r.id) ? { ...r, price_previous_currency: byId.get(r.id) } : r));
 }
 
 const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0 });
 
-/** "Fiyatı düşenler" süzgeci: rozetle AYNI kural. PostgREST iki sütunu karşılaştıramadığı için kimlikler önce burada ayıklanır. */
-async function publicPriceDropIds(orgId: string): Promise<string[]> {
+/**
+ * "Fiyatı düşenler" süzgeci: rozetle AYNI kural. PostgREST iki sütunu karşılaştıramadığı için son PRICE_DROP_DAYS günün adayları önce
+ * burada ayıklanır: `ids` kurala uyanlar (en yeni düşüş önce), `others` aynı aday kümesinde olup uymayanlar.
+ */
+async function publicPriceDrops(orgId: string): Promise<{ since: string; ids: string[]; others: string[] }> {
   const now = Date.now();
-  const { data, error } = await client(orgId)
-    .from('properties')
-    .select('id, status, price, price_previous, currency, published_at, price_dropped_at')
-    .eq('organization_id', orgId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .gte('price_dropped_at', new Date(now - PRICE_DROP_DAYS * 86_400_000).toISOString())
-    .order('price_dropped_at', { ascending: false })
-    .limit(PRICE_DROP_FILTER_LIMIT);
+  const since = new Date(now - PRICE_DROP_DAYS * 86_400_000).toISOString();
+  const { data, error } = await fetchAll((from, to) =>
+    client(orgId)
+      .from('properties')
+      .select('id, status, price, price_previous, currency, published_at, price_dropped_at')
+      .eq('organization_id', orgId)
+      .eq('status', 'published')
+      .is('deleted_at', null)
+      .gte('price_dropped_at', since)
+      .order('price_dropped_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
-  const rows = await withDropCurrency(orgId, (data ?? []) as unknown as (PriceDropRow & { id: string })[], now);
-  return rows.filter((r) => hasPublicPriceDrop(r, now)).map((r) => r.id);
+  const rows = await withDropCurrency(orgId, data as unknown as (PriceDropRow & { id: string })[], now);
+  const ids = rows.filter((r) => hasPublicPriceDrop(r, now)).map((r) => r.id);
+  const valid = new Set(ids);
+  return { since, ids, others: rows.filter((r) => !valid.has(r.id)).map((r) => r.id) };
 }
 
 /** Filtrelere göre sayfalı ilan araması (yalnızca yayındaki ilanlar) */
@@ -220,7 +232,14 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   if (f.investment) query = query.eq('investment_suitable', true);
   if (f.featured) query = query.eq('is_featured', true);
   if (f.isNew) query = query.gte('published_at', new Date(Date.now() - NEW_LISTING_DAYS * 86_400_000).toISOString());
-  if (f.priceDrop) query = query.in('id', await publicPriceDropIds(orgId));
+  if (f.priceDrop) {
+    const drop = await publicPriceDrops(orgId);
+    // Kimlikler adreste taşınır: uyanlar sığmıyorsa aynı aday kümesi sorulup uymayanlar dışlanır. İkisi de sığmazsa en yeni düşüşler.
+    if (drop.ids.length > PRICE_DROP_FILTER_LIMIT && drop.others.length <= PRICE_DROP_FILTER_LIMIT) {
+      query = query.gte('price_dropped_at', drop.since);
+      if (drop.others.length) query = query.not('id', 'in', `(${drop.others.join(',')})`);
+    } else query = query.in('id', drop.ids.slice(0, PRICE_DROP_FILTER_LIMIT));
+  }
 
   if (f.rooms?.length) {
     const exact = f.rooms.filter((r) => r !== '5+');
