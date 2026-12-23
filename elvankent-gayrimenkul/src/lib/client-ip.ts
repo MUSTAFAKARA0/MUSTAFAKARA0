@@ -47,3 +47,21 @@ export function clientIp(headers: HeaderReader): string {
   }
   return UNKNOWN_CLIENT_IP;
 }
+
+/**
+ * Hız sınırı özetinin anahtarı. IPv6'da bir bağlantı en az bir /64 ağ alır ve içindeki adresler serbestçe değişir; bu
+ * yüzden adres değil /64 öneki sayılır. IPv4 eşlemeli IPv6 (::ffff:a.b.c.d) IPv4'tür; IPv4 ve yedek değer aynen döner.
+ */
+export function networkKey(ip: string): string {
+  if (isIP(ip) !== 6) return ip;
+  // URL ayrıştırıcısı yazımı tekleştirir (küçük harf, baştaki sıfırlar, gömülü IPv4 → onaltılık)
+  const normalized = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1);
+  const [head, tail] = normalized.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
+  if (groups.slice(0, 5).every((g) => g === '0') && groups[5] === 'ffff') {
+    return groups.slice(6).flatMap((g) => [parseInt(g, 16) >> 8, parseInt(g, 16) & 255]).join('.');
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}

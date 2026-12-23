@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIENT_IP_HEADERS, UNKNOWN_CLIENT_IP, clientIp, parseClientIp } from '@/lib/client-ip';
+import { CLIENT_IP_HEADERS, UNKNOWN_CLIENT_IP, clientIp, networkKey, parseClientIp } from '@/lib/client-ip';
 
 const h = (obj) => new Headers(obj);
 
@@ -62,6 +62,21 @@ describe('clientIp: öncelik', () => {
   });
 });
 
+describe('networkKey: hız sınırı anahtarı', () => {
+  test('IPv4 ve yedek değer aynen kalır (özetler değişmez)', () => {
+    for (const ip of ['203.0.113.7', UNKNOWN_CLIENT_IP]) assert.equal(networkKey(ip), ip);
+  });
+  test('aynı IPv6 ağındaki (/64) adresler ve farklı yazımlar tek anahtardır', () => {
+    const key = networkKey('2001:db8:1:2::1');
+    for (const ip of ['2001:db8:1:2:ffff:1:2:3', '2001:DB8:0001:0002::A', '2001:db8:1:2:0:0:0:9', '2001:db8:1:2::192.0.2.1']) assert.equal(networkKey(ip), key, ip);
+    for (const ip of ['2001:db8:1:3::1', '2001:db8::1', '2001:db8:1::2', '::1']) assert.notEqual(networkKey(ip), key, ip);
+    assert.equal(networkKey('fe80::1%eth0'), networkKey('fe80::2'));
+  });
+  test('IPv4 eşlemeli IPv6 adresi IPv4 sayılır', () => {
+    for (const ip of ['::ffff:203.0.113.7', '::FFFF:cb00:7107', '0:0:0:0:0:ffff:203.0.113.7']) assert.equal(networkKey(ip), '203.0.113.7', ip);
+  });
+});
+
 describe('kaynak denetimi', () => {
   const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
   const files = [];
@@ -85,10 +100,15 @@ describe('kaynak denetimi', () => {
     }
     assert.deepEqual(offenders, []);
   });
+  test('IP özeti ağ anahtarından, günlük oturum özeti tam adresten üretilir', () => {
+    const text = readFileSync(join(SRC, 'lib/request.ts'), 'utf8');
+    assert.match(text, /const ipHash = .*\$\{salt\}:\$\{networkKey\(ip\)\}`/);
+    assert.match(text, /const sessionHash = .*\$\{salt\}:\$\{ip\}:/);
+  });
   test('getRequestFingerprint ve sunum ziyaretçi anahtarı yardımcıyı kullanır', () => {
     for (const rel of ['lib/request.ts', 'modules/presentations/server.ts']) {
       const text = readFileSync(join(SRC, rel), 'utf8');
-      assert.match(text, /import \{ clientIp \} from '@\/lib\/client-ip';/, rel);
+      assert.match(text, /import \{ clientIp(?:, networkKey)? \} from '@\/lib\/client-ip';/, rel);
       assert.match(text, /const ip = clientIp\(h\);/, rel);
     }
   });
