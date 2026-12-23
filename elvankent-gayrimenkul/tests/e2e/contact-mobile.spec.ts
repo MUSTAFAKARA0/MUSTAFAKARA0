@@ -13,7 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *          boşluk bırakır; içlerindeki hiçbir öğe ekranın dışına çıkmaz (iki talep türünde de).
  *          Taşan içerik telefonda yerleşim genişliğini (innerWidth) büyütür; bu yüzden ölçü, istenen genişliğe göredir.
  *
- *  ILT-02  Aynı sitelerin ana sayfası ve alt bilgisi, uzun e-posta adresiyle de 360 px'e sığar.
+ *  ILT-02  Aynı sitelerin ana sayfası, alt bilgisi ve KVKK sayfası uzun e-posta ve bağlantıyla da 360 px'e sığar.
  *
  * Geçici ofisler test sonunda silinir. Yalnız yerel veritabanı.
  */
@@ -50,7 +50,7 @@ test.beforeAll(async () => {
     for (const r of [
       await service!.from('organization_settings').insert({
         organization_id: s.orgId, display_name: 'Örnek Gayrimenkul Danışmanlık', tagline: 'Deneme ofisi', phone: '+903120000000', email: 'iletisim.bilgisi@ornekgayrimenkul.example',
-        address_line: 'Örnek Mahallesi, Deneme Caddesi No: 1', address_city: 'Ankara', address_district: 'Çankaya', service_area: 'Ankara',
+        address_line: 'Örnek Mahallesi, Deneme Caddesi No: 1', address_city: 'Ankara', address_district: 'Çankaya', service_area: 'Ankara', working_hours_note: 'Randevu: https://ornekgayrimenkul.example/randevu-ve-gorusme-saatleri',
       }),
       await service!.from('subscriptions').insert({ organization_id: s.orgId, plan_id: 'kurumsal', status: 'active' }),
       await service!.from('organization_domains').insert({ organization_id: s.orgId, hostname: s.host, is_primary: true, verified_at: now, status: 'active', activated_at: now }),
@@ -98,12 +98,14 @@ test('ILT-01 iletişim kartları telefonda ekrana sığar (her tasarım ailesi, 
   }
 });
 
-test('ILT-02 ana sayfa ve alt bilgi 360 px ekrana sığar (her tasarım ailesi, uzun e-posta)', async ({ page }) => {
+test('ILT-02 ana sayfa, alt bilgi ve KVKK sayfası 360 px ekrana sığar (her tasarım ailesi, uzun e-posta)', async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 360, height: 844 });
   for (const s of SITES) {
-    const res = await page.goto(`http://${s.host}:${PORT}/`);
-    expect(res?.status(), s.host).toBe(200);
-    expect.soft(await page.evaluate(() => innerWidth), `${s.family ?? 'ailesiz'}: sayfa genişliği`).toBe(360);
+    for (const path of ['/', '/kvkk']) {
+      const res = await page.goto(`http://${s.host}:${PORT}${path}`);
+      expect(res?.status(), `${s.host}${path}`).toBe(200);
+      expect.soft(await page.evaluate(() => innerWidth), `${s.family ?? 'ailesiz'} ${path}: sayfa genişliği`).toBe(360);
+    }
   }
 });

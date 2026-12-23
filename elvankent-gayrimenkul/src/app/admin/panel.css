@@ -855,7 +855,7 @@ html[data-surface='panel'][data-org-panel] body .pn-secnav {
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-html[data-surface='panel'] body:has([data-org-theme]):has(.pn-secnav) section[id] {
+html[data-surface='panel'][data-org-panel] body:has(.pn-secnav) section[id] {
   scroll-margin-top: 8.5rem;
 }
 html[data-surface='panel'][data-org-panel] body .pn-secnav a[aria-current='location'] {

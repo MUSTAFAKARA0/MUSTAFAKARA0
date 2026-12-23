@@ -134,7 +134,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-muted-foreground">Çalışma saatleri</span>
-                    <span className="mt-0.5 block space-y-0.5 font-medium">
+                    <span className="mt-0.5 block space-y-0.5 font-medium wrap-anywhere">
                       {hours.map((h) => (
                         <span key={h} className="numeric block">
                           {h}
