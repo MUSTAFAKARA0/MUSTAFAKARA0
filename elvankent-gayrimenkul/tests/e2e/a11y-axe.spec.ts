@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
  *          tasarım kataloğu ve site teması (seçili süzgecin sayısı)
  *  AXE-02  Giriş ve şifre sayfaları: açılış canlandırması bitince karşıtlık ihlali yok
  *  AXE-03  İlan broşürü: özellik başlıklarının karşıtlığı, QR kodunun adı
- * label-content-name-mismatch (2.5.3) bu dosyanın kapsamında değildir. Yalnız okur; kayıt oluşturmaz.
+ * label-content-name-mismatch (2.5.3) bu dosyanın kapsamında değildir: menü ve tema düğmelerinde bilinen bulguları var, ayrı ele alınır. Yalnız okur; kayıt oluşturmaz.
  */
 const email = process.env.E2E_ADMIN_EMAIL;
 const password = process.env.E2E_ADMIN_PASSWORD;
