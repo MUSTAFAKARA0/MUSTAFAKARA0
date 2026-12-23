@@ -7,6 +7,9 @@
 ## 23.12.2026
 | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|
+| PR #144 | Grup 4: davet penceresi başlığı, 404 süs yazısı, sahte "kaydedilmemiş değişiklik" uyarısı, işlem kaydı etiketleri, EKR-4 testinin süresi | Sonuç PR'dadır | Bu belgeyle birlikte birleşir |
+| PR #143 → `3df4ddc` | `20270614000004` başlık yorumu ve iki belgedeki yedek ifadesi (kod değişikliği yok) | Birleştirme öncesi CI #762 6/6 (birim 2632, güvenlik 700, tarayıcı 334 + 121 + 32) | Birleşti |
+| PR #142 → `a458777` | Yasal metinlerde yedek ifadesi (K-69), durum belgeleri | Birleştirme öncesi CI #758 6/6; ilk ve 30. dakika temiz | DOĞRULANDI |
 | PR #141 → `1734377` | Grup 3: #133–#140. Denemede paket değişikliği tek işlemde (bir bekleyen veritabanı dosyası), bağlantı formu kuralı, site içi yönlendirme kuralı, erişilebilirlik, yerel gösterim ofisi, devir ve durum belgeleri, MR-E02 testi | Birleştirme öncesi CI #755 6/6; sonrası #756 6/6 (birim 2630, güvenlik 700, tarayıcı 334 + 121 + 32); 30. ve 60. dakika temiz | DOĞRULANDI |
 | #69, #70, #73–#77, #79 | Eski tasarım PR'ları birleştirilmeden kapatıldı; dalları duruyor | — | Kapatıldı |
 

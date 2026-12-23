@@ -1,6 +1,6 @@
 # KARAYS · MASTER STATUS
 
-> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `1734377` (PR #141 sonrası).
+> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `3df4ddc` (PR #143 sonrası).
 > Etiketler: **DOĞRULANDI** (belirtilen gün komut, API ya da CI ile görüldü) · **SÜRÜYOR** · **AÇIK** · **BİLİNMİYOR**.
 > Bu depo herkese açıktır. Buraya sır, kişisel veri, canlı kayıt sayısı, açık güvenlik ayrıntısı, canlı veritabanının hangi geçişte
 > olduğu, hak sahipliği ya da hukuki değerlendirme **yazılmaz**; bunlar sahibin depo dışındaki kayıtlarındadır.
@@ -17,7 +17,7 @@
 | Madde | Durum |
 |---|---|
 | Next.js 16.4.6 (App Router), React 19.2.8, TypeScript, Supabase / PostgreSQL 17 (RLS, roller, iki adımlı doğrulama), Vercel, GitHub Actions, Playwright 1.63 | DOĞRULANDI 22.12 (`package.json`) |
-| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 46 dosya | DOĞRULANDI 23.12 |
+| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 47 dosya | DOĞRULANDI 23.12 |
 | Bekleyen dosya canlıya **kendiliğinden uygulanmaz**. Her biri `supabase/ops/<modül>/01–05` runbook'uyla, yedek ve sahibin ayrı onayıyla elle uygulanır. PR birleştirmek veritabanını değiştirmez | DOĞRULANDI 22.12 (iş akışları ve derleme günlüğü incelendi) |
 | Bağımlılık denetimi: üretimde 0, bütün zincirde 0 bilinen açık | DOĞRULANDI 22.12 (`npm audit`) |
 
@@ -34,6 +34,8 @@
 | Grup 1: 14 PR'ın birleşik yayını | #131 → `ba6fb4f` |
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
 | Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
+| Yasal metinlerde yedek ifadesi, durum belgeleri, SQL başlık yorumu | #142 → `a458777`, #143 → `3df4ddc` |
+| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 (bu belgeyle birlikte birleşir) |
 
 Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 

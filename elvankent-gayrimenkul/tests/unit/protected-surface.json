@@ -722,6 +722,10 @@
   "searchTaskTargets",
   "unreadCount"
  ],
+ "src/modules/crm/personal-data.ts": [
+  "PersonalData",
+  "collectPersonalData"
+ ],
  "src/modules/crm/pipeline.ts": [
   "BOARD_CLOSED_DAYS",
   "BOARD_OPEN_LIMIT",

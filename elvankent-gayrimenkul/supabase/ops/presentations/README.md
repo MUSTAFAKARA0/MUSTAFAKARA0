@@ -19,4 +19,7 @@
 | Son kontrol | `04_postflight.sql` | 1–6. satır TAMAM; 7 = 0 / 0 / 0; 8 = 02 satır 2 ile aynı |
 | Geri alma | `05_rollback.sql` | Olay, geri bildirim, randevu isteği ya da sunum bildirimi VARSA DURUR. Anahtar geçişini GERİ ALMAZ |
 
+**`presentation_request_assign` (SR) uygulandıysa:** `present_request_appointment` artık onun tanımıdır; `04`ün 4. satırı HATA verir (beklenen). `03` ya da
+`03_parca_5` yeniden çalıştırılırsa SR geri alınmış olur: ardından `presentation_request_assign/03_apply.sql` yeniden uygulanır.
+
 Testler: `tests/security/presentations.test.mjs` (PS / PD).
