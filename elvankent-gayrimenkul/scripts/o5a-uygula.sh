@@ -17,7 +17,7 @@
 #     tespitte o dosya VAR olmalı.
 #   5 Son kontrol (salt okunur): 30 migration VAR, karay_schema_version() = 20261011000001, postflight_v2'de yalnız 27. satır
 #     (KARAYS — ayrı adım) HATA, migration geçmişinde 9 "AYNI (O-5a kaydı)". Tutmazsa çıkış 4 (uygulandı ama son kontrol temiz değil:
-#     geri dönüş kararı sahibin; O5_YAYIN_PLANI Aşama 1 "Geri dönüş").
+#     geri dönüş kararı sahibin).
 # Günlüğe yalnız: dosya adı (depodaki migration adı), durum, sayılar, güvenli hata sınıfı. Kayıt içeriği, SQL metni, adres YAZILMAZ.
 # =============================================================================
 set -euo pipefail
@@ -153,5 +153,5 @@ if [ "$fail" = 0 ]; then
   say "SONUÇ: TAMAM — O-5a uygulandı ($applied dosya bu çalışmada); son kontrol temiz. Sıradaki: duman testleri, ardından KARAYS marka runbook'u (ayrı onay)."
   exit 0
 fi
-say "SONUÇ: UYGULANDI AMA SON KONTROL TEMİZ DEĞİL — geri dönüş kararı sahibin (O5_YAYIN_PLANI Aşama 1 'Geri dönüş'); yeni işlem yapılmadı"
+say "SONUÇ: UYGULANDI AMA SON KONTROL TEMİZ DEĞİL — geri dönüş kararı sahibin; yeni işlem yapılmadı"
 exit 4

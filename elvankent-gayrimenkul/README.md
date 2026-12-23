@@ -11,7 +11,6 @@
 | Belge | İçerik |
 | --- | --- |
 | [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
-| [docs/GELISTIRME_GUNLUGU.md](./docs/GELISTIRME_GUNLUGU.md) | Tarihsel geliştirme günlüğü (25.11.2026'ya kadar; güncel değildir) |
 | [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
 | [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
 | [docs/TESTLER.md](./docs/TESTLER.md) | Birim, güvenlik ve uçtan uca testlerin yapısı, komutları ve ortam değişkenleri (yalnız adları) |
@@ -26,7 +25,7 @@
 | [docs/OPERATIONS.md](./docs/OPERATIONS.md) | Bildirimler, hata izleme/uptime, MFA, harita sağlayıcısı, alan adları |
 | [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md) | Veritabanı + Storage yedekleme ve geri yükleme |
 | [docs/LOCATION_DATA.md](./docs/LOCATION_DATA.md) | Türkiye il/ilçe/mahalle verisi: kaynak, CSV biçimi, içe aktarma |
-| [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (hukukçu incelemesi için; hukuki görüş değildir) |
+| [docs/LEGAL_DATA_MAP.md](./docs/LEGAL_DATA_MAP.md) | Kişisel veri haritası (teknik envanter; hukuki görüş değildir) |
 | [docs/GO_LIVE_CONTENT_CHECKLIST.md](./docs/GO_LIVE_CONTENT_CHECKLIST.md) | Gerçek içerik ve SEO geçiş listesi |
 | [TESLIM_RAPORU.md](./TESLIM_RAPORU.md) | V1 teknik teslim raporu (tarihsel) |
 | [docs/UCUNCU_TARAF_VARLIKLAR.md](./docs/UCUNCU_TARAF_VARLIKLAR.md) | Üçüncü taraf varlıklar ve lisanslar: yazı tipleri, ikonlar, kütüphaneler, GSAP, görsel kaynakları |
@@ -39,7 +38,6 @@
 | --- | --- |
 | [docs/durum/](./docs/durum/) | `MASTER_STATUS.md` (tek merkezi durum belgesi), karar kayıtları, açık sorunlar |
 | [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
-| [docs/legal/](./docs/legal/) | Hukuk incelemesi için hazırlanmış taslaklar (hukuki görüş değildir) |
 | [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
 | [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
 | `docs/KI*`, `docs/PHASE*`, `docs/O4_*`, `docs/O5_*`, `docs/P1B_*`, `docs/PR3_*` | Aşama ve yayın planları, ön kontroller, geri yükleme planları (tarihsel kayıt; güncel durum için `docs/durum/`) |

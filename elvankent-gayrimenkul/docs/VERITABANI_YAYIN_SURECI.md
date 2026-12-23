@@ -39,7 +39,7 @@ Bazı klasörlerde ek dosyalar vardır (`feature_matrix` için `06_activate.sql`
    - `03_apply.sql` (ya da `03_parca_1…N.sql`, arka arkaya): parçaları yarıda bırakmayın; yarım kalan modül yarım kurulu kalır
    - `04_postflight.sql`: 1. satır `TAMAM`
 6. **Kod yayınını SQL ile eşleştirin.** Kod ile SQL'in hangi sırada yayınlanacağı modüle göre değişir ve her README'de yazılıdır. Örneğin görevler modülünde README, yeni kodun tablo yokken de güvenle çalıştığını ve bu yüzden önce birleştirme, sonra `01–04` adımlarının güvenli olduğunu belirtir. Bu bilgi yoksa sahipten yazılı sıra alın.
-7. **Duman testi.** Canlıda ilgili ekranı açıp etkilenen akışı deneyin. Duman testi kapsamı için yayın belgeleri vardır (ör. [K19_YAYIN_HAZIRLIK.md](./K19_YAYIN_HAZIRLIK.md)); bu belgelerin güncelliği bu çalışmada doğrulanmadı.
+7. **Duman testi.** Canlıda ilgili ekranı açıp etkilenen akışı deneyin.
 
 ## Geri alma
 

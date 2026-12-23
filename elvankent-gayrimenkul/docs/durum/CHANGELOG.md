@@ -3,7 +3,7 @@
 > Önemli değişiklikler, yeniden eskiye. Eski kayıt silinmez; tek istisna canlı veritabanı ve hesap kayıtlarıdır: bunlar depo dışında tutulur
 > ve 23.12.2026'da buradan çıkarıldı. Durum etiketleri MASTER_STATUS ile aynı.
 > "Test kanıtı" sütununda yalnız görülmüş sonuç yazılır; görülmemişse "bu belge için doğrulanmadı" denir.
-> 12.12.2026 öncesi için ayrıntılı kayıt: `docs/GELISTIRME_GUNLUGU.md` (25.11'e kadar) ve aşama teslim raporları.
+> 12.12.2026 öncesi için ayrıntılı kayıt: git geçmişi ve aşama teslim raporları.
 
 ## 23.12.2026
 | PR / commit | Açıklama | Test kanıtı | Durum |
@@ -69,4 +69,4 @@
 | PR #39 → `568529e` | P2-C1: görevler, Bugün, uygulama içi bildirim | CI #388 PASS; birleştirme sonrası CI #389 beş iş PASS | VERIFIED |
 | PR #38 → `2605de9` | P2-D: yapılandırılmış talep kriterleri | CI #381 PASS; birleştirme sonrası CI #382 PASS | VERIFIED |
 | ~11–12.12 | Depo herkese açıktan Private'a alındı | 15.12 API: private | VERIFIED (geçiş günü kesin değil) |
-| PR #1–#37 | P0, P1 (A–D), P2-0, P2-A, P2-B ve öncesi | bu belge için doğrulanmadı; bkz. `docs/GELISTIRME_GUNLUGU.md` ve teslim raporları | UNVERIFIED |
+| PR #1–#37 | P0, P1 (A–D), P2-0, P2-A, P2-B ve öncesi | bu belge için doğrulanmadı; bkz. teslim raporları | UNVERIFIED |

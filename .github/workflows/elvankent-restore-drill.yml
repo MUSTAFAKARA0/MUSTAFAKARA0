@@ -1,7 +1,7 @@
 # Elvankent Gayrimenkul — KI-24 GERÇEK yedekle geri yükleme provası (R2'deki gece yedeği → çalıştırıcıdaki YEREL veritabanı)
 #
 # DURUM: KAPALI. Sahip, müşteri verisinin GitHub'ın geçici çalıştırıcısında işlenmesine HENÜZ ONAY VERMEDİ (01.11.2026).
-# Bu iş akışı yalnızca şu ÜÇ koşulun hepsi sağlanınca çalışır (elvankent-gayrimenkul/docs/KI24_GERI_YUKLEME_PLANI.md):
+# Bu iş akışı yalnızca şu ÜÇ koşulun hepsi sağlanınca çalışır (elvankent-gayrimenkul/docs/BACKUP_RESTORE.md › Gerçek yedekle prova):
 #   1) Depo değişkeni RESTORE_DRILL_REAL_DATA_APPROVED = true   (sahibin yazılı onayından sonra, yalnız sahip açar)
 #   2) GitHub ortamı "restore-drill" — Required reviewers: sahip (her çalışma "Approve" bekler)
 #   3) Tetik sahibin eylemi: istek dosyası (ops-requests/restore-drill.request) düzenlemesi ya da elle başlatma.
@@ -66,7 +66,7 @@ jobs:
             [ -n "${!name:-}" ] || missing+=("${pair#*:}")
           done
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error title=Prova ayarları eksik::Tanımlı olmayan değişken/sır: ${missing[*]} (bkz. docs/KI24_GERI_YUKLEME_PLANI.md)"
+            echo "::error title=Prova ayarları eksik::Tanımlı olmayan değişken/sır: ${missing[*]} (bkz. docs/BACKUP_RESTORE.md)"
             exit 1
           fi
         working-directory: .

@@ -9,7 +9,7 @@
 | Madde | Durum |
 |---|---|
 | KARAYS: emlak ofisleri için çok kiracılı SaaS. Ofis web siteleri, ofis yönetim paneli, CRM, platform konsolu | DOĞRULANDI (kod) |
-| Hedef: güvenli, sınanmış, belgelenmiş, devredilebilir teknoloji varlığı. Yeni özellik dönemi kapalıdır (K-22) | Sahip kararı |
+| Hedef: güvenli, sınanmış ve belgelenmiş ürün. Yeni özellik dönemi kapalıdır | Sahip kararı |
 | Uygulama `elvankent-gayrimenkul/` klasöründe. Ana ve production dalı `claude/elvankent-real-estate-platform-vxq9dj` (`main` yoktur). Bu dala her birleştirme canlı yayını başlatır | DOĞRULANDI 22.12 |
 | Depo herkese açık; LICENSE dosyası yok | DOĞRULANDI 22.12 (GitHub API) |
 
@@ -70,5 +70,4 @@ Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**
 ## 7. Bilinen çelişkiler
 | Eski kayıt | Güncel durum |
 |---|---|
-| `docs/KALAN_ISLER.md` (24.11) ve `docs/GELISTIRME_GUNLUGU.md` (25.11) güncel görünür | Tarihsel kayıttır; güncel durum bu klasördedir |
 | Eski belgelerdeki test sayıları ve migration sayıları | §2 ve §4 geçerlidir |

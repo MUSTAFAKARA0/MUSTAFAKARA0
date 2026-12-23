@@ -26,7 +26,7 @@
 -- YAYIN SIRASI (zorunlu): ÖNCE bu RPC'yi kullanan uygulama kodu yayınlanır, SONRA bu dosya uygulanır.
 -- Eski uygulama sürümü variants_byte_size'ı oturum istemcisiyle doğrudan yazar; bu dosya eski kod
 -- canlıdayken uygulanırsa media_assets_size_guard o yazımı reddeder ve fotoğraf işleme bozulur.
--- Yeni kod RPC yoksa eski davranışa düşer (docs/K17_KARAYS_RELEASE.md §5), bu yüzden kod önce gider.
+-- Yeni kod RPC yoksa eski davranışa düşer, bu yüzden kod önce gider.
 -- Bilinen kalan risk: üye public_base / original_path sütunlarını doğrudan değiştirebildiği için RPC'nin
 -- okuduğu boyut yine etkilenebilir; tam çözüm sonlandırmanın tek bir definer RPC'ye taşınması ve
 -- authenticated için UPDATE'in sütun düzeyinde daraltılmasıdır (ayrı iş).

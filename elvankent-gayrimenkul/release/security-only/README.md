@@ -9,7 +9,7 @@ Bu klasör, production koduna yalnızca güvenlik düzeltmelerini ekleyen yayın
 | SHA-256 | `security-only-ff2f7da.patch.sha256` |
 | Beklenen ağaç | `29f81af937b1f211c04b1d25db6e396c8b59a146` (`git write-tree`, tabana uygulandıktan sonra) |
 | İçerik | next 16.4.3, sharp ^0.35.5 (0.35.5), zod ^4.6.6 (4.6.7), source-map-js 1.2.2; `src/modules/media/processing.ts` uyumluluk düzeltmesi; `tests/unit/security-patch.test.mjs` (SP-01…SP-06) |
-| Migration | Yok. Yeni kod production veritabanı şemasıyla değişmeden çalışır ([K17 §5](../../docs/K17_KARAYS_RELEASE.md)) |
+| Migration | Yok. Yeni kod production veritabanı şemasıyla değişmeden çalışır |
 
 ## CI
 

@@ -2,7 +2,7 @@
 # canlı veritabanına SIRAYLA uygular. Bayrak (enforce_subscription_limits) KAPALI kalır. Ön koşul: yeni medya kodu production'da
 # (PR #4, 02.11) ve sahibin yeni kodla yükleme/döndürme denemesi (media_privileges eski kodu bozar).
 #
-# Bu iş canlıya YAZAR ve AYRI sahip onayı ister (O5_YAYIN_PLANI "Aşama 4"). Yalnız sahibin açık, tek kullanımlık tetiklemesiyle çalışır:
+# Bu iş canlıya YAZAR ve AYRI sahip onayı ister. Yalnız sahibin açık, tek kullanımlık tetiklemesiyle çalışır:
 #   - ops-requests/o5c-uygula.request dosyasında "# CALISTIR=evet" satırının KAPALIDAN AÇIĞA geçtiği, sahibin GitHub web'den yaptığı
 #     gönderim (çalışma dalı). Satır açıkken başka düzenleme, Actions'taki "Re-run" ve geliştirme commit'leri ("Claude-Session:")
 #     çalıştırmaz (scripts/ki23-tetik-kontrol.sh, run_attempt == 1).

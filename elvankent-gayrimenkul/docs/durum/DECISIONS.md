@@ -23,10 +23,8 @@
 |---|---|---|---|
 | K-20 | Sıra: P3 → P4 → P5 → P6 → FINAL → EXIT. Önceki kapanmadan sonrakinin kodlamasına geçilmez; tasarım ve araştırma paralel yapılabilir | 15.12 | VERIFIED |
 | K-21 | PR #53 ve PR #54 birbirinden bağımsız kalır; birinde çalışırken diğerinin dosyalarına dokunulmaz | 15.12 | Tamamlandı (ikisi de birleşti) |
-| K-22 | P6 tamamlanınca yeni özellik dönemi kapanır; 5 Şubat 2027'ye kadar sağlamlaştırma, bağımsız denetim, satış belgeleri | 13.12 | VERIFIED |
 | K-23 | Kapsam dışı yeni özellik, yeni modül, teknoloji değişimi, gereksiz refactoring yapılmaz; zorunlu olmayan iş BACKLOG'a yazılır | 15.12 | VERIFIED |
 | K-24 | AI asistanı ve mobil uygulama kapsam dışındadır | 15.12 (bu belge talebinde belirtildi) | VERIFIED |
-| K-25 | Şirket kuruluşu ve satış kararları sahibe aittir; onun adına beyan üretilmez | 15.12 | VERIFIED |
 | K-26 | Logo / amblem / maskot hak sahipliği hakkında doğrulanmamış beyan yazılmaz; marka tescilli değilse "tescilli" denmez | 13–15.12 | VERIFIED |
 
 ## C. Ürün kararları (özet; ayrıntı ilgili teslim raporlarında)

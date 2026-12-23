@@ -6,7 +6,7 @@
 ## KARAYS nedir
 Emlak ofisleri için çok kiracılı SaaS: ofis web siteleri, yönetim paneli, CRM (müşteri, talep, satış aşamaları, görev, takvim, analitik,
 MATCH eşleştirme, Akıllı Sunum, Talep Radar), abonelik ekranları ve platform konsolu. Yeni özellik dönemi kapalıdır; öncelik doğrulama,
-sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar kısa ve sade olmalıdır.
+sağlamlaştırma ve belgelemedir. Sahip Türkçe konuşur; yanıtlar kısa ve sade olmalıdır.
 
 ## Teknik çerçeve
 - Uygulama: `elvankent-gayrimenkul/`. Ana ve production dalı: `claude/elvankent-real-estate-platform-vxq9dj`. **Bu dala birleştirme canlı yayını başlatır.**
