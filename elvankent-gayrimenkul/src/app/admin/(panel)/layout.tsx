@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin/admin-shell';
+import { OrgPanelScope } from '@/components/admin/org-panel-scope';
 import { SubscriptionStrip } from '@/components/admin/subscription-strip';
 import { NotificationBell } from '@/components/admin/notification-bell';
 import { subscriptionStrip } from '@/modules/billing/subscription-strip';
@@ -8,6 +9,7 @@ import { entitlementNotice } from '@/modules/billing/entitlement-notice';
 import { filterNav } from '@/components/admin/nav-config';
 import { brandingUrl } from '@/modules/media/variants';
 import { siteIconSvg } from '@/modules/seo/site-icon';
+import { ORG_PANEL_SCOPE_SCRIPT } from '@/lib/org-panel-scope';
 import { ROLE_LABELS } from '@/platform/auth/permissions';
 import { panelThemeCss } from '@/platform/branding/panel-theme';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
@@ -71,6 +73,9 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   const scope = `[data-org-theme="${ctx.org.id}"],body:has([data-org-theme="${ctx.org.id}"])`;
   return (
     <div data-org-theme={ctx.org.id} className="contents">
+      {/* panel.css kapsam işareti: ilk boyamadan önce betik, sayfa yenilenmeden geçişte bileşen */}
+      <script dangerouslySetInnerHTML={{ __html: ORG_PANEL_SCOPE_SCRIPT }} />
+      <OrgPanelScope />
       <style href={`org-theme-${ctx.org.id}`} precedence="high">
         {themeCss(buildTheme(brand?.primaryColor, brand?.accentColor), scope)}
       </style>
