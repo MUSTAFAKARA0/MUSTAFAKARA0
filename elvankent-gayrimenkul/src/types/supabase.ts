@@ -4094,6 +4094,10 @@ export type Database = {
         Args: { p_org: string; p_reason?: string }
         Returns: string
       }
+      platform_change_trial_plan: {
+        Args: { p_expected_plan: string; p_expected_trial_end: string; p_org: string; p_plan: string }
+        Returns: Json
+      }
       platform_set_trial_end: {
         Args: { p_ends_at: string; p_org: string }
         Returns: string

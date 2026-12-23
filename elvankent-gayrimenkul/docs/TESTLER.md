@@ -7,9 +7,9 @@
 
 | Katman | Konum | Komut | Gereken ortam |
 | --- | --- | --- | --- |
-| Birim | `tests/unit/` (94 `.mjs` dosyası) | `npm run test:unit` | Node.js 20.9+; çoğu test veritabanı gerektirmez |
-| Güvenlik (RLS, izolasyon, roller) | `tests/security/` (33 `.mjs` dosyası) | `npm run test:rls` | Yerel Supabase; servis anahtarları ve bazı testlerde `DB_URL` |
-| Uçtan uca | `tests/e2e/` (53 `.ts` / `.mjs` dosyası) | `npm run test:e2e` | Çalışan uygulama + Supabase; Playwright ve Chromium |
+| Birim | `tests/unit/` | `npm run test:unit` | Node.js 20.9+; çoğu test veritabanı gerektirmez |
+| Güvenlik (RLS, izolasyon, roller) | `tests/security/` | `npm run test:rls` | Yerel Supabase; servis anahtarları ve bazı testlerde `DB_URL` |
+| Uçtan uca | `tests/e2e/` | `npm run test:e2e` | Çalışan uygulama + Supabase; Playwright ve Chromium |
 | Yardımcılar | `tests/support/`, `tests/security/totp.mjs`, `tests/e2e/parts.mjs` | — | Testler tarafından içe aktarılır |
 
 `npm test` yalnızca `test:unit` ve `test:rls` komutlarını sırayla çalıştırır; E2E ayrıdır.
@@ -34,7 +34,8 @@
 - Çalıştırma: `npm run test:e2e` (`playwright.config.ts`). Varsayılan adres `http://localhost:3000`; uygulamanın çalışıyor olması gerekir (`npm run dev` ya da başka bir adrese yönelik ayar).
 - Ortam değişkenleri (yalnız adları):
   - `E2E_BASE_URL`: uygulama adresi (varsayılan `http://localhost:3000`)
-  - `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`: panel testlerinin giriş yaptığı hesap
+  - `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`: panel testlerinin giriş yaptığı hesap (nasıl oluşturulur: [SETUP.md](../SETUP.md) › D › "Uçtan uca test hazırlığı")
+  - `E2E_KARAY_BASE_URL`: `KARAY_HOSTS` ile derlenmiş ikinci sunucu (dizinleme testi); tanımsızsa o test atlanır
   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: bazı spec'ler geçici veri için kullanır
   - `DB_URL`: bazı spec'ler (ör. `presentations.spec.ts`) için
   - `PLAYWRIGHT_CHROMIUM_PATH`: isteğe bağlı, Chromium yolu
@@ -60,7 +61,7 @@ Bu adımlar yalnızca CI'daki geçici veritabanında çalışır; canlıya bir e
 2. `.env.local` dosyasını `.env.example` üzerinden hazırlayın (değerleri kendiniz girin; bu belgede değer yoktur).
 3. `npm run test:unit`
 4. `npm run test:rls`
-5. `npm run test:e2e` (uygulama ayakta olmalı)
+5. `npm run test:e2e` (uygulama ayakta olmalı; önce SETUP.md › D › "Uçtan uca test hazırlığı")
 
 Adım 1'in ayrıntıları (Supabase CLI 2.121.0, `supabase init`, `config.toml` ve TOTP ayarı, seed, `.env.local`) [SETUP.md](../SETUP.md) › D › "Yerel Supabase" bölümündedir; bu adımlar CI'daki `database` işinden türetilmiştir.
 

@@ -4,6 +4,23 @@
 > "Test kanıtı" sütununda yalnız görülmüş sonuç yazılır; görülmemişse "bu belge için doğrulanmadı" denir.
 > 12.12.2026 öncesi için ayrıntılı kayıt: `docs/GELISTIRME_GUNLUGU.md` (25.11'e kadar) ve aşama teslim raporları.
 
+## 22.12.2026
+| PR / commit | Açıklama | Test kanıtı | Durum |
+|---|---|---|---|
+| PR #132 → `fd32aa3` | Grup 2: #113, #122, #124, #130. Dört bekleyen veritabanı dosyası ve dövizli / 0 fiyatlı ilanda fiyat düşüşü gösterimi | Birleştirme öncesi CI #735 6/6; sonrası #736 6/6 (birim 2605, güvenlik 690, tarayıcı 331 + 121 + 32); 30. ve 60. dakika temiz | DOĞRULANDI |
+| PR #131 → `ba6fb4f` | Grup 1: #109, #114–#118, #120, #121, #123, #125–#129. Türkçe arama, adresi olmayan ofis bağlantıları, konsol abonelik ekranı, alt bilgi kontrastı, fiyat uyarısı, takvim ve form onayı, belgeler | Ana dal CI #734 6/6; 30. ve 60. dakika temiz | DOĞRULANDI |
+| PR #108 → `6bcc0eb`, #112 → `8c30f21` | Üyeye şifre belirleme bağlantısı; paylaşım bağlantısı başka ofisin adresini kullanmaz | CI geçti (birleştirme kapısı) | Birleşti |
+
+## 16–21.12.2026 (özet)
+| PR | Açıklama |
+|---|---|
+| #58, #59, #62, #63, #65, #66, #71, #104, #107 | Yetki, davet, oturum çerezi, hata ucu, bağımlılık ve ortam değişkeni düzeltmeleri |
+| #72 | P5 Talep Radar |
+| #80, #81, #84, #88 | P6 ödeme çekirdeği, abonelik ve konsol ödeme ekranları (çevrimiçi ödeme kapalı) |
+| #68, #83, #85–#87, #89–#92 | Tasarım temeli, tanıtım, panel, ofis siteleri; hareket altyapısı ve lisans bildirimleri |
+| #82, #93–#95, #97–#103, #105, #106, #110 | Kabul testi, SEO ve ekran düzeltmeleri |
+| #55–#57, #60, #61, #64, #67, #96 | Durum belgeleri, CI kararlılığı, test yapısı |
+
 ## 15.12.2026
 | Saat (UTC) | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|---|
@@ -28,7 +45,7 @@
 | gün içi | canlı · `match_core` | P3-1 eşleştirme fonksiyonları canlıda (4 fonksiyon, invoker) | 04 TAMAM; kayıt sayımları geçiş öncesiyle aynı | VERIFIED |
 | gün içi | GitHub | Actions yeniden açıldı; 15 $ harcama limiti (sahip) | İş akışları koşuyor | VERIFIED |
 | gün içi | Supabase bağlayıcı | Doğru organizasyona ("gayrimenkul") bağlandı; salt okunur sorgular oturumdan çalışıyor, yıkıcı komutlar sahibe onay soruyor | Proje listesinde göründü | VERIFIED |
-| gün içi | bulgu (kod değişmedi) | Yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | `sec/rol-deney.mjs` yerelde yürütüldü | VERIFIED — AÇIK (OPEN_ISSUES S-2, S-3) |
+| gün içi | bulgu (kod değişmedi) | Yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | `sec/rol-deney.mjs` yerelde yürütüldü | VERIFIED — #58 ile kapandı |
 | gün içi | bulgu (kod değişmedi) | CI kısa yolunda yarış: denetim betiği sınanan ağaçtan çalışıyor | Doğrulayıcı S11'i yerelde üretti | VERIFIED — AÇIK (C-1); yerel dal birleşmedi |
 
 ## 13.12.2026

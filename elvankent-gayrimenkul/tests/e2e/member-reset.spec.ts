@@ -87,16 +87,18 @@ async function resetMailFor(u: U, from: number) {
   expect(mail.key).toMatch(/^member-reset\/[0-9a-f]{32}$/);
   return { mail, link: link!.replace(/^https?:\/\/[^/]+/, '') };
 }
-/** Sunucu eylemi yanıtlarını toplar (yanıtta şifre olmadığını göstermek için) */
-function captureActionResponses(page: Page): string[] {
+/**
+ * Sunucu eylemi yanıtlarını toplar (yanıtta şifre olmadığını göstermek için). Gövde ağ katmanında, sayfaya verilmeden ÖNCE
+ * alınır: `response` olayından sonra okumak, sayfa ilerleyince gövdeyi kaybedebiliyordu ve o yanıt hiç denetlenmiyordu.
+ */
+async function captureActionResponses(page: Page): Promise<string[]> {
   const bodies: string[] = [];
-  page.on('response', async (r) => {
-    if (r.request().method() !== 'POST' || !r.request().headers()['next-action']) return;
-    try {
-      bodies.push(await r.text());
-    } catch {
-      // yönlendirme / kapanmış sayfa
-    }
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST' || !request.headers()['next-action']) return route.fallback();
+    const response = await route.fetch({ maxRedirects: 0 });
+    bodies.push(await response.text());
+    await route.fulfill({ response });
   });
   return bodies;
 }
@@ -292,7 +294,7 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   const a = S.users.yonetici;
   const g = S.users.danisman;
   const before = await apiSession(g);
-  const actions = captureActionResponses(page);
+  const actions = await captureActionResponses(page);
   await login(page, a);
   await page.goto('/admin/kullanicilar');
   let from = mails.length;
@@ -326,8 +328,7 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   });
   expect(ok[0].raw).not.toContain('token_hash');
 
-  // Bildirim yanıtın ilk parçasıyla görünür, sayfa ağacı akışla sürer: akış bitmeden yenilenirse bu yanıtın gövdesi hiç
-  // yakalanamaz ve aşağıdaki "yanıtta şifre yok" denetimi onu görmeden kalırdı. Önce doğrulama sıfırlama yanıtı kaydedilir.
+  // Sayfa yenilenmeden önce doğrulama sıfırlama yanıtının kaydedildiği kesinleşir (aşağıdaki "yanıtta şifre yok" denetimi onu da görsün)
   await expect.poll(() => actions.length).toBeGreaterThan(captured);
   // Şifre sıfırlama (doğrulayıcısı kalmayan danışman için): yeni bağlantı, önceki bağlantı geçersiz
   await page.reload();

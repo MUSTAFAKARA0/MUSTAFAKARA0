@@ -2,6 +2,7 @@ import { cookies, draftMode } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { PREVIEW_COOKIE, PREVIEW_MAX_AGE, verifyPreviewToken } from '@/site-config/preview';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { safeSitePath } from '@/lib/site-path';
 
 /**
  * Site önizlemesi: KARAY panelindeki "Önizle" bağlantısı buraya gelir.
@@ -9,9 +10,6 @@ import { getTenantFromRequest } from '@/platform/tenant/tenant';
  *   ?cikis=1  → önizleme kapatılır
  * Taslak yalnızca bu tarayıcıda görünür; canlı site etkilenmez.
  */
-function safePath(value: string | null): string {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/';
-}
 
 /**
  * Göreli yönlendirme: istek hangi alan adına geldiyse (kiracının kendi alan adı) orada kalır.
@@ -30,7 +28,7 @@ export async function GET(request: NextRequest) {
   if (url.searchParams.get('cikis') === '1') {
     draft.disable();
     jar.delete(PREVIEW_COOKIE);
-    return redirectTo(safePath(url.searchParams.get('to')), noStore);
+    return redirectTo(safeSitePath(url.searchParams.get('to')), noStore);
   }
 
   const token = url.searchParams.get('token');
@@ -44,5 +42,5 @@ export async function GET(request: NextRequest) {
   }
   draft.enable();
   jar.set(PREVIEW_COOKIE, token!, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: PREVIEW_MAX_AGE });
-  return redirectTo(safePath(url.searchParams.get('to')), noStore);
+  return redirectTo(safeSitePath(url.searchParams.get('to')), noStore);
 }

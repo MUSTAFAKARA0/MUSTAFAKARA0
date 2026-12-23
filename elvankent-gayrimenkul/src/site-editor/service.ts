@@ -1,6 +1,6 @@
 import 'server-only';
 import type { z } from 'zod';
-import { safeExternalHref, SOCIAL_URL_FIELDS } from '@/lib/safe-url';
+import { safeExternalHref, SOCIAL_URL_FIELDS, SOCIAL_URL_LABELS } from '@/lib/safe-url';
 import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
@@ -97,7 +97,7 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   for (const k of social) {
     const v = draft[k as BrandField];
     if (typeof v === 'string' && v !== '' && safeExternalHref(v) !== v) {
-      throw new ActionError('Sosyal medya bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır.', 'social_url_invalid');
+      throw new ActionError(`${SOCIAL_URL_LABELS[k]} bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.`, 'social_url_invalid');
     }
   }
   const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, 'brand', draft, expected));

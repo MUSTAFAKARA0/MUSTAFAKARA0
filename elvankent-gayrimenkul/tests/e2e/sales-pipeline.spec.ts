@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
 
@@ -12,6 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  SPU-04  Başlangıç paketi: pano ve özel aşama yok (tanıtım), talep detayında standart aşamalar arasında taşıma var.
  *  SPU-05  Görünürlük: 'own' danışman panoda yalnız kendi talebini görür.
  *  SPU-06  Mobil (390 px): aşama sekmeleri ve liste, yatay taşma yok, seçimle taşıma.
+ *  SPU-07  Pano ve talep detayı WCAG 2.1 AA denetiminden (axe) geçer.
  *
  * Paket matrisi (platform_settings.enforce_feature_matrix) bu dosya boyunca açılır ve sonda eski değerine döner (canlıda açık;
  * workers: 1). Kendi geçici kiracılarını oluşturur ve siler; demo kiracısına dokunmaz. Yalnızca yerel sunucu. SP uygulanmamışsa atlanır.
@@ -446,4 +448,19 @@ test('SPU-06 mobil: aşama düğmeleri, liste, seçimle taşıma; kart görünü
   await expect(moved).toBeVisible();
   await expect(moved).toBeFocused();
   await expect.poll(async () => (await lead(S.ids.l2)).stage_id).toBe(S.stages.follow_up);
+});
+
+test('SPU-07 erişilebilirlik: pano ve talep detayında axe bulgusu yok', async ({ page }) => {
+  test.skip(!S.available, 'SP uygulanmamış');
+  const { data: owner } = await service!.from('leads').select('customer_id').eq('id', S.ids.l1).single();
+  const consent = await service!.from('customers').update({ kvkk_consent_at: new Date().toISOString() }).eq('id', owner!.customer_id);
+  expect(consent.error).toBeNull();
+  await login(page, 'owner');
+  for (const path of ['/admin/satis', '/admin/satis?benim=1', `/admin/talepler/${S.ids.l1}`]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (path.includes('talepler')) await expect(page.getByText('KVKK aydınlatma onayı:')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), path).toEqual([]);
+  }
 });

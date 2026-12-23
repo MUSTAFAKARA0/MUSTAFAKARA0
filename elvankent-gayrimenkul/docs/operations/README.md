@@ -62,6 +62,10 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
    kısıtlama uygulanmaz; ne yapılacağı sahibin yazılı talimatıyla belirlenir.
 4. Hatırlatmanın sayısı, gün/saati ve kanalı **açık karar**; o zamana kadar elle ve KARAY notuna kayıtla.
 
+### Denemede paket değiştirme
+Süren denemede yalnız paket değiştirilince deneme bitişi aynı kalır (tek veritabanı işlemi: `supabase/ops/trial_plan_change/`). Bu migration
+uygulanmamış ortamda konsol paket değişikliğini **kapalı** gösterir ve hiçbir şey yazmaz.
+
 ### İptal (D-05)
 1. Müşteri iptal bildirince **ödenmiş dönemin sonuna kadar hiçbir şey değiştirmeyin** (tam erişim). İptal ve dönem sonu tarihini KARAY
    notuna yazın (konsol `cancelled_at` alanını doldurmaz).
