@@ -10,7 +10,7 @@ kendine atanan talepleri gördüğü için talebi açamıyordu. Sahip ve yöneti
 |---|---|
 | Kime atanır | Bildirimin gittiği kişiye: sunum müşterisinin etkin danışmanı, yoksa sunumu oluşturan etkin üye |
 | Atanmaz | Talep zaten birine atanmışsa · uygun kişi yoksa · kişinin rolü talep işleyemiyorsa (`leads.update`) |
-| Yetki genişlemez | "Yalnız kendi kayıtları" kapsamında, talep danışmanın göremediği **mevcut** bir müşteriye bağlanmışsa atama yapılmaz ve bugünkü gibi sahibe kalır. Yoksa bir danışman kendi sunumuna başka danışmanın müşterisinin telefonunu yazarak o kartı görebilirdi |
+| Yetki genişlemez | "Yalnız kendi kayıtları" kapsamında, talep danışmanın göremediği **mevcut** bir müşteriye bağlanmışsa atama yapılmaz ve bugünkü gibi sahibe kalır. Danışmanın gördüğü müşteri (kendi müşterisi, ortak havuz, açık talebi ya da randevusu onda olan) ve bu istekle açılan yeni kart uygundur. Aynı kural yedek kişi (sunumu oluşturan) için de geçerlidir |
 | Randevu kaydı | Talep üzerinden zaten görünür; ayrıca atanmaz |
 | Bildirim | Tek: "Sunumdan randevu isteği". Atama tetikleyicisinin ikinci bildirimi aynı işlemde kaldırılır |
 | Tek işlem | Müşteri, talep, randevu, istek, olay, atama ve bildirim birlikte yazılır ya da hiçbiri yazılmaz |
@@ -19,6 +19,11 @@ kendine atanan talepleri gördüğü için talebi açamıyordu. Sahip ve yöneti
 | Bağımlılık | `presentations` (ve onun ön koşulları) |
 | Geri alma | `05_rollback.sql` fonksiyonu önceki tanımına döndürür; yapılmış atamalar kalır |
 
-**Bilinen sınır:** Atama yapılmayan durumda danışmana bildirim yine gider (bugünkü davranış); talebi sahip açar ve atar.
+**Bilinen sınırlar**
+- Atama yapılmayan durumda danışmana bildirim yine gider (bugünkü davranış); talebi sahip açar ve atar.
+- Randevu satırının kendi "sorumlu" alanı boş kalır: danışman onu görür, ama takvimin "danışman: ben" süzgeci ve sabah özeti saymaz.
+
+**`presentations` runbook'u ile ilişki:** SR uygulandıktan sonra `presentations/04` 4. satırda HATA verir (eski gövde özetini bekler);
+beklenen durumdur. `presentations/03` yeniden çalıştırılırsa SR geri alınmış olur: ardından bu runbook'un `03`'ü yeniden uygulanır.
 
 **Sıra:** Taze yedek → `01` (DUR yok) → `02` (sakla) → `03` → `04` (1–2 TAMAM; 3–5 `02` ile aynı).

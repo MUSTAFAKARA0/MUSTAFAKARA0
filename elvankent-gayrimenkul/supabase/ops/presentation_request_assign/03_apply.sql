@@ -24,7 +24,7 @@ begin
             and to_regprocedure('public.crm_lead_mine(uuid)') is not null and to_regprocedure('public.crm_notify_assignee()') is not null) then
     raise exception 'DUR: önce presentations ve ön koşulları uygulanmalı';
   end if;
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)')), 'yok') not in ('860a340a60f0a8848fff65eed999d4f6', '77def9295f97f264ba2a948fa359bcd1') then
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)')), 'yok') not in ('860a340a60f0a8848fff65eed999d4f6', '0bfc2fc3d5c140dc2e5a2da12ca0020b') then
     raise exception 'DUR: present_request_appointment gövdesi incelenen sürümle aynı değil';
   end if;
 end
@@ -119,10 +119,13 @@ begin
       left join public.crm_settings s on s.organization_id = l.organization_id
      where l.id = v_lead
        and (om.role in ('owner', 'admin') or coalesce(s.agent_scope, 'own') = 'all'
-            or c.id = v_col.customer_id
             or c.assigned_to = v_user
+            or (s.agent_scope = 'own_pool' and c.assigned_to is null)
             or c.created_at = now() -- müşteri kartı bu istekle açıldı (aynı işlem)
-            or (s.agent_scope = 'own_pool' and c.assigned_to is null))
+            -- crm_linked_customer_ids kuralı: müşterinin başka açık talebi / randevusu zaten bu danışmanda
+            or exists (select 1 from public.leads x where x.customer_id = c.id and x.id <> v_lead and x.assigned_to = v_user
+                          and x.deleted_at is null and x.status not in ('closed', 'cancelled'))
+            or exists (select 1 from public.appointments a where a.customer_id = c.id and a.assigned_to = v_user and a.status in ('requested', 'confirmed')))
   ) then
     update public.leads l set assigned_to = v_user where l.id = v_lead and l.assigned_to is null;
     if found then
@@ -145,7 +148,7 @@ notify pgrst, 'reload schema';
 do $kontrol$
 begin
   if not exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)') and p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '77def9295f97f264ba2a948fa359bcd1')
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '0bfc2fc3d5c140dc2e5a2da12ca0020b')
      or not (not has_function_privilege('anon', 'public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)', 'execute') and not has_function_privilege('authenticated', 'public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)', 'execute')
               and has_function_privilege('service_role', 'public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)', 'execute')) then
     raise exception 'KONTROL: gövde özeti, öznitelikler ya da yetkiler beklenen değil; işlem geri alınıyor';

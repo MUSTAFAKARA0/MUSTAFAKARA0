@@ -23,7 +23,7 @@ select sira, kontrol, deger, durum from (
   select 4, 'present_request_appointment gövdesi  [KAYDET]', coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)')), 'yok'),
          case (select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)'))
               when '860a340a60f0a8848fff65eed999d4f6' then 'TAMAM (20270301000001 tanımı)'
-              when '77def9295f97f264ba2a948fa359bcd1' then 'BİLGİ: SR zaten uygulanmış; 03 yeniden kurar (zararsız)'
+              when '0bfc2fc3d5c140dc2e5a2da12ca0020b' then 'BİLGİ: SR zaten uygulanmış; 03 yeniden kurar (zararsız)'
               else 'DUR: beklenmeyen tanım' end
   union all
   select 5, 'Sunumdan gelmiş, bugün sorumlusu olmayan talep: toplam / açık olan', (select count(*) from public.leads l where l.details ->> 'presentation' = 'true' and l.assigned_to is null and l.deleted_at is null)::text || ' / ' || (select count(*) from public.leads l where l.details ->> 'presentation' = 'true' and l.assigned_to is null and l.deleted_at is null and l.status not in ('closed', 'cancelled'))::text,

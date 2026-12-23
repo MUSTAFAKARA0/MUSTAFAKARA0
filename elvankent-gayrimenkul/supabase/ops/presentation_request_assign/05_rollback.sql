@@ -11,7 +11,7 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)')), 'yok') not in ('860a340a60f0a8848fff65eed999d4f6', '77def9295f97f264ba2a948fa359bcd1') then
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.present_request_appointment(text,bytea,uuid,uuid,text,text,text,text,timestamptz,boolean,bytea,text,text)')), 'yok') not in ('860a340a60f0a8848fff65eed999d4f6', '0bfc2fc3d5c140dc2e5a2da12ca0020b') then
     raise exception 'DUR: present_request_appointment gövdesi SR ya da presentations tanımı değil; üzerine yazılmaz';
   end if;
 end

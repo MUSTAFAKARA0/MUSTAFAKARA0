@@ -3,10 +3,11 @@
  * Beklenen sonuçlar ELLE belirlenmiştir. Yalnız yerel veritabanı, sentetik veri.
  *
  *   SR-01  müşterinin danışmanı talebi, randevuyu ve müşteriyi görür; başka danışman ve başka ofis görmez; sahip görür; tek bildirim
- *   SR-02  danışman pasifse sunumu oluşturan; o da yoksa / rolü yetmiyorsa "Atanmadı"
+ *   SR-02  danışman pasifse sunumu oluşturan (müşteriyi görebiliyorsa); o da yoksa / rolü yetmiyorsa "Atanmadı"
  *   SR-03  tekrar eden (eşzamanlı) istek ikinci talep, atama ya da bildirim açmaz
  *   SR-04  yetki genişlemez: forma başka danışmanın müşterisinin telefonu yazılırsa atama yok; kapsam ayarları
  *   SR-05  tek işlem: bildirim yazılamazsa hiçbir satır kalmaz          SR-06  başkasına atanmış talep değişmez
+ *   SR-08  müşterisi elinden alınan danışman eski sunumuyla karta dönemez   SR-09  aynı kişinin sonraki isteği de aynı danışmana gider
  *   SR-07  geri alma eski davranışı döndürür; 03 eski talepleri değiştirmez
  */
 import { after, before, describe, test } from 'node:test';
@@ -172,10 +173,18 @@ describe('SR sunumdan randevu isteğinin ataması', () => {
     if (skip) return t.skip(skip);
     const cu = await customer(O.u.b.id);
     const col = await presentation(O.u.a.id, cu.id);
+    const byOwner = await presentation(O.u.owner.id, cu.id);
     try {
       await member(O.u.b.id, { status: 'disabled' });
+      await request(col.token);
+      assert.deepEqual((await leadsOf(col)).map((l) => l.assigned_to), [O.u.a.id], 'yedek: sunumu oluşturan, yeni ziyaretçi');
+      await request(byOwner.token, { p_phone: cu.phone });
+      assert.deepEqual((await leadsOf(byOwner)).map((l) => l.assigned_to), [O.u.owner.id], 'yedek: sunumu oluşturan müşteriyi görüyor');
+      // Oluşturan danışman pasif danışmanın müşterisini bugün göremiyor: atama kartı ona açardı
+      assert.equal(await sees(O.u.a, 'customers', cu.id), false);
       await request(col.token, { p_phone: cu.phone });
-      assert.deepEqual((await leadsOf(col)).map((l) => l.assigned_to), [O.u.a.id], 'yedek: sunumu oluşturan');
+      assert.deepEqual((await leadsOf(col)).filter((l) => l.customer_id === cu.id).map((l) => l.assigned_to), [null]);
+      assert.equal(await sees(O.u.a, 'customers', cu.id), false, 'istekten sonra da göremez');
       const none = await presentation(O.u.a.id, cu.id);
       await member(O.u.a.id, { status: 'disabled' });
       await request(none.token, { p_phone: cu.phone });
@@ -271,6 +280,38 @@ describe('SR sunumdan randevu isteğinin ataması', () => {
       select assigned_to from public.leads where details ->> 'collection_id' = '${col.id}';
       rollback;`);
     assert.deepEqual(out.split('\n'), ['ok', O.u.b.id]);
+  });
+
+  test('SR-08 müşterisi elinden alınan danışman eski sunumuyla karta dönemez', async (t) => {
+    if (skip) return t.skip(skip);
+    const cu = await customer(O.u.a.id);
+    const col = await presentation(O.u.a.id, cu.id);
+    assert.equal(await sees(O.u.a, 'customers', cu.id), true);
+    assert.ifError((await O.u.owner.client.from('customers').update({ assigned_to: null }).eq('id', cu.id)).error);
+    assert.equal(await sees(O.u.a, 'customers', cu.id), false);
+    await request(col.token, { p_phone: cu.phone });
+    const [lead] = await leadsOf(col);
+    assert.equal(lead.customer_id, cu.id);
+    assert.equal(lead.assigned_to, null);
+    assert.equal(await sees(O.u.a, 'customers', cu.id), false);
+    assert.equal(await sees(O.u.owner, 'leads', lead.id), true);
+  });
+
+  test('SR-09 aynı kişinin sonraki isteği de aynı danışmana gider; talebi kapanmış müşteri yeniden açılmaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const tel = phone();
+    const [first, second, third] = [await presentation(O.u.a.id), await presentation(O.u.a.id), await presentation(O.u.a.id)];
+    await request(first.token, { p_phone: tel });
+    await request(second.token, { p_phone: tel });
+    const [one] = await leadsOf(first);
+    const [two] = await leadsOf(second);
+    assert.equal(two.customer_id, one.customer_id);
+    assert.deepEqual([one.assigned_to, two.assigned_to], [O.u.a.id, O.u.a.id]);
+    // Danışmanın bu müşterideki bütün talepleri kapanınca kartı artık görmez; yeni istek de kartı açmaz
+    assert.ifError((await service.from('leads').update({ status: 'cancelled' }).in('id', [one.id, two.id])).error);
+    assert.equal(await sees(O.u.a, 'customers', one.customer_id), false);
+    await request(third.token, { p_phone: tel });
+    assert.deepEqual((await leadsOf(third)).map((l) => l.assigned_to), [null]);
   });
 
   test('SR-07 geri alma eski davranışı döndürür; yeniden uygulama eski talebi değiştirmez', async (t) => {

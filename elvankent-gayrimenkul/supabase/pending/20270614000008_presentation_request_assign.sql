@@ -9,8 +9,8 @@
 -- Şimdi: bildirimin gittiği kişi (sunum müşterisinin etkin danışmanı, yoksa sunumu oluşturan etkin üye) talebin sorumlusu olur.
 --   * Talep zaten birine atanmışsa değişmez. Uygun danışman yoksa ya da rolü talep işleyemiyorsa (leads.update) "Atanmadı" kalır.
 --   * Yetki genişlemez: "own" kapsamında talep, danışmanın bugün göremediği mevcut bir müşteriye bağlanmışsa (ör. forma başka
---     danışmanın müşterisinin telefonu yazıldı) atama yapılmaz. Sunumun kendi müşterisi, danışmanın müşterisi ve bu istekle açılan
---     yeni müşteri kartı atamaya uygundur.
+--     danışmanın müşterisinin telefonu yazıldı ya da müşteri sunumdan sonra başkasına devredildi) atama yapılmaz. Danışmanın gördüğü
+--     müşteri ve bu istekle açılan yeni müşteri kartı atamaya uygundur.
 --   * Randevu kaydı danışmana talep üzerinden görünür (appointments.crm_scope: crm_lead_mine); ayrıca atanmaz.
 --   * Aynı istek için tek bildirim: atama tetikleyicisinin yazdığı "Size talep atandı" bildirimi kaldırılır.
 --   * Müşteri, talep, randevu, istek, olay, atama ve bildirim tek işlemdedir: biri başarısızsa hiçbiri yazılmaz.
@@ -113,10 +113,13 @@ begin
       left join public.crm_settings s on s.organization_id = l.organization_id
      where l.id = v_lead
        and (om.role in ('owner', 'admin') or coalesce(s.agent_scope, 'own') = 'all'
-            or c.id = v_col.customer_id
             or c.assigned_to = v_user
+            or (s.agent_scope = 'own_pool' and c.assigned_to is null)
             or c.created_at = now() -- müşteri kartı bu istekle açıldı (aynı işlem)
-            or (s.agent_scope = 'own_pool' and c.assigned_to is null))
+            -- crm_linked_customer_ids kuralı: müşterinin başka açık talebi / randevusu zaten bu danışmanda
+            or exists (select 1 from public.leads x where x.customer_id = c.id and x.id <> v_lead and x.assigned_to = v_user
+                          and x.deleted_at is null and x.status not in ('closed', 'cancelled'))
+            or exists (select 1 from public.appointments a where a.customer_id = c.id and a.assigned_to = v_user and a.status in ('requested', 'confirmed')))
   ) then
     update public.leads l set assigned_to = v_user where l.id = v_lead and l.assigned_to is null;
     if found then
