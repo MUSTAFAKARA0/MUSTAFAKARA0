@@ -46,6 +46,7 @@ Sunucu fonksiyonları veritabanıyla aynı bölgede çalışmalıdır: her panel
 | `DEFAULT_TENANT_SLUG` | isteğe bağlı | `elvankent` — tanımsızsa veritabanındaki varsayılan kiracı (`is_default`) kullanılır |
 | `IP_HASH_SALT`, `CRON_SECRET` | evet | 32+ karakter rastgele (gizli). `CRON_SECRET` iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
 | `SUNUM_ZIYARETCI_ANAHTARI` | evet (Akıllı Sunum için) | 32+ karakter rastgele (gizli, `openssl rand -hex 32`); `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır (açılış sayımı, geri bildirim, randevu isteği kapalı) |
+| `APP_SIGNING_SECRET` | önerilir | 32+ karakter rastgele (gizli, `openssl rand -hex 32`), diğer sırlardan farklı. Supabase anahtarını yenilemeden önce tanımlanır; etkisi: [SETUP.md](../SETUP.md) › "İmza sırrı" |
 | `MORNING_DIGEST_ENABLED` | isteğe bağlı | yalnız `1` iken sabah özeti e-postası gönderilir; boş/başka değer = kapalı |
 | `MEDIA_STRAY_SWEEP` | isteğe bağlı | yalnız `off` iken medya temizliğindeki sahipsiz dosya süpürmesi kapalıdır; veritabanı yedekten geri yüklenmeden önce `off` yapılır (docs/BACKUP_RESTORE.md) |
 | `PAYMENT_ENV` | isteğe bağlı | `sandbox` ya da `live`; yalnız süper admin › Ödemeler ekranında ödeme modu özetinde gösterilir, davranışı değiştirmez |
@@ -59,7 +60,7 @@ Sunucu fonksiyonları veritabanıyla aynı bölgede çalışmalıdır: her panel
 
 `NEXT_PUBLIC_` önekiyle hiçbir gizli değer tanımlanmaz (`npm run prelaunch` bunu denetler).
 
-Vercel'de değişken türü: `NEXT_PUBLIC_…` değişkenleri **Config** (tarayıcıya zaten gider); `SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET`, `RESEND_API_KEY`, `MAP_API_KEY` **Secret/Sensitive**. Değer kutusuna yalnızca değer yazılır (değişken adı değil), sonunda satır sonu bırakılmaz. Derleme, bu tür hataları Türkçe olarak listeleyip durur (`next.config.ts` › ortam değişkeni kontrolü).
+Vercel'de değişken türü: `NEXT_PUBLIC_…` değişkenleri **Config** (tarayıcıya zaten gider); `SUPABASE_SERVICE_ROLE_KEY`, `APP_SIGNING_SECRET`, `IP_HASH_SALT`, `SUNUM_ZIYARETCI_ANAHTARI`, `CRON_SECRET`, `RESEND_API_KEY`, `MAP_API_KEY` **Secret/Sensitive**. Değer kutusuna yalnızca değer yazılır (değişken adı değil), sonunda satır sonu bırakılmaz. Derleme, bu tür hataları Türkçe olarak listeleyip durur (`next.config.ts` › ortam değişkeni kontrolü).
 
 ## Yayın sonrası ilk 24 saat
 
