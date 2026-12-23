@@ -66,3 +66,10 @@
 | K-64 | `supabase/demo/` altındaki hiçbir dosya canlıda çalıştırılmaz | 22.12 | VERIFIED |
 | K-65 | Denemedeki ofisin paketi, K-62 düzeltmesi tamamlanana kadar değiştirilmez | 22.12 | VERIFIED |
 | K-66 | Kişisel veri dosyası (#119) kendi ön koşulu tamamlanana kadar gruplara katılmaz | 22.12 | VERIFIED |
+
+## F. 23.12.2026 kararları
+| # | Karar | Tarih | Durum |
+|---|---|---|---|
+| K-67 | #69, #70, #73–#77 ve #79 birleştirilmeden kapatılır, dalları silinmez; #78, #1, #111 ve #119 açık kalır | 23.12 | VERIFIED |
+| K-68 | `trial_plan_change` ayrı onayla ve sahibin belirlediği sırayla uygulanır | 23.12 | VERIFIED |
+| K-69 | Yasal metinlerde yedek için "şifreli yedek" denmez; şifrelemeyi depolama sağlayıcısının yaptığı yazılır | 23.12 | VERIFIED |

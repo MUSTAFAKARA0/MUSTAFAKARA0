@@ -1,6 +1,6 @@
 # KARAYS · Yeni sohbet başlangıç bağlamı
 
-> Tek başına okunur. Son güncelleme: **22.12.2026** (`fd32aa3`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
+> Tek başına okunur. Son güncelleme: **23.12.2026** (`1734377`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
 > [DECISIONS.md](DECISIONS.md), [CHANGELOG.md](CHANGELOG.md). Depo herkese açıktır: buraya sır, kişisel veri, canlı durum ayrıntısı yazılmaz.
 
 ## KARAYS nedir
@@ -17,8 +17,9 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - GitHub'a `gh api` (REST) ile erişilir. Kurulum: [SETUP.md](../../SETUP.md). Testler: [TESTLER.md](../TESTLER.md).
 
 ## Son durum
-- #131 (Grup 1) ve #132 (Grup 2) birleşti ve yayında. Ana dal CI #736: 6/6.
-- Açık işler: #111 (taslak), #119, #133, #134. Eski tasarım PR'ları #69, #70, #73–#79 için kapatma kararı sahiptedir.
+- #131 (Grup 1), #132 (Grup 2) ve #141 (Grup 3) birleşti ve yayında. Ana dal CI #756: 6/6.
+- Açık PR'lar: #111 (taslak), #119, #78 (saklanıyor), #1 (KARAYS ile ilgisiz). Eski tasarım PR'ları #69, #70, #73–#77 ve #79 birleştirilmeden kapatıldı; dalları duruyor.
+- Yerelde dolu gösterim ofisi: [DEMO_SETUP.md](../DEMO_SETUP.md).
 - PR'lar gruplar hâlinde sınanır: her PR kendi merge commit'iyle tek dala alınır, tam CI koşar, sahip onayıyla "Create a merge commit" ile birleştirilir.
 
 ## Açık onay olmadan yapılmaz
@@ -28,7 +29,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - Zorla push, geçmişi yeniden yazma; test silme, gevşetme, atlama; gitleaks istisnası.
 - `enforce_subscription_limits` bayrağını açmak; sabah özeti gönderimini açmak; gerçek e-posta göndermek.
 - `supabase/demo/` dosyalarını canlıda çalıştırmak.
-- Denemedeki ofisin paketini değiştirmek (#133 tamamlanana kadar).
+- Denemedeki ofisin paketini değiştirmek (sahip iş bitti diyene kadar; MASTER_STATUS §5).
 
 ## Çalışma kuralları
 - Önce MASTER_STATUS okunur; iş bitince yalnız değişen satır ve CHANGELOG güncellenir. Görülmemiş sonuç "doğrulandı" yazılmaz.
