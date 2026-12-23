@@ -329,3 +329,11 @@ describe('YH-9 KARAYS konsolu', async () => {
     }
   });
 });
+
+test('YH-10 organizasyon ayrıntısı: kullanıcı listesi 500 kişide kesilince üye yokmuş ya da not yazarı silinmiş gibi yazılmaz', () => {
+  const src = readFileSync(new URL('../../src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx', import.meta.url), 'utf8');
+  // platform_users en yeni 500 hesabı döndürür (veritabanı sınırı): sahip e-postası ofis satırından, eksik üye sayısı açıkça
+  assert.match(src, /email=\{invitation\?\.email \?\? owner\?\.email \?\? org\.ownerEmail\}/);
+  assert.match(src, /const membersCut = \(usersRes\.data\?\.length \?\? 0\) >= USER_LIST_LIMIT;/);
+  assert.match(src, /n\.author_id \? \(emails\.get\(n\.author_id\) \?\? 'KARAYS ekibi'\) : 'silinmiş kullanıcı'/);
+});
