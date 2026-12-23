@@ -660,6 +660,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/trial_plan_change/', pending: '20270614000007_trial_plan_change.sql', first: 'create or replace function public.platform_change_trial_plan(', fn: 'public.platform_change_trial_plan', hashFrom: 'create or replace function public.platform_change_trial_plan' },
     // SR: sunumdan gelen randevu isteği bildirimi alan danışmana atanır; 05 fonksiyonu presentations tanımına birebir döndürür (aşağıda)
     { dir: 'supabase/ops/presentation_request_assign/', pending: '20270614000008_presentation_request_assign.sql', first: 'create or replace function public.present_request_appointment(', fn: 'public.present_request_appointment', hashFrom: 'create or replace function public.present_request_appointment(' },
+    // LX: yalnız indeks (gövde yok); tanımlar 01, 03 ve 04'te birebir (aşağıda)
+    { dir: 'supabase/ops/list_indexes/', pending: '20270614000009_list_indexes.sql', first: 'create index if not exists properties_org_updated_idx', fn: null, hashFrom: null },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -792,7 +794,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -877,6 +879,21 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
         assert.ok(sql.includes(`'${before}'`) && sql.includes(`'${now}'`), `${f}: ${fn} özetleri`);
       }
     }
+  });
+  test('list_indexes: 01, 03 ve 04 pending dosyadaki her indeksin tanımını birebir bekler; CONCURRENTLY yok; 05 hepsini kaldırır', () => {
+    const pending = norm(read('supabase/pending/20270614000009_list_indexes.sql'));
+    const list = [...pending.matchAll(/create index if not exists (\w+) on public\.(\w+) (\(.+?);/g)];
+    assert.equal(list.length, 6);
+    assert.equal(pending.match(/;/g).length, 6, 'pending dosyada indeksten başka ifade yok');
+    assert.doesNotMatch(pending, /concurrently/i, 'işlem içinde çalışmaz');
+    // pg_get_indexdef yazımı: koşul parantez içinde, büyük / küçük harf dışında aynı
+    const def = ([, name, table, rest]) => `create index ${name} on public.${table} using btree ${rest.replace(/ where (.+)$/, ' where ($1)')}`;
+    for (const f of ['01_preflight.sql', '03_apply.sql', '04_postflight.sql']) {
+      const sql = read(`supabase/ops/list_indexes/${f}`).toLowerCase();
+      for (const m of list) assert.ok(sql.includes(`'${def(m)}'`), `${f}: ${m[1]}`);
+    }
+    const rollback = norm(read('supabase/ops/list_indexes/05_rollback.sql'));
+    for (const m of list) assert.ok(rollback.includes(`drop index if exists public.${m[1]};`), m[1]);
   });
   test('presentation_request_assign: 05 fonksiyonu presentations tanımından birebir kurar; 01, 03 ve 05 iki özeti kapı olarak kullanır', () => {
     const head = 'create or replace function public.present_request_appointment(';
