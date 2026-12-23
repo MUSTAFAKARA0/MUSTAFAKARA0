@@ -281,7 +281,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
   if (!phone && !wa && !address && !s.email) return null;
   return (
     <section aria-labelledby="iletisim-ozet" className="border-t border-border bg-glow">
-      <div className="container-page grid gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+      <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
         <div>
           <p className="eyebrow eyebrow-line">{o?.eyebrow ?? 'İletişim'}</p>
           <h2 id="iletisim-ozet" className="mt-3 font-display text-display-lg text-foreground">
@@ -310,7 +310,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
             </Button>
           </div>
         </div>
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           {s.phone && (
             <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <dt className="flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
@@ -332,7 +332,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
               <dt className="flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
                 <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-primary-ink"><MapPin className="size-4" aria-hidden /></span> Ofis adresi
               </dt>
-              <dd className="mt-2 text-[16px] font-semibold">{address}</dd>
+              <dd className="mt-2 text-[16px] font-semibold wrap-anywhere">{address}</dd>
               {directions && (
                 <dd>
                   <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
@@ -347,7 +347,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
               <dt className="flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
                 <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-primary-ink"><Clock className="size-4" aria-hidden /></span> Çalışma saatleri
               </dt>
-              <dd className="mt-2 space-y-0.5 text-[15.5px] font-medium">
+              <dd className="mt-2 space-y-0.5 text-[15.5px] font-medium wrap-anywhere">
                 {hours.map((h) => (
                   <p key={h} className="numeric">
                     {h}

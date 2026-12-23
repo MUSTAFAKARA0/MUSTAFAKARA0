@@ -709,7 +709,7 @@ test('KARAY-22: KARO animasyonu bir kez oynar; "hareketi azalt" ve dar ekranda i
   expect(await shown()).toMatch(/KARO-hareketli\.[\w-]+\.webp$/);
   await expect(karo).toHaveAttribute('data-karo', 'still', { timeout: 6_000 });
   await expect.poll(shown).not.toContain('KARO-hareketli');
-  // Tekrar oynamaz (otomatik hareket 5 saniyeyi geçmez); 4,2 MB'lık dosya bir kez indirilir
+  // Tekrar oynamaz (otomatik hareket 5 saniyeyi geçmez); 2,1 MB'lık dosya bir kez indirilir
   await wp.waitForTimeout(3_500);
   await expect(karo).toHaveAttribute('data-karo', 'still');
   expect(wideRequests).toHaveLength(1);

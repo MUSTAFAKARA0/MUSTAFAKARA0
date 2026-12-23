@@ -1,5 +1,6 @@
 import 'server-only';
 import { isUuid } from '@/lib/utils';
+import { chunkIds } from '@/lib/supabase/fetch-all';
 import type { OrgContext } from '@/platform/auth/session';
 
 /**
@@ -96,12 +97,10 @@ export async function getCriteriaMatches(
     byCriteria[ids[i]] = { exactCount: Number(d.exact_count), items };
   }
   if (propIds.size > 0) {
-    const { data, error } = await ctx.supabase
-      .from('properties')
-      .select('id, title, reference_no, rooms_label')
-      .in('id', [...propIds]);
-    if (error) throw error;
-    const byId = new Map((data ?? []).map((p) => [p.id, p]));
+    // Ölçüt başına 50 ilan: birkaç ölçütte kimlik listesi tek adrese sığmaz
+    const parts = await Promise.all(chunkIds([...propIds]).map((ids) => ctx.supabase.from('properties').select('id, title, reference_no, rooms_label').in('id', ids)));
+    for (const { error } of parts) if (error) throw error;
+    const byId = new Map(parts.flatMap((r) => r.data ?? []).map((p) => [p.id, p]));
     for (const c of Object.values(byCriteria)) {
       for (const m of c.items) {
         const p = byId.get(m.propertyId);

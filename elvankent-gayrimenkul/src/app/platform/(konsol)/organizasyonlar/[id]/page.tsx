@@ -34,6 +34,9 @@ import { getTenant } from '@/platform/tenant/tenant';
 
 export const metadata: Metadata = { title: 'Organizasyon' };
 
+/** platform_users en çok bu kadar (en yeni) hesabı döndürür; veritabanı sınırıdır */
+const USER_LIST_LIMIT = 500;
+
 type Membership = { organization: string; slug: string; role: OrgRole; status: string };
 
 export default async function PlatformOrgPage({ params }: PageProps<'/platform/organizasyonlar/[id]'>) {
@@ -48,7 +51,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
   const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady] = await Promise.all([
-    session.supabase.rpc('platform_users', { p_limit: 500 }),
+    session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT }),
     listAuditLogs(session.supabase, { orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
     getOwnerInvitation(session, id),
@@ -71,6 +74,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const members = (usersRes.data ?? [])
     .map((u) => ({ ...u, membership: (u.memberships as Membership[]).find((m) => m.slug === org.slug) }))
     .filter((u) => u.membership);
+  const membersCut = (usersRes.data?.length ?? 0) >= USER_LIST_LIMIT;
   const owner = members.find((u) => u.membership!.role === 'owner' && u.membership!.status === 'active');
   const plan = plans.find((p) => p.id === org.plan_id);
   const status = ORG_STATUS_LABELS[org.status];
@@ -193,7 +197,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
                 {notes.map((n) => (
                   <li key={n.id} className="py-3">
                     <p className="text-[12px] text-muted-foreground">
-                      {formatDateTime(n.created_at)} · {(n.author_id && emails.get(n.author_id)) || 'silinmiş kullanıcı'}
+                      {formatDateTime(n.created_at)} · {n.author_id ? (emails.get(n.author_id) ?? 'KARAYS ekibi') : 'silinmiş kullanıcı'}
                     </p>
                     <p className="mt-1 text-[14px] whitespace-pre-line">{n.body}</p>
                   </li>
@@ -235,7 +239,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
           <Panel title="Sahip hesabı" description="Şifre kimseye gösterilmez; sahip tek kullanımlık davet bağlantısıyla kendisi belirler.">
             <OwnerInvitationCard
               orgId={org.id}
-              email={invitation?.email ?? owner?.email ?? null}
+              email={invitation?.email ?? owner?.email ?? org.ownerEmail}
               invitation={
                 invitation
                   ? { status: invitation.status, expiresAt: invitation.expiresAt, lastSentAt: invitation.lastSentAt, acceptedAt: invitation.acceptedAt, accountPending: invitation.accountPending }
@@ -290,8 +294,13 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             </dl>
           </Panel>
           <Panel title="Üyeler" bodyClassName="p-0 sm:p-0">
+            {membersCut && (
+              <p className="px-5 py-4 text-sm text-muted-foreground">
+                Liste platformdaki en yeni {USER_LIST_LIMIT} hesapla sınırlıdır; bu ofisin eski üyeleri eksik olabilir. Kullanıcılar ekranında e-posta ile arayın.
+              </p>
+            )}
             {members.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">Üye yok.</p>
+              membersCut ? null : <p className="px-5 py-4 text-sm text-muted-foreground">Üye yok.</p>
             ) : (
               <ul className="divide-y divide-border">
                 {members.map((u) => (

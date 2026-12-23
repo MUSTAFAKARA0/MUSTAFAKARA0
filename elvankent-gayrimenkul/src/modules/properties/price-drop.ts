@@ -11,8 +11,8 @@ export interface PriceDropRow {
   price_previous_currency?: string | null;
 }
 
-/** Süzgeç ön sorgusunun üst sınırı (kimlikler adreste taşınır); bir ofiste 30 günde bu kadar düşüş beklenmez, en yeniler alınır */
-export const PRICE_DROP_FILTER_LIMIT = 200;
+/** "Fiyatı düşenler" süzgecinde adrese yazılabilecek en çok kimlik (daha uzun liste isteği reddettirir) */
+export const PRICE_DROP_FILTER_LIMIT = 100;
 
 /**
  * "Fiyat düştü" rozeti ve "Önceki fiyat": yayındaki ilanda, son PRICE_DROP_DAYS gün içinde ve ilan İLK KEZ YAYINLANDIKTAN SONRA

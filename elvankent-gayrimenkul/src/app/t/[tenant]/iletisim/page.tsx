@@ -72,7 +72,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
         description="Aradığınız gayrimenkulü tarif edin, ilgilendiğiniz ilanı sorun veya ofisimize uğrayın."
         crumbs={[{ name: 'İletişim', path: '/iletisim' }]}
       />
-      <div className="container-page grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
         {/* 2027: form önce (asıl eylem; DOM sırası = görsel sıra), ofis kartı geniş ekranda sağda, telefonda altta */}
         <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10">
           <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
@@ -134,7 +134,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-muted-foreground">Çalışma saatleri</span>
-                    <span className="mt-0.5 block space-y-0.5 font-medium">
+                    <span className="mt-0.5 block space-y-0.5 font-medium wrap-anywhere">
                       {hours.map((h) => (
                         <span key={h} className="numeric block">
                           {h}

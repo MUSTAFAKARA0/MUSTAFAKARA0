@@ -6,7 +6,8 @@
  *
  * Görseller onaylı KARAYS paketindendir (KARAYS_Orijinal_Gorsel_Paketi, VARLIK_LISTESI.json):
  *  - Depodaki her paket dosyası paketteki özgün dosyayla bayt bayt aynıdır (SHA-256): logo yeniden
- *    çizilmez, sıkıştırılmaz, oranı ve renkleri değişmez.
+ *    çizilmez, sıkıştırılmaz, oranı ve renkleri değişmez. TEK istisna KARO-hareketli.webp: özgün animasyonun
+ *    gösterim boyutuna küçültülmüş türevidir (DERIVED_FILES; kare sayısı, süre, döngü ve oran korunur).
  *  - Sabit adresle istenen simgeler proxy'nin rota olarak yakaladığı yollarda tutulmaz (K-15: /platform
  *    altındaki logo ve simgeler oturumsuz ziyaretçide giriş sayfasına yönleniyordu) ve uzantıları proxy'nin
  *    statik dosya olarak geçirdiği uzantılardandır.
@@ -39,13 +40,36 @@ const PACKAGE_FILES = {
   'src/platform/branding/assets/karays-logo-yatay.webp': ['01_LOGOLAR/karays-logo-yatay.webp', '3e172a7ecbd2a02a1e7f11b84b344f99ffda690ae735c76ffeff85ad1d7dacdf'],
   'src/platform/branding/assets/karays-amblem.webp': ['01_LOGOLAR/karays-amblem.webp', 'e22a0789be25eb7903d68bf1f9df7b0ebfcf148641c92171ab4ba90c392cf761'],
   'src/platform/branding/assets/karo/KARO-durus.png': ['02_ANA_MASKOT_KARO/KARO-durus.png', '55018528ca177fb61f4526bc9fc41ea183303dfd89dfec8a0c3b7cf07b152bc9'],
-  'src/platform/branding/assets/karo/KARO-hareketli.webp': ['04_KARO_ANIMASYON/KARO-hareketli.webp', '819c1ff4c701d86521ade8043744008e5b442966c34fe18b22efe78d72d1d720'],
   'src/platform/branding/assets/karays-helper/karays-yardimci-maskot.png': ['03_YARDIMCI_MASKOT/karays-yardimci-maskot.png', '0eecb942934cad6773efbec0b0df069726fa66650ef603bb74e111f28239c5d9'],
   'public/brand/karays/favicon.ico': ['01_LOGOLAR/favicon.ico', '9d885aee4b800fd18677aebbc8a7450b2e7de2eddb00d8a4b4e741e11b1c0ee3'],
   'public/brand/karays/karays-icon-180.png': ['01_LOGOLAR/karays-icon-180.png', '186f5f4fe4dbb732640be0c3837f35363597a045915ce189586dcbc9033596bb'],
   'public/brand/karays/karays-icon-192.png': ['01_LOGOLAR/karays-icon-192.png', '3cebc610fd4102084563ecd293d012f634a1e96a016d8eb9c57e22202a50edb6'],
   'public/brand/karays/karays-icon-512.png': ['01_LOGOLAR/karays-icon-512.png', '73f873452b29fc3b680231efe220217975682a3a07740e2c716ba7d6de225623'],
 };
+
+/** Paket dosyasından türetilen dosya → [paketteki özgün dosya, özgünün SHA-256'sı, türevin SHA-256'sı] (docs/PLATFORM_VE_KIRACI.md) */
+const DERIVED_FILES = {
+  'src/platform/branding/assets/karo/KARO-hareketli.webp': [
+    '04_KARO_ANIMASYON/KARO-hareketli.webp',
+    '819c1ff4c701d86521ade8043744008e5b442966c34fe18b22efe78d72d1d720',
+    '841d3a0aad5dc172b18a3beeb6260dc8cf6183597366ff89df7f9d9b8f3a453f',
+  ],
+};
+
+/** Hareketli WebP: tuval, saydamlık, döngü sayısı (0 = sürekli) ve kare süreleri (RIFF: VP8X, ANIM, ANMF) */
+function webpAnimation(file) {
+  const b = readFileSync(path.join(ROOT, file));
+  const out = { frames: [] };
+  for (let i = 12; i < b.length; ) {
+    const id = b.toString('latin1', i, i + 4);
+    const size = b.readUInt32LE(i + 4);
+    if (id === 'VP8X') Object.assign(out, { alpha: Boolean(b[i + 8] & 0x10), width: b.readUIntLE(i + 12, 3) + 1, height: b.readUIntLE(i + 15, 3) + 1 });
+    if (id === 'ANIM') out.loop = b.readUInt16LE(i + 12);
+    if (id === 'ANMF') out.frames.push(b.readUIntLE(i + 20, 3));
+    i += 8 + size + (size & 1);
+  }
+  return out;
+}
 
 /** PNG genişlik × yükseklik (IHDR) */
 function pngSize(file) {
@@ -69,6 +93,12 @@ describe('Platform marka dosyaları (K-15/K-16)', () => {
 
   test('depodaki paket dosyaları onaylı paketle bayt bayt aynıdır (VARLIK_LISTESI.json SHA-256)', () => {
     for (const [file, [origin, hash]] of Object.entries(PACKAGE_FILES)) assert.equal(sha256(file), hash, `${file} ↔ ${origin}`);
+  });
+
+  test('KARO animasyonu: sabitlenmiş türev; 90 kare, 3 sn, sürekli döngü, saydam, gösterim boyutunun 2 katı (150 → 300 px)', () => {
+    for (const [file, [origin, , hash]] of Object.entries(DERIVED_FILES)) assert.equal(sha256(file), hash, `${file} ← ${origin}`);
+    const a = webpAnimation('src/platform/branding/assets/karo/KARO-hareketli.webp');
+    assert.deepEqual([a.width, a.height, a.alpha, a.loop, a.frames.length, a.frames.reduce((x, y) => x + y, 0)], [300, 400, true, 0, 90, 3000]);
   });
 
   test('simgeler public/brand/karays/ altında, proxy önekleri dışında ve statik uzantılı', () => {

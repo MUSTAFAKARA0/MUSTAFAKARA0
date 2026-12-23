@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { formatRelativeDate } from "@/lib/format";
 import { ORG_STATUS_LABELS } from "@/modules/platform/queries";
 import { SITE_STATUS_META } from "@/modules/platform/sites";
+import { listPlatformSites } from "@/modules/platform/queries";
 import { requireSuperAdminPage } from "@/platform/auth/session";
 import { THEMES } from "@/theme-engine/themes";
 import type { ThemeId } from "@/site-config/schema";
@@ -34,8 +35,7 @@ export const metadata: Metadata = { title: "Web Siteleri" };
 /** Tüm kiracı web siteleri: durum, alan adı, tema, son yayın; her biri için Site Kontrol Merkezi */
 export default async function SitesPage() {
   const session = await requireSuperAdminPage();
-  const { data } = await session.supabase.rpc("platform_sites");
-  const sites = data ?? [];
+  const sites = await listPlatformSites(session);
   // Kiracı çözümlemesiyle aynı kural (tenantBaseUrls): kendi adresi olmayan sitede bağlantı yok
   // (NEXT_PUBLIC_SITE_URL varsayılan kiracının — başka bir müşterinin — adresidir)
   const siteUrl = (s: (typeof sites)[number]) => {

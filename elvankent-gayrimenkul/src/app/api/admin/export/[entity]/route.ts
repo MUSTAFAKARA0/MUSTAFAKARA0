@@ -1,4 +1,4 @@
-import { toCsv } from '@/modules/export/csv';
+import { afterRow, exportFile, loadExportRows, type ExportRow } from '@/modules/export/rows';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from '@/modules/crm/constants';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
 import { logSecurityEvent } from '@/platform/audit';
@@ -9,9 +9,6 @@ import { one } from '@/lib/utils';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-const MAX_ROWS = 10_000;
-const PAGE = 1000;
 
 type Entity = 'ilanlar' | 'musteriler' | 'talepler';
 type Column = { key: string; label: string };
@@ -76,32 +73,22 @@ const COLUMNS: Record<Entity, Column[]> = {
   ],
 };
 
-async function fetchAll<T>(load: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    const { data, error } = await load(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) break;
-  }
-  return out;
-}
-
-async function loadRows(ctx: OrgContext, entity: Entity): Promise<Record<string, unknown>[]> {
+async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: ExportRow[]; truncated: boolean }> {
   const db = ctx.supabase;
   if (entity === 'ilanlar') {
-    const rows = await fetchAll((from, to) =>
-      db
-        .from('properties')
-        .select(
-          'reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
-        )
-        .eq('organization_id', ctx.org.id)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range(from, to),
+    const { rows, truncated } = await loadExportRows((after, limit) =>
+      afterRow(
+        db
+          .from('properties')
+          .select(
+            'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
+          )
+          .eq('organization_id', ctx.org.id),
+        after,
+        limit,
+      ),
     );
-    return rows.map((r) => ({
+    const mapped = rows.map((r) => ({
       ...r,
       status: STATUS_LABELS[r.status] ?? r.status,
       listing_type: LISTING_TYPE_LABELS[r.listing_type] ?? r.listing_type,
@@ -114,34 +101,37 @@ async function loadRows(ctx: OrgContext, entity: Entity): Promise<Record<string,
       in_trash: r.deleted_at ? 'Evet' : 'Hayır',
       slug: `/ilan/${r.slug}`,
     }));
+    return { rows: mapped, truncated };
   }
   if (entity === 'musteriler') {
-    return fetchAll((from, to) =>
-      db
-        .from('customers')
-        .select('full_name, phone, email, source, notes, kvkk_consent_at, created_at')
-        .eq('organization_id', ctx.org.id)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range(from, to),
+    return loadExportRows((after, limit) =>
+      afterRow(
+        db
+          .from('customers')
+          .select('id, full_name, phone, email, source, notes, kvkk_consent_at, created_at')
+          .eq('organization_id', ctx.org.id)
+          .is('deleted_at', null),
+        after,
+        limit,
+      ),
     );
   }
   type Person = { full_name: string; phone: string | null; email: string | null };
   type Prop = { reference_no: string; title: string };
-  const rows = await fetchAll((from, to) =>
-    db
-      .from('leads')
-      .select(
-        'created_at, status, source, intent, message, budget_min, budget_max, desired_location, next_follow_up_at, closed_at, customer:customers(full_name, phone, email), property:properties(reference_no, title)',
-      )
-      .eq('organization_id', ctx.org.id)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .order('id')
-      .range(from, to),
+  const { rows, truncated } = await loadExportRows((after, limit) =>
+    afterRow(
+      db
+        .from('leads')
+        .select(
+          'id, created_at, status, source, intent, message, budget_min, budget_max, desired_location, next_follow_up_at, closed_at, customer:customers(full_name, phone, email), property:properties(reference_no, title)',
+        )
+        .eq('organization_id', ctx.org.id)
+        .is('deleted_at', null),
+      after,
+      limit,
+    ),
   );
-  return rows.map((r) => {
+  const mapped = rows.map((r) => {
     const c = one(r.customer as Person | Person[] | null);
     const p = one(r.property as Prop | Prop[] | null);
     return {
@@ -156,6 +146,7 @@ async function loadRows(ctx: OrgContext, entity: Entity): Promise<Record<string,
       property_title: p?.title ?? null,
     };
   });
+  return { rows: mapped, truncated };
 }
 
 /**
@@ -177,9 +168,10 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
     return new Response('Forbidden', { status: 403 });
   }
 
-  let rows: Record<string, unknown>[];
+  let rows: ExportRow[];
+  let truncated: boolean;
   try {
-    rows = await loadRows(ctx, entity);
+    ({ rows, truncated } = await loadRows(ctx, entity));
   } catch {
     console.error('[export] failed', { entity });
     return new Response('Dışa aktarma başarısız oldu. Lütfen tekrar deneyin.', { status: 500 });
@@ -191,23 +183,18 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
     actorId: ctx.user.id,
     targetType: entity,
     targetLabel: `${rows.length} kayıt (${format.toUpperCase()})`,
-    metadata: { entity, format, rows: rows.length, truncated: rows.length >= MAX_ROWS },
+    metadata: { entity, format, rows: rows.length, truncated },
     ipHash,
   });
 
   const date = new Date().toISOString().slice(0, 10);
-  const filename = `${ctx.org.slug}-${entity}-${date}.${format}`;
-  const headers = {
-    'Cache-Control': 'private, no-store',
-    'Content-Disposition': `attachment; filename="${filename}"`,
-    'X-Content-Type-Options': 'nosniff',
-  };
-  if (format === 'json') {
-    const columns = COLUMNS[entity];
-    const body = rows.map((r) => Object.fromEntries(columns.map((c) => [c.key, r[c.key] ?? null])));
-    return new Response(JSON.stringify({ entity, exported_at: new Date().toISOString(), count: body.length, rows: body }, null, 2), {
-      headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
-    });
-  }
-  return new Response(toCsv(COLUMNS[entity], rows), { headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8' } });
+  const { filename, body } = exportFile({ entity, columns: COLUMNS[entity], format, base: `${ctx.org.slug}-${entity}-${date}`, rows, truncated });
+  return new Response(body, {
+    headers: {
+      'Cache-Control': 'private, no-store',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Type': format === 'json' ? 'application/json; charset=utf-8' : 'text/csv; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }
