@@ -9,16 +9,14 @@ import { MorningDigestToggle } from '@/components/admin/morning-digest-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { removeMyMfa } from '@/app/actions/mfa';
-import { firstParam } from '@/lib/utils';
 import { PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/platform/auth/permissions';
 import { requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Hesabım' };
 
-export default async function AccountPage({ searchParams }: PageProps<'/admin/hesap'>) {
+export default async function AccountPage() {
   // G-SEC-11: şifre değişikliği bekleyen kullanıcının açabileceği tek panel sayfası
   const ctx = await requirePageContext('/admin/hesap', { allowPasswordChangePending: true });
-  const mustChange = firstParam((await searchParams).sifre) === 'degistir' || ctx.profile.passwordChangeRequired;
   const mfaEnabled = Boolean(ctx.mfa.factorId);
   const mfaLocked = ctx.memberships.some((m) => m.requireAdminMfa && (m.role === 'owner' || m.role === 'admin'));
   // P2-C2: sabah özeti tercihi (varsayılan kapalı; eski şemada bölüm gizli)
@@ -31,7 +29,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/admin/he
       <AdminPageHeader title="Hesabım" description={ctx.user.email} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_24rem]">
         <div className="space-y-6">
-          {mustChange && (
+          {ctx.profile.passwordChangeRequired && (
             <p role="alert" className="rounded-2xl border border-warning/25 bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning">
               Hesabınız için şifre değişikliği gerekiyor. Panelin diğer bölümlerine geçmeden önce kendinize ait yeni bir şifre belirleyin.
             </p>

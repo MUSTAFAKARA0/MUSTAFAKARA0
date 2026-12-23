@@ -364,6 +364,11 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   await p.getByRole('button', { name: 'Şifreyi kaydet' }).click();
   await expect(p.getByText('Şifreniz güncellendi', { exact: false })).toBeVisible({ timeout: 15_000 });
   expect(psql(`select password_change_required from public.profiles where id = '${g.id}'`)).toBe('f');
+  // Uyarı şifre değişince hemen kalkar; aynı adres (?sifre=degistir) yeniden açılınca da geri gelmez
+  await expect(p.getByRole('alert').filter({ hasText: 'şifre değişikliği gerekiyor' })).toHaveCount(0);
+  await p.goto('/admin/hesap?sifre=degistir');
+  await expect(p.getByRole('heading', { name: 'Hesabım' })).toBeVisible();
+  await expect(p.getByRole('alert').filter({ hasText: 'şifre değişikliği gerekiyor' })).toHaveCount(0);
   await p.goto('/admin/ilanlar');
   await expect(p).toHaveURL(/\/admin\/ilanlar/);
   await ctx.close();
