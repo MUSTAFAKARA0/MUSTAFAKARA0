@@ -334,9 +334,11 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
               </dt>
               <dd className="mt-2 text-[16px] font-semibold">{address}</dd>
               {directions && (
-                <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
-                  Yol tarifi al <ArrowUpRight className="size-4" aria-hidden />
-                </a>
+                <dd>
+                  <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
+                    Yol tarifi al <ArrowUpRight className="size-4" aria-hidden />
+                  </a>
+                </dd>
               )}
             </div>
           )}

@@ -5,6 +5,7 @@ import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
 import { buildInvitationEmail } from '@/modules/platform/invitations/email';
+import { createServiceClient } from '@/lib/supabase/server';
 import { createInvitationToken, invitationLink } from '@/modules/platform/invitations/token';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -49,6 +50,19 @@ export async function getOwnerInvitation(session: SessionUser, orgId: string): P
 }
 
 /**
+ * E-postası gitmeyen gönderimden sonra önceki gönderimin zamanını siler. Yeniden gönderimde bağlantı yenilendiği için eski
+ * zaman artık geçerli bir gönderimi anlatmaz; kalırsa konsol daveti "gönderildi" gösterir. Yalnız bu denemenin bekleyen
+ * davetinde (bitiş zamanı aynıysa; her gönderim onu yeniler) yazılır; araya giren başarılı bir gönderimin işaretine dokunmaz.
+ */
+async function clearSentMark(invitationId: string, expiresAt: string): Promise<void> {
+  const service = createServiceClient();
+  if (!service) return;
+  // Üretilen türler oturum rolünün yetkisini anlatır (güncelleme yok); bu yazım yalnız sunucu anahtarıyla yapılır
+  const { error } = await service.from('organization_invitations').update({ last_sent_at: null } as never).eq('id', invitationId).eq('status', 'pending').eq('expires_at', expiresAt);
+  if (error) console.warn('[invitation] clear sent mark failed', { invitation: invitationId, code: error.code });
+}
+
+/**
  * Daveti (yeniden) gönderir. Her gönderim YENİ token üretir ve süreyi baştan başlatır; önceki
  * bağlantı veritabanında özeti değiştiği için hemen geçersiz olur. E-posta gönderilemezse davet
  * bekler durumda kalır (kabul durumu ile teslim ayrı) ve yönetici tekrar gönderebilir.
@@ -72,15 +86,17 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
   // Demo ofis (org.demo) gerçek kişiye davet e-postası göndermez (yalnız ayrılmış test alan adları)
   const to = filterDemoRecipients(await isDemoOrg(orgId), [row.email]);
   if (to.length === 0) {
-    // Demo ofis: gerçek adrese gönderim bilinçli olarak yapılmadı (hata değil); davet panelde bekler
+    // Demo ofis: gerçek adrese gönderim bilinçli olarak yapılmaz; davet bekler ve ekranda "gönderildi" görünmez
     console.info('[invitation] demo ofis: e-posta gönderilmedi', { invitation: row.invitation_id });
-    return { email: row.email, expiresAt: row.expires_at, warning: 'Demo ofis: davet e-postası gerçek adrese gönderilmedi.' };
+    await clearSentMark(row.invitation_id, row.expires_at);
+    throw new ActionError('Demo ofis: davet e-postası gerçek adrese gönderilmedi.', 'email_failed');
   }
   const sent = await sendEmail({ ...message, to }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
   if (!sent.ok) {
     // Ayrıntı yalnızca güvenli tanımlayıcılarla loglanır (token / bağlantı / e-posta yok)
     console.error('[invitation] email failed', { invitation: row.invitation_id, org: orgId, provider: sent.provider, error: sent.error });
-    throw new ActionError('Davet e-postası gönderilemedi. Davet bekliyor; birazdan "Daveti tekrar gönder" ile yeniden deneyin.', 'email_failed');
+    await clearSentMark(row.invitation_id, row.expires_at);
+    throw new ActionError('Davet e-postası gönderilemedi. Davet bekliyor; birazdan "Davet gönder" ile yeniden deneyin.', 'email_failed');
   }
   // E-posta sağlayıcısı kabul etti; "gönderildi" işareti yazılamazsa davet yine geçerlidir, yalnız ekranda uyarı gösterilir
   const marked = await session.supabase.rpc('platform_mark_invitation_sent', { p_invitation: row.invitation_id });

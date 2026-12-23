@@ -341,7 +341,7 @@ export function InviteActions({ inviteId, email, canResend }: { inviteId: string
         open={confirm}
         onOpenChange={setConfirm}
         title="Davet iptal edilsin mi?"
-        description={`${email} adresine gönderilen bağlantı hemen geçersiz olur ve ayrılan koltuk boşalır.`}
+        description={`${email} için oluşturulan davet bağlantısı hemen geçersiz olur ve ayrılan koltuk boşalır.`}
         confirmLabel="Daveti iptal et"
         destructive
         onConfirm={async () => {

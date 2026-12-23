@@ -254,32 +254,26 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
           </Panel>
           <Panel title="Kullanım">
             <dl className="space-y-4 text-[13.5px]">
-              <div>
-                <div className="flex justify-between gap-3">
-                  <dt className="font-semibold">Kullanıcı</dt>
-                  <dd className="numeric text-muted-foreground">
-                    {formatNumber(Number(org.member_count))} / {plan?.max_users ?? 'sınırsız'}
-                  </dd>
-                </div>
-                {plan?.max_users ? <Progress value={(Number(org.member_count) / plan.max_users) * 100} label="Kullanıcı kullanımı" className="mt-2" /> : null}
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                <dt className="font-semibold">Kullanıcı</dt>
+                <dd className="numeric text-right text-muted-foreground">
+                  {formatNumber(Number(org.member_count))} / {plan?.max_users ?? 'sınırsız'}
+                </dd>
+                {plan?.max_users ? <dd className="col-span-2 mt-2"><Progress value={(Number(org.member_count) / plan.max_users) * 100} label="Kullanıcı kullanımı" /></dd> : null}
               </div>
-              <div>
-                <div className="flex justify-between gap-3">
-                  <dt className="font-semibold">İlan</dt>
-                  <dd className="numeric text-muted-foreground">
-                    {formatNumber(Number(org.property_count))} / {plan?.max_properties ?? 'sınırsız'}
-                  </dd>
-                </div>
-                {plan?.max_properties ? <Progress value={(Number(org.property_count) / plan.max_properties) * 100} label="İlan kullanımı" className="mt-2" /> : null}
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                <dt className="font-semibold">İlan</dt>
+                <dd className="numeric text-right text-muted-foreground">
+                  {formatNumber(Number(org.property_count))} / {plan?.max_properties ?? 'sınırsız'}
+                </dd>
+                {plan?.max_properties ? <dd className="col-span-2 mt-2"><Progress value={(Number(org.property_count) / plan.max_properties) * 100} label="İlan kullanımı" /></dd> : null}
               </div>
-              <div>
-                <div className="flex justify-between gap-3">
-                  <dt className="font-semibold">Depolama</dt>
-                  <dd className="numeric text-muted-foreground">
-                    {formatBytes(Number(org.storage_bytes))} / {storageLimit ? formatBytes(storageLimit) : 'sınırsız'}
-                  </dd>
-                </div>
-                {storageLimit ? <Progress value={(Number(org.storage_bytes) / storageLimit) * 100} label="Depolama kullanımı" className="mt-2" /> : null}
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                <dt className="font-semibold">Depolama</dt>
+                <dd className="numeric text-right text-muted-foreground">
+                  {formatBytes(Number(org.storage_bytes))} / {storageLimit ? formatBytes(storageLimit) : 'sınırsız'}
+                </dd>
+                {storageLimit ? <dd className="col-span-2 mt-2"><Progress value={(Number(org.storage_bytes) / storageLimit) * 100} label="Depolama kullanımı" /></dd> : null}
               </div>
               <div className="flex justify-between gap-3 border-t border-border pt-3">
                 <dt>Yayındaki ilan</dt>

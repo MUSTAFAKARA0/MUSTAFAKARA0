@@ -85,9 +85,12 @@ export async function sendOwnerInvitationAction(orgId: string): Promise<ActionRe
   return runAction(async () => {
     const session = await requireSuperAdmin();
     if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
-    const sent = await sendOwnerInvitation(session, orgId);
-    revalidatePath(`/platform/organizasyonlar/${orgId}`);
-    return sent;
+    try {
+      return await sendOwnerInvitation(session, orgId);
+    } finally {
+      // E-posta gidemese de davet yenilenmiştir: durum ve gönderim zamanı ekranda güncellenir
+      revalidatePath(`/platform/organizasyonlar/${orgId}`);
+    }
   }, 'Davet e-postası, e-posta sağlayıcısı tarafından kabul edildi. Önceki davet bağlantıları artık geçersiz.');
 }
 

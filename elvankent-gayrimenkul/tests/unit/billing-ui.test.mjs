@@ -15,6 +15,7 @@
  *   BU-06  paket karşılaştırma: fiyat yoksa "Teklif alın"; özellik adları katalogdan; bilinmeyen anahtar gösterilmez
  *   BU-07  yüzey kuralları: sayfa ve eylemler doğru yetkiyle korunur; kurum kimliği oturumdan; kilit arayüzden açılamaz;
  *          panel düzeni ve tasarım dosyalarına dokunulmaz
+ *   BU-10  elle uzatma ödeme olayı olarak saklanır ama "Ödeme alındı" görünmez (kimlik öneki manual-ext-)
  *   BU-08  (B-4) fatura bilgisi ilk kaydı: eşzamanlı ilk kayıtta 23505 gelirse bir kez güncellemeyle yeniden denenir
  */
 import { describe, test } from 'node:test';
@@ -193,6 +194,17 @@ describe('BU-05 ödeme olayı süzgeçleri', () => {
     for (const k of PAYMENT_EVENT_KINDS) assert.ok(PAYMENT_KIND_LABELS[k]?.label, k);
     assert.equal(eventLabel({ kind: null, status: 'succeeded' }).label, 'Ödeme alındı');
     assert.equal(eventLabel({ kind: 'subscription_cancelled', status: 'cancelled' }).label, 'Abonelik iptali');
+  });
+  test('BU-10 elle uzatma "Ödeme alındı" görünmez; gerçek ödeme (elle girilen dahil) aynı kalır', () => {
+    // platform_extend_subscription kaydı: sağlayıcı manual, kimlik manual-ext-…, tür payment_succeeded (geçmiş kayıtlar da böyle)
+    const ext = { kind: 'payment_succeeded', status: 'succeeded', provider: 'manual', provider_event_id: 'manual-ext-0b9f3c1e' };
+    assert.deepEqual(eventLabel(ext), { label: 'Dönem uzatıldı', tone: 'info' });
+    assert.equal(eventLabel({ ...ext, provider_event_id: 'havale-2027-001' }).label, 'Ödeme alındı');
+    assert.equal(eventLabel({ ...ext, provider: 'iyzico', provider_event_id: 'evt_1' }).label, 'Ödeme alındı');
+    assert.equal(eventLabel({ ...ext, provider: 'iyzico' }).label, 'Ödeme alındı', 'başka sağlayıcının aynı önekli kimliği uzatma sayılmaz');
+    // Ofis sayfası ayrımı yapabilmek için iki sütunu da okur; konsolun "Ödeme alındı" süzgeci uzatmaları getirmez
+    assert.match(read('src/app/admin/(panel)/abonelik/page.tsx'), /\.from\('subscription_payment_events'\)\s+\.select\('[^']*\bprovider, provider_event_id\b/);
+    assert.match(read('src/app/platform/(konsol)/odemeler/page.tsx'), /if \(f\.kind === 'payment_succeeded'\) q = q\.or\(NOT_MANUAL_EXTENSION\)/);
   });
 });
 

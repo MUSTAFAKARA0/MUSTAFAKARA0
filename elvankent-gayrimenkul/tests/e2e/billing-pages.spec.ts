@@ -179,6 +179,9 @@ test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste,
   await expect(page.getByText('Dönem uzatıldı.')).toBeVisible();
   await expect(panel.locator('tr[data-payment-event="payment_succeeded"]')).toHaveCount(1);
   await expect(panel.locator('tr[data-payment-event]').first()).toContainText('Elle uzatma');
+  // Tahsilat yok: olay "Ödeme alındı" görünmez
+  await expect(panel.locator('tr[data-payment-event]').first()).toContainText('Dönem uzatıldı');
+  await expect(panel.locator('tr[data-payment-event]').first()).not.toContainText('Ödeme alındı');
   await expect(page.locator('[data-org-notes]')).toContainText(`Havale ${RUN}`);
   const ev = await service!.from('subscription_payment_events').select('provider, provider_event_id, applied').eq('organization_id', S.orgId!);
   expect(ev.data).toHaveLength(1);
@@ -190,11 +193,26 @@ test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste,
   await expect(mode.locator('[data-driver]')).toHaveAttribute('data-driver', 'manual');
   await expect(mode.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` }).first()).toBeVisible();
+  // "Ödeme alındı" süzgeci elle uzatmayı getirmez
+  await page.getByLabel('Tür').selectOption('payment_succeeded');
+  await page.getByRole('button', { name: 'Süz' }).click();
+  await expect(page).toHaveURL(/tur=payment_succeeded/);
+  await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` })).toHaveCount(0);
   await page.getByLabel('Tür').selectOption('refund');
   await page.getByRole('button', { name: 'Süz' }).click();
   await expect(page).toHaveURL(/tur=refund/);
   await expect(page.getByRole('link', { name: `Abonelik E2E ${RUN}` })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Eşleşmeyen olaylar' })).toBeVisible();
+});
+
+test('PAY-1b: ofis sahibi ödeme geçmişinde elle uzatmayı "Dönem uzatıldı" görür', async ({ page }) => {
+  test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
+  await officeLogin(page, 'owner');
+  await page.goto('/admin/abonelik');
+  const row = page.locator('#odeme-gecmisi tr[data-payment-event]');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Dönem uzatıldı');
+  await expect(row).not.toContainText('Ödeme alındı');
 });
 
 const currentSub = async () => {

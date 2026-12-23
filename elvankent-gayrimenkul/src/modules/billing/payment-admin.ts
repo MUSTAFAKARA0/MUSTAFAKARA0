@@ -24,17 +24,21 @@ const STATUS_LABELS: Record<string, { label: string; tone: Tone }> = {
   cancelled: { label: 'İptal', tone: 'neutral' },
 };
 
-/** Olay etiketi: türlü satırda türden, eski (türsüz, L) satırda durumdan. */
-export function eventLabel(row: { kind: string | null; status: string }): { label: string; tone: Tone } {
+/** Elle uzatma olayı (sunucunun ürettiği kimlik) */
+export const isManualExtension = (row: { provider: string; provider_event_id: string }) => row.provider === 'manual' && row.provider_event_id.startsWith('manual-ext-');
+
+/**
+ * Olay etiketi: türlü satırda türden, eski (türsüz, L) satırda durumdan. Elle uzatma veritabanında 'payment_succeeded' olarak
+ * saklanır (dönemi uzatan tek yol) ama tahsilat değildir: "Ödeme alındı" denmez.
+ */
+export function eventLabel(row: { kind: string | null; status: string; provider: string; provider_event_id: string }): { label: string; tone: Tone } {
+  if (isManualExtension(row)) return { label: 'Dönem uzatıldı', tone: 'info' };
   if (row.kind && (PAYMENT_EVENT_KINDS as readonly string[]).includes(row.kind)) return PAYMENT_KIND_LABELS[row.kind as PaymentEventKind];
   return STATUS_LABELS[row.status] ?? { label: row.status, tone: 'neutral' };
 }
 
 export const PROVIDER_LABELS: Record<string, string> = { manual: 'Elle (havale / EFT)', fake: 'Sahte (yalnız test)', iyzico: 'iyzico' };
 export const providerLabel = (id: string) => PROVIDER_LABELS[id] ?? id;
-
-/** Elle uzatma olayı (sunucunun ürettiği kimlik) */
-export const isManualExtension = (row: { provider: string; provider_event_id: string }) => row.provider === 'manual' && row.provider_event_id.startsWith('manual-ext-');
 
 export interface PaymentFilters {
   provider: string | null;

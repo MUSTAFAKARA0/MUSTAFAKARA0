@@ -136,6 +136,9 @@ describe('PCG-05 M-1 merkezi kapı: getOrgContext', () => {
     assert.ok(login.indexOf('passwordChangeRequired) redirect') < login.indexOf('await getOrgContext()'));
     assert.match(read('src/app/admin/(panel)/layout.tsx'), /headerExtra=\{ctx\.profile\.passwordChangeRequired \? null : <NotificationBell \/>\}/);
     assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /const digestAvailable = !digest\.error && !ctx\.profile\.passwordChangeRequired;/);
+    // Uyarı yalnız hesabın gerçek durumundan okunur: adresteki ?sifre=degistir şifre değiştikten sonra da kalır
+    assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /\{ctx\.profile\.passwordChangeRequired && \(\s+<p role="alert"/);
+    assert.doesNotMatch(read('src/app/admin/(panel)/hesap/page.tsx'), /searchParams|firstParam/);
   });
 });
 

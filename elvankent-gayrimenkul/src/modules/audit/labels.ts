@@ -247,9 +247,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'invitation.created':
       return { text: `${target} için sahip daveti oluşturdu`, detail: null, tone: 'neutral' };
     case 'invitation.sent':
-      return { text: `${target} adresine hesap aktivasyon daveti gönderdi`, detail: null, tone: 'neutral' };
+      // Kayıt e-postadan ÖNCE yazılır (platform_send_owner_invitation): gönderildi denmez. Aynı ad invitation.member_sent'te kullanılır.
+      return { text: `${target} için hesap etkinleştirme davetini oluşturdu`, detail: null, tone: 'neutral' };
     case 'invitation.resent':
-      return { text: `${target} adresine daveti tekrar gönderdi`, detail: 'Önceki davet bağlantısı geçersiz oldu', tone: 'neutral' };
+      return { text: `${target} için hesap etkinleştirme davetini yeniledi`, detail: 'Önceki davet bağlantısı geçersiz oldu', tone: 'neutral' };
     case 'invitation.revoked':
       return { text: `${target} için bekleyen daveti iptal etti`, detail: null, tone: 'warning' };
     case 'invitation.accepted':

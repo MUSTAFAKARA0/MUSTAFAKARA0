@@ -392,7 +392,7 @@ function InfoStep(props: {
                 <ImagePlus className="size-5 text-muted-foreground" aria-hidden />
               )}
             </div>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" id="w-logo" onChange={(e) => props.setLogo(e.target.files?.[0] ?? null)} />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" id="w-logo" aria-label="Logo dosyası" onChange={(e) => props.setLogo(e.target.files?.[0] ?? null)} />
             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
               {props.logo ? 'Değiştir' : 'Logo seç'}
             </Button>

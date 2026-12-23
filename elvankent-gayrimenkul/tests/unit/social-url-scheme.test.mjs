@@ -177,6 +177,8 @@ describe('SUU-05 bekleyen migration', () => {
 describe('SUU-06 hata iletisi', () => {
   test('social_url_invalid kullanıcıya açıklanır', async () => {
     const { mapDbError } = await import('@/platform/actions');
-    assert.match(mapDbError({ message: 'social_url_invalid', code: '23514' }), /http:\/\/ ya da https:\/\//);
+    assert.match(mapDbError({ message: 'social_url_invalid', code: '23514' }), /https:\/\/ ile başlayan/);
+    // Düzeltmenin yapıldığı bütün formlar yalnız https kabul eder: http:// önerilirse form yeniden reddeder
+    assert.doesNotMatch(mapDbError({ message: 'social_url_invalid', code: '23514' }), /http:\/\//);
   });
 });

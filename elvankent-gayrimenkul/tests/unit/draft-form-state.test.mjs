@@ -36,6 +36,17 @@ describe('SV-02 varsayılan düzende açılan form', () => {
     assert.match(bar, /disabled=\{!dirty \|\| pending\} onClick=\{onReset\}/);
     assert.match(bar, /disabled=\{!canSave\} onClick=\{onSave\}/);
   });
+  test('SV-05 taslağı olmayan ekranlar (KARAYS ayarları, ofis özellikleri) "taslağa kaydedin" demez', () => {
+    const bar = read('src/components/site-editor/site-actions.tsx');
+    const body = bar.slice(bar.indexOf('export function SaveBar'));
+    // Taslak geçen her metin yalnız taslaklı formlarda (direct değilken) yazılır
+    assert.match(body, /const text = direct\s+\? \{ dirty: 'Kaydedilmemiş değişiklikler var\.', short: 'Değişiklik yok', clean: 'Değişiklikler kaydedilince hemen geçerli olur\.' \}/);
+    for (const p of ['src/components/platform/karay-forms.tsx', 'src/components/platform/site/features-form.tsx']) {
+      const src = read(p);
+      assert.match(src, /<SaveBar\s+direct\n/, p);
+      assert.doesNotMatch(src, /taslağ/i, p);
+    }
+  });
   test('Header formunda "Vazgeç" düğme (cta) yazısını ve bağlantısını da ilk hâline döndürür', () => {
     assert.match(read('src/components/site-editor/structure-forms.tsx'), /setCtaOn\(Boolean\(initial\.cta\)\);\s*setCta\(startCta\);/);
   });
