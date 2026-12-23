@@ -69,7 +69,7 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
         actions={
           <>
             <Button asChild variant={mine ? 'soft' : 'outline'} size="sm">
-              <Link href={mine ? '/admin/satis' : '/admin/satis?benim=1'} aria-pressed={mine}>
+              <Link href={mine ? '/admin/satis' : '/admin/satis?benim=1'}>
                 {mine ? 'Tüm talepler' : 'Bana atananlar'}
               </Link>
             </Button>

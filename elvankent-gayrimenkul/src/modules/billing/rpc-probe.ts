@@ -21,5 +21,6 @@ async function exists(client: ProbeClient, fn: string, args: Record<string, stri
 /** PX · elle dönem uzatma (platform_extend_subscription) */
 export const extensionAvailable = (client: ProbeClient) => exists(client, 'platform_extend_subscription', { p_org: NO_ORG, p_period_end: PAST });
 
-/** H · deneme bitişini belirleme (platform_set_trial_end) */
-export const trialEndAvailable = (client: ProbeClient) => exists(client, 'platform_set_trial_end', { p_org: NO_ORG, p_ends_at: PAST });
+/** TP · denemede paket değişikliği (platform_change_trial_plan) */
+export const trialPlanChangeAvailable = (client: ProbeClient) =>
+  exists(client, 'platform_change_trial_plan', { p_org: NO_ORG, p_plan: '-', p_expected_plan: '-', p_expected_trial_end: PAST });

@@ -2,8 +2,9 @@
  * Konsol "Plan ve abonelik" atamasının mevcut süreye etkisi (saf; form ve sunucu eylemi ortak kullanır).
  *
  * platform_set_org_plan her atamada eski satırı kapatıp yenisini açar: "Deneme" her zaman 14 gün, "Ödeme gecikmiş" dönem
- * sonusuz yazılır, "Aktif" verilen tarihi alır. Bu yüzden süreyi kısaltan ya da baştan başlatan atama önce açıkça onaylatılır;
- * yalnız paket değiştirilirken mevcut bitiş korunur. Abonelik kuralı (org_entitlement_core) burada değişmez.
+ * sonusuz yazılır, "Aktif" verilen tarihi alır. Bu yüzden süreyi kısaltan ya da baştan başlatan atama önce açıkça onaylatılır.
+ * Süren denemede yalnız paket değişiyorsa platform_set_org_plan HİÇ çağrılmaz: platform_change_trial_plan bitişi koruyarak tek
+ * işlemde değiştirir (plan-assign.ts). Abonelik kuralı (org_entitlement_core) burada değişmez.
  */
 import { formatDate } from '@/lib/format';
 import { istanbulDay } from '@/modules/billing/istanbul-day';
@@ -13,6 +14,7 @@ export type AssignableStatus = 'trialing' | 'active' | 'past_due';
 
 /** Güncel abonelik (platform_organizations satırı) */
 export interface CurrentSubscription {
+  planId?: string | null;
   status: string | null;
   trialEndsAt: string | null;
   renewalAt: string | null;
@@ -21,9 +23,11 @@ export interface CurrentSubscription {
 /** Bu kodla dönen ret, aynı isteğin `confirmed` ile yinelenmesini bekler (metin onay penceresinde gösterilir) */
 export const PLAN_CONFIRM_CODE = 'plan_confirmation_required';
 
+/** TP bekleyen migration'ı uygulanana kadar süren denemede paket değişikliği kapalıdır (form ve sunucu aynı metni kullanır) */
+export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez.';
+
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
-const DAY_MS = 86_400_000;
 
 export const isAssignable = (s: string | null | undefined): s is AssignableStatus => s === 'trialing' || s === 'active' || s === 'past_due';
 
@@ -45,14 +49,11 @@ export function initialPlanSelection(sub: CurrentSubscription, now: Date = new D
   return { status, renewalDay: day && day >= min && day <= max ? day : '' };
 }
 
-/**
- * Denemedeki ofiste durum "Deneme" kalıyorsa korunacak bitiş. platform_set_trial_end en az 1 gün ilerisini kabul ettiği için
- * bitmiş ya da 1 günden az kalmış deneme korunamaz (null; atama yeni deneme açar ve onay ister).
- */
+/** Süren denemede durum "Deneme" kalıyorsa korunacak bitiş; deneme bitmişse null (atama yeni deneme açar ve onay ister). */
 export function trialEndToKeep(sub: CurrentSubscription | null, target: AssignableStatus, now: Date = new Date()): Date | null {
   if (target !== 'trialing' || sub?.status !== 'trialing') return null;
   const end = currentEnd(sub);
-  return end && end.getTime() > now.getTime() + DAY_MS ? end : null;
+  return end && end.getTime() > now.getTime() ? end : null;
 }
 
 /** Atama mevcut süreyi kısaltıyor, siliyor ya da baştan başlatıyorsa onay metni; aksi hâlde null. */
@@ -68,11 +69,6 @@ export function planChangeWarning(sub: CurrentSubscription | null, target: Assig
   const loses = ahead ? ` Mevcut ${label} (${formatDate(ahead)}) silinir.` : '';
   if (target === 'past_due') return `"Ödeme gecikmiş" dönem sonunu yazmaz; gecikme ek süresi bu atama anından yeniden başlar.${loses} Dönem sonu geçen "Aktif" abonelikte ek süre kendiliğinden işler, bu seçim gerekmez.`;
   if (trialEndToKeep(sub, target, now)) return null;
-  if (sub.status === 'trialing') return `Deneme süresi bitmiş ya da 1 günden az kalmış: bu atama bugünden ${NEW_TRIAL_DAYS} günlük yeni deneme açar.`;
+  if (sub.status === 'trialing') return `Deneme süresi bitmiş: bu atama bugünden ${NEW_TRIAL_DAYS} günlük yeni deneme açar.`;
   return `Ofis bugünden başlayan ${NEW_TRIAL_DAYS} günlük denemeye geçer.${loses}`;
-}
-
-/** Paket değişti ama deneme bitişi geri yazılamadı: eski tarih yöneticiye açıkça verilir (elle geri girilir). */
-export function trialEndLostMessage(previousEnd: string): string {
-  return `Paket değişti ama deneme bitişi korunamadı: ofis bugünden ${NEW_TRIAL_DAYS} günlük denemede. Eski bitiş ${formatDate(previousEnd)}; bu tarihi "Deneme / pilot bitişi" alanından kaydedin.`;
 }

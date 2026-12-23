@@ -1,5 +1,7 @@
 # Yedekleme ve geri yükleme
 
+> **Güncel durum (22.12.2026):** Gece yedeği iş akışı **açık ve çalışıyor**: GitHub Actions › `elvankent-backup` son çalışmaları başarılı. Zamanlama 04:23 (TR) olsa da GitHub çoğunlukla daha geç başlatır. Aşağıdaki 31.10 ve 11.10 notları o günün kaydıdır.
+
 > **31.10.2026:** Sahip panelde sağlayıcı yedeği olmadığını gösterdi (Free Plan; zamanlanmış yedek ve PITR yok). O-3 kararı: KARAY'ın kendi gece yedeği. İş akışı **hâlâ kapalı**; aşağıdaki "Açılış kapısı" tamamlanıp ilk elle çalıştırma yeşil olana kadar canlı verinin hiçbir yedeği yoktur.
 >
 > **FAZ 3 (11.10.2026) durumu:** Yedek mekanizması kodda hazır ve yerelde uçtan uca doğrulandı (aşağıda "Doğrulama kaydı"). Canlıda **çalışmıyor**: 28.09–11.10 arasındaki 14 zamanlanmış çalışmanın 14'ü de `ELVANKENT_BACKUP_ENABLED` değişkeni `true` olmadığı için **atlandı**; hiç yedek alınmadı. Faz 3'ten sonra yedek kapalıyken her çalışmada görünür bir **"Yedek alınmadı"** uyarısı çıkar (sessiz atlama yok). İlk müşteri alınmadan önce aşağıdaki "Açılış kapısı" adımları tamamlanmalıdır.

@@ -155,9 +155,9 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
   test('eylem süper yönetici oturumunu doğrular ve gövdeyi plan-assign modülüne bırakır', () => {
     const src = read('src/app/actions/platform.ts');
     const fn = src.slice(src.indexOf('export async function setOrganizationPlan'), src.indexOf('export async function setOrganizationTrialEnd'));
-    assert.match(fn, /setOrganizationPlan\(orgId: string, plan: string, status: string, renewalDay\?: string \| null, confirmed\?: boolean\)/);
+    assert.match(fn, /setOrganizationPlan\(\s*orgId: string,\s*plan: string,\s*status: string,\s*renewalDay\?: string \| null,\s*confirmed\?: boolean,/);
     assert.match(fn, /^\s+const session = await requireSuperAdmin\(\);/m);
-    assert.match(fn, /await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay, confirmed: confirmed === true, readCurrent \}\);/);
+    assert.match(fn, /await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, readCurrent \}\);/);
     assert.ok(fn.indexOf('requireSuperAdmin()') < fn.indexOf('listPlatformOrgs(session)'), 'önce yetki');
     const mod = read('src/modules/billing/plan-assign.ts');
     assert.match(mod, /session\.mfa\.aal !== 'aal2'/);
@@ -173,14 +173,14 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(form, /sub === 'active'/);
     assert.match(form, /RENEWAL_PRESETS\.map/);
     assert.match(form, /presetRenewalDay\(/);
-    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null, confirmed\)/);
+    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null, confirmed, seenTrial\)/);
     assert.match(form, /required/);
     // D-6: yarın … bugün+399 (sunucu sınırıyla aynı)
     assert.match(form, /min=\{bounds\.min\}/);
     assert.match(form, /max=\{bounds\.max\}/);
     // O-1: aal1 oturumda form gönderilemez, neden yazılır
     assert.match(form, /data-testid="plan-aal2-required"/);
-    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\)\}/);
+    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed\}/);
   });
 
   test('organizasyon sayfası süresiz aktif aboneliği uyarır ve dönem sonunu gösterir', () => {

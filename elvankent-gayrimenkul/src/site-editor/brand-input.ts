@@ -10,6 +10,10 @@ const optional = (max: number) =>
     .trim()
     .max(max)
     .transform((v) => (v === '' ? null : v.replace(/[<>]/g, '')));
+/**
+ * Sosyal bağlantının yayın kuralı (tırnak vb.) burada DEĞİL, saveBrandFields'tedir: orada yalnız canlıdan farklı değer sınanır,
+ * eski bir bağlantı başka alanların kaydını kilitlemez.
+ */
 const optionalUrl = z
   .string()
   .trim()
