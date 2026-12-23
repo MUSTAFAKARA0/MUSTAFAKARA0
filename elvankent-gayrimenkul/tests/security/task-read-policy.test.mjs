@@ -11,6 +11,7 @@
  *   TQ-05  şifre değişikliği bekleyen oturum hiçbir görevi görmez
  *   TQ-06  yazma: doğrudan ekleme / güncelleme / silme herkese kapalı; fonksiyonlar yalnız görünen görevi değiştirir
  *   TQ-07  görev geçmişi (task_events) yalnız görünen görevin kayıtlarını verir; ziyaretçi hiçbirini okuyamaz
+ *   TQ-08  birden çok ofiste üye olan kişi her ofiste o ofisteki rolüyle görür; üyeliği olmayan platform yöneticisi görev görmez
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -265,5 +266,47 @@ describe('TQ görev okuma politikası: görünürlük', { concurrency: false }, 
     }
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
     for (const table of ['tasks', 'task_events']) assert.equal((await anon.from(table).select('id')).error?.code, '42501', table);
+  });
+
+  test('TQ-08 birden çok ofiste üye olan kişi ve üyeliği olmayan platform yöneticisi', async (t) => {
+    if (skip) return t.skip(skip);
+    const cok = await fx.makeUser('cok-ofisli');
+    const join = (scope, role) =>
+      must(service.from('organization_members').insert({ organization_id: S[scope].o.id, user_id: cok.id, role, status: 'active' }));
+    // own: danışman (kendi müşterisi, başkasının müşterisi); own_pool: yönetici; all: editör (talep okuma yetkisi yok)
+    await join('own', 'agent');
+    await join('own_pool', 'admin');
+    await join('all', 'editor');
+    const { o, g } = S.own;
+    const task = async (customerOwner) =>
+      addTask(o.id, 'cok', { created_by: o.u.sahip.id, assigned_to: cok.id, customer_id: (await fx.customerFor(o.id, customerOwner)).id });
+    g.cok_benim = await task(cok.id);
+    g.cok_b_musterisi = await task(o.u.b.id);
+    // Bir ofisteki yöneticilik ötekine taşınmaz: own ofisinde yalnız kendi görevi
+    const want = [...in_('own', ['cok_benim']), ...in_('own_pool', Object.keys(S.own_pool.g))].sort();
+    assert.deepEqual(await sees(cok.client), want);
+    for (const [scope, s] of Object.entries(S)) {
+      if (scope === 'all') continue; // editör: yetki ayrıca aranır (TQ-02'deki gibi)
+      for (const [name, id] of Object.entries(s.g)) {
+        const r = await row(id);
+        const rule = await must(
+          cok.client.rpc('crm_task_visible', { p_org: r.organization_id, p_assigned: r.assigned_to, p_created: r.created_by, p_customer: r.customer_id }),
+        );
+        assert.equal(want.includes(`${scope}:${name}`), rule, `çok ofisli [${scope}] ${name}`);
+      }
+    }
+    // Bir ofisteki üyelik askıya alınınca yalnız o ofisin görevleri kapanır
+    await must(service.from('organization_members').update({ status: 'disabled' }).eq('organization_id', S.own_pool.o.id).eq('user_id', cok.id));
+    assert.deepEqual(await sees(cok.client), in_('own', ['cok_benim']));
+
+    // Platform yetkisi (kodla doğrulanmış oturum) ofis görevlerini açmaz
+    const platform = await fx.makeUser('platform');
+    await must(service.from('profiles').update({ is_super_admin: true }).eq('id', platform.id));
+    const f = await must(platform.client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'tq-platform' }));
+    const { code } = await freshTotp(f.totp.secret);
+    await must(platform.client.auth.mfa.challengeAndVerify({ factorId: f.id, code }));
+    assert.equal(await must(platform.client.rpc('is_super_admin')), true, 'platform yetkisi gerçekten açık');
+    assert.deepEqual(await sees(platform.client), []);
+    assert.deepEqual(await must(platform.client.from('task_events').select('id')), []);
   });
 });
