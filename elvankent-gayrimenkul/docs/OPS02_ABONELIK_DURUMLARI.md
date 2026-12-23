@@ -1,39 +1,50 @@
 # Abonelik ve organizasyon durumları (OPS-02)
 
-Abonelik durumu **yetkiyi değil kotayı** belirler; siteyi ve paneli organizasyon durumu kapatır.
+Üç ayrı mekanizma vardır:
 
-- `subscriptions.status`: `trialing`, `active`, `past_due`, `cancelled`, `expired`
-- `organizations.status`: `active`, `suspended`, `cancelled`
+| Mekanizma | Neyi belirler | Ne zaman etkin |
+| --- | --- | --- |
+| `org_plan()` | İlan, kullanıcı ve depolama kotası | Etkin abonelik (`trialing` / `active` / `past_due`) varken; yokken §1'deki bayrağa bağlı |
+| `org_entitlement()` | Abonelik aşaması: tam hak, ek süre, kısıtlı, askıda | `platform_settings.enforce_subscription_policy` açıkken |
+| `organizations.status` | `suspended` / `cancelled`: panel ve site abonelikten bağımsız kapanır | Her zaman |
 
-## 1. Limitler
-`org_plan(org)` etkin aboneliğin (`trialing` / `active` / `past_due`) paket satırını döndürür. İlan ve kullanıcı limiti tetikleyicide, depolama
-`media_upload_allowed` içinde denetlenir. Limit yalnız **yeni kayıtta** uygulanır: paket düşürülünce mevcut kayıtlar kalır, limitin altına
-inilene kadar yenisi eklenemez. `platform_settings.enforce_subscription_limits` açıkken etkin aboneliği olmayan ofis sıfır limit alır.
+`subscriptions.status` değerleri: `trialing`, `active`, `past_due`, `cancelled`, `expired`.
 
-## 2. Durum tablosu
-| Durum | Panel okuma | Yeni ilan / üye / yükleme | Mevcut kaydı düzenleme | Dışa aktarma |
-| --- | --- | --- | --- | --- |
-| `trialing`, `active` | Evet | Paket limitine kadar | Evet | Evet |
-| `past_due` | Evet | Paket limitine kadar | Evet | Evet |
-| `cancelled`, `expired` (limit bayrağı açık) | Evet | Hayır | Evet | Evet |
-| organizasyon `suspended` | Hayır | Hayır | Hayır | Platform yöneticisi aracılığıyla |
+## 1. Kotalar
+Limit yalnız **yeni kayıtta** denetlenir: paket düşürülünce mevcut kayıtlar kalır, limitin altına inilene kadar yenisi eklenemez. İlan ve
+kullanıcı limiti tetikleyicide, depolama `media_upload_allowed()` içinde denetlenir.
 
-Yeniden etkinleştirmede haklar geri gelir, veri değişmez. Abonelik hiçbir aşamada veriyi otomatik silmez. Ek süre ve kısıtlı aşamanın
-ayrıntısı: [BILLING_ARCHITECTURE.md](BILLING_ARCHITECTURE.md).
+Etkin aboneliği olmayan ofiste sonuç `platform_settings.enforce_subscription_limits` bayrağına bağlıdır: kapalıyken (varsayılan) bu üç
+kota uygulanmaz, açıkken üç limit de sıfırdır.
 
-## 3. Veritabanı dosyaları ve testler
+Paket özellikleri (CRM, analitik, PDF, alan adı) kotadan ayrı hesaplanır: `supabase/pending/20261208000001_feature_matrix.sql`.
+
+## 2. Abonelik aşamaları (`enforce_subscription_policy` açıkken)
+| Durum | Süre | Sonuç |
+| --- | --- | --- |
+| Deneme | Bitiş tarihine kadar | Tam hak |
+| Deneme bitti | 1–30. gün | Ek süre yok; kısıtlı |
+| Ödenmiş dönem (`active`, `past_due`, `cancelled`) | Dönem sonuna kadar | Tam hak |
+| Ödenmiş dönem bitti | 1–7. gün | Ek süre: tam kullanım, yenileme uyarısı |
+| Ödenmiş dönem bitti | 8–30. gün | Kısıtlı |
+| İkisi de | 31. günden itibaren | Ziyaretçi sitesi askıda |
+
+Kısıtlı aşamada yeni ilan, kullanıcı, medya ve CRM kaydı açılamaz, ilan yayına alınamaz; ziyaretçi sitesi açık kalır, talep ve randevu
+formları kapanır. Mevcut kayıtlar okunur ve
+düzenlenir (`restricted_edit_lock` açıksa düzenleme de kapanır); dışa aktarma, yayından kaldırma ve kişisel veri silme çalışır. Dönem sonu olmayan `active`
+abonelik süresizdir; aboneliği olmayan ofis kısıtlı sayılır. Süreler `paid_grace_days` (7) ve `site_suspend_after_days` (30) ayarlarından gelir. Aşama saklanmaz, her sorguda
+hesaplanır: yenilemede haklar kendiliğinden döner. Hiçbir aşamada otomatik veri silme yoktur. Bayrak kapalıyken aşama yalnız hesaplanır.
+
+## 3. Veritabanı dosyaları
 | Dosya | Ne yapar |
 | --- | --- |
 | `supabase/pending/20261025000001_quota_lock.sql` | İlan ve üye eklemeleri, sayımdan önce organizasyon başına kilit alır; eşzamanlı istekler limiti aşamaz |
 | `supabase/pending/20261025000002_ops02_subscription_limits.sql` | `enforce_subscription_limits` bayrağı (varsayılan kapalı) |
-| `supabase/pending/20261026000001_media_quota_lock.sql` | Depolama kotasında aynı kilit |
+| `supabase/pending/20261026000001_media_quota_lock.sql` | Depolama kotasını, medya kaydı eklenirken organizasyon başına kilitle yeniden denetler |
+| `supabase/pending/20261207000001_subscription_entitlements.sql` | Abonelik aşamaları ve `enforce_subscription_policy` bayrağı (varsayılan kapalı) |
 
-Testler: `tests/security/subscription-limits.test.mjs` (SL-01…).
+Bir dosya `supabase/migrations/` altına taşınırsa `karay_schema_version()` o dosyanın kimliğine güncellenir.
 
-## 4. İşletim
-Bayraklar, etkin aboneliği olmayan organizasyonlar listelendikten sonra platform yöneticisince açılır.
-
-## 5. Ürün kuralları
-- **Ödeme gecikmesi:** 7 takvim günü ek süre; site ve panel çalışır.
-- **İptal:** ödenmiş dönemin sonuna kadar tam erişim, ardından 14 gün salt okunur erişim, sonra askı.
-- **Veri:** otomatik silme yapılmaz.
+## 4. Testler ve işletim
+Kota testleri: `tests/security/subscription-limits.test.mjs` (SL-01…). Bayraklar, etkilenecek organizasyonlar listelendikten sonra platform
+yöneticisince açılır. Günlük işlemler (yenileme, ödeme gecikmesi, iptal): [operations/README.md](operations/README.md#süre-dolunca-ne-olur).

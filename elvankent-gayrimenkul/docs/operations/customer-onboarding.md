@@ -4,9 +4,9 @@ Satış tamamlandıktan sonra KARAY yöneticisinin yaptığı işler. Teknik bil
 alan adıdır ([domain-connection.md](domain-connection.md)).
 
 > §0, `supabase/pending/20261108000005_org_setup.sql` (ilk kurulum akışı) uygulanmış veritabanı içindir; uygulanmamışsa §1–§5
-> geçerlidir. Bu dosyadan önce açılan ofis "eski ofis" (legacy) sayılır; ilk kurulum akışı ve tasarım kilidi o ofiste çalışmaz.
+> geçerlidir. Bu SQL dosyası uygulanmadan önce açılan ofis "eski ofis" (legacy) sayılır; ilk kurulum akışı ve tasarım kilidi o ofiste çalışmaz.
 
-## 0. Pilot ofis açılışı (kod yayını + E/F/G/H/I sonrası)
+## 0. Pilot ofis açılışı
 
 Ön koşul: gerekli veritabanı dosyaları uygulanmış ve ofisle yazılı sözleşme yapılmış olmalı.
 Her adımın kabul testi CI'da `tests/e2e/pilot-journey.spec.ts` PJ-1…7 ve `pilot-onboarding.spec.ts` PO-1…9 olarak koşar;
@@ -21,10 +21,10 @@ aşağıdaki "Kontrol" sütunu canlıda gözle yapılacak olanıdır.
 | 5 | Ofis sahibi | Kurulum: Hoş geldiniz › Ofis bilgileri › **Tasarım** › Önizleme (masaüstü/mobil) › **Tamamla** | Yarıda bırakılırsa kaldığı adımdan devam eder. Önceden işaretli aile "seçim" sayılmaz; sahibin onayı gerekir |
 | 6 | Ofis sahibi | Tamamlayınca tasarım ailesi ve tema paketi **kilitlenir**; logo, renk, iletişim, metin, menü, ilan serbest | Site yönetimi › Tasarım kilitli görünür. Değişiklik isteğinde KARAY konsolu › Organizasyon › İlk kurulum › **Tasarım seçimini yeniden aç** (denetim kaydı yazılır) |
 | 7 | Ofis sahibi | Marka ve görünüm › **Yasal bilgiler** › Yetki belgesi numarası | Ofis sitesinin alt bilgisinde "Yetki belgesi no: …". Yayımlanan ilanlarda gösterilmelidir |
-| 8 | Ofis sahibi | İlanlar › Yeni ilan (en az 2 fotoğraf) › **Yayınla** | İlan ofis sitesinde açılır; telefondan 6 MB üstü fotoğraf da yüklenir (E canlıda) |
+| 8 | Ofis sahibi | İlanlar › Yeni ilan (en az 2 fotoğraf) › **Yayınla** | İlan ofis sitesinde açılır; telefondan 6 MB üstü fotoğraf da yüklenir |
 | 9 | Ofis + KARAY | Site › Alan adı › **Alan adı ekle** › DNS kayıtları ofise iletilir › **Doğrula** › **Bağlantıyı kontrol et** ([domain-connection.md](domain-connection.md)) | Durum *Aktif*; HTTPS açılır; ofisin e-postası (MX) etkilenmez |
 | 10 | KARAY | Konsol › Web Siteleri › site › **Durumu kaydet** (Yayında) | "Sitemiz çok yakında yayında" sayfası kalkar |
-| 11 | Ofis sahibi | Kullanıcılar › **Yeni kullanıcı** (rol: danışman) | Danışmana davet gider; danışman sahip sayfalarını açamaz (F canlıda: başka ofise bağlı hesap eklenemez) |
+| 11 | Ofis sahibi | Kullanıcılar › **Yeni kullanıcı** (rol: danışman) | Danışmana davet gider; danışman sahip sayfalarını açamaz (başka ofise bağlı hesap eklenemez) |
 | 12 | KARAY + ofis | Kendi telefonundan: ofis sitesinde bilgi formu ve randevu talebi | Talep yalnız bu ofisin panelinde görünür; telefonda yatay taşma yok |
 
 Pilot süresince: Sentry e-posta bildirimi ve günlük yedek sonucu izlenir; sorun önem derecesine göre

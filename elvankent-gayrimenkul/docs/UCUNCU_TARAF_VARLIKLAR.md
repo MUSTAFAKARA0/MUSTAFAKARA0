@@ -84,4 +84,4 @@ Tanıtım videosunun (v2) içindeki varlıklar (kaynak: ürün sahibinin 23.12.2
 Yeniden üretilebilirlik teknik bir kanıttır; tek başına hukuki mülkiyet kanıtı değildir.
 
 ## 6. KARAYS marka varlıkları
-Logo ailesi, amblem, maskot, uygulama ikonları ve paylaşım görseli: `public/brand/karays`, `public/karay`, `src/platform/branding/assets`. Üçüncü taraf paket ya da stok görsel değildir; üretim kayıtları depo dışında tutulur.
+Logo ailesi, amblem, maskot, uygulama ikonları ve paylaşım görseli: `public/brand/karays`, `public/karay`, `src/platform/branding/assets`. Kaynak ve hak sahipliği bilgisi bu depoda yer almaz.

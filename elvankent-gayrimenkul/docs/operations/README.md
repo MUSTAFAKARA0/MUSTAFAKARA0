@@ -47,8 +47,7 @@ uygulanmıyor" yazıyorsa kapalı) gösterir.
 
 ## Ödeme gecikmesi ve iptal (sahip kararları D-04 / D-05, 01.11.2026)
 
-Kararlar ve açık noktalar: [OPS02_ABONELIK_DURUMLARI.md §5](../OPS02_ABONELIK_DURUMLARI.md). Yukarıdaki tablo bu kararlardan sonra
-onaylanan ve kodda uygulanan politikadır; ikisi ayrışırsa sistemin yaptığı tablodur.
+Teknik tasarım: [OPS02_ABONELIK_DURUMLARI.md §2](../OPS02_ABONELIK_DURUMLARI.md). Yukarıdaki tablo sistemin uyguladığı politikadır.
 
 Abonelik KARAY konsolunda **"iptal" ya da "sona erdi" yapılmaz** (konsol seçtirmez; doğrudan SQL ile de yapılmaz): OPS-02 bayrağı
 kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
@@ -71,9 +70,9 @@ uygulanmamış ortamda konsol paket değişikliğini **kapalı** gösterir ve hi
    notuna yazın (konsol `cancelled_at` alanını doldurmaz).
 2. Müşteriden dönem sonuna kadar verisini **dışa aktarması** istenir: ofis panelinden ilanlar, müşteriler ve talepler. Görseller dahil
    değildir (talep üzerine elle; yöntem açık karar). Dışa aktarma kısıtlı aşamada da açıktır; organizasyon askıya alınınca kapanır.
-3. Karar metni dönem sonundan sonra **14 gün salt okunur**, ardından askı der. Politika açıkken uygulanan süre tablodakidir (7 gün ek süre,
-   30. günden sonra site kapanır); müşteriye karar metnindeki 14 günü vaat etmeyin. İki sürenin hizalanması **açık karar**.
-4. Politika kapalıysa dönem sonunda hiçbir şey kendiliğinden kapanmaz: 14 günün sonunda organizasyonu konsoldan **Askıya alın**. Site ve panel
+3. Politika açıkken dönem sonundan sonra tablodaki süreler kendiliğinden işler (7 gün ek süre, 30. günden sonra site kapanır); müşteriye
+   başka süre vaat etmeyin.
+4. Politika kapalıysa dönem sonunda hiçbir şey kendiliğinden kapanmaz: dönem sonundan 14 gün sonra organizasyonu konsoldan **Askıya alın**. Site ve panel
    kapanır, **veri silinmez**. Tarihi KARAY notuna yazın.
 5. Askıdaki verinin saklama süresi ve nihai silme **hukuki değerlendirmeye bağlı** (D-10); silme yalnız sahibin yazılı talimatıyla, elle ve
    kayıtla yapılır.
