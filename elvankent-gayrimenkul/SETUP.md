@@ -10,7 +10,7 @@ Bu belge; mevcut V1 sitesini V2'ye yükseltmeyi, sıfırdan kurulumu ve yerel ge
 
 ### 1. Yedek alın
 
-- Supabase Dashboard › **Database › Backups** bölümünden güncel yedeği doğrulayın (ücretsiz planda günlük yedek 7 gün saklanır), ya da:
+- Supabase Dashboard › **Database › Backups** bölümünden güncel yedeği doğrulayın (yalnız ücretli planda vardır; ücretsiz planda sağlayıcı yedeği yoktur, bkz. `docs/BACKUP_RESTORE.md`), ya da:
   ```bash
   pg_dump "postgresql://postgres:SIFRE@db.PROJE.supabase.co:5432/postgres" -Fc -f yedek-v1.dump
   ```

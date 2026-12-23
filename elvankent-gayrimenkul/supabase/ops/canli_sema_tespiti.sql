@@ -105,7 +105,8 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_trigger where tgname = 'audit_logs_email_mask' and not tgisinternal and tgrelid = to_regclass('public.audit_logs'))),
   (76, 'pending/20270614000006_price_drop_rule.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'price_previous_currency') and to_regclass('public.property_public_prices') is not null
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%')),
-  (77, 'pending/20270614000007_trial_plan_change.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_change_trial_plan'))
+  (77, 'pending/20270614000007_trial_plan_change.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_change_trial_plan')),
+  (78, 'pending/20270614000008_presentation_request_assign.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_request_appointment' and prosrc like '%SR: %'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
