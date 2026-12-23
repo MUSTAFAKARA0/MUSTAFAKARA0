@@ -6,7 +6,7 @@ Bu belge genel bakıştır. Ayrıntılar: [docs/MIMARI_KATMANLAR.md](./docs/MIMA
 
 ```
 İstek ──► src/proxy.ts: alan adı → yüzey ve kiracı anahtarı
-             ├─► /t/{kiracı}/…   herkese açık ofis sitesi (ISR önbelleği)
+             ├─► /t/{kiracı}/…   herkese açık ofis sitesi
              ├─► /admin/…        ofis paneli (ofis oturumu)
              ├─► /platform/…     KARAYS konsolu (platform oturumu + süper admin)
              ├─► /karay/…        KARAYS tanıtım sayfası
@@ -178,7 +178,7 @@ Tarayıcı ─(1) yetki + kota + sınır kontrolü, "pending" kayıt, imzalı y�
 
 ## 8. Önbellek
 
-Herkese açık veriler ofise özel etiketlerle önbelleğe alınır (`src/lib/cache-tags.ts`: `org:{id}`, `:properties`, `:content`, `:redirects`). Panelden yapılan değişiklik yalnız ilgili ofisin etiketlerini geçersiz kılar. Ofis sitesi sayfaları en geç 300 saniyede yenilenir. Panel ve önizleme yanıtları önbelleğe alınmaz.
+Herkese açık veriler ofise özel etiketlerle önbelleğe alınır (`src/lib/cache-tags.ts`: `org:{id}`, `:properties`, `:content`, `:redirects`). Panelden yapılan değişiklik yalnız ilgili ofisin etiketlerini geçersiz kılar. İlan, blog yazısı ve bölge ayrıntı sayfaları 300 saniyelik ISR önbelleğindedir (süre dolunca eski sayfa verilir, yenisi arkada üretilir); ofis sitesinin öteki sayfaları her istekte sunucuda üretilir. Panel ve önizleme yanıtları önbelleğe alınmaz.
 
 ISR sayfalarının ağacında (`not-found.tsx` dahil) `headers()` ve `cookies()` kullanılmamalıdır; sayfayı istek anında dinamiğe çevirir.
 

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getRequestFingerprint } from '@/lib/request';
 import { ActionError, ForbiddenError, UnauthenticatedError, runAction, type ActionResult } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
+import { MFA_LIMITED_MESSAGE, throttleMfa } from '@/platform/sign-in-throttle';
 import { getMemberships, getSessionUser, platformAdminMfaRequired, requirePermission } from '@/platform/auth/session';
 
 const codeSchema = z
@@ -71,10 +72,25 @@ export async function verifyMfaCode(rawCode: string): Promise<ActionResult<null>
     const s = await session();
     if (!s.mfa.factorId) throw new ActionError('Hesabınızda iki adımlı doğrulama kurulu değil.');
     const code = codeSchema.parse(rawCode);
-    const { error } = await s.supabase.auth.mfa.challengeAndVerify({ factorId: s.mfa.factorId, code });
+    const factorId = s.mfa.factorId;
     const { ipHash } = await getRequestFingerprint();
+    // Sınır Supabase Auth'tan ÖNCE denetlenir (kullanıcı + istemci başına)
+    const attempt = await throttleMfa(s.user.id, ipHash, async () => {
+      const result = await s.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+      if (result.error) {
+        await logSecurityEvent({
+          orgId: await primaryOrgId(),
+          action: 'auth.mfa_failed',
+          actorId: s.user.id,
+          metadata: { reason: result.error.status === 429 ? 'rate_limited' : 'invalid_code' },
+          ipHash,
+        });
+      }
+      return result;
+    });
+    if (attempt.limited) throw new ActionError(MFA_LIMITED_MESSAGE);
+    const { error } = attempt.value;
     if (error) {
-      await logSecurityEvent({ orgId: await primaryOrgId(), action: 'auth.mfa_failed', actorId: s.user.id, ipHash });
       throw new ActionError(error.status === 429 ? 'Çok fazla deneme yapıldı. Lütfen biraz bekleyin.' : 'Kod hatalı veya süresi dolmuş. Uygulamadaki güncel kodu girin.');
     }
     await logSecurityEvent({ orgId: await primaryOrgId(), action: 'auth.mfa_verified', actorId: s.user.id, ipHash });

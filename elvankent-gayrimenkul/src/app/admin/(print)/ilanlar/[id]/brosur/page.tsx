@@ -106,7 +106,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
             <dl className="grid grid-cols-3 gap-x-4 gap-y-2.5 rounded-lg bg-[#f4f2ee] p-3.5">
               {facts.map((f) => (
                 <div key={f.label}>
-                  <dt className="text-[9.5px] font-bold tracking-wide text-[#6b7472] uppercase">{f.label}</dt>
+                  <dt className="text-[9.5px] font-bold tracking-wide text-[#5b6563] uppercase">{f.label}</dt>
                   <dd className="numeric text-[12.5px] font-semibold">{f.value}</dd>
                 </div>
               ))}
@@ -120,7 +120,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
           </div>
           {qrSvg && (
             <aside className="flex flex-col items-center text-center">
-              <div className="w-[40mm]" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="İlan sayfasının QR kodu" />
+              <div className="w-[40mm]" dangerouslySetInnerHTML={{ __html: qrSvg }} role="img" aria-label="İlan sayfasının QR kodu" />
               <p className="mt-2 text-[10px] leading-snug text-[#5b6563]">Tüm fotoğraflar, konum ve güncel bilgiler için okutun.</p>
             </aside>
           )}

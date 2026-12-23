@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { maskEmail } from '@/lib/format';
 import { getRequestFingerprint } from '@/lib/request';
 import { createAnonClient, createServiceClient, createSessionClient, type DB } from '@/lib/supabase/server';
 import { logSecurityEvent } from '@/platform/audit';
@@ -8,6 +9,7 @@ import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/passwo
 import { ROLE_LABELS } from '@/platform/auth/permissions';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import { ACTIVE_ORG_COOKIE } from '@/platform/auth/session';
+import { SIGN_IN_LIMITED_MESSAGE, throttleSignIn } from '@/platform/sign-in-throttle';
 import { memberInviteInfraMissing } from '@/modules/platform/invitations/member-invite';
 import { hashInvitationToken } from '@/modules/platform/invitations/token';
 
@@ -122,7 +124,21 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
     if (!password) return { error: 'Daveti kabul etmek için hesabınızın şifresini girin.' };
     // Kimlik kanıtı: şifre ayrı, kalıcı olmayan istemciyle doğrulanır (kabulden önce oturum açılmaz)
     const probe = createAnonClient();
-    const check = await probe.auth.signInWithPassword({ email: invite.email, password });
+    // Giriş ekranıyla aynı istemci sınırı: Supabase Auth'tan ÖNCE denetlenir, başarısızlık aynı sayaca yazılır
+    const attempt = await throttleSignIn(ipHash, async () => {
+      const result = await probe.auth.signInWithPassword({ email: invite.email, password });
+      if (result.error || !result.data.user) {
+        await logSecurityEvent({
+          orgId: null,
+          action: 'auth.login_failed',
+          metadata: { email: maskEmail(invite.email), reason: result.error?.status === 429 ? 'rate_limited' : 'invalid_credentials', via: 'invitation' },
+          ipHash,
+        });
+      }
+      return result;
+    });
+    if (attempt.limited) return { error: SIGN_IN_LIMITED_MESSAGE };
+    const check = attempt.value;
     if (check.error || !check.data.user) {
       // Başarısız deneme IP sınırına yazılır (üyelik oluşmaz: kullanıcı kimliği yok)
       await service.rpc('member_invite_accept', { p_token_hash: hash, p_user: null, p_ip_hash: ipHash });

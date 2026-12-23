@@ -84,7 +84,7 @@ export function createFixedWindowLimiter(opts: {
   max: number;
   windowMs: number;
   maxKeys: number;
-}): ((key: string, now?: number) => boolean) & { size(): number } {
+}): ((key: string, now?: number) => boolean) & { size(): number; has(key: string): boolean } {
   const hits = new Map<string, { count: number; start: number }>();
   const limited = (key: string, now = Date.now()): boolean => {
     const entry = hits.get(key);
@@ -100,5 +100,5 @@ export function createFixedWindowLimiter(opts: {
     entry.count += 1;
     return entry.count > opts.max;
   };
-  return Object.assign(limited, { size: () => hits.size });
+  return Object.assign(limited, { size: () => hits.size, has: (key: string) => hits.has(key) });
 }

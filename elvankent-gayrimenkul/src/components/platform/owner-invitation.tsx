@@ -35,6 +35,8 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
   const send = async () => {
     const res = await sendOwnerInvitationAction(orgId);
     if (res.ok) setOverride({ status: 'pending', expiresAt: res.data.expiresAt, lastSentAt: new Date().toISOString(), acceptedAt: null, accountPending: true });
+    // Bağlantı yenilendi ama e-posta gitmedi: önceki gönderimin zamanı bu bağlantıyı anlatmaz
+    else if (res.code === 'email_failed') setOverride({ status: 'pending', expiresAt: null, lastSentAt: null, acceptedAt: null, accountPending: true });
     return res;
   };
   const revoke = async () => {
@@ -89,7 +91,7 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
               size="sm"
               variant="danger-ghost"
               action={revoke}
-              confirm={{ title: 'Davet iptal edilsin mi?', description: 'Gönderilmiş bağlantı hemen geçersiz olur. Hesap ve organizasyon silinmez; daha sonra yeni davet gönderebilirsiniz.', confirmLabel: 'Daveti iptal et', destructive: true }}
+              confirm={{ title: 'Davet iptal edilsin mi?', description: 'Davet bağlantısı hemen geçersiz olur. Hesap ve organizasyon silinmez; daha sonra yeni davet gönderebilirsiniz.', confirmLabel: 'Daveti iptal et', destructive: true }}
             >
               <XCircle /> Daveti iptal et
             </ActionButton>

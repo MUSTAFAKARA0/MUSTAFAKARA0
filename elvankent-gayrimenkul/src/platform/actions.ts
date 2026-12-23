@@ -112,7 +112,7 @@ const DB_MESSAGES: Record<string, string> = {
   media_pending_limit: 'Çok fazla yarım kalmış yükleme var. Bekleyen yüklemeler tamamlandıktan sonra tekrar deneyin.',
   brand_requires_publish: 'Marka ve site bilgileri doğrudan değiştirilemez; taslağa kaydedip yayınlayın.',
   // M-01 · sosyal bağlantı şeması (bekleyen migration social_url_scheme)
-  social_url_invalid: 'Sosyal medya bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz. Taslaktaki bağlantıyı düzeltip yeniden yayınlayın.',
+  social_url_invalid: 'Sosyal medya bağlantısı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz. Taslaktaki bağlantıyı düzeltip yeniden yayınlayın.',
   // PILOT · ilk kurulum (bekleyen migration I)
   setup_completed: 'Kurulum zaten tamamlandı; seçim değiştirilemez.',
   setup_not_required: 'Bu ofis için açık bir kurulum yok.',

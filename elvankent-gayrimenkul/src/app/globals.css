@@ -622,3 +622,18 @@
   background-size: 100% 28px, 100% 28px, 100% 10px, 100% 10px;
   background-attachment: local, local, scroll, scroll;
 }
+
+/*
+ * Koyu / renkli bloklarda (alt bilgi, koyu üst menü, "poster" açılışı, yazı sonu iletişim kutusu) odak çerçevesi yazı rengini
+ * alır: ana renk, aynı renkten türeyen zeminde seçilmiyordu (paletlerin çoğunda 1,05–2,7:1; WCAG 1.4.11 en az 3:1 ister).
+ * Beyaz logo kutusunda ana renk kalır. Katman dışındadır ve seçici iki kez yazılır: "gece" temasının vurgu renkli odak kuralı
+ * (signature-css.ts, 0,3,0) bu bloklarda geri planda kalsın.
+ */
+:is(section, aside, footer).bg-surface-inverse.bg-surface-inverse :focus-visible,
+header[data-header-style='dark'][data-header-style='dark'] :focus-visible {
+  outline-color: var(--inverse-foreground);
+}
+:is(section, aside, footer).bg-surface-inverse.bg-surface-inverse .bg-white :focus-visible,
+header[data-header-style='dark'][data-header-style='dark'] .bg-white :focus-visible {
+  outline-color: var(--primary);
+}

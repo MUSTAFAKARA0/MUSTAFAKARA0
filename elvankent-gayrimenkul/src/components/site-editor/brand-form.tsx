@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { Panel } from "@/components/panel/ui";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { ColorInput } from "@/components/site-editor/appearance-forms";
 import { SaveBar, useSaveRefresh, useSiteEditor } from "@/components/site-editor/site-actions";
 import type { BrandInput } from "@/site-editor/brand-input";
+import { firstFieldErrors, focusFirstInvalid } from "@/lib/field-errors";
 import { sameValue } from "@/lib/same-value";
 
 type Values = { [K in keyof BrandInput]-?: string };
@@ -124,10 +125,12 @@ export function BrandForm({
   const { saveBrand } = useSiteEditor();
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const rootRef = useRef<HTMLDivElement>(null);
   const refreshAfterSave = useSaveRefresh();
   const dirty = !sameValue(values, initial);
   return (
-    <div className="max-w-none space-y-6">
+    <div ref={rootRef} className="max-w-none space-y-6">
       {groups.includes("colors") && (
         <Panel
           id="marka-renkleri"
@@ -174,6 +177,7 @@ export function BrandForm({
                 }
                 htmlFor={`brand-${f.key}`}
                 hint={f.hint}
+                error={errors[f.key]}
                 required={f.required}
                 optional={!f.required}
                 className={f.textarea ? "sm:col-span-2" : undefined}
@@ -184,6 +188,8 @@ export function BrandForm({
                     rows={4}
                     maxLength={f.max}
                     value={values[f.key]}
+                    aria-invalid={Boolean(errors[f.key]) || undefined}
+                    aria-describedby={errors[f.key] ? `brand-${f.key}-error` : undefined}
                     onChange={(e) =>
                       setValues((v) => ({ ...v, [f.key]: e.target.value }))
                     }
@@ -194,6 +200,8 @@ export function BrandForm({
                     type={f.type ?? "text"}
                     maxLength={f.max}
                     value={values[f.key]}
+                    aria-invalid={Boolean(errors[f.key]) || undefined}
+                    aria-describedby={errors[f.key] ? `brand-${f.key}-error` : undefined}
                     spellCheck={
                       f.type === "url" || f.type === "email" ? false : undefined
                     }
@@ -211,12 +219,20 @@ export function BrandForm({
         pending={pending}
         dirty={dirty}
         note="Marka bilgileri taslağa kaydedilir; canlı site yayınlayana kadar değişmez."
-        onReset={() => setValues(initial)}
+        onReset={() => {
+          setValues(initial);
+          setErrors({});
+        }}
         onSave={async () => {
           setPending(true);
           const res = await saveBrand(values);
           setPending(false);
-          if (!res.ok) return void toast.error(res.error);
+          setErrors({});
+          if (!res.ok) {
+            setErrors(firstFieldErrors(res.fieldErrors));
+            focusFirstInvalid(rootRef.current);
+            return void toast.error(res.error);
+          }
           toast.success(res.message ?? "Kaydedildi.");
           refreshAfterSave();
         }}

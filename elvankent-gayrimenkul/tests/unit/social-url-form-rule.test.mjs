@@ -7,10 +7,12 @@
  *  SFU-02  Tırnaklı / geçersiz adres dört formda da nedeni yazılarak reddedilir; bildirimle gösteren formlarda alan adı da yazılır
  *  SFU-03  Geçerli adres ve boş değer kabul edilir; http:// formda reddedilir (formlar https ister)
  *  SFU-05  Marka formu: canlıdaki eski (tırnaklı) bağlantı değişmeden gelirse başka alanın kaydını kilitlemez
+ *  SFU-06  Hata iletisi alanın teknik adını (instagram_url) yazmaz; hatalı alanlar form için ayrıca döner ve formda işaretlenir
  *  SFU-04  Harita bağlantısı bu kuralın dışında: kesme işareti içeren gerçek harita adresi kaydedilebilir
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { safeExternalHref, SOCIAL_URL_FIELDS } from '@/lib/safe-url';
 import { brandSchema } from '@/site-editor/brand-input';
 import { siteInfoSchema, SOCIAL_KEYS } from '@/site-factory/site-info';
@@ -94,6 +96,29 @@ describe('SFU sosyal bağlantı: form kuralı = yayın kuralı', () => {
       assert.equal(schema.safeParse(`${long}a`).success, false, name);
       assert.equal(schema.safeParse('https://facebook.com/çınar-emlak').success, true, `${name}: Türkçe karakterli yol`);
     }
+  });
+  test('SFU-06 hata iletisi alanın ekrandaki adını yazar, hatalı alanları döner; formlar https:// ister, http:// önermez', async () => {
+    const { saveBrandDraft } = await import('@/site-editor/service');
+    const fail = (over) => saveBrandDraft(fakeDb(), ORG, brandForm(over)).then(() => assert.fail('kaydedildi'), (e) => e);
+    const one = await fail({ instagram_url: 'instagram.com/ofis' });
+    assert.equal(one.message, 'Instagram: Bağlantı https:// ile başlamalıdır.');
+    const many = await fail({ x_url: 'http://x.com/ofis', maps_url: 'harita', email: 'yok', display_name: 'A' });
+    assert.deepEqual(Object.keys(many.fieldErrors).sort(), ['display_name', 'email', 'maps_url', 'x_url']);
+    assert.equal(many.message, 'Firma adı en az 2 karakter olmalıdır.');
+    const quoted = await fail({ youtube_url: "https://youtube.com/@ofis'in" });
+    assert.deepEqual(Object.keys(quoted.fieldErrors), ['youtube_url']);
+    assert.doesNotMatch(quoted.message, /http:\/\//);
+    for (const k of Object.keys(brandSchema.shape)) {
+      const e = await fail({ [k]: 'x'.repeat(5000) });
+      assert.doesNotMatch(e.message, /[a-z]+_[a-z]+|\((phone|email|tagline|description|whatsapp)\)/, k);
+      assert.ok(e.fieldErrors?.[k], k);
+    }
+    for (const p of ['src/components/site-editor/brand-form.tsx', 'src/components/platform/karay-forms.tsx']) {
+      const src = readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+      assert.match(src, /setErrors\(firstFieldErrors\(res\.fieldErrors\)\)/, p);
+      assert.match(src, /aria-invalid=\{Boolean\(errors\[f\.key\]\) \|\| undefined\}/, p);
+    }
+    assert.match(readFileSync(new URL('../../src/app/actions/karay-admin.ts', import.meta.url), 'utf8'), /if \(!parsed\.success\) throw parsed\.error;/);
   });
   test('SFU-04 harita bağlantısı kesme işareti taşıyabilir', () => {
     const v = "https://www.google.com/maps/place/Ali'nin+Ofisi/@39.9,32.8";

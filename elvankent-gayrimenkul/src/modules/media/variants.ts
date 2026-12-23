@@ -40,6 +40,8 @@ export const MEDIA_LIMITS = {
   minHeight: 400,
   /** Çözünürlük üst sınırı (bellek güvenliği): 100 MP */
   maxPixels: 100_000_000,
+  /** Bütünüyle belleğe açılan biçimler (aşamalı JPEG, geçmeli PNG, AVIF): 65 MP; telefonların 48–50 MP fotoğrafları sığar */
+  maxFullDecodePixels: 65_000_000,
   acceptedMime: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as readonly string[],
   /** Tarayıcıda JPEG'e dönüştürülmeye çalışılan formatlar */
   convertibleMime: ['image/heic', 'image/heif'] as readonly string[],

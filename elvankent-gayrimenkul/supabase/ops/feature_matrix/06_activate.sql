@@ -17,8 +17,29 @@ begin
   if to_regclass('public.plan_features') is null or to_regprocedure('public.org_feature_set_core(uuid)') is null then
     raise exception 'DUR: önce 03_apply.sql';
   end if;
-  if (select count(*) from public.plan_features where plan_id in ('baslangic', 'profesyonel', 'kurumsal')) <> 46 then
-    raise exception 'DUR: matris tohumu beklenen değil (04 satır 4)';
+  -- İlk tohumun 46 satırı tek tek aranır (sayı yetmez): sonraki paketler (sabah özeti, Talep Radar) satır ekler, eksik satırı gizleyebilir
+  if exists (
+    select 1 from (values
+      ('baslangic', 'crm.leads'), ('baslangic', 'crm.customers'), ('baslangic', 'crm.appointments'),
+      ('baslangic', 'crm.stages_standard'), ('baslangic', 'crm.requests'), ('baslangic', 'crm.stats_basic'),
+      ('baslangic', 'analytics.engagement'), ('baslangic', 'domain.custom'),
+      ('profesyonel', 'crm.leads'), ('profesyonel', 'crm.customers'), ('profesyonel', 'crm.appointments'),
+      ('profesyonel', 'crm.stages_standard'), ('profesyonel', 'crm.requests'), ('profesyonel', 'crm.stats_basic'),
+      ('profesyonel', 'crm.collections'), ('profesyonel', 'crm.kanban'), ('profesyonel', 'crm.stages_custom'),
+      ('profesyonel', 'crm.timeline'), ('profesyonel', 'crm.tasks'), ('profesyonel', 'crm.calendar_advanced'),
+      ('profesyonel', 'analytics.engagement'), ('profesyonel', 'analytics.conversion'), ('profesyonel', 'export.advanced'),
+      ('profesyonel', 'pdf.brochure'), ('profesyonel', 'domain.custom'), ('profesyonel', 'match.core'),
+      ('kurumsal', 'crm.leads'), ('kurumsal', 'crm.customers'), ('kurumsal', 'crm.appointments'),
+      ('kurumsal', 'crm.stages_standard'), ('kurumsal', 'crm.requests'), ('kurumsal', 'crm.stats_basic'),
+      ('kurumsal', 'crm.collections'), ('kurumsal', 'crm.kanban'), ('kurumsal', 'crm.stages_custom'),
+      ('kurumsal', 'crm.timeline'), ('kurumsal', 'crm.tasks'), ('kurumsal', 'crm.calendar_advanced'),
+      ('kurumsal', 'analytics.engagement'), ('kurumsal', 'analytics.conversion'), ('kurumsal', 'export.advanced'),
+      ('kurumsal', 'pdf.brochure'), ('kurumsal', 'domain.custom'), ('kurumsal', 'match.core'),
+      ('kurumsal', 'analytics.agent_performance'), ('kurumsal', 'reports.team')
+    ) as m (plan_id, feature_key)
+    where not exists (select 1 from public.plan_features pf where pf.plan_id = m.plan_id and pf.feature_key = m.feature_key)
+  ) then
+    raise exception 'DUR: matris tohumu eksik (04 satır 4)';
   end if;
   -- Matriste olmayan pakette etkin aboneliği olan kurum matris açılınca boş paket alır (hak azalır): önce paketi tanımlayın
   if exists (select 1 from public.subscriptions s where s.status in ('trialing', 'active', 'past_due') and s.plan_id not in ('baslangic', 'profesyonel', 'kurumsal')) then

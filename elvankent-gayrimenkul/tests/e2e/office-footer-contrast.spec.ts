@@ -11,8 +11,11 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *         alt bilgi zemini --primary-deep (#465e33), iletişim kartları ve logo alt yazısı dahil alt bilgide ihlal yok
  *  FC-03  Aynı kurgu, premium-gold: zemin özgün altın (#8a6a2b; koyulaştırılmaz), kartların üzerine gelince de ihlal yok
  *  FC-04  premium-gold, düzen 'classic': telefon düğmesi üzerine gelince saydamlaşmaz, okunur kalır
+ *  FC-05  Klavye odak çerçevesi alt bilgideki ve koyu üst menüdeki her bağlantıda zeminden ayrılır (WCAG 1.4.11, >= 3:1): Doğal Yaşam, premium-gold
+ *         ve kendi odak rengini yazan "gece" teması (premium-gold, koyu üst menü ile)
+ *  FC-06  Ana sayfadaki iletişim listesi geçerli tanım listesidir (axe definition-list)
  * Paletler × tonlar hesabı birim testinde: tests/unit/footer-inverse-contrast.test.mjs.
- * FC-02, FC-03 ve FC-04 geçici birer kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
+ * FC-02 … FC-06 geçici birer kiracı yazar ve test sonunda siler. Yalnızca yerel DB (CI'da işin kendi geçici Supabase'i).
  */
 const DETAIL = '/ilan/elvankent-site-icinde-satilik-3-1-daire';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,9 +25,10 @@ const RUN = randomBytes(3).toString('hex');
 const NATURAL = { slug: `fc-${RUN}`, host: `fc-${RUN}.e2e.test`, preset: 'natural-estate' };
 const GOLD = { slug: `fc-altin-${RUN}`, host: `fc-altin-${RUN}.e2e.test`, preset: 'premium-gold' };
 const GOLD_CLASSIC = { slug: `fc-altin-klasik-${RUN}`, host: `fc-altin-klasik-${RUN}.e2e.test`, preset: 'premium-gold', layout: 'classic' };
+const GOLD_NIGHT = { slug: `fc-gece-${RUN}`, host: `fc-gece-${RUN}.e2e.test`, preset: 'premium-gold', theme: 'gece', header: 'dark' };
 const PORT = new URL(baseURL).port || '80';
 
-test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${NATURAL.host} 127.0.0.1,MAP ${GOLD.host} 127.0.0.1,MAP ${GOLD_CLASSIC.host} 127.0.0.1`] } });
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${NATURAL.host} 127.0.0.1,MAP ${GOLD.host} 127.0.0.1,MAP ${GOLD_CLASSIC.host} 127.0.0.1,MAP ${GOLD_NIGHT.host} 127.0.0.1`] } });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 const orgIds: string[] = [];
@@ -63,7 +67,7 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
   test.skip(!service || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yerel Supabase ve sunucu gerekir');
 
   test.beforeAll(async () => {
-    for (const office of [NATURAL, GOLD, GOLD_CLASSIC]) {
+    for (const office of [NATURAL, GOLD, GOLD_CLASSIC, GOLD_NIGHT]) {
       const org = await service!.from('organizations').insert({ slug: office.slug, name: `Kontrast ${RUN}`, reference_prefix: await freePrefix(service!, 'K'), status: 'active' }).select('id').single();
       if (org.error) throw org.error;
       const orgId = org.data.id;
@@ -82,7 +86,7 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
       await service!.from('subscriptions').insert({ organization_id: orgId, plan_id: 'kurumsal', status: 'active' });
       await service!.from('organization_domains').insert({ organization_id: orgId, hostname: office.host, is_primary: true, verified_at: new Date().toISOString(), status: 'active', activated_at: new Date().toISOString() });
       // Canlıdaki ofisin seçtiği aile ile aynı: tema doga, palet natural-estate (FC-03'te premium-gold), alt bilgi brand + iletişim düzeni
-      const published = { theme: 'doga', colors: { mode: 'preset', preset: office.preset, scheme: 'light' }, style: { footer: 'brand', footerLayout: 'layout' in office ? office.layout : 'contact' } };
+      const published = { theme: 'theme' in office ? office.theme : 'doga', colors: { mode: 'preset', preset: office.preset, scheme: 'light' }, style: { footer: 'brand', footerLayout: 'layout' in office ? office.layout : 'contact', ...('header' in office ? { header: office.header } : {}) } };
       const sc = await service!.from('site_configs').upsert({ organization_id: orgId, published, draft: published, published_version: 1 });
       if (sc.error) throw sc.error;
     }
@@ -131,4 +135,46 @@ test.describe('Brand alt bilgi, iletişim düzeni (Doğal Yaşam kurgusu ve prem
       expect(await contrastViolations(page, 'footer.site-footer'), `düğme üzerinde @${width}`).toEqual([]);
     });
   }
+
+  test('FC-05 alt bilgide ve koyu üst menüde klavye odak çerçevesi zeminden ayrılır (>= 3:1)', async ({ page }) => {
+    for (const office of [NATURAL, GOLD, GOLD_NIGHT]) {
+      await page.goto(`http://${office.host}:${PORT}/`);
+      await expect(page.locator('footer.site-footer')).toBeVisible();
+      await page.keyboard.press('Tab'); // klavye kullanımı: sonraki odaklar :focus-visible olur
+      const rows = await page.locator("footer.site-footer :is(a, button), header[data-header-style='dark'] :is(a, button)").evaluateAll((els) => {
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const rgba = (color: string) => {
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data];
+        };
+        const lum = (c: number[]) => {
+          const [r, g, b] = c.slice(0, 3).map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        return els
+          .filter((el) => el.getClientRects().length > 0 && el.checkVisibility({ visibilityProperty: true }))
+          .map((el) => {
+            (el as HTMLElement).focus();
+            const style = getComputedStyle(el);
+            // Çerçeve öğenin dışına çizilir (outline-offset): zemin, öğeyi saran ilk (neredeyse) opak yüzeydir
+            let parent = el.parentElement!;
+            while (parent.parentElement && rgba(getComputedStyle(parent).backgroundColor)[3] < 200) parent = parent.parentElement;
+            const a = lum(rgba(style.outlineColor));
+            const b = lum(rgba(getComputedStyle(parent).backgroundColor));
+            return { name: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40), visible: el.matches(':focus-visible') && style.outlineStyle === 'solid', ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+          });
+      });
+      expect(rows.length, office.slug).toBeGreaterThan(3);
+      expect(rows.filter((r) => !r.visible || r.ratio < 3).map((r) => `${r.name}: ${r.ratio.toFixed(2)}`), office.slug).toEqual([]);
+    }
+  });
+
+  test('FC-06 ana sayfadaki iletişim listesi geçerli', async ({ page }) => {
+    await page.goto(`http://${NATURAL.host}:${PORT}/`);
+    await expect(page.locator('section[aria-labelledby="iletisim-ozet"] dl')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withRules(['definition-list', 'dlitem']).analyze();
+    expect(violations.flatMap((v) => v.nodes.map((n) => n.html.slice(0, 120)))).toEqual([]);
+  });
 });

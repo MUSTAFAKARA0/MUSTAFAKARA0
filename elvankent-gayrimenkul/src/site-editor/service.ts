@@ -9,7 +9,7 @@ import { compileDesign } from '@/site-factory/compile';
 import { findDesignFamily } from '@/site-factory/families';
 import { parseFeatureOverrides } from '@/platform/tenant/site-state';
 import { findPalette } from '@/theme-engine/palettes';
-import { brandSchema, firstIssue, type BrandInput } from '@/site-editor/brand-input';
+import { brandInputError, brandSchema, firstIssue, type BrandInput } from '@/site-editor/brand-input';
 import type { Json } from '@/types/supabase';
 
 /**
@@ -97,7 +97,8 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   for (const k of social) {
     const v = draft[k as BrandField];
     if (typeof v === 'string' && v !== '' && safeExternalHref(v) !== v) {
-      throw new ActionError(`${SOCIAL_URL_LABELS[k]} bağlantısı http:// ya da https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.`, 'social_url_invalid');
+      const message = `${SOCIAL_URL_LABELS[k]} bağlantısı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.`;
+      throw new ActionError(message, 'social_url_invalid', { [k]: [message] });
     }
   }
   const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, 'brand', draft, expected));
@@ -109,7 +110,7 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
 export async function saveBrandDraft(db: Db, orgId: string, input: BrandInput, expected?: DraftToken): Promise<string | null> {
   assertOrg(orgId);
   const parsed = brandSchema.safeParse(input);
-  if (!parsed.success) throw new ActionError(firstIssue(parsed.error));
+  if (!parsed.success) throw brandInputError(parsed.error);
   return saveBrandFields(db, orgId, parsed.data, expected);
 }
 

@@ -37,16 +37,18 @@ export function FamilyFilters({
       'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition sm:min-h-9 sm:px-3',
       active ? 'border-primary bg-primary text-primary-fg' : 'border-border bg-surface text-foreground/80 hover:border-border-strong hover:text-foreground',
     );
+  // Seçili süzgeçte dolu zemin üstünde soluklaştırılmaz (küçük yazıda karşıtlık 4,5:1 altına düşüyordu)
+  const count = (active: boolean) => cn('numeric text-[11.5px]', !active && 'opacity-80');
   const visible = SEGMENTS.filter((s) => counts[s.id] > 0);
   return (
     <div role="group" aria-label="Tasarım ailesi filtreleri" className="space-y-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Segment">
         <button type="button" aria-pressed={state.segment === 'all'} className={chip(state.segment === 'all')} onClick={() => onChange({ ...state, segment: 'all' })}>
-          Tümü <span className="numeric text-[11.5px] opacity-80">{total}</span>
+          Tümü <span className={count(state.segment === 'all')}>{total}</span>
         </button>
         {visible.map((s) => (
           <button key={s.id} type="button" aria-pressed={state.segment === s.id} className={chip(state.segment === s.id)} onClick={() => onChange({ ...state, segment: state.segment === s.id ? 'all' : s.id })}>
-            {s.label} <span className="numeric text-[11.5px] opacity-80">{counts[s.id]}</span>
+            {s.label} <span className={count(state.segment === s.id)}>{counts[s.id]}</span>
           </button>
         ))}
       </div>
