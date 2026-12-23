@@ -54,7 +54,7 @@ Her iki tarafın **imza tarihi** sözleşmenin üzerinde yazılı olmalı (5 iş
 | Vercel Inc. (ABD) | Barındırma | AB + küresel CDN | 2 + 3 | | | | |
 | Resend, Inc. (ABD) | Bildirim e-postası | Gönderim AB, kayıtlar ABD ✅ | 2 + 3 | | | | |
 | Functional Software Inc. / Sentry (ABD) | Hata kaydı (kişisel veri maskeli) | [bölge seçimi kontrol edilecek] | 2 + 3 | | | | |
-| Cloudflare Inc. (ABD) | Şifreli yedek (R2) | [AB] | 2 + 3 | | | | |
+| Cloudflare Inc. (ABD) | Yedek depolama (R2; depolanırken sağlayıcı tarafından şifrelenir) | [AB] | 2 + 3 | | | | |
 
 Gönderim yolu: her sağlayıcının **destek / gizlilik (privacy, DPA) talep formu** ya da hesap panelindeki destek kanalı. Adresler o gün
 sağlayıcının kendi DPA sayfasından alınır (burada uydurma adres yazılmadı).
@@ -86,7 +86,7 @@ sağlayıcının kendi DPA sayfasından alınır (burada uydurma adres yazılmad
 **Ek I (her iki modül için ortak içerik):** veri kategorileri (kimlik, iletişim, talep/müşteri işlem, gayrimenkul, işlem güvenliği),
 ilgili kişiler (site ziyaretçileri, form dolduranlar, ofis müşterileri ve çalışanları), amaç (hizmetin barındırılması, yedekleme,
 e-posta bildirimi, hata takibi), saklama (sözleşme süresince; silme talebinde 30 gün), teknik tedbirler (TLS, şifreli depolama,
-satır düzeyi erişim kuralları, iki adımlı giriş, şifreli yedek). Pilot sözleşmesi taslağının m.7 tablosuyla aynıdır.
+satır düzeyi erişim kuralları, iki adımlı giriş, yedekleme; yedekler depolanırken sağlayıcı tarafından şifrelenir). Pilot sözleşmesi taslağının m.7 tablosuyla aynıdır.
 
 **Sağlayıcı imzalamazsa:** yazışma saklanır. Seçenekler (sahip kararı): (a) o sağlayıcının yerine Türkiye'de barındırma (ücretli);
 (b) aktarımın en aza indirilmesi (ör. Resend'e talep ayrıntısı gitmemesi: `NOTIFY_EMAIL_DETAILS=minimal`, varsayılan; Sentry'ye giden
