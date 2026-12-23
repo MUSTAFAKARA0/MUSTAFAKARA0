@@ -1,7 +1,7 @@
 // KI-41: hassas sırların (canlı veritabanı, Supabase Storage S3, R2 yedek anahtarları) hangi iş akışında, hangi onay
 // ortamıyla kullanıldığının envanteri. Yeni bir iş akışı bu sırları kullanırsa ya da bir iş ortamını bırakırsa test kırmızı olur.
-// Kötü niyetli değişikliği ENGELLEMEZ (push eden testi de değiştirebilir); asıl sınır GitHub ortam sırları ve onaylarıdır
-// (docs/KI41_GUVENLIK_PLANI.md). Amaç dürüst hataların sessizce geçmesini önlemek ve plan ilerledikçe durumu sabitlemek.
+// Kötü niyetli değişikliği ENGELLEMEZ (push eden testi de değiştirebilir); asıl sınır GitHub ortam sırları ve onaylarıdır.
+// Amaç dürüst hataların sessizce geçmesini önlemek ve plan ilerledikçe durumu sabitlemek.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

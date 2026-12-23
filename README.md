@@ -1,4 +1,4 @@
-# Elvankent Gayrimenkul — Emlak Platformu
+# KARAYS — emlak ofisleri için yazılım platformu
 
 Uygulama [`elvankent-gayrimenkul/`](./elvankent-gayrimenkul) klasöründedir (Next.js + Supabase).
 

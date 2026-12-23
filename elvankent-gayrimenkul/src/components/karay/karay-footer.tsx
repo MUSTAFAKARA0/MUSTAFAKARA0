@@ -7,7 +7,7 @@ import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
- * KARAYS alt bilgisi: logo, yazılım şirketi açıklaması, bağlantılar, yasal metinler. Kiracı sitelerinin alt
+ * KARAYS alt bilgisi: logo, ürün açıklaması, bağlantılar, yasal metinler. Kiracı sitelerinin alt
  * bilgisinden tamamen ayrıdır. Sosyal medya ve iletişim bilgileri yalnızca Platform › KARAY ayarları'nda girildiyse gösterilir.
  */
 export function KarayFooter({ profile }: { profile: KarayProfile }) {
@@ -21,7 +21,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
         <div className="ky-ft__brand">
           <PlatformWordmark height={32} />
           <p>
-            {PLATFORM_BRAND.name}, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. Emlak ofisi değildir; ilan sahibi değildir.
+            {PLATFORM_BRAND.name}, emlak ofisleri için bir yazılım platformudur. Emlak ofisi değildir; ilan sahibi değildir.
           </p>
           {(contact.length > 0 || profile.address || profile.city) && (
             <div className="ky-ft__contact">

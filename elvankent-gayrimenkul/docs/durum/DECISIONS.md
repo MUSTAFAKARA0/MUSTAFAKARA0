@@ -23,10 +23,8 @@
 |---|---|---|---|
 | K-20 | Sıra: P3 → P4 → P5 → P6 → FINAL → EXIT. Önceki kapanmadan sonrakinin kodlamasına geçilmez; tasarım ve araştırma paralel yapılabilir | 15.12 | VERIFIED |
 | K-21 | PR #53 ve PR #54 birbirinden bağımsız kalır; birinde çalışırken diğerinin dosyalarına dokunulmaz | 15.12 | Tamamlandı (ikisi de birleşti) |
-| K-22 | P6 tamamlanınca yeni özellik dönemi kapanır; 5 Şubat 2027'ye kadar sağlamlaştırma, bağımsız denetim, satış belgeleri | 13.12 | VERIFIED |
 | K-23 | Kapsam dışı yeni özellik, yeni modül, teknoloji değişimi, gereksiz refactoring yapılmaz; zorunlu olmayan iş BACKLOG'a yazılır | 15.12 | VERIFIED |
 | K-24 | AI asistanı ve mobil uygulama kapsam dışındadır | 15.12 (bu belge talebinde belirtildi) | VERIFIED |
-| K-25 | Şirket kuruluşu ve satış kararları sahibe aittir; onun adına beyan üretilmez | 15.12 | VERIFIED |
 | K-26 | Logo / amblem / maskot hak sahipliği hakkında doğrulanmamış beyan yazılmaz; marka tescilli değilse "tescilli" denmez | 13–15.12 | VERIFIED |
 
 ## C. Ürün kararları (özet; ayrıntı ilgili teslim raporlarında)
@@ -65,11 +63,13 @@
 | K-63 | Her canlı geçiş ayrı onay, taze yedek ve runbook sırasıyla yapılır; bir geçişin onayı diğerini kapsamaz | 22.12 | VERIFIED |
 | K-64 | `supabase/demo/` altındaki hiçbir dosya canlıda çalıştırılmaz | 22.12 | VERIFIED |
 | K-65 | Denemedeki ofisin paketi, K-62 düzeltmesi tamamlanana kadar değiştirilmez | 22.12 | VERIFIED |
-| K-66 | Kişisel veri dosyası (#119) kendi ön koşulu tamamlanana kadar gruplara katılmaz | 22.12 | VERIFIED |
+| K-66 | Kişisel veri dosyası (#119) kendi ön koşulu tamamlanana kadar gruplara katılmaz | 22.12 | Tamamlandı: K-70 |
 
 ## F. 23.12.2026 kararları
 | # | Karar | Tarih | Durum |
 |---|---|---|---|
-| K-67 | #69, #70, #73–#77 ve #79 birleştirilmeden kapatılır, dalları silinmez; #78, #1, #111 ve #119 açık kalır | 23.12 | VERIFIED |
+| K-67 | #69, #70, #73–#77 ve #79 birleştirilmeden kapatılır, dalları silinmez; #78, #1, #111 ve #119 açık kalır (#119 için K-70) | 23.12 | VERIFIED |
 | K-68 | `trial_plan_change` ayrı onayla ve sahibin belirlediği sırayla uygulanır | 23.12 | VERIFIED |
 | K-69 | Yasal metinlerde yedek için "şifreli yedek" denmez; şifrelemeyi depolama sağlayıcısının yaptığı yazılır | 23.12 | VERIFIED |
+| K-70 | #119 ön koşulu tamamlandıktan sonra birleştirilir (K-66 ve K-67'nin #119 bölümünün yerine geçer) | 23.12 | VERIFIED |
+| K-71 | Sunumu oluşturan danışman müşteriyi göremiyorsa, sunumdan gelen talep ona atanmaz; ofis sahibinde kalır | 23.12 | VERIFIED |

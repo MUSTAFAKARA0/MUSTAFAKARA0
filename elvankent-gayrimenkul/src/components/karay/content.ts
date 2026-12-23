@@ -162,7 +162,7 @@ export const SECURITY = [
 ] as const;
 
 export const FAQ = [
-  { q: 'KARAYS bir emlak ofisi mi?', a: 'Hayır. KARAYS, emlak ofislerine yazılım altyapısı sağlayan bir gayrimenkul teknolojileri şirketidir. İlan sahibi değildir, emlak hizmeti vermez.' },
+  { q: 'KARAYS bir emlak ofisi mi?', a: 'Hayır. KARAYS, emlak ofisleri için bir yazılım platformudur. İlan sahibi değildir, emlak hizmeti vermez.' },
   { q: 'Sitemde KARAYS adı görünür mü?', a: 'Hayır. Siteniz kendi logonuz, adınız, renkleriniz ve alan adınızla yayınlanır (beyaz etiket). Panelde de ofisinizin adı ve renkleri görünür.' },
   { q: 'Mevcut alan adımı kullanabilir miyim?', a: 'Evet. Alan adınız platforma bağlanır; gerekli DNS kayıtları panelde adım adım gösterilir.' },
   { q: 'Verilerim diğer ofislerle karışır mı?', a: 'Hayır. Her ofisin ilanları, müşterileri ve talepleri veritabanı düzeyinde ayrıdır; bir ofis başka bir ofisin verisini göremez.' },

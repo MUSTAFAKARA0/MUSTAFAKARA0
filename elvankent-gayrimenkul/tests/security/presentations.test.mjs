@@ -71,6 +71,17 @@ const newToken = () => randomBytes(32).toString('base64url'); // 43 karakter, 25
 let vSeq = 0;
 /** Sentetik ziyaretçi özeti (32 bayt) */
 const visitor = (label = `v${++vSeq}`) => `\\x${sha(`visitor:${RUN}:${label}`)}`;
+// Rastgele kimlik ve zaman damgası '0555' gibi rakam dizileri içerebilir (yanlış alarm): yalnız onlar ayıklanır, geri kalan her alan taranır
+const withoutIds = (text) =>
+  text
+    .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, '<kimlik>')
+    .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:\d{2}|Z)/g, '<zaman>');
+/** Sunumun bildirim kayıtlarının tüm alanları (kişisel veri denetimi için) */
+async function notificationText(collectionId) {
+  const raw = await psqlSql(`select coalesce(string_agg(to_jsonb(x)::text, ' '), '') from public.notifications x where entity_id = '${collectionId}'`);
+  assert.ok(raw.includes(collectionId), 'denetlenecek bildirim yok');
+  return withoutIds(raw);
+}
 const contact = (label) => `\\x${sha(`contact:${RUN}:${label}`)}`;
 const errText = (r) => (r.error ? `${r.error.message} ${r.error.hint ?? ''} ${r.error.code ?? ''}` : '');
 const settings = async (patch) => assert.ifError((await service.from('platform_settings').update(patch).eq('id', true)).error);
@@ -667,7 +678,7 @@ describe('PS / PD olaylar, bildirim ve randevu', () => {
     assert.equal(Number(await psqlSql(`select view_count from public.collections where id = '${c.id}'`)), 20);
 
     // PS-29: bildirimde serbest metin / kişisel veri yok
-    const text = await psqlSql(`select coalesce(string_agg(to_jsonb(x)::text, ' '), '') from public.notifications x where entity_id = '${c.id}'`);
+    const text = await notificationText(c.id);
     for (const secret of ['Ayşe', '0532', 'sunum', 'Gizli Müşteri']) assert.ok(!text.includes(secret), `bildirimde ${secret}`);
     // Alıcı kendi bildirimini okur; başka üye okuyamaz
     const mine = await O.u.a.client.from('notifications').select('kind, entity_id').eq('entity_id', c.id);
@@ -783,7 +794,7 @@ describe('PS / PD olaylar, bildirim ve randevu', () => {
       (select count(*) from public.collection_events e where e.collection_id = c.id and e.kind = 'appointment_request') as events from public.collections c where id = '${c.id}'`);
     assert.deepEqual(col, { appt_requests: 8, rows: 8, events: 8 });
     // Bildirimde ziyaretçinin adı / telefonu yok
-    const text = await psqlSql(`select coalesce(string_agg(to_jsonb(x)::text, ' '), '') from public.notifications x where entity_id = '${c.id}'`);
+    const text = await notificationText(c.id);
     for (const secret of ['Sentetik Ziyaretçi', '0555', 'Randevu sunumu']) assert.ok(!text.includes(secret), `bildirimde ${secret}`);
   });
 

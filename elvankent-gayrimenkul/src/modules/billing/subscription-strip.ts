@@ -3,13 +3,13 @@
  *
  * Saf model: aboneliğin son satırından panelde gösterilecek şeridi üretir (yoksa null). YALNIZ GÖSTERİM:
  * hiçbir yetki/limit kararı buradan çıkmaz (platform_settings.enforce_subscription_limits kapalı kalır).
- * Durum tablosu: docs/OPS02_ABONELIK_DURUMLARI.md §2 ve §5.
+ * Durum tablosu: docs/OPS02_ABONELIK_DURUMLARI.md §2.
  *
  * Metinler sahip kararlarına dayanır (01.11.2026, K-33):
  *  - D-04: ödeme gecikmesinde 7 takvim günü ek süre; bu sürede site ve panel çalışır; sonra kısıtlama UYGULANABİLİR.
  *  - D-05: iptalde ödenmiş dönemin sonuna kadar tam erişim, ardından 14 gün salt okunur, sonra askı.
  *  - Her ikisinde de otomatik veri silme yok.
- * Açık alt kararlar (OPS02 §5.3) metinlerde VAAT EDİLMEZ: hatırlatma zamanları/kanalı, 7 gün sonrası kısıtın türü,
+ * Kesinleşmemiş konular metinlerde VAAT EDİLMEZ: hatırlatma zamanları/kanalı, 7 gün sonrası kısıtın türü,
  * "salt okunur"un kapsamı, askıdaki sitenin görünümü, saklama süresi. Kesin metin sahibin onayına tabidir
  * (müşteriye görünür taslak etiketi yok; izlenebilirlik için `policy` alanı `data-policy` olarak işlenir).
  *
@@ -17,7 +17,7 @@
  * started_at, updated_at). Ayrı bir "gecikme başlangıcı" ya da "dönem sonu" sütunu yoktur; yaklaşımlar:
  *  - Gecikme başlangıcı = satırın son değişimi (updated_at; yoksa started_at). KARAY konsolu durumu değiştirirken yeni satır
  *    açar (platform_set_org_plan), doğrudan güncellemede updated_at tetikleyicisi zamanı yazar.
- *  - Ödenmiş dönemin sonu = renewal_at. İptal bildirimi = `active` + cancelled_at (OPS02 §5.2).
+ *  - Ödenmiş dönemin sonu = renewal_at. İptal bildirimi = `active` + cancelled_at.
  */
 import { formatDate } from '@/lib/format';
 
@@ -154,7 +154,7 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
       };
     }
     case 'trialing': {
-      // Deneme kendiliğinden `expired` olmaz (OPS02 §5.3 #7); biten deneme kısıt vaat etmeyen nötr metin alır
+      // Deneme kendiliğinden `expired` olmaz; biten deneme kısıt vaat etmeyen nötr metin alır
       if (trialEnded(row.trial_ends_at, now)) {
         return {
           state: 'trial_ended',

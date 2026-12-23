@@ -3,7 +3,7 @@ import { partIgnore } from './tests/e2e/parts.mjs';
 
 /**
  * Uçtan uca testler. Çalışan bir uygulamaya (varsayılan http://localhost:3000)
- * ve Supabase'e karşı çalışır. Ayrıntılar: TESLIM_RAPORU.md > Testler
+ * ve Supabase'e karşı çalışır. Ayrıntılar: docs/TESTLER.md
  */
 // Yerel .env.local varsa yüklenir (izolasyon testi service_role ile geçici kiracı oluşturur)
 try {

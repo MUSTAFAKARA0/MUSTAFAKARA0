@@ -17,7 +17,6 @@
 --
 -- Yerel karşılaştırma (CLI 2.122.0): "supabase db push"/"migration repair" statements'ı DOLDURUR; NULL statements + dolu ad,
 -- supabase/demo/0x_*.sql dosyalarının "insert into supabase_migrations.schema_migrations (version, name)" satırının izidir.
--- Ayrıntı: docs/KI23_CANLI_SEMA_ON_KONTROL.md §2.
 -- =============================================================================
 with reg as (
   select version, name, statements is null as st_null, coalesce(array_length(statements, 1), 0) as n, xmin as tx

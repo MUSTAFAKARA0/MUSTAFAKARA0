@@ -1,7 +1,7 @@
 # Elvankent Gayrimenkul — O-5 AŞAMA 3: dört bekleyen runbook'u (quota_lock → ops02_limits → media_quota_lock → company_name)
 # canlı veritabanına SIRAYLA uygular. Bayrak (enforce_subscription_limits) KAPALI kalır; medya birimleri bu işin parçası DEĞİL.
 #
-# Bu iş canlıya YAZAR ve AYRI sahip onayı ister (O5_YAYIN_PLANI "Aşama 3"). Yalnız sahibin açık, tek kullanımlık tetiklemesiyle çalışır:
+# Bu iş canlıya YAZAR ve AYRI sahip onayı ister. Yalnız sahibin açık, tek kullanımlık tetiklemesiyle çalışır:
 #   - ops-requests/o5b-uygula.request dosyasında "# CALISTIR=evet" satırının KAPALIDAN AÇIĞA geçtiği, sahibin GitHub web'den yaptığı
 #     gönderim (çalışma dalı). Satır açıkken başka düzenleme, Actions'taki "Re-run" ve geliştirme commit'leri ("Claude-Session:")
 #     çalıştırmaz (scripts/ki23-tetik-kontrol.sh, run_attempt == 1).

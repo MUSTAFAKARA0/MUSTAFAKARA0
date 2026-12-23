@@ -1,5 +1,5 @@
 /**
- * KVKK md.6 · Serbest metin alanlarının altında gösterilen uyarı (docs/legal/HUKUK_UYUM_2026-11-22.md R-11).
+ * KVKK md.6 · Serbest metin alanlarının altında gösterilen uyarı.
  * Ziyaretçi mesajı ve CRM notlarına sağlık, din vb. özel nitelikli veri girilmesini önlemeye yöneliktir; bu tür veri için
  * ofisin md.6/3'teki işleme şartı ve Kurul'un belirlediği yeterli önlemler gerekir.
  */

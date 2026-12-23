@@ -1,13 +1,16 @@
 # KARAYS · CHANGELOG
 
-> Önemli değişiklikler, yeniden eskiye. Eski kayıt silinmez. Durum etiketleri MASTER_STATUS ile aynı.
+> Önemli değişiklikler, yeniden eskiye. Eski kayıt silinmez; tek istisna canlı veritabanı ve hesap kayıtlarıdır: bunlar depo dışında tutulur
+> ve 23.12.2026'da buradan çıkarıldı. Durum etiketleri MASTER_STATUS ile aynı.
 > "Test kanıtı" sütununda yalnız görülmüş sonuç yazılır; görülmemişse "bu belge için doğrulanmadı" denir.
-> 12.12.2026 öncesi için ayrıntılı kayıt: `docs/GELISTIRME_GUNLUGU.md` (25.11'e kadar) ve aşama teslim raporları.
+> 12.12.2026 öncesi için ayrıntılı kayıt: git geçmişi ve aşama teslim raporları.
 
 ## 23.12.2026
 | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|
-| PR #144 | Grup 4: davet penceresi başlığı, 404 süs yazısı, sahte "kaydedilmemiş değişiklik" uyarısı, işlem kaydı etiketleri, EKR-4 testinin süresi | Sonuç PR'dadır | Bu belgeyle birlikte birleşir |
+| PR #119 → `45f53ec` | Kişisel veri dosyasında eksik alanlar | Birleştirme öncesi CI #775 6/6 (birim 2674, güvenlik 714, tarayıcı 334 + 121 + 32) | Birleşti |
+| PR #145 → `f617229` | Grup 5: sunumdan gelen randevu isteği, bildirimi alan danışmana atanır (bir bekleyen veritabanı dosyası); konsolda örnek ofis etiketi | Birleştirme öncesi CI 6/6 | Birleşti |
+| PR #144 → `f184104` | Grup 4: davet penceresi başlığı, 404 süs yazısı, sahte "kaydedilmemiş değişiklik" uyarısı, işlem kaydı etiketleri, EKR-4 testinin süresi | Birleştirme öncesi CI #766 6/6 | Birleşti |
 | PR #143 → `3df4ddc` | `20270614000004` başlık yorumu ve iki belgedeki yedek ifadesi (kod değişikliği yok) | Birleştirme öncesi CI #762 6/6 (birim 2632, güvenlik 700, tarayıcı 334 + 121 + 32) | Birleşti |
 | PR #142 → `a458777` | Yasal metinlerde yedek ifadesi (K-69), durum belgeleri | Birleştirme öncesi CI #758 6/6; ilk ve 30. dakika temiz | DOĞRULANDI |
 | PR #141 → `1734377` | Grup 3: #133–#140. Denemede paket değişikliği tek işlemde (bir bekleyen veritabanı dosyası), bağlantı formu kuralı, site içi yönlendirme kuralı, erişilebilirlik, yerel gösterim ofisi, devir ve durum belgeleri, MR-E02 testi | Birleştirme öncesi CI #755 6/6; sonrası #756 6/6 (birim 2630, güvenlik 700, tarayıcı 334 + 121 + 32); 30. ve 60. dakika temiz | DOĞRULANDI |
@@ -41,42 +44,29 @@
 | 19:30 | PR #53 `1eb279a` | P4-2: istek zaman aşımı `AbortController` ile (eski tarayıcı uyumu) | CI 6/6 PASS (birim 1714; RLS 438; E2E 230 + 118); sunum testleri masaüstü + telefon projelerinde koştu; eski tarayıcıda NOT RUN | VERIFIED (22:13'te birleşti) |
 | ~18:40 | PR #53 `bdf5a34` | P4-2: çift gönderim kilidi, başarı iletisine odak, `/api/sunum` kiracı denetimi kapalı-varsayılan | CI 6/6 PASS (birim 1714; RLS 438; E2E 230 + 118; eski şema 31); yerel tam E2E 348 PASS / 5 SKIPPED | VERIFIED |
 | ~18:00 | PR #53 `5abdec2` | P4-2: randevu isteği sürerken pencere kapanmaz (telefonda çift dokunma hatası; CI yakaladı) | CI 6/6 PASS | VERIFIED |
-| akşam | Vercel | Sahip, ziyaretçi sunum sayımı için gereken gizli ortam değişkenini ekledi (gizli olarak işaretli, yalnız production ortamında); bir sonraki yayında devreye girer | Tanım ve ortam API ile görüldü; değer görünmez | VERIFIED |
-| 17:25–17:50 | canlı · `presentations` | P4-1 veritabanı katmanı canlıya uygulandı (5 parça); yedek #113 önce alındı | 12/12 fonksiyon özeti kodla aynı; kayıt sayımları geçiş öncesiyle birebir aynı; paket matrisi 48 satır; RLS'siz tablo 0 | VERIFIED |
 | 17:21 | PR #52 → `d3c0e45` | P4-1 Akıllı Sunum: güvenli bağlantı, ziyaretçi uçları, olaylar | Birleştirme sonrası CI PASS; Vercel READY | VERIFIED |
 | 16:31 | PR #50 → `1a4fbb1` | Yazı tipi OFL lisansları + `docs/UCUNCU_TARAF_VARLIKLAR.md` | CI PASS | VERIFIED |
 | 16:29 | PR #51 → `5df1b0b` | CI tasarrufu 1/2: taslak PR'da ağır işler koşmaz; KI-23 provası koşullu | CI PASS | VERIFIED |
-| ~14:30–16:00 | canlı · `match_events` | P3-2 canlıya uygulandı (6 parça; 1. parça ayrı, 2–6 sahibin Supabase onayıyla) → P3 kapandı | Parça sonu özet kontrolleri; son kontrol ve 02b | VERIFIED |
 | 14:16 | PR #49 → `e62fe60` | P3-2: MATCH olayları, bildirim, işaretler | CI PASS | VERIFIED |
-| ~13:30 | canlı · `assignment_scope` | Devir kuralı canlıda: kural özeti `1327ffd1…`, üç tetikleyici; yedek #112 (14:12) sonraki geçiş için | 04 satır 1 TAMAM; 02b öncekiyle birebir | VERIFIED |
 | 12:56 | PR #47 → `7137746` | Atama yetkisi: görme ≠ devretme | CI PASS | VERIFIED |
 | 12:49 | PR #48 → `a9ccdd2` | MN-02 testi saat damgasından bağımsız (CI #418 düşmüştü) | CI PASS | VERIFIED |
-| gün içi | canlı · `match_core` | P3-1 eşleştirme fonksiyonları canlıda (4 fonksiyon, invoker) | 04 TAMAM; kayıt sayımları geçiş öncesiyle aynı | VERIFIED |
-| gün içi | GitHub | Actions yeniden açıldı; 15 $ harcama limiti (sahip) | İş akışları koşuyor | VERIFIED |
-| gün içi | Supabase bağlayıcı | Doğru organizasyona ("gayrimenkul") bağlandı; salt okunur sorgular oturumdan çalışıyor, yıkıcı komutlar sahibe onay soruyor | Proje listesinde göründü | VERIFIED |
-| gün içi | bulgu (kod değişmedi) | Yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | `sec/rol-deney.mjs` yerelde yürütüldü | VERIFIED — #58 ile kapandı |
+| gün içi | bulgu (kod değişmedi) | Yönetici başka yöneticiyi düşürebiliyor / devre dışı bırakabiliyor / çıkarabiliyor | Yerel deney (betik depoda değil) | VERIFIED — #58 ile kapandı |
 | gün içi | bulgu (kod değişmedi) | CI kısa yolunda yarış: denetim betiği sınanan ağaçtan çalışıyor | Doğrulayıcı S11'i yerelde üretti | VERIFIED — AÇIK (C-1); yerel dal birleşmedi |
 
 ## 13.12.2026
 | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|
 | PR #46 → `b30d736` (19:32) | P3-1: MATCH çekirdeği (yalnız okuma) | CI PASS (birleştirme sonrası CI #418'de MN-02 düştü → PR #48) | VERIFIED |
-| canlı · `customer_assign` | `crm_assign_customer` canlıda (özet `e2ea784b…`, invoker) | 04 TAMAM; 02b aynı | VERIFIED |
-| PR #45 → `34720e2`, PR #44 → `e63ad27` (16:41) | P2-F: müşteri devri tek işlem; CI süresi, KARAY-29, saat testleri, geri alma koruması | CI #415 altı kontrol PASS (sahip ChatGPT ile teyit etti) | VERIFIED |
+| PR #45 → `34720e2`, PR #44 → `e63ad27` (16:41) | P2-F: müşteri devri tek işlem; CI süresi, KARAY-29, saat testleri, geri alma koruması | CI #415 altı kontrol PASS | VERIFIED |
 | PR #43 → `5ee7025` | KARAY-29 testi kayan öğeleri iletiye yazar | bu belge için doğrulanmadı | UNVERIFIED |
-| canlı · `crm_analytics` (B) | Analitik fonksiyonları canlıda (3 parça) | B_04 TAMAM; 48 satır; 02b aynı | VERIFIED |
-| canlı · `activity_integrity` (A) | Etkinlik bütünlüğü + devir kaydı tetikleyicisi; yürürlük anı 2026-12-13 13:08:41 UTC | A_04 TAMAM; 02b aynı | VERIFIED |
 | PR #42 → `788e696` (11:58) | P2-E: CRM analitik, talep devri kaydı, etkinlik güvenliği | CI #402 PASS; birleştirme sonrası CI #403 beş iş PASS | VERIFIED |
 | PR #41 → `f2fef05` (08:31) | DG-06 testi saatten bağımsız (CI #394 düşmüştü) | Birleştirme sonrası CI #399 PASS | VERIFIED |
-| canlı · `calendar_digest` | P2-C2 tercih + gönderim kaydı tabloları; `notify.morning_digest` yalnız Pro + Kurumsal; paket satırı 46 → 48 | 04 TAMAM | VERIFIED (tarih 12–13.12) |
 | PR #40 → `d1f22c2` | P2-C2: takvim + sabah özeti (özet KAPALI) | Birleştirme sonrası CI #394 FAIL (DG-06, saate bağlı test) → PR #41 ile giderildi | VERIFIED |
 
 ## 12.12.2026 ve öncesi (bu oturumda görülen kayıtlar)
 | PR / commit | Açıklama | Test kanıtı | Durum |
 |---|---|---|---|
-| canlı · `tasks_today` | P2-C1 görev / geçmiş / bildirim tabloları | 04 TAMAM; 02b aynı | VERIFIED (gün kesin değil) |
 | PR #39 → `568529e` | P2-C1: görevler, Bugün, uygulama içi bildirim | CI #388 PASS; birleştirme sonrası CI #389 beş iş PASS | VERIFIED |
-| canlı · `search_criteria` | P2-D kriter tabloları (parçalı uygulandı) | 04 TAMAM; ofis hakları kontrolü | VERIFIED (gün kesin değil) |
 | PR #38 → `2605de9` | P2-D: yapılandırılmış talep kriterleri | CI #381 PASS; birleştirme sonrası CI #382 PASS | VERIFIED |
 | ~11–12.12 | Depo herkese açıktan Private'a alındı | 15.12 API: private | VERIFIED (geçiş günü kesin değil) |
-| PR #1–#37 | P0, P1 (A–D), P2-0, P2-A, P2-B ve öncesi | bu belge için doğrulanmadı; bkz. `docs/GELISTIRME_GUNLUGU.md` ve teslim raporları | UNVERIFIED |
+| PR #1–#37 | P0, P1 (A–D), P2-0, P2-A, P2-B ve öncesi | bu belge için doğrulanmadı; bkz. teslim raporları | UNVERIFIED |

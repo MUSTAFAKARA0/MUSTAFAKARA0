@@ -4,7 +4,7 @@
  * arama motorlarına kapalıdır. Kiracı (ofis) sitelerinin yasal metinlerinden ayrıdır: ofis siteleri için veri
  * sorumlusu ofistir, KARAYS veri işleyendir (ofis metinleri: src/modules/content/default-pages.ts).
  *
- * Kaynak: 07.11.2026 hukuk araştırması ve 22.11.2026 doğrulaması (docs/legal/HUKUK_UYUM_2026-11-22.md: KVKK md.5, 6, 9,
+ * Kaynak: mevzuat taraması (22.11.2026: KVKK md.5, 6, 9,
  * 10, 11, 12, 13; Aydınlatma Yükümlülüğü Tebliği; Kurul İlke Kararı 2026/347; Çerez Uygulamaları Rehberi (2025); 6563 md.3;
  * TTK md.39; 5651 md.3) — avukat incelemesi için taslak, hukuki tavsiye değildir. İlke: metin yalnız gerçekte yapılanı
  * söyler (ör. standart sözleşme imzalanmadan "imzalandı" denmez).

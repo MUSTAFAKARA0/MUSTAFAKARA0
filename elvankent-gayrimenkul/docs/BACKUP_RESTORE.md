@@ -1,10 +1,6 @@
 # Yedekleme ve geri yükleme
 
-> **Güncel durum (22.12.2026):** Gece yedeği iş akışı **açık ve çalışıyor**: GitHub Actions › `elvankent-backup` son çalışmaları başarılı. Zamanlama 04:23 (TR) olsa da GitHub çoğunlukla daha geç başlatır. Aşağıdaki 31.10 ve 11.10 notları o günün kaydıdır.
-
-> **31.10.2026:** Sahip panelde sağlayıcı yedeği olmadığını gösterdi (Free Plan; zamanlanmış yedek ve PITR yok). O-3 kararı: KARAY'ın kendi gece yedeği. İş akışı **hâlâ kapalı**; aşağıdaki "Açılış kapısı" tamamlanıp ilk elle çalıştırma yeşil olana kadar canlı verinin hiçbir yedeği yoktur.
->
-> **FAZ 3 (11.10.2026) durumu:** Yedek mekanizması kodda hazır ve yerelde uçtan uca doğrulandı (aşağıda "Doğrulama kaydı"). Canlıda **çalışmıyor**: 28.09–11.10 arasındaki 14 zamanlanmış çalışmanın 14'ü de `ELVANKENT_BACKUP_ENABLED` değişkeni `true` olmadığı için **atlandı**; hiç yedek alınmadı. Faz 3'ten sonra yedek kapalıyken her çalışmada görünür bir **"Yedek alınmadı"** uyarısı çıkar (sessiz atlama yok). İlk müşteri alınmadan önce aşağıdaki "Açılış kapısı" adımları tamamlanmalıdır.
+> Gece yedeği `elvankent-backup` iş akışıyla alınır (04:23 TR; GitHub çoğunlukla daha geç başlatır). Güncel durum için iş akışının son koşularına bakın.
 
 ## İki ayrı yedek: sağlayıcının yedeği ≠ KARAY'ın yedeği
 
@@ -13,7 +9,7 @@
 | Ne | Supabase'in proje yedeği / PITR | `pg_dump` (özel biçim, yetkiler dahil) + Storage dosyaları + kritik veri parmak izi |
 | Nerede | Supabase altyapısında | KARAY'ın S3 uyumlu yedek deposunda (R2 / B2 / S3 — Supabase'ten bağımsız) |
 | Kapsam | Veritabanı. **Storage dosyalarını (fotoğraf, logo) kapsamaz.** | Veritabanı + tüm Storage kovaları |
-| Sıklık / saklama | **Yok (31.10.2026, sahip kanıtı).** Supabase › elvankent-demo (eu-central-1, main PRODUCTION) › Database › Backups: "Free Plan does not include project backups" — zamanlanmış yedek yok, PITR yok. Plan yükseltilirse bu satır yeniden okunup güncellenir. | Her gece 04:23 (TR). Veritabanı: `BACKUP_RETENTION_DAYS` (varsayılan **30 gün**). Silinen/değişen dosyaların eski kopyaları: **90 gün**. |
+| Sıklık / saklama | Sağlayıcı yedeğine güvenilmez; plan ve yedek durumu depo dışında izlenir. | Her gece 04:23 (TR). Veritabanı: `BACKUP_RETENTION_DAYS` (varsayılan **30 gün**). Silinen/değişen dosyaların eski kopyaları: **90 gün**. |
 | Kim geri yükler | Supabase paneli (Restore / PITR) | KARAY (aşağıdaki prosedür) |
 | Sağlayıcı kapanırsa / hesap erişimi kaybolursa | Kullanılamaz | Kullanılabilir |
 
@@ -40,9 +36,9 @@ Güvenlik ve görünürlük:
 - Storage adımında rclone varsayılan `NOTICE` log düzeyinde çalışır; aktarım istatistikleri `INFO` düzeyinde olduğu için yazılmaz ([rclone: `--stats-log-level`](https://rclone.org/docs/#stats-log-level)). Hata satırları da günlüğe yazılmaz (Backup #43: yollar kurum ve ilan kimliklerini içeriyordu): rclone çıktısı geçici dosyaya gider, ekrana `scripts/rclone-log-summary.sh` ile yalnız hata türleri ve HTTP durum kodlarının sayısı basılır; yol, UUID, kova yolu ve adres maskelenir.
 - İzin: yalnızca `contents: read`. Yedek kovası **özel** olmalıdır (orijinal fotoğraflar `media-originals` dahil).
 
-Zamanlama kuralları (GitHub): zamanlanmış iş akışı yalnızca varsayılan dalda çalışır; yoğunlukta gecikebilir veya düşürülebilir (gözlenen: 01:23 UTC yerine 06:37–07:38 UTC, yani 5–6 saat gecikme); herkese açık depoda 60 gün hiç etkinlik olmazsa GitHub zamanlanmış iş akışlarını kendiliğinden kapatır. Gece yedeğinin alınıp alınmadığı bu yüzden ayrıca izlenmelidir (ör. dışarıdan "yedek geldi mi" denetimi).
+Zamanlama kuralları (GitHub): zamanlanmış iş akışı yalnızca varsayılan dalda çalışır; yoğunlukta gecikebilir veya düşürülebilir (gözlenen: 01:23 UTC yerine 06:37–07:38 UTC, yani 5–6 saat gecikme); herkese açık depoda 60 gün hiç etkinlik olmazsa GitHub zamanlanmış iş akışlarını kendiliğinden kapatır. Gece yedeğinin alınıp alınmadığını bu yüzden `elvankent-yedek-izleme` iş akışı ayrıca denetler.
 
-### Açılış kapısı (sizin yapmanız gerekenler — anahtarlar uydurulmadı)
+### Açılış kapısı (yeni bir kurulum için kontrol listesi)
 - [ ] Yedek deposu: Cloudflare R2, Backblaze B2 veya AWS S3'te bir kova ("versioning" açık önerilir) ve yalnızca bu kovaya yazabilen erişim anahtarı.
 - [ ] Supabase › Project Settings › Storage › **S3 Connection**: S3 erişimini açın, uç nokta, bölge ve erişim anahtarı oluşturun.
 - [ ] Supabase › Project Settings › Database › Connection string (Session pooler, IPv4): `SUPABASE_DB_URL`.
@@ -51,7 +47,7 @@ Zamanlama kuralları (GitHub): zamanlanmış iş akışı yalnızca varsayılan 
   - Variables: `ELVANKENT_BACKUP_ENABLED=true`, `BACKUP_BUCKET`, (isteğe bağlı) `BACKUP_S3_PROVIDER` (ör. `Cloudflare`, `AWS`), `BACKUP_RETENTION_DAYS`
 - [ ] Actions › elvankent-backup › **Run workflow** ile elle çalıştırın (**Branch: `claude/elvankent-real-estate-platform-vxq9dj`** — KI-41: yedek sırları `uretim-yedek` ortamında, yalnız production dalından verilir; başka daldan başlatılan yedek dal sınırına takılır); yeşil bitmeli ("Yedek alınmadı" uyarısı görünmemeli), depoda `db-TARIH.dump` + `.fingerprint.txt` + `.tables.txt` + `.sha256` ve `storage/current/…` oluşmalı. Log'da "Ortak anlık görüntü alınamadı" uyarısı varsa `SUPABASE_DB_URL` oturum (session) kipindeki bağlantı olmalıdır.
 - [ ] Bu yedeği indirip bir **test** sunucusunda `scripts/restore-drill.sh` ile geri yükleyin (aşağıdaki "Geri yükleme tatbikatı"); tatbikat "başarılı" bitmeli.
-- [x] Supabase › Database › Backups: planın sunduğu yedek/PITR durumunu bu belgenin tablosuna yazın. (31.10.2026: Free Plan, sağlayıcı yedeği ve PITR **yok** → canlı verinin tek yedeği bu iş akışı olacak; O-3 kararı bu yöndedir.)
+- [ ] Supabase › Database › Backups: planın sunduğu yedek/PITR durumunu okuyup kendi depo dışı kaydınıza yazın.
 
 ## Elle yedek (bilgisayarınızdan)
 
@@ -130,9 +126,20 @@ ADMIN_DB_URL="postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" bas
 
 Tatbikat kaynak veritabanında hiçbir şeyi değiştirmez (yedek alma yalnızca okur). Production veritabanı tatbikat hedefi **olmaz**; production yedeği yalnızca test sunucusunda denenir.
 
+## Gerçek yedekle prova (GitHub Actions)
+
+`elvankent-restore-drill` iş akışı son gece yedeğini çalıştırıcıdaki **yerel** veritabanına yükler, bütünlüğü ve şemayı denetler, örnek Storage
+dosyalarını karşılaştırır ve hepsini siler. Canlıya bağlanacak sırrı yoktur; günlüğe kayıt içeriği yazılmaz. Yalnız şu üç koşulla çalışır:
+
+1. Depo değişkeni `RESTORE_DRILL_REAL_DATA_APPROVED=true` (depo sahibi açar, provadan sonra kapatır; kapalıyken iş atlanır).
+2. GitHub ortamı `restore-drill`: her çalışma depo sahibinin onayını bekler.
+3. Elle başlatma: Actions › `elvankent-restore-drill` › **Run workflow** (production dalı).
+
+Gereken sırlar: yalnız okuma yetkili `RESTORE_S3_ACCESS_KEY_ID` ve `RESTORE_S3_SECRET_ACCESS_KEY`. Üç ayda bir yineleyin.
+
 ## Doğrulama kaydı (FAZ 3, yerel, 11.10.2026)
 
-Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Production veritabanına, gerçek Supabase projesine ve gerçek müşteri verisine **dokunulmadı**; yazma gerektiren denemeler `karay_p3_*` adlı geçici veritabanlarında ve geçici bir kovada yapıldı, sonda silindi. Ayrıntı: [PHASE3_SECURITY_BACKUP.md](PHASE3_SECURITY_BACKUP.md) › Yedekleme ve geri yükleme.
+Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Production veritabanına, gerçek Supabase projesine ve gerçek müşteri verisine **dokunulmadı**; yazma gerektiren denemeler `karay_p3_*` adlı geçici veritabanlarında ve geçici bir kovada yapıldı, sonda silindi.
 
 | Deneme | Sonuç |
 | --- | --- |
@@ -164,6 +171,6 @@ Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Produc
 | Storage: bir marka dosyası silindi → `restore:storage --apply` | yalnızca eksik dosya yüklendi (1 yüklendi, 180 atlandı); SHA-256 birebir aynı |
 | V1 canlı kopyası → 25 migration (docs/PRODUCTION_MIGRATION.md) | 25/25 başarılı, son kontrol 21/21 TAMAM (25 satır; 4'ü önceki sayılarla KARŞILAŞTIRMA satırı) |
 
-Yerel prova Supabase'e benzeyen yerel bir PostgreSQL 16 yığınında yapıldı. **Gerçek Supabase projesinde geri yükleme provası henüz yapılmadı** (canlı/sağlayıcıya dokunulmadı) → "Açılış kapısı"nın son iki maddesi.
+Yerel prova Supabase'e benzeyen yerel bir PostgreSQL 16 yığınında yapıldı. Gerçek gece yedeği ayrıca bir test çalıştırıcısındaki yerel yığına yüklendi (KI-24). **Barındırılan yeni bir Supabase projesine geri yükleme henüz denenmedi.**
 
 **Geri yükleme tatbikatı:** 3 ayda bir son gece yedeğini test projesine geri yükleyip "Tam geri yükleme" 3–5'i uygulayın; sonucu bu tabloya ekleyin.

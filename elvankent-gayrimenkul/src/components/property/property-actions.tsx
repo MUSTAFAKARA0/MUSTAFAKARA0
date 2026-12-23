@@ -118,7 +118,7 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
  * YOKTUR: Ticaret Bakanlığı EİDS kuralına göre sosyal medyada ve WhatsApp'ta yalnız EİDS doğrulamalı ilan bağlantısı
  * paylaşılabilir (13.06.2026 duyurusu; kurala aykırı paylaşımlara emlak işletmelerine idari para cezası uygulanıyor).
  * Ofis sitesindeki ilan bağlantısı EİDS doğrulamalı değildir; ziyaretçiye bu bağlantıyı sosyal ağlara gönderen düğme
- * sunmak ofisi cezaya açar. Bkz. docs/legal/HUKUK_UYUM_2026-11-22.md (R-1).
+ * sunmak ofisi cezaya açar.
  */
 export function ShareButton({
   propertyId,
