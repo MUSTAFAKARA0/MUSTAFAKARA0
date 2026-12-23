@@ -278,7 +278,7 @@ Son güncelleme: [GG.AA.YYYY]
 3. **Kullanım amaçları.** Talebinize yanıt vermek, hizmeti sunmak ve geliştirmek, güvenliği sağlamak, yasal yükümlülükleri yerine getirmek. Ayrıntılar: [Aydınlatma Metni].
 4. **Paylaşım.** Kişisel verilerinizi satmayız veya reklam amacıyla üçüncü kişilerle paylaşmayız. Yalnızca hizmeti sunmak için çalıştığımız alt hizmet sağlayıcılarla (Supabase – AB/Almanya; Vercel – AB/Almanya; Resend – AB; Sentry – AB; Cloudflare R2 – yedekleme; [e-posta sağlayıcı]) ve mevzuat gereği yetkili kurumlarla paylaşırız. Yurt dışı aktarım KVKK md.9'a uygun yapılır.
 5. **Müşteri verileri (ofis verileri).** Emlak ofislerinin panelde tuttuğu müşteri, talep, randevu ve ilan verileri ofise aittir. KARAYS bu verileri yalnızca Veri İşleme Sözleşmesi çerçevesinde, ofisin talimatıyla ve hizmetin sunulması için işler; kendi amaçları için kullanmaz, pazarlamada kullanmaz ve satmaz.
-6. **Güvenlik.** Şifreli bağlantı (HTTPS/TLS), veritabanında satır bazlı yetkilendirme (RLS), rol bazlı yetki, iki adımlı doğrulama seçeneği, erişim ve işlem denetim kayıtları, şifreli yedekleme, hata kayıtlarında kişisel verinin maskelenmesi.
+6. **Güvenlik.** Şifreli bağlantı (HTTPS/TLS), veritabanında satır bazlı yetkilendirme (RLS), rol bazlı yetki, iki adımlı doğrulama seçeneği, erişim ve işlem denetim kayıtları, yedekleme (veriler depolanırken sağlayıcı tarafından şifrelenir), hata kayıtlarında kişisel verinin maskelenmesi.
 7. **Çerezler.** Bkz. [Çerez Politikası].
 8. **Saklama.** Bkz. [Saklama ve İmha Özeti].
 9. **Haklarınız ve iletişim.** KVKK md.11 haklarınız için bkz. [İlgili Kişi Başvuru Yolu]. Sorularınız: [kvkk@karays.com].
@@ -391,7 +391,7 @@ Taraflar, KVKK md.12/2 uyarınca veri güvenliği tedbirlerinin alınmasında m�
 Kişisel verilere ilişkin konularda bu sözleşme Hizmet Sözleşmesi'ne göre önceliklidir.
 
 **Ek-1 – Teknik ve idari tedbirler (özet)**
-- Aktarımda TLS şifreleme; depolamada sağlayıcı düzeyinde şifreleme; şifreli yedekler.
+- Aktarımda TLS şifreleme; depolamada ve yedek deposunda sağlayıcı düzeyinde şifreleme.
 - Veritabanında satır bazlı yetkilendirme (RLS) ile ofisler arası mantıksal ayrım; rol ve yetki bazlı erişim; iki adımlı doğrulama seçeneği.
 - Denetim kayıtları (2 yıl), kayıtlarda e-posta maskelenmesi; hata izleme kayıtlarında e-posta/telefon maskelenmesi.
 - Form kayıtlarında ham IP yerine geri döndürülemez özet; hız sınırlama ve spam önleme.

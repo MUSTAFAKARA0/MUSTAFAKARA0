@@ -19,7 +19,8 @@
 --   sunucusunda (GoTrue) yapılır; bayrağı sunucu anahtarı temizler. Süper yönetici yetkisi (is_super_admin) değişmez.
 --
 -- Değişmeyenler: tablolar, var olan politikalar, fonksiyon imza ve yetkileri, veri; bayrağı olmayan kullanıcıların davranışı.
--- Bağımlılık: 20260928000002 (iki fonksiyonun önceki tanımı). Başka bekleyen dosyaya bağlı değildir.
+-- Bağımlılık: 20260928000002 (iki fonksiyonun önceki tanımı), 20260930000002 (site_configs) ve bekleyen 20270614000003
+--   (password_flag) ÖN KOŞULDUR: bayrağı istemci kendisi kaldırabiliyorsa kapı anlamsızdır. Runbook 01 (satır 9) ve 03 denetler.
 -- Testler: tests/security/password-flag-db-boundary.test.mjs (PFB-01…).
 --
 -- GERİ DÖNÜŞ: user_org_ids() ve set_require_admin_mfa() 20260928000002'deki tanımlarına BİREBİR döner
