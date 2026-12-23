@@ -170,3 +170,63 @@ describe('YH-4 satış aşamalarındaki açık talep sayısı', async () => {
     assert.doesNotMatch(page, /\.from\('leads'\)/);
   });
 });
+
+describe('YH-5 dışa aktarma', async () => {
+  const { EXPORT_MAX_ROWS, exportFile, loadExportRows } = await import('@/modules/export/rows');
+  const source = (n, seen = []) => async (from, to) => {
+    seen.push([from, to]);
+    return { data: times(Math.max(0, Math.min(to, n - 1) - from + 1), (i) => ({ no: from + i })), error: null };
+  };
+  const text = (parts) => new Response(parts).text();
+  const columns = [{ key: 'no', label: 'No' }, { key: 'ad', label: 'Ad' }];
+  const file = (loaded, format) => exportFile({ entity: 'talepler', columns, format, base: 'ofis-talepler-2026-12-23', ...loaded });
+
+  test('YH-5a 10.000 kayıttan sonrası da gelir; sınırın altında kesildi denmez', async () => {
+    const r = await loadExportRows(source(11_200));
+    assert.equal(r.rows.length, 11_200);
+    assert.equal(r.rows.at(-1).no, 11_199);
+    assert.equal(r.truncated, false);
+  });
+  test('YH-5b tam sınırda kesilmiş sayılmaz; bir fazlasında sayılır ve satır sayısı sınırda kalır', async () => {
+    assert.equal(EXPORT_MAX_ROWS, 50_000);
+    const exact = await loadExportRows(source(EXPORT_MAX_ROWS));
+    assert.deepEqual([exact.rows.length, exact.truncated], [50_000, false]);
+    const over = await loadExportRows(source(EXPORT_MAX_ROWS + 1));
+    assert.deepEqual([over.rows.length, over.truncated], [50_000, true]);
+  });
+  test('YH-5c bir sayfa okunamazsa yarım dosya verilmez', async () => {
+    await assert.rejects(loadExportRows(async (from) => (from ? { data: null, error: { message: 'zaman aşımı' } } : { data: times(1000, () => ({})), error: null })), /zaman aşımı/);
+  });
+  test('YH-5d kesilen dosya bunu adında ve içinde söyler; tam dosyanın biçimi değişmez', async () => {
+    const rows = [{ no: 1, ad: 'İnci' }, { no: 2, ad: '=1+1' }];
+    const csv = file({ rows, truncated: false }, 'csv');
+    assert.equal(csv.filename, 'ofis-talepler-2026-12-23.csv');
+    // text() baştaki BOM'u atar; baytlarda durduğu ayrıca denetlenir
+    assert.equal(await text(csv.body), "No;Ad\r\n1;İnci\r\n2;'=1+1\r\n");
+    const bytes = new Uint8Array(await new Response(file({ rows, truncated: false }, 'csv').body).arrayBuffer());
+    assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
+    const json = JSON.parse(await text(file({ rows, truncated: false }, 'json').body));
+    assert.deepEqual([json.entity, json.count, json.rows, 'truncated' in json], ['talepler', 2, [{ no: 1, ad: 'İnci' }, { no: 2, ad: '=1+1' }], false]);
+
+    const cutCsv = file({ rows, truncated: true }, 'csv');
+    assert.equal(cutCsv.filename, 'ofis-talepler-2026-12-23-EKSIK-ilk-2-kayit.csv');
+    assert.match(await text(cutCsv.body), /\r\nUYARI: Bu dosya eksiktir\. En yeni 2 kayıt yazıldı, daha eski kayıtlar dosyada yok\.\r\n$/);
+    const cutJson = JSON.parse(await text(file({ rows, truncated: true }, 'json').body));
+    assert.equal(cutJson.truncated, true);
+    assert.match(cutJson.warning, /Bu dosya eksiktir/);
+  });
+  test('YH-5e büyük dosya parça parça gönderilir, içerik bozulmaz', async () => {
+    const rows = times(5000, (i) => ({ no: i, ad: 'Şğıİöü'.repeat(10) }));
+    let chunks = 0;
+    const parts = [];
+    for await (const c of file({ rows, truncated: false }, 'csv').body) (chunks++, parts.push(c));
+    assert.ok(chunks > 5, `${chunks} parça`);
+    assert.equal(Buffer.concat(parts).toString('utf8').split('\r\n').length, 5002);
+  });
+  test('YH-5f uç bu yükleyiciyi kullanır; kesilme denetim kaydına da yazılır', () => {
+    const route = readFileSync(new URL('../../src/app/api/admin/export/[entity]/route.ts', import.meta.url), 'utf8');
+    assert.equal(route.match(/loadExportRows\(\(from, to\) =>/g).length, 3);
+    assert.match(route, /metadata: \{ entity, format, rows: rows\.length, truncated \}/);
+    assert.doesNotMatch(route, /10_000/);
+  });
+});
