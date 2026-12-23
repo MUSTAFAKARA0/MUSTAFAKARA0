@@ -112,7 +112,7 @@ Theme Engine: applyTheme → tokenlar + designCss(tema, manifest) → YALNIZCA s
 KARAY › Web Siteleri › Yeni site oluştur (/platform/siteler/yeni)
   1 Site bilgileri  (ad, firma, alan adı/alt alan adı, logo, iletişim, sosyal medya, temel SEO, sahip hesabı)
   2 Site tipi       (İÇERİK ve ÖZELLİK mimarisi: site-types.ts — 5 tip)
-  3 Tasarım ailesi  (GÖRSEL dil: catalog/<aile>/ — 6 aile; global kapalı aile seçilemez)
+  3 Tasarım ailesi  (GÖRSEL dil: catalog/<aile>/; global kapalı aile seçilemez)
   4 Tasarım seçenekleri (hero, header, kart, footer, hareket, tipografi, renk, ana sayfa kompozisyonu)
   5 Önizleme        (/site-onizleme: manifest + Site Renderer bileşenleri + örnek içerik, çerçevede)
   6 Onay ve oluşturma → createSite → (logo) → publishNewSite

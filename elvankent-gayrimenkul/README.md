@@ -1,9 +1,9 @@
-# Elvankent Gayrimenkul — Emlak Platformu (V2)
+# KARAYS
 
-`elvankentgayrimenkul.com` için geliştirilmiş; mobil öncelikli, SEO uyumlu ve **çok kiracılı (SaaS'a hazır)** gayrimenkul platformu. Elvankent Gayrimenkul varsayılan kiracıdır; aynı altyapıda başka emlak ofisleri kendi alan adı, markası, kullanıcıları ve yalıtılmış verileriyle çalışabilir.
+Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi web sitesi, ilan yönetimi, CRM'i, alan adı, markası ve yalıtılmış verisi olur. "Elvankent Gayrimenkul" depodaki örnek (varsayılan) ofistir. Klasör adı tarihsel nedenlerle `elvankent-gayrimenkul` olarak kalmıştır.
 
 - **Ziyaretçi:** gelişmiş arama ve filtreler, SEO dostu kategori ve bölge sayfaları, 4K fotoğraflardan üretilen hızlı galeri (tam ekran, yakınlaştırma, klavye/kaydırma), gizlilik korumalı harita, WhatsApp/telefon, bilgi-randevu-değerleme formları, favoriler ve karşılaştırma (üyeliksiz), paylaşım, müşteriye özel ilan seçkileri, blog, dinamik paylaşım görselleri.
-- **Ofis paneli (`/admin`):** özet panel, otomatik kaydeden ilan sihirbazı, 4K fotoğraf yükleme (devam ettirilebilir), sıralama/kapak/döndürme, QR kod ve PDF broşür, CRM (talepler, müşteriler, randevular, koleksiyonlar), analitik, medya kütüphanesi, blog ve sayfalar, bölge sayfaları, SEO ve yönlendirmeler, şirket ayarları (white-label), kullanıcılar ve roller, güvenlik kayıtları, veri dışa aktarma.
+- **Ofis paneli (`/admin`):** özet panel, otomatik kaydeden ilan sihirbazı, 4K fotoğraf yükleme (devam ettirilebilir), sıralama/kapak/döndürme, QR kod ve PDF broşür, CRM (talepler, müşteriler, arama kriterleri, görevler ve Bugün, satış panosu, takvim, randevular), KARAYS Match, Akıllı Sunum, Talep Radar, analitik, medya kütüphanesi, blog ve sayfalar, bölge sayfaları, SEO ve yönlendirmeler, şirket ayarları (white-label), kullanıcılar ve roller, güvenlik kayıtları, veri dışa aktarma.
 - **Süper admin (`/platform`):** organizasyonlar, planlar ve abonelikler, alan adları, kullanıcılar, sistem kayıtları.
 
 ## Belgeler

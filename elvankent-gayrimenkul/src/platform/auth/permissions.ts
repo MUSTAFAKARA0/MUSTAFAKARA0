@@ -2,7 +2,7 @@ import type { Enums } from '@/types/supabase';
 
 /**
  * Merkezi yetki listesi. Veritabanındaki role_permissions tablosunun birebir
- * aynısıdır (tests/security/permissions.test.mjs ikisini karşılaştırır).
+ * aynısıdır.
  * Güvenlik kararı VERİTABANINDA (RLS) verilir; bu dosya arayüzde hangi
  * menü/butonların gösterileceğini belirlemek ve sunucu tarafında erken
  * reddetmek içindir.

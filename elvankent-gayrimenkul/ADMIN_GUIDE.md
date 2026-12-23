@@ -1,67 +1,263 @@
 # Yönetim Paneli Kullanım Kılavuzu
 
-Panel adresi: **`/admin`** (ör. `https://elvankentgayrimenkul.com/admin`). Menüde yalnızca rolünüzün yetkili olduğu bölümler görünür; yetkiler ayrıca veritabanında da denetlenir.
+KARAYS, emlak ofisleri için bir yazılım platformudur. Bu kılavuz ofis panelini ekran ekran anlatır. Panel adresi sitenizin adresinin sonuna **`/admin`** eklenerek açılır (ör. `https://ornekemlak.com/admin`).
+
+Menüde yalnızca rolünüzün ve paketinizin izin verdiği bölümler görünür. Burada anlatılan bir ekranı görmüyorsanız önce [roller](#roller-kim-ne-yapabilir) ve [paketler](#hangi-özellik-hangi-pakette) tablolarına bakın. Bazı ekranlarda "güncelleme uygulandığında görünür" yazabilir; bu, özelliğin veritabanı güncellemesinin henüz yapılmadığı anlamına gelir. Teknik yapı için: [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+## Roller: kim ne yapabilir
+
+| İş | Sahip | Yönetici | Danışman | Editör | İzleyici |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| İlanları görme | ✓ | ✓ | ✓ | ✓ | ✓ |
+| İlan ekleme, düzenleme, fotoğraf yükleme | ✓ | ✓ | ✓ | ✓ | – |
+| İlan yayınlama, satıldı / kiralandı yapma | ✓ | ✓ | ✓ | – | – |
+| İlan silme, geri yükleme | ✓ | ✓ | – | – | – |
+| Müşteri, talep, görev, eşleşme görme | ✓ | ✓ | ✓ | – | ✓ |
+| Müşteri, talep, görev ekleme ve düzenleme | ✓ | ✓ | ✓ | – | – |
+| Müşteri ve talep silme, anonimleştirme | ✓ | ✓ | – | – | – |
+| Randevu yönetme, seçki hazırlama | ✓ | ✓ | ✓ | – | – |
+| Analitik | ✓ | ✓ | ✓ | – | ✓ |
+| Blog, sayfa ve bölge içerikleri; SEO | ✓ | ✓ | – | ✓ | – |
+| Site yönetimi, marka, ayarlar | ✓ | ✓ | – | – | – |
+| Kullanıcılar, güvenlik kayıtları, dışa aktarma | ✓ | ✓ | – | – | – |
+| Abonelik ve fatura bilgisi; müşteriyi kalıcı silme | ✓ | – | – | – | – |
+
+Danışmanın hangi müşteri, talep ve randevuları göreceğini ofis belirler (bkz. [Ayarlar › Danışman görünürlüğü](#ayarlar)). Sahip ve yönetici her zaman hepsini görür.
+
+**Günlük kullanım özeti**
+
+- **Sahip:** Bugün ekranı, analitik, ekip, abonelik.
+- **Yönetici:** ilan onayı, kayıt dağıtımı, site ve ayarlar.
+- **Danışman:** Bugün, talepler, müşteriler, eşleşmeler, seçkiler, kendi ilanları.
+- **Editör:** ilan hazırlar ve **Onaya gönder** ile iletir; blog, bölge, medya ve SEO'yu yürütür. Müşteri bilgilerini görmez.
+- **İzleyici:** kayıtları görür, değiştiremez.
+
+## Hangi özellik hangi pakette
+
+| Özellik | Başlangıç | Profesyonel | Kurumsal |
+| --- | :-: | :-: | :-: |
+| İlanlar, web sitesi, medya, blog, bölgeler, SEO | ✓ | ✓ | ✓ |
+| Talepler, müşteriler, randevular, arama kriterleri | ✓ | ✓ | ✓ |
+| Standart satış aşamaları | ✓ | ✓ | ✓ |
+| Ziyaretçi etkileşim analitiği | ✓ | ✓ | ✓ |
+| Özel alan adı | ✓ | ✓ | ✓ |
+| Satış panosu ve özelleştirilebilir aşamalar | – | ✓ | ✓ |
+| Müşteri zaman çizelgesi | – | ✓ | ✓ |
+| Görevler, takvim | – | ✓ | ✓ |
+| KARAYS Match (Eşleşmeler) | – | ✓ | ✓ |
+| Koleksiyonlar (müşteriye özel sunum) | – | ✓ | ✓ |
+| Satış analitiği, Talep Radar | – | ✓ | ✓ |
+| PDF broşür | – | ✓ | ✓ |
+| Ekip (danışman) analitiği ve ekip CSV'si | – | – | ✓ |
+
+Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paketinizi ve kullanımınızı **Ayarlar › Plan ve kullanım** bölümünde görürsünüz.
 
 ## Giriş ve hesap
 
-- **Giriş:** e-posta ve şifre. Hatalı denemeler güvenlik kaydına yazılır.
-- **Şifremi unuttum:** e-postanıza sıfırlama bağlantısı gönderilir.
-- **İlk giriş:** yönetici tarafından verilen geçici şifreyle giriş yaptıktan sonra kendi şifrenizi belirlemeniz istenir (en az 10 karakter, harf ve rakam).
-- **Hesabım:** ad-soyad ve şifre değişikliği.
-- Birden fazla ofise üyeyseniz sol üstteki ofis seçiciden geçiş yapabilirsiniz.
+- **Davet:** Ekibe e-postayla davet edilirsiniz. Bağlantıyı açıp şifrenizi belirler ve **Daveti kabul et ve hesabımı etkinleştir** dersiniz; zaten hesabınız varsa mevcut şifrenizle **Daveti kabul et**. Bağlantı 72 saat geçerlidir ve bir kez kullanılır. Süresi dolduysa ofis yöneticinizden yenisini isteyin.
+- **Giriş yap:** e-posta ve şifre. İki adımlı doğrulama açıksa ardından telefonunuzdaki 6 haneli kod istenir. Girişten sonra **Bugün** ekranı açılır.
+- **Şifremi unuttum:** e-postanıza tek kullanımlık bağlantı gelir. Şifre en az 10 karakter olmalı, harf ve rakam içermelidir.
+- **Hesabım** (menünün sol altındaki hesap simgesinden; telefonda önce menüyü açın): ad soyad, **Şifre değiştir**, **İki adımlı doğrulama** ve bildirim tercihleri.
+- **İki adımlı doğrulama kurma:** Hesabım › **Kur** › **Kuruluma başla**; telefonunuzdaki doğrulama uygulamasıyla QR kodu okutup kodu girin. Telefonunuzu kaybederseniz ofis sahibinden sıfırlamasını isteyin.
+- **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da tercih görünse de platform genelinde etkinleştirilmeden e-posta gönderilmez.
+- Birden fazla ofise üyeyseniz sol üstteki **Ofis değiştir** ile geçiş yaparsınız.
 
-## Panel (Dashboard)
+Üst çubukta arama kutusu (ilan no, başlık, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.
 
-Son 7 / 30 / 90 gün için: ilan sayıları (aktif, taslak, satılan, kiralanan), görüntülenme ve tekil ziyaretçi, favoriler, WhatsApp ve telefon tıklamaları, talepler, talep kaynakları, en çok görüntülenen/favorilenen ilanlar, popüler konumlar, son ilanlar, son talepler ve yaklaşan randevular.
+## İlk kurulum (yeni ofis)
+
+Yeni açılan ofiste sahip ya da yönetici ilk girişte kurulum adımlarına yönlenir: **Hoş geldiniz › Ofis bilgileri › Tasarım › Palet › Önizleme › Tamamla**. Önizleme hiçbir şeyi değiştirmez. **Kurulumu tamamla** dedikten sonra tasarım, renkler ve yazı tipi kilitlenir; değiştirmek için KARAYS ile iletişime geçmeniz gerekir. Logo, ofis adı, iletişim, metinler, menü ve SEO her zaman düzenlenebilir.
+
+Genel bakış ekranındaki **Sitenizi kurun** listesi kalan adımları gösterir: firma bilgileri, logo, iletişim ve adres, tasarım, ilk ilan, SEO, yayın. Sitenin ziyaretçilere açılması KARAYS ekibinin kontrolünden sonra olur.
+
+## Bugün
+
+Günün işlerini tek yerde toplar: geciken ve bugünkü görevler (**Görevlerim**), **Yeni talepler**, **Yaklaşan randevular** (bugün ve sonraki iki gün), **Takibi gelenler**, yeni eşleşmeler, **Bekleyen satış işleri** (14 günden uzun süredir aynı aşamada). Bütün kayıtları gören kullanıcılar **Ekip durumu** bölümünü de görebilir. Üstteki kartlar ilgili bölüme götürür. **Yeni görev** ile hemen görev açabilirsiniz.
+
+Başlangıç paketinde görev bölümü yerine kısa bir bilgi görünür; talepler, randevular ve takipler çalışmaya devam eder.
+
+## Genel bakış
+
+Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu kartları; portföy; etkileşim (favori, WhatsApp ve telefon tıklaması, tekil ziyaretçi); talep kaynakları; en çok görüntülenen ve favorilenen ilanlar; popüler konumlar; son ilanlar ve talepler.
 
 ## İlanlar
 
-**Liste:** durum sekmeleri (Taslak, Onay bekleyen, Yayında, Satıldı, Kiralandı, Arşiv, Çöp kutusu), arama (ilan no, başlık), filtreler, sıralama ve toplu işlemler (yayınla, arşivle, öne çıkar, çöpe taşı). Satır menüsünde: düzenle, sitede gör, kopyala, QR kod, PDF broşür.
+**Liste:** alt menüde Tüm ilanlar, Yeni ilan, Taslaklar, Onay bekleyenler, Aktif ilanlar, Satılanlar, Kiralananlar ve Çöp kutusu vardır. Arama, ilan türü, tarih, kategori ve fiyatla süzebilirsiniz. İlanları seçince toplu işlemler açılır: **Yayınla, Arşivle, Öne çıkar, Çöpe taşı**. Satır menüsünde **Düzenle, Sitede görüntüle / Önizle, Kopyasını oluştur, QR kodu indir, PDF broşür** bulunur.
 
-**Yeni ilan:** ilan türü, emlak tipi ve başlıkla taslak oluşturulur; ardından adım adım sihirbaz açılır. Tüm alanlar **otomatik kaydedilir** (sağ üstte "Kaydedildi" görünür). Aynı ilan başka bir oturumda değiştirilirse üzerine yazılmaz, uyarı gösterilir.
+**Yeni ilan:** ilan türü, emlak tipi ve başlıkla taslak açılır, sonra adımlar gelir. Değişiklikler kendiliğinden kaydedilir. Aynı ilanı başka biri kaydettiyse uyarı görürsünüz; üzerine yazılmaz.
 
-1. **Temel bilgiler:** başlık, fiyat, para birimi, aidat, depozito, pazarlık.
-2. **Konum:** il, ilçe, mahalle, açık adres ve haritada nokta. **Konum gösterimi**: *yaklaşık* (önerilen, ~200 m), *yalnızca mahalle* veya *tam konum* (yalnızca mülk sahibinin onayı varsa). Açık adres ziyaretçiye hiçbir zaman gösterilmez.
-3. **Özellikler:** m², oda, kat, bina yaşı, ısıtma, otopark, tapu, cephe ve özellik listeleri.
-4. **Fotoğraflar:** sürükleyip bırakın veya seçin (JPG, PNG, WEBP, AVIF; iPhone HEIC mümkünse otomatik dönüştürülür). Her dosya en fazla 50 MB, en az 600×400 px; ilan başına 50 fotoğraf. 4K fotoğraflar desteklenir: büyük dosyalar kesintide kaldığı yerden devam eder. Fotoğraflar sunucuda doğrulanır, yönü düzeltilir ve 320–2880 px WebP boyutlarına dönüştürülür; orijinal dosya ve konum (GPS) bilgisi ziyaretçiye gönderilmez. Sıralama sürükle-bırak veya "Öne al / Arkaya al" ile yapılır; menüden kapak seçme, döndürme, açıklama (alt metin) ve değiştirme yapılabilir.
+1. **Temel bilgiler:** başlık, tür, fiyat, para birimi, aidat, depozito, pazarlık. Olağan dışı fiyatlarda uyarı çıkar.
+2. **Konum:** il, ilçe, mahalle, açık adres (gizli) ve harita noktası. **Sitede gösterim:** *Yaklaşık konum (~200 m)* önerilir; *Sadece mahalle* ya da *Tam konum* seçilebilir. Tam konum için mülk sahibinin onayını alın. Açık adres ziyaretçiye gösterilmez.
+3. **Özellikler:** alan, oda, bina, arsa / imar, tapu bilgileri ve olanaklar.
+4. **Fotoğraflar:** sürükleyip bırakın ya da **Fotoğraf seç**. JPG, PNG, WEBP, AVIF veya HEIC; dosya başına en fazla 50 MB, en az 600×400 px, ilan başına 50 fotoğraf. Büyük dosyalar kesintiden sonra kaldığı yerden sürer. Fotoğraf menüsünde **Kapak fotoğrafı yap, Açıklamayı düzenle, Sola / Sağa döndür, Fotoğrafı değiştir, Öne al, Arkaya al, Sil** vardır.
 5. **Açıklama:** ilan metni.
-6. **SEO:** arama sonucu önizlemesi, SEO başlığı, açıklama, ilan adresi ve paylaşım görseli. Yayındaki ilanın adresi değişirse eski adres otomatik yönlendirilir.
-7. **Yayınlama:** eksik alan kontrol listesi, durum geçişleri (yayınla, onaya gönder, satıldı, kiralandı, arşivle), vitrin/ana sayfa seçenekleri, QR kod (PNG/SVG), PDF broşür, performans ve fiyat/işlem geçmişi.
+6. **SEO:** arama önizlemesi, başlık, meta açıklama, ilan adresi, paylaşım görseli.
+7. **Yayınlama:** kontrol listesi, **Yayınla / Onaya gönder / Satıldı olarak işaretle / Kiralandı olarak işaretle / Arşivle**, vitrin seçenekleri, QR kod (PNG ve baskı için SVG), PDF broşür, performans, fiyat ve işlem geçmişi.
 
-Yayınlamak için en az: başlık (10+ karakter), açıklama (50+ karakter), fiyat, il ve ilçe, bir fotoğraf gerekir. **Editör** rolü yayınlayamaz; "Onaya gönder" ile yetkili kişiye iletir.
+Yayın için gerekenler: başlık (en az 10 karakter), açıklama (en az 50 karakter), fiyat, il ve ilçe, en az bir fotoğraf.
 
-**Çöp kutusu:** silinen ilanlar sitede görünmez ve geri yüklenebilir. **Kalıcı silme** geri alınamaz; yayında olmuş ilanın adresi ilgili kategori sayfasına yönlendirilir.
+Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilana uyan müşterileri gösterir (Profesyonel ve Kurumsal).
 
-## Müşteri ilişkileri (CRM)
+**Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
 
-- **Talepler:** web sitesi formları (bilgi, randevu, değerleme, iletişim) ve elle girilen talepler. Durumlar: Yeni › İletişime geçildi › Görüşme › Randevu › Takip › Kapandı / İptal. Sorumlu atama, takip tarihi, not/arama/WhatsApp kaydı ekleme. Talep kaynağı (web sitesi, WhatsApp, telefon, ilan, QR…) raporlarda kullanılır.
-- **Müşteriler:** aynı telefon/e-posta ile gelen talepler aynı müşteride birleşir. Müşteri kartında tüm talepler ve randevular görünür.
-- **Randevular:** yaklaşan / geçmiş / iptal edilen; onaylama, tamamlama, iptal.
-- **Koleksiyonlar (seçkiler):** müşteriye özel ilan seçkisi hazırlayıp tek bir bağlantıyla paylaşın. Bağlantı tahmin edilemez, arama motorlarında listelenmez; süre sınırı verilebilir, istediğiniz zaman iptal edilebilir. Açılma sayısı görünür.
-- **Favoriler / Etkileşimler (Analitik):** ilan bazında görüntülenme, WhatsApp, telefon, form, favori ve paylaşım sayıları; talep kaynakları. Kişisel veri toplanmaz; tekil ziyaretçi günlük değişen anonim bir özetle hesaplanır.
+## Müşteri ilişkileri
 
-## İçerik
+### Müşteriler
 
-- **Medya:** tüm görseller; ilan, tarih, dosya tipi ve boyuta göre filtreleme; kullanılmayan görselleri silme. Depolama kullanımınız plan sınırıyla birlikte görünür.
-- **Bölgeler:** il/ilçe/mahalle için rehber sayfaları (giriş metni, rehber, sık sorulan sorular, SEO). Sayfada o bölgedeki yayındaki ilanlar ve ilanlardan hesaplanan fiyat aralıkları otomatik gösterilir. Doğrulayamadığınız iddialar (en iyi, en ucuz vb.) yazmayın.
-- **Blog / İçerikler:** blog yazıları (taslak, yayın, ileri tarihli yayın, kapak görseli, SEO; yayın için en az 200 karakter) ve sabit sayfalar (Hakkımızda, Hizmetler, KVKK, Gizlilik, Çerez, Kullanım koşulları). Metinler güvenli Markdown ile yazılır; "Önizleme" sekmesi sitedeki görünümü gösterir. `{{sirket}}`, `{{telefon}}` gibi alanlar şirket bilgileriyle otomatik doldurulur.
-  - **Hukuki metinler taslaktır** ve kesin hukuki tavsiye değildir. Bir hukuk danışmanı inceleyip onaylayana kadar sitede "hukuki danışman tarafından doğrulanmalıdır" uyarısı görünür. İnceleme sonrası sayfada "hukuk danışmanı tarafından incelendi" kutusunu işaretleyip kaydedin; metni değiştirirseniz onayı yeniden vermeniz gerekir.
-- **SEO:** ana sayfa başlığı ve açıklaması, Google Search Console doğrulama kodu, site paylaşım görseli (1200×630), yönlendirmeler (eski adres → yeni adres; kalıcı veya geçici), site haritası ve robots.txt bağlantıları.
+Aynı telefon ya da e-postayla gelen talepler mevcut müşteriye bağlanır. Listeyi ad, telefon, yaşam döngüsü, etiket, sorumlu, arşiv ve bölge (arama kriterine göre) ile süzebilirsiniz. Elle eklemek için **Yeni müşteri**.
+
+Müşteri kartının sekmeleri:
+
+- **Özet:** açık talepler, son temas, yaklaşan randevular, hızlı iletişim.
+- **Talepler:** talepler, randevular, paylaşılan seçkiler.
+- **Arama kriterleri:** **Yeni kriter** ile müşterinin ne aradığını yazın (amaç, tür, bölge, bütçe, alan, oda, zorunlu ve tercih edilen özellikler). Eşleşmeler ve Talep Radar bu kriterlerle çalışır. **Uygun ilanlar** aynı sekmededir.
+- **Görevler** ve **Zaman çizelgesi:** Profesyonel ve Kurumsal.
+- **Profil:** müşteri tipi, yaşam döngüsü, etiketler, ek iletişim, sorumlu danışman.
+- **Yönetim:** arşivleme, olası kopya kayıtları **Birleştir**, **Kişisel verileri indir (JSON)**, **Anonimleştir (KVKK)**, çöp kutusuna taşıma. **Kalıcı olarak sil** yalnız sahiptedir. Anonimleştirme ve kalıcı silme geri alınamaz.
+
+Notlara sağlık, din gibi özel nitelikli kişisel bilgi yazmayın.
+
+### Talepler
+
+Web sitesindeki formlardan gelen ve **Yeni talep** ile elle girilen talepler buradadır. Ada, kaynağa, sorumluya ve tarihe göre süzebilirsiniz. Talep sayfasında:
+
+- **Satış aşaması**, tahmini işlem değeri ve öncelik.
+- **Görüşme geçmişi:** not, arama, WhatsApp, e-posta ya da görüşme kaydı ekleyin. İlk yanıt süresi bu kayıtlardan hesaplanır.
+- **Sonraki takip:** tarih verin; günü gelince Bugün ekranında görünür.
+- **Üstlen:** ortak havuzdaki talebi kendinize alın.
+- **Kritere dönüştür**, **Görev ekle**, randevu ekleme.
+
+Talebi silmek sahip ve yöneticidedir; **Silinenler** sekmesinden geri yüklenir.
+
+### Görevler
+
+Müşteri, talep ya da ilana bağlı işler. **Yeni görev** ile başlık, son tarih, saat, hatırlatma, sorumlu ve öncelik girin. Yuvarlak işarete dokununca görev tamamlanır. Hatırlatma panelde bildirim olarak gelir. Görevi başkasına yalnız sahip ve yönetici atar; ortak görevi **Üstlen** ile alırsınız. Durum, son tarih, öncelik ve sorumluya göre süzebilirsiniz.
+
+### Eşleşmeler (KARAYS Match)
+
+Müşteri kriterleriyle yayındaki ilanlarınızın kesin eşleşmelerini gösterir. Sekmeler: **Yeni, İletildi, İlgisiz, Pasif**. Müşteriye **kendiliğinden mesaj gönderilmez**: siz iletip **Müşteriye ilettim** ya da **İlgisiz** olarak işaretlersiniz. Fiyatı bütçenin biraz dışında kalan ilanlar burada değil, müşteri kartında "bütçeye yakın" başlığıyla görünür.
+
+### Satış panosu
+
+Talepleri aşamalar arasında sürükleyin ya da kartın üzerindeki kutudan aşama seçin. **Kaybedildi** seçilince neden sorulur. **Bana atananlar** yalnız sizin taleplerinizi gösterir. Sahip ve yönetici **Aşamalar** düğmesiyle aşama ekler, adlandırır, sıralar ve arşivler; Kazanıldı ve Kaybedildi sabittir.
+
+Başlangıç paketinde pano yoktur; aşamayı talep sayfasından değiştirirsiniz.
+
+### Takvim ve Randevular
+
+- **Takvim:** randevu ve görevleri **Gün, Hafta, Ay, Liste** görünümünde birlikte gösterir. Kayda dokunup **Zamanı değiştir** ile taşıyın. Aynı danışmanın çakışan randevuları işaretlenir.
+- **Randevular:** Yaklaşan, Geçmiş ve İptal edilen listeleri. **Onayla, Tamamlandı, İptal et**; elle eklemek için **Yeni randevu**. Her pakette vardır.
+
+### Koleksiyonlar (müşteriye özel sunum)
+
+**Yeni seçki** ile ilanları seçin, sıralayın, her birine kısa not ekleyin ve bağlantı süresini belirleyin (7–180 gün).
+
+- Paylaşım bağlantısı **yalnız oluşturulduğunda gösterilir**; o anda kopyalayın. Kaybederseniz **Yeni bağlantı üret** deyin; eski bağlantı hemen geçersiz olur.
+- Müşteri bağlantıda ilanları görür, **Beğendim / İlgilenmiyorum** diyebilir ve **Randevu iste** formunu doldurabilir. Yanıtlar **Sunum etkinliği** bölümüne düşer, randevu isteği taleplere eklenir.
+- Bağlantıyı siz gönderirsiniz; KARAYS müşteriye e-posta, SMS ya da WhatsApp göndermez.
+- **İptal et** bağlantıyı kapatır, **Etkinleştir** yeniden açar.
+
+### Analitik
+
+- **Etkileşim:** görüntülenme, tekil ziyaretçi, WhatsApp, telefon, form, favori ve paylaşım sayıları; ilan bazında tablo. Tıklama, aramanın gerçekleştiğini göstermez.
+- **Satış:** ilk yanıt süresi, satış hunisi, kaynak dönüşümü, kayıp nedenleri, görev disiplini.
+- **Ekip:** danışman bazında karşılaştırma. Yalnız sahip ve yönetici, Kurumsal paket.
+- **Talep Radar:** müşterilerinizin etkin arama kriterlerinden nerede, hangi bütçeyle, ne arandığını gösterir. Bölümler: Genel, Talep profili, Eğilim, Karşılanmamış talep, En çok aranan ilanlar. Kişi bilgisi göstermez; 5'ten az müşteriye dayanan sayılar gizlenir. Arz, yalnız sizin yayındaki ilanlarınızdır; piyasa verisi değildir.
+
+Örneklem küçükse "Yetersiz veri" yazar; bu bir hata değildir.
+
+## Web sitesi
+
+**Önce taslak, sonra yayın.** Marka, tasarım, menü, sayfa düzeni ve SEO değişiklikleri **Taslağa kaydet** ile kaydedilir, **Önizle** ile görülür, **Değişiklikleri yayınla** ile siteye çıkar. **Taslağı geri al** yayınlanmamış bütün değişiklikleri siler. Yayınlama yetkisi sahip ve yöneticidedir.
+
+### Marka ve Görünüm
+
+Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıtım metni, renkler, iletişim, adres ve ofis konumu, çalışma saatleri, sosyal medya. Metin okunabilirliği renklere göre kendiliğinden ayarlanır. **Yetki belgesi numarası** taslağa değil, doğrudan siteye kaydedilir.
+
+### Site yönetimi
+
+| Sekme | Ne yapılır |
+| --- | --- |
+| Genel | Firma kimliği, marka renkleri, logolar, ana sayfa görseli |
+| Tasarım | Ofisinize açılan tasarım aileleri, tema ve ayrıntılar (kurulumda kilitlendiyse görünmez) |
+| Ana Sayfa | Bölümleri gösterme, gizleme, sıralama |
+| Üst bölüm / Alt bölüm / Menü | Başlık, alt bilgi ve menü öğeleri |
+| Sayfalar | Sayfaların görünürlüğü ve başlıkları |
+| SEO / İletişim | Arama görünümü; telefon, e-posta, adres |
+| Alan Adı | Kendi alan adınızı bağlama |
+| Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş |
+
+**Alan adı bağlama:** alan adını ekleyin → gösterilen TXT kaydını alan adı sağlayıcınızda oluşturup **Doğrula** deyin → yönlendirme kaydını ekleyip **Bağlantıyı kontrol et** deyin. Durum **Aktif** olunca site bu adreste açılır. DNS yayılması 48 saati bulabilir.
+
+### Blog / İçerikler
+
+- **Blog yazıları:** **Yeni yazı**; **Taslağı kaydet**, **Yayınla** ya da ileri bir yayın tarihi seçin. Yayın için en az 200 karakter gerekir. Kapak görseli ve SEO alanları vardır.
+- **Sayfalar:** Hakkımızda, Hizmetler, KVKK, Gizlilik, Çerez, Kullanım koşulları. **Kaydet ve yayınla** değişikliği hemen siteye çıkarır, taslak yoktur. `{{sirket}}` gibi alanlar şirket bilgilerinizle dolar.
+- **Hukuki metinler taslaktır** ve hukuki tavsiye değildir. Hukuk danışmanınız inceleyene kadar sitede uyarı görünür. İnceleme sonrası onay kutusunu işaretleyin; metni değiştirirseniz onayı yeniden vermeniz gerekir.
+
+### Bölgeler, Medya, SEO
+
+- **Bölgeler:** il, ilçe ve mahalle rehber sayfaları. O bölgedeki ilanlar ve fiyat aralıkları kendiliğinden eklenir. Doğrulayamadığınız iddialar yazmayın.
+- **Medya:** bütün görseller ve depolama kullanımı. Kullanılmayan görselleri buradan silebilirsiniz; silme kalıcıdır.
+- **SEO:** ana sayfa başlığı ve açıklaması, Google Search Console kodu, paylaşım görseli. **Yönlendirmeler** kaydedildiği anda geçerli olur.
 
 ## Yönetim
 
-- **Ayarlar:** ana sayfa başlığı/alt başlığı ve görseli, yeni ilanlarda varsayılan konum gösterimi, plan ve kullanım (kullanıcı, ilan, depolama), **veri dışa aktarma** (ilanlar, müşteriler, talepler — CSV Excel uyumlu veya JSON; dosyalar kişisel veri içerebilir, güvenli saklayın), demo ilanları kaldırma.
-- **Şirket Ayarları:** logo, site simgesi, şirket adı, slogan, ticari unvan, tanıtım metni, ana ve vurgu rengi (okunabilirlik otomatik korunur, önizleme gösterilir), telefon, WhatsApp, e-posta, adres, haritadan ofis konumu, çalışma saatleri, sosyal medya.
-- **Kullanıcılar:** ekip listesi, yeni kullanıcı ekleme (geçici şifre **yalnızca bir kez** gösterilir; güvenli bir kanaldan iletin), rol değiştirme, devre dışı bırakma, ekipten çıkarma, geçici şifre oluşturma. Sahip rolünü yalnızca bir sahip atayabilir; kimse kendi rolünü değiştiremez; son sahip korunur. Roller ve ayrıntılı yetkileri aynı sayfada listelenir.
-- **Güvenlik / Loglar:** kim, ne zaman, hangi kayıtta ne yaptı (giriş/başarısız giriş, yetkisiz deneme, ilan/fiyat/durum değişiklikleri, kullanıcı ve rol değişiklikleri, ayar değişiklikleri, silmeler, dışa aktarmalar). Kayıtlar değiştirilemez; 2 yıl saklanır. Kategori, kişi ve tarihe göre filtrelenir.
+### Ayarlar
 
-## Platform (yalnızca süper admin) — `/platform`
+- **Ana sayfa:** başlık, alt başlık, görsel ve yeni ilanlarda konum gösterimi.
+- **Bildirimler:** yeni web talebinde e-posta alacak adresler ve **Test e-postası gönder**.
+- **Danışman görünürlüğü:** danışman yalnız kendi kayıtlarını, kendi kayıtları ile ortak havuzu ya da bütün kayıtları görür.
+- **Veri dışa aktarma:** ilanlar, müşteriler ve talepler; CSV (Excel) ya da JSON. Dosyalar kişisel veri içerebilir, güvenli saklayın.
+- **Demo ilanlar:** varsa tek tıkla kaldırma.
+- **Plan ve kullanım:** kullanıcı, ilan ve depolama durumu.
 
-Genel bakış (tüm ofisler, kullanıcılar, ilanlar, depolama), organizasyon oluşturma, askıya alma / yeniden etkinleştirme (askıdaki ofisin sitesi ve paneli kapanır, veriler silinmez), plan ve abonelik durumu değiştirme, özel alan adı ekleme/kaldırma, tüm kullanıcılar ve üyelikleri, plan sınırlarını düzenleme ve sistem kayıtları.
+### Abonelik (yalnız sahip)
+
+Ayarlar içindeki **Abonelik, fatura bilgisi ve ödeme geçmişi** bağlantısıyla açılır: paket karşılaştırması, abonelik durumu, fatura bilgisi, ödeme geçmişi. **Çevrimiçi ödeme alınmaz**; yenileme ve paket değişikliği için ekrandaki iletişim bilgilerini kullanın.
+
+Abonelik süresi dolduğunda panel uyarı şeridi gösterir. Kısıtlı modda yeni kayıt açılamaz ve sitedeki talep formları kapanır; görüntüleme ve dışa aktarma açık kalır. Süre daha da uzarsa ziyaretçi sitesi askıya alınır. Yenileyince haklar geri gelir; verileriniz otomatik silinmez.
+
+### Kullanıcılar
+
+- **Yeni kullanıcı:** ad, e-posta ve rol girin; kişiye davet gider ve kabul edince ekibe katılır. **Bekleyen davetler** kullanıcı sınırından yer ayırır; **Yeniden gönder** ya da **İptal et** ile yönetilir.
+- **Kişi menüsü:** **Devre dışı bırak, Şifre belirleme bağlantısı gönder, İki adımlı doğrulamayı sıfırla, Ekipten çıkar.** Sahip ve yöneticilerin şifre ya da doğrulama sıfırlamasını yalnız iki adımlı doğrulamayla giriş yapmış sahip yapabilir.
+- **Kayıt devri:** ayrılan danışmanın müşteri, talep ve randevularını başkasına ya da ortak havuza toplu aktarır.
+- **Güvenlik politikası:** sahip, sahip ve yöneticiler için iki adımlı doğrulamayı zorunlu kılabilir.
+- Sahip rolünü yalnız sahip verir; yöneticinin rolünü yalnız sahip değiştirir; kimse kendi rolünü değiştiremez.
+
+### Güvenlik / Loglar
+
+Kim, ne zaman, hangi kayıtta ne yaptı. Kategori, kişi ve tarihe göre süzülür. Kayıtlar değiştirilemez ve 2 yıl saklanır.
+
+## Platform yöneticisi (`/platform`)
+
+KARAYS konsolu ofis panelinden ayrıdır ve kendi girişi vardır; ofis alan adlarında açılmaz. Yalnız süper admin hesabı girebilir; bu yetki arayüzden verilemez.
+
+| Menü | İş |
+| --- | --- |
+| Genel bakış | Ofislerin durumu, bekleyen davet ve alan adları, son işlemler |
+| Organizasyonlar | **Yeni organizasyon**, sahip daveti, plan ve abonelik, dönem uzatma, alan adları, KARAYS notları, askıya alma |
+| Web Siteleri | **Yeni site oluştur**, tasarım kataloğu, her sitenin düzenleyicisi, yayın durumu ve özellikleri |
+| KARAYS talepleri | Tanıtım sayfasındaki formdan gelen başvurular |
+| Planlar ve abonelikler | Paket sınırları; ödeme olayları ve ödeme modu |
+| Tüm kullanıcılar | Hesaplar ve üyelikler |
+| Sistem kayıtları | Bütün ofislerin denetim kayıtları |
+| KARAYS ayarları | Tanıtım sayfasının iletişim, SEO ve bildirim ayarları |
+
+- **Yeni ofis:** organizasyonu açın → sahibe davet otomatik gider → ofis kurulumu tamamlar → siteyi kontrol edip **Web Siteleri** içinden site durumunu **Yayında** yapın.
+- **Dönem uzatma** ödeme almaz; yalnız dönem sonunu ileri alır, kaydını tutar ve iki adımlı doğrulama ister.
+- **Askıya alma** ofisin sitesini ve panelini hemen kapatır, veriyi silmez. Varsayılan ofis askıya alınamaz.
+- **Site düzenleyicisi** ofisle aynı taslağı kullanır: birinin yayını, diğerinin bekleyen değişikliklerini de yayınlar.
+- **Tasarımı yeniden açma:** kurulumda kilitlenen tasarım, organizasyon sayfasındaki **Tasarım ve paleti yeniden aç** ile açılır.
 
 ## Sık sorulanlar
 
-- **Fotoğraf yüklenmedi / "başarısız" görünüyor:** dosya bozuk veya desteklenmeyen biçimde olabilir; "Tekrar dene" ya da farklı bir dosya deneyin. Tamamlanmayan yüklemeler 24 saat sonra otomatik temizlenir.
-- **"Bu işlem için yetkiniz yok":** rolünüz bu işleme izin vermiyor; ofis yöneticinizden yetki isteyin.
-- **"Planınızın limitine ulaşıldı":** ilan, kullanıcı veya depolama sınırı doldu; eski kayıtları temizleyin veya plan yükseltmesi için platform yöneticisiyle görüşün.
-- **İlan sitede görünmüyor:** durumunun "Yayında" olduğundan ve çöp kutusunda olmadığından emin olun; değişiklikler genellikle anında, en geç birkaç dakika içinde yansır.
+- **Fotoğraf "Başarısız" görünüyor:** **Tekrar dene** deyin ya da farklı bir dosya seçin. Yarım kalan yüklemeler 24 saatten sonra kendiliğinden temizlenir.
+- **"Özelliği paketinizde bulunmuyor":** özellik paketinize dahil değil; bkz. [paketler](#hangi-özellik-hangi-pakette).
+- **Sayfa "yetkiniz yok" diyor:** rolünüz izin vermiyor; ofis yöneticinize başvurun.
+- **İlan sitede görünmüyor:** durumunun **Yayında** olduğunu ve çöp kutusunda olmadığını kontrol edin. Değişiklik en geç birkaç dakikada yansır.
+- **Marka ya da menü değişikliği sitede yok:** taslakta kalmıştır; **Değişiklikleri yayınla** deyin.
+- **Talep e-postası gelmiyor:** Ayarlar › Bildirimler'de adresi kontrol edip test gönderin. Talep her durumda panelde görünür.
+- **Eşleşme çıkmıyor:** müşterinin etkin bir arama kriteri ve yayında uygun bir ilan olmalıdır.
+- **Müşteri sunumu açamıyor:** bağlantının süresi dolmuş ya da yenilenmiş olabilir; **Yeni bağlantı üret** ile yenisini gönderin.
