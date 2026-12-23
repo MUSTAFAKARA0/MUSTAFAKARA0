@@ -1,4 +1,5 @@
 import 'server-only';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { OrgContext } from '@/platform/auth/session';
 
 /**
@@ -108,11 +109,13 @@ export async function getMatchMarks(
   criteriaIds: string[],
 ): Promise<Map<string, { status: MatchEventItem['status']; version: number }> | null> {
   if (!ctx.hasFeature('match.core') || criteriaIds.length === 0) return null;
-  const { data, error } = await ctx.supabase.from('match_events').select('criteria_id, property_id, status, version').in('criteria_id', criteriaIds);
+  const { data, error } = await fetchAll((from, to) =>
+    ctx.supabase.from('match_events').select('criteria_id, property_id, status, version').in('criteria_id', criteriaIds).order('id').range(from, to),
+  );
   if (error) {
     // Tablo yok (eski şema, 42P01): düğmeler gösterilmez. Başka hata: düğmeler yine gizlenir, iz bırakılır
     if (error.code !== '42P01' && error.code !== 'PGRST205') console.warn(JSON.stringify({ event: 'match_marks_failed', code: error.code ?? null }));
     return null;
   }
-  return new Map((data ?? []).map((r) => [`${r.criteria_id}:${r.property_id}`, { status: r.status as MatchEventItem['status'], version: r.version }]));
+  return new Map(data.map((r) => [`${r.criteria_id}:${r.property_id}`, { status: r.status as MatchEventItem['status'], version: r.version }]));
 }

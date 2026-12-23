@@ -1,4 +1,5 @@
 import 'server-only';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 import { listPlatformOrgs, type PlatformOrg } from '@/modules/platform/queries';
 import {
@@ -34,9 +35,12 @@ export interface CustomerRow extends PlatformOrg {
 }
 
 export async function listCustomers(session: SessionUser, now: Date = new Date()): Promise<CustomerRow[]> {
-  const [orgs, overview] = await Promise.all([listPlatformOrgs(session), session.supabase.rpc('platform_customer_overview')]);
+  const [orgs, overview] = await Promise.all([
+    listPlatformOrgs(session),
+    fetchAll((from, to) => session.supabase.rpc('platform_customer_overview').order('organization_id').range(from, to)),
+  ]);
   if (overview.error) throw new Error(`Müşteri durumu yüklenemedi: ${overview.error.message}`);
-  const byOrg = new Map((overview.data ?? []).map((r) => [r.organization_id, r]));
+  const byOrg = new Map(overview.data.map((r) => [r.organization_id, r]));
   return orgs.map((o) => {
     const ov = byOrg.get(o.id);
     const flags = parseOnboardingFlags(ov?.onboarding);

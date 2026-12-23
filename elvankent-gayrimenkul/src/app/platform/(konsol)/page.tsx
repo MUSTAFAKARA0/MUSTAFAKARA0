@@ -8,7 +8,7 @@ import { KonsolSkeleton } from '@/components/platform/konsol-skeleton';
 import { OrgTable } from '@/components/platform/org-table';
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatNumber } from '@/lib/format';
-import { listPlans } from '@/modules/platform/queries';
+import { listPlans, listPlatformSites } from '@/modules/platform/queries';
 import { customerMetrics, listCustomers } from '@/modules/platform/customers';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { AuditList } from '@/components/panel/audit-list';
@@ -42,15 +42,14 @@ export default function PlatformOverviewPage() {
 
 async function OverviewBody() {
   const session = await requireSuperAdminPage();
-  const [orgs, plans, { data: users }, { data: sitesData }, leadsRes, logs] = await Promise.all([
+  const [orgs, plans, { data: users }, sites, leadsRes, logs] = await Promise.all([
     listCustomers(session),
     listPlans(session),
     session.supabase.rpc('platform_users', { p_limit: 500 }),
-    session.supabase.rpc('platform_sites'),
+    listPlatformSites(session),
     session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
     listAuditLogs(session.supabase, { page: 1 }),
   ]);
-  const sites = sitesData ?? [];
   const liveSites = sites.filter((x) => x.org_status === 'active' && x.site_status === 'active').length;
   const pausedSites = sites.filter((x) => x.org_status === 'active' && x.site_status !== 'active');
   const pendingDrafts = sites.filter((x) => x.has_unpublished_changes);

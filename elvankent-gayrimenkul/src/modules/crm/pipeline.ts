@@ -50,6 +50,26 @@ export const getStages = cache(async (ctx: OrgContext, includeArchived = false):
   };
 });
 
+/**
+ * Aşama başına açık talep sayısı (çöp kutusundakiler dahil; veritabanının arşivleme kuralıyla aynı). Satırlar okunup sayılmaz:
+ * veri API'si istek başına 1.000 satırda keser. RLS çağıranın oturumudur.
+ */
+export async function openLeadCounts(ctx: OrgContext, stages: Pick<Stage, 'id'>[]): Promise<Map<string, number>> {
+  const counts = await Promise.all(
+    stages.map(async ({ id }): Promise<[string, number]> => {
+      const { count, error } = await ctx.supabase
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', ctx.org.id)
+        .eq('stage_id', id)
+        .is('outcome', null);
+      if (error || count === null) throw new Error(`Aşama talep sayıları yüklenemedi: ${error?.message ?? 'sayı yok'}`);
+      return [id, count];
+    }),
+  );
+  return new Map(counts);
+}
+
 export interface BoardCard {
   id: string;
   version: number;
