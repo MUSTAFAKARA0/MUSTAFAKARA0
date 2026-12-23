@@ -30,7 +30,8 @@ rolle, 2 tur × 15 istek; ortanca süre, ms; makine başka işlerle ortaktı, or
 
 **Yazma maliyeti** (satır başına üretilen günlük / WAL): ilan güncelleme ~2,0 → ~2,4–2,6 KB; fotoğraf ekleme ~0,5–0,7 → 0,7–1,2 KB;
 denetim kaydı ~0,52 → 0,60–0,64 KB. Süre farkı ölçüm gürültüsünün içinde kaldı (satır başına 0,3–0,6 ms). Disk: 50.000 ilanda dört
-ilan indeksi 11 MB, 400.000 fotoğraf satırında 19 MB, 300.000 denetim kaydında 9 MB.
+ilan indeksi 11 MB, 400.000 fotoğraf satırında 19 MB, 300.000 denetim kaydında 9 MB. `updated_at` artık indekslendiği ve her ilan
+güncellemesinde değiştiği için ilan güncellemeleri HOT (indekslere dokunmayan güncelleme) olmaz; her biri indekslere de yazar.
 
 ## Yazma kilidi
 
