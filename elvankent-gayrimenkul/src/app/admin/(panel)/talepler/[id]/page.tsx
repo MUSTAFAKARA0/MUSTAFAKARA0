@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { setLeadDeleted, updateLead } from '@/app/actions/admin-crm';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatDateTime, formatListingPrice, formatNumber, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
+import { leadDetailRows } from '@/lib/lead-details';
 import { one } from '@/lib/utils';
 import { getLeadDetail, getMembers, getPickerOptions } from '@/modules/crm/admin-queries';
 import { getCrmMode } from '@/modules/crm/customers';
@@ -38,16 +39,6 @@ import { canReadTasks, getTaskAccess, listTasks } from '@/modules/crm/tasks';
 import { assignmentText, readAssignment } from '@/modules/crm/assignment';
 
 export const metadata: Metadata = { title: 'Talep' };
-
-const DETAIL_LABELS: Record<string, string> = {
-  kind: 'Form',
-  valuation_location: 'Değerleme konumu',
-  valuation_m2: 'Brüt alan (m²)',
-  valuation_rooms: 'Oda',
-  valuation_age: 'Bina yaşı',
-  valuation_condition: 'Durum',
-  appointment_at: 'İstenen randevu',
-};
 
 export default async function LeadDetailPage({ params }: PageProps<'/admin/talepler/[id]'>) {
   const ctx = await requirePagePermission('leads.read');
@@ -99,7 +90,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   ].filter((x): x is { label: string; value: string } => x !== null);
   const tel = telHref(customer?.phone);
   const whatsapp = whatsappHref(customer?.phone, `Merhaba ${customer?.full_name?.split(' ')[0] ?? ''}, ${ctx.org.name} olarak talebiniz hakkında yazıyoruz.`);
-  const details = Object.entries(lead.details ?? {}).filter(([k, v]) => DETAIL_LABELS[k] && v !== null && v !== '' && k !== 'kind');
+  const details = leadDetailRows(lead.details);
 
   return (
     <>
@@ -164,10 +155,10 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                   <dd className="mt-0.5 text-[14.5px]">{lead.desired_location}</dd>
                 </div>
               )}
-              {details.map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[12.5px] font-semibold text-muted-foreground">{DETAIL_LABELS[k]}</dt>
-                  <dd className="mt-0.5 text-[14.5px]">{k === 'appointment_at' ? formatDateTime(String(v)) : String(v)}</dd>
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-[12.5px] font-semibold text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 text-[14.5px]">{value}</dd>
                 </div>
               ))}
             </dl>
