@@ -1,6 +1,8 @@
 import { Logo } from '@/components/brand/logo';
+import { DilSecici } from '@/components/layout/dil-secici';
 import { HeaderActions, DesktopNav, MobileMenu } from '@/components/layout/header-client';
 import { isHrefAvailable, resolveNav } from '@/site-config/nav';
+import type { Locale } from '@/i18n/cekirdek';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatPhoneDisplay } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -24,6 +26,11 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
   const headerStyle = view.style.header;
   const dark = headerStyle === 'dark';
   const cta = h.cta && isHrefAvailable(h.cta.href, view, hasBlog) ? h.cta : null;
+  // İkiden az dil varsa seçici hiç çizilmez (varsayılan)
+  const diller: Locale[] = ['tr', ...h.languages];
+  const cokDilli = diller.length > 1;
+  // Menü logoyla aynı satırdaysa seçiciye 1280 px altında yer yok: menü düğmesine (seçici menünün başında) geçilir
+  const genis = cokDilli && view.style.headerLayout !== 'centered';
   const mobileLogo = brandingUrl(s.logo_mobile_url);
   const logo = (className: string) => (
     <Logo
@@ -37,7 +44,8 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
     />
   );
   const actions = (
-    <div className="flex shrink-0 items-center justify-self-end gap-1 sm:gap-2">
+    <div className={cn('flex shrink-0 items-center justify-self-end gap-1 sm:gap-2', genis && 'lg:col-start-3')}>
+      {cokDilli && <DilSecici diller={diller} yer="cubuk" className={genis ? 'hidden xl:block' : 'hidden lg:block'} />}
       <HeaderActions
         phoneHref={h.showPhone ? phone : null}
         phoneLabel={h.showPhone && s.phone ? formatPhoneDisplay(s.phone) : null}
@@ -54,6 +62,8 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
         whatsappHref={h.mobile.showWhatsapp ? whatsapp : null}
         showFavorites={view.features.favorites}
         address={[s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ') || null}
+        dilSecici={cokDilli ? <DilSecici diller={diller} yer="menu" className="mb-5" /> : null}
+        genis={genis}
       />
     </div>
   );
@@ -92,7 +102,7 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
         )}
       >
         {logo('max-w-full justify-self-start')}
-        <DesktopNav items={nav} />
+        <DesktopNav items={nav} genis={genis} />
         {actions}
       </div>
     </header>

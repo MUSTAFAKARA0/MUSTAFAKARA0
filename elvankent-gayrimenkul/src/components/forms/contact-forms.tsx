@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SegmentedControl } from '@/components/ui/choice';
+import { useFormTasima } from '@/hooks/use-form-tasima';
 import type { CriteriaTaxonomy } from '@/components/crm/criteria-fields';
 import { LeadForm } from '@/components/forms/lead-form';
 import { SearchRequestForm } from '@/components/forms/search-request-form';
@@ -17,6 +18,7 @@ export function ContactForms({ taxonomy }: { taxonomy: CriteriaTaxonomy | null }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (window.location.hash === '#arama') setMode('search');
   }, []);
+  useFormTasima('iletisim-sekme', () => mode, setMode);
   if (!taxonomy) return <LeadForm kind="contact" className="mt-6" />;
   return (
     <div className="mt-6 space-y-6">

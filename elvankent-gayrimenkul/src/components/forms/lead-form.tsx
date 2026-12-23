@@ -1,15 +1,18 @@
 'use client';
 
-import Link from 'next/link';
 import { VISITOR_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { CalendarCheck, Send } from 'lucide-react';
+import Link from '@/components/common/site-link';
 import { FormSuccess } from '@/components/forms/form-success';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { submitLead, type LeadFormState } from '@/app/actions/public';
+import { useT } from '#i18n';
+import { useFormTasima } from '@/hooks/use-form-tasima';
 import { useHydrated } from '@/hooks/use-local-list';
+import { DIL } from '@/i18n/tr/site/dil';
 import { cn } from '@/lib/utils';
 import { VALUATION_CONDITIONS } from '@/modules/crm/constants';
 
@@ -53,6 +56,9 @@ function tomorrowIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Dil değişiminde taşınan alanlar (izin listesi: yeni alan bilerek eklenir; onay, tuzak ve süre burada YOK) */
+const TASINAN = new Set(['valuationLocation', 'valuationM2', 'valuationRooms', 'valuationAge', 'valuationCondition', 'fullName', 'phone', 'email', 'appointmentDate', 'appointmentTime', 'message']);
+
 const SUBMIT_LABELS: Record<LeadFormKind, string> = {
   contact: 'Mesajı gönder',
   listing: 'Bilgi al',
@@ -79,17 +85,43 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
     mountedAt.current = Date.now();
   }, []);
 
+  const defaultMessage =
+    kind === 'listing' && property ? `Merhaba, "${property.title}" ilanı hakkında bilgi almak istiyorum.` : '';
+
+  // Dil değişince yazılanlar korunur. Onay kutusu (metnin dili değişti), bot tuzağı ve süre taşınmaz; değiştirilmemiş
+  // hazır mesaj da taşınmaz (yeni dildeki hazır mesaj kalır)
+  const t = useT(DIL);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [onayYeniden, setOnayYeniden] = useState(false);
+  useFormTasima(
+    `talep:${kind}:${property?.id ?? ''}`,
+    () => {
+      if (!formRef.current) return null;
+      const alanlar: Record<string, string> = {};
+      for (const [k, v] of new FormData(formRef.current)) if (TASINAN.has(k) && typeof v === 'string') alanlar[k] = v;
+      if (alanlar.message === defaultMessage) delete alanlar.message;
+      return { alanlar, intent, onayVardi: onayYeniden || Boolean(formRef.current.querySelector<HTMLInputElement>('input[name="kvkk"]')?.checked) };
+    },
+    (veri) => {
+      setIntent(veri.intent);
+      setOnayYeniden(veri.onayVardi);
+      for (const [k, v] of Object.entries(veri.alanlar)) {
+        const el = formRef.current?.elements.namedItem(k);
+        if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) el.value = v;
+      }
+    },
+  );
+
   if (state.status === 'success') return <FormSuccess message={state.message} icon={kind === 'appointment' ? CalendarCheck : undefined} className={className} />;
 
   const err = state.errors ?? {};
   const v = state.values ?? {};
   const fid = (name: string) => `${id}-${name}`;
   const described = (name: string) => (err[name] ? `${fid(name)}-error` : undefined);
-  const defaultMessage =
-    kind === 'listing' && property ? `Merhaba, "${property.title}" ilanı hakkında bilgi almak istiyorum.` : '';
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       onSubmit={() => {
         // FormData bu işleyiciden sonra oluşturulur; değerleri doğrudan yazıyoruz
@@ -267,6 +299,11 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
       </Field>
 
       <div>
+        {onayYeniden && (
+          <p role="status" className="mb-2 text-[13px] font-medium text-foreground/85">
+            {t('onayYeniden')}
+          </p>
+        )}
         <Checkbox
           id={fid('kvkk')}
           name="kvkk"

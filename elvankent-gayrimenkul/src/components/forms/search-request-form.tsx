@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Send } from 'lucide-react';
+import Link from '@/components/common/site-link';
 import { FormSuccess } from '@/components/forms/form-success';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/form-controls';
@@ -18,6 +18,9 @@ import {
   type PendingLocation,
 } from '@/components/crm/criteria-fields';
 import { getPublicNeighborhoods, submitSearchRequest, type SearchRequestState } from '@/app/actions/public';
+import { useT } from '#i18n';
+import { useFormTasima } from '@/hooks/use-form-tasima';
+import { DIL } from '@/i18n/tr/site/dil';
 import { VISITOR_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
@@ -67,6 +70,24 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
   useEffect(() => {
     mountedAt.current = Date.now();
   }, []);
+
+  // Dil değişince adım ve yazılanlar korunur; onay kutuları (metnin dili değişti) ve bot tuzağı taşınmaz
+  const t = useT(DIL);
+  const [onayYeniden, setOnayYeniden] = useState(false);
+  useFormTasima(
+    'arama-talebi',
+    () => {
+      if (state.status === 'success') return null;
+      const { fullName, phone, email, message } = contact;
+      return { step, value: withPendingLocation(value, pendingLoc), alanlar: { fullName, phone, email, message }, onayVardi: contact.kvkk || contact.marketing || onayYeniden };
+    },
+    (v) => {
+      setStep(v.step);
+      setValue(v.value);
+      setContact((c) => ({ ...c, ...v.alanlar }));
+      setOnayYeniden(v.onayVardi);
+    },
+  );
 
   function go(next: number, focusError = false) {
     setStep(next);
@@ -265,6 +286,11 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
             />
           </Field>
           <div className="space-y-3">
+            {onayYeniden && !contact.kvkk && (
+              <p role="status" className="text-[13px] font-medium text-foreground/85">
+                {t('onayYeniden')}
+              </p>
+            )}
             <Checkbox
               id={`${uid}-kvkk`}
               checked={contact.kvkk}

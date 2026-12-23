@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { cn } from '@/lib/utils';
 
 function initials(name: string): string {

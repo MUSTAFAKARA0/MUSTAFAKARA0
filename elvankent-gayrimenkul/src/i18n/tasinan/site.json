@@ -1,10 +1,22 @@
 {
   "aciklama": "metin: sabit Türkçe metin yasak (scripts/i18n-say.mjs --yasak). baglanti: next/link, next/navigation useRouter/redirect yerine site-link (eslint). Paket taşındıkça dosya/klasör eklenir.",
-  "metin": [],
+  "metin": [
+    "src/components/layout/dil-secici.tsx",
+    "src/components/common/site-link.tsx",
+    "src/components/common/use-site-router.ts",
+    "src/hooks/use-form-tasima.ts",
+    "src/lib/form-tasima.ts"
+  ],
   "baglanti": [
     "src/app/t/[tenant]/layout.tsx",
     "src/app/t/[tenant]/not-found.tsx",
     "src/app/t/[tenant]/page.tsx",
-    "src/app/t/[tenant]/[slug]/**"
+    "src/app/t/[tenant]/[slug]/**",
+    "src/components/brand/logo.tsx",
+    "src/components/layout/header-client.tsx",
+    "src/components/layout/site-header.tsx",
+    "src/components/forms/**",
+    "src/components/search/hero-search.tsx",
+    "src/components/search/search-context.tsx"
   ]
 }

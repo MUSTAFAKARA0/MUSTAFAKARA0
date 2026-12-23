@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, ChevronDown, GitCompareArrows, Heart, Menu, MapPin, Phone } from 'lucide-react';
+import Link from '@/components/common/site-link';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
@@ -28,11 +28,14 @@ function NavLink({ item, children, ...props }: { item: NavItem; children: React.
   );
 }
 
-/** placement: inline (logo ile aynı satır) · row (ortalı logolu header'da ayrı menü satırı) */
-export function DesktopNav({ items, placement = 'inline' }: { items: NavItem[]; placement?: 'inline' | 'row' }) {
+/**
+ * placement: inline (logo ile aynı satır) · row (ortalı logolu header'da ayrı menü satırı).
+ * genis: üst çubukta dil seçici de varken satır içi menü 1280 px'ten itibaren açılır (altında menü düğmesi; çakışma olmaz)
+ */
+export function DesktopNav({ items, placement = 'inline', genis = false }: { items: NavItem[]; placement?: 'inline' | 'row'; genis?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Ana menü" className="hidden lg:block">
+    <nav aria-label="Ana menü" className={genis ? 'hidden xl:block' : 'hidden lg:block'}>
       <ul className="flex items-center gap-1">
         {items.map((item) => {
           const active = isNavItemOrChildActive(pathname, item);
@@ -171,6 +174,8 @@ export function MobileMenu({
   whatsappHref,
   address,
   showFavorites = true,
+  dilSecici = null,
+  genis = false,
 }: {
   items: NavItem[];
   name: string;
@@ -179,6 +184,10 @@ export function MobileMenu({
   whatsappHref: string | null;
   address: string | null;
   showFavorites?: boolean;
+  /** Menünün İLK öğesi (yalnız birden çok dili açık sitede) */
+  dilSecici?: React.ReactNode;
+  /** DesktopNav ile aynı değer: menü düğmesi satır içi menü açılana dek görünür */
+  genis?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -189,7 +198,7 @@ export function MobileMenu({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted lg:hidden"
+          className={`inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted ${genis ? 'xl:hidden' : 'lg:hidden'}`}
           aria-label="Menüyü aç"
         >
           <Menu className="size-6" />
@@ -217,6 +226,7 @@ export function MobileMenu({
           </div>
         }
       >
+        {dilSecici}
         <nav aria-label="Mobil menü">
           <ul className="-mx-2 space-y-0.5">
             {items.map((item) => {

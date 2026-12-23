@@ -6,6 +6,7 @@ import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { LeadForm, markQrSource } from '@/components/forms/lead-form';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
+import { useFormTasima } from '@/hooks/use-form-tasima';
 import { cn } from '@/lib/utils';
 import { useBarScrollPadding, useContactBar } from '@/components/property/use-contact-bar';
 import { trackEvent } from '@/modules/analytics/track';
@@ -47,6 +48,7 @@ export function ContactButtons({ propertyId, tel, whatsapp, phoneLabel }: Pick<C
 /** İlan sayfasındaki iletişim paneli: hızlı butonlar + "Bilgi al" / "Randevu talep et" formu */
 export function ContactPanel(props: ContactProps) {
   const [tab, setTab] = useState<'info' | 'appointment'>('info');
+  useFormTasima(`ilan-sekme:${props.propertyId}`, () => tab, setTab);
   const property = { id: props.propertyId, title: props.title, referenceNo: props.referenceNo };
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">

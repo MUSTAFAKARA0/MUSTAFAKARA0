@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
+import Link from '@/components/common/site-link';
+import { useSiteRouter } from '@/components/common/use-site-router';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
+import { useFormTasima } from '@/hooks/use-form-tasima';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import { formatCompact } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -39,13 +40,24 @@ const selectClass =
  */
 export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale' }: { options: SearchOptions; tone?: 'photo' | 'surface'; initialListingType?: ListingType }) {
   const id = useId();
-  const router = useRouter();
+  const router = useSiteRouter();
   const [pending, startTransition] = useTransition();
   const [listingType, setListingType] = useState<ListingType>(initialListingType);
   const [location, setLocation] = useState('');
   const [type, setType] = useState('');
   const [rooms, setRooms] = useState<'' | RoomFilter>('');
   const [budget, setBudget] = useState('');
+  useFormTasima(
+    'hero-arama',
+    () => ({ listingType, location, type, rooms, budget }),
+    (v) => {
+      setListingType(v.listingType);
+      setLocation(v.location);
+      setType(v.type);
+      setRooms(v.rooms);
+      setBudget(v.budget);
+    },
+  );
 
   const budgets = listingType === 'rent' ? RENT_BUDGETS : SALE_BUDGETS;
   const categories = Object.entries(CATEGORY_LABELS) as [PropertyCategory, string][];

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useSiteRouter } from '@/components/common/use-site-router';
 import { cn } from '@/lib/utils';
 
 interface ListingSearchContext {
@@ -16,7 +16,7 @@ const Ctx = createContext<ListingSearchContext>({ pending: false, navigate: () =
  * çalışır) ve geçiş sırasında sonuçları soluklaştırır.
  */
 export function ListingSearchProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
+  const router = useSiteRouter();
   const [pending, startTransition] = useTransition();
   const navigate = useCallback(
     (href: string) => {
