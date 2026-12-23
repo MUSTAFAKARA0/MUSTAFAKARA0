@@ -230,3 +230,32 @@ describe('YH-5 dışa aktarma', async () => {
     assert.doesNotMatch(route, /10_000/);
   });
 });
+
+describe('YH-6 müşteri kartındaki eşleşmeler', async () => {
+  const { getCriteriaMatches } = await import('@/modules/crm/match');
+  const { getMatchMarks } = await import('@/modules/crm/match-events');
+
+  test('YH-6a çok ölçütlü müşteride ilan bilgisi parça parça okunur; adres taşmaz, sonuç eksilmez', async () => {
+    const criteria = times(6, (i) => uuid(i + 1));
+    const answer = ({ table, params, body }) => {
+      if (table === 'rpc/crm_match_for_criteria') {
+        const k = criteria.indexOf(JSON.parse(body).p_criteria);
+        return { status: 200, body: { exact_count: 50, matches: times(50, (i) => ({ property_id: uuid(1000 + k * 50 + i), kind: 'exact', checks: {}, currency: 'TRY' })) } };
+      }
+      return params.get('id').match(/[0-9a-f-]{36}/g).map((id) => ({ id, title: `Başlık ${id}`, reference_no: 'A-1', rooms_label: null }));
+    };
+    const { calls, supabase } = postgrestFake(answer);
+    const { byCriteria } = await getCriteriaMatches(ctxOf(supabase), criteria);
+    const items = Object.values(byCriteria).flatMap((c) => c.items);
+    assert.equal(items.length, 300);
+    assert.ok(items.every((m) => m.title === `Başlık ${m.propertyId}`));
+    assert.equal(calls.filter((c) => c.table === 'properties').length, 3);
+  });
+  test('YH-6b danışman işaretleri 1.000 satırda kesilmez (kesilen işaret "yeni" görünür, sürüm uyuşmazlığı verirdi)', async () => {
+    const rows = times(1500, (i) => ({ criteria_id: uuid(1), property_id: uuid(i + 10), status: 'forwarded', version: 3 }));
+    const { calls, supabase } = postgrestFake(() => rows);
+    const marks = await getMatchMarks(ctxOf(supabase), [uuid(1)]);
+    assert.equal(marks.size, 1500);
+    assert.ok(calls.every((c) => c.params.get('order') === 'id.asc'));
+  });
+});
