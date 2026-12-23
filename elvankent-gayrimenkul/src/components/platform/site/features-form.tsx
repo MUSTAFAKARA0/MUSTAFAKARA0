@@ -80,9 +80,9 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
         })}
       </ul>
       <SaveBar
+        direct
         pending={pending}
         dirty={dirty}
-        saveLabel="Kaydet"
         note="Özellik değişiklikleri kaydedildiğinde anında geçerli olur ve denetim kaydına yazılır."
         onReset={() => setValues(initial)}
         onSave={async () => {

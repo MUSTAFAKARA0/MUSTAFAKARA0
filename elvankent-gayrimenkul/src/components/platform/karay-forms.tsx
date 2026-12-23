@@ -138,9 +138,9 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
         </section>
       ))}
       <SaveBar
+        direct
         pending={pending}
         dirty={dirty}
-        saveLabel="Kaydet"
         note="Kaydedilince KARAYS sayfasında (5 dk önbellek yenilenerek) hemen görünür."
         onReset={() => {
           setValues(initial);

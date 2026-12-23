@@ -507,6 +507,9 @@ test('KARAY-12b: KARAYS ayarlarında hatalı bağlantı alanında işaretlenir, 
   const before = await service!.from('platform_settings').select('*').eq('id', true).single();
   const field = page.getByLabel('Instagram');
   await field.fill('instagram.com/karays');
+  // Bu ekranda taslak yoktur, kayıt doğrudan geçerlidir
+  await expect(page.getByRole('status').filter({ hasText: 'Kaydedilmemiş değişiklikler var.' })).toBeVisible();
+  await expect(page.getByText(/taslağa/i)).toHaveCount(0);
   await page.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.locator('#kp-instagram_url-error')).toContainText('https:// ile başlayan geçerli bir adres');
   await expect(field).toHaveAttribute('aria-invalid', 'true');
