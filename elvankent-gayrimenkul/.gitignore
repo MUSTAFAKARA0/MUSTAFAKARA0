@@ -44,3 +44,8 @@ test-results/
 playwright-report/
 
 !.env.example
+
+# WebKit deneme dalı
+/tests/e2e-https/
+/pw-*.json
+/test-results-*/
