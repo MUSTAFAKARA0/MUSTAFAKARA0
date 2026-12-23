@@ -3,7 +3,25 @@
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
 -- =============================================================================
-with fm as (select (select x.n from xmltable('/table/row' passing query_to_xml('select enforce_feature_matrix::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1) as n),
+with tohum (plan_id, feature_key) as (values
+      ('baslangic', 'crm.leads'), ('baslangic', 'crm.customers'), ('baslangic', 'crm.appointments'),
+      ('baslangic', 'crm.stages_standard'), ('baslangic', 'crm.requests'), ('baslangic', 'crm.stats_basic'),
+      ('baslangic', 'analytics.engagement'), ('baslangic', 'domain.custom'),
+      ('profesyonel', 'crm.leads'), ('profesyonel', 'crm.customers'), ('profesyonel', 'crm.appointments'),
+      ('profesyonel', 'crm.stages_standard'), ('profesyonel', 'crm.requests'), ('profesyonel', 'crm.stats_basic'),
+      ('profesyonel', 'crm.collections'), ('profesyonel', 'crm.kanban'), ('profesyonel', 'crm.stages_custom'),
+      ('profesyonel', 'crm.timeline'), ('profesyonel', 'crm.tasks'), ('profesyonel', 'crm.calendar_advanced'),
+      ('profesyonel', 'analytics.engagement'), ('profesyonel', 'analytics.conversion'), ('profesyonel', 'export.advanced'),
+      ('profesyonel', 'pdf.brochure'), ('profesyonel', 'domain.custom'), ('profesyonel', 'match.core'),
+      ('kurumsal', 'crm.leads'), ('kurumsal', 'crm.customers'), ('kurumsal', 'crm.appointments'),
+      ('kurumsal', 'crm.stages_standard'), ('kurumsal', 'crm.requests'), ('kurumsal', 'crm.stats_basic'),
+      ('kurumsal', 'crm.collections'), ('kurumsal', 'crm.kanban'), ('kurumsal', 'crm.stages_custom'),
+      ('kurumsal', 'crm.timeline'), ('kurumsal', 'crm.tasks'), ('kurumsal', 'crm.calendar_advanced'),
+      ('kurumsal', 'analytics.engagement'), ('kurumsal', 'analytics.conversion'), ('kurumsal', 'export.advanced'),
+      ('kurumsal', 'pdf.brochure'), ('kurumsal', 'domain.custom'), ('kurumsal', 'match.core'),
+      ('kurumsal', 'analytics.agent_performance'), ('kurumsal', 'reports.team')
+     ),
+     fm as (select (select x.n from xmltable('/table/row' passing query_to_xml('select enforce_feature_matrix::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1) as n),
      lock as (select (select x.n from xmltable('/table/row' passing query_to_xml('select restricted_edit_lock::text as n from public.platform_settings where id', false, false, '') columns n text path 'n') x limit 1) as n)
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'enforce_feature_matrix (matris bayrağı)' as kontrol,
@@ -23,7 +41,8 @@ select sira, kontrol, deger, durum from (
   union all
   select 4, 'Matris tohumu: Başlangıç / Profesyonel / Kurumsal özellik sayısı',
          (select count(*) from public.plan_features where plan_id = 'baslangic')::text || ' / ' || (select count(*) from public.plan_features where plan_id = 'profesyonel')::text || ' / ' || (select count(*) from public.plan_features where plan_id = 'kurumsal')::text,
-         case when (select count(*) from public.plan_features where plan_id = 'baslangic') = 8 and (select count(*) from public.plan_features where plan_id = 'profesyonel') = 18 and (select count(*) from public.plan_features where plan_id = 'kurumsal') = 20 then 'TAMAM (8 / 18 / 20)' else 'HATA' end
+         case when not exists (select 1 from tohum t where not exists (select 1 from public.plan_features pf where pf.plan_id = t.plan_id and pf.feature_key = t.feature_key))
+              then 'TAMAM (ilk tohumun 46 satırı var; sonraki paketler satır ekler)' else 'HATA: ilk tohumdan satır eksik' end
   union all
   select 5, 'Koruma tetikleyicileri: paket (3) · düzenleme kilidi (7) · kota geri yükleme (1)',
          (select count(*) from pg_trigger t where t.tgname = 'aa1_feature_guard' and not t.tgisinternal and t.tgenabled = 'O' and t.tgrelid in (select c.oid from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('appointments', 'collections', 'collection_items')))::text || ' · ' || (select count(*) from pg_trigger t where t.tgname = 'aa2_entitlement_edit_guard' and not t.tgisinternal and t.tgenabled = 'O' and t.tgrelid in (select c.oid from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('properties', 'customers', 'leads', 'appointments', 'collections', 'collection_items', 'lead_activities')))::text || ' · ' || (select count(*) from pg_trigger t where t.tgname = 'aa3_quota_restore_guard' and not t.tgisinternal and t.tgenabled = 'O' and t.tgrelid in (select c.oid from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('properties')))::text,

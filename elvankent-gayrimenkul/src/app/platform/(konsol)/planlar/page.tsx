@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PlanForm } from '@/components/platform/plan-form';
-import { listPlans, listPlatformOrgs } from '@/modules/platform/queries';
+import { getPlanMatrix, listPlans, listPlatformOrgs } from '@/modules/platform/queries';
+import { FEATURE_LABELS } from '@/platform/features/catalog';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Planlar' };
 
 export default async function PlatformPlansPage() {
   const session = await requireSuperAdminPage();
-  const [plans, orgs] = await Promise.all([listPlans(session), listPlatformOrgs(session)]);
+  const [plans, orgs, matrix] = await Promise.all([listPlans(session), listPlatformOrgs(session), getPlanMatrix(session)]);
   return (
     <>
       <AdminPageHeader
@@ -24,7 +25,10 @@ export default async function PlatformPlansPage() {
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <Panel key={p.id} title={p.name} description={`${p.id} · ${orgs.filter((o) => o.plan_id === p.id).length} organizasyon`}>
-            <PlanForm plan={{ ...p, price_monthly: p.price_monthly === null ? null : Number(p.price_monthly) }} />
+            <PlanForm
+              plan={{ ...p, price_monthly: p.price_monthly === null ? null : Number(p.price_monthly) }}
+              features={matrix ? (matrix.get(p.id) ?? []).map((k) => FEATURE_LABELS[k]) : undefined}
+            />
           </Panel>
         ))}
       </div>

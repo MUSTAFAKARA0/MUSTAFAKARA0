@@ -13,6 +13,11 @@ export function telHref(raw: string | null | undefined): string | null {
   return n ? `tel:+${n}` : null;
 }
 
+/** E-posta bağlantısı: adres kodlanır, bağlantıya başka alan (konu, kopya) eklenemez */
+export function mailtoHref(email: string): string {
+  return `mailto:${encodeURIComponent(email).replace('%40', '@')}`;
+}
+
 export function whatsappHref(raw: string | null | undefined, message?: string): string | null {
   const n = normalizePhone(raw);
   if (!n) return null;

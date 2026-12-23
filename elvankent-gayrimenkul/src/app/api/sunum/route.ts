@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createAnonClient, createServiceClient } from '@/lib/supabase/server';
+import { readBodyLimited } from '@/modules/monitoring/client-error-guard';
 import { presentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
 import { presentationSecretReady, requestContact, requestVisitor } from '@/modules/presentations/server';
 import { getPropertiesByIds } from '@/modules/properties/queries';
@@ -18,6 +19,9 @@ import { getTenantFromRequest } from '@/platform/tenant/tenant';
  * döner (interactive: false); etkileşimli işlemler "unavailable" yanıtı alır.
  */
 export const dynamic = 'force-dynamic';
+
+/** 4000 karakterlik metin sınırının bayt karşılığı (Türkçe karakterler birden çok bayttır) */
+const MAX_BODY_BYTES = 16_000;
 
 type Json = Record<string, unknown>;
 const reply = (data: Json, status = 200) =>
@@ -56,8 +60,8 @@ async function handle(request: Request) {
   if (request.headers.get('origin') && !isSameOrigin(request)) return reply({ status: 'not_found' }, 403);
   let json: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 4000) return reply({ status: 'invalid_request' }, 400);
+    const text = await readBodyLimited(request, MAX_BODY_BYTES);
+    if (text === null || text.length > 4000) return reply({ status: 'invalid_request' }, 400);
     json = JSON.parse(text);
   } catch {
     return reply({ status: 'invalid_request' }, 400);

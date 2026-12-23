@@ -42,7 +42,7 @@ export default async function SubscriptionPage() {
     ctx.supabase.from('org_billing_profiles').select('legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email, updated_at').eq('organization_id', ctx.org.id).maybeSingle(),
     ctx.supabase
       .from('subscription_payment_events')
-      .select('id, status, kind, occurred_at, created_at, amount, currency, period_end')
+      .select('id, provider, provider_event_id, status, kind, occurred_at, created_at, amount, currency, period_end')
       .eq('organization_id', ctx.org.id)
       .order('created_at', { ascending: false })
       .limit(50),

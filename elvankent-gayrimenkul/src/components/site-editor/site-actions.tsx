@@ -230,10 +230,14 @@ export function useSectionSave(section: SiteSection) {
 
 /**
  * Formların altındaki yapışkan kaydetme çubuğu (telefonda da erişilebilir).
+ * `direct`: ekranda taslak yok, kayıt hemen geçerli olur (KARAYS ayarları, ofis özellikleri); metinler taslaktan söz etmez.
  * `dirty` uyarıyı, çıkış sorusunu ve "Vazgeç"i yönetir; `canSave` yalnız kaydet düğmesini (verilmezse `dirty` ile aynı).
  */
-export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note, saveLabel = 'Taslağa kaydet' }: { pending: boolean; dirty: boolean; canSave?: boolean; onSave: () => void; onReset?: () => void; note?: string; saveLabel?: string }) {
+export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note, direct = false, saveLabel = direct ? 'Kaydet' : 'Taslağa kaydet' }: { pending: boolean; dirty: boolean; canSave?: boolean; onSave: () => void; onReset?: () => void; note?: string; direct?: boolean; saveLabel?: string }) {
   useDirtyGuard(dirty);
+  const text = direct
+    ? { dirty: 'Kaydedilmemiş değişiklikler var.', short: 'Değişiklik yok', clean: 'Değişiklikler kaydedilince hemen geçerli olur.' }
+    : { dirty: 'Kaydedilmemiş değişiklikler var — taslağa kaydedin.', short: 'Taslağa kaydedilir', clean: 'Değişiklikler taslağa kaydedilir; canlı site yayınlayana kadar değişmez.' };
   return (
     <div
       className={cn(
@@ -246,10 +250,10 @@ export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note
         <p role="status" className={cn('flex min-w-0 items-start gap-2 text-[13px]', dirty ? 'font-semibold text-amber-900' : 'text-muted-foreground')}>
           {dirty && <span className="mt-[0.4em] size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />}
           <span aria-hidden className="truncate sm:hidden">
-            {dirty ? 'Kaydedilmemiş değişiklik var' : 'Taslağa kaydedilir'}
+            {dirty ? 'Kaydedilmemiş değişiklik var' : text.short}
           </span>
           <span className="sr-only sm:not-sr-only">
-            {dirty ? 'Kaydedilmemiş değişiklikler var — taslağa kaydedin.' : (note ?? 'Değişiklikler taslağa kaydedilir; canlı site yayınlayana kadar değişmez.')}
+            {dirty ? text.dirty : (note ?? text.clean)}
           </span>
         </p>
         <div className="flex shrink-0 gap-2">

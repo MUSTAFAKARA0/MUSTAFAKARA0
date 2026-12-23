@@ -1329,6 +1329,7 @@
   "ORG_STATUS_LABELS",
   "PlatformOrg",
   "SUBSCRIPTION_LABELS",
+  "getPlanMatrix",
   "listPlans",
   "listPlatformOrgs"
  ],

@@ -323,3 +323,38 @@ test('P0-8 yetki belgesi numarası: kayıt sitede alt bilgide görünür; sütun
   await expect.poll(async () => (await (await page.request.get('/')).text()).replace(/<!-- -->/g, '').includes('Yetki belgesi no:'), { timeout: 30_000 }).toBe(false);
 });
 
+
+test('Değerleme talebinin form bilgileri ve izin isteği talep sayfasında görünür', async ({ page }) => {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const userId = users.users.find((u) => u.email === email)!.id;
+  const { data: member } = await db.from('organization_members').select('organization_id').eq('user_id', userId).eq('status', 'active').limit(1).single();
+  const { data: customer, error: customerError } = await db
+    .from('customers')
+    .insert({ organization_id: member!.organization_id, full_name: `E2E Değerleme ${stamp}`, email: `degerleme-${stamp}@example.test` })
+    .select('id')
+    .single();
+  expect(customerError).toBeNull();
+  try {
+    const { data: lead, error } = await db
+      .from('leads')
+      .insert({
+        organization_id: member!.organization_id,
+        customer_id: customer!.id,
+        source: 'website',
+        intent: 'sell',
+        details: { valuation: { intent: 'sell', location: `Örnek Mah. ${stamp}`, gross_m2: 137, rooms: '3+1', building_age: null, condition: 'iyi' }, marketing_consent_requested: true },
+      })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+    await login(page);
+    await page.goto(`/admin/talepler/${lead!.id}`);
+    for (const text of [`Örnek Mah. ${stamp}`, '137', '3+1', 'Bakımlı', 'Formda istendi; kaydetmeden önce kişiyle doğrulayın']) {
+      await expect(page.locator('dd').filter({ hasText: text }).first()).toBeVisible();
+    }
+  } finally {
+    await db.from('leads').delete().eq('customer_id', customer!.id);
+    await db.from('customers').delete().eq('id', customer!.id);
+  }
+});

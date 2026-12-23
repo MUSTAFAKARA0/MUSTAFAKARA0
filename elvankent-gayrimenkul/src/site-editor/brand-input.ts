@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { SOCIAL_URL_LABELS } from '@/lib/safe-url';
+import { ActionError } from '@/platform/actions';
 
 /**
  * Marka ve iletişim formunun doğrulaması (KARAY Site Builder ve ofis /admin/site ortak).
@@ -49,6 +51,34 @@ export const brandSchema = z.object({
   accent_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, { message: 'Renk #RRGGBB biçiminde olmalıdır.' }).transform((v) => v.toLowerCase()),
 });
 export type BrandInput = z.input<typeof brandSchema>;
+
+/** Alanların formdaki adı (src/components/site-editor/brand-form.tsx): iletide teknik ad (instagram_url) görünmez */
+const BRAND_LABELS: Record<string, string> = {
+  display_name: 'Firma adı',
+  short_name: 'Kısa ad',
+  legal_name: 'Ticari unvan',
+  tagline: 'Slogan',
+  description: 'Kısa açıklama',
+  phone: 'Telefon',
+  whatsapp: 'WhatsApp',
+  email: 'E-posta',
+  address_line: 'Adres',
+  address_district: 'İlçe',
+  address_city: 'İl',
+  maps_url: 'Harita bağlantısı',
+  ...SOCIAL_URL_LABELS,
+  primary_color: 'Ana renk',
+  accent_color: 'Vurgu rengi',
+};
+
+/** Marka formunun hatası: ilk sorun alan adıyla yazılır, bütün hatalı alanlar formda işaretlenmek üzere döner */
+export function brandInputError(error: z.ZodError): ActionError {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const issue of error.issues) (fieldErrors[String(issue.path[0] ?? '_')] ??= []).push(issue.message);
+  const [key, [message]] = Object.entries(fieldErrors)[0];
+  const label = BRAND_LABELS[key];
+  return new ActionError(!label || message.startsWith(label) ? message : `${label}: ${message}`, 'validation', fieldErrors);
+}
 
 export function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];

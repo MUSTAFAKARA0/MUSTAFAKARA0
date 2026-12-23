@@ -99,12 +99,20 @@ async function toSentry(report: ErrorReport, dsn: string): Promise<void> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
+/**
+ * Kanal iletisi düz metindir: rapordaki metin (tarayıcıdan da gelir) biçimlendirme, bağlantı ya da bahsetme olarak yorumlanmasın.
+ * &, <, > kanal biçiminin kaçışlarıyla yazılır; @ işaretinden sonra görünmez boşluk konur.
+ */
+function plainChannelText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@/g, '@\u200b');
+}
+
 async function toWebhook(report: ErrorReport, webhook: string): Promise<void> {
   const text = `[${siteEnv()}] ${report.kind === 'client' ? 'Tarayıcı' : 'Sunucu'} hatası: ${report.message}${report.path ? ` (${report.method ?? ''} ${report.path})` : ''}${report.digest ? ` digest=${report.digest}` : ''}`;
   const res = await fetch(webhook, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 1500), ...report, environment: siteEnv() }),
+    body: JSON.stringify({ text: plainChannelText(text.slice(0, 1500)), allowed_mentions: { parse: [] }, ...report, environment: siteEnv() }),
     signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { z } from 'zod';
+import { karayLeadFields } from '@/lib/karay-lead-fields';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { notifyPlatformLead } from '@/modules/karay/notify';
@@ -26,21 +27,13 @@ const optional = (max: number) =>
 const schema = z
   .object({
     kind: z.enum(['info', 'demo']).default('info'),
-    fullName: z.string().trim().min(2, { message: 'Adınızı ve soyadınızı yazın.' }).max(120),
-    email: z
-      .string()
-      .trim()
-      .max(160)
-      .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: 'Geçerli bir e-posta adresi yazın.' })
-      .transform((v) => (v === '' ? undefined : v.toLowerCase())),
+    ...karayLeadFields,
     phone: z
       .string()
       .trim()
       .max(30)
       .refine((v) => v === '' || /^[+0-9 ()-]{7,30}$/.test(v), { message: 'Geçerli bir telefon numarası yazın.' })
       .transform((v) => (v === '' ? undefined : v)),
-    company: optional(160),
-    city: optional(80),
     message: optional(3000),
     // Aydınlatma metninin okunduğunu bildirir; açık rıza DEĞİLDİR (hizmet açık rızaya bağlanmaz)
     kvkk: z.literal(true, { message: 'Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin.' }),

@@ -112,7 +112,7 @@ export function UnmatchedEventsTable({ rows }: { rows: UnmatchedRow[] }) {
       </thead>
       <tbody>
         {rows.map((r) => {
-          const l = eventLabel({ kind: r.kind, status: '' });
+          const l = eventLabel({ kind: r.kind, status: '', provider: r.provider, provider_event_id: '' });
           return (
             <Tr key={r.id} data-unmatched-event>
               <Td label="Son geliş">
@@ -140,40 +140,42 @@ export function UnmatchedEventsTable({ rows }: { rows: UnmatchedRow[] }) {
 /** Ödeme modu: seçili sürücü, yapılandırma (yalnız anahtar ADI), çevrimiçi ödeme kilidi (salt gösterim; açma düğmesi yok). */
 export function PaymentModeCard({ mode, lastProviderEventAt }: { mode: PaymentModeSummary; lastProviderEventAt: string | null }) {
   return (
-    <dl className="space-y-3 text-[13.5px]" data-testid="payment-mode" data-online={mode.online ? 'open' : 'closed'}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">Çevrimiçi ödeme</dt>
-        <dd>{mode.online ? <Badge variant="warning">Açık</Badge> : <Badge variant="neutral">Kapalı</Badge>}</dd>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">Seçili sürücü</dt>
-        <dd data-driver={mode.driver}>
-          {providerLabel(mode.driver)}
-          {mode.requested && mode.requested !== mode.driver && <span className="text-muted-foreground"> (istenen: {mode.requested})</span>}
-        </dd>
-      </div>
-      <p className="-mt-1 text-[12.5px] text-muted-foreground">{mode.reason}</p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">Yapılandırma</dt>
-        <dd data-configured={mode.configured}>
-          {mode.configured ? <Badge variant="success">Tamam</Badge> : <Badge variant="danger">Eksik: {mode.missing.join(', ')}</Badge>}
-        </dd>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">Ortam</dt>
-        <dd>{mode.env === 'live' ? 'Canlı' : mode.env === 'sandbox' ? 'Sandbox' : 'Tanımsız'}</dd>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">accept_online_payments</dt>
-        <dd data-flag={mode.flag === null ? 'unknown' : String(mode.flag)}>{mode.flag === null ? 'Okunamadı (kapalı sayılır)' : mode.flag ? 'true' : 'false'}</dd>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <dt className="font-semibold">Son sağlayıcı olayı</dt>
-        <dd className="numeric">{lastProviderEventAt ? formatDateTime(lastProviderEventAt) : '—'}</dd>
-      </div>
+    <div className="space-y-3 text-[13.5px]" data-testid="payment-mode" data-online={mode.online ? 'open' : 'closed'}>
+      <dl className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">Çevrimiçi ödeme</dt>
+          <dd>{mode.online ? <Badge variant="warning">Açık</Badge> : <Badge variant="neutral">Kapalı</Badge>}</dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">Seçili sürücü</dt>
+          <dd data-driver={mode.driver}>
+            {providerLabel(mode.driver)}
+            {mode.requested && mode.requested !== mode.driver && <span className="text-muted-foreground"> (istenen: {mode.requested})</span>}
+          </dd>
+          <dd className="w-full text-[12.5px] text-muted-foreground">{mode.reason}</dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">Yapılandırma</dt>
+          <dd data-configured={mode.configured}>
+            {mode.configured ? <Badge variant="success">Tamam</Badge> : <Badge variant="danger">Eksik: {mode.missing.join(', ')}</Badge>}
+          </dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">Ortam</dt>
+          <dd>{mode.env === 'live' ? 'Canlı' : mode.env === 'sandbox' ? 'Sandbox' : 'Tanımsız'}</dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">accept_online_payments</dt>
+          <dd data-flag={mode.flag === null ? 'unknown' : String(mode.flag)}>{mode.flag === null ? 'Okunamadı (kapalı sayılır)' : mode.flag ? 'true' : 'false'}</dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="font-semibold">Son sağlayıcı olayı</dt>
+          <dd className="numeric">{lastProviderEventAt ? formatDateTime(lastProviderEventAt) : '—'}</dd>
+        </div>
+      </dl>
       <p className="border-t border-border pt-3 text-[12.5px] text-muted-foreground">
         Kilit bu ekrandan değiştirilmez. Çevrimiçi ödeme yalnız gerçek sürücü yapılandırılmış ve kilit açıkken etkin olur; açma, sahibin ayrı yazılı onayıyla devir belgesindeki adımla yapılır.
       </p>
-    </dl>
+    </div>
   );
 }

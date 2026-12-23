@@ -379,6 +379,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
             accept={MEDIA_LIMITS.acceptAttr}
             className="sr-only"
             tabIndex={-1}
+            aria-hidden
             onChange={(e) => {
               if (e.target.files) void addFiles(e.target.files);
               e.target.value = '';
@@ -390,6 +391,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
             accept={MEDIA_LIMITS.acceptAttr}
             className="sr-only"
             tabIndex={-1}
+            aria-hidden
             onChange={(e) => {
               if (e.target.files?.length && replaceTarget.current) void addFiles(e.target.files, replaceTarget.current);
               replaceTarget.current = null;

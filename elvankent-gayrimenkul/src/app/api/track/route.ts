@@ -3,12 +3,21 @@ import { z } from 'zod';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
+import { createFixedWindowLimiter, readBodyLimited } from '@/modules/monitoring/client-error-guard';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 
 const bodySchema = z.object({
   propertyId: z.uuid(),
   event: z.enum(['view', 'phone_click', 'whatsapp_click', 'favorite_add', 'share', 'qr_visit', 'compare_add']),
 });
+
+const MAX_BODY_BYTES = 500;
+
+/**
+ * İstemci özeti başına dakikalık üst sınır (sunucu örneği başına); veritabanındaki sınıra ektir. Aynı bağlantıyı
+ * paylaşan ziyaretçiler için geniş tutulur.
+ */
+const limited = createFixedWindowLimiter({ max: 180, windowMs: 60_000, maxKeys: 5000 });
 
 /**
  * İlan etkileşim olaylarını kaydeder (çerezsiz). Tekrarlı sayım ve kötüye
@@ -21,8 +30,8 @@ export async function POST(request: Request) {
 
   let json: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 500) return noContent;
+    const text = await readBodyLimited(request, MAX_BODY_BYTES);
+    if (text === null) return noContent;
     json = JSON.parse(text);
   } catch {
     return noContent;
@@ -32,6 +41,9 @@ export async function POST(request: Request) {
 
   const ua = request.headers.get('user-agent') ?? '';
   if (/bot|crawler|spider|preview|headless|lighthouse|slurp/i.test(ua)) return noContent;
+
+  const { ipHash, sessionHash } = await getRequestFingerprint();
+  if (limited(ipHash)) return noContent;
 
   const supabase = createServiceClient();
   if (!supabase) return noContent;
@@ -46,7 +58,6 @@ export async function POST(request: Request) {
     .eq('organization_id', tenant.id)
     .maybeSingle();
   if (ownedError || !owned) return noContent;
-  const { sessionHash } = await getRequestFingerprint();
   await supabase.rpc('track_event', {
     p_property_id: parsed.data.propertyId,
     p_event: parsed.data.event,

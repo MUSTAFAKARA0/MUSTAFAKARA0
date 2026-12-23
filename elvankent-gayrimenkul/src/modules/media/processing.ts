@@ -38,6 +38,13 @@ export interface ProcessedImage {
   variantsBytes: number;
 }
 
+// Kütüphane önbelleği kapalı: çözülen kopyalar bellekte tutulmaz. Her istek başka bir görsel işlediği için önbelleğin
+// yararı yoktur.
+sharp.cache(false);
+
+/** Tek bir çıktı için işlem süresi sınırı (sayfa işlev sınırı 60 sn) */
+const PIPELINE_TIMEOUT_SECONDS = 20;
+
 const INPUT_OPTIONS = { limitInputPixels: MEDIA_LIMITS.maxPixels, failOn: 'error' as const };
 
 const UNSUPPORTED_MESSAGE = 'Bu dosya desteklenmeyen bir formatta. JPG, PNG, WEBP veya AVIF yükleyin.';
@@ -131,6 +138,12 @@ export async function inspectImage(input: Buffer): Promise<InspectedImage> {
   if (width * height > MEDIA_LIMITS.maxPixels) {
     throw new MediaValidationError('Bu görselin çözünürlüğü çok yüksek (en fazla 100 megapiksel).', 'too_large');
   }
+  if ((meta.isProgressive || meta.format === 'heif') && width * height > MEDIA_LIMITS.maxFullDecodePixels) {
+    throw new MediaValidationError(
+      'Bu görselin çözünürlüğü bu dosya biçimi için çok yüksek (en fazla 65 megapiksel). Fotoğrafı standart JPEG olarak kaydedip tekrar yükleyin.',
+      'too_large',
+    );
+  }
   if (Math.max(width, height) < MEDIA_LIMITS.minWidth || Math.min(width, height) < MEDIA_LIMITS.minHeight) {
     throw new MediaValidationError(
       `Görsel çok küçük (${width}×${height}). En az ${MEDIA_LIMITS.minWidth}×${MEDIA_LIMITS.minHeight} piksel olmalı.`,
@@ -152,7 +165,7 @@ export async function processImage(input: Buffer, rotate: 0 | 90 | 180 | 270 = 0
 
   const base = sharp(input, INPUT_OPTIONS).autoOrient();
   if (rotate) base.rotate(rotate);
-  base.toColorspace('srgb');
+  base.toColorspace('srgb').timeout({ seconds: PIPELINE_TIMEOUT_SECONDS });
 
   const variants: ProcessedImage['variants'] = [];
   let variantsBytes = 0;

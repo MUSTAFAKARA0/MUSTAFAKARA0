@@ -2,6 +2,12 @@ import 'server-only';
 import sharp, { type Metadata, type Sharp } from 'sharp';
 import type { Permission } from '@/platform/auth/permissions';
 
+// Kütüphane önbelleği kapalı (bkz. processing.ts)
+sharp.cache(false);
+
+/** Tek bir çıktı için işlem süresi sınırı (yükleme uçlarının işlev sınırı 30 sn; en çok iki deneme yapılır) */
+const PIPELINE_TIMEOUT_SECONDS = 12;
+
 /**
  * Marka görselleri (logo, favicon, ana sayfa görseli, paylaşım görseli).
  * Yüklenen dosyanın GERÇEK türü sunucuda doğrulanır. SVG yalnızca logo, mobil logo
@@ -104,7 +110,7 @@ export async function processBranding(kind: BrandingKind, input: Buffer): Promis
     throw new BrandingError(`Görsel çok küçük (${width}×${height} px). En az ${min.width}×${min.height} px olmalıdır.`);
   }
 
-  const base = () => sharp(input, { limitInputPixels: 60_000_000, failOn: 'error', ...(svg ? { density: 300 } : {}) }).autoOrient();
+  const base = () => sharp(input, { limitInputPixels: 60_000_000, failOn: 'error', ...(svg ? { density: 300 } : {}) }).autoOrient().timeout({ seconds: PIPELINE_TIMEOUT_SECONDS });
   let pipeline: Sharp;
   let contentType: BrandingOutput['contentType'] = 'image/png';
   switch (kind) {

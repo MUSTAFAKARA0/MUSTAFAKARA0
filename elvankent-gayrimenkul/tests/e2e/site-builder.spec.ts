@@ -262,6 +262,15 @@ test('TEST-SITE-05: özellik bayrağı (WhatsApp kapalı) ve bakım modu anında
 test('TEST-SITE-06: marka ve logo (PNG, güvenli SVG) taslağa yüklenir, yayınlanınca canlıya geçer; zararlı SVG reddedilir', async ({ page, context }) => {
   await loginPlatform(page);
   await page.goto(tab('marka'));
+  // Hatalı sosyal bağlantı: ileti alanın ekrandaki adını yazar, alan işaretlenir (teknik ad görünmez)
+  await page.getByLabel('Instagram').fill('instagram.com/ofis');
+  await page.getByRole('button', { name: 'Taslağa kaydet' }).click();
+  await expect(page.getByText('Instagram: Bağlantı https:// ile başlamalıdır.').first()).toBeVisible();
+  await expect(page.locator('#brand-instagram_url-error')).toHaveText('Bağlantı https:// ile başlamalıdır.');
+  await expect(page.getByLabel('Instagram')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('instagram_url')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(page.locator('#brand-instagram_url-error')).toHaveCount(0);
   await page.getByLabel('Slogan').fill(`Slogan ${RUN}`);
   await saveDraft(page);
 
