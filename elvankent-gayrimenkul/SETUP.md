@@ -2,7 +2,7 @@
 
 Bu belge; mevcut V1 sitesini V2'ye yükseltmeyi, sıfırdan kurulumu ve yerel geliştirmeyi adım adım anlatır. Mimari ayrıntılar için [ARCHITECTURE.md](./ARCHITECTURE.md), panel kullanımı için [ADMIN_GUIDE.md](./ADMIN_GUIDE.md).
 
-> **Önemli:** Veritabanı değişiklikleri geri alınması zor işlemlerdir. Aşağıdaki adımlara başlamadan önce **mutlaka yedek alın** (Supabase Dashboard › Database › Backups veya `pg_dump`).
+> **Önemli:** Veritabanı değişiklikleri geri alınması zor işlemlerdir. Aşağıdaki adımlara başlamadan önce **mutlaka yedek alın** (`pg_dump`; planınız sağlıyorsa Supabase Dashboard › Database › Backups).
 
 ---
 
@@ -169,6 +169,6 @@ npm run db:types     # Veritabanı şemasından TypeScript tipleri (DATABASE_URL
 
 ## F. Yedekleme ve veri dışa aktarma
 
-- Veritabanı: Supabase otomatik yedekleri + dönemsel `pg_dump`.
+- Veritabanı: gece yedeği (GitHub Actions, `pg_dump`). Sağlayıcının kendi yedeğine güvenmeyin; plana göre hiç olmayabilir.
 - Depolama: Supabase veritabanı yedekleri Storage dosyalarını kapsamaz. Otomatik gece yedeği (GitHub Actions) ve elle yedek/geri yükleme: [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md).
 - Panelden: **Ayarlar › Veri dışa aktarma** ile ilanlar, müşteriler ve talepler CSV/JSON olarak indirilebilir (her dışa aktarma güvenlik kaydına yazılır).
