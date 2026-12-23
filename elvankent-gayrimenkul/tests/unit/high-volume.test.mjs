@@ -51,3 +51,48 @@ describe('YH-1 talep araması', async () => {
     }
   });
 });
+
+/** Herkese açık okumalar kendi istemcisini kurar: ağ çağrısı sahte PostgREST'e yönlendirilir */
+async function withPublicFake(answer, run) {
+  const fake = postgrestFake(answer);
+  const original = globalThis.fetch;
+  globalThis.fetch = fake.fetch;
+  try {
+    return { result: await run(), calls: fake.calls };
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+describe('YH-2 site haritası ve yayındaki ilan sayıları', async () => {
+  const { getInventoryCounts, getSitemapProperties } = await import('@/modules/properties/queries');
+
+  test('YH-2a site haritası 1.000 ilanda kesilmez; süzgeç ve sıra korunur, sayfa sırası kararlıdır', async () => {
+    const all = times(2300, (i) => ({ slug: `ilan-${i}`, updated_at: '2026-12-01T00:00:00Z' }));
+    const { result, calls } = await withPublicFake(() => all, () => getSitemapProperties(ORG));
+    assert.equal(new Set(result.map((p) => p.slug)).size, 2300);
+    assert.deepEqual(calls.map((c) => c.params.get('offset') ?? '0'), ['0', '1000', '2000']);
+    for (const c of calls) {
+      assert.equal(c.params.get('order'), 'updated_at.desc,id.asc');
+      assert.deepEqual([c.params.get('organization_id'), c.params.get('status'), c.params.get('deleted_at'), c.params.get('is_demo')], [`eq.${ORG}`, 'eq.published', 'is.null', 'eq.false']);
+    }
+  });
+  test('YH-2b ana sayfa sayıları bütün yayındaki ilanlardan', async () => {
+    const all = times(2300, (i) => ({ listing_type: i % 2 ? 'sale' : 'rent', category: 'konut', type: { slug: 'daire' } }));
+    const { result, calls } = await withPublicFake(() => all, () => getInventoryCounts(ORG));
+    assert.equal(result.total, 2300);
+    assert.deepEqual(result.byListingType, { sale: 1150, rent: 1150 });
+    assert.equal(result.combos['sale:daire'], 1150);
+    for (const c of calls) assert.deepEqual([c.params.get('order'), c.params.get('status'), c.params.get('deleted_at')], ['id.asc', 'eq.published', 'is.null']);
+  });
+  test('YH-2c sayfalardan biri okunamazsa yarım sayı gösterilmez (var olan boş durum)', async () => {
+    const answer = ({ params }) => (params.get('offset') === '1000' ? { status: 500, body: { code: '57014', message: 'zaman aşımı' } } : times(2300, () => ({ slug: 'x', updated_at: 'y', listing_type: 'sale', category: 'konut', type: null })));
+    assert.deepEqual((await withPublicFake(answer, () => getSitemapProperties(ORG))).result, []);
+    assert.equal((await withPublicFake(answer, () => getInventoryCounts(ORG))).result.total, 0);
+  });
+  test('YH-2d tam 1.000 ilanda fazladan yalnız bir boş sayfa sorulur; daha azında tek istek', async () => {
+    const run = (n) => withPublicFake(() => times(n, (i) => ({ slug: `i${i}`, updated_at: 'y' })), () => getSitemapProperties(ORG));
+    assert.equal((await run(1000)).calls.length, 2);
+    assert.equal((await run(999)).calls.length, 1);
+  });
+});

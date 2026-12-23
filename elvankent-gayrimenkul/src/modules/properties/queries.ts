@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import { createPublicClient, type DB } from '@/lib/supabase/server';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
@@ -533,14 +534,17 @@ export async function getInventoryCounts(orgId: string): Promise<{
 }> {
   const empty = { total: 0, byListingType: { sale: 0, rent: 0 }, byCategory: {}, byType: {}, combos: {} };
   if (!isSupabaseConfigured()) return empty;
-  const { data, error } = await client(orgId)
-    .from('properties')
-    .select('listing_type, category, type:property_types(slug)')
-    .eq('organization_id', orgId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .limit(5000);
-  if (error || !data) return empty;
+  const { data, error } = await fetchAll((from, to) =>
+    client(orgId)
+      .from('properties')
+      .select('listing_type, category, type:property_types(slug)')
+      .eq('organization_id', orgId)
+      .eq('status', 'published')
+      .is('deleted_at', null)
+      .order('id')
+      .range(from, to),
+  );
+  if (error) return empty;
   const result = {
     total: data.length,
     byListingType: { sale: 0, rent: 0 },
@@ -602,17 +606,19 @@ export async function getRegionPriceStats(
 /** Site haritası: yayındaki gerçek (demo olmayan) ilanlar */
 export async function getSitemapProperties(orgId: string): Promise<{ slug: string; updated_at: string }[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId, 3600)
-    .from('properties')
-    .select('slug, updated_at')
-    .eq('organization_id', orgId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .eq('is_demo', false)
-    .order('updated_at', { ascending: false })
-    .limit(10000);
-  if (error) return [];
-  return data ?? [];
+  const { data, error } = await fetchAll((from, to) =>
+    client(orgId, 3600)
+      .from('properties')
+      .select('slug, updated_at')
+      .eq('organization_id', orgId)
+      .eq('status', 'published')
+      .is('deleted_at', null)
+      .eq('is_demo', false)
+      .order('updated_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return error ? [] : data;
 }
 
 /** Eski/değişmiş adresler için yönlendirme (slug değişimi, silinen ilan) */

@@ -5,7 +5,11 @@
  * `answer({ table, params, method, url })` → satırlar (dizi), { rows, count } ya da { status, body }.
  * Süzgeçleri UYGULAMAZ: testler isteğin biçimini `calls` üzerinden denetler.
  */
+import { register } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
+
+// Sunucu modülleri 'next/headers' gibi uzantısız adları içe aktarır; Node ESM çözümlemesinde next/headers.js'e eşlenir (yalnız test)
+register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { return n(/^next\\/(server|headers|cache|navigation)$/.test(s) ? s + '.js' : s, c); }"), import.meta.url);
 
 export const MAX_ROWS = 1000;
 export const MAX_REQUEST_LINE = 8192;
