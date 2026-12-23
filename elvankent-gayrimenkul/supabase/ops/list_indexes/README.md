@@ -38,17 +38,23 @@ Betik tek işlemdir ve kendi kontrolü tutmazsa her şeyi geri alır. Bu yüzden
 işlem içinde reddeder). Sıradan `CREATE INDEX` kurulum bitene kadar:
 
 - **Okumayı durdurmaz:** ofis siteleri ve listeler açılmaya devam eder.
-- **Yazmayı bekletir:** önce ilan, sonra fotoğraf, en son denetim kaydı tablosu. Denetim kaydı beklerken panelde kayıt yazan hemen
-  her işlem (ilan, talep, müşteri, üye) de bekler. Beklenen işlem hata almaz, işlem bitince sürer; veri API'sinde oturum süresi
-  sınırı 8 saniyedir, onu aşan istek hata verir.
+- **Yazmayı bekletir:** fotoğraf, ilan ve denetim kaydı tablolarının yazma kilidi baştan, bu sırayla alınır ve betik bitene kadar
+  tutulur. Denetim kaydı da beklediği için panelde kayıt yazan hemen her işlem (ilan, talep, müşteri, üye) bekler. Bekleyen istek
+  genellikle betik bitince sürer, ama hata alabilir: veri API'sinde oturum süresi sınırı 8 saniyedir, onu aşan istek düşer; aşağıdaki
+  `40P01` durumunda da istek geri alınabilir.
+- **Kilit sırası** fotoğraf silmenin sırasıdır (önce fotoğraf, sonra ilan); bu yüzden fotoğraf silmeyle karşılıklı kilitlenmez.
+
+| Hata kodu | Anlamı | Ne yapılır |
+|---|---|---|
+| `55P03` | 3 sn içinde kilit alınamadı (uzun süren bir yazma var) | Betik geri alınır, hiçbir şey değişmez; sakin bir saatte yeniden çalıştırılır |
+| `40P01` | Karşılıklı kilitlenme: kilitleri ters sırada alan bir işlemle (ör. ilanı kalıcı silme) çakışma. Postgres ikisinden birini keser | Kesilen işlem bütünüyle geri alınır, yarım kayıt kalmaz. Betikse yeniden çalıştırılır; paneldeki istekse kullanıcı yeniden dener |
 
 | Büyüklük | Betiğin toplam süresi |
 |---|---|
-| Yerel ölçüm: 50.000 ilan, 400.000 fotoğraf, 300.000 kayıt | 1,0–2,2 sn (kayıt eklemede en uzun bekleme 0,14–0,32 sn) |
+| Yerel ölçüm: 50.000 ilan, 400.000 fotoğraf, 300.000 kayıt | 1,0–2,2 sn (üç tabloda da yazma en çok bu kadar bekler) |
 | Birkaç yüz ilan, birkaç bin fotoğraf / kayıt | Ölçülmedi; tablo boyuyla orantılıdır, saniyenin altında beklenir |
 
-`01` 5. satır canlıdaki satır sayılarını yazar; bu tabloyla karşılaştırın. `lock_timeout` 3 sn: o anda uzun bir yazma varsa betik
-`55P03` ile durur ve **hiçbir şey değişmez**, sakin bir saatte yeniden çalıştırılır.
+`01` 5. satır canlıdaki satır sayılarını yazar; bu tabloyla karşılaştırın.
 
 **Tablolar büyükse** (`01` 5. satır `DUR`): bu betiği kullanmayın. Aynı altı tanım, işlem dışında ve tek tek
 `create index concurrently if not exists …` ile kurulur (yazmayı bekletmez, daha uzun sürer; yarıda kalan indeks `geçersiz` olur ve
@@ -68,4 +74,5 @@ silinip yeniden kurulmalıdır). Ardından `04` çalıştırılır; tanımlar ay
 **Sıra:** taze yedek → 01 (DUR yok) → 02 (sakla) → 03 → 04 (1. satır TAMAM) → kabul testi: ofis sitesinde ilan listesi ve panelde İlanlar
 aynı sırayla açılır.
 
-Test: `tests/unit/launch-readiness.test.mjs` (LR-14, `list_indexes`).
+Test: `tests/unit/launch-readiness.test.mjs` (LR-14, `list_indexes`); `scripts/rehearse-runbooks.sh` betiği fotoğraf silmenin kilit
+sırasıyla aynı anda çalıştırır.

@@ -896,6 +896,11 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     }
     const rollback = norm(read('supabase/ops/list_indexes/05_rollback.sql'));
     for (const m of list) assert.ok(rollback.includes(`drop index if exists public.${m[1]};`), m[1]);
+    // Kilitler baştan ve fotoğraf silmenin sırasıyla (media_assets → properties) alınır; ters sıra 40P01 verir (davranış: rehearse-runbooks.sh)
+    assert.match(
+      norm(read('supabase/ops/list_indexes/03_apply.sql')),
+      /^begin; set local lock_timeout = '3s'; set local statement_timeout = '30s'; lock table public\.media_assets, public\.properties, public\.audit_logs in share mode; do \$koruma\$/,
+    );
   });
   test('task_read_fast: 05 politikayı task_scope tanımından birebir kurar; 01, 03 ve 04 görünürlük fonksiyonlarının güncel özetlerini kapı olarak kullanır', () => {
     const ts = read('supabase/pending/20270308000001_task_scope.sql');

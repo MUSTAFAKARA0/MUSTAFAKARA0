@@ -9,6 +9,8 @@
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
+-- Üç kilit baştan ve fotoğraf silmenin sırasıyla (önce media_assets, sonra properties) alınır: sıra ters olursa karşılıklı kilitlenme (40P01) olur
+lock table public.media_assets, public.properties, public.audit_logs in share mode;
 
 do $koruma$
 declare surum text;

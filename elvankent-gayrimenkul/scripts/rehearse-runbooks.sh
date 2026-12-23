@@ -176,6 +176,21 @@ if [ -d "$OPS/task_read_fast" ]; then
   echo "  tamam: saglam semada 01 ve 04 temiz; yeniden uygulandi"
 fi
 
+# --- list_indexes: fotograf silme (once media_assets, sonra properties kilidi) surerken 03 karsilikli kilitlenmez ---------
+if [ -d "$OPS/list_indexes" ]; then
+  echo "== list_indexes: es zamanli fotograf silme sirasi"
+  sql -c "begin; lock table public.media_assets in row exclusive mode; select pg_sleep(2); lock table public.properties in row exclusive mode; commit;" >"$OUT/lx.del.out" 2>&1 &
+  lx_pid=$!
+  # Oturum media_assets kilidini alana kadar beklenir (sabit sureye guvenilmez)
+  for _ in $(seq 50); do
+    [ "$(sql -Atc "select count(*) from pg_locks where relation = 'public.media_assets'::regclass and mode = 'RowExclusiveLock' and granted")" = 0 ] || break
+    sleep 0.1
+  done
+  if ! sql -f "$OPS/list_indexes/03_apply.sql" >"$OUT/lx.out" 2>&1; then cat "$OUT/lx.out" >&2; wait "$lx_pid" || true; fail "list_indexes/03 es zamanli fotograf silmede dustu"; fi
+  wait "$lx_pid" || { cat "$OUT/lx.del.out" >&2; fail "list_indexes/03 es zamanli fotograf silmeyi dusurdu"; }
+  echo "  tamam: iki islem de bitti"
+fi
+
 # --- P2-F: geri donus veri varken DURUR (sessiz veri kaybi yok) ---------------------------------------------------
 # Sentetik satir eklenir; 05 DUR ile durmali ve hicbir seyi kaldirmamali; satir silinir, nesneler yerinde kalir.
 guard_check() { # runbook tablo ekleme_sql silme_kosulu beklenen_DUR_iletisi
