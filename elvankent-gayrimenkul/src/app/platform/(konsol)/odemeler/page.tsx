@@ -11,6 +11,8 @@ import { requireSuperAdminPage } from '@/platform/auth/session';
 export const metadata: Metadata = { title: 'Ödemeler' };
 
 const MISSING = ['PGRST205', 'PGRST202', '42P01', '42703'];
+/** isManualExtension kuralının sorgu karşılığı (PostgREST `or`): elle uzatma OLMAYAN olaylar */
+const NOT_MANUAL_EXTENSION = 'provider.neq.manual,provider_event_id.not.like.manual-ext-*';
 
 /**
  * P6-2 · Konsol › Ödemeler (yalnız süper yönetici): tüm ödeme olayları (süzgeç: sağlayıcı, tür, kayıt tarihi), eşleşmeyen
@@ -28,6 +30,8 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
     .limit(200);
   if (f.provider) q = q.eq('provider', f.provider);
   if (f.kind) q = q.eq('kind', f.kind);
+  // Elle uzatma aynı türle saklanır ama ödeme değildir
+  if (f.kind === 'payment_succeeded') q = q.or(NOT_MANUAL_EXTENSION);
   if (f.from) q = q.gte('created_at', f.from);
   if (f.to) q = q.lte('created_at', f.to);
 

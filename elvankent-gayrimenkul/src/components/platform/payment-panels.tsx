@@ -112,7 +112,7 @@ export function UnmatchedEventsTable({ rows }: { rows: UnmatchedRow[] }) {
       </thead>
       <tbody>
         {rows.map((r) => {
-          const l = eventLabel({ kind: r.kind, status: '' });
+          const l = eventLabel({ kind: r.kind, status: '', provider: r.provider, provider_event_id: '' });
           return (
             <Tr key={r.id} data-unmatched-event>
               <Td label="Son geliş">
