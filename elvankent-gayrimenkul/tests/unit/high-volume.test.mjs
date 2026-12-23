@@ -8,6 +8,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||= 'anon';
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { postgrestFake, uuid } from '../support/postgrest-fake.mjs';
 
 const ORG = uuid(1);
@@ -141,5 +142,31 @@ describe('YH-3 "Fiyatı düşenler" süzgeci', async () => {
     const { calls, ids } = await run(rows, rows.slice(0, 449).map((r) => ({ id: r.id, price_previous_currency: 'USD' })));
     assert.equal(calls.filter((c) => c.params.get('select') === 'id,price_previous_currency').length, 5);
     assert.deepEqual(ids('not.in.'), [uuid(459)], 'para birimi bilinmeyen ilan düşüş sayılmaz');
+  });
+});
+
+describe('YH-4 satış aşamalarındaki açık talep sayısı', async () => {
+  const { openLeadCounts } = await import('@/modules/crm/pipeline');
+  const stages = [{ id: uuid(101) }, { id: uuid(102) }, { id: uuid(103) }];
+
+  test('YH-4a her aşamanın sayısı ayrı ve tam sayılır; satır okunmaz', async () => {
+    const totals = { [uuid(101)]: 4200, [uuid(102)]: 966, [uuid(103)]: 0 };
+    const { calls, supabase } = postgrestFake(({ params }) => ({ rows: [], count: totals[params.get('stage_id').slice(3)] }));
+    const counts = await openLeadCounts(ctxOf(supabase), stages);
+    assert.deepEqual(Object.fromEntries(counts), totals);
+    for (const c of calls) {
+      assert.equal(c.method, 'HEAD');
+      assert.deepEqual([c.params.get('organization_id'), c.params.get('outcome')], [`eq.${ORG}`, 'is.null']);
+      assert.equal(c.params.get('deleted_at'), null, 'çöp kutusundakiler dahil (arşivleme kuralıyla aynı)');
+    }
+  });
+  test('YH-4b sayı okunamazsa 0 gösterilmez, hata verilir', async () => {
+    const { supabase } = postgrestFake(({ params }) => (params.get('stage_id').endsWith('102') ? { status: 500, body: { code: '57014', message: 'x' } } : []));
+    await assert.rejects(openLeadCounts(ctxOf(supabase), stages), /Aşama talep sayıları yüklenemedi/);
+  });
+  test('YH-4c ekran bu sayıyı kullanır', () => {
+    const page = readFileSync(new URL('../../src/app/admin/(panel)/satis/asamalar/page.tsx', import.meta.url), 'utf8');
+    assert.match(page, /const open = await openLeadCounts\(ctx, stages\);/);
+    assert.doesNotMatch(page, /\.from\('leads'\)/);
   });
 });
