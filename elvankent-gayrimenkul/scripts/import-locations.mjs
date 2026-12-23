@@ -9,7 +9,8 @@
  * CSV biçimi (UTF-8, başlık satırı zorunlu, ayraç ; veya ,):
  *   il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam
  *   Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
- * Yalnızca il, ilce, mahalle zorunludur. Aynı adlar tekrar içe aktarılırsa
+ * Yalnızca il, ilce, mahalle sütunları zorunludur. Mahallesi boş satır yalnız il ve
+ * ilçeyi (koordinat ilçeye yazılır), ilçesi de boş satır yalnız ili ekler. Aynı adlar tekrar içe aktarılırsa
  * güncellenir (slug anahtarlı upsert); mevcut ilanların bağlantıları bozulmaz.
  *
  * Kullanım:
@@ -55,12 +56,14 @@ const hoods = new Map(); // citySlug/districtSlug/slug → {...}
 lines.slice(1).forEach((line, i) => {
   const v = parseLine(line);
   const il = title(v[col('il')] ?? ''), ilce = title(v[col('ilce')] ?? ''), mah = title((v[col('mahalle')] ?? '').replace(/\s+(mah\.?|mahallesi)$/i, ''));
-  if (il.length < 2 || ilce.length < 2 || mah.length < 2) { errors.push(`satır ${i + 2}: eksik ad`); return; }
+  if (il.length < 2 || ilce.length === 1 || mah.length === 1 || (mah && !ilce)) { errors.push(`satır ${i + 2}: eksik ad`); return; }
   const c = slugify(il), d = slugify(ilce), n = slugify(mah);
   const lat = num(v[col('enlem')]), lng = num(v[col('boylam')]);
   if ((lat !== null && (lat < 35 || lat > 43)) || (lng !== null && (lng < 25 || lng > 45.5))) { errors.push(`satır ${i + 2}: koordinat Türkiye dışında`); return; }
   if (!cities.has(c)) cities.set(c, { slug: c, name: il, code: col('il_kodu') >= 0 && v[col('il_kodu')] ? v[col('il_kodu')].padStart(2, '0') : null });
-  if (!districts.has(`${c}/${d}`)) districts.set(`${c}/${d}`, { citySlug: c, slug: d, name: ilce, code: col('ilce_kodu') >= 0 ? v[col('ilce_kodu')] || null : null });
+  if (!ilce) return;
+  if (!districts.has(`${c}/${d}`)) districts.set(`${c}/${d}`, { citySlug: c, slug: d, name: ilce, code: col('ilce_kodu') >= 0 ? v[col('ilce_kodu')] || null : null, latitude: null, longitude: null });
+  if (!mah) { if (lat !== null && lng !== null) Object.assign(districts.get(`${c}/${d}`), { latitude: lat, longitude: lng }); return; }
   hoods.set(`${c}/${d}/${n}`, { citySlug: c, districtSlug: d, slug: n, name: mah, code: col('mahalle_kodu') >= 0 ? v[col('mahalle_kodu')] || null : null, latitude: lat, longitude: lng });
 });
 console.info(`CSV: ${cities.size} il, ${districts.size} ilçe, ${hoods.size} mahalle${errors.length ? `, ${errors.length} hatalı satır` : ''}`);
@@ -81,14 +84,22 @@ async function all(table, select) {
   }
 }
 async function upsert(table, rows, onConflict) {
-  for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await db.from(table).upsert(rows.slice(i, i + 500), { onConflict });
+  // Aynı istekte farklı sütunlu satırlar gönderilirse eksik sütun NULL yazılır ve
+  // kayıtlı kod/koordinat silinir; bu yüzden satırlar sütun kümesine göre ayrılır.
+  const groups = new Map();
+  for (const r of rows) {
+    const k = Object.keys(r).join();
+    if (groups.has(k)) groups.get(k).push(r);
+    else groups.set(k, [r]);
+  }
+  for (const group of groups.values()) for (let i = 0; i < group.length; i += 500) {
+    const { error } = await db.from(table).upsert(group.slice(i, i + 500), { onConflict });
     if (error) throw new Error(`${table}: ${error.message}`);
   }
 }
 await upsert('cities', [...cities.values()].map(({ slug, name, code }) => ({ slug, name, ...(code ? { code } : {}) })), 'slug');
 const cityIds = new Map((await all('cities', 'id, slug')).map((c) => [c.slug, c.id]));
-await upsert('districts', [...districts.values()].map(({ citySlug, slug, name, code }) => ({ city_id: cityIds.get(citySlug), slug, name, ...(code ? { code } : {}) })), 'city_id,slug');
+await upsert('districts', [...districts.values()].map(({ citySlug, slug, name, code, latitude, longitude }) => ({ city_id: cityIds.get(citySlug), slug, name, ...(code ? { code } : {}), ...(latitude !== null ? { latitude, longitude } : {}) })), 'city_id,slug');
 const districtIds = new Map((await all('districts', 'id, slug, city_id')).map((d) => [`${d.city_id}/${d.slug}`, d.id]));
 await upsert(
   'neighborhoods',

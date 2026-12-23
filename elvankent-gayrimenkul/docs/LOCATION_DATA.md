@@ -10,12 +10,11 @@
 
 ## Veri kaynağı (siz seçip indirmelisiniz)
 
-Güncel ve resmî bir kaynak kullanın, lisans/kullanım koşullarını kontrol edin:
+Yalnız ticari kullanıma ve yeniden dağıtıma **açıkça** izin veren, güncel bir kaynak kullanın; lisansı sağlayıcının kendi sayfasından okuyun ve metnini saklayın.
 
-1. **PTT Posta Kodu listesi** (postakodu.ptt.gov.tr): il, ilçe, semt/bucak/belde, mahalle, posta kodu; Excel olarak indirilebilir. Pratik ve yaygın kaynaktır.
-2. **İçişleri Bakanlığı / TÜİK — UAVT (Ulusal Adres Veri Tabanı) çıktıları**: resmî kodlarıyla mahalle listesi (kurumsal başvuru gerekebilir).
-
-Kaynağı belirsiz GitHub listeleri kullanmayın (eksik/eski olabilir; birleşen/ayrılan mahalleler).
+- PTT posta kodu listesi, İçişleri Bakanlığı / NVI ve TÜİK çıktıları için böyle bir izin doğrulanmadı (23.12.2026): yazılı izin almadan kullanmayın.
+- OpenStreetMap kökenli veride (ODbL) paylaş-benzer yükümlülüğü vardır.
+- GitHub'daki il-ilçe-mahalle listelerinde deponun lisansı, asıl verinin sahibinin izni yerine geçmez.
 
 ## CSV biçimi
 
@@ -26,10 +25,12 @@ il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam
 Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
 ```
 
-- Zorunlu: `il`, `ilce`, `mahalle`. Diğer sütunlar isteğe bağlı.
+- Zorunlu sütunlar: `il`, `ilce`, `mahalle`. Diğer sütunlar isteğe bağlı.
+- Mahallesi boş satır yalnız ili ve ilçeyi, ilçesi de boş satır yalnız ili ekler.
+- Kodu ya da koordinatı boş bırakılan satır, kayıtlı kodu ve koordinatı silmez.
 - BÜYÜK HARF adlar düzeltilir ("ANKARA" → "Ankara"), sondaki "Mah." / "Mahallesi" atılır.
 - Türkiye dışı koordinatlı satırlar reddedilir.
-- PTT Excel'i: dosyayı CSV (UTF-8) olarak kaydedin; sütun adlarını yukarıdaki gibi yeniden adlandırın (semt/bucak sütununu çıkarın).
+- Kaynak Excel ise CSV (UTF-8) olarak kaydedin ve sütun adlarını yukarıdaki gibi yazın.
 
 ## İçe aktarma
 
