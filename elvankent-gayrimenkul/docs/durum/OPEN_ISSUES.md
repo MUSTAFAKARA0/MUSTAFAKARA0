@@ -1,6 +1,6 @@
 # KARAYS · OPEN ISSUES
 
-> Kapatılmamış işler. Son güncelleme: **23.12.2026** (`3df4ddc`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
+> Kapatılmamış işler. Son güncelleme: **23.12.2026** (`45f53ec`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
 > yazılmaz**; sahibin depo dışındaki kayıtlarındadır. Güvenlik bildirimi için depo sahibine özel kanaldan ulaşın, issue açmayın.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük).
 
@@ -42,4 +42,6 @@
 | T-11 | EKR-4 testi süre sınırına yakın çalışıyordu (CI'da 4,3 dk → 1,4 dk; sınır ve denetimler aynı) | #144 |
 | UX-1 | Davet e-postası gidemeyince pencere başlığı "Davet gönderildi" diyordu | #144 |
 | — | Site yönetiminde sahte "kaydedilmemiş değişiklik" uyarısı; işlem kayıtlarında ham eylem kodları | #144 |
+| — | Sunumdan gelen randevu talebini danışman açamıyordu | #145 (bir bekleyen dosya gerektirir) |
+| — | Kişisel veri dosyasında eksik alanlar | #119 |
 | D-1, D-3 (eski) | Modül, veritabanı yayın süreci ve test belgeleri | #67, #109 |

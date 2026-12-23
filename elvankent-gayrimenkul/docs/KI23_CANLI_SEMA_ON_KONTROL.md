@@ -1,6 +1,6 @@
 # KI-23 · Canlı veritabanı şema ön kontrolü (01.11.2026, K-33 / K-34 / K-35)
 
-Bu belge, canlı Supabase veritabanında (proje `elvankent-demo`) **hangi migration'ların eksik olduğunu**, bunun nasıl
+Bu belge, canlı Supabase veritabanında **hangi migration'ların eksik olduğunu**, bunun nasıl
 doğrulandığını ve bugünkü production kodu (`a0f0a67`) ile uyumunu toplar. Geliştirme ortamının canlı veritabanına erişimi
 yoktur; canlıda tek sorgu sahip tarafından, salt okunur olarak çalıştırıldı. Hiçbir migration uygulanmadı.
 
@@ -49,7 +49,7 @@ kaydı ifadeleri doldurur. (2) "İÇERİKSİZ = `migration repair` ile işaretle
 ve güncellenmiş; kayıtlar bu paketlerin sonundaki `(version, name)` satırıyla yazılmış. Bu bir varsayım olarak bırakılır;
 canlıda doğrulaması §2.4'teki köken sorgusudur. **Dikkat:** paketlerin başlığı "YALNIZCA DEMO SUPABASE PROJESİ İÇİNDİR. Canlı
 (production) veritabanında çalıştırmayın" der; doğrulanırsa production'ın bağlı olduğu veritabanı bir **demo kurulumudur**
-(proje adı da `elvankent-demo`). Bu, KI-23'ün asıl sorusu olan "canlı DB kimliği"ne doğrudan bilgi verir (demo ilanları /
+Bu, KI-23'ün asıl sorusu olan "canlı DB kimliği"ne doğrudan bilgi verir (demo ilanları /
 demo yönetici hesabı olup olmadığı ayrıca, veri okumadan, sahipçe değerlendirilmelidir).
 
 ### 2.3 İÇERİKSİZ = eksik uygulama mı, yalnız eksik geçmiş mi?
@@ -321,7 +321,7 @@ ve kayıt satırı paketin sonunda olduğu için, kaydın varlığı paketteki b
 çalıştırma bekleniyor. Üçüncüsü de olumlu çıkarsa O-5a engeli kalkar (O-5a'nın kendisi yine ayrı onay ister).
 
 **Yönetişim bulgusu (karar sahibin):** production'ın bağlı olduğu veritabanı, başlığında "YALNIZCA DEMO SUPABASE PROJESİ İÇİNDİR"
-yazan kurulum paketleriyle kurulmuş (`elvankent_demo.environment` tablosu canlıda var; proje adı `elvankent-demo`). Bu paketler
+yazan kurulum paketleriyle kurulmuş (`elvankent_demo.environment` tablosu canlıda var). Bu paketler
 04 (12 demo ilan) ve 05 (demo yönetici) adımlarını da içerir; canlıda demo ilan/hesap kalıp kalmadığı veri okumadan bilinmiyor.
 Teknik sorun değil (şema doğru), ama "demo" etiketli bir projenin production olarak kullanılması ayrıca değerlendirilmeli.
 

@@ -31,6 +31,6 @@ yetkileri (seri kimlikli tablolara ekleme için gerekir). (3) Politikası olmaya
 | Durum kaydı | `02_save_state.sql` | Yalnız okur |
 | Uygulama | `03_apply.sql` | Tek işlem (7,2 KB); dört `revoke`, bir denetim fonksiyonu |
 | Son kontrol | `04_postflight.sql` | 1. ve 2. satır TAMAM |
-| Geri alma | `05_rollback.sql` | Önceki yetkileri birebir geri verir (G-5 yeniden oluşur); veri değişmez |
+| Geri alma | `05_rollback.sql` | Kaldırılan 195 yetkiyi geri verir (G-5 yeniden oluşur); ziyaretçi rolünün iki platform tablosundaki `MAINTAIN` yetkisi geri gelmez, uygulama bunu kullanmaz; veri değişmez |
 
 Testler: `tests/security/privileges.test.mjs` (PV-01…).

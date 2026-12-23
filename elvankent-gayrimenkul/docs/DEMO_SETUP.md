@@ -13,7 +13,7 @@ Amaç: canlı sisteme hiç dokunmadan, telefondan açılabilen bir demo:
 > node --env-file=.env.local scripts/seed-vitrin.mjs --purge    # yalnız bu ofisi sil
 > ```
 
-Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projesi** (`elvankent-demo`) ve **ayrı bir Vercel projesi** (`elvankent-demo`). Canlı Supabase projesinden veya canlı Vercel projesinden hiçbir değer kopyalanmaz.
+Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projesi** (`ofis-demo-test`) ve **ayrı bir Vercel projesi** (`ofis-demo-test`). Canlı Supabase projesinden veya canlı Vercel projesinden hiçbir değer kopyalanmaz.
 
 > Kurulumu **bilgisayardan** yapın (kopyala-yapıştır adımları var). Süre: 30–45 dakika. Telefon yalnızca testte kullanılır.
 
@@ -23,10 +23,10 @@ Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projes
 
 | Kod tarafında hazır olanlar | Sizin hesaplarınızda yapmanız gerekenler |
 | --- | --- |
-| `supabase/demo/01…05` SQL dosyaları: migration'lar doğru sırada; 12 DEMO ilan; yönetici yetkisi | Supabase'de yeni `elvankent-demo` projesini açmak |
+| `supabase/demo/01…05` SQL dosyaları: migration'lar doğru sırada; 12 DEMO ilan; yönetici yetkisi | Supabase'de yeni `ofis-demo-test` projesini açmak |
 | SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–06 bu işaret yoksa hiçbir şey yapmadan durur. **Bu koruma yalnız işarete bakar:** "DEMO" işareti taşıyan bir veritabanı sonradan canlı kullanıma geçtiyse koruma durdurmaz; `supabase/demo/` dosyaları canlı kullanılan hiçbir veritabanında çalıştırılmaz. | SQL dosyalarını (01–06) SQL Editor'de sırayla çalıştırmak |
 | `SITE_ENV=demo`: bütün sayfalarda `noindex`, robots.txt'de site haritası yok, "DEMO ORTAMI" şeridi görünür | Demo yönetici kullanıcısını ve şifresini oluşturmak |
-| `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Elvankent) bağlanır | Vercel'de yeni `elvankent-demo` projesini açmak ve ortam değişkenlerini girmek |
+| `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Elvankent) bağlanır | Vercel'de yeni `ofis-demo-test` projesini açmak ve ortam değişkenlerini girmek |
 | Demo görselleri kodun içinde (`public/demo`), ayrıca yükleme gerekmez | Supabase Auth adres ayarlarını yapmak |
 | Yerelde prova edildi: boş veritabanına 01→05 tek sorgu olarak uygulandı, 12 ilan ve yönetici oluştu, koruma testleri geçti | Telefon kabul testi |
 
@@ -52,7 +52,7 @@ Demo için **o projeyi kullanmayın**. Aşağıda yeni bir proje açılıyor.
 | Alan | Değer |
 | --- | --- |
 | Organization | kendi organizasyonunuz |
-| Project name | `elvankent-demo` |
+| Project name | `ofis-demo-test` |
 | Database password | **Generate a password** → parola yöneticinize kaydedin (demo kurulumunda tekrar gerekmez) |
 | Region | **Central EU (Frankfurt)** |
 | Plan | Free |
@@ -60,7 +60,7 @@ Demo için **o projeyi kullanmayın**. Aşağıda yeni bir proje açılıyor.
 
 **Create new project** → proje hazır olana kadar 1–2 dakika bekleyin.
 
-> Bundan sonraki her ekranda sol üstte proje adının **elvankent-demo** olduğunu kontrol edin.
+> Bundan sonraki her ekranda sol üstte proje adının **ofis-demo-test** olduğunu kontrol edin.
 
 ### 1.2 Veritabanını kurma: SQL dosyalarını sırayla çalıştırma
 
@@ -77,7 +77,7 @@ Dosyaları sırayla açın. Her biri için:
 | 4 | [04_demo_seed.sql](https://raw.githubusercontent.com/MUSTAFAKARA0/MUSTAFAKARA0/claude/elvankent-real-estate-platform-vxq9dj/elvankent-gayrimenkul/supabase/demo/04_demo_seed.sql) | Sonuç tablosu (`set_config` → `on`) |
 
 - **Her dosyayı ayrı bir sorgu olarak çalıştırın.** Dosyaları tek pencerede birleştirmeyin; 02'deki yeni değerler ancak ayrı çalıştırılınca kullanılabilir hâle gelir.
-- Supabase "**Potential issue detected** / destructive operation" uyarısı gösterebilir. Dosyalarda `drop policy if exists` gibi satırlar olduğu için bu beklenen bir durumdur. Proje adının `elvankent-demo` olduğunu kontrol edip **Run this query** ile onaylayın.
+- Supabase "**Potential issue detected** / destructive operation" uyarısı gösterebilir. Dosyalarda `drop policy if exists` gibi satırlar olduğu için bu beklenen bir durumdur. Proje adının `ofis-demo-test` olduğunu kontrol edip **Run this query** ile onaylayın.
 - Bir dosya hata verirse **sonrakine geçmeyin**. Hata mesajını bana iletin. Her dosya kendi içinde bütündür: hata verirse değişiklikleri geri alınır.
 - `DURDURULDU: …` mesajı korumanın devreye girdiğini gösterir. Çoğunlukla sıra yanlıştır ya da yanlış projedesinizdir.
 
@@ -144,7 +144,7 @@ Bu hesap demo ofisinin **sahibi** olur ve `/platform` (KARAY süper admin) ekran
 
 ## Adım 3 — Vercel demo projesi
 
-**Neden ayrı proje?** Ortam değişkenleri projeye bağlıdır. Ayrı bir projede canlı Supabase anahtarlarının demoya karışma ihtimali yoktur. Ayrıca `elvankent-demo.vercel.app` adresi Vercel girişi istemeden telefondan açılır.
+**Neden ayrı proje?** Ortam değişkenleri projeye bağlıdır. Ayrı bir projede canlı Supabase anahtarlarının demoya karışma ihtimali yoktur. Ayrıca `ofis-demo-test.vercel.app` adresi Vercel girişi istemeden telefondan açılır.
 
 Vercel bu projenin ana adresine "Production" der. Bu yalnızca Vercel'in kullandığı terimdir: proje yalnızca demo veritabanına bağlıdır, `SITE_ENV=demo` ile arama motorlarına kapalıdır ve gerçek alan adınızla ilgisi yoktur.
 
@@ -159,7 +159,7 @@ Vercel bu projenin ana adresine "Production" der. Bu yalnızca Vercel'in kulland
 
 | Alan | Değer |
 | --- | --- |
-| Project Name | `elvankent-demo` |
+| Project Name | `ofis-demo-test` |
 | Framework Preset | **Next.js** (otomatik seçilmezse listeden seçin) |
 | Root Directory | Listede `elvankent-gayrimenkul` varsa seçin. **Görünmeyecektir**, çünkü deponun varsayılan dalında bu klasör yok. Şimdilik değiştirmeyin; 3.3'te ayarlanacak. |
 | Build / Output / Install Settings | değiştirmeyin |
@@ -172,7 +172,7 @@ Vercel bu projenin ana adresine "Production" der. Bu yalnızca Vercel'in kulland
 | `NEXT_PUBLIC_SUPABASE_URL` | 1.4'teki Project URL (`https://xxxxxxxx.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 1.4'teki anon / publishable anahtar |
 | `SUPABASE_SERVICE_ROLE_KEY` | 1.4'teki service_role / secret anahtar |
-| `NEXT_PUBLIC_SITE_URL` | `https://elvankent-demo.vercel.app` (Vercel farklı bir adres verirse 3.5'te düzeltilir) |
+| `NEXT_PUBLIC_SITE_URL` | `https://ofis-demo-test.vercel.app` (Vercel farklı bir adres verirse 3.5'te düzeltilir) |
 | `DEFAULT_TENANT_SLUG` | `elvankent` |
 | `IP_HASH_SALT` | rastgele, en az 32 karakter (parola yöneticisi üreticisi veya `openssl rand -hex 32`) |
 | `CRON_SECRET` | rastgele, en az 32 karakter; `IP_HASH_SALT` değerinden **farklı** olmalı |
@@ -201,15 +201,15 @@ Proje › **Deployments** › sağ üstteki **⋯** veya **Create Deployment**:
 Derleme 3–5 dakika sürer. Durum **Ready** olmalı.
 
 ### 3.5 Demo adresini kesinleştirme
-Proje › **Settings › Domains**: `…​.vercel.app` ile biten adres **demo adresinizdir** (ör. `elvankent-demo.vercel.app`).
-- Adres `NEXT_PUBLIC_SITE_URL` değerinden farklıysa (ör. `elvankent-demo-abc.vercel.app`): Settings › Environment Variables › `NEXT_PUBLIC_SITE_URL` değerini düzeltin → Deployments › son dağıtım › **⋯ › Redeploy**. Bu değer derleme sırasında okunduğu için yeniden dağıtım gereklidir.
-- Telefonda **yalnızca bu adresi** kullanın. Dağıtıma özel uzun adresler (`elvankent-demo-8f3k…-hesap.vercel.app`) Vercel girişi ister; bu normaldir.
+Proje › **Settings › Domains**: `…​.vercel.app` ile biten adres **demo adresinizdir** (ör. `ofis-demo-test.vercel.app`).
+- Adres `NEXT_PUBLIC_SITE_URL` değerinden farklıysa (ör. `ofis-demo-test-abc.vercel.app`): Settings › Environment Variables › `NEXT_PUBLIC_SITE_URL` değerini düzeltin → Deployments › son dağıtım › **⋯ › Redeploy**. Bu değer derleme sırasında okunduğu için yeniden dağıtım gereklidir.
+- Telefonda **yalnızca bu adresi** kullanın. Dağıtıma özel uzun adresler (`ofis-demo-test-8f3k…-hesap.vercel.app`) Vercel girişi ister; bu normaldir.
 
 ---
 
 ## Adım 4 — Supabase adres ayarları
 
-Supabase (elvankent-demo) › **Authentication › URL Configuration**:
+Supabase (ofis-demo-test) › **Authentication › URL Configuration**:
 
 | Alan | Değer |
 | --- | --- |
@@ -313,7 +313,9 @@ Her sorun için şunları iletin: **test numarası + sayfa adresi + telefon mode
 
 ## Demoyu kaldırma
 
-Supabase › elvankent-demo › Settings › General › **Delete project**, ardından Vercel › elvankent-demo › Settings › **Delete Project**. Canlı sistem etkilenmez.
+> **Silmeden önce proje adına güvenmeyin.** Adında "demo" geçen bir proje canlı sitenin veritabanı olabilir. Önce Vercel'deki canlı projenin `NEXT_PUBLIC_SUPABASE_URL` değerine bakın; sileceğiniz Supabase projesinin kimliği (Settings › General › Reference ID) o adreste geçiyorsa **silmeyin**.
+
+Bu denetimden sonra: Supabase › ofis-demo-test › Settings › General › **Delete project**, ardından Vercel › ofis-demo-test › Settings › **Delete Project**.
 
 ## Kod değişirse (geliştirici notu)
 

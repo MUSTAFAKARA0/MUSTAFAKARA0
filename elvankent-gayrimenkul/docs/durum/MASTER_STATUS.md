@@ -1,6 +1,6 @@
 # KARAYS · MASTER STATUS
 
-> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `3df4ddc` (PR #143 sonrası).
+> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `45f53ec` (PR #119 sonrası).
 > Etiketler: **DOĞRULANDI** (belirtilen gün komut, API ya da CI ile görüldü) · **SÜRÜYOR** · **AÇIK** · **BİLİNMİYOR**.
 > Bu depo herkese açıktır. Buraya sır, kişisel veri, canlı kayıt sayısı, açık güvenlik ayrıntısı, canlı veritabanının hangi geçişte
 > olduğu, hak sahipliği ya da hukuki değerlendirme **yazılmaz**; bunlar sahibin depo dışındaki kayıtlarındadır.
@@ -35,14 +35,16 @@
 | Grup 2: 4 PR'ın birleşik yayını | #132 → `fd32aa3` |
 | Grup 3: 8 PR'ın birleşik yayını | #141 → `1734377` |
 | Yasal metinlerde yedek ifadesi, durum belgeleri, SQL başlık yorumu | #142 → `a458777`, #143 → `3df4ddc` |
-| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 (bu belgeyle birlikte birleşir) |
+| Grup 4: alıcının göreceği küçük hatalar (veritabanı değişikliği yok) | #144 → `f184104` |
+| Grup 5: sunumdan gelen randevu isteğinin ataması (bir bekleyen dosya), konsolda örnek ofis etiketi | #145 → `f617229` |
+| Kişisel veri dosyasında eksik alanlar | #119 → `45f53ec` |
 
 Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 
 ## 4. Test ve yayın
 | Madde | Durum |
 |---|---|
-| Ana dal CI #756 (`1734377`): 6/6. Birim 2630, güvenlik 700, tarayıcı 334 + 121 + 32; başarısız 0, atlanan 5 | DOĞRULANDI 23.12 |
+| CI #775 (#119 dalı, `45f53ec` ile aynı içerik): 6/6. Birim 2674, güvenlik 714, tarayıcı 334 + 121 + 32; başarısız 0, atlanan 5 | DOĞRULANDI 23.12 |
 | Atlanan 5 tarayıcı testi bilinçli koşullara bağlıdır (ölçüm testi yalnız istenince, biri yalnız eski şemada, üçü yalnız masaüstünde) | DOĞRULANDI 22.12 (kod) |
 | Yayın sonrası 30. ve 60. dakika kontrolleri: sağlık, sayfalar, arama, ilan, hata kayıtları temiz | DOĞRULANDI 23.12 |
 | Temiz klonda yalnız belgeler izlenerek kurulum, yerel veritabanı, testler ve derleme (#139) | DOĞRULANDI 23.12 (yerel); yeni barındırılan hesaplarla uçtan uca kurulum denenmedi |
@@ -54,7 +56,7 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 | İş | PR |
 |---|---|
 | Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
-| Kişisel veri dosyası: eksik alanlar | #119 |
+| Tanıtım videosunun yeni sürümü (taslak; yeni ses dosyası bekleniyor) | #146 |
 | Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |
 | Lisans bildirimi (taslak; sahip kararı bekliyor) | #111 |
 

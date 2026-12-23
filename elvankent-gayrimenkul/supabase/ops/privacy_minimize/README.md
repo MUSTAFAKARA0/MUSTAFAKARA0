@@ -19,7 +19,7 @@ kayıtlarda adres `a***@ornek.com` biçiminde yazılır.
 | Denetim ekranı | Yeni davet kaydı tam adresle aranamaz (alan adı ya da `a***@…` ile aranır) |
 | **Kayıp — sahip kabul etmeli** | Tam adres yeni denetim kayıtlarından bir daha okunamaz ve kimlik her zaman yerini tutmaz: `actor_id` üye hesabı silinince NULL olur; `member_invite.*` kayıtlarında `target_id` kişinin değil **davetin** kimliğidir (adres yalnız davet satırı durdukça bulunur); `member_invite.declined` kaydında `actor_id` hiç yoktur |
 | Maske sınırı | Yalnız `metin@alan.uzantı` maskelenir. Alan adında nokta olmayan (`x@y`), `%40` ile kodlanmış ya da 200 karakterde alan adının ortasından kesilmiş adres maskelenmez; e-posta olmayan `a@b.c` biçimli metin maskelenir |
-| Kilit | 03, `property_events`'i commit'e kadar yazmaya kapatır; tek seferlik güncelleme büyük tabloda 30 sn'yi aşarsa işlemin **tümü** geri alınır. Trafiğin düşük olduğu saatte uygulayın |
+| Kilit | 03, `property_events`'i commit'e kadar kilitler; yazma da okuma da bekler; tek seferlik güncelleme büyük tabloda 30 sn'yi aşarsa işlemin **tümü** geri alınır. Trafiğin düşük olduğu saatte uygulayın |
 | Mevcut denetim kayıtları | Değişmez; 730 gün temizliğiyle düşer. Geçmişin maskelenmesi ayrı bir sahip kararıdır |
 | Kapsam dışı | `leads.ip_hash` ve `audit_logs.ip_hash` sabit özet olarak kalır (hız sınırı kullanır); saklama süresi ayrı iştir |
 | Bağımlılık | Yalnız ana migration'lar; başka bekleyen dosyaya bağlı değil. Uygulama kodu değişmez |
