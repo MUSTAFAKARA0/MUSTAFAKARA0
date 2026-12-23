@@ -191,3 +191,16 @@ describe('MN-04 kaynak: sunucu ve tarayıcı raporları başlık/çerez/gövde t
     assert.doesNotMatch(code, /location\.(href|search|hash)|document\.cookie|localStorage/);
   });
 });
+
+describe('MN-20 kanal iletisi', () => {
+  test('ileti metni kanalda biçimlendirme veya bahsetme olarak yorumlanmaz; olağan metin okunur kalır', async () => {
+    process.env.ERROR_WEBHOOK_URL = 'https://webhook.invalid/x';
+    await reportError({ kind: 'client', message: 'MN-20 <!a> @b <https://ornek.test|c> & d', path: '/ilan' });
+    const body = JSON.parse(calls[0].init.body);
+    assert.doesNotMatch(body.text, /[<>]|@b/);
+    assert.match(body.text, /&lt;!a&gt; @\u200bb &lt;https:\/\/ornek\.test\|c&gt; &amp; d/);
+    assert.deepEqual(body.allowed_mentions, { parse: [] });
+    await reportError({ kind: 'server', message: 'MN-20 ilan bulunamadı', path: '/ilan', method: 'GET' });
+    assert.match(JSON.parse(calls[1].init.body).text, /Sunucu hatası: MN-20 ilan bulunamadı \(GET \/ilan\)$/);
+  });
+});
