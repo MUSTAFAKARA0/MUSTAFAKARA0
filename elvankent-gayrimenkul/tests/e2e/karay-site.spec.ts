@@ -528,6 +528,8 @@ for (const [id, width] of [
       await scrollThrough(m.page);
       expect(await overflow(m.page), p).toBeLessThanOrEqual(0);
       if (p === '/karay') {
+        // Vitrin bölüm ekrana yaklaşınca yüklenir; sayfa etkileşime hazır olmadan sona kaydırılırsa hiç yüklenmez: önce bölüme dönülür
+        await m.page.locator('#temalar').scrollIntoViewIfNeeded();
         await m.page.getByRole('radio', { name: /^Dergi/ }).click();
         expect(await overflow(m.page), 'tema vitrini').toBeLessThanOrEqual(0);
       }
