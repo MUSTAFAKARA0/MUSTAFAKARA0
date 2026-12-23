@@ -21,7 +21,8 @@ export interface PlanValues {
   price_monthly: number | null;
 }
 
-export function PlanForm({ plan }: { plan: PlanValues }) {
+/** `features`: yürürlükteki paket matrisinin özellikleri. Verildiğinde eski dört kutu yerine salt okunur liste gösterilir. */
+export function PlanForm({ plan, features }: { plan: PlanValues; features?: readonly string[] }) {
   const router = useRouter();
   const [v, setV] = useState({
     name: plan.name,
@@ -75,12 +76,24 @@ export function PlanForm({ plan }: { plan: PlanValues }) {
           <Input id={id('price')} inputMode="decimal" value={v.price} onChange={(e) => setV((s) => ({ ...s, price: e.target.value }))} placeholder="Belirtilmedi" />
         </Field>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Checkbox checked={v.crm} onChange={(e) => setV((s) => ({ ...s, crm: e.target.checked }))} label="CRM" />
-        <Checkbox checked={v.analytics} onChange={(e) => setV((s) => ({ ...s, analytics: e.target.checked }))} label="Analitik" />
-        <Checkbox checked={v.pdf} onChange={(e) => setV((s) => ({ ...s, pdf: e.target.checked }))} label="PDF broşür" />
-        <Checkbox checked={v.custom_domain} onChange={(e) => setV((s) => ({ ...s, custom_domain: e.target.checked }))} label="Özel alan adı" />
-      </div>
+      {features ? (
+        <div>
+          <p className="text-[13.5px] font-semibold">Paketin özellikleri ({features.length})</p>
+          <p className="mt-1 text-[12.5px] text-muted-foreground">Paket matrisinden gelir, buradan değiştirilmez.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-[13.5px]">
+            {features.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Checkbox checked={v.crm} onChange={(e) => setV((s) => ({ ...s, crm: e.target.checked }))} label="CRM" />
+          <Checkbox checked={v.analytics} onChange={(e) => setV((s) => ({ ...s, analytics: e.target.checked }))} label="Analitik" />
+          <Checkbox checked={v.pdf} onChange={(e) => setV((s) => ({ ...s, pdf: e.target.checked }))} label="PDF broşür" />
+          <Checkbox checked={v.custom_domain} onChange={(e) => setV((s) => ({ ...s, custom_domain: e.target.checked }))} label="Özel alan adı" />
+        </div>
+      )}
       <Button type="submit" size="sm" loading={pending}>
         {!pending && <Save />} Kaydet
       </Button>

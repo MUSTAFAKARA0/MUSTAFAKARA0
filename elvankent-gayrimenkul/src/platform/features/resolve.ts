@@ -33,6 +33,12 @@ export function legacyFeatureSet(legacy: LegacyPlanFeatures): Set<FeatureKey> {
   return keys;
 }
 
+/** Paket matrisinden eski plan sütunlarının değeri (06_activate.sql ile aynı eşleme): ikisi hiçbir zaman ayrışmamalıdır. */
+export function legacyFlagsFromMatrix(keys: Iterable<string>): LegacyPlanFeatures {
+  const has = new Set(keys);
+  return { crm: has.has('crm.customers'), analytics: has.has('analytics.engagement'), pdf: has.has('pdf.brochure'), customDomain: has.has('domain.custom') };
+}
+
 function errorCode(error: unknown): string {
   return error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
 }

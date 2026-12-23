@@ -17,8 +17,12 @@ begin
   if to_regclass('public.plan_features') is null or to_regprocedure('public.org_feature_set_core(uuid)') is null then
     raise exception 'DUR: önce 03_apply.sql';
   end if;
-  if (select count(*) from public.plan_features where plan_id in ('baslangic', 'profesyonel', 'kurumsal')) <> 46 then
-    raise exception 'DUR: matris tohumu beklenen değil (04 satır 4)';
+  -- İlk tohum 46 satırdır (8 / 18 / 20); sonraki paketler (sabah özeti, Talep Radar) satır ekler, hiçbiri çıkarmaz
+  if (select count(*) from public.plan_features where plan_id = 'baslangic') < 8
+     or (select count(*) from public.plan_features where plan_id = 'profesyonel') < 18
+     or (select count(*) from public.plan_features where plan_id = 'kurumsal') < 20
+     or (select count(*) from public.plan_features where feature_key = 'domain.custom' and plan_id in ('baslangic', 'profesyonel', 'kurumsal')) <> 3 then
+    raise exception 'DUR: matris tohumu eksik (04 satır 4)';
   end if;
   -- Matriste olmayan pakette etkin aboneliği olan kurum matris açılınca boş paket alır (hak azalır): önce paketi tanımlayın
   if exists (select 1 from public.subscriptions s where s.status in ('trialing', 'active', 'past_due') and s.plan_id not in ('baslangic', 'profesyonel', 'kurumsal')) then

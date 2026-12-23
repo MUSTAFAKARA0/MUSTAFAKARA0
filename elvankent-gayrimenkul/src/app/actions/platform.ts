@@ -8,6 +8,8 @@ import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { CreateOrgInput } from '@/modules/platform/org-schema';
+import { getPlanMatrix } from '@/modules/platform/queries';
+import { legacyFlagsFromMatrix } from '@/platform/features/resolve';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
@@ -274,6 +276,9 @@ export async function updatePlan(raw: PlanInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
     const p = planSchema.parse(raw);
+    // Paket matrisi yürürlükteyse eski sütunlar formdan değil matristen yazılır: alan adı izni ve randevu formu onları okur
+    const keys = (await getPlanMatrix(session))?.get(p.id);
+    const flags = keys ? legacyFlagsFromMatrix(keys) : { crm: p.crm, analytics: p.analytics, pdf: p.pdf, customDomain: p.custom_domain };
     // Tüm parametreler gönderilir (boş olanlar null): PostgREST imza eşleşmesi için gerekli
     const { error } = await session.supabase.rpc('platform_update_plan', {
       p_id: p.id,
@@ -281,10 +286,10 @@ export async function updatePlan(raw: PlanInput): Promise<ActionResult<null>> {
       p_max_users: p.max_users as number,
       p_max_properties: p.max_properties as number,
       p_max_storage_mb: p.max_storage_mb as number,
-      p_crm: p.crm,
-      p_analytics: p.analytics,
-      p_pdf: p.pdf,
-      p_custom_domain: p.custom_domain,
+      p_crm: flags.crm,
+      p_analytics: flags.analytics,
+      p_pdf: flags.pdf,
+      p_custom_domain: flags.customDomain,
       p_price: p.price as number,
     });
     assertNoDbError(error);

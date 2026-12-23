@@ -95,6 +95,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 1. [supabase.com](https://supabase.com) üzerinde yeni proje oluşturun (bölge: Frankfurt `eu-central-1` önerilir).
 2. `supabase/migrations/` klasöründeki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
    - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
+   - **Paket matrisini açın:** `supabase/ops/feature_matrix/06_activate.sql`. Açılana kadar paket hakları eski dört sütundan okunur: Başlangıç ve Profesyonel ofis kendi alan adını ekleyemez, tanıtım sayfasındaki paket tablosu ise matrisi gösterir. Durum: `/platform/planlar` ekranında kutular yerine özellik listesi görünüyorsa matris açıktır.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.

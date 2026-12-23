@@ -1,4 +1,5 @@
 import 'server-only';
+import { FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
 
@@ -31,4 +32,22 @@ export async function listPlans(session: SessionUser) {
     .order('sort_order')
     .order('id');
   return data ?? [];
+}
+
+/**
+ * Yürürlükteki paket matrisi: plan → özellik anahtarları (katalog sırasıyla). Matris kapalıysa ya da veritabanında yoksa null:
+ * o durumda plans tablosundaki eski sütunlar geçerlidir.
+ */
+export async function getPlanMatrix(session: SessionUser): Promise<Map<string, FeatureKey[]> | null> {
+  const [settings, rows] = await Promise.all([
+    session.supabase.from('platform_settings').select('*').maybeSingle(),
+    session.supabase.from('plan_features').select('plan_id, feature_key'),
+  ]);
+  if (settings.error) throw new Error(`Platform ayarları okunamadı: ${settings.error.message}`);
+  // Sütun eski kurulumda olmayabilir (tür tanımı temel şemadandır): yoksa matris yok sayılır
+  if ((settings.data as { enforce_feature_matrix?: boolean } | null)?.enforce_feature_matrix !== true) return null;
+  if (rows.error) throw new Error(`Paket matrisi okunamadı: ${rows.error.message}`);
+  const byPlan = new Map<string, Set<string>>();
+  for (const r of rows.data) byPlan.set(r.plan_id, (byPlan.get(r.plan_id) ?? new Set()).add(r.feature_key));
+  return new Map([...byPlan].map(([plan, keys]) => [plan, FEATURE_KEYS.filter((k) => keys.has(k) && k !== 'org.demo')]));
 }

@@ -37,7 +37,7 @@ işlem ve etkin aboneliği olmayan kurum hak almaz.
 **Sıra:**
 1. Taze yedek → 01 (DUR yok) → 02 (sakla) → 03 → 04 (1–8 TAMAM; 8. satır "davranış değişmedi").
 2. **Matrisi açma (sahip onayı; hak genişletir):** `06_activate.sql` → 04 tekrar: 1. satır "açık", 4–7 ve 10 TAMAM. Sonuçta her kurumun paketi ve
-   özellik sayısı listelenir (Başlangıç 8, Profesyonel 18, Kurumsal 20; eski ofis bayrakları ve ofis hakları buna eklenir).
+   özellik sayısı listelenir (Başlangıç 8, Profesyonel 18, Kurumsal 20; sabah özeti ve Talep Radar paketleri de uygulandıysa 8, 20, 22; eski ofis bayrakları ve ofis hakları buna eklenir).
    Elvankent (kurumsal, süresiz aktif) 20 özellikle tam haktır.
 3. **Kısıtlıda düzenleme kilidi (ayrı karar):** SQL Editor: `update public.platform_settings set restricted_edit_lock = true where id;`
    Kısıtlı/askıdaki ofiste ilan/müşteri/talep/randevu/seçki (ve seçki kalemi) içeriği düzenlenemez, talebe elle not/görüşme kaydı
