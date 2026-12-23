@@ -54,7 +54,7 @@ Tanıtım videosunun (v2) içindeki varlıklar:
 
 | Varlık | Kaynak | Ticari kullanım izni |
 |---|---|---|
-| Türkçe seslendirme | ElevenLabs ile üretildi | bu sürümün ticari izni yok; ücretli planda yeniden üretilecek ([ElevenLabs açıklaması](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)) |
+| Türkçe seslendirme | ElevenLabs ile üretildi | ilk sürümün ticari kullanım izni belgelenmedi; ses yenilenecek ([ElevenLabs açıklaması](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)) |
 | Ses efektleri | bilinmiyor | bilinmiyor |
 | Örnek ilanlarda görünen iç mekân fotoğrafları | bilinmiyor | bilinmiyor |
 
