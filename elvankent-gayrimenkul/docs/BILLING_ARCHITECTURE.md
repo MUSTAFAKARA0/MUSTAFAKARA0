@@ -2,7 +2,7 @@
 
 > **Güncel durum (22.12.2026):** Bu belge ilk tasarımdır. Ödeme çekirdeği sonradan kodlandı (`src/modules/billing/`), ama çevrimiçi ödeme **kapalıdır** ve sağlayıcı seçilmemiştir.
 
-Durum: **ödeme entegrasyonu başlamadı.** İlk müşteriler elle faturalandırılır; plan ve abonelik
+Durum: **ödeme entegrasyonu başlamadı.** Faturalandırma elle yapılır; plan ve abonelik
 durumu KARAY konsolundan atanır. Bu belge sonraki "billing" fazının girdisidir; sağlayıcı kararı
 verilmeden kod yazılmaz.
 
