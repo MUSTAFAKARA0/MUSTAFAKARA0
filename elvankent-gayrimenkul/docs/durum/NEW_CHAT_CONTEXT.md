@@ -29,7 +29,7 @@ sağlamlaştırma ve devir hazırlığıdır. Sahip Türkçe konuşur; yanıtlar
 - Zorla push, geçmişi yeniden yazma; test silme, gevşetme, atlama; gitleaks istisnası.
 - `enforce_subscription_limits` bayrağını açmak; sabah özeti gönderimini açmak; gerçek e-posta göndermek.
 - `supabase/demo/` dosyalarını canlıda çalıştırmak.
-- Denemedeki ofisin paketini değiştirmek (`trial_plan_change` paketi uygulanana kadar).
+- Denemedeki ofisin paketini değiştirmek (sahip iş bitti diyene kadar; MASTER_STATUS §5).
 
 ## Çalışma kuralları
 - Önce MASTER_STATUS okunur; iş bitince yalnız değişen satır ve CHANGELOG güncellenir. Görülmemiş sonuç "doğrulandı" yazılmaz.

@@ -51,12 +51,12 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 ## 5. Süren işler
 | İş | PR |
 |---|---|
-| Denemedeki ofiste paket değişikliği: kod birleşti (#133); veritabanı paketi runbook ile uygulanır | — |
+| Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
 | Kişisel veri dosyası: eksik alanlar | #119 |
 | Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |
 | Lisans bildirimi (taslak; sahip kararı bekliyor) | #111 |
 
-Kural: `trial_plan_change` paketi uygulanana kadar **denemedeki ofisin paketi değiştirilmez**. İşlev yokken konsol bu formu kapalı gösterir ve veri yazmaz.
+Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**. Veritabanı işlevi yoksa konsol, denemede kalan ofiste paket değişikliğini kapalı gösterir; ofisi "Aktif" ya da "Ödeme gecikmiş" yapan atama bu kapsamda değildir.
 
 ## 6. Değiştirilmeyecek ayarlar
 - `enforce_subscription_limits` kapalı kalır (K-05). Sabah özeti gönderim anahtarı kapalı kalır (K-06).
