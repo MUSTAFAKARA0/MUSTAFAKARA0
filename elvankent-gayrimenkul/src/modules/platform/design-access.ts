@@ -23,6 +23,7 @@ export async function disabledFamilies(db: Db): Promise<{ available: boolean; di
 /** Aile → yayındaki yapılandırması o aileyi kullanan site sayısı (yalnız süper yönetici: RLS bütün siteleri gösterir). Okunamazsa boş. */
 export async function familyUsage(db: Db): Promise<Map<string, number>> {
   const { data, error } = await fetchAll((from, to) => db.from('site_configs').select('published').order('organization_id').range(from, to));
+  if (error) console.error('tasarım ailesi kullanımı okunamadı', { code: error.code ?? 'yok' });
   const usedBy = new Map<string, number>();
   for (const c of error ? [] : data) {
     const fam = (c.published as { style?: { origin?: { family?: string } } } | null)?.style?.origin?.family;

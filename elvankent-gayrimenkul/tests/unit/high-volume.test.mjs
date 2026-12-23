@@ -360,3 +360,21 @@ test('YH-10 organizasyon ayrıntısı: kullanıcı listesi 500 kişide kesilince
   assert.match(src, /const membersCut = \(usersRes\.data\?\.length \?\? 0\) >= USER_LIST_LIMIT;/);
   assert.match(src, /n\.author_id \? \(emails\.get\(n\.author_id\) \?\? 'KARAYS ekibi'\) : 'silinmiş kullanıcı'/);
 });
+
+test('YH-11 okunamayan sayılar sessizce 0 olmaz: günlükte iz kalır, hata iletisi ve kişisel veri yazılmaz', async () => {
+  const { listPlatformSites } = await import('@/modules/platform/queries');
+  const { familyUsage } = await import('@/modules/platform/design-access');
+  const { postCounts } = await import('@/modules/content/admin-queries');
+  const { supabase } = postgrestFake(() => ({ status: 500, body: { code: '57014', message: 'gizli@example.test' } }));
+  const logs = [];
+  const original = console.error;
+  console.error = (...args) => logs.push(args);
+  try {
+    assert.deepEqual(await listPlatformSites({ supabase }), []);
+    assert.equal((await familyUsage(supabase)).size, 0);
+    assert.equal((await postCounts(ctxOf(supabase))).all, 0);
+  } finally {
+    console.error = original;
+  }
+  assert.deepEqual(logs, ['site listesi okunamadı', 'tasarım ailesi kullanımı okunamadı', 'yazı sayıları okunamadı'].map((m) => [m, { code: '57014' }]));
+});

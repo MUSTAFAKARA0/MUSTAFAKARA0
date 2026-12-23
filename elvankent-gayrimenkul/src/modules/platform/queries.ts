@@ -33,6 +33,7 @@ export async function listPlatformSites(session: SessionUser): Promise<PlatformS
   const { data, error } = await fetchAll((from, to) =>
     session.supabase.rpc('platform_sites').order('is_default', { ascending: false }).order('name').order('organization_id').range(from, to),
   );
+  if (error) console.error('site listesi okunamadı', { code: error.code ?? 'yok' });
   return error ? [] : data;
 }
 

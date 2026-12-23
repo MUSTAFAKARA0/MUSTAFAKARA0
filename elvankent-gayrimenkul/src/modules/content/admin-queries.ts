@@ -72,6 +72,7 @@ export async function listAdminPosts(ctx: OrgContext, filter: PostFilter, q: str
 
 export async function postCounts(ctx: OrgContext): Promise<Record<PostFilter, number>> {
   const { data, error } = await fetchAll((from, to) => ctx.supabase.from('posts').select('status, published_at, deleted_at').eq('organization_id', ctx.org.id).order('id').range(from, to));
+  if (error) console.error('yazı sayıları okunamadı', { code: error.code ?? 'yok' });
   const now = Date.now();
   const counts: Record<PostFilter, number> = { all: 0, draft: 0, published: 0, scheduled: 0, cop: 0 };
   for (const p of error ? [] : data) {
