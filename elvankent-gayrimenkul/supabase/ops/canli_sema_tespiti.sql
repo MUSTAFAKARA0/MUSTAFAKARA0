@@ -107,8 +107,7 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'properties_before_write' and prosrc like '%price_previous_currency%')),
   (77, 'pending/20270614000007_trial_plan_change.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'platform_change_trial_plan')),
   (78, 'pending/20270614000008_presentation_request_assign.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_request_appointment' and prosrc like '%SR: %')),
-  -- 79 ve 80 bekleyen başka paketlere ayrıldı
-  (81, 'pending/20270616000001_location_data.sql', to_regclass('public.location_data_log') is not null)
+  (79, 'pending/20270616000001_location_data.sql', to_regclass('public.location_data_log') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

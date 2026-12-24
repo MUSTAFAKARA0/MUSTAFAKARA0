@@ -1456,6 +1456,9 @@
   "parseListingQuery",
   "sanitizeSearchText"
  ],
+ "src/modules/properties/map-city.ts": [
+  "initialMapCity"
+ ],
  "src/modules/properties/price-drop.ts": [
   "PRICE_DROP_FILTER_LIMIT",
   "PriceDropRow",
