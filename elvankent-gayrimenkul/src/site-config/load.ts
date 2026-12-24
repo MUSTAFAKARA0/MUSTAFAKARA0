@@ -132,8 +132,7 @@ export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {
 
 /**
  * Site ziyaretçiye açık mı: yayında ya da imzalı önizleme bu kiracı için açık. "Çok yakında", bakım ve askıdaki sitede hayır.
- * Kapalı sitede ofisin içeriği hiç gönderilmez: düzen (layout) bilgi sayfasını çizer, ama Next alt sayfayı yine hesaplayıp sayfa
- * kaynağına ve geçiş verisine yazar. Bu yüzden karar sayfanın, eylemin ve rotanın kendisinde verilir.
+ * Kapalı sitede ofisin içeriği hiç gönderilmez; karar her sayfanın, eylemin ve rotanın girişinde verilir.
  */
 export async function isSiteOpen(tenant: Tenant): Promise<boolean> {
   const view = await getSiteView(tenant);

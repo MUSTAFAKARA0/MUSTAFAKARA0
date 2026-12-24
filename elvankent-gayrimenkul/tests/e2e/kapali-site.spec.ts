@@ -169,7 +169,7 @@ test('KPS-02 paylaşım görselleri, site haritası, robots.txt ve manifest', as
 });
 
 test('KPS-03 ilan verisi dönen eylemler ve sunum adresi', async ({ page }) => {
-  // Eylem kimlikleri yayındaki sitenin gerçek isteklerinden alınır, sonra kapalı sitelere aynı biçimde gönderilir
+  // Kapalı sitede eylemler ilan verisi döndürmez; aynı istek yayındaki sitede döndürür
   const site = `http://${host('acik')}:${PORT}`;
   await page.goto(`${site}/ilan/${O.acik.slug}`);
   await page.evaluate((id) => {
