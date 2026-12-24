@@ -8,11 +8,14 @@ import { toast } from '@/components/ui/toast';
 import { ArrowDown, ArrowUp, Copy, Save, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { PresentationLanguageField } from '@/components/admin/crm/presentation-language';
 import { saveCollection } from '@/app/actions/admin-crm';
+import type { Locale } from '@/i18n/cekirdek';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { cn } from '@/lib/utils';
+import { sunumYolu } from '@/modules/presentations/link';
 import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 
 interface Option {
@@ -29,7 +32,7 @@ interface Initial {
   items: { property_id: string; note: string | null }[];
 }
 
-export function CollectionForm({ initial, customers, properties, siteBase, canManageSite }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null; canManageSite: boolean }) {
+export function CollectionForm({ initial, customers, properties, siteBase, canManageSite, ingilizce = false }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null; canManageSite: boolean; ingilizce?: boolean }) {
   const t = useT(SECKI_FORMU);
   const tAdres = useT(SITE_ADRESI);
   const tOrtak = useT(PANEL_ORTAK);
@@ -41,7 +44,10 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
   const [items, setItems] = useState<{ property_id: string; note: string }[]>(initial?.items.map((i) => ({ property_id: i.property_id, note: i.note ?? '' })) ?? []);
   const [q, setQ] = useState('');
   const [pending, setPending] = useState(false);
-  const [link, setLink] = useState<string | null>(null);
+  // Bağlantı anahtardan kurulur: dil, oluşturduktan sonra da değiştirilebilir
+  const [token, setToken] = useState<string | null>(null);
+  const [dil, setDil] = useState<Locale>('tr');
+  const link = token && officeSiteHref(siteBase, `${sunumYolu(dil)}${token}`);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const byId = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
   const selected = new Set(items.map((i) => i.property_id));
@@ -74,7 +80,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
     if (!initial) {
       // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
       setCreatedId(res.data.id);
-      if (res.data.token) setLink(officeSiteHref(siteBase, `/s#${res.data.token}`));
+      setToken(res.data.token ?? null);
     } else router.refresh();
   }
 
@@ -151,6 +157,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
               ))}
             </Select>
           </Field>
+          {ingilizce && siteBase && !initial && <PresentationLanguageField id="col-dil" value={dil} onChange={setDil} />}
           {!createdId && (
             <Button type="submit" className="w-full" loading={pending} disabled={items.length === 0 || title.trim().length < 3}>
               {!pending && <Save />} {initial ? t('kaydet') : t('olustur')}

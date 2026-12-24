@@ -1411,6 +1411,9 @@
   "tokenFromLegacyPath",
   "visitorKeyOf"
  ],
+ "src/modules/presentations/link.ts": [
+  "sunumYolu"
+ ],
  "src/modules/presentations/server.ts": [
   "presentationSecretReady",
   "requestContact",
