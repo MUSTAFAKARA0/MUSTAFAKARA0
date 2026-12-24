@@ -15,9 +15,11 @@ import { KarayTourVideo } from '@/components/karay/karay-tour-video';
 import { MODUL_SIMGELERI } from '@/components/karay/modul-simgeleri';
 import { PlanCards, PlanTable } from '@/components/karay/plan-table';
 import { planPhrase } from '@/components/karay/plans';
+import { temaMetinleri } from '@/components/karay/tema-metinleri';
 import { ThemeStage } from '@/components/karay/theme-stage';
 import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
+import { karayDiliAcik } from '@/i18n/karay-dil';
 import { KARAY_PAKET } from '@/i18n/tr/karay/paket';
 import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
 import { ROLLER } from '@/i18n/tr/panel/roller';
@@ -85,9 +87,19 @@ export default async function KarayPage() {
     ...(profile.phone ? { telephone: profile.phone } : {}),
     ...(profile.socials.length ? { sameAs: profile.socials.map((s) => s.href) } : {}),
   };
+  // İngilizcesi açıkken iki sayfa da kendi dilini bildirir
+  const sayfaLd = karayDiliAcik() && {
+    '@context': jsonLd['@context'],
+    '@type': 'WebPage',
+    url: `${base.origin}${base.path(t.locale === 'en' ? '/en' : '/')}`,
+    name: t('baslik', { marka: PLATFORM_BRAND.name, urun: t('urun') }),
+    description: t('aciklama'),
+    inLanguage: t.locale,
+  };
   return (
     <>
       <JsonLd data={jsonLd} />
+      {sayfaLd && <JsonLd data={sayfaLd} />}
       {/* Hareket düzeyi hidratasyondan ÖNCE yazılır (CSP script-src 'unsafe-inline'): ön-durumlar yalnız hareket serbestken uygulanır */}
       <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
       <AnchorGlide />
@@ -243,7 +255,7 @@ export default async function KarayPage() {
             <h3>{t('temaBaslik')}</h3>
             <p>{t('temaMetin')}</p>
           </div>
-          <ThemeStage baseConfig={parseSiteConfig({})} />
+          <ThemeStage baseConfig={parseSiteConfig({})} {...(t.locale !== 'tr' && { metinler: temaMetinleri() })} />
         </div>
         <div className="ky-wrap ky-sub" id="akis">
           <div className="ky-sub__head">

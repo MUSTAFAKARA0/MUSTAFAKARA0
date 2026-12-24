@@ -237,6 +237,16 @@ export const KARAY_TANITIM = modul('karay/tanitim', {
   altMenu: '{marka} alt menü',
   gezinme: 'Gezinme',
   yasal: 'Yasal',
+  // Yasal belgelerin adları: Türkçe sayfada belgenin kendi başlığı gösterilir (modules/karay/legal.ts), buradaki Türkçe karşılıktır
+  'yasal.kvkk': 'KVKK aydınlatma metni',
+  'yasal.gizlilik': 'Gizlilik politikası',
+  'yasal.cerez-politikasi': 'Çerez politikası',
+  'yasal.kullanim-kosullari': 'Kullanım koşulları ve hizmet sözleşmesi özeti',
+  'yasal.veri-isleme-sozlesmesi': 'Veri işleme sözleşmesi (özet)',
+  'yasal.saklama-ve-imha': 'Saklama ve imha özeti',
+  'yasal.basvuru': 'KVKK başvuru yolu',
+  'yasal.kunye': 'Künye ve iletişim',
+  resmiMetin: 'Resmî metin Türkçedir.',
   yeniSekme: '(yeni sekmede açılır)',
   altSatir: '© {yil} {sirket} · Gayrimenkul Teknolojileri · Emlak ofisleri için beyaz etiketli (white-label) SaaS platformu · Ürün görselleri gerçek ekran görüntüleri ya da arayüz çizimleridir; veriler örnektir',
 });

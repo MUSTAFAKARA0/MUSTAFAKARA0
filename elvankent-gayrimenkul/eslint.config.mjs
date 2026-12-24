@@ -43,8 +43,8 @@ const ZONES = {
   },
   // KARAY'ın herkese açık şirket sayfası
   karayPublic: {
-    files: ["src/app/karay/**", "src/components/karay/**", "src/modules/karay/**", "src/app/actions/karay.ts"],
-    regex: "^@/(components/karay|app/karay|modules/karay)(/|$)|^@/app/actions/karay$",
+    files: ["src/app/karay/**", "src/app/karay-en/**", "src/components/karay/**", "src/modules/karay/**", "src/app/actions/karay.ts"],
+    regex: "^@/(components/karay|app/karay|app/karay-en|modules/karay)(/|$)|^@/app/actions/karay$",
     label: "KARAY tanıtım sayfası (karay-public)",
   },
   // Ortak site düzenleyici (P0.1): taslak → önizleme → yayın → geri alma servisi ve formlar. KARAY

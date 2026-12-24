@@ -29,8 +29,8 @@ const SRC = path.join(root, 'src');
 // ------------------------------------------------------------------ Modüller (ilk eşleşen kazanır)
 const MODULES = [
   ['sözlük (kaynak)', /^i18n\//],
-  // KARAYS tanıtım sayfası: dil işinin kapsamı DIŞI
-  ['karays.com (kapsam dışı)', /^(app\/karay\/|components\/karay\/|modules\/karay\/(?!profile)|app\/actions\/karay\.ts|lib\/karay-lead)/],
+  // KARAYS tanıtım sayfası (yasal metinleri çevrilmez)
+  ['karays.com', /^(app\/karay(-en)?\/|components\/karay\/|modules\/karay\/(?!profile)|app\/actions\/karay\.ts|lib\/karay-lead)/],
   ['e-postalar', /^modules\/(notifications\/|platform\/invitations\/email|crm\/notifications)|^app\/api\/cron\/morning-digest/],
   ['sunum', /^(components\/presentation\/|modules\/presentations\/|app\/api\/sunum\/|app\/t\/\[tenant\]\/(s|koleksiyon)\/|app\/admin\/\(panel\)\/koleksiyonlar|components\/admin\/crm\/(collection-form|regenerate-link|copy-link))/],
   // konsol

@@ -5,6 +5,9 @@ import { useT } from '#i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { KARAY_BOLUMLERI, KARAY_MENU_EKI } from '@/components/karay/bolumler';
+import { KarayDilSecici } from '@/components/karay/dil-secici';
+import type { Locale } from '@/i18n/cekirdek';
+import { karayAnaYol } from '@/i18n/karay-dil';
 import { KARAY_MENU } from '@/i18n/tr/karay/menu';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
@@ -14,9 +17,9 @@ const DESKTOP_MIN = 1180;
 
 /**
  * KARAYS sayfasının başlığı (APEX + SIGNATURE): beyaz yapışkan çubuk, logo, ürün menüsü, "Müşteri girişi" ve "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
- * Kiracı sitesinin başlığından tamamen ayrıdır.
+ * Kiracı sitesinin başlığından tamamen ayrıdır. `dilAdresleri` yalnız İngilizce sayfa açıkken verilir (KARAY_DIL).
  */
-export function KarayHeader() {
+export function KarayHeader({ dilAdresleri }: { dilAdresleri?: Record<Locale, string> }) {
   const t = useT(KARAY_MENU);
   const [open, setOpen] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
@@ -74,13 +77,14 @@ export function KarayHeader() {
     };
   }, [open, close]);
 
-  const bolumler = KARAY_BOLUMLERI.map((b) => ({ href: `/karay#${b}`, label: t(`bolum.${b}`) }));
-  const links = [...bolumler, { href: `/karay#${KARAY_MENU_EKI}`, label: t(`bolum.${KARAY_MENU_EKI}`) }];
+  const ana = karayAnaYol(t.locale);
+  const bolumler = KARAY_BOLUMLERI.map((b) => ({ href: `${ana}#${b}`, label: t(`bolum.${b}`) }));
+  const links = [...bolumler, { href: `${ana}#${KARAY_MENU_EKI}`, label: t(`bolum.${KARAY_MENU_EKI}`) }];
   return (
     <>
       <header className="ky-hd">
         <div className="ky-wrap ky-hd__in">
-          <Link href="/karay" prefetch={false} className="ky-logo" aria-label={t('anaSayfa', { marka: PLATFORM_BRAND.name })}>
+          <Link href={ana} prefetch={false} className="ky-logo" aria-label={t('anaSayfa', { marka: PLATFORM_BRAND.name })}>
             <PlatformWordmark height={32} />
           </Link>
           <nav className="ky-nav" aria-label={t('menusu', { marka: PLATFORM_BRAND.name })}>
@@ -93,10 +97,11 @@ export function KarayHeader() {
             </ul>
           </nav>
           <div className="ky-hd__r">
+            {dilAdresleri && <KarayDilSecici adresler={dilAdresleri} />}
             <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
               {t('musteriGirisi')}
             </Link>
-            <a className="ky-btn ky-btn--pri ky-btn--sm" href="/karay#bilgi" data-magnetic>
+            <a className="ky-btn ky-btn--pri ky-btn--sm" href={`${ana}#bilgi`} data-magnetic>
               {t('bilgiAl')}
             </a>
             <button
@@ -135,7 +140,7 @@ export function KarayHeader() {
           </ul>
         </nav>
         <div className="ky-sheet__foot">
-          <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
+          <a className="ky-btn ky-btn--pri" href={`${ana}#bilgi`} onClick={() => close(false)}>
             {t('bilgiAl')}
           </a>
           <Link href="/admin/giris" prefetch={false} className="ky-btn ky-btn--sec">

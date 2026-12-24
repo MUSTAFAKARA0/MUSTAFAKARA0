@@ -16,7 +16,7 @@ const en = {
   mesajOrnegi: 'Tell us briefly about your agency and what you need (for example number of listings, current website, domain).',
   webSitesi: 'Website',
   aydinlatmaMetni: 'privacy notice',
-  okudum: 'I have read the {metin} on how my personal data is processed in order to answer my enquiry.',
+  okudum: 'I have read the {metin} on how my personal data is processed in order to answer my enquiry. (The official text is in Turkish.)',
   gonderiliyor: 'Sending…',
   demoGonder: 'Send demo request',
   bilgiGonder: 'Send enquiry',

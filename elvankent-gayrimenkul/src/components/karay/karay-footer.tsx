@@ -3,6 +3,8 @@ import { getT } from '#i18n';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { KARAY_BOLUMLERI } from '@/components/karay/bolumler';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { karayAnaYol } from '@/i18n/karay-dil';
 import { KARAY_MENU } from '@/i18n/tr/karay/menu';
 import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
 import { KARAY_LEGAL } from '@/modules/karay/legal';
@@ -16,6 +18,8 @@ import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 export function KarayFooter({ profile }: { profile: KarayProfile }) {
   const t = getT(KARAY_TANITIM);
   const tMenu = getT(KARAY_MENU);
+  const ana = karayAnaYol(t.locale);
+  const yasalAdlari: Record<string, string> = t.locale === 'tr' ? {} : etiketHaritasi(KARAY_TANITIM, 'yasal', t);
   const contact = [
     profile.email && { label: profile.email, href: `mailto:${profile.email}` },
     profile.phone && { label: profile.phone, href: `tel:${profile.phone.replace(/[^+0-9]/g, '')}` },
@@ -44,11 +48,11 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
           <ul>
             {KARAY_BOLUMLERI.map((b) => (
               <li key={b}>
-                <a href={`/karay#${b}`}>{tMenu(`bolum.${b}`)}</a>
+                <a href={`${ana}#${b}`}>{tMenu(`bolum.${b}`)}</a>
               </li>
             ))}
             <li>
-              <a href="/karay#bilgi">{tMenu('bilgiAl')}</a>
+              <a href={`${ana}#bilgi`}>{tMenu('bilgiAl')}</a>
             </li>
             <li>
               <Link href="/admin/giris" prefetch={false}>
@@ -62,7 +66,9 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
           <ul>
             {KARAY_LEGAL.map((l) => (
               <li key={l.slug}>
-                <Link href={`/karay/yasal/${l.slug}`} prefetch={false}>{l.title}</Link>
+                <Link href={`/karay/yasal/${l.slug}`} prefetch={false} {...(t.locale !== 'tr' && { hrefLang: 'tr' })}>
+                  {yasalAdlari[l.slug] ?? l.title}
+                </Link>
               </li>
             ))}
             <li>
@@ -77,6 +83,8 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
               </li>
             ))}
           </ul>
+          {/* Yasal metinler çevrilmez */}
+          {t.locale !== 'tr' && <p className="ky-note">{t('resmiMetin')}</p>}
         </nav>
         <div className="ky-ft__bar">
           <p className="ky-ft__fine ky-mono">
