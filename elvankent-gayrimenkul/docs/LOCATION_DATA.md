@@ -7,7 +7,8 @@
   - Resmî kod alanları (`cities.code` = plaka kodu, `districts.code`, `neighborhoods.code`; migration `20260928000003`).
   - Ölçek düzeltmesi: API istek başına en fazla 1000 satır döndürdüğünden referans veriler 1000'erlik sayfalarla okunur. Panel, mahalleleri seçilen ilçeye göre sunucudan ister; ~50 bin mahallenin tamamı tarayıcıya gönderilmez.
 - Temel kurulumda yüklü veri: Ankara'nın bir bölümü (1 il, 5 ilçe, 15 mahalle). **Başka veri uydurulmadı.**
-- Hazır dosya: [il_ilce.csv](../supabase/data/konum/il_ilce.csv), 81 il ve 973 ilçe (merkez koordinatlarıyla). Kendiliğinden yüklenmez; aşağıdaki komutla içe aktarılır. Mahalle verisi içermez.
+- Hazır dosyalar: [il_ilce.csv](../supabase/data/konum/il_ilce.csv) (81 il, 973 ilçe, merkez koordinatlarıyla) ve [mahalle_etimesgut_sincan.csv](../supabase/data/konum/mahalle_etimesgut_sincan.csv) (Ankara Etimesgut 38, Sincan 57 resmî mahalle ve Elvankent semti).
+- İkisini birlikte yükleyen, geri alınabilir geçiş: `supabase/pending/20270616000001_location_data.sql`; canlı için [runbook](../supabase/ops/location_data/README.md). İlk kurulumdaki yanlış Etimesgut noktalarını da düzeltir. İçe aktarma komutu yanlış noktayı **boşaltamaz**; bu iki ilçe için geçişi kullanın.
 
 ## Veri kaynağı (siz seçip indirmelisiniz)
 
@@ -29,6 +30,7 @@ Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
 - Zorunlu sütunlar: `il`, `ilce`, `mahalle`. Diğer sütunlar isteğe bağlı.
 - Mahallesi boş satır yalnız ili ve ilçeyi, ilçesi de boş satır yalnız ili ekler.
 - Kodu ya da koordinatı boş bırakılan satır, kayıtlı kodu ve koordinatı silmez.
+- İsteğe bağlı 9. sütun `adres_adi`: mahallenin sitedeki adresi adından farklıysa yazılır (ör. `Ahi Mesut` → `ahimesut`); yinelenen kayıt oluşmaz.
 - BÜYÜK HARF adlar düzeltilir ("ANKARA" → "Ankara"), sondaki "Mah." / "Mahallesi" atılır.
 - Türkiye dışı koordinatlı satırlar reddedilir.
 - Kaynak Excel ise CSV (UTF-8) olarak kaydedin ve sütun adlarını yukarıdaki gibi yazın.
@@ -80,4 +82,21 @@ SELECT ?x ?ad ?en ?kod ?ust ?ustAd ?bitis ?sinifBitis ?ustBitis ?ardil ?koord ?m
 
 Sorgu 1.055 öge döndürdü: 1.027'si 973 ilçeye eşlendi (54 ilçenin birden çok ögesi var), 28'i dışarıda bırakıldı (çoğu bölünmüş eski merkez ilçe). Etiketi olmayan ögeler ve eksik koordinatlar için iki ek sorgu daha yapıldı.
 
-**Mahalle:** bu kayıtta mahalle verisi yoktur. Lisansı net ve eksiksiz bir mahalle kaynağı bulunamadı.
+**Mahalle:** bu kayıtta mahalle verisi yoktur. Türkiye geneli için lisansı net ve eksiksiz bir mahalle kaynağı bulunamadı; iki ilçenin kaydı aşağıdadır.
+
+## Lisans kaydı: Etimesgut ve Sincan mahalleleri
+
+| | Adlar | Noktalar |
+|---|---|---|
+| Kaynak | İlçe kaymakamlıklarının muhtar sayfaları: https://www.etimesgut.gov.tr/muhtarlar (38 mahalle), https://www.sincan.gov.tr/sincan-muhtarlari (57 mahalle) | Wikidata, `P625` (koordinat) |
+| Lisans | Mahalle adı olgusal bilgidir; sayfadan yalnız adlar okundu. Kişi bilgisi ve sayfalardaki harita bağlantıları alınmadı | CC0 1.0: https://www.wikidata.org/wiki/Wikidata:Licensing |
+| Erişim | 2026-12-24 | 2026-12-23 |
+
+**Nokta kuralı:** nokta yalnız, yakınında aynı adlı ya da o mahalleye bağlı ikinci bir Wikidata ögesi varsa yazıldı: 19 mahalle. Kalan 76 mahalle **koordinatsızdır**; harita ilçe merkezini gösterir. Bunların 70'inde tek ve kaynağı belirtilmemiş bir Wikidata noktası, 5'inde Google Maps'e dayanan bir nokta vardı (kullanılmadı); 1'i komşularıyla tutarsızdı.
+
+**Bilinen sınırlar:**
+- Yazılan noktalardan dördü (Bacı, Hisarlıkaya, Malıköy, Türkobası) Wikidata'da GeoNames/GNS'e atıflıdır. GeoNames CC BY 4.0 ile yayımlanır; atıf: https://www.geonames.org
+- Wikidata veriyi CC0 ile yayımlar; koordinatı ekleyenlerin değeri ilk nereden aldığı ögelerin çoğunda yazmıyor.
+- Noktaların ilçe sınırı içinde olduğu sınır çizgisiyle denetlenmedi (lisansı uygun sınır verisi yok); komşu mahallelerle ve ilçe merkezine uzaklıkla denetlendi.
+
+**Elvankent** resmî mahalle değil, semt adıdır; resmî listede "Elvan" vardır. İlan ve müşteri ölçütleri bağlı olabildiği için kayıt korunur, noktası değişmez. **Eryaman** ve **Göksu** resmî mahalledir. "Ahimesut" kaydının adı resmî yazıma ("Ahi Mesut") çevrildi, adresi aynı kaldı.
