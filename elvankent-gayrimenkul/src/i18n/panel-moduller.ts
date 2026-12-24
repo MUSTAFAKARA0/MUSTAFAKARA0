@@ -2,13 +2,23 @@ import type { Modul } from '@/i18n/cekirdek';
 import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
+import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
 import { GIRIS } from '@/i18n/tr/panel/giris';
 import { KABUK } from '@/i18n/tr/panel/kabuk';
+import { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
 import { KURULUM } from '@/i18n/tr/panel/kurulum';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
+import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
+import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
+import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 
 /**
  * İngilizce panelde istemciye verilen modüller. Kabuk listesi HER panel sayfasına gider (kök düzen): yalnız kabuk ve her
@@ -22,3 +32,11 @@ export const GIRIS_MODULLERI: readonly Modul[] = [GIRIS, DAVET, IKI_ADIM];
 /** Hesabım ve Kullanıcılar: şifre formu, iki adımlı doğrulama kuralı */
 export const HESAP_MODULLERI: readonly Modul[] = [GIRIS, IKI_ADIM_KURALI];
 export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM];
+/** Talepler listesi: yeni talep penceresi */
+export const YENI_TALEP_MODULLERI: readonly Modul[] = [TALEP_FORMU, CRM, ILETISIM];
+/** Talep sayfası; pano modülü "Satış kaybedildi" penceresi içindir */
+export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU];
+export const SATIS_MODULLERI: readonly Modul[] = [SATIS_PANOSU, CRM];
+export const ASAMA_MODULLERI: readonly Modul[] = [ASAMA_YONETIMI];
+/** Kullanıcılar › Kayıt devri, Ayarlar › Danışman görünürlüğü */
+export const KAYIT_DEVRI_MODULLERI: readonly Modul[] = [KAYIT_DEVRI, CRM];

@@ -2,13 +2,18 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { Save } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
 import { LostDialog } from '@/components/admin/crm/pipeline-board';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { moveLead, updateDeal } from '@/app/actions/admin-pipeline';
-import { PRIORITIES, PRIORITY_LABELS, type LostReason, type Priority, type StageKind } from '@/modules/crm/constants';
+import { PRIORITIES, type LostReason, type Priority, type StageKind } from '@/modules/crm/constants';
 
 /** P2-B · Talep detayında aşama seçimi (tüm paketler; standart + özel aşamalar) ve satış bilgisi. */
 export function LeadStageControl({
@@ -26,6 +31,7 @@ export function LeadStageControl({
   customerName: string;
   disabled?: boolean;
 }) {
+  const t = useT(TALEP_EKRANI);
   const router = useRouter();
   const [refreshing, start] = useTransition();
   const uid = useId();
@@ -61,11 +67,11 @@ export function LeadStageControl({
         return;
       }
       setVer(res.data.version);
-      toast.success(kind === 'won' ? 'Satış kazanıldı olarak kapatıldı.' : kind === 'lost' ? 'Satış kaybedildi olarak kapatıldı.' : 'Aşama güncellendi.');
+      toast.success(kind === 'won' ? t('kazanildi') : kind === 'lost' ? t('kaybedildi') : t('asamaGuncellendi'));
       start(() => router.refresh());
     } catch {
       setCurrent(previous);
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglantiYok'));
     } finally {
       setBusy(false);
     }
@@ -74,10 +80,10 @@ export function LeadStageControl({
   return (
     <div className="space-y-3">
       <label htmlFor={`${uid}-stage`} className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">
-        Satış aşaması
+        {t('satisAsamasi')}
       </label>
       <Select id={`${uid}-stage`} value={current} disabled={disabled || busy} aria-busy={busy || undefined} onChange={(e) => void commit(e.target.value)}>
-        {!current && <option value="">Aşama yok (kapanmış talep)</option>}
+        {!current && <option value="">{t('asamaYok')}</option>}
         {stages.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}
@@ -101,9 +107,9 @@ export function LeadStageControl({
         name={customerName}
         onClose={() => setLostFor(null)}
         onConfirm={async (reason, note) => {
-          const t = lostFor;
+          const target = lostFor;
           setLostFor(null);
-          if (t) await commit(t, reason, note);
+          if (target) await commit(target, reason, note);
         }}
       />
     </div>
@@ -121,9 +127,12 @@ export function DealForm({
   priority: Priority;
   disabled?: boolean;
 }) {
+  const t = useT(TALEP_EKRANI);
   const router = useRouter();
   const [refreshing, start] = useTransition();
   const uid = useId();
+  const tOrtak = useT(PANEL_ORTAK);
+  const oncelikler = etiketHaritasi(CRM, 'oncelik', useT(CRM));
   const [saving, setBusy] = useState(false);
   const busy = saving || refreshing;
   return (
@@ -133,9 +142,11 @@ export function DealForm({
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         // Tam lira; binlik ayırıcı nokta ya da boşluk olabilir ("4.500.000"). Kuruş / ondalık kabul edilmez (yanlış büyütmeyi önler).
-        const input = String(fd.get('expected_value') ?? '').trim();
+        // İngilizce panelde binlik ayırıcı virgül de olabilir ("4,500,000"); Türkçede virgül ondalıktır, reddedilir.
+        const yazilan = String(fd.get('expected_value') ?? '').trim();
+        const input = t.locale === 'en' ? yazilan.replace(/,(?=\d{3}(?!\d))/g, ' ') : yazilan;
         if (input && !/^\d{1,3}([. ]?\d{3})*$/.test(input)) {
-          toast.error('Tahmini değeri tam lira olarak yazın (ör. 4.500.000).');
+          toast.error(t('degerGecersiz'));
           return;
         }
         const raw = input.replace(/[. ]/g, '');
@@ -147,31 +158,31 @@ export function DealForm({
             priority: String(fd.get('priority')) as Priority,
           });
           if (!res.ok) return void toast.error(res.error);
-          toast.success(res.message ?? 'Kaydedildi.');
+          toast.success(res.message ?? tOrtak('kaydedildi'));
           start(() => router.refresh());
         } catch {
-          toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+          toast.error(t('baglantiYok'));
         } finally {
           setBusy(false);
         }
       }}
     >
-      <Field label="Tahmini işlem değeri (₺)" htmlFor={`${uid}-value`} optional>
+      <Field label={t('tahminiDeger')} htmlFor={`${uid}-value`} optional>
         <Input
           id={`${uid}-value`}
           name="expected_value"
           inputMode="numeric"
           defaultValue={expectedValue ? String(Math.round(expectedValue)) : ''}
-          placeholder="ör. 4500000"
+          placeholder={t('degerIpucu')}
           maxLength={17}
           disabled={disabled}
         />
       </Field>
-      <Field label="Öncelik" htmlFor={`${uid}-priority`}>
+      <Field label={t('oncelik')} htmlFor={`${uid}-priority`}>
         <Select id={`${uid}-priority`} name="priority" defaultValue={priority} disabled={disabled}>
           {PRIORITIES.map((p) => (
             <option key={p} value={p}>
-              {PRIORITY_LABELS[p]}
+              {oncelikler[p]}
             </option>
           ))}
         </Select>
@@ -179,7 +190,7 @@ export function DealForm({
       {!disabled && (
         <div className="sm:col-span-2">
           <Button type="submit" size="sm" variant="outline" loading={busy}>
-            <Save /> Kaydet
+            <Save /> {t('kaydet')}
           </Button>
         </div>
       )}

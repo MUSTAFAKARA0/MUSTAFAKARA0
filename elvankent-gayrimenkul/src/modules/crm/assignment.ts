@@ -1,3 +1,10 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ATAMA } from '@/i18n/tr/panel/atama';
+
+/* Metin üretenler `t` alır (varsayılan Türkçe); sunucu bileşeninde: getT(ATAMA) */
+type AtamaT = T<typeof ATAMA.tr>;
+const TR = /* @__PURE__ */ trCevirici(ATAMA);
+
 /**
  * P2-E · Talep devri kaydı metni. Kayıt `lead_activities` içinde `kind = 'system'`, `metadata.event = 'assignment'` olarak
  * veritabanı tetikleyicisiyle yazılır (istemci oluşturamaz). Üyeliği kapanmış kişi "Eski üye", kullanıcısız işlem "Sistem".
@@ -21,17 +28,17 @@ export function readAssignment(kind: string, metadata: unknown): AssignmentMeta 
   return { action, from: id(m.from), to: id(m.to), actor: m.actor === 'system' ? 'system' : 'user' };
 }
 
-export function assignmentText(a: AssignmentMeta, nameOf: (id: string) => string | undefined): string {
-  const name = (id: string | null) => (id ? (nameOf(id) ?? 'Eski üye') : 'Atanmamış');
+export function assignmentText(a: AssignmentMeta, nameOf: (id: string) => string | undefined, t: AtamaT = TR): string {
+  const name = (id: string | null) => (id ? (nameOf(id) ?? t('eskiUye')) : t('atanmamis'));
   switch (a.action) {
     case 'initial':
-      return `Talep atandı: ${name(a.to)}`;
+      return t('atandi', { kime: name(a.to) });
     case 'transfer':
-      return `Sorumluluk devredildi: ${name(a.from)} → ${name(a.to)}`;
+      return t('devredildi', { kimden: name(a.from), kime: name(a.to) });
     case 'unassign':
-      return `Atama kaldırıldı: ${name(a.from)}`;
+      return t('kaldirildi', { kimden: name(a.from) });
   }
 }
 
-export const actorText = (by: string | null, actor: 'user' | 'system', nameOf: (id: string) => string | undefined) =>
-  actor === 'system' || !by ? 'İşlemi yapan: Sistem' : `İşlemi yapan: ${nameOf(by) ?? 'Eski üye'}`;
+export const actorText = (by: string | null, actor: 'user' | 'system', nameOf: (id: string) => string | undefined, t: AtamaT = TR) =>
+  actor === 'system' || !by ? t('yapanSistem') : t('yapan', { ad: nameOf(by) ?? t('eskiUye') });

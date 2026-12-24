@@ -2,6 +2,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const MSG = 'En fazla bütçe, en az bütçeden küçük olamaz.';
@@ -16,8 +17,8 @@ describe('KT-06 talep bütçe aralığı', () => {
     const { mapDbError } = await import('../../src/platform/actions.ts');
     assert.equal(mapDbError({ code: '23514', message: 'violates check constraint "x"' }), 'Girilen değerlerden biri geçersiz veya çok uzun.');
   });
-  test('LBR-03 yeni talep ve talep güncelleme şemaları aralığı alan düzeyinde denetler', () => {
-    const src = read('src/app/actions/admin-crm.ts');
+  test('LBR-03 yeni talep ve talep güncelleme şemaları aralığı alan düzeyinde denetler', async () => {
+    const src = await turkceKaynak('src/app/actions/admin-crm.ts');
     assert.match(src, /assigned_to: z\.uuid\(\)\.nullable\(\)\.optional\(\),\n\}\)\.superRefine\(budgetRangeIssue\);/);
     assert.match(src, /\.partial\(\)\n\s+\.strict\(\)\n\s+\.superRefine\(budgetRangeIssue\);/);
     assert.match(src, /path: \['budget_max'\], message: BUDGET_RANGE_MESSAGE/);
@@ -32,10 +33,10 @@ describe('KT-06 talep bütçe aralığı', () => {
 
 describe('KT-08 aynı telefon / e-posta ile açılan talep', () => {
   const src = read('src/app/actions/admin-crm.ts');
-  test('LBR-05 mevcut müşteriye bağlanan talep müşteri adını döndürür; pencere farklı adda kullanıcıyı bilgilendirir', () => {
+  test('LBR-05 mevcut müşteriye bağlanan talep müşteri adını döndürür; pencere farklı adda kullanıcıyı bilgilendirir', async () => {
     assert.match(src, /customerId = await findCustomer\(ctx, data\.phone, data\.email\);\n\s+if \(customerId\) \{\n\s+const \{ data: found, error: foundError \} = await ctx\.supabase\.from\('customers'\)\.select\('full_name'\)/);
     assert.match(src, /return \{ id: lead\.id, linkedCustomerName \};/);
-    const dlg = read('src/components/admin/crm/new-lead-dialog.tsx');
+    const dlg = await turkceKaynak('src/components/admin/crm/new-lead-dialog.tsx');
     assert.match(dlg, /adına kayıtlı olduğu için talep o müşteriye bağlandı/);
   });
   test('LBR-06 e-posta eşleştirmesinde % _ \\ joker değil, harf olarak aranır', () => {

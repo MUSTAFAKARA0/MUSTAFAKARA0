@@ -2,10 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, Lock, Plus } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
+import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { createStage, renameStage, reorderStages, setStageArchived } from '@/app/actions/admin-pipeline';
 import type { ActionResult } from '@/platform/actions';
 import type { StageKind } from '@/modules/crm/constants';
@@ -23,6 +26,8 @@ interface ManagedStage {
 }
 
 export function StageManager({ stages }: { stages: ManagedStage[] }) {
+  const t = useT(ASAMA_YONETIMI);
+  const tOrtak = useT(PANEL_ORTAK);
   const router = useRouter();
   const [, start] = useTransition();
   const uid = useId();
@@ -55,11 +60,11 @@ export function StageManager({ stages }: { stages: ManagedStage[] }) {
         toast.error(res.error);
         return false;
       }
-      toast.success(res.message ?? 'Kaydedildi.');
+      toast.success(res.message ?? tOrtak('kaydedildi'));
       start(() => router.refresh());
       return true;
     } catch {
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglantiYok'));
       return false;
     } finally {
       inFlight.current = false;
@@ -81,25 +86,26 @@ export function StageManager({ stages }: { stages: ManagedStage[] }) {
 
   return (
     <div className="space-y-6">
-      <ol className="divide-y divide-border rounded-2xl border border-border" aria-label="Açık aşamalar (sıralı)">
+      <ol className="divide-y divide-border rounded-2xl border border-border" aria-label={t('acikAsamalar')}>
         {open.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:flex-nowrap sm:px-4">
             <span className="numeric w-6 shrink-0 text-center text-[13px] font-semibold text-muted-foreground">{i + 1}</span>
             <RenameField key={s.name} stage={s} disabled={busy} onSave={(v) => run(() => renameStage(s.id, v))} />
             <span id={`${uid}-${s.id}-kilit`} className="numeric shrink-0 text-[12.5px] text-muted-foreground">
-              {s.openLeads} açık{s.openLeads > 0 ? <span className="sr-only"> talep var; arşivlemek için önce talepleri taşıyın</span> : null}
+              {t('acik', { n: s.openLeads })}
+              {s.openLeads > 0 ? <span className="sr-only"> {t('acikUyarisi')}</span> : null}
             </span>
             <div className="flex shrink-0 gap-1">
-              <Button variant="ghost" size="icon-sm" aria-label={`${s.name} yukarı`} data-focus-key={`${s.id}-up`} disabled={busy || i === 0} onClick={() => move(i, -1)}>
+              <Button variant="ghost" size="icon-sm" aria-label={t('yukari', { asama: s.name })} data-focus-key={`${s.id}-up`} disabled={busy || i === 0} onClick={() => move(i, -1)}>
                 <ArrowUp />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`${s.name} aşağı`} data-focus-key={`${s.id}-down`} disabled={busy || i === open.length - 1} onClick={() => move(i, 1)}>
+              <Button variant="ghost" size="icon-sm" aria-label={t('asagi', { asama: s.name })} data-focus-key={`${s.id}-down`} disabled={busy || i === open.length - 1} onClick={() => move(i, 1)}>
                 <ArrowDown />
               </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`${s.name} aşamasını arşivle`}
+                aria-label={t('arsivle', { asama: s.name })}
                 aria-describedby={s.openLeads > 0 ? `${uid}-${s.id}-kilit` : undefined}
                 disabled={busy || s.openLeads > 0 || open.length <= 1}
                 onClick={() => void run(() => setStageArchived(s.id, true))}
@@ -113,7 +119,7 @@ export function StageManager({ stages }: { stages: ManagedStage[] }) {
           <li key={s.id} className="flex items-center gap-2 bg-surface-muted/40 px-3 py-2.5 sm:px-4">
             <Lock className="mx-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <RenameField key={s.name} stage={s} disabled={busy} onSave={(v) => run(() => renameStage(s.id, v))} />
-            <span className="shrink-0 text-[12.5px] text-muted-foreground">{s.kind === 'won' ? 'Satış kazanıldı (sabit)' : 'Satış kaybedildi (sabit)'}</span>
+            <span className="shrink-0 text-[12.5px] text-muted-foreground">{s.kind === 'won' ? t('kazanildiSabit') : t('kaybedildiSabit')}</span>
           </li>
         ))}
       </ol>
@@ -127,30 +133,30 @@ export function StageManager({ stages }: { stages: ManagedStage[] }) {
         }}
       >
         <label htmlFor={`${uid}-new`} className="sr-only">
-          Yeni aşama adı
+          {t('yeniAd')}
         </label>
         <Input
           id={`${uid}-new`}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Yeni aşama (ör. Ekspertiz)"
+          placeholder={t('yeniIpucu')}
           maxLength={40}
           className="flex-1"
         />
         <Button type="submit" disabled={busy || !name.trim()}>
-          <Plus /> Ekle
+          <Plus /> {t('ekle')}
         </Button>
       </form>
 
       {archived.length > 0 && (
         <div>
-          <h3 className="mb-2 text-[13.5px] font-bold">Arşivlenmiş aşamalar</h3>
+          <h3 className="mb-2 text-[13.5px] font-bold">{t('arsivlenmis')}</h3>
           <ul className="divide-y divide-border rounded-2xl border border-border">
             {archived.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="text-[14px] text-muted-foreground">{s.name}</span>
                 <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => setStageArchived(s.id, false))}>
-                  <ArchiveRestore /> Geri al
+                  <ArchiveRestore /> {t('geriAl')}
                 </Button>
               </li>
             ))}
@@ -162,6 +168,7 @@ export function StageManager({ stages }: { stages: ManagedStage[] }) {
 }
 
 function RenameField({ stage, disabled, onSave }: { stage: ManagedStage; disabled: boolean; onSave: (v: string) => Promise<boolean> }) {
+  const t = useT(ASAMA_YONETIMI);
   const [value, setValue] = useState(stage.name);
   const id = useId();
   const dirty = value.trim() !== stage.name && value.trim().length > 0;
@@ -174,11 +181,11 @@ function RenameField({ stage, disabled, onSave }: { stage: ManagedStage; disable
       }}
     >
       <label htmlFor={id} className="sr-only">
-        {stage.name} aşamasının adı
+        {t('asamaAdi', { asama: stage.name })}
       </label>
       <Input id={id} value={value} onChange={(e) => setValue(e.target.value)} maxLength={40} className="h-10 min-w-0 flex-1" disabled={disabled} />
       {dirty && (
-        <Button type="submit" variant="soft" size="icon-sm" aria-label="Adı kaydet" disabled={disabled}>
+        <Button type="submit" variant="soft" size="icon-sm" aria-label={t('adiKaydet')} disabled={disabled}>
           <Check />
         </Button>
       )}

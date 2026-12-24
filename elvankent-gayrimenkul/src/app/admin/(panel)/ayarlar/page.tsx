@@ -18,6 +18,8 @@ import { getSiteAdmin } from '@/modules/platform/sites';
 import { requirePagePermission } from '@/platform/auth/session';
 import { EXPORT_ANCHOR } from '@/modules/billing/subscription-strip';
 import { pendingSectionLabels, SiteDraftStatus } from '@/components/admin/site-draft-status';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
+import { KAYIT_DEVRI_MODULLERI } from '@/i18n/panel-moduller';
 import { AgentScopeForm } from '@/components/admin/crm/agent-scope-form';
 import { getCrmMode } from '@/modules/crm/customers';
 
@@ -190,7 +192,9 @@ export default async function SettingsPage() {
               title="Danışman görünürlüğü"
               description="Danışmanların hangi müşteri, talep ve randevuları göreceği. Sahip ve yönetici her zaman hepsini görür. Atama değişince eski danışmanın erişimi hemen kalkar."
             >
-              <AgentScopeForm initial={crmMode.scope} />
+              <PanelSozluk moduller={KAYIT_DEVRI_MODULLERI}>
+                <AgentScopeForm initial={crmMode.scope} />
+              </PanelSozluk>
             </Panel>
           )}
 

@@ -1,28 +1,38 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { KanbanSquare, Settings2 } from 'lucide-react';
 import { PipelineBoard, type BoardCardView } from '@/components/admin/crm/pipeline-board';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
-import { formatNumber, formatPrice } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { SATIS_MODULLERI } from '@/i18n/panel-moduller';
+import { ASAMA } from '@/i18n/tr/panel/asama';
+import { SATIS } from '@/i18n/tr/panel/satis';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
+import { asamaAdi } from '@/lib/asama-adi';
 import { firstParam } from '@/lib/utils';
 import { getMembers } from '@/modules/crm/admin-queries';
-import { LOST_REASON_LABELS, type LostReason } from '@/modules/crm/constants';
+import type { LostReason } from '@/modules/crm/constants';
 import { canMoveStages, getBoard, getPipelineSummary, getStages } from '@/modules/crm/pipeline';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePagePermission } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Satış panosu' };
+export const generateMetadata = panelBasligi(SATIS, 'baslik');
 
 export default async function PipelinePage({ searchParams }: PageProps<'/admin/satis'>) {
   const ctx = await requirePagePermission('leads.read');
+  const t = getT(SATIS);
+  const { formatNumber, formatPrice } = getFormat();
   if (!ctx.hasFeature('crm.kanban')) {
     return (
       <>
-        <AdminPageHeader title="Satış panosu" />
+        <AdminPageHeader title={t('baslik')} />
         <EmptyPanel
           icon={KanbanSquare}
-          title="Kanban satış panosu Profesyonel ve Kurumsal paketlerde"
-          description="Başlangıç paketinde talepleri standart satış aşamalarına talep listesinden ve talep detayından taşıyabilirsiniz."
+          title={t('paketBaslik')}
+          description={t('paketAciklama')}
         />
       </>
     );
@@ -33,8 +43,8 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
   if (!available) {
     return (
       <>
-        <AdminPageHeader title="Satış panosu" />
-        <EmptyPanel icon={KanbanSquare} title="Satış panosu henüz etkin değil" description="Satış aşamaları güncellemesi uygulandığında pano burada görünür." />
+        <AdminPageHeader title={t('baslik')} />
+        <EmptyPanel icon={KanbanSquare} title={t('etkinDegil')} description={t('etkinDegilAciklama')} />
       </>
     );
   }
@@ -48,7 +58,7 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
     expectedValue: c.expectedValue,
     currency: c.currency,
     intent: c.intent,
-    assignee: c.assignedTo ? (names.get(c.assignedTo) ?? 'Ekip üyesi') : null,
+    assignee: c.assignedTo ? (names.get(c.assignedTo) ?? t('ekipUyesi')) : null,
     stageChangedAt: c.stageChangedAt,
     outcome: c.outcome,
     lostReason: c.lostReason,
@@ -64,19 +74,19 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
   return (
     <>
       <AdminPageHeader
-        title="Satış panosu"
-        description="Talepleri aşamalar arasında sürükleyin ya da kartın üzerinde aşama seçin. Kazanılan ve kaybedilenler son 30 gün için görünür."
+        title={t('baslik')}
+        description={t('aciklama')}
         actions={
           <>
             <Button asChild variant={mine ? 'soft' : 'outline'} size="sm">
               <Link href={mine ? '/admin/satis' : '/admin/satis?benim=1'}>
-                {mine ? 'Tüm talepler' : 'Bana atananlar'}
+                {mine ? t('tumTalepler') : t('banaAtananlar')}
               </Link>
             </Button>
             {canManageStages && (
               <Button asChild variant="outline" size="sm">
                 <Link href="/admin/satis/asamalar">
-                  <Settings2 /> Aşamalar
+                  <Settings2 /> {t('asamalar')}
                 </Link>
               </Button>
             )}
@@ -85,18 +95,20 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
       />
       <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Açık talep', value: formatNumber(openCount) },
+          { label: t('acikTalep'), value: formatNumber(openCount) },
           {
-            label: 'Hattaki tahmini değer',
+            label: t('hattakiDeger'),
             value: openValue > 0 ? formatPrice(openValue) : '—',
           },
           {
-            label: 'Kazanılan (90 gün)',
+            label: t('kazanilan'),
             value: `${formatNumber(summary?.won.count ?? 0)}${summary?.won.value ? ` · ${formatPrice(summary.won.value)}` : ''}`,
           },
           {
-            label: 'Kaybedilen (90 gün)',
-            value: `${formatNumber(summary?.lost.count ?? 0)}${topLost ? ` · en sık: ${LOST_REASON_LABELS[topLost[0] as LostReason]}` : ''}`,
+            label: t('kaybedilen'),
+            value: topLost
+              ? t('enSik', { adet: formatNumber(summary?.lost.count ?? 0), neden: etiketHaritasi(CRM, 'kayipNedeni', getT(CRM))[topLost[0] as LostReason] })
+              : formatNumber(summary?.lost.count ?? 0),
           },
         ].map((m) => (
           <div key={m.label} className="rounded-2xl border border-border bg-surface px-4 py-3 shadow-xs">
@@ -105,8 +117,10 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
           </div>
         ))}
       </dl>
-      {truncated && <p className="mb-4 text-[13px] text-muted-foreground">Panoda en çok 500 açık talep gösterilir; diğerleri talep listesindedir.</p>}
-      <PipelineBoard stages={stages.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} cards={view} canMove={canMove} />
+      {truncated && <p className="mb-4 text-[13px] text-muted-foreground">{t('panoSiniri')}</p>}
+      <PanelSozluk moduller={SATIS_MODULLERI}>
+        <PipelineBoard stages={stages.map((s) => ({ id: s.id, name: asamaAdi(s, getT(ASAMA)), kind: s.kind }))} cards={view} canMove={canMove} />
+      </PanelSozluk>
     </>
   );
 }

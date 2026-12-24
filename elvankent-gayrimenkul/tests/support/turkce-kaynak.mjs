@@ -12,7 +12,7 @@ export async function turkceKaynak(yol) {
   const moduller = {};
   for (const [, ad, dosya] of kaynak.matchAll(/import \{ (\w+) \} from '[@#]\/?(?:i18n\/)?tr\/([\w/-]+)';/g)) moduller[ad] = (await import(`@/i18n/tr/${dosya}`))[ad];
   // Çevirici değişkeni → modül(ler): const t = useT(M) · [t, u] = [useT(M), useT(N)] · t: T<typeof M.tr>
-  const adlar = {};
+  const adlar = Object.create(null); // yalın nesne: `x.toString("…")` çevirici sayılmasın
   const ekle = (degisken, modul) => moduller[modul] && (adlar[degisken] ??= new Set()).add(modul);
   for (const [, d, m] of kaynak.matchAll(/(?:const )(\w+) = (?:await )?(?:useT|getT|panelT|cevir)\((\w+)\)/g)) ekle(d, m);
   for (const [, d, m] of kaynak.matchAll(/(\w+): T<typeof (\w+)\.tr>/g)) ekle(d, m);

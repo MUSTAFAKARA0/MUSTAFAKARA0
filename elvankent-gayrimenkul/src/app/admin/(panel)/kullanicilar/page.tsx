@@ -3,7 +3,7 @@ import { ShieldCheck, Users } from 'lucide-react';
 import { AutoSaveSelect } from '@/components/panel/action-controls';
 import { InviteActions, MemberMenu, NewMemberDialog } from '@/components/admin/users/member-controls';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
-import { HESAP_MODULLERI } from '@/i18n/panel-moduller';
+import { HESAP_MODULLERI, KAYIT_DEVRI_MODULLERI } from '@/i18n/panel-moduller';
 import { MfaPolicyToggle } from '@/components/admin/mfa/mfa-policy';
 import { AdminPageHeader, EmptyPanel, Panel, TableWrap, td, Th } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
@@ -175,7 +175,9 @@ export default async function UsersPage() {
           title="Kayıt devri"
           description="Ayrılan ya da görev değiştiren danışmanın müşteri, talep ve randevularını başka bir danışmana ya da ortak havuza toplu olarak aktarın. Abonelik kısıtlıyken de kullanılabilir."
         >
-          <TransferForm members={members.map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı', active: m.status === 'active' }))} />
+          <PanelSozluk moduller={KAYIT_DEVRI_MODULLERI}>
+            <TransferForm members={members.map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı', active: m.status === 'active' }))} />
+          </PanelSozluk>
         </Panel>
       )}
 

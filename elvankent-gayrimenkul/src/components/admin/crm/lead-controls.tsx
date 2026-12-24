@@ -1,18 +1,23 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { STAFF_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { toast } from '@/components/ui/toast';
 import { CalendarPlus, MessageSquarePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
+import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { addLeadActivity, createAppointment, updateLead } from '@/app/actions/admin-crm';
-import { ACTIVITY_KIND_LABELS } from '@/modules/crm/constants';
 
 /** Takip tarihi (datetime-local, Türkiye saati) */
 export function FollowUpControl({ leadId, value, disabled }: { leadId: string; value: string | null; disabled?: boolean }) {
+  const t = useT(TALEP_EKRANI);
   const router = useRouter();
   const [draft, setDraft] = useState(value ? toLocalInput(value) : '');
   const [pending, setPending] = useState(false);
@@ -22,23 +27,23 @@ export function FollowUpControl({ leadId, value, disabled }: { leadId: string; v
     const res = await updateLead(leadId, { next_follow_up_at: next ? fromLocalInput(next) : null });
     setPending(false);
     if (!res.ok) return void toast.error(res.error);
-    toast.success(next ? 'Takip tarihi kaydedildi.' : 'Takip tarihi kaldırıldı.');
+    toast.success(next ? t('takipKaydedildi') : t('takipKaldirildi'));
     startTransition(() => router.refresh());
   }
   return (
     <div>
       <label htmlFor="follow-up" className="mb-1.5 block text-[12.5px] font-semibold text-muted-foreground">
-        Sonraki takip
+        {t('sonrakiTakip')}
       </label>
       <div className="flex gap-2">
         <Input id="follow-up" type="datetime-local" value={draft} onChange={(e) => setDraft(e.target.value)} disabled={disabled || pending} className="min-w-0" />
         <Button variant="outline" onClick={() => void save(draft)} loading={pending} disabled={disabled}>
-          Kaydet
+          {t('kaydet')}
         </Button>
       </div>
       {value && !disabled && (
         <button type="button" className="mt-1.5 text-[12.5px] font-semibold text-muted-foreground hover:text-foreground" onClick={() => void save('')}>
-          Takibi kaldır
+          {t('takibiKaldir')}
         </button>
       )}
     </div>
@@ -57,6 +62,9 @@ function fromLocalInput(local: string): string {
 }
 
 export function ActivityComposer({ leadId }: { leadId: string }) {
+  const t = useT(TALEP_EKRANI);
+  const turler = etiketHaritasi(CRM, 'etkinlik', useT(CRM));
+  const tIletisim = useT(ILETISIM);
   const router = useRouter();
   const [kind, setKind] = useState<'note' | 'call' | 'whatsapp' | 'email' | 'meeting'>('note');
   const [body, setBody] = useState('');
@@ -73,21 +81,21 @@ export function ActivityComposer({ leadId }: { leadId: string }) {
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
         setBody('');
-        toast.success('Kayıt eklendi.');
+        toast.success(t('kayitEklendi'));
         startTransition(() => router.refresh());
       }}
     >
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Select aria-label="Kayıt türü" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="sm:w-52">
+        <Select aria-label={t('kayitTuru')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="sm:w-52">
           {(['note', 'call', 'whatsapp', 'email', 'meeting'] as const).map((k) => (
             <option key={k} value={k}>
-              {ACTIVITY_KIND_LABELS[k]}
+              {turler[k]}
             </option>
           ))}
         </Select>
       </div>
       <label htmlFor="activity-body" className="sr-only">
-        Not
+        {t('not')}
       </label>
       <Textarea
         id="activity-body"
@@ -95,12 +103,12 @@ export function ActivityComposer({ leadId }: { leadId: string }) {
         onChange={(e) => setBody(e.target.value)}
         rows={3}
         maxLength={4000}
-        placeholder={kind === 'call' ? 'Görüşmenin özeti, müşterinin beklentileri…' : 'Not ekleyin…'}
+        placeholder={kind === 'call' ? t('gorusmeIpucu') : t('notIpucu')}
       />
-      <p className="text-[12.5px] text-muted-foreground">{STAFF_SENSITIVE_HINT}</p>
+      <p className="text-[12.5px] text-muted-foreground">{tIletisim('ozelVeriEkip')}</p>
       <div className="flex justify-end">
         <Button type="submit" loading={pending} disabled={!body.trim()}>
-          {!pending && <MessageSquarePlus />} Kaydet
+          {!pending && <MessageSquarePlus />} {t('kaydet')}
         </Button>
       </div>
     </form>
@@ -112,7 +120,7 @@ export function NewAppointmentDialog({
   properties,
   members,
   defaults,
-  triggerLabel = 'Randevu oluştur',
+  triggerLabel,
   triggerVariant = 'outline',
 }: {
   customers: { id: string; label: string }[];
@@ -122,6 +130,7 @@ export function NewAppointmentDialog({
   triggerLabel?: string;
   triggerVariant?: 'outline' | 'primary';
 }) {
+  const t = useT(RANDEVU_FORMU);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -130,10 +139,10 @@ export function NewAppointmentDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant={triggerVariant} size="sm">
-          <CalendarPlus /> {triggerLabel}
+          <CalendarPlus /> {triggerLabel ?? t('olustur')}
         </Button>
       </DialogTrigger>
-      <DialogContent title="Yeni randevu" description="Onaylanmış bir gösterim veya görüşme randevusu oluşturun." size="lg">
+      <DialogContent title={t('baslik')} description={t('aciklama')} size="lg">
         <form
           className="mt-5 space-y-4"
           onSubmit={async (e) => {
@@ -141,7 +150,7 @@ export function NewAppointmentDialog({
             const fd = new FormData(e.currentTarget);
             const date = String(fd.get('date') ?? '');
             const time = String(fd.get('time') ?? '');
-            if (!date || !time) return setError('Tarih ve saat seçin.');
+            if (!date || !time) return setError(t('tarihSaatSecin'));
             setPending(true);
             setError(null);
             const res = await createAppointment({
@@ -155,14 +164,14 @@ export function NewAppointmentDialog({
             });
             setPending(false);
             if (!res.ok) return setError(res.error);
-            toast.success('Randevu oluşturuldu.');
+            toast.success(t('olusturuldu'));
             setOpen(false);
             router.refresh();
           }}
         >
-          <Field label="Müşteri" htmlFor="ap-customer" required>
+          <Field label={t('musteri')} htmlFor="ap-customer" required>
             <Select id="ap-customer" name="customer_id" defaultValue={defaults?.customerId ?? ''} required>
-              <option value="">Seçin</option>
+              <option value="">{t('secin')}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -170,9 +179,9 @@ export function NewAppointmentDialog({
               ))}
             </Select>
           </Field>
-          <Field label="İlan" htmlFor="ap-property" optional>
+          <Field label={t('ilan')} htmlFor="ap-property" optional>
             <Select id="ap-property" name="property_id" defaultValue={defaults?.propertyId ?? ''}>
-              <option value="">Genel görüşme</option>
+              <option value="">{t('genelGorusme')}</option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
@@ -181,25 +190,25 @@ export function NewAppointmentDialog({
             </Select>
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Tarih" htmlFor="ap-date" required>
+            <Field label={t('tarih')} htmlFor="ap-date" required>
               <Input id="ap-date" name="date" type="date" required />
             </Field>
-            <Field label="Saat" htmlFor="ap-time" required>
+            <Field label={t('saat')} htmlFor="ap-time" required>
               <Input id="ap-time" name="time" type="time" step={900} required />
             </Field>
-            <Field label="Süre" htmlFor="ap-duration">
+            <Field label={t('sure')} htmlFor="ap-duration">
               <Select id="ap-duration" name="duration" defaultValue="45">
                 {[15, 30, 45, 60, 90, 120].map((m) => (
                   <option key={m} value={m}>
-                    {m} dk
+                    {t('dakika', { n: m })}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
-          <Field label="Sorumlu" htmlFor="ap-assigned" optional>
+          <Field label={t('sorumlu')} htmlFor="ap-assigned" optional>
             <Select id="ap-assigned" name="assigned_to" defaultValue="">
-              <option value="">Atanmadı</option>
+              <option value="">{t('atanmadi')}</option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -207,7 +216,7 @@ export function NewAppointmentDialog({
               ))}
             </Select>
           </Field>
-          <Field label="Not" htmlFor="ap-note" optional>
+          <Field label={t('not')} htmlFor="ap-note" optional>
             <Textarea id="ap-note" name="note" rows={2} maxLength={2000} />
           </Field>
           {error && (
@@ -217,10 +226,10 @@ export function NewAppointmentDialog({
           )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button type="submit" loading={pending}>
-              Randevuyu kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </form>

@@ -3,14 +3,19 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { ArrowUpRight, Flag, GripVertical, Trophy, XCircle } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/form-controls';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { moveLead } from '@/app/actions/admin-pipeline';
 import { cn } from '@/lib/utils';
-import { LEAD_INTENT_LABELS, LOST_REASON_LABELS, LOST_REASONS, PRIORITY_LABELS, type LostReason, type Priority, type StageKind } from '@/modules/crm/constants';
+import { LOST_REASONS, type LeadIntent, type LostReason, type Priority, type StageKind } from '@/modules/crm/constants';
 
 /**
  * P2-B · Satış panosu. Üç eşdeğer taşıma yolu (hepsi aynı sunucu eylemine gider; sürüm ve istek kimliğiyle):
@@ -32,7 +37,7 @@ export interface BoardCardView {
   priority: Priority;
   expectedValue: number | null;
   currency: string;
-  intent: keyof typeof LEAD_INTENT_LABELS | null;
+  intent: LeadIntent | null;
   assignee: string | null;
   stageChangedAt: string | null;
   outcome: 'won' | 'lost' | null;
@@ -40,13 +45,6 @@ export interface BoardCardView {
   customerName: string;
   propertyRef: string | null;
 }
-
-const money = (v: number, currency: string) =>
-  new Intl.NumberFormat('tr-TR', {
-    style: 'currency',
-    currency: currency || 'TRY',
-    maximumFractionDigits: 0,
-  }).format(v);
 
 function daysSince(iso: string | null): number | null {
   if (!iso) return null;
@@ -62,6 +60,8 @@ const initials = (name: string | null) =>
     .join('') || '—';
 
 export function PipelineBoard({ stages, cards: initial, canMove }: { stages: BoardStage[]; cards: BoardCardView[]; canMove: boolean }) {
+  const t = useT(SATIS_PANOSU);
+  const { formatPrice } = useFormat();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const uid = useId();
@@ -125,7 +125,7 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
       setMobileStage(original.stageId);
       focusAfter.current = card.id;
       toast.error(message);
-      say(`Taşınamadı: ${message}`);
+      say(t('tasinamadi', { neden: message }));
     };
     try {
       const res = await moveLead({
@@ -142,10 +142,10 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
         return;
       }
       setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, version: res.data.version } : c)));
-      say(`${card.customerName} talebi ${target.name} aşamasına taşındı.`);
+      say(t('tasindi', { ad: card.customerName, asama: target.name }));
       // Sunucu eylemi sayfayı yeniden doğrular (revalidatePath); ayrıca yenileme gerekmez
     } catch {
-      revert('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      revert(t('baglantiYok'));
     } finally {
       pending.current.delete(card.id);
       setOverlay((o) => {
@@ -164,14 +164,14 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         setPicked({ id: card.id, target: current });
-        say(`${card.customerName} seçildi, aşama ${current + 1} / ${stages.length}. Sol ve sağ oklarla hedef seçin, Enter ile bırakın, Esc ile vazgeçin.`);
+        say(t('secildi', { ad: card.customerName, sira: current + 1, toplam: stages.length }));
       }
       return;
     }
     const go = (next: number) => {
       e.preventDefault();
       setPicked({ id: card.id, target: next });
-      say(`Hedef: ${stages[next]!.name}, ${next + 1} / ${stages.length}`);
+      say(t('hedef', { asama: stages[next]!.name, sira: next + 1, toplam: stages.length }));
     };
     if (e.key === 'ArrowRight') go(Math.min(stages.length - 1, picked.target + 1));
     else if (e.key === 'ArrowLeft') go(Math.max(0, picked.target - 1));
@@ -185,7 +185,7 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
     } else if (e.key === 'Escape') {
       e.preventDefault();
       setPicked(null);
-      say('Taşıma iptal edildi.');
+      say(t('iptal'));
     }
   }
 
@@ -213,12 +213,12 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
         {announce}
       </p>
       <p id={hint} className="sr-only">
-        Taşımak için Boşluk ile seçin, sol ve sağ oklarla aşama seçip Enter ile bırakın. Kart içindeki aşama kutusu da kullanılabilir.
+        {t('ipucu')}
       </p>
 
       {/* Mobil: aşama düğmeleri + liste */}
       <div className="md:hidden">
-        <div role="group" aria-label="Satış aşamaları" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pt-1 pb-3">
+        <div role="group" aria-label={t('asamalar')} className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pt-1 pb-3">
           {stages.map((s) => (
             <button
               key={s.id}
@@ -237,20 +237,20 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
             </button>
           ))}
         </div>
-        <ul className="space-y-3" aria-label={`${stages.find((s) => s.id === mobileStage)?.name ?? ''} aşamasındaki talepler`}>
+        <ul className="space-y-3" aria-label={t('asamadakiler', { asama: stages.find((s) => s.id === mobileStage)?.name ?? '' })}>
           {mobileList.map((c) => (
             <li key={c.id}>
               <Card {...cardProps(c)} />
             </li>
           ))}
           {mobileList.length === 0 && (
-            <li className="rounded-2xl border border-dashed border-border p-6 text-center text-[13.5px] text-muted-foreground">Bu aşamada talep yok.</li>
+            <li className="rounded-2xl border border-dashed border-border p-6 text-center text-[13.5px] text-muted-foreground">{t('asamaBos')}</li>
           )}
         </ul>
       </div>
 
       {/* Masaüstü: Kanban */}
-      <div role="group" className="hidden snap-x gap-4 overflow-x-auto pt-1 pb-4 md:flex" aria-label="Satış panosu">
+      <div role="group" className="hidden snap-x gap-4 overflow-x-auto pt-1 pb-4 md:flex" aria-label={t('pano')}>
         {stages.map((s) => {
           const list = byStage.get(s.id) ?? [];
           const isOver = overStage === s.id || pickedTarget?.id === s.id;
@@ -258,7 +258,7 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
           return (
             <section
               key={s.id}
-              aria-label={`${s.name}: ${list.length} talep`}
+              aria-label={t('asamaSayisi', { asama: s.name, n: list.length })}
               data-stage={s.id}
               onDragOver={(e) => {
                 if (!canMove || !dragId) return;
@@ -291,9 +291,9 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
                     {s.name}
                   </h2>
                   <p className="numeric text-[12px] text-muted-foreground">
-                    {list.length} talep
-                    {value > 0 ? ` · ${money(value, 'TRY')}` : ''}
-                    {s.kind !== 'open' ? ' · son 30 gün' : ''}
+                    {t('sayi', { n: list.length })}
+                    {value > 0 ? ` · ${formatPrice(value)}` : ''}
+                    {s.kind !== 'open' ? ` · ${t('son30Gun')}` : ''}
                   </p>
                 </div>
               </header>
@@ -318,7 +318,7 @@ export function PipelineBoard({ stages, cards: initial, canMove }: { stages: Boa
                 ))}
                 {list.length === 0 && (
                   <li className="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-border px-3 text-center text-[12.5px] text-muted-foreground">
-                    {canMove ? 'Talep yok · buraya bırakabilirsiniz' : 'Talep yok'}
+                    {canMove ? t('yokBirakin') : t('yok')}
                   </li>
                 )}
               </ol>
@@ -371,13 +371,17 @@ function Card({
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onBlur?: (e: React.FocusEvent) => void;
 }) {
+  const t = useT(SATIS_PANOSU);
+  const tCrm = useT(CRM);
+  const { formatPrice } = useFormat();
   const uid = useId();
   const days = daysSince(card.stageChangedAt);
+  const stageName = stages.find((s) => s.id === card.stageId)?.name ?? '';
   return (
     <article
       tabIndex={0}
       data-card-id={card.id}
-      aria-label={`${card.customerName}, ${stages.find((s) => s.id === card.stageId)?.name ?? ''}${picked ? ', taşımak için seçildi' : ''}`}
+      aria-label={picked ? t('kartSecili', { ad: card.customerName, asama: stageName }) : `${card.customerName}, ${stageName}`}
       aria-describedby={describedBy}
       data-picked={picked || undefined}
       onKeyDown={onKeyDown}
@@ -389,7 +393,7 @@ function Card({
     >
       {picked && pickedTargetName && (
         <p className="mb-2 inline-flex rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-fg" aria-hidden>
-          Taşınıyor → {pickedTargetName}
+          {t('tasiniyor', { asama: pickedTargetName })}
         </p>
       )}
       <div className="flex items-start gap-2">
@@ -397,14 +401,14 @@ function Card({
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{card.customerName}</p>
           <p className="truncate text-[12.5px] text-muted-foreground">
-            {card.intent ? LEAD_INTENT_LABELS[card.intent] : 'Genel talep'}
+            {card.intent ? etiketHaritasi(CRM, 'talepAmaci', tCrm)[card.intent] : t('genelTalep')}
             {card.propertyRef ? ` · ${card.propertyRef}` : ''}
           </p>
         </div>
         <span
           className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary-ink"
-          title={card.assignee ?? 'Atanmamış'}
-          aria-label={`Sorumlu: ${card.assignee ?? 'atanmamış'}`}
+          title={card.assignee ?? t('atanmamis')}
+          aria-label={card.assignee ? t('sorumlu', { ad: card.assignee }) : t('sorumluYok')}
         >
           {initials(card.assignee)}
         </span>
@@ -416,19 +420,19 @@ function Card({
             card.priority === 'high' ? 'bg-danger-soft text-danger' : card.priority === 'low' ? 'bg-surface-muted' : 'bg-surface-muted text-foreground/80',
           )}
         >
-          <Flag className="size-3.5" aria-hidden /> {PRIORITY_LABELS[card.priority]}
+          <Flag className="size-3.5" aria-hidden /> {etiketHaritasi(CRM, 'oncelik', tCrm)[card.priority]}
         </span>
         {card.expectedValue !== null && card.expectedValue > 0 && (
-          <span className="numeric font-semibold text-foreground">{money(card.expectedValue, card.currency)}</span>
+          <span className="numeric font-semibold text-foreground">{formatPrice(card.expectedValue, (card.currency || 'TRY') as 'TRY')}</span>
         )}
-        {card.outcome === 'lost' && card.lostReason && <span>{LOST_REASON_LABELS[card.lostReason]}</span>}
-        {days !== null && card.outcome === null && <span className="numeric">{days === 0 ? 'bugün' : `${days} gündür`}</span>}
+        {card.outcome === 'lost' && card.lostReason && <span>{etiketHaritasi(CRM, 'kayipNedeni', tCrm)[card.lostReason]}</span>}
+        {days !== null && card.outcome === null && <span className="numeric">{days === 0 ? t('bugun') : t('gundur', { n: days })}</span>}
       </div>
       <div className="mt-3 flex items-center gap-2">
         {canMove && (
           <>
             <label htmlFor={`${uid}-move`} className="sr-only">
-              {card.customerName} talebini aşamaya taşı
+              {t('asamayaTasi', { ad: card.customerName })}
             </label>
             <Select
               id={`${uid}-move`}
@@ -445,7 +449,7 @@ function Card({
             </Select>
           </>
         )}
-        <Button asChild variant="ghost" size="icon-sm" aria-label={`${card.customerName} talebini aç`}>
+        <Button asChild variant="ghost" size="icon-sm" aria-label={t('ac', { ad: card.customerName })}>
           <Link href={`/admin/talepler/${card.id}`}>
             <ArrowUpRight />
           </Link>
@@ -466,13 +470,15 @@ export function LostDialog({
   onClose: () => void;
   onConfirm: (reason: LostReason, note: string) => Promise<void>;
 }) {
+  const t = useT(SATIS_PANOSU);
+  const nedenler = etiketHaritasi(CRM, 'kayipNedeni', useT(CRM));
   const uid = useId();
   // Her açılışta temiz form: çağıran bileşen `key` ile yeniden oluşturur
   const [reason, setReason] = useState<LostReason | ''>('');
   const [note, setNote] = useState('');
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title="Satış kaybedildi" description={`${name} talebi kapatılır. Neden istatistikte kullanılır.`} size="sm">
+      <DialogContent title={t('kayipBaslik')} description={t('kayipAciklama', { ad: name })} size="sm">
         <form
           className="mt-5 space-y-4"
           onSubmit={async (e) => {
@@ -480,25 +486,25 @@ export function LostDialog({
             if (reason) await onConfirm(reason, note);
           }}
         >
-          <Field label="Neden" htmlFor={`${uid}-reason`} required>
+          <Field label={t('neden')} htmlFor={`${uid}-reason`} required>
             <Select id={`${uid}-reason`} value={reason} onChange={(e) => setReason(e.target.value as LostReason)} required>
-              <option value="">Seçin</option>
+              <option value="">{t('secin')}</option>
               {LOST_REASONS.map((r) => (
                 <option key={r} value={r}>
-                  {LOST_REASON_LABELS[r]}
+                  {nedenler[r]}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Not" htmlFor={`${uid}-note`} optional hint="Kişisel veri yazmayın.">
+          <Field label={t('not')} htmlFor={`${uid}-note`} optional hint={t('notUyarisi')}>
             <Textarea id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={3} />
           </Field>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button type="submit" variant="danger" disabled={!reason}>
-              Kaybedildi olarak kapat
+              {t('kaybedildiKapat')}
             </Button>
           </div>
         </form>

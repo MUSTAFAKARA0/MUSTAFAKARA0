@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { getT } from '#i18n';
+import { SATIS } from '@/i18n/tr/panel/satis';
 import { isUuid, one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
@@ -35,7 +37,7 @@ export const getStages = cache(async (ctx: OrgContext, includeArchived = false):
   const { data, error } = await q;
   if (error) {
     if (LEGACY.has(error.code ?? '')) return { available: false, stages: [] };
-    throw new Error(`Satış aşamaları yüklenemedi: ${error.message}`);
+    throw new Error(`Satış aşamaları yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   return {
     available: true,
@@ -63,7 +65,7 @@ export async function openLeadCounts(ctx: OrgContext, stages: Pick<Stage, 'id'>[
         .eq('organization_id', ctx.org.id)
         .eq('stage_id', id)
         .is('outcome', null);
-      if (error || count === null) throw new Error(`Aşama talep sayıları yüklenemedi: ${error?.message ?? 'sayı yok'}`);
+      if (error || count === null) throw new Error(`Aşama talep sayıları yüklenemedi: ${error?.message ?? 'sayı yok'}`); // i18n-disi: yalnız sunucu günlüğü
       return [id, count];
     }),
   );
@@ -109,7 +111,7 @@ type CardRow = {
   property: Rel<{ reference_no: string }>;
 };
 
-function toCard(r: CardRow): BoardCard | null {
+function toCard(r: CardRow, adsiz: string): BoardCard | null {
   if (!r.stage_id) return null;
   const c = one(r.customer);
   return {
@@ -125,7 +127,7 @@ function toCard(r: CardRow): BoardCard | null {
     createdAt: r.created_at,
     outcome: r.outcome === 'won' || r.outcome === 'lost' ? r.outcome : null,
     lostReason: isLostReason(r.lost_reason) ? r.lost_reason : null,
-    customerName: c?.full_name ?? 'Müşteri',
+    customerName: c?.full_name ?? adsiz,
     customerId: c?.id ?? null,
     propertyRef: one(r.property)?.reference_no ?? null,
   };
@@ -159,11 +161,12 @@ export async function getBoard(ctx: OrgContext, f: { mine?: boolean } = {}) {
     open.order('stage_changed_at', { ascending: false }).limit(BOARD_OPEN_LIMIT),
     closed.order('stage_changed_at', { ascending: false }).limit(100),
   ]);
-  if (o.error) throw new Error(`Pano yüklenemedi: ${o.error.message}`);
-  if (c.error) throw new Error(`Pano yüklenemedi: ${c.error.message}`);
+  if (o.error) throw new Error(`Pano yüklenemedi: ${o.error.message}`); // i18n-disi: yalnız sunucu günlüğü
+  if (c.error) throw new Error(`Pano yüklenemedi: ${c.error.message}`); // i18n-disi: yalnız sunucu günlüğü
+  const adsiz = getT(SATIS)('musteri');
   const rank: Record<Priority, number> = { high: 0, normal: 1, low: 2 };
   const cards = [...((o.data ?? []) as unknown as CardRow[]), ...((c.data ?? []) as unknown as CardRow[])]
-    .map(toCard)
+    .map((r) => toCard(r, adsiz))
     .filter((x): x is BoardCard => Boolean(x))
     .sort((a, b) => rank[a.priority] - rank[b.priority] || (b.stageChangedAt ?? '').localeCompare(a.stageChangedAt ?? ''));
   return { cards, truncated: (o.data ?? []).length >= BOARD_OPEN_LIMIT };
@@ -222,7 +225,7 @@ export async function getLeadStageHistory(ctx: OrgContext, leadId: string): Prom
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) {
-    if (!LEGACY.has(error.code ?? '')) throw new Error(`Aşama geçmişi yüklenemedi: ${error.message}`);
+    if (!LEGACY.has(error.code ?? '')) throw new Error(`Aşama geçmişi yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
     return [];
   }
   return (data ?? []).map((e) => ({
@@ -253,7 +256,7 @@ export async function getCustomerTimeline(ctx: OrgContext, customerId: string): 
   });
   if (error) {
     if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202') return null;
-    throw new Error(`Zaman çizelgesi yüklenemedi: ${error.message}`);
+    throw new Error(`Zaman çizelgesi yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   const kinds = new Set(['lead_created', 'stage_changed', 'activity', 'assignment', 'appointment', 'collection']);
   return (data ?? [])

@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { getT } from '#i18n';
+import { TALEPLER } from '@/i18n/tr/panel/talepler';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import type { OrgContext } from '@/platform/auth/session';
@@ -19,7 +21,8 @@ export interface Member {
 /** İstek başına bir kez (React cache): aynı sayfada atama ve ad gösterimi aynı listeyi kullanır */
 export const getMembers = cache(async (ctx: OrgContext): Promise<Member[]> => {
   const { data } = await ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id });
-  return (data ?? []).filter((m) => m.status === 'active').map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı' }));
+  const t = getT(TALEPLER);
+  return (data ?? []).filter((m) => m.status === 'active').map((m) => ({ id: m.user_id, name: m.full_name || m.email || t('kullanici') }));
 });
 
 function searchTerm(q: string | undefined): string | undefined {
@@ -89,7 +92,7 @@ export async function listLeads(ctx: OrgContext, f: LeadListFilters) {
 
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + CRM_PAGE_SIZE - 1);
-  if (error && error.code !== 'PGRST103') throw new Error(`Talepler yüklenemedi: ${error.message}`);
+  if (error && error.code !== 'PGRST103') throw new Error(`Talepler yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   type Row = {
     id: string;
     status: LeadStatus;
@@ -221,7 +224,7 @@ export async function listCustomers(ctx: OrgContext, f: { q?: string; page: numb
   }
   const from = (f.page - 1) * CRM_PAGE_SIZE;
   const { data, count, error } = await query.order('created_at', { ascending: false }).range(from, from + CRM_PAGE_SIZE - 1);
-  if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`);
+  if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   const rows = ((data ?? []) as unknown as { id: string; full_name: string; phone: string | null; email: string | null; source: LeadSource | null; created_at: string; leads: { count: number }[] }[]).map<CustomerRow>((c) => ({
     id: c.id,
     fullName: c.full_name,
@@ -282,7 +285,7 @@ export async function listAppointments(ctx: OrgContext, view: 'upcoming' | 'past
   else if (view === 'past') query = query.or(`status.eq.completed,and(status.in.(requested,confirmed),scheduled_at.lt.${now})`).order('scheduled_at', { ascending: false });
   else query = query.eq('status', 'cancelled').order('scheduled_at', { ascending: false });
   const { data, error } = await query.limit(200);
-  if (error) throw new Error(`Randevular yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Randevular yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   type Row = {
     id: string;
     scheduled_at: string;
@@ -354,7 +357,7 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
     .eq('organization_id', ctx.org.id)
     .order('created_at', { ascending: false })
     .limit(200);
-  if (error) throw new Error(`Seçkiler yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Seçkiler yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   return ((data ?? []) as unknown as {
     id: string;
     title: string;
