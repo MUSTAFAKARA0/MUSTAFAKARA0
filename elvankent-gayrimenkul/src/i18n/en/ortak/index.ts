@@ -6,6 +6,7 @@ import iletisim from '@/i18n/en/ortak/iletisim';
 import kriter from '@/i18n/en/ortak/kriter';
 import kriterFormu from '@/i18n/en/ortak/kriter-formu';
 import talep from '@/i18n/en/ortak/talep';
+import temaOnizleme from '@/i18n/en/ortak/tema-onizleme';
 
 export const EN_ORTAK: Kayit = {
   'ortak/arayuz': arayuz,
@@ -15,4 +16,5 @@ export const EN_ORTAK: Kayit = {
   'ortak/kriter': kriter,
   'ortak/kriter-formu': kriterFormu,
   'ortak/talep': talep,
+  'ortak/tema-onizleme': temaOnizleme,
 };

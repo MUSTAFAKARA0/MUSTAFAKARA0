@@ -5,6 +5,7 @@ import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
 import { KRITER } from '@/i18n/tr/ortak/kriter';
 import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
+import { TEMA_ONIZLEME } from '@/i18n/tr/ortak/tema-onizleme';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
 import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
@@ -78,7 +79,7 @@ export const UYE_MODULLERI: readonly Modul[] = [UYE_FORMU, ROLLER];
 export const FATURA_MODULLERI: readonly Modul[] = [FATURA_BILGISI];
 /** Alan adı ekranı (ofis paneli; konsol aynı bileşeni kullanır) */
 export const ALAN_ADI_MODULLERI: readonly Modul[] = [ALAN_ADI];
-export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM];
+export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM, TEMA_ONIZLEME];
 /** Talepler listesi: yeni talep penceresi */
 export const YENI_TALEP_MODULLERI: readonly Modul[] = [TALEP_FORMU, CRM, ILETISIM];
 /** Görev satırları, düzenleyicisi ve "Yeni görev" düğmesi: Bugün, Görevler, müşteri kartının Görevler sekmesi */
@@ -120,11 +121,11 @@ export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];
 /** Site düzenleyicisinin ortak düğmeleri (önizle, yayınla, geri al, kaydetme çubuğu) ve sekmeleri */
 export const SITE_CUBUGU_MODULLERI: readonly Modul[] = [SITE_CUBUGU];
 /** Site yönetimi › header, menü, ana sayfa, footer, sayfalar, SEO */
-export const SITE_FORMU_MODULLERI: readonly Modul[] = [SITE_FORMLARI, SITE_TASARIMI, ...SITE_CUBUGU_MODULLERI];
+export const SITE_FORMU_MODULLERI: readonly Modul[] = [SITE_FORMLARI, SITE_TASARIMI, TEMA_ONIZLEME, ...SITE_CUBUGU_MODULLERI];
 /** Site yönetimi › Tasarım */
-export const SITE_TASARIMI_MODULLERI: readonly Modul[] = [SITE_TASARIMI, TASARIM_SUZGECI, ...SITE_CUBUGU_MODULLERI];
+export const SITE_TASARIMI_MODULLERI: readonly Modul[] = [SITE_TASARIMI, TASARIM_SUZGECI, TEMA_ONIZLEME, ...SITE_CUBUGU_MODULLERI];
 /** Site yönetimi › Genel ve İletişim; Marka ve Görünüm */
-export const MARKA_MODULLERI: readonly Modul[] = [MARKA_FORMU, MARKA_GORSELI, SITE_TASARIMI, SAATLER, HARITA, ILAN, ...SITE_CUBUGU_MODULLERI];
+export const MARKA_MODULLERI: readonly Modul[] = [MARKA_FORMU, MARKA_GORSELI, SITE_TASARIMI, TEMA_ONIZLEME, SAATLER, HARITA, ILAN, ...SITE_CUBUGU_MODULLERI];
 
 /** Platform konsolu: İngilizcesi hazır ekranların kabuğu (app/platform/layout.tsx) ve o ekranların kendi istemci metinleri */
 export const KONSOL_KABUK_MODULLERI: readonly Modul[] = [ARAYUZ, DOGRULAMA, BICIM, PANEL_ORTAK, KONSOL_KABUK];
