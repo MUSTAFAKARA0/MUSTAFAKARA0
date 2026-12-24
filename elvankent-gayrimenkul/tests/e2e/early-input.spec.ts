@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js';
  *   ERK-07 seçenek grubunda fikir değiştirilirse yalnız son seçim geçer · ERK-08 hiçbir alan değiştirilmeden erken gönderim
  *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge)
  *   ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur
+ *   ERK-12 işleyicisi gönderimi hiç durdurmayan form sürekli yeniden gönderilmez
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -267,6 +268,29 @@ for (const [name, use] of [
       await page.evaluate(() => void ((document.getElementById('erk11') as unknown as { seen: { ready: boolean } }).seen.ready = true));
       await page.clock.runFor(30_000);
       expect((await sent()) - before, 'bağlanınca tek gönderim').toBe(1);
+    });
+
+    test('ERK-12 işleyicisi gönderimi hiç durdurmayan form sürekli yeniden gönderilmez', async ({ page }) => {
+      await page.clock.install();
+      await page.goto('/karay');
+      // Son doğal gönderim sayfayı değiştirmesin diye çerçeveye gider
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<iframe name="erk12" srcdoc=""></iframe><form id="erk12" target="erk12"></form>');
+        const form = document.getElementById('erk12') as HTMLFormElement;
+        const seen = { sent: 0, natural: 0 };
+        Object.assign(form, { __reactPropsErk12: { onSubmit() {} }, seen });
+        form.addEventListener('submit', () => seen.sent++);
+        window.addEventListener('submit', (e) => void (e.target === form && !e.defaultPrevented && seen.natural++));
+      });
+      await page.clock.pauseAt(Date.now() + 60_000);
+      await page.evaluate(() => (document.getElementById('erk12') as HTMLFormElement).requestSubmit());
+      const seen = () => page.evaluate(() => ({ ...(document.getElementById('erk12') as unknown as { seen: { sent: number; natural: number } }).seen }));
+      await page.clock.runFor(1_000);
+      expect((await seen()).sent, 'aralık giderek açılır').toBeLessThan(10);
+      await page.clock.runFor(30_000);
+      expect(await seen()).toEqual({ sent: 21, natural: 1 });
+      await page.clock.runFor(60_000);
+      expect(await seen(), 'sonra yeniden denenmez').toEqual({ sent: 21, natural: 1 });
     });
   });
 }
