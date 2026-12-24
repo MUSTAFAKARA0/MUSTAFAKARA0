@@ -16,6 +16,8 @@ export const CERCEVE = modul('site/cerceve', {
   yakinda: 'Sitemiz çok yakında yayında',
   bakimda: 'Sitemiz kısa bir bakımda',
   yakindaAciklama: 'Yeni web sitemiz hazırlanıyor.',
+  /** Abonelik askısı: ziyaretçiye abonelik ayrıntısı söylenmez (platform/tenant/subscription-site-state.ts) */
+  askidaAciklama: 'Bu site geçici olarak hizmet dışıdır. Lütfen daha sonra tekrar deneyin.',
   bakimdaAciklama: 'Kısa süre içinde tekrar hizmetinizdeyiz. Anlayışınız için teşekkür ederiz.',
   onizleme: 'ÖNİZLEME · Yayınlanmamış değişiklikler gösteriliyor; canlı site etkilenmez.',
   onizlemedenCik: 'Önizlemeden çık',

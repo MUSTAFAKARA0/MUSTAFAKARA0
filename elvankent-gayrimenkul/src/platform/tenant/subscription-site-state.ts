@@ -1,3 +1,5 @@
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
+
 /**
  * P1-C: ziyaretçi sitesinin abonelik durumu (public_site_state). Saf modül (sunucu bağımlılığı yok; birim testli).
  *   'open'       tam hak
@@ -7,8 +9,8 @@
  */
 export type SiteState = 'open' | 'restricted' | 'suspended';
 
-/** Abonelik askısında ziyaretçiye gösterilen metin (abonelik ayrıntısı söylenmez) */
-export const SUSPENDED_SITE_MESSAGE = 'Bu site geçici olarak hizmet dışıdır. Lütfen daha sonra tekrar deneyin.';
+/** Abonelik askısında ziyaretçiye gösterilen metin (abonelik ayrıntısı söylenmez). İngilizce sitede bakım sayfası çevirisini gösterir */
+export const SUSPENDED_SITE_MESSAGE: string = CERCEVE.tr.askidaAciklama;
 
 /** public_site_state yanıtını güvenle çözer; hata (fonksiyon yok) ya da bilinmeyen değer 'open' */
 export function resolveSiteState(res: { data: unknown; error: { code?: string } | null }): SiteState {
