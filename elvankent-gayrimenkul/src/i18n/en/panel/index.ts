@@ -1,5 +1,6 @@
 import type { Kayit } from '@/i18n/cekirdek';
 import abonelik from '@/i18n/en/panel/abonelik';
+import analitik from '@/i18n/en/panel/analitik';
 import asama from '@/i18n/en/panel/asama';
 import asamaYonetimi from '@/i18n/en/panel/asama-yonetimi';
 import atama from '@/i18n/en/panel/atama';
@@ -41,6 +42,7 @@ import musteriler from '@/i18n/en/panel/musteriler';
 import ortak from '@/i18n/en/panel/ortak';
 import oturum from '@/i18n/en/panel/oturum';
 import ozellikler from '@/i18n/en/panel/ozellikler';
+import radarHaritasi from '@/i18n/en/panel/radar-haritasi';
 import randevuFormu from '@/i18n/en/panel/randevu-formu';
 import randevular from '@/i18n/en/panel/randevular';
 import roller from '@/i18n/en/panel/roller';
@@ -56,11 +58,13 @@ import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
 import talepEkrani from '@/i18n/en/panel/talep-ekrani';
 import talepFormu from '@/i18n/en/panel/talep-formu';
 import talepIslem from '@/i18n/en/panel/talep-islem';
+import talepRadar from '@/i18n/en/panel/talep-radar';
 import talepler from '@/i18n/en/panel/talepler';
 import yetkiler from '@/i18n/en/panel/yetkiler';
 
 export const EN_PANEL: Kayit = {
   'panel/abonelik': abonelik,
+  'panel/analitik': analitik,
   'panel/asama': asama,
   'panel/asama-yonetimi': asamaYonetimi,
   'panel/atama': atama,
@@ -102,6 +106,7 @@ export const EN_PANEL: Kayit = {
   'panel/ortak': ortak,
   'panel/oturum': oturum,
   'panel/ozellikler': ozellikler,
+  'panel/radar-haritasi': radarHaritasi,
   'panel/randevu-formu': randevuFormu,
   'panel/randevular': randevular,
   'panel/roller': roller,
@@ -117,6 +122,7 @@ export const EN_PANEL: Kayit = {
   'panel/talep-ekrani': talepEkrani,
   'panel/talep-formu': talepFormu,
   'panel/talep-islem': talepIslem,
+  'panel/talep-radar': talepRadar,
   'panel/talepler': talepler,
   'panel/yetkiler': yetkiler,
 };
