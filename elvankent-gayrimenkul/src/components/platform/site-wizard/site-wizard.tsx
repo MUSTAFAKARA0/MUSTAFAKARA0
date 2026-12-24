@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { slugify } from '@/lib/slug';
+import { toUploadableLogo } from '@/lib/svg-logo';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
 import { encodePreviewPayload, siteInfoSchema, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
@@ -202,11 +203,13 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
     const warnings = [...res.data.warnings];
     if (logo) {
       setCreating('logo');
-      const fd = new FormData();
-      fd.set('orgId', res.data.id);
-      fd.set('kind', 'logo');
-      fd.set('file', logo);
-      const up = await fetch('/api/platform/branding', { method: 'POST', body: fd }).catch(() => null);
+      const up = await (async () => {
+        const fd = new FormData();
+        fd.set('orgId', res.data.id);
+        fd.set('kind', 'logo');
+        fd.set('file', await toUploadableLogo(logo, 'logo'));
+        return fetch('/api/platform/branding', { method: 'POST', body: fd });
+      })().catch(() => null);
       if (!up?.ok) warnings.push('Logo yüklenemedi; Marka sekmesinden tekrar yükleyebilirsiniz.');
     }
     setCreating('yayin');

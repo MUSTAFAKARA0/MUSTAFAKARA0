@@ -134,10 +134,10 @@ describe('SP-05 sıra ve kapsam', () => {
   test('çözücüye izin verilen kapsayıcılar yalnızca JPEG, PNG, WebP, HEIF/AVIF', () => {
     assert.match(src, /const DECODABLE: ReadonlySet<ImageContainer> = new Set\(\['jpeg', 'png', 'webp', 'isobmff'\]\);/);
   });
-  test('marka (logo) yolu değişmedi: SVG bilerek kabul edilir (karar D-15 bekliyor)', () => {
+  test('marka (logo) yolu: imza denetimi çözücüden önce, SVG sunucuda çözülmez', () => {
     const branding = read('src/modules/media/branding.ts');
-    assert.match(branding, /looksLikeSvg/);
-    assert.match(branding, /\.\.\.\(svg \? \['svg'\] : \[\]\)/);
+    assert.ok(branding.indexOf('sniffImageContainer(input)') > 0 && branding.indexOf('sniffImageContainer(input)') < branding.indexOf('sharp(input'));
+    assert.match(branding, /\['jpeg', 'png', 'webp', 'avif'\]\.includes\(format\)/);
   });
 });
 

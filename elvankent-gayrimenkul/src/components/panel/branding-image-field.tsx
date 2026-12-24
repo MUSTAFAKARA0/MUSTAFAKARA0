@@ -7,12 +7,13 @@ import { ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Progress } from '@/components/ui/progress';
+import { SvgLogoError, toUploadableLogo } from '@/lib/svg-logo';
 import { cn } from '@/lib/utils';
 
 type Kind = 'logo' | 'logo_mobile' | 'favicon' | 'hero' | 'og';
 type RemoveResult = { ok: true; message?: string } | { ok: false; error: string };
 
-/** Güvenli SVG yalnızca logo ve simge türlerinde kabul edilir (sunucuda denetlenip PNG'ye çevrilir) */
+/** SVG yalnızca logo ve simge türlerinde seçilebilir; yüklemeden önce tarayıcıda PNG'ye çevrilir */
 const SVG_KINDS: Kind[] = ['logo', 'logo_mobile', 'favicon'];
 
 /**
@@ -70,7 +71,7 @@ export function BrandingImageField({
     try {
       const body = new FormData();
       body.set('kind', kind);
-      body.set('file', file);
+      body.set('file', await toUploadableLogo(file, kind));
       if (orgId) body.set('orgId', orgId);
       const res = await fetch(orgId ? '/api/platform/branding' : '/api/admin/branding', { method: 'POST', body });
       const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
@@ -80,8 +81,8 @@ export function BrandingImageField({
       }
       toast.success(data.message ?? `${label} güncellendi.`);
       startTransition(() => router.refresh());
-    } catch {
-      setError('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+    } catch (e) {
+      setError(e instanceof SvgLogoError ? e.message : 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = '';

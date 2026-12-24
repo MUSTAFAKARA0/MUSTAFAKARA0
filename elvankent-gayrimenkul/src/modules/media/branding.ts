@@ -1,5 +1,7 @@
 import 'server-only';
 import sharp, { type Metadata, type Sharp } from 'sharp';
+import { sniffImageContainer } from '@/modules/media/processing';
+import { SVG_LOGO_BOX, SVG_ONLY_LOGO_MESSAGE } from '@/lib/svg-logo';
 import type { Permission } from '@/platform/auth/permissions';
 
 // Kütüphane önbelleği kapalı (bkz. processing.ts)
@@ -10,10 +12,8 @@ const PIPELINE_TIMEOUT_SECONDS = 12;
 
 /**
  * Marka görselleri (logo, favicon, ana sayfa görseli, paylaşım görseli).
- * Yüklenen dosyanın GERÇEK türü sunucuda doğrulanır. SVG yalnızca logo, mobil logo
- * ve site simgesi için ve güvenli biçimde kabul edilir: betik, olay niteliği, dış
- * bağlantı, gömülü içerik (foreignObject) veya varlık tanımı (XXE) içeren dosya
- * reddedilir; kabul edilen SVG sunucuda PNG'ye dönüştürülür (siteye SVG gitmez).
+ * Yüklenen dosyanın GERÇEK türü sunucuda doğrulanır. SVG sunucuya kabul edilmez: logo ve site simgesinde seçilen SVG,
+ * yükleme ekranında tarayıcıda PNG'ye dönüştürülür (src/lib/svg-logo.ts). Çözücüye yalnız JPEG, PNG, WebP ve AVIF ulaşır.
  * Çıktı her zaman sunucuda yeniden kodlanır → EXIF/GPS ve gömülü içerik temizlenir. Dosyalar `branding` kovasında
  * organizations/{org}/branding/{tür}-{rastgele}.{png|jpg} yoluna yazılır.
  */
@@ -60,6 +60,8 @@ const MIN_SIZE: Record<BrandingKind, { width: number; height: number }> = {
 
 export class BrandingError extends Error {}
 
+const UNSUPPORTED = 'Bu dosya türü desteklenmiyor. JPG, PNG, WEBP veya AVIF yükleyin (logo ve site simgesinde SVG de olur).';
+
 export interface BrandingOutput {
   buffer: Buffer;
   contentType: 'image/png' | 'image/jpeg';
@@ -68,57 +70,41 @@ export interface BrandingOutput {
   height: number;
 }
 
-const SVG_KINDS: readonly BrandingKind[] = ['logo', 'logo_mobile', 'favicon'];
-
-/** SVG güvenlik kontrolü: yalnızca düz vektör çizimler (betik/dış kaynak/gömülü içerik yok) */
-function assertSafeSvg(input: Buffer): void {
-  const text = input.toString('utf8');
-  const forbidden = [/<script/i, /<foreignObject/i, /<!ENTITY/i, /<!DOCTYPE/i, /\son[a-z]+\s*=/i, /javascript:/i, /(xlink:)?href\s*=\s*["'](?!#)/i, /<image/i, /<use[^>]+href\s*=\s*["'][^#]/i, /@import/i, /url\(\s*["']?(?!#)/i];
-  if (forbidden.some((re) => re.test(text))) {
-    throw new BrandingError('Bu SVG dosyası güvenlik nedeniyle kabul edilmedi (betik, dış bağlantı veya gömülü içerik var). Düz bir SVG veya PNG yükleyin.');
-  }
-}
-
-function looksLikeSvg(input: Buffer): boolean {
-  const head = input.subarray(0, 1024).toString('utf8').trimStart().toLowerCase();
-  return head.startsWith('<svg') || (head.startsWith('<?xml') && head.includes('<svg'));
-}
-
 export async function processBranding(kind: BrandingKind, input: Buffer): Promise<BrandingOutput> {
-  const svg = looksLikeSvg(input);
-  if (svg) {
-    if (!SVG_KINDS.includes(kind)) throw new BrandingError('SVG yalnızca logo ve site simgesi için kabul edilir. Bu alan için JPG, PNG veya WEBP yükleyin.');
-    if (input.length > 1024 * 1024) throw new BrandingError('SVG dosyası çok büyük (en fazla 1 MB).');
-    assertSafeSvg(input);
+  // İmza denetimi çözücüden ÖNCE: SVG / XML ve diğer biçimler hiç ayrıştırılmaz
+  const container = sniffImageContainer(input);
+  if (container === 'svg') {
+    throw new BrandingError(kind in SVG_LOGO_BOX ? 'SVG dosyası doğrudan kabul edilmez. Sayfayı yenileyip tekrar deneyin ya da logoyu PNG olarak yükleyin.' : SVG_ONLY_LOGO_MESSAGE);
   }
+  if (!container) throw new BrandingError('Dosya okunamadı. Geçerli bir JPG, PNG, WEBP veya AVIF görsel yükleyin.');
+  if (container === 'gif' || container === 'tiff') throw new BrandingError(UNSUPPORTED);
   let meta: Metadata;
   try {
-    meta = await sharp(input, { limitInputPixels: 60_000_000, failOn: 'error', ...(svg ? { density: 300 } : {}) }).metadata();
+    meta = await sharp(input, { limitInputPixels: 60_000_000, failOn: 'error' }).metadata();
   } catch {
-    throw new BrandingError('Dosya okunamadı. Geçerli bir JPG, PNG, WEBP, AVIF (logoda SVG) görsel yükleyin.');
+    throw new BrandingError('Dosya okunamadı. Geçerli bir JPG, PNG, WEBP veya AVIF görsel yükleyin.');
   }
   const format = meta.format === 'heif' ? (meta.compression === 'av1' ? 'avif' : 'heif') : meta.format;
-  if (!format || !['jpeg', 'png', 'webp', 'avif', ...(svg ? ['svg'] : [])].includes(format)) {
-    throw new BrandingError('Bu dosya türü desteklenmiyor. JPG, PNG, WEBP veya AVIF yükleyin (logo ve site simgesinde SVG de olur).');
+  if (!format || !['jpeg', 'png', 'webp', 'avif'].includes(format)) {
+    throw new BrandingError(UNSUPPORTED);
   }
   const rotated = (meta.orientation ?? 1) >= 5;
   const width = (rotated ? meta.height : meta.width) ?? 0;
   const height = (rotated ? meta.width : meta.height) ?? 0;
   const min = MIN_SIZE[kind];
-  // Vektör (SVG) her boyuta ölçeklenir; en küçük boyut kontrolü yalnızca piksel görsellerde
-  if (!svg && (width < min.width || height < min.height)) {
+  if (width < min.width || height < min.height) {
     throw new BrandingError(`Görsel çok küçük (${width}×${height} px). En az ${min.width}×${min.height} px olmalıdır.`);
   }
 
-  const base = () => sharp(input, { limitInputPixels: 60_000_000, failOn: 'error', ...(svg ? { density: 300 } : {}) }).autoOrient().timeout({ seconds: PIPELINE_TIMEOUT_SECONDS });
+  const base = () => sharp(input, { limitInputPixels: 60_000_000, failOn: 'error' }).autoOrient().timeout({ seconds: PIPELINE_TIMEOUT_SECONDS });
   let pipeline: Sharp;
   let contentType: BrandingOutput['contentType'] = 'image/png';
   switch (kind) {
     case 'logo':
-      pipeline = base().resize({ width: 1200, height: 480, fit: 'inside', withoutEnlargement: !svg }).png({ compressionLevel: 9, adaptiveFiltering: true });
+      pipeline = base().resize({ width: 1200, height: 480, fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 9, adaptiveFiltering: true });
       break;
     case 'logo_mobile':
-      pipeline = base().resize({ width: 600, height: 240, fit: 'inside', withoutEnlargement: !svg }).png({ compressionLevel: 9, adaptiveFiltering: true });
+      pipeline = base().resize({ width: 600, height: 240, fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 9, adaptiveFiltering: true });
       break;
     case 'favicon':
       pipeline = base()

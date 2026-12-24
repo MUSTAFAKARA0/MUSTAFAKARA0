@@ -1,11 +1,13 @@
 /**
- * A4 — Marka görseli SVG güvenliği (src/modules/media/branding.ts, assertSafeSvg + processBranding).
- * SVG yalnız logo / mobil logo / site simgesinde kabul edilir; betik, olay niteliği, dış bağlantı, gömülü içerik
- * ve varlık tanımı (XXE) içeren dosya reddedilir; kabul edilen SVG her zaman PNG'ye dönüştürülür (siteye SVG gitmez).
+ * A4 — Marka görseli SVG güvenliği (src/lib/svg-logo.ts, src/modules/media/branding.ts).
+ * SVG yalnız logo / mobil logo / site simgesinde seçilebilir ve yükleyenin tarayıcısında PNG'ye çevrilir; betik, olay niteliği,
+ * dış bağlantı, gömülü içerik ve varlık tanımı (XXE) içeren dosya çevrilmeden reddedilir. Sunucu hiçbir SVG'yi çözücüye vermez.
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { fitInside, isSvgFile, SVG_LOGO_BOX, svgLogoProblem, svgLogoSize, toUploadableLogo } from '@/lib/svg-logo';
 import { processBranding, BrandingError } from '@/modules/media/branding';
 
 const svg = (inner, attrs = '') =>
@@ -13,29 +15,28 @@ const svg = (inner, attrs = '') =>
 const PLAIN = '<rect width="240" height="80" fill="#0a5"/><circle cx="40" cy="40" r="30" fill="#fff"/>';
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-async function rejects(kind, input, pattern = /güvenlik nedeniyle/) {
-  await assert.rejects(processBranding(kind, input), (err) => err instanceof BrandingError && pattern.test(err.message));
-}
+const rejects = (kind, input) => assert.match(svgLogoProblem(input.toString('utf8'), input.length) ?? '', /güvenlik nedeniyle/, kind);
 
 describe('SVG güvenliği — kabul', () => {
-  test('SVG-01 düz vektör logo kabul edilir ve PNG olarak çıkar', async () => {
-    const out = await processBranding('logo', svg(PLAIN));
-    assert.equal(out.contentType, 'image/png');
-    assert.equal(out.ext, 'png');
-    assert.deepEqual(out.buffer.subarray(0, 8), PNG_SIG);
-    assert.ok(!out.buffer.toString('latin1').includes('<svg'), 'çıktıda SVG kalmamalı');
-  });
-  test('SVG-02 belge içi bağlantı (#id) ve url(#gradyan) kabul edilir', async () => {
+  test('SVG-01 düz çizim, belge içi bağlantı ve gradyan kabul edilir', () => {
     const inner = '<defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient><path id="p" d="M0 0h10v10z"/></defs>' +
       '<rect width="240" height="80" fill="url(#g)"/><use href="#p"/><use xlink:href="#p"/>';
-    for (const kind of ['logo', 'logo_mobile', 'favicon']) {
-      const out = await processBranding(kind, svg(inner));
-      assert.equal(out.contentType, 'image/png', kind);
-    }
+    for (const s of [svg(PLAIN), svg(inner)]) assert.equal(svgLogoProblem(s.toString('utf8'), s.length), null);
   });
-  test('SVG-03 XML bildirimiyle başlayan SVG tanınır', async () => {
-    const out = await processBranding('favicon', Buffer.concat([Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n'), svg(PLAIN)]));
-    assert.equal(out.contentType, 'image/png');
+  test('SVG-02 ölçü viewBox ya da width / height ile bulunur; oran korunarak kutuya sığar', () => {
+    const size = (a) => svgLogoSize((n) => a[n] ?? null);
+    assert.deepEqual(size({ viewBox: '0 0 240 80', width: '10', height: '10' }), { width: 240, height: 80 });
+    assert.deepEqual(size({ viewBox: '0,0,24,24' }), { width: 24, height: 24 });
+    assert.deepEqual(size({ width: '120px', height: '60' }), { width: 120, height: 60 });
+    for (const bad of [{}, { width: '100%', height: '100%' }, { viewBox: '0 0 0 10' }, { viewBox: 'x' }]) assert.deepEqual(size(bad), { width: 300, height: 150 });
+    assert.deepEqual(fitInside({ width: 240, height: 80 }, SVG_LOGO_BOX.logo), { width: 1200, height: 400 });
+    assert.deepEqual(fitInside({ width: 24, height: 24 }, SVG_LOGO_BOX.logo), { width: 480, height: 480 });
+  });
+  test('SVG-03 SVG olmayan dosyaya dokunulmaz; ana sayfa ve paylaşım görselinde SVG kabul edilmez', async () => {
+    const png = new File([PNG_SIG], 'logo.png', { type: 'image/png' });
+    assert.equal(await toUploadableLogo(png, 'logo'), png);
+    assert.ok(isSvgFile({ type: '', name: 'Logo.SVG' }) && isSvgFile({ type: 'image/svg+xml', name: 'x' }) && !isSvgFile(png));
+    for (const kind of ['hero', 'og']) await assert.rejects(toUploadableLogo(new File([svg(PLAIN)], 'a.svg'), kind), /yalnızca logo ve site simgesi/);
   });
 });
 
@@ -69,16 +70,24 @@ describe('SVG güvenliği — ret', () => {
   });
 });
 
-describe('SVG güvenliği — tür ve boyut', () => {
-  test('SVG-T ana sayfa ve paylaşım görselinde SVG kabul edilmez', async () => {
-    for (const kind of ['hero', 'og']) await rejects(kind, svg(PLAIN), /yalnızca logo ve site simgesi/);
-  });
-  test('SVG-T 1 MB üstü SVG reddedilir (zararsız içerikle bile)', async () => {
+describe('SVG güvenliği — sunucu', () => {
+  test('SVG-T 1 MB üstü SVG reddedilir (zararsız içerikle bile)', () => {
     const big = svg(PLAIN + `<!-- ${'a'.repeat(1024 * 1024)} -->`);
-    await rejects('logo', big, /çok büyük/);
+    assert.match(svgLogoProblem(big.toString('utf8'), big.length), /çok büyük/);
   });
-  test('SVG-T yorumla başlayıp SVG denetiminden kaçan dosya tür denetiminde reddedilir', async () => {
-    const sneaky = Buffer.concat([Buffer.from('<!-- logo -->\n'), svg('<script>alert(1)</script>' + PLAIN)]);
-    await assert.rejects(processBranding('logo', sneaky), BrandingError);
+  test('SVG-T sunucu hiçbir SVG / XML dosyasını kabul etmez (düz, bildirimli, yorumla, boşlukla ya da BOM ile başlayan)', async () => {
+    const bom = Buffer.from([0xef, 0xbb, 0xbf]);
+    const variants = [svg(PLAIN), ...['<?xml version="1.0"?>\n', '<!-- logo -->\n', ' \n\t'].map((p) => Buffer.concat([Buffer.from(p), svg(PLAIN)])), Buffer.concat([bom, svg(PLAIN)]), Buffer.concat([bom, Buffer.from('\n<!-- x -->'), svg(PLAIN)])];
+    for (const kind of ['logo', 'logo_mobile', 'favicon', 'hero', 'og']) for (const v of variants) await assert.rejects(processBranding(kind, v), (e) => e instanceof BrandingError && /SVG/.test(e.message));
+    // İlk 1 KB'ın ötesine itilen, sıkıştırılmış ya da UTF-16 yazılmış SVG de çözücüye ulaşmaz
+    const { gzipSync } = await import('node:zlib');
+    const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(svg(PLAIN).toString('utf8'), 'utf16le')]);
+    for (const v of [Buffer.concat([Buffer.alloc(2000, 0x20), svg(PLAIN)]), gzipSync(svg(PLAIN)), utf16]) await assert.rejects(processBranding('logo', v), BrandingError);
+  });
+  test('SVG-T dönüştürülen PNG sunucudan olduğu ölçüde geçer', async () => {
+    const png = await sharp({ create: { width: 1200, height: 400, channels: 4, background: '#0a5' } }).png().toBuffer();
+    const out = await processBranding('logo', png);
+    assert.deepEqual([out.ext, out.width, out.height], ['png', 1200, 400]);
+    assert.deepEqual(out.buffer.subarray(0, 8), PNG_SIG);
   });
 });

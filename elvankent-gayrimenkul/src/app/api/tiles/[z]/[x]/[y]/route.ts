@@ -1,4 +1,6 @@
 import { publicEnv } from '@/lib/env';
+import { getRequestFingerprint } from '@/lib/request';
+import { createFixedWindowLimiter } from '@/modules/monitoring/client-error-guard';
 import { getMapProvider } from '@/modules/maps/providers';
 
 /** Döşeme (x, y, z) → coğrafi sınırlar */
@@ -11,6 +13,9 @@ function tileBounds(z: number, x: number, y: number) {
 
 // Yakın yakınlaştırmalarda yalnızca Türkiye ve çevresi sunulur: proxy'nin
 // başka amaçlarla (ücretli anahtar üzerinden) kullanılmasını sınırlar.
+/** İstemci başına dakikalık döşeme sınırı (sunucu örneği başına). Bir harita görünümü ~20 döşemedir; ortak bağlantı için geniş */
+const limited = createFixedWindowLimiter({ max: 900, windowMs: 60_000, maxKeys: 5000 });
+
 const REGION = { west: 24, east: 46, south: 34.5, north: 43.5 };
 
 /**
@@ -35,6 +40,8 @@ export async function GET(request: Request, ctx: RouteContext<'/api/tiles/[z]/[x
   // Başka sitelerin döşeme sunucusu olarak kullanmasını zorlaştır
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin' && site !== 'none') return new Response(null, { status: 403 });
+
+  if (limited((await getRequestFingerprint()).ipHash)) return new Response(null, { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
 
   const provider = getMapProvider();
   try {
