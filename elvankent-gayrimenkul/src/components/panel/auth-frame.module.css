@@ -32,7 +32,7 @@
   font-family: var(--font-sans);
   overflow-x: clip;
 }
-:global(body):has(:global(.demo-notice)) .shell {
+:global(html:not([data-gercek-ofis]) body):has(:global(.demo-notice)) .shell {
   min-height: calc(100dvh - 2rem);
 }
 .shell :focus-visible {
