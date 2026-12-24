@@ -3,6 +3,7 @@ import { AppToaster } from '@/components/ui/toaster';
 import { DemoNotice } from '@/components/common/demo-notice';
 import { VercelInsights } from '@/components/common/vercel-insights';
 import { FormValidationTr } from '@/components/common/form-validation-tr';
+import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 
 /**
  * Kök layout'ların ortak <html>/<body> kabuğu. Her yüzeyin (kiracı sitesi, ofis paneli,
@@ -33,7 +34,9 @@ export function RootDocument({
   return (
     <html lang="tr" data-scroll-behavior="smooth" className={fontClassName} data-surface={surface} suppressHydrationWarning={headScript ? true : undefined}>
       <body className="min-h-dvh">
-        {/* Gövdenin ilk öğesi: içerik boyanmadan önce çalışır (tema/hareket yanlış görünmez) */}
+        {/* Sayfa etkinleşmeden yazılanlar kaybolmasın */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
+        {/* İçerik boyanmadan önce çalışır (tema/hareket yanlış görünmez) */}
         {headScript && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
         {demoNotice && <DemoNotice />}
         {children}
