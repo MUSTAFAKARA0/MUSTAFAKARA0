@@ -1,39 +1,43 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useId, useRef, useState } from 'react';
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Minus, Quote } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui/choice';
 import { FieldError, Label } from '@/components/ui/form-controls';
+import { useFormat } from '@/hooks/use-format';
+import type { T } from '@/i18n/cekirdek';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { fillPlaceholders, Markdown } from '@/modules/content/markdown';
 import { cn } from '@/lib/utils';
 
 type Format = 'h2' | 'h3' | 'bold' | 'italic' | 'ul' | 'ol' | 'quote' | 'link' | 'hr';
 
-const TOOLS: { format: Format; label: string; icon: React.ComponentType<{ className?: string }>; shortcut?: string }[] = [
-  { format: 'h2', label: 'Bölüm başlığı (H2)', icon: Heading2 },
-  { format: 'h3', label: 'Alt başlık (H3)', icon: Heading3 },
-  { format: 'bold', label: 'Kalın', icon: Bold, shortcut: 'Ctrl+B' },
-  { format: 'italic', label: 'İtalik', icon: Italic, shortcut: 'Ctrl+I' },
-  { format: 'ul', label: 'Madde listesi', icon: List },
-  { format: 'ol', label: 'Numaralı liste', icon: ListOrdered },
-  { format: 'quote', label: 'Alıntı', icon: Quote },
-  { format: 'link', label: 'Bağlantı', icon: Link2, shortcut: 'Ctrl+K' },
-  { format: 'hr', label: 'Ayırıcı çizgi', icon: Minus },
+const TOOLS: { format: Format; icon: React.ComponentType<{ className?: string }>; shortcut?: string }[] = [
+  { format: 'h2', icon: Heading2 },
+  { format: 'h3', icon: Heading3 },
+  { format: 'bold', icon: Bold, shortcut: 'Ctrl+B' },
+  { format: 'italic', icon: Italic, shortcut: 'Ctrl+I' },
+  { format: 'ul', icon: List },
+  { format: 'ol', icon: ListOrdered },
+  { format: 'quote', icon: Quote },
+  { format: 'link', icon: Link2, shortcut: 'Ctrl+K' },
+  { format: 'hr', icon: Minus },
 ];
 
 const LINE_PREFIX: Partial<Record<Format, string>> = { h2: '## ', h3: '### ', ul: '- ', quote: '> ' };
 
 /** Seçili metne Markdown biçimi uygular; yeni metni ve seçimi döndürür */
-function applyFormat(value: string, start: number, end: number, format: Format): { next: string; selStart: number; selEnd: number } {
+function applyFormat(value: string, start: number, end: number, format: Format, t: T<typeof ICERIK_DUZENLEYICI.tr>): { next: string; selStart: number; selEnd: number } {
   const selected = value.slice(start, end);
   if (format === 'bold' || format === 'italic') {
     const marker = format === 'bold' ? '**' : '*';
-    const text = selected || (format === 'bold' ? 'kalın metin' : 'italik metin');
+    const text = selected || (format === 'bold' ? t('arac.kalinMetin') : t('arac.italikMetin'));
     const next = value.slice(0, start) + marker + text + marker + value.slice(end);
     return { next, selStart: start + marker.length, selEnd: start + marker.length + text.length };
   }
   if (format === 'link') {
-    const text = selected || 'bağlantı metni';
+    const text = selected || t('arac.baglantiMetni');
     const url = 'https://';
     const next = `${value.slice(0, start)}[${text}](${url})${value.slice(end)}`;
     const urlStart = start + text.length + 3;
@@ -87,6 +91,8 @@ export interface MarkdownEditorProps {
  * görünümle aynı işleyiciyle önizleme. HTML yazılamaz (sitede gösterilmez).
  */
 export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, error, hint, required, disabled, placeholder, previewValues, minLength }: MarkdownEditorProps) {
+  const t = useT(ICERIK_DUZENLEYICI);
+  const { formatNumber } = useFormat();
   const id = `md-${useId()}`;
   const ref = useRef<HTMLTextAreaElement>(null);
   const [mode, setMode] = useState<'write' | 'preview'>('write');
@@ -94,7 +100,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, e
   function format(kind: Format) {
     const el = ref.current;
     if (!el || disabled) return;
-    const { next, selStart, selEnd } = applyFormat(value, el.selectionStart, el.selectionEnd, kind);
+    const { next, selStart, selEnd } = applyFormat(value, el.selectionStart, el.selectionEnd, kind, t);
     if (next.length > maxLength) return;
     onChange(next);
     requestAnimationFrame(() => {
@@ -128,29 +134,29 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, e
           )}
         </Label>
         <SegmentedControl<'write' | 'preview'>
-          label={`${label} görünümü`}
+          label={t('gorunum', { alan: label })}
           size="sm"
           value={mode}
           onValueChange={setMode}
           options={[
-            { value: 'write', label: 'Yaz' },
-            { value: 'preview', label: 'Önizleme' },
+            { value: 'write', label: t('yaz') },
+            { value: 'preview', label: t('onizleme') },
           ]}
         />
       </div>
       <div className={cn('overflow-hidden rounded-xl border bg-surface', error ? 'border-danger' : 'border-border-strong', 'focus-within:ring-2 focus-within:ring-ring/30')}>
         {mode === 'write' ? (
           <>
-            <div role="toolbar" aria-label="Biçimlendirme" aria-controls={id} className="flex flex-wrap gap-0.5 border-b border-border bg-surface-muted/60 px-1.5 py-1">
-              {TOOLS.map(({ format: f, label: toolLabel, icon: Icon, shortcut }) => (
+            <div role="toolbar" aria-label={t('bicimlendirme')} aria-controls={id} className="flex flex-wrap gap-0.5 border-b border-border bg-surface-muted/60 px-1.5 py-1">
+              {TOOLS.map(({ format: f, icon: Icon, shortcut }) => (
                 <button
                   key={f}
                   type="button"
                   disabled={disabled}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => format(f)}
-                  title={shortcut ? `${toolLabel} (${shortcut})` : toolLabel}
-                  aria-label={toolLabel}
+                  title={shortcut ? `${t(`arac.${f}`)} (${shortcut})` : t(`arac.${f}`)}
+                  aria-label={t(`arac.${f}`)}
                   className="inline-flex size-8 items-center justify-center rounded-lg text-foreground/75 transition hover:bg-surface hover:text-foreground disabled:opacity-40"
                 >
                   <Icon className="size-4" aria-hidden />
@@ -179,16 +185,16 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, e
             {value.trim() ? (
               <Markdown source={previewValues ? fillPlaceholders(value, previewValues) : value} className="prose-content" />
             ) : (
-              <p className="text-sm text-muted-foreground">Önizlenecek içerik yok.</p>
+              <p className="text-sm text-muted-foreground">{t('onizlemeBos')}</p>
             )}
           </div>
         )}
       </div>
       <div className="mt-1.5 flex justify-between gap-3 text-[12.5px] text-muted-foreground">
-        <span id={`${id}-hint`}>{hint ?? '## başlık · **kalın** · *italik* · - liste · [metin](adres)'}</span>
+        <span id={`${id}-hint`}>{hint ?? t('bicimOrnegi')}</span>
         <span className={cn('numeric shrink-0', minLength && length < minLength && 'font-semibold text-warning')}>
-          {length.toLocaleString('tr-TR')}
-          {minLength && length < minLength ? ` / en az ${minLength}` : ` / ${maxLength.toLocaleString('tr-TR')}`}
+          {formatNumber(length)}
+          {minLength && length < minLength ? t('enAz', { n: minLength }) : ` / ${formatNumber(maxLength)}`}
         </span>
       </div>
       <FieldError id={`${id}-error`} message={error} />

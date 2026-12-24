@@ -1,3 +1,4 @@
+import { getT } from '#i18n';
 import type { Metadata } from 'next';
 import { ArrowRight, ExternalLink, Search, Trash2, Waypoints } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
@@ -5,19 +6,23 @@ import { removeBrandingImage } from '@/app/actions/admin-settings';
 import { BrandingImageField } from '@/components/panel/branding-image-field';
 import { RedirectDialog } from '@/components/admin/seo/redirect-dialog';
 import { SeoSettingsForm } from '@/components/admin/seo/seo-settings-form';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader, EmptyPanel, Panel, TableWrap, td, Th } from '@/components/panel/ui';
 import { Pagination } from '@/components/common/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { deleteRedirect } from '@/app/actions/admin-content';
-import { formatDate, formatNumber } from '@/lib/format';
+import { vurgula } from '@/i18n/vurgula';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { listRedirects } from '@/modules/content/admin-queries';
 import { getSiteAdmin } from '@/modules/platform/sites';
 import { SiteStatusCards } from '@/components/site-editor/site-status';
 import { pendingSectionLabels } from '@/components/admin/site-draft-status';
 import Link from '@/components/common/intent-link';
+import { getFormat } from '@/hooks/use-format';
+import { SEO_MODULLERI } from '@/i18n/panel-moduller';
+import { PANEL_SEO } from '@/i18n/tr/panel/seo';
 import { notFound } from 'next/navigation';
 import { brandingUrl } from '@/modules/media/variants';
 import { officeSiteHost, officeSiteHref, SITE_ADDRESS_MISSING_HINT } from '@/modules/properties/site-links';
@@ -28,6 +33,8 @@ export const metadata: Metadata = { title: 'SEO' };
 
 export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>) {
   const ctx = await requirePagePermission('seo.manage');
+  const t = getT(PANEL_SEO);
+  const { formatDate, formatNumber } = getFormat();
   const sp = await searchParams;
   const q = firstParam(sp.q);
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
@@ -50,10 +57,10 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
   };
 
   return (
-    <>
+    <PanelSozluk moduller={SEO_MODULLERI}>
       <AdminPageHeader
         title="SEO"
-        description="Arama motorlarında ve sosyal medyada sitenizin nasıl görüneceği. İlan, blog ve bölge sayfalarının SEO alanları kendi düzenleyicilerindedir."
+        description={t('aciklama')}
       />
       {/* SEO de site taslağının parçasıdır: ayrı yayın düğmesi yok; yayın Site yönetimindedir */}
       <SiteStatusCards
@@ -64,58 +71,62 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
         pendingLabels={pendingSectionLabels(site)}
       />
       <p className="-mt-2 mb-5 text-[13px] text-muted-foreground">
-        SEO değişiklikleri taslağa kaydedilir.{' '}
+        {t('taslakNotu')}{' '}
         {canPublish ? (
           <>
-            Önizlemek, yayınlamak veya geri almak için{' '}
-            <Link href="/admin/site" className="font-semibold text-primary hover:underline">
-              Site yönetimi
-            </Link>
-            &apos;ni kullanın.
+            {vurgula(
+              t('taslakYonlendirme', { yer: t('siteYonetimi') }),
+              t('siteYonetimi'),
+              <Link href="/admin/site" className="font-semibold text-primary hover:underline">
+                {t('siteYonetimi')}
+              </Link>,
+            )}
           </>
         ) : (
-          'Yayınlama yetkisi ofis yöneticisindedir.'
+          t('yayinYetkisi')
         )}
       </p>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
-          <Panel title="Ana sayfa ve site geneli" description="Boş bırakılan alanlar şirket adından otomatik oluşturulur.">
+          <Panel title={t('genel')} description={t('genelAciklama')}>
             <SeoSettingsForm
               draftToken={site.draftUpdatedAt}
               initial={{ seoTitle: site.draft.seo.title ?? null, seoDescription: site.draft.seo.description ?? null, googleSiteVerification: site.brand.google_site_verification ?? null }}
               live={{ seoTitle: site.published.seo.title ?? null, seoDescription: site.published.seo.description ?? null, googleSiteVerification: site.settings.google_site_verification ?? null }}
               siteHost={siteHost}
+              // i18n-disi: Türkçe sitenin kendiliğinden ürettiği başlık ve açıklama
               fallbackTitle={`${name} | Satılık ve kiralık gayrimenkuller`}
+              // i18n-disi: aynı
               fallbackDescription={site.brand.description ?? `${name}: satılık ve kiralık daire, villa, ticari gayrimenkul ve arsa ilanları.`}
             />
           </Panel>
 
           <Panel
             id="yonlendirmeler"
-            title="Yönlendirmeler"
-            description="Adresi değişen ilan, yazı ve bölge sayfaları için yönlendirmeler otomatik oluşturulur. Eski sitenizden kalan adresleri buradan ekleyebilirsiniz."
+            title={t('yonlendirmeler')}
+            description={t('yonlendirmelerAciklama')}
             actions={<RedirectDialog />}
             bodyClassName="p-0 sm:p-0"
           >
             <form action="/admin/seo#yonlendirmeler" role="search" className="relative border-b border-border p-4 sm:px-6">
               <Search className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-muted-foreground sm:left-9" aria-hidden />
               <label htmlFor="redirect-search" className="sr-only">
-                Yönlendirmelerde ara
+                {t('yonlendirmeAra')}
               </label>
-              <Input id="redirect-search" name="q" defaultValue={q} placeholder="Adreste ara (ör. /ilan/)" className="h-10 pl-10" />
+              <Input id="redirect-search" name="q" defaultValue={q} placeholder={t('adresAra')} className="h-10 pl-10" />
             </form>
             {redirects.rows.length === 0 ? (
-              <EmptyPanel icon={Waypoints} title={q ? 'Eşleşen yönlendirme yok' : 'Henüz yönlendirme yok'} description="Bir ilanın adresi değiştiğinde veya kalıcı silindiğinde yönlendirme burada görünür." />
+              <EmptyPanel icon={Waypoints} title={q ? t('bosSuzgec') : t('bos')} description={t('bosAciklama')} />
             ) : (
-              <TableWrap caption="SEO denetimi" zebra>
+              <TableWrap caption={t('denetim')} zebra>
                 <thead className="border-b border-border bg-surface-muted/50">
                   <tr>
-                    <Th>Eski adres</Th>
-                    <Th>Yeni adres</Th>
-                    <Th>Tür</Th>
-                    <Th>Tarih</Th>
+                    <Th>{t('eskiAdres')}</Th>
+                    <Th>{t('yeniAdres')}</Th>
+                    <Th>{t('tur')}</Th>
+                    <Th>{t('tarih')}</Th>
                     <Th>
-                      <span className="sr-only">İşlemler</span>
+                      <span className="sr-only">{t('islemler')}</span>
                     </Th>
                   </tr>
                 </thead>
@@ -130,7 +141,7 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
                         </span>
                       </td>
                       <td className={td}>
-                        {r.statusCode === 302 || r.statusCode === 307 ? <Badge variant="warning">Geçici</Badge> : <Badge>Kalıcı</Badge>}
+                        {r.statusCode === 302 || r.statusCode === 307 ? <Badge variant="warning">{t('gecici')}</Badge> : <Badge>{t('kalici')}</Badge>}
                       </td>
                       <td className={`${td} whitespace-nowrap text-muted-foreground`}>{formatDate(r.createdAt)}</td>
                       <td className={`${td} text-right whitespace-nowrap`}>
@@ -138,13 +149,13 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
                         <ActionButton
                           size="xs"
                           variant="danger-ghost"
-                          confirm={{ title: 'Yönlendirme silinsin mi?', description: `${r.fromPath} adresine gelen ziyaretçiler artık yönlendirilmez.`, confirmLabel: 'Sil', destructive: true }}
+                          confirm={{ title: t('silSoru'), description: t('silAciklama', { adres: r.fromPath }), confirmLabel: t('sil'), destructive: true }}
                           action={async () => {
                             'use server';
                             return deleteRedirect(r.id);
                           }}
                         >
-                          <Trash2 /> Sil
+                          <Trash2 /> {t('sil')}
                         </ActionButton>
                       </td>
                     </tr>
@@ -152,27 +163,27 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
                 </tbody>
               </TableWrap>
             )}
-            {redirects.total > 0 && <p className="border-t border-border px-6 py-3 text-[12.5px] text-muted-foreground">{formatNumber(redirects.total)} yönlendirme</p>}
+            {redirects.total > 0 && <p className="border-t border-border px-6 py-3 text-[12.5px] text-muted-foreground">{t('yonlendirmeSayisi', { n: formatNumber(redirects.total) })}</p>}
           </Panel>
           <Pagination page={page} pageCount={redirects.pageCount} hrefFor={hrefFor} />
         </div>
 
         <aside className="space-y-6">
-          <Panel title="Paylaşım görseli" description="WhatsApp, Facebook, LinkedIn ve X'te site bağlantınız paylaşıldığında gösterilir.">
+          <Panel title={t('paylasimGorseli')} description={t('paylasimAciklama')}>
             <BrandingImageField removeAction={removeBrandingImage}
               kind="og"
-              label="Site paylaşım görseli"
+              label={t('sitePaylasimGorseli')}
               url={ogUrl}
               stacked
               previewClassName="aspect-[1200/630] w-full"
-              hint={`1200×630 px'e kırpılır. Yüklenmezse şirket adı ve renklerinizle otomatik bir görsel üretilir. İlan sayfaları kendi fotoğraflarını kullanır.${ogPending ? ' · Taslakta: yayınlanınca paylaşımlarda görünür.' : ''}`}
+              hint={t('paylasimIpucu', { ek: ogPending ? t('paylasimTaslakta') : '' })}
             />
           </Panel>
-          <Panel title="Arama motoru dosyaları">
+          <Panel title={t('dosyalar')}>
             <ul className="space-y-3 text-[13.5px]">
               {[
-                { path: '/sitemap.xml', href: siteLink('/sitemap.xml'), label: 'Site haritası', desc: 'Yayındaki ilanlar, kategori, bölge ve blog sayfaları. Search Console’a bu adresi gönderin.' },
-                { path: '/robots.txt', href: siteLink('/robots.txt'), label: 'robots.txt', desc: 'Yönetim paneli, önizleme ve özel bağlantılar dizine kapalıdır.' },
+                { path: '/sitemap.xml', href: siteLink('/sitemap.xml'), label: t('siteHaritasi'), desc: t('siteHaritasiAciklama') },
+                { path: '/robots.txt', href: siteLink('/robots.txt'), label: 'robots.txt', desc: t('robotsAciklama') },
               ].map((f) => (
                 <li key={f.path}>
                   {f.href ? (
@@ -188,12 +199,13 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
             </ul>
             <Button asChild variant="outline" size="sm" className="mt-4 w-full">
               <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">
+                {/* i18n-disi: ürün adı */}
                 <ExternalLink /> Google Search Console
               </a>
             </Button>
           </Panel>
         </aside>
       </div>
-    </>
+    </PanelSozluk>
   );
 }

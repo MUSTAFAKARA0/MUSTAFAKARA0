@@ -1,7 +1,12 @@
 import { afterRow, exportFile, loadExportRows, type ExportRow } from '@/modules/export/rows';
-import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from '@/modules/crm/constants';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
+import { etiketHaritasi, type T } from '@/i18n/cekirdek';
+import { DISA_AKTARMA } from '@/i18n/tr/panel/disa-aktarma';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelCevirici } from '@/platform/auth/panel-dili';
 import { getOrgContext, type OrgContext } from '@/platform/auth/session';
 import type { Permission } from '@/platform/auth/permissions';
 import { getRequestFingerprint } from '@/lib/request';
@@ -11,6 +16,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 type Entity = 'ilanlar' | 'musteriler' | 'talepler';
+type Cevir = Awaited<ReturnType<typeof panelCevirici>>;
 type Column = { key: string; label: string };
 type Named = { name: string } | { name: string }[] | null;
 
@@ -20,85 +26,89 @@ const ENTITY_PERMISSION: Record<Entity, Permission> = {
   talepler: 'leads.read',
 };
 
-const COLUMNS: Record<Entity, Column[]> = {
+const columns = (t: T<typeof DISA_AKTARMA.tr>): Record<Entity, Column[]> => ({
   ilanlar: [
-    { key: 'reference_no', label: 'İlan no' },
-    { key: 'title', label: 'Başlık' },
-    { key: 'status', label: 'Durum' },
-    { key: 'listing_type', label: 'İlan türü' },
-    { key: 'category', label: 'Kategori' },
-    { key: 'property_type', label: 'Emlak tipi' },
-    { key: 'price', label: 'Fiyat' },
-    { key: 'currency', label: 'Para birimi' },
-    { key: 'city', label: 'İl' },
-    { key: 'district', label: 'İlçe' },
-    { key: 'neighborhood', label: 'Mahalle' },
-    { key: 'gross_m2', label: 'Brüt m²' },
-    { key: 'net_m2', label: 'Net m²' },
-    { key: 'rooms_label', label: 'Oda' },
-    { key: 'building_age', label: 'Bina yaşı' },
-    { key: 'floor', label: 'Kat' },
-    { key: 'is_demo', label: 'Demo' },
-    { key: 'in_trash', label: 'Çöp kutusunda' },
-    { key: 'slug', label: 'Adres' },
-    { key: 'published_at', label: 'Yayın tarihi' },
-    { key: 'created_at', label: 'Oluşturulma' },
-    { key: 'updated_at', label: 'Güncellenme' },
+    { key: 'reference_no', label: t('ilanNo') },
+    { key: 'title', label: t('baslik') },
+    { key: 'status', label: t('durum') },
+    { key: 'listing_type', label: t('ilanTuru') },
+    { key: 'category', label: t('kategori') },
+    { key: 'property_type', label: t('emlakTipi') },
+    { key: 'price', label: t('fiyat') },
+    { key: 'currency', label: t('paraBirimi') },
+    { key: 'city', label: t('il') },
+    { key: 'district', label: t('ilce') },
+    { key: 'neighborhood', label: t('mahalle') },
+    { key: 'gross_m2', label: t('brut') },
+    { key: 'net_m2', label: t('net') },
+    { key: 'rooms_label', label: t('oda') },
+    { key: 'building_age', label: t('binaYasi') },
+    { key: 'floor', label: t('kat') },
+    { key: 'is_demo', label: t('demo') },
+    { key: 'in_trash', label: t('copte') },
+    { key: 'slug', label: t('adres') },
+    { key: 'published_at', label: t('yayinTarihi') },
+    { key: 'created_at', label: t('olusturulma') },
+    { key: 'updated_at', label: t('guncellenme') },
   ],
   musteriler: [
-    { key: 'full_name', label: 'Ad soyad' },
-    { key: 'phone', label: 'Telefon' },
-    { key: 'email', label: 'E-posta' },
-    { key: 'source', label: 'Kaynak' },
-    { key: 'notes', label: 'Notlar' },
-    { key: 'kvkk_consent_at', label: 'KVKK onayı' },
-    { key: 'created_at', label: 'Kayıt tarihi' },
+    { key: 'full_name', label: t('adSoyad') },
+    { key: 'phone', label: t('telefon') },
+    { key: 'email', label: t('eposta') },
+    { key: 'source', label: t('kaynak') },
+    { key: 'notes', label: t('notlar') },
+    { key: 'kvkk_consent_at', label: t('kvkkOnayi') },
+    { key: 'created_at', label: t('kayitTarihi') },
   ],
   talepler: [
-    { key: 'created_at', label: 'Tarih' },
-    { key: 'status', label: 'Durum' },
-    { key: 'source', label: 'Kaynak' },
-    { key: 'intent', label: 'Talep türü' },
-    { key: 'customer_name', label: 'Müşteri' },
-    { key: 'customer_phone', label: 'Telefon' },
-    { key: 'customer_email', label: 'E-posta' },
-    { key: 'property_ref', label: 'İlan no' },
-    { key: 'property_title', label: 'İlan' },
-    { key: 'message', label: 'Mesaj' },
-    { key: 'budget_min', label: 'Bütçe (en az)' },
-    { key: 'budget_max', label: 'Bütçe (en fazla)' },
-    { key: 'desired_location', label: 'İstenen bölge' },
-    { key: 'next_follow_up_at', label: 'Sonraki takip' },
-    { key: 'closed_at', label: 'Kapanış' },
+    { key: 'created_at', label: t('tarih') },
+    { key: 'status', label: t('durum') },
+    { key: 'source', label: t('kaynak') },
+    { key: 'intent', label: t('talepTuru') },
+    { key: 'customer_name', label: t('musteri') },
+    { key: 'customer_phone', label: t('telefon') },
+    { key: 'customer_email', label: t('eposta') },
+    { key: 'property_ref', label: t('ilanNo') },
+    { key: 'property_title', label: t('ilan') },
+    { key: 'message', label: t('mesaj') },
+    { key: 'budget_min', label: t('butceEnAz') },
+    { key: 'budget_max', label: t('butceEnFazla') },
+    { key: 'desired_location', label: t('istenenBolge') },
+    { key: 'next_follow_up_at', label: t('sonrakiTakip') },
+    { key: 'closed_at', label: t('kapanis') },
   ],
-};
+});
 
-async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: ExportRow[]; truncated: boolean }> {
+async function loadRows(ctx: OrgContext, entity: Entity, cevir: Cevir): Promise<{ rows: ExportRow[]; truncated: boolean }> {
   const db = ctx.supabase;
+  const [t, tIlan, tCrm, tKatalog] = [cevir(DISA_AKTARMA), cevir(ILAN), cevir(CRM), cevir(KATALOG)];
   if (entity === 'ilanlar') {
     const { rows, truncated } = await loadExportRows((after, limit) =>
       afterRow(
         db
           .from('properties')
           .select(
-            'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
+            'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name, slug), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
           )
           .eq('organization_id', ctx.org.id),
         after,
         limit,
       ),
     );
+    const etiket = (grup: 'durum' | 'tur' | 'kategori'): Record<string, string> => etiketHaritasi(ILAN, grup, tIlan);
+    const [durumlar, turler, kategoriler] = [etiket('durum'), etiket('tur'), etiket('kategori')];
+    const tipAdi = (tip: { name: string; slug: string } | null | undefined) => (tip ? propertyTypeName(tip, tKatalog) : null);
     const mapped = rows.map((r) => ({
       ...r,
-      status: STATUS_LABELS[r.status] ?? r.status,
-      listing_type: LISTING_TYPE_LABELS[r.listing_type] ?? r.listing_type,
-      category: CATEGORY_LABELS[r.category] ?? r.category,
-      property_type: one(r.type as Named)?.name ?? null,
+      status: durumlar[r.status] ?? r.status,
+      listing_type: turler[r.listing_type] ?? r.listing_type,
+      category: kategoriler[r.category] ?? r.category,
+      property_type: tipAdi(one(r.type as { name: string; slug: string } | { name: string; slug: string }[] | null)),
       city: one(r.city as Named)?.name ?? null,
       district: one(r.district as Named)?.name ?? null,
       neighborhood: one(r.neighborhood as Named)?.name ?? null,
-      is_demo: r.is_demo ? 'Evet' : 'Hayır',
-      in_trash: r.deleted_at ? 'Evet' : 'Hayır',
+      is_demo: r.is_demo ? t('evet') : t('hayir'),
+      in_trash: r.deleted_at ? t('evet') : t('hayir'),
       slug: `/ilan/${r.slug}`,
     }));
     return { rows: mapped, truncated };
@@ -131,14 +141,16 @@ async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: Export
       limit,
     ),
   );
+  const etiket = (grup: 'talepDurumu' | 'talepKaynagi' | 'talepTuru'): Record<string, string> => etiketHaritasi(CRM, grup, tCrm);
+  const [durumlar, kaynaklar, turler] = [etiket('talepDurumu'), etiket('talepKaynagi'), etiket('talepTuru')];
   const mapped = rows.map((r) => {
     const c = one(r.customer as Person | Person[] | null);
     const p = one(r.property as Prop | Prop[] | null);
     return {
       ...r,
-      status: LEAD_STATUS_LABELS[r.status] ?? r.status,
-      source: LEAD_SOURCE_LABELS[r.source] ?? r.source,
-      intent: r.intent ? (LEAD_INTENT_LABELS[r.intent] ?? r.intent) : null,
+      status: durumlar[r.status] ?? r.status,
+      source: kaynaklar[r.source] ?? r.source,
+      intent: r.intent ? (turler[r.intent] ?? r.intent) : null,
       customer_name: c?.full_name ?? null,
       customer_phone: c?.phone ?? null,
       customer_email: c?.email ?? null,
@@ -161,20 +173,22 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
   const ctx = await getOrgContext();
   if (!ctx) return new Response('Unauthorized', { status: 401 });
   const { entity } = (await params) as { entity: Entity };
-  if (!(entity in COLUMNS)) return new Response('Not found', { status: 404 });
+  if (!(entity in ENTITY_PERMISSION)) return new Response('Not found', { status: 404 }); // i18n-disi: HTTP durumu
   const format = new URL(request.url).searchParams.get('format') === 'json' ? 'json' : 'csv';
   if (!ctx.can('data.export') || !ctx.can(ENTITY_PERMISSION[entity])) {
     await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission: 'data.export', entity } });
     return new Response('Forbidden', { status: 403 });
   }
 
+  const cevir = await panelCevirici();
+  const t = cevir(DISA_AKTARMA);
   let rows: ExportRow[];
   let truncated: boolean;
   try {
-    ({ rows, truncated } = await loadRows(ctx, entity));
+    ({ rows, truncated } = await loadRows(ctx, entity, cevir));
   } catch {
     console.error('[export] failed', { entity });
-    return new Response('Dışa aktarma başarısız oldu. Lütfen tekrar deneyin.', { status: 500 });
+    return new Response(t('basarisiz'), { status: 500 });
   }
   const { ipHash } = await getRequestFingerprint();
   await logSecurityEvent({
@@ -182,13 +196,14 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
     action: 'data.exported',
     actorId: ctx.user.id,
     targetType: entity,
+    // i18n-disi: denetim kaydı her dilde Türkçe yazılır
     targetLabel: `${rows.length} kayıt (${format.toUpperCase()})`,
     metadata: { entity, format, rows: rows.length, truncated },
     ipHash,
   });
 
   const date = new Date().toISOString().slice(0, 10);
-  const { filename, body } = exportFile({ entity, columns: COLUMNS[entity], format, base: `${ctx.org.slug}-${entity}-${date}`, rows, truncated });
+  const { filename, body } = exportFile({ entity, columns: columns(t)[entity], format, base: `${ctx.org.slug}-${entity}-${date}`, rows, truncated, t });
   return new Response(body, {
     headers: {
       'Cache-Control': 'private, no-store',

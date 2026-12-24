@@ -265,15 +265,15 @@ describe('LR-06 şifre sıfırlama', async () => {
 });
 
 describe('LR-07 anında yayına çıkan düzenleyiciler', () => {
-  test('sayfa metni düzenleyicisi "Kaydet ve yayınla" der ve uyarı gösterir', () => {
-    const s = read('src/components/admin/content/page-editor.tsx');
+  test('sayfa metni düzenleyicisi "Kaydet ve yayınla" der ve uyarı gösterir', async () => {
+    const s = await turkceKaynak('src/components/admin/content/page-editor.tsx');
     assert.match(s, /<Save \/>\} Kaydet ve yayınla\s*<\/Button>/, 'düğme etiketi');
     assert.match(s, /text-\[15\.5px\] font-bold">Kaydet ve yayınla</, 'bölüm başlığı');
     assert.match(s, /taslak akışında değildir/);
     assert.match(s, /Sayfa kaydedildi ve sitede yayına alındı\./);
   });
-  test('yönlendirme penceresi taslak olmadığını söyler', () => {
-    assert.match(read('src/components/admin/seo/redirect-dialog.tsx'), /Taslak yoktur: kaydedildiği anda sitede etkin olur/);
+  test('yönlendirme penceresi taslak olmadığını söyler', async () => {
+    assert.match(await turkceKaynak('src/components/admin/seo/redirect-dialog.tsx'), /Taslak yoktur: kaydedildiği anda sitede etkin olur/);
   });
   test('site yönetimi › sayfalar kapsamı ayırır', () => {
     assert.match(read('src/components/site-editor/structure-forms.tsx'), /data-testid="pages-draft-scope"/);

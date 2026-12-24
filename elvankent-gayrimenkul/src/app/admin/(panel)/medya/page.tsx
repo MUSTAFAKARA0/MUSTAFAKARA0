@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { AlertTriangle, HardDrive, ImageIcon, Images, Loader2, Star, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-controls';
 import { Progress } from '@/components/ui/progress';
 import { deleteMedia } from '@/app/actions/media';
-import { formatBytes, formatDate, formatNumber } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { MEDYA } from '@/i18n/tr/panel/medya';
 import { firstParam, isUuid, parsePositiveInt } from '@/lib/utils';
 import {
   LIBRARY_SIZES,
@@ -22,9 +23,10 @@ import {
   type LibrarySize,
   type LibraryType,
 } from '@/modules/media/library';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePagePermission } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Medya kütüphanesi' };
+export const generateMetadata = panelBasligi(MEDYA, 'baslik');
 
 const DAYS = [7, 30, 90, 365];
 
@@ -34,6 +36,8 @@ function pick<T extends string>(value: string | undefined, allowed: readonly T[]
 
 export default async function MediaLibraryPage({ searchParams }: PageProps<'/admin/medya'>) {
   const ctx = await requirePagePermission('media.manage');
+  const t = getT(MEDYA);
+  const { formatBytes, formatDate, formatNumber } = getFormat();
   const sp = await searchParams;
   const filters: LibraryFilters = {
     kind: pick(firstParam(sp.tur), ['ilan', 'icerik'] as const),
@@ -64,15 +68,15 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
   return (
     <>
       <AdminPageHeader
-        title="Medya kütüphanesi"
-        description="Organizasyonunuza ait tüm görseller. Orijinal dosyalar özel depoda saklanır; sitede yalnızca sunucuda üretilen WebP boyutları (320–2880 px) gösterilir."
+        title={t('baslik')}
+        description={t('aciklama')}
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Toplam görsel" value={formatNumber(total)} icon={Images} hint={filtered ? 'filtreye uyan' : 'tüm görseller'} />
+        <StatCard label={t('toplam')} value={formatNumber(total)} icon={Images} hint={filtered ? t('suzgeceUyan') : t('tumGorseller')} />
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-[13px] font-semibold text-muted-foreground">Depolama kullanımı</p>
+            <p className="text-[13px] font-semibold text-muted-foreground">{t('depolama')}</p>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-foreground/70">
               <HardDrive className="size-[18px]" aria-hidden />
             </span>
@@ -82,68 +86,68 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
             <>
               <Progress
                 value={(usage.usedBytes / limitBytes) * 100}
-                label="Depolama kullanım oranı"
+                label={t('depolamaOrani')}
                 tone={usage.usedBytes / limitBytes > 0.9 ? 'danger' : 'primary'}
                 className="mt-3"
               />
-              <p className="mt-2 text-[12.5px] text-muted-foreground">Plan sınırı: {formatBytes(limitBytes)} (orijinaller + boyutlar)</p>
+              <p className="mt-2 text-[12.5px] text-muted-foreground">{t('planSiniri', { sinir: formatBytes(limitBytes) })}</p>
             </>
           ) : (
-            <p className="mt-2 text-[12.5px] text-muted-foreground">Orijinaller + üretilen boyutlar</p>
+            <p className="mt-2 text-[12.5px] text-muted-foreground">{t('orijinaller')}</p>
           )}
         </div>
         <StatCard
-          label="Sorunlu yükleme"
+          label={t('sorunlu')}
           value={formatNumber(usage.failed + usage.pending)}
           icon={AlertTriangle}
           tone={usage.failed ? 'warning' : 'default'}
-          hint={`${formatNumber(usage.failed)} başarısız · ${formatNumber(usage.pending)} tamamlanmamış`}
+          hint={t('sorunluSayi', { basarisiz: formatNumber(usage.failed), bekleyen: formatNumber(usage.pending) })}
           href={usage.failed ? '/admin/medya?durum=failed' : undefined}
         />
       </div>
 
       <div className="rounded-2xl border border-border bg-surface shadow-xs">
-        <form action="/admin/medya" className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 2xl:grid-cols-8" aria-label="Medya filtreleri">
+        <form action="/admin/medya" className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 2xl:grid-cols-8" aria-label={t('suzgecler')}>
           <div className="sm:col-span-2 lg:col-span-4 2xl:col-span-2">
             <label htmlFor="m-q" className="sr-only">
-              Dosya adında ara
+              {t('dosyaAra')}
             </label>
-            <Input id="m-q" name="q" defaultValue={filters.q} placeholder="Dosya adında ara" className="h-10" />
+            <Input id="m-q" name="q" defaultValue={filters.q} placeholder={t('dosyaAra')} className="h-10" />
           </div>
-          <FilterSelect id="m-ilan" name="ilan" label="İlan" value={filters.propertyId} options={properties.map((p) => ({ value: p.id, label: p.label }))} all="Tüm ilanlar" />
+          <FilterSelect id="m-ilan" name="ilan" label={t('ilan')} value={filters.propertyId} options={properties.map((p) => ({ value: p.id, label: p.label }))} all={t('tumIlanlar')} />
           <FilterSelect
             id="m-tur"
             name="tur"
-            label="Kullanım"
+            label={t('kullanim')}
             value={filters.kind}
             options={[
-              { value: 'ilan', label: 'İlan fotoğrafları' },
-              { value: 'icerik', label: 'İçerik görselleri' },
+              { value: 'ilan', label: t('ilanFotograflari') },
+              { value: 'icerik', label: t('icerikGorselleri') },
             ]}
-            all="Tüm görseller"
+            all={t('butunGorseller')}
           />
-          <FilterSelect id="m-tip" name="tip" label="Dosya tipi" value={filters.type} options={Object.entries(LIBRARY_TYPES).map(([value, t]) => ({ value, label: t.label }))} all="Tüm tipler" />
-          <FilterSelect id="m-boyut" name="boyut" label="Boyut" value={filters.size} options={Object.entries(LIBRARY_SIZES).map(([value, s]) => ({ value, label: s.label }))} all="Tüm boyutlar" />
-          <FilterSelect id="m-tarih" name="tarih" label="Tarih" value={filters.days ? String(filters.days) : undefined} options={DAYS.map((d) => ({ value: String(d), label: d === 365 ? 'Son 1 yıl' : `Son ${d} gün` }))} all="Tüm zamanlar" />
+          <FilterSelect id="m-tip" name="tip" label={t('dosyaTipi')} value={filters.type} options={Object.entries(LIBRARY_TYPES).map(([value, x]) => ({ value, label: x.label }))} all={t('tumTipler')} />
+          <FilterSelect id="m-boyut" name="boyut" label={t('boyut')} value={filters.size} options={Object.entries(LIBRARY_SIZES).map(([value, s]) => ({ value, label: t(s.baslik) }))} all={t('tumBoyutlar')} />
+          <FilterSelect id="m-tarih" name="tarih" label={t('tarih')} value={filters.days ? String(filters.days) : undefined} options={DAYS.map((d) => ({ value: String(d), label: d === 365 ? t('sonBirYil') : t('sonGun', { n: d }) }))} all={t('tumZamanlar')} />
           <FilterSelect
             id="m-sirala"
             name="sirala"
-            label="Sıralama"
+            label={t('siralama')}
             value={filters.sort === 'yeni' ? undefined : filters.sort}
             options={[
-              { value: 'eski', label: 'En eski' },
-              { value: 'buyuk', label: 'En büyük dosya' },
+              { value: 'eski', label: t('enEski') },
+              { value: 'buyuk', label: t('enBuyuk') },
             ]}
-            all="En yeni"
+            all={t('enYeni')}
           />
           {filters.status && <input type="hidden" name="durum" value={filters.status} />}
           <div className="flex gap-2 sm:col-span-2 lg:col-span-4 2xl:col-span-8 2xl:justify-end">
             <Button type="submit" size="sm">
-              Filtrele
+              {t('filtrele')}
             </Button>
             {filtered && (
               <Button asChild size="sm" variant="ghost">
-                <Link href="/admin/medya">Filtreleri temizle</Link>
+                <Link href="/admin/medya">{t('temizle')}</Link>
               </Button>
             )}
           </div>
@@ -152,8 +156,8 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
         {items.length === 0 ? (
           <EmptyPanel
             icon={ImageIcon}
-            title={filtered ? 'Bu filtrelere uygun görsel yok' : 'Henüz görsel yüklenmemiş'}
-            description={filtered ? 'Filtreleri değiştirerek tekrar deneyin.' : 'İlan düzenleyicisindeki Fotoğraflar adımından veya blog yazısı kapağından görsel yükleyebilirsiniz.'}
+            title={filtered ? t('bosSuzgec') : t('bos')}
+            description={filtered ? t('bosSuzgecAciklama') : t('bosAciklama')}
           />
         ) : (
           <ul className="grid grid-cols-1 gap-4 p-4 min-[480px]:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
@@ -165,32 +169,32 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[12.5px] text-muted-foreground">
                       {m.status === 'failed' ? <AlertTriangle className="size-6 text-warning" aria-hidden /> : <Loader2 className="size-6" aria-hidden />}
-                      <span>{m.status === 'failed' ? (m.error ?? 'İşleme başarısız') : 'Yükleme tamamlanmadı'}</span>
+                      <span>{m.status === 'failed' ? (m.error ?? t('islemeBasarisiz')) : t('yuklemeTamamlanmadi')}</span>
                     </div>
                   )}
                   <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-                    {m.status === 'failed' && <Badge variant="danger">Başarısız</Badge>}
-                    {m.status === 'pending' && <Badge variant="warning">Bekliyor</Badge>}
+                    {m.status === 'failed' && <Badge variant="danger">{t('basarisiz')}</Badge>}
+                    {m.status === 'pending' && <Badge variant="warning">{t('bekliyor')}</Badge>}
                     {m.isCover && (
                       <Badge variant="glass">
-                        <Star aria-hidden /> Kapak
+                        <Star aria-hidden /> {t('kapak')}
                       </Badge>
                     )}
                   </div>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-3.5">
                   <p className="truncate text-[13.5px] font-semibold" title={m.fileName ?? undefined}>
-                    {m.fileName ?? 'Adsız dosya'}
+                    {m.fileName ?? t('adsizDosya')}
                   </p>
                   <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
-                    <dt className="text-muted-foreground">Çözünürlük</dt>
+                    <dt className="text-muted-foreground">{t('cozunurluk')}</dt>
                     <dd className="numeric truncate text-right">{m.width && m.height ? `${m.width}×${m.height}` : '—'}</dd>
-                    <dt className="text-muted-foreground">Boyut</dt>
-                    <dd className="numeric truncate text-right" title={m.variantsByteSize ? `Üretilen boyutlar: ${formatBytes(m.variantsByteSize)}` : undefined}>
+                    <dt className="text-muted-foreground">{t('boyut')}</dt>
+                    <dd className="numeric truncate text-right" title={m.variantsByteSize ? t('uretilenBoyutlar', { boyut: formatBytes(m.variantsByteSize) }) : undefined}>
                       {m.byteSize ? formatBytes(m.byteSize) : '—'}
                       {m.mimeType && <span className="text-muted-foreground"> · {m.mimeType.replace('image/', '').toUpperCase()}</span>}
                     </dd>
-                    <dt className="text-muted-foreground">Yüklendi</dt>
+                    <dt className="text-muted-foreground">{t('yuklendi')}</dt>
                     <dd className="truncate text-right">{formatDate(m.createdAt)}</dd>
                   </dl>
                   <p className="mt-2 truncate text-[12.5px]">
@@ -200,25 +204,25 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
                       </Link>
                     ) : m.usedBy.length ? (
                       <Link href={`/admin/icerikler/${m.usedBy[0].id}`} className="font-medium text-primary-ink hover:underline" title={m.usedBy[0].title}>
-                        Blog kapağı · {m.usedBy[0].title}
+                        {t('blogKapagi', { baslik: m.usedBy[0].title })}
                       </Link>
                     ) : (
-                      <span className="text-muted-foreground">Hiçbir içerikte kullanılmıyor</span>
+                      <span className="text-muted-foreground">{t('kullanilmiyor')}</span>
                     )}
-                    {m.property?.deleted && <span className="text-warning"> (çöp kutusunda)</span>}
+                    {m.property?.deleted && <span className="text-warning"> {t('copte')}</span>}
                   </p>
                   <div className="mt-auto flex justify-end pt-3">
                     <ActionButton
                       size="xs"
                       variant="danger-ghost"
                       confirm={{
-                        title: 'Görsel kalıcı olarak silinsin mi?',
+                        title: t('silSoru'),
                         description: m.property
-                          ? 'Fotoğraf ilandan da kaldırılır; orijinal dosya ve tüm boyutları silinir.'
+                          ? t('silIlan')
                           : m.usedBy.length
-                            ? 'Görsel, kullanıldığı yazının kapağından da kaldırılır; tüm dosyaları silinir.'
-                            : 'Orijinal dosya ve tüm boyutları silinir.',
-                        confirmLabel: 'Sil',
+                            ? t('silKapak')
+                            : t('silDosya'),
+                        confirmLabel: t('sil'),
                         destructive: true,
                       }}
                       action={async () => {
@@ -226,7 +230,7 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
                         return deleteMedia(m.id);
                       }}
                     >
-                      <Trash2 /> Sil
+                      <Trash2 /> {t('sil')}
                     </ActionButton>
                   </div>
                 </div>

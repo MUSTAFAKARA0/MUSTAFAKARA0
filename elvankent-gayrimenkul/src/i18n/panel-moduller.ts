@@ -13,6 +13,7 @@ import { SITE_MENUSU } from '@/i18n/tr/konsol/site-menusu';
 import { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
 import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
+import { BROSUR } from '@/i18n/tr/panel/brosur';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
@@ -21,6 +22,7 @@ import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
 import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
 import { GIRIS } from '@/i18n/tr/panel/giris';
 import { GOREV } from '@/i18n/tr/panel/gorev';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
 import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
 import { ILAN_LISTESI } from '@/i18n/tr/panel/ilan-listesi';
@@ -35,6 +37,7 @@ import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
+import { SEO_FORMU } from '@/i18n/tr/panel/seo-formu';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { TAKVIM_KAYDI } from '@/i18n/tr/panel/takvim-kaydi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
@@ -84,6 +87,12 @@ export const YENI_ILAN_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN];
 export const ILAN_DUZENLEME_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN_DOGRULAMA, FOTOGRAFLAR, FOTOGRAF_HATASI, SITE_ADRESI, HARITA, ILAN, ...ESLESME_MODULLERI];
 /** Koleksiyonlar: seçki formu ve bağlantı düğmeleri */
 export const SECKI_MODULLERI: readonly Modul[] = [SECKI_FORMU, SITE_ADRESI];
+/** Yazı, sayfa ve bölge düzenleyicileri */
+export const ICERIK_MODULLERI: readonly Modul[] = [ICERIK_DUZENLEYICI];
+/** SEO: site geneli ayarlar ve yönlendirme penceresi */
+export const SEO_MODULLERI: readonly Modul[] = [SEO_FORMU, ICERIK_DUZENLEYICI];
+/** İlan broşürünün araç çubuğu */
+export const BROSUR_MODULLERI: readonly Modul[] = [BROSUR];
 /** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
 export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];
 

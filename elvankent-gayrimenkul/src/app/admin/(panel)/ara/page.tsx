@@ -1,14 +1,16 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { Building2, SearchX, Users } from 'lucide-react';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel } from '@/components/panel/ui';
-import { formatListingPrice, formatPhoneDisplay } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { PANEL_ARAMA } from '@/i18n/tr/panel/arama';
 import { firstParam } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Arama' };
+export const generateMetadata = panelBasligi(PANEL_ARAMA, 'baslik');
 
 /** Arama metnini PostgREST filtresine güvenle gömülebilir hâle getirir */
 function clean(q: string): string {
@@ -17,6 +19,8 @@ function clean(q: string): string {
 
 export default async function AdminSearchPage({ searchParams }: PageProps<'/admin/ara'>) {
   const ctx = await requirePageContext('/admin/ara');
+  const t = getT(PANEL_ARAMA);
+  const { formatListingPrice, formatPhoneDisplay } = getFormat();
   const raw = firstParam((await searchParams).q) ?? '';
   const q = clean(raw);
   const upper = q.toLocaleUpperCase('tr-TR');
@@ -66,21 +70,21 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
 
   return (
     <>
-      <AdminPageHeader title="Arama" description={q ? `“${q}” için sonuçlar` : 'İlan numarası, başlık, müşteri adı, telefon veya e-posta ile arayın.'} />
+      <AdminPageHeader title={t('baslik')} description={q ? t('sonuclar', { q }) : t('aciklama')} />
       {q.length < 2 ? (
         <Panel>
-          <EmptyPanel icon={SearchX} title="Aramak için en az 2 karakter yazın" />
+          <EmptyPanel icon={SearchX} title={t('kisa')} />
         </Panel>
       ) : nothing ? (
         <Panel>
-          <EmptyPanel icon={SearchX} title="Sonuç bulunamadı" description="Farklı bir kelime veya ilan numarasıyla tekrar deneyin." />
+          <EmptyPanel icon={SearchX} title={t('bos')} description={t('bosAciklama')} />
         </Panel>
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           {ctx.can('properties.read') && (
-            <Panel title={`İlanlar (${properties.length})`} bodyClassName="p-0 sm:p-0">
+            <Panel title={t('ilanlar', { n: properties.length })} bodyClassName="p-0 sm:p-0">
               {properties.length === 0 ? (
-                <EmptyPanel icon={Building2} title="Eşleşen ilan yok" />
+                <EmptyPanel icon={Building2} title={t('ilanYok')} />
               ) : (
                 <ul className="divide-y divide-border">
                   {properties.map((p) => (
@@ -101,9 +105,9 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
             </Panel>
           )}
           {ctx.can('leads.read') && (
-            <Panel title={`Müşteriler (${customers.length})`} bodyClassName="p-0 sm:p-0">
+            <Panel title={t('musteriler', { n: customers.length })} bodyClassName="p-0 sm:p-0">
               {customers.length === 0 ? (
-                <EmptyPanel icon={Users} title="Eşleşen müşteri yok" />
+                <EmptyPanel icon={Users} title={t('musteriYok')} />
               ) : (
                 <ul className="divide-y divide-border">
                   {customers.map((c) => (
