@@ -118,7 +118,8 @@ with checks(sira, dosya, kosul) as (
   (84, 'pending/20270615000004_platform_exposure.sql', exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'branding_upload_allowed')
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'org_plan' and prosrc like '%pg_trigger_depth%')),
   (85, 'pending/20270616000001_location_data.sql', to_regclass('public.location_data_log') is not null),
-  (86, 'pending/20270616000002_notification_audit_fix.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'audit_notification_settings' and prosrc like '%array_append(v_fields%'))
+  (86, 'pending/20270616000002_notification_audit_fix.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'audit_notification_settings' and prosrc like '%array_append(v_fields%')),
+  (87, 'pending/20270616000003_site_visibility.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'active_org_ids' and prosrc like '%site_status%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

@@ -424,7 +424,7 @@ describe('BU-09 PX düzeltmesi', () => {
     const fn = body.slice(0, body.indexOf('\n}\n'));
     assert.match(fn, /extensionOutcome\(data\)/);
     // Sonuç denetimi önbellek tazelemeden ve başarı dönüşünden ÖNCE
-    assert.ok(fn.indexOf('extensionOutcome(data)') < fn.indexOf('updateTag('), 'izin listesi updateTag öncesi');
+    assert.ok(fn.indexOf('extensionOutcome(data)') < fn.indexOf('refreshPublicSite('), 'izin listesi önbellek yenilemeden önce');
     assert.ok(fn.indexOf('extensionOutcome(data)') < fn.indexOf('revalidatePath('), 'izin listesi revalidatePath öncesi');
     assert.doesNotMatch(fn, /result === 'org_not_active'/, 'tek tek ret yerine izin listesi');
   });

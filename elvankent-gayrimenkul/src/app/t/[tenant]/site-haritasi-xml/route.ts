@@ -36,12 +36,34 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   // Ofis dizine eklemeyi kapattıysa ya da site kendi adresinde açılmıyorsa (kanonik adres başka müşterinin) harita boştur
   const listed = siteListsSitemap({ active: view.status === 'active', ownAddress: tenant.siteAddress !== null, seo: view.config.seo });
 
+  // Boş harita için sorgu yapılmaz: bu okumalar ana sayfayla aynı önbelleği paylaşır, kapalı sitenin sonucu oraya yazılmamalı
+  const entries = listed ? await siteEntries(tenant.id, pageOn) : [];
+
+  const seen = new Set<string>();
+  const urls = entries
+    .filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)))
+    .map((e) => {
+      const lastmod = e.lastModified ? `<lastmod>${new Date(e.lastModified).toISOString()}</lastmod>` : '';
+      const priority = e.priority !== undefined ? `<priority>${e.priority.toFixed(1)}</priority>` : '';
+      return `<url><loc>${escapeXml(tenantUrl(tenant, e.path))}</loc>${lastmod}${priority}</url>`;
+    });
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+    },
+  });
+}
+
+async function siteEntries(orgId: string, pageOn: (key: PageKey) => boolean): Promise<Entry[]> {
   const [properties, inventory, regionCounts, regions, posts] = await Promise.all([
-    getSitemapProperties(tenant.id),
-    getInventoryCounts(tenant.id),
-    getRegionCounts(tenant.id),
-    getRegionPages(tenant.id),
-    getPublishedPosts(tenant.id, 500),
+    getSitemapProperties(orgId),
+    getInventoryCounts(orgId),
+    getRegionCounts(orgId),
+    getRegionPages(orgId),
+    getPublishedPosts(orgId, 500),
   ]);
 
   const entries: Entry[] = [{ path: '/', priority: 1 }];
@@ -85,20 +107,5 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   for (const key of ['hakkimizda', 'hizmetlerimiz', 'iletisim', 'degerleme'] as const) if (pageOn(key)) entries.push({ path: `/${key}`, priority: 0.5 });
   for (const path of ['/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari']) entries.push({ path, priority: 0.2 });
 
-  const seen = new Set<string>();
-  const urls = (listed ? entries : [])
-    .filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)))
-    .map((e) => {
-      const lastmod = e.lastModified ? `<lastmod>${new Date(e.lastModified).toISOString()}</lastmod>` : '';
-      const priority = e.priority !== undefined ? `<priority>${e.priority.toFixed(1)}</priority>` : '';
-      return `<url><loc>${escapeXml(tenantUrl(tenant, e.path))}</loc>${lastmod}${priority}</url>`;
-    });
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
-  return new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
-    },
-  });
+  return entries;
 }

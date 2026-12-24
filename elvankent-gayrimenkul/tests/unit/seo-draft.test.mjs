@@ -214,11 +214,10 @@ describe('SEO-07: /og, site simgesi, manifest önizleme güvenliği', () => {
     const load = read('src/site-config/load.ts');
     const fn = load.slice(load.indexOf('export async function siteTenantForRoute'));
     assert.match(fn, /const draft = await loadPreviewDraft\(base\.id\);/);
-    assert.match(load, /if \(verifyPreviewToken\(token\) !== orgId\) return null;/);
-    assert.match(load, /enabled = \(await draftMode\(\)\)\.isEnabled;/);
-    // Draft mode kapalıyken (herkese açık istek) taslak ASLA okunmaz
-    assert.match(load, /if \(!enabled\) return null;/);
-    assert.match(load, /const token = \(await cookies\(\)\)\.get\(PREVIEW_COOKIE\)\?\.value;/);
+    assert.match(load, /const loadPreviewDraft = cache\(async \(orgId: string\): Promise<unknown \| null> => \{\n {2}if \(\(await previewOrgId\(\)\) !== orgId\) return null;/);
+    // Draft mode kapalıyken (herkese açık istek) taslak ASLA okunmaz; belirteç imzalı çerezden doğrulanır
+    const istek = read('src/site-config/preview-request.ts');
+    assert.match(istek, /if \(!\(await draftMode\(\)\)\.isEnabled\) return null;\n {4}return verifyPreviewToken\(\(await cookies\(\)\)\.get\(PREVIEW_COOKIE\)\?\.value\);/);
   });
 
   test('önbellek başlığı: önizleme private/no-store, yayın değişmez', async () => {

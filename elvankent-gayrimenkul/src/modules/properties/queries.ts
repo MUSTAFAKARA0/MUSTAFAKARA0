@@ -3,7 +3,8 @@ import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { chunkIds, fetchAll } from '@/lib/supabase/fetch-all';
-import { createPublicClient, type DB } from '@/lib/supabase/server';
+import type { DB } from '@/lib/supabase/server';
+import { siteReader } from '@/site-config/site-reader';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import {
@@ -127,17 +128,19 @@ export function toCard(row: CardRow, now = Date.now()): PropertyCard {
   };
 }
 
-function client(orgId: string, revalidate = 300) {
-  return createPublicClient([cacheTags.properties(orgId)], revalidate);
+async function client(orgId: string, revalidate = 300) {
+  return (await siteReader(orgId, [cacheTags.properties(orgId)], revalidate)).db;
 }
 
-function baseCardQuery(orgId: string, withCount = false) {
-  return client(orgId)
+function baseCardQuery(db: DB, orgId: string, withCount = false) {
+  return db
     .from('properties')
     .select(CARD_SELECT, withCount ? { count: 'exact' } : undefined)
     .eq('organization_id', orgId)
     .is('deleted_at', null)
-    .eq('cover.is_cover', true);
+    .eq('cover.is_cover', true)
+    .eq('cover.status', 'ready')
+    .eq('images.status', 'ready');
 }
 
 export interface SearchResult {
@@ -156,7 +159,7 @@ async function withDropCurrency<T extends PriceDropRow & { id: string }>(orgId: 
   if (!ids.length) return rows;
   const byId = new Map<string, string | null>();
   for (const part of chunkIds(ids)) {
-    const { data, error } = await client(orgId).from('properties').select('id, price_previous_currency').eq('organization_id', orgId).in('id', part);
+    const { data, error } = await (await client(orgId)).from('properties').select('id, price_previous_currency').eq('organization_id', orgId).in('id', part);
     if (error) {
       if (error.code !== '42703') console.error('[ilan] önceki fiyatın para birimi okunamadı', error.code);
       return rows;
@@ -175,8 +178,9 @@ const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, p
 async function publicPriceDrops(orgId: string): Promise<{ since: string; ids: string[]; others: string[] }> {
   const now = Date.now();
   const since = new Date(now - PRICE_DROP_DAYS * 86_400_000).toISOString();
+  const db = await client(orgId);
   const { data, error } = await fetchAll((from, to) =>
-    client(orgId)
+    db
       .from('properties')
       .select('id, status, price, price_previous, currency, published_at, price_dropped_at')
       .eq('organization_id', orgId)
@@ -198,7 +202,7 @@ async function publicPriceDrops(orgId: string): Promise<{ since: string; ids: st
 export async function searchProperties(orgId: string, f: ListingQuery, pageSize = PAGE_SIZE): Promise<SearchResult> {
   if (!isSupabaseConfigured()) return EMPTY_RESULT(f.page);
   const tax = await getTaxonomy();
-  let query = baseCardQuery(orgId, true).eq('status', 'published');
+  let query = baseCardQuery(await client(orgId), orgId, true).eq('status', 'published');
 
   if (f.listingType) query = query.eq('listing_type', f.listingType);
   if (f.category) query = query.eq('category', f.category);
@@ -292,7 +296,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
 /** Ana sayfa vitrini: "ana sayfada göster" veya öne çıkan ilanlar */
 export async function getShowcaseProperties(orgId: string, limit = 6): Promise<PropertyCard[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await baseCardQuery(orgId)
+  const { data, error } = await baseCardQuery(await client(orgId), orgId)
     .eq('status', 'published')
     .or('show_on_homepage.eq.true,is_featured.eq.true')
     .order('show_on_homepage', { ascending: false })
@@ -305,7 +309,7 @@ export async function getShowcaseProperties(orgId: string, limit = 6): Promise<P
 
 export async function getLatestProperties(orgId: string, limit = 8, excludeIds: string[] = []): Promise<PropertyCard[]> {
   if (!isSupabaseConfigured()) return [];
-  let query = baseCardQuery(orgId).eq('status', 'published');
+  let query = baseCardQuery(await client(orgId), orgId).eq('status', 'published');
   if (excludeIds.length) query = query.not('id', 'in', `(${excludeIds.filter(isUuid).join(',')})`);
   const { data, error } = await query.order('published_at', { ascending: false, nullsFirst: false }).limit(limit);
   if (error) throw new Error(`Yeni ilanlar yüklenemedi: ${error.message}`);
@@ -317,7 +321,7 @@ export async function getLatestProperties(orgId: string, limit = 8, excludeIds: 
 export async function getPropertiesByIds(orgId: string, ids: string[]): Promise<PropertyCard[]> {
   const valid = ids.filter(isUuid).slice(0, 100);
   if (!valid.length || !isSupabaseConfigured()) return [];
-  const { data, error } = await baseCardQuery(orgId).in('status', ['published', 'sold', 'rented']).in('id', valid);
+  const { data, error } = await baseCardQuery(await client(orgId), orgId).in('status', ['published', 'sold', 'rented']).in('id', valid);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
   const cards = (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
@@ -435,13 +439,14 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
 /** Herkese açık ilan (yayında / satıldı / kiralandı) — istek başına tekilleştirilir */
 export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string): Promise<PropertyDetail | null> => {
   if (!isSupabaseConfigured()) return null;
-  const { data, error } = await client(orgId)
+  const { data, error } = await (await client(orgId))
     .from('properties')
     .select(DETAIL_SELECT)
     .eq('organization_id', orgId)
     .eq('slug', slug)
     .in('status', ['published', 'sold', 'rented'])
     .is('deleted_at', null)
+    .eq('images.status', 'ready')
     .maybeSingle();
   if (error) throw new Error(`İlan yüklenemedi: ${error.message}`);
   return data ? toDetail(data as unknown as DetailRow) : null;
@@ -464,13 +469,14 @@ export async function getPropertyForPreview(db: DB, id: string): Promise<{ prope
 export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Promise<PropertyDetail[]> {
   const valid = ids.filter(isUuid).slice(0, 4);
   if (!valid.length || !isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId)
+  const { data, error } = await (await client(orgId))
     .from('properties')
     .select(DETAIL_SELECT)
     .eq('organization_id', orgId)
     .in('id', valid)
     .in('status', ['published', 'sold', 'rented'])
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    .eq('images.status', 'ready');
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
   const details = ((data ?? []) as unknown as DetailRow[]).map((r) => toDetail(r, now));
@@ -485,7 +491,7 @@ export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Pro
 export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: string; lat: number; lng: number; precision: LocationPrecision }[]> {
   const valid = ids.filter(isUuid).slice(0, 60);
   if (!valid.length || !isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId)
+  const { data, error } = await (await client(orgId))
     .from('properties')
     .select('id, public_latitude, public_longitude, location_precision')
     .eq('organization_id', orgId)
@@ -505,7 +511,7 @@ export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: 
 /** Deterministik benzerlik puanına göre benzer ilanlar (similar_properties RPC) */
 export async function getSimilarProperties(orgId: string, propertyId: string, limit = 4): Promise<PropertyCard[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId).rpc(
+  const { data, error } = await (await client(orgId)).rpc(
     'similar_properties',
     { p_property_id: propertyId, p_limit: limit },
     { get: true },
@@ -529,7 +535,7 @@ export interface RegionCount {
 
 export async function getRegionCounts(orgId: string): Promise<RegionCount[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId).rpc('region_listing_counts', { p_org: orgId }, { get: true });
+  const { data, error } = await (await client(orgId)).rpc('region_listing_counts', { p_org: orgId }, { get: true });
   if (error) return [];
   return (data ?? []).map((r) => ({
     citySlug: r.city_slug,
@@ -553,8 +559,9 @@ export async function getInventoryCounts(orgId: string): Promise<{
 }> {
   const empty = { total: 0, byListingType: { sale: 0, rent: 0 }, byCategory: {}, byType: {}, combos: {} };
   if (!isSupabaseConfigured()) return empty;
+  const db = await client(orgId);
   const { data, error } = await fetchAll((from, to) =>
-    client(orgId)
+    db
       .from('properties')
       .select('listing_type, category, type:property_types(slug)')
       .eq('organization_id', orgId)
@@ -605,7 +612,7 @@ export async function getRegionPriceStats(
   neighborhoodId?: number | null,
 ): Promise<RegionPriceStat[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId).rpc(
+  const { data, error } = await (await client(orgId)).rpc(
     'region_price_stats',
     { p_org: orgId, p_city: cityId, p_district: districtId ?? undefined, p_neighborhood: neighborhoodId ?? undefined },
     { get: true },
@@ -625,8 +632,9 @@ export async function getRegionPriceStats(
 /** Site haritası: yayındaki gerçek (demo olmayan) ilanlar */
 export async function getSitemapProperties(orgId: string): Promise<{ slug: string; updated_at: string }[]> {
   if (!isSupabaseConfigured()) return [];
+  const db = await client(orgId, 3600);
   const { data, error } = await fetchAll((from, to) =>
-    client(orgId, 3600)
+    db
       .from('properties')
       .select('slug, updated_at')
       .eq('organization_id', orgId)
@@ -643,7 +651,7 @@ export async function getSitemapProperties(orgId: string): Promise<{ slug: strin
 /** Eski/değişmiş adresler için yönlendirme (slug değişimi, silinen ilan) */
 export async function findRedirect(orgId: string, path: string): Promise<{ to_path: string; status_code: number } | null> {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await createPublicClient([cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)
+  const { data } = await (await siteReader(orgId, [cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)).db
     .from('redirects')
     .select('to_path, status_code')
     .eq('organization_id', orgId)

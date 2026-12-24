@@ -7,6 +7,7 @@ import { resolveListingRoute } from '@/modules/properties/routes';
 import { getSearchOptions } from '@/modules/properties/search-options';
 import { patternNeeds } from '@/components/patterns/resolver';
 import { selectableFamilies } from '@/modules/platform/design-access';
+import { withSessionReader } from '@/site-config/site-reader';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant, type Tenant } from '@/platform/tenant/tenant';
 import { publishedSiteView, type SiteView } from '@/site-config/load';
@@ -58,29 +59,33 @@ export async function loadOfficePreview(familyId: unknown, surface: PreviewSurfa
   const config = parseSiteConfig({ ...current, ...compileDesign(family, current, palette) });
   const view: SiteView = { ...publishedSiteView(tenant), config, style: resolveStyle(config), status: 'active', maintenanceMessage: null, preview: true };
 
-  const [posts, regionPages] = await Promise.all([getPublishedPosts(tenant.id, 3), getRegionPages(tenant.id)]);
-  const content: PreviewContent = {};
-  if (surface === 'ana-sayfa') {
-    const [showcase, latestPool, inventory, options, regionCounts] = await Promise.all([
-      getShowcaseProperties(tenant.id, 4),
-      getLatestProperties(tenant.id, 24),
-      getInventoryCounts(tenant.id),
-      getSearchOptions(tenant.id),
-      getRegionCounts(tenant.id),
-    ]);
-    content.home = { showcase, latestPool, inventory, options, regions: regionPages, regionCounts, posts };
-  } else if (surface === 'ilanlar') {
-    const route = (await resolveListingRoute('ilanlar', tenant.settings.service_area))!;
-    const query = parseListingQuery({}, route.preset);
-    const [result, options] = await Promise.all([searchProperties(tenant.id, query), getSearchOptions(tenant.id)]);
-    const mapPoints = patternNeeds(view, 'map-points') ? await getMapPoints(tenant.id, result.items.map((i) => i.id)) : undefined;
-    content.listing = { route, query, options, result, regionPage: null, hrefFor: () => route.path, mapPoints };
-  } else {
-    // Ofisin en son yayınlanan ilanı (gerçek veri); yoksa boş durum
-    const [latest] = await getLatestProperties(tenant.id, 1);
-    const property = latest ? await getPublicPropertyBySlug(tenant.id, latest.slug) : null;
-    content.detail = property ? { property, similar: await getSimilarProperties(tenant.id, property.id, 4) } : null;
-  }
+  // İçerik kullanıcının oturumuyla okunur: site henüz yayında değilken de önizlenir
+  const { posts, regionPages, content } = await withSessionReader(tenant.id, ctx.supabase, async () => {
+    const [posts, regionPages] = await Promise.all([getPublishedPosts(tenant.id, 3), getRegionPages(tenant.id)]);
+    const content: PreviewContent = {};
+    if (surface === 'ana-sayfa') {
+      const [showcase, latestPool, inventory, options, regionCounts] = await Promise.all([
+        getShowcaseProperties(tenant.id, 4),
+        getLatestProperties(tenant.id, 24),
+        getInventoryCounts(tenant.id),
+        getSearchOptions(tenant.id),
+        getRegionCounts(tenant.id),
+      ]);
+      content.home = { showcase, latestPool, inventory, options, regions: regionPages, regionCounts, posts };
+    } else if (surface === 'ilanlar') {
+      const route = (await resolveListingRoute('ilanlar', tenant.settings.service_area))!;
+      const query = parseListingQuery({}, route.preset);
+      const [result, options] = await Promise.all([searchProperties(tenant.id, query), getSearchOptions(tenant.id)]);
+      const mapPoints = patternNeeds(view, 'map-points') ? await getMapPoints(tenant.id, result.items.map((i) => i.id)) : undefined;
+      content.listing = { route, query, options, result, regionPage: null, hrefFor: () => route.path, mapPoints };
+    } else {
+      // Ofisin en son yayınlanan ilanı (gerçek veri); yoksa boş durum
+      const [latest] = await getLatestProperties(tenant.id, 1);
+      const property = latest ? await getPublicPropertyBySlug(tenant.id, latest.slug) : null;
+      content.detail = property ? { property, similar: await getSimilarProperties(tenant.id, property.id, 4) } : null;
+    }
+    return { posts, regionPages, content };
+  });
   return {
     tenant,
     view,
