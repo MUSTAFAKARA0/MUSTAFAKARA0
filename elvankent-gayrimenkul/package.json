@@ -30,6 +30,7 @@
     "ofis:teslim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/ofis-teslim.mjs",
     "ofis:sil": "node --env-file-if-exists=.env.local scripts/ofis-sil.mjs",
     "import:locations": "node --env-file-if-exists=.env.local scripts/import-locations.mjs",
+    "excel:aktar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/excel-aktar.mjs",
     "demo:sql": "node scripts/build-demo-sql.mjs"
   },
   "dependencies": {
