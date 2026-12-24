@@ -11,7 +11,7 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<'/a
   const t = await panelT(GIRIS_SAYFASI);
   const invalid = firstParam((await searchParams).hata) === 'gecersiz';
   return (
-    <AuthCard title={t('unuttumBaslik')} description={t('unuttumAciklama')}>
+    <AuthCard title={t('unuttumBaslik')} description={t('unuttumAciklama')} dilDonusu="/admin/sifremi-unuttum">
       {invalid && (
         <p role="alert" className="mb-5 rounded-xl bg-warning-soft px-3.5 py-2.5 text-sm font-medium text-warning">
           {t('baglantiGecersiz')}

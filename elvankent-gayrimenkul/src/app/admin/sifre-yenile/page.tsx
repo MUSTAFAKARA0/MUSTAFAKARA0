@@ -11,7 +11,7 @@ export default async function ResetPasswordPage() {
   const t = await panelT(GIRIS_SAYFASI);
   const session = await getSessionUser();
   return (
-    <AuthCard title={t('yeniSifreBaslik')} description={session ? session.user.email : undefined}>
+    <AuthCard title={t('yeniSifreBaslik')} description={session ? session.user.email : undefined} dilDonusu="/admin/sifre-yenile">
       {session ? (
         <PasswordForm onDoneHref="/admin" />
       ) : (

@@ -1,16 +1,17 @@
 'use client';
 
 import { useT } from '#i18n';
+import { DIL_ADLARI, LOCALES } from '@/i18n/cekirdek';
 import { KABUK } from '@/i18n/tr/panel/kabuk';
 import Link from '@/components/common/intent-link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
+import { Suspense, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Globe, Home, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/theme-toggle';
 import { Monogram } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { signOut, switchOrganization } from '@/app/actions/auth';
 import { cn } from '@/lib/utils';
 import type { AdminIconKey, AdminNavItem, AdminNavSection } from '@/components/admin/nav-config';
@@ -73,6 +74,8 @@ export interface ShellProps {
   passwordChangeRequired: boolean;
   /** Üst çubukta tema düğmesinin solu (bildirim zili) */
   headerExtra?: React.ReactNode;
+  /** Hesap menüsünde "Dil" seçimi (panel dili açıksa; platform/auth/panel-dili.ts) */
+  dilSecimi?: boolean;
   /** Menü öğesi yanında gösterilecek sayılar (ör. yeni talepler) */
   badges?: Record<string, number>;
   children: React.ReactNode;
@@ -218,43 +221,82 @@ function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> &
   );
 }
 
-function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
+/**
+ * Panel dili (Türkçe / English). Form menünün DIŞINDADIR (menü seçimde kapanıp içeriğini kaldırır) ve düz gönderilir: tam sayfa
+ * gezinmede kaydedilmemiş form uyarısı çalışır, vazgeçilirse dil değişmez.
+ */
+function LanguageItems({ onChoose }: { onChoose: (dil: string) => void }) {
+  const t = useT(KABUK);
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel>{t('dil')}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={t.locale} onValueChange={onChoose} aria-label={t('dil')}>
+        {LOCALES.map((dil) => (
+          <DropdownMenuRadioItem key={dil} value={dil} lang={dil}>
+            <span className="min-w-0 flex-1">{DIL_ADLARI[dil].ad}</span>
+            {dil === t.locale && <Check className="!text-primary-ink" aria-hidden />}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </>
+  );
+}
+
+function UserMenu({ user, siteUrl, dilSecimi }: Pick<ShellProps, 'user' | 'siteUrl' | 'dilSecimi'>) {
   const t = useT(KABUK);
   const [pending, startTransition] = useTransition();
+  const form = useRef<HTMLFormElement>(null);
+  const chooseLanguage = (dil: string) => {
+    const f = form.current;
+    if (!f || dil === t.locale) return;
+    (f.elements.namedItem('dil') as HTMLInputElement).value = dil;
+    (f.elements.namedItem('don') as HTMLInputElement).value = window.location.pathname + window.location.search;
+    f.requestSubmit();
+  };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="pn-rail__btn pn-rail__user" aria-label={t('hesapMenusu')} title={`${user.name} · ${user.roleLabel}`}>
-        <span className="pn-avatar">{user.name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="right" className="w-64">
-        <DropdownMenuLabel className="normal-case tracking-normal">
-          <span className="block truncate text-[13px] font-semibold text-foreground">{user.name}</span>
-          <span className="block truncate text-[12px] font-medium text-muted-foreground">{user.email}</span>
-          <span className="block truncate text-[12px] font-medium text-muted-foreground">{user.roleLabel}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link href="/admin/hesap">
-            <UserRound /> {t('hesabim')}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/admin/hesap#sifre">
-            <KeyRound /> {t('sifreDegistir')}
-          </Link>
-        </DropdownMenuItem>
-        {siteUrl && (
+    <>
+      {dilSecimi && (
+        <form ref={form} method="post" action="/admin/dil" hidden>
+          <input type="hidden" name="dil" />
+          <input type="hidden" name="don" />
+        </form>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger className="pn-rail__btn pn-rail__user" aria-label={t('hesapMenusu')} title={`${user.name} · ${user.roleLabel}`}>
+          <span className="pn-avatar">{user.name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" side="right" className="w-64">
+          <DropdownMenuLabel className="normal-case tracking-normal">
+            <span className="block truncate text-[13px] font-semibold text-foreground">{user.name}</span>
+            <span className="block truncate text-[12px] font-medium text-muted-foreground">{user.email}</span>
+            <span className="block truncate text-[12px] font-medium text-muted-foreground">{user.roleLabel}</span>
+          </DropdownMenuLabel>
           <DropdownMenuItem asChild>
-            <a href={siteUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink /> {t('siteyiGoruntule')}
-            </a>
+            <Link href="/admin/hesap">
+              <UserRound /> {t('hesabim')}
+            </Link>
           </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem destructive disabled={pending} onSelect={() => startTransition(() => signOut())}>
-          <LogOut /> {pending ? t('cikisYapiliyor') : t('cikisYap')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem asChild>
+            <Link href="/admin/hesap#sifre">
+              <KeyRound /> {t('sifreDegistir')}
+            </Link>
+          </DropdownMenuItem>
+          {siteUrl && (
+            <DropdownMenuItem asChild>
+              <a href={siteUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink /> {t('siteyiGoruntule')}
+              </a>
+            </DropdownMenuItem>
+          )}
+          {dilSecimi && <LanguageItems onChoose={chooseLanguage} />}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem destructive disabled={pending} onSelect={() => startTransition(() => signOut())}>
+            <LogOut /> {pending ? t('cikisYapiliyor') : t('cikisYap')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }
 
@@ -281,7 +323,7 @@ function SearchBox({ className, id }: { className?: string; id: string }) {
 }
 
 /** Ray + menü sütunu (masaüstünde sabit, telefonda açılır sayfa içinde aynısı) */
-function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'> & { onNavigate?: () => void; idPrefix: string }) {
+function Sidebar({ nav, org, orgs, user, siteUrl, badges, dilSecimi, onNavigate, idPrefix }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges' | 'dilSecimi'> & { onNavigate?: () => void; idPrefix: string }) {
   const t = useT(KABUK);
   const pathname = usePathname();
   const activeSection = nav.findIndex((s) => s.items.some((it) => isActive(it, pathname)));
@@ -314,7 +356,7 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
           })}
         </ul>
         <div className="pn-rail__foot">
-          <UserMenu user={user} siteUrl={siteUrl} />
+          <UserMenu user={user} siteUrl={siteUrl} dilSecimi={dilSecimi} />
         </div>
       </div>
       <div className="pn-column">
@@ -330,7 +372,7 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
 }
 
 /** Telefon menüsü: açık/kapalı durumu burada tutulur; menü açılırken kabuğun geri kalanı (gizli masaüstü menüsü dahil) yeniden çizilmez */
-function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'>) {
+function MobileMenu({ nav, org, orgs, user, siteUrl, badges, dilSecimi }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges' | 'dilSecimi'>) {
   const t = useT(KABUK);
   const [open, setOpen] = useState(false);
   return (
@@ -342,14 +384,14 @@ function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 
       </DialogTrigger>
       <SheetContent side="left" title={org.name} description={t('yonetimMenusu')} hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
         <div className="pn-side h-full">
-          <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
+          <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} dilSecimi={dilSecimi} onNavigate={() => setOpen(false)} idPrefix="cep" />
         </div>
       </SheetContent>
     </Dialog>
   );
 }
 
-export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
+export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, dilSecimi, headerExtra, children }: ShellProps) {
   const t = useT(KABUK);
   return (
     <div className="pn-shell">
@@ -360,12 +402,12 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
         {t('icerigeGec')}
       </a>
       <aside className="pn-side fixed inset-y-0 left-0 z-30 hidden lg:block">
-        <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} idPrefix="masa" />
+        <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} dilSecimi={dilSecimi} idPrefix="masa" />
       </aside>
 
       <header className="pn-top sticky top-0 z-20">
         <div className="pn-top__row">
-          <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
+          <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} dilSecimi={dilSecimi} />
           {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
           <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={t('ofisEtiketi', { ad: org.name })}>
             <OrgMark org={org} size="sm" />

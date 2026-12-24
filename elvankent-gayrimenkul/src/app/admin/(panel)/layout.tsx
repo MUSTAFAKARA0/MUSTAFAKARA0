@@ -14,7 +14,7 @@ import { filterNav } from '@/components/admin/nav-config';
 import { brandingUrl } from '@/modules/media/variants';
 import { siteIconSvg } from '@/modules/seo/site-icon';
 import { ORG_PANEL_SCOPE_SCRIPT } from '@/lib/org-panel-scope';
-import { panelCevirici } from '@/platform/auth/panel-dili';
+import { panelCevirici, panelDiliAcik } from '@/platform/auth/panel-dili';
 import { panelThemeCss } from '@/platform/branding/panel-theme';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
 import { getOrgBrand, requirePageContext } from '@/platform/auth/session';
@@ -109,6 +109,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         siteUrl={siteUrl}
         canCreateListing={ctx.can('properties.create')}
         passwordChangeRequired={ctx.profile.passwordChangeRequired}
+        dilSecimi={panelDiliAcik()}
         badges={{ '/admin/talepler': newLeads }}
         // Şifre değişikliği beklerken bildirim ucu kapalı (getOrgContext → 401): zil hiç yüklenmez, boş yoklama olmaz
         headerExtra={ctx.profile.passwordChangeRequired ? null : <NotificationBell />}

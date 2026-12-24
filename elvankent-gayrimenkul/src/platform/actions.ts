@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import { etiketHaritasi, trCevirici, type Modul, type Sozluk, type T } from '@/i18n/cekirdek';
+import { panelDiliAcik } from '@/i18n/panel-cerez';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { EYLEM } from '@/i18n/tr/panel/eylem';
 import { zodIletisi } from '@/lib/zod-tr';
@@ -134,7 +135,7 @@ export function assertNoDbError(error: DbErrorLike | null | undefined): void {
 
 /** `toActionFailure`, isteğin panel dilinde; anahtar kapalıyken (PANEL_DIL) istek hiç okunmaz, ileti Türkçedir */
 export async function panelHatasi(error: unknown): Promise<ReturnType<typeof toActionFailure>> {
-  if (process.env.PANEL_DIL !== '1') return toActionFailure(error);
+  if (!panelDiliAcik()) return toActionFailure(error);
   const { panelCevirici } = await import('@/platform/auth/panel-dili');
   return toActionFailure(error, await panelCevirici());
 }

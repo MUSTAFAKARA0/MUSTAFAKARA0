@@ -6,6 +6,12 @@
  */
 import { LOCALES, type Locale } from '@/i18n/cekirdek';
 
+/**
+ * TEK ANAHTAR: `PANEL_DIL=1` (yalnız sunucu ortam değişkeni). Tanımlı değilse seçici çizilmez, seçim ucu 404'tür, çerez okunmaz ve
+ * panel Türkçedir. Panelin bütün ekranları çevrilene kadar canlıda TANIMLANMAZ.
+ */
+export const panelDiliAcik = (): boolean => process.env.PANEL_DIL === '1';
+
 export interface PanelCerezi {
   giris: Locale | null;
   yeni: boolean;

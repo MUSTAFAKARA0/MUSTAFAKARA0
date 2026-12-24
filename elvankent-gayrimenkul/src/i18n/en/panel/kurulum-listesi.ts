@@ -1,0 +1,37 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { KURULUM_LISTESI } from '@/i18n/tr/panel/kurulum-listesi';
+
+const en = {
+  sitenizi: 'Set up your website',
+  hepsiTamam: 'All steps are done. The KARAYS team will check your website and open it to visitors.',
+  ilerlemeAciklama: '{biten}/{toplam} steps done. Each step opens the right screen; changes appear on your website once you preview and publish them.',
+  ilerleme: 'Setup progress',
+  istegeBagli: '(optional)',
+  tamam: 'Done',
+  siradaki: 'Next step: {ad}',
+  'adim.company': 'Company details',
+  'adim.logo': 'Logo',
+  'adim.contact': 'Contact and address',
+  'adim.design': 'Design',
+  'adim.listing': 'First listing',
+  'adim.seo': 'Search engines (SEO)',
+  'adim.publish': 'Publish your changes',
+  'adim.domain': 'Domain name',
+  'adim.live': 'Website is live',
+  'ipucu.company': 'Company name and a phone number or email',
+  'ipucu.logo': 'The logo shown on your website and in the panel',
+  'ipucu.contact': 'Phone number and address (province or full address)',
+  'ipucu.design': 'Design family and theme',
+  'ipucu.listing': 'At least one real published listing (demos do not count)',
+  'ipucu.seo': 'Website title or description',
+  'ipucu.taslakVar': 'There are unpublished draft changes',
+  'ipucu.publish': 'Website management › Publish changes',
+  'ipucu.domain': 'Connect your own domain name',
+  'ipucu.domainYok': 'Your plan does not include a custom domain; your website is published at a KARAYS address',
+  'ipucu.live': 'The KARAYS team opens the website to visitors after checking it',
+  'eylem.adim': 'Invalid setup step.',
+  'eylem.aile': 'Invalid design family.',
+  'eylem.palet': 'Invalid palette.',
+  'eylem.tamam': 'Setup is complete. Your panel is ready.',
+} satisfies Ceviri<typeof KURULUM_LISTESI>;
+export default en;

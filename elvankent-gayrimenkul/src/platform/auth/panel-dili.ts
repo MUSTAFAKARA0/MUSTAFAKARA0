@@ -4,19 +4,17 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import type { Locale, Modul, Sozluk, T } from '@/i18n/cekirdek';
-import { dilMi, girisYapti, giristeSecildi, kisiSecti, panelCerezDili, panelCereziCoz, panelCereziYaz, type PanelCerezi } from '@/i18n/panel-cerez';
+import { dilMi, girisYapti, giristeSecildi, kisiSecti, panelCerezDili, panelCereziCoz, panelCereziYaz, panelDiliAcik, type PanelCerezi } from '@/i18n/panel-cerez';
 import { ceviriciSunucu, setLocale } from '@/i18n/sunucu';
 import { createSessionClient } from '@/lib/supabase/server';
 
 /**
  * Ofis panelinin dili (kullanıcıya özel, varsayılan Türkçe).
- *
- * ANAHTAR: `PANEL_DIL=1` (yalnız sunucu). Tanımlı değilse seçici çizilmez, seçim ucu 404'tür, çerez hiç okunmaz ve panel
- * bugünkü gibi Türkçedir. Panelin bütün ekranları çevrilene kadar canlıda TANIMLANMAZ.
+ * Anahtar: PANEL_DIL (i18n/panel-cerez.ts › panelDiliAcik); kapalıyken çerez hiç okunmaz.
  *
  * Çerez yalnız /admin ve /api/admin altında gönderilir: ofis sitesi ve konsol bu değeri görmez.
  */
-export const panelDiliAcik = (): boolean => process.env.PANEL_DIL === '1';
+export { panelDiliAcik };
 
 const CEREZLER = [
   { ad: 'eg_panel_dil', yol: '/admin' },

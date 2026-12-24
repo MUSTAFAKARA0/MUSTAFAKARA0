@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/admin/giri
   // Açık ofis oturumu → panel. Platform oturumu ofis paneline geçemez: ofis hesabıyla giriş gerekir.
   if (session && !platformSession && (await getOrgContext())) redirect(safeNext(next));
   return (
-    <AuthCard title={t('yonetimPaneli')} description={t('girisAciklama')}>
+    <AuthCard title={t('yonetimPaneli')} description={t('girisAciklama')} dilDonusu={next ? `/admin/giris?next=${encodeURIComponent(safeNext(next))}` : '/admin/giris'}>
       {platformSession && (
         <p role="status" className="mb-5 rounded-xl bg-info-soft px-3.5 py-2.5 text-sm text-info">
           {t('ayriGiris')}

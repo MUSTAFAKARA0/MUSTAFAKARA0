@@ -40,7 +40,7 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
  */
 
 const TENANT_HEADER = 'x-tenant-key';
-const PUBLIC_AUTH_PATHS = new Set(['/admin/giris', '/admin/davet', '/admin/sifremi-unuttum', '/admin/sifre-yenile', '/admin/auth/callback', '/platform/giris', '/platform/sifremi-unuttum', '/platform/sifre-yenile']);
+const PUBLIC_AUTH_PATHS = new Set(['/admin/giris', '/admin/dil', '/admin/davet', '/admin/sifremi-unuttum', '/admin/sifre-yenile', '/admin/auth/callback', '/platform/giris', '/platform/sifremi-unuttum', '/platform/sifre-yenile']);
 
 // Yapılandırma bir kez okunur; yüzey ve kiracı çözümlemesi aynı (küçük harfli) kök alan adını kullanır
 const SURFACE_CONFIG = karayHostConfigFromEnv(process.env);
