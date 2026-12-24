@@ -7,6 +7,7 @@ import { ROLLER } from '@/i18n/tr/panel/roller';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { OrgPanelScope } from '@/components/admin/org-panel-scope';
 import { SubscriptionStrip } from '@/components/admin/subscription-strip';
+import { RealOfficeScope } from '@/components/common/real-office-scope';
 import { NotificationBell } from '@/components/admin/notification-bell';
 import { subscriptionStrip } from '@/modules/billing/subscription-strip';
 import { entitlementNotice } from '@/modules/billing/entitlement-notice';
@@ -82,6 +83,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
       {/* panel.css kapsam işareti: ilk boyamadan önce betik, sayfa yenilenmeden geçişte bileşen */}
       <script dangerouslySetInnerHTML={{ __html: ORG_PANEL_SCOPE_SCRIPT }} />
       <OrgPanelScope />
+      <RealOfficeScope orgId={ctx.org.id} />
       <style href={`org-theme-${ctx.org.id}`} precedence="high">
         {themeCss(buildTheme(brand?.primaryColor, brand?.accentColor), scope)}
       </style>

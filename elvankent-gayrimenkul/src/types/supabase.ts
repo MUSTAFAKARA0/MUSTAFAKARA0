@@ -2310,6 +2310,20 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      org_feature_grants: {
+        Row: {
+          organization_id: string
+          feature_key: string
+          enabled: boolean
+          reason: string
+          granted_by: string | null
+          granted_at: string
+          expires_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       plan_features: {
         Row: {
           plan_id: string

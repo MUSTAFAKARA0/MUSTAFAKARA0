@@ -11,6 +11,7 @@ import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { buildSiteMetadata } from '@/modules/seo/site-metadata';
 import { MaintenancePage } from '@/components/layout/site-status';
 import { SiteFrame, siteRuntime } from '@/components/site/site-frame';
+import { isRealOffice } from '@/platform/tenant/real-office';
 import type { Tenant } from '@/platform/tenant/tenant';
 import { cozSiteTenant, getSiteView, type SiteView } from '@/site-config/load';
 import '@/app/globals.css';
@@ -51,10 +52,11 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
   const { tenant, locale } = await cozSiteTenant((await params).tenant);
   // Bu adreste kiracı yok / askıda: çerçevesiz kök; 404 sayfadan gelir (not-found.tsx › RootNotFound)
   if (!tenant) return <RootDocument>{children}</RootDocument>;
-  const content = await siteContent(tenant, children);
+  // Demo şeridi varsayılan olarak görünür (ofis bulunamazsa da); yalnız "gerçek ofis" diye işaretlenen ofiste yazılmaz
+  const [content, realOffice] = await Promise.all([siteContent(tenant, children), isRealOffice(tenant.id)]);
   const sozluk = locale === 'tr' ? undefined : istemciSozlugu(SITE_ISTEMCI_MODULLERI);
   return (
-    <RootDocument lang={locale} sozluk={sozluk}>
+    <RootDocument lang={locale} sozluk={sozluk} demoNotice={!realOffice}>
       {/* Türkçede sağlayıcı ÇİZİLMEZ: Türkçe sayfaya sözlük verisi eklenmez */}
       {locale === 'tr' ? (
         content

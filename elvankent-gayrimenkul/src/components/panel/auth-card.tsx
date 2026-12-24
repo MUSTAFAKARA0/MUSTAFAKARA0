@@ -6,6 +6,7 @@ import { AuthFrame, authStyles } from '@/components/panel/auth-frame';
 import { PanelDilSecimi } from '@/components/panel/dil-secimi';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { Logo } from '@/components/brand/logo';
+import { RealOfficeScope } from '@/components/common/real-office-scope';
 import { brandingUrl } from '@/modules/media/variants';
 import { panelDiliAcik } from '@/platform/auth/panel-dili';
 import { authThemeCss } from '@/platform/branding/panel-theme';
@@ -47,6 +48,7 @@ export async function AuthCard({
       <style href={`auth-${tenant?.id ?? 'default'}`} precedence="high">
         {css}
       </style>
+      <RealOfficeScope orgId={tenant?.id} />
       <AuthFrame
         family="office"
         brand={<Logo name={name} logoUrl={brandingUrl(tenant?.settings.logo_url)} href="/" />}

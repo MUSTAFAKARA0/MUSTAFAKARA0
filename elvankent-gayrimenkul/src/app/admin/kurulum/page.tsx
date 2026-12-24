@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { KURULUM_MODULLERI } from '@/i18n/panel-moduller';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { Logo } from '@/components/brand/logo';
+import { RealOfficeScope } from '@/components/common/real-office-scope';
 import { SetupFlow } from '@/components/admin/setup-flow';
 import { brandingUrl } from '@/modules/media/variants';
 import { getOrgSetup } from '@/site-editor/setup';
@@ -35,6 +36,7 @@ export default async function SetupPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-12">
+      <RealOfficeScope orgId={ctx.org.id} />
       <div className="mb-8">
         <Logo name={site.brand.display_name || ctx.org.name} logoUrl={brandingUrl(site.brand.logo_url)} href="/admin/kurulum" />
       </div>

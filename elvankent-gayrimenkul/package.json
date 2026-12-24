@@ -27,6 +27,8 @@
     "prelaunch": "node --env-file-if-exists=.env.local scripts/prelaunch-check.mjs",
     "backup:storage": "node --env-file-if-exists=.env.local scripts/backup-storage.mjs",
     "restore:storage": "node --env-file-if-exists=.env.local scripts/restore-storage.mjs",
+    "ofis:teslim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/ofis-teslim.mjs",
+    "ofis:sil": "node --env-file-if-exists=.env.local scripts/ofis-sil.mjs",
     "import:locations": "node --env-file-if-exists=.env.local scripts/import-locations.mjs",
     "demo:sql": "node scripts/build-demo-sql.mjs"
   },

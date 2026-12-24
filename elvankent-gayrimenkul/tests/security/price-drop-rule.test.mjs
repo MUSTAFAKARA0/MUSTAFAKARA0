@@ -316,7 +316,8 @@ describe('Fiyat düşüşü kuralı (20270614000006)', () => {
     ok(await service.from(LOG).update({ source: 'seed' }).eq('property_id', split));
     await set(split, { price: 50_000_000 });
     await set(split, { price: 5_000_000 });
-    ok(await service.from(LOG).update({ started_at: ago(46 / 24), run_started_at: ago(46 / 24) }).eq('property_id', split));
+    const held = ago(46 / 24); // iki tarih tek andan: aradaki 1 ms, fiyatı kesintisiz dönemin dışında bırakır
+    ok(await service.from(LOG).update({ started_at: held, run_started_at: held }).eq('property_id', split));
     assertDrop(await set(split, { price: 4_500_000 }), 5_000_000);
   });
   it('FDK-14 uygulama anında yayındaki ilanlar temkinli başlar; ilan satırları değişmez', async () => {
