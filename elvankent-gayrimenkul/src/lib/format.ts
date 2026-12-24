@@ -37,6 +37,17 @@ export function formatNumber(n: number, locale: Locale = 'tr'): string {
   return sayi(locale, 'sayi').format(n);
 }
 
+/** Ondalıklı sayı (medyan, oran, gün); basamak sayısını çağıran belirler */
+export function formatDecimal(n: number, options: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }, locale: Locale = 'tr'): string {
+  return n.toLocaleString(ETIKET[locale], options);
+}
+
+/** 55.6 → "%55,6"; İngilizcede "55.6%" */
+export function formatPercent(yuzde: number, options?: Intl.NumberFormatOptions, locale: Locale = 'tr'): string {
+  const sayi = formatDecimal(yuzde, options, locale);
+  return locale === 'tr' ? `%${sayi}` : `${sayi}%`;
+}
+
 export function formatCompact(n: number, locale: Locale = 'tr'): string {
   const metin = sayi(locale, 'kisa', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
   return locale === 'tr' ? metin : metin.toUpperCase(); // İngilizcede "3m" metre gibi okunur → "3M"
@@ -162,6 +173,8 @@ export const formatlar = (t: BicimT) => ({
   formatPrice: (price: number, currency?: Currency) => formatPrice(price, currency, t.locale),
   formatListingPrice: (price: number | null, currency: Currency, listingType: 'sale' | 'rent') => formatListingPrice(price, currency, listingType, t),
   formatNumber: (n: number) => formatNumber(n, t.locale),
+  formatDecimal: (n: number, options?: Intl.NumberFormatOptions) => formatDecimal(n, options, t.locale),
+  formatPercent: (yuzde: number, options?: Intl.NumberFormatOptions) => formatPercent(yuzde, options, t.locale),
   formatCompact: (n: number) => formatCompact(n, t.locale),
   formatArea: (m2: number | null | undefined) => formatArea(m2, t.locale),
   formatBytes: (bytes: number | null | undefined) => formatBytes(bytes, t.locale),

@@ -1,8 +1,10 @@
 'use client';
 
+import { useT } from '#i18n';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
+import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 import type { RadarMapPoint } from '@/modules/crm/radar-view';
 
 const DemandMapLeaflet = dynamic(() => import('./demand-map-leaflet'), {
@@ -30,6 +32,7 @@ export function DemandMap({
   singleZoom: number;
   levelLabel: string;
 }) {
+  const t = useT(RADAR_HARITASI);
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -54,7 +57,7 @@ export function DemandMap({
     <div>
       {points.length === 0 ? (
         <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-[13.5px] text-muted-foreground">
-          Haritada gösterilecek bölge yok: yalnız en az 5 tekil müşterisi olan bölgeler çizilir.
+          {t('bos')}
         </p>
       ) : (
         <div ref={ref} className="h-72 overflow-hidden rounded-xl border border-border sm:h-80">
@@ -65,7 +68,7 @@ export function DemandMap({
               attribution={attribution}
               maxZoom={maxZoom}
               singleZoom={singleZoom}
-              ariaLabel={`Talep haritası: ${points.length} ${levelLabel.toLocaleLowerCase('tr-TR')}; aynı sayılar tablodadır`}
+              ariaLabel={t('etiket', { sayi: points.length, duzey: levelLabel.toLocaleLowerCase(t.locale) })}
               className="h-full w-full"
             />
           ) : (
@@ -76,12 +79,12 @@ export function DemandMap({
         </div>
       )}
       <p className="mt-2 text-[12px] text-muted-foreground">
-        Daire alanı müşteri sayısıyla orantılıdır (büyük değerlerde üst sınırlı); &lt;5 ve 0 olan bölgeler çizilmez.
+        {t('not')}
       </p>
       {missing.length > 0 && (
         <details className="mt-2 text-[12.5px] text-muted-foreground">
           <summary className="cursor-pointer rounded font-semibold text-foreground/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            Haritada konumu tanımsız bölgeler ({missing.length})
+            {t('konumsuz', { n: missing.length })}
           </summary>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {missing.map((m) => (

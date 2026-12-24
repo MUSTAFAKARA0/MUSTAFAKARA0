@@ -31,6 +31,7 @@ import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
 import { KURULUM } from '@/i18n/tr/panel/kurulum';
 import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
@@ -65,6 +66,8 @@ export const RANDEVU_MODULLERI: readonly Modul[] = [RANDEVU_FORMU, TALEP_EKRANI,
 /** Talep sayfası; pano modülü "Satış kaybedildi" penceresi içindir */
 export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU, KRITER_PANELI, ...GOREV_MODULLERI];
 export const SATIS_MODULLERI: readonly Modul[] = [SATIS_PANOSU, CRM];
+/** Analitik › Talep Radar haritası (öteki analitik metinleri yalnız sunucudadır) */
+export const RADAR_MODULLERI: readonly Modul[] = [RADAR_HARITASI];
 export const ASAMA_MODULLERI: readonly Modul[] = [ASAMA_YONETIMI];
 /** Kullanıcılar › Kayıt devri, Ayarlar › Danışman görünürlüğü */
 export const KAYIT_DEVRI_MODULLERI: readonly Modul[] = [KAYIT_DEVRI, CRM];

@@ -1,18 +1,21 @@
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { Download } from 'lucide-react';
-import { formatDate, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { vurgulaCok } from '@/i18n/vurgula';
 import type { AgentRow, Period, SalesAnalytics, TeamAnalytics } from '@/modules/crm/analytics-period';
 import { Panel, TableWrap, Th, td } from '@/components/panel/ui';
-import { HowCalculated, RatioValue, SAMPLE_NOTE, duration } from './parts';
+import { getFormat } from '@/hooks/use-format';
+import { ANALITIK } from '@/i18n/tr/panel/analitik';
+import { HowCalculated, RatioValue, duration, sampleNote } from './parts';
 
 export const TEAM_SORTS = {
-  talep: { label: 'Talep', value: (r: AgentRow) => r.leads },
-  yanit: { label: 'İlk yanıt (medyan)', value: (r: AgentRow) => r.response_hours?.median ?? null },
-  yanitsiz: { label: 'Yanıtlanmamış', value: (r: AgentRow) => r.unanswered_open },
-  randevu: { label: 'Randevuya dönüşüm', value: (r: AgentRow) => r.appointment.rate },
-  kazanilan: { label: 'Kazanılan', value: (r: AgentRow) => r.won_current },
-  gorev: { label: 'Görev zamanında', value: (r: AgentRow) => r.tasks?.on_time.rate ?? null },
+  talep: { baslik: 'talep', value: (r: AgentRow) => r.leads },
+  yanit: { baslik: 'ekip.ilkYanit', value: (r: AgentRow) => r.response_hours?.median ?? null },
+  yanitsiz: { baslik: 'ekip.yanitlanmamis', value: (r: AgentRow) => r.unanswered_open },
+  randevu: { baslik: 'randevuyaDonusum', value: (r: AgentRow) => r.appointment.rate },
+  kazanilan: { baslik: 'kazanilan', value: (r: AgentRow) => r.won_current },
+  gorev: { baslik: 'ekip.gorevZamaninda', value: (r: AgentRow) => r.tasks?.on_time.rate ?? null },
 } as const;
 export type TeamSort = keyof typeof TEAM_SORTS;
 
@@ -35,6 +38,8 @@ export function TeamView({
   sortHref: (s: TeamSort) => string;
   exportHref: string | null;
 }) {
+  const t = getT(ANALITIK);
+  const { formatDate, formatNumber } = getFormat();
   const get = TEAM_SORTS[sort].value;
   const people = data.rows.filter((r) => r.user_id !== null);
   const unassigned = data.rows.find((r) => r.user_id === null);
@@ -54,9 +59,16 @@ export function TeamView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-[13px] text-muted-foreground">
-          {formatDate(`${period.from}T12:00:00Z`)} – {formatDate(`${period.to}T12:00:00Z`)}. Talep, yanıtlanmamış, randevu ve kazanılan sayıları talebin{' '}
-          <strong className="text-foreground">güncel sorumlusuna</strong>; ilk yanıt teması <strong className="text-foreground">kaydeden danışmana</strong>;
-          görevler görevin sorumlusuna yazılır. {SAMPLE_NOTE}
+          {vurgulaCok(
+            t('ekip.dagilim', {
+              bas: formatDate(`${period.from}T12:00:00Z`),
+              bit: formatDate(`${period.to}T12:00:00Z`),
+              sorumlu: t('ekip.guncelSorumlu'),
+              kaydeden: t('ekip.kaydeden'),
+              not: sampleNote(),
+            }),
+            [t('ekip.guncelSorumlu'), t('ekip.kaydeden')].map((x) => [x, <strong key={x} className="text-foreground">{x}</strong>] as const),
+          )}
         </p>
         {exportHref && (
           <a
@@ -64,48 +76,48 @@ export function TeamView({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-muted"
             download
           >
-            <Download className="size-4" aria-hidden /> CSV indir
+            <Download className="size-4" aria-hidden /> {t('csvIndir')}
           </a>
         )}
       </div>
 
       <Panel bodyClassName="p-0 sm:p-0">
-        <TableWrap caption="Danışman bazında satış ve görev sayıları" zebra className="[&_table]:min-w-[960px]">
+        <TableWrap caption={t('ekip.tablo')} zebra className="[&_table]:min-w-[960px]">
           <thead className="border-b border-border bg-surface-muted/50">
             <tr>
-              <Th>Danışman</Th>
+              <Th>{t('ekip.danisman')}</Th>
               {(Object.keys(TEAM_SORTS) as TeamSort[]).map((k) => (
                 <Th key={k} className="text-right" sort={k === sort ? (asc ? 'ascending' : 'descending') : undefined}>
                   <Link href={sortHref(k)} className={cn('hover:text-foreground', k === sort && 'text-foreground underline underline-offset-4')}>
-                    {TEAM_SORTS[k].label}
+                    {t(TEAM_SORTS[k].baslik)}
                     {k === sort && (
                       <>
                         <span aria-hidden> {asc ? '▲' : '▼'}</span>
-                        <span className="sr-only"> ({asc ? 'artan' : 'azalan'} sıralı)</span>
+                        <span className="sr-only"> {t(asc ? 'ekip.artan' : 'ekip.azalan')}</span>
                       </>
                     )}
                   </Link>
                 </Th>
               ))}
-              <Th className="text-right" title="Yalnız devir geçmişi eksiksiz olan taleplerde">
-                Kapanış anındaki sorumlu
+              <Th className="text-right" title={t('ekip.kapanistakiSorumluIpucu')}>
+                {t('ekip.kapanistakiSorumlu')}
               </Th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {sorted.map((r) => (
-              <Row key={r.user_id} r={r} name={(nameOf(r.user_id!) ?? 'Eski üye') + (r.active ? '' : ' (pasif)')} />
+              <Row key={r.user_id} r={r} name={(nameOf(r.user_id!) ?? t('ekip.eskiUye')) + (r.active ? '' : ' (pasif)')} />
             ))}
             {unassigned && <Row r={unassigned} name="Atanmamış talepler" muted />}
           </tbody>
           <tfoot className="border-t-2 border-border bg-surface-muted/40 text-[13.5px] font-semibold">
             <tr>
               <th scope="row" className={cn(td, 'text-left')}>
-                Ofis toplamı
+                {t('ekip.ofisToplami')}
               </th>
               <td className={cn(td, 'numeric text-right')}>{formatNumber(o.cohort.leads)}</td>
               <td className={cn(td, 'numeric text-right')}>
-                {o.cohort.response_hours.median === null ? `Yetersiz veri (n=${o.cohort.response_hours.n})` : duration(o.cohort.response_hours.median)}{' '}
+                {o.cohort.response_hours.median === null ? t('ekip.yetersizOrneklem', { n: o.cohort.response_hours.n }) : duration(o.cohort.response_hours.median)}{' '}
                 {o.cohort.response_hours.median !== null && (
                   <span className="text-[12px] font-normal text-muted-foreground">n={o.cohort.response_hours.n}</span>
                 )}
@@ -116,7 +128,7 @@ export function TeamView({
               </td>
               <td className={cn(td, 'numeric text-right')}>
                 {formatNumber(o.closing.won)}
-                {o.closing.lost > 0 && <span className="ml-1 text-[12px] font-normal text-muted-foreground">/ {formatNumber(o.closing.lost)} kayıp</span>}
+                {o.closing.lost > 0 && <span className="ml-1 text-[12px] font-normal text-muted-foreground">{t('ekip.kayip', { n: formatNumber(o.closing.lost) })}</span>}
               </td>
               <td className={td} />
               <td className={td} />
@@ -126,18 +138,15 @@ export function TeamView({
         <div className="px-5 pb-4">
           <HowCalculated>
             <p>
-              Talep ve randevuya dönüşüm: dönemde gelen talepler, talebin şu anki sorumlusuna göre. Kazanılan: dönemde kazanılan talepler, şu anki sorumluya
-              göre.
+              {t('ekip.notDonusum')}
             </p>
             <p>
-              İlk yanıt: talebe ilk müşteri temasını (arama, WhatsApp, e-posta, görüşme) kaydeden danışmana yazılır; talep başkasına atanmış olsa da. Danışmanın
-              kaydettiği etkinliğe dayanır, doğrulanmış görüşme değildir.
+              {t('ekip.notIlkYanit')}
             </p>
             <p>
-              Kapanışta sorumlu: talep kazanıldığı anda sorumlu olan kişi. Yalnız devir geçmişi eksiksiz tutulan taleplerde hesaplanır
-              {since ? ` (${formatDate(since)} sonrasında oluşturulanlar)` : ''}; daha eski talepler için uydurulmaz ve sayılmaz.
+              {t('ekip.notKapanis', { ek: since ? t('ekip.notKapanisEk', { tarih: formatDate(since) }) : '' })}
             </p>
-            <p>Görev zamanında: vadesinden önce tamamlanan ÷ (tamamlanan + vadesi geçmiş açık). İptal edilen ve vadesi gelmemiş görevler sayılmaz.</p>
+            <p>{t('ekip.notGorev')}</p>
           </HowCalculated>
         </div>
       </Panel>
@@ -146,6 +155,8 @@ export function TeamView({
 }
 
 function Row({ r, name, muted = false }: { r: AgentRow; name: string; muted?: boolean }) {
+  const t = getT(ANALITIK);
+  const { formatNumber } = getFormat();
   return (
     <tr className={cn(muted && 'text-muted-foreground')}>
       <th scope="row" className={cn(td, 'text-left font-semibold')}>
@@ -156,10 +167,10 @@ function Row({ r, name, muted = false }: { r: AgentRow; name: string; muted?: bo
         {r.response_hours === null ? (
           '—'
         ) : r.response_hours.median === null ? (
-          <span className="text-[12.5px]">Yetersiz veri (n={r.response_hours.n})</span>
+          <span className="text-[12.5px]">{t('ekip.yetersizOrneklem', { n: r.response_hours.n })}</span>
         ) : (
           <>
-            {duration(r.response_hours.median)} <span className="text-[12px] text-muted-foreground">n={r.response_hours.n}</span>
+            {duration(r.response_hours.median, t)} <span className="text-[12px] text-muted-foreground">n={r.response_hours.n}</span>
           </>
         )}
       </td>
@@ -169,7 +180,7 @@ function Row({ r, name, muted = false }: { r: AgentRow; name: string; muted?: bo
       </td>
       <td className={cn(td, 'numeric text-right')}>
         {formatNumber(r.won_current)}
-        {r.lost_current > 0 && <span className="ml-1 text-[12px] text-muted-foreground">/ {formatNumber(r.lost_current)} kayıp</span>}
+        {r.lost_current > 0 && <span className="ml-1 text-[12px] text-muted-foreground">{t('ekip.kayip', { n: formatNumber(r.lost_current) })}</span>}
       </td>
       <td className={cn(td, 'text-right')}>{r.tasks ? <RatioValue r={r.tasks.on_time} className="justify-end" /> : '—'}</td>
       <td className={cn(td, 'numeric text-right')}>{r.won_at_close === null ? '—' : formatNumber(r.won_at_close)}</td>
