@@ -200,38 +200,20 @@ for (const [name, use] of [
       }
     });
 
-    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page }) => {
+    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page, browserName }) => {
       await login(page);
+      // Yavaş cihaz: gönderim, formun işleyicisi bağlanmadan önce de denenir; sayfa donmamalı (yavaşlatma yalnız Chromium'da var)
+      if (browserName === 'chromium') await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      let posts = 0;
+      page.on('request', (r) => void (r.method() === 'POST' && r.url().includes('/admin/musteriler/') && posts++));
       for (let i = 0; i < 4; i++) {
-        // Her tur kendi sekmesinde: önceki kaydın yenileme isteği sürerken aynı sekmede adres açmak başka bir durumdur
-        const tab = await page.context().newPage();
-        const activate = await openSlowly(tab, `/admin/musteriler/${X.customer}?sekme=profil`);
-        const field = tab.locator('input[name="full_name"]').first();
-        await field.click(); // alan görünmeden basılan Enter hiçbir yere gitmez
-        await field.press('Enter');
-        await activate();
-        await expect(tab.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
-        expect(tab.url()).not.toContain('full_name');
-        await tab.close();
-      }
-    });
-
-    test('OLCUM-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page }) => {
-      await login(page);
-      const t0 = Date.now();
-      const say = (m: string) => console.log(`OLCUM ${name} ${Date.now() - t0} ${m}`);
-      page.on('framenavigated', (f) => f === page.mainFrame() && say(`gezinme ${f.url().slice(-30)}`));
-      page.on('request', (r) => { if (r.isNavigationRequest() || r.method() === 'POST' || r.url().includes('_rsc')) say(`istek ${r.method()} ${r.isNavigationRequest() ? 'SAYFA' : ''} ${r.url().slice(-40)}`); });
-      page.on('requestfailed', (r) => { if (!r.url().includes('.js')) say(`kesildi ${r.method()} ${r.url().slice(-40)} ${r.failure()?.errorText}`); });
-      page.on('console', (c) => c.type() === 'error' && say(`konsol ${c.text().slice(0, 120)}`));
-      for (let i = 0; i < 4; i++) {
-        say(`--- tur ${i}`);
         const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
         const field = page.locator('input[name="full_name"]').first();
         await field.click(); // alan görünmeden basılan Enter hiçbir yere gitmez
         await field.press('Enter');
         await activate();
         await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+        expect(posts, 'her gönderimde tek kayıt isteği').toBe(i + 1);
         expect(page.url()).not.toContain('full_name');
       }
     });
