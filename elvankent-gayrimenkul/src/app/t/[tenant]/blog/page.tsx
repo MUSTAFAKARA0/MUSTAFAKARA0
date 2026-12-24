@@ -1,17 +1,23 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { getT, useT } from '#i18n';
 import { notFound } from 'next/navigation';
 import { ArrowRight, BookOpenText } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Pagination } from '@/components/common/pagination';
 import { MediaImage } from '@/components/common/media-image';
+import Link from '@/components/common/site-link';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { Button } from '@/components/ui/button';
-import { formatDate } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { BLOG } from '@/i18n/tr/site/blog';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
+import { MENU } from '@/i18n/tr/site/menu';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getPostsPage, type PostSummary } from '@/modules/content/queries';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
+import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -23,18 +29,24 @@ function pageFrom(searchParams: Record<string, string | string[] | undefined>): 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/blog'>): Promise<Metadata> {
   const tenant = await requireSiteTenant((await params).tenant, '/blog');
   const page = pageFrom(await searchParams);
-  const title = page > 1 ? `Gayrimenkul rehberi – Sayfa ${page}` : 'Gayrimenkul rehberi';
-  const description = `${tenant.settings.display_name} rehberi: alım, satım, kiralama ve yatırım süreçleri hakkında bilgilendirici yazılar.`;
+  const t = getT(BLOG);
+  const title = page > 1 ? t('baslikSayfa', { sayfa: page }) : t('baslik');
+  const description = t('metaAciklama', { ofis: tenant.settings.display_name });
   const canonical = page > 1 ? `/blog?sayfa=${page}` : '/blog';
-  return applyPageSeo(page > 1 ? undefined : await sitePageSettings(tenant, 'blog'), {
+  // Yazılar ofisin Türkçe metnidir: İngilizce liste dizine eklenmez; ofisin Türkçe arama motoru metni de kullanılmaz
+  const en = tenant.locale === 'en';
+  return applyPageSeo(page > 1 || en ? undefined : await sitePageSettings(tenant, 'blog'), {
     title,
     description,
     ...pageCanonical(tenant, canonical),
     ...pageShare(tenant, { title, description, path: canonical }, (await getSiteView(tenant)).preview),
+    ...(en ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
   });
 }
 
 function PostCard({ post, featured = false }: { post: PostSummary; featured?: boolean }) {
+  const t = useT(BLOG);
+  const { formatDate } = useFormat();
   return (
     <Link href={`/blog/${post.slug}`} className={featured ? 'group grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-center md:gap-10' : 'group block'}>
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-muted">
@@ -58,18 +70,18 @@ function PostCard({ post, featured = false }: { post: PostSummary; featured?: bo
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
         </p>
         {featured ? (
-          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline">{post.title}</h2>
+          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
         ) : (
-          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline">{post.title}</h2>
+          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
         )}
         {post.excerpt && (
           <p className={featured ? 'mt-4 text-[16.5px] leading-relaxed text-muted-foreground' : 'mt-2 line-clamp-3 text-[14.5px] leading-relaxed text-muted-foreground'}>
-            {post.excerpt}
+            <OfisMetni>{post.excerpt}</OfisMetni>
           </p>
         )}
         {featured && (
           <span className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-foreground">
-            Yazıyı okuyun <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden />
+            {t('yaziyiOkuyun')} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden />
           </span>
         )}
       </div>
@@ -80,6 +92,8 @@ function PostCard({ post, featured = false }: { post: PostSummary; featured?: bo
 export default async function BlogIndexPage({ params, searchParams }: PageProps<'/t/[tenant]/blog'>) {
   const tenant = await requireSiteTenant((await params).tenant, '/blog');
   await guardSitePage(tenant, 'blog');
+  const t = getT(BLOG);
+  const rehber = getT(MENU)('rehber');
   const page = pageFrom(await searchParams);
   const { items, pageCount } = await getPostsPage(tenant.id, page);
   if (page > 1 && items.length === 0) notFound();
@@ -91,20 +105,20 @@ export default async function BlogIndexPage({ params, searchParams }: PageProps<
     <>
       <PageHeader
         tenant={tenant}
-        eyebrow="Rehber"
-        title="Gayrimenkul rehberi"
-        description="Alım, satım, kiralama ve yatırım süreçlerinde bilmeniz gerekenler; tapu, kredi ve bölge bilgileri."
-        crumbs={[{ name: 'Rehber', path: '/blog' }]}
+        eyebrow={rehber}
+        title={t('baslik')}
+        description={t('aciklama')}
+        crumbs={[{ name: rehber, path: '/blog' }]}
       />
       <div className="container-page py-12 sm:py-16">
         {items.length === 0 ? (
           <EmptyState
             icon={BookOpenText}
-            title="Henüz yazı yayınlanmadı"
-            description="Şu anda yayında rehber yazısı yok. Güncel ilanlara göz atabilirsiniz."
+            title={t('bosBaslik')}
+            description={t('bosAciklama')}
             action={
               <Button asChild>
-                <Link href="/ilanlar">İlanlara git</Link>
+                <Link href="/ilanlar">{getT(CERCEVE)('ilanlaraGit')}</Link>
               </Button>
             }
           />

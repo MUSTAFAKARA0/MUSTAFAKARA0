@@ -12,10 +12,19 @@ import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
 import { KARSILASTIR } from '@/i18n/tr/site/karsilastir';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
+import { ARAMA_TALEBI } from '@/i18n/tr/site/arama-talebi';
 import { DIL } from '@/i18n/tr/site/dil';
 import { CEREZ } from '@/i18n/tr/site/cerez';
 import { HATA } from '@/i18n/tr/site/hata';
+import { TALEP_FORMU } from '@/i18n/tr/site/talep-formu';
 import { UST_CUBUK } from '@/i18n/tr/site/ust-cubuk';
+import { DEGERLEME } from '@/i18n/tr/taksonomi/degerleme';
+
+/** Talep formları (S3) */
+const FORM_MODULLERI: readonly Modul[] = [ILETISIM, KRITER, KRITER_FORMU, ARAMA_TALEBI, TALEP_FORMU, DEGERLEME];
 
 /** İlan arama ve ilan sayfası (S2) */
 const ILAN_MODULLERI: readonly Modul[] = [BICIM, ARAMA, BOS_DURUM, GALERI, HARITA, ILAN_ALANLARI, ILAN_ILETISIM, ILAN_KARTI, KARSILASTIR, ILAN, KATALOG];
@@ -29,4 +38,5 @@ export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [
   DIL, ARAYUZ, DOGRULAMA,
   UST_CUBUK, CEREZ, HATA,
   ...ILAN_MODULLERI,
+  ...FORM_MODULLERI,
 ];

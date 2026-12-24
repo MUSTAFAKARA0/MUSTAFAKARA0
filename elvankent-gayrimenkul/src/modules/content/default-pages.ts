@@ -1,7 +1,11 @@
+import { KURUMSAL } from '@/i18n/tr/site/kurumsal';
+
 /**
  * Düzenlenebilir sayfaların varsayılan şablonları. Yönetim panelinde bir
  * sayfa kaydedilene kadar bu şablonlar gösterilir. {{...}} alanları şirket
  * ayarlarından doldurulur; boş alanlar [KÖŞELİ PARANTEZ] ile belirtilir.
+ *
+ * Kurumsal sayfaların metni sözlüktedir (i18n › site/kurumsal). Yasal metinler BURADA kalır ve çevrilmez.
  *
  * HUKUKİ METİNLER TASLAKTIR: kesin hukuki tavsiye değildir ve yayından önce
  * bir hukuk danışmanı tarafından doğrulanmalıdır.
@@ -21,47 +25,18 @@ export const PAGE_DEFINITIONS: Record<PageKey, PageDefinition> = {
   about: {
     key: 'about',
     path: '/hakkimizda',
-    title: 'Hakkımızda',
-    description: 'Ofisimiz, çalışma şeklimiz ve iletişim bilgilerimiz.',
+    title: KURUMSAL.tr['baslik.about'],
+    description: KURUMSAL.tr['aciklama.about'],
     legal: false,
-    template: `{{sirket}}, {{hizmet_bolgesi}} gayrimenkul alım, satım ve kiralama süreçlerinde danışmanlık hizmeti sunar.
-
-## Nasıl çalışırız?
-
-- Her gayrimenkulü yerinde inceler, bilgileri eksiksiz ve doğru şekilde paylaşırız.
-- Fiyatlandırmayı bölgedeki güncel ilanlar ve piyasa koşullarıyla birlikte değerlendiririz.
-- Süreç boyunca alıcı, satıcı, kiracı ve mülk sahibini düzenli olarak bilgilendiririz.`,
+    template: KURUMSAL.tr['metin.about'],
   },
   services: {
     key: 'services',
     path: '/hizmetlerimiz',
-    title: 'Hizmetlerimiz',
-    description: 'Satış, kiralama, fiyat analizi ve tapu süreçlerinde danışmanlık.',
+    title: KURUMSAL.tr['baslik.services'],
+    description: KURUMSAL.tr['aciklama.services'],
     legal: false,
-    template: `## Satış danışmanlığı
-
-Gayrimenkulünüzü doğru alıcıyla buluşturmak için ilandan tapuya kadar süreci birlikte yönetiriz.
-
-- Mülkün yerinde incelenmesi ve bilgilerin eksiksiz derlenmesi
-- İlan metni ve fotoğraf hazırlığı
-- Alıcı adaylarıyla görüşme ve randevu organizasyonu
-- Tapu devrine kadar evrak ve adım takibi
-
-## Kiralama
-
-Mülk sahibi ve kiracı için anlaşılır ve güvenli bir kiralama süreci sunarız.
-
-- Kiracı adaylarıyla ön görüşme
-- Kira sözleşmesi hazırlığında destek
-- Teslim ve demirbaş tutanağı
-
-## Piyasa ve fiyat analizi
-
-Bölgedeki benzer ilanlara ve güncel piyasa koşullarına göre gerçekçi bir fiyat aralığı belirlemenize yardımcı oluruz. Resmi değerleme raporu için SPK lisanslı değerleme uzmanlarına yönlendiririz.
-
-## Tapu ve evrak süreçleri
-
-Alım-satım ve kiralama işlemlerinde gerekli belgeler ve resmi adımlar konusunda yol gösteririz.`,
+    template: KURUMSAL.tr['metin.services'],
   },
   kvkk: {
     key: 'kvkk',

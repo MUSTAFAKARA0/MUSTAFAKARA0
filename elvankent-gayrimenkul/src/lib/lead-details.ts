@@ -18,6 +18,8 @@ export function leadDetailRows(details: unknown): [string, string][] {
   const d = asRecord(details);
   const valuation = asRecord(d.valuation);
   const rows: [string, string][] = [];
+  // Yalnız Türkçe olmayan sayfadan gelen talepte yazılıdır (app/actions/public.ts)
+  if (d.locale === 'en') rows.push(['Ziyaretçinin dili', 'İngilizce']);
   for (const [key, flat, label] of VALUATION_FIELDS) {
     const value = asText(valuation[key]) ?? asText(d[flat]);
     if (value !== null) rows.push([label, key === 'condition' ? (VALUATION_CONDITIONS.find((c) => c.value === value)?.label ?? value) : value]);
