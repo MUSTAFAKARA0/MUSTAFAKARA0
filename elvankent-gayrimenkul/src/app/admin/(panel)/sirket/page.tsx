@@ -8,6 +8,8 @@ import { AdminPageHeader } from '@/components/panel/ui';
 import { parseOpeningHours } from '@/modules/content/hours';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { brandingUrl } from '@/modules/media/variants';
+import { slugify } from '@/lib/slug';
+import { initialMapCity } from '@/modules/properties/map-city';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { getSiteAdmin } from '@/modules/platform/sites';
 import { requirePagePermission } from '@/platform/auth/session';
@@ -36,7 +38,8 @@ export default async function CompanySettingsPage() {
   const colorsLocked = designLocked((await getOrgSetup(ctx.supabase, ctx.org.id)).setup);
   const s = site.brand;
   const pending = new Set(Object.keys(site.draft.brand));
-  const city = taxonomy.cities.find((c) => c.latitude !== null && c.longitude !== null);
+  const officeCity = slugify(s.address_city ?? '');
+  const city = initialMapCity(taxonomy.cities.filter((c) => c.latitude !== null && c.longitude !== null), (c) => c.slug === officeCity);
   const str = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value));
 
   return (
