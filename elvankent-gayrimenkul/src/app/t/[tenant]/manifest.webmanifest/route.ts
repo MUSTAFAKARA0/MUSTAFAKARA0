@@ -14,6 +14,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   const manifest = {
     name: s.display_name,
     short_name: s.display_name.length > 12 ? s.display_name.split(/\s+/)[0] : s.display_name,
+    // i18n-disi: uygulama bildirimi tektir ve Türkçedir (lang: 'tr'); /en altında karşılığı yok
     description: s.tagline ?? s.description ?? `${s.display_name} gayrimenkul ilanları`,
     lang: 'tr',
     start_url: '/',

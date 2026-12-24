@@ -1,3 +1,5 @@
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { SEO } from '@/i18n/tr/site/seo';
 import { getShowcaseProperties } from '@/modules/properties/queries';
 import { brandingUrl, mediaUrl } from '@/modules/media/variants';
 import { imageAsJpegDataUrl, OG_CACHE_PUBLIC, OG_SIZE, renderSiteOgImage } from '@/modules/seo/og-image';
@@ -14,6 +16,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   if (!route) return new Response('Not found', { status: 404 });
   const { tenant, preview } = route;
   const s = tenant.settings;
+  const t = ceviriciSunucu(SEO, tenant.locale ?? 'tr');
   const theme = buildTheme(s.primary_color, s.accent_color);
 
   let photoSrc = brandingUrl(s.hero_image_url);
@@ -25,8 +28,8 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
 
   return renderSiteOgImage({
     brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: tenant.siteAddress && new URL(tenant.siteAddress).host },
-    headline: s.hero_title ?? s.tagline ?? 'Satılık ve kiralık gayrimenkuller',
-    subline: s.service_area ? `${s.service_area} satılık ve kiralık daire, villa, ticari gayrimenkul ve arsa ilanları` : s.description,
+    headline: s.hero_title ?? s.tagline ?? t('gorselBaslik'),
+    subline: s.service_area ? t('gorselAciklama', { bolge: s.service_area }) : s.description,
     photo,
     cacheControl: routeCacheControl(preview, OG_CACHE_PUBLIC),
   });

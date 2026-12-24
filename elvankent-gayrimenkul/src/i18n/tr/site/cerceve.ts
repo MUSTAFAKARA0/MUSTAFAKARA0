@@ -33,4 +33,6 @@ export const CERCEVE = modul('site/cerceve', {
   aramaSonuclari: 'Arama sonuçları',
   bolgeler: 'Bölgeler',
   tumBolgeler: 'Tüm bölgeler',
+  /** Harita sağlayıcısının atıf satırı; {osm} bağlantıdır */
+  haritaAtfi: '{osm} katkıda bulunanlar',
 });

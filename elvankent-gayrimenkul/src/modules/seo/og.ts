@@ -32,6 +32,7 @@ export function siteOgImage(tenant: Pick<Tenant, 'settings'>, preview = false): 
 
 /** İlan paylaşım görseli: kapak fotoğrafı + başlık + fiyat (/ilan/{slug}/og) */
 export function listingOgImage(p: { slug: string; title: string; updatedAt: string }): OgImageRef {
+  // i18n-disi: adres
   return { url: `/ilan/${p.slug}/og?v=${version(p.updatedAt)}`, width: 1200, height: 630, alt: p.title };
 }
 

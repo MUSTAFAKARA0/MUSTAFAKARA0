@@ -1,3 +1,5 @@
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { SEO } from '@/i18n/tr/site/seo';
 import { formatArea, formatListingPrice } from '@/lib/format';
 import { mediaUrl } from '@/modules/media/variants';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
@@ -15,6 +17,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   if (!p) return new Response('Not found', { status: 404 });
 
   const s = tenant.settings;
+  const t = ceviriciSunucu(SEO, tenant.locale ?? 'tr');
   const theme = buildTheme(s.primary_color, s.accent_color);
   const source = p.ogImage ?? p.cover;
   const photo = source ? await imageAsJpegDataUrl(mediaUrl(source, 1440), request.url, OG_SIZE.width, OG_SIZE.height) : null;
@@ -28,7 +31,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
     facts,
     location: [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || p.cityName,
     referenceNo: p.referenceNo,
-    statusLabel: p.status === 'sold' ? 'Satıldı' : p.status === 'rented' ? 'Kiralandı' : p.isDemo ? 'Demo ilan' : null,
+    statusLabel: p.status === 'sold' ? t('satildi') : p.status === 'rented' ? t('kiralandi') : p.isDemo ? t('demoIlan') : null,
     photo,
   });
 }

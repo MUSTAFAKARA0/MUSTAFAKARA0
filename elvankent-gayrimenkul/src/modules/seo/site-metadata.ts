@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { SEO } from '@/i18n/tr/site/seo';
 import { brandingUrl } from '@/modules/media/variants';
 import { baseOpenGraph, shareImages, siteOgImage } from '@/modules/seo/og';
 import type { SeoConfig } from '@/site-config/schema';
@@ -15,6 +17,9 @@ import type { OrgSettings } from '@/platform/tenant/tenant';
  * P0.3 migration'ıyla seo bölümüne taşındı ve artık okunmaz. Sayfalar kanonik adresi göreli yazar;
  * metadataBase kiracının çözümlenmiş adresidir (alan adı / alt alan adı; sabit alan adı yok).
  */
+type SeoT = T<typeof SEO.tr>;
+const TR = trCevirici(SEO);
+
 export interface SiteMetadataInput {
   settings: Pick<OrgSettings, 'display_name' | 'description' | 'service_area' | 'favicon_url' | 'og_image_url' | 'google_site_verification' | 'updated_at'>;
   seo: Pick<SeoConfig, 'title' | 'description' | 'robots'>;
@@ -30,15 +35,18 @@ export interface SiteMetadataInput {
   ownAddress?: boolean;
   /** Ortam düzeyindeki yedek doğrulama kodu */
   envVerification?: string | null;
+  /** Sayfa dilinin çeviricisi; verilmezse Türkçe */
+  t?: SeoT;
 }
 
-export function siteTitle(i: Pick<SiteMetadataInput, 'settings' | 'seo'>): string {
-  return i.seo.title ?? `${i.settings.display_name} | Satılık ve kiralık gayrimenkuller`;
+export function siteTitle(i: Pick<SiteMetadataInput, 'settings' | 'seo' | 't'>): string {
+  return i.seo.title ?? (i.t ?? TR)('siteBaslik', { ad: i.settings.display_name });
 }
 
-export function siteDescription(i: Pick<SiteMetadataInput, 'settings' | 'seo'>): string {
+export function siteDescription(i: Pick<SiteMetadataInput, 'settings' | 'seo' | 't'>): string {
   const s = i.settings;
-  return i.seo.description ?? s.description ?? `${s.display_name}: ${s.service_area ? `${s.service_area} ` : ''}satılık ve kiralık daire, villa, ticari gayrimenkul ve arsa ilanları.`;
+  const t = i.t ?? TR;
+  return i.seo.description ?? s.description ?? (s.service_area ? t('siteAciklamaBolge', { ad: s.display_name, bolge: s.service_area }) : t('siteAciklama', { ad: s.display_name }));
 }
 
 /** Önizleme ve taslak sayfaları her koşulda arama motorlarına kapalıdır */
@@ -94,7 +102,7 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
     // Göreli manifest / otomatik simge adresleri metadataBase ile başka müşterinin alan adına çözülürdü: adressizde yazılmaz
     ...(hasOwnAddress ? { manifest: '/manifest.webmanifest' } : {}),
     ...(siteNoindex(i) ? { robots: { index: false, follow: false } } : {}),
-    // Ofisin yüklediği simge; yoksa ofis adından ve renginden üretilen otomatik simge
+    // Ofisin yüklediği simge; yoksa ofis adından ve renginden üretilen otomatik simge (i18n-disi: adres)
     ...(favicon ? { icons: { icon: favicon, apple: favicon } } : hasOwnAddress ? { icons: { icon: { url: '/site-icon', type: 'image/svg+xml' }, apple: '/site-icon/apple' } } : {}),
     ...(verification && !i.preview ? { verification: { google: verification } } : {}),
   };

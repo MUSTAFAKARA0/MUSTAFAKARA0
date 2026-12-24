@@ -44,7 +44,11 @@
     "src/components/common/site-link.tsx",
     "src/components/common/use-site-router.ts",
     "src/hooks/use-form-tasima.ts",
-    "src/lib/form-tasima.ts"
+    "src/lib/form-tasima.ts",
+    "src/modules/seo",
+    "src/modules/maps/providers.ts",
+    "src/app/t/[tenant]/page.tsx",
+    "src/app/t/[tenant]/robots.txt"
   ],
   "baglanti": [
     "src/app/t/[tenant]/ilan/**",

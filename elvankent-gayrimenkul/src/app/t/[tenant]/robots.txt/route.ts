@@ -30,6 +30,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
     '',
     // Demo/önizleme: site haritası duyurulmaz; tüm yanıtlar X-Robots-Tag: noindex taşır
     // (taramayı engellemek yerine noindex kullanılır; engellenen sayfanın noindex'i görülemez)
+    // i18n-disi: robots.txt açıklama satırı; ziyaretçi metni değil
     ...(announceSitemap ? [`Sitemap: ${tenantUrl(tenant, '/sitemap.xml')}`, ''] : ['# Site haritası duyurulmuyor: demo / önizleme ortamı ya da dizine kapalı site', '']),
   ].join('\n');
 
