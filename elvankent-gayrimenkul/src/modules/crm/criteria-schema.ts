@@ -147,9 +147,10 @@ export const EMPTY_CRITERIA: CriteriaInput = {
   notes: null,
 };
 
-/** Kullanıcı girdisi: "4.500.000" ya da "4500000" → 4500000; boş → null; ondalık / harf → NaN (doğrulama reddeder) */
-export function parseWholeNumber(raw: string | null | undefined): number | null {
-  const s = (raw ?? '').trim();
+/** Kullanıcı girdisi: "4.500.000" ya da "4500000" → 4500000; boş → null; ondalık / harf → NaN (doğrulama reddeder).
+ *  İngilizcede binlik ayırıcı virgül de kabul edilir ("4,500,000"); Türkçede virgül ondalıktır, reddedilir. */
+export function parseWholeNumber(raw: string | null | undefined, locale: Locale = 'tr'): number | null {
+  const s = locale === 'tr' ? (raw ?? '').trim() : (raw ?? '').trim().replace(/,(?=\d{3}(?!\d))/g, ' ');
   if (!s) return null;
   if (!/^\d{1,3}([. ]?\d{3})*$/.test(s) && !/^\d+$/.test(s)) return Number.NaN;
   return Number(s.replace(/[. ]/g, ''));

@@ -17,7 +17,7 @@ const list = (dir, re) => readdirSync(`${ROOT}${dir}`, { recursive: true }).filt
 const read = (f) => readFileSync(`${ROOT}${f}`, 'utf8');
 const slots = (v) => [...new Set((typeof v === 'string' ? [v] : Object.values(v)).flatMap((s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1])))].sort();
 /** İngilizce metinde bilerek Türkçe harf taşıyan değerler (dilin kendi adı, özel ad): 'modül:anahtar' */
-const TURKCE_HARF_IZINLI = new Set([]);
+const TURKCE_HARF_IZINLI = new Set(['taksonomi/katalog:ozellik.banliyo']); // Başkentray: hattın adı
 
 /** Bir modülün bütün kusurları (deneme verisiyle de sınanır: denetim gerçekten yakalıyor mu) */
 function kusurlar(m, en) {
