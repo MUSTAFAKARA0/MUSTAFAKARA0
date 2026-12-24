@@ -49,11 +49,12 @@ export function UtilityHeader(props: HeaderPatternInput) {
       <div className="site-header-bar kp-util-main container-page">
         {m.logo('max-w-full justify-self-start', dark ? 'light' : 'dark')}
         <div className="kp-util-nav">
-          <DesktopNav items={m.nav} />
+          <DesktopNav items={m.nav} genis={m.genis} />
         </div>
         <div className="kp-util-actions">
+          {m.dil('xl')}
           {m.quick({ compact: true })}
-          {m.menu()}
+          {m.menu({ genis: m.genis })}
         </div>
       </div>
     </header>

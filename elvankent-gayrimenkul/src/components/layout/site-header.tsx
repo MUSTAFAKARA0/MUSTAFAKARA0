@@ -102,7 +102,10 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
       {/* Üç bölge: marka (sol) · menü (tam ortada) · aksiyonlar (sağ). Telefonda marka + aksiyonlar + menü düğmesi. */}
       <div
         className={cn(
-          'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6',
+          genis
+            ? // Seçici varken eylemler kendi genişliğinden dara inmez: menü ortadan biraz kayar, üstüne binilmez
+              'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] lg:gap-6'
+            : 'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6',
           h.height === 'compact' ? 'h-14 lg:h-16' : 'h-16 lg:h-[78px]',
         )}
       >

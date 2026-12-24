@@ -200,7 +200,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
         <ul className="flex flex-wrap gap-x-5 gap-y-2">
           {legalLinks.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="hover:text-inverse-foreground">
+              <Link href={l.href} hrefLang={t.locale === 'tr' ? undefined : 'tr'} className="hover:text-inverse-foreground">
                 {l.label}
               </Link>
             </li>

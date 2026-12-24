@@ -180,6 +180,7 @@ export function MobileMenu({
   showFavorites = true,
   dilSecici = null,
   genis = false,
+  hepAcik = false,
 }: {
   items: NavItem[];
   name: string;
@@ -192,6 +193,8 @@ export function MobileMenu({
   dilSecici?: React.ReactNode;
   /** DesktopNav ile aynı değer: menü düğmesi satır içi menü açılana dek görünür */
   genis?: boolean;
+  /** Menü düğmesi her ekranda görünür (satır içi menüsü olmayan saydam desen) */
+  hepAcik?: boolean;
 }) {
   const t = useT(UST_CUBUK);
   const [open, setOpen] = useState(false);
@@ -203,7 +206,7 @@ export function MobileMenu({
       <DialogTrigger asChild>
         <button
           type="button"
-          className={`inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted ${genis ? 'xl:hidden' : 'lg:hidden'}`}
+          className={`inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted ${hepAcik ? '' : genis ? 'xl:hidden' : 'lg:hidden'}`}
           aria-label={t('menuyuAc')}
         >
           <Menu className="size-6" />

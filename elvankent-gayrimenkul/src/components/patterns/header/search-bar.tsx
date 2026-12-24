@@ -35,6 +35,7 @@ export function SearchBarHeader(props: HeaderPatternInput) {
         {m.logo('min-w-[6.5rem] max-w-[min(100%,17rem)]')}
         {form('kp-hdr-q', 'kp-hdr-search-desk')}
         <div className="kp-hdr-actions">
+          {m.dil('lg')}
           {m.quick({ compact: true })}
           {m.menu()}
         </div>

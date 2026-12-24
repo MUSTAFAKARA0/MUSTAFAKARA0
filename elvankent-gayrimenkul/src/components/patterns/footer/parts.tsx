@@ -138,7 +138,7 @@ export function LegalRow({ m, className }: { m: FooterModel; className?: string 
       <ul className="flex flex-wrap gap-x-5 gap-y-2">
         {LEGAL_LINKS.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="hover:text-inverse-foreground">
+            <Link href={l.href} hrefLang={t.locale === 'tr' ? undefined : 'tr'} className="hover:text-inverse-foreground">
               {t(l.label)}
             </Link>
           </li>
