@@ -44,7 +44,7 @@ const en = {
   suzgecBos: 'No tasks match these filters',
   suzgecBosAciklama: 'Change or clear the filters.',
   bos: 'No tasks yet',
-  bosAciklama: 'Add things to do as tasks: client calls, title deed appointments, paperwork to follow up.',
+  bosAciklama: 'Add things to do as tasks: client calls, land registry appointments, paperwork to follow up.',
   tumGorevler: 'All tasks',
   tumGorevlereDon: '← All tasks',
   ilkGorev: 'Add your first task',

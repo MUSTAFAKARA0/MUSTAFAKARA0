@@ -19,7 +19,7 @@ const en = {
   'talep.sorumluDegisti': 'Someone else has changed the assigned agent in the meantime. Refresh the page and try again.',
   'talep.guncellendi': 'Lead updated.',
   'talep.notBos': 'The note cannot be empty.',
-  'talep.notUzun': 'The note can be up to 4000 characters long.',
+  'talep.notUzun': 'The note can be up to 4,000 characters long.',
   'talep.kayitEklendi': 'Entry added.',
   'talep.silindi': 'Lead deleted.',
   'talep.geriYuklendi': 'Lead restored.',

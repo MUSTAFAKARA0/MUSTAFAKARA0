@@ -2,7 +2,7 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { SITE_SEKMELERI } from '@/i18n/tr/konsol/site-sekmeleri';
 
 const en = {
-  merkez: 'Site Control Centre',
+  merkez: 'Website Control Centre',
   genel: 'General',
   marka: 'Brand',
   tema: 'Theme',

@@ -4,7 +4,7 @@ import type { GIRIS_SAYFASI } from '@/i18n/tr/panel/giris-sayfasi';
 const en = {
   girisBaslik: 'Sign in',
   yonetimPaneli: 'Office panel',
-  panelAdi: 'Office Panel',
+  panelAdi: 'Office panel',
   girisAciklama: 'Sign in to your account to continue.',
   ayriGiris: 'The office panel needs a separate sign-in. Sign in with your office account; your other open session will be closed.',
   siteyeDon: '← Back to website',

@@ -3,7 +3,7 @@ import type { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 
 const en = {
   bos: 'No areas to show on the map: only areas with at least 5 unique clients are drawn.',
-  etiket: 'Demand map: {sayi} {duzey}; the same figures are in the table',
+  etiket: 'Demand map by {duzey} ({sayi} shown); the same figures are in the table',
   not: 'The area of each circle is proportional to the number of clients (capped for large values); areas with <5 or 0 are not drawn.',
   konumsuz: 'Areas with no position on the map ({n})',
   daire: { one: '{ad}: {n} client', other: '{ad}: {n} clients' },

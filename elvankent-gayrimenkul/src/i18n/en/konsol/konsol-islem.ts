@@ -10,7 +10,7 @@ const en = {
   denemeYok: 'This office has no current trial subscription; first assign the plan with the "Trial" status.',
   denemeKapali: 'Setting the pilot period is not active yet (pending migration H).',
   denemeGuncellendi: 'Trial (pilot) end date updated.',
-  alanEklendi: 'Domain added. To verify it, create the TXT record shown at the domain provider.',
+  alanEklendi: 'Domain added. To verify it, create the TXT record shown here in your DNS settings at the domain provider.',
   alanYok: 'Domain not found.',
   alanDogrulandi: 'Domain ownership verified.',
   alanAktif: 'The domain is active; the website opens at this address.',

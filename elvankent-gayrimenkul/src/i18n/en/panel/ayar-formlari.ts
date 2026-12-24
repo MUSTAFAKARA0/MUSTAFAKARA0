@@ -9,7 +9,7 @@ const en = {
   adresOrnek: 'name@yourdomain.com',
   adresKaldir: 'Remove address {n}',
   adresEkle: 'Add address',
-  epostaHazirDegil: 'Email sending is not set up on the server yet. Leads still appear in the panel; for emails, the platform admin needs to complete the sending service (Resend) and domain verification (SPF/DKIM).',
+  epostaHazirDegil: 'Email sending is not set up on the server yet. Leads still appear in the panel; for emails, the platform admin needs to finish setting up the sending service (Resend) and verify the domain (SPF/DKIM).',
   kaydediliyor: 'Saving…',
   bildirimleriKaydet: 'Save notifications',
   gonderildi: 'Sent.',

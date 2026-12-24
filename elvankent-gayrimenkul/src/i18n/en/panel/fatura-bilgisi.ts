@@ -3,7 +3,7 @@ import type { FATURA_BILGISI } from '@/i18n/tr/panel/fatura-bilgisi';
 
 const en = {
   kaydedildi: 'Saved.',
-  'alan.legal_name': 'Company name / full name',
+  'alan.legal_name': 'Registered company name / full name',
   numaraTuru: 'Number type',
   kayitli: 'Saved: {numara}. To change it, enter the new number; if you leave this empty, the saved number is kept.',
   tcknIpucu: '11 digits. Shown masked once saved.',
@@ -15,7 +15,7 @@ const en = {
   kaydet: 'Save',
   vknIpucu: '10 digits.',
   'tur.vkn': 'Company tax ID (VKN)',
-  'tur.tckn': 'Sole trader ID (TCKN)',
+  'tur.tckn': 'Turkish ID number (TCKN, sole trader)',
   'turKisa.vkn': 'VKN',
   'turKisa.tckn': 'TCKN',
   zorunlu: '{alan} is required.',

@@ -2,7 +2,7 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { KABUK } from '@/i18n/tr/panel/kabuk';
 
 const en = {
-  panelAdi: 'Office Panel',
+  panelAdi: 'Office panel',
   yonetimMenusu: 'Main menu',
   yeni: 'new',
   altMenu: '{ad} submenu',
@@ -25,7 +25,7 @@ const en = {
   menuyuAc: 'Open menu',
   icerigeGec: 'Skip to content',
   ofisEtiketi: '{ad} – Office panel',
-  siteyiGor: 'View site',
+  siteyiGor: 'View website',
   yeniIlan: 'New listing',
   sifreBelirleyin: 'Set a new password to continue.',
   sifreSimdi: 'Change password now',

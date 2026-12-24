@@ -19,13 +19,13 @@ const en = {
   taslakta: 'In draft.',
   yayindaki: 'Live: {deger}',
   bosOtomatik: 'blank (automatic)',
-  taslakKaydedildi: 'Saved as a draft.',
+  taslakKaydedildi: 'Saved to draft.',
   anaBaslik: 'Home page title',
   anaBaslikIpucu: 'Shown for your home page in search results. Recommended: 30–65 characters.',
   anaAciklama: 'Home page description',
   anaAciklamaIpucu: 'Recommended: 110–160 characters. Do not make claims you cannot verify (the best, number one and so on).',
   dogrulama: 'Google Search Console verification code',
   dogrulamaIpucu: 'You can paste the code from Search Console › “HTML tag”, or the whole tag.',
-  taslagaKaydet: 'Save as draft',
+  taslagaKaydet: 'Save to draft',
 } satisfies Ceviri<typeof SEO_FORMU>;
 export default en;

@@ -46,7 +46,7 @@ const en = {
   askiAciklama: 'The website of a suspended office goes offline and its members cannot sign in to the panel; no data is deleted.',
   sahipHesabi: 'Owner account',
   sahipAciklama: 'The password is never shown to anyone; the owner sets it using a single-use invitation link.',
-  ilkKurulum: 'First-time setup',
+  ilkKurulum: 'Initial setup',
   ilkKurulumAciklama: 'The setup the owner goes through on first sign-in, and the one-off design choice.',
   kullanim: 'Usage',
   kullanici: 'Users',

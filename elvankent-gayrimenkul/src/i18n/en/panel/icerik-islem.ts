@@ -1,6 +1,7 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { ICERIK_ISLEM } from '@/i18n/tr/panel/icerik-islem';
 import menu from '@/i18n/en/panel/menu';
+import cubuk from '@/i18n/en/panel/site-cubugu';
 
 const en = {
   gerekli: '{alan} is required.',
@@ -59,6 +60,6 @@ const en = {
   'yonlendirme.silindi': 'Redirect deleted.',
   'seo.gorselAdresi': 'Enter an image address that starts with https://, or upload an image.',
   'seo.dogrulamaKodu': 'The verification code must be 10–100 letters, numbers, - or _.',
-  'seo.kaydedildi': `Saved as a draft. To show it on your website, go to ${menu['oge.siteYonetimi']} › “Publish”.`,
+  'seo.kaydedildi': `Saved to draft. To show it on your website, go to ${menu['oge.siteYonetimi']} › “${cubuk.degisiklikleriYayinla}”.`,
 } satisfies Ceviri<typeof ICERIK_ISLEM>;
 export default en;

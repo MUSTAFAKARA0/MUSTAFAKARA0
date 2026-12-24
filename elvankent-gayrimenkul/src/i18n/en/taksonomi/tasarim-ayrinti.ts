@@ -15,7 +15,7 @@ const en = {
   'tema.yalin.aciklama': 'Less is more: a single typeface, plenty of white space, square-cornered images, cards without outlines and a light footer.',
   'tema.yalin.kime': 'Agencies that want a plain, strong brand look',
   'tema.rezidans.aciklama': 'The feel of a development launch: strong serif heading, deep-shadowed cards, photo-led hero and a dark header.',
-  'tema.rezidans.kime': 'Developments, serviced residences and new-build sales',
+  'tema.rezidans.kime': 'Developments, residence apartments and new-build sales',
   'tema.doga.aciklama': 'Organic and warm: large rounded corners, soft serif heading, natural tones and a footer in the brand colour.',
   'tema.doga.kime': 'Villas, land and life close to nature',
   'tema.dergi.aciklama': 'Editorial: magazine typography, fine dividing lines, square-cornered images, split hero and a light footer.',

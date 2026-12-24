@@ -29,7 +29,7 @@ const en = {
   eposta: 'Email',
   kaynak: 'Source',
   notlar: 'Notes',
-  kvkkOnayi: 'KVKK notice confirmed',
+  kvkkOnayi: 'KVKK notice acknowledged',
   kayitTarihi: 'Date added',
   tarih: 'Date',
   talepTuru: 'Lead type',

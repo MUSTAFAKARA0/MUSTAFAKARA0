@@ -169,14 +169,14 @@ describe('B4 konsolun kalan ekranları', () => {
   test('abonelik kuralları: süre, sayı ve koşul iki dilde de yazılı', () => {
     const t = en(ABONELIK_KURALI);
     const p = (enforced) => termPolicy(enforced === null ? null : { enforced, paid_grace_days: 5, site_suspend_after_days: 21 });
-    assert.match(termRule('paid', p(true), t), /5-day grace period.*restricted.*21 days after the date.*No data is deleted\./);
+    assert.match(termRule('paid', p(true), t), /^Once the end date passes, a 5-day grace period.*restricted.*closes 21 days after the end date\. No data is deleted\.$/);
     assert.match(termRule('trial', p(true), t), /no grace period.*21 days/);
     assert.match(termRule('trial', p(false), t), /currently off/);
     assert.match(termRule('paid', p(null), t), /^If subscription restrictions are on.*If they are off, only a warning appears\.$/);
     const now = new Date('2026-12-24T09:00:00Z');
     const sub = { status: 'active', trialEndsAt: null, renewalAt: '2027-02-01T20:59:59Z' };
     assert.match(planChangeWarning(sub, 'active', new Date('2027-01-05T20:59:59Z'), now, t), /5 January 2027.*period ends 1 February 2027.*loses its remaining days/);
-    assert.match(planChangeWarning(sub, 'trialing', null, now, t), /14-day trial starting today\. The current period end \(1 February 2027\) is deleted\./);
+    assert.match(planChangeWarning(sub, 'trialing', null, now, t), /14-day trial starting today\. The current period end \(1 February 2027\) will be removed\./);
     assert.equal(extensionError(new Date('2029-01-01T00:00:00Z'), null, now, t), 'The period end can be at most 400 days ahead.');
   });
   test('denetim kaydındaki hazır etiketler çevrilir, tanınmayan etiket ve Türkçe çıktı aynı kalır', () => {

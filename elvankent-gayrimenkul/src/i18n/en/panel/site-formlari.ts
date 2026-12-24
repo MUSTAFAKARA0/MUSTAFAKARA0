@@ -119,7 +119,7 @@ const en = {
   sutunEkle: 'Add column',
   varsayilanSutunlaraDon: 'Back to the default columns',
   'sayfa.degerlemeTalebi': 'Request a valuation',
-  sayfalarAciklama: 'The visibility, title and search/sharing settings here are saved to the draft and appear on your site when you choose "Publish". Page text (About us, KVKK etc.) is edited in the office panel under Content › Pages and goes live as soon as it is saved.',
+  sayfalarAciklama: 'The visibility, title and search/sharing settings here are saved to the draft and appear on your site when you choose "Publish changes". Page text (About us, KVKK etc.) is edited in the office panel under Content › Pages and goes live as soon as it is saved.',
   seoOzel: 'custom SEO title',
   yayinda: 'Live',
   sayfaBasligi: 'Page title',

@@ -13,7 +13,7 @@ const en = {
   konumSiniri: 'You can choose up to 20 locations.',
   paraBirimi: 'That currency is not valid.',
   tarih: 'Choose a valid date.',
-  notUzun: 'The note can be up to 1000 characters long.',
+  notUzun: 'The note can be up to 1,000 characters long.',
   butceTers: 'The maximum budget cannot be lower than the minimum.',
   alanTers: 'The maximum area cannot be smaller than the minimum.',
   odaYalnizKonut: 'The number of rooms only applies to homes.',

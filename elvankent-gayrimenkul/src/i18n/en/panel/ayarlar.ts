@@ -45,7 +45,7 @@ const en = {
   kapali: 'Off',
   gonderilmedi: 'Not sent',
   gorunurlukAciklama: 'Which clients, leads and appointments agents can see. Owners and admins always see everything. When an assignment changes, the previous agent loses access immediately.',
-  disaAktarmaAciklama: 'Download your records to back them up or move them to another system. Every export is written to the security log.',
+  disaAktarmaAciklama: 'Download your records to back them up or move them to another system. Every export is written to the security and activity log.',
   disaAktarmaNotu: 'Files may contain personal data (KVKK, Turkey’s data protection law). Store them securely and share them only with authorised people. CSV files are separated by semicolons so that they open correctly in Turkish Excel.',
   demoAciklama: 'Sample listings that came with the setup, marked “DEMO” on your website.',
   demoTasiBaslik: 'Move demo listings to the bin?',

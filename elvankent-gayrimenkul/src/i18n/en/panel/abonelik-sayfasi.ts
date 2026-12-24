@@ -18,7 +18,7 @@ const en = {
   faturaKapali: 'Billing details are not available yet.',
   sonGuncelleme: 'Last updated: {tarih}',
   faturaSilBaslik: 'Delete billing details?',
-  faturaSilAciklama: 'The saved name, tax number and address are deleted. The audit log shows only that they were deleted.',
+  faturaSilAciklama: 'The saved name, tax number and address are deleted. The activity log shows only that they were deleted.',
   sil: 'Delete',
   faturaSil: 'Delete billing details',
   gecmis: 'Payment history',

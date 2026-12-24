@@ -14,7 +14,7 @@ const en = {
   notOrnek: 'Agent note (e.g. “Near a school, within budget”)',
   baslik: 'Title',
   baslikIpucu: 'The title the client will see',
-  baslikOrnek: 'e.g. Three-bedroom homes for Mrs Smith',
+  baslikOrnek: 'e.g. Homes with 3 bedrooms + 1 living room for Mrs Smith',
   mesaj: 'Message',
   musteri: 'Client',
   gecerlilik: 'Link valid for',

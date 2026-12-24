@@ -15,7 +15,7 @@ const en = {
   kapali: 'Off',
   acikKucuk: 'on',
   kapaliKucuk: 'off',
-  ozellikNotu: 'Feature changes take effect as soon as they are saved and are written to the audit log.',
+  ozellikNotu: 'Feature changes take effect as soon as they are saved and are written to the system log.',
   ofisTasarimlari: 'Designs available to the office',
   izinKapali: 'This feature requires the 20261004000001_design_family_access migration to be applied to the database.',
   globalKapali: 'Switched off globally: not shown to the office',

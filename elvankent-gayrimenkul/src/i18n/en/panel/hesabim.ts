@@ -7,7 +7,7 @@ const en = {
   sifreDegistir: 'Change password',
   sifreAciklama: 'Choose a strong password that you do not use on other websites.',
   ikiAdim: 'Two-step verification',
-  ikiAdimAciklama: 'When you sign in, you enter your password and a code from the authenticator app on your phone. Even if someone gets hold of your account, they cannot access the panel.',
+  ikiAdimAciklama: 'When you sign in, you enter your password and a code from the authenticator app on your phone. Even if someone gets hold of your password, they cannot open the panel.',
   acik: 'On',
   kapali: 'Off',
   zorunlu: 'Office policy: required',

@@ -81,7 +81,7 @@ const en = {
   anonimDugme: 'Anonymise (KVKK)',
   silSoru: 'Move this client to the bin?',
   silAciklama: 'The client is removed from the list. Their leads stay in the history.',
-  sil: 'Delete',
+  sil: 'Move to bin',
   silDugme: 'Move to bin',
   hizliIletisim: 'Quick contact',
   araDugme: 'Call',

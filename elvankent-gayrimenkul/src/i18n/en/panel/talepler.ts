@@ -56,7 +56,7 @@ const en = {
   kriterler: 'Search criteria',
   satilik: 'For sale',
   kiralik: 'For rent',
-  turBelirtilmedi: 'type not specified',
+  turBelirtilmedi: 'category not specified',
   gorevler: 'Tasks',
   gorevEkle: 'Add task',
   buTalep: 'This lead',

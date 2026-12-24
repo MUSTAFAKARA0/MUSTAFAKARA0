@@ -3,8 +3,8 @@ import type { SITE_MENUSU } from '@/i18n/tr/konsol/site-menusu';
 
 const en = {
   diger: '{ad}: more actions',
-  goruntule: 'View site',
-  ayarlar: 'Site settings',
+  goruntule: 'View website',
+  ayarlar: 'Website settings',
   tema: 'Theme and appearance',
   sayfalar: 'Pages',
   seo: 'SEO',

@@ -6,7 +6,7 @@ const en = {
   segment: 'Segment',
   tumu: 'All',
   ara: 'Search design families',
-  araIpucu: 'Name, description or best for',
+  araIpucu: 'Name, tag or who it suits',
   sirala: 'Sort',
   koyuTema: 'Dark theme',
   temizle: 'Clear filters',

@@ -36,7 +36,7 @@ const en = {
   kisitliMod: 'The panel is in restricted mode',
   siteAcik: 'Your website is open to visitors.',
   siteAcikSure: { one: 'Your website is open to visitors; it will be suspended in {n} day.', other: 'Your website is open to visitors; it will be suspended in {n} days.' },
-  kisitliAciklama: 'You cannot add listings, users, media or client records, or publish listings, and the enquiry forms on your website are closed. {site} {oneri} Everything is restored as soon as you renew; your data is not deleted automatically.',
+  kisitliAciklama: 'You cannot add listings, users, media or client records, or publish listings, and the enquiry forms on your website are closed. {site} {oneri} Your access is restored as soon as you renew; your data is not deleted automatically.',
   askida: 'Your website has been suspended',
   askidaAciklama: 'The panel is in restricted mode and your website is closed to visitors. {oneri} Your website and access are restored as soon as you renew; your data is not deleted automatically.',
 } satisfies Ceviri<typeof ABONELIK_SERIDI>;

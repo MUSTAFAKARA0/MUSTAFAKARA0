@@ -4,8 +4,8 @@ import menu from '@/i18n/en/panel/menu';
 
 const en = {
   aciklama: 'How your website appears in search engines and on social media. The SEO fields of listings, blog posts and area pages are in their own editors.',
-  taslakNotu: 'SEO changes are saved as a draft.',
-  yayinYetkisi: 'Office admins have permission to publish.',
+  taslakNotu: 'SEO changes are saved to the draft.',
+  yayinYetkisi: 'Only an office admin can publish.',
   genel: 'Home page and whole website',
   genelAciklama: 'Fields you leave blank are created automatically from your company name.',
   yonlendirmeler: 'Redirects',
