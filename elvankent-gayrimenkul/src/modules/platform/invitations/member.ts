@@ -4,6 +4,7 @@ import { iletiHaritasi } from '@/i18n/cekirdek';
 import { EKIP_ISLEM } from '@/i18n/tr/panel/ekip-islem';
 import { ActionError, type Ileti } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
+import { kisiDili } from '@/modules/notifications/alici-dili';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
@@ -46,7 +47,7 @@ export async function sendMemberInvitation(ctx: OrgContext, userId: string): Pro
   const row = data?.[0];
   if (!row) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetOlusmadi'));
 
-  const message = buildInvitationEmail({ organizationName: ctx.org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at });
+  const message = buildInvitationEmail({ organizationName: ctx.org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at }, await kisiDili(service, userId));
   // Demo ofis (org.demo) gerçek kişiye davet e-postası göndermez (yalnız ayrılmış test alan adları)
   const to = filterDemoRecipients(await isDemoOrg(ctx.org.id), [row.email]);
   if (to.length === 0) {

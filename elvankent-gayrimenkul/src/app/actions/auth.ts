@@ -15,6 +15,7 @@ import { resolveIpHashSalt } from '@/lib/ip-hash-salt';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient, createSessionClient } from '@/lib/supabase/server';
 import { isEmailConfigured } from '@/modules/notifications/email';
+import { kisiDili } from '@/modules/notifications/alici-dili';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
 import { konsolDiliGiris, panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
@@ -234,7 +235,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
         // Hesap yoksa (veya Auth hatası) e-posta gönderilmez; yanıt zaten aynıdır
         if (linkError || !tokenHash) return;
         const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent(next)}`;
-        const sent = await sendPasswordResetEmail(parsed.data, { link, platform: platformReset, idempotencyKey: `password-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}` });
+        const sent = await sendPasswordResetEmail(parsed.data, { link, platform: platformReset, idempotencyKey: `password-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}` }, await kisiDili(service, data.user?.id));
         // Ayrıntı yalnızca güvenli tanımlayıcılarla loglanır (bağlantı / token / e-posta yok)
         if (!sent.ok && !sent.skipped) console.error('[password-reset] email failed', { provider: sent.provider, error: sent.error, attempts: sent.attempts });
       });

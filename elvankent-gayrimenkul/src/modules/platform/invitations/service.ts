@@ -3,6 +3,9 @@ import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
 import { ActionError, assertNoDbError, panelHatasi } from '@/platform/actions';
 import { panelT } from '@/platform/auth/panel-dili';
 import type { SessionUser } from '@/platform/auth/session';
+import type { Locale } from '@/i18n/cekirdek';
+import { panelDiliAcik } from '@/i18n/panel-cerez';
+import { kisiDili } from '@/modules/notifications/alici-dili';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
@@ -64,6 +67,14 @@ async function clearSentMark(invitationId: string, expiresAt: string): Promise<v
   if (error) console.warn('[invitation] clear sent mark failed', { invitation: invitationId, code: error.code });
 }
 
+/** Davetlinin hesabında kayıtlı dil; hesabını hiç açmamış kişide kayıt yoktur → Türkçe */
+async function davetliDili(invitationId: string): Promise<Locale> {
+  const service = panelDiliAcik() ? createServiceClient() : null;
+  if (!service) return 'tr';
+  const { data } = await service.from('organization_invitations').select('user_id').eq('id', invitationId).maybeSingle();
+  return kisiDili(service, data?.user_id);
+}
+
 /**
  * Daveti (yeniden) gönderir. Her gönderim YENİ token üretir ve süreyi baştan başlatır; önceki
  * bağlantı veritabanında özeti değiştiği için hemen geçersiz olur. E-posta gönderilemezse davet
@@ -84,7 +95,7 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
   const row = data?.[0];
   if (!row) throw new ActionError(t('davetOlusmadi'));
 
-  const message = buildInvitationEmail({ organizationName: org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at });
+  const message = buildInvitationEmail({ organizationName: org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at }, await davetliDili(row.invitation_id));
   // Aynı token için yeniden deneme çift e-posta göndermez; "tekrar gönder" yeni token → yeni anahtar
   // Demo ofis (org.demo) gerçek kişiye davet e-postası göndermez (yalnız ayrılmış test alan adları)
   const to = filterDemoRecipients(await isDemoOrg(orgId), [row.email]);

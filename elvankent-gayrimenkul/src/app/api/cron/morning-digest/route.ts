@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
+import { kisiDili } from '@/modules/notifications/alici-dili';
 import { sendEmail } from '@/modules/notifications/email';
 import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
 import { reportError } from '@/modules/monitoring/report';
@@ -95,8 +96,9 @@ export async function GET(request: Request) {
           // Kayıt kapanamadıysa (satır 10 dk sonra yeniden alınır; aynı tekillik anahtarıyla sağlayıcı ikinci e-postayı göndermez)
           if (r.error || r.data !== true) totals.finishErrors++;
         };
+        const dil = await kisiDili(service, run.user_id);
         const composed = await service.rpc('digest_compose', { p_run: run.run_id });
-        const counts = composed.error ? null : parseDigestCounts(composed.data);
+        const counts = composed.error ? null : parseDigestCounts(composed.data, dil);
         if (!counts) {
           await finish(composed.error ? 'failed' : 'skipped', composed.error ? 'compose_error' : 'not_eligible');
           if (composed.error) totals.failed++;
@@ -130,7 +132,7 @@ export async function GET(request: Request) {
           totals.failed++;
           continue;
         }
-        const message = buildMorningDigestEmail(counts, { siteUrl: panelRoot, localDate: run.local_date });
+        const message = buildMorningDigestEmail(counts, { siteUrl: panelRoot, localDate: run.local_date }, dil);
         const res = await sendEmail({ ...message, to: [email] }, { idempotencyKey: `digest/${run.run_id}`, retries: 1 });
         if (res.ok) {
           await finish('sent', undefined, numbers);

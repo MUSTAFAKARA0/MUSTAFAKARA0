@@ -1,5 +1,8 @@
 import 'server-only';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { E_POSTA } from '@/i18n/tr/ortak/e-posta';
 import { createServiceClient } from '@/lib/supabase/server';
+import { dilAnahtari, platformAlicilari } from '@/modules/notifications/alici-dili';
 import { sendEmail } from '@/modules/notifications/email';
 
 function escapeHtml(value: string): string {
@@ -20,23 +23,24 @@ export async function notifyPlatformLead(leadId: string): Promise<void> {
   ]);
   const to = settings?.lead_notify_emails ?? [];
   if (!lead || to.length === 0) return;
-  const kind = lead.kind === 'demo' ? 'Demo talebi' : 'Bilgi talebi';
-  const rows: [string, string | null][] = [
-    ['Ad soyad', lead.full_name],
-    ['E-posta', lead.email],
-    ['Telefon', lead.phone],
-    ['Emlak ofisi', lead.company],
-    ['Şehir', lead.city],
-    ['Mesaj', lead.message],
-  ];
-  const text = `${kind}\n\n${rows
-    .filter(([, v]) => v)
-    .map(([k, v]) => `${k}: ${v}`)
-    .join('\n')}\n\nPlatform › KARAYS talepleri ekranından yanıtlayın.`;
-  const html = `<p><strong>${kind}</strong></p><table>${rows
-    .filter(([, v]) => v)
-    .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b85">${k}</td><td>${escapeHtml(v!)}</td></tr>`)
-    .join('')}</table><p>Platform › KARAYS talepleri ekranından yanıtlayın.</p>`;
-  const result = await sendEmail({ to, subject: `KARAYS · ${kind}: ${lead.full_name}`, text, html, replyTo: lead.email ?? undefined }, { idempotencyKey: `platform-lead/${leadId}` });
-  if (!result.ok && !('skipped' in result && result.skipped)) console.warn('[karay-lead] bildirim gönderilemedi', result.error);
+  for (const { dil, adresler } of await platformAlicilari(service, to)) {
+    const t = ceviriciSunucu(E_POSTA, dil);
+    const kind = t(lead.kind === 'demo' ? 'karays.demo' : 'karays.bilgi');
+    const rows = (
+      [
+        [t('talep.ad'), lead.full_name],
+        [t('talep.eposta'), lead.email],
+        [t('talep.telefon'), lead.phone],
+        [t('karays.ofis'), lead.company],
+        [t('karays.sehir'), lead.city],
+        [t('talep.mesaj'), lead.message],
+      ] as [string, string | null][]
+    ).filter(([, v]) => v);
+    const text = `${kind}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${t('karays.yanit')}`;
+    const html = `<p><strong>${kind}</strong></p><table>${rows
+      .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b85">${k}</td><td>${escapeHtml(v!)}</td></tr>`)
+      .join('')}</table><p>${t('karays.yanit')}</p>`;
+    const result = await sendEmail({ to: adresler, subject: `KARAYS · ${kind}: ${lead.full_name}`, text, html, replyTo: lead.email ?? undefined }, { idempotencyKey: dilAnahtari(`platform-lead/${leadId}`, dil) }); // i18n-disi: marka adı
+    if (!result.ok && !('skipped' in result && result.skipped)) console.warn('[karay-lead] bildirim gönderilemedi', result.error);
+  }
 }

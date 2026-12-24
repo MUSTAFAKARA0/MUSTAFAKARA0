@@ -12,6 +12,9 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { zodHatasi } from '@/lib/zod-tr';
 import { belgeSemasi, sirketSemasi, siteMetniSemasi, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
 import { BRANDING_KINDS, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { E_POSTA } from '@/i18n/tr/ortak/e-posta';
+import { ofisAlicilari } from '@/modules/notifications/alici-dili';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { leadNotificationRecipients } from '@/modules/notifications/lead';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
@@ -187,24 +190,29 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
     if (emails.length === 0) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('adresYok'));
     if (!isEmailConfigured()) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('epostaKapali'));
 
-    // Gövde e-posta metnidir: panel diliyle değişmez
-    const result = await sendEmail({
-      to: emails,
-      subject: `Test bildirimi · ${ctx.org.name}`, // i18n-disi: e-posta metni
-      text: `Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.\n\n— ${ctx.org.name}`, // i18n-disi: e-posta metni
-      html: `<p style="font-family:Arial,sans-serif;font-size:14px">Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#666">${ctx.org.name.replace(/[<>&]/g, '')}</p>`,
-    });
-    await db.from('notification_deliveries').insert({
-      organization_id: ctx.org.id,
-      channel: 'email',
-      event: 'test',
-      recipients: emails,
-      status: result.ok ? 'sent' : result.skipped ? 'skipped' : 'failed',
-      provider: result.provider,
-      provider_message_id: result.ok ? result.id : null,
-      error: result.ok ? null : result.error.slice(0, 300),
-    });
-    if (!result.ok) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testGitmedi'));
+    // Gövde ALICININ kayıtlı dilindedir (işlemi yapanın panel dili değil); dil başına bir gönderim ve bir kayıt
+    let gitti = true;
+    for (const { dil, adresler } of await ofisAlicilari(db, ctx.org.id, emails)) {
+      const t = ceviriciSunucu(E_POSTA, dil);
+      const result = await sendEmail({
+        to: adresler,
+        subject: t('test.konu', { ofis: ctx.org.name }),
+        text: `${t('test.govde')}\n\n— ${ctx.org.name}`,
+        html: `<p style="font-family:Arial,sans-serif;font-size:14px">${t('test.govde')}</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#666">${ctx.org.name.replace(/[<>&]/g, '')}</p>`,
+      });
+      await db.from('notification_deliveries').insert({
+        organization_id: ctx.org.id,
+        channel: 'email',
+        event: 'test',
+        recipients: adresler,
+        status: result.ok ? 'sent' : result.skipped ? 'skipped' : 'failed',
+        provider: result.provider,
+        provider_message_id: result.ok ? result.id : null,
+        error: result.ok ? null : result.error.slice(0, 300),
+      });
+      if (!result.ok) gitti = false;
+    }
+    if (!gitti) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testGitmedi'));
     return null;
   }, (_, cevir) => cevir(AYAR_ISLEM)('testGitti'));
 }

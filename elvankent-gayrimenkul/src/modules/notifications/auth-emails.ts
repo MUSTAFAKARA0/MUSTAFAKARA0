@@ -1,4 +1,7 @@
 import 'server-only';
+import type { Locale } from '@/i18n/cekirdek';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { E_POSTA } from '@/i18n/tr/ortak/e-posta';
 import { sendEmail, type EmailMessage, type EmailResult } from '@/modules/notifications/email';
 
 function escapeHtml(value: string): string {
@@ -17,21 +20,17 @@ export type PasswordResetReason = 'self' | 'office_password' | 'office_mfa';
  * reason: 'self' = kişinin kendi isteği ("Şifremi unuttum"); 'office_password' / 'office_mfa' = ofis yöneticisinin başlattığı
  * sıfırlama (G-SEC-11). Ofis sıfırlamasında eski şifre zaten geçersizdir: "yok sayabilirsiniz" denmez, yeni bağlantı yolu yazılır.
  */
-export function buildPasswordResetEmail(input: { link: string; platform: boolean; reason?: PasswordResetReason }): Omit<EmailMessage, 'to'> {
-  const product = input.platform ? 'KARAYS platform' : 'Yönetim paneli';
+export function buildPasswordResetEmail(input: { link: string; platform: boolean; reason?: PasswordResetReason }, locale: Locale = 'tr'): Omit<EmailMessage, 'to'> {
+  const t = ceviriciSunucu(E_POSTA, locale);
+  const kim = input.platform ? 'platform' : 'panel';
+  const urun = t(`urun.${kim}`);
   const reason = input.reason ?? 'self';
-  const subject = reason === 'self' ? `${product} şifre yenileme` : `${product} şifrenizi belirleyin`;
-  const intro =
-    reason === 'self'
-      ? `${product} hesabınız için şifre yenileme istendi. Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı kullanın.`
-      : `Ofis yöneticiniz ${product.toLowerCase()} hesabınız için şifre sıfırlama başlattı${reason === 'office_mfa' ? ' ve iki adımlı doğrulamanızı sıfırladı' : ''}. Önceki şifreniz artık geçersiz ve açık oturumlarınız kapatıldı. Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı kullanın.${reason === 'office_mfa' ? ' Girişten sonra iki adımlı doğrulamayı yeniden kurun.' : ''}`;
-  const note =
-    reason === 'self'
-      ? 'Bağlantı tek kullanımlıktır ve kısa süre geçerlidir. Bu isteği siz yapmadıysanız e-postayı yok sayabilirsiniz; şifreniz değişmez.'
-      : 'Bağlantı tek kullanımlıktır ve kısa süre geçerlidir. Süresi dolarsa giriş sayfasındaki "Şifremi unuttum" ile yeni bağlantı isteyin. Bu işlemden haberiniz yoksa ofis sahibinize bildirin.';
-  const cta = reason === 'self' ? 'Şifremi yenile' : 'Şifremi belirle';
+  const subject = t(reason === 'self' ? 'sifre.konuYenile' : 'sifre.konuBelirle', { urun });
+  const intro = reason === 'self' ? t('sifre.giris', { urun }) : t(reason === 'office_mfa' ? 'sifre.ofisMfa' : 'sifre.ofisSifre', { urun: t(`urunKucuk.${kim}`) });
+  const note = t(reason === 'self' ? 'sifre.not' : 'sifre.notOfis');
+  const cta = t(reason === 'self' ? 'sifre.yenile' : 'sifre.belirle');
   const text = [intro, '', `${cta}: ${input.link}`, '', note].join('\n');
-  const html = `<!doctype html><html lang="tr"><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1d2321">
+  const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1d2321">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;border:1px solid #dfe3e1">
 <tr><td style="padding:20px 24px 8px;font-size:18px;font-weight:bold">${escapeHtml(subject)}</td></tr>
@@ -44,6 +43,6 @@ export function buildPasswordResetEmail(input: { link: string; platform: boolean
 }
 
 /** sendPasswordReset: tek alıcıya; aynı bağlantı için yeniden denemede çift e-posta gitmez */
-export function sendPasswordResetEmail(to: string, input: { link: string; platform: boolean; reason?: PasswordResetReason; idempotencyKey: string }): Promise<EmailResult> {
-  return sendEmail({ ...buildPasswordResetEmail(input), to: [to] }, { idempotencyKey: input.idempotencyKey });
+export function sendPasswordResetEmail(to: string, input: { link: string; platform: boolean; reason?: PasswordResetReason; idempotencyKey: string }, locale: Locale = 'tr'): Promise<EmailResult> {
+  return sendEmail({ ...buildPasswordResetEmail(input, locale), to: [to] }, { idempotencyKey: input.idempotencyKey });
 }

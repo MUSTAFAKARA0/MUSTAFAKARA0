@@ -15,6 +15,7 @@ import { memberInvitationsAvailable, sendMemberInvitation } from '@/modules/plat
 import { createMemberInvite, memberAddMode, resendMemberInvite, revokeMemberInvite } from '@/modules/platform/invitations/member-invite';
 import { memberPlanPrecheck, PLAN_PRECHECK_MESSAGE } from '@/modules/platform/plan-precheck';
 import { isEmailConfigured } from '@/modules/notifications/email';
+import { kisiDili } from '@/modules/notifications/alici-dili';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
@@ -445,7 +446,7 @@ function recoveryLinkSender(service: DB, targetEmail: string, origin: string, ki
       platform: false,
       reason: kind === 'mfa' ? 'office_mfa' : 'office_password',
       idempotencyKey: `member-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}`,
-    });
+    }, await kisiDili(service, data.user?.id));
     // Ayrıntı yalnız güvenli tanımlayıcılarla (bağlantı / jeton / adres yok)
     if (!sent.ok) console.error('[users] reset email failed', { kind, provider: sent.provider, error: sent.error });
     return { ok: sent.ok };

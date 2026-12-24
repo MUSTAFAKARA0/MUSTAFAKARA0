@@ -1209,6 +1209,13 @@
   "scrub",
   "sendMonitoringTest"
  ],
+ "src/modules/notifications/alici-dili.ts": [
+  "AliciGrubu",
+  "dilAnahtari",
+  "kisiDili",
+  "ofisAlicilari",
+  "platformAlicilari"
+ ],
  "src/modules/notifications/auth-emails.ts": [
   "PasswordResetReason",
   "buildPasswordResetEmail",
