@@ -257,7 +257,7 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(read('src/app/admin/(panel)/sirket/page.tsx'), /colorsLocked=\{colorsLocked\}/);
     assert.match(read('src/app/admin/(panel)/site/page.tsx'), /colorsLocked=\{colorsLocked\}/);
     assert.doesNotMatch(await turkceKaynak('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
-    assert.match(read('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
+    assert.match(await turkceKaynak('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
     // Geri almada kilit reddi bağlama özel mesajla
     assert.match(actions, /Bu sürüm farklı bir tasarım kullanıyor; tasarım kilitli olduğu için bu sürüme dönülemez\./);
     assert.match(actions, /e\.code === 'design_locked'\) throw new ActionError\(ROLLBACK_DESIGN_LOCKED, 'design_locked'\)/);

@@ -1,6 +1,5 @@
 /**
- * Dil paketi K1: platform konsolunun İngilizcesi hazır ekranları (ofis listesi, yeni ofis, siteler, sihirbaz, giriş).
- * Dil seçimi yalnız bu ekranları etkiler; öteki konsol ekranları kabuğu ve iletileriyle bütünüyle Türkçedir.
+ * Dil paketleri K1 ve B4: platform konsolunun bütün ekranları. Dil seçimi yalnız konsolu etkiler.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { trCevirici } from '@/i18n/cekirdek';
 import { EN } from '@/i18n/en';
 import { planAdi } from '@/i18n/konsol-plan';
-import { KONSOL_CEVRILEN, konsolYoluCevrildi } from '@/i18n/konsol-yollari';
+import { konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import * as listeler from '@/i18n/panel-moduller';
 import { ceviriciSunucu } from '@/i18n/sunucu';
 import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
@@ -40,13 +39,20 @@ const TURKCE = /[çğıöşüÇĞİÖŞÜ]/;
 const sayfalar = readdirSync(new URL('src/app/platform', KOK), { recursive: true }).filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => ({ f: `src/app/platform/${f}`, yol: `/platform/${f.replace(/\(konsol\)\/?/, '').replace(/\/?page\.tsx$/, '')}`.replace(/\/$/, '') }));
 
 describe('I18N-K ekran sınırı', () => {
-  test('listedeki her ekran dili uygular; öteki ekranlar uygulamaz (yarım ekran yok)', () => {
-    for (const { f, yol } of sayfalar) assert.equal(/await konsolDili\(\)/.test(read(f)), KONSOL_CEVRILEN.has(yol), yol);
-    for (const y of KONSOL_CEVRILEN) assert.ok(sayfalar.some((s) => s.yol === y), y);
+  test('her konsol ekranı dili metin okumadan önce uygular (yarım ekran yok)', () => {
+    assert.ok(sayfalar.length > 25);
+    for (const { f, yol } of sayfalar) {
+      const k = read(f);
+      const govde = k.slice(k.indexOf('export default'));
+      const dil = govde.indexOf('await konsolDili()');
+      const metin = govde.search(/\b(getT|getFormat)\(/);
+      assert.ok(dil > 0 && (metin < 0 || dil < metin), yol);
+      assert.ok(konsolYoluCevrildi(yol), yol);
+    }
   });
-  test('ofis ayrıntısı, site ayrıntısı ve bilinmeyen yol çevrilmiş sayılmaz', () => {
-    for (const y of ['/platform/organizasyonlar/00000000-0000-4000-8000-000000000001', '/platform/planlar', '/platform/siteler/yeni/x', '/admin', '', null]) assert.equal(konsolYoluCevrildi(y), false, String(y));
-    assert.equal(konsolYoluCevrildi('/platform/'), true);
+  test('yalnız konsol adresi konsol dilini kullanır', () => {
+    for (const y of ['/admin', '/platformx', '/', '', null]) assert.equal(konsolYoluCevrildi(y), false, String(y));
+    for (const y of ['/platform', '/platform/', '/platform/organizasyonlar/00000000-0000-4000-8000-000000000001']) assert.equal(konsolYoluCevrildi(y), true, y);
   });
   test('sunucu eylemi dili istemciden almaz: işlemin yapıldığı ekrandan bulur, bilinmezse Türkçe', () => {
     const s = read('src/platform/auth/panel-dili.ts');
@@ -85,7 +91,7 @@ describe('I18N-K istemci sözlükleri', () => {
       return g;
     };
     const kabuk = listeler.KONSOL_KABUK_MODULLERI.map((m) => m.ad);
-    const eksik = [...sayfalar.filter((s) => KONSOL_CEVRILEN.has(s.yol)).map((s) => s.f), 'src/app/platform/layout.tsx', 'src/app/platform/(konsol)/layout.tsx', 'src/app/platform/(konsol)/error.tsx'].flatMap((s) => {
+    const eksik = [...sayfalar.map((s) => s.f), 'src/app/platform/(konsol)/siteler/[id]/layout.tsx', 'src/app/platform/layout.tsx', 'src/app/platform/(konsol)/layout.tsx', 'src/app/platform/(konsol)/error.tsx'].flatMap((s) => {
       const g = gez(s);
       const verilen = new Set([...kabuk, ...[...g.keys()].flatMap((f) => [...icerik(f).matchAll(/<PanelSozluk moduller=\{(\w+)\}/g)].flatMap((m) => listeler[m[1]].map((x) => x.ad)))]);
       return [...g].filter(([f, i]) => i && !f.startsWith('src/i18n/') && /\b(useT|getT)\(/.test(icerik(f)))

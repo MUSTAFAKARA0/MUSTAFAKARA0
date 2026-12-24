@@ -1,8 +1,12 @@
+import { getT } from '#i18n';
+import { KONSOL_ODEMELER } from '@/i18n/tr/konsol/odemeler';
 import Link from '@/components/common/intent-link';
 import { Receipt } from 'lucide-react';
 import { EmptyPanel, TableWrap, Td, Th, Tr } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { type Locale } from '@/i18n/cekirdek';
+import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
 import { eventLabel, isManualExtension, providerLabel, type PaymentModeSummary } from '@/modules/billing/payment-admin';
 
 /**
@@ -25,53 +29,56 @@ export interface PaymentEventRow {
   applied: boolean;
 }
 
-const money = (amount: number | null, currency: string | null) =>
-  amount === null ? '—' : new Intl.NumberFormat('tr-TR', { style: 'currency', currency: currency && ['TRY', 'USD', 'EUR'].includes(currency) ? currency : 'TRY' }).format(amount);
+const money = (amount: number | null, currency: string | null, locale: Locale) =>
+  amount === null ? '—' : new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { style: 'currency', currency: currency && ['TRY', 'USD', 'EUR'].includes(currency) ? currency : 'TRY' }).format(amount);
 const shortId = (id: string) => (id.length > 18 ? `${id.slice(0, 18)}…` : id);
 
 export function PaymentEventsTable({ rows, orgNames, empty }: { rows: PaymentEventRow[]; orgNames?: Map<string, string>; empty: string }) {
-  if (rows.length === 0) return <EmptyPanel icon={Receipt} title="Ödeme olayı yok" description={empty} />;
+  const t = getT(KONSOL_ODEMELER);
+  const olayT = getT(ABONELIK_SAYFASI);
+  const { formatDate, formatDateTime } = getFormat();
+  if (rows.length === 0) return <EmptyPanel icon={Receipt} title={t('olayYok')} description={empty} />;
   return (
-    <TableWrap caption="Ödeme olayları" cards>
+    <TableWrap caption={t('olaylar')} cards>
       <thead>
         <tr>
-          <Th>Olay zamanı</Th>
-          {orgNames && <Th>Kurum</Th>}
-          <Th>Sağlayıcı</Th>
-          <Th>Tür</Th>
-          <Th>Tutar</Th>
-          <Th>Dönem sonu</Th>
-          <Th>Sonuç</Th>
-          <Th>Olay kimliği</Th>
+          <Th>{t('olayZamani')}</Th>
+          {orgNames && <Th>{t('ofis')}</Th>}
+          <Th>{t('saglayici')}</Th>
+          <Th>{t('tur')}</Th>
+          <Th>{t('tutar')}</Th>
+          <Th>{t('donemSonu')}</Th>
+          <Th>{t('sonuc')}</Th>
+          <Th>{t('olayKimligi')}</Th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => {
-          const l = eventLabel(r);
+          const l = eventLabel(r, olayT);
           return (
             <Tr key={r.id} data-payment-event={r.kind ?? r.status} data-provider={r.provider}>
-              <Td label="Olay zamanı">
+              <Td label={t('olayZamani')}>
                 <span className="numeric">{formatDateTime(r.occurred_at ?? r.created_at)}</span>
               </Td>
               {orgNames && (
-                <Td label="Kurum">
+                <Td label={t('ofis')}>
                   <Link href={`/platform/organizasyonlar/${r.organization_id}`} className="font-semibold hover:underline">
-                    {orgNames.get(r.organization_id) ?? 'Kurum'}
+                    {orgNames.get(r.organization_id) ?? t('ofis')}
                   </Link>
                 </Td>
               )}
-              <Td label="Sağlayıcı">{isManualExtension(r) ? 'Elle uzatma' : providerLabel(r.provider)}</Td>
-              <Td label="Tür">
+              <Td label={t('saglayici')}>{isManualExtension(r) ? t('elleUzatma') : providerLabel(r.provider, t)}</Td>
+              <Td label={t('tur')}>
                 <Badge variant={l.tone}>{l.label}</Badge>
               </Td>
-              <Td label="Tutar">
-                <span className="numeric">{money(r.amount, r.currency)}</span>
+              <Td label={t('tutar')}>
+                <span className="numeric">{money(r.amount, r.currency, t.locale)}</span>
               </Td>
-              <Td label="Dönem sonu">
+              <Td label={t('donemSonu')}>
                 <span className="numeric">{r.period_end ? formatDate(r.period_end) : '—'}</span>
               </Td>
-              <Td label="Sonuç">{r.applied ? <Badge variant="success">Uygulandı</Badge> : <Badge variant="neutral">Yalnız kayıt</Badge>}</Td>
-              <Td label="Olay kimliği">
+              <Td label={t('sonuc')}>{r.applied ? <Badge variant="success">{t('uygulandi')}</Badge> : <Badge variant="neutral">{t('yalnizKayit')}</Badge>}</Td>
+              <Td label={t('olayKimligi')}>
                 <code className="text-[12px]" title={r.provider_event_id}>
                   {shortId(r.provider_event_id)}
                 </code>
@@ -97,38 +104,41 @@ export interface UnmatchedRow {
 }
 
 export function UnmatchedEventsTable({ rows }: { rows: UnmatchedRow[] }) {
-  if (rows.length === 0) return <EmptyPanel icon={Receipt} title="Eşleşmeyen olay yok" description="Bizde karşılığı olmayan sağlayıcı referansıyla gelen olaylar burada görünür." />;
+  const t = getT(KONSOL_ODEMELER);
+  const olayT = getT(ABONELIK_SAYFASI);
+  const { formatDateTime } = getFormat();
+  if (rows.length === 0) return <EmptyPanel icon={Receipt} title={t('eslesmeyenYok')} description={t('eslesmeyenYokAciklama')} />;
   return (
-    <TableWrap caption="Eşleşmeyen ödeme olayları" cards>
+    <TableWrap caption={t('eslesmeyenOlaylar')} cards>
       <thead>
         <tr>
-          <Th>Son geliş</Th>
-          <Th>Sağlayıcı</Th>
-          <Th>Tür</Th>
-          <Th>Deneme</Th>
-          <Th>Referans özeti</Th>
-          <Th>Durum</Th>
+          <Th>{t('sonGelis')}</Th>
+          <Th>{t('saglayici')}</Th>
+          <Th>{t('tur')}</Th>
+          <Th>{t('deneme')}</Th>
+          <Th>{t('referansOzeti')}</Th>
+          <Th>{t('durum')}</Th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => {
-          const l = eventLabel({ kind: r.kind, status: '', provider: r.provider, provider_event_id: '' });
+          const l = eventLabel({ kind: r.kind, status: '', provider: r.provider, provider_event_id: '' }, olayT);
           return (
             <Tr key={r.id} data-unmatched-event>
-              <Td label="Son geliş">
+              <Td label={t('sonGelis')}>
                 <span className="numeric">{formatDateTime(r.last_seen_at)}</span>
               </Td>
-              <Td label="Sağlayıcı">{providerLabel(r.provider)}</Td>
-              <Td label="Tür">
+              <Td label={t('saglayici')}>{providerLabel(r.provider, t)}</Td>
+              <Td label={t('tur')}>
                 <Badge variant={l.tone}>{l.label}</Badge>
               </Td>
-              <Td label="Deneme">
+              <Td label={t('deneme')}>
                 <span className="numeric">{r.attempts}</span>
               </Td>
-              <Td label="Referans özeti">
+              <Td label={t('referansOzeti')}>
                 <code className="text-[12px]">{r.subscription_ref_sha256.slice(0, 12)}…</code>
               </Td>
-              <Td label="Durum">{r.resolved_at ? <Badge variant="success">Çözüldü</Badge> : <Badge variant="warning">Bekliyor</Badge>}</Td>
+              <Td label={t('durum')}>{r.resolved_at ? <Badge variant="success">{t('cozuldu')}</Badge> : <Badge variant="warning">{t('bekliyor')}</Badge>}</Td>
             </Tr>
           );
         })}
@@ -139,42 +149,44 @@ export function UnmatchedEventsTable({ rows }: { rows: UnmatchedRow[] }) {
 
 /** Ödeme modu: seçili sürücü, yapılandırma (yalnız anahtar ADI), çevrimiçi ödeme kilidi (salt gösterim; açma düğmesi yok). */
 export function PaymentModeCard({ mode, lastProviderEventAt }: { mode: PaymentModeSummary; lastProviderEventAt: string | null }) {
+  const t = getT(KONSOL_ODEMELER);
+  const { formatDateTime } = getFormat();
   return (
     <div className="space-y-3 text-[13.5px]" data-testid="payment-mode" data-online={mode.online ? 'open' : 'closed'}>
       <dl className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="font-semibold">Çevrimiçi ödeme</dt>
-          <dd>{mode.online ? <Badge variant="warning">Açık</Badge> : <Badge variant="neutral">Kapalı</Badge>}</dd>
+          <dt className="font-semibold">{t('cevrimiciOdeme')}</dt>
+          <dd>{mode.online ? <Badge variant="warning">{t('acik')}</Badge> : <Badge variant="neutral">{t('kapali')}</Badge>}</dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="font-semibold">Seçili sürücü</dt>
+          <dt className="font-semibold">{t('seciliSurucu')}</dt>
           <dd data-driver={mode.driver}>
-            {providerLabel(mode.driver)}
-            {mode.requested && mode.requested !== mode.driver && <span className="text-muted-foreground"> (istenen: {mode.requested})</span>}
+            {providerLabel(mode.driver, t)}
+            {mode.requested && mode.requested !== mode.driver && <span className="text-muted-foreground"> {t('istenen', { ad: mode.requested })}</span>}
           </dd>
           <dd className="w-full text-[12.5px] text-muted-foreground">{mode.reason}</dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="font-semibold">Yapılandırma</dt>
+          <dt className="font-semibold">{t('yapilandirma')}</dt>
           <dd data-configured={mode.configured}>
-            {mode.configured ? <Badge variant="success">Tamam</Badge> : <Badge variant="danger">Eksik: {mode.missing.join(', ')}</Badge>}
+            {mode.configured ? <Badge variant="success">{t('tamam')}</Badge> : <Badge variant="danger">{t('eksik', { liste: mode.missing.join(', ') })}</Badge>}
           </dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="font-semibold">Ortam</dt>
-          <dd>{mode.env === 'live' ? 'Canlı' : mode.env === 'sandbox' ? 'Sandbox' : 'Tanımsız'}</dd>
+          <dt className="font-semibold">{t('ortam')}</dt>
+          <dd>{mode.env === 'live' ? t('canli') : mode.env === 'sandbox' ? t('sandbox') : t('tanimsiz')}</dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <dt className="font-semibold">accept_online_payments</dt>
-          <dd data-flag={mode.flag === null ? 'unknown' : String(mode.flag)}>{mode.flag === null ? 'Okunamadı (kapalı sayılır)' : mode.flag ? 'true' : 'false'}</dd>
+          <dd data-flag={mode.flag === null ? 'unknown' : String(mode.flag)}>{mode.flag === null ? t('okunamadi') : mode.flag ? 'true' : 'false'}</dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="font-semibold">Son sağlayıcı olayı</dt>
+          <dt className="font-semibold">{t('sonSaglayiciOlayi')}</dt>
           <dd className="numeric">{lastProviderEventAt ? formatDateTime(lastProviderEventAt) : '—'}</dd>
         </div>
       </dl>
       <p className="border-t border-border pt-3 text-[12.5px] text-muted-foreground">
-        Kilit bu ekrandan değiştirilmez. Çevrimiçi ödeme yalnız gerçek sürücü yapılandırılmış ve kilit açıkken etkin olur; açma, sahibin ayrı yazılı onayıyla devir belgesindeki adımla yapılır.
+        {t('kilitAciklama')}
       </p>
     </div>
   );

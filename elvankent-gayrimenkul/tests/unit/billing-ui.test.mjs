@@ -19,6 +19,8 @@
  *   BU-08  (B-4) fatura bilgisi ilk kaydı: eşzamanlı ilk kayıtta 23505 gelirse bir kez güncellemeyle yeniden denenir
  */
 import { turkceKaynak } from '../support/turkce-kaynak.mjs';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -356,14 +358,16 @@ describe('BU-09 PX düzeltmesi', () => {
     const actions = read('src/app/actions/billing.ts');
     // Hata fırlatmadan dönen ret sonucu izin listesiyle (extensionOutcome) Türkçe hataya çevrilir (D-2)
     assert.match(actions, /EXTEND_ERRORS\[outcome\.code\]/);
-    assert.match(actions, /org_not_active: 'Askıdaki/);
+    assert.match(actions, /EXTEND_ERRORS: [^\n]+ = iletiHaritasi\(ABONELIK_KURALI, 'uzat'\);/);
+    assert.match(ABONELIK_KURALI.tr['uzat.org_not_active'], /^Askıdaki/);
+    for (const k of ['forbidden', 'not_found', 'org_not_active', 'invalid_period_end', 'not_forward', 'no_active_subscription', 'invalid_note', 'extension_not_applied']) assert.ok(ABONELIK_KURALI.tr[`uzat.${k}`], k);
     assert.match(actions, /extensionSuccessMessage\(/);
     assert.match(actions, /status/);
   });
   test('form: geçmiş tarihli iptal kaydı için açık uyarı; panel veriyi mevcut olay okumasından verir', () => {
     const form = read('src/components/platform/extension-form.tsx');
-    assert.match(form, /tarihli iptal kaydı var; uzatma bu kaydı kaldırır/);
-    assert.match(form, /role="alert"/);
+    assert.match(form, /role="alert"[\s\S]{0,400}\{t\('iptalKaydi', \{ tarih: pastCancelledLabel \}\)\}/);
+    assert.match(OFIS_FORMLARI.tr.iptalKaydi, /^Bu abonelikte \{tarih\} tarihli iptal kaydı var; uzatma bu kaydı kaldırır/);
     assert.match(form, /past_due/);
     const panel = read('src/components/platform/org-payments.tsx');
     assert.match(panel, /pastCancellation\(/);

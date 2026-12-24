@@ -5,6 +5,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import { runAction } from '@/platform/actions';
@@ -172,7 +174,9 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.match(src, /const seenTrial = status === 'trialing' && trialEndsAt \? \{ plan: current \?\? '', endsAt: trialEndsAt \} : null;/);
     assert.match(src, /const trialPlanClosed = Boolean\(keptTrialEnd\) && !trialPlanReady;/);
     assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed\}/);
-    assert.match(src, /trialPlanReady \? `Paket değişse de deneme bitişi korunur[^\n]*: TRIAL_PLAN_UNAVAILABLE\}/);
+    assert.match(src, /trialPlanReady \? t\('denemeKorunur', \{ tarih: formatDate\(keptTrialEnd\) \}\) : kural\('denemePlaniKapali'\)\}/);
+    assert.match(OFIS_FORMLARI.tr.denemeKorunur, /^Paket değişse de deneme bitişi korunur \(\{tarih\}\)/);
+    assert.equal(ABONELIK_KURALI.tr.denemePlaniKapali, TRIAL_PLAN_UNAVAILABLE);
     assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialPlanChangeAvailable\(session\.supabase\)/);
   });
 
@@ -217,9 +221,9 @@ describe('G-03 uzatma fonksiyonu yoksa form kapalı görünür', () => {
     const panel = read('src/components/platform/org-payments.tsx');
     assert.match(panel, /\{extensionReady \? \(\s+<ExtensionForm/);
     assert.match(panel, /data-testid="extension-unavailable"/);
-    const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
+    const detail = await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
     assert.match(detail, /extensionAvailable\(session\.supabase\)/);
-    assert.match(detail, /durum Aktif iken bir dönem sonu seçip uygulayın/);
+    assert.match(detail, /extensionReady\s+\? vurgula\(\s+t\('suresizUzat'[\s\S]*?: '[^']*durum Aktif iken bir dönem sonu seçip uygulayın/);
     assert.match(await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /extensionReady \? '[^']*Ödemeler › Dönemi uzat[^']*' : '[^']*Plan ve abonelik bölümünde/);
   });
 });
@@ -245,7 +249,7 @@ describe('G-01 süre dolunca ne olur: metin veritabanı bayrağına göre', () =
 describe('G-04 askıya alma onayı ve G-06 iletişim', () => {
   test('üç durum da onay metni taşır; onaylı değer doğrudan kaydedilmez', () => {
     const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
-    for (const k of ['active', 'suspended', 'cancelled']) assert.match(detail, new RegExp(`\\b${k}: \\{ title: \`\\$\\{org\\.name\\}`));
+    for (const k of ['active', 'suspended', 'cancelled']) assert.match(detail, new RegExp(`\\b${k}: \\{ title: t\\('\\w+Baslik', \\{ ad: org\\.name \\}\\), description: t\\('\\w+Aciklama'\\), confirmLabel: `));
     const ctl = read('src/components/panel/action-controls.tsx');
     assert.match(ctl, /if \(confirm\?\.\[next\]\) \{\s+setAsked\(next\);\s+setOpen\(true\);\s+return;/);
   });

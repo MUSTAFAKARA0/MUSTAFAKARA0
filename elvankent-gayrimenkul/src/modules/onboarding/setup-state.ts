@@ -181,12 +181,3 @@ export function initialFamily(allowed: readonly string[], candidate: string | nu
   if (current && allowed.includes(current)) return current;
   return allowed[0] ?? null;
 }
-
-/** Konsolda gösterilen durum etiketi */
-export const SETUP_STATE_LABELS: Record<SetupState, string> = {
-  setup_pending: 'Kurulum bekliyor',
-  theme_selection_pending: 'Tasarım seçimi bekliyor',
-  theme_selected: 'Tasarım seçildi, onay bekliyor',
-  setup_completed: 'Kurulum tamamlandı',
-  reopened_by_platform: 'KARAYS tarafından yeniden açıldı',
-};

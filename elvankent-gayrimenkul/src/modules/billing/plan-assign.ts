@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
 import { isUuid } from '@/lib/utils';
-import { ActionError, ForbiddenError, assertNoDbError } from '@/platform/actions';
-import { PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
+import { ActionError, ForbiddenError, assertNoDbError, type Ileti } from '@/platform/actions';
+import { PLAN_CONFIRM_CODE, planChangeWarning, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/modules/billing/subscription-term';
 
 /**
@@ -18,6 +19,10 @@ import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/module
  */
 
 export { PLAN_AAL2_REQUIRED };
+
+type Sade = 'planDegisti' | 'denemePlaniKapali' | 'ofisYok' | 'donem.zorunlu' | 'donem.sinir' | 'donem.kapali' | 'ikiAdimGerekli';
+/** İleti, işlemi yapanın dilinde kurulur (platform/actions.ts) */
+const ileti = (k: Sade): Ileti => (_, cevir) => cevir(ABONELIK_KURALI)(k);
 
 type RpcResult = PromiseLike<{ data?: unknown; error: { code?: string; message?: string } | null }>;
 interface RpcClient {
@@ -43,30 +48,29 @@ export interface PlanAssignInput {
 /** assigned: yeni abonelik satırı · changed: süren denemede paket değişti, bitiş aynı · unchanged: ofis zaten bu pakette */
 export type PlanAssignOutcome = { result: 'assigned' | 'changed' | 'unchanged' };
 
-const changedMeanwhile = () => new ActionError('Abonelik siz sayfayı açtıktan sonra değişti; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', 'subscription_changed');
+const changedMeanwhile = () => new ActionError(ileti('planDegisti'), 'subscription_changed');
 
 /** Süren denemede paket değişikliği: bitiş aynı kalır; beklenen paket ya da bitiş tutmazsa veritabanı reddeder. Yinelenmesi güvenlidir. */
 async function changeTrialPlan(supabase: RpcClient, orgId: string, planId: string, expected: { plan: string; endsAt: string }): Promise<PlanAssignOutcome> {
   const { data, error } = await supabase.rpc('platform_change_trial_plan', { p_org: orgId, p_plan: planId, p_expected_plan: expected.plan, p_expected_trial_end: expected.endsAt });
-  if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
-  if (error?.code === 'PGRST202') throw new ActionError(TRIAL_PLAN_UNAVAILABLE, 'trial_plan_unavailable');
+  if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(ileti('ikiAdimGerekli'));
+  if (error?.code === 'PGRST202') throw new ActionError(ileti('denemePlaniKapali'), 'trial_plan_unavailable');
   if (error?.message && ['subscription_changed', 'no_trial_subscription', 'trial_expired'].includes(error.message)) throw changedMeanwhile();
   assertNoDbError(error);
   return { result: (data as { result?: string } | null)?.result === 'unchanged' ? 'unchanged' : 'changed' };
 }
 
 export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: PlanAssignInput, now: Date = new Date()): Promise<PlanAssignOutcome> {
-  if (session.mfa.aal !== 'aal2') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
-  if (!isUuid(input.orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  if (session.mfa.aal !== 'aal2') throw new ForbiddenError(ileti('ikiAdimGerekli'));
+  if (!isUuid(input.orgId)) throw new ActionError(ileti('ofisYok'));
   const planId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/).parse(input.plan);
   const subStatus = z.enum(['trialing', 'active', 'past_due']).parse(input.status);
   let renewalAt: string | undefined;
   let renewalEnd: Date | null = null;
   if (subStatus === 'active') {
     const end = renewalEndFromDay(input.renewalDay);
-    if (!end) throw new ActionError('"Aktif" abonelik için dönem sonu seçin (1 ay, 1 yıl ya da tarih).', 'renewal_required');
-    const invalid = renewalEndError(end, now);
-    if (invalid) throw new ActionError(invalid, 'invalid_renewal_at');
+    if (!end) throw new ActionError(ileti('donem.zorunlu'), 'renewal_required');
+    if (renewalEndError(end, now)) throw new ActionError((_, cevir) => renewalEndError(end, now, cevir(ABONELIK_KURALI)) ?? '', 'invalid_renewal_at');
     renewalAt = end.toISOString();
     renewalEnd = end;
   }
@@ -76,17 +80,16 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
     if (input.seenTrial === null) throw changedMeanwhile();
     return changeTrialPlan(session.supabase, input.orgId, planId, input.seenTrial ?? { plan: current.planId ?? '', endsAt: current.trialEndsAt ?? '' });
   }
-  const warning = planChangeWarning(current, subStatus, renewalEnd, now);
-  if (warning && !input.confirmed) throw new ActionError(warning, PLAN_CONFIRM_CODE);
+  if (!input.confirmed && planChangeWarning(current, subStatus, renewalEnd, now)) throw new ActionError((_, cevir) => planChangeWarning(current, subStatus, renewalEnd, now, cevir(ABONELIK_KURALI)) ?? '', PLAN_CONFIRM_CODE);
   const { error } = await session.supabase.rpc('platform_set_org_plan', {
     p_org: input.orgId,
     p_plan: planId,
     p_status: subStatus,
     ...(renewalAt ? { p_renewal_at: renewalAt } : {}),
   });
-  if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
-  if (error?.message?.includes('invalid_renewal_at')) throw new ActionError('Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.', 'invalid_renewal_at');
-  if (error?.code === 'PGRST202') throw new ActionError('Dönem sonu ayarı henüz etkin değil (bekleyen migration ST); "Aktif" atama yapılamaz.', 'renewal_unavailable');
+  if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(ileti('ikiAdimGerekli'));
+  if (error?.message?.includes('invalid_renewal_at')) throw new ActionError(ileti('donem.sinir'), 'invalid_renewal_at');
+  if (error?.code === 'PGRST202') throw new ActionError(ileti('donem.kapali'), 'renewal_unavailable');
   assertNoDbError(error);
   return { result: 'assigned' };
 }

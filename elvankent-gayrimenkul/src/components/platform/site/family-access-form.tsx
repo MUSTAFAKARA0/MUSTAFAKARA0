@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SITE_AYAR_FORMLARI } from '@/i18n/tr/konsol/site-ayar-formlari';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -8,12 +10,14 @@ import { setOrgDesignFamilies } from '@/app/actions/site-builder';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/form-controls';
+import { vurgulaCok } from '@/i18n/vurgula';
 
 /**
  * KARAY › Site › Tema: ofis yöneticisinin kendi panelinde (Site tasarımı) seçebileceği aileler.
  * Global olarak kapatılmış aile izinli olsa bile ofise gösterilmez.
  */
 export function FamilyAccessForm({ orgId, available, granted, families }: { orgId: string; available: boolean; granted: string[]; families: { id: string; name: string; disabled: boolean }[] }) {
+  const t = useT(SITE_AYAR_FORMLARI);
   const router = useRouter();
   const [selected, setSelected] = useState(() => new Set(granted));
   const [pending, setPending] = useState(false);
@@ -22,13 +26,16 @@ export function FamilyAccessForm({ orgId, available, granted, families }: { orgI
   return (
     <section aria-labelledby="ofis-aileleri" className="mt-2 rounded-2xl border border-dashed border-border-strong bg-surface p-5">
       <h2 id="ofis-aileleri" className="flex items-center gap-2 text-[17px] font-semibold">
-        <KeyRound className="size-4.5 text-primary-ink" aria-hidden /> Ofisin seçebileceği tasarımlar
+        <KeyRound className="size-4.5 text-primary-ink" aria-hidden /> {t('ofisTasarimlari')}
       </h2>
       <p className="mt-1 max-w-2xl text-[13.5px] text-muted-foreground">
-        Yukarıdaki bölümden farklı olarak bu bölüm sitenin taslağını değiştirmez; yalnızca <strong className="font-semibold text-foreground">ofis yöneticisinin</strong> kendi panelindeki <strong className="font-semibold text-foreground">Site yönetimi › Tasarım</strong> sekmesinde hangi aileleri görüp uygulayabileceğini belirler.
+        {vurgulaCok(t('ofisTasarimlariAciklama', { yonetici: t('ofisYoneticisi'), yer: t('tasarimSekmesi') }), [
+          [t('ofisYoneticisi'), <strong key="y" className="font-semibold text-foreground">{t('ofisYoneticisi')}</strong>],
+          [t('tasarimSekmesi'), <strong key="s" className="font-semibold text-foreground">{t('tasarimSekmesi')}</strong>],
+        ])}
       </p>
       {!available ? (
-        <p className="mt-4 rounded-xl bg-warning-soft p-3 text-[13.5px] text-warning">Bu özellik için 20261004000001_design_family_access migration&apos;ı veritabanına uygulanmalıdır.</p>
+        <p className="mt-4 rounded-xl bg-warning-soft p-3 text-[13.5px] text-warning">{t('izinKapali')}</p>
       ) : (
         <>
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -45,7 +52,7 @@ export function FamilyAccessForm({ orgId, available, granted, families }: { orgI
                   })
                 }
                 label={f.name}
-                description={f.disabled ? 'Global olarak kapalı: ofise gösterilmez' : undefined}
+                description={f.disabled ? t('globalKapali') : undefined}
               />
             ))}
           </div>
@@ -59,13 +66,13 @@ export function FamilyAccessForm({ orgId, available, granted, families }: { orgI
                 const res = await setOrgDesignFamilies(orgId, [...selected]);
                 setPending(false);
                 if (!res.ok) return void toast.error(res.error);
-                toast.success(res.message ?? 'Kaydedildi.');
+                toast.success(res.message ?? t('kaydedildi'));
                 startTransition(() => router.refresh());
               }}
             >
-              İzinleri kaydet
+              {t('izinleriKaydet')}
             </Button>
-            <Badge>{selected.size} aile</Badge>
+            <Badge>{t('aileSayisi', { n: selected.size })}</Badge>
           </div>
         </>
       )}

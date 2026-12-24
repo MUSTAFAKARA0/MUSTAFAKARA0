@@ -1,5 +1,6 @@
 'use client';
 
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import { useT } from '#i18n';
 import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
 import { useRouter } from 'next/navigation';
@@ -10,9 +11,10 @@ import { Field, Input, Select } from '@/components/ui/form-controls';
 import { createOrganization, setOrganizationPlan, setOrganizationTrialEnd } from '@/app/actions/platform';
 import { InitialInvitationResult } from '@/components/platform/owner-invitation';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { formatDate } from '@/lib/format';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
-import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
+import { useFormat } from '@/hooks/use-format';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
 interface PlanFormProps {
@@ -47,6 +49,9 @@ function PlanFields({
   trialPlanReady,
   aal2,
 }: PlanFormProps) {
+  const t = useT(OFIS_FORMLARI);
+  const kural = useT(ABONELIK_KURALI);
+  const { formatDate } = useFormat();
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
   const existing = { status, trialEndsAt, renewalAt };
@@ -79,7 +84,7 @@ function PlanFields({
         } else toast.error(res.error);
         return false;
       }
-      toast.success(res.message ?? 'Plan güncellendi.');
+      toast.success(res.message ?? t('planGuncellendi'));
       startTransition(() => router.refresh());
       return true;
     } finally {
@@ -96,7 +101,7 @@ function PlanFields({
         void apply(false);
       }}
     >
-      <Field label="Plan" htmlFor="org-plan">
+      <Field label={t('plan')} htmlFor="org-plan">
         <Select id="org-plan" value={plan} disabled={busy} onChange={(e) => setPlan(e.target.value)}>
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
@@ -105,32 +110,32 @@ function PlanFields({
           ))}
         </Select>
       </Field>
-      <Field label="Abonelik durumu" htmlFor="org-sub">
+      <Field label={t('abonelikDurumu')} htmlFor="org-sub">
         <Select id="org-sub" value={sub} disabled={busy} onChange={(e) => setSub(e.target.value)}>
-          <option value="trialing">{status === 'trialing' ? 'Deneme' : 'Deneme (bugünden 14 gün)'}</option>
-          <option value="active">Aktif (dönem sonu zorunlu)</option>
-          <option value="past_due">Ödeme gecikmiş</option>
+          <option value="trialing">{status === 'trialing' ? t('deneme') : t('denemeYeni')}</option>
+          <option value="active">{t('aktif')}</option>
+          <option value="past_due">{t('gecikmis')}</option>
         </Select>
       </Field>
       <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed}>
-        Uygula
+        {t('uygula')}
       </Button>
       {!aal2 && (
         <p data-testid="plan-aal2-required" className="text-[13px] text-warning sm:col-span-3">
-          {PLAN_AAL2_REQUIRED}
+          {kural('ikiAdimGerekli')}
         </p>
       )}
       {keptTrialEnd && (
         <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          {trialPlanReady ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).` : TRIAL_PLAN_UNAVAILABLE}
+          {trialPlanReady ? t('denemeKorunur', { tarih: formatDate(keptTrialEnd) }) : kural('denemePlaniKapali')}
         </p>
       )}
       {sub === 'active' && (
         <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <Field
-            label="Dönem sonu"
+            label={t('donemSonu')}
             htmlFor="org-renewal"
-            hint={`Ödeme alınmaz; en çok 400 gün. ${termRule} Hazır dönemler ${base ? `mevcut bitişten (${formatDate(base)})` : 'bugünden'} sayar.`}
+            hint={t('donemIpucu', { kural: termRule, nereden: base ? t('mevcutBitisten', { tarih: formatDate(base) }) : t('bugunden') })}
           >
             <Input id="org-renewal" type="date" value={renewal} disabled={busy} min={bounds.min} max={bounds.max} onChange={(e) => setRenewal(e.target.value)} required />
           </Field>
@@ -138,8 +143,8 @@ function PlanFields({
             {RENEWAL_PRESETS.map((p) => {
               const day = presetRenewalDay(p.id, now, end);
               return (
-                <Button key={p.id} type="button" variant="outline" size="sm" disabled={busy || day > bounds.max} title={day > bounds.max ? '400 gün sınırını aşıyor' : undefined} onClick={() => setRenewal(day)}>
-                  {p.label}
+                <Button key={p.id} type="button" variant="outline" size="sm" disabled={busy || day > bounds.max} title={day > bounds.max ? t('sinirAsiyor') : undefined} onClick={() => setRenewal(day)}>
+                  {kural(`hazir.${p.id}`)}
                 </Button>
               );
             })}
@@ -149,9 +154,9 @@ function PlanFields({
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title="Mevcut süre değişecek"
+        title={t('sureDegisecek')}
         description={question}
-        confirmLabel="Yine de uygula"
+        confirmLabel={t('yineDeUygula')}
         onConfirm={() => apply(true)}
       />
     </form>
@@ -261,6 +266,7 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
 
 /** PILOT · deneme (pilot) bitiş tarihi; yalnız abonelik "Deneme" durumundayken gösterilir */
 export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsAt: string | null; termRule: string }) {
+  const t = useT(OFIS_FORMLARI);
   const router = useRouter();
   const [day, setDay] = useState(endsAt ? new Date(endsAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : '');
   const [pending, setPending] = useState(false);
@@ -275,15 +281,15 @@ export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsA
         const res = await setOrganizationTrialEnd(orgId, day);
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Güncellendi.');
+        toast.success(res.message ?? t('guncellendi'));
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Deneme / pilot bitişi" htmlFor="org-trial-end" hint={`Ödeme alınmaz; en çok 365 gün. ${termRule}`}>
+      <Field label={t('denemeBitisi')} htmlFor="org-trial-end" hint={t('denemeIpucu', { kural: termRule })}>
         <Input id="org-trial-end" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
       </Field>
       <Button type="submit" variant="outline" loading={pending} disabled={!day}>
-        Bitişi kaydet
+        {t('bitisiKaydet')}
       </Button>
     </form>
   );

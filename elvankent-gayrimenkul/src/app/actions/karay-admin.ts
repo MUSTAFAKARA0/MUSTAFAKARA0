@@ -1,11 +1,13 @@
 'use server';
 
+import { KONSOL_ISLEM } from '@/i18n/tr/konsol/konsol-islem';
 import { revalidatePath, updateTag } from 'next/cache';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
-import { profileSchema, type KarayProfileInput } from '@/modules/karay/profile-schema';
+import { profilSemasi, type KarayProfileInput } from '@/modules/karay/profile-schema';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireSuperAdmin } from '@/platform/auth/session';
 
 /**
@@ -16,20 +18,20 @@ import { requireSuperAdmin } from '@/platform/auth/session';
 
 export async function updateKarayLead(id: string, status: string, note: string): Promise<ActionResult<null>> {
   return runAction(async () => {
-    if (!isUuid(id)) throw new ActionError('Talep bulunamadı.');
-    if (!['new', 'contacted', 'qualified', 'closed'].includes(status)) throw new ActionError('Geçersiz durum.');
+    if (!isUuid(id)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('talepYok'));
+    if (!['new', 'contacted', 'qualified', 'closed'].includes(status)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('durumGecersiz'));
     const session = await requireSuperAdmin();
     const { error } = await session.supabase.rpc('platform_update_lead', { p_id: id, p_status: status, p_note: note.slice(0, 2000) || undefined });
     assertNoDbError(error);
     revalidatePath('/platform/talepler');
     revalidatePath('/platform');
     return null;
-  }, 'Talep güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('talepGuncellendi'));
 }
 
 export async function updateKarayProfile(input: KarayProfileInput): Promise<ActionResult<null>> {
   return runAction(async () => {
-    const parsed = profileSchema.safeParse(input);
+    const parsed = profilSemasi(await panelT(KONSOL_ISLEM)).safeParse(input);
     // Bütün hatalı alanlar formda işaretlenir (runAction ZodError'ı alan hatalarına çevirir)
     if (!parsed.success) throw parsed.error;
     const session = await requireSuperAdmin();
@@ -38,11 +40,11 @@ export async function updateKarayProfile(input: KarayProfileInput): Promise<Acti
       .update({ ...parsed.data, updated_at: new Date().toISOString(), updated_by: session.user.id })
       .eq('id', true);
     assertNoDbError(error);
-    await logSecurityEvent({ orgId: null, action: 'platform.settings_updated', actorId: session.user.id, targetType: 'platform', targetLabel: 'KARAYS ayarları' });
+    await logSecurityEvent({ orgId: null, action: 'platform.settings_updated', actorId: session.user.id, targetType: 'platform', targetLabel: 'KARAYS ayarları' }); // i18n-disi: denetim kaydına yazılan değer
     updateTag(cacheTags.karay);
     revalidatePath('/platform/ayarlar');
     return null;
-  }, 'KARAYS ayarları kaydedildi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('ayarlarKaydedildi'));
 }
 
 /**
@@ -51,15 +53,16 @@ export async function updateKarayProfile(input: KarayProfileInput): Promise<Acti
  */
 export async function addOrgNote(orgId: string, body: string): Promise<ActionResult<null>> {
   return runAction(async () => {
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'));
+    const t = await panelT(KONSOL_ISLEM);
     const text = typeof body === 'string' ? body.trim() : '';
-    if (!text) throw new ActionError('Not boş olamaz.', 'validation', { body: ['Not boş olamaz.'] });
-    if (text.length > 2000) throw new ActionError('Not en fazla 2000 karakter olabilir.', 'validation', { body: ['Not en fazla 2000 karakter olabilir.'] });
+    if (!text) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('notBos'), 'validation', { body: [t('notBos')] });
+    if (text.length > 2000) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('notUzun'), 'validation', { body: [t('notUzun')] });
     const session = await requireSuperAdmin();
     const { error } = await session.supabase.from('platform_org_notes').insert({ organization_id: orgId, author_id: session.user.id, body: text });
     assertNoDbError(error);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     revalidatePath('/platform/organizasyonlar');
     return null;
-  }, 'Not eklendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('notEklendi'));
 }

@@ -6,15 +6,20 @@
  * dönem sonundan sonra, en çok 400 gün ileride. Asıl karar veritabanındadır (aal2 süper yönetici, sunucuda olay kimliği).
  */
 
-import { BIDI_CONTROL_MESSAGE, hasBidiControl } from '@/lib/single-line';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { hasBidiControl } from '@/lib/single-line';
 import { addMonthsDay, istanbulDay, istanbulDayEnd } from '@/modules/billing/istanbul-day';
+
+type KuralT = T<typeof ABONELIK_KURALI.tr>;
+const TR = trCevirici(ABONELIK_KURALI);
 
 export const MAX_EXTENSION_DAYS = 400;
 export const MAX_EXTENSION_NOTE = 500;
 
 export const EXTENSION_PRESETS = [
-  { months: 1, label: '+1 ay' },
-  { months: 12, label: '+1 yıl' },
+  { months: 1, label: ABONELIK_KURALI.tr['hazir.1m'] },
+  { months: 12, label: ABONELIK_KURALI.tr['hazir.1y'] },
 ] as const;
 
 const DAY_MS = 86_400_000;
@@ -25,11 +30,11 @@ export function extensionEndFromDay(day: string | null | undefined): Date | null
 }
 
 /** Veritabanı sınırının istemci karşılığı; geçerliyse null. */
-export function extensionError(end: Date | null, currentEnd: Date | null, now: Date = new Date()): string | null {
-  if (!end) return 'Geçerli bir dönem sonu günü seçin.';
-  if (end.getTime() <= now.getTime()) return 'Dönem sonu bugünden sonra olmalıdır.';
-  if (currentEnd && end.getTime() <= currentEnd.getTime()) return 'Yeni dönem sonu mevcut dönem sonundan sonra olmalıdır.';
-  if (end.getTime() > now.getTime() + MAX_EXTENSION_DAYS * DAY_MS) return `Dönem sonu en çok ${MAX_EXTENSION_DAYS} gün ileride olabilir.`;
+export function extensionError(end: Date | null, currentEnd: Date | null, now: Date = new Date(), t: KuralT = TR): string | null {
+  if (!end) return t('donem.sec');
+  if (end.getTime() <= now.getTime()) return t('donem.gecmis');
+  if (currentEnd && end.getTime() <= currentEnd.getTime()) return t('donem.geri');
+  if (end.getTime() > now.getTime() + MAX_EXTENSION_DAYS * DAY_MS) return t('donem.uzak', { n: MAX_EXTENSION_DAYS });
   return null;
 }
 
@@ -49,15 +54,15 @@ const NOTE_CONTROL = /[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const NOTE_INVISIBLE = /[\u0080-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
 
 /** Not isteğe bağlıdır; boş → null. Not denetim kaydına YAZILMAZ, yalnız KARAYS notlarına eklenir. */
-export function normalizeExtensionNote(note: string | null | undefined): { ok: true; value: string | null } | { ok: false; error: string } {
+export function normalizeExtensionNote(note: string | null | undefined, t: KuralT = TR): { ok: true; value: string | null } | { ok: false; error: string } {
   // Uçtaki U+FEFF / U+2028 / U+2029'u trim() sessizce siler; veritabanı (btrim) silmez. Bu yüzden kırpmadan ÖNCE denetlenir.
-  if (NOTE_INVISIBLE.test(note ?? '')) return { ok: false, error: 'Not görünmez karakter içeriyor (ör. sıfır genişlikli boşluk, yön işareti); metni yeniden yazın.' };
+  if (NOTE_INVISIBLE.test(note ?? '')) return { ok: false, error: t('not.gorunmez') };
   const v = (note ?? '').trim();
   if (!v) return { ok: true, value: null };
-  if (v.length > MAX_EXTENSION_NOTE) return { ok: false, error: `Not en çok ${MAX_EXTENSION_NOTE} karakter olabilir.` };
-  if (NOTE_CONTROL.test(v)) return { ok: false, error: 'Not görünmez denetim karakteri içeriyor.' };
+  if (v.length > MAX_EXTENSION_NOTE) return { ok: false, error: t('not.uzun', { n: MAX_EXTENSION_NOTE }) };
+  if (NOTE_CONTROL.test(v)) return { ok: false, error: t('not.denetim') };
   // B-3: yön denetim karakteri (U+202A–202E, U+2066–2069) notun görünen sırasını değiştirir; veritabanı da reddeder
-  if (hasBidiControl(v)) return { ok: false, error: `Not ${BIDI_CONTROL_MESSAGE}` };
+  if (hasBidiControl(v)) return { ok: false, error: t('not.yon') };
   return { ok: true, value: v };
 }
 
@@ -100,11 +105,11 @@ export function pastCancellation(events: readonly CancellationEvent[], now: Date
 }
 
 /** Uzatma sonrası gerçek durum (veritabanı dönüşündeki status) için kullanıcı iletisi. */
-export function extensionSuccessMessage(status: string | null | undefined): string {
+export function extensionSuccessMessage(status: string | null | undefined, t: KuralT = TR): string {
   if (status === 'past_due') {
-    return 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor (uzatmadan sonra tarihli başarısız ödeme kaydı var). Ödeme olaylarını kontrol edin.';
+    return t('uzatildiGecikmede');
   }
-  return 'Dönem uzatıldı.';
+  return t('uzatildi');
 }
 
 /**

@@ -6,7 +6,12 @@ import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
 import { KRITER } from '@/i18n/tr/ortak/kriter';
 import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { KARAYS_FORMLARI } from '@/i18n/tr/konsol/karays-formlari';
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
+import { PLAN_FORMU } from '@/i18n/tr/konsol/plan-formu';
+import { SITE_AYAR_FORMLARI } from '@/i18n/tr/konsol/site-ayar-formlari';
 import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
 import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
 import { SITE_MENUSU } from '@/i18n/tr/konsol/site-menusu';
@@ -128,6 +133,19 @@ export const MARKA_MODULLERI: readonly Modul[] = [MARKA_FORMU, MARKA_GORSELI, SI
 
 /** Platform konsolu: İngilizcesi hazır ekranların kabuğu (app/platform/layout.tsx) ve o ekranların kendi istemci metinleri */
 export const KONSOL_KABUK_MODULLERI: readonly Modul[] = [ARAYUZ, DOGRULAMA, BICIM, PANEL_ORTAK, KONSOL_KABUK];
-export const YENI_OFIS_MODULLERI: readonly Modul[] = [OFIS_FORMU, SAHIP_DAVETI];
+const OFIS_ACILISI: readonly Modul[] = [OFIS_FORMU, SAHIP_DAVETI];
+/** Yeni ofis; plan formu aynı dosyadadır (org-controls.tsx) */
+export const YENI_OFIS_MODULLERI: readonly Modul[] = [...OFIS_ACILISI, OFIS_FORMLARI, ABONELIK_KURALI];
 export const SITE_LISTESI_MODULLERI: readonly Modul[] = [SITE_MENUSU, SITE_CUBUGU];
-export const SITE_SIHIRBAZI_MODULLERI: readonly Modul[] = [SITE_SIHIRBAZI, SITE_BILGISI, TASARIM_SUZGECI, ...YENI_OFIS_MODULLERI];
+export const SITE_SIHIRBAZI_MODULLERI: readonly Modul[] = [SITE_SIHIRBAZI, SITE_BILGISI, TASARIM_SUZGECI, ...OFIS_ACILISI];
+/** Konsol › ofis sayfası: plan, dönem uzatma, davet, ilk kurulum, notlar (alan adı kartı kendi listesini verir) */
+export const OFIS_SAYFASI_MODULLERI: readonly Modul[] = [OFIS_FORMLARI, ABONELIK_KURALI, KARAYS_FORMLARI, SITE_CUBUGU, ...OFIS_ACILISI];
+export const KARAYS_TALEP_MODULLERI: readonly Modul[] = [KARAYS_FORMLARI, SITE_CUBUGU];
+/** Konsol › KARAYS ayarları; kaydetme çubuğu site düzenleyicisiyle ortaktır */
+export const KARAYS_AYARLARI_MODULLERI: readonly Modul[] = [KARAYS_FORMLARI, SITE_CUBUGU];
+export const PLAN_FORMU_MODULLERI: readonly Modul[] = [PLAN_FORMU];
+/** Site Kontrol Merkezi › Genel (site durumu) ve Özellikler */
+export const SITE_AYAR_MODULLERI: readonly Modul[] = [SITE_AYAR_FORMLARI, SITE_CUBUGU];
+export const TASARIM_KATALOGU_MODULLERI: readonly Modul[] = [SITE_AYAR_FORMLARI, TASARIM_SUZGECI];
+/** Site Kontrol Merkezi › Tema: aile seçici, ofisin izinleri, tema formu */
+export const SITE_TEMA_MODULLERI: readonly Modul[] = [SITE_AYAR_FORMLARI, ...SITE_TASARIMI_MODULLERI];

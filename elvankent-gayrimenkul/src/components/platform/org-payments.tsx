@@ -1,8 +1,10 @@
+import { getT } from '#i18n';
+import { KONSOL_ODEMELER } from '@/i18n/tr/konsol/odemeler';
 import Link from '@/components/common/intent-link';
 import { Panel } from '@/components/panel/ui';
 import { ExtensionForm } from '@/components/platform/extension-form';
 import { PaymentEventsTable, type PaymentEventRow } from '@/components/platform/payment-panels';
-import { formatDate } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
 import { pastCancellation, type CancellationEvent } from '@/modules/billing/manual-extension';
 import type { SessionUser } from '@/platform/auth/session';
 
@@ -27,6 +29,8 @@ export async function OrgPaymentsPanel({
   /** platform_extend_subscription (bekleyen migration PX) bu ortamda var mı */
   extensionReady: boolean;
 }) {
+  const t = getT(KONSOL_ODEMELER);
+  const { formatDate } = getFormat();
   const [eventsRes, cancelRes] = await Promise.all([
     session.supabase
       .from('subscription_payment_events')
@@ -52,20 +56,20 @@ export async function OrgPaymentsPanel({
   return (
     <Panel
       id="odemeler"
-      title="Ödemeler"
-      description="Ödeme olayları ve elle dönem uzatma (havale / EFT). Ödeme alınmaz; yalnız dönem sonu ileri alınır ve olay kaydı yazılır."
+      title={t('baslik')}
+      description={t('ofisAciklama')}
       actions={
         <Link href="/platform/odemeler" className="text-[13px] font-semibold text-primary-ink hover:underline">
-          Tüm ödemeler →
+          {t('tumOdemeler')}
         </Link>
       }
       bodyClassName="space-y-5"
     >
       <div>
         <p className="mb-3 text-[13.5px]">
-          <span className="font-semibold">Mevcut dönem sonu: </span>
+          <span className="font-semibold">{t('mevcutDonemSonu')} </span>
           <span className="numeric" data-current-renewal>
-            {sub?.renewal_at ? formatDate(sub.renewal_at) : sub ? 'yok (süresiz)' : '—'}
+            {sub?.renewal_at ? formatDate(sub.renewal_at) : sub ? t('yokSuresiz') : '—'}
           </span>
         </p>
         {extensionReady ? (
@@ -78,15 +82,15 @@ export async function OrgPaymentsPanel({
           />
         ) : (
           <p data-testid="extension-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
-            Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX). Yenilemeyi yukarıdaki &quot;Plan ve abonelik&quot; bölümünden yapın: aynı paket, durum Aktif, yeni dönem sonu.
+            {t('uzatmaKapali')}
           </p>
         )}
       </div>
       <div className="-mx-5 border-t border-border sm:-mx-6">
         {ready ? (
-          <PaymentEventsTable rows={rows} empty="Bu kurum için ödeme olayı kaydı yok." />
+          <PaymentEventsTable rows={rows} empty={t('ofisOlayYok')} />
         ) : (
-          <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">Ödeme olayları henüz etkin değil (bekleyen migration).</p>
+          <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">{t('olaylarKapali')}</p>
         )}
       </div>
     </Panel>

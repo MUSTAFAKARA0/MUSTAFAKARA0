@@ -6,6 +6,7 @@
  */
 import { onlinePaymentsOpen, type FallbackReason, type ProviderSelection } from '@/modules/billing/provider/registry';
 import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_ODEMELER } from '@/i18n/tr/konsol/odemeler';
 import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
 import { PAYMENT_EVENT_KINDS, type PaymentEventKind } from '@/modules/billing/provider/types';
 
@@ -15,7 +16,7 @@ type SayfaT = T<typeof ABONELIK_SAYFASI.tr>;
 const TR = trCevirici(ABONELIK_SAYFASI);
 type Etiket = { label: string; tone: Tone };
 
-const paymentKindLabels = (t: SayfaT): Record<PaymentEventKind, Etiket> => ({
+export const paymentKindLabels = (t: SayfaT): Record<PaymentEventKind, Etiket> => ({
   payment_succeeded: { label: t('olay.payment_succeeded'), tone: 'success' },
   payment_failed: { label: t('olay.payment_failed'), tone: 'danger' },
   payment_pending: { label: t('olay.payment_pending'), tone: 'info' },
@@ -42,8 +43,10 @@ export function eventLabel(row: { kind: string | null; status: string; provider:
   return statusLabels(t)[row.status] ?? { label: row.status, tone: 'neutral' };
 }
 
-export const PROVIDER_LABELS: Record<string, string> = { manual: 'Elle (havale / EFT)', fake: 'Sahte (yalnız test)', iyzico: 'iyzico' };
-export const providerLabel = (id: string) => PROVIDER_LABELS[id] ?? id;
+type OdemeT = T<typeof KONSOL_ODEMELER.tr>;
+const ODEME_TR = trCevirici(KONSOL_ODEMELER);
+export const providerLabels = (t: OdemeT = ODEME_TR): Record<string, string> => ({ manual: t('saglayiciAdi.manual'), fake: t('saglayiciAdi.fake'), iyzico: 'iyzico' });
+export const providerLabel = (id: string, t: OdemeT = ODEME_TR) => providerLabels(t)[id] ?? id;
 
 export interface PaymentFilters {
   provider: string | null;
@@ -75,14 +78,6 @@ export function parsePaymentFilters(params: Record<string, string | string[] | u
   };
 }
 
-const REASON_LABELS: Record<FallbackReason, string> = {
-  not_selected: 'Sağlayıcı seçilmedi (varsayılan: elle).',
-  unknown_provider: 'Bilinmeyen sağlayıcı adı; elle moda düşüldü.',
-  not_implemented: 'Bu sağlayıcının sürücüsü henüz yok; elle moda düşüldü.',
-  fake_not_allowed: 'Sahte sağlayıcı bu ortamda yasak; elle moda düşüldü.',
-  not_configured: 'Yapılandırma eksik; elle moda düşüldü.',
-};
-
 export interface PaymentModeSummary {
   /** Etkin sürücü (manual / fake / …) */
   driver: string;
@@ -99,12 +94,12 @@ export interface PaymentModeSummary {
   env: 'sandbox' | 'live' | null;
 }
 
-export function paymentModeSummary(selection: ProviderSelection, flag: unknown, paymentEnv: string | undefined): PaymentModeSummary {
+export function paymentModeSummary(selection: ProviderSelection, flag: unknown, paymentEnv: string | undefined, t: OdemeT = ODEME_TR): PaymentModeSummary {
   const configured = selection.missing.length === 0 && selection.provider.isConfigured().ok;
   return {
     driver: selection.provider.id,
     requested: selection.requested || null,
-    reason: selection.fallbackReason ? REASON_LABELS[selection.fallbackReason] : 'Seçili sürücü etkin.',
+    reason: t(selection.fallbackReason ? (`neden.${selection.fallbackReason satisfies FallbackReason}` as const) : 'neden.etkin'),
     configured,
     missing: [...selection.missing],
     flag: flag === true ? true : flag === false ? false : null,

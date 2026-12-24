@@ -6,6 +6,7 @@
 process.env.NEXT_PUBLIC_SUPABASE_URL ||= 'http://sahte.test';
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||= 'anon';
 
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -353,8 +354,8 @@ describe('YH-9 KARAYS konsolu', async () => {
   });
 });
 
-test('YH-10 organizasyon ayrıntısı: kullanıcı listesi 500 kişide kesilince üye yokmuş ya da not yazarı silinmiş gibi yazılmaz', () => {
-  const src = readFileSync(new URL('../../src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx', import.meta.url), 'utf8');
+test('YH-10 organizasyon ayrıntısı: kullanıcı listesi 500 kişide kesilince üye yokmuş ya da not yazarı silinmiş gibi yazılmaz', async () => {
+  const src = await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
   // platform_users en yeni 500 hesabı döndürür (veritabanı sınırı): sahip e-postası ofis satırından, eksik üye sayısı açıkça
   assert.match(src, /email=\{invitation\?\.email \?\? owner\?\.email \?\? org\.ownerEmail\}/);
   assert.match(src, /const membersCut = \(usersRes\.data\?\.length \?\? 0\) >= USER_LIST_LIMIT;/);

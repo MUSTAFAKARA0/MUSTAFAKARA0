@@ -1,5 +1,6 @@
 'use server';
 
+import { KONSOL_ISLEM } from '@/i18n/tr/konsol/konsol-islem';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
@@ -31,7 +32,7 @@ import { createPreviewUrl } from '@/site-editor/preview-link';
  */
 
 function assertOrg(orgId: string) {
-  if (!isUuid(orgId)) throw new ActionError('Geçersiz site.');
+  if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('siteGecersiz'));
 }
 
 /** Yayın/durum değişikliği sonrası kiracı sitesinin önbelleği yenilenir */
@@ -49,7 +50,7 @@ export async function saveSiteSection(orgId: string, section: SiteSection, value
     const draftToken = await saveDraftSection(session.supabase, orgId, section, value, expected);
     revalidatePath(`/platform/siteler/${orgId}`, 'layout');
     return { draftToken };
-  }, 'Taslağa kaydedildi. Canlı sitede görünmesi için "Değişiklikleri yayınla"ya basın.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('taslagaKaydedildi'));
 }
 
 /**
@@ -63,7 +64,7 @@ export async function applyDesignFamily(orgId: string, familyId: string, expecte
     const draftToken = await applyFamilyToDraft(session.supabase, orgId, familyId, undefined, expected, await readDarkAllowed(session.supabase, orgId));
     revalidatePath(`/platform/siteler/${orgId}`, 'layout');
     return { draftToken };
-  }, 'Tasarım ailesi taslağa uygulandı. Önizleyip "Değişiklikleri yayınla"ya basın.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('aileUygulandi'));
 }
 
 export async function publishSite(orgId: string, note?: string): Promise<ActionResult<{ version: number }>> {
@@ -73,7 +74,7 @@ export async function publishSite(orgId: string, note?: string): Promise<ActionR
     const version = await publishDraft(session.supabase, orgId, note);
     refreshSite(orgId);
     return { version };
-  }, 'Değişiklikler yayınlandı.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('yayinlandi'));
 }
 
 export async function rollbackSite(orgId: string, version: number): Promise<ActionResult<{ version: number }>> {
@@ -83,7 +84,7 @@ export async function rollbackSite(orgId: string, version: number): Promise<Acti
     const next = await rollbackToVersion(session.supabase, orgId, version);
     refreshSite(orgId);
     return { version: next };
-  }, 'Seçilen sürüm geri yüklendi ve yayınlandı.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('geriYuklendi'));
 }
 
 export async function discardSiteDraft(orgId: string): Promise<ActionResult<null>> {
@@ -93,7 +94,7 @@ export async function discardSiteDraft(orgId: string): Promise<ActionResult<null
     await discardDraft(session.supabase, orgId);
     revalidatePath(`/platform/siteler/${orgId}`, 'layout');
     return null;
-  }, 'Yayınlanmamış değişiklikler geri alındı.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('geriAlindi'));
 }
 
 const statusSchema = z.object({
@@ -111,7 +112,7 @@ export async function setSiteStatus(orgId: string, input: { status: string; mess
     assertNoDbError(error);
     refreshSite(orgId);
     return null;
-  }, 'Site durumu güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('siteDurumu'));
 }
 
 export async function setSiteFeatures(orgId: string, overrides: Record<string, boolean | null>): Promise<ActionResult<null>> {
@@ -127,7 +128,7 @@ export async function setSiteFeatures(orgId: string, overrides: Record<string, b
     assertNoDbError(error);
     refreshSite(orgId);
     return null;
-  }, 'Özellikler güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('ozellikler'));
 }
 
 // --------------------------------------------------------------------------- Marka ve iletişim
@@ -141,7 +142,7 @@ export async function updateSiteBrand(orgId: string, input: BrandInput, expected
     const draftToken = await saveBrandDraft(session.supabase, orgId, input, expected);
     revalidatePath(`/platform/siteler/${orgId}`, 'layout');
     return { draftToken };
-  }, 'Marka taslağa kaydedildi. Canlı sitede görünmesi için "Değişiklikleri yayınla"ya basın.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('markaKaydedildi'));
 }
 
 /** Taslak önizleme bağlantısı (1 saat geçerli; yalnızca bağlantıyı açan tarayıcı taslağı görür) */
@@ -161,23 +162,23 @@ export async function createSitePreviewLink(orgId: string, path = '/'): Promise<
 export async function setOrgDesignFamilies(orgId: string, families: string[]): Promise<ActionResult<null>> {
   return runAction(async () => {
     assertOrg(orgId);
-    if (!Array.isArray(families) || families.some((f) => typeof f !== 'string' || !findDesignFamily(f))) throw new ActionError('Geçersiz tasarım ailesi.');
+    if (!Array.isArray(families) || families.some((f) => typeof f !== 'string' || !findDesignFamily(f))) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('aileGecersiz'));
     const session = await requireSuperAdmin();
     const { error } = await session.supabase.rpc('platform_set_org_design_families', { p_org: orgId, p_families: [...new Set(families)] });
     assertNoDbError(error);
     revalidatePath(`/platform/siteler/${orgId}`, 'layout');
     return null;
-  }, 'Ofisin seçebileceği aileler güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('ailelerGuncellendi'));
 }
 
 /** KARAY: aileyi tüm kiracılar için aç / kapat (kullanan sitelerin yayındaki görünümü değişmez) */
 export async function setDesignFamilyEnabled(familyId: string, enabled: boolean): Promise<ActionResult<null>> {
   return runAction(async () => {
-    if (typeof familyId !== 'string' || !findDesignFamily(familyId) || typeof enabled !== 'boolean') throw new ActionError('Geçersiz tasarım ailesi.');
+    if (typeof familyId !== 'string' || !findDesignFamily(familyId) || typeof enabled !== 'boolean') throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('aileGecersiz'));
     const session = await requireSuperAdmin();
     const { error } = await session.supabase.rpc('platform_set_design_family', { p_family: familyId, p_enabled: enabled });
     assertNoDbError(error);
     revalidatePath('/platform/siteler', 'layout');
     return null;
-  }, enabled ? 'Aile açıldı.' : 'Aile kapatıldı; ofislere yeni seçenek olarak gösterilmez.');
+  }, enabled ? (_, cevir) => cevir(KONSOL_ISLEM)('aileAcildi') : (_, cevir) => cevir(KONSOL_ISLEM)('aileKapatildi'));
 }

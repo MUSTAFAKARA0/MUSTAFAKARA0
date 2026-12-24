@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SITE_AYAR_FORMLARI } from '@/i18n/tr/konsol/site-ayar-formlari';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -28,6 +30,7 @@ const toChoice = (v: boolean | undefined): Choice => (v === undefined ? 'default
  * (sunucu tarafında da uygulanır: plan kontrolü ve site sayfaları aynı değeri kullanır).
  */
 export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: FeatureRow[]; initial: FeatureOverrides }) {
+  const t = useT(SITE_AYAR_FORMLARI);
   const router = useRouter();
   const [values, setValues] = useState<FeatureOverrides>(initial);
   const [pending, setPending] = useState(false);
@@ -44,16 +47,16 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold">
                   {r.label}
-                  <Badge variant={effective ? 'success' : 'neutral'}>{effective ? 'Açık' : 'Kapalı'}</Badge>
+                  <Badge variant={effective ? 'success' : 'neutral'}>{effective ? t('acik') : t('kapali')}</Badge>
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">{r.description}</p>
               </div>
               <div role="radiogroup" aria-label={r.label} className="inline-flex shrink-0 rounded-xl border border-border bg-surface-muted p-0.5 text-[13px]">
                 {(
                   [
-                    ['default', `${r.baseLabel} (${r.base ? 'açık' : 'kapalı'})`],
-                    ['on', 'Açık'],
-                    ['off', 'Kapalı'],
+                    ['default', `${r.baseLabel} (${r.base ? t('acikKucuk') : t('kapaliKucuk')})`],
+                    ['on', t('acik')],
+                    ['off', t('kapali')],
                   ] as const
                 ).map(([value, label]) => (
                   <button
@@ -83,7 +86,7 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
         direct
         pending={pending}
         dirty={dirty}
-        note="Özellik değişiklikleri kaydedildiğinde anında geçerli olur ve denetim kaydına yazılır."
+        note={t('ozellikNotu')}
         onReset={() => setValues(initial)}
         onSave={async () => {
           setPending(true);
@@ -92,7 +95,7 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
           const res = await setSiteFeatures(orgId, payload);
           setPending(false);
           if (!res.ok) return void toast.error(res.error);
-          toast.success(res.message ?? 'Kaydedildi.');
+          toast.success(res.message ?? t('kaydedildi'));
           startTransition(() => router.refresh());
         }}
       />

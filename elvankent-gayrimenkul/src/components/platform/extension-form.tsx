@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { AlertTriangle, CalendarPlus } from 'lucide-react';
@@ -7,6 +9,7 @@ import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form-controls';
 import { extendSubscription } from '@/app/actions/billing';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
 import { EXTENSION_PRESETS, MAX_EXTENSION_NOTE, extensionEndFromDay, extensionError, presetExtensionDay } from '@/modules/billing/manual-extension';
 
 /**
@@ -27,6 +30,8 @@ export function ExtensionForm({
   aal2: boolean;
   pastCancelledLabel?: string | null;
 }) {
+  const t = useT(OFIS_FORMLARI);
+  const kural = useT(ABONELIK_KURALI);
   const router = useRouter();
   const current = currentEnd ? new Date(currentEnd) : null;
   const [day, setDay] = useState(() => presetExtensionDay(current, 1));
@@ -37,15 +42,15 @@ export function ExtensionForm({
   const [, startTransition] = useTransition();
 
   if (!canExtend) {
-    return <p className="text-[13px] text-muted-foreground">Etkin abonelik yok (süresi bitmiş ya da iptal edilmiş). Önce plan atayın; uzatma yalnız deneme, aktif ya da ödemesi gecikmiş abonelikte yapılır.</p>;
+    return <p className="text-[13px] text-muted-foreground">{t('uzatAbonelikYok')}</p>;
   }
   if (!aal2) {
-    return <p className="text-[13px] text-muted-foreground">Dönem uzatma için iki adımlı doğrulanmış (aal2) oturum gerekir.</p>;
+    return <p className="text-[13px] text-muted-foreground">{t('uzatIkiAdim')}</p>;
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const invalid = extensionError(extensionEndFromDay(day), current);
+    const invalid = extensionError(extensionEndFromDay(day), current, undefined, kural);
     if (invalid) return void setError(invalid);
     setError(null);
     setNotice(null);
@@ -58,10 +63,10 @@ export function ExtensionForm({
     }
     // Uzatma uygulandı ama abonelik hâlâ gecikmede (uzatmadan sonra tarihli başarısız ödeme): başarı gibi gösterilmez
     if (res.data.status === 'past_due') {
-      setNotice(res.message ?? 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor.');
-      toast.warning(res.message ?? 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor.');
+      setNotice(res.message ?? t('uzatGecikmede'));
+      toast.warning(res.message ?? t('uzatGecikmede'));
     } else {
-      toast.success(res.message ?? 'Dönem uzatıldı.');
+      toast.success(res.message ?? t('uzatildi'));
     }
     setNote('');
     startTransition(() => router.refresh());
@@ -73,21 +78,21 @@ export function ExtensionForm({
         <p role="alert" data-testid="extension-cancel-warning" className="flex gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground sm:col-span-2">
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <span>
-            Bu abonelikte {pastCancelledLabel} tarihli iptal kaydı var; uzatma bu kaydı kaldırır (abonelik dönem sonunda iptal edilmez). Kaldırılan tarih denetim kaydında kalır.
+            {t('iptalKaydi', { tarih: pastCancelledLabel })}
           </span>
         </p>
       )}
-      <Field label="Yeni dönem sonu" htmlFor={`ext-${orgId}`} error={error} hint="O günün sonu (İstanbul) kaydedilir. Ödeme alınmaz; yalnız ileri tarih, en çok 400 gün.">
+      <Field label={t('yeniDonemSonu')} htmlFor={`ext-${orgId}`} error={error} hint={t('yeniDonemIpucu')}>
         <Input id={`ext-${orgId}`} type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
       </Field>
       <div className="flex gap-2">
         {EXTENSION_PRESETS.map((p) => (
           <Button key={p.months} type="button" variant="outline" size="sm" onClick={() => setDay(presetExtensionDay(current, p.months))}>
-            {p.label}
+            {kural(p.months === 1 ? 'hazir.1m' : 'hazir.1y')}
           </Button>
         ))}
       </div>
-      <Field label="Not" htmlFor={`ext-note-${orgId}`} optional className="sm:col-span-2" hint="Örn. havale tarihi. KARAYS notlarına eklenir; denetim kaydına yazılmaz. Kişisel veri yazmayın.">
+      <Field label={t('not')} htmlFor={`ext-note-${orgId}`} optional className="sm:col-span-2" hint={t('uzatNotIpucu')}>
         <Textarea id={`ext-note-${orgId}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_EXTENSION_NOTE} rows={2} />
       </Field>
       {notice && (
@@ -97,7 +102,7 @@ export function ExtensionForm({
       )}
       <div className="sm:col-span-2">
         <Button type="submit" loading={pending}>
-          <CalendarPlus aria-hidden /> Dönemi uzat
+          <CalendarPlus aria-hidden /> {t('donemiUzat')}
         </Button>
       </div>
     </form>

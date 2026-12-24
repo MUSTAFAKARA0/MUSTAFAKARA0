@@ -5,6 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { OFIS_AYRINTI } from '@/i18n/tr/konsol/ofis-ayrinti';
 import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import {
@@ -192,7 +193,8 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     // O-1: plan formuna oturumun aal2 olup olmadığı geçer
     assert.match(src, /aal2=\{session\.mfa\.aal === 'aal2'\}/);
     assert.match(src, /data-testid="open-ended-warning"/);
-    assert.match(src, /dönem sonu \{formatDate\(org\.renewal_at\)\}/);
+    assert.match(src, /\{t\('donemSonu', \{ tarih: formatDate\(org\.renewal_at\) \}\)\}/);
+    assert.equal(OFIS_AYRINTI.tr.donemSonu, 'dönem sonu {tarih}');
   });
 
   test('D-2 organizasyon listesi süresiz aktif abonelikleri ofis durumundan bağımsız listeler (askıdakiler dahil, iptal bildirimi hariç)', () => {
@@ -239,7 +241,7 @@ describe('D-3 ortak İstanbul günü modülü; süresiz abonelik uyarısı "Dön
   });
 
   test('konsol uyarıları süresiz aboneliği "Ödemeler › Dönemi uzat" yoluna yönlendirir (satır korunur)', async () => {
-    const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
+    const detail = await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
     const warn = detail.slice(detail.indexOf('data-testid="open-ended-warning"'), detail.indexOf('</p>', detail.indexOf('data-testid="open-ended-warning"')));
     assert.match(warn, /href="#odemeler"/);
     assert.match(warn, /Dönemi uzat/);

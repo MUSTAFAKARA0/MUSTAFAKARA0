@@ -314,7 +314,6 @@
  "src/modules/billing/payment-admin.ts": [
   "ENTITLEMENT_PHASE_LABELS",
   "PAYMENT_KIND_LABELS",
-  "PROVIDER_LABELS",
   "PaymentFilters",
   "PaymentModeSummary",
   "Tone",
@@ -322,8 +321,10 @@
   "eventLabel",
   "isManualExtension",
   "parsePaymentFilters",
+  "paymentKindLabels",
   "paymentModeSummary",
-  "providerLabel"
+  "providerLabel",
+  "providerLabels"
  ],
  "src/modules/billing/plan-assign.ts": [
   "PLAN_AAL2_REQUIRED",
@@ -412,6 +413,7 @@
   "trialEnded"
  ],
  "src/modules/billing/subscription-term.ts": [
+  "KuralT",
   "MAX_RENEWAL_DAYS",
   "PLAN_AAL2_REQUIRED",
   "RENEWAL_PRESETS",
@@ -1040,7 +1042,7 @@
   "loadExportRows"
  ],
  "src/modules/karay/lead-status.ts": [
-  "LEAD_STATUS"
+  "leadStatus"
  ],
  "src/modules/karay/legal.ts": [
   "KARAYS_COMPANY",
@@ -1057,6 +1059,7 @@
  "src/modules/karay/profile-schema.ts": [
   "KarayProfileInput",
   "companyNameSchema",
+  "profilSemasi",
   "profileSchema"
  ],
  "src/modules/karay/profile.ts": [
@@ -1255,7 +1258,6 @@
   "PALETTE_ID",
   "PALETTE_STEP",
   "SETUP_STATES",
-  "SETUP_STATE_LABELS",
   "SETUP_STEPS",
   "SetupOrigin",
   "SetupState",
