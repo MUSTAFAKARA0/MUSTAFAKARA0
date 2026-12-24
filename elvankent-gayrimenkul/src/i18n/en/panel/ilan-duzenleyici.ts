@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   'adim.temel': 'Basics',
@@ -14,7 +15,7 @@ const en = {
   yeniIlan: 'New listing',
   sitedeGor: 'View on website',
   onizle: 'Preview',
-  copte: 'This listing is in the bin and cannot be edited. You can restore it from Listings › Bin.',
+  copte: `This listing is in the bin and cannot be edited. You can restore it from ${menu['oge.ilanlar']} › ${menu['oge.copKutusu']}.`,
   saltOkunur: 'You can view this listing but you do not have permission to edit it.',
   adimlar: 'Listing steps',
   ilerleme: 'Progress',
@@ -37,12 +38,12 @@ const en = {
   kaydedilemedi: 'Not saved. Try again',
   otomatikKayit: 'Saves automatically',
   taslakOlustur: 'Create draft and continue',
-  baslikIpucuKisa: 'You can change this later. Example: “3+1 apartment for sale in a residential complex”',
+  baslikIpucuKisa: 'You can change this later. Example: “3-bedroom apartment for sale in a residential complex”',
   secin: 'Select',
   ilan: 'Listing',
   ilanAciklama: 'The title is how the listing appears on your website, in search engines and when shared.',
   ilanBasligi: 'Listing title',
-  baslikIpucu: 'Example: “South-facing 3+1 apartment for sale in a residential complex”. At least 10 characters to publish.',
+  baslikIpucu: 'Example: “South-facing 3-bedroom apartment for sale in a residential complex”. At least 10 characters to publish.',
   ilanTuru: 'Listing type',
   emlakTipi: 'Property type',
   fiyat: 'Price',

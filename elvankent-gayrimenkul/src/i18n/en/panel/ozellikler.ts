@@ -26,7 +26,7 @@ const en = {
   'ozellik.match.core': 'KARAYS Match',
   'ozellik.org.demo': 'Demo / synthetic test office',
   paketteYok: '{ad} is not included in your plan.',
-  kisitli: 'Your subscription is restricted: you cannot add or edit records. You can still view, export and delete.',
+  kisitli: 'Your subscription is restricted: you cannot add new records. You can still view, export and delete your records, and edit them unless editing has been locked as well.',
   ofisEtkinDegil: 'This office account is not active.',
   simdiOlmaz: 'This action is not available right now.',
 } satisfies Ceviri<typeof OZELLIKLER>;

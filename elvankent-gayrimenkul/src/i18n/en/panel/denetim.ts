@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { DENETIM } from '@/i18n/tr/panel/denetim';
+import giris from '@/i18n/en/panel/giris';
 
 const en = {
   'olay.auth.login_success': 'Signed in to the panel',
@@ -49,7 +50,7 @@ const en = {
   'olay.user.reset_link_resent': 'Resent the link to set a password for {hedef}',
   oncekiBaglantilar: 'Earlier links no longer work',
   'olay.user.reset_link_failed': '{hedef}: the password was reset but the link to set a new one could not be emailed',
-  oturumlarKapandi: 'Their sessions were closed; the action can be run again, or the person can use "Forgot password"',
+  oturumlarKapandi: `Their sessions were closed; the action can be run again, or the person can use "${giris.sifremiUnuttum}"`,
   'olay.user.reset_attempt': 'Started a password reset for {hedef}',
   'olay.user.reset_attempt.mfa': 'Started a two-step verification reset for {hedef}',
   'olay.user.reset_denied': 'Attempt to reset the password or verification for {hedef} was refused',

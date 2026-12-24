@@ -1,10 +1,11 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { GOREVLER } from '@/i18n/tr/panel/gorevler';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   baslik: 'Tasks',
   paketDisi: 'Task management is not included in your plan',
-  paketDisiAciklama: 'Task assignment, due dates and reminders are included in the Professional and Enterprise plans. The Today screen still shows leads, appointments and follow-ups.',
+  paketDisiAciklama: `Task assignment, due dates and reminders are included in the Professional and Enterprise plans. The ${menu['oge.bugun']} screen still shows leads, appointments and follow-ups.`,
   yetkiYok: 'You do not have permission to view this page',
   yetkiYokAciklama: 'To see tasks, you need permission to view clients and leads. Ask your office admin.',
   bugunDon: 'Back to Today',

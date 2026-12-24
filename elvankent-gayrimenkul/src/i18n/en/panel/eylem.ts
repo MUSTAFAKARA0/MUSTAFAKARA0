@@ -1,5 +1,9 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { EYLEM } from '@/i18n/tr/panel/eylem';
+import talepler from '@/i18n/en/panel/talepler';
+import kabuk from '@/i18n/en/panel/kabuk';
+import ilan from '@/i18n/en/panel/ilan-duzenleyici';
+import giris from '@/i18n/en/panel/giris';
 
 const en = {
   oturumBitti: 'Your session has expired. Please sign in again.',
@@ -11,7 +15,7 @@ const en = {
   ofisGirisi: 'Sign in from the office sign-in page to use the office panel.',
   ikiAdimYenile: 'This action needs two-step verification. Refresh the page and enter the verification code.',
   uyelikYok: 'You have no active office membership.',
-  sifreBelirleyin: 'Set your new password on the My account page before you continue.',
+  sifreBelirleyin: `Set your new password on the ${kabuk.hesabim} page before you continue.`,
   paketBelirsiz: 'Your plan could not be checked right now. Please try again a little later.',
   platformGirisi: 'Sign in from the platform sign-in page for platform actions.',
   ikiAdimGerekli: 'This action needs two-step verification.',
@@ -32,9 +36,9 @@ const en = {
   'db.plan_limit_properties': 'You have reached the listing limit of your plan. To add a listing, upgrade your plan or delete old listings.',
   'db.plan_limit_users': 'You have reached the user limit of your plan.',
   'db.plan_limit_storage': 'Your storage is full. Delete unused images or upgrade your plan.',
-  'db.subscription_restricted': 'Your subscription is in restricted mode: you cannot add listings, users, media or client records, or publish listings. You can still view, edit, unpublish and download your records. Everything is restored as soon as you renew.',
+  'db.subscription_restricted': 'Your subscription is in restricted mode: you cannot add listings, users, media or client records, or publish listings. You can still view, unpublish and download your records, and edit them unless editing has been locked as well. Everything is restored as soon as you renew.',
   'db.plan_feature_crm': 'This record type (appointment / presentation) is not included in your plan.',
-  'db.publish_forbidden': 'You do not have permission to change the status of this listing. You can use "Submit for approval" instead.',
+  'db.publish_forbidden': `You do not have permission to change the status of this listing. You can use "${ilan['gecis.pending']}" instead.`,
   'db.delete_forbidden': 'You do not have permission to delete or restore.',
   'db.settings_forbidden': 'You do not have permission to change company settings.',
   'db.owner_required': 'Only an owner can make changes to the owner role.',
@@ -59,7 +63,7 @@ const en = {
   'db.stage_required': 'This stage cannot be archived.',
   'db.invalid_stage_change': 'This stage change is not valid.',
   'db.plan_feature_missing': 'This feature is not included in your plan.',
-  'db.assignment_forbidden': 'Only the office owner or an admin can change the assignment. You can take a lead from the shared pool with "Claim".',
+  'db.assignment_forbidden': `Only the office owner or an admin can change the assignment. You can take a lead from the shared pool with "${talepler.ustlen}".`,
   'db.already_claimed': 'Another agent has already claimed this lead.',
   'db.invalid_merge': 'These records cannot be merged (one may be deleted or anonymised).',
   'db.invalid_transfer': 'Choose two different people for the transfer.',
@@ -69,7 +73,7 @@ const en = {
   'db.family_not_allowed': 'This design family is not available for your website.',
   'db.stale_draft': 'This draft was changed after you opened it. Refresh the page and review the latest draft first.',
   'db.invalid_organization': 'The office was not found or is not active.',
-  'db.account_active': 'The owner account is already active (its password is set); no invitation is needed. The owner can sign in with the current password or use "Forgot password".',
+  'db.account_active': `The owner account is already active (its password is set); no invitation is needed. The owner can sign in with the current password or use "${giris.sifremiUnuttum}".`,
   'db.invitation_accepted': 'The invitation has already been accepted; the owner account is active.',
   'db.owner_not_found': 'This office has no active owner.',
   'db.invalid_invitation': 'The invitation details are not valid.',

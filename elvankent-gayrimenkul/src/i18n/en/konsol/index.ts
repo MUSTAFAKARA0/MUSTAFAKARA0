@@ -9,6 +9,7 @@ import ofisler from '@/i18n/en/konsol/ofisler';
 import sahipDaveti from '@/i18n/en/konsol/sahip-daveti';
 import siteBilgisi from '@/i18n/en/konsol/site-bilgisi';
 import siteMenusu from '@/i18n/en/konsol/site-menusu';
+import siteSekmeleri from '@/i18n/en/konsol/site-sekmeleri';
 import siteSihirbazi from '@/i18n/en/konsol/site-sihirbazi';
 import siteler from '@/i18n/en/konsol/siteler';
 import tasarimSuzgeci from '@/i18n/en/konsol/tasarim-suzgeci';
@@ -24,6 +25,7 @@ export const EN_KONSOL: Kayit = {
   'konsol/sahip-daveti': sahipDaveti,
   'konsol/site-bilgisi': siteBilgisi,
   'konsol/site-menusu': siteMenusu,
+  'konsol/site-sekmeleri': siteSekmeleri,
   'konsol/site-sihirbazi': siteSihirbazi,
   'konsol/siteler': siteler,
   'konsol/tasarim-suzgeci': tasarimSuzgeci,

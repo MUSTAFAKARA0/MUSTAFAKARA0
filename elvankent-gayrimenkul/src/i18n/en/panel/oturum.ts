@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { OTURUM } from '@/i18n/tr/panel/oturum';
+import giris from '@/i18n/en/panel/giris';
 
 const en = {
   epostaGecersiz: 'Enter a valid email address.',
@@ -40,7 +41,7 @@ const en = {
   'ekip.mfa_required': 'Two-step verification is on for this account; you need a verification code to accept the invitation.',
   'ekip.dugme': 'Use the buttons to accept or decline the invitation.',
   'ekip.sifreGirin': 'Enter your account password to accept the invitation.',
-  'ekip.sifreHatali': 'The password is incorrect. Enter your current password; if you have forgotten it, use "Forgot password" on the sign-in page.',
+  'ekip.sifreHatali': `The password is incorrect. Enter your current password; if you have forgotten it, use "${giris.sifremiUnuttum}" on the sign-in page.`,
   'ekip.turDesteklenmiyor': 'The type of two-step verification on this account is not supported on the invitation screen. Contact KARAYS support.',
   'ekip.kodHatali': 'The verification code is incorrect or has expired. Enter the current 6-digit code from your app.',
   'ekip.yenileyin': 'The invitation could not be processed. Refresh the page and try again.',

@@ -1,13 +1,14 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
+import sekme from '@/i18n/en/konsol/site-sekmeleri';
 
 const en = {
   aciklama: 'The status of every client office: in setup, ready to launch, live or needing attention. It is worked out from existing records (owner account, website, domain, subscription).',
   yeni: 'New office',
   yeniAciklama: 'Creates a new estate agency office with blank website settings, a trial subscription and an owner account.',
   suresizBaslik: 'Active subscription with no end date ({n}): full access indefinitely, without payment.',
-  suresizUzat: 'Unless this is a deliberate exception, set an end date on the office page under Payments › Extend period (the subscription record is kept).',
-  suresizPlan: 'Unless this is a deliberate exception, open Plan and subscription on the office page, choose an end date while the status is Active, and apply it.',
+  suresizUzat: `Unless this is a deliberate exception, set an end date on the office page under ${sekme.odemeler} › ${sekme.donemiUzat} (the subscription record is kept).`,
+  suresizPlan: `Unless this is a deliberate exception, open ${sekme.planVeAbonelik} on the office page, choose an end date while the status is Active, and apply it.`,
   suzgec: 'Filter by client status',
   aramaEtiketi: 'Search by office name, short name, domain or owner email',
   aramaIpucu: 'Office, domain or email',

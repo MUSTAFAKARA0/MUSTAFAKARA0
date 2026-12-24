@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { BILDIRIM } from '@/i18n/tr/panel/bildirim';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   'tur.task_assigned': 'A task was assigned to you',
@@ -16,7 +17,7 @@ const en = {
   randevu: 'Appointment',
   kriter: '{ref} · matches client criteria',
   seckiAcildi: 'Your client opened the presentation you shared',
-  talepEkraninda: 'See the Leads screen for details',
+  talepEkraninda: `See the ${menu['oge.talepler']} screen for details`,
   bildirim: 'Notification',
   erisilemez: 'This record is no longer available',
 } satisfies Ceviri<typeof BILDIRIM>;

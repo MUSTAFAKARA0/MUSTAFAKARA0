@@ -1,10 +1,11 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { TAKVIM } from '@/i18n/tr/panel/takvim';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   baslik: 'Calendar',
   paketDisi: 'The advanced calendar is not included in your plan',
-  paketDisiAciklama: 'Seeing appointments and tasks together by day, week and month is included in the Professional and Enterprise plans. You can still manage your appointments on the Appointments page.',
+  paketDisiAciklama: `Seeing appointments and tasks together by day, week and month is included in the Professional and Enterprise plans. You can still manage your appointments on the ${menu['oge.randevular']} page.`,
   yetkiYok: 'You do not have permission to view this page',
   yetkiYokAciklama: 'To see the calendar, you need permission to view appointments or leads. Ask your office admin.',
   randevularaGit: 'Go to appointments',

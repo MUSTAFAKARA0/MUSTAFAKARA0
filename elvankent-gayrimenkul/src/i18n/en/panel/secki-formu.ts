@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   secilenler: 'Selected listings ({n})',
@@ -30,9 +31,9 @@ const en = {
   kopyalanamadi: 'The link could not be copied.',
   kopyalanamadiElle: 'The link could not be copied; please copy the address yourself.',
   kopyalanamadiAsagi: 'The link could not be copied; please copy the address below yourself.',
-  birKez: 'This link is shown only now. If you lose it, you can create a new link from the Presentations list.',
-  listedenUretin: 'You can create the link from the Presentations list.',
-  listeyeDon: 'Back to Presentations',
+  birKez: `This link is shown only now. If you lose it, you can create a new link from the ${menu['oge.koleksiyonlar']} list.`,
+  listedenUretin: `You can create the link from the ${menu['oge.koleksiyonlar']} list.`,
+  listeyeDon: `Back to ${menu['oge.koleksiyonlar']}`,
   duzenle: 'Edit presentation',
   ilanEkle: 'Add a listing',
   ilanAra: 'Search listings',

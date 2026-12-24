@@ -1,5 +1,8 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
+import siteMenusu from '@/i18n/en/konsol/site-menusu';
+import sekme from '@/i18n/en/konsol/site-sekmeleri';
+import konsol from '@/i18n/en/konsol/kabuk';
 
 const en = {
   'adim.bilgi': 'Site details',
@@ -35,7 +38,7 @@ const en = {
   'hata.sahipEposta': 'Enter a valid email address for the owner.',
   'hata.alanAdi': 'Enter the domain only (e.g. www.example.com), without https:// or a path.',
   'hata.alanlar': 'Please check the highlighted fields.',
-  'hata.logo': 'The logo could not be uploaded; you can try again from the Brand tab.',
+  'hata.logo': `The logo could not be uploaded; you can try again from the ${sekme.marka} tab.`,
   'hata.yayin': 'The site was created but could not be published: {hata}',
   altAlanAdresi: '{ad} (subdomain)',
   geri: 'Back',
@@ -121,12 +124,12 @@ const en = {
   hareket: 'Motion',
   tipografi: 'Typography',
   hemenYayinla: 'Make the site live as soon as it is created',
-  hemenYayinlaIpucu: 'If unticked, the site stays a draft (closed to visitors); you can open it from Websites › Status.',
+  hemenYayinlaIpucu: `If unticked, the site stays a draft (closed to visitors); you can open it from ${konsol['bolum.siteler']} › ${siteMenusu.ayarlar}.`,
   olusturuldu: 'Site created',
   'sonuc.acik': 'The first version is published and the site is open to visitors.',
   'sonuc.taslak': 'The first version is published; the site is still a draft (closed to visitors).',
   'sonuc.yarim': 'The site was saved but could not be published.',
-  alanAdiBekliyor: '{ad} is awaiting verification: verify and connect it with the TXT record on the Site Control Centre › Domain tab. Until then the site opens at its default address.',
+  alanAdiBekliyor: `{ad} is awaiting verification: verify and connect it with the TXT record on the ${sekme.merkez} › ${sekme.alanAdi} tab. Until then the site opens at its default address.`,
   mevcutHesap: 'The existing account {eposta} was added as the owner and signs in with its current password.',
   kontrolMerkezi: 'Site Control Centre',
   siteyiAc: 'Open site',
