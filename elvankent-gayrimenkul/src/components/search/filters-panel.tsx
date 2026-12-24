@@ -119,7 +119,8 @@ export function FiltersPanel({
 
       {!lockedLocation && (
         <Section title="Konum">
-          <div className="grid gap-3 sm:grid-cols-3">
+          {/* Alt alta: panel dardır, yan yana kutuda ad kesilir */}
+          <div className="grid gap-3">
             {options.cities.length > 1 && (
               <div>
                 <Label htmlFor={`${id}-il`}>İl</Label>
