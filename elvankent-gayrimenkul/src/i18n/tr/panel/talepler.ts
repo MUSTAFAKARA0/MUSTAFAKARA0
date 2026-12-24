@@ -9,6 +9,7 @@ export const TALEPLER = modul('panel/talepler', {
   olusturmaTarihi: 'Oluşturma tarihi:',
   tarihSuzgeciKaldir: 'Tarih filtresini kaldır',
   durumSekmeleri: 'Talep durumu',
+  tumu: 'Tümü',
   silinenler: 'Silinenler',
   talepAra: 'Talep ara',
   aramaIpucu: 'Ad, telefon veya e-posta',

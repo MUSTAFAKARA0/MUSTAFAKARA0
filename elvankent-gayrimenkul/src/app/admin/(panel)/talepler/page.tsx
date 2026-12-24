@@ -13,7 +13,6 @@ import { Select } from '@/components/ui/form-controls';
 import { getFormat } from '@/hooks/use-format';
 import { etiketHaritasi } from '@/i18n/cekirdek';
 import { YENI_TALEP_MODULLERI } from '@/i18n/panel-moduller';
-import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { TALEPLER } from '@/i18n/tr/panel/talepler';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { vurgula } from '@/i18n/vurgula';
@@ -75,7 +74,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/admin/tale
   };
 
   const tabs: { value: string | null; label: string; count?: number }[] = [
-    { value: null, label: getT(PANEL_ORTAK)('tumu'), count: counts.all },
+    { value: null, label: t('tumu'), count: counts.all },
     ...LEAD_STATUSES.map((s) => ({ value: s, label: durumlar[s], count: counts[s] })),
     ...(ctx.can('leads.delete') ? [{ value: 'silinen', label: t('silinenler') }] : []),
   ];

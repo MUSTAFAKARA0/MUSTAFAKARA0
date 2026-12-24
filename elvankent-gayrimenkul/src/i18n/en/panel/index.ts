@@ -1,5 +1,8 @@
 import type { Kayit } from '@/i18n/cekirdek';
 import abonelik from '@/i18n/en/panel/abonelik';
+import asama from '@/i18n/en/panel/asama';
+import asamaYonetimi from '@/i18n/en/panel/asama-yonetimi';
+import atama from '@/i18n/en/panel/atama';
 import bildirim from '@/i18n/en/panel/bildirim';
 import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
@@ -11,17 +14,30 @@ import giris from '@/i18n/en/panel/giris';
 import girisSayfasi from '@/i18n/en/panel/giris-sayfasi';
 import grafik from '@/i18n/en/panel/grafik';
 import kabuk from '@/i18n/en/panel/kabuk';
+import kayitDevri from '@/i18n/en/panel/kayit-devri';
 import kurulum from '@/i18n/en/panel/kurulum';
 import kurulumListesi from '@/i18n/en/panel/kurulum-listesi';
 import menu from '@/i18n/en/panel/menu';
 import ortak from '@/i18n/en/panel/ortak';
 import oturum from '@/i18n/en/panel/oturum';
 import ozellikler from '@/i18n/en/panel/ozellikler';
+import randevuFormu from '@/i18n/en/panel/randevu-formu';
 import roller from '@/i18n/en/panel/roller';
+import satis from '@/i18n/en/panel/satis';
+import satisIslem from '@/i18n/en/panel/satis-islem';
+import satisPanosu from '@/i18n/en/panel/satis-panosu';
+import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
+import talepEkrani from '@/i18n/en/panel/talep-ekrani';
+import talepFormu from '@/i18n/en/panel/talep-formu';
+import talepIslem from '@/i18n/en/panel/talep-islem';
+import talepler from '@/i18n/en/panel/talepler';
 import yetkiler from '@/i18n/en/panel/yetkiler';
 
 export const EN_PANEL: Kayit = {
   'panel/abonelik': abonelik,
+  'panel/asama': asama,
+  'panel/asama-yonetimi': asamaYonetimi,
+  'panel/atama': atama,
   'panel/bildirim': bildirim,
   'panel/bugun': bugun,
   'panel/davet': davet,
@@ -33,12 +49,22 @@ export const EN_PANEL: Kayit = {
   'panel/giris-sayfasi': girisSayfasi,
   'panel/grafik': grafik,
   'panel/kabuk': kabuk,
+  'panel/kayit-devri': kayitDevri,
   'panel/kurulum': kurulum,
   'panel/kurulum-listesi': kurulumListesi,
   'panel/menu': menu,
   'panel/ortak': ortak,
   'panel/oturum': oturum,
   'panel/ozellikler': ozellikler,
+  'panel/randevu-formu': randevuFormu,
   'panel/roller': roller,
+  'panel/satis': satis,
+  'panel/satis-islem': satisIslem,
+  'panel/satis-panosu': satisPanosu,
+  'panel/talep-ayrintisi': talepAyrintisi,
+  'panel/talep-ekrani': talepEkrani,
+  'panel/talep-formu': talepFormu,
+  'panel/talep-islem': talepIslem,
+  'panel/talepler': talepler,
   'panel/yetkiler': yetkiler,
 };
