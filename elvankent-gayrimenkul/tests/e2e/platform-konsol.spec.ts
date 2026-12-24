@@ -42,9 +42,9 @@ test('PKE-2: Genel bakış: gerçek demo ofisi parsel olarak (durum rozeti şeki
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   const map = page.getByRole('region', { name: 'Platform yapısı' });
-  const parcel = map.getByRole('link', { name: /Elvankent Gayrimenkul/ });
+  const parcel = map.getByRole('link', { name: /Örnek Gayrimenkul/ });
   await expect(parcel).toContainText('ilk ofis');
-  const li = map.locator('li.k-parcel').filter({ hasText: 'Elvankent Gayrimenkul' });
+  const li = map.locator('li.k-parcel').filter({ hasText: 'Örnek Gayrimenkul' });
   // durum yalnız renkle değil: rozet metni + şekil (::before) var
   const badge = li.locator('.k-b[data-k]').first();
   await expect(badge).toHaveText(/Yayında|Kurulumda|Yayına hazır|Dikkat|Davet bekliyor|Askıda/);

@@ -3,18 +3,18 @@
 ```
 KARAY  — platform sahibi, SaaS altyapı sağlayıcısı (süper admin: /platform)
   └─ Gayrimenkul Platformu
-       ├─ Kiracı 1: Elvankent Gayrimenkul  (örnek ofis; kendi sitesi + /admin)
+       ├─ Kiracı 1: Örnek Gayrimenkul  (örnek ofis; kendi sitesi + /admin)
        ├─ Kiracı 2: …                        (gelecekte)
        └─ Kiracı N: …
 ```
 
-Elvankent Gayrimenkul platformun sahibi değildir; platformun ilk açılan, örnek ofisidir (gerçek işletme değildir). KARAY ile Elvankent hiçbir ekranda aynı şirket gibi görünmez.
+Örnek Gayrimenkul platformun sahibi değildir; platformun ilk açılan, örnek ofisidir (gerçek işletme değildir). KARAY ile bu ofis hiçbir ekranda aynı şirket gibi görünmez.
 
 | Deneyim | Marka | Başlık |
 | --- | --- | --- |
 | KARAY Super Admin (`/platform`) | Platform markası (`platform-brand.ts`, kodla; KARAY logo paketi, Poppins, lacivert) | `[KARAY] Platform yönetimi`; genel bakışta "Platform sahibi → müşteri ofisleri", ilk ofis etiketli |
-| Ofis paneli (`/admin`) | Kiracı markası (`organization_settings`) | `[ofis logosu] Elvankent Gayrimenkul · Ofis Yönetimi`; menüde "Web sitesi › Marka ve Görünüm"; altta küçük "KARAY altyapısıyla çalışır" |
-| Kiracı sitesi | Kiracı markası + site yapılandırması (`site_configs`) | `[logo] Elvankent Gayrimenkul`; KARAY adı/logosu/renkleri yer almaz |
+| Ofis paneli (`/admin`) | Kiracı markası (`organization_settings`) | `[ofis logosu] Örnek Gayrimenkul · Ofis Yönetimi`; menüde "Web sitesi › Marka ve Görünüm"; altta küçük "KARAY altyapısıyla çalışır" |
+| Kiracı sitesi | Kiracı markası + site yapılandırması (`site_configs`) | `[logo] Örnek Gayrimenkul`; KARAY adı/logosu/renkleri yer almaz |
 
 Platform markası (platform_branding) kodla gelir ve yalnızca `.platform-scope` kapsayıcısında uygulanır; kiracı markası (tenant_branding) veritabanındadır ve yalnızca o kiracının sitesinde/panelinde uygulanır. Biri diğerini değiştiremez (TEST-KARAY-05/06).
 
@@ -29,11 +29,11 @@ Platform markası (platform_branding) kodla gelir ve yalnızca `.platform-scope`
 | Kiracı markası | `organization_settings` (logo, renkler, iletişim, SEO) — yalnızca o kiracının sitesinde ve ofis panelinde kullanılır |
 | Kiracı sitesinin görünümü | `site_configs` (tema, renkler, menü, ana sayfa, sayfalar, SEO, durum, özellik bayrakları) — yalnızca KARAY › Web Siteleri'nden (docs/WEB_SITESI_YONETIMI.md) |
 | Kiracı kullanıcıları ve rolleri | `organization_members` (owner, admin, agent, editor, viewer) + `role_permissions` |
-| Elvankent | `organizations` satırı `slug = 'elvankent'`, `is_default = true` ("varsayılan kiracı" = ana alan adında açılan site; sahiplik anlamı yoktur) |
+| Örnek Gayrimenkul | `organizations` satırı `slug = 'elvankent'`, `is_default = true` ("varsayılan kiracı" = ana alan adında açılan site; sahiplik anlamı yoktur) |
 
 ## Yetki farkı
 
-| | Süper admin (KARAY) | Kiracı yöneticisi (ör. Elvankent sahibi) |
+| | Süper admin (KARAY) | Kiracı yöneticisi (ör. Örnek Gayrimenkul sahibi) |
 | --- | --- | --- |
 | Kapsam | Platform geneli | Yalnızca kendi `organization_id`'si |
 | Alan | `/platform` | `/admin` |
@@ -69,8 +69,8 @@ Aynı kişi hem süper admin hem bir ofisin üyesi olsa bile iki alan **ayrı ot
 ## Marka ve tema yalıtımı
 
 - **Platform:** `PLATFORM_SCOPE` kapsayıcısına bağlı tema (renkler + sans-serif başlık). Kapsayıcı sayfada yoksa hiçbir yeri etkilemez. Platform simgesi KARAY favicon'udur (logo paketi). Kiracı logosu/simgesi platformda kullanılmaz.
-- **Kiracı sitesi:** yalnızca o kiracının `organization_settings` renkleri, logosu ve simgesi. Yüklenmiş site simgesi yoksa ofis adının baş harfinden ve renginden **otomatik simge** üretilir (`/site-icon`). Önceden tüm sitelerde kullanılan Elvankent "E" simgesi kaldırıldı. KARAY adı kiracı sitesinde **görünmez** ("Powered by KARAY" ileride platform ayarı olarak düşünülebilir).
-- **Ofis paneli:** tema ve logo, **giriş yapan kullanıcının aktif ofisinden** gelir (önceden alan adının ofisinden geliyordu; aynı adresten giren başka bir ofis, Elvankent'in renklerini görürdü — düzeltildi).
+- **Kiracı sitesi:** yalnızca o kiracının `organization_settings` renkleri, logosu ve simgesi. Yüklenmiş site simgesi yoksa ofis adının baş harfinden ve renginden **otomatik simge** üretilir (`/site-icon`). Önceden tüm sitelerde kullanılan "E" simgesi kaldırıldı. KARAY adı kiracı sitesinde **görünmez** ("Powered by KARAY" ileride platform ayarı olarak düşünülebilir).
+- **Ofis paneli:** tema ve logo, **giriş yapan kullanıcının aktif ofisinden** gelir (önceden alan adının ofisinden geliyordu; aynı adresten giren başka bir ofis, varsayılan ofisin renklerini görürdü — düzeltildi).
 - Bir kiracının tema değişikliği yalnızca kendi `organization_settings` satırını değiştirir (RLS); platform teması kodla gelir, kiracıyı etkilemez.
 
 ## Veritabanı değişikliği
@@ -107,10 +107,10 @@ Renkler: Lacivert `#0B1B3A` (butonlar, başlık zemini), Sinyal Mavisi `#2F6BFF`
 
 ## Hesapları ayırma (demo için öneri)
 
-Demo kurulumu tek hesapla başladığı için sizin hesabınız hem süper admin hem Elvankent sahibidir. Ayrım için:
-1. Elvankent paneli › **Kullanıcılar** › **Yeni kullanıcı** › rol **Sahip** ile Elvankent'e ayrı bir hesap açın.
+Demo kurulumu tek hesapla başladığı için sizin hesabınız hem süper admin hem Örnek Gayrimenkul sahibidir. Ayrım için:
+1. Örnek Gayrimenkul paneli › **Kullanıcılar** › **Yeni kullanıcı** › rol **Sahip** ile bu ofise ayrı bir hesap açın.
 2. O hesapla giriş yapıp Kullanıcılar listesinde **kendi (KARAY) hesabınızı** ofisten kaldırın.
-3. Bundan sonra siz `/platform/giris` ile KARAY konsoluna girersiniz; Elvankent'i Organizasyonlar › Elvankent Gayrimenkul sayfasından (plan, durum, alan adı) yönetirsiniz.
+3. Bundan sonra siz `/platform/giris` ile KARAY konsoluna girersiniz; bu ofisi Organizasyonlar › Örnek Gayrimenkul sayfasından (plan, durum, alan adı) yönetirsiniz.
 
 ## Testler
 

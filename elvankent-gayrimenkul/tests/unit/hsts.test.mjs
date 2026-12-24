@@ -25,7 +25,7 @@ describe('hstsForHost', () => {
   });
   test('kiracı ve özel alan adları: yalnızca max-age (includeSubDomains/preload yok)', () => {
     assert.equal(HSTS_TENANT, 'max-age=63072000');
-    for (const h of ['elvankentgayrimenkul.com', 'www.ornekemlak.com.tr', 'ofis1.karayapp.com', 'karays.com.tr.evil.com', 'vercel.app.evil.com', '', null]) {
+    for (const h of ['ornek-gayrimenkul.example', 'www.ornekemlak.com.tr', 'ofis1.karayapp.com', 'karays.com.tr.evil.com', 'vercel.app.evil.com', '', null]) {
       const v = hstsForHost(h, withKaray);
       assert.equal(v, HSTS_TENANT, String(h));
       assert.doesNotMatch(v, /includeSubDomains|preload/);

@@ -8,7 +8,7 @@ KARAY, emlak ofislerine (kiracılara) web sitesi, ilan, CRM ve marka yönetimi s
 | --- | --- | --- |
 | `KARAY_HOSTS` içindeki alan adı (ör. `karay.com.tr`) | KARAY sayfası | KARAY sayfası (proxy `/karay`'a yeniden yazar) |
 | Platform/paylaşılan alan adı (localhost, `*.vercel.app`, `PLATFORM_ROOT_DOMAIN`) | KARAY sayfası | Varsayılan kiracı sitesi |
-| Kiracının özel alan adı (ör. `elvankentgayrimenkul.com`) | **404** (kiracı sitesine yönlenir, orada böyle sayfa yok) | Kiracı sitesi |
+| Kiracının özel alan adı (ör. `ornek-gayrimenkul.example`) | **404** (kiracı sitesine yönlenir, orada böyle sayfa yok) | Kiracı sitesi |
 
 Mantık: `src/platform/tenant/host.ts › karayHostKind`, uygulama: `src/proxy.ts`. Test: KARAY-16.
 

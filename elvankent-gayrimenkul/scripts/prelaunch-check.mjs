@@ -58,7 +58,7 @@ else if (mapProvider !== 'custom' && !env('MAP_API_KEY')) add('error', 'harita',
 const emailProvider = (env('EMAIL_PROVIDER') || 'none').toLowerCase();
 if (emailProvider === 'none') add(production ? 'error' : 'warn', 'bildirim', 'EMAIL_PROVIDER tanımlı değil: yeni talepler e-postayla bildirilmez');
 if (emailProvider === 'resend' && !env('RESEND_API_KEY')) add('error', 'bildirim', 'EMAIL_PROVIDER=resend için RESEND_API_KEY gerekli');
-if (emailProvider !== 'none' && !env('EMAIL_FROM')) add('error', 'bildirim', 'EMAIL_FROM tanımlı değil (ör. "Elvankent Gayrimenkul <bildirim@alanadiniz.com>")');
+if (emailProvider !== 'none' && !env('EMAIL_FROM')) add('error', 'bildirim', 'EMAIL_FROM tanımlı değil (ör. "Örnek Gayrimenkul <bildirim@alanadiniz.com>")');
 
 if (production && emailProvider === 'log') add('error', 'bildirim', 'EMAIL_PROVIDER=log production\'da kullanılamaz (davet ve şifre sıfırlama e-postaları gönderilmez)');
 

@@ -42,7 +42,7 @@ Sunucu fonksiyonları veritabanıyla aynı bölgede çalışmalıdır: her panel
 | --- | --- | --- |
 | `SITE_ENV` | evet | `production` (değilse site noindex kalır; build sırasında okunur, değişince yeniden dağıtın) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | evet | canlı proje |
-| `NEXT_PUBLIC_SITE_URL` | evet | `https://elvankentgayrimenkul.com` |
+| `NEXT_PUBLIC_SITE_URL` | evet | `https://ornek-gayrimenkul.example` |
 | `DEFAULT_TENANT_SLUG` | isteğe bağlı | `elvankent` — tanımsızsa veritabanındaki varsayılan kiracı (`is_default`) kullanılır |
 | `IP_HASH_SALT`, `CRON_SECRET` | evet | 32+ karakter rastgele (gizli). `CRON_SECRET` iki zamanlanmış görevi doğrular: `/api/cron/media-cleanup` (03:17 UTC) ve `/api/cron/morning-digest` (04:05 UTC) |
 | `SUNUM_ZIYARETCI_ANAHTARI` | evet (Akıllı Sunum için) | 32+ karakter rastgele (gizli, `openssl rand -hex 32`); `IP_HASH_SALT` ile aynı olmamalı. Tanımsızsa sunumlar salt okunur açılır (açılış sayımı, geri bildirim, randevu isteği kapalı) |
