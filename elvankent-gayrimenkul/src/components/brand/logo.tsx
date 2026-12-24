@@ -1,6 +1,7 @@
 import Image from 'next/image';
-import { useLocale } from '#i18n';
+import { useLocale, useT } from '#i18n';
 import Link from '@/components/common/site-link';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { cn } from '@/lib/utils';
 
 function initials(name: string): string {
@@ -108,6 +109,7 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
   const light = tone === 'light';
   // Ofisin adı ve sloganı Türkçedir: ekran okuyucu ve büyük harf CSS'i (i → İ) doğru çalışsın
   const dil = useLocale() === 'tr' ? undefined : 'tr';
+  const t = useT(ARAYUZ);
   const [first, ...rest] = name.trim().split(/\s+/);
 
   const nameBlock = showLogo ? (
@@ -146,7 +148,7 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
         <Monogram name={name} className={size === 'footer' ? 'ftr-monogram size-11' : undefined} />
       )}
       {showName && nameBlock}
-      <span className="sr-only"> – Ana sayfa</span>
+      <span className="sr-only">{` – ${t('anaSayfa')}`}</span>
     </Link>
   );
 }

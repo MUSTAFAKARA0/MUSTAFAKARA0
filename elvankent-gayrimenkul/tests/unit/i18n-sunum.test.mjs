@@ -8,6 +8,7 @@ import { SITE_ISTEMCI_MODULLERI } from '@/i18n/istemci-moduller';
 import { ceviriciSunucu } from '@/i18n/sunucu';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { SUNUM } from '@/i18n/tr/site/sunum';
+import { talepDiliniKaydet } from '@/modules/crm/talep-dili';
 import { zodHatasi } from '@/lib/zod-tr';
 import { makePresentationBody, presentationBody } from '@/modules/presentations/core';
 
@@ -52,5 +53,28 @@ describe('I18N-P5 kaynak sözleşmeleri', () => {
     assert.deepEqual([...view.matchAll(/from '@\/i18n\/tr\/([\w/-]+)'/g)].map((m) => m[1]).filter((ad) => !verilen.has(ad)), []);
     assert.match(read('components/presentation/sunum-sozluk.tsx'), /istemciSozlugu\(\[SUNUM\]\)/);
     for (const f of ['app/t/[tenant]/s/page.tsx', 'app/t/[tenant]/koleksiyon/[token]/page.tsx']) assert.match(read(f), /<SunumSozluk>\s*<PresentationView \/>/);
+  });
+});
+
+describe('I18N-SU randevu isteğinde ziyaretçinin dili', () => {
+  /** leads tablosunun yalnız kullanılan yüzü: okunan ayrıntı ve yazılanlar */
+  const sahte = (details, hata = null) => {
+    const yazilan = [];
+    const zincir = (son) => ({ eq: () => zincir(son), maybeSingle: async () => son, then: (f) => Promise.resolve(son).then(f) });
+    return { yazilan, from: () => ({ select: () => zincir({ data: details === undefined ? null : { details }, error: hata }), update: (v) => (yazilan.push(v), zincir({ error: null })) }) };
+  };
+  test('dil var olan ayrıntıya eklenir; ayrıntı okunamazsa hiçbir şey yazılmaz ve hata fırlatılmaz', async () => {
+    const db = sahte({ presentation: true, collection_id: 'k' });
+    await talepDiliniKaydet(db, 'o', 'l', 'en', 'test');
+    assert.deepEqual(db.yazilan, [{ details: { presentation: true, collection_id: 'k', locale: 'en' } }]);
+    for (const bos of [sahte(undefined), sahte(null), sahte([]), sahte({}, { code: 'x' })]) {
+      await talepDiliniKaydet(bos, 'o', 'l', 'en', 'test');
+      assert.deepEqual(bos.yazilan, []);
+    }
+  });
+  test('uç nokta: yalnız İngilizce, alınmış ve tekrar olmayan istekte; talep bu ofisin istek kaydından bulunur', () => {
+    const uc = read('app/api/sunum/route.ts');
+    assert.match(uc, /if \(dil !== 'tr' && d\.status === 'ok' && !d\.duplicate\) \{/);
+    assert.match(uc, /from\('collection_appointment_requests'\)\.select\('lead_id'\)\.eq\('id', body\.requestId\)\.eq\('organization_id', tenant\.id\)/);
   });
 });

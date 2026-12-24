@@ -6,6 +6,7 @@ import { getRequestFingerprint } from '@/lib/request';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createAnonClient, createServiceClient } from '@/lib/supabase/server';
 import { zodHatasi } from '@/lib/zod-tr';
+import { talepDiliniKaydet } from '@/modules/crm/talep-dili';
 import { readBodyLimited } from '@/modules/monitoring/client-error-guard';
 import { makePresentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
 import { presentationSecretReady, requestContact, requestVisitor } from '@/modules/presentations/server';
@@ -194,5 +195,10 @@ async function handle(request: Request) {
   });
   if (r.error) return reply({ status: missingFunction(r.error) ? 'unavailable' : 'error' }, missingFunction(r.error) ? 200 : 500);
   const d = (r.data ?? { status: 'error' }) as { status: string; duplicate?: boolean };
+  if (dil !== 'tr' && d.status === 'ok' && !d.duplicate) {
+    // Fonksiyon talep kimliğini döndürmez; istek kaydından okunur. Okunamazsa ya da yazılamazsa istek yine alınmıştır
+    const { data: istek } = await service.from('collection_appointment_requests').select('lead_id').eq('id', body.requestId).eq('organization_id', tenant.id).maybeSingle();
+    if (istek?.lead_id) await talepDiliniKaydet(service, tenant.id, istek.lead_id, dil, 'sunum');
+  }
   return reply({ status: d.status, duplicate: d.duplicate ?? false });
 }

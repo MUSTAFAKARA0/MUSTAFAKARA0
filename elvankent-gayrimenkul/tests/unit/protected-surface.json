@@ -872,6 +872,9 @@
   "regionSearchParams",
   "resolveRegion"
  ],
+ "src/modules/crm/talep-dili.ts": [
+  "talepDiliniKaydet"
+ ],
  "src/modules/crm/task-actions.ts": [
   "AssigneeField",
   "TaskActions",

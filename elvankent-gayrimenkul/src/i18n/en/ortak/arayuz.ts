@@ -7,6 +7,7 @@ const en = {
   kapat: 'Close',
   geriAlinamaz: 'You may not be able to undo this. Please check before you continue.',
   istegeBagli: '(optional)',
+  anaSayfa: 'Home',
   kaydedilmemis: 'You have unsaved changes',
 } satisfies Ceviri<typeof ARAYUZ>;
 export default en;

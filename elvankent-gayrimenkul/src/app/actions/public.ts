@@ -14,6 +14,7 @@ import { zodHatasi } from '@/lib/zod-tr';
 import { SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { getRequestFingerprint } from '@/lib/request';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { talepDiliniKaydet } from '@/modules/crm/talep-dili';
 import { appointmentTimestamp, makeEmailField, makePhoneField, makePublicLeadSchema } from '@/modules/crm/validation';
 import { makeCriteriaSchema, parseWholeNumber } from '@/modules/crm/criteria-schema';
 import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
@@ -269,21 +270,9 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   // Tekrar eden gönderim (aynı istek ya da 24 saatte aynı kriter) yeni kayıt açmaz ve ofise ikinci bildirim gitmez
   const res = (data ?? {}) as { lead_id?: string | null; created?: boolean };
   const leadId = res.lead_id;
-  if (res.created && leadId && locale !== 'tr') await dilKaydet(supabase, tenant.id, leadId, locale);
+  if (res.created && leadId && locale !== 'tr') await talepDiliniKaydet(supabase, tenant.id, leadId, locale, 'submitSearchRequest');
   if (res.created && leadId) after(() => notifyNewLead(tenant, leadId));
   return { status: 'success', message: t('basari.arama') };
-}
-
-/** Arama talebinin dili: veritabanı fonksiyonu ayrıntı almadığı için yeni talebe sonradan eklenir. Yazılamazsa talep yine geçerlidir. */
-async function dilKaydet(supabase: NonNullable<ReturnType<typeof createServiceClient>>, orgId: string, leadId: string, locale: Locale) {
-  const { data, error } = await supabase.from('leads').select('details').eq('id', leadId).eq('organization_id', orgId).maybeSingle();
-  const details = data?.details;
-  if (error || !details || typeof details !== 'object' || Array.isArray(details)) {
-    console.warn('[submitSearchRequest] locale not saved', error?.code);
-    return;
-  }
-  const { error: yazma } = await supabase.from('leads').update({ details: { ...details, locale } }).eq('id', leadId).eq('organization_id', orgId);
-  if (yazma) console.warn('[submitSearchRequest] locale not saved', yazma.code);
 }
 
 /** Ziyaretçi formu: seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli) */
