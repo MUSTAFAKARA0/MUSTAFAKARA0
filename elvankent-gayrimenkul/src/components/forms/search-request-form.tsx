@@ -17,7 +17,7 @@ import {
   type CriteriaTaxonomy,
   type PendingLocation,
 } from '@/components/crm/criteria-fields';
-import { getPublicNeighborhoods, submitSearchRequest, type SearchRequestState } from '@/app/actions/public';
+import { getPublicDistricts, getPublicNeighborhoods, submitSearchRequest, type SearchRequestState } from '@/app/actions/public';
 import { VISITOR_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
@@ -48,6 +48,12 @@ const STEP_KEYS: readonly (readonly string[])[] = [
     'valid_until',
   ],
 ];
+/** Okunamayan liste "bu ilçede mahalle yok" gibi görünmesin: seçici hatayı kendisi yakalar */
+async function loadNeighborhoods(district: number) {
+  const rows = await getPublicNeighborhoods(district);
+  if (!rows) throw new Error('Mahalleler yüklenemedi');
+  return rows;
+}
 const stepOf = (keys: string[]) => STEP_KEYS.findIndex((ks) => keys.some((k) => ks.includes(k)));
 
 export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaTaxonomy; className?: string }) {
@@ -59,6 +65,9 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
   const [pending, setPending] = useState(false);
   const [requestId] = useState(newRequestId);
   const [pendingLoc, setPendingLoc] = useState<PendingLocation>(null);
+  // Sayfayla yalnız iller gelir; seçilen ilin ilçeleri burada birikir (eklenmiş konumların adı kaybolmaz)
+  const [districts, setDistricts] = useState(taxonomy.districts);
+  const [districtLoad, setDistrictLoad] = useState<{ city: number; failed: boolean } | null>(null);
   const mountedAt = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -67,6 +76,15 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
   useEffect(() => {
     mountedAt.current = Date.now();
   }, []);
+
+  async function loadDistricts(city: number) {
+    if (districts.some((d) => d.city_id === city)) return setDistrictLoad(null);
+    setDistrictLoad({ city, failed: false });
+    const rows = await getPublicDistricts(city).catch(() => null);
+    if (rows) setDistricts((prev) => (prev.some((d) => d.city_id === city) ? prev : [...prev, ...rows]));
+    // İl bu arada değiştiyse eski yanıt yeni ilin durumunu bozmaz
+    setDistrictLoad((now) => (now?.city !== city ? now : rows ? null : { city, failed: true }));
+  }
 
   function go(next: number, focusError = false) {
     setStep(next);
@@ -184,11 +202,25 @@ export function SearchRequestForm({ taxonomy, className }: { taxonomy: CriteriaT
           <LocationPicker
             value={value}
             set={set}
-            taxonomy={taxonomy}
-            loadNeighborhoods={(d) => getPublicNeighborhoods(d)}
+            taxonomy={{ ...taxonomy, districts }}
+            loadNeighborhoods={loadNeighborhoods}
             max={5}
-            onPendingChange={setPendingLoc}
+            onPendingChange={(p) => {
+              setPendingLoc(p);
+              if (p) void loadDistricts(p.city_id);
+              else setDistrictLoad(null);
+            }}
           />
+          {districtLoad && !value.location_any && (
+            <p role={districtLoad.failed ? 'alert' : 'status'} className={cn('text-[13px]', districtLoad.failed ? 'font-medium text-danger' : 'text-muted-foreground')}>
+              {districtLoad.failed ? 'İlçeler yüklenemedi. ' : 'İlçeler yükleniyor…'}
+              {districtLoad.failed && (
+                <button type="button" onClick={() => void loadDistricts(districtLoad.city)} className="font-semibold underline underline-offset-2 pointer-coarse:min-h-11">
+                  Yeniden dene
+                </button>
+              )}
+            </p>
+          )}
           {(err.locations || err.location_any) && <p className="text-[13px] font-medium text-danger">{err.locations ?? err.location_any}</p>}
           <BudgetField value={value} set={set} idPrefix={uid} error={budgetErr} />
           <AreaField value={value} set={set} idPrefix={uid} error={areaErr} />
