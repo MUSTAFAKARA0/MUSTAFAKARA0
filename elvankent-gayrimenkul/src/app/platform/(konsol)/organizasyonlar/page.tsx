@@ -78,7 +78,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
       )}
       <nav aria-label={t('suzgec')} className="mb-5 flex flex-wrap gap-2">
         <Link href={href(null)} aria-current={!status ? 'page' : undefined} className={chip(!status)}>
-          {getT(PANEL_ORTAK)('tumu')} <span className="numeric opacity-75">{all.length}</span>
+          {getT(PANEL_ORTAK)('hepsi')} <span className="numeric opacity-75">{all.length}</span>
         </Link>
         {CUSTOMER_FILTERS.map((key) => (
           <Link key={key} href={href(key)} aria-current={status === key ? 'page' : undefined} className={chip(status === key)}>

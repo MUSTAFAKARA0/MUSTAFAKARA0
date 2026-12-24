@@ -2,7 +2,7 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
 
 const en = {
-  amac: 'Do you want to buy or rent?',
+  amac: 'Buy or rent?',
   satinAlmak: 'Buy',
   kiralamak: 'Rent',
   tur: 'Category',

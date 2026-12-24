@@ -2,7 +2,7 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { KURULUM } from '@/i18n/tr/panel/kurulum';
 
 const en = {
-  sayfa: 'First setup',
+  sayfa: 'Initial setup',
   'adim.welcome': 'Welcome',
   'adim.office': 'Office details',
   'adim.design': 'Design',

@@ -7,6 +7,7 @@ export const PANEL_ORTAK = modul('panel/ortak', {
   secilmedi: 'Seçilmedi',
   secin: 'Seçin',
   tumu: 'Tümü',
+  hepsi: 'Tümü',
   tekrarDene: 'Tekrar dene',
   paneleDon: 'Panele dön',
   suzgecBos: 'Bu filtrelere uyan kayıt yok',

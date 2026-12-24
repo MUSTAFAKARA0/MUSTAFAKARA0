@@ -30,7 +30,7 @@ const en = {
   fiyatYok: 'No price',
   ilan: 'Listing',
   musteri: 'Client',
-  'kosul.listing_type': 'For sale or rent',
+  'kosul.listing_type': 'Listing type',
   'kosul.category': 'Category',
   'kosul.property_type': 'Property type',
   'kosul.location': 'Location',

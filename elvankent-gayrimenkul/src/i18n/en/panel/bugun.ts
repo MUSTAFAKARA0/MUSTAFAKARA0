@@ -3,7 +3,7 @@ import type { BUGUN } from '@/i18n/tr/panel/bugun';
 
 const en = {
   baslik: 'Today',
-  'selam.gece': 'Good night',
+  'selam.gece': 'Good evening',
   'selam.sabah': 'Good morning',
   'selam.gun': 'Good afternoon',
   'selam.aksam': 'Good evening',

@@ -16,7 +16,7 @@ const en = {
   'oge.yeniIlan': 'New listing',
   'oge.taslaklar': 'Drafts',
   'oge.onayBekleyenler': 'Awaiting approval',
-  'oge.aktifIlanlar': 'Live listings',
+  'oge.aktifIlanlar': 'Published listings',
   'oge.satilanlar': 'Sold',
   'oge.kiralananlar': 'Rented',
   'oge.copKutusu': 'Bin',

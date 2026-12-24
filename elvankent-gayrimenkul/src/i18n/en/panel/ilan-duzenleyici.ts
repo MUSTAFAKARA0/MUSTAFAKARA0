@@ -117,7 +117,7 @@ const en = {
   tapuIslem: 'Title deed and terms',
   tapuDurumu: 'Title deed',
   krediyeUygun: 'Eligible for a mortgage',
-  takasaUygun: 'Open to exchange',
+  takasaUygun: 'Open to part exchange',
   yatirimaUygun: 'Suitable for investment',
   olanaklar: 'Amenities and surroundings',
   olanaklarAciklama: 'Shown in groups on the listing page.',

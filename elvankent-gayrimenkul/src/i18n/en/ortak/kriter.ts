@@ -9,7 +9,7 @@ const en = {
   alanTamSayi: 'Enter the area as a whole number.',
   alanNegatif: 'The area cannot be negative.',
   baslikUzun: 'The title can be up to 60 characters long.',
-  amacSec: 'Choose whether you want to buy or rent.',
+  amacSec: 'Choose buy or rent.',
   konumSiniri: 'You can choose up to 20 locations.',
   paraBirimi: 'That currency is not valid.',
   tarih: 'Choose a valid date.',

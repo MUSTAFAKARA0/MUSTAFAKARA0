@@ -12,7 +12,7 @@ const en = {
   kazanildiSabit: 'Deal won (fixed)',
   kaybedildiSabit: 'Deal lost (fixed)',
   yeniAd: 'New stage name',
-  yeniIpucu: 'New stage (e.g. Survey)',
+  yeniIpucu: 'New stage (e.g. Valuation)',
   ekle: 'Add',
   arsivlenmis: 'Archived stages',
   geriAl: 'Restore',

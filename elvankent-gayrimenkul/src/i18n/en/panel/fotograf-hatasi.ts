@@ -13,7 +13,7 @@ const en = {
   sinir: 'The file is over the 50 MB limit.',
   islenemedi: 'The image could not be processed.',
   varyant: 'The resized versions could not be saved.',
-  sonlandirilamadi: 'The photo could not be finished.',
+  sonlandirilamadi: 'The photo could not be processed completely.',
   kota: 'The storage quota is full.',
 } satisfies Ceviri<typeof FOTOGRAF_HATASI>;
 export default en;

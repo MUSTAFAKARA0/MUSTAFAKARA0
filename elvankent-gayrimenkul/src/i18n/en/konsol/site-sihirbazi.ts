@@ -45,7 +45,7 @@ const en = {
   kimlik: 'Identity',
   kimlikIpucu: 'The name shown on the site and the company details.',
   siteAdi: 'Site name',
-  firmaAdi: 'Company / office name (trading name)',
+  firmaAdi: 'Company / office name (registered name)',
   tanitim: 'Short tagline',
   logo: 'Logo',
   secilenLogo: 'Selected logo',

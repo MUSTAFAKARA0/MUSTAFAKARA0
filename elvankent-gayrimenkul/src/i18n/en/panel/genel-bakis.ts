@@ -58,7 +58,7 @@ const en = {
   demo: 'Demo',
   sonTalepler: 'Recent leads',
   talepYok: 'No leads yet',
-  talepYokAciklama: 'Enquiries sent from the forms on your website appear here.',
+  talepYokAciklama: 'Leads from the forms on your website appear here.',
   isimsiz: 'No name',
   musteri: 'Client',
   genelGorusme: 'General meeting',

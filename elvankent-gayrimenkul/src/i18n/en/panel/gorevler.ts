@@ -8,7 +8,7 @@ const en = {
   yetkiYok: 'You do not have permission to view this page',
   yetkiYokAciklama: 'To see tasks, you need permission to view clients and leads. Ask your office admin.',
   bugunDon: 'Back to Today',
-  aciklama: 'Things to do for your clients, leads and listings. Tap the round mark to complete a task.',
+  aciklama: 'Things to do for your clients, leads and listings. Tap the circle to complete a task.',
   suzgecler: 'Task filters',
   ara: 'Search',
   araIpucu: 'Task title',

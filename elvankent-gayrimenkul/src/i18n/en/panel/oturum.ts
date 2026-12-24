@@ -7,7 +7,7 @@ const en = {
   platformBuradaYok: 'You cannot sign in to the platform at this address.',
   cokDeneme: 'Too many attempts. Please try again in a few minutes.',
   hatali: 'The email or password is incorrect.',
-  platformDegil: 'This account is not a platform admin. Sign in to the office panel from your office sign-in page.',
+  platformDegil: 'This account is not a platform administrator. Sign in to the office panel from your office sign-in page.',
   uyelikYok: 'This account has no active office membership. Contact your admin.',
   girisSinir: 'There have been too many failed sign-in attempts from this connection. Please try again in 10 minutes.',
   kodSinir: 'Too many incorrect codes were entered. Please try again in 10 minutes.',

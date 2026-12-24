@@ -7,6 +7,7 @@ const en = {
   secilmedi: 'Not selected',
   secin: 'Select',
   tumu: 'View all',
+  hepsi: 'All',
   tekrarDene: 'Try again',
   paneleDon: 'Back to the panel',
   suzgecBos: 'No records match these filters',

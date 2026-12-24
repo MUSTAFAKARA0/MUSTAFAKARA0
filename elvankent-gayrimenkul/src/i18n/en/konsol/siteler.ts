@@ -5,7 +5,7 @@ const en = {
   aciklama: 'Manage the appearance, pages, SEO and live status of your clients\' websites here. Listings and CRM are in each office\'s own panel.',
   katalog: 'Design catalogue',
   yeni: 'Create new site',
-  yeniAciklama: 'Open a new website for a client: choose the site type and design, preview it with the real components, then create it. The site carries only the design package you choose.',
+  yeniAciklama: 'Create a new website for a client: choose the site type and design, then preview it with the real components. The site carries only the design package you choose.',
   bosBaslik: 'No sites yet',
   bosAciklama: 'When you create a new client office, its website appears here automatically.',
   tablo: 'Websites',
