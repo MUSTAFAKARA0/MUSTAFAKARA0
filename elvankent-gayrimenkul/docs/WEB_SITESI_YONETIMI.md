@@ -68,7 +68,7 @@ Kontrol Merkezi'nin üstünde iki durum kartı vardır: **Canlı site** (yayınd
 - Anonim ziyaretçi yalnızca `public_site_config` ile **yayındaki** sürümü, **aktif** ofis için okuyabilir; taslak hiçbir zaman herkese açık değildir.
 - Hedef kiracı kimliği süper admin tarafından seçilir; kiracı kullanıcıları `/platform/siteler/*` adreslerinde 404 alır, `site_*` fonksiyonları ve `/api/platform/branding` onlara kapalıdır (403).
 - `site_save_draft` yalnızca bilinen bölümleri kabul eder; değerler uygulamada zod ile doğrulanır. Bağlantılar yalnızca site içi yol (`/…`) veya `https://`.
-- Logo yükleme: PNG/JPG/WEBP ve **güvenli SVG** (betik, olay özniteliği, dış kaynak, `foreignObject` vb. reddedilir; SVG sunucuda PNG'ye çevrilir). Dosya yolu kullanıcı girdisi içermez.
+- Logo yükleme: PNG/JPG/WEBP ve **güvenli SVG** (betik, olay özniteliği, dış kaynak, `foreignObject` vb. reddedilir; SVG yükleyenin tarayıcısında PNG'ye çevrilir, sunucu yalnız piksel görsel alır). Dosya yolu kullanıcı girdisi içermez.
 - Özellik bayrakları `org_plan` üzerinden sunucu tarafında uygulanır (ör. CRM kapalıysa ofis panelinde CRM sayfaları kapanır); site bayrakları sayfaları 404'e çevirir, menü/site haritasından çıkarır.
 
 ## Bakım modu

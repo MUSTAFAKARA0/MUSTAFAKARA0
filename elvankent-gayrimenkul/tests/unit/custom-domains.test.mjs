@@ -22,7 +22,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { canonicalHostname, isUnderSuffix, parseDomainInput } from '../../src/modules/domains/hostname.ts';
 import { domainConfigFromEnv } from '../../src/modules/domains/config.ts';
 import { dohResolver } from '../../src/modules/domains/dns.ts';
-import { DEFAULT_TENANT_KEY, karayHostConfigFromEnv, resolveRequestSurface, tenantBaseUrls, tenantKeyForHost } from '../../src/platform/tenant/host.ts';
+import { DEFAULT_TENANT_KEY, isValidTenantKey, karayHostConfigFromEnv, resolveRequestSurface, tenantBaseUrls, tenantKeyForHost } from '../../src/platform/tenant/host.ts';
 
 // Sunucu imza anahtarı (yalnızca test değeri; modül yüklenmeden önce)
 process.env.IP_HASH_SALT ||= 'unit-test-salt-not-a-secret';
@@ -180,8 +180,13 @@ describe('CD-07 kiracı çözümleme önceliği', () => {
     assert.equal(tenantKeyForHost('www.elvankentgayrimenkul.com', hostCfg), DEFAULT_TENANT_KEY);
     assert.equal(tenantKeyForHost('ofis1.karayapp.com', hostCfg), 'ofis1');
     assert.equal(tenantKeyForHost('WWW.Ornek-Emlak.com.', hostCfg), 'www.ornek-emlak.com');
-    // Platform ad alanında hiçbir ad özel alan adı olarak çözülmez
-    assert.equal(tenantKeyForHost('a.b.karayapp.com', hostCfg), DEFAULT_TENANT_KEY);
+    // Platform ad alanında hiçbir ad özel alan adı olarak çözülmez; ofis adına uymayan ad başka ofisin sitesini de açmaz (404)
+    for (const host of ['a.b.karayapp.com', 'a--b.karayapp.com', '-a.karayapp.com', 'a_b.karayapp.com', `${'x'.repeat(41)}.karayapp.com`]) {
+      const key = tenantKeyForHost(host, hostCfg);
+      assert.notEqual(key, DEFAULT_TENANT_KEY, host);
+      assert.equal(isValidTenantKey(key), false, host);
+    }
+    assert.equal(tenantKeyForHost('www.karayapp.com', hostCfg), DEFAULT_TENANT_KEY);
   });
   test('özel alan adında /platform, /api/platform, /karay, /site-onizleme 404; /admin ofis paneli; site kiracı', () => {
     const k = (p) => resolveRequestSurface(p, 'www.ornek-emlak.com', surface).route;
