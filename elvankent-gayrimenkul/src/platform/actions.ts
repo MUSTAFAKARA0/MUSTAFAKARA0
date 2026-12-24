@@ -147,10 +147,13 @@ export async function panelHatasi(error: unknown): Promise<ReturnType<typeof toA
   return toActionFailure(error, await istekCevirici());
 }
 
-export async function runAction<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {
+/** `message`: başarı iletisi; hazır metin ya da kullanıcının dilinde kurulan ileti */
+export async function runAction<T>(fn: () => Promise<T>, message?: string | Ileti): Promise<ActionResult<T>> {
   try {
     const data = await fn();
-    return { ok: true, data, message };
+    if (typeof message !== 'function') return { ok: true, data, message };
+    const cevir = await istekCevirici();
+    return { ok: true, data, message: message(cevir(EYLEM), cevir) };
   } catch (error) {
     return panelHatasi(error);
   }

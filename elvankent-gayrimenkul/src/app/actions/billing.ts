@@ -1,12 +1,15 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { FATURA_BILGISI } from '@/i18n/tr/panel/fatura-bilgisi';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
-import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
+import { zodHatasi } from '@/lib/zod-tr';
+import { faturaSemasi, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
 import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
-import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { ActionError, ForbiddenError, assertNoDbError, istekCevirici, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
 
 /**
@@ -20,13 +23,15 @@ const missingRelation = (error: { code?: string } | null | undefined) => ['PGRST
 export async function saveBillingProfile(raw: BillingProfileInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('billing.manage');
-    const input = billingProfileSchema.parse(raw);
+    const cevir = await istekCevirici();
+    const t = cevir(FATURA_BILGISI);
+    const input = faturaSemasi(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const existing = await ctx.supabase.from('org_billing_profiles').select('tax_kind, tax_number').eq('organization_id', ctx.org.id).maybeSingle();
-    if (missingRelation(existing.error)) throw new ActionError('Fatura bilgisi henüz etkin değil (bekleyen veritabanı güncellemesi).', 'billing_unavailable');
+    if (missingRelation(existing.error)) throw new ActionError((_, cevir) => cevir(FATURA_BILGISI)('etkinDegil'), 'billing_unavailable');
     assertNoDbError(existing.error);
     const taxNumber = resolveTaxNumber(input, existing.data);
     if (!taxNumber) {
-      throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { tax_number: [input.tax_kind === 'tckn' ? 'TCKN zorunludur.' : 'VKN zorunludur.'] });
+      throw new ActionError(t('alanlariKontrol'), 'validation', { tax_number: [t('zorunlu', { alan: t(`turKisa.${input.tax_kind}`) })] });
     }
     const values = {
       legal_name: input.legal_name,
@@ -46,7 +51,7 @@ export async function saveBillingProfile(raw: BillingProfileInput): Promise<Acti
     assertNoDbError(error);
     revalidatePath('/admin/abonelik');
     return null;
-  }, 'Fatura bilgisi kaydedildi.');
+  }, (_, cevir) => cevir(FATURA_BILGISI)('faturaKaydedildi'));
 }
 
 /** Fatura bilgisini siler (KVKK: veri sahibinin talebi). Yalnız billing.manage. */
@@ -54,11 +59,11 @@ export async function deleteBillingProfile(): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('billing.manage');
     const { error } = await ctx.supabase.from('org_billing_profiles').delete().eq('organization_id', ctx.org.id);
-    if (missingRelation(error)) throw new ActionError('Fatura bilgisi henüz etkin değil (bekleyen veritabanı güncellemesi).', 'billing_unavailable');
+    if (missingRelation(error)) throw new ActionError((_, cevir) => cevir(FATURA_BILGISI)('etkinDegil'), 'billing_unavailable');
     assertNoDbError(error);
     revalidatePath('/admin/abonelik');
     return null;
-  }, 'Fatura bilgisi silindi.');
+  }, (_, cevir) => cevir(FATURA_BILGISI)('faturaSilindi'));
 }
 
 const EXTEND_ERRORS: Record<string, string> = {

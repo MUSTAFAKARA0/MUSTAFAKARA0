@@ -26,7 +26,7 @@ describe('üye ekleme penceresinin başlığı', () => {
   });
   test('MDT-06 pencere başlığı bu kuraldan alır', () => {
     const ui = readFileSync(new URL('../../src/components/admin/users/member-controls.tsx', import.meta.url), 'utf8');
-    assert.match(ui, /title=\{memberDialogTitle\(result\)\}/);
+    assert.match(ui, /title=\{memberDialogTitle\(result, t\)\}/);
     assert.doesNotMatch(ui, /'Davet gönderildi'/);
   });
 });

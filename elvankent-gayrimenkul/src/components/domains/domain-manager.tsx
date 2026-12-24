@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { ALAN_ADI } from '@/i18n/tr/panel/alan-adi';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -8,7 +11,8 @@ import { ActionButton } from '@/components/panel/action-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/form-controls';
-import { formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { vurgula } from '@/i18n/vurgula';
 import type { ActionResult } from '@/platform/actions';
 import type { DnsInstruction, DomainView } from '@/modules/domains/service';
 
@@ -25,32 +29,33 @@ export interface DomainActions {
   connectManual?: (id: string) => Promise<Result>;
 }
 
-const STATUS = {
-  pending: { label: 'Doğrulama bekleniyor', tone: 'warning' },
-  verified: { label: 'DNS doğrulandı · bağlantı bekleniyor', tone: 'info' },
-  active: { label: 'Aktif', tone: 'success' },
-} as const;
+const STATUS = (t: T<typeof ALAN_ADI.tr>) => ({
+  pending: { label: t('durum.pending'), tone: 'warning' },
+  verified: { label: t('durum.verified'), tone: 'info' },
+  active: { label: t('durum.active'), tone: 'success' },
+} as const);
 
 function Record({ record, secret = false }: { record: DnsInstruction; secret?: boolean }) {
+  const t = useT(ALAN_ADI);
   const [show, setShow] = useState(!secret);
   return (
     <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl bg-surface-muted px-3.5 py-3 text-[12.5px]" data-testid={`dns-${record.type.toLowerCase()}`}>
-      <dt className="text-muted-foreground">Tür</dt>
+      <dt className="text-muted-foreground">{t('tur')}</dt>
       <dd className="font-semibold">{record.type}</dd>
-      <dt className="text-muted-foreground">Ad (Host)</dt>
+      <dt className="text-muted-foreground">{t('ad')}</dt>
       <dd className="font-mono break-all">{record.host}</dd>
-      <dt className="text-muted-foreground">Değer</dt>
+      <dt className="text-muted-foreground">{t('deger')}</dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="min-w-0 font-mono break-all" data-testid="dns-value">
           {show ? record.value : '••••••••••••'}
         </span>
         {secret && (
           <button type="button" className="inline-flex items-center gap-1 text-primary-ink hover:underline" onClick={() => setShow((v) => !v)}>
-            {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />} {show ? 'Gizle' : 'Göster'}
+            {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />} {show ? t('gizle') : t('goster')}
           </button>
         )}
-        <button type="button" className="inline-flex items-center gap-1 text-primary-ink hover:underline" onClick={() => void navigator.clipboard.writeText(record.value).then(() => toast.success('Kopyalandı.'))}>
-          <Copy className="size-3.5" /> Kopyala
+        <button type="button" className="inline-flex items-center gap-1 text-primary-ink hover:underline" onClick={() => void navigator.clipboard.writeText(record.value).then(() => toast.success(t('kopyalandi')))}>
+          <Copy className="size-3.5" /> {t('kopyala')}
         </button>
       </dd>
     </dl>
@@ -63,6 +68,8 @@ function Record({ record, secret = false }: { record: DnsInstruction; secret?: b
  * yetki ve kiracı denetiminden geçer; bu bileşen yalnızca sunucunun verdiği görünümü çizer.
  */
 export function DomainManager({ domains, actions, canAdd = true, addDisabledReason, fallbackUrl }: { domains: DomainView[]; actions: DomainActions; canAdd?: boolean; addDisabledReason?: string; fallbackUrl?: string | null }) {
+  const t = useT(ALAN_ADI);
+  const { formatDateTime } = useFormat();
   const router = useRouter();
   const [host, setHost] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -73,18 +80,18 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
     <div className="space-y-5" data-testid="domain-manager">
       {domains.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-domains">
-          Özel alan adı bağlı değil.{fallbackUrl ? ` Site ${fallbackUrl.replace(/^https?:\/\//, '')} adresinde yayınlanır.` : ''}
+          {t('yok')}{fallbackUrl ? ` ${t('varsayilanAdres', { adres: fallbackUrl.replace(/^https?:\/\//, '') })}` : ''}
         </p>
       ) : (
         <ul className="space-y-4">
           {domains.map((d) => {
-            const s = STATUS[d.status];
+            const s = STATUS(t)[d.status];
             return (
               <li key={d.id} className="rounded-2xl border border-border p-4" data-testid="domain-row" data-hostname={d.hostname} data-status={d.status} data-primary={d.isPrimary ? 'true' : 'false'}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Globe className="size-4 text-muted-foreground" aria-hidden />
                   <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{d.hostname}</span>
-                  {d.isPrimary && <Badge variant="primary-soft">Birincil</Badge>}
+                  {d.isPrimary && <Badge variant="primary-soft">{t('birincil')}</Badge>}
                   <Badge variant={s.tone}>
                     {d.status !== 'pending' && <CheckCircle2 className="mr-1 size-3.5" aria-hidden />}
                     {s.label}
@@ -96,14 +103,14 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
                     {d.verification ? (
                       <>
                         <p className="text-[13px] text-muted-foreground">
-                          Alan adının size ait olduğunu doğrulamak için DNS sağlayıcınızda aşağıdaki TXT kaydını ekleyin, ardından <strong>Doğrula</strong>&apos;ya basın.
-                          {d.verificationExpiresAt && ` Kod ${formatDateTime(d.verificationExpiresAt)} tarihine kadar geçerli.`}
+                          {vurgula(t('dogrulaAciklama', { dugme: t('dogrula') }), t('dogrula'), <strong>{t('dogrula')}</strong>)}
+                          {d.verificationExpiresAt && ` ${t('kodGecerli', { tarih: formatDateTime(d.verificationExpiresAt) })}`}
                         </p>
                         <Record record={d.verification} secret />
                       </>
                     ) : (
                       <p className="rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning" data-testid="verification-expired">
-                        Doğrulama kodunun süresi doldu. Yeni kod oluşturup DNS kaydını güncelleyin.
+                        {t('kodDoldu')}
                       </p>
                     )}
                   </div>
@@ -112,13 +119,17 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
                 {d.status === 'verified' && (
                   <div className="mt-3 space-y-3">
                     <p className="text-[13px] text-muted-foreground">
-                      Sahiplik doğrulandı{d.verifiedAt ? ` (${formatDateTime(d.verifiedAt)})` : ''}. Şimdi alan adını siteye yönlendirin ve <strong>Bağlantıyı kontrol et</strong>&apos;e basın.
+                      {vurgula(
+                        d.verifiedAt ? t('sahiplikTarihli', { tarih: formatDateTime(d.verifiedAt), dugme: t('kontrolEt') }) : t('sahiplik', { dugme: t('kontrolEt') }),
+                        t('kontrolEt'),
+                        <strong>{t('kontrolEt')}</strong>,
+                      )}
                     </p>
                     {d.connection.length > 0 ? (
                       d.connection.map((r) => <Record key={`${r.type}-${r.value}`} record={r} />)
                     ) : (
                       <p className="rounded-xl bg-surface-muted px-3.5 py-2.5 text-[13px] text-muted-foreground" data-testid="target-unknown">
-                        Yönlendirme kaydı (hedef adres) KARAYS tarafından bildirilir; bağlantıyı KARAYS ekibi onaylar.
+                        {t('hedefBilinmiyor')}
                       </p>
                     )}
                   </div>
@@ -126,25 +137,24 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
 
                 {d.status === 'active' && (
                   <p className="mt-2 text-[13px] text-muted-foreground">
-                    Site bu adreste yayında{d.activatedAt ? ` (${formatDateTime(d.activatedAt)} itibarıyla)` : ''}.{' '}
-                    {d.isPrimary ? 'Kanonik adres, site haritası ve paylaşım bağlantıları bu alan adını kullanır.' : 'Aynı siteyi açar; kanonik adres birincil alan adıdır.'}
+                    {d.activatedAt ? t('yayindaTarihli', { tarih: formatDateTime(d.activatedAt) }) : t('yayinda')} {t(d.isPrimary ? 'kanonik' : 'kanonikDegil')}
                   </p>
                 )}
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {d.status === 'pending' && d.verification && (
                     <ActionButton size="sm" variant="primary" action={() => actions.verify(d.id)}>
-                      <ShieldCheck /> Doğrula
+                      <ShieldCheck /> {t('dogrula')}
                     </ActionButton>
                   )}
                   {d.status === 'pending' && (
                     <ActionButton size="sm" variant={d.verification ? 'outline' : 'primary'} action={() => actions.rotate(d.id)}>
-                      <RefreshCw /> Yeni kod oluştur
+                      <RefreshCw /> {t('yeniKod')}
                     </ActionButton>
                   )}
                   {d.status === 'verified' && (
                     <ActionButton size="sm" variant="primary" action={() => actions.connect(d.id)}>
-                      <Link2 /> Bağlantıyı kontrol et
+                      <Link2 /> {t('kontrolEt')}
                     </ActionButton>
                   )}
                   {d.status === 'verified' && actions.connectManual && (
@@ -152,21 +162,21 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
                       size="sm"
                       variant="outline"
                       action={() => actions.connectManual!(d.id)}
-                      confirm={{ title: `${d.hostname} aktif edilsin mi?`, description: 'Yalnızca barındırmada (Vercel) alan adının bağlı ve DNS yönlendirmesinin doğru olduğunu kontrol ettiyseniz onaylayın. Sahiplik zaten doğrulandı.', confirmLabel: 'Aktif et' }}
+                      confirm={{ title: t('elleBaslik', { ad: d.hostname }), description: t('elleAciklama'), confirmLabel: t('aktifEt') }}
                     >
-                      <CheckCircle2 /> Bağlantıyı elle onayla
+                      <CheckCircle2 /> {t('elleOnayla')}
                     </ActionButton>
                   )}
                   {d.status === 'active' && (
                     <Button asChild size="sm" variant="outline">
                       <a href={`https://${d.hostname}`} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink /> Siteyi aç
+                        <ExternalLink /> {t('siteyiAc')}
                       </a>
                     </Button>
                   )}
                   {d.status === 'active' && !d.isPrimary && (
                     <ActionButton size="sm" variant="outline" action={() => actions.primary(d.id)}>
-                      <Star /> Birincil yap
+                      <Star /> {t('birincilYap')}
                     </ActionButton>
                   )}
                   <ActionButton
@@ -174,16 +184,16 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
                     variant="danger-ghost"
                     action={() => actions.remove(d.id)}
                     confirm={{
-                      title: `${d.hostname} kaldırılsın mı?`,
+                      title: t('kaldirBaslik', { ad: d.hostname }),
                       description:
                         d.status === 'active'
-                          ? 'Site bu adreste hemen açılmaz olur. Site varsayılan adresinde yayında kalır; alan adını yeniden bağlamak için doğrulama tekrar gerekir.'
-                          : 'Alan adı kaydı silinir; doğrulama kodu geçersiz olur.',
-                      confirmLabel: d.status === 'pending' ? 'İptal et' : 'Kaldır',
+                          ? t('kaldirAktif')
+                          : t('kaldirBekleyen'),
+                      confirmLabel: d.status === 'pending' ? t('iptalEt') : t('kaldir'),
                       destructive: true,
                     }}
                   >
-                    <Trash2 /> {d.status === 'pending' ? 'İptal et' : 'Kaldır'}
+                    <Trash2 /> {d.status === 'pending' ? t('iptalEt') : t('kaldir')}
                   </ActionButton>
                 </div>
               </li>
@@ -206,16 +216,16 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
               setError(res.fieldErrors?.hostname?.[0] ?? res.error);
               return;
             }
-            toast.success(res.message ?? 'Alan adı eklendi.');
+            toast.success(res.message ?? t('eklendi'));
             setHost('');
             startTransition(() => router.refresh());
           }}
         >
-          <Field label="Alan adı ekle" htmlFor="domain-host" error={error} className="flex-1" hint="Yalnızca alan adı: ornekemlak.com veya www.ornekemlak.com">
+          <Field label={t('alanAdiEkle')} htmlFor="domain-host" error={error} className="flex-1" hint={t('ekleIpucu')}>
             <Input id="domain-host" value={host} onChange={(e) => setHost(e.target.value)} placeholder="www.ornekemlak.com" autoComplete="off" spellCheck={false} maxLength={253} />
           </Field>
           <Button type="submit" loading={pending} disabled={!host.trim()}>
-            {!pending && <Plus />} Ekle
+            {!pending && <Plus />} {t('ekle')}
           </Button>
         </form>
       ) : (

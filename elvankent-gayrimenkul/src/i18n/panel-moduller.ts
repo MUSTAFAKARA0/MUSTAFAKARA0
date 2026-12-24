@@ -12,11 +12,14 @@ import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
 import { SITE_MENUSU } from '@/i18n/tr/konsol/site-menusu';
 import { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
 import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
+import { ALAN_ADI } from '@/i18n/tr/panel/alan-adi';
 import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
+import { AYAR_FORMLARI } from '@/i18n/tr/panel/ayar-formlari';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
 import { ESLESME_ISARETI } from '@/i18n/tr/panel/eslesme-isareti';
+import { FATURA_BILGISI } from '@/i18n/tr/panel/fatura-bilgisi';
 import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
 import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
 import { GIRIS } from '@/i18n/tr/panel/giris';
@@ -43,6 +46,8 @@ import { SITE_TASARIMI } from '@/i18n/tr/panel/site-tasarimi';
 import { TAKVIM_KAYDI } from '@/i18n/tr/panel/takvim-kaydi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
 import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
+import { UYE_FORMU } from '@/i18n/tr/panel/uye-formu';
+import { ROLLER } from '@/i18n/tr/panel/roller';
 import { HARITA } from '@/i18n/tr/site/harita';
 import { SAATLER } from '@/i18n/tr/site/saatler';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
@@ -59,6 +64,16 @@ export const PANEL_KABUK_MODULLERI: readonly Modul[] = [ARAYUZ, DOGRULAMA, BICIM
 export const GIRIS_MODULLERI: readonly Modul[] = [GIRIS, DAVET, IKI_ADIM];
 /** Hesabım ve Kullanıcılar: şifre formu, iki adımlı doğrulama kuralı */
 export const HESAP_MODULLERI: readonly Modul[] = [GIRIS, IKI_ADIM_KURALI];
+/** Ayarlar ve Hesabım formları: ana sayfa metni, bildirimler, sabah özeti, kişisel bilgiler */
+export const AYAR_FORMU_MODULLERI: readonly Modul[] = [AYAR_FORMLARI];
+/** Ayarlar › Ana sayfa görseli */
+export const MARKA_GORSELI_MODULLERI: readonly Modul[] = [MARKA_GORSELI];
+/** Kullanıcılar: yeni kullanıcı penceresi, üye menüsü, bekleyen davet düğmeleri */
+export const UYE_MODULLERI: readonly Modul[] = [UYE_FORMU, ROLLER];
+/** Abonelik › Fatura bilgisi */
+export const FATURA_MODULLERI: readonly Modul[] = [FATURA_BILGISI];
+/** Alan adı ekranı (ofis paneli; konsol aynı bileşeni kullanır) */
+export const ALAN_ADI_MODULLERI: readonly Modul[] = [ALAN_ADI];
 export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM];
 /** Talepler listesi: yeni talep penceresi */
 export const YENI_TALEP_MODULLERI: readonly Modul[] = [TALEP_FORMU, CRM, ILETISIM];

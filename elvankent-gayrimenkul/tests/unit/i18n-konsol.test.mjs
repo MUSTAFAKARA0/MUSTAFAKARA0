@@ -20,6 +20,7 @@ import { TASARIM } from '@/i18n/tr/taksonomi/tasarim';
 import { resultText } from '@/components/site-editor/family-catalog-logic';
 import { FORM_SOCIAL_URL_MESSAGE } from '@/lib/safe-url';
 import { AUDIT_CATEGORIES, auditCategories, describeAudit } from '@/modules/audit/labels';
+import { ALAN_ADI_ISLEM } from '@/i18n/tr/panel/alan-adi-islem';
 import { DOMAIN_INPUT_MESSAGES } from '@/modules/domains/hostname';
 import { customerStatus, parseOnboardingFlags } from '@/modules/platform/customer-status';
 import { orgSchema, orgSemasi } from '@/modules/platform/org-schema';
@@ -107,8 +108,8 @@ describe('I18N-K metinler', () => {
     assert.deepEqual({ ...TASARIM.tr }, o);
     for (const s of SEGMENTS) assert.equal(TASARIM_SUZGECI.tr[`bolum.${s.id}`], s.label);
     for (const [k, v] of Object.entries(DOMAIN_INPUT_MESSAGES)) assert.equal(OFIS_ISLEM.tr[`alanAdi.${k}`], v);
-    const servis = read('src/modules/domains/service.ts');
-    for (const k of ['domain_taken', 'domain_exists', 'domain_limit']) assert.ok(servis.includes(`${k}: '${OFIS_ISLEM.tr[`alanAdi.${k}`]}'`), k);
+    assert.match(read('src/modules/domains/service.ts'), /const DB_MESSAGES: Record<string, Ileti> = iletiHaritasi\(ALAN_ADI_ISLEM, 'hata'\);/);
+    for (const k of ['domain_taken', 'domain_exists', 'domain_limit']) assert.equal(ALAN_ADI_ISLEM.tr[`hata.${k}`], OFIS_ISLEM.tr[`alanAdi.${k}`], k);
     assert.equal(SITE_BILGISI.tr.baglanti, FORM_SOCIAL_URL_MESSAGE);
     assert.equal(KONSOL_KABUK.tr.konsolAdi, PLATFORM_BRAND.consoleName);
   });

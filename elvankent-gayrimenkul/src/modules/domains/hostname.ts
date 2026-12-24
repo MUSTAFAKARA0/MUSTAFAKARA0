@@ -7,6 +7,9 @@
  *                     (şema, yol, sorgu, port, IP, localhost, iç/ayrılmış ad, KARAY ad alanı reddedilir)
  */
 
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ALAN_ADI_ISLEM } from '@/i18n/tr/panel/alan-adi-islem';
+
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const TLD = /^[a-z]{2,63}$/;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
@@ -17,16 +20,8 @@ const TEST_TLDS = ['test', 'example', 'invalid'];
 
 export type DomainInputError = 'empty' | 'url' | 'port' | 'ip' | 'invalid' | 'internal' | 'reserved' | 'single_label';
 
-export const DOMAIN_INPUT_MESSAGES: Record<DomainInputError, string> = {
-  empty: 'Alan adı girin.',
-  url: 'Yalnızca alan adını yazın (ör. ornekemlak.com) — https://, yol veya parametre olmadan.',
-  port: 'Alan adına port eklenemez.',
-  ip: 'IP adresi alan adı olarak eklenemez.',
-  invalid: 'Geçerli bir alan adı girin (ör. ornekemlak.com veya www.ornekemlak.com).',
-  internal: 'Bu bir iç / yerel ağ adı; herkese açık bir alan adı girin.',
-  reserved: 'Bu alan adı platforma ayrılmıştır; kendi alan adınızı girin.',
-  single_label: 'Alan adı uzantısıyla birlikte yazılmalı (ör. ornekemlak.com).',
-};
+/** Türkçe iletiler; başka dilde `giris.<kod>` (ALAN_ADI_ISLEM) okunur */
+export const DOMAIN_INPUT_MESSAGES: Record<DomainInputError, string> = etiketHaritasi(ALAN_ADI_ISLEM, 'giris');
 
 export interface DomainPolicy {
   /** Platform / KARAY ad alanı: bu adlar ve tüm alt alan adları reddedilir */

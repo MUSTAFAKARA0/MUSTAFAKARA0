@@ -59,6 +59,10 @@ export function etiketHaritasi<D extends Sozluk, G extends string>(m: Modul<D>, 
   const cevir = t as unknown as (k: string) => string;
   return Object.fromEntries(grupKodlari(m, grup).map((k) => [k.slice(grup.length + 1), cevir(k)])) as Record<Kod<D, G>, string>;
 }
+/** 'grup.kod' anahtarlarından kod → ileti: kullanıcının dilinde, gösterilirken kurulur (platform/actions.ts › Ileti). Sıra sözlükteki sıradır. */
+export function iletiHaritasi<D extends Sozluk, G extends string>(m: Modul<D>, grup: G): Record<Kod<D, G>, (_: unknown, cevir: <E extends Sozluk>(m: Modul<E>) => T<E>) => string> {
+  return Object.fromEntries(grupKodlari(m, grup).map((k) => [k.slice(grup.length + 1), (_: unknown, cevir: <E extends Sozluk>(m: Modul<E>) => T<E>) => (cevir(m) as unknown as (k: string) => string)(k)])) as Record<Kod<D, G>, (_: unknown, cevir: <E extends Sozluk>(m: Modul<E>) => T<E>) => string>;
+}
 /** Aynı gruptan seçenek listesi; sıra sözlükteki sıradır */
 export function etiketSecenekleri<D extends Sozluk, G extends string>(m: Modul<D>, grup: G, t: T<D> = trCevirici(m)): { value: Kod<D, G>; label: string }[] {
   const cevir = t as unknown as (k: string) => string;

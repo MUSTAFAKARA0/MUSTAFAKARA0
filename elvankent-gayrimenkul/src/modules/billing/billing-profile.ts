@@ -9,15 +9,16 @@
  * aynı türdeki kayıtlı numara korunur.
  */
 import { z } from 'zod';
-import { BIDI_CONTROL_MESSAGE, hasBidiControl, singleLine } from '@/lib/single-line';
+import { etiketHaritasi, trCevirici, type T } from '@/i18n/cekirdek';
+import { FATURA_BILGISI } from '@/i18n/tr/panel/fatura-bilgisi';
+import { hasBidiControl, singleLine } from '@/lib/single-line';
 
 export const TAX_KINDS = ['vkn', 'tckn'] as const;
 export type TaxKind = (typeof TAX_KINDS)[number];
 
-export const TAX_KIND_LABELS: Record<TaxKind, string> = {
-  vkn: 'Vergi kimlik numarası (VKN, şirket)',
-  tckn: 'T.C. kimlik numarası (şahıs işletmesi)',
-};
+export const TAX_KIND_LABELS: Record<TaxKind, string> = etiketHaritasi(FATURA_BILGISI, 'tur');
+
+type FaturaT = T<typeof FATURA_BILGISI.tr>;
 
 export function isValidVkn(value: string): boolean {
   return /^[0-9]{10}$/.test(value);
@@ -33,65 +34,67 @@ export function isValidTckn(value: string): boolean {
   return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
 }
 
-const text = (label: string, min: number, max: number) =>
+const text = (t: FaturaT, alan: string, min: number, max: number) =>
   z
-    .string({ error: `${label} zorunludur.` })
-    .max(max * 2, { error: `${label} en fazla ${max} karakter olabilir.` })
+    .string({ error: t('zorunlu', { alan }) })
+    .max(max * 2, { error: t('enFazla', { alan, n: max }) })
     .transform(singleLine)
     .pipe(
       z
         .string()
-        .min(min, { error: `${label} en az ${min} karakter olmalıdır.` })
-        .max(max, { error: `${label} en fazla ${max} karakter olabilir.` })
-        .refine((v) => !hasBidiControl(v), { error: `${label} ${BIDI_CONTROL_MESSAGE}` }),
+        .min(min, { error: t('enAz', { alan, n: min }) })
+        .max(max, { error: t('enFazla', { alan, n: max }) })
+        .refine((v) => !hasBidiControl(v), { error: t('yonKarakteri', { alan }) }),
     );
 
-const optionalText = (label: string, min: number, max: number) =>
+const optionalText = (t: FaturaT, alan: string, min: number, max: number) =>
   z
     .string()
-    .max(max * 2, { error: `${label} en fazla ${max} karakter olabilir.` })
+    .max(max * 2, { error: t('enFazla', { alan, n: max }) })
     .nullable()
     .optional()
     .transform((v) => singleLine(v ?? ''))
     .pipe(
       z
         .string()
-        .refine((v) => v === '' || v.length >= min, { error: `${label} en az ${min} karakter olmalıdır.` })
-        .refine((v) => v.length <= max, { error: `${label} en fazla ${max} karakter olabilir.` })
-        .refine((v) => !hasBidiControl(v), { error: `${label} ${BIDI_CONTROL_MESSAGE}` })
+        .refine((v) => v === '' || v.length >= min, { error: t('enAz', { alan, n: min }) })
+        .refine((v) => v.length <= max, { error: t('enFazla', { alan, n: max }) })
+        .refine((v) => !hasBidiControl(v), { error: t('yonKarakteri', { alan }) })
         .transform((v) => (v === '' ? null : v)),
     );
 
 /** Boş vergi numarası: "kayıtlı numarayı koru" (yalnız aynı türde; resolveTaxNumber). */
-export const billingProfileSchema = z
+export const faturaSemasi = (t: FaturaT) => z
   .object({
-    legal_name: text('Ünvan / ad soyad', 2, 200),
-    tax_kind: z.enum(TAX_KINDS, { error: 'Vergi numarası türünü seçin.' }),
+    legal_name: text(t, t('alan.legal_name'), 2, 200),
+    tax_kind: z.enum(TAX_KINDS, { error: t('turSecin') }),
     tax_number: z
       .string()
       .max(40)
       .optional()
       .transform((v) => (v ?? '').replace(/[\s.-]/g, '')),
-    tax_office: optionalText('Vergi dairesi', 2, 100),
-    city: optionalText('İl', 2, 80),
-    district: optionalText('İlçe', 2, 80),
-    address_line: text('Açık adres', 5, 300),
+    tax_office: optionalText(t, t('alan.tax_office'), 2, 100),
+    city: optionalText(t, t('alan.city'), 2, 80),
+    district: optionalText(t, t('alan.district'), 2, 80),
+    address_line: text(t, t('alan.address_line'), 5, 300),
     billing_email: z
-      .string({ error: 'Fatura e-postası zorunludur.' })
+      .string({ error: t('zorunlu', { alan: t('alan.billing_email') }) })
       .trim()
       .toLowerCase()
-      .max(254, { error: 'E-posta en fazla 254 karakter olabilir.' })
-      .refine((v) => z.email().safeParse(v).success && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), { error: 'Geçerli bir e-posta adresi girin.' }),
+      .max(254, { error: t('epostaUzun') })
+      .refine((v) => z.email().safeParse(v).success && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), { error: t('epostaGecersiz') }),
   })
   .superRefine((v, ctx) => {
     if (v.tax_number === '') return;
     if (v.tax_kind === 'vkn' && !isValidVkn(v.tax_number)) {
-      ctx.addIssue({ code: 'custom', path: ['tax_number'], message: 'VKN 10 haneli olmalıdır.' });
+      ctx.addIssue({ code: 'custom', path: ['tax_number'], message: t('vknHane') });
     }
     if (v.tax_kind === 'tckn' && !isValidTckn(v.tax_number)) {
-      ctx.addIssue({ code: 'custom', path: ['tax_number'], message: 'TCKN 11 haneli olmalı ve biçimi geçerli olmalıdır.' });
+      ctx.addIssue({ code: 'custom', path: ['tax_number'], message: t('tcknHane') });
     }
   });
+/** Türkçe iletili örnek (testler ve dil verilmeyen çağrılar) */
+export const billingProfileSchema = faturaSemasi(trCevirici(FATURA_BILGISI));
 
 export type BillingProfileInput = z.input<typeof billingProfileSchema>;
 export type BillingProfile = z.output<typeof billingProfileSchema>;

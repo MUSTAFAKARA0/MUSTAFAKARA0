@@ -3,12 +3,14 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { bulkPropertyAction } from '@/app/actions/admin-properties';
+import type { T } from '@/i18n/cekirdek';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { AYAR_ISLEM } from '@/i18n/tr/panel/ayar-islem';
 import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
 import { zodHatasi } from '@/lib/zod-tr';
-import { belgeSemasi, sirketSemasi, siteSchema, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
+import { belgeSemasi, sirketSemasi, siteMetniSemasi, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
 import { BRANDING_KINDS, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { leadNotificationRecipients } from '@/modules/notifications/lead';
@@ -92,7 +94,8 @@ export async function saveCompanySettings(raw: CompanySettingsInput, expected?: 
 export async function saveSiteSettings(raw: SiteSettingsInput, expected?: string | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = siteSchema.parse(raw);
+    const cevir = await panelCevirici();
+    const input = siteMetniSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     await saveBrandFields(ctx.supabase, ctx.org.id, { hero_title: input.hero_title ?? null, hero_subtitle: input.hero_subtitle ?? null }, expected);
     const { data, error } = await ctx.supabase
       .from('organization_settings')
@@ -100,11 +103,11 @@ export async function saveSiteSettings(raw: SiteSettingsInput, expected?: string
       .eq('organization_id', ctx.org.id)
       .select('organization_id');
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Ayarlar bulunamadı.');
+    if (!data?.length) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('ayarYok'));
     updateTag(cacheTags.org(ctx.org.id));
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Ana sayfa metinleri taslağa kaydedildi; yayınlayınca sitede görünür. İlan ayarı kaydedildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('siteKaydedildi'));
 }
 
 /**
@@ -126,30 +129,30 @@ export async function trashDemoListings(): Promise<ActionResult<{ done: number }
     if (!ids.length) return { done: 0 };
     const res = await bulkPropertyAction(ids, 'delete');
     if (!res.ok) throw new ActionError(res.error, res.code);
-    if (res.data.failed.length) throw new ActionError(`${res.data.done} demo ilan taşındı; ${res.data.failed.length} ilan taşınamadı.`);
+    if (res.data.failed.length) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('demoKismen', { tasinan: res.data.done, n: res.data.failed.length }));
     return { done: res.data.done };
-  }, 'Demo ilanlar çöp kutusuna taşındı.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('demoTasindi'));
 }
 
 
 // -----------------------------------------------------------------------------
 // Talep bildirimleri: alıcılar, açma/kapama ve test e-postası
 // -----------------------------------------------------------------------------
-const notificationSchema = z.object({
+const bildirimSemasi = (t: T<typeof AYAR_ISLEM.tr>) => z.object({
   notify_new_lead: z.boolean(),
   emails: z
     .array(z.string().trim().toLowerCase().max(160))
-    .max(5, { error: 'En fazla 5 e-posta adresi ekleyebilirsiniz.' })
+    .max(5, { error: t('adresSiniri') })
     .transform((list) => [...new Set(list.filter(Boolean))])
-    .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: 'Geçerli e-posta adresleri girin.' }),
+    .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: t('adresGecersiz') }),
 });
 
-export type NotificationSettingsInput = z.input<typeof notificationSchema>;
+export type NotificationSettingsInput = z.input<ReturnType<typeof bildirimSemasi>>;
 
 export async function saveNotificationSettings(raw: NotificationSettingsInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = notificationSchema.parse(raw);
+    const input = bildirimSemasi(await panelT(AYAR_ISLEM)).parse(raw);
     const { error } = await ctx.supabase.from('organization_notification_settings').upsert(
       {
         organization_id: ctx.org.id,
@@ -162,7 +165,7 @@ export async function saveNotificationSettings(raw: NotificationSettingsInput): 
     );
     assertNoDbError(error);
     return null;
-  }, 'Bildirim ayarları kaydedildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('bildirimKaydedildi'));
 }
 
 /** Ayarlanan alıcılara test e-postası gönderir (dakikada en fazla 1). */
@@ -170,7 +173,7 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
     const db = createServiceClient();
-    if (!db) throw new ActionError('Sunucu yapılandırması eksik.');
+    if (!db) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('yapilandirmaEksik'));
     const since = new Date(Date.now() - 60_000).toISOString();
     const { count } = await db
       .from('notification_deliveries')
@@ -178,16 +181,17 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
       .eq('organization_id', ctx.org.id)
       .eq('event', 'test')
       .gte('created_at', since);
-    if ((count ?? 0) > 0) throw new ActionError('Bir dakika içinde yalnızca bir test e-postası gönderilebilir.');
+    if ((count ?? 0) > 0) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testSiniri'));
 
     const { emails } = await leadNotificationRecipients(ctx.org.id);
-    if (emails.length === 0) throw new ActionError('Önce bildirim alacak bir e-posta adresi kaydedin.');
-    if (!isEmailConfigured()) throw new ActionError('E-posta gönderimi yapılandırılmamış (EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM).');
+    if (emails.length === 0) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('adresYok'));
+    if (!isEmailConfigured()) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('epostaKapali'));
 
+    // Gövde e-posta metnidir: panel diliyle değişmez
     const result = await sendEmail({
       to: emails,
-      subject: `Test bildirimi · ${ctx.org.name}`,
-      text: `Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.\n\n— ${ctx.org.name}`,
+      subject: `Test bildirimi · ${ctx.org.name}`, // i18n-disi: e-posta metni
+      text: `Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.\n\n— ${ctx.org.name}`, // i18n-disi: e-posta metni
       html: `<p style="font-family:Arial,sans-serif;font-size:14px">Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#666">${ctx.org.name.replace(/[<>&]/g, '')}</p>`,
     });
     await db.from('notification_deliveries').insert({
@@ -200,9 +204,9 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
       provider_message_id: result.ok ? result.id : null,
       error: result.ok ? null : result.error.slice(0, 300),
     });
-    if (!result.ok) throw new ActionError('Test e-postası gönderilemedi. Sağlayıcı ayarlarını ve gönderici alan adı doğrulamasını kontrol edin.');
+    if (!result.ok) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testGitmedi'));
     return null;
-  }, 'Test e-postası gönderildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('testGitti'));
 }
 
 /**

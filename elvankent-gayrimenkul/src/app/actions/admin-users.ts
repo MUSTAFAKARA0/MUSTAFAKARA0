@@ -3,9 +3,11 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { iletiHaritasi, type T } from '@/i18n/cekirdek';
+import { EKIP_ISLEM } from '@/i18n/tr/panel/ekip-islem';
 import { isUuid } from '@/lib/utils';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
-import { ActionError, assertNoDbError, ForbiddenError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, ForbiddenError, istekCevirici, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
 import { logSecurityEvent, logSecurityEventStrict } from '@/platform/audit';
 import { ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
@@ -68,20 +70,20 @@ function unknownPassword(): string {
 async function targetEmailFor(service: DB, userId: string): Promise<string> {
   const { data, error } = await service.auth.admin.getUserById(userId);
   const email = data?.user?.email?.trim().toLowerCase() ?? '';
-  if (error || !email) throw new ActionError('Kullanıcının e-posta adresi okunamadı. Hiçbir değişiklik yapılmadı; lütfen tekrar deneyin.');
+  if (error || !email) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('epostaOkunamadi'));
   return email;
 }
 
 function requireService(): DB {
   const service = createServiceClient();
-  if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
+  if (!service) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('anahtarYok'), 'config');
   return service;
 }
 
 async function findUserIdByEmail(service: DB, email: string): Promise<string | null> {
   for (let page = 1; page <= 25; page++) {
     const { data, error } = await service.auth.admin.listUsers({ page, perPage: 200 });
-    if (error) throw new ActionError('Kullanıcı hesabı kontrol edilemedi. Lütfen tekrar deneyin.');
+    if (error) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('hesapKontrol'));
     const hit = data.users.find((u) => u.email?.toLowerCase() === email);
     if (hit) return hit.id;
     if (data.users.length < 200) return null;
@@ -90,7 +92,7 @@ async function findUserIdByEmail(service: DB, email: string): Promise<string | n
 }
 
 async function loadMember(ctx: OrgContext, userId: string) {
-  if (!isUuid(userId)) throw new NotFoundError('Kullanıcı bulunamadı.');
+  if (!isUuid(userId)) throw new NotFoundError((_, cevir) => cevir(EKIP_ISLEM)('kullaniciYok'));
   const { data, error } = await ctx.supabase
     .from('organization_members')
     .select('user_id, role, status')
@@ -98,21 +100,21 @@ async function loadMember(ctx: OrgContext, userId: string) {
     .eq('user_id', userId)
     .maybeSingle();
   assertNoDbError(error);
-  if (!data) throw new NotFoundError('Kullanıcı bu ekipte bulunamadı.');
+  if (!data) throw new NotFoundError((_, cevir) => cevir(EKIP_ISLEM)('ekipteYok'));
   return data;
 }
 
 function assertNotSelf(ctx: OrgContext, userId: string) {
-  if (userId === ctx.user.id) throw new ActionError('Kendi rolünüzü, durumunuzu veya üyeliğinizi değiştiremezsiniz.', 'cannot_modify_self');
+  if (userId === ctx.user.id) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('kendine'), 'cannot_modify_self');
 }
 
 function assertOwnerRules(ctx: OrgContext, ...roles: OrgRole[]) {
-  if (roles.includes('owner') && ctx.role !== 'owner') throw new ForbiddenError('Sahip (owner) rolüyle ilgili işlemleri yalnızca bir sahip yapabilir.');
+  if (roles.includes('owner') && ctx.role !== 'owner') throw new ForbiddenError((_, cevir) => cevir(EKIP_ISLEM)('sahipKurali'));
 }
 
 /** Yönetici başka bir yöneticinin rolünü, durumunu ya da üyeliğini değiştiremez; bu yalnız sahibindir (veritabanı kuralı: organization_members_admin_guard). */
 function assertPeerAdminRules(ctx: OrgContext, targetRole: OrgRole) {
-  if (targetRole === 'admin' && ctx.role === 'admin') throw new ForbiddenError('Bir yöneticinin rolünü, durumunu ya da üyeliğini yalnız ofis sahibi değiştirebilir.');
+  if (targetRole === 'admin' && ctx.role === 'admin') throw new ForbiddenError((_, cevir) => cevir(EKIP_ISLEM)('yoneticiKurali'));
 }
 
 const refresh = () => revalidatePath('/admin/kullanicilar');
@@ -120,22 +122,22 @@ const refresh = () => revalidatePath('/admin/kullanicilar');
 // -----------------------------------------------------------------------------
 // Yeni kullanıcı
 // -----------------------------------------------------------------------------
-const memberSchema = z.object({
+const uyeSemasi = (t: T<typeof EKIP_ISLEM.tr>) => z.object({
   full_name: z
     .string()
     .max(200)
     .transform((v) => v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(2, { error: 'Ad soyad en az 2 karakter olmalıdır.' }).max(100, { error: 'Ad soyad en fazla 100 karakter olabilir.' })),
+    .pipe(z.string().min(2, { error: t('form.adKisa') }).max(100, { error: t('form.adUzun') })),
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .max(160, { error: 'E-posta çok uzun.' })
-    .pipe(z.email({ error: 'Geçerli bir e-posta adresi girin.' })),
-  role: z.enum(ROLES as [OrgRole, ...OrgRole[]], { error: 'Rol seçin.' }),
+    .max(160, { error: t('form.epostaUzun') })
+    .pipe(z.email({ error: t('form.eposta') })),
+  role: z.enum(ROLES as [OrgRole, ...OrgRole[]], { error: t('form.rol') }),
 });
 
-export type MemberInput = z.input<typeof memberSchema>;
+export type MemberInput = z.input<ReturnType<typeof uyeSemasi>>;
 
 export type CreateMemberResult = {
   temporaryPassword: string | null;
@@ -152,7 +154,7 @@ export type CreateMemberResult = {
 export async function createMember(raw: MemberInput): Promise<ActionResult<CreateMemberResult>> {
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
-    const input = memberSchema.parse(raw);
+    const input = uyeSemasi((await istekCevirici())(EKIP_ISLEM)).parse(raw);
     assertOwnerRules(ctx, input.role);
     // Davet altyapısı doğrulanamazsa memberAddMode hata fırlatır (kapalı başarısızlık); eski yol yalnız yalıtılmış test ortamında
     if ((await memberAddMode()) === 'invite') {
@@ -168,10 +170,10 @@ export async function createMember(raw: MemberInput): Promise<ActionResult<Creat
 export async function resendPendingInvite(inviteId: string): Promise<ActionResult<{ email: string; sent: boolean }>> {
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
-    if (!isUuid(inviteId)) throw new NotFoundError('Davet bulunamadı.');
+    if (!isUuid(inviteId)) throw new NotFoundError((_, cevir) => cevir(EKIP_ISLEM)('davetYok'));
     const res = await resendMemberInvite(ctx, inviteId);
     refresh();
-    if (!res.sent) throw new ActionError('Davet e-postası gönderilemedi. Birazdan tekrar deneyin.', 'email_failed');
+    if (!res.sent) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetGitmedi'), 'email_failed');
     return { email: res.email, sent: res.sent };
   });
 }
@@ -180,7 +182,7 @@ export async function resendPendingInvite(inviteId: string): Promise<ActionResul
 export async function revokePendingInvite(inviteId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
-    if (!isUuid(inviteId)) throw new NotFoundError('Davet bulunamadı.');
+    if (!isUuid(inviteId)) throw new NotFoundError((_, cevir) => cevir(EKIP_ISLEM)('davetYok'));
     await revokeMemberInvite(ctx, inviteId);
     refresh();
     return null;
@@ -188,7 +190,7 @@ export async function revokePendingInvite(inviteId: string): Promise<ActionResul
 }
 
 /** Yalıtılmış eski şema test ortamı: hesabı hemen açar, üyeliği o anda yazar (bkz. memberAddMode) */
-async function createMemberLegacy(ctx: OrgContext, input: z.output<typeof memberSchema>): Promise<CreateMemberResult> {
+async function createMemberLegacy(ctx: OrgContext, input: z.output<ReturnType<typeof uyeSemasi>>): Promise<CreateMemberResult> {
   {
     const service = requireService();
 
@@ -213,20 +215,20 @@ async function createMemberLegacy(ctx: OrgContext, input: z.output<typeof member
       const exists = createError?.code === 'email_exists' || /already (been )?registered|already exists/i.test(createError?.message ?? '');
       if (!exists) {
         console.warn('[users] create failed', createError?.code);
-        throw new ActionError('Kullanıcı hesabı oluşturulamadı. Lütfen tekrar deneyin.');
+        throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('hesapAcilamadi'));
       }
       const found = await findUserIdByEmail(service, input.email);
-      if (!found) throw new ActionError('Bu e-posta adresiyle kayıtlı hesap bulunamadı. Lütfen tekrar deneyin.');
+      if (!found) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('hesapYok'));
       // P0-3: başka bir ofise bağlı ya da KARAYS platform hesabı onayı olmadan bu ofise eklenemez (izinsiz üyelik).
       // Yalnız hiçbir ofise bağlı olmayan hesap (ör. bu ofisten çıkarılıp yeniden eklenen kişi) bağlanır.
       const [{ count: otherOrgs, error: orgsError }, { data: profile, error: profileError }] = await Promise.all([
         service.from('organization_members').select('user_id', { count: 'exact', head: true }).eq('user_id', found).neq('organization_id', ctx.org.id),
         service.from('profiles').select('is_super_admin').eq('id', found).maybeSingle(),
       ]);
-      if (orgsError || profileError) throw new ActionError('Kullanıcı hesabı kontrol edilemedi. Lütfen tekrar deneyin.');
+      if (orgsError || profileError) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('hesapKontrol'));
       if ((otherOrgs ?? 0) > 0 || profile?.is_super_admin) {
         throw new ActionError(
-          'Bu e-posta adresi ekibinize eklenemiyor. Kişi başka bir ofiste de çalışıyorsa KARAYS destek ile iletişime geçin.',
+          (_, cevir) => cevir(EKIP_ISLEM)('eklenemez'),
           'account_unavailable',
         );
       }
@@ -240,7 +242,7 @@ async function createMemberLegacy(ctx: OrgContext, input: z.output<typeof member
     const { data: current } = await ctx.supabase.from('organization_members').select('status').eq('organization_id', ctx.org.id).eq('user_id', userId).maybeSingle();
     if (current) {
       throw new ActionError(
-        current.status === 'disabled' ? 'Bu kişi ekibinizde devre dışı durumda. Listeden yeniden etkinleştirebilirsiniz.' : 'Bu kişi zaten ekibinizde.',
+        current.status === 'disabled' ? (_, cevir) => cevir(EKIP_ISLEM)('devreDisiUye') : (_, cevir) => cevir(EKIP_ISLEM)('zatenUye'),
         'member_exists',
       );
     }
@@ -287,9 +289,9 @@ export async function resendMemberInvitation(userId: string): Promise<ActionResu
     assertPeerAdminRules(ctx, member.role);
     const res = await sendMemberInvitation(ctx, userId);
     refresh();
-    if (!res.sent) throw new ActionError('Davet e-postası gönderilemedi. Birazdan tekrar deneyin.', 'email_failed');
+    if (!res.sent) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetGitmedi'), 'email_failed');
     return { email: res.email, expiresAt: res.expiresAt };
-  }, 'Davet e-postası gönderildi. Önceki davet bağlantıları artık geçersiz.');
+  }, (_, cevir) => cevir(EKIP_ISLEM)('davetGitti'));
 }
 
 // -----------------------------------------------------------------------------
@@ -298,7 +300,7 @@ export async function resendMemberInvitation(userId: string): Promise<ActionResu
 export async function updateMemberRole(userId: string, role: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
-    const next = z.enum(ROLES as [OrgRole, ...OrgRole[]], { error: 'Geçersiz rol.' }).parse(role);
+    const next = z.enum(ROLES as [OrgRole, ...OrgRole[]], { error: (await istekCevirici())(EKIP_ISLEM)('rolGecersiz') }).parse(role);
     assertNotSelf(ctx, userId);
     const member = await loadMember(ctx, userId);
     assertOwnerRules(ctx, member.role, next);
@@ -308,7 +310,7 @@ export async function updateMemberRole(userId: string, role: string): Promise<Ac
     assertNoDbError(error);
     refresh();
     return null;
-  }, 'Rol güncellendi.');
+  }, (_, cevir) => cevir(EKIP_ISLEM)('rolGuncellendi'));
 }
 
 export async function setMemberStatus(userId: string, status: 'active' | 'disabled'): Promise<ActionResult<null>> {
@@ -325,7 +327,7 @@ export async function setMemberStatus(userId: string, status: 'active' | 'disabl
       refresh();
       return null;
     },
-    status === 'disabled' ? 'Kullanıcı devre dışı bırakıldı; panele erişemez.' : 'Kullanıcı yeniden etkinleştirildi.',
+    status === 'disabled' ? (_, cevir) => cevir(EKIP_ISLEM)('devreDisi') : (_, cevir) => cevir(EKIP_ISLEM)('yenidenEtkin'),
   );
 }
 
@@ -341,13 +343,10 @@ export async function removeMember(userId: string): Promise<ActionResult<null>> 
     assertNoDbError(error);
     refresh();
     return null;
-  }, 'Kullanıcı ekipten çıkarıldı.');
+  }, (_, cevir) => cevir(EKIP_ISLEM)('cikarildi'));
 }
 
-const RESET_LINK_SENT: Record<ResetKind, string> = {
-  password: 'Şifre belirleme bağlantısı kişinin e-posta adresine gönderildi; açık oturumları kapatıldı.',
-  mfa: 'İki adımlı doğrulama sıfırlandı; şifre belirleme bağlantısı kişinin e-posta adresine gönderildi.',
-};
+const RESET_LINK_SENT = iletiHaritasi(EKIP_ISLEM, 'gonderildi');
 
 /**
  * Şifre ve iki adımlı doğrulama sıfırlamanın ortak yolu (kural ve adımlar: src/modules/platform/member-reset.ts).
@@ -385,7 +384,7 @@ async function authorizeMemberReset(kind: ResetAction, userId: string) {
     .in('action', [...MEMBER_ROLE_AUDIT_ACTIONS])
     .order('created_at', { ascending: true })
     .limit(1000);
-  if (history.error || !history.data) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+  if (history.error || !history.data) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('dogrulanamadi'));
   // Eksik okunan (toplamdan az satır), hiç "eklendi" kaydı olmayan ya da yönetici / sahip rolü gösteren geçmiş: ayrıcalıklı
   const targetWasPrivileged = historyMarksPrivileged(history.data, history.count);
   const roles = { actorRole: ctx.role, targetRole: member.role, actorAal: ctx.mfa.aal, targetWasPrivileged };
@@ -413,22 +412,22 @@ async function authorizeMemberReset(kind: ResetAction, userId: string) {
     service.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
   ]);
   // Denetim okunamadıysa işlem yapılmaz (kapalı varsayılan): sayı ya da profil bilinmeden sıfırlama olmaz
-  if (orgsError || profileError || otherOrgs === null || !profile) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+  if (orgsError || profileError || otherOrgs === null || !profile) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('dogrulanamadi'));
   if (otherOrgs > 0 || profile.is_super_admin) {
     throw new ForbiddenError(
       kind === 'mfa'
-        ? 'Bu kullanıcı başka bir ofiste de kayıtlı; iki adımlı doğrulaması yalnızca platform yöneticisi tarafından sıfırlanabilir.'
-        : 'Bu kullanıcı başka bir ofiste de kayıtlı; şifresini yalnızca kendisi "Şifremi unuttum" ile yenileyebilir.',
+        ? (_, cevir) => cevir(EKIP_ISLEM)('baskaOfisMfa')
+        : (_, cevir) => cevir(EKIP_ISLEM)('baskaOfisSifre'),
     );
   }
   // G-SEC-11: bağlantı gönderilemeyecekse geri alınamaz adıma hiç geçilmez (kişi hesabının dışında kalmasın)
   if (!isEmailConfigured()) {
-    throw new ActionError('E-posta gönderimi yapılandırılmamış: şifre belirleme bağlantısı gönderilemez. Hiçbir değişiklik yapılmadı.', 'email_not_configured');
+    throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('epostaYok'), 'email_not_configured');
   }
   const targetEmail = await targetEmailFor(service, userId);
   // Demo ofis gerçek kişiye e-posta göndermez: bağlantı gidemeyecekse işlem yapılmaz
   if (filterDemoRecipients(await isDemoOrg(ctx.org.id), [targetEmail]).length === 0) {
-    throw new ActionError('Demo ofiste yalnız test adreslerine e-posta gönderilir; bu kişiye bağlantı gönderilemez. Hiçbir değişiklik yapılmadı.', 'email_blocked');
+    throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('demoAlici'), 'email_blocked');
   }
   const origin = await trustedRequestOrigin();
   return { ctx, service, roles, targetWasPrivileged, targetEmail, origin };
@@ -464,7 +463,7 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ email: st
     targetId: userId,
     metadata: { kind, actor_role: roles.actorRole, target_role: roles.targetRole, target_was_privileged: targetWasPrivileged, actor_aal: roles.actorAal },
   });
-  if (!attempted) throw new ActionError('Denetim kaydı yazılamadığı için işlem yapılmadı. Hiçbir değişiklik olmadı; lütfen tekrar deneyin.', 'audit_unavailable');
+  if (!attempted) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('denetimYok'), 'audit_unavailable');
   const outcome = await performMemberReset(
     {
       listFactorIds: async (id) => {
@@ -478,6 +477,7 @@ async function resetMember(kind: ResetKind, userId: string): Promise<{ email: st
       sendRecoveryLink: recoveryLinkSender(service, targetEmail, origin, kind),
     },
     { kind, userId },
+    (await istekCevirici())(EKIP_ISLEM),
   );
   // Sonuç kaydı da sıkı yolla yazılır. İşlem yapılmış olduğundan (şifre değişti, bağlantı gitti) hata döndürülmez; girişim
   // kaydı zaten yazılıdır. Yazılamazsa sessiz kalınmaz (şifre ve bağlantı loglanmaz).
@@ -525,9 +525,9 @@ export async function resendMemberResetLink(userId: string): Promise<ActionResul
   return runAction(async () => {
     const { ctx, service, roles, targetWasPrivileged, targetEmail, origin } = await authorizeMemberReset('link', userId);
     const { data: pending, error } = await service.from('profiles').select('password_change_required').eq('id', userId).maybeSingle();
-    if (error || !pending) throw new ActionError('Kullanıcı bilgileri doğrulanamadı. Lütfen tekrar deneyin.');
+    if (error || !pending) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('dogrulanamadi'));
     if (!pending.password_change_required) {
-      throw new ActionError('Bu kişi şifre belirleme beklemiyor; bağlantı gerekmez. Şifresini unuttuysa "Şifremi unuttum" kullanabilir.', 'not_pending');
+      throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('beklemiyor'), 'not_pending');
     }
     const sent = await recoveryLinkSender(service, targetEmail, origin, 'link')();
     const recorded = await logSecurityEventStrict({
@@ -547,7 +547,7 @@ export async function resendMemberResetLink(userId: string): Promise<ActionResul
     });
     if (!recorded) console.error('[users] reset link audit failed', { ok: sent.ok });
     refresh();
-    if (!sent.ok) throw new ActionError('Şifre belirleme bağlantısı e-postayla gönderilemedi. Birazdan yeniden deneyin.', 'email_failed');
+    if (!sent.ok) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('baglantiGitmedi'), 'email_failed');
     return { email: targetEmail };
-  }, 'Şifre belirleme bağlantısı yeniden gönderildi; önceki bağlantılar geçersiz.');
+  }, (_, cevir) => cevir(EKIP_ISLEM)('baglantiYeniden'));
 }

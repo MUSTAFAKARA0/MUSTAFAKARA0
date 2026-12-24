@@ -82,7 +82,7 @@ describe('I18N-S çekirdek', () => {
 });
 
 /** Yalnız panelde çizilen ortak dosya; panel listeleri i18n-panel.test.mjs'te denetlenir */
-const PANEL_DISI = new Set(['src/components/common/panel-error.tsx', 'src/components/site-editor/family-filters.tsx']);
+const PANEL_DISI = new Set(['src/components/common/panel-error.tsx', 'src/components/domains/domain-manager.tsx', 'src/components/site-editor/family-filters.tsx']);
 
 describe('I18N-S sınırlar', () => {
   const src = list('src', /\.tsx?$/);

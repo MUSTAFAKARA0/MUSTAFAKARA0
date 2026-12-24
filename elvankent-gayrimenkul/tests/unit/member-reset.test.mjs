@@ -11,6 +11,7 @@
  *   MR-U16… G-SEC-11: sonuçta şifre yok; şifre belirleme bağlantısı e-postalanır; e-posta yoksa hiçbir değişiklik olmadan
  *           açık hata; bağlantı gidemezse yarım durum ayrı denetim olayıyla; ekran şifre göstermez
  */
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -397,7 +398,7 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.doesNotMatch(body, /metadata:[^\n]*(password|temporaryPassword)\b(?!_)/i);
     assert.doesNotMatch(src, /console\.(log|warn|error)\([^)]*(password|temporaryPassword)/i);
   });
-  test('MR-U17 G-SEC-11 eylem: sonuçta şifre yok; e-posta yapılandırılmamışsa hiçbir değişiklik olmadan açık hata; bağlantı şifreden sonra', () => {
+  test('MR-U17 G-SEC-11 eylem: sonuçta şifre yok; e-posta yapılandırılmamışsa hiçbir değişiklik olmadan açık hata; bağlantı şifreden sonra', async () => {
     // Dönüş tipi ve değeri: yalnız adres (yönetici zaten listede görür); şifre yok
     assert.match(src, /async function resetMember\(kind: ResetKind, userId: string\): Promise<\{ email: string \}>/);
     assert.match(src, /export async function resetMemberPassword\(userId: string\): Promise<ActionResult<\{ email: string \}>>/);
@@ -405,7 +406,7 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.match(body, /return \{ email: targetEmail \};\n\}/);
     assert.doesNotMatch(body, /temporaryPassword/);
     // E-posta yoksa: geri alınamaz adımdan ve girişim kaydından ÖNCE açık hata (geçici şifreye dönülmez)
-    assert.match(body, /if \(!isEmailConfigured\(\)\) \{\n\s+throw new ActionError\('E-posta gönderimi yapılandırılmamış: [^']*Hiçbir değişiklik yapılmadı\.', 'email_not_configured'\);/);
+    assert.match(await turkceKaynak('src/app/actions/admin-users.ts'), /if \(!isEmailConfigured\(\)\) \{\n\s+throw new ActionError\(\(_, cevir\) => 'E-posta gönderimi yapılandırılmamış: [^']*Hiçbir değişiklik yapılmadı\.', 'email_not_configured'\);/);
     // Bağlantı: generateLink (recovery) + mevcut şifre sıfırlama e-postası; bağlantı ve jeton günlüğe girmez
     assert.match(body, /sendRecoveryLink: recoveryLinkSender\(service, targetEmail, origin, kind\),/);
     assert.match(src, /async function resetMember\(kind: ResetKind, userId: string\): Promise<\{ email: string \}> \{\n\s+const \{ ctx, service, roles, targetWasPrivileged, targetEmail, origin \} = await authorizeMemberReset\(kind, userId\);/);
@@ -419,8 +420,8 @@ describe('eylem dosyası (src/app/actions/admin-users.ts)', () => {
     assert.match(src, /function unknownPassword\(\): string \{\n\s+return `\$\{randomBytes\(32\)\.toString\('base64url'\)\}-aA1`;/);
   });
 
-  test('MR-U18 ekran: üye menüsü şifre göstermez; sıfırlama bağlantı gönderir', () => {
-    const ui = read('src/components/admin/users/member-controls.tsx');
+  test('MR-U18 ekran: üye menüsü şifre göstermez; sıfırlama bağlantı gönderir', async () => {
+    const ui = await turkceKaynak('src/components/admin/users/member-controls.tsx');
     const menu = ui.slice(ui.indexOf('export function MemberMenu('), ui.indexOf('export function InviteActions('));
     assert.doesNotMatch(menu, /temporaryPassword|TemporaryPassword|setPassword|Geçici şifre|geçici şifre|select-all/);
     assert.match(menu, /Şifre belirleme bağlantısı gönder/);

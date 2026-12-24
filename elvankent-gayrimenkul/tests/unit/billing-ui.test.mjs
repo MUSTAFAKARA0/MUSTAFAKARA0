@@ -18,6 +18,7 @@
  *   BU-10  elle uzatma ödeme olayı olarak saklanır ama "Ödeme alındı" görünmez (kimlik öneki manual-ext-)
  *   BU-08  (B-4) fatura bilgisi ilk kaydı: eşzamanlı ilk kayıtta 23505 gelirse bir kez güncellemeyle yeniden denenir
  */
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -235,9 +236,9 @@ describe('BU-06 paket karşılaştırma', () => {
 describe('BU-07 yüzey kuralları', () => {
   const page = read('src/app/admin/(panel)/abonelik/page.tsx');
   const actions = read('src/app/actions/billing.ts');
-  test('/admin/abonelik yalnız billing.manage; çevrimiçi ödeme kapalı metni', () => {
+  test('/admin/abonelik yalnız billing.manage; çevrimiçi ödeme kapalı metni', async () => {
     assert.match(page, /requirePagePermission\('billing\.manage'\)/);
-    assert.match(page, /Çevrimiçi ödeme alınmıyor — iletişime geçin/);
+    assert.match(await turkceKaynak('src/app/admin/(panel)/abonelik/page.tsx'), /Çevrimiçi ödeme alınmıyor — iletişime geçin/);
     assert.match(page, /Teklif alın|comparePlans/);
   });
   test('fatura eylemleri billing.manage ister; kurum kimliği oturumdan (girdiden değil)', () => {
