@@ -178,6 +178,9 @@ describe('I18N-P metinler', () => {
     assert.equal(mapDbError({ message: 'publish_checklist', details: 'price,photo' }, en(EYLEM)), 'Before you publish, add the following: price, at least one photo.');
     assert.equal(mapDbError({ message: 'subscription_restricted', hint: 'Düzenleme kapalı.' }), 'Düzenleme kapalı.');
     assert.doesNotMatch(mapDbError({ message: 'subscription_restricted', hint: 'Düzenleme kapalı.' }, en(EYLEM)), TURKCE);
+    const gecis = { message: 'invalid_status_transition', hint: 'Randevu "cancelled" durumundan "confirmed" durumuna alınamaz.' };
+    assert.equal(mapDbError(gecis), gecis.hint);
+    assert.equal(mapDbError(gecis, en(EYLEM)), 'This status change is not allowed. Refresh the page and check the current status.');
     assert.equal(mapDbError({ message: 'toString', code: 'x' }), mapDbError({ message: 'baska', code: 'x' }), 'nesne üyeleri kod sayılmaz');
   });
   test('ActionError iletisi: Türkçe message, kullanıcının dilinde sonuç', async () => {

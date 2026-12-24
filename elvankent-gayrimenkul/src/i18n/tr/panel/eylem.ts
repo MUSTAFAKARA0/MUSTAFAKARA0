@@ -28,6 +28,7 @@ export const EYLEM = modul('panel/eylem', {
   iliskiliYok: 'Seçilen ilişkili kayıt bulunamadı. Sayfayı yenileyip tekrar deneyin.',
   degerGecersiz: 'Girilen değerlerden biri geçersiz veya çok uzun.',
   dbReddetti: 'İşlem veritabanı tarafından reddedildi. Değişiklik kaydedilmedi; lütfen tekrar deneyin.',
+  gecisGecersiz: 'Bu durum değişikliği yapılamaz. Sayfayı yenileyip güncel durumu kontrol edin.',
   'db.plan_limit_properties': 'Planınızın ilan limitine ulaşıldı. Yeni ilan için planınızı yükseltin veya eski ilanları silin.',
   'db.plan_limit_users': 'Planınızın kullanıcı limitine ulaşıldı.',
   'db.plan_limit_storage': 'Depolama alanı kotanız doldu. Kullanılmayan görselleri silin veya planınızı yükseltin.',

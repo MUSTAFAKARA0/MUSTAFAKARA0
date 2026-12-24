@@ -28,6 +28,7 @@ const en = {
   iliskiliYok: 'The related record was not found. Refresh the page and try again.',
   degerGecersiz: 'One of the values is invalid or too long.',
   dbReddetti: 'The database rejected this action. The change was not saved; please try again.',
+  gecisGecersiz: 'This status change is not allowed. Refresh the page and check the current status.',
   'db.plan_limit_properties': 'You have reached the listing limit of your plan. To add a listing, upgrade your plan or delete old listings.',
   'db.plan_limit_users': 'You have reached the user limit of your plan.',
   'db.plan_limit_storage': 'Your storage is full. Delete unused images or upgrade your plan.',

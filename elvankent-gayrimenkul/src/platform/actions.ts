@@ -78,6 +78,8 @@ export function mapDbError(error: DbErrorLike, t: EylemT = trCevirici(EYLEM)): s
   if (Object.hasOwn(bilinen, key)) return bilinen[key];
   // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
   if (error.code === '23514' && key.includes('leads_budget_range')) return t('butceAraligi');
+  // Durum geçişi: Türkçede veritabanının iki durumu da adıyla sayan açıklaması kalır, başka dilde karşılığı
+  if (key === 'invalid_status_transition' && t.locale !== 'tr') return t('gecisGecersiz');
   if (error.hint && TURKCE.test(error.hint)) return error.hint;
   switch (error.code) {
     case '23505':
