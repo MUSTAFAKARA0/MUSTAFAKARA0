@@ -5,15 +5,22 @@ import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
 import dogrulama from '@/i18n/en/panel/dogrulama';
 import dogrulamaKurali from '@/i18n/en/panel/dogrulama-kurali';
+import eslesmeIsareti from '@/i18n/en/panel/eslesme-isareti';
+import eslesmeler from '@/i18n/en/panel/eslesmeler';
 import eylem from '@/i18n/en/panel/eylem';
 import genelBakis from '@/i18n/en/panel/genel-bakis';
 import giris from '@/i18n/en/panel/giris';
 import girisSayfasi from '@/i18n/en/panel/giris-sayfasi';
 import grafik from '@/i18n/en/panel/grafik';
 import kabuk from '@/i18n/en/panel/kabuk';
+import kriterPaneli from '@/i18n/en/panel/kriter-paneli';
 import kurulum from '@/i18n/en/panel/kurulum';
 import kurulumListesi from '@/i18n/en/panel/kurulum-listesi';
 import menu from '@/i18n/en/panel/menu';
+import musteriEylem from '@/i18n/en/panel/musteri-eylem';
+import musteriFormu from '@/i18n/en/panel/musteri-formu';
+import musteriKarti from '@/i18n/en/panel/musteri-karti';
+import musteriler from '@/i18n/en/panel/musteriler';
 import ortak from '@/i18n/en/panel/ortak';
 import oturum from '@/i18n/en/panel/oturum';
 import ozellikler from '@/i18n/en/panel/ozellikler';
@@ -27,15 +34,22 @@ export const EN_PANEL: Kayit = {
   'panel/davet': davet,
   'panel/dogrulama': dogrulama,
   'panel/dogrulama-kurali': dogrulamaKurali,
+  'panel/eslesme-isareti': eslesmeIsareti,
+  'panel/eslesmeler': eslesmeler,
   'panel/eylem': eylem,
   'panel/genel-bakis': genelBakis,
   'panel/giris': giris,
   'panel/giris-sayfasi': girisSayfasi,
   'panel/grafik': grafik,
   'panel/kabuk': kabuk,
+  'panel/kriter-paneli': kriterPaneli,
   'panel/kurulum': kurulum,
   'panel/kurulum-listesi': kurulumListesi,
   'panel/menu': menu,
+  'panel/musteri-eylem': musteriEylem,
+  'panel/musteri-formu': musteriFormu,
+  'panel/musteri-karti': musteriKarti,
+  'panel/musteriler': musteriler,
   'panel/ortak': ortak,
   'panel/oturum': oturum,
   'panel/ozellikler': ozellikler,
