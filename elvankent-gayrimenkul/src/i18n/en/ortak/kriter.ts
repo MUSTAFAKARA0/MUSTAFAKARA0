@@ -19,7 +19,7 @@ const en = {
   odaYalnizKonut: 'The number of rooms only applies to homes.',
   ozellikCakisma: 'A feature cannot be both a must-have and a nice-to-have.',
   mahalleIlce: 'Choose a district before the neighbourhood.',
-  studyo: 'Studio (1+0)',
+  studyo: 'Studio',
   farkEtmez: 'Any',
   belirtilmedi: 'Not specified',
   enAz: 'from {deger}',

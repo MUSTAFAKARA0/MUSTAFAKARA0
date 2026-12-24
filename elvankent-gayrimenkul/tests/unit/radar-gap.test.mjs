@@ -12,10 +12,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { RADAR_GAP_REASON_TEXT, RADAR_NO_SUPPLY_TEXT, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare } from '@/modules/crm/radar-shared';
 import { RADAR_GAP_CACHE_MAX, RADAR_GAP_CACHE_TTL_MS, TtlPromiseCache, radarGapCacheKey } from '@/modules/crm/radar-cache';
 import { RADAR_MATCH_ANCHOR, RADAR_SECTIONS, gapListingHref, isGapSection, parseRadarQuery, radarGapView, radarHref } from '@/modules/crm/radar-view';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -66,8 +66,8 @@ describe('TU-12 boşluk bölümü karar sırası', () => {
     assert.match(src, /rpc\('crm_radar_gap', \{ p_org: ctx\.org\.id, p_filters: filters \}\)/);
     assert.match(src, /console\.error\('\[radar\] crm_radar_gap', error\.code\)/);
   });
-  test('Match paketi kartı ve too_broad yönlendirmesi', () => {
-    const v = read('src/components/admin/radar/radar-gap.tsx');
+  test('Match paketi kartı ve too_broad yönlendirmesi', async () => {
+    const v = await turkceKaynak('src/components/admin/radar/radar-gap.tsx');
     assert.match(v, /Karşılanmamış talep KARAYS Match ile çalışır/);
     assert.match(v, /Bir ilçe seçin ya da kapsamı "Kendi müşterilerim" yapın/);
     assert.match(v, /radarHref\(q, \{ kapsam: 'benim' \}\)/);
@@ -146,21 +146,21 @@ describe('TU-14 pending sözleşmesi', () => {
 });
 
 describe('TU-15 ekran sözleşmesi', () => {
-  test('boşluk ayrı Suspense; beklenmeyen hata yalnız bölümü etkiler', () => {
-    const page = read('src/app/admin/(panel)/analitik/page.tsx');
+  test('boşluk ayrı Suspense; beklenmeyen hata yalnız bölümü etkiler', async () => {
+    const page = await turkceKaynak('src/app/admin/(panel)/analitik/page.tsx');
     assert.match(
       page,
       /<Suspense key=\{radarSearch\(q, \{\}, false\)\.toString\(\)\} fallback=\{<RadarGapSkeleton q=\{q\} \/>\}>\s*<RadarGapSection ctx=\{ctx\} q=\{q\} visibility=\{visibility\} \/>/,
     );
-    const v = read('src/components/admin/radar/radar-gap.tsx');
+    const v = await turkceKaynak('src/components/admin/radar/radar-gap.tsx');
     assert.match(v, /try \{\s*res = await getDemandGap\(ctx, radarRpcFilters\(q\.filters\)\);\s*\} catch \{/);
     assert.match(v, /role=\{view === 'failed' \? 'alert' : 'status'\}/);
     assert.doesNotMatch(v, /text-white|bg-white/);
     assert.match(v, /Yalnız tam eşleşme sayılır:/);
     assert.match(v, /motion-reduce:animate-none/);
   });
-  test('para birimi boşluk bölümlerinde gösterilmez', () => {
-    const v = read('src/components/admin/radar/radar-sections.tsx');
+  test('para birimi boşluk bölümlerinde gösterilmez', async () => {
+    const v = await turkceKaynak('src/components/admin/radar/radar-sections.tsx');
     assert.match(v, /q\.section !== 'egilim' && !isGapSection\(q\.section\) && \(/);
   });
 });

@@ -33,7 +33,9 @@ export const CRITERIA_STATUS_TONES: Record<CriteriaStatus, 'success' | 'warning'
 
 /** 0 = stüdyo (1+0), 10 = 10 ve üzeri */
 export const ROOM_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-export const makeRoomLabel = (t: KriterT) => (n: number) => (n === 0 ? t('studyo') : n >= 10 ? '10+' : `${n}+1`);
+/** Türkçede "Stüdyo (1+0)", "3+1", "10+"; başka dilde aynı kod formatRooms'tan geçer ("Studio", "3 bed + 1 living") */
+export const makeRoomLabel = (t: KriterT, formatRooms: (kod: string) => string | null = (kod) => kod) => (n: number) =>
+  n === 0 ? (t.locale === 'tr' ? t('studyo') : (formatRooms('1+0') ?? t('studyo'))) : (formatRooms(n >= 10 ? '10+' : `${n}+1`) ?? '');
 export const roomLabel = makeRoomLabel(TR);
 
 /** Oda sayısı yalnız konutta anlamlıdır */

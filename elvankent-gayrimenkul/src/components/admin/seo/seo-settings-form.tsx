@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -9,15 +10,17 @@ import { SerpPreview } from '@/components/admin/content/serp-preview';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/form-controls';
 import { saveSeoSettings } from '@/app/actions/admin-content';
+import { SEO_FORMU } from '@/i18n/tr/panel/seo-formu';
 
 type SeoValues = { seoTitle: string | null; seoDescription: string | null; googleSiteVerification: string | null };
 
 /** Yayındaki değer taslaktan farklıysa alanın altında gösterilir */
 function LiveHint({ draft, live }: { draft: string; live: string | null }) {
+  const t = useT(SEO_FORMU);
   if ((live ?? '') === draft) return null;
   return (
     <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[12.5px] text-amber-900" data-testid="seo-live-value">
-      <span className="font-semibold">Taslakta.</span> Yayındaki: {live ? `“${live}”` : 'boş (otomatik)'}
+      <span className="font-semibold">{t('taslakta')}</span> {t('yayindaki', { deger: live ? `“${live}”` : t('bosOtomatik') })}
     </p>
   );
 }
@@ -43,6 +46,7 @@ export function SeoSettingsForm({
   fallbackTitle: string;
   fallbackDescription: string;
 }) {
+  const t = useT(SEO_FORMU);
   const router = useRouter();
   const token = useRef(draftToken);
   useEffect(() => {
@@ -71,13 +75,13 @@ export function SeoSettingsForm({
           return;
         }
         if (res.data?.draftToken) token.current = res.data.draftToken;
-        toast.success(res.message ?? 'Kaydedildi — taslak.');
+        toast.success(res.message ?? t('taslakKaydedildi'));
         router.refresh();
       }}
     >
       <SerpPreview host={siteHost} path="/" title={seoTitle || fallbackTitle} description={seoDescription || fallbackDescription} />
       <TextField
-        label="Ana sayfa başlığı"
+        label={t('anaBaslik')}
         name="seo_title"
         value={seoTitle}
         onChange={setSeoTitle}
@@ -85,33 +89,33 @@ export function SeoSettingsForm({
         counter
         errors={errors}
         placeholder={fallbackTitle}
-        hint="Arama sonuçlarında ana sayfanız için gösterilir. Önerilen 30–65 karakter."
+        hint={t('anaBaslikIpucu')}
       />
       <LiveHint draft={seoTitle} live={live.seoTitle} />
       <TextAreaField
-        label="Ana sayfa açıklaması"
+        label={t('anaAciklama')}
         name="seo_description"
         value={seoDescription}
         onChange={setSeoDescription}
         maxLength={200}
         rows={3}
         errors={errors}
-        hint="Önerilen 110–160 karakter. Doğrulanamayan iddialar (en iyi, 1 numara vb.) kullanmayın."
+        hint={t('anaAciklamaIpucu')}
       />
       <LiveHint draft={seoDescription} live={live.seoDescription} />
       <Field
-        label="Google Search Console doğrulama kodu"
+        label={t('dogrulama')}
         htmlFor="seo-verification"
         optional
         error={errors.google_site_verification}
-        hint={'Search Console › "HTML etiketi" yönteminde verilen kodu veya etiketin tamamını yapıştırabilirsiniz.'}
+        hint={t('dogrulamaIpucu')}
       >
         <Input id="seo-verification" value={verification} onChange={(e) => setVerification(e.target.value)} maxLength={500} autoComplete="off" spellCheck={false} placeholder='<meta name="google-site-verification" content="…" />' />
       </Field>
       <LiveHint draft={verification} live={live.googleSiteVerification} />
       <div className="flex justify-end">
         <Button type="submit" loading={pending}>
-          {!pending && <Save />} Taslağa kaydet
+          {!pending && <Save />} {t('taslagaKaydet')}
         </Button>
       </div>
     </form>

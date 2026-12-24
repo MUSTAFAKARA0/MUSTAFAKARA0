@@ -11,6 +11,9 @@ import { SUNUM } from '@/i18n/tr/site/sunum';
 import { talepDiliniKaydet } from '@/modules/crm/talep-dili';
 import { zodHatasi } from '@/lib/zod-tr';
 import { makePresentationBody, presentationBody } from '@/modules/presentations/core';
+import { sunumYolu } from '@/modules/presentations/link';
+import { dilYolu } from '@/i18n/yol';
+import { ingilizceYayinda } from '@/modules/seo/diller';
 
 const read = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
 const TURKCE = /[çğıöşüÇĞİÖŞÜ]/;
@@ -76,5 +79,24 @@ describe('I18N-SU randevu isteğinde ziyaretçinin dili', () => {
     const uc = read('app/api/sunum/route.ts');
     assert.match(uc, /if \(dil !== 'tr' && d\.status === 'ok' && !d\.duplicate\) \{/);
     assert.match(uc, /from\('collection_appointment_requests'\)\.select\('lead_id'\)\.eq\('id', body\.requestId\)\.eq\('organization_id', tenant\.id\)/);
+  });
+});
+
+describe('SUN-4 danışman sunumun dilini seçer', () => {
+  test('dil yalnız adrestedir: Türkçe adres değişmez, İngilizcesi /en altındadır ve sayfa dili ondan okunur', () => {
+    assert.equal(sunumYolu('tr'), '/s#');
+    assert.equal(sunumYolu('en'), '/en/s#');
+    assert.deepEqual(dilYolu(sunumYolu('en').slice(0, -1)), { locale: 'en', path: '/s' });
+  });
+  test('seçenek yalnız ofisin İngilizce sitesi yayındayken verilir ve varsayılan Türkçedir', () => {
+    for (const p of ['page.tsx', '[id]/page.tsx']) assert.match(read(`app/admin/(panel)/koleksiyonlar/${p}`), /const linkBaseEn = tenant && ingilizceYayinda\(tenant\) \? officeSiteHref\(tenant\.siteAddress, sunumYolu\('en'\)\) : null;/);
+    assert.match(read('app/admin/(panel)/koleksiyonlar/yeni/page.tsx'), /ingilizce=\{tenant \? ingilizceYayinda\(tenant\) : false\}/);
+    const form = read('components/admin/crm/collection-form.tsx');
+    assert.match(form, /ingilizce = false/);
+    assert.match(form, /\{ingilizce && siteBase && !initial && <PresentationLanguageField/);
+    const dugme = read('components/admin/crm/regenerate-link-button.tsx');
+    assert.match(dugme, /\{linkBaseEn && \(/);
+    for (const k of [form, dugme]) assert.match(k, /useState<Locale>\('tr'\)/);
+    assert.equal(ingilizceYayinda({}), false);
   });
 });

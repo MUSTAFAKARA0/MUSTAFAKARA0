@@ -21,9 +21,9 @@ export type LibraryType = keyof typeof LIBRARY_TYPES;
 
 /** Orijinal dosya boyutuna göre gruplar */
 export const LIBRARY_SIZES = {
-  kucuk: { label: '1 MB altı', min: 0, max: 1024 * 1024 },
-  orta: { label: '1–10 MB', min: 1024 * 1024, max: 10 * 1024 * 1024 },
-  buyuk: { label: '10 MB üzeri', min: 10 * 1024 * 1024, max: null },
+  kucuk: { baslik: 'boyut.kucuk', min: 0, max: 1024 * 1024 },
+  orta: { baslik: 'boyut.orta', min: 1024 * 1024, max: 10 * 1024 * 1024 },
+  buyuk: { baslik: 'boyut.buyuk', min: 10 * 1024 * 1024, max: null },
 } as const;
 export type LibrarySize = keyof typeof LIBRARY_SIZES;
 

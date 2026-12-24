@@ -58,7 +58,7 @@ export function MatchUnavailable({ state }: { state: MatchState }) {
 
 function PropertyRow({ m, mark }: { m: PropertyMatch; mark?: { criteriaId: string; byPair: MarkMap; canWrite: boolean } }) {
   const t = getT(ESLESMELER);
-  const { formatNumber, formatPrice } = getFormat();
+  const { formatNumber, formatPrice, formatRooms } = getFormat();
   const money = (v: number, c: string) => (['TRY', 'USD', 'EUR'].includes(c) ? formatPrice(v, c as Cur) : `${formatNumber(v)} ${c}`);
   const st = mark?.byPair.get(`${mark.criteriaId}:${m.propertyId}`);
   return (
@@ -71,7 +71,7 @@ function PropertyRow({ m, mark }: { m: PropertyMatch; mark?: { criteriaId: strin
       </div>
       <p className="mt-0.5 text-[12.5px] text-muted-foreground">
         {m.referenceNo}
-        {m.roomsLabel ? ` · ${m.roomsLabel}` : ''}
+        {m.roomsLabel ? ` · ${formatRooms(m.roomsLabel)}` : ''}
         {m.m2 !== null ? ` · ${t(m.m2Basis === 'net' ? 'netAlan' : 'brutAlan', { alan: formatNumber(m.m2) })}` : ''}
         {m.preferredTotal > 0 ? ` · ${t('tercihEk', { toplam: m.preferredTotal, karsilanan: m.preferredHit })}` : ''}
         {m.kind === 'near' && m.budgetGap !== null ? ` · ${t(m.budgetGap > 0 ? 'tutarUstunde' : 'tutarAltinda', { tutar: money(Math.abs(m.budgetGap), m.currency) })}` : ''}

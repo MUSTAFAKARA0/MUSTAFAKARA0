@@ -7,6 +7,7 @@ import { LazyMap } from '@/components/common/maps/lazy-map';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/form-controls';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
+import { useFormat } from '@/hooks/use-format';
 import { etiketHaritasi, etiketSecenekleri } from '@/i18n/cekirdek';
 import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
@@ -231,6 +232,7 @@ export function StepLocation() {
 }
 
 export function StepDetails() {
+  const { formatRooms } = useFormat();
   const [t, tIlan] = [useT(ILAN_DUZENLEYICI), useT(ILAN)];
   const grupAdlari: Record<string, string> = etiketHaritasi(ILAN, 'ozellikGrubu', tIlan);
   const { values, set, errors, taxonomy, featureIds, setFeatureIds, readOnly } = useEditor();
@@ -261,7 +263,7 @@ export function StepDetails() {
                 onChange={(v) => set('living_room_count', v)}
                 errors={errors}
                 disabled={readOnly}
-                hint={roomsLabel(values.room_count, values.living_room_count) ? t('sitede', { oda: roomsLabel(values.room_count, values.living_room_count) ?? '' }) : undefined}
+                hint={roomsLabel(values.room_count, values.living_room_count) ? t('sitede', { oda: formatRooms(roomsLabel(values.room_count, values.living_room_count), 'tam') ?? '' }) : undefined}
               />
               <NumberField label={t('banyoSayisi')} name="bathroom_count" value={values.bathroom_count} max={20} onChange={(v) => set('bathroom_count', v)} errors={errors} disabled={readOnly} />
               <NumberField label={t('balkonSayisi')} name="balcony_count" value={values.balcony_count} max={20} onChange={(v) => set('balcony_count', v)} errors={errors} disabled={readOnly} />

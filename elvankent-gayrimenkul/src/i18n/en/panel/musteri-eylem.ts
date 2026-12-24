@@ -23,7 +23,7 @@ const en = {
   etiketEklendi: 'The tag has been added.',
   etiketKaldirildi: 'The tag has been removed.',
   birlestirmeGecersiz: 'The records to merge are not valid.',
-  birlestirildi: 'The records have been merged. Leads, appointments and selections are now under one client.',
+  birlestirildi: 'The records have been merged. Leads, appointments and presentations are now under one client.',
   anonimlesti: 'The personal data of the client has been anonymised. This cannot be undone.',
   yalnizSahip: 'Only the office owner can delete permanently.',
   onayYazin: 'Type "{metin}" to confirm.',

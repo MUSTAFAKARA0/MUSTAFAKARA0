@@ -11,6 +11,7 @@ import { submitLead, type LeadFormState } from '@/app/actions/public';
 import { useT } from '#i18n';
 import { useFormTasima } from '@/hooks/use-form-tasima';
 import { useHydrated } from '@/hooks/use-local-list';
+import { useFormat } from '@/hooks/use-format';
 import { etiketSecenekleri } from '@/i18n/cekirdek';
 import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
 import { DIL } from '@/i18n/tr/site/dil';
@@ -69,6 +70,7 @@ const TASINAN = new Set(['valuationLocation', 'valuationM2', 'valuationRooms', '
  * bilgiler kaybolmaz.
  */
 export function LeadForm({ kind, property, compact, className }: LeadFormProps) {
+  const { formatRooms } = useFormat();
   const tf = useT(TALEP_FORMU);
   const tIletisim = useT(ILETISIM);
   const tDurum = useT(DEGERLEME);
@@ -174,7 +176,7 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
                 <option value="">{tf('secin')}</option>
                 {['1+0', '1+1', '2+1', '3+1', '4+1', '5+1', '6+'].map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {formatRooms(r, 'tam')}
                   </option>
                 ))}
               </Select>

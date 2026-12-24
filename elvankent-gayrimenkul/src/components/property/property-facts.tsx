@@ -10,12 +10,12 @@ import type { PropertyDetail } from '@/modules/properties/types';
 export function KeyFacts({ p }: { p: PropertyDetail }) {
   const t = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
-  const { formatArea } = useFormat();
+  const { formatArea, formatRooms } = useFormat();
   const land = p.category === 'arsa';
   const facts = [
     p.grossM2 ? { icon: Maximize, label: land ? t('alan') : t('brutAlan'), value: formatArea(p.grossM2) } : null,
     !land && p.netM2 ? { icon: Ruler, label: t('netAlan'), value: formatArea(p.netM2) } : null,
-    !land && p.roomsLabel ? { icon: BedDouble, label: t('oda'), value: p.roomsLabel } : null,
+    !land && p.roomsLabel ? { icon: BedDouble, label: t('oda'), value: formatRooms(p.roomsLabel) } : null,
     !land && p.floor ? { icon: Layers, label: t('kat'), value: etiket.kat(p.floor, p.totalFloors) } : null,
     !land && p.buildingAge !== null ? { icon: CalendarClock, label: t('binaYasi'), value: p.buildingAge === 0 ? t('sifir') : String(p.buildingAge) } : null,
     !land && p.heating ? { icon: Flame, label: t('isitma'), value: etiket.kod('isitma', p.heating) } : null,
@@ -62,7 +62,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
 export function DetailsTable({ p }: { p: PropertyDetail }) {
   const t = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
-  const { formatArea, formatListingPrice, formatNumber, yesNo } = useFormat();
+  const { formatArea, formatListingPrice, formatNumber, formatRooms, yesNo } = useFormat();
   const land = p.category === 'arsa';
   const listFrom = (values: string[], grup: 'cephe' | 'manzara') => values.map((v) => etiket.kod(grup, v)).join(', ') || null;
   return (
@@ -87,7 +87,7 @@ export function DetailsTable({ p }: { p: PropertyDetail }) {
           rows={[
             [t('brutAlan'), formatArea(p.grossM2)],
             [t('netAlan'), formatArea(p.netM2)],
-            [t('odaSayisi'), p.roomsLabel],
+            [t('odaSayisi'), formatRooms(p.roomsLabel, 'tam')],
             [t('banyo'), p.bathroomCount ? String(p.bathroomCount) : null],
             [t('balkon'), p.balconyCount ? String(p.balconyCount) : p.balconyCount === 0 ? t('balkonYok') : null],
             [t('bulunduguKat'), etiket.kat(p.floor)],

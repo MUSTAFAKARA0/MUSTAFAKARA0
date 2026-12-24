@@ -805,6 +805,7 @@
   "RadarScope",
   "RadarSnapshot",
   "RadarStat",
+  "RadarT",
   "RadarTrend",
   "bandIndex",
   "bandLabel",
@@ -813,7 +814,8 @@
   "gapReasonText",
   "gapShare",
   "ratioText",
-  "roomLabel"
+  "roomLabel",
+  "suppressedText"
  ],
  "src/modules/crm/radar-view.ts": [
   "RADAR_CATEGORIES",
@@ -842,13 +844,16 @@
   "isGapSection",
   "parseRadarQuery",
   "radarCircleRadius",
+  "radarCsvColumns",
   "radarCsvRows",
   "radarGapView",
   "radarHref",
   "radarInTurkey",
+  "radarLevelLabels",
   "radarMapPoints",
   "radarRpcFilters",
   "radarSearch",
+  "radarSectionLabels",
   "radarView",
   "visibleCriteria"
  ],
@@ -1411,6 +1416,9 @@
   "stateOfStatus",
   "tokenFromLegacyPath",
   "visitorKeyOf"
+ ],
+ "src/modules/presentations/link.ts": [
+  "sunumYolu"
  ],
  "src/modules/presentations/server.ts": [
   "presentationSecretReady",

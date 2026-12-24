@@ -177,9 +177,9 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
   const p = c.spotlight;
   if (!p) return <CinematicHero c={c} />;
   const t = getT(ANASAYFA);
-  const { formatArea, formatListingPrice } = getFormat();
+  const { formatArea, formatListingPrice, formatRooms } = getFormat();
   const facts = [
-    p.roomsLabel ? { label: t('oda'), value: p.roomsLabel } : null,
+    p.roomsLabel ? { label: t('oda'), value: formatRooms(p.roomsLabel) } : null,
     p.grossM2 ? { label: t('brutAlan'), value: formatArea(p.grossM2) } : null,
     { label: getT(ILAN)(`tur.${p.listingType}`), value: propertyTypeName({ slug: p.typeSlug, name: p.typeName }, getT(KATALOG)) },
   ].filter((x): x is { label: string; value: string } => Boolean(x?.value));

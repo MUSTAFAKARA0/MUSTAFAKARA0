@@ -22,6 +22,7 @@ import {
 } from '@/modules/presentations/core';
 import { cleanPath } from '@/modules/monitoring/report';
 import { turkceKaynak } from '../support/turkce-kaynak.mjs';
+import { sunumYolu } from '@/modules/presentations/link';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 /** Yorumlar çıkarılmış kaynak (yorumdaki açıklama sözcükleri denetimi yanıltmasın) */
@@ -250,7 +251,8 @@ describe('P4-2 kaynak sözleşmeleri', () => {
   test('panel bağlantıları yeni biçimde üretilir (/s#anahtar); proxy sunum sayfalarını dizine kapatır', () => {
     assert.match(read('src/app/admin/(panel)/koleksiyonlar/page.tsx'), /officeSiteHref\(tenant\?\.siteAddress, '\/s#'\)/);
     assert.match(read('src/app/admin/(panel)/koleksiyonlar/[id]/page.tsx'), /officeSiteHref\(tenant\?\.siteAddress, '\/s#'\)/);
-    assert.match(read('src/components/admin/crm/collection-form.tsx'), /setLink\(officeSiteHref\(siteBase, `\/s#\$\{res\.data\.token\}`\)\)/);
+    assert.match(read('src/components/admin/crm/collection-form.tsx'), /token && officeSiteHref\(siteBase, `\$\{sunumYolu\(dil\)\}\$\{token\}`\)/);
+    assert.equal(sunumYolu('tr'), '/s#', 'varsayılan dilde adres değişmez');
     assert.match(read('src/proxy.ts'), /isUnderPath\(pathname, '\/koleksiyon'\) \|\| pathname === '\/s'/);
   });
 

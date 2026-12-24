@@ -1,4 +1,7 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
+import { BROSUR_MODULLERI } from '@/i18n/panel-moduller';
+import { BROSUR } from '@/i18n/tr/panel/brosur';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { mediaUrl } from '@/modules/media/variants';
@@ -7,11 +10,12 @@ import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PA
 import { getPropertyForPreview } from '@/modules/properties/queries';
 import { brandingUrl } from '@/modules/media/variants';
 import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 import { PrintToolbar } from './print-toolbar';
 
-export const metadata: Metadata = { title: 'İlan broşürü' };
+export const generateMetadata = panelBasligi(BROSUR, 'baslik');
 
 /**
  * Yazdırılabilir A4 broşür (tarayıcının "PDF olarak kaydet" özelliğiyle PDF).
@@ -19,12 +23,13 @@ export const metadata: Metadata = { title: 'İlan broşürü' };
  */
 export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar/[id]/brosur'>) {
   const ctx = await requirePageContext();
+  const t = getT(BROSUR);
   const { id } = await params;
   if (!ctx.hasFeature('pdf.brochure')) {
     return (
       <main className="mx-auto max-w-lg px-6 py-20 text-center">
-        <h1 className="font-display text-2xl">PDF broşür planınızda bulunmuyor</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Bu özelliği kullanmak için planınızı yükseltin.</p>
+        <h1 className="font-display text-2xl">{t('paketDisi')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t('paketDisiAciklama')}</p>
       </main>
     );
   }
@@ -55,13 +60,16 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
   return (
     <>
       <style>{`@page { size: A4; margin: 11mm; } @media print { html, body { background: #fff !important; } }`}</style>
-      <PrintToolbar backHref={`/admin/ilanlar/${p.id}?adim=yayin`} />
+      <PanelSozluk moduller={BROSUR_MODULLERI}>
+        <PrintToolbar backHref={`/admin/ilanlar/${p.id}?adim=yayin`} />
+      </PanelSozluk>
       {!qrSvg && (
         <p role="note" className="mx-auto mt-4 max-w-[210mm] rounded-2xl bg-warning-soft px-5 py-3.5 text-sm font-medium text-warning print:hidden">
-          {qrAddressMissing(ctx.can('settings.manage'))} Broşürü QR kodsuz yazdırabilirsiniz.
+          {t('qrsiz', { neden: qrAddressMissing(ctx.can('settings.manage')) })}
         </p>
       )}
-      <main className="mx-auto my-6 max-w-[210mm] bg-white p-[11mm] text-[#16201e] shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
+      {/* Broşür müşteriye verilen Türkçe belgedir: panel İngilizceyken de Türkçe kalır */}
+      <main lang={t.locale === 'tr' ? undefined : 'tr'} className="mx-auto my-6 max-w-[210mm] bg-white p-[11mm] text-[#16201e] shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
         <header className="flex items-start justify-between gap-6 border-b-2 border-[var(--primary)] pb-4">
           <div>
             {logo ? (

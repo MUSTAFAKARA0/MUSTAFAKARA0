@@ -3,7 +3,7 @@ import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { SEO } from '@/i18n/tr/site/seo';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
-import { formatArea, formatListingPrice } from '@/lib/format';
+import { formatArea, formatListingPrice, formatRooms } from '@/lib/format';
 import { mediaUrl } from '@/modules/media/variants';
 import { getPublicPropertyBySlug } from '@/modules/properties/queries';
 import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const theme = buildTheme(s.primary_color, s.accent_color);
   const source = p.ogImage ?? p.cover;
   const photo = source ? await imageAsJpegDataUrl(mediaUrl(source, 1440), request.url, OG_SIZE.width, OG_SIZE.height) : null;
-  const facts = [p.roomsLabel, formatArea(p.grossM2, locale)].filter((v): v is string => Boolean(v));
+  const facts = [formatRooms(p.roomsLabel, 'dar', ceviriciSunucu(BICIM, locale)), formatArea(p.grossM2, locale)].filter((v): v is string => Boolean(v));
 
   return renderListingOgImage({
     brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: tenant.siteAddress && new URL(tenant.siteAddress).host },

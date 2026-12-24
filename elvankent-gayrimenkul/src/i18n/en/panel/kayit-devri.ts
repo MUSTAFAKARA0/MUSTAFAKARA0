@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
+import crm from '@/i18n/en/taksonomi/crm';
 
 const en = {
   kimden: 'From',
@@ -11,7 +12,7 @@ const en = {
   kapanmislarAciklama: 'Recommended: the previous agent will not see the past records of these clients either.',
   kayitlariDevret: 'Transfer records',
   onayBaslik: 'Transfer these records?',
-  onayAciklama: 'The clients assigned to {kimden}, {talepler} and their pending appointments will move to {kime}. {kimden} will lose access to these records immediately (unless visibility is set to "Everyone sees all records").',
+  onayAciklama: `The clients assigned to {kimden}, {talepler} and their pending appointments will move to {kime}. {kimden} will lose access to these records immediately (unless visibility is set to "${crm['gorunurluk.all']}").`,
   butunTalepler: 'all their leads',
   acikTalepler: 'their open leads',
   havuza: 'the shared pool',

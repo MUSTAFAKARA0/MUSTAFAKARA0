@@ -237,7 +237,7 @@ export function LocationMap({ p, m, view, className, area }: { p: PropertyDetail
 export function ContactBlock({ tenant, p, m, summary = true }: { tenant: Tenant; p: PropertyDetail; m: DetailModel; summary?: boolean }) {
   const t = useT(ILAN_DETAY);
   const etiket = useIlanEtiket();
-  const { formatArea } = useFormat();
+  const { formatArea, formatRooms } = useFormat();
   return (
     <div id="iletisim-kutusu">
       {summary && (
@@ -246,7 +246,7 @@ export function ContactBlock({ tenant, p, m, summary = true }: { tenant: Tenant;
             {etiket.kategori(p.category)} · {p.referenceNo}
           </p>
           <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight">{m.priceLabel}</p>
-          <p className="numeric mt-1 text-sm text-muted-foreground">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+          <p className="numeric mt-1 text-sm text-muted-foreground">{[formatRooms(p.roomsLabel), formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
         </div>
       )}
       <div className={summary ? 'mt-3' : undefined}>

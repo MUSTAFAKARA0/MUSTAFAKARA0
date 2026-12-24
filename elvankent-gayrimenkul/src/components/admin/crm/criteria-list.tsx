@@ -96,13 +96,13 @@ export function toInput(c: CriteriaView): CriteriaInput {
 function useLabels(taxonomy: CriteriaTaxonomy, neighborhoodNames: Record<number, string>) {
   const t = useT(KRITER_PANELI);
   const tKriter = useT(KRITER);
-  const { formatNumber } = useFormat();
+  const { formatNumber, formatRooms } = useFormat();
   return useMemo(() => {
     const type = new Map(taxonomy.propertyTypes.map((p) => [p.id, p.name]));
     const city = new Map(taxonomy.cities.map((c) => [c.id, c.name]));
     const district = new Map(taxonomy.districts.map((d) => [d.id, d.name]));
     const feature = new Map(taxonomy.features.map((f) => [f.id, f.label]));
-    const [belirtilmedi, farkEtmez, roomLabel] = [tKriter('belirtilmedi'), tKriter('farkEtmez'), makeRoomLabel(tKriter)];
+    const [belirtilmedi, farkEtmez, roomLabel] = [tKriter('belirtilmedi'), tKriter('farkEtmez'), makeRoomLabel(tKriter, formatRooms)];
     return {
       purpose: (c: CriteriaView) =>
         `${t(`amac.${c.listingType}`)} · ${c.category ? tKriter(`kategori.${c.category as CriteriaCategory}`) : t('turBelirtilmedi')}`,
@@ -141,7 +141,7 @@ function useLabels(taxonomy: CriteriaTaxonomy, neighborhoodNames: Record<number,
       required: (c: CriteriaView) => c.requiredFeatureIds.map((id) => feature.get(id) ?? '—'),
       preferred: (c: CriteriaView) => c.preferredFeatureIds.map((id) => feature.get(id) ?? '—'),
     };
-  }, [taxonomy, neighborhoodNames, t, tKriter, formatNumber]);
+  }, [taxonomy, neighborhoodNames, t, tKriter, formatNumber, formatRooms]);
 }
 
 export function CriteriaList({

@@ -12,4 +12,11 @@ export const BICIM = modul('ortak/bicim', {
   ayOnce: '{n} ay önce',
   evet: 'Evet',
   hayir: 'Hayır',
+  // Oda bilgisi Türkçede verideki yazımıyla ("3+1") gösterilir; bu satırları yalnız başka dil kullanır (formatRooms)
+  'oda.tam': '{yatak}+{salon}',
+  'oda.yatak': '{n}{arti}',
+  'oda.salon': '{n}',
+  'oda.yatakDar': '{n}{arti}',
+  'oda.salonDar': '{n}',
+  'oda.studyo': '1+0',
 });

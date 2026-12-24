@@ -37,6 +37,17 @@ export function formatNumber(n: number, locale: Locale = 'tr'): string {
   return sayi(locale, 'sayi').format(n);
 }
 
+/** Ondalıklı sayı (medyan, oran, gün); basamak sayısını çağıran belirler */
+export function formatDecimal(n: number, options: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }, locale: Locale = 'tr'): string {
+  return n.toLocaleString(ETIKET[locale], options);
+}
+
+/** 55.6 → "%55,6"; İngilizcede "55.6%" */
+export function formatPercent(yuzde: number, options?: Intl.NumberFormatOptions, locale: Locale = 'tr'): string {
+  const sayi = formatDecimal(yuzde, options, locale);
+  return locale === 'tr' ? `%${sayi}` : `${sayi}%`;
+}
+
 export function formatCompact(n: number, locale: Locale = 'tr'): string {
   const metin = sayi(locale, 'kisa', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
   return locale === 'tr' ? metin : metin.toUpperCase(); // İngilizcede "3m" metre gibi okunur → "3M"
@@ -119,6 +130,22 @@ export function formatRelativeDate(value: string | Date, now: Date = new Date(),
   return formatDate(date, t.locale);
 }
 
+/**
+ * Oda bilgisi. Türkçede verideki yazım ("3+1") aynen döner. İngilizcede 'dar' (kart, tablo, rozet, süzgeç) "3 bed + 1 living",
+ * 'tam' "3 bedrooms + 1 living room"; "1+0" Studio, "5+" ucu açık seçenektir. Veri ve adres değeri değişmez.
+ */
+export function formatRooms(label: string | null | undefined, bicim: 'dar' | 'tam' = 'dar', t: BicimT = TR): string | null {
+  if (!label) return null;
+  const m = t.locale === 'tr' ? null : /^(\d+)\+(\d*)$/.exec(label.trim());
+  if (!m) return label;
+  const [oda, salon] = [Number(m[1]), Number(m[2])];
+  if (oda === 1 && m[2] === '0') return t('oda.studyo');
+  const acik = m[2] === ''; // "5+": tekil olamaz
+  const yatak = bicim === 'tam' ? t('oda.yatak', { n: oda, arti: acik ? '+' : '' }) : t('oda.yatakDar', { n: oda, arti: acik ? '+' : '' });
+  if (!salon) return yatak;
+  return t('oda.tam', { yatak, salon: t(bicim === 'tam' ? 'oda.salon' : 'oda.salonDar', { n: salon }) });
+}
+
 export function yesNo(value: boolean | null | undefined, t: BicimT = TR): string | null {
   if (value === null || value === undefined) return null;
   return t(value ? 'evet' : 'hayir');
@@ -146,6 +173,8 @@ export const formatlar = (t: BicimT) => ({
   formatPrice: (price: number, currency?: Currency) => formatPrice(price, currency, t.locale),
   formatListingPrice: (price: number | null, currency: Currency, listingType: 'sale' | 'rent') => formatListingPrice(price, currency, listingType, t),
   formatNumber: (n: number) => formatNumber(n, t.locale),
+  formatDecimal: (n: number, options?: Intl.NumberFormatOptions) => formatDecimal(n, options, t.locale),
+  formatPercent: (yuzde: number, options?: Intl.NumberFormatOptions) => formatPercent(yuzde, options, t.locale),
   formatCompact: (n: number) => formatCompact(n, t.locale),
   formatArea: (m2: number | null | undefined) => formatArea(m2, t.locale),
   formatBytes: (bytes: number | null | undefined) => formatBytes(bytes, t.locale),
@@ -160,6 +189,7 @@ export const formatlar = (t: BicimT) => ({
   formatFullDay: (value: string | Date) => formatFullDay(value, t.locale),
   formatMonthYear: (value: string | Date) => formatMonthYear(value, t.locale),
   formatRelativeDate: (value: string | Date, now?: Date) => formatRelativeDate(value, now, t),
+  formatRooms: (label: string | null | undefined, bicim?: 'dar' | 'tam') => formatRooms(label, bicim, t),
   yesNo: (value: boolean | null | undefined) => yesNo(value, t),
   formatPhoneDisplay: (raw: string | null | undefined) => formatPhoneDisplay(raw, t.locale),
 });

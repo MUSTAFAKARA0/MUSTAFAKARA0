@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { KURULUM } from '@/i18n/tr/panel/kurulum';
+import menu from '@/i18n/en/panel/menu';
 
 const en = {
   sayfa: 'Initial setup',
@@ -18,7 +19,7 @@ const en = {
   telefon: 'Phone',
   eposta: 'Email',
   adres: 'Address',
-  bilgiEksik: 'If anything is missing or wrong, you can edit it on the Brand and appearance page after setup.',
+  bilgiEksik: `If anything is missing or wrong, you can edit it on the ${menu['oge.marka']} page after setup.`,
   tasariminizi: 'Choose your design',
   tasarimYok: 'No design is available for your office yet. Contact KARAYS to finish setup; you can continue from this page once designs are available.',
   aileler: 'Design families',

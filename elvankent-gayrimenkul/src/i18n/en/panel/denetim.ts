@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { DENETIM } from '@/i18n/tr/panel/denetim';
+import giris from '@/i18n/en/panel/giris';
 
 const en = {
   'olay.auth.login_success': 'Signed in to the panel',
@@ -49,7 +50,7 @@ const en = {
   'olay.user.reset_link_resent': 'Resent the link to set a password for {hedef}',
   oncekiBaglantilar: 'Earlier links no longer work',
   'olay.user.reset_link_failed': '{hedef}: the password was reset but the link to set a new one could not be emailed',
-  oturumlarKapandi: 'Their sessions were closed; the action can be run again, or the person can use "Forgot password"',
+  oturumlarKapandi: `Their sessions were closed; the action can be run again, or the person can use "${giris.sifremiUnuttum}"`,
   'olay.user.reset_attempt': 'Started a password reset for {hedef}',
   'olay.user.reset_attempt.mfa': 'Started a two-step verification reset for {hedef}',
   'olay.user.reset_denied': 'Attempt to reset the password or verification for {hedef} was refused',
@@ -88,12 +89,12 @@ const en = {
   'olay.content.updated': 'Updated content {hedef}',
   'olay.content.published': 'Published content {hedef}',
   'olay.content.deleted': 'Deleted content {hedef}',
-  'olay.collection.created': 'Created selection {hedef}',
-  'olay.collection.revoked': 'Disabled the link of selection {hedef}',
-  'olay.collection.deleted': 'Deleted selection {hedef}',
+  'olay.collection.created': 'Created presentation {hedef}',
+  'olay.collection.revoked': 'Disabled the link of presentation {hedef}',
+  'olay.collection.deleted': 'Deleted presentation {hedef}',
   'olay.customer.deleted': 'Deleted client record {hedef}',
   'olay.customer.merged': 'Merged two client records',
-  tasinanKayitlar: 'Records moved: leads {talep}, appointments {randevu}, selections {secki}',
+  tasinanKayitlar: 'Records moved: leads {talep}, appointments {randevu}, presentations {secki}',
   'olay.customer.anonymized': 'Anonymised a client record',
   'olay.customer.purged': 'Permanently deleted a client record',
   'olay.crm.transferred': 'Transferred one user’s client records to another user',

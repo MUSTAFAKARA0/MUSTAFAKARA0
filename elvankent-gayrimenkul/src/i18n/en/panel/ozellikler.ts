@@ -8,7 +8,7 @@ const en = {
   'ozellik.crm.stages_standard': 'Standard sales stages',
   'ozellik.crm.requests': 'Structured client search criteria',
   'ozellik.crm.stats_basic': 'Basic CRM statistics',
-  'ozellik.crm.collections': 'Selections (listings shared with a client)',
+  'ozellik.crm.collections': 'Presentations (listings shared with a client)',
   'ozellik.crm.kanban': 'Kanban CRM',
   'ozellik.crm.stages_custom': 'Custom sales stages',
   'ozellik.crm.timeline': 'Client timeline',
@@ -26,7 +26,7 @@ const en = {
   'ozellik.match.core': 'KARAYS Match',
   'ozellik.org.demo': 'Demo / synthetic test office',
   paketteYok: '{ad} is not included in your plan.',
-  kisitli: 'Your subscription is restricted: you cannot add or edit records. You can still view, export and delete.',
+  kisitli: 'Your subscription is restricted: you cannot add new records. You can still view, export and delete your records, and edit them unless editing has been locked as well.',
   ofisEtkinDegil: 'This office account is not active.',
   simdiOlmaz: 'This action is not available right now.',
 } satisfies Ceviri<typeof OZELLIKLER>;

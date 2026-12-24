@@ -11,6 +11,7 @@ import { ARAMA } from '@/i18n/tr/site/arama';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import type { SearchOptions } from '@/modules/properties/search-types';
+import { useFormat } from '@/hooks/use-format';
 import { ROOM_FILTER_OPTIONS, type ListingType, type PropertyCategory } from '@/modules/properties/constants';
 import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 
@@ -50,6 +51,7 @@ export function FiltersPanel({
   const t = useT(ARAMA);
   const tIlan = useT(ILAN);
   const tKatalog = useT(KATALOG);
+  const { formatRooms } = useFormat();
   const isitmalar = etiketSecenekleri(ILAN, 'isitma', tIlan).filter((o) => o.value !== 'diger');
   const tapular = etiketSecenekleri(ILAN, 'tapu', tIlan).filter((o) => o.value !== 'diger');
   const bayrak = etiketHaritasi(ARAMA, 'bayrak', t);
@@ -205,7 +207,7 @@ export function FiltersPanel({
                   pressed={draft.rooms.includes(r)}
                   onPressedChange={(on) => set('rooms', on ? [...draft.rooms, r] : draft.rooms.filter((x) => x !== r))}
                 >
-                  {r}
+                  {formatRooms(r)}
                 </ChoiceChip>
               ))}
             </div>

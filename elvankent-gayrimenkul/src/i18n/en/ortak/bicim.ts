@@ -11,5 +11,11 @@ const en = {
   ayOnce: { one: '{n} month ago', other: '{n} months ago' },
   evet: 'Yes',
   hayir: 'No',
+  'oda.tam': '{yatak} + {salon}',
+  'oda.yatak': { one: '{n}{arti} bedroom', other: '{n}{arti} bedrooms' },
+  'oda.salon': { one: '{n} living room', other: '{n} living rooms' },
+  'oda.yatakDar': '{n}{arti} bed',
+  'oda.salonDar': '{n} living',
+  'oda.studyo': 'Studio',
 } satisfies Ceviri<typeof BICIM>;
 export default en;

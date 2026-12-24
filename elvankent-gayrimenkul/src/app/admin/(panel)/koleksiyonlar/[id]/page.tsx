@@ -12,6 +12,8 @@ import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { isFutureDate } from '@/lib/utils';
 import Link from '@/components/common/intent-link';
 import { getCollection, getCollectionActivity, getPickerOptions } from '@/modules/crm/admin-queries';
+import { sunumYolu } from '@/modules/presentations/link';
+import { ingilizceYayinda } from '@/modules/seo/diller';
 import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePagePermission } from '@/platform/auth/session';
@@ -32,6 +34,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
   ]);
   if (!collection) notFound();
   const linkBase = officeSiteHref(tenant?.siteAddress, '/s#');
+  const linkBaseEn = tenant && ingilizceYayinda(tenant) ? officeSiteHref(tenant.siteAddress, sunumYolu('en')) : null;
   const propertyLabel = new Map(picker.properties.map((p) => [p.id, p.label]));
   const expired = collection.expires_at ? !isFutureDate(collection.expires_at) : false;
   return (
@@ -51,7 +54,14 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
           !collection.revoked_at &&
           !expired &&
           linkBase &&
-          (collection.token ? <CopyLinkButton url={`${linkBase}${collection.token}`} /> : <RegenerateLinkButton id={collection.id} linkBase={linkBase} />)
+          (collection.token ? (
+            <>
+              <CopyLinkButton url={`${linkBase}${collection.token}`} />
+              {linkBaseEn && <CopyLinkButton url={`${linkBaseEn}${collection.token}`} dil="en" />}
+            </>
+          ) : (
+            <RegenerateLinkButton id={collection.id} linkBase={linkBase} linkBaseEn={linkBaseEn} />
+          ))
         }
       />
       {!linkBase && !collection.revoked_at && !expired && (

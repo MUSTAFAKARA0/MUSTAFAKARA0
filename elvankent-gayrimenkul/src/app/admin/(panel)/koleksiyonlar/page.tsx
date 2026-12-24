@@ -15,6 +15,8 @@ import { SECKILER } from '@/i18n/tr/panel/seckiler';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { isFutureDate } from '@/lib/utils';
 import { listCollections } from '@/modules/crm/admin-queries';
+import { sunumYolu } from '@/modules/presentations/link';
+import { ingilizceYayinda } from '@/modules/seo/diller';
 import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePagePermission } from '@/platform/auth/session';
@@ -38,6 +40,8 @@ export default async function CollectionsPage() {
   // P4-2: anahtar URL parçasında taşınır (/s#anahtar): sunucuya, günlüklere ve Referer'a gitmez
   // Ofisin KENDİ adresi yoksa null: müşteriye başka ofisin sitesine giden bağlantı verilmez
   const linkBase = officeSiteHref(tenant?.siteAddress, '/s#');
+  // Ofisin İngilizcesi yayındaysa danışman sunumun dilini seçebilir; dil yalnız adrestedir (aynı anahtar)
+  const linkBaseEn = tenant && ingilizceYayinda(tenant) ? officeSiteHref(tenant.siteAddress, sunumYolu('en')) : null;
 
   return (
     <PanelSozluk moduller={SECKI_MODULLERI}>
@@ -83,7 +87,8 @@ export default async function CollectionsPage() {
                   <div className="flex flex-wrap gap-1.5">
                     {/* Düz anahtar veritabanında tutulmaz: bağlantı yalnız üretildiği anda gösterilir (geçiş öncesi kayıtta token doludur) */}
                     {!c.revokedAt && !expired && linkBase && c.token && <CopyLinkButton url={`${linkBase}${c.token}`} />}
-                    {!c.revokedAt && !expired && linkBase && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkBase} />}
+                    {!c.revokedAt && !expired && linkBaseEn && c.token && <CopyLinkButton url={`${linkBaseEn}${c.token}`} dil="en" />}
+                    {!c.revokedAt && !expired && linkBase && !c.token && <RegenerateLinkButton id={c.id} linkBase={linkBase} linkBaseEn={linkBaseEn} />}
                     {!c.revokedAt && !expired && linkBase && c.token && (
                       <Button asChild size="xs" variant="ghost">
                         <a href={`${linkBase}${c.token}`} target="_blank" rel="noopener noreferrer">

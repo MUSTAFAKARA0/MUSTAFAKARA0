@@ -24,7 +24,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
   const t = useT(ILAN_KARTI);
   const tAlan = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
-  const { formatArea, formatListingPrice } = useFormat();
+  const { formatArea, formatListingPrice, formatRooms } = useFormat();
   const metinDili = useIlanMetniDili();
   const offset = (page - 1) * PAGE_SIZE;
   return (
@@ -32,7 +32,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
       <ol className="kp-ruled grid sm:grid-cols-2 xl:grid-cols-3">
         {items.map((p, i) => {
           const cells = [
-            [tAlan('oda'), p.roomsLabel ?? '—'],
+            [tAlan('oda'), formatRooms(p.roomsLabel) ?? '—'],
             [tAlan('alan'), formatArea(p.netM2 ?? p.grossM2) ?? '—'],
             [tAlan('kat'), etiket.kat(p.floor) ?? '—'],
           ];

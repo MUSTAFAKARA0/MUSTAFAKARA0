@@ -62,7 +62,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
   const tIletisim = useT(ILETISIM);
   const etiket = useIlanEtiket();
   const metinDili = useIlanMetniDili();
-  const { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } = useFormat();
+  const { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice, formatRooms } = useFormat();
   const preview = mode === 'preview';
   const s = tenant.settings;
   const url = listingShareUrl(tenant, p.slug);
@@ -246,7 +246,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
                 {etiket.kategori(p.category)} · {p.referenceNo}
               </p>
               <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight text-primary-fg">{priceLabel}</p>
-              <p className="numeric mt-1 text-sm text-primary-fg">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+              <p className="numeric mt-1 text-sm text-primary-fg">{[formatRooms(p.roomsLabel), formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="mt-3">
               {preview ? (

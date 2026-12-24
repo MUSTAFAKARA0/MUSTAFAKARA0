@@ -54,6 +54,17 @@ describe('ORT-1 biçimleme', () => {
     assert.equal(f.formatPhoneDisplay('05321234567'), '+90 532 123 45 67');
     assert.equal(F.formatPhoneDisplay('05321234567'), '0 (532) 123 45 67');
   });
+  test('oda bilgisi: Türkçede verideki yazım aynen, İngilizcede oda ve salon ayrı ve sayıya uygun', () => {
+    const veri = ['1+0', '1+1', '3+1', '4+2', '2+0', '5+', '10+', 'Loft', '', null];
+    assert.deepEqual(veri.map((v) => F.formatRooms(v)), [...veri.slice(0, 8), null, null]);
+    assert.deepEqual(veri.map((v) => F.formatRooms(v, 'tam')), [...veri.slice(0, 8), null, null]);
+    const f = F.formatlar(en(BICIM));
+    assert.deepEqual(veri.map((v) => f.formatRooms(v)), ['Studio', '1 bed + 1 living', '3 bed + 1 living', '4 bed + 2 living', '2 bed', '5+ bed', '10+ bed', 'Loft', null, null]);
+    assert.deepEqual(
+      veri.map((v) => f.formatRooms(v, 'tam')),
+      ['Studio', '1 bedroom + 1 living room', '3 bedrooms + 1 living room', '4 bedrooms + 2 living rooms', '2 bedrooms', '5+ bedrooms', '10+ bedrooms', 'Loft', null, null],
+    );
+  });
   test('göreli tarih çoğulu', () => {
     const now = new Date('2026-12-24T12:00:00Z');
     const once = (gun) => F.formatRelativeDate(new Date(now.getTime() - gun * 864e5), now, en(BICIM));
@@ -136,7 +147,7 @@ describe('ORT-3 iletiler', () => {
     const f = (v) => formatMoney(v, 'TRY', 'en');
     const t = en(KRITER);
     assert.deepEqual([rangeText(1, 2, false, f, t), rangeText(1, null, false, f, t), rangeText(null, 2, false, f, t), rangeText(null, null, true, f, t)], ['₺1 – ₺2', 'from ₺1', 'up to ₺2', 'Any']);
-    assert.deepEqual([0, 3, 10].map(makeRoomLabel(t)), ['Studio (1+0)', '3+1', '10+']);
+    assert.deepEqual([0, 3, 10].map(makeRoomLabel(t, F.formatlar(en(BICIM)).formatRooms)), ['Studio', '3 bed + 1 living', '10+ bed']);
     assert.equal(parseWholeNumber('4,500,000', 'en'), 4500000);
     assert.equal(parseWholeNumber('4.500.000', 'en'), 4500000);
     for (const [s, l] of [['4,5', 'en'], ['4,5000', 'en'], ['4,500,000', 'tr']]) assert.ok(Number.isNaN(parseWholeNumber(s, l)), `${s} ${l}`);

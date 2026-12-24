@@ -1,6 +1,8 @@
+import { getT, useLocale } from '#i18n';
 import Link from '@/components/common/intent-link';
+import { getFormat } from '@/hooks/use-format';
+import { ANALITIK } from '@/i18n/tr/panel/analitik';
 import { Info } from 'lucide-react';
-import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { MIN_SAMPLE, PERIOD_PRESETS, duration, pct, type Period, type Ratio, type Stat } from '@/modules/crm/analytics-period';
 
@@ -8,14 +10,16 @@ export { duration, pct };
 
 /** "3 / 9" ve küçük örneklemde açıklama */
 export function RatioValue({ r, className }: { r: Ratio; className?: string }) {
-  const text = pct(r);
+  const t = getT(ANALITIK);
+  const { formatNumber } = getFormat();
+  const text = pct(r, useLocale());
   return (
     <span className={cn('inline-flex flex-wrap items-baseline gap-x-1.5', className)}>
       {text ? (
         <span className="numeric font-semibold text-foreground">{text}</span>
       ) : (
-        <span className="text-[12.5px] font-semibold text-muted-foreground" title={`Payda ${r.den}; oran için en az ${MIN_SAMPLE} gerekir`}>
-          Yetersiz veri
+        <span className="text-[12.5px] font-semibold text-muted-foreground" title={t('paydaYetersiz', { payda: r.den, enAz: MIN_SAMPLE })}>
+          {t('yetersizVeri')}
         </span>
       )}
       <span className="numeric text-[12px] text-muted-foreground">
@@ -27,10 +31,11 @@ export function RatioValue({ r, className }: { r: Ratio; className?: string }) {
 
 /** Erişilebilir "Nasıl hesaplanır?" açıklaması (klavye ile açılır, ekran okuyucuya özet olarak duyurulur) */
 export function HowCalculated({ children, className }: { children: React.ReactNode; className?: string }) {
+  const t = getT(ANALITIK);
   return (
     <details className={cn('group mt-3 text-[12.5px] text-muted-foreground', className)}>
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded font-semibold text-foreground/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-        <Info className="size-3.5" aria-hidden /> Nasıl hesaplanır?
+        <Info className="size-3.5" aria-hidden /> {t('nasilHesaplanir')}
       </summary>
       <div className="mt-1.5 space-y-1 leading-relaxed">{children}</div>
     </details>
@@ -75,16 +80,18 @@ export function MetricCard({
 
 /** Medyan değeri; n < 5 ise "Yetersiz veri" */
 export function StatValue({ s, unit }: { s: Stat; unit: 'hours' | 'days' }) {
+  const t = getT(ANALITIK);
+  const { formatDecimal } = getFormat();
   if (s.median === null)
     return (
       <span className="text-[1.1rem] font-semibold text-muted-foreground">
-        Yetersiz veri{' '}
+        {t('yetersizVeri')}{' '}
         <span className="text-[12px] font-normal">
-          (n={s.n}, en az {MIN_SAMPLE})
+          {t('orneklem', { n: s.n, enAz: MIN_SAMPLE })}
         </span>
       </span>
     );
-  return <>{unit === 'hours' ? duration(s.median) : `${s.median.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün`}</>;
+  return <>{unit === 'hours' ? duration(s.median, t) : t('sure.gun', { sayi: formatDecimal(s.median) })}</>;
 }
 
 /**
@@ -94,14 +101,16 @@ export function StatValue({ s, unit }: { s: Stat; unit: 'hours' | 'days' }) {
 export function Bars({
   items,
   label,
-  empty = 'Bu dönemde kayıt yok.',
+  empty,
 }: {
   items: { key: string; label: React.ReactNode; value: number; note?: React.ReactNode; href?: string }[];
   label: string;
   empty?: string;
 }) {
+  const t = getT(ANALITIK);
+  const { formatNumber } = getFormat();
   const max = Math.max(0, ...items.map((i) => i.value));
-  if (items.length === 0 || max === 0) return <p className="py-4 text-[13.5px] text-muted-foreground">{empty}</p>;
+  if (items.length === 0 || max === 0) return <p className="py-4 text-[13.5px] text-muted-foreground">{empty ?? t('kayitYok')}</p>;
   return (
     <ul className="space-y-3" aria-label={label}>
       {items.map((it) => {
@@ -142,6 +151,7 @@ const todayMax = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Ista
 
 /** Dönem seçici: hazır dönemler (bağlantı) + özel aralık (GET formu); diğer parametreler korunur */
 export function PeriodPicker({ period, base, keep }: { period: Period; base: string; keep: Record<string, string | undefined> }) {
+  const t = getT(ANALITIK);
   const href = (n: number) => {
     const q = new URLSearchParams(Object.entries(keep).filter((e): e is [string, string] => Boolean(e[1])));
     if (n !== 30) q.set('donem', String(n));
@@ -150,7 +160,7 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
   };
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Hazır dönem">
+      <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label={t('hazirDonem')}>
         {PERIOD_PRESETS.map((n) => (
           <Link
             key={n}
@@ -161,14 +171,14 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
               period.preset === n ? 'bg-surface-inverse text-white' : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {n === 365 ? '1 yıl' : `${n} gün`}
+            {n === 365 ? t('birYil') : t('gun', { n })}
           </Link>
         ))}
       </div>
-      <form method="get" action={base} className="flex flex-wrap items-end gap-2" aria-label="Özel tarih aralığı">
+      <form method="get" action={base} className="flex flex-wrap items-end gap-2" aria-label={t('ozelAralik')}>
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         <label className="text-[12px] font-semibold text-muted-foreground">
-          Başlangıç
+          {t('baslangic')}
           <input
             type="date"
             name="bas"
@@ -179,7 +189,7 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
           />
         </label>
         <label className="text-[12px] font-semibold text-muted-foreground">
-          Bitiş
+          {t('bitis')}
           <input
             type="date"
             name="bit"
@@ -190,11 +200,14 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
           />
         </label>
         <button type="submit" className="h-9 rounded-lg border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-muted">
-          Uygula
+          {t('uygula')}
         </button>
       </form>
     </div>
   );
 }
 
-export const SAMPLE_NOTE = `Paydası ${MIN_SAMPLE}'in altındaki oranlar ve örneklemi ${MIN_SAMPLE}'in altındaki medyanlar gösterilmez ("Yetersiz veri").`;
+export const sampleNote = () => {
+  const t = getT(ANALITIK);
+  return t('ornekNotu', { enAz: MIN_SAMPLE, enAz2: MIN_SAMPLE });
+};

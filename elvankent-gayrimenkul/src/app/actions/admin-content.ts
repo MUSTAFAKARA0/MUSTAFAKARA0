@@ -2,11 +2,17 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { ICERIK_ISLEM } from '@/i18n/tr/panel/icerik-islem';
 import { cacheTags } from '@/lib/cache-tags';
+import { formatNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
 import { isUuid } from '@/lib/utils';
+import { zodHatasi } from '@/lib/zod-tr';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { saveSeoDraft } from '@/site-editor/service';
 import type { SavedDraft } from '@/site-editor/types';
@@ -24,27 +30,30 @@ import type { SavedDraft } from '@/site-editor/types';
 // Ortak alanlar
 // -----------------------------------------------------------------------------
 
+/* İleti üreten şemalar ve yükleyiciler `t` alır: ileti, işlemi yapan kişinin panel dilindedir */
+type IslemT = T<typeof ICERIK_ISLEM.tr>;
+
 /** Tek satırlık düz metin: HTML işaretleri ve fazla boşluklar atılır */
 const clean = (v: string) => v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 
-const requiredText = (min: number, max: number, label: string) =>
+const requiredText = (t: IslemT, min: number, max: number, label: string) =>
   z
-    .string({ error: `${label} gerekli.` })
-    .max(max * 2, { error: `${label} en fazla ${max} karakter olabilir.` })
+    .string({ error: t('gerekli', { alan: label }) })
+    .max(max * 2, { error: t('enFazlaAlan', { alan: label, n: max }) })
     .transform(clean)
     .pipe(
       z
         .string()
-        .min(min, { error: `${label} en az ${min} karakter olmalıdır.` })
-        .max(max, { error: `${label} en fazla ${max} karakter olabilir.` }),
+        .min(min, { error: t('enAzAlan', { alan: label, n: min }) })
+        .max(max, { error: t('enFazlaAlan', { alan: label, n: max }) }),
     );
 
-const optionalText = (max: number) =>
+const optionalText = (t: IslemT, max: number) =>
   z
     .string()
-    .max(max * 2, { error: `En fazla ${max} karakter olabilir.` })
+    .max(max * 2, { error: t('enFazla', { n: max }) })
     .transform(clean)
-    .pipe(z.string().max(max, { error: `En fazla ${max} karakter olabilir.` }))
+    .pipe(z.string().max(max, { error: t('enFazla', { n: max }) }))
     .transform((v) => (v === '' ? null : v))
     .nullable()
     .optional();
@@ -53,13 +62,13 @@ const optionalText = (max: number) =>
  * Markdown gövdesi. HTML'e izin verilmez; metin güvenli işleyiciyle (React
  * kaçışlamalı) gösterildiği için burada yalnızca satır sonları normalleşir.
  */
-const markdown = (max: number) =>
+const markdown = (t: IslemT, max: number) =>
   z
     .string()
-    .max(max, { error: `İçerik en fazla ${max.toLocaleString('tr-TR')} karakter olabilir.` })
+    .max(max, { error: t('icerikUzun', { n: formatNumber(max, t.locale) }) })
     .transform((v) => v.replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim());
 
-const contentStatus = z.enum(['draft', 'published'], { error: 'Geçersiz yayın durumu.' });
+const contentStatus = (t: IslemT) => z.enum(['draft', 'published'], { error: t('durumGecersiz') });
 
 function invalidateContent(orgId: string) {
   updateTag(cacheTags.content(orgId));
@@ -89,58 +98,60 @@ async function moveAddress(ctx: OrgContext, fromPath: string, toPath: string) {
 // -----------------------------------------------------------------------------
 // Blog yazıları
 // -----------------------------------------------------------------------------
-const postSchema = z
+const makePostSchema = (t: IslemT) => z
   .object({
-    title: requiredText(3, 140, 'Başlık'),
+    title: requiredText(t, 3, 140, t('alan.baslik')),
     slug: z
       .string()
-      .max(160, { error: 'Adres çok uzun.' })
+      .max(160, { error: t('adresUzun') })
       .optional()
       .transform((v) => (v && v.trim() ? slugify(v, 120) : '')),
-    excerpt: optionalText(300),
-    body: markdown(50000),
-    cover_media_id: z.uuid({ error: 'Geçersiz kapak görseli.' }).nullable().optional(),
-    status: contentStatus,
-    published_at: z.iso.datetime({ offset: true, error: 'Geçersiz yayın tarihi.' }).nullable().optional(),
-    seo_title: optionalText(70),
-    seo_description: optionalText(200),
+    excerpt: optionalText(t, 300),
+    body: markdown(t, 50000),
+    cover_media_id: z.uuid({ error: t('kapakGecersiz') }).nullable().optional(),
+    status: contentStatus(t),
+    published_at: z.iso.datetime({ offset: true, error: t('tarihGecersiz') }).nullable().optional(),
+    seo_title: optionalText(t, 70),
+    seo_description: optionalText(t, 200),
     expected_updated_at: z.string().max(64).nullable().optional(),
   })
   .superRefine((v, issue) => {
     if (v.status === 'published' && v.body.length < 200) {
-      issue.addIssue({ code: 'custom', path: ['body'], message: `Yayınlamak için en az 200 karakterlik içerik gerekir (şu an ${v.body.length}).` });
+      issue.addIssue({ code: 'custom', path: ['body'], message: t('yayinIcinIcerik', { n: v.body.length }) });
     }
   });
 
-export type PostInput = z.input<typeof postSchema>;
+export type PostInput = z.input<ReturnType<typeof makePostSchema>>;
 
-async function loadPost(ctx: OrgContext, id: string) {
-  if (!isUuid(id)) throw new NotFoundError('Yazı bulunamadı.');
+async function loadPost(ctx: OrgContext, id: string, t: IslemT) {
+  if (!isUuid(id)) throw new NotFoundError(t('yazi.bulunamadi'));
   const { data, error } = await ctx.supabase
     .from('posts')
     .select('id, organization_id, slug, status, published_at, updated_at, deleted_at')
     .eq('id', id)
     .maybeSingle();
   assertNoDbError(error);
-  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError('Yazı bulunamadı veya erişim yetkiniz yok.');
+  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError(t('yazi.yetkiYok'));
   return data;
 }
 
-async function assertCover(ctx: OrgContext, mediaId: string | null | undefined) {
+async function assertCover(ctx: OrgContext, mediaId: string | null | undefined, t: IslemT) {
   if (!mediaId) return;
   const { data } = await ctx.supabase.from('media_assets').select('organization_id, status').eq('id', mediaId).maybeSingle();
-  if (!data || data.organization_id !== ctx.org.id) throw new ActionError('Seçilen görsel bu ofise ait değil.');
-  if (data.status !== 'ready') throw new ActionError('Kapak görseli henüz hazır değil. İşleme tamamlanınca tekrar kaydedin.');
+  if (!data || data.organization_id !== ctx.org.id) throw new ActionError(t('kapakBaskaOfis'));
+  if (data.status !== 'ready') throw new ActionError(t('kapakHazirDegil'));
 }
 
 export async function savePost(
   id: string | null,
   raw: PostInput,
 ): Promise<ActionResult<{ id: string; slug: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null }>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    const input = postSchema.parse(raw);
-    await assertCover(ctx, input.cover_media_id);
+    const input = makePostSchema(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
+    await assertCover(ctx, input.cover_media_id, t);
 
     const fields = {
       title: input.title,
@@ -166,10 +177,10 @@ export async function savePost(
       return { id: data!.id, slug: data!.slug, status: data!.status, updatedAt: data!.updated_at, publishedAt: data!.published_at };
     }
 
-    const existing = await loadPost(ctx, id);
-    if (existing.deleted_at) throw new ActionError('Çöp kutusundaki yazı düzenlenemez. Önce geri yükleyin.');
+    const existing = await loadPost(ctx, id, t);
+    if (existing.deleted_at) throw new ActionError(t('yazi.copte'));
     if (input.expected_updated_at && input.expected_updated_at !== existing.updated_at) {
-      throw new ActionError('Bu yazı siz düzenlerken başka bir oturumda değiştirildi. Sayfayı yenileyip değişikliklerinizi tekrar uygulayın.', 'conflict');
+      throw new ActionError(t('yazi.cakisma'), 'conflict');
     }
     const { data, error } = await ctx.supabase.from('posts').update(fields).eq('id', id).select(returning).single();
     assertNoDbError(error);
@@ -183,10 +194,11 @@ export async function savePost(
 
 /** Çöp kutusuna taşır (yayından kalkar) veya geri yükler (taslak olarak) */
 export async function setPostDeleted(id: string, deleted: boolean): Promise<ActionResult<null>> {
+  const t = await panelT(ICERIK_ISLEM);
   return runAction(
     async () => {
       const ctx = await requirePermission('content.manage');
-      await loadPost(ctx, id);
+      await loadPost(ctx, id, t);
       const { error } = await ctx.supabase
         .from('posts')
         .update(deleted ? { deleted_at: new Date().toISOString(), status: 'draft' } : { deleted_at: null })
@@ -195,22 +207,23 @@ export async function setPostDeleted(id: string, deleted: boolean): Promise<Acti
       invalidateContent(ctx.org.id);
       return null;
     },
-    deleted ? 'Yazı çöp kutusuna taşındı.' : 'Yazı taslak olarak geri yüklendi.',
+    deleted ? t('yazi.copeTasindi') : t('yazi.geriYuklendi'),
   );
 }
 
 /** Çöp kutusundaki yazıyı kalıcı olarak siler */
 export async function purgePost(id: string): Promise<ActionResult<null>> {
+  const t = await panelT(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    const post = await loadPost(ctx, id);
-    if (!post.deleted_at) throw new ActionError('Yalnızca çöp kutusundaki yazılar kalıcı olarak silinebilir.');
+    const post = await loadPost(ctx, id, t);
+    if (!post.deleted_at) throw new ActionError(t('yazi.yalnizCopte'));
     const { error } = await ctx.supabase.from('posts').delete().eq('id', id);
     assertNoDbError(error);
     if (post.published_at) await moveAddress(ctx, `/blog/${post.slug}`, '/blog');
     invalidateContent(ctx.org.id);
     return null;
-  }, 'Yazı kalıcı olarak silindi.');
+  }, t('yazi.silindi'));
 }
 
 // -----------------------------------------------------------------------------
@@ -218,25 +231,27 @@ export async function purgePost(id: string): Promise<ActionResult<null>> {
 // -----------------------------------------------------------------------------
 const PAGE_KEYS = Object.keys(PAGE_DEFINITIONS) as PageKey[];
 
-const pageSchema = z.object({
-  title: requiredText(2, 120, 'Başlık'),
-  body: markdown(60000).pipe(z.string().min(20, { error: 'İçerik en az 20 karakter olmalıdır.' })),
-  seo_title: optionalText(70),
-  seo_description: optionalText(200),
+const makePageSchema = (t: IslemT) => z.object({
+  title: requiredText(t, 2, 120, t('alan.baslik')),
+  body: markdown(t, 60000).pipe(z.string().min(20, { error: t('sayfa.icerikKisa') })),
+  seo_title: optionalText(t, 70),
+  seo_description: optionalText(t, 200),
   legal_reviewed: z.boolean().optional(),
 });
 
-export type PageInput = z.input<typeof pageSchema>;
+export type PageInput = z.input<ReturnType<typeof makePageSchema>>;
 
-function assertPageKey(key: string): asserts key is PageKey {
-  if (!PAGE_KEYS.includes(key as PageKey)) throw new NotFoundError('Sayfa bulunamadı.');
+function assertPageKey(key: string, t: IslemT): asserts key is PageKey {
+  if (!PAGE_KEYS.includes(key as PageKey)) throw new NotFoundError(t('sayfa.bulunamadi'));
 }
 
 export async function savePage(key: string, raw: PageInput): Promise<ActionResult<{ updatedAt: string }>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    assertPageKey(key);
-    const input = pageSchema.parse(raw);
+    assertPageKey(key, t);
+    const input = makePageSchema(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const legal = PAGE_DEFINITIONS[key].legal;
     const { data, error } = await ctx.supabase
       .from('pages')
@@ -259,27 +274,28 @@ export async function savePage(key: string, raw: PageInput): Promise<ActionResul
     assertNoDbError(error);
     invalidateContent(ctx.org.id);
     return { updatedAt: data!.updated_at };
-  }, 'Sayfa kaydedildi.');
+  }, t('sayfa.kaydedildi'));
 }
 
 /** Kaydı siler; sitede yeniden varsayılan şablon gösterilir */
 export async function resetPage(key: string): Promise<ActionResult<null>> {
+  const t = await panelT(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    assertPageKey(key);
+    assertPageKey(key, t);
     const { error } = await ctx.supabase.from('pages').delete().eq('organization_id', ctx.org.id).eq('key', key);
     assertNoDbError(error);
     invalidateContent(ctx.org.id);
     return null;
-  }, 'Sayfa varsayılan şablona döndürüldü.');
+  }, t('sayfa.sablonaDondu'));
 }
 
 // -----------------------------------------------------------------------------
 // Bölge sayfaları (/bolgeler/{slug})
 // -----------------------------------------------------------------------------
-const faqSchema = z.object({
-  q: requiredText(5, 300, 'Soru'),
-  a: requiredText(5, 2000, 'Yanıt'),
+const makeFaqSchema = (t: IslemT) => z.object({
+  q: requiredText(t, 5, 300, t('alan.soru')),
+  a: requiredText(t, 5, 2000, t('alan.yanit')),
 });
 
 const optionalId = z
@@ -289,51 +305,53 @@ const optionalId = z
   .transform((v) => (v === '' || v === null || v === undefined ? null : Number(v)))
   .pipe(z.number().int().positive().nullable());
 
-const regionSchema = z
+const makeRegionSchema = (t: IslemT) => z
   .object({
-    name: requiredText(2, 80, 'Bölge adı'),
+    name: requiredText(t, 2, 80, t('alan.bolgeAdi')),
     slug: z
       .string()
-      .max(120, { error: 'Adres çok uzun.' })
+      .max(120, { error: t('adresUzun') })
       .optional()
       .transform((v) => (v && v.trim() ? slugify(v, 80) : '')),
-    city_id: z.coerce.number({ error: 'İl seçin.' }).int().positive({ error: 'İl seçin.' }),
+    city_id: z.coerce.number({ error: t('ilSecin') }).int().positive({ error: t('ilSecin') }),
     district_id: optionalId,
     neighborhood_id: optionalId,
-    intro: optionalText(600),
-    body: markdown(20000),
-    faqs: z.array(faqSchema).max(20, { error: 'En fazla 20 soru eklenebilir.' }).default([]),
-    seo_title: optionalText(70),
-    seo_description: optionalText(200),
-    status: contentStatus,
+    intro: optionalText(t, 600),
+    body: markdown(t, 20000),
+    faqs: z.array(makeFaqSchema(t)).max(20, { error: t('soruSiniri') }).default([]),
+    seo_title: optionalText(t, 70),
+    seo_description: optionalText(t, 200),
+    status: contentStatus(t),
     sort_order: z.coerce.number().int().min(0).max(100000).default(0),
   })
   .superRefine((v, issue) => {
     if (v.neighborhood_id && !v.district_id) {
-      issue.addIssue({ code: 'custom', path: ['neighborhood_id'], message: 'Mahalle seçmek için önce ilçe seçin.' });
+      issue.addIssue({ code: 'custom', path: ['neighborhood_id'], message: t('onceIlce') });
     }
   });
 
-export type RegionInput = z.input<typeof regionSchema>;
+export type RegionInput = z.input<ReturnType<typeof makeRegionSchema>>;
 
-async function loadRegion(ctx: OrgContext, id: string) {
-  if (!isUuid(id)) throw new NotFoundError('Bölge sayfası bulunamadı.');
+async function loadRegion(ctx: OrgContext, id: string, t: IslemT) {
+  if (!isUuid(id)) throw new NotFoundError(t('bolge.bulunamadi'));
   const { data, error } = await ctx.supabase
     .from('region_pages')
     .select('id, organization_id, slug, status, name')
     .eq('id', id)
     .maybeSingle();
   assertNoDbError(error);
-  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError('Bölge sayfası bulunamadı veya erişim yetkiniz yok.');
+  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError(t('bolge.yetkiYok'));
   return data;
 }
 
 export async function saveRegionPage(id: string | null, raw: RegionInput): Promise<ActionResult<{ id: string; slug: string }>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    const input = regionSchema.parse(raw);
+    const input = makeRegionSchema(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const slug = input.slug || slugify(input.name, 80);
-    if (!slug) throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Geçerli bir adres girin (harf ve rakam).'] });
+    if (!slug) throw new ActionError(t('kontrolEdin'), 'validation', { slug: [t('adresGecersiz')] });
 
     const fields = {
       name: input.name,
@@ -350,13 +368,13 @@ export async function saveRegionPage(id: string | null, raw: RegionInput): Promi
       sort_order: input.sort_order,
     };
 
-    const existing = id ? await loadRegion(ctx, id) : null;
+    const existing = id ? await loadRegion(ctx, id, t) : null;
     const query = existing
       ? ctx.supabase.from('region_pages').update(fields).eq('id', existing.id)
       : ctx.supabase.from('region_pages').insert({ ...fields, organization_id: ctx.org.id });
     const { data, error } = await query.select('id, slug').single();
     if (error?.code === '23505') {
-      throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Bu adres başka bir bölge sayfasında kullanılıyor.'] });
+      throw new ActionError(t('kontrolEdin'), 'validation', { slug: [t('adresKullaniliyor')] });
     }
     assertNoDbError(error);
     if (existing && existing.status === 'published' && existing.slug !== data!.slug) {
@@ -364,19 +382,20 @@ export async function saveRegionPage(id: string | null, raw: RegionInput): Promi
     }
     invalidateContent(ctx.org.id);
     return { id: data!.id, slug: data!.slug };
-  }, 'Bölge sayfası kaydedildi.');
+  }, t('bolge.kaydedildi'));
 }
 
 export async function deleteRegionPage(id: string): Promise<ActionResult<null>> {
+  const t = await panelT(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('content.manage');
-    const region = await loadRegion(ctx, id);
+    const region = await loadRegion(ctx, id, t);
     const { error } = await ctx.supabase.from('region_pages').delete().eq('id', region.id);
     assertNoDbError(error);
     if (region.status === 'published') await moveAddress(ctx, `/bolgeler/${region.slug}`, '/bolgeler');
     invalidateContent(ctx.org.id);
     return null;
-  }, 'Bölge sayfası silindi.');
+  }, t('bolge.silindi'));
 }
 
 // -----------------------------------------------------------------------------
@@ -391,39 +410,41 @@ function normalizePath(value: string): string {
   return p;
 }
 
-const fromPathField = z
+const makeFromPath = (t: IslemT) => z
   .string()
-  .max(400, { error: 'Adres en fazla 400 karakter olabilir.' })
-  .refine((v) => !/^[a-z][a-z0-9+.-]*:/i.test(v.trim()), { error: 'Tam adres değil, yalnızca yol yazın (ör. /eski-sayfa).' })
+  .max(400, { error: t('yonlendirme.adresUzun') })
+  .refine((v) => !/^[a-z][a-z0-9+.-]*:/i.test(v.trim()), { error: t('yonlendirme.yalnizYol') })
   .transform(normalizePath)
-  .refine((v) => v !== '/', { error: 'Ana sayfa yönlendirilemez.' })
-  .refine((v) => /^\/(?![/\\])[^\s?#<>"'\\]*$/.test(v), { error: 'Adres boşluk, ? veya # içeremez.' })
+  .refine((v) => v !== '/', { error: t('yonlendirme.anaSayfa') })
+  .refine((v) => /^\/(?![/\\])[^\s?#<>"'\\]*$/.test(v), { error: t('yonlendirme.bosluk') })
   .refine((v) => !RESERVED_PREFIXES.some((prefix) => v === prefix || v.startsWith(`${prefix}/`)), {
-    error: 'Bu adres sistem tarafından kullanılıyor ve yönlendirilemez.',
+    error: t('yonlendirme.sistem'),
   });
 
-const toPathField = z
+const makeToPath = (t: IslemT) => z
   .string()
-  .max(400, { error: 'Adres en fazla 400 karakter olabilir.' })
-  .refine((v) => !/^[a-z][a-z0-9+.-]*:/i.test(v.trim()), { error: 'Yalnızca site içi bir adres girin (ör. /satilik).' })
+  .max(400, { error: t('yonlendirme.adresUzun') })
+  .refine((v) => !/^[a-z][a-z0-9+.-]*:/i.test(v.trim()), { error: t('yonlendirme.siteIci') })
   .transform(normalizePath)
   // "//alanadi.com" tarayıcıda başka siteye gider (açık yönlendirme) → reddedilir
-  .refine((v) => /^\/(?![/\\])[^\s<>"'\\]*$/.test(v), { error: 'Geçerli bir site içi adres girin (ör. /satilik).' });
+  .refine((v) => /^\/(?![/\\])[^\s<>"'\\]*$/.test(v), { error: t('yonlendirme.siteIciGecersiz') });
 
-const redirectSchema = z
+const makeRedirectSchema = (t: IslemT) => z
   .object({
-    from_path: fromPathField,
-    to_path: toPathField,
-    status_code: z.coerce.number().refine((v) => [301, 302, 307, 308].includes(v), { error: 'Geçersiz yönlendirme türü.' }),
+    from_path: makeFromPath(t),
+    to_path: makeToPath(t),
+    status_code: z.coerce.number().refine((v) => [301, 302, 307, 308].includes(v), { error: t('yonlendirme.turGecersiz') }),
   })
-  .refine((v) => v.from_path !== v.to_path, { error: 'Kaynak ve hedef adres aynı olamaz.', path: ['to_path'] });
+  .refine((v) => v.from_path !== v.to_path, { error: t('yonlendirme.ayniAdres'), path: ['to_path'] });
 
-export type RedirectInput = z.input<typeof redirectSchema>;
+export type RedirectInput = z.input<ReturnType<typeof makeRedirectSchema>>;
 
 export async function saveRedirect(id: number | null, raw: RedirectInput): Promise<ActionResult<{ id: number }>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('seo.manage');
-    const input = redirectSchema.parse(raw);
+    const input = makeRedirectSchema(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const db = ctx.supabase;
 
     // Döngü: hedef adres, kaynağa geri yönlenen bir kural ise reddedilir
@@ -434,36 +455,37 @@ export async function saveRedirect(id: number | null, raw: RedirectInput): Promi
       .eq('from_path', input.to_path.split(/[?#]/)[0])
       .eq('to_path', input.from_path)
       .maybeSingle();
-    if (loop) throw new ActionError('Bu kural bir yönlendirme döngüsü oluşturur (hedef adres tekrar kaynağa yönleniyor).', 'validation', { to_path: ['Döngü oluşuyor.'] });
+    if (loop) throw new ActionError(t('yonlendirme.dongu'), 'validation', { to_path: [t('yonlendirme.donguAlan')] });
 
     if (id !== null) {
-      if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError('Yönlendirme bulunamadı.');
+      if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError(t('yonlendirme.bulunamadi'));
       const { data: row } = await db.from('redirects').select('id, organization_id').eq('id', id).maybeSingle();
-      if (!row || row.organization_id !== ctx.org.id) throw new NotFoundError('Yönlendirme bulunamadı veya erişim yetkiniz yok.');
+      if (!row || row.organization_id !== ctx.org.id) throw new NotFoundError(t('yonlendirme.yetkiYok'));
     }
     const query = id !== null
       ? db.from('redirects').update(input).eq('id', id)
       : db.from('redirects').insert({ ...input, organization_id: ctx.org.id });
     const { data, error } = await query.select('id').single();
     if (error?.code === '23505') {
-      throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { from_path: ['Bu adres için zaten bir yönlendirme var.'] });
+      throw new ActionError(t('kontrolEdin'), 'validation', { from_path: [t('yonlendirme.varZaten')] });
     }
     assertNoDbError(error);
     invalidateRedirects(ctx.org.id);
     return { id: data!.id };
-  }, 'Yönlendirme kaydedildi.');
+  }, t('yonlendirme.kaydedildi'));
 }
 
 export async function deleteRedirect(id: number): Promise<ActionResult<null>> {
+  const t = await panelT(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('seo.manage');
-    if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError('Yönlendirme bulunamadı.');
+    if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError(t('yonlendirme.bulunamadi'));
     const { data, error } = await ctx.supabase.from('redirects').delete().eq('id', id).eq('organization_id', ctx.org.id).select('id');
     assertNoDbError(error);
-    if (!data?.length) throw new NotFoundError('Yönlendirme bulunamadı veya erişim yetkiniz yok.');
+    if (!data?.length) throw new NotFoundError(t('yonlendirme.yetkiYok'));
     invalidateRedirects(ctx.org.id);
     return null;
-  }, 'Yönlendirme silindi.');
+  }, t('yonlendirme.silindi'));
 }
 
 // -----------------------------------------------------------------------------
@@ -477,14 +499,14 @@ function extractVerification(value: string): string {
   return (fromMeta ? fromMeta[1] : v).trim();
 }
 
-const seoSchema = z.object({
-  seo_title: optionalText(70),
-  seo_description: optionalText(200),
+const makeSeoSchema = (t: IslemT) => z.object({
+  seo_title: optionalText(t, 70),
+  seo_description: optionalText(t, 200),
   og_image_url: z
     .string()
     .trim()
-    .max(500, { error: 'Adres çok uzun.' })
-    .refine((v) => v === '' || /^https:\/\/[^\s<>"']+$/i.test(v), { error: 'https:// ile başlayan bir görsel adresi girin veya görsel yükleyin.' })
+    .max(500, { error: t('adresUzun') })
+    .refine((v) => v === '' || /^https:\/\/[^\s<>"']+$/i.test(v), { error: t('seo.gorselAdresi') })
     .transform((v) => v || null)
     .nullable()
     .optional(),
@@ -492,13 +514,13 @@ const seoSchema = z.object({
     .string()
     .max(500)
     .transform(extractVerification)
-    .refine((v) => v === '' || /^[A-Za-z0-9_-]{10,100}$/.test(v), { error: 'Doğrulama kodu 10–100 karakterlik harf, rakam, - veya _ içermelidir.' })
+    .refine((v) => v === '' || /^[A-Za-z0-9_-]{10,100}$/.test(v), { error: t('seo.dogrulamaKodu') })
     .transform((v) => v || null)
     .nullable()
     .optional(),
 });
 
-export type SeoSettingsInput = z.input<typeof seoSchema>;
+export type SeoSettingsInput = z.input<ReturnType<typeof makeSeoSchema>>;
 
 /**
  * Site geneli SEO ayarları — P0.3: TASLAĞA yazılır (ortak servis saveSeoDraft; ayrı bir SEO yayın
@@ -507,9 +529,11 @@ export type SeoSettingsInput = z.input<typeof seoSchema>;
  * yeter (editör taslağı yazar; yayın settings.manage ister). Organizasyon oturumdan gelir.
  */
 export async function saveSeoSettings(raw: SeoSettingsInput, expected?: string | null): Promise<ActionResult<SavedDraft>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ICERIK_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('seo.manage');
-    const input = seoSchema.parse(raw);
+    const input = makeSeoSchema(t).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const draftToken = await saveSeoDraft(
       ctx.supabase,
       ctx.org.id,
@@ -523,5 +547,5 @@ export async function saveSeoSettings(raw: SeoSettingsInput, expected?: string |
     );
     revalidatePath('/admin', 'layout');
     return { draftToken };
-  }, 'Kaydedildi — taslak. Sitede görünmesi için Site yönetimi › "Yayınla".');
+  }, t('seo.kaydedildi'));
 }

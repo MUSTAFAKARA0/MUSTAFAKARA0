@@ -1,5 +1,9 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
+import siteMenusu from '@/i18n/en/konsol/site-menusu';
+import sekme from '@/i18n/en/konsol/site-sekmeleri';
+import konsol from '@/i18n/en/konsol/kabuk';
+import davet from '@/i18n/en/konsol/sahip-daveti';
 
 const en = {
   'form.adKisa': 'The office name must be at least 2 characters.',
@@ -14,14 +18,14 @@ const en = {
   sahipAcilamadi: 'The owner account could not be created. Please try again.',
   alanlar: 'Please check the highlighted fields.',
   kullaniliyor: 'This short name or prefix is already used by another office.',
-  taslakAlinamadi: 'The office was created ({ad}) but its site could not be set to draft. Choose "Draft" under Websites › Live status.',
+  taslakAlinamadi: `The office was created ({ad}) but its site could not be set to draft. Choose "Draft" under ${konsol['bolum.siteler']} › ${siteMenusu.ayarlar}.`,
   siteBilgileri: 'Please check the site details.',
   manifestGecersiz: 'The site manifest is not valid.',
   aileKapali: 'This design family is switched off in the catalogue.',
-  yapilandirmaYarim: 'The account was created ({ad}) but the site configuration could not be completed. The site is a draft and closed to visitors; you can continue from the Websites page.',
-  aileIzni: 'The design family permission could not be saved; you can add it from the Theme tab.',
-  alanAdiEklendi: '{ad} was added and is awaiting verification. Verify and connect it with the TXT record on the Domain tab.',
-  alanAdiEklenemedi: 'The custom domain could not be added; try again from the Domain tab.',
+  yapilandirmaYarim: `The account was created ({ad}) but the site configuration could not be completed. The site is a draft and closed to visitors; you can continue from the ${konsol['bolum.siteler']} page.`,
+  aileIzni: `The design family permission could not be saved; you can add it from the ${sekme.tema} tab.`,
+  alanAdiEklendi: `{ad} was added and is awaiting verification. Verify and connect it with the TXT record on the ${sekme.alanAdi} tab.`,
+  alanAdiEklenemedi: `The custom domain could not be added; try again from the ${sekme.alanAdi} tab.`,
   'alanAdi.empty': 'Enter a domain.',
   'alanAdi.url': 'Enter the domain only (e.g. example.com), without https://, a path or parameters.',
   'alanAdi.port': 'A port cannot be added to a domain.',
@@ -35,8 +39,8 @@ const en = {
   'alanAdi.domain_limit': 'You can add up to 5 domains.',
   siteGecersiz: 'The site is not valid.',
   siteOlusturuldu: 'Site created.',
-  tasarimlarKaydedilemedi: 'The designs available to the office could not be saved, so the owner cannot complete setup. Save them under Site › Theme › "Designs available to the office".',
-  kurulumOkunamadi: 'The first-time setup status could not be read; check the designs available to the office under Site › Theme.',
+  tasarimlarKaydedilemedi: `The designs available to the office could not be saved, so the owner cannot complete setup. Save them under ${siteMenusu.ayarlar} › ${sekme.tema} › "${sekme.ofisTasarimlari}".`,
+  kurulumOkunamadi: `The first-time setup status could not be read; check the designs available to the office under ${siteMenusu.ayarlar} › ${sekme.tema}.`,
   ofisYok: 'The office could not be found.',
   davetKabul: 'The invitation email was accepted by the email provider. Earlier invitation links no longer work.',
   davetIptal: 'Invitation cancelled. The link no longer works.',
@@ -44,9 +48,9 @@ const en = {
   ofisAktifDegil: 'The office could not be found or is not active.',
   davetOlusmadi: 'The invitation could not be created. Please try again.',
   davetDemo: 'Demo office: the invitation email was not sent to a real address.',
-  davetGitmedi: 'The invitation email could not be sent. The invitation is pending; try again shortly with "Send invitation".',
+  davetGitmedi: `The invitation email could not be sent. The invitation is pending; try again shortly with "${davet.gonder}".`,
   davetZamani: 'The invitation email was sent but the time could not be saved; the console may show it as not sent.',
   davetYok: 'There is no pending invitation to cancel.',
-  davetIlkGitmedi: 'The invitation email could not be sent. The invitation is pending; try again with "Send invitation".',
+  davetIlkGitmedi: `The invitation email could not be sent. The invitation is pending; try again with "${davet.gonder}".`,
 } satisfies Ceviri<typeof OFIS_ISLEM>;
 export default en;

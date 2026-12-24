@@ -15,6 +15,7 @@ import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { ALAN_ADI } from '@/i18n/tr/panel/alan-adi';
 import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
 import { AYAR_FORMLARI } from '@/i18n/tr/panel/ayar-formlari';
+import { BROSUR } from '@/i18n/tr/panel/brosur';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
@@ -24,6 +25,7 @@ import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
 import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
 import { GIRIS } from '@/i18n/tr/panel/giris';
 import { GOREV } from '@/i18n/tr/panel/gorev';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
 import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
 import { ILAN_LISTESI } from '@/i18n/tr/panel/ilan-listesi';
@@ -36,9 +38,11 @@ import { MARKA_FORMU } from '@/i18n/tr/panel/marka-formu';
 import { MARKA_GORSELI } from '@/i18n/tr/panel/marka-gorseli';
 import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
+import { SEO_FORMU } from '@/i18n/tr/panel/seo-formu';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { SITE_CUBUGU } from '@/i18n/tr/panel/site-cubugu';
 import { SITE_FORMLARI } from '@/i18n/tr/panel/site-formlari';
@@ -86,6 +90,8 @@ export const RANDEVU_MODULLERI: readonly Modul[] = [RANDEVU_FORMU, TALEP_EKRANI,
 /** Talep sayfası; pano modülü "Satış kaybedildi" penceresi içindir */
 export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU, KRITER_PANELI, ...GOREV_MODULLERI];
 export const SATIS_MODULLERI: readonly Modul[] = [SATIS_PANOSU, CRM];
+/** Analitik › Talep Radar haritası (öteki analitik metinleri yalnız sunucudadır) */
+export const RADAR_MODULLERI: readonly Modul[] = [RADAR_HARITASI];
 export const ASAMA_MODULLERI: readonly Modul[] = [ASAMA_YONETIMI];
 /** Kullanıcılar › Kayıt devri, Ayarlar › Danışman görünürlüğü */
 export const KAYIT_DEVRI_MODULLERI: readonly Modul[] = [KAYIT_DEVRI, CRM];
@@ -102,6 +108,12 @@ export const YENI_ILAN_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN];
 export const ILAN_DUZENLEME_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN_DOGRULAMA, FOTOGRAFLAR, FOTOGRAF_HATASI, SITE_ADRESI, HARITA, ILAN, ...ESLESME_MODULLERI];
 /** Koleksiyonlar: seçki formu ve bağlantı düğmeleri */
 export const SECKI_MODULLERI: readonly Modul[] = [SECKI_FORMU, SITE_ADRESI];
+/** Yazı, sayfa ve bölge düzenleyicileri */
+export const ICERIK_MODULLERI: readonly Modul[] = [ICERIK_DUZENLEYICI];
+/** SEO: site geneli ayarlar ve yönlendirme penceresi */
+export const SEO_MODULLERI: readonly Modul[] = [SEO_FORMU, ICERIK_DUZENLEYICI, MARKA_GORSELI, SITE_CUBUGU];
+/** İlan broşürünün araç çubuğu */
+export const BROSUR_MODULLERI: readonly Modul[] = [BROSUR];
 /** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
 export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];
 

@@ -1,5 +1,6 @@
 import type { Ceviri } from '@/i18n/cekirdek';
 import type { ESLESMELER } from '@/i18n/tr/panel/eslesmeler';
+import kart from '@/i18n/en/panel/musteri-karti';
 
 const en = {
   baslik: 'Matches',
@@ -19,7 +20,7 @@ const en = {
   askida: 'Matching is currently off',
   askidaAciklama: 'Matching and the match inbox are off because the subscription is suspended. Your records come back unchanged when you renew.',
   kurulmadi: 'The match inbox is not set up yet',
-  kurulmadiAciklama: 'New matches will appear here once the related update has been applied. Matching listings still appear on the client\'s Search criteria tab.',
+  kurulmadiAciklama: `New matches will appear here once the related update has been applied. Matching listings still appear on the client's ${kart['sekme.kriterler']} tab.`,
   musterilereGit: 'Go to clients',
   durumSecimi: 'Match status',
   beyan: '“Passed on” is what the agent has reported; KARAYS does not message the client and does not know whether the client has seen the listing.',
