@@ -108,6 +108,17 @@ export interface SaveResult {
 }
 
 /**
+ * Ada / parsel, konum gizliliği geçişinden sonra kapalı property_parcels tablosunda durur; properties sütunları yalnız giriş
+ * kapısıdır: null "dokunma", '' "sil" demektir. Geçişten önceki şemada '' boş değer olarak saklanır (panelde aynı görünür).
+ */
+function parcelWrite(patch: PropertyPatch): Pick<PropertyPatch, 'block_no' | 'parcel_no'> {
+  return {
+    ...('block_no' in patch ? { block_no: patch.block_no ?? '' } : {}),
+    ...('parcel_no' in patch ? { parcel_no: patch.parcel_no ?? '' } : {}),
+  };
+}
+
+/**
  * Otomatik kaydetme. İyimser eşzamanlılık: `updated_at` değişmişse (başka bir
  * kullanıcı/sekme kaydetmiş) kayıt yapılmaz ve "conflict" döner.
  */
@@ -132,7 +143,7 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
     if (Object.keys(patch).length > 0) {
       const { data, error } = await ctx.supabase
         .from('properties')
-        .update({ ...patch, updated_by: ctx.user.id })
+        .update({ ...patch, ...parcelWrite(patch), updated_by: ctx.user.id })
         .eq('id', id)
         .eq('updated_at', input.expectedUpdatedAt)
         .select('id');
@@ -268,8 +279,13 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
   return runAction(async () => {
     const ctx = await requirePermission('properties.create');
     await loadOwned(ctx, id);
-    const { data: source, error } = await ctx.supabase.from('properties').select('*').eq('id', id).single();
+    const [{ data: source, error }, { data: parcel, error: parcelError }] = await Promise.all([
+      ctx.supabase.from('properties').select('*').eq('id', id).single(),
+      ctx.supabase.from('property_parcels').select('block_no, parcel_no').eq('property_id', id).maybeSingle(),
+    ]);
     assertNoDbError(error);
+    // Yalnız "tablo yok" (geçişten önceki şema) yok sayılır; başka hatada ada / parselsiz kopya oluşmaz
+    if (parcelError && !['42P01', 'PGRST205'].includes(parcelError.code)) assertNoDbError(parcelError);
     if (!source) throw new NotFoundError();
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
@@ -278,7 +294,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     ]);
     const copy = Object.fromEntries(Object.entries(source).filter(([k]) => !omit.has(k)));
     const title = `${source.title} (kopya)`.slice(0, 120);
-    const insert = { ...copy, title, slug: '', reference_no: '', status: 'draft', created_by: ctx.user.id } as TablesInsert<'properties'>;
+    const insert = { ...copy, ...parcel, title, slug: '', reference_no: '', status: 'draft', created_by: ctx.user.id } as TablesInsert<'properties'>;
     const { data: created, error: insertError } = await ctx.supabase.from('properties').insert(insert).select('id').single();
     assertNoDbError(insertError);
     if (!created) throw new ActionError('İlan kopyalanamadı.');

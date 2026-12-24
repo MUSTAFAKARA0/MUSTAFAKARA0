@@ -109,9 +109,11 @@ with checks(sira, dosya, kosul) as (
   (78, 'pending/20270614000008_presentation_request_assign.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_request_appointment' and prosrc like '%SR: %')),
   (79, 'pending/20270614000009_list_indexes.sql', to_regclass('public.properties_org_updated_idx') is not null),
   (80, 'pending/20270614000010_task_read_fast.sql', exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'tasks' and policyname = 'tasks_read' and qual like '%created_by, NULL::uuid,%')),
-  (81, 'pending/20270616000001_location_data.sql', to_regclass('public.location_data_log') is not null),
-  (82, 'pending/20270617000001_content_translations.sql', to_regclass('public.content_translations') is not null and exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'content_translations_before_write')),
-  (83, 'pending/20270617000002_panel_locale.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'panel_locale'))
+  (81, 'pending/20270615000001_location_privacy.sql', to_regclass('public.property_parcels') is not null
+                                                       and exists (select 1 from pg_trigger where tgname = 'zz_properties_public_location' and tgrelid = to_regclass('public.properties') and not tgisinternal)),
+  (82, 'pending/20270616000001_location_data.sql', to_regclass('public.location_data_log') is not null),
+  (83, 'pending/20270617000001_content_translations.sql', to_regclass('public.content_translations') is not null and exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'content_translations_before_write')),
+  (84, 'pending/20270617000002_panel_locale.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'panel_locale'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),
