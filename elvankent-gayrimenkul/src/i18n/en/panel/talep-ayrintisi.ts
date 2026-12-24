@@ -10,6 +10,10 @@ const en = {
   binaYasi: 'Building age',
   durum: 'Condition',
   istenenRandevu: 'Requested appointment',
+  formdakiAd: 'Name entered on the form (not verified)',
+  formdakiTelefon: 'Phone entered on the form (not verified)',
+  formdakiEposta: 'Email entered on the form (not verified)',
+  formKvkkOnayi: 'Privacy notice (KVKK) consent on this form',
   pazarlamaIzni: 'Marketing consent',
   pazarlamaIzniIstendi: 'Requested on the form; confirm with the person before you record it',
 } satisfies Ceviri<typeof TALEP_AYRINTISI>;

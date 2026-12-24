@@ -667,6 +667,10 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/task_read_fast/', pending: '20270614000010_task_read_fast.sql', first: 'drop policy if exists tasks_read on public.tasks;', fn: null, hashFrom: null },
     // KG: konum gizliliği; 05 yaklaşık ilanları mahalle merkezine alır (aşağıda)
     { dir: 'supabase/ops/location_privacy/', pending: '20270615000001_location_privacy.sql', first: 'create unique index if not exists properties_id_org_key', fn: 'public.sync_public_location', hashFrom: 'create or replace function public.sync_public_location(' },
+    // Form, CRM ve platform sınırları: her paketin 05'i önceki tanımları birebir kurar (aşağıda)
+    { dir: 'supabase/ops/form_safety/', pending: '20270615000002_form_safety.sql', first: 'create or replace function public.submit_lead(', fn: 'public.submit_lead', hashFrom: 'create or replace function public.submit_lead(' },
+    { dir: 'supabase/ops/crm_integrity/', pending: '20270615000003_crm_integrity.sql', first: 'create or replace function public.crm_claim_lead(', fn: 'public.crm_claim_lead', hashFrom: 'create or replace function public.crm_claim_lead(' },
+    { dir: 'supabase/ops/platform_exposure/', pending: '20270615000004_platform_exposure.sql', first: 'create or replace function public.org_plan(', fn: 'public.org_plan', hashFrom: 'create or replace function public.org_plan(' },
     // KV: 81 il, 973 ilçe, Etimesgut ve Sincan mahalleleri; yalnız veri ve kapalı bir geri dönüş kaydı ekler, 05 kullanılmayan satırları siler
     { dir: 'supabase/ops/location_data/', pending: '20270616000001_location_data.sql', first: 'create table if not exists public.location_data_log (', fn: null, hashFrom: null },
     // CT: ofis içeriğinin isteğe bağlı İngilizcesi; yalnız yeni tablo, 05 kayıtlı çeviri varsa durur
@@ -805,7 +809,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy location_data content_translations panel_locale\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data content_translations panel_locale\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -968,6 +972,36 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       for (const f of ['01_preflight.sql', '03_apply.sql']) assert.ok(read(`supabase/ops/location_privacy/${f}`).includes(`'${hash}'`), `${f}: ${src}`);
     }
     assert.match(read('supabase/ops/location_privacy/README.md'), /mahalle merkezine alır/i);
+  });
+  test('20270615… paketleri: 05 her fonksiyonu SON önceki tanımından birebir kurar; 01 ve 03 iki özeti kapı olarak kullanır', () => {
+    const packs = {
+      'form_safety|20270615000002_form_safety.sql': {
+        submit_lead: 'migrations/20260926000007_v2_security.sql', submit_search_request: 'pending/20261222000001_search_criteria.sql',
+        submit_platform_lead: 'migrations/20261002000001_karay_platform.sql', auth_password_reset_allowed: 'migrations/20261010000001_password_reset_requests.sql',
+      },
+      'crm_integrity|20270615000003_crm_integrity.sql': {
+        crm_claim_lead: 'pending/20261209000001_customer_management.sql', crm_customer_system_columns_guard: 'pending/20261209000001_customer_management.sql',
+        organization_members_target_guard: 'pending/20261108000002_tenant_member_guard.sql',
+      },
+      'platform_exposure|20270615000004_platform_exposure.sql': { org_plan: 'pending/20261025000002_ops02_subscription_limits.sql' },
+    };
+    const all = [...migrations.map((f) => `migrations/${f}`), ...readdirSync(new URL('supabase/pending/', root)).sort().map((f) => `pending/${f}`)];
+    for (const [key, fns] of Object.entries(packs)) {
+      const [name, pending] = key.split('|');
+      for (const [fn, source] of Object.entries(fns)) {
+        const head = `create or replace function public.${fn}(`;
+        const defs = all.filter((f) => read(`supabase/${f}`).includes(`\n${head}`));
+        assert.deepEqual(defs.slice(-2), [source, `pending/${pending}`], `${fn}: önceki tanım değişti ya da sonradan yeniden tanımlandı`);
+        const src = read(`supabase/${source}`);
+        const def = src.slice(src.lastIndexOf(`\n${head}`) + 1).match(/^[\s\S]*?\n\$\$;/)[0];
+        assert.ok(norm(read(`supabase/ops/${name}/05_rollback.sql`)).includes(norm(def)), `${fn}: tanım birebir`);
+        for (const f of ['01_preflight.sql', '03_apply.sql']) {
+          const sql = read(`supabase/ops/${name}/${f}`);
+          for (const d of [def, read(`supabase/pending/${pending}`)]) assert.ok(sql.includes(`'${md5(prosrc(d, head))}'`), `${name}/${f}: ${fn}`);
+        }
+      }
+      assert.match(read(`supabase/ops/${name}/README.md`), /geri açar/i, `${name}: README geri almanın etkisini söyler`);
+    }
   });
 });
 

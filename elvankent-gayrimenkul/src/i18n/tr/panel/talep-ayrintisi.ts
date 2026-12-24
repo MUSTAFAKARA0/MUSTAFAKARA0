@@ -10,6 +10,10 @@ export const TALEP_AYRINTISI = modul('panel/talep-ayrintisi', {
   binaYasi: 'Bina yaşı',
   durum: 'Durum',
   istenenRandevu: 'İstenen randevu',
+  formdakiAd: 'Formda yazılan ad (doğrulanmadı)',
+  formdakiTelefon: 'Formda yazılan telefon (doğrulanmadı)',
+  formdakiEposta: 'Formda yazılan e-posta (doğrulanmadı)',
+  formKvkkOnayi: 'Bu formdaki KVKK onayı',
   pazarlamaIzni: 'Pazarlama izni',
   pazarlamaIzniIstendi: 'Formda istendi; kaydetmeden önce kişiyle doğrulayın',
 });

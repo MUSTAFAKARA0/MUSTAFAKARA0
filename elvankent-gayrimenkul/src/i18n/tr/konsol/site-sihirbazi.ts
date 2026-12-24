@@ -29,6 +29,7 @@ export const SITE_SIHIRBAZI = modul('konsol/site-sihirbazi', {
   'cihaz.tablet': 'Tablet',
   'cihaz.mobile': 'Telefon',
   'hata.kisaAd': 'Kısa ad en az 3 karakter olmalıdır (harf, rakam, tire).',
+  'hata.kisaAdAyrilmis': 'Bu kısa ad sistem tarafından kullanılıyor.',
   'hata.onek': 'İlan no öneki 2–5 büyük harf olmalıdır (ör. ABC).',
   'hata.sahipAdi': 'Sahip adı en az 2 karakter olmalıdır.',
   'hata.sahipEposta': 'Sahip için geçerli bir e-posta girin.',

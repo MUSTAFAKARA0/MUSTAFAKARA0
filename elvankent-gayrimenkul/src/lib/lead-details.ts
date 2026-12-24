@@ -12,8 +12,17 @@ const VALUATION_FIELDS = [
   ['condition', 'valuation_condition', 'durum'],
 ] as const;
 
+/** Formdaki bilgi var olan müşteri kartından farklıysa (kart formla değişmez; ofis kişiyle doğrular) */
+const SUBMITTED_FIELDS = [
+  ['submitted_name', 'formdakiAd'],
+  ['submitted_phone', 'formdakiTelefon'],
+  ['submitted_email', 'formdakiEposta'],
+] as const;
+
 const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const asText = (v: unknown): string | null => (typeof v === 'number' || (typeof v === 'string' && v !== '') ? String(v) : null);
+/** Geçersiz tarih satırı atlanır: tek bozuk değer talep sayfasını kapatmaz */
+const asDate = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
 
 /** Talebin `details` alanından talep sayfasında gösterilecek [etiket, değer] satırları; bilinmeyen anahtarlar atlanır. Başka dil: leadDetailRows(details, getT) */
 export function leadDetailRows(details: unknown, cevir: <D extends Sozluk>(m: Modul<D>) => T<D> = trCevirici): [string, string][] {
@@ -28,8 +37,14 @@ export function leadDetailRows(details: unknown, cevir: <D extends Sozluk>(m: Mo
     const value = asText(valuation[key]) ?? asText(d[flat]);
     if (value !== null) rows.push([t(label), key === 'condition' && Object.hasOwn(durumlar, value) ? durumlar[value] : value]);
   }
-  const appointment = asText(d.appointment_at);
+  const appointment = asDate(d.appointment_at);
   if (appointment) rows.push([t('istenenRandevu'), formatDateTime(appointment, t.locale)]);
+  for (const [key, label] of SUBMITTED_FIELDS) {
+    const value = asText(d[key]);
+    if (value !== null) rows.push([t(label), value]);
+  }
+  const consentAt = asDate(d.submitted_consent_at);
+  if (consentAt) rows.push([t('formKvkkOnayi'), formatDateTime(consentAt, t.locale)]);
   // Formdaki telefon / e-posta mevcut müşteriyle eşleşti: izin kendiliğinden yazılmaz, ofis doğrular
   if (d.marketing_consent_requested === true) rows.push([t('pazarlamaIzni'), t('pazarlamaIzniIstendi')]);
   return rows;

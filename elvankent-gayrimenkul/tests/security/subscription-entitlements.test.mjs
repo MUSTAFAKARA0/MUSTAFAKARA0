@@ -289,11 +289,14 @@ describe('SE abonelik ve paket hakları', () => {
     assert.ok((await a.owner.client.rpc('org_entitlement_core', { p_org: a.id })).error, 'iç fonksiyon istemciye açık');
     assert.ok((await anon.rpc('org_entitlement_core', { p_org: a.id })).error);
     const fake = await a.owner.client.rpc('platform_record_payment_event', { p_org: a.id, p_provider: 'test', p_event_id: `${RUN}-fake`, p_status: 'succeeded', p_period_end: at(365) });
-    assert.ok(fake.error && /forbidden/.test(fake.error.message), 'ofis sahibi kendi aboneliğini uzattı');
+    assert.ok(fake.error && /permission denied/.test(fake.error.message), 'ofis sahibi kendi aboneliğini uzattı');
     const sa = await makeUser('platform');
     assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', sa.id)).error);
     await aal2(sa.client);
-    assert.equal((await sa.client.rpc('platform_record_payment_event', { p_org: b.id, p_provider: 'test', p_event_id: `${RUN}-sa`, p_status: 'pending' })).data, 'recorded');
+    // 20270615000004: eski ödeme kaydı fonksiyonu yalnız sunucudan; süper yönetici oturumu da çağıramaz (iki adımlı doğrulamalı olsa bile)
+    const pending = { p_org: b.id, p_provider: 'test', p_event_id: `${RUN}-sa`, p_status: 'pending' };
+    assert.match((await sa.client.rpc('platform_record_payment_event', pending)).error?.message ?? '', /permission denied/);
+    assert.equal((await service.rpc('platform_record_payment_event', pending)).data, 'recorded');
     // Ödeme olayları: B sahibi görür, A sahibi görmez, anon görmez, istemci yazamaz
     assert.equal(((await b.owner.client.from('subscription_payment_events').select('id').eq('organization_id', b.id)).data ?? []).length, 1);
     assert.equal(((await a.owner.client.from('subscription_payment_events').select('id').eq('organization_id', b.id)).data ?? []).length, 0);

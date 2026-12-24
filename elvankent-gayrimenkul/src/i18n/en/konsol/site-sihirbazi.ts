@@ -29,6 +29,7 @@ const en = {
   'cihaz.tablet': 'Tablet',
   'cihaz.mobile': 'Phone',
   'hata.kisaAd': 'The short name must be at least 3 characters (letters, numbers, hyphens).',
+  'hata.kisaAdAyrilmis': 'This short name is reserved by the system.',
   'hata.onek': 'The listing number prefix must be 2–5 capital letters (e.g. ABC).',
   'hata.sahipAdi': 'The owner name must be at least 2 characters.',
   'hata.sahipEposta': 'Enter a valid email address for the owner.',

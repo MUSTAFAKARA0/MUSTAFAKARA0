@@ -7,7 +7,15 @@ import { slugify } from '@/lib/slug';
  * Organizasyon (kiracı) açma girdileri — saf şemalar (sunucu işlemleri ve sihirbaz formu).
  * Doğrulama sunucuda TEKRAR yapılır; istemci doğrulaması yalnızca kullanıcı içindir.
  */
-export const RESERVED_SLUGS = new Set(['admin', 'api', 'platform', 'www', 'app', 'mail', 'static', 'assets', 't', 'onizleme', 'koleksiyon']);
+/**
+ * Ofis kısa adı aynı zamanda alt alan adıdır ({kısa ad}.{PLATFORM_ROOT_DOMAIN}): platformun kendi adları, sık kullanılan
+ * hizmet adları ve DNS'te e-posta için kullanılan adlar (send, rsend, resend) yeni ofise verilmez. Var olan ofisler etkilenmez.
+ */
+export const RESERVED_SLUGS = new Set([
+  'admin', 'api', 'platform', 'www', 'app', 'panel', 'static', 'assets', 't', 'onizleme', 'koleksiyon',
+  'karay', 'karays', 'destek', 'support', 'status', 'demo', 'test',
+  'mail', 'smtp', 'send', 'rsend', 'resend',
+]);
 
 export const orgSemasi = (t: T<typeof OFIS_ISLEM.tr>) => z.object({
   name: z

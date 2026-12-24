@@ -20,9 +20,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { slugify } from '@/lib/slug';
+import { toUploadableLogo } from '@/lib/svg-logo';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
 import { zodHatasi } from '@/lib/zod-tr';
+import { RESERVED_SLUGS } from '@/modules/platform/org-schema';
 import { encodePreviewPayload, siteBilgiSemasi, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
 import { FamilyFilters, segmentAdi } from '@/components/site-editor/family-filters';
 import { DEFAULT_STATE, filterFamilies, resultText, segmentCounts, sortFamilies, type CatalogState } from '@/components/site-editor/family-catalog-logic';
@@ -161,6 +163,7 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
     const parsed = siteBilgiSemasi(bilgiT).safeParse(info, { error: zodHatasi(dogrulamaT) });
     if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path.join('.')] ??= issue.message;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(account.slug) || account.slug.length < 3) next.slug = t('hata.kisaAd');
+    else if (RESERVED_SLUGS.has(account.slug)) next.slug = t('hata.kisaAdAyrilmis');
     if (!/^[A-Z]{2,5}$/.test(account.prefix)) next.prefix = t('hata.onek');
     if (account.owner_name.trim().length < 2) next.owner_name = t('hata.sahipAdi');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.owner_email.trim())) next.owner_email = t('hata.sahipEposta');
@@ -216,11 +219,13 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
     const warnings = [...res.data.warnings];
     if (logo) {
       setCreating('logo');
-      const fd = new FormData();
-      fd.set('orgId', res.data.id);
-      fd.set('kind', 'logo');
-      fd.set('file', logo);
-      const up = await fetch('/api/platform/branding', { method: 'POST', body: fd }).catch(() => null);
+      const up = await (async () => {
+        const fd = new FormData();
+        fd.set('orgId', res.data.id);
+        fd.set('kind', 'logo');
+        fd.set('file', await toUploadableLogo(logo, 'logo'));
+        return fetch('/api/platform/branding', { method: 'POST', body: fd });
+      })().catch(() => null);
       if (!up?.ok) warnings.push(t('hata.logo'));
     }
     setCreating('yayin');

@@ -280,7 +280,7 @@ describe('Kiracı izolasyonu (Tenant A ↔ Tenant B)', { skip }, () => {
     assert.ok(up.error, "B'nin özel klasörüne yüklendi");
     const upPublic = await a.storage.from('media').upload(`organizations/${T.B.orgId}/x/${randomUUID()}.webp`, PNG, { contentType: 'image/webp' });
     assert.ok(upPublic.error, "B'nin herkese açık klasörüne yüklendi");
-    const upBrand = await a.storage.from('branding').upload(`organizations/${T.B.orgId}/branding/logo-x.png`, PNG, { contentType: 'image/png' });
+    const upBrand = await a.storage.from('branding').upload(`organizations/${T.B.orgId}/branding/logo-${'a'.repeat(16)}-1x1.png`, PNG, { contentType: 'image/png' });
     assert.ok(upBrand.error, "B'nin marka klasörüne yüklendi");
     const list = await a.storage.from('media-originals').list(`organizations/${T.B.orgId}/properties/${T.B.publishedId}/images/${T.B.mediaId}`);
     assert.ok(list.error || (list.data ?? []).length === 0, "B'nin klasörü listelendi");
