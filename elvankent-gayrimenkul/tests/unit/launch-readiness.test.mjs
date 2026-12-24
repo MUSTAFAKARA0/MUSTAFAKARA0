@@ -297,7 +297,7 @@ describe('LR-08 CI E2E ortamı', () => {
     const block = database.match(/^( *)env_line\(\) \{\n[\s\S]*?^\1\} > \.env\.local$/m);
     assert.ok(block, ".env.local'ı yazan blok bulundu");
     const script = block[0].split('\n').map((l) => l.slice(block[1].length)).join('\n');
-    const env = { PATH: process.env.PATH, API_URL: 'http://127.0.0.1:54321', ANON_KEY: 'anon.ornek.imza', SERVICE_ROLE_KEY: 'servis.ornek.imza' };
+    const env = { PATH: process.env.PATH, API_URL: 'http://127.0.0.1:54321', ANON_KEY: 'anon.ornek.imza', SERVICE_ROLE_KEY: 'servis.ornek.imza', PUBLISHABLE_KEY: 'sb_publishable_ornek', SECRET_KEY: 'sb_secret_ornek' };
     const r = spawnSync('bash', ['--noprofile', '--norc', '-c', `set -euo pipefail\n${script}`], { cwd: dir, env, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return path.join(dir, '.env.local');
@@ -308,6 +308,9 @@ describe('LR-08 CI E2E ortamı', () => {
     assert.equal(text.match(/^SITE_ENV=/gm)?.length, 1, 'SITE_ENV bir kez yazılır');
     const env = parseEnv(text).SITE_ENV;
     assert.equal(env, 'demo');
+    // Ana test işi yeni tür Supabase anahtarlarıyla koşar (eski tür database-legacy-schema işinde sınanır)
+    assert.equal(parseEnv(text).NEXT_PUBLIC_SUPABASE_ANON_KEY, 'sb_publishable_ornek');
+    assert.equal(parseEnv(text).SUPABASE_SERVICE_ROLE_KEY, 'sb_secret_ornek');
     const prev = process.env.SITE_ENV;
     process.env.SITE_ENV = env;
     try {
@@ -672,6 +675,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/platform_exposure/', pending: '20270615000004_platform_exposure.sql', first: 'create or replace function public.org_plan(', fn: 'public.org_plan', hashFrom: 'create or replace function public.org_plan(' },
     // KV: 81 il, 973 ilçe, Etimesgut ve Sincan mahalleleri; yalnız veri ve kapalı bir geri dönüş kaydı ekler, 05 kullanılmayan satırları siler
     { dir: 'supabase/ops/location_data/', pending: '20270616000001_location_data.sql', first: 'create table if not exists public.location_data_log (', fn: null, hashFrom: null },
+    // BN: bildirim ayarı işlem kaydının iki satırı; 05 fonksiyonu 20260928000001 tanımına birebir döndürür (aşağıda)
+    { dir: 'supabase/ops/notification_audit_fix/', pending: '20270616000002_notification_audit_fix.sql', first: 'create or replace function public.audit_notification_settings()', fn: 'public.audit_notification_settings', hashFrom: 'create or replace function public.audit_notification_settings' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -804,7 +809,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -909,6 +914,18 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       norm(read('supabase/ops/list_indexes/03_apply.sql')),
       /^begin; set local lock_timeout = '3s'; set local statement_timeout = '30s'; lock table public\.media_assets, public\.properties, public\.audit_logs in share mode; do \$koruma\$/,
     );
+  });
+  test('notification_audit_fix: özgün tanımdan yalnız iki satır değişir; yetki, tetikleyici, tablo ve veri ifadesi yok; 05 özgün tanımı birebir kurar', () => {
+    const def = (sql) => { const i = sql.indexOf('\ncreate or replace function public.audit_notification_settings()') + 1; return sql.slice(i, sql.indexOf('$$;', i) + 3); };
+    const eski = def(read('supabase/migrations/20260928000001_stage3_notifications.sql')).split('\n');
+    const pending = read('supabase/pending/20270616000002_notification_audit_fix.sql');
+    const yeni = def(pending).split('\n');
+    assert.equal(yeni.length, eski.length);
+    const farkli = yeni.filter((l, i) => l !== eski[i]);
+    assert.equal(farkli.length, 2);
+    for (const l of farkli) assert.match(l, /array_append\(v_fields, 'notify_(new_lead|emails)'\); end if;$/);
+    assert.equal(norm(pending), norm(yeni.join('\n')), 'dosyada başka ifade yok');
+    assert.ok(read('supabase/ops/notification_audit_fix/05_rollback.sql').includes(eski.join('\n')), '05 özgün tanım');
   });
   test('task_read_fast: 05 politikayı task_scope tanımından birebir kurar; 01, 03 ve 04 görünürlük fonksiyonlarının güncel özetlerini kapı olarak kullanır', () => {
     const ts = read('supabase/pending/20270308000001_task_scope.sql');
