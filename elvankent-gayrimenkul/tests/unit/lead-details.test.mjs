@@ -27,5 +27,16 @@ test('TD-03 mevcut müşterinin pazarlama izni isteği doğrulanması için beli
   assert.deepEqual(leadDetailRows({ marketing_consent_requested: false }), []);
 });
 test('TD-04 beklenmeyen biçim sayfayı bozmaz', () => {
-  for (const v of [null, undefined, [], 'x', { valuation: null }, { valuation: 'x' }, { valuation: [] }, { valuation: { location: { a: 1 } } }]) assert.deepEqual(leadDetailRows(v), []);
+  for (const v of [null, undefined, [], 'x', { valuation: null }, { valuation: 'x' }, { valuation: [] }, { valuation: { location: { a: 1 } } }, { submitted_consent_at: 'x' }, { appointment_at: 'x' }]) assert.deepEqual(leadDetailRows(v), []);
+});
+
+test('formda karttan farklı yazılan bilgi "doğrulanmadı" etiketiyle gösterilir', () => {
+  const rows = leadDetailRows({ submitted_name: 'Deneme Kişi', submitted_phone: '05000000000', submitted_email: 'deneme@example.test', submitted_consent_at: '2026-12-01T09:00:00Z' });
+  assert.deepEqual(rows.slice(0, 3), [
+    ['Formda yazılan ad (doğrulanmadı)', 'Deneme Kişi'],
+    ['Formda yazılan telefon (doğrulanmadı)', '05000000000'],
+    ['Formda yazılan e-posta (doğrulanmadı)', 'deneme@example.test'],
+  ]);
+  assert.equal(rows[3][0], 'Bu formdaki KVKK onayı');
+  assert.equal(rows.length, 4);
 });

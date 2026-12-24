@@ -1,4 +1,5 @@
 import { VercelInsights } from '@/components/common/vercel-insights';
+import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 
 /**
  * RootDocument'ın bildirim kutusuz (sonner) ve demo şeritsiz hafif sürümü: bildirim göstermeyen, örnek veri içermeyen yüzeyler
@@ -9,6 +10,8 @@ export function RootDocumentLite({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr" data-scroll-behavior="smooth">
       <body className="min-h-dvh">
+        {/* Sayfa etkinleşmeden yazılanlar kaybolmasın (RootDocument ile aynı) */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
         {children}
         {/* Vercel Speed Insights / Analytics yalnızca Vercel ortamında (VERCEL=1) */}
         {process.env.VERCEL === '1' && <VercelInsights />}

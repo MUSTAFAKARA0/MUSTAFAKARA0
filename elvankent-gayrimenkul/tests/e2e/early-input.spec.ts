@@ -7,6 +7,9 @@ import { createClient } from '@supabase/supabase-js';
  *   ERK-01 ilan formu (metin, sayı, liste): kendiliğinden kaydedilir, yenilenince de görünür
  *   ERK-02 talep notu ve türü · ERK-03 müşteri formu etkinleşmeden gönderilirse yazılanlar silinmez, adrese yazılmaz
  *   ERK-04 ayarlar (metin, seçenek) · ERK-05 yazmaya devam edilirken imleç ve metin bozulmaz
+ *   ERK-07 seçenek grubunda fikir değiştirilirse yalnız son seçim geçer · ERK-08 hiçbir alan değiştirilmeden erken gönderim
+ *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge)
+ *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -155,6 +158,79 @@ for (const [name, use] of [
       await release;
       await expect(field).toHaveValue(`Baş${text} son`);
       await expect.poll(async () => (await db.from('properties').select('complex_name').eq('id', X.listing).single()).data?.complex_name, { timeout: 20_000 }).toBe(`Baş${text} son`);
+    });
+
+    test('ERK-06 bir dakikayı aşan açılış: yazılan değer ve gönderilen form yine aktarılır', async ({ page }) => {
+      await login(page);
+      await page.clock.install();
+      const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
+      const full = `Erken Yazma ${name === 'telefon' ? 'Tel' : 'Mas'} Geç ${RUN}`;
+      const field = page.locator('input[name="full_name"]').first();
+      await field.fill(full);
+      await field.press('Enter');
+      // Önce ilk dakika, sonra seyrek yoklamanın içinde birkaç dakika daha geçer; zamanlayıcılar yol boyunca çalışır
+      await page.clock.runFor('01:05');
+      await page.clock.runFor('04:00');
+      await expect(field).toHaveValue(full);
+      await activate();
+      await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+      expect((await db.from('customers').select('full_name').eq('id', X.customer).single()).data).toEqual({ full_name: full });
+    });
+
+    test('ERK-07 seçenek grubu: fikir değiştirilirse yalnız son seçim geçer', async ({ page }) => {
+      await login(page);
+      const scopes = page.locator('input[name="agent_scope"]');
+      const save = page.locator('form', { has: scopes }).getByRole('button', { name: 'Kaydet' });
+      for (const back of ['kayıtlı seçenek', 'ilk değişiklik'] as const) {
+        const activate = await openSlowly(page, '/admin/ayarlar');
+        await scopes.first().waitFor();
+        const all = await scopes.evaluateAll((els) => els.map((e) => ({ value: (e as HTMLInputElement).value, on: (e as HTMLInputElement).checked })));
+        const saved = all.find((x) => x.on)!.value;
+        const [a, b] = all.filter((x) => !x.on).map((x) => x.value);
+        const last = back === 'kayıtlı seçenek' ? saved : a;
+        for (const v of [a, back === 'kayıtlı seçenek' ? saved : b, last]) await page.locator(`input[name="agent_scope"][value="${v}"]`).check();
+        // Aynı ekrandaki metin alanı da değişir: sayacı görünce aktarımın bittiği anlaşılır
+        await page.getByLabel('Ana sayfa başlığı').fill('Erken başlık');
+        await activate();
+        await expect(page.getByText('12/120')).toBeVisible({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        await expect(page.locator(`input[name="agent_scope"][value="${last}"]`), back).toBeChecked();
+        await expect(save, back).toBeEnabled({ enabled: last !== saved });
+      }
+    });
+
+    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page }) => {
+      await login(page);
+      for (let i = 0; i < 4; i++) {
+        const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
+        const field = page.locator('input[name="full_name"]').first();
+        await field.click(); // alan görünmeden basılan Enter hiçbir yere gitmez
+        await field.press('Enter');
+        await activate();
+        await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+        expect(page.url()).not.toContain('full_name');
+      }
+    });
+
+    test('ERK-09 geri dönüşte tarayıcının koyduğu eski değer ekranda kalmaz', async ({ page }) => {
+      await login(page);
+      const activate = await openSlowly(page, '/admin/ayarlar');
+      const title = page.getByLabel('Ana sayfa başlığı');
+      const saved = await title.inputValue();
+      await title.fill('Kaydedilmemiş eski değer');
+      await page.goto('/iletisim', { waitUntil: 'commit' });
+      await activate();
+      await page.goBack({ waitUntil: 'load' });
+      await expect(title).toHaveValue(saved, { timeout: 20_000 });
+    });
+
+    test('ERK-10 KARAYS formu: erken seçilen talep türü gönderilecek değere geçer', async ({ page }) => {
+      const activate = await openSlowly(page, '/karay');
+      const demo = page.locator('input[name="kind-choice"][value="demo"]');
+      await demo.waitFor({ state: 'attached' });
+      await demo.evaluate((el) => (el as HTMLInputElement).click());
+      await activate();
+      await expect(page.locator('input[name="kind"]')).toHaveValue('demo', { timeout: 20_000 });
     });
   });
 }
