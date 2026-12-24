@@ -664,6 +664,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/list_indexes/', pending: '20270614000009_list_indexes.sql', first: 'create index if not exists properties_org_updated_idx', fn: null, hashFrom: null },
     // TQ: yalnız görev okuma politikasının hızlı eşdeğeri; 05 politikayı task_scope tanımına birebir döndürür (aşağıda)
     { dir: 'supabase/ops/task_read_fast/', pending: '20270614000010_task_read_fast.sql', first: 'drop policy if exists tasks_read on public.tasks;', fn: null, hashFrom: null },
+    // KG: konum gizliliği; 05 yaklaşık ilanları mahalle merkezine alır (aşağıda)
+    { dir: 'supabase/ops/location_privacy/', pending: '20270615000001_location_privacy.sql', first: 'create unique index if not exists properties_id_org_key', fn: 'public.sync_public_location', hashFrom: 'create or replace function public.sync_public_location(' },
     // KV: 81 il, 973 ilçe, Etimesgut ve Sincan mahalleleri; yalnız veri ve kapalı bir geri dönüş kaydı ekler, 05 kullanılmayan satırları siler
     { dir: 'supabase/ops/location_data/', pending: '20270616000001_location_data.sql', first: 'create table if not exists public.location_data_log (', fn: null, hashFrom: null },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
@@ -798,7 +800,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_data\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy location_data\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -950,6 +952,17 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const sql = read(`supabase/ops/presentation_request_assign/${f}`);
       for (const src of [before, now]) assert.ok(sql.includes(`'${md5(prosrc(src, `\n${head}`))}'`), f);
     }
+  });
+  test('location_privacy: 05 yaklaşık ilanları mahalle merkezine alır, ada / parsel kapalı kalır; 01 ve 03 iki sürümü tanır', () => {
+    const back = norm(read('supabase/ops/location_privacy/05_rollback.sql'));
+    assert.doesNotMatch(back, /_location_anchor\(p_|create or replace function public\.sync_public_location|drop table if exists public\.property_parcels|set block_no = [a-z]/i);
+    assert.match(back, /p_precision <> 'exact' then/, 'yaklaşık gösterim mahalle merkezine düşer');
+    const head = 'create or replace function public.sync_public_location(';
+    for (const src of ['supabase/migrations/20260926000003_v2_properties.sql', 'supabase/pending/20270615000001_location_privacy.sql']) {
+      const hash = md5(prosrc(read(src), head));
+      for (const f of ['01_preflight.sql', '03_apply.sql']) assert.ok(read(`supabase/ops/location_privacy/${f}`).includes(`'${hash}'`), `${f}: ${src}`);
+    }
+    assert.match(read('supabase/ops/location_privacy/README.md'), /mahalle merkezine alır/i);
   });
 });
 

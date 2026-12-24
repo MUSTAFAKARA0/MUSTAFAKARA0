@@ -2928,6 +2928,38 @@ export type Database = {
           },
         ]
       }
+      property_parcels: {
+        Row: {
+          property_id: string
+          organization_id: string
+          block_no: string | null
+          parcel_no: string | null
+          updated_at: string
+        }
+        Insert: {
+          property_id: string
+          organization_id: string
+          block_no?: string | null
+          parcel_no?: string | null
+          updated_at?: string
+        }
+        Update: {
+          property_id?: string
+          organization_id?: string
+          block_no?: string | null
+          parcel_no?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_parcels_property_fkey"
+            columns: ["property_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
       property_price_history: {
         Row: {
           id: number

@@ -251,7 +251,7 @@ export async function getEditorData(ctx: OrgContext, id: string): Promise<Editor
   if (error) throw new Error(`İlan yüklenemedi: ${error.message}`);
   if (!property) return null;
 
-  const [location, features, media, prices, history, stats] = await Promise.all([
+  const [location, features, media, prices, history, stats, parcel] = await Promise.all([
     ctx.supabase.from('property_locations').select('address, latitude, longitude').eq('property_id', id).maybeSingle(),
     ctx.supabase.from('property_features').select('feature_id').eq('property_id', id),
     ctx.supabase.from('media_assets').select(ADMIN_MEDIA_FIELDS).eq('property_id', id).order('sort_order').order('created_at'),
@@ -267,10 +267,14 @@ export async function getEditorData(ctx: OrgContext, id: string): Promise<Editor
           .limit(12)
       : Promise.resolve({ data: [] }),
     ctx.supabase.from('property_stats').select('view_count, favorite_count, whatsapp_click_count, phone_click_count').eq('property_id', id).maybeSingle(),
+    // Ada / parsel kapalı tablodadır; tablo yoksa (geçiş uygulanmamış) değer ilan satırındadır
+    ctx.supabase.from('property_parcels').select('block_no, parcel_no').eq('property_id', id).maybeSingle(),
   ]);
 
   const p = property as unknown as Record<string, unknown>;
   for (const key of NUMERIC_FIELDS) p[key] = toNumber(p[key] as string | number | null);
+  if (parcel.data) Object.assign(p, parcel.data);
+  else if (parcel.error && !['42P01', 'PGRST205'].includes(parcel.error.code)) console.warn(JSON.stringify({ event: 'property_parcel_read_failed', code: parcel.error.code ?? null }));
 
   return {
     property: p as unknown as EditorProperty,
