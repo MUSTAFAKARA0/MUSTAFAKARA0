@@ -31,6 +31,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { drawWithout, scanText, uuidWithout } from '../support/leak-scan.mjs';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -55,7 +56,14 @@ const psqlSql = async (sql) => {
   return (await child).stdout.trim();
 };
 
-const RUN = randomBytes(3).toString('hex');
+const PHONE = '0555'; // örnek müşteri telefonlarının başı (TGR-06 bunu çıktıda arar)
+/** İlan no: 'DGX-2026-' + sıra (4 hane) + koşu numarası */
+const refNo = (seq, run) => `DGX-2026-${String(seq).padStart(4, '0')}${parseInt(run, 16) % 100000}`;
+// Koşu numarası, ilk 500 ilan no'nun hiçbirinde PHONE oluşturmayacak biçimde seçilir (ör. sıra 0005 + 55123 → '000555123')
+const RUN = drawWithout(
+  () => randomBytes(3).toString('hex'),
+  (run) => Array.from({ length: 500 }, (_, i) => refNo(i + 1, run)).some((x) => x.includes(PHONE)),
+);
 const PASSWORD = `Dg-${randomBytes(8).toString('hex')}-7a`;
 const users = [];
 const orgs = [];
@@ -103,7 +111,7 @@ function custSql(org, key, c = {}) {
   const id = randomUUID();
   CU[key] = id;
   return `insert into public.customers (id, organization_id, full_name, phone, assigned_to, deleted_at, created_at)
-    values ('${id}', '${org}', 'Boşluk Gizli ${key}', '0555 88${String(++n).padStart(5, '0')}', ${q(c.who)}, ${c.deleted ? 'now()' : 'null'},
+    values ('${id}', '${org}', 'Boşluk Gizli ${key}', '${PHONE} 88${String(++n).padStart(5, '0')}', ${q(c.who)}, ${c.deleted ? 'now()' : 'null'},
             '2026-09-01T10:00:00+03');`;
 }
 
@@ -123,11 +131,11 @@ function critSql(org, key, customer, c = {}) {
 
 let refSeq = 0;
 function propSql(org, key, p) {
-  const id = randomUUID();
+  const id = uuidWithout(PHONE); // ilan kimliği çıktıda yer alır ve taranır
   PR[key] = id;
   return `insert into public.properties (id, organization_id, slug, title, reference_no, listing_type, category, property_type_id, status, price, currency,
       city_id, district_id, neighborhood_id, gross_m2, room_count, living_room_count, published_at, deleted_at)
-    values ('${id}', '${org}', 'dg-${RUN}-${key.toLowerCase()}-${++refSeq}', 'Boşluk İlan ${key}', 'DGX-2026-${String(refSeq).padStart(4, '0')}${parseInt(RUN, 16) % 100000}',
+    values ('${id}', '${org}', 'dg-${RUN}-${key.toLowerCase()}-${++refSeq}', 'Boşluk İlan ${key}', '${refNo(refSeq, RUN)}',
       '${p.lt ?? 'sale'}', 'konut', 1, '${p.status ?? 'published'}', ${p.price}, 'TRY', ${tax.city}, ${p.d}, ${q(p.nb ?? null)}, 120, 3, 1,
       ${q(p.at ?? '2026-12-01T10:00:00+03')}, ${p.deleted ? 'now()' : 'null'});`;
 }
@@ -540,13 +548,42 @@ describe('TGR Talep Radar boşluk yetki ve gizlilik', () => {
       }
     };
     const props = new Set(Object.values(PR));
+    const LEAK = new RegExp(`Boşluk Gizli|Gizli başlık|gizli not|${PHONE}`);
+    const TIME_KEYS = ['as_of', 'published_at'];
+    const scan = (o) => scanText(o, TIME_KEYS);
     for (const o of outs) {
       walk(o);
-      const s = JSON.stringify(o);
+      const s = scan(o);
       for (const id of [...Object.values(CU), ...Object.values(CR)]) assert.ok(!s.includes(id), 'müşteri / kriter kimliği yok');
-      assert.doesNotMatch(s, /Boşluk Gizli|Gizli başlık|gizli not|0555/);
+      assert.doesNotMatch(s, LEAK);
       for (const l of o.listings) assert.ok(props.has(l.id), 'listing id = ilan kimliği');
     }
+
+    // Kanıt 1: içinde 0555 geçen geçerli saat damgası yanlış alarm vermez (bütün tarih alanlarında, gerçek çıktı üzerinde)
+    const real = outs.find((o) => o.listings.length > 0);
+    assert.ok(real, 'ilan içeren çıktı var');
+    const at = '2026-12-24T10:26:02.055572+00:00';
+    const clash = { ...real, meta: { ...real.meta, as_of: at }, listings: real.listings.map((l) => ({ ...l, published_at: at })) };
+    assert.match(JSON.stringify(clash), LEAK, 'eski tarama burada düşüyordu');
+    assert.doesNotMatch(scan(clash), LEAK);
+    // Kanıt 2: tarih dışındaki HER alana konan sahte numara yakalanır; tarih alanına yazılan numara da kabul edilmez
+    const paths = [];
+    const collect = (v, path) => {
+      if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) collect(x, [...path, k]);
+      else paths.push(path);
+    };
+    collect(real, []);
+    let dates = 0;
+    for (const path of paths) {
+      const fake = structuredClone(real);
+      const last = path.at(-1);
+      path.slice(0, -1).reduce((v, k) => v[k], fake)[last] = '0555 000 00 00';
+      if (TIME_KEYS.includes(last)) {
+        dates += 1;
+        assert.throws(() => scan(fake), /ISO saat damgası değil/, path.join('.'));
+      } else assert.match(scan(fake), LEAK, path.join('.'));
+    }
+    assert.equal(dates, 1 + real.listings.length, 'taramanın dışında yalnız as_of ve ilanların published_at alanı kalır');
   });
 
   test('TGR-07 invalid_filter', async (t) => {
