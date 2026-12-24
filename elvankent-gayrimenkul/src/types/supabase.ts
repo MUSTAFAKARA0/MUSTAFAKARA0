@@ -485,6 +485,84 @@ export type Database = {
           },
         ]
       }
+      content_translations: {
+        Row: {
+          id: string
+          organization_id: string
+          property_id: string | null
+          post_id: string | null
+          page_id: string | null
+          region_page_id: string | null
+          locale: string
+          fields: Json
+          source_hash: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          property_id?: string | null
+          post_id?: string | null
+          page_id?: string | null
+          region_page_id?: string | null
+          locale?: string
+          fields: Json
+          source_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          property_id?: string | null
+          post_id?: string | null
+          page_id?: string | null
+          region_page_id?: string | null
+          locale?: string
+          fields?: Json
+          source_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_translations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_translations_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_translations_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_translations_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_translations_region_page_id_fkey"
+            columns: ["region_page_id"]
+            isOneToOne: false
+            referencedRelation: "region_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_settings: {
         Row: {
           organization_id: string
