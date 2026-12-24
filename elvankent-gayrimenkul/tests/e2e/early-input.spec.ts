@@ -199,8 +199,12 @@ for (const [name, use] of [
       }
     });
 
-    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page }) => {
+    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page, browserName }) => {
       await login(page);
+      // Yavaş cihaz: gönderim, formun işleyicisi bağlanmadan önce de denenir; sayfa donmamalı (yavaşlatma yalnız Chromium'da var)
+      if (browserName === 'chromium') await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      let posts = 0;
+      page.on('request', (r) => void (r.method() === 'POST' && r.url().includes('/admin/musteriler/') && posts++));
       for (let i = 0; i < 4; i++) {
         const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
         const field = page.locator('input[name="full_name"]').first();
@@ -208,6 +212,7 @@ for (const [name, use] of [
         await field.press('Enter');
         await activate();
         await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+        expect(posts, 'her gönderimde tek kayıt isteği').toBe(i + 1);
         expect(page.url()).not.toContain('full_name');
       }
     });

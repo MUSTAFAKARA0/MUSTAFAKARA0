@@ -84,7 +84,8 @@ export const EARLY_INPUT_SCRIPT = `(function () {
       f.applying = true;
       try { apply(el, f); } finally { f.applying = false; }
     });
-    forms.forEach(function (submitter, form) {
+    // Kopya üzerinde gezilir: gönderim sırasında yeniden sıraya alınan form bu turda değil, sonraki turda denenir
+    new Map(forms).forEach(function (submitter, form) {
       if (!form.isConnected) return void forms.delete(form);
       if (!key(form) || Array.from(fields.keys()).some(function (el) { return el.form === form; })) return;
       forms.delete(form);
