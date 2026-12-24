@@ -9,6 +9,8 @@
  *                                                      verilen dosya/klasörlerde bulgu varsa çıkış kodu 1
  *   node scripts/i18n-say.mjs . --kayip once.json        taşıma denetimi: "once.json"daki (--json çıktısı) metinlerden artık
  *                                                      kaynakta HİÇ bulunmayanlar (sözlük dahil aranır); varsa çıkış 1
+ *   node scripts/i18n-say.mjs . --kalan istisna.json    sözlük dışında kalan HER metin istisna listesinde mi (src/i18n/tasinan/istisnalar.json);
+ *                                                      listede olmayan dosya ya da listedeki sayının aşılması çıkış 1
  *   node scripts/i18n-say.mjs . --belirsiz               emin olunamayan (Türkçe imi taşımayan) metinler
  *
  * Sayım birimi: kaynakta bir kez yazılan metin parçası (JSX metni, dize ya da şablon). Aynı metnin iki yerde
@@ -238,6 +240,21 @@ if (opt('--yasak')) {
   const bad = all.filter((f) => f.cls === 'evet' && f.kind !== 'geliştirici/günlük' && !f.file.startsWith('src/i18n/') && targets.some((t) => f.file === t || f.file.startsWith(`${t}/`)));
   for (const b of bad) console.error(`${b.file}:${b.line}  [${b.kind}]  ${b.text.slice(0, 100)}`);
   console.error(bad.length ? `\n${bad.length} sabit metin sözlük dışında.` : 'Temiz: sözlük dışında sabit metin yok.');
+  process.exit(bad.length ? 1 : 0);
+}
+
+if (opt('--kalan')) {
+  const { bekleyen, istisnalar } = JSON.parse(readFileSync(args[args.indexOf('--kalan') + 1], 'utf8'));
+  const sayi = new Map(istisnalar.map((i) => [i.yol, 0]));
+  const bad = [];
+  for (const f of all.filter((x) => x.cls === 'evet' && x.kind !== 'geliştirici/günlük' && !x.file.startsWith('src/i18n/') && !bekleyen.includes(x.module))) {
+    const i = istisnalar.find((x) => f.file === x.yol || f.file.startsWith(`${x.yol}/`));
+    if (!i) bad.push(`${f.file}:${f.line}  [${f.kind}]  ${f.text.slice(0, 100)}`);
+    else sayi.set(i.yol, sayi.get(i.yol) + 1);
+  }
+  for (const i of istisnalar) if (sayi.get(i.yol) > i.adet) bad.push(`${i.yol}: istisna ${i.adet} metin, kaynakta ${sayi.get(i.yol)} (yeni metin sözlüğe taşınır ya da nedeniyle listeye yazılır)`);
+  for (const b of bad) console.error(b);
+  console.error(bad.length ? `\n${bad.length} sorun.` : 'Temiz: sözlük dışındaki her metin istisna listesinde.');
   process.exit(bad.length ? 1 : 0);
 }
 

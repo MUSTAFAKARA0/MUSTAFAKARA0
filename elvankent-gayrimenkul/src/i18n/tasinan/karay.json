@@ -1,0 +1,12 @@
+{
+  "aciklama": "karays.com tanıtım sayfası ve ilan broşürü: sabit metin yasak (scripts/i18n-say.mjs --yasak). Yasal belgeler listede değildir (istisnalar.json).",
+  "metin": [
+    "src/components/karay",
+    "src/app/karay/page.tsx",
+    "src/app/karay/layout.tsx",
+    "src/app/karay-en",
+    "src/app/actions/karay.ts",
+    "src/lib/karay-lead-fields.ts",
+    "src/app/admin/(print)"
+  ]
+}

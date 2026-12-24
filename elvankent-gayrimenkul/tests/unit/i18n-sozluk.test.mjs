@@ -123,7 +123,7 @@ describe('I18N-S sınırlar', () => {
     assert.match(read('src/app/t/[tenant]/layout.tsx'), /locale === 'tr' \? \(\s*content\s*\) : \(\s*<DilSaglayici/);
   });
   test('taşınan dosyalarda sözlük dışı sabit metin yok (scripts/i18n-say.mjs --yasak)', () => {
-    const paths = list('src/i18n/tasinan', /\.json$/).flatMap((f) => JSON.parse(read(f)).metin);
+    const paths = list('src/i18n/tasinan', /(?<!istisnalar)\.json$/).flatMap((f) => JSON.parse(read(f)).metin);
     for (const p of paths) assert.ok(src.some((f) => f === p || f.startsWith(`${p}/`)), `yol yok: ${p}`);
     if (paths.length) execFileSync('node', [`${ROOT}scripts/i18n-say.mjs`, ROOT, '--yasak', ...paths], { stdio: 'pipe' });
   });

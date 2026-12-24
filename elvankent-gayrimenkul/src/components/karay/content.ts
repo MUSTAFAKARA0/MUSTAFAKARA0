@@ -134,6 +134,7 @@ export function tanitimIcerigi(t: T<typeof KARAY_TANITIM.tr>, tPaket: T<typeof K
   const WALK_STEPS = (['taslak', 'onizleme', 'canli', 'onceki'] as const).map((k) => ({
     durum: KARAY_TANITIM.tr[`akis.${k}.etiket`],
     title: t(`akis.${k}.baslik`),
+    // i18n-disi: sözlük anahtarı
     text: t(`akis.${k}.metin`),
     chip: t(`akis.${k}.etiket`),
   }));
