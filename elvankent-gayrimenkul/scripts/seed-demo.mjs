@@ -104,7 +104,7 @@ async function ensureUser(email) {
 
 async function taxonomy() {
   const type = must('emlak tipi', await db.from('property_types').select('id').eq('slug', 'daire').single());
-  const districts = must('ilçe', await db.from('districts').select('id, city_id').limit(3));
+  const districts = must('ilçe', await db.from('districts').select('id, city_id, cities!inner()').eq('cities.slug', 'ankara').order('id').limit(3));
   return { typeId: type.id, districts };
 }
 

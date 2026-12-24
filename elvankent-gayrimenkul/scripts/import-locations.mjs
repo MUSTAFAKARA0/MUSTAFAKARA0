@@ -8,6 +8,7 @@
  * CSV biçimi (UTF-8, başlık satırı zorunlu, ayraç ; veya ,):
  *   il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam[;adres_adi]
  *   Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
+ * İsteğe bağlı: tur (mahalle, köy, semt) ve belediye. Aynı ilçede aynı adlı iki yer bunlarla ayrılır; ayrılamıyorsa hata verir.
  * Yalnızca il, ilce, mahalle sütunları zorunludur. adres_adi: mahallenin sitedeki adresi (slug) adından farklıysa.
  * Mahallesi boş satır yalnız il ve
  * ilçeyi (koordinat ilçeye yazılır), ilçesi de boş satır yalnız ili ekler. Aynı adlar tekrar içe aktarılırsa
@@ -22,51 +23,44 @@
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { slugify } from '../src/lib/slug.ts';
+import { ayirtEt, baslik, csvOku, turOku } from './konum-listesi.mjs';
 
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 if (typeof flags.file !== 'string') { console.error('✗ --file=<csv> gerekli.'); process.exit(1); }
 const apply = Boolean(flags.apply);
 
 // ------------------------------------------------------------------ CSV
-const raw = readFileSync(flags.file, 'utf8').replace(/^﻿/, '');
-const lines = raw.split(/\r?\n/).filter((l) => l.trim() !== '');
-const delimiter = (lines[0].match(/;/g) ?? []).length >= (lines[0].match(/,/g) ?? []).length ? ';' : ',';
-function parseLine(line) {
-  const out = []; let cur = ''; let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quoted) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') quoted = false; else cur += ch; }
-    else if (ch === '"') quoted = true;
-    else if (ch === delimiter) { out.push(cur); cur = ''; }
-    else cur += ch;
-  }
-  out.push(cur);
-  return out.map((v) => v.trim());
-}
-const header = parseLine(lines[0]).map((h) => slugify(h).replace(/-/g, '_'));
-const col = (name) => header.indexOf(name);
-for (const req of ['il', 'ilce', 'mahalle']) if (col(req) < 0) { console.error(`✗ CSV başlığında "${req}" sütunu yok. Bulunan: ${header.join(', ')}`); process.exit(1); }
+const { basliklar, satirlar } = csvOku(readFileSync(flags.file, 'utf8'));
+for (const req of ['il', 'ilce', 'mahalle']) if (!basliklar.includes(req)) { console.error(`✗ CSV başlığında "${req}" sütunu yok. Bulunan: ${basliklar.join(', ')}`); process.exit(1); }
 
-const title = (s) => s.toLocaleLowerCase('tr-TR').replace(/(^|[\s\-/(])(\p{L})/gu, (_, sep, ch) => sep + ch.toLocaleUpperCase('tr-TR')).replace(/\s+/g, ' ').trim();
 const num = (v) => (v === '' || v === undefined ? null : Number(String(v).replace(',', '.')));
 const errors = [];
 const cities = new Map(); // slug → {name, code}
 const districts = new Map(); // citySlug/slug → {...}
 const hoods = new Map(); // citySlug/districtSlug/slug → {...}
-lines.slice(1).forEach((line, i) => {
-  const v = parseLine(line);
-  const il = title(v[col('il')] ?? ''), ilce = title(v[col('ilce')] ?? ''), mah = title((v[col('mahalle')] ?? '').replace(/\s+(mah\.?|mahallesi)$/i, ''));
+const ham = [];
+satirlar.forEach((v, i) => {
+  const il = baslik(v.il ?? ''), ilce = baslik(v.ilce ?? ''), mah = baslik((v.mahalle ?? '').replace(/\s+(mah\.?|mahallesi)$/i, ''));
   if (il.length < 2 || ilce.length === 1 || mah.length === 1 || (mah && !ilce)) { errors.push(`satır ${i + 2}: eksik ad`); return; }
-  const c = slugify(il), d = slugify(ilce), n = slugify((mah && col('adres_adi') >= 0 && v[col('adres_adi')]) || mah);
-  const lat = num(v[col('enlem')]), lng = num(v[col('boylam')]);
+  const tur = turOku(v.tur);
+  if (!tur) { errors.push(`satır ${i + 2}: tür mahalle, köy ya da semt olmalı`); return; }
+  const c = slugify(il), d = slugify(ilce);
+  const lat = num(v.enlem), lng = num(v.boylam);
   if (Number.isNaN(lat) || Number.isNaN(lng)) { errors.push(`satır ${i + 2}: koordinat sayı değil`); return; }
   if ((lat !== null && (lat < 35 || lat > 43)) || (lng !== null && (lng < 25 || lng > 45.5))) { errors.push(`satır ${i + 2}: koordinat Türkiye dışında`); return; }
-  if (!cities.has(c)) cities.set(c, { slug: c, name: il, code: col('il_kodu') >= 0 && v[col('il_kodu')] ? v[col('il_kodu')].padStart(2, '0') : null });
+  if (!cities.has(c)) cities.set(c, { slug: c, name: il, code: v.il_kodu ? v.il_kodu.padStart(2, '0') : null });
   if (!ilce) return;
-  if (!districts.has(`${c}/${d}`)) districts.set(`${c}/${d}`, { citySlug: c, slug: d, name: ilce, code: col('ilce_kodu') >= 0 ? v[col('ilce_kodu')] || null : null, latitude: null, longitude: null });
+  if (!districts.has(`${c}/${d}`)) districts.set(`${c}/${d}`, { citySlug: c, slug: d, name: ilce, code: v.ilce_kodu || null, latitude: null, longitude: null });
   if (!mah) { if (lat !== null && lng !== null) Object.assign(districts.get(`${c}/${d}`), { latitude: lat, longitude: lng }); return; }
-  hoods.set(`${c}/${d}/${n}`, { citySlug: c, districtSlug: d, slug: n, name: mah, code: col('mahalle_kodu') >= 0 ? v[col('mahalle_kodu')] || null : null, latitude: lat, longitude: lng });
+  ham.push({ il, ilce, ad: mah, tur, belediye: v.belediye ? baslik(v.belediye) : '', slug: v.adres_adi ? slugify(v.adres_adi, 80) : '', code: v.mahalle_kodu || null, latitude: lat, longitude: lng });
 });
+// Aynı ilçede aynı adlı iki yer birbirinin üstüne yazılmaz: belediye ya da "köy" ekiyle ayrılır, ayrılamıyorsa hatadır
+const { kayitlar, cakisan } = ayirtEt(ham);
+for (const k of cakisan) errors.push(`aynı ilçede yinelenen ad: ${k}; belediye ya da adres_adi sütunuyla ayırın`);
+for (const k of kayitlar) {
+  const c = slugify(k.il), d = slugify(k.ilce);
+  hoods.set(`${c}/${d}/${k.slug}`, { citySlug: c, districtSlug: d, slug: k.slug, name: k.ad, kind: k.tur, code: k.code, latitude: k.latitude, longitude: k.longitude });
+}
 console.info(`CSV: ${cities.size} il, ${districts.size} ilçe, ${hoods.size} mahalle${errors.length ? `, ${errors.length} hatalı satır` : ''}`);
 errors.slice(0, 10).forEach((e) => console.warn(`  ! ${e}`));
 if (!apply) { console.info('KURU ÇALIŞTIRMA: veritabanına yazılmadı. Yazmak için --apply ekleyin.'); process.exit(errors.length ? 2 : 0); }
@@ -104,10 +98,11 @@ await upsert('districts', [...districts.values()].map(({ citySlug, slug, name, c
 const districtIds = new Map((await all('districts', 'id, slug, city_id')).map((d) => [`${d.city_id}/${d.slug}`, d.id]));
 await upsert(
   'neighborhoods',
-  [...hoods.values()].map(({ citySlug, districtSlug, slug, name, code, latitude, longitude }) => ({
+  [...hoods.values()].map(({ citySlug, districtSlug, slug, name, kind, code, latitude, longitude }) => ({
     district_id: districtIds.get(`${cityIds.get(citySlug)}/${districtSlug}`),
     slug,
     name,
+    ...(kind === 'mahalle' ? {} : { kind }),
     ...(code ? { code } : {}),
     ...(latitude !== null && longitude !== null ? { latitude, longitude } : {}),
   })),

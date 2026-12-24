@@ -215,8 +215,10 @@ async function main() {
   const agent = (i) => team[2 + (i % 2)];
 
   const types = Object.fromEntries(must('türler', await db.from('property_types').select('id, slug, category')).map((t) => [t.slug, t]));
-  const districts = Object.fromEntries(must('ilçeler', await db.from('districts').select('id, slug, city_id')).map((d) => [d.slug, d]));
-  const hoods = Object.fromEntries(must('mahalleler', await db.from('neighborhoods').select('id, slug')).map((h) => [h.slug, h.id]));
+  const districts = Object.fromEntries(must('ilçeler', await db.from('districts').select('id, slug, city_id, cities!inner()').eq('cities.slug', 'ankara')).map((d) => [d.slug, d]));
+  // Mahalle adı ilçeler arasında yinelenir ("Cumhuriyet"): yalnız vitrinin ilçeleri okunur, anahtar ilçe/mahalledir
+  const hoodRows = must('mahalleler', await db.from('neighborhoods').select('id, slug, district_id').in('district_id', [...new Set([...LISTINGS.map((l) => l[6]), ...CRITERIA.map((c) => c[4])])].map((d) => districts[d].id)));
+  const hoodId = (district, hood) => (hood ? hoodRows.find((h) => h.district_id === districts[district].id && h.slug === hood).id : null);
   const features = Object.fromEntries(must('özellikler', await db.from('features').select('id, key')).map((f) => [f.key, f.id]));
 
   // Müşteri ve kriterler ilanlardan ÖNCE: eşleşmeler, ilan yayına girince gerçek tetikleyiciyle doğar
@@ -235,7 +237,7 @@ async function main() {
       organization_id: org, customer_id: customers[c], title, listing_type: listing, category, location_any: false, budget_min: min, budget_max: max, currency: 'TRY', room_counts: rooms, source: 'panel', status: 'active',
       priority: c < 3 ? 'high' : 'normal', created_by: agent(c),
     }).select('id').single());
-    must('kriter konumu', await db.from('search_criteria_locations').insert({ criteria_id: row.id, organization_id: org, city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hood ? hoods[hood] : null }));
+    must('kriter konumu', await db.from('search_criteria_locations').insert({ criteria_id: row.id, organization_id: org, city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hoodId(district, hood) }));
   }
 
   const props = [];
@@ -246,7 +248,7 @@ async function main() {
     const p = must(`ilan ${title}`, await db.from('properties').insert({
       id: fixedId(`ilan-${i}`), organization_id: org, title, slug: '', reference_no: '', listing_type: listing, property_type_id: types[type].id, category: types[type].category, status, is_demo: true, price, currency,
       description: `${title}. ${home ? 'Aydınlık odaları ve kullanışlı planıyla günlük yaşama hazır; ulaşım, okul ve alışveriş noktalarına yakın.' : 'Konumu ve ulaşım bağlantılarıyla kullanıma ve yatırıma uygun.'}\n\nBu ilan KARAYS gösterimi için hazırlanmış kurgusal bir kayıttır; gerçek bir mülkü temsil etmez.`,
-      city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hood ? hoods[hood] : null, gross_m2: gross, net_m2: home ? Math.round(gross * 0.86) : null, room_count: rooms, living_room_count: living,
+      city_id: districts[district].city_id, district_id: districts[district].id, neighborhood_id: hoodId(district, hood), gross_m2: gross, net_m2: home ? Math.round(gross * 0.86) : null, room_count: rooms, living_room_count: living,
       building_age: age, floor, total_floors: floors, ...(home ? { bathroom_count: rooms > 3 ? 2 : 1, balcony_count: 1, heating: 'kombi-dogalgaz', has_elevator: (floors ?? 0) > 4, parking: rooms > 2 ? 'kapali' : 'acik', in_complex: rooms > 2, credit_eligible: listing === 'sale', dues: listing === 'sale' ? 1200 : 900 } : {}),
       ...(listing === 'rent' ? { deposit: price * 2 } : {}), deed_status: types[type].category === 'arsa' ? 'arsa-tapulu' : 'kat-mulkiyeti', usage_status: 'bos', facades: ['guney', 'bati'], show_on_homepage: Boolean(rest.is_featured), ...rest,
       created_by: agent(i), created_at: at(-(days ?? 1) - 2), published_at: days === null ? null : at(-days),
