@@ -1,6 +1,6 @@
 import { modul } from '@/i18n/cekirdek';
 
-/** Yeni randevu penceresi (components/admin/crm/lead-controls.tsx › NewAppointmentDialog): talep ve randevular sayfaları */
+/** Yeni randevu penceresi (components/admin/crm/lead-controls.tsx › NewAppointmentDialog): talep ve randevular sayfaları; randevu satırındaki düğmeler (appointment-actions.tsx) */
 export const RANDEVU_FORMU = modul('panel/randevu-formu', {
   olustur: 'Randevu oluştur',
   baslik: 'Yeni randevu',
@@ -20,4 +20,9 @@ export const RANDEVU_FORMU = modul('panel/randevu-formu', {
   not: 'Not',
   vazgec: 'Vazgeç',
   kaydet: 'Randevuyu kaydet',
+  'islem.confirmed': 'Onayla',
+  'islem.completed': 'Tamamlandı',
+  'islem.cancelled': 'İptal et',
+  'islem.requested': 'Yeniden aç',
+  iptalSoru: 'Randevu iptal edilsin mi?',
 });

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { Building2, Save, UserRound, X } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,12 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import '@/lib/zod-tr';
+import { zodHatasi } from '@/lib/zod-tr';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { GOREV } from '@/i18n/tr/panel/gorev';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { saveTask } from '@/app/actions/admin-tasks';
 import type { TaskTarget } from '@/modules/crm/notifications';
 import { newRequestId } from '@/modules/crm/criteria-schema';
@@ -16,12 +23,10 @@ import { CACHE_TTL_MS, DEBOUNCE_MS, MIN_TERM, dropAnswer, interimResults, normal
 import { assigneeField, assigneeToSend, type TaskActor, type TaskSubject } from '@/modules/crm/task-actions';
 import {
   REMINDER_OPTIONS,
-  TASK_FIELD_LABELS,
   TASK_PRIORITIES,
-  TASK_PRIORITY_LABELS,
   addDays,
   localDate,
-  taskInputSchema,
+  makeTaskInputSchema,
   toRemindIso,
   type ReminderOption,
   type TaskInput,
@@ -70,6 +75,12 @@ export function TaskEditor({
   onSaved?: () => void;
 }) {
   const router = useRouter();
+  const t = useT(GOREV);
+  const tArayuz = useT(ARAYUZ);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tDogrulama = useT(DOGRULAMA);
+  const sema = useMemo(() => makeTaskInputSchema(t), [t]);
+  const alanlar: Record<string, string> = etiketHaritasi(GOREV, 'alan', t);
   const uid = useId();
   const [refreshing, start] = useTransition();
   const [value, setValue] = useState<TaskInput>(
@@ -86,7 +97,7 @@ export function TaskEditor({
   const subject: (TaskSubject & { assigneeName?: string | null }) | null = taskId
     ? (task ?? { assignedTo: initial?.assignedTo ?? null, createdBy: null, status: 'open' })
     : null;
-  const assignee = assigneeField(actor, subject);
+  const assignee = assigneeField(actor, subject, t);
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) =>
     setValue((p) => {
       const next = { ...p, [k]: v };
@@ -115,7 +126,7 @@ export function TaskEditor({
       // aksi halde alan gönderilmez: sorumlu değişmez, yeni görevde veritabanı oluşturana atar
       assignedTo: assigneeToSend(assignee, subject, value.assignedTo, currentUserId),
     };
-    const parsed = taskInputSchema.safeParse(input);
+    const parsed = sema.safeParse(input, { error: zodHatasi(tDogrulama) });
     if (!parsed.success) {
       const e: Record<string, string> = {};
       for (const i of parsed.error.issues) e[String(i.path[0] ?? '_')] ??= i.message;
@@ -144,33 +155,33 @@ export function TaskEditor({
         }
         if (res.code === 'version_conflict') {
           // Düzenleyici açık kalır (yazılanlar kaybolmasın); güncel kayıt arka planda yüklenir
-          setErrors({ _: 'Bu görev siz düzenlerken değişti. Yazdıklarınızı kopyalayın, pencereyi kapatıp görevi yeniden açın.' });
+          setErrors({ _: t('cakisma') });
           start(() => router.refresh());
         }
         return;
       }
-      toast.success(res.message ?? 'Kaydedildi.');
+      toast.success(res.message ?? tOrtak('kaydedildi'));
       onClose();
       onSaved?.();
       start(() => router.refresh());
     } catch {
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglantiYok'));
     } finally {
       setSaving(false);
     }
   }
 
   const quickDates = [
-    { label: 'Bugün', day: today },
-    { label: 'Yarın', day: addDays(today, 1) },
-    { label: 'Gelecek hafta', day: addDays(today, 7) },
+    { label: t('bugun'), day: today },
+    { label: t('yarin'), day: addDays(today, 1) },
+    { label: t('gelecekHafta'), day: addDays(today, 7) },
   ];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
-        title={taskId ? 'Görevi düzenle' : 'Yeni görev'}
-        description="Ne yapılacağını, ne zamana kadar ve kimin sorumlu olduğunu kaydedin."
+        title={taskId ? t('duzenleBaslik') : t('yeniGorev')}
+        description={t('formAciklama')}
         size="lg"
       >
         <form
@@ -184,31 +195,31 @@ export function TaskEditor({
         >
           {Object.keys(errors).length > 0 && (
             <div role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13px] text-danger">
-              <p className="font-semibold">Kaydedilemedi; şunları kontrol edin:</p>
+              <p className="font-semibold">{t('kaydedilemedi')}</p>
               <ul className="mt-1 list-disc pl-5">
                 {Object.entries(errors).map(([k, m]) => (
                   <li key={k}>
-                    {TASK_FIELD_LABELS[k] ? `${TASK_FIELD_LABELS[k]}: ` : ''}
+                    {alanlar[k] ? `${alanlar[k]}: ` : ''}
                     {m}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          <Field label="Görev" htmlFor={`${uid}-title`} error={errors.title} required>
+          <Field label={t('gorev')} htmlFor={`${uid}-title`} error={errors.title} required>
             <Input
               id={`${uid}-title`}
               value={value.title}
               maxLength={120}
               autoFocus
-              placeholder="ör. Ayşe Hanım'ı arayıp tapu randevusunu teyit et"
+              placeholder={t('baslikOrnek')}
               aria-invalid={Boolean(errors.title) || undefined}
               onChange={(e) => set('title', e.target.value)}
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-            <Field label="Son tarih" htmlFor={`${uid}-date`} error={errors.dueDate} optional>
+            <Field label={t('sonTarih')} htmlFor={`${uid}-date`} error={errors.dueDate} optional>
               <Input
                 id={`${uid}-date`}
                 type="date"
@@ -217,7 +228,7 @@ export function TaskEditor({
                 onChange={(e) => set('dueDate', e.target.value)}
               />
             </Field>
-            <Field label="Saat" htmlFor={`${uid}-time`} error={errors.dueTime} optional hint="Boşsa tüm gün">
+            <Field label={t('saat')} htmlFor={`${uid}-time`} error={errors.dueTime} optional hint={t('saatIpucu')}>
               <Input
                 id={`${uid}-time`}
                 type="time"
@@ -229,7 +240,7 @@ export function TaskEditor({
               />
             </Field>
           </div>
-          <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label="Hızlı tarih seç">
+          <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label={t('hizliTarih')}>
             {quickDates.map((q) => (
               <button
                 key={q.label}
@@ -251,17 +262,17 @@ export function TaskEditor({
                 }}
                 className="min-h-9 rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
               >
-                Tarih yok
+                {t('tarihYok')}
               </button>
             )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Hatırlatma"
+              label={t('hatirlatma')}
               htmlFor={`${uid}-remind`}
               error={errors.reminder}
-              hint={remindPast ? 'Bu zaman geçmiş: bildirim kaydedince hemen gelir.' : 'Panelde bildirim olarak gelir.'}
+              hint={remindPast ? t('hatirlatmaGecmis') : t('hatirlatmaIpucu')}
             >
               <Select
                 id={`${uid}-remind`}
@@ -272,36 +283,36 @@ export function TaskEditor({
               >
                 {REMINDER_OPTIONS.map((r) => (
                   <option key={r.value} value={r.value}>
-                    {r.label}
+                    {t(`hatirlatma.${r.value}`)}
                   </option>
                 ))}
               </Select>
             </Field>
             {assignee.kind === 'select' ? (
-              <Field label="Sorumlu" htmlFor={`${uid}-assignee`} error={errors.assignedTo}>
+              <Field label={t('sorumlu')} htmlFor={`${uid}-assignee`} error={errors.assignedTo}>
                 <Select id={`${uid}-assignee`} value={value.assignedTo ?? ''} onChange={(e) => set('assignedTo', e.target.value || null)}>
-                  <option value="">Atanmamış (ortak)</option>
+                  <option value="">{t('sorumlu.ortak')}</option>
                   {members.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.id === currentUserId ? `${m.name} (ben)` : m.name}
+                      {m.id === currentUserId ? t('sorumlu.ben', { ad: m.name }) : m.name}
                     </option>
                   ))}
                 </Select>
               </Field>
             ) : assignee.kind === 'claim' ? (
-              <Field label="Sorumlu" htmlFor={`${uid}-assignee`} error={errors.assignedTo} hint="Ortak görevi kendinize alabilirsiniz.">
+              <Field label={t('sorumlu')} htmlFor={`${uid}-assignee`} error={errors.assignedTo} hint={t('sorumlu.ortakIpucu')}>
                 <Select
                   id={`${uid}-assignee`}
                   value={value.assignedTo === currentUserId ? currentUserId : ''}
                   onChange={(e) => set('assignedTo', e.target.value || null)}
                 >
-                  <option value="">Atanmamış (ortak)</option>
-                  <option value={currentUserId}>Ben (üstlen)</option>
+                  <option value="">{t('sorumlu.ortak')}</option>
+                  <option value={currentUserId}>{t('sorumlu.ustlen')}</option>
                 </Select>
               </Field>
             ) : (
               <div>
-                <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">Sorumlu</p>
+                <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">{t('sorumlu')}</p>
                 <p className="flex min-h-11 items-center rounded-xl border border-dashed border-border px-3 text-[13.5px] text-muted-foreground">
                   {assignee.text}
                 </p>
@@ -311,27 +322,28 @@ export function TaskEditor({
           </div>
 
           <fieldset>
-            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">Öncelik</legend>
+            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">{t('oncelik')}</legend>
             <SegmentedControl<TaskPriority>
-              label="Öncelik"
+              label={t('oncelik')}
               value={(value.priority ?? 'normal') as TaskPriority}
               onValueChange={(v) => set('priority', v)}
-              options={TASK_PRIORITIES.map((p) => ({ value: p, label: TASK_PRIORITY_LABELS[p] }))}
+              options={TASK_PRIORITIES.map((p) => ({ value: p, label: t(`oncelik.${p}`) }))}
               className="w-full sm:w-auto"
             />
           </fieldset>
 
           <fieldset className="space-y-2">
-            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">Bağlantı</legend>
+            <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">{t('baglanti')}</legend>
             {taskId && <LinkChips links={preset ?? {}} />}
             {(!taskId || !preset?.customerId || !preset?.propertyId) && (
               <div className="grid gap-3 sm:grid-cols-2">
                 {(!taskId || !preset?.customerId) && (
                   <TargetPicker
                     kind="customer"
-                    label={taskId ? 'Müşteri ekle' : 'Müşteri'}
+                    label={taskId ? t('musteriEkle') : t('musteri')}
+                    removeLabel={taskId ? t('kaldir.musteriEkle') : t('kaldir.musteri')}
                     icon={<UserRound aria-hidden className="size-4" />}
-                    value={links.customerId ? { id: links.customerId, label: links.customerName ?? 'Müşteri' } : null}
+                    value={links.customerId ? { id: links.customerId, label: links.customerName ?? t('musteri') } : null}
                     locked={Boolean(!taskId && (preset?.customerId || preset?.leadId))}
                     onChange={(t) => setLinks((l) => ({ ...l, customerId: t?.id ?? null, customerName: t?.label ?? null }))}
                   />
@@ -339,28 +351,29 @@ export function TaskEditor({
                 {(!taskId || !preset?.propertyId) && (
                   <TargetPicker
                     kind="property"
-                    label={taskId ? 'İlan ekle' : 'İlan'}
+                    label={taskId ? t('ilanEkle') : t('ilan')}
+                    removeLabel={taskId ? t('kaldir.ilanEkle') : t('kaldir.ilan')}
                     icon={<Building2 aria-hidden className="size-4" />}
-                    value={links.propertyId ? { id: links.propertyId, label: links.propertyLabel ?? 'İlan' } : null}
+                    value={links.propertyId ? { id: links.propertyId, label: links.propertyLabel ?? t('ilan') } : null}
                     locked={Boolean(!taskId && preset?.propertyId)}
                     onChange={(t) => setLinks((l) => ({ ...l, propertyId: t?.id ?? null, propertyLabel: t?.label ?? null }))}
                   />
                 )}
-                {!taskId && links.leadId && <p className="text-[12.5px] text-muted-foreground sm:col-span-2">Talebe bağlı: {links.leadLabel ?? 'Talep'}</p>}
+                {!taskId && links.leadId && <p className="text-[12.5px] text-muted-foreground sm:col-span-2">{t('talebeBagli', { ad: links.leadLabel ?? t('talep') })}</p>}
               </div>
             )}
           </fieldset>
 
-          <Field label="Not" htmlFor={`${uid}-notes`} error={errors.notes} optional hint="Ekip içi not. Sağlık, din gibi özel nitelikli kişisel veri yazmayın.">
+          <Field label={t('not')} htmlFor={`${uid}-notes`} error={errors.notes} optional hint={t('notIpucu')}>
             <Textarea id={`${uid}-notes`} rows={3} maxLength={2000} value={value.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
           </Field>
 
           <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-2 border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
             <Button type="button" variant="outline" onClick={onClose}>
-              Vazgeç
+              {tArayuz('vazgec')}
             </Button>
             <Button type="submit" loading={busy}>
-              {!busy && <Save />} Kaydet
+              {!busy && <Save />} {t('kaydet')}
             </Button>
           </div>
         </form>
@@ -370,10 +383,11 @@ export function TaskEditor({
 }
 
 function LinkChips({ links }: { links: TaskLinkPreset }) {
+  const m = useT(GOREV);
   const items = [
-    links.customerName && `Müşteri: ${links.customerName}`,
-    links.leadId && `Talep: ${links.leadLabel ?? 'bağlı'}`,
-    links.propertyLabel && `İlan: ${links.propertyLabel}`,
+    links.customerName && m('bag.musteri', { ad: links.customerName }),
+    links.leadId && (links.leadLabel ? m('bag.talep', { ad: links.leadLabel }) : m('bag.talepBagli')),
+    links.propertyLabel && m('bag.ilan', { ad: links.propertyLabel }),
   ].filter(Boolean) as string[];
   if (!items.length) return null;
   return (
@@ -391,6 +405,7 @@ function LinkChips({ links }: { links: TaskLinkPreset }) {
 function TargetPicker({
   kind,
   label,
+  removeLabel,
   icon,
   value,
   locked,
@@ -398,11 +413,13 @@ function TargetPicker({
 }: {
   kind: 'customer' | 'property';
   label: string;
+  removeLabel: string;
   icon: React.ReactNode;
   value: TaskTarget | null;
   locked: boolean;
   onChange: (t: TaskTarget | null) => void;
 }) {
+  const t = useT(GOREV);
   const uid = useId();
   const [q, setQ] = useState('');
   const [last, setLast] = useState<TargetAnswer | null>(null);
@@ -463,7 +480,7 @@ function TargetPicker({
             <button
               type="button"
               onClick={() => onChange(null)}
-              aria-label={`${label} bağlantısını kaldır`}
+              aria-label={removeLabel}
               className="rounded-md p-1 hover:bg-surface pointer-coarse:size-11"
             >
               <X aria-hidden className="size-4" />
@@ -476,13 +493,13 @@ function TargetPicker({
   return (
     <div className="relative">
       <label htmlFor={`${uid}-q`} className="mb-1 block text-[12.5px] font-medium text-muted-foreground">
-        {label} (isteğe bağlı)
+        {t('istegeBagliAlan', { ad: label })}
       </label>
       <Input
         id={`${uid}-q`}
         value={q}
         autoComplete="off"
-        placeholder={kind === 'customer' ? 'Ad ile ara' : 'Başlık ya da ilan no'}
+        placeholder={kind === 'customer' ? t('musteriAra') : t('ilanAra')}
         aria-controls={`${uid}-list`}
         onKeyDown={(e) => {
           // Enter formu göndermesin: tek sonuç varsa onu seç
@@ -500,13 +517,13 @@ function TargetPicker({
         }}
       />
       <p role="status" className="sr-only">
-        {term.length >= MIN_TERM && !loading && !failed ? `${results.length} sonuç` : ''}
+        {term.length >= MIN_TERM && !loading && !failed ? t('sonucSayisi', { n: results.length }) : ''}
       </p>
       {term.length >= MIN_TERM && (
         <ul id={`${uid}-list`} aria-busy={loading} className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-border bg-surface shadow-md">
-          {loading && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Aranıyor…</li>}
-          {failed && <li className="px-3 py-2 text-[13px] text-danger">Arama şu an yapılamadı. Yazmaya devam edin ya da biraz sonra tekrar deneyin.</li>}
-          {!loading && !failed && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Sonuç yok</li>}
+          {loading && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">{t('araniyor')}</li>}
+          {failed && <li className="px-3 py-2 text-[13px] text-danger">{t('aramaHatasi')}</li>}
+          {!loading && !failed && results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">{t('sonucYok')}</li>}
           {results.map((r) => (
             <li key={r.id} className={loading ? 'opacity-60' : undefined}>
               <button

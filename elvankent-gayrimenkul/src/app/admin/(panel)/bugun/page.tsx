@@ -1,5 +1,6 @@
 import { getT } from '#i18n';
 import { etiketHaritasi } from '@/i18n/cekirdek';
+import { GOREV_MODULLERI } from '@/i18n/panel-moduller';
 import { BUGUN } from '@/i18n/tr/panel/bugun';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { Reveal } from '@/components/motion/reveal';
 import { Badge } from '@/components/ui/badge';
@@ -100,7 +102,7 @@ export default async function TodayPage() {
   ].filter(Boolean) as { key: string; label: string; value: number; icon: typeof AlarmClock; tone: string; href?: string }[];
 
   return (
-    <>
+    <PanelSozluk moduller={GOREV_MODULLERI}>
       <AdminPageHeader
         overlap={summary.length > 0}
         title={firstName ? t('selamAdli', { selam: t(greeting(now)), ad: firstName }) : t(greeting(now))}
@@ -359,7 +361,7 @@ export default async function TodayPage() {
           )}
         </div>
       </div>
-    </>
+    </PanelSozluk>
   );
 }
 

@@ -66,6 +66,11 @@ const TARIH = {
   tarihSaat: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
   saat: { hour: '2-digit', minute: '2-digit' },
   gun: { weekday: 'short', day: 'numeric', month: 'short' },
+  gunAy: { day: 'numeric', month: 'short' },
+  gunAdi: { weekday: 'short' },
+  uzunGun: { weekday: 'long', day: 'numeric', month: 'long' },
+  tamGun: { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' },
+  ayYil: { month: 'long', year: 'numeric' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 const tarihBicimleri = new Map<string, Intl.DateTimeFormat>();
 function tarih(locale: Locale, ad: keyof typeof TARIH, value: string | Date): string {
@@ -94,6 +99,13 @@ export function formatTime(value: string | Date, locale: Locale = 'tr'): string 
 export function formatWeekday(value: string | Date, locale: Locale = 'tr'): string {
   return tarih(locale, 'gun', value);
 }
+
+/* Takvim ve görevler: "12 Ara" · "Pzt" · "14 Aralık Pazartesi" · "14 Aralık 2026 Pzt" · "Aralık 2026" */
+export const formatDayMonth = (value: string | Date, locale: Locale = 'tr'): string => tarih(locale, 'gunAy', value);
+export const formatWeekdayName = (value: string | Date, locale: Locale = 'tr'): string => tarih(locale, 'gunAdi', value);
+export const formatLongDay = (value: string | Date, locale: Locale = 'tr'): string => tarih(locale, 'uzunGun', value);
+export const formatFullDay = (value: string | Date, locale: Locale = 'tr'): string => tarih(locale, 'tamGun', value);
+export const formatMonthYear = (value: string | Date, locale: Locale = 'tr'): string => tarih(locale, 'ayYil', value);
 
 /** "Bugün", "Dün", "3 gün önce", "2 hafta önce" … */
 export function formatRelativeDate(value: string | Date, now: Date = new Date(), t: BicimT = TR): string {
@@ -142,6 +154,11 @@ export const formatlar = (t: BicimT) => ({
   formatDateTime: (value: string | Date) => formatDateTime(value, t.locale),
   formatTime: (value: string | Date) => formatTime(value, t.locale),
   formatWeekday: (value: string | Date) => formatWeekday(value, t.locale),
+  formatDayMonth: (value: string | Date) => formatDayMonth(value, t.locale),
+  formatWeekdayName: (value: string | Date) => formatWeekdayName(value, t.locale),
+  formatLongDay: (value: string | Date) => formatLongDay(value, t.locale),
+  formatFullDay: (value: string | Date) => formatFullDay(value, t.locale),
+  formatMonthYear: (value: string | Date) => formatMonthYear(value, t.locale),
   formatRelativeDate: (value: string | Date, now?: Date) => formatRelativeDate(value, now, t),
   yesNo: (value: boolean | null | undefined) => yesNo(value, t),
   formatPhoneDisplay: (raw: string | null | undefined) => formatPhoneDisplay(raw, t.locale),

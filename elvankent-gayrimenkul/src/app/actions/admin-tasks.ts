@@ -2,11 +2,17 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { GOREV } from '@/i18n/tr/panel/gorev';
+import { GOREV_ISLEM } from '@/i18n/tr/panel/gorev-islem';
+import { GOREVLER } from '@/i18n/tr/panel/gorevler';
 import { isUuid } from '@/lib/utils';
-import { canCloseTasks, canReadTasks, canWriteTasks, claimTaskAs, getTaskEvents, type TaskEventView } from '@/modules/crm/tasks';
+import { zodHatasi } from '@/lib/zod-tr';
+import { assertTaskDb, canCloseTasks, canReadTasks, canWriteTasks, claimTaskAs, getTaskEvents, type TaskEventView } from '@/modules/crm/tasks';
 import { unreadCount } from '@/modules/crm/notifications';
-import { TASK_STATUSES, taskInputSchema, toDueIso, toRemindIso, type TaskInput } from '@/modules/crm/tasks-schema';
-import { assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { makeTaskInputSchema, TASK_STATUSES, toDueIso, toRemindIso, type TaskInput } from '@/modules/crm/tasks-schema';
+import { NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { getOrgContext, requireFeatureKey, requirePermission } from '@/platform/auth/session';
 
 /**
@@ -29,13 +35,15 @@ const metaSchema = z.object({
 });
 
 export async function saveTask(meta: z.input<typeof metaSchema>, input: TaskInput): Promise<ActionResult<{ id: string; version: number; status: string }>> {
+  const cevir = await panelCevirici();
+  const t = cevir(GOREV_ISLEM);
   return runAction(
     async () => {
       const ctx = await requirePermission(meta.id ? 'leads.update' : 'leads.create');
       if (!canWriteTasks(ctx)) requireFeatureKey(ctx, 'crm.tasks');
       const m = metaSchema.parse(meta);
       if (m.id && m.version === null) throw new NotFoundError();
-      const d = taskInputSchema.parse(input);
+      const d = makeTaskInputSchema(cevir(GOREV)).parse(input, { error: zodHatasi(cevir(DOGRULAMA)) });
       const due = toDueIso(d.dueDate, d.dueTime);
       const data: Record<string, unknown> = {
         title: d.title.replace(/[<>]/g, ''),
@@ -65,13 +73,13 @@ export async function saveTask(meta: z.input<typeof metaSchema>, input: TaskInpu
         p_request: m.id ? null : m.requestId,
         p_data: data as never,
       });
-      assertNoDbError(error);
+      assertTaskDb(error);
       const r = (res ?? {}) as { id?: string; version?: number; status?: string };
       if (!r.id) throw new NotFoundError();
       refresh([d.customerId ? `/admin/musteriler/${d.customerId}` : null, d.leadId ? `/admin/talepler/${d.leadId}` : null]);
       return { id: r.id, version: Number(r.version ?? 1), status: String(r.status ?? 'created') };
     },
-    meta.id ? 'Görev güncellendi.' : 'Görev eklendi.',
+    meta.id ? t('guncellendi') : t('eklendi'),
   );
 }
 
@@ -80,6 +88,7 @@ export async function setTaskStatus(
   version: number,
   status: (typeof TASK_STATUSES)[number],
 ): Promise<ActionResult<{ version: number; status: string }>> {
+  const t = await panelT(GOREV_ISLEM);
   return runAction(
     async () => {
       const ctx = await requirePermission('leads.update');
@@ -87,12 +96,12 @@ export async function setTaskStatus(
       if (!isUuid(id)) throw new NotFoundError();
       const s = z.enum(TASK_STATUSES).parse(status);
       const { data, error } = await ctx.supabase.rpc('crm_set_task_status', { p_id: id, p_version: z.number().int().min(1).parse(version), p_status: s });
-      assertNoDbError(error);
+      assertTaskDb(error);
       const r = (data ?? {}) as { version?: number; task_status?: string };
       refresh([]);
       return { version: Number(r.version ?? version + 1), status: String(r.task_status ?? s) };
     },
-    status === 'done' ? 'Görev tamamlandı.' : status === 'open' ? 'Görev yeniden açıldı.' : 'Görev iptal edildi.',
+    status === 'done' ? t('tamamlandi') : status === 'open' ? t('yenidenAcildi') : t('iptalEdildi'),
   );
 }
 
@@ -101,19 +110,20 @@ export async function setTaskStatus(
  * (crm_save_task: görünürlük + yazılabilir paket + açık görev; danışman yalnız sorumlusuz görevi KENDİNE alabilir).
  */
 export async function claimTask(id: string, version: number): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(GOREV_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!canWriteTasks(ctx)) requireFeatureKey(ctx, 'crm.tasks');
     const next = await claimTaskAs(ctx, id, version);
     refresh([]);
     return { version: next };
-  }, 'Görev üstlenildi.');
+  }, t('ustlenildi'));
 }
 
 export async function getTaskHistory(id: string): Promise<TaskEventView[]> {
   const ctx = await getOrgContext();
   if (!ctx || !canReadTasks(ctx) || !isUuid(id)) return [];
-  return getTaskEvents(ctx, id);
+  return getTaskEvents(ctx, id, await panelT(GOREVLER));
 }
 
 // -----------------------------------------------------------------------------

@@ -3,6 +3,7 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { AlertTriangle, Building2, CalendarClock, CheckCircle2, ClipboardList, Clock, UserRound, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,14 +11,15 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/form-controls';
 import { toast } from '@/components/ui/toast';
 import { rescheduleAppointment, rescheduleTask } from '@/app/actions/admin-calendar';
+import { useFormat } from '@/hooks/use-format';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { TAKVIM_KAYDI } from '@/i18n/tr/panel/takvim-kaydi';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent } from '@/modules/crm/calendar-schema';
 import { taskActions, type TaskActor } from '@/modules/crm/task-actions';
 import { localDate, localTime } from '@/modules/crm/tasks-schema';
 
-const STATE_LABEL: Record<CalendarEvent['state'], string> = { overdue: 'Gecikti', upcoming: 'Yaklaşan', done: 'Tamamlandı', cancelled: 'İptal' };
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
-const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 
 export interface CalendarPerms {
   rescheduleTasks: boolean;
@@ -46,10 +48,11 @@ export function CalendarEventButton({
   /** Dar sütun (hafta): saat üstte, başlık altta en çok iki satır */
   stacked?: boolean;
 }) {
+  const t = useT(TAKVIM_KAYDI);
   const [open, setOpen] = useState(false);
   const Icon = event.kind === 'appointment' ? CalendarClock : ClipboardList;
-  const time = event.allDay ? 'Tüm gün' : localTime(event.start);
-  const label = `${event.kind === 'appointment' ? 'Randevu' : 'Görev'}, ${time}, ${event.title}, ${STATE_LABEL[event.state]}${event.conflict ? ', çakışma var' : ''}`;
+  const time = event.allDay ? t('tumGun') : localTime(event.start);
+  const label = [event.kind === 'appointment' ? t('randevu') : t('gorev'), time, event.title, t(`durum.${event.state}`), ...(event.conflict ? [t('cakismaVar')] : [])].join(', ');
   return (
     <>
       <button
@@ -88,6 +91,9 @@ export function CalendarEventButton({
 }
 
 function EventDialog({ event, perms, onClose }: { event: CalendarEvent; perms: CalendarPerms; onClose: () => void }) {
+  const t = useT(TAKVIM_KAYDI);
+  const tArayuz = useT(ARAYUZ);
+  const { formatFullDay } = useFormat();
   const [moving, setMoving] = useState(false);
   const canMove =
     (event.kind === 'task'
@@ -96,34 +102,34 @@ function EventDialog({ event, perms, onClose }: { event: CalendarEvent; perms: C
       : perms.rescheduleAppointments && (event.status === 'requested' || event.status === 'confirmed')) &&
     event.state !== 'done' &&
     event.state !== 'cancelled';
-  const day = dayLabel.format(new Date(event.start));
-  const when = event.allDay ? `${day} · Tüm gün` : `${day} · ${localTime(event.start)}${event.kind === 'appointment' ? `–${localTime(event.end)}` : ''}`;
+  const day = formatFullDay(event.start);
+  const when = event.allDay ? `${day} · ${t('tumGun')}` : `${day} · ${localTime(event.start)}${event.kind === 'appointment' ? `–${localTime(event.end)}` : ''}`;
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title={event.title} description={event.kind === 'appointment' ? 'Randevu ayrıntısı' : 'Görev ayrıntısı'} size="md">
+      <DialogContent title={event.title} description={event.kind === 'appointment' ? t('randevuAyrintisi') : t('gorevAyrintisi')} size="md">
         {moving ? (
           <RescheduleForm event={event} onDone={onClose} onCancel={() => setMoving(false)} />
         ) : (
           <div className="space-y-4">
             <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-[13.5px]">
-              <dt className="text-muted-foreground">Zaman</dt>
+              <dt className="text-muted-foreground">{t('zaman')}</dt>
               <dd className="flex items-center gap-1.5 font-medium tabular-nums">
                 <Clock aria-hidden className="size-4" /> {when}
               </dd>
-              <dt className="text-muted-foreground">Durum</dt>
+              <dt className="text-muted-foreground">{t('durum')}</dt>
               <dd className="flex flex-wrap items-center gap-2">
                 <Badge variant={event.state === 'overdue' ? 'danger' : event.state === 'done' ? 'success' : event.state === 'cancelled' ? 'neutral' : 'info'}>
-                  {STATE_LABEL[event.state]}
+                  {t(`durum.${event.state}`)}
                 </Badge>
-                {event.priority === 'high' && <Badge variant="danger">Yüksek öncelik</Badge>}
+                {event.priority === 'high' && <Badge variant="danger">{t('yuksekOncelik')}</Badge>}
               </dd>
-              <dt className="text-muted-foreground">Sorumlu</dt>
-              <dd>{event.assigneeName ?? 'Atanmamış'}</dd>
+              <dt className="text-muted-foreground">{t('sorumlu')}</dt>
+              <dd>{event.assigneeName ?? t('atanmamis')}</dd>
             </dl>
             {event.conflict && (
               <p role="note" className="flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-[13px] text-warning">
                 <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
-                Bu randevu, aynı danışmanın başka bir randevusuyla aynı zamana denk geliyor.
+                {t('cakismaNotu')}
               </p>
             )}
             {(event.customerId || event.leadId || event.propertyId) && (
@@ -135,7 +141,7 @@ function EventDialog({ event, perms, onClose }: { event: CalendarEvent; perms: C
                 )}
                 {event.leadId && (
                   <Link href={`/admin/talepler/${event.leadId}`} className={chip}>
-                    Talep
+                    {t('talep')}
                   </Link>
                 )}
                 {event.propertyId && event.propertyLabel && (
@@ -147,16 +153,16 @@ function EventDialog({ event, perms, onClose }: { event: CalendarEvent; perms: C
             )}
             <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={onClose}>
-                Kapat
+                {tArayuz('kapat')}
               </Button>
               <Button asChild variant="outline">
                 <Link href={event.kind === 'task' ? `/admin/gorevler?gorev=${event.id}` : '/admin/randevular'}>
-                  {event.kind === 'task' ? 'Görevi aç' : 'Randevular'}
+                  {event.kind === 'task' ? t('goreviAc') : t('randevular')}
                 </Link>
               </Button>
               {canMove && (
                 <Button type="button" onClick={() => setMoving(true)}>
-                  <CalendarClock /> Zamanı değiştir
+                  <CalendarClock /> {t('zamaniDegistir')}
                 </Button>
               )}
             </div>
@@ -171,6 +177,8 @@ const chip =
   'inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-surface-muted px-3 text-[12.5px] font-medium hover:bg-primary-soft hover:text-primary-ink pointer-coarse:min-h-11';
 
 function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onDone: () => void; onCancel: () => void }) {
+  const t = useT(TAKVIM_KAYDI);
+  const tArayuz = useT(ARAYUZ);
   const router = useRouter();
   const uid = useId();
   const [pending, start] = useTransition();
@@ -182,8 +190,8 @@ function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onD
 
   function submit() {
     setError(null);
-    if (!date) return setError('Tarih seçin.');
-    if (!isTask && !time) return setError('Randevu için saat seçin.');
+    if (!date) return setError(t('tarihSecin'));
+    if (!isTask && !time) return setError(t('saatSecin'));
     start(async () => {
       const res = isTask
         ? await rescheduleTask({ id: event.id, version: event.version ?? 0, date, time })
@@ -200,8 +208,8 @@ function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onD
         return;
       }
       const conflicts = !isTask && res.data && 'conflicts' in res.data ? res.data.conflicts : 0;
-      if (conflicts > 0) toast.warning(`Kaydedildi. Danışmanın bu saatte ${conflicts} başka randevusu var.`);
-      else toast.success(res.message ?? 'Zaman değiştirildi.');
+      if (conflicts > 0) toast.warning(t('baskaRandevu', { n: conflicts }));
+      else toast.success(res.message ?? t('degistirildi'));
       onDone();
       router.refresh();
     });
@@ -216,7 +224,7 @@ function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onD
       }}
     >
       <p className="text-[13.5px] text-muted-foreground">
-        Yeni tarih ve saati seçin.{isTask ? ' Saat boşsa görev tüm gün sayılır; hatırlatma aynı farkla kayar.' : ' Danışman ve müşteri bilgisi değişmez.'}
+        {isTask ? t('gorevNotu') : t('randevuNotu')}
       </p>
       {error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2.5 text-[13px] text-danger">
@@ -225,20 +233,20 @@ function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onD
       )}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block" htmlFor={`${uid}-d`}>
-          <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">Tarih</span>
+          <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">{t('tarih')}</span>
           <Input id={`${uid}-d`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="block" htmlFor={`${uid}-t`}>
-          <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">Saat{isTask ? ' (isteğe bağlı)' : ''}</span>
+          <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">{isTask ? t('saatIstege') : t('saat')}</span>
           <Input id={`${uid}-t`} type="time" required={!isTask} value={time} onChange={(e) => setTime(e.target.value)} />
         </label>
         {!isTask && (
           <label className="block" htmlFor={`${uid}-s`}>
-            <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">Süre</span>
+            <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">{t('sure')}</span>
             <Select id={`${uid}-s`} value={String(duration)} onChange={(e) => setDuration(Number(e.target.value))}>
               {DURATIONS.map((m) => (
                 <option key={m} value={m}>
-                  {m < 60 ? `${m} dk` : `${m / 60} sa`}
+                  {m < 60 ? t('dakika', { n: m }) : t('saatSuresi', { n: m / 60 })}
                 </option>
               ))}
             </Select>
@@ -247,10 +255,10 @@ function RescheduleForm({ event, onDone, onCancel }: { event: CalendarEvent; onD
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-          <XCircle /> Vazgeç
+          <XCircle /> {tArayuz('vazgec')}
         </Button>
         <Button type="submit" loading={pending}>
-          Kaydet
+          {t('kaydet')}
         </Button>
       </div>
     </form>

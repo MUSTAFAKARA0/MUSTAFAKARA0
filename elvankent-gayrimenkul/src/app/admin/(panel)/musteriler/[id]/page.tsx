@@ -1,6 +1,6 @@
 import { getT } from '#i18n';
 import { trCevirici } from '@/i18n/cekirdek';
-import { ESLESME_MODULLERI, KRITER_MODULLERI, MUSTERI_FORMU_MODULLERI } from '@/i18n/panel-moduller';
+import { ESLESME_MODULLERI, GOREV_MODULLERI, KRITER_MODULLERI, MUSTERI_FORMU_MODULLERI } from '@/i18n/panel-moduller';
 import { MUSTERI_KARTI } from '@/i18n/tr/panel/musteri-karti';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
 import Link from '@/components/common/intent-link';
@@ -338,19 +338,21 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       )}
 
       {tab === 'gorevler' && taskAccess && customerTasks && (
-        <CustomerTasks
-          tasks={customerTasks.tasks}
-          available={customerTasks.available}
-          perms={{
-            write: taskAccess.write && !anonymized && !customer.archivedAt,
-            close: taskAccess.close,
-            actor: taskAccess.actor,
-            members: taskAccess.members,
-            currentUserId: ctx.user.id,
-          }}
-          customerId={customer.id}
-          customerName={customer.fullName}
-        />
+        <PanelSozluk moduller={GOREV_MODULLERI}>
+          <CustomerTasks
+            tasks={customerTasks.tasks}
+            available={customerTasks.available}
+            perms={{
+              write: taskAccess.write && !anonymized && !customer.archivedAt,
+              close: taskAccess.close,
+              actor: taskAccess.actor,
+              members: taskAccess.members,
+              currentUserId: ctx.user.id,
+            }}
+            customerId={customer.id}
+            customerName={customer.fullName}
+          />
+        </PanelSozluk>
       )}
 
       {tab === 'zaman' && (

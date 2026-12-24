@@ -3,6 +3,7 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { AlarmClock, Building2, CalendarClock, Check, Hand, History, MoreHorizontal, Pencil, RotateCcw, UserRound, XCircle } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
@@ -11,11 +12,13 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TaskEditor, type TaskLinkPreset } from '@/components/admin/crm/task-editor';
 import { claimTask, getTaskHistory, setTaskStatus } from '@/app/actions/admin-tasks';
-import { formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi, type T } from '@/i18n/cekirdek';
+import { GOREV } from '@/i18n/tr/panel/gorev';
 import { cn } from '@/lib/utils';
 import type { TaskEventView, TaskView } from '@/modules/crm/tasks';
 import { taskActions, type TaskActor } from '@/modules/crm/task-actions';
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUS_TONES, dueState, formatDue, toTaskInput } from '@/modules/crm/tasks-schema';
+import { TASK_STATUS_TONES, dueState, formatDue, toTaskInput } from '@/modules/crm/tasks-schema';
 
 export interface TaskListPermissions {
   /** Sayfa düzeyi üst sınır (ör. anonimleştirilmiş müşteri, silinmiş talep): false ise yeni görev, düzenleme ve yeniden açma yok */
@@ -47,10 +50,10 @@ function rowActions(perms: TaskListPermissions, t: TaskView) {
 export function TaskList({
   tasks,
   perms,
-  emptyText = 'Görev yok.',
+  emptyText,
   showLinks = true,
   openTaskId,
-  ariaLabel = 'Görevler',
+  ariaLabel,
   nowIso,
 }: {
   tasks: TaskView[];
@@ -64,6 +67,7 @@ export function TaskList({
   nowIso?: string;
 }) {
   const router = useRouter();
+  const m = useT(GOREV);
   const [, start] = useTransition();
   const [editing, setEditing] = useState<TaskView | null>(null);
   const [historyFor, setHistoryFor] = useState<TaskView | null>(() => tasks.find((t) => t.id === openTaskId) ?? null);
@@ -104,16 +108,16 @@ export function TaskList({
       // Sunucu eylemi sayfayı zaten yeniler (revalidatePath); ek router.refresh gerekmez
       if (undoable && status !== 'open') {
         const next: TaskView = { ...t, status, version: res.data.version };
-        toast.success(status === 'done' ? `Tamamlandı: ${t.title}` : `İptal edildi: ${t.title}`, {
+        toast.success(m(status === 'done' ? 'tamamlandi' : 'iptalEdildi', { ad: t.title }), {
           duration: 8000,
-          action: { label: 'Geri al', onClick: () => void change(next, 'open', next.version, false) },
+          action: { label: m('geriAl'), onClick: () => void change(next, 'open', next.version, false) },
         });
       } else {
-        toast.success(res.message ?? 'Güncellendi.');
+        toast.success(res.message ?? m('guncellendi'));
       }
     } catch {
       clearPending(t.id);
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(m('baglantiYok'));
     }
   }
 
@@ -128,21 +132,21 @@ export function TaskList({
         if (res.code === 'version_conflict') start(() => router.refresh());
         return;
       }
-      toast.success(res.message ?? 'Görev üstlenildi.');
+      toast.success(res.message ?? m('ustlenildi'));
     } catch {
       clearPending(t.id);
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(m('baglantiYok'));
     }
   }
 
-  if (tasks.length === 0) return <p className="py-6 text-center text-[13.5px] text-muted-foreground">{emptyText}</p>;
+  if (tasks.length === 0) return <p className="py-6 text-center text-[13.5px] text-muted-foreground">{emptyText ?? m('gorevYok')}</p>;
 
   return (
     <>
-      <ul className="divide-y divide-border" aria-label={ariaLabel}>
+      <ul className="divide-y divide-border" aria-label={ariaLabel ?? m('gorevler')}>
         {tasks.map((t) => {
           const state = dueState(t, now);
-          const due = formatDue(t, now);
+          const due = formatDue(t, now, m);
           const busy = Boolean(pendingFor(t));
           const done = (pendingFor(t) ?? t.status) === 'done';
           const closed = t.status !== 'open';
@@ -186,15 +190,14 @@ export function TaskList({
                       className={cn('inline-flex items-center gap-1 font-medium', state === 'overdue' && 'text-danger', state === 'today' && 'text-warning')}
                     >
                       {state === 'overdue' ? <AlarmClock aria-hidden className="size-3.5" /> : <CalendarClock aria-hidden className="size-3.5" />}
-                      {state === 'overdue' ? 'Gecikti · ' : ''}
-                      {due}
+                      {state === 'overdue' ? m('son.gecikti', { zaman: due }) : due}
                     </span>
                   )}
-                  {t.priority === 'high' && <Badge variant="danger">Yüksek öncelik</Badge>}
-                  {t.priority === 'low' && <span>Düşük öncelik</span>}
-                  {closed && <Badge variant={TASK_STATUS_TONES[t.status]}>{TASK_STATUS_LABELS[t.status]}</Badge>}
-                  {t.assignedTo && t.assignedTo !== perms.currentUserId && <span>Sorumlu: {t.assigneeName}</span>}
-                  {!t.assignedTo && <span>Atanmamış</span>}
+                  {t.priority === 'high' && <Badge variant="danger">{m('yuksekOncelik')}</Badge>}
+                  {t.priority === 'low' && <span>{m('dusukOncelik')}</span>}
+                  {closed && <Badge variant={TASK_STATUS_TONES[t.status]}>{m(`durum.${t.status}`)}</Badge>}
+                  {t.assignedTo && t.assignedTo !== perms.currentUserId && <span>{m('sorumluAdi', { ad: t.assigneeName ?? '' })}</span>}
+                  {!t.assignedTo && <span>{m('atanmamis')}</span>}
                 </div>
                 {showLinks && (t.customerId || t.propertyId || t.leadId) && (
                   <div className="mt-1.5 flex flex-wrap gap-2">
@@ -208,7 +211,7 @@ export function TaskList({
                         </Link>
                       ) : (
                         <span className="inline-flex min-h-7 items-center rounded-full bg-surface-muted px-2.5 text-[12.5px] text-muted-foreground">
-                          Müşteri (erişim yok)
+                          {m('musteriGizli')}
                         </span>
                       ))}
                     {t.leadId && (
@@ -216,7 +219,7 @@ export function TaskList({
                         href={`/admin/talepler/${t.leadId}`}
                         className="inline-flex min-h-7 items-center rounded-full bg-surface-muted px-2.5 text-[12.5px] font-medium hover:bg-primary-soft hover:text-primary-ink pointer-coarse:min-h-11"
                       >
-                        Talep
+                        {m('talep')}
                       </Link>
                     )}
                     {t.propertyId && t.propertyLabel && (
@@ -232,7 +235,7 @@ export function TaskList({
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`İşlemler: ${t.title}`} className="shrink-0 pointer-coarse:size-11">
+                  <Button variant="ghost" size="icon" aria-label={m('islemler', { ad: t.title })} className="shrink-0 pointer-coarse:size-11">
                     <MoreHorizontal />
                   </Button>
                 </DropdownMenuTrigger>
@@ -240,26 +243,26 @@ export function TaskList({
                   {/* Her işlem görev başına veritabanı kuralıyla (rowActions): görünen görev düzenlenebilir; sorumlusuz görev üstlenilebilir */}
                   {can.edit && (
                     <DropdownMenuItem onSelect={() => setEditing(t)}>
-                      <Pencil aria-hidden /> Düzenle
+                      <Pencil aria-hidden /> {m('duzenle')}
                     </DropdownMenuItem>
                   )}
                   {can.claim && (
                     <DropdownMenuItem onSelect={() => void claim(t)}>
-                      <Hand aria-hidden /> Üstlen
+                      <Hand aria-hidden /> {m('ustlen')}
                     </DropdownMenuItem>
                   )}
                   {can.cancel && (
                     <DropdownMenuItem onSelect={() => void change(t, 'cancelled')}>
-                      <XCircle aria-hidden /> İptal et
+                      <XCircle aria-hidden /> {m('iptalEt')}
                     </DropdownMenuItem>
                   )}
                   {can.reopen && (
                     <DropdownMenuItem onSelect={() => void change(t, 'open', t.version, false)}>
-                      <RotateCcw aria-hidden /> Yeniden aç
+                      <RotateCcw aria-hidden /> {m('yenidenAc')}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={() => setHistoryFor(t)}>
-                    <History aria-hidden /> İşlem geçmişi
+                    <History aria-hidden /> {m('gecmis')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -295,41 +298,22 @@ export function TaskList({
   );
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  created: 'Oluşturuldu',
-  updated: 'Düzenlendi',
-  completed: 'Tamamlandı',
-  reopened: 'Yeniden açıldı',
-  cancelled: 'İptal edildi',
-  transferred: 'Devredildi',
-  merged: 'Müşteri birleştirildi',
-  anonymized: 'Müşteri anonimleştirildi',
-};
-const FIELD_LABELS: Record<string, string> = {
-  title: 'başlık',
-  notes: 'not',
-  due_at: 'son tarih',
-  remind_at: 'hatırlatma',
-  priority: 'öncelik',
-  assigned_to: 'sorumlu',
-  customer_id: 'müşteri',
-  lead_id: 'talep',
-  property_id: 'ilan',
-  appointment_id: 'randevu',
-};
-
-function describe(e: TaskEventView): string | null {
+function describe(e: TaskEventView, t: T<typeof GOREV.tr>): string | null {
   if (e.action !== 'updated') {
     const p = e.changes.priority;
-    return Array.isArray(p) ? `Öncelik: ${TASK_PRIORITY_LABELS[p[1] as 'high'] ?? p[1]}` : null;
+    return Array.isArray(p) ? t('oncelikDegeri', { deger: etiketHaritasi(GOREV, 'oncelik', t)[p[1] as 'high'] ?? String(p[1]) }) : null;
   }
+  const alanlar: Record<string, string> = etiketHaritasi(GOREV, 'degisenAlan', t);
   const fields = Object.keys(e.changes)
-    .filter((k) => FIELD_LABELS[k])
-    .map((k) => FIELD_LABELS[k]);
-  return fields.length ? `Değişen: ${fields.join(', ')}` : null;
+    .filter((k) => alanlar[k])
+    .map((k) => alanlar[k]);
+  return fields.length ? t('degisen', { alanlar: fields.join(', ') }) : null;
 }
 
 function TaskHistoryDialog({ task, onClose }: { task: TaskView; onClose: () => void }) {
+  const t = useT(GOREV);
+  const { formatDateTime } = useFormat();
+  const olaylar: Record<string, string> = etiketHaritasi(GOREV, 'olay', t);
   const [events, setEvents] = useState<TaskEventView[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -343,9 +327,9 @@ function TaskHistoryDialog({ task, onClose }: { task: TaskView; onClose: () => v
   }, [task.id]);
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title="İşlem geçmişi" description={task.title} size="md">
+      <DialogContent title={t('gecmis')} description={task.title} size="md">
         <div className="mt-4" aria-live="polite" aria-busy={!events && !failed}>
-          {failed && <p className="text-[13.5px] text-danger">Geçmiş yüklenemedi. Tekrar deneyin.</p>}
+          {failed && <p className="text-[13.5px] text-danger">{t('gecmisHatasi')}</p>}
           {!events && !failed && (
             <div className="space-y-3" aria-hidden>
               {[0, 1, 2].map((i) => (
@@ -353,17 +337,17 @@ function TaskHistoryDialog({ task, onClose }: { task: TaskView; onClose: () => v
               ))}
             </div>
           )}
-          {events && events.length === 0 && <p className="text-[13.5px] text-muted-foreground">Kayıt yok.</p>}
+          {events && events.length === 0 && <p className="text-[13.5px] text-muted-foreground">{t('gecmisBos')}</p>}
           {events && events.length > 0 && (
             <ol className="relative space-y-4 border-l border-border pl-5">
               {events.map((e) => (
                 <li key={e.id} className="relative">
                   <span aria-hidden className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-primary ring-4 ring-surface" />
-                  <p className="text-[13.5px] font-semibold">{ACTION_LABELS[e.action] ?? e.action}</p>
+                  <p className="text-[13.5px] font-semibold">{olaylar[e.action] ?? e.action}</p>
                   <p className="text-[12.5px] text-muted-foreground">
                     {formatDateTime(e.createdAt)} · {e.changedByName}
                   </p>
-                  {describe(e) && <p className="mt-0.5 text-[12.5px] text-foreground/80">{describe(e)}</p>}
+                  {describe(e, t) && <p className="mt-0.5 text-[12.5px] text-foreground/80">{describe(e, t)}</p>}
                 </li>
               ))}
             </ol>

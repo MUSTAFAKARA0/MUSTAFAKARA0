@@ -1,33 +1,33 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { AlertTriangle, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader, EmptyPanel, Panel } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-controls';
 import { CalendarEventButton, type CalendarPerms } from '@/components/admin/crm/calendar-event';
+import { getFormat } from '@/hooks/use-format';
+import { TAKVIM_MODULLERI } from '@/i18n/panel-moduller';
+import { TAKVIM } from '@/i18n/tr/panel/takvim';
 import { cn } from '@/lib/utils';
 import { loadCalendar } from '@/modules/crm/calendar';
 import {
-  CALENDAR_VIEW_LABELS,
   CALENDAR_VIEWS,
   calendarRange,
   groupByDay,
   parseCalendarParams,
-  weekdayIndex,
   type CalendarEvent,
   type CalendarParams,
 } from '@/modules/crm/calendar-schema';
 import { getCrmMode } from '@/modules/crm/customers';
 import { canWriteTasks, orgCanWrite, taskActorFor } from '@/modules/crm/tasks';
 import { localDate } from '@/modules/crm/tasks-schema';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Takvim' };
+export const generateMetadata = panelBasligi(TAKVIM, 'baslik');
 
-const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const monthTitle = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-const dayTitle = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
-const shortDay = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+/** Yerel günün öğle vakti: biçim işlevleri (Europe/Istanbul) aynı günü yazar */
 const asDate = (d: string) => new Date(`${d}T12:00:00Z`);
 
 /**
@@ -37,24 +37,26 @@ const asDate = (d: string) => new Date(`${d}T12:00:00Z`);
  */
 export default async function CalendarPage({ searchParams }: PageProps<'/admin/takvim'>) {
   const ctx = await requirePageContext('/admin/takvim');
+  const t = getT(TAKVIM);
+  const { formatDayMonth, formatLongDay, formatMonthYear } = getFormat();
   const canSee = ctx.can('appointments.read') || ctx.can('leads.read');
   if (!canSee || !ctx.hasFeature('crm.calendar_advanced')) {
     return (
       <>
-        <AdminPageHeader title="Takvim" />
+        <AdminPageHeader title={t('baslik')} />
         <Panel>
           <EmptyPanel
             icon={CalendarRange}
-            title={canSee ? 'Gelişmiş takvim paketinizde yok' : 'Bu sayfayı görme yetkiniz yok'}
+            title={canSee ? t('paketDisi') : t('yetkiYok')}
             description={
               canSee
-                ? 'Randevu ve görevleri gün, hafta ve ay görünümünde birlikte görmek Profesyonel ve Kurumsal paketlerde. Randevularınızı Randevular sayfasından yönetmeye devam edebilirsiniz.'
-                : 'Takvimi görmek için randevu ya da talep görüntüleme yetkisi gerekir. Ofis yöneticinize başvurun.'
+                ? t('paketDisiAciklama')
+                : t('yetkiYokAciklama')
             }
             action={
               ctx.can('appointments.read') ? (
                 <Button asChild variant="outline">
-                  <Link href="/admin/randevular">Randevulara git</Link>
+                  <Link href="/admin/randevular">{t('randevularaGit')}</Link>
                 </Button>
               ) : undefined
             }
@@ -85,33 +87,33 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
   const conflicts = data.events.filter((e) => e.conflict).length;
   const title =
     p.view === 'ay'
-      ? monthTitle.format(asDate(p.day))
+      ? formatMonthYear(asDate(p.day))
       : p.view === 'gun'
-        ? dayTitle.format(asDate(p.day))
-        : `${shortDay.format(asDate(range.from))} – ${shortDay.format(asDate(range.days[range.days.length - 1]))}`;
+        ? formatLongDay(asDate(p.day))
+        : `${formatDayMonth(asDate(range.from))} – ${formatDayMonth(asDate(range.days[range.days.length - 1]))}`;
 
   return (
-    <>
-      <AdminPageHeader title="Takvim" description="Randevu ve görevleriniz tek yerde. Ayrıntı ve zaman değişikliği için kayda dokunun." />
+    <PanelSozluk moduller={TAKVIM_MODULLERI}>
+      <AdminPageHeader title={t('baslik')} description={t('aciklama')} />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Takvim gezinme" className="flex flex-wrap items-center gap-2">
+        <nav aria-label={t('gezinme')} className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="icon" className="pointer-coarse:size-11">
-            <Link href={href({ day: range.prev })} aria-label="Önceki">
+            <Link href={href({ day: range.prev })} aria-label={t('onceki')}>
               <ChevronLeft />
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="pointer-coarse:min-h-11">
-            <Link href={href({ day: today })}>Bugün</Link>
+            <Link href={href({ day: today })}>{t('bugun')}</Link>
           </Button>
           <Button asChild variant="outline" size="icon" className="pointer-coarse:size-11">
-            <Link href={href({ day: range.next })} aria-label="Sonraki">
+            <Link href={href({ day: range.next })} aria-label={t('sonraki')}>
               <ChevronRight />
             </Link>
           </Button>
           <h2 className="ml-1 text-[17px] font-bold capitalize">{title}</h2>
         </nav>
-        <nav aria-label="Görünüm" className="inline-flex w-full rounded-xl border border-border bg-surface p-1 sm:w-auto">
+        <nav aria-label={t('gorunum')} className="inline-flex w-full rounded-xl border border-border bg-surface p-1 sm:w-auto">
           {CALENDAR_VIEWS.map((v) => (
             <Link
               key={v}
@@ -122,49 +124,49 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
                 p.view === v ? 'bg-primary text-primary-fg shadow-sm' : 'text-foreground/80 hover:bg-surface-muted',
               )}
             >
-              {CALENDAR_VIEW_LABELS[v]}
+              {t(`gorunum.${v}`)}
             </Link>
           ))}
         </nav>
       </div>
 
-      <form method="get" role="search" aria-label="Takvim süzgeçleri" className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]">
+      <form method="get" role="search" aria-label={t('suzgecler')} className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]">
         <input type="hidden" name="gorunum" value={p.view} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
           <label className="block">
-            <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">Tarih</span>
+            <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">{t('tarih')}</span>
             <Input type="date" name="tarih" defaultValue={p.day} />
           </label>
           <FilterSelect
             name="tur"
-            label="Kayıt türü"
+            label={t('tur')}
             value={p.kind}
             options={[
-              ['hepsi', 'Randevu ve görev'],
-              ['randevu', 'Yalnız randevu'],
-              ...(data.tasksAvailable ? ([['gorev', 'Yalnız görev']] as [string, string][]) : []),
+              ['hepsi', t('tur.hepsi')],
+              ['randevu', t('tur.randevu')],
+              ...(data.tasksAvailable ? ([['gorev', t('tur.gorev')]] as [string, string][]) : []),
             ]}
           />
           <FilterSelect
             name="durum"
-            label="Durum"
+            label={t('durum')}
             value={p.state}
             options={[
-              ['aktif', 'Açık / yaklaşan'],
-              ['tamamlanan', 'Tamamlanan'],
-              ['iptal', 'İptal edilen'],
-              ['hepsi', 'Hepsi'],
+              ['aktif', t('durum.aktif')],
+              ['tamamlanan', t('durum.tamamlanan')],
+              ['iptal', t('durum.iptal')],
+              ['hepsi', t('durum.hepsi')],
             ]}
           />
           <FilterSelect
             name="danisman"
-            label="Danışman"
+            label={t('danisman')}
             value={p.assignee ?? ''}
-            options={[['', 'Herkes (görebildikleriniz)'], ['ben', 'Yalnız ben'], ...data.members.map((m) => [m.id, m.name] as [string, string])]}
+            options={[['', t('herkes')], ['ben', t('yalnizBen')], ...data.members.map((m) => [m.id, m.name] as [string, string])]}
           />
           <div className="flex items-end">
             <Button type="submit" className="w-full lg:w-auto">
-              <SlidersHorizontal aria-hidden /> Uygula
+              <SlidersHorizontal aria-hidden /> {t('uygula')}
             </Button>
           </div>
         </div>
@@ -172,16 +174,15 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
 
       {data.error && (
         <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[13.5px] text-danger">
-          Takvimin bir bölümü yüklenemedi. Sayfayı yenileyin.
+          {t('yuklenemedi')}
         </p>
       )}
       {conflicts > 0 && (
         <p role="note" className="mb-4 flex items-center gap-2 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
-          <AlertTriangle aria-hidden className="size-4 shrink-0" /> Bu görünümde {conflicts} randevu aynı danışmanın başka bir randevusuyla çakışıyor (simgeyle
-          işaretli).
+          <AlertTriangle aria-hidden className="size-4 shrink-0" /> {t('cakismaNotu', { n: conflicts })}
         </p>
       )}
-      {data.truncated && <p className="mb-4 text-[13px] text-muted-foreground">Bu aralıkta çok kayıt var; ilk 500 kayıt gösteriliyor. Süzgeçle daraltın.</p>}
+      {data.truncated && <p className="mb-4 text-[13px] text-muted-foreground">{t('ilk500')}</p>}
 
       <Legend tasks={data.tasksAvailable} />
 
@@ -192,26 +193,27 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
       ) : (
         <AgendaView days={range.days} today={today} byDay={byDay} perms={perms} single={p.view === 'gun'} />
       )}
-    </>
+    </PanelSozluk>
   );
 }
 
 function Legend({ tasks }: { tasks: boolean }) {
+  const t = getT(TAKVIM);
   return (
-    <ul aria-label="Gösterim" className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
+    <ul aria-label={t('gosterim')} className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="size-3 rounded border border-primary/30 bg-primary-soft" /> Randevu
+        <span aria-hidden className="size-3 rounded border border-primary/30 bg-primary-soft" /> {t('randevu')}
       </li>
       {tasks && (
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded border border-border-strong bg-surface" /> Görev
+          <span aria-hidden className="size-3 rounded border border-border-strong bg-surface" /> {t('gorev')}
         </li>
       )}
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="size-3 rounded border border-danger/60 bg-danger-soft" /> Gecikmiş
+        <span aria-hidden className="size-3 rounded border border-danger/60 bg-danger-soft" /> {t('gecikmis')}
       </li>
       <li className="flex items-center gap-1.5">
-        <AlertTriangle aria-hidden className="size-3.5 text-warning" /> Çakışma
+        <AlertTriangle aria-hidden className="size-3.5 text-warning" /> {t('cakisma')}
       </li>
     </ul>
   );
@@ -220,18 +222,20 @@ function Legend({ tasks }: { tasks: boolean }) {
 type ViewProps = { days: string[]; today: string; byDay: Map<string, CalendarEvent[]>; perms: CalendarPerms };
 
 function MonthView({ days, month, today, byDay, perms, dayHref }: ViewProps & { month: string; dayHref: (d: string) => string }) {
+  const t = getT(TAKVIM);
+  const { formatLongDay, formatWeekdayName } = getFormat();
   return (
     <>
       {/* Masaüstü / tablet: ay ızgarası */}
       <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
         <div className="grid grid-cols-7 border-b border-border bg-surface-muted/60 text-center text-[12px] font-semibold text-muted-foreground" aria-hidden>
-          {WEEKDAYS.map((w) => (
-            <div key={w} className="py-2">
-              {w}
+          {days.slice(0, 7).map((d) => (
+            <div key={d} className="py-2">
+              {formatWeekdayName(asDate(d))}
             </div>
           ))}
         </div>
-        <ol className="grid grid-cols-7" aria-label="Ay görünümü">
+        <ol className="grid grid-cols-7" aria-label={t('ayGorunumu')}>
           {days.map((d) => {
             const list = byDay.get(d) ?? [];
             const outside = d.slice(0, 7) !== month;
@@ -239,7 +243,7 @@ function MonthView({ days, month, today, byDay, perms, dayHref }: ViewProps & { 
               <li key={d} className={cn('min-h-32 border-r border-b border-border p-1.5 [&:nth-child(7n)]:border-r-0', outside && 'bg-surface-muted/40')}>
                 <Link
                   href={dayHref(d)}
-                  aria-label={`${dayTitle.format(asDate(d))}, ${list.length} kayıt`}
+                  aria-label={t('gunKayitlari', { gun: formatLongDay(asDate(d)), n: list.length })}
                   aria-current={d === today ? 'date' : undefined}
                   className={cn(
                     'mb-1 inline-flex size-7 items-center justify-center rounded-full text-[12.5px] font-semibold hover:bg-surface-muted',
@@ -255,7 +259,7 @@ function MonthView({ days, month, today, byDay, perms, dayHref }: ViewProps & { 
                   ))}
                   {list.length > 3 && (
                     <Link href={dayHref(d)} className="block px-1 text-[12px] font-semibold text-primary-ink hover:underline">
-                      +{list.length - 3} daha
+                      {t('daha', { n: list.length - 3 })}
                     </Link>
                   )}
                 </div>
@@ -273,16 +277,17 @@ function MonthView({ days, month, today, byDay, perms, dayHref }: ViewProps & { 
 }
 
 function WeekView({ days, today, byDay, perms, dayHref }: ViewProps & { dayHref: (d: string) => string }) {
+  const { formatDayMonth, formatWeekdayName } = getFormat();
   return (
     <>
-      <ol className="hidden gap-2 xl:grid xl:grid-cols-7" aria-label="Hafta görünümü">
+      <ol className="hidden gap-2 xl:grid xl:grid-cols-7" aria-label={getT(TAKVIM)('haftaGorunumu')}>
         {days.map((d) => {
           const list = byDay.get(d) ?? [];
           return (
             <li key={d} className={cn('min-h-48 rounded-2xl border border-border bg-surface p-2', d === today && 'border-primary/50 ring-1 ring-primary/30')}>
               <Link href={dayHref(d)} className="mb-2 block rounded-lg px-1 py-0.5 hover:bg-surface-muted" aria-current={d === today ? 'date' : undefined}>
-                <span className="block text-[12px] font-semibold text-muted-foreground">{WEEKDAYS[weekdayIndex(d)]}</span>
-                <span className={cn('text-[15px] font-bold', d === today && 'text-primary-ink')}>{shortDay.format(asDate(d))}</span>
+                <span className="block text-[12px] font-semibold text-muted-foreground">{formatWeekdayName(asDate(d))}</span>
+                <span className={cn('text-[15px] font-bold', d === today && 'text-primary-ink')}>{formatDayMonth(asDate(d))}</span>
               </Link>
               <div className="space-y-1.5">
                 {list.length === 0 ? (
@@ -303,27 +308,29 @@ function WeekView({ days, today, byDay, perms, dayHref }: ViewProps & { dayHref:
 }
 
 function AgendaView({ days, today, byDay, perms, single = false, hideEmpty = false }: ViewProps & { single?: boolean; hideEmpty?: boolean }) {
+  const t = getT(TAKVIM);
+  const { formatLongDay } = getFormat();
   const shown = hideEmpty ? days.filter((d) => (byDay.get(d) ?? []).length > 0) : days;
   if (shown.length === 0 || shown.every((d) => (byDay.get(d) ?? []).length === 0)) {
     return (
       <Panel>
-        <EmptyPanel icon={CalendarDays} title="Bu aralıkta kayıt yok" description="Başka bir tarihe geçin ya da süzgeçleri değiştirin." />
+        <EmptyPanel icon={CalendarDays} title={t('bos')} description={t('bosAciklama')} />
       </Panel>
     );
   }
   return (
-    <ol className="space-y-3" aria-label={single ? 'Gün görünümü' : 'Liste görünümü'}>
+    <ol className="space-y-3" aria-label={single ? t('gunGorunumu') : t('listeGorunumu')}>
       {shown.map((d) => {
         const list = byDay.get(d) ?? [];
         if (!single && list.length === 0) return null;
         return (
           <li key={d} className="rounded-2xl border border-border bg-surface p-3 sm:p-4">
             <h3 className={cn('mb-2 text-[14px] font-bold capitalize', d === today && 'text-primary-ink')}>
-              {dayTitle.format(asDate(d))}
-              {d === today && <span className="ml-2 text-[12px] font-semibold text-muted-foreground normal-case">· Bugün</span>}
+              {formatLongDay(asDate(d))}
+              {d === today && <span className="ml-2 text-[12px] font-semibold text-muted-foreground normal-case">{t('bugunIsareti')}</span>}
             </h3>
             {list.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">Kayıt yok.</p>
+              <p className="text-[13px] text-muted-foreground">{t('kayitYok')}</p>
             ) : (
               <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((e) => (

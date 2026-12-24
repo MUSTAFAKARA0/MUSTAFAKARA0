@@ -13,6 +13,7 @@ import { ESLESME_ISARETI } from '@/i18n/tr/panel/eslesme-isareti';
 import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
 import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
 import { GIRIS } from '@/i18n/tr/panel/giris';
+import { GOREV } from '@/i18n/tr/panel/gorev';
 import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
 import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
 import { ILAN_LISTESI } from '@/i18n/tr/panel/ilan-listesi';
@@ -27,6 +28,7 @@ import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+import { TAKVIM_KAYDI } from '@/i18n/tr/panel/takvim-kaydi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
 import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
 import { HARITA } from '@/i18n/tr/site/harita';
@@ -47,8 +49,14 @@ export const HESAP_MODULLERI: readonly Modul[] = [GIRIS, IKI_ADIM_KURALI];
 export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM];
 /** Talepler listesi: yeni talep penceresi */
 export const YENI_TALEP_MODULLERI: readonly Modul[] = [TALEP_FORMU, CRM, ILETISIM];
+/** Görev satırları, düzenleyicisi ve "Yeni görev" düğmesi: Bugün, Görevler, müşteri kartının Görevler sekmesi */
+export const GOREV_MODULLERI: readonly Modul[] = [GOREV];
+/** Takvimdeki kayıtlar ve zaman değiştirme penceresi */
+export const TAKVIM_MODULLERI: readonly Modul[] = [TAKVIM_KAYDI];
+/** Randevular: yeni randevu penceresi ve satır düğmeleri; öteki modüller aynı dosyadaki (lead-controls.tsx) talep bileşenlerinindir */
+export const RANDEVU_MODULLERI: readonly Modul[] = [RANDEVU_FORMU, TALEP_EKRANI, CRM, ILETISIM];
 /** Talep sayfası; pano modülü "Satış kaybedildi" penceresi içindir */
-export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU, KRITER_PANELI];
+export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU, KRITER_PANELI, ...GOREV_MODULLERI];
 export const SATIS_MODULLERI: readonly Modul[] = [SATIS_PANOSU, CRM];
 export const ASAMA_MODULLERI: readonly Modul[] = [ASAMA_YONETIMI];
 /** Kullanıcılar › Kayıt devri, Ayarlar › Danışman görünürlüğü */

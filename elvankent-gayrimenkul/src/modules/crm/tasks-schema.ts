@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { etiketHaritasi, trCevirici, type T } from '@/i18n/cekirdek';
+import { GOREV } from '@/i18n/tr/panel/gorev';
+import { formatDayMonth } from '@/lib/format';
+
+/* İleti ve metin üreten her şey `t` alır (varsayılan Türkçe); etiketin başka dili: etiketHaritasi(GOREV, 'oncelik', t) */
+type GorevT = T<typeof GOREV.tr>;
+const TR = /* @__PURE__ */ trCevirici(GOREV);
 
 /**
  * P2-C1 · Görev girişi ve gün hesapları (istemci + sunucu ortak). Saat dilimi her zaman Europe/Istanbul: "bugün", "gecikmiş" ve
@@ -12,17 +19,17 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = { high: 'Yüksek', normal: 'Normal', low: 'Düşük' };
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = /* @__PURE__ */ etiketHaritasi(GOREV, 'oncelik');
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = /* @__PURE__ */ etiketHaritasi(GOREV, 'durum');
 export const TASK_STATUS_TONES: Record<TaskStatus, 'info' | 'success' | 'neutral'> = { open: 'info', done: 'success', cancelled: 'neutral' };
 
-/** Hatırlatma seçenekleri: son tarihe göre dakika cinsinden (null: hatırlatma yok) */
+/** Hatırlatma seçenekleri: son tarihe göre dakika cinsinden (null: hatırlatma yok). Adları: GOREV 'hatirlatma.<değer>' */
 export const REMINDER_OPTIONS = [
-  { value: 'none', label: 'Hatırlatma yok', minutes: null },
-  { value: '0', label: 'Son tarihte', minutes: 0 },
-  { value: '30', label: '30 dakika önce', minutes: 30 },
-  { value: '60', label: '1 saat önce', minutes: 60 },
-  { value: '1440', label: '1 gün önce', minutes: 1440 },
+  { value: 'none', minutes: null },
+  { value: '0', minutes: 0 },
+  { value: '30', minutes: 30 },
+  { value: '60', minutes: 60 },
+  { value: '1440', minutes: 1440 },
 ] as const;
 export type ReminderOption = (typeof REMINDER_OPTIONS)[number]['value'];
 
@@ -34,30 +41,31 @@ function realDate(v: string): boolean {
   return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v;
 }
 
-export const taskInputSchema = z
+export const makeTaskInputSchema = (t: GorevT = TR) => z
   .object({
-    title: z.string().trim().min(1, { error: 'Görev başlığı yazın.' }).max(120, { error: 'Başlık en fazla 120 karakter olabilir.' }),
-    notes: z.string().trim().max(2000, { error: 'Not en fazla 2000 karakter olabilir.' }).optional().default(''),
+    title: z.string().trim().min(1, { error: t('hata.baslikYok') }).max(120, { error: t('hata.baslikUzun') }),
+    notes: z.string().trim().max(2000, { error: t('hata.notUzun') }).optional().default(''),
     dueDate: z
       .string()
-      .refine((v) => v === '' || (DATE_RE.test(v) && realDate(v)), { error: 'Geçerli bir tarih seçin.' })
+      .refine((v) => v === '' || (DATE_RE.test(v) && realDate(v)), { error: t('hata.tarih') })
       .default(''),
     dueTime: z
       .string()
-      .refine((v) => v === '' || TIME_RE.test(v), { error: 'Geçerli bir saat seçin.' })
+      .refine((v) => v === '' || TIME_RE.test(v), { error: t('hata.saat') })
       .default(''),
     reminder: z.enum(REMINDER_OPTIONS.map((r) => r.value) as [ReminderOption, ...ReminderOption[]]).default('none'),
-    priority: z.enum(TASK_PRIORITIES, { error: 'Öncelik seçin.' }).default('normal'),
-    assignedTo: z.uuid({ error: 'Sorumlu seçin.' }).nullable().optional(),
+    priority: z.enum(TASK_PRIORITIES, { error: t('hata.oncelik') }).default('normal'),
+    assignedTo: z.uuid({ error: t('hata.sorumlu') }).nullable().optional(),
     customerId: z.uuid().nullable().optional(),
     leadId: z.uuid().nullable().optional(),
     propertyId: z.uuid().nullable().optional(),
     appointmentId: z.uuid().nullable().optional(),
   })
   .superRefine((d, ctx) => {
-    if (d.dueTime && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'Saat için tarih de seçin.' });
-    if (d.reminder !== 'none' && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['reminder'], message: 'Hatırlatma için son tarih seçin.' });
+    if (d.dueTime && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['dueDate'], message: t('hata.saatTarihsiz') });
+    if (d.reminder !== 'none' && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['reminder'], message: t('hata.hatirlatmaTarihsiz') });
   });
+export const taskInputSchema = makeTaskInputSchema();
 export type TaskInput = z.input<typeof taskInputSchema>;
 export type TaskData = z.output<typeof taskInputSchema>;
 
@@ -109,18 +117,17 @@ export function dueState(task: { dueAt: string | null; allDay: boolean; status: 
   return day === today ? 'today' : 'upcoming';
 }
 
-const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: TASK_TZ, day: 'numeric', month: 'short' });
-
 /** "Bugün 14:30", "Yarın", "Dün 09:00", "12 Ara" (+ saat) */
-export function formatDue(task: { dueAt: string | null; allDay: boolean }, now: Date = new Date()): string | null {
+export function formatDue(task: { dueAt: string | null; allDay: boolean }, now: Date = new Date(), t: GorevT = TR): string | null {
   if (!task.dueAt) return null;
   const today = localDate(now);
   const day = localDate(task.dueAt);
-  const time = task.allDay ? '' : ` ${localTime(task.dueAt)}`;
-  if (day === today) return `Bugün${time}`;
-  if (day === addDays(today, 1)) return `Yarın${time}`;
-  if (day === addDays(today, -1)) return `Dün${time}`;
-  return `${dayLabel.format(new Date(task.dueAt))}${time}`;
+  const saat = task.allDay ? null : localTime(task.dueAt);
+  if (day === today) return saat ? t('son.bugunSaat', { saat }) : t('son.bugun');
+  if (day === addDays(today, 1)) return saat ? t('son.yarinSaat', { saat }) : t('son.yarin');
+  if (day === addDays(today, -1)) return saat ? t('son.dunSaat', { saat }) : t('son.dun');
+  const tarih = formatDayMonth(task.dueAt, t.locale);
+  return saat ? t('son.tarihSaat', { tarih, saat }) : tarih;
 }
 
 /** Kaydedilmiş görevden düzenleyici girişine (yerel tarih ve saat; hatırlatma en yakın seçenek) */
@@ -159,12 +166,4 @@ export function toTaskInput(t: {
 }
 
 /** Sunucu / şema hata anahtarlarının okunur adları */
-export const TASK_FIELD_LABELS: Record<string, string> = {
-  title: 'Başlık',
-  notes: 'Not',
-  dueDate: 'Son tarih',
-  dueTime: 'Saat',
-  reminder: 'Hatırlatma',
-  priority: 'Öncelik',
-  assignedTo: 'Sorumlu',
-};
+export const TASK_FIELD_LABELS: Record<string, string> = /* @__PURE__ */ etiketHaritasi(GOREV, 'alan');
