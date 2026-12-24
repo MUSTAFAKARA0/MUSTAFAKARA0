@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { isIndexable } from '@/lib/site-env';
 import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { buildSiteMetadata } from '@/modules/seo/site-metadata';
+import { DemoNotice } from '@/components/common/demo-notice';
 import { MaintenancePage } from '@/components/layout/site-status';
 import { SiteFrame, siteRuntime } from '@/components/site/site-frame';
+import { isRealOffice } from '@/platform/tenant/real-office';
 import { getSiteView, requireSiteTenant } from '@/site-config/load';
 
 export async function generateMetadata({ params }: LayoutProps<'/t/[tenant]'>): Promise<Metadata> {
@@ -25,7 +27,9 @@ export async function generateMetadata({ params }: LayoutProps<'/t/[tenant]'>): 
 
 export default async function TenantLayout({ children, params }: LayoutProps<'/t/[tenant]'>) {
   const tenant = await requireSiteTenant((await params).tenant);
-  const [posts, regions, view] = await Promise.all([getPublishedPosts(tenant.id, 1), getRegionPages(tenant.id), getSiteView(tenant)]);
+  const [posts, regions, view, realOffice] = await Promise.all([getPublishedPosts(tenant.id, 1), getRegionPages(tenant.id), getSiteView(tenant), isRealOffice(tenant.id)]);
+  // Demo şeridi varsayılan olarak görünür; yalnız "gerçek ofis" diye işaretlenen ofiste yazılmaz
+  const notice = realOffice ? null : <DemoNotice />;
   // Site Engine görsel sistemi kendisi çözmez: tema verisi (theme_id + ayarlar) Theme Engine'e
   // verilir (siteRuntime); dönen CSS, yazı tipi paketi ve öznitelikler olduğu gibi uygulanır.
   const version = view.preview ? 'onizleme' : tenant.site.version;
@@ -35,6 +39,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
   if (view.status !== 'active' && !view.preview) {
     return (
       <>
+        {notice}
         {siteRuntime(tenant, view, version).head}
         <MaintenancePage tenant={tenant} status={view.status} message={view.maintenanceMessage} />
       </>
@@ -42,8 +47,11 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
   }
 
   return (
-    <SiteFrame tenant={tenant} view={view} hasBlog={hasBlog} regions={regions.map((r) => ({ slug: r.slug, name: r.name }))} version={version}>
-      {children}
-    </SiteFrame>
+    <>
+      {notice}
+      <SiteFrame tenant={tenant} view={view} hasBlog={hasBlog} regions={regions.map((r) => ({ slug: r.slug, name: r.name }))} version={version}>
+        {children}
+      </SiteFrame>
+    </>
   );
 }

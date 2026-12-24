@@ -16,5 +16,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = rootViewport('#fbfaf8');
 
 export default function SiteRootLayout({ children }: LayoutProps<'/t'>) {
-  return <RootDocument>{children}</RootDocument>;
+  // Demo şeridi ofise göredir: app/t/[tenant]/layout.tsx (ofis bulunamazsa app/t/not-found.tsx) yazar
+  return <RootDocument demoNotice={false}>{children}</RootDocument>;
 }

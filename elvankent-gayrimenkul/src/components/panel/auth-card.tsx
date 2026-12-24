@@ -1,6 +1,7 @@
 import Link from '@/components/common/intent-link';
 import { AuthFrame, authStyles } from '@/components/panel/auth-frame';
 import { Logo } from '@/components/brand/logo';
+import { RealOfficeScope } from '@/components/common/real-office-scope';
 import { brandingUrl } from '@/modules/media/variants';
 import { authThemeCss } from '@/platform/branding/panel-theme';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
@@ -29,6 +30,7 @@ export async function AuthCard({ title, description, children }: { title: string
       <style href={`auth-${tenant?.id ?? 'default'}`} precedence="high">
         {css}
       </style>
+      <RealOfficeScope orgId={tenant?.id} />
       <AuthFrame
         family="office"
         brand={<Logo name={name} logoUrl={brandingUrl(tenant?.settings.logo_url)} href="/" />}

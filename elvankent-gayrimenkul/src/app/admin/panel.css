@@ -31,6 +31,11 @@
   inherits: false;
 }
 
+/* "Gerçek ofis" diye işaretlenen ofiste demo şeridi görünmez (components/common/real-office-scope.tsx) */
+html[data-surface='panel'][data-gercek-ofis] .demo-notice {
+  display: none;
+}
+
 /* ---- Yazı tipleri: Manrope (başlık, sayı), Inter (gövde), Geist Mono (kimlik/kod) ---- */
 html[data-surface='panel'] {
   --font-sans-face: var(--font-apex-inter, ui-sans-serif, system-ui, sans-serif);
