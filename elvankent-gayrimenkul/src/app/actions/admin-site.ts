@@ -1,11 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { ActionError, runAction, type ActionResult } from '@/platform/actions';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
+import { ActionError, runAction, type ActionResult, type Ileti } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requirePermission } from '@/platform/auth/session';
 import { selectableFamilies } from '@/modules/platform/design-access';
 import { getOrgSetup } from '@/site-editor/setup';
-import { DESIGN_LOCKED_MESSAGE, assertBrandColorsUnlocked } from '@/site-editor/design-lock';
+import { assertBrandColorsUnlocked } from '@/site-editor/design-lock';
 import { designLocked, isLockedDesignChange, sectionTouchesLockedKeys } from '@/modules/onboarding/setup-state';
 import { SECTION_SCHEMAS, type SiteSection } from '@/site-config/schema';
 import type { BrandInput } from '@/site-editor/brand-input';
@@ -48,7 +50,7 @@ async function editor() {
  * atlatılmasını ayrıca reddeder. Logo, favicon, ad, slogan, iletişim, metinler, menü, header/footer, ana sayfa bölümleri
  * ve SEO serbesttir. Kilitsiz (eski) ofislerde hiçbir şey değişmez.
  */
-const DESIGN_LOCKED = DESIGN_LOCKED_MESSAGE;
+const DESIGN_LOCKED: Ileti = (_, cevir) => cevir(SITE_ISLEM)('tasarimKilitli');
 
 async function assertDesignUnlocked(ctx: Awaited<ReturnType<typeof editor>>) {
   const { setup } = await getOrgSetup(ctx.supabase, ctx.org.id);
@@ -86,30 +88,32 @@ async function assertSectionAllowed(ctx: Awaited<ReturnType<typeof editor>>, sec
 }
 
 /** Geri almada kilit reddi: sürüm farklı bir tasarım kullanıyor */
-const ROLLBACK_DESIGN_LOCKED =
-  'Bu sürüm farklı bir tasarım kullanıyor; tasarım kilitli olduğu için bu sürüme dönülemez. İçerik değişikliklerini elle geri alabilir ya da KARAYS\'tan tasarım kilidini açmasını isteyebilirsiniz.';
+const ROLLBACK_DESIGN_LOCKED: Ileti = (_, cevir) => cevir(SITE_ISLEM)('geriYuklemeKilitli');
 
 export async function saveOfficeSiteSection(section: SiteSection, value: unknown, expected?: string | null): Promise<ActionResult<SavedDraft>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     await assertSectionAllowed(ctx, section, value);
     const draftToken = await saveDraftSection(ctx.supabase, ctx.org.id, section, value, expected);
     revalidatePath(PANEL, 'layout');
     return { draftToken };
-  }, 'Taslağa kaydedildi. Sitede görünmesi için "Yayınla"ya basın.');
+  }, t('taslagaKaydedildi'));
 }
 
 export async function updateOfficeSiteBrand(input: BrandInput, expected?: string | null): Promise<ActionResult<SavedDraft>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     await assertBrandColorsUnlocked(ctx, input);
     const draftToken = await saveBrandDraft(ctx.supabase, ctx.org.id, input, expected);
     revalidatePath(PANEL, 'layout');
     return { draftToken };
-  }, 'Taslağa kaydedildi. Sitede görünmesi için "Yayınla"ya basın.');
+  }, t('taslagaKaydedildi'));
 }
 
 export async function applyOfficeDesignFamily(familyId: string, expected?: string | null): Promise<ActionResult<SavedDraft>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     await assertDesignUnlocked(ctx);
@@ -117,20 +121,22 @@ export async function applyOfficeDesignFamily(familyId: string, expected?: strin
     const draftToken = await applyFamilyToDraft(ctx.supabase, ctx.org.id, familyId, access.families, expected, await readDarkAllowed(ctx.supabase, ctx.org.id));
     revalidatePath(PANEL, 'layout');
     return { draftToken };
-  }, 'Tasarım taslağa uygulandı. Önizleyip "Yayınla"ya basın.');
+  }, t('tasarimUygulandi'));
 }
 
 export async function publishOfficeSite(note?: string): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     const version = await publishDraft(ctx.supabase, ctx.org.id, note);
     refreshPublicSite(ctx.org.id);
     revalidatePath(PANEL, 'layout');
     return { version };
-  }, 'Değişiklikler yayınlandı.');
+  }, t('yayinlandi'));
 }
 
 export async function rollbackOfficeSite(version: number): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     const next = await rollbackToVersion(ctx.supabase, ctx.org.id, version).catch((e: unknown) => {
@@ -140,16 +146,17 @@ export async function rollbackOfficeSite(version: number): Promise<ActionResult<
     refreshPublicSite(ctx.org.id);
     revalidatePath(PANEL, 'layout');
     return { version: next };
-  }, 'Seçilen sürüm geri yüklendi ve yayınlandı.');
+  }, t('geriYuklendi'));
 }
 
 export async function discardOfficeSiteDraft(): Promise<ActionResult<null>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await editor();
     await discardDraft(ctx.supabase, ctx.org.id);
     revalidatePath(PANEL, 'layout');
     return null;
-  }, 'Yayınlanmamış değişiklikler geri alındı.');
+  }, t('geriAlindi'));
 }
 
 export async function createOfficeSitePreviewLink(path = '/'): Promise<ActionResult<{ url: string }>> {

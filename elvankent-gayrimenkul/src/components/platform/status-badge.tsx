@@ -1,9 +1,12 @@
+import { getT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import type { CustomerStatusKey } from '@/modules/platform/customer-status';
 import { cn } from '@/lib/utils';
 
 /**
  * Müşteri durumu rozeti: durum yalnız renkle değil SEKLE de anlatılır (yuvarlak, eşkenar dörtgen, halka, noktalı halka,
- * üçgen, taramalı kare). Etiket metni CUSTOMER_STATUS_META'dan gelir (değişmedi); şekil CSS'te (data-k) çizilir.
+ * üçgen, taramalı kare). Etiket metni customerStatusMeta'dan gelir (değişmedi); şekil CSS'te (data-k) çizilir.
  */
 export function StatusBadge({ status, label, className }: { status: CustomerStatusKey; label: string; className?: string }) {
   return (
@@ -14,12 +17,12 @@ export function StatusBadge({ status, label, className }: { status: CustomerStat
 }
 
 /** Web sitesi durumu: gerçek kayıt değerleri (draft / active / maintenance) → Taslak / Yayında / Bakımda */
-export const SITE_STATE_LABEL = { draft: 'Taslak', active: 'Yayında', maintenance: 'Bakımda' } as const;
+const siteStateLabel = (t: T<typeof KONSOL_DURUM.tr>) => ({ draft: t('rozet.draft'), active: t('rozet.active'), maintenance: t('rozet.maintenance') });
 
-export function SiteStateBadge({ state, className }: { state: keyof typeof SITE_STATE_LABEL; className?: string }) {
+export function SiteStateBadge({ state, className }: { state: keyof ReturnType<typeof siteStateLabel>; className?: string }) {
   return (
     <span className={cn('k-b', className)} data-site={state}>
-      {SITE_STATE_LABEL[state]}
+      {siteStateLabel(getT(KONSOL_DURUM))[state]}
     </span>
   );
 }

@@ -11,6 +11,7 @@
  */
 import { after, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 
@@ -103,14 +104,14 @@ describe('sahip daveti: gönderim durumu gerçek sonucu yansıtır', () => {
     assert.deepEqual(writes, []);
     assert.equal(marked(), true);
   });
-  test('DVT-04 ekranlar başarısız gönderimi gönderilmiş göstermez', () => {
+  test('DVT-04 ekranlar başarısız gönderimi gönderilmiş göstermez', async () => {
     const action = read('src/app/actions/platform.ts');
     const send = action.slice(action.indexOf('export async function sendOwnerInvitationAction'), action.indexOf('export async function revokeOwnerInvitationAction'));
     assert.match(send, /finally \{\s+(?:\/\/[^\n]*\s+)?revalidatePath\(/, 'hata yolunda da sayfa tazelenir');
     const card = read('src/components/platform/owner-invitation.tsx');
     assert.match(card, /res\.code === 'email_failed'\) setOverride\(\{[^}]*lastSentAt: null/);
     for (const p of ['src/components/platform/owner-invitation.tsx', 'src/components/admin/users/member-controls.tsx']) {
-      assert.doesNotMatch(read(p), /Gönderilmiş bağlantı|adresine gönderilen bağlantı/, p);
+      assert.doesNotMatch(await turkceKaynak(p), /Gönderilmiş bağlantı|adresine gönderilen bağlantı/, p);
     }
   });
 });

@@ -1,3 +1,7 @@
+import { getT } from '#i18n';
+import { etiketHaritasi, type T } from '@/i18n/cekirdek';
+import { SAATLER } from '@/i18n/tr/site/saatler';
+
 /**
  * Çalışma saatleri (şirket ayarlarında yapılandırılmış biçimde tutulur):
  *   [{ "days": ["mo","tu","we","th","fr","sa"], "opens": "09:00", "closes": "19:00" }]
@@ -5,17 +9,8 @@
 export const WEEKDAYS = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
-export const WEEKDAY_LABELS: Record<Weekday, string> = {
-  mo: 'Pazartesi',
-  tu: 'Salı',
-  we: 'Çarşamba',
-  th: 'Perşembe',
-  fr: 'Cuma',
-  sa: 'Cumartesi',
-  su: 'Pazar',
-};
+export const WEEKDAY_LABELS: Record<Weekday, string> = etiketHaritasi(SAATLER, 'gun');
 
-const SHORT: Record<Weekday, string> = { mo: 'Pzt', tu: 'Sal', we: 'Çar', th: 'Per', fr: 'Cum', sa: 'Cmt', su: 'Paz' };
 const SCHEMA_DAYS: Record<Weekday, string> = {
   mo: 'Monday',
   tu: 'Tuesday',
@@ -50,15 +45,17 @@ export function parseOpeningHours(value: unknown): OpeningHours[] {
     .slice(0, 7);
 }
 
-function dayRange(days: Weekday[]): string {
+function dayRange(days: Weekday[], t: T<typeof SAATLER.tr>): string {
+  const kisa = (i: number) => t(`kisa.${WEEKDAYS[i]!}`);
   const idx = days.map((d) => WEEKDAYS.indexOf(d)).sort((a, b) => a - b);
   const contiguous = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
-  if (contiguous && idx.length > 2) return `${SHORT[WEEKDAYS[idx[0]]]}–${SHORT[WEEKDAYS[idx[idx.length - 1]]]}`;
-  return idx.map((i) => SHORT[WEEKDAYS[i]]).join(', ');
+  if (contiguous && idx.length > 2) return `${kisa(idx[0])}–${kisa(idx[idx.length - 1])}`;
+  return idx.map(kisa).join(', ');
 }
 
-export function formatOpeningHours(hours: OpeningHours[]): string[] {
-  return hours.map((h) => `${dayRange(h.days)} ${h.opens}–${h.closes}`);
+/** Dil verilmezse çizilen sayfanın dilidir (panelde ve istek dışında Türkçe) */
+export function formatOpeningHours(hours: OpeningHours[], t: T<typeof SAATLER.tr> = getT(SAATLER)): string[] {
+  return hours.map((h) => `${dayRange(h.days, t)} ${h.opens}–${h.closes}`);
 }
 
 export function openingHoursSchema(hours: OpeningHours[]) {

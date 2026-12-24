@@ -1,5 +1,6 @@
 'use server';
 
+import { KONSOL_ISLEM } from '@/i18n/tr/konsol/konsol-islem';
 import { runAction, ActionError, type ActionResult } from '@/platform/actions';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import { logSecurityEvent } from '@/platform/audit';
@@ -12,7 +13,7 @@ let lastRun = 0;
 export async function runMonitoringTest(): Promise<ActionResult<MonitoringTestResult[]>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (Date.now() - lastRun < 60_000) throw new ActionError('Test bir dakika içinde yeniden gönderilemez.');
+    if (Date.now() - lastRun < 60_000) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('izlemeSik'));
     lastRun = Date.now();
     const results = await sendMonitoringTest();
     await logSecurityEvent({ orgId: null, action: 'monitoring.test', actorId: session.user.id, metadata: { results: results.map((r) => `${r.target}:${r.status}`) } });

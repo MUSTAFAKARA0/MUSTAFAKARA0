@@ -3,19 +3,29 @@
 import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { EYLEM } from '@/i18n/tr/panel/eylem';
+import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
+import { ILAN_ISLEM } from '@/i18n/tr/panel/ilan-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
+import { zodIletisi } from '@/lib/zod-tr';
 import {
   featureIdsSchema,
-  locationSchema,
-  propertyPatchSchema,
+  makeLocationSchema,
+  makePropertyPatchSchema,
   type PrivateLocation,
   type PropertyPatch,
 } from '@/modules/properties/admin';
 import type { ListingStatus } from '@/modules/properties/constants';
-import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError, panelHatasi, runAction, type ActionResult, type Ileti } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import type { TablesInsert } from '@/types/supabase';
+
+/** Kullanıcının dilinde ileti */
+const ileti = (yaz: (t: T<typeof ILAN_ISLEM.tr>) => string): Ileti => (_, cevir) => yaz(cevir(ILAN_ISLEM));
 
 function invalidate(orgId: string) {
   updateTag(cacheTags.properties(orgId));
@@ -23,7 +33,7 @@ function invalidate(orgId: string) {
 }
 
 async function loadOwned(ctx: OrgContext, id: string) {
-  if (!isUuid(id)) throw new NotFoundError('İlan bulunamadı.');
+  if (!isUuid(id)) throw new NotFoundError(ileti((t) => t('yok')));
   const { data, error } = await ctx.supabase
     .from('properties')
     .select('id, organization_id, updated_at, deleted_at, status, listing_type, title')
@@ -31,7 +41,7 @@ async function loadOwned(ctx: OrgContext, id: string) {
     .maybeSingle();
   assertNoDbError(error);
   // Kullanıcının aktif organizasyonu dışındaki ilanlar (RLS izin verse bile) işlenmez
-  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError('İlan bulunamadı veya erişim yetkiniz yok.');
+  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError(ileti((t) => t('yabanci')));
   return data;
 }
 
@@ -40,24 +50,29 @@ export interface CreatePropertyState {
   fieldErrors?: Record<string, string>;
 }
 
-const createSchema = z.object({
-  // KT-10: oluşturma ve düzenleme aynı başlık kuralını kullanır (etiket temizliği dahil)
-  title: propertyPatchSchema.shape.title.unwrap(),
-  listing_type: z.enum(['sale', 'rent'], { error: 'İlan türünü seçin.' }),
-  property_type_id: z.coerce.number({ error: 'Emlak tipini seçin.' }).int().positive({ error: 'Emlak tipini seçin.' }),
-});
+function makeCreateSchema(t: T<typeof ILAN_DOGRULAMA.tr>) {
+  const propertyPatchSchema = makePropertyPatchSchema(t);
+  return z.object({
+    // KT-10: oluşturma ve düzenleme aynı başlık kuralını kullanır (etiket temizliği dahil)
+    title: propertyPatchSchema.shape.title.unwrap(),
+    listing_type: z.enum(['sale', 'rent'], { error: t('ilanTuru') }),
+    property_type_id: z.coerce.number({ error: t('emlakTipi') }).int().positive({ error: t('emlakTipi') }),
+  });
+}
 
 /** Yeni ilan: taslak oluşturulur ve sihirbaza yönlendirilir (sonraki adımlar otomatik kaydedilir) */
 export async function createProperty(_prev: CreatePropertyState, formData: FormData): Promise<CreatePropertyState> {
-  const parsed = createSchema.safeParse({
+  const cevir = await panelCevirici();
+  const t = cevir(ILAN_ISLEM);
+  const parsed = makeCreateSchema(cevir(ILAN_DOGRULAMA)).safeParse({
     title: formData.get('title'),
     listing_type: formData.get('listing_type'),
     property_type_id: formData.get('property_type_id'),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
-    return { error: 'Lütfen işaretli alanları kontrol edin.', fieldErrors };
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= zodIletisi(issue, cevir(DOGRULAMA));
+    return { error: t('alanlar'), fieldErrors };
   }
   let id: string;
   try {
@@ -66,7 +81,7 @@ export async function createProperty(_prev: CreatePropertyState, formData: FormD
       ctx.supabase.from('property_types').select('category').eq('id', parsed.data.property_type_id).maybeSingle(),
       ctx.supabase.from('organization_settings').select('default_location_precision').eq('organization_id', ctx.org.id).maybeSingle(),
     ]);
-    if (!type) return { fieldErrors: { property_type_id: 'Geçersiz emlak tipi.' } };
+    if (!type) return { fieldErrors: { property_type_id: t('tipGecersiz') } };
     const { data, error } = await ctx.supabase
       .from('properties')
       .insert({
@@ -85,11 +100,11 @@ export async function createProperty(_prev: CreatePropertyState, formData: FormD
       })
       .select('id')
       .single();
-    if (error) return { error: mapDbError(error) };
+    if (error) return { error: mapDbError(error, cevir(EYLEM)) };
     id = data.id;
     invalidate(ctx.org.id);
   } catch (error) {
-    return { error: toActionFailure(error).error };
+    return { error: (await panelHatasi(error)).error };
   }
   redirect(`/admin/ilanlar/${id}?adim=konum`);
 }
@@ -126,18 +141,19 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
   return runAction(async () => {
     const ctx = await requirePermission('properties.update');
     const current = await loadOwned(ctx, id);
-    if (current.deleted_at) throw new ActionError('Bu ilan çöp kutusunda. Düzenlemek için önce geri yükleyin.', 'deleted');
+    if (current.deleted_at) throw new ActionError(ileti((t) => t('copte')), 'deleted');
     if (current.updated_at !== input.expectedUpdatedAt) {
-      throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi. Son hali yüklenecek.', 'conflict');
+      throw new ActionError(ileti((t) => t('cakismaYukle')), 'conflict');
     }
 
-    const patch = input.patch ? propertyPatchSchema.parse(input.patch) : {};
+    const dogrulama = await panelT(ILAN_DOGRULAMA);
+    const patch = input.patch ? makePropertyPatchSchema(dogrulama).parse(input.patch) : {};
     if ('is_featured' in patch || 'show_on_homepage' in patch) {
-      if (!ctx.can('properties.publish')) throw new ActionError('Öne çıkarma ve ana sayfa vitrini için yayın yetkisi gerekir.', 'forbidden');
+      if (!ctx.can('properties.publish')) throw new ActionError(ileti((t) => t('vitrinYetkisi')), 'forbidden');
     }
     if (patch.og_media_id) {
       const { data: media } = await ctx.supabase.from('media_assets').select('property_id, status').eq('id', patch.og_media_id).maybeSingle();
-      if (!media || media.property_id !== id || media.status !== 'ready') throw new ActionError('Paylaşım görseli bu ilana ait olmalıdır.');
+      if (!media || media.property_id !== id || media.status !== 'ready') throw new ActionError(ileti((t) => t('paylasimGorseli')));
     }
 
     if (Object.keys(patch).length > 0) {
@@ -148,11 +164,11 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
         .eq('updated_at', input.expectedUpdatedAt)
         .select('id');
       assertNoDbError(error);
-      if (!data?.length) throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi. Son hali yüklenecek.', 'conflict');
+      if (!data?.length) throw new ActionError(ileti((t) => t('cakismaYukle')), 'conflict');
     }
 
     if (input.location) {
-      const location = locationSchema.parse(input.location);
+      const location = makeLocationSchema(dogrulama).parse(input.location);
       const { data: prop } = await ctx.supabase.from('properties').select('location_precision').eq('id', id).single();
       const { error } = await ctx.supabase.from('property_locations').upsert(
         {
@@ -206,12 +222,12 @@ export async function setPropertyStatus(id: string, status: ListingStatus, expec
     const needsPublish = ['published', 'sold', 'rented'].includes(next);
     const ctx = await requirePermission(needsPublish ? 'properties.publish' : 'properties.update');
     const current = await loadOwned(ctx, id);
-    if (current.deleted_at) throw new ActionError('Çöp kutusundaki ilanın durumu değiştirilemez.');
+    if (current.deleted_at) throw new ActionError(ileti((t) => t('copteDurum')));
     if (current.updated_at !== expectedUpdatedAt) {
-      throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi. Son hali yüklenecek.', 'conflict');
+      throw new ActionError(ileti((t) => t('cakismaYukle')), 'conflict');
     }
     if (['published', 'sold', 'rented'].includes(current.status) && !ctx.can('properties.publish')) {
-      throw new ActionError('Yayındaki ilanların durumunu değiştirme yetkiniz yok.', 'forbidden');
+      throw new ActionError(ileti((t) => t('yayindakiYetki')), 'forbidden');
     }
     const { data, error } = await ctx.supabase
       .from('properties')
@@ -220,7 +236,7 @@ export async function setPropertyStatus(id: string, status: ListingStatus, expec
       .eq('updated_at', expectedUpdatedAt)
       .select('updated_at, slug');
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi.', 'conflict');
+    if (!data?.length) throw new ActionError(ileti((t) => t('cakisma')), 'conflict');
     invalidate(ctx.org.id);
     return { updatedAt: data[0].updated_at, slug: data[0].slug };
   });
@@ -246,9 +262,11 @@ export interface BulkResult {
 
 /** Toplu işlem: her ilan ayrı alt işlemde; başarısız olanlar gerekçesiyle raporlanır */
 export async function bulkPropertyAction(ids: string[], action: BulkAction): Promise<ActionResult<BulkResult>> {
+  const cevir = await panelCevirici();
+  const t = cevir(ILAN_ISLEM);
   return runAction(async () => {
     const act = z.enum(BULK_ACTIONS).parse(action);
-    const list = z.array(z.uuid()).min(1, { error: 'İlan seçilmedi.' }).max(100, { error: 'Tek seferde en fazla 100 ilan seçilebilir.' }).parse(ids);
+    const list = z.array(z.uuid()).min(1, { error: t('secilmedi') }).max(100, { error: t('enFazla100') }).parse(ids);
     const ctx = await requirePermission(BULK_PERMISSION[act]);
     // Yalnızca aktif organizasyonun ilanları işlenir
     const { data: owned, error: ownedError } = await ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).in('id', list);
@@ -261,13 +279,13 @@ export async function bulkPropertyAction(ids: string[], action: BulkAction): Pro
     return {
       done: result.ok.length,
       failed: [
-        ...list.filter((i) => !ownedIds.includes(i)).map((i) => ({ id: i, error: 'İlan bulunamadı.' })),
+        ...list.filter((i) => !ownedIds.includes(i)).map((i) => ({ id: i, error: t('yok') })),
         ...result.failed.map((f) => ({
           id: f.id,
           error:
             f.error === 'not_found_or_forbidden'
-              ? 'İşlem bu ilana uygulanamadı.'
-              : mapDbError({ message: f.error, details: f.detail ?? null, hint: f.hint ?? null }),
+              ? t('uygulanamadi')
+              : mapDbError({ message: f.error, details: f.detail ?? null, hint: f.hint ?? null }, cevir(EYLEM)),
         })),
       ],
     };
@@ -276,6 +294,7 @@ export async function bulkPropertyAction(ids: string[], action: BulkAction): Pro
 
 /** İlanı kopyala: fotoğraflar hariç tüm bilgilerle yeni taslak */
 export async function duplicateProperty(id: string): Promise<ActionResult<{ id: string }>> {
+  const t = await panelT(ILAN_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('properties.create');
     await loadOwned(ctx, id);
@@ -293,11 +312,12 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
       'is_demo', 'floor_position', 'rooms_label', 'public_latitude', 'public_longitude', 'created_by',
     ]);
     const copy = Object.fromEntries(Object.entries(source).filter(([k]) => !omit.has(k)));
+    // i18n-disi: ilanın kayıtlı başlığı (site metni Türkçedir)
     const title = `${source.title} (kopya)`.slice(0, 120);
     const insert = { ...copy, ...parcel, title, slug: '', reference_no: '', status: 'draft', created_by: ctx.user.id } as TablesInsert<'properties'>;
     const { data: created, error: insertError } = await ctx.supabase.from('properties').insert(insert).select('id').single();
     assertNoDbError(insertError);
-    if (!created) throw new ActionError('İlan kopyalanamadı.');
+    if (!created) throw new ActionError(ileti((t) => t('kopyalanamadi')));
     const [{ data: features }, { data: location }] = await Promise.all([
       ctx.supabase.from('property_features').select('feature_id').eq('property_id', id),
       ctx.supabase.from('property_locations').select('address, latitude, longitude, precision').eq('property_id', id).maybeSingle(),
@@ -308,5 +328,5 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     if (location) await ctx.supabase.from('property_locations').insert({ ...location, property_id: created.id, organization_id: ctx.org.id });
     invalidate(ctx.org.id);
     return { id: created.id };
-  }, 'İlan kopyalandı. Fotoğrafları yeni taslağa ekleyebilirsiniz.');
+  }, t('kopyalandi'));
 }

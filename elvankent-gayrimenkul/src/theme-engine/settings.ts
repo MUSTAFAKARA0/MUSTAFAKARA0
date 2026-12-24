@@ -30,7 +30,7 @@ import {
 
 export const hexColor = z
   .string()
-  .regex(/^#[0-9a-f]{6}$/i, 'Renk #RRGGBB biçiminde olmalıdır.')
+  .regex(/^#[0-9a-f]{6}$/i, 'Renk #RRGGBB biçiminde olmalıdır.') // i18n-disi: çevirisi SITE_ISLEM › sema.*
   .transform((v) => v.toLowerCase());
 
 // --------------------------------------------------------------------------- Tema

@@ -1,9 +1,13 @@
+import { getT } from '#i18n';
+import { KURULUM_LISTESI } from '@/i18n/tr/panel/kurulum-listesi';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import Link from '@/components/common/intent-link';
 import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
 import { Panel } from '@/components/panel/ui';
 import { onboardingProgress, onboardingSteps, type OnboardingFlags } from '@/modules/platform/customer-status';
 
 function ProgressRing({ percent }: { percent: number }) {
+  const t = getT(PANEL_ORTAK);
   const r = 16;
   const c = 2 * Math.PI * r;
   return (
@@ -12,7 +16,7 @@ function ProgressRing({ percent }: { percent: number }) {
         <circle cx="20" cy="20" r={r} fill="none" stroke="var(--surface-sunken)" strokeWidth="4" />
         <circle cx="20" cy="20" r={r} fill="none" stroke="var(--primary)" strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - percent / 100)} />
       </svg>
-      <span className="numeric absolute text-[11px] font-bold text-foreground">%{percent}</span>
+      <span className="numeric absolute text-[11px] font-bold text-foreground">{t('yuzde', { oran: percent })}</span>
     </span>
   );
 }
@@ -23,7 +27,8 @@ function ProgressRing({ percent }: { percent: number }) {
  * konsolundaki müşteri durumuyla aynı hesaptır. Site yayına açılıp tüm adımlar bitince gizlenir.
  */
 export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
-  const steps = onboardingSteps(flags);
+  const t = getT(KURULUM_LISTESI);
+  const steps = onboardingSteps(flags, t);
   const progress = onboardingProgress(steps);
   if (flags.live && progress.done === progress.total) return null;
   const next = steps.find((s) => s.required && !s.done && s.href);
@@ -34,18 +39,18 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
       actions={<span className="hidden sm:inline-flex"><ProgressRing percent={progress.percent} /></span>}
       title={
         <span className="flex items-center justify-between gap-3">
-          Sitenizi kurun
+          {t('sitenizi')}
           <span className="inline-flex sm:hidden"><ProgressRing percent={progress.percent} /></span>
         </span>
       }
       description={
         progress.done === progress.total
-          ? 'Tüm adımlar tamam. KARAYS ekibi sitenizi kontrol edip ziyaretçilere açacak.'
-          : `${progress.done}/${progress.total} adım tamam. Her adım ilgili ekranı açar; değişiklikleri önizleyip yayınladığınızda sitede görünür.`
+          ? t('hepsiTamam')
+          : t('ilerlemeAciklama', { biten: progress.done, toplam: progress.total })
       }
     >
       <div data-onboarding-checklist data-progress={progress.percent}>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label="Kurulum ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label={t('ilerleme')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
           <div className="h-full rounded-full bg-primary" style={{ width: `${progress.percent}%` }} />
         </div>
         <ol className="mt-3 grid gap-2 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3 lg:[&>li:last-child:nth-child(odd)]:col-span-1">
@@ -55,8 +60,8 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
                 {s.done ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
                 <span className="min-w-0">
                   <span className={s.done ? 'font-semibold' : 'font-semibold text-foreground'}>{s.label}</span>
-                  {!s.required && <span className="text-muted-foreground"> (isteğe bağlı)</span>}
-                  <span className="block text-[12.5px] text-muted-foreground">{s.done ? 'Tamam' : s.hint}</span>
+                  {!s.required && <span className="text-muted-foreground"> {t('istegeBagli')}</span>}
+                  <span className="block text-[12.5px] text-muted-foreground">{s.done ? t('tamam') : s.hint}</span>
                 </span>
               </>
             );
@@ -75,7 +80,7 @@ export function OnboardingChecklist({ flags }: { flags: OnboardingFlags }) {
         </ol>
         {next && (
           <Link href={next.href!} className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-primary-ink hover:underline">
-            Sıradaki adım: {next.label} <ArrowRight className="size-4" aria-hidden />
+            {t('siradaki', { ad: next.label })} <ArrowRight className="size-4" aria-hidden />
           </Link>
         )}
       </div>

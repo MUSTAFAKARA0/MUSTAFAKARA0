@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useT } from '#i18n';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { cn } from '@/lib/utils';
 
 const fieldBase =
@@ -58,6 +60,7 @@ interface FieldProps {
 
 /** Etiket + alan + ipucu + hata mesajını erişilebilir şekilde bir araya getirir */
 export function Field({ label, htmlFor, error, hint, required, optional, className, children }: FieldProps) {
+  const t = useT(ARAYUZ);
   return (
     <div className={className}>
       <Label htmlFor={htmlFor}>
@@ -67,7 +70,7 @@ export function Field({ label, htmlFor, error, hint, required, optional, classNa
             *
           </span>
         )}
-        {optional && <span className="ml-1 font-normal text-muted-foreground">(isteğe bağlı)</span>}
+        {optional && <span className="ml-1 font-normal text-muted-foreground">{t('istegeBagli')}</span>}
       </Label>
       {children}
       {hint && !error && <FieldHint id={`${htmlFor}-hint`}>{hint}</FieldHint>}

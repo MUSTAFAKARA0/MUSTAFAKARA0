@@ -1,0 +1,30 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** SEO ayarları ve yönlendirme formları (istemci: components/admin/seo) */
+export const SEO_FORMU = modul('panel/seo-formu', {
+  'tur.308': 'Kalıcı (308) — adres kalıcı olarak taşındı',
+  'tur.307': 'Geçici (307) — kısa süreli yönlendirme',
+  duzenle: 'Düzenle',
+  yeni: 'Yeni yönlendirme',
+  duzenleBaslik: 'Yönlendirmeyi düzenle',
+  aciklama: 'Eski bir adrese gelen ziyaretçileri ve arama motorlarını yeni adrese gönderir. Taslak yoktur: kaydedildiği anda sitede etkin olur.',
+  kaydedildi: 'Yönlendirme kaydedildi.',
+  eskiAdres: 'Eski adres',
+  eskiAdresIpucu: 'Sitenizdeki yol; ör. /eski-ilanlar/ev-123',
+  yeniAdres: 'Yeni adres',
+  yeniAdresIpucu: 'Yalnızca site içi adres; ör. /satilik veya /ilan/ornek-3-1-daire',
+  turu: 'Yönlendirme türü',
+  vazgec: 'Vazgeç',
+  kaydet: 'Kaydet',
+  taslakta: 'Taslakta.',
+  yayindaki: 'Yayındaki: {deger}',
+  bosOtomatik: 'boş (otomatik)',
+  taslakKaydedildi: 'Kaydedildi — taslak.',
+  anaBaslik: 'Ana sayfa başlığı',
+  anaBaslikIpucu: 'Arama sonuçlarında ana sayfanız için gösterilir. Önerilen 30–65 karakter.',
+  anaAciklama: 'Ana sayfa açıklaması',
+  anaAciklamaIpucu: 'Önerilen 110–160 karakter. Doğrulanamayan iddialar (en iyi, 1 numara vb.) kullanmayın.',
+  dogrulama: 'Google Search Console doğrulama kodu',
+  dogrulamaIpucu: 'Search Console › "HTML etiketi" yönteminde verilen kodu veya etiketin tamamını yapıştırabilirsiniz.',
+  taslagaKaydet: 'Taslağa kaydet',
+});

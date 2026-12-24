@@ -3,8 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
+import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import type { GalleryPatternProps } from '@/components/patterns/contracts';
+import { GALERI } from '@/i18n/tr/site/galeri';
 import { cn } from '@/lib/utils';
 
 // Tam ekran galeri (mevcut bileşen) yalnızca ilk açılışta yüklenir
@@ -18,6 +20,7 @@ const MARKER = 'karay-pattern:gallery/carousel';
  * seçen sitenin tarayıcısına iner (patterns/gallery/islands.tsx).
  */
 export default function CarouselGallery({ images, title }: GalleryPatternProps) {
+  const t = useT(GALERI);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -45,7 +48,7 @@ export default function CarouselGallery({ images, title }: GalleryPatternProps) 
           className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain kp-carousel-track"
           role="region"
           aria-roledescription="carousel"
-          aria-label={`${title} fotoğrafları`}
+          aria-label={t('bolge', { baslik: title })}
         >
           {images.map((img, i) => (
             <button
@@ -56,12 +59,12 @@ export default function CarouselGallery({ images, title }: GalleryPatternProps) 
                 setOpen(true);
               }}
               className="kp-carousel-slide relative w-full shrink-0 snap-center bg-surface-muted"
-              aria-label={`Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}
+              aria-label={t('tamEkranAc', { no: i + 1, toplam: images.length })}
             >
               {Math.abs(i - index) <= 1 && (
                 <MediaImage
                   media={img}
-                  alt={img.alt_text || `${title} – fotoğraf ${i + 1}`}
+                  alt={img.alt_text || t('altMetin', { baslik: title, no: i + 1 })}
                   fill
                   sizes="(min-width: 1312px) 1280px, 100vw"
                   loading={i === 0 ? 'eager' : 'lazy'}
@@ -78,7 +81,7 @@ export default function CarouselGallery({ images, title }: GalleryPatternProps) 
               type="button"
               onClick={() => go(index - 1)}
               className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-foreground shadow-sm transition hover:bg-white"
-              aria-label="Önceki fotoğraf"
+              aria-label={t('oncekiFotograf')}
             >
               <ChevronLeft className="size-5" aria-hidden />
             </button>
@@ -86,7 +89,7 @@ export default function CarouselGallery({ images, title }: GalleryPatternProps) 
               type="button"
               onClick={() => go(index + 1)}
               className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-foreground shadow-sm transition hover:bg-white"
-              aria-label="Sonraki fotoğraf"
+              aria-label={t('sonrakiFotograf')}
             >
               <ChevronRight className="size-5" aria-hidden />
             </button>
@@ -98,13 +101,13 @@ export default function CarouselGallery({ images, title }: GalleryPatternProps) 
         </span>
       </div>
       {many && (
-        <ul className="scrollbar-none mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Küçük resimler">
+        <ul className="scrollbar-none mt-3 flex gap-2 overflow-x-auto pb-1" aria-label={t('kucukResimler')}>
           {images.map((img, i) => (
             <li key={img.id} className="shrink-0">
               <button
                 type="button"
                 onClick={() => go(i)}
-                aria-label={`Fotoğraf ${i + 1}`}
+                aria-label={t('fotografNo', { no: i + 1 })}
                 aria-current={i === index ? 'true' : undefined}
                 className={cn('relative block h-16 w-24 overflow-hidden rounded-lg bg-surface-muted ring-2 transition', i === index ? 'ring-foreground' : 'ring-transparent opacity-70 hover:opacity-100')}
               >

@@ -3,7 +3,10 @@
  * Fiyat yalnız plans.price_monthly doluysa gösterilir; boşsa "Teklif alın". Özellik adları merkezi katalogdan gelir;
  * bilinmeyen anahtar ve iç işaretler (org.demo) gösterilmez. plan_features okunamazsa (null) katalogdaki matris kullanılır.
  */
-import { FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX, isFeatureKey, type FeatureKey } from '@/platform/features/catalog';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
+import { OZELLIKLER } from '@/i18n/tr/panel/ozellikler';
+import { FEATURE_KEYS, PLAN_FEATURE_MATRIX, isFeatureKey, type FeatureKey } from '@/platform/features/catalog';
 
 export interface ComparablePlan {
   id: string;
@@ -26,22 +29,25 @@ export interface PlanRow {
 }
 
 const HIDDEN: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['org.demo']);
-const nf = new Intl.NumberFormat('tr-TR');
+type SayfaT = T<typeof ABONELIK_SAYFASI.tr>;
+const bolge = (t: SayfaT) => (t.locale === 'tr' ? 'tr-TR' : 'en-GB');
+const sayi = (n: number, t: SayfaT) => new Intl.NumberFormat(bolge(t)).format(n);
 
-function price(plan: ComparablePlan): string {
-  if (plan.price_monthly === null || !(plan.price_monthly > 0)) return 'Teklif alın';
+function price(plan: ComparablePlan, t: SayfaT): string {
+  if (plan.price_monthly === null || !(plan.price_monthly > 0)) return t('teklif');
   const currency = ['TRY', 'USD', 'EUR'].includes(plan.currency) ? plan.currency : 'TRY';
-  const f = new Intl.NumberFormat('tr-TR', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${f.format(plan.price_monthly)} / ay`;
+  const f = new Intl.NumberFormat(bolge(t), { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return t('ayFiyati', { fiyat: f.format(plan.price_monthly) });
 }
 
-const quota = (n: number | null, unit = '') => (n === null ? 'Sınırsız' : `${nf.format(n)}${unit}`);
-const storage = (mb: number | null) => (mb === null ? 'Sınırsız' : mb >= 1024 ? `${nf.format(Math.round((mb / 1024) * 10) / 10)} GB` : `${nf.format(mb)} MB`);
+const quota = (n: number | null, t: SayfaT) => (n === null ? t('sinirsiz') : sayi(n, t));
+const storage = (mb: number | null, t: SayfaT) => (mb === null ? t('sinirsiz') : mb >= 1024 ? `${sayi(Math.round((mb / 1024) * 10) / 10, t)} GB` : `${sayi(mb, t)} MB`);
 
 export function comparePlans(
   plans: readonly ComparablePlan[],
   planFeatures: readonly { plan_id: string; feature_key: string }[] | null,
   currentPlanId: string | null,
+  { t, ozellik }: { t: SayfaT; ozellik: T<typeof OZELLIKLER.tr> } = { t: trCevirici(ABONELIK_SAYFASI), ozellik: trCevirici(OZELLIKLER) },
 ): PlanRow[] {
   const byPlan = new Map<string, Set<FeatureKey>>();
   if (planFeatures) {
@@ -58,11 +64,11 @@ export function comparePlans(
       return {
         id: p.id,
         name: p.name,
-        price: price(p),
+        price: price(p, t),
         current: p.id === currentPlanId,
-        quotas: { users: quota(p.max_users), properties: quota(p.max_properties), storage: storage(p.max_storage_mb) },
+        quotas: { users: quota(p.max_users, t), properties: quota(p.max_properties, t), storage: storage(p.max_storage_mb, t) },
         // Katalog sırasıyla
-        features: FEATURE_KEYS.filter((k) => keys.has(k) && !HIDDEN.has(k)).map((k) => FEATURE_LABELS[k]),
+        features: FEATURE_KEYS.filter((k) => keys.has(k) && !HIDDEN.has(k)).map((k) => ozellik(`ozellik.${k}`)),
       };
     });
 }

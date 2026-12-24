@@ -1,5 +1,6 @@
 import 'server-only';
 import type { FamilyOption } from '@/components/site-editor/design-family-picker';
+import { aileAyrintisi, parcaMetni, tasarimMetni } from '@/site-editor/tasarim-metni';
 import { DEFAULT_HOME_SECTIONS, type SiteConfig } from '@/site-config/schema';
 import { compileDesign } from '@/site-factory/compile';
 import { FAMILY_META, type FamilyMeta } from '@/site-factory/catalog-meta';
@@ -15,6 +16,7 @@ import { FONT_CATALOG } from '@/theme-engine/typography/catalog';
  * izinsiz ailelerin adı, açıklaması veya tasarım girdisi istemciye hiç ulaşmaz.
  * `opts.darkAllowed === false` ise koyu paletli aileler (ör. Gece Premium) listeden çıkarılır: koyu görünüm
  * kapalı sitede koyu palet açık bir yedek palete düşer, yani seçilen aile gördüğünüzden farklı çizilirdi.
+ * Ad ve açıklamalar çizilen sayfanın dilindedir (tasarim-metni.ts); kimlikler değişmez.
  */
 export function familyOptions(draft: SiteConfig, allowed?: readonly string[], opts: { darkAllowed?: boolean } = {}): FamilyOption[] {
   // Manifestin kaynağı (origin) yalnızca kayıttır; görünüm karşılaştırmasına girmez
@@ -39,16 +41,16 @@ export function familyOptions(draft: SiteConfig, allowed?: readonly string[], op
     const t = palette?.tokens;
     return {
       id: f.id,
-      name: f.name,
-      description: f.description,
-      audience: f.audience,
+      name: tasarimMetni(`aile.${f.id}.ad`, f.name),
+      description: tasarimMetni(`aile.${f.id}.aciklama`, f.description),
+      audience: tasarimMetni(`aile.${f.id}.kime`, f.audience),
       config,
       active,
-      parts: familyParts(f, resolveStyle(config)),
-      meta,
+      parts: familyParts(f, resolveStyle(config), parcaMetni),
+      meta: aileAyrintisi(f.id, meta),
       recommended: recommended.has(f.id),
       swatch: t ? [t.primary, t.secondary, t.accent, t.background] : [],
-      paletteName: palette?.name ?? '',
+      paletteName: palette ? tasarimMetni(`palet.${palette.id}`, palette.name) : '',
       headingName: heading.name,
       headingFontId: headingId,
     };

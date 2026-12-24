@@ -11,14 +11,24 @@
  * Ortam: DB_URL (doğrudan bağlantı), NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. `psql` kurulu olmalı.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import * as crm from '../src/modules/crm/constants.ts';
-import { csvCell, toCsv } from '../src/modules/export/csv.ts';
-import * as ilan from '../src/modules/properties/constants.ts';
-import { ROLE_LABELS } from '../src/platform/auth/permissions.ts';
 import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari } from './ofis-ortak.mjs';
+
+/** Uygulamanın "@/…" adları (tsconfig paths): etiketler uygulamanın kendi sözlüğünden okunur */
+registerHooks({
+  resolve(ad, baglam, sonraki) {
+    if (!ad.startsWith('@/')) return sonraki(ad, baglam);
+    const dosya = new URL(`../src/${ad.slice(2)}.ts`, import.meta.url);
+    return sonraki((existsSync(dosya) ? dosya : new URL(`../src/${ad.slice(2)}/index.ts`, import.meta.url)).href, baglam);
+  },
+});
+const crm = await import('../src/modules/crm/constants.ts');
+const { csvCell, toCsv } = await import('../src/modules/export/csv.ts');
+const ilan = await import('../src/modules/properties/constants.ts');
+const { ROLE_LABELS } = await import('../src/platform/auth/permissions.ts');
 
 const GOREV = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
 /** Okunur dosyalarda adla birleştirilen tablolar bellekte tutulur; geri kalanı satır satır diske yazılır */

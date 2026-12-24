@@ -1,5 +1,7 @@
 import 'server-only';
 import sharp, { type Metadata } from 'sharp';
+import { trCevirici } from '@/i18n/cekirdek';
+import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
 import { MEDIA_LIMITS, planVariantWidths } from '@/modules/media/variants';
 
 /**
@@ -47,8 +49,10 @@ const PIPELINE_TIMEOUT_SECONDS = 20;
 
 const INPUT_OPTIONS = { limitInputPixels: MEDIA_LIMITS.maxPixels, failOn: 'error' as const };
 
-const UNSUPPORTED_MESSAGE = 'Bu dosya desteklenmeyen bir formatta. JPG, PNG, WEBP veya AVIF yükleyin.';
-const CORRUPT_MESSAGE = 'Dosya okunamadı. Bozuk veya desteklenmeyen bir görsel olabilir.';
+/** Kayda (media_assets.error) Türkçesi yazılır; ekrandaki dili hata-metni.ts verir */
+const hata = trCevirici(FOTOGRAF_HATASI);
+const UNSUPPORTED_MESSAGE = hata('bicim');
+const CORRUPT_MESSAGE = hata('bozuk');
 
 export type ImageContainer = 'jpeg' | 'png' | 'webp' | 'isobmff' | 'svg' | 'gif' | 'tiff';
 
@@ -101,7 +105,7 @@ export async function inspectImage(input: Buffer): Promise<InspectedImage> {
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if (/pixel limit/i.test(message)) {
-      throw new MediaValidationError('Bu görselin çözünürlüğü çok yüksek (en fazla 100 megapiksel).', 'too_large');
+      throw new MediaValidationError(hata('cozunurluk'), 'too_large');
     }
     throw new MediaValidationError(CORRUPT_MESSAGE, 'corrupt');
   }
@@ -120,7 +124,7 @@ export async function inspectImage(input: Buffer): Promise<InspectedImage> {
     case 'heif':
       // AVIF = AV1 sıkıştırmalı HEIF. HEIC (HEVC) sunucuda çözülemez; tarayıcıda JPEG'e çevrilmelidir.
       if (meta.compression !== 'av1') {
-        throw new MediaValidationError('HEIC dosyası sunucuda işlenemiyor. Lütfen fotoğrafı JPEG olarak kaydedip tekrar yükleyin.', 'unsupported');
+        throw new MediaValidationError(hata('heic'), 'unsupported');
       }
       mime = 'image/avif';
       break;
@@ -130,23 +134,23 @@ export async function inspectImage(input: Buffer): Promise<InspectedImage> {
 
   const rawWidth = meta.width ?? 0;
   const rawHeight = meta.height ?? 0;
-  if (!rawWidth || !rawHeight) throw new MediaValidationError('Görsel boyutları okunamadı.', 'corrupt');
+  if (!rawWidth || !rawHeight) throw new MediaValidationError(hata('boyutsuz'), 'corrupt');
   const swapped = (meta.orientation ?? 1) >= 5;
   const width = swapped ? rawHeight : rawWidth;
   const height = swapped ? rawWidth : rawHeight;
 
   if (width * height > MEDIA_LIMITS.maxPixels) {
-    throw new MediaValidationError('Bu görselin çözünürlüğü çok yüksek (en fazla 100 megapiksel).', 'too_large');
+    throw new MediaValidationError(hata('cozunurluk'), 'too_large');
   }
   if ((meta.isProgressive || meta.format === 'heif') && width * height > MEDIA_LIMITS.maxFullDecodePixels) {
     throw new MediaValidationError(
-      'Bu görselin çözünürlüğü bu dosya biçimi için çok yüksek (en fazla 65 megapiksel). Fotoğrafı standart JPEG olarak kaydedip tekrar yükleyin.',
+      hata('bicimCozunurlugu'),
       'too_large',
     );
   }
   if (Math.max(width, height) < MEDIA_LIMITS.minWidth || Math.min(width, height) < MEDIA_LIMITS.minHeight) {
     throw new MediaValidationError(
-      `Görsel çok küçük (${width}×${height}). En az ${MEDIA_LIMITS.minWidth}×${MEDIA_LIMITS.minHeight} piksel olmalı.`,
+      hata('kucuk', { en: width, boy: height, enAz: MEDIA_LIMITS.minWidth, boyAz: MEDIA_LIMITS.minHeight }),
       'too_small',
     );
   }

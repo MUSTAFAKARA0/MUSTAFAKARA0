@@ -3,8 +3,12 @@
 import { randomUUID } from 'node:crypto';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
+import { FOTOGRAF_ISLEM } from '@/i18n/tr/panel/fotograf-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { classifyFinalizeError, decideAfterFinalizeError, finalizeMedia, isMissingRpc, markMediaFailed } from '@/modules/media/finalize';
+import { fotografHatasi } from '@/modules/media/hata-metni';
 import { countOtherReadyPhotos, isValidReplaceTarget, photoLimitReached } from '@/modules/media/photo-limit';
 import { MediaValidationError, processImage, type ProcessedImage } from '@/modules/media/processing';
 import { pruneStaleBasesIn, type PrunableBucket } from '@/modules/media/stray-bases';
@@ -21,14 +25,21 @@ import {
   type Rotation,
 } from '@/modules/media/server';
 import { MEDIA_BUCKETS, MEDIA_LIMITS } from '@/modules/media/variants';
-import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, type ActionResult, type Ileti } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 
 
 /** Bu boyutun üzerindeki dosyalar TUS (devam ettirilebilir) protokolüyle yüklenir */
 const RESUMABLE_THRESHOLD = 6 * 1024 * 1024;
 
-const LIMIT_MESSAGE = `Bir ilana en fazla ${MEDIA_LIMITS.maxImagesPerProperty} fotoğraf eklenebilir.`;
+type IslemT = T<typeof FOTOGRAF_ISLEM.tr>;
+/** Kullanıcının dilinde ileti */
+const ileti = (yaz: (t: IslemT) => string): Ileti => (_, cevir) => yaz(cevir(FOTOGRAF_ISLEM));
+/** Kayda yazılan neden (media_assets.error) Türkçe saklanır; ekrandaki dili hata-metni.ts verir */
+const neden = trCevirici(FOTOGRAF_HATASI);
+
+const LIMIT_MESSAGE = ileti((t) => t('sinir', { n: MEDIA_LIMITS.maxImagesPerProperty }));
 
 export interface UploadTicket {
   mediaId: string;
@@ -40,17 +51,17 @@ export interface UploadTicket {
   alreadyUploaded?: boolean;
 }
 
-const createSchema = z.object({
-  propertyId: z.uuid({ error: 'Geçersiz ilan.' }),
+const makeCreateSchema = (t: IslemT) => z.object({
+  propertyId: z.uuid({ error: t('ilanGecersiz') }),
   fileName: z.string().trim().min(1).max(255),
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/avif'], {
-    error: 'Bu dosya desteklenmeyen bir formatta. JPG, PNG, WEBP veya AVIF yükleyin.',
+    error: t('bicim'),
   }),
   size: z
     .number()
     .int()
-    .positive({ error: 'Dosya boş görünüyor.' })
-    .max(MEDIA_LIMITS.maxOriginalBytes, { error: 'Bu görselin boyutu çok yüksek (en fazla 50 MB).' }),
+    .positive({ error: t('dosyaBos') })
+    .max(MEDIA_LIMITS.maxOriginalBytes, { error: t('boyut') }),
   replaceId: z.uuid().optional(),
 });
 
@@ -62,20 +73,20 @@ async function loadProperty(ctx: OrgContext, propertyId: string) {
     .maybeSingle();
   assertNoDbError(error);
   // Organizasyon, istemciden gelen değere göre değil kullanıcının aktif üyeliğine göre doğrulanır
-  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError('İlan bulunamadı veya erişim yetkiniz yok.');
-  if (data.deleted_at) throw new ActionError('Çöp kutusundaki ilanın fotoğrafları değiştirilemez. Önce ilanı geri yükleyin.');
+  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError(ileti((t) => t('ilanYabanci')));
+  if (data.deleted_at) throw new ActionError(ileti((t) => t('ilanCopte')));
   return data;
 }
 
 async function loadMedia(ctx: OrgContext, mediaId: string) {
-  if (!z.uuid().safeParse(mediaId).success) throw new NotFoundError('Fotoğraf bulunamadı.');
+  if (!z.uuid().safeParse(mediaId).success) throw new NotFoundError(ileti((t) => t('yok')));
   const { data, error } = await ctx.supabase
     .from('media_assets')
     .select(`${ADMIN_MEDIA_FIELDS}, organization_id, original_path`)
     .eq('id', mediaId)
     .maybeSingle();
   assertNoDbError(error);
-  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError('Fotoğraf bulunamadı veya erişim yetkiniz yok.');
+  if (!data || data.organization_id !== ctx.org.id) throw new NotFoundError(ileti((t) => t('yabanci')));
   return data as AdminMedia & { organization_id: string; original_path: string | null };
 }
 
@@ -90,16 +101,16 @@ function invalidate(orgId: string) {
  * için kısa süreli (2 saat) imzalı yükleme adresi verilir. Dosya tarayıcıdan
  * doğrudan Supabase Storage'a gider (sunucu bant genişliği/limitleri aşılmaz).
  */
-export async function createMediaUpload(raw: z.input<typeof createSchema>): Promise<ActionResult<UploadTicket>> {
+export async function createMediaUpload(raw: z.input<ReturnType<typeof makeCreateSchema>>): Promise<ActionResult<UploadTicket>> {
   return runAction(async () => {
-    const input = createSchema.parse(raw);
+    const input = makeCreateSchema(await panelT(FOTOGRAF_ISLEM)).parse(raw);
     const ctx = await requirePermission('media.manage');
     const property = await loadProperty(ctx, input.propertyId);
 
     let replacing = false;
     if (input.replaceId) {
       const target = await loadMedia(ctx, input.replaceId);
-      if (target.property_id !== property.id) throw new NotFoundError('Değiştirilecek fotoğraf bu ilana ait değil.');
+      if (target.property_id !== property.id) throw new NotFoundError(ileti((t) => t('degistirilecekYabanci')));
       // KI-45: yalnız hazır fotoğrafın değiştirilmesi sayıyı artırmaz; failed/pending hedef sınırı atlatamaz
       replacing = target.status === 'ready';
     }
@@ -118,7 +129,7 @@ export async function createMediaUpload(raw: z.input<typeof createSchema>): Prom
     const { data: allowed, error: quotaError } = await ctx.supabase.rpc('media_upload_allowed', { p_org: ctx.org.id, p_bytes: input.size });
     assertNoDbError(quotaError);
     if (!allowed) {
-      throw new ActionError('Depolama alanı kotanız doldu. Kullanılmayan fotoğrafları silin veya planınızı yükseltin.', 'quota');
+      throw new ActionError(ileti((t) => t('kotaFotograf')), 'quota');
     }
 
     const { data: last } = await ctx.supabase
@@ -150,22 +161,22 @@ export async function createMediaUpload(raw: z.input<typeof createSchema>): Prom
     const { data: signed, error: signError } = await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).createSignedUploadUrl(path);
     if (signError || !signed) {
       await ctx.supabase.from('media_assets').delete().eq('id', mediaId);
-      throw new ActionError('Yükleme başlatılamadı. Lütfen tekrar deneyin.', 'upload_init');
+      throw new ActionError(ileti((t) => t('baslatilamadi')), 'upload_init');
     }
     return { mediaId, bucket: MEDIA_BUCKETS.originals, path, token: signed.token, resumable: input.size > RESUMABLE_THRESHOLD };
   });
 }
 
-const contentSchema = createSchema.pick({ fileName: true, mimeType: true, size: true });
+const makeContentSchema = (t: IslemT) => makeCreateSchema(t).pick({ fileName: true, mimeType: true, size: true });
 
 /** İçerik görseli (blog kapağı vb.) için yükleme bileti — ilana bağlı değildir */
-export async function createContentMediaUpload(raw: z.input<typeof contentSchema>): Promise<ActionResult<UploadTicket>> {
+export async function createContentMediaUpload(raw: z.input<ReturnType<typeof makeContentSchema>>): Promise<ActionResult<UploadTicket>> {
   return runAction(async () => {
-    const input = contentSchema.parse(raw);
+    const input = makeContentSchema(await panelT(FOTOGRAF_ISLEM)).parse(raw);
     const ctx = await requirePermission('media.manage');
     const { data: allowed, error: quotaError } = await ctx.supabase.rpc('media_upload_allowed', { p_org: ctx.org.id, p_bytes: input.size });
     assertNoDbError(quotaError);
-    if (!allowed) throw new ActionError('Depolama alanı kotanız doldu. Kullanılmayan görselleri silin veya planınızı yükseltin.', 'quota');
+    if (!allowed) throw new ActionError(ileti((t) => t('kotaGorsel')), 'quota');
     const mediaId = randomUUID();
     const path = contentOriginalPath(ctx.org.id, mediaId);
     const { error } = await ctx.supabase.from('media_assets').insert({
@@ -184,7 +195,7 @@ export async function createContentMediaUpload(raw: z.input<typeof contentSchema
     const { data: signed, error: signError } = await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).createSignedUploadUrl(path);
     if (signError || !signed) {
       await ctx.supabase.from('media_assets').delete().eq('id', mediaId);
-      throw new ActionError('Yükleme başlatılamadı. Lütfen tekrar deneyin.', 'upload_init');
+      throw new ActionError(ileti((t) => t('baslatilamadi')), 'upload_init');
     }
     return { mediaId, bucket: MEDIA_BUCKETS.originals, path, token: signed.token, resumable: input.size > RESUMABLE_THRESHOLD };
   });
@@ -204,7 +215,7 @@ export async function renewMediaUpload(mediaId: string): Promise<ActionResult<Up
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     const media = await loadMedia(ctx, mediaId);
-    if (media.status !== 'pending' || !media.original_path) throw new ActionError('Bu fotoğraf için yükleme beklenmiyor.');
+    if (media.status !== 'pending' || !media.original_path) throw new ActionError(ileti((t) => t('beklenmiyor')));
     // KI-38: depodaki nesneler bir kez yazılır (bekleyen C). Orijinal zaten yüklendiyse yeniden yüklenmez, işlenir.
     if (await originalExists(ctx, media.original_path)) {
       return {
@@ -217,7 +228,7 @@ export async function renewMediaUpload(mediaId: string): Promise<ActionResult<Up
       };
     }
     const { data: signed, error } = await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).createSignedUploadUrl(media.original_path);
-    if (error || !signed) throw new ActionError('Yükleme yeniden başlatılamadı. Lütfen tekrar deneyin.', 'upload_init');
+    if (error || !signed) throw new ActionError(ileti((t) => t('yenidenBaslatilamadi')), 'upload_init');
     return {
       mediaId,
       bucket: MEDIA_BUCKETS.originals,
@@ -274,7 +285,7 @@ async function legacyFinalize(ctx: OrgContext, media: ProcessInput, publicBase: 
   if (updateError || !updated) {
     await removeNewVariants(ctx, publicBase, widths);
     assertNoDbError(updateError);
-    throw new ActionError('Fotoğraf kaydedilemedi. Lütfen tekrar deneyin.');
+    throw new ActionError(ileti((t) => t('kaydedilemedi')));
   }
   await removePreviousVariants(ctx, media.public_base, media.variant_widths ?? [], publicBase);
 }
@@ -324,7 +335,7 @@ async function pruneStaleBases(ctx: OrgContext, media: ProcessInput) {
  * orijinali silinmez; yalnız bu işlemde üretilen YENİ varyantlar temizlenir.
  */
 async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotation = 0) {
-  if (!media.original_path) throw new ActionError('Fotoğrafın orijinal dosyası bulunamadı.');
+  if (!media.original_path) throw new ActionError(ileti((t) => t('orijinalYok')));
   const isReady = media.status === 'ready';
 
   const { data: blob, error: downloadError } = await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).download(media.original_path);
@@ -337,16 +348,16 @@ async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotati
       .from(MEDIA_BUCKETS.originals)
       .list(media.original_path.slice(0, slash), { search: name, limit: 10 });
     if (listError || (listed ?? []).some((f) => f.name === name && f.id !== null)) {
-      throw new ActionError('Fotoğraf şu an işlenemedi (depolama geçici olarak yanıt vermedi). Biraz sonra "Tekrar dene"ye basın.', 'processing');
+      throw new ActionError(ileti((t) => t('depolamaYanitsiz')), 'processing');
     }
-    await markFailed(ctx, media, 'Orijinal dosya depolamada bulunamadı; yükleme tamamlanmamış olabilir.');
-    throw new ActionError('Dosya yüklemesi tamamlanmamış görünüyor. "Tekrar dene" ile yeniden yükleyin.', 'not_uploaded');
+    await markFailed(ctx, media, neden('orijinalYok'));
+    throw new ActionError(ileti((t) => t('yuklenmemis')), 'not_uploaded');
   }
   const input = Buffer.from(await blob.arrayBuffer());
   if (input.length > MEDIA_LIMITS.maxOriginalBytes) {
     if (!isReady) await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).remove([media.original_path]);
-    await markFailed(ctx, media, 'Dosya 50 MB sınırını aşıyor.');
-    throw new ActionError('Bu görselin boyutu çok yüksek (en fazla 50 MB).', 'too_large');
+    await markFailed(ctx, media, neden('sinir'));
+    throw new ActionError(ileti((t) => t('boyut')), 'too_large');
   }
 
   let processed: ProcessedImage;
@@ -356,11 +367,11 @@ async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotati
     if (error instanceof MediaValidationError) {
       if (!isReady) await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).remove([media.original_path]);
       await markFailed(ctx, media, error.message);
-      throw new ActionError(error.message, error.code);
+      throw new ActionError((_, cevir) => fotografHatasi(error.message, cevir(FOTOGRAF_HATASI)), error.code);
     }
     console.error('[media] processing failed', { mediaId: media.id });
-    await markFailed(ctx, media, 'Görsel işlenemedi.');
-    throw new ActionError('Görsel işlenirken bir sorun oluştu. Lütfen tekrar deneyin.', 'processing');
+    await markFailed(ctx, media, neden('islenemedi'));
+    throw new ActionError(ileti((t) => t('islenemedi')), 'processing');
   }
 
   await pruneStaleBases(ctx, media);
@@ -378,8 +389,8 @@ async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotati
   const widths = processed.variants.map((v) => v.width);
   if (uploads.some((u) => u.error)) {
     await removeNewVariants(ctx, publicBase, widths);
-    await markFailed(ctx, media, 'Varyantlar depolamaya yazılamadı.');
-    throw new ActionError('Fotoğraf kaydedilemedi. Lütfen tekrar deneyin.', 'storage');
+    await markFailed(ctx, media, neden('varyant'));
+    throw new ActionError(ileti((t) => t('kaydedilemedi')), 'storage');
   }
 
   const finalized = await finalizeMedia(ctx.supabase, {
@@ -411,14 +422,14 @@ async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotati
       await removePreviousVariants(ctx, media.public_base, media.variant_widths ?? [], publicBase);
     } else {
       if (decision.removeNewVariants) await removeNewVariants(ctx, publicBase, widths);
-      if (decision.markFailed) await markFailed(ctx, media, decision.failedReason === 'quota' ? 'quota: depolama kotası doldu.' : 'Fotoğraf sonlandırılamadı.');
-      if (decision.throwCode === 'quota') throw new ActionError(mapDbError({ message: 'plan_limit_storage' }), 'quota');
+      if (decision.markFailed) await markFailed(ctx, media, decision.failedReason === 'quota' ? neden('kota') : neden('sonlandirilamadi'));
+      if (decision.throwCode === 'quota') throw new ActionError((t) => mapDbError({ message: 'plan_limit_storage' }, t), 'quota');
       if (decision.throwCode === 'conflict') {
         const busy = finalized.error.message === 'media_busy';
-        throw new ActionError(mapDbError({ message: busy ? 'media_busy' : 'media_conflict' }), busy ? 'busy' : 'conflict');
+        throw new ActionError((t) => mapDbError({ message: busy ? 'media_busy' : 'media_conflict' }, t), busy ? 'busy' : 'conflict');
       }
       if (kind === 'structured') assertNoDbError(finalized.error);
-      throw new ActionError('Fotoğraf kaydedilemedi. Lütfen tekrar deneyin.', 'finalize');
+      throw new ActionError(ileti((t) => t('kaydedilemedi')), 'finalize');
     }
   }
 
@@ -539,7 +550,7 @@ export async function cancelMediaUpload(mediaId: string): Promise<ActionResult<n
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     const media = await loadMedia(ctx, mediaId);
-    if (media.status === 'ready') throw new ActionError('Tamamlanmış yükleme iptal edilemez; fotoğrafı silebilirsiniz.');
+    if (media.status === 'ready') throw new ActionError(ileti((t) => t('iptalEdilemez')));
     await removeMediaFiles(ctx.supabase, media);
     const { error } = await ctx.supabase.from('media_assets').delete().eq('id', media.id);
     assertNoDbError(error);
@@ -553,6 +564,7 @@ export async function cancelMediaUpload(mediaId: string): Promise<ActionResult<n
  * zamanlanmış temizlik tarafından yeniden denenir.
  */
 export async function deleteMedia(mediaId: string): Promise<ActionResult<null>> {
+  const t = await panelT(FOTOGRAF_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     const media = await loadMedia(ctx, mediaId);
@@ -562,15 +574,15 @@ export async function deleteMedia(mediaId: string): Promise<ActionResult<null>> 
     if (!removed.ok) console.warn('[media] file removal deferred to cleanup', { mediaId: media.id });
     invalidate(ctx.org.id);
     return null;
-  }, 'Fotoğraf silindi.');
+  }, t('silindi'));
 }
 
 export async function rotateMedia(mediaId: string, direction: 'left' | 'right'): Promise<ActionResult<AdminMedia>> {
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     const media = await loadMedia(ctx, mediaId);
-    if (media.status !== 'ready') throw new ActionError('Yalnızca hazır fotoğraflar döndürülebilir.');
-    if (!media.original_path) throw new ActionError('Bu fotoğrafın orijinali olmadığı için döndürülemiyor.');
+    if (media.status !== 'ready') throw new ActionError(ileti((t) => t('yalnizHazir')));
+    if (!media.original_path) throw new ActionError(ileti((t) => t('orijinalsizDondurme')));
     // Orijinal dosyaya dokunulmaz; varyantlar orijinalden yeni açıyla yeniden üretilir (kalite kaybı yok)
     const next = ((rotationOf(media.public_base) + (direction === 'right' ? 90 : 270)) % 360) as Rotation;
     const result = await processMedia(ctx, media, next);
@@ -579,21 +591,23 @@ export async function rotateMedia(mediaId: string, direction: 'left' | 'right'):
   });
 }
 
-const altSchema = z.string().trim().max(200, { error: 'Açıklama en fazla 200 karakter olabilir.' });
+const makeAltSchema = (t: IslemT) => z.string().trim().max(200, { error: t('altUzun') });
 
 export async function updateMediaAlt(mediaId: string, altText: string): Promise<ActionResult<null>> {
+  const t = await panelT(FOTOGRAF_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     const media = await loadMedia(ctx, mediaId);
-    const value = altSchema.parse(altText).replace(/[<>]/g, '');
+    const value = makeAltSchema(t).parse(altText).replace(/[<>]/g, '');
     const { error } = await ctx.supabase.from('media_assets').update({ alt_text: value || null }).eq('id', media.id);
     assertNoDbError(error);
     invalidate(ctx.org.id);
     return null;
-  }, 'Açıklama kaydedildi.');
+  }, t('altKaydedildi'));
 }
 
 export async function setMediaCover(mediaId: string): Promise<ActionResult<null>> {
+  const t = await panelT(FOTOGRAF_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('media.manage');
     await loadMedia(ctx, mediaId);
@@ -601,7 +615,7 @@ export async function setMediaCover(mediaId: string): Promise<ActionResult<null>
     assertNoDbError(error);
     invalidate(ctx.org.id);
     return null;
-  }, 'Kapak fotoğrafı güncellendi.');
+  }, t('kapakGuncellendi'));
 }
 
 export async function reorderMedia(propertyId: string, ids: string[]): Promise<ActionResult<null>> {

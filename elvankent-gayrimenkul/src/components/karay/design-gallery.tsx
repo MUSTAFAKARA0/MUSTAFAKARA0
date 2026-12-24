@@ -1,6 +1,9 @@
 import Image, { type StaticImageData } from 'next/image';
+import { getT } from '#i18n';
 import { ScrollFocus } from '@/components/karay/scroll-focus';
 import { Reveal } from '@/components/motion/reveal';
+import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
+import { TASARIM } from '@/i18n/tr/taksonomi/tasarim';
 // Ekran görüntüleri statik import edilir (bkz. app/karay/page.tsx: /karay/ yolu proxy'de korunur, görsel
 // iyileştiricinin iç isteği orada 404 alır). Görüntüler tasarım ailelerinin GERÇEK önizlemesinden
 // (örnek içerikle, "Önizleme · örnek içerik" rozetiyle) alınmıştır; müşteri sitesi değildir.
@@ -25,29 +28,29 @@ import gecePremium from '@/app/karay/_images/aileler/gece-premium.webp';
 
 /**
  * Şeritteki aileler. KARAYS sayfası katman kuralı gereği Site Factory kataloğunu içe aktaramaz (eslint
- * katman sınırı); ad ve kısa tanımlar burada tutulur, katalogla eşleşmesi birim testle korunur
+ * katman sınırı); ad tasarım sözlüğünden (taksonomi/tasarim), kısa tanım sayfanın sözlüğünden gelir, katalogla eşleşmesi birim testle korunur
  * (tests/unit/karay-design-gallery.test.mjs: kimlik ve adlar katalogdakiyle aynı).
  */
-export const GALLERY_FAMILIES: readonly { id: string; name: string; text: string; shot: StaticImageData }[] = [
-  { id: 'klasik-guven', name: 'Klasik Güven', text: 'Fotoğraf üzerinde arama, sıcak serif başlıklar, gölgeli kartlar.', shot: klasikGuven },
-  { id: 'sinematik-vitrin', name: 'Sinematik Vitrin', text: 'Kenardan kenara fotoğraf, film greni, büyük tipografi.', shot: sinematikVitrin },
-  { id: 'editoryal-luks', name: 'Editoryal Lüks', text: 'Dergi düzeni, ortalı logo, altın çizgiler.', shot: editoryalLuks },
-  { id: 'kurumsal-portfoy', name: 'Kurumsal Portföy', text: 'İlan öncelikli vitrin, yüzen header, degrade rakamlar.', shot: kurumsalPortfoy },
-  { id: 'yalin-galeri', name: 'Yalın Galeri', text: 'Bol boşluk, köşesiz görseller, sakin hareket.', shot: yalinGaleri },
-  { id: 'dogal-yasam', name: 'Doğal Yaşam', text: 'Organik köşeler, doğal tonlar, yumuşak hareket.', shot: dogalYasam },
-  { id: 'luxury', name: 'Luxury', text: 'Tam ekran görsel, altın çerçeve, seçkin portföy.', shot: luxury },
-  { id: 'architectural', name: 'Architectural', text: 'Plan çizimi ızgarası, numaralı bölümler, köşe işaretleri.', shot: architectural },
-  { id: 'map-first', name: 'Map First', text: 'Harita öncelikli arama, rota çizgileri, bölge odaklı.', shot: mapFirst },
-  { id: 'deniz-kiyisi', name: 'Deniz Kıyısı', text: 'Fotoğraf mozaiği, yumuşak köşeler, sahil tonları.', shot: denizKiyisi },
-  { id: 'proje-lansman', name: 'Proje Lansman', text: 'Koyu afiş düzeni, iri başlık, gerçek sayaçlar.', shot: projeLansman },
-  { id: 'plaza-ofis', name: 'Plaza Ofis', text: 'Sekmeli arama, sayı şeridi, sıkı satır kartları.', shot: plazaOfis },
-  { id: 'arsa-tarla', name: 'Arsa & Tarla', text: 'Eş yükselti dokusu, numaralı dizin, toprak tonları.', shot: arsaTarla },
-  { id: 'kurumsal-zincir', name: 'Kurumsal Zincir', text: 'Üst bilgi şeridi, düz kartlar, çağrı bantlı footer.', shot: kurumsalZincir },
-  { id: 'butik-ofis', name: 'Butik Ofis', text: 'Ortalı düzen, çizgili editoryal kartlar, ilk ilan büyük.', shot: butikOfis },
-  { id: 'kiralik-merkezi', name: 'Kiralık Merkezi', text: 'Kiralık odaklı sekmeli arama, hızlı filtre, sıkı satırlar.', shot: kiralikMerkezi },
-  { id: 'miras-konak', name: 'Miras Konak', text: 'Kemerli görseller, çini esinli desen, serif başlıklar.', shot: mirasKonak },
-  { id: 'gece-premium', name: 'Gece Premium', text: 'Koyu zemin, pirinç ince çizgiler, parıltılı kartlar.', shot: gecePremium },
-];
+export const GALLERY_FAMILIES = [
+  { id: 'klasik-guven', shot: klasikGuven },
+  { id: 'sinematik-vitrin', shot: sinematikVitrin },
+  { id: 'editoryal-luks', shot: editoryalLuks },
+  { id: 'kurumsal-portfoy', shot: kurumsalPortfoy },
+  { id: 'yalin-galeri', shot: yalinGaleri },
+  { id: 'dogal-yasam', shot: dogalYasam },
+  { id: 'luxury', shot: luxury },
+  { id: 'architectural', shot: architectural },
+  { id: 'map-first', shot: mapFirst },
+  { id: 'deniz-kiyisi', shot: denizKiyisi },
+  { id: 'proje-lansman', shot: projeLansman },
+  { id: 'plaza-ofis', shot: plazaOfis },
+  { id: 'arsa-tarla', shot: arsaTarla },
+  { id: 'kurumsal-zincir', shot: kurumsalZincir },
+  { id: 'butik-ofis', shot: butikOfis },
+  { id: 'kiralik-merkezi', shot: kiralikMerkezi },
+  { id: 'miras-konak', shot: mirasKonak },
+  { id: 'gece-premium', shot: gecePremium },
+] as const satisfies readonly { id: string; shot: StaticImageData }[];
 
 /**
  * Tasarım aileleri ızgarası (APEX + SIGNATURE): her ailenin gerçek önizlemesinden ana sayfa görüntüsü, sonsuz akış YOK
@@ -55,19 +58,21 @@ export const GALLERY_FAMILIES: readonly { id: string; name: string; text: string
  * içinde: sayfa yatay taşmaz). Giriş hareketi ortak <Reveal each> ilkeliyle (page.tsx), yalnız konum.
  */
 export function DesignGallery() {
+  const t = getT(KARAY_TANITIM);
+  const tTasarim = getT(TASARIM);
   return (
-    <div className="ky-fam" role="region" aria-label="Tasarım aileleri: örnek ana sayfalar">
+    <div className="ky-fam" role="region" aria-label={t('ailelerAdi')}>
       <ScrollFocus />
       <Reveal as="ul" className="ky-fam__grid" each tone="marketing">
         {GALLERY_FAMILIES.map((f) => (
           <li key={f.id} className="ky-fam__item">
             <figure>
               <div className="ky-fam__shot">
-                <Image src={f.shot} alt={`${f.name} tasarım ailesiyle örnek emlak ofisi ana sayfası`} sizes="(min-width: 1100px) 220px, (min-width: 640px) 30vw, 240px" loading="lazy" />
+                <Image src={f.shot} alt={t('aileGorselAdi', { ad: tTasarim(`aile.${f.id}.ad`) })} sizes="(min-width: 1100px) 220px, (min-width: 640px) 30vw, 240px" loading="lazy" />
               </div>
               <figcaption>
-                <b>{f.name}</b>
-                <span>{f.text}</span>
+                <b>{tTasarim(`aile.${f.id}.ad`)}</b>
+                <span>{t(`aile.${f.id}`)}</span>
               </figcaption>
             </figure>
           </li>

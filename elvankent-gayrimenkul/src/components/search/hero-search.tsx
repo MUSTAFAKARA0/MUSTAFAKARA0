@@ -1,16 +1,23 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { Search, SlidersHorizontal } from 'lucide-react';
+import Link from '@/components/common/site-link';
+import { useSiteRouter } from '@/components/common/use-site-router';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
+import { useFormTasima } from '@/hooks/use-form-tasima';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ARAMA } from '@/i18n/tr/site/arama';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import type { SearchOptions } from '@/modules/properties/search-types';
-import { formatCompact } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { CATEGORY_LABELS, ROOM_FILTER_OPTIONS, type ListingType, type PropertyCategory, type RoomFilter } from '@/modules/properties/constants';
+import { ROOM_FILTER_OPTIONS, type ListingType, type PropertyCategory, type RoomFilter } from '@/modules/properties/constants';
 import { listingHref, type ListingQuery } from '@/modules/properties/filters';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 
 const SALE_BUDGETS = [2_000_000, 3_000_000, 4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 25_000_000];
 const RENT_BUDGETS = [15_000, 20_000, 25_000, 30_000, 40_000, 60_000, 100_000];
@@ -39,16 +46,31 @@ const selectClass =
  */
 export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale' }: { options: SearchOptions; tone?: 'photo' | 'surface'; initialListingType?: ListingType }) {
   const id = useId();
-  const router = useRouter();
+  const t = useT(ARAMA);
+  const tIlan = useT(ILAN);
+  const tKatalog = useT(KATALOG);
+  const { formatCompact, formatRooms } = useFormat();
+  const router = useSiteRouter();
   const [pending, startTransition] = useTransition();
   const [listingType, setListingType] = useState<ListingType>(initialListingType);
   const [location, setLocation] = useState('');
   const [type, setType] = useState('');
   const [rooms, setRooms] = useState<'' | RoomFilter>('');
   const [budget, setBudget] = useState('');
+  useFormTasima(
+    'hero-arama',
+    () => ({ listingType, location, type, rooms, budget }),
+    (v) => {
+      setListingType(v.listingType);
+      setLocation(v.location);
+      setType(v.type);
+      setRooms(v.rooms);
+      setBudget(v.budget);
+    },
+  );
 
   const budgets = listingType === 'rent' ? RENT_BUDGETS : SALE_BUDGETS;
-  const categories = Object.entries(CATEGORY_LABELS) as [PropertyCategory, string][];
+  const categories = Object.entries(etiketHaritasi(ILAN, 'kategori', tIlan)) as [PropertyCategory, string][];
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +93,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
     <form
       onSubmit={submit}
       role="search"
-      aria-label="Gayrimenkul ara"
+      aria-label={t('gayrimenkulAra')}
       data-tone={tone}
       className={cn(
         'hero-search @container w-full rounded-[1.25rem] bg-surface p-2 text-foreground',
@@ -80,33 +102,33 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
     >
       <div className="hs-top flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 pt-1 pb-2">
         <SegmentedControl<ListingType>
-          label="İlan türü"
+          label={t('ilanTuru')}
           value={listingType}
           onValueChange={(v) => {
             setListingType(v);
             setBudget('');
           }}
           options={[
-            { value: 'sale', label: 'Satılık' },
-            { value: 'rent', label: 'Kiralık' },
+            { value: 'sale', label: tIlan('tur.sale') },
+            { value: 'rent', label: tIlan('tur.rent') },
           ]}
         />
         <p className="flex min-h-11 items-center gap-3 text-[13.5px] text-muted-foreground">
-          <span className="hidden @4xl:inline">Krediye uygun, site içi, eşyalı ve daha fazlası</span>
+          <span className="hidden @4xl:inline">{t('heroIpucu')}</span>
           <Link href="/ilanlar" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline">
-            <SlidersHorizontal className="size-4" aria-hidden /> Detaylı arama
+            <SlidersHorizontal className="size-4" aria-hidden /> {t('detayliArama')}
           </Link>
         </p>
       </div>
       <div className="hs-fields grid grid-cols-1 overflow-hidden rounded-[0.9rem] bg-surface-muted/60 ring-1 ring-border @xs:grid-cols-2 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] @4xl:divide-x @4xl:divide-border">
-        <FieldShell label="Konum" htmlFor={`${id}-loc`} className="border-b border-border @xs:border-r @4xl:border-0">
+        <FieldShell label={t('konum')} htmlFor={`${id}-loc`} className="border-b border-border @xs:border-r @4xl:border-0">
           <select id={`${id}-loc`} value={location} onChange={(e) => setLocation(e.target.value)} className={selectClass}>
-            <option value="">Tüm bölgeler</option>
+            <option value="">{t('tumBolgeler')}</option>
             {options.districts.map((d) => {
               const hoods = options.neighborhoods.filter((n) => n.districtSlug === d.slug);
               return (
                 <optgroup key={`${d.citySlug}-${d.slug}`} label={d.name}>
-                  <option value={`d:${d.citySlug}:${d.slug}`}>Tüm {d.name}</option>
+                  <option value={`d:${d.citySlug}:${d.slug}`}>{t('ilceTumu', { ad: d.name })}</option>
                   {hoods.map((n) => (
                     <option key={n.slug} value={`n:${d.citySlug}:${d.slug}:${n.slug}`}>
                       {n.name}
@@ -117,18 +139,18 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             })}
           </select>
         </FieldShell>
-        <FieldShell label="Gayrimenkul tipi" htmlFor={`${id}-type`} className="border-b border-border @4xl:border-0">
+        <FieldShell label={t('gayrimenkulTipi')} htmlFor={`${id}-type`} className="border-b border-border @4xl:border-0">
           <select id={`${id}-type`} value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
-            <option value="">Tümü</option>
+            <option value="">{t('tumu')}</option>
             {categories.map(([cat, label]) => {
-              const types = options.types.filter((t) => t.category === cat);
+              const types = options.types.filter((x) => x.category === cat);
               if (!types.length) return null;
               return (
                 <optgroup key={cat} label={label}>
-                  <option value={`c:${cat}`}>Tüm {label.toLocaleLowerCase('tr-TR')}</option>
-                  {types.map((t) => (
-                    <option key={t.slug} value={`t:${t.slug}`}>
-                      {t.name}
+                  <option value={`c:${cat}`}>{t('kategoriTumu', { ad: t.locale === 'tr' ? label.toLocaleLowerCase('tr-TR') : label })}</option>
+                  {types.map((tip) => (
+                    <option key={tip.slug} value={`t:${tip.slug}`}>
+                      {propertyTypeName(tip, tKatalog)}
                     </option>
                   ))}
                 </optgroup>
@@ -136,29 +158,29 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             })}
           </select>
         </FieldShell>
-        <FieldShell label="Oda" htmlFor={`${id}-rooms`} className="border-b border-border @xs:border-r @xs:border-b-0 @4xl:border-0">
+        <FieldShell label={t('oda')} htmlFor={`${id}-rooms`} className="border-b border-border @xs:border-r @xs:border-b-0 @4xl:border-0">
           <select id={`${id}-rooms`} value={rooms} onChange={(e) => setRooms(e.target.value as '' | RoomFilter)} className={selectClass}>
-            <option value="">Farketmez</option>
+            <option value="">{t('farketmez')}</option>
             {ROOM_FILTER_OPTIONS.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {formatRooms(r)}
               </option>
             ))}
           </select>
         </FieldShell>
-        <FieldShell label="Bütçe (en çok)" htmlFor={`${id}-budget`}>
+        <FieldShell label={t('butceEnCok')} htmlFor={`${id}-budget`}>
           <select id={`${id}-budget`} value={budget} onChange={(e) => setBudget(e.target.value)} className={selectClass}>
-            <option value="">Farketmez</option>
+            <option value="">{t('farketmez')}</option>
             {budgets.map((b) => (
               <option key={b} value={b}>
-                {formatCompact(b)} ₺{listingType === 'rent' ? ' / ay' : ''}
+                {t(listingType === 'rent' ? 'butceAylik' : 'butce', { tutar: formatCompact(b) })}
               </option>
             ))}
           </select>
         </FieldShell>
         <div className="p-2 @xs:col-span-2 @4xl:col-span-1">
           <Button type="submit" size="lg" loading={pending} className="h-full min-h-12 w-full rounded-[0.7rem] px-8">
-            {!pending && <Search />} Ara
+            {!pending && <Search />} {t('ara')}
           </Button>
         </div>
       </div>

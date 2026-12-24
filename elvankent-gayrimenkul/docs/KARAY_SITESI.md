@@ -12,6 +12,23 @@ KARAY, emlak ofislerine (kiracılara) web sitesi, ilan, CRM ve marka yönetimi s
 
 Mantık: `src/platform/tenant/host.ts › karayHostKind`, uygulama: `src/proxy.ts`. Test: KARAY-16.
 
+## İngilizce sayfa (`/en`)
+
+Anahtar: sunucu ortam değişkeni `KARAY_DIL=1`; varsayılan kapalıdır ve canlıda tanımlı değildir. Sayfa derlemede üretildiği için değişken hem derlemede hem çalışma anında aynı olmalıdır.
+
+| | Kapalı | Açık |
+| --- | --- | --- |
+| `KARAY_HOSTS` alan adında `/en`, paylaşılan adreste `/karay/en` | 404 | İngilizce sayfa (iç rota `src/app/karay-en`, doğrudan açılmaz) |
+| Türkçe sayfa | bugünkü çıktı | TR \| EN seçici, `hreflang`, `og:locale:alternate`, `WebPage` yapılandırılmış verisi |
+| Site haritası | tek adres | iki adres, `xhtml:link` karşılıklarıyla |
+
+- İki sayfa AYNI bileşenleri kullanır; metinler `src/i18n/tr/karay/*` ve `src/i18n/en/karay/*` içindedir. İngilizcesi Türkçesiyle aynı iddia düzeyindedir: ekleme ya da çıkarma yapılmaz.
+- Yasal belgeler (`/karay/yasal/*`) çevrilmez; İngilizce sayfa Türkçesine bağlanır ve "The official text is in Turkish" yazar. Video, altyazı ve ekran görüntüleri Türkçedir; İngilizce sayfada belirtilir.
+- KARAYS ayarlarındaki SEO başlığı ve açıklaması Türkçe sayfa içindir; İngilizce sayfa sözlükteki metni kullanır.
+- `/en` altında bulunmayan adresin 404 sayfası İngilizcedir (`app/global-not-found.tsx`); Türkçe adresin 404'ü değişmez.
+- Dil yalnız adresten gelir; seçim saklanmaz (çerez ya da tarayıcı deposu yok). Talebin dili kaydedilmez: `platform_leads` tablosunda alan yoktur.
+- Test: `tests/unit/i18n-karay.test.mjs`, `tests/e2e/dil-kalan.spec.ts` (DK-04).
+
 ## Marka ayrımı
 
 - KARAY sayfası kendi header/footer'ını (`src/components/karay/*`), KARAY logosunu ve platform renklerini kullanır; kiracı teması, rengi, logosu veya adı sayfaya girmez (KARAY-11).

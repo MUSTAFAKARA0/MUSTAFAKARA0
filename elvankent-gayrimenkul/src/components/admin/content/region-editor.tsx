@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ import { SegmentedControl } from '@/components/ui/choice';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { deleteRegionPage, saveRegionPage } from '@/app/actions/admin-content';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { slugify } from '@/lib/slug';
 
 export interface RegionEditorInitial {
@@ -44,6 +46,7 @@ type Faq = { key: number; q: string; a: string };
 let faqKey = 0;
 
 export function RegionEditor({ initial, locations, siteBase, siteHost }: { initial: RegionEditorInitial | null; locations: LocationOptions; siteBase: string | null; siteHost: string }) {
+  const t = useT(ICERIK_DUZENLEYICI);
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? '');
   const [slug, setSlug] = useState(initial?.slug ?? '');
@@ -120,7 +123,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
     setSavedSlug(res.data.slug);
     setSavedStatus(status);
     setSnapshot(JSON.stringify([name, res.data.slug, cityId, districtId, neighborhoodId, intro, body, faqs.map((f) => [f.q, f.a]), seoTitle, seoDescription, status, sortOrder]));
-    toast.success('Bölge sayfası kaydedildi.');
+    toast.success(t('bolge.kaydedildi'));
     if (!initial) router.replace(`/admin/bolgeler/${res.data.id}`);
     else router.refresh();
   }
@@ -133,7 +136,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
       <div className="min-w-0 space-y-6">
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <TextField
-            label="Bölge adı"
+            label={t('bolge.ad')}
             name="name"
             required
             value={name}
@@ -143,10 +146,10 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
             }}
             maxLength={80}
             errors={errors}
-            placeholder="ör. Merkez Mahallesi"
+            placeholder={t('bolge.adOrnek')}
           />
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="İl" htmlFor="region-city" required error={errors.city_id}>
+            <Field label={t('bolge.il')} htmlFor="region-city" required error={errors.city_id}>
               <Select
                 id="region-city"
                 value={cityId}
@@ -156,7 +159,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                   setNeighborhoodId('');
                 }}
               >
-                <option value="">Seçin</option>
+                <option value="">{t('secin')}</option>
                 {locations.cities.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -164,7 +167,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                 ))}
               </Select>
             </Field>
-            <Field label="İlçe" htmlFor="region-district" optional error={errors.district_id}>
+            <Field label={t('bolge.ilce')} htmlFor="region-district" optional error={errors.district_id}>
               <Select
                 id="region-district"
                 value={districtId}
@@ -174,7 +177,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                   setNeighborhoodId('');
                 }}
               >
-                <option value="">Tüm il</option>
+                <option value="">{t('bolge.tumIl')}</option>
                 {districts.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -182,9 +185,9 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                 ))}
               </Select>
             </Field>
-            <Field label="Mahalle" htmlFor="region-neighborhood" optional error={errors.neighborhood_id}>
+            <Field label={t('bolge.mahalle')} htmlFor="region-neighborhood" optional error={errors.neighborhood_id}>
               <Select id="region-neighborhood" value={neighborhoodId} disabled={districtId === ''} onChange={(e) => setNeighborhoodId(e.target.value ? Number(e.target.value) : '')}>
-                <option value="">Tüm ilçe</option>
+                <option value="">{t('bolge.tumIlce')}</option>
                 {neighborhoods.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.name}
@@ -193,31 +196,31 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
               </Select>
             </Field>
           </div>
-          <p className="-mt-2 text-[12.5px] text-muted-foreground">Sayfada bu konumdaki yayında ilanlar ve ilanlardan hesaplanan fiyat aralıkları otomatik gösterilir.</p>
+          <p className="-mt-2 text-[12.5px] text-muted-foreground">{t('bolge.konumNotu')}</p>
           <TextAreaField
-            label="Giriş metni"
+            label={t('bolge.giris')}
             name="intro"
             value={intro}
             onChange={setIntro}
             maxLength={600}
             rows={3}
             errors={errors}
-            hint="Sayfanın başında görünür. Doğrulanmamış iddia (en iyi, en ucuz vb.) kullanmayın."
+            hint={t('bolge.girisIpucu')}
           />
           <MarkdownEditor
-            label="Bölge rehberi"
+            label={t('bolge.rehber')}
             value={body}
             onChange={setBody}
             maxLength={20000}
             rows={14}
             error={errors.body}
-            hint="Ulaşım, sosyal olanaklar, konut dokusu gibi bilgiler. İlan yoksa ve metin 400 karakterden kısaysa sayfa arama motorlarına kapatılır."
+            hint={t('bolge.rehberIpucu')}
           />
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <StepSection title="Sık sorulan sorular" description="En fazla 20 soru. Yanıtlar sade metin olarak gösterilir; doğrulayamadığınız bilgi yazmayın.">
-            {faqs.length === 0 && <p className="rounded-xl border border-dashed border-border-strong p-5 text-center text-sm text-muted-foreground">Henüz soru eklenmedi.</p>}
+          <StepSection title={t('bolge.sss')} description={t('bolge.sssIpucu')}>
+            {faqs.length === 0 && <p className="rounded-xl border border-dashed border-border-strong p-5 text-center text-sm text-muted-foreground">{t('bolge.soruYok')}</p>}
             <ol className="space-y-4">
               {faqs.map((f, i) => (
                 <li key={f.key} className="rounded-xl border border-border p-4">
@@ -225,22 +228,22 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                     <span className="numeric mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[12px] font-bold">{i + 1}</span>
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <label className="sr-only" htmlFor={`faq-q-${f.key}`}>
-                        Soru {i + 1}
+                        {t('bolge.soruNo', { n: i + 1 })}
                       </label>
-                      <Input id={`faq-q-${f.key}`} value={f.q} maxLength={300} onChange={(e) => updateFaq(f.key, { q: e.target.value })} placeholder="Soru" className="h-10" />
+                      <Input id={`faq-q-${f.key}`} value={f.q} maxLength={300} onChange={(e) => updateFaq(f.key, { q: e.target.value })} placeholder={t('bolge.soru')} className="h-10" />
                       <label className="sr-only" htmlFor={`faq-a-${f.key}`}>
-                        Yanıt {i + 1}
+                        {t('bolge.yanitNo', { n: i + 1 })}
                       </label>
-                      <Textarea id={`faq-a-${f.key}`} value={f.a} maxLength={2000} rows={3} onChange={(e) => updateFaq(f.key, { a: e.target.value })} placeholder="Yanıt" className="min-h-20" />
+                      <Textarea id={`faq-a-${f.key}`} value={f.a} maxLength={2000} rows={3} onChange={(e) => updateFaq(f.key, { a: e.target.value })} placeholder={t('bolge.yanit')} className="min-h-20" />
                     </div>
                     <div className="flex shrink-0 flex-col gap-1">
-                      <Button size="icon-xs" variant="ghost" aria-label="Yukarı taşı" disabled={i === 0} onClick={() => moveFaq(i, -1)}>
+                      <Button size="icon-xs" variant="ghost" aria-label={t('yukari')} disabled={i === 0} onClick={() => moveFaq(i, -1)}>
                         <ArrowUp />
                       </Button>
-                      <Button size="icon-xs" variant="ghost" aria-label="Aşağı taşı" disabled={i === faqs.length - 1} onClick={() => moveFaq(i, 1)}>
+                      <Button size="icon-xs" variant="ghost" aria-label={t('asagi')} disabled={i === faqs.length - 1} onClick={() => moveFaq(i, 1)}>
                         <ArrowDown />
                       </Button>
-                      <Button size="icon-xs" variant="danger-ghost" aria-label="Soruyu sil" onClick={() => setFaqs((list) => list.filter((x) => x.key !== f.key))}>
+                      <Button size="icon-xs" variant="danger-ghost" aria-label={t('bolge.soruyuSil')} onClick={() => setFaqs((list) => list.filter((x) => x.key !== f.key))}>
                         <Trash2 />
                       </Button>
                     </div>
@@ -254,22 +257,23 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
               </p>
             )}
             <Button variant="outline" className="mt-4" disabled={faqs.length >= 20} onClick={() => setFaqs((list) => [...list, { key: ++faqKey, q: '', a: '' }])}>
-              <Plus /> Soru ekle
+              <Plus /> {t('bolge.soruEkle')}
             </Button>
           </StepSection>
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <StepSection title="Arama motoru (SEO)" description="Boş bırakılırsa bölge adı ve giriş metninden oluşturulur.">
+          <StepSection title={t('seo')} description={t('bolge.seoIpucu')}>
             <div className="space-y-5">
+              {/* i18n-disi: Türkçe sitenin kendiliğinden ürettiği başlık */}
               <SerpPreview host={siteHost} path={path} title={seoTitle || `${name || 'Bölge'} satılık ve kiralık gayrimenkuller`} description={seoDescription || intro} />
-              <TextField label="SEO başlığı" name="seo_title" value={seoTitle} onChange={setSeoTitle} maxLength={70} counter errors={errors} />
-              <TextAreaField label="Meta açıklama" name="seo_description" value={seoDescription} onChange={setSeoDescription} maxLength={200} rows={3} errors={errors} />
+              <TextField label={t('seoBaslik')} name="seo_title" value={seoTitle} onChange={setSeoTitle} maxLength={70} counter errors={errors} />
+              <TextAreaField label={t('metaAciklama')} name="seo_description" value={seoDescription} onChange={setSeoDescription} maxLength={200} rows={3} errors={errors} />
               <Field
-                label="Sayfa adresi (URL)"
+                label={t('bolge.adres')}
                 htmlFor="region-slug"
                 error={errors.slug}
-                hint={savedStatus === 'published' ? 'Yayındaki sayfanın adresi değişirse eski adres yeni adrese otomatik yönlendirilir.' : 'Boş bırakılırsa bölge adından oluşturulur.'}
+                hint={savedStatus === 'published' ? t('bolge.adresDegisir') : t('bolge.adresBos')}
               >
                 <div className="flex min-w-0 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
                   <span className="shrink-0">/bolgeler/</span>
@@ -293,32 +297,32 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
 
       <aside className="space-y-6">
         <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <h2 className="text-[15.5px] font-bold">Yayın</h2>
+          <h2 className="text-[15.5px] font-bold">{t('yayin')}</h2>
           <SegmentedControl<'draft' | 'published'>
-            label="Yayın durumu"
+            label={t('bolge.yayinDurumu')}
             value={status}
             onValueChange={setStatus}
             options={[
-              { value: 'draft', label: 'Taslak' },
-              { value: 'published', label: 'Yayında' },
+              { value: 'draft', label: t('taslak') },
+              { value: 'published', label: t('yayinda') },
             ]}
             className="w-full [&>button]:flex-1"
           />
-          <Field label="Sıralama" htmlFor="region-sort" hint="Küçük sayı önce listelenir.">
+          <Field label={t('bolge.siralama')} htmlFor="region-sort" hint={t('bolge.siralamaIpucu')}>
             <Input id="region-sort" type="number" inputMode="numeric" min={0} max={100000} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="h-10" />
           </Field>
           {dirty && (
             <p className="rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] font-medium text-warning" role="status">
-              Kaydedilmemiş değişiklikler var.
+              {t('kaydedilmemis')}
             </p>
           )}
           <div className="grid gap-2">
             <Button onClick={() => void save()} loading={pending}>
-              {!pending && <Save />} Kaydet
+              {!pending && <Save />} {t('kaydet')}
             </Button>
             {savedStatus === 'published' && savedSlug && (
               <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, `/bolgeler/${savedSlug}`)}>
-                Sitede görüntüle
+                {t('sitedeGoruntule')}
               </SiteLinkButton>
             )}
           </div>
@@ -326,14 +330,14 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
         {initial && (
           <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
             <Button variant="danger-ghost" className="w-full" onClick={() => setConfirmDelete(true)}>
-              <Trash2 /> Bölge sayfasını sil
+              <Trash2 /> {t('bolge.sil')}
             </Button>
             <ConfirmDialog
               open={confirmDelete}
               onOpenChange={setConfirmDelete}
-              title="Bölge sayfası silinsin mi?"
-              description="Sayfa kalıcı olarak silinir. Yayındaysa adresi bölgeler sayfasına yönlendirilir."
-              confirmLabel="Sil"
+              title={t('bolge.silSoru')}
+              description={t('bolge.silAciklama')}
+              confirmLabel={t('bolge.silOnay')}
               destructive
               onConfirm={async () => {
                 const res = await deleteRegionPage(initial.id);
@@ -341,7 +345,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                   toast.error(res.error);
                   return false;
                 }
-                toast.success(res.message ?? 'Bölge sayfası silindi.');
+                toast.success(res.message ?? t('bolge.silindi'));
                 setSnapshot(current);
                 router.push('/admin/bolgeler');
               }}

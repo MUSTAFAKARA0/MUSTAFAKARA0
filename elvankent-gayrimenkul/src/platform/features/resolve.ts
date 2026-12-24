@@ -1,4 +1,6 @@
-import { ALWAYS_LEGACY, FEATURE_LABELS, LEGACY_FEATURE_MAP, isFeatureKey, type FeatureKey, type LegacyPlanFeatures } from './catalog';
+import { etiketHaritasi, trCevirici, type T } from '@/i18n/cekirdek';
+import { OZELLIKLER } from '@/i18n/tr/panel/ozellikler';
+import { ALWAYS_LEGACY, LEGACY_FEATURE_MAP, isFeatureKey, type FeatureKey, type LegacyPlanFeatures } from './catalog';
 
 /**
  * P2-0 · Özellik kümesini veritabanı yanıtından çözer (saf fonksiyon; `getOrgContext` ve testler kullanır).
@@ -69,17 +71,17 @@ export function resolveFeatureSet(res: { data: unknown; error: unknown }, legacy
 /** org_can() neden kodları → kullanıcı mesajı. Bilinmeyen kod da reddedilir. */
 export type OrgCanOp = 'read' | 'allowed' | 'create' | 'edit';
 
-export function orgCanMessage(reason: string, key: FeatureKey): string | null {
+export function orgCanMessage(reason: string, key: FeatureKey, t: T<typeof OZELLIKLER.tr> = trCevirici(OZELLIKLER)): string | null {
   switch (reason) {
     case 'ok':
       return null;
     case 'plan_feature_missing':
-      return `${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`;
+      return t('paketteYok', { ad: etiketHaritasi(OZELLIKLER, 'ozellik', t)[key] });
     case 'subscription_restricted':
-      return 'Aboneliğiniz kısıtlı: yeni kayıt ve düzenleme kapalı. Görüntüleme, dışa aktarma ve silme açıktır.';
+      return t('kisitli');
     case 'organization_inactive':
-      return 'Ofis hesabı etkin değil.';
+      return t('ofisEtkinDegil');
     default:
-      return 'Bu işlem şu anda yapılamıyor.';
+      return t('simdiOlmaz');
   }
 }

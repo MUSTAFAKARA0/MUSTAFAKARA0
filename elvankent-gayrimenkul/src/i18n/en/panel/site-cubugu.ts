@@ -1,0 +1,36 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { SITE_CUBUGU } from '@/i18n/tr/panel/site-cubugu';
+
+const en = {
+  onizle: 'Preview',
+  yayinSorusu: 'You have unsaved changes in this tab; they will not be published. Continue anyway?',
+  yayinYok: 'No unpublished changes',
+  degisiklikleriYayinla: 'Publish changes',
+  yayinBaslik: 'Publish changes?',
+  yayinAciklama: 'The draft design goes live on your website and a new version is created. If needed, you can go back to an earlier version from the History tab.',
+  yayinla: 'Publish',
+  yayinlandi: 'Published (version {surum}).',
+  surumNotu: 'Version note',
+  surumNotuIpucu: 'E.g. Theme changed to Marble',
+  geriAl: 'Discard draft',
+  geriAlBaslik: 'Delete unpublished changes?',
+  geriAlAciklama: 'The draft goes back to the live (last published) version. This cannot be undone.',
+  geriAlOnay: 'Discard',
+  geriAlindi: 'Draft discarded.',
+  taslagaKaydedildi: 'Saved to draft.',
+  kaydet: 'Save',
+  taslagaKaydet: 'Save to draft',
+  kaydedilmemisDogrudan: 'You have unsaved changes.',
+  degisiklikYok: 'No changes',
+  dogrudanAciklama: 'Changes take effect as soon as you save.',
+  kaydedilmemis: 'You have unsaved changes — save them to the draft.',
+  taslagaKaydedilir: 'Saves to draft',
+  taslakAciklama: 'Changes are saved to the draft; the live site stays the same until you publish.',
+  kaydedilmemisKisa: 'Not saved',
+  vazgec: 'Cancel',
+  siteAyarlari: 'Website settings',
+  sekmeTaslak: 'This section has unpublished changes',
+  sekmeTaslakKisa: '(unpublished changes)',
+  cikisSorusu: 'You have unsaved changes in this tab. Leave without saving?',
+} satisfies Ceviri<typeof SITE_CUBUGU>;
+export default en;

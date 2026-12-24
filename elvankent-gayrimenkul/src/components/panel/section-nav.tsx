@@ -1,10 +1,13 @@
+import { useT } from '#i18n';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { cn } from '@/lib/utils';
 
 /** Uzun ayar sayfaları için sayfa içi bölüm gezintisi (bağlantılar #id'ye gider; Panel'ler scroll-mt taşır) */
 export function SectionNav({ items, className }: { items: { id: string; label: string }[]; className?: string }) {
+  const t = useT(PANEL_ORTAK);
   if (items.length < 2) return null;
   return (
-    <nav aria-label="Bu sayfadaki bölümler" className={cn('tab-strip scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
+    <nav aria-label={t('sayfaBolumleri')} className={cn('tab-strip scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
       <ul className="flex min-w-max gap-1.5">
         {items.map((it) => (
           <li key={it.id}>

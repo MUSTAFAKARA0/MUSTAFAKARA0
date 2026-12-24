@@ -1,0 +1,35 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { TEMA_ONIZLEME } from '@/i18n/tr/ortak/tema-onizleme';
+
+const en = {
+  canliOnizleme: 'Live preview',
+  konum: 'Location',
+  tumBolgeler: 'All areas',
+  tip: 'Type',
+  daire: 'Apartment',
+  ara: 'Search',
+  bizeUlasin: 'Contact us',
+  baslik: 'Find the property that suits you.',
+  yer: 'Ankara · Çankaya',
+  yayindaIlan: 'live listings',
+  fiyat: '₺4,250,000',
+  kira: '₺18,500 / month',
+  ilanBasligi: '3 bed + 1 living apartment with garden',
+  portfoy: 'Explore the portfolio',
+  ilanlar: 'Listings',
+  satilik: 'For sale',
+  kiralik: 'For rent',
+  konut: 'Residential',
+  ilanlariInceleyin: 'Browse listings',
+  oneCikanlar: 'Featured',
+  satilikDaire: 'Apartment for sale',
+  kiralikDaire: 'Apartment for rent',
+  kunye: '3 bed + 1 living · 125 m² · Floor 4',
+  ilanDetayi: 'Listing details',
+  kat: 'Floor',
+  bilgiAl: 'Enquire',
+  satisCagrisi: 'Thinking of selling your property?',
+  degerleme: 'Request a valuation',
+  gizlilik: 'Privacy',
+} satisfies Ceviri<typeof TEMA_ONIZLEME>;
+export default en;

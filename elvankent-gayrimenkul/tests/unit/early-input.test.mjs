@@ -25,7 +25,7 @@ test('ERY-02 iki kök belge de betiği içerikten önce yazar; bütün yüzeyler
     const at = root.indexOf('__html: EARLY_INPUT_SCRIPT');
     assert.ok(at > 0 && at < root.indexOf('{children}\n'), p);
   }
-  for (const p of ['admin', 'platform', 't', 'site-onizleme']) assert.match(read(`app/${p}/layout.tsx`), /<RootDocument\b/, p);
+  for (const p of ['admin', 'platform', 't/[tenant]', 'site-onizleme']) assert.match(read(`app/${p}/layout.tsx`), /<RootDocument\b/, p);
   assert.match(read('app/karay/layout.tsx'), /<RootDocumentLite\b/);
   // <html> yazan başka dosya yok: üçüncü bir kök belge eklenirse betik unutulmasın
   const html = walk(new URL('../../src/', import.meta.url).pathname).filter((f) => /<html\b/.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));

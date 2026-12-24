@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { PLAN_FORMU } from '@/i18n/tr/konsol/plan-formu';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -23,6 +25,7 @@ export interface PlanValues {
 
 /** `features`: yürürlükteki paket matrisinin özellikleri. Verildiğinde eski dört kutu yerine salt okunur liste gösterilir. */
 export function PlanForm({ plan, features }: { plan: PlanValues; features?: readonly string[] }) {
+  const t = useT(PLAN_FORMU);
   const router = useRouter();
   const [v, setV] = useState({
     name: plan.name,
@@ -55,31 +58,31 @@ export function PlanForm({ plan, features }: { plan: PlanValues; features?: read
           toast.error(res.error);
           return;
         }
-        toast.success(res.message ?? 'Kaydedildi.');
+        toast.success(res.message ?? t('kaydedildi'));
         router.refresh();
       }}
     >
-      <Field label="Plan adı" htmlFor={id('name')} error={errors.name}>
+      <Field label={t('planAdi')} htmlFor={id('name')} error={errors.name}>
         <Input id={id('name')} value={v.name} onChange={(e) => setV((s) => ({ ...s, name: e.target.value }))} maxLength={60} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Kullanıcı sınırı" htmlFor={id('users')} error={errors.max_users}>
-          <Input id={id('users')} inputMode="numeric" value={v.max_users} onChange={(e) => setV((s) => ({ ...s, max_users: e.target.value }))} placeholder="Sınırsız" />
+        <Field label={t('kullaniciSiniri')} htmlFor={id('users')} error={errors.max_users}>
+          <Input id={id('users')} inputMode="numeric" value={v.max_users} onChange={(e) => setV((s) => ({ ...s, max_users: e.target.value }))} placeholder={t('sinirsiz')} />
         </Field>
-        <Field label="İlan sınırı" htmlFor={id('props')} error={errors.max_properties}>
-          <Input id={id('props')} inputMode="numeric" value={v.max_properties} onChange={(e) => setV((s) => ({ ...s, max_properties: e.target.value }))} placeholder="Sınırsız" />
+        <Field label={t('ilanSiniri')} htmlFor={id('props')} error={errors.max_properties}>
+          <Input id={id('props')} inputMode="numeric" value={v.max_properties} onChange={(e) => setV((s) => ({ ...s, max_properties: e.target.value }))} placeholder={t('sinirsiz')} />
         </Field>
-        <Field label="Depolama (MB)" htmlFor={id('storage')} error={errors.max_storage_mb}>
-          <Input id={id('storage')} inputMode="numeric" value={v.max_storage_mb} onChange={(e) => setV((s) => ({ ...s, max_storage_mb: e.target.value }))} placeholder="Sınırsız" />
+        <Field label={t('depolama')} htmlFor={id('storage')} error={errors.max_storage_mb}>
+          <Input id={id('storage')} inputMode="numeric" value={v.max_storage_mb} onChange={(e) => setV((s) => ({ ...s, max_storage_mb: e.target.value }))} placeholder={t('sinirsiz')} />
         </Field>
-        <Field label="Aylık fiyat (₺)" htmlFor={id('price')} error={errors.price}>
-          <Input id={id('price')} inputMode="decimal" value={v.price} onChange={(e) => setV((s) => ({ ...s, price: e.target.value }))} placeholder="Belirtilmedi" />
+        <Field label={t('aylikFiyat')} htmlFor={id('price')} error={errors.price}>
+          <Input id={id('price')} inputMode="decimal" value={v.price} onChange={(e) => setV((s) => ({ ...s, price: e.target.value }))} placeholder={t('belirtilmedi')} />
         </Field>
       </div>
       {features ? (
         <div>
-          <p className="text-[13.5px] font-semibold">Paketin özellikleri ({features.length})</p>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">Paket matrisinden gelir, buradan değiştirilmez.</p>
+          <p className="text-[13.5px] font-semibold">{t('ozellikler', { n: features.length })}</p>
+          <p className="mt-1 text-[12.5px] text-muted-foreground">{t('ozelliklerAciklama')}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-[13.5px]">
             {features.map((f) => (
               <li key={f}>{f}</li>
@@ -89,13 +92,13 @@ export function PlanForm({ plan, features }: { plan: PlanValues; features?: read
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">
           <Checkbox checked={v.crm} onChange={(e) => setV((s) => ({ ...s, crm: e.target.checked }))} label="CRM" />
-          <Checkbox checked={v.analytics} onChange={(e) => setV((s) => ({ ...s, analytics: e.target.checked }))} label="Analitik" />
-          <Checkbox checked={v.pdf} onChange={(e) => setV((s) => ({ ...s, pdf: e.target.checked }))} label="PDF broşür" />
-          <Checkbox checked={v.custom_domain} onChange={(e) => setV((s) => ({ ...s, custom_domain: e.target.checked }))} label="Özel alan adı" />
+          <Checkbox checked={v.analytics} onChange={(e) => setV((s) => ({ ...s, analytics: e.target.checked }))} label={t('analitik')} />
+          <Checkbox checked={v.pdf} onChange={(e) => setV((s) => ({ ...s, pdf: e.target.checked }))} label={t('pdf')} />
+          <Checkbox checked={v.custom_domain} onChange={(e) => setV((s) => ({ ...s, custom_domain: e.target.checked }))} label={t('alanAdi')} />
         </div>
       )}
       <Button type="submit" size="sm" loading={pending}>
-        {!pending && <Save />} Kaydet
+        {!pending && <Save />} {t('kaydet')}
       </Button>
     </form>
   );

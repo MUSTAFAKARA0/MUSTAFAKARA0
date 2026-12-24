@@ -1,27 +1,22 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useMemo } from 'react';
 import { Info, MapPin } from 'lucide-react';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/form-controls';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi, etiketSecenekleri } from '@/i18n/cekirdek';
+import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { initialMapCity } from '@/modules/properties/map-city';
 import { cn } from '@/lib/utils';
 import {
-  CATEGORY_LABELS,
   CURRENCY_LABELS,
-  DEED_STATUS_OPTIONS,
-  FACADE_OPTIONS,
-  FEATURE_GROUP_LABELS,
-  FLOOR_OPTIONS,
-  HEATING_OPTIONS,
-  PARKING_OPTIONS,
-  PRECISION_LABELS,
+  floorOptions,
   roomsLabel,
-  USAGE_STATUS_OPTIONS,
-  VIEW_OPTIONS,
-  ZONING_OPTIONS,
   type CurrencyCode,
   type ListingType,
   type LocationPrecision,
@@ -31,18 +26,20 @@ import { PriceWarning } from './price-warning';
 import { MultiChips, NumberField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
 
 export function StepBasics() {
+  const [t, tIlan] = [useT(ILAN_DUZENLEYICI), useT(ILAN)];
+  const kategoriler: Record<string, string> = etiketHaritasi(ILAN, 'kategori', tIlan);
   const { values, set, errors, taxonomy, readOnly } = useEditor();
-  const types = taxonomy.propertyTypes.map((t) => ({ value: t.id, label: t.name, group: CATEGORY_LABELS[t.category as keyof typeof CATEGORY_LABELS] }));
+  const types = taxonomy.propertyTypes.map((x) => ({ value: x.id, label: x.name, group: kategoriler[x.category] }));
   const isRent = values.listing_type === 'rent';
   // KT-15: arsada aidat yok; daha önce girilmiş bir değer varsa temizlenebilsin diye alan yine görünür
   const isLand = taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.category === 'arsa';
   const showDues = !isLand || values.dues != null;
   return (
     <div className="space-y-8">
-      <StepSection title="İlan" description="Başlık ilanın sitedeki, arama motorlarındaki ve paylaşımlardaki adıdır.">
+      <StepSection title={t('ilan')} description={t('ilanAciklama')}>
         <div className="space-y-5">
           <TextField
-            label="İlan başlığı"
+            label={t('ilanBasligi')}
             name="title"
             required
             value={values.title}
@@ -51,24 +48,21 @@ export function StepBasics() {
             counter
             errors={errors}
             disabled={readOnly}
-            hint="Örnek: “Site içinde, güney cepheli satılık 3+1 daire”. Yayın için en az 10 karakter."
+            hint={t('baslikIpucu')}
           />
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">İlan türü</p>
+              <p className="mb-1.5 text-[13px] font-semibold text-foreground/85">{t('ilanTuru')}</p>
               <SegmentedControl<ListingType>
-                label="İlan türü"
+                label={t('ilanTuru')}
                 value={values.listing_type}
                 onValueChange={(v) => !readOnly && set('listing_type', v)}
-                options={[
-                  { value: 'sale', label: 'Satılık' },
-                  { value: 'rent', label: 'Kiralık' },
-                ]}
+                options={etiketSecenekleri(ILAN, 'tur', tIlan)}
                 className="w-full"
               />
             </div>
             <SelectField
-              label="Emlak tipi"
+              label={t('emlakTipi')}
               name="property_type_id"
               required
               value={values.property_type_id}
@@ -81,29 +75,29 @@ export function StepBasics() {
         </div>
       </StepSection>
 
-      <StepSection title="Fiyat" description="Fiyat girilmezse sitede “Fiyat için arayın” yazar; yayınlamak için fiyat gerekir.">
+      <StepSection title={t('fiyat')} description={t('fiyatAciklama')}>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_10rem]">
-          <NumberField label={isRent ? 'Aylık kira' : 'Satış fiyatı'} name="price" value={values.price} onChange={(v) => set('price', v)} errors={errors} disabled={readOnly} />
+          <NumberField label={isRent ? t('aylikKira') : t('satisFiyati')} name="price" value={values.price} onChange={(v) => set('price', v)} errors={errors} disabled={readOnly} />
           <SelectField
-            label="Para birimi"
+            label={t('paraBirimi')}
             name="currency"
             value={values.currency}
             onChange={(v) => v && set('currency', v as CurrencyCode)}
             options={Object.entries(CURRENCY_LABELS).map(([value, label]) => ({ value, label }))}
-            placeholder="Seçin"
+            placeholder={t('secin')}
             errors={errors}
             disabled={readOnly}
           />
         </div>
         <PriceWarning />
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
-          {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}
+          {showDues && <NumberField label={t('aidat')} name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
+          {isRent && <NumberField label={t('depozito')} name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}
         </div>
         <div className="mt-5">
           <Switch
-            label="Pazarlık payı var"
-            description="İlan sayfasında “Pazarlık payı var” ibaresi gösterilir."
+            label={t('pazarlik')}
+            description={t('pazarlikAciklama')}
             checked={values.price_negotiable}
             onCheckedChange={(v) => set('price_negotiable', v)}
             disabled={readOnly}
@@ -115,6 +109,8 @@ export function StepBasics() {
 }
 
 export function StepLocation() {
+  const [t, tIlan] = [useT(ILAN_DUZENLEYICI), useT(ILAN)];
+  const hassasiyetler = etiketHaritasi(ILAN, 'hassasiyet', tIlan);
   const { values, set, errors, taxonomy, location, setLocation, map, readOnly } = useEditor();
   const districts = taxonomy.districts.filter((d) => d.city_id === values.city_id);
   const { items: neighborhoods, loading: hoodsLoading } = useDistrictNeighborhoods(values.district_id, taxonomy.neighborhoods);
@@ -129,10 +125,10 @@ export function StepLocation() {
 
   return (
     <div className="space-y-8">
-      <StepSection title="Bölge" description="İlanlar il, ilçe ve mahalleye göre listelenir ve filtrelenir.">
+      <StepSection title={t('bolge')} description={t('bolgeAciklama')}>
         <div className="grid gap-5 sm:grid-cols-3">
           <SelectField
-            label="İl"
+            label={t('il')}
             name="city_id"
             required
             value={values.city_id}
@@ -146,7 +142,7 @@ export function StepLocation() {
             disabled={readOnly}
           />
           <SelectField
-            label="İlçe"
+            label={t('ilce')}
             name="district_id"
             required
             value={values.district_id}
@@ -159,29 +155,29 @@ export function StepLocation() {
             disabled={readOnly || !values.city_id}
           />
           <SelectField
-            label="Mahalle"
+            label={t('mahalle')}
             name="neighborhood_id"
             value={values.neighborhood_id}
             onChange={(v) => set('neighborhood_id', v ? Number(v) : null)}
             options={neighborhoods.map((n) => ({ value: n.id, label: n.name }))}
             errors={errors}
             disabled={readOnly || !values.district_id}
-            placeholder={hoodsLoading ? 'Yükleniyor…' : neighborhoods.length ? 'Seçin' : 'Bu ilçe için mahalle yok'}
+            placeholder={hoodsLoading ? t('yukleniyor') : neighborhoods.length ? t('secin') : t('mahalleYok')}
           />
         </div>
       </StepSection>
 
       <StepSection
-        title="Harita konumu ve adres"
-        description="Açık adres ve kesin nokta yalnızca ofis üyelerine görünür. Ziyaretçilere hangi hassasiyetle gösterileceğini aşağıdan seçin."
+        title={t('haritaBaslik')}
+        description={t('haritaAciklama')}
       >
-        <Field label="Açık adres (gizli)" htmlFor="loc-address" hint="Sitede gösterilmez; yer gösterme ve randevular için ekibinize not.">
+        <Field label={t('acikAdres')} htmlFor="loc-address" hint={t('acikAdresIpucu')}>
           <Input id="loc-address" value={location.address ?? ''} maxLength={300} onChange={(e) => setLocation({ address: e.target.value })} disabled={readOnly} />
         </Field>
         <div className="mt-5">
           <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-foreground/85">
-            <MapPin className="size-4" aria-hidden /> Haritada işaretleyin
-            <span className="font-normal text-muted-foreground">— haritaya tıklayın veya işareti sürükleyin</span>
+            <MapPin className="size-4" aria-hidden /> {t('haritadaIsaretle')}
+            <span className="font-normal text-muted-foreground">{t('haritaIpucu')}</span>
           </p>
           <LazyMap
             key={`${fallbackCenter.lat}-${fallbackCenter.lng}-${location.latitude === null}`}
@@ -192,20 +188,20 @@ export function StepLocation() {
             zoom={location.latitude !== null ? 16 : 14}
             attribution={map.attribution}
             maxZoom={map.maxZoom}
-            ariaLabel="İlan konumu seçimi"
+            ariaLabel={t('haritaSecimi')}
             className="h-[340px] overflow-hidden rounded-2xl border border-border"
           />
           <p className="numeric mt-2 text-[12.5px] text-muted-foreground">
-            {location.latitude !== null ? `Seçilen nokta: ${location.latitude}, ${location.longitude}` : 'Henüz nokta seçilmedi (mahalle/ilçe merkezi kullanılır).'}
+            {location.latitude !== null ? t('secilenNokta', { enlem: location.latitude, boylam: String(location.longitude) }) : t('noktaYok')}
             {location.latitude !== null && !readOnly && (
               <button type="button" className="ml-2 font-semibold text-primary-ink hover:underline" onClick={() => setLocation({ latitude: null, longitude: null })}>
-                Noktayı kaldır
+                {t('noktaKaldir')}
               </button>
             )}
           </p>
         </div>
         <div className="mt-6">
-          <p className="mb-2 text-[13px] font-semibold text-foreground/85">Sitede gösterim</p>
+          <p className="mb-2 text-[13px] font-semibold text-foreground/85">{t('sitedeGosterim')}</p>
           <div className="grid gap-2 sm:grid-cols-3">
             {(['approximate', 'neighborhood', 'exact'] as LocationPrecision[]).map((p) => (
               <button
@@ -219,18 +215,14 @@ export function StepLocation() {
                   values.location_precision === p ? 'border-primary bg-primary-soft text-primary-ink' : 'border-border hover:border-border-strong',
                 )}
               >
-                <span className="block font-semibold">{PRECISION_LABELS[p]}</span>
-                <span className="mt-0.5 block text-muted-foreground">
-                  {p === 'approximate' && 'Önerilen: yaklaşık 200 m çaplı alan.'}
-                  {p === 'neighborhood' && 'Yalnızca mahalle bölgesi gösterilir.'}
-                  {p === 'exact' && 'Kesin nokta herkese açık olur.'}
-                </span>
+                <span className="block font-semibold">{hassasiyetler[p]}</span>
+                <span className="mt-0.5 block text-muted-foreground">{t(`hassasiyet.${p}`)}</span>
               </button>
             ))}
           </div>
           {values.location_precision === 'exact' && (
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-[12.5px] text-warning">
-              <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Kesin konum paylaşmadan önce mülk sahibinin onayını alın.
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('kesinKonumUyari')}
             </p>
           )}
         </div>
@@ -240,80 +232,83 @@ export function StepLocation() {
 }
 
 export function StepDetails() {
+  const { formatRooms } = useFormat();
+  const [t, tIlan] = [useT(ILAN_DUZENLEYICI), useT(ILAN)];
+  const grupAdlari: Record<string, string> = etiketHaritasi(ILAN, 'ozellikGrubu', tIlan);
   const { values, set, errors, taxonomy, featureIds, setFeatureIds, readOnly } = useEditor();
-  const category = taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.category ?? 'konut';
+  const category = taxonomy.propertyTypes.find((x) => x.id === values.property_type_id)?.category ?? 'konut';
   const isLand = category === 'arsa';
   const isBuilding = category === 'konut' || category === 'ticari';
   const groups = useMemo(() => {
     const allowed = isLand ? ['arsa', 'ulasim', 'muhit', 'diger'] : category === 'ticari' ? ['ticari', 'ic', 'dis', 'ulasim', 'muhit', 'diger'] : ['konut', 'ic', 'dis', 'ulasim', 'muhit', 'diger'];
     return allowed
-      .map((g) => ({ key: g, label: FEATURE_GROUP_LABELS[g] ?? g, items: taxonomy.features.filter((f) => f.feature_group === g) }))
+      .map((g) => ({ key: g, items: taxonomy.features.filter((f) => f.feature_group === g) }))
       .filter((g) => g.items.length > 0);
   }, [taxonomy.features, category, isLand]);
 
   return (
     <div className="space-y-8">
-      <StepSection title="Alan ve oda">
+      <StepSection title={t('alanOda')}>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <NumberField label="Brüt alan" name="gross_m2" suffix="m²" value={values.gross_m2} onChange={(v) => set('gross_m2', v)} errors={errors} disabled={readOnly} />
-          {!isLand && <NumberField label="Net alan" name="net_m2" suffix="m²" value={values.net_m2} onChange={(v) => set('net_m2', v)} errors={errors} disabled={readOnly} />}
+          <NumberField label={t('brutAlan')} name="gross_m2" suffix="m²" value={values.gross_m2} onChange={(v) => set('gross_m2', v)} errors={errors} disabled={readOnly} />
+          {!isLand && <NumberField label={t('netAlan')} name="net_m2" suffix="m²" value={values.net_m2} onChange={(v) => set('net_m2', v)} errors={errors} disabled={readOnly} />}
           {isBuilding && (
             <>
-              <NumberField label="Oda sayısı" name="room_count" value={values.room_count} max={50} onChange={(v) => set('room_count', v)} errors={errors} disabled={readOnly} />
+              <NumberField label={t('odaSayisi')} name="room_count" value={values.room_count} max={50} onChange={(v) => set('room_count', v)} errors={errors} disabled={readOnly} />
               <NumberField
-                label="Salon sayısı"
+                label={t('salonSayisi')}
                 name="living_room_count"
                 value={values.living_room_count}
                 max={10}
                 onChange={(v) => set('living_room_count', v)}
                 errors={errors}
                 disabled={readOnly}
-                hint={roomsLabel(values.room_count, values.living_room_count) ? `Sitede: ${roomsLabel(values.room_count, values.living_room_count)}` : undefined}
+                hint={roomsLabel(values.room_count, values.living_room_count) ? t('sitede', { oda: formatRooms(roomsLabel(values.room_count, values.living_room_count), 'tam') ?? '' }) : undefined}
               />
-              <NumberField label="Banyo sayısı" name="bathroom_count" value={values.bathroom_count} max={20} onChange={(v) => set('bathroom_count', v)} errors={errors} disabled={readOnly} />
-              <NumberField label="Balkon sayısı" name="balcony_count" value={values.balcony_count} max={20} onChange={(v) => set('balcony_count', v)} errors={errors} disabled={readOnly} />
+              <NumberField label={t('banyoSayisi')} name="bathroom_count" value={values.bathroom_count} max={20} onChange={(v) => set('bathroom_count', v)} errors={errors} disabled={readOnly} />
+              <NumberField label={t('balkonSayisi')} name="balcony_count" value={values.balcony_count} max={20} onChange={(v) => set('balcony_count', v)} errors={errors} disabled={readOnly} />
             </>
           )}
         </div>
       </StepSection>
 
       {isBuilding && (
-        <StepSection title="Bina">
+        <StepSection title={t('bina')}>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField label="Bulunduğu kat" name="floor" value={values.floor} onChange={(v) => set('floor', v)} options={FLOOR_OPTIONS} errors={errors} disabled={readOnly} />
-            <NumberField label="Kat sayısı" name="total_floors" value={values.total_floors} max={200} onChange={(v) => set('total_floors', v)} errors={errors} disabled={readOnly} />
-            <NumberField label="Bina yaşı" name="building_age" value={values.building_age} max={200} onChange={(v) => set('building_age', v)} errors={errors} disabled={readOnly} hint="Yeni bina için 0" />
-            <SelectField label="Isıtma" name="heating" value={values.heating} onChange={(v) => set('heating', v)} options={HEATING_OPTIONS} errors={errors} disabled={readOnly} />
-            <SelectField label="Otopark" name="parking" value={values.parking} onChange={(v) => set('parking', v)} options={PARKING_OPTIONS} errors={errors} disabled={readOnly} />
-            <SelectField label="Kullanım durumu" name="usage_status" value={values.usage_status} onChange={(v) => set('usage_status', v)} options={USAGE_STATUS_OPTIONS} errors={errors} disabled={readOnly} />
+            <SelectField label={t('bulunduguKat')} name="floor" value={values.floor} onChange={(v) => set('floor', v)} options={floorOptions(tIlan)} errors={errors} disabled={readOnly} />
+            <NumberField label={t('katSayisi')} name="total_floors" value={values.total_floors} max={200} onChange={(v) => set('total_floors', v)} errors={errors} disabled={readOnly} />
+            <NumberField label={t('binaYasi')} name="building_age" value={values.building_age} max={200} onChange={(v) => set('building_age', v)} errors={errors} disabled={readOnly} hint={t('binaYasiIpucu')} />
+            <SelectField label={t('isitma')} name="heating" value={values.heating} onChange={(v) => set('heating', v)} options={etiketSecenekleri(ILAN, 'isitma', tIlan)} errors={errors} disabled={readOnly} />
+            <SelectField label={t('otopark')} name="parking" value={values.parking} onChange={(v) => set('parking', v)} options={etiketSecenekleri(ILAN, 'otopark', tIlan)} errors={errors} disabled={readOnly} />
+            <SelectField label={t('kullanimDurumu')} name="usage_status" value={values.usage_status} onChange={(v) => set('usage_status', v)} options={etiketSecenekleri(ILAN, 'kullanim', tIlan)} errors={errors} disabled={readOnly} />
           </div>
           <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-            <TriState label="Asansör" value={values.has_elevator} onChange={(v) => set('has_elevator', v)} disabled={readOnly} />
-            <TriState label="Eşyalı" value={values.is_furnished} onChange={(v) => set('is_furnished', v)} disabled={readOnly} />
-            <TriState label="Site içinde" value={values.in_complex} onChange={(v) => set('in_complex', v)} disabled={readOnly} />
-            <TriState label="Klima" value={values.has_air_conditioning} onChange={(v) => set('has_air_conditioning', v)} disabled={readOnly} />
+            <TriState label={t('asansor')} value={values.has_elevator} onChange={(v) => set('has_elevator', v)} disabled={readOnly} />
+            <TriState label={t('esyali')} value={values.is_furnished} onChange={(v) => set('is_furnished', v)} disabled={readOnly} />
+            <TriState label={t('siteIcinde')} value={values.in_complex} onChange={(v) => set('in_complex', v)} disabled={readOnly} />
+            <TriState label={t('klima')} value={values.has_air_conditioning} onChange={(v) => set('has_air_conditioning', v)} disabled={readOnly} />
           </div>
           {values.in_complex && (
-            <TextField className="mt-5" label="Site adı" name="complex_name" value={values.complex_name} onChange={(v) => set('complex_name', v)} maxLength={120} errors={errors} disabled={readOnly} />
+            <TextField className="mt-5" label={t('siteAdi')} name="complex_name" value={values.complex_name} onChange={(v) => set('complex_name', v)} maxLength={120} errors={errors} disabled={readOnly} />
           )}
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <MultiChips label="Cephe" options={FACADE_OPTIONS} value={values.facades} onChange={(v) => set('facades', v)} />
-            <MultiChips label="Manzara" options={VIEW_OPTIONS} value={values.views} onChange={(v) => set('views', v)} />
+            <MultiChips label={t('cephe')} options={etiketSecenekleri(ILAN, 'cephe', tIlan)} value={values.facades} onChange={(v) => set('facades', v)} />
+            <MultiChips label={t('manzara')} options={etiketSecenekleri(ILAN, 'manzara', tIlan)} value={values.views} onChange={(v) => set('views', v)} />
           </div>
         </StepSection>
       )}
 
       {isLand && (
-        <StepSection title="Arsa ve imar">
+        <StepSection title={t('arsaImar')}>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField label="İmar durumu" name="zoning_status" value={values.zoning_status} onChange={(v) => set('zoning_status', v)} options={ZONING_OPTIONS} errors={errors} disabled={readOnly} />
-            <TextField label="Ada no" name="block_no" value={values.block_no} onChange={(v) => set('block_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
-            <TextField label="Parsel no" name="parcel_no" value={values.parcel_no} onChange={(v) => set('parcel_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
-            <Field label="Emsal (KAKS)" htmlFor="far" error={errors.floor_area_ratio} hint="Ör. 1,50">
+            <SelectField label={t('imarDurumu')} name="zoning_status" value={values.zoning_status} onChange={(v) => set('zoning_status', v)} options={etiketSecenekleri(ILAN, 'imar', tIlan)} errors={errors} disabled={readOnly} />
+            <TextField label={t('adaNo')} name="block_no" value={values.block_no} onChange={(v) => set('block_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
+            <TextField label={t('parselNo')} name="parcel_no" value={values.parcel_no} onChange={(v) => set('parcel_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
+            <Field label={t('emsal')} htmlFor="far" error={errors.floor_area_ratio} hint={t('emsalIpucu')}>
               <Input
                 id="far"
                 inputMode="decimal"
-                defaultValue={values.floor_area_ratio !== null ? String(values.floor_area_ratio).replace('.', ',') : ''}
+                defaultValue={values.floor_area_ratio !== null ? (t.locale === 'tr' ? String(values.floor_area_ratio).replace('.', ',') : String(values.floor_area_ratio)) : ''}
                 onBlur={(e) => {
                   const raw = e.target.value.trim().replace(',', '.');
                   set('floor_area_ratio', raw === '' ? null : Number.isFinite(Number(raw)) ? Number(raw) : values.floor_area_ratio);
@@ -321,28 +316,28 @@ export function StepDetails() {
                 disabled={readOnly}
               />
             </Field>
-            <TextField label="Gabari" name="height_limit" value={values.height_limit} onChange={(v) => set('height_limit', v)} maxLength={30} errors={errors} disabled={readOnly} hint="Ör. 12,50 m / Serbest" />
+            <TextField label={t('gabari')} name="height_limit" value={values.height_limit} onChange={(v) => set('height_limit', v)} maxLength={30} errors={errors} disabled={readOnly} hint={t('gabariIpucu')} />
           </div>
         </StepSection>
       )}
 
-      <StepSection title="Tapu ve işlem">
+      <StepSection title={t('tapuIslem')}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField label="Tapu durumu" name="deed_status" value={values.deed_status} onChange={(v) => set('deed_status', v)} options={DEED_STATUS_OPTIONS} errors={errors} disabled={readOnly} />
+          <SelectField label={t('tapuDurumu')} name="deed_status" value={values.deed_status} onChange={(v) => set('deed_status', v)} options={etiketSecenekleri(ILAN, 'tapu', tIlan)} errors={errors} disabled={readOnly} />
         </div>
         <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-          {values.listing_type === 'sale' && <TriState label="Krediye uygun" value={values.credit_eligible} onChange={(v) => set('credit_eligible', v)} disabled={readOnly} />}
-          <TriState label="Takasa uygun" value={values.swap_available} onChange={(v) => set('swap_available', v)} disabled={readOnly} />
-          <TriState label="Yatırıma uygun" value={values.investment_suitable} onChange={(v) => set('investment_suitable', v)} disabled={readOnly} />
+          {values.listing_type === 'sale' && <TriState label={t('krediyeUygun')} value={values.credit_eligible} onChange={(v) => set('credit_eligible', v)} disabled={readOnly} />}
+          <TriState label={t('takasaUygun')} value={values.swap_available} onChange={(v) => set('swap_available', v)} disabled={readOnly} />
+          <TriState label={t('yatirimaUygun')} value={values.investment_suitable} onChange={(v) => set('investment_suitable', v)} disabled={readOnly} />
         </div>
       </StepSection>
 
       {groups.length > 0 && (
-        <StepSection title="Olanaklar ve çevre" description="İlan sayfasında gruplar hâlinde gösterilir.">
+        <StepSection title={t('olanaklar')} description={t('olanaklarAciklama')}>
           <div className="space-y-6">
             {groups.map((group) => (
               <fieldset key={group.key}>
-                <legend className="mb-2.5 text-[13px] font-semibold text-foreground/85">{group.label}</legend>
+                <legend className="mb-2.5 text-[13px] font-semibold text-foreground/85">{grupAdlari[group.key] ?? group.key}</legend>
                 <div className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {group.items.map((f) => (
                     <Checkbox
@@ -364,15 +359,16 @@ export function StepDetails() {
 }
 
 export function StepDescription() {
+  const t = useT(ILAN_DUZENLEYICI);
   const { values, set, errors, readOnly } = useEditor();
   const length = (values.description ?? '').trim().length;
   return (
     <StepSection
-      title="Açıklama"
-      description="Mülkü dürüst ve anlaşılır biçimde anlatın: öne çıkan özellikler, çevre, ulaşım, kullanım durumu. Abartılı veya doğrulanamayan ifadelerden kaçının."
+      title={t('aciklama')}
+      description={t('aciklamaRehberi')}
     >
       <TextAreaField
-        label="İlan açıklaması"
+        label={t('ilanAciklamasi')}
         name="description"
         value={values.description}
         onChange={(v) => set('description', v)}
@@ -380,11 +376,11 @@ export function StepDescription() {
         rows={14}
         errors={errors}
         disabled={readOnly}
-        hint={length < 50 ? `Yayın için en az 50 karakter (${50 - length} karakter daha).` : length < 300 ? 'İyi bir başlangıç. 300+ karakter arama görünürlüğüne yardımcı olur.' : 'Harika, açıklama yeterli uzunlukta.'}
-        placeholder={'Örnek:\n• Güney cepheli, gün boyu güneş alan salon\n• Site içinde, kapalı otopark ve çocuk oyun alanı\n• Metro istasyonuna yürüme mesafesinde'}
+        hint={length < 50 ? t('aciklamaKisa', { n: 50 - length }) : length < 300 ? t('aciklamaOrta') : t('aciklamaYeterli')}
+        placeholder={t('aciklamaOrnek')}
       />
       <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-        Satır başları korunur. Telefon numarası ve e-posta yazmanıza gerek yoktur; iletişim butonları ilan sayfasında otomatik gösterilir.
+        {t('aciklamaNotu')}
       </p>
     </StepSection>
   );

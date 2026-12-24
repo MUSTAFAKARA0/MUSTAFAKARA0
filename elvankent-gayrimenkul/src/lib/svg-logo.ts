@@ -1,3 +1,6 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { MARKA_GORSELI } from '@/i18n/tr/panel/marka-gorseli';
+
 /**
  * Marka SVG'si (logo, mobil logo, site simgesi) yükleyenin TARAYICISINDA PNG'ye dönüştürülür; sunucu yalnız piksel görsel alır.
  * Dönüştürme <img> + <canvas> ile yapılır: bu yolda SVG betik çalıştırmaz ve dış kaynak yüklemez.
@@ -17,8 +20,8 @@ const SVG_LOGO_MIN: Record<SvgLogoKind, { width: number; height: number }> = {
   favicon: { width: 512, height: 512 },
 };
 
-export const SVG_ONLY_LOGO_MESSAGE = 'SVG yalnızca logo ve site simgesi için kabul edilir. Bu alan için JPG, PNG veya WEBP yükleyin.';
-const CONVERT_MESSAGE = 'Bu SVG dönüştürülemedi. Logoyu PNG olarak kaydedip yükleyin.';
+type GorselT = T<typeof MARKA_GORSELI.tr>;
+const TR = trCevirici(MARKA_GORSELI);
 const MAX_BYTES = 1024 * 1024;
 const LOAD_TIMEOUT_MS = 20_000;
 
@@ -29,9 +32,9 @@ const FORBIDDEN = [/<script/i, /<foreignObject/i, /<!ENTITY/i, /<!DOCTYPE/i, /\s
 export const isSvgFile = (file: { type: string; name: string }): boolean => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
 
 /** Yalnız düz vektör çizim: betik, dış kaynak, gömülü içerik yok. Sorun varsa kullanıcı iletisi döner */
-export function svgLogoProblem(text: string, bytes: number): string | null {
-  if (bytes > MAX_BYTES) return 'SVG dosyası çok büyük (en fazla 1 MB).';
-  if (FORBIDDEN.some((re) => re.test(text))) return 'Bu SVG dosyası güvenlik nedeniyle kabul edilmedi (betik, dış bağlantı veya gömülü içerik var). Düz bir SVG veya PNG yükleyin.';
+export function svgLogoProblem(text: string, bytes: number, t: GorselT = TR): string | null {
+  if (bytes > MAX_BYTES) return t('svgBuyuk');
+  if (FORBIDDEN.some((re) => re.test(text))) return t('svgGuvenlik');
   return null;
 }
 
@@ -58,17 +61,17 @@ export function svgLogoCanvas(out: { width: number; height: number }, kind: SvgL
 }
 
 /** SVG ise PNG dosyasına çevirir; değilse dosyayı olduğu gibi döndürür. Yalnız tarayıcıda çağrılır */
-export async function toUploadableLogo(file: File, kind: string): Promise<File> {
+export async function toUploadableLogo(file: File, kind: string, t: GorselT = TR): Promise<File> {
   if (!isSvgFile(file)) return file;
-  if (!(kind in SVG_LOGO_BOX)) throw new SvgLogoError(SVG_ONLY_LOGO_MESSAGE);
+  if (!(kind in SVG_LOGO_BOX)) throw new SvgLogoError(t('svgYalnizLogo'));
   const box = SVG_LOGO_BOX[kind as SvgLogoKind];
   const text = await file.text();
-  const problem = svgLogoProblem(text, file.size);
+  const problem = svgLogoProblem(text, file.size, t);
   if (problem) throw new SvgLogoError(problem);
 
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   const root = doc.documentElement;
-  if (root.localName !== 'svg' || doc.querySelector('parsererror')) throw new SvgLogoError(CONVERT_MESSAGE);
+  if (root.localName !== 'svg' || doc.querySelector('parsererror')) throw new SvgLogoError(t('svgDonusmedi'));
   const size = svgLogoSize((name) => root.getAttribute(name));
   const out = fitInside(size, box);
   // Boyutsuz SVG bazı tarayıcılarda 0 × 0 çizilir; ölçü açıkça yazılır
@@ -80,21 +83,21 @@ export async function toUploadableLogo(file: File, kind: string): Promise<File> 
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
-      const timer = setTimeout(() => reject(new SvgLogoError(CONVERT_MESSAGE)), LOAD_TIMEOUT_MS);
+      const timer = setTimeout(() => reject(new SvgLogoError(t('svgDonusmedi'))), LOAD_TIMEOUT_MS);
       el.onload = () => (clearTimeout(timer), resolve(el));
-      el.onerror = () => (clearTimeout(timer), reject(new SvgLogoError(CONVERT_MESSAGE)));
+      el.onerror = () => (clearTimeout(timer), reject(new SvgLogoError(t('svgDonusmedi'))));
       el.src = url;
     });
     const canvas = document.createElement('canvas');
     Object.assign(canvas, svgLogoCanvas(out, kind as SvgLogoKind));
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new SvgLogoError(CONVERT_MESSAGE);
+    if (!ctx) throw new SvgLogoError(t('svgDonusmedi'));
     ctx.drawImage(img, Math.round((canvas.width - out.width) / 2), Math.round((canvas.height - out.height) / 2), out.width, out.height);
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!png) throw new SvgLogoError(CONVERT_MESSAGE);
+    if (!png) throw new SvgLogoError(t('svgDonusmedi'));
     return new File([png], file.name.replace(/\.svg$/i, '') + '.png', { type: 'image/png' });
   } catch (e) {
-    throw e instanceof SvgLogoError ? e : new SvgLogoError(CONVERT_MESSAGE);
+    throw e instanceof SvgLogoError ? e : new SvgLogoError(t('svgDonusmedi'));
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -1,3 +1,5 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { GOREV } from '@/i18n/tr/panel/gorev';
 import type { OrgRole } from '@/platform/auth/permissions';
 import type { AgentScope } from './constants';
 import type { TaskStatus } from './tasks-schema';
@@ -136,19 +138,19 @@ export const canAssignNewTask = (a: TaskActor): boolean => canCreateTask(a) && i
  */
 export type AssigneeField = { kind: 'select' } | { kind: 'claim' } | { kind: 'fixed'; text: string; hint?: string };
 
-export function assigneeField(a: TaskActor, task: (TaskSubject & { assigneeName?: string | null }) | null): AssigneeField {
+export function assigneeField(a: TaskActor, task: (TaskSubject & { assigneeName?: string | null }) | null, t: T<typeof GOREV.tr> = trCevirici(GOREV)): AssigneeField {
   if (task === null) {
     if (canAssignNewTask(a)) return { kind: 'select' };
     // Danışmanın yeni görevi her zaman kendisine açılır
-    return { kind: 'fixed', text: 'Görev size atanır' };
+    return { kind: 'fixed', text: t('sorumlu.yeni') };
   }
   const act = taskActions(a, task);
   if (act.reassign) return { kind: 'select' };
   if (act.claim) return { kind: 'claim' };
-  const hint = isTaskManager(a) ? undefined : 'Sorumluyu yalnız ofis sahibi ya da yöneticisi değiştirebilir.';
-  if (task.assignedTo === null) return { kind: 'fixed', text: 'Atanmamış (ortak)', hint };
-  if (task.assignedTo === a.userId) return { kind: 'fixed', text: 'Siz', hint };
-  return { kind: 'fixed', text: task.assigneeName ?? 'Başka bir üye', hint };
+  const hint = isTaskManager(a) ? undefined : t('sorumlu.kural');
+  if (task.assignedTo === null) return { kind: 'fixed', text: t('sorumlu.ortak'), hint };
+  if (task.assignedTo === a.userId) return { kind: 'fixed', text: t('sorumlu.siz'), hint };
+  return { kind: 'fixed', text: task.assigneeName ?? t('sorumlu.baskaUye'), hint };
 }
 
 /**

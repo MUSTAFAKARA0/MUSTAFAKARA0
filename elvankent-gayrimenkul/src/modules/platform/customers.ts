@@ -1,4 +1,6 @@
 import 'server-only';
+import type { T } from '@/i18n/cekirdek';
+import type { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 import { listPlatformOrgs, type PlatformOrg } from '@/modules/platform/queries';
@@ -34,7 +36,7 @@ export interface CustomerRow extends PlatformOrg {
   customer: CustomerStatus;
 }
 
-export async function listCustomers(session: SessionUser, now: Date = new Date()): Promise<CustomerRow[]> {
+export async function listCustomers(session: SessionUser, now: Date = new Date(), t?: T<typeof KONSOL_DURUM.tr>): Promise<CustomerRow[]> {
   const [orgs, overview] = await Promise.all([
     listPlatformOrgs(session),
     fetchAll((from, to) => session.supabase.rpc('platform_customer_overview').order('organization_id').range(from, to)),
@@ -73,6 +75,7 @@ export async function listCustomers(session: SessionUser, now: Date = new Date()
           flags,
         },
         now,
+        t,
       ),
     };
   });

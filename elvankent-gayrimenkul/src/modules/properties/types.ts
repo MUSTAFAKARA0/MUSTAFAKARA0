@@ -16,8 +16,13 @@ export interface PropertyImage extends MediaSource {
   is_cover: boolean;
 }
 
+/** Karttaki kısa özelliğin kodu; etiketi: i18n › site/ilan-karti › vurgu.* */
+export type PropertyHighlight = 'complex' | 'credit' | 'furnished' | 'elevator' | 'parking' | 'investment';
+
 /** İlan kartı (liste, ana sayfa, favoriler, karşılaştırma) */
 export interface PropertyCard {
+  /** İngilizce sayfada başlık ve açıklama ofisin İngilizcesiyse 'en'; yoksa metin Türkçedir */
+  ceviri?: 'en';
   id: string;
   slug: string;
   referenceNo: string;
@@ -45,8 +50,8 @@ export interface PropertyCard {
   neighborhoodName: string | null;
   cover: PropertyImage | null;
   imageCount: number;
-  /** Kartta gösterilecek en fazla 3 kısa özellik (Site içinde, Asansör...) */
-  highlights: string[];
+  /** Kartta gösterilecek en fazla 3 kısa özellik (kod) */
+  highlights: PropertyHighlight[];
   isNew: boolean;
   hasPriceDrop: boolean;
 }

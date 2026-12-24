@@ -3,7 +3,9 @@ import { headers } from 'next/headers';
 import { clientIp, UNKNOWN_CLIENT_IP } from '@/lib/client-ip';
 import { getRequestFingerprint } from '@/lib/request';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
-import { ActionError } from '@/platform/actions';
+import { iletiHaritasi } from '@/i18n/cekirdek';
+import { EKIP_ISLEM } from '@/i18n/tr/panel/ekip-islem';
+import { ActionError, type Ileti } from '@/platform/actions';
 import { ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 import type { OrgContext } from '@/platform/auth/session';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
@@ -24,19 +26,8 @@ import { getTenant } from '@/platform/tenant/tenant';
 
 export type MemberInviteDelivery = { inviteId: string; email: string; expiresAt: string; sent: boolean };
 
-const DB_ERRORS: Record<string, string> = {
-  owner_required: 'Sahip (owner) rolüyle ilgili işlemleri yalnızca bir sahip yapabilir.',
-  admin_peer_forbidden: 'Bir yöneticinin davetini yalnız daveti gönderen kişi ya da ofis sahibi yönetebilir.',
-  forbidden: 'Bu işlem için yetkiniz yok.',
-  not_found: 'Davet bulunamadı; kabul edilmiş, reddedilmiş ya da iptal edilmiş olabilir.',
-  member_exists: 'Bu kişi zaten ekibinizde. Devre dışıysa listeden yeniden etkinleştirebilirsiniz.',
-  invite_exists: 'Bu e-posta için bekleyen bir davet var. Bekleyen davetlerden yeniden gönderebilir ya da iptal edebilirsiniz.',
-  plan_limit_users:
-    'Planınızın kullanıcı limitine ulaşıldı (bekleyen davetler de koltuk ayırır). Planınızı yükseltin, bir daveti iptal edin ya da pasif bir kullanıcıyı çıkarın.',
-  subscription_restricted: 'Aboneliğiniz kısıtlı modda: yeni kullanıcı davet edilemez. Aboneliği yenileyince haklar hemen geri gelir.',
-  rate_limited: 'Davet gönderme sınırına ulaşıldı (ofis, alıcı ya da bağlantı başına). Lütfen daha sonra tekrar deneyin.',
-  invalid_invite: 'Davet bilgileri geçersiz. Ad soyad ve e-postayı kontrol edin.',
-};
+/* Arama sırası sözlüktedir (özel kod genelden önce: owner_required, admin_peer_forbidden, forbidden) */
+const DB_ERRORS: Record<string, Ileti> = iletiHaritasi(EKIP_ISLEM, 'davet');
 
 type RpcError = { code?: string; message?: string } | null;
 
@@ -45,7 +36,7 @@ export const memberInviteInfraMissing = (error: RpcError) => error?.code === 'PG
 
 function requireService(): DB {
   const service = createServiceClient();
-  if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
+  if (!service) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('anahtarYok'), 'config');
   return service;
 }
 
@@ -53,7 +44,7 @@ function fail(error: NonNullable<RpcError>, org: string): never {
   const known = Object.keys(DB_ERRORS).find((k) => error.message?.includes(k));
   if (known) throw new ActionError(DB_ERRORS[known], known);
   console.error('[member-invite] işlem başarısız', { org, code: error.code });
-  throw new ActionError('Davet işlemi tamamlanamadı. Lütfen tekrar deneyin.');
+  throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetTamamlanmadi'));
 }
 
 /**
@@ -76,7 +67,7 @@ export async function memberAddMode(): Promise<'invite' | 'legacy'> {
   if (memberInviteInfraMissing(error) && legacyMemberAddAllowed()) return 'legacy';
   console.error('[member-invite] davet altyapısı doğrulanamadı; üye ekleme reddedildi', { code: error.code });
   throw new ActionError(
-    'Ekip daveti altyapısı şu anda doğrulanamıyor; işlem yapılmadı. Birazdan tekrar deneyin, sürerse KARAYS destek ile iletişime geçin.',
+    (_, cevir) => cevir(EKIP_ISLEM)('altyapiYok'),
     'invite_unavailable',
   );
 }
@@ -102,7 +93,7 @@ async function deliver(
 ): Promise<MemberInviteDelivery> {
   const base = { inviteId: row.invite_id, email: row.invite_email, expiresAt: row.invite_expires_at };
   const tenant = await getTenant(ctx.org.slug);
-  if (!tenant) throw new ActionError('Ofis bulunamadı veya aktif değil.', 'not_found');
+  if (!tenant) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('ofisYok'), 'not_found');
   const message = buildMemberInviteEmail({
     organizationName: ctx.org.name,
     roleLabel: ROLE_LABELS[role],
@@ -126,7 +117,7 @@ async function deliver(
 
 function requireEmail() {
   if (!isEmailConfigured())
-    throw new ActionError('E-posta gönderimi yapılandırılmadığı için davet gönderilemiyor. KARAYS destek ile iletişime geçin.', 'config');
+    throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetPostaKapali'), 'config');
 }
 
 export async function createMemberInvite(ctx: OrgContext, input: { email: string; fullName: string; role: OrgRole }): Promise<MemberInviteDelivery> {
@@ -145,7 +136,7 @@ export async function createMemberInvite(ctx: OrgContext, input: { email: string
   });
   if (error) fail(error, ctx.org.id);
   const row = data?.[0];
-  if (!row) throw new ActionError('Davet oluşturulamadı. Lütfen tekrar deneyin.');
+  if (!row) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetOlusmadi'));
   return deliver(ctx, service, row, input.role, token, hash);
 }
 
@@ -170,7 +161,7 @@ export async function resendMemberInvite(ctx: OrgContext, inviteId: string): Pro
   });
   if (error) fail(error, ctx.org.id);
   const row = data?.[0];
-  if (!row) throw new ActionError('Davet yeniden gönderilemedi. Lütfen tekrar deneyin.');
+  if (!row) throw new ActionError((_, cevir) => cevir(EKIP_ISLEM)('davetYenidenGitmedi'));
   return deliver(ctx, service, row, current.role, token, hash);
 }
 

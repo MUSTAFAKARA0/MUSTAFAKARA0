@@ -163,6 +163,7 @@ async function doldur(o, kisi, isaret) {
     insert into public.organization_member_invite_sends (organization_id, email, email_key, ip_hash) values ('${o.id}', 'davet-${eposta}@example.test', 'davet-${eposta}', '${o.sirOzeti}');
     insert into public.organization_notification_settings (organization_id, emails) values ('${o.id}', '{bildirim@example.test}') on conflict do nothing;
     insert into public.property_parcels (property_id, organization_id, block_no, parcel_no) values ('${id.ilan}', '${o.id}', '101', '7') on conflict do nothing;
+    insert into public.content_translations (organization_id, property_id, fields) values ('${o.id}', '${id.ilan}', jsonb_build_object('title', 'Sample home', 'description', 'A sample description in English.'));
     insert into public.site_config_revisions (organization_id, version, config) values ('${o.id}', 1, '{}') on conflict do nothing;
     insert into public.organization_setup (organization_id) values ('${o.id}') on conflict do nothing;
     insert into public.search_criteria_events (organization_id, criteria_id, version, action, snapshot, changed_by) values ('${o.id}', '${id.olcut}', 1, 'created', '{}', '${kisi}');

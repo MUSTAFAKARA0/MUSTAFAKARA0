@@ -3,8 +3,12 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, ImageOff, Images } from 'lucide-react';
+import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
-import { EMPTY_COPY } from '@/components/common/empty-state-copy';
+import { emptyCopy } from '@/components/common/empty-state-copy';
+import type { T } from '@/i18n/cekirdek';
+import { BOS_DURUM } from '@/i18n/tr/site/bos-durum';
+import { GALERI } from '@/i18n/tr/site/galeri';
 import { scrollBehavior } from '@/lib/scroll-behavior';
 import { cn } from '@/lib/utils';
 import type { PropertyImage } from '@/modules/properties/types';
@@ -13,8 +17,8 @@ import type { PropertyImage } from '@/modules/properties/types';
 // yüklemede indirilen/çalıştırılan JavaScript azalır (mobil LCP / INP)
 const Lightbox = dynamic(() => import('@/components/gallery/lightbox').then((m) => m.Lightbox), { ssr: false });
 
-function altFor(img: PropertyImage, title: string, i: number) {
-  return img.alt_text || `${title} – fotoğraf ${i + 1}`;
+function altFor(img: PropertyImage, title: string, i: number, t: T<typeof GALERI.tr>) {
+  return img.alt_text || t('altMetin', { baslik: title, no: i + 1 });
 }
 
 /**
@@ -23,6 +27,8 @@ function altFor(img: PropertyImage, title: string, i: number) {
  * genişlik kaydırmalı galeri. Tıklanınca yakınlaştırılabilir tam ekran galeri.
  */
 export function PropertyGallery({ images, title, overlay }: { images: PropertyImage[]; title: string; overlay?: React.ReactNode }) {
+  const t = useT(GALERI);
+  const tBos = useT(BOS_DURUM);
   const [open, setOpen] = useState(false);
   // Bir kez açıldıktan sonra bileşen yerinde kalır (kapanış animasyonu ve hızlı yeniden açılış)
   const [opened, setOpened] = useState(false);
@@ -71,14 +77,15 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
   }, []);
 
   if (images.length === 0) {
+    const bos = emptyCopy('no-photos', tBos);
     return (
       <div className="relative flex aspect-[16/9] items-center justify-center rounded-[1.5rem] bg-surface-muted text-muted-foreground sm:aspect-[21/9]">
         <div className="text-center">
           <ImageOff className="mx-auto size-10" aria-hidden />
-          <p className="mt-2 text-sm font-semibold">{EMPTY_COPY['no-photos'].title}</p>
-          <p className="mt-1 text-sm">{EMPTY_COPY['no-photos'].description}</p>
+          <p className="mt-2 text-sm font-semibold">{bos.title}</p>
+          <p className="mt-1 text-sm">{bos.description}</p>
           <a href="#bilgi-talep" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline underline-offset-4">
-            Fotoğraf için bize yazın
+            {t('bizeYazin')}
           </a>
         </div>
         {overlay}
@@ -97,7 +104,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
           ref={mobileRef}
           onScroll={onMobileScroll}
           className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain sm:rounded-2xl"
-          aria-label={`${title} fotoğrafları`}
+          aria-label={t('bolge', { baslik: title })}
           role="region"
         >
           {images.map((img, i) => (
@@ -106,13 +113,13 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               type="button"
               onClick={(e) => openAt(i, e.currentTarget)}
               className="su-gal-slide relative aspect-[4/3] w-full shrink-0 snap-center bg-surface-muted"
-              aria-label={`Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}
+              aria-label={t('tamEkranAc', { no: i + 1, toplam: images.length })}
             >
               {/* Slayt kabukları hep bağlıdır (kaydırma konumu sabit); görsel yalnızca gezilen slayt + bir sonrakinde çizilir */}
               {i <= reach + 1 && (
                 <MediaImage
                   media={img}
-                  alt={altFor(img, title, i)}
+                  alt={altFor(img, title, i, t)}
                   fill
                   // Masaüstünde gizli: orada en küçük varyant seçilir
                   sizes="(min-width: 768px) 1px, 100vw"
@@ -139,7 +146,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               <button
                 type="button"
                 onClick={() => slideBy(-1, images.length)}
-                aria-label="Önceki slayt"
+                aria-label={t('oncekiSlayt')}
                 className="absolute top-1/2 left-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur active:scale-95"
               >
                 <ChevronLeft className="size-5" aria-hidden />
@@ -149,7 +156,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               <button
                 type="button"
                 onClick={() => slideBy(1, images.length)}
-                aria-label="Sonraki slayt"
+                aria-label={t('sonrakiSlayt')}
                 className="absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur active:scale-95"
               >
                 <ChevronRight className="size-5" aria-hidden />
@@ -179,11 +186,11 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               type="button"
               onClick={(e) => openAt(i, e.currentTarget)}
               className={cn('group su-tile-zoom relative overflow-hidden bg-surface-muted focus-visible:outline-3 focus-visible:outline-offset-[-4px]', hero && 'col-span-2 row-span-2')}
-              aria-label={last ? `Tüm fotoğrafları gör (+${hidden})` : `Fotoğraf ${i + 1} – tam ekran aç`}
+              aria-label={last ? t('tumunuGor', { adet: hidden }) : t('tamEkranAcKisa', { no: i + 1 })}
             >
               <MediaImage
                 media={img}
-                alt={altFor(img, title, i)}
+                alt={altFor(img, title, i, t)}
                 fill
                 sizes={hero || tiles.length <= 2 ? '(max-width: 767px) 1px, (min-width: 1312px) 640px, 50vw' : '(max-width: 767px) 1px, (min-width: 1312px) 320px, 25vw'}
                 loading={i === 0 ? 'eager' : 'lazy'}
@@ -194,7 +201,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
                 <span className="absolute inset-0 flex items-center justify-center bg-black/65 text-white transition group-hover:bg-black/75">
                   <span className="text-center">
                     <span className="numeric block font-display text-[2rem] leading-none">+{hidden}</span>
-                    <span className="mt-1 block text-sm font-semibold">fotoğraf</span>
+                    <span className="mt-1 block text-sm font-semibold">{t('gizliFotograf')}</span>
                   </span>
                 </span>
               )}
@@ -207,7 +214,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
           className="absolute right-4 bottom-4 inline-flex items-center gap-2 rounded-xl bg-surface/95 px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm backdrop-blur transition hover:bg-surface"
         >
           {images.length > 1 ? <Images className="size-4" aria-hidden /> : <Expand className="size-4" aria-hidden />}
-          {images.length > 1 ? `Tüm fotoğraflar (${images.length})` : 'Büyüt'}
+          {images.length > 1 ? t('tumFotograflarAdet', { adet: images.length }) : t('buyut')}
         </button>
         {overlay}
       </div>

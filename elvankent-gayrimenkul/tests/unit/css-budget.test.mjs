@@ -52,7 +52,7 @@ describe('Faz 2 › site-ui.css', () => {
   });
 
   test('CB-05 yalnızca kiracı kökleri içe aktarır', () => {
-    const users = ['src/app/t/layout.tsx', 'src/app/site-onizleme/layout.tsx'];
+    const users = ['src/app/t/[tenant]/layout.tsx', 'src/app/site-onizleme/layout.tsx'];
     for (const f of users) assert.ok(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').includes('@/styles/site-ui.css'));
     for (const f of ['src/app/admin/layout.tsx', 'src/app/platform/layout.tsx', 'src/app/karay/layout.tsx']) {
       assert.ok(!readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').includes('site-ui.css'), f);

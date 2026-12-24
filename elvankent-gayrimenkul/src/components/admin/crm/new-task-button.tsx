@@ -1,17 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from '#i18n';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TaskEditor, type TaskLinkPreset } from '@/components/admin/crm/task-editor';
 import type { TaskListPermissions } from '@/components/admin/crm/task-list';
+import { GOREV } from '@/i18n/tr/panel/gorev';
 import { canCreateTask } from '@/modules/crm/task-actions';
 
 /** "Yeni görev" düğmesi + düzenleyici (müşteri / talep / ilan sayfasında bağlantı hazır gelir) */
 export function NewTaskButton({
   perms,
   preset,
-  label = 'Yeni görev',
+  label,
   variant = 'primary',
   size = 'md',
 }: {
@@ -21,6 +23,7 @@ export function NewTaskButton({
   variant?: 'primary' | 'outline' | 'soft';
   size?: 'md' | 'sm';
 }) {
+  const t = useT(GOREV);
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
   // Veritabanı kuralı (leads.create + yazılabilir paket) VE sayfa düzeyi üst sınır
@@ -36,7 +39,7 @@ export function NewTaskButton({
           setOpen(true);
         }}
       >
-        <Plus aria-hidden /> {label}
+        <Plus aria-hidden /> {label ?? t('yeniGorev')}
       </Button>
       {open && (
         <TaskEditor

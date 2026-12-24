@@ -1,11 +1,13 @@
 'use client';
 
+import { useLocale } from '#i18n';
+import type { Locale } from '@/i18n/cekirdek';
 import { Input } from '@/components/ui/form-controls';
 
-const fmt = new Intl.NumberFormat('tr-TR');
+const BICIMLEYICI: Record<Locale, Intl.NumberFormat> = { tr: new Intl.NumberFormat('tr-TR'), en: new Intl.NumberFormat('en-GB') };
 
 /**
- * Binlik ayraçlı sayı girişi (ör. 4.250.000). Mobilde sayısal klavye açar.
+ * Binlik ayraçlı sayı girişi (ör. 4.250.000; İngilizce sayfada 4,250,000). Mobilde sayısal klavye açar.
  * Değer, ayraçsız sayı dizesi olarak dışarı verilir.
  */
 export function NumberInput({
@@ -16,6 +18,7 @@ export function NumberInput({
   value: string;
   onValueChange: (raw: string) => void;
 }) {
+  const fmt = BICIMLEYICI[useLocale()];
   const display = value ? fmt.format(Number(value)) : '';
   return (
     <Input

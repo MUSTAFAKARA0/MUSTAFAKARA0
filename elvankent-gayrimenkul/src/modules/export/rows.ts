@@ -1,3 +1,6 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { DISA_AKTARMA } from '@/i18n/tr/panel/disa-aktarma';
+import { formatNumber } from '@/lib/format';
 import { toCsv } from './csv';
 
 /**
@@ -61,13 +64,14 @@ function streamText(text: string): ReadableStream<Uint8Array> {
   });
 }
 
-export function exportFile(o: { entity: string; columns: { key: string; label: string }[]; format: 'csv' | 'json'; base: string; rows: ExportRow[]; truncated: boolean }): {
+export function exportFile(o: { entity: string; columns: { key: string; label: string }[]; format: 'csv' | 'json'; base: string; rows: ExportRow[]; truncated: boolean; t?: T<typeof DISA_AKTARMA.tr> }): {
   filename: string;
   body: ReadableStream<Uint8Array>;
 } {
-  const { rows, columns, truncated } = o;
+  const { rows, columns, truncated, t = trCevirici(DISA_AKTARMA) } = o;
+  // i18n-disi: dosya adı
   const filename = `${o.base}${truncated ? `-EKSIK-ilk-${rows.length}-kayit` : ''}.${o.format}`;
-  const warning = `UYARI: Bu dosya eksiktir. En yeni ${rows.length.toLocaleString('tr-TR')} kayıt yazıldı, daha eski kayıtlar dosyada yok.`;
+  const warning = t('eksik', { n: formatNumber(rows.length, t.locale) });
   if (o.format === 'csv') return { filename, body: streamText(toCsv(columns, rows) + (truncated ? `${warning}\r\n` : '')) };
   const list = rows.map((r) => Object.fromEntries(columns.map((c) => [c.key, r[c.key] ?? null])));
   return {

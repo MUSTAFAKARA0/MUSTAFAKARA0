@@ -90,6 +90,7 @@ export function istanbulToday(now: Date = new Date()): string {
 }
 
 /** customers seçimine eklenecek gömülü kaynak: iki düzey inner join → yalnız eşleşen kriteri olan müşteriler döner */
+// i18n-disi: sorgu metni
 export const REGION_EMBED = 'bolge:search_criteria!inner(id, konum:search_criteria_locations!inner(id))';
 
 interface RegionFilterable<Q> {
@@ -99,7 +100,7 @@ interface RegionFilterable<Q> {
 
 /** Süzgeci sorguya uygular (REGION_EMBED seçimde olmalı). `today` yalnız YYYY-AA-GG kabul edilir (or() metnine güvenle girer). */
 export function applyRegionFilter<Q extends RegionFilterable<Q>>(query: Q, region: RegionFilter, today: string): Q {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error('Geçersiz tarih');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error('Geçersiz tarih'); // i18n-disi: yalnız sunucu günlüğü
   let q = query.eq('bolge.status', 'active');
   q = q.or(`valid_until.is.null,valid_until.gte.${today}`, { referencedTable: 'bolge' });
   q = q.eq('bolge.konum.city_id', region.cityId);

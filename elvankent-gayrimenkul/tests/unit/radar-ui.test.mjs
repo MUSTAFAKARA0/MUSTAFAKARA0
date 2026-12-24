@@ -27,6 +27,9 @@ import {
   radarView,
 } from '@/modules/crm/radar-view';
 import { toCsv } from '@/modules/export/csv';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
+import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
+import { TALEP_RADAR } from '@/i18n/tr/panel/talep-radar';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -103,8 +106,8 @@ describe('TU-07 sekme karar sırası', () => {
     assert.equal(radarView(null, true), 'ok');
     assert.equal(radarView(null, false), 'forbidden', 'yerel yetki yoksa içerik yok');
   });
-  test('sayfa önce RPC çağırır, sonra karar verir (hasFeature ile erken çıkış yok)', () => {
-    const page = read('src/app/admin/(panel)/analitik/page.tsx');
+  test('sayfa önce RPC çağırır, sonra karar verir (hasFeature ile erken çıkış yok)', async () => {
+    const page = await turkceKaynak('src/app/admin/(panel)/analitik/page.tsx');
     const tab = page.slice(page.indexOf('async function DemandTab'));
     assert.ok(tab.indexOf('getDemandRadar(') > 0 && tab.indexOf('getDemandRadar(') < tab.indexOf('radarView('));
     assert.ok(tab.indexOf('getDemandTrend(') < tab.indexOf('radarView('));
@@ -227,8 +230,8 @@ describe('TU-08 CSV bastırılmış sayı yazmaz', () => {
     }
     assert.doesNotMatch(csv, /customer_id|full_name|phone|email|notes/);
   });
-  test('rota: ekip CSV kalıbı (köken, izin + paket, denetim, no-store, formül koruması, başlık notları)', () => {
-    const route = read('src/app/api/admin/analitik/talep/route.ts');
+  test('rota: ekip CSV kalıbı (köken, izin + paket, denetim, no-store, formül koruması, başlık notları)', async () => {
+    const route = await turkceKaynak('src/app/api/admin/analitik/talep/route.ts');
     assert.match(route, /sec-fetch-site/);
     assert.match(route, /canExportDemandRadar\(ctx\)/);
     assert.match(route, /action: 'data\.exported'/);
@@ -236,8 +239,10 @@ describe('TU-08 CSV bastırılmış sayı yazmaz', () => {
     assert.match(route, /'Cache-Control': 'private, no-store'/);
     assert.match(route, /csvCell\(h\)/);
     assert.match(route, /Arz = ofisinizin yayındaki ilanları \(piyasa değil\)/);
-    assert.match(route, /Referans zamanı/);
-    assert.match(route, /k-anonimlik/);
+    assert.match(route, /t\('csv\.referans', \{ zaman: data\.meta\.as_of \}\)/);
+    assert.match(TALEP_RADAR.tr['csv.referans'], /Referans zamanı/);
+    assert.match(route, /t\('csv\.anonimlik', \{ k: RADAR_K/);
+    assert.match(TALEP_RADAR.tr['csv.anonimlik'], /k-anonimlik/);
     const radar = read('src/modules/crm/radar.ts');
     assert.match(radar, /canSeeDemandRadar\(ctx\) && ctx\.hasFeature\('export\.advanced'\) && ctx\.can\('data\.export'\)/);
   });
@@ -294,26 +299,28 @@ describe('TU-09 harita noktaları', () => {
     assert.ok(radarCircleRadius(5) > 0);
     assert.equal(radarCircleRadius(1_000_000), RADAR_MAP_MAX_RADIUS);
   });
-  test('harita bileşeni: ortak yükleme düzeni, /api/tiles, atıf; ücretli sağlayıcı yok', () => {
-    const map = read('src/components/admin/radar/demand-map.tsx');
-    const leaflet = read('src/components/admin/radar/demand-map-leaflet.tsx');
+  test('harita bileşeni: ortak yükleme düzeni, /api/tiles, atıf; ücretli sağlayıcı yok', async () => {
+    const map = await turkceKaynak('src/components/admin/radar/demand-map.tsx');
+    const leaflet = await turkceKaynak('src/components/admin/radar/demand-map-leaflet.tsx');
     assert.match(map, /IntersectionObserver/);
     assert.match(map, /ssr: false/);
-    assert.match(map, /Haritada konumu tanımsız bölgeler \(\{missing\.length\}\)/);
+    assert.match(map, /t\('konumsuz', \{ n: missing\.length \}\)/);
+    assert.equal(RADAR_HARITASI.tr.konumsuz, 'Haritada konumu tanımsız bölgeler ({n})');
     assert.match(leaflet, /'\/api\/tiles\/\{z\}\/\{x\}\/\{y\}'/);
     assert.match(leaflet, /textContent/, 'ipucu metni HTML olarak yorumlanmaz');
     assert.doesNotMatch(map + leaflet, /mapbox|googleapis|api_key|access_token/i);
-    assert.match(read('src/app/admin/(panel)/analitik/page.tsx'), /publicMapConfig\(\)/);
+    assert.match((await turkceKaynak('src/app/admin/(panel)/analitik/page.tsx')), /publicMapConfig\(\)/);
   });
 });
 
 describe('TU-10 ekran sözleşmesi ve belgeler', () => {
-  test('dayanıklılık: referans veri yoksa seçili il / ilçe korunur; CSV RPC sonrası hata sabit 500; kapsam / bölüm 400', () => {
-    const page = read('src/app/admin/(panel)/analitik/page.tsx');
+  test('dayanıklılık: referans veri yoksa seçili il / ilçe korunur; CSV RPC sonrası hata sabit 500; kapsam / bölüm 400', async () => {
+    const page = await turkceKaynak('src/app/admin/(panel)/analitik/page.tsx');
     assert.match(page, /Yer adları şu anda yüklenemedi/);
-    assert.match(page, /name: `İl #\$\{q\.filters\.city_id\}`/);
-    assert.match(page, /name: `İlçe #\$\{q\.filters\.district_id\}`/);
-    const route = read('src/app/api/admin/analitik/talep/route.ts');
+    assert.match(page, /name: t\('ilNo', \{ no: q\.filters\.city_id \}\)/);
+    assert.match(page, /name: t\('ilceNo', \{ no: q\.filters\.district_id \}\)/);
+    assert.deepEqual([TALEP_RADAR.tr.ilNo, TALEP_RADAR.tr.ilceNo], ['İl #{no}', 'İlçe #{no}']);
+    const route = await turkceKaynak('src/app/api/admin/analitik/talep/route.ts');
     const after = route.slice(route.indexOf('const data = res.data;'));
     assert.ok(after.indexOf('try {') >= 0 && after.indexOf('try {') < after.indexOf('getCrmMode('), 'getCrmMode try içinde');
     assert.match(after, /catch \([^)]*\) \{[\s\S]*'Dışa aktarma başarısız oldu\.', \{ status: 500 \}/);
@@ -321,22 +328,24 @@ describe('TU-10 ekran sözleşmesi ve belgeler', () => {
     assert.ok(parseRadarQuery({ kapsam: 'herkes' }).notices.length === 1, 'CSV geçersiz kapsamı 400 ile reddeder');
     assert.deepEqual(parseRadarQuery({ kapsam: 'ofis' }).notices, []);
   });
-  test('renkler belirteçle (ham beyaz yok)', () => {
-    const v = read('src/components/admin/radar/radar-sections.tsx') + read('src/components/admin/radar/demand-map-leaflet.tsx');
+  test('renkler belirteçle (ham beyaz yok)', async () => {
+    const v = (await turkceKaynak('src/components/admin/radar/radar-sections.tsx')) + (await turkceKaynak('src/components/admin/radar/demand-map-leaflet.tsx'));
     assert.doesNotMatch(v, /text-white|bg-white/);
   });
-  test('sabit notlar ve bastırılmış hücre bağlantı değil', () => {
-    const v = read('src/components/admin/radar/radar-sections.tsx');
+  test('sabit notlar ve bastırılmış hücre bağlantı değil', async () => {
+    const v = await turkceKaynak('src/components/admin/radar/radar-sections.tsx');
     for (const s of [
       'Referans zamanı:',
       'Görünürlüğünüz:',
-      'hücreler gösterilmez',
       'Arz = ofisinizin yayındaki ilanları (piyasa değil).',
       'Kırılım toplamları toplanmaz',
     ])
       assert.ok(v.includes(s), s);
     assert.match(v, /const href = !r\.suppressed \? drill\(r\.id\) : null;/);
-    assert.match(v, /Son tamamlanan dönem:/);
+    assert.match(v, /t\('not\.gizliBaslik', \{ k: RADAR_K \}\)/);
+    assert.match(TALEP_RADAR.tr['not.gizliBaslik'], /hücreler gösterilmez/);
+    assert.match(v, /t\('sonDonemSatiri', \{/);
+    assert.match(TALEP_RADAR.tr.sonDonemSatiri, /^Son tamamlanan dönem:/);
     assert.match(v, /motion-reduce:transition-none/);
   });
   test('belgeler', () => {

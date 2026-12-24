@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SITE_TASARIMI } from '@/i18n/tr/panel/site-tasarimi';
 import { Suspense } from 'react';
 import { Sparkles } from 'lucide-react';
 import { FamilyCatalog } from '@/components/site-editor/family-catalog';
@@ -54,19 +56,20 @@ export function DesignFamilyPicker({
   /** Bölüm açıklaması (varsayılan metni ezer) */
   description?: string;
 }) {
+  const t = useT(SITE_TASARIMI);
   return (
     <section aria-labelledby="tasarim-aileleri">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="tasarim-aileleri" className="flex items-center gap-2 text-[17px] font-semibold">
-            <Sparkles className="size-4.5 text-primary-ink" aria-hidden /> Tasarım aileleri
+            <Sparkles className="size-4.5 text-primary-ink" aria-hidden /> {t('tasarimAileleri')}
           </h2>
           <p className="mt-1 max-w-2xl text-[13.5px] text-muted-foreground">
-            {description ?? 'Hazır bir tasarım birleşimi: tema, renk sistemi, hero, header, ilan kartı, footer, hareket dili ve ana sayfa kompozisyonu birlikte gelir. Uygulamak yalnızca taslağı değiştirir; metinler, menü ve marka korunur.'}
+            {description ?? t('tasarimAileleriAciklama')}
           </p>
         </div>
       </div>
-      <Suspense fallback={<p className="mt-4 text-[13px] text-muted-foreground">Aileler yükleniyor…</p>}>
+      <Suspense fallback={<p className="mt-4 text-[13px] text-muted-foreground">{t('ailelerYukleniyor')}</p>}>
         <FamilyCatalog families={families} brand={brand} darkAllowed={darkAllowed} name={name} compact={compact} real={real} />
       </Suspense>
     </section>

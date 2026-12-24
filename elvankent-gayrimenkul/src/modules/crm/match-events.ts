@@ -1,4 +1,6 @@
 import 'server-only';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ESLESMELER } from '@/i18n/tr/panel/eslesmeler';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { OrgContext } from '@/platform/auth/session';
 
@@ -9,7 +11,8 @@ import type { OrgContext } from '@/platform/auth/session';
  */
 export type MatchTab = 'new' | 'forwarded' | 'dismissed' | 'stale';
 export const MATCH_TABS: MatchTab[] = ['new', 'forwarded', 'dismissed', 'stale'];
-export const MATCH_TAB_LABELS: Record<MatchTab, string> = { new: 'Yeni', forwarded: 'İletildi', dismissed: 'İlgisiz', stale: 'Pasif' };
+/** Türkçe adlar; başka dil: getT(ESLESMELER)(`durum.${sekme}`) */
+export const MATCH_TAB_LABELS: Record<MatchTab, string> = etiketHaritasi(ESLESMELER, 'durum');
 
 export interface MatchEventItem {
   id: string;

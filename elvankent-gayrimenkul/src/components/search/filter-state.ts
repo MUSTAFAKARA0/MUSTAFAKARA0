@@ -37,20 +37,6 @@ export const FLAG_KEYS = [
 ] as const;
 export type FlagKey = (typeof FLAG_KEYS)[number];
 
-export const FLAG_LABELS: Record<FlagKey, string> = {
-  credit: 'Krediye uygun',
-  furnished: 'Eşyalı',
-  complex: 'Site içinde',
-  elevator: 'Asansörlü',
-  parking: 'Otoparklı',
-  balcony: 'Balkonlu',
-  seaView: 'Deniz manzaralı',
-  investment: 'Yatırıma uygun',
-  isNew: 'Yeni ilanlar',
-  priceDrop: 'Fiyatı düşenler',
-  featured: 'Öne çıkanlar',
-};
-
 export function toDraft(q: ListingQuery): FilterDraft {
   return {
     listingType: q.listingType ?? '',

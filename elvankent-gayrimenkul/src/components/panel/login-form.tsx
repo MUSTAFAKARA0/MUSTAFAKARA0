@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { GIRIS } from '@/i18n/tr/panel/giris';
 import Link from '@/components/common/intent-link';
 import { useActionState, useState } from 'react';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
@@ -8,17 +10,18 @@ import { Field, Input } from '@/components/ui/form-controls';
 import { signIn, type AuthFormState } from '@/app/actions/auth';
 
 export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }) {
+  const t = useT(GIRIS);
   const [state, action, pending] = useActionState<AuthFormState, FormData>(signIn, {});
   const [showPassword, setShowPassword] = useState(false);
   return (
     <form action={action} className="space-y-5">
       {next && <input type="hidden" name="next" value={next} />}
       {scope && <input type="hidden" name="scope" value={scope} />}
-      <Field label="E-posta" htmlFor="email">
+      <Field label={t('eposta')} htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} autoFocus aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? 'login-error' : undefined} />
       </Field>
       <div>
-        <Field label="Şifre" htmlFor="password">
+        <Field label={t('sifre')} htmlFor="password">
           <div className="relative">
             <Input
               id="password"
@@ -36,7 +39,7 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
               data-eye
               onClick={() => setShowPassword((v) => !v)}
               className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-muted-foreground hover:text-foreground"
-              aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              aria-label={showPassword ? t('sifreyiGizle') : t('sifreyiGoster')}
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
@@ -44,7 +47,7 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
         </Field>
         <p className="mt-2 text-right text-[13px]">
           <Link href={scope === 'platform' ? '/platform/sifremi-unuttum' : '/admin/sifremi-unuttum'} className="font-medium text-primary-ink hover:underline">
-            Şifremi unuttum
+            {t('sifremiUnuttum')}
           </Link>
         </p>
       </div>
@@ -54,7 +57,7 @@ export function LoginForm({ next, scope }: { next?: string; scope?: 'platform' }
         </p>
       )}
       <Button type="submit" size="lg" className="w-full" loading={pending}>
-        {!pending && <LogIn />} Giriş yap
+        {!pending && <LogIn />} {t('girisYap')}
       </Button>
     </form>
   );

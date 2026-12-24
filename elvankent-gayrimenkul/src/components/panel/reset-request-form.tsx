@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { GIRIS } from '@/i18n/tr/panel/giris';
 import Link from '@/components/common/intent-link';
 import { useActionState } from 'react';
 import { MailCheck, Send } from 'lucide-react';
@@ -8,6 +10,7 @@ import { Field, Input } from '@/components/ui/form-controls';
 import { requestPasswordReset, type AuthFormState } from '@/app/actions/auth';
 
 export function ResetRequestForm({ scope }: { scope?: 'platform' }) {
+  const t = useT(GIRIS);
   const loginHref = scope === 'platform' ? '/platform/giris' : '/admin/giris';
   const [state, action, pending] = useActionState<AuthFormState, FormData>(requestPasswordReset, {});
   if (state.message) {
@@ -16,7 +19,7 @@ export function ResetRequestForm({ scope }: { scope?: 'platform' }) {
         <MailCheck className="mx-auto size-10 text-success" aria-hidden />
         <p className="mt-3 text-sm leading-relaxed text-foreground/85">{state.message}</p>
         <Link href={loginHref} className="mt-5 inline-block text-sm font-semibold text-primary-ink hover:underline">
-          Giriş sayfasına dön
+          {t('giriseDon')}
         </Link>
       </div>
     );
@@ -24,7 +27,7 @@ export function ResetRequestForm({ scope }: { scope?: 'platform' }) {
   return (
     <form action={action} className="space-y-5">
       {scope && <input type="hidden" name="scope" value={scope} />}
-      <Field label="E-posta" htmlFor="email">
+      <Field label={t('eposta')} htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} autoFocus aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? 'reset-error' : undefined} />
       </Field>
       {state.error && (
@@ -33,11 +36,11 @@ export function ResetRequestForm({ scope }: { scope?: 'platform' }) {
         </p>
       )}
       <Button type="submit" size="lg" className="w-full" loading={pending}>
-        {!pending && <Send />} Bağlantı gönder
+        {!pending && <Send />} {t('baglantiGonder')}
       </Button>
       <p className="text-center text-sm">
         <Link href={loginHref} className="text-muted-foreground hover:text-foreground">
-          Giriş sayfasına dön
+          {t('giriseDon')}
         </Link>
       </p>
     </form>

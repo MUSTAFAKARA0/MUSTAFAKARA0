@@ -1,14 +1,17 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
+import { KONSOL_ODEMELER } from '@/i18n/tr/konsol/odemeler';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PaymentEventsTable, PaymentModeCard, UnmatchedEventsTable, type PaymentEventRow, type UnmatchedRow } from '@/components/platform/payment-panels';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
-import { PAYMENT_KIND_LABELS, parsePaymentFilters, paymentModeSummary, PROVIDER_LABELS } from '@/modules/billing/payment-admin';
+import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
+import { parsePaymentFilters, paymentKindLabels, paymentModeSummary, providerLabels } from '@/modules/billing/payment-admin';
 import { selectPaymentProvider } from '@/modules/billing/provider/registry';
 import { PAYMENT_EVENT_KINDS } from '@/modules/billing/provider/types';
+import { konsolBasligi, konsolDili } from '@/platform/auth/panel-dili';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Ödemeler' };
+export const generateMetadata = konsolBasligi(KONSOL_ODEMELER, 'baslik');
 
 const MISSING = ['PGRST205', 'PGRST202', '42P01', '42703'];
 /** isManualExtension kuralının sorgu karşılığı (PostgREST `or`): elle uzatma OLMAYAN olaylar */
@@ -19,6 +22,9 @@ const NOT_MANUAL_EXTENSION = 'provider.neq.manual,provider_event_id.not.like.man
  * olaylar ve ödeme modu kartı. Salt gösterim: çevrimiçi ödeme kilidi burada açılmaz / kapanmaz; ödeme alınmaz.
  */
 export default async function PlatformPaymentsPage({ searchParams }: PageProps<'/platform/odemeler'>) {
+  await konsolDili();
+  const t = getT(KONSOL_ODEMELER);
+  const turler = paymentKindLabels(getT(ABONELIK_SAYFASI));
   const session = await requireSuperAdminPage();
   const raw = await searchParams;
   const f = parsePaymentFilters(raw);
@@ -51,7 +57,7 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
   const orgIds = [...new Set(rows.map((r) => r.organization_id))];
   const orgsRes = orgIds.length ? await session.supabase.from('organizations').select('id, name').in('id', orgIds) : { data: [] as { id: string; name: string }[] };
   const orgNames = new Map((orgsRes.data ?? []).map((o) => [o.id, o.name]));
-  const mode = paymentModeSummary(selection, flagRes.error ? null : (flagRes.data?.accept_online_payments ?? null), process.env.PAYMENT_ENV);
+  const mode = paymentModeSummary(selection, flagRes.error ? null : (flagRes.data?.accept_online_payments ?? null), process.env.PAYMENT_ENV, t);
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
   const unmatchedReady = !(unmatchedRes.error && MISSING.includes(unmatchedRes.error.code ?? ''));
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -59,60 +65,60 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
   return (
     <>
       <AdminPageHeader
-        title="Ödemeler"
-        back={{ href: '/platform/planlar', label: 'Planlar ve abonelikler' }}
-        description="Ödeme olayları, eşleşmeyen olaylar ve ödeme modu. Elle dönem uzatma organizasyon sayfasındaki Ödemeler bölümündedir."
+        title={t('baslik')}
+        back={{ href: '/platform/planlar', label: t('planlar') }}
+        description={t('aciklama')}
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
-          <Panel title="Ödeme olayları" description="En yeni 200 kayıt. Tarih süzgeci kayıt zamanına göredir." bodyClassName="p-0 sm:p-0">
+          <Panel title={t('olaylar')} description={t('olaylarAciklama')} bodyClassName="p-0 sm:p-0">
             <form method="get" className="grid grid-cols-1 gap-3 border-b border-border px-5 py-4 sm:grid-cols-5 sm:items-end sm:px-6" data-testid="payment-filters">
-              <Field label="Sağlayıcı" htmlFor="f-provider">
+              <Field label={t('saglayici')} htmlFor="f-provider">
                 <Select id="f-provider" name="saglayici" defaultValue={f.provider ?? ''}>
-                  <option value="">Tümü</option>
-                  {Object.entries(PROVIDER_LABELS).map(([id, label]) => (
+                  <option value="">{t('tumu')}</option>
+                  {Object.entries(providerLabels(t)).map(([id, label]) => (
                     <option key={id} value={id}>
                       {label}
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Tür" htmlFor="f-kind">
+              <Field label={t('tur')} htmlFor="f-kind">
                 <Select id="f-kind" name="tur" defaultValue={f.kind ?? ''}>
-                  <option value="">Tümü</option>
+                  <option value="">{t('tumu')}</option>
                   {PAYMENT_EVENT_KINDS.map((k) => (
                     <option key={k} value={k}>
-                      {PAYMENT_KIND_LABELS[k].label}
+                      {turler[k].label}
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Başlangıç" htmlFor="f-from">
+              <Field label={t('baslangic')} htmlFor="f-from">
                 <Input id="f-from" type="date" name="baslangic" defaultValue={f.from ? first(raw.baslangic) : ''} />
               </Field>
-              <Field label="Bitiş" htmlFor="f-to">
+              <Field label={t('bitis')} htmlFor="f-to">
                 <Input id="f-to" type="date" name="bitis" defaultValue={f.to ? first(raw.bitis) : ''} />
               </Field>
               <Button type="submit" variant="outline">
-                Süz
+                {t('suz')}
               </Button>
             </form>
             {eventsReady ? (
-              <PaymentEventsTable rows={rows} orgNames={orgNames} empty="Bu süzgeçte ödeme olayı yok." />
+              <PaymentEventsTable rows={rows} orgNames={orgNames} empty={t('suzgecBos')} />
             ) : (
-              <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">Ödeme olayları henüz etkin değil (bekleyen migration).</p>
+              <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">{t('olaylarKapali')}</p>
             )}
           </Panel>
-          <Panel title="Eşleşmeyen olaylar" description="Sağlayıcı referansı bizde hiçbir aboneliğe bağlı değil. Kişisel veri tutulmaz; yalnız referansın özeti." bodyClassName="p-0 sm:p-0">
+          <Panel title={t('eslesmeyen')} description={t('eslesmeyenAciklama')} bodyClassName="p-0 sm:p-0">
             {unmatchedReady ? (
               <UnmatchedEventsTable rows={(unmatchedRes.data ?? []) as UnmatchedRow[]} />
             ) : (
-              <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">Eşleşmeyen olay kaydı henüz etkin değil (bekleyen migration).</p>
+              <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">{t('eslesmeyenKapali')}</p>
             )}
           </Panel>
         </div>
         <aside className="space-y-6">
-          <Panel title="Ödeme modu">
+          <Panel title={t('odemeModu')}>
             <PaymentModeCard mode={mode} lastProviderEventAt={lastRes.error ? null : (lastRes.data?.created_at ?? null)} />
           </Panel>
         </aside>

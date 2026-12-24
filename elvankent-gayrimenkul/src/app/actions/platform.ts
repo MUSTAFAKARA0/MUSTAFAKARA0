@@ -2,10 +2,15 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { KONSOL_ISLEM } from '@/i18n/tr/konsol/konsol-islem';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
 import * as domains from '@/modules/domains/service';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { getPlanMatrix } from '@/modules/platform/queries';
@@ -41,6 +46,7 @@ export async function createOrganization(
 ): Promise<ActionResult<{ id: string; ownerEmail: string; ownerAccount: OwnerAccountState; invitation: InitialInvitation; warnings: string[] }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
+    const t = await panelT(OFIS_ISLEM);
     const created = await provisionOrganization(session, raw);
     refreshTenants();
     // Organizasyon açıldı: bundan sonraki adımların hatası açılışı geri almaz, sonuç ekranında uyarı olarak gösterilir
@@ -53,11 +59,11 @@ export async function createOrganization(
         const grant = await session.supabase.rpc('platform_set_org_design_families', { p_org: created.id, p_families: families });
         if (grant.error) {
           console.warn('[setup] family grant failed', { org: created.id, code: grant.error.code });
-          warnings.push('Ofisin seçebileceği tasarımlar kaydedilemedi; sahip kurulumu tamamlayamaz. Site › Tema › "Ofisin seçebileceği tasarımlar" bölümünden kaydedin.');
+          warnings.push(t('tasarimlarKaydedilemedi'));
         }
       }
     } catch {
-      warnings.push('İlk kurulum durumu okunamadı; Site › Tema bölümünden ofisin seçebileceği tasarımları kontrol edin.');
+      warnings.push(t('kurulumOkunamadi'));
     }
     const invitation = await sendInitialOwnerInvitation(session, created.id, created.ownerAccount);
     if (invitation.status === 'sent' && invitation.warning) warnings.push(invitation.warning);
@@ -72,11 +78,11 @@ export async function createOrganization(
 export async function reopenOrgSetupAction(orgId: string): Promise<ActionResult<{ state: string }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'));
     const state = await reopenSetup(session.supabase, orgId);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return { state };
-  }, 'Tasarım seçimi yeniden açıldı. Ofis sahibi bir sonraki girişte tasarımını yeniden seçer.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('tasarimAcildi'));
 }
 
 /**
@@ -84,39 +90,41 @@ export async function reopenOrgSetupAction(orgId: string): Promise<ActionResult<
  * yalnızca organizasyon kimliği gelir; e-posta, kullanıcı ve rol veritabanında belirlenir.
  */
 export async function sendOwnerInvitationAction(orgId: string): Promise<ActionResult<{ email: string; expiresAt: string }>> {
+  const t = await panelT(OFIS_ISLEM);
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError(t('ofisYok'));
     try {
       return await sendOwnerInvitation(session, orgId);
     } finally {
       // E-posta gidemese de davet yenilenmiştir: durum ve gönderim zamanı ekranda güncellenir
       revalidatePath(`/platform/organizasyonlar/${orgId}`);
     }
-  }, 'Davet e-postası, e-posta sağlayıcısı tarafından kabul edildi. Önceki davet bağlantıları artık geçersiz.');
+  }, t('davetKabul'));
 }
 
 /** Bekleyen sahip davetini iptal eder (bağlantı geçersiz olur; hesap ve organizasyon silinmez) */
 export async function revokeOwnerInvitationAction(orgId: string): Promise<ActionResult<null>> {
+  const t = await panelT(OFIS_ISLEM);
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError(t('ofisYok'));
     await revokeOwnerInvitation(session, orgId);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return null;
-  }, 'Davet iptal edildi. Bağlantı artık çalışmaz.');
+  }, t('davetIptal'));
 }
 
 export async function setOrganizationStatus(orgId: string, status: 'active' | 'suspended' | 'cancelled'): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'));
     const next = z.enum(['active', 'suspended', 'cancelled']).parse(status);
     const { error } = await session.supabase.rpc('platform_set_org_status', { p_org: orgId, p_status: next });
     assertNoDbError(error);
     refreshTenants(orgId);
     return null;
-  }, 'Organizasyon durumu güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('ofisDurumu'));
 }
 
 /**
@@ -138,14 +146,14 @@ export async function setOrganizationPlan(
     const seen = z.object({ plan: z.string().max(40), endsAt: z.string().max(40) }).nullish().parse(seenTrial);
     const readCurrent = async () => {
       const org = (await listPlatformOrgs(session)).find((o) => o.id === orgId);
-      if (!org) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
+      if (!org) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'), 'not_found');
       return { planId: org.plan_id ?? null, status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
     };
     const outcome = await assignOrganizationPlan(session, { orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, readCurrent });
     refreshTenants(orgId);
     return outcome;
-  }, 'Plan güncellendi.');
-  return res.ok && res.data.result === 'unchanged' ? { ...res, message: 'Değişiklik yok: ofis zaten bu pakette denemede.' } : res;
+  }, (_, cevir) => cevir(ABONELIK_KURALI)('planGuncellendi'));
+  return res.ok && res.data.result === 'unchanged' ? { ...res, message: (await panelT(ABONELIK_KURALI))('planAyni') } : res;
 }
 
 /**
@@ -155,18 +163,19 @@ export async function setOrganizationPlan(
 export async function setOrganizationTrialEnd(orgId: string, day: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
-    const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Geçerli bir tarih seçin.' }).parse(day);
+    if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'));
+    const t = await panelT(KONSOL_ISLEM);
+    const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: t('tarihSec') }).parse(day);
     const endsAt = new Date(`${date}T23:59:59+03:00`);
-    if (Number.isNaN(endsAt.getTime())) throw new ActionError('Geçerli bir tarih seçin.');
+    if (Number.isNaN(endsAt.getTime())) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('tarihSec'));
     const { error } = await session.supabase.rpc('platform_set_trial_end', { p_org: orgId, p_ends_at: endsAt.toISOString() });
-    if (error?.message?.includes('invalid_trial_end')) throw new ActionError('Deneme bitişi en az 1 gün, en çok 365 gün sonrası olmalıdır.', 'invalid_trial_end');
-    if (error?.message?.includes('no_trial_subscription')) throw new ActionError('Bu ofisin etkin bir deneme aboneliği yok; önce planı "Deneme" durumunda atayın.', 'no_trial');
-    if (error?.code === 'PGRST202') throw new ActionError('Pilot süresi ayarı henüz etkin değil (bekleyen migration H).', 'trial_end_unavailable');
+    if (error?.message?.includes('invalid_trial_end')) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('denemeSinir'), 'invalid_trial_end');
+    if (error?.message?.includes('no_trial_subscription')) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('denemeYok'), 'no_trial');
+    if (error?.code === 'PGRST202') throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('denemeKapali'), 'trial_end_unavailable');
     assertNoDbError(error);
     refreshTenants(orgId);
     return null;
-  }, 'Deneme (pilot) bitiş tarihi güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('denemeGuncellendi'));
 }
 
 /**
@@ -178,7 +187,7 @@ export async function setOrganizationTrialEnd(orgId: string, day: string): Promi
  */
 async function platformDomainActor(orgId: string) {
   const session = await requireSuperAdmin();
-  if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('ofisYok'));
   return { userId: session.user.id, platform: true };
 }
 
@@ -188,47 +197,47 @@ export async function addDomain(orgId: string, hostname: string): Promise<Action
     const added = await domains.addDomain(actor, orgId, hostname);
     revalidatePath('/platform', 'layout');
     return added;
-  }, 'Alan adı eklendi. Doğrulama için gösterilen TXT kaydını alan adı sağlayıcısında tanımlayın.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanEklendi'));
 }
 
 export async function verifyDomainAction(orgId: string, domainId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const actor = await platformDomainActor(orgId);
-    if (!isUuid(domainId)) throw new ActionError('Alan adı bulunamadı.');
+    if (!isUuid(domainId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('alanYok'));
     await domains.verifyDomain(actor, orgId, domainId);
     revalidatePath('/platform', 'layout');
     return null;
-  }, 'Alan adının sahipliği doğrulandı.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanDogrulandi'));
 }
 
 export async function connectDomainAction(orgId: string, domainId: string, manual?: boolean): Promise<ActionResult<null>> {
   return runAction(async () => {
     const actor = await platformDomainActor(orgId);
-    if (!isUuid(domainId)) throw new ActionError('Alan adı bulunamadı.');
+    if (!isUuid(domainId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('alanYok'));
     await domains.connectDomain(actor, orgId, domainId, { manual: manual === true });
     revalidatePath('/platform', 'layout');
     return null;
-  }, 'Alan adı aktif; site bu adreste açılır.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanAktif'));
 }
 
 export async function rotateDomainVerificationAction(orgId: string, domainId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const actor = await platformDomainActor(orgId);
-    if (!isUuid(domainId)) throw new ActionError('Alan adı bulunamadı.');
+    if (!isUuid(domainId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('alanYok'));
     await domains.rotateVerification(actor, orgId, domainId);
     revalidatePath('/platform', 'layout');
     return null;
-  }, 'Yeni doğrulama kodu oluşturuldu; önceki kod artık geçersiz.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanKod'));
 }
 
 export async function setPrimaryDomainAction(orgId: string, domainId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const actor = await platformDomainActor(orgId);
-    if (!isUuid(domainId)) throw new ActionError('Alan adı bulunamadı.');
+    if (!isUuid(domainId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('alanYok'));
     await domains.setPrimaryDomain(actor, orgId, domainId);
     revalidatePath('/platform', 'layout');
     return null;
-  }, 'Birincil alan adı güncellendi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanBirincil'));
 }
 
 export async function connectDomainManualAction(orgId: string, domainId: string): Promise<ActionResult<null>> {
@@ -238,28 +247,29 @@ export async function connectDomainManualAction(orgId: string, domainId: string)
 export async function removeDomainAction(orgId: string, domainId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const actor = await platformDomainActor(orgId);
-    if (!isUuid(domainId)) throw new ActionError('Alan adı bulunamadı.');
+    if (!isUuid(domainId)) throw new ActionError((_, cevir) => cevir(KONSOL_ISLEM)('alanYok'));
     await domains.removeDomain(actor, orgId, domainId);
     revalidatePath('/platform', 'layout');
     return null;
-  }, 'Alan adı kaldırıldı.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('alanKaldirildi'));
 }
 
-const limit = z
+type IslemT = T<typeof KONSOL_ISLEM.tr>;
+const limit = (t: IslemT) => z
   .union([z.number(), z.string()])
   .transform((v) => (v === '' || v === null ? null : Number(v)))
-  .refine((v) => v === null || (Number.isInteger(v) && v > 0 && v <= 1_000_000), { error: 'Pozitif bir tam sayı girin veya sınırsız için boş bırakın.' });
+  .refine((v) => v === null || (Number.isInteger(v) && v > 0 && v <= 1_000_000), { error: t('plan.sinir') });
 
-const planSchema = z.object({
+const planSchema = (t: IslemT) => z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
   name: z
     .string()
     .trim()
     .transform((v) => v.replace(/[<>]/g, ''))
-    .pipe(z.string().min(2, { error: 'Plan adı en az 2 karakter olmalıdır.' }).max(60)),
-  max_users: limit,
-  max_properties: limit,
-  max_storage_mb: limit,
+    .pipe(z.string().min(2, { error: t('plan.ad') }).max(60)),
+  max_users: limit(t),
+  max_properties: limit(t),
+  max_storage_mb: limit(t),
   crm: z.boolean(),
   analytics: z.boolean(),
   pdf: z.boolean(),
@@ -267,15 +277,15 @@ const planSchema = z.object({
   price: z
     .union([z.number(), z.string()])
     .transform((v) => (v === '' || v === null ? null : Number(v)))
-    .refine((v) => v === null || (Number.isFinite(v) && v >= 0 && v < 10_000_000), { error: 'Geçerli bir fiyat girin.' }),
+    .refine((v) => v === null || (Number.isFinite(v) && v >= 0 && v < 10_000_000), { error: t('plan.fiyat') }),
 });
 
-export type PlanInput = z.input<typeof planSchema>;
+export type PlanInput = z.input<ReturnType<typeof planSchema>>;
 
 export async function updatePlan(raw: PlanInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    const p = planSchema.parse(raw);
+    const p = planSchema(await panelT(KONSOL_ISLEM)).parse(raw);
     // Paket matrisi yürürlükteyse eski sütunlar formdan değil matristen yazılır: alan adı izni ve randevu formu onları okur
     const matrix = await getPlanMatrix(session);
     // Matriste satırı olmayan planın özelliği yoktur; form değerine dönülmez
@@ -297,5 +307,5 @@ export async function updatePlan(raw: PlanInput): Promise<ActionResult<null>> {
     assertNoDbError(error);
     refreshTenants();
     return null;
-  }, 'Plan kaydedildi.');
+  }, (_, cevir) => cevir(KONSOL_ISLEM)('plan.kaydedildi'));
 }

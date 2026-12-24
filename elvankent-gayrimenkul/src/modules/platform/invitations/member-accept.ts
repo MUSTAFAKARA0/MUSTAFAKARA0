@@ -1,15 +1,17 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { OTURUM } from '@/i18n/tr/panel/oturum';
 import { maskEmail } from '@/lib/format';
 import { getRequestFingerprint } from '@/lib/request';
 import { createAnonClient, createServiceClient, createSessionClient, type DB } from '@/lib/supabase/server';
 import { logSecurityEvent } from '@/platform/audit';
-import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
-import { ROLE_LABELS } from '@/platform/auth/permissions';
+import { panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
+import { authPasswordErrorMessage, passwordRuleMessage, passwordSchema } from '@/platform/auth/password-policy';
+import type { OrgRole } from '@/platform/auth/permissions';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import { ACTIVE_ORG_COOKIE } from '@/platform/auth/session';
-import { SIGN_IN_LIMITED_MESSAGE, throttleSignIn } from '@/platform/sign-in-throttle';
+import { throttleSignIn } from '@/platform/sign-in-throttle';
 import { memberInviteInfraMissing } from '@/modules/platform/invitations/member-invite';
 import { hashInvitationToken } from '@/modules/platform/invitations/token';
 
@@ -25,27 +27,16 @@ import { hashInvitationToken } from '@/modules/platform/invitations/token';
  *  • İstemciden yalnız token, niyet ve şifre alınır; yönlendirme sabittir. Token loglanmaz, hata mesajına girmez.
  */
 
-const INVALID =
-  'Bu davet artık geçerli değil. Bağlantının süresi dolmuş, daha önce kullanılmış, reddedilmiş veya iptal edilmiş olabilir. Yeni davet için ofis yöneticinizle iletişime geçin.';
-const RATE_LIMITED = 'Kısa sürede çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.';
-const UNAVAILABLE = 'Davet şu anda işlenemiyor. Lütfen daha sonra tekrar deneyin.';
+/** Kabulün veritabanı sonucu → sözlük anahtarı `ekip.<kod>` */
+const MEMBER_ERRORS = ['unavailable', 'plan_limit', 'restricted', 'already_member', 'mfa_required'] as const;
 
 export type MemberInviteAnswer = { error?: string; invalid?: boolean; declined?: boolean; mfaRequired?: boolean };
-
-const MEMBER_ERRORS: Record<string, string> = {
-  unavailable: 'Bu hesap başka bir ofise bağlı olduğu için daveti kabul edemiyor. KARAYS destek ile iletişime geçin.',
-  plan_limit:
-    'Ofisin kullanıcı sınırı dolu olduğu için davet şu anda kabul edilemiyor. Sizi davet eden ofis yöneticisine bildirin; yer açılınca aynı bağlantıyı kullanabilirsiniz.',
-  restricted: 'Ofisin aboneliği kısıtlı olduğu için davet şu anda kabul edilemiyor. Sizi davet eden ofis yöneticisine bildirin.',
-  already_member: 'Bu ofisin zaten üyesisiniz. Giriş sayfasından devam edebilirsiniz.',
-  mfa_required: 'Bu hesapta iki adımlı doğrulama açık; daveti kabul etmek için doğrulama kodu gerekir.',
-};
 
 export type MemberInviteRow = {
   organization: string;
   email: string;
   fullName: string;
-  role: string;
+  role: OrgRole;
   expiresAt: string;
   mode: 'create' | 'signin';
   accountId: string | null;
@@ -64,7 +55,7 @@ export async function findMemberInvite(service: DB, hash: string, ipHash: string
     organization: row.organization_name,
     email: row.invite_email,
     fullName: row.invite_full_name ?? '',
-    role: ROLE_LABELS[row.invite_role],
+    role: row.invite_role,
     expiresAt: row.invite_expires_at,
     mode: row.mode === 'signin' ? 'signin' : 'create',
     accountId: row.account_id,
@@ -79,6 +70,7 @@ async function openOfficeSession(email: string, password: string, userId: string
   if (signIn.error || !signIn.data.user) redirect('/admin/giris');
   await logSecurityEvent({ orgId, action: 'auth.login_success', actorId: userId, ipHash, metadata: { area: 'office', via: 'invitation' } });
   await writeSessionScopeCookie('office', userId, signIn.data.session?.access_token);
+  await panelDiliGiris(userId);
   // Aktif ofis: davetin organizasyonu (istemciden değil)
   (await cookies()).set(ACTIVE_ORG_COOKIE, orgId, {
     httpOnly: true,
@@ -97,6 +89,8 @@ async function openOfficeSession(email: string, password: string, userId: string
  * null döner.
  */
 export async function answerMemberInvite(token: string, formData: FormData): Promise<MemberInviteAnswer | null> {
+  const t = await panelT(OTURUM);
+  const [INVALID, RATE_LIMITED, UNAVAILABLE] = [t('ekip.gecersiz'), t('davet.cokDeneme'), t('ekip.yapilamiyor')];
   const service = createServiceClient();
   if (!service) return { error: UNAVAILABLE };
   const { ipHash } = await getRequestFingerprint();
@@ -114,14 +108,14 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
     return data === 'ok' ? { declined: true } : { error: INVALID, invalid: true };
   }
   // Açık onay: yalnız "Daveti kabul et" düğmesi üyelik oluşturur
-  if (intent !== 'accept') return { error: 'Daveti kabul etmek ya da reddetmek için ilgili düğmeyi kullanın.' };
+  if (intent !== 'accept') return { error: t('ekip.dugme') };
 
   const password = String(formData.get('password') ?? '');
   let userId: string;
   let created = false;
   let aal2 = false;
   if (invite.mode === 'signin') {
-    if (!password) return { error: 'Daveti kabul etmek için hesabınızın şifresini girin.' };
+    if (!password) return { error: t('ekip.sifreGirin') };
     // Kimlik kanıtı: şifre ayrı, kalıcı olmayan istemciyle doğrulanır (kabulden önce oturum açılmaz)
     const probe = createAnonClient();
     // Giriş ekranıyla aynı istemci sınırı: Supabase Auth'tan ÖNCE denetlenir, başarısızlık aynı sayaca yazılır
@@ -137,7 +131,7 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
       }
       return result;
     });
-    if (attempt.limited) return { error: SIGN_IN_LIMITED_MESSAGE };
+    if (attempt.limited) return { error: t('girisSinir') };
     const check = attempt.value;
     if (check.error || !check.data.user) {
       // Başarısız deneme IP sınırına yazılır (üyelik oluşmaz: kullanıcı kimliği yok)
@@ -146,7 +140,7 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
         error:
           check.error?.status === 429
             ? RATE_LIMITED
-            : 'Şifre hatalı. Hesabınızın mevcut şifresini girin; unuttuysanız giriş sayfasındaki "Şifremi unuttum" ile yenileyebilirsiniz.',
+            : t('ekip.sifreHatali'),
       };
     }
     userId = check.data.user.id;
@@ -157,7 +151,7 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
     if (factors.length > 0 && totps.length === 0) {
       // Kod uygulaması dışında bir doğrulama etkeni: bu ekranda doğrulanamaz (veritabanı da kabul etmez)
       await probe.auth.signOut({ scope: 'local' }).catch(() => undefined);
-      return { error: 'Bu hesaptaki iki adımlı doğrulama türü davet ekranında desteklenmiyor. KARAYS destek ile iletişime geçin.' };
+      return { error: t('ekip.turDesteklenmiyor') };
     }
     if (totps.length > 0) {
       const code = String(formData.get('code') ?? '').replace(/\s+/g, '');
@@ -177,7 +171,7 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
         if (!code) return { mfaRequired: true };
         // Yanlış kod: başarısız deneme IP sınırına yazılır
         await service.rpc('member_invite_accept', { p_token_hash: hash, p_user: null, p_ip_hash: ipHash });
-        return { mfaRequired: true, error: 'Doğrulama kodu hatalı ya da süresi dolmuş. Uygulamanızdaki güncel 6 haneli kodu girin.' };
+        return { mfaRequired: true, error: t('ekip.kodHatali') };
       }
       aal2 = true;
     }
@@ -185,14 +179,14 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
     await probe.auth.signOut({ scope: 'local' }).catch(() => undefined);
   } else {
     const parsed = passwordSchema.safeParse(password);
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-    if (password !== String(formData.get('confirm') ?? '')) return { error: 'Şifreler birbiriyle eşleşmiyor.' };
+    if (!parsed.success) return { error: passwordRuleMessage(parsed.error, t) };
+    if (password !== String(formData.get('confirm') ?? '')) return { error: t('sifreAyniDegil') };
     // Başka ofise bağlı / platform hesabı: hesaba dokunulmadan (şifre belirlenmeden) reddedilir
-    if (invite.accountId && !invite.acceptable) return { error: MEMBER_ERRORS.unavailable };
+    if (invite.accountId && !invite.acceptable) return { error: t('ekip.unavailable') };
     if (invite.accountId) {
       // Hiç etkinleştirilmemiş (şifresiz) hesap: bağlantı e-postaya gittiği için şifre burada belirlenir
       const updated = await service.auth.admin.updateUserById(invite.accountId, { password: parsed.data, email_confirm: true });
-      if (updated.error) return { error: authPasswordErrorMessage(updated.error.message) };
+      if (updated.error) return { error: authPasswordErrorMessage(updated.error.message, t) };
       userId = invite.accountId;
     } else {
       const { data, error } = await service.auth.admin.createUser({
@@ -202,8 +196,8 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
         user_metadata: { full_name: invite.fullName },
       });
       if (error || !data?.user) {
-        if (error?.code === 'email_exists') return { error: 'Davet şu anda işlenemedi. Sayfayı yenileyip tekrar deneyin.' };
-        return { error: authPasswordErrorMessage(error?.message ?? '') };
+        if (error?.code === 'email_exists') return { error: t('ekip.yenileyin') };
+        return { error: authPasswordErrorMessage(error?.message ?? '', t) };
       }
       userId = data.user.id;
       created = true;
@@ -221,7 +215,8 @@ export async function answerMemberInvite(token: string, formData: FormData): Pro
       if (removed.error) console.error('[member-invite] kabul reddedildi, açılan hesap silinemedi', { code: removed.error.code });
     }
     if (claim.result === 'rate_limited') return { error: RATE_LIMITED };
-    return MEMBER_ERRORS[claim.result] ? { error: MEMBER_ERRORS[claim.result] } : { error: INVALID, invalid: true };
+    const neden = MEMBER_ERRORS.find((k) => k === claim.result);
+    return neden ? { error: t(`ekip.${neden}`) } : { error: INVALID, invalid: true };
   }
   if (invite.mode === 'create') {
     await service

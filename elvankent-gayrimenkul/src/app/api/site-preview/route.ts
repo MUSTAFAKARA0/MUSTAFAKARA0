@@ -1,6 +1,7 @@
 import { cookies, draftMode } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import { PREVIEW_COOKIE, PREVIEW_MAX_AGE, verifyPreviewToken } from '@/site-config/preview';
+import { panelDiliAcik } from '@/i18n/panel-cerez';
+import { gecersizBaglantiMetni, PREVIEW_COOKIE, PREVIEW_MAX_AGE, verifyPreviewToken } from '@/site-config/preview';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { safeSitePath } from '@/lib/site-path';
 
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
   const orgId = verifyPreviewToken(token);
   const tenant = await getTenantFromRequest().catch(() => null);
   if (!orgId || !tenant || tenant.id !== orgId) {
-    return new NextResponse('Önizleme bağlantısı geçersiz veya süresi dolmuş. KARAYS panelinden yeni bağlantı oluşturun.', {
+    return new NextResponse(gecersizBaglantiMetni(panelDiliAcik()), {
       status: 403,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', ...noStore },
     });

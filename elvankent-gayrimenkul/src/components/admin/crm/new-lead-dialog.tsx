@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { STAFF_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { useState } from 'react';
+import { useT } from '#i18n';
 import { toast } from '@/components/ui/toast';
 import { Plus } from 'lucide-react';
 import { NumberInput } from '@/components/ui/number-input';
@@ -10,8 +10,11 @@ import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { etiketHaritasi, etiketSecenekleri } from '@/i18n/cekirdek';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { createManualLead, type ManualLeadInput } from '@/app/actions/admin-crm';
-import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 
 interface Option {
   id: string;
@@ -20,7 +23,11 @@ interface Option {
 
 /** Telefonla / yüz yüze gelen talebi elle kaydetme */
 export function NewLeadDialog({ customers, properties, members }: { customers: Option[]; properties: Option[]; members: { id: string; name: string }[] }) {
+  const t = useT(TALEP_FORMU);
+  const tCrm = useT(CRM);
+  const kaynaklar = etiketHaritasi(CRM, 'talepKaynagi', tCrm);
   const router = useRouter();
+  const tIletisim = useT(ILETISIM);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'new' | 'existing'>(customers.length ? 'new' : 'new');
   const [pending, setPending] = useState(false);
@@ -47,7 +54,7 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
       assigned_to: str('assigned_to'),
     };
     if (mode === 'existing' && !input.customer_id) {
-      setErrors({ customer_id: 'Müşteri seçin.' });
+      setErrors({ customer_id: t('musteriSecin') });
       return;
     }
     setPending(true);
@@ -62,9 +69,9 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
     }
     const linked = res.data.linkedCustomerName;
     if (linked !== null && linked.trim().toLocaleLowerCase('tr') !== (input.full_name ?? '').trim().toLocaleLowerCase('tr')) {
-      toast.success(`Talep oluşturuldu. Bu telefon / e-posta ${linked ? `"${linked}"` : 'mevcut bir müşteri'} adına kayıtlı olduğu için talep o müşteriye bağlandı.`);
+      toast.success(linked ? t('baglandi', { ad: linked }) : t('baglandiAdsiz'));
     } else {
-      toast.success('Talep oluşturuldu.');
+      toast.success(t('olusturuldu'));
     }
     setOpen(false);
     router.push(`/admin/talepler/${res.data.id}`);
@@ -74,27 +81,27 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Plus /> Yeni talep
+          <Plus /> {t('yeniTalep')}
         </Button>
       </DialogTrigger>
-      <DialogContent title="Yeni talep" description="Telefonla, WhatsApp'tan veya ofiste gelen bir talebi kaydedin." size="lg">
+      <DialogContent title={t('yeniTalep')} description={t('aciklama')} size="lg">
         <form onSubmit={onSubmit} className="mt-5 space-y-5" noValidate>
           {customers.length > 0 && (
             <SegmentedControl<'new' | 'existing'>
-              label="Müşteri"
+              label={t('musteri')}
               value={mode}
               onValueChange={setMode}
               options={[
-                { value: 'new', label: 'Yeni müşteri' },
-                { value: 'existing', label: 'Kayıtlı müşteri' },
+                { value: 'new', label: t('yeniMusteri') },
+                { value: 'existing', label: t('kayitliMusteri') },
               ]}
               className="w-full sm:w-80"
             />
           )}
           {mode === 'existing' ? (
-            <Field label="Müşteri" htmlFor="nl-customer" error={errors.customer_id} required>
+            <Field label={t('musteri')} htmlFor="nl-customer" error={errors.customer_id} required>
               <Select id="nl-customer" name="customer_id" defaultValue="">
-                <option value="">Seçin</option>
+                <option value="">{t('secin')}</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
@@ -104,39 +111,40 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
             </Field>
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Ad soyad" htmlFor="nl-name" error={errors.full_name} required className="sm:col-span-3">
+              <Field label={t('adSoyad')} htmlFor="nl-name" error={errors.full_name} required className="sm:col-span-3">
                 <Input id="nl-name" name="full_name" maxLength={100} autoComplete="off" />
               </Field>
-              <Field label="Telefon" htmlFor="nl-phone" error={errors.phone} className="sm:col-span-1">
+              <Field label={t('telefon')} htmlFor="nl-phone" error={errors.phone} className="sm:col-span-1">
+                {/* i18n-disi: numara biçimi örneği */}
                 <Input id="nl-phone" name="phone" type="tel" inputMode="tel" maxLength={20} placeholder="05XX XXX XX XX" />
               </Field>
-              <Field label="E-posta" htmlFor="nl-email" error={errors.email} className="sm:col-span-2">
+              <Field label={t('eposta')} htmlFor="nl-email" error={errors.email} className="sm:col-span-2">
                 <Input id="nl-email" name="email" type="email" maxLength={160} />
               </Field>
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Talep kaynağı" htmlFor="nl-source">
+            <Field label={t('kaynak')} htmlFor="nl-source">
               <Select id="nl-source" name="source" defaultValue="phone">
                 {(['phone', 'whatsapp', 'manual', 'website', 'qr'] as const).map((s) => (
                   <option key={s} value={s}>
-                    {LEAD_SOURCE_LABELS[s]}
+                    {kaynaklar[s]}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Talep türü" htmlFor="nl-intent">
+            <Field label={t('tur')} htmlFor="nl-intent">
               <Select id="nl-intent" name="intent" defaultValue="buy">
-                {Object.entries(LEAD_INTENT_LABELS).map(([value, label]) => (
+                {etiketSecenekleri(CRM, 'talepAmaci', tCrm).map(({ value, label }) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="İlgilendiği ilan" htmlFor="nl-property" optional className="sm:col-span-2">
+            <Field label={t('ilgilendigiIlan')} htmlFor="nl-property" optional className="sm:col-span-2">
               <Select id="nl-property" name="property_id" defaultValue="">
-                <option value="">İlan seçilmedi</option>
+                <option value="">{t('ilanSecilmedi')}</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
@@ -144,18 +152,18 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
                 ))}
               </Select>
             </Field>
-            <Field label="Bütçe (en az)" htmlFor="nl-bmin" error={errors.budget_min} optional>
+            <Field label={t('butceEnAz')} htmlFor="nl-bmin" error={errors.budget_min} optional>
               <NumberInput id="nl-bmin" value={budgetMin} onValueChange={setBudgetMin} placeholder="₺" />
             </Field>
-            <Field label="Bütçe (en fazla)" htmlFor="nl-bmax" error={errors.budget_max} optional>
+            <Field label={t('butceEnCok')} htmlFor="nl-bmax" error={errors.budget_max} optional>
               <NumberInput id="nl-bmax" value={budgetMax} onValueChange={setBudgetMax} placeholder="₺" />
             </Field>
-            <Field label="İstenen bölge" htmlFor="nl-loc" optional>
-              <Input id="nl-loc" name="desired_location" maxLength={160} placeholder="ör. istenen mahalle veya ilçe" />
+            <Field label={t('istenenBolge')} htmlFor="nl-loc" optional>
+              <Input id="nl-loc" name="desired_location" maxLength={160} placeholder={t('bolgeIpucu')} />
             </Field>
-            <Field label="Sorumlu" htmlFor="nl-assigned" optional>
+            <Field label={t('sorumlu')} htmlFor="nl-assigned" optional>
               <Select id="nl-assigned" name="assigned_to" defaultValue="">
-                <option value="">Atanmadı</option>
+                <option value="">{t('atanmadi')}</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -164,15 +172,15 @@ export function NewLeadDialog({ customers, properties, members }: { customers: O
               </Select>
             </Field>
           </div>
-          <Field label="Not" htmlFor="nl-message" optional hint={STAFF_SENSITIVE_HINT}>
+          <Field label={t('not')} htmlFor="nl-message" optional hint={tIletisim('ozelVeriEkip')}>
             <Textarea id="nl-message" name="message" maxLength={3000} rows={3} />
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button type="submit" loading={pending}>
-              Talebi kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </form>

@@ -1,12 +1,14 @@
 'use client';
 
+import { useT } from '#i18n';
+import { OFIS_FORMLARI } from '@/i18n/tr/konsol/ofis-formlari';
 import Link from '@/components/common/intent-link';
 import { RotateCcw } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { Badge } from '@/components/ui/badge';
 import { reopenOrgSetupAction } from '@/app/actions/platform';
-import { formatDateTime } from '@/lib/format';
-import { SETUP_STATE_LABELS, type OrgSetup } from '@/modules/onboarding/setup-state';
+import { useFormat } from '@/hooks/use-format';
+import { type OrgSetup } from '@/modules/onboarding/setup-state';
 
 /**
  * PILOT · KARAYS konsolu › Organizasyon › İlk kurulum: ofisin kurulum durumu, kurulumda seçilen tasarım ve tek seferlik
@@ -26,46 +28,48 @@ export function OrgSetupCard({
   currentFamily: string | null;
   selectedFamily: string | null;
 }) {
+  const t = useT(OFIS_FORMLARI);
+  const { formatDateTime } = useFormat();
   const state = setup?.state ?? null;
   const canReopen = available && (!setup || setup.state === 'setup_completed');
   return (
     <div className="space-y-3 text-[13.5px]" data-testid="org-setup" data-state={state ?? (available ? 'none' : 'unavailable')}>
       {!available ? (
-        <p className="text-muted-foreground">İlk kurulum akışı bu veritabanında henüz etkin değil (bekleyen migration I).</p>
+        <p className="text-muted-foreground">{t('kurulumKapali')}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={state === 'setup_completed' ? 'success' : state ? 'warning' : 'neutral'}>{state ? SETUP_STATE_LABELS[state] : 'Kurulum kaydı yok'}</Badge>
-            {setup?.origin === 'legacy' && <span className="text-muted-foreground">(mevcut ofis — tasarım ve renkler kilitli değil; yeniden açılıp tamamlanırsa kilitlenir)</span>}
+            <Badge variant={state === 'setup_completed' ? 'success' : state ? 'warning' : 'neutral'}>{state ? t(`kurulum.${state}`) : t('kurulumKaydiYok')}</Badge>
+            {setup?.origin === 'legacy' && <span className="text-muted-foreground">{t('kurulumEski')}</span>}
           </div>
           <dl className="space-y-1.5">
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Sitedeki tasarım</dt>
-              <dd className="font-semibold">{currentFamily ?? 'Varsayılan'}</dd>
+              <dt className="text-muted-foreground">{t('sitedekiTasarim')}</dt>
+              <dd className="font-semibold">{currentFamily ?? t('varsayilan')}</dd>
             </div>
             {selectedFamily && (
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">{state === 'setup_completed' ? 'Kurulumda seçilen' : 'Aday seçim'}</dt>
+                <dt className="text-muted-foreground">{state === 'setup_completed' ? t('kurulumdaSecilen') : t('adaySecim')}</dt>
                 <dd className="font-semibold">{selectedFamily}</dd>
               </div>
             )}
             {setup?.completedAt && (
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Tamamlandı</dt>
+                <dt className="text-muted-foreground">{t('tamamlandi')}</dt>
                 <dd>{formatDateTime(setup.completedAt)}</dd>
               </div>
             )}
             {setup?.reopenedAt && (
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Yeniden açıldı</dt>
+                <dt className="text-muted-foreground">{t('yenidenAcildi')}</dt>
                 <dd>{formatDateTime(setup.reopenedAt)}</dd>
               </div>
             )}
           </dl>
           <p className="text-[12.5px] text-muted-foreground">
-            Ofisin seçebileceği tasarımlar ve başlangıç tasarımı:{' '}
+            {t('tasarimlar')}{' '}
             <Link href={`/platform/siteler/${orgId}/tema`} className="font-semibold text-primary-ink hover:underline">
-              Site › Tema
+              {t('siteTema')}
             </Link>
           </p>
           {canReopen && (
@@ -74,13 +78,13 @@ export function OrgSetupCard({
               variant="outline"
               action={() => reopenOrgSetupAction(orgId)}
               confirm={{
-                title: 'Tasarım ve palet seçimi yeniden açılsın mı?',
+                title: t('tasarimAcBaslik'),
                 description:
-                  'Ofis sahibi bir sonraki girişte kurulumun tasarım adımına yönlenir; izinli tasarımlardan tasarımı VE paleti (renkleri) yeniden seçer. Seçim tamamlanınca tasarım ailesi, tema, palet, yazı tipi ve ana / vurgu marka rengi yeniden kilitlenir (daha önce kilitli olmayan mevcut ofisler dahil). İşlem denetim kaydına yazılır.',
-                confirmLabel: 'Yeniden aç',
+                  t('tasarimAcAciklama'),
+                confirmLabel: t('yenidenAc'),
               }}
             >
-              <RotateCcw /> Tasarım ve paleti yeniden aç
+              <RotateCcw /> {t('tasarimAc')}
             </ActionButton>
           )}
         </>

@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import type { Locale } from '@/i18n/cekirdek';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured, publicEnv } from '@/lib/env';
 import { serverEnv } from '@/lib/server-env';
@@ -71,6 +72,10 @@ export interface Tenant {
    * 'suspended' = ziyaretçi sitesi askıda (bakım sayfası). Politika bayrağı kapalıyken ya da fonksiyon yokken her zaman 'open'.
    */
   siteState: SiteState;
+  /** Sayfanın dili; yoksa Türkçe. Yalnız İngilizcesi açık ofisin /en sayfalarında 'en' (site-config/load › cozSiteTenant) */
+  locale?: Locale;
+  /** İngilizce sayfada: imzalı taslak önizlemesi açık (üst verideki robots düzenin noindex, nofollow kararında kalır) */
+  onizleme?: true;
 }
 
 

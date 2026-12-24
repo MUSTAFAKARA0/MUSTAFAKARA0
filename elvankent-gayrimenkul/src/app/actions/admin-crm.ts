@@ -3,9 +3,13 @@
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { TALEP_DOGRULAMA } from '@/i18n/tr/ortak/talep';
+import { TALEP_ISLEM } from '@/i18n/tr/panel/talep-islem';
 import { isUuid } from '@/lib/utils';
-import { emailField, phoneField } from '@/modules/crm/validation';
+import { makeEmailField, makePhoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
 
 const LEAD_STATUSES = ['new', 'contacted', 'meeting', 'appointment', 'follow_up', 'closed', 'cancelled'] as const;
@@ -14,11 +18,15 @@ const LEAD_SOURCES = ['website', 'whatsapp', 'phone', 'listing', 'contact_form',
 const ACTIVITY_KINDS = ['note', 'call', 'whatsapp', 'email', 'meeting'] as const;
 const APPOINTMENT_STATUSES = ['requested', 'confirmed', 'completed', 'cancelled'] as const;
 
+/* Şemalar fabrikadır: iletiler kullanıcının panel dilindedir (t: işlem iletileri, d: ortak alan iletileri) */
+type IslemT = T<typeof TALEP_ISLEM.tr>;
+type DogrulamaT = T<typeof TALEP_DOGRULAMA.tr>;
+
 const clean = (v: string) => v.replace(/[<>]/g, '').trim();
-const optionalText = (max: number) =>
+const optionalText = (max: number, d: DogrulamaT) =>
   z
     .string()
-    .max(max, { error: `En fazla ${max} karakter olabilir.` })
+    .max(max, { error: d('enFazlaKarakter', { n: max }) })
     .transform((v) => (clean(v) === '' ? null : clean(v)))
     .nullable()
     .optional();
@@ -38,29 +46,29 @@ async function assertMember(ctx: OrgContext, userId: string | null | undefined) 
   if (!userId) return;
   const { data } = await ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id });
   if (!(data ?? []).some((m) => m.user_id === userId && m.status === 'active')) {
-    throw new ActionError('Seçilen kişi bu ofisin aktif bir üyesi değil.');
+    throw new ActionError((eylem) => eylem('db.assignee_not_member'));
   }
 }
 
 async function assertProperty(ctx: OrgContext, propertyId: string | null | undefined) {
   if (!propertyId) return;
   const { data } = await ctx.supabase.from('properties').select('organization_id').eq('id', propertyId).maybeSingle();
-  if (!data || data.organization_id !== ctx.org.id) throw new ActionError('Seçilen ilan bu ofise ait değil.');
+  if (!data || data.organization_id !== ctx.org.id) throw new ActionError((_, cevir) => cevir(TALEP_ISLEM)('ilanYabanci'));
 }
 
 // -----------------------------------------------------------------------------
 // Müşteriler
 // -----------------------------------------------------------------------------
-const customerSchema = z
+const makeCustomerSchema = (t: IslemT, d: DogrulamaT) => z
   .object({
-    full_name: z.string().trim().min(2, { error: 'Ad soyad en az 2 karakter olmalıdır.' }).max(100).transform(clean),
-    phone: phoneField.nullable().optional(),
-    email: emailField.nullable().optional(),
-    notes: optionalText(4000),
+    full_name: z.string().trim().min(2, { error: t('adSoyadKisa') }).max(100).transform(clean),
+    phone: makePhoneField(d).nullable().optional(),
+    email: makeEmailField(d).nullable().optional(),
+    notes: optionalText(4000, d),
   })
-  .refine((v) => Boolean(v.phone || v.email), { error: 'Telefon veya e-posta alanlarından en az biri gerekli.', path: ['phone'] });
+  .refine((v) => Boolean(v.phone || v.email), { error: t('musteri.iletisim'), path: ['phone'] });
 
-export type CustomerInput = z.input<typeof customerSchema>;
+export type CustomerInput = z.input<ReturnType<typeof makeCustomerSchema>>;
 
 /** Aynı telefon (son 10 hane) veya e-posta ile kayıtlı müşteri varsa onu döndürür */
 async function findCustomer(ctx: OrgContext, phone: string | null | undefined, email: string | null | undefined) {
@@ -77,10 +85,12 @@ async function findCustomer(ctx: OrgContext, phone: string | null | undefined, e
 }
 
 export async function saveCustomer(id: string | null, input: CustomerInput): Promise<ActionResult<{ id: string }>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission(id ? 'leads.update' : 'leads.create');
     requireFeatureKey(ctx, 'crm.customers');
-    const data = customerSchema.parse(input);
+    const data = makeCustomerSchema(t, d).parse(input);
     if (id) {
       await assertOwned(ctx, 'customers', id);
       const { error } = await ctx.supabase.from('customers').update(data).eq('id', id);
@@ -89,20 +99,21 @@ export async function saveCustomer(id: string | null, input: CustomerInput): Pro
       return { id };
     }
     const existing = await findCustomer(ctx, data.phone, data.email);
-    if (existing) throw new ActionError('Bu telefon veya e-posta ile kayıtlı bir müşteri zaten var.', 'duplicate');
+    if (existing) throw new ActionError(t('musteri.zatenVar'), 'duplicate');
     const { data: created, error } = await ctx.supabase
       .from('customers')
       .insert({ ...data, organization_id: ctx.org.id, source: 'manual', created_by: ctx.user.id })
       .select('id')
       .single();
     assertNoDbError(error);
-    if (!created) throw new ActionError('Müşteri kaydedilemedi.');
+    if (!created) throw new ActionError(t('musteri.kaydedilemedi'));
     refresh('/admin/musteriler');
     return { id: created.id };
-  }, 'Müşteri kaydedildi.');
+  }, t('musteri.kaydedildi'));
 }
 
 export async function setCustomerDeleted(id: string, deleted: boolean): Promise<ActionResult<null>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
     await assertOwned(ctx, 'customers', id);
@@ -110,41 +121,45 @@ export async function setCustomerDeleted(id: string, deleted: boolean): Promise<
     assertNoDbError(error);
     refresh('/admin/musteriler');
     return null;
-  }, deleted ? 'Müşteri silindi.' : 'Müşteri geri yüklendi.');
+  }, deleted ? t('musteri.silindi') : t('musteri.geriYuklendi'));
 }
 
 // -----------------------------------------------------------------------------
 // Talepler (leads)
 // -----------------------------------------------------------------------------
 /** Bütçe aralığı: en fazla, en azdan küçük olamaz (veritabanındaki leads_budget_range kuralının alan düzeyindeki karşılığı). */
-const BUDGET_RANGE_MESSAGE = 'En fazla bütçe, en az bütçeden küçük olamaz.';
-function budgetRangeIssue(d: { budget_min?: number | null; budget_max?: number | null }, ctx: z.RefinementCtx) {
-  if (d.budget_min != null && d.budget_max != null && d.budget_max < d.budget_min) {
-    ctx.addIssue({ code: 'custom', path: ['budget_max'], message: BUDGET_RANGE_MESSAGE });
-  }
+function makeBudgetRangeIssue(t: IslemT) {
+  const BUDGET_RANGE_MESSAGE = t('butceAraligi');
+  return (d: { budget_min?: number | null; budget_max?: number | null }, ctx: z.RefinementCtx) => {
+    if (d.budget_min != null && d.budget_max != null && d.budget_max < d.budget_min) {
+      ctx.addIssue({ code: 'custom', path: ['budget_max'], message: BUDGET_RANGE_MESSAGE });
+    }
+  };
 }
 
-const manualLeadSchema = z.object({
+const makeManualLeadSchema = (t: IslemT, d: DogrulamaT, budgetRangeIssue = makeBudgetRangeIssue(t)) => z.object({
   customer_id: z.uuid().nullable().optional(),
   full_name: z.string().trim().max(100).optional(),
-  phone: phoneField.nullable().optional(),
-  email: emailField.nullable().optional(),
+  phone: makePhoneField(d).nullable().optional(),
+  email: makeEmailField(d).nullable().optional(),
   property_id: z.uuid().nullable().optional(),
   source: z.enum(LEAD_SOURCES).default('manual'),
   intent: z.enum(LEAD_INTENTS).default('buy'),
-  message: optionalText(3000),
+  message: optionalText(3000, d),
   budget_min: z.number().min(0).max(999_999_999_999).nullable().optional(),
   budget_max: z.number().min(0).max(999_999_999_999).nullable().optional(),
-  desired_location: optionalText(160),
+  desired_location: optionalText(160, d),
   assigned_to: z.uuid().nullable().optional(),
 }).superRefine(budgetRangeIssue);
 
-export type ManualLeadInput = z.input<typeof manualLeadSchema>;
+export type ManualLeadInput = z.input<ReturnType<typeof makeManualLeadSchema>>;
 
 export async function createManualLead(input: ManualLeadInput): Promise<ActionResult<{ id: string; linkedCustomerName: string | null }>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission('leads.create');
-    const data = manualLeadSchema.parse(input);
+    const data = makeManualLeadSchema(t, d).parse(input);
     await assertProperty(ctx, data.property_id);
     await assertMember(ctx, data.assigned_to);
 
@@ -154,8 +169,8 @@ export async function createManualLead(input: ManualLeadInput): Promise<ActionRe
     if (customerId) {
       await assertOwned(ctx, 'customers', customerId);
     } else {
-      if (!data.full_name || data.full_name.length < 2) throw new ActionError('Müşteri adı gerekli.', 'validation', { full_name: ['Ad soyad en az 2 karakter olmalıdır.'] });
-      if (!data.phone && !data.email) throw new ActionError('Telefon veya e-posta gerekli.', 'validation', { phone: ['Telefon veya e-posta girin.'] });
+      if (!data.full_name || data.full_name.length < 2) throw new ActionError(t('talep.adGerekli'), 'validation', { full_name: [t('adSoyadKisa')] });
+      if (!data.phone && !data.email) throw new ActionError(t('talep.iletisimGerekli'), 'validation', { phone: [t('talep.iletisimGirin')] });
       customerId = await findCustomer(ctx, data.phone, data.email);
       if (customerId) {
         const { data: found, error: foundError } = await ctx.supabase.from('customers').select('full_name').eq('id', customerId).maybeSingle();
@@ -171,7 +186,7 @@ export async function createManualLead(input: ManualLeadInput): Promise<ActionRe
         customerId = created?.id ?? null;
       }
     }
-    if (!customerId) throw new ActionError('Müşteri kaydedilemedi.');
+    if (!customerId) throw new ActionError(t('musteri.kaydedilemedi'));
 
     const { data: lead, error } = await ctx.supabase
       .from('leads')
@@ -191,13 +206,13 @@ export async function createManualLead(input: ManualLeadInput): Promise<ActionRe
       .select('id')
       .single();
     assertNoDbError(error);
-    if (!lead) throw new ActionError('Talep kaydedilemedi.');
+    if (!lead) throw new ActionError(t('talep.kaydedilemedi'));
     refresh('/admin/talepler', '/admin');
     return { id: lead.id, linkedCustomerName };
-  }, 'Talep oluşturuldu.');
+  }, t('talep.olusturuldu'));
 }
 
-const leadUpdateSchema = z
+const makeLeadUpdateSchema = (t: IslemT, d: DogrulamaT, budgetRangeIssue = makeBudgetRangeIssue(t)) => z
   .object({
     status: z.enum(LEAD_STATUSES),
     intent: z.enum(LEAD_INTENTS),
@@ -205,7 +220,7 @@ const leadUpdateSchema = z
     next_follow_up_at: z.iso.datetime({ offset: true }).nullable(),
     budget_min: z.number().min(0).max(999_999_999_999).nullable(),
     budget_max: z.number().min(0).max(999_999_999_999).nullable(),
-    desired_location: optionalText(160),
+    desired_location: optionalText(160, d),
     property_id: z.uuid().nullable(),
   })
   .partial()
@@ -218,13 +233,15 @@ const leadUpdateSchema = z
  */
 export async function updateLead(
   id: string,
-  input: z.input<typeof leadUpdateSchema>,
+  input: z.input<ReturnType<typeof makeLeadUpdateSchema>>,
   opts: { expectedAssignee?: string | null } = {},
 ): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     await assertOwned(ctx, 'leads', id);
-    const data = leadUpdateSchema.parse(input);
+    const data = makeLeadUpdateSchema(t, d).parse(input);
     if ('assigned_to' in data) await assertMember(ctx, data.assigned_to);
     if ('property_id' in data) await assertProperty(ctx, data.property_id);
     const expected = opts.expectedAssignee === undefined ? undefined : z.uuid().nullable().parse(opts.expectedAssignee);
@@ -233,19 +250,20 @@ export async function updateLead(
     const { data: rows, error } = await q.select('id');
     assertNoDbError(error);
     if (expected !== undefined && (rows ?? []).length === 0) {
-      throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+      throw new ActionError(t('talep.sorumluDegisti'), 'conflict');
     }
     refresh('/admin/talepler', `/admin/talepler/${id}`, '/admin');
     return null;
-  }, 'Talep güncellendi.');
+  }, t('talep.guncellendi'));
 }
 
 export async function addLeadActivity(leadId: string, kind: (typeof ACTIVITY_KINDS)[number], body: string): Promise<ActionResult<null>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     await assertOwned(ctx, 'leads', leadId);
     const k = z.enum(ACTIVITY_KINDS).parse(kind);
-    const text = z.string().trim().min(1, { error: 'Not boş olamaz.' }).max(4000, { error: 'Not en fazla 4000 karakter olabilir.' }).parse(body);
+    const text = z.string().trim().min(1, { error: t('talep.notBos') }).max(4000, { error: t('talep.notUzun') }).parse(body);
     const { error } = await ctx.supabase
       .from('lead_activities')
       .insert({ organization_id: ctx.org.id, lead_id: leadId, kind: k, body: clean(text), created_by: ctx.user.id });
@@ -254,10 +272,11 @@ export async function addLeadActivity(leadId: string, kind: (typeof ACTIVITY_KIN
     if (k !== 'note') await ctx.supabase.from('leads').update({ status: 'contacted' }).eq('id', leadId).eq('status', 'new');
     refresh(`/admin/talepler/${leadId}`);
     return null;
-  }, 'Kayıt eklendi.');
+  }, t('talep.kayitEklendi'));
 }
 
 export async function setLeadDeleted(id: string, deleted: boolean): Promise<ActionResult<null>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
     await assertOwned(ctx, 'leads', id);
@@ -265,27 +284,29 @@ export async function setLeadDeleted(id: string, deleted: boolean): Promise<Acti
     assertNoDbError(error);
     refresh('/admin/talepler', '/admin');
     return null;
-  }, deleted ? 'Talep silindi.' : 'Talep geri yüklendi.');
+  }, deleted ? t('talep.silindi') : t('talep.geriYuklendi'));
 }
 
 // -----------------------------------------------------------------------------
 // Randevular
 // -----------------------------------------------------------------------------
-const appointmentSchema = z.object({
-  customer_id: z.uuid({ error: 'Müşteri seçin.' }),
+const makeAppointmentSchema = (t: IslemT, d: DogrulamaT) => z.object({
+  customer_id: z.uuid({ error: t('randevu.musteriSecin') }),
   property_id: z.uuid().nullable().optional(),
   lead_id: z.uuid().nullable().optional(),
-  scheduled_at: z.iso.datetime({ offset: true, error: 'Geçerli bir tarih ve saat seçin.' }),
+  scheduled_at: z.iso.datetime({ offset: true, error: t('randevu.tarihSaat') }),
   duration_minutes: z.number().int().min(15).max(480).default(45),
-  note: optionalText(2000),
+  note: optionalText(2000, d),
   assigned_to: z.uuid().nullable().optional(),
 });
 
-export async function createAppointment(input: z.input<typeof appointmentSchema>): Promise<ActionResult<{ id: string }>> {
+export async function createAppointment(input: z.input<ReturnType<typeof makeAppointmentSchema>>): Promise<ActionResult<{ id: string }>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission('appointments.manage');
     requireFeatureKey(ctx, 'crm.appointments');
-    const data = appointmentSchema.parse(input);
+    const data = makeAppointmentSchema(t, d).parse(input);
     await assertOwned(ctx, 'customers', data.customer_id);
     await assertProperty(ctx, data.property_id);
     await assertMember(ctx, data.assigned_to);
@@ -307,25 +328,27 @@ export async function createAppointment(input: z.input<typeof appointmentSchema>
       .select('id')
       .single();
     assertNoDbError(error);
-    if (!created) throw new ActionError('Randevu kaydedilemedi.');
+    if (!created) throw new ActionError(t('randevu.kaydedilemedi'));
     if (data.lead_id) await ctx.supabase.from('leads').update({ status: 'appointment' }).eq('id', data.lead_id).in('status', ['new', 'contacted', 'meeting', 'follow_up']);
     refresh('/admin/randevular', '/admin');
     return { id: created.id };
-  }, 'Randevu oluşturuldu.');
+  }, t('randevu.olusturuldu'));
 }
 
 export async function updateAppointment(
   id: string,
   input: { status?: (typeof APPOINTMENT_STATUSES)[number]; scheduled_at?: string; note?: string | null },
 ): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission('appointments.manage');
     await assertOwned(ctx, 'appointments', id);
     const data = z
       .object({
         status: z.enum(APPOINTMENT_STATUSES),
-        scheduled_at: z.iso.datetime({ offset: true, error: 'Geçerli bir tarih ve saat seçin.' }),
-        note: optionalText(2000),
+        scheduled_at: z.iso.datetime({ offset: true, error: t('randevu.tarihSaat') }),
+        note: optionalText(2000, d),
       })
       .partial()
       .strict()
@@ -334,31 +357,31 @@ export async function updateAppointment(
     assertNoDbError(error);
     refresh('/admin/randevular', '/admin');
     return null;
-  }, 'Randevu güncellendi.');
+  }, t('randevu.guncellendi'));
 }
 
 // -----------------------------------------------------------------------------
 // Koleksiyonlar (müşteriye özel ilan seçkisi)
 // -----------------------------------------------------------------------------
-const collectionSchema = z.object({
-  title: z.string().trim().min(3, { error: 'Başlık en az 3 karakter olmalıdır.' }).max(120).transform(clean),
-  message: optionalText(2000),
+const makeCollectionSchema = (t: IslemT, d: DogrulamaT) => z.object({
+  title: z.string().trim().min(3, { error: t('secki.baslikKisa') }).max(120).transform(clean),
+  message: optionalText(2000, d),
   customer_id: z.uuid().nullable().optional(),
   /** P4-1: süresiz bağlantı yok; en fazla 180 gün (veritabanı da reddeder) */
   expires_in_days: z.number().int().min(1).max(180).nullable().optional(),
   /** Düzenlemede mevcut geçerlilik süresini değiştirme */
   keep_expiry: z.boolean().optional(),
   items: z
-    .array(z.object({ property_id: z.uuid(), note: optionalText(500) }))
-    .min(1, { error: 'En az bir ilan seçin.' })
-    .max(30, { error: 'Bir seçkiye en fazla 30 ilan eklenebilir.' }),
+    .array(z.object({ property_id: z.uuid(), note: optionalText(500, d) }))
+    .min(1, { error: t('secki.ilanSecin') })
+    .max(30, { error: t('secki.ilanSiniri') }),
 });
 
-export type CollectionInput = z.input<typeof collectionSchema>;
+export type CollectionInput = z.input<ReturnType<typeof makeCollectionSchema>>;
 
 async function assertProperties(ctx: OrgContext, ids: string[]) {
   const { data } = await ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).in('id', ids);
-  if ((data ?? []).length !== new Set(ids).size) throw new ActionError('Seçilen ilanlardan bazıları bu ofise ait değil.');
+  if ((data ?? []).length !== new Set(ids).size) throw new ActionError((_, cevir) => cevir(TALEP_ISLEM)('secki.ilanlarYabanci'));
 }
 
 /** Sunum bağlantısı anahtarı: 256 bit rastgele (43 karakter). Veritabanında yalnız özeti tutulur; bağlantı bir kez gösterilir. */
@@ -366,10 +389,12 @@ const newCollectionToken = () => randomBytes(32).toString('base64url');
 
 /** token: yalnız YENİ seçkide (ya da geçiş öncesi veritabanında) dolu döner; düzenlemede bağlantı değişmez ve yeniden gösterilmez. */
 export async function saveCollection(id: string | null, input: CollectionInput): Promise<ActionResult<{ id: string; token: string | null }>> {
+  const cevir = await panelCevirici();
+  const [t, d] = [cevir(TALEP_ISLEM), cevir(TALEP_DOGRULAMA)];
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
     requireFeatureKey(ctx, 'crm.collections');
-    const data = collectionSchema.parse(input);
+    const data = makeCollectionSchema(t, d).parse(input);
     const ids = data.items.map((i) => i.property_id);
     await assertProperties(ctx, ids);
     if (data.customer_id) await assertOwned(ctx, 'customers', data.customer_id);
@@ -413,7 +438,7 @@ export async function saveCollection(id: string | null, input: CollectionInput):
       assertNoDbError(error);
       collectionId = created?.id ?? null;
     }
-    if (!collectionId) throw new ActionError('Seçki kaydedilemedi.');
+    if (!collectionId) throw new ActionError(t('secki.kaydedilemedi'));
     const { error: itemsError } = await ctx.supabase.from('collection_items').insert(
       data.items.map((item, index) => ({
         collection_id: collectionId as string,
@@ -426,11 +451,12 @@ export async function saveCollection(id: string | null, input: CollectionInput):
     assertNoDbError(itemsError);
     refresh('/admin/koleksiyonlar');
     return { id: collectionId, token };
-  }, 'Seçki kaydedildi.');
+  }, t('secki.kaydedildi'));
 }
 
 /** Yeni bağlantı üretir; önceki bağlantı aynı anda geçersiz olur. Yeni bağlantı yalnız bu yanıtta döner. */
 export async function regenerateCollectionLink(id: string): Promise<ActionResult<{ token: string }>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
     requireFeatureKey(ctx, 'crm.collections');
@@ -438,13 +464,14 @@ export async function regenerateCollectionLink(id: string): Promise<ActionResult
     const token = newCollectionToken();
     const { data, error } = await ctx.supabase.from('collections').update({ token }).eq('id', id).select('id').maybeSingle();
     assertNoDbError(error);
-    if (!data) throw new ActionError('Seçki bulunamadı.');
+    if (!data) throw new ActionError(t('secki.bulunamadi'));
     refresh('/admin/koleksiyonlar');
     return { token };
-  }, 'Yeni bağlantı üretildi.');
+  }, t('secki.yeniBaglanti'));
 }
 
 export async function setCollectionRevoked(id: string, revoked: boolean): Promise<ActionResult<null>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
     await assertOwned(ctx, 'collections', id);
@@ -452,10 +479,11 @@ export async function setCollectionRevoked(id: string, revoked: boolean): Promis
     assertNoDbError(error);
     refresh('/admin/koleksiyonlar');
     return null;
-  }, revoked ? 'Paylaşım bağlantısı iptal edildi.' : 'Paylaşım bağlantısı yeniden etkinleştirildi.');
+  }, revoked ? t('secki.baglantiIptal') : t('secki.baglantiEtkin'));
 }
 
 export async function deleteCollection(id: string): Promise<ActionResult<null>> {
+  const t = await panelT(TALEP_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('collections.manage');
     await assertOwned(ctx, 'collections', id);
@@ -463,5 +491,5 @@ export async function deleteCollection(id: string): Promise<ActionResult<null>> 
     assertNoDbError(error);
     refresh('/admin/koleksiyonlar');
     return null;
-  }, 'Seçki silindi.');
+  }, t('secki.silindi'));
 }

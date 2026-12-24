@@ -5,23 +5,29 @@
  * Çevrimiçi ödeme kilidi (accept_online_payments) burada yalnız okunur; açma / kapama arayüzü bu aşamada yoktur.
  */
 import { onlinePaymentsOpen, type FallbackReason, type ProviderSelection } from '@/modules/billing/provider/registry';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_ODEMELER } from '@/i18n/tr/konsol/odemeler';
+import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
 import { PAYMENT_EVENT_KINDS, type PaymentEventKind } from '@/modules/billing/provider/types';
 
 export type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 
-export const PAYMENT_KIND_LABELS: Record<PaymentEventKind, { label: string; tone: Tone }> = {
-  payment_succeeded: { label: 'Ödeme alındı', tone: 'success' },
-  payment_failed: { label: 'Ödeme başarısız', tone: 'danger' },
-  payment_pending: { label: 'Ödeme bekliyor', tone: 'info' },
-  subscription_cancelled: { label: 'Abonelik iptali', tone: 'warning' },
-  refund: { label: 'İade', tone: 'warning' },
-};
+type SayfaT = T<typeof ABONELIK_SAYFASI.tr>;
+const TR = trCevirici(ABONELIK_SAYFASI);
+type Etiket = { label: string; tone: Tone };
 
-const STATUS_LABELS: Record<string, { label: string; tone: Tone }> = {
-  succeeded: PAYMENT_KIND_LABELS.payment_succeeded,
-  failed: PAYMENT_KIND_LABELS.payment_failed,
-  pending: PAYMENT_KIND_LABELS.payment_pending,
-  cancelled: { label: 'İptal', tone: 'neutral' },
+export const paymentKindLabels = (t: SayfaT): Record<PaymentEventKind, Etiket> => ({
+  payment_succeeded: { label: t('olay.payment_succeeded'), tone: 'success' },
+  payment_failed: { label: t('olay.payment_failed'), tone: 'danger' },
+  payment_pending: { label: t('olay.payment_pending'), tone: 'info' },
+  subscription_cancelled: { label: t('olay.subscription_cancelled'), tone: 'warning' },
+  refund: { label: t('olay.refund'), tone: 'warning' },
+});
+export const PAYMENT_KIND_LABELS = paymentKindLabels(TR);
+
+const statusLabels = (t: SayfaT): Record<string, Etiket> => {
+  const k = paymentKindLabels(t);
+  return { succeeded: k.payment_succeeded, failed: k.payment_failed, pending: k.payment_pending, cancelled: { label: t('olay.iptal'), tone: 'neutral' } };
 };
 
 /** Elle uzatma olayı (sunucunun ürettiği kimlik) */
@@ -31,14 +37,16 @@ export const isManualExtension = (row: { provider: string; provider_event_id: st
  * Olay etiketi: türlü satırda türden, eski (türsüz, L) satırda durumdan. Elle uzatma veritabanında 'payment_succeeded' olarak
  * saklanır (dönemi uzatan tek yol) ama tahsilat değildir: "Ödeme alındı" denmez.
  */
-export function eventLabel(row: { kind: string | null; status: string; provider: string; provider_event_id: string }): { label: string; tone: Tone } {
-  if (isManualExtension(row)) return { label: 'Dönem uzatıldı', tone: 'info' };
-  if (row.kind && (PAYMENT_EVENT_KINDS as readonly string[]).includes(row.kind)) return PAYMENT_KIND_LABELS[row.kind as PaymentEventKind];
-  return STATUS_LABELS[row.status] ?? { label: row.status, tone: 'neutral' };
+export function eventLabel(row: { kind: string | null; status: string; provider: string; provider_event_id: string }, t: SayfaT = TR): Etiket {
+  if (isManualExtension(row)) return { label: t('olay.uzatma'), tone: 'info' };
+  if (row.kind && (PAYMENT_EVENT_KINDS as readonly string[]).includes(row.kind)) return paymentKindLabels(t)[row.kind as PaymentEventKind];
+  return statusLabels(t)[row.status] ?? { label: row.status, tone: 'neutral' };
 }
 
-export const PROVIDER_LABELS: Record<string, string> = { manual: 'Elle (havale / EFT)', fake: 'Sahte (yalnız test)', iyzico: 'iyzico' };
-export const providerLabel = (id: string) => PROVIDER_LABELS[id] ?? id;
+type OdemeT = T<typeof KONSOL_ODEMELER.tr>;
+const ODEME_TR = trCevirici(KONSOL_ODEMELER);
+export const providerLabels = (t: OdemeT = ODEME_TR): Record<string, string> => ({ manual: t('saglayiciAdi.manual'), fake: t('saglayiciAdi.fake'), iyzico: 'iyzico' });
+export const providerLabel = (id: string, t: OdemeT = ODEME_TR) => providerLabels(t)[id] ?? id;
 
 export interface PaymentFilters {
   provider: string | null;
@@ -70,14 +78,6 @@ export function parsePaymentFilters(params: Record<string, string | string[] | u
   };
 }
 
-const REASON_LABELS: Record<FallbackReason, string> = {
-  not_selected: 'Sağlayıcı seçilmedi (varsayılan: elle).',
-  unknown_provider: 'Bilinmeyen sağlayıcı adı; elle moda düşüldü.',
-  not_implemented: 'Bu sağlayıcının sürücüsü henüz yok; elle moda düşüldü.',
-  fake_not_allowed: 'Sahte sağlayıcı bu ortamda yasak; elle moda düşüldü.',
-  not_configured: 'Yapılandırma eksik; elle moda düşüldü.',
-};
-
 export interface PaymentModeSummary {
   /** Etkin sürücü (manual / fake / …) */
   driver: string;
@@ -94,12 +94,12 @@ export interface PaymentModeSummary {
   env: 'sandbox' | 'live' | null;
 }
 
-export function paymentModeSummary(selection: ProviderSelection, flag: unknown, paymentEnv: string | undefined): PaymentModeSummary {
+export function paymentModeSummary(selection: ProviderSelection, flag: unknown, paymentEnv: string | undefined, t: OdemeT = ODEME_TR): PaymentModeSummary {
   const configured = selection.missing.length === 0 && selection.provider.isConfigured().ok;
   return {
     driver: selection.provider.id,
     requested: selection.requested || null,
-    reason: selection.fallbackReason ? REASON_LABELS[selection.fallbackReason] : 'Seçili sürücü etkin.',
+    reason: t(selection.fallbackReason ? (`neden.${selection.fallbackReason satisfies FallbackReason}` as const) : 'neden.etkin'),
     configured,
     missing: [...selection.missing],
     flag: flag === true ? true : flag === false ? false : null,
@@ -109,9 +109,10 @@ export function paymentModeSummary(selection: ProviderSelection, flag: unknown, 
 }
 
 /** Ofis abonelik durum kartı: org_entitlement aşaması */
-export const ENTITLEMENT_PHASE_LABELS: Record<string, { label: string; tone: Tone; hint: string }> = {
-  full: { label: 'Tam kullanım', tone: 'success', hint: 'Tüm paket özellikleri açık.' },
-  grace: { label: 'Ek süre', tone: 'warning', hint: 'Süre doldu; ek süre içinde yenilerseniz kısıtlama olmaz.' },
-  restricted: { label: 'Kısıtlı', tone: 'danger', hint: 'Yeni kayıt açılamaz; verileriniz silinmez.' },
-  suspended: { label: 'Askıda', tone: 'danger', hint: 'Ziyaretçi siteniz kapalı; verileriniz silinmez.' },
-};
+export const entitlementPhaseLabels = (t: SayfaT): Record<string, Etiket & { hint: string }> => ({
+  full: { label: t('asama.full'), tone: 'success', hint: t('asamaIpucu.full') },
+  grace: { label: t('asama.grace'), tone: 'warning', hint: t('asamaIpucu.grace') },
+  restricted: { label: t('asama.restricted'), tone: 'danger', hint: t('asamaIpucu.restricted') },
+  suspended: { label: t('asama.suspended'), tone: 'danger', hint: t('asamaIpucu.suspended') },
+});
+export const ENTITLEMENT_PHASE_LABELS = entitlementPhaseLabels(TR);

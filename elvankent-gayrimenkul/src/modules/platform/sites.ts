@@ -1,6 +1,8 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { isUuid } from '@/lib/utils';
 import type { SessionUser } from '@/platform/auth/session';
 import { parseFeatureOverrides, parseSiteConfig, type FeatureOverrides, type SiteConfig, type SiteStatus } from '@/site-config/schema';
@@ -77,8 +79,9 @@ export async function getSiteOr404(session: SessionUser, orgId: string): Promise
   return site;
 }
 
-export const SITE_STATUS_META: Record<SiteStatus, { label: string; tone: 'success' | 'warning' | 'neutral' }> = {
-  active: { label: 'Yayında', tone: 'success' },
-  maintenance: { label: 'Bakım modu', tone: 'warning' },
-  draft: { label: 'Yayında değil', tone: 'neutral' },
-};
+export const siteStatusMeta = (t: T<typeof KONSOL_DURUM.tr>): Record<SiteStatus, { label: string; tone: 'success' | 'warning' | 'neutral' }> => ({
+  active: { label: t('site.active'), tone: 'success' },
+  maintenance: { label: t('site.maintenance'), tone: 'warning' },
+  draft: { label: t('site.draft'), tone: 'neutral' },
+});
+export const SITE_STATUS_META = siteStatusMeta(trCevirici(KONSOL_DURUM));

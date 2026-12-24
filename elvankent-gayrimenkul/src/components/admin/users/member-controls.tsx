@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { UYE_FORMU } from '@/i18n/tr/panel/uye-formu';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -21,20 +23,22 @@ import {
   setMemberStatus,
 } from '@/app/actions/admin-users';
 import { memberDialogTitle } from '@/components/admin/users/member-dialog-title';
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
+import { ROLLER } from '@/i18n/tr/panel/roller';
+import type { OrgRole } from '@/platform/auth/permissions';
 
 /**
  * Geçici şifre: YALNIZ yalıtılmış eski şema test ortamındaki üye ekleme yolu (createMemberLegacy, e-posta yapılandırılmamış)
  * kullanır. Şifre ve doğrulama sıfırlama (G-SEC-11) hiçbir zaman şifre göstermez; kişiye e-postayla bağlantı gider.
  * Yalnızca bir kez gösterilir; kaydedilmez ve loglanmaz.
  */
-function TemporaryPassword({ email, password, label = 'E-posta' }: { email: string; password: string; label?: string }) {
+function TemporaryPassword({ email, password }: { email: string; password: string }) {
+  const t = useT(UYE_FORMU);
   return (
     <div className="mt-5 space-y-4">
       <div className="rounded-xl border border-border bg-surface-muted/60 p-4">
-        <p className="text-[12.5px] font-semibold text-muted-foreground">{label}</p>
+        <p className="text-[12.5px] font-semibold text-muted-foreground">{t('eposta')}</p>
         <p className="mt-0.5 text-[14.5px] font-semibold break-all">{email}</p>
-        <p className="mt-3 text-[12.5px] font-semibold text-muted-foreground">Geçici şifre</p>
+        <p className="mt-3 text-[12.5px] font-semibold text-muted-foreground">{t('geciciSifre')}</p>
         <div className="mt-1 flex items-center gap-2">
           <code className="numeric flex-1 rounded-lg bg-surface px-3 py-2 font-mono text-[16px] tracking-wide select-all">{password}</code>
           <Button
@@ -43,26 +47,28 @@ function TemporaryPassword({ email, password, label = 'E-posta' }: { email: stri
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(password);
-                toast.success('Şifre kopyalandı.');
+                toast.success(t('sifreKopyalandi'));
               } catch {
-                toast.error('Kopyalanamadı; şifreyi elle seçin.');
+                toast.error(t('kopyalanamadi'));
               }
             }}
           >
-            <Copy /> Kopyala
+            <Copy /> {t('kopyala')}
           </Button>
         </div>
       </div>
       <ul className="list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-muted-foreground">
-        <li>Bu şifre yalnızca şimdi gösterilir; kaydedilmez. Kişiye güvenli bir kanaldan (yüz yüze, telefonla) iletin.</li>
-        <li>İlk girişte kendi şifresini belirlemesi istenir.</li>
-        <li>Giriş sayfası: yönetim panelinin /admin/giris adresi.</li>
+        <li>{t('geciciNot')}</li>
+        <li>{t('geciciNot2')}</li>
+        <li>{t('geciciNot3')}</li>
       </ul>
     </div>
   );
 }
 
 export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; disabledReason?: string }) {
+  const t = useT(UYE_FORMU);
+  const tRol = useT(ROLLER);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -85,12 +91,12 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
     >
       <DialogTrigger asChild>
         <Button disabled={Boolean(disabledReason)} title={disabledReason}>
-          <UserPlus /> Yeni kullanıcı
+          <UserPlus /> {t('yeniKullanici')}
         </Button>
       </DialogTrigger>
       <DialogContent
-        title={memberDialogTitle(result)}
-        description={result ? undefined : 'Ekibinize danışman, editör veya yönetici davet edin. Kişi daveti kabul edince ekibe katılır.'}
+        title={memberDialogTitle(result, t)}
+        description={result ? undefined : t('yeniAciklama')}
         size="lg"
       >
         {result ? (
@@ -98,28 +104,28 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
             {result.awaiting ? (
               result.invitationSent ? (
                 <p className="mt-5 rounded-xl bg-success-soft p-4 text-[14px] text-success" data-member-invited>
-                  {result.email} adresine tek kullanımlık davet bağlantısı gönderildi. Kişi daveti kabul ettiğinde ekibinize katılır; o zamana kadar &quot;Bekleyen davetler&quot; listesinde görünür ve bir kullanıcı koltuğu ayrılır.
+                  {t('davetGitti', { email: result.email })}
                 </p>
               ) : (
                 <p className="mt-5 rounded-xl bg-warning-soft p-4 text-[14px] text-warning" data-member-invited>
-                  Davet oluşturuldu ancak e-posta gönderilemedi. &quot;Bekleyen davetler&quot; listesinden &quot;Yeniden gönder&quot; ile tekrar deneyin.
+                  {t('davetGitmedi')}
                 </p>
               )
             ) : result.invited ? (
               result.invitationSent ? (
                 <p className="mt-5 rounded-xl bg-success-soft p-4 text-[14px] text-success" data-member-invited>
-                  {result.email} adresine tek kullanımlık davet bağlantısı gönderildi. Kişi bağlantıyla kendi şifresini belirleyip hesabını etkinleştirir; şifre kimseye gösterilmez.
+                  {t('etkinlestirmeGitti', { email: result.email })}
                 </p>
               ) : (
                 <p className="mt-5 rounded-xl bg-warning-soft p-4 text-[14px] text-warning" data-member-invited>
-                  Kullanıcı eklendi ancak davet e-postası gönderilemedi. Kullanıcı listesinden &quot;Daveti tekrar gönder&quot; ile yeniden deneyin.
+                  {t('etkinlestirmeGitmedi')}
                 </p>
               )
             ) : result.password ? (
               <TemporaryPassword email={result.email} password={result.password} />
             ) : (
               <p className="mt-5 rounded-xl bg-success-soft p-4 text-[14px] text-success">
-                Bu e-posta ile kayıtlı mevcut bir hesap ekibinize eklendi. Kişi mevcut şifresiyle giriş yapabilir.
+                {t('mevcutHesap')}
               </p>
             )}
             <div className="mt-6 flex justify-end">
@@ -130,7 +136,7 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
                   setResult(null);
                 }}
               >
-                Tamam
+                {t('tamam')}
               </Button>
             </div>
           </>
@@ -157,17 +163,17 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
               router.refresh();
             }}
           >
-            <Field label="Ad soyad" htmlFor="nm-name" required error={errors.full_name}>
+            <Field label={t('adSoyad')} htmlFor="nm-name" required error={errors.full_name}>
               <Input id="nm-name" name="full_name" maxLength={100} autoComplete="off" required />
             </Field>
-            <Field label="E-posta" htmlFor="nm-email" required error={errors.email} hint="Giriş için kullanılır.">
+            <Field label={t('eposta')} htmlFor="nm-email" required error={errors.email} hint={t('epostaIpucu')}>
               <Input id="nm-email" name="email" type="email" maxLength={160} autoComplete="off" required />
             </Field>
-            <Field label="Rol" htmlFor="nm-role" hint={ROLE_DESCRIPTIONS[role]} error={errors.role}>
+            <Field label={t('rol')} htmlFor="nm-role" hint={tRol(`rolAciklama.${role}`)} error={errors.role}>
               <Select id="nm-role" value={role} onChange={(e) => setRole(e.target.value as OrgRole)}>
                 {roles.map((r) => (
                   <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
+                    {tRol(`rol.${r}`)}
                   </option>
                 ))}
               </Select>
@@ -179,10 +185,10 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
             )}
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setOpen(false)}>
-                Vazgeç
+                {t('vazgec')}
               </Button>
               <Button type="submit" loading={pending}>
-                Kullanıcıyı ekle
+                {t('kullaniciEkle')}
               </Button>
             </div>
           </form>
@@ -213,6 +219,7 @@ export function MemberMenu({
   /** Şifre değişikliği bekliyor (ör. sıfırlama bağlantısı gidemedi ya da süresi doldu): bağlantı yeniden gönderilebilir */
   resetPending?: boolean;
 }) {
+  const t = useT(UYE_FORMU);
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<null | 'disable' | 'remove' | 'reset' | 'mfa'>(null);
@@ -220,10 +227,10 @@ export function MemberMenu({
   async function run(fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) {
     const res = await fn();
     if (!res.ok) {
-      toast.error(res.error ?? 'İşlem yapılamadı.');
+      toast.error(res.error ?? t('yapilamadi'));
       return false;
     }
-    toast.success(res.message ?? 'İşlem tamamlandı.');
+    toast.success(res.message ?? t('tamamlandi'));
     startTransition(() => router.refresh());
     return true;
   }
@@ -232,77 +239,77 @@ export function MemberMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-xs" variant="ghost" aria-label={`${name} için işlemler`}>
+          <Button size="icon-xs" variant="ghost" aria-label={t('islemler', { ad: name })}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {status === 'active' ? (
             <DropdownMenuItem onSelect={() => setConfirm('disable')}>
-              <Power /> Devre dışı bırak
+              <Power /> {t('devreDisiBirak')}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => void run(() => setMemberStatus(userId, 'active'))}>
-              <Power /> Yeniden etkinleştir
+              <Power /> {t('yenidenEtkinlestir')}
             </DropdownMenuItem>
           )}
           {canInvite && status === 'active' && (
             <DropdownMenuItem onSelect={() => void run(() => resendMemberInvitation(userId))}>
-              <Mail /> Daveti tekrar gönder
+              <Mail /> {t('davetiTekrarGonder')}
             </DropdownMenuItem>
           )}
           {canReset && !canInvite && resetPending && status === 'active' && (
             <DropdownMenuItem onSelect={() => void run(() => resendMemberResetLink(userId))}>
-              <Mail /> Bağlantıyı yeniden gönder
+              <Mail /> {t('baglantiyiYenidenGonder')}
             </DropdownMenuItem>
           )}
           {canReset && !canInvite && (
             <DropdownMenuItem onSelect={() => setConfirm('reset')}>
-              <KeyRound /> Şifre belirleme bağlantısı gönder
+              <KeyRound /> {t('sifreBaglantisi')}
             </DropdownMenuItem>
           )}
           {canReset && mfaEnabled && (
             <DropdownMenuItem onSelect={() => setConfirm('mfa')}>
-              <ShieldOff /> İki adımlı doğrulamayı sıfırla
+              <ShieldOff /> {t('ikiAdimSifirla')}
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onSelect={() => setConfirm('remove')}>
-            <UserMinus /> Ekipten çıkar
+            <UserMinus /> {t('ekiptenCikar')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog
         open={confirm === 'disable'}
         onOpenChange={(v) => !v && setConfirm(null)}
-        title={`${name} devre dışı bırakılsın mı?`}
-        description="Kişi yönetim paneline erişemez; kayıtları ve geçmişi korunur. Daha sonra yeniden etkinleştirebilirsiniz."
-        confirmLabel="Devre dışı bırak"
+        title={t('devreDisiBaslik', { ad: name })}
+        description={t('devreDisiAciklama')}
+        confirmLabel={t('devreDisiBirak')}
         onConfirm={() => run(() => setMemberStatus(userId, 'disabled'))}
       />
       <ConfirmDialog
         open={confirm === 'remove'}
         onOpenChange={(v) => !v && setConfirm(null)}
-        title={`${name} ekipten çıkarılsın mı?`}
-        description="Kişinin bu ofisteki erişimi kalkar. Oluşturduğu ilan ve kayıtlar silinmez."
-        confirmLabel="Ekipten çıkar"
+        title={t('cikarBaslik', { ad: name })}
+        description={t('cikarAciklama')}
+        confirmLabel={t('ekiptenCikar')}
         destructive
         onConfirm={() => run(() => removeMember(userId))}
       />
       <ConfirmDialog
         open={confirm === 'reset'}
         onOpenChange={(v) => !v && setConfirm(null)}
-        title={`${name} için şifre sıfırlansın mı?`}
-        description={`Mevcut şifresi geçersiz olur ve açık oturumları kapatılır. ${email ?? 'Kişinin'} adresine tek kullanımlık şifre belirleme bağlantısı gönderilir; şifreyi kişi kendisi belirler, kimseye gösterilmez.`}
-        confirmLabel="Bağlantı gönder"
+        title={t('sifreBaslik', { ad: name })}
+        description={email ? t('sifreAciklama', { email }) : t('sifreAciklamaAdressiz')}
+        confirmLabel={t('baglantiGonder')}
         onConfirm={() => run(() => resetMemberPassword(userId))}
       />
       <ConfirmDialog
         open={confirm === 'mfa'}
         onOpenChange={(v) => !v && setConfirm(null)}
-        title={`${name} için iki adımlı doğrulama sıfırlansın mı?`}
-        description="Telefonunu kaybeden veya değiştiren kişi için kullanın. Kişinin kimliğini doğruladığınızdan emin olun. Doğrulama sıfırlanır, şifresi de yenilenir ve açık oturumları kapatılır. Kişinin e-posta adresine şifre belirleme bağlantısı gönderilir; şifresini kendisi belirler ve doğrulamayı yeniden kurar."
-        confirmLabel="Sıfırla"
+        title={t('ikiAdimBaslik', { ad: name })}
+        description={t('ikiAdimAciklama')}
+        confirmLabel={t('sifirla')}
         destructive
         onConfirm={() => run(() => resetMemberMfa(userId))}
       />
@@ -312,6 +319,7 @@ export function MemberMenu({
 
 /** Bekleyen ekip daveti: yeniden gönder (yeni bağlantı) / iptal et */
 export function InviteActions({ inviteId, email, canResend }: { inviteId: string; email: string; canResend: boolean }) {
+  const t = useT(UYE_FORMU);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
@@ -326,28 +334,29 @@ export function InviteActions({ inviteId, email, canResend }: { inviteId: string
             start(async () => {
               const res = await resendPendingInvite(inviteId);
               if (!res.ok) toast.error(res.error);
-              else toast.success(`Davet ${email} adresine yeniden gönderildi; önceki bağlantı geçersiz.`);
+              else toast.success(t('davetYenidenGitti', { email }));
               router.refresh();
             })
           }
         >
-          <Mail /> Yeniden gönder
+          <Mail /> {t('yenidenGonder')}
         </Button>
       )}
       <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirm(true)}>
-        İptal et
+        {t('iptalEt')}
       </Button>
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="Davet iptal edilsin mi?"
-        description={`${email} için oluşturulan davet bağlantısı hemen geçersiz olur ve ayrılan koltuk boşalır.`}
-        confirmLabel="Daveti iptal et"
+        title={t('davetIptalBaslik')}
+        description={t('davetIptalAciklama', { email })}
+        confirmLabel={t('davetiIptalEt')}
+        cancelLabel={t('davetVazgec')}
         destructive
         onConfirm={async () => {
           const res = await revokePendingInvite(inviteId);
           if (!res.ok) toast.error(res.error);
-          else toast.success('Davet iptal edildi.');
+          else toast.success(t('davetIptalEdildi'));
           router.refresh();
         }}
       />

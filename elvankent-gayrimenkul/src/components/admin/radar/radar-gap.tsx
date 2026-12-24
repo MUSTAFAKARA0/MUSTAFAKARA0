@@ -1,10 +1,12 @@
+import { getT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { BarChart3, Building2, SearchX, Users } from 'lucide-react';
 import { EmptyPanel, Panel, StatCard, TableWrap, Th, td } from '@/components/panel/ui';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { TALEP_RADAR } from '@/i18n/tr/panel/talep-radar';
 import { cn } from '@/lib/utils';
 import { getDemandGap, type RadarResult } from '@/modules/crm/radar';
-import { RADAR_K, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare, type RadarGap } from '@/modules/crm/radar-shared';
+import { RADAR_K, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare, type RadarGap, type RadarT } from '@/modules/crm/radar-shared';
 import { gapListingHref, radarGapView, radarHref, radarRpcFilters, type RadarGapView, type RadarQuery } from '@/modules/crm/radar-view';
 import type { OrgContext } from '@/platform/auth/session';
 import { CountText } from './radar-sections';
@@ -33,11 +35,11 @@ export async function RadarGapSection({ ctx, q, visibility }: { ctx: OrgContext;
 
 /** Bölüm yüklenirken (Suspense yedeği): sekmenin kalanı hemen görünür */
 export function RadarGapSkeleton({ q }: { q: RadarQuery }) {
+  const t = getT(TALEP_RADAR);
   return (
     <div role="status" aria-live="polite" className="space-y-4" data-radar-gap="loading">
       <p className="text-[13px] text-muted-foreground">
-        {q.section === 'ilanlar' ? 'En çok aranan ilanlar hesaplanıyor…' : 'Karşılanmamış talep hesaplanıyor…'} Kriterler ilanlarla KARAYS Match kuralıyla
-        karşılaştırılıyor.
+        {t('bosluk.bekleyin', { is: q.section === 'ilanlar' ? t('bosluk.ilanlarHesaplaniyor') : t('bosluk.hesaplaniyor') })}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3" aria-hidden>
         <div className="h-28 animate-pulse rounded-2xl bg-surface-muted motion-reduce:animate-none" />
@@ -48,34 +50,35 @@ export function RadarGapSkeleton({ q }: { q: RadarQuery }) {
   );
 }
 
-const STATE: Record<Exclude<RadarGapView, 'ok'>, { title: string; text: string }> = {
+const durumlar = (t: RadarT): Record<Exclude<RadarGapView, 'ok'>, { title: string; text: string }> => ({
   pending: {
-    title: 'Karşılanmamış talep güncelleme uygulandığında açılacak',
-    text: "Bu bölüm için veritabanı güncellemesi henüz uygulanmadı. Talep Radar'ın diğer bölümleri çalışmaya devam ediyor.",
+    title: t('bosluk.bekleyen'),
+    text: t('bosluk.bekleyenAciklama'),
   },
   upgrade: {
-    title: 'Karşılanmamış talep KARAYS Match ile çalışır',
-    text: "Bu bölüm müşteri kriterlerini ilanlarınızla KARAYS Match kuralıyla karşılaştırır. KARAYS Match paketinizde bulunmuyor; Profesyonel ya da Kurumsal pakete geçin. Talep Radar'ın diğer bölümleri çalışmaya devam ediyor.",
+    title: t('bosluk.matchGerekli'),
+    text: t('bosluk.matchGerekliAciklama'),
   },
-  forbidden: { title: 'Bu bölümü görüntüleme yetkiniz yok', text: 'Karşılanmamış talep, talepleri görüntüleyebilen roller içindir.' },
-  suspended: { title: 'Abonelik askıda: bu bölüm kapalı', text: 'Abonelik yeniden etkinleştiğinde açılır. Kayıtlarınız silinmedi.' },
+  forbidden: { title: t('bosluk.yetkiYok'), text: t('bosluk.yetkiYokAciklama') },
+  suspended: { title: t('bosluk.askida'), text: t('bosluk.askidaAciklama') },
   too_broad: {
-    title: 'Seçim bu analiz için çok geniş',
-    text: 'Karşılanmamış talep her etkin kriteri her yayındaki ilanla karşılaştırır; bu seçimde hesap çok uzun sürer. Bir ilçe seçin ya da kapsamı "Kendi müşterilerim" yapın.',
+    title: t('bosluk.genis'),
+    text: t('bosluk.genisAciklama'),
   },
-  invalid_filter: { title: 'Süzgeç geçersiz', text: 'Seçilen il, ilçe ya da kategori geçerli değil. Süzgeçleri temizleyip yeniden deneyin.' },
+  invalid_filter: { title: t('suzgecGecersiz'), text: t('suzgecGecersizAciklama') },
   failed: {
-    title: 'Bu bölüm yüklenemedi',
-    text: "Talep Radar'ın diğer bölümleri etkilenmedi. Sayfayı yenileyerek tekrar deneyin.",
+    title: t('bosluk.yuklenemedi'),
+    text: t('bosluk.yuklenemediAciklama'),
   },
-};
+});
 
 export function RadarGapState({ view, q }: { view: Exclude<RadarGapView, 'ok'>; q: RadarQuery }) {
-  const s = STATE[view];
+  const t = getT(TALEP_RADAR);
+  const s = durumlar(t)[view];
   const action =
     view === 'too_broad' && q.filters.scope !== 'mine' ? (
       <Link href={radarHref(q, { kapsam: 'benim' })} className="text-[13px] font-semibold text-primary-ink underline-offset-4 hover:underline">
-        Kendi müşterilerimle hesapla
+        {t('bosluk.benimle')}
       </Link>
     ) : undefined;
   return (
@@ -88,32 +91,29 @@ export function RadarGapState({ view, q }: { view: Exclude<RadarGapView, 'ok'>; 
 }
 
 function GapNotes({ asOf, visibility, listings }: { asOf: string; visibility: string; listings?: boolean }) {
+  const t = getT(TALEP_RADAR);
+  const { formatDateTime } = getFormat();
   return (
-    <ul aria-label="Okuma notları" className="mt-6 space-y-1 rounded-xl bg-surface-muted/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted-foreground">
+    <ul aria-label={t('okumaNotlari')} className="mt-6 space-y-1 rounded-xl bg-surface-muted/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted-foreground">
       <li>
-        <strong className="font-semibold text-foreground/80">Yalnız tam eşleşme sayılır:</strong> KARAYS Match&apos;in ±%10 bütçe toleransıyla bulduğu yakın
-        eşleşmeler karşılanmış sayılmaz. Eşleşme kuralı Eşleşmeler ve ilan ekranındakiyle aynıdır.
+        <strong className="font-semibold text-foreground/80">{t('bosluk.tamBaslik')}</strong> {t('bosluk.tamNot')}
       </li>
       <li>
-        <strong className="font-semibold text-foreground/80">Referans zamanı:</strong> {formatDateTime(asOf)}. Etkin kriterler ve yayındaki ilanlar o andaki
-        hâliyle karşılaştırılır.
+        <strong className="font-semibold text-foreground/80">{t('referansZamani')}</strong> {t('bosluk.referans', { zaman: formatDateTime(asOf) })}
       </li>
       <li>
-        <strong className="font-semibold text-foreground/80">Görünürlüğünüz:</strong> {visibility}
+        <strong className="font-semibold text-foreground/80">{t('gorunurlugunuz')}</strong> {visibility}
       </li>
       <li>
-        <strong className="font-semibold text-foreground/80">&lt;{RADAR_K} hücreler gösterilmez:</strong> 1–{RADAR_K - 1} tekil müşteri içeren hücrede sayı
-        yazılmaz; karşılanan müşteri sayısı talepten çıkarılıp bulunamasın diye bazen karşılanmamış sayı da gizlenir.
+        <strong className="font-semibold text-foreground/80">{t('not.gizliBaslik', { k: RADAR_K })}</strong> {t('bosluk.gizliNot', { n: RADAR_K - 1 })}
       </li>
       {listings ? (
         <li>
-          <strong className="font-semibold text-foreground/80">Sayı = ilana tam uyan etkin kriteri olan tekil müşteri.</strong> Bir müşteri birden çok ilana
-          uyabilir; satırlar toplanmaz. Müşterileri görmek için ilanın &quot;Uygun müşteriler&quot; bölümünü açın.
+          <strong className="font-semibold text-foreground/80">{t('bosluk.ilanBaslik')}</strong> {t('bosluk.ilanNot')}
         </li>
       ) : (
         <li>
-          <strong className="font-semibold text-foreground/80">Bölgede karşılanmamış:</strong> o bölgeyi arayan ve o bölgedeki hiçbir yayındaki ilanla tam
-          eşleşmeyen müşteri. Arz = ofisinizin yayındaki ilanları (piyasa değil). Bir müşteri birden çok bölgede yer alabilir; satırlar toplanmaz.
+          <strong className="font-semibold text-foreground/80">{t('bosluk.bolgeBaslik')}</strong> {t('bosluk.bolgeNot')}
         </li>
       )}
     </ul>
@@ -121,8 +121,10 @@ function GapNotes({ asOf, visibility, listings }: { asOf: string; visibility: st
 }
 
 export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: RadarQuery; visibility: string }) {
+  const t = getT(TALEP_RADAR);
+  const { formatDecimal, formatNumber } = getFormat();
   const level = data.meta.level;
-  const childLabel = level === 'city' ? 'İl' : level === 'district' ? 'İlçe' : 'Mahalle';
+  const childLabel = level === 'city' ? t('duzey.city') : level === 'district' ? t('duzey.district') : t('duzey.neighborhood');
   const drill = (id: number) =>
     level === 'city' ? radarHref(q, { il: String(id), ilce: null }) : level === 'district' ? radarHref(q, { ilce: String(id) }) : null;
   const share = gapShare(data.totals);
@@ -130,24 +132,24 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
     <div className="space-y-6" data-radar-gap="ok">
       <section aria-labelledby="radar-bosluk-kartlar" className="space-y-3">
         <h2 id="radar-bosluk-kartlar" className="sr-only">
-          Karşılanmamış talep özeti
+          {t('bosluk.ozet')}
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           <StatCard
-            label="Etkin müşteri"
+            label={t('etkinMusteri')}
             value={<CountText cell={data.totals.active} />}
             icon={Users}
             tone="primary"
-            hint="Seçili kümede etkin kriteri olan tekil müşteri"
+            hint={t('bosluk.etkinIpucu')}
           />
           <StatCard
-            label="Hiçbir ilanla tam eşleşmeyen"
+            label={t('bosluk.eslesmeyen')}
             value={<CountText cell={data.totals.unmet} />}
             icon={SearchX}
             hint={
               share === null
-                ? 'Kriterlerinin hiçbiri yayındaki bir ilanla tam eşleşmeyen tekil müşteri'
-                : `Etkin müşterilerin %${share.toLocaleString('tr-TR')}'i`
+                ? t('bosluk.eslesmeyenIpucu')
+                : t('bosluk.payi', { oran: formatDecimal(share, {}) })
             }
           />
         </div>
@@ -155,29 +157,29 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
       <Panel
         title={
           level === 'city'
-            ? 'İllere göre karşılanmamış talep'
+            ? t('bosluk.illereGore')
             : level === 'district'
-              ? 'İlçelere göre karşılanmamış talep'
-              : 'Mahallelere göre karşılanmamış talep'
+              ? t('bosluk.ilcelereGore')
+              : t('bosluk.mahallelereGore')
         }
-        description="Bölgeyi arayan müşterilerden o bölgedeki hiçbir yayındaki ilanla tam eşleşmeyenler ve nedeni. Bölge adına tıklayarak alt düzeye inin."
+        description={t('bosluk.bolgeAciklama')}
         bodyClassName="p-0 sm:p-0"
       >
         {data.regions.length === 0 ? (
-          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">Bu süzgeçte bölgesel talep yok.</p>
+          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">{t('bosluk.bolgeBos')}</p>
         ) : (
-          <TableWrap caption="Bölgelere göre karşılanmamış talep" zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
+          <TableWrap caption={t('bosluk.tablo')} zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <thead className="border-b border-border bg-surface-muted/50">
               <tr>
                 <Th>{childLabel}</Th>
                 <Th className="text-right whitespace-normal">
-                  Talep <span className="block text-[11px] font-semibold tracking-normal normal-case">tekil müşteri</span>
+                  {t('talepSutunu')} <span className="block text-[11px] font-semibold tracking-normal normal-case">{t('tekilMusteri')}</span>
                 </Th>
-                <Th className="text-right whitespace-normal">Karşılanmamış</Th>
+                <Th className="text-right whitespace-normal">{t('bosluk.karsilanmamis')}</Th>
                 <Th className="text-right whitespace-normal">
-                  Arz <span className="block text-[11px] font-semibold tracking-normal normal-case">yayındaki ilan</span>
+                  {t('arzSutunu')} <span className="block text-[11px] font-semibold tracking-normal normal-case">{t('yayindakiIlan')}</span>
                 </Th>
-                <Th className="whitespace-normal">Neden</Th>
+                <Th className="whitespace-normal">{t('bosluk.neden')}</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -202,7 +204,7 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
                       <CountText cell={r.unmet} className="font-semibold" />
                     </td>
                     <td className={cn(td, 'numeric text-right')}>{formatNumber(r.supply)}</td>
-                    <td className={cn(td, 'text-[12.5px] text-muted-foreground')}>{gapReasonText(r) || '—'}</td>
+                    <td className={cn(td, 'text-[12.5px] text-muted-foreground')}>{gapReasonText(r, t) || '—'}</td>
                   </tr>
                 );
               })}
@@ -216,27 +218,28 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
 }
 
 export function RadarGapListings({ data, visibility }: { data: RadarGap; visibility: string }) {
+  const t = getT(TALEP_RADAR);
   return (
     <div className="space-y-6" data-radar-gap="ok">
       <Panel
-        title="En çok aranan ilanlar"
-        description={`Yayındaki ilanlarınız, kriterlerine tam uyan tekil müşteri sayısına göre (ilk ${data.meta.listing_limit}). İlana tıklayarak uygun müşterileri görün.`}
+        title={t('bolum.ilanlar')}
+        description={t('ilanlar.aciklama', { n: data.meta.listing_limit })}
         bodyClassName="p-0 sm:p-0"
       >
         {data.listings.length === 0 ? (
           <EmptyPanel
             icon={Building2}
-            title="Bu süzgeçte tam eşleşen ilan yok"
-            description="Seçili bölgede, ilan türünde ve kategoride hiçbir yayındaki ilan bir müşteri kriterine tam uymuyor."
+            title={t('ilanlar.bos')}
+            description={t('ilanlar.bosAciklama')}
           />
         ) : (
-          <TableWrap caption="En çok aranan ilanlar" zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
+          <TableWrap caption={t('bolum.ilanlar')} zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <thead className="border-b border-border bg-surface-muted/50">
               <tr>
-                <Th>İlan</Th>
-                <Th className="whitespace-normal">Konum</Th>
+                <Th>{t('ilan')}</Th>
+                <Th className="whitespace-normal">{t('konum')}</Th>
                 <Th className="text-right whitespace-normal">
-                  Tam eşleşen <span className="block text-[11px] font-semibold tracking-normal normal-case">tekil müşteri</span>
+                  {t('ilanlar.tamEslesen')} <span className="block text-[11px] font-semibold tracking-normal normal-case">{t('tekilMusteri')}</span>
                 </Th>
               </tr>
             </thead>
@@ -244,7 +247,7 @@ export function RadarGapListings({ data, visibility }: { data: RadarGap; visibil
               {data.listings.map((l) => (
                 <tr key={l.id}>
                   <th scope="row" className={cn(td, 'max-w-80 text-left')}>
-                    <Link href={gapListingHref(l.id)} className="block truncate font-semibold hover:underline" title={`${l.title} — uygun müşteriler`}>
+                    <Link href={gapListingHref(l.id)} className="block truncate font-semibold hover:underline" title={t('ilanlar.uygunMusteriler', { baslik: l.title })}>
                       {l.title}
                     </Link>
                     <span className="mt-0.5 block text-[12.5px] font-normal text-muted-foreground">{l.reference_no}</span>
@@ -252,11 +255,11 @@ export function RadarGapListings({ data, visibility }: { data: RadarGap; visibil
                   <td className={cn(td, 'text-[13px] text-muted-foreground')}>{[l.district, l.neighborhood].filter(Boolean).join(' / ') || l.city || '—'}</td>
                   <td className={cn(td, 'text-right')}>
                     {l.customers.suppressed || l.customers.customers === null ? (
-                      <span className="text-[12.5px] font-medium text-muted-foreground" title={`1–${RADAR_K - 1} tekil müşteri: tam sayı gösterilmez`}>
+                      <span className="text-[12.5px] font-medium text-muted-foreground" title={t('ilanlar.gizliIpucu', { n: RADAR_K - 1 })}>
                         {RADAR_RANGE_TEXT}
                       </span>
                     ) : (
-                      <span className="numeric font-semibold">{gapListingText(l.customers)}</span>
+                      <span className="numeric font-semibold">{gapListingText(l.customers, t.locale)}</span>
                     )}
                   </td>
                 </tr>

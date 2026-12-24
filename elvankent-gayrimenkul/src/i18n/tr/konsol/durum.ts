@@ -1,0 +1,33 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** Müşteri ofisi, abonelik ve web sitesi durumlarının adları; durum kodu çevrilmez */
+export const KONSOL_DURUM = modul('konsol/durum', {
+  'musteri.suspended': 'Askıda',
+  'musteri.invited': 'Davet bekliyor',
+  'musteri.setup': 'Kurulumda',
+  'musteri.ready': 'Yayına hazır',
+  'musteri.live': 'Yayında',
+  'musteri.attention': 'Dikkat',
+  'sorun.sahipYok': 'Aktif sahip hesabı yok',
+  'sorun.davetDoldu': 'Sahip davetinin süresi doldu',
+  'sorun.davetYok': 'Sahip daveti gönderilmedi',
+  'sorun.odeme': 'Ödeme gecikmede',
+  'sorun.denemeBitti': 'Deneme süresi bitti',
+  'sorun.abonelikYok': 'Aktif abonelik yok',
+  'sorun.alanAdi': 'Alan adı {n} günden uzun süredir bağlanmayı bekliyor',
+  'sorun.yayinYok': 'Site ziyaretçilere açık ama hiç yayınlanmadı',
+  'ofis.active': 'Aktif',
+  'ofis.suspended': 'Askıda',
+  'ofis.cancelled': 'Kapatıldı',
+  'abonelik.trialing': 'Deneme',
+  'abonelik.active': 'Aktif',
+  'abonelik.past_due': 'Ödeme gecikmiş',
+  'abonelik.cancelled': 'İptal',
+  'abonelik.expired': 'Süresi doldu',
+  'site.active': 'Yayında',
+  'site.maintenance': 'Bakım modu',
+  'site.draft': 'Yayında değil',
+  'rozet.draft': 'Taslak',
+  'rozet.active': 'Yayında',
+  'rozet.maintenance': 'Bakımda',
+});

@@ -1,3 +1,5 @@
+import { useT } from '#i18n';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import Link from '@/components/common/intent-link';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -9,9 +11,10 @@ export interface Crumb {
 
 /** Sayfa yolu: son öğe geçerli sayfadır (aria-current), diğerleri bağlantıdır */
 export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: string }) {
+  const t = useT(PANEL_ORTAK);
   if (items.length === 0) return null;
   return (
-    <nav aria-label="Sayfa yolu" className={cn('mb-2', className)}>
+    <nav aria-label={t('sayfaYolu')} className={cn('mb-2', className)}>
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px] text-muted-foreground">
         {items.map((c, i) => {
           const last = i === items.length - 1;

@@ -245,7 +245,7 @@ describe('MIU-04 davet e-postası', () => {
     // Tek imza: hesap durumu parametresi yok
     assert.match(
       read('src/modules/platform/invitations/email.ts'),
-      /export function buildMemberInviteEmail\(input: \{ organizationName: string; roleLabel: string; link: string; expiresAt: string \}\)/,
+      /export function buildMemberInviteEmail\(input: \{ organizationName: string; roleLabel: string; link: string; expiresAt: string \}, locale: Locale = 'tr'\)/,
     );
   });
 });

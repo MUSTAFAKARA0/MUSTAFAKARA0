@@ -3,6 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { Columns3, History, LayoutList, Pencil, Plus, Search } from 'lucide-react';
+import { useT } from '#i18n';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,17 +17,16 @@ import { Select } from '@/components/ui/form-controls';
 import type { CriteriaTaxonomy } from '@/components/crm/criteria-fields';
 import { CriteriaEditor } from '@/components/admin/crm/criteria-editor';
 import { setCriteriaStatus } from '@/app/actions/admin-criteria';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
 import { cn } from '@/lib/utils';
 import {
-  CATEGORY_LABELS,
-  CRITERIA_STATUS_LABELS,
   CRITERIA_STATUS_TONES,
   CRITERIA_STATUSES,
   EMPTY_CRITERIA,
   formatMoney,
+  makeRoomLabel,
   rangeText,
-  roomLabel,
+  type CriteriaCategory,
   type CriteriaInput,
   type CriteriaStatus,
 } from '@/modules/crm/criteria-schema';
@@ -64,16 +69,6 @@ export interface CriteriaHistoryView {
   by: string | null;
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  created: 'Oluşturuldu',
-  updated: 'Güncellendi',
-  status: 'Durum değişti',
-  merged: 'Birleştirmeyle taşındı',
-  anonymized: 'Anonimleştirildi',
-};
-const SOURCE_LABELS: Record<string, string> = { panel: 'Panel', web: 'Web formu', lead: 'Talepten' };
-const PRIORITY_LABELS: Record<string, string> = { high: 'Yüksek', normal: 'Normal', low: 'Düşük' };
-
 export function toInput(c: CriteriaView): CriteriaInput {
   return {
     title: c.title,
@@ -99,51 +94,54 @@ export function toInput(c: CriteriaView): CriteriaInput {
 }
 
 function useLabels(taxonomy: CriteriaTaxonomy, neighborhoodNames: Record<number, string>) {
+  const t = useT(KRITER_PANELI);
+  const tKriter = useT(KRITER);
+  const { formatNumber, formatRooms } = useFormat();
   return useMemo(() => {
-    const type = new Map(taxonomy.propertyTypes.map((t) => [t.id, t.name]));
+    const type = new Map(taxonomy.propertyTypes.map((p) => [p.id, p.name]));
     const city = new Map(taxonomy.cities.map((c) => [c.id, c.name]));
     const district = new Map(taxonomy.districts.map((d) => [d.id, d.name]));
     const feature = new Map(taxonomy.features.map((f) => [f.id, f.label]));
-    const nf = new Intl.NumberFormat('tr-TR');
+    const [belirtilmedi, farkEtmez, roomLabel] = [tKriter('belirtilmedi'), tKriter('farkEtmez'), makeRoomLabel(tKriter, formatRooms)];
     return {
       purpose: (c: CriteriaView) =>
-        `${c.listingType === 'sale' ? 'Satılık' : 'Kiralık'} · ${c.category ? CATEGORY_LABELS[c.category as keyof typeof CATEGORY_LABELS] : 'tür belirtilmedi'}`,
+        `${t(`amac.${c.listingType}`)} · ${c.category ? tKriter(`kategori.${c.category as CriteriaCategory}`) : t('turBelirtilmedi')}`,
       types: (c: CriteriaView) =>
         c.propertyTypeIds === null
-          ? 'Belirtilmedi'
+          ? belirtilmedi
           : c.propertyTypeIds.length === 0
-            ? 'Fark etmez'
+            ? farkEtmez
             : c.propertyTypeIds.map((id) => type.get(id) ?? '—').join(', '),
       locations: (c: CriteriaView) =>
         c.locationAny
-          ? 'Fark etmez'
+          ? farkEtmez
           : c.locations.length === 0
-            ? 'Belirtilmedi'
+            ? belirtilmedi
             : c.locations
                 .map((l) =>
                   [
                     city.get(l.cityId),
                     l.districtId ? district.get(l.districtId) : null,
-                    l.neighborhoodId ? (neighborhoodNames[l.neighborhoodId] ?? 'mahalle') : null,
+                    l.neighborhoodId ? (neighborhoodNames[l.neighborhoodId] ?? t('mahalle')) : null,
                   ]
                     .filter(Boolean)
                     .join(' › '),
                 )
                 .join('; '),
-      budget: (c: CriteriaView) => rangeText(c.budgetMin, c.budgetMax, c.budgetAny, (v) => formatMoney(v, c.currency) ?? '—'),
-      m2: (c: CriteriaView) => rangeText(c.m2Min, c.m2Max, c.m2Any, (v) => `${nf.format(v)} m²`),
+      budget: (c: CriteriaView) => rangeText(c.budgetMin, c.budgetMax, c.budgetAny, (v) => formatMoney(v, c.currency, t.locale) ?? '—', tKriter),
+      m2: (c: CriteriaView) => rangeText(c.m2Min, c.m2Max, c.m2Any, (v) => `${formatNumber(v)} m²`, tKriter),
       rooms: (c: CriteriaView) =>
         c.category !== 'konut'
           ? '—'
           : c.roomCounts === null
-            ? 'Belirtilmedi'
+            ? belirtilmedi
             : c.roomCounts.length === 0
-              ? 'Fark etmez'
+              ? farkEtmez
               : c.roomCounts.map(roomLabel).join(', '),
       required: (c: CriteriaView) => c.requiredFeatureIds.map((id) => feature.get(id) ?? '—'),
       preferred: (c: CriteriaView) => c.preferredFeatureIds.map((id) => feature.get(id) ?? '—'),
     };
-  }, [taxonomy, neighborhoodNames]);
+  }, [taxonomy, neighborhoodNames, t, tKriter, formatNumber, formatRooms]);
 }
 
 export function CriteriaList({
@@ -163,6 +161,13 @@ export function CriteriaList({
   canWrite: boolean;
   canCreate: boolean;
 }) {
+  const t = useT(KRITER_PANELI);
+  const tKriter = useT(KRITER);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tCrm = useT(CRM);
+  const { formatDate, formatDateTime } = useFormat();
+  const islemler: Record<string, string> = etiketHaritasi(KRITER_PANELI, 'islem', t);
+  const bos = tKriter('belirtilmedi');
   const router = useRouter();
   const [, start] = useTransition();
   const [editing, setEditing] = useState<{ item: CriteriaView | null; key: number } | null>(null);
@@ -180,32 +185,32 @@ export function CriteriaList({
         if (res.code === 'version_conflict') start(() => router.refresh());
         return;
       }
-      toast.success(res.message ?? 'Kaydedildi.');
+      toast.success(res.message ?? tOrtak('kaydedildi'));
       start(() => router.refresh());
     } catch {
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglanti'));
     } finally {
       setBusy(null);
     }
   }
 
   const rows: { label: string; get: (c: CriteriaView) => React.ReactNode }[] = [
-    { label: 'Amaç', get: L.purpose },
-    { label: 'Alt tür', get: L.types },
-    { label: 'Konum', get: L.locations },
-    { label: 'Bütçe', get: L.budget },
-    { label: 'Alan', get: L.m2 },
-    { label: 'Oda', get: L.rooms },
+    { label: t('amac'), get: L.purpose },
+    { label: t('altTur'), get: L.types },
+    { label: t('konum'), get: L.locations },
+    { label: t('butce'), get: L.budget },
+    { label: t('alan'), get: L.m2 },
+    { label: t('oda'), get: L.rooms },
     {
-      label: 'Zorunlu',
+      label: t('zorunlu'),
       get: (c) => <Chips items={L.required(c)} tone="required" />,
     },
     {
-      label: 'Tercih',
+      label: t('tercih'),
       get: (c) => <Chips items={L.preferred(c)} tone="preferred" />,
     },
-    { label: 'Öncelik', get: (c) => PRIORITY_LABELS[c.priority] },
-    { label: 'Geçerlilik', get: (c) => (c.validUntil ? formatDate(`${c.validUntil}T12:00:00Z`) : '—') },
+    { label: t('oncelik'), get: (c) => tCrm(`oncelik.${c.priority}`) },
+    { label: t('gecerlilik'), get: (c) => (c.validUntil ? formatDate(`${c.validUntil}T12:00:00Z`) : '—') },
   ];
 
   return (
@@ -213,13 +218,13 @@ export function CriteriaList({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {items.length > 1 ? (
           <SegmentedControl<'cards' | 'compare'>
-            label="Görünüm"
+            label={t('gorunum')}
             size="sm"
             value={view}
             onValueChange={setView}
             options={[
-              { value: 'cards', label: 'Kartlar' },
-              { value: 'compare', label: 'Karşılaştır' },
+              { value: 'cards', label: t('kartlar') },
+              { value: 'compare', label: t('karsilastir') },
             ]}
           />
         ) : (
@@ -227,7 +232,7 @@ export function CriteriaList({
         )}
         {canCreate && (
           <Button size="sm" onClick={() => setEditing({ item: null, key: Date.now() })}>
-            <Plus /> Yeni kriter
+            <Plus /> {t('yeniKriter')}
           </Button>
         )}
       </div>
@@ -235,31 +240,30 @@ export function CriteriaList({
       {items.length === 0 && (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
           <Search className="size-8 text-muted-foreground" aria-hidden />
-          <p className="mt-3 font-semibold">Henüz arama kriteri yok</p>
+          <p className="mt-3 font-semibold">{t('bos')}</p>
           <p className="mt-1 max-w-md text-[13.5px] text-muted-foreground">
-            Müşterinin aradığı gayrimenkulü yapılandırılmış olarak kaydedin: amaç, tür, konum, bütçe, alan ve özellikler. Bir müşteriye birden çok bağımsız
-            kriter eklenebilir.
+            {t('bosAciklama')}
           </p>
         </div>
       )}
 
       {view === 'compare' && items.length > 1 ? (
-        <div className="overflow-x-auto rounded-2xl border border-border" role="region" aria-label="Kriter karşılaştırması (yatay kaydırılabilir)" tabIndex={0}>
+        <div className="overflow-x-auto rounded-2xl border border-border" role="region" aria-label={t('karsilastirmaBolgesi')} tabIndex={0}>
           <table className="w-full min-w-[40rem] text-[13.5px]">
-            <caption className="sr-only">Arama kriterlerinin karşılaştırması</caption>
+            <caption className="sr-only">{t('karsilastirmaBaslik')}</caption>
             <thead>
               <tr className="bg-surface-muted/60">
                 <th
                   scope="col"
                   className="sticky left-0 z-10 w-32 bg-surface-muted px-4 py-3 text-left text-[12px] font-bold tracking-wide text-muted-foreground uppercase"
                 >
-                  Ölçüt
+                  {t('olcut')}
                 </th>
                 {items.map((c, i) => (
                   <th key={c.id} scope="col" className="px-4 py-3 text-left align-top">
-                    <span className="block font-semibold">{c.title ?? `Kriter ${i + 1}`}</span>
+                    <span className="block font-semibold">{c.title ?? t('kriterNo', { no: i + 1 })}</span>
                     <Badge variant={CRITERIA_STATUS_TONES[c.status]} className="mt-1">
-                      {CRITERIA_STATUS_LABELS[c.status]}
+                      {tKriter(`durum.${c.status}`)}
                     </Badge>
                   </th>
                 ))}
@@ -273,7 +277,7 @@ export function CriteriaList({
                   </th>
                   {items.map((c) => (
                     <td key={c.id} className="px-4 py-2.5 align-top">
-                      <Value v={r.get(c)} />
+                      <Value v={r.get(c)} bos={bos} />
                     </td>
                   ))}
                 </tr>
@@ -282,7 +286,7 @@ export function CriteriaList({
           </table>
         </div>
       ) : (
-        <ul className="grid gap-4 xl:grid-cols-2" aria-label="Arama kriterleri">
+        <ul className="grid gap-4 xl:grid-cols-2" aria-label={t('kriterler')}>
           {items.map((c, i) => {
             const h = history.filter((e) => e.criteriaId === c.id);
             return (
@@ -295,19 +299,19 @@ export function CriteriaList({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-[15px] font-bold">{c.title ?? `Kriter ${i + 1}`}</h3>
+                    <h3 className="truncate text-[15px] font-bold">{c.title ?? t('kriterNo', { no: i + 1 })}</h3>
                     <p className="text-[13px] text-muted-foreground">
-                      {L.purpose(c)} · {SOURCE_LABELS[c.source]} · v{c.version}
+                      {L.purpose(c)} · {t(`kaynak.${c.source}`)} · v{c.version}
                     </p>
                   </div>
-                  <Badge variant={CRITERIA_STATUS_TONES[c.status]}>{CRITERIA_STATUS_LABELS[c.status]}</Badge>
+                  <Badge variant={CRITERIA_STATUS_TONES[c.status]}>{tKriter(`durum.${c.status}`)}</Badge>
                 </div>
                 <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13.5px]">
                   {rows.slice(1).map((r) => (
                     <div key={r.label} className="contents">
                       <dt className="text-muted-foreground">{r.label}</dt>
                       <dd className="min-w-0 break-words">
-                        <Value v={r.get(c)} />
+                        <Value v={r.get(c)} bos={bos} />
                       </dd>
                     </div>
                   ))}
@@ -317,7 +321,7 @@ export function CriteriaList({
                   {canWrite && (
                     <>
                       <label htmlFor={`st-${c.id}`} className="sr-only">
-                        {c.title ?? `Kriter ${i + 1}`} durumu
+                        {t('durumu', { ad: c.title ?? t('kriterNo', { no: i + 1 }) })}
                       </label>
                       <Select
                         id={`st-${c.id}`}
@@ -329,7 +333,7 @@ export function CriteriaList({
                       >
                         {CRITERIA_STATUSES.map((s) => (
                           <option key={s} value={s}>
-                            {CRITERIA_STATUS_LABELS[s]}
+                            {tKriter(`durum.${s}`)}
                           </option>
                         ))}
                       </Select>
@@ -337,21 +341,21 @@ export function CriteriaList({
                         variant="outline"
                         size="sm"
                         onClick={() => setEditing({ item: c, key: Date.now() })}
-                        aria-label={`${c.title ?? `Kriter ${i + 1}`} düzenle`}
+                        aria-label={t('duzenleAdli', { ad: c.title ?? t('kriterNo', { no: i + 1 }) })}
                       >
-                        <Pencil /> Düzenle
+                        <Pencil /> {t('duzenle')}
                       </Button>
                     </>
                   )}
                   {h.length > 0 && (
                     <details className="w-full">
                       <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-primary-ink">
-                        <History className="size-4" aria-hidden /> Değişiklik geçmişi ({h.length})
+                        <History className="size-4" aria-hidden /> {t('gecmis', { adet: h.length })}
                       </summary>
                       <ol className="mt-2 space-y-1 border-l-2 border-border pl-3 text-[12.5px] text-muted-foreground">
                         {h.map((e) => (
                           <li key={e.id}>
-                            <span className="font-semibold text-foreground">v{e.version}</span> · {ACTION_LABELS[e.action] ?? e.action} · {formatDateTime(e.at)}
+                            <span className="font-semibold text-foreground">v{e.version}</span> · {islemler[e.action] ?? e.action} · {formatDateTime(e.at)}
                             {e.by ? ` · ${e.by}` : ''}
                           </li>
                         ))}
@@ -367,7 +371,7 @@ export function CriteriaList({
       {items.length > 1 && (
         <p className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
           {view === 'cards' ? <Columns3 className="size-4" aria-hidden /> : <LayoutList className="size-4" aria-hidden />}
-          Farklı para birimindeki bütçeler kur dönüşümü yapılmadan olduğu gibi gösterilir.
+          {t('kurNotu')}
         </p>
       )}
 
@@ -390,6 +394,7 @@ export function CriteriaList({
 }
 
 function Chips({ items, tone }: { items: string[]; tone: 'required' | 'preferred' }) {
+  const t = useT(KRITER_PANELI);
   if (items.length === 0) return <>—</>;
   return (
     <span className="flex flex-wrap gap-1">
@@ -402,7 +407,7 @@ function Chips({ items, tone }: { items: string[]; tone: 'required' | 'preferred
           )}
         >
           <span aria-hidden>{tone === 'required' ? '● ' : '○ '}</span>
-          <span className="sr-only">{tone === 'required' ? 'Zorunlu: ' : 'Tercih: '}</span>
+          <span className="sr-only">{`${t(tone === 'required' ? 'zorunluOnek' : 'tercihOnek')} `}</span>
           {x}
         </span>
       ))}
@@ -411,8 +416,8 @@ function Chips({ items, tone }: { items: string[]; tone: 'required' | 'preferred
 }
 
 /** "Belirtilmedi" (bilgi yok) soluk; "Fark etmez" ve değerler normal yazılır: ikisi görsel olarak ayrılır */
-function Value({ v }: { v: React.ReactNode }) {
+function Value({ v, bos }: { v: React.ReactNode; bos: string }) {
   if (v === null || v === undefined || v === '') return <span className="text-muted-foreground">—</span>;
-  if (v === 'Belirtilmedi') return <span className="text-muted-foreground italic">Belirtilmedi</span>;
+  if (v === bos) return <span className="text-muted-foreground italic">{bos}</span>;
   return <>{v}</>;
 }

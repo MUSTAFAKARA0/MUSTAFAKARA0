@@ -1,0 +1,33 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** Site Kontrol Merkezi formları: durum, özellikler, tasarım izinleri ve katalog */
+export const SITE_AYAR_FORMLARI = modul('konsol/site-ayar-formlari', {
+  kaydedildi: 'Kaydedildi.',
+  siteDurumu: 'Site durumu',
+  siteDurumuIpucu: 'Bakım modunda ziyaretçiler kısa bir bilgi sayfası görür; ofisin yönetim paneli çalışmaya devam eder. Anında geçerlidir.',
+  'durum.active': 'Yayında',
+  'durum.maintenance': 'Bakım modu',
+  'durum.draft': 'Yayında değil (yakında)',
+  mesaj: 'Ziyaretçiye gösterilecek mesaj',
+  mesajOrnek: 'Kısa süre içinde tekrar hizmetinizdeyiz.',
+  durumuKaydet: 'Durumu kaydet',
+  acik: 'Açık',
+  kapali: 'Kapalı',
+  acikKucuk: 'açık',
+  kapaliKucuk: 'kapalı',
+  ozellikNotu: 'Özellik değişiklikleri kaydedildiğinde anında geçerli olur ve denetim kaydına yazılır.',
+  ofisTasarimlari: 'Ofisin seçebileceği tasarımlar',
+  izinKapali: 'Bu özellik için 20261004000001_design_family_access migration\'ı veritabanına uygulanmalıdır.',
+  globalKapali: 'Global olarak kapalı: ofise gösterilmez',
+  izinleriKaydet: 'İzinleri kaydet',
+  aileSayisi: { other: '{n} aile' },
+  ofisYoneticisi: 'ofis yöneticisinin',
+  tasarimSekmesi: 'Site yönetimi › Tasarım',
+  ofisTasarimlariAciklama: 'Yukarıdaki bölümden farklı olarak bu bölüm sitenin taslağını değiştirmez; yalnızca {yonetici} kendi panelindeki {yer} sekmesinde hangi aileleri görüp uygulayabileceğini belirler.',
+  katalogKapali: 'Açma/kapama için 20261004000001_design_family_access migration\'ı veritabanına uygulanmalıdır.',
+  'siralama.katalog': 'Katalog sırası',
+  'siralama.kullanim': 'Kullanan site sayısı',
+  katalogBos: 'Bu süzgece uyan tasarım ailesi yok. Süzgeçleri temizleyin.',
+  siteSayisi: { other: '{n} site' },
+  aileAcik: '{ad}: yeni siteler ve ofisler için açık',
+});

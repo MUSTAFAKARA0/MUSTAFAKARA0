@@ -1,16 +1,18 @@
 import { useId } from 'react';
+import { useT } from '#i18n';
+import { useFormat } from '@/hooks/use-format';
+import { GRAFIK } from '@/i18n/tr/panel/grafik';
 import Link from '@/components/common/intent-link';
 import { Reveal } from '@/components/motion/reveal';
 import { seriesTotal, shareText, type SeriesPoint } from '@/components/admin/chart-math';
-import { formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /**
  * Grafik renkleri: tasarım sisteminin seri belirteçleri. Panelde --ks-chart-1 / -3 o ofisin ana ve vurgu renginden türer
  * (--pn-c1 = draw, --pn-c3 = sun; grafik zeminlerine ≥ 3:1, panel-theme.test). Sabit palet yoktur.
  */
-const DRAW = 'var(--ks-chart-1, var(--pn-draw, var(--primary)))';
-const SUN = 'var(--ks-chart-3, var(--pn-sun, var(--accent)))';
+const DRAW = 'var(--ks-chart-1, var(--pn-draw, var(--primary)))'; // i18n-disi: CSS değeri
+const SUN = 'var(--ks-chart-3, var(--pn-sun, var(--accent)))'; // i18n-disi: CSS değeri
 
 export type { SeriesPoint };
 
@@ -86,6 +88,8 @@ export function AreaChart({
   primaryTotal?: number | null;
   secondaryTotal?: number | null;
 }) {
+  const t = useT(GRAFIK);
+  const { formatNumber, formatShortDate } = useFormat();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const W = 640;
   const H = height;
@@ -94,8 +98,8 @@ export function AreaChart({
   if (primary.length < 2 || activeDays < 2) {
     return (
       <div role="status" className="pn-chart-empty flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 text-center" style={{ minHeight: height }}>
-        <p className="text-[14.5px] font-semibold text-foreground">Henüz yeterli veri yok</p>
-        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">Sitenizde ziyaret ve talep oluştukça grafik burada görünür.</p>
+        <p className="text-[14.5px] font-semibold text-foreground">{t('bosBaslik')}</p>
+        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">{t('bosAciklama')}</p>
       </div>
     );
   }
@@ -116,7 +120,7 @@ export function AreaChart({
   const labelEvery = Math.max(1, Math.ceil(primary.length / 6));
   const colW = plotW / n;
   const last = primary.length - 1;
-  const lower = (s?: string) => (s ?? '').toLocaleLowerCase('tr-TR');
+  const lower = (s?: string) => (s ?? '').toLocaleLowerCase(t.locale);
   const pTotal = seriesTotal(primary, primaryTotal);
   const sTotal = secondary ? seriesTotal(secondary, secondaryTotal) : null;
 
@@ -137,12 +141,12 @@ export function AreaChart({
             {sTotal !== null && <p className="pn-chart__total numeric mt-1.5 text-[1.75rem] leading-none text-foreground">{formatNumber(sTotal)}</p>}
           </div>
         )}
-        <p className="ml-auto text-[12px] text-muted-foreground">{`Son ${primary.length} gün${sTotal === null && secondary ? ' · tekil değerler günlük' : ''}`}</p>
+        <p className="ml-auto text-[12px] text-muted-foreground">{t(sTotal === null && secondary ? 'sonGunTekil' : 'sonGun', { n: primary.length })}</p>
       </div>
       <Reveal effect="wipe" when="mount">
       <svg viewBox={`0 0 ${W} ${H}`} className="pn-chart__svg block h-auto w-full overflow-visible" role="img" aria-label={caption}>
         <title>{caption}</title>
-        <desc>{`${primaryLabel}${secondaryLabel ? ` ve ${secondaryLabel}` : ''}: ${primary.length} günlük veri`}</desc>
+        <desc>{secondaryLabel ? t('ozetIki', { ad: primaryLabel, ikinci: secondaryLabel, n: primary.length }) : t('ozet', { ad: primaryLabel, n: primary.length })}</desc>
         <defs>
           <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={DRAW} stopOpacity="0.2" />
@@ -150,11 +154,11 @@ export function AreaChart({
             <stop offset="1" stopColor={DRAW} stopOpacity="0" />
           </linearGradient>
         </defs>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.left} x2={W - pad.right} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeDasharray={t === 0 ? undefined : '2 5'} strokeLinecap="round" />
-            <text x={pad.left - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted-foreground)" className="numeric">
-              {formatNumber(Math.round(t))}
+        {ticks.map((deger) => (
+          <g key={deger}>
+            <line x1={pad.left} x2={W - pad.right} y1={y(deger)} y2={y(deger)} stroke="var(--border)" strokeDasharray={deger === 0 ? undefined : '2 5'} strokeLinecap="round" />
+            <text x={pad.left - 10} y={y(deger) + 4} textAnchor="end" fontSize="11" fill="var(--muted-foreground)" className="numeric">
+              {formatNumber(Math.round(deger))}
             </text>
           </g>
         ))}
@@ -201,7 +205,7 @@ export function AreaChart({
       <table>
         <thead>
           <tr>
-            <th>Gün</th>
+            <th>{t('gun')}</th>
             <th>{primaryLabel}</th>
             {secondaryLabel && <th>{secondaryLabel}</th>}
           </tr>
@@ -228,7 +232,7 @@ export function AreaChart({
  */
 export function BarList({
   items,
-  emptyText = 'Bu dönemde veri yok.',
+  emptyText,
   tone = 'primary',
   total,
 }: {
@@ -238,12 +242,14 @@ export function BarList({
   /** Pay (%) paydası: gerçek dönem toplamı ya da liste tamsa listenin toplamı. Verilmezse yüzde gösterilmez (ilk N listesi). */
   total?: number | null;
 }) {
-  if (items.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>;
+  const t = useT(GRAFIK);
+  const { formatNumber } = useFormat();
+  if (items.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText ?? t('donemBos')}</p>;
   const max = Math.max(...items.map((i) => i.value), 1);
   return (
     <ul className="pn-bars space-y-1">
       {items.map((item) => {
-        const share = shareText(item.value, total);
+        const share = shareText(item.value, total, t.locale);
         const content = (
           <>
             <span className="flex items-baseline gap-3">

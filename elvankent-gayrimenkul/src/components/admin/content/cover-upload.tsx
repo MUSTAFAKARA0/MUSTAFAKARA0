@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
 import { ImagePlus, RefreshCw, Trash2, X } from 'lucide-react';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { Progress } from '@/components/ui/progress';
 import { cancelMediaUpload, createContentMediaUpload, finalizeMediaUpload, updateMediaAlt } from '@/app/actions/media';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { MEDIA_LIMITS, type MediaSource } from '@/modules/media/variants';
 
 export type CoverMedia = MediaSource & { id: string };
@@ -21,6 +23,7 @@ type Phase = { kind: 'idle' } | { kind: 'uploading'; progress: number } | { kind
  * kütüphanesinde kalır; kaldırmak yalnızca bu içerikle bağını koparır.
  */
 export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]' }: { value: CoverMedia | null; onChange: (media: CoverMedia | null) => void; disabled?: boolean; aspect?: string }) {
+  const t = useT(ICERIK_DUZENLEYICI);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<(() => void) | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -50,9 +53,9 @@ export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]
       onChange({ ...media, id: media.id });
       setAlt(media.alt_text ?? '');
       setAltSaved(media.alt_text ?? '');
-      toast.success('Görsel yüklendi.');
+      toast.success(t('gorsel.yuklendi'));
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Görsel yüklenemedi. Lütfen tekrar deneyin.';
+      const message = e instanceof Error ? e.message : t('gorsel.yuklenemedi');
       setError(message);
       // Yarım kalan / reddedilen kayıt medya kütüphanesinde kalmasın
       if (mediaId) void cancelMediaUpload(mediaId);
@@ -69,7 +72,7 @@ export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]
     if (!res.ok) return void toast.error(res.error);
     setAltSaved(alt.trim());
     onChange({ ...value, alt_text: alt.trim() || null });
-    toast.success('Görsel açıklaması kaydedildi.');
+    toast.success(t('gorsel.aciklamaKaydedildi'));
   }
 
   return (
@@ -99,23 +102,23 @@ export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]
           className={`flex ${aspect} w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface-muted/50 px-4 text-center text-sm text-muted-foreground transition hover:border-primary/50 hover:bg-primary-soft/40 disabled:opacity-60`}
         >
           <ImagePlus className="size-7 text-foreground/50" aria-hidden />
-          <span className="font-semibold text-foreground">Görsel yükle</span>
-          <span className="text-[12.5px]">JPG, PNG, WEBP, AVIF veya HEIC · en az 600×400 px · en fazla 50 MB</span>
+          <span className="font-semibold text-foreground">{t('gorsel.yukle')}</span>
+          <span className="text-[12.5px]">{t('gorsel.kurallar')}</span>
         </button>
       )}
 
       {phase.kind === 'uploading' && (
         <div className="mt-3 flex items-center gap-3">
-          <Progress value={phase.progress * 100} label="Yükleme ilerlemesi" className="flex-1" />
-          <Button size="icon-xs" variant="ghost" aria-label="Yüklemeyi iptal et" onClick={() => abortRef.current?.()}>
+          <Progress value={phase.progress * 100} label={t('gorsel.ilerleme')} className="flex-1" />
+          <Button size="icon-xs" variant="ghost" aria-label={t('gorsel.iptal')} onClick={() => abortRef.current?.()}>
             <X />
           </Button>
         </div>
       )}
       {phase.kind === 'processing' && (
         <div className="mt-3">
-          <Progress value={0} indeterminate label="Görsel işleniyor" />
-          <p className="mt-1.5 text-[12.5px] text-muted-foreground">Görsel doğrulanıyor ve farklı boyutlara dönüştürülüyor…</p>
+          <Progress value={0} indeterminate label={t('gorsel.isleniyor')} />
+          <p className="mt-1.5 text-[12.5px] text-muted-foreground">{t('gorsel.isleniyorAciklama')}</p>
         </div>
       )}
       {error && (
@@ -128,14 +131,14 @@ export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]
         <>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={disabled || busy} onClick={() => inputRef.current?.click()}>
-              <RefreshCw /> Değiştir
+              <RefreshCw /> {t('gorsel.degistir')}
             </Button>
             <Button size="sm" variant="danger-ghost" disabled={disabled || busy} onClick={() => onChange(null)}>
-              <Trash2 /> Kaldır
+              <Trash2 /> {t('gorsel.kaldir')}
             </Button>
           </div>
           <label htmlFor={`alt-${value.id}`} className="mt-3 mb-1 block text-[12.5px] font-semibold text-muted-foreground">
-            Görsel açıklaması (alt metin)
+            {t('gorsel.altMetin')}
           </label>
           <Input
             id={`alt-${value.id}`}
@@ -144,7 +147,7 @@ export function CoverUpload({ value, onChange, disabled, aspect = 'aspect-[16/9]
             disabled={disabled}
             onChange={(e) => setAlt(e.target.value)}
             onBlur={() => void saveAlt()}
-            placeholder="ör. Parka bakan konut sitesi"
+            placeholder={t('gorsel.altOrnek')}
             className="h-10"
           />
         </>

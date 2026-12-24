@@ -1,0 +1,21 @@
+{
+  "aciklama": "T2 ortak metin ve biçimleme: sabit Türkçe metin yasak (scripts/i18n-say.mjs --yasak).",
+  "metin": [
+    "src/components/common/form-validation-tr.tsx",
+    "src/components/ui",
+    "src/hooks/use-format.ts",
+    "src/lib/contact-links.ts",
+    "src/lib/form-validation-tr.ts",
+    "src/lib/format.ts",
+    "src/lib/sensitive-data-hint.ts",
+    "src/lib/zod-tr.ts",
+    "src/modules/crm/constants.ts",
+    "src/modules/crm/criteria-schema.ts",
+    "src/modules/crm/validation.ts",
+    "src/modules/karay/notify.ts",
+    "src/modules/notifications",
+    "src/modules/platform/invitations/email.ts",
+    "src/modules/properties/constants.ts",
+    "src/modules/properties/taxonomy-labels.ts"
+  ]
+}

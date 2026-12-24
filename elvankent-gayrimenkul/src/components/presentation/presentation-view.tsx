@@ -1,13 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useLocale, useT } from '#i18n';
 import { CalendarClock, CalendarPlus, Check, Heart, Link2Off, Phone, Sparkles, ThumbsDown } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PropertyCard } from '@/components/property/property-card';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form-controls';
 import { telHref } from '@/lib/contact-links';
-import { formatDate } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { SUNUM } from '@/i18n/tr/site/sunum';
+import { vurgula } from '@/i18n/vurgula';
+import { dildekiYol, dilliYol, dilYolu } from '@/i18n/yol';
 import { cn } from '@/lib/utils';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
 
@@ -41,9 +46,10 @@ type View = { status: 'loading' } | { status: 'not_found' | 'revoked' | 'expired
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
 const REQUEST_TIMEOUT_MS = 15_000;
-const STATE_LABEL: Record<Exclude<State, 'active'>, string> = { sold: 'Satıldı', rented: 'Kiralandı', unavailable: 'Yayında değil' };
 
 async function post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  // /api yolunda dil öneki yoktur: İngilizce sayfa dilini gövdede bildirir (ilan başlıkları ve form iletileri)
+  const { locale } = dilYolu(window.location.pathname);
   // Yanıt gelmeyen istek sonsuza dek beklemesin (randevu penceresi gönderim sürerken kapatılamaz; telefonda Escape yok).
   // AbortController + zamanlayıcı: AbortSignal.timeout eski tarayıcılarda (iOS 16 öncesi, Chrome 103 öncesi) yoktur ve
   // orada her isteği düşürürdü. Süre yanıt gövdesinin okunmasını da kapsar.
@@ -53,7 +59,7 @@ async function post(body: Record<string, unknown>): Promise<Record<string, unkno
     const res = await fetch('/api/sunum', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(locale === 'tr' ? body : { ...body, dil: locale }),
       cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -66,10 +72,11 @@ async function post(body: Record<string, unknown>): Promise<Record<string, unkno
 }
 
 function readToken(): string | null {
-  const legacy = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(window.location.pathname);
+  const { locale, path } = dilYolu(window.location.pathname);
+  const legacy = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(path);
   if (legacy && TOKEN_RE.test(legacy[1])) {
     // Anahtar adres yolundan parçaya taşınır: sonraki isteklerde ve paylaşımlarda sunucuya gitmez
-    window.history.replaceState(null, '', `/s#${legacy[1]}`);
+    window.history.replaceState(null, '', `${dildekiYol(locale, '/s')}#${legacy[1]}`);
     return legacy[1];
   }
   const hash = window.location.hash.replace(/^#/, '');
@@ -77,6 +84,9 @@ function readToken(): string | null {
 }
 
 export function PresentationView() {
+  const t = useT(SUNUM);
+  const locale = useLocale();
+  const { formatDate } = useFormat();
   const [view, setView] = useState<View>({ status: 'loading' });
   const token = useRef<string | null>(null);
   const [appointment, setAppointment] = useState<{ token: string; property: PropertyCardData | null } | null>(null);
@@ -85,10 +95,10 @@ export function PresentationView() {
   useEffect(() => {
     let cancelled = false;
     const load = async (): Promise<View> => {
-      const t = readToken();
-      token.current = t;
-      if (!t) return { status: 'not_found' };
-      const d = await post({ action: 'get', token: t });
+      const key = readToken();
+      token.current = key;
+      if (!key) return { status: 'not_found' };
+      const d = await post({ action: 'get', token: key });
       if (d.status === 'ok') return d as unknown as Ok;
       if (d.status === 'unavailable') return { status: 'error' };
       return { status: ['revoked', 'expired', 'rate_limited', 'error'].includes(String(d.status)) ? (d.status as 'revoked') : 'not_found' };
@@ -143,32 +153,25 @@ export function PresentationView() {
       <div className="container-page py-16 sm:py-24" role="status" aria-live="polite">
         <div className="mx-auto h-8 w-64 max-w-full animate-pulse motion-reduce:animate-none rounded-lg bg-surface-muted" />
         <div className="mx-auto mt-4 h-4 w-80 max-w-full animate-pulse motion-reduce:animate-none rounded bg-surface-muted" />
-        <span className="sr-only">Sunum yükleniyor…</span>
+        <span className="sr-only">{t('yukleniyor')}</span>
       </div>
     );
   }
   if (view.status !== 'ok') {
-    const text = {
-      expired: ['Bu sunumun süresi doldu', 'Güncel seçenekler için danışmanınızla iletişime geçebilir veya tüm ilanlara göz atabilirsiniz.'],
-      revoked: ['Bu sunum artık paylaşılmıyor', 'Güncel seçenekler için danışmanınızla iletişime geçebilir veya tüm ilanlara göz atabilirsiniz.'],
-      rate_limited: ['Çok fazla deneme yapıldı', 'Lütfen bir dakika sonra sayfayı yenileyin.'],
-      error: ['Sunum şu anda açılamıyor', 'Lütfen biraz sonra yeniden deneyin.'],
-      not_found: ['Sunum bulunamadı', 'Bağlantı eksik ya da hatalı olabilir. Danışmanınızdan bağlantıyı yeniden isteyebilirsiniz.'],
-    }[view.status];
     return (
       <div className="container-page py-16 sm:py-24">
         <EmptyState
           headingLevel={1}
           icon={view.status === 'expired' ? CalendarClock : Link2Off}
-          title={text[0]}
-          description={text[1]}
+          title={t(`baslik.${view.status}`)}
+          description={t(`aciklama.${view.status}`)}
           action={
             <div className="flex flex-wrap justify-center gap-3">
               <Button asChild>
-                <a href="/ilanlar">İlanlara git</a>
+                <a href={dilliYol(locale, '/ilanlar')}>{t('ilanlaraGit')}</a>
               </Button>
               <Button asChild variant="outline">
-                <a href="/iletisim">İletişime geçin</a>
+                <a href={dilliYol(locale, '/iletisim')}>{t('iletisim')}</a>
               </Button>
             </div>
           }
@@ -185,7 +188,7 @@ export function PresentationView() {
       <div className="border-b border-border bg-surface">
         <div className="container-page pt-10 pb-12 sm:pt-14 sm:pb-16">
           <p className="eyebrow flex items-center gap-2">
-            <Sparkles className="size-4" aria-hidden /> Size özel sunum
+            <Sparkles className="size-4" aria-hidden /> {t('ustBaslik')}
           </p>
           <h1 className="mt-3 max-w-4xl font-display text-display-xl text-foreground">{view.title}</h1>
           {view.message && (
@@ -204,18 +207,18 @@ export function PresentationView() {
           <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
             <span>{[view.agentName, view.office.name].filter(Boolean).join(' · ')}</span>
             <span>{formatDate(view.createdAt)}</span>
-            {view.expiresAt && <span>Bu bağlantı {formatDate(view.expiresAt)} tarihine kadar geçerlidir.</span>}
+            {view.expiresAt && <span>{t('gecerlilik', { tarih: formatDate(view.expiresAt) })}</span>}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {view.requestsOpen && (
               <Button size="lg" onClick={() => openAppointment(null)}>
-                <CalendarPlus /> Randevu isteyin
+                <CalendarPlus /> {t('randevuIsteyin')}
               </Button>
             )}
             {tel && (
               <Button asChild variant="outline" size="lg">
                 <a href={tel}>
-                  <Phone /> Ofisi arayın
+                  <Phone /> {t('ofisiArayin')}
                 </a>
               </Button>
             )}
@@ -225,13 +228,9 @@ export function PresentationView() {
 
       <div className="container-page py-12 sm:py-16">
         {visible.length === 0 ? (
-          <EmptyState
-            icon={Link2Off}
-            title="Bu sunumdaki ilanlar artık yayında değil"
-            description="Güncel seçenekler için danışmanınızla iletişime geçebilirsiniz."
-          />
+          <EmptyState icon={Link2Off} title={t('bos')} description={t('bosAciklama')} />
         ) : (
-          <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Sunumdaki ilanlar">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('ilanlar')}>
             {visible.map((item) => (
               <PresentationItem
                 key={item.card!.id}
@@ -247,7 +246,7 @@ export function PresentationView() {
         )}
         {(hidden > 0 || view.removed > 0) && (
           <p className="mt-10 text-sm text-muted-foreground">
-            {[hidden > 0 ? `${hidden} ilan şu anda yayında değil` : null, view.removed > 0 ? `${view.removed} ilan kaldırıldı` : null]
+            {[hidden > 0 ? t('yayindaDegil', { n: hidden }) : null, view.removed > 0 ? t('kaldirildi', { n: view.removed }) : null]
               .filter(Boolean)
               .join(' · ')}
             .
@@ -277,13 +276,15 @@ function PresentationItem({
   onView: () => void;
   onAppointment: () => void;
 }) {
+  const t = useT(SUNUM);
+  const locale = useLocale();
   const card = item.card!;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const live = item.state === 'active';
   // Yalnız ilan bağlantısına tıklama (orta tuş dahil) görüntüleme sayılır; favori / karşılaştır düğmeleri sayılmaz
   const viewed = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest('a[href^="/ilan/"]')) onView();
+    if ((e.target as Element).closest(`a[href^="${dilliYol(locale, '/ilan/')}"]`)) onView();
   };
   async function press(next: 'like' | 'not_interested') {
     setBusy(true);
@@ -299,13 +300,13 @@ function PresentationItem({
         <PropertyCard property={card} />
         {!live && (
           <span className="absolute top-4 left-4 z-10 rounded-full bg-foreground px-3 py-1 text-[12.5px] font-semibold text-background">
-            {STATE_LABEL[item.state as 'sold']}
+            {t(`durum.${item.state as Exclude<State, 'active'>}`)}
           </span>
         )}
       </div>
       {item.note && (
         <p className="mt-3 rounded-xl bg-accent-soft px-4 py-3 text-[14.5px] leading-relaxed text-foreground">
-          <span className="font-semibold">Danışman notu:</span> {item.note}
+          <span className="font-semibold">{t('danismanNotu')}</span> {item.note}
         </p>
       )}
       {interactive && live && (
@@ -318,7 +319,7 @@ function PresentationItem({
             onClick={() => press('like')}
             className="min-h-11"
           >
-            {item.reaction === 'like' ? <Check /> : <Heart />} Beğendim
+            {item.reaction === 'like' ? <Check /> : <Heart />} {t('begendim')}
           </Button>
           <Button
             size="sm"
@@ -328,15 +329,15 @@ function PresentationItem({
             onClick={() => press('not_interested')}
             className="min-h-11"
           >
-            <ThumbsDown /> İlgilenmiyorum
+            <ThumbsDown /> {t('ilgilenmiyorum')}
           </Button>
           {requestsOpen && (
             <Button size="sm" variant="ghost" onClick={onAppointment} className="min-h-11">
-              <CalendarPlus /> Randevu iste
+              <CalendarPlus /> {t('randevuIste')}
             </Button>
           )}
           <p className={failed ? 'w-full text-[13px] text-danger' : 'sr-only'} role="status">
-            {failed ? 'Kaydedilemedi; lütfen yeniden deneyin.' : ''}
+            {failed ? t('tepkiHatasi') : ''}
           </p>
         </div>
       )}
@@ -355,6 +356,7 @@ function AppointmentDialog({
   officeName: string;
   onClose: () => void;
 }) {
+  const t = useT(SUNUM);
   const titleId = useId();
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
@@ -418,21 +420,10 @@ function AppointmentDialog({
       trap: String(f.get('ps_extra') ?? ''),
     }).catch(() => ({ status: 'error' }) as Record<string, unknown>);
     setPending(false);
-    if (d.status === 'ok') return setDone('Randevu isteğiniz alındı. Danışmanınız sizinle iletişime geçecek.');
-    if (d.status === 'already_received') return setDone('Bu ilan için bugünkü randevu isteğiniz zaten alındı. Danışmanınız sizinle iletişime geçecek.');
-    setError(
-      {
-        invalid_form: String(d.message ?? 'Bilgileri kontrol edin.'),
-        consent_required: 'Devam etmek için KVKK aydınlatma metnini onaylayın.',
-        contact_required: 'Size ulaşabilmemiz için telefon veya e-posta girin.',
-        rate_limited: 'Bugün için çok fazla istek gönderildi. Lütfen ofisi arayın.',
-        property_unavailable: 'Bu ilan artık yayında değil.',
-        requests_closed: 'Randevu isteği şu anda alınamıyor. Lütfen ofisi arayın.',
-        unavailable: 'Randevu isteği şu anda alınamıyor. Lütfen ofisi arayın.',
-        expired: 'Bu sunumun süresi doldu.',
-        revoked: 'Bu sunum artık paylaşılmıyor.',
-      }[String(d.status)] ?? 'İstek gönderilemedi; lütfen yeniden deneyin.',
-    );
+    if (d.status === 'ok') return setDone(t('alindi'));
+    if (d.status === 'already_received') return setDone(t('zatenAlindi'));
+    const messages: Record<string, string> = etiketHaritasi(SUNUM, 'hata', t);
+    setError(d.status === 'invalid_form' && d.message ? String(d.message) : (messages[String(d.status)] ?? t('gonderilemedi')));
   }
 
   return (
@@ -448,10 +439,10 @@ function AppointmentDialog({
         className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-6 shadow-xl sm:rounded-3xl"
       >
         <h2 id={titleId} className="text-xl font-bold">
-          Randevu isteyin
+          {t('randevuIsteyin')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {property ? `${property.referenceNo} · ${property.title}` : `${officeName} sizinle iletişime geçsin.`}
+          {property ? `${property.referenceNo} · ${property.title}` : t('ofisArasin', { ofis: officeName })}
         </p>
         {done ? (
           <div className="mt-6">
@@ -459,34 +450,37 @@ function AppointmentDialog({
               {done}
             </p>
             <Button className="mt-5 w-full" onClick={onClose}>
-              Kapat
+              {t('kapat')}
             </Button>
           </div>
         ) : (
           <form ref={formRef} onSubmit={submit} className="mt-5 space-y-4" noValidate>
-            <Field label="Ad soyad" htmlFor="ps-name" required>
+            <Field label={t('adSoyad')} htmlFor="ps-name" required>
               <Input id="ps-name" name="fullName" autoComplete="name" required minLength={2} maxLength={100} />
             </Field>
-            <Field label="Telefon" htmlFor="ps-phone" hint="Telefon ya da e-posta gereklidir.">
-              <Input id="ps-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="05xx xxx xx xx" />
+            <Field label={t('telefon')} htmlFor="ps-phone" hint={t('telefonIpucu')}>
+              <Input id="ps-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder={t('telefonOrnek')} />
             </Field>
-            <Field label="E-posta" htmlFor="ps-email" optional>
+            <Field label={t('eposta')} htmlFor="ps-email" optional>
               <Input id="ps-email" name="email" type="email" autoComplete="email" maxLength={160} />
             </Field>
-            <Field label="Notunuz" htmlFor="ps-message" optional hint="Uygun olduğunuz gün ve saatleri yazabilirsiniz.">
+            <Field label={t('notunuz')} htmlFor="ps-message" optional hint={t('notIpucu')}>
               <Textarea id="ps-message" name="message" rows={3} maxLength={1000} />
             </Field>
             <div className="hidden" aria-hidden>
-              <label htmlFor="ps-extra">Bu alanı boş bırakın</label>
+              <label htmlFor="ps-extra">{t('bosBirakin')}</label>
               <input id="ps-extra" name="ps_extra" tabIndex={-1} autoComplete="off" />
             </div>
             <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
               <input type="checkbox" name="kvkk" className="mt-0.5 size-5 shrink-0" required />
               <span>
-                <a href="/kvkk" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                  KVKK aydınlatma metnini
-                </a>{' '}
-                okudum; iletişim bilgilerimin randevu isteğim için işlenmesini kabul ediyorum.
+                {vurgula(
+                  t('kvkk', { belge: t('kvkkBelge') }),
+                  t('kvkkBelge'),
+                  <a href="/kvkk" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                    {t('kvkkBelge')}
+                  </a>,
+                )}
               </span>
             </label>
             <p className={cn('text-[13.5px] text-danger', !error && 'sr-only')} role="alert">
@@ -496,10 +490,10 @@ function AppointmentDialog({
               {/* Gönderim sürerken kapalı: çift dokunmada ikinci dokunuş, hata satırı kaybolunca aynı yere kayan bu düğmeye düşüp
                   pencereyi (ve gelecek onay iletisini) kapatmasın. Escape yine kapatır. */}
               <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-                Vazgeç
+                {t('vazgec')}
               </Button>
               <Button type="submit" loading={pending}>
-                İsteği gönder
+                {t('gonder')}
               </Button>
             </div>
           </form>

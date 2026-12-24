@@ -1,5 +1,14 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { vurgula } from '@/i18n/vurgula';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
+import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
+import { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
+import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/components/common/intent-link';
 import { toast } from '@/components/ui/toast';
@@ -14,9 +23,10 @@ import { slugify } from '@/lib/slug';
 import { toUploadableLogo } from '@/lib/svg-logo';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
+import { zodHatasi } from '@/lib/zod-tr';
 import { RESERVED_SLUGS } from '@/modules/platform/org-schema';
-import { encodePreviewPayload, siteInfoSchema, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
-import { FamilyFilters } from '@/components/site-editor/family-filters';
+import { encodePreviewPayload, siteBilgiSemasi, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
+import { FamilyFilters, segmentAdi } from '@/components/site-editor/family-filters';
 import { DEFAULT_STATE, filterFamilies, resultText, segmentCounts, sortFamilies, type CatalogState } from '@/components/site-editor/family-catalog-logic';
 import { SEGMENTS, type FamilyMeta } from '@/site-factory/catalog-segments';
 
@@ -53,31 +63,32 @@ export interface WizardCatalog {
 type VariantKey = 'theme' | 'hero' | 'header' | 'card' | 'cardLayout' | 'footer' | 'motion' | 'homepage' | 'headingFont' | 'bodyFont';
 type Variants = Partial<Record<VariantKey, string>>;
 
-const STEPS = [
-  { title: 'Site bilgileri', hint: 'Ad, iletişim, alan adı' },
-  { title: 'Site tipi', hint: 'İçerik ve özellikler' },
-  { title: 'Tasarım ailesi', hint: 'Görsel dil' },
-  { title: 'Tasarım seçenekleri', hint: 'Parçalar ve tipografi' },
-  { title: 'Önizleme', hint: 'Gerçek bileşenlerle' },
-  { title: 'Onay ve oluşturma', hint: 'Özet ve yayın' },
-] as const;
+type SihirbazT = T<typeof SITE_SIHIRBAZI.tr>;
+const STEPS = (t: SihirbazT) => [
+  { title: t('adim.bilgi'), hint: t('adim.bilgiIpucu') },
+  { title: t('adim.tip'), hint: t('adim.tipIpucu') },
+  { title: t('adim.aile'), hint: t('adim.aileIpucu') },
+  { title: t('adim.secenek'), hint: t('adim.secenekIpucu') },
+  { title: t('adim.onizleme'), hint: t('adim.onizlemeIpucu') },
+  { title: t('adim.onay'), hint: t('adim.onayIpucu') },
+];
 
 const SOCIAL_LABELS: Record<(typeof SOCIAL_KEYS)[number], string> = { instagram: 'Instagram', facebook: 'Facebook', x: 'X (Twitter)', youtube: 'YouTube', linkedin: 'LinkedIn', tiktok: 'TikTok' };
-const VARIANT_GROUPS: [Exclude<VariantKey, 'headingFont' | 'bodyFont'>, string][] = [
-  ['theme', 'Tema (yazı tipi, köşe, yoğunluk)'],
-  ['hero', 'Hero (üst bölüm)'],
-  ['header', 'Header'],
-  ['cardLayout', 'İlan kartı düzeni'],
-  ['card', 'İlan kartı yüzeyi'],
-  ['footer', 'Footer'],
-  ['motion', 'Hareket dili'],
-  ['homepage', 'Ana sayfa kompozisyonu'],
+const VARIANT_GROUPS = (t: SihirbazT): [Exclude<VariantKey, 'headingFont' | 'bodyFont'>, string][] => [
+  ['theme', t('grup.theme')],
+  ['hero', t('grup.hero')],
+  ['header', t('grup.header')],
+  ['cardLayout', t('grup.cardLayout')],
+  ['card', t('grup.card')],
+  ['footer', t('grup.footer')],
+  ['motion', t('grup.motion')],
+  ['homepage', t('grup.homepage')],
 ];
 const DEVICES = [
-  { id: 'desktop', label: 'Masaüstü', width: 1280, icon: Monitor },
-  { id: 'laptop', label: 'Dizüstü', width: 1024, icon: Laptop },
-  { id: 'tablet', label: 'Tablet', width: 768, icon: Tablet },
-  { id: 'mobile', label: 'Telefon', width: 390, icon: Smartphone },
+  { id: 'desktop', width: 1280, icon: Monitor },
+  { id: 'laptop', width: 1024, icon: Laptop },
+  { id: 'tablet', width: 768, icon: Tablet },
+  { id: 'mobile', width: 390, icon: Smartphone },
 ] as const;
 
 const emptyInfo = () => ({
@@ -100,6 +111,9 @@ function suggestPrefix(name: string): string {
 }
 
 export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
+  const t = useT(SITE_SIHIRBAZI);
+  const [bilgiT, dogrulamaT] = [useT(SITE_BILGISI), useT(DOGRULAMA)];
+  const steps = STEPS(t);
   const [step, setStep] = useState(0);
   const [info, setInfo] = useState(emptyInfo);
   const [account, setAccount] = useState({ slug: '', prefix: '', plan: catalog.plans[0]?.id ?? '', owner_name: '', owner_email: '' });
@@ -146,15 +160,15 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
   /** Adım 1 doğrulaması (sunucu ayrıca doğrular) */
   function validateInfo(): boolean {
     const next: Record<string, string> = {};
-    const parsed = siteInfoSchema.safeParse(info);
+    const parsed = siteBilgiSemasi(bilgiT).safeParse(info, { error: zodHatasi(dogrulamaT) });
     if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path.join('.')] ??= issue.message;
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(account.slug) || account.slug.length < 3) next.slug = 'Kısa ad en az 3 karakter olmalıdır (harf, rakam, tire).';
-    else if (RESERVED_SLUGS.has(account.slug)) next.slug = 'Bu kısa ad sistem tarafından kullanılıyor.';
-    if (!/^[A-Z]{2,5}$/.test(account.prefix)) next.prefix = 'İlan no öneki 2–5 büyük harf olmalıdır (ör. ABC).';
-    if (account.owner_name.trim().length < 2) next.owner_name = 'Sahip adı en az 2 karakter olmalıdır.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.owner_email.trim())) next.owner_email = 'Sahip için geçerli bir e-posta girin.';
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(account.slug) || account.slug.length < 3) next.slug = t('hata.kisaAd');
+    else if (RESERVED_SLUGS.has(account.slug)) next.slug = t('hata.kisaAdAyrilmis');
+    if (!/^[A-Z]{2,5}$/.test(account.prefix)) next.prefix = t('hata.onek');
+    if (account.owner_name.trim().length < 2) next.owner_name = t('hata.sahipAdi');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.owner_email.trim())) next.owner_email = t('hata.sahipEposta');
     if (domainMode === 'custom' && !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i.test(customDomain.trim()))
-      next.customDomain = 'Yalnızca alan adını yazın (ör. www.ornekemlak.com) — https:// veya yol olmadan.';
+      next.customDomain = t('hata.alanAdi');
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -167,7 +181,7 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
 
   function go(to: number) {
     if (to > step && step === 0 && !validateInfo()) {
-      toast.error('Lütfen işaretli alanları kontrol edin.');
+      toast.error(t('hata.alanlar'));
       return;
     }
     setStep(to);
@@ -212,11 +226,11 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
         fd.set('file', await toUploadableLogo(logo, 'logo'));
         return fetch('/api/platform/branding', { method: 'POST', body: fd });
       })().catch(() => null);
-      if (!up?.ok) warnings.push('Logo yüklenemedi; Marka sekmesinden tekrar yükleyebilirsiniz.');
+      if (!up?.ok) warnings.push(t('hata.logo'));
     }
     setCreating('yayin');
     const pub = await publishNewSite(res.data.id, activate);
-    if (!pub.ok) warnings.push(`Site oluşturuldu ancak yayınlanamadı: ${pub.error}`);
+    if (!pub.ok) warnings.push(t('hata.yayin', { hata: pub.error }));
     setCreating(null);
     setDone({ id: res.data.id, slug: res.data.slug, email: res.data.ownerEmail, ownerAccount: res.data.ownerAccount, warnings, published: pub.ok, invitation: res.data.invitation });
     topRef.current?.scrollIntoView({ block: 'start' });
@@ -230,9 +244,9 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
       <div className="min-w-0 rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-20px_rgb(0_0_0/0.18)]">
         <div className="border-b border-border px-5 py-4 sm:px-7">
           <p className="text-[12px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-            Adım {step + 1} / {STEPS.length}
+            {t('adimSayaci', { n: step + 1, toplam: steps.length })}
           </p>
-          <h2 className="mt-1 text-[1.25rem] font-semibold text-foreground">{STEPS[step].title}</h2>
+          <h2 className="mt-1 text-[1.25rem] font-semibold text-foreground">{steps[step].title}</h2>
         </div>
         <div className="px-5 py-6 sm:px-7">
           {step === 0 && (
@@ -267,7 +281,7 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
             <ConfirmStep
               info={info}
               account={account}
-              domain={domainMode === 'custom' ? customDomain : catalog.rootDomain ? `${account.slug}.${catalog.rootDomain}` : `${account.slug} (alt alan adı)`}
+              domain={domainMode === 'custom' ? customDomain : catalog.rootDomain ? `${account.slug}.${catalog.rootDomain}` : t('altAlanAdresi', { ad: account.slug })}
               type={type}
               family={family}
               manifest={manifest}
@@ -281,15 +295,15 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-muted/50 px-5 py-4 sm:px-7">
           <Button variant="ghost" onClick={() => go(step - 1)} disabled={step === 0 || creating !== null}>
-            <ArrowLeft /> Geri
+            <ArrowLeft /> {t('geri')}
           </Button>
-          {step < STEPS.length - 1 ? (
+          {step < steps.length - 1 ? (
             <Button onClick={() => go(step + 1)} disabled={!canContinue()}>
-              {step === 3 ? 'Önizle' : 'Devam'} <ArrowRight />
+              {step === 3 ? t('onizle') : t('devam')} <ArrowRight />
             </Button>
           ) : (
             <Button onClick={create} loading={creating !== null} disabled={!manifest}>
-              <Sparkles /> Siteyi oluştur
+              <Sparkles /> {t('olustur')}
             </Button>
           )}
         </div>
@@ -299,10 +313,11 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
 }
 
 function Stepper({ step, onGo }: { step: number; onGo: (i: number) => void }) {
+  const t = useT(SITE_SIHIRBAZI);
   return (
-    <nav aria-label="Sihirbaz adımları" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+    <nav aria-label={t('adimlar')} className="min-w-0 lg:sticky lg:top-24 lg:self-start">
       <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
-        {STEPS.map((s, i) => {
+        {STEPS(t).map((s, i) => {
           const state = i < step ? 'done' : i === step ? 'current' : 'todo';
           return (
             <li key={s.title} className="shrink-0">
@@ -369,51 +384,52 @@ function InfoStep(props: {
   setLogo: (f: File | null) => void;
   errors: Record<string, string>;
 }) {
+  const [t, o, ortak] = [useT(SITE_SIHIRBAZI), useT(OFIS_FORMU), useT(ARAYUZ)];
   const { info, setField, account, setAccount, errors } = props;
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-9">
       <div className="grid gap-5 sm:grid-cols-2">
-        <SectionTitle hint="Sitede görünen ad ve firma bilgisi.">Kimlik</SectionTitle>
-        <Field label="Site adı" htmlFor="w-site-name" required error={errors.siteName}>
-          <Input id="w-site-name" value={info.siteName} onChange={(e) => props.onSiteName(e.target.value)} maxLength={80} placeholder="ör. Örnek Gayrimenkul" autoComplete="off" />
+        <SectionTitle hint={t('kimlikIpucu')}>{t('kimlik')}</SectionTitle>
+        <Field label={t('siteAdi')} htmlFor="w-site-name" required error={errors.siteName}>
+          <Input id="w-site-name" value={info.siteName} onChange={(e) => props.onSiteName(e.target.value)} maxLength={80} placeholder={o('adIpucu')} autoComplete="off" />
         </Field>
-        <Field label="Firma / ofis adı (ticari unvan)" htmlFor="w-company" optional error={errors.companyName}>
+        <Field label={t('firmaAdi')} htmlFor="w-company" optional error={errors.companyName}>
           <Input id="w-company" value={info.companyName} onChange={(e) => setField('companyName', e.target.value)} maxLength={160} autoComplete="off" />
         </Field>
-        <Field label="Kısa tanıtım cümlesi" htmlFor="w-tagline" optional error={errors.tagline} className="sm:col-span-2">
+        <Field label={t('tanitim')} htmlFor="w-tagline" optional error={errors.tagline} className="sm:col-span-2">
           <Input id="w-tagline" value={info.tagline} onChange={(e) => setField('tagline', e.target.value)} maxLength={160} autoComplete="off" />
         </Field>
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-[13.5px] font-semibold text-foreground">
-            Logo <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>
+            {t('logo')} <span className="font-normal text-muted-foreground">{ortak('istegeBagli')}</span>
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <div className="grid h-16 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-surface-muted">
               {props.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- yerel dosya önizlemesi (blob:)
-                <img src={props.logoUrl} alt="Seçilen logo" className="max-h-12 max-w-36 object-contain" />
+                <img src={props.logoUrl} alt={t('secilenLogo')} className="max-h-12 max-w-36 object-contain" />
               ) : (
                 <ImagePlus className="size-5 text-muted-foreground" aria-hidden />
               )}
             </div>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" id="w-logo" aria-label="Logo dosyası" onChange={(e) => props.setLogo(e.target.files?.[0] ?? null)} />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" id="w-logo" aria-label={t('logoDosyasi')} onChange={(e) => props.setLogo(e.target.files?.[0] ?? null)} />
             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-              {props.logo ? 'Değiştir' : 'Logo seç'}
+              {props.logo ? t('degistir') : t('logoSec')}
             </Button>
             {props.logo && (
               <Button type="button" variant="ghost" size="sm" onClick={() => props.setLogo(null)}>
-                <X /> Kaldır
+                <X /> {t('kaldir')}
               </Button>
             )}
-            <p className="w-full text-[12.5px] text-muted-foreground">Site oluşturulurken yüklenir ve doğrulanır. Önizlemede logo yerine site adı görünür.</p>
+            <p className="w-full text-[12.5px] text-muted-foreground">{t('logoNotu')}</p>
           </div>
         </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <SectionTitle hint="Sitenin adresi. Alt alan adı hemen çalışır; özel alan adı için DNS kaydı gerekir.">Alan adı</SectionTitle>
-        <div className="flex flex-wrap gap-2 sm:col-span-2" role="radiogroup" aria-label="Alan adı türü">
+        <SectionTitle hint={t('alanAdiIpucu')}>{t('alanAdi')}</SectionTitle>
+        <div className="flex flex-wrap gap-2 sm:col-span-2" role="radiogroup" aria-label={t('alanAdiTuru')}>
           {(['subdomain', 'custom'] as const).map((m) => (
             <button
               key={m}
@@ -423,15 +439,15 @@ function InfoStep(props: {
               onClick={() => props.setDomainMode(m)}
               className={cn('rounded-full px-4 py-2 text-[13.5px] font-semibold ring-1 transition', props.domainMode === m ? 'bg-foreground text-background ring-foreground' : 'bg-surface text-foreground ring-border hover:bg-surface-muted')}
             >
-              {m === 'subdomain' ? 'Alt alan adı' : 'Özel alan adı'}
+              {m === 'subdomain' ? t('altAlan') : t('ozelAlan')}
             </button>
           ))}
         </div>
-        <Field label="Kısa ad (alt alan adı)" htmlFor="w-slug" required error={errors.slug} hint={props.rootDomain ? `${account.slug || 'ornek'}.${props.rootDomain}` : 'Harf, rakam ve tire; sitenin kalıcı kısa adı.'}>
+        <Field label={o('kisaAd')} htmlFor="w-slug" required error={errors.slug} hint={props.rootDomain ? `${account.slug || t('kisaAdOrnek')}.${props.rootDomain}` : t('kisaAdIpucu')}>
           <Input id="w-slug" value={account.slug} onChange={(e) => setAccount('slug', e.target.value.toLowerCase())} maxLength={40} autoComplete="off" spellCheck={false} />
         </Field>
         {props.domainMode === 'custom' ? (
-          <Field label="Özel alan adı" htmlFor="w-domain" required error={errors.customDomain} hint="Doğrulama bekleyen alan adı olarak eklenir; TXT doğrulaması ve yönlendirmeden sonra birincil adres olur.">
+          <Field label={t('ozelAlan')} htmlFor="w-domain" required error={errors.customDomain} hint={t('ozelAlanIpucu')}>
             <Input id="w-domain" value={props.customDomain} onChange={(e) => props.setCustomDomain(e.target.value)} placeholder="www.ornekemlak.com" autoComplete="off" spellCheck={false} maxLength={253} />
           </Field>
         ) : (
@@ -440,30 +456,30 @@ function InfoStep(props: {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <SectionTitle hint="Sitede ve iletişim bölümlerinde görünür.">İletişim ve adres</SectionTitle>
-        <Field label="Telefon" htmlFor="w-phone" optional error={errors.phone}>
+        <SectionTitle hint={t('iletisimIpucu')}>{t('iletisim')}</SectionTitle>
+        <Field label={t('telefon')} htmlFor="w-phone" optional error={errors.phone}>
           <Input id="w-phone" type="tel" value={info.phone} onChange={(e) => setField('phone', e.target.value)} maxLength={30} autoComplete="off" />
         </Field>
-        <Field label="WhatsApp" htmlFor="w-whatsapp" optional error={errors.whatsapp} hint="Boşsa telefon kullanılır.">
+        <Field label={t('whatsapp')} htmlFor="w-whatsapp" optional error={errors.whatsapp} hint={t('whatsappIpucu')}>
           <Input id="w-whatsapp" type="tel" value={info.whatsapp} onChange={(e) => setField('whatsapp', e.target.value)} maxLength={30} autoComplete="off" />
         </Field>
-        <Field label="E-posta" htmlFor="w-email" optional error={errors.email}>
+        <Field label={t('eposta')} htmlFor="w-email" optional error={errors.email}>
           <Input id="w-email" type="email" value={info.email} onChange={(e) => setField('email', e.target.value)} maxLength={160} autoComplete="off" />
         </Field>
-        <Field label="Adres" htmlFor="w-address" optional error={errors['address.line']}>
+        <Field label={t('adres')} htmlFor="w-address" optional error={errors['address.line']}>
           <Input id="w-address" value={info.address.line} onChange={(e) => setField('address.line', e.target.value)} maxLength={240} autoComplete="off" />
         </Field>
-        <Field label="İlçe" htmlFor="w-district" optional error={errors['address.district']}>
+        <Field label={t('ilce')} htmlFor="w-district" optional error={errors['address.district']}>
           <Input id="w-district" value={info.address.district} onChange={(e) => setField('address.district', e.target.value)} maxLength={80} autoComplete="off" />
         </Field>
-        <Field label="İl" htmlFor="w-city" optional error={errors['address.city']}>
+        <Field label={t('il')} htmlFor="w-city" optional error={errors['address.city']}>
           <Input id="w-city" value={info.address.city} onChange={(e) => setField('address.city', e.target.value)} maxLength={80} autoComplete="off" />
         </Field>
       </div>
 
       <details className="group rounded-xl border border-border px-4 py-3">
         <summary className="cursor-pointer list-none text-[14px] font-semibold marker:hidden">
-          Sosyal medya ve temel SEO <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>
+          {t('sosyal')} <span className="font-normal text-muted-foreground">{ortak('istegeBagli')}</span>
         </summary>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {SOCIAL_KEYS.map((k) => (
@@ -471,24 +487,24 @@ function InfoStep(props: {
               <Input id={`w-social-${k}`} value={info.social[k]} onChange={(e) => setField(`social.${k}`, e.target.value)} placeholder="https://" maxLength={300} autoComplete="off" spellCheck={false} />
             </Field>
           ))}
-          <Field label="SEO başlığı" htmlFor="w-seo-title" error={errors['seo.title']} hint="Boşsa site adından üretilir." className="sm:col-span-2">
+          <Field label={t('seoBaslik')} htmlFor="w-seo-title" error={errors['seo.title']} hint={t('seoBaslikIpucu')} className="sm:col-span-2">
             <Input id="w-seo-title" value={info.seo.title} onChange={(e) => setField('seo.title', e.target.value)} maxLength={70} autoComplete="off" />
           </Field>
-          <Field label="SEO açıklaması" htmlFor="w-seo-desc" error={errors['seo.description']} className="sm:col-span-2">
+          <Field label={t('seoAciklama')} htmlFor="w-seo-desc" error={errors['seo.description']} className="sm:col-span-2">
             <Textarea id="w-seo-desc" value={info.seo.description} onChange={(e) => setField('seo.description', e.target.value)} maxLength={200} rows={2} />
           </Field>
         </div>
       </details>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <SectionTitle hint="Ofis paneline giriş yapacak sahip hesabı ve abonelik.">Hesap</SectionTitle>
-        <Field label="Sahip adı soyadı" htmlFor="w-owner-name" required error={errors.owner_name}>
+        <SectionTitle hint={t('hesapIpucu')}>{t('hesap')}</SectionTitle>
+        <Field label={o('sahipAdi')} htmlFor="w-owner-name" required error={errors.owner_name}>
           <Input id="w-owner-name" value={account.owner_name} onChange={(e) => setAccount('owner_name', e.target.value)} maxLength={100} autoComplete="off" />
         </Field>
-        <Field label="Sahip e-postası" htmlFor="w-owner-email" required error={errors.owner_email} hint="Hesap yoksa oluşturulur; sahibe aktivasyon daveti gönderilir.">
+        <Field label={o('sahipEposta')} htmlFor="w-owner-email" required error={errors.owner_email} hint={t('sahipEpostaIpucu')}>
           <Input id="w-owner-email" type="email" value={account.owner_email} onChange={(e) => setAccount('owner_email', e.target.value)} maxLength={160} autoComplete="off" />
         </Field>
-        <Field label="Plan" htmlFor="w-plan" error={errors.plan} hint="14 günlük deneme süresiyle başlar.">
+        <Field label={o('plan')} htmlFor="w-plan" error={errors.plan} hint={t('planIpucu')}>
           <Select id="w-plan" value={account.plan} onChange={(e) => setAccount('plan', e.target.value)}>
             {props.plans.map((p) => (
               <option key={p.id} value={p.id}>
@@ -497,7 +513,7 @@ function InfoStep(props: {
             ))}
           </Select>
         </Field>
-        <Field label="İlan no öneki" htmlFor="w-prefix" required error={errors.prefix} hint="2–5 harf; ilan numaraları ABC-2026-0001 biçiminde.">
+        <Field label={o('onek')} htmlFor="w-prefix" required error={errors.prefix} hint={t('onekIpucu')}>
           <Input id="w-prefix" value={account.prefix} onChange={(e) => setAccount('prefix', e.target.value)} maxLength={5} className="uppercase" autoComplete="off" />
         </Field>
       </div>
@@ -531,12 +547,13 @@ function ChoiceCard({ selected, onSelect, children, className, label, disabled }
 }
 
 function TypeStep({ types, value, onChange }: { types: WizardCatalog['siteTypes']; value: string | null; onChange: (id: string) => void }) {
+  const t = useT(SITE_SIHIRBAZI);
   return (
     <div>
       <p className="mb-5 max-w-2xl text-[14px] text-muted-foreground">
-        Site tipi sitenin <strong className="font-semibold text-foreground">içerik ve özellik mimarisini</strong> belirler (hangi bölümler, sayfalar ve özellikler). Görsel dil bir sonraki adımda, bundan bağımsız seçilir.
+        {vurgula(t('tipAciklama', { vurgu: t('tipVurgu') }), t('tipVurgu'), <strong className="font-semibold text-foreground">{t('tipVurgu')}</strong>)}
       </p>
-      <div role="radiogroup" aria-label="Site tipi" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div role="radiogroup" aria-label={t('adim.tip')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {types.map((t) => (
           <ChoiceCard key={t.id} selected={value === t.id} onSelect={() => onChange(t.id)} label={t.name}>
             <span className="pr-8 text-[15.5px] font-semibold text-foreground">{t.name}</span>
@@ -549,11 +566,12 @@ function TypeStep({ types, value, onChange }: { types: WizardCatalog['siteTypes'
 }
 
 function FamilyStep({ families, recommended, value, onChange }: { families: WizardCatalog['families']; recommended: string[]; value: string | null; onChange: (id: string) => void }) {
+  const [t, suzgecT] = [useT(SITE_SIHIRBAZI), useT(TASARIM_SUZGECI)];
   const fonts = [...new Set(families.map((f) => f.fonts.heading))];
   const [filter, setFilter] = useState<CatalogState>(DEFAULT_STATE);
   const items = useMemo(() => families.map((f) => ({ ...f, recommended: recommended.includes(f.id) })), [families, recommended]);
   const shown = useMemo(() => sortFamilies(filterFamilies(items, filter), filter.sort), [items, filter]);
-  const segLabel = Object.fromEntries(SEGMENTS.map((x) => [x.id, x.label]));
+  const segLabel = Object.fromEntries(SEGMENTS.map((x) => [x.id, segmentAdi(suzgecT, x)]));
   return (
     <div>
       {/* Yalnızca ailelerin başlık yazı tipleri, örnek "Aa" için (KARAY yüzeyi; kiracıya gitmez) */}
@@ -561,7 +579,7 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
         <link key={f} rel="stylesheet" href={`/fonts/site/${f}/preview.css`} precedence="default" />
       ))}
       <p className="mb-5 max-w-2xl text-[14px] text-muted-foreground">
-        Tasarım ailesi sitenin <strong className="font-semibold text-foreground">görsel dilidir</strong>: renk, tipografi, hero, header, kartlar, footer ve hareket. Oluşturulan site yalnızca seçilen paketi taşır.
+        {vurgula(t('aileAciklama', { vurgu: t('aileVurgu') }), t('aileVurgu'), <strong className="font-semibold text-foreground">{t('aileVurgu')}</strong>)}
       </p>
       <div className="mb-4">
         <FamilyFilters
@@ -569,21 +587,21 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
           onChange={setFilter}
           counts={segmentCounts(items)}
           total={items.length}
-          resultText={resultText(items.length, shown.length)}
+          resultText={resultText(items.length, shown.length, suzgecT)}
           sortOptions={[
-            { value: 'recommended', label: 'Önerilen' },
+            { value: 'recommended', label: t('siraOnerilen') },
             { value: 'az', label: 'A–Z' },
           ]}
           showDark={items.some((f) => f.meta.contrast === 'dark')}
         />
       </div>
-      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">Bu süzgece uyan tasarım ailesi yok. Süzgeçleri temizleyin.</p>}
-      <div role="radiogroup" aria-label="Tasarım ailesi" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">{t('aileYok')}</p>}
+      <div role="radiogroup" aria-label={t('adim.aile')} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((f) => (
           <ChoiceCard key={f.id} selected={value === f.id} onSelect={() => !f.disabled && onChange(f.id)} label={f.name} className={cn('p-0', f.disabled && 'cursor-not-allowed opacity-55')} disabled={f.disabled}>
             <span className="flex h-28 items-end justify-between overflow-hidden rounded-t-2xl px-5 pb-4" style={{ background: f.swatch[2], color: f.swatch[3] }}>
               <span className="text-[2.6rem] leading-none" style={{ fontFamily: `"${f.fonts.headingName}", serif` }} aria-hidden>
-                Aa
+                {'Aa' /* i18n-disi: yazı örneği */}
               </span>
               <span className="flex gap-1.5" aria-hidden>
                 {f.swatch.slice(0, 2).map((c) => (
@@ -594,8 +612,8 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
             <span className="flex flex-1 flex-col p-5">
               <span className="flex flex-wrap items-center gap-2 pr-8">
                 <span className="text-[15.5px] font-semibold text-foreground">{f.name}</span>
-                {f.disabled ? <Badge>Katalogda kapalı</Badge> : f.recommended && <Badge variant="success">Önerilen</Badge>}
-                {f.dark && <Badge>Koyu</Badge>}
+                {f.disabled ? <Badge>{t('katalogdaKapali')}</Badge> : f.recommended && <Badge variant="success">{t('onerilen')}</Badge>}
+                {f.dark && <Badge>{t('koyu')}</Badge>}
               </span>
               <span className="mt-1.5 flex flex-wrap gap-1">
                 {f.meta.segments.slice(0, 2).map((x) => (
@@ -608,7 +626,7 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
               <span className="mt-3 text-[12.5px] text-muted-foreground">
                 {f.fonts.headingName} / {f.fonts.bodyName} · {f.audience}
               </span>
-              {f.dark && <span className="mt-2 text-[12.5px] text-warning">Sitede koyu görünüm özelliği (dark_mode) açık değilse açık yedek renklerle çizilir.</span>}
+              {f.dark && <span className="mt-2 text-[12.5px] text-warning">{t('koyuNotu')}</span>}
             </span>
           </ChoiceCard>
         ))}
@@ -618,6 +636,7 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
 }
 
 function Chips({ label, options, value, familyValue, onChange }: { label: string; options: Record<string, string>; value: string | undefined; familyValue: string; onChange: (v: string | undefined) => void }) {
+  const t = useT(SITE_SIHIRBAZI);
   const current = value ?? familyValue;
   return (
     <fieldset>
@@ -632,7 +651,7 @@ function Chips({ label, options, value, familyValue, onChange }: { label: string
             className={cn('rounded-full px-3.5 py-1.5 text-[13px] font-medium ring-1 transition', current === v ? 'bg-foreground text-background ring-foreground' : 'bg-surface text-foreground ring-border hover:bg-surface-muted')}
           >
             {l}
-            {v === familyValue && <span className={cn('ml-1.5 text-[11px]', current === v ? 'text-background/70' : 'text-muted-foreground')}>aile</span>}
+            {v === familyValue && <span className={cn('ml-1.5 text-[11px]', current === v ? 'text-background/70' : 'text-muted-foreground')}>{t('aileIsareti')}</span>}
           </button>
         ))}
       </div>
@@ -641,21 +660,24 @@ function Chips({ label, options, value, familyValue, onChange }: { label: string
 }
 
 function VariantStep({ catalog, family, variants, setVariants, palette, setPalette }: { catalog: WizardCatalog; family: WizardCatalog['families'][number]; variants: Variants; setVariants: (fn: (v: Variants) => Variants) => void; palette: string | null; setPalette: (p: string | null) => void }) {
+  const t = useT(SITE_SIHIRBAZI);
+  const isaret = t('aileIsareti');
+  const [once, sonra] = t('secenekAciklama', { ad: family.name, isaret }).split(`(${isaret})`);
   const set = (k: VariantKey, v: string | undefined) => setVariants((x) => ({ ...x, [k]: v }));
   return (
     <div className="space-y-8">
       <p className="max-w-2xl text-[14px] text-muted-foreground">
-        <strong className="font-semibold text-foreground">{family.name}</strong> ailesinin seçimleri işaretli (<span className="text-[12px]">aile</span>). İsterseniz parçaları değiştirin; değiştirilmeyen her şey ailenin seçimi olarak kalır.
+        {vurgula(once, family.name, <strong className="font-semibold text-foreground">{family.name}</strong>)}(<span className="text-[12px]">{isaret}</span>){sonra}
       </p>
       <div className="grid gap-7 xl:grid-cols-2">
-        {VARIANT_GROUPS.map(([k, label]) => (
+        {VARIANT_GROUPS(t).map(([k, label]) => (
           <Chips key={k} label={label} options={catalog.variantLabels[k]} value={variants[k]} familyValue={k === 'homepage' ? 'family' : family.defaults[k]} onChange={(v) => set(k, v)} />
         ))}
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Başlık yazı tipi" htmlFor="w-font-heading">
+        <Field label={t('baslikYazi')} htmlFor="w-font-heading">
           <Select id="w-font-heading" value={variants.headingFont ?? ''} onChange={(e) => set('headingFont', e.target.value || undefined)}>
-            <option value="">Aileden ({family.fonts.headingName})</option>
+            <option value="">{t('aileden', { ad: family.fonts.headingName })}</option>
             {catalog.fonts.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name} ({f.kind === 'serif' ? 'serif' : 'sans'})
@@ -663,9 +685,9 @@ function VariantStep({ catalog, family, variants, setVariants, palette, setPalet
             ))}
           </Select>
         </Field>
-        <Field label="Gövde yazı tipi" htmlFor="w-font-body">
+        <Field label={t('govdeYazi')} htmlFor="w-font-body">
           <Select id="w-font-body" value={variants.bodyFont ?? ''} onChange={(e) => set('bodyFont', e.target.value || undefined)}>
-            <option value="">Aileden ({family.fonts.bodyName})</option>
+            <option value="">{t('aileden', { ad: family.fonts.bodyName })}</option>
             {catalog.fonts.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name} ({f.kind === 'serif' ? 'serif' : 'sans'})
@@ -675,7 +697,7 @@ function VariantStep({ catalog, family, variants, setVariants, palette, setPalet
         </Field>
       </div>
       <fieldset>
-        <legend className="mb-2 text-[13.5px] font-semibold text-foreground">Renk sistemi</legend>
+        <legend className="mb-2 text-[13.5px] font-semibold text-foreground">{t('renkSistemi')}</legend>
         <div className="flex flex-wrap gap-2">
           {catalog.palettes.map((p) => {
             const active = (palette ?? family.palette) === p.id;
@@ -693,14 +715,14 @@ function VariantStep({ catalog, family, variants, setVariants, palette, setPalet
                   ))}
                 </span>
                 {p.name}
-                {p.id === family.palette && <span className={cn('text-[11px]', active ? 'text-background/70' : 'text-muted-foreground')}>aile</span>}
+                {p.id === family.palette && <span className={cn('text-[11px]', active ? 'text-background/70' : 'text-muted-foreground')}>{t('aileIsareti')}</span>}
               </button>
             );
           })}
         </div>
       </fieldset>
       <div className="rounded-xl bg-surface-muted p-4">
-        <p className="text-[13px] font-semibold text-foreground">Paketin diğer parçaları</p>
+        <p className="text-[13px] font-semibold text-foreground">{t('digerParcalar')}</p>
         <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
           {catalog.fixedSlots.map(([k, label, value]) => (
             <div key={k} className="flex justify-between gap-3">
@@ -716,12 +738,13 @@ function VariantStep({ catalog, family, variants, setVariants, palette, setPalet
 
 /** Önizlenen yüzeyler (site-onizleme ?s=): kiracı sitesinin aynı bileşenleri */
 const PREVIEW_PAGES = [
-  { id: 'ana-sayfa', label: 'Ana sayfa' },
-  { id: 'ilanlar', label: 'Arama' },
-  { id: 'ilan', label: 'İlan detayı' },
+  { id: 'ana-sayfa', metin: 'sayfa.anaSayfa' },
+  { id: 'ilanlar', metin: 'sayfa.arama' },
+  { id: 'ilan', metin: 'sayfa.ilan' },
 ] as const;
 
 function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
+  const t = useT(SITE_SIHIRBAZI);
   // Dar ekranda (telefon) önizleme telefon genişliğinde açılır; masaüstü küçültülmüş hâlde okunmaz
   const [device, setDevice] = useState<(typeof DEVICES)[number]['id']>(() => (typeof window !== 'undefined' && window.innerWidth < 700 ? 'mobile' : 'desktop'));
   const [loading, setLoading] = useState(true);
@@ -736,15 +759,15 @@ function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
   }, []);
   const [surface, setSurface] = useState<(typeof PREVIEW_PAGES)[number]['id']>('ana-sayfa');
   const d = DEVICES.find((x) => x.id === device)!;
-  const src = useMemo(() => `/site-onizleme?p=${encodePreviewPayload({ manifest: manifest as never, info: info as SiteInfoInput })}&s=${surface}`, [manifest, info, surface]);
+  const src = useMemo(() => `/site-onizleme?p=${encodePreviewPayload({ manifest: manifest as never, info: info as SiteInfoInput })}&s=${surface}${t.locale === 'tr' ? '' : `&dil=${t.locale}`}`, [manifest, info, surface, t.locale]);
   const scale = boxWidth ? Math.min(1, boxWidth / d.width) : 1;
   const height = 760;
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13.5px] text-muted-foreground">Sitenin gerçek bileşenleriyle, seçilen paketle ve örnek içerikle çizilir. Oluşturulan site bu manifestin aynısını kullanır.</p>
+        <p className="max-w-xl text-[13.5px] text-muted-foreground">{t('onizlemeAciklama')}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Önizlenen sayfa" className="flex flex-wrap rounded-full bg-surface-muted p-1 ring-1 ring-border">
+          <div role="radiogroup" aria-label={t('onizlenenSayfa')} className="flex flex-wrap rounded-full bg-surface-muted p-1 ring-1 ring-border">
             {PREVIEW_PAGES.map((x) => (
               <button
                 key={x.id}
@@ -757,19 +780,19 @@ function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
                 }}
                 className={cn('rounded-full px-3 py-1.5 text-[12.5px] font-medium transition', surface === x.id ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
               >
-                {x.label}
+                {t(x.metin)}
               </button>
             ))}
           </div>
-          <div role="radiogroup" aria-label="Cihaz" className="flex rounded-full bg-surface-muted p-1 ring-1 ring-border">
+          <div role="radiogroup" aria-label={t('cihaz')} className="flex rounded-full bg-surface-muted p-1 ring-1 ring-border">
             {DEVICES.map((x) => (
               <button
                 key={x.id}
                 type="button"
                 role="radio"
                 aria-checked={device === x.id}
-                aria-label={`${x.label} (${x.width} px)`}
-                title={`${x.label} · ${x.width} px`}
+                aria-label={`${t(`cihaz.${x.id}`)} (${x.width} px)` /* i18n-disi: ölçü */}
+                title={`${t(`cihaz.${x.id}`)} · ${x.width} px` /* i18n-disi: ölçü */}
                 onClick={() => {
                   setDevice(x.id);
                 }}
@@ -781,7 +804,7 @@ function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
           </div>
           <Button asChild variant="outline" size="sm">
             <a href={src} target="_blank" rel="noopener">
-              <ExternalLink /> Yeni sekmede
+              <ExternalLink /> {t('yeniSekmede')}
             </a>
           </Button>
         </div>
@@ -790,13 +813,13 @@ function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
         {loading && (
           <div className="absolute inset-0 z-10 grid place-items-center text-[13px] text-muted-foreground">
             <span className="flex items-center gap-2">
-              <Loader2 className="size-4 animate-spin" aria-hidden /> Önizleme hazırlanıyor…
+              <Loader2 className="size-4 animate-spin" aria-hidden /> {t('hazirlaniyor')}
             </span>
           </div>
         )}
         <iframe
           key={src}
-          title="Site önizlemesi"
+          title={t('siteOnizlemesi')}
           src={src}
           onLoad={() => setLoading(false)}
           className="absolute top-0 left-1/2 origin-top border-0 bg-white"
@@ -829,63 +852,65 @@ function ConfirmStep(props: {
   setActivate: (v: boolean) => void;
   creating: null | 'hesap' | 'logo' | 'yayin';
 }) {
+  const t = useT(SITE_SIHIRBAZI);
   const { info, account, family, manifest, catalog } = props;
   const v = manifest.variants;
   const label = (k: Exclude<VariantKey, 'headingFont' | 'bodyFont'>) => {
     const value = v[k] ?? (k === 'homepage' ? 'family' : family.defaults[k]);
-    return `${catalog.variantLabels[k][value] ?? value}${v[k] ? '' : ' (aile)'}`;
+    const ad = catalog.variantLabels[k][value] ?? value;
+    return v[k] ? ad : t('aileSecimi', { ad });
   };
-  const font = (id: string | undefined, fallback: string) => (id ? (catalog.fonts.find((f) => f.id === id)?.name ?? id) : `${fallback} (aile)`);
+  const font = (id: string | undefined, fallback: string) => (id ? (catalog.fonts.find((f) => f.id === id)?.name ?? id) : t('aileSecimi', { ad: fallback }));
   const steps = [
-    ['hesap', 'Hesap ve site kaydı'],
-    ...(props.logo ? [['logo', 'Logo yükleme']] : []),
-    ['yayin', 'İlk sürümün yayınlanması'],
+    ['hesap', t('is.hesap')],
+    ...(props.logo ? [['logo', t('is.logo')]] : []),
+    ['yayin', t('is.yayin')],
   ] as const;
   const order = steps.map(([k]) => k as string);
   return (
     <div className="grid gap-8 xl:grid-cols-2">
       <div>
-        <h3 className="mb-2 text-[14.5px] font-semibold">Site</h3>
+        <h3 className="mb-2 text-[14.5px] font-semibold">{t('site')}</h3>
         <dl>
-          <SummaryRow label="Site adı">{info.siteName}</SummaryRow>
-          {info.companyName && <SummaryRow label="Firma">{info.companyName}</SummaryRow>}
-          <SummaryRow label="Adres">{props.domain}</SummaryRow>
-          <SummaryRow label="Sahip">
+          <SummaryRow label={t('siteAdi')}>{info.siteName}</SummaryRow>
+          {info.companyName && <SummaryRow label={t('firma')}>{info.companyName}</SummaryRow>}
+          <SummaryRow label={t('adres')}>{props.domain}</SummaryRow>
+          <SummaryRow label={t('sahip')}>
             {account.owner_name} · {account.owner_email}
           </SummaryRow>
-          <SummaryRow label="Plan / önek">
+          <SummaryRow label={t('planOnek')}>
             {catalog.plans.find((p) => p.id === account.plan)?.name ?? account.plan} · {account.prefix}
           </SummaryRow>
-          <SummaryRow label="Site tipi">{props.type.name}</SummaryRow>
-          <SummaryRow label="Logo">{props.logo ? props.logo.name : 'Yok (site adı gösterilir)'}</SummaryRow>
+          <SummaryRow label={t('adim.tip')}>{props.type.name}</SummaryRow>
+          <SummaryRow label={t('logo')}>{props.logo ? props.logo.name : t('logoYok')}</SummaryRow>
         </dl>
       </div>
       <div>
         <h3 className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold">
-          <LayoutTemplate className="size-4 text-muted-foreground" aria-hidden /> Tasarım paketi (manifest)
+          <LayoutTemplate className="size-4 text-muted-foreground" aria-hidden /> {t('paket')}
         </h3>
         <dl>
-          <SummaryRow label="Tasarım ailesi">{family.name}</SummaryRow>
-          <SummaryRow label="Hero">{label('hero')}</SummaryRow>
-          <SummaryRow label="Header">{label('header')}</SummaryRow>
-          <SummaryRow label="İlan kartı">
+          <SummaryRow label={t('adim.aile')}>{family.name}</SummaryRow>
+          <SummaryRow label={t('hero')}>{label('hero')}</SummaryRow>
+          <SummaryRow label={t('grup.header')}>{label('header')}</SummaryRow>
+          <SummaryRow label={t('ilanKarti')}>
             {label('cardLayout')} · {label('card')}
           </SummaryRow>
-          <SummaryRow label="Footer">{label('footer')}</SummaryRow>
-          <SummaryRow label="Hareket">{label('motion')}</SummaryRow>
-          <SummaryRow label="Ana sayfa">{label('homepage')}</SummaryRow>
-          <SummaryRow label="Tipografi">
+          <SummaryRow label={t('grup.footer')}>{label('footer')}</SummaryRow>
+          <SummaryRow label={t('hareket')}>{label('motion')}</SummaryRow>
+          <SummaryRow label={t('sayfa.anaSayfa')}>{label('homepage')}</SummaryRow>
+          <SummaryRow label={t('tipografi')}>
             {font(v.headingFont, family.fonts.headingName)} / {font(v.bodyFont, family.fonts.bodyName)}
           </SummaryRow>
-          <SummaryRow label="Renk sistemi">{manifest.palette ? (catalog.palettes.find((p) => p.id === manifest.palette)?.name ?? manifest.palette) : `${catalog.palettes.find((p) => p.id === family.palette)?.name ?? family.palette} (aile)`}</SummaryRow>
+          <SummaryRow label={t('renkSistemi')}>{manifest.palette ? (catalog.palettes.find((p) => p.id === manifest.palette)?.name ?? manifest.palette) : t('aileSecimi', { ad: catalog.palettes.find((p) => p.id === family.palette)?.name ?? family.palette })}</SummaryRow>
         </dl>
       </div>
       <div className="space-y-4 xl:col-span-2">
         <Checkbox
           checked={props.activate}
           onChange={(e) => props.setActivate(e.target.checked)}
-          label="Oluşturduktan sonra siteyi hemen yayına al"
-          description="Kapalıysa site taslak durumunda kalır (ziyaretçiye kapalı); Web Siteleri › Durum'dan açabilirsiniz."
+          label={t('hemenYayinla')}
+          description={t('hemenYayinlaIpucu')}
         />
         {props.creating && (
           <ol className="space-y-2 rounded-xl bg-surface-muted p-4" aria-live="polite">
@@ -907,6 +932,7 @@ function ConfirmStep(props: {
 }
 
 function Result({ done, activate, rootDomain, customDomain }: { done: { id: string; slug: string; email: string; ownerAccount: 'invitation_pending' | 'existing_account'; warnings: string[]; published: boolean; invitation: InitialInvitation }; activate: boolean; rootDomain: string | null; customDomain: string | null }) {
+  const [t, o] = [useT(SITE_SIHIRBAZI), useT(OFIS_FORMU)];
   // Özel alan adı doğrulanana kadar site varsayılan (alt alan adı) adresinde açılır
   const url = rootDomain ? `https://${done.slug}.${rootDomain}` : null;
   return (
@@ -914,13 +940,13 @@ function Result({ done, activate, rootDomain, customDomain }: { done: { id: stri
       <span className="grid size-11 place-items-center rounded-full bg-success-soft text-success">
         <Check className="size-5" aria-hidden />
       </span>
-      <h2 className="mt-4 text-[1.35rem] font-semibold">Site oluşturuldu</h2>
+      <h2 className="mt-4 text-[1.35rem] font-semibold">{t('olusturuldu')}</h2>
       <p className="mt-1 text-[14px] text-muted-foreground">
-        {done.published ? (activate ? 'İlk sürüm yayınlandı ve site ziyaretçiye açık.' : 'İlk sürüm yayınlandı; site taslak durumunda (ziyaretçiye kapalı).') : 'Site kaydedildi; yayın tamamlanamadı.'}
+        {done.published ? (activate ? t('sonuc.acik') : t('sonuc.taslak')) : t('sonuc.yarim')}
       </p>
       {customDomain && (
         <p className="mt-3 text-[13.5px] text-muted-foreground" data-testid="custom-domain-pending">
-          {customDomain} doğrulama bekliyor: Site Kontrol Merkezi › Alan adı sekmesindeki TXT kaydıyla doğrulayıp bağlayın. O zamana kadar site varsayılan adresinde açılır.
+          {t('alanAdiBekliyor', { ad: customDomain })}
         </p>
       )}
       {done.warnings.length > 0 && (
@@ -933,24 +959,24 @@ function Result({ done, activate, rootDomain, customDomain }: { done: { id: stri
       {done.ownerAccount === 'invitation_pending' ? (
         <div className="mt-5 rounded-xl border border-border p-4">
           <InitialInvitationResult orgId={done.id} email={done.email} invitation={done.invitation} />
-          <p className="mt-3 text-[12.5px] text-muted-foreground">Sahip şifresini davet e-postasındaki tek kullanımlık bağlantıyla kendisi belirler; şifre kimseye gösterilmez.</p>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">{o('sahipSifresi')}</p>
         </div>
       ) : (
-        <p className="mt-5 text-[13.5px] text-muted-foreground">{done.email} adresli mevcut hesap sahip olarak eklendi; mevcut şifresiyle giriş yapar.</p>
+        <p className="mt-5 text-[13.5px] text-muted-foreground">{t('mevcutHesap', { eposta: done.email })}</p>
       )}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild>
-          <Link href={`/platform/siteler/${done.id}`}>Site Kontrol Merkezi</Link>
+          <Link href={`/platform/siteler/${done.id}`}>{t('kontrolMerkezi')}</Link>
         </Button>
         {url && (
           <Button asChild variant="outline">
             <a href={url} target="_blank" rel="noopener">
-              <ExternalLink /> Siteyi aç
+              <ExternalLink /> {t('siteyiAc')}
             </a>
           </Button>
         )}
         <Button asChild variant="ghost">
-          <Link href="/platform/siteler">Web Siteleri</Link>
+          <Link href="/platform/siteler">{t('webSiteleri')}</Link>
         </Button>
       </div>
     </div>

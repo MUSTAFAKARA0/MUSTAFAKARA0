@@ -1,5 +1,6 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowDownRight, CalendarDays, EyeOff, Info, MapPin, PencilLine, RefreshCcw } from 'lucide-react';
+import { useT } from '#i18n';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
 import { MapSurface } from '@/components/patterns/map/surface';
@@ -13,12 +14,19 @@ import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { PropertyGrid } from '@/components/property/property-grid';
+import { IlanAciklamasi } from '@/components/property/ilan-aciklamasi';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
+import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { Button } from '@/components/ui/button';
+import { useFormat } from '@/hooks/use-format';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
+import { ILAN_YOLU } from '@/i18n/tr/site/ilan-yolu';
+import { vurgula } from '@/i18n/vurgula';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
-import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
-import { regionListingPath } from '@/modules/properties/routes';
+import { LISTING_TYPE_TO_SLUG } from '@/modules/properties/constants';
+import { regionListingPath, tipListeAdi } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
 
@@ -49,18 +57,25 @@ interface PropertyDetailViewProps {
 
 /** İlan detay sayfasının gövdesi (herkese açık sayfa ve yönetim önizlemesi ortak kullanır) */
 export function PropertyDetailView({ tenant, p, similar, mode = 'public', deletedAt, view }: PropertyDetailViewProps) {
+  const t = useT(ILAN_DETAY);
+  const tYol = useT(ILAN_YOLU);
+  const tIletisim = useT(ILETISIM);
+  const etiket = useIlanEtiket();
+  const metinDili = useIlanMetniDili();
+  const { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice, formatRooms } = useFormat();
   const preview = mode === 'preview';
   const s = tenant.settings;
   const url = listingShareUrl(tenant, p.slug);
   const tel = telHref(s.phone);
-  const whatsapp = tenant.site.overrides.whatsapp === false ? null : whatsappHref(s.whatsapp ?? s.phone, propertyWhatsappMessage(p.title, p.referenceNo, url));
+  const whatsapp = tenant.site.overrides.whatsapp === false ? null : whatsappHref(s.whatsapp ?? s.phone, propertyWhatsappMessage(p.title, p.referenceNo, url, tIletisim));
   const priceLabel = formatListingPrice(p.price, p.currency, p.listingType);
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
   const available = p.status === 'published';
   const map = publicMapConfig();
   const typePath = `/${LISTING_TYPE_TO_SLUG[p.listingType]}-${p.typeSlug}`;
   const hasMap = p.latitude !== null && p.longitude !== null;
-  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
+  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
+  const tumIlanlar = tYol(`turTipHepsi.${p.listingType}`, { tip: tipListeAdi({ slug: p.typeSlug, name: p.typeName }, tYol).toLocaleLowerCase(tYol.locale === 'tr' ? 'tr-TR' : 'en-GB') });
   const areaPath = p.citySlug && p.districtSlug ? regionListingPath(p.citySlug, p.districtSlug, p.neighborhoodSlug) : null;
 
   return (
@@ -70,12 +85,12 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           <div className="container-page flex flex-wrap items-center justify-between gap-3 py-3">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <EyeOff className="size-4 shrink-0" aria-hidden />
-              Önizleme · {deletedAt ? 'Çöp kutusunda' : STATUS_LABELS[p.status]}
-              <span className="font-normal text-warning/85">— Bu görünüm yalnızca yönetim paneli kullanıcılarına açıktır.</span>
+              {t('onizleme', { durum: deletedAt ? t('copKutusunda') : etiket.durum(p.status) })}
+              <span className="font-normal text-warning/85">{t('onizlemeNotu')}</span>
             </p>
             <Button asChild size="sm" variant="outline" className="bg-surface">
               <Link href={`/admin/ilanlar/${p.id}`}>
-                <PencilLine /> Düzenlemeye dön
+                <PencilLine /> {t('duzenlemeyeDon')}
               </Link>
             </Button>
           </div>
@@ -86,10 +101,10 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
         <Breadcrumbs
           tenant={tenant}
           items={[
-            { name: 'Ana sayfa', path: '/' },
-            { name: LISTING_TYPE_LABELS[p.listingType], path: `/${LISTING_TYPE_TO_SLUG[p.listingType]}` },
-            ...(p.typeSlug ? [{ name: `${LISTING_TYPE_LABELS[p.listingType]} ${p.typeName.toLocaleLowerCase('tr-TR')}`, path: typePath }] : []),
-            { name: p.title, path: `/ilan/${p.slug}` },
+            { name: t('anaSayfa'), path: '/' },
+            { name: etiket.tur(p.listingType), path: `/${LISTING_TYPE_TO_SLUG[p.listingType]}` },
+            ...(p.typeSlug ? [{ name: tYol(`turTip.${p.listingType}`, { tip: tipListeAdi({ slug: p.typeSlug, name: p.typeName }, tYol) }), path: typePath }] : []),
+            { name: p.title, path: `/ilan/${p.slug}`, dil: metinDili(p) },
           ]}
         />
 
@@ -102,12 +117,12 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-primary px-2.5 py-1 text-[12.5px] font-semibold text-primary-fg">
-                {LISTING_TYPE_LABELS[p.listingType]}
-                {p.typeName ? ` · ${p.typeName}` : ''}
+                {etiket.tur(p.listingType)}
+                {p.typeName ? ` · ${etiket.tip(p)}` : ''}
               </span>
               <PropertyBadges property={p} className="flex flex-wrap gap-1.5" />
             </div>
-            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground">{p.title}</h1>
+            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground" lang={metinDili(p)}>{p.title}</h1>
             {location && (
               <p className="mt-3 flex items-center gap-1.5 text-[15.5px] text-muted-foreground">
                 <MapPin className="size-4 shrink-0" aria-hidden />
@@ -122,16 +137,16 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
             )}
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-muted-foreground">
               <span>
-                İlan no: <strong className="numeric font-semibold text-foreground">{p.referenceNo}</strong>
+                {vurgula(t('ilanNo', { no: p.referenceNo }), p.referenceNo, <strong className="numeric font-semibold text-foreground">{p.referenceNo}</strong>)}
                 {!preview && <CopyReference value={p.referenceNo} />}
               </span>
               {p.publishedAt && (
                 <span className="flex items-center gap-1">
-                  <CalendarDays className="size-3.5" aria-hidden /> İlan tarihi: {formatDate(p.publishedAt)}
+                  <CalendarDays className="size-3.5" aria-hidden /> {t('ilanTarihi', { tarih: formatDate(p.publishedAt) })}
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <RefreshCcw className="size-3.5" aria-hidden /> Güncelleme: {formatDate(p.updatedAt)}
+                <RefreshCcw className="size-3.5" aria-hidden /> {t('guncelleme', { tarih: formatDate(p.updatedAt) })}
               </span>
             </p>
           </div>
@@ -151,9 +166,9 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl bg-surface-inverse p-5 text-inverse-foreground">
             <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div>
-              <p className="font-semibold text-white">{p.status === 'sold' ? 'Bu gayrimenkul satıldı.' : 'Bu gayrimenkul kiralandı.'}</p>
+              <p className="font-semibold text-white">{p.status === 'sold' ? t('satildi') : t('kiralandi')}</p>
               <p className="mt-1 text-sm text-white/75">
-                Benzer seçenekler için aşağıdaki ilanlara göz atabilir veya aradığınız özellikleri bize iletebilirsiniz.
+                {t('benzerSecenekler')}
               </p>
             </div>
           </div>
@@ -168,15 +183,15 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
                 <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
                   {p.hasPriceDrop && p.pricePrevious && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2.5 py-1 font-semibold text-success">
-                      <ArrowDownRight className="size-4" aria-hidden /> Önceki fiyat {formatPrice(p.pricePrevious, p.currency)}
+                      <ArrowDownRight className="size-4" aria-hidden /> {t('oncekiFiyat', { fiyat: formatPrice(p.pricePrevious, p.currency) })}
                       {p.priceDroppedAt ? ` · ${formatDate(p.priceDroppedAt)}` : ''}
                     </span>
                   )}
                   {p.grossM2 && p.price && p.listingType === 'sale' && (
-                    <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">m² fiyatı ≈ {formatPrice(Math.round(p.price / p.grossM2), p.currency)}</span>
+                    <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">{t('m2Fiyati', { fiyat: formatPrice(Math.round(p.price / p.grossM2), p.currency) })}</span>
                   )}
-                  {p.dues ? <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">Aidat {formatNumber(p.dues)} ₺</span> : null}
-                  {p.priceNegotiable && <span className="rounded-md bg-surface-muted px-2.5 py-1">Pazarlık payı var</span>}
+                  {p.dues ? <span className="numeric rounded-md bg-surface-muted px-2.5 py-1">{t('aidat', { tutar: formatNumber(p.dues) })}</span> : null}
+                  {p.priceNegotiable && <span className="rounded-md bg-surface-muted px-2.5 py-1">{t('pazarlikPayi')}</span>}
                 </div>
               )}
               <KeyFacts p={p} />
@@ -184,31 +199,31 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
 
             {p.isDemo && (
               <p role="note" className="rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-warning">
-                <strong>Demo ilan:</strong> Bu ilan gerçek bir gayrimenkulü temsil etmez; sitenin nasıl göründüğünü göstermek için eklenmiştir.
+                <strong>{t('demoIlan')}</strong> {t('demoNotu')}
               </p>
             )}
 
             {p.description && (
-              <Section id="aciklama" title="Açıklama">
-                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+              <Section id="aciklama" title={t('aciklama')}>
+                <IlanAciklamasi dil={metinDili(p)} metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </Section>
             )}
 
-            <Section id="ozellikler" title="Özellikler">
+            <Section id="ozellikler" title={t('ozellikler')}>
               <DetailsTable p={p} />
             </Section>
 
             {p.features.length > 0 && (
-              <Section id="olanaklar" title="Olanaklar ve çevre">
+              <Section id="olanaklar" title={t('olanaklarVeCevre')}>
                 <FeatureList p={p} />
               </Section>
             )}
 
             {hasMap && (
-              <Section id="konum" title="Konum">
+              <Section id="konum" title={t('konum')}>
                 <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                   <MapPin className="size-4" aria-hidden /> {location}
-                  {p.locationPrecision !== 'exact' && <span>· {PRECISION_LABELS[p.locationPrecision]} gösterilmektedir.</span>}
+                  {p.locationPrecision !== 'exact' && <span>{t('konumHassasiyeti', { hassasiyet: etiket.hassasiyet(p.locationPrecision) })}</span>}
                 </p>
                 <MapSurface
                   view={view}
@@ -218,26 +233,25 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
                   zoom={p.locationPrecision === 'neighborhood' ? 14 : 15}
                   attribution={map.attribution}
                   maxZoom={map.maxZoom}
-                  ariaLabel={`${p.title} konumu`}
+                  ariaLabel={t('haritaEtiketi', { baslik: p.title })}
                   className="h-[340px] overflow-hidden rounded-2xl border border-border sm:h-[420px]"
                 />
               </Section>
             )}
           </div>
 
-          <aside id="iletisim-kutusu" aria-label="İletişim" className="lg:sticky lg:top-24 lg:self-start">
+          <aside id="iletisim-kutusu" aria-label={t('iletisim')} className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl bg-primary p-5 text-primary-fg sm:p-6">
               <p className="text-[13px] font-semibold text-primary-fg">
-                {CATEGORY_LABELS[p.category]} · {p.referenceNo}
+                {etiket.kategori(p.category)} · {p.referenceNo}
               </p>
               <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight text-primary-fg">{priceLabel}</p>
-              <p className="numeric mt-1 text-sm text-primary-fg">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+              <p className="numeric mt-1 text-sm text-primary-fg">{[formatRooms(p.roomsLabel), formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="mt-3">
               {preview ? (
                 <p className="rounded-2xl border border-dashed border-border-strong p-5 text-sm leading-relaxed text-muted-foreground">
-                  İletişim butonları ve talep formu önizlemede devre dışıdır. İlan yayınlandığında ziyaretçiler buradan arama,
-                  WhatsApp ve form ile ulaşabilir.
+                  {t('onizlemeIletisim')}
                 </p>
               ) : (
                 <ContactPanel
@@ -254,12 +268,11 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
             </div>
             {s.license_no ? (
               <p data-testid="listing-license-no" className="mt-4 px-1 text-[13px] font-medium text-foreground/85">
-                Taşınmaz Ticareti Yetki Belgesi No: {s.license_no}
+                {t('yetkiBelgesi', { no: s.license_no })}
               </p>
             ) : null}
             <p className="mt-2 px-1 text-[12.5px] leading-relaxed text-muted-foreground">
-              {s.display_name} · İlan bilgileri bilgilendirme amaçlıdır; işlem öncesinde tapu ve imar bilgileri resmi kurumlardan
-              teyit edilmelidir.
+              {t('bilgilendirme', { ofis: s.display_name })}
             </p>
           </aside>
         </div>
@@ -268,14 +281,14 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
           <section aria-labelledby="benzer" className="mt-20 border-t border-border pt-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="eyebrow">Size uygun olabilir</p>
+                <p className="eyebrow">{t('sizeUygun')}</p>
                 <h2 id="benzer" className="su-sec mt-2 font-display text-display-lg">
-                  Bu ilana benzer gayrimenkuller
+                  {t('benzerler')}
                 </h2>
               </div>
               {p.typeSlug && (
                 <Link href={typePath} className="text-[15px] font-semibold underline-offset-4 hover:underline">
-                  Tüm {LISTING_TYPE_LABELS[p.listingType].toLocaleLowerCase('tr-TR')} {p.typeName.toLocaleLowerCase('tr-TR')} ilanları →
+                  {tumIlanlar}
                 </Link>
               )}
             </div>

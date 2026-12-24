@@ -271,7 +271,8 @@ describe('EXK müşteri', () => {
   test('EXK-21 müşteri kuralları uygulamanın kaydetme eylemiyle aynı', () => {
     // customerSchema 'use server' dosyasında olduğu için dışa açılamıyor; değişirse burası düşer ve excel-kurallar.mjs güncellenir
     const kaynak = readFileSync(new URL('../../src/app/actions/admin-crm.ts', import.meta.url), 'utf8');
-    assert.ok(kaynak.includes(".object({\n    full_name: z.string().trim().min(2, { error: 'Ad soyad en az 2 karakter olmalıdır.' }).max(100).transform(clean),\n    phone: phoneField.nullable().optional(),\n    email: emailField.nullable().optional(),\n    notes: optionalText(4000),\n  })"));
+    assert.ok(kaynak.includes(".object({\n    full_name: z.string().trim().min(2, { error: t('adSoyadKisa') }).max(100).transform(clean),\n    phone: makePhoneField(d).nullable().optional(),\n    email: makeEmailField(d).nullable().optional(),\n    notes: optionalText(4000, d),\n  })"));
+    assert.match(readFileSync(new URL('../../src/i18n/tr/panel/talep-islem.ts', import.meta.url), 'utf8'), /adSoyadKisa: 'Ad soyad en az 2 karakter olmalıdır\.'/);
     assert.ok(kaynak.includes("replace(/\\D/g, '').slice(-10)"));
   });
 });

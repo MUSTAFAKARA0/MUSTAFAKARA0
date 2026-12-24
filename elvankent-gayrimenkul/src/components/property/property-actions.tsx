@@ -3,7 +3,11 @@
 import { Check, GitCompareArrows, Heart, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useT } from '#i18n';
 import { useCompare, useFavorites, useHydrated } from '@/hooks/use-local-list';
+import type { Locale } from '@/i18n/cekirdek';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
+import { dilliYol } from '@/i18n/yol';
 import { cn } from '@/lib/utils';
 import { trackEvent } from '@/modules/analytics/track';
 
@@ -27,6 +31,7 @@ export function FavoriteButton({
   variant?: Variant;
   className?: string;
 }) {
+  const t = useT(ILAN_KARTI);
   const { has, toggle } = useFavorites();
   const hydrated = useHydrated();
   const active = hydrated && has(propertyId);
@@ -37,9 +42,9 @@ export function FavoriteButton({
     const added = toggle(propertyId);
     if (added) {
       trackEvent(propertyId, 'favorite_add');
-      toast.success('Favorilere eklendi', { description: title, duration: 2500 });
+      toast.success(t('favoriEklendi'), { description: title, duration: 2500 });
     } else {
-      toast('Favorilerden çıkarıldı', { duration: 2000 });
+      toast(t('favoriCikarildi'), { duration: 2000 });
     }
   };
 
@@ -50,16 +55,17 @@ export function FavoriteButton({
       aria-pressed={active}
       // Yalnızca simge gösteren düğmeye ad verilir; metinli düğmenin adı görünen metindir (sesli komutla
       // görünen adla çağrılabilsin, WCAG 2.5.3). Durum aria-pressed ile iletilir.
-      aria-label={variant === 'outline' ? undefined : active ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      aria-label={variant === 'outline' ? undefined : active ? t('favoriCikar') : t('favoriEkle')}
       className={cn('relative z-10 inline-flex items-center justify-center gap-2 transition active:scale-95', variantClass[variant], className)}
     >
       <Heart className={cn('size-[19px] transition', active && 'fill-danger text-danger')} aria-hidden />
-      {variant === 'outline' && <span>{active ? 'Favorilerde' : 'Favorile'}</span>}
+      {variant === 'outline' && <span>{active ? t('favorilerde') : t('favorile')}</span>}
     </button>
   );
 }
 
 export function CompareToggle({ propertyId, variant = 'ghost', className }: { propertyId: string; variant?: Variant | 'text'; className?: string }) {
+  const t = useT(ILAN_KARTI);
   const { has, toggle, max } = useCompare();
   const hydrated = useHydrated();
   const active = hydrated && has(propertyId);
@@ -69,10 +75,10 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
     e.stopPropagation();
     const result = toggle(propertyId);
     if (result === null) {
-      toast.error(`En fazla ${max} ilan karşılaştırabilirsiniz.`, { description: 'Listeden bir ilan çıkarıp tekrar deneyin.' });
+      toast.error(t('karsilastirmaSiniri', { n: max }), { description: t('karsilastirmaSiniriAciklama') });
     } else if (result) {
       trackEvent(propertyId, 'compare_add');
-      toast.success('Karşılaştırmaya eklendi', { duration: 2000 });
+      toast.success(t('karsilastirmaEklendi'), { duration: 2000 });
     }
   };
 
@@ -89,7 +95,7 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
         )}
       >
         {active ? <Check className="size-3.5" aria-hidden /> : <GitCompareArrows className="size-3.5" aria-hidden />}
-        {active ? 'Karşılaştırmada' : 'Karşılaştır'}
+        {active ? t('karsilastirmada') : t('karsilastir')}
       </button>
     );
   }
@@ -99,7 +105,7 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={active ? 'Karşılaştırmadan çıkar' : 'Karşılaştırmaya ekle'}
+      aria-label={active ? t('karsilastirmaCikar') : t('karsilastirmaEkle')}
       className={cn(
         'relative z-10 inline-flex items-center justify-center gap-2 transition active:scale-95',
         variantClass[variant],
@@ -108,9 +114,17 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
       )}
     >
       <GitCompareArrows className="size-[19px]" aria-hidden />
-      {variant === 'outline' && <span>{active ? 'Karşılaştırmada' : 'Karşılaştır'}</span>}
+      {variant === 'outline' && <span>{active ? t('karsilastirmada') : t('karsilastir')}</span>}
     </button>
   );
+}
+
+/** Kopyalanan bağlantı ziyaretçinin gördüğü dildeki sayfayı açar; Türkçede adres aynen döner */
+function dildekiAdres(adres: string, locale: Locale): string {
+  if (locale === 'tr') return adres;
+  const u = new URL(adres);
+  u.pathname = dilliYol(locale, u.pathname);
+  return u.href;
 }
 
 /**
@@ -136,26 +150,27 @@ export function ShareButton({
   variant?: Variant;
   className?: string;
 }) {
+  const t = useT(ILAN_KARTI);
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
     try {
       // Adres YALNIZ tıklanınca hesaplanır (render sırasında window yok → hydration uyumsuzluğu olmaz).
       // url yoksa ziyaretçinin şu an bulunduğu adres (bu ofisin kendi adresi) kullanılır; başka ofisin adresi asla.
-      await navigator.clipboard.writeText(url ?? `${window.location.origin}${path}`);
+      await navigator.clipboard.writeText(dildekiAdres(url ?? `${window.location.origin}${path}`, t.locale));
       setCopied(true);
-      toast.success('Bağlantı kopyalandı');
+      toast.success(t('baglantiKopyalandi'));
       trackEvent(propertyId, 'share');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Bağlantı kopyalanamadı. Lütfen adres çubuğundan kopyalayın.');
+      toast.error(t('baglantiKopyalanamadi'));
     }
   };
 
   return (
     <button
       type="button"
-      aria-label="İlan bağlantısını kopyala"
+      aria-label={t('ilanBaglantisiKopyala')}
       className={cn('relative z-10 inline-flex items-center justify-center gap-2 transition active:scale-95', variantClass[variant], className)}
       onClick={(e) => {
         e.preventDefault();
@@ -164,7 +179,7 @@ export function ShareButton({
       }}
     >
       {copied ? <Check className="size-[18px] text-success" aria-hidden /> : <Link2 className="size-[18px]" aria-hidden />}
-      {variant === 'outline' && <span>{copied ? 'Kopyalandı' : 'Bağlantıyı kopyala'}</span>}
+      {variant === 'outline' && <span>{copied ? t('kopyalandi') : t('baglantiyiKopyala')}</span>}
     </button>
   );
 }

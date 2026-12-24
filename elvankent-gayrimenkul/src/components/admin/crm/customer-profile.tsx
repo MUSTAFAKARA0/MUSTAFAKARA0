@@ -3,6 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
 import { GitMerge, Mail, MessageCircle, Phone, Plus, Save, Tag, Trash2, X } from 'lucide-react';
+import { useT } from '#i18n';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -19,11 +25,8 @@ import {
 } from '@/app/actions/admin-customers';
 import {
   CONTACT_KINDS,
-  CUSTOMER_TYPE_LABELS,
   CUSTOMER_TYPES,
-  LIFECYCLE_LABELS,
   LIFECYCLE_STAGES,
-  PREFERRED_CONTACT_LABELS,
   PURGE_CONFIRMATION,
   type ContactKind,
   type CustomerType,
@@ -37,12 +40,12 @@ function useRefresh() {
   return () => start(() => router.refresh());
 }
 
-async function report(res: ActionResult<unknown>, refresh: () => void): Promise<boolean> {
+async function report(res: ActionResult<unknown>, refresh: () => void, kaydedildi: string): Promise<boolean> {
   if (!res.ok) {
     toast.error(res.error);
     return false;
   }
-  toast.success(res.message ?? 'Kaydedildi.');
+  toast.success(res.message ?? kaydedildi);
   refresh();
   return true;
 }
@@ -59,6 +62,9 @@ export function CustomerProfileForm({
   initial: { stage: LifecycleStage | null; customerType: CustomerType | null; preferredContact: ContactKind | null; area: string | null };
   disabled?: boolean;
 }) {
+  const t = useT(MUSTERI_FORMU);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tCrm = useT(CRM);
   const refresh = useRefresh();
   const [pending, setPending] = useState(false);
   const uid = useId();
@@ -77,48 +83,48 @@ export function CustomerProfileForm({
             preferred_contact: (s('preferred_contact') || null) as ContactKind | null,
             area: s('area'),
           });
-          await report(res, refresh);
+          await report(res, refresh, tOrtak('kaydedildi'));
         } finally {
           setPending(false);
         }
       }}
     >
-      <Field label="Yaşam döngüsü" htmlFor={`${uid}-stage`}>
+      <Field label={t('yasamDongusu')} htmlFor={`${uid}-stage`}>
         <Select id={`${uid}-stage`} name="lifecycle_stage" defaultValue={initial.stage ?? 'prospect'} disabled={disabled}>
           {LIFECYCLE_STAGES.map((s) => (
             <option key={s} value={s}>
-              {LIFECYCLE_LABELS[s]}
+              {tCrm(`musteriAsamasi.${s}`)}
             </option>
           ))}
         </Select>
       </Field>
-      <Field label="Müşteri tipi" htmlFor={`${uid}-type`} optional>
+      <Field label={t('tip')} htmlFor={`${uid}-type`} optional>
         <Select id={`${uid}-type`} name="customer_type" defaultValue={initial.customerType ?? ''} disabled={disabled}>
-          <option value="">Belirtilmedi</option>
-          {CUSTOMER_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {CUSTOMER_TYPE_LABELS[t]}
+          <option value="">{t('belirtilmedi')}</option>
+          {CUSTOMER_TYPES.map((tip) => (
+            <option key={tip} value={tip}>
+              {tCrm(`musteriTuru.${tip}`)}
             </option>
           ))}
         </Select>
       </Field>
-      <Field label="Tercih ettiği iletişim" htmlFor={`${uid}-pref`} optional>
+      <Field label={t('tercih')} htmlFor={`${uid}-pref`} optional>
         <Select id={`${uid}-pref`} name="preferred_contact" defaultValue={initial.preferredContact ?? ''} disabled={disabled}>
-          <option value="">Belirtilmedi</option>
+          <option value="">{t('belirtilmedi')}</option>
           {CONTACT_KINDS.map((k) => (
             <option key={k} value={k}>
-              {PREFERRED_CONTACT_LABELS[k]}
+              {tCrm(`iletisim.${k}`)}
             </option>
           ))}
         </Select>
       </Field>
-      <Field label="İlgilendiği bölge" htmlFor={`${uid}-area`} optional hint="Mahalle düzeyinde; açık adres yazmayın.">
+      <Field label={t('bolge')} htmlFor={`${uid}-area`} optional hint={t('bolgeIpucu')}>
         <Input id={`${uid}-area`} name="area" defaultValue={initial.area ?? ''} maxLength={120} disabled={disabled} />
       </Field>
       {!disabled && (
         <div className="sm:col-span-2">
           <Button type="submit" size="sm" loading={pending}>
-            <Save /> Profili kaydet
+            <Save /> {t('profilKaydet')}
           </Button>
         </div>
       )}
@@ -140,6 +146,10 @@ export function CustomerContacts({
   contacts: { id: string; kind: ContactKind; value: string; label: string | null }[];
   canEdit: boolean;
 }) {
+  const t = useT(MUSTERI_FORMU);
+  const tArayuz = useT(ARAYUZ);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tCrm = useT(CRM);
   const refresh = useRefresh();
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState(false);
@@ -148,7 +158,7 @@ export function CustomerContacts({
   return (
     <div className="space-y-3">
       {contacts.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">Ek iletişim bilgisi yok.</p>
+        <p className="text-[13px] text-muted-foreground">{t('iletisimYok')}</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {contacts.map((c) => {
@@ -165,8 +175,8 @@ export function CustomerContacts({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`${c.value} bilgisini kaldır`}
-                    onClick={async () => void (await report(await removeCustomerContact(customerId, c.id), refresh))}
+                    aria-label={t('iletisimKaldir', { deger: c.value })}
+                    onClick={async () => void (await report(await removeCustomerContact(customerId, c.id), refresh, tOrtak('kaydedildi')))}
                   >
                     <X />
                   </Button>
@@ -196,36 +206,36 @@ export function CustomerContacts({
               }
               setError(undefined);
               setAdding(false);
-              await report(res, refresh);
+              await report(res, refresh, tOrtak('kaydedildi'));
             }}
           >
-            <Field label="Tür" htmlFor={`${uid}-kind`}>
+            <Field label={t('tur')} htmlFor={`${uid}-kind`}>
               <Select id={`${uid}-kind`} name="kind" defaultValue="phone">
                 {CONTACT_KINDS.map((k) => (
                   <option key={k} value={k}>
-                    {PREFERRED_CONTACT_LABELS[k]}
+                    {tCrm(`iletisim.${k}`)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Numara / adres" htmlFor={`${uid}-value`} error={error} required>
+            <Field label={t('numara')} htmlFor={`${uid}-value`} error={error} required>
               <Input id={`${uid}-value`} name="value" maxLength={160} required autoComplete="off" />
             </Field>
-            <Field label="Açıklama" htmlFor={`${uid}-label`} optional className="sm:col-span-2">
-              <Input id={`${uid}-label`} name="label" maxLength={40} placeholder="ör. İş telefonu, eşi" />
+            <Field label={t('aciklama')} htmlFor={`${uid}-label`} optional className="sm:col-span-2">
+              <Input id={`${uid}-label`} name="label" maxLength={40} placeholder={t('aciklamaOrnek')} />
             </Field>
             <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" size="sm" loading={pending}>
-                Ekle
+                {t('ekle')}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
-                Vazgeç
+                {tArayuz('vazgec')}
               </Button>
             </div>
           </form>
         ) : (
           <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-            <Plus /> İletişim bilgisi ekle
+            <Plus /> {t('iletisimEkle')}
           </Button>
         ))}
     </div>
@@ -246,25 +256,27 @@ export function CustomerTags({
   allTags: { id: string; name: string }[];
   canEdit: boolean;
 }) {
+  const t = useT(MUSTERI_FORMU);
+  const tOrtak = useT(PANEL_ORTAK);
   const refresh = useRefresh();
   const [value, setValue] = useState('');
   const [pending, setPending] = useState(false);
   const listId = useId();
-  const suggestions = allTags.filter((t) => !tags.some((x) => x.id === t.id));
+  const suggestions = allTags.filter((a) => !tags.some((x) => x.id === a.id));
   return (
     <div className="space-y-3">
-      <ul className="flex flex-wrap gap-2" aria-label="Etiketler">
-        {tags.length === 0 && <li className="text-[13px] text-muted-foreground">Etiket yok.</li>}
-        {tags.map((t) => (
-          <li key={t.id} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary-soft py-1 pr-1 pl-3 text-[13px] font-semibold text-primary">
+      <ul className="flex flex-wrap gap-2" aria-label={t('etiketler')}>
+        {tags.length === 0 && <li className="text-[13px] text-muted-foreground">{t('etiketYok')}</li>}
+        {tags.map((tag) => (
+          <li key={tag.id} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary-soft py-1 pr-1 pl-3 text-[13px] font-semibold text-primary">
             <Tag className="size-3.5" aria-hidden />
-            {t.name}
+            {tag.name}
             {canEdit && (
               <button
                 type="button"
                 className="ml-0.5 inline-flex size-8 items-center justify-center rounded-full pointer-coarse:size-11 hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                aria-label={`${t.name} etiketini kaldır`}
-                onClick={async () => void (await report(await removeCustomerTag(customerId, t.id), refresh))}
+                aria-label={t('etiketKaldir', { ad: tag.name })}
+                onClick={async () => void (await report(await removeCustomerTag(customerId, tag.id), refresh, tOrtak('kaydedildi')))}
               >
                 <X className="size-3.5" />
               </button>
@@ -279,21 +291,21 @@ export function CustomerTags({
             e.preventDefault();
             if (!value.trim()) return;
             setPending(true);
-            const ok = await report(await addCustomerTag(customerId, value), refresh);
+            const ok = await report(await addCustomerTag(customerId, value), refresh, tOrtak('kaydedildi'));
             setPending(false);
             if (ok) setValue('');
           }}
         >
           <label htmlFor={`${listId}-in`} className="sr-only">
-            Etiket ekle
+            {t('etiketEkle')}
           </label>
-          <Input id={`${listId}-in`} list={listId} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Etiket ekle (ör. Yatırımcı)" maxLength={40} className="flex-1" />
+          <Input id={`${listId}-in`} list={listId} value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('etiketOrnek')} maxLength={40} className="flex-1" />
           <datalist id={listId}>
-            {suggestions.map((t) => (
-              <option key={t.id} value={t.name} />
+            {suggestions.map((s) => (
+              <option key={s.id} value={s.name} />
             ))}
           </datalist>
-          <Button type="submit" variant="outline" loading={pending} aria-label="Etiketi ekle">
+          <Button type="submit" variant="outline" loading={pending} aria-label={t('etiketiEkle')}>
             <Plus />
           </Button>
         </form>
@@ -305,8 +317,6 @@ export function CustomerTags({
 // -----------------------------------------------------------------------------
 // Kopya kayıt birleştirme
 // -----------------------------------------------------------------------------
-const REASON_LABELS: Record<string, string> = { phone: 'aynı telefon', email: 'aynı e-posta' };
-
 export function DuplicateMerge({
   keepId,
   keepName,
@@ -316,24 +326,27 @@ export function DuplicateMerge({
   keepName: string;
   candidate: { id: string; fullName: string; reason: string };
 }) {
+  const t = useT(MUSTERI_FORMU);
+  const tOrtak = useT(PANEL_ORTAK);
+  const nedenler: Record<string, string> = etiketHaritasi(MUSTERI_FORMU, 'neden', t);
   const refresh = useRefresh();
   const [open, setOpen] = useState(false);
   const reasons = candidate.reason
     .split(',')
-    .map((r) => REASON_LABELS[r] ?? r)
+    .map((r) => nedenler[r] ?? r)
     .join(', ');
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <GitMerge /> Birleştir
+        <GitMerge /> {t('birlestir')}
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Kayıtlar birleştirilsin mi?"
-        description={`"${candidate.fullName}" (${reasons}) kaydının talepleri, randevuları, seçkileri, etiketleri ve iletişim bilgileri "${keepName}" kaydına taşınır. Kopya kayıt çöp kutusuna alınır.`}
-        confirmLabel="Birleştir"
-        onConfirm={async () => report(await mergeCustomers(keepId, candidate.id), refresh)}
+        title={t('birlestirSoru')}
+        description={t('birlestirAciklama', { kopya: candidate.fullName, neden: reasons, kalan: keepName })}
+        confirmLabel={t('birlestir')}
+        onConfirm={async () => report(await mergeCustomers(keepId, candidate.id), refresh, tOrtak('kaydedildi'))}
       />
     </>
   );
@@ -343,6 +356,8 @@ export function DuplicateMerge({
 // Kalıcı silme (yalnız sahip; onay metni yazılır)
 // -----------------------------------------------------------------------------
 export function PurgeCustomerDialog({ id, name }: { id: string; name: string }) {
+  const t = useT(MUSTERI_FORMU);
+  const tArayuz = useT(ARAYUZ);
   const router = useRouter();
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
@@ -352,12 +367,12 @@ export function PurgeCustomerDialog({ id, name }: { id: string; name: string }) 
     <Dialog open={open} onOpenChange={(v) => !pending && setOpen(v)}>
       <DialogTrigger asChild>
         <Button variant="danger-ghost" size="sm" className="justify-start">
-          <Trash2 /> Kalıcı olarak sil (yalnız sahip)
+          <Trash2 /> {t('kaliciSilDugme')}
         </Button>
       </DialogTrigger>
       <DialogContent
-        title="Müşteri kalıcı olarak silinsin mi?"
-        description={`"${name}" ve bağlı tüm talepler, notlar, randevular ve seçkiler geri alınamaz şekilde silinir. Silme kaydı (yalnız kayıt kimliği) KVKK defterinde tutulur; yedekten geri yüklemede yeniden uygulanır.`}
+        title={t('kaliciSilSoru')}
+        description={t('kaliciSilAciklama', { ad: name })}
         size="sm"
         role="alertdialog"
       >
@@ -369,20 +384,20 @@ export function PurgeCustomerDialog({ id, name }: { id: string; name: string }) 
             const res = await purgeCustomer(id, text);
             setPending(false);
             if (!res.ok) return void toast.error(res.error);
-            toast.success(res.message ?? 'Silindi.');
+            toast.success(res.message ?? t('silindi'));
             setOpen(false);
             router.push('/admin/musteriler');
           }}
         >
-          <Field label={`Onaylamak için "${PURGE_CONFIRMATION}" yazın`} htmlFor={`${uid}-confirm`}>
+          <Field label={t('onaylamakIcin', { metin: PURGE_CONFIRMATION })} htmlFor={`${uid}-confirm`}>
             <Input id={`${uid}-confirm`} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoCapitalize="characters" />
           </Field>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
-              Vazgeç
+              {tArayuz('vazgec')}
             </Button>
             <Button type="submit" variant="danger" loading={pending} disabled={text.trim() !== PURGE_CONFIRMATION}>
-              Kalıcı olarak sil
+              {t('kaliciSil')}
             </Button>
           </div>
         </form>

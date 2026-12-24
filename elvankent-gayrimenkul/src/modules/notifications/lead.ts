@@ -1,8 +1,13 @@
 import 'server-only';
+import { etiketHaritasi, type Locale } from '@/i18n/cekirdek';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { E_POSTA } from '@/i18n/tr/ortak/e-posta';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { formatDateTime } from '@/lib/format';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
-import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
+import { type LEAD_INTENT_LABELS, type LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
+import { dilAnahtari, ofisAlicilari } from '@/modules/notifications/alici-dili';
 import { sendEmail, type EmailMessage } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
@@ -53,32 +58,33 @@ export async function leadNotificationRecipients(orgId: string): Promise<{ enabl
   return { enabled, emails: filterDemoRecipients(demo, [...new Set(emails.map((e) => e.toLowerCase()))]).slice(0, 5) };
 }
 
-export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'panelBaseUrl'>, lead: LeadForEmail, details: 'minimal' | 'full'): Omit<EmailMessage, 'to'> {
-  const source = LEAD_SOURCE_LABELS[lead.source] ?? 'Web sitesi';
-  const intent = lead.intent ? LEAD_INTENT_LABELS[lead.intent] : null;
+export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'panelBaseUrl'>, lead: LeadForEmail, details: 'minimal' | 'full', locale: Locale = 'tr'): Omit<EmailMessage, 'to'> {
+  const [t, crm] = [ceviriciSunucu(E_POSTA, locale), ceviriciSunucu(CRM, locale)];
+  const source = etiketHaritasi(CRM, 'talepKaynagi', crm)[lead.source] ?? t('talep.webSitesi');
+  const intent = lead.intent ? etiketHaritasi(CRM, 'talepAmaci', crm)[lead.intent] : null;
   const appointment = lead.appointments?.[0]?.scheduled_at ?? null;
   // Panel bağlantısı: davet e-postalarıyla aynı kök. baseUrl kendi adresi olmayan ofiste BAŞKA ofisin alan adıdır.
   // KARAY_HOSTS tanımlıyken adressiz ofiste KARAYS alan adıdır; tanımsızsa (tek kiracılı kurulum) NEXT_PUBLIC_SITE_URL'e düşer
   const link = `${tenant.panelBaseUrl}/admin/talepler/${lead.id}`;
 
   const rows: [string, string][] = [
-    ['Kaynak', source],
-    ...(intent ? ([['Talep türü', intent]] as [string, string][]) : []),
-    ...(lead.property ? ([['İlan', `${lead.property.title}${lead.property.reference_no ? ` (${lead.property.reference_no})` : ''}`]] as [string, string][]) : []),
-    ...(appointment ? ([['İstenen randevu', formatDateTime(appointment)]] as [string, string][]) : []),
-    ['Geliş zamanı', formatDateTime(lead.created_at)],
+    [t('talep.kaynak'), source],
+    ...(intent ? ([[t('talep.tur'), intent]] as [string, string][]) : []),
+    ...(lead.property ? ([[t('talep.ilan'), `${lead.property.title}${lead.property.reference_no ? ` (${lead.property.reference_no})` : ''}`]] as [string, string][]) : []),
+    ...(appointment ? ([[t('talep.randevu'), formatDateTime(appointment, locale)]] as [string, string][]) : []),
+    [t('talep.gelis'), formatDateTime(lead.created_at, locale)],
   ];
   if (details === 'full' && lead.customer) {
-    rows.push(['Ad soyad', lead.customer.full_name]);
-    if (lead.customer.phone) rows.push(['Telefon', lead.customer.phone]);
-    if (lead.customer.email) rows.push(['E-posta', lead.customer.email]);
-    if (lead.message) rows.push(['Mesaj', lead.message.slice(0, 1000)]);
+    rows.push([t('talep.ad'), lead.customer.full_name]);
+    if (lead.customer.phone) rows.push([t('talep.telefon'), lead.customer.phone]);
+    if (lead.customer.email) rows.push([t('talep.eposta'), lead.customer.email]);
+    if (lead.message) rows.push([t('talep.mesaj'), lead.message.slice(0, 1000)]);
   }
 
-  const subject = `Yeni talep: ${appointment ? 'Randevu isteği' : source}${lead.property?.reference_no ? ` · ${lead.property.reference_no}` : ''}`;
-  const intro = details === 'full' ? 'Web sitenizden yeni bir talep geldi.' : 'Web sitenizden yeni bir talep geldi. Kişi bilgilerini güvenlik gereği yalnızca panelde görebilirsiniz.';
-  const text = [intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `Talebi açın: ${link}`, '', `— ${tenant.name}`].join('\n');
-  const html = `<!doctype html><html lang="tr"><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1d2321">
+  const subject = t('talep.konu', { ozet: `${appointment ? t('talep.randevuIstegi') : source}${lead.property?.reference_no ? ` · ${lead.property.reference_no}` : ''}` });
+  const intro = t(details === 'full' ? 'talep.giris' : 'talep.girisSade');
+  const text = [intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `${t('talep.ac')}: ${link}`, '', `— ${tenant.name}`].join('\n');
+  const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1d2321">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;border:1px solid #dfe3e1">
 <tr><td style="padding:20px 24px 8px;font-size:18px;font-weight:bold">${escapeHtml(subject)}</td></tr>
@@ -86,9 +92,9 @@ export function buildLeadEmail(tenant: Pick<Tenant, 'name' | 'panelBaseUrl'>, le
 <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">
 ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5d6763;white-space:nowrap;vertical-align:top">${escapeHtml(k)}</td><td style="padding:6px 0;white-space:pre-line">${escapeHtml(v)}</td></tr>`).join('\n')}
 </table></td></tr>
-<tr><td style="padding:16px 24px 24px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0e4d45;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:10px">Talebi panelde aç</a></td></tr>
+<tr><td style="padding:16px 24px 24px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0e4d45;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:10px">${t('talep.panelde')}</a></td></tr>
 </table>
-<p style="font-size:12px;color:#8a938f;margin:12px 0 0">${escapeHtml(tenant.name)} · Bu e-posta talep bildirimi ayarlarınız nedeniyle gönderildi.</p>
+<p style="font-size:12px;color:#8a938f;margin:12px 0 0">${escapeHtml(tenant.name)} · ${t('talep.neden')}</p>
 </td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -99,13 +105,13 @@ export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelB
   if (!db) return;
   try {
     const { enabled, emails } = await leadNotificationRecipients(tenant.id);
-    const record = (status: 'sent' | 'failed' | 'skipped', provider: string, extra: { id?: string | null; error?: string } = {}) =>
+    const record = (status: 'sent' | 'failed' | 'skipped', provider: string, extra: { id?: string | null; error?: string } = {}, recipients: string[] = emails) =>
       db.from('notification_deliveries').insert({
         organization_id: tenant.id,
         channel: 'email',
         event: 'lead.created',
         lead_id: leadId,
-        recipients: emails,
+        recipients,
         status,
         provider,
         provider_message_id: extra.id ?? null,
@@ -126,11 +132,14 @@ export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelB
       .maybeSingle();
     if (!lead) return;
 
-    const message = buildLeadEmail(tenant, lead as unknown as LeadForEmail, serverEnv.email.leadDetails);
-    const result = await sendEmail({ ...message, to: emails }, { idempotencyKey: `lead-created/${leadId}` });
-    if (result.ok) await record('sent', result.provider, { id: result.id });
-    else await record(result.skipped ? 'skipped' : 'failed', result.provider, { error: result.error });
-    if (!result.ok && !result.skipped) console.error('[notify] lead email failed', result.provider, result.error);
+    // Her alıcıya kendi dilinde; dil başına bir gönderim ve bir kayıt (hepsi Türkçeyse tek)
+    for (const { dil, adresler } of await ofisAlicilari(db, tenant.id, emails)) {
+      const message = buildLeadEmail(tenant, lead as unknown as LeadForEmail, serverEnv.email.leadDetails, dil);
+      const result = await sendEmail({ ...message, to: adresler }, { idempotencyKey: dilAnahtari(`lead-created/${leadId}`, dil) });
+      if (result.ok) await record('sent', result.provider, { id: result.id }, adresler);
+      else await record(result.skipped ? 'skipped' : 'failed', result.provider, { error: result.error }, adresler);
+      if (!result.ok && !result.skipped) console.error('[notify] lead email failed', result.provider, result.error);
+    }
   } catch (error) {
     console.error('[notify] lead notification error', error instanceof Error ? error.name : 'unknown');
   }

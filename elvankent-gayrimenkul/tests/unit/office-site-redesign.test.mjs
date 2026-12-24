@@ -20,7 +20,7 @@ test('OSR-01 klasik alt bilgi bandı: telefon yalnız footer.showContact açıkk
   const src = read('src/components/layout/site-footer.tsx');
   const start = src.indexOf('ftr-banner');
   assert.ok(start > 0, 'klasik bant bulunamadı');
-  const banner = src.slice(start, src.indexOf('İletişim formu', start));
+  const banner = src.slice(start, src.indexOf("t('iletisimFormu')", start));
   const cond = /\{([^{}]*)&&\s*\(\s*<a href=\{phone\}/.exec(banner);
   assert.ok(cond, 'bant telefon bağlantısı bulunamadı');
   assert.match(cond[1], /\bf\.showContact\b/, `telefon koşulu showContact'e bağlı değil: ${cond[1].trim()}`);

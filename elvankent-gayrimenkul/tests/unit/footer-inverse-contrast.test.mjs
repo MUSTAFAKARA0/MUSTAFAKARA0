@@ -13,6 +13,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ALT_BILGI } from '@/i18n/tr/site/alt-bilgi';
 import { PALETTES, findPalette } from '@/theme-engine/palettes';
 import { siteCss } from '@/theme-engine/tokens';
 import { designCss } from '@/theme-engine/design-css';
@@ -96,7 +97,8 @@ describe('Alt bilgi brand tonu: zemin tokenı --primary-deep', () => {
 describe('site-footer.tsx: yarı saydam yazılar her palet × tonda >= 4,5:1', () => {
   test('FIC-04 iletişim kartı etiketleri tam opak; kart zemininde (/8) ve üzerine gelince (/14) >= 4,5:1', () => {
     const src = read(FOOTER);
-    for (const label of ['Telefon', 'WhatsApp', 'Ofis', 'E-posta']) {
+    assert.deepEqual([ALT_BILGI.tr.telefon, ALT_BILGI.tr.ofis, ALT_BILGI.tr.eposta], ['Telefon', 'Ofis', 'E-posta']);
+    for (const label of ["\\{t\\('telefon'\\)\\}", 'WhatsApp', "\\{t\\('ofis'\\)\\}", "\\{t\\('eposta'\\)\\}"]) {
       assert.match(src, new RegExp(`<span className="block text-\\[12px\\] font-semibold tracking-\\[0\\.12em\\] text-inverse-foreground uppercase">${label}</span>`), label);
     }
     for (const p of PALETTES)

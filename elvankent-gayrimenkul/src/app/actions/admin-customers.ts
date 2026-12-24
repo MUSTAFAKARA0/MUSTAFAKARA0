@@ -2,10 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { MUSTERI_EYLEM } from '@/i18n/tr/panel/musteri-eylem';
 import { isUuid } from '@/lib/utils';
 import { AGENT_SCOPES, CONTACT_KINDS, CUSTOMER_TYPES, LIFECYCLE_STAGES, PREFERRED_CONTACTS, PURGE_CONFIRMATION } from '@/modules/crm/constants';
 import { emailField, phoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
 
 /**
@@ -17,6 +20,9 @@ import { requireFeatureKey, requirePermission, type OrgContext } from '@/platfor
  *   edit    — profil alanları                                           → kısıtlıda düzenleme kilidiyle kapalı
  *   allowed — arşiv, atama/devir, anonimleştirme, kalıcı silme, dışa aktarma → her aşamada açık
  */
+
+/** Şemalar fabrikadır: iletiler `t`nin dilindedir */
+type EylemT = T<typeof MUSTERI_EYLEM.tr>;
 
 const clean = (v: string) => v.replace(/[<>]/g, '').trim();
 
@@ -39,38 +45,40 @@ async function loadCustomer(ctx: OrgContext, id: string, { includeDeleted = fals
 // -----------------------------------------------------------------------------
 // Profil (edit)
 // -----------------------------------------------------------------------------
-const profileSchema = z.object({
+const profileSchema = (t: EylemT) => z.object({
   lifecycle_stage: z.enum(LIFECYCLE_STAGES),
   customer_type: z.enum(CUSTOMER_TYPES).nullable(),
   preferred_contact: z.enum(PREFERRED_CONTACTS).nullable(),
   area: z
     .string()
-    .max(120, { error: 'Bölge en fazla 120 karakter olabilir.' })
+    .max(120, { error: t('bolgeUzun') })
     .transform((v) => (clean(v) === '' ? null : clean(v)))
     .nullable(),
 });
 
-export async function updateCustomerProfile(id: string, input: z.input<typeof profileSchema>): Promise<ActionResult<null>> {
+export async function updateCustomerProfile(id: string, input: z.input<ReturnType<typeof profileSchema>>): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     requireFeatureKey(ctx, 'crm.customers');
     await loadCustomer(ctx, id);
-    const data = profileSchema.parse(input);
+    const data = profileSchema(t).parse(input);
     const { error } = await ctx.supabase.from('customers').update(data).eq('id', id).select('id').single();
     assertNoDbError(error);
     refreshCustomer(id);
     return null;
-  }, 'Müşteri profili güncellendi.');
+  }, t('profilTamam'));
 }
 
 // -----------------------------------------------------------------------------
 // Atama ve arşiv (allowed)
 // -----------------------------------------------------------------------------
 export async function assignCustomer(id: string, userId: string | null): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     const current = await loadCustomer(ctx, id);
-    if (userId !== null && !isUuid(userId)) throw new ActionError('Geçersiz kullanıcı.');
+    if (userId !== null && !isUuid(userId)) throw new ActionError(t('gecersizKullanici'));
     // Danışman ('own'/'own_pool') atamayı değiştiremez: veritabanı assignment_forbidden ile reddeder
     // Ekranın okuduğu sorumlu hâlâ geçerliyse uygulanır: arada başka bir değişiklik olduysa eski istek onu ezmez
     // P2-F: müşteri + açık talepler + bekleyen randevular TEK veritabanı işleminde (crm_assign_customer, çağıran yetkisiyle;
@@ -81,7 +89,7 @@ export async function assignCustomer(id: string, userId: string | null): Promise
       return null;
     }
     if (/assignment_conflict/.test(rpc.error.message)) {
-      throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+      throw new ActionError(t('sorumluCakisma'), 'conflict');
     }
     // Yalnız fonksiyonun KENDİSİ yoksa (PostgREST PGRST202: bekleyen dosyası uygulanmamış eski şema) önceki üç adımlı yol.
     // Fonksiyonun içinden gelen her hata (42883 dahil) olduğu gibi döner: tek işlem güvencesi sessizce düşmez.
@@ -89,7 +97,7 @@ export async function assignCustomer(id: string, userId: string | null): Promise
     const cur = ctx.supabase.from('customers').update({ assigned_to: userId }).eq('id', id);
     const { data: changed, error } = await (current.assigned_to ? cur.eq('assigned_to', current.assigned_to) : cur.is('assigned_to', null)).select('id');
     assertNoDbError(error);
-    if ((changed ?? []).length === 0) throw new ActionError('Sorumlu bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+    if ((changed ?? []).length === 0) throw new ActionError(t('sorumluCakisma'), 'conflict');
     // Önceki sorumlunun bu müşterideki AÇIK talep ve bekleyen randevuları da yeni sorumluya geçer: eski danışman müşteriye
     // açık kayıt üzerinden erişmeye devam etmez (kapanmış geçmiş kayıtlar müşteriyi göstermez)
     if (current.assigned_to && current.assigned_to !== userId) {
@@ -102,10 +110,11 @@ export async function assignCustomer(id: string, userId: string | null): Promise
     }
     refreshCustomer(id);
     return null;
-  }, userId ? 'Sorumlu danışman atandı.' : 'Müşteri ortak havuza alındı.');
+  }, t(userId ? 'atandi' : 'havuzaAlindi'));
 }
 
 export async function setCustomerArchived(id: string, archived: boolean): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     await loadCustomer(ctx, id);
@@ -118,19 +127,19 @@ export async function setCustomerArchived(id: string, archived: boolean): Promis
     assertNoDbError(error);
     refreshCustomer(id);
     return null;
-  }, archived ? 'Müşteri arşivlendi.' : 'Müşteri arşivden çıkarıldı.');
+  }, t(archived ? 'arsivlendi' : 'arsivdenCikti'));
 }
 
 // -----------------------------------------------------------------------------
 // Ek iletişim ve etiket (create)
 // -----------------------------------------------------------------------------
-const contactSchema = z
+const contactSchema = (t: EylemT) => z
   .object({
     kind: z.enum(CONTACT_KINDS),
-    value: z.string().trim().min(3, { error: 'İletişim bilgisi çok kısa.' }).max(160),
+    value: z.string().trim().min(3, { error: t('iletisimKisa') }).max(160),
     label: z
       .string()
-      .max(40, { error: 'Açıklama en fazla 40 karakter olabilir.' })
+      .max(40, { error: t('aciklamaUzun') })
       .transform((v) => (clean(v) === '' ? null : clean(v)))
       .nullable()
       .optional(),
@@ -138,27 +147,29 @@ const contactSchema = z
   .transform((v, issue) => {
     const parsed = (v.kind === 'email' ? emailField : phoneField).safeParse(v.value);
     if (!parsed.success || !parsed.data) {
-      issue.addIssue({ code: 'custom', message: v.kind === 'email' ? 'Geçerli bir e-posta girin.' : 'Geçerli bir telefon numarası girin.', path: ['value'] });
+      issue.addIssue({ code: 'custom', message: t(v.kind === 'email' ? 'epostaGecersiz' : 'telefonGecersiz'), path: ['value'] });
       return z.NEVER;
     }
     return { ...v, value: parsed.data };
   });
 
-export async function addCustomerContact(customerId: string, input: z.input<typeof contactSchema>): Promise<ActionResult<null>> {
+export async function addCustomerContact(customerId: string, input: z.input<ReturnType<typeof contactSchema>>): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     requireFeatureKey(ctx, 'crm.customers');
     await loadCustomer(ctx, customerId);
-    const data = contactSchema.parse(input);
+    const data = contactSchema(t).parse(input);
     const { error } = await ctx.supabase.from('customer_contacts').insert({ customer_id: customerId, kind: data.kind, value: data.value, label: data.label ?? null });
-    if (error?.code === '23505') throw new ActionError('Bu iletişim bilgisi zaten kayıtlı.');
+    if (error?.code === '23505') throw new ActionError(t('iletisimKayitli'));
     assertNoDbError(error);
     refreshCustomer(customerId);
     return null;
-  }, 'İletişim bilgisi eklendi.');
+  }, t('iletisimEklendi'));
 }
 
 export async function removeCustomerContact(customerId: string, contactId: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!isUuid(contactId)) throw new NotFoundError();
@@ -167,44 +178,46 @@ export async function removeCustomerContact(customerId: string, contactId: strin
     if (!data?.length) throw new NotFoundError();
     refreshCustomer(customerId);
     return null;
-  }, 'İletişim bilgisi kaldırıldı.');
+  }, t('iletisimKaldirildi'));
 }
 
-const tagName = z
+const tagName = (t: EylemT) => z
   .string()
   .transform((v) => clean(v).replace(/\s+/g, ' '))
-  .pipe(z.string().min(1, { error: 'Etiket adı boş olamaz.' }).max(40, { error: 'Etiket en fazla 40 karakter olabilir.' }));
+  .pipe(z.string().min(1, { error: t('etiketBos') }).max(40, { error: t('etiketUzun') }));
 
 export async function addCustomerTag(customerId: string, name: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     requireFeatureKey(ctx, 'crm.customers');
     await loadCustomer(ctx, customerId);
-    const label = tagName.parse(name);
+    const label = tagName(t).parse(name);
     // LIKE joker karakterleri (% _ \) kaçışlanır: "a_" adı başka etiketlerle eşleşmez
     const pattern = label.replace(/[\\%_]/g, (c) => `\\${c}`);
     const { data: existing } = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
-    let tagId = (existing ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
+    let tagId = (existing ?? []).find((x) => x.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
     if (!tagId) {
       const created = await ctx.supabase.from('customer_tags').insert({ organization_id: ctx.org.id, name: label }).select('id').single();
       if (created.error?.code === '23505') {
         const again = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
-        tagId = (again.data ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
+        tagId = (again.data ?? []).find((x) => x.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
       } else {
         assertNoDbError(created.error);
         tagId = created.data?.id;
       }
     }
-    if (!tagId) throw new ActionError('Etiket oluşturulamadı.');
+    if (!tagId) throw new ActionError(t('etiketOlmadi'));
     const { error } = await ctx.supabase.from('customer_tag_links').insert({ customer_id: customerId, tag_id: tagId });
     if (error?.code === '23505') return null;
     assertNoDbError(error);
     refreshCustomer(customerId);
     return null;
-  }, 'Etiket eklendi.');
+  }, t('etiketEklendi'));
 }
 
 export async function removeCustomerTag(customerId: string, tagId: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!isUuid(tagId) || !isUuid(customerId)) throw new NotFoundError();
@@ -212,16 +225,17 @@ export async function removeCustomerTag(customerId: string, tagId: string): Prom
     assertNoDbError(error);
     refreshCustomer(customerId);
     return null;
-  }, 'Etiket kaldırıldı.');
+  }, t('etiketKaldirildi'));
 }
 
 // -----------------------------------------------------------------------------
 // Birleştirme (create sınıfı: kısıtlıda kapalı) — yalnız leads.delete
 // -----------------------------------------------------------------------------
 export async function mergeCustomers(keepId: string, mergeId: string): Promise<ActionResult<{ keep: string }>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
-    if (!isUuid(keepId) || !isUuid(mergeId) || keepId === mergeId) throw new ActionError('Birleştirilecek kayıtlar geçersiz.');
+    if (!isUuid(keepId) || !isUuid(mergeId) || keepId === mergeId) throw new ActionError(t('birlestirmeGecersiz'));
     await loadCustomer(ctx, keepId);
     await loadCustomer(ctx, mergeId);
     const { error } = await ctx.supabase.rpc('crm_merge_customers', { p_keep: keepId, p_merge: mergeId });
@@ -229,13 +243,14 @@ export async function mergeCustomers(keepId: string, mergeId: string): Promise<A
     refreshCustomer(keepId);
     revalidatePath(`/admin/musteriler/${mergeId}`);
     return { keep: keepId };
-  }, 'Kayıtlar birleştirildi. Talepler, randevular ve seçkiler tek müşteride toplandı.');
+  }, t('birlestirildi'));
 }
 
 // -----------------------------------------------------------------------------
 // Kişisel veri (allowed: her aşamada ve her pakette)
 // -----------------------------------------------------------------------------
 export async function anonymizeCustomer(id: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
     await loadCustomer(ctx, id, { includeDeleted: true });
@@ -243,26 +258,28 @@ export async function anonymizeCustomer(id: string): Promise<ActionResult<null>>
     assertNoDbError(error);
     refreshCustomer(id);
     return null;
-  }, 'Müşterinin kişisel verileri anonimleştirildi. Bu işlem geri alınamaz.');
+  }, t('anonimlesti'));
 }
 
 export async function purgeCustomer(id: string, confirmation: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.delete');
-    if (ctx.role !== 'owner') throw new ActionError('Kalıcı silmeyi yalnız ofis sahibi yapabilir.');
+    if (ctx.role !== 'owner') throw new ActionError(t('yalnizSahip'));
     await loadCustomer(ctx, id, { includeDeleted: true });
-    if (confirmation.trim() !== PURGE_CONFIRMATION) throw new ActionError(`Onay için "${PURGE_CONFIRMATION}" yazın.`);
+    if (confirmation.trim() !== PURGE_CONFIRMATION) throw new ActionError(t('onayYazin', { metin: PURGE_CONFIRMATION }));
     const { error } = await ctx.supabase.rpc('crm_purge_customer', { p_customer: id, p_confirm: PURGE_CONFIRMATION });
     assertNoDbError(error);
     revalidatePath('/admin/musteriler');
     return null;
-  }, 'Müşteri ve bağlı kayıtları kalıcı olarak silindi.');
+  }, t('kaliciSilindi'));
 }
 
 // -----------------------------------------------------------------------------
 // Havuz ve devir
 // -----------------------------------------------------------------------------
 export async function claimLead(leadId: string): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!isUuid(leadId)) throw new NotFoundError();
@@ -271,7 +288,7 @@ export async function claimLead(leadId: string): Promise<ActionResult<null>> {
     revalidatePath('/admin/talepler');
     revalidatePath(`/admin/talepler/${leadId}`);
     return null;
-  }, 'Talep size atandı.');
+  }, t('talepAlindi'));
 }
 
 const transferSchema = z.object({
@@ -281,10 +298,11 @@ const transferSchema = z.object({
 });
 
 export async function transferOwnership(input: z.input<typeof transferSchema>): Promise<ActionResult<{ customers: number; leads: number; appointments: number }>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
     const data = transferSchema.parse(input);
-    if (data.from === data.to) throw new ActionError('Kaynak ve hedef aynı kişi olamaz.');
+    if (data.from === data.to) throw new ActionError(t('devirAyni'));
     const { data: res, error } = await ctx.supabase.rpc('crm_transfer_ownership', {
       p_org: ctx.org.id,
       p_from: data.from,
@@ -297,22 +315,23 @@ export async function transferOwnership(input: z.input<typeof transferSchema>): 
     revalidatePath('/admin/musteriler');
     revalidatePath('/admin/talepler');
     return { customers: counts.customers ?? 0, leads: counts.leads ?? 0, appointments: counts.appointments ?? 0 };
-  }, 'Kayıtlar devredildi.');
+  }, t('devredildi'));
 }
 
 // -----------------------------------------------------------------------------
 // Görünürlük ayarı (settings.manage)
 // -----------------------------------------------------------------------------
 export async function setAgentScope(scope: (typeof AGENT_SCOPES)[number]): Promise<ActionResult<null>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
     const value = z.enum(AGENT_SCOPES).parse(scope);
     const { data, error } = await ctx.supabase.from('crm_settings').update({ agent_scope: value }).eq('organization_id', ctx.org.id).select('agent_scope');
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Ayar kaydedilemedi.');
+    if (!data?.length) throw new ActionError(t('ayarOlmadi'));
     // Denetim kaydı veritabanında (crm_settings_stamp: crm.scope_changed, önceki ve yeni değer)
     revalidatePath('/admin/ayarlar');
     revalidatePath('/admin/musteriler');
     return null;
-  }, 'Danışman görünürlüğü güncellendi.');
+  }, t('gorunurlukTamam'));
 }

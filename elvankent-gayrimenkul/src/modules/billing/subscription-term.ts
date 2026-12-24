@@ -7,16 +7,21 @@
  * Mevcut süresiz abonelikler değişmez; konsol yalnız uyarır.
  */
 
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
 import { addMonthsDay, istanbulDay, istanbulDayEnd, istanbulDayPlus } from '@/modules/billing/istanbul-day';
+
+/** Abonelik kurallarının çeviricisi; verilmezse Türkçe */
+export type KuralT = T<typeof ABONELIK_KURALI.tr>;
 
 export const MAX_RENEWAL_DAYS = 400;
 
 /** Plan ataması ödemesiz hak açar: yalnız iki adımlı doğrulanmış (aal2) süper yönetici (konsol formu ve eylem aynı metni kullanır) */
-export const PLAN_AAL2_REQUIRED = 'Bu işlem için iki adımlı doğrulama gerekir. Hesabınızda iki adımlı doğrulamayı açın ve kodla giriş yapın.';
+export const PLAN_AAL2_REQUIRED = ABONELIK_KURALI.tr.ikiAdimGerekli;
 
 export const RENEWAL_PRESETS = [
-  { id: '1m', label: '+1 ay', months: 1 },
-  { id: '1y', label: '+1 yıl', months: 12 },
+  { id: '1m', label: ABONELIK_KURALI.tr['hazir.1m'], months: 1 },
+  { id: '1y', label: ABONELIK_KURALI.tr['hazir.1y'], months: 12 },
 ] as const;
 
 export type RenewalPreset = (typeof RENEWAL_PRESETS)[number]['id'];
@@ -45,10 +50,10 @@ export function renewalDayBounds(now: Date = new Date()): { min: string; max: st
 }
 
 /** Veritabanı sınırının istemci karşılığı; geçerliyse null. "Bugün" (bu gecenin sonu) de reddedilir: mesaj "bugünden sonra". */
-export function renewalEndError(end: Date, now: Date = new Date()): string | null {
+export function renewalEndError(end: Date, now: Date = new Date(), t: KuralT = trCevirici(ABONELIK_KURALI)): string | null {
   const todayEnd = istanbulDayEnd(istanbulDay(now));
-  if (end.getTime() <= now.getTime() || (todayEnd && end.getTime() <= todayEnd.getTime())) return 'Dönem sonu bugünden sonra olmalıdır.';
-  if (end.getTime() > now.getTime() + MAX_RENEWAL_DAYS * 86_400_000) return `Dönem sonu en çok ${MAX_RENEWAL_DAYS} gün ileride olabilir.`;
+  if (end.getTime() <= now.getTime() || (todayEnd && end.getTime() <= todayEnd.getTime())) return t('donem.gecmis');
+  if (end.getTime() > now.getTime() + MAX_RENEWAL_DAYS * 86_400_000) return t('donem.uzak', { n: MAX_RENEWAL_DAYS });
   return null;
 }
 

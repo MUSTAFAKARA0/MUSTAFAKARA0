@@ -4,14 +4,23 @@
  * hiçbir sayı üretmez, yalnız gösterir. Bant sınırları pending migration'daki dizilerle BİREBİR aynıdır (birim testi denetler).
  */
 
+import { etiketHaritasi, trCevirici, type Locale, type T } from '@/i18n/cekirdek';
+import { TALEP_RADAR } from '@/i18n/tr/panel/talep-radar';
+import { formatDecimal, formatNumber } from '@/lib/format';
+
+/* Metin üreten işlevler `t` alır (varsayılan Türkçe); aynı metnin sabitleri Türkçedir */
+export type RadarT = T<typeof TALEP_RADAR.tr>;
+const TR = trCevirici(TALEP_RADAR);
+
 /** k-anonimlik eşiği: her sayı hücresinde (üst kartlar dahil) tekil müşteri 1–4 ise sayı gösterilmez; gerçek bölüntülerde
  *  ikincil bastırma da uygulanır (tek bastırılmış hücre toplamdan çıkarılamasın) */
 export const RADAR_K = 5;
 /** Eğilim penceresi kova sınırlarına genişletildikten sonra en az bu kadar gün olmalı (fark alma koruması) */
 export const RADAR_TREND_MIN_DAYS = 28;
-export const RADAR_SUPPRESSED_TEXT = `<${RADAR_K} · yetersiz veri`;
-export const RADAR_NO_SUPPLY_TEXT = 'Portföyde ilan yok';
-export const RADAR_OTHER_CURRENCIES_TEXT = 'Diğer para birimleri: yetersiz veri';
+export const suppressedText = (t: RadarT = TR) => t('gizliHucre', { k: RADAR_K });
+export const RADAR_SUPPRESSED_TEXT = suppressedText();
+export const RADAR_NO_SUPPLY_TEXT = TR('arzYok');
+export const RADAR_OTHER_CURRENCIES_TEXT = TR('digerParaYetersiz');
 
 export type RadarListingType = 'sale' | 'rent';
 export type RadarCurrency = 'TRY' | 'USD' | 'EUR' | 'GBP';
@@ -132,47 +141,46 @@ export function bandIndex(bounds: readonly number[], value: number): number {
   return -1;
 }
 
-const compact = (v: number) => {
-  if (v >= 1_000_000) return `${Number((v / 1_000_000).toFixed(1)).toLocaleString('tr-TR')} M`;
-  if (v >= 1_000) return `${Number((v / 1_000).toFixed(1)).toLocaleString('tr-TR')} B`;
-  return v.toLocaleString('tr-TR');
+const compact = (v: number, t: RadarT) => {
+  if (v >= 1_000_000) return t('bant.milyon', { sayi: formatDecimal(Number((v / 1_000_000).toFixed(1)), {}, t.locale) });
+  if (v >= 1_000) return t('bant.bin', { sayi: formatDecimal(Number((v / 1_000).toFixed(1)), {}, t.locale) });
+  return formatDecimal(v, {}, t.locale);
 };
 
 /** Bant etiketi: "< 2 M", "2 M – 4 M", "20 M ve üzeri"; m² için birim "m²" */
-export function bandLabel(min: number, max: number | null, unit: 'money' | 'm2' = 'money'): string {
-  const fmt = unit === 'm2' ? (v: number) => `${v.toLocaleString('tr-TR')} m²` : compact;
-  if (max === null) return `${fmt(min)} ve üzeri`;
+export function bandLabel(min: number, max: number | null, unit: 'money' | 'm2' = 'money', t: RadarT = TR): string {
+  const fmt = unit === 'm2' ? (v: number) => `${formatDecimal(v, {}, t.locale)} m²` : (v: number) => compact(v, t);
+  if (max === null) return t('bant.ustu', { alt: fmt(min) });
   if (min === 0) return `< ${fmt(max)}`;
   return `${fmt(min)} – ${fmt(max)}`;
 }
 
 /** Hücre metni: bastırılmışsa "<5 · yetersiz veri"; değilse müşteri sayısı (0 gerçek sıfırdır) */
-export function cellText(cell: RadarCount | null | undefined): string {
-  if (!cell || cell.suppressed || cell.customers === null) return RADAR_SUPPRESSED_TEXT;
-  return cell.customers.toLocaleString('tr-TR');
+export function cellText(cell: RadarCount | null | undefined, t: RadarT = TR): string {
+  if (!cell || cell.suppressed || cell.customers === null) return suppressedText(t);
+  return formatNumber(cell.customers, t.locale);
 }
 
 /** Talep / arz metni */
-export function ratioText(region: Pick<RadarRegion, 'demand_supply' | 'no_supply' | 'suppressed'>): string {
-  if (region.no_supply) return RADAR_NO_SUPPLY_TEXT;
+export function ratioText(region: Pick<RadarRegion, 'demand_supply' | 'no_supply' | 'suppressed'>, t: RadarT = TR): string {
+  if (region.no_supply) return t('arzYok');
   if (region.suppressed || region.demand_supply === null) return '—';
-  return region.demand_supply.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  return formatDecimal(region.demand_supply, { maximumFractionDigits: 2 }, t.locale);
 }
 
-/** Oda etiketi: 0 = stüdyo, 10 = 10+ */
-export const roomLabel = (n: number) => (n === 0 ? 'Stüdyo' : n >= 10 ? '10+' : `${n}+1`);
+/** Oda etiketi: 0 = stüdyo, 10 = 10+; İngilizce yazımı formatRooms verir (lib/format.ts) */
+export const roomLabel = (n: number, t: RadarT = TR, formatRooms: (kod: string) => string | null = (kod) => kod) =>
+  n === 0 ? t('studyo') : (formatRooms(n >= 10 ? '10+' : `${n}+1`) ?? '');
 
-export const RADAR_SOURCE_LABELS: Record<'panel' | 'web' | 'lead', string> = { panel: 'Panel', web: 'Web formu', lead: 'Talepten' };
+export const RADAR_SOURCE_LABELS: Record<'panel' | 'web' | 'lead', string> = etiketHaritasi(TALEP_RADAR, 'kaynak');
 
 // -----------------------------------------------------------------------------------------------------------------------------
 // P5-3 · Boşluk (karşılanmamış talep) ve en çok aranan ilanlar — `crm_radar_gap` çıktısı
 // -----------------------------------------------------------------------------------------------------------------------------
 /** Bölgede karşılanmamış talebin nedeni (M-14c): arz 0 → portföyde ilan yok; değilse ilan var ama kriterlere tam uyan yok */
 export type RadarGapReason = 'no_supply' | 'no_match';
-export const RADAR_GAP_REASON_TEXT: Record<RadarGapReason, string> = {
-  no_supply: RADAR_NO_SUPPLY_TEXT,
-  no_match: 'İlan var, kriterlere uyan yok',
-};
+const gapReasons = (t: RadarT): Record<RadarGapReason, string> => ({ no_supply: t('arzYok'), no_match: t('uyanYok') });
+export const RADAR_GAP_REASON_TEXT = gapReasons(TR);
 /** İlan listesinde bastırılmış (1–4 müşteri) hücre metni */
 export const RADAR_RANGE_TEXT = `1–${RADAR_K - 1}`;
 
@@ -219,11 +227,11 @@ export interface RadarGap {
 }
 
 /** Boşluk nedeni metni (karşılanmamış yoksa boş) */
-export const gapReasonText = (r: Pick<RadarGapRegion, 'reason'>) => (r.reason ? RADAR_GAP_REASON_TEXT[r.reason] : '');
+export const gapReasonText = (r: Pick<RadarGapRegion, 'reason'>, t: RadarT = TR) => (r.reason ? gapReasons(t)[r.reason] : '');
 /** İlan hücresi: bastırılmışsa "1–4", değilse sayı */
-export function gapListingText(cell: RadarCount | null | undefined): string {
+export function gapListingText(cell: RadarCount | null | undefined, locale: Locale = 'tr'): string {
   if (!cell || cell.suppressed || cell.customers === null) return RADAR_RANGE_TEXT;
-  return cell.customers.toLocaleString('tr-TR');
+  return formatNumber(cell.customers, locale);
 }
 /** Karşılanmamış payı (%): yalnız iki hücre de görünür ve etkin müşteri > 0 iken; aksi halde null */
 export function gapShare(t: RadarGap['totals']): number | null {

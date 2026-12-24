@@ -16,6 +16,9 @@ export function StructuredHeader(props: HeaderPatternInput) {
     m.phone && m.phoneLabel ? { icon: Phone, text: m.phoneLabel, href: m.phone } : null,
     s.email ? { icon: Mail, text: s.email, href: `mailto:${s.email}` } : null,
   ].filter((x): x is { icon: typeof Phone; text: string; href: string | null } => x !== null);
+  // Dil seçici + yedi ve üstü menü öğesi + WhatsApp bir satıra sığmaz (iki sözcüklü etiket alt satıra iner): telefon künye şeridinde,
+  // WhatsApp yüzen düğmede zaten vardır
+  const sikisik = m.genis && m.nav.length > 6 && m.h.showWhatsapp;
   return (
     <header data-pattern="karay-pattern:header/structured" className={cn('site-header kp-header-structured top-0 z-40 bg-surface text-foreground', m.h.sticky ? 'sticky' : 'relative')}>
       {info.length > 0 && (
@@ -39,11 +42,12 @@ export function StructuredHeader(props: HeaderPatternInput) {
       <div className="kp-hdr-main container-page">
         <div className="kp-hdr-brand">{m.logo('max-w-full')}</div>
         <div className="kp-hdr-nav">
-          <DesktopNav items={m.nav} />
+          <DesktopNav items={m.nav} genis={m.genis} />
         </div>
         <div className="kp-hdr-actions">
-          {m.quick()}
-          {m.menu()}
+          {m.dil('xl')}
+          {m.quick({ compact: sikisik })}
+          {m.menu({ genis: m.genis })}
         </div>
       </div>
     </header>

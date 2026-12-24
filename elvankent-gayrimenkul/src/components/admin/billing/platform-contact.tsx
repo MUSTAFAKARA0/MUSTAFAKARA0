@@ -1,3 +1,5 @@
+import { getT } from '#i18n';
+import { ABONELIK_SAYFASI } from '@/i18n/tr/panel/abonelik-sayfasi';
 import { telHref, whatsappHref } from '@/lib/contact-links';
 import type { PlatformContactInfo } from '@/modules/platform/public-contact';
 
@@ -6,10 +8,11 @@ import type { PlatformContactInfo } from '@/modules/platform/public-contact';
  * hiçbiri yoksa bölüm hiç çizilmez (uydurma adres ya da numara yazılmaz).
  */
 export function PlatformContact({ contact }: { contact: PlatformContactInfo }) {
+  const t = getT(ABONELIK_SAYFASI);
   const items = [
-    { label: 'E-posta', value: contact.email, href: contact.email ? `mailto:${contact.email}` : null },
-    { label: 'Telefon', value: contact.phone, href: telHref(contact.phone) },
-    { label: 'WhatsApp', value: contact.whatsapp, href: whatsappHref(contact.whatsapp) },
+    { label: t('iletisim.eposta'), value: contact.email, href: contact.email ? `mailto:${contact.email}` : null },
+    { label: t('iletisim.telefon'), value: contact.phone, href: telHref(contact.phone) },
+    { label: t('iletisim.whatsapp'), value: contact.whatsapp, href: whatsappHref(contact.whatsapp) },
   ].filter((i): i is { label: string; value: string; href: string } => Boolean(i.value && i.href));
   if (items.length === 0) return null;
   return (

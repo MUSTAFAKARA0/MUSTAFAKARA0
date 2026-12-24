@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '#i18n';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { cn } from '@/lib/utils';
 
 /**
@@ -8,6 +10,7 @@ import { cn } from '@/lib/utils';
  * aria-current="location" ile işaretlenir (IntersectionObserver). Bölüm kartları scroll-mt taşır. Hareket yok.
  */
 export function ActiveSectionNav({ items, className }: { items: { id: string; label: string }[]; className?: string }) {
+  const t = useT(PANEL_ORTAK);
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
     const els = items.map((it) => document.getElementById(it.id)).filter((e): e is HTMLElement => Boolean(e));
@@ -27,7 +30,7 @@ export function ActiveSectionNav({ items, className }: { items: { id: string; la
   }, [items]);
   if (items.length < 2) return null;
   return (
-    <nav aria-label="Bu sayfadaki bölümler" className={cn('pn-secnav tab-strip scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
+    <nav aria-label={t('sayfaBolumleri')} className={cn('pn-secnav tab-strip scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
       <ul className="flex min-w-max gap-1.5">
         {items.map((it) => (
           <li key={it.id}>

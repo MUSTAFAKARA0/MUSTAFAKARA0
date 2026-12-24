@@ -32,6 +32,12 @@ export { colorsSchema, colorTokensSchema, styleSchema, themeSchema, typographySc
 
 const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) => text(max).optional().transform((v) => (v ? v : undefined));
+/** İsteğe bağlı İngilizce karşılık; boşsa İngilizce sayfada varsayılan ya da Türkçe metin görünür (site-config/ingilizce.ts) */
+const enMetin = (max: number) => text(max).optional();
+/** Yalnız okuma katmanı yazar, kaydedilmez: İngilizce sayfada Türkçe kalan metin */
+export interface DilIsareti {
+  dil?: 'tr';
+}
 const id = z.string().regex(/^[a-z0-9-]{1,40}$/);
 
 /** Site içi yol (/…) veya https:// bağlantısı */
@@ -40,7 +46,7 @@ export const linkHref = z
   .trim()
   .max(300)
   .refine((v) => (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\/[^\s]+$/.test(v) || /^(tel|mailto):[^\s]+$/.test(v), {
-    message: 'Bağlantı "/" ile başlayan site içi bir adres veya https:// ile başlayan bir adres olmalıdır.',
+    message: 'Bağlantı "/" ile başlayan site içi bir adres veya https:// ile başlayan bir adres olmalıdır.', // i18n-disi: çevirisi SITE_ISLEM › sema.*
   });
 
 // --------------------------------------------------------------------------- Tema, renkler, tipografi, bileşen stilleri → @/theme-engine/settings
@@ -61,16 +67,20 @@ export const headerSchema = z.object({
   brand: z.enum(['auto', 'logo', 'logo-name', 'name']).default('auto'),
   /** Adın altında slogan (yalnızca geniş ekranda) */
   showTagline: z.boolean().default(false),
-  cta: z.object({ label: text(40).min(2), href: linkHref }).optional(),
+  cta: z.object({ label: text(40).min(2), href: linkHref, en: enMetin(40) }).optional(),
   mobile: z.object({ showPhone: z.boolean().default(false), showWhatsapp: z.boolean().default(true) }).default({ showPhone: false, showWhatsapp: true }),
+  /** Türkçeye ek açık diller. Boş (varsayılan): /en 404'tür, dil seçici çizilmez, site tek dillidir */
+  languages: z.array(z.enum(['en'])).max(1).default([]).catch([]),
 });
-export type HeaderConfig = z.infer<typeof headerSchema>;
+type HeaderBelge = z.infer<typeof headerSchema>;
+export type HeaderConfig = Omit<HeaderBelge, 'cta'> & { cta?: HeaderBelge['cta'] & DilIsareti };
 
 // --------------------------------------------------------------------------- Menü
-const navLeaf = z.object({ id, label: text(40).min(1), href: linkHref, visible: z.boolean().default(true) });
+const navLeaf = z.object({ id, label: text(40).min(1), href: linkHref, visible: z.boolean().default(true), en: enMetin(40) });
 export const navItemSchema = navLeaf.extend({ children: z.array(navLeaf).max(12).default([]) });
 export const navigationSchema = z.array(navItemSchema).max(12);
-export type NavItemConfig = z.infer<typeof navItemSchema>;
+type NavItemBelge = z.infer<typeof navItemSchema>;
+export type NavItemConfig = Omit<NavItemBelge, 'children'> & DilIsareti & { children: (NavItemBelge['children'][number] & DilIsareti)[] };
 
 // --------------------------------------------------------------------------- Ana sayfa
 export const HOME_SECTION_TYPES = ['hero', 'showcase', 'categories', 'latest', 'regions', 'process', 'owner_cta', 'text', 'blog', 'contact', 'stats', 'spotlight'] as const;
@@ -86,6 +96,7 @@ export const homeSectionSchema = z.object({
   body: optionalText(4000),
   ctaLabel: optionalText(40),
   ctaHref: linkHref.optional(),
+  en: z.object({ eyebrow: enMetin(40), title: enMetin(120), description: enMetin(400), body: enMetin(4000), ctaLabel: enMetin(40) }).optional(),
 });
 export const homeSchema = z.object({ sections: z.array(homeSectionSchema).max(20) });
 
@@ -93,21 +104,26 @@ export const homeSchema = z.object({ sections: z.array(homeSectionSchema).max(20
 export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = (
   ['hero', 'showcase', 'categories', 'latest', 'regions', 'process', 'owner_cta', 'blog', 'contact'] as const
 ).map((type) => homeSectionSchema.parse({ id: type.replace('_', '-'), type }));
-export type HomeSectionConfig = z.infer<typeof homeSectionSchema>;
+export type HomeSectionConfig = z.infer<typeof homeSectionSchema> & DilIsareti;
 /** Varsayılan sıraya ek olarak eklenebilen bölümler (Site Factory kompozisyonları da kullanır) */
 export const OPTIONAL_HOME_SECTIONS: HomeSectionConfig[] = (['stats', 'spotlight'] as const).map((type) => homeSectionSchema.parse({ id: type, type }));
 
 // --------------------------------------------------------------------------- Footer
-const footerLink = z.object({ id, label: text(40).min(1), href: linkHref, visible: z.boolean().default(true) });
+const footerLink = navLeaf;
 export const footerSchema = z.object({
-  columns: z.array(z.object({ id, title: text(40).min(1), links: z.array(footerLink).max(12) })).max(4).optional(),
+  columns: z.array(z.object({ id, title: text(40).min(1), en: enMetin(40), links: z.array(footerLink).max(12) })).max(4).optional(),
   showContact: z.boolean().default(true),
   showHours: z.boolean().default(true),
   showSocial: z.boolean().default(true),
   about: optionalText(300),
   copyright: optionalText(160),
+  en: z.object({ about: enMetin(300), copyright: enMetin(160) }).optional(),
 });
-export type FooterConfig = z.infer<typeof footerSchema>;
+type FooterBelge = z.infer<typeof footerSchema>;
+type FooterSutun = NonNullable<FooterBelge['columns']>[number];
+export type FooterConfig = Omit<FooterBelge, 'columns'> & {
+  columns?: (Omit<FooterSutun, 'links'> & DilIsareti & { links: (FooterSutun['links'][number] & DilIsareti)[] })[];
+};
 
 // --------------------------------------------------------------------------- Marka (taslak)
 /**
@@ -147,7 +163,7 @@ export const brandDraftSchema = z
     for (const [k, v] of Object.entries(brand)) {
       if (v === null || v === undefined) continue;
       const ok = k === 'opening_hours' ? Array.isArray(v) : NUMERIC_BRAND_FIELDS.includes(k) ? typeof v === 'number' : typeof v === 'string';
-      if (!ok) ctx.addIssue({ code: 'custom', message: 'Geçersiz değer.', path: [k] });
+      if (!ok) ctx.addIssue({ code: 'custom', message: 'Geçersiz değer.', path: [k] }); // i18n-disi: çevirisi SITE_ISLEM › sema.*
     }
   });
 

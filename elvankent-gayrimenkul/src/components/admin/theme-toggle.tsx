@@ -2,6 +2,8 @@
 
 import { Moon, Sun } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import { useT } from '#i18n';
+import { KABUK } from '@/i18n/tr/panel/kabuk';
 import { ADMIN_THEME_KEY, parseAdminTheme, type AdminTheme } from '@/lib/admin-theme';
 
 function subscribe(cb: () => void) {
@@ -16,14 +18,15 @@ const read = (): AdminTheme => parseAdminTheme(document.documentElement.getAttri
  * kök betikle uygulanır (src/lib/admin-theme.ts). Düğme durumu aria-pressed ile bildirilir.
  */
 export function ThemeToggle() {
+  const t = useT(KABUK);
   const theme = useSyncExternalStore(subscribe, read, (): AdminTheme => 'light');
   const dark = theme === 'dark';
   return (
     <button
       type="button"
       aria-pressed={dark}
-      aria-label="Koyu tema"
-      title={dark ? 'Açık temaya geç' : 'Koyu temaya geç'}
+      aria-label={t('koyuTema')}
+      title={dark ? t('acikTemayaGec') : t('koyuTemayaGec')}
       onClick={() => {
         const next: AdminTheme = dark ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);

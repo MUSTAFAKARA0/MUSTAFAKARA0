@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { AYAR_ISLEM } from '@/i18n/tr/panel/ayar-islem';
 import { assertNoDbError, runAction, UnauthenticatedError, type ActionResult } from '@/platform/actions';
 import { getOrgContext, requireFeatureKey } from '@/platform/auth/session';
 
@@ -21,6 +22,6 @@ export async function setMorningDigest(enabled: boolean): Promise<ActionResult<{
       revalidatePath('/admin/hesap');
       return { enabled: Boolean(data) };
     },
-    enabled ? 'Sabah özeti açıldı.' : 'Sabah özeti kapatıldı.',
+    (_, cevir) => cevir(AYAR_ISLEM)(enabled ? 'ozetAcildi' : 'ozetKapatildi'),
   );
 }

@@ -1,11 +1,13 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
 import { useState } from 'react';
 import { MailPlus, Send, XCircle } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { Badge } from '@/components/ui/badge';
 import { revokeOwnerInvitationAction, sendOwnerInvitationAction } from '@/app/actions/platform';
-import { formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
 export type OwnerInvitationView = {
@@ -16,18 +18,15 @@ export type OwnerInvitationView = {
   accountPending: boolean;
 } | null;
 
-const STATUS: Record<'pending' | 'expired' | 'accepted' | 'revoked', { label: string; tone: 'warning' | 'danger' | 'success' | 'neutral' }> = {
-  pending: { label: 'Davet bekliyor', tone: 'warning' },
-  expired: { label: 'Süresi doldu', tone: 'danger' },
-  accepted: { label: 'Aktif', tone: 'success' },
-  revoked: { label: 'İptal edildi', tone: 'neutral' },
-};
+const TONE = { pending: 'warning', expired: 'danger', accepted: 'success', revoked: 'neutral' } as const;
 
 /**
  * Sahip hesabı ve davet durumu (P0.4). Geçici şifre veya davet bağlantısı GÖSTERİLMEZ; davet
  * yalnızca sahibin e-postasına gider. İşlemler sunucuda süper admin olarak doğrulanır.
  */
 export function OwnerInvitationCard({ orgId, email, invitation: initial }: { orgId: string; email: string | null; invitation: OwnerInvitationView }) {
+  const t = useT(SAHIP_DAVETI);
+  const { formatDateTime } = useFormat();
   // İşlem sonucu hemen yansır (oluşturma ekranında sayfa verisi yenilenmez)
   const [override, setOverride] = useState<OwnerInvitationView | undefined>(undefined);
   const invitation = override === undefined ? initial : override;
@@ -49,41 +48,41 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
     <div className="space-y-3" data-testid="owner-invitation" data-status={status ?? 'none'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[12.5px] text-muted-foreground">Sahip</p>
+          <p className="text-[12.5px] text-muted-foreground">{t('sahip')}</p>
           <p className="truncate text-[14px] font-semibold">{email ?? '—'}</p>
         </div>
-        {status && <Badge variant={STATUS[status].tone}>{STATUS[status].label}</Badge>}
+        {status && <Badge variant={TONE[status]}>{t(`durum.${status}`)}</Badge>}
       </div>
 
       {status === 'pending' && (
         <p className="text-[12.5px] text-muted-foreground">
-          {invitation!.lastSentAt ? `Davet e-postası ${formatDateTime(invitation!.lastSentAt)} tarihinde e-posta sağlayıcısı tarafından kabul edildi.` : 'Davet gönderilmeye hazır.'}
-          {invitation!.expiresAt && invitation!.lastSentAt ? ` Bağlantı ${formatDateTime(invitation!.expiresAt)} tarihine kadar geçerli.` : ''}
+          {invitation!.lastSentAt ? t('kabul', { tarih: formatDateTime(invitation!.lastSentAt) }) : t('hazir')}
+          {invitation!.expiresAt && invitation!.lastSentAt ? ` ${t('gecerli', { tarih: formatDateTime(invitation!.expiresAt) })}` : ''}
         </p>
       )}
       {(status === 'pending' || status === 'expired') && !invitation!.accountPending && (
-        <p className="text-[12.5px] text-muted-foreground">Sahip hesabı başka yoldan etkinleştirilmiş (ör. şifre sıfırlama); bu davet kullanılamaz ve gerekmez.</p>
+        <p className="text-[12.5px] text-muted-foreground">{t('baskaYol')}</p>
       )}
-      {status === 'accepted' && invitation?.acceptedAt && <p className="text-[12.5px] text-muted-foreground">Hesap {formatDateTime(invitation.acceptedAt)} tarihinde etkinleştirildi.</p>}
-      {status === 'expired' && <p className="text-[12.5px] text-muted-foreground">Bağlantının süresi doldu; yeni davet önceki bağlantıları geçersiz kılar.</p>}
-      {status === 'revoked' && <p className="text-[12.5px] text-muted-foreground">Davet iptal edildi; eski bağlantı çalışmaz. Hesap ve organizasyon silinmedi.</p>}
-      {!invitation && <p className="text-[12.5px] text-muted-foreground">Davet kaydı yok; sahip mevcut hesabıyla giriş yapar. Hesabı hiç etkinleştirilmediyse davet gönderebilirsiniz.</p>}
+      {status === 'accepted' && invitation?.acceptedAt && <p className="text-[12.5px] text-muted-foreground">{t('etkinlestirildi', { tarih: formatDateTime(invitation.acceptedAt) })}</p>}
+      {status === 'expired' && <p className="text-[12.5px] text-muted-foreground">{t('doldu')}</p>}
+      {status === 'revoked' && <p className="text-[12.5px] text-muted-foreground">{t('iptalEdildi')}</p>}
+      {!invitation && <p className="text-[12.5px] text-muted-foreground">{t('kayitYok')}</p>}
 
       {status !== 'accepted' && (
         <div className="flex flex-wrap gap-2">
           {status === 'pending' && (
             <ActionButton size="sm" variant={invitation!.lastSentAt ? 'outline' : 'primary'} action={send}>
-              <Send /> {invitation!.lastSentAt ? 'Daveti tekrar gönder' : 'Davet gönder'}
+              <Send /> {invitation!.lastSentAt ? t('tekrarGonder') : t('gonder')}
             </ActionButton>
           )}
           {!invitation && (
             <ActionButton size="sm" variant="outline" action={send}>
-              <Send /> Davet gönder
+              <Send /> {t('gonder')}
             </ActionButton>
           )}
           {(status === 'expired' || status === 'revoked') && (
             <ActionButton size="sm" variant="primary" action={send}>
-              <MailPlus /> {status === 'expired' ? 'Yeni davet gönder' : 'Yeni davet'}
+              <MailPlus /> {status === 'expired' ? t('yeniGonder') : t('yeni')}
             </ActionButton>
           )}
           {(status === 'pending' || status === 'expired') && (
@@ -91,9 +90,9 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
               size="sm"
               variant="danger-ghost"
               action={revoke}
-              confirm={{ title: 'Davet iptal edilsin mi?', description: 'Davet bağlantısı hemen geçersiz olur. Hesap ve organizasyon silinmez; daha sonra yeni davet gönderebilirsiniz.', confirmLabel: 'Daveti iptal et', destructive: true }}
+              confirm={{ title: t('iptalBaslik'), description: t('iptalAciklama'), confirmLabel: t('iptalEt'), cancelLabel: t('iptalVazgec'), destructive: true }}
             >
-              <XCircle /> Daveti iptal et
+              <XCircle /> {t('iptalEt')}
             </ActionButton>
           )}
         </div>
@@ -107,16 +106,17 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
  * (alıcının gelen kutusuna teslim garantisi değildir). Gönderilemediyse organizasyon açılmıştır; buradan yeniden gönderilir.
  */
 export function InitialInvitationResult({ orgId, email, invitation }: { orgId: string; email: string; invitation: InitialInvitation }) {
+  const t = useT(SAHIP_DAVETI);
   const sent = invitation.status === 'sent';
   return (
     <div className="space-y-3">
       {sent ? (
         <p className="rounded-xl bg-success-soft px-3.5 py-2.5 text-[13.5px] text-success" data-testid="initial-invitation" data-status="sent">
-          Aktivasyon daveti {invitation.email} adresine gönderildi: e-posta sağlayıcısı tarafından kabul edildi (gelen kutusuna teslim garantisi değildir).
+          {t('ilkGonderildi', { eposta: invitation.email })}
         </p>
       ) : (
         <p role="alert" className="rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13.5px] text-warning" data-testid="initial-invitation" data-status="failed">
-          Organizasyon açıldı ancak davet e-postası gönderilemedi: {invitation.status === 'failed' ? invitation.error : ''} Davet bekliyor; aşağıdan yeniden gönderebilirsiniz.
+          {t('ilkGonderilemedi', { hata: invitation.status === 'failed' ? invitation.error : '' })}
         </p>
       )}
       <OwnerInvitationCard

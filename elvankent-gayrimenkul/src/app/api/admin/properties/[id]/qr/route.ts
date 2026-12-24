@@ -1,6 +1,8 @@
 import QRCode from 'qrcode';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { isUuid } from '@/lib/utils';
 import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
+import { panelT } from '@/platform/auth/panel-dili';
 import { getOrgContext } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -17,7 +19,7 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
   if (!ctx) return new Response('Unauthorized', { status: 401 });
   if (!ctx.can('properties.read')) return new Response('Forbidden', { status: 403 });
   const { id } = await params;
-  if (!isUuid(id)) return new Response('Not found', { status: 404 });
+  if (!isUuid(id)) return new Response('Not found', { status: 404 }); // i18n-disi: HTTP yanıtı, ekranda görünmez
 
   const { data: property } = await ctx.supabase
     .from('properties')
@@ -25,12 +27,12 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
     .eq('id', id)
     .eq('organization_id', ctx.org.id)
     .maybeSingle();
-  if (!property) return new Response('Not found', { status: 404 });
+  if (!property) return new Response('Not found', { status: 404 }); // i18n-disi: HTTP yanıtı, ekranda görünmez
 
   const tenant = await getTenant(ctx.org.slug);
   const target = officeSiteHref(tenant?.siteAddress, `/ilan/${property.slug}?kaynak=qr`);
   if (!target) {
-    return new Response(qrAddressMissing(ctx.can('settings.manage')), { status: 409, headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
+    return new Response(qrAddressMissing(ctx.can('settings.manage'), await panelT(SITE_ADRESI)), { status: 409, headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const format = new URL(request.url).searchParams.get('format') === 'svg' ? 'svg' : 'png';
   const headers = {

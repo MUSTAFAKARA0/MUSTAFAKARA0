@@ -1,13 +1,15 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
+import { getT } from '#i18n';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
 import { propertyLocation } from '@/components/property/property-card';
 import { HeroSearch } from '@/components/search/hero-search';
-import { formatNumber } from '@/lib/format';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { getFormat } from '@/hooks/use-format';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 
 /**
  * Hero deseni · mosaic (Deniz Kıyısı): solda başlık ve bağlantılar, sağda GERÇEK ilanların
@@ -16,6 +18,9 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
  * zemine düşer. Altında tam genişlik arama.
  */
 export function MosaicHero(props: HeroPatternProps) {
+  const t = getT(ANASAYFA);
+  const ilan = getT(ILAN);
+  const { formatNumber } = getFormat();
   const c = heroContent(props);
   const { mosaic = [], spotlight, options, inventory } = props;
   const photos = mosaic.flatMap((p) => (p.cover ? [{ p, cover: p.cover }] : [])).slice(0, 3);
@@ -25,7 +30,7 @@ export function MosaicHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/mosaic" className="kp-hero-mosaic container-page kp-pad-top">
       <div className="kp-mosaic-layout">
         <div className="kp-mosaic-text">
-          <p className="kp-kicker flex items-center gap-2 text-primary-ink">
+          <p className="kp-kicker flex items-center gap-2 text-primary-ink" lang={c.area ? c.areaDili : c.eyebrowDili}>
             <MapPin className="size-4" aria-hidden /> {c.area ?? c.eyebrow}
           </p>
           <h1 id="hero-baslik" className="mt-4 font-display text-display-xl text-foreground">
@@ -34,22 +39,22 @@ export function MosaicHero(props: HeroPatternProps) {
           <p className="mt-4 max-w-md text-[16.5px] leading-relaxed text-muted-foreground">{c.subtitle}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14.5px] font-semibold">
             <Link href="/ilanlar" className="kp-mosaic-cta">
-              Tüm ilanları görün <ArrowRight className="size-4" aria-hidden />
+              {t('tumIlanlariGorun')} <ArrowRight className="size-4" aria-hidden />
             </Link>
             {sale > 0 && (
               <Link href="/satilik" className="numeric text-primary-ink hover:underline">
-                Satılık · {formatNumber(sale)}
+                {t('satilikSayi', { n: formatNumber(sale) })}
               </Link>
             )}
             {rent > 0 && (
               <Link href="/kiralik" className="numeric text-primary-ink hover:underline">
-                Kiralık · {formatNumber(rent)}
+                {t('kiralikSayi', { n: formatNumber(rent) })}
               </Link>
             )}
           </div>
         </div>
         {photos.length === 3 ? (
-          <ul className="kp-mosaic" aria-label="Vitrindeki ilanlar">
+          <ul className="kp-mosaic" aria-label={t('vitrindekiIlanlar')}>
             {photos.map(({ p, cover }, i) => (
               <li key={p.id} className="kp-mosaic-cell">
                 <Link href={`/ilan/${p.slug}`} className="kp-mosaic-link">
@@ -63,7 +68,7 @@ export function MosaicHero(props: HeroPatternProps) {
                     className="hero-media object-cover"
                   />
                   <span className="kp-mosaic-cap">
-                    {LISTING_TYPE_LABELS[p.listingType]} · {propertyLocation(p)}
+                    {ilan(`tur.${p.listingType}`)} · {propertyLocation(p)}
                   </span>
                 </Link>
               </li>

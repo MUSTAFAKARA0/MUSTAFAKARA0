@@ -5,6 +5,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { authThemeCss, buildAuthTheme } from '@/platform/branding/panel-theme';
 import { contrastRatio } from '@/platform/branding/theme';
 
@@ -64,37 +65,37 @@ describe('ofis giriş ekranları KARAYS markası taşımaz', () => {
     const [officePart] = css.split('/* ==== PLATFORM ==== */');
     assert.doesNotMatch(officePart, /#004cfa|#0039c4|#022368|#017bfa/i);
   });
-  test('ofis girişi KARAYS altyapısıyla çalışır notunu küçük metin olarak taşır; ofis adı yedeği Yönetim Paneli', () => {
-    const src = read('src/components/panel/auth-card.tsx');
+  test('ofis girişi KARAYS altyapısıyla çalışır notunu küçük metin olarak taşır; ofis adı yedeği Yönetim Paneli', async () => {
+    const src = await turkceKaynak('src/components/panel/auth-card.tsx');
     assert.match(src, /KARAYS altyapısıyla çalışır/);
     assert.match(src, /'Yönetim Paneli'/);
   });
 });
 
 describe('gerçek metinler, kimlikler ve davranış korunur', () => {
-  test('login-form: etiket, id, name, autocomplete, bağlantı, düğme, hata', () => {
-    const s = read('src/components/panel/login-form.tsx');
+  test('login-form: etiket, id, name, autocomplete, bağlantı, düğme, hata', async () => {
+    const s = await turkceKaynak('src/components/panel/login-form.tsx');
     for (const t of ['label="E-posta"', 'label="Şifre"', 'id="email"', 'name="email"', 'autoComplete="username"', 'id="password"', 'name="password"', 'autoComplete="current-password"', 'minLength={6}', "'Şifreyi gizle' : 'Şifreyi göster'", 'Şifremi unuttum', 'Giriş yap', 'role="alert"', '/platform/sifremi-unuttum', '/admin/sifremi-unuttum']) assert.ok(s.includes(t), t);
     assert.doesNotMatch(s, /aria-pressed/);
     assert.match(s, /\{state\.error && \(\s*<p[^>]*role="alert"/);
   });
-  test('password-form / activation-form / reset-request-form', () => {
-    const p = read('src/components/panel/password-form.tsx');
+  test('password-form / activation-form / reset-request-form', async () => {
+    const p = await turkceKaynak('src/components/panel/password-form.tsx');
     for (const t of ['Yeni şifre', 'Yeni şifre (tekrar)', 'En az 10 karakter; harf ve rakam içermeli.', 'id="confirm"', 'autoComplete="new-password"', 'minLength={10}', 'Şifreyi kaydet', 'Panele devam et', 'Zayıf', 'Orta', 'Güçlü', 'role="status"']) assert.ok(p.includes(t), t);
-    const a = read('src/components/panel/activation-form.tsx');
+    const a = await turkceKaynak('src/components/panel/activation-form.tsx');
     for (const t of ['Davet kontrol ediliyor…', 'data-testid="invitation-invalid"', 'data-testid="activation-form"', 'data-testid="invitation-email"', 'Hesabımı etkinleştir', 'Giriş sayfasına git']) assert.ok(a.includes(t), t);
-    const r = read('src/components/panel/reset-request-form.tsx');
+    const r = await turkceKaynak('src/components/panel/reset-request-form.tsx');
     for (const t of ['Bağlantı gönder', 'Giriş sayfasına dön', 'autoComplete="email"', 'role="status"']) assert.ok(r.includes(t), t);
   });
-  test('sayfa başlıkları ve açıklamaları', () => {
-    const g = read('src/app/admin/giris/page.tsx');
+  test('sayfa başlıkları ve açıklamaları', async () => {
+    const g = await turkceKaynak('src/app/admin/giris/page.tsx');
     assert.ok(g.includes('title="Yönetim paneli" description="Devam etmek için hesabınızla giriş yapın."'));
     assert.ok(g.includes('Ofis paneli ayrı bir giriş gerektirir. Ofis hesabınızla giriş yapın; açık olan diğer oturum kapanır.'));
-    assert.ok(read('src/app/admin/davet/page.tsx').includes('Yönetim paneli için şifrenizi belirleyin.'));
-    assert.ok(read('src/app/platform/giris/page.tsx').includes('Platform yöneticisi hesabınızla giriş yapın.'));
+    assert.ok((await turkceKaynak('src/app/admin/davet/page.tsx')).includes('Yönetim paneli için şifrenizi belirleyin.'));
+    assert.ok((await turkceKaynak('src/app/platform/giris/page.tsx')).includes('Platform yöneticisi hesabınızla giriş yapın.'));
   });
-  test('Siteye dön bağlantısı ofis çerçevesinde korunur', () => {
-    assert.match(read('src/components/panel/auth-card.tsx'), /← Siteye dön/);
+  test('Siteye dön bağlantısı ofis çerçevesinde korunur', async () => {
+    assert.match(await turkceKaynak('src/components/panel/auth-card.tsx'), /← Siteye dön/);
   });
 });
 

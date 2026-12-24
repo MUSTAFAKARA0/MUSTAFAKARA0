@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -8,17 +9,19 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/form-controls';
 import { saveRedirect } from '@/app/actions/admin-content';
+import { SEO_FORMU } from '@/i18n/tr/panel/seo-formu';
 
 // Site, kalıcı kuralları 308, geçicileri 307 koduyla gönderir (arama motorları 308'i 301 gibi değerlendirir)
 const TYPES = [
-  { value: 308, label: 'Kalıcı (308) — adres kalıcı olarak taşındı' },
-  { value: 307, label: 'Geçici (307) — kısa süreli yönlendirme' },
-];
+  { value: 308, baslik: 'tur.308' },
+  { value: 307, baslik: 'tur.307' },
+] as const;
 
 const normalizeCode = (code: number | undefined) => (code === 302 || code === 307 ? 307 : 308);
 
 /** Yönlendirme ekleme / düzenleme penceresi */
 export function RedirectDialog({ initial }: { initial?: { id: number; fromPath: string; toPath: string; statusCode: number } }) {
+  const t = useT(SEO_FORMU);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -39,15 +42,15 @@ export function RedirectDialog({ initial }: { initial?: { id: number; fromPath: 
       <DialogTrigger asChild>
         {initial ? (
           <Button size="xs" variant="ghost">
-            <PencilLine /> Düzenle
+            <PencilLine /> {t('duzenle')}
           </Button>
         ) : (
           <Button size="sm">
-            <Plus /> Yeni yönlendirme
+            <Plus /> {t('yeni')}
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent title={initial ? 'Yönlendirmeyi düzenle' : 'Yeni yönlendirme'} description="Eski bir adrese gelen ziyaretçileri ve arama motorlarını yeni adrese gönderir. Taslak yoktur: kaydedildiği anda sitede etkin olur." size="lg">
+      <DialogContent title={initial ? t('duzenleBaslik') : t('yeni')} description={t('aciklama')} size="lg">
         <form
           className="mt-5 space-y-4"
           noValidate
@@ -70,22 +73,24 @@ export function RedirectDialog({ initial }: { initial?: { id: number; fromPath: 
               if (!Object.keys(next).length) setFormError(res.error);
               return;
             }
-            toast.success(res.message ?? 'Yönlendirme kaydedildi.');
+            toast.success(res.message ?? t('kaydedildi'));
             setOpen(false);
             router.refresh();
           }}
         >
-          <Field label="Eski adres" htmlFor="rd-from" required error={errors.from_path} hint="Sitenizdeki yol; ör. /eski-ilanlar/ev-123">
+          <Field label={t('eskiAdres')} htmlFor="rd-from" required error={errors.from_path} hint={t('eskiAdresIpucu')}>
+            {/* i18n-disi: örnek adres */}
             <Input id="rd-from" name="from_path" defaultValue={initial?.fromPath} maxLength={400} placeholder="/eski-sayfa" autoComplete="off" spellCheck={false} required />
           </Field>
-          <Field label="Yeni adres" htmlFor="rd-to" required error={errors.to_path} hint="Yalnızca site içi adres; ör. /satilik veya /ilan/ornek-3-1-daire">
+          <Field label={t('yeniAdres')} htmlFor="rd-to" required error={errors.to_path} hint={t('yeniAdresIpucu')}>
+            {/* i18n-disi: örnek adres */}
             <Input id="rd-to" name="to_path" defaultValue={initial?.toPath} maxLength={400} placeholder="/satilik" autoComplete="off" spellCheck={false} required />
           </Field>
-          <Field label="Yönlendirme türü" htmlFor="rd-type" error={errors.status_code}>
+          <Field label={t('turu')} htmlFor="rd-type" error={errors.status_code}>
             <Select id="rd-type" name="status_code" defaultValue={String(normalizeCode(initial?.statusCode))}>
-              {TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
+              {TYPES.map((x) => (
+                <option key={x.value} value={x.value}>
+                  {t(x.baslik)}
                 </option>
               ))}
             </Select>
@@ -97,10 +102,10 @@ export function RedirectDialog({ initial }: { initial?: { id: number; fromPath: 
           )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button type="submit" loading={pending}>
-              Kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </form>

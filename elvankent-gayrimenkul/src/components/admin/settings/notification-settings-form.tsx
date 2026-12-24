@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { AYAR_FORMLARI } from '@/i18n/tr/panel/ayar-formlari';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -21,6 +23,7 @@ export function NotificationSettingsForm({
   /** Sunucuda e-posta sağlayıcısı yapılandırılmış mı */
   emailReady: boolean;
 }) {
+  const t = useT(AYAR_FORMLARI);
   const router = useRouter();
   const [enabled, setEnabled] = useState(initial.notify_new_lead);
   const [emails, setEmails] = useState<string[]>(initial.emails.length ? initial.emails : ['']);
@@ -37,20 +40,20 @@ export function NotificationSettingsForm({
         const res = await saveNotificationSettings({ notify_new_lead: enabled, emails: emails.map((x) => x.trim()).filter(Boolean) });
         setPending(null);
         if (!res.ok) return toast.error(res.fieldErrors?.emails?.[0] ?? res.error);
-        toast.success(res.message ?? 'Kaydedildi.');
+        toast.success(res.message ?? t('kaydedildi'));
         router.refresh();
       }}
     >
       <Switch
         checked={enabled}
         onCheckedChange={setEnabled}
-        label="Yeni talepte e-posta gönder"
-        description="Web sitesindeki formlardan (bilgi, randevu, değerleme, iletişim) gelen her talep için bildirim."
+        label={t('yeniTaleptePosta')}
+        description={t('yeniTalepteAciklama')}
       />
       <Field
-        label="Bildirim alacak e-posta adresleri"
+        label={t('adresler')}
         htmlFor="notify-email-0"
-        hint={`En fazla ${MAX} adres. Boş bırakılırsa şirket e-postasına gönderilir${fallbackEmail ? ` (${fallbackEmail})` : ' (şu an tanımlı değil)'}.`}
+        hint={fallbackEmail ? t('adreslerIpucu', { n: MAX, adres: fallbackEmail }) : t('adreslerIpucuBos', { n: MAX })}
       >
         <ul className="space-y-2">
           {emails.map((value, i) => (
@@ -60,14 +63,14 @@ export function NotificationSettingsForm({
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                aria-label={`Bildirim e-postası ${i + 1}`}
+                aria-label={t('adresAdi', { n: i + 1 })}
                 value={value}
                 onChange={(e) => update(i, e.target.value)}
-                placeholder="ornek@alanadiniz.com"
+                placeholder={t('adresOrnek')}
                 maxLength={160}
               />
               {emails.length > 1 && (
-                <Button type="button" variant="ghost" size="icon" aria-label={`${i + 1}. adresi kaldır`} onClick={() => setEmails((l) => l.filter((_, j) => j !== i))}>
+                <Button type="button" variant="ghost" size="icon" aria-label={t('adresKaldir', { n: i + 1 })} onClick={() => setEmails((l) => l.filter((_, j) => j !== i))}>
                   <X />
                 </Button>
               )}
@@ -76,19 +79,18 @@ export function NotificationSettingsForm({
         </ul>
         {emails.length < MAX && (
           <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setEmails((l) => [...l, ''])}>
-            <Plus /> Adres ekle
+            <Plus /> {t('adresEkle')}
           </Button>
         )}
       </Field>
       {!emailReady && (
         <p className="rounded-xl bg-warning-soft p-3 text-[13px] leading-relaxed text-warning">
-          E-posta gönderimi sunucuda henüz yapılandırılmadı. Talepler panelde görünmeye devam eder; e-posta için platform yöneticisinin gönderim servisini
-          (Resend) ve alan adı doğrulamasını (SPF/DKIM) tamamlaması gerekir.
+          {t('epostaHazirDegil')}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending !== null}>
-          <Save /> {pending === 'save' ? 'Kaydediliyor…' : 'Bildirimleri kaydet'}
+          <Save /> {pending === 'save' ? t('kaydediliyor') : t('bildirimleriKaydet')}
         </Button>
         <Button
           type="button"
@@ -99,11 +101,11 @@ export function NotificationSettingsForm({
             const res = await sendTestNotification();
             setPending(null);
             if (!res.ok) return toast.error(res.error);
-            toast.success(res.message ?? 'Gönderildi.');
+            toast.success(res.message ?? t('gonderildi'));
             router.refresh();
           }}
         >
-          <Send /> {pending === 'test' ? 'Gönderiliyor…' : 'Test e-postası gönder'}
+          <Send /> {pending === 'test' ? t('gonderiliyor') : t('testGonder')}
         </Button>
       </div>
     </form>

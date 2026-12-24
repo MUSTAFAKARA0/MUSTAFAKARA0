@@ -1,14 +1,17 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { List, Map as MapIcon, MapPin } from 'lucide-react';
+import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { FavoriteButton } from '@/components/property/property-actions';
-import { formatArea, formatListingPrice } from '@/lib/format';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
+import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
+import { useFormat } from '@/hooks/use-format';
+import { HARITA } from '@/i18n/tr/site/harita';
 import { cn } from '@/lib/utils';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard } from '@/modules/properties/types';
 
 // Harita (Leaflet) bu desenin içinden ayrıca tembel yüklenir: liste anında çizilir, harita
@@ -33,6 +36,10 @@ export interface MapResultsProps {
  * Konumlar veri katmanından gelir (herkese açık konum; kesin değilse yaklaşık bölge).
  */
 export default function MapResults({ items, points, attribution, maxZoom, children }: MapResultsProps) {
+  const t = useT(HARITA);
+  const etiket = useIlanEtiket();
+  const { formatArea, formatListingPrice, formatRooms } = useFormat();
+  const metinDili = useIlanMetniDili();
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [active, setActive] = useState<string | null>(null);
   const [desktop, setDesktop] = useState(false);
@@ -48,11 +55,11 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
 
   return (
     <div data-pattern={MARKER} className="kp-map-results">
-      <div role="radiogroup" aria-label="Görünüm" className="mb-5 inline-flex rounded-full bg-surface-muted p-1 ring-1 ring-border lg:hidden">
+      <div role="radiogroup" aria-label={t('gorunum')} className="mb-5 inline-flex rounded-full bg-surface-muted p-1 ring-1 ring-border lg:hidden">
         {(
           [
-            ['list', 'Liste', List],
-            ['map', `Harita (${points.length})`, MapIcon],
+            ['list', t('liste'), List],
+            ['map', t('haritaAdet', { adet: points.length }), MapIcon],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -69,7 +76,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
       </div>
       <div className="kp-map-layout">
         <div className={cn('min-w-0', mode === 'map' && 'hidden lg:block')}>
-          <ul className="flex flex-col gap-3" aria-label="Sonuçlar">
+          <ul className="flex flex-col gap-3" aria-label={t('sonuclar')}>
             {items.map((p, i) => (
               <li key={p.id} id={`sonuc-${p.id}`}>
                 <article
@@ -84,17 +91,17 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
                   <div className="flex min-w-0 flex-col py-0.5 pr-9">
                     <p className="numeric text-[1.05rem] font-bold tracking-tight text-foreground">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
                     <h3 className="mt-0.5 line-clamp-2 text-[14.5px] leading-snug font-semibold text-foreground">
-                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
+                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili(p)}>
                         {p.title}
                       </Link>
                     </h3>
                     <p className="mt-1 line-clamp-1 text-[12.5px] text-muted-foreground">
-                      {LISTING_TYPE_LABELS[p.listingType]} · {[p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ')}
+                      {etiket.tur(p.listingType)} · {[formatRooms(p.roomsLabel), formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-auto flex items-center gap-1 pt-1.5 text-[12.5px] text-muted-foreground">
                       <MapPin className="size-3.5 shrink-0" aria-hidden />
                       <span className="line-clamp-1">{[p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || p.cityName}</span>
-                      {!located.has(p.id) && <span className="shrink-0">· haritada yok</span>}
+                      {!located.has(p.id) && <span className="shrink-0">{t('haritadaYok')}</span>}
                     </p>
                   </div>
                   <FavoriteButton propertyId={p.id} title={p.title} className="kp-over absolute top-2 right-2" />
@@ -115,7 +122,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
             )}
             {points.length === 0 && (
               <p className="absolute inset-x-3 top-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-foreground shadow-sm">
-                Bu sonuçlar için haritada gösterilebilecek konum yok.
+                {t('konumYok')}
               </p>
             )}
           </div>

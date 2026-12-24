@@ -1,0 +1,36 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { GIRIS_SAYFASI } from '@/i18n/tr/panel/giris-sayfasi';
+
+const en = {
+  girisBaslik: 'Sign in',
+  yonetimPaneli: 'Office panel',
+  panelAdi: 'Office panel',
+  girisAciklama: 'Sign in to your account to continue.',
+  ayriGiris: 'The office panel needs a separate sign-in. Sign in with your office account; your other open session will be closed.',
+  siteyeDon: '← Back to website',
+  altyapi: 'Powered by KARAYS',
+  sizinOfisiniz: 'Your office',
+  dilSecimi: 'Language',
+  unuttumBaslik: 'Forgot your password?',
+  unuttumAciklama: 'Enter the email address of your account and we will send you a link to reset your password.',
+  baglantiGecersiz: 'This link has expired or has already been used. Please request a new one.',
+  yeniSifreSayfa: 'Set a new password',
+  yeniSifreBaslik: 'Set a new password',
+  yenilemeGecersiz: 'The password reset link has expired or is not valid.',
+  yeniBaglanti: 'Request a new link',
+  'yok.sayfa': 'Page not found',
+  'yok.baslik': 'Page not found.',
+  'yok.aciklama': 'The address may be mistyped, the page may have moved, or there may be no live website at this address.',
+  'davet.sayfa': 'Activate your account',
+  'davet.aciklama': 'Set your password for the office panel.',
+  'erisim.sayfa': 'No access',
+  'erisim.baslik': 'You have no active office membership',
+  'erisim.aciklama': 'Your account is not linked to an office, or your membership has been disabled. Ask your office admin to add you again.',
+  cikisYap: 'Sign out',
+  'yetki.sayfa': 'No permission',
+  'yetki.baslik': 'You do not have permission to view this page',
+  'yetki.gerekli': 'Permission needed: {yetki}. Your role does not include it; if you need it, speak to your office admin.',
+  'yetki.rol': 'Your role does not allow this action.',
+  paneleDon: 'Back to the panel',
+} satisfies Ceviri<typeof GIRIS_SAYFASI>;
+export default en;

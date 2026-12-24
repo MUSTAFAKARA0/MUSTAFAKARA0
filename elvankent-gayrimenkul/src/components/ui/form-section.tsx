@@ -1,3 +1,5 @@
+import { useT } from '#i18n';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { cn } from '@/lib/utils';
 
 /** Form bölümü: başlık + açıklama + (varsayılan 2 sütunlu) alan ızgarası */
@@ -13,6 +15,7 @@ export function FormSection({ title, description, children, className, columns =
 
 /** Yapışkan kaydet çubuğu (mobilde güvenli alan payı, kenardan kenara). `dirty` yalnızca görsel göstergedir. */
 export function StickyActionBar({ children, dirty, className }: { children: React.ReactNode; dirty?: boolean; className?: string }) {
+  const t = useT(ARAYUZ);
   return (
     <div
       className={cn(
@@ -20,7 +23,7 @@ export function StickyActionBar({ children, dirty, className }: { children: Reac
         className,
       )}
     >
-      {dirty && <span className="mr-auto text-[12.5px] font-medium text-muted-foreground">Kaydedilmemiş değişiklikler var</span>}
+      {dirty && <span className="mr-auto text-[12.5px] font-medium text-muted-foreground">{t('kaydedilmemis')}</span>}
       {children}
     </div>
   );

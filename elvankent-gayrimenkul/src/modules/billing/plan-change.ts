@@ -6,9 +6,11 @@
  * Süren denemede yalnız paket değişiyorsa platform_set_org_plan HİÇ çağrılmaz: platform_change_trial_plan bitişi koruyarak tek
  * işlemde değiştirir (plan-assign.ts). Abonelik kuralı (org_entitlement_core) burada değişmez.
  */
+import { trCevirici } from '@/i18n/cekirdek';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
 import { formatDate } from '@/lib/format';
 import { istanbulDay } from '@/modules/billing/istanbul-day';
-import { renewalDayBounds } from '@/modules/billing/subscription-term';
+import { renewalDayBounds, type KuralT } from '@/modules/billing/subscription-term';
 
 export type AssignableStatus = 'trialing' | 'active' | 'past_due';
 
@@ -24,7 +26,7 @@ export interface CurrentSubscription {
 export const PLAN_CONFIRM_CODE = 'plan_confirmation_required';
 
 /** TP bekleyen migration'ı uygulanana kadar süren denemede paket değişikliği kapalıdır (form ve sunucu aynı metni kullanır) */
-export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez.';
+export const TRIAL_PLAN_UNAVAILABLE = ABONELIK_KURALI.tr.denemePlaniKapali;
 
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
@@ -57,18 +59,19 @@ export function trialEndToKeep(sub: CurrentSubscription | null, target: Assignab
 }
 
 /** Atama mevcut süreyi kısaltıyor, siliyor ya da baştan başlatıyorsa onay metni; aksi hâlde null. */
-export function planChangeWarning(sub: CurrentSubscription | null, target: AssignableStatus, renewalEnd: Date | null, now: Date = new Date()): string | null {
+export function planChangeWarning(sub: CurrentSubscription | null, target: AssignableStatus, renewalEnd: Date | null, now: Date = new Date(), t: KuralT = trCevirici(ABONELIK_KURALI)): string | null {
   if (!sub || !isAssignable(sub.status)) return null;
   const end = currentEnd(sub);
   const ahead = end && end.getTime() > now.getTime() ? end : null;
-  const label = sub.status === 'trialing' ? 'deneme bitişi' : 'dönem sonu';
+  const deneme = sub.status === 'trialing';
+  const gun = (d: Date) => formatDate(d, t.locale);
   if (target === 'active') {
     if (!ahead || !renewalEnd || istanbulDay(renewalEnd) >= istanbulDay(ahead)) return null;
-    return `Seçilen dönem sonu (${formatDate(renewalEnd)}) mevcut bitişten (${label} ${formatDate(ahead)}) önce: ofis kalan günlerini kaybeder.`;
+    return t(deneme ? 'uyari.denemeKisalir' : 'uyari.donemKisalir', { yeni: gun(renewalEnd), tarih: gun(ahead) });
   }
-  const loses = ahead ? ` Mevcut ${label} (${formatDate(ahead)}) silinir.` : '';
-  if (target === 'past_due') return `"Ödeme gecikmiş" dönem sonunu yazmaz; gecikme ek süresi bu atama anından yeniden başlar.${loses} Dönem sonu geçen "Aktif" abonelikte ek süre kendiliğinden işler, bu seçim gerekmez.`;
+  const silinir = ahead ? ` ${t(deneme ? 'uyari.denemeSilinir' : 'uyari.donemSilinir', { tarih: gun(ahead) })}` : '';
+  if (target === 'past_due') return t('uyari.gecikmis', { silinir });
   if (trialEndToKeep(sub, target, now)) return null;
-  if (sub.status === 'trialing') return `Deneme süresi bitmiş: bu atama bugünden ${NEW_TRIAL_DAYS} günlük yeni deneme açar.`;
-  return `Ofis bugünden başlayan ${NEW_TRIAL_DAYS} günlük denemeye geçer.${loses}`;
+  if (deneme) return t('uyari.denemeBitmis', { n: NEW_TRIAL_DAYS });
+  return t('uyari.yeniDeneme', { n: NEW_TRIAL_DAYS, silinir });
 }

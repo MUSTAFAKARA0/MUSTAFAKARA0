@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { KARAYS_FORMLARI } from '@/i18n/tr/konsol/karays-formlari';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
@@ -8,13 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { SaveBar } from '@/components/site-editor/site-actions';
 import { firstFieldErrors, focusFirstInvalid } from '@/lib/field-errors';
-import { LEAD_STATUS } from '@/modules/karay/lead-status';
+import { leadStatus } from '@/modules/karay/lead-status';
 import { addOrgNote, updateKarayLead, updateKarayProfile } from '@/app/actions/karay-admin';
 import type { KarayProfileInput } from '@/modules/karay/profile-schema';
 
 
 /** KARAY talebi: durum ve iç not (yalnızca süper admin) */
 export function KarayLeadEditor({ id, status, note }: { id: string; status: string; note: string | null }) {
+  const t = useT(KARAYS_FORMLARI);
   const router = useRouter();
   const [value, setValue] = useState(status);
   const [text, setText] = useState(note ?? '');
@@ -30,24 +34,24 @@ export function KarayLeadEditor({ id, status, note }: { id: string; status: stri
         const res = await updateKarayLead(id, value, text);
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Kaydedildi.');
+        toast.success(res.message ?? t('kaydedildi'));
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Durum" htmlFor={`st-${id}`}>
+      <Field label={t('durum')} htmlFor={`st-${id}`}>
         <Select id={`st-${id}`} value={value} onChange={(e) => setValue(e.target.value)}>
-          {Object.entries(LEAD_STATUS).map(([k, v]) => (
+          {Object.entries(leadStatus(t)).map(([k, v]) => (
             <option key={k} value={k}>
               {v.label}
             </option>
           ))}
         </Select>
       </Field>
-      <Field label="İç not" htmlFor={`nt-${id}`} optional>
-        <Input id={`nt-${id}`} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Yalnızca KARAYS ekibi görür" />
+      <Field label={t('icNot')} htmlFor={`nt-${id}`} optional>
+        <Input id={`nt-${id}`} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder={t('icNotIpucu')} />
       </Field>
       <Button type="submit" size="md" loading={pending} disabled={!dirty}>
-        Kaydet
+        {t('kaydet')}
       </Button>
     </form>
   );
@@ -55,30 +59,30 @@ export function KarayLeadEditor({ id, status, note }: { id: string; status: stri
 
 type Values = { [K in keyof Omit<KarayProfileInput, 'indexable'>]: string } & { indexable: boolean };
 
-const GROUPS: { title: string; description: string; fields: { key: keyof Omit<Values, 'indexable'>; label: string; type?: string; textarea?: boolean; hint?: string; max: number }[] }[] = [
+const GROUPS = (t: T<typeof KARAYS_FORMLARI.tr>): { title: string; description: string; fields: { key: keyof Omit<Values, 'indexable'>; label: string; type?: string; textarea?: boolean; hint?: string; max: number }[] }[] => [
   {
-    title: 'Şirket',
-    description: 'KARAYS şirket sayfasında (/karay) ve alt bilgide gösterilir.',
+    title: t('sirket'),
+    description: t('sirketAciklama'),
     fields: [
-      { key: 'company_name', label: 'Şirket adı', max: 80 },
-      { key: 'tagline', label: 'Kısa tanım', max: 160, hint: 'Ör. Gayrimenkul Teknolojileri ve SaaS Platformu' },
+      { key: 'company_name', label: t('sirketAdi'), max: 80 },
+      { key: 'tagline', label: t('kisaTanim'), max: 160, hint: t('kisaTanimIpucu') },
     ],
   },
   {
-    title: 'İletişim',
-    description: 'Boş bırakılan bilgi sayfada hiç gösterilmez. Uydurma bilgi girmeyin.',
+    title: t('iletisim'),
+    description: t('iletisimAciklama'),
     fields: [
-      { key: 'contact_email', label: 'E-posta', type: 'email', max: 160 },
-      { key: 'contact_phone', label: 'Telefon', type: 'tel', max: 30 },
+      { key: 'contact_email', label: t('eposta'), type: 'email', max: 160 },
+      { key: 'contact_phone', label: t('telefon'), type: 'tel', max: 30 },
       { key: 'whatsapp', label: 'WhatsApp', type: 'tel', max: 30 },
-      { key: 'address', label: 'Adres', max: 240 },
-      { key: 'city', label: 'Şehir', max: 80 },
-      { key: 'website_url', label: 'Web sitesi', type: 'url', max: 300 },
+      { key: 'address', label: t('adres'), max: 240 },
+      { key: 'city', label: t('sehir'), max: 80 },
+      { key: 'website_url', label: t('webSitesi'), type: 'url', max: 300 },
     ],
   },
   {
-    title: 'Sosyal medya',
-    description: 'Yalnızca https:// bağlantıları. Boş olan hesap gösterilmez.',
+    title: t('sosyal'),
+    description: t('sosyalAciklama'),
     fields: [
       { key: 'linkedin_url', label: 'LinkedIn', type: 'url', max: 300 },
       { key: 'instagram_url', label: 'Instagram', type: 'url', max: 300 },
@@ -87,21 +91,22 @@ const GROUPS: { title: string; description: string; fields: { key: keyof Omit<Va
     ],
   },
   {
-    title: 'SEO (KARAYS sayfası)',
-    description: 'Kiracı (emlak ofisi) sitelerinin SEO ayarlarından tamamen ayrıdır.',
+    title: t('seo'),
+    description: t('seoAciklama'),
     fields: [
-      { key: 'seo_title', label: 'Sayfa başlığı', max: 70 },
-      { key: 'seo_description', label: 'Meta açıklama', textarea: true, max: 200 },
+      { key: 'seo_title', label: t('sayfaBasligi'), max: 70 },
+      { key: 'seo_description', label: t('metaAciklama'), textarea: true, max: 200 },
     ],
   },
   {
-    title: 'Talep bildirimleri',
-    description: 'KARAYS formuna gelen taleplerin e-posta ile bildirileceği adresler (en fazla 5, virgülle ayırın). E-posta sağlayıcısı yapılandırılmamışsa talepler yine de Talepler ekranında görünür.',
-    fields: [{ key: 'lead_notify_emails', label: 'Bildirim adresleri', textarea: true, max: 900 }],
+    title: t('bildirimler'),
+    description: t('bildirimlerAciklama'),
+    fields: [{ key: 'lead_notify_emails', label: t('bildirimAdresleri'), textarea: true, max: 900 }],
   },
 ];
 
 export function KarayProfileForm({ initial }: { initial: Values }) {
+  const t = useT(KARAYS_FORMLARI);
   const router = useRouter();
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
@@ -111,7 +116,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   return (
     <div ref={rootRef} className="max-w-4xl space-y-6">
-      {GROUPS.map((g) => (
+      {GROUPS(t).map((g) => (
         <section key={g.title} className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-[15px] font-bold">{g.title}</h2>
           <p className="mt-1 text-[13px] text-muted-foreground">{g.description}</p>
@@ -131,8 +136,8 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
               <Checkbox
                 checked={values.indexable}
                 onChange={(e) => setValues((v) => ({ ...v, indexable: e.target.checked }))}
-                label="KARAYS sayfası arama motorlarına açık"
-                description="Kapalıyken sayfa noindex etiketi taşır ve site haritası boş döner."
+                label={t('dizin')}
+                description={t('dizinAciklama')}
               />
             </div>
           )}
@@ -142,7 +147,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
         direct
         pending={pending}
         dirty={dirty}
-        note="Kaydedilince KARAYS sayfasında (5 dk önbellek yenilenerek) hemen görünür."
+        note={t('kaydetNotu')}
         onReset={() => {
           setValues(initial);
           setErrors({});
@@ -157,7 +162,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
             focusFirstInvalid(rootRef.current);
             return void toast.error(res.error);
           }
-          toast.success(res.message ?? 'Kaydedildi.');
+          toast.success(res.message ?? t('kaydedildi'));
           startTransition(() => router.refresh());
         }}
       />
@@ -167,6 +172,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
 
 /** KARAY iç notu ekleme (müşteri detayında; yalnızca süper admin) */
 export function OrgNoteForm({ orgId }: { orgId: string }) {
+  const t = useT(KARAYS_FORMLARI);
   const router = useRouter();
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
@@ -180,17 +186,17 @@ export function OrgNoteForm({ orgId }: { orgId: string }) {
         const res = await addOrgNote(orgId, text);
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Not eklendi.');
+        toast.success(res.message ?? t('notEklendi'));
         setText('');
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Yeni not" htmlFor="org-note">
-        <Textarea id="org-note" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Görüşme, destek talebi, teslim notu… Yalnızca KARAYS ekibi görür." />
+      <Field label={t('yeniNot')} htmlFor="org-note">
+        <Textarea id="org-note" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder={t('notIpucu')} />
       </Field>
       <div>
         <Button type="submit" size="sm" loading={pending} disabled={!text.trim()}>
-          Not ekle
+          {t('notEkle')}
         </Button>
       </div>
     </form>

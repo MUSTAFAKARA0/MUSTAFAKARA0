@@ -1,20 +1,24 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
+import type { T } from '@/i18n/cekirdek';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
+import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { domainConfig } from '@/modules/domains/config';
 import { parseDomainInput } from '@/modules/domains/hostname';
 import { addDomain } from '@/modules/domains/service';
-import { orgSchema, type CreateOrgInput } from '@/modules/platform/org-schema';
+import { orgSemasi, type CreateOrgInput } from '@/modules/platform/org-schema';
 import { disabledFamilies, isMissingDesignAccessSchema } from '@/modules/platform/design-access';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { sendInitialOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
-import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, panelHatasi, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
 import { ManifestError, parseManifest } from '@/site-factory/manifest';
-import { initialSiteSections, siteInfoSchema, type SiteInfo, type SiteInfoInput } from '@/site-factory/site-info';
+import { initialSiteSections, siteBilgiSemasi, type SiteInfo, type SiteInfoInput } from '@/site-factory/site-info';
 import type { Json } from '@/types/supabase';
 
 /**
@@ -61,24 +65,36 @@ function brandDraft(info: SiteInfo): BrandDraft {
   return Object.fromEntries(Object.entries(draft).filter(([, v]) => typeof v === 'string' && v)) as BrandDraft;
 }
 
+/** Alan adı servisinin hazır Türkçe iletisi (modules/domains/service.ts); başka dilde hata koduna göre karşılığı */
+async function alanAdiHatasi(e: ActionError, t: T<typeof OFIS_ISLEM.tr>): Promise<string> {
+  const anahtar = `alanAdi.${e.code}`;
+  if (t.locale === 'tr' || e.ileti) return (await panelHatasi(e)).error;
+  return Object.hasOwn(OFIS_ISLEM.tr, anahtar) ? t(anahtar as 'alanAdi.domain_taken') : t('alanAdiEklenemedi');
+}
+
 export async function createSite(raw: CreateSiteInput): Promise<ActionResult<{ id: string; slug: string; ownerEmail: string; ownerAccount: OwnerAccountState; warnings: string[]; invitation: InitialInvitation }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
+    const cevir = await panelCevirici();
+    const t = cevir(OFIS_ISLEM);
     // Her şey organizasyon açılmadan ÖNCE doğrulanır (yarım kayıt bırakmamak için)
-    const info = siteInfoSchema.safeParse(raw?.info);
-    if (!info.success) throw new ActionError(info.error.issues[0]?.message ?? 'Site bilgilerini kontrol edin.');
+    const info = siteBilgiSemasi(cevir(SITE_BILGISI)).safeParse(raw?.info);
+    if (!info.success) throw new ActionError(info.error.issues[0]?.message ?? t('siteBilgileri'));
     try {
       parseManifest(raw?.manifest);
     } catch (e) {
-      throw new ActionError(e instanceof ManifestError ? e.message : 'Geçersiz site manifesti.');
+      throw new ActionError(e instanceof ManifestError && t.locale === 'tr' ? e.message : t('manifestGecersiz'));
     }
     // KARAY'ın global olarak kapattığı aileyle yeni site açılamaz
-    if ((await disabledFamilies(session.supabase)).disabled.has((raw.manifest as { designFamily: string }).designFamily)) throw new ActionError('Bu tasarım ailesi katalogda kapalı.');
-    const account = orgSchema.parse(raw?.account);
+    if ((await disabledFamilies(session.supabase)).disabled.has((raw.manifest as { designFamily: string }).designFamily)) throw new ActionError(t('aileKapali'));
+    const account = orgSemasi(t).parse(raw?.account);
     let host: string | null = null;
     if (raw?.customDomain?.trim()) {
       const parsed = parseDomainInput(raw.customDomain, domainConfig().policy);
-      if (!parsed.ok) throw new ActionError(parsed.message, 'validation', { customDomain: [parsed.message] });
+      if (!parsed.ok) {
+        const ileti = t.locale === 'tr' ? parsed.message : t(`alanAdi.${parsed.error}`);
+        throw new ActionError(ileti, 'validation', { customDomain: [ileti] });
+      }
       host = parsed.hostname;
     }
     const { sections, features } = initialSiteSections(raw.manifest, info.data);
@@ -96,21 +112,21 @@ export async function createSite(raw: CreateSiteInput): Promise<ActionResult<{ i
       assertNoDbError((await db.rpc('site_save_draft', { p_org: orgId, p_section: 'brand', p_value: brandDraft(info.data) as Json })).error);
       assertNoDbError((await db.rpc('site_set_features', { p_org: orgId, p_overrides: features as Json })).error);
     } catch {
-      throw new ActionError(`Hesap oluşturuldu (${account.slug}) ancak site yapılandırması tamamlanamadı. Site taslak durumunda ve ziyaretçiye kapalı; Web Siteleri sayfasından devam edebilirsiniz.`);
+      throw new ActionError(t('yapilandirmaYarim', { ad: account.slug }));
     }
     // Seçilen aile ofise izinli olarak kaydedilir (ofis panelinde tasarımını görebilsin);
     // yetki tabloları yoksa (migration uygulanmamış) yalnızca uyarı
     const family = (raw.manifest as { designFamily: string }).designFamily;
     const grant = await db.rpc('platform_set_org_design_families', { p_org: orgId, p_families: [family] });
-    if (grant.error && !isMissingDesignAccessSchema(grant.error)) warnings.push('Tasarım ailesi izni kaydedilemedi; Tema sekmesinden ekleyebilirsiniz.');
+    if (grant.error && !isMissingDesignAccessSchema(grant.error)) warnings.push(t('aileIzni'));
     // Özel alan adı DOĞRULANMADAN bağlanmaz (P0.5): bekleyen kayıt açılır; TXT doğrulaması ve
     // yönlendirme sitenin Alan adı sekmesinden yapılır. Site o zamana kadar varsayılan adreste açılır.
     if (host) {
       try {
         await addDomain({ userId: session.user.id, platform: true }, orgId, host);
-        warnings.push(`${host} eklendi; doğrulama bekliyor. Alan adı sekmesindeki TXT kaydıyla doğrulayıp bağlayın.`);
+        warnings.push(t('alanAdiEklendi', { ad: host }));
       } catch (e) {
-        warnings.push(e instanceof ActionError ? `${host}: ${e.message}` : 'Özel alan adı eklenemedi; Alan adı sekmesinden tekrar deneyin.');
+        warnings.push(e instanceof ActionError ? `${host}: ${await alanAdiHatasi(e, t)}` : t('alanAdiEklenemedi'));
       }
     }
     updateTag(cacheTags.tenants);
@@ -124,9 +140,11 @@ export async function createSite(raw: CreateSiteInput): Promise<ActionResult<{ i
 
 /** İlk sürümü yayınlar (logo yüklemesinden sonra); activate: site hemen ziyaretçiye açılır */
 export async function publishNewSite(orgId: string, activate: boolean): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(OFIS_ISLEM);
   return runAction(async () => {
-    if (!isUuid(orgId)) throw new ActionError('Geçersiz site.');
+    if (!isUuid(orgId)) throw new ActionError(t('siteGecersiz'));
     const session = await requireSuperAdmin();
+    // i18n-disi: sürüm notu veritabanına yazılır, ekranların dili kayda karışmaz
     const { data, error } = await session.supabase.rpc('site_publish', { p_org: orgId, p_note: 'İlk yayın (Yeni Site Oluştur)' });
     assertNoDbError(error);
     if (activate === true) assertNoDbError((await session.supabase.rpc('site_set_status', { p_org: orgId, p_status: 'active', p_message: undefined })).error);
@@ -134,5 +152,5 @@ export async function publishNewSite(orgId: string, activate: boolean): Promise<
     updateTag(cacheTags.org(orgId));
     revalidatePath('/platform', 'layout');
     return { version: data as number };
-  }, 'Site oluşturuldu.');
+  }, t('siteOlusturuldu'));
 }

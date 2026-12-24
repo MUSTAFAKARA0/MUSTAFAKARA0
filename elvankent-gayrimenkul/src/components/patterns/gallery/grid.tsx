@@ -3,8 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Images } from 'lucide-react';
+import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import type { GalleryPatternProps } from '@/components/patterns/contracts';
+import { GALERI } from '@/i18n/tr/site/galeri';
 import { cn } from '@/lib/utils';
 
 // Tam ekran galeri (mevcut bileşen) yalnızca ilk açılışta yüklenir
@@ -19,6 +21,7 @@ const VISIBLE = 6;
  * sitenin tarayıcısına iner (patterns/gallery/islands.tsx).
  */
 export default function GridGallery({ images, title }: GalleryPatternProps) {
+  const t = useT(GALERI);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const [start, setStart] = useState(0);
@@ -32,7 +35,7 @@ export default function GridGallery({ images, title }: GalleryPatternProps) {
 
   return (
     <div data-pattern={MARKER} className="kp-gallery-grid relative">
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={`${title} fotoğrafları`}>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={t('bolge', { baslik: title })}>
         {tiles.map((img, i) => {
           const last = i === tiles.length - 1 && hidden > 0;
           return (
@@ -41,11 +44,11 @@ export default function GridGallery({ images, title }: GalleryPatternProps) {
                 type="button"
                 onClick={() => openAt(i)}
                 className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-muted focus-visible:outline-offset-[-3px]"
-                aria-label={last ? `Tüm fotoğrafları gör (+${hidden})` : `Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}
+                aria-label={last ? t('tumunuGor', { adet: hidden }) : t('tamEkranAc', { no: i + 1, toplam: images.length })}
               >
                 <MediaImage
                   media={img}
-                  alt={img.alt_text || `${title} – fotoğraf ${i + 1}`}
+                  alt={img.alt_text || t('altMetin', { baslik: title, no: i + 1 })}
                   fill
                   sizes="(min-width: 1312px) 420px, (min-width: 640px) 33vw, 50vw"
                   loading={i < 2 ? 'eager' : 'lazy'}
@@ -72,7 +75,7 @@ export default function GridGallery({ images, title }: GalleryPatternProps) {
           className="absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-white"
         >
           <Images className="size-4" aria-hidden />
-          Tüm fotoğraflar ({images.length})
+          {t('tumFotograflarAdet', { adet: images.length })}
         </button>
       )}
       {(open || opened) && <Lightbox images={images} title={title} open={open} onOpenChange={setOpen} startIndex={start} />}

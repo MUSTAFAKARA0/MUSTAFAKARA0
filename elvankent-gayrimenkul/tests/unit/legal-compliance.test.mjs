@@ -3,7 +3,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { CEREZ } from '@/i18n/tr/site/cerez';
 import { KARAY_LEGAL } from '../../src/modules/karay/legal.ts';
+import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const doc = (slug) => KARAY_LEGAL.find((d) => d.slug === slug).sections.map((s) => s.body).join('\n');
@@ -40,7 +44,8 @@ describe('LC-02 EİDS: ofis sitesinde sosyal ağ paylaşım düğmesi yok', () =
   test('ilan paylaşım bileşeni WhatsApp/Facebook/X paylaşım adresi ve yerel paylaşım menüsü üretmez', () => {
     const t = read('src/components/property/property-actions.tsx');
     for (const re of [/wa\.me\/\?text=/, /facebook\.com\/sharer/, /x\.com\/intent/, /navigator\.share\(/]) assert.doesNotMatch(t, re);
-    assert.match(t, /İlan bağlantısını kopyala/);
+    assert.match(t, /aria-label=\{t\('ilanBaglantisiKopyala'\)\}/);
+    assert.equal(ILAN_KARTI.tr.ilanBaglantisiKopyala, 'İlan bağlantısını kopyala');
   });
   test('kullanım koşulları EİDS yükümlülüğünü müşteriye yazar; KARAYS yer sağlayıcıdır', () => {
     const t = doc('kullanim-kosullari');
@@ -53,8 +58,9 @@ describe('LC-02 EİDS: ofis sitesinde sosyal ağ paylaşım düğmesi yok', () =
 describe('LC-03 çerez bandı: reddetmek kabul etmek kadar kolay', () => {
   test('"Kabul et" ve "Reddet" aynı görünümde; politika bunu doğru anlatır', () => {
     const t = read('src/components/common/cookie-consent.tsx');
-    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(true\)\}>\s*Kabul et/);
-    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(false\)\}>\s*Reddet/);
+    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(true\)\}>\s*\{t\('kabul'\)\}/);
+    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(false\)\}>\s*\{t\('reddet'\)\}/);
+    assert.deepEqual([CEREZ.tr.kabul, CEREZ.tr.reddet], ['Kabul et', 'Reddet']);
     assert.match(doc('cerez-politikasi'), /"Kabul et" ve "Reddet" seçenekleri aynı görünüm ve büyüklükte/);
   });
 });
@@ -64,17 +70,21 @@ describe('LC-04 yetki belgesi numarası ilan sayfasında', () => {
     for (const f of ['src/components/property/property-detail-view.tsx', 'src/components/patterns/property-detail/parts.tsx']) {
       const t = read(f);
       assert.match(t, /data-testid="listing-license-no"/, f);
-      assert.match(t, /Taşınmaz Ticareti Yetki Belgesi No: \{/, f);
+      assert.match(t, /t\('yetkiBelgesi', \{ no: (?:s|tenant\.settings)\.license_no \}\)/, f);
+      assert.equal(ILAN_DETAY.tr.yetkiBelgesi, 'Taşınmaz Ticareti Yetki Belgesi No: {no}');
     }
   });
 });
 
 describe('LC-05 özel nitelikli veri uyarısı (KVKK md.6)', () => {
   test('ziyaretçi mesajı ve CRM not alanlarında uyarı var', () => {
-    assert.match(read('src/components/forms/lead-form.tsx'), /hint=\{VISITOR_SENSITIVE_HINT\}/);
+    // Metin sözlükte (i18n › ortak/iletisim); iki ziyaretçi formu da onu çizer
+    for (const f of ['lead-form', 'search-request-form']) assert.match(read(`src/components/forms/${f}.tsx`), /hint=\{tIletisim\('ozelVeriZiyaretci'\)\}/, f);
+    assert.match(ILETISIM.tr.ozelVeriZiyaretci, /sağlık, din, etnik köken gibi özel nitelikli bilgilerinizi bu alana yazmayınız/);
     for (const f of ['src/components/admin/crm/customer-form.tsx', 'src/components/admin/crm/new-lead-dialog.tsx', 'src/components/admin/crm/lead-controls.tsx']) {
-      assert.match(read(f), /STAFF_SENSITIVE_HINT/, f);
+      assert.match(read(f), /\{STAFF_SENSITIVE_HINT\}|\{tIletisim\('ozelVeriEkip'\)\}/, f);
     }
+    assert.match(ILETISIM.tr.ozelVeriEkip, /Sağlık, din, etnik köken, ceza mahkûmiyeti gibi özel nitelikli kişisel verileri bu alana yazmayınız \(KVKK md\.6\)/);
   });
 });
 

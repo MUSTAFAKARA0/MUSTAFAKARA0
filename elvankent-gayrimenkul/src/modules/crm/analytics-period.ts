@@ -1,6 +1,14 @@
 /**
  * P2-E · Analitik — saf yardımcılar (istemci ve birim testinde de kullanılır): tipler, dönem çözümü, oran ve süre metni.
  */
+import { trCevirici, type Locale, type T } from '@/i18n/cekirdek';
+import { ANALITIK } from '@/i18n/tr/panel/analitik';
+import { formatDecimal, formatPercent } from '@/lib/format';
+
+/* İleti ve süre metni üreten işlevler `t` alır (varsayılan Türkçe) */
+type AnalitikT = T<typeof ANALITIK.tr>;
+const TR = trCevirici(ANALITIK);
+
 export const PERIOD_PRESETS = [7, 30, 90, 365] as const;
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number];
 export const MAX_RANGE_DAYS = 366;
@@ -84,17 +92,17 @@ const addDays = (day: string, n: number) => {
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
 
 /** Arama parametrelerinden dönem: ?donem=7|30|90|365 ya da ?bas=YYYY-AA-GG&bit=YYYY-AA-GG (en çok 366 gün, bugünü geçemez) */
-export function resolvePeriod(sp: { donem?: string; bas?: string; bit?: string }, asOf: Date): { period: Period; error: string | null } {
+export function resolvePeriod(sp: { donem?: string; bas?: string; bit?: string }, asOf: Date, t: AnalitikT = TR): { period: Period; error: string | null } {
   const today = ist(asOf);
   const preset = (n: PeriodPreset): Period => ({ from: addDays(today, -(n - 1)), to: today, preset: n, days: n });
   if (sp.bas || sp.bit) {
     const from = sp.bas && DAY.test(sp.bas) && !Number.isNaN(Date.parse(sp.bas)) ? sp.bas : null;
     const to = sp.bit && DAY.test(sp.bit) && !Number.isNaN(Date.parse(sp.bit)) ? sp.bit : null;
-    if (!from || !to) return { period: preset(30), error: 'Tarih aralığı geçersiz; son 30 gün gösteriliyor.' };
+    if (!from || !to) return { period: preset(30), error: t('hata.aralikGecersiz') };
     const end = to > today ? today : to;
-    if (from > end) return { period: preset(30), error: 'Başlangıç tarihi bitişten sonra olamaz; son 30 gün gösteriliyor.' };
+    if (from > end) return { period: preset(30), error: t('hata.aralikTers') };
     const days = daysBetween(from, end);
-    if (days > MAX_RANGE_DAYS) return { period: preset(30), error: 'Tarih aralığı en çok 366 gün olabilir; son 30 gün gösteriliyor.' };
+    if (days > MAX_RANGE_DAYS) return { period: preset(30), error: t('hata.aralikUzun') };
     return { period: { from, to: end, preset: null, days }, error: null };
   }
   const n = Number(sp.donem);
@@ -102,15 +110,15 @@ export function resolvePeriod(sp: { donem?: string; bas?: string; bit?: string }
 }
 
 /** Oran metni: payda < 5 → NULL (yetersiz veri); aksi halde "%55,6" */
-export const pct = (r: Ratio | null | undefined) =>
+export const pct = (r: Ratio | null | undefined, locale: Locale = 'tr') =>
   !r || r.rate === null
     ? null
-    : `%${(r.rate * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: r.rate > 0 && r.rate * 100 < 10 ? 1 : 0 })}`;
+    : formatPercent(r.rate * 100, { maximumFractionDigits: 1, minimumFractionDigits: r.rate > 0 && r.rate * 100 < 10 ? 1 : 0 }, locale);
 
 /** Saat → okunur süre ("45 dk", "3,5 sa", "2,1 gün") */
-export function duration(hours: number | null | undefined) {
+export function duration(hours: number | null | undefined, t: AnalitikT = TR) {
   if (hours === null || hours === undefined) return null;
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} dk`;
-  if (hours < 48) return `${hours.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sa`;
-  return `${(hours / 24).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün`;
+  if (hours < 1) return t('sure.dakika', { sayi: Math.max(1, Math.round(hours * 60)) });
+  if (hours < 48) return t('sure.saat', { sayi: formatDecimal(hours, undefined, t.locale) });
+  return t('sure.gun', { sayi: formatDecimal(hours / 24, undefined, t.locale) });
 }

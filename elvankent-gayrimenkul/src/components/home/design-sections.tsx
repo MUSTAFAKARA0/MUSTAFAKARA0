@@ -1,11 +1,17 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowUpRight, MapPin } from 'lucide-react';
+import { getT } from '#i18n';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { propertyLocation } from '@/components/property/property-card';
 import type { SectionOverride } from '@/components/home/sections';
-import { formatArea, formatListingPrice } from '@/lib/format';
-import { floorLabel, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { getFormat } from '@/hooks/use-format';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
+import { floorLabel } from '@/modules/properties/constants';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import type { PropertyCard } from '@/modules/properties/types';
 
 /**
@@ -28,20 +34,21 @@ export function StatsSection({
   regionCount: number;
   o?: SectionOverride;
 }) {
+  const t = getT(ANASAYFA);
   const items = [
-    { value: inventory.total, label: 'yayında ilan' },
-    { value: inventory.byListingType.sale, label: 'satılık' },
-    { value: inventory.byListingType.rent, label: 'kiralık' },
-    { value: regionCount, label: 'bölge rehberi' },
+    { value: inventory.total, label: t('rakamIlan') },
+    { value: inventory.byListingType.sale, label: t('rakamSatilik') },
+    { value: inventory.byListingType.rent, label: t('rakamKiralik') },
+    { value: regionCount, label: t('rakamRehber') },
   ].filter((x) => x.value > 0);
   if (items.length < 2) return null;
   return (
     <section aria-labelledby="rakamlar" className="container-page py-8 sm:py-12">
       <div className="grid gap-8 border-y border-border py-10 lg:grid-cols-[1fr_2.2fr] lg:items-center lg:gap-16">
         <div>
-          <p className="eyebrow eyebrow-line">{o?.eyebrow ?? 'Rakamlarla'}</p>
+          <p className="eyebrow eyebrow-line">{o?.eyebrow ?? t('rakamlarla')}</p>
           <h2 id="rakamlar" className="mt-3 font-display text-display-lg text-foreground">
-            {o?.title ?? 'Güncel portföyümüz'}
+            {o?.title ?? t('guncelPortfoy')}
           </h2>
           {o?.description && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground">{o.description}</p>}
         </div>
@@ -64,11 +71,14 @@ export function StatsSection({
  */
 export function SpotlightSection({ property: p, o }: { property: PropertyCard | null; o?: SectionOverride }) {
   if (!p) return null;
+  const t = getT(ANASAYFA);
+  const ilan = getT(ILAN);
+  const { formatArea, formatListingPrice, formatRooms } = getFormat();
   const facts = [
-    p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
-    p.grossM2 ? { label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
-    p.netM2 ? { label: 'Net alan', value: formatArea(p.netM2) } : null,
-    p.floor ? { label: 'Kat', value: floorLabel(p.floor, p.totalFloors) } : null,
+    p.roomsLabel ? { label: t('oda'), value: formatRooms(p.roomsLabel) } : null,
+    p.grossM2 ? { label: t('brutAlan'), value: formatArea(p.grossM2) } : null,
+    p.netM2 ? { label: t('netAlan'), value: formatArea(p.netM2) } : null,
+    p.floor ? { label: t('kat'), value: floorLabel(p.floor, p.totalFloors, ilan) } : null,
   ].filter((x): x is { label: string; value: string } => Boolean(x?.value));
   return (
     <section aria-labelledby="secilmis-ilan" className="container-page py-16 sm:py-24">
@@ -88,16 +98,16 @@ export function SpotlightSection({ property: p, o }: { property: PropertyCard | 
           </div>
         </div>
         <div className="lg:col-span-5">
-          <p className="eyebrow eyebrow-line">{o?.eyebrow ?? 'Seçilmiş ilan'}</p>
+          <p className="eyebrow eyebrow-line">{o?.eyebrow ?? t('secilmisIlan')}</p>
           <h2 id="secilmis-ilan" className="mt-4 font-display text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] tracking-[-0.01em] text-balance text-foreground">
-            {o?.title ?? p.title}
+            {o?.title ?? <OfisMetni ceviri={p.ceviri}>{p.title}</OfisMetni>}
           </h2>
           <p className="mt-3 flex items-center gap-1.5 text-[15px] text-muted-foreground">
             <MapPin className="size-4 shrink-0" aria-hidden /> {propertyLocation(p)}
           </p>
           <p className="numeric mt-6 text-[1.9rem] leading-tight font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
           <p className="mt-1 text-[13.5px] font-medium text-muted-foreground">
-            {LISTING_TYPE_LABELS[p.listingType]} · {p.typeName}
+            {ilan(`tur.${p.listingType}`)} · {propertyTypeName({ slug: p.typeSlug, name: p.typeName }, getT(KATALOG))}
           </p>
           {facts.length > 0 && (
             <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border">
@@ -113,7 +123,7 @@ export function SpotlightSection({ property: p, o }: { property: PropertyCard | 
             href={o?.ctaHref ?? `/ilan/${p.slug}`}
             className="btn group mt-8 inline-flex items-center gap-3 rounded-full bg-foreground py-1.5 pr-1.5 pl-6 text-[15px] font-semibold text-surface transition active:scale-[0.98]"
           >
-            {o?.ctaLabel ?? 'İlanı inceleyin'}
+            {o?.ctaLabel ?? t('ilaniInceleyin')}
             <span className="flex size-9 items-center justify-center rounded-full bg-surface/15 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
               <ArrowUpRight className="size-4" aria-hidden />
             </span>

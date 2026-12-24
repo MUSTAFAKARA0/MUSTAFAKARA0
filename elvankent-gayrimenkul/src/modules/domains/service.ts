@@ -1,9 +1,11 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { updateTag } from 'next/cache';
+import { iletiHaritasi } from '@/i18n/cekirdek';
+import { ALAN_ADI_ISLEM } from '@/i18n/tr/panel/alan-adi-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
-import { ActionError, assertNoDbError } from '@/platform/actions';
+import { ActionError, assertNoDbError, istekCevirici, type Ileti } from '@/platform/actions';
 import { domainConfig } from '@/modules/domains/config';
 import { getDnsResolver, type DnsResolver } from '@/modules/domains/dns';
 import { parseDomainInput } from '@/modules/domains/hostname';
@@ -51,31 +53,18 @@ export interface DomainView {
 
 function db() {
   const service = createServiceClient();
-  if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
+  if (!service) throw new ActionError((_, cevir) => cevir(ALAN_ADI_ISLEM)('anahtarYok'), 'config');
   return service;
 }
 
-const DB_MESSAGES: Record<string, string> = {
-  forbidden: 'Bu alan adını yönetme yetkiniz yok.',
-  invalid_organization: 'Organizasyon bulunamadı veya aktif değil.',
-  plan_feature_disabled: 'Planınız özel alan adını içermiyor. Planınızı yükseltmek için KARAYS ile iletişime geçin.',
-  domain_limit: 'En fazla 5 alan adı eklenebilir.',
-  domain_taken: 'Bu alan adı başka bir sitede doğrulanmış / kullanımda.',
-  domain_exists: 'Bu alan adı zaten ekli.',
-  verification_failed: 'Doğrulama kaydı bulunamadı veya kodun süresi doldu. DNS kaydını kontrol edin (yayılması birkaç dakika sürebilir) ve tekrar deneyin.',
-  not_verified: 'Önce alan adının sahipliği doğrulanmalı.',
-  not_active: 'Yalnızca aktif (bağlı) alan adı birincil yapılabilir.',
-  not_found: 'Alan adı bulunamadı.',
-  rate_limited: 'Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.',
-  invalid_verification: 'Doğrulama kodu oluşturulamadı.',
-};
+const DB_MESSAGES: Record<string, Ileti> = iletiHaritasi(ALAN_ADI_ISLEM, 'hata');
 
 function fail(error: { code?: string; message?: string } | null): never {
   const key = error?.message ?? '';
-  if (DB_MESSAGES[key]) throw new ActionError(DB_MESSAGES[key], key);
+  if (Object.hasOwn(DB_MESSAGES, key)) throw new ActionError(DB_MESSAGES[key], key);
   if (error?.code === '23505') throw new ActionError(DB_MESSAGES.domain_taken, 'domain_taken');
   assertNoDbError(error);
-  throw new ActionError('İşlem tamamlanamadı. Lütfen tekrar deneyin.');
+  throw new ActionError((_, cevir) => cevir(ALAN_ADI_ISLEM)('tamamlanamadi'));
 }
 
 function refresh(orgId: string) {
@@ -135,10 +124,13 @@ export async function listDomains(actor: DomainActor, orgId: string): Promise<Do
 
 export async function addDomain(actor: DomainActor, orgId: string, input: unknown): Promise<{ id: string; hostname: string }> {
   const parsed = parseDomainInput(input, domainConfig().policy);
-  if (!parsed.ok) throw new ActionError(parsed.message, 'validation', { hostname: [parsed.message] });
+  if (!parsed.ok) {
+    const ileti = (await istekCevirici())(ALAN_ADI_ISLEM)(`giris.${parsed.error}`);
+    throw new ActionError(ileti, 'validation', { hostname: [ileti] });
+  }
   const id = randomUUID();
   const v = newVerification({ id, orgId, hostname: parsed.hostname });
-  if (!v) throw new ActionError('Sunucu imza anahtarı tanımlı değil; doğrulama kodu üretilemiyor.', 'config');
+  if (!v) throw new ActionError((_, cevir) => cevir(ALAN_ADI_ISLEM)('imzaYok'), 'config');
   const { error } = await db().rpc('domain_add', { ...actorArgs(actor, orgId), p_id: id, p_hostname: parsed.hostname, p_nonce: v.nonce, p_token_hash: v.hash });
   if (error) fail(error);
   refresh(orgId);
@@ -150,7 +142,7 @@ export async function rotateVerification(actor: DomainActor, orgId: string, doma
   const row = rows.find((d) => d.id === domainId && d.status === 'pending');
   if (!row) throw new ActionError(DB_MESSAGES.not_found, 'not_found');
   const v = newVerification({ id: row.id, orgId, hostname: row.hostname });
-  if (!v) throw new ActionError('Sunucu imza anahtarı tanımlı değil; doğrulama kodu üretilemiyor.', 'config');
+  if (!v) throw new ActionError((_, cevir) => cevir(ALAN_ADI_ISLEM)('imzaYok'), 'config');
   const { error } = await db().rpc('domain_rotate_verification', { ...actorArgs(actor, orgId), p_id: domainId, p_nonce: v.nonce, p_token_hash: v.hash });
   if (error) fail(error);
 }
@@ -197,8 +189,8 @@ export async function connectDomain(actor: DomainActor, orgId: string, domainId:
     if (!ok) {
       throw new ActionError(
         cfg.targetCname || cfg.targetA.length
-          ? 'Alan adı henüz KARAYS\'a yönlendirilmiyor. Gösterilen DNS kaydını ekleyin; yayılması birkaç dakika ile birkaç saat sürebilir.'
-          : 'Bağlantı hedefi yapılandırılmamış; bağlantıyı KARAYS ekibi onaylayacak.',
+          ? (_, cevir) => cevir(ALAN_ADI_ISLEM)('yonlenmiyor')
+          : (_, cevir) => cevir(ALAN_ADI_ISLEM)('hedefYok'),
         'not_connected',
       );
     }

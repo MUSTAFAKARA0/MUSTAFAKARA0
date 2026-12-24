@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,7 +17,8 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input } from '@/components/ui/form-controls';
 import { savePost, setPostDeleted } from '@/app/actions/admin-content';
-import { formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { ICERIK_DUZENLEYICI } from '@/i18n/tr/panel/icerik-duzenleyici';
 import { slugify } from '@/lib/slug';
 import { isFutureDate } from '@/lib/utils';
 import { markdownToPlainText } from '@/modules/content/markdown';
@@ -69,6 +71,8 @@ function draftOf(p: PostEditorInitial | null): Draft {
 }
 
 export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial: PostEditorInitial | null; siteBase: string | null; siteHost: string; canUpload: boolean }) {
+  const t = useT(ICERIK_DUZENLEYICI);
+  const { formatDateTime, formatNumber } = useFormat();
   const router = useRouter();
   const [id, setId] = useState(initial?.id ?? null);
   const [draft, setDraft] = useState<Draft>(() => draftOf(initial));
@@ -127,13 +131,13 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
       setPublishedAt(data.publishedAt);
       setUpdatedAt(data.updatedAt);
       setDateTouched(false);
-      toast.success(nextStatus === 'published' ? (status === 'published' ? 'Yazı güncellendi.' : 'Yazı yayınlandı.') : status === 'published' ? 'Yazı yayından kaldırıldı.' : 'Taslak kaydedildi.');
+      toast.success(nextStatus === 'published' ? (status === 'published' ? t('yazi.guncellendi') : t('yazi.yayinlandi')) : status === 'published' ? t('yazi.yayindanKalkti') : t('yazi.taslakKaydedildi'));
       if (!id) {
         setId(data.id);
         router.replace(`/admin/icerikler/${data.id}`);
       }
     },
-    [dateTouched, draft, id, pending, router, status, updatedAt],
+    [dateTouched, draft, id, pending, router, status, t, updatedAt],
   );
 
   // Ctrl/Cmd+S: mevcut durumla kaydet
@@ -158,7 +162,7 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
       <div className="min-w-0 space-y-6">
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <TextField
-            label="Başlık"
+            label={t('baslik')}
             name="title"
             required
             value={draft.title}
@@ -168,20 +172,20 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
             maxLength={140}
             counter
             errors={errors}
-            placeholder="ör. Ev alırken nelere dikkat edilmeli?"
+            placeholder={t('yazi.baslikOrnek')}
           />
           <TextAreaField
-            label="Özet"
+            label={t('yazi.ozet')}
             name="excerpt"
             value={draft.excerpt}
             onChange={(v) => set('excerpt', v)}
             maxLength={300}
             rows={3}
             errors={errors}
-            hint="Blog listesinde ve paylaşımlarda görünür. Boş bırakılırsa içerikten oluşturulur."
+            hint={t('yazi.ozetIpucu')}
           />
           <MarkdownEditor
-            label="İçerik"
+            label={t('icerik')}
             required
             value={draft.body}
             onChange={(v) => set('body', v)}
@@ -189,42 +193,43 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
             minLength={MIN_PUBLISH_BODY}
             rows={20}
             error={errors.body}
-            placeholder={'## Giriş\n\nYazınızı buraya yazın. Başlıklar için ##, listeler için - kullanın.'}
+            placeholder={t('yazi.icerikOrnek')}
           />
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <StepSection title="Arama motoru (SEO)" description="Boş bırakılan alanlar başlık ve özetten otomatik oluşturulur.">
+          <StepSection title={t('seo')} description={t('yazi.seoIpucu')}>
             <div className="space-y-5">
               <SerpPreview host={siteHost} path={path} title={draft.seoTitle || draft.title} description={description} />
               <TextField
-                label="SEO başlığı"
+                label={t('seoBaslik')}
                 name="seo_title"
                 value={draft.seoTitle}
                 onChange={(v) => set('seoTitle', v)}
                 maxLength={70}
                 counter
                 errors={errors}
-                hint="Önerilen 30–65 karakter."
+                hint={t('seoBaslikIpucu')}
                 placeholder={draft.title}
               />
               <TextAreaField
-                label="Meta açıklama"
+                label={t('metaAciklama')}
                 name="seo_description"
                 value={draft.seoDescription}
                 onChange={(v) => set('seoDescription', v)}
                 maxLength={200}
                 rows={3}
                 errors={errors}
-                hint="Önerilen 110–160 karakter."
+                hint={t('metaIpucu')}
               />
               <Field
-                label="Yazı adresi (URL)"
+                label={t('yazi.adres')}
                 htmlFor="post-slug"
                 error={errors.slug}
-                hint={status === 'published' ? 'Yayındaki yazının adresi değişirse eski adres yeni adrese otomatik yönlendirilir.' : 'Boş bırakılırsa başlıktan oluşturulur.'}
+                hint={status === 'published' ? t('yazi.adresDegisir') : t('adresBos')}
               >
                 <div className="flex min-w-0 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
+                  {/* i18n-disi: adres */}
                   <span className="shrink-0">/blog/</span>
                   <Input
                     id="post-slug"
@@ -247,33 +252,33 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
       <aside className="space-y-6">
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[15.5px] font-bold">Yayın</h2>
-            {status === 'draft' ? <Badge>Taslak</Badge> : scheduled ? <Badge variant="info">Zamanlandı</Badge> : <Badge variant="success">Yayında</Badge>}
+            <h2 className="text-[15.5px] font-bold">{t('yayin')}</h2>
+            {status === 'draft' ? <Badge>{t('taslak')}</Badge> : scheduled ? <Badge variant="info">{t('zamanlandi')}</Badge> : <Badge variant="success">{t('yayinda')}</Badge>}
           </div>
           <dl className="mt-3 space-y-1.5 text-[13px] text-muted-foreground">
             {publishedAt && (
               <div className="flex justify-between gap-3">
-                <dt>{scheduled ? 'Yayına girecek' : 'Yayın tarihi'}</dt>
+                <dt>{scheduled ? t('yazi.yayinaGirecek') : t('yazi.yayinTarihi')}</dt>
                 <dd className="text-right text-foreground">{formatDateTime(publishedAt)}</dd>
               </div>
             )}
             {updatedAt && (
               <div className="flex justify-between gap-3">
-                <dt>Son kayıt</dt>
+                <dt>{t('yazi.sonKayit')}</dt>
                 <dd className="text-right text-foreground">{formatDateTime(updatedAt)}</dd>
               </div>
             )}
             <div className="flex justify-between gap-3">
-              <dt>Uzunluk</dt>
+              <dt>{t('yazi.uzunluk')}</dt>
               <dd className="numeric text-right text-foreground">
-                {words.toLocaleString('tr-TR')} kelime · ~{Math.max(1, Math.round(words / 200))} dk okuma
+                {t('yazi.kelime', { n: formatNumber(words), dakika: Math.max(1, Math.round(words / 200)) })}
               </dd>
             </div>
           </dl>
 
           <div className="mt-4">
             <label htmlFor="post-date" className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
-              <CalendarClock className="size-3.5" aria-hidden /> Yayın tarihi (isteğe bağlı)
+              <CalendarClock className="size-3.5" aria-hidden /> {t('yazi.yayinTarihiAlan')}
             </label>
             <Input
               id="post-date"
@@ -287,14 +292,14 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
               aria-describedby="post-date-hint"
             />
             <p id="post-date-hint" className="mt-1.5 text-[12px] leading-snug text-muted-foreground">
-              Boş bırakılırsa yayınlandığı an kullanılır. İleri bir tarih seçilirse yazı o tarihte sitede görünür.
+              {t('yazi.yayinTarihiIpucu')}
             </p>
             {errors.published_at && <p className="mt-1 text-[13px] font-medium text-danger">{errors.published_at}</p>}
           </div>
 
           {dirty && (
             <p className="mt-4 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] font-medium text-warning" role="status">
-              Kaydedilmemiş değişiklikler var.
+              {t('kaydedilmemis')}
             </p>
           )}
 
@@ -302,34 +307,34 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
             {status === 'draft' ? (
               <>
                 <Button onClick={() => void save('published')} loading={pending === 'published'} disabled={Boolean(pending)}>
-                  {pending !== 'published' && <Send />} Yayınla
+                  {pending !== 'published' && <Send />} {t('yazi.yayinla')}
                 </Button>
                 <Button variant="outline" onClick={() => void save('draft')} loading={pending === 'draft'} disabled={Boolean(pending)}>
-                  {pending !== 'draft' && <Save />} Taslağı kaydet
+                  {pending !== 'draft' && <Save />} {t('yazi.taslagiKaydet')}
                 </Button>
               </>
             ) : (
               <>
                 <Button onClick={() => void save('published')} loading={pending === 'published'} disabled={Boolean(pending)}>
-                  {pending !== 'published' && <Save />} Güncelle
+                  {pending !== 'published' && <Save />} {t('yazi.guncelle')}
                 </Button>
                 <Button variant="outline" onClick={() => void save('draft')} loading={pending === 'draft'} disabled={Boolean(pending)}>
-                  {pending !== 'draft' && <EyeOff />} Yayından kaldır
+                  {pending !== 'draft' && <EyeOff />} {t('yazi.yayindanKaldir')}
                 </Button>
               </>
             )}
             {status === 'published' && !scheduled && !dirty && (
               <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, `/blog/${saved.slug}`)}>
-                Sitede görüntüle
+                {t('sitedeGoruntule')}
               </SiteLinkButton>
             )}
           </div>
-          <p className="mt-3 text-[12px] text-muted-foreground">Kısayol: Ctrl + S ile kaydedebilirsiniz.</p>
+          <p className="mt-3 text-[12px] text-muted-foreground">{t('yazi.kisayol')}</p>
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <h2 className="text-[15.5px] font-bold">Kapak görseli</h2>
-          <p className="mt-0.5 mb-3 text-[13px] text-muted-foreground">Blog listesinde, yazının başında ve paylaşımlarda kullanılır.</p>
+          <h2 className="text-[15.5px] font-bold">{t('yazi.kapak')}</h2>
+          <p className="mt-0.5 mb-3 text-[13px] text-muted-foreground">{t('yazi.kapakIpucu')}</p>
           {canUpload ? (
             <CoverUpload
               value={cover}
@@ -339,28 +344,28 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
               }}
             />
           ) : (
-            <p className="text-[13px] text-muted-foreground">Görsel yüklemek için medya yönetimi yetkisi gerekir.</p>
+            <p className="text-[13px] text-muted-foreground">{t('yazi.medyaYetkisi')}</p>
           )}
         </section>
 
         {id && (
           <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
             <Button variant="danger-ghost" className="w-full" onClick={() => setConfirmDelete(true)}>
-              <Trash2 /> Çöp kutusuna taşı
+              <Trash2 /> {t('yazi.copeTasi')}
             </Button>
             <ConfirmDialog
               open={confirmDelete}
               onOpenChange={setConfirmDelete}
-              title="Yazı çöp kutusuna taşınsın mı?"
-              description="Yazı sitede görünmez; çöp kutusundan geri yükleyebilirsiniz."
-              confirmLabel="Taşı"
+              title={t('yazi.copeSoru')}
+              description={t('yazi.copeAciklama')}
+              confirmLabel={t('yazi.tasi')}
               onConfirm={async () => {
                 const res = await setPostDeleted(id, true);
                 if (!res.ok) {
                   toast.error(res.error);
                   return false;
                 }
-                toast.success(res.message ?? 'Yazı çöp kutusuna taşındı.');
+                toast.success(res.message ?? t('yazi.copeTasindi'));
                 setSaved(draft);
                 router.push('/admin/icerikler');
               }}
@@ -369,7 +374,7 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
         )}
         <p className="text-center text-[12.5px] text-muted-foreground">
           <Link href="/admin/icerikler" className="font-semibold hover:text-foreground">
-            ← Tüm yazılar
+            {t('yazi.tumYazilar')}
           </Link>
         </p>
       </aside>

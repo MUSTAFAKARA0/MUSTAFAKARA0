@@ -4,6 +4,8 @@
  * Kural: soluk (saydamlıklı) renkte GERÇEK metin bulunmaz; süs yalnız CSS içeriğidir (data-code → ::before) ve
  * ekran okuyucudan gizlidir. Bileşen derlenip çağrılır, dönen öğe ağacı dolaşılır (kaynak metni aranmaz).
  */
+import { trCevirici } from '@/i18n/cekirdek';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,7 +16,9 @@ const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind
 const element = (type, props) => ({ type, props });
 const mod = { exports: {} };
 // Alt bileşenler (Link, Button, simgeler) yalnız ad olarak kalır; ağaçları burada sınanmaz
-const load = (id) => (id === 'react/jsx-runtime' ? { jsx: element, jsxs: element, Fragment: 'fragment' } : new Proxy({ __esModule: true }, { get: (t, k) => (k in t ? t[k] : String(k)) }));
+// Metin gerçek sözlükten (Türkçe) gelir
+const SOZLUK = { '#i18n': { getT: trCevirici }, '@/i18n/tr/site/cerceve': { CERCEVE } };
+const load = (id) => (id === 'react/jsx-runtime' ? { jsx: element, jsxs: element, Fragment: 'fragment' } : SOZLUK[id] ? SOZLUK[id] : new Proxy({ __esModule: true }, { get: (t, k) => (k in t ? t[k] : String(k)) }));
 new Function('module', 'exports', 'require', js)(mod, mod.exports, load);
 
 /** Ağaçtaki her öğe ve doğrudan metni */

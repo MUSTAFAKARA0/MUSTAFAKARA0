@@ -1,5 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { SUNUM } from '@/i18n/tr/site/sunum';
 
 /**
  * P4 Akıllı Sunum · saf yardımcılar (istek / çerçeve bağımlılığı yok; birim testleri doğrudan kullanır).
@@ -49,13 +51,9 @@ export function isAutomated(userAgent: string | null, purpose: string | null): b
 }
 
 const token = z.string().regex(TOKEN_RE);
-const phone = z
-  .string()
-  .trim()
-  .max(30)
-  .refine((v) => v === '' || v.replace(/\D/g, '').length >= 10, { error: 'Geçerli bir telefon numarası yazın.' });
 
-export const presentationBody = z.discriminatedUnion('action', [
+/** Şema fabrikadır: form iletileri ziyaretçinin dilindedir */
+export const makePresentationBody = (t: T<typeof SUNUM.tr>) => z.discriminatedUnion('action', [
   z.object({ action: z.literal('get'), token }),
   z.object({ action: z.literal('seen'), token }),
   z.object({ action: z.literal('view'), token, propertyId: z.uuid() }),
@@ -66,21 +64,26 @@ export const presentationBody = z.discriminatedUnion('action', [
       token,
       requestId: z.uuid(),
       propertyId: z.uuid().nullable(),
-      fullName: z.string().trim().min(2, { error: 'Adınızı ve soyadınızı yazın.' }).max(100),
-      phone,
-      email: z.union([z.literal(''), z.email({ error: 'Geçerli bir e-posta yazın.' }).max(160)]),
+      fullName: z.string().trim().min(2, { error: t('adGerekli') }).max(100),
+      phone: z
+        .string()
+        .trim()
+        .max(30)
+        .refine((v) => v === '' || v.replace(/\D/g, '').length >= 10, { error: t('telefonGecersiz') }),
+      email: z.union([z.literal(''), z.email({ error: t('epostaGecersiz') }).max(160)]),
       message: z.string().trim().max(1000),
-      kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+      kvkk: z.literal(true, { error: t('hata.consent_required') }),
       /** Bal küpü: insanlar boş bırakır */
       trap: z.string().max(200).optional(),
     })
-    .refine((d) => d.phone !== '' || d.email !== '', { path: ['phone'], error: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }),
+    .refine((d) => d.phone !== '' || d.email !== '', { path: ['phone'], error: t('hata.contact_required') }),
 ]);
+export const presentationBody = makePresentationBody(trCevirici(SUNUM));
 export type PresentationBody = z.infer<typeof presentationBody>;
 
 /** Eski biçimli bağlantı yolu: /koleksiyon/<anahtar> → anahtar (tarayıcıda /s#<anahtar>'a çevrilir) */
 export function tokenFromLegacyPath(pathname: string): string | null {
-  const m = /^\/koleksiyon\/([^/?#]+)\/?$/.exec(pathname);
+  const m = /^(?:\/en)?\/koleksiyon\/([^/?#]+)\/?$/.exec(pathname);
   return m && TOKEN_RE.test(m[1]) ? m[1] : null;
 }
 

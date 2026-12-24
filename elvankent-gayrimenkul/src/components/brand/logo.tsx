@@ -1,5 +1,7 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { useLocale, useT } from '#i18n';
+import Link from '@/components/common/site-link';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { cn } from '@/lib/utils';
 
 function initials(name: string): string {
@@ -105,22 +107,25 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
   const showLogo = Boolean(logoUrl) && display !== 'name';
   const showName = !showLogo || display === 'logo-name';
   const light = tone === 'light';
+  // Ofisin adı ve sloganı Türkçedir: ekran okuyucu ve büyük harf CSS'i (i → İ) doğru çalışsın
+  const dil = useLocale() === 'tr' ? undefined : 'tr';
+  const t = useT(ARAYUZ);
   const [first, ...rest] = name.trim().split(/\s+/);
 
   const nameBlock = showLogo ? (
     // Logo + ad: ad tek satır, sığmazsa kısaltılır (dar ekranda taşmaz)
-    <span className="flex min-w-0 flex-col leading-tight">
+    <span className="flex min-w-0 flex-col leading-tight" lang={dil}>
       <span className={cn('truncate font-display text-[1.02rem] font-semibold tracking-tight sm:text-[1.12rem]', light ? 'text-inverse-foreground' : 'text-foreground')}>{name}</span>
       {tagline && ' '}
       {tagline && <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/80' : 'text-muted-foreground')}>{tagline}</span>}
     </span>
   ) : tagline ? (
-    <span className="flex min-w-0 flex-col leading-tight">
+    <span className="flex min-w-0 flex-col leading-tight" lang={dil}>
       <span className={cn('truncate font-display text-[1.15rem] font-semibold tracking-tight sm:text-[1.22rem]', light ? 'text-inverse-foreground' : 'text-foreground')}>{name}</span>{' '}
       <span className={cn('hidden truncate text-[12px] lg:block', light ? 'text-inverse-foreground/80' : 'text-muted-foreground')}>{tagline}</span>
     </span>
   ) : (
-    <span className="flex min-w-0 flex-col leading-none">
+    <span className="flex min-w-0 flex-col leading-none" lang={dil}>
       <span className={cn('truncate font-display text-[1.28rem] font-semibold tracking-tight', light ? 'text-inverse-foreground' : 'text-foreground')}>{first}</span>
       {/* Kelime arası boşluk (ekran okuyucu ve metin olarak "Ofis Adı"; esnek kutuda görünmez) */}
       {rest.length > 0 && ' '}
@@ -143,7 +148,7 @@ export function Logo({ name, logoUrl, mobileLogoUrl, tone = 'dark', className, h
         <Monogram name={name} className={size === 'footer' ? 'ftr-monogram size-11' : undefined} />
       )}
       {showName && nameBlock}
-      <span className="sr-only"> – Ana sayfa</span>
+      <span className="sr-only">{` – ${t('anaSayfa')}`}</span>
     </Link>
   );
 }

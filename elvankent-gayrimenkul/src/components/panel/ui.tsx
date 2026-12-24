@@ -1,10 +1,14 @@
+import { useLocale, useT } from '#i18n';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import Link from '@/components/common/intent-link';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { StatusPill, type PillTone } from '@/components/ks';
 import { Breadcrumbs, type Crumb } from '@/components/panel/breadcrumbs';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { STATUS_LABELS, type ListingStatus } from '@/modules/properties/constants';
+import type { ListingStatus } from '@/modules/properties/constants';
 
 /**
  * Yönetim sayfası başlığı (APEX + SIGNATURE, 2027): ofis renginde başlık şeridi (pafta ızgarası imzası). Kırıntı, geri
@@ -151,6 +155,7 @@ export function StatCard({
   trend?: number | null;
   tone?: 'default' | 'primary' | 'accent' | 'success' | 'warning';
 }) {
+  const t = useT(PANEL_ORTAK);
   const body = (
     <>
       <div className="flex items-center gap-2.5">
@@ -171,12 +176,12 @@ export function StatCard({
       {loading ? (
         <span className="skeleton mt-4 block h-8 w-24" aria-hidden />
       ) : (
-        <p className="pn-k-value mt-4">{typeof value === 'number' ? value.toLocaleString('tr-TR') : value}</p>
+        <p className="pn-k-value mt-4">{typeof value === 'number' ? formatNumber(value, t.locale) : value}</p>
       )}
       <div className="pn-k-meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] [&>*]:min-w-0 [&>*]:break-words">
         {trend !== undefined && trend !== null && Number.isFinite(trend) && (
           <span className={cn('inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold', trend >= 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}>
-            {trend >= 0 ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}%{Math.abs(Math.round(trend))}
+            {trend >= 0 ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}{t('yuzde', { oran: Math.abs(Math.round(trend)) })}
           </span>
         )}
         {trend !== undefined && trend !== null && Number.isFinite(trend) && trendLabel && <span>{trendLabel}</span>}
@@ -229,8 +234,9 @@ export function ToneStatus({ tone, children }: { tone: string; children: React.R
 }
 
 export function ListingStatusBadge({ status, deleted }: { status: ListingStatus; deleted?: boolean }) {
-  if (deleted) return <StatusPill tone="danger">Çöp kutusunda</StatusPill>;
-  return <StatusPill tone={STATUS_TONE[status]}>{STATUS_LABELS[status]}</StatusPill>;
+  const [t, tIlan] = [useT(PANEL_ORTAK), useT(ILAN)];
+  if (deleted) return <StatusPill tone="danger">{t('copKutusunda')}</StatusPill>;
+  return <StatusPill tone={STATUS_TONE[status]}>{tIlan(`durum.${status}`)}</StatusPill>;
 }
 
 /** Tablo/liste boş durumu. illustration verilirse simgenin yerinde gösterilir (ör. KARAYS yardımcı maskotu) */
@@ -333,6 +339,7 @@ export function Td({ children, className, label, ...rest }: React.ComponentProps
 
 /** Sıkı metrik şeridi: ikincil sayılar (başlık + 2/4 sütunlu değer listesi); öksüz satır bırakmaz */
 export function MetricStrip({ title, items }: { title: string; items: { label: string; value: React.ReactNode; href?: string; hint?: string }[] }) {
+  const locale = useLocale();
   return (
     <section aria-label={title} className="pn-card min-w-0 rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
       <h2 className="pn-metrics__title px-5 pt-4 pb-1">{title}</h2>
@@ -341,7 +348,7 @@ export function MetricStrip({ title, items }: { title: string; items: { label: s
           const inner = (
             <>
               <span className="block text-[0.8125rem] font-medium text-muted-foreground">{it.label}</span>
-              <span className="pn-metrics__value numeric mt-1.5 block text-[1.5rem] leading-none text-foreground">{typeof it.value === 'number' ? it.value.toLocaleString('tr-TR') : it.value}</span>
+              <span className="pn-metrics__value numeric mt-1.5 block text-[1.5rem] leading-none text-foreground">{typeof it.value === 'number' ? formatNumber(it.value, locale) : it.value}</span>
               {it.hint && <span className="mt-1 block text-[12px] text-muted-foreground">{it.hint}</span>}
             </>
           );

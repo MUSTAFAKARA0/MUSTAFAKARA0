@@ -3,13 +3,22 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { bulkPropertyAction } from '@/app/actions/admin-properties';
+import type { T } from '@/i18n/cekirdek';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { AYAR_ISLEM } from '@/i18n/tr/panel/ayar-islem';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
-import { companySchema, licenseSchema, siteSchema, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
-import { BRANDING_KINDS, BRANDING_LABEL, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
+import { zodHatasi } from '@/lib/zod-tr';
+import { belgeSemasi, sirketSemasi, siteMetniSemasi, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
+import { BRANDING_KINDS, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { E_POSTA } from '@/i18n/tr/ortak/e-posta';
+import { ofisAlicilari } from '@/modules/notifications/alici-dili';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { leadNotificationRecipients } from '@/modules/notifications/lead';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requirePermission } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
 import { removeBrandingDraft } from '@/site-editor/branding';
@@ -22,13 +31,14 @@ import { saveBrandFields } from '@/site-editor/service';
  * göstermeye devam eder; dosya silinmez çünkü sürüm geçmişi ona başvurabilir). Yetki türe göre.
  */
 export async function removeBrandingImage(kind: BrandingKind): Promise<ActionResult<null>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
-    if (!BRANDING_KINDS.includes(kind)) throw new ActionError('Geçersiz görsel türü.');
+    if (!BRANDING_KINDS.includes(kind)) throw new ActionError(t('gorselTuru'));
     const ctx = await requirePermission(BRANDING_PERMISSION[kind]);
     await removeBrandingDraft(ctx.supabase, ctx.org.id, kind);
     revalidatePath('/admin', 'layout');
     return null;
-  }, `${BRANDING_LABEL[kind] ?? 'Görsel'} taslakta kaldırıldı. Sitede yayınlayınca kalkar.`);
+  }, t('gorselKaldirildi', { ad: BRANDING_KINDS.includes(kind) ? t(`gorsel.${kind}`) : t('gorsel') }));
 }
 
 // -----------------------------------------------------------------------------
@@ -40,9 +50,10 @@ export async function removeBrandingImage(kind: BrandingKind): Promise<ActionRes
  * önizlemede hemen görünür, sürüm geçmişinden geri alınabilir. Organizasyon oturumdan gelir.
  */
 export async function saveCompanySettings(raw: CompanySettingsInput, expected?: string | null): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = companySchema.parse(raw);
+    const input = sirketSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     await assertBrandColorsUnlocked(ctx, input);
     const values: BrandDraft = {
       display_name: input.display_name,
@@ -73,7 +84,7 @@ export async function saveCompanySettings(raw: CompanySettingsInput, expected?: 
     await saveBrandFields(ctx.supabase, ctx.org.id, values, expected);
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Taslağa kaydedildi. Sitede görünmesi için "Yayınla"ya basın.');
+  }, cevir(SITE_ISLEM)('taslagaKaydedildi'));
 }
 
 // -----------------------------------------------------------------------------
@@ -86,7 +97,8 @@ export async function saveCompanySettings(raw: CompanySettingsInput, expected?: 
 export async function saveSiteSettings(raw: SiteSettingsInput, expected?: string | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = siteSchema.parse(raw);
+    const cevir = await panelCevirici();
+    const input = siteMetniSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     await saveBrandFields(ctx.supabase, ctx.org.id, { hero_title: input.hero_title ?? null, hero_subtitle: input.hero_subtitle ?? null }, expected);
     const { data, error } = await ctx.supabase
       .from('organization_settings')
@@ -94,11 +106,11 @@ export async function saveSiteSettings(raw: SiteSettingsInput, expected?: string
       .eq('organization_id', ctx.org.id)
       .select('organization_id');
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Ayarlar bulunamadı.');
+    if (!data?.length) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('ayarYok'));
     updateTag(cacheTags.org(ctx.org.id));
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Ana sayfa metinleri taslağa kaydedildi; yayınlayınca sitede görünür. İlan ayarı kaydedildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('siteKaydedildi'));
 }
 
 /**
@@ -120,30 +132,30 @@ export async function trashDemoListings(): Promise<ActionResult<{ done: number }
     if (!ids.length) return { done: 0 };
     const res = await bulkPropertyAction(ids, 'delete');
     if (!res.ok) throw new ActionError(res.error, res.code);
-    if (res.data.failed.length) throw new ActionError(`${res.data.done} demo ilan taşındı; ${res.data.failed.length} ilan taşınamadı.`);
+    if (res.data.failed.length) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('demoKismen', { tasinan: res.data.done, n: res.data.failed.length }));
     return { done: res.data.done };
-  }, 'Demo ilanlar çöp kutusuna taşındı.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('demoTasindi'));
 }
 
 
 // -----------------------------------------------------------------------------
 // Talep bildirimleri: alıcılar, açma/kapama ve test e-postası
 // -----------------------------------------------------------------------------
-const notificationSchema = z.object({
+const bildirimSemasi = (t: T<typeof AYAR_ISLEM.tr>) => z.object({
   notify_new_lead: z.boolean(),
   emails: z
     .array(z.string().trim().toLowerCase().max(160))
-    .max(5, { error: 'En fazla 5 e-posta adresi ekleyebilirsiniz.' })
+    .max(5, { error: t('adresSiniri') })
     .transform((list) => [...new Set(list.filter(Boolean))])
-    .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: 'Geçerli e-posta adresleri girin.' }),
+    .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: t('adresGecersiz') }),
 });
 
-export type NotificationSettingsInput = z.input<typeof notificationSchema>;
+export type NotificationSettingsInput = z.input<ReturnType<typeof bildirimSemasi>>;
 
 export async function saveNotificationSettings(raw: NotificationSettingsInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = notificationSchema.parse(raw);
+    const input = bildirimSemasi(await panelT(AYAR_ISLEM)).parse(raw);
     const { error } = await ctx.supabase.from('organization_notification_settings').upsert(
       {
         organization_id: ctx.org.id,
@@ -156,7 +168,7 @@ export async function saveNotificationSettings(raw: NotificationSettingsInput): 
     );
     assertNoDbError(error);
     return null;
-  }, 'Bildirim ayarları kaydedildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('bildirimKaydedildi'));
 }
 
 /** Ayarlanan alıcılara test e-postası gönderir (dakikada en fazla 1). */
@@ -164,7 +176,7 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
     const db = createServiceClient();
-    if (!db) throw new ActionError('Sunucu yapılandırması eksik.');
+    if (!db) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('yapilandirmaEksik'));
     const since = new Date(Date.now() - 60_000).toISOString();
     const { count } = await db
       .from('notification_deliveries')
@@ -172,31 +184,37 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
       .eq('organization_id', ctx.org.id)
       .eq('event', 'test')
       .gte('created_at', since);
-    if ((count ?? 0) > 0) throw new ActionError('Bir dakika içinde yalnızca bir test e-postası gönderilebilir.');
+    if ((count ?? 0) > 0) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testSiniri'));
 
     const { emails } = await leadNotificationRecipients(ctx.org.id);
-    if (emails.length === 0) throw new ActionError('Önce bildirim alacak bir e-posta adresi kaydedin.');
-    if (!isEmailConfigured()) throw new ActionError('E-posta gönderimi yapılandırılmamış (EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM).');
+    if (emails.length === 0) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('adresYok'));
+    if (!isEmailConfigured()) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('epostaKapali'));
 
-    const result = await sendEmail({
-      to: emails,
-      subject: `Test bildirimi · ${ctx.org.name}`,
-      text: `Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.\n\n— ${ctx.org.name}`,
-      html: `<p style="font-family:Arial,sans-serif;font-size:14px">Bu bir test e-postasıdır. Yeni web talepleri bu adreslere bildirilecek.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#666">${ctx.org.name.replace(/[<>&]/g, '')}</p>`,
-    });
-    await db.from('notification_deliveries').insert({
-      organization_id: ctx.org.id,
-      channel: 'email',
-      event: 'test',
-      recipients: emails,
-      status: result.ok ? 'sent' : result.skipped ? 'skipped' : 'failed',
-      provider: result.provider,
-      provider_message_id: result.ok ? result.id : null,
-      error: result.ok ? null : result.error.slice(0, 300),
-    });
-    if (!result.ok) throw new ActionError('Test e-postası gönderilemedi. Sağlayıcı ayarlarını ve gönderici alan adı doğrulamasını kontrol edin.');
+    // Gövde ALICININ kayıtlı dilindedir (işlemi yapanın panel dili değil); dil başına bir gönderim ve bir kayıt
+    let gitti = true;
+    for (const { dil, adresler } of await ofisAlicilari(db, ctx.org.id, emails)) {
+      const t = ceviriciSunucu(E_POSTA, dil);
+      const result = await sendEmail({
+        to: adresler,
+        subject: t('test.konu', { ofis: ctx.org.name }),
+        text: `${t('test.govde')}\n\n— ${ctx.org.name}`,
+        html: `<p style="font-family:Arial,sans-serif;font-size:14px">${t('test.govde')}</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#666">${ctx.org.name.replace(/[<>&]/g, '')}</p>`,
+      });
+      await db.from('notification_deliveries').insert({
+        organization_id: ctx.org.id,
+        channel: 'email',
+        event: 'test',
+        recipients: adresler,
+        status: result.ok ? 'sent' : result.skipped ? 'skipped' : 'failed',
+        provider: result.provider,
+        provider_message_id: result.ok ? result.id : null,
+        error: result.ok ? null : result.error.slice(0, 300),
+      });
+      if (!result.ok) gitti = false;
+    }
+    if (!gitti) throw new ActionError((_, cevir) => cevir(AYAR_ISLEM)('testGitmedi'));
     return null;
-  }, 'Test e-postası gönderildi.');
+  }, (_, cevir) => cevir(AYAR_ISLEM)('testGitti'));
 }
 
 /**
@@ -205,21 +223,23 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
  * Sütun canlıda henüz yoksa (bekleyen migration G) panel kartı gösterilmez; yine de çağrılırsa anlaşılır hata döner.
  */
 export async function saveLicenseNumber(raw: LicenseInput): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
+  const t = cevir(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = licenseSchema.parse(raw);
+    const input = belgeSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const { data, error } = await ctx.supabase
       .from('organization_settings')
       .update({ license_no: input.license_no })
       .eq('organization_id', ctx.org.id)
       .select('organization_id');
     if (error?.code === 'PGRST204' || error?.code === '42703') {
-      throw new ActionError('Yetki belgesi numarası alanı henüz etkin değil. KARAYS destek ile iletişime geçin.', 'license_unavailable');
+      throw new ActionError(t('belgeAlaniYok'), 'license_unavailable');
     }
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Ofis ayarları bulunamadı.');
+    if (!data?.length) throw new ActionError(t('ofisAyariYok'));
     refreshPublicSite(ctx.org.id);
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Yetki belgesi numarası kaydedildi; sitenizde hemen görünür.');
+  }, t('belgeKaydedildi'));
 }

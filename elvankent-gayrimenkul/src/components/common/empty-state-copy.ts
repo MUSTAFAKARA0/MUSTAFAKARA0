@@ -1,3 +1,6 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { BOS_DURUM } from '@/i18n/tr/site/bos-durum';
+
 /**
  * Bağlama duyarlı boş durum metinleri (saf veri; test edilebilir). Metinler dürüsttür:
  * yanıt süresi, geri arama veya bildirim vaadi içermez.
@@ -9,27 +12,18 @@ export interface EmptyCopy {
   description: string;
 }
 
+type BosT = T<typeof BOS_DURUM.tr>;
+
+export const emptyCopy = (variant: EmptyVariant, t: BosT): EmptyCopy => ({ title: t(`baslik.${variant}`), description: t(`aciklama.${variant}`) });
+
+const TR = trCevirici(BOS_DURUM);
+/** Türkçesi; başka dilde bileşen `emptyCopy(variant, t)` çağırır */
 export const EMPTY_COPY: Record<EmptyVariant, EmptyCopy> = {
-  filtered: {
-    title: 'Hiç ilan bulunamadı',
-    description: 'Seçtiğiniz kriterlerin tümüne uyan yayında ilan yok. Filtreleri genişletebilir veya aradığınız özellikleri bize iletebilirsiniz.',
-  },
-  'no-listings': {
-    title: 'Şu anda yayında ilan yok',
-    description: 'Yeni ilanlar yayınlandığında bu sayfada görünür. Aradığınız bir gayrimenkul varsa özelliklerini bize iletebilirsiniz.',
-  },
-  'no-photos': {
-    title: 'Bu ilan için henüz fotoğraf eklenmemiş.',
-    description: 'Fotoğraf veya ek bilgi için ofisimize yazabilirsiniz.',
-  },
-  favorites: {
-    title: 'Henüz favori ilanınız yok',
-    description: 'Beğendiğiniz ilanlardaki kalp simgesine dokunarak favorilerinize ekleyebilir, daha sonra buradan kolayca ulaşabilirsiniz.',
-  },
-  'no-region-listings': {
-    title: 'Bu bölgede şu anda yayında ilan bulunmuyor.',
-    description: 'Bölgeyle ilgili aradığınız özellikleri bize iletebilirsiniz.',
-  },
+  filtered: emptyCopy('filtered', TR),
+  'no-listings': emptyCopy('no-listings', TR),
+  'no-photos': emptyCopy('no-photos', TR),
+  favorites: emptyCopy('favorites', TR),
+  'no-region-listings': emptyCopy('no-region-listings', TR),
 };
 
 /** Boş sonuçta etkin filtrelere göre en fazla üç somut öneri */
@@ -46,14 +40,14 @@ export interface SuggestionInput {
   maxM2?: number;
 }
 
-export function emptySuggestions(q: SuggestionInput): string[] {
+export function emptySuggestions(q: SuggestionInput, t: BosT = TR): string[] {
   const out: string[] = [];
-  if (q.q) out.push('Arama sözcüğünü kısaltın veya daha genel bir ifade deneyin.');
-  if (q.minPrice || q.maxPrice) out.push('Fiyat aralığını genişletin.');
-  if (q.rooms?.length) out.push('Oda sayısı seçimini azaltın.');
-  if (q.neighborhood) out.push('Mahalle yerine ilçenin tamamına bakın.');
-  else if (q.district) out.push('İlçe seçimini kaldırıp tüm bölgeye bakın.');
-  if (q.minM2 || q.maxM2) out.push('Metrekare aralığını genişletin.');
-  if ((q.flagCount ?? 0) > 0) out.push('Özellik filtrelerinden bazılarını kaldırın.');
+  if (q.q) out.push(t('oneriKelime'));
+  if (q.minPrice || q.maxPrice) out.push(t('oneriFiyat'));
+  if (q.rooms?.length) out.push(t('oneriOda'));
+  if (q.neighborhood) out.push(t('oneriMahalle'));
+  else if (q.district) out.push(t('oneriIlce'));
+  if (q.minM2 || q.maxM2) out.push(t('oneriM2'));
+  if ((q.flagCount ?? 0) > 0) out.push(t('oneriOzellik'));
   return out.slice(0, 3);
 }

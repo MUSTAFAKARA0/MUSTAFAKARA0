@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { CheckCircle2, type LucideIcon } from 'lucide-react';
+import { useT } from '#i18n';
+import { TALEP_FORMU } from '@/i18n/tr/site/talep-formu';
 import { cn } from '@/lib/utils';
 
 /**
@@ -9,6 +11,7 @@ import { cn } from '@/lib/utils';
  * (görünür alanın dışında) kalıyordu; odak da kayboluyordu. Kutu görünür alana getirilir ve odağı alır.
  */
 export function FormSuccess({ message, icon: Icon = CheckCircle2, className }: { message?: string; icon?: LucideIcon; className?: string }) {
+  const t = useT(TALEP_FORMU);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = ref.current;
@@ -24,7 +27,7 @@ export function FormSuccess({ message, icon: Icon = CheckCircle2, className }: {
   return (
     <div ref={ref} role="status" tabIndex={-1} className={cn('flex flex-col items-center rounded-2xl bg-success-soft px-5 py-8 text-center outline-none', className)}>
       <Icon className="size-10 text-success" aria-hidden />
-      <p className="mt-3 font-display text-xl text-foreground">Teşekkürler!</p>
+      <p className="mt-3 font-display text-xl text-foreground">{t('tesekkurler')}</p>
       <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-foreground/80">{message}</p>
     </div>
   );

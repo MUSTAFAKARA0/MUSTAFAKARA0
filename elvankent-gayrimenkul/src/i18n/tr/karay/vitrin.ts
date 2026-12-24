@@ -1,0 +1,31 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** karays.com tema vitrini ve ürün turu videosu (istemciye iner) */
+export const KARAY_VITRIN = modul('karay/vitrin', {
+  yukleniyor: 'Tema vitrini yükleniyor',
+  temaSecin: 'Tema seçin',
+  seciliTema: 'Seçili tema',
+  duzen: 'Hero',
+  dugme: 'Düğme',
+  kart: 'Kart',
+  ustBolum: 'Header',
+  altBolum: 'Footer',
+  'duzen.overlay': 'Görsel üstü',
+  'duzen.centered': 'Ortalı',
+  'duzen.split': 'Bölünmüş',
+  'dugme.rounded': 'Yuvarlak',
+  'dugme.pill': 'Hap',
+  'dugme.square': 'Köşeli',
+  'kart.elevated': 'Gölgeli',
+  'kart.outline': 'Çerçeveli',
+  'kart.flat': 'Düz',
+  'ton.light': 'Açık',
+  'ton.dark': 'Koyu',
+  'ton.brand': 'Marka rengi',
+  ornekOfis: 'Örnek Ofis',
+  cerceveBasligi: '{ad} teması · örnek site',
+  onizlemeAdi: '{ad} teması örnek site önizlemesi',
+  videoAdi: '{marka} ürün tanıtımı: bir müşteri mesajının talepten sunuma, randevudan satış takibine uzanan yolu (Türkçe seslendirmeli)',
+  videoYok: 'Tarayıcınız video oynatmayı desteklemiyor.',
+  videoIndir: 'Videoyu indirin',
+});

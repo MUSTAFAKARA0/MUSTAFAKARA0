@@ -3,6 +3,10 @@
   "rescheduleAppointment",
   "rescheduleTask"
  ],
+ "src/app/actions/admin-ceviri.ts": [
+  "CeviriGirdisi",
+  "saveTranslation"
+ ],
  "src/app/actions/admin-content.ts": [
   "PageInput",
   "PostInput",
@@ -248,6 +252,7 @@
   "AUDIT_CATEGORIES",
   "AuditCategory",
   "AuditRow",
+  "auditCategories",
   "auditTargetHref",
   "describeAudit"
  ],
@@ -269,6 +274,7 @@
   "TAX_KIND_LABELS",
   "TaxKind",
   "billingProfileSchema",
+  "faturaSemasi",
   "isValidTckn",
   "isValidVkn",
   "maskTaxNumber",
@@ -308,15 +314,17 @@
  "src/modules/billing/payment-admin.ts": [
   "ENTITLEMENT_PHASE_LABELS",
   "PAYMENT_KIND_LABELS",
-  "PROVIDER_LABELS",
   "PaymentFilters",
   "PaymentModeSummary",
   "Tone",
+  "entitlementPhaseLabels",
   "eventLabel",
   "isManualExtension",
   "parsePaymentFilters",
+  "paymentKindLabels",
   "paymentModeSummary",
-  "providerLabel"
+  "providerLabel",
+  "providerLabels"
  ],
  "src/modules/billing/plan-assign.ts": [
   "PLAN_AAL2_REQUIRED",
@@ -405,6 +413,7 @@
   "trialEnded"
  ],
  "src/modules/billing/subscription-term.ts": [
+  "KuralT",
   "MAX_RENEWAL_DAYS",
   "PLAN_AAL2_REQUIRED",
   "RENEWAL_PRESETS",
@@ -443,6 +452,13 @@
   "isPermanentApplyError",
   "notFound"
  ],
+ "src/modules/content/admin-ceviri.ts": [
+  "CeviriPaneli",
+  "KaynakMetin",
+  "getCeviriPaneli",
+  "ilanCevirisi",
+  "kaynakMetni"
+ ],
  "src/modules/content/admin-queries.ts": [
   "AdminPage",
   "AdminPageRow",
@@ -463,6 +479,16 @@
   "listRedirects",
   "postCounts"
  ],
+ "src/modules/content/ceviri.ts": [
+  "CEVIRI_SUTUNU",
+  "CeviriAlanlari",
+  "CeviriIsareti",
+  "CeviriTuru",
+  "ceviriAlanlari",
+  "ceviriTablosuYok",
+  "ceviriler",
+  "cevrilmisKimlikler"
+ ],
  "src/modules/content/default-pages.ts": [
   "PAGE_DEFINITIONS",
   "PAGE_KEYS",
@@ -470,6 +496,7 @@
   "PageKey"
  ],
  "src/modules/content/hours-schema.ts": [
+  "makeOpeningHoursSchema",
   "openingHoursSchema"
  ],
  "src/modules/content/hours.ts": [
@@ -503,6 +530,7 @@
   "getPublishedPosts",
   "getRegionPageBySlug",
   "getRegionPages",
+  "listeCevrildi",
   "placeholderValues",
   "readingMinutes"
  ],
@@ -510,8 +538,11 @@
   "CompanySettingsInput",
   "LicenseInput",
   "SiteSettingsInput",
+  "belgeSemasi",
   "companySchema",
   "licenseSchema",
+  "sirketSemasi",
+  "siteMetniSemasi",
   "siteSchema"
  ],
  "src/modules/crm/admin-queries.ts": [
@@ -663,6 +694,8 @@
   "criteriaSchema",
   "formatMoney",
   "locationSchema",
+  "makeCriteriaSchema",
+  "makeRoomLabel",
   "newRequestId",
   "parseWholeNumber",
   "rangeText",
@@ -775,6 +808,7 @@
   "RadarScope",
   "RadarSnapshot",
   "RadarStat",
+  "RadarT",
   "RadarTrend",
   "bandIndex",
   "bandLabel",
@@ -783,7 +817,8 @@
   "gapReasonText",
   "gapShare",
   "ratioText",
-  "roomLabel"
+  "roomLabel",
+  "suppressedText"
  ],
  "src/modules/crm/radar-view.ts": [
   "RADAR_CATEGORIES",
@@ -812,13 +847,16 @@
   "isGapSection",
   "parseRadarQuery",
   "radarCircleRadius",
+  "radarCsvColumns",
   "radarCsvRows",
   "radarGapView",
   "radarHref",
   "radarInTurkey",
+  "radarLevelLabels",
   "radarMapPoints",
   "radarRpcFilters",
   "radarSearch",
+  "radarSectionLabels",
   "radarView",
   "visibleCriteria"
  ],
@@ -848,6 +886,9 @@
   "regionLabel",
   "regionSearchParams",
   "resolveRegion"
+ ],
+ "src/modules/crm/talep-dili.ts": [
+  "talepDiliniKaydet"
  ],
  "src/modules/crm/task-actions.ts": [
   "AssigneeField",
@@ -897,6 +938,7 @@
   "formatDue",
   "localDate",
   "localTime",
+  "makeTaskInputSchema",
   "taskInputSchema",
   "toDueIso",
   "toRemindIso",
@@ -907,6 +949,7 @@
   "TaskEventView",
   "TaskFilters",
   "TaskView",
+  "assertTaskDb",
   "canCloseTasks",
   "canReadTasks",
   "canWriteTasks",
@@ -928,6 +971,9 @@
   "PublicLeadInput",
   "appointmentTimestamp",
   "emailField",
+  "makeEmailField",
+  "makePhoneField",
+  "makePublicLeadSchema",
   "phoneField",
   "publicLeadSchema"
  ],
@@ -997,7 +1043,7 @@
   "loadExportRows"
  ],
  "src/modules/karay/lead-status.ts": [
-  "LEAD_STATUS"
+  "leadStatus"
  ],
  "src/modules/karay/legal.ts": [
   "KARAYS_COMPANY",
@@ -1014,6 +1060,7 @@
  "src/modules/karay/profile-schema.ts": [
   "KarayProfileInput",
   "companyNameSchema",
+  "profilSemasi",
   "profileSchema"
  ],
  "src/modules/karay/profile.ts": [
@@ -1060,6 +1107,9 @@
   "isMissingRpc",
   "markMediaFailed",
   "parseFinalizeResult"
+ ],
+ "src/modules/media/hata-metni.ts": [
+  "fotografHatasi"
  ],
  "src/modules/media/library.ts": [
   "LIBRARY_PAGE_SIZE",
@@ -1160,6 +1210,13 @@
   "scrub",
   "sendMonitoringTest"
  ],
+ "src/modules/notifications/alici-dili.ts": [
+  "AliciGrubu",
+  "dilAnahtari",
+  "kisiDili",
+  "ofisAlicilari",
+  "platformAlicilari"
+ ],
  "src/modules/notifications/auth-emails.ts": [
   "PasswordResetReason",
   "buildPasswordResetEmail",
@@ -1209,7 +1266,6 @@
   "PALETTE_ID",
   "PALETTE_STEP",
   "SETUP_STATES",
-  "SETUP_STATE_LABELS",
   "SETUP_STEPS",
   "SetupOrigin",
   "SetupState",
@@ -1235,6 +1291,7 @@
   "OnboardingStepKey",
   "customerIssues",
   "customerStatus",
+  "customerStatusMeta",
   "onboardingProgress",
   "onboardingSteps",
   "parseOnboardingFlags"
@@ -1320,7 +1377,8 @@
   "CreateOrgInput",
   "RESERVED_SLUGS",
   "hostnameSchema",
-  "orgSchema"
+  "orgSchema",
+  "orgSemasi"
  ],
  "src/modules/platform/plan-precheck.ts": [
   "PLAN_PRECHECK_MESSAGE",
@@ -1343,13 +1401,16 @@
   "getPlanMatrix",
   "listPlans",
   "listPlatformOrgs",
-  "listPlatformSites"
+  "listPlatformSites",
+  "orgStatusLabels",
+  "subscriptionLabels"
  ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",
   "SiteAdmin",
   "getSiteAdmin",
-  "getSiteOr404"
+  "getSiteOr404",
+  "siteStatusMeta"
  ],
  "src/modules/presentations/core.ts": [
   "ItemState",
@@ -1359,11 +1420,15 @@
   "hmacBytea",
   "isAutomated",
   "istanbulDay",
+  "makePresentationBody",
   "maskPresentationPath",
   "presentationBody",
   "stateOfStatus",
   "tokenFromLegacyPath",
   "visitorKeyOf"
+ ],
+ "src/modules/presentations/link.ts": [
+  "sunumYolu"
  ],
  "src/modules/presentations/server.ts": [
   "presentationSecretReady",
@@ -1396,8 +1461,11 @@
   "ZONING_CODES",
   "featureIdsSchema",
   "locationSchema",
+  "makeLocationSchema",
+  "makePropertyPatchSchema",
   "propertyPatchSchema",
   "publishChecklist",
+  "publishChecks",
   "seoChecklist"
  ],
  "src/modules/properties/constants.ts": [
@@ -1443,6 +1511,7 @@
   "ZONING_OPTIONS",
   "allowedTransitions",
   "floorLabel",
+  "floorOptions",
   "roomsLabel"
  ],
  "src/modules/properties/filters.ts": [
@@ -1492,7 +1561,8 @@
   "ResolvedRegion",
   "regionListingPath",
   "resolveListingRoute",
-  "resolveRegionSlug"
+  "resolveRegionSlug",
+  "tipListeAdi"
  ],
  "src/modules/properties/search-options.ts": [
   "getSearchOptions"
@@ -1511,6 +1581,10 @@
   "presentationAddressMissing",
   "qrAddressMissing"
  ],
+ "src/modules/properties/taxonomy-labels.ts": [
+  "featureName",
+  "propertyTypeName"
+ ],
  "src/modules/properties/taxonomy.ts": [
   "City",
   "District",
@@ -1526,7 +1600,20 @@
  "src/modules/properties/types.ts": [
   "PropertyCard",
   "PropertyDetail",
+  "PropertyHighlight",
   "PropertyImage"
+ ],
+ "src/modules/seo/diller.ts": [
+  "SayfaDili",
+  "dilBaglantilari",
+  "enYalnizIzlenir",
+  "hreflangYollari",
+  "ingilizceYayinda"
+ ],
+ "src/modules/seo/dizin.ts": [
+  "DizinGirdisi",
+  "siteListsSitemap",
+  "siteNoindex"
  ],
  "src/modules/seo/jsonld-text.ts": [
   "jsonLdTelephone",
@@ -1567,7 +1654,8 @@
   "applyPageSeo"
  ],
  "src/modules/seo/redirects.ts": [
-  "followRedirect"
+  "followRedirect",
+  "siteRedirect"
  ],
  "src/modules/seo/site-icon.ts": [
   "siteIconParts",
@@ -1583,16 +1671,35 @@
   "siteNoindex",
   "siteTitle"
  ],
+ "src/platform/auth/kok-404-dili.ts": [
+  "kok404Dili"
+ ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
  ],
+ "src/platform/auth/panel-dili.ts": [
+  "KONSOL_DIL_CEREZI",
+  "PANEL_DIL_CEREZI",
+  "konsolBasligi",
+  "konsolDili",
+  "konsolDiliGiris",
+  "konsolDiliSec",
+  "konsolSecimi",
+  "panelBasligi",
+  "panelCevirici",
+  "panelDili",
+  "panelDiliAcik",
+  "panelDiliGiris",
+  "panelDiliSec",
+  "panelT"
+ ],
  "src/platform/auth/password-flag.ts": [
   "ClearFlagRpc",
-  "PASSWORD_FLAG_NOT_CLEARED_MESSAGE",
   "clearPasswordChangeFlag"
  ],
  "src/platform/auth/password-policy.ts": [
   "authPasswordErrorMessage",
+  "passwordRuleMessage",
   "passwordSchema"
  ],
  "src/platform/auth/permissions.ts": [

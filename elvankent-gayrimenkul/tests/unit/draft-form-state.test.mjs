@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { colorsToSave, draftFormState } from '../../src/components/site-editor/draft-form-state.ts';
 import { sameValue } from '../../src/lib/same-value.ts';
 import { PALETTES } from '../../src/theme-engine/palettes.ts';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const defaults = [
@@ -36,8 +37,8 @@ describe('SV-02 varsayılan düzende açılan form', () => {
     assert.match(bar, /disabled=\{!dirty \|\| pending\} onClick=\{onReset\}/);
     assert.match(bar, /disabled=\{!canSave\} onClick=\{onSave\}/);
   });
-  test('SV-05 taslağı olmayan ekranlar (KARAYS ayarları, ofis özellikleri) "taslağa kaydedin" demez', () => {
-    const bar = read('src/components/site-editor/site-actions.tsx');
+  test('SV-05 taslağı olmayan ekranlar (KARAYS ayarları, ofis özellikleri) "taslağa kaydedin" demez', async () => {
+    const bar = await turkceKaynak('src/components/site-editor/site-actions.tsx');
     const body = bar.slice(bar.indexOf('export function SaveBar'));
     // Taslak geçen her metin yalnız taslaklı formlarda (direct değilken) yazılır
     assert.match(body, /const text = direct\s+\? \{ dirty: 'Kaydedilmemiş değişiklikler var\.', short: 'Değişiklik yok', clean: 'Değişiklikler kaydedilince hemen geçerli olur\.' \}/);

@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import type { Locale } from '@/i18n/cekirdek';
+import { dildekiYol } from '@/i18n/yol';
 import { brandingUrl } from '@/modules/media/variants';
+import { dilBaglantilari, enYalnizIzlenir, type SayfaDili } from '@/modules/seo/diller';
 import type { Tenant } from '@/platform/tenant/tenant';
 
 export interface OgImageRef {
@@ -8,6 +11,10 @@ export interface OgImageRef {
   height: number;
   alt: string;
 }
+
+/** Sayfanın dili: kiracı İngilizce sayfada `locale: 'en'` taşır (site-config/load) */
+type Dilli = Partial<Pick<Tenant, 'locale'>>;
+const dil = (tenant: Dilli): Locale => tenant.locale ?? 'tr';
 
 function version(value: string | null | undefined): string {
   const time = value ? new Date(value).getTime() : 0;
@@ -19,11 +26,11 @@ function version(value: string | null | undefined): string {
  * yoksa dinamik üretilen marka görseli (/og). Sürüm parametresi ayarlar
  * değiştiğinde önbelleği boşaltır.
  */
-export function siteOgImage(tenant: Pick<Tenant, 'settings'>, preview = false): OgImageRef {
+export function siteOgImage(tenant: Pick<Tenant, 'settings'> & Dilli, preview = false): OgImageRef {
   const custom = brandingUrl(tenant.settings.og_image_url);
   return {
     // Önizlemede ayrı adres: CDN'deki yayın görseli önizlemeye, önizleme görseli yayına karışmaz
-    url: custom ?? `/og?v=${version(tenant.settings.updated_at)}${preview ? '&onizleme=1' : ''}`,
+    url: custom ?? `${dildekiYol(dil(tenant), '/og')}?v=${version(tenant.settings.updated_at)}${preview ? '&onizleme=1' : ''}`,
     width: 1200,
     height: 630,
     alt: tenant.settings.display_name,
@@ -31,8 +38,9 @@ export function siteOgImage(tenant: Pick<Tenant, 'settings'>, preview = false): 
 }
 
 /** İlan paylaşım görseli: kapak fotoğrafı + başlık + fiyat (/ilan/{slug}/og) */
-export function listingOgImage(p: { slug: string; title: string; updatedAt: string }): OgImageRef {
-  return { url: `/ilan/${p.slug}/og?v=${version(p.updatedAt)}`, width: 1200, height: 630, alt: p.title };
+export function listingOgImage(p: { slug: string; title: string; updatedAt: string }, locale: Locale = 'tr'): OgImageRef {
+  // i18n-disi: adres
+  return { url: `${dildekiYol(locale, `/ilan/${p.slug}/og`)}?v=${version(p.updatedAt)}`, width: 1200, height: 630, alt: p.title };
 }
 
 /**
@@ -47,16 +55,27 @@ export function shareImages<T extends { url: string }>(hasOwnAddress: boolean, i
 }
 
 /**
+ * Sayfanın kanonik adresi (`path` her dilde öneksiz yazılır; İngilizce sayfanın kanonik adresi kendi `/en` adresidir) ve dil karşılıkları.
+ *
  * Kiracının kendi adresi yoksa (siteAddress=null) metadataBase varsayılan kiracınındır, yani BAŞKA bir müşterinin alan adıdır:
  * göreli kanonik adres ve og:url o alan adına çözülürdü. Bu durumda yazılmazlar (site zaten noindex'tir).
+ *
+ * İngilizcesi açık ofiste iki dilde de dizine açık sayfa hreflang alır (tr, en, x-default). Metni çevrilmemiş içeriğin İngilizce
+ * sayfası `noindex, follow` alır (yinelenen içerik; ayrıntı: diller.ts). Site kapalıysa robots YAZILMAZ: düzenin
+ * noindex, nofollow kararı geçer. Kendi robots kararı olan sayfa pageRobots'u bundan SONRA yayar.
  */
-export function pageCanonical(tenant: Pick<Tenant, 'siteAddress'>, path: string): Pick<Metadata, 'alternates'> {
-  return tenant.siteAddress === null ? {} : { alternates: { canonical: path } };
+export function pageCanonical(tenant: SayfaDili, path: string, secenek?: { ceviriVar?: boolean; dizinDisi?: boolean }): Pick<Metadata, 'alternates' | 'robots'> {
+  if (tenant.siteAddress === null) return {};
+  const languages = dilBaglantilari(tenant, path, secenek);
+  return {
+    alternates: { canonical: dildekiYol(dil(tenant), path), ...(languages ? { languages } : {}) },
+    ...(enYalnizIzlenir(tenant, path, secenek?.ceviriVar) ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 /** og:url için aynı kural: adressiz kiracıda undefined (anahtar yazılmaz) */
-export function shareUrl(tenant: Pick<Tenant, 'siteAddress'>, path: string): string | undefined {
-  return tenant.siteAddress === null ? undefined : path;
+export function shareUrl(tenant: Pick<Tenant, 'siteAddress'> & Dilli, path: string): string | undefined {
+  return tenant.siteAddress === null ? undefined : dildekiYol(dil(tenant), path);
 }
 
 /**
@@ -65,7 +84,7 @@ export function shareUrl(tenant: Pick<Tenant, 'siteAddress'>, path: string): str
  * Görsel sitenin paylaşım görselidir (önizlemede önizleme görseli).
  */
 export function pageShare(
-  tenant: Pick<Tenant, 'settings' | 'siteAddress'>,
+  tenant: Pick<Tenant, 'settings' | 'siteAddress'> & Dilli,
   p: { title: string; description?: string; path: string },
   preview = false,
 ): Required<Pick<Metadata, 'openGraph' | 'twitter'>> {
@@ -78,6 +97,7 @@ export function pageShare(
 }
 
 /** Sayfa düzeyindeki openGraph nesnesi yerleşimdekini tamamen değiştirdiği için ortak alanlar */
-export function baseOpenGraph(tenant: Pick<Tenant, 'settings'>) {
-  return { locale: 'tr_TR', siteName: tenant.settings.display_name } as const;
+export function baseOpenGraph(tenant: Pick<Tenant, 'settings'> & Dilli) {
+  const siteName = tenant.settings.display_name;
+  return dil(tenant) === 'en' ? { locale: 'en_GB', alternateLocale: 'tr_TR', siteName } : { locale: 'tr_TR', siteName };
 }

@@ -1,6 +1,8 @@
 import { Clock, MessageCircle, Phone } from 'lucide-react';
+import { getT } from '#i18n';
 import { DesktopNav } from '@/components/layout/header-client';
 import { headerModel, type HeaderPatternInput } from '@/components/patterns/header/parts';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { cn } from '@/lib/utils';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 
@@ -11,13 +13,14 @@ import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
  * gösterir. Başlık açık/koyu kararı temadan gelir (data-header-style). Yeni tarayıcı kodu yok.
  */
 export function UtilityHeader(props: HeaderPatternInput) {
+  const t = getT(CERCEVE);
   const m = headerModel(props);
   const dark = props.view.style.header === 'dark';
   const hours = formatOpeningHours(parseOpeningHours(m.s.opening_hours))[0] ?? null;
   const items = [
-    m.phone && m.phoneLabel ? { key: 'tel', icon: Phone, text: m.phoneLabel, href: m.phone, label: 'Telefon' } : null,
-    m.whatsapp ? { key: 'wa', icon: MessageCircle, text: 'WhatsApp', href: m.whatsapp, label: 'WhatsApp ile yazın' } : null,
-    hours ? { key: 'hours', icon: Clock, text: hours, href: null, label: 'Çalışma saatleri' } : null,
+    m.phone && m.phoneLabel ? { key: 'tel', icon: Phone, text: m.phoneLabel, href: m.phone, label: t('telefon') } : null,
+    m.whatsapp ? { key: 'wa', icon: MessageCircle, text: 'WhatsApp', href: m.whatsapp, label: t('whatsappIleYazin') } : null,
+    hours ? { key: 'hours', icon: Clock, text: hours, href: null, label: t('calismaSaatleri') } : null,
   ].filter((x): x is { key: string; icon: typeof Phone; text: string; href: string | null; label: string } => x !== null);
   return (
     <header
@@ -46,11 +49,12 @@ export function UtilityHeader(props: HeaderPatternInput) {
       <div className="site-header-bar kp-util-main container-page">
         {m.logo('max-w-full justify-self-start', dark ? 'light' : 'dark')}
         <div className="kp-util-nav">
-          <DesktopNav items={m.nav} />
+          <DesktopNav items={m.nav} genis={m.genis} />
         </div>
         <div className="kp-util-actions">
+          {m.dil('xl')}
           {m.quick({ compact: true })}
-          {m.menu()}
+          {m.menu({ genis: m.genis })}
         </div>
       </div>
     </header>

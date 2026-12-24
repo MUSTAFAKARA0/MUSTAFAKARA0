@@ -3,19 +3,18 @@
  * sekme karar sırası, CSV satırları ve harita noktaları. Bu modül hiçbir sayı ÜRETMEZ; bütün sayılar veritabanındaki
  * `crm_radar` / `crm_radar_trend` çıktısından gelir. Bastırılmış (k-anonim) hücre hiçbir yolda sayı olarak yazılmaz.
  */
-import { RADAR_K, RADAR_OTHER_CURRENCIES_TEXT, RADAR_SOURCE_LABELS, bandLabel, ratioText, roomLabel } from './radar-shared';
-import type { RadarCell, RadarCount, RadarCurrency, RadarFilters, RadarListingType, RadarRegion, RadarScope, RadarSnapshot } from './radar-shared';
+import { etiketHaritasi, trCevirici } from '@/i18n/cekirdek';
+import { TALEP_RADAR } from '@/i18n/tr/panel/talep-radar';
+import { RADAR_K, bandLabel, ratioText, roomLabel } from './radar-shared';
+import type { RadarT, RadarCell, RadarCount, RadarCurrency, RadarFilters, RadarListingType, RadarRegion, RadarScope, RadarSnapshot } from './radar-shared';
 import type { RadarError } from './radar';
+
+const TR = trCevirici(TALEP_RADAR);
 
 export const RADAR_SECTIONS = ['genel', 'profil', 'egilim', 'bosluk', 'ilanlar'] as const;
 export type RadarSection = (typeof RADAR_SECTIONS)[number];
-export const RADAR_SECTION_LABELS: Record<RadarSection, string> = {
-  genel: 'Genel',
-  profil: 'Talep profili',
-  egilim: 'Eğilim',
-  bosluk: 'Karşılanmamış talep',
-  ilanlar: 'En çok aranan ilanlar',
-};
+export const radarSectionLabels = (t: RadarT): Record<RadarSection, string> => etiketHaritasi(TALEP_RADAR, 'bolum', t);
+export const RADAR_SECTION_LABELS = radarSectionLabels(TR);
 /** P5-3: boşluk bölümleri ayrı RPC (crm_radar_gap) ile, sekmeden bağımsız yüklenir */
 export const RADAR_GAP_SECTIONS: readonly RadarSection[] = ['bosluk', 'ilanlar'];
 export const isGapSection = (s: RadarSection) => RADAR_GAP_SECTIONS.includes(s);
@@ -49,44 +48,44 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  * Adres parametreleri: bolum, tur (satilik | kiralik; asla karışık değil, varsayılan satılık), kategori, il, ilce (yalnız il ile),
  * pb (varsayılan TRY), kapsam (ofis | benim). Geçersiz değer süzgeç dışı bırakılır ve not düşülür; veritabanı ayrıca denetler.
  */
-export function parseRadarQuery(sp: Params): RadarQuery {
+export function parseRadarQuery(sp: Params, t: RadarT = TR): RadarQuery {
   const notices: string[] = [];
   const bolum = first(sp.bolum);
   const section: RadarSection = (RADAR_SECTIONS as readonly string[]).includes(bolum ?? '') ? (bolum as RadarSection) : 'genel';
-  if (bolum !== undefined && section !== bolum) notices.push('Geçersiz bölüm; genel görünüm gösteriliyor.');
+  if (bolum !== undefined && section !== bolum) notices.push(t('not.bolum'));
 
   const tur = first(sp.tur);
   const known = tur !== undefined && Object.hasOwn(TUR, tur);
-  if (tur !== undefined && !known) notices.push('Geçersiz ilan türü; satılık gösteriliyor.');
+  if (tur !== undefined && !known) notices.push(t('not.tur'));
   const listing_type: RadarListingType = known ? TUR[tur] : 'sale';
 
   const kat = first(sp.kategori);
   let category: RadarCategory | null = null;
   if (kat) {
     if ((RADAR_CATEGORIES as readonly string[]).includes(kat)) category = kat as RadarCategory;
-    else notices.push('Geçersiz kategori; bütün kategoriler gösteriliyor.');
+    else notices.push(t('not.kategori'));
   }
 
   const il = first(sp.il);
   let city_id: number | null = null;
   if (il) {
     if (ID.test(il)) city_id = Number(il);
-    else notices.push('Geçersiz il; bütün iller gösteriliyor.');
+    else notices.push(t('not.il'));
   }
   const ilce = first(sp.ilce);
   let district_id: number | null = null;
   if (ilce) {
-    if (!ID.test(ilce)) notices.push('Geçersiz ilçe; ilçe süzgeci uygulanmadı.');
-    else if (city_id === null) notices.push('İlçe süzgeci için önce il seçin; ilçe süzgeci uygulanmadı.');
+    if (!ID.test(ilce)) notices.push(t('not.ilce'));
+    else if (city_id === null) notices.push(t('not.ilceIcinIl'));
     else district_id = Number(ilce);
   }
 
   const pb = first(sp.pb);
-  if (pb !== undefined && !(RADAR_CURRENCIES as readonly string[]).includes(pb)) notices.push('Geçersiz para birimi; TL gösteriliyor.');
+  if (pb !== undefined && !(RADAR_CURRENCIES as readonly string[]).includes(pb)) notices.push(t('not.para'));
   const currency: RadarCurrency = pb && (RADAR_CURRENCIES as readonly string[]).includes(pb) ? (pb as RadarCurrency) : 'TRY';
 
   const kapsam = first(sp.kapsam);
-  if (kapsam !== undefined && kapsam !== 'ofis' && kapsam !== 'benim') notices.push('Geçersiz kapsam; ofis geneli gösteriliyor.');
+  if (kapsam !== undefined && kapsam !== 'ofis' && kapsam !== 'benim') notices.push(t('not.kapsam'));
   const scope: RadarScope = kapsam === 'benim' ? 'mine' : 'office';
   const period = { donem: first(sp.donem), bas: first(sp.bas), bit: first(sp.bit) };
   return { section, filters: { listing_type, category, city_id, district_id, currency, scope }, period, notices };
@@ -179,21 +178,25 @@ export function csvCriteria(cell: RadarCell | null | undefined): string | number
 export const visibleCriteria = (cell: RadarCell | null | undefined): number | null =>
   !cell || cell.suppressed || cell.criteria === null ? null : cell.criteria;
 
-export const RADAR_LEVEL_LABELS = { city: 'İl', district: 'İlçe', neighborhood: 'Mahalle' } as const;
+export const radarLevelLabels = (t: RadarT) => etiketHaritasi(TALEP_RADAR, 'duzey', t);
+export const RADAR_LEVEL_LABELS = radarLevelLabels(TR);
 
 export interface RadarCsvLabels {
   typeName: (id: number) => string;
   featureName: (id: number) => string;
+  /** İngilizcede oda yazımı (lib/format.ts); verilmezse "3+1" */
+  formatRooms?: (kod: string) => string | null;
 }
-export const RADAR_CSV_COLUMNS = [
-  { key: 'section', label: 'Bölüm' },
-  { key: 'item', label: 'Satır' },
-  { key: 'customers', label: 'Tekil müşteri' },
-  { key: 'criteria', label: 'Etkin kriter' },
-  { key: 'supply', label: 'Arz (yayındaki ilan)' },
-  { key: 'ratio', label: 'Talep / arz' },
-  { key: 'value', label: 'Değer (tutar)' },
+export const radarCsvColumns = (t: RadarT = TR) => [
+  { key: 'section', label: t('csv.bolum') },
+  { key: 'item', label: t('csv.satir') },
+  { key: 'customers', label: t('tekilMusteriBaslik') },
+  { key: 'criteria', label: t('etkinKriter') },
+  { key: 'supply', label: t('csv.arzSutunu') },
+  { key: 'ratio', label: t('talepArz') },
+  { key: 'value', label: t('csv.deger') },
 ];
+export const RADAR_CSV_COLUMNS = radarCsvColumns();
 type CsvRow = {
   section: string;
   item: string;
@@ -209,62 +212,63 @@ type CsvRow = {
  * CSV satırları (anlık görünüm). Bastırılmış her hücre "<5"; oran yalnız görünür talep ve arz > 0 ise. Kişi bilgisi
  * (ad, iletişim, kimlik, not) çıktıda zaten yoktur; burada da yazılmaz.
  */
-export function radarCsvRows(s: RadarSnapshot, labels: RadarCsvLabels): CsvRow[] {
+export function radarCsvRows(s: RadarSnapshot, labels: RadarCsvLabels, t: RadarT = TR): CsvRow[] {
   const rows: CsvRow[] = [];
   const cell = (section: string, item: string, c: RadarCell) => rows.push({ section, item, customers: csvCustomers(c), criteria: csvCriteria(c) });
   const count = (section: string, item: string, c: RadarCount) => rows.push({ section, item, customers: csvCustomers(c) });
-  cell('Kartlar', 'Etkin talep', s.totals);
-  cell('Kartlar', 'Beklemede', s.totals.on_hold);
-  count('Kartlar', 'Konum fark etmez', s.buckets.location_any);
-  count('Kartlar', 'Konum belirtilmemiş', s.buckets.location_unknown);
-  const lvl = RADAR_LEVEL_LABELS[s.meta.level];
+  cell(t('csv.kartlar'), t('csv.etkinTalep'), s.totals);
+  cell(t('csv.kartlar'), t('beklemede'), s.totals.on_hold);
+  count(t('csv.kartlar'), t('konumFarkEtmez'), s.buckets.location_any);
+  count(t('csv.kartlar'), t('konumBelirtilmemis'), s.buckets.location_unknown);
+  const lvl = radarLevelLabels(t)[s.meta.level];
   for (const r of s.regions) {
     rows.push({
-      section: `Bölge (${lvl.toLocaleLowerCase('tr-TR')})`,
+      section: t('csv.bolge', { duzey: lvl.toLocaleLowerCase(t.locale) }),
       item: r.name ?? `#${r.id}`,
       customers: csvCustomers(r),
       supply: r.supply,
-      ratio: r.no_supply ? ratioText(r) : r.suppressed || r.demand_supply === null ? '' : ratioText(r),
+      ratio: r.no_supply ? ratioText(r, t) : r.suppressed || r.demand_supply === null ? '' : ratioText(r, t),
     });
   }
   if (s.upper) {
     rows.push({
-      section: 'Üst bölge geneli',
-      item: `${s.upper.name ?? `#${s.upper.id}`} geneli (alt bölgesi belirtilmemiş)`,
+      section: t('csv.ustBolge'),
+      item: t('csv.ustBolgeSatiri', { ad: s.upper.name ?? `#${s.upper.id}` }),
       customers: csvCustomers(s.upper),
       supply: s.upper.supply_unspecified,
       ratio: '',
     });
   }
   const b = s.profile.budget;
-  const sec = `Bütçe (${b.currency})`;
-  for (const band of b.bands) cell(sec, b.currency === 'TRY' ? bandLabel(band.min, band.max) : 'Üst sınır belirtilmiş', band);
-  cell(sec, 'Yalnız alt sınır', b.min_only);
-  cell(sec, 'Fark etmez', b.any);
-  cell(sec, 'Belirtilmemiş', b.unspecified);
+  const sec = t('csv.butce', { para: b.currency });
+  for (const band of b.bands) cell(sec, b.currency === 'TRY' ? bandLabel(band.min, band.max, 'money', t) : t('csv.ustSinirVar'), band);
+  cell(sec, t('csv.yalnizAlt'), b.min_only);
+  cell(sec, t('farkEtmez'), b.any);
+  cell(sec, t('belirtilmemis'), b.unspecified);
   for (const o of b.other_currencies) {
-    if (o.insufficient) rows.push({ section: sec, item: RADAR_OTHER_CURRENCIES_TEXT, customers: RADAR_CSV_SUPPRESSED, criteria: RADAR_CSV_SUPPRESSED });
-    else cell(sec, `Diğer para birimi: ${o.currency}`, o);
+    if (o.insufficient) rows.push({ section: sec, item: t('digerParaYetersiz'), customers: RADAR_CSV_SUPPRESSED, criteria: RADAR_CSV_SUPPRESSED });
+    else cell(sec, t('digerPara', { para: o.currency }), o);
   }
-  rows.push({ section: sec, item: `Üst sınır medyanı (${b.currency})`, customers: '', value: b.stats.median === null ? 'yetersiz veri' : b.stats.median });
-  rows.push({ section: sec, item: `Üst sınır %90 (${b.currency})`, customers: '', value: b.stats.p90 === null ? 'yetersiz veri' : b.stats.p90 });
-  const t = s.profile.property_types;
-  for (const it of t.items) count('Tür', labels.typeName(it.id), it);
-  count('Tür', 'Fark etmez', t.any);
-  count('Tür', 'Belirtilmemiş', t.unspecified);
+  rows.push({ section: sec, item: t('csv.medyan', { para: b.currency }), customers: '', value: b.stats.median === null ? t('yetersizVeri') : b.stats.median });
+  rows.push({ section: sec, item: t('csv.yuzde90', { para: b.currency }), customers: '', value: b.stats.p90 === null ? t('yetersizVeri') : b.stats.p90 });
+  const tur = s.profile.property_types;
+  for (const it of tur.items) count(t('tur'), labels.typeName(it.id), it);
+  count(t('tur'), t('farkEtmez'), tur.any);
+  count(t('tur'), t('belirtilmemis'), tur.unspecified);
   if (s.profile.rooms) {
-    for (const it of s.profile.rooms.items) count('Oda', roomLabel(it.rooms), it);
-    count('Oda', 'Fark etmez', s.profile.rooms.any);
-    count('Oda', 'Belirtilmemiş', s.profile.rooms.unspecified);
+    for (const it of s.profile.rooms.items) count(t('oda'), roomLabel(it.rooms, t, labels.formatRooms), it);
+    count(t('oda'), t('farkEtmez'), s.profile.rooms.any);
+    count(t('oda'), t('belirtilmemis'), s.profile.rooms.unspecified);
   }
-  for (const it of s.profile.features.required) count('Özellik (zorunlu)', labels.featureName(it.id), it);
-  for (const it of s.profile.features.preferred) count('Özellik (tercih)', labels.featureName(it.id), it);
+  for (const it of s.profile.features.required) count(t('csv.zorunlu'), labels.featureName(it.id), it);
+  for (const it of s.profile.features.preferred) count(t('csv.tercih'), labels.featureName(it.id), it);
   const m = s.profile.m2;
-  for (const band of m.bands) cell('m² (en çok)', bandLabel(band.min, band.max, 'm2'), band);
-  cell('m² (en çok)', 'Yalnız alt sınır', m.min_only);
-  cell('m² (en çok)', 'Fark etmez', m.any);
-  cell('m² (en çok)', 'Belirtilmemiş', m.unspecified);
-  for (const k of ['panel', 'web', 'lead'] as const) cell('Kaynak', RADAR_SOURCE_LABELS[k], s.profile.sources[k]);
+  for (const band of m.bands) cell(t('metrekare'), bandLabel(band.min, band.max, 'm2', t), band);
+  cell(t('metrekare'), t('csv.yalnizAlt'), m.min_only);
+  cell(t('metrekare'), t('farkEtmez'), m.any);
+  cell(t('metrekare'), t('belirtilmemis'), m.unspecified);
+  const kaynaklar = etiketHaritasi(TALEP_RADAR, 'kaynak', t);
+  for (const k of ['panel', 'web', 'lead'] as const) cell(t('kaynak'), kaynaklar[k], s.profile.sources[k]);
   return rows;
 }
 

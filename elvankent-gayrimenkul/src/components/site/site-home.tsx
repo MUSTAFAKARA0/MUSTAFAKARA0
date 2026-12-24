@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { getT } from '#i18n';
 import { HeroSurface } from '@/components/patterns/hero/surface';
 import { SpotlightSection, StatsSection } from '@/components/home/design-sections';
 import {
@@ -14,6 +15,8 @@ import {
   ShowcaseSection,
   type CategoryTile,
 } from '@/components/home/sections';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import type { PostSummary, RegionPage } from '@/modules/content/queries';
 import type { PropertyCard } from '@/modules/properties/types';
 import type { SearchOptions } from '@/modules/properties/search-types';
@@ -42,21 +45,23 @@ function coverFor(cards: PropertyCard[], predicate: (c: PropertyCard) => boolean
 }
 
 export function SiteHome({ tenant, view, data }: { tenant: Tenant; view: SiteView; data: HomeData }) {
+  const t = getT(ANASAYFA);
+  const ilan = getT(ILAN);
   const { showcase, latestPool, inventory, options, regions, regionCounts, posts } = data;
   const showcaseIds = new Set(showcase.map((p) => p.id));
   const latest = latestPool.filter((p) => !showcaseIds.has(p.id));
   const latestCount = latest.length >= 8 ? 8 : latest.length >= 4 ? 4 : latest.length;
 
   const tiles: CategoryTile[] = [
-    { href: '/konut', title: 'Konut', count: inventory.byCategory.konut ?? 0, image: coverFor(latestPool, (c) => c.category === 'konut' && c.typeSlug === 'daire') },
+    { href: '/konut', title: ilan('kategori.konut'), count: inventory.byCategory.konut ?? 0, image: coverFor(latestPool, (c) => c.category === 'konut' && c.typeSlug === 'daire') },
     {
       href: '/ilanlar?emlak=villa,mustakil-ev',
-      title: 'Villa & müstakil',
+      title: t('villaMustakil'),
       count: (inventory.byType.villa ?? 0) + (inventory.byType['mustakil-ev'] ?? 0),
       image: coverFor(latestPool, (c) => ['villa', 'mustakil-ev'].includes(c.typeSlug)),
     },
-    { href: '/ticari', title: 'Ticari', count: inventory.byCategory.ticari ?? 0, image: coverFor(latestPool, (c) => c.category === 'ticari') },
-    { href: '/arsa', title: 'Arsa & tarla', count: inventory.byCategory.arsa ?? 0, image: coverFor(latestPool, (c) => c.category === 'arsa') },
+    { href: '/ticari', title: ilan('kategori.ticari'), count: inventory.byCategory.ticari ?? 0, image: coverFor(latestPool, (c) => c.category === 'ticari') },
+    { href: '/arsa', title: t('arsaTarla'), count: inventory.byCategory.arsa ?? 0, image: coverFor(latestPool, (c) => c.category === 'arsa') },
   ];
 
   const regionListingCounts = new Map<string, number>();
@@ -96,7 +101,7 @@ export function SiteHome({ tenant, view, data }: { tenant: Tenant; view: SiteVie
       case 'owner_cta':
         return <OwnerCtaSection tenant={tenant} o={o} valuation={view.features.valuation && view.config.pages.degerleme?.visible !== false} whatsapp={view.features.whatsapp} />;
       case 'text':
-        return <TextSection id={sec.id} o={o} body={sec.body} />;
+        return <TextSection id={sec.id} o={o} body={sec.body} dil={sec.dil} />;
       case 'blog':
         return view.features.blog && view.config.pages.blog?.visible !== false ? <BlogSection posts={posts} o={o} /> : null;
       case 'contact':

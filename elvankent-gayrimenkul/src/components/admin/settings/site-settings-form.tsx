@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { AYAR_FORMLARI } from '@/i18n/tr/panel/ayar-formlari';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -11,18 +14,19 @@ import { saveSiteSettings } from '@/app/actions/admin-settings';
 
 type Precision = 'exact' | 'approximate' | 'neighborhood';
 
-const PRECISION_OPTIONS: { value: Precision; label: string; hint: string }[] = [
-  { value: 'approximate', label: 'Yaklaşık konum (~200 m)', hint: 'Önerilen: adres güvenliği ve ziyaretçi ihtiyacı dengesi.' },
-  { value: 'neighborhood', label: 'Sadece mahalle', hint: 'Haritada yalnızca mahalle alanı gösterilir.' },
-  { value: 'exact', label: 'Tam konum', hint: 'Yalnızca mülk sahibinin onayı varsa kullanın.' },
+const PRECISION_OPTIONS = (t: T<typeof AYAR_FORMLARI.tr>): { value: Precision; label: string; hint: string }[] => [
+  { value: 'approximate', label: t('konum.approximate'), hint: t('konumIpucu.approximate') },
+  { value: 'neighborhood', label: t('konum.neighborhood'), hint: t('konumIpucu.neighborhood') },
+  { value: 'exact', label: t('konum.exact'), hint: t('konumIpucu.exact') },
 ];
 
 export function SiteSettingsForm({ initial, defaults, draftToken = null }: { initial: { hero_title: string; hero_subtitle: string; default_location_precision: Precision }; defaults: { title: string; subtitle: string }; draftToken?: string | null }) {
+  const t = useT(AYAR_FORMLARI);
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  const hint = PRECISION_OPTIONS.find((o) => o.value === v.default_location_precision)?.hint;
+  const hint = PRECISION_OPTIONS(t).find((o) => o.value === v.default_location_precision)?.hint;
 
   return (
     <form
@@ -40,12 +44,12 @@ export function SiteSettingsForm({ initial, defaults, draftToken = null }: { ini
           toast.error(res.error);
           return;
         }
-        toast.success(res.message ?? 'Kaydedildi.');
+        toast.success(res.message ?? t('kaydedildi'));
         router.refresh();
       }}
     >
       <TextField
-        label="Ana sayfa başlığı"
+        label={t('heroBaslik')}
         name="hero_title"
         value={v.hero_title}
         onChange={(x) => setV((s) => ({ ...s, hero_title: x }))}
@@ -53,10 +57,10 @@ export function SiteSettingsForm({ initial, defaults, draftToken = null }: { ini
         counter
         errors={errors}
         placeholder={defaults.title}
-        hint="Boş bırakılırsa varsayılan başlık kullanılır."
+        hint={t('heroBaslikIpucu')}
       />
       <TextAreaField
-        label="Ana sayfa alt başlığı"
+        label={t('heroAltBaslik')}
         name="hero_subtitle"
         value={v.hero_subtitle}
         onChange={(x) => setV((s) => ({ ...s, hero_subtitle: x }))}
@@ -65,9 +69,9 @@ export function SiteSettingsForm({ initial, defaults, draftToken = null }: { ini
         errors={errors}
         placeholder={defaults.subtitle}
       />
-      <Field label="Yeni ilanlarda konum gösterimi" htmlFor="default-precision" hint={hint} error={errors.default_location_precision}>
+      <Field label={t('konumGosterimi')} htmlFor="default-precision" hint={hint} error={errors.default_location_precision}>
         <Select id="default-precision" value={v.default_location_precision} onChange={(e) => setV((s) => ({ ...s, default_location_precision: e.target.value as Precision }))}>
-          {PRECISION_OPTIONS.map((o) => (
+          {PRECISION_OPTIONS(t).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
@@ -76,7 +80,7 @@ export function SiteSettingsForm({ initial, defaults, draftToken = null }: { ini
       </Field>
       <div className="flex justify-end">
         <Button type="submit" loading={pending}>
-          {!pending && <Save />} Kaydet
+          {!pending && <Save />} {t('kaydet')}
         </Button>
       </div>
     </form>

@@ -56,10 +56,11 @@ describe('ziyaretçi sitesi durumu', () => {
     assert.match(read('src/app/actions/public.ts'), /if \(tenant\.siteState !== 'open'\) \{/);
     assert.doesNotMatch(SUSPENDED_SITE_MESSAGE, /abonelik|ödeme/i, 'ziyaretçiye abonelik ayrıntısı söylenmez');
   });
-  test('veritabanı hata kodları Türkçe mesaja çevrilir', () => {
-    const a = read('src/platform/actions.ts');
-    assert.match(a, /subscription_restricted: '/);
-    assert.match(a, /plan_feature_crm: '/);
+  test('veritabanı hata kodları Türkçe mesaja çevrilir', async () => {
+    // İletiler sözlüğe taşındı (i18n/tr/panel/eylem.ts): kaynakta anahtar aramak yerine çıkan ileti sınanır
+    const { mapDbError } = await import('@/platform/actions');
+    assert.match(mapDbError({ message: 'subscription_restricted' }), /^Aboneliğiniz kısıtlı modda: /);
+    assert.match(mapDbError({ message: 'plan_feature_crm' }), /^Bu kayıt türü \(randevu \/ seçki\) planınızda bulunmuyor\.$/);
   });
 });
 

@@ -1,4 +1,6 @@
 import 'server-only';
+import { getT } from '#i18n';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { serverEnv } from '@/lib/server-env';
 
 /**
@@ -26,7 +28,7 @@ export interface MapProvider {
   tileUrl: (z: number, x: number, y: number) => string;
 }
 
-const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıda bulunanlar';
+const OSM_LINK = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 function fill(template: string, z: number, x: number, y: number): string {
   return template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
@@ -34,11 +36,12 @@ function fill(template: string, z: number, x: number, y: number): string {
 
 export function getMapProvider(): MapProvider {
   const { provider, apiKey, style, tileUrl, attribution } = serverEnv.map;
+  const osm = getT(CERCEVE)('haritaAtfi', { osm: OSM_LINK });
   if (provider === 'maptiler' && apiKey) {
     const s = style || 'streets-v2';
     return {
       id: 'maptiler',
-      attribution: attribution || `&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> ${OSM_ATTRIBUTION}`,
+      attribution: attribution || `&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> ${osm}`,
       maxZoom: 19,
       tileUrl: (z, x, y) => `https://api.maptiler.com/maps/${encodeURIComponent(s)}/256/${z}/${x}/${y}.png?key=${encodeURIComponent(apiKey)}`,
     };
@@ -49,7 +52,7 @@ export function getMapProvider(): MapProvider {
       id: 'stadia',
       attribution:
         attribution ||
-        `&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> ${OSM_ATTRIBUTION}`,
+        `&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> ${osm}`,
       maxZoom: 19,
       tileUrl: (z, x, y) => `https://tiles.stadiamaps.com/tiles/${encodeURIComponent(s)}/${z}/${x}/${y}.png?api_key=${encodeURIComponent(apiKey)}`,
     };
@@ -58,17 +61,17 @@ export function getMapProvider(): MapProvider {
     const s = style || 'mapbox/streets-v12';
     return {
       id: 'mapbox',
-      attribution: attribution || `&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> ${OSM_ATTRIBUTION}`,
+      attribution: attribution || `&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> ${osm}`,
       maxZoom: 19,
       tileUrl: (z, x, y) => `https://api.mapbox.com/styles/v1/${s}/tiles/256/${z}/${x}/${y}?access_token=${encodeURIComponent(apiKey)}`,
     };
   }
   if (provider === 'custom' && tileUrl) {
-    return { id: 'custom', attribution: attribution || OSM_ATTRIBUTION, maxZoom: 19, tileUrl: (z, x, y) => fill(tileUrl, z, x, y) };
+    return { id: 'custom', attribution: attribution || osm, maxZoom: 19, tileUrl: (z, x, y) => fill(tileUrl, z, x, y) };
   }
   return {
     id: 'osm',
-    attribution: attribution || OSM_ATTRIBUTION,
+    attribution: attribution || osm,
     maxZoom: 19,
     tileUrl: (z, x, y) => fill('https://tile.openstreetmap.org/{z}/{x}/{y}.png', z, x, y),
   };

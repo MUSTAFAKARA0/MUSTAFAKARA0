@@ -1,11 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useT } from '#i18n';
 import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
 import { submitKarayLead, type KarayLeadState } from '@/app/actions/karay';
+import { KARAY_FORMU } from '@/i18n/tr/karay/form';
+import { vurgula } from '@/i18n/vurgula';
 
 /** Etiket + alan + ipucu + hata: hata ve ipucu alana aria-describedby ile bağlanır */
 function Field({ label, htmlFor, error, hint, required, optional, className, children }: { label: ReactNode; htmlFor: string; error?: string | null; hint?: ReactNode; required?: boolean; optional?: boolean; className?: string; children: ReactNode }) {
+  const t = useT(KARAY_FORMU);
   return (
     <div className={['ky-f', className].filter(Boolean).join(' ')}>
       <label htmlFor={htmlFor}>
@@ -16,7 +20,7 @@ function Field({ label, htmlFor, error, hint, required, optional, className, chi
             *
           </span>
         )}
-        {optional && <span> (isteğe bağlı)</span>}
+        {optional && <span> {t('istegeBagli')}</span>}
       </label>
       {children}
       {hint && !error && (
@@ -41,6 +45,7 @@ const describe = (id: string, error?: string | null, hint?: boolean) => (error ?
  * değişmedi; yalnızca görünüm D "Gün Işığı" tasarımına geçti.
  */
 export function KarayLeadForm() {
+  const t = useT(KARAY_FORMU);
   const [state, action, pending] = useActionState<KarayLeadState, FormData>(submitKarayLead, { status: 'idle' });
   const [kind, setKind] = useState<'info' | 'demo'>('info');
   const started = useRef(0);
@@ -80,7 +85,7 @@ export function KarayLeadForm() {
           <path pathLength={1} d="M19 33l9 9 18-20" />
         </svg>
         <h3>{state.message}</h3>
-        <p>Bu talep KARAYS ekibine iletilir; herhangi bir emlak ofisiyle paylaşılmaz.</p>
+        <p>{t('basariAciklama')}</p>
       </div>
     );
   }
@@ -96,11 +101,11 @@ export function KarayLeadForm() {
       noValidate
     >
       <fieldset className="ky-kind">
-        <legend>Talep türü</legend>
+        <legend>{t('talepTuru')}</legend>
         {(
           [
-            ['info', 'Bilgi al'],
-            ['demo', 'Demo talep et'],
+            ['info', t('bilgiAl')],
+            ['demo', t('demoTalep')],
           ] as const
         ).map(([value, label]) => (
           <label key={value}>
@@ -112,28 +117,28 @@ export function KarayLeadForm() {
         <input type="hidden" name="kind" value={kind} />
       </fieldset>
       <div className="ky-f2">
-        <Field label="Ad soyad" htmlFor="k-name" required error={e.fullName}>
+        <Field label={t('adSoyad')} htmlFor="k-name" required error={e.fullName}>
           <input id="k-name" name="fullName" autoComplete="name" defaultValue={v.fullName} maxLength={120} aria-invalid={Boolean(e.fullName) || undefined} aria-describedby={describe('k-name', e.fullName)} />
         </Field>
-        <Field label="Emlak ofisi" htmlFor="k-company" optional error={e.company}>
+        <Field label={t('emlakOfisi')} htmlFor="k-company" optional error={e.company}>
           <input id="k-company" name="company" autoComplete="organization" defaultValue={v.company} maxLength={160} aria-describedby={describe('k-company', e.company)} />
         </Field>
-        <Field label="E-posta" htmlFor="k-email" error={e.email} hint="E-posta veya telefondan en az biri gerekli.">
+        <Field label={t('eposta')} htmlFor="k-email" error={e.email} hint={t('epostaIpucu')}>
           <input id="k-email" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={v.email} maxLength={160} aria-invalid={Boolean(e.email) || undefined} aria-describedby={describe('k-email', e.email, true)} />
         </Field>
-        <Field label="Telefon" htmlFor="k-phone" error={e.phone}>
+        <Field label={t('telefon')} htmlFor="k-phone" error={e.phone}>
           <input id="k-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={v.phone} maxLength={30} aria-invalid={Boolean(e.phone) || undefined} aria-describedby={describe('k-phone', e.phone)} />
         </Field>
-        <Field label="Şehir" htmlFor="k-city" optional error={e.city} className="ky-f--wide">
+        <Field label={t('sehir')} htmlFor="k-city" optional error={e.city} className="ky-f--wide">
           <input id="k-city" name="city" autoComplete="address-level1" defaultValue={v.city} maxLength={80} aria-describedby={describe('k-city', e.city)} />
         </Field>
-        <Field label="Mesajınız" htmlFor="k-message" optional error={e.message} className="ky-f--wide">
-          <textarea id="k-message" name="message" rows={4} defaultValue={v.message} maxLength={3000} placeholder="Ofisinizi ve ihtiyaçlarınızı kısaca anlatın (ör. ilan sayısı, mevcut web siteniz, alan adınız)." aria-describedby={describe('k-message', e.message)} />
+        <Field label={t('mesajiniz')} htmlFor="k-message" optional error={e.message} className="ky-f--wide">
+          <textarea id="k-message" name="message" rows={4} defaultValue={v.message} maxLength={3000} placeholder={t('mesajOrnegi')} aria-describedby={describe('k-message', e.message)} />
         </Field>
       </div>
       {/* Bot tuzağı: görünmez alan */}
       <div aria-hidden className="ky-trap">
-        <label htmlFor="k-website">Web sitesi</label>
+        <label htmlFor="k-website">{t('webSitesi')}</label>
         <input id="k-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
       <input ref={elapsedRef} type="hidden" name="elapsed" defaultValue="0" />
@@ -142,11 +147,13 @@ export function KarayLeadForm() {
         <label htmlFor="k-kvkk">
           {/* Aydınlatma (bilgilendirme) onayıdır, açık rıza değildir: veriler talebin yanıtlanması için KVKK m.5/2 kapsamında işlenir; rıza/onay dili kullanılmaz. */}
           <span>
-            Talebimin yanıtlanması amacıyla kişisel verilerimin işlenmesine ilişkin{' '}
-            <Link href="/karay/yasal/kvkk" target="_blank" prefetch={false}>
-              Aydınlatma Metni
-            </Link>
-            &apos;ni okudum.
+            {vurgula(
+              t('okudum', { metin: t('aydinlatmaMetni') }),
+              t('aydinlatmaMetni'),
+              <Link href="/karay/yasal/kvkk" target="_blank" prefetch={false}>
+                {t('aydinlatmaMetni')}
+              </Link>,
+            )}
           </span>
         </label>
         {e.kvkk && (
@@ -161,7 +168,7 @@ export function KarayLeadForm() {
         </p>
       )}
       <button type="submit" className="ky-btn ky-btn--pri ky-btn--full" disabled={pending} aria-busy={pending}>
-        {pending ? 'Gönderiliyor…' : kind === 'demo' ? 'Demo talebini gönder' : 'Bilgi talebini gönder'}
+        {pending ? t('gonderiliyor') : kind === 'demo' ? t('demoGonder') : t('bilgiGonder')}
       </button>
     </form>
   );

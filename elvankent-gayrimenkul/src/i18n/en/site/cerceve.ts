@@ -1,0 +1,37 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { CERCEVE } from '@/i18n/tr/site/cerceve';
+
+const en = {
+  whatsappMesaj: 'Hello, I would like some information.',
+  icerigeGec: 'Skip to content',
+  telefon: 'Phone',
+  whatsappIleYazin: 'Message us on WhatsApp',
+  calismaSaatleri: 'Opening hours',
+  ilanAra: 'Search listings',
+  aramaOrnegi: 'Area, listing title or no.',
+  ara: 'Search',
+  hizliKesif: 'Quick links',
+  haritadaAra: 'Search on the map',
+  yakinda: 'Our website is coming soon',
+  bakimda: 'Our website is briefly down for maintenance',
+  yakindaAciklama: 'We are getting our new website ready.',
+  askidaAciklama: 'This website is temporarily unavailable. Please try again later.',
+  bakimdaAciklama: 'We will be back shortly. Thank you for your patience.',
+  onizleme: 'PREVIEW · You are seeing unpublished changes; the live site is not affected.',
+  onizlemedenCik: 'Exit preview',
+  demo: 'DEMO SITE · The listings, people and details on this site are examples, not real.',
+  sayfaKonumu: 'Breadcrumb',
+  anaSayfa: 'Home',
+  ilanlar: 'Listings',
+  bulunamadi: 'We could not find that property.',
+  bulunamadiAciklama: 'The page may have moved, the listing may have been taken down, or the address may be mistyped. You can browse our current listings instead.',
+  anaSayfayaDon: 'Back to home',
+  ilanlaraGit: 'Browse listings',
+  ilanSayisi: { one: '{n} listing', other: '{n} listings' },
+  bolgeRehberi: '{bolge} area guide →',
+  aramaSonuclari: 'Search results',
+  bolgeler: 'Areas',
+  tumBolgeler: 'All areas',
+  haritaAtfi: '{osm} contributors',
+} satisfies Ceviri<typeof CERCEVE>;
+export default en;

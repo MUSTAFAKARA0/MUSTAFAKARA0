@@ -1,9 +1,11 @@
 import 'server-only';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
 import { createServiceClient } from '@/lib/supabase/server';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelT } from '@/platform/auth/panel-dili';
 import type { SessionUser } from '@/platform/auth/session';
-import { orgSchema, type CreateOrgInput } from '@/modules/platform/org-schema';
+import { orgSemasi, type CreateOrgInput } from '@/modules/platform/org-schema';
 import { createInvitationToken } from '@/modules/platform/invitations/token';
 
 /**
@@ -26,9 +28,10 @@ import { createInvitationToken } from '@/modules/platform/invitations/token';
 export type OwnerAccountState = 'invitation_pending' | 'existing_account';
 
 export async function provisionOrganization(session: SessionUser, raw: CreateOrgInput): Promise<{ id: string; ownerEmail: string; ownerAccount: OwnerAccountState }> {
-  const input = orgSchema.parse(raw);
+  const t = await panelT(OFIS_ISLEM);
+  const input = orgSemasi(t).parse(raw);
   const service = createServiceClient();
-  if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
+  if (!service) throw new ActionError(t('anahtarYok'), 'config');
 
   const { data: found } = await session.supabase.rpc('platform_users', { p_search: input.owner_email, p_limit: 20 });
   let ownerId = (found ?? []).find((u) => u.email?.toLowerCase() === input.owner_email)?.user_id ?? null;
@@ -39,7 +42,7 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
       email_confirm: false,
       user_metadata: { full_name: input.owner_name },
     });
-    if (error || !data.user) throw new ActionError('Sahip hesabı oluşturulamadı. Lütfen tekrar deneyin.');
+    if (error || !data.user) throw new ActionError(t('sahipAcilamadi'));
     ownerId = data.user.id;
     createdUser = true;
     await service.from('profiles').update({ full_name: input.owner_name }).eq('id', ownerId);
@@ -58,12 +61,12 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
   });
   if (error) {
     if (createdUser) await service.auth.admin.deleteUser(ownerId);
-    if (error.code === '23505') throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Bu kısa ad veya önek başka bir organizasyonda kullanılıyor.'] });
+    if (error.code === '23505') throw new ActionError(t('alanlar'), 'validation', { slug: [t('kullaniliyor')] });
     assertNoDbError(error);
   }
   const draft = await session.supabase.rpc('site_set_status', { p_org: orgId as string, p_status: 'draft', p_message: undefined });
   if (draft.error) {
-    throw new ActionError(`Organizasyon oluşturuldu (${input.slug}) ancak site taslak durumuna alınamadı. Web Siteleri › Yayın durumu ekranından "Taslak" seçin.`);
+    throw new ActionError(t('taslakAlinamadi', { ad: input.slug }));
   }
   if (createdUser) {
     await logSecurityEvent({ orgId: orgId as string, action: 'user.created', actorId: session.user.id, targetType: 'user', targetId: ownerId, targetLabel: input.owner_name, metadata: { role: 'owner', activation: 'invitation' } });

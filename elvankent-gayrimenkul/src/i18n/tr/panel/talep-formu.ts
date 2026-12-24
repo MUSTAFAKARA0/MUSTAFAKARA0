@@ -1,0 +1,31 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** Yeni talep penceresi (components/admin/crm/new-lead-dialog.tsx) */
+export const TALEP_FORMU = modul('panel/talep-formu', {
+  yeniTalep: 'Yeni talep',
+  aciklama: 'Telefonla, WhatsApp\'tan veya ofiste gelen bir talebi kaydedin.',
+  musteri: 'Müşteri',
+  yeniMusteri: 'Yeni müşteri',
+  kayitliMusteri: 'Kayıtlı müşteri',
+  musteriSecin: 'Müşteri seçin.',
+  secin: 'Seçin',
+  adSoyad: 'Ad soyad',
+  telefon: 'Telefon',
+  eposta: 'E-posta',
+  kaynak: 'Talep kaynağı',
+  tur: 'Talep türü',
+  ilgilendigiIlan: 'İlgilendiği ilan',
+  ilanSecilmedi: 'İlan seçilmedi',
+  butceEnAz: 'Bütçe (en az)',
+  butceEnCok: 'Bütçe (en fazla)',
+  istenenBolge: 'İstenen bölge',
+  bolgeIpucu: 'ör. istenen mahalle veya ilçe',
+  sorumlu: 'Sorumlu',
+  atanmadi: 'Atanmadı',
+  not: 'Not',
+  vazgec: 'Vazgeç',
+  kaydet: 'Talebi kaydet',
+  olusturuldu: 'Talep oluşturuldu.',
+  baglandi: 'Talep oluşturuldu. Bu telefon / e-posta "{ad}" adına kayıtlı olduğu için talep o müşteriye bağlandı.',
+  baglandiAdsiz: 'Talep oluşturuldu. Bu telefon / e-posta mevcut bir müşteri adına kayıtlı olduğu için talep o müşteriye bağlandı.',
+});

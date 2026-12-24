@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 import { decodePreviewPayload } from '@/site-factory/site-info';
 import { buildPreviewModel } from '@/site-preview/model';
@@ -38,7 +40,8 @@ export default async function SitePreviewPage({ searchParams }: PageProps<'/site
       hasBlog={false}
       regions={data.regions.map((x) => ({ slug: x.slug, name: x.name }))}
       content={{ home: data, listing, detail }}
-      label="Önizleme · örnek içerik"
+      // Konsol dili çerezi bu yola gönderilmez: çerçevenin KENDİ metni ?dil= ile gelir. Çizilen site örnek Türkçe sitedir.
+      label={ceviriciSunucu(SITE_SIHIRBAZI, sp.dil === 'en' ? 'en' : 'tr')('onizlemeSeridi')}
       attributes={{
         'data-preview-family': payload.manifest.designFamily,
         'data-preview-site-type': payload.manifest.siteType,

@@ -5,6 +5,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { OFIS_AYRINTI } from '@/i18n/tr/konsol/ofis-ayrinti';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import {
   MAX_RENEWAL_DAYS,
@@ -191,7 +193,8 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     // O-1: plan formuna oturumun aal2 olup olmadığı geçer
     assert.match(src, /aal2=\{session\.mfa\.aal === 'aal2'\}/);
     assert.match(src, /data-testid="open-ended-warning"/);
-    assert.match(src, /dönem sonu \{formatDate\(org\.renewal_at\)\}/);
+    assert.match(src, /\{t\('donemSonu', \{ tarih: formatDate\(org\.renewal_at\) \}\)\}/);
+    assert.equal(OFIS_AYRINTI.tr.donemSonu, 'dönem sonu {tarih}');
   });
 
   test('D-2 organizasyon listesi süresiz aktif abonelikleri ofis durumundan bağımsız listeler (askıdakiler dahil, iptal bildirimi hariç)', () => {
@@ -200,7 +203,7 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(src, /listOpenEndedOrgIds\(session\)/);
     assert.match(src, /data-testid="open-ended-list"/);
     assert.match(src, /href=\{`\/platform\/organizasyonlar\/\$\{r\.id\}`\}/);
-    assert.match(src, /ORG_STATUS_LABELS\[r\.status\]\?\.label/);
+    assert.match(src, /orgStatus\[r\.status\]\?\.label/);
     const q = read('src/modules/billing/open-ended.ts');
     assert.match(q, /rpc\('platform_open_ended_orgs'\)/);
     // Kesin tanım veritabanında (ST-09 davranışı sınar): Aktif, dönem sonu yok, iptal bildirimi yok
@@ -237,13 +240,13 @@ describe('D-3 ortak İstanbul günü modülü; süresiz abonelik uyarısı "Dön
     }
   });
 
-  test('konsol uyarıları süresiz aboneliği "Ödemeler › Dönemi uzat" yoluna yönlendirir (satır korunur)', () => {
-    const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
+  test('konsol uyarıları süresiz aboneliği "Ödemeler › Dönemi uzat" yoluna yönlendirir (satır korunur)', async () => {
+    const detail = await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
     const warn = detail.slice(detail.indexOf('data-testid="open-ended-warning"'), detail.indexOf('</p>', detail.indexOf('data-testid="open-ended-warning"')));
     assert.match(warn, /href="#odemeler"/);
     assert.match(warn, /Dönemi uzat/);
     assert.doesNotMatch(warn, /&quot;Aktif&quot; ile bir dönem sonu atayın/);
-    const list = read('src/app/platform/(konsol)/organizasyonlar/page.tsx');
+    const list = await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/page.tsx');
     assert.match(list, /Ödemeler › Dönemi uzat/);
     assert.doesNotMatch(list, /Plan ve abonelik › Aktif ile dönem sonu atayın/);
   });

@@ -19,10 +19,12 @@ describe('Gerçek ofis işareti', () => {
     assert.equal(isMarkedReal({ enabled: false }, NOW), false, 'bitiş okunamadı');
   });
   test('RO-03 şerit kök düzende kapatılan tek yüzeyde (kiracı sitesi) ofis düzeni ve 404 tarafından yazılır; panel ve konsol kökü değişmedi', () => {
-    assert.match(read('src/app/t/layout.tsx'), /<RootDocument demoNotice=\{false\}>/);
-    assert.match(read('src/app/t/not-found.tsx'), /<DemoNotice \/>/);
-    assert.match(read('src/app/t/[tenant]/layout.tsx'), /const notice = realOffice \? null : <DemoNotice \/>;/);
-    assert.equal(read('src/app/t/[tenant]/layout.tsx').match(/\{notice\}/g).length, 2, 'yayın ve bakım görünümü');
+    // Kiracı kök düzeni app/t/[tenant]/layout.tsx'tir: ofis bilinmiyorsa şerit varsayılanla görünür, biliniyorsa işaret karar verir
+    const kok = read('src/app/t/[tenant]/layout.tsx');
+    assert.match(kok, /if \(!tenant\) return <RootDocument>\{children\}<\/RootDocument>;/, 'bilinmeyen adreste şerit açık');
+    assert.match(kok, /<RootDocument [^>]*demoNotice=\{!realOffice\}>/, 'yayın ve bakım görünümü aynı kabuktan geçer');
+    assert.equal(kok.match(/<RootDocument/g).length, 2, 'şeridi atlayan başka kabuk yok');
+    assert.match(read('src/components/common/root-document.tsx'), /demoNotice = true,/, 'varsayılan açık');
     for (const f of ['src/app/admin/layout.tsx', 'src/app/platform/layout.tsx']) assert.doesNotMatch(read(f), /demoNotice/, f);
   });
   test('RO-04 dizinleme ve ilan DEMO etiketi işarete bakmaz', () => {

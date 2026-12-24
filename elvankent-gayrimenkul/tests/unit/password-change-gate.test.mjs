@@ -12,6 +12,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -189,14 +190,14 @@ describe('PCG-06 M-2 bayrak temizleme', () => {
       assert.doesNotMatch(JSON.stringify(logs), /example\.test|kisi/);
     }
   });
-  test('updatePassword hatayı yutmaz: temizlenemezse açık ileti döner', () => {
-    const auth = read('src/app/actions/auth.ts');
+  test('updatePassword hatayı yutmaz: temizlenemezse açık ileti döner', async () => {
+    const auth = await turkceKaynak('src/app/actions/auth.ts');
     const body = fn(auth, 'export async function updatePassword(');
     assert.match(body, /const cleared = await clearPasswordChangeFlag\(\(\) =>\n\s+service\n\s+\? service\.from\('profiles'\)\.update\(\{ password_change_required: false \}\)\.eq\('id', session\.user\.id\)\n\s+: session\.supabase\.rpc\('clear_password_change_required'\),\n\s+\);/);
     // C-1: temizleme şifre değişikliğinden SONRA (aynı istekte, başarılı updateUser ardından)
     assert.ok(body.indexOf('auth.updateUser({ password: parsed.data })') < body.indexOf('clearPasswordChangeFlag('));
-    assert.match(body.slice(body.indexOf('auth.updateUser({'), body.indexOf('clearPasswordChangeFlag(')), /if \(error\) \{\n\s+return \{ error: authPasswordErrorMessage\(error\.message\) \};/);
-    assert.match(body, /if \(!cleared\) return \{ error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE \};\n\s+return \{ message: 'Şifreniz güncellendi\.' \};/);
+    assert.match(body.slice(body.indexOf('auth.updateUser({'), body.indexOf('clearPasswordChangeFlag(')), /if \(error\) \{\n\s+return \{ error: authPasswordErrorMessage\(error\.message, t\) \};/);
+    assert.match(body, /if \(!cleared\) return \{ error: 'Şifreniz güncellendi ancak [^\n]+' \};\n\s+return \{ message: 'Şifreniz güncellendi\.' \};/);
     assert.doesNotMatch(body, /await session\.supabase\.rpc\('clear_password_change_required'\);/);
   });
 });

@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { Moon, Search, X } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +10,9 @@ import { Input, Select } from '@/components/ui/form-controls';
 import { cn } from '@/lib/utils';
 import { isDefaultState, type CatalogState, type SortKey } from '@/components/site-editor/family-catalog-logic';
 import { SEGMENTS, type SegmentId } from '@/site-factory/catalog-segments';
+
+/** Bölüm adı: Türkçede katalogdaki ad, başka dilde karşılığı */
+export const segmentAdi = (t: T<typeof TASARIM_SUZGECI.tr>, s: (typeof SEGMENTS)[number]): string => (t.locale === 'tr' ? s.label : t(`bolum.${s.id}`));
 
 /**
  * Aile kataloğu filtre çubuğu: segment çipleri (aria-pressed, sayılarla), metin araması, sıralama,
@@ -31,6 +37,7 @@ export function FamilyFilters({
   /** Koyu aile yoksa (ör. ofis için gizlendi) koyu tema anahtarı gösterilmez */
   showDark: boolean;
 }) {
+  const t = useT(TASARIM_SUZGECI);
   const id = useId();
   const chip = (active: boolean) =>
     cn(
@@ -41,28 +48,28 @@ export function FamilyFilters({
   const count = (active: boolean) => cn('numeric text-[11.5px]', !active && 'opacity-80');
   const visible = SEGMENTS.filter((s) => counts[s.id] > 0);
   return (
-    <div role="group" aria-label="Tasarım ailesi filtreleri" className="space-y-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Segment">
+    <div role="group" aria-label={t('filtreler')} className="space-y-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('segment')}>
         <button type="button" aria-pressed={state.segment === 'all'} className={chip(state.segment === 'all')} onClick={() => onChange({ ...state, segment: 'all' })}>
-          Tümü <span className={count(state.segment === 'all')}>{total}</span>
+          {t('tumu')} <span className={count(state.segment === 'all')}>{total}</span>
         </button>
         {visible.map((s) => (
           <button key={s.id} type="button" aria-pressed={state.segment === s.id} className={chip(state.segment === s.id)} onClick={() => onChange({ ...state, segment: state.segment === s.id ? 'all' : s.id })}>
-            {s.label} <span className={count(state.segment === s.id)}>{counts[s.id]}</span>
+            {segmentAdi(t, s)} <span className={count(state.segment === s.id)}>{counts[s.id]}</span>
           </button>
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
         <div className="relative">
           <label htmlFor={`${id}-q`} className="sr-only">
-            Tasarım ailelerinde ara
+            {t('ara')}
           </label>
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id={`${id}-q`} type="search" aria-label="Tasarım ailelerinde ara" value={state.q} maxLength={60} placeholder="Ad, etiket veya kime uygun olduğu" className="pl-10" onChange={(e) => onChange({ ...state, q: e.target.value })} />
+          <Input id={`${id}-q`} type="search" aria-label={t('ara')} value={state.q} maxLength={60} placeholder={t('araIpucu')} className="pl-10" onChange={(e) => onChange({ ...state, q: e.target.value })} />
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor={`${id}-sort`} className="text-[13px] font-semibold text-foreground/80">
-            Sırala
+            {t('sirala')}
           </label>
           <Select id={`${id}-sort`} value={state.sort} onChange={(e) => onChange({ ...state, sort: e.target.value as SortKey })} className="min-w-40">
             {sortOptions.map((o) => (
@@ -74,7 +81,7 @@ export function FamilyFilters({
         </div>
         {showDark && (
           <button type="button" aria-pressed={state.dark} className={chip(state.dark)} onClick={() => onChange({ ...state, dark: !state.dark })}>
-            <Moon className="size-3.5" aria-hidden /> Koyu tema
+            <Moon className="size-3.5" aria-hidden /> {t('koyuTema')}
           </button>
         )}
       </div>
@@ -84,7 +91,7 @@ export function FamilyFilters({
         </p>
         {!isDefaultState(state) && (
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ segment: 'all', q: '', sort: 'recommended', dark: false })}>
-            <X /> Filtreleri temizle
+            <X /> {t('temizle')}
           </Button>
         )}
       </div>

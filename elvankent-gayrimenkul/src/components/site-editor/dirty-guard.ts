@@ -52,6 +52,6 @@ export async function waitForSaveRefresh(timeoutMs = 5000): Promise<void> {
 }
 
 /** Bağlantı tıklamasında: kaydedilmemiş değişiklik varsa onay ister */
-export function confirmLeave(e: { preventDefault: () => void }) {
-  if (hasUnsavedChanges() && !window.confirm('Bu sekmede kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?')) e.preventDefault();
+export function confirmLeave(e: { preventDefault: () => void }, soru: string) {
+  if (hasUnsavedChanges() && !window.confirm(soru)) e.preventDefault();
 }

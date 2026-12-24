@@ -5,6 +5,9 @@
  * site yayın sürümü ve site durumu, alan adları, abonelik). Ofis paneli (kurulum listesi) ve KARAY
  * konsolu (müşteri listesi) AYNI hesabı kullanır. Bayraklar veritabanında _org_onboarding_flags'ten.
  */
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
+import { KURULUM_LISTESI } from '@/i18n/tr/panel/kurulum-listesi';
 
 export interface OnboardingFlags {
   company: boolean;
@@ -55,31 +58,19 @@ export function parseOnboardingFlags(raw: unknown): OnboardingFlags {
   return out;
 }
 
-export function onboardingSteps(flags: OnboardingFlags): OnboardingStep[] {
+/** Adım adı ve ipucu `t`nin dilindedir (konsol Türkçe okur) */
+export function onboardingSteps(flags: OnboardingFlags, t: T<typeof KURULUM_LISTESI.tr> = trCevirici(KURULUM_LISTESI)): OnboardingStep[] {
+  const adim = (key: OnboardingStepKey, done: boolean, required: boolean, href: string | null, hint = t(`ipucu.${key}`)): OnboardingStep => ({ key, label: t(`adim.${key}`), done, required, href, hint });
   return [
-    { key: 'company', label: 'Firma bilgileri', done: flags.company, required: true, href: '/admin/sirket', hint: 'Firma adı ve telefon veya e-posta' },
-    { key: 'logo', label: 'Logo', done: flags.logo, required: true, href: '/admin/sirket', hint: 'Sitede ve panelde görünen logo' },
-    { key: 'contact', label: 'İletişim ve adres', done: flags.contact, required: true, href: '/admin/sirket', hint: 'Telefon ve adres (il veya açık adres)' },
-    { key: 'design', label: 'Tasarım', done: flags.design, required: true, href: '/admin/site/tasarim', hint: 'Tasarım ailesi ve tema' },
-    { key: 'listing', label: 'İlk ilan', done: flags.listing, required: true, href: '/admin/ilanlar/yeni', hint: 'En az bir yayındaki gerçek ilan (demo sayılmaz)' },
-    { key: 'seo', label: 'Arama motoru (SEO)', done: flags.seo, required: true, href: '/admin/site/seo', hint: 'Site başlığı veya açıklaması' },
-    {
-      key: 'publish',
-      label: 'Değişiklikleri yayınla',
-      done: flags.published && !flags.pending_changes,
-      required: true,
-      href: '/admin/site',
-      hint: flags.published && flags.pending_changes ? 'Yayınlanmamış taslak değişiklikler var' : 'Site yönetimi › Değişiklikleri yayınla',
-    },
-    {
-      key: 'domain',
-      label: 'Alan adı',
-      done: flags.domain,
-      required: flags.domain_available,
-      href: flags.domain_available ? '/admin/site/alan-adi' : null,
-      hint: flags.domain_available ? 'Kendi alan adınızı bağlayın' : 'Planınızda özel alan adı yok; site KARAYS adresinde yayınlanır',
-    },
-    { key: 'live', label: 'Site yayına açıldı', done: flags.live, required: false, href: null, hint: 'KARAYS ekibi kontrol ettikten sonra siteyi ziyaretçilere açar' },
+    adim('company', flags.company, true, '/admin/sirket'),
+    adim('logo', flags.logo, true, '/admin/sirket'),
+    adim('contact', flags.contact, true, '/admin/sirket'),
+    adim('design', flags.design, true, '/admin/site/tasarim'),
+    adim('listing', flags.listing, true, '/admin/ilanlar/yeni'),
+    adim('seo', flags.seo, true, '/admin/site/seo'),
+    adim('publish', flags.published && !flags.pending_changes, true, '/admin/site', t(flags.published && flags.pending_changes ? 'ipucu.taslakVar' : 'ipucu.publish')),
+    adim('domain', flags.domain, flags.domain_available, flags.domain_available ? '/admin/site/alan-adi' : null, t(flags.domain_available ? 'ipucu.domain' : 'ipucu.domainYok')),
+    adim('live', flags.live, false, null),
   ];
 }
 
@@ -114,38 +105,43 @@ export interface CustomerStatus {
   issues: string[];
 }
 
-export const CUSTOMER_STATUS_META: Record<CustomerStatusKey, { label: string; tone: CustomerStatus['tone'] }> = {
-  suspended: { label: 'Askıda', tone: 'danger' },
-  invited: { label: 'Davet bekliyor', tone: 'neutral' },
-  setup: { label: 'Kurulumda', tone: 'primary' },
-  ready: { label: 'Yayına hazır', tone: 'warning' },
-  live: { label: 'Yayında', tone: 'success' },
-  attention: { label: 'Dikkat', tone: 'danger' },
-};
+type DurumT = T<typeof KONSOL_DURUM.tr>;
+const TR = trCevirici(KONSOL_DURUM);
+
+export const customerStatusMeta = (t: DurumT): Record<CustomerStatusKey, { label: string; tone: CustomerStatus['tone'] }> => ({
+  suspended: { label: t('musteri.suspended'), tone: 'danger' },
+  invited: { label: t('musteri.invited'), tone: 'neutral' },
+  setup: { label: t('musteri.setup'), tone: 'primary' },
+  ready: { label: t('musteri.ready'), tone: 'warning' },
+  live: { label: t('musteri.live'), tone: 'success' },
+  attention: { label: t('musteri.attention'), tone: 'danger' },
+});
+export const CUSTOMER_STATUS_META = customerStatusMeta(TR);
 
 /** Alan adı bu süreden uzun bekliyorsa (TXT / yönlendirme yapılmadı) dikkat ister */
 export const DOMAIN_WAIT_DAYS = 3;
 const DAY = 86_400_000;
 
-export function customerIssues(input: CustomerStatusInput, now: Date = new Date()): string[] {
+export function customerIssues(input: CustomerStatusInput, now: Date = new Date(), t: DurumT = TR): string[] {
   const issues: string[] = [];
   if (input.orgStatus !== 'active') return issues;
-  if (!input.hasOwner) issues.push('Aktif sahip hesabı yok');
-  if (input.ownerPending && input.invitationStatus === 'expired') issues.push('Sahip davetinin süresi doldu');
-  if (input.ownerPending && (!input.invitationStatus || input.invitationStatus === 'not_sent')) issues.push('Sahip daveti gönderilmedi');
-  if (input.subscriptionStatus === 'past_due') issues.push('Ödeme gecikmede');
-  if (input.subscriptionStatus === 'trialing' && input.trialEndsAt && new Date(input.trialEndsAt).getTime() <= now.getTime()) issues.push('Deneme süresi bitti');
-  if (!input.subscriptionStatus) issues.push('Aktif abonelik yok');
+  if (!input.hasOwner) issues.push(t('sorun.sahipYok'));
+  if (input.ownerPending && input.invitationStatus === 'expired') issues.push(t('sorun.davetDoldu'));
+  if (input.ownerPending && (!input.invitationStatus || input.invitationStatus === 'not_sent')) issues.push(t('sorun.davetYok'));
+  if (input.subscriptionStatus === 'past_due') issues.push(t('sorun.odeme'));
+  if (input.subscriptionStatus === 'trialing' && input.trialEndsAt && new Date(input.trialEndsAt).getTime() <= now.getTime()) issues.push(t('sorun.denemeBitti'));
+  if (!input.subscriptionStatus) issues.push(t('sorun.abonelikYok'));
   if (input.domainsWaiting > 0 && input.domainWaitingSince && now.getTime() - new Date(input.domainWaitingSince).getTime() > DOMAIN_WAIT_DAYS * DAY) {
-    issues.push(`Alan adı ${DOMAIN_WAIT_DAYS} günden uzun süredir bağlanmayı bekliyor`);
+    issues.push(t('sorun.alanAdi', { n: DOMAIN_WAIT_DAYS }));
   }
-  if (input.flags.live && !input.flags.published) issues.push('Site ziyaretçilere açık ama hiç yayınlanmadı');
+  if (input.flags.live && !input.flags.published) issues.push(t('sorun.yayinYok'));
   return issues;
 }
 
-export function customerStatus(input: CustomerStatusInput, now: Date = new Date()): CustomerStatus {
-  const issues = customerIssues(input, now);
-  const make = (key: CustomerStatusKey): CustomerStatus => ({ key, ...CUSTOMER_STATUS_META[key], issues });
+export function customerStatus(input: CustomerStatusInput, now: Date = new Date(), t: DurumT = TR): CustomerStatus {
+  const issues = customerIssues(input, now, t);
+  const meta = customerStatusMeta(t);
+  const make = (key: CustomerStatusKey): CustomerStatus => ({ key, ...meta[key], issues });
   if (input.orgStatus !== 'active') return make('suspended');
   if (issues.length > 0) return make('attention');
   if (input.ownerPending) return make('invited');

@@ -1,4 +1,9 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { GOREV_MODULLERI } from '@/i18n/panel-moduller';
+import { BUGUN } from '@/i18n/tr/panel/bugun';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import Link from '@/components/common/intent-link';
 import {
   AlarmClock,
@@ -14,6 +19,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { Reveal } from '@/components/motion/reveal';
 import { Badge } from '@/components/ui/badge';
@@ -21,23 +27,24 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { NewTaskButton } from '@/components/admin/crm/new-task-button';
 import { TaskList, type TaskListPermissions } from '@/components/admin/crm/task-list';
-import { formatRelativeDate, formatTime, formatWeekday } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
 import { cn } from '@/lib/utils';
-import { APPOINTMENT_STATUS_LABELS, APPOINTMENT_STATUS_TONES, LEAD_INTENT_LABELS } from '@/modules/crm/constants';
+import { APPOINTMENT_STATUS_TONES } from '@/modules/crm/constants';
 import { getTodayData, type Section, type TodayLead } from '@/modules/crm/today';
 import { getMatchNewCount } from '@/modules/crm/match-events';
 import { localDate } from '@/modules/crm/tasks-schema';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 
-export const metadata: Metadata = { title: 'Bugün' };
+export const generateMetadata = panelBasligi(BUGUN, 'baslik');
 
-function greeting(now: Date): string {
+function greeting(now: Date): 'selam.gece' | 'selam.sabah' | 'selam.gun' | 'selam.aksam' {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(now));
-  if (h < 6) return 'İyi geceler';
-  if (h < 12) return 'Günaydın';
-  if (h < 18) return 'İyi günler';
-  return 'İyi akşamlar';
+  if (h < 6) return 'selam.gece';
+  if (h < 12) return 'selam.sabah';
+  if (h < 18) return 'selam.gun';
+  return 'selam.aksam';
 }
 
 /**
@@ -52,6 +59,9 @@ const SUMMARY_ITEM = 'min-w-[9.5rem] flex-1 basis-[calc(50%-0.375rem)] sm:basis-
 
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
+  const t = getT(BUGUN);
+  const { formatRelativeDate, formatTime, formatWeekday } = getFormat();
+  const randevuDurumu: Record<string, string> = etiketHaritasi(CRM, 'randevuDurumu', getT(CRM));
   const [d, matchNew] = await Promise.all([getTodayData(ctx), getMatchNewCount(ctx)]);
   const now = new Date();
   const perms: TaskListPermissions = {
@@ -69,21 +79,21 @@ export default async function TodayPage() {
     d.access.read && overdueN + todayN === 0 && (d.appointments?.total ?? 0) === 0 && (d.newLeads?.total ?? 0) === 0 && (d.followUps?.total ?? 0) === 0;
 
   const summary = [
-    d.access.read && { key: 'gecikmis', label: 'Geciken görev', value: overdueN, icon: AlarmClock, tone: overdueN ? 'danger' : 'muted' },
-    d.access.read && { key: 'gorevler', label: 'Bugünkü görev', value: todayN, icon: ListChecks, tone: todayN ? 'warning' : 'muted' },
+    d.access.read && { key: 'gecikmis', label: t('ozet.geciken'), value: overdueN, icon: AlarmClock, tone: overdueN ? 'danger' : 'muted' },
+    d.access.read && { key: 'gorevler', label: t('ozet.bugunku'), value: todayN, icon: ListChecks, tone: todayN ? 'warning' : 'muted' },
     d.appointments && {
       key: 'randevular',
-      label: 'Yaklaşan randevu',
+      label: t('ozet.randevu'),
       value: d.appointments.total,
       icon: CalendarDays,
       tone: d.appointments.total ? 'info' : 'muted',
     },
-    d.newLeads && { key: 'talepler', label: 'Yeni talep', value: d.newLeads.total, icon: Inbox, tone: d.newLeads.total ? 'primary' : 'muted' },
-    d.followUps && { key: 'takip', label: 'Takibi gelen', value: d.followUps.total, icon: PhoneCall, tone: d.followUps.total ? 'warning' : 'muted' },
+    d.newLeads && { key: 'talepler', label: t('ozet.talep'), value: d.newLeads.total, icon: Inbox, tone: d.newLeads.total ? 'primary' : 'muted' },
+    d.followUps && { key: 'takip', label: t('ozet.takip'), value: d.followUps.total, icon: PhoneCall, tone: d.followUps.total ? 'warning' : 'muted' },
     // P3-2 · Yeni eşleşmeler (yalnız Match paketi ve kurulu şema; danışman yalnız görebildiği müşterilerinkini sayar)
     matchNew !== null && {
       key: 'eslesmeler',
-      label: 'Yeni eşleşme',
+      label: t('ozet.eslesme'),
       value: matchNew,
       icon: Sparkles,
       tone: matchNew ? 'primary' : 'muted',
@@ -92,28 +102,28 @@ export default async function TodayPage() {
   ].filter(Boolean) as { key: string; label: string; value: number; icon: typeof AlarmClock; tone: string; href?: string }[];
 
   return (
-    <>
+    <PanelSozluk moduller={GOREV_MODULLERI}>
       <AdminPageHeader
         overlap={summary.length > 0}
-        title={firstName ? `${greeting(now)}, ${firstName}` : greeting(now)}
+        title={firstName ? t('selamAdli', { selam: t(greeting(now)), ad: firstName }) : t(greeting(now))}
         description={
           <>
             <span className="font-medium text-foreground/80 capitalize">{formatWeekday(now)}</span>
             {' · '}
             {d.access.read
               ? overdueN
-                ? `${overdueN} geciken görevin var; önce onları bitir.`
+                ? t('gecikenVar', { n: overdueN })
                 : todayN
-                  ? `Bugün ${todayN} görevin var.`
-                  : 'Bugün için bekleyen görevin yok.'
-              : 'Günün talepleri, randevuları ve takipleri.'}
+                  ? t('bugunVar', { n: todayN })
+                  : t('bugunYok')
+              : t('gunOzeti')}
           </>
         }
         actions={
           <>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">
-                <LayoutDashboard aria-hidden /> Genel bakış
+                <LayoutDashboard aria-hidden /> {t('genelBakis')}
               </Link>
             </Button>
             <NewTaskButton perms={perms} size="sm" />
@@ -122,7 +132,7 @@ export default async function TodayPage() {
       />
 
       {summary.length > 0 && (
-        <nav aria-label="Bugünün özeti" className="pn-overlap">
+        <nav aria-label={t('ozetEtiketi')} className="pn-overlap">
           {/* Özet kartları başlık şeridine biner; açılışta bir kez sırayla yerine oturur (GSAP, ton ui) */}
           <Reveal as="ul" each when="mount" className="flex flex-wrap gap-3">
             {summary.map((s) => (
@@ -160,7 +170,7 @@ export default async function TodayPage() {
       {nothing && (
         <div className="mb-6 flex items-center gap-3 rounded-2xl border border-success/25 bg-success-soft/60 px-5 py-4">
           <Sparkles aria-hidden className="size-5 shrink-0 text-success" />
-          <p className="text-[14px] font-medium">Bugün için bekleyen iş yok. Yeni bir görev ekleyebilir ya da talepleri gözden geçirebilirsin.</p>
+          <p className="text-[14px] font-medium">{t('isYok')}</p>
         </div>
       )}
 
@@ -169,12 +179,12 @@ export default async function TodayPage() {
           {d.access.read ? (
             <Panel
               id="gorevler"
-              title="Görevlerim"
-              description={d.tasks.planned > 0 ? `Bugün ${d.tasks.doneToday} / ${d.tasks.planned} tamamlandı` : 'Geciken ve bugün son günü olan işler'}
+              title={t('gorevlerim')}
+              description={d.tasks.planned > 0 ? t('tamamlanan', { biten: d.tasks.doneToday, toplam: d.tasks.planned }) : t('gorevlerAciklama')}
               actions={
                 <Button asChild variant="ghost" size="sm">
                   <Link href="/admin/gorevler?sorumlu=ben">
-                    Tümü <ArrowRight aria-hidden />
+                    {getT(PANEL_ORTAK)('tumu')} <ArrowRight aria-hidden />
                   </Link>
                 </Button>
               }
@@ -182,7 +192,7 @@ export default async function TodayPage() {
               {d.tasks.planned > 0 && (
                 <Progress
                   value={pct}
-                  label={`Bugünkü ilerleme: ${d.tasks.doneToday} / ${d.tasks.planned} görev tamamlandı`}
+                  label={t('ilerleme', { biten: d.tasks.doneToday, toplam: d.tasks.planned })}
                   tone={pct >= 100 ? 'success' : 'primary'}
                   className="mb-4"
                 />
@@ -194,29 +204,29 @@ export default async function TodayPage() {
                   {overdueN > 0 && (
                     <div id="gecikmis" className="scroll-mt-24">
                       <h3 className="mb-1 flex items-center gap-2 text-[13px] font-bold tracking-wide text-danger uppercase">
-                        <AlarmClock aria-hidden className="size-4" /> Geciken ({overdueN})
+                        <AlarmClock aria-hidden className="size-4" /> {t('geciken', { adet: overdueN })}
                       </h3>
-                      <TaskList tasks={d.tasks.overdue} perms={perms} nowIso={now.toISOString()} ariaLabel="Geciken görevler" />
+                      <TaskList tasks={d.tasks.overdue} perms={perms} nowIso={now.toISOString()} ariaLabel={t('gecikenGorevler')} />
                     </div>
                   )}
                   <div className={cn(overdueN > 0 && 'mt-4 border-t border-border pt-4')}>
                     <h3 className="mb-1 flex items-center gap-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">
-                      <CalendarClock aria-hidden className="size-4" /> Bugün ({todayN})
+                      <CalendarClock aria-hidden className="size-4" /> {t('bugunSayi', { adet: todayN })}
                     </h3>
                     <TaskList
                       tasks={d.tasks.today}
                       perms={perms}
                       nowIso={now.toISOString()}
-                      ariaLabel="Bugünkü görevler"
-                      emptyText="Bugün son günü olan görev yok."
+                      ariaLabel={t('bugunkuGorevler')}
+                      emptyText={t('bugunBos')}
                     />
                   </div>
                   {d.tasks.priority.length > 0 && (
                     <div className="mt-4 border-t border-border pt-4">
                       <h3 className="mb-1 flex items-center gap-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">
-                        <Flag aria-hidden className="size-4" /> Öncelikli (ileri tarihli)
+                        <Flag aria-hidden className="size-4" /> {t('oncelikli')}
                       </h3>
-                      <TaskList tasks={d.tasks.priority} perms={perms} nowIso={now.toISOString()} ariaLabel="Öncelikli görevler" />
+                      <TaskList tasks={d.tasks.priority} perms={perms} nowIso={now.toISOString()} ariaLabel={t('oncelikliGorevler')} />
                     </div>
                   )}
                 </>
@@ -228,10 +238,9 @@ export default async function TodayPage() {
                 <div className="flex items-start gap-3">
                   <ListChecks aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                   <div>
-                    <p className="text-[14px] font-semibold">Görev ve hatırlatma</p>
+                    <p className="text-[14px] font-semibold">{t('paketBaslik')}</p>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">
-                      Görev atama, son tarih takibi ve hatırlatmalar Profesyonel ve Kurumsal paketlerde. Bu ekranda talepler, randevular ve takipler görünmeye
-                      devam eder.
+                      {t('paketAciklama')}
                     </p>
                   </div>
                 </div>
@@ -242,30 +251,30 @@ export default async function TodayPage() {
           {d.newLeads && (
             <Panel
               id="talepler"
-              title="Yeni talepler"
-              description={d.seesAll ? 'Henüz ilgilenilmemiş talepler' : 'Ortak havuzdaki ve size atanan yeni talepler'}
+              title={t('yeniTalepler')}
+              description={d.seesAll ? t('taleplerHepsi') : t('taleplerHavuz')}
               actions={
                 <Button asChild variant="ghost" size="sm">
                   <Link href="/admin/talepler?durum=new">
-                    Tümü <ArrowRight aria-hidden />
+                    {getT(PANEL_ORTAK)('tumu')} <ArrowRight aria-hidden />
                   </Link>
                 </Button>
               }
             >
-              <LeadRows section={d.newLeads} empty="Yeni talep yok." meta={(l) => formatRelativeDate(l.createdAt, now)} unassigned />
+              <LeadRows section={d.newLeads} empty={t('talepYok')} meta={(l) => formatRelativeDate(l.createdAt, now)} unassigned />
             </Panel>
           )}
         </div>
 
         <div className="min-w-0 space-y-6" data-today-sections>
           {d.appointments && (
-            <Panel id="randevular" title="Yaklaşan randevular" description="Bugün ve sonraki iki gün">
+            <Panel id="randevular" title={t('yaklasanRandevular')} description={t('randevuAciklama')}>
               {!d.appointments.ok ? (
                 <SectionError />
               ) : d.appointments.items.length === 0 ? (
-                <Empty text="Yaklaşan randevu yok." />
+                <Empty text={t('randevuYok')} />
               ) : (
-                <ul className="divide-y divide-border" aria-label="Yaklaşan randevular">
+                <ul className="divide-y divide-border" aria-label={t('yaklasanRandevular')}>
                   {d.appointments.items.map((a) => {
                     const isToday = localDate(a.scheduledAt) === d.today;
                     return (
@@ -277,7 +286,7 @@ export default async function TodayPage() {
                           )}
                         >
                           <span className="text-[15px] leading-none font-bold tabular-nums">{formatTime(a.scheduledAt)}</span>
-                          <span className="mt-1 text-[11px] leading-none">{isToday ? 'Bugün' : formatWeekday(a.scheduledAt).split(' ')[0]}</span>
+                          <span className="mt-1 text-[11px] leading-none">{isToday ? t('baslik') : formatWeekday(a.scheduledAt).split(' ')[0]}</span>
                         </span>
                         <div className="min-w-0 flex-1">
                           {a.customerId && a.customerName ? (
@@ -285,7 +294,7 @@ export default async function TodayPage() {
                               {a.customerName}
                             </Link>
                           ) : (
-                            <p className="text-[14px] font-semibold text-muted-foreground">Müşteri</p>
+                            <p className="text-[14px] font-semibold text-muted-foreground">{t('musteri')}</p>
                           )}
                           {a.propertyId && a.propertyLabel && (
                             <Link
@@ -297,7 +306,7 @@ export default async function TodayPage() {
                           )}
                         </div>
                         <Badge variant={APPOINTMENT_STATUS_TONES[a.status as Enums<'appointment_status'>] ?? 'neutral'}>
-                          {APPOINTMENT_STATUS_LABELS[a.status as Enums<'appointment_status'>] ?? a.status}
+                          {randevuDurumu[a.status] ?? a.status}
                         </Badge>
                       </li>
                     );
@@ -308,43 +317,43 @@ export default async function TodayPage() {
                 href="/admin/randevular"
                 className="mt-2 inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11"
               >
-                Tüm randevular <ArrowRight aria-hidden className="size-4" />
+                {t('tumRandevular')} <ArrowRight aria-hidden className="size-4" />
               </Link>
             </Panel>
           )}
 
           {d.followUps && (
-            <Panel id="takip" title="Takibi gelenler" description="Takip tarihi bugün ya da geçmiş açık talepler">
+            <Panel id="takip" title={t('takibiGelenler')} description={t('takipAciklama')}>
               <LeadRows
                 section={d.followUps}
-                empty="Takibi gelen talep yok."
-                meta={(l) => (l.followUpAt ? `Takip: ${formatRelativeDate(l.followUpAt, now)}` : '')}
+                empty={t('takipYok')}
+                meta={(l) => (l.followUpAt ? t('takip', { tarih: formatRelativeDate(l.followUpAt, now) }) : '')}
               />
             </Panel>
           )}
 
           {d.stale && d.stale.ok && d.stale.items.length > 0 && (
-            <Panel id="bekleyen" title="Bekleyen satış işleri" description="14 günden uzun süredir aynı aşamada">
+            <Panel id="bekleyen" title={t('bekleyenIsler')} description={t('bekleyenAciklama')}>
               <LeadRows
                 section={d.stale}
                 empty=""
-                meta={(l) => (l.stageChangedAt ? `${Math.floor((now.getTime() - new Date(l.stageChangedAt).getTime()) / 86_400_000)} gündür aynı aşamada` : '')}
+                meta={(l) => (l.stageChangedAt ? t('ayniAsamada', { n: Math.floor((now.getTime() - new Date(l.stageChangedAt).getTime()) / 86_400_000) }) : '')}
                 icon={<Hourglass aria-hidden className="size-4 text-warning" />}
               />
             </Panel>
           )}
 
           {d.team && d.team.length > 0 && (
-            <Panel id="ekip" title="Ekip durumu" description="Danışman başına geciken ve bugünkü görevler">
-              <ul className="divide-y divide-border" aria-label="Ekip durumu">
+            <Panel id="ekip" title={t('ekipDurumu')} description={t('ekipAciklama')}>
+              <ul className="divide-y divide-border" aria-label={t('ekipDurumu')}>
                 {d.team.map((m) => (
                   <li key={m.id} className="flex items-center gap-3 py-2.5">
                     <Users aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                     <Link href={`/admin/gorevler?sorumlu=${m.id}`} className="min-w-0 flex-1 truncate text-[14px] font-medium hover:underline">
                       {m.name}
                     </Link>
-                    {m.overdue > 0 && <Badge variant="danger">{m.overdue} geciken</Badge>}
-                    {m.today > 0 && <Badge variant="warning">{m.today} bugün</Badge>}
+                    {m.overdue > 0 && <Badge variant="danger">{t('ekipGeciken', { n: m.overdue })}</Badge>}
+                    {m.today > 0 && <Badge variant="warning">{t('ekipBugun', { n: m.today })}</Badge>}
                   </li>
                 ))}
               </ul>
@@ -352,14 +361,14 @@ export default async function TodayPage() {
           )}
         </div>
       </div>
-    </>
+    </PanelSozluk>
   );
 }
 
 function SectionError() {
   return (
     <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13.5px] text-danger">
-      Bu bölüm şu anda yüklenemedi. Sayfayı yenileyin; sorun sürerse diğer bölümler çalışmaya devam eder.
+      {getT(BUGUN)('bolumHatasi')}
     </p>
   );
 }
@@ -381,6 +390,8 @@ function LeadRows({
   unassigned?: boolean;
   icon?: React.ReactNode;
 }) {
+  const t = getT(BUGUN);
+  const amac: Record<string, string> = etiketHaritasi(CRM, 'talepAmaci', getT(CRM));
   if (!section.ok) return <SectionError />;
   if (section.items.length === 0) return <Empty text={empty} />;
   return (
@@ -391,18 +402,18 @@ function LeadRows({
             {icon}
             <div className="min-w-0 flex-1">
               <Link href={`/admin/talepler/${l.id}`} className="block truncate text-[14px] font-semibold hover:underline">
-                {l.customerName ?? 'Talep'}
+                {l.customerName ?? t('talep')}
               </Link>
               <p className="truncate text-[12.5px] text-muted-foreground">
-                {l.intent ? `${LEAD_INTENT_LABELS[l.intent as Enums<'lead_intent'>] ?? l.intent} · ` : ''}
+                {l.intent ? `${amac[l.intent] ?? l.intent} · ` : ''}
                 {meta(l)}
               </p>
             </div>
-            {unassigned && !l.assignedTo && <Badge variant="outline">Atanmamış</Badge>}
+            {unassigned && !l.assignedTo && <Badge variant="outline">{t('atanmamis')}</Badge>}
           </li>
         ))}
       </ul>
-      {section.total > section.items.length && <p className="mt-2 text-[12.5px] text-muted-foreground">+{section.total - section.items.length} talep daha</p>}
+      {section.total > section.items.length && <p className="mt-2 text-[12.5px] text-muted-foreground">{t('talepDaha', { n: section.total - section.items.length })}</p>}
     </>
   );
 }

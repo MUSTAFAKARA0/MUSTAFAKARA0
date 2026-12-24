@@ -6,6 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPanelTheme } from '@/platform/branding/panel-theme';
@@ -57,12 +58,12 @@ test('AT-04 TableWrap: caption (sr-only), sticky/yoğunluk/kart öznitelikleri; 
   assert.match(ui, /<td role="cell"/);
 });
 
-test('AT-05 boş durum: EmptyFiltered "Filtreleri temizle" bağlantısı sunar', () => {
-  assert.match(read('src/components/panel/empty-filtered.tsx'), /Filtreleri temizle/);
+test('AT-05 boş durum: EmptyFiltered "Filtreleri temizle" bağlantısı sunar', async () => {
+  assert.match(await turkceKaynak('src/components/panel/empty-filtered.tsx'), /Filtreleri temizle/);
 });
 
-test('AT-06 grafik: veri yetersizse dürüst boş durum, SVG title/desc ve tablo yedeği', () => {
-  const c = read('src/components/admin/charts.tsx');
+test('AT-06 grafik: veri yetersizse dürüst boş durum, SVG title/desc ve tablo yedeği', async () => {
+  const c = await turkceKaynak('src/components/admin/charts.tsx');
   assert.match(c, /Henüz yeterli veri yok/);
   assert.match(c, /<title>\{caption\}<\/title>/);
   assert.match(c, /<div className="sr-only">\s*<table>/);
@@ -71,12 +72,12 @@ test('AT-06 grafik: veri yetersizse dürüst boş durum, SVG title/desc ve tablo
   assert.match(s, /<title id=/);
 });
 
-test('AT-07 AdminPageHeader: breadcrumbs ve status eklendi, mevcut back/actions korunur', () => {
+test('AT-07 AdminPageHeader: breadcrumbs ve status eklendi, mevcut back/actions korunur', async () => {
   const ui = read('src/components/panel/ui.tsx');
   assert.match(ui, /breadcrumbs\?: Crumb\[\]/);
   assert.match(ui, /status\?: React\.ReactNode/);
   assert.match(ui, /back\?: \{ href: string; label: string \}/);
-  assert.match(read('src/components/panel/breadcrumbs.tsx'), /aria-label="Sayfa yolu"/);
+  assert.match(await turkceKaynak('src/components/panel/breadcrumbs.tsx'), /aria-label="Sayfa yolu"/);
 });
 
 test('AT-08 her loading.tsx için kardeş page.tsx yönlendirme/notFound/izin çağrısı içermez (akış 200 ile başlar, 404/307 kaybolur)', () => {
@@ -99,7 +100,7 @@ test('AT-09 AppToaster yalnızca panel kök layout larında; diğer yüzeyler es
   assert.match(root, /appToaster = false/);
   assert.match(read('src/app/admin/layout.tsx'), /<RootDocument [^>]*appToaster/);
   assert.match(read('src/app/platform/layout.tsx'), /<RootDocument [^>]*appToaster/); // PR-4: platform kökü artık surface ve headScript da alır (niyet aynı: AppToaster)
-  for (const p of ['src/app/t/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/site-onizleme/layout.tsx']) assert.doesNotMatch(read(p), /appToaster/);
+  for (const p of ['src/app/t/[tenant]/layout.tsx', 'src/app/karay/layout.tsx', 'src/app/site-onizleme/layout.tsx']) assert.doesNotMatch(read(p), /appToaster/);
   assert.match(read('src/components/ui/toast.ts'), /ERROR_TOAST_MS = 8000/);
   assert.match(read('src/app/globals.css'), /\.app-toast\[data-rich-colors='true'\]\[data-type='error'\]/);
 });

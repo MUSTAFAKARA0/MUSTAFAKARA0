@@ -1,11 +1,12 @@
 import 'server-only';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { ActionError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { designLocked, isLockedBrandColorChange } from '@/modules/onboarding/setup-state';
 import { getOrgSetup } from '@/site-editor/setup';
 
-/** Kurulumda seçilen tasarım / palet kilitliyken ofis kullanıcısına gösterilen ortak mesaj (bekleyen migration I) */
-export const DESIGN_LOCKED_MESSAGE = 'Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.';
+/** Kurulumda seçilen tasarım / palet kilitliyken ofis kullanıcısına gösterilen ortak mesajın Türkçesi (bekleyen migration I) */
+export const DESIGN_LOCKED_MESSAGE = SITE_ISLEM.tr.tasarimKilitli;
 
 /**
  * Marka formları (Şirket Ayarları, Site › Genel): ana / vurgu rengi kurulumdan sonra değişemez; ad, slogan, iletişim,
@@ -26,5 +27,5 @@ export async function assertBrandColorsUnlocked(ctx: OrgContext, input: { primar
     draftPrimary: brand?.primary_color ?? null,
     draftAccent: brand?.accent_color ?? null,
   });
-  if (changed) throw new ActionError(DESIGN_LOCKED_MESSAGE, 'design_locked');
+  if (changed) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('tasarimKilitli'), 'design_locked');
 }

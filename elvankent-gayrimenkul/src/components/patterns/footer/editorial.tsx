@@ -1,27 +1,30 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowRight } from 'lucide-react';
+import { getT } from '#i18n';
 import { FooterLinkItem, footerModel, LegalRow, SocialList, type FooterPatternInput } from '@/components/patterns/footer/parts';
+import { ALT_BILGI } from '@/i18n/tr/site/alt-bilgi';
 
 /**
  * Footer deseni · editorial (Luxury): büyük marka cümlesi ve tek çağrı; bağlantılar tek sade
  * satırda (sütun yığını yok). İletişim satır içi, yasal satır en altta. Az ama etkili.
  */
 export function EditorialFooter(props: FooterPatternInput) {
+  const t = getT(ALT_BILGI);
   const m = footerModel(props);
   const links = m.columns.flatMap((c) => c.links).slice(0, 8);
   return (
     <footer data-pattern="karay-pattern:footer/editorial" className="site-footer kp-footer-editorial bg-surface-inverse text-inverse-foreground">
       <div className="container-page kp-ftr-hero">
         {m.logo()}
-        <p className="kp-ftr-statement font-display text-inverse-foreground">{m.about ?? m.s.display_name}</p>
+        <p className="kp-ftr-statement font-display text-inverse-foreground" lang={m.aboutDili}>{m.about ?? m.s.display_name}</p>
         {m.contactHref && (
           <Link href={m.contactHref} className="kp-ftr-cta">
-            Bizimle görüşün <ArrowRight className="size-4" aria-hidden />
+            {t('bizimleGorusun')} <ArrowRight className="size-4" aria-hidden />
           </Link>
         )}
       </div>
       <div className="container-page kp-ftr-line">
-        <nav aria-label="Alt menü">
+        <nav aria-label={t('altMenu')}>
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-3">
             {links.map((l, i) => (
               <li key={`${i}-${l.href}`}>

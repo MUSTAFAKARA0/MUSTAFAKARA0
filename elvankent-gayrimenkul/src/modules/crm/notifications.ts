@@ -1,4 +1,6 @@
 import 'server-only';
+import { etiketHaritasi, trCevirici, type T } from '@/i18n/cekirdek';
+import { BILDIRIM } from '@/i18n/tr/panel/bildirim';
 import { formatTime } from '@/lib/format';
 import { one } from '@/lib/utils';
 import { turkishMatch, turkishPattern } from '@/lib/turkish-search';
@@ -21,18 +23,6 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-const KIND_TITLES: Record<string, string> = {
-  task_assigned: 'Size görev atandı',
-  task_due: 'Bugün son günü olan görev',
-  task_overdue: 'Geciken görev',
-  task_reminder: 'Görev hatırlatması',
-  lead_assigned: 'Size talep atandı',
-  appointment_assigned: 'Size randevu atandı',
-  match_new: 'Yeni eşleşme',
-  collection_opened: 'Sunumunuz ilk kez açıldı',
-  collection_appointment: 'Sunumdan randevu isteği',
-};
-
 const LIST_LIMIT = 20;
 // Bayat zamanlı görev bildirimleri süzüldükten sonra da 20 satır kalabilsin diye biraz fazlası okunur
 const LIST_FETCH = 60;
@@ -46,7 +36,7 @@ const TASK_LIVE_SELECT = 'id, title, status, assigned_to, due_at, all_day';
  *  yetkisiyle oluşturulur: erişimi kalkan kaydın adı görünmez.
  *  KT-12: gecikme / bugün bildirimi yalnız görev hâlâ açık, hâlâ çağırana atanmış ve hâlâ gecikmiş / bugün son günü ise
  *  gösterilir (Bugün ekranıyla aynı kural; task-notification-live.ts). Bayat satır silinmez, okundu bilgisi değişmez. */
-export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean; unread: number; items: NotificationItem[] }> {
+export async function loadNotifications(ctx: OrgContext, t: T<typeof BILDIRIM.tr> = trCevirici(BILDIRIM)): Promise<{ ok: boolean; unread: number; items: NotificationItem[] }> {
   const sync = await ctx.supabase.rpc('crm_sync_my_notifications');
   if (sync.error) return { ok: false, unread: 0, items: [] };
   const { data, error } = await ctx.supabase
@@ -75,10 +65,11 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
     ids('collection_').length ? ctx.supabase.from('collections').select('id').in('id', ids('collection_')) : null,
   ]);
   const taskTitle = new Map((tasks?.data ?? []).map((t) => [t.id, t.title]));
-  const leadName = new Map((leads?.data ?? []).map((l) => [l.id, one(l.customer)?.full_name ?? 'Talep']));
-  const matchRef = new Map((matches?.data ?? []).map((m) => [m.id, one(m.property)?.reference_no ?? 'İlan']));
+  const leadName = new Map((leads?.data ?? []).map((l) => [l.id, one(l.customer)?.full_name ?? t('talep')]));
+  const matchRef = new Map((matches?.data ?? []).map((m) => [m.id, one(m.property)?.reference_no ?? t('ilan')]));
   const showIds = new Set((shows?.data ?? []).map((c) => c.id));
-  const appt = new Map((appts?.data ?? []).map((a) => [a.id, `${formatTime(a.scheduled_at)} · ${one(a.customer)?.full_name ?? 'Randevu'}`]));
+  const appt = new Map((appts?.data ?? []).map((a) => [a.id, `${formatTime(a.scheduled_at, t.locale)} · ${one(a.customer)?.full_name ?? t('randevu')}`]));
+  const basliklar: Record<string, string> = etiketHaritasi(BILDIRIM, 'tur', t);
   const items = rows.map((r): NotificationItem => {
     let detail: string | null = null;
     let href: string | null = null;
@@ -90,11 +81,11 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
       href = detail ? `/admin/talepler/${r.entity_id}` : null;
     } else if (r.kind === 'match_new') {
       const ref = matchRef.get(r.entity_id);
-      detail = ref ? `${ref} · müşteri kriterine uydu` : null;
+      detail = ref ? t('kriter', { ref }) : null;
       href = ref ? '/admin/eslesmeler' : null;
     } else if (r.kind === 'collection_opened' || r.kind === 'collection_appointment') {
       const visible = showIds.has(r.entity_id);
-      detail = visible ? (r.kind === 'collection_opened' ? 'Müşteriniz paylaştığınız seçkiyi açtı' : 'Talep ayrıntısı Talepler ekranında') : null;
+      detail = visible ? (r.kind === 'collection_opened' ? t('seckiAcildi') : t('talepEkraninda')) : null;
       href = visible ? `/admin/koleksiyonlar/${r.entity_id}` : null;
     } else if (r.kind === 'appointment_assigned') {
       detail = appt.get(r.entity_id) ?? null;
@@ -103,8 +94,8 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
     return {
       id: r.id,
       kind: r.kind,
-      title: KIND_TITLES[r.kind] ?? 'Bildirim',
-      detail: detail ?? 'Kayıt artık erişilebilir değil',
+      title: basliklar[r.kind] ?? t('bildirim'),
+      detail: detail ?? t('erisilemez'),
       href,
       read: Boolean(r.read_at),
       createdAt: r.created_at,

@@ -1,3 +1,5 @@
+import { iletiHaritasi } from '@/i18n/cekirdek';
+import { EKIP_ISLEM } from '@/i18n/tr/panel/ekip-islem';
 import { isMissingRpc, type RpcErrorLike } from '@/modules/media/finalize';
 
 /**
@@ -8,11 +10,7 @@ import { isMissingRpc, type RpcErrorLike } from '@/modules/media/finalize';
  */
 export type PlanPrecheckDenial = 'plan_limit_users' | 'subscription_restricted' | 'precheck_unavailable';
 
-export const PLAN_PRECHECK_MESSAGE: Record<PlanPrecheckDenial, string> = {
-  plan_limit_users: 'Planınızın kullanıcı limitine ulaşıldı. Yeni kullanıcı için planınızı yükseltin veya pasif bir kullanıcıyı çıkarın.',
-  subscription_restricted: 'Aboneliğiniz kısıtlı modda: yeni kullanıcı eklenemez. Aboneliği yenileyince haklar hemen geri gelir.',
-  precheck_unavailable: 'Plan bilgileri doğrulanamadı; yeni kullanıcı eklenmedi. Lütfen biraz sonra tekrar deneyin.',
-};
+export const PLAN_PRECHECK_MESSAGE = iletiHaritasi(EKIP_ISLEM, 'onkosul') satisfies Record<PlanPrecheckDenial, unknown>;
 
 interface RpcResult {
   data: unknown;

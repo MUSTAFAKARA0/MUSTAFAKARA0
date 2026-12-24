@@ -13,19 +13,23 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
+import { KARAY_FORMU } from '@/i18n/tr/karay/form';
 import { PAGE_DEFINITIONS } from '../../src/modules/content/default-pages.ts';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
 describe('KVKK / çerez metinleri', () => {
-  test('KVKK-01: KARAYS formu aydınlatma onayı ister, açık rıza istemez', () => {
-    const form = read('src/components/karay/karay-lead-form.tsx');
+  test('KVKK-01: KARAYS formu aydınlatma onayı ister, açık rıza istemez', async () => {
+    // Metin sözlükte (i18n/tr/karay/form.ts); form onu onay kutusunun yanında çizer
+    assert.match(read('src/components/karay/karay-lead-form.tsx'), /<label htmlFor="k-kvkk">[\s\S]{0,400}t\('okudum', \{ metin: t\('aydinlatmaMetni'\) \}\)/);
+    const form = Object.values(KARAY_FORMU.tr).join('\n').replace('{metin}', KARAY_FORMU.tr.aydinlatmaMetni);
     assert.match(form, /kişisel verilerimin işlenmesine ilişkin/);
     assert.match(form, /Aydınlatma Metni[\s\S]{0,80}okudum\./);
     assert.doesNotMatch(form, /kabul ediyorum|izin veriyorum|rıza veriyorum/i);
 
-    const action = read('src/app/actions/karay.ts');
+    const action = await turkceKaynak('src/app/actions/karay.ts');
     assert.match(action, /kvkk: z\.literal\(true, \{ message: 'Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin\.' \}\)/);
   });
 
@@ -42,8 +46,10 @@ describe('KVKK / çerez metinleri', () => {
   });
 
   test('KVKK-03: tercih penceresi analitiği doğru anlatır', () => {
-    const src = read('src/components/common/cookie-consent.tsx');
-    assert.doesNotMatch(src, /kullanılmamaktadır/);
+    // Metin sözlükte (i18n/tr/site/cerez.ts); pencere onu çizer
+    const src = read('src/i18n/tr/site/cerez.ts');
+    assert.match(read('src/components/common/cookie-consent.tsx'), /description=\{t\('analitikAciklama'\)\}/);
+    assert.doesNotMatch(src + read('src/components/common/cookie-consent.tsx'), /kullanılmamaktadır/);
     assert.match(src, /Vercel Web Analytics/);
     assert.match(src, /Speed Insights/);
     assert.match(src, /Yalnızca izin verirseniz yüklenir/);

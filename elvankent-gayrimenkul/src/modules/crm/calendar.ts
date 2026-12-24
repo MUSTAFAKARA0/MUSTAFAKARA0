@@ -1,4 +1,6 @@
 import 'server-only';
+import { getT } from '#i18n';
+import { TAKVIM } from '@/i18n/tr/panel/takvim';
 import { one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import { getMembers, type Member } from './admin-queries';
@@ -27,6 +29,7 @@ type Rel<T> = T | T[] | null;
 export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: CalendarRange, now: Date = new Date()): Promise<CalendarData> {
   const members = await getMembers(ctx);
   const names = new Map(members.map((m) => [m.id, m.name]));
+  const tTakvim = getT(TAKVIM);
   const assignee = p.assignee === 'ben' ? ctx.user.id : p.assignee;
   const wantAppts = p.kind !== 'gorev' && ctx.can('appointments.read') && ctx.hasFeature('crm.appointments');
   const tasksAvailable = canReadTasks(ctx);
@@ -100,11 +103,11 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
       start,
       end,
       allDay: false,
-      title: c?.full_name ? `Randevu · ${c.full_name}` : 'Randevu',
+      title: c?.full_name ? tTakvim('randevuAdi', { ad: c.full_name }) : tTakvim('randevu'),
       status: a.status,
       state: active ? (end < nowIso ? 'overdue' : 'upcoming') : a.status === 'completed' ? 'done' : 'cancelled',
       assignedTo: a.assigned_to,
-      assigneeName: a.assigned_to ? (names.get(a.assigned_to) ?? 'Eski üye') : null,
+      assigneeName: a.assigned_to ? (names.get(a.assigned_to) ?? tTakvim('eskiUye')) : null,
       createdBy: null,
       customerId: a.customer_id,
       customerName: c?.full_name ?? null,
@@ -149,7 +152,7 @@ export async function loadCalendar(ctx: OrgContext, p: CalendarParams, range: Ca
       status: t.status,
       state: t.status === 'done' ? 'done' : t.status === 'cancelled' ? 'cancelled' : end <= nowIso ? 'overdue' : 'upcoming',
       assignedTo: t.assigned_to,
-      assigneeName: t.assigned_to ? (names.get(t.assigned_to) ?? 'Eski üye') : null,
+      assigneeName: t.assigned_to ? (names.get(t.assigned_to) ?? tTakvim('eskiUye')) : null,
       createdBy: t.created_by,
       customerId: t.customer_id,
       customerName: c?.full_name ?? null,

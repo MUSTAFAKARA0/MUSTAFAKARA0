@@ -1,8 +1,11 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useFormat } from '@/hooks/use-format';
+import { RADAR_HARITASI } from '@/i18n/tr/panel/radar-haritasi';
 import type { RadarMapPoint } from '@/modules/crm/radar-view';
 
 /** Ofis rengi (tema belirteci); tanımsızsa metin rengi. Ham renk kodu yazılmaz (panel belirteç kuralı). */
@@ -31,6 +34,8 @@ export default function DemandMapLeaflet({
   ariaLabel: string;
   className?: string;
 }) {
+  const t = useT(RADAR_HARITASI);
+  const { formatNumber } = useFormat();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const [tileError, setTileError] = useState(false);
@@ -53,7 +58,7 @@ export default function DemandMapLeaflet({
       const primary = tokenColor('--primary');
       for (const p of points) {
         const label = document.createElement('span');
-        label.textContent = `${p.name}: ${p.customers.toLocaleString('tr-TR')} müşteri`;
+        label.textContent = t('daire', { ad: p.name, n: formatNumber(p.customers) });
         L.circleMarker([p.lat, p.lng], { radius: p.radius, color: primary, weight: 2, fillColor: primary, fillOpacity: 0.28 })
           .bindTooltip(label, { direction: 'top' })
           .addTo(map);
@@ -77,7 +82,7 @@ export default function DemandMapLeaflet({
       <div ref={containerRef} role="region" aria-label={ariaLabel} className="h-full w-full" />
       {tileError && (
         <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-xs text-foreground/80 shadow">
-          Harita görüntüsü şu anda yüklenemiyor. Daireler ve tablo yine de doğrudur.
+          {t('yuklenemedi')}
         </p>
       )}
     </div>

@@ -2,7 +2,8 @@ import 'server-only';
 import type { z } from 'zod';
 import { safeExternalHref, SOCIAL_URL_FIELDS, SOCIAL_URL_LABELS } from '@/lib/safe-url';
 import { isUuid } from '@/lib/utils';
-import { ActionError, assertNoDbError } from '@/platform/actions';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
+import { ActionError, assertNoDbError, istekCevirici } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
 import { BRAND_FIELDS, SECTION_SCHEMAS, brandDraftSchema, seoSchema, parseSiteConfig, type BrandDraft, type BrandField, type BrandValue, type SiteSection } from '@/site-config/schema';
 import { compileDesign } from '@/site-factory/compile';
@@ -36,7 +37,7 @@ type Db = SessionUser['supabase'];
 export type DraftToken = string | null | undefined;
 
 function assertOrg(orgId: string) {
-  if (!isUuid(orgId)) throw new ActionError('Geçersiz site.');
+  if (!isUuid(orgId)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('siteGecersiz'));
 }
 
 function draftArgs(orgId: string, section: string, value: unknown, expected?: DraftToken) {
@@ -56,9 +57,9 @@ function canonical(v: unknown): string {
 export async function saveDraftSection(db: Db, orgId: string, section: SiteSection, value: unknown, expected?: DraftToken): Promise<string | null> {
   assertOrg(orgId);
   const schema = SECTION_SCHEMAS[section];
-  if (!schema) throw new ActionError('Geçersiz bölüm.');
+  if (!schema) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('bolumGecersiz'));
   const parsed = (schema as z.ZodType).safeParse(value);
-  if (!parsed.success) throw new ActionError(firstIssue(parsed.error));
+  if (!parsed.success) throw new ActionError((_, cevir) => firstIssue(parsed.error, cevir));
   const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, section, parsed.data, expected));
   assertNoDbError(error);
   return data ?? null;
@@ -73,14 +74,14 @@ export async function saveDraftSection(db: Db, orgId: string, section: SiteSecti
  */
 export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft, expected?: DraftToken): Promise<string | null> {
   assertOrg(orgId);
-  if (Object.keys(values ?? {}).some((k) => !(BRAND_FIELDS as readonly string[]).includes(k))) throw new ActionError('Geçersiz marka alanı.');
+  if (Object.keys(values ?? {}).some((k) => !(BRAND_FIELDS as readonly string[]).includes(k))) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('alanGecersiz'));
   const checked = brandDraftSchema.safeParse(values);
-  if (!checked.success) throw new ActionError(firstIssue(checked.error));
+  if (!checked.success) throw new ActionError((_, cevir) => firstIssue(checked.error, cevir));
   const [settings, site] = await Promise.all([
     db.from('organization_settings').select('*').eq('organization_id', orgId).maybeSingle(),
     db.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle(),
   ]);
-  if (!settings.data) throw new ActionError('Site bulunamadı.');
+  if (!settings.data) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('siteYok'));
   const live = settings.data as unknown as Record<string, unknown>;
   const draft: BrandDraft = { ...parseSiteConfig(site.data?.draft).brand };
   const social = SOCIAL_URL_FIELDS as readonly string[];
@@ -97,7 +98,7 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   for (const k of social) {
     const v = draft[k as BrandField];
     if (typeof v === 'string' && v !== '' && safeExternalHref(v) !== v) {
-      const message = `${SOCIAL_URL_LABELS[k]} bağlantısı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.`;
+      const message = (await istekCevirici())(SITE_ISLEM)('sosyalBaglanti', { ad: SOCIAL_URL_LABELS[k] });
       throw new ActionError(message, 'social_url_invalid', { [k]: [message] });
     }
   }
@@ -110,7 +111,7 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
 export async function saveBrandDraft(db: Db, orgId: string, input: BrandInput, expected?: DraftToken): Promise<string | null> {
   assertOrg(orgId);
   const parsed = brandSchema.safeParse(input);
-  if (!parsed.success) throw brandInputError(parsed.error);
+  if (!parsed.success) throw brandInputError(parsed.error, await istekCevirici());
   return saveBrandFields(db, orgId, parsed.data, expected);
 }
 
@@ -138,7 +139,7 @@ export async function saveSeoDraft(db: Db, orgId: string, input: SeoDraftInput, 
   assertOrg(orgId);
   const { data: row, error: readError } = await db.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle();
   assertNoDbError(readError);
-  if (!row) throw new ActionError('Site bulunamadı.');
+  if (!row) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('siteYok'));
   const current = parseSiteConfig(row.draft).seo;
   let token: DraftToken = expected;
   if (input.title !== undefined || input.description !== undefined) {
@@ -147,7 +148,7 @@ export async function saveSeoDraft(db: Db, orgId: string, input: SeoDraftInput, 
       ...(input.title !== undefined ? { title: input.title ?? '' } : {}),
       ...(input.description !== undefined ? { description: input.description ?? '' } : {}),
     });
-    if (!parsed.success) throw new ActionError(firstIssue(parsed.error));
+    if (!parsed.success) throw new ActionError((_, cevir) => firstIssue(parsed.error, cevir));
     if (canonical(parsed.data) !== canonical(current)) {
       const { data, error } = await db.rpc('site_save_draft', draftArgs(orgId, 'seo', parsed.data, token));
       assertNoDbError(error);
@@ -178,13 +179,13 @@ export async function readDarkAllowed(db: Db, orgId: string): Promise<boolean> {
 export async function applyFamilyToDraft(db: Db, orgId: string, familyId: string, allowed?: readonly string[], expected?: DraftToken, darkAllowed?: boolean): Promise<string | null> {
   assertOrg(orgId);
   const family = typeof familyId === 'string' ? findDesignFamily(familyId) : null;
-  if (!family) throw new ActionError('Geçersiz tasarım ailesi.');
-  if (allowed && !allowed.includes(family.id)) throw new ActionError('Bu tasarım ailesi siteniz için açık değil.', 'family_not_allowed');
+  if (!family) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('aileGecersiz'));
+  if (allowed && !allowed.includes(family.id)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('aileKapali'), 'family_not_allowed');
   // Koyu paletli aile koyu görünüm kapalı sitede açık yedek palete düşerdi: sunucu da reddeder (arayüz zaten gizler)
-  if (darkAllowed === false && findPalette(family.palette)?.scheme === 'dark') throw new ActionError('Bu aile koyu görünüm gerektirir.', 'family_not_allowed');
+  if (darkAllowed === false && findPalette(family.palette)?.scheme === 'dark') throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('aileKoyu'), 'family_not_allowed');
   const { data: row, error: readError } = await db.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle();
   assertNoDbError(readError);
-  if (!row) throw new ActionError('Site bulunamadı.');
+  if (!row) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('siteYok'));
   const draftRaw = row.draft && typeof row.draft === 'object' ? (row.draft as Record<string, unknown>) : {};
   const compiled = compileDesign(family, parseSiteConfig(draftRaw));
   const written: (keyof typeof compiled)[] = [];
@@ -217,7 +218,7 @@ export async function publishDraft(db: Db, orgId: string, note?: string): Promis
 /** Seçilen sürümü yeni sürüm olarak yayınlar (geçmiş silinmez) */
 export async function rollbackToVersion(db: Db, orgId: string, version: number): Promise<number> {
   assertOrg(orgId);
-  if (!Number.isInteger(version) || version < 1) throw new ActionError('Geçersiz sürüm.');
+  if (!Number.isInteger(version) || version < 1) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('surumGecersiz'));
   const { data, error } = await db.rpc('site_rollback', { p_org: orgId, p_version: version });
   assertNoDbError(error);
   return data as number;

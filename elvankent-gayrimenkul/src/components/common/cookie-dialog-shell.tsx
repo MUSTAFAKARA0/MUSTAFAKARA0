@@ -1,7 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { useT } from '#i18n';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { CEREZ } from '@/i18n/tr/site/cerez';
 
 /**
  * Çerez tercih penceresinin kabuğu (Radix Dialog). Ayrı dosyadadır: pencere ilk açılışta gerekmediği için
@@ -9,9 +11,10 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
  * cookie-consent.tsx'te kalır.
  */
 export default function CookieDialogShell({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
+  const t = useT(CEREZ);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Çerez tercihleri" description="Hangi çerez türlerine izin verdiğinizi seçebilirsiniz.">
+      <DialogContent title={t('tercihler')} description={t('pencereAciklama')}>
         {children}
       </DialogContent>
     </Dialog>

@@ -1,12 +1,22 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { after } from 'next/server';
+import type { Locale, T } from '@/i18n/cekirdek';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { TALEP_DOGRULAMA } from '@/i18n/tr/ortak/talep';
+import { TALEP_SONUCU } from '@/i18n/tr/site/talep-sonucu';
 import { createServiceClient } from '@/lib/supabase/server';
+import { zodHatasi } from '@/lib/zod-tr';
+import { SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { getRequestFingerprint } from '@/lib/request';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
-import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
-import { criteriaSchema } from '@/modules/crm/criteria-schema';
+import { talepDiliniKaydet } from '@/modules/crm/talep-dili';
+import { appointmentTimestamp, makeEmailField, makePhoneField, makePublicLeadSchema } from '@/modules/crm/validation';
+import { makeCriteriaSchema, parseWholeNumber } from '@/modules/crm/criteria-schema';
 import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { z } from 'zod';
 import { notifyNewLead } from '@/modules/notifications/lead';
@@ -24,12 +34,8 @@ export interface LeadFormState {
 
 const MIN_FILL_MS = 2500;
 
-const SUCCESS: Record<string, string> = {
-  contact: 'Mesajınız alındı. En kısa sürede size dönüş yapacağız.',
-  listing: 'Talebiniz alındı. İlanla ilgili en kısa sürede sizi arayacağız.',
-  appointment: 'Randevu talebiniz alındı. Uygunluk durumunu teyit etmek için sizinle iletişime geçeceğiz.',
-  valuation: 'Değerleme talebiniz alındı. Bilgileri inceleyip sizinle iletişime geçeceğiz.',
-};
+/** Formun gönderildiği sayfanın dili: eylem o sayfanın adresine POST edilir, başlığı proxy yazar (istemcinin değeri ezilir) */
+const istekDili = async (): Promise<Locale> => ((await headers()).get(SITE_LOCALE_HEADER) === 'en' ? 'en' : 'tr');
 
 /**
  * Web sitesi talep formu → müşteri + talep (+ randevu). Kiracı (organizasyon)
@@ -38,20 +44,27 @@ const SUCCESS: Record<string, string> = {
  * veritabanında IP özetine göre hız sınırı.
  */
 export async function submitLead(_prev: LeadFormState, formData: FormData): Promise<LeadFormState> {
+  const locale = await istekDili();
+  const t = ceviriciSunucu(TALEP_SONUCU, locale);
   const values: Record<string, string> = {};
   for (const [k, v] of formData.entries()) {
     if (typeof v === 'string' && !['website', 'elapsed', '$ACTION_ID'].includes(k) && !k.startsWith('$')) values[k] = v.slice(0, 3000);
   }
 
   if (String(formData.get('website') ?? '').length > 0) {
-    return { status: 'success', message: SUCCESS.contact };
+    return { status: 'success', message: t('basari.contact') };
   }
   const elapsed = Number(formData.get('elapsed') ?? 0);
   if (!Number.isFinite(elapsed) || elapsed < MIN_FILL_MS) {
-    return { status: 'error', message: 'Form çok hızlı gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.', values };
+    return { status: 'error', message: t('cokHizli'), values };
   }
 
-  const parsed = publicLeadSchema.safeParse({ ...values, kvkk: formData.get('kvkk') === 'on' });
+  // İngilizcede binlik virgüllü alan ("1,200") kabul edilir; okunamayan değer aynen doğrulamaya gider
+  const m2 = locale === 'tr' ? null : parseWholeNumber(values.valuationM2, locale);
+  const parsed = makePublicLeadSchema(ceviriciSunucu(TALEP_DOGRULAMA, locale)).safeParse(
+    { ...values, ...(m2 !== null && !Number.isNaN(m2) ? { valuationM2: m2 } : {}), kvkk: formData.get('kvkk') === 'on' },
+    { error: zodHatasi(ceviriciSunucu(DOGRULAMA, locale)) },
+  );
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
@@ -62,7 +75,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     const shown = Object.keys(errors).some((k) => visible.includes(k));
     return {
       status: 'error',
-      message: shown ? 'Lütfen işaretli alanları kontrol edin.' : 'Form gönderilemedi. Sayfayı yenileyip tekrar deneyin.',
+      message: shown ? t('isaretliAlanlar') : t('yenileyin'),
       errors,
       values,
     };
@@ -71,16 +84,16 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   const tenant = await getTenantFromRequest();
   const supabase = createServiceClient();
   if (!tenant || !supabase) {
-    return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.', values };
+    return { status: 'error', message: t('kullanilamiyor'), values };
   }
 
   const d = parsed.data;
   // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
   if (tenant.siteState !== 'open') {
-    return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+    return { status: 'error', message: t('kabulEtmiyor'), values };
   }
   if (d.kind === 'appointment' && !tenant.features.crm) {
-    return { status: 'error', message: 'Online randevu şu anda kullanılamıyor. Lütfen bizi arayın.', values };
+    return { status: 'error', message: t('randevuKapali'), values };
   }
 
   const source: Enums<'lead_source'> =
@@ -99,7 +112,8 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     const { data: property } = await supabase.from('properties').select('listing_type').eq('id', d.propertyId).eq('organization_id', tenant.id).maybeSingle();
     if (property) intent = property.listing_type === 'rent' ? 'rent' : 'buy';
   }
-  const details: Record<string, Json> = {};
+  // Ziyaretçinin dili: Türkçede yazılmaz (eski kayıtlarla aynı)
+  const details: Record<string, Json> = locale === 'tr' ? {} : { locale };
   if (d.kind === 'valuation') {
     details.valuation = {
       intent: d.valuationIntent ?? null,
@@ -136,30 +150,30 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     if (error.message === 'rate_limited') {
       return {
         status: 'error',
-        message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.',
+        message: t('cokSayida'),
         values,
       };
     }
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_crm') {
       // Site önbelleği (≤5 dk) eski durumu gösterirken veritabanı formu kapattıysa
-      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+      return { status: 'error', message: t('kabulEtmiyor'), values };
     }
     if (error.message === 'invalid_appointment_time') {
       return {
         status: 'error',
-        message: 'Randevu için en az 1 saat sonrası ve en fazla 120 gün içinde bir zaman seçin.',
-        errors: { appointmentDate: 'Geçerli bir tarih seçin.' },
+        message: t('randevuZamani'),
+        errors: { appointmentDate: t('gecerliTarih') },
         values,
       };
     }
     console.error('[submitLead] rpc failed', error.code);
-    return { status: 'error', message: 'Talebiniz gönderilemedi. Lütfen tekrar deneyin veya bizi arayın.', values };
+    return { status: 'error', message: t('gonderilemedi'), values };
   }
 
   revalidatePath('/admin', 'layout');
   // Ofise e-posta bildirimi yanıt gönderildikten sonra yapılır; ziyaretçiyi bekletmez
   if (leadId) after(() => notifyNewLead(tenant, leadId));
-  return { status: 'success', message: SUCCESS[d.kind] };
+  return { status: 'success', message: t(`basari.${d.kind}`) };
 }
 
 // -----------------------------------------------------------------------------
@@ -172,38 +186,42 @@ export interface SearchRequestState {
   errors?: Record<string, string>;
 }
 
-const searchContactSchema = z
+const makeSearchContactSchema = (t: T<typeof TALEP_DOGRULAMA.tr>, tKriter: T<typeof KRITER.tr>) => z
   .object({
-    fullName: z.string().trim().min(2, { error: 'Adınızı ve soyadınızı yazın.' }).max(100, { error: 'Ad soyad çok uzun.' }),
-    phone: phoneField,
-    email: emailField,
-    message: z.string().trim().max(1000, { error: 'Not en fazla 1000 karakter olabilir.' }).optional(),
-    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+    fullName: z.string().trim().min(2, { error: t('adSoyad') }).max(100, { error: t('adSoyadUzun') }),
+    phone: makePhoneField(t),
+    email: makeEmailField(t),
+    message: z.string().trim().max(1000, { error: tKriter('notUzun') }).optional(),
+    kvkk: z.literal(true, { error: t('kvkk') }),
     marketing: z.boolean(),
     requestId: z.uuid(),
     elapsed: z.number(),
     website: z.string().max(200).optional(),
   })
   .superRefine((d, ctx) => {
-    if (!d.phone && !d.email) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' });
+    if (!d.phone && !d.email) ctx.addIssue({ code: 'custom', path: ['phone'], message: t('ulasim') });
   });
 
 export async function submitSearchRequest(contact: unknown, criteria: unknown): Promise<SearchRequestState> {
-  const c = searchContactSchema.safeParse(contact);
-  if (c.success && c.data.website) return { status: 'success', message: 'Talebiniz alındı. Uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
-  const k = criteriaSchema.safeParse(criteria);
+  const locale = await istekDili();
+  const t = ceviriciSunucu(TALEP_SONUCU, locale);
+  const tKriter = ceviriciSunucu(KRITER, locale);
+  const zodSecenek = { error: zodHatasi(ceviriciSunucu(DOGRULAMA, locale)) };
+  const c = makeSearchContactSchema(ceviriciSunucu(TALEP_DOGRULAMA, locale), tKriter).safeParse(contact, zodSecenek);
+  if (c.success && c.data.website) return { status: 'success', message: t('basari.aramaKisa') };
+  const k = makeCriteriaSchema(tKriter).safeParse(criteria, zodSecenek);
   if (!c.success || !k.success) {
     const errors: Record<string, string> = {};
     for (const issue of [...(c.success ? [] : c.error.issues), ...(k.success ? [] : k.error.issues)]) errors[String(issue.path[0] ?? '_')] ??= issue.message;
-    return { status: 'error', message: 'Lütfen işaretli alanları kontrol edin.', errors };
+    return { status: 'error', message: t('isaretliAlanlar'), errors };
   }
   if (!Number.isFinite(c.data.elapsed) || c.data.elapsed < MIN_FILL_MS) {
-    return { status: 'error', message: 'Form çok hızlı gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.' };
+    return { status: 'error', message: t('cokHizli') };
   }
   const tenant = await getTenantFromRequest();
   const supabase = createServiceClient();
-  if (!tenant || !supabase) return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.' };
-  if (tenant.siteState !== 'open') return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+  if (!tenant || !supabase) return { status: 'error', message: t('kullanilamiyor') };
+  if (tenant.siteState !== 'open') return { status: 'error', message: t('kabulEtmiyor') };
   const d = k.data;
   const { ipHash, userAgent } = await getRequestFingerprint();
   const { data, error } = await supabase.rpc('submit_search_request', {
@@ -237,22 +255,24 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
     p_user_agent: userAgent,
   });
   if (error) {
-    if (error.message === 'rate_limited') return { status: 'error', message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.' };
+    if (error.message === 'rate_limited') return { status: 'error', message: t('cokSayida') };
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_missing' || error.message === 'invalid_organization') {
-      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+      return { status: 'error', message: t('kabulEtmiyor') };
     }
+    // Veritabanının ipucu Türkçedir: yalnız Türkçe sayfada gösterilir
     if (error.message === 'invalid_criteria' || error.message === 'invalid_location') {
-      return { status: 'error', message: error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint) ? error.hint : 'Arama bilgilerinden biri geçersiz. Lütfen kontrol edin.' };
+      return { status: 'error', message: locale === 'tr' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint) ? error.hint : t('aramaGecersiz') };
     }
     console.error('[submitSearchRequest] rpc failed', error.code);
-    return { status: 'error', message: 'Talebiniz gönderilemedi. Lütfen tekrar deneyin veya bizi arayın.' };
+    return { status: 'error', message: t('gonderilemedi') };
   }
   revalidatePath('/admin', 'layout');
   // Tekrar eden gönderim (aynı istek ya da 24 saatte aynı kriter) yeni kayıt açmaz ve ofise ikinci bildirim gitmez
   const res = (data ?? {}) as { lead_id?: string | null; created?: boolean };
   const leadId = res.lead_id;
+  if (res.created && leadId && locale !== 'tr') await talepDiliniKaydet(supabase, tenant.id, leadId, locale, 'submitSearchRequest');
   if (res.created && leadId) after(() => notifyNewLead(tenant, leadId));
-  return { status: 'success', message: 'Talebiniz alındı. Aradığınız özelliklere uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
+  return { status: 'success', message: t('basari.arama') };
 }
 
 /** Ziyaretçi formu: seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli) */
@@ -272,7 +292,7 @@ export async function getPublicCards(ids: unknown): Promise<{ ok: true; items: P
   try {
     const tenant = await getTenantFromRequest();
     if (!tenant) return { ok: false };
-    const items = await getPropertiesByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 100));
+    const items = await getPropertiesByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 100), await istekDili());
     return { ok: true, items };
   } catch {
     return { ok: false };
@@ -285,7 +305,7 @@ export async function getCompareDetails(ids: unknown): Promise<{ ok: true; items
   try {
     const tenant = await getTenantFromRequest();
     if (!tenant) return { ok: false };
-    const items = await getPropertyDetailsByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 4));
+    const items = await getPropertyDetailsByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 4), await istekDili());
     return { ok: true, items };
   } catch {
     return { ok: false };

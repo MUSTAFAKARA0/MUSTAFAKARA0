@@ -13,6 +13,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import {
   parseOrgSetup,
@@ -170,8 +172,8 @@ describe('SU-09 palet adımı', () => {
     // Önizleme çerçevesi de aynı beyaz listeyi uygular
     assert.match(read('src/site-preview/office.ts'), /isPaletteAllowedForFamily\(paletteId, family\.palette\)/);
   });
-  test('palet adımı arayüzü: panel ve giriş tonları gerçek kuruculardan, CSS metni üretilmez; radyo grubu + klavye + 44 px', () => {
-    const ui = read('src/components/admin/setup-palette-step.tsx');
+  test('palet adımı arayüzü: panel ve giriş tonları gerçek kuruculardan, CSS metni üretilmez; radyo grubu + klavye + 44 px', async () => {
+    const ui = await turkceKaynak('src/components/admin/setup-palette-step.tsx');
     assert.match(ui, /buildPanelTheme\(primary, accent, 'light'\)/);
     assert.match(ui, /buildAuthTheme\(primary, accent\)/);
     assert.doesNotMatch(ui, /dangerouslySetInnerHTML|<style|innerHTML|cssText|setProperty/);
@@ -238,15 +240,15 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(page, /if \(!setup \|\| !shouldRedirectToSetup\(setup, true\)\) redirect\('\/admin'\);/);
     assert.match(page, /selectableFamilies\(ctx\.supabase, ctx\.org\.id\)/);
   });
-  test('ofis tasarım işlemleri ve sayfaları kilidi denetler; tasarım sekmesi kilitliyken menüde yok', () => {
-    const actions = read('src/app/actions/admin-site.ts');
+  test('ofis tasarım işlemleri ve sayfaları kilidi denetler; tasarım sekmesi kilitliyken menüde yok', async () => {
+    const actions = await turkceKaynak('src/app/actions/admin-site.ts');
     assert.match(actions, /await assertSectionAllowed\(ctx, section, value\);/);
     assert.match(actions, /if \(isLockedDesignChange\(section, candidate, current\)\) throw new ActionError\(DESIGN_LOCKED, 'design_locked'\);/);
     // Marka formları: ana / vurgu rengi kilitliyken reddedilir (Site › Genel ve Şirket Ayarları); ad, slogan, logo serbest
     assert.match(actions, /export async function updateOfficeSiteBrand[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
     assert.match(read('src/app/actions/admin-settings.ts'), /export async function saveCompanySettings[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
     assert.match(read('src/site-editor/design-lock.ts'), /if \(!designLocked\(setup\)\) return;/);
-    assert.match(read('src/site-editor/design-lock.ts'), /Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\./);
+    assert.match(await turkceKaynak('src/site-editor/design-lock.ts'), /Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\./);
     // Salt okunur renk alanları + not (kilitliyken)
     for (const f of ['src/components/admin/settings/company-form.tsx', 'src/components/site-editor/brand-form.tsx']) {
       assert.match(read(f), /data-testid="colors-locked"/, f);
@@ -254,8 +256,8 @@ describe('SU-05 sunucu sınırları', () => {
     }
     assert.match(read('src/app/admin/(panel)/sirket/page.tsx'), /colorsLocked=\{colorsLocked\}/);
     assert.match(read('src/app/admin/(panel)/site/page.tsx'), /colorsLocked=\{colorsLocked\}/);
-    assert.doesNotMatch(read('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
-    assert.match(read('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
+    assert.doesNotMatch(await turkceKaynak('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
+    assert.match(await turkceKaynak('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
     // Geri almada kilit reddi bağlama özel mesajla
     assert.match(actions, /Bu sürüm farklı bir tasarım kullanıyor; tasarım kilitli olduğu için bu sürüme dönülemez\./);
     assert.match(actions, /e\.code === 'design_locked'\) throw new ActionError\(ROLLBACK_DESIGN_LOCKED, 'design_locked'\)/);
@@ -264,13 +266,13 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(read('src/app/admin/(panel)/site/layout.tsx'), /TABS\.filter\(\(t\) => t\.slug !== 'tasarim'\)/);
     assert.match(read('src/app/admin/(panel)/tasarim/onizleme/page.tsx'), /designLocked\([\s\S]*redirect\('\/admin\/site\/tasarim'\)/);
   });
-  test('eski şemada okuma hata vermez (yalnız eksik şema → akış ve kilit yok); diğer hatalar fırlatılır', () => {
-    const server = read('src/site-editor/setup.ts');
+  test('eski şemada okuma hata vermez (yalnız eksik şema → akış ve kilit yok); diğer hatalar fırlatılır', async () => {
+    const server = await turkceKaynak('src/site-editor/setup.ts');
     assert.match(server, /if \(isMissingDesignAccessSchema\(error\)\) return \{ available: false, setup: null \};/);
-    assert.match(server, /throw new ActionError\('Kurulum durumu okunamadı\. Lütfen sayfayı yenileyin\.', 'setup_read_failed'\);/);
+    assert.match(server, /throw new ActionError\(\(_, cevir\) => 'Kurulum durumu okunamadı\. Lütfen sayfayı yenileyin\.', 'setup_read_failed'\);/);
     assert.match(read('src/modules/platform/design-access.ts'), /\['PGRST202', 'PGRST205', '42883', '42P01'\]/);
     // Aile seçilmeden tamamlanmaz
-    assert.match(server, /if \(!familyId\) throw new ActionError\('Devam etmek için bir tasarım seçin\.', 'family_required'\);/);
+    assert.match(server, /if \(!familyId\) throw new ActionError\(\(_, cevir\) => 'Devam etmek için bir tasarım seçin\.', 'family_required'\);/);
   });
   test('sihirbazla açılan ofis: yalnız seçilen aile izinli; kurulumda o aile önceden seçili', () => {
     assert.match(read('src/app/actions/site-create.ts'), /platform_set_org_design_families', \{ p_org: orgId, p_families: \[family\] \}/);
@@ -284,7 +286,7 @@ describe('SU-05 sunucu sınırları', () => {
   });
   test('önizleme mevcut ofis önizleme çerçevesini kullanır (ikinci motor yok)', () => {
     const flow = read('src/components/admin/setup-flow.tsx');
-    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, \.\.\.\(paletteId \? \{ palet: paletteId \} : \{\}\), s: 'ana-sayfa' \}\)\}`\}/);
+    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, \.\.\.\(paletteId \? \{ palet: paletteId \} : \{\}\), s: 'ana-sayfa', \.\.\.\(t\.locale === 'tr' \? \{\} : \{ dil: t\.locale \}\) \}\)\}`\}/);
     assert.match(flow, /LivePreview/);
     assert.doesNotMatch(flow, /localStorage|sessionStorage/);
   });
@@ -391,10 +393,14 @@ describe('SU-07 otomatik davet', () => {
     }
     assert.doesNotMatch(service, /deleteUser|delete\(\)/);
   });
-  test('arayüz "e-posta sağlayıcısı tarafından kabul edildi" der; "ulaştı" / "teslim edildi" demez', () => {
-    const card = read('src/components/platform/owner-invitation.tsx');
-    assert.match(card, /e-posta sağlayıcısı tarafından kabul edildi/);
-    assert.doesNotMatch(card, /ulaştı|teslim edildi/);
+  test('arayüz "e-posta sağlayıcısı tarafından kabul edildi" der; "ulaştı" / "teslim edildi" demez', async () => {
+    const card = await turkceKaynak('src/components/platform/owner-invitation.tsx');
+    const metinler = Object.values(SAHIP_DAVETI.tr).join('\n');
+    for (const k of ['kabul', 'ilkGonderildi']) {
+      assert.match(SAHIP_DAVETI.tr[k], /e-posta sağlayıcısı tarafından kabul edildi/);
+      assert.ok(card.includes(`t('${k}', {`), k);
+    }
+    assert.doesNotMatch(card + metinler, /ulaştı|teslim edildi/);
   });
   test('gönderildi işareti yazılamazsa uyarı döner', () => {
     assert.match(service, /const marked = await session\.supabase\.rpc\('platform_mark_invitation_sent'[\s\S]*?if \(marked\.error\) \{[\s\S]*?warning:/);

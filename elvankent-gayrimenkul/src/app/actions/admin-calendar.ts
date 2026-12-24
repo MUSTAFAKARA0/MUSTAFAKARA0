@@ -2,10 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { GOREV_ISLEM } from '@/i18n/tr/panel/gorev-islem';
 import { isLocalDay } from '@/modules/crm/calendar-schema';
-import { canWriteTasks } from '@/modules/crm/tasks';
+import { assertTaskDb, canWriteTasks } from '@/modules/crm/tasks';
 import { toDueIso } from '@/modules/crm/tasks-schema';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireFeatureKey, requirePermission } from '@/platform/auth/session';
 
 /**
@@ -23,24 +26,27 @@ const refresh = () => {
   revalidatePath('/admin/randevular');
 };
 
+type IslemT = T<typeof GOREV_ISLEM.tr>;
+
 class ConflictError extends ActionError {
-  constructor() {
-    super('Bu kayıt siz düzenlerken değişti. Takvimi yenileyip tekrar deneyin.', 'version_conflict');
+  constructor(t: IslemT) {
+    super(t('cakisma'), 'version_conflict');
   }
 }
 
-const taskSchema = z.object({
+const makeTaskSchema = (t: IslemT) => z.object({
   id: z.uuid(),
   version: z.number().int().min(1),
-  date: z.string().refine(isLocalDay, 'Geçerli bir tarih seçin.'),
-  time: z.union([z.literal(''), z.string().regex(TIME_RE, 'Saat SS:DD biçiminde olmalı.')]),
+  date: z.string().refine(isLocalDay, t('tarih')),
+  time: z.union([z.literal(''), z.string().regex(TIME_RE, t('saat'))]),
 });
 
-export async function rescheduleTask(input: z.input<typeof taskSchema>): Promise<ActionResult<{ version: number }>> {
+export async function rescheduleTask(input: z.input<ReturnType<typeof makeTaskSchema>>): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(GOREV_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!canWriteTasks(ctx)) requireFeatureKey(ctx, 'crm.tasks');
-    const d = taskSchema.parse(input);
+    const d = makeTaskSchema(t).parse(input);
     const { data: cur, error: readError } = await ctx.supabase
       .from('tasks')
       .select('id, due_at, all_day, remind_at, version, status')
@@ -49,8 +55,8 @@ export async function rescheduleTask(input: z.input<typeof taskSchema>): Promise
       .maybeSingle();
     assertNoDbError(readError);
     if (!cur) throw new NotFoundError();
-    if (cur.version !== d.version) throw new ConflictError();
-    if (cur.status !== 'open') throw new ActionError('Kapalı görevin zamanı değiştirilemez; önce yeniden açın.', 'invalid_task');
+    if (cur.version !== d.version) throw new ConflictError(t);
+    if (cur.status !== 'open') throw new ActionError(t('kapaliGorev'), 'invalid_task');
     const due = toDueIso(d.date, d.time);
     // Hatırlatma, son tarihe olan farkı korur (yoksa yok)
     let remind: string | null = null;
@@ -63,25 +69,26 @@ export async function rescheduleTask(input: z.input<typeof taskSchema>): Promise
       p_request: null,
       p_data: { due_at: due.dueAt, all_day: due.allDay, remind_at: remind } as never,
     });
-    assertNoDbError(error);
+    assertTaskDb(error);
     refresh();
     return { version: Number((data as { version?: number } | null)?.version ?? d.version + 1) };
-  }, 'Görevin zamanı değiştirildi.');
+  }, t('gorevZamani'));
 }
 
-const apptSchema = z.object({
+const makeApptSchema = (t: IslemT) => z.object({
   id: z.uuid(),
   updatedAt: z.iso.datetime({ offset: true }),
-  date: z.string().refine(isLocalDay, 'Geçerli bir tarih seçin.'),
-  time: z.string().regex(TIME_RE, 'Saat SS:DD biçiminde olmalı.'),
+  date: z.string().refine(isLocalDay, t('tarih')),
+  time: z.string().regex(TIME_RE, t('saat')),
   duration: z.number().int().min(15).max(480),
 });
 
-export async function rescheduleAppointment(input: z.input<typeof apptSchema>): Promise<ActionResult<{ conflicts: number }>> {
+export async function rescheduleAppointment(input: z.input<ReturnType<typeof makeApptSchema>>): Promise<ActionResult<{ conflicts: number }>> {
+  const t = await panelT(GOREV_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('appointments.manage');
     requireFeatureKey(ctx, 'crm.appointments');
-    const d = apptSchema.parse(input);
+    const d = makeApptSchema(t).parse(input);
     const start = toDueIso(d.date, d.time).dueAt!;
     const { data, error } = await ctx.supabase
       .from('appointments')
@@ -97,8 +104,8 @@ export async function rescheduleAppointment(input: z.input<typeof apptSchema>): 
       const { data: exists } = await ctx.supabase.from('appointments').select('id, status').eq('id', d.id).eq('organization_id', ctx.org.id).maybeSingle();
       if (!exists) throw new NotFoundError();
       if (exists.status !== 'requested' && exists.status !== 'confirmed')
-        throw new ActionError('Tamamlanan ya da iptal edilen randevunun zamanı değiştirilemez.');
-      throw new ConflictError();
+        throw new ActionError(t('kapaliRandevu'));
+      throw new ConflictError(t);
     }
     // Bilgi: aynı danışmanın üst üste binen etkin randevuları (görebildiği kadarıyla)
     let conflicts = 0;
@@ -117,5 +124,5 @@ export async function rescheduleAppointment(input: z.input<typeof apptSchema>): 
     }
     refresh();
     return { conflicts };
-  }, 'Randevunun zamanı değiştirildi.');
+  }, t('randevuZamani'));
 }

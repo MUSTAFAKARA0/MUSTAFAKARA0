@@ -1,3 +1,5 @@
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { TAKVIM } from '@/i18n/tr/panel/takvim';
 import { addDays, dayStartIso, localDate } from '@/modules/crm/tasks-schema';
 
 /**
@@ -6,7 +8,7 @@ import { addDays, dayStartIso, localDate } from '@/modules/crm/tasks-schema';
  */
 export const CALENDAR_VIEWS = ['gun', 'hafta', 'ay', 'liste'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
-export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = { gun: 'Gün', hafta: 'Hafta', ay: 'Ay', liste: 'Liste' };
+export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = /* @__PURE__ */ etiketHaritasi(TAKVIM, 'gorunum');
 
 export const CALENDAR_KINDS = ['hepsi', 'randevu', 'gorev'] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];

@@ -34,6 +34,9 @@
  *
  * Rastgele şifre yalnız bu işlem sırasında bellekte durur: dönüş değerine, denetim kaydına, hata iletisine ya da günlüğe girmez.
  */
+// '#i18n/…': bu dosya düz Node ile de yüklenir (tests/security)
+import { iletiHaritasi, trCevirici, type T } from '#i18n/cekirdek';
+import { EKIP_ISLEM } from '#i18n/tr/panel/ekip-islem';
 import type { Json } from '@/types/supabase';
 
 export type MemberRole = 'owner' | 'admin' | 'agent' | 'editor' | 'viewer';
@@ -45,11 +48,7 @@ export const PRIVILEGED_TARGET_ROLES: readonly MemberRole[] = ['owner', 'admin']
 
 export type ResetDenial = 'owner_required' | 'mfa_required';
 
-export const RESET_DENIAL_MESSAGE: Record<ResetDenial, string> = {
-  owner_required: 'Yönetici ve sahip hesaplarında şifre ve iki adımlı doğrulama sıfırlamayı yalnızca ofis sahibi yapabilir.',
-  mfa_required:
-    'Bu işlem için oturumunuzu iki adımlı doğrulama koduyla açmış olmanız gerekir. Hesabım sayfasından iki adımlı doğrulamayı kurun, çıkış yapıp kodla yeniden giriş yapın.',
-};
+export const RESET_DENIAL_MESSAGE = iletiHaritasi(EKIP_ISLEM, 'ret') satisfies Record<ResetDenial, unknown>;
 
 /** İşlem reddedilecekse nedenini, serbestse null döndürür. Bilinmeyen rol / seviye her zaman reddedilir. */
 export function memberResetDenial(input: { actorRole: string; actorAal: string; targetRole: string; targetWasPrivileged?: boolean }): ResetDenial | null {
@@ -133,7 +132,7 @@ export interface MemberResetOutcome {
   recoveryEmail: StepResult;
   /** Oturum kayıtları ve yenileme jetonları: şifre yenilendiyse kimlik sunucusu siler; yenilenmediyse açık kalır */
   sessions: 'revoked' | 'not_revoked';
-  /** Kullanıcıya gösterilecek hata (başarısızlıkta) */
+  /** Kullanıcıya gösterilecek hata (başarısızlıkta), `t`nin dilinde */
   error: string | null;
   /** Yarım kalan işlem için sıradaki adım (başarısızlıkta) */
   recovery: string | null;
@@ -146,7 +145,7 @@ export interface MemberResetOutcome {
  * Zorunluluk şifreden ÖNCE işaretlenir: işaret yazılamazsa şifre hiç değişmez. Bağlantı, şifre değiştikten SONRA üretilir
  * (önceki bağlantılar ve oturumlar geçersiz olduktan sonra); gönderilemezse işlem yarım sayılır ve yeniden çalıştırılabilir.
  */
-export async function performMemberReset(deps: MemberResetDeps, input: { kind: ResetKind; userId: string }): Promise<MemberResetOutcome> {
+export async function performMemberReset(deps: MemberResetDeps, input: { kind: ResetKind; userId: string }, t: T<typeof EKIP_ISLEM.tr> = trCevirici(EKIP_ISLEM)): Promise<MemberResetOutcome> {
   const out: MemberResetOutcome = {
     ok: false,
     kind: input.kind,
@@ -177,13 +176,13 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
     }
     if ('error' in listed) {
       out.mfa = 'failed';
-      out.error = 'Doğrulama bilgileri okunamadı. Hiçbir değişiklik yapılmadı; lütfen tekrar deneyin.';
+      out.error = t('sifirlama.okunamadi');
       return out;
     }
     out.mfaFactorsFound = listed.ids.length;
     if (listed.ids.length === 0) {
       out.mfa = 'not_attempted';
-      out.error = 'Bu kullanıcıda iki adımlı doğrulama kurulu değil.';
+      out.error = t('sifirlama.kuruluDegil');
       return out;
     }
     for (const id of listed.ids) {
@@ -191,9 +190,9 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
         out.mfa = 'failed';
         out.error =
           out.mfaFactorsDeleted > 0
-            ? 'İki adımlı doğrulama yalnızca kısmen sıfırlandı; şifre ve oturumlar değiştirilmedi.'
-            : 'İki adımlı doğrulama sıfırlanamadı. Hiçbir değişiklik yapılmadı.';
-        out.recovery = 'İşlemi yeniden çalıştırın; kalan doğrulayıcılar silinip şifre yenilenecek.';
+            ? t('sifirlama.kismen')
+            : t('sifirlama.olmadi');
+        out.recovery = t('sifirlama.kismenSonra');
         return out;
       }
       out.mfaFactorsDeleted += 1;
@@ -203,13 +202,13 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
 
   // Bundan sonra başarısız olan her adım, doğrulama sıfırlamada YARIM durum demektir: faktörler silinmiş, oturumlar açık
   const half = input.kind === 'mfa';
-  const halfRecovery = 'Aynı kullanıcı için "Şifre belirleme bağlantısı gönder" işlemini hemen çalıştırın; şifre yenilenince açık oturumlar kapanır.';
+  const halfRecovery = t('sifirlama.yarimSonra');
 
   if (!(await step(() => deps.requirePasswordChange(input.userId)))) {
     out.forceChange = 'failed';
     out.error = half
-      ? 'İki adımlı doğrulama sıfırlandı ancak şifre yenilenemedi: kullanıcının açık oturumları KAPATILAMADI.'
-      : 'Şifre yenilenemedi. Hiçbir değişiklik yapılmadı; lütfen tekrar deneyin.';
+      ? t('sifirlama.yarim')
+      : t('sifirlama.yenilenemedi');
     out.recovery = half ? halfRecovery : null;
     return out;
   }
@@ -219,8 +218,8 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
   if (!(await step(() => deps.setPassword(input.userId, password)))) {
     out.password = 'failed';
     out.error = half
-      ? 'İki adımlı doğrulama sıfırlandı ancak şifre yenilenemedi: kullanıcının açık oturumları KAPATILAMADI.'
-      : 'Şifre güncellenemedi. Mevcut şifre ve oturumlar değişmedi; lütfen tekrar deneyin.';
+      ? t('sifirlama.yarim')
+      : t('sifirlama.guncellenemedi');
     out.recovery = half ? halfRecovery : null;
     return out;
   }
@@ -229,8 +228,8 @@ export async function performMemberReset(deps: MemberResetDeps, input: { kind: R
 
   if (!(await step(() => deps.sendRecoveryLink(input.userId)))) {
     out.recoveryEmail = 'failed';
-    out.error = 'Şifre sıfırlandı ve açık oturumlar kapatıldı, ancak şifre belirleme bağlantısı e-postayla gönderilemedi.';
-    out.recovery = 'İşlemi birazdan yeniden çalıştırın; kişi giriş sayfasındaki "Şifremi unuttum" ile de kendi bağlantısını isteyebilir.';
+    out.error = t('sifirlama.postaGitmedi');
+    out.recovery = t('sifirlama.postaSonra');
     return out;
   }
   out.recoveryEmail = 'ok';

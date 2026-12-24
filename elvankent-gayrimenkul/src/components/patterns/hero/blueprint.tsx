@@ -1,11 +1,15 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowUpRight } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
+import { getT } from '#i18n';
+import { CumledeOfisMetni } from '@/components/content/ofis-metni';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
 import { HeroSearch } from '@/components/search/hero-search';
-import { formatNumber } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -15,20 +19,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * arama çubuğu. Düzen, boşluk ve hizalama öne çıkar; süsleme yok.
  */
 export function BlueprintHero(props: HeroPatternProps) {
+  const t = getT(ANASAYFA);
+  const ilan = getT(ILAN);
+  const { formatNumber } = getFormat();
   const c = heroContent(props);
   const { spotlight, inventory, options } = props;
   const index = [
-    { href: '/satilik', label: 'Satılık', count: inventory.byListingType.sale },
-    { href: '/kiralik', label: 'Kiralık', count: inventory.byListingType.rent },
-    { href: '/konut', label: 'Konut', count: inventory.byCategory.konut ?? 0 },
-    { href: '/ticari', label: 'Ticari', count: inventory.byCategory.ticari ?? 0 },
-    { href: '/arsa', label: 'Arsa', count: inventory.byCategory.arsa ?? 0 },
+    { href: '/satilik', label: ilan('tur.sale'), count: inventory.byListingType.sale },
+    { href: '/kiralik', label: ilan('tur.rent'), count: inventory.byListingType.rent },
+    { href: '/konut', label: ilan('kategori.konut'), count: inventory.byCategory.konut ?? 0 },
+    { href: '/ticari', label: ilan('kategori.ticari'), count: inventory.byCategory.ticari ?? 0 },
+    { href: '/arsa', label: ilan('kategori.arsa'), count: inventory.byCategory.arsa ?? 0 },
   ].filter((x) => x.count > 0);
   return (
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/blueprint" className="kp-hero-blueprint container-page kp-pad-top">
       <div className="kp-rule-grid grid gap-y-10 lg:grid-cols-12">
         <div className="flex flex-col lg:col-span-5">
-          <p className="kp-kicker text-muted-foreground">
+          <p className="kp-kicker text-muted-foreground" lang={c.eyebrowDili}>
             <span className="numeric text-foreground">00</span> — {c.eyebrow}
           </p>
           <h1 id="hero-baslik" className="mt-5 font-display text-display-xl text-foreground">
@@ -36,13 +43,13 @@ export function BlueprintHero(props: HeroPatternProps) {
           </h1>
           <p className="mt-5 max-w-md text-[16px] leading-relaxed text-muted-foreground">{c.subtitle}</p>
           {index.length > 0 && (
-            <ol className="kp-index mt-10" aria-label="Portföy dizini">
+            <ol className="kp-index mt-10" aria-label={t('portfoyDizini')}>
               {index.map((x, i) => (
                 <li key={x.href}>
                   <Link href={x.href} className="kp-index-row group">
                     <span className="numeric text-muted-foreground">{pad(i + 1)}</span>
                     <span className="font-medium text-foreground">{x.label}</span>
-                    <span className="numeric ml-auto text-muted-foreground">{formatNumber(x.count)} ilan</span>
+                    <span className="numeric ml-auto text-muted-foreground">{t('ilanSayisi', { n: formatNumber(x.count) })}</span>
                     <ArrowUpRight className="size-4 text-muted-foreground transition" aria-hidden />
                   </Link>
                 </li>
@@ -61,9 +68,9 @@ export function BlueprintHero(props: HeroPatternProps) {
           {!c.heroImage && spotlight && (
             <figcaption className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-muted-foreground">
               <Link href={`/ilan/${spotlight.slug}`} className="line-clamp-1 hover:text-foreground">
-                Görseldeki ilan: {spotlight.title}
+                <CumledeOfisMetni cumle={t('gorseldekiIlan', { baslik: spotlight.title })} metin={spotlight.title} ceviri={spotlight.ceviri} />
               </Link>
-              {c.area && <span className="shrink-0">{c.area}</span>}
+              {c.area && <span className="shrink-0" lang={c.areaDili}>{c.area}</span>}
             </figcaption>
           )}
         </figure>

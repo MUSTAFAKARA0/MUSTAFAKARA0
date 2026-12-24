@@ -1,13 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, ChevronDown, GitCompareArrows, Heart, Menu, MapPin, Phone } from 'lucide-react';
+import { useT } from '#i18n';
+import Link from '@/components/common/site-link';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
 import { useCompare, useFavorites, useHydrated } from '@/hooks/use-local-list';
+import { UST_CUBUK } from '@/i18n/tr/site/ust-cubuk';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/site-config/nav';
 import { isNavItemActive, isNavItemOrChildActive } from '@/components/layout/nav-active';
@@ -16,23 +18,27 @@ import { isNavItemActive, isNavItemOrChildActive } from '@/components/layout/nav
 function NavLink({ item, children, ...props }: { item: NavItem; children: React.ReactNode } & Omit<React.ComponentProps<'a'>, 'href'>) {
   if (item.external) {
     return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" {...props}>
+      <a href={item.href} target="_blank" rel="noopener noreferrer" lang={item.dil} {...props}>
         {children}
       </a>
     );
   }
   return (
-    <Link href={item.href} {...props}>
+    <Link href={item.href} lang={item.dil} {...props}>
       {children}
     </Link>
   );
 }
 
-/** placement: inline (logo ile aynı satır) · row (ortalı logolu header'da ayrı menü satırı) */
-export function DesktopNav({ items, placement = 'inline' }: { items: NavItem[]; placement?: 'inline' | 'row' }) {
+/**
+ * placement: inline (logo ile aynı satır) · row (ortalı logolu header'da ayrı menü satırı).
+ * genis: üst çubukta dil seçici de varken satır içi menü 1280 px'ten itibaren açılır (altında menü düğmesi; çakışma olmaz)
+ */
+export function DesktopNav({ items, placement = 'inline', genis = false }: { items: NavItem[]; placement?: 'inline' | 'row'; genis?: boolean }) {
+  const t = useT(UST_CUBUK);
   const pathname = usePathname();
   return (
-    <nav aria-label="Ana menü" className="hidden lg:block">
+    <nav aria-label={t('anaMenu')} className={genis ? 'hidden xl:block' : 'hidden lg:block'}>
       <ul className="flex items-center gap-1">
         {items.map((item) => {
           const active = isNavItemOrChildActive(pathname, item);
@@ -94,8 +100,9 @@ export function HeaderActions({
   whatsappHref?: string | null;
   mobilePhoneHref?: string | null;
   showFavorites?: boolean;
-  cta?: { label: string; href: string } | null;
+  cta?: { label: string; href: string; dil?: 'tr' } | null;
 }) {
+  const t = useT(UST_CUBUK);
   const { items: favorites } = useFavorites();
   const { items: compare } = useCompare();
   const hydrated = useHydrated();
@@ -107,7 +114,7 @@ export function HeaderActions({
         <Link
           href="/karsilastir"
           className="relative hidden size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground sm:inline-flex"
-          aria-label={`Karşılaştırma listesi (${compareCount} ilan)`}
+          aria-label={t('karsilastirmaListesi', { n: compareCount })}
         >
           <GitCompareArrows className="size-5" />
           <CountBadge count={compareCount} />
@@ -117,7 +124,7 @@ export function HeaderActions({
         <Link
           href="/favoriler"
           className="relative inline-flex size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground"
-          aria-label={favCount > 0 ? `Favorilerim (${favCount} ilan)` : 'Favorilerim'}
+          aria-label={favCount > 0 ? t('favorilerimSayili', { n: favCount }) : t('favorilerim')}
         >
           <Heart className="size-5" />
           <CountBadge count={favCount} />
@@ -127,7 +134,7 @@ export function HeaderActions({
         <a
           href={mobilePhoneHref}
           className="inline-flex size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:hidden"
-          aria-label="Arayın"
+          aria-label={t('arayin')}
         >
           <Phone className="size-5" />
         </a>
@@ -138,14 +145,14 @@ export function HeaderActions({
           target="_blank"
           rel="noopener noreferrer"
           className="hidden size-11 items-center justify-center rounded-xl text-foreground/80 transition hover:bg-surface-muted hover:text-foreground md:inline-flex"
-          aria-label="WhatsApp'tan yazın"
+          aria-label={t('whatsapptanYazin')}
         >
           <WhatsAppIcon className="size-5" />
         </a>
       )}
       {cta ? (
         <Button asChild size="sm" className="ml-1 hidden h-10 rounded-xl px-4 md:inline-flex">
-          <Link href={cta.href}>{cta.label}</Link>
+          <Link href={cta.href} lang={cta.dil}>{cta.label}</Link>
         </Button>
       ) : phoneHref ? (
         <Button asChild size="sm" className="ml-1 hidden h-10 rounded-xl px-4 md:inline-flex">
@@ -156,7 +163,7 @@ export function HeaderActions({
         </Button>
       ) : (
         <Button asChild size="sm" className="ml-1 hidden h-10 rounded-xl px-4 md:inline-flex">
-          <Link href="/iletisim">Bize ulaşın</Link>
+          <Link href="/iletisim">{t('bizeUlasin')}</Link>
         </Button>
       )}
     </>
@@ -171,6 +178,9 @@ export function MobileMenu({
   whatsappHref,
   address,
   showFavorites = true,
+  dilSecici = null,
+  genis = false,
+  hepAcik = false,
 }: {
   items: NavItem[];
   name: string;
@@ -179,7 +189,14 @@ export function MobileMenu({
   whatsappHref: string | null;
   address: string | null;
   showFavorites?: boolean;
+  /** Menünün İLK öğesi (yalnız birden çok dili açık sitede) */
+  dilSecici?: React.ReactNode;
+  /** DesktopNav ile aynı değer: menü düğmesi satır içi menü açılana dek görünür */
+  genis?: boolean;
+  /** Menü düğmesi her ekranda görünür (satır içi menüsü olmayan saydam desen) */
+  hepAcik?: boolean;
 }) {
+  const t = useT(UST_CUBUK);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const { items: compare } = useCompare();
@@ -189,21 +206,21 @@ export function MobileMenu({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted lg:hidden"
-          aria-label="Menüyü aç"
+          className={`inline-flex size-11 items-center justify-center rounded-xl text-foreground transition hover:bg-surface-muted ${hepAcik ? '' : genis ? 'xl:hidden' : 'lg:hidden'}`}
+          aria-label={t('menuyuAc')}
         >
           <Menu className="size-6" />
         </button>
       </DialogTrigger>
       <SheetContent
         title={name}
-        description="Site menüsü"
+        description={t('siteMenusu')}
         footer={
           <div className="grid grid-cols-2 gap-2 pb-1">
             {phoneHref && (
               <Button asChild variant="outline">
                 <a href={phoneHref}>
-                  <Phone /> Arayın
+                  <Phone /> {t('arayin')}
                 </a>
               </Button>
             )}
@@ -217,7 +234,8 @@ export function MobileMenu({
           </div>
         }
       >
-        <nav aria-label="Mobil menü">
+        {dilSecici}
+        <nav aria-label={t('mobilMenu')}>
           <ul className="-mx-2 space-y-0.5">
             {items.map((item) => {
               const active = isNavItemActive(pathname, item);
@@ -257,10 +275,10 @@ export function MobileMenu({
         </nav>
         <div className={cn('mt-6 grid grid-cols-2 gap-2 text-sm', !showFavorites && 'hidden')}>
           <Link href="/favoriler" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl border border-border px-3 py-3 font-medium">
-            <Heart className="size-4" /> Favorilerim
+            <Heart className="size-4" /> {t('favorilerim')}
           </Link>
           <Link href="/karsilastir" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl border border-border px-3 py-3 font-medium">
-            <GitCompareArrows className="size-4" /> Karşılaştır{hydrated && compare.length > 0 ? ` (${compare.length})` : ''}
+            <GitCompareArrows className="size-4" /> {t('karsilastir')}{hydrated && compare.length > 0 ? ` (${compare.length})` : ''}
           </Link>
         </div>
         {(phoneLabel || address) && (

@@ -2,14 +2,23 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useT } from '#i18n';
 import { Save } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { setAgentScope } from '@/app/actions/admin-customers';
-import { AGENT_SCOPE_HINTS, AGENT_SCOPE_LABELS, AGENT_SCOPES, type AgentScope } from '@/modules/crm/constants';
+import { AGENT_SCOPES, type AgentScope } from '@/modules/crm/constants';
 
 /** P2-A · Danışman görünürlük politikası (crm_settings.agent_scope). Karar veritabanında (RLS) uygulanır. */
 export function AgentScopeForm({ initial }: { initial: AgentScope }) {
+  const t = useT(KAYIT_DEVRI);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tCrm = useT(CRM);
+  const [adlar, ipuclari] = [etiketHaritasi(CRM, 'gorunurluk', tCrm), etiketHaritasi(CRM, 'gorunurlukIpucu', tCrm)];
   const router = useRouter();
   const [value, setValue] = useState<AgentScope>(initial);
   const [pending, setPending] = useState(false);
@@ -23,7 +32,7 @@ export function AgentScopeForm({ initial }: { initial: AgentScope }) {
         try {
           const res = await setAgentScope(value);
           if (!res.ok) return void toast.error(res.error);
-          toast.success(res.message ?? 'Kaydedildi.');
+          toast.success(res.message ?? tOrtak('kaydedildi'));
           start(() => router.refresh());
         } finally {
           setPending(false);
@@ -31,7 +40,7 @@ export function AgentScopeForm({ initial }: { initial: AgentScope }) {
       }}
     >
       <fieldset className="space-y-2.5">
-        <legend className="sr-only">Danışman görünürlüğü</legend>
+        <legend className="sr-only">{t('gorunurluk')}</legend>
         {AGENT_SCOPES.map((s) => (
           <label
             key={s}
@@ -39,14 +48,14 @@ export function AgentScopeForm({ initial }: { initial: AgentScope }) {
           >
             <input type="radio" name="agent_scope" value={s} checked={value === s} onChange={() => setValue(s)} className="mt-1 size-4 accent-primary" />
             <span>
-              <span className="block text-[14px] font-semibold">{AGENT_SCOPE_LABELS[s]}</span>
-              <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{AGENT_SCOPE_HINTS[s]}</span>
+              <span className="block text-[14px] font-semibold">{adlar[s]}</span>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{ipuclari[s]}</span>
             </span>
           </label>
         ))}
       </fieldset>
       <Button type="submit" size="sm" loading={pending} disabled={value === initial}>
-        <Save /> Kaydet
+        <Save /> {t('kaydet')}
       </Button>
     </form>
   );

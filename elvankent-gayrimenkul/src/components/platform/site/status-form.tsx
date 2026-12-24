@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SITE_AYAR_FORMLARI } from '@/i18n/tr/konsol/site-ayar-formlari';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -10,6 +12,7 @@ import type { SiteStatus } from '@/site-config/schema';
 
 /** Site durumu: yayında · bakım modu · yayında değil (ofis paneli her durumda çalışır) */
 export function SiteStatusForm({ orgId, status, message }: { orgId: string; status: SiteStatus; message: string | null }) {
+  const t = useT(SITE_AYAR_FORMLARI);
   const router = useRouter();
   const [value, setValue] = useState<SiteStatus>(status);
   const [text, setText] = useState(message ?? '');
@@ -25,24 +28,24 @@ export function SiteStatusForm({ orgId, status, message }: { orgId: string; stat
         const res = await setSiteStatus(orgId, { status: value, message: text });
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
-        toast.success(res.message ?? 'Kaydedildi.');
+        toast.success(res.message ?? t('kaydedildi'));
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Site durumu" htmlFor="site-status" hint="Bakım modunda ziyaretçiler kısa bir bilgi sayfası görür; ofisin yönetim paneli çalışmaya devam eder. Anında geçerlidir.">
+      <Field label={t('siteDurumu')} htmlFor="site-status" hint={t('siteDurumuIpucu')}>
         <Select id="site-status" value={value} onChange={(e) => setValue(e.target.value as SiteStatus)}>
-          <option value="active">Yayında</option>
-          <option value="maintenance">Bakım modu</option>
-          <option value="draft">Yayında değil (yakında)</option>
+          <option value="active">{t('durum.active')}</option>
+          <option value="maintenance">{t('durum.maintenance')}</option>
+          <option value="draft">{t('durum.draft')}</option>
         </Select>
       </Field>
       {value !== 'active' && (
-        <Field label="Ziyaretçiye gösterilecek mesaj" htmlFor="site-message" optional>
-          <Textarea id="site-message" rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder="Kısa süre içinde tekrar hizmetinizdeyiz." />
+        <Field label={t('mesaj')} htmlFor="site-message" optional>
+          <Textarea id="site-message" rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('mesajOrnek')} />
         </Field>
       )}
       <Button type="submit" size="sm" loading={pending} disabled={!dirty}>
-        Durumu kaydet
+        {t('durumuKaydet')}
       </Button>
     </form>
   );

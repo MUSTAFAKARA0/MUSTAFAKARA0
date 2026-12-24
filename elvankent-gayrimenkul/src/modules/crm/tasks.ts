@@ -1,8 +1,12 @@
 import 'server-only';
 import { z } from 'zod';
+import { getT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { GOREV_ISLEM } from '@/i18n/tr/panel/gorev-islem';
+import { GOREVLER } from '@/i18n/tr/panel/gorevler';
 import { isUuid, one } from '@/lib/utils';
 import { turkishPattern } from '@/lib/turkish-search';
-import { assertNoDbError, NotFoundError } from '@/platform/actions';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
 import { getMembers, type Member } from './admin-queries';
@@ -83,7 +87,7 @@ type Row = {
   property?: Rel<{ id: string; reference_no: string; title: string }>;
 };
 
-function toView(r: Row, names: Map<string, string>): TaskView {
+function toView(r: Row, names: Map<string, string>, t: T<typeof GOREVLER.tr>): TaskView {
   const c = one(r.customer ?? null);
   const p = one(r.property ?? null);
   return {
@@ -96,7 +100,7 @@ function toView(r: Row, names: Map<string, string>): TaskView {
     priority: r.priority as TaskPriority,
     status: r.status as TaskStatus,
     assignedTo: r.assigned_to,
-    assigneeName: r.assigned_to ? (names.get(r.assigned_to) ?? 'Eski üye') : null,
+    assigneeName: r.assigned_to ? (names.get(r.assigned_to) ?? t('eskiUye')) : null,
     createdBy: r.created_by,
     // Müşteri çağırana görünmüyorsa (RLS) ad gelmez: bağlantı "erişim yok" olarak gösterilir
     customerId: r.customer_id,
@@ -177,6 +181,17 @@ export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
 }
 
 /**
+ * Görev işlevlerinin hatası. Bu iki kodda veritabanının açıklaması Türkçedir ve işleme özeldir: Türkçede aynen, başka dilde
+ * sözlükten gösterilir. Öteki kodlar ortak iletilerdedir (platform/actions.ts).
+ */
+export function assertTaskDb(error: Parameters<typeof assertNoDbError>[0]): void {
+  const kod = error?.message;
+  if (error && (kod === 'invalid_task' || kod === 'forbidden_assignment'))
+    throw Object.assign(new ActionError((t, cevir) => (t.locale === 'tr' ? mapDbError(error, t) : cevir(GOREV_ISLEM)(`db.${kod}`)), kod), { cause: error });
+  assertNoDbError(error);
+}
+
+/**
  * T-13 · Sorumlusuz görevi üstlenmenin çekirdeği (sunucu eylemi claimTask yetki / paket denetiminden sonra çağırır).
  * Yalnız sorumlu alanı gönderilir ve değeri HER ZAMAN oturumdaki kullanıcıdır; içerik alanlarına dokunulmaz. Kural
  * veritabanında (crm_save_task: görünürlük + yazılabilir paket + açık görev; danışman yalnız sorumlusuz görevi KENDİNE alır;
@@ -191,7 +206,7 @@ export async function claimTaskAs(ctx: Pick<OrgContext, 'supabase' | 'user'>, id
     p_request: null,
     p_data: { assigned_to: ctx.user.id } as never,
   });
-  assertNoDbError(error);
+  assertTaskDb(error);
   const r = (data ?? {}) as { version?: number };
   return Number(r.version ?? v + 1);
 }
@@ -252,6 +267,7 @@ export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ avai
     throw error;
   }
   const names = new Map((await getMembers(ctx)).map((m) => [m.id, m.name]));
+  const t = getT(GOREVLER);
   let rows = (data ?? []) as unknown as Row[];
   // 'priority' metin sırası (high < low < normal) yerine anlamlı sıra
   if (f.sort === 'priority') {
@@ -260,10 +276,11 @@ export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ avai
   }
   // Tüm gün görev "bugün" günü boyunca gecikmiş sayılmaz (saat sorgusu gün başını geçmiş sayar)
   if (f.due === 'overdue') rows = rows.filter((r) => !r.all_day || localDate(r.due_at!) < today);
-  return { available: true, tasks: rows.slice(0, limit).map((r) => toView(r, names)), truncated: rows.length > limit };
+  return { available: true, tasks: rows.slice(0, limit).map((r) => toView(r, names, t)), truncated: rows.length > limit };
 }
 
-export async function getTaskEvents(ctx: OrgContext, taskId: string): Promise<TaskEventView[]> {
+/** `t` verilir: sunucu eyleminden çağrılır (getT yalnız sayfada kullanıcının dilini bilir) */
+export async function getTaskEvents(ctx: OrgContext, taskId: string, t: T<typeof GOREVLER.tr>): Promise<TaskEventView[]> {
   if (!canReadTasks(ctx) || !isUuid(taskId)) return [];
   const { data, error } = await ctx.supabase
     .from('task_events')
@@ -279,7 +296,7 @@ export async function getTaskEvents(ctx: OrgContext, taskId: string): Promise<Ta
     action: e.action,
     changes: (e.changes ?? {}) as Record<string, unknown>,
     changedBy: e.changed_by,
-    changedByName: e.changed_by ? (names.get(e.changed_by) ?? 'Eski üye') : 'Sistem',
+    changedByName: e.changed_by ? (names.get(e.changed_by) ?? t('eskiUye')) : t('sistem'),
     createdAt: e.created_at,
   }));
 }
