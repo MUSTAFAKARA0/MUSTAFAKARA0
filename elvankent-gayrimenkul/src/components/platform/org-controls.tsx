@@ -223,8 +223,8 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
       <Field label={t('ad')} htmlFor="co-name" required error={errors.name} className="sm:col-span-2">
         <Input id="co-name" name="name" maxLength={80} required placeholder={t('adIpucu')} />
       </Field>
-      <Field label={t('kisaAd')} htmlFor="co-slug" required error={errors.slug} hint="ornek → ornek.platformadresi.com">
-        <Input id="co-slug" name="slug" maxLength={40} required placeholder="ornek" autoComplete="off" spellCheck={false} />
+      <Field label={t('kisaAd')} htmlFor="co-slug" required error={errors.slug} hint={t('kisaAdIpucu')}>
+        <Input id="co-slug" name="slug" maxLength={40} required placeholder={t('kisaAdOrnek')} autoComplete="off" spellCheck={false} />
       </Field>
       <Field label={t('onek')} htmlFor="co-prefix" required error={errors.prefix} hint={t('onekIpucu')}>
         <Input id="co-prefix" name="prefix" maxLength={5} required placeholder="ABC" className="uppercase" autoComplete="off" />

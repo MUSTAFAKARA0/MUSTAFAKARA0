@@ -1,5 +1,6 @@
 import { getT } from '#i18n';
 import { YENI_OFIS_MODULLERI } from '@/i18n/panel-moduller';
+import { planAdi } from '@/i18n/konsol-plan';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
@@ -25,7 +26,7 @@ export default async function NewOrgPage() {
       />
       <Panel className="max-w-3xl">
         <PanelSozluk moduller={YENI_OFIS_MODULLERI}>
-          <CreateOrgForm plans={plans.map((p) => ({ id: p.id, name: p.name }))} />
+          <CreateOrgForm plans={plans.map((p) => ({ id: p.id, name: planAdi(getT(KONSOL_KABUK), p) }))} />
         </PanelSozluk>
       </Panel>
     </>

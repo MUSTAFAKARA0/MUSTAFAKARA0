@@ -55,7 +55,7 @@ export function KonsolKabugu({ eposta, logo, dilSecimi = false, children }: { ep
             <span>
               {PLATFORM_BRAND.name}
               <br />
-              {PLATFORM_BRAND.product}
+              {t('urun')}
             </span>
           </div>
         </aside>

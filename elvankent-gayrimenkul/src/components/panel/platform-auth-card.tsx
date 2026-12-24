@@ -45,7 +45,7 @@ export function PlatformAuthCard({ title, description, dilDonusu, children }: { 
         footer={
           <>
             <span>
-              {PLATFORM_BRAND.name} · {PLATFORM_BRAND.product}
+              {PLATFORM_BRAND.name} · {t('urun')}
             </span>
             {dilDonusu && panelDiliAcik() && <KonsolDilSecimi don={dilDonusu} />}
           </>
@@ -70,7 +70,7 @@ export function PlatformAuthCard({ title, description, dilDonusu, children }: { 
                 <p>
                   {PLATFORM_BRAND.name} · {t('konsolAdi')}
                   <br />
-                  {PLATFORM_BRAND.product}
+                  {t('urun')}
                 </p>
               </div>
               {/* KARO: geniş ekranda pafta köşesinde karşılar (dekoratif, alt=""); dar ekranda pafta gösterilmez, indirilmez */}

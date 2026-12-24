@@ -9,6 +9,8 @@ export const OFIS_FORMU = modul('konsol/ofis-formu', {
   ad: 'Organizasyon adı',
   adIpucu: 'ör. Örnek Gayrimenkul',
   kisaAd: 'Kısa ad (alt alan adı)',
+  kisaAdOrnek: 'ornek',
+  kisaAdIpucu: 'ornek → ornek.platformadresi.com',
   onek: 'İlan no öneki',
   onekIpucu: '2–5 harf; ilan numaraları ABC-2026-0001 biçiminde üretilir.',
   plan: 'Plan',

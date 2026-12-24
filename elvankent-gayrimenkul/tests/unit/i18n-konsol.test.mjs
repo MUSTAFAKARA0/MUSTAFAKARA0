@@ -5,7 +5,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { trCevirici } from '@/i18n/cekirdek';
 import { EN } from '@/i18n/en';
+import { planAdi } from '@/i18n/konsol-plan';
 import { KONSOL_CEVRILEN, konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import * as listeler from '@/i18n/panel-moduller';
 import { ceviriciSunucu } from '@/i18n/sunucu';
@@ -126,6 +128,13 @@ describe('I18N-K metinler', () => {
     const s = siteBilgiSemasi(en(SITE_BILGISI)).safeParse({ siteName: 'x', phone: 'a', email: 'a', social: { x: 'a' } }).error.issues;
     assert.equal(s.length, 4);
     for (const i of s) assert.doesNotMatch(i.message, TURKCE);
+  });
+  test('paket adı: hazır paketler çevrilir, konsoldan değiştirilen ad ve Türkçe aynen kalır; ürün tanımı tek kaynakla aynı', () => {
+    const [tr, ing] = [trCevirici(KONSOL_KABUK), en(KONSOL_KABUK)];
+    const p = { id: 'kurumsal', name: 'Kurumsal' };
+    assert.deepEqual([planAdi(tr, p), planAdi(ing, p), planAdi(ing, { ...p, name: 'Altın' }), planAdi(ing, { id: 'ozel', name: 'Özel' })], ['Kurumsal', 'Enterprise', 'Altın', 'Özel']);
+    for (const id of ['baslangic', 'profesyonel', 'kurumsal']) assert.equal(ing(`plan.${id}`), en({ ad: 'panel/denetim', tr: EN['panel/denetim'] })(`plan.${id}`), 'işlem kaydıyla aynı ad');
+    assert.equal(KONSOL_KABUK.tr.urun, PLATFORM_BRAND.product);
   });
   test('süzgeç sayacı', () => {
     const t = en(TASARIM_SUZGECI);

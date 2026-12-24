@@ -1,6 +1,7 @@
 import { getT } from '#i18n';
 import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { KONSOL_GENEL } from '@/i18n/tr/konsol/genel-bakis';
+import { planAdi } from '@/i18n/konsol-plan';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
 import { Suspense } from 'react';
@@ -31,7 +32,7 @@ export default async function PlatformOverviewPage() {
     <>
       <AdminPageHeader
         title={k('bolum.genel')}
-        description={t('aciklama', { marka: `${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product}` })}
+        description={t('aciklama', { marka: `${PLATFORM_BRAND.name} ${k('urun')}` })}
         actions={
           <Button asChild>
             <Link href="/platform/organizasyonlar/yeni">
@@ -71,7 +72,7 @@ async function OverviewBody() {
   const active = orgs.filter((o) => o.status === 'active').length;
   const userCount = users?.length ?? 0;
   const m = customerMetrics(orgs);
-  const planNames = new Map(plans.map((p) => [p.id, p.name]));
+  const planNames = new Map(plans.map((p) => [p.id, planAdi(k, p)]));
   const rulerItems: { label: string; value: string; hint?: string; href?: string }[] = [
     { label: t('musteriOfisi'), value: formatNumber(orgs.length), hint: t('aktifPasif', { aktif: formatNumber(active), pasif: formatNumber(orgs.length - active) }), href: '/platform/organizasyonlar' },
     { label: t('hesap'), value: userCount >= 500 ? '500+' : formatNumber(userCount), hint: t('aktifUyelik', { sayi: formatNumber(sum('member_count')) }), href: '/platform/kullanicilar' },

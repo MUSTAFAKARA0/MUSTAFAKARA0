@@ -21,5 +21,9 @@ const en = {
   yukleniyor: 'Loading the console…',
   geneleDon: 'Back to overview',
   dilSecimi: 'Language',
+  urun: 'Real Estate Technology',
+  'plan.baslangic': 'Starter',
+  'plan.profesyonel': 'Professional',
+  'plan.kurumsal': 'Enterprise',
 } satisfies Ceviri<typeof KONSOL_KABUK>;
 export default en;

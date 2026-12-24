@@ -1,5 +1,6 @@
 import { getT } from '#i18n';
 import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
+import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
 import Image from 'next/image';
 import Link from '@/components/common/intent-link';
@@ -35,7 +36,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
             <div>
               <h2>{t('harita.baslik', { sayi: formatNumber(orgs.length) })}</h2>
               <p>
-                {t('harita.aciklama', { marka: `${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product}` })}
+                {t('harita.aciklama', { marka: `${PLATFORM_BRAND.name} ${getT(KONSOL_KABUK)('urun')}` })}
               </p>
             </div>
           </div>

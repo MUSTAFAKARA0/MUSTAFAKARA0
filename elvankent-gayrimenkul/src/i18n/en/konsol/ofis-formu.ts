@@ -9,6 +9,8 @@ const en = {
   ad: 'Office name',
   adIpucu: 'e.g. Example Estates',
   kisaAd: 'Short name (subdomain)',
+  kisaAdOrnek: 'example',
+  kisaAdIpucu: 'example → example.yourplatform.com',
   onek: 'Listing number prefix',
   onekIpucu: '2–5 letters; listing numbers are generated in the form ABC-2026-0001.',
   plan: 'Plan',

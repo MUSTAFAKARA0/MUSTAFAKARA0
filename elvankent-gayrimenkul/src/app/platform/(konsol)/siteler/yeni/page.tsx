@@ -1,5 +1,6 @@
 import { getT } from '#i18n';
 import { SITE_SIHIRBAZI_MODULLERI } from '@/i18n/panel-moduller';
+import { planAdi } from '@/i18n/konsol-plan';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { KONSOL_SITELER } from '@/i18n/tr/konsol/siteler';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
@@ -64,7 +65,7 @@ export default async function NewSitePage() {
     fonts: FONT_IDS.map((id) => ({ id, name: FONT_CATALOG[id].name, kind: FONT_CATALOG[id].kind })),
     variantLabels: { ...secenekler(VARIANT_LABELS), theme: Object.fromEntries(Object.values(THEMES).map((x) => [x.id, ad(`tema.${x.id}`, x.name)])) },
     fixedSlots: FIXED_SLOT_LABELS.map(([k, etiket, deger]) => [k, ad(`parca.${k}.ad`, etiket), ad(`parca.${k}.deger`, deger)]),
-    plans: plans.map((p) => ({ id: p.id, name: p.name })),
+    plans: plans.map((p) => ({ id: p.id, name: planAdi(getT(KONSOL_KABUK), p) })),
     rootDomain: serverEnv.platformRootDomain || null,
   };
   return (

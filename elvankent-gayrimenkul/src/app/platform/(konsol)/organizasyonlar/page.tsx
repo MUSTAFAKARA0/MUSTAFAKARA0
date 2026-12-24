@@ -1,5 +1,6 @@
 import { getT } from '#i18n';
 import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
+import { planAdi } from '@/i18n/konsol-plan';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
@@ -98,7 +99,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
         {rows.length === 0 ? (
           <EmptyPanel icon={Building2} title={t('suzgecBos')} />
         ) : (
-          <OrgTable orgs={rows} plans={new Map(plans.map((p) => [p.id, p.name]))} />
+          <OrgTable orgs={rows} plans={new Map(plans.map((p) => [p.id, planAdi(getT(KONSOL_KABUK), p)]))} />
         )}
       </Panel>
     </>

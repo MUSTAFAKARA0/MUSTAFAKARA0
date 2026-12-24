@@ -25,7 +25,7 @@ const en = {
   aciklama: 'Description',
   aciklamaTurkce: 'The description of this listing is in Turkish.',
   ozellikler: 'Details',
-  olanaklarVeCevre: 'Amenities and surroundings',
+  olanaklarVeCevre: 'Amenities and area',
   konum: 'Location',
   iletisim: 'Contact',
   konumHassasiyeti: '· Map shows: {hassasiyet}',

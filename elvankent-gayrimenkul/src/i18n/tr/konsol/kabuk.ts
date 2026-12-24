@@ -21,4 +21,9 @@ export const KONSOL_KABUK = modul('konsol/kabuk', {
   yukleniyor: 'Konsol yükleniyor…',
   geneleDon: 'Genel bakışa dön',
   dilSecimi: 'Dil seçimi',
+  /** platform-brand.ts › product ile aynı (i18n-konsol testi eşitler) */
+  urun: 'Gayrimenkul Teknolojileri',
+  'plan.baslangic': 'Başlangıç',
+  'plan.profesyonel': 'Profesyonel',
+  'plan.kurumsal': 'Kurumsal',
 });
