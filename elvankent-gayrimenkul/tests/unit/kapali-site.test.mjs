@@ -69,9 +69,25 @@ describe('KPS-U kapalı site kapısı', () => {
         const ad = parca.slice(0, 70);
         assert.match(parca, /\.eq\('organization_id', orgId\)/, ad);
         if (/\.from\('(properties|posts)'\)/.test(parca) && !/price_previous_currency'\)/.test(parca)) assert.match(parca, /\.is\('deleted_at', null\)/, ad);
+        // Yayın durumu veritabanı kuralına bırakılmaz: sunucu istemcisi o kuralı görmez
+        const durum = /\.eq\('status', 'published'\)|\.in\('status', \['published', 'sold', 'rented'\]\)/;
+        if (/^function baseCardQuery/.test(parca)) {
+          for (const cagri of src.match(/^.*baseCardQuery\(await .*(?:\n {4}\..*)*/gm)) assert.match(cagri, durum, cagri.trim());
+        } else if (!/price_previous_currency'\)/.test(parca)) assert.match(parca, durum, ad);
         if (/(DETAIL|CARD)_SELECT\)|CARD_SELECT,/.test(parca)) assert.match(parca, /\.eq\('images\.status', 'ready'\)/, ad);
       }
     }
+  });
+
+  test('KPS-U6 kapalı sitenin boş sonucu önbellekte kalmaz: harita sorgu yapmaz, durum değişince içerik etiketleri yenilenir', () => {
+    const harita = read(`${SITE}site-haritasi-xml/route.ts`);
+    const get = harita.slice(harita.indexOf('export async function GET'), harita.indexOf('async function siteEntries'));
+    assert.match(get, /const entries = listed \? await siteEntries\(tenant\.id, pageOn\) : \[\];/);
+    assert.doesNotMatch(get, /get(SitemapProperties|InventoryCounts|RegionCounts|RegionPages|PublishedPosts)\(/);
+    const yenile = read('src/site-editor/cache.ts');
+    for (const etiket of ['tenants', 'org(orgId)', 'properties(orgId)', 'content(orgId)', 'redirects(orgId)']) assert.ok(yenile.includes(`updateTag(cacheTags.${etiket})`), etiket);
+    // Site durumunu değiştiren her sunucu işlemi aynı yenilemeyi kullanır
+    for (const f of globSync('src/app/actions/**/*.ts', { cwd: root }).filter((x) => /rpc\('site_set_status'/.test(read(x)))) assert.match(read(f), /refreshPublicSite\(orgId\)/, f);
   });
 
   test('KPS-U4 kapalı sitenin metadata\'sı yalnız ofis adını taşır; önizleme ve yayın aynı kalır', async () => {

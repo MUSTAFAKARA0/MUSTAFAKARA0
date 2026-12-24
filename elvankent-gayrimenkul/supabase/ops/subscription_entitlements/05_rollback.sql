@@ -12,6 +12,9 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
+  if exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()') and p.prosrc like '%site_status%') then
+    raise exception 'DUR: önce site_visibility (SD) geri alınır (supabase/ops/site_visibility/05_rollback.sql)';
+  end if;
   -- P2-F: ödeme olayları sessizce silinmez. Önce dışa aktarın:
   --   select * from public.subscription_payment_events order by created_at;
   -- Bilinçli geri dönüşte aynı oturumda: set karay.se_rollback_force = 'evet';

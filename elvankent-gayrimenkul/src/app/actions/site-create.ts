@@ -13,6 +13,7 @@ import { sendInitialOwnerInvitation, type InitialInvitation } from '@/modules/pl
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
+import { refreshPublicSite } from '@/site-editor/cache';
 import { ManifestError, parseManifest } from '@/site-factory/manifest';
 import { initialSiteSections, siteInfoSchema, type SiteInfo, type SiteInfoInput } from '@/site-factory/site-info';
 import type { Json } from '@/types/supabase';
@@ -130,8 +131,7 @@ export async function publishNewSite(orgId: string, activate: boolean): Promise<
     const { data, error } = await session.supabase.rpc('site_publish', { p_org: orgId, p_note: 'İlk yayın (Yeni Site Oluştur)' });
     assertNoDbError(error);
     if (activate === true) assertNoDbError((await session.supabase.rpc('site_set_status', { p_org: orgId, p_status: 'active', p_message: undefined })).error);
-    updateTag(cacheTags.tenants);
-    updateTag(cacheTags.org(orgId));
+    refreshPublicSite(orgId);
     revalidatePath('/platform', 'layout');
     return { version: data as number };
   }, 'Site oluşturuldu.');
