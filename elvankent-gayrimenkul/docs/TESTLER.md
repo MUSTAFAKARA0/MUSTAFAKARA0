@@ -27,6 +27,7 @@
 - Gerekli ortam değişkenleri (yalnız adları): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 - `DB_URL` (adı): bazı testler SQL'i doğrudan çalıştırmak için kullanır (ör. `crm-analytics.test.mjs`, `match-events.test.mjs`, `presentations.test.mjs`). Değer yalnızca yerel adres olabilir; bu testler `127.0.0.1` veya `localhost` dışını reddeder. Yerelde `DB_URL` yoksa ilgili testler atlanır; CI'da `crm-analytics.test.mjs` `DB_URL` yoksa hata verir (dosya kodu).
 - `rls.test.mjs` başlığına göre testler kendi geçici organizasyonlarını (`rlstest-*`) ve kullanıcılarını (`rls-*@example.test`) oluşturup sonunda siler; mevcut verilere dokunmaz.
+- `excel-aktar.test.mjs`: Excel aktarma betiğini komut satırından, çalışma anında üretilen küçük dosyalarla dener ([EXCEL_AKTARMA.md](./EXCEL_AKTARMA.md)).
 - Sahip modüllerin testleri: `match-core`, `match-events`, `presentations`, `tasks`, `task-assignment`, `task-visibility`, `task-notify-scope`, `digest`, `crm-analytics`, `activity-integrity`, `assignment-scope`, `sales-pipeline`, `search-criteria`, `subscription-entitlements`, `feature-matrix`, `tenant-hardening`, `platform-admin-mfa` ve diğerleri (tam liste için klasöre bakın).
 
 ## Uçtan uca testler (`tests/e2e/`)
