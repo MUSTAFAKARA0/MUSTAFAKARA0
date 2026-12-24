@@ -6,7 +6,7 @@ import { KONSOL_SITELER } from '@/i18n/tr/konsol/siteler';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { SiteWizard, type WizardCatalog } from '@/components/platform/site-wizard/site-wizard';
-import { tasarimMetni as ad } from '@/components/platform/site-wizard/tasarim-dili';
+import { tasarimMetni as ad } from '@/site-factory/tasarim-dili';
 import { serverEnv } from '@/lib/server-env';
 import { disabledFamilies } from '@/modules/platform/design-access';
 import { listPlans } from '@/modules/platform/queries';

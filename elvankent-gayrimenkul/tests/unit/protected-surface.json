@@ -491,6 +491,7 @@
   "PageKey"
  ],
  "src/modules/content/hours-schema.ts": [
+  "makeOpeningHoursSchema",
   "openingHoursSchema"
  ],
  "src/modules/content/hours.ts": [
@@ -532,8 +533,11 @@
   "CompanySettingsInput",
   "LicenseInput",
   "SiteSettingsInput",
+  "belgeSemasi",
   "companySchema",
   "licenseSchema",
+  "sirketSemasi",
+  "siteMetniSemasi",
   "siteSchema"
  ],
  "src/modules/crm/admin-queries.ts": [

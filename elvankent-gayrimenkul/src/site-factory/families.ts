@@ -26,7 +26,7 @@ export function findDesignFamily(id: string): DesignFamily | null {
   return DESIGN_FAMILIES.find((f) => f.id === id) ?? null;
 }
 
-const PART_LABELS: Record<string, Record<string, string>> = {
+export const PART_LABELS: Record<string, Record<string, string>> = {
   hero: { overlay: 'Fotoğraf üstü hero', centered: 'Ortalı hero', split: 'Bölünmüş hero', cinematic: 'Sinematik hero', editorial: 'Editoryal hero', showcase: 'Vitrin hero', immersive: 'Kenardan kenara hero', blueprint: 'Izgaralı dizin hero', 'map-search': 'Arama + bölge hero', tabbed: 'Sekmeli arama hero', mosaic: 'Mozaik hero', poster: 'Afiş hero' },
   headerLayout: { classic: 'Klasik header', centered: 'Ortalı logo', floating: 'Yüzen header', transparent: 'Saydam header', structured: 'Izgaralı header', 'search-bar': 'Arama çubuklu header', utility: 'Üst şeritli header' },
   cardLayout: { standard: 'Standart kart', overlay: 'Görsel üstü kart', editorial: 'Editoryal kart', horizontal: 'Yatay kart', compact: 'Sıkı satır kartı' },
@@ -44,7 +44,12 @@ export const SURFACE_PART_LABELS: Record<string, Record<string, string>> = {
 };
 
 /** Ailenin parçalarının kısa adları (Site Builder kartlarında) */
-export function familyParts(f: DesignFamily, resolved: Record<'hero' | 'headerLayout' | 'cardLayout' | 'footerLayout' | 'motion', string>): string[] {
-  const surfaces = Object.entries(f.style.slots ?? {}).flatMap(([k, v]) => (typeof v === 'string' && SURFACE_PART_LABELS[k]?.[v] ? [SURFACE_PART_LABELS[k][v]] : []));
-  return (['hero', 'headerLayout', 'cardLayout', 'footerLayout', 'motion'] as const).map((k) => PART_LABELS[k][resolved[k]] ?? resolved[k]).concat(surfaces, `${f.home.length} bölüm`);
+export function familyParts(
+  f: DesignFamily,
+  resolved: Record<'hero' | 'headerLayout' | 'cardLayout' | 'footerLayout' | 'motion', string>,
+  /** Başka dilde ad (site-editor/tasarim-metni.ts); verilmezse Türkçe */
+  cevir: (anahtar: string, kaynak: string, n?: number) => string = (_, kaynak) => kaynak,
+): string[] {
+  const surfaces = Object.entries(f.style.slots ?? {}).flatMap(([k, v]) => (typeof v === 'string' && SURFACE_PART_LABELS[k]?.[v] ? [cevir(`yuzey.${k}.${v}`, SURFACE_PART_LABELS[k][v])] : []));
+  return (['hero', 'headerLayout', 'cardLayout', 'footerLayout', 'motion'] as const).map((k) => cevir(`parca.${k}.${resolved[k]}`, PART_LABELS[k][resolved[k]] ?? resolved[k])).concat(surfaces, cevir('bolumSayisi', `${f.home.length} bölüm`, f.home.length));
 }

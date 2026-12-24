@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { MARKA_FORMU } from '@/i18n/tr/panel/marka-formu';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -14,6 +16,7 @@ import { saveLicenseNumber } from '@/app/actions/admin-settings';
  * Sayfa yalnız veritabanında sütun varsa (bekleyen migration G uygulanmışsa) bu kartı çizer.
  */
 export function LicenseForm({ initial }: { initial: string }) {
+  const t = useT(MARKA_FORMU);
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -35,29 +38,29 @@ export function LicenseForm({ initial }: { initial: string }) {
     const normalized = value.replace(/\s+/g, '').toLocaleUpperCase('tr-TR');
     setValue(normalized);
     setSaved(normalized);
-    toast.success(res.message ?? 'Kaydedildi.');
+    toast.success(res.message ?? t('kaydedildi'));
     router.refresh();
   }
 
   return (
     <Panel
-      title="Yasal bilgiler"
-      description="Taşınmaz ticareti yetki belgesi numaranız sitenizin alt bilgisinde (ilan sayfaları dahil) gösterilir. Hangi ilan kanallarında gösterilmesi gerektiğini danışmanınızla doğrulayın."
+      title={t('yasalBilgiler')}
+      description={t('yasalAciklama')}
     >
       <form onSubmit={submit} className="space-y-4" noValidate data-testid="license-form">
         <TextField
-          label="Yetki belgesi numarası"
+          label={t('belgeNo')}
           name="license_no"
           value={value}
           onChange={setValue}
           maxLength={40}
           errors={errors}
-          placeholder="ör. 0600123"
-          hint="Boş bırakırsanız sitede gösterilmez. Değişiklik taslağa değil, doğrudan sitenize kaydedilir."
+          placeholder={t('belgeIpucu')}
+          hint={t('belgeAciklama')}
         />
         <div className="flex justify-end">
           <Button type="submit" loading={pending} disabled={value === saved && !pending}>
-            <Save aria-hidden /> Kaydet
+            <Save aria-hidden /> {t('kaydet')}
           </Button>
         </div>
       </form>

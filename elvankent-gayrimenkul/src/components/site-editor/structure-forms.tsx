@@ -1,5 +1,8 @@
 "use client";
 
+import { useT } from "#i18n";
+import { trCevirici, type T } from "@/i18n/cekirdek";
+import { SITE_FORMLARI } from "@/i18n/tr/panel/site-formlari";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -72,6 +75,7 @@ function RowControls({
   onToggle?: () => void;
   label: string;
 }) {
+  const t = useT(SITE_FORMLARI);
   return (
     <div className="flex shrink-0 items-center gap-0.5">
       {onToggle && (
@@ -80,8 +84,8 @@ function RowControls({
           variant="ghost"
           size="icon-xs"
           onClick={onToggle}
-          aria-label={visible ? `${label}: gizle` : `${label}: göster`}
-          title={visible ? "Gizle" : "Göster"}
+          aria-label={visible ? t('satir.gizle', { ad: label }) : t('satir.goster', { ad: label })}
+          title={visible ? t('gizle') : t('goster')}
         >
           {visible ? <Eye /> : <EyeOff />}
         </Button>
@@ -92,7 +96,7 @@ function RowControls({
         size="icon-xs"
         disabled={index === 0}
         onClick={() => onMove(-1)}
-        aria-label={`${label}: yukarı taşı`}
+        aria-label={t('satir.yukari', { ad: label })}
       >
         <ArrowUp />
       </Button>
@@ -102,7 +106,7 @@ function RowControls({
         size="icon-xs"
         disabled={index === count - 1}
         onClick={() => onMove(1)}
-        aria-label={`${label}: aşağı taşı`}
+        aria-label={t('satir.asagi', { ad: label })}
       >
         <ArrowDown />
       </Button>
@@ -112,7 +116,7 @@ function RowControls({
           variant="danger-ghost"
           size="icon-xs"
           onClick={onRemove}
-          aria-label={`${label}: sil`}
+          aria-label={t('satir.sil', { ad: label })}
         >
           <Trash2 />
         </Button>
@@ -134,10 +138,11 @@ export function HeaderForm({
     name: string;
   };
 }) {
+  const t = useT(SITE_FORMLARI);
   const [h, setH] = useState<HeaderConfig>(initial);
   const [ctaOn, setCtaOn] = useState(Boolean(initial.cta));
   const startCta = initial.cta ?? {
-    label: "Değerleme talebi",
+    label: "Değerleme talebi", // i18n-disi: site içeriği (düğme yazısı)
     href: "/degerleme",
   };
   const [cta, setCta] = useState(startCta);
@@ -151,13 +156,12 @@ export function HeaderForm({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-[15px] font-bold">Marka alanı</h2>
+          <h2 className="text-[15px] font-bold">{t('markaAlani')}</h2>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            Logo, en-boy oranı bozulmadan ve kırpılmadan sığdırılır. Logonuzda
-            şirket adı yazmıyorsa &quot;Logo + şirket adı&quot;nı seçin.
+            {t('markaAlaniAciklama')}
           </p>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Gösterim" htmlFor="h-brand">
+            <Field label={t('gosterim')} htmlFor="h-brand">
               <Select
                 id="h-brand"
                 value={h.brand}
@@ -166,27 +170,27 @@ export function HeaderForm({
                 }
               >
                 <option value="auto">
-                  Otomatik (logo varsa logo, yoksa ad)
+                  {t('gosterim.auto')}
                 </option>
-                <option value="logo">Yalnızca logo</option>
-                <option value="logo-name">Logo + şirket adı</option>
-                <option value="name">Yalnızca şirket adı</option>
+                <option value="logo">{t('gosterim.logo')}</option>
+                <option value="logo-name">{t('gosterim.logoAd')}</option>
+                <option value="name">{t('gosterim.ad')}</option>
               </Select>
             </Field>
             <div className="sm:pt-7">
               <Switch
                 checked={h.showTagline}
                 onCheckedChange={(v) => set("showTagline", v)}
-                label="Adın altında slogan"
-                description="Yalnızca geniş ekranda; slogan Marka sekmesinden."
+                label={t('slogan')}
+                description={t('sloganAciklama')}
               />
             </div>
           </div>
         </section>
         <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-[15px] font-bold">Masaüstü</h2>
+          <h2 className="text-[15px] font-bold">{t('masaustu')}</h2>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Görünüm" htmlFor="h-style">
+            <Field label={t('gorunum')} htmlFor="h-style">
               <Select
                 id="h-style"
                 value={h.style ?? ""}
@@ -194,12 +198,12 @@ export function HeaderForm({
                   set("style", (e.target.value || undefined) as HeaderConfig["style"])
                 }
               >
-                <option value="">Temadan</option>
-                <option value="light">Açık zemin</option>
-                <option value="dark">Koyu zemin (ikincil renk)</option>
+                <option value="">{t('temadan')}</option>
+                <option value="light">{t('acikZemin')}</option>
+                <option value="dark">{t('koyuZemin')}</option>
               </Select>
             </Field>
-            <Field label="Yükseklik" htmlFor="h-height">
+            <Field label={t('yukseklik')} htmlFor="h-height">
               <Select
                 id="h-height"
                 value={h.height}
@@ -207,8 +211,8 @@ export function HeaderForm({
                   set("height", e.target.value as HeaderConfig["height"])
                 }
               >
-                <option value="regular">Normal</option>
-                <option value="compact">Kompakt</option>
+                <option value="regular">{t('normal')}</option>
+                <option value="compact">{t('kompakt')}</option>
               </Select>
             </Field>
           </div>
@@ -216,33 +220,33 @@ export function HeaderForm({
             <Switch
               checked={h.sticky}
               onCheckedChange={(v) => set("sticky", v)}
-              label="Yapışkan header"
-              description="Sayfa kaydırılırken üstte sabit kalır."
+              label={t('yapiskan')}
+              description={t('yapiskanAciklama')}
             />
             <Switch
               checked={h.showPhone}
               onCheckedChange={(v) => set("showPhone", v)}
-              label="Telefon düğmesi"
+              label={t('telefonDugmesi')}
             />
             <Switch
               checked={h.showWhatsapp}
               onCheckedChange={(v) => set("showWhatsapp", v)}
-              label="WhatsApp düğmesi"
+              label={t('whatsappDugmesi')}
             />
             <Switch
               checked={h.showFavorites}
               onCheckedChange={(v) => set("showFavorites", v)}
-              label="Favoriler simgesi"
+              label={t('favoriler')}
             />
             <Switch
               checked={ctaOn}
               onCheckedChange={setCtaOn}
-              label="Çağrı düğmesi"
-              description="Telefon düğmesinin yerine özel bir düğme (ör. Değerleme talebi)."
+              label={t('cagri')}
+              description={t('cagriAciklama')}
             />
             {ctaOn && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Düğme yazısı" htmlFor="h-cta-label">
+                <Field label={t('dugmeYazisi')} htmlFor="h-cta-label">
                   <Input
                     id="h-cta-label"
                     maxLength={40}
@@ -253,9 +257,9 @@ export function HeaderForm({
                   />
                 </Field>
                 <Field
-                  label="Bağlantı"
+                  label={t('baglanti')}
                   htmlFor="h-cta-href"
-                  hint="Site içi: /degerleme · dış: https://…"
+                  hint={t('baglantiIpucu')}
                 >
                   <Input
                     id="h-cta-href"
@@ -267,7 +271,7 @@ export function HeaderForm({
                   />
                 </Field>
                 {h.languages.includes("en") && (
-                  <Field label="Düğme yazısı (İngilizce)" htmlFor="h-cta-en" optional>
+                  <Field label={t('dugmeYazisiEn')} htmlFor="h-cta-en" optional>
                     <Input
                       id="h-cta-en"
                       lang="en"
@@ -284,45 +288,42 @@ export function HeaderForm({
           </div>
         </section>
         <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-[15px] font-bold">Telefon (mobil)</h2>
+          <h2 className="text-[15px] font-bold">{t('telefonMobil')}</h2>
           <div className="mt-4 space-y-4">
             <Switch
               checked={h.mobile.showPhone}
               onCheckedChange={(v) =>
                 set("mobile", { ...h.mobile, showPhone: v })
               }
-              label="Başlıkta arama simgesi"
+              label={t('aramaSimgesi')}
             />
             <Switch
               checked={h.mobile.showWhatsapp}
               onCheckedChange={(v) =>
                 set("mobile", { ...h.mobile, showWhatsapp: v })
               }
-              label="Menüde WhatsApp düğmesi"
+              label={t('menudeWhatsapp')}
             />
           </div>
         </section>
         <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-[15px] font-bold">Diller</h2>
+          <h2 className="text-[15px] font-bold">{t('diller')}</h2>
           <div className="mt-4 space-y-3">
             <Switch
               checked={h.languages.includes("en")}
               onCheckedChange={(v) => set("languages", v ? ["en"] : [])}
-              label="İngilizce siteyi aç"
-              description="Yayınladığınızda siteniz /en altında İngilizce de açılır; ziyaretçi üst çubuktan dil seçer."
+              label={t('ingilizceAc')}
+              description={t('ingilizceAcAciklama')}
             />
             {h.languages.includes("en") && (
               <p className="text-[12.5px] text-muted-foreground">
-                Otomatik çeviri yapılmaz: İngilizcesini yazmadığınız ilan ve
-                sayfa metinleri Türkçe görünür. KVKK ve diğer yasal metinlerin
-                resmî dili Türkçedir. Menü ve ana sayfa metinlerinin
-                İngilizcesini kendi sekmelerinde yazabilirsiniz.
+                {t('ingilizceNot')}
               </p>
             )}
           </div>
         </section>
         <p className="text-[13px] text-muted-foreground">
-          Logo Marka sekmesinden, menü öğeleri Menü sekmesinden yönetilir.
+          {t('headerNot')}
         </p>
         <SaveBar
           pending={pending}
@@ -337,13 +338,14 @@ export function HeaderForm({
       </div>
       <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
         <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-          Önizleme
+          {t('onizleme')}
         </p>
         <LivePreview
           config={{ ...preview.draft, header: value }}
           brand={preview.brand}
           darkAllowed={preview.darkAllowed}
           name={preview.name}
+          label={t("canliOnizleme")}
         />
       </div>
     </div>
@@ -351,21 +353,24 @@ export function HeaderForm({
 }
 
 // --------------------------------------------------------------------------- Menü
-const INTERNAL_PAGES: { href: string; label: string }[] = [
-  { href: "/", label: "Ana sayfa" },
-  { href: "/ilanlar", label: "Tüm ilanlar" },
-  { href: "/satilik", label: "Satılık" },
-  { href: "/kiralik", label: "Kiralık" },
-  { href: "/konut", label: "Konut" },
-  { href: "/ticari", label: "Ticari" },
-  { href: "/arsa", label: "Arsa" },
-  { href: "/bolgeler", label: "Bölgeler" },
-  { href: "/hizmetlerimiz", label: "Hizmetlerimiz" },
-  { href: "/degerleme", label: "Değerleme" },
-  { href: "/blog", label: "Blog / Rehber" },
-  { href: "/hakkimizda", label: "Hakkımızda" },
-  { href: "/iletisim", label: "İletişim" },
+const INTERNAL_PAGES = (t: T<typeof SITE_FORMLARI.tr>): { href: string; label: string }[] => [
+  { href: "/", label: t('sayfa.anaSayfa') },
+  { href: "/ilanlar", label: t('sayfa.tumIlanlar') },
+  { href: "/satilik", label: t('sayfa.satilik') },
+  { href: "/kiralik", label: t('sayfa.kiralik') },
+  { href: "/konut", label: t('sayfa.konut') },
+  { href: "/ticari", label: t('sayfa.ticari') },
+  { href: "/arsa", label: t('sayfa.arsa') },
+  { href: "/bolgeler", label: t('sayfa.bolgeler') },
+  { href: "/hizmetlerimiz", label: t('sayfa.hizmetlerimiz') },
+  { href: "/degerleme", label: t('sayfa.degerleme') },
+  { href: "/blog", label: t('sayfa.blog') },
+  { href: "/hakkimizda", label: t('sayfa.hakkimizda') },
+  { href: "/iletisim", label: t('sayfa.iletisim') },
 ];
+
+/** Menüye yazılan ad SİTE İÇERİĞİDİR: panel dili ne olursa olsun Türkçesi eklenir (İngilizcesi ayrı alandadır) */
+const SAYFA_ADLARI = INTERNAL_PAGES(trCevirici(SITE_FORMLARI));
 
 /** İngilizcesi açık sitede bağlantı ve sütun adının isteğe bağlı İngilizcesi */
 function EnglishLabel({
@@ -377,14 +382,15 @@ function EnglishLabel({
   value: string | undefined;
   onChange: (v: string | undefined) => void;
 }) {
+  const t = useT(SITE_FORMLARI);
   return (
     <Input
-      aria-label={`${label}: İngilizce yazı`}
+      aria-label={t('ingilizceYazi', { ad: label })}
       lang="en"
       value={value ?? ""}
       maxLength={40}
       onChange={(e) => onChange(e.target.value || undefined)}
-      placeholder="İngilizce (isteğe bağlı)"
+      placeholder={t('ingilizceIpucu')}
       className="sm:max-w-52"
     />
   );
@@ -399,25 +405,27 @@ function LinkEditor({
   href: string;
   onChange: (v: { label: string; href: string }) => void;
 }) {
-  const known = INTERNAL_PAGES.some((p) => p.href === href);
+  const t = useT(SITE_FORMLARI);
+  const pages = INTERNAL_PAGES(t);
+  const known = pages.some((p) => p.href === href);
   const [custom, setCustom] = useState(!known);
   return (
     <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
       <Input
-        aria-label="Menü yazısı"
+        aria-label={t('menuYazisi')}
         value={label}
         maxLength={40}
         onChange={(e) => onChange({ label: e.target.value, href })}
-        placeholder="Yazı"
+        placeholder={t('yazi')}
       />
       {custom ? (
         <div className="flex gap-2">
           <Input
-            aria-label="Bağlantı adresi"
+            aria-label={t('baglantiAdresi')}
             value={href}
             maxLength={300}
             onChange={(e) => onChange({ label, href: e.target.value })}
-            placeholder="/sayfa veya https://…"
+            placeholder={t('adresIpucu')}
           />
           <Button
             type="button"
@@ -425,12 +433,12 @@ function LinkEditor({
             size="sm"
             onClick={() => setCustom(false)}
           >
-            Sayfa seç
+            {t('sayfaSec')}
           </Button>
         </div>
       ) : (
         <Select
-          aria-label="Bağlantı"
+          aria-label={t('baglanti')}
           value={href}
           onChange={(e) => {
             if (e.target.value === "__custom") setCustom(true);
@@ -438,19 +446,19 @@ function LinkEditor({
               onChange({
                 label:
                   label ||
-                  (INTERNAL_PAGES.find((p) => p.href === e.target.value)
+                  (SAYFA_ADLARI.find((p) => p.href === e.target.value)
                     ?.label ??
                     ""),
                 href: e.target.value,
               });
           }}
         >
-          {INTERNAL_PAGES.map((p) => (
+          {pages.map((p) => (
             <option key={p.href} value={p.href}>
               {p.label} ({p.href})
             </option>
           ))}
-          <option value="__custom">Özel adres / dış bağlantı…</option>
+          <option value="__custom">{t('ozelAdres')}</option>
         </Select>
       )}
     </div>
@@ -467,6 +475,7 @@ export function NavigationForm({
   /** Taslakta İngilizce site açık: isteğe bağlı İngilizce alanlar görünür */
   english?: boolean;
 }) {
+  const t = useT(SITE_FORMLARI);
   const start = initial ?? defaults;
   const [items, setItems] = useState<NavItemConfig[]>(start);
   const { save, pending } = useSectionSave("navigation");
@@ -479,8 +488,7 @@ export function NavigationForm({
     <div className="max-w-none">
       {initial === null && (
         <p className="mb-4 rounded-xl bg-info-soft px-4 py-3 text-[13.5px] text-info">
-          Şu an varsayılan menü kullanılıyor. Aşağıda düzenleyip kaydederseniz
-          sitenin menüsü bu liste olur (masaüstü ve mobil).
+          {t('varsayilanMenu')}
         </p>
       )}
       <ol className="space-y-2">
@@ -506,7 +514,7 @@ export function NavigationForm({
                 />
               )}
               <RowControls
-                label={it.label || "Öğe"}
+                label={it.label || t('oge')}
                 index={i}
                 count={items.length}
                 visible={it.visible}
@@ -547,7 +555,7 @@ export function NavigationForm({
                       />
                     )}
                     <RowControls
-                      label={c.label || "Alt öğe"}
+                      label={c.label || t('altOge')}
                       index={k}
                       count={it.children.length}
                       visible={c.visible}
@@ -583,7 +591,7 @@ export function NavigationForm({
                     ...it.children,
                     {
                       id: newId("alt"),
-                      label: "Satılık",
+                      label: "Satılık", // i18n-disi: site içeriği (menü yazısı)
                       href: "/satilik",
                       visible: true,
                     },
@@ -591,7 +599,7 @@ export function NavigationForm({
                 })
               }
             >
-              <ChevronDown /> Açılır alt öğe ekle
+              <ChevronDown /> {t('altOgeEkle')}
             </Button>
           </li>
         ))}
@@ -607,7 +615,7 @@ export function NavigationForm({
               ...l,
               {
                 id: newId("menu"),
-                label: "İletişim",
+                label: "İletişim", // i18n-disi: site içeriği (menü yazısı)
                 href: "/iletisim",
                 visible: true,
                 children: [],
@@ -615,7 +623,7 @@ export function NavigationForm({
             ])
           }
         >
-          <Plus /> Menü öğesi ekle
+          <Plus /> {t('menuOgesiEkle')}
         </Button>
         <Button
           type="button"
@@ -623,12 +631,11 @@ export function NavigationForm({
           size="sm"
           onClick={() => setItems(defaults)}
         >
-          Varsayılan menüye dön
+          {t('varsayilanMenuyeDon')}
         </Button>
       </div>
       <p className="mt-3 text-[13px] text-muted-foreground">
-        Gizlenen sayfalar ve kapalı özellikler (ör. blog) menüde otomatik olarak
-        gösterilmez.
+        {t('menuNot')}
       </p>
       <SaveBar
         pending={pending}
@@ -642,20 +649,20 @@ export function NavigationForm({
 }
 
 // --------------------------------------------------------------------------- Ana sayfa
-const SECTION_NAMES: Record<HomeSectionType, string> = {
-  hero: "Hero (arama)",
-  showcase: "Öne çıkan ilanlar",
-  categories: "Kategoriler",
-  latest: "Yeni ilanlar",
-  regions: "Bölgeler",
-  process: "Çalışma şeklimiz",
-  owner_cta: "Mülk sahipleri (değerleme çağrısı)",
-  text: "Metin bölümü",
-  blog: "Blog / Rehber",
-  contact: "İletişim",
-  stats: "Rakamlar (gerçek ilan sayıları)",
-  spotlight: "Seçilmiş ilan (editoryal)",
-};
+const SECTION_NAMES = (t: T<typeof SITE_FORMLARI.tr>): Record<HomeSectionType, string> => ({
+  hero: t('bolum.hero'),
+  showcase: t('bolum.showcase'),
+  categories: t('bolum.categories'),
+  latest: t('bolum.latest'),
+  regions: t('bolum.regions'),
+  process: t('bolum.process'),
+  owner_cta: t('bolum.ownerCta'),
+  text: t('bolum.text'),
+  blog: t('bolum.blog'),
+  contact: t('bolum.contact'),
+  stats: t('bolum.stats'),
+  spotlight: t('bolum.spotlight'),
+});
 
 type HomeEnglish = NonNullable<HomeSectionConfig["en"]>;
 
@@ -667,12 +674,13 @@ function HomeEnglishFields({
   s: HomeSectionConfig;
   onChange: (en: HomeEnglish | undefined) => void;
 }) {
+  const t = useT(SITE_FORMLARI);
   const fields: { key: keyof HomeEnglish; label: string; max: number; rows?: number }[] = [
-    { key: "eyebrow", label: "Üst etiket", max: 40 },
-    { key: "title", label: "Başlık", max: 120 },
-    { key: "description", label: "Açıklama", max: 400, rows: 2 },
-    { key: "body", label: "Metin", max: 4000, rows: 6 },
-    { key: "ctaLabel", label: "Düğme yazısı", max: 40 },
+    { key: "eyebrow", label: t('ustEtiket'), max: 40 },
+    { key: "title", label: t('baslik'), max: 120 },
+    { key: "description", label: t('aciklama'), max: 400, rows: 2 },
+    { key: "body", label: t('metin'), max: 4000, rows: 6 },
+    { key: "ctaLabel", label: t('dugmeYazisi'), max: 40 },
   ];
   const shown = fields.filter((f) => s[f.key] || s.en?.[f.key]);
   if (shown.length === 0) return null;
@@ -683,7 +691,7 @@ function HomeEnglishFields({
   return (
     <fieldset className="space-y-3 rounded-xl border border-border p-3 sm:col-span-2">
       <legend className="px-1 text-[13px] font-semibold">
-        İngilizce (isteğe bağlı)
+        {t('ingilizceIpucu')}
       </legend>
       {shown.map((f) => {
         const props = {
@@ -703,8 +711,8 @@ function HomeEnglishFields({
       })}
       <p className="text-[12.5px] text-muted-foreground">
         {s.type === "text"
-          ? "Boşsa İngilizce sayfada Türkçe metin görünür."
-          : "Boşsa İngilizce sayfada sitenin varsayılan İngilizce metni görünür."}
+          ? t('bosTurkce')
+          : t('bosVarsayilan')}
       </p>
     </fieldset>
   );
@@ -717,6 +725,7 @@ export function HomeForm({
   initial: HomeSectionConfig[] | null;
   english?: boolean;
 }) {
+  const t = useT(SITE_FORMLARI);
   const start = initial ?? DEFAULT_HOME_SECTIONS;
   const [sections, setSections] = useState<HomeSectionConfig[]>(start);
   const [open, setOpen] = useState<string | null>(null);
@@ -753,15 +762,15 @@ export function HomeForm({
                 aria-expanded={open === s.id}
               >
                 <span className="block truncate text-[14px] font-semibold">
-                  {s.title ?? SECTION_NAMES[s.type]}
+                  {s.title ?? SECTION_NAMES(t)[s.type]}
                 </span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {SECTION_NAMES[s.type]}
-                  {!s.enabled ? " · gizli" : ""}
+                  {SECTION_NAMES(t)[s.type]}
+                  {!s.enabled ? ` · ${t('gizli')}` : ""}
                 </span>
               </button>
               <RowControls
-                label={SECTION_NAMES[s.type]}
+                label={SECTION_NAMES(t)[s.type]}
                 index={i}
                 count={sections.length}
                 visible={s.enabled}
@@ -776,7 +785,7 @@ export function HomeForm({
             </div>
             {open === s.id && (
               <div className="grid grid-cols-1 gap-3 border-t border-border p-4 sm:grid-cols-2">
-                <Field label="Üst etiket" htmlFor={`${s.id}-eyebrow`} optional>
+                <Field label={t('ustEtiket')} htmlFor={`${s.id}-eyebrow`} optional>
                   <Input
                     id={`${s.id}-eyebrow`}
                     maxLength={40}
@@ -787,10 +796,10 @@ export function HomeForm({
                   />
                 </Field>
                 <Field
-                  label="Başlık"
+                  label={t('baslik')}
                   htmlFor={`${s.id}-title`}
                   optional
-                  hint="Boş bırakılırsa varsayılan başlık"
+                  hint={t('baslikIpucu')}
                 >
                   <Input
                     id={`${s.id}-title`}
@@ -802,7 +811,7 @@ export function HomeForm({
                   />
                 </Field>
                 <Field
-                  label="Açıklama"
+                  label={t('aciklama')}
                   htmlFor={`${s.id}-desc`}
                   optional
                   className="sm:col-span-2"
@@ -819,9 +828,9 @@ export function HomeForm({
                 </Field>
                 {s.type === "text" && (
                   <Field
-                    label="Metin"
+                    label={t('metin')}
                     htmlFor={`${s.id}-body`}
-                    hint="Paragrafları boş satırla ayırın."
+                    hint={t('metinIpucu')}
                     className="sm:col-span-2"
                   >
                     <Textarea
@@ -841,7 +850,7 @@ export function HomeForm({
                   s.type !== "contact" && (
                     <>
                       <Field
-                        label="Düğme yazısı"
+                        label={t('dugmeYazisi')}
                         htmlFor={`${s.id}-cta`}
                         optional
                       >
@@ -855,10 +864,10 @@ export function HomeForm({
                         />
                       </Field>
                       <Field
-                        label="Düğme bağlantısı"
+                        label={t('dugmeBaglantisi')}
                         htmlFor={`${s.id}-href`}
                         optional
-                        hint="/ilanlar veya https://…"
+                        hint={t('dugmeBaglantisiIpucu')}
                       >
                         <Input
                           id={`${s.id}-href`}
@@ -876,8 +885,7 @@ export function HomeForm({
                 )}
                 {s.type === "hero" && (
                   <p className="text-[12.5px] text-muted-foreground sm:col-span-2">
-                    Hero görseli Marka sekmesinden; düzeni (fotoğraf üstü /
-                    ortalı / bölünmüş) temadan gelir.
+                    {t('heroNot')}
                   </p>
                 )}
               </div>
@@ -899,7 +907,7 @@ export function HomeForm({
                 id,
                 type: "text",
                 enabled: true,
-                title: "Hakkımızda",
+                title: "Hakkımızda", // i18n-disi: site içeriği (bölüm başlığı)
                 body: "",
                 eyebrow: undefined,
                 description: undefined,
@@ -910,7 +918,7 @@ export function HomeForm({
             setOpen(id);
           }}
         >
-          <Plus /> Metin bölümü ekle
+          <Plus /> {t('metinBolumuEkle')}
         </Button>
         {missing.map((m) => (
           <Button
@@ -920,14 +928,12 @@ export function HomeForm({
             size="sm"
             onClick={() => setSections((l) => [...l, m])}
           >
-            <Plus /> {SECTION_NAMES[m.type]}
+            <Plus /> {SECTION_NAMES(t)[m.type]}
           </Button>
         ))}
       </div>
       <p className="mt-3 text-[13px] text-muted-foreground">
-        Bölümleri gizleyebilir, sıralayabilir ve metinlerini
-        değiştirebilirsiniz. Müşteri yorumu gibi doğrulanmamış içerik bölümü
-        yoktur.
+        {t('anaSayfaNot')}
       </p>
       <SaveBar
         pending={pending}
@@ -950,6 +956,7 @@ export function FooterForm({
   defaults: NonNullable<FooterConfig["columns"]>;
   english?: boolean;
 }) {
+  const t = useT(SITE_FORMLARI);
   const [f, setF] = useState<FooterConfig>(initial);
   const { save, pending } = useSectionSave("footer");
   const columns = f.columns ?? [];
@@ -959,13 +966,13 @@ export function FooterForm({
   return (
     <div className="max-w-none space-y-6">
       <section className="rounded-2xl border border-border bg-surface p-5">
-        <h2 className="text-[15px] font-bold">İçerik</h2>
+        <h2 className="text-[15px] font-bold">{t('icerik')}</h2>
         <div className="mt-4 space-y-4">
           <Field
-            label="Kısa açıklama"
+            label={t('kisaAciklama')}
             htmlFor="f-about"
             optional
-            hint="Boşsa şirket sloganı kullanılır."
+            hint={t('kisaAciklamaIpucu')}
           >
             <Textarea
               id="f-about"
@@ -978,10 +985,10 @@ export function FooterForm({
             />
           </Field>
           <Field
-            label="Telif yazısı"
+            label={t('telif')}
             htmlFor="f-copy"
             optional
-            hint="Boşsa: “Ticari unvan. Tüm hakları saklıdır.”"
+            hint={t('telifIpucu')}
           >
             <Input
               id="f-copy"
@@ -995,8 +1002,8 @@ export function FooterForm({
           {english &&
             (
               [
-                ["about", "Kısa açıklama (İngilizce)", 300],
-                ["copyright", "Telif yazısı (İngilizce)", 160],
+                ["about", t('kisaAciklamaEn'), 300],
+                ["copyright", t('telifEn'), 160],
               ] as const
             ).map(([key, label, max]) => (
               <Field key={key} label={label} htmlFor={`f-en-${key}`} optional>
@@ -1024,27 +1031,26 @@ export function FooterForm({
           <Switch
             checked={f.showContact}
             onCheckedChange={(v) => setF((x) => ({ ...x, showContact: v }))}
-            label="İletişim bilgileri"
+            label={t('iletisimBilgileri')}
           />
           <Switch
             checked={f.showHours}
             onCheckedChange={(v) => setF((x) => ({ ...x, showHours: v }))}
-            label="Çalışma saatleri"
+            label={t('calismaSaatleri')}
           />
           <Switch
             checked={f.showSocial}
             onCheckedChange={(v) => setF((x) => ({ ...x, showSocial: v }))}
-            label="Sosyal medya"
+            label={t('sosyalMedya')}
           />
           <p className="text-[12.5px] text-muted-foreground">
-            KVKK, gizlilik, çerez ve kullanım koşulları bağlantıları yasal
-            gereklilik nedeniyle her zaman gösterilir.
+            {t('yasalNot')}
           </p>
         </div>
       </section>
       <section className="rounded-2xl border border-border bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold">Bağlantı sütunları</h2>
+          <h2 className="text-[15px] font-bold">{t('baglantiSutunlari')}</h2>
           {!f.columns && (
             <Button
               type="button"
@@ -1052,13 +1058,13 @@ export function FooterForm({
               size="sm"
               onClick={() => setColumns(defaults)}
             >
-              Varsayılan sütunları düzenle
+              {t('varsayilanSutunlariDuzenle')}
             </Button>
           )}
         </div>
         {!f.columns ? (
           <p className="mt-3 text-[13.5px] text-muted-foreground">
-            Varsayılan sütunlar kullanılıyor (İlanlar, Bölgeler, Kurumsal).
+            {t('varsayilanSutunlar')}
           </p>
         ) : (
           <div className="mt-4 space-y-4">
@@ -1066,7 +1072,7 @@ export function FooterForm({
               <div key={c.id} className="rounded-xl border border-border p-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <Input
-                    aria-label="Sütun başlığı"
+                    aria-label={t('sutunBasligi')}
                     value={c.title}
                     maxLength={40}
                     onChange={(e) =>
@@ -1204,7 +1210,7 @@ export function FooterForm({
                                 ...x.links,
                                 {
                                   id: newId("link"),
-                                  label: "İletişim",
+                                  label: "İletişim", // i18n-disi: site içeriği (bağlantı yazısı)
                                   href: "/iletisim",
                                   visible: true,
                                 },
@@ -1215,7 +1221,7 @@ export function FooterForm({
                     )
                   }
                 >
-                  <Plus /> Bağlantı ekle
+                  <Plus /> {t('baglantiEkle')}
                 </Button>
               </div>
             ))}
@@ -1228,11 +1234,11 @@ export function FooterForm({
                 onClick={() =>
                   setColumns([
                     ...columns,
-                    { id: newId("sutun"), title: "Bağlantılar", links: [] },
+                    { id: newId("sutun"), title: "Bağlantılar", links: [] }, // i18n-disi: site içeriği (sütun başlığı)
                   ])
                 }
               >
-                <Plus /> Sütun ekle
+                <Plus /> {t('sutunEkle')}
               </Button>
               <Button
                 type="button"
@@ -1240,7 +1246,7 @@ export function FooterForm({
                 size="sm"
                 onClick={() => setF((x) => ({ ...x, columns: undefined }))}
               >
-                Varsayılan sütunlara dön
+                {t('varsayilanSutunlaraDon')}
               </Button>
             </div>
           </div>
@@ -1257,20 +1263,21 @@ export function FooterForm({
 }
 
 // --------------------------------------------------------------------------- Sayfalar
-const PAGE_META: Record<PageKey, { name: string; path: string }> = {
-  hakkimizda: { name: "Hakkımızda", path: "/hakkimizda" },
-  hizmetlerimiz: { name: "Hizmetlerimiz", path: "/hizmetlerimiz" },
-  iletisim: { name: "İletişim", path: "/iletisim" },
-  degerleme: { name: "Değerleme talebi", path: "/degerleme" },
-  blog: { name: "Blog / Rehber", path: "/blog" },
-  bolgeler: { name: "Bölgeler", path: "/bolgeler" },
-};
+const PAGE_META = (t: T<typeof SITE_FORMLARI.tr>): Record<PageKey, { name: string; path: string }> => ({
+  hakkimizda: { name: t('sayfa.hakkimizda'), path: "/hakkimizda" },
+  hizmetlerimiz: { name: t('sayfa.hizmetlerimiz'), path: "/hizmetlerimiz" },
+  iletisim: { name: t('sayfa.iletisim'), path: "/iletisim" },
+  degerleme: { name: t('sayfa.degerlemeTalebi'), path: "/degerleme" },
+  blog: { name: t('sayfa.blog'), path: "/blog" },
+  bolgeler: { name: t('sayfa.bolgeler'), path: "/bolgeler" },
+});
 
 export function PagesForm({
   initial,
 }: {
   initial: Partial<Record<PageKey, PageSettings>>;
 }) {
+  const t = useT(SITE_FORMLARI);
   const [pages, setPages] = useState(initial);
   const [open, setOpen] = useState<PageKey | null>(null);
   const { save, pending } = useSectionSave("pages");
@@ -1289,9 +1296,7 @@ export function PagesForm({
   return (
     <div className="max-w-none">
       <p className="mb-3 text-[13px] text-muted-foreground" data-testid="pages-draft-scope">
-        Buradaki görünürlük, başlık ve arama/paylaşım ayarları taslağa kaydedilir ve &quot;Yayınla&quot; ile sitede
-        görünür. Sayfa metinleri (Hakkımızda, KVKK vb.) ofis panelinde İçerikler › Sayfalar ekranından düzenlenir ve
-        kaydedildiği anda yayına çıkar.
+        {t('sayfalarAciklama')}
       </p>
       <ul className="space-y-2">
         {PAGE_KEYS.map((k) => {
@@ -1306,11 +1311,11 @@ export function PagesForm({
                   aria-expanded={open === k}
                 >
                   <span className="block text-[14px] font-semibold">
-                    {p.title ?? PAGE_META[k].name}
+                    {p.title ?? PAGE_META(t)[k].name}
                   </span>
                   <span className="block text-[12px] text-muted-foreground">
-                    {PAGE_META[k].path}
-                    {p.seoTitle ? " · SEO başlığı özel" : ""}
+                    {PAGE_META(t)[k].path}
+                    {p.seoTitle ? ` · ${t('seoOzel')}` : ""}
                   </span>
                 </button>
                 <label className="flex items-center gap-2 text-[13px] font-semibold">
@@ -1320,12 +1325,12 @@ export function PagesForm({
                     checked={p.visible}
                     onChange={(e) => set(k, { visible: e.target.checked })}
                   />
-                  Yayında
+                  {t('yayinda')}
                 </label>
               </div>
               {open === k && (
                 <div className="grid grid-cols-1 gap-3 border-t border-border p-4 sm:grid-cols-2">
-                  <Field label="Sayfa başlığı" htmlFor={`${k}-title`} optional>
+                  <Field label={t('sayfaBasligi')} htmlFor={`${k}-title`} optional>
                     <Input
                       id={`${k}-title`}
                       maxLength={80}
@@ -1336,7 +1341,7 @@ export function PagesForm({
                     />
                   </Field>
                   <Field
-                    label="SEO başlığı"
+                    label={t('seoBasligi')}
                     htmlFor={`${k}-seot`}
                     optional
                     hint={`${(p.seoTitle ?? "").length}/70`}
@@ -1351,7 +1356,7 @@ export function PagesForm({
                     />
                   </Field>
                   <Field
-                    label="SEO açıklaması"
+                    label={t('seoAciklamasi')}
                     htmlFor={`${k}-seod`}
                     optional
                     className="sm:col-span-2"
@@ -1368,7 +1373,7 @@ export function PagesForm({
                     />
                   </Field>
                   <Field
-                    label="Paylaşım başlığı (OG)"
+                    label={t('ogBaslik')}
                     htmlFor={`${k}-ogt`}
                     optional
                   >
@@ -1382,7 +1387,7 @@ export function PagesForm({
                     />
                   </Field>
                   <Field
-                    label="Paylaşım açıklaması (OG)"
+                    label={t('ogAciklama')}
                     htmlFor={`${k}-ogd`}
                     optional
                   >
@@ -1402,10 +1407,7 @@ export function PagesForm({
         })}
       </ul>
       <p className="mt-3 text-[13px] text-muted-foreground">
-        Sayfa metinleri ofisin panelinde (İçerikler) düzenlenir. Gizlenen sayfa
-        sitede 404 döner ve menüden çıkar. Adresler (slug) SEO ve paylaşılmış
-        bağlantılar bozulmasın diye sabittir. Yasal sayfalar (KVKK vb.) her
-        zaman yayındadır.
+        {t('sayfalarNot')}
       </p>
       <SaveBar
         pending={pending}
@@ -1425,6 +1427,7 @@ export function SeoForm({
   initial: SeoConfig;
   fallback: { title: string; description: string };
 }) {
+  const t = useT(SITE_FORMLARI);
   const [s, setS] = useState<SeoConfig>(initial);
   const { save, pending } = useSectionSave("seo");
   const dirty = !sameValue(s, initial);
@@ -1434,10 +1437,10 @@ export function SeoForm({
     <div className="grid max-w-none grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
         <Field
-          label="Site başlığı"
+          label={t('siteBasligi')}
           htmlFor="seo-title"
           optional
-          hint={`${(s.title ?? "").length}/70 · boşsa: ${fallback.title}`}
+          hint={t('siteBasligiIpucu', { n: (s.title ?? "").length, baslik: fallback.title })}
         >
           <Input
             id="seo-title"
@@ -1449,7 +1452,7 @@ export function SeoForm({
           />
         </Field>
         <Field
-          label="Meta açıklama"
+          label={t('metaAciklama')}
           htmlFor="seo-desc"
           optional
           hint={`${(s.description ?? "").length}/200`}
@@ -1466,9 +1469,9 @@ export function SeoForm({
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
-            label="Arama motorları"
+            label={t('aramaMotorlari')}
             htmlFor="seo-robots"
-            hint="Demo ortamı her durumda kapalıdır."
+            hint={t('aramaMotorlariIpucu')}
           >
             <Select
               id="seo-robots"
@@ -1480,14 +1483,14 @@ export function SeoForm({
                 }))
               }
             >
-              <option value="index">Açık (index)</option>
-              <option value="noindex">Kapalı (noindex)</option>
+              <option value="index">{t('index')}</option>
+              <option value="noindex">{t('noindex')}</option>
             </Select>
           </Field>
           <Field
-            label="Yapılandırılmış veri türü"
+            label={t('schemaTuru')}
             htmlFor="seo-schema"
-            hint="Adres tanımlıysa kullanılır (Google)."
+            hint={t('schemaTuruIpucu')}
           >
             <Select
               id="seo-schema"
@@ -1500,17 +1503,17 @@ export function SeoForm({
               }
             >
               <option value="RealEstateAgent">
-                RealEstateAgent (emlak ofisi)
+                {t('schemaEmlak')}
               </option>
-              <option value="LocalBusiness">LocalBusiness</option>
-              <option value="Organization">Organization</option>
+              <option value="LocalBusiness">LocalBusiness</option>{/* i18n-disi: schema.org türü */}
+              <option value="Organization">Organization</option>{/* i18n-disi: schema.org türü */}
             </Select>
           </Field>
           <Field
-            label="Fiyat aralığı (schema)"
+            label={t('fiyatAraligi')}
             htmlFor="seo-price"
             optional
-            hint="Ör. ₺₺"
+            hint={t('fiyatIpucu')}
           >
             <Input
               id="seo-price"
@@ -1523,14 +1526,12 @@ export function SeoForm({
           </Field>
         </div>
         <p className="text-[13px] text-muted-foreground">
-          Site haritası (sitemap.xml) ve kanonik adresler otomatik üretilir.
-          İlan SEO’su ilan düzenleyicisindedir. Paylaşım görseli Marka
-          sekmesinden yüklenir.
+          {t('seoNot')}
         </p>
       </div>
       <div className="min-w-0">
         <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-          Arama sonucu önizlemesi
+          {t('aramaOnizleme')}
         </p>
         <div className="rounded-2xl border border-border bg-surface p-4">
           <p className="truncate text-[17px] text-[#1a0dab]">{title}</p>

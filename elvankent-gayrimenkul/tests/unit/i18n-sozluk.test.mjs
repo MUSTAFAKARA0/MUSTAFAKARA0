@@ -99,7 +99,7 @@ describe('I18N-S sınırlar', () => {
   test("'use client' dosyasında kullanılan her modül istemci listesindedir", () => {
     const given = new Set(SITE_ISTEMCI_MODULLERI.map((m) => m.ad));
     const missing = src
-      .filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform)|components\/(admin|platform|presentation|panel))\//.test(f) && !PANEL_DISI.has(f))
+      .filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform)|components\/(admin|platform|presentation|site-editor|panel))\//.test(f) && !PANEL_DISI.has(f))
       .flatMap((f) => [...read(f).matchAll(/from '@\/i18n\/tr\/([\w/-]+)'/g)].map((m) => [f, m[1]]))
       .filter(([, ad]) => !given.has(ad));
     assert.deepEqual(missing, []);

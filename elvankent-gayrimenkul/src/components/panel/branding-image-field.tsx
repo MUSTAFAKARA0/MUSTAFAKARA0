@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { MARKA_GORSELI } from '@/i18n/tr/panel/marka-gorseli';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -21,13 +24,13 @@ const SVG_KINDS: Kind[] = ['logo', 'logo_mobile', 'favicon'];
  * kodlanır (PNG/JPEG) ve ayar kaydedilir. Başarılı olunca sayfa tazelenir.
  * `orgId` verilirse KARAY platform uç noktası kullanılır (süper admin, seçilen kiracı).
  */
-async function removePlatformImage(orgId: string, kind: Kind): Promise<RemoveResult> {
+async function removePlatformImage(orgId: string, kind: Kind, t: T<typeof MARKA_GORSELI.tr>): Promise<RemoveResult> {
   try {
     const res = await fetch(`/api/platform/branding?orgId=${encodeURIComponent(orgId)}&kind=${kind}`, { method: 'DELETE' });
     const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-    return res.ok ? { ok: true, message: data.message } : { ok: false, error: data.error ?? 'Görsel kaldırılamadı.' };
+    return res.ok ? { ok: true, message: data.message } : { ok: false, error: data.error ?? t('kaldirilamadi') };
   } catch {
-    return { ok: false, error: 'Sunucuya ulaşılamadı.' };
+    return { ok: false, error: t('ulasilamadi') };
   }
 }
 
@@ -58,6 +61,7 @@ export function BrandingImageField({
    */
   removeAction?: (kind: Kind) => Promise<RemoveResult>;
 }) {
+  const t = useT(MARKA_GORSELI);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -71,18 +75,18 @@ export function BrandingImageField({
     try {
       const body = new FormData();
       body.set('kind', kind);
-      body.set('file', await toUploadableLogo(file, kind));
+      body.set('file', await toUploadableLogo(file, kind, t));
       if (orgId) body.set('orgId', orgId);
       const res = await fetch(orgId ? '/api/platform/branding' : '/api/admin/branding', { method: 'POST', body });
       const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
       if (!res.ok) {
-        setError(data.error ?? 'Görsel yüklenemedi. Lütfen tekrar deneyin.');
+        setError(data.error ?? t('yuklenemedi'));
         return;
       }
-      toast.success(data.message ?? `${label} güncellendi.`);
+      toast.success(data.message ?? t('guncellendi', { ad: label }));
       startTransition(() => router.refresh());
     } catch (e) {
-      setError(e instanceof SvgLogoError ? e.message : 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      setError(e instanceof SvgLogoError ? e.message : t('baglanti'));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -110,24 +114,24 @@ export function BrandingImageField({
         <div className={cn('relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-[repeating-conic-gradient(var(--surface-muted)_0%_25%,var(--surface)_0%_50%)] bg-[length:16px_16px]', previewClassName ?? 'h-24 w-48')}>
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element -- depolamadaki marka görseli (boyutu değişken)
-            <img src={url} alt={`${label} önizlemesi`} className="max-h-full max-w-full object-contain" />
+            <img src={url} alt={t('onizleme', { ad: label })} className="max-h-full max-w-full object-contain" />
           ) : (
-            <span className="px-3 text-center text-[12px] font-medium text-foreground">Görsel yok</span>
+            <span className="px-3 text-center text-[12px] font-medium text-foreground">{t('gorselYok')}</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" loading={busy} disabled={disabled} onClick={() => inputRef.current?.click()}>
-              {!busy && (url ? <RefreshCw /> : <ImagePlus />)} {url ? 'Değiştir' : 'Yükle'}
+              {!busy && (url ? <RefreshCw /> : <ImagePlus />)} {url ? t('degistir') : t('yukle')}
             </Button>
             {url && (
               <Button size="sm" variant="danger-ghost" disabled={disabled || busy} onClick={() => setConfirm(true)}>
-                <Trash2 /> Kaldır
+                <Trash2 /> {t('kaldir')}
               </Button>
             )}
           </div>
           {hint && <p className="mt-2 text-[12.5px] leading-snug text-muted-foreground">{hint}</p>}
-          {busy && <Progress value={0} indeterminate label={`${label} yükleniyor`} className="mt-3 max-w-60" />}
+          {busy && <Progress value={0} indeterminate label={t('yukleniyor', { ad: label })} className="mt-3 max-w-60" />}
           {error && (
             <p role="alert" className="mt-2 text-[13px] font-medium text-danger">
               {error}
@@ -138,20 +142,20 @@ export function BrandingImageField({
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title={`${label} kaldırılsın mı?`}
-        description="Sitede varsayılan görünüm kullanılır. Daha sonra yeni bir görsel yükleyebilirsiniz."
-        confirmLabel="Kaldır"
+        title={t('kaldirBaslik', { ad: label })}
+        description={t('kaldirAciklama')}
+        confirmLabel={t('kaldir')}
         onConfirm={async () => {
           const res: RemoveResult = orgId
-            ? await removePlatformImage(orgId, kind)
+            ? await removePlatformImage(orgId, kind, t)
             : !removeAction
-              ? { ok: false, error: 'Geçersiz görsel türü.' }
+              ? { ok: false, error: t('turGecersiz') }
               : await removeAction(kind);
           if (!res.ok) {
             toast.error(res.error);
             return false;
           }
-          toast.success(res.message ?? `${label} kaldırıldı.`);
+          toast.success(res.message ?? t('kaldirildi', { ad: label }));
           startTransition(() => router.refresh());
         }}
       />

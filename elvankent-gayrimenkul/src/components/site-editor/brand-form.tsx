@@ -1,5 +1,8 @@
 "use client";
 
+import { useT } from "#i18n";
+import type { T } from "@/i18n/cekirdek";
+import { MARKA_FORMU } from "@/i18n/tr/panel/marka-formu";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
@@ -21,7 +24,7 @@ const ALL_GROUPS: readonly BrandGroup[] = [
   "social",
 ];
 
-const GROUPS: {
+const GROUPS = (t: T<typeof MARKA_FORMU.tr>): {
   id: BrandGroup;
   title: string;
   description?: string;
@@ -34,58 +37,58 @@ const GROUPS: {
     required?: boolean;
     max: number;
   }[];
-}[] = [
+}[] => [
   {
     id: "identity",
-    title: "Kimlik",
+    title: t('kimlik'),
     fields: [
-      { key: "display_name", label: "Firma adı", required: true, max: 80 },
+      { key: "display_name", label: t('alan.display_name'), required: true, max: 80 },
       {
         key: "short_name",
-        label: "Kısa ad",
-        hint: "Dar ekranlarda ve sekme başlıklarında kullanılabilir.",
+        label: t('alan.short_name'),
+        hint: t('kisaAdIpucu'),
         max: 40,
       },
       {
         key: "legal_name",
-        label: "Ticari unvan",
-        hint: "Footer telif satırında ve yasal sayfalarda gösterilir.",
+        label: t('alan.legal_name'),
+        hint: t('unvanIpucu'),
         max: 160,
       },
-      { key: "tagline", label: "Slogan", max: 160 },
-      { key: "description", label: "Kısa açıklama", textarea: true, max: 2000 },
+      { key: "tagline", label: t('alan.tagline'), max: 160 },
+      { key: "description", label: t('alan.description'), textarea: true, max: 2000 },
     ],
   },
   {
     id: "contact",
-    title: "İletişim",
+    title: t('iletisim'),
     fields: [
-      { key: "phone", label: "Telefon", type: "tel", max: 30 },
+      { key: "phone", label: t('alan.phone'), type: "tel", max: 30 },
       {
         key: "whatsapp",
-        label: "WhatsApp",
+        label: t('alan.whatsapp'),
         type: "tel",
-        hint: "Boşsa telefon numarası kullanılır.",
+        hint: t('whatsappIpucu'),
         max: 30,
       },
-      { key: "email", label: "E-posta", type: "email", max: 160 },
-      { key: "address_line", label: "Adres", max: 240 },
-      { key: "address_district", label: "İlçe", max: 80 },
-      { key: "address_city", label: "İl", max: 80 },
+      { key: "email", label: t('alan.email'), type: "email", max: 160 },
+      { key: "address_line", label: t('alan.address_line'), max: 240 },
+      { key: "address_district", label: t('alan.address_district'), max: 80 },
+      { key: "address_city", label: t('alan.address_city'), max: 80 },
       {
         key: "maps_url",
-        label: "Harita bağlantısı",
+        label: t('alan.maps_url'),
         type: "url",
-        hint: "https:// ile başlayan Google Haritalar vb. bağlantısı.",
+        hint: t('haritaIpucu'),
         max: 300,
       },
     ],
   },
   {
     id: "social",
-    title: "Sosyal medya",
+    title: t('sosyalMedya'),
     description:
-      "Yalnızca https:// bağlantıları kabul edilir; boş bırakılan hesap sitede gösterilmez.",
+      t('sosyalMedyaAciklama'),
     fields: [
       { key: "instagram_url", label: "Instagram", type: "url", max: 300 },
       { key: "facebook_url", label: "Facebook", type: "url", max: 300 },
@@ -98,10 +101,11 @@ const GROUPS: {
 ];
 
 function PendingMark({ on }: { on: boolean }) {
+  const t = useT(MARKA_FORMU);
   if (!on) return null;
   return (
     <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 align-middle text-[10.5px] font-bold tracking-wide text-amber-900 uppercase">
-      Taslakta
+      {t('taslakta')}
     </span>
   );
 }
@@ -123,6 +127,7 @@ export function BrandForm({
   /** Kurulumda seçilen renkler kilitli (ofis paneli, kurulum sonrası): ana / vurgu rengi salt okunur */
   colorsLocked?: boolean;
 }) {
+  const t = useT(MARKA_FORMU);
   const { saveBrand } = useSiteEditor();
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
@@ -136,19 +141,19 @@ export function BrandForm({
         <Panel
           id="marka-renkleri"
           variant="form-section"
-          title="Marka renkleri"
-          description={'Renkler sekmesinde kaynak "Ofisin marka renkleri" seçiliyse site bu iki renkten türetilir (düğmeler, bağlantılar, vurgular). Okunabilirlik için kontrast otomatik düzeltilir.'}
+          title={t('markaRenkleri')}
+          description={t('markaRenkleriAciklama')}
         >
           {colorsLocked && (
             <p data-testid="colors-locked" className="mb-4 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[13px] font-medium text-foreground">
-              Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.
+              {t('renklerKilitli')}
             </p>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             {(
               [
-                ["primary_color", "Ana renk"],
-                ["accent_color", "Vurgu rengi"],
+                ["primary_color", t('alan.primary_color')],
+                ["accent_color", t('alan.accent_color')],
               ] as const
             ).map(([key, label]) => (
               <div key={key}>
@@ -164,7 +169,7 @@ export function BrandForm({
           </div>
         </Panel>
       )}
-      {GROUPS.filter((g) => groups.includes(g.id)).map((g) => (
+      {GROUPS(t).filter((g) => groups.includes(g.id)).map((g) => (
         <Panel key={g.title} id={`marka-${g.id}`} variant="form-section" title={g.title} description={g.description}>
           <div className="grid gap-4 sm:grid-cols-2">
             {g.fields.map((f) => (
@@ -219,7 +224,7 @@ export function BrandForm({
       <SaveBar
         pending={pending}
         dirty={dirty}
-        note="Marka bilgileri taslağa kaydedilir; canlı site yayınlayana kadar değişmez."
+        note={t('markaNot')}
         onReset={() => {
           setValues(initial);
           setErrors({});
@@ -234,7 +239,7 @@ export function BrandForm({
             focusFirstInvalid(rootRef.current);
             return void toast.error(res.error);
           }
-          toast.success(res.message ?? "Kaydedildi.");
+          toast.success(res.message ?? t('kaydedildi'));
           refreshAfterSave();
         }}
       />

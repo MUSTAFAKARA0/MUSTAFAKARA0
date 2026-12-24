@@ -1,7 +1,10 @@
 import 'server-only';
 import sharp, { type Metadata, type Sharp } from 'sharp';
 import { sniffImageContainer } from '@/modules/media/processing';
-import { SVG_LOGO_BOX, SVG_ONLY_LOGO_MESSAGE } from '@/lib/svg-logo';
+import { etiketHaritasi, trCevirici, type Modul, type Sozluk, type T } from '@/i18n/cekirdek';
+import { MARKA_GORSELI } from '@/i18n/tr/panel/marka-gorseli';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
+import { SVG_LOGO_BOX } from '@/lib/svg-logo';
 import type { Permission } from '@/platform/auth/permissions';
 
 // Kütüphane önbelleği kapalı (bkz. processing.ts)
@@ -38,13 +41,8 @@ export const BRANDING_PERMISSION: Record<BrandingKind, Permission> = {
   og: 'seo.manage',
 };
 
-export const BRANDING_LABEL: Record<BrandingKind, string> = {
-  logo: 'Logo',
-  logo_mobile: 'Mobil logo',
-  favicon: 'Site simgesi',
-  hero: 'Ana sayfa görseli',
-  og: 'Paylaşım görseli',
-};
+/** Türkçe ad (işlem kaydı ve konsol); ekrandaki ad: `t(`gorsel.${kind}`)` */
+export const BRANDING_LABEL: Record<BrandingKind, string> = etiketHaritasi(SITE_ISLEM, 'gorsel');
 
 /** Yükleme üst sınırı (dönüştürme öncesi). Çıktı kovanın 2 MB sınırının altında tutulur. */
 export const BRANDING_MAX_INPUT_BYTES = 15 * 1024 * 1024;
@@ -58,9 +56,15 @@ const MIN_SIZE: Record<BrandingKind, { width: number; height: number }> = {
   og: { width: 600, height: 315 },
 };
 
-export class BrandingError extends Error {}
-
-const UNSUPPORTED = 'Bu dosya türü desteklenmiyor. JPG, PNG, WEBP veya AVIF yükleyin (logo ve site simgesinde SVG de olur).';
+type Cevir = <D extends Sozluk>(m: Modul<D>) => T<D>;
+/** `message` Türkçedir; kullanıcının dilindeki ileti: `error.ileti(cevir)` */
+export class BrandingError extends Error {
+  readonly ileti: (cevir: Cevir) => string;
+  constructor(ileti: (cevir: Cevir) => string) {
+    super(ileti(trCevirici));
+    this.ileti = ileti;
+  }
+}
 
 export interface BrandingOutput {
   buffer: Buffer;
@@ -74,26 +78,26 @@ export async function processBranding(kind: BrandingKind, input: Buffer): Promis
   // İmza denetimi çözücüden ÖNCE: SVG / XML ve diğer biçimler hiç ayrıştırılmaz
   const container = sniffImageContainer(input);
   if (container === 'svg') {
-    throw new BrandingError(kind in SVG_LOGO_BOX ? 'SVG dosyası doğrudan kabul edilmez. Sayfayı yenileyip tekrar deneyin ya da logoyu PNG olarak yükleyin.' : SVG_ONLY_LOGO_MESSAGE);
+    throw new BrandingError((cevir) => (kind in SVG_LOGO_BOX ? cevir(SITE_ISLEM)('svgDogrudan') : cevir(MARKA_GORSELI)('svgYalnizLogo')));
   }
-  if (!container) throw new BrandingError('Dosya okunamadı. Geçerli bir JPG, PNG, WEBP veya AVIF görsel yükleyin.');
-  if (container === 'gif' || container === 'tiff') throw new BrandingError(UNSUPPORTED);
+  if (!container) throw new BrandingError((cevir) => cevir(SITE_ISLEM)('dosyaBozuk'));
+  if (container === 'gif' || container === 'tiff') throw new BrandingError((cevir) => cevir(SITE_ISLEM)('dosyaTuru'));
   let meta: Metadata;
   try {
     meta = await sharp(input, { limitInputPixels: 60_000_000, failOn: 'error' }).metadata();
   } catch {
-    throw new BrandingError('Dosya okunamadı. Geçerli bir JPG, PNG, WEBP veya AVIF görsel yükleyin.');
+    throw new BrandingError((cevir) => cevir(SITE_ISLEM)('dosyaBozuk'));
   }
   const format = meta.format === 'heif' ? (meta.compression === 'av1' ? 'avif' : 'heif') : meta.format;
   if (!format || !['jpeg', 'png', 'webp', 'avif'].includes(format)) {
-    throw new BrandingError(UNSUPPORTED);
+    throw new BrandingError((cevir) => cevir(SITE_ISLEM)('dosyaTuru'));
   }
   const rotated = (meta.orientation ?? 1) >= 5;
   const width = (rotated ? meta.height : meta.width) ?? 0;
   const height = (rotated ? meta.width : meta.height) ?? 0;
   const min = MIN_SIZE[kind];
   if (width < min.width || height < min.height) {
-    throw new BrandingError(`Görsel çok küçük (${width}×${height} px). En az ${min.width}×${min.height} px olmalıdır.`);
+    throw new BrandingError((cevir) => cevir(SITE_ISLEM)('gorselKucuk', { en: width, boy: height, enAz: min.width, boyAz: min.height }));
   }
 
   const base = () => sharp(input, { limitInputPixels: 60_000_000, failOn: 'error' }).autoOrient().timeout({ seconds: PIPELINE_TIMEOUT_SECONDS });
@@ -133,7 +137,7 @@ export async function processBranding(kind: BrandingKind, input: Buffer): Promis
             ? base().resize(1200, 630, { fit: 'cover', position: sharp.strategy.attention }).flatten({ background: '#ffffff' }).jpeg({ quality: 70, mozjpeg: true })
             : base().resize({ width: 2000, height: 1400, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 70, mozjpeg: true });
     ({ data, info } = await retry.toBuffer({ resolveWithObject: true }));
-    if (data.length > OUTPUT_LIMIT) throw new BrandingError('Görsel dönüştürüldükten sonra da 2 MB sınırını aşıyor. Daha sade veya küçük bir görsel deneyin.');
+    if (data.length > OUTPUT_LIMIT) throw new BrandingError((cevir) => cevir(SITE_ISLEM)('gorselBuyuk'));
   }
   return { buffer: data, contentType, ext: contentType === 'image/png' ? 'png' : 'jpg', width: info.width, height: info.height };
 }

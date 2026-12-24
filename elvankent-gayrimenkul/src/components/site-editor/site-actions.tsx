@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { SITE_CUBUGU } from '@/i18n/tr/panel/site-cubugu';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -81,7 +83,8 @@ type PublishAction = (note: string) => Promise<ActionResult<{ version: number }>
 type DiscardAction = () => Promise<ActionResult<null>>;
 
 /** Taslak önizlemesini yeni sekmede açar (1 saat geçerli, yalnızca bu tarayıcıda) */
-export function PreviewButton({ action, size = 'sm', path = '/', label = 'Önizle' }: { action: PreviewAction; size?: Size; path?: string; label?: string }) {
+export function PreviewButton({ action, size = 'sm', path = '/', label }: { action: PreviewAction; size?: Size; path?: string; label?: string }) {
+  const t = useT(SITE_CUBUGU);
   const [pending, setPending] = useState(false);
   return (
     <Button
@@ -102,12 +105,13 @@ export function PreviewButton({ action, size = 'sm', path = '/', label = 'Önizl
         else window.location.href = res.data.url;
       }}
     >
-      {!pending && <Eye />} {label}
+      {!pending && <Eye />} {label ?? t('onizle')}
     </Button>
   );
 }
 
 export function PublishButton({ action, disabled, size = 'sm' }: { action: PublishAction; disabled?: boolean; size?: Size }) {
+  const t = useT(SITE_CUBUGU);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -119,32 +123,32 @@ export function PublishButton({ action, disabled, size = 'sm' }: { action: Publi
         disabled={disabled}
         onClick={async () => {
           await waitForSaveRefresh();
-          if (hasUnsavedChanges() && !window.confirm('Bu sekmede kaydedilmemiş değişiklikler var; yayına dahil edilmezler. Yine de devam edilsin mi?')) return;
+          if (hasUnsavedChanges() && !window.confirm(t('yayinSorusu'))) return;
           setOpen(true);
         }}
-        title={disabled ? 'Yayınlanmamış değişiklik yok' : undefined}
+        title={disabled ? t('yayinYok') : undefined}
       >
-        <Rocket /> Değişiklikleri yayınla
+        <Rocket /> {t('degisiklikleriYayinla')}
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Değişiklikler yayınlansın mı?"
-        description="Taslaktaki görünüm canlı siteye alınır ve yeni bir sürüm oluşturulur. Gerekirse Geçmiş sekmesinden önceki sürüme dönebilirsiniz."
-        confirmLabel="Yayınla"
+        title={t('yayinBaslik')}
+        description={t('yayinAciklama')}
+        confirmLabel={t('yayinla')}
         onConfirm={async () => {
           const res = await action(note);
           if (!res.ok) {
             toast.error(res.error);
             return false;
           }
-          toast.success(`Yayınlandı (sürüm ${res.data.version}).`);
+          toast.success(t('yayinlandi', { surum: res.data.version }));
           setNote('');
           startTransition(() => router.refresh());
           return true;
         }}
       >
-        <Field label="Sürüm notu" htmlFor="publish-note" optional hint="Ör. Tema Marble olarak değiştirildi">
+        <Field label={t('surumNotu')} htmlFor="publish-note" optional hint={t('surumNotuIpucu')}>
           <Input id="publish-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </ConfirmDialog>
@@ -153,20 +157,21 @@ export function PublishButton({ action, disabled, size = 'sm' }: { action: Publi
 }
 
 export function DiscardDraftButton({ action, disabled }: { action: DiscardAction; disabled?: boolean }) {
+  const t = useT(SITE_CUBUGU);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
   return (
     <>
       <Button variant="outline" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
-        <Undo2 /> Taslağı geri al
+        <Undo2 /> {t('geriAl')}
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Yayınlanmamış değişiklikler silinsin mi?"
-        description="Taslak, canlıdaki (son yayınlanan) sürüme döner. Bu işlem geri alınamaz."
-        confirmLabel="Geri al"
+        title={t('geriAlBaslik')}
+        description={t('geriAlAciklama')}
+        confirmLabel={t('geriAlOnay')}
         destructive
         onConfirm={async () => {
           const res = await action();
@@ -174,7 +179,7 @@ export function DiscardDraftButton({ action, disabled }: { action: DiscardAction
             toast.error(res.error);
             return false;
           }
-          toast.success(res.message ?? 'Taslak geri alındı.');
+          toast.success(res.message ?? t('geriAlindi'));
           startTransition(() => router.refresh());
           return true;
         }}
@@ -207,6 +212,7 @@ export function useSaveRefresh(): () => void {
 
 /** Bölüm formlarının ortak kaydetme işlevi: taslağa yazar, sayfayı tazeler */
 export function useSectionSave(section: SiteSection) {
+  const t = useT(SITE_CUBUGU);
   const { saveSection } = useSiteEditor();
   const [pending, setPending] = useState(false);
   const refreshAfterSave = useSaveRefresh();
@@ -218,7 +224,7 @@ export function useSectionSave(section: SiteSection) {
         toast.error(res.error);
         return false;
       }
-      toast.success(res.message ?? 'Taslağa kaydedildi.');
+      toast.success(res.message ?? t('taslagaKaydedildi'));
       refreshAfterSave();
       return true;
     } finally {
@@ -233,11 +239,12 @@ export function useSectionSave(section: SiteSection) {
  * `direct`: ekranda taslak yok, kayıt hemen geçerli olur (KARAYS ayarları, ofis özellikleri); metinler taslaktan söz etmez.
  * `dirty` uyarıyı, çıkış sorusunu ve "Vazgeç"i yönetir; `canSave` yalnız kaydet düğmesini (verilmezse `dirty` ile aynı).
  */
-export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note, direct = false, saveLabel = direct ? 'Kaydet' : 'Taslağa kaydet' }: { pending: boolean; dirty: boolean; canSave?: boolean; onSave: () => void; onReset?: () => void; note?: string; direct?: boolean; saveLabel?: string }) {
+export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note, direct = false, saveLabel }: { pending: boolean; dirty: boolean; canSave?: boolean; onSave: () => void; onReset?: () => void; note?: string; direct?: boolean; saveLabel?: string }) {
+  const t = useT(SITE_CUBUGU);
   useDirtyGuard(dirty);
   const text = direct
-    ? { dirty: 'Kaydedilmemiş değişiklikler var.', short: 'Değişiklik yok', clean: 'Değişiklikler kaydedilince hemen geçerli olur.' }
-    : { dirty: 'Kaydedilmemiş değişiklikler var — taslağa kaydedin.', short: 'Taslağa kaydedilir', clean: 'Değişiklikler taslağa kaydedilir; canlı site yayınlayana kadar değişmez.' };
+    ? { dirty: t('kaydedilmemisDogrudan'), short: t('degisiklikYok'), clean: t('dogrudanAciklama') }
+    : { dirty: t('kaydedilmemis'), short: t('taslagaKaydedilir'), clean: t('taslakAciklama') };
   return (
     <div
       className={cn(
@@ -250,7 +257,7 @@ export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note
         <p role="status" className={cn('flex min-w-0 items-start gap-2 text-[13px]', dirty ? 'font-semibold text-amber-900' : 'text-muted-foreground')}>
           {dirty && <span className="mt-[0.4em] size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />}
           <span aria-hidden className="truncate sm:hidden">
-            {dirty ? 'Kaydedilmemiş değişiklik var' : text.short}
+            {dirty ? t('kaydedilmemisKisa') : text.short}
           </span>
           <span className="sr-only sm:not-sr-only">
             {dirty ? text.dirty : (note ?? text.clean)}
@@ -259,11 +266,11 @@ export function SaveBar({ pending, dirty, canSave = dirty, onSave, onReset, note
         <div className="flex shrink-0 gap-2">
           {onReset && (
             <Button type="button" variant="ghost" size="sm" className="pn-quiet" disabled={!dirty || pending} onClick={onReset}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
           )}
           <Button type="button" size="sm" loading={pending} disabled={!canSave} onClick={onSave}>
-            {!pending && <Save />} {saveLabel}
+            {!pending && <Save />} {saveLabel ?? t(direct ? 'kaydet' : 'taslagaKaydet')}
           </Button>
         </div>
       </div>

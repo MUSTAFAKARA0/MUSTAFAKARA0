@@ -1,4 +1,5 @@
 import 'server-only';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { cache } from 'react';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
@@ -39,7 +40,7 @@ async function readSetup(db: Db, orgId: string): Promise<OrgSetupRead> {
     // hatalar (geçici bağlantı, yetki) yutulmaz: "kurulum yok" sanılıp panel ↔ kurulum arasında gidip gelinmez.
     if (isMissingDesignAccessSchema(error)) return { available: false, setup: null };
     console.warn('[setup] read failed', { org: orgId, code: error.code });
-    throw new ActionError('Kurulum durumu okunamadı. Lütfen sayfayı yenileyin.', 'setup_read_failed');
+    throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('kurulumOkunamadi'), 'setup_read_failed');
   }
   return { available: true, setup: parseOrgSetup(data) };
 }
@@ -50,11 +51,11 @@ export const getOrgSetup = cache(readSetup);
 /** Tasarım bölümlerini sitenin YAYINDAKİ yapılandırmasından derler (ofis önizlemesiyle aynı kaynak: site-preview/office.ts) */
 export async function compileSetupDesign(db: Db, orgId: string, familyId: string, paletteId?: string | null) {
   const family = findDesignFamily(familyId);
-  if (!family) throw new ActionError('Geçersiz tasarım ailesi.');
+  if (!family) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('aileGecersiz'));
   // Palet beyaz listeden (findPalette) ve aileye uygun olmalı; verilmezse ailenin kendi paleti
   const chosen = paletteId ?? defaultPaletteFor(family.palette);
   const palette = chosen ? findPalette(chosen) : null;
-  if (!palette || !isPaletteAllowedForFamily(palette.id, family.palette)) throw new ActionError('Bu tasarıma uygun olmayan bir palet seçildi.', 'palette_not_allowed');
+  if (!palette || !isPaletteAllowedForFamily(palette.id, family.palette)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('paletUygunDegil'), 'palette_not_allowed');
   const { data, error } = await db.from('site_configs').select('published').eq('organization_id', orgId).maybeSingle();
   assertNoDbError(error);
   const current = parseSiteConfig(data?.published);
@@ -63,7 +64,7 @@ export async function compileSetupDesign(db: Db, orgId: string, familyId: string
 
 /** Sahip: kalınan adımı ve aday aileyi kaydeder */
 export async function saveSetupProgress(db: Db, orgId: string, step: number, familyId: string | null): Promise<string> {
-  if (familyId !== null && !findDesignFamily(familyId)) throw new ActionError('Geçersiz tasarım ailesi.');
+  if (familyId !== null && !findDesignFamily(familyId)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('aileGecersiz'));
   const { data, error } = await db.rpc('org_setup_progress', { p_org: orgId, p_step: step, ...(familyId ? { p_family: familyId } : {}) });
   assertNoDbError(error);
   return data as string;
@@ -75,7 +76,7 @@ export async function saveSetupProgress(db: Db, orgId: string, step: number, fam
  */
 export async function completeSetup(db: Db, orgId: string, familyId: string | null, paletteId?: string | null): Promise<number> {
   // Aile zorunlu: izinli aile yoksa kurulum tamamlanmaz ve kilitlenmez (veritabanı da 'family_required' ile reddeder)
-  if (!familyId) throw new ActionError('Devam etmek için bir tasarım seçin.', 'family_required');
+  if (!familyId) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('tasarimSecin'), 'family_required');
   const { family, palette, sections } = await compileSetupDesign(db, orgId, familyId, paletteId);
   // Seçilen paletin ana / vurgu rengi marka rengi olarak da yazılır (tek renk kaynağı: site, panel ve giriş ekranı);
   // veritabanı bunu aynı işlemde organization_settings'e uygular ve site_apply_design'a yalnız tasarım bölümlerini verir
@@ -88,7 +89,7 @@ export async function completeSetup(db: Db, orgId: string, familyId: string | nu
 /** KARAYS süper yöneticisi: tek seferlik seçimi yeniden açar (denetim kaydı veritabanında) */
 export async function reopenSetup(db: Db, orgId: string, reason?: string): Promise<string> {
   const { data, error } = await db.rpc('platform_reopen_org_setup', { p_org: orgId, ...(reason ? { p_reason: reason.slice(0, 200) } : {}) });
-  if (error && isMissingDesignAccessSchema(error)) throw new ActionError('İlk kurulum özelliği bu veritabanında henüz etkin değil (bekleyen migration I).', 'setup_unavailable');
+  if (error && isMissingDesignAccessSchema(error)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('kurulumYok'), 'setup_unavailable');
   assertNoDbError(error);
   return data as string;
 }

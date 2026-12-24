@@ -46,7 +46,7 @@ export const linkHref = z
   .trim()
   .max(300)
   .refine((v) => (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\/[^\s]+$/.test(v) || /^(tel|mailto):[^\s]+$/.test(v), {
-    message: 'Bağlantı "/" ile başlayan site içi bir adres veya https:// ile başlayan bir adres olmalıdır.',
+    message: 'Bağlantı "/" ile başlayan site içi bir adres veya https:// ile başlayan bir adres olmalıdır.', // i18n-disi: çevirisi SITE_ISLEM › sema.*
   });
 
 // --------------------------------------------------------------------------- Tema, renkler, tipografi, bileşen stilleri → @/theme-engine/settings
@@ -163,7 +163,7 @@ export const brandDraftSchema = z
     for (const [k, v] of Object.entries(brand)) {
       if (v === null || v === undefined) continue;
       const ok = k === 'opening_hours' ? Array.isArray(v) : NUMERIC_BRAND_FIELDS.includes(k) ? typeof v === 'number' : typeof v === 'string';
-      if (!ok) ctx.addIssue({ code: 'custom', message: 'Geçersiz değer.', path: [k] });
+      if (!ok) ctx.addIssue({ code: 'custom', message: 'Geçersiz değer.', path: [k] }); // i18n-disi: çevirisi SITE_ISLEM › sema.*
     }
   });
 

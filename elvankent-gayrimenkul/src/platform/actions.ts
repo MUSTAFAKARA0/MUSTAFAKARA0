@@ -16,7 +16,7 @@ export type ActionResult<T = null> =
 
 type EylemT = T<typeof EYLEM.tr>;
 /** Bir modülün, kullanıcının dilindeki çeviricisi */
-type Cevir = <D extends Sozluk>(m: Modul<D>) => T<D>;
+export type Cevir = <D extends Sozluk>(m: Modul<D>) => T<D>;
 /** Kullanıcının dilinde üretilen ileti: `(t) => t('yetkiYok')` (EYLEM sözlüğü) ya da `(_, cevir) => cevir(M)('anahtar')` */
 export type Ileti = (t: EylemT, cevir: Cevir) => string;
 
@@ -135,11 +135,16 @@ export function assertNoDbError(error: DbErrorLike | null | undefined): void {
   if (error) throw Object.assign(new ActionError((t) => mapDbError(error, t), error.message), { cause: error });
 }
 
+/** İsteğin panel dilinde çevirici (servis katmanı); anahtar kapalıyken (PANEL_DIL) istek hiç okunmaz, Türkçedir */
+export async function istekCevirici(): Promise<Cevir> {
+  if (!panelDiliAcik()) return trCevirici;
+  const { panelCevirici } = await import('@/platform/auth/panel-dili');
+  return panelCevirici();
+}
+
 /** `toActionFailure`, isteğin panel dilinde; anahtar kapalıyken (PANEL_DIL) istek hiç okunmaz, ileti Türkçedir */
 export async function panelHatasi(error: unknown): Promise<ReturnType<typeof toActionFailure>> {
-  if (!panelDiliAcik()) return toActionFailure(error);
-  const { panelCevirici } = await import('@/platform/auth/panel-dili');
-  return toActionFailure(error, await panelCevirici());
+  return toActionFailure(error, await istekCevirici());
 }
 
 export async function runAction<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {

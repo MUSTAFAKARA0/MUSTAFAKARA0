@@ -29,16 +29,22 @@ import { KABUK } from '@/i18n/tr/panel/kabuk';
 import { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
 import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
 import { KURULUM } from '@/i18n/tr/panel/kurulum';
+import { MARKA_FORMU } from '@/i18n/tr/panel/marka-formu';
+import { MARKA_GORSELI } from '@/i18n/tr/panel/marka-gorseli';
 import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
 import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+import { SITE_CUBUGU } from '@/i18n/tr/panel/site-cubugu';
+import { SITE_FORMLARI } from '@/i18n/tr/panel/site-formlari';
+import { SITE_TASARIMI } from '@/i18n/tr/panel/site-tasarimi';
 import { TAKVIM_KAYDI } from '@/i18n/tr/panel/takvim-kaydi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
 import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
 import { HARITA } from '@/i18n/tr/site/harita';
+import { SAATLER } from '@/i18n/tr/site/saatler';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 
@@ -84,8 +90,17 @@ export const SECKI_MODULLERI: readonly Modul[] = [SECKI_FORMU, SITE_ADRESI];
 /** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
 export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];
 
+/** Site düzenleyicisinin ortak düğmeleri (önizle, yayınla, geri al, kaydetme çubuğu) ve sekmeleri */
+export const SITE_CUBUGU_MODULLERI: readonly Modul[] = [SITE_CUBUGU];
+/** Site yönetimi › header, menü, ana sayfa, footer, sayfalar, SEO */
+export const SITE_FORMU_MODULLERI: readonly Modul[] = [SITE_FORMLARI, SITE_TASARIMI, ...SITE_CUBUGU_MODULLERI];
+/** Site yönetimi › Tasarım */
+export const SITE_TASARIMI_MODULLERI: readonly Modul[] = [SITE_TASARIMI, TASARIM_SUZGECI, ...SITE_CUBUGU_MODULLERI];
+/** Site yönetimi › Genel ve İletişim; Marka ve Görünüm */
+export const MARKA_MODULLERI: readonly Modul[] = [MARKA_FORMU, MARKA_GORSELI, SITE_TASARIMI, SAATLER, HARITA, ILAN, ...SITE_CUBUGU_MODULLERI];
+
 /** Platform konsolu: İngilizcesi hazır ekranların kabuğu (app/platform/layout.tsx) ve o ekranların kendi istemci metinleri */
 export const KONSOL_KABUK_MODULLERI: readonly Modul[] = [ARAYUZ, DOGRULAMA, BICIM, PANEL_ORTAK, KONSOL_KABUK];
 export const YENI_OFIS_MODULLERI: readonly Modul[] = [OFIS_FORMU, SAHIP_DAVETI];
-export const SITE_LISTESI_MODULLERI: readonly Modul[] = [SITE_MENUSU];
+export const SITE_LISTESI_MODULLERI: readonly Modul[] = [SITE_MENUSU, SITE_CUBUGU];
 export const SITE_SIHIRBAZI_MODULLERI: readonly Modul[] = [SITE_SIHIRBAZI, SITE_BILGISI, TASARIM_SUZGECI, ...YENI_OFIS_MODULLERI];

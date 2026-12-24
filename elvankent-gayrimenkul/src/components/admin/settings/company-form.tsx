@@ -1,5 +1,9 @@
 'use client';
 
+import { useT } from '#i18n';
+import { etiketHaritasi, type T } from '@/i18n/cekirdek';
+import { MARKA_FORMU } from '@/i18n/tr/panel/marka-formu';
+import { SAATLER } from '@/i18n/tr/site/saatler';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -11,9 +15,9 @@ import { Button } from '@/components/ui/button';
 import { ChoiceChip } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/form-controls';
 import { saveCompanySettings } from '@/app/actions/admin-settings';
-import { WEEKDAYS, WEEKDAY_LABELS, type Weekday } from '@/modules/content/hours';
+import { WEEKDAYS, type Weekday } from '@/modules/content/hours';
 import { buildTheme } from '@/platform/branding/theme';
-import { buildContrastReport, formatRatio, SURFACE_LABEL } from '@/platform/branding/contrast-report';
+import { buildContrastReport, formatRatio, yuzeyAdi } from '@/platform/branding/contrast-report';
 
 export interface CompanyValues {
   display_name: string;
@@ -45,13 +49,13 @@ export interface CompanyValues {
 const SOCIAL: { key: keyof CompanyValues; label: string; placeholder: string }[] = [
   { key: 'instagram_url', label: 'Instagram', placeholder: 'https://instagram.com/…' },
   { key: 'facebook_url', label: 'Facebook', placeholder: 'https://facebook.com/…' },
-  { key: 'x_url', label: 'X (Twitter)', placeholder: 'https://x.com/…' },
+  { key: 'x_url', label: 'X (Twitter)', placeholder: 'https://x.com/…' }, // i18n-disi: marka adı
   { key: 'youtube_url', label: 'YouTube', placeholder: 'https://youtube.com/@…' },
   { key: 'linkedin_url', label: 'LinkedIn', placeholder: 'https://linkedin.com/company/…' },
   { key: 'tiktok_url', label: 'TikTok', placeholder: 'https://tiktok.com/@…' },
 ];
 
-const SHORT_DAY: Record<Weekday, string> = { mo: 'Pzt', tu: 'Sal', we: 'Çar', th: 'Per', fr: 'Cum', sa: 'Cmt', su: 'Paz' };
+const SHORT_DAY = (t: T<typeof MARKA_FORMU.tr>): Record<Weekday, string> => ({ mo: t('kisa.mo'), tu: t('kisa.tu'), we: t('kisa.we'), th: t('kisa.th'), fr: t('kisa.fr'), sa: t('kisa.sa'), su: t('kisa.su') });
 
 export function CompanyForm({
   initial,
@@ -73,7 +77,9 @@ export function CompanyForm({
   defaultCenter: { lat: number; lng: number };
   branding: React.ReactNode;
 }) {
+  const t = useT(MARKA_FORMU);
   const router = useRouter();
+  const gunler = etiketHaritasi(SAATLER, 'gun', useT(SAATLER));
   const [v, setV] = useState<CompanyValues>(initial);
   const [snapshot, setSnapshot] = useState(() => JSON.stringify(initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -91,7 +97,7 @@ export function CompanyForm({
   const validPrimary = /^#[0-9a-f]{6}$/i.test(v.primary_color);
   const validAccent = /^#[0-9a-f]{6}$/i.test(v.accent_color);
   const theme = useMemo(() => buildTheme(validPrimary ? v.primary_color : null, validAccent ? v.accent_color : null), [v.primary_color, v.accent_color, validPrimary, validAccent]);
-  const report = useMemo(() => buildContrastReport(validPrimary ? v.primary_color : null, validAccent ? v.accent_color : null), [v.primary_color, v.accent_color, validPrimary, validAccent]);
+  const report = useMemo(() => buildContrastReport(validPrimary ? v.primary_color : null, validAccent ? v.accent_color : null, t), [v.primary_color, v.accent_color, validPrimary, validAccent, t]);
   const hasPin = v.office_latitude !== '' && v.office_longitude !== '';
   const center = hasPin ? { lat: Number(v.office_latitude), lng: Number(v.office_longitude) } : defaultCenter;
 
@@ -113,7 +119,7 @@ export function CompanyForm({
       return;
     }
     setSnapshot(JSON.stringify(v));
-    toast.success(res.message ?? 'Kaydedildi.');
+    toast.success(res.message ?? t('kaydedildi'));
     router.refresh();
   }
 
@@ -122,7 +128,7 @@ export function CompanyForm({
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} seçici`}
+          aria-label={t('renkSecici', { ad: label })}
           value={/^#[0-9a-f]{6}$/i.test(v[key]) ? v[key] : '#000000'}
           disabled={colorsLocked}
           onChange={(e) => set(key, e.target.value)}
@@ -135,59 +141,59 @@ export function CompanyForm({
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
-      <Panel title="Marka" description="Sitede, yönetim panelinde, paylaşım görsellerinde ve broşürlerde kullanılır.">
+      <Panel title={t('marka')} description={t('markaAciklama')}>
         <div className="space-y-6">
           {branding}
           <div className="grid gap-5 md:grid-cols-2">
-            <TextField label="Şirket adı" name="display_name" required value={v.display_name} onChange={(x) => set('display_name', x)} maxLength={80} errors={errors} />
-            <TextField label="Slogan" name="tagline" value={v.tagline} onChange={(x) => set('tagline', x)} maxLength={160} errors={errors} placeholder="ör. Bölgenizde güvenilir gayrimenkul danışmanlığı" />
-            <TextField label="Ticari unvan" name="legal_name" value={v.legal_name} onChange={(x) => set('legal_name', x)} maxLength={160} errors={errors} hint="KVKK ve yasal metinlerde kullanılır." />
-            <TextField label="Hizmet bölgesi" name="service_area" value={v.service_area} onChange={(x) => set('service_area', x)} maxLength={160} errors={errors} placeholder="ör. hizmet verdiğiniz ilçe ve semtler" />
+            <TextField label={t('sirketAdi')} name="display_name" required value={v.display_name} onChange={(x) => set('display_name', x)} maxLength={80} errors={errors} />
+            <TextField label={t('alan.tagline')} name="tagline" value={v.tagline} onChange={(x) => set('tagline', x)} maxLength={160} errors={errors} placeholder={t('sloganOrnek')} />
+            <TextField label={t('alan.legal_name')} name="legal_name" value={v.legal_name} onChange={(x) => set('legal_name', x)} maxLength={160} errors={errors} hint={t('unvanYasal')} />
+            <TextField label={t('hizmetBolgesi')} name="service_area" value={v.service_area} onChange={(x) => set('service_area', x)} maxLength={160} errors={errors} placeholder={t('hizmetBolgesiOrnek')} />
           </div>
-          <TextAreaField label="Tanıtım metni" name="description" value={v.description} onChange={(x) => set('description', x)} maxLength={2000} rows={4} errors={errors} hint="Site altbilgisinde ve arama motoru açıklamasında kullanılır. Doğrulanamayan iddialar (en iyi, 1 numara vb.) kullanmayın." />
+          <TextAreaField label={t('tanitim')} name="description" value={v.description} onChange={(x) => set('description', x)} maxLength={2000} rows={4} errors={errors} hint={t('tanitimIpucu')} />
         </div>
       </Panel>
 
-      <Panel title="Renkler" description="Yazı renkleri erişilebilirlik için otomatik ayarlanır (WCAG AA, en az 4,5:1).">
+      <Panel title={t('renkler')} description={t('renklerAciklama')}>
         {colorsLocked && (
           <p data-testid="colors-locked" className="mb-5 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[13px] font-medium text-foreground">
-            Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin.
+            {t('renklerKilitli')}
           </p>
         )}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="grid gap-5 sm:grid-cols-2">
-            {colorField('primary_color', 'Ana renk', 'Butonlar, bağlantılar ve vurgular.')}
-            {colorField('accent_color', 'Vurgu rengi', 'Rozetler ve ikincil vurgular.')}
+            {colorField('primary_color', t('alan.primary_color'), t('anaRenkIpucu'))}
+            {colorField('accent_color', t('alan.accent_color'), t('vurguIpucu'))}
           </div>
-          <div className="rounded-2xl border border-border p-4" aria-label="Renk önizlemesi">
-            <p className="text-[12.5px] font-semibold text-muted-foreground">Önizleme</p>
+          <div className="rounded-2xl border border-border p-4" aria-label={t('renkOnizlemesi')}>
+            <p className="text-[12.5px] font-semibold text-muted-foreground">{t('onizleme')}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold" style={{ background: theme.primary, color: theme.primaryFg }}>
-                İlanları gör
+                {t('ornek.ilanlar')}
               </span>
               <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: theme.accent, color: theme.accentFg }}>
-                Yeni
+                {t('ornek.yeni')}
               </span>
               <span className="text-sm font-semibold underline" style={{ color: theme.primaryInk }}>
-                Bağlantı
+                {t('ornek.baglanti')}
               </span>
             </div>
             <table className="mt-3 w-full text-[12.5px] text-muted-foreground" data-testid="contrast-report">
-              <caption className="sr-only">Renk okunabilirliği: site, panel ve giriş ekranı</caption>
+              <caption className="sr-only">{t('okunabilirlik')}</caption>
               <thead>
                 <tr className="text-left text-[11.5px]">
-                  <th scope="col" className="font-semibold">Yer</th>
-                  <th scope="col" className="text-right font-semibold">Oran</th>
+                  <th scope="col" className="font-semibold">{t('yer')}</th>
+                  <th scope="col" className="text-right font-semibold">{t('oran')}</th>
                 </tr>
               </thead>
               <tbody>
                 {report.map((r) => (
                   <tr key={`${r.surface}-${r.label}`} className="align-top">
                     <th scope="row" className="py-0.5 pr-3 text-left font-normal">
-                      {SURFACE_LABEL[r.surface]} · {r.label}
+                      {yuzeyAdi(t)[r.surface]} · {r.label}
                     </th>
                     <td className="numeric py-0.5 text-right">
-                      {formatRatio(r.final)} · {r.final + 1e-9 < r.target ? 'düşük' : r.adjusted ? `otomatik ayarlandı (seçilen renk ${formatRatio(r.raw)})` : 'okunaklı'}
+                      {formatRatio(r.final, t.locale)} · {r.final + 1e-9 < r.target ? t('dusuk') : r.adjusted ? t('otomatik', { oran: formatRatio(r.raw, t.locale) }) : t('okunakli')}
                     </td>
                   </tr>
                 ))}
@@ -197,28 +203,28 @@ export function CompanyForm({
         </div>
       </Panel>
 
-      <Panel title="İletişim" description="Sitedeki arama, WhatsApp ve e-posta düğmeleri bu bilgileri kullanır.">
+      <Panel title={t('iletisim')} description={t('iletisimAciklama')}>
         <div className="grid gap-5 md:grid-cols-3">
-          <TextField label="Telefon" name="phone" value={v.phone} onChange={(x) => set('phone', x)} maxLength={30} errors={errors} placeholder="0312 000 00 00" />
-          <TextField label="WhatsApp" name="whatsapp" value={v.whatsapp} onChange={(x) => set('whatsapp', x)} maxLength={30} errors={errors} placeholder="0532 000 00 00" hint="Boşsa telefon numarası kullanılır." />
-          <TextField label="E-posta" name="email" value={v.email} onChange={(x) => set('email', x)} maxLength={160} errors={errors} placeholder="info@ornek.com" />
+          <TextField label={t('alan.phone')} name="phone" value={v.phone} onChange={(x) => set('phone', x)} maxLength={30} errors={errors} placeholder="0312 000 00 00" />
+          <TextField label={t('alan.whatsapp')} name="whatsapp" value={v.whatsapp} onChange={(x) => set('whatsapp', x)} maxLength={30} errors={errors} placeholder="0532 000 00 00" hint={t('whatsappIpucu')} />
+          <TextField label={t('alan.email')} name="email" value={v.email} onChange={(x) => set('email', x)} maxLength={160} errors={errors} placeholder="info@ornek.com" />
         </div>
       </Panel>
 
-      <Panel title="Adres ve ofis konumu" description="İletişim sayfasında, harita ve yerel işletme (LocalBusiness) bilgilerinde kullanılır.">
+      <Panel title={t('adresKonum')} description={t('adresKonumAciklama')}>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="grid content-start gap-5 sm:grid-cols-2">
-            <TextField label="Adres" name="address_line" value={v.address_line} onChange={(x) => set('address_line', x)} maxLength={240} errors={errors} className="sm:col-span-2" placeholder="Mahalle, cadde/sokak, no" />
-            <TextField label="İlçe" name="address_district" value={v.address_district} onChange={(x) => set('address_district', x)} maxLength={80} errors={errors} />
-            <TextField label="İl" name="address_city" value={v.address_city} onChange={(x) => set('address_city', x)} maxLength={80} errors={errors} />
-            <TextField label="Posta kodu" name="postal_code" value={v.postal_code} onChange={(x) => set('postal_code', x)} maxLength={5} errors={errors} />
+            <TextField label={t('alan.address_line')} name="address_line" value={v.address_line} onChange={(x) => set('address_line', x)} maxLength={240} errors={errors} className="sm:col-span-2" placeholder={t('adresOrnek')} />
+            <TextField label={t('alan.address_district')} name="address_district" value={v.address_district} onChange={(x) => set('address_district', x)} maxLength={80} errors={errors} />
+            <TextField label={t('alan.address_city')} name="address_city" value={v.address_city} onChange={(x) => set('address_city', x)} maxLength={80} errors={errors} />
+            <TextField label={t('postaKodu')} name="postal_code" value={v.postal_code} onChange={(x) => set('postal_code', x)} maxLength={5} errors={errors} />
             <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-              <TextField label="Enlem" name="office_latitude" value={v.office_latitude} onChange={(x) => set('office_latitude', x)} maxLength={12} errors={errors} placeholder="39.97…" />
-              <TextField label="Boylam" name="office_longitude" value={v.office_longitude} onChange={(x) => set('office_longitude', x)} maxLength={12} errors={errors} placeholder="32.60…" />
+              <TextField label={t('enlem')} name="office_latitude" value={v.office_latitude} onChange={(x) => set('office_latitude', x)} maxLength={12} errors={errors} placeholder="39.97…" />
+              <TextField label={t('boylam')} name="office_longitude" value={v.office_longitude} onChange={(x) => set('office_longitude', x)} maxLength={12} errors={errors} placeholder="32.60…" />
             </div>
             {hasPin && (
               <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setV((s) => ({ ...s, office_latitude: '', office_longitude: '' }))}>
-                <X /> Konumu temizle
+                <X /> {t('konumTemizle')}
               </Button>
             )}
           </div>
@@ -232,19 +238,19 @@ export function CompanyForm({
               zoom={hasPin ? 16 : 12}
               attribution={map.attribution}
               maxZoom={map.maxZoom}
-              ariaLabel="Ofis konumu seçimi"
+              ariaLabel={t('konumSecimi')}
               className="h-[300px] overflow-hidden rounded-2xl border border-border"
             />
-            <p className="mt-2 text-[12.5px] text-muted-foreground">Haritaya tıklayarak veya işaretçiyi sürükleyerek ofis konumunu seçin.</p>
+            <p className="mt-2 text-[12.5px] text-muted-foreground">{t('konumAciklama')}</p>
           </div>
         </div>
       </Panel>
 
-      <Panel title="Çalışma saatleri" description="İletişim sayfasında ve arama motorlarındaki işletme bilgisinde gösterilir.">
+      <Panel title={t('calismaSaatleri')} description={t('calismaSaatleriAciklama')}>
         <ul className="space-y-3">
           {v.opening_hours.map((row, i) => (
             <li key={i} className="flex flex-col gap-3 rounded-xl border border-border p-3.5 lg:flex-row lg:items-center">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${i + 1}. satır günleri`}>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('satirGunleri', { n: i + 1 })}>
                 {WEEKDAYS.map((d) => (
                   <ChoiceChip
                     key={d}
@@ -257,29 +263,29 @@ export function CompanyForm({
                       )
                     }
                   >
-                    <span aria-hidden>{SHORT_DAY[d]}</span>
-                    <span className="sr-only">{WEEKDAY_LABELS[d]}</span>
+                    <span aria-hidden>{SHORT_DAY(t)[d]}</span>
+                    <span className="sr-only">{gunler[d]}</span>
                   </ChoiceChip>
                 ))}
               </div>
               <div className="flex items-center gap-2 lg:ml-auto">
                 <label className="sr-only" htmlFor={`opens-${i}`}>
-                  Açılış
+                  {t('acilis')}
                 </label>
                 <Input id={`opens-${i}`} type="time" value={row.opens} onChange={(e) => set('opening_hours', v.opening_hours.map((r, j) => (j === i ? { ...r, opens: e.target.value } : r)))} className="h-10 w-32" />
                 <span className="text-muted-foreground">–</span>
                 <label className="sr-only" htmlFor={`closes-${i}`}>
-                  Kapanış
+                  {t('kapanis')}
                 </label>
                 <Input id={`closes-${i}`} type="time" value={row.closes} onChange={(e) => set('opening_hours', v.opening_hours.map((r, j) => (j === i ? { ...r, closes: e.target.value } : r)))} className="h-10 w-32" />
-                <Button size="icon-sm" variant="danger-ghost" aria-label="Satırı sil" onClick={() => set('opening_hours', v.opening_hours.filter((_, j) => j !== i))}>
+                <Button size="icon-sm" variant="danger-ghost" aria-label={t('satirSil')} onClick={() => set('opening_hours', v.opening_hours.filter((_, j) => j !== i))}>
                   <Trash2 />
                 </Button>
               </div>
             </li>
           ))}
         </ul>
-        {v.opening_hours.length === 0 && <p className="text-sm text-muted-foreground">Çalışma saati eklenmedi.</p>}
+        {v.opening_hours.length === 0 && <p className="text-sm text-muted-foreground">{t('saatYok')}</p>}
         {errors.opening_hours && (
           <p role="alert" className="mt-2 text-[13px] font-medium text-danger">
             {errors.opening_hours}
@@ -292,21 +298,21 @@ export function CompanyForm({
           disabled={v.opening_hours.length >= 7}
           onClick={() => set('opening_hours', [...v.opening_hours, { days: ['mo', 'tu', 'we', 'th', 'fr'], opens: '09:00', closes: '18:00' }])}
         >
-          <Plus /> Satır ekle
+          <Plus /> {t('satirEkle')}
         </Button>
         <TextField
-          label="Not"
+          label={t('not')}
           name="working_hours_note"
           value={v.working_hours_note}
           onChange={(x) => set('working_hours_note', x)}
           maxLength={300}
           errors={errors}
           className="mt-5"
-          placeholder="ör. Pazar günleri randevu ile gösterim yapılır."
+          placeholder={t('notOrnek')}
         />
       </Panel>
 
-      <Panel title="Sosyal medya" description="Yalnızca doldurulan hesaplar sitede gösterilir.">
+      <Panel title={t('sosyalMedya')} description={t('sosyalMedyaSirket')}>
         <div className="grid gap-5 md:grid-cols-2">
           {SOCIAL.map((s) => (
             <TextField key={s.key} label={s.label} name={s.key} value={v[s.key] as string} onChange={(x) => set(s.key, x as never)} maxLength={300} errors={errors} placeholder={s.placeholder} />
@@ -317,16 +323,16 @@ export function CompanyForm({
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-background before:to-transparent sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
         {dirty ? (
           <p className="mr-auto text-[13px] font-medium text-warning" role="status">
-            Kaydedilmemiş değişiklikler var — taslağa kaydedin.
+            {t('kaydedilmemis')}
           </p>
         ) : (
           <p className="mr-auto flex items-start gap-1.5 text-[13px] leading-5 text-muted-foreground" role="status">
             <Check className="mt-0.5 size-4 shrink-0" aria-hidden />{' '}
-            {hasUnpublishedChanges ? 'Kaydedilmemiş değişiklik yok; taslak canlı siteden farklı, sitede görünmesi için yayınlayın.' : 'Kaydedilmemiş değişiklik yok.'}
+            {hasUnpublishedChanges ? t('kayitliTaslakFarkli') : t('kayitli')}
           </p>
         )}
         <Button type="submit" loading={pending} disabled={!dirty && !pending}>
-          {!pending && <Save />} Taslağa kaydet
+          {!pending && <Save />} {t('taslagaKaydet')}
         </Button>
       </div>
     </form>

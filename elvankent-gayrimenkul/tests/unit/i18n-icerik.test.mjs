@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ceviriciSunucu } from '@/i18n/sunucu';
 import { MENU } from '@/i18n/tr/site/menu';
 import { postgrestFake, uuid } from '../support/postgrest-fake.mjs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
 const ORG = uuid(1);
@@ -150,8 +151,8 @@ describe('ICR-4 markdown bağlantıları', () => {
 });
 
 describe('ICR-5 panel', () => {
-  test('anahtar taslak akışındadır, varsayılan kapalı; İngilizce alanlar yalnız açıkken görünür', () => {
-    const f = read('components/site-editor/structure-forms.tsx');
+  test('anahtar taslak akışındadır, varsayılan kapalı; İngilizce alanlar yalnız açıkken görünür', async () => {
+    const f = await turkceKaynak('src/components/site-editor/structure-forms.tsx');
     assert.match(f, /label="İngilizce siteyi aç"/);
     assert.match(f, /set\("languages", v \? \["en"\] : \[\]\)/);
     assert.deepEqual(parseSiteConfig({}).header.languages, []);

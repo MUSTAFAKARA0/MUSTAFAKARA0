@@ -1,8 +1,10 @@
+import { useT } from '#i18n';
+import { SITE_YONETIMI } from '@/i18n/tr/panel/site-yonetimi';
 import { History, RotateCcw } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { EmptyPanel } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
-import { formatDateTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
 import type { ActionResult } from '@/platform/actions';
 
 /**
@@ -22,7 +24,9 @@ export function RevisionList({
   publisher?: Map<number, string>;
   rollback: (version: number) => Promise<ActionResult<{ version: number }>>;
 }) {
-  if (rows.length === 0) return <EmptyPanel icon={History} title="Henüz yayın yok" description="İlk yayından sonra sürümler burada listelenir." />;
+  const t = useT(SITE_YONETIMI);
+  const { formatDateTime } = useFormat();
+  if (rows.length === 0) return <EmptyPanel icon={History} title={t('surumYok')} description={t('surumYokAciklama')} />;
   return (
     <ol className="divide-y divide-border" data-testid="site-revisions">
       {rows.map((r) => (
@@ -30,10 +34,10 @@ export function RevisionList({
           <span className="numeric flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-[13px] font-bold">v{r.version}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-semibold">
-              {r.note || 'Not eklenmemiş'}
+              {r.note || t('notYok')}
               {r.version === currentVersion && (
                 <Badge variant="success" className="ml-2 align-middle">
-                  Yayında
+                  {t('yayinda')}
                 </Badge>
               )}
             </p>
@@ -46,13 +50,13 @@ export function RevisionList({
             <ActionButton
               size="xs"
               confirm={{
-                title: `Sürüm ${r.version} geri yüklensin mi?`,
-                description: 'Bu sürüm canlı siteye alınır ve yeni sürüm olarak kaydedilir. Taslaktaki yayınlanmamış değişiklikler bu sürümle değiştirilir.',
-                confirmLabel: 'Geri yükle',
+                title: t('geriYukleBaslik', { surum: r.version }),
+                description: t('geriYukleAciklama'),
+                confirmLabel: t('geriYukle'),
               }}
               action={rollback.bind(null, r.version)}
             >
-              <RotateCcw /> Geri yükle
+              <RotateCcw /> {t('geriYukle')}
             </ActionButton>
           )}
         </li>

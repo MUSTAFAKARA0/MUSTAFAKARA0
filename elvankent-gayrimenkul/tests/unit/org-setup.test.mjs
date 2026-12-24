@@ -240,15 +240,15 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(page, /if \(!setup \|\| !shouldRedirectToSetup\(setup, true\)\) redirect\('\/admin'\);/);
     assert.match(page, /selectableFamilies\(ctx\.supabase, ctx\.org\.id\)/);
   });
-  test('ofis tasarım işlemleri ve sayfaları kilidi denetler; tasarım sekmesi kilitliyken menüde yok', () => {
-    const actions = read('src/app/actions/admin-site.ts');
+  test('ofis tasarım işlemleri ve sayfaları kilidi denetler; tasarım sekmesi kilitliyken menüde yok', async () => {
+    const actions = await turkceKaynak('src/app/actions/admin-site.ts');
     assert.match(actions, /await assertSectionAllowed\(ctx, section, value\);/);
     assert.match(actions, /if \(isLockedDesignChange\(section, candidate, current\)\) throw new ActionError\(DESIGN_LOCKED, 'design_locked'\);/);
     // Marka formları: ana / vurgu rengi kilitliyken reddedilir (Site › Genel ve Şirket Ayarları); ad, slogan, logo serbest
     assert.match(actions, /export async function updateOfficeSiteBrand[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
     assert.match(read('src/app/actions/admin-settings.ts'), /export async function saveCompanySettings[\s\S]*?await assertBrandColorsUnlocked\(ctx, input\);/);
     assert.match(read('src/site-editor/design-lock.ts'), /if \(!designLocked\(setup\)\) return;/);
-    assert.match(read('src/site-editor/design-lock.ts'), /Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\./);
+    assert.match(await turkceKaynak('src/site-editor/design-lock.ts'), /Tasarım ve renkler kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin\./);
     // Salt okunur renk alanları + not (kilitliyken)
     for (const f of ['src/components/admin/settings/company-form.tsx', 'src/components/site-editor/brand-form.tsx']) {
       assert.match(read(f), /data-testid="colors-locked"/, f);
@@ -256,7 +256,7 @@ describe('SU-05 sunucu sınırları', () => {
     }
     assert.match(read('src/app/admin/(panel)/sirket/page.tsx'), /colorsLocked=\{colorsLocked\}/);
     assert.match(read('src/app/admin/(panel)/site/page.tsx'), /colorsLocked=\{colorsLocked\}/);
-    assert.doesNotMatch(read('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
+    assert.doesNotMatch(await turkceKaynak('src/app/admin/(panel)/site/tasarim/page.tsx'), /renkler, iletişim|Logo, renkler/);
     assert.match(read('src/components/platform/org-setup-card.tsx'), /tasarımı VE paleti \(renkleri\) yeniden seçer/);
     // Geri almada kilit reddi bağlama özel mesajla
     assert.match(actions, /Bu sürüm farklı bir tasarım kullanıyor; tasarım kilitli olduğu için bu sürüme dönülemez\./);
@@ -266,13 +266,13 @@ describe('SU-05 sunucu sınırları', () => {
     assert.match(read('src/app/admin/(panel)/site/layout.tsx'), /TABS\.filter\(\(t\) => t\.slug !== 'tasarim'\)/);
     assert.match(read('src/app/admin/(panel)/tasarim/onizleme/page.tsx'), /designLocked\([\s\S]*redirect\('\/admin\/site\/tasarim'\)/);
   });
-  test('eski şemada okuma hata vermez (yalnız eksik şema → akış ve kilit yok); diğer hatalar fırlatılır', () => {
-    const server = read('src/site-editor/setup.ts');
+  test('eski şemada okuma hata vermez (yalnız eksik şema → akış ve kilit yok); diğer hatalar fırlatılır', async () => {
+    const server = await turkceKaynak('src/site-editor/setup.ts');
     assert.match(server, /if \(isMissingDesignAccessSchema\(error\)\) return \{ available: false, setup: null \};/);
-    assert.match(server, /throw new ActionError\('Kurulum durumu okunamadı\. Lütfen sayfayı yenileyin\.', 'setup_read_failed'\);/);
+    assert.match(server, /throw new ActionError\(\(_, cevir\) => 'Kurulum durumu okunamadı\. Lütfen sayfayı yenileyin\.', 'setup_read_failed'\);/);
     assert.match(read('src/modules/platform/design-access.ts'), /\['PGRST202', 'PGRST205', '42883', '42P01'\]/);
     // Aile seçilmeden tamamlanmaz
-    assert.match(server, /if \(!familyId\) throw new ActionError\('Devam etmek için bir tasarım seçin\.', 'family_required'\);/);
+    assert.match(server, /if \(!familyId\) throw new ActionError\(\(_, cevir\) => 'Devam etmek için bir tasarım seçin\.', 'family_required'\);/);
   });
   test('sihirbazla açılan ofis: yalnız seçilen aile izinli; kurulumda o aile önceden seçili', () => {
     assert.match(read('src/app/actions/site-create.ts'), /platform_set_org_design_families', \{ p_org: orgId, p_families: \[family\] \}/);
@@ -286,7 +286,7 @@ describe('SU-05 sunucu sınırları', () => {
   });
   test('önizleme mevcut ofis önizleme çerçevesini kullanır (ikinci motor yok)', () => {
     const flow = read('src/components/admin/setup-flow.tsx');
-    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, \.\.\.\(paletteId \? \{ palet: paletteId \} : \{\}\), s: 'ana-sayfa' \}\)\}`\}/);
+    assert.match(flow, /src=\{`\/site-onizleme\/ofis\?\$\{new URLSearchParams\(\{ aile: chosen\.id, \.\.\.\(paletteId \? \{ palet: paletteId \} : \{\}\), s: 'ana-sayfa', \.\.\.\(t\.locale === 'tr' \? \{\} : \{ dil: t\.locale \}\) \}\)\}`\}/);
     assert.match(flow, /LivePreview/);
     assert.doesNotMatch(flow, /localStorage|sessionStorage/);
   });

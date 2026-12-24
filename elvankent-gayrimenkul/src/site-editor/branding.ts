@@ -1,8 +1,9 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
-import { ActionError } from '@/platform/actions';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
+import { ActionError, istekCevirici } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
-import { BRANDING_COLUMN, BRANDING_LABEL, processBranding, type BrandingKind } from '@/modules/media/branding';
+import { BRANDING_COLUMN, processBranding, type BrandingKind } from '@/modules/media/branding';
 import { MEDIA_BUCKETS } from '@/modules/media/variants';
 import { saveBrandFields, type DraftToken } from '@/site-editor/service';
 
@@ -39,25 +40,27 @@ export async function uploadBrandingDraft(opts: {
   expected?: DraftToken;
 }): Promise<{ path: string; message: string }> {
   const { db, storage, orgId, kind, input } = opts;
-  if (!DRAFT_BRANDING_KINDS.includes(kind)) throw new ActionError('Geçersiz görsel türü.');
+  if (!DRAFT_BRANDING_KINDS.includes(kind)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('gorselTuru'));
   const output = await processBranding(kind, input);
   const path = `organizations/${orgId}/branding/${kind}-${randomBytes(8).toString('hex')}-${output.width}x${output.height}.${output.ext}`;
   const { error: uploadError } = await storage.storage
     .from(MEDIA_BUCKETS.branding)
     .upload(path, output.buffer, { contentType: output.contentType, cacheControl: '31536000', upsert: false });
-  if (uploadError) throw new ActionError('Görsel kaydedilemedi. Lütfen tekrar deneyin.');
+  if (uploadError) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('gorselKaydedilemedi'));
   try {
     await saveBrandFields(db, orgId, { [BRANDING_COLUMN[kind]]: path }, opts.expected);
   } catch (e) {
     await storage.storage.from(MEDIA_BUCKETS.branding).remove([path]);
     throw e;
   }
-  return { path, message: `${BRANDING_LABEL[kind]} taslağa kaydedildi. Sitede görünmesi için yayınlayın.` };
+  const t = (await istekCevirici())(SITE_ISLEM);
+  return { path, message: t('gorselTaslakta', { ad: t(`gorsel.${kind}`) }) };
 }
 
 /** Görseli taslakta kaldırır (dosya silinmez; canlı site yayına kadar eskisini gösterir) */
 export async function removeBrandingDraft(db: Db, orgId: string, kind: BrandingKind): Promise<string> {
-  if (!DRAFT_BRANDING_KINDS.includes(kind)) throw new ActionError('Geçersiz görsel türü.');
+  if (!DRAFT_BRANDING_KINDS.includes(kind)) throw new ActionError((_, cevir) => cevir(SITE_ISLEM)('gorselTuru'));
   await saveBrandFields(db, orgId, { [BRANDING_COLUMN[kind]]: null });
-  return `${BRANDING_LABEL[kind]} taslakta kaldırıldı. Sitede yayınlayınca kalkar.`;
+  const t = (await istekCevirici())(SITE_ISLEM);
+  return t('gorselKaldirildi', { ad: t(`gorsel.${kind}`) });
 }

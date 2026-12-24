@@ -1,10 +1,13 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { EYLEM } from '@/i18n/tr/panel/eylem';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { BRANDING_KINDS, BRANDING_MAX_INPUT_BYTES, BRANDING_PERMISSION, BrandingError, type BrandingKind } from '@/modules/media/branding';
 import { panelHatasi } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelCevirici } from '@/platform/auth/panel-dili';
 import { getOrgContext } from '@/platform/auth/session';
 import { uploadBrandingDraft } from '@/site-editor/branding';
 
@@ -20,26 +23,28 @@ const json = (body: Record<string, unknown>, status: number) => NextResponse.jso
  * veritabanı (site_save_draft) ikinci kez doğrular: SEO yetkisi yalnızca SEO alanlarını yazabilir.
  */
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return json({ error: 'Geçersiz istek kaynağı.' }, 403);
+  const cevir = await panelCevirici();
+  const t = cevir(SITE_ISLEM);
+  if (!isSameOrigin(request)) return json({ error: t('istekKaynagi') }, 403);
   const ctx = await getOrgContext();
-  if (!ctx) return json({ error: 'Oturumunuzun süresi dolmuş. Lütfen tekrar giriş yapın.' }, 401);
+  if (!ctx) return json({ error: cevir(EYLEM)('oturumBitti') }, 401);
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return json({ error: 'Dosya okunamadı. Lütfen tekrar deneyin.' }, 400);
+    return json({ error: t('dosyaOkunamadi') }, 400);
   }
   const kind = String(form.get('kind') ?? '') as BrandingKind;
-  if (!BRANDING_KINDS.includes(kind)) return json({ error: 'Geçersiz görsel türü.' }, 400);
+  if (!BRANDING_KINDS.includes(kind)) return json({ error: t('gorselTuru') }, 400);
   const permission = BRANDING_PERMISSION[kind];
   if (!ctx.can(permission)) {
     await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission, area: 'branding' } });
-    return json({ error: 'Bu işlem için yetkiniz yok.' }, 403);
+    return json({ error: cevir(EYLEM)('yetkiYok') }, 403);
   }
   const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0) return json({ error: 'Dosya seçilmedi.' }, 400);
-  if (file.size > BRANDING_MAX_INPUT_BYTES) return json({ error: 'Dosya çok büyük (en fazla 15 MB).' }, 413);
+  if (!(file instanceof File) || file.size === 0) return json({ error: t('dosyaSecilmedi') }, 400);
+  if (file.size > BRANDING_MAX_INPUT_BYTES) return json({ error: t('dosyaBuyuk') }, 413);
 
   // P0.2/P0.3: tüm marka görselleri (logo, mobil logo, site simgesi, ana sayfa ve paylaşım görseli)
   // TASLAĞA yazılır (ortak çekirdek; canlı site yayına kadar eskisini gösterir, eski dosya silinmez).
@@ -57,7 +62,7 @@ export async function POST(request: Request) {
     revalidatePath('/admin', 'layout');
     return json({ path: res.path, message: res.message }, 201);
   } catch (error) {
-    if (error instanceof BrandingError) return json({ error: error.message }, 400);
+    if (error instanceof BrandingError) return json({ error: error.ileti(cevir) }, 400);
     return json({ error: (await panelHatasi(error)).error }, 400);
   }
 }

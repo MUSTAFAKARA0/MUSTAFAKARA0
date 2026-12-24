@@ -222,7 +222,7 @@ export function SetupFlow({
                   title={t('onizlemeCerceve', { ad: chosen.name })}
                   data-testid="setup-preview"
                   data-device={device}
-                  src={`/site-onizleme/ofis?${new URLSearchParams({ aile: chosen.id, ...(paletteId ? { palet: paletteId } : {}), s: 'ana-sayfa' })}`}
+                  src={`/site-onizleme/ofis?${new URLSearchParams({ aile: chosen.id, ...(paletteId ? { palet: paletteId } : {}), s: 'ana-sayfa', ...(t.locale === 'tr' ? {} : { dil: t.locale }) })}`}
                   className="mx-auto block max-w-full border-0 bg-white"
                   style={{ height: 640, width: device === 'mobil' ? 390 : '100%' }}
                 />

@@ -3,13 +3,17 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { bulkPropertyAction } from '@/app/actions/admin-properties';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
-import { companySchema, licenseSchema, siteSchema, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
-import { BRANDING_KINDS, BRANDING_LABEL, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
+import { zodHatasi } from '@/lib/zod-tr';
+import { belgeSemasi, sirketSemasi, siteSchema, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
+import { BRANDING_KINDS, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { leadNotificationRecipients } from '@/modules/notifications/lead';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requirePermission } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
 import { removeBrandingDraft } from '@/site-editor/branding';
@@ -22,13 +26,14 @@ import { saveBrandFields } from '@/site-editor/service';
  * göstermeye devam eder; dosya silinmez çünkü sürüm geçmişi ona başvurabilir). Yetki türe göre.
  */
 export async function removeBrandingImage(kind: BrandingKind): Promise<ActionResult<null>> {
+  const t = await panelT(SITE_ISLEM);
   return runAction(async () => {
-    if (!BRANDING_KINDS.includes(kind)) throw new ActionError('Geçersiz görsel türü.');
+    if (!BRANDING_KINDS.includes(kind)) throw new ActionError(t('gorselTuru'));
     const ctx = await requirePermission(BRANDING_PERMISSION[kind]);
     await removeBrandingDraft(ctx.supabase, ctx.org.id, kind);
     revalidatePath('/admin', 'layout');
     return null;
-  }, `${BRANDING_LABEL[kind] ?? 'Görsel'} taslakta kaldırıldı. Sitede yayınlayınca kalkar.`);
+  }, t('gorselKaldirildi', { ad: BRANDING_KINDS.includes(kind) ? t(`gorsel.${kind}`) : t('gorsel') }));
 }
 
 // -----------------------------------------------------------------------------
@@ -40,9 +45,10 @@ export async function removeBrandingImage(kind: BrandingKind): Promise<ActionRes
  * önizlemede hemen görünür, sürüm geçmişinden geri alınabilir. Organizasyon oturumdan gelir.
  */
 export async function saveCompanySettings(raw: CompanySettingsInput, expected?: string | null): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = companySchema.parse(raw);
+    const input = sirketSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     await assertBrandColorsUnlocked(ctx, input);
     const values: BrandDraft = {
       display_name: input.display_name,
@@ -73,7 +79,7 @@ export async function saveCompanySettings(raw: CompanySettingsInput, expected?: 
     await saveBrandFields(ctx.supabase, ctx.org.id, values, expected);
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Taslağa kaydedildi. Sitede görünmesi için "Yayınla"ya basın.');
+  }, cevir(SITE_ISLEM)('taslagaKaydedildi'));
 }
 
 // -----------------------------------------------------------------------------
@@ -205,21 +211,23 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
  * Sütun canlıda henüz yoksa (bekleyen migration G) panel kartı gösterilmez; yine de çağrılırsa anlaşılır hata döner.
  */
 export async function saveLicenseNumber(raw: LicenseInput): Promise<ActionResult<null>> {
+  const cevir = await panelCevirici();
+  const t = cevir(SITE_ISLEM);
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
-    const input = licenseSchema.parse(raw);
+    const input = belgeSemasi(cevir).parse(raw, { error: zodHatasi(cevir(DOGRULAMA)) });
     const { data, error } = await ctx.supabase
       .from('organization_settings')
       .update({ license_no: input.license_no })
       .eq('organization_id', ctx.org.id)
       .select('organization_id');
     if (error?.code === 'PGRST204' || error?.code === '42703') {
-      throw new ActionError('Yetki belgesi numarası alanı henüz etkin değil. KARAYS destek ile iletişime geçin.', 'license_unavailable');
+      throw new ActionError(t('belgeAlaniYok'), 'license_unavailable');
     }
     assertNoDbError(error);
-    if (!data?.length) throw new ActionError('Ofis ayarları bulunamadı.');
+    if (!data?.length) throw new ActionError(t('ofisAyariYok'));
     refreshPublicSite(ctx.org.id);
     revalidatePath('/admin', 'layout');
     return null;
-  }, 'Yetki belgesi numarası kaydedildi; sitenizde hemen görünür.');
+  }, t('belgeKaydedildi'));
 }

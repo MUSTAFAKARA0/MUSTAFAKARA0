@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { SITE_TASARIMI } from '@/i18n/tr/panel/site-tasarimi';
 import { useId, useState } from 'react';
 import { LivePreview, type Brand } from '@/theme-engine/preview/live-preview';
 import { Check, Eye } from 'lucide-react';
@@ -20,11 +23,12 @@ import { colorsToSave } from '@/components/site-editor/draft-form-state';
 export { LivePreview, type Brand } from '@/theme-engine/preview/live-preview';
 
 function TwoColumn({ form, preview }: { form: React.ReactNode; preview: React.ReactNode }) {
+  const t = useT(SITE_TASARIMI);
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="min-w-0">{form}</div>
       <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-        <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Önizleme</p>
+        <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">{t('onizleme')}</p>
         {preview}
       </div>
     </div>
@@ -32,29 +36,33 @@ function TwoColumn({ form, preview }: { form: React.ReactNode; preview: React.Re
 }
 
 // --------------------------------------------------------------------------- Tema
-const STYLE_OPTIONS: { key: Exclude<keyof StyleConfig, 'slots' | 'origin'>; label: string; options: [string, string][] }[] = [
+const STYLE_OPTIONS = (t: T<typeof SITE_TASARIMI.tr>): { key: Exclude<keyof StyleConfig, 'slots' | 'origin'>; label: string; options: [string, string][] }[] => [
   {
     key: 'hero',
-    label: 'Ana sayfa üst bölüm (hero)',
+    label: t('stil.hero'),
     options: [
-      ['overlay', 'Fotoğraf üzerinde arama'],
-      ['centered', 'Ortalanmış başlık'],
-      ['split', 'Bölünmüş (metin + görsel)'],
-      ['cinematic', 'Sinematik (tam genişlik, yüzen arama)'],
-      ['editorial', 'Editoryal (asimetrik, büyük tipografi)'],
-      ['showcase', 'İlan öncelikli vitrin'],
+      ['overlay', t('hero.overlay')],
+      ['centered', t('hero.centered')],
+      ['split', t('hero.split')],
+      ['cinematic', t('hero.cinematic')],
+      ['editorial', t('hero.editorial')],
+      ['showcase', t('hero.showcase')],
     ],
   },
-  { key: 'headerLayout', label: 'Üst bilgi (header) düzeni', options: [['classic', 'Klasik'], ['centered', 'Ortalı logo, ayrı menü satırı'], ['floating', 'Yüzen (ayrık, yarı saydam)']] },
-  { key: 'card', label: 'İlan kartı yüzeyi', options: [['elevated', 'Gölgeli'], ['outline', 'Çizgili'], ['flat', 'Düz zemin'], ['bezel', 'Çift çerçeve']] },
-  { key: 'cardLayout', label: 'İlan kartı düzeni', options: [['standard', 'Standart'], ['overlay', 'Görsel üstü'], ['editorial', 'Editoryal (kutusuz)'], ['horizontal', 'Yatay']] },
-  { key: 'button', label: 'Düğmeler', options: [['rounded', 'Yuvarlatılmış'], ['pill', 'Hap (tam yuvarlak)'], ['square', 'Keskin köşeli']] },
-  { key: 'footer', label: 'Alt bilgi (footer) zemini', options: [['dark', 'Koyu'], ['light', 'Açık'], ['brand', 'Marka rengi']] },
-  { key: 'footerLayout', label: 'Alt bilgi (footer) düzeni', options: [['classic', 'Klasik (sütunlar)'], ['contact', 'İletişim öncelikli'], ['minimal', 'Minimal (tek satır)']] },
-  { key: 'motion', label: 'Hareket dili', options: [['none', 'Yok'], ['subtle', 'Ölçülü (kaydırınca beliren bölümler)'], ['expressive', 'Belirgin (+ hero ve kart girişleri)']] },
+  { key: 'headerLayout', label: t('stil.header'), options: [['classic', t('klasik')], ['centered', t('header.centered')], ['floating', t('header.floating')]] },
+  { key: 'card', label: t('stil.kart'), options: [['elevated', t('kart.elevated')], ['outline', t('kart.outline')], ['flat', t('kart.flat')], ['bezel', t('kart.bezel')]] },
+  { key: 'cardLayout', label: t('stil.kartDuzeni'), options: [['standard', t('kartDuzeni.standard')], ['overlay', t('kartDuzeni.overlay')], ['editorial', t('kartDuzeni.editorial')], ['horizontal', t('kartDuzeni.horizontal')]] },
+  { key: 'button', label: t('stil.dugme'), options: [['rounded', t('dugme.rounded')], ['pill', t('dugme.pill')], ['square', t('dugme.square')]] },
+  { key: 'footer', label: t('stil.footerZemini'), options: [['dark', t('koyu')], ['light', t('acik')], ['brand', t('markaRengi')]] },
+  { key: 'footerLayout', label: t('stil.footerDuzeni'), options: [['classic', t('footer.classic')], ['contact', t('footer.contact')], ['minimal', t('footer.minimal')]] },
+  { key: 'motion', label: t('stil.hareket'), options: [['none', t('hareket.none')], ['subtle', t('hareket.subtle')], ['expressive', t('hareket.expressive')]] },
 ];
 
-export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+/** Temaların sayfa dilindeki adı ve açıklaması (site-editor/tasarim-metni.ts); Türkçede verilmez, kaynaktaki metin gösterilir */
+export type TemaMetinleri = Record<ThemeId, { name: string; description: string; audience: string }>;
+
+export function ThemeForm({ draft, brand, darkAllowed, name, temalar }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string; temalar?: TemaMetinleri }) {
+  const metin = useT(SITE_TASARIMI);
   const [theme, setTheme] = useState<ThemeId>(draft.theme);
   const [style, setStyle] = useState<StyleConfig>(draft.style);
   const [usePalette, setUsePalette] = useState(false);
@@ -64,8 +72,9 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
   const colorsSave = useSectionSave('colors');
   const themeDirty = theme !== draft.theme;
   const styleDirty = !sameValue(style, draft.style);
-  const themes = THEME_LIST;
+  const themes = THEME_LIST.map((x) => ({ ...x, ...temalar?.[x.id] }));
   const paletteColors: ColorsConfig = { mode: 'preset', preset: THEMES[theme].palette, scheme: 'light' };
+  const onizlenen = themes.find((x) => x.id === previewing);
   const colors = usePalette ? paletteColors : draft.colors;
   const themeDefaults = resolveStyle({ theme, style: {} });
   const previewConfig = (id: ThemeId): SiteConfig => ({ ...draft, theme: id, style: id === theme ? style : draft.style, colors: usePalette ? { mode: 'preset', preset: THEMES[id].palette, scheme: 'light' } : draft.colors });
@@ -75,15 +84,15 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="tema-galerisi" className="text-[15px] font-bold">
-              Tema galerisi <span className="font-medium text-muted-foreground">({themes.length} tema)</span>
+              {metin('temaGalerisi')} <span className="font-medium text-muted-foreground">{metin('temaSayisi', { n: themes.length })}</span>
             </h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">Her tema farklı yazı tipi, köşe, kart, header, hero, düğme ve footer karakterine sahiptir. Önizlemeler gerçek tema motoruyla, bu sitenin marka bilgileriyle çizilir.</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">{metin('temaGalerisiAciklama')}</p>
           </div>
           <Checkbox
             checked={usePalette}
             onChange={(e) => setUsePalette(e.target.checked)}
-            label="Temanın önerilen paletini de uygula"
-            description="Kapalıyken sitenin mevcut renkleri korunur."
+            label={metin('paletiUygula')}
+            description={metin('paletiUygulaAciklama')}
           />
         </div>
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
@@ -94,34 +103,34 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
               <li key={t.id} className={cn('flex flex-col overflow-hidden rounded-2xl border bg-surface transition', selected ? 'border-primary ring-2 ring-primary/25' : 'border-border')}>
                 <div className="h-56 overflow-hidden border-b border-border bg-surface-muted">
                   <div className="origin-top-left scale-[0.62] [width:161%]">
-                    <LivePreview config={previewConfig(t.id)} brand={brand} darkAllowed={darkAllowed} name={name} variant="thumb" label={`${t.name} teması önizlemesi`} />
+                    <LivePreview config={previewConfig(t.id)} brand={brand} darkAllowed={darkAllowed} name={name} variant="thumb" label={metin('temaOnizlemesi', { ad: t.name })} />
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-bold">{t.name}</span>
-                    {current && <Badge variant="neutral">Taslakta</Badge>}
-                    {selected && !current && <Badge variant="info">Seçildi</Badge>}
+                    {current && <Badge variant="neutral">{metin('taslakta')}</Badge>}
+                    {selected && !current && <Badge variant="info">{metin('secildi')}</Badge>}
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.description}</p>
                   <p className="mt-2 text-[12px] text-muted-foreground">
-                    <span className="font-semibold text-foreground/80">Uygun:</span> {t.audience} · {FONT_CATALOG[t.fonts.heading].name} / {FONT_CATALOG[t.fonts.body].name}
+                    <span className="font-semibold text-foreground/80">{metin('uygunIki')}</span> {t.audience} · {FONT_CATALOG[t.fonts.heading].name} / {FONT_CATALOG[t.fonts.body].name}
                   </p>
                   {!darkAllowed && findPalette(t.palette)?.scheme === 'dark' && (
-                    <p className="mt-2 text-[12px] text-warning">Önerilen paleti koyudur; bu sitede koyu görünüm kapalı olduğundan açık yedek renklerle çizilir.</p>
+                    <p className="mt-2 text-[12px] text-warning">{metin('paletKoyu')}</p>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                    <Button type="button" size="sm" variant={selected ? 'soft' : 'primary'} aria-pressed={selected} aria-label={`${t.name} temasını seç`} onClick={() => setTheme(t.id)}>
+                    <Button type="button" size="sm" variant={selected ? 'soft' : 'primary'} aria-pressed={selected} aria-label={metin('temayiSec', { ad: t.name })} onClick={() => setTheme(t.id)}>
                       {selected ? (
                         <>
-                          <Check /> Seçili
+                          <Check /> {metin('secili')}
                         </>
                       ) : (
-                        'Bu temayı seç'
+                        metin('buTemayiSec')
                       )}
                     </Button>
-                    <Button type="button" size="sm" variant="outline" aria-label={`${t.name} temasını önizle`} onClick={() => setPreviewing(t.id)}>
-                      <Eye /> Önizle
+                    <Button type="button" size="sm" variant="outline" aria-label={metin('temayiOnizle', { ad: t.name })} onClick={() => setPreviewing(t.id)}>
+                      <Eye /> {metin('onizle')}
                     </Button>
                   </div>
                 </div>
@@ -133,14 +142,14 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
 
       <details className="group rounded-2xl border border-border bg-surface p-5">
         <summary className="cursor-pointer list-none text-[15px] font-bold marker:hidden">
-          İleri ayarlar: bileşen stilleri <span className="font-medium text-muted-foreground">(isteğe bağlı)</span>
+          {metin('ileriAyarlar')} <span className="font-medium text-muted-foreground">{metin('istegeBagli')}</span>
         </summary>
-        <p className="mt-2 text-[13px] text-muted-foreground">Boş bırakılan seçenek temanın varsayılanını kullanır. Renk, yazı tipi ve header için ilgili sekmeleri kullanın.</p>
+        <p className="mt-2 text-[13px] text-muted-foreground">{metin('ileriAyarlarAciklama')}</p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {STYLE_OPTIONS.map((o) => (
+          {STYLE_OPTIONS(metin).map((o) => (
             <Field key={o.key} label={o.label} htmlFor={`style-${o.key}`}>
               <Select id={`style-${o.key}`} value={style[o.key] ?? ''} onChange={(e) => setStyle((x) => ({ ...x, [o.key]: e.target.value || undefined }))}>
-                <option value="">Temadan ({o.options.find(([v]) => v === themeDefaults[o.key as keyof typeof themeDefaults])?.[1] ?? '—'})</option>
+                <option value="">{metin('temadan', { deger: o.options.find(([v]) => v === themeDefaults[o.key as keyof typeof themeDefaults])?.[1] ?? '—' })}</option>
                 {o.options.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -153,10 +162,10 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
       </details>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <p className="text-[13px] text-muted-foreground">Tema ve stiller yalnızca görünümü değiştirir; ilanlar, müşteriler, adresler (URL) ve SEO verileri aynı kalır. Kaydedince taslağa yazılır; &quot;Önizle&quot; ile sitede görüp yayınlayın.</p>
+        <p className="text-[13px] text-muted-foreground">{metin('temaNot')}</p>
         <div className="min-w-0 lg:row-span-2">
-          <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Seçili tema önizlemesi</p>
-          <LivePreview config={{ ...draft, theme, style, colors }} brand={brand} darkAllowed={darkAllowed} name={name} />
+          <p className="mb-2 text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">{metin('seciliTemaOnizlemesi')}</p>
+          <LivePreview config={{ ...draft, theme, style, colors }} brand={brand} darkAllowed={darkAllowed} name={name} label={metin('canliOnizleme')} />
         </div>
       </div>
 
@@ -177,13 +186,13 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
 
       <Dialog open={previewing !== null} onOpenChange={(o) => !o && setPreviewing(null)}>
         {previewing && (
-          <DialogContent size="lg" title={`${THEMES[previewing].name} teması`} description={THEMES[previewing].audience}>
+          <DialogContent size="lg" title={metin('temaAdi', { ad: onizlenen!.name })} description={onizlenen!.audience}>
             <div className="mt-4">
-              <LivePreview config={previewConfig(previewing)} brand={brand} darkAllowed={darkAllowed} name={name} label={`${THEMES[previewing].name} teması tam önizleme`} />
+              <LivePreview config={previewConfig(previewing)} brand={brand} darkAllowed={darkAllowed} name={name} label={metin('temaTamOnizleme', { ad: onizlenen!.name })} />
             </div>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setPreviewing(null)}>
-                Kapat
+                {metin('kapat')}
               </Button>
               <Button
                 type="button"
@@ -192,7 +201,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
                   setPreviewing(null);
                 }}
               >
-                <Check /> Bu temayı seç
+                <Check /> {metin('buTemayiSec')}
               </Button>
             </div>
           </DialogContent>
@@ -203,21 +212,22 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
 }
 
 // --------------------------------------------------------------------------- Renkler
-const TOKEN_LABELS: Record<keyof ColorTokens, string> = {
-  primary: 'Ana renk (primary)',
-  secondary: 'İkincil (footer, koyu bloklar)',
-  accent: 'Vurgu (accent)',
-  background: 'Sayfa zemini',
-  surface: 'Kart / yüzey',
-  text: 'Metin',
-  muted: 'İkincil metin',
-  border: 'Çizgi',
-  success: 'Başarı',
-  warning: 'Uyarı',
-  error: 'Hata',
-};
+const TOKEN_LABELS = (t: T<typeof SITE_TASARIMI.tr>): Record<keyof ColorTokens, string> => ({
+  primary: t('renk.primary'),
+  secondary: t('renk.secondary'),
+  accent: t('renk.accent'),
+  background: t('renk.background'),
+  surface: t('renk.surface'),
+  text: t('renk.text'),
+  muted: t('renk.muted'),
+  border: t('renk.border'),
+  success: t('renk.success'),
+  warning: t('renk.warning'),
+  error: t('renk.error'),
+});
 
 export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+  const t = useT(SITE_TASARIMI);
   const initial = draft.colors;
   const [colors, setColors] = useState<ColorsConfig>(initial);
   const { save, pending } = useSectionSave('colors');
@@ -230,12 +240,12 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
       form={
         <>
           <fieldset className="space-y-2">
-            <legend className="mb-2 text-[14px] font-semibold">Renk kaynağı</legend>
+            <legend className="mb-2 text-[14px] font-semibold">{t('renkKaynagi')}</legend>
             {(
               [
-                ['brand', 'Ofisin marka renkleri', 'Ana ve vurgu rengi Marka sekmesinden (ofis de kendi panelindeki Marka ve Görünüm ekranından) gelir.'],
-                ['preset', 'Hazır palet', 'Tüm renkler birbiriyle uyumlu olarak değişir.'],
-                ['custom', 'Özel', 'Paletten başlayıp renkleri tek tek değiştirin.'],
+                ['brand', t('kaynak.brand'), t('kaynak.brandAciklama')],
+                ['preset', t('kaynak.preset'), t('kaynak.presetAciklama')],
+                ['custom', t('kaynak.custom'), t('kaynak.customAciklama')],
               ] as const
             ).map(([mode, label, desc]) => (
               <label key={mode} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3', colors.mode === mode ? 'border-primary bg-primary-soft/40' : 'border-border')}>
@@ -256,7 +266,7 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
 
           {colors.mode !== 'brand' && (
             <fieldset className="mt-6">
-              <legend className="mb-3 text-[14px] font-semibold">Hazır paletler</legend>
+              <legend className="mb-3 text-[14px] font-semibold">{t('hazirPaletler')}</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {palettes.map((p) => {
                   const selected = colors.preset === p.id;
@@ -278,19 +288,19 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
                   );
                 })}
               </div>
-              {!darkAllowed && <p className="mt-2 text-[12.5px] text-muted-foreground">Koyu palet için Özellikler sekmesinden &quot;Koyu görünüm&quot;ü açın.</p>}
+              {!darkAllowed && <p className="mt-2 text-[12.5px] text-muted-foreground">{t('koyuPaletNot')}</p>}
             </fieldset>
           )}
 
           {colors.mode === 'custom' && (
             <fieldset className="mt-6">
-              <legend className="mb-3 text-[14px] font-semibold">Renkleri tek tek düzenleyin</legend>
+              <legend className="mb-3 text-[14px] font-semibold">{t('renkleriDuzenle')}</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(Object.keys(TOKEN_LABELS) as (keyof ColorTokens)[]).map((k) => (
-                  <ColorInput key={k} label={TOKEN_LABELS[k]} value={colors.tokens?.[k] ?? resolved[k]} onChange={(v) => setToken(k, v)} />
+                {(Object.keys(TOKEN_LABELS(t)) as (keyof ColorTokens)[]).map((k) => (
+                  <ColorInput key={k} label={TOKEN_LABELS(t)[k]} value={colors.tokens?.[k] ?? resolved[k]} onChange={(v) => setToken(k, v)} />
                 ))}
               </div>
-              <p className="mt-2 text-[12.5px] text-muted-foreground">Okunabilirlik için metin/zemin kontrastı yayında otomatik olarak düzeltilir.</p>
+              <p className="mt-2 text-[12.5px] text-muted-foreground">{t('kontrastNot')}</p>
             </fieldset>
           )}
           <SaveBar
@@ -301,12 +311,13 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
           />
         </>
       }
-      preview={<LivePreview config={{ ...draft, colors }} brand={brand} darkAllowed={darkAllowed} name={name} />}
+      preview={<LivePreview config={{ ...draft, colors }} brand={brand} darkAllowed={darkAllowed} name={name} label={t('canliOnizleme')} />}
     />
   );
 }
 
 export function ColorInput({ label, value, onChange, locked = false }: { label: string; value: string; onChange: (v: string) => void; locked?: boolean }) {
+  const t = useT(SITE_TASARIMI);
   const id = useId();
   const [text, setText] = useState(value);
   return (
@@ -317,7 +328,7 @@ export function ColorInput({ label, value, onChange, locked = false }: { label: 
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} seçici`}
+          aria-label={t('renkSecici', { ad: label })}
           value={value}
           disabled={locked}
           onChange={(e) => {
@@ -345,6 +356,7 @@ export function ColorInput({ label, value, onChange, locked = false }: { label: 
 
 // --------------------------------------------------------------------------- Tipografi
 export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+  const metin = useT(SITE_TASARIMI);
   const initial = draft.typography;
   const [t, setT] = useState<TypographyConfig>(initial);
   const { save, pending } = useSectionSave('typography');
@@ -352,7 +364,7 @@ export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: Sit
   const dirty = !sameValue(t, initial);
   const fontOptions = (value: FontId | undefined, fallback: FontId, onChange: (v: FontId | undefined) => void, id: string) => (
     <Select id={id} value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as FontId | undefined)}>
-      <option value="">Tema varsayılanı ({FONT_CATALOG[fallback].name})</option>
+      <option value="">{metin('temaVarsayilani', { ad: FONT_CATALOG[fallback].name })}</option>
       {FONT_IDS.map((f) => (
         <option key={f} value={f}>
           {FONT_CATALOG[f].name} ({FONT_CATALOG[f].kind === 'serif' ? 'serif' : 'sans-serif'})
@@ -365,22 +377,22 @@ export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: Sit
       form={
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Başlık yazı tipi" htmlFor="font-heading">
+            <Field label={metin('baslikYaziTipi')} htmlFor="font-heading">
               {fontOptions(t.heading, theme.fonts.heading, (v) => setT((x) => ({ ...x, heading: v })), 'font-heading')}
             </Field>
-            <Field label="Metin yazı tipi" htmlFor="font-body">
+            <Field label={metin('metinYaziTipi')} htmlFor="font-body">
               {fontOptions(t.body, theme.fonts.body, (v) => setT((x) => ({ ...x, body: v })), 'font-body')}
             </Field>
-            <Field label="Başlık kalınlığı" htmlFor="font-weight">
+            <Field label={metin('baslikKalinligi')} htmlFor="font-weight">
               <Select id="font-weight" value={t.headingWeight ?? ''} onChange={(e) => setT((x) => ({ ...x, headingWeight: e.target.value ? (Number(e.target.value) as 400 | 500 | 600 | 700) : undefined }))}>
-                <option value="">Tema varsayılanı ({theme.headingWeight})</option>
-                <option value="400">Normal (400)</option>
-                <option value="500">Orta (500)</option>
-                <option value="600">Yarı kalın (600)</option>
-                <option value="700">Kalın (700)</option>
+                <option value="">{metin('temaVarsayilani', { ad: theme.headingWeight })}</option>
+                <option value="400">{metin('kalinlik.400')}</option>
+                <option value="500">{metin('kalinlik.500')}</option>
+                <option value="600">{metin('kalinlik.600')}</option>
+                <option value="700">{metin('kalinlik.700')}</option>
               </Select>
             </Field>
-            <Field label={`Genel yazı ölçeği: %${Math.round((t.scale ?? 1) * 100)}`} htmlFor="font-scale">
+            <Field label={metin('yaziOlcegi', { oran: Math.round((t.scale ?? 1) * 100) })} htmlFor="font-scale">
               <input
                 id="font-scale"
                 type="range"
@@ -393,11 +405,11 @@ export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: Sit
               />
             </Field>
           </div>
-          <p className="mt-4 text-[13px] text-muted-foreground">Performans için yalnızca bu listedeki yazı tipleri kullanılabilir ve yalnızca seçilen yazı tipi indirilir.</p>
+          <p className="mt-4 text-[13px] text-muted-foreground">{metin('yaziTipiNot')}</p>
           <SaveBar pending={pending} dirty={dirty} onSave={() => void save(t)} onReset={() => setT(initial)} />
         </>
       }
-      preview={<LivePreview config={{ ...draft, typography: t }} brand={brand} darkAllowed={darkAllowed} name={name} />}
+      preview={<LivePreview config={{ ...draft, typography: t }} brand={brand} darkAllowed={darkAllowed} name={name} label={metin('canliOnizleme')} />}
     />
   );
 }

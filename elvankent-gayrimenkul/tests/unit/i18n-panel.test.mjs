@@ -116,8 +116,8 @@ describe('I18N-P istemci sözlükleri', () => {
   const kaynak = new Map(readdirSync(new URL('src', KOK), { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => [`src/${f}`, read(`src/${f}`)]));
   const dosya = (s) => [`src/${s}.ts`, `src/${s}.tsx`, `src/${s}/index.ts`, `src/${s}/index.tsx`].find((f) => kaynak.has(f));
   const icerik = (f) => kaynak.get(f).replace(/\/\*[\s\S]*?\*\//g, '');
-  const icindekiler = (f) => [...icerik(f).matchAll(/(?:^|\n)(?:import|export)(?! type)[^;]*?from '(?:@\/|#(?=i18n\/))([^']+)'/g)].map((m) => dosya(m[1])).filter(Boolean);
-  const istemciMi = (f) => /^'use client';/m.test(kaynak.get(f));
+  const icindekiler = (f) => [...icerik(f).matchAll(/(?:^|\n)(?:import|export)(?! type)[^;]*?from ['"](?:@\/|#(?=i18n\/))([^'"]+)['"]/g)].map((m) => dosya(m[1])).filter(Boolean);
+  const istemciMi = (f) => /^['"]use client['"];/m.test(kaynak.get(f));
   /** Panelde yalnız izin kancası kullanılır (vercel-insights); çerez penceresinin metni panelde çizilmez */
   const CIZILMEYEN = new Set(['src/components/common/cookie-consent.tsx site/cerez']);
   /** Sayfadan ulaşılan dosyalar; istemci sınırından sonrası istemci sayılır */
@@ -132,7 +132,7 @@ describe('I18N-P istemci sözlükleri', () => {
     git(baslangic, false);
     return gorulen;
   }
-  const modulleri = (f) => (/\b(useT|getT)\(/.test(icerik(f)) ? [...icerik(f).matchAll(/from '(?:@\/|#)i18n\/tr\/([\w/-]+)'/g)].map((m) => m[1]) : []);
+  const modulleri = (f) => (/\b(useT|getT)\(/.test(icerik(f)) ? [...icerik(f).matchAll(/from ['"](?:@\/|#)i18n\/tr\/([\w/-]+)['"]/g)].map((m) => m[1]) : []);
   const tasinan = JSON.parse(read('src/i18n/tasinan/panel.json')).metin;
   const sayfalar = [...kaynak.keys()].filter((f) => /^src\/app\/admin\/.*(page|layout|error)\.tsx$/.test(f) && tasinan.some((t) => f === t || f.startsWith(`${t}/`)));
 
@@ -147,7 +147,7 @@ describe('I18N-P istemci sözlükleri', () => {
     assert.deepEqual(eksik, []);
   });
   test('yalnız sunucuda okunan panel sözlükleri tarayıcı paketine girmez', () => {
-    const sunucu = ['abonelik', 'bildirim', 'bugun', 'eslesmeler', 'eylem', 'fotograf-islem', 'genel-bakis', 'giris-sayfasi', 'gorev-islem', 'gorevler', 'ilan-islem', 'ilanlar', 'kurulum-listesi', 'menu', 'musteri-eylem', 'musteri-karti', 'musteriler', 'oturum', 'randevular', 'satis', 'satis-islem', 'seckiler', 'takvim', 'talep-islem', 'talepler', 'yetkiler'].map((x) => `src/i18n/tr/panel/${x}.ts`);
+    const sunucu = ['abonelik', 'bildirim', 'bugun', 'eslesmeler', 'eylem', 'fotograf-islem', 'genel-bakis', 'giris-sayfasi', 'gorev-islem', 'gorevler', 'ilan-islem', 'ilanlar', 'kurulum-listesi', 'menu', 'musteri-eylem', 'musteri-karti', 'musteriler', 'oturum', 'randevular', 'satis', 'satis-islem', 'seckiler', 'site-islem', 'site-yonetimi', 'takvim', 'talep-islem', 'talepler', 'yetkiler'].map((x) => `src/i18n/tr/panel/${x}.ts`);
     for (const f of sunucu) assert.ok(existsSync(new URL(f, KOK)), f);
     const kabuktan = [...kaynak.keys()].filter((f) => /^src\/components\/(admin|panel)\//.test(f) && istemciMi(f) && !/members|member-controls/.test(f));
     const sizan = kabuktan.flatMap((k) => [...gez(k).keys()].filter((f) => sunucu.includes(f)).map((f) => `${k} › ${f}`));

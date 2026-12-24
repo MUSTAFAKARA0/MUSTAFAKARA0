@@ -105,7 +105,7 @@ export async function setSiteStatus(orgId: string, input: { status: string; mess
   return runAction(async () => {
     assertOrg(orgId);
     const parsed = statusSchema.safeParse(input);
-    if (!parsed.success) throw new ActionError(firstIssue(parsed.error));
+    if (!parsed.success) throw new ActionError((_, cevir) => firstIssue(parsed.error, cevir));
     const session = await requireSuperAdmin();
     const { error } = await session.supabase.rpc('site_set_status', { p_org: orgId, p_status: parsed.data.status, p_message: parsed.data.message || undefined });
     assertNoDbError(error);

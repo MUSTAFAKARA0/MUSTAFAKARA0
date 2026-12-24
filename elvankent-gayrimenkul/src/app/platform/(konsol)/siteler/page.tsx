@@ -19,7 +19,7 @@ import {
   Th,
 } from "@/components/panel/ui";
 import { PanelSozluk } from "@/components/panel/panel-sozluk";
-import { tasarimMetni } from "@/components/platform/site-wizard/tasarim-dili";
+import { tasarimMetni } from "@/site-factory/tasarim-dili";
 import { PreviewButton } from "@/components/site-editor/site-actions";
 import { createSitePreviewLink } from "@/app/actions/site-builder";
 import { SiteRowMenu } from "@/components/platform/site/site-row-menu";
