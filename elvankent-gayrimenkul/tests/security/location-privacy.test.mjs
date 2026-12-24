@@ -44,6 +44,8 @@ async function listing({ precision = 'approximate', point = P, ...row } = {}) {
   if (point) ok(await service.from('property_locations').insert({ property_id: p.id, organization_id: A.id, latitude: point.lat, longitude: point.lng, precision }));
   return p.id;
 }
+/** Merkez koordinatlarının yanıtta aranan yazımı (JSON sayısında sondaki sıfırlar düşer) */
+const centreParts = (pair) => pair.map((v) => v.replace(/0+$/, ''));
 /** Ziyaretçinin gördüğü nokta */
 const seen = async (id) => {
   const r = ok(await anon.from('properties').select('public_latitude, public_longitude, location_precision').eq('id', id).single());
@@ -285,8 +287,19 @@ describe('Konum gizliliği (20270615000001)', { concurrency: false }, () => {
   });
 
   it('KG-12 gizli çapa hiçbir istemci rolüne açık değil', async () => {
-    const id = await listing();
-    const secret = psql(`select latitude::text || '|' || longitude::text from public.location_anchors where organization_id = '${A.id}' order by id limit 1`).split('|');
+    // Merkez de yayın noktası da rastgele üretilir: tek koordinatın yazımı, herkese açık bir değerle rastlantıyla uyabilir (CI #51566524098).
+    // Tarama daraltılmaz; böyle bir rastlantıda ilan başka noktada yeniden açılır ve denetim o ilanın kendi merkeziyle yapılır.
+    let id;
+    let secret;
+    for (let i = 0; !secret; i++) {
+      assert.ok(i < 20, 'rastlantısız örnek ilan açıldı');
+      const point = { lat: Number((P.lat + 0.003 * i).toFixed(6)), lng: P.lng };
+      id = await listing({ point });
+      const [lat, lng, ...open] = psql(`select concat_ws('|', a.latitude, a.longitude, p.public_latitude, p.public_longitude)
+        from public.location_anchor_links k join public.location_anchors a on a.id = k.anchor_id join public.properties p on p.id = k.property_id where k.property_id = '${id}'`).split('|');
+      const parts = centreParts([lat, lng]);
+      if (!parts.some((v) => [...open, String(point.lat), String(point.lng)].some((x) => x.includes(v)))) secret = [lat, lng];
+    }
     const answers = [];
     for (const c of [anon, B.u.sahip.client, A.u.sahip.client, A.u.izleyen.client, service]) {
       for (const t of ['location_anchors', 'location_anchor_links']) {
@@ -310,7 +323,10 @@ describe('Konum gizliliği (20270615000001)', { concurrency: false }, () => {
     answers.push(await A.u.sahip.client.from('properties').update({ location_precision: 'approximate' }).eq('id', id).select('*'));
     answers.push(await A.u.sahip.client.from('property_locations').upsert({ property_id: id, organization_id: A.id, latitude: 999, longitude: P.lng, precision: 'approximate' }, { onConflict: 'property_id' }).select('*'));
     const text = JSON.stringify(answers);
-    for (const v of secret) assert.ok(!text.includes(v.replace(/0+$/, '')), 'çapa merkezi yanıtta yok');
+    const leaked = (s) => centreParts(secret).some((v) => s.includes(v));
+    assert.ok(!leaked(text), 'çapa merkezi yanıtta yok');
+    // Kanıt: tek koordinat bile herhangi bir yanıta karışsa denetim yakalar
+    for (const v of secret) assert.ok(leaked(JSON.stringify([...answers, { data: [{ deger: Number(v) }], error: null }])), 'sızan koordinat yakalanır');
     assert.equal(psql("select count(*) from pg_views where schemaname not in ('pg_catalog', 'information_schema') and definition ~ 'location_anchor'"), '0', 'görünüm yok');
     assert.equal(psql("select string_agg(proname, ',' order by proname) from pg_proc where prosrc ~ 'location_anchor'"), '_location_anchor,_public_location', 'başka fonksiyon okumuyor');
   });
