@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { getCompareDetails } from '@/app/actions/public';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import type { T } from '@/i18n/cekirdek';
@@ -81,6 +82,7 @@ export function CompareView() {
   const tAlan = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
   const bicim = useFormat();
+  const metinDili = useIlanMetniDili();
   const { items: ids, remove, clear } = useCompare();
   const hydrated = useHydrated();
   const key = ids.join(',');
@@ -173,7 +175,7 @@ export function CompareView() {
                   <p className="mt-3 text-[12px] font-bold tracking-wide text-accent-ink uppercase">
                     {etiket.tur(p.listingType)} · {etiket.tip(p)}
                   </p>
-                  <Link href={`/ilan/${p.slug}`} className="mt-1 line-clamp-2 block text-[15px] leading-snug font-semibold hover:underline">
+                  <Link href={`/ilan/${p.slug}`} className="mt-1 line-clamp-2 block text-[15px] leading-snug font-semibold hover:underline" lang={metinDili}>
                     {p.title}
                   </Link>
                   <p className="numeric mt-1 text-[12.5px] text-muted-foreground">{p.referenceNo}</p>

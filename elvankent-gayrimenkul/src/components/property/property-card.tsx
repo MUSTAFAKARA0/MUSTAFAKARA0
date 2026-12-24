@@ -5,6 +5,7 @@ import { LinkPendingOverlay } from '@/components/common/link-pending';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
@@ -54,6 +55,7 @@ export function PropertyCard({
   const etiket = useIlanEtiket();
   const { formatListingPrice, formatNumber, formatPrice } = useFormat();
   const bilgiler = useSpecs(p);
+  const metinDili = useIlanMetniDili();
   const href = `/ilan/${p.slug}`;
   const inactive = p.status !== 'published';
   return (
@@ -97,7 +99,7 @@ export function PropertyCard({
           <span className="line-clamp-1">{propertyLocation(p)}</span>
         </p>
         <h3 className="pc-title mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">
-          <Link href={href} className="rounded-sm after:absolute after:inset-0 after:z-[1] after:rounded-[1.25rem] after:content-['']">
+          <Link href={href} className="rounded-sm after:absolute after:inset-0 after:z-[1] after:rounded-[1.25rem] after:content-['']" lang={metinDili}>
             {p.title}
             <LinkPendingOverlay />
           </Link>

@@ -127,13 +127,15 @@ export async function resolveListingRoute(slug: string, serviceArea: string | nu
 
   const region = resolveRegionSlug(slug, tax);
   if (region) {
+    // Türkçe sıra ilden mahalleye ("Ankara Etimesgut"), İngilizce sıra tersinedir ("Etimesgut, Ankara")
+    const tamAd = t.locale === 'tr' ? region.fullName : [region.neighborhood?.name, region.district?.name, region.city.name].filter(Boolean).join(', ');
     return {
       kind: 'region',
       path: region.path,
       preset: { city: region.city.slug, district: region.district?.slug, neighborhood: region.neighborhood?.slug },
       heading: t('bolge', { bolge: region.name }),
       label: region.name,
-      description: t('bolgeAciklama', { bolge: region.fullName }),
+      description: t('bolgeAciklama', { bolge: tamAd }),
       region,
     };
   }

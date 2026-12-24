@@ -7,6 +7,7 @@ import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { FavoriteButton } from '@/components/property/property-actions';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { HARITA } from '@/i18n/tr/site/harita';
@@ -38,6 +39,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
   const t = useT(HARITA);
   const etiket = useIlanEtiket();
   const { formatArea, formatListingPrice } = useFormat();
+  const metinDili = useIlanMetniDili();
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [active, setActive] = useState<string | null>(null);
   const [desktop, setDesktop] = useState(false);
@@ -89,7 +91,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
                   <div className="flex min-w-0 flex-col py-0.5 pr-9">
                     <p className="numeric text-[1.05rem] font-bold tracking-tight text-foreground">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
                     <h3 className="mt-0.5 line-clamp-2 text-[14.5px] leading-snug font-semibold text-foreground">
-                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
+                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
                         {p.title}
                       </Link>
                     </h3>

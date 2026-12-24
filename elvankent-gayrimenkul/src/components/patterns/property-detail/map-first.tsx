@@ -7,6 +7,8 @@ import { Actions, ContactBlock, DemoNote, DetailSection, LocationLine, LocationM
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { IlanAciklamasi } from '@/components/property/ilan-aciklamasi';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 
@@ -17,6 +19,7 @@ import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
  */
 export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const t = useT(ILAN_DETAY);
+  const metinDili = useIlanMetniDili();
   const m = useDetailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
@@ -29,7 +32,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
         <header className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <TypeLine p={p} />
-            <h1 className="mt-2 max-w-4xl font-display text-display-lg text-foreground">{p.title}</h1>
+            <h1 className="mt-2 max-w-4xl font-display text-display-lg text-foreground" lang={metinDili}>{p.title}</h1>
             <LocationLine m={m} />
           </div>
           <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
@@ -69,7 +72,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
             <DemoNote p={p} />
             {p.description && (
               <DetailSection id="aciklama" title={t('aciklama')}>
-                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <IlanAciklamasi metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </DetailSection>
             )}
             <DetailSection id="ozellikler" title={t('ozellikler')}>

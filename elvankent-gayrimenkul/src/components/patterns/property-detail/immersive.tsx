@@ -6,6 +6,8 @@ import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
+import { IlanAciklamasi } from '@/components/property/ilan-aciklamasi';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 
@@ -19,6 +21,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
   const t = useT(ILAN_DETAY);
   const m = useDetailModel(tenant, p, mode);
   const etiket = useIlanEtiket();
+  const metinDili = useIlanMetniDili();
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
   const nav = navItems.length >= MIN_NAV_ITEMS ? <DetailSectionNav items={navItems} /> : null;
@@ -34,7 +37,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
             {etiket.tur(p.listingType)}
             {p.typeName ? ` · ${etiket.tip(p)}` : ''}
           </p>
-          <h1 className="mt-4 font-display text-display-2xl text-foreground">{p.title}</h1>
+          <h1 className="mt-4 font-display text-display-2xl text-foreground" lang={metinDili}>{p.title}</h1>
           <LocationLine m={m} className="mt-4 flex items-center justify-center gap-1.5 text-[15.5px] text-muted-foreground" />
           <p className="numeric mt-8 text-[1.75rem] font-medium tracking-tight text-foreground">{m.priceLabel}</p>
           <div className="flex justify-center">
@@ -54,7 +57,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
           <DemoNote p={p} />
           {p.description && (
             <section id="aciklama" aria-label={t('aciklama')} className="kp-prose su-sec">
-              <div className="listing-description prose-content whitespace-pre-line">{p.description}</div>
+              <IlanAciklamasi metin={p.description} className="listing-description prose-content whitespace-pre-line" />
             </section>
           )}
           <DetailSection id="ozellikler" title={t('ozellikler')}>

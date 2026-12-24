@@ -5,6 +5,8 @@ import { Actions, ContactBlock, DemoNote, DetailSection, LocationLine, LocationM
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { IlanAciklamasi } from '@/components/property/ilan-aciklamasi';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 
@@ -15,6 +17,7 @@ import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
  */
 export function InformationFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const t = useT(ILAN_DETAY);
+  const metinDili = useIlanMetniDili();
   const m = useDetailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
@@ -29,7 +32,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
           <aside aria-label={t('kunye')} className="kp-spec-sheet max-lg:contents lg:sticky lg:top-24 lg:self-start">
             <div className="max-lg:order-1 max-lg:border-t-2 max-lg:border-foreground max-lg:pt-5">
             <TypeLine p={p} />
-            <h1 className="mt-3 font-display text-display-lg text-foreground">{p.title}</h1>
+            <h1 className="mt-3 font-display text-display-lg text-foreground" lang={metinDili}>{p.title}</h1>
             <LocationLine m={m} />
             <MetaLine p={p} />
             <div className="kp-spec-price mt-6">
@@ -56,7 +59,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
             </DetailSection>
             {p.description && (
               <DetailSection id="aciklama" title={t('aciklama')}>
-                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <IlanAciklamasi metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </DetailSection>
             )}
             {p.features.length > 0 && (

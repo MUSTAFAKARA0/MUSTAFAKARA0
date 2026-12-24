@@ -6,6 +6,7 @@ import type { ListingResultsPatternProps } from '@/components/patterns/contracts
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { ILAN_ALANLARI } from '@/i18n/tr/site/ilan-alanlari';
@@ -24,6 +25,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
   const tAlan = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
   const { formatArea, formatListingPrice } = useFormat();
+  const metinDili = useIlanMetniDili();
   const offset = (page - 1) * PAGE_SIZE;
   return (
     <div data-pattern="karay-pattern:listing/ruled-index">
@@ -62,7 +64,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
                   <FavoriteButton propertyId={p.id} title={p.title} className="kp-over absolute top-3 right-3" />
                 </div>
                 <h3 className="mt-4 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">
-                  <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
+                  <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
                     {p.title}
                   </Link>
                 </h3>

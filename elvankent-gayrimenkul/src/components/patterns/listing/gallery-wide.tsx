@@ -6,6 +6,7 @@ import type { ListingResultsPatternProps } from '@/components/patterns/contracts
 import { PropertyBadges } from '@/components/property/property-badges';
 import { FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
@@ -19,6 +20,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
   const t = useT(ILAN_KARTI);
   const etiket = useIlanEtiket();
   const { formatArea, formatListingPrice } = useFormat();
+  const metinDili = useIlanMetniDili();
   return (
     <div data-pattern="karay-pattern:listing/gallery-wide">
       <ul className="kp-wide-grid grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
@@ -50,7 +52,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                       {etiket.tur(p.listingType)} · {etiket.tip(p)} · {propertyLocation(p)}
                     </p>
                     <h3 className="mt-2 font-display text-[1.6rem] leading-tight text-foreground wrap-anywhere">
-                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
+                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
                         {p.title}
                       </Link>
                     </h3>

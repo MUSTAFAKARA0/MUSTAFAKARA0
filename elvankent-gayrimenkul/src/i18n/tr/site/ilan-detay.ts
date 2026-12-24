@@ -24,6 +24,8 @@ export const ILAN_DETAY = modul('site/ilan-detay', {
   kunye: 'Künye',
   teknikKunye: 'Teknik künye',
   aciklama: 'Açıklama',
+  /** Yalnız çevirisi olmayan ilanda, Türkçe olmayan sayfada görünür */
+  aciklamaTurkce: 'Bu ilanın açıklaması Türkçedir.',
   ozellikler: 'Özellikler',
   olanaklarVeCevre: 'Olanaklar ve çevre',
   konum: 'Konum',

@@ -14,6 +14,8 @@ import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { PropertyGrid } from '@/components/property/property-grid';
+import { IlanAciklamasi } from '@/components/property/ilan-aciklamasi';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { Button } from '@/components/ui/button';
 import { useFormat } from '@/hooks/use-format';
@@ -59,6 +61,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
   const tYol = useT(ILAN_YOLU);
   const tIletisim = useT(ILETISIM);
   const etiket = useIlanEtiket();
+  const metinDili = useIlanMetniDili();
   const { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } = useFormat();
   const preview = mode === 'preview';
   const s = tenant.settings;
@@ -119,7 +122,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
               </span>
               <PropertyBadges property={p} className="flex flex-wrap gap-1.5" />
             </div>
-            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground">{p.title}</h1>
+            <h1 className="mt-4 max-w-4xl font-display text-display-xl text-balance [overflow-wrap:break-word] text-foreground" lang={metinDili}>{p.title}</h1>
             {location && (
               <p className="mt-3 flex items-center gap-1.5 text-[15.5px] text-muted-foreground">
                 <MapPin className="size-4 shrink-0" aria-hidden />
@@ -202,7 +205,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
 
             {p.description && (
               <Section id="aciklama" title={t('aciklama')}>
-                <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
+                <IlanAciklamasi metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </Section>
             )}
 

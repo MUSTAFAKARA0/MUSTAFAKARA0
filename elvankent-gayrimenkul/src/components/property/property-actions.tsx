@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useT } from '#i18n';
 import { useCompare, useFavorites, useHydrated } from '@/hooks/use-local-list';
+import type { Locale } from '@/i18n/cekirdek';
 import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
+import { dilliYol } from '@/i18n/yol';
 import { cn } from '@/lib/utils';
 import { trackEvent } from '@/modules/analytics/track';
 
@@ -117,6 +119,14 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
   );
 }
 
+/** Kopyalanan bağlantı ziyaretçinin gördüğü dildeki sayfayı açar; Türkçede adres aynen döner */
+function dildekiAdres(adres: string, locale: Locale): string {
+  if (locale === 'tr') return adres;
+  const u = new URL(adres);
+  u.pathname = dilliYol(locale, u.pathname);
+  return u.href;
+}
+
 /**
  * İlan bağlantısını kopyalar. WhatsApp / Facebook / X paylaşım düğmeleri ve cihazın yerel paylaşım menüsü bilinçli olarak
  * YOKTUR: Ticaret Bakanlığı EİDS kuralına göre sosyal medyada ve WhatsApp'ta yalnız EİDS doğrulamalı ilan bağlantısı
@@ -147,7 +157,7 @@ export function ShareButton({
     try {
       // Adres YALNIZ tıklanınca hesaplanır (render sırasında window yok → hydration uyumsuzluğu olmaz).
       // url yoksa ziyaretçinin şu an bulunduğu adres (bu ofisin kendi adresi) kullanılır; başka ofisin adresi asla.
-      await navigator.clipboard.writeText(url ?? `${window.location.origin}${path}`);
+      await navigator.clipboard.writeText(dildekiAdres(url ?? `${window.location.origin}${path}`, t.locale));
       setCopied(true);
       toast.success(t('baglantiKopyalandi'));
       trackEvent(propertyId, 'share');

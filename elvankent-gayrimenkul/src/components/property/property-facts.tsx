@@ -3,6 +3,7 @@ import { useT } from '#i18n';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { ILAN_ALANLARI } from '@/i18n/tr/site/ilan-alanlari';
+import { cn } from '@/lib/utils';
 import type { PropertyDetail } from '@/modules/properties/types';
 
 /** 5 saniyede taranabilen temel bilgiler: m², oda, kat, yaş, ısıtma */
@@ -30,7 +31,8 @@ export function KeyFacts({ p }: { p: PropertyDetail }) {
             <Icon className="size-4 shrink-0 text-primary-ink" aria-hidden />
             {label}
           </dt>
-          <dd className="numeric mt-1.5 truncate text-[18px] font-semibold text-foreground">{value}</dd>
+          {/* İngilizce etiketler uzundur ("Floor 3 · 5-storey building"): kesilmez, alt satıra iner */}
+          <dd className={cn('numeric mt-1.5', t.locale === 'tr' ? 'truncate' : 'leading-snug [overflow-wrap:anywhere]', 'text-[18px] font-semibold text-foreground')}>{value}</dd>
         </div>
       ))}
     </dl>

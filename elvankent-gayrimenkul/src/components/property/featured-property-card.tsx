@@ -5,6 +5,7 @@ import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
 import { useFormat } from '@/hooks/use-format';
 import { ILAN_ALANLARI } from '@/i18n/tr/site/ilan-alanlari';
@@ -17,6 +18,7 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
   const tAlan = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
   const { formatArea, formatListingPrice } = useFormat();
+  const metinDili = useIlanMetniDili();
   const facts = [
     p.roomsLabel ? { label: tAlan('oda'), value: p.roomsLabel } : null,
     p.grossM2 ? { label: tAlan('brutAlan'), value: formatArea(p.grossM2) } : null,
@@ -55,7 +57,7 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
           {etiket.tur(p.listingType)} · {etiket.tip(p)}
         </p>
         <h3 className="mt-3 font-display text-[1.5rem] leading-tight text-balance text-foreground sm:text-[1.75rem]">
-          <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
+          <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
             {p.title}
           </Link>
         </h3>

@@ -35,15 +35,16 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
   const tip = tKatalog.locale === 'tr' ? tipAdi.toLocaleLowerCase('tr-TR') : tipAdi;
   const og = listingOgImage(p);
   const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType, getT(BICIM))}`;
-  const description =
-    p.seoDescription ??
-    `${getT(ILAN_YOLU)(`ilanMeta.${p.listingType}`, { tip, konum: location })} ${markdownToPlainText(p.description ?? '', 150)}`;
+  const ozet = getT(ILAN_YOLU)(`ilanMeta.${p.listingType}`, { tip, konum: location });
+  // Türkçe olmayan açıklamaya Türkçe ilan metni eklenmez
+  const description = p.seoDescription ?? (tKatalog.locale === 'tr' ? `${ozet} ${markdownToPlainText(p.description ?? '', 150)}` : ozet);
   return {
     title,
     description,
     ...pageCanonical(tenant, `/ilan/${p.slug}`),
     // Demo ve satılmış/kiralanmış ilanlar dizine eklenmez (bağlantıları çalışmaya devam eder)
-    ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' ? { index: false, follow: true } : null),
+    // İngilizce sayfada başlık ve açıklama henüz Türkçedir: çevirisi olmayan ilan dizine eklenmez (yinelenen içerik)
+    ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' || tenant.locale === 'en' ? { index: false, follow: true } : null),
     openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description, url: shareUrl(tenant, `/ilan/${p.slug}`), images: shareImages(tenant.siteAddress !== null, [og]) },
     twitter: { card: 'summary_large_image', title: p.title, description, images: shareImages(tenant.siteAddress !== null, [og]) },
   };
