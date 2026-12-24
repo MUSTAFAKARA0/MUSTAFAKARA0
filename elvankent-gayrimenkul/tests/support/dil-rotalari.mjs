@@ -58,7 +58,7 @@ export const PANEL_AYRINTI = [
   '/admin/talepler/[id]',
 ];
 
-export const SITE_ROTALARI = ['/', '/ilanlar', '/satilik', '/kiralik', '/hakkimizda', '/hizmetlerimiz', '/iletisim', '/degerleme', '/ev-arama-talebi', '/bolgeler', '/blog', '/favoriler', '/karsilastir'];
+export const SITE_ROTALARI = ['/', '/ilanlar', '/satilik', '/kiralik', '/hakkimizda', '/hizmetlerimiz', '/iletisim', '/degerleme', '/iletisim#arama', '/bolgeler', '/blog', '/favoriler', '/karsilastir'];
 
 /** Platform konsolu: İngilizcesi bitince ekranlar buraya eklenir (i18n/konsol-yollari.ts › KONSOL_CEVRILEN) */
 export const KONSOL_ROTALARI = [];
