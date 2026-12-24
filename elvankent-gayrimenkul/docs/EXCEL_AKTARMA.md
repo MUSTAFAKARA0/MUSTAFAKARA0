@@ -7,8 +7,8 @@ Ofisin doldurduğu veri şablonunu (Excel ya da CSV) operatör bilgisayarından 
 - Node.js 22.18+ ve PostgreSQL istemcisi (`psql`).
 - Ortam: `NEXT_PUBLIC_SUPABASE_URL` ve `DB_URL`. İkisi aynı projeyi göstermeli.
 - Ofisin kısa adı ve kimliği. İkisi birlikte yazılır; aynı ofisi göstermiyorsa betik durur.
-- Önce danışman hesapları açılmış olmalı (müşteri, adı aynen eşleşen etkin kullanıcıya atanır).
-- Canlıda çalıştırmadan önce yedek alın. Dosya kişisel veri içerir: işi bitince güvenli biçimde silin.
+- **Danışman hesapları aktarımdan önce açılmalı** ve kullanıcılar etkin olmalı. Müşteri, adı aynen eşleşen kullanıcıya atanır; eşleşmeyen ad hatadır. Hücre boşsa müşteri ortak havuza girer.
+- Canlıda çalıştırmadan önce yedek alın. Dosya kişisel veri içerir; saklama ve silme kuralları aşağıda, "Kişisel veri" bölümünde.
 
 ## Adımlar
 
@@ -40,11 +40,14 @@ npm run excel:aktar -- --geri-al=/yol/aktarim-islem-….json --kisa-ad=ornek-ofi
 Rapor (`aktarim-raporu-….csv`) Excel'deki satır numarasını, sütunu ve nedeni verir. Müşteri satırlarında ad, telefon ve e-posta yazmaz.
 
 - **Yazılacak**, varsa uyarısıyla (ör. açıklama yayın için kısa).
-- **Hatalı:** eksik, listede olmayan ya da belirsiz değer. Betik tahmin etmez: `4,5 milyon`, `5-10` (bina yaşı), `03/04/2024` (gün ve ay sırası belirsiz), `Arsa` (şablondaki türlerden biri değil) ve formüllü hücre hatadır. `4.500.000 TL` okunur ve raporda gösterilir.
+- **Hatalı:** eksik, listede olmayan ya da belirsiz değer. Betik tahmin etmez: `4,5 milyon`, `5-10` (bina yaşı), `03/04/2024` (gün ve ay sırası belirsiz), `Arsa` (şablondaki türlerden biri değil) ve formüllü hücre hatadır. `4.500.000 TL` okunur ve raporda gösterilir. Müşteri satırındaki hata yalnız sütunu ve nedeni söyler, hücredeki değeri yazmaz.
+- **Fiyat ve alan:** Excel `45.000` yazılan hücreyi 45 olarak saklayabilir. Bu yüzden küsuratlı fiyat (`,00` dışında), 1.000'in altındaki fiyat (dövizle kiralıkta 100'ün altı) ve 10 m²'den küçük alan hatadır. 100.000 TL'nin altındaki satılık ve 100 m²'nin altındaki arsa uyarıdır. Bu sınırların üstünde kalan yanlış değerleri betik anlayamaz; yazmadan önce rapora ve birkaç satıra gözle bakın.
+- **Telefon:** `+90` ya da `90` ile yazılan numara tam 12 rakam olmalı. Yurt dışı numarası `+` ile başlar.
 - **Dosyada yinelenen:** aynı portföy numarası ve içerik; müşteride aynı telefon ya da e-posta. İlk satır yazılır. Aynı portföy numarası farklı içerikle geçiyorsa iki satır da hatalıdır.
 - **Ofiste zaten var:** daha önce aktarılmış ya da aynı telefon / e-postayla kayıtlı müşteri.
 - **Paket sınırını aşıyor:** tek ilan bile sığmıyorsa hiçbir şey yazılmaz. Taslak ve arşivdeki ilan da sınıra sayılır.
 - **Atlandı:** durumu "Yayında" olmayan ilan, şablonun örnek satırı.
+- **Uyarı (gizli satır):** gizli ya da süzgeçle saklanmış satırlar da denetlenir ve aktarılır. Raporun başında sayıları yazar; istenmiyorsa dosyadan silinmeli.
 
 ## Ne yazılır, ne yazılmaz
 
@@ -61,9 +64,15 @@ Kaydın kimliği satırdan türetilir: ilanda ofis + portföy numarası, müşte
 
 Sınırlar: portföy numarası değişen satır yeni ilandır. Panelden elle girilmiş ilanlar tanınmaz (KARAYS portföy numarası tutmaz). Çöp kutusundan kalıcı silinen ilan yeniden aktarılabilir. Müşterinin dosyadaki telefonu ya da adı değişmiş, panelde de telefon ve e-postası değişmişse kişi yeni sayılır.
 
+## Kişisel veri
+
+- Aktarılan müşterinin kayıt kimliği ad, telefon ve e-postadan türetilir. Kişisel verisi sonradan silinse de bu kimlik (silme kaydında ve anonim kayıtta) kalır. Kimlikten bilgilere doğrudan dönülemez, ama elinde aynı ad, telefon ve e-posta olan biri aynı hesabı yapıp kişiyi eşleştirebilir.
+- Kaynak dosya, raporlar ve işlem dosyası gereksiz yere tutulmamalı. Geri alma ihtimali kalmayınca **işlem dosyasını ve kaynak Excel'i silin**; silinme tarihini baştan ofisle kararlaştırın.
+- Aynı kişi dosyada başka yazımla (farklı ad ya da telefon) kalırsa betik onu tanıyamaz ve **silinmiş kişi yeni müşteri olarak geri gelebilir**. Silme isteği gelen kişi Excel'den ve kopyalarından da çıkarılmalı; dosya yeniden aktarılmadan önce buna bakın.
+
 ## Geri alma
 
-`--yaz` bir işlem dosyası üretir (`aktarim-islem-….json`); saklayın. Geri alma yalnız o dosyadaki kayıtlara bakar. Aktarımdan sonra düzenlenmiş ya da kendisine fotoğraf, talep, görev, randevu gibi bir kayıt bağlanmış olanı **silmez**, listeler. Yeniden çalıştırmak güvenlidir.
+`--yaz` bir işlem dosyası üretir (`aktarim-islem-….json`); geri alma ihtimali sürdükçe saklayın. Geri alma yalnız o dosyadaki kayıtlara bakar. Aktarımdan sonra düzenlenmiş ya da kendisine fotoğraf, talep, görev, randevu gibi bir kayıt bağlanmış olanı **silmez**, listeler. Yeniden çalıştırmak güvenlidir.
 
 - Araya veritabanı şeması değişikliği girerse bütün kayıtlar "değişmiş" görünebilir; o zaman hiçbiri silinmez.
 - İlan numarası sayacı geri sarılmaz; işlem geçmişinde oluşturma ve silme kayıtları kalır.
