@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
+import { useT } from '#i18n';
 import { EmptyState } from '@/components/common/empty-state';
 import { ContextEmptyState } from '@/components/common/empty-state-variants';
 import { PropertyCard } from '@/components/property/property-card';
@@ -9,11 +10,14 @@ import { PropertyGridSkeleton } from '@/components/property/property-skeletons';
 import { Button } from '@/components/ui/button';
 import { getPublicCards } from '@/app/actions/public';
 import { useFavorites, useHydrated } from '@/hooks/use-local-list';
+import { KARSILASTIR } from '@/i18n/tr/site/karsilastir';
+import { vurgula } from '@/i18n/vurgula';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
 
 type LoadState = { key: string; status: 'error' } | { key: string; status: 'ready'; items: PropertyCardData[] };
 
 export function FavoritesView() {
+  const t = useT(KARSILASTIR);
   const { items: favorites, clear } = useFavorites();
   const hydrated = useHydrated();
   const key = favorites.join(',');
@@ -35,16 +39,16 @@ export function FavoritesView() {
 
   const state: LoadState | null = !hydrated ? null : !key ? { key, status: 'ready', items: [] } : covered ? loaded : null;
   // Sunucu çıktısı ve yüklenme anı, boş durumla AYNI yüksekliği ayırır (CLS yok); kayıtlı favori varsa kart iskeleti
-  if (!hydrated || (!state && !key)) return <div role="status" aria-label="Favoriler yükleniyor" className="su-skel min-h-[26rem] rounded-2xl" />;
+  if (!hydrated || (!state && !key)) return <div role="status" aria-label={t('favorilerYukleniyor')} className="su-skel min-h-[26rem] rounded-2xl" />;
   if (!state) return <PropertyGridSkeleton count={3} />;
 
   if (state.status === 'error') {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="Favorileriniz yüklenemedi"
-        description="Bağlantınızı kontrol edip sayfayı yenilemeyi deneyin."
-        action={<Button onClick={() => window.location.reload()}>Sayfayı yenile</Button>}
+        title={t('favorilerYuklenemedi')}
+        description={t('baglantiKontrol')}
+        action={<Button onClick={() => window.location.reload()}>{t('sayfayiYenile')}</Button>}
       />
     );
   }
@@ -62,11 +66,11 @@ export function FavoritesView() {
     <>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          <strong className="text-foreground">{items.length}</strong> favori ilan
-          {removedCount > 0 && <span className="ml-2">({removedCount} ilan artık yayında değil)</span>}
+          {vurgula(t('favoriAdet', { n: items.length }), items.length, <strong className="text-foreground">{items.length}</strong>)}
+          {removedCount > 0 && <span className="ml-2">{t('yayindaDegil', { n: removedCount })}</span>}
         </p>
         <Button variant="ghost" size="sm" onClick={clear}>
-          Tümünü temizle
+          {t('tumunuTemizle')}
         </Button>
       </div>
       <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">

@@ -1,28 +1,18 @@
 'use client';
 
 import { useId } from 'react';
+import { useT } from '#i18n';
 import { ChoiceChip, SegmentedControl } from '@/components/ui/choice';
 import { Input, Label, Select } from '@/components/ui/form-controls';
 import { NumberInput } from '@/components/ui/number-input';
-import { FLAG_LABELS, type FilterDraft, type FlagKey } from '@/components/search/filter-state';
+import type { FilterDraft, FlagKey } from '@/components/search/filter-state';
+import { etiketHaritasi, etiketSecenekleri } from '@/i18n/cekirdek';
+import { ARAMA } from '@/i18n/tr/site/arama';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import type { SearchOptions } from '@/modules/properties/search-types';
-import {
-  CATEGORY_LABELS,
-  DEED_STATUS_OPTIONS,
-  FLOOR_FILTER_OPTIONS,
-  HEATING_OPTIONS,
-  ROOM_FILTER_OPTIONS,
-  type ListingType,
-  type PropertyCategory,
-} from '@/modules/properties/constants';
-
-const AGE_OPTIONS = [
-  { value: '0', label: 'Sıfır bina' },
-  { value: '5', label: '5 yaş ve altı' },
-  { value: '10', label: '10 yaş ve altı' },
-  { value: '20', label: '20 yaş ve altı' },
-  { value: '30', label: '30 yaş ve altı' },
-];
+import { ROOM_FILTER_OPTIONS, type ListingType, type PropertyCategory } from '@/modules/properties/constants';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 
 const FEATURE_FLAGS: FlagKey[] = ['credit', 'furnished', 'complex', 'elevator', 'parking', 'balcony', 'seaView', 'investment'];
 const LISTING_FLAGS: FlagKey[] = ['isNew', 'priceDrop', 'featured'];
@@ -57,35 +47,41 @@ export function FiltersPanel({
   lockedLocation?: boolean;
 }) {
   const id = useId();
+  const t = useT(ARAMA);
+  const tIlan = useT(ILAN);
+  const tKatalog = useT(KATALOG);
+  const isitmalar = etiketSecenekleri(ILAN, 'isitma', tIlan).filter((o) => o.value !== 'diger');
+  const tapular = etiketSecenekleri(ILAN, 'tapu', tIlan).filter((o) => o.value !== 'diger');
+  const bayrak = etiketHaritasi(ARAMA, 'bayrak', t);
   const set = <K extends keyof FilterDraft>(key: K, value: FilterDraft[K]) => onChange({ ...draft, [key]: value });
   const setFlag = (key: FlagKey, value: boolean) => onChange({ ...draft, flags: { ...draft.flags, [key]: value } });
 
   const districts = options.districts.filter((d) => !draft.city || d.citySlug === draft.city);
   const neighborhoods = options.neighborhoods.filter((n) => n.districtSlug === draft.district);
-  const categories = Object.entries(CATEGORY_LABELS) as [PropertyCategory, string][];
-  const typesInCategory = options.types.filter((t) => !draft.category || t.category === draft.category);
+  const categories = Object.entries(etiketHaritasi(ILAN, 'kategori', tIlan)) as [PropertyCategory, string][];
+  const typesInCategory = options.types.filter((x) => !draft.category || x.category === draft.category);
   const isLandOnly = draft.category === 'arsa';
 
   return (
     <div>
-      <Section title="İlan türü">
+      <Section title={t('ilanTuru')}>
         <SegmentedControl<'' | ListingType>
-          label="İlan türü"
+          label={t('ilanTuru')}
           value={draft.listingType}
           onValueChange={(v) => set('listingType', v)}
           options={[
-            { value: '', label: 'Tümü' },
-            { value: 'sale', label: 'Satılık' },
-            { value: 'rent', label: 'Kiralık' },
+            { value: '', label: t('tumu') },
+            { value: 'sale', label: tIlan('tur.sale') },
+            { value: 'rent', label: tIlan('tur.rent') },
           ]}
           className="w-full"
         />
       </Section>
 
-      <Section title="Gayrimenkul tipi">
+      <Section title={t('gayrimenkulTipi')}>
         <div className="flex flex-wrap gap-2">
           <ChoiceChip pressed={!draft.category && draft.types.length === 0} onPressedChange={() => onChange({ ...draft, category: '', types: [] })}>
-            Tümü
+            {t('tumu')}
           </ChoiceChip>
           {categories.map(([value, label]) => (
             <ChoiceChip
@@ -99,16 +95,16 @@ export function FiltersPanel({
         </div>
         {typesInCategory.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {typesInCategory.map((t) => (
+            {typesInCategory.map((tip) => (
               <ChoiceChip
-                key={t.slug}
+                key={tip.slug}
                 size="sm"
-                pressed={draft.types.includes(t.slug)}
+                pressed={draft.types.includes(tip.slug)}
                 onPressedChange={(on) =>
-                  set('types', on ? [...draft.types, t.slug] : draft.types.filter((x) => x !== t.slug))
+                  set('types', on ? [...draft.types, tip.slug] : draft.types.filter((x) => x !== tip.slug))
                 }
               >
-                {t.name}
+                {propertyTypeName(tip, tKatalog)}
               </ChoiceChip>
             ))}
           </div>
@@ -116,17 +112,17 @@ export function FiltersPanel({
       </Section>
 
       {!lockedLocation && (
-        <Section title="Konum">
+        <Section title={t('konum')}>
           <div className="grid gap-3 sm:grid-cols-3">
             {options.cities.length > 1 && (
               <div>
-                <Label htmlFor={`${id}-il`}>İl</Label>
+                <Label htmlFor={`${id}-il`}>{t('il')}</Label>
                 <Select
                   id={`${id}-il`}
                   value={draft.city}
                   onChange={(e) => onChange({ ...draft, city: e.target.value, district: '', neighborhood: '' })}
                 >
-                  <option value="">Tüm iller</option>
+                  <option value="">{t('tumIller')}</option>
                   {options.cities.map((c) => (
                     <option key={c.slug} value={c.slug}>
                       {c.name}
@@ -136,7 +132,7 @@ export function FiltersPanel({
               </div>
             )}
             <div>
-              <Label htmlFor={`${id}-ilce`}>İlçe</Label>
+              <Label htmlFor={`${id}-ilce`}>{t('ilce')}</Label>
               <Select
                 id={`${id}-ilce`}
                 value={draft.district}
@@ -145,7 +141,7 @@ export function FiltersPanel({
                   onChange({ ...draft, district: e.target.value, neighborhood: '', city: d?.citySlug ?? draft.city });
                 }}
               >
-                <option value="">Tüm ilçeler</option>
+                <option value="">{t('tumIlceler')}</option>
                 {districts.map((d) => (
                   <option key={`${d.citySlug}-${d.slug}`} value={d.slug}>
                     {d.name} ({d.count})
@@ -154,14 +150,14 @@ export function FiltersPanel({
               </Select>
             </div>
             <div>
-              <Label htmlFor={`${id}-mahalle`}>Mahalle</Label>
+              <Label htmlFor={`${id}-mahalle`}>{t('mahalle')}</Label>
               <Select
                 id={`${id}-mahalle`}
                 value={draft.neighborhood}
                 onChange={(e) => set('neighborhood', e.target.value)}
                 disabled={!draft.district || neighborhoods.length === 0}
               >
-                <option value="">{draft.district ? 'Tüm mahalleler' : 'Önce ilçe seçin'}</option>
+                <option value="">{draft.district ? t('tumMahalleler') : t('onceIlce')}</option>
                 {neighborhoods.map((n) => (
                   <option key={n.slug} value={n.slug}>
                     {n.name} ({n.count})
@@ -173,35 +169,35 @@ export function FiltersPanel({
         </Section>
       )}
 
-      <Section title="Fiyat (₺)">
+      <Section title={t('fiyatTl')}>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor={`${id}-pmin`}>En az</Label>
-            <NumberInput id={`${id}-pmin`} placeholder="Min" value={draft.minPrice} onValueChange={(v) => set('minPrice', v)} />
+            <Label htmlFor={`${id}-pmin`}>{t('enAz')}</Label>
+            <NumberInput id={`${id}-pmin`} placeholder={t('min')} value={draft.minPrice} onValueChange={(v) => set('minPrice', v)} />
           </div>
           <div>
-            <Label htmlFor={`${id}-pmax`}>En çok</Label>
-            <NumberInput id={`${id}-pmax`} placeholder="Max" value={draft.maxPrice} onValueChange={(v) => set('maxPrice', v)} />
+            <Label htmlFor={`${id}-pmax`}>{t('enCok')}</Label>
+            <NumberInput id={`${id}-pmax`} placeholder={t('max')} value={draft.maxPrice} onValueChange={(v) => set('maxPrice', v)} />
           </div>
         </div>
       </Section>
 
-      <Section title="Alan (m²)">
+      <Section title={t('alanM2')}>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor={`${id}-mmin`}>En az</Label>
-            <NumberInput id={`${id}-mmin`} placeholder="Min" value={draft.minM2} onValueChange={(v) => set('minM2', v)} />
+            <Label htmlFor={`${id}-mmin`}>{t('enAz')}</Label>
+            <NumberInput id={`${id}-mmin`} placeholder={t('min')} value={draft.minM2} onValueChange={(v) => set('minM2', v)} />
           </div>
           <div>
-            <Label htmlFor={`${id}-mmax`}>En çok</Label>
-            <NumberInput id={`${id}-mmax`} placeholder="Max" value={draft.maxM2} onValueChange={(v) => set('maxM2', v)} />
+            <Label htmlFor={`${id}-mmax`}>{t('enCok')}</Label>
+            <NumberInput id={`${id}-mmax`} placeholder={t('max')} value={draft.maxM2} onValueChange={(v) => set('maxM2', v)} />
           </div>
         </div>
       </Section>
 
       {!isLandOnly && (
         <>
-          <Section title="Oda sayısı">
+          <Section title={t('odaSayisi')}>
             <div className="flex flex-wrap gap-2">
               {ROOM_FILTER_OPTIONS.map((r) => (
                 <ChoiceChip
@@ -215,13 +211,13 @@ export function FiltersPanel({
             </div>
           </Section>
 
-          <Section title="Bina ve kat">
+          <Section title={t('binaVeKat')}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor={`${id}-age`}>Bina yaşı</Label>
+                <Label htmlFor={`${id}-age`}>{t('binaYasi')}</Label>
                 <Select id={`${id}-age`} value={draft.maxAge} onChange={(e) => set('maxAge', e.target.value)}>
-                  <option value="">Farketmez</option>
-                  {AGE_OPTIONS.map((o) => (
+                  <option value="">{t('farketmez')}</option>
+                  {etiketSecenekleri(ARAMA, 'yas', t).map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
@@ -229,10 +225,10 @@ export function FiltersPanel({
                 </Select>
               </div>
               <div>
-                <Label htmlFor={`${id}-floor`}>Kat</Label>
+                <Label htmlFor={`${id}-floor`}>{t('kat')}</Label>
                 <Select id={`${id}-floor`} value={draft.floor} onChange={(e) => set('floor', e.target.value)}>
-                  <option value="">Farketmez</option>
-                  {FLOOR_FILTER_OPTIONS.map((o) => (
+                  <option value="">{t('farketmez')}</option>
+                  {etiketSecenekleri(ILAN, 'katSuzgeci', tIlan).map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
@@ -240,10 +236,10 @@ export function FiltersPanel({
                 </Select>
               </div>
               <div>
-                <Label htmlFor={`${id}-heating`}>Isıtma</Label>
+                <Label htmlFor={`${id}-heating`}>{t('isitma')}</Label>
                 <Select id={`${id}-heating`} value={draft.heating} onChange={(e) => set('heating', e.target.value)}>
-                  <option value="">Farketmez</option>
-                  {HEATING_OPTIONS.filter((o) => o.value !== 'diger').map((o) => (
+                  <option value="">{t('farketmez')}</option>
+                  {isitmalar.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
@@ -251,10 +247,10 @@ export function FiltersPanel({
                 </Select>
               </div>
               <div>
-                <Label htmlFor={`${id}-deed`}>Tapu durumu</Label>
+                <Label htmlFor={`${id}-deed`}>{t('tapuDurumu')}</Label>
                 <Select id={`${id}-deed`} value={draft.deed} onChange={(e) => set('deed', e.target.value)}>
-                  <option value="">Farketmez</option>
-                  {DEED_STATUS_OPTIONS.filter((o) => o.value !== 'diger').map((o) => (
+                  <option value="">{t('farketmez')}</option>
+                  {tapular.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
@@ -266,35 +262,35 @@ export function FiltersPanel({
         </>
       )}
 
-      <Section title="Özellikler">
+      <Section title={t('ozellikler')}>
         <div className="flex flex-wrap gap-2">
           {FEATURE_FLAGS.map((k) => (
             <ChoiceChip key={k} size="sm" pressed={draft.flags[k]} onPressedChange={(v) => setFlag(k, v)}>
-              {FLAG_LABELS[k]}
+              {bayrak[k]}
             </ChoiceChip>
           ))}
         </div>
       </Section>
 
-      <Section title="İlanlar">
+      <Section title={t('ilanlar')}>
         <div className="flex flex-wrap gap-2">
           {LISTING_FLAGS.map((k) => (
             <ChoiceChip key={k} size="sm" pressed={draft.flags[k]} onPressedChange={(v) => setFlag(k, v)}>
-              {FLAG_LABELS[k]}
+              {bayrak[k]}
             </ChoiceChip>
           ))}
         </div>
       </Section>
 
-      <Section title="Kelime veya ilan no">
+      <Section title={t('kelimeBaslik')}>
         <Label htmlFor={`${id}-q`} className="sr-only">
-          Kelime veya ilan numarası
+          {t('kelimeEtiket')}
         </Label>
         <Input
           id={`${id}-q`}
           value={draft.q}
           onChange={(e) => set('q', e.target.value)}
-          placeholder="ör. bahçeli, EKG-2026-0012"
+          placeholder={t('kelimeOrnek')}
           maxLength={60}
         />
       </Section>

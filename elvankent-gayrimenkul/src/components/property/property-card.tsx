@@ -1,27 +1,32 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { Camera, ImageOff, MapPin } from 'lucide-react';
+import { useT } from '#i18n';
 import { LinkPendingOverlay } from '@/components/common/link-pending';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
-import { formatArea, formatListingPrice, formatNumber, formatPrice } from '@/lib/format';
+import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
+import { useFormat } from '@/hooks/use-format';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
 import { cn } from '@/lib/utils';
-import { floorLabel, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
 
 export function propertyLocation(p: Pick<PropertyCardData, 'neighborhoodName' | 'districtName' | 'cityName'>): string {
   return [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || p.cityName;
 }
 
-function specs(p: PropertyCardData): string[] {
+function useSpecs(p: PropertyCardData): string[] {
+  const t = useT(ILAN_KARTI);
+  const etiket = useIlanEtiket();
+  const { formatArea } = useFormat();
   const list: string[] = [];
   if (p.roomsLabel) list.push(p.roomsLabel);
   const area = formatArea(p.netM2 ?? p.grossM2);
-  if (area) list.push(p.netM2 ? `${area} net` : area);
+  if (area) list.push(p.netM2 ? t('netAlan', { alan: area }) : area);
   if (p.category === 'konut' || p.category === 'ticari') {
-    const floor = floorLabel(p.floor);
+    const floor = etiket.kat(p.floor);
     if (floor) list.push(floor);
-    if (p.buildingAge !== null) list.push(p.buildingAge === 0 ? 'Sıfır bina' : `${p.buildingAge} yaşında`);
+    if (p.buildingAge !== null) list.push(p.buildingAge === 0 ? t('sifirBina') : t('yasinda', { n: p.buildingAge }));
   }
   return list.slice(0, 4);
 }
@@ -45,6 +50,10 @@ export function PropertyCard({
   sizes?: string;
   className?: string;
 }) {
+  const t = useT(ILAN_KARTI);
+  const etiket = useIlanEtiket();
+  const { formatListingPrice, formatNumber, formatPrice } = useFormat();
+  const bilgiler = useSpecs(p);
   const href = `/ilan/${p.slug}`;
   const inactive = p.status !== 'published';
   return (
@@ -66,14 +75,14 @@ export function PropertyCard({
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1.5 text-sm text-muted-foreground">
             <ImageOff className="size-5 opacity-70" aria-hidden />
-            Fotoğraf yok
+            {t('fotografYok')}
           </div>
         )}
         <div className="pc-scrim pointer-events-none absolute inset-x-0 bottom-0 h-20 scrim-bottom opacity-70" aria-hidden />
         <PropertyBadges property={p} className="pc-badges absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5" />
         <FavoriteButton propertyId={p.id} title={p.title} className="pc-fav absolute top-3 right-3" />
         <span className="pc-type absolute bottom-3 left-3 rounded-md bg-primary px-2.5 py-1 text-[12px] font-semibold text-primary-fg shadow-sm">
-          {LISTING_TYPE_LABELS[p.listingType]} · {p.typeName}
+          {etiket.tur(p.listingType)} · {etiket.tip(p)}
         </span>
         {p.imageCount > 1 && (
           <span className="pc-count numeric absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-[12px] font-semibold text-white backdrop-blur">
@@ -93,9 +102,9 @@ export function PropertyCard({
             <LinkPendingOverlay />
           </Link>
         </h3>
-        {specs(p).length > 0 && (
+        {bilgiler.length > 0 && (
           <ul className="pc-specs mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-foreground/80">
-            {specs(p).map((s) => (
+            {bilgiler.map((s) => (
               <li key={s} className="numeric rounded-md border border-current/15 px-2 py-0.5">
                 {s}
               </li>
@@ -107,13 +116,13 @@ export function PropertyCard({
             {formatListingPrice(p.price, p.currency, p.listingType)}
           </p>
           {p.hasPriceDrop && p.pricePrevious && (
-            <p className="numeric text-[13px] text-muted-foreground line-through" aria-label={`Önceki fiyat ${formatPrice(p.pricePrevious, p.currency)}`}>
+            <p className="numeric text-[13px] text-muted-foreground line-through" aria-label={t('oncekiFiyat', { fiyat: formatPrice(p.pricePrevious, p.currency) })}>
               {p.currency === 'TRY' ? formatNumber(p.pricePrevious) : formatPrice(p.pricePrevious, p.currency)}
             </p>
           )}
         </div>
         <div className="pc-footer mt-1 flex items-center justify-between gap-2">
-          <p className="pc-highlights line-clamp-1 text-[12.5px] text-muted-foreground">{p.highlights.join(' · ')}</p>
+          <p className="pc-highlights line-clamp-1 text-[12.5px] text-muted-foreground">{p.highlights.map((h) => t(`vurgu.${h}`)).join(' · ')}</p>
           <CompareToggle propertyId={p.id} variant="text" className="-mr-2 shrink-0" />
         </div>
       </div>

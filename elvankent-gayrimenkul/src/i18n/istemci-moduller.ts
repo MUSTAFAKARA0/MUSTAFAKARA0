@@ -1,11 +1,25 @@
 import type { Modul } from '@/i18n/cekirdek';
 import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { ARAMA } from '@/i18n/tr/site/arama';
+import { BOS_DURUM } from '@/i18n/tr/site/bos-durum';
+import { GALERI } from '@/i18n/tr/site/galeri';
+import { HARITA } from '@/i18n/tr/site/harita';
+import { ILAN_ALANLARI } from '@/i18n/tr/site/ilan-alanlari';
+import { ILAN_ILETISIM } from '@/i18n/tr/site/ilan-iletisim';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
+import { KARSILASTIR } from '@/i18n/tr/site/karsilastir';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { DIL } from '@/i18n/tr/site/dil';
+
+/** İlan arama ve ilan sayfası (S2) */
+const ILAN_MODULLERI: readonly Modul[] = [BICIM, ARAMA, BOS_DURUM, GALERI, HARITA, ILAN_ALANLARI, ILAN_ILETISIM, ILAN_KARTI, KARSILASTIR, ILAN, KATALOG];
 
 /**
  * İngilizce ofis sitesinde istemciye verilen modüller (kök düzendeki DilSaglayici). `useT` çağıran her 'use client'
  * dosyasının ve onun kullandığı ortak bileşen/kancanın modülü burada olmalıdır; eksikse birim testi düşer. Yalnız sunucuda
  * okunan modül eklenmez (sayfa verisini büyütür). Sunum gibi tek sayfalık metin kendi sağlayıcısıyla verilir.
  */
-export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [DIL, ARAYUZ, DOGRULAMA];
+export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [DIL, ARAYUZ, DOGRULAMA, ...ILAN_MODULLERI];

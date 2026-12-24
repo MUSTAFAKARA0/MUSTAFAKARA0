@@ -1,12 +1,14 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowRight, MapPin } from 'lucide-react';
+import { useT } from '#i18n';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
-import { Actions, ContactBlock, DemoNote, DetailSection, detailModel, LocationLine, LocationMap, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, TypeLine, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
+import { Actions, ContactBlock, DemoNote, DetailSection, LocationLine, LocationMap, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, TypeLine, useDetailModel, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
+import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 
 /**
  * İlan detayı deseni · map-first (Map First): KONUM bağlamı önce. Galeri ve harita üstte yan
@@ -14,9 +16,10 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
  * değerlendirir ve tek tıkla aynı bölgede aramaya döner. Konum yoksa galeri tam genişlik.
  */
 export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
-  const m = detailModel(tenant, p, mode);
+  const t = useT(ILAN_DETAY);
+  const m = useDetailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
-  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
+  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
   const nav = navItems.length >= MIN_NAV_ITEMS ? <DetailSectionNav items={navItems} /> : null;
   return (
     <div data-pattern="karay-pattern:property-detail/map-first" className="kp-detail-mapfirst">
@@ -50,7 +53,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
             <MapPin className="size-4 shrink-0" aria-hidden />
             <span className="min-w-0 truncate">{m.location}</span>
             <span className="ml-auto inline-flex shrink-0 items-center gap-1 font-semibold">
-              Bu bölgedeki ilanlar <ArrowRight className="size-4" aria-hidden />
+              {t('buBolgedekiIlanlar')} <ArrowRight className="size-4" aria-hidden />
             </span>
           </Link>
         )}
@@ -65,21 +68,21 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
             </div>
             <DemoNote p={p} />
             {p.description && (
-              <DetailSection id="aciklama" title="Açıklama">
+              <DetailSection id="aciklama" title={t('aciklama')}>
                 <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
               </DetailSection>
             )}
-            <DetailSection id="ozellikler" title="Özellikler">
+            <DetailSection id="ozellikler" title={t('ozellikler')}>
               <DetailsTable p={p} />
             </DetailSection>
             {p.features.length > 0 && (
-              <DetailSection id="olanaklar" title="Olanaklar ve çevre">
+              <DetailSection id="olanaklar" title={t('olanaklarVeCevre')}>
                 <FeatureList p={p} />
               </DetailSection>
             )}
             <MetaLine p={p} />
           </div>
-          <aside aria-label="İletişim" className="lg:sticky lg:top-24 lg:self-start">
+          <aside aria-label={t('iletisim')} className="lg:sticky lg:top-24 lg:self-start">
             <ContactBlock tenant={tenant} p={p} m={m} />
           </aside>
         </div>

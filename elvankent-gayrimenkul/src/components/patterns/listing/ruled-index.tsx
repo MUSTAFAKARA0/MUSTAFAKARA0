@@ -1,12 +1,16 @@
-import Link from 'next/link';
+import { useT } from '#i18n';
+import Link from '@/components/common/site-link';
 import { Pagination } from '@/components/common/pagination';
 import { MediaImage } from '@/components/common/media-image';
 import type { ListingResultsPatternProps } from '@/components/patterns/contracts';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
-import { formatArea, formatListingPrice } from '@/lib/format';
-import { floorLabel, LISTING_TYPE_LABELS, PAGE_SIZE } from '@/modules/properties/constants';
+import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
+import { useFormat } from '@/hooks/use-format';
+import { ILAN_ALANLARI } from '@/i18n/tr/site/ilan-alanlari';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
+import { PAGE_SIZE } from '@/modules/properties/constants';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -16,15 +20,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * üç hücreli teknik satır (oda · m² · kat) ve fiyat. Bilgi yoğun ama düzenli; süs yok.
  */
 export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCount = 2 }: ListingResultsPatternProps) {
+  const t = useT(ILAN_KARTI);
+  const tAlan = useT(ILAN_ALANLARI);
+  const etiket = useIlanEtiket();
+  const { formatArea, formatListingPrice } = useFormat();
   const offset = (page - 1) * PAGE_SIZE;
   return (
     <div data-pattern="karay-pattern:listing/ruled-index">
       <ol className="kp-ruled grid sm:grid-cols-2 xl:grid-cols-3">
         {items.map((p, i) => {
           const cells = [
-            ['Oda', p.roomsLabel ?? '—'],
-            ['Alan', formatArea(p.netM2 ?? p.grossM2) ?? '—'],
-            ['Kat', floorLabel(p.floor) ?? '—'],
+            [tAlan('oda'), p.roomsLabel ?? '—'],
+            [tAlan('alan'), formatArea(p.netM2 ?? p.grossM2) ?? '—'],
+            [tAlan('kat'), etiket.kat(p.floor) ?? '—'],
           ];
           return (
             <li key={p.id} className="kp-ruled-item">
@@ -32,7 +40,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
                 <header className="kp-track flex items-baseline gap-3 text-[12px] uppercase">
                   <span className="numeric font-semibold text-foreground">{pad(offset + i + 1)}</span>
                   <span className="text-muted-foreground">
-                    {LISTING_TYPE_LABELS[p.listingType]} / {p.typeName}
+                    {etiket.tur(p.listingType)} / {etiket.tip(p)}
                   </span>
                   <span className="numeric ml-auto text-muted-foreground">{p.referenceNo}</span>
                 </header>
@@ -48,7 +56,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
                       className="kp-mute object-cover transition duration-500"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Fotoğraf yok</div>
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('fotografYok')}</div>
                   )}
                   <PropertyBadges property={p} className="absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5" />
                   <FavoriteButton propertyId={p.id} title={p.title} className="kp-over absolute top-3 right-3" />

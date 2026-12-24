@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { ARAMA } from '@/i18n/tr/site/arama';
+import { LISTE } from '@/i18n/tr/site/liste';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -23,10 +25,11 @@ test('OS-01 KVKK onay kutusu hata metnine aria-describedby ile bağlıdır', () 
 test('OS-02 sayfalama: 44 px hedef, Önceki/Sonraki sayfa erişilebilir adı (mobilde metin gizli olsa da)', () => {
   const s = read('src/components/common/pagination.tsx');
   assert.match(s, /h-11 min-w-11/);
-  assert.equal((s.match(/aria-label="Önceki sayfa"/g) ?? []).length, 2, 'bağlantı + devre dışı hali');
-  assert.equal((s.match(/aria-label="Sonraki sayfa"/g) ?? []).length, 2);
+  assert.equal((s.match(/aria-label=\{t\('oncekiSayfa'\)\}/g) ?? []).length, 2, 'bağlantı + devre dışı hali');
+  assert.equal((s.match(/aria-label=\{t\('sonrakiSayfa'\)\}/g) ?? []).length, 2);
+  assert.deepEqual([LISTE.tr.oncekiSayfa, LISTE.tr.sonrakiSayfa, LISTE.tr.sayfaNo], ['Önceki sayfa', 'Sonraki sayfa', 'Sayfa {no}']);
   assert.match(s, /aria-disabled="true"/);
-  assert.match(s, /aria-label=\{`Sayfa \$\{p\}`\}/);
+  assert.match(s, /aria-label=\{t\('sayfaNo', \{ no: p \}\)\}/);
 });
 
 test('OS-05 öncelikli yükleme yalnız ilk görünür görsellerde (liste 2, galeri 1)', () => {
@@ -62,7 +65,8 @@ test('OS-08 bileşen içi hareket: büyüyen görseller, oklar ve döner ikonlar
 
 test('OS-06 filtreler: sonuç sayısı canlı bölge, fiyat aralığı grup', () => {
   assert.match(read('src/components/site/site-listing.tsx'), /aria-live="polite" aria-atomic="true"/);
-  assert.match(read('src/components/search/listing-toolbar.tsx'), /role="group" aria-label="Fiyat aralığı/);
+  assert.match(read('src/components/search/listing-toolbar.tsx'), /role="group" aria-label=\{t\('fiyatAraligiTl'\)\}/);
+  assert.match(ARAMA.tr.fiyatAraligiTl, /^Fiyat aralığı/);
   assert.match(read('src/components/search/filters-panel.tsx'), /role="group" aria-labelledby=\{labelId\}/);
 });
 

@@ -1,4 +1,6 @@
+import { useT } from '#i18n';
 import { SkeletonGrid, type SkeletonLayout } from '@/components/property/skeletons/card-skeleton';
+import { LISTE } from '@/i18n/tr/site/liste';
 
 /*
  * Sayfa iskeletleri (loading.tsx). Yalnızca tema değişkenlerini kullanır; hareket CSS'te, tercihe bağlı.
@@ -32,9 +34,10 @@ function HeaderBlock() {
 }
 
 export function ListingPageSkeleton({ layout, image }: SkeletonLayout = {}) {
+  const t = useT(LISTE);
   return (
     <>
-      <Status label="İlanlar yükleniyor" />
+      <Status label={t('ilanlarYukleniyor')} />
       <div className="border-b border-border bg-surface">
         <div className="container-page pt-7 pb-6 sm:pt-9">
           <Bar className="h-4 w-48" />
@@ -55,9 +58,10 @@ export function ListingPageSkeleton({ layout, image }: SkeletonLayout = {}) {
 }
 
 export function DetailPageSkeleton() {
+  const t = useT(LISTE);
   return (
     <div className="container-page pt-5 pb-20 sm:pt-7">
-      <Status label="İlan yükleniyor" />
+      <Status label={t('ilanYukleniyor')} />
       <Bar className="h-4 w-64" />
       <Bar className="mt-8 h-3 w-40" />
       <Bar className="mt-4 h-11 w-3/4 max-w-3xl" />
@@ -78,9 +82,10 @@ export function DetailPageSkeleton() {
 }
 
 export function RegionsPageSkeleton() {
+  const t = useT(LISTE);
   return (
     <>
-      <Status label="Bölgeler yükleniyor" />
+      <Status label={t('bolgelerYukleniyor')} />
       <HeaderBlock />
       <div className="container-page grid gap-4 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (

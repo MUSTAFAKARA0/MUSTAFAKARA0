@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Circle, Map as LeafletMap, Marker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useT } from '#i18n';
+import { HARITA } from '@/i18n/tr/site/harita';
 
 export interface MapPoint {
   lat: number;
@@ -47,6 +49,7 @@ export default function LeafletMapView({
   className,
   ariaLabel,
 }: LeafletMapProps) {
+  const t = useT(HARITA);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -132,7 +135,7 @@ export default function LeafletMapView({
       <div ref={containerRef} role="application" aria-label={ariaLabel} className="h-full w-full" />
       {tileError && (
         <p className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-center text-xs text-foreground/80 shadow">
-          Harita görüntüsü şu anda yüklenemiyor. Konum işareti yine de doğrudur.
+          {t('yuklenemiyor')}
         </p>
       )}
     </div>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useT } from '#i18n';
+import { GALERI } from '@/i18n/tr/site/galeri';
 import { mediaSrcSet, mediaUrl } from '@/modules/media/variants';
 import { scrollBehavior } from '@/lib/scroll-behavior';
 import { cn } from '@/lib/utils';
@@ -171,6 +173,7 @@ export function Lightbox({
   /** Kapanınca odağın döneceği öğe (açan düğme) */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
 }) {
+  const t = useT(GALERI);
   const contentRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbsRef = useRef<HTMLDivElement>(null);
@@ -312,20 +315,20 @@ export function Lightbox({
                 {index + 1} / {images.length}
               </span>
               <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-                Fotoğraf {announced + 1} / {images.length}
+                {t('sayac', { no: announced + 1, toplam: images.length })}
               </span>
-              <button type="button" className={cn(iconButton, 'hidden sm:inline-flex')} onClick={() => zoomActive(1.4)} aria-label="Yakınlaştır">
+              <button type="button" className={cn(iconButton, 'hidden sm:inline-flex')} onClick={() => zoomActive(1.4)} aria-label={t('yakinlastir')}>
                 <ZoomIn className="size-5" />
               </button>
-              <button type="button" className={cn(iconButton, 'hidden sm:inline-flex')} onClick={() => zoomActive(1 / 1.4)} disabled={!zoomed} aria-label="Uzaklaştır">
+              <button type="button" className={cn(iconButton, 'hidden sm:inline-flex')} onClick={() => zoomActive(1 / 1.4)} disabled={!zoomed} aria-label={t('uzaklastir')}>
                 <ZoomOut className="size-5" />
               </button>
               {fullscreenSupported && (
-                <button type="button" className={iconButton} onClick={toggleFullscreen} aria-label={fullscreen ? 'Tam ekrandan çık' : 'Tam ekran'}>
+                <button type="button" className={iconButton} onClick={toggleFullscreen} aria-label={fullscreen ? t('tamEkrandanCik') : t('tamEkran')}>
                   {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
                 </button>
               )}
-              <DialogPrimitive.Close className={iconButton} aria-label="Galeriyi kapat">
+              <DialogPrimitive.Close className={iconButton} aria-label={t('kapat')}>
                 <X className="size-5" />
               </DialogPrimitive.Close>
             </div>
@@ -349,7 +352,7 @@ export function Lightbox({
                       // Aktif slayt değişince bileşen yeniden kurulur → yakınlaştırma sıfırlanır
                       key={`${img.id}-${i === index ? 'active' : 'idle'}`}
                       image={img}
-                      alt={img.alt_text || `${title} – fotoğraf ${i + 1}`}
+                      alt={img.alt_text || t('altMetin', { baslik: title, no: i + 1 })}
                       active={i === index}
                       onZoomChange={i === index ? setZoomed : () => undefined}
                       eager={Math.abs(i - index) <= 1}
@@ -365,7 +368,7 @@ export function Lightbox({
                   onClick={() => go(-1)}
                   disabled={index === 0}
                   className="absolute top-1/2 left-3 hidden -translate-y-1/2 rounded-full bg-white/12 p-3 backdrop-blur transition hover:bg-white/25 disabled:opacity-25 sm:block"
-                  aria-label="Önceki fotoğraf"
+                  aria-label={t('oncekiFotograf')}
                 >
                   <ChevronLeft className="size-6" />
                 </button>
@@ -374,7 +377,7 @@ export function Lightbox({
                   onClick={() => go(1)}
                   disabled={index === images.length - 1}
                   className="absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-full bg-white/12 p-3 backdrop-blur transition hover:bg-white/25 disabled:opacity-25 sm:block"
-                  aria-label="Sonraki fotoğraf"
+                  aria-label={t('sonrakiFotograf')}
                 >
                   <ChevronRight className="size-6" />
                 </button>
@@ -392,7 +395,7 @@ export function Lightbox({
                     setZoomed(false);
                     scrollTo(i);
                   }}
-                  aria-label={`Fotoğraf ${i + 1}`}
+                  aria-label={t('fotografNo', { no: i + 1 })}
                   aria-current={i === index}
                   className={cn(
                     'relative h-14 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition sm:h-16 sm:w-24',
@@ -406,9 +409,7 @@ export function Lightbox({
             </div>
           )}
           <p id="lightbox-help" className="sr-only">
-            Sol ve sağ ok tuşlarıyla fotoğraflar arasında geçebilir, artı ve eksi tuşlarıyla yakınlaştırabilir, F ile tam ekrana
-            geçebilir, Esc ile kapatabilirsiniz. Dokunmatik ekranda kaydırarak geçiş yapabilir, iki parmakla veya çift dokunarak
-            yakınlaştırabilirsiniz.
+            {t('yardim')}
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

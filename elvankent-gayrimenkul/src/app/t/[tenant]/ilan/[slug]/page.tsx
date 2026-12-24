@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/common/json-ld';
 import { ViewTracker } from '@/components/property/contact-panel';
 import { PropertyDetailSurface } from '@/components/patterns/property-detail/surface';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { LISTE } from '@/i18n/tr/site/liste';
+import { ILAN_YOLU } from '@/i18n/tr/site/ilan-yolu';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { formatListingPrice } from '@/lib/format';
 import { markdownToPlainText } from '@/modules/content/markdown';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, listingOgImage, pageCanonical, shareImages, shareUrl } from '@/modules/seo/og';
@@ -23,13 +28,16 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key, `/ilan/${slug}`);
   const p = await getPublicPropertyBySlug(tenant.id, slug);
-  if (!p) return { title: 'İlan bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
+  if (!p) return { title: getT(LISTE)('ilanBulunamadi'), ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
+  const tKatalog = getT(KATALOG);
+  const tipAdi = propertyTypeName({ slug: p.typeSlug, name: p.typeName }, tKatalog);
+  const tip = tKatalog.locale === 'tr' ? tipAdi.toLocaleLowerCase('tr-TR') : tipAdi;
   const og = listingOgImage(p);
-  const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType)}`;
+  const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType, getT(BICIM))}`;
   const description =
     p.seoDescription ??
-    `${LISTING_TYPE_LABELS[p.listingType]} ${p.typeName.toLocaleLowerCase('tr-TR')}, ${location}. ${markdownToPlainText(p.description ?? '', 150)}`;
+    `${getT(ILAN_YOLU)(`ilanMeta.${p.listingType}`, { tip, konum: location })} ${markdownToPlainText(p.description ?? '', 150)}`;
   return {
     title,
     description,

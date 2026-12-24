@@ -1,7 +1,9 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { Heart, ImageOff, MapPinned, PackageOpen, SearchX, type LucideIcon } from 'lucide-react';
-import { EMPTY_COPY, type EmptyVariant } from '@/components/common/empty-state-copy';
+import { useT } from '#i18n';
+import { emptyCopy, type EmptyVariant } from '@/components/common/empty-state-copy';
 import { Button } from '@/components/ui/button';
+import { BOS_DURUM } from '@/i18n/tr/site/bos-durum';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<EmptyVariant, LucideIcon> = {
@@ -33,9 +35,10 @@ export function ContextEmptyState({
   /** Bölüm başlığının altındaysa 3 (başlık sırası bozulmaz) */
   headingLevel?: 2 | 3;
 }) {
+  const t = useT(BOS_DURUM);
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const Icon = ICONS[variant];
-  const copy = EMPTY_COPY[variant];
+  const copy = emptyCopy(variant, t);
   return (
     <div className={cn('su-empty flex flex-col items-center px-6 py-14 text-center sm:py-16', className)}>
       <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
@@ -44,7 +47,7 @@ export function ContextEmptyState({
       <Heading className="mt-5 font-display text-xl text-foreground sm:text-2xl">{copy.title}</Heading>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{copy.description}</p>
       {suggestions.length > 0 && (
-        <ul className="mt-5 grid max-w-md gap-2 text-left text-[14px] text-foreground/85" aria-label="Öneriler">
+        <ul className="mt-5 grid max-w-md gap-2 text-left text-[14px] text-foreground/85" aria-label={t('oneriler')}>
           {suggestions.map((s) => (
             <li key={s} className="su-empty-hint bg-surface-muted/60 py-1.5 pr-3 pl-3">
               {s}
@@ -55,17 +58,17 @@ export function ContextEmptyState({
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {clearHref && (
           <Button asChild>
-            <Link href={clearHref}>Filtreleri temizle</Link>
+            <Link href={clearHref}>{t('filtreleriTemizle')}</Link>
           </Button>
         )}
         {variant === 'favorites' && (
           <Button asChild>
-            <Link href="/ilanlar">İlanları keşfedin</Link>
+            <Link href="/ilanlar">{t('ilanlariKesfedin')}</Link>
           </Button>
         )}
         {contactHref && variant !== 'favorites' && (
           <Button asChild variant={clearHref ? 'outline' : 'primary'}>
-            <Link href={contactHref}>{variant === 'filtered' ? 'Aradığımı bildir' : 'Talebinizi iletin'}</Link>
+            <Link href={contactHref}>{variant === 'filtered' ? t('aradigimiBildir') : t('talebiniziIletin')}</Link>
           </Button>
         )}
       </div>

@@ -3,8 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Images } from 'lucide-react';
+import { useT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import type { GalleryPatternProps } from '@/components/patterns/contracts';
+import { GALERI } from '@/i18n/tr/site/galeri';
 
 // Tam ekran galeri (mevcut bileşen) yalnızca ilk açılışta yüklenir
 const Lightbox = dynamic(() => import('@/components/gallery/lightbox').then((m) => m.Lightbox), { ssr: false });
@@ -19,6 +21,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * detayı düzenindedir. Yalnızca bu deseni seçen sitenin tarayıcısına iner (gallery/islands.tsx).
  */
 export default function FullscreenGallery({ images, title }: GalleryPatternProps) {
+  const t = useT(GALERI);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -49,14 +52,14 @@ export default function FullscreenGallery({ images, title }: GalleryPatternProps
         className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
         role="region"
         aria-roledescription="carousel"
-        aria-label={`${title} fotoğrafları`}
+        aria-label={t('bolge', { baslik: title })}
       >
         {images.map((img, i) => (
-          <button key={img.id} type="button" onClick={openAt} className="kp-stage relative w-full shrink-0 snap-center" aria-label={`Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}>
+          <button key={img.id} type="button" onClick={openAt} className="kp-stage relative w-full shrink-0 snap-center" aria-label={t('tamEkranAc', { no: i + 1, toplam: images.length })}>
             {Math.abs(i - index) <= 1 && (
               <MediaImage
                 media={img}
-                alt={img.alt_text || `${title} – fotoğraf ${i + 1}`}
+                alt={img.alt_text || t('altMetin', { baslik: title, no: i + 1 })}
                 fill
                 sizes="100vw"
                 loading={i === 0 ? 'eager' : 'lazy'}
@@ -75,17 +78,17 @@ export default function FullscreenGallery({ images, title }: GalleryPatternProps
         <div className="kp-events flex items-center gap-2">
           {many && (
             <>
-              <button type="button" onClick={() => go(index - 1)} className="kp-arrow" aria-label="Önceki fotoğraf">
+              <button type="button" onClick={() => go(index - 1)} className="kp-arrow" aria-label={t('oncekiFotograf')}>
                 <ArrowLeft className="size-5" aria-hidden />
               </button>
-              <button type="button" onClick={() => go(index + 1)} className="kp-arrow" aria-label="Sonraki fotoğraf">
+              <button type="button" onClick={() => go(index + 1)} className="kp-arrow" aria-label={t('sonrakiFotograf')}>
                 <ArrowRight className="size-5" aria-hidden />
               </button>
             </>
           )}
           <button type="button" onClick={openAt} className="kp-arrow kp-arrow-wide">
             <Images className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Tüm fotoğraflar</span>
+            <span className="hidden sm:inline">{t('tumFotograflar')}</span>
           </button>
         </div>
       </div>

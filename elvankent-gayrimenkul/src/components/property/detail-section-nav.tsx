@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '#i18n';
 import type { DetailSectionNavItem } from '@/components/property/detail-nav-logic';
+import { ILAN_ILETISIM } from '@/i18n/tr/site/ilan-iletisim';
 
 /**
  * Yapışkan bölüm gezintisi. Bağlantılar sunucuda çizilir (JS olmadan da çalışır); küçük ada yalnızca
  * (1) görünür bölümü aria-current ile işaretler, (2) sitenin yapışkan üst çubuğunun altına oturur.
  */
 export function DetailSectionNav({ items }: { items: DetailSectionNavItem[] }) {
+  const t = useT(ILAN_ILETISIM);
   const [current, setCurrent] = useState(items[0]?.id ?? '');
   const ref = useRef<HTMLElement>(null);
 
@@ -50,7 +53,7 @@ export function DetailSectionNav({ items }: { items: DetailSectionNavItem[] }) {
   }, [items]);
 
   return (
-    <nav ref={ref} aria-label="İlan bölümleri" className="su-nav">
+    <nav ref={ref} aria-label={t('ilanBolumleri')} className="su-nav">
       <ul>
         {items.map((i) => (
           <li key={i.id}>

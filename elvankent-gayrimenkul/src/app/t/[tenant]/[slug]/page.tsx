@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import { notFound } from 'next/navigation';
 import { patternNeeds } from '@/components/patterns/resolver';
 import { SiteListing } from '@/components/site/site-listing';
+import { LISTE } from '@/i18n/tr/site/liste';
+import { ILAN_YOLU } from '@/i18n/tr/site/ilan-yolu';
 import { getRegionPages } from '@/modules/content/queries';
 import { countActiveFilters, listingHref, listingQueryToParams, parseListingQuery } from '@/modules/properties/filters';
 import { findRedirect, getMapPoints, searchProperties } from '@/modules/properties/queries';
@@ -15,15 +18,14 @@ import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/loa
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key, `/${slug}`);
-  const route = await resolveListingRoute(slug, tenant.settings.service_area);
+  const route = await resolveListingRoute(slug, tenant.settings.service_area, getT(ILAN_YOLU));
   if (!route) return {};
   const query = parseListingQuery(await searchParams, route.preset);
   const filtered = countActiveFilters(query, route.preset) > 0 || query.sort !== 'yeni';
-  const pageSuffix = query.page > 1 ? ` – Sayfa ${query.page}` : '';
   const canonical = query.page > 1 && !filtered ? `${route.path}?sayfa=${query.page}` : route.path;
   const og = siteOgImage(tenant);
   return {
-    title: `${route.heading}${pageSuffix}`,
+    title: query.page > 1 ? getT(LISTE)('sayfaliBaslik', { baslik: route.heading, no: query.page }) : route.heading,
     description: route.description,
     ...pageCanonical(tenant, canonical),
     // Filtre kombinasyonları dizine eklenmez (yinelenen içerik önlenir); bağlantılar izlenir
@@ -84,7 +86,7 @@ async function ListingBody({ tenant, route, query }: { tenant: Tenant; route: Ro
 export default async function ListingPage({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>) {
   const { tenant: key, slug } = await params;
   const tenant = await requireSiteTenant(key, `/${slug}`);
-  const route = await resolveListingRoute(slug, tenant.settings.service_area);
+  const route = await resolveListingRoute(slug, tenant.settings.service_area, getT(ILAN_YOLU));
 
   if (!route) {
     const target = await findRedirect(tenant.id, `/${slug}`);

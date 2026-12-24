@@ -18,7 +18,7 @@ import {
 } from '@/modules/properties/constants';
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
-import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
+import type { PropertyCard, PropertyDetail, PropertyHighlight, PropertyImage } from '@/modules/properties/types';
 import { hasPublicPriceDrop, needsDropCurrency, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
 
 const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
@@ -78,14 +78,14 @@ function daysAgo(date: string | null, days: number, now: number): boolean {
   return Boolean(date) && now - new Date(date as string).getTime() <= days * 86_400_000;
 }
 
-function highlightsOf(row: CardRow): string[] {
-  const list: string[] = [];
-  if (row.in_complex) list.push('Site içinde');
-  if (row.credit_eligible && row.listing_type === 'sale') list.push('Krediye uygun');
-  if (row.is_furnished) list.push('Eşyalı');
-  if (row.has_elevator) list.push('Asansörlü');
-  if (row.parking && row.parking !== 'yok') list.push('Otoparklı');
-  if (row.investment_suitable) list.push('Yatırıma uygun');
+function highlightsOf(row: CardRow): PropertyHighlight[] {
+  const list: PropertyHighlight[] = [];
+  if (row.in_complex) list.push('complex');
+  if (row.credit_eligible && row.listing_type === 'sale') list.push('credit');
+  if (row.is_furnished) list.push('furnished');
+  if (row.has_elevator) list.push('elevator');
+  if (row.parking && row.parking !== 'yok') list.push('parking');
+  if (row.investment_suitable) list.push('investment');
   return list.slice(0, 3);
 }
 

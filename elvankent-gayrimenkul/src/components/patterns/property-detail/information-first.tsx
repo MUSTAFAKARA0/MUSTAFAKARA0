@@ -1,10 +1,12 @@
+import { useT } from '#i18n';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
-import { Actions, ContactBlock, DemoNote, DetailSection, detailModel, LocationLine, LocationMap, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, TypeLine, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
+import { Actions, ContactBlock, DemoNote, DetailSection, LocationLine, LocationMap, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, TypeLine, useDetailModel, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
+import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 
 /**
  * İlan detayı deseni · information-first (Architectural): TEKNİK KÜNYE önce. Solda yapışkan
@@ -12,9 +14,10 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
  * tablosu, açıklama sonra. Kurumsal ve karşılaştırmacı okuyucu için: bilgi düzenli, hizalı.
  */
 export function InformationFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
-  const m = detailModel(tenant, p, mode);
+  const t = useT(ILAN_DETAY);
+  const m = useDetailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
-  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
+  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 }, t);
   const nav = navItems.length >= MIN_NAV_ITEMS ? <DetailSectionNav items={navItems} /> : null;
   return (
     <div data-pattern="karay-pattern:property-detail/information-first" className="kp-detail-info">
@@ -23,7 +26,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
         <Breadcrumbs tenant={tenant} items={m.crumbs} />
         <div className="kp-info-grid mt-6 grid gap-10">
           {/* Mobilde künye başlığı önce, iletişim formu özellikler tablosundan sonra gelir (okuma sırası) */}
-          <aside aria-label="Künye" className="kp-spec-sheet max-lg:contents lg:sticky lg:top-24 lg:self-start">
+          <aside aria-label={t('kunye')} className="kp-spec-sheet max-lg:contents lg:sticky lg:top-24 lg:self-start">
             <div className="max-lg:order-1 max-lg:border-t-2 max-lg:border-foreground max-lg:pt-5">
             <TypeLine p={p} />
             <h1 className="mt-3 font-display text-display-lg text-foreground">{p.title}</h1>
@@ -48,21 +51,21 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
               <KeyFacts p={p} />
             </div>
             <DemoNote p={p} />
-            <DetailSection id="ozellikler" title="Teknik künye">
+            <DetailSection id="ozellikler" title={t('teknikKunye')}>
               <DetailsTable p={p} />
             </DetailSection>
             {p.description && (
-              <DetailSection id="aciklama" title="Açıklama">
+              <DetailSection id="aciklama" title={t('aciklama')}>
                 <div className="listing-description prose-content max-w-3xl whitespace-pre-line">{p.description}</div>
               </DetailSection>
             )}
             {p.features.length > 0 && (
-              <DetailSection id="olanaklar" title="Olanaklar ve çevre">
+              <DetailSection id="olanaklar" title={t('olanaklarVeCevre')}>
                 <FeatureList p={p} />
               </DetailSection>
             )}
             {hasMap && (
-              <DetailSection id="konum" title="Konum">
+              <DetailSection id="konum" title={t('konum')}>
                 <LocationMap p={p} m={m} view={view} />
               </DetailSection>
             )}

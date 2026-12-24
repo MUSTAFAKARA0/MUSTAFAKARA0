@@ -3,16 +3,20 @@
 import { useEffect, useRef } from 'react';
 import type { LayerGroup, Map as LeafletMap, Marker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useT } from '#i18n';
 import type { MapPoint } from '@/components/patterns/contracts';
+import type { T } from '@/i18n/cekirdek';
+import { HARITA } from '@/i18n/tr/site/harita';
+import { dilliYol } from '@/i18n/yol';
 import type { PropertyCard } from '@/modules/properties/types';
 
 /** Kısa fiyat etiketi: 18.500.000 → "18,5 M", 32.000 → "32 B" (para birimi ilanınki) */
-function shortPrice(p: PropertyCard): string {
-  if (p.price === null) return 'Fiyat sorunuz';
-  const sym = p.currency === 'USD' ? '$' : p.currency === 'EUR' ? '€' : '₺';
+function shortPrice(p: PropertyCard, t: T<typeof HARITA.tr>): string {
+  if (p.price === null) return t('fiyatSorunuz');
+  const simge = p.currency === 'USD' ? '$' : p.currency === 'EUR' ? '€' : '₺';
   const n = p.price;
-  const v = n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} M` : n >= 1000 ? `${Math.round(n / 1000)} B` : String(n);
-  return `${v} ${sym}`;
+  if (n >= 1_000_000) return t('milyon', { sayi: (n / 1_000_000).toLocaleString(t.locale === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 1 }), simge });
+  return n >= 1000 ? t('bin', { sayi: Math.round(n / 1000), simge }) : t('sade', { sayi: n, simge });
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -37,6 +41,7 @@ export default function ResultsMap({
   attribution: string;
   maxZoom: number;
 }) {
+  const t = useT(HARITA);
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const markers = useRef(new Map<string, Marker>());
@@ -66,9 +71,9 @@ export default function ResultsMap({
         if (!p) continue;
         const exact = pt.precision === 'exact';
         if (!exact) L.circle([pt.lat, pt.lng], { radius: pt.precision === 'neighborhood' ? 700 : 300, weight: 1, opacity: 0.5, fillOpacity: 0.08, className: 'kp-area' }).addTo(layer);
-        const icon = L.divIcon({ className: 'kp-pin-wrap', html: `<span class="kp-pin${exact ? '' : ' kp-pin-approx'}">${esc(shortPrice(p))}</span>`, iconSize: undefined });
+        const icon = L.divIcon({ className: 'kp-pin-wrap', html: `<span class="kp-pin${exact ? '' : ' kp-pin-approx'}">${esc(shortPrice(p, t))}</span>`, iconSize: undefined });
         const m = L.marker([pt.lat, pt.lng], { icon, title: p.title, keyboard: true, riseOnHover: true })
-          .bindPopup(`<a class="kp-pop" href="/ilan/${encodeURIComponent(p.slug)}"><strong>${esc(p.title)}</strong><span>${esc(shortPrice(p))}${exact ? '' : ' · yaklaşık konum'}</span></a>`)
+          .bindPopup(`<a class="kp-pop" href="${dilliYol(t.locale, `/ilan/${encodeURIComponent(p.slug)}`)}"><strong>${esc(p.title)}</strong><span>${esc(exact ? shortPrice(p, t) : t('yaklasikKonum', { fiyat: shortPrice(p, t) }))}</span></a>`)
           .on('click', () => {
             selectRef.current(p.id);
             document.getElementById(`sonuc-${p.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -85,7 +90,7 @@ export default function ResultsMap({
       cancelled = true;
       layer?.remove();
     };
-  }, [items, points, attribution, maxZoom]);
+  }, [items, points, attribution, maxZoom, t]);
 
   useEffect(
     () => () => {
@@ -105,5 +110,5 @@ export default function ResultsMap({
     }
   }, [active]);
 
-  return <div ref={box} role="application" aria-label="İlanların haritası" className="h-full w-full" />;
+  return <div ref={box} role="application" aria-label={t('ilanlarinHaritasi')} className="h-full w-full" />;
 }

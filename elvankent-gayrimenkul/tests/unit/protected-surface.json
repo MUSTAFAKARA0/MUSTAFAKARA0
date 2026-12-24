@@ -1495,7 +1495,8 @@
   "ResolvedRegion",
   "regionListingPath",
   "resolveListingRoute",
-  "resolveRegionSlug"
+  "resolveRegionSlug",
+  "tipListeAdi"
  ],
  "src/modules/properties/search-options.ts": [
   "getSearchOptions"
@@ -1533,6 +1534,7 @@
  "src/modules/properties/types.ts": [
   "PropertyCard",
   "PropertyDetail",
+  "PropertyHighlight",
   "PropertyImage"
  ],
  "src/modules/seo/jsonld-text.ts": [

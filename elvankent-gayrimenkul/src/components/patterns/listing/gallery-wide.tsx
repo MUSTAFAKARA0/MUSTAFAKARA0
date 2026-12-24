@@ -1,12 +1,14 @@
-import Link from 'next/link';
+import { useT } from '#i18n';
+import Link from '@/components/common/site-link';
 import { Pagination } from '@/components/common/pagination';
 import { MediaImage } from '@/components/common/media-image';
 import type { ListingResultsPatternProps } from '@/components/patterns/contracts';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
-import { formatArea, formatListingPrice } from '@/lib/format';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { useIlanEtiket } from '@/components/property/use-ilan-etiket';
+import { useFormat } from '@/hooks/use-format';
+import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
 
 /**
  * İlan listesi deseni · gallery-wide (Luxury): iki sütunlu, görsel baskın seçki. Kartta kutu,
@@ -14,6 +16,9 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
  * görünür ama her ilan daha değerli sunulur. Bütün kart tıklanabilir; favori düğmesi üstte kalır.
  */
 export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCount = 2 }: ListingResultsPatternProps) {
+  const t = useT(ILAN_KARTI);
+  const etiket = useIlanEtiket();
+  const { formatArea, formatListingPrice } = useFormat();
   return (
     <div data-pattern="karay-pattern:listing/gallery-wide">
       <ul className="kp-wide-grid grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
@@ -34,7 +39,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                       className="object-cover transition-transform duration-700 ease-premium group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Fotoğraf yok</div>
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('fotografYok')}</div>
                   )}
                   <PropertyBadges property={p} className="absolute top-4 left-4 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1.5" />
                   <FavoriteButton propertyId={p.id} title={p.title} className="kp-over absolute top-4 right-4" />
@@ -42,7 +47,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                 <div className="mt-5 flex items-start justify-between gap-6">
                   <div className="min-w-0">
                     <p className="kp-kicker text-muted-foreground">
-                      {LISTING_TYPE_LABELS[p.listingType]} · {p.typeName} · {propertyLocation(p)}
+                      {etiket.tur(p.listingType)} · {etiket.tip(p)} · {propertyLocation(p)}
                     </p>
                     <h3 className="mt-2 font-display text-[1.6rem] leading-tight text-foreground wrap-anywhere">
                       <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
