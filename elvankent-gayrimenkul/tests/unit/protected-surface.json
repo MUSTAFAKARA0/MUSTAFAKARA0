@@ -1388,6 +1388,7 @@
   "hmacBytea",
   "isAutomated",
   "istanbulDay",
+  "makePresentationBody",
   "maskPresentationPath",
   "presentationBody",
   "stateOfStatus",

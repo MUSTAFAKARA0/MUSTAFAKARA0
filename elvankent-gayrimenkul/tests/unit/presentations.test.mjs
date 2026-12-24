@@ -5,7 +5,7 @@
  *   PS-21  ölçüm olaylarında sunum sayfası yok                           PS-22  yönlendirme / bağlantı başlığına anahtar yazılmaz
  *   PD-09..11 (uygulama tarafı) Türkiye takvim günü
  */
-import { describe, test } from 'node:test';
+import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import {
   visitorKeyOf,
 } from '@/modules/presentations/core';
 import { cleanPath } from '@/modules/monitoring/report';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 /** Yorumlar çıkarılmış kaynak (yorumdaki açıklama sözcükleri denetimi yanıltmasın) */
@@ -173,6 +174,8 @@ describe('P4-2 kaynak sözleşmeleri', () => {
   const legacy = read('src/app/t/[tenant]/koleksiyon/[token]/page.tsx');
   const api = read('src/app/api/sunum/route.ts');
   const view = read('src/components/presentation/presentation-view.tsx');
+  let metinli; // sözlük çağrıları Türkçe metinle yazılmış hâli
+  before(async () => (metinli = await turkceKaynak('src/components/presentation/presentation-view.tsx')));
 
   test('PS-09 / PS-22 sayfa kabukları sunucuda anahtarı işlemez: veritabanı çağrısı, yönlendirme ve anahtar okuma yok', () => {
     for (const [name, src] of [
@@ -197,7 +200,7 @@ describe('P4-2 kaynak sözleşmeleri', () => {
     assert.match(view, /window\.history\.replaceState\(null, '', `\$\{dildekiYol\(locale, '\/s'\)\}#\$\{legacy\[1\]\}`\)/);
     assert.match(view, /document\.visibilityState !== 'visible'/);
     assert.match(view, /\}, 2000\);/);
-    assert.match(view, /kesin insan doğrulaması değildir|Danışman notu/);
+    assert.match(metinli, /kesin insan doğrulaması değildir|Danışman notu/);
   });
 
   test('uç nokta: yalnız POST; önbellek ve Referer kapalı; kiracı doğrulanır; bot işlenmez; müşteriye ileti gönderen çağrı yok', () => {

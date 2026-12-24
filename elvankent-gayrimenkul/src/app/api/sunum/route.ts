@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { SUNUM } from '@/i18n/tr/site/sunum';
 import { getRequestFingerprint } from '@/lib/request';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createAnonClient, createServiceClient } from '@/lib/supabase/server';
+import { zodHatasi } from '@/lib/zod-tr';
 import { readBodyLimited } from '@/modules/monitoring/client-error-guard';
-import { presentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
+import { makePresentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
 import { presentationSecretReady, requestContact, requestVisitor } from '@/modules/presentations/server';
 import { getPropertiesByIds } from '@/modules/properties/queries';
 import type { PropertyCard } from '@/modules/properties/types';
@@ -66,12 +70,15 @@ async function handle(request: Request) {
   } catch {
     return reply({ status: 'invalid_request' }, 400);
   }
-  const parsed = presentationBody.safeParse(json);
+  // Bu yolda dil öneki yoktur; yalnız İngilizce sunum sayfası dilini bildirir
+  const dil = (json as { dil?: unknown } | null)?.dil === 'en' ? 'en' : 'tr';
+  const t = ceviriciSunucu(SUNUM, dil);
+  const parsed = makePresentationBody(t).safeParse(json, { error: zodHatasi(ceviriciSunucu(DOGRULAMA, dil)) });
   if (!parsed.success) {
     // Anahtar biçimi bozuksa bulunamadı ile aynı yanıt; form hataları alan iletisiyle
     const body = json as { action?: unknown } | null;
     if (body?.action === 'appointment' && !parsed.error.issues.some((i) => i.path[0] === 'token' || i.path[0] === 'requestId' || i.path[0] === 'propertyId')) {
-      return reply({ status: 'invalid_form', message: parsed.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }, 400);
+      return reply({ status: 'invalid_form', message: parsed.error.issues[0]?.message ?? t('hata.invalid_form') }, 400);
     }
     return reply({ status: 'not_found' });
   }
@@ -110,6 +117,7 @@ async function handle(request: Request) {
     const cards = await getPropertiesByIds(
       tenant.id,
       ok.items.map((i) => i.property_id).filter((id): id is string => !!id),
+      dil,
     );
     const byId = new Map<string, PropertyCard>(cards.map((c) => [c.id, c]));
     const items = ok.items
@@ -167,7 +175,7 @@ async function handle(request: Request) {
   // Randevu isteği. Bal küpü doluysa sessizce "alındı" (bot bilgi edinmesin); talep açılmaz.
   if (body.trap) return reply({ status: 'ok', duplicate: false });
   const contact = requestContact(body.phone, body.email);
-  if (!contact) return reply({ status: 'invalid_form', message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }, 400);
+  if (!contact) return reply({ status: 'invalid_form', message: t('hata.contact_required') }, 400);
   const { ipHash } = await getRequestFingerprint();
   const r = await service.rpc('present_request_appointment', {
     p_token: body.token,

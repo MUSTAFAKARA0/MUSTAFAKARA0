@@ -1,17 +1,20 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from '#i18n';
 import { Copy, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from '@/components/ui/toast';
 import { regenerateCollectionLink } from '@/app/actions/admin-crm';
+import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
 
 /**
  * Sunum bağlantısı veritabanında yalnız özet olarak tutulur; sonradan okunamaz. Bu düğme yeni bağlantı üretir (önceki hemen
  * geçersiz olur) ve yeni bağlantıyı BİR KEZ gösterir.
  */
 export function RegenerateLinkButton({ id, linkBase }: { id: string; linkBase: string }) {
+  const t = useT(SECKI_FORMU);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -19,9 +22,9 @@ export function RegenerateLinkButton({ id, linkBase }: { id: string; linkBase: s
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success('Bağlantı kopyalandı.');
+      toast.success(t('kopyalandi'));
     } catch {
-      toast.error('Bağlantı kopyalanamadı; aşağıdaki adresi elle kopyalayın.');
+      toast.error(t('kopyalanamadiAsagi'));
     }
   }
 
@@ -45,14 +48,14 @@ export function RegenerateLinkButton({ id, linkBase }: { id: string; linkBase: s
   return (
     <>
       <Button size="xs" variant="outline" loading={pending} onClick={() => setOpen(true)}>
-        {!pending && <RefreshCw />} Yeni bağlantı üret
+        {!pending && <RefreshCw />} {t('yeniUret')}
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Yeni bağlantı üretilsin mi?"
-        description="Önceki bağlantı hemen geçersiz olur; müşteriye yeni bağlantıyı göndermeniz gerekir. Yeni bağlantı yalnız bir kez gösterilir."
-        confirmLabel="Üret"
+        title={t('yeniSoru')}
+        description={t('yeniAciklama')}
+        confirmLabel={t('uret')}
         onConfirm={run}
       />
       {link && (
@@ -65,7 +68,7 @@ export function RegenerateLinkButton({ id, linkBase }: { id: string; linkBase: s
             className="inline-flex min-h-9 shrink-0 items-center gap-1 font-semibold underline underline-offset-2"
             onClick={() => copy(link)}
           >
-            <Copy className="size-3.5" aria-hidden /> Kopyala
+            <Copy className="size-3.5" aria-hidden /> {t('kopyala')}
           </button>
         </p>
       )}

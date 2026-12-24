@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import { getT } from '#i18n';
 import { PresentationView } from '@/components/presentation/presentation-view';
+import { SunumSozluk } from '@/components/presentation/sunum-sozluk';
+import { SUNUM } from '@/i18n/tr/site/sunum';
 import { requireSiteTenant } from '@/site-config/load';
 
 /**
@@ -11,21 +14,25 @@ import { requireSiteTenant } from '@/site-config/load';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Size özel ilan seçkisi',
-  robots: { index: false, follow: false, nocache: true },
-  referrer: 'no-referrer',
-};
+export async function generateMetadata({ params }: PageProps<'/t/[tenant]/koleksiyon/[token]'>): Promise<Metadata> {
+  await requireSiteTenant((await params).tenant);
+  return {
+    title: getT(SUNUM)('sayfaBasligi'),
+    robots: { index: false, follow: false, nocache: true },
+    referrer: 'no-referrer',
+  };
+}
 
 export default async function LegacyCollectionPage({ params }: PageProps<'/t/[tenant]/koleksiyon/[token]'>) {
   const { tenant: key } = await params;
   await requireSiteTenant(key);
+  const t = getT(SUNUM);
   return (
-    <>
+    <SunumSozluk>
       <PresentationView />
       <noscript>
-        <p className="container-page py-16 text-center text-muted-foreground">Sunumu görmek için tarayıcınızda JavaScript açık olmalıdır.</p>
+        <p className="container-page py-16 text-center text-muted-foreground">{t('javascript')}</p>
       </noscript>
-    </>
+    </SunumSozluk>
   );
 }

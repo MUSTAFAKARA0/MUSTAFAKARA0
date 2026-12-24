@@ -64,7 +64,12 @@
     "src/modules/seo",
     "src/modules/maps/providers.ts",
     "src/app/t/[tenant]/page.tsx",
-    "src/app/t/[tenant]/robots.txt"
+    "src/app/t/[tenant]/robots.txt",
+    "src/components/presentation",
+    "src/modules/presentations",
+    "src/app/api/sunum",
+    "src/app/t/[tenant]/s",
+    "src/app/t/[tenant]/koleksiyon"
   ],
   "baglanti": [
     "src/app/t/[tenant]/ilan/**",

@@ -1,5 +1,5 @@
 {
-  "aciklama": "P1 panel kabuğu, menü, giriş ve şifre ekranları, Bugün, genel bakış, ilk kurulum, ortak iletiler; P2 talepler ve satış ekranları; P3 müşteriler ve eşleşmeler; P4 ilan listesi ve ilan düzenleyicisi: sabit Türkçe metin yasak (scripts/i18n-say.mjs --yasak).",
+  "aciklama": "P1 panel kabuğu, menü, giriş ve şifre ekranları, Bugün, genel bakış, ilk kurulum, ortak iletiler; P2 talepler ve satış ekranları; P3 müşteriler ve eşleşmeler; P4 ilan listesi ve ilan düzenleyicisi; P5 koleksiyonlar: sabit Türkçe metin yasak (scripts/i18n-say.mjs --yasak).",
   "metin": [
     "src/app/actions/admin-ceviri.ts",
     "src/app/actions/admin-criteria.ts",
@@ -17,6 +17,7 @@
     "src/app/admin/(panel)/error.tsx",
     "src/app/admin/(panel)/eslesmeler",
     "src/app/admin/(panel)/ilanlar",
+    "src/app/admin/(panel)/koleksiyonlar",
     "src/app/admin/(panel)/layout.tsx",
     "src/app/admin/(panel)/musteriler",
     "src/app/admin/(panel)/page.tsx",
@@ -41,6 +42,8 @@
     "src/components/admin/content/ingilizce-form.tsx",
     "src/components/admin/content/ingilizce-metin.tsx",
     "src/components/admin/crm/agent-scope-form.tsx",
+    "src/components/admin/crm/collection-form.tsx",
+    "src/components/admin/crm/copy-link-button.tsx",
     "src/components/admin/crm/criteria-editor.tsx",
     "src/components/admin/crm/criteria-list.tsx",
     "src/components/admin/crm/customer-form.tsx",
@@ -53,6 +56,7 @@
     "src/components/admin/crm/match-results.tsx",
     "src/components/admin/crm/new-lead-dialog.tsx",
     "src/components/admin/crm/pipeline-board.tsx",
+    "src/components/admin/crm/regenerate-link-button.tsx",
     "src/components/admin/crm/stage-manager.tsx",
     "src/components/admin/crm/transfer-form.tsx",
     "src/components/admin/editor",

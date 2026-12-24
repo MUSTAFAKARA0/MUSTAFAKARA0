@@ -25,6 +25,7 @@ import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
+import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
 import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
 import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
@@ -63,5 +64,7 @@ export const ILAN_LISTESI_MODULLERI: readonly Modul[] = [ILAN_LISTESI, SITE_ADRE
 export const YENI_ILAN_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN];
 /** İlan düzenleyicisi; altındaki "Uygun müşteriler" listesinin düğmeleri de buradadır */
 export const ILAN_DUZENLEME_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN_DOGRULAMA, FOTOGRAFLAR, FOTOGRAF_HATASI, SITE_ADRESI, HARITA, ILAN, ...ESLESME_MODULLERI];
+/** Koleksiyonlar: seçki formu ve bağlantı düğmeleri */
+export const SECKI_MODULLERI: readonly Modul[] = [SECKI_FORMU, SITE_ADRESI];
 /** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
 export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];

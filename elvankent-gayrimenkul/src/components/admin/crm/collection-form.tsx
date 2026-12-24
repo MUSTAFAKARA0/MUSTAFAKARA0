@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -8,6 +9,9 @@ import { ArrowDown, ArrowUp, Copy, Save, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { saveCollection } from '@/app/actions/admin-crm';
+import { SECKI_FORMU } from '@/i18n/tr/panel/secki-formu';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { cn } from '@/lib/utils';
 import { officeSiteHref, presentationAddressMissing } from '@/modules/properties/site-links';
 
@@ -26,6 +30,9 @@ interface Initial {
 }
 
 export function CollectionForm({ initial, customers, properties, siteBase, canManageSite }: { initial?: Initial; customers: Option[]; properties: Option[]; siteBase: string | null; canManageSite: boolean }) {
+  const t = useT(SECKI_FORMU);
+  const tAdres = useT(SITE_ADRESI);
+  const tOrtak = useT(PANEL_ORTAK);
   const router = useRouter();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [message, setMessage] = useState(initial?.message ?? '');
@@ -63,7 +70,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
     });
     setPending(false);
     if (!res.ok) return void toast.error(res.error);
-    toast.success('Seçki kaydedildi.');
+    toast.success(t('kaydedildi'));
     if (!initial) {
       // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
       setCreatedId(res.data.id);
@@ -75,38 +82,38 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
     <form onSubmit={submit} className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <h2 className="text-[15.5px] font-bold">Seçilen ilanlar ({items.length})</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Müşterinin göreceği sırayla dizin; her ilana kısa bir not ekleyebilirsiniz.</p>
+          <h2 className="text-[15.5px] font-bold">{t('secilenler', { n: items.length })}</h2>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t('siraAciklama')}</p>
           {items.length === 0 ? (
-            <p className="mt-5 rounded-xl border border-dashed border-border-strong p-6 text-center text-sm text-muted-foreground">Sağdaki listeden ilan ekleyin.</p>
+            <p className="mt-5 rounded-xl border border-dashed border-border-strong p-6 text-center text-sm text-muted-foreground">{t('listeBos')}</p>
           ) : (
             <ol className="mt-5 space-y-3">
               {items.map((item, i) => (
                 <li key={item.property_id} className="rounded-xl border border-border p-3.5">
                   <div className="flex items-start gap-3">
                     <span className="numeric mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[12px] font-bold">{i + 1}</span>
-                    <p className="min-w-0 flex-1 text-[14px] font-semibold">{byId.get(item.property_id)?.label ?? 'İlan'}</p>
+                    <p className="min-w-0 flex-1 text-[14px] font-semibold">{byId.get(item.property_id)?.label ?? t('ilan')}</p>
                     <div className="flex shrink-0 gap-1">
-                      <Button size="icon-xs" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Yukarı taşı">
+                      <Button size="icon-xs" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('yukari')}>
                         <ArrowUp />
                       </Button>
-                      <Button size="icon-xs" variant="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label="Aşağı taşı">
+                      <Button size="icon-xs" variant="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('asagi')}>
                         <ArrowDown />
                       </Button>
-                      <Button size="icon-xs" variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.property_id !== item.property_id))} aria-label="Seçkiden çıkar">
+                      <Button size="icon-xs" variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.property_id !== item.property_id))} aria-label={t('cikar')}>
                         <X />
                       </Button>
                     </div>
                   </div>
                   <label className="sr-only" htmlFor={`note-${item.property_id}`}>
-                    Not
+                    {t('not')}
                   </label>
                   <Input
                     id={`note-${item.property_id}`}
                     className="mt-2.5 h-10"
                     value={item.note}
                     maxLength={500}
-                    placeholder="Danışman notu (ör. “Okula yakın, bütçenize uygun”)"
+                    placeholder={t('notOrnek')}
                     onChange={(e) => setItems((l) => l.map((x) => (x.property_id === item.property_id ? { ...x, note: e.target.value } : x)))}
                   />
                 </li>
@@ -118,15 +125,15 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
 
       <div className="space-y-6">
         <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <Field label="Başlık" htmlFor="col-title" required hint="Müşterinin göreceği başlık">
-            <Input id="col-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="ör. Ayşe Hanım için 3+1 seçkisi" />
+          <Field label={t('baslik')} htmlFor="col-title" required hint={t('baslikIpucu')}>
+            <Input id="col-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder={t('baslikOrnek')} />
           </Field>
-          <Field label="Mesaj" htmlFor="col-message" optional>
+          <Field label={t('mesaj')} htmlFor="col-message" optional>
             <Textarea id="col-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} />
           </Field>
-          <Field label="Müşteri" htmlFor="col-customer" optional>
+          <Field label={t('musteri')} htmlFor="col-customer" optional>
             <Select id="col-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-              <option value="">Seçilmedi</option>
+              <option value="">{tOrtak('secilmedi')}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -134,24 +141,24 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
               ))}
             </Select>
           </Field>
-          <Field label="Bağlantı geçerliliği" htmlFor="col-expires">
+          <Field label={t('gecerlilik')} htmlFor="col-expires">
             <Select id="col-expires" value={expires} onChange={(e) => setExpires(e.target.value)}>
-              {initial && <option value="keep">Mevcut süreyi koru</option>}
-              <option value="7">7 gün</option>
-              <option value="14">14 gün</option>
-              <option value="30">30 gün</option>
-              <option value="90">90 gün</option>
-              <option value="180">180 gün</option>
+              {initial && <option value="keep">{t('sureyiKoru')}</option>}
+              {[7, 14, 30, 90, 180].map((n) => (
+                <option key={n} value={n}>
+                  {t('gun', { n })}
+                </option>
+              ))}
             </Select>
           </Field>
           {!createdId && (
             <Button type="submit" className="w-full" loading={pending} disabled={items.length === 0 || title.trim().length < 3}>
-              {!pending && <Save />} {initial ? 'Kaydet' : 'Seçkiyi oluştur'}
+              {!pending && <Save />} {initial ? t('kaydet') : t('olustur')}
             </Button>
           )}
           {createdId && (
             <div className="rounded-xl bg-success-soft p-3 text-[13px] text-success" role="status">
-              <p className="font-semibold">{siteBase ? 'Paylaşım bağlantısı hazır' : 'Seçki kaydedildi'}</p>
+              <p className="font-semibold">{siteBase ? t('baglantiHazir') : t('kaydedildiBaslik')}</p>
               {link ? (
                 <>
                   <p className="mt-1 break-all font-mono text-[12.5px]">{link}</p>
@@ -161,25 +168,25 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(link);
-                        toast.success('Bağlantı kopyalandı.');
+                        toast.success(t('kopyalandi'));
                       } catch {
-                        toast.error('Bağlantı kopyalanamadı; adresi elle kopyalayın.');
+                        toast.error(t('kopyalanamadiElle'));
                       }
                     }}
                   >
-                    <Copy className="size-3.5" aria-hidden /> Kopyala
+                    <Copy className="size-3.5" aria-hidden /> {t('kopyala')}
                   </button>
-                  <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Koleksiyonlar listesinden yeni bağlantı üretebilirsiniz.</p>
+                  <p className="mt-2 text-[12.5px]">{t('birKez')}</p>
                 </>
               ) : (
-                <p className="mt-1">{siteBase ? 'Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.' : presentationAddressMissing(canManageSite)}</p>
+                <p className="mt-1">{siteBase ? t('listedenUretin') : presentationAddressMissing(canManageSite, tAdres)}</p>
               )}
               <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
                 <Link className="underline underline-offset-2" href="/admin/koleksiyonlar">
-                  Koleksiyonlara dön
+                  {t('listeyeDon')}
                 </Link>
                 <Link className="underline underline-offset-2" href={`/admin/koleksiyonlar/${createdId}`}>
-                  Seçkiyi düzenle
+                  {t('duzenle')}
                 </Link>
               </div>
             </div>
@@ -187,13 +194,13 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <h2 className="text-[15.5px] font-bold">İlan ekle</h2>
+          <h2 className="text-[15.5px] font-bold">{t('ilanEkle')}</h2>
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <label htmlFor="col-search" className="sr-only">
-              İlan ara
+              {t('ilanAra')}
             </label>
-            <Input id="col-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="İlan no veya başlık" className="pl-10" />
+            <Input id="col-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('aramaOrnek')} className="pl-10" />
           </div>
           <ul className="mt-3 max-h-96 space-y-1 overflow-y-auto">
             {results.map((p) => (
@@ -205,11 +212,11 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
                   className={cn('w-full rounded-lg px-3 py-2 text-left text-[13.5px] transition hover:bg-surface-muted', p.status !== 'published' && 'text-muted-foreground')}
                 >
                   {p.label}
-                  {p.status !== 'published' && <span className="ml-1 text-[12px]">({p.status === 'sold' ? 'satıldı' : p.status === 'rented' ? 'kiralandı' : p.status})</span>}
+                  {p.status !== 'published' && <span className="ml-1 text-[12px]">({p.status === 'sold' ? t('satildi') : p.status === 'rented' ? t('kiralandi') : p.status})</span>}
                 </button>
               </li>
             ))}
-            {results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">Eşleşen ilan yok.</li>}
+            {results.length === 0 && <li className="px-3 py-2 text-[13px] text-muted-foreground">{t('eslesenYok')}</li>}
           </ul>
         </section>
       </div>
