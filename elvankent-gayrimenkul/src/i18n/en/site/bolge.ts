@@ -15,7 +15,7 @@ const en = {
   tutar: '{birim}{sayi}',
   medyan: 'median',
   aralik: 'Range: {enAz} – {enCok}',
-  m2Medyani: 'median per m² {tutar}',
+  m2Medyani: 'median price per m²: {tutar}',
   azIlan: 'A price range is shown once there are at least 3 live listings of the same type in this area.',
   hesapNotu: 'These figures are calculated automatically from the prices of our own live listings only; they do not represent the general market average for the area.',
   bolgeIlanlari: 'Listings in {bolge}',

@@ -43,7 +43,7 @@ const en = {
   bolge: 'Properties for sale and for rent in {bolge}',
   bolgeAciklama: 'Apartments, houses, commercial properties and land for sale and for rent in {bolge}.',
   'cogul.daire': 'Apartments',
-  'cogul.rezidans': 'Serviced residences',
+  'cogul.rezidans': 'Residence apartments',
   'cogul.mustakil-ev': 'Detached houses',
   'cogul.villa': 'Villas',
   'cogul.dubleks': 'Duplexes',

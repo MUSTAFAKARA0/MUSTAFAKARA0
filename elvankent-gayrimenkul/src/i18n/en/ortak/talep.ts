@@ -7,7 +7,7 @@ const en = {
   eposta: 'Enter a valid email address.',
   adSoyad: 'Enter your full name.',
   adSoyadUzun: 'That name is too long.',
-  kvkk: 'To continue, please tick the box for the KVKK privacy notice.',
+  kvkk: 'To continue, please tick the box for the personal data protection notice (KVKK).',
   ulasim: 'Enter a phone number or an email address so that we can get back to you.',
   mesaj: 'Write your message (at least 5 characters).',
   tarih: 'Choose a date.',

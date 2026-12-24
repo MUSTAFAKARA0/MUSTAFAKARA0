@@ -4,7 +4,7 @@ import type { HARITA } from '@/i18n/tr/site/harita';
 const en = {
   yuklenemiyor: 'The map cannot be loaded right now. The location marker is still correct.',
   ilanlarinHaritasi: 'Map of listings',
-  fiyatSorunuz: 'Ask for price',
+  fiyatSorunuz: 'Price on request',
   milyon: '{simge}{sayi}M',
   bin: '{simge}{sayi}K',
   sade: '{simge}{sayi}',

@@ -3,6 +3,6 @@ import type { DIL } from '@/i18n/tr/site/dil';
 
 const en = {
   dilSecimi: 'Language',
-  onayYeniden: 'The language has changed, so please tick the consent box again.',
+  onayYeniden: 'The language has changed, so please tick the privacy notice box again.',
 } satisfies Ceviri<typeof DIL>;
 export default en;
