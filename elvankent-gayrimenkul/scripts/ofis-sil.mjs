@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { ad, bayraklar, calistir, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, sorgu, teslimKarari, yedekReddi } from './ofis-ortak.mjs';
+import { ad, bayraklar, calistir, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, sorgu, teslimKarari, yedekReddi } from './ofis-ortak.mjs';
 
 /** Hesabı bu ofise bağlayan sütunlar; yalnız bu hesaplar silinmeye adaydır */
 const HESAP_BAGI = [['organization_members', 'user_id'], ['organization_invitations', 'user_id'], ['organization_member_invites', 'accepted_user_id']];
@@ -248,7 +248,14 @@ await calistir(async () => {
   }
 
   tutanakYaz({ ofis: { kimlik, kisa_ad: kisaAd }, kaynak, durum: 'kayıtlar silindi, dosyalar siliniyor' });
-  const sonuc = await dosyalariSil(kapsam, kimlik, paket.icerik.depo_dosyalari);
+  let sonuc;
+  try {
+    sonuc = await dosyalariSil(kapsam, kimlik, paket.icerik.depo_dosyalari);
+  } catch (e) {
+    // Kayıtlar artık yok: "durduruldu" (2) değil "bitmedi" (3) denmeli
+    console.error(`✗ Kayıtlar silindi, dosya adımı tamamlanamadı: ${gizle(e.message)}\n  Aynı komutu yeniden çalıştırın; kaldığı yerden sürer.`);
+    return 3;
+  }
   if (sonuc.hata || sonuc.kalan.length || sonuc.yabanci.length) {
     if (sonuc.hata) console.error(`✗ dosya silme hatası: ${sonuc.hata}`);
     if (sonuc.kalan.length) console.error(`✗ ${sonuc.kalan.length} dosya kaldı. Aynı komutu yeniden çalıştırın; kaldığı yerden sürer.`);
