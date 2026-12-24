@@ -1,13 +1,13 @@
 'use server';
 
-import { revalidatePath, updateTag } from 'next/cache';
-import { cacheTags } from '@/lib/cache-tags';
+import { revalidatePath } from 'next/cache';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
 import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
+import { refreshPublicSite } from '@/site-editor/cache';
 
 /**
  * P6-2 · Ödeme / abonelik eylemleri. Gerçek tahsilat YOKTUR; çevrimiçi ödeme kilidi (accept_online_payments) buradan
@@ -99,8 +99,7 @@ export async function extendSubscription(orgId: string, day: string, note?: stri
     // bilinmeyen sonuç uygulanmamış sayılır. Önbellek tazeleme ve başarı yalnız 'applied' sonrası.
     const outcome = extensionOutcome(data);
     if (!outcome.ok) throw new ActionError(EXTEND_ERRORS[outcome.code], outcome.code);
-    updateTag(cacheTags.tenants);
-    updateTag(cacheTags.org(orgId));
+    refreshPublicSite(orgId);
     revalidatePath('/platform', 'layout');
     return { periodEnd: outcome.periodEnd ?? end.toISOString(), status: outcome.status };
   }, 'Dönem uzatıldı.');

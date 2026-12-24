@@ -17,6 +17,7 @@ import { assignOrganizationPlan, type PlanAssignOutcome } from '@/modules/billin
 import { listPlatformOrgs } from '@/modules/platform/queries';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
+import { refreshPublicSite } from '@/site-editor/cache';
 
 /**
  * Süper admin işlemleri. Yetki hem burada (requireSuperAdmin) hem de her
@@ -24,8 +25,8 @@ import { DESIGN_FAMILIES } from '@/site-factory/families';
  */
 
 function refreshTenants(orgId?: string) {
-  updateTag(cacheTags.tenants);
-  if (orgId) updateTag(cacheTags.org(orgId));
+  if (orgId) refreshPublicSite(orgId);
+  else updateTag(cacheTags.tenants);
   revalidatePath('/platform', 'layout');
 }
 
