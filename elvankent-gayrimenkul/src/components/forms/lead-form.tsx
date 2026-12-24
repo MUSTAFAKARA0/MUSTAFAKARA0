@@ -346,7 +346,7 @@ export function KvkkOkudum() {
   return vurgula(
     t('kvkkOkudum', { belge }),
     belge,
-    <Link href="/kvkk" target="_blank" className="font-semibold text-primary-ink underline underline-offset-2">
+    <Link href="/kvkk" hrefLang={t.locale === 'tr' ? undefined : 'tr'} target="_blank" className="font-semibold text-primary-ink underline underline-offset-2">
       {belge}
     </Link>,
   );

@@ -4,6 +4,7 @@ import bicim from '@/i18n/en/ortak/bicim';
 import dogrulama from '@/i18n/en/ortak/dogrulama';
 import iletisim from '@/i18n/en/ortak/iletisim';
 import kriter from '@/i18n/en/ortak/kriter';
+import kriterFormu from '@/i18n/en/ortak/kriter-formu';
 import talep from '@/i18n/en/ortak/talep';
 
 export const EN_ORTAK: Kayit = {
@@ -12,5 +13,6 @@ export const EN_ORTAK: Kayit = {
   'ortak/dogrulama': dogrulama,
   'ortak/iletisim': iletisim,
   'ortak/kriter': kriter,
+  'ortak/kriter-formu': kriterFormu,
   'ortak/talep': talep,
 };

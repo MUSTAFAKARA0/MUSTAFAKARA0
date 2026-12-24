@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { JsonLd } from '@/components/common/json-ld';
 import { MediaImage } from '@/components/common/media-image';
 import Link from '@/components/common/site-link';
+import { OfisGovdesi, OfisMetni } from '@/components/content/ofis-metni';
 import { Button } from '@/components/ui/button';
 import { formatlar } from '@/lib/format';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
@@ -40,6 +41,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
     title: post.seoTitle ?? post.title,
     description,
     ...pageCanonical(tenant, `/blog/${post.slug}`),
+    // Yazı Türkçedir: çevirisi olmayan İngilizce sayfa dizine eklenmez
+    ...(tenant.locale === 'en' ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
     openGraph: {
       type: 'article',
       ...baseOpenGraph(tenant),
@@ -90,8 +93,8 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
             { name: post.title, path: `/blog/${post.slug}` },
           ]}
         />
-        <h1 className="mt-8 font-display text-display-xl text-foreground">{post.title}</h1>
-        {post.excerpt && <p className="mt-5 text-[18px] leading-relaxed text-muted-foreground">{post.excerpt}</p>}
+        <h1 className="mt-8 font-display text-display-xl text-foreground"><OfisMetni>{post.title}</OfisMetni></h1>
+        {post.excerpt && <p className="mt-5 text-[18px] leading-relaxed text-muted-foreground"><OfisMetni>{post.excerpt}</OfisMetni></p>}
         <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>{tenant.settings.display_name}</span>
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
@@ -110,7 +113,9 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
       )}
 
       <div className="container-narrow py-12 sm:py-16">
-        <Markdown source={post.body} className="prose-content su-prose" />
+        <OfisGovdesi>
+          <Markdown source={post.body} className="prose-content su-prose" />
+        </OfisGovdesi>
         {post.updatedAt && post.updatedAt.slice(0, 10) !== post.publishedAt.slice(0, 10) && (
           <p className="mt-10 text-sm text-muted-foreground">{t('sonGuncelleme', { tarih: formatDate(post.updatedAt) })}</p>
         )}
@@ -152,7 +157,7 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
                       )}
                     </div>
                     <p className="mt-4 text-[13px] text-muted-foreground">{formatDate(p.publishedAt)}</p>
-                    <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline">{p.title}</h3>
+                    <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni>{p.title}</OfisMetni></h3>
                   </Link>
                 </li>
               ))}

@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { ceviriciSunucu } from '@/i18n/sunucu';
+import { KURUMSAL } from '@/i18n/tr/site/kurumsal';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createPublicClient } from '@/lib/supabase/server';
@@ -40,7 +42,7 @@ export function placeholderValues(tenant: Tenant): Record<string, string | null>
   };
 }
 
-/** Düzenlenebilir sayfa (kayıt yoksa şablon) */
+/** Düzenlenebilir sayfa (kayıt yoksa şablon). Kurumsal şablon sayfa dilindedir; ofisin yazdığı kayıt ve yasal metin hep Türkçedir. */
 export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promise<ContentPage> => {
   const def = PAGE_DEFINITIONS[key];
   let row: {
@@ -61,15 +63,17 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
     row = data;
   }
   const values = placeholderValues(tenant);
-  const template = key === 'about' && !values.hizmet_bolgesi
-    ? def.template.replace(', {{hizmet_bolgesi}}', '').replace(' {{hizmet_bolgesi}}', '')
-    : def.template;
+  // {{…}} alanları burada değil fillPlaceholders ile dolar: çeviriciye parametre verilmez
+  const t = ceviriciSunucu(KURUMSAL, tenant.locale ?? 'tr') as unknown as (k: keyof typeof KURUMSAL.tr) => string;
+  const kurumsal = key === 'about' || key === 'services' ? key : null;
+  const sablon = kurumsal ? t(`metin.${kurumsal}`) : def.template;
+  const template = key === 'about' && !values.hizmet_bolgesi ? sablon.replace(t('bolgeParcasi'), '') : sablon;
   return {
     key,
     path: def.path,
-    title: row?.title ?? def.title,
+    title: row?.title ?? (kurumsal ? t(`baslik.${kurumsal}`) : def.title),
     body: fillPlaceholders(row?.body ?? template, values),
-    description: def.description,
+    description: kurumsal ? t(`aciklama.${kurumsal}`) : def.description,
     seoTitle: row?.seo_title ?? null,
     seoDescription: row?.seo_description ?? null,
     updatedAt: row?.updated_at ?? null,

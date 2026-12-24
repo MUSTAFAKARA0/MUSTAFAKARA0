@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ChevronDown, Info } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
 import Link from '@/components/common/site-link';
+import { OfisGovdesi, OfisMetni } from '@/components/content/ofis-metni';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { ContextEmptyState } from '@/components/common/empty-state-variants';
 import { PropertyGrid } from '@/components/property/property-grid';
@@ -14,6 +15,7 @@ import { MENU } from '@/i18n/tr/site/menu';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { getRegionPageBySlug } from '@/modules/content/queries';
 import { Markdown } from '@/modules/content/markdown';
+import { CURRENCY_SYMBOLS, type CriteriaCurrency } from '@/modules/crm/criteria-schema';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
@@ -35,16 +37,18 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   const region = await getRegionPageBySlug(tenant.id, slug);
   if (!region) return pageRobots(await siteIsNoindex(tenant), { index: false });
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
-  // İnce içerik koruması: ilan yoksa ve metin kısaysa dizine eklenmez
+  // İnce içerik koruması: ilan yoksa ve metin kısaysa dizine eklenmez. Tanıtımı Türkçe olan İngilizce sayfa da eklenmez.
   const thin = result.total === 0 && region.body.length < 400;
-  const title = region.seoTitle ?? getT(BOLGE)('bolgeBaslik', { bolge: region.name });
-  const description = region.seoDescription ?? region.intro ?? undefined;
+  const t = getT(BOLGE);
+  const en = tenant.locale === 'en';
+  const title = (en ? null : region.seoTitle) ?? t('bolgeBaslik', { bolge: region.name });
+  const description = en ? t('bolgeMeta', { bolge: region.name }) : (region.seoDescription ?? region.intro ?? undefined);
   return {
     title,
     description,
     ...pageCanonical(tenant, `/bolgeler/${region.slug}`),
     ...pageShare(tenant, { title, description, path: `/bolgeler/${region.slug}` }, (await getSiteView(tenant)).preview),
-    ...pageRobots(await siteIsNoindex(tenant), thin ? { index: false, follow: true } : null),
+    ...pageRobots(await siteIsNoindex(tenant), thin || en ? { index: false, follow: true } : null),
   };
 }
 
@@ -71,7 +75,8 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
   const tIlan = getT(ILAN);
   const { formatCompact, formatNumber } = formatlar(getT(BICIM));
   const bolge = region.name;
-  const birim = (kod: string) => (kod === 'TRY' ? '₺' : kod);
+  // Türkçede sonda (₺ ya da kod), İngilizcede başta simge
+  const birim = (kod: string) => (kod === 'TRY' ? '₺' : tenant.locale === 'en' ? (CURRENCY_SYMBOLS[kod as CriteriaCurrency] ?? `${kod} `) : kod);
 
   return (
     <>
@@ -79,7 +84,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
         tenant={tenant}
         eyebrow={t('bolgeRehberi')}
         title={t('bolgeBaslik', { bolge })}
-        description={region.intro ?? undefined}
+        description={region.intro ? <OfisMetni>{region.intro}</OfisMetni> : undefined}
         crumbs={[
           { name: getT(MENU)('bolgeler'), path: '/bolgeler' },
           { name: region.name, path: `/bolgeler/${region.slug}` },
@@ -121,7 +126,9 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
 
         {region.body && (
           <section className="max-w-3xl">
-            <Markdown source={region.body} className="prose-content" />
+            <OfisGovdesi>
+              <Markdown source={region.body} className="prose-content" />
+            </OfisGovdesi>
           </section>
         )}
 
@@ -153,10 +160,10 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
                 {region.faqs.map((f) => (
                   <details key={f.q} className="group py-4">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold [&::-webkit-details-marker]:hidden">
-                      {f.q}
+                      <OfisMetni>{f.q}</OfisMetni>
                       <ChevronDown className="size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" aria-hidden />
                     </summary>
-                    <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
+                    <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground"><OfisMetni>{f.a}</OfisMetni></p>
                   </details>
                 ))}
               </div>

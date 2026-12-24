@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/degerl
   const t = getT(DEGERLEME_SAYFASI);
   const title = t('metaBaslik');
   const description = t('metaAciklama');
-  return applyPageSeo(await sitePageSettings(tenant, 'degerleme'), {
+  // Ofisin arama motoru metni Türkçedir; İngilizce sayfada varsayılan İngilizce kalır
+  return applyPageSeo(tenant.locale === 'en' ? undefined : await sitePageSettings(tenant, 'degerleme'), {
     title,
     description,
     ...pageCanonical(tenant, '/degerleme'),

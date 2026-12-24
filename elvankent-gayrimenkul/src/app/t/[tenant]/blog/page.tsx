@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Pagination } from '@/components/common/pagination';
 import { MediaImage } from '@/components/common/media-image';
 import Link from '@/components/common/site-link';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { Button } from '@/components/ui/button';
 import { useFormat } from '@/hooks/use-format';
 import { BLOG } from '@/i18n/tr/site/blog';
@@ -15,7 +16,8 @@ import { MENU } from '@/i18n/tr/site/menu';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getPostsPage, type PostSummary } from '@/modules/content/queries';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { pageRobots } from '@/modules/seo/site-metadata';
+import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -31,11 +33,14 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   const title = page > 1 ? t('baslikSayfa', { sayfa: page }) : t('baslik');
   const description = t('metaAciklama', { ofis: tenant.settings.display_name });
   const canonical = page > 1 ? `/blog?sayfa=${page}` : '/blog';
-  return applyPageSeo(page > 1 ? undefined : await sitePageSettings(tenant, 'blog'), {
+  // Yazılar ofisin Türkçe metnidir: İngilizce liste dizine eklenmez; ofisin Türkçe arama motoru metni de kullanılmaz
+  const en = tenant.locale === 'en';
+  return applyPageSeo(page > 1 || en ? undefined : await sitePageSettings(tenant, 'blog'), {
     title,
     description,
     ...pageCanonical(tenant, canonical),
     ...pageShare(tenant, { title, description, path: canonical }, (await getSiteView(tenant)).preview),
+    ...(en ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
   });
 }
 
@@ -65,13 +70,13 @@ function PostCard({ post, featured = false }: { post: PostSummary; featured?: bo
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
         </p>
         {featured ? (
-          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline">{post.title}</h2>
+          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
         ) : (
-          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline">{post.title}</h2>
+          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
         )}
         {post.excerpt && (
           <p className={featured ? 'mt-4 text-[16.5px] leading-relaxed text-muted-foreground' : 'mt-2 line-clamp-3 text-[14.5px] leading-relaxed text-muted-foreground'}>
-            {post.excerpt}
+            <OfisMetni>{post.excerpt}</OfisMetni>
           </p>
         )}
         {featured && (

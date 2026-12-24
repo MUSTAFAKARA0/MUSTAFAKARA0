@@ -15,7 +15,7 @@ import { SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { getRequestFingerprint } from '@/lib/request';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { appointmentTimestamp, makeEmailField, makePhoneField, makePublicLeadSchema } from '@/modules/crm/validation';
-import { makeCriteriaSchema } from '@/modules/crm/criteria-schema';
+import { makeCriteriaSchema, parseWholeNumber } from '@/modules/crm/criteria-schema';
 import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { z } from 'zod';
 import { notifyNewLead } from '@/modules/notifications/lead';
@@ -58,8 +58,10 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     return { status: 'error', message: t('cokHizli'), values };
   }
 
+  // İngilizcede binlik virgüllü alan ("1,200") kabul edilir; okunamayan değer aynen doğrulamaya gider
+  const m2 = locale === 'tr' ? null : parseWholeNumber(values.valuationM2, locale);
   const parsed = makePublicLeadSchema(ceviriciSunucu(TALEP_DOGRULAMA, locale)).safeParse(
-    { ...values, kvkk: formData.get('kvkk') === 'on' },
+    { ...values, ...(m2 !== null && !Number.isNaN(m2) ? { valuationM2: m2 } : {}), kvkk: formData.get('kvkk') === 'on' },
     { error: zodHatasi(ceviriciSunucu(DOGRULAMA, locale)) },
   );
   if (!parsed.success) {
@@ -109,7 +111,8 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     const { data: property } = await supabase.from('properties').select('listing_type').eq('id', d.propertyId).eq('organization_id', tenant.id).maybeSingle();
     if (property) intent = property.listing_type === 'rent' ? 'rent' : 'buy';
   }
-  const details: Record<string, Json> = {};
+  // Ziyaretçinin dili: Türkçede yazılmaz (eski kayıtlarla aynı)
+  const details: Record<string, Json> = locale === 'tr' ? {} : { locale };
   if (d.kind === 'valuation') {
     details.valuation = {
       intent: d.valuationIntent ?? null,
@@ -266,8 +269,21 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   // Tekrar eden gönderim (aynı istek ya da 24 saatte aynı kriter) yeni kayıt açmaz ve ofise ikinci bildirim gitmez
   const res = (data ?? {}) as { lead_id?: string | null; created?: boolean };
   const leadId = res.lead_id;
+  if (res.created && leadId && locale !== 'tr') await dilKaydet(supabase, tenant.id, leadId, locale);
   if (res.created && leadId) after(() => notifyNewLead(tenant, leadId));
   return { status: 'success', message: t('basari.arama') };
+}
+
+/** Arama talebinin dili: veritabanı fonksiyonu ayrıntı almadığı için yeni talebe sonradan eklenir. Yazılamazsa talep yine geçerlidir. */
+async function dilKaydet(supabase: NonNullable<ReturnType<typeof createServiceClient>>, orgId: string, leadId: string, locale: Locale) {
+  const { data, error } = await supabase.from('leads').select('details').eq('id', leadId).eq('organization_id', orgId).maybeSingle();
+  const details = data?.details;
+  if (error || !details || typeof details !== 'object' || Array.isArray(details)) {
+    console.warn('[submitSearchRequest] locale not saved', error?.code);
+    return;
+  }
+  const { error: yazma } = await supabase.from('leads').update({ details: { ...details, locale } }).eq('id', leadId).eq('organization_id', orgId);
+  if (yazma) console.warn('[submitSearchRequest] locale not saved', yazma.code);
 }
 
 /** Ziyaretçi formu: seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli) */

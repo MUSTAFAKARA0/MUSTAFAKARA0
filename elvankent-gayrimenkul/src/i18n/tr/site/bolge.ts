@@ -10,6 +10,8 @@ export const BOLGE = modul('site/bolge', {
   yayindaIlan: { other: '{n} yayında ilan' },
   ilcelereGore: 'İlçelere göre ilanlar',
   bolgeBaslik: '{bolge} satılık ve kiralık gayrimenkuller',
+  /** Yalnız Türkçe olmayan sayfanın arama motoru açıklaması (ofisin tanıtımı Türkçedir) */
+  bolgeMeta: '{bolge} bölgesindeki güncel ilanlar ve yayındaki ilanlardan hesaplanan fiyat aralıkları.',
   fiyatAraliklari: '{bolge} fiyat aralıkları',
   tutar: '{sayi} {birim}',
   medyan: 'medyan',

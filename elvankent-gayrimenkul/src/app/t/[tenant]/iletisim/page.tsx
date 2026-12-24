@@ -3,6 +3,7 @@ import { getT } from '#i18n';
 import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { PageHeader } from '@/components/common/page-header';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { ContactForms } from '@/components/forms/contact-forms';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletis
   const tenant = await requireSiteTenant((await params).tenant, '/iletisim');
   const title = getT(MENU)('iletisim');
   const description = getT(ILETISIM_SAYFASI)('metaAciklama', { ofis: tenant.settings.display_name });
-  return applyPageSeo(await sitePageSettings(tenant, 'iletisim'), {
+  // Ofisin arama motoru metni Türkçedir; İngilizce sayfada varsayılan İngilizce kalır
+  return applyPageSeo(tenant.locale === 'en' ? undefined : await sitePageSettings(tenant, 'iletisim'), {
     title,
     description,
     ...pageCanonical(tenant, '/iletisim'),
@@ -95,7 +97,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
           <section aria-label={t('bilgiler')} className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">
             <div className="bg-primary px-6 py-6 text-primary-fg sm:px-7">
               <h2 className="font-display text-[1.75rem] leading-tight text-primary-fg">{s.display_name}</h2>
-              {s.tagline && <p className="mt-1.5 text-[15px] text-primary-fg">{s.tagline}</p>}
+              {s.tagline && <p className="mt-1.5 text-[15px] text-primary-fg"><OfisMetni>{s.tagline}</OfisMetni></p>}
             </div>
             <ul className="divide-y divide-border">
               {items.map(({ icon: Icon, label, value, href, external }) => {
@@ -134,7 +136,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-muted-foreground">{t('hizmetBolgesi')}</span>
-                    <span className="mt-0.5 block font-semibold text-foreground">{s.service_area}</span>
+                    <span className="mt-0.5 block font-semibold text-foreground"><OfisMetni>{s.service_area}</OfisMetni></span>
                   </span>
                 </li>
               )}
@@ -151,7 +153,7 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
                           {h}
                         </span>
                       ))}
-                      {s.working_hours_note && <span className="block text-muted-foreground">{s.working_hours_note}</span>}
+                      {s.working_hours_note && <span className="block text-muted-foreground"><OfisMetni>{s.working_hours_note}</OfisMetni></span>}
                     </span>
                   </span>
                 </li>
