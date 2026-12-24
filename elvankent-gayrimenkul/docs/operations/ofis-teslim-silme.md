@@ -12,7 +12,7 @@ Betikler yerel kurulumda denendi. **Canlıda henüz çalıştırılmadı.** İlk
 - `psql` kurulu olmalı. Node.js 22.18 ya da üstü gerekir.
 - Ortam değişkenleri: `DB_URL` (doğrudan veritabanı bağlantısı, `postgres` kullanıcısı), `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Değerleri sohbete, belgeye ya da komut satırına yazmayın.
 - Ofisin **kısa adı** ve **kimliği** (UUID). İkisini iki kişi ayrı ayrı kontrol etsin.
-- Yerel olmayan hedefte her komuta `--canli-onay=<proje>.supabase.co` eklenir. Veritabanı ve depo adresi aynı projeyi göstermiyorsa betik onayla da çalışmaz.
+- Yerel olmayan hedefte her komuta `--canli-onay=<proje>.supabase.co` eklenir. Veritabanı ve depo adresi aynı projeyi göstermiyorsa betik onayla da çalışmaz; bağlandıktan sonra da ikisinin aynı kurulum olduğu denetlenir. Veritabanı bağlantısı şifrelidir (`sslmode` en az `require`).
 
 ## Sıra
 
@@ -32,7 +32,7 @@ Betikler yerel kurulumda denendi. **Canlıda henüz çalıştırılmadı.** İlk
 7. "Engel yok" yazıyorsa aynı komuta `--gercekten-sil` ekleyin.
 8. Alan adını Vercel'den elle kaldırın (betik adları yazar). Tutanağı saklayın. KARAYS'taki paket kopyasını silin.
 
-Paket ve yedek en çok 24 saatlik olabilir. Paketten sonra ofiste tek kayıt değişirse betik durur; 3. adımdan yineleyin.
+Paket ve yedek en çok 24 saatlik olabilir; yedek paketten **sonra** alınmış olmalıdır. Paketten sonra ofiste tek kayıt ya da dosya değişirse betik durur; 3. adımdan yineleyin.
 
 ## Pakette ne var
 
@@ -50,7 +50,10 @@ Paket ve yedek en çok 24 saatlik olabilir. Paketten sonra ofiste tek kayıt de�
 - Parola, oturum, jeton, özet ve ziyaretçi izi alanları.
 - Başka ofislerin verisi; ortak üyenin öteki ofisleri.
 
-Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır; betik bunu ekranda da söyler.
+Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır ve **silmeyi durdurur**. Ofise yazılı bildirin; kabul ederse silme komutuna `--eksik-dosya-kabul=<listedeki sayı>` ekleyin. Sayı tutmazsa betik yine durur.
+
+- `ortak_dosyalar`: başka ofisin de kullandığı eski dosyalar. Kopyası verilir, depodan silinmez.
+- `uygulama_gorselleri`: uygulamayla gelen örnek görseller. Ofise ait değildir, eksik sayılmaz.
 
 ## Ne silinir, ne kalır
 
@@ -58,9 +61,12 @@ Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır; bet
 | --- | --- |
 | Ofisin bütün tablolardaki kayıtları | Silinir (tek işlem; hata olursa hepsi geri alınır) |
 | Fotoğraflar, küçük görseller, logo | Kayıtlardan sonra, paketteki listeden silinir |
+| Başka ofisin de kullandığı eski dosya | **Kalır** |
 | Yalnız bu ofise bağlı hesaplar | Silinir |
 | Başka ofise üye, platform yöneticisi ya da başka ofisin kaydında izi olan hesap | **Kalır**; nedeni yazılır |
-| Ofisten daha önce çıkarılmış üyenin hesabı | **Kalır**; Supabase › Authentication'dan elle bakılır |
+| Davetle gelmiş, sonra ofisten çıkarılmış üyenin hesabı | Başka bağı yoksa **silinir** (davet kaydı ofise aittir); kuru çalışmada "eski üye" yazar |
+| Davetli olup hiç üye olmamış hesap | Başka bağı yoksa **silinir**; "davetli, üye olmamış" yazar |
+| Ofisten çıkarılmış, davet kaydı da olmayan eski üyenin hesabı | **Kalır**; işlem kaydından bulunursa "eski üye, ofise bağı kalmamış" yazar. Supabase › Authentication'dan elle bakılır |
 | Ofise bağlı işlem kaydı | Ofisle birlikte silinir (pakette vardır) |
 | Ofise bağlanmamış platform işlem kaydı (ofisin açılışı, girişler) | **Kalır**, 2 yıl sonra kendiliğinden temizlenir; silinen hesabın kimliği boşalır |
 | Supabase'in kendi giriş günlükleri, Vercel ve e-posta sağlayıcısının kayıtları | Betiğin kapsamı dışında |
@@ -72,7 +78,9 @@ Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve s
 
 - Kısa ad ile kimlik aynı ofisi göstermiyor, ofis varsayılan ofis ya da "Kapatıldı" değil.
 - Paket yok, bozuk, eksik, 24 saatten eski, başka ofisin ya da bugünkü veriden farklı.
-- Yedek numarası ya da tarihi yok, yedek 24 saatten eski.
+- Pakette eksik dosya var ve sayısı `--eksik-dosya-kabul` ile yazılmamış.
+- Yedek numarası ya da tarihi yok, yedek 24 saatten ya da paketten eski.
+- Veritabanı ile depo aynı kurulum değil.
 - Ofisin **ödeme kaydı** ya da ödeme sağlayıcısında aboneliği var. Saklama yükümlülüğü olabilir; önce mali müşavir ve hukukçu karar verir. Bunu geçen bir bayrak yoktur.
 - Başka bir ofisin kaydı bu ofisin dosyasını gösteriyor.
 - Şemada kararı verilmemiş tablo var. Tablo ofise aitse `organization_id` ve silme bağı eklenmelidir; ofisle ilgisi yoksa `scripts/ofis-ortak.mjs` içindeki `GENEL_TABLOLAR` listesine nedeniyle yazılır.
