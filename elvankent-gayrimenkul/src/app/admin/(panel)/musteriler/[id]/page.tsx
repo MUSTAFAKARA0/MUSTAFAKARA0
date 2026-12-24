@@ -35,6 +35,8 @@ import {
   LIFECYCLE_TONES,
   PREFERRED_CONTACT_LABELS,
 } from '@/modules/crm/constants';
+import { placeLabel } from '@/modules/properties/location-search';
+import { neighborhoodsByIds } from '@/modules/properties/taxonomy';
 import { requirePagePermission } from '@/platform/auth/session';
 import { NewTaskButton } from '@/components/admin/crm/new-task-button';
 import { TaskList, type TaskListPermissions } from '@/components/admin/crm/task-list';
@@ -607,11 +609,10 @@ function LeadList({ leads, title }: { leads: LeadItem[]; title: string }) {
 const memberNameOf = (members: { id: string; name: string }[]) => new Map(members.map((m) => [m.id, m.name]));
 
 async function loadCriteria(ctx: Parameters<typeof getCustomerCriteria>[0], customerId: string, memberName: Map<string, string>) {
-  const [{ available, items }, { tax, client }] = await Promise.all([getCustomerCriteria(ctx, customerId), getCriteriaTaxonomy()]);
+  const [{ available, items }, { client }] = await Promise.all([getCustomerCriteria(ctx, customerId), getCriteriaTaxonomy()]);
   const history = available ? await getCriteriaHistory(ctx, items.map((c) => c.id)) : [];
-  const usedHoods = new Set(items.flatMap((c) => c.locations.map((l) => l.neighborhoodId).filter((x): x is number => x !== null)));
-  const neighborhoodNames: Record<number, string> = {};
-  for (const n of tax.neighborhoods) if (usedHoods.has(n.id)) neighborhoodNames[n.id] = n.name;
+  const usedHoods = items.flatMap((c) => c.locations.map((l) => l.neighborhoodId).filter((x): x is number => x !== null));
+  const neighborhoodNames: Record<number, string> = Object.fromEntries((await neighborhoodsByIds(usedHoods)).map((n) => [n.id, placeLabel(n)]));
   const view: CriteriaView[] = items.map((c) => ({
     id: c.id,
     leadId: c.leadId,

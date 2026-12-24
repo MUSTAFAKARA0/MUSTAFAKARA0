@@ -1,10 +1,12 @@
 'use client';
 
-import { useId, useRef, useState, useTransition } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { MapPin, Plus, X } from 'lucide-react';
+import { NeighborhoodSelect, useDistrictPlaces } from '@/components/common/neighborhood-select';
 import { Button } from '@/components/ui/button';
 import { ChoiceChip, SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Select } from '@/components/ui/form-controls';
+import { SearchSelect } from '@/components/ui/search-select';
 import { cn } from '@/lib/utils';
 import {
   CATEGORY_LABELS,
@@ -18,6 +20,8 @@ import {
   type CriteriaCategory,
   type CriteriaInput,
 } from '@/modules/crm/criteria-schema';
+import { createDistrictPlaces } from '@/modules/properties/district-places';
+import { placeLabel, type PlaceRow } from '@/modules/properties/location-search';
 
 /**
  * P2-D · Arama kriteri alanları (panel düzenleyicisi ve ziyaretçi formu ortak). Temaya uyarlanabilir: yalnız ortak arayüz
@@ -30,7 +34,8 @@ export interface CriteriaTaxonomy {
   features: { id: number; label: string; feature_group: string }[];
 }
 
-export type NeighborhoodLoader = (districtId: number) => Promise<{ id: number; name: string }[]>;
+/** Yüklenemezse hata fırlatır (boş liste "bu ilçede kayıt yok" demektir) */
+export type NeighborhoodLoader = (districtId: number) => Promise<PlaceRow[]>;
 
 type Loc = CriteriaInput['locations'][number];
 /** Seçilmiş ama "Konumu ekle" ile eklenmemiş konum: İleri / Kaydet'te otomatik eklenir (kullanıcının seçimi kaybolmaz) */
@@ -150,16 +155,19 @@ export function LocationPicker({
   const [city, setCity] = useState<number | ''>(taxonomy.cities.length === 1 ? taxonomy.cities[0]!.id : '');
   const [district, setDistrict] = useState<number | ''>('');
   const [neighborhood, setNeighborhood] = useState<number | ''>('');
-  const [hoods, setHoods] = useState<{ id: number; name: string }[]>([]);
-  const [loading, start] = useTransition();
-  // Yalnız son seçilen ilçenin mahalle yanıtı uygulanır (hızlı ilçe değişiminde eski yanıt yenisinin üstüne yazılmaz)
-  const hoodReq = useRef(0);
+  // Yalnız seçili ilçenin yanıtı gösterilir (hızlı ilçe değişiminde eski yanıt yenisinin üstüne yazılmaz)
+  const [store] = useState(() => createDistrictPlaces(loadNeighborhoods));
+  const places = useDistrictPlaces(store, district);
   const names = {
     city: (id: number) => taxonomy.cities.find((c) => c.id === id)?.name ?? '—',
     district: (id: number | null | undefined) => (id ? (taxonomy.districts.find((d) => d.id === id)?.name ?? '—') : null),
   };
   const [hoodNames, setHoodNames] = useState<Record<number, string>>(initialNames ?? {});
-  const districts = taxonomy.districts.filter((d) => d.city_id === city);
+  const cityOptions = useMemo(() => taxonomy.cities.map((c) => ({ value: c.id, label: c.name })), [taxonomy.cities]);
+  const districtOptions = useMemo(
+    () => taxonomy.districts.filter((d) => d.city_id === city).map((d) => ({ value: d.id, label: d.name })),
+    [taxonomy.districts, city],
+  );
   const list = value.locations;
 
   // İl yalnız varsayılan (tek il) ise ve ilçe seçilmemişse bekleyen konum sayılmaz: kullanıcı bilinçli seçim yapmadı
@@ -183,10 +191,11 @@ export function LocationPicker({
   function add() {
     if (!city) return;
     const loc = { city_id: city, district_id: district || null, neighborhood_id: neighborhood || null };
-    const hoodName = neighborhood ? hoods.find((x) => x.id === neighborhood)?.name : undefined;
+    const hood = neighborhood ? places.items.find((x) => x.id === neighborhood) : undefined;
+    const hoodName = hood && placeLabel(hood);
     const key = (l: typeof loc) => `${l.city_id}-${l.district_id ?? 0}-${l.neighborhood_id ?? 0}`;
     if (list.some((l) => key({ city_id: l.city_id, district_id: l.district_id ?? null, neighborhood_id: l.neighborhood_id ?? null }) === key(loc))) return;
-    if (neighborhood) setHoodNames((h) => ({ ...h, [neighborhood]: hoods.find((x) => x.id === neighborhood)?.name ?? '' }));
+    if (hood && hoodName) setHoodNames((h) => ({ ...h, [hood.id]: hoodName }));
     set('locations', [...list, loc]);
     set('location_any', false);
     setAnnounce(`${labelOf(loc, hoodName)} eklendi`);
@@ -211,77 +220,47 @@ export function LocationPicker({
         <>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="İl" htmlFor={`${uid}-city`}>
-              <Select
+              <SearchSelect
                 id={`${uid}-city`}
-                value={city}
-                onChange={(e) => {
-                  const c = e.target.value ? Number(e.target.value) : '';
+                value={city === '' ? null : city}
+                options={cityOptions}
+                onChange={(v) => {
+                  const c = v ?? '';
                   setCity(c);
                   onPendingChange?.(pendingOf(c, '', ''));
                   setDistrict('');
                   setNeighborhood('');
-                  setHoods([]);
-                  hoodReq.current++;
                 }}
-              >
-                <option value="">Seçin</option>
-                {taxonomy.cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
+              />
             </Field>
             <Field label="İlçe" htmlFor={`${uid}-district`} optional>
-              <Select
+              <SearchSelect
                 id={`${uid}-district`}
-                value={district}
+                value={district === '' ? null : district}
+                options={districtOptions}
                 disabled={!city}
-                onChange={(e) => {
-                  const d = e.target.value ? Number(e.target.value) : '';
+                placeholder="Tüm ilçeler"
+                onChange={(v) => {
+                  const d = v ?? '';
                   setDistrict(d);
                   onPendingChange?.(pendingOf(city, d, ''));
                   setNeighborhood('');
-                  setHoods([]);
-                  const ticket = ++hoodReq.current;
-                  if (d)
-                    start(async () => {
-                      try {
-                        const h = await loadNeighborhoods(d);
-                        if (hoodReq.current === ticket) setHoods(h);
-                      } catch {
-                        if (hoodReq.current === ticket) setHoods([]);
-                      }
-                    });
                 }}
-              >
-                <option value="">Tüm ilçeler</option>
-                {districts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
+              />
             </Field>
             <Field label="Mahalle" htmlFor={`${uid}-hood`} optional>
-              <Select
+              <NeighborhoodSelect
                 id={`${uid}-hood`}
-                value={neighborhood}
-                disabled={!district || loading}
-                aria-busy={loading || undefined}
-                onChange={(e) => {
-                  const n = e.target.value ? Number(e.target.value) : '';
+                places={places}
+                value={neighborhood === '' ? null : neighborhood}
+                disabled={!district}
+                placeholder="Tüm mahalleler"
+                onChange={(v) => {
+                  const n = v ?? '';
                   setNeighborhood(n);
                   onPendingChange?.(pendingOf(city, district, n));
                 }}
-              >
-                <option value="">{loading ? 'Yükleniyor…' : 'Tüm mahalleler'}</option>
-                {hoods.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.name}
-                  </option>
-                ))}
-              </Select>
+              />
             </Field>
           </div>
           <Button id={`${uid}-add`} type="button" variant="outline" size="sm" onClick={add} disabled={!city || list.length >= max}>

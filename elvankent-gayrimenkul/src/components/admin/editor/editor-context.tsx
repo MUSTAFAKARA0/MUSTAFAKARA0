@@ -4,13 +4,15 @@ import { createContext, useContext } from 'react';
 import type { AdminMedia } from '@/modules/media/server';
 import type { PropertyPatch } from '@/modules/properties/admin';
 import type { EditorProperty } from '@/modules/properties/admin-queries';
+import type { DistrictNeighborhood } from '@/modules/properties/taxonomy';
 
 export type EditableKey = keyof PropertyPatch & keyof EditorProperty;
 
 export interface EditorTaxonomy {
   cities: { id: number; name: string; latitude: number | null; longitude: number | null }[];
   districts: { id: number; city_id: number; name: string; latitude: number | null; longitude: number | null }[];
-  neighborhoods: { id: number; district_id: number; name: string; latitude: number | null; longitude: number | null }[];
+  /** Sayfayla gelen ilçenin mahalleleri; öteki ilçeler seçilince istenir */
+  neighborhoods: { districtId: number | null; items: DistrictNeighborhood[] };
   propertyTypes: { id: number; category: string; name: string }[];
   features: { id: number; label: string; feature_group: string }[];
 }
@@ -23,6 +25,8 @@ export interface EditorPerms {
   pdf: boolean;
   /** Site ayarları (alan adı) yetkisi: adres eksikken kime yönlendirileceğini belirler */
   site: boolean;
+  /** Listede olmayan mahalle bildirilebiliyor mu (bildirim tablosu bu ortamda var) */
+  reportNeighborhood: boolean;
 }
 
 export interface EditorCtx {

@@ -1,5 +1,6 @@
 import Link from '@/components/common/intent-link';
 import { CalendarClock, Download, Globe2, Hourglass, ListChecks, MapPinOff, Users } from 'lucide-react';
+import { RadarRegionFields } from '@/components/admin/region-filter-fields';
 import { Panel, StatCard, TableWrap, Th, td } from '@/components/panel/ui';
 import { formatDate, formatDateTime, formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -102,7 +103,7 @@ export function RadarFilterForm({
 }: {
   q: RadarQuery;
   cities: { id: number; name: string }[];
-  districts: { id: number; name: string }[];
+  districts: { id: number; city_id: number; name: string }[];
 }) {
   const f = q.filters;
   return (
@@ -134,34 +135,7 @@ export function RadarFilterForm({
             ))}
           </select>
         </label>
-        <label className={fieldLabel}>
-          İl
-          <select name="il" defaultValue={f.city_id === null ? '' : String(f.city_id)} className={field}>
-            <option value="">Tüm iller</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={fieldLabel}>
-          İlçe
-          <select
-            name="ilce"
-            defaultValue={f.district_id === null ? '' : String(f.district_id)}
-            className={field}
-            disabled={f.city_id === null}
-            aria-describedby="radar-ilce-ipucu"
-          >
-            <option value="">{f.city_id === null ? 'Önce il seçin' : 'Tüm ilçeler'}</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <RadarRegionFields labelClassName={fieldLabel} cities={cities} districts={districts} cityId={f.city_id} districtId={f.district_id} />
         {q.section !== 'egilim' && !isGapSection(q.section) && (
           <label className={fieldLabel}>
             Para birimi
@@ -195,8 +169,8 @@ export function RadarFilterForm({
         >
           Süzgeçleri temizle
         </Link>
-        <p id="radar-ilce-ipucu" className="text-[12px] text-muted-foreground">
-          İl değiştirince ilçe listesi Uygula ile yenilenir. Satılık ve kiralık talepler hiçbir zaman birlikte sayılmaz.
+        <p className="text-[12px] text-muted-foreground">
+          Satılık ve kiralık talepler hiçbir zaman birlikte sayılmaz.
         </p>
       </div>
     </form>
