@@ -114,7 +114,7 @@ describe("WP-05 P2-1 kendi adresi olmayan kiracı", () => {
       sm,
       /siteListsSitemap\(\{ active: view\.status === 'active', ownAddress: tenant\.siteAddress !== null, seo: view\.config\.seo \}\)/,
     );
-    assert.match(sm, /const urls = \(listed \? entries : \[\]\)/);
+    assert.match(sm, /const entries = listed \? await siteEntries\(tenant\.id, pageOn\) : \[\];/);
     const rb = read("src/app/t/[tenant]/robots.txt/route.ts");
     assert.match(
       rb,
@@ -573,7 +573,7 @@ describe('WP-05 M1b adressiz kiracıda paylaşım görseli ve "sızıntı yok"',
       false,
     );
     const sitemap = read("src/app/t/[tenant]/site-haritasi-xml/route.ts");
-    assert.match(sitemap, /const urls = \(listed \? entries : \[\]\)/);
+    assert.match(sitemap, /const entries = listed \? await siteEntries\(tenant\.id, pageOn\) : \[\];/);
     const robots = read("src/app/t/[tenant]/robots.txt/route.ts");
     assert.match(
       robots,

@@ -19,6 +19,9 @@ begin
      and to_regclass('public.subscription_payment_events') is not null and (select x.n::bigint from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.subscription_payment_events', false, false, '') columns n text path 'n') x limit 1) > 0 then
     raise exception 'DUR: ödeme olayı (subscription_payment_events) kaydı var — önce dışa aktarın (README)';
   end if;
+  if exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()') and p.prosrc like '%site_status%') then
+    raise exception 'DUR: önce site_visibility (SD) geri alınır (supabase/ops/site_visibility/05_rollback.sql)';
+  end if;
 end
 $koruma$;
 

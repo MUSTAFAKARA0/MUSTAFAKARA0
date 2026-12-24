@@ -929,6 +929,11 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     assert.equal(norm(pending), norm(yeni.join('\n')), 'dosyada başka ifade yok');
     assert.ok(read('supabase/ops/notification_audit_fix/05_rollback.sql').includes(eski.join('\n')), '05 özgün tanım');
   });
+  test('subscription_entitlements: 03 ve 05, SD uygulanmışken durur; 05\'te veri koruması önce gelir (guard_check bunu bekler)', () => {
+    assert.match(read('supabase/ops/subscription_entitlements/03_apply.sql'), /site_status%'\) then\s+raise exception 'DUR: site_visibility/);
+    const geri = read('supabase/ops/subscription_entitlements/05_rollback.sql');
+    assert.ok(geri.indexOf('DUR: ödeme olayı') > 0 && geri.indexOf('DUR: ödeme olayı') < geri.indexOf('DUR: önce site_visibility'));
+  });
   test('site_visibility: 05 iki fonksiyonu yürürlükteki tanımıyla kurar; dosyada başka ifade yok', () => {
     const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
     const pending = read('supabase/pending/20270616000003_site_visibility.sql');

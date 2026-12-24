@@ -10,7 +10,8 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   KPS-01  bütün sayfa adresleri: HTML, geçiş ve ön yükleme verisi; yönlendirme hedefi de sızmaz
  *   KPS-02  paylaşım görselleri, site haritası, robots.txt, manifest
  *   KPS-03  favori / karşılaştırma eylemleri ve sunum adresi
- *   KPS-04  imzalı site önizlemesi kapalı sitede çalışmaya devam eder
+ *   KPS-04  imzalı site önizlemesi kapalı sitede çalışmaya devam eder (ilan, bölge, yazı, sayfa, sunum)
+ *   KPS-05  paneldeki tasarım önizlemesi kapalı sitede ofisin kendi ilanını gösterir
  * Her denetim aynı içerikli YAYINDAKİ ofiste içeriği bulur (denetimin kendisi sınanır). Geçici ofisler sonda silinir. Yalnız yerel DB.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -72,6 +73,7 @@ async function ofisKur(k: Ofis) {
     ['region_pages', { slug: 'test-bolgesi', name: `Semt ${ISARET}`, city_id: ilce.city_id, district_id: ilce.id, body: metin, status: 'published' }],
     ['posts', { slug: 'test-yazisi', title: `Yazı ${ISARET}`, excerpt: `Özet ${ISARET}`, body: metin, status: 'published', published_at: simdi }],
   ] as const) ok(await db.from(tablo).insert({ organization_id: org, ...satir }).select('id'));
+  ok(await db.from('posts').insert({ organization_id: org, slug: 'ileri-yazi', title: 'İleri tarihli', excerpt: 'Özet', body: metin, status: 'published', published_at: new Date(Date.now() + 86_400_000).toISOString() }).select('id'));
   for (const key of ['about', 'services', 'kvkk', 'privacy', 'cookies', 'terms']) {
     const { error } = await db.from('pages').upsert({ organization_id: org, key, title: `Sayfa ${ISARET}`, body: metin }, { onConflict: 'organization_id,key' });
     if (error) throw new Error(`pages/${key}: ${error.message}`);
@@ -202,12 +204,45 @@ test('KPS-04 imzalı önizleme kapalı sitede sayfaları gösterir', async () =>
     const giris = await iste(k, `/api/site-preview?token=${belirtec}&to=/`);
     expect(giris.kod).toBe(307);
     const cookie = [giris.basliklar['set-cookie'] ?? []].flat().map((c) => c.split(';')[0]).join('; ');
-    for (const yol of ['/', '/satilik', `/ilan/${O[k].slug}`, '/hakkimizda', '/og']) {
+    // Her sayfa kendi içeriğiyle gelir (başlık ya da adresteki iz yetmez)
+    for (const [yol, icerik] of [
+      ['/', '7.654.321'], ['/satilik', '7.654.321'], [`/ilan/${O[k].slug}`, '7.654.321'], ['/bolgeler/test-bolgesi', `uydurma metin ${ISARET}`],
+      ['/blog', `Yazı ${ISARET}`], ['/blog/test-yazisi', `uydurma metin ${ISARET}`], ['/hakkimizda', `uydurma metin ${ISARET}`], ['/og', ''],
+    ]) {
       const y = await iste(k, yol, { headers: { cookie } });
       expect.soft(y.kod, `${k} ${yol}`).toBe(200);
-      if (yol !== '/og') expect.soft(y.metin, `${k} ${yol}`).toMatch(IZ);
+      expect.soft(y.metin.includes(icerik), `${k} ${yol}: ${icerik}`).toBe(true);
     }
+    // İleri tarihli yazı önizlemede de görünmez
+    expect.soft((await iste(k, '/blog', { headers: { cookie } })).metin, `${k} ileri tarihli yazı`).not.toContain('İleri tarihli');
+    const sunum = await iste(k, '/api/sunum', { govde: JSON.stringify({ action: 'get', token: O[k].sunum }), headers: { cookie, 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140 Safari/537.36', origin: `http://${host(k)}:${PORT}` } });
+    expect.soft(sunum.metin, `${k} sunum`).toContain('"status":"ok"');
     // Önizleme yalnız çerezi taşıyana açıktır
     expect((await iste(k, `/ilan/${O[k].slug}`)).metin.replaceAll(O[k].slug, '')).not.toMatch(IZ);
+  }
+});
+
+test('KPS-05 panel tasarım önizlemesi kapalı sitede ofisin kendi ilanıyla çizilir', async ({ page }) => {
+  const db = service!;
+  const email = `kps-${RUN}@example.test`;
+  const password = `Kapi-${randomBytes(8).toString('hex')}-7c`;
+  const yeni = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (!yeni.data.user) throw new Error(yeni.error?.message);
+  const uye = yeni.data.user.id;
+  try {
+    const org = O.yakinda.org;
+    ok(await db.from('organization_members').insert({ organization_id: org, user_id: uye, role: 'owner', status: 'active' }).select('user_id'));
+    ok(await db.from('organization_design_families').insert({ organization_id: org, family_id: 'klasik-guven' }).select('family_id'));
+    await page.goto('/admin/giris');
+    await page.getByLabel('E-posta').fill(email);
+    await page.getByLabel('Şifre', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Giriş yap' }).click();
+    await expect(page).toHaveURL(/\/admin(?!\/giris)/);
+    for (const yuzey of ['ana-sayfa', 'ilanlar', 'ilan']) {
+      await page.goto(`/site-onizleme/ofis?aile=klasik-guven&s=${yuzey}`);
+      await expect(page.locator('[data-preview-family="klasik-guven"]')).toContainText(`Satılık daire ${ISARET}`);
+    }
+  } finally {
+    await db.auth.admin.deleteUser(uye);
   }
 });

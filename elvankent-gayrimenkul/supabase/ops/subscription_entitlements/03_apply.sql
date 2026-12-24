@@ -20,6 +20,9 @@ begin
   if surum is null or surum < '20261018000001' then
     raise exception 'DUR: şema sürümü % — en az 20261018000001 gerekir', surum;
   end if;
+  if exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.active_org_ids()') and p.prosrc like '%site_status%') then
+    raise exception 'DUR: site_visibility (SD) uygulanmış; bu dosya onun tanımını eskiye döndürür';
+  end if;
   if to_regclass('public.subscriptions') is null or to_regclass('public.platform_settings') is null
      or to_regprocedure('public.log_security_event(uuid,text,uuid,text,text,text,jsonb,text)') is null
      or to_regprocedure('public.member_org_ids()') is null or to_regprocedure('public.user_org_ids(text)') is null then

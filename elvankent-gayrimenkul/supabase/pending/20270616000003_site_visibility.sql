@@ -12,7 +12,8 @@
 -- Bağımlılık: 20261207000001 (org_entitlement_core). Kod sırası: panel önizlemesi için önce uygulama kodu yayında olmalı.
 -- Sınama: tests/security/site-visibility.test.mjs (SD-01…08).
 --
--- GERİ DÖNÜŞ: iki fonksiyon önceki tanımına BİREBİR döndürülür (supabase/ops/site_visibility/05_rollback.sql):
+-- GERİ DÖNÜŞ: iki fonksiyon önceki tanımına BİREBİR döndürülür. Gövdeler yalnız supabase/ops/site_visibility/05_rollback.sql
+-- içindedir; aşağıdaki satırlar tek başına geri almaz:
 --   alter function public.active_org_ids() set search_path = '';
 --   alter function public.public_site_config(uuid) set search_path = '';
 -- =============================================================================
