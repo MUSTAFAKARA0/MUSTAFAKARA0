@@ -10,11 +10,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bayraklar, gizle, hedefReddi, kapsamBelirle, ofisKosulu, paketDogrula, pgOrtami, teslimKarari, yedekReddi } from '../../scripts/ofis-ortak.mjs';
+import { bayraklar, gizle, hedefReddi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, teslimKarari, yedekReddi } from '../../scripts/ofis-ortak.mjs';
 
 const KIMLIK = '11111111-1111-4111-8111-111111111111';
 const jwt = (iss) => `e30.${Buffer.from(JSON.stringify({ iss, role: 'service_role' })).toString('base64url')}.imza`;
-const YEREL = { NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: jwt('supabase-demo'), DB_URL: 'postgresql://postgres:gizli@127.0.0.1:54322/postgres' };
+const YEREL = { NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: jwt('supabase-demo'), DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' };
 const REF = 'abcdefghijklmnopqrst';
 const UZAK = { NEXT_PUBLIC_SUPABASE_URL: `https://${REF}.supabase.co`, SUPABASE_SERVICE_ROLE_KEY: jwt('supabase'), DB_URL: `postgresql://postgres:gizli@db.${REF}.supabase.co:5432/postgres` };
 
@@ -87,6 +87,29 @@ describe('OTS-U · hedef ve bayrak korumaları', () => {
     for (const ad of ['DB_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) assert.match(hedefReddi({ ...YEREL, [ad]: '' }), new RegExp(ad));
   });
 
+  test('OTS-U14 · yerel muafiyet yalnız depodaki yerel yığınların veritabanı adresine tanınır', () => {
+    assert.equal(hedefReddi({ ...YEREL, DB_URL: 'postgresql://postgres:postgres@localhost:55322/postgres' }), null);
+    for (const vt of ['postgres:postgres@127.0.0.1:6543/postgres', 'postgres:baska@127.0.0.1:54322/postgres', `postgres.${REF}:postgres@127.0.0.1:54322/postgres`, 'postgres:postgres@127.0.0.1:54322/baska', 'postgres:postgres@127.0.0.1/postgres'])
+      assert.match(hedefReddi({ ...YEREL, DB_URL: `postgresql://${vt}` }), /--canli-onay=/, vt);
+  });
+
+  test('OTS-U15 · yerel olmayan hedefte bağlantı şifreli olur; zayıf sslmode reddedilir', () => {
+    assert.equal(pgOrtami(UZAK.DB_URL).PGSSLMODE, 'require');
+    assert.equal(pgOrtami(YEREL.DB_URL).PGSSLMODE, undefined);
+    assert.equal(pgOrtami(`${UZAK.DB_URL}?sslmode=verify-full`).PGSSLMODE, 'verify-full');
+    for (const m of ['disable', 'allow', 'prefer', 'x']) assert.match(hedefReddi({ ...UZAK, DB_URL: `${UZAK.DB_URL}?sslmode=${m}` }, `${REF}.supabase.co`), /sslmode/, m);
+  });
+
+  test('OTS-U16 · veritabanı ile API ayrı kurulumsa fark bulunur', () => {
+    const v = { varsayilan: { id: 'a', created_at: '2026-01-01T00:00:00.123456+00:00' }, sonKayit: { id: 5, created_at: '2026-01-02T00:00:00+00:00' } };
+    assert.equal(kurulumFarki(v, structuredClone(v), true), null);
+    assert.equal(kurulumFarki({ ...v, sonKayit: null }, { ...v, sonKayit: null }, true), null);
+    assert.ok(kurulumFarki(v, { ...v, varsayilan: { ...v.varsayilan, id: 'b' } }, true));
+    assert.ok(kurulumFarki(v, { ...v, varsayilan: { ...v.varsayilan, created_at: '2026-01-01T00:00:01+00:00' } }, true));
+    assert.ok(kurulumFarki({ ...v, varsayilan: null }, { ...v, varsayilan: null }, true), 'okunamayan kimlik eşit sayılmaz');
+    assert.ok(kurulumFarki(v, v, false), 'son işlem kaydı karşı tarafta yok');
+  });
+
   test('OTS-U07 · tanınmayan, yinelenen, değersiz bayrak ve bozuk kimlik reddedilir', () => {
     const tanim = { 'kisa-ad': 'deger', kimlik: 'deger', 'gercekten-sil': 'anahtar' };
     const iyi = [`--kisa-ad=ornek`, `--kimlik=${KIMLIK}`];
@@ -105,6 +128,8 @@ describe('OTS-U · hedef ve bayrak korumaları', () => {
   test('OTS-U09 · yedek beyanı: numara ve son 24 saat içinde tarih', () => {
     const simdi = new Date('2026-12-24T12:00:00Z');
     assert.equal(yedekReddi({ no: 'yedek-512', tarih: '2026-12-24T01:00:00Z', simdi }), null);
+    assert.equal(yedekReddi({ no: 'a1', tarih: '2026-12-24T01:00:00Z', hazirlanma: '2026-12-24T00:59:00.000Z', simdi }), null);
+    assert.match(yedekReddi({ no: 'a1', tarih: '2026-12-24T01:00:00Z', hazirlanma: '2026-12-24T01:01:00.000Z', simdi }), /paketten eski/);
     for (const y of [{}, { no: 'a1' }, { no: 'a1', tarih: 'dün' }, { no: 'a1', tarih: '2026-12-24' }, { no: 'a1', tarih: '2026-12-23T11:00:00Z' }, { no: 'a1', tarih: '2026-12-24T13:00:00Z' }, { tarih: '2026-12-24T01:00:00Z' }])
       assert.ok(yedekReddi({ ...y, simdi }), JSON.stringify(y));
   });
@@ -119,7 +144,7 @@ describe('OTS-U · paket doğrulaması', () => {
     const dir = path.join(kok, String(++n));
     mkdirSync(path.join(dir, 'tablolar'), { recursive: true });
     writeFileSync(path.join(dir, 'tablolar/a.csv'), 'veri');
-    const icerik = { bicim: 'karays-ofis-teslim/1', hazirlanma: '2026-12-24T10:00:00.000Z', kaynak: '127.0.0.1:54321', ofis: { kimlik: KIMLIK, kisa_ad: 'ornek' }, tablolar: [], depo_dosyalari: [], paket_dosyalari: [{ yol: 'tablolar/a.csv', boyut: 4, sha256: ozet('veri') }], ...degis };
+    const icerik = { bicim: 'karays-ofis-teslim/1', hazirlanma: '2026-12-24T10:00:00.000Z', kaynak: '127.0.0.1:54321', ofis: { kimlik: KIMLIK, kisa_ad: 'ornek' }, tablolar: [], depo_dosyalari: [], ortak_dosyalar: [], eksik_dosyalar: [], paket_dosyalari: [{ yol: 'tablolar/a.csv', boyut: 4, sha256: ozet('veri') }], ...degis };
     const metin = JSON.stringify(icerik);
     writeFileSync(path.join(dir, 'icerik.json'), metin);
     writeFileSync(path.join(dir, 'icerik.json.sha256'), `${ozet(metin)}  icerik.json\n`);
@@ -149,7 +174,12 @@ describe('OTS-U · paket doğrulaması', () => {
     assert.match(await sorun(kur(), { ...beklenen, kisaAd: 'baska' }), /ofis/);
     assert.match(await sorun(kur(), { ...beklenen, kaynak: 'baska.test' }), /kaynak/);
     assert.match(await sorun(kur({ paket_dosyalari: [{ yol: '../disari', boyut: 1, sha256: 'x' }] })), /yol/);
-    assert.match(await sorun(kur({ paket_dosyalari: undefined })), /biçim/);
+    for (const k of ['paket_dosyalari', 'depo_dosyalari', 'ortak_dosyalar', 'eksik_dosyalar']) assert.match(await sorun(kur({ [k]: undefined })), /biçim/, k);
+    // Depodan silinecek her dosyanın kopyası gerçekten pakette ve aynı içerikte olmalı
+    const kayit = { kova: 'media', yol: 'a', boyut: 4, sha256: ozet('veri'), paket_yolu: 'tablolar/a.csv' };
+    assert.equal(await sorun(kur({ depo_dosyalari: [kayit], ortak_dosyalar: [kayit] })), '');
+    for (const liste of ['depo_dosyalari', 'ortak_dosyalar'])
+      for (const degis of [{ paket_yolu: 'dosyalar/yok' }, { paket_yolu: undefined }, { sha256: ozet('x') }, { boyut: 5 }]) assert.match(await sorun(kur({ [liste]: [{ ...kayit, ...degis }] })), /pakette karşılığı yok/, JSON.stringify(degis));
   });
 });
 

@@ -18,7 +18,7 @@ import * as crm from '../src/modules/crm/constants.ts';
 import { csvCell, toCsv } from '../src/modules/export/csv.ts';
 import * as ilan from '../src/modules/properties/constants.ts';
 import { ROLE_LABELS } from '../src/platform/auth/permissions.ts';
-import { ad, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari } from './ofis-ortak.mjs';
 
 const GOREV = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
 /** Okunur dosyalarda adla birleştirilen tablolar bellekte tutulur; geri kalanı satır satır diske yazılır */
@@ -151,19 +151,23 @@ async function dosyalariIndir(kok, db, dosyalar) {
   await Promise.all([isci(), isci(), isci(), isci()]);
 }
 
-/** Kaydı olup depoda dosyası olmayan görseller: paket eksiksiz sanılmasın */
+/** Kaydı olup depoda dosyası olmayan görseller (paket eksiksiz sanılmasın); uygulamayla gelen ortak örnek görseller ayrı sayılır */
 function eksikDosyalar(veri) {
   const var_ = new Set(veri.dosyalar.map((d) => d.yol));
   const eksik = [];
+  const uygulama = [];
   for (const m of veri.satirlar.media_assets ?? []) {
     if (m.status && m.status !== 'ready') continue;
     if (m.original_path && !var_.has(m.original_path)) eksik.push({ kayit: `media_assets/${m.id}`, neden: 'özgün dosya depoda yok' });
-    else if (!m.original_path && [m.public_base, m.legacy_path].some((x) => x?.startsWith('/'))) eksik.push({ kayit: `media_assets/${m.id}`, neden: 'uygulamanın ortak örnek görseli, ofise ait dosya değil' });
-    else if (!m.original_path && m.legacy_path && !var_.has(m.legacy_path)) eksik.push({ kayit: `media_assets/${m.id}`, neden: 'eski kovadaki dosya yok ya da başka ofisle ortak' });
+    else if (!m.original_path) {
+      const yol = m.public_base ?? m.legacy_path;
+      if (yol?.startsWith('/')) uygulama.push({ kayit: `media_assets/${m.id}`, yol });
+      else if (!yol || (m.public_base ? !veri.dosyalar.some((d) => d.yol.startsWith(`${yol}/`)) : !var_.has(yol))) eksik.push({ kayit: `media_assets/${m.id}`, neden: 'görselin dosyası depoda yok' });
+    }
   }
   for (const s of veri.satirlar.organization_settings ?? [])
     for (const [k, v] of Object.entries(s)) if (k.endsWith('_url') && typeof v === 'string' && v.startsWith('organizations/') && !var_.has(v)) eksik.push({ kayit: `organization_settings/${k}`, neden: 'marka dosyası depoda yok' });
-  return eksik;
+  return { eksik, uygulama };
 }
 
 function okunurYaz(kok, veri, dosyalar) {
@@ -263,6 +267,8 @@ await calistir(async () => {
   if (ret) throw new Dur(ret);
   const kimlik = f.kimlik;
   const kaynak = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host;
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  await ayniKurulum(db);
   const ofis = await ofisOku({ kimlik, kisaAd: f['kisa-ad'] });
   if (!ofis) throw new Dur('bu kimlikte ofis yok');
   const kapsam = kapsamiDogrula(await katalogOku());
@@ -276,12 +282,11 @@ await calistir(async () => {
     const hazirlanma = new Date();
     const veri = await kayitlariYaz(gecici, kapsam, kimlik);
     const dosyalar = paketYerleri(veri);
-    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     await dosyalariIndir(gecici, db, dosyalar);
     okunurYaz(gecici, veri, dosyalar);
     writeFileSync(path.join(gecici, 'OKU-BENI.txt'), `\ufeff${OKU(ofis, hazirlanma).replaceAll('\n', '\r\n')}`, { mode: 0o600 });
 
-    const eksik = eksikDosyalar({ ...veri, dosyalar });
+    const { eksik, uygulama } = eksikDosyalar({ ...veri, dosyalar });
     const tablolar = kapsam.kapsam.map((t) => {
       const k = veri.kararlar.get(t.ad);
       const { n, h } = veri.ozetler.get(t.ad);
@@ -294,14 +299,18 @@ await calistir(async () => {
       paketDosyalari.push({ yol: path.relative(gecici, tam).split(path.sep).join('/'), boyut: statSync(tam).size, sha256: await dosyaOzeti(tam) });
     }
     paketDosyalari.sort((a, b) => (a.yol < b.yol ? -1 : 1));
+    const listele = (l) => l.map(({ kova, yol, boyut, etiket, surum, sha256, paket_yolu }) => ({ kova, yol, boyut, etiket, surum, sha256, paket_yolu }));
     const icerik = {
       bicim: PAKET_BICIMI,
       hazirlanma: hazirlanma.toISOString(),
       kaynak,
       ofis: { kimlik, kisa_ad: ofis.slug, ad: ofis.name },
       tablolar,
-      depo_dosyalari: dosyalar.map(({ kova, yol, boyut, sha256, paket_yolu }) => ({ kova, yol, boyut, sha256, paket_yolu })),
+      // depo_dosyalari silmede depodan kaldırılacak listedir; başka ofisin de gösterdiği dosya yalnız kopyalanır
+      depo_dosyalari: listele(dosyalar.filter((d) => !d.ortak)),
+      ortak_dosyalar: listele(dosyalar.filter((d) => d.ortak)),
       eksik_dosyalar: eksik,
+      uygulama_gorselleri: uygulama,
       disarida_birakilanlar: [
         'Platformun iç kayıtları ve ofis üyesinin üründe okuyamadığı alanlar (tablolar listesinde "teslim": false ve "haric_sutunlar")',
         'Parolalar, oturumlar, iki adımlı doğrulama kayıtları ve bütün jetonlar',
@@ -320,7 +329,8 @@ await calistir(async () => {
     console.info(`  ofis ${ofis.slug} · ${kimlik} · kaynak ${kaynak}`);
     for (const t of tablolar) if (t.satir) console.info(`  ${t.teslim ? '•' : '–'} ${t.ad}: ${t.satir}${t.teslim ? '' : ` (teslim edilmedi: ${t.neden})`}`);
     console.info(`  dosya: ${dosyalar.length} (${(dosyalar.reduce((a, d) => a + d.boyut, 0) / 1048576).toFixed(1)} MB)`);
-    if (eksik.length) console.warn(`! ${eksik.length} görselin dosyası pakette yok (icerik.json › eksik_dosyalar).`);
+    if (uygulama.length) console.info(`  uygulamanın örnek görselini kullanan kayıt: ${uygulama.length} (ofise ait dosya değil)`);
+    if (eksik.length) console.warn(`! PAKET EKSİK: ${eksik.length} görselin dosyası depoda bulunamadı (icerik.json › eksik_dosyalar). Silme bu durumda durur.`);
     console.info(`  içerik listesinin özeti (tutanağa yazın): ${ozet(yazi)}`);
   } catch (e) {
     rmSync(gecici, { recursive: true, force: true });

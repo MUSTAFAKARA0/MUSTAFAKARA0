@@ -11,6 +11,7 @@
  *   OTS-06  dosya silme yarıda kesilir, aynı komutla sürer; kayıt, dosya, logo ve yalnız bu ofisin hesabı gider
  *   OTS-07  öteki ofisin hiçbir satırı ve dosyası değişmez
  *   OTS-08  silme öteki ofisin kaydına dokunacaksa bütün işlem geri alınır
+ *   OTS-09  veritabanı ile API ayrı kurulumsa iki betik de durur
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,11 +29,13 @@ const skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, anahtarlar ve DB_URL tanımlı
 const w = makeWorld('ofis');
 const klasor = mkdtempSync(path.join(tmpdir(), 'ofis-teslim-'));
 const sha = (x) => createHash('sha256').update(x).digest('hex');
-const YEDEK = () => ['--yedek-no=yedek-1', `--yedek-tarihi=${new Date(Date.now() - 3_600_000).toISOString()}`];
+const YEDEK = () => ['--yedek-no=yedek-1', `--yedek-tarihi=${new Date().toISOString()}`];
 
 let vekil;
 let vekilUrl;
 let silmeKapali = false;
+/** Doluysa API bu yanıtı verir: veritabanı ile API'nin ayrı kurulum olduğu durum */
+let sahteYanit = null;
 let A;
 let B;
 let paket;
@@ -44,6 +47,11 @@ async function vekilAc() {
     if (silmeKapali && q.method === 'DELETE' && q.url.startsWith('/storage/v1/object/')) {
       q.resume();
       r.writeHead(500, { 'content-type': 'application/json' }).end('{"statusCode":"500","error":"kesildi","message":"kesildi"}');
+      return;
+    }
+    if (sahteYanit && q.url.startsWith(`/rest/v1/${sahteYanit.tablo}?`)) {
+      q.resume();
+      r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(sahteYanit.satirlar));
       return;
     }
     const y = http.request({ host: hedef.hostname, port: hedef.port, path: q.url, method: q.method, headers: { ...q.headers, host: hedef.host } }, (c) => {
@@ -71,7 +79,12 @@ const teslimEt = async (o, isim) => {
   assert.equal(r.kod, 0, r.cikti);
   return cikti;
 };
-const sil = (o, p) => kos('ofis-sil', [...kimlikli(o), ...(p ? [`--paket=${p}`] : []), ...YEDEK(), '--gercekten-sil']);
+/** Kurgudaki tek eksik dosya varsayılan olarak kabul edilir; `kabul` ile değiştirilir */
+const sil = (o, p, kabul = ['--eksik-dosya-kabul=1']) => kos('ofis-sil', [...kimlikli(o), ...(p ? [`--paket=${p}`] : []), ...YEDEK(), ...kabul, '--gercekten-sil']);
+
+/** Eski kovada iki ofisin birden gösterdiği dosya */
+const ORTAK_YOL = `ofis-testi/ortak-${w.run}.webp`;
+let ortakDosya;
 
 async function yukle(kova, yol, tip, boy = 2048) {
   const icerik = randomBytes(boy);
@@ -107,6 +120,9 @@ async function doldur(o, kisi, isaret) {
     insert into public.media_assets (id, organization_id, property_id, kind, status, original_path, public_base, variant_widths, mime_type, byte_size, original_filename, sort_order, is_cover, created_by)
       values ('${id.medya}', '${o.id}', '${id.ilan}', 'property_photo', 'ready', '${foto}/original', '${foto}/AbCdEfGh', '{320}', 'image/jpeg', 2048, 'salon.jpg', 0, true, '${kisi}');
     insert into public.media_assets (id, organization_id, property_id, kind, status, legacy_path, sort_order) values ('${id.eskiMedya}', '${o.id}', '${id.ilan}', 'property_photo', 'ready', '${eski}', 1);
+    insert into public.media_assets (organization_id, property_id, kind, status, original_path, public_base, sort_order) values ('${o.id}', '${id.ilan}', 'property_photo', 'ready', '${foto}-yok/original', '${foto}-yok/AbCdEfGh', 2);
+    insert into public.media_assets (organization_id, property_id, kind, status, public_base, sort_order) values ('${o.id}', '${id.ilan}', 'property_photo', 'ready', '/demo/ornek', 3);
+    insert into public.media_assets (organization_id, property_id, kind, status, legacy_path, sort_order) values ('${o.id}', '${id.ilan}', 'property_photo', 'ready', '${ORTAK_YOL}', 4);
     update public.properties set price = 4400000 where id = '${id.ilan}';
     insert into public.favorites (user_id, property_id, organization_id) values ('${kisi}', '${id.ilan}', '${o.id}');
     insert into public.customers (id, organization_id, full_name, phone, email, notes, source, assigned_to, created_by) values ('${id.musteri}', '${o.id}', '=1+1 ${isaret}', '0555 444 33 22', 'musteri-${eposta}@example.test', '${isaret} notu', 'manual', '${kisi}', '${kisi}');
@@ -196,23 +212,32 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   before(async () => {
     await vekilAc();
     await w.start();
-    A = await w.org('a', { sahip: 'owner', danisman: 'agent', ortak: 'agent', platform: 'agent', izli: 'agent' });
+    A = await w.org('a', { sahip: 'owner', danisman: 'agent', ortak: 'agent', platform: 'agent', izli: 'agent', ekleyen: 'admin', ayrilan: 'agent' });
     B = await w.org('b', { sahip: 'owner' });
+    ortakDosya = await yukle('property-images', ORTAK_YOL, 'image/webp', 1);
     for (const [o, harf] of [[A, 'a'], [B, 'b']]) {
       o.slug = `ofistest-${w.run}-${harf}`;
       isaret[harf] = `ISARET${harf.toUpperCase()}${w.run}`;
       await doldur(o, harf === 'a' ? A.u.danisman.id : B.u.sahip.id, isaret[harf]);
     }
+    B.dosyalar.push(ortakDosya);
+    // Davetle gelip sonra çıkarılmış üye (ofise davet kaydıyla bağlı) ve hiçbir bağı kalmamış eski üye
+    A.eskiDavetli = await w.user('a-eski');
+    psql(`insert into public.organization_member_invites (organization_id, email, full_name, role, token_hash, status, expires_at, accepted_at, accepted_user_id)
+      values ('${A.id}', '${A.eskiDavetli.email}', 'Eski Üye', 'agent', '${randomBytes(32).toString('hex')}', 'accepted', now(), now(), '${A.eskiDavetli.id}')`);
+    ok(await service.from('organization_members').delete().eq('organization_id', A.id).eq('user_id', A.u.ayrilan.id));
     ok(await service.from('organization_members').insert({ organization_id: B.id, user_id: A.u.ortak.id, role: 'agent', status: 'active' }));
     // Yalnız öteki ofiste: ödeme kaydı silinecek ofisi durdurur (OTS-04), kuyruk satırı da bekleyen gerçek iş sayılır
     psql(`insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status) values ('${B.id}', 'elle', 'ofis-testi-${B.id}', 'succeeded');
       insert into public.media_file_queue (org_id, bucket, path, claimed_at) values ('${B.id}', 'media', 'organizations/${B.id}/bekleyen.webp', now());`);
+    psql(`update public.organization_members set created_by = '${A.u.ekleyen.id}' where organization_id = '${B.id}' and user_id = '${B.u.sahip.id}'`);
     psql(`update public.profiles set is_super_admin = true where id = '${A.u.platform.id}';
       insert into public.customers (organization_id, full_name, phone, created_by) values ('${B.id}', 'İzli kayıt', '0555 111 22 33', '${A.u.izli.id}');
       insert into public.audit_logs (organization_id, actor_id, action) values (null, '${A.u.danisman.id}', 'auth.login_success');`);
   });
   after(async () => {
     silmeKapali = false;
+    sahteYanit = null;
     if (!missing) {
       for (const o of [A, B]) for (const d of o?.dosyalar ?? []) await service.storage.from(d.kova).remove([d.yol]);
       await w.stop();
@@ -261,7 +286,12 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     }
     assert.ok(icerik.depo_dosyalari.some((d) => /^fotograflar\/ilan-[^/]+\/01-[0-9a-f]{8}\.jpg$/.test(d.paket_yolu)));
     assert.ok(icerik.depo_dosyalari.some((d) => /^marka\/logo-/.test(d.paket_yolu)));
-    assert.deepEqual(icerik.eksik_dosyalar, []);
+    const ortak = icerik.ortak_dosyalar;
+    assert.deepEqual(ortak.map((d) => d.yol), [ORTAK_YOL], 'ortak dosya silinecekler listesinde değil, ayrı listede');
+    assert.equal(sha(readFileSync(path.join(paket, ortak[0].paket_yolu))), ortakDosya.sha256, 'ortak dosyanın kopyası pakette');
+    assert.equal(icerik.eksik_dosyalar.length, 1);
+    assert.match(icerik.eksik_dosyalar[0].neden, /özgün dosya depoda yok/);
+    assert.equal(icerik.uygulama_gorselleri.length, 1, 'uygulamanın örnek görseli eksik sayılmaz');
 
     const ilanlar = readFileSync(path.join(paket, 'okunur/ilanlar.csv'));
     assert.deepEqual([...ilanlar.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
@@ -274,7 +304,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     }
     for (const [f, yazi] of [['talepler', 'talebi'], ['gorusmeler', 'görüşmesi'], ['gorevler', 'görevi'], ['randevular', 'randevusu'], ['sunumlar', 'sunumu']])
       assert.match(readFileSync(path.join(paket, `okunur/${f}.csv`), 'utf8'), new RegExp(`${isaret.a} ${yazi}`), f);
-    assert.equal(readFileSync(path.join(paket, 'okunur/uyeler.csv'), 'utf8').trim().split('\r\n').length, 6);
+    assert.equal(readFileSync(path.join(paket, 'okunur/uyeler.csv'), 'utf8').trim().split('\r\n').length, 7);
 
     const hepsi = dosyalari(paket).filter((f) => /\.(csv|json|txt)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
     const yasak = { 'sunum jetonu': A.jeton, özet: A.sirOzeti, 'öteki ofis': isaret.b, 'öteki ofis kimliği': B.id, 'servis anahtarı': process.env.SUPABASE_SERVICE_ROLE_KEY, 'parola özeti': '$2a$', 'iç not': 'PLATFORM-ICNOT' };
@@ -293,7 +323,11 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.match(r.cikti, /KURU ÇALIŞMA/);
     assert.match(r.cikti, /customers: 1\n/);
     assert.match(r.cikti, /Silinecek dosyalar: 4 /);
-    assert.match(r.cikti, /Silinecek hesaplar: 2\n/); // sahip + danışman
+    assert.match(r.cikti, /Silinecek hesaplar: 3\n/); // sahip + danışman + davetle gelmiş eski üye
+    assert.match(r.cikti, new RegExp(`${A.eskiDavetli.id} · eski üye`));
+    assert.match(r.cikti, new RegExp(`${A.u.ayrilan.id} · eski üye, ofise bağı kalmamış`));
+    assert.match(r.cikti, new RegExp(`${A.u.ekleyen.id} · başka ofisin kaydında izi var`));
+    assert.match(r.cikti, /Ortak dosya, silinmez: 1\n/);
     assert.match(r.cikti, new RegExp(`${A.u.ortak.id} · başka ofise üye`));
     assert.match(r.cikti, new RegExp(`${A.u.platform.id} · platform yöneticisi`));
     assert.match(r.cikti, new RegExp(`${A.u.izli.id} · başka ofisin kaydında izi var`));
@@ -321,6 +355,17 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     paket = await teslimEt(A, 'paket');
     const once = [ofisOzeti(A), await dosyaOzetleri(A)];
 
+    // Aynı boyda ama başka içerikte dosya: sayı ve boyut eşit olsa da fark edilir
+    ok(await service.storage.from('branding').upload(A.dosyalar[2].yol, randomBytes(2048), { contentType: 'image/png', upsert: true }));
+    await reddet(sil(A, paket), /dosyalar: 2 fark/);
+    paket = await teslimEt(A, 'paket-2');
+    once[1] = await dosyaOzetleri(A);
+
+    for (const kabul of [[], ['--eksik-dosya-kabul=0'], ['--eksik-dosya-kabul=2'], ['--eksik-dosya-kabul=evet']]) await reddet(sil(A, paket, kabul), /--eksik-dosya-kabul=1/);
+    const kuru = await kos('ofis-sil', [...kimlikli(A), `--paket=${paket}`, ...YEDEK()]);
+    assert.doesNotMatch(kuru.cikti, /Engel yok/);
+    assert.match(kuru.cikti, /1 dosya pakette yok/);
+
     await reddet(sil({ ...A, id: B.id }, paket), /aynı ofisi göstermiyor/);
     await reddet(sil({ ...A, slug: B.slug }, paket), /aynı ofisi göstermiyor/);
     await reddet(sil({ ...A, id: randomUUID() }, paket), /paket geçerli değil/);
@@ -346,6 +391,9 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     await reddet(sil(A, await teslimEt(B, 'oteki')), /başka bir ofise ait/);
     await reddet(kos('ofis-sil', [...kimlikli(A), `--paket=${paket}`, '--yedek-no=1', `--yedek-tarihi=${new Date(Date.now() - 25 * 3_600_000).toISOString()}`, '--gercekten-sil']), /yedek 24 saatten eski/);
 
+    const paketAni = new Date(JSON.parse(readFileSync(path.join(paket, 'icerik.json'), 'utf8')).hazirlanma);
+    await reddet(kos('ofis-sil', [...kimlikli(A), `--paket=${paket}`, '--yedek-no=1', `--yedek-tarihi=${new Date(paketAni - 1000).toISOString()}`, '--eksik-dosya-kabul=1', '--gercekten-sil']), /yedek paketten eski/);
+
     psql(`insert into public.subscription_payment_events (id, organization_id, provider, provider_event_id, status) values ('${A.kayit.gorev}', '${A.id}', 'elle', 'ofis-testi-${A.id}', 'succeeded')`);
     await reddet(sil(A, paket), /ödeme kaydı var/);
     psql(`delete from public.subscription_payment_events where id = '${A.kayit.gorev}'`);
@@ -354,6 +402,34 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     await reddet(sil(A, paket), /başka ofisin kaydı bu ofisin dosyasını gösteriyor: site_configs/);
     psql(`update public.site_configs set maintenance_message = null where organization_id = '${B.id}'`);
 
+    assert.deepEqual([ofisOzeti(A), await dosyaOzetleri(A)], once);
+  });
+
+  test('OTS-09 · veritabanı ile API ayrı kurulumsa iki betik de durur; ofis kaydı yokken sürdürme de', async () => {
+    const once = [ofisOzeti(A), await dosyaOzetleri(A)];
+    const yok = { ...A, id: randomUUID() };
+    const yokPaketi = path.join(klasor, 'yok-paketi');
+    cpSync(paket, yokPaketi, { recursive: true });
+    imzala(yokPaketi, (i) => (i.ofis.kimlik = yok.id));
+    const [vid] = psql('select id from public.organizations where is_default').split('\n');
+    try {
+      for (const sahte of [
+        { tablo: 'organizations', satirlar: [{ id: randomUUID(), created_at: '2026-01-01T00:00:00+00:00' }] },
+        { tablo: 'organizations', satirlar: [{ id: vid, created_at: '2020-01-01T00:00:00+00:00' }] },
+        { tablo: 'organizations', satirlar: [] },
+        { tablo: 'audit_logs', satirlar: [{ id: 999999999999, created_at: '2026-01-01T00:00:00+00:00' }] },
+      ]) {
+        sahteYanit = sahte;
+        const cikti = path.join(klasor, 'ayri-kurulum');
+        for (const r of [await kos('ofis-teslim', [...kimlikli(A), `--cikti=${cikti}`]), await sil(A, paket), await kos('ofis-sil', kimlikli(A)), await sil(yok, yokPaketi)]) {
+          assert.equal(r.kod, 2, r.cikti);
+          assert.match(r.cikti, /aynı kurulum/);
+        }
+        assert.ok(!existsSync(cikti));
+      }
+    } finally {
+      sahteYanit = null;
+    }
     assert.deepEqual([ofisOzeti(A), await dosyaOzetleri(A)], once);
   });
 
@@ -387,8 +463,8 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   });
 
   test('OTS-06/07 · dosya adımı kesilir, aynı komut sürdürür; öteki ofislerin hiçbir kaydı ve dosyası değişmez', async () => {
-    const giden = [A.u.sahip.id, A.u.danisman.id];
-    const kalanHesaplar = [A.u.ortak.id, A.u.platform.id, A.u.izli.id, B.u.sahip.id];
+    const giden = [A.u.sahip.id, A.u.danisman.id, A.eskiDavetli.id];
+    const kalanHesaplar = [A.u.ortak.id, A.u.platform.id, A.u.izli.id, A.u.ekleyen.id, A.u.ayrilan.id, B.u.sahip.id];
     const resim = async () => ({ dis: disOzet(A, giden), ofissiz: ofissizKayitlar(), b: ofisOzeti(B), dosyaB: await dosyaOzetleri(B), depo: disDosyalar(A), hesap: hesapOzeti(kalanHesaplar) });
     const once = await resim();
     // Boş tabloda "değişmedi" bir şey kanıtlamaz: öteki ofisin her tablosunda kayıt olmalı

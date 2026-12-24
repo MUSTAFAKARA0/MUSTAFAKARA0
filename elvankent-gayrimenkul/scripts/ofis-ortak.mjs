@@ -79,9 +79,13 @@ export function bayraklar(args, tanim) {
 }
 
 const yerelMi = (host) => host === '127.0.0.1' || host === 'localhost';
+/** Depodaki yerel yığınların veritabanı kapıları: 54322 (Supabase CLI varsayılanı), 55322 (scripts/live-like-stack.sh) */
+const YEREL_VT_KAPILARI = ['54322', '55322'];
+/** CLI'nin yerel veritabanı adresi; yerel bir kapıda başka bir veritabanı da dinliyor olabilir, bu yüzden adresin tamamına bakılır */
+const yerelVt = (u) => yerelMi(u.hostname) && YEREL_VT_KAPILARI.includes(u.port) && u.username === 'postgres' && u.password === 'postgres' && u.pathname === '/postgres' && !u.search;
 
 /**
- * Bağlantıdan önceki koruma; sorun yoksa null. Yerel kurulum (demo-guard ile aynı koşullar) onaysız çalışır. Başka her hedef,
+ * Bağlantıdan önceki koruma; sorun yoksa null. Yerel kurulum (demo-guard koşulları ve bilinen yerel veritabanı adresi) onaysız çalışır. Başka her hedef,
  * --canli-onay ile ana makine adının tam yazılmasını ister. Veritabanı ile depo adresi aynı projeyi göstermiyorsa onay da yetmez.
  */
 export function hedefReddi(env, onay) {
@@ -91,11 +95,12 @@ export function hedefReddi(env, onay) {
     url = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
     vt = new URL(env.DB_URL);
     pgOrtami(env.DB_URL);
-  } catch {
+  } catch (e) {
+    if (e instanceof Dur) return e.message;
     return 'NEXT_PUBLIC_SUPABASE_URL ya da DB_URL okunamadı';
   }
   if (yerelMi(url.hostname) !== yerelMi(vt.hostname)) return 'DB_URL ile NEXT_PUBLIC_SUPABASE_URL ayrı yerleri gösteriyor (biri yerel, öteki değil)';
-  if (demoRefusal(env) === null) return null;
+  if (demoRefusal(env) === null && yerelVt(vt)) return null;
   if (!yerelMi(url.hostname)) {
     const proje = url.hostname.split('.')[0];
     if (url.protocol !== 'https:') return 'yerel olmayan adres https olmalı';
@@ -115,6 +120,10 @@ export function pgOrtami(dbUrl) {
     if (!PG_SECENEK[k]) throw new Dur(`DB_URL içinde desteklenmeyen seçenek: ${k}`);
     out[PG_SECENEK[k]] = v;
   }
+  if (!yerelMi(u.hostname)) {
+    out.PGSSLMODE ??= 'require';
+    if (!['require', 'verify-ca', 'verify-full'].includes(out.PGSSLMODE)) throw new Dur('yerel olmayan veritabanında sslmode en az require olmalı');
+  }
   return out;
 }
 
@@ -128,12 +137,14 @@ export function gizle(yazi, env = process.env) {
   return t;
 }
 
-export function yedekReddi({ no, tarih, simdi = new Date() }) {
+/** `hazirlanma`: teslim paketinin hazırlanmaya başladığı an; yedek ondan sonra alınmış olmalı */
+export function yedekReddi({ no, tarih, hazirlanma, simdi = new Date() }) {
   if (!no || !tarih) return '--yedek-no ve --yedek-tarihi gerekli (son yedeğin numarası ve bittiği an)';
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(tarih) || Number.isNaN(Date.parse(tarih))) return '--yedek-tarihi saat ve saat dilimiyle yazılmalı (ör. 2026-12-24T01:30:00Z)';
   const saat = (simdi - new Date(tarih)) / 3_600_000;
   if (saat < 0) return 'yedek tarihi ileri bir an';
   if (saat > TAZELIK_SAAT) return `yedek ${TAZELIK_SAAT} saatten eski: yeni yedek alın`;
+  if (hazirlanma && new Date(tarih) < new Date(hazirlanma)) return 'yedek paketten eski: teslimden sonra yeni yedek alın';
   return null;
 }
 
@@ -268,19 +279,58 @@ export function teslimKarari(t) {
   return { dahil: true, neden: null, sutunlar, haric };
 }
 
+// ------------------------------------------------------------------ Veritabanı ile API aynı kurulum mu
+
+/** İki taraftan okunan kurulum kimliği aynı mı; değilse neden. `karsilikli`: her tarafın son işlem kaydı öteki tarafta da bulundu */
+export function kurulumFarki(vt, api, karsilikli) {
+  const ayni = (a, b) => (!a && !b) || (Boolean(a && b) && String(a.id) === String(b.id) && Date.parse(a.created_at) === Date.parse(b.created_at));
+  if (!vt.varsayilan || !api.varsayilan) return 'varsayılan ofis iki taraftan da okunamadı';
+  if (!ayni(vt.varsayilan, api.varsayilan)) return 'varsayılan ofis farklı';
+  if (!karsilikli) return 'son işlem kayıtları birbirini tutmuyor';
+  return null;
+}
+
+/**
+ * Kayıtlar DB_URL'den, dosyalar API'den silinir; ikisi ayrı kurulumsa biri yanlış yerdir. Varsayılan ofis ve her iki tarafın son
+ * işlem kaydı karşılıklı aranır (kayıtlar eklenmeye devam ettiği için "son" olanlar eşit olmayabilir, ama ötekinde bulunmalıdır).
+ */
+export async function ayniKurulum(db, env) {
+  const oku = async (q) => {
+    const { data, error } = await q;
+    if (error) throw new Dur(`API okunamadı: ${gizle(error.message, env)}`);
+    return data[0] ?? null;
+  };
+  const satir = async (sql) => {
+    const [s] = await sorgu(`${OKUMA_BASI} ${sql} rollback;`, env);
+    return s ? JSON.parse(s) : null;
+  };
+  const kayit = "select json_build_object('id', id, 'created_at', created_at)::text from public.audit_logs";
+  const vt = { varsayilan: await satir("select json_build_object('id', id, 'created_at', created_at)::text from public.organizations where is_default;"), sonKayit: await satir(`${kayit} order by id desc limit 1;`) };
+  const api = { varsayilan: await oku(db.from('organizations').select('id, created_at').eq('is_default', true)), sonKayit: await oku(db.from('audit_logs').select('id, created_at').order('id', { ascending: false }).limit(1)) };
+  const es = (a, b) => Boolean(a && b) && a.id === b.id && Date.parse(a.created_at) === Date.parse(b.created_at);
+  const vtdeki = api.sonKayit && (await satir(`${kayit} where id = ${Number(api.sonKayit.id)};`));
+  const apideki = vt.sonKayit && (await oku(db.from('audit_logs').select('id, created_at').eq('id', vt.sonKayit.id)));
+  const neden = kurulumFarki(vt, api, (!api.sonKayit || es(api.sonKayit, vtdeki)) && (!vt.sonKayit || es(vt.sonKayit, apideki)));
+  if (neden) throw new Dur(`DB_URL ile NEXT_PUBLIC_SUPABASE_URL aynı kurulum değil (${neden}); hiçbir şey yapılmadı`);
+}
+
 /** Koşula uyan satırların sayısı ve sıradan bağımsız içerik özeti (`n|özet`) */
 export const ozetSql = (tablo, kosul, ifade = 't::text') =>
   `count(*) as n, coalesce(sum(('x' || substr(md5(${ifade}), 1, 15))::bit(60)::bigint), 0)::text as h from ${tablo} t where ${kosul}`;
 
-/** Ofise ait dosyalar: ofis klasöründekiler ve eski kovada yalnız bu ofisin ilan görsellerinin gösterdiği dosyalar */
+/**
+ * Ofisin dosyaları: ofis klasöründekiler ve eski kovada bu ofisin görsellerinin gösterdikleri. `ortak`: başka ofis de gösteriyor;
+ * kopyası teslim edilir, depodan silinmez. `etiket` ve `surum` aynı boyda değişen içeriği yakalar.
+ */
 export function dosyaSql(kapsam, kimlik) {
   const medya = kapsam.kapsam.find((t) => t.ad === 'media_assets');
-  const eski = medya?.sutunlar.some((s) => s.ad === 'legacy_path')
-    ? ` or (o.bucket_id = 'property-images' and exists (select 1 from public.media_assets m where m.legacy_path = o.name and m.organization_id = ${metin(kimlik)})
-        and not exists (select 1 from public.media_assets m where m.legacy_path = o.name and m.organization_id <> ${metin(kimlik)}))`
-    : '';
-  return `select json_build_object('kova', o.bucket_id, 'yol', o.name, 'boyut', (o.metadata ->> 'size')::bigint)::text from storage.objects o
-    where coalesce((to_jsonb(o) ->> 'is_delete_marker')::boolean, false) = false and (starts_with(o.name, ${metin(`organizations/${kimlik}/`)})${eski}) order by o.bucket_id, o.name`;
+  const klasorde = `starts_with(o.name, ${metin(`organizations/${kimlik}/`)})`;
+  const gosteren = (islec) => `exists (select 1 from public.media_assets m where m.legacy_path = o.name and m.organization_id ${islec} ${metin(kimlik)})`;
+  const eskiVar = medya?.sutunlar.some((s) => s.ad === 'legacy_path');
+  const eski = eskiVar ? ` or (o.bucket_id = 'property-images' and ${gosteren('=')})` : '';
+  const ortak = eskiVar ? `(not ${klasorde} and ${gosteren('<>')})` : 'false';
+  return `select json_build_object('kova', o.bucket_id, 'yol', o.name, 'boyut', (o.metadata ->> 'size')::bigint, 'etiket', o.metadata ->> 'eTag', 'surum', to_jsonb(o) ->> 'version', 'ortak', ${ortak})::text from storage.objects o
+    where coalesce((to_jsonb(o) ->> 'is_delete_marker')::boolean, false) = false and (${klasorde}${eski}) order by o.bucket_id, o.name`;
 }
 
 export async function ofisOku({ kimlik, kisaAd }, env) {
@@ -311,7 +361,7 @@ export async function paketDogrula(klasor, { kimlik, kisaAd, kaynak, simdi = new
   } catch {
     icerik = {};
   }
-  if (icerik.bicim !== PAKET_BICIMI || ![icerik.tablolar, icerik.depo_dosyalari, icerik.paket_dosyalari].every(Array.isArray)) return { icerik: null, sorunlar: ['icerik.json tanınan biçimde değil'] };
+  if (icerik.bicim !== PAKET_BICIMI || ![icerik.tablolar, icerik.depo_dosyalari, icerik.ortak_dosyalar, icerik.eksik_dosyalar, icerik.paket_dosyalari].every(Array.isArray)) return { icerik: null, sorunlar: ['icerik.json tanınan biçimde değil'] };
   if (icerik.ofis?.kimlik !== kimlik || icerik.ofis?.kisa_ad !== kisaAd) sorunlar.push('paket başka bir ofise ait (kısa ad ya da kimlik uyuşmuyor)');
   if (icerik.kaynak !== kaynak) sorunlar.push('paketin kaynak adresi bu kurulum değil');
   const saat = (simdi - new Date(icerik.hazirlanma)) / 3_600_000;
@@ -322,6 +372,11 @@ export async function paketDogrula(klasor, { kimlik, kisaAd, kaynak, simdi = new
     if (!tam.startsWith(path.resolve(klasor) + path.sep)) sorunlar.push(`paket dışını gösteren yol: ${d.yol}`);
     else if (!existsSync(tam)) sorunlar.push(`pakette eksik dosya: ${d.yol}`);
     else if (statSync(tam).size !== d.boyut || (await dosyaOzeti(tam)) !== d.sha256) sorunlar.push(`bozuk dosya: ${d.yol}`);
+  }
+  const pakette = new Map(icerik.paket_dosyalari.map((d) => [d.yol, d]));
+  for (const d of [...icerik.depo_dosyalari, ...icerik.ortak_dosyalar]) {
+    const p = pakette.get(d.paket_yolu);
+    if (!p || p.sha256 !== d.sha256 || p.boyut !== d.boyut) sorunlar.push(`depodaki dosyanın pakette karşılığı yok: ${d.kova}/${d.yol}`);
   }
   return { icerik, sorunlar };
 }
