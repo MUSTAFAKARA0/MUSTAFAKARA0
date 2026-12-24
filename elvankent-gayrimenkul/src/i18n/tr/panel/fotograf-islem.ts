@@ -1,0 +1,32 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** Fotoğraf işlemlerinin iletileri (app/actions/media.ts); yalnız sunucuda okunur */
+export const FOTOGRAF_ISLEM = modul('panel/fotograf-islem', {
+  sinir: 'Bir ilana en fazla {n} fotoğraf eklenebilir.',
+  ilanGecersiz: 'Geçersiz ilan.',
+  bicim: 'Bu dosya desteklenmeyen bir formatta. JPG, PNG, WEBP veya AVIF yükleyin.',
+  dosyaBos: 'Dosya boş görünüyor.',
+  boyut: 'Bu görselin boyutu çok yüksek (en fazla 50 MB).',
+  ilanYabanci: 'İlan bulunamadı veya erişim yetkiniz yok.',
+  ilanCopte: 'Çöp kutusundaki ilanın fotoğrafları değiştirilemez. Önce ilanı geri yükleyin.',
+  yok: 'Fotoğraf bulunamadı.',
+  yabanci: 'Fotoğraf bulunamadı veya erişim yetkiniz yok.',
+  degistirilecekYabanci: 'Değiştirilecek fotoğraf bu ilana ait değil.',
+  kotaFotograf: 'Depolama alanı kotanız doldu. Kullanılmayan fotoğrafları silin veya planınızı yükseltin.',
+  kotaGorsel: 'Depolama alanı kotanız doldu. Kullanılmayan görselleri silin veya planınızı yükseltin.',
+  baslatilamadi: 'Yükleme başlatılamadı. Lütfen tekrar deneyin.',
+  beklenmiyor: 'Bu fotoğraf için yükleme beklenmiyor.',
+  yenidenBaslatilamadi: 'Yükleme yeniden başlatılamadı. Lütfen tekrar deneyin.',
+  kaydedilemedi: 'Fotoğraf kaydedilemedi. Lütfen tekrar deneyin.',
+  orijinalYok: 'Fotoğrafın orijinal dosyası bulunamadı.',
+  depolamaYanitsiz: 'Fotoğraf şu an işlenemedi (depolama geçici olarak yanıt vermedi). Biraz sonra "Tekrar dene"ye basın.',
+  yuklenmemis: 'Dosya yüklemesi tamamlanmamış görünüyor. "Tekrar dene" ile yeniden yükleyin.',
+  islenemedi: 'Görsel işlenirken bir sorun oluştu. Lütfen tekrar deneyin.',
+  iptalEdilemez: 'Tamamlanmış yükleme iptal edilemez; fotoğrafı silebilirsiniz.',
+  yalnizHazir: 'Yalnızca hazır fotoğraflar döndürülebilir.',
+  orijinalsizDondurme: 'Bu fotoğrafın orijinali olmadığı için döndürülemiyor.',
+  altUzun: 'Açıklama en fazla 200 karakter olabilir.',
+  altKaydedildi: 'Açıklama kaydedildi.',
+  kapakGuncellendi: 'Kapak fotoğrafı güncellendi.',
+  silindi: 'Fotoğraf silindi.',
+});

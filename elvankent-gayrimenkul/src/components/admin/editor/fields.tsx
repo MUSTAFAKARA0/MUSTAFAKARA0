@@ -1,9 +1,12 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useId } from 'react';
 import { NumberInput } from '@/components/ui/number-input';
 import { ChoiceChip } from '@/components/ui/choice';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { cn } from '@/lib/utils';
 
 type Errors = Record<string, string | undefined>;
@@ -135,7 +138,7 @@ export function SelectField({
   value,
   onChange,
   options,
-  placeholder = 'Seçin',
+  placeholder,
   ...f
 }: FieldCommon & {
   value: string | number | null;
@@ -143,12 +146,13 @@ export function SelectField({
   options: { value: string | number; label: string; group?: string }[];
   placeholder?: string;
 }) {
+  const t = useT(PANEL_ORTAK);
   const id = `${f.name}-${useId()}`;
   const groups = [...new Set(options.map((o) => o.group).filter(Boolean))] as string[];
   return (
     <Field label={f.label} htmlFor={id} error={f.errors?.[f.name]} required={f.required} className={f.className} hint={f.hint}>
       <Select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} disabled={f.disabled} aria-invalid={Boolean(f.errors?.[f.name])}>
-        <option value="">{placeholder}</option>
+        <option value="">{placeholder ?? t('secin')}</option>
         {groups.length
           ? groups.map((g) => (
               <optgroup key={g} label={g}>
@@ -173,6 +177,7 @@ export function SelectField({
 
 /** Evet / Hayır / Belirtilmemiş seçimi (null = bilgi girilmedi) */
 export function TriState({ label, value, onChange, disabled }: { label: string; value: boolean | null; onChange: (v: boolean | null) => void; disabled?: boolean }) {
+  const t = useT(BICIM);
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2.5">
@@ -181,8 +186,8 @@ export function TriState({ label, value, onChange, disabled }: { label: string; 
       </span>
       <span className="inline-flex shrink-0 rounded-lg bg-surface-muted p-0.5">
         {[
-          { v: true, l: 'Evet' },
-          { v: false, l: 'Hayır' },
+          { v: true, l: t('evet') },
+          { v: false, l: t('hayir') },
         ].map((o) => (
           <button
             key={o.l}

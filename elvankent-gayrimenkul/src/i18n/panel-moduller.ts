@@ -10,7 +10,13 @@ import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
 import { ESLESME_ISARETI } from '@/i18n/tr/panel/eslesme-isareti';
+import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
+import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
 import { GIRIS } from '@/i18n/tr/panel/giris';
+import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
+import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import { ILAN_LISTESI } from '@/i18n/tr/panel/ilan-listesi';
+import { INGILIZCE_METIN } from '@/i18n/tr/panel/ingilizce-metin';
 import { KABUK } from '@/i18n/tr/panel/kabuk';
 import { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
 import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
@@ -19,9 +25,12 @@ import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
 import { TALEP_EKRANI } from '@/i18n/tr/panel/talep-ekrani';
 import { TALEP_FORMU } from '@/i18n/tr/panel/talep-formu';
+import { HARITA } from '@/i18n/tr/site/harita';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 
 /**
  * İngilizce panelde istemciye verilen modüller. Kabuk listesi HER panel sayfasına gider (kök düzen): yalnız kabuk ve her
@@ -49,3 +58,10 @@ export const MUSTERI_FORMU_MODULLERI: readonly Modul[] = [MUSTERI_FORMU, ILETISI
 export const KRITER_MODULLERI: readonly Modul[] = [KRITER_PANELI, KRITER, KRITER_FORMU, CRM];
 /** "Müşteriye ilettim / İlgisiz" düğmeleri */
 export const ESLESME_MODULLERI: readonly Modul[] = [ESLESME_ISARETI];
+/** İlan listesi: tablo, satır menüsü, süzgeçler */
+export const ILAN_LISTESI_MODULLERI: readonly Modul[] = [ILAN_LISTESI, SITE_ADRESI, ILAN];
+export const YENI_ILAN_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN];
+/** İlan düzenleyicisi; altındaki "Uygun müşteriler" listesinin düğmeleri de buradadır */
+export const ILAN_DUZENLEME_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILAN_DOGRULAMA, FOTOGRAFLAR, FOTOGRAF_HATASI, SITE_ADRESI, HARITA, ILAN, ...ESLESME_MODULLERI];
+/** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
+export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];

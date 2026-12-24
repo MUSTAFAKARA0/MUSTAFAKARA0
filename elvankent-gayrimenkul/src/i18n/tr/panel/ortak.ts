@@ -5,6 +5,7 @@ export const PANEL_ORTAK = modul('panel/ortak', {
   islemTamam: 'İşlem tamamlandı.',
   kaydedildi: 'Kaydedildi.',
   secilmedi: 'Seçilmedi',
+  secin: 'Seçin',
   tumu: 'Tümü',
   tekrarDene: 'Tekrar dene',
   paneleDon: 'Panele dön',

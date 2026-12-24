@@ -1,4 +1,7 @@
-import { formatListingPrice, formatNumber } from '@/lib/format';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import { formatlar } from '@/lib/format';
 import type { CurrencyCode, ListingType, PropertyCategory } from '@/modules/properties/constants';
 
 /**
@@ -33,23 +36,29 @@ export interface PriceCheckInput {
   previous?: number | null;
 }
 
-/** Uyarı metni; olağan görünüyorsa null */
-export function unusualPrice({ price, currency, listingType, category, grossM2, previous }: PriceCheckInput): string | null {
+const TR = [trCevirici(ILAN_DUZENLEYICI), trCevirici(BICIM)] as const;
+
+/** Uyarı metni (verilen çeviricilerin dilinde); olağan görünüyorsa null */
+export function unusualPrice(
+  { price, currency, listingType, category, grossM2, previous }: PriceCheckInput,
+  [t, bicim]: readonly [T<typeof ILAN_DUZENLEYICI.tr>, T<typeof BICIM.tr>] = TR,
+): string | null {
   if (price === null || price <= 0) return null;
-  const shown = formatListingPrice(price, currency, listingType);
-  const verdict = (range: Range, value: number) => (value > range[1] ? 'yüksek' : value < range[0] ? 'düşük' : null);
+  const { formatListingPrice, formatNumber } = formatlar(bicim);
+  const fiyat = formatListingPrice(price, currency, listingType);
+  const verdict = (range: Range, value: number) => (value > range[1] ? 'yuksek' : value < range[0] ? 'dusuk' : null);
 
   const total = verdict(currency === 'TRY' ? TOTAL_TRY[listingType][category ?? 'diger'] : TOTAL_FX[listingType], price);
-  if (total) return `${shown} bu tür bir ilan için olağan dışı ${total} görünüyor.`;
+  if (total) return t(`toplam.${total}`, { fiyat });
 
   if (currency === 'TRY' && category === 'konut' && grossM2) {
     const m2 = price / grossM2;
     const byArea = verdict(HOME_M2_TRY[listingType], m2);
-    if (byArea) return `${shown}, ${formatNumber(grossM2)} m² için olağan dışı ${byArea} görünüyor (m² başına yaklaşık ${formatNumber(Math.round(m2))} ₺).`;
+    if (byArea) return t(`m2.${byArea}`, { fiyat, alan: formatNumber(grossM2), m2: formatNumber(Math.round(m2)) });
   }
 
   if (previous && previous > 0 && (price >= previous * JUMP || price * JUMP <= previous)) {
-    return `${shown}, önceki fiyattan (${formatListingPrice(previous, currency, listingType)}) çok ${price > previous ? 'yüksek' : 'düşük'}.`;
+    return t(price > previous ? 'onceki.yuksek' : 'onceki.dusuk', { fiyat, onceki: formatListingPrice(previous, currency, listingType) });
   }
   return null;
 }

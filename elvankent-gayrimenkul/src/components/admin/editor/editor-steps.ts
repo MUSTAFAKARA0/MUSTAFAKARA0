@@ -1,12 +1,12 @@
-/** İlan sihirbazı adımları (sunucu ve istemci ortak kullanır; 'use client' dosyasında tutulmaz) */
+/** İlan sihirbazı adımları (sunucu ve istemci ortak kullanır; 'use client' dosyasında tutulmaz). Adı: ILAN_DUZENLEYICI › adim.kod */
 export const EDITOR_STEPS = [
-  { id: 'temel', label: 'Temel bilgiler' },
-  { id: 'konum', label: 'Konum' },
-  { id: 'ozellikler', label: 'Özellikler' },
-  { id: 'fotograflar', label: 'Fotoğraflar' },
-  { id: 'aciklama', label: 'Açıklama' },
-  { id: 'seo', label: 'SEO' },
-  { id: 'yayin', label: 'Yayınlama' },
+  { id: 'temel' },
+  { id: 'konum' },
+  { id: 'ozellikler' },
+  { id: 'fotograflar' },
+  { id: 'aciklama' },
+  { id: 'seo' },
+  { id: 'yayin' },
 ] as const;
 
 export type EditorStepId = (typeof EDITOR_STEPS)[number]['id'];

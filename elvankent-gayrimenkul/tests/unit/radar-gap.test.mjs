@@ -12,6 +12,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { RADAR_GAP_REASON_TEXT, RADAR_NO_SUPPLY_TEXT, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare } from '@/modules/crm/radar-shared';
 import { RADAR_GAP_CACHE_MAX, RADAR_GAP_CACHE_TTL_MS, TtlPromiseCache, radarGapCacheKey } from '@/modules/crm/radar-cache';
 import { RADAR_MATCH_ANCHOR, RADAR_SECTIONS, gapListingHref, isGapSection, parseRadarQuery, radarGapView, radarHref } from '@/modules/crm/radar-view';
@@ -86,10 +87,10 @@ describe('TU-13 adres ve bağlantılar', () => {
     }
     for (const s of ['genel', 'profil', 'egilim']) assert.equal(isGapSection(s), false);
   });
-  test('ilan → ilan ekranındaki Match bölümü', () => {
+  test('ilan → ilan ekranındaki Match bölümü', async () => {
     assert.equal(gapListingHref('3f1c0e2a-0000-4000-8000-000000000001'), '/admin/ilanlar/3f1c0e2a-0000-4000-8000-000000000001#uygun-musteriler');
     assert.equal(gapListingHref('a/b?c'), '/admin/ilanlar/a%2Fb%3Fc#uygun-musteriler');
-    const page = read('src/app/admin/(panel)/ilanlar/[id]/page.tsx');
+    const page = await turkceKaynak('src/app/admin/(panel)/ilanlar/[id]/page.tsx');
     assert.ok(page.includes(`id="${RADAR_MATCH_ANCHOR}"`), 'çapa ilan ekranında');
     assert.match(page, /id="uygun-musteriler"\s+title="Uygun müşteriler"/);
   });

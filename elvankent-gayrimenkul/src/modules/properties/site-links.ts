@@ -1,3 +1,9 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+
+type SiteAdresiT = T<typeof SITE_ADRESI.tr>;
+const TR = /* @__PURE__ */ trCevirici(SITE_ADRESI);
+
 /**
  * KT-01 · Panelden ilanın sitedeki ve önizleme adreslerine bağlantı.
  *
@@ -32,9 +38,9 @@ export function officeSiteHref(siteBase: string | null | undefined, path: string
 }
 
 /** Arama sonucu önizlemesindeki alan adı; ofisin kendi adresi yoksa başka ofisin adı yerine durum yazılır */
-export function officeSiteHost(siteBase: string | null | undefined): string {
+export function officeSiteHost(siteBase: string | null | undefined, t: SiteAdresiT = TR): string {
   const base = siteRoot(siteBase);
-  return base ? new URL(base).host : 'site adresi bekleniyor';
+  return base ? new URL(base).host : t('bekleniyor');
 }
 
 export function listingSiteLink(
@@ -48,22 +54,20 @@ export function listingSiteLink(
 }
 
 /** Site adresi yokken düğmenin yanında gösterilecek açıklama */
-export const SITE_ADDRESS_MISSING_HINT = 'Ofis sitesi henüz kendi adresinde yayında değil; alan adı ayarlandığında bağlantı açılır.';
+export const SITE_ADDRESS_MISSING_HINT: string = SITE_ADRESI.tr.ipucu;
 
 /** Kapalı bağlantı düğmesinin yanında HER ZAMAN görünen kısa neden (ipucu dokunmatikte ve klavyede okunamaz) */
-export const SITE_ADDRESS_MISSING_NOTE = 'Site adresi ayarlı değil';
+export const SITE_ADDRESS_MISSING_NOTE: string = SITE_ADRESI.tr.not;
 
-/** Birincil alan adını yalnız site ayarı yetkisi (settings.manage) olan kullanıcı değiştirebilir */
-function addressNextStep(canManageSite: boolean): string {
-  return canManageSite ? 'Site yönetimi › Alan Adı bölümünden birincil alan adını ayarlayın.' : 'Birincil alan adının ayarlanması için ofis yöneticinize iletin.';
-}
-
+/*
+ * Birincil alan adını yalnız site ayarı yetkisi (settings.manage) olan kullanıcı değiştirebilir: sonraki adım ona göre yazılır.
+ */
 /** QR kod / broşür: adres yokken kod üretilmez (basılı kod başka ofisin sitesine giderdi) */
-export function qrAddressMissing(canManageSite: boolean): string {
-  return `Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden QR kod üretilmedi. ${addressNextStep(canManageSite)}`;
+export function qrAddressMissing(canManageSite: boolean, t: SiteAdresiT = TR): string {
+  return t(canManageSite ? 'qrYok' : 'qrYokYonetici');
 }
 
 /** Sunum (seçki) bağlantısı: adres yokken üretilmez */
-export function presentationAddressMissing(canManageSite: boolean): string {
-  return `Ofis sitenizin birincil alan adı henüz ayarlı değil; bu yüzden paylaşım bağlantısı gösterilmiyor. ${addressNextStep(canManageSite)}`;
+export function presentationAddressMissing(canManageSite: boolean, t: SiteAdresiT = TR): string {
+  return t(canManageSite ? 'paylasimYok' : 'paylasimYokYonetici');
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition, type ReactNode } from 'react';
@@ -29,11 +30,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { bulkPropertyAction, duplicateProperty, type BulkAction, type BulkResult } from '@/app/actions/admin-properties';
-import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { ILAN_LISTESI } from '@/i18n/tr/panel/ilan-listesi';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { cn } from '@/lib/utils';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
-import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
+import { listingSiteLink } from '@/modules/properties/site-links';
 
 interface Permissions {
   publish: boolean;
@@ -47,42 +50,22 @@ interface Permissions {
  * aria-disabled ile satır odaklanabilir kalır, seçilince bir şey yapmaz ve nedeni satırın içinde okunur.
  */
 function AddressMissingItem({ icon, label }: { icon: ReactNode; label: string }) {
+  const t = useT(SITE_ADRESI);
   return (
     <DropdownMenuItem aria-disabled onSelect={(e) => e.preventDefault()} className="cursor-default items-start text-muted-foreground">
       {icon}
       <span>
         {label}
-        <span className="block text-[12px] leading-tight">{SITE_ADDRESS_MISSING_NOTE}</span>
+        <span className="block text-[12px] leading-tight">{t('not')}</span>
       </span>
     </DropdownMenuItem>
   );
 }
 
-const ACTION_LABELS: Record<BulkAction, { verb: string; done: string }> = {
-  publish: { verb: 'Yayınla', done: 'yayınlandı' },
-  archive: { verb: 'Arşivle', done: 'arşivlendi' },
-  feature: { verb: 'Öne çıkar', done: 'öne çıkarıldı' },
-  unfeature: { verb: 'Öne çıkarmayı kaldır', done: 'öne çıkanlardan kaldırıldı' },
-  delete: { verb: 'Çöpe taşı', done: 'çöp kutusuna taşındı' },
-  restore: { verb: 'Geri yükle', done: 'geri yüklendi' },
-  purge: { verb: 'Kalıcı olarak sil', done: 'kalıcı olarak silindi' },
-};
-
-const CONFIRM: Partial<Record<BulkAction, { title: string; description: string; destructive?: boolean }>> = {
-  delete: {
-    title: 'Seçili ilanlar çöp kutusuna taşınsın mı?',
-    description: 'İlanlar sitede yayından kalkar. Çöp kutusundan istediğiniz zaman geri yükleyebilirsiniz.',
-  },
-  purge: {
-    title: 'Seçili ilanlar kalıcı olarak silinsin mi?',
-    description: 'İlan bilgileri, fotoğrafları ve istatistikleri kalıcı olarak silinir. Bu işlem geri alınamaz.',
-    destructive: true,
-  },
-  archive: {
-    title: 'Seçili ilanlar arşivlensin mi?',
-    description: 'Arşivlenen ilanlar sitede görünmez; daha sonra yeniden yayınlayabilirsiniz.',
-  },
-};
+/** Onay isteyen işlemler (metin: ILAN_LISTESI › onay.kod) */
+const ONAYLI = ['delete', 'purge', 'archive'] as const;
+type OnayliIslem = (typeof ONAYLI)[number];
+const onayli = (action: BulkAction): action is OnayliIslem => (ONAYLI as readonly string[]).includes(action);
 
 function RowMenu({
   row,
@@ -100,13 +83,14 @@ function RowMenu({
   onAction: (ids: string[], action: BulkAction) => void;
   onDuplicate: (id: string) => void;
 }) {
+  const t = useT(ILAN_LISTESI);
   // Çöp kutusundaki ilan sitede görünmez: önizleme bağlantısı verilir (önceki davranış)
   const siteLink = listingSiteLink(siteBase, row.deletedAt ? { ...row, status: 'draft' } : row);
   const isPublic = siteLink.kind === 'public';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label={`${row.title} için işlemler`}>
+        <Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label={t('satirIslemleri', { ilan: row.title })}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
@@ -114,54 +98,54 @@ function RowMenu({
         {!trash && (
           <DropdownMenuItem asChild>
             <Link href={`/admin/ilanlar/${row.id}`}>
-              <PencilLine /> Düzenle
+              <PencilLine /> {t('duzenle')}
             </Link>
           </DropdownMenuItem>
         )}
         {siteLink.href ? (
           <DropdownMenuItem asChild>
             <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
-              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
+              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? t('sitedeGoruntule') : t('onizle')}
             </a>
           </DropdownMenuItem>
         ) : (
-          <AddressMissingItem icon={isPublic ? <ExternalLink /> : <Eye />} label={isPublic ? 'Sitede görüntüle' : 'Önizle'} />
+          <AddressMissingItem icon={isPublic ? <ExternalLink /> : <Eye />} label={isPublic ? t('sitedeGoruntule') : t('onizle')} />
         )}
         {!trash && perms.create && (
           <DropdownMenuItem onSelect={() => onDuplicate(row.id)}>
-            <Copy /> Kopyasını oluştur
+            <Copy /> {t('kopyaOlustur')}
           </DropdownMenuItem>
         )}
         {!trash && !siteLink.href && (
-          <AddressMissingItem icon={<QrCode />} label="QR kodu indir" />
+          <AddressMissingItem icon={<QrCode />} label={t('qrIndir')} />
         )}
         {!trash && siteLink.href && (
           <DropdownMenuItem asChild>
             <a href={`/api/admin/properties/${row.id}/qr?format=png`} download={`${row.referenceNo}-qr.png`}>
-              <QrCode /> QR kodu indir
+              <QrCode /> {t('qrIndir')}
             </a>
           </DropdownMenuItem>
         )}
         {!trash && perms.pdf && (
           <DropdownMenuItem asChild>
             <a href={`/admin/ilanlar/${row.id}/brosur`} target="_blank" rel="noopener noreferrer">
-              <FileText /> PDF broşür
+              <FileText /> {t('pdfBrosur')}
             </a>
           </DropdownMenuItem>
         )}
         {perms.delete && <DropdownMenuSeparator />}
         {perms.delete && !trash && (
           <DropdownMenuItem destructive onSelect={() => onAction([row.id], 'delete')}>
-            <Trash2 /> Çöpe taşı
+            <Trash2 /> {t('islem.delete')}
           </DropdownMenuItem>
         )}
         {perms.delete && trash && (
           <>
             <DropdownMenuItem onSelect={() => onAction([row.id], 'restore')}>
-              <ArchiveRestore /> Geri yükle
+              <ArchiveRestore /> {t('islem.restore')}
             </DropdownMenuItem>
             <DropdownMenuItem destructive onSelect={() => onAction([row.id], 'purge')}>
-              <Trash2 /> Kalıcı olarak sil
+              <Trash2 /> {t('islem.purge')}
             </DropdownMenuItem>
           </>
         )}
@@ -190,9 +174,11 @@ export function ListingsTable({
   /** KT-01 · ofisin kendi site adresi; yoksa null */
   siteBase: string | null;
 }) {
+  const [t, tIlan] = [useT(ILAN_LISTESI), useT(ILAN)];
+  const { formatListingPrice, formatNumber, formatRelativeDate } = useFormat();
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [confirm, setConfirm] = useState<{ ids: string[]; action: BulkAction } | null>(null);
+  const [confirm, setConfirm] = useState<{ ids: string[]; action: OnayliIslem } | null>(null);
   const [failures, setFailures] = useState<{ result: BulkResult; action: BulkAction } | null>(null);
   const [pending, startTransition] = useTransition();
   const titles = useMemo(() => new Map(rows.map((r) => [r.id, `${r.referenceNo} · ${r.title}`])), [rows]);
@@ -213,7 +199,7 @@ export function ListingsTable({
       return false;
     }
     const { done, failed } = res.data;
-    if (done > 0) toast.success(`${done} ilan ${ACTION_LABELS[action].done}.`);
+    if (done > 0) toast.success(t(`tamam.${action}`, { n: done }));
     if (failed.length > 0) setFailures({ result: res.data, action });
     setSelected(new Set());
     startTransition(() => router.refresh());
@@ -221,7 +207,7 @@ export function ListingsTable({
   }
 
   function request(ids: string[], action: BulkAction) {
-    if (CONFIRM[action]) setConfirm({ ids, action });
+    if (onayli(action)) setConfirm({ ids, action });
     else void run(ids, action);
   }
 
@@ -231,7 +217,7 @@ export function ListingsTable({
       toast.error(res.error);
       return;
     }
-    toast.success(res.message ?? 'İlan kopyalandı.');
+    toast.success(res.message ?? t('kopyalandi'));
     router.push(`/admin/ilanlar/${res.data.id}`);
   }
 
@@ -246,28 +232,28 @@ export function ListingsTable({
       {/* Masaüstü tablo */}
       <div className={cn('hidden md:block', pending && 'opacity-60 transition-opacity')}>
         <table className="data-table w-full border-collapse text-left text-[14px]">
-          <caption className="sr-only">İlan listesi</caption>
+          <caption className="sr-only">{t('tabloBasligi')}</caption>
           <thead>
             <tr className="border-b border-border bg-surface-muted/50">
               <th scope="col" className="w-12 px-4 py-3">
                 {bulkActions.length > 0 && (
                   <input
                     type="checkbox"
-                    aria-label="Sayfadaki tüm ilanları seç"
+                    aria-label={t('tumunuSec')}
                     checked={allSelected}
                     onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
                     className="size-6 cursor-pointer rounded-[6px] accent-[var(--primary)]"
                   />
                 )}
               </th>
-              <Th className="w-[44%] px-2">İlan</Th>
-              <Th className="px-3">Durum</Th>
-              <Th className="px-3 text-right">Fiyat</Th>
-              <Th className="hidden px-3 xl:table-cell">Konum</Th>
-              <Th className="hidden px-3 lg:table-cell">Etkileşim</Th>
-              <Th className="px-3">{trash ? 'Silinme' : 'Güncelleme'}</Th>
+              <Th className="w-[44%] px-2">{t('ilan')}</Th>
+              <Th className="px-3">{t('durum')}</Th>
+              <Th className="px-3 text-right">{t('fiyat')}</Th>
+              <Th className="hidden px-3 xl:table-cell">{t('konum')}</Th>
+              <Th className="hidden px-3 lg:table-cell">{t('etkilesim')}</Th>
+              <Th className="px-3">{trash ? t('silinme') : t('guncelleme')}</Th>
               <th scope="col" className="w-12 px-3 py-3">
-                <span className="sr-only">İşlemler</span>
+                <span className="sr-only">{t('islemler')}</span>
               </th>
             </tr>
           </thead>
@@ -278,7 +264,7 @@ export function ListingsTable({
                   {bulkActions.length > 0 && (
                     <input
                       type="checkbox"
-                      aria-label={`${row.title} seç`}
+                      aria-label={t('sec', { ilan: row.title })}
                       checked={selected.has(row.id)}
                       onChange={() => toggle(row.id)}
                       className="size-6 cursor-pointer rounded-[6px] accent-[var(--primary)]"
@@ -299,16 +285,16 @@ export function ListingsTable({
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground">
                         <span className="numeric">{row.referenceNo}</span>
                         <span>
-                          {LISTING_TYPE_LABELS[row.listingType]} · {row.typeName}
+                          {tIlan(`tur.${row.listingType}`)} · {row.typeName}
                         </span>
-                        <span>{row.photos} fotoğraf</span>
+                        <span>{t('fotografSayisi', { n: row.photos })}</span>
                       </span>
                       {/* Rozet satırı her satırda ayrı ve aynı yükseklikte: "Demo" hep solda, "Öne çıkan" onun yanında */}
                       <span className="mt-1 flex min-h-[22px] items-center gap-1.5">
-                        {row.isDemo && <Badge variant="neutral">Demo</Badge>}
+                        {row.isDemo && <Badge variant="neutral">Demo</Badge> /* i18n-disi: iki dilde aynı */}
                         {row.isFeatured && (
                           <Badge variant="accent-soft">
-                            <Star /> Öne çıkan
+                            <Star /> {t('oneCikan')}
                           </Badge>
                         )}
                       </span>
@@ -322,10 +308,10 @@ export function ListingsTable({
                 <td className="hidden px-3 py-3 text-[13px] text-muted-foreground xl:table-cell">{row.location || '—'}</td>
                 <td className="hidden px-3 py-3 text-[13px] text-muted-foreground lg:table-cell">
                   <span className="numeric inline-flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1" title="Görüntülenme">
+                    <span className="inline-flex items-center gap-1" title={t('goruntulenme')}>
                       <Eye className="size-3.5" aria-hidden /> {formatNumber(row.views)}
                     </span>
-                    <span className="inline-flex items-center gap-1" title="Favori">
+                    <span className="inline-flex items-center gap-1" title={t('favori')}>
                       <Heart className="size-3.5" aria-hidden /> {formatNumber(row.favorites)}
                     </span>
                   </span>
@@ -347,7 +333,7 @@ export function ListingsTable({
             {bulkActions.length > 0 && (
               <input
                 type="checkbox"
-                aria-label={`${row.title} seç`}
+                aria-label={t('sec', { ilan: row.title })}
                 checked={selected.has(row.id)}
                 onChange={() => toggle(row.id)}
                 className="mt-1 size-6 shrink-0 cursor-pointer accent-[var(--primary)]"
@@ -367,8 +353,8 @@ export function ListingsTable({
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <ListingStatusBadge status={row.status} deleted={Boolean(row.deletedAt)} />
-                {row.isDemo && <Badge variant="neutral">Demo</Badge>}
-                {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
+                {row.isDemo && <Badge variant="neutral">Demo</Badge> /* i18n-disi: iki dilde aynı */}
+                {row.isFeatured && <Badge variant="accent-soft">{t('oneCikan')}</Badge>}
               </div>
             </div>
             <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />
@@ -378,8 +364,8 @@ export function ListingsTable({
 
       {/* Toplu işlem çubuğu */}
       {selected.size > 0 && (
-        <div role="region" aria-label="Toplu işlemler" className="bulk-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-surface-inverse p-2.5 pl-4 text-white shadow-[var(--shadow-3)] sm:inset-x-6 lg:left-[calc(var(--pn-shell-w,17rem)+1.5rem)]">
-          <span className="mr-auto text-sm font-semibold">{selected.size} ilan seçildi</span>
+        <div role="region" aria-label={t('topluIslemler')} className="bulk-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-surface-inverse p-2.5 pl-4 text-white shadow-[var(--shadow-3)] sm:inset-x-6 lg:left-[calc(var(--pn-shell-w,17rem)+1.5rem)]">
+          <span className="mr-auto text-sm font-semibold">{t('secildi', { n: selected.size })}</span>
           {bulkActions.map((action) => {
             const Icon = { publish: Rocket, archive: Archive, feature: Star, unfeature: StarOff, delete: Trash2, restore: ArchiveRestore, purge: Trash2 }[action];
             return (
@@ -390,11 +376,11 @@ export function ListingsTable({
                 onClick={() => request([...selected], action)}
                 disabled={pending}
               >
-                <Icon /> <span className="hidden sm:inline">{ACTION_LABELS[action].verb}</span>
+                <Icon /> <span className="hidden sm:inline">{t(`islem.${action}`)}</span>
               </Button>
             );
           })}
-          <Button size="icon-sm" variant="ghost" className="text-white hover:bg-white/10" onClick={() => setSelected(new Set())} aria-label="Seçimi temizle">
+          <Button size="icon-sm" variant="ghost" className="text-white hover:bg-white/10" onClick={() => setSelected(new Set())} aria-label={t('secimiTemizle')}>
             <X />
           </Button>
         </div>
@@ -404,10 +390,10 @@ export function ListingsTable({
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setConfirm(null)}
-          title={CONFIRM[confirm.action]?.title ?? ''}
-          description={CONFIRM[confirm.action]?.description}
-          destructive={CONFIRM[confirm.action]?.destructive}
-          confirmLabel={ACTION_LABELS[confirm.action].verb}
+          title={t(`onay.${confirm.action}`)}
+          description={t(`onayAciklama.${confirm.action}`)}
+          destructive={confirm.action === 'purge'}
+          confirmLabel={t(`islem.${confirm.action}`)}
           onConfirm={() => run(confirm.ids, confirm.action)}
         >
           {confirm.ids.length <= 5 && (
@@ -425,8 +411,8 @@ export function ListingsTable({
       {failures && (
         <Dialog open onOpenChange={(open) => !open && setFailures(null)}>
           <DialogContent
-            title={`${failures.result.failed.length} ilan için işlem yapılamadı`}
-            description={`"${ACTION_LABELS[failures.action].verb}" işlemi aşağıdaki ilanlara uygulanamadı:`}
+            title={t('basarisiz', { n: failures.result.failed.length })}
+            description={t('basarisizAciklama', { islem: t(`islem.${failures.action}`) })}
           >
             <ul className="mt-4 max-h-80 space-y-3 overflow-y-auto">
               {failures.result.failed.map((f) => (
@@ -437,7 +423,7 @@ export function ListingsTable({
               ))}
             </ul>
             <div className="mt-5 flex justify-end">
-              <Button onClick={() => setFailures(null)}>Tamam</Button>
+              <Button onClick={() => setFailures(null)}>{t('tamam')}</Button>
             </div>
           </DialogContent>
         </Dialog>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useState } from 'react';
 import { listingSiteLink, qrAddressMissing } from '@/modules/properties/site-links';
 import { CheckCircle2, Circle, Copy, ExternalLink, Eye, FileText, Heart, Phone, QrCode, Star, TrendingDown } from 'lucide-react';
@@ -9,48 +10,58 @@ import { MediaImage } from '@/components/common/media-image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Switch } from '@/components/ui/form-controls';
-import { formatDateTime, formatListingPrice, formatNumber } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
+import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { slugify } from '@/lib/slug';
 import { cn } from '@/lib/utils';
-import { PUBLISH_CHECKS, publishChecklist, seoChecklist } from '@/modules/properties/admin';
-import { STATUS_LABELS, allowedTransitions, type ListingStatus } from '@/modules/properties/constants';
+import { publishChecklist, publishChecks, seoChecklist } from '@/modules/properties/admin';
+import { allowedTransitions, type ListingStatus } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
 import { PriceWarning } from './price-warning';
 import { StepSection, TextAreaField, TextField } from './fields';
 
 export function StepSeo({ siteHost }: { siteHost: string }) {
+  const [t, tDogrulama] = [useT(ILAN_DUZENLEYICI), useT(ILAN_DOGRULAMA)];
   const { values, set, errors, media, readOnly } = useEditor();
   const ready = media.filter((m) => m.status === 'ready');
-  const checks = seoChecklist({
-    title: values.title,
-    seo_title: values.seo_title,
-    seo_description: values.seo_description,
-    description: values.description,
-    slug: values.slug,
-    readyPhotos: ready.length,
-    missingAlt: ready.filter((m) => !m.alt_text).length,
-    hasLocation: Boolean(values.city_id && values.district_id),
-  });
+  const checks = seoChecklist(
+    {
+      title: values.title,
+      seo_title: values.seo_title,
+      seo_description: values.seo_description,
+      description: values.description,
+      slug: values.slug,
+      readyPhotos: ready.length,
+      missingAlt: ready.filter((m) => !m.alt_text).length,
+      hasLocation: Boolean(values.city_id && values.district_id),
+    },
+    tDogrulama,
+  );
   const shownTitle = values.seo_title || values.title;
   const shownDescription = values.seo_description || (values.description ?? '').replace(/\s+/g, ' ').slice(0, 155);
   const [slugDraft, setSlugDraft] = useState(values.slug);
 
   return (
     <div className="space-y-8">
-      <StepSection title="Arama sonucu önizlemesi" description="Google gibi arama motorlarında yaklaşık bu şekilde görünür (kesin görünümü arama motoru belirler).">
+      <StepSection title={t('onizlemeBaslik')} description={t('onizlemeAciklama')}>
         <div className="rounded-2xl border border-border bg-surface p-5">
           <p className="truncate text-[13px] text-serp-muted">
+            {/* i18n-disi: adresin yolu */}
             {siteHost} › ilan › {values.slug}
           </p>
           <p className="mt-1 line-clamp-1 text-[19px] leading-snug text-serp-title">{shownTitle}</p>
-          <p className="mt-1 line-clamp-2 text-[13.5px] leading-relaxed text-serp-muted">{shownDescription || 'Açıklama eklendiğinde burada görünür.'}</p>
+          <p className="mt-1 line-clamp-2 text-[13.5px] leading-relaxed text-serp-muted">{shownDescription || t('onizlemeBos')}</p>
         </div>
       </StepSection>
 
-      <StepSection title="Arama motoru bilgileri" description="Boş bırakılan alanlar ilan başlığı ve açıklamasından otomatik oluşturulur.">
+      <StepSection title={t('aramaMotoru')} description={t('aramaMotoruAciklama')}>
         <div className="space-y-5">
           <TextField
-            label="SEO başlığı"
+            label={t('seoBasligi')}
             name="seo_title"
             value={values.seo_title}
             onChange={(v) => set('seo_title', v || null)}
@@ -58,11 +69,11 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
             counter
             errors={errors}
             disabled={readOnly}
-            hint="Önerilen 30–65 karakter."
+            hint={t('seoBasligiIpucu')}
             placeholder={values.title}
           />
           <TextAreaField
-            label="Meta açıklama"
+            label={t('metaAciklama')}
             name="seo_description"
             value={values.seo_description}
             onChange={(v) => set('seo_description', v || null)}
@@ -70,16 +81,17 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
             rows={3}
             errors={errors}
             disabled={readOnly}
-            hint="Önerilen 110–160 karakter; ilanın en önemli bilgilerini içersin."
+            hint={t('metaAciklamaIpucu')}
           />
           <Field
-            label="İlan adresi (URL)"
+            label={t('ilanAdresi')}
             htmlFor="slug"
             error={errors.slug}
-            hint="Yayındaki bir ilanın adresi değişirse eski adres otomatik olarak yeni adrese yönlendirilir."
+            hint={t('ilanAdresiIpucu')}
           >
             <div className="flex gap-2">
               <div className="flex min-w-0 flex-1 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
+                {/* i18n-disi: adresin yolu */}
                 <span className="shrink-0">/ilan/</span>
                 <Input
                   id="slug"
@@ -103,7 +115,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
                   if (next !== values.slug) set('slug', next);
                 }}
               >
-                Başlıktan üret
+                {t('basliktanUret')}
               </Button>
             </div>
           </Field>
@@ -111,7 +123,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
       </StepSection>
 
       {ready.length > 0 && (
-        <StepSection title="Paylaşım görseli" description="WhatsApp, Facebook ve X paylaşımlarında gösterilecek fotoğraf. Seçilmezse kapak fotoğrafı kullanılır.">
+        <StepSection title={t('paylasimGorseli')} description={t('paylasimGorseliAciklama')}>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {ready.map((m) => {
               const selected = values.og_media_id === m.id || (!values.og_media_id && m.is_cover);
@@ -121,7 +133,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
                     type="button"
                     disabled={readOnly}
                     aria-pressed={selected}
-                    aria-label={selected ? 'Seçili paylaşım görseli' : 'Paylaşım görseli olarak seç'}
+                    aria-label={selected ? t('paylasimSecili') : t('paylasimSec')}
                     onClick={() => set('og_media_id', m.is_cover ? null : m.id)}
                     className={cn('relative block aspect-[1.91/1] w-full overflow-hidden rounded-xl border-2 transition', selected ? 'border-primary' : 'border-transparent opacity-80 hover:opacity-100')}
                   >
@@ -135,7 +147,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
         </StepSection>
       )}
 
-      <StepSection title="SEO kontrol listesi" description="Öneri niteliğindedir; yayını engellemez.">
+      <StepSection title={t('seoListesi')} description={t('seoListesiAciklama')}>
         <ul className="space-y-2">
           {checks.map((c) => (
             <li key={c.label} className="flex items-start gap-2.5 text-[14px]">
@@ -143,7 +155,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
               <span>
                 <span className={c.ok ? 'text-foreground' : 'text-foreground/80'}>{c.label}</span>
                 {c.hint && <span className="ml-1.5 text-[12.5px] text-muted-foreground">({c.hint})</span>}
-                <span className="sr-only">{c.ok ? ' — tamam' : ' — eksik'}</span>
+                <span className="sr-only">{` ${c.ok ? t('tamam') : t('eksik')}`}</span>
               </span>
             </li>
           ))}
@@ -152,15 +164,6 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
     </div>
   );
 }
-
-const TRANSITION_LABELS: Partial<Record<ListingStatus, string>> = {
-  published: 'Yayınla',
-  pending: 'Onaya gönder',
-  draft: 'Taslağa al',
-  sold: 'Satıldı olarak işaretle',
-  rented: 'Kiralandı olarak işaretle',
-  archived: 'Arşivle',
-};
 
 export function StepPublish({
   siteBase,
@@ -178,6 +181,9 @@ export function StepPublish({
   priceHistory: { old_price: number | null; new_price: number; currency: string; changed_at: string }[];
   history: { id: number; action: string; actor_label: string | null; created_at: string }[];
 }) {
+  const [t, tDogrulama, tIlan] = [useT(ILAN_DUZENLEYICI), useT(ILAN_DOGRULAMA), useT(ILAN)];
+  const { formatDateTime, formatListingPrice, formatNumber } = useFormat();
+  const islemler: Record<string, string> = etiketHaritasi(ILAN_DUZENLEYICI, 'islem', t);
   const { values, set, media, perms, readOnly } = useEditor();
   const ready = media.filter((m) => m.status === 'ready').length;
   const checks = publishChecklist({ ...values, readyPhotos: ready });
@@ -186,25 +192,26 @@ export function StepPublish({
     const visibility = ['published', 'sold', 'rented'].includes(s) || ['published', 'sold', 'rented'].includes(values.status);
     return visibility ? perms.publish : perms.update;
   });
+  const tSite = useT(SITE_ADRESI);
   const siteLink = listingSiteLink(siteBase, values);
   const isPublic = siteLink.kind === 'public';
 
   return (
     <div className="space-y-8">
-      <StepSection title="Yayın durumu">
+      <StepSection title={t('yayinDurumu')}>
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={values.status === 'published' ? 'success' : values.status === 'pending' ? 'warning' : 'neutral'} className="px-3 py-1 text-[13px]">
-            {STATUS_LABELS[values.status]}
+            {tIlan(`durum.${values.status}`)}
           </Badge>
-          {values.published_at && <span className="text-[13px] text-muted-foreground">İlk yayın: {formatDateTime(values.published_at)}</span>}
+          {values.published_at && <span className="text-[13px] text-muted-foreground">{t('ilkYayin', { tarih: formatDateTime(values.published_at) })}</span>}
         </div>
 
         <ul className="mt-5 space-y-2">
-          {PUBLISH_CHECKS.map((c) => (
+          {publishChecks(tDogrulama).map((c) => (
             <li key={c.key} className="flex items-center gap-2.5 text-[14px]">
               {checks[c.key] ? <CheckCircle2 className="size-[18px] text-success" aria-hidden /> : <Circle className="size-[18px] text-danger/70" aria-hidden />}
               <span className={checks[c.key] ? '' : 'font-medium text-danger'}>{c.label}</span>
-              <span className="sr-only">{checks[c.key] ? '— tamam' : '— eksik'}</span>
+              <span className="sr-only">{checks[c.key] ? t('tamam') : t('eksik')}</span>
             </li>
           ))}
         </ul>
@@ -221,30 +228,30 @@ export function StepPublish({
                 disabled={Boolean(statusPending) || (s === 'published' && !allOk)}
                 onClick={() => onStatus(s)}
               >
-                {TRANSITION_LABELS[s] ?? STATUS_LABELS[s]}
+                {t(`gecis.${s}`)}
               </Button>
             ))}
           </div>
         )}
         {!perms.publish && !readOnly && (
-          <p className="mt-3 text-[13px] text-muted-foreground">Yayınlama yetkiniz yok; ilanı “Onaya gönder” ile yetkili bir kullanıcıya iletebilirsiniz.</p>
+          <p className="mt-3 text-[13px] text-muted-foreground">{t('yayinYetkisiYok')}</p>
         )}
-        {!allOk && perms.publish && <p className="mt-3 text-[13px] text-muted-foreground">Yayınlamak için yukarıdaki eksikleri tamamlayın.</p>}
+        {!allOk && perms.publish && <p className="mt-3 text-[13px] text-muted-foreground">{t('eksikleriTamamla')}</p>}
       </StepSection>
 
       {perms.publish && (
-        <StepSection title="Vitrin">
+        <StepSection title={t('vitrin')}>
           <div className="space-y-4">
             <Switch
-              label="Öne çıkan ilan"
-              description="İlan listelerinde “Öne çıkan” rozetiyle gösterilir."
+              label={t('oneCikanIlan')}
+              description={t('oneCikanAciklama')}
               checked={values.is_featured}
               onCheckedChange={(v) => set('is_featured', v)}
               disabled={readOnly}
             />
             <Switch
-              label="Ana sayfa vitrininde göster"
-              description="Ana sayfadaki “Öne çıkan gayrimenkuller” bölümünde yer alır."
+              label={t('anaSayfada')}
+              description={t('anaSayfadaAciklama')}
               checked={values.show_on_homepage}
               onCheckedChange={(v) => set('show_on_homepage', v)}
               disabled={readOnly}
@@ -253,17 +260,17 @@ export function StepPublish({
         </StepSection>
       )}
 
-      <StepSection title="Paylaş ve yazdır">
+      <StepSection title={t('paylasYazdir')}>
         <div className="flex flex-wrap gap-2">
           {siteLink.href ? (
             <Button asChild variant="outline">
               <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
-                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? t('sitedeGoruntule') : t('onizle')}
               </a>
             </Button>
           ) : (
             <Button variant="outline" disabled>
-              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede görüntüle' : 'Önizle'}
+              {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? t('sitedeGoruntule') : t('onizle')}
             </Button>
           )}
           {isPublic && siteLink.href && (
@@ -272,51 +279,51 @@ export function StepPublish({
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(siteLink.href ?? '');
-                  toast.success('İlan bağlantısı kopyalandı.');
+                  toast.success(t('baglantiKopyalandi'));
                 } catch {
-                  toast.error('Bağlantı kopyalanamadı.');
+                  toast.error(t('baglantiKopyalanamadi'));
                 }
               }}
             >
-              <Copy /> Bağlantıyı kopyala
+              <Copy /> {t('baglantiKopyala')}
             </Button>
           )}
           {siteLink.href ? (
             <>
               <Button asChild variant="outline">
                 <a href={`/api/admin/properties/${values.id}/qr?format=png`} download={`${values.reference_no}-qr.png`}>
-                  <QrCode /> QR kod (PNG)
+                  <QrCode /> {t('qrPng')}
                 </a>
               </Button>
               <Button asChild variant="outline">
                 <a href={`/api/admin/properties/${values.id}/qr?format=svg`} download={`${values.reference_no}-qr.svg`}>
-                  <QrCode /> QR kod (baskı, SVG)
+                  <QrCode /> {t('qrSvg')}
                 </a>
               </Button>
             </>
           ) : (
             <Button variant="outline" disabled>
-              <QrCode /> QR kod
+              <QrCode /> {t('qr')}
             </Button>
           )}
           {perms.pdf && (
             <Button asChild variant="outline">
               <a href={`/admin/ilanlar/${values.id}/brosur`} target="_blank" rel="noopener noreferrer">
-                <FileText /> PDF broşür
+                <FileText /> {t('pdfBrosur')}
               </a>
             </Button>
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : qrAddressMissing(perms.site)}</p>
+        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? t('qrAciklama') : qrAddressMissing(perms.site, tSite)}</p>
       </StepSection>
 
-      <StepSection title="Performans">
+      <StepSection title={t('performans')}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: 'Görüntülenme', value: stats.views, icon: Eye },
-            { label: 'Favori', value: stats.favorites, icon: Heart },
+            { label: t('goruntulenme'), value: stats.views, icon: Eye },
+            { label: t('favori'), value: stats.favorites, icon: Heart },
             { label: 'WhatsApp', value: stats.whatsapp, icon: WhatsAppIcon },
-            { label: 'Telefon', value: stats.phone, icon: Phone },
+            { label: t('telefon'), value: stats.phone, icon: Phone },
           ].map((s) => (
             <div key={s.label} className="rounded-xl bg-surface-muted p-3.5">
               <dt className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
@@ -329,7 +336,7 @@ export function StepPublish({
       </StepSection>
 
       {priceHistory.length > 0 && (
-        <StepSection title="Fiyat geçmişi">
+        <StepSection title={t('fiyatGecmisi')}>
           <ul className="space-y-2 text-[13.5px]">
             {priceHistory.map((p) => (
               <li key={p.changed_at} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -340,7 +347,7 @@ export function StepPublish({
                 </span>
                 {p.old_price !== null && p.new_price < p.old_price && (
                   <Badge variant="success">
-                    <TrendingDown /> Düştü
+                    <TrendingDown /> {t('dustu')}
                   </Badge>
                 )}
               </li>
@@ -350,15 +357,15 @@ export function StepPublish({
       )}
 
       {history.length > 0 && (
-        <StepSection title="İşlem geçmişi">
+        <StepSection title={t('islemGecmisi')}>
           <ol className="space-y-2.5 border-l border-border pl-4 text-[13.5px]">
             {history.map((h) => (
               <li key={h.id} className="relative">
                 <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-surface bg-primary" aria-hidden />
-                <span className="font-medium">{HISTORY_LABELS[h.action] ?? h.action}</span>
+                <span className="font-medium">{islemler[h.action] ?? h.action}</span>
                 <span className="text-muted-foreground">
                   {' '}
-                  · {h.actor_label ?? 'Sistem'} · {formatDateTime(h.created_at)}
+                  · {h.actor_label ?? t('sistem')} · {formatDateTime(h.created_at)}
                 </span>
               </li>
             ))}
@@ -368,18 +375,9 @@ export function StepPublish({
 
       {values.is_featured && (
         <p className="flex items-center gap-2 text-[13px] text-accent-ink">
-          <Star className="size-4" aria-hidden /> Bu ilan öne çıkan ilanlar arasında.
+          <Star className="size-4" aria-hidden /> {t('oneCikanlarda')}
         </p>
       )}
     </div>
   );
 }
-
-const HISTORY_LABELS: Record<string, string> = {
-  'property.created': 'İlan oluşturuldu',
-  'property.updated': 'İlan güncellendi',
-  'property.status_changed': 'Durum değişti',
-  'property.price_changed': 'Fiyat değişti',
-  'property.deleted': 'Çöp kutusuna taşındı',
-  'property.restored': 'Geri yüklendi',
-};

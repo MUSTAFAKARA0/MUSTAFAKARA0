@@ -1087,6 +1087,9 @@
   "markMediaFailed",
   "parseFinalizeResult"
  ],
+ "src/modules/media/hata-metni.ts": [
+  "fotografHatasi"
+ ],
  "src/modules/media/library.ts": [
   "LIBRARY_PAGE_SIZE",
   "LIBRARY_SIZES",
@@ -1422,8 +1425,11 @@
   "ZONING_CODES",
   "featureIdsSchema",
   "locationSchema",
+  "makeLocationSchema",
+  "makePropertyPatchSchema",
   "propertyPatchSchema",
   "publishChecklist",
+  "publishChecks",
   "seoChecklist"
  ],
  "src/modules/properties/constants.ts": [

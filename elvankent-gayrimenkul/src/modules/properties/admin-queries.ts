@@ -1,10 +1,13 @@
 import 'server-only';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import type { AdminMedia } from '@/modules/media/server';
 import { ADMIN_MEDIA_FIELDS } from '@/modules/media/server';
 import type { MediaSource } from '@/modules/media/variants';
 import type { CurrencyCode, ListingStatus, ListingType, LocationPrecision, PropertyCategory } from '@/modules/properties/constants';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import type { OrgContext } from '@/platform/auth/session';
 
 export const ADMIN_PAGE_SIZE = 20;
@@ -52,13 +55,14 @@ function sanitizeSearch(q: string | undefined): string | undefined {
   return cleaned.length >= 2 ? cleaned : undefined;
 }
 
-export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) {
+/** `t`: emlak tipinin adı bu dilde döner; verilmezse veritabanındaki ad */
+export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters, t: T<typeof KATALOG.tr> = trCevirici(KATALOG)) {
   const q = sanitizeSearch(f.q);
   let query = ctx.supabase
     .from('properties')
     .select(
       'id, reference_no, title, slug, status, listing_type, category, price, currency, is_featured, is_demo, show_on_homepage, created_at, updated_at, deleted_at, ' +
-        'type:property_types(name), district:districts(name), neighborhood:neighborhoods(name), ' +
+        'type:property_types(name, slug), district:districts(name), neighborhood:neighborhoods(name), ' +
         'cover:media_assets!media_assets_property_id_fkey(public_base, legacy_path, variant_widths, width, height, is_cover, status), ' +
         'photos:media_assets!media_assets_property_id_fkey(count), stats:property_stats(view_count, favorite_count)',
       { count: 'exact' },
@@ -120,7 +124,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     created_at: string;
     updated_at: string;
     deleted_at: string | null;
-    type: { name: string } | { name: string }[] | null;
+    type: { name: string; slug: string } | { name: string; slug: string }[] | null;
     district: { name: string } | { name: string }[] | null;
     neighborhood: { name: string } | { name: string }[] | null;
     cover: (MediaSource & { is_cover: boolean })[] | null;
@@ -128,7 +132,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     stats: { view_count: number; favorite_count: number } | { view_count: number; favorite_count: number }[] | null;
   };
   const rows: AdminListRow[] = ((data ?? []) as unknown as Row[]).map((r) => {
-    const stats = one(r.stats);
+    const [stats, tip] = [one(r.stats), one(r.type)];
     return {
       id: r.id,
       referenceNo: r.reference_no,
@@ -137,7 +141,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
       status: r.status,
       listingType: r.listing_type,
       category: r.category,
-      typeName: one(r.type)?.name ?? '',
+      typeName: tip ? propertyTypeName(tip, t) : '',
       price: toNumber(r.price),
       currency: r.currency,
       isFeatured: r.is_featured,

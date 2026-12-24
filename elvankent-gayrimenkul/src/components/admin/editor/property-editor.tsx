@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import Link from '@/components/common/intent-link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -11,17 +12,23 @@ import { MediaManager } from '@/components/admin/media/media-manager';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { saveProperty, setPropertyStatus } from '@/app/actions/admin-properties';
-import { formatTime } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { ILAN_DOGRULAMA } from '@/i18n/tr/panel/ilan-dogrulama';
+import { ILAN_DUZENLEYICI } from '@/i18n/tr/panel/ilan-duzenleyici';
+import { SITE_ADRESI } from '@/i18n/tr/panel/site-adresi';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { cn } from '@/lib/utils';
 import type { AdminMedia } from '@/modules/media/server';
 import '@/lib/zod-tr';
-import { propertyPatchSchema, publishChecklist, type PropertyPatch } from '@/modules/properties/admin';
+import { zodIletisi } from '@/lib/zod-tr';
+import { makePropertyPatchSchema, publishChecklist, type PropertyPatch } from '@/modules/properties/admin';
 import type { EditorData, EditorProperty } from '@/modules/properties/admin-queries';
-import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/constants';
+import type { ListingStatus } from '@/modules/properties/constants';
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
-import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
+import { listingSiteLink } from '@/modules/properties/site-links';
 import { EDITOR_STEPS, type EditorStepId } from './editor-steps';
 
 type SaveState = { kind: 'idle' } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string } | { kind: 'invalid' };
@@ -40,6 +47,12 @@ interface Props {
 }
 
 export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHost, siteBase }: Props) {
+  const t = useT(ILAN_DUZENLEYICI);
+  const tDogrulama = useT(ILAN_DOGRULAMA);
+  const tGenel = useT(DOGRULAMA);
+  const tIlan = useT(ILAN);
+  const tSite = useT(SITE_ADRESI);
+  const sema = useMemo(() => makePropertyPatchSchema(tDogrulama), [tDogrulama]);
   const [values, setValues] = useState<EditorProperty>(data.property);
   const [location, setLocationState] = useState(data.location);
   const [featureIds, setFeatureIdsState] = useState<number[]>(data.featureIds);
@@ -85,10 +98,10 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 
     const patch: Record<string, unknown> = {};
     for (const key of keys) patch[key] = valuesRef.current[key];
-    const parsed = propertyPatchSchema.safeParse(patch);
+    const parsed = sema.safeParse(patch);
     if (!parsed.success) {
       const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= zodIletisi(issue, tGenel);
       setErrors(next);
       setSave({ kind: 'invalid' });
       return false;
@@ -112,7 +125,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       if (!res.ok) {
         if (res.code === 'conflict') {
           setConflict(true);
-          setSave({ kind: 'error', message: 'Çakışma' });
+          setSave({ kind: 'error', message: t('cakisma') });
           return false;
         }
         if (res.fieldErrors) {
@@ -142,7 +155,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     } finally {
       if (savePromise.current === run) savePromise.current = null;
     }
-  }, [values.id]);
+  }, [values.id, sema, t, tGenel]);
 
   useEffect(() => {
     flushRef.current = flush;
@@ -215,7 +228,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     setStatusPending(null);
     const saved = await flush();
     if (!saved && (dirty.current.size || locationDirty.current || featuresDirty.current)) {
-      toast.error('Önce kaydedilmemiş değişiklikleri düzeltin.');
+      toast.error(t('onceDuzeltin'));
       return;
     }
     setStatusPending(status);
@@ -234,7 +247,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       updated_at: res.data.updatedAt,
       published_at: v.published_at ?? (status === 'published' ? new Date().toISOString() : null),
     }));
-    toast.success(status === 'published' ? 'İlan yayınlandı.' : status === 'pending' ? 'İlan onaya gönderildi.' : 'İlan durumu güncellendi.');
+    toast.success(status === 'published' ? t('yayinlandi') : status === 'pending' ? t('onayaGonderildi') : t('durumGuncellendi'));
   }
 
   const readyCount = media.filter((m) => m.status === 'ready').length;
@@ -262,15 +275,15 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     <EditorContext.Provider value={ctx}>
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <Breadcrumbs items={[{ label: 'İlanlar', href: '/admin/ilanlar' }, { label: values.reference_no || 'İlan düzenle' }]} />
-          <h1 className="line-clamp-2 font-display text-[1.7rem] leading-tight tracking-tight sm:text-[2rem]">{values.title || 'Yeni ilan'}</h1>
+          <Breadcrumbs items={[{ label: t('ilanlar'), href: '/admin/ilanlar' }, { label: values.reference_no || t('ilanDuzenle') }]} />
+          <h1 className="line-clamp-2 font-display text-[1.7rem] leading-tight tracking-tight sm:text-[2rem]">{values.title || t('yeniIlan')}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
             <span className="numeric font-semibold text-foreground">{values.reference_no}</span>
             <span>
-              · {LISTING_TYPE_LABELS[values.listing_type]} · {taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.name}
+              · {tIlan(`tur.${values.listing_type}`)} · {taxonomy.propertyTypes.find((x) => x.id === values.property_type_id)?.name}
             </span>
             <ListingStatusBadge status={values.status} deleted={Boolean(values.deleted_at)} />
-            {values.is_demo && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-semibold">Demo</span>}
+            {values.is_demo && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11.5px] font-semibold">Demo</span> /* i18n-disi: iki dilde aynı */}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -278,15 +291,15 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
           {siteLink.href ? (
             <Button asChild variant="outline" size="sm">
               <a href={siteLink.href} target="_blank" rel="noopener noreferrer">
-                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? t('sitedeGor') : t('onizle')}
               </a>
             </Button>
           ) : (
             <span className="inline-flex flex-col items-center gap-0.5">
               <Button variant="outline" size="sm" disabled>
-                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? 'Sitede gör' : 'Önizle'}
+                {isPublic ? <ExternalLink /> : <Eye />} {isPublic ? t('sitedeGor') : t('onizle')}
               </Button>
-              <span className="text-[12px] leading-tight text-muted-foreground">{SITE_ADDRESS_MISSING_NOTE}</span>
+              <span className="text-[12px] leading-tight text-muted-foreground">{tSite('not')}</span>
             </span>
           )}
         </div>
@@ -294,18 +307,18 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 
       {values.deleted_at && (
         <p role="alert" className="mb-6 rounded-2xl bg-danger-soft px-5 py-3.5 text-sm font-medium text-danger">
-          Bu ilan çöp kutusunda ve düzenlenemez. İlanlar › Çöp kutusu bölümünden geri yükleyebilirsiniz.
+          {t('copte')}
         </p>
       )}
       {!perms.update && !values.deleted_at && (
-        <p className="mb-6 rounded-2xl bg-surface-muted px-5 py-3.5 text-sm text-muted-foreground">Bu ilanı görüntüleme yetkiniz var; düzenleme yetkiniz yok.</p>
+        <p className="mb-6 rounded-2xl bg-surface-muted px-5 py-3.5 text-sm text-muted-foreground">{t('saltOkunur')}</p>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="İlan adımları" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <nav aria-label={t('adimlar')} className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="mb-3 hidden lg:block" aria-hidden>
             <div className="flex items-baseline justify-between text-[12.5px] font-semibold text-muted-foreground">
-              <span>İlerleme</span>
+              <span>{t('ilerleme')}</span>
               <span className="numeric">
                 {doneCount}/{EDITOR_STEPS.length}
               </span>
@@ -336,8 +349,8 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
                     >
                       {complete[s.id] ? <Check className="size-3.5" aria-hidden /> : i + 1}
                     </span>
-                    <span className="whitespace-nowrap">{s.label}</span>
-                    <span className="sr-only">{complete[s.id] ? '(tamamlandı)' : ''}</span>
+                    <span className="whitespace-nowrap">{t(`adim.${s.id}`)}</span>
+                    <span className="sr-only">{complete[s.id] ? t('tamamlandi') : ''}</span>
                   </button>
                 </li>
               );
@@ -349,7 +362,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
           <div className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-1)] sm:p-7">
             <h2 className="mb-6 text-[1.15rem] font-bold">
               <span className="text-muted-foreground">{stepIndex + 1}/7 · </span>
-              {EDITOR_STEPS[stepIndex].label}
+              {t(`adim.${step}`)}
             </h2>
             {step === 'temel' && <StepBasics />}
             {step === 'konum' && <StepLocation />}
@@ -366,15 +379,15 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 
           <StickyActionBar className="mt-5 justify-between">
             <Button variant="outline" disabled={stepIndex === 0} onClick={() => goTo(EDITOR_STEPS[stepIndex - 1].id)}>
-              <ArrowLeft /> Önceki
+              <ArrowLeft /> {t('onceki')}
             </Button>
             {stepIndex < EDITOR_STEPS.length - 1 ? (
               <Button onClick={() => goTo(EDITOR_STEPS[stepIndex + 1].id)}>
-                Sonraki: {EDITOR_STEPS[stepIndex + 1].label} <ArrowRight />
+                {t('sonraki', { adim: t(`adim.${EDITOR_STEPS[stepIndex + 1].id}`) })} <ArrowRight />
               </Button>
             ) : (
               <Button asChild variant="soft">
-                <Link href="/admin/ilanlar">İlanlara dön</Link>
+                <Link href="/admin/ilanlar">{t('ilanlaraDon')}</Link>
               </Button>
             )}
           </StickyActionBar>
@@ -383,14 +396,14 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 
       <Dialog open={conflict} onOpenChange={() => undefined}>
         <DialogContent
-          title="İlan başka bir oturumda değiştirildi"
-          description="Siz düzenlerken bu ilan başka bir kullanıcı veya sekme tarafından kaydedildi. Veri kaybını önlemek için son hali yüklenecek; kaydedilmemiş son değişikliklerinizi yeniden girmeniz gerekebilir."
+          title={t('cakismaBaslik')}
+          description={t('cakismaAciklama')}
           onEscapeKeyDown={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <div className="mt-6 flex justify-end">
             <Button onClick={() => window.location.reload()}>
-              <RefreshCw /> Son hali yükle
+              <RefreshCw /> {t('sonHaliYukle')}
             </Button>
           </div>
         </DialogContent>
@@ -400,43 +413,45 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 }
 
 function SaveIndicator({ state, onRetry, readOnly }: { state: SaveState; onRetry: () => void; readOnly: boolean }) {
+  const t = useT(ILAN_DUZENLEYICI);
+  const { formatTime } = useFormat();
   if (readOnly) return null;
   const base = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold';
   switch (state.kind) {
     case 'saving':
       return (
         <span className={cn(base, 'bg-surface-muted text-muted-foreground')} role="status">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden /> Kaydediliyor…
+          <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t('kaydediliyor')}
         </span>
       );
     case 'dirty':
       return (
         <span className={cn(base, 'bg-surface-muted text-muted-foreground')} role="status">
-          <span className="size-2 rounded-full bg-warning" aria-hidden /> Değişiklikler kaydedilecek
+          <span className="size-2 rounded-full bg-warning" aria-hidden /> {t('kaydedilecek')}
         </span>
       );
     case 'saved':
       return (
         <span className={cn(base, 'bg-success-soft text-success')} role="status">
-          <CheckCircle2 className="size-3.5" aria-hidden /> Kaydedildi · {formatTime(state.at)}
+          <CheckCircle2 className="size-3.5" aria-hidden /> {t('kaydedildi', { saat: formatTime(state.at) })}
         </span>
       );
     case 'invalid':
       return (
         <span className={cn(base, 'bg-warning-soft text-warning')} role="alert">
-          <AlertTriangle className="size-3.5" aria-hidden /> Hatalı alanlar düzeltilince kaydedilecek
+          <AlertTriangle className="size-3.5" aria-hidden /> {t('hataliAlanlar')}
         </span>
       );
     case 'error':
       return (
         <button type="button" onClick={onRetry} className={cn(base, 'bg-danger-soft text-danger hover:bg-danger-soft/80')} role="alert" title={state.message}>
-          <CloudOff className="size-3.5" aria-hidden /> Kaydedilemedi — tekrar dene
+          <CloudOff className="size-3.5" aria-hidden /> {t('kaydedilemedi')}
         </button>
       );
     default:
       return (
         <span className={cn(base, 'text-muted-foreground')}>
-          <CheckCircle2 className="size-3.5" aria-hidden /> Otomatik kaydediliyor
+          <CheckCircle2 className="size-3.5" aria-hidden /> {t('otomatikKayit')}
         </span>
       );
   }

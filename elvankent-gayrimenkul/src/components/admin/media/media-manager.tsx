@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
 import {
@@ -41,8 +42,12 @@ import {
   updateMediaAlt,
   type UploadTicket,
 } from '@/app/actions/media';
-import { formatBytes } from '@/lib/format';
+import { useFormat } from '@/hooks/use-format';
+import { FOTOGRAF_HATASI } from '@/i18n/tr/panel/fotograf-hatasi';
+import { FOTOGRAFLAR } from '@/i18n/tr/panel/fotograflar';
+import { vurgula } from '@/i18n/vurgula';
 import { cn } from '@/lib/utils';
+import { fotografHatasi } from '@/modules/media/hata-metni';
 import { MEDIA_LIMITS } from '@/modules/media/variants';
 import type { AdminMedia } from '@/modules/media/server';
 import { prepareFile, startUpload, UploadError, type RunningUpload } from './upload-engine';
@@ -77,6 +82,9 @@ interface MediaManagerProps {
 }
 
 export function MediaManager({ propertyId, propertyTitle, initialMedia, canManage, onMediaChange }: MediaManagerProps) {
+  const t = useT(FOTOGRAFLAR);
+  const tHata = useT(FOTOGRAF_HATASI);
+  const { formatBytes } = useFormat();
   const [media, setMedia] = useState<AdminMedia[]>(initialMedia);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -154,7 +162,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
 
         if (item.failedAt !== 'process' && !ticket.alreadyUploaded) {
           patch(item.key, { status: 'uploading', progress: 0, error: undefined });
-          const upload = startUpload(item.file, ticket, (ratio) => patch(item.key, { progress: Math.round(ratio * 100) }));
+          const upload = startUpload(item.file, ticket, (ratio) => patch(item.key, { progress: Math.round(ratio * 100) }), t);
           running.current.set(item.key, upload);
           try {
             await upload.promise;
@@ -186,12 +194,12 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
         upsertMedia(res.data, item.replaceId);
         setQueue((q) => q.filter((x) => x.key !== item.key));
       } catch (error) {
-        if (error instanceof UploadError && error.message === 'İptal edildi') return;
-        const message = error instanceof UploadError ? error.message : 'Yükleme sırasında beklenmeyen bir hata oluştu.';
+        if (error instanceof UploadError && error.cancelled) return;
+        const message = error instanceof UploadError ? error.message : t('beklenmeyen');
         patch(item.key, { status: 'error', error: message, retryable: error instanceof UploadError ? error.retryable : true, failedAt: 'upload' });
       }
     },
-    [patch, propertyId, upsertMedia],
+    [patch, propertyId, t, upsertMedia],
   );
 
   // Kuyruk işleyici: aynı anda en fazla 2 yükleme
@@ -212,7 +220,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
     const list = Array.from(files);
     const capacity = MEDIA_LIMITS.maxImagesPerProperty - media.filter((m) => m.status !== 'failed').length - queueRef.current.length;
     if (!replaceId && list.length > capacity) {
-      toast.error(`Bir ilana en fazla ${MEDIA_LIMITS.maxImagesPerProperty} fotoğraf eklenebilir. ${Math.max(0, capacity)} fotoğraf daha ekleyebilirsiniz.`);
+      toast.error(t('sinir', { n: MEDIA_LIMITS.maxImagesPerProperty, kalan: Math.max(0, capacity) }));
     }
     const accepted = replaceId ? list.slice(0, 1) : list.slice(0, Math.max(0, capacity));
     const items: QueueItem[] = accepted.map((file) => ({
@@ -230,12 +238,12 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
     setQueue((q) => [...q, ...items]);
     for (const item of items) {
       try {
-        const prepared = await prepareFile(item.file);
+        const prepared = await prepareFile(item.file, t);
         patch(item.key, { file: prepared.file, size: prepared.file.size, width: prepared.width, height: prepared.height, status: 'queued' });
       } catch (error) {
         patch(item.key, {
           status: 'error',
-          error: error instanceof UploadError ? error.message : 'Dosya okunamadı.',
+          error: error instanceof UploadError ? error.message : t('dosyaOkunamadi'),
           retryable: false,
           failedAt: 'prepare',
         });
@@ -270,7 +278,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
       const res = await setMediaCover(m.id);
       if (!res.ok) return void toast.error(res.error);
       setMedia((list) => list.map((x) => ({ ...x, is_cover: x.id === m.id })));
-      toast.success('Kapak fotoğrafı güncellendi.');
+      toast.success(t('kapakGuncellendi'));
     });
   }
 
@@ -328,7 +336,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
       const res = await retryMediaProcessing(m.id);
       if (!res.ok && res.code === 'not_uploaded') {
         // Bu kayıtta dosya yok: yeniden işleme hep aynı hatayı verir; kaldırıp fotoğrafı yeniden yüklemek gerekir
-        return void toast.error('Bu fotoğrafın dosyası sunucuya ulaşmamış. "Kaldır" ile silip fotoğrafı yeniden yükleyin.');
+        return void toast.error(t('dosyaUlasmamis'));
       }
       if (!res.ok && res.code === 'limit') {
         // Sunucu sınırı aşan kaydı attı (KI-45): listeden de kalkar
@@ -337,7 +345,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
       }
       if (!res.ok) return void toast.error(res.error);
       upsertMedia(res.data);
-      toast.success('Fotoğraf işlendi.');
+      toast.success(t('islendi'));
     });
   }
 
@@ -364,13 +372,12 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
           )}
         >
           <UploadCloud className="size-10 text-primary" aria-hidden />
-          <p className="mt-3 text-[16px] font-semibold text-foreground">Fotoğrafları sürükleyin veya seçin</p>
+          <p className="mt-3 text-[16px] font-semibold text-foreground">{t('surukleyin')}</p>
           <p className="mt-1 max-w-md text-[13px] leading-relaxed text-muted-foreground">
-            JPG, PNG, WEBP, AVIF veya HEIC · dosya başına en fazla 50 MB · 4K ve üzeri çözünürlük desteklenir. Orijinal dosya
-            saklanır; sitede cihaza uygun boyutlar gösterilir.
+            {t('kurallar')}
           </p>
           <Button className="mt-5" onClick={() => inputRef.current?.click()}>
-            <ImagePlus /> Fotoğraf seç
+            <ImagePlus /> {t('sec')}
           </Button>
           <input
             ref={inputRef}
@@ -402,7 +409,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
       )}
 
       {queue.length > 0 && (
-        <ul className="mt-5 space-y-2.5" aria-label="Yüklenen dosyalar" aria-live="polite">
+        <ul className="mt-5 space-y-2.5" aria-label={t('yuklenenler')} aria-live="polite">
           {queue.map((item) => (
             <li key={item.key} className="rounded-xl border border-border bg-surface p-3.5">
               <div className="flex items-center gap-3">
@@ -416,26 +423,26 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                   <p className="numeric text-[12px] text-muted-foreground">
                     {formatBytes(item.size)}
                     {item.width && item.height ? ` · ${item.width}×${item.height}` : ''}
-                    {item.replaceId ? ' · değiştirme' : ''}
+                    {item.replaceId ? ` · ${t('degistirme')}` : ''}
                     {' · '}
-                    {item.status === 'preparing' && 'Hazırlanıyor…'}
-                    {item.status === 'queued' && 'Sırada'}
-                    {item.status === 'uploading' && `Yükleniyor %${item.progress}`}
-                    {item.status === 'processing' && 'İşleniyor (boyutlar üretiliyor)…'}
-                    {item.status === 'error' && 'Başarısız'}
+                    {item.status === 'preparing' && t('hazirlaniyor')}
+                    {item.status === 'queued' && t('sirada')}
+                    {item.status === 'uploading' && t('yukleniyor', { oran: item.progress })}
+                    {item.status === 'processing' && t('boyutlarUretiliyor')}
+                    {item.status === 'error' && t('basarisiz')}
                   </p>
                 </div>
                 {item.status === 'error' && item.retryable && (
                   <Button size="xs" variant="outline" onClick={() => retry(item)}>
-                    <RefreshCw /> Tekrar dene
+                    <RefreshCw /> {t('tekrarDene')}
                   </Button>
                 )}
-                <Button size="icon-xs" variant="ghost" onClick={() => void cancel(item)} aria-label={item.status === 'error' ? 'Listeden kaldır' : 'Yüklemeyi iptal et'}>
+                <Button size="icon-xs" variant="ghost" onClick={() => void cancel(item)} aria-label={item.status === 'error' ? t('listedenKaldir') : t('yuklemeyiIptal')}>
                   <X />
                 </Button>
               </div>
               {(item.status === 'uploading' || item.status === 'processing') && (
-                <Progress value={item.status === 'processing' ? 100 : item.progress} className="mt-2.5" label={`${item.name} yükleniyor`} indeterminate={item.status === 'processing'} />
+                <Progress value={item.status === 'processing' ? 100 : item.progress} className="mt-2.5" label={t('dosyaYukleniyor', { dosya: item.name })} indeterminate={item.status === 'processing'} />
               )}
               {item.error && <p className="mt-2 text-[13px] font-medium text-danger">{item.error}</p>}
             </li>
@@ -449,17 +456,17 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
             <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-[13px] text-warning">
               <AlertCircle className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">
-                <strong>{m.original_filename ?? 'Fotoğraf'}</strong> — {m.status === 'pending' ? 'yükleme tamamlanmamış' : (m.error ?? 'işlenemedi')}
+                <strong>{m.original_filename ?? t('fotograf')}</strong> — {m.status === 'pending' ? t('yuklemeYarim') : (m.error ? fotografHatasi(m.error, tHata) : t('islenemedi'))}
               </span>
               {canManage && (
                 <span className="flex gap-2">
                   {m.status === 'failed' && (
                     <Button size="xs" variant="outline" className="bg-surface" loading={busyId === m.id} onClick={() => void retryStale(m)}>
-                      Tekrar dene
+                      {t('tekrarDene')}
                     </Button>
                   )}
                   <Button size="xs" variant="danger-ghost" disabled={busyId === m.id} onClick={() => void removeStale(m)}>
-                    Kaldır
+                    {t('kaldir')}
                   </Button>
                 </span>
               )}
@@ -472,8 +479,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] text-muted-foreground">
-              <strong className="text-foreground">{ready.length}</strong> fotoğraf · Sırayı değiştirmek için sürükleyin. İlk fotoğraf değil, “Kapak”
-              işaretli fotoğraf ilan kartında görünür.
+              {vurgula(t('siralama', { n: ready.length }), ready.length, <strong className="text-foreground">{ready.length}</strong>)}
             </p>
           </div>
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
@@ -500,16 +506,16 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                 )}
               >
                 <div className="relative aspect-[4/3] bg-surface-muted">
-                  <MediaImage media={m} alt={m.alt_text ?? `${propertyTitle} – fotoğraf ${index + 1}`} fill sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 50vw" className="object-cover" />
+                  <MediaImage media={m} alt={m.alt_text ?? t('otomatikAlt', { ilan: propertyTitle, n: index + 1 })} fill sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 50vw" className="object-cover" />
                   {busyId === m.id && (
                     <span className="absolute inset-0 flex items-center justify-center bg-white/60">
-                      <Loader2 className="size-6 animate-spin text-primary" aria-label="İşleniyor" />
+                      <Loader2 className="size-6 animate-spin text-primary" aria-label={t('isleniyor')} />
                     </span>
                   )}
                   <span className="numeric absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11.5px] font-semibold text-white">{index + 1}</span>
                   {m.is_cover && (
                     <Badge variant="primary" className="absolute bottom-2 left-2">
-                      <Star /> Kapak
+                      <Star /> {t('kapak')}
                     </Badge>
                   )}
                   {canManage && (
@@ -518,7 +524,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                         <button
                           type="button"
                           className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-white/92 text-foreground shadow-xs hover:bg-white"
-                          aria-label={`Fotoğraf ${index + 1} işlemleri`}
+                          aria-label={t('islemler', { n: index + 1 })}
                         >
                           <MoreVertical className="size-4" />
                         </button>
@@ -526,17 +532,17 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                       <DropdownMenuContent className="w-56">
                         {!m.is_cover && (
                           <DropdownMenuItem onSelect={() => void makeCover(m)}>
-                            <Star /> Kapak fotoğrafı yap
+                            <Star /> {t('kapakYap')}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => setAltEdit(m)}>
-                          <Pencil /> Açıklamayı düzenle
+                          <Pencil /> {t('aciklamaDuzenle')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => void rotate(m, 'left')}>
-                          <RotateCcw /> Sola döndür
+                          <RotateCcw /> {t('solaDondur')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => void rotate(m, 'right')}>
-                          <RotateCw /> Sağa döndür
+                          <RotateCw /> {t('sagaDondur')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onSelect={() => {
@@ -544,17 +550,17 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                             replaceRef.current?.click();
                           }}
                         >
-                          <Replace /> Fotoğrafı değiştir
+                          <Replace /> {t('degistir')}
                         </DropdownMenuItem>
                         <DropdownMenuItem disabled={index === 0} onSelect={() => move(m, -1)}>
-                          <ArrowLeft /> Öne al
+                          <ArrowLeft /> {t('oneAl')}
                         </DropdownMenuItem>
                         <DropdownMenuItem disabled={index === ready.length - 1} onSelect={() => move(m, 1)}>
-                          <ArrowRight /> Arkaya al
+                          <ArrowRight /> {t('arkayaAl')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem destructive onSelect={() => setToDelete(m)}>
-                          <Trash2 /> Sil
+                          <Trash2 /> {t('sil')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -564,7 +570,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
                   <p className="numeric truncate">
                     {m.width && m.height ? `${m.width}×${m.height}` : '—'} · {formatBytes(m.byte_size)}
                   </p>
-                  <p className={cn('mt-0.5 truncate', m.alt_text ? 'text-foreground/80' : 'italic')}>{m.alt_text ?? 'Açıklama otomatik'}</p>
+                  <p className={cn('mt-0.5 truncate', m.alt_text ? 'text-foreground/80' : 'italic')}>{m.alt_text ?? t('aciklamaOtomatik')}</p>
                 </div>
               </li>
             ))}
@@ -574,22 +580,21 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
         queue.length === 0 &&
         stale.length === 0 && (
           <p className="mt-6 flex items-center gap-2 text-[13.5px] text-muted-foreground">
-            <CheckCircle2 className="size-4" aria-hidden /> Henüz fotoğraf yok. Yayınlamak için en az bir fotoğraf gerekir; en iyi sonuç için
-            5 veya daha fazla fotoğraf ekleyin.
+            <CheckCircle2 className="size-4" aria-hidden /> {t('bos')}
           </p>
         )
       )}
 
-      {altEdit && <AltDialog media={altEdit} fallback={`${propertyTitle} – fotoğraf`} onClose={() => setAltEdit(null)} onSaved={(alt) => setMedia((list) => list.map((m) => (m.id === altEdit.id ? { ...m, alt_text: alt } : m)))} />}
+      {altEdit && <AltDialog media={altEdit} ilan={propertyTitle} onClose={() => setAltEdit(null)} onSaved={(alt) => setMedia((list) => list.map((m) => (m.id === altEdit.id ? { ...m, alt_text: alt } : m)))} />}
 
       {toDelete && (
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setToDelete(null)}
-          title="Fotoğraf silinsin mi?"
-          description="Fotoğrafın tüm boyutları ve orijinal dosyası kalıcı olarak silinir."
+          title={t('silinsinMi')}
+          description={t('silAciklama')}
           destructive
-          confirmLabel="Sil"
+          confirmLabel={t('sil')}
           onConfirm={async () => {
             const res = await deleteMedia(toDelete.id);
             if (!res.ok) {
@@ -605,7 +610,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
               }
               return rest;
             });
-            toast.success('Fotoğraf silindi.');
+            toast.success(t('silindi'));
           }}
         />
       )}
@@ -613,14 +618,15 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
   );
 }
 
-function AltDialog({ media, fallback, onClose, onSaved }: { media: AdminMedia; fallback: string; onClose: () => void; onSaved: (alt: string | null) => void }) {
+function AltDialog({ media, ilan, onClose, onSaved }: { media: AdminMedia; ilan: string; onClose: () => void; onSaved: (alt: string | null) => void }) {
+  const t = useT(FOTOGRAFLAR);
   const [value, setValue] = useState(media.alt_text ?? '');
   const [pending, setPending] = useState(false);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title="Fotoğraf açıklaması"
-        description="Ekran okuyucular ve arama motorları için fotoğrafta ne görüldüğünü kısaca yazın (ör. “Güney cepheli, geniş salon”). Boş bırakılırsa ilan başlığından otomatik oluşturulur."
+        title={t('aciklamaBaslik')}
+        description={t('aciklamaRehberi')}
       >
         <form
           className="mt-5 space-y-4"
@@ -634,15 +640,15 @@ function AltDialog({ media, fallback, onClose, onSaved }: { media: AdminMedia; f
             onClose();
           }}
         >
-          <Field label="Açıklama (alt metin)" htmlFor="alt-text" hint={`Boşsa: “${fallback} N”`}>
+          <Field label={t('altMetin')} htmlFor="alt-text" hint={t('altBossa', { ilan })}>
             <Input id="alt-text" value={value} onChange={(e) => setValue(e.target.value)} maxLength={200} autoFocus />
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button type="submit" loading={pending}>
-              Kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </form>
