@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ListingSearchPatternProps } from '@/components/patterns/contracts';
+import { districtLabel, selectedDistrict } from '@/components/search/location-options';
 import { ActiveFilterChips, ListingToolbar } from '@/components/search/listing-toolbar';
 import { cn } from '@/lib/utils';
 import { listingHref } from '@/modules/properties/filters';
@@ -12,6 +13,7 @@ import { listingHref } from '@/modules/properties/filters';
  */
 export function MapFirstSearch({ query, preset, options }: ListingSearchPatternProps) {
   const districts = [...options.districts].filter((d) => d.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'tr')).slice(0, 12);
+  const selected = selectedDistrict(options, query);
   const pinned = Boolean(preset.district);
   return (
     <div data-pattern="karay-pattern:search/map-first" className="kp-search-mapfirst">
@@ -22,7 +24,7 @@ export function MapFirstSearch({ query, preset, options }: ListingSearchPatternP
             Tüm bölgeler
           </Link>
           {districts.map((d) => {
-            const on = query.district === d.slug;
+            const on = selected === d;
             return (
               <Link
                 key={`${d.citySlug}-${d.slug}`}
@@ -30,7 +32,7 @@ export function MapFirstSearch({ query, preset, options }: ListingSearchPatternP
                 aria-current={on ? 'page' : undefined}
                 className={cn('kp-district', on && 'kp-district-on')}
               >
-                {d.name} <span className="numeric opacity-70">{d.count}</span>
+                {districtLabel(options, d)} <span className="numeric opacity-70">{d.count}</span>
               </Link>
             );
           })}

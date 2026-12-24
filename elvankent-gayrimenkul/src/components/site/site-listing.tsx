@@ -9,7 +9,7 @@ import { ListingSearchSurface } from '@/components/patterns/search/surface';
 import { ListingResults, ListingSearchProvider } from '@/components/search/search-context';
 import { FLAG_KEYS } from '@/components/search/filter-state';
 import { formatNumber } from '@/lib/format';
-import { countActiveFilters, type ListingQuery } from '@/modules/properties/filters';
+import { countActiveFilters, listingHref, type ListingQuery } from '@/modules/properties/filters';
 import type { SearchResult } from '@/modules/properties/queries';
 import type { ListingRoute } from '@/modules/properties/routes';
 import type { SearchOptions } from '@/modules/properties/search-types';
@@ -79,6 +79,13 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
         <ListingResults>
           {result.items.length > 0 ? (
             <ListingResultsSurface view={view} items={result.items} mapPoints={mapPoints} page={result.page} pageCount={result.pageCount} hrefFor={hrefFor} priorityCount={2} />
+          ) : result.cityChoices ? (
+            <ContextEmptyState
+              headingLevel={3}
+              variant="choose-city"
+              choices={result.cityChoices.map((c) => ({ href: listingHref({ ...query, city: c.slug, page: 1 }), label: c.name }))}
+              contactHref={null}
+            />
           ) : (
             <ContextEmptyState
               headingLevel={3}

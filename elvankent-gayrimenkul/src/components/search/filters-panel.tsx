@@ -4,7 +4,9 @@ import { useId } from 'react';
 import { ChoiceChip, SegmentedControl } from '@/components/ui/choice';
 import { Input, Label, Select } from '@/components/ui/form-controls';
 import { NumberInput } from '@/components/ui/number-input';
+import { SearchSelect } from '@/components/ui/search-select';
 import { FLAG_LABELS, type FilterDraft, type FlagKey } from '@/components/search/filter-state';
+import { cityChoices, districtChoices, districtKey, neighborhoodChoices, pickDistrict, selectedDistrict } from '@/components/search/location-options';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import {
   CATEGORY_LABELS,
@@ -60,8 +62,8 @@ export function FiltersPanel({
   const set = <K extends keyof FilterDraft>(key: K, value: FilterDraft[K]) => onChange({ ...draft, [key]: value });
   const setFlag = (key: FlagKey, value: boolean) => onChange({ ...draft, flags: { ...draft.flags, [key]: value } });
 
-  const districts = options.districts.filter((d) => !draft.city || d.citySlug === draft.city);
-  const neighborhoods = options.neighborhoods.filter((n) => n.districtSlug === draft.district);
+  const district = selectedDistrict(options, draft);
+  const neighborhoods = neighborhoodChoices(options, district);
   const categories = Object.entries(CATEGORY_LABELS) as [PropertyCategory, string][];
   const typesInCategory = options.types.filter((t) => !draft.category || t.category === draft.category);
   const isLandOnly = draft.category === 'arsa';
@@ -121,53 +123,35 @@ export function FiltersPanel({
             {options.cities.length > 1 && (
               <div>
                 <Label htmlFor={`${id}-il`}>İl</Label>
-                <Select
+                <SearchSelect
                   id={`${id}-il`}
-                  value={draft.city}
-                  onChange={(e) => onChange({ ...draft, city: e.target.value, district: '', neighborhood: '' })}
-                >
-                  <option value="">Tüm iller</option>
-                  {options.cities.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
+                  value={draft.city || null}
+                  onChange={(v) => onChange({ ...draft, city: v ?? '', district: '', neighborhood: '' })}
+                  options={cityChoices(options)}
+                  placeholder="Tüm iller"
+                />
               </div>
             )}
             <div>
               <Label htmlFor={`${id}-ilce`}>İlçe</Label>
-              <Select
+              <SearchSelect
                 id={`${id}-ilce`}
-                value={draft.district}
-                onChange={(e) => {
-                  const d = districts.find((x) => x.slug === e.target.value);
-                  onChange({ ...draft, district: e.target.value, neighborhood: '', city: d?.citySlug ?? draft.city });
-                }}
-              >
-                <option value="">Tüm ilçeler</option>
-                {districts.map((d) => (
-                  <option key={`${d.citySlug}-${d.slug}`} value={d.slug}>
-                    {d.name} ({d.count})
-                  </option>
-                ))}
-              </Select>
+                value={district ? districtKey(district) : null}
+                onChange={(v) => onChange({ ...draft, ...pickDistrict(options, v, draft.city) })}
+                options={districtChoices(options, draft.city)}
+                placeholder="Tüm ilçeler"
+              />
             </div>
             <div>
               <Label htmlFor={`${id}-mahalle`}>Mahalle</Label>
-              <Select
+              <SearchSelect
                 id={`${id}-mahalle`}
-                value={draft.neighborhood}
-                onChange={(e) => set('neighborhood', e.target.value)}
-                disabled={!draft.district || neighborhoods.length === 0}
-              >
-                <option value="">{draft.district ? 'Tüm mahalleler' : 'Önce ilçe seçin'}</option>
-                {neighborhoods.map((n) => (
-                  <option key={n.slug} value={n.slug}>
-                    {n.name} ({n.count})
-                  </option>
-                ))}
-              </Select>
+                value={draft.neighborhood || null}
+                onChange={(v) => set('neighborhood', v ?? '')}
+                options={neighborhoods}
+                disabled={neighborhoods.length === 0}
+                placeholder={district ? 'Tüm mahalleler' : 'Önce ilçe seçin'}
+              />
             </div>
           </div>
         </Section>

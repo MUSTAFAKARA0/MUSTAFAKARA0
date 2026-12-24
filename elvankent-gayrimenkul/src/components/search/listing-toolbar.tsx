@@ -8,8 +8,10 @@ import { Dialog, DialogTrigger, SheetContent } from '@/components/ui/dialog';
 import { Label, Select } from '@/components/ui/form-controls';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { NumberInput } from '@/components/ui/number-input';
+import { SearchSelect } from '@/components/ui/search-select';
 import { FiltersPanel } from '@/components/search/filters-panel';
 import { FLAG_KEYS, FLAG_LABELS, fromDraft, toDraft, type FilterDraft } from '@/components/search/filter-state';
+import { districtChoices, districtKey, locationNames, neighborhoodChoices, pickDistrict, selectedDistrict } from '@/components/search/location-options';
 import { useListingSearch } from '@/components/search/search-context';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import { priceRangeLabel } from '@/components/search/filter-labels';
@@ -94,13 +96,10 @@ export function ListingToolbar({
   };
   const resetQuick = () => setQuick(toDraft(query));
 
-  const districts = options.districts;
-  const neighborhoods = options.neighborhoods.filter((n) => n.districtSlug === quick.district);
-  const locationLabel = query.neighborhood
-    ? options.neighborhoods.find((n) => n.slug === query.neighborhood)?.name
-    : query.district
-      ? options.districts.find((d) => d.slug === query.district)?.name
-      : undefined;
+  const quickDistrict = selectedDistrict(options, quick);
+  const neighborhoods = neighborhoodChoices(options, quickDistrict);
+  const names = locationNames(options, query);
+  const locationLabel = query.neighborhood ? names.neighborhood : names.district;
   const priceLabel = priceRangeLabel(query.minPrice, query.maxPrice);
 
   return (
@@ -124,37 +123,24 @@ export function ListingToolbar({
             <div className="space-y-3">
               <div>
                 <Label htmlFor="tb-ilce">İlçe</Label>
-                <Select
+                <SearchSelect
                   id="tb-ilce"
-                  value={quick.district}
-                  onChange={(e) => {
-                    const d = districts.find((x) => x.slug === e.target.value);
-                    setQuick({ ...quick, district: e.target.value, neighborhood: '', city: d?.citySlug ?? '' });
-                  }}
-                >
-                  <option value="">Tüm ilçeler</option>
-                  {districts.map((d) => (
-                    <option key={`${d.citySlug}-${d.slug}`} value={d.slug}>
-                      {d.name} ({d.count})
-                    </option>
-                  ))}
-                </Select>
+                  value={quickDistrict ? districtKey(quickDistrict) : null}
+                  onChange={(v) => setQuick({ ...quick, ...pickDistrict(options, v, '') })}
+                  options={districtChoices(options)}
+                  placeholder="Tüm ilçeler"
+                />
               </div>
               <div>
                 <Label htmlFor="tb-mahalle">Mahalle</Label>
-                <Select
+                <SearchSelect
                   id="tb-mahalle"
-                  value={quick.neighborhood}
-                  onChange={(e) => setQuick({ ...quick, neighborhood: e.target.value })}
-                  disabled={!quick.district || neighborhoods.length === 0}
-                >
-                  <option value="">{quick.district ? 'Tüm mahalleler' : 'Önce ilçe seçin'}</option>
-                  {neighborhoods.map((n) => (
-                    <option key={n.slug} value={n.slug}>
-                      {n.name} ({n.count})
-                    </option>
-                  ))}
-                </Select>
+                  value={quick.neighborhood || null}
+                  onChange={(v) => setQuick({ ...quick, neighborhood: v ?? '' })}
+                  options={neighborhoods}
+                  disabled={neighborhoods.length === 0}
+                  placeholder={quickDistrict ? 'Tüm mahalleler' : 'Önce ilçe seçin'}
+                />
               </div>
             </div>
             <PopoverFooter
@@ -290,15 +276,16 @@ interface Chip {
 export function ActiveFilterChips({ query, preset, options }: { query: ListingQuery; preset: ListingPreset; options: SearchOptions }) {
   const { navigate } = useListingSearch();
   const chips: Chip[] = [];
+  const names = locationNames(options, query);
   if (query.listingType) chips.push({ key: 'lt', label: LISTING_TYPE_LABELS[query.listingType], remove: { listingType: undefined } });
   if (query.category) chips.push({ key: 'cat', label: CATEGORY_LABELS[query.category], remove: { category: undefined } });
   if (query.types?.length)
     for (const t of query.types)
       chips.push({ key: `t-${t}`, label: options.types.find((x) => x.slug === t)?.name ?? t, remove: { types: query.types.filter((x) => x !== t) } });
   if (query.neighborhood && !preset.neighborhood)
-    chips.push({ key: 'n', label: options.neighborhoods.find((x) => x.slug === query.neighborhood)?.name ?? query.neighborhood, remove: { neighborhood: undefined } });
+    chips.push({ key: 'n', label: names.neighborhood ?? query.neighborhood, remove: { neighborhood: undefined } });
   else if (query.district && !preset.district)
-    chips.push({ key: 'd', label: options.districts.find((x) => x.slug === query.district)?.name ?? query.district, remove: { district: undefined, neighborhood: undefined } });
+    chips.push({ key: 'd', label: names.district ?? query.district, remove: { district: undefined, neighborhood: undefined } });
   if (query.minPrice || query.maxPrice)
     chips.push({ key: 'price', label: priceRangeLabel(query.minPrice, query.maxPrice) ?? '', remove: { minPrice: undefined, maxPrice: undefined } });
   if (query.minM2 || query.maxM2)

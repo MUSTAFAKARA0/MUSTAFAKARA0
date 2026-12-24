@@ -10,6 +10,7 @@ const ICONS: Record<EmptyVariant, LucideIcon> = {
   'no-photos': ImageOff,
   favorites: Heart,
   'no-region-listings': MapPinned,
+  'choose-city': MapPinned,
 };
 
 /**
@@ -19,6 +20,7 @@ const ICONS: Record<EmptyVariant, LucideIcon> = {
 export function ContextEmptyState({
   variant,
   suggestions = [],
+  choices = [],
   clearHref,
   contactHref = '/iletisim',
   className,
@@ -26,6 +28,8 @@ export function ContextEmptyState({
 }: {
   variant: EmptyVariant;
   suggestions?: string[];
+  /** Belirsiz aramada seçilecek bağlantılar (ör. iller) */
+  choices?: { href: string; label: string }[];
   /** Verilirse "Filtreleri temizle" bağlantısı gösterilir */
   clearHref?: string;
   contactHref?: string | null;
@@ -53,6 +57,11 @@ export function ContextEmptyState({
         </ul>
       )}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {choices.map((c) => (
+          <Button key={c.href} asChild variant="outline">
+            <Link href={c.href}>{c.label}</Link>
+          </Button>
+        ))}
         {clearHref && (
           <Button asChild>
             <Link href={clearHref}>Filtreleri temizle</Link>
