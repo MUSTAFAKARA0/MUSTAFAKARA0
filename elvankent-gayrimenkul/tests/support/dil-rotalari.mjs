@@ -58,6 +58,9 @@ export const PANEL_AYRINTI = [
   '/admin/talepler/[id]',
 ];
 
+/** İlk kurulum sihirbazı: yalnız kurulumu bekleyen ofiste açılır; e2e testi her adımını gezer */
+export const KURULUM_ROTASI = '/admin/kurulum';
+
 export const SITE_ROTALARI = ['/', '/ilanlar', '/satilik', '/kiralik', '/hakkimizda', '/hizmetlerimiz', '/iletisim', '/degerleme', '/iletisim#arama', '/bolgeler', '/blog', '/favoriler', '/karsilastir'];
 
 /** Platform konsolu: İngilizcesi bitince ekranlar buraya eklenir (i18n/konsol-yollari.ts › KONSOL_CEVRILEN) */

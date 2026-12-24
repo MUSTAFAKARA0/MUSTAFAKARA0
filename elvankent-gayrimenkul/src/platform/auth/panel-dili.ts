@@ -24,6 +24,8 @@ const CEREZLER = [
   { ad: 'eg_panel_dil', yol: '/admin' },
   { ad: 'eg_panel_dil_api', yol: '/api/admin' },
 ] as const;
+/** Yalnız /admin altında gönderilir: varlığı isteğin panele geldiğini gösterir (kok-404-dili.ts) */
+export const PANEL_DIL_CEREZI = CEREZLER[0].ad;
 const KONSOL_CEREZI = [{ ad: 'eg_konsol_dil', yol: '/platform' }] as const;
 type Cerezler = typeof CEREZLER | typeof KONSOL_CEREZI;
 const BIR_YIL = 60 * 60 * 24 * 365;

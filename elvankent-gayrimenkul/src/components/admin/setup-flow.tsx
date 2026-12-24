@@ -37,6 +37,7 @@ export function SetupFlow({
   darkAllowed,
   initialStep,
   initialFamily,
+  paletAdlari,
 }: {
   office: SetupOffice;
   families: FamilyOption[];
@@ -44,6 +45,8 @@ export function SetupFlow({
   darkAllowed: boolean;
   initialStep: number;
   initialFamily: string | null;
+  /** Palet adları (yalnız Türkçe olmayan panelde) */
+  paletAdlari?: Record<string, string>;
 }) {
   const t = useT(KURULUM);
   const router = useRouter();
@@ -56,7 +59,7 @@ export function SetupFlow({
   const [error, setError] = useState<string | null>(null);
   const chosen = families.find((f) => f.id === family) ?? null;
   const name = office.displayName || office.name;
-  const paletteOptions = chosen ? paletteOptionsFor(chosen.config.colors.preset) : [];
+  const paletteOptions = chosen ? paletteOptionsFor(chosen.config.colors.preset, paletAdlari) : [];
   const paletteId = paletteOptions.find((p) => p.id === palette)?.id ?? paletteOptions[0]?.id ?? null;
   const chosenPalette = paletteOptions.find((p) => p.id === paletteId) ?? null;
 

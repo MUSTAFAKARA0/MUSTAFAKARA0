@@ -12,6 +12,8 @@ export const karayDiliAcik = (): boolean => process.env.KARAY_DIL === '1';
 export const KARAY_EN_IC_ROTA = '/karay-en';
 /** Bu istek İngilizce tanıtım sayfası mı? `yol`: /karay altındaki yol (ayrılmış alan adında `/en` → `/karay/en`) */
 export const karayEnMi = (yol: string): boolean => karayDiliAcik() && yol === '/karay/en';
+/** İngilizce adresin altındaki bilinmeyen yol (`/karay/en/yok`): sayfa yoktur, 404'ü İngilizcedir */
+export const karayEnAltindaMi = (yol: string): boolean => karayDiliAcik() && yol.startsWith('/karay/en/');
 
 /** Tanıtım sayfasının iç bağlantı adresi (üst menü, logo, alt bilgi); ayrılmış alan adında da açılır */
 export const karayAnaYol = (locale: Locale): string => (locale === 'en' ? '/karay/en' : '/karay');

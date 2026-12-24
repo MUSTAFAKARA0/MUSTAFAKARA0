@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
-import { PANEL_AYRINTI, PANEL_ROTALARI, SITE_ROTALARI } from '../support/dil-rotalari.mjs';
+import { KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI, SITE_ROTALARI } from '../support/dil-rotalari.mjs';
 import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
 import { KURUMSAL } from '@/i18n/tr/site/kurumsal';
 import { MENU } from '@/i18n/tr/site/menu';
@@ -18,6 +19,9 @@ import { turkceIzi } from '../support/turkce-izi.mjs';
  *  DK-02  ofis paneli: bütün ekranlar (tests/support/dil-rotalari.mjs)
  *  DK-03  ofis sitesi (/en)
  *  DK-04  karays.com (/karay/en)
+ *  DK-06  ilk kurulum sihirbazının bütün adımları (palet adları dahil)
+ *  DK-07  eşleşmeyen adresin 404'ü: panelde ve karays.com/en altında İngilizce, Türkçe adreste Türkçe. Bu sayfa dil anahtarları
+ *         kapalı derlemede durağandır ve Türkçe kalır (app/global-not-found.tsx); test derlemenin hangisi olduğunu kendisi okur
  *  Platform konsolu: İngilizcesi bitince KONSOL_ROTALARI doldurulur ve buraya DK-05 eklenir.
  *
  * İzinli Türkçe: `lang="tr"` işaretli metin (hukuki metin, ofisin Türkçe içeriği), yer adları (veritabanından) ve OFIS_ICERIGI'nde
@@ -165,8 +169,7 @@ test('DK-01: tarama bilerek bırakılan Türkçeyi bulur, lang="tr" işaretli me
   expect(await izler(page)).toEqual(['Kaydet', 'Pencereyi kapat']);
 });
 
-test('DK-02: ofis paneli', async ({ page }) => {
-  test.setTimeout(420_000);
+async function ingilizceGiris(page: Page) {
   await page.goto(`${S.kok}/admin/giris`);
   await page.locator('[data-panel-dil] [value=en]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -175,6 +178,11 @@ test('DK-02: ofis paneli', async ({ page }) => {
   await page.locator('#password').fill(PASSWORD);
   await page.locator('#password').press('Enter');
   await expect(page).not.toHaveURL(/\/giris/);
+}
+
+test('DK-02: ofis paneli', async ({ page }) => {
+  test.setTimeout(420_000);
+  await ingilizceGiris(page);
   for (const y of PANEL_AYRINTI) expect(S.kimlik[y], `${y}: kayıt yok`).toBeTruthy();
   const adres = (y: string) => S.kok + (S.kimlik[y] ? y.replace(/\[\w+\]/, S.kimlik[y]) : y);
   for (const y of [...PANEL_ROTALARI, ...PANEL_AYRINTI]) await tara(page, adres(y), OFIS_ICERIGI[y]);
@@ -195,4 +203,49 @@ test('DK-04: karays.com', async ({ page }) => {
   await page.locator('.ky-form button[type=submit]').click();
   await expect(page.locator('.ky-form .ky-alert')).toBeVisible();
   expect(await izler(page)).toEqual([]);
+});
+
+test('DK-06: ilk kurulum sihirbazı', async ({ page }) => {
+  test.setTimeout(120_000);
+  // Testin kendi ofisi: iki tasarım ailesine izinli ve kurulumu bekliyor
+  const aile = await service!.from('organization_design_families').insert(['klasik-guven', 'deniz-kiyisi'].map((family_id) => ({ organization_id: S.org, family_id })));
+  if (aile.error) throw aile.error;
+  const kurulum = await service!.from('organization_setup').upsert({ organization_id: S.org, state: 'setup_pending', origin: 'onboarding', step: 0, selected_family: null });
+  if (kurulum.error) throw kurulum.error;
+  try {
+    await ingilizceGiris(page);
+    await page.goto(S.kok + KURULUM_ROTASI);
+    await expect(page).toHaveURL(S.kok + KURULUM_ROTASI);
+    for (const adim of ['welcome', 'office', 'design', 'palette', 'preview', 'confirm']) {
+      const akis = page.locator(`[data-testid=setup-flow][data-step=${adim}]`);
+      await expect(akis).toBeVisible();
+      if (adim === 'design') await akis.getByRole('radio').first().click();
+      if (adim === 'palette') {
+        expect(await akis.locator('[data-palette]').count()).toBeGreaterThan(5);
+        await akis.locator('[data-palette=corporate-navy]').click();
+      }
+      if (adim === 'preview' || adim === 'confirm') await expect(akis).toContainText('Corporate Navy');
+      expect.soft(await izler(page), adim).toEqual([]);
+      if (adim !== 'confirm') await akis.getByRole('button', { name: 'Continue' }).click();
+    }
+  } finally {
+    await service!.from('organization_setup').delete().eq('organization_id', S.org);
+  }
+});
+
+test('DK-07: eşleşmeyen adresin 404 sayfası', async ({ page }) => {
+  const duragan = '/_not-found' in (JSON.parse(readFileSync('.next/prerender-manifest.json', 'utf8')) as { routes: Record<string, unknown> }).routes;
+  const bak = async (adres: string, dil: 'tr' | 'en') => {
+    const yanit = await page.goto(S.kok + adres);
+    expect(yanit!.status(), adres).toBe(404);
+    await expect(page.locator('html'), adres).toHaveAttribute('lang', dil);
+    await expect(page.getByRole('heading', { level: 1 }), adres).toHaveText(dil === 'en' ? 'Page not found.' : 'Sayfa bulunamadı.');
+    if (dil === 'en') expect(await izler(page), adres).toEqual([]);
+  };
+  const beklenen = duragan ? 'tr' : 'en';
+  await bak('/karay/en/no-such-page', beklenen);
+  await bak('/karay/no-such-page', 'tr');
+  await ingilizceGiris(page);
+  await bak('/admin/no-such-page', beklenen);
+  await bak('/karay/no-such-page', 'tr');
 });

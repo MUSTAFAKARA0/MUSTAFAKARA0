@@ -25,6 +25,7 @@ Anahtar: sunucu ortam değişkeni `KARAY_DIL=1`; varsayılan kapalıdır ve canl
 - İki sayfa AYNI bileşenleri kullanır; metinler `src/i18n/tr/karay/*` ve `src/i18n/en/karay/*` içindedir. İngilizcesi Türkçesiyle aynı iddia düzeyindedir: ekleme ya da çıkarma yapılmaz.
 - Yasal belgeler (`/karay/yasal/*`) çevrilmez; İngilizce sayfa Türkçesine bağlanır ve "The official text is in Turkish" yazar. Video, altyazı ve ekran görüntüleri Türkçedir; İngilizce sayfada belirtilir.
 - KARAYS ayarlarındaki SEO başlığı ve açıklaması Türkçe sayfa içindir; İngilizce sayfa sözlükteki metni kullanır.
+- `/en` altında bulunmayan adresin 404 sayfası İngilizcedir (`app/global-not-found.tsx`); Türkçe adresin 404'ü değişmez.
 - Dil yalnız adresten gelir; seçim saklanmaz (çerez ya da tarayıcı deposu yok). Talebin dili kaydedilmez: `platform_leads` tablosunda alan yoktur.
 - Test: `tests/unit/i18n-karay.test.mjs`, `tests/e2e/dil-kalan.spec.ts` (DK-04).
 

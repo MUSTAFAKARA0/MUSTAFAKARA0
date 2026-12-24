@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EN } from '@/i18n/en';
-import { PANEL_AYRINTI, PANEL_ROTALARI } from '../support/dil-rotalari.mjs';
+import { KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI } from '../support/dil-rotalari.mjs';
 import { turkceIzi } from '../support/turkce-izi.mjs';
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
@@ -92,10 +92,10 @@ test('KAL-04 İngilizce sözlükte Türkçe sözcük yok', () => {
 
 test('KAL-05 her panel ekranı e2e dil taramasının listesinde', () => {
   const admin = path.join(KOK, 'src/app/admin');
-  const ekranlar = ['(panel)', '(print)'].flatMap((g) =>
+  const ekranlar = ['(panel)', '(print)', 'kurulum'].flatMap((g) =>
     readdirSync(path.join(admin, g), { recursive: true })
       .filter((f) => /(^|\/)page\.tsx$/.test(f))
-      .map((f) => `/admin/${f.replace(/\/?page\.tsx$/, '')}`.replace(/\/$/, '')),
+      .map((f) => `/admin/${g.startsWith('(') ? '' : `${g}/`}${f.replace(/\/?page\.tsx$/, '')}`.replace(/\/$/, '')),
   );
-  assert.deepEqual([...PANEL_ROTALARI, ...PANEL_AYRINTI].sort(), ekranlar.sort());
+  assert.deepEqual([...PANEL_ROTALARI, ...PANEL_AYRINTI, KURULUM_ROTASI].sort(), ekranlar.sort());
 });

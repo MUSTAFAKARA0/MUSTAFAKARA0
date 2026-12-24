@@ -35,3 +35,7 @@ export function verifyPreviewToken(token: string | null | undefined, now = Date.
 }
 
 export const PREVIEW_MAX_AGE = TTL_SECONDS;
+
+/** Geçersiz ya da süresi dolmuş bağlantı: düz metin yanıtı panel kullanıcısı görür, dili bilinmez; panel dili açıksa iki dilde yazılır */
+export const gecersizBaglantiMetni = (ikiDilli: boolean): string =>
+  `Önizleme bağlantısı geçersiz veya süresi dolmuş. KARAYS panelinden yeni bağlantı oluşturun.${ikiDilli ? '\n\nThis preview link is not valid or has expired. Create a new link in the KARAYS panel.' : ''}`;

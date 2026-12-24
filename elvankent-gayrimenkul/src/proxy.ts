@@ -11,7 +11,7 @@ import {
   tenantKeyForHost,
   type TenantHostConfig,
 } from '@/platform/tenant/host';
-import { KARAY_EN_IC_ROTA, karayEnMi } from '@/i18n/karay-dil';
+import { KARAY_EN_IC_ROTA, karayEnAltindaMi, karayEnMi } from '@/i18n/karay-dil';
 import { dilYolu } from '@/i18n/yol';
 import { kiraciParcasi, SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { hstsForHost } from '@/platform/tenant/hsts';
@@ -156,12 +156,14 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   // API rotaları yeniden yazılmaz; kiracı başlığı güvenilir değerle iletilir
   if (route.kind === 'api' || route.kind === 'karay') {
+    if (karayEnAltindaMi(pathname)) requestHeaders.set(SITE_LOCALE_HEADER, 'en');
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
   if (route.kind === 'karay-rewrite') {
     // KARAY'a ayrılmış alan adında kök ve diğer yollar KARAY sayfasına gider
     const target = request.nextUrl.clone();
     target.pathname = `/karay${pathname === '/' ? '' : pathname}`;
+    if (karayEnAltindaMi(target.pathname)) requestHeaders.set(SITE_LOCALE_HEADER, 'en');
     return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
   }
 

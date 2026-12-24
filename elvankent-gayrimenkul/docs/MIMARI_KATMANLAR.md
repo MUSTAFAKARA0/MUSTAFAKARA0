@@ -418,7 +418,7 @@ Tema kodu tema adına göre dallanmaz; `applyTheme()` tema kaydından ve ayarlar
 | `app/karay/layout.tsx` — KARAY sayfası | `globals.css`, Poppins, KARAY teması | kiracı yazı tipleri (yalnızca tema vitrini önizlemesi) |
 | `app/global-not-found.tsx` | `globals.css`, sistem yazı tipi | next/font (paketleyici yazı tiplerini tüm rotalara ekliyordu) |
 
-Her kökün kendi `not-found.tsx`'i vardır. `tests/e2e/surface-isolation.spec.ts › SURF-11` platform/ofis sayfalarında tema CSS'i ve tema yazı tipi olmadığını doğrular.
+Her kökün kendi `not-found.tsx`'i vardır. `global-not-found.tsx` dil anahtarları (`PANEL_DIL`, `KARAY_DIL`) kapalı derlemede durağandır; biri açıksa istek anında çizilir ve dili `platform/auth/kok-404-dili.ts` seçer. `tests/e2e/surface-isolation.spec.ts › SURF-11` platform/ofis sayfalarında tema CSS'i ve tema yazı tipi olmadığını doğrular.
 
 ## Bu özellik nereye ait?
 

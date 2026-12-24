@@ -1662,10 +1662,14 @@
   "siteNoindex",
   "siteTitle"
  ],
+ "src/platform/auth/kok-404-dili.ts": [
+  "kok404Dili"
+ ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
  ],
  "src/platform/auth/panel-dili.ts": [
+  "PANEL_DIL_CEREZI",
   "konsolBasligi",
   "konsolDili",
   "konsolDiliGiris",
