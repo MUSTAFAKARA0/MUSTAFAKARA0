@@ -159,6 +159,8 @@ export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
 }
 
 export interface AdminPage {
+  /** Kayıt yoksa (şablon) null */
+  id: string | null;
   key: PageKey;
   title: string;
   body: string;
@@ -174,11 +176,12 @@ export async function getAdminPage(ctx: OrgContext, key: PageKey): Promise<Admin
   const def = PAGE_DEFINITIONS[key];
   const { data } = await ctx.supabase
     .from('pages')
-    .select('title, body, seo_title, seo_description, legal_reviewed, updated_at')
+    .select('id, title, body, seo_title, seo_description, legal_reviewed, updated_at')
     .eq('organization_id', ctx.org.id)
     .eq('key', key)
     .maybeSingle();
   return {
+    id: data?.id ?? null,
     key,
     title: data?.title ?? def.title,
     body: data?.body ?? def.template,

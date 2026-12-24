@@ -18,13 +18,13 @@ import { isNavItemActive, isNavItemOrChildActive } from '@/components/layout/nav
 function NavLink({ item, children, ...props }: { item: NavItem; children: React.ReactNode } & Omit<React.ComponentProps<'a'>, 'href'>) {
   if (item.external) {
     return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" {...props}>
+      <a href={item.href} target="_blank" rel="noopener noreferrer" lang={item.dil} {...props}>
         {children}
       </a>
     );
   }
   return (
-    <Link href={item.href} {...props}>
+    <Link href={item.href} lang={item.dil} {...props}>
       {children}
     </Link>
   );
@@ -100,7 +100,7 @@ export function HeaderActions({
   whatsappHref?: string | null;
   mobilePhoneHref?: string | null;
   showFavorites?: boolean;
-  cta?: { label: string; href: string } | null;
+  cta?: { label: string; href: string; dil?: 'tr' } | null;
 }) {
   const t = useT(UST_CUBUK);
   const { items: favorites } = useFavorites();
@@ -152,7 +152,7 @@ export function HeaderActions({
       )}
       {cta ? (
         <Button asChild size="sm" className="ml-1 hidden h-10 rounded-xl px-4 md:inline-flex">
-          <Link href={cta.href}>{cta.label}</Link>
+          <Link href={cta.href} lang={cta.dil}>{cta.label}</Link>
         </Button>
       ) : phoneHref ? (
         <Button asChild size="sm" className="ml-1 hidden h-10 rounded-xl px-4 md:inline-flex">

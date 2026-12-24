@@ -3,6 +3,10 @@
   "rescheduleAppointment",
   "rescheduleTask"
  ],
+ "src/app/actions/admin-ceviri.ts": [
+  "CeviriGirdisi",
+  "saveTranslation"
+ ],
  "src/app/actions/admin-content.ts": [
   "PageInput",
   "PostInput",
@@ -443,6 +447,12 @@
   "isPermanentApplyError",
   "notFound"
  ],
+ "src/modules/content/admin-ceviri.ts": [
+  "CeviriPaneli",
+  "KaynakMetin",
+  "getCeviriPaneli",
+  "kaynakMetni"
+ ],
  "src/modules/content/admin-queries.ts": [
   "AdminPage",
   "AdminPageRow",
@@ -462,6 +472,16 @@
   "listAdminRegions",
   "listRedirects",
   "postCounts"
+ ],
+ "src/modules/content/ceviri.ts": [
+  "CEVIRI_SUTUNU",
+  "CeviriAlanlari",
+  "CeviriIsareti",
+  "CeviriTuru",
+  "ceviriAlanlari",
+  "ceviriTablosuYok",
+  "ceviriler",
+  "cevrilmisKimlikler"
  ],
  "src/modules/content/default-pages.ts": [
   "PAGE_DEFINITIONS",
@@ -503,6 +523,7 @@
   "getPublishedPosts",
   "getRegionPageBySlug",
   "getRegionPages",
+  "listeCevrildi",
   "placeholderValues",
   "readingMinutes"
  ],

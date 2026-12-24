@@ -2,15 +2,15 @@ import type { ReactNode } from 'react';
 import { useLocale, useT } from '#i18n';
 import { ICERIK } from '@/i18n/tr/site/icerik';
 
-/** Ofisin yazdığı kısa metin: Türkçe olmayan sayfada `lang="tr"` ile işaretlenir (ekran okuyucu doğru okur). Türkçede sarılmaz. */
-export function OfisMetni({ children }: { children: ReactNode }) {
-  return useLocale() === 'tr' ? children : <span lang="tr">{children}</span>;
+/** Ofisin yazdığı kısa metin: İngilizcesi girilmemişse (`ceviri` yok) Türkçe olmayan sayfada `lang="tr"` ile işaretlenir. Türkçede sarılmaz. */
+export function OfisMetni({ children, ceviri }: { children: ReactNode; ceviri?: 'en' }) {
+  return useLocale() === 'tr' || ceviri ? children : <span lang="tr">{children}</span>;
 }
 
-/** Ofisin yazdığı uzun metin (sayfa, yazı, bölge anlatımı): Türkçe olmayan sayfada üstünde kısa not çıkar */
-export function OfisGovdesi({ children }: { children: ReactNode }) {
+/** Ofisin yazdığı uzun metin (sayfa, yazı, bölge anlatımı): İngilizcesi girilmemişse üstünde kısa not çıkar */
+export function OfisGovdesi({ children, ceviri }: { children: ReactNode; ceviri?: 'en' }) {
   const t = useT(ICERIK);
-  if (t.locale === 'tr') return children;
+  if (t.locale === 'tr' || ceviri) return children;
   return (
     <>
       <p className="mb-6 text-sm text-muted-foreground">{t('metinTurkce')}</p>

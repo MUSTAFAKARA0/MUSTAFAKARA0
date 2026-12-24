@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: 'Menü · Web Sitesi' };
 export default async function Page({ params }: PageProps<'/platform/siteler/[id]/menu'>) {
   const session = await requireSuperAdminPage();
   const site = await getSiteOr404(session, (await params).id);
-  return <NavigationForm initial={site.draft.navigation} defaults={defaultNavigation()} />;
+  return <NavigationForm initial={site.draft.navigation} defaults={defaultNavigation()} english={site.draft.header.languages.includes('en')} />;
 }

@@ -175,7 +175,7 @@ export function CompareView() {
                   <p className="mt-3 text-[12px] font-bold tracking-wide text-accent-ink uppercase">
                     {etiket.tur(p.listingType)} · {etiket.tip(p)}
                   </p>
-                  <Link href={`/ilan/${p.slug}`} className="mt-1 line-clamp-2 block text-[15px] leading-snug font-semibold hover:underline" lang={metinDili}>
+                  <Link href={`/ilan/${p.slug}`} className="mt-1 line-clamp-2 block text-[15px] leading-snug font-semibold hover:underline" lang={metinDili(p)}>
                     {p.title}
                   </Link>
                   <p className="numeric mt-1 text-[12.5px] text-muted-foreground">{p.referenceNo}</p>

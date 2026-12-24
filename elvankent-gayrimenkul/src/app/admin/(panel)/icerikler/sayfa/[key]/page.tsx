@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { IngilizceMetin } from '@/components/admin/content/ingilizce-metin';
 import { PageEditor } from '@/components/admin/content/page-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminPage } from '@/modules/content/admin-queries';
@@ -29,6 +30,8 @@ export default async function EditContentPage({ params }: PageProps<'/admin/icer
         siteBase={tenant?.siteAddress ?? null}
         siteHost={officeSiteHost(tenant?.siteAddress)}
       />
+      {/* Yasal sayfanın çevirisi yoktur; kaydedilmemiş sayfanın İngilizcesi sitenin hazır metnidir */}
+      {page.id && !def.legal && <IngilizceMetin ctx={ctx} tur="sayfa" id={page.id} />}
     </>
   );
 }

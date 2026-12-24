@@ -112,8 +112,8 @@ export function breadcrumbJsonLd(tenant: Tenant, items: Crumb[]) {
   };
 }
 
-/** Metni Türkçe kalan içeriğin İngilizce sayfasında içerik dili (Türkçe sayfanın çıktısı değişmez) */
-const turkceIcerik = (tenant: Tenant) => (tenant.locale === 'en' ? { inLanguage: 'tr-TR' } : {});
+/** İngilizce sayfada içeriğin kendi dili: çevrildiyse en-GB, yoksa tr-TR (Türkçe sayfanın çıktısı değişmez) */
+const icerikDili = (tenant: Tenant, ceviri: 'en' | undefined) => (tenant.locale === 'en' ? { inLanguage: ceviri ? 'en-GB' : 'tr-TR' } : {}); // i18n-disi: dil kodu
 
 function accommodationType(p: PropertyDetail): string {
   if (p.category !== 'konut') return 'Place';
@@ -122,7 +122,7 @@ function accommodationType(p: PropertyDetail): string {
   return 'Accommodation';
 }
 
-/** `t`: sayfa dilinin etiket çeviricisi. İlanın başlığı ve açıklaması Türkçedir: İngilizce sayfada içeriğin dili ayrıca yazılır */
+/** `t`: sayfa dilinin etiket çeviricisi. İngilizce sayfada ilan metninin dili ayrıca yazılır */
 export function listingJsonLd(tenant: Tenant, p: PropertyDetail, t: T<typeof ILAN.tr> = trCevirici(ILAN)) {
   const url = dildekiUrl(tenant, `/ilan/${p.slug}`);
   const place: Record<string, unknown> = {
@@ -158,7 +158,7 @@ export function listingJsonLd(tenant: Tenant, p: PropertyDetail, t: T<typeof ILA
     image: p.images.slice(0, 8).map((img) => absolute(tenant, mediaUrl(img, 1440))),
     identifier: p.referenceNo,
     category: `${t(`tur.${p.listingType}`)} ${t(`kategori.${p.category}`)}`,
-    ...turkceIcerik(tenant),
+    ...icerikDili(tenant, p.ceviri),
     about: place,
     ...(p.price
       ? {
@@ -178,7 +178,7 @@ export function listingJsonLd(tenant: Tenant, p: PropertyDetail, t: T<typeof ILA
 
 export function articleJsonLd(
   tenant: Tenant,
-  post: { slug: string; title: string; excerpt: string | null; publishedAt: string; updatedAt: string; imageUrl: string | null },
+  post: { slug: string; title: string; excerpt: string | null; publishedAt: string; updatedAt: string; imageUrl: string | null; ceviri?: 'en' },
 ) {
   return {
     '@context': 'https://schema.org',
@@ -187,7 +187,7 @@ export function articleJsonLd(
     ...(post.excerpt ? { description: post.excerpt } : {}),
     url: dildekiUrl(tenant, `/blog/${post.slug}`),
     mainEntityOfPage: dildekiUrl(tenant, `/blog/${post.slug}`),
-    ...turkceIcerik(tenant),
+    ...icerikDili(tenant, post.ceviri),
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     ...(post.imageUrl ? { image: [absolute(tenant, post.imageUrl)] } : {}),

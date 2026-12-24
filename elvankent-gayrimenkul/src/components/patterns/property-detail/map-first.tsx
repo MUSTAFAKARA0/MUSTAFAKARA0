@@ -32,7 +32,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
         <header className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <TypeLine p={p} />
-            <h1 className="mt-2 max-w-4xl font-display text-display-lg text-foreground" lang={metinDili}>{p.title}</h1>
+            <h1 className="mt-2 max-w-4xl font-display text-display-lg text-foreground" lang={metinDili(p)}>{p.title}</h1>
             <LocationLine m={m} />
           </div>
           <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
@@ -72,7 +72,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
             <DemoNote p={p} />
             {p.description && (
               <DetailSection id="aciklama" title={t('aciklama')}>
-                <IlanAciklamasi metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
+                <IlanAciklamasi dil={metinDili(p)} metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </DetailSection>
             )}
             <DetailSection id="ozellikler" title={t('ozellikler')}>

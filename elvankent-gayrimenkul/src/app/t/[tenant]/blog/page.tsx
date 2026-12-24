@@ -15,7 +15,7 @@ import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { MENU } from '@/i18n/tr/site/menu';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
-import { getPostsPage, type PostSummary } from '@/modules/content/queries';
+import { getPostsPage, listeCevrildi, type PostSummary } from '@/modules/content/queries';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
@@ -33,14 +33,15 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   const title = page > 1 ? t('baslikSayfa', { sayfa: page }) : t('baslik');
   const description = t('metaAciklama', { ofis: tenant.settings.display_name });
   const canonical = page > 1 ? `/blog?sayfa=${page}` : '/blog';
-  // Yazılar ofisin Türkçe metnidir: İngilizce liste dizine eklenmez; ofisin Türkçe arama motoru metni de kullanılmaz
+  // Türkçe kalan yazı varsa İngilizce liste dizine eklenmez; ofisin Türkçe arama motoru metni İngilizcede hiç kullanılmaz
   const en = tenant.locale === 'en';
+  const ceviriVar = await listeCevrildi(tenant, 'yazi');
   return applyPageSeo(page > 1 || en ? undefined : await sitePageSettings(tenant, 'blog'), {
     title,
     description,
-    ...pageCanonical(tenant, canonical),
+    ...pageCanonical(tenant, canonical, { ceviriVar }),
     ...pageShare(tenant, { title, description, path: canonical }, (await getSiteView(tenant)).preview),
-    ...(en ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
+    ...(en && !ceviriVar ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
   });
 }
 
@@ -70,13 +71,13 @@ function PostCard({ post, featured = false }: { post: PostSummary; featured?: bo
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
         </p>
         {featured ? (
-          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
+          <h2 className="mt-2 font-display text-display-lg text-foreground group-hover:underline"><OfisMetni ceviri={post.ceviri}>{post.title}</OfisMetni></h2>
         ) : (
-          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni>{post.title}</OfisMetni></h2>
+          <h2 className="mt-1.5 text-[17.5px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni ceviri={post.ceviri}>{post.title}</OfisMetni></h2>
         )}
         {post.excerpt && (
           <p className={featured ? 'mt-4 text-[16.5px] leading-relaxed text-muted-foreground' : 'mt-2 line-clamp-3 text-[14.5px] leading-relaxed text-muted-foreground'}>
-            <OfisMetni>{post.excerpt}</OfisMetni>
+            <OfisMetni ceviri={post.ceviri}>{post.excerpt}</OfisMetni>
           </p>
         )}
         {featured && (

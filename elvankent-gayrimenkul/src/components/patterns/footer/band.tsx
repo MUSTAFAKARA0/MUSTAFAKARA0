@@ -43,7 +43,7 @@ export function BandFooter(props: FooterPatternInput) {
       <div className="container-page kp-ftr-cols">
         <div>
           {m.logo()}
-          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80">{m.about}</p>}
+          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80" lang={m.aboutDili}>{m.about}</p>}
           {(m.email || m.address) && (
             <ul className="mt-5 space-y-1.5 text-[14px] text-inverse-foreground/80">
               {m.email && (
@@ -59,7 +59,7 @@ export function BandFooter(props: FooterPatternInput) {
           <SocialList m={m} className="mt-6 flex flex-wrap gap-2" />
         </div>
         {columns.map((c) => (
-          <nav key={c.id} aria-label={c.title}>
+          <nav key={c.id} aria-label={c.title} lang={c.dil}>
             <h2 className="kp-ftr-head">{c.title}</h2>
             <ul className="space-y-2">
               {c.links.map((l) => (

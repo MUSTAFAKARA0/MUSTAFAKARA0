@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const { tenant: key, slug } = await params;
   const tenant = await publicTenantForRoute(decodeURIComponent(key));
   if (!tenant) return new Response('Not found', { status: 404 });
-  const p = await getPublicPropertyBySlug(tenant.id, decodeURIComponent(slug));
+  const p = await getPublicPropertyBySlug(tenant.id, decodeURIComponent(slug), tenant.locale ?? 'tr');
   if (!p) return new Response('Not found', { status: 404 });
 
   const s = tenant.settings;

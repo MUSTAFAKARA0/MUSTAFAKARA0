@@ -13,6 +13,7 @@ import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { BOLGE } from '@/i18n/tr/site/bolge';
 import { MENU } from '@/i18n/tr/site/menu';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { cevrilmisKimlikler } from '@/modules/content/ceviri';
 import { getRegionPageBySlug } from '@/modules/content/queries';
 import { Markdown } from '@/modules/content/markdown';
 import { CURRENCY_SYMBOLS, type CriteriaCurrency } from '@/modules/crm/criteria-schema';
@@ -41,14 +42,15 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   const thin = result.total === 0 && region.body.length < 400;
   const t = getT(BOLGE);
   const en = tenant.locale === 'en';
+  const ceviriVar = Boolean(region.ceviri) || (await cevrilmisKimlikler(tenant, 'bolge')).has(region.id);
   const title = (en ? null : region.seoTitle) ?? t('bolgeBaslik', { bolge: region.name });
-  const description = en ? t('bolgeMeta', { bolge: region.name }) : (region.seoDescription ?? region.intro ?? undefined);
+  const description = en ? ((region.ceviri && region.intro) || t('bolgeMeta', { bolge: region.name })) : (region.seoDescription ?? region.intro ?? undefined);
   return {
     title,
     description,
-    ...pageCanonical(tenant, `/bolgeler/${region.slug}`),
+    ...pageCanonical(tenant, `/bolgeler/${region.slug}`, { ceviriVar, dizinDisi: thin }),
     ...pageShare(tenant, { title, description, path: `/bolgeler/${region.slug}` }, (await getSiteView(tenant)).preview),
-    ...pageRobots(await siteIsNoindex(tenant), thin || en ? { index: false, follow: true } : null),
+    ...pageRobots(await siteIsNoindex(tenant), thin || (en && !region.ceviri) ? { index: false, follow: true } : null),
   };
 }
 
@@ -84,7 +86,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
         tenant={tenant}
         eyebrow={t('bolgeRehberi')}
         title={t('bolgeBaslik', { bolge })}
-        description={region.intro ? <OfisMetni>{region.intro}</OfisMetni> : undefined}
+        description={region.intro ? <OfisMetni ceviri={region.ceviri}>{region.intro}</OfisMetni> : undefined}
         crumbs={[
           { name: getT(MENU)('bolgeler'), path: '/bolgeler' },
           { name: region.name, path: `/bolgeler/${region.slug}` },
@@ -126,7 +128,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
 
         {region.body && (
           <section className="max-w-3xl">
-            <OfisGovdesi>
+            <OfisGovdesi ceviri={region.ceviri}>
               <Markdown source={region.body} className="prose-content" />
             </OfisGovdesi>
           </section>
@@ -160,10 +162,10 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
                 {region.faqs.map((f) => (
                   <details key={f.q} className="group py-4">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold [&::-webkit-details-marker]:hidden">
-                      <OfisMetni>{f.q}</OfisMetni>
+                      <OfisMetni ceviri={region.ceviri}>{f.q}</OfisMetni>
                       <ChevronDown className="size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" aria-hidden />
                     </summary>
-                    <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground"><OfisMetni>{f.a}</OfisMetni></p>
+                    <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground"><OfisMetni ceviri={region.ceviri}>{f.a}</OfisMetni></p>
                   </details>
                 ))}
               </div>

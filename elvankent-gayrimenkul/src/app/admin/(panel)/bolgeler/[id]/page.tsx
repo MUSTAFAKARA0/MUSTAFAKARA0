@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { IngilizceMetin } from '@/components/admin/content/ingilizce-metin';
 import { RegionEditor } from '@/components/admin/content/region-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminRegion } from '@/modules/content/admin-queries';
@@ -28,6 +29,7 @@ export default async function EditRegionPage({ params }: PageProps<'/admin/bolge
         siteBase={tenant?.siteAddress ?? null}
         siteHost={officeSiteHost(tenant?.siteAddress)}
       />
+      <IngilizceMetin ctx={ctx} tur="bolge" id={region.id} />
     </>
   );
 }

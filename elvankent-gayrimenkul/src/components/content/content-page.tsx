@@ -37,9 +37,9 @@ export async function contentPageMetadata(tenantKey: string, key: PageKey): Prom
     ...applyPageSeo(settings, {
       title: page.seoTitle ?? settings?.title ?? page.title,
       description: page.seoDescription ?? (markdownToPlainText(page.body, 160) || page.description),
-      ...pageCanonical(tenant, page.path),
+      ...pageCanonical(tenant, page.path, { ceviriVar: page.ceviriVar }),
     }),
-    ...(tenant.locale === 'en' && !page.isTemplate ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
+    ...(tenant.locale === 'en' && !page.isTemplate && !page.ceviri ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
   };
 }
 
@@ -81,7 +81,7 @@ export async function ContentPageView({ tenantKey, pageKey, children }: { tenant
           ) : page.isTemplate ? (
             govde
           ) : (
-            <OfisGovdesi>{govde}</OfisGovdesi>
+            <OfisGovdesi ceviri={page.ceviri}>{govde}</OfisGovdesi>
           )}
           {page.updatedAt && <p className="mt-10 text-sm text-muted-foreground">{t('sonGuncelleme', { tarih: formatDate(page.updatedAt) })}</p>}
           {children}

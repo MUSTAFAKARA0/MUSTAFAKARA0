@@ -99,7 +99,7 @@ export function PropertyCard({
           <span className="line-clamp-1">{propertyLocation(p)}</span>
         </p>
         <h3 className="pc-title mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">
-          <Link href={href} className="rounded-sm after:absolute after:inset-0 after:z-[1] after:rounded-[1.25rem] after:content-['']" lang={metinDili}>
+          <Link href={href} className="rounded-sm after:absolute after:inset-0 after:z-[1] after:rounded-[1.25rem] after:content-['']" lang={metinDili(p)}>
             {p.title}
             <LinkPendingOverlay />
           </Link>

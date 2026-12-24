@@ -32,7 +32,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
           <aside aria-label={t('kunye')} className="kp-spec-sheet max-lg:contents lg:sticky lg:top-24 lg:self-start">
             <div className="max-lg:order-1 max-lg:border-t-2 max-lg:border-foreground max-lg:pt-5">
             <TypeLine p={p} />
-            <h1 className="mt-3 font-display text-display-lg text-foreground" lang={metinDili}>{p.title}</h1>
+            <h1 className="mt-3 font-display text-display-lg text-foreground" lang={metinDili(p)}>{p.title}</h1>
             <LocationLine m={m} />
             <MetaLine p={p} />
             <div className="kp-spec-price mt-6">
@@ -59,7 +59,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
             </DetailSection>
             {p.description && (
               <DetailSection id="aciklama" title={t('aciklama')}>
-                <IlanAciklamasi metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
+                <IlanAciklamasi dil={metinDili(p)} metin={p.description} className="listing-description prose-content max-w-3xl whitespace-pre-line" />
               </DetailSection>
             )}
             {p.features.length > 0 && (

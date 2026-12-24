@@ -21,6 +21,8 @@ export type PropertyHighlight = 'complex' | 'credit' | 'furnished' | 'elevator' 
 
 /** İlan kartı (liste, ana sayfa, favoriler, karşılaştırma) */
 export interface PropertyCard {
+  /** İngilizce sayfada başlık ve açıklama ofisin İngilizcesiyse 'en'; yoksa metin Türkçedir */
+  ceviri?: 'en';
   id: string;
   slug: string;
   referenceNo: string;

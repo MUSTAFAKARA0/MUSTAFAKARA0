@@ -37,7 +37,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
             {etiket.tur(p.listingType)}
             {p.typeName ? ` · ${etiket.tip(p)}` : ''}
           </p>
-          <h1 className="mt-4 font-display text-display-2xl text-foreground" lang={metinDili}>{p.title}</h1>
+          <h1 className="mt-4 font-display text-display-2xl text-foreground" lang={metinDili(p)}>{p.title}</h1>
           <LocationLine m={m} className="mt-4 flex items-center justify-center gap-1.5 text-[15.5px] text-muted-foreground" />
           <p className="numeric mt-8 text-[1.75rem] font-medium tracking-tight text-foreground">{m.priceLabel}</p>
           <div className="flex justify-center">
@@ -57,7 +57,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
           <DemoNote p={p} />
           {p.description && (
             <section id="aciklama" aria-label={t('aciklama')} className="kp-prose su-sec">
-              <IlanAciklamasi metin={p.description} className="listing-description prose-content whitespace-pre-line" />
+              <IlanAciklamasi dil={metinDili(p)} metin={p.description} className="listing-description prose-content whitespace-pre-line" />
             </section>
           )}
           <DetailSection id="ozellikler" title={t('ozellikler')}>

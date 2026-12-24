@@ -1,7 +1,10 @@
 import { useLocale } from '#i18n';
 
 /**
- * Ofisin yazdığı ilan başlığı ve açıklaması henüz yalnız Türkçedir: Türkçe olmayan sayfada `lang="tr"` ile işaretlenir
- * (ekran okuyucu doğru okur, tarayıcı çevirebilir). Türkçe sayfada nitelik yazılmaz.
+ * Ofisin yazdığı ilan başlığı ve açıklamasının dili: İngilizcesi girilmemişse Türkçe olmayan sayfada `lang="tr"` ile işaretlenir
+ * (ekran okuyucu doğru okur, tarayıcı çevirebilir). Türkçe sayfada ve çevrilmiş ilanda nitelik yazılmaz.
  */
-export const useIlanMetniDili = (): 'tr' | undefined => (useLocale() === 'tr' ? undefined : 'tr');
+export function useIlanMetniDili(): (p: { ceviri?: 'en' }) => 'tr' | undefined {
+  const locale = useLocale();
+  return (p) => (locale === 'tr' || p.ceviri ? undefined : 'tr');
+}

@@ -9,6 +9,8 @@ export interface NavItem {
   /** Aktif sayılacak yol önekleri */
   match?: string[];
   external?: boolean;
+  /** İngilizce sayfada Türkçe kalan etiket: bağlantı `lang="tr"` alır */
+  dil?: 'tr';
   children?: NavItem[];
 }
 
@@ -55,10 +57,11 @@ function fromConfig(items: NavItemConfig[], view: SiteView, hasBlog: boolean): N
       href: i.href,
       label: i.label,
       external: /^https?:/.test(i.href),
+      ...(i.dil ? { dil: i.dil } : {}),
       match: /^\//.test(i.href) && i.href !== '/' ? [i.href.split(/[?#]/)[0]] : undefined,
       children: i.children
         .filter((c) => c.visible && isHrefAvailable(c.href, view, hasBlog))
-        .map((c) => ({ href: c.href, label: c.label, external: /^https?:/.test(c.href) })),
+        .map((c) => ({ href: c.href, label: c.label, external: /^https?:/.test(c.href), ...(c.dil ? { dil: c.dil } : {}) })),
     }));
 }
 

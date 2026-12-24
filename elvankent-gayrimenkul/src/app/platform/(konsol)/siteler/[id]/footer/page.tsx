@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: 'Footer · Web Sitesi' };
 export default async function Page({ params }: PageProps<'/platform/siteler/[id]/footer'>) {
   const session = await requireSuperAdminPage();
   const site = await getSiteOr404(session, (await params).id);
-  return <FooterForm initial={site.draft.footer} defaults={defaultFooterColumns()} />;
+  return <FooterForm initial={site.draft.footer} defaults={defaultFooterColumns()} english={site.draft.header.languages.includes('en')} />;
 }

@@ -23,11 +23,11 @@ export function StructuredFooter(props: FooterPatternInput) {
       <div className="container-page kp-ftr-grid">
         <div className="kp-ftr-cell">
           {m.logo()}
-          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80">{m.about}</p>}
+          {m.about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-inverse-foreground/80" lang={m.aboutDili}>{m.about}</p>}
           <SocialList m={m} className="mt-6 flex flex-wrap gap-2" />
         </div>
         {m.columns.map((c, i) => (
-          <nav key={c.id} aria-label={c.title} className="kp-ftr-cell">
+          <nav key={c.id} aria-label={c.title} lang={c.dil} className="kp-ftr-cell">
             <h2 className="kp-ftr-head">
               <span className="numeric">{pad(i + 1)}</span> {c.title}
             </h2>

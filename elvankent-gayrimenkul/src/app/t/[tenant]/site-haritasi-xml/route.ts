@@ -1,4 +1,5 @@
-import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
+import { cevrilmisKimlikler } from '@/modules/content/ceviri';
+import { getContentPage, getPublishedPosts, getRegionPages, listeCevrildi } from '@/modules/content/queries';
 import { LISTING_TYPE_TO_SLUG, type ListingType } from '@/modules/properties/constants';
 import { getInventoryCounts, getRegionCounts, getSitemapProperties } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
@@ -13,6 +14,8 @@ interface Entry {
   path: string;
   lastModified?: string;
   priority?: number;
+  /** Ofisin yazdığı içeriğin İngilizcesi var */
+  ceviriVar?: boolean;
   /** İngilizcesi açık ofiste iki dilde de dizine açık sayfanın dil karşılıkları */
   diller?: Record<string, string>;
 }
@@ -48,6 +51,10 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
     getPublishedPosts(tenant.id, 500),
   ]);
 
+  const cokDilli = listed && ingilizceYayinda(tenant);
+  const YOK: ReadonlySet<string> = new Set();
+  const [ilanEn, yaziEn, bolgeEn] = cokDilli ? await Promise.all([cevrilmisKimlikler(tenant, 'ilan'), cevrilmisKimlikler(tenant, 'yazi'), cevrilmisKimlikler(tenant, 'bolge')]) : [YOK, YOK, YOK];
+
   const entries: Entry[] = [{ path: '/', priority: 1 }];
   if (inventory.total > 0) entries.push({ path: '/ilanlar', priority: 0.9 });
 
@@ -75,24 +82,27 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   }
 
   if (regions.length > 0 && pageOn('bolgeler')) {
-    entries.push({ path: '/bolgeler', priority: 0.6 });
-    for (const r of regions) entries.push({ path: `/bolgeler/${r.slug}`, priority: 0.6 });
+    entries.push({ path: '/bolgeler', priority: 0.6, ceviriVar: regions.every((r) => bolgeEn.has(r.id)) });
+    for (const r of regions) entries.push({ path: `/bolgeler/${r.slug}`, priority: 0.6, ceviriVar: bolgeEn.has(r.id) });
   }
 
-  for (const p of properties) entries.push({ path: `/ilan/${p.slug}`, lastModified: p.updated_at, priority: 0.8 });
+  for (const p of properties) entries.push({ path: `/ilan/${p.slug}`, lastModified: p.updated_at, priority: 0.8, ceviriVar: ilanEn.has(p.id) });
 
   if (posts.length > 0 && pageOn('blog')) {
-    entries.push({ path: '/blog', priority: 0.5 });
-    for (const post of posts) entries.push({ path: `/blog/${post.slug}`, lastModified: post.publishedAt, priority: 0.5 });
+    entries.push({ path: '/blog', priority: 0.5, ceviriVar: cokDilli && (await listeCevrildi(tenant, 'yazi')) });
+    for (const post of posts) entries.push({ path: `/blog/${post.slug}`, lastModified: post.publishedAt, priority: 0.5, ceviriVar: yaziEn.has(post.id) });
   }
 
-  for (const key of ['hakkimizda', 'hizmetlerimiz', 'iletisim', 'degerleme'] as const) if (pageOn(key)) entries.push({ path: `/${key}`, priority: 0.5 });
+  const kurumsal = { hakkimizda: 'about', hizmetlerimiz: 'services' } as const;
+  for (const key of ['hakkimizda', 'hizmetlerimiz', 'iletisim', 'degerleme'] as const) {
+    if (!pageOn(key)) continue;
+    entries.push({ path: `/${key}`, priority: 0.5, ceviriVar: cokDilli && (key === 'hakkimizda' || key === 'hizmetlerimiz') && (await getContentPage(tenant, kurumsal[key])).ceviriVar });
+  }
   for (const path of ['/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari']) entries.push({ path, priority: 0.2 });
 
-  const cokDilli = listed && ingilizceYayinda(tenant);
   if (cokDilli) {
     for (const e of [...entries]) {
-      const diller = hreflangYollari(e.path);
+      const diller = hreflangYollari(e.path, e.ceviriVar);
       if (!diller) continue;
       e.diller = diller;
       entries.push({ ...e, path: diller.en });

@@ -74,6 +74,8 @@ export interface Tenant {
   siteState: SiteState;
   /** Sayfanın dili; yoksa Türkçe. Yalnız İngilizcesi açık ofisin /en sayfalarında 'en' (site-config/load › cozSiteTenant) */
   locale?: Locale;
+  /** İngilizce sayfada: imzalı taslak önizlemesi açık (üst verideki robots düzenin noindex, nofollow kararında kalır) */
+  onizleme?: true;
 }
 
 

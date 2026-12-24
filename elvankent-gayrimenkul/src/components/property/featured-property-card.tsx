@@ -57,7 +57,7 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
           {etiket.tur(p.listingType)} · {etiket.tip(p)}
         </p>
         <h3 className="mt-3 font-display text-[1.5rem] leading-tight text-balance text-foreground sm:text-[1.75rem]">
-          <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
+          <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili(p)}>
             {p.title}
           </Link>
         </h3>

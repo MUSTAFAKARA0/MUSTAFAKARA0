@@ -1,11 +1,15 @@
 import { Fragment, type ReactNode } from 'react';
+import { useLocale } from '#i18n';
+import type { Locale } from '@/i18n/cekirdek';
+import { dilliYol } from '@/i18n/yol';
 
 /**
  * Güvenli Markdown alt kümesi → React öğeleri.
  *
  * HTML'e hiç izin verilmez (dangerouslySetInnerHTML kullanılmaz); tüm metin
  * React tarafından kaçışlanır. Bağlantılarda yalnızca http(s), mailto, tel ve
- * site içi (/ veya #) adreslere izin verilir → XSS yüzeyi yoktur.
+ * site içi (/ veya #) adreslere izin verilir → XSS yüzeyi yoktur. İngilizce sayfada
+ * site içi adres /en öneki alır (yasal sayfalar hariç).
  *
  * Desteklenen: ## / ### başlık, paragraf, **kalın**, *italik*, [bağlantı](url),
  * - / 1. listeler, > alıntı, | tablo |, --- ayırıcı.
@@ -13,7 +17,7 @@ import { Fragment, type ReactNode } from 'react';
 
 const SAFE_URL = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
 
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
+function renderInline(text: string, keyPrefix: string, dil: Locale): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|\[([^\]]+)\]\(([^)\s]+)\))/g;
   let last = 0;
@@ -31,7 +35,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       if (SAFE_URL.test(href)) {
         const external = /^https?:\/\//i.test(href);
         nodes.push(
-          <a key={key} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+          <a key={key} href={dilliYol(dil, href)} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             {match[5]}
           </a>,
         );
@@ -131,17 +135,18 @@ export function fillPlaceholders(source: string, values: Record<string, string |
 
 export function Markdown({ source, className }: { source: string; className?: string }) {
   const blocks = parseBlocks(source);
+  const dil = useLocale();
   return (
     <div className={className}>
       {blocks.map((b, idx) => {
         const key = `b${idx}`;
         switch (b.type) {
           case 'h2':
-            return <h2 key={key}>{renderInline(b.text, key)}</h2>;
+            return <h2 key={key}>{renderInline(b.text, key, dil)}</h2>;
           case 'h3':
-            return <h3 key={key}>{renderInline(b.text, key)}</h3>;
+            return <h3 key={key}>{renderInline(b.text, key, dil)}</h3>;
           case 'quote':
-            return <blockquote key={key}>{renderInline(b.text, key)}</blockquote>;
+            return <blockquote key={key}>{renderInline(b.text, key, dil)}</blockquote>;
           case 'hr':
             return <hr key={key} />;
           case 'ul':
@@ -150,7 +155,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             return (
               <List key={key}>
                 {b.items.map((item, j) => (
-                  <li key={`${key}-${j}`}>{renderInline(item, `${key}-${j}`)}</li>
+                  <li key={`${key}-${j}`}>{renderInline(item, `${key}-${j}`, dil)}</li>
                 ))}
               </List>
             );
@@ -163,7 +168,7 @@ export function Markdown({ source, className }: { source: string; className?: st
                     <tr>
                       {b.header.map((h, j) => (
                         <th key={j} scope="col">
-                          {renderInline(h, `${key}-h${j}`)}
+                          {renderInline(h, `${key}-h${j}`, dil)}
                         </th>
                       ))}
                     </tr>
@@ -172,7 +177,7 @@ export function Markdown({ source, className }: { source: string; className?: st
                     {b.rows.map((row, r) => (
                       <tr key={r}>
                         {row.map((cell, c) => (
-                          <td key={c}>{renderInline(cell, `${key}-${r}-${c}`)}</td>
+                          <td key={c}>{renderInline(cell, `${key}-${r}-${c}`, dil)}</td>
                         ))}
                       </tr>
                     ))}
@@ -181,7 +186,7 @@ export function Markdown({ source, className }: { source: string; className?: st
               </div>
             );
           default:
-            return <p key={key}>{renderInline(b.text, key)}</p>;
+            return <p key={key}>{renderInline(b.text, key, dil)}</p>;
         }
       })}
     </div>
@@ -191,5 +196,5 @@ export function Markdown({ source, className }: { source: string; className?: st
 export { markdownToPlainText } from '@/modules/content/plain-text';
 
 export function MarkdownFragment({ text }: { text: string }) {
-  return <Fragment>{renderInline(text, 'f')}</Fragment>;
+  return <Fragment>{renderInline(text, 'f', useLocale())}</Fragment>;
 }

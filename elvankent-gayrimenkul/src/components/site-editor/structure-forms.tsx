@@ -266,6 +266,19 @@ export function HeaderForm({
                     }
                   />
                 </Field>
+                {h.languages.includes("en") && (
+                  <Field label="Düğme yazısı (İngilizce)" htmlFor="h-cta-en" optional>
+                    <Input
+                      id="h-cta-en"
+                      lang="en"
+                      maxLength={40}
+                      value={cta.en ?? ""}
+                      onChange={(e) =>
+                        setCta((c) => ({ ...c, en: e.target.value || undefined }))
+                      }
+                    />
+                  </Field>
+                )}
               </div>
             )}
           </div>
@@ -287,6 +300,25 @@ export function HeaderForm({
               }
               label="Menüde WhatsApp düğmesi"
             />
+          </div>
+        </section>
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-[15px] font-bold">Diller</h2>
+          <div className="mt-4 space-y-3">
+            <Switch
+              checked={h.languages.includes("en")}
+              onCheckedChange={(v) => set("languages", v ? ["en"] : [])}
+              label="İngilizce siteyi aç"
+              description="Yayınladığınızda siteniz /en altında İngilizce de açılır; ziyaretçi üst çubuktan dil seçer."
+            />
+            {h.languages.includes("en") && (
+              <p className="text-[12.5px] text-muted-foreground">
+                Otomatik çeviri yapılmaz: İngilizcesini yazmadığınız ilan ve
+                sayfa metinleri Türkçe görünür. KVKK ve diğer yasal metinlerin
+                resmî dili Türkçedir. Menü ve ana sayfa metinlerinin
+                İngilizcesini kendi sekmelerinde yazabilirsiniz.
+              </p>
+            )}
           </div>
         </section>
         <p className="text-[13px] text-muted-foreground">
@@ -334,6 +366,29 @@ const INTERNAL_PAGES: { href: string; label: string }[] = [
   { href: "/hakkimizda", label: "Hakkımızda" },
   { href: "/iletisim", label: "İletişim" },
 ];
+
+/** İngilizcesi açık sitede bağlantı ve sütun adının isteğe bağlı İngilizcesi */
+function EnglishLabel({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (v: string | undefined) => void;
+}) {
+  return (
+    <Input
+      aria-label={`${label}: İngilizce yazı`}
+      lang="en"
+      value={value ?? ""}
+      maxLength={40}
+      onChange={(e) => onChange(e.target.value || undefined)}
+      placeholder="İngilizce (isteğe bağlı)"
+      className="sm:max-w-52"
+    />
+  );
+}
 
 function LinkEditor({
   label,
@@ -405,9 +460,12 @@ function LinkEditor({
 export function NavigationForm({
   initial,
   defaults,
+  english = false,
 }: {
   initial: NavItemConfig[] | null;
   defaults: NavItemConfig[];
+  /** Taslakta İngilizce site açık: isteğe bağlı İngilizce alanlar görünür */
+  english?: boolean;
 }) {
   const start = initial ?? defaults;
   const [items, setItems] = useState<NavItemConfig[]>(start);
@@ -440,6 +498,13 @@ export function NavigationForm({
                 href={it.href}
                 onChange={(v) => update(i, v)}
               />
+              {english && (
+                <EnglishLabel
+                  label={it.label}
+                  value={it.en}
+                  onChange={(en) => update(i, { en })}
+                />
+              )}
               <RowControls
                 label={it.label || "Öğe"}
                 index={i}
@@ -468,6 +533,19 @@ export function NavigationForm({
                         })
                       }
                     />
+                    {english && (
+                      <EnglishLabel
+                        label={c.label}
+                        value={c.en}
+                        onChange={(en) =>
+                          update(i, {
+                            children: it.children.map((x, m) =>
+                              m === k ? { ...x, en } : x,
+                            ),
+                          })
+                        }
+                      />
+                    )}
                     <RowControls
                       label={c.label || "Alt öğe"}
                       index={k}
@@ -579,10 +657,65 @@ const SECTION_NAMES: Record<HomeSectionType, string> = {
   spotlight: "Seçilmiş ilan (editoryal)",
 };
 
+type HomeEnglish = NonNullable<HomeSectionConfig["en"]>;
+
+/** Ana sayfa bölümünün isteğe bağlı İngilizce metni; Türkçesi yazılmış alanlar için görünür */
+function HomeEnglishFields({
+  s,
+  onChange,
+}: {
+  s: HomeSectionConfig;
+  onChange: (en: HomeEnglish | undefined) => void;
+}) {
+  const fields: { key: keyof HomeEnglish; label: string; max: number; rows?: number }[] = [
+    { key: "eyebrow", label: "Üst etiket", max: 40 },
+    { key: "title", label: "Başlık", max: 120 },
+    { key: "description", label: "Açıklama", max: 400, rows: 2 },
+    { key: "body", label: "Metin", max: 4000, rows: 6 },
+    { key: "ctaLabel", label: "Düğme yazısı", max: 40 },
+  ];
+  const shown = fields.filter((f) => s[f.key] || s.en?.[f.key]);
+  if (shown.length === 0) return null;
+  const set = (key: keyof HomeEnglish, v: string) => {
+    const rest = Object.entries({ ...s.en, [key]: v }).filter(([, x]) => x);
+    onChange(rest.length > 0 ? Object.fromEntries(rest) : undefined);
+  };
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-border p-3 sm:col-span-2">
+      <legend className="px-1 text-[13px] font-semibold">
+        İngilizce (isteğe bağlı)
+      </legend>
+      {shown.map((f) => {
+        const props = {
+          id: `${s.id}-en-${f.key}`,
+          lang: "en",
+          maxLength: f.max,
+          value: s.en?.[f.key] ?? "",
+          onChange: (
+            e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+          ) => set(f.key, e.target.value),
+        };
+        return (
+          <Field key={f.key} label={f.label} htmlFor={props.id}>
+            {f.rows ? <Textarea rows={f.rows} {...props} /> : <Input {...props} />}
+          </Field>
+        );
+      })}
+      <p className="text-[12.5px] text-muted-foreground">
+        {s.type === "text"
+          ? "Boşsa İngilizce sayfada Türkçe metin görünür."
+          : "Boşsa İngilizce sayfada sitenin varsayılan İngilizce metni görünür."}
+      </p>
+    </fieldset>
+  );
+}
+
 export function HomeForm({
   initial,
+  english = false,
 }: {
   initial: HomeSectionConfig[] | null;
+  english?: boolean;
 }) {
   const start = initial ?? DEFAULT_HOME_SECTIONS;
   const [sections, setSections] = useState<HomeSectionConfig[]>(start);
@@ -738,6 +871,9 @@ export function HomeForm({
                       </Field>
                     </>
                   )}
+                {english && (
+                  <HomeEnglishFields s={s} onChange={(en) => update(i, { en })} />
+                )}
                 {s.type === "hero" && (
                   <p className="text-[12.5px] text-muted-foreground sm:col-span-2">
                     Hero görseli Marka sekmesinden; düzeni (fotoğraf üstü /
@@ -808,9 +944,11 @@ export function HomeForm({
 export function FooterForm({
   initial,
   defaults,
+  english = false,
 }: {
   initial: FooterConfig;
   defaults: NonNullable<FooterConfig["columns"]>;
+  english?: boolean;
 }) {
   const [f, setF] = useState<FooterConfig>(initial);
   const { save, pending } = useSectionSave("footer");
@@ -854,6 +992,35 @@ export function FooterForm({
               }
             />
           </Field>
+          {english &&
+            (
+              [
+                ["about", "Kısa açıklama (İngilizce)", 300],
+                ["copyright", "Telif yazısı (İngilizce)", 160],
+              ] as const
+            ).map(([key, label, max]) => (
+              <Field key={key} label={label} htmlFor={`f-en-${key}`} optional>
+                <Input
+                  id={`f-en-${key}`}
+                  lang="en"
+                  maxLength={max}
+                  value={f.en?.[key] ?? ""}
+                  onChange={(e) =>
+                    setF((x) => {
+                      const en = Object.fromEntries(
+                        Object.entries({ ...x.en, [key]: e.target.value }).filter(
+                          ([, v]) => v,
+                        ),
+                      );
+                      return {
+                        ...x,
+                        en: Object.keys(en).length > 0 ? en : undefined,
+                      };
+                    })
+                  }
+                />
+              </Field>
+            ))}
           <Switch
             checked={f.showContact}
             onCheckedChange={(v) => setF((x) => ({ ...x, showContact: v }))}
@@ -910,6 +1077,17 @@ export function FooterForm({
                       )
                     }
                   />
+                  {english && (
+                    <EnglishLabel
+                      label={c.title}
+                      value={c.en}
+                      onChange={(en) =>
+                        setColumns(
+                          columns.map((x, j) => (j === ci ? { ...x, en } : x)),
+                        )
+                      }
+                    />
+                  )}
                   <RowControls
                     label={c.title}
                     index={ci}
@@ -944,6 +1122,26 @@ export function FooterForm({
                           )
                         }
                       />
+                      {english && (
+                        <EnglishLabel
+                          label={l.label}
+                          value={l.en}
+                          onChange={(en) =>
+                            setColumns(
+                              columns.map((x, j) =>
+                                j === ci
+                                  ? {
+                                      ...x,
+                                      links: x.links.map((y, k) =>
+                                        k === li ? { ...y, en } : y,
+                                      ),
+                                    }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      )}
                       <RowControls
                         label={l.label}
                         index={li}

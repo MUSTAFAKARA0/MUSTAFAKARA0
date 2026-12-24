@@ -32,7 +32,11 @@ describe('I18N-SEO kapalı ofis', () => {
   test('robots.txt ve site haritası eklerini yalnız İngilizcesi yayında olan ofiste yazar', () => {
     assert.match(read('app/t/[tenant]/robots.txt/route.ts'), /\.\.\.\(ingilizceYayinda\(tenant\) \? \['Disallow: \/en\/koleksiyon\/'/);
     const sm = read('app/t/[tenant]/site-haritasi-xml/route.ts');
-    assert.match(sm, /const cokDilli = listed && ingilizceYayinda\(tenant\);\n {2}if \(cokDilli\) \{/);
+    assert.match(sm, /const cokDilli = listed && ingilizceYayinda\(tenant\);\n/);
+    // Çeviri sorguları ve İngilizce satırlar yalnız bu koşulun altında
+    assert.match(sm, /= cokDilli \? await Promise\.all\(\[cevrilmisKimlikler/);
+    assert.equal((sm.match(/cokDilli && \(/g) ?? []).length, 2);
+    assert.match(sm, /\n {2}if \(cokDilli\) \{\n {4}for \(const e of \[\.\.\.entries\]\)/);
     assert.match(sm, /\$\{cokDilli \? ' xmlns:xhtml=/);
   });
 });

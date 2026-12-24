@@ -14,6 +14,7 @@ import { BLOG } from '@/i18n/tr/site/blog';
 import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { MENU } from '@/i18n/tr/site/menu';
 import { markdownToPlainText, Markdown } from '@/modules/content/markdown';
+import { cevrilmisKimlikler } from '@/modules/content/ceviri';
 import { getPostBySlug, getPublishedPosts, readingMinutes } from '@/modules/content/queries';
 import { mediaUrl } from '@/modules/media/variants';
 import { findRedirect } from '@/modules/properties/queries';
@@ -36,13 +37,14 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
   const post = await getPostBySlug(tenant.id, slug);
   if (!post) return { title: getT(BLOG)('bulunamadi'), ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const description = post.seoDescription ?? post.excerpt ?? markdownToPlainText(post.body, 160);
+  const ceviriVar = Boolean(post.ceviri) || (await cevrilmisKimlikler(tenant, 'yazi')).has(post.id);
   const og = post.cover ? { url: mediaUrl(post.cover, 1440), width: 1440, alt: post.title } : siteOgImage(tenant);
   return {
     title: post.seoTitle ?? post.title,
     description,
-    ...pageCanonical(tenant, `/blog/${post.slug}`),
-    // Yazı Türkçedir: çevirisi olmayan İngilizce sayfa dizine eklenmez
-    ...(tenant.locale === 'en' ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
+    ...pageCanonical(tenant, `/blog/${post.slug}`, { ceviriVar }),
+    // Çevirisi olmayan İngilizce sayfa dizine eklenmez
+    ...(tenant.locale === 'en' && !post.ceviri ? pageRobots(await siteIsNoindex(tenant), { index: false, follow: true }) : {}),
     openGraph: {
       type: 'article',
       ...baseOpenGraph(tenant),
@@ -82,6 +84,7 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
           publishedAt: post.publishedAt,
           updatedAt: post.updatedAt,
           imageUrl: post.cover ? mediaUrl(post.cover, 1440) : null,
+          ceviri: post.ceviri,
         })}
       />
       <header className="container-narrow pt-7 sm:pt-9">
@@ -93,8 +96,8 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
             { name: post.title, path: `/blog/${post.slug}` },
           ]}
         />
-        <h1 className="mt-8 font-display text-display-xl text-foreground"><OfisMetni>{post.title}</OfisMetni></h1>
-        {post.excerpt && <p className="mt-5 text-[18px] leading-relaxed text-muted-foreground"><OfisMetni>{post.excerpt}</OfisMetni></p>}
+        <h1 className="mt-8 font-display text-display-xl text-foreground"><OfisMetni ceviri={post.ceviri}>{post.title}</OfisMetni></h1>
+        {post.excerpt && <p className="mt-5 text-[18px] leading-relaxed text-muted-foreground"><OfisMetni ceviri={post.ceviri}>{post.excerpt}</OfisMetni></p>}
         <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>{tenant.settings.display_name}</span>
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
@@ -107,13 +110,13 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
       {post.cover && (
         <div className="container-page mt-10">
           <div className="relative mx-auto aspect-[16/9] max-w-5xl overflow-hidden rounded-[1.5rem] bg-surface-muted">
-            <MediaImage media={post.cover} alt={post.cover.alt_text ?? ''} fill preload sizes="(min-width: 1100px) 1024px, 100vw" className="object-cover" />
+            <MediaImage media={post.cover} alt={(post.ceviri ? null : post.cover.alt_text) ?? ''} fill preload sizes="(min-width: 1100px) 1024px, 100vw" className="object-cover" />
           </div>
         </div>
       )}
 
       <div className="container-narrow py-12 sm:py-16">
-        <OfisGovdesi>
+        <OfisGovdesi ceviri={post.ceviri}>
           <Markdown source={post.body} className="prose-content su-prose" />
         </OfisGovdesi>
         {post.updatedAt && post.updatedAt.slice(0, 10) !== post.publishedAt.slice(0, 10) && (
@@ -157,7 +160,7 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
                       )}
                     </div>
                     <p className="mt-4 text-[13px] text-muted-foreground">{formatDate(p.publishedAt)}</p>
-                    <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni>{p.title}</OfisMetni></h3>
+                    <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni ceviri={p.ceviri}>{p.title}</OfisMetni></h3>
                   </Link>
                 </li>
               ))}

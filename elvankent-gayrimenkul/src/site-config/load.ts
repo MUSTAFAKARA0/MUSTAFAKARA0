@@ -3,14 +3,16 @@ import { cache } from 'react';
 import { cookies, draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Locale } from '@/i18n/cekirdek';
-import { setLocale } from '@/i18n/sunucu';
+import { ceviriciSunucu, setLocale } from '@/i18n/sunucu';
 import { createServiceClient } from '@/lib/supabase/server';
 import { parseSiteConfig, type FeatureOverrides, type SiteConfig, type SiteStatus } from '@/site-config/schema';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '@/site-config/preview';
 import { applyBrandDraft, hasBrandDraft } from '@/site-config/brand';
+import { ingilizceAyarlar, ingilizceSite } from '@/site-config/ingilizce';
 import { dilAnahtari } from '@/platform/tenant/dil-anahtari';
 import { getTenant, type Tenant } from '@/platform/tenant/tenant';
 import { resolveStyle, type ResolvedStyle } from '@/theme-engine/themes';
+import { MENU } from '@/i18n/tr/site/menu';
 import { isIndexable } from '@/lib/site-env';
 import { findRedirect } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
@@ -104,7 +106,7 @@ export async function publicTenantForRoute(rawKey: string): Promise<Tenant | nul
   const { key, locale } = dilAnahtari(rawKey);
   const tenant = await getTenant(key);
   if (!tenant || locale === 'tr') return tenant;
-  return (await ingilizceAcik(tenant)) ? { ...tenant, locale } : null;
+  return (await ingilizceAcik(tenant)) ? { ...tenant, settings: ingilizceAyarlar(tenant.settings), locale } : null;
 }
 
 /**
@@ -118,7 +120,9 @@ export async function siteTenantForRoute(rawKey: string): Promise<{ tenant: Tena
   const draft = await loadPreviewDraft(base.id);
   if (!draft) return { tenant: base, preview: false };
   const brand = parseSiteConfig(draft).brand;
-  return { tenant: hasBrandDraft(brand) ? { ...base, settings: applyBrandDraft(base.settings, brand) } : base, preview: true };
+  if (!hasBrandDraft(brand)) return { tenant: base, preview: true };
+  const settings = applyBrandDraft(base.settings, brand);
+  return { tenant: { ...base, settings: base.locale === 'en' ? ingilizceAyarlar(settings) : settings }, preview: true };
 }
 
 /** Önizleme yanıtları paylaşılan önbelleğe girmez; yayın yanıtının başlığı aynen kalır */
@@ -146,7 +150,7 @@ export const cozSiteTenant = cache(async (rawKey: string): Promise<{ tenant: Ten
   if (locale === 'tr') return { tenant, kapali: false, locale };
   if (!(await ingilizceAcik(base))) return { tenant, kapali: true, locale: 'tr' };
   setLocale(locale);
-  return { tenant: { ...tenant, locale }, kapali: false, locale };
+  return { tenant: { ...tenant, settings: ingilizceAyarlar(tenant.settings), locale, ...((await loadPreviewDraft(base.id)) ? { onizleme: true } : {}) }, kapali: false, locale };
 });
 
 /**
@@ -169,7 +173,8 @@ export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {
   const draft = await loadPreviewDraft(tenant.id);
   const raw: unknown = draft ?? tenant.site.published;
   const preview = draft !== null;
-  const config = parseSiteConfig(raw);
+  const belge = parseSiteConfig(raw);
+  const config = tenant.locale === 'en' ? ingilizceSite(belge, ceviriciSunucu(MENU, 'en')) : belge;
   return {
     config,
     style: resolveStyle(config),

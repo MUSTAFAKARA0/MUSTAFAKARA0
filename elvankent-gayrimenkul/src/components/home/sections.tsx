@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-rea
 import { getT } from '#i18n';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { MediaImage } from '@/components/common/media-image';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { SectionHeading } from '@/components/home/section-heading';
 import { FeaturedPropertyCard } from '@/components/property/featured-property-card';
 import { PropertyGrid } from '@/components/property/property-grid';
@@ -365,7 +366,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
                     {h}
                   </p>
                 ))}
-                {s.working_hours_note && <p className="text-muted-foreground">{s.working_hours_note}</p>}
+                {s.working_hours_note && <p className="text-muted-foreground"><OfisMetni>{s.working_hours_note}</OfisMetni></p>}
               </dd>
             </div>
           )}
@@ -376,12 +377,12 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
 }
 
 /** Serbest metin bölümü (ör. Hakkımızda özeti, hizmetler): başlık + paragraflar + isteğe bağlı düğme */
-export function TextSection({ id, o, body }: { id: string; o?: SectionOverride; body?: string }) {
+export function TextSection({ id, o, body, dil }: { id: string; o?: SectionOverride; body?: string; dil?: 'tr' }) {
   const paragraphs = (body ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   if (!o?.title && paragraphs.length === 0) return null;
   const headingId = `bolum-${id}`;
   return (
-    <section aria-labelledby={o?.title ? headingId : undefined} className="container-page py-14 sm:py-20">
+    <section aria-labelledby={o?.title ? headingId : undefined} lang={dil} className="container-page py-14 sm:py-20">
       <div className="max-w-3xl">
         {o?.eyebrow && <p className="eyebrow eyebrow-line">{o.eyebrow}</p>}
         {o?.title && (

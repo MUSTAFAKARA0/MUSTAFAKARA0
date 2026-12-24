@@ -91,7 +91,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
                   <div className="flex min-w-0 flex-col py-0.5 pr-9">
                     <p className="numeric text-[1.05rem] font-bold tracking-tight text-foreground">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
                     <h3 className="mt-0.5 line-clamp-2 text-[14.5px] leading-snug font-semibold text-foreground">
-                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
+                      <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili(p)}>
                         {p.title}
                       </Link>
                     </h3>

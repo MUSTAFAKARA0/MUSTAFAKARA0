@@ -22,7 +22,7 @@ const altinda = (path: string, kokler: readonly string[]) => {
 };
 
 /** Sayfa üst verisinin kiracıdan okuduğu alanlar */
-export type SayfaDili = Pick<Tenant, 'siteAddress'> & Partial<Pick<Tenant, 'locale' | 'site'>>;
+export type SayfaDili = Pick<Tenant, 'siteAddress'> & Partial<Pick<Tenant, 'locale' | 'site' | 'onizleme'>>;
 
 /** Yayındaki sitenin İngilizcesi açık mı */
 export function ingilizceYayinda(tenant: Partial<Pick<Tenant, 'site'>>): boolean {
@@ -37,7 +37,7 @@ export function hreflangYollari(path: string, ceviriVar = false): { tr: string; 
 
 function siteDizinde(tenant: SayfaDili): boolean {
   if (!tenant.site) return false;
-  return !siteNoindex({ indexable: isIndexable(), active: tenant.site.status === 'active', preview: false, seo: parseSiteConfig(tenant.site.published).seo, ownAddress: tenant.siteAddress !== null });
+  return !siteNoindex({ indexable: isIndexable(), active: tenant.site.status === 'active', preview: tenant.onizleme === true, seo: parseSiteConfig(tenant.site.published).seo, ownAddress: tenant.siteAddress !== null });
 }
 
 /** hreflang adresleri: yalnız İngilizcesi yayında, dizine açık sitede; sayfanın kendisi dizin dışıysa (süzgeçli liste) yazılmaz */

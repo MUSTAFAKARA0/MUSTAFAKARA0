@@ -303,7 +303,7 @@ export async function getPublicCards(ids: unknown): Promise<{ ok: true; items: P
   try {
     const tenant = await getTenantFromRequest();
     if (!tenant) return { ok: false };
-    const items = await getPropertiesByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 100));
+    const items = await getPropertiesByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 100), await istekDili());
     return { ok: true, items };
   } catch {
     return { ok: false };
@@ -316,7 +316,7 @@ export async function getCompareDetails(ids: unknown): Promise<{ ok: true; items
   try {
     const tenant = await getTenantFromRequest();
     if (!tenant) return { ok: false };
-    const items = await getPropertyDetailsByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 4));
+    const items = await getPropertyDetailsByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 4), await istekDili());
     return { ok: true, items };
   } catch {
     return { ok: false };

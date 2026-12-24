@@ -64,7 +64,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
                   <FavoriteButton propertyId={p.id} title={p.title} className="kp-over absolute top-3 right-3" />
                 </div>
                 <h3 className="mt-4 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">
-                  <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili}>
+                  <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili(p)}>
                     {p.title}
                   </Link>
                 </h3>

@@ -16,7 +16,7 @@ export function EditorialFooter(props: FooterPatternInput) {
     <footer data-pattern="karay-pattern:footer/editorial" className="site-footer kp-footer-editorial bg-surface-inverse text-inverse-foreground">
       <div className="container-page kp-ftr-hero">
         {m.logo()}
-        <p className="kp-ftr-statement font-display text-inverse-foreground">{m.about ?? m.s.display_name}</p>
+        <p className="kp-ftr-statement font-display text-inverse-foreground" lang={m.aboutDili}>{m.about ?? m.s.display_name}</p>
         {m.contactHref && (
           <Link href={m.contactHref} className="kp-ftr-cta">
             {t('bizimleGorusun')} <ArrowRight className="size-4" aria-hidden />

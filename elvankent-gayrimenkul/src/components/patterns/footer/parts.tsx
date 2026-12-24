@@ -13,6 +13,7 @@ import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 import type { SiteView } from '@/site-config/load';
+import { altBilgiDili } from '@/site-config/ingilizce';
 import { isHrefAvailable } from '@/site-config/nav';
 
 /**
@@ -30,6 +31,7 @@ export interface FooterPatternInput {
 export interface FooterLink {
   href: string;
   label: string;
+  dil?: 'tr';
   external?: boolean;
 }
 
@@ -40,11 +42,12 @@ export function footerModel({ tenant, view, hasBlog, regions }: FooterPatternInp
   const s = tenant.settings;
   const f = view.config.footer;
   const available = (href: string) => isHrefAvailable(href, view, hasBlog);
-  const columns: { id: string; title: string; links: FooterLink[] }[] = f.columns?.length
+  const columns: { id: string; title: string; dil?: 'tr'; links: FooterLink[] }[] = f.columns?.length
     ? f.columns.map((c) => ({
         id: c.id,
         title: c.title,
-        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, external: /^https?:/.test(l.href) })),
+        dil: c.dil,
+        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, dil: l.dil, external: /^https?:/.test(l.href) })),
       }))
     : [
         {
@@ -97,6 +100,7 @@ export function footerModel({ tenant, view, hasBlog, regions }: FooterPatternInp
     address: f.showContact ? [s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ') || null : null,
     hours: f.showHours ? formatOpeningHours(parseOpeningHours(s.opening_hours)) : [],
     about: f.about ?? s.tagline ?? s.description,
+    aboutDili: altBilgiDili(view.config, t.locale),
     contactHref: available('/iletisim') ? '/iletisim' : null,
     // P0-8: yetki belgesi numarası (varsa) her sayfanın alt bilgisinde, ilan sayfaları dahil
     copyright: `© ${new Date().getFullYear()} ${f.copyright ?? t('haklar', { ad: s.legal_name ?? s.display_name })}${s.license_no ? ` · ${t('yetkiBelgesi', { no: s.license_no })}` : ''}`,
@@ -119,11 +123,11 @@ export const LEGAL_LINKS = [
 
 export function FooterLinkItem({ l, className }: { l: FooterLink; className?: string }) {
   return l.external ? (
-    <a href={l.href} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={l.href} target="_blank" rel="noopener noreferrer" className={className} lang={l.dil}>
       {l.label}
     </a>
   ) : (
-    <Link href={l.href} className={className}>
+    <Link href={l.href} className={className} lang={l.dil}>
       {l.label}
     </Link>
   );

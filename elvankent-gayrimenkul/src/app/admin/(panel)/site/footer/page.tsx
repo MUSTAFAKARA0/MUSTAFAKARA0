@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: 'Footer · Site yönetimi' };
 
 export default async function Page() {
   const { site } = await getOfficeSite();
-  return <FooterForm initial={site.draft.footer} defaults={defaultFooterColumns()} />;
+  return <FooterForm initial={site.draft.footer} defaults={defaultFooterColumns()} english={site.draft.header.languages.includes('en')} />;
 }

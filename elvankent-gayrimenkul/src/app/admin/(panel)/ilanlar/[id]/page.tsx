@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { IngilizceMetin } from '@/components/admin/content/ingilizce-metin';
 import { parseEditorStep } from '@/components/admin/editor/editor-steps';
 import { PropertyEditor } from '@/components/admin/editor/property-editor';
 import { MatchUnavailable, PropertyMatchList } from '@/components/admin/crm/match-results';
@@ -53,6 +54,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           features: taxonomy.features.map((f) => ({ id: f.id, label: f.label, feature_group: f.feature_group })),
         }}
       />
+      {ctx.can('properties.update') && !data.property.deleted_at && <IngilizceMetin ctx={ctx} tur="ilan" id={id} />}
       {matches && (
         <Panel
           id="uygun-musteriler"

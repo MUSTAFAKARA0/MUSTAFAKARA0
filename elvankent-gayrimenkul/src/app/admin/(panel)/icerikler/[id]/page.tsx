@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { IngilizceMetin } from '@/components/admin/content/ingilizce-metin';
 import { PostEditor } from '@/components/admin/content/post-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminPost } from '@/modules/content/admin-queries';
@@ -38,6 +39,7 @@ export default async function EditPostPage({ params }: PageProps<'/admin/icerikl
         siteHost={officeSiteHost(tenant?.siteAddress)}
         canUpload={ctx.can('media.manage')}
       />
+      <IngilizceMetin ctx={ctx} tur="yazi" id={post.id} />
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
 } from '@/components/common/brand-icons';
 import { Logo } from '@/components/brand/logo';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { getFormat } from '@/hooks/use-format';
 import { ALT_BILGI } from '@/i18n/tr/site/alt-bilgi';
 import { CERCEVE } from '@/i18n/tr/site/cerceve';
@@ -21,6 +22,7 @@ import { safeExternalHref } from '@/lib/safe-url';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
+import { altBilgiDili } from '@/site-config/ingilizce';
 import { isHrefAvailable } from '@/site-config/nav';
 import { cn } from '@/lib/utils';
 import type { SiteView } from '@/site-config/load';
@@ -78,11 +80,12 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
   ];
 
   // Footer sütunları: KARAY Web Sitesi Yönetimi'nden (Footer) veya varsayılan
-  const columns: { id: string; title: string; links: { href: string; label: string; external?: boolean }[] }[] = f.columns?.length
+  const columns: { id: string; title: string; dil?: 'tr'; links: { href: string; label: string; dil?: 'tr'; external?: boolean }[] }[] = f.columns?.length
     ? f.columns.map((c) => ({
         id: c.id,
         title: c.title,
-        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, external: /^https?:/.test(l.href) })),
+        dil: c.dil,
+        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, dil: l.dil, external: /^https?:/.test(l.href) })),
       }))
     : [
         { id: 'ilanlar', title: m('ilanlar'), links: listingLinks },
@@ -105,7 +108,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
       <div className={cn('inline-flex max-w-full min-w-0', logo && footerStyle !== 'light' && 'rounded-2xl bg-white px-3.5 py-2.5 shadow-sm')}>
         <Logo name={s.display_name} logoUrl={logo} tone={logo && footerStyle !== 'light' ? 'dark' : 'light'} size="footer" display={view.config.header.brand} className="max-w-full" />
       </div>
-      {about && <p className="mt-5 text-[14.5px] leading-relaxed text-inverse-foreground/85">{about}</p>}
+      {about && <p className="mt-5 text-[14.5px] leading-relaxed text-inverse-foreground/85" lang={altBilgiDili(view.config, t.locale)}>{about}</p>}
       <ul className={cn('mt-6 space-y-2.5 text-[14.5px] text-inverse-foreground/80', !showContactList && !f.showHours && 'hidden')}>
         {showContactList && phone && s.phone && (
           <li>
@@ -142,7 +145,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
                   {h}
                 </span>
               ))}
-              {s.working_hours_note && <span className="block text-inverse-foreground/80">{s.working_hours_note}</span>}
+              {s.working_hours_note && <span className="block text-inverse-foreground/80"><OfisMetni>{s.working_hours_note}</OfisMetni></span>}
             </span>
           </li>
         )}
@@ -169,17 +172,17 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
   const navs = (
     <>
       {columns.map((c) => (
-        <nav key={c.id} aria-label={c.title}>
+        <nav key={c.id} aria-label={c.title} lang={c.dil}>
           <h2 className={heading}>{c.title}</h2>
           <ul className="space-y-2.5">
             {c.links.map((l) => (
               <li key={l.href + l.label}>
                 {l.external ? (
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkClass} lang={l.dil}>
                     {l.label}
                   </a>
                 ) : (
-                  <Link href={l.href} className={linkClass}>
+                  <Link href={l.href} className={linkClass} lang={l.dil}>
                     {l.label}
                   </Link>
                 )}
@@ -227,11 +230,11 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
               {inline.map((l, i) => (
                 <li key={`${i}-${l.href}`}>
                   {l.external ? (
-                    <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkClass} lang={l.dil}>
                       {l.label}
                     </a>
                   ) : (
-                    <Link href={l.href} className={linkClass}>
+                    <Link href={l.href} className={linkClass} lang={l.dil}>
                       {l.label}
                     </Link>
                   )}

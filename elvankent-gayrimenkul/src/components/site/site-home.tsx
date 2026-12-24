@@ -101,7 +101,7 @@ export function SiteHome({ tenant, view, data }: { tenant: Tenant; view: SiteVie
       case 'owner_cta':
         return <OwnerCtaSection tenant={tenant} o={o} valuation={view.features.valuation && view.config.pages.degerleme?.visible !== false} whatsapp={view.features.whatsapp} />;
       case 'text':
-        return <TextSection id={sec.id} o={o} body={sec.body} />;
+        return <TextSection id={sec.id} o={o} body={sec.body} dil={sec.dil} />;
       case 'blog':
         return view.features.blog && view.config.pages.blog?.visible !== false ? <BlogSection posts={posts} o={o} /> : null;
       case 'contact':

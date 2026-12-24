@@ -1,11 +1,14 @@
 import 'server-only';
 import { cache } from 'react';
+import type { Locale } from '@/i18n/cekirdek';
+import { useLocale as sayfaDili } from '@/i18n/sunucu';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { chunkIds, fetchAll } from '@/lib/supabase/fetch-all';
 import { createPublicClient, type DB } from '@/lib/supabase/server';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { ceviriler } from '@/modules/content/ceviri';
 import {
   NEW_LISTING_DAYS,
   PAGE_SIZE,
@@ -166,6 +169,23 @@ async function withDropCurrency<T extends PriceDropRow & { id: string }>(orgId: 
   return rows.map((r) => (byId.has(r.id) ? { ...r, price_previous_currency: byId.get(r.id) } : r));
 }
 
+/** İngilizce sayfada ofisin yazdığı başlık; çevirisi olmayan kart Türkçe kalır (`ceviri` işareti yok). Türkçede ek sorgu yoktur. */
+async function basliklariCevir(orgId: string, cards: PropertyCard[], dil: Locale): Promise<PropertyCard[]> {
+  const en = await ceviriler(orgId, 'ilan', cards.map((c) => c.id), dil, { alan: 'title' });
+  return cards.map((c) => {
+    const title = en.get(c.id)?.title;
+    return title ? { ...c, title, ceviri: 'en', cover: c.cover && { ...c.cover, alt_text: null } } : c;
+  });
+}
+
+async function metniCevir(orgId: string, p: PropertyDetail, dil: Locale): Promise<PropertyDetail> {
+  const en = (await ceviriler(orgId, 'ilan', [p.id], dil, { kati: true })).get(p.id);
+  if (!en?.title || !en.description) return p;
+  // Arama motoru alanları ve fotoğraf açıklamaları Türkçedir: İngilizcede başlık ve açıklamadan üretilir
+  const altsiz = (i: PropertyImage) => ({ ...i, alt_text: null });
+  return { ...p, title: en.title, description: en.description, seoTitle: null, seoDescription: null, ceviri: 'en', images: p.images.map(altsiz), cover: p.cover && altsiz(p.cover) };
+}
+
 const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0 });
 
 /**
@@ -282,7 +302,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   const total = count ?? 0;
   const now = Date.now();
   return {
-    items: (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)),
+    items: await basliklariCevir(orgId, (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)), sayfaDili()),
     total,
     page: f.page,
     pageCount: Math.ceil(total / pageSize),
@@ -300,7 +320,7 @@ export async function getShowcaseProperties(orgId: string, limit = 6): Promise<P
     .limit(limit);
   if (error) throw new Error(`Vitrin ilanları yüklenemedi: ${error.message}`);
   const now = Date.now();
-  return (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
+  return basliklariCevir(orgId, (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)), sayfaDili());
 }
 
 export async function getLatestProperties(orgId: string, limit = 8, excludeIds: string[] = []): Promise<PropertyCard[]> {
@@ -310,17 +330,17 @@ export async function getLatestProperties(orgId: string, limit = 8, excludeIds: 
   const { data, error } = await query.order('published_at', { ascending: false, nullsFirst: false }).limit(limit);
   if (error) throw new Error(`Yeni ilanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  return (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
+  return basliklariCevir(orgId, (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)), sayfaDili());
 }
 
-/** Favoriler / karşılaştırma: tarayıcıda tutulan kimliklere göre (verilen sırayla) */
-export async function getPropertiesByIds(orgId: string, ids: string[]): Promise<PropertyCard[]> {
+/** Favoriler / karşılaştırma: tarayıcıda tutulan kimliklere göre (verilen sırayla). Sunucu eyleminde sayfa dili yoktur: `dil` verilir */
+export async function getPropertiesByIds(orgId: string, ids: string[], dil: Locale = sayfaDili()): Promise<PropertyCard[]> {
   const valid = ids.filter(isUuid).slice(0, 100);
   if (!valid.length || !isSupabaseConfigured()) return [];
   const { data, error } = await baseCardQuery(orgId).in('status', ['published', 'sold', 'rented']).in('id', valid);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  const cards = (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
+  const cards = await basliklariCevir(orgId, (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now)), dil);
   return valid.map((id) => cards.find((c) => c.id === id)).filter((c): c is PropertyCard => Boolean(c));
 }
 
@@ -433,7 +453,7 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
 }
 
 /** Herkese açık ilan (yayında / satıldı / kiralandı) — istek başına tekilleştirilir */
-export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string): Promise<PropertyDetail | null> => {
+export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string, dil: Locale = sayfaDili()): Promise<PropertyDetail | null> => {
   if (!isSupabaseConfigured()) return null;
   const { data, error } = await client(orgId)
     .from('properties')
@@ -444,7 +464,7 @@ export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string)
     .is('deleted_at', null)
     .maybeSingle();
   if (error) throw new Error(`İlan yüklenemedi: ${error.message}`);
-  return data ? toDetail(data as unknown as DetailRow) : null;
+  return data ? metniCevir(orgId, toDetail(data as unknown as DetailRow), dil) : null;
 });
 
 /**
@@ -461,7 +481,7 @@ export async function getPropertyForPreview(db: DB, id: string): Promise<{ prope
 }
 
 /** Karşılaştırma: kimliklere göre ayrıntılı ilanlar (verilen sırayla) */
-export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Promise<PropertyDetail[]> {
+export async function getPropertyDetailsByIds(orgId: string, ids: string[], dil: Locale = sayfaDili()): Promise<PropertyDetail[]> {
   const valid = ids.filter(isUuid).slice(0, 4);
   if (!valid.length || !isSupabaseConfigured()) return [];
   const { data, error } = await client(orgId)
@@ -473,7 +493,7 @@ export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Pro
     .is('deleted_at', null);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  const details = ((data ?? []) as unknown as DetailRow[]).map((r) => toDetail(r, now));
+  const details = await Promise.all(((data ?? []) as unknown as DetailRow[]).map((r) => metniCevir(orgId, toDetail(r, now), dil)));
   return valid.map((id) => details.find((d) => d.id === id)).filter((d): d is PropertyDetail => Boolean(d));
 }
 
@@ -623,12 +643,12 @@ export async function getRegionPriceStats(
 }
 
 /** Site haritası: yayındaki gerçek (demo olmayan) ilanlar */
-export async function getSitemapProperties(orgId: string): Promise<{ slug: string; updated_at: string }[]> {
+export async function getSitemapProperties(orgId: string): Promise<{ id: string; slug: string; updated_at: string }[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await fetchAll((from, to) =>
     client(orgId, 3600)
       .from('properties')
-      .select('slug, updated_at')
+      .select('id, slug, updated_at')
       .eq('organization_id', orgId)
       .eq('status', 'published')
       .is('deleted_at', null)

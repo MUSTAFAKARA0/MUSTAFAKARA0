@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: 'Menü · Site yönetimi' };
 
 export default async function Page() {
   const { site } = await getOfficeSite();
-  return <NavigationForm initial={site.draft.navigation} defaults={defaultNavigation()} />;
+  return <NavigationForm initial={site.draft.navigation} defaults={defaultNavigation()} english={site.draft.header.languages.includes('en')} />;
 }

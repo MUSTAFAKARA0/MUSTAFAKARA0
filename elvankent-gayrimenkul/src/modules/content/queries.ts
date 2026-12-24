@@ -1,11 +1,12 @@
 import 'server-only';
 import { cache } from 'react';
-import { ceviriciSunucu } from '@/i18n/sunucu';
+import { ceviriciSunucu, useLocale as sayfaDili } from '@/i18n/sunucu';
 import { KURUMSAL } from '@/i18n/tr/site/kurumsal';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createPublicClient } from '@/lib/supabase/server';
 import { one } from '@/lib/utils';
+import { cevrilmisKimlikler, ceviriler, type CeviriIsareti } from '@/modules/content/ceviri';
 import { fillPlaceholders } from '@/modules/content/markdown';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
@@ -15,7 +16,9 @@ function client(orgId: string, revalidate = 300) {
   return createPublicClient([cacheTags.content(orgId)], revalidate);
 }
 
-export interface ContentPage {
+export interface ContentPage extends CeviriIsareti {
+  /** Kurumsal sayfanın İngilizcesi kayıtlı ve İngilizce site yayında (iki dilin üst verisi bu karara bakar) */
+  ceviriVar: boolean;
   key: PageKey;
   path: string;
   title: string;
@@ -42,10 +45,11 @@ export function placeholderValues(tenant: Tenant): Record<string, string | null>
   };
 }
 
-/** Düzenlenebilir sayfa (kayıt yoksa şablon). Kurumsal şablon sayfa dilindedir; ofisin yazdığı kayıt ve yasal metin hep Türkçedir. */
+/** Düzenlenebilir sayfa (kayıt yoksa şablon). Kurumsal şablon sayfa dilindedir; ofisin yazdığı kayıt, İngilizcesi girilmemişse Türkçedir. Yasal metin hep Türkçedir. */
 export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promise<ContentPage> => {
   const def = PAGE_DEFINITIONS[key];
   let row: {
+    id: string;
     title: string;
     body: string;
     seo_title: string | null;
@@ -56,7 +60,7 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
   if (isSupabaseConfigured()) {
     const { data } = await client(tenant.id)
       .from('pages')
-      .select('title, body, seo_title, seo_description, updated_at, legal_reviewed')
+      .select('id, title, body, seo_title, seo_description, updated_at, legal_reviewed')
       .eq('organization_id', tenant.id)
       .eq('key', key)
       .maybeSingle();
@@ -67,22 +71,27 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
   const t = ceviriciSunucu(KURUMSAL, tenant.locale ?? 'tr') as unknown as (k: keyof typeof KURUMSAL.tr) => string;
   const kurumsal = key === 'about' || key === 'services' ? key : null;
   const sablon = kurumsal ? t(`metin.${kurumsal}`) : def.template;
+  const en = row && kurumsal ? (await ceviriler(tenant.id, 'sayfa', [row.id], tenant.locale ?? 'tr', { kati: true })).get(row.id) : undefined;
+  const cevrildi = Boolean(en?.title && en.body);
+  const ceviriVar = row && kurumsal ? cevrildi || (await cevrilmisKimlikler(tenant, 'sayfa')).has(row.id) : false;
   const template = key === 'about' && !values.hizmet_bolgesi ? sablon.replace(t('bolgeParcasi'), '') : sablon;
   return {
     key,
     path: def.path,
-    title: row?.title ?? (kurumsal ? t(`baslik.${kurumsal}`) : def.title),
-    body: fillPlaceholders(row?.body ?? template, values),
+    ceviriVar,
+    ...(cevrildi ? { ceviri: 'en' as const } : {}),
+    title: (cevrildi ? en?.title : row?.title) ?? (kurumsal ? t(`baslik.${kurumsal}`) : def.title),
+    body: fillPlaceholders((cevrildi ? en?.body : row?.body) ?? template, values),
     description: kurumsal ? t(`aciklama.${kurumsal}`) : def.description,
-    seoTitle: row?.seo_title ?? null,
-    seoDescription: row?.seo_description ?? null,
+    seoTitle: cevrildi ? null : (row?.seo_title ?? null),
+    seoDescription: cevrildi ? null : (row?.seo_description ?? null),
     updatedAt: row?.updated_at ?? null,
     needsLegalReview: def.legal && !(row?.legal_reviewed ?? false),
     isTemplate: !row,
   };
 });
 
-export interface PostSummary {
+export interface PostSummary extends CeviriIsareti {
   id: string;
   slug: string;
   title: string;
@@ -98,6 +107,16 @@ export interface Post extends PostSummary {
   updatedAt: string;
 }
 
+/** İngilizce sayfada yazıların İngilizcesi; başlığı ve metni olmayan yazı Türkçe kalır. Türkçede ek sorgu yoktur */
+async function yazilariCevir<P extends PostSummary>(orgId: string, posts: P[]): Promise<P[]> {
+  const en = await ceviriler(orgId, 'yazi', posts.map((p) => p.id), sayfaDili());
+  return posts.map((p) => {
+    const c = en.get(p.id);
+    if (!c?.title || !c.body) return p;
+    return { ...p, title: c.title, excerpt: c.excerpt ?? null, ceviri: 'en', ...('body' in p ? { body: c.body, seoTitle: null, seoDescription: null } : {}) };
+  });
+}
+
 const POST_COVER = 'cover:media_assets!posts_cover_media_id_fkey(public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text)';
 
 export async function getPublishedPosts(orgId: string, limit = 24): Promise<PostSummary[]> {
@@ -111,14 +130,14 @@ export async function getPublishedPosts(orgId: string, limit = 24): Promise<Post
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];
-  return (data ?? []).map((p) => ({
+  return yazilariCevir(orgId, (data ?? []).map((p) => ({
     id: p.id,
     slug: p.slug,
     title: p.title,
     excerpt: p.excerpt,
     publishedAt: p.published_at ?? '',
     cover: one(p.cover as MediaSource | MediaSource[] | null),
-  }));
+  })));
 }
 
 export const POSTS_PAGE_SIZE = 12;
@@ -143,14 +162,14 @@ export async function getPostsPage(orgId: string, page: number): Promise<{ items
     throw new Error(`Yazılar yüklenemedi: ${error.message}`);
   }
   return {
-    items: (data ?? []).map((p) => ({
+    items: await yazilariCevir(orgId, (data ?? []).map((p) => ({
       id: p.id,
       slug: p.slug,
       title: p.title,
       excerpt: p.excerpt,
       publishedAt: p.published_at ?? '',
       cover: one(p.cover as MediaSource | MediaSource[] | null),
-    })),
+    }))),
     total,
     pageCount: Math.ceil(total / POSTS_PAGE_SIZE),
   };
@@ -173,7 +192,7 @@ export const getPostBySlug = cache(async (orgId: string, slug: string): Promise<
     .is('deleted_at', null)
     .maybeSingle();
   if (!data) return null;
-  return {
+  const post: Post = {
     id: data.id,
     slug: data.slug,
     title: data.title,
@@ -185,6 +204,7 @@ export const getPostBySlug = cache(async (orgId: string, slug: string): Promise<
     seoDescription: data.seo_description,
     cover: one(data.cover as MediaSource | MediaSource[] | null),
   };
+  return (await yazilariCevir(orgId, [post]))[0];
 });
 
 export interface RegionFaq {
@@ -192,7 +212,7 @@ export interface RegionFaq {
   a: string;
 }
 
-export interface RegionPage {
+export interface RegionPage extends CeviriIsareti {
   id: string;
   slug: string;
   name: string;
@@ -271,6 +291,15 @@ function toRegion(r: RegionRow): RegionPage {
   };
 }
 
+/** Bölge adı özel addır, çevrilmez. Çevrilmiş bölgede yalnız İngilizcesi yazılmış sorular görünür */
+async function bolgeleriCevir(orgId: string, regions: RegionPage[]): Promise<RegionPage[]> {
+  const en = await ceviriler(orgId, 'bolge', regions.map((r) => r.id), sayfaDili());
+  return regions.map((r) => {
+    const c = en.get(r.id);
+    return c?.intro || c?.body ? { ...r, intro: c.intro ?? null, body: c.body ?? '', faqs: c.faqs ?? [], seoTitle: null, seoDescription: null, ceviri: 'en' } : r;
+  });
+}
+
 export async function getRegionPages(orgId: string): Promise<RegionPage[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await client(orgId)
@@ -281,7 +310,7 @@ export async function getRegionPages(orgId: string): Promise<RegionPage[]> {
     .order('sort_order')
     .order('name');
   if (error) return [];
-  return ((data ?? []) as unknown as RegionRow[]).map(toRegion);
+  return bolgeleriCevir(orgId, ((data ?? []) as unknown as RegionRow[]).map(toRegion));
 }
 
 export const getRegionPageBySlug = cache(async (orgId: string, slug: string): Promise<RegionPage | null> => {
@@ -293,5 +322,13 @@ export const getRegionPageBySlug = cache(async (orgId: string, slug: string): Pr
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle();
-  return data ? toRegion(data as unknown as RegionRow) : null;
+  return data ? (await bolgeleriCevir(orgId, [toRegion(data as unknown as RegionRow)]))[0] : null;
 });
+
+/** Yayındaki yazıların / bölgelerin HEPSİNİN İngilizcesi var mı: liste sayfasının İngilizcesi ancak o zaman dizine açılır */
+export async function listeCevrildi(tenant: Tenant, tur: 'yazi' | 'bolge'): Promise<boolean> {
+  const en = await cevrilmisKimlikler(tenant, tur);
+  if (!en.size) return false;
+  if (tur === 'yazi') return en.size >= (await getPostsPage(tenant.id, 1)).total;
+  return (await getRegionPages(tenant.id)).every((r) => en.has(r.id));
+}

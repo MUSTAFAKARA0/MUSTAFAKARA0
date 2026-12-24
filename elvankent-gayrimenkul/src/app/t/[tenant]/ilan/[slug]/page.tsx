@@ -10,6 +10,7 @@ import { ILAN_YOLU } from '@/i18n/tr/site/ilan-yolu';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { formatListingPrice } from '@/lib/format';
+import { cevrilmisKimlikler } from '@/modules/content/ceviri';
 import { markdownToPlainText } from '@/modules/content/markdown';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
 import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
@@ -37,12 +38,13 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
   const og = listingOgImage(p, tenant.locale);
   const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType, getT(BICIM))}`;
   const ozet = getT(ILAN_YOLU)(`ilanMeta.${p.listingType}`, { tip, konum: location });
-  // Türkçe olmayan açıklamaya Türkçe ilan metni eklenmez
-  const description = p.seoDescription ?? (tKatalog.locale === 'tr' ? `${ozet} ${markdownToPlainText(p.description ?? '', 150)}` : ozet);
+  // İngilizce açıklamaya Türkçe ilan metni eklenmez
+  const description = p.seoDescription ?? (tKatalog.locale === 'tr' || p.ceviri ? `${ozet} ${markdownToPlainText(p.description ?? '', 150)}` : ozet);
+  const ceviriVar = Boolean(p.ceviri) || (await cevrilmisKimlikler(tenant, 'ilan')).has(p.id);
   return {
     title,
     description,
-    ...pageCanonical(tenant, `/ilan/${p.slug}`),
+    ...pageCanonical(tenant, `/ilan/${p.slug}`, { ceviriVar, dizinDisi: p.isDemo || p.status !== 'published' }),
     // Demo ve satılmış/kiralanmış ilanlar dizine eklenmez (bağlantıları çalışmaya devam eder)
     // Çevirisi olmayan ilanın İngilizce sayfasındaki noindex, follow kararı pageCanonical'dan gelir
     ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' ? { index: false, follow: true } : null),
