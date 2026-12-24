@@ -519,7 +519,7 @@ export function RadarProfile({
   const p = data.profile;
   const b = p.budget;
   const cur = b.currency;
-  const money = (v: number | null) => (v === null ? null : formatMoney(v, cur));
+  const money = (v: number | null) => (v === null ? null : formatMoney(v, cur, t.locale));
   const budgetRows: Row[] = [
     ...b.bands.map((x) => ({
       key: `b${x.min}`,

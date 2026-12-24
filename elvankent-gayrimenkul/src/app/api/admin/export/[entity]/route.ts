@@ -141,8 +141,8 @@ async function loadRows(ctx: OrgContext, entity: Entity, cevir: Cevir): Promise<
       limit,
     ),
   );
-  const etiket = (grup: 'talepDurumu' | 'talepKaynagi' | 'talepTuru'): Record<string, string> => etiketHaritasi(CRM, grup, tCrm);
-  const [durumlar, kaynaklar, turler] = [etiket('talepDurumu'), etiket('talepKaynagi'), etiket('talepTuru')];
+  const etiket = (grup: 'talepDurumu' | 'talepKaynagi' | 'talepAmaci'): Record<string, string> => etiketHaritasi(CRM, grup, tCrm);
+  const [durumlar, kaynaklar, turler] = [etiket('talepDurumu'), etiket('talepKaynagi'), etiket('talepAmaci')];
   const mapped = rows.map((r) => {
     const c = one(r.customer as Person | Person[] | null);
     const p = one(r.property as Prop | Prop[] | null);

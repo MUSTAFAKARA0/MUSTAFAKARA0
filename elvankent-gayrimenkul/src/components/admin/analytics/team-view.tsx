@@ -108,7 +108,7 @@ export function TeamView({
             {sorted.map((r) => (
               <Row key={r.user_id} r={r} name={(nameOf(r.user_id!) ?? t('ekip.eskiUye')) + (r.active ? '' : ' (pasif)')} />
             ))}
-            {unassigned && <Row r={unassigned} name="Atanmamış talepler" muted />}
+            {unassigned && <Row r={unassigned} name={t('csv.atanmamis')} muted />}
           </tbody>
           <tfoot className="border-t-2 border-border bg-surface-muted/40 text-[13.5px] font-semibold">
             <tr>
@@ -117,7 +117,7 @@ export function TeamView({
               </th>
               <td className={cn(td, 'numeric text-right')}>{formatNumber(o.cohort.leads)}</td>
               <td className={cn(td, 'numeric text-right')}>
-                {o.cohort.response_hours.median === null ? t('ekip.yetersizOrneklem', { n: o.cohort.response_hours.n }) : duration(o.cohort.response_hours.median)}{' '}
+                {o.cohort.response_hours.median === null ? t('ekip.yetersizOrneklem', { n: o.cohort.response_hours.n }) : duration(o.cohort.response_hours.median, t)}{' '}
                 {o.cohort.response_hours.median !== null && (
                   <span className="text-[12px] font-normal text-muted-foreground">n={o.cohort.response_hours.n}</span>
                 )}

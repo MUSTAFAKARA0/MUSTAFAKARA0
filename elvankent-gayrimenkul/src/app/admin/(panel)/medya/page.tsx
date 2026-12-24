@@ -37,7 +37,7 @@ function pick<T extends string>(value: string | undefined, allowed: readonly T[]
 export default async function MediaLibraryPage({ searchParams }: PageProps<'/admin/medya'>) {
   const ctx = await requirePagePermission('media.manage');
   const t = getT(MEDYA);
-  const { formatBytes, formatDate, formatNumber } = getFormat();
+  const { formatBytes, formatDate, formatNumber, formatShortDate } = getFormat();
   const sp = await searchParams;
   const filters: LibraryFilters = {
     kind: pick(firstParam(sp.tur), ['ilan', 'icerik'] as const),
@@ -195,7 +195,7 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
                       {m.mimeType && <span className="text-muted-foreground"> · {m.mimeType.replace('image/', '').toUpperCase()}</span>}
                     </dd>
                     <dt className="text-muted-foreground">{t('yuklendi')}</dt>
-                    <dd className="truncate text-right">{formatDate(m.createdAt)}</dd>
+                    <dd className="truncate text-right">{t.locale === 'tr' ? formatDate(m.createdAt) : formatShortDate(m.createdAt)}</dd>
                   </dl>
                   <p className="mt-2 truncate text-[12.5px]">
                     {m.property ? (
