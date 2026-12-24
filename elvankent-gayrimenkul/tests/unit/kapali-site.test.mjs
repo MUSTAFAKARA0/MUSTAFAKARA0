@@ -50,6 +50,30 @@ describe('KPS-U kapalı site kapısı', () => {
     assert.match(read(`${SITE}og/route.tsx`), /tenant\.site\.status !== 'active' && !preview\) return new Response\('Not found', \{ status: 404 \}\)/);
   });
 
+  test('KPS-U5 yetkili okuma yalnız imzalı önizlemede ve panel oturumunda; sorgular süzgeçlerini kendileri yazar', () => {
+    const okuyucu = read('src/site-config/site-reader.ts');
+    const govde = okuyucu.slice(okuyucu.indexOf('export async function siteReader'));
+    assert.match(govde, /if \(own\?\.orgId === orgId\) return \{ db: own\.db, privileged: true \};\n {2}if \(\(await previewOrgId\(\)\) === orgId\) \{/);
+    assert.equal(govde.match(/createServiceClient\(/g).length, 1, 'sunucu istemcisi yalnız önizleme dalında');
+    assert.match(govde, /return \{ db: createPublicClient\(tags, revalidateSeconds\), privileged: false \};\n\}\n$/);
+    // Panel dalını açan tek yer yetkiyi doğrulayan tasarım önizlemesidir
+    assert.deepEqual(globSync('src/**/*.{ts,tsx}', { cwd: root }).filter((f) => /withSessionReader\(/.test(read(f))), ['src/site-config/site-reader.ts', 'src/site-preview/office.ts'].filter((f) => /withSessionReader\(/.test(read(f))));
+    const panel = read('src/site-preview/office.ts');
+    assert.ok(panel.indexOf("requirePagePermission('settings.manage')") < panel.indexOf('withSessionReader(tenant.id, ctx.supabase'));
+    for (const f of ['src/modules/properties/queries.ts', 'src/modules/content/queries.ts']) {
+      const src = read(f);
+      assert.doesNotMatch(src, /createPublicClient|createServiceClient/, f);
+      for (const parca of src.split(/\n(?=export |async function |function )/)) {
+        if (/getPropertyForPreview/.test(parca)) continue; // oturum istemcisiyle, her durumdaki ilan
+        if (!/\.from\('(properties|posts|region_pages)'\)/.test(parca)) continue;
+        const ad = parca.slice(0, 70);
+        assert.match(parca, /\.eq\('organization_id', orgId\)/, ad);
+        if (/\.from\('(properties|posts)'\)/.test(parca) && !/price_previous_currency'\)/.test(parca)) assert.match(parca, /\.is\('deleted_at', null\)/, ad);
+        if (/(DETAIL|CARD)_SELECT\)|CARD_SELECT,/.test(parca)) assert.match(parca, /\.eq\('images\.status', 'ready'\)/, ad);
+      }
+    }
+  });
+
   test('KPS-U4 kapalı sitenin metadata\'sı yalnız ofis adını taşır; önizleme ve yayın aynı kalır', async () => {
     const { buildSiteMetadata } = await import('@/modules/seo/site-metadata');
     const girdi = {
