@@ -25,13 +25,13 @@ select set_config('app.allow_demo_seed', 'on', false);
 -- amaçlıdır; görseller public/demo altındaki bilgisayar çizimi illüstrasyonlardır.
 -- Yönetim paneli > Ayarlar > Demo ilanlar > "Demo ilanları kaldır" ile tek tıkla çöp
 -- kutusuna taşınabilir (İlanlar > Çöp kutusu üzerinden kalıcı silinebilir).
--- Dosya tekrar çalıştırılabilir: demo ilan varsa hiçbir şey yapmaz.
+-- Dosya tekrar çalıştırılabilir: demo ilan varsa ilan eklemez; örnek ofis adı yeniden yazılır (ikinci çalıştırma fark üretmez).
 --
 -- PRODUCTION KORUMASI: Bu dosya yalnızca açık onayla çalışır ve veritabanında
 -- gerçek (demo olmayan) ilan varsa hata verip durur. Demo projesinde çalıştırmak için
 -- aynı oturumda önce şunu çalıştırın:
 --     select set_config('app.allow_demo_seed', 'on', false);
--- (psql: PGOPTIONS='-c app.allow_demo_seed=on' psql ... -f supabase/seed.sql)
+-- (psql: PGOPTIONS='-c app.allow_demo_seed=on' psql ... -v ON_ERROR_STOP=1 -f supabase/seed.sql)
 -- =============================================================================
 
 do $$
@@ -356,13 +356,22 @@ end;
 $$;
 
 -- Varsayılan ofisin görünen adı (geçişlerin kurduğu eski ad yerine örnek ad; kısa ad ve ilan no öneki değişmez)
-update public.organizations set name = 'Örnek Gayrimenkul'
- where is_default and name = 'Elvankent Gayrimenkul';
-update public.organization_settings s
-   set display_name = replace(s.display_name, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul'),
-       description = replace(s.description, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
-  from public.organizations o
- where o.id = s.organization_id and o.is_default;
-update public.pages p set body = replace(p.body, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
-  from public.organizations o
- where o.id = p.organization_id and o.is_default and p.body like '%Elvankent Gayrimenkul%';
+-- Koruma burada da aranır: dosya hatada durmayan bir araçla çalıştırılsa bile onaysız güncelleme yapılmaz
+do $$
+begin
+  if coalesce(current_setting('app.allow_demo_seed', true), '') <> 'on'
+     or exists (select 1 from public.properties where not is_demo and deleted_at is null) then
+    raise exception 'Örnek ofis adı yazılmadı: demo verisi onaysız ya da gerçek ilan olan veritabanında kullanılmaz.';
+  end if;
+  update public.organizations set name = 'Örnek Gayrimenkul'
+   where is_default and name = 'Elvankent Gayrimenkul';
+  update public.organization_settings s
+     set display_name = replace(s.display_name, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul'),
+         description = replace(s.description, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
+    from public.organizations o
+   where o.id = s.organization_id and o.is_default;
+  update public.pages p set body = replace(p.body, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
+    from public.organizations o
+   where o.id = p.organization_id and o.is_default and p.body like '%Elvankent Gayrimenkul%';
+end;
+$$;
