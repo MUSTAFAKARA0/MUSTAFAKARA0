@@ -19,6 +19,7 @@ import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import { priceRangeLabel } from '@/components/search/filter-labels';
 import { cn } from '@/lib/utils';
+import { useFormat } from '@/hooks/use-format';
 import { ROOM_FILTER_OPTIONS, type ListingType, type SortValue } from '@/modules/properties/constants';
 import { countActiveFilters, listingHref, type ListingPreset, type ListingQuery } from '@/modules/properties/filters';
 import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
@@ -79,6 +80,7 @@ export function ListingToolbar({
 }) {
   const t = useT(ARAMA);
   const tIlan = useT(ILAN);
+  const { formatRooms } = useFormat();
   const { navigate, pending } = useListingSearch();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<FilterDraft>(() => toDraft(query));
@@ -190,7 +192,7 @@ export function ListingToolbar({
 
         {query.category !== 'arsa' && (
           <Popover onOpenChange={(o) => o && resetQuick()}>
-            <PillTrigger active={Boolean(query.rooms?.length)}>{query.rooms?.length ? t('odaSecili', { secim: query.rooms.join(', ') }) : t('oda')}</PillTrigger>
+            <PillTrigger active={Boolean(query.rooms?.length)}>{query.rooms?.length ? t('odaSecili', { secim: query.rooms.map((r) => formatRooms(r)).join(', ') }) : t('oda')}</PillTrigger>
             <PopoverContent>
               <div className="flex flex-wrap gap-2">
                 {ROOM_FILTER_OPTIONS.map((r) => (
@@ -200,7 +202,7 @@ export function ListingToolbar({
                     pressed={quick.rooms.includes(r)}
                     onPressedChange={(on) => setQuick({ ...quick, rooms: on ? [...quick.rooms, r] : quick.rooms.filter((x) => x !== r) })}
                   >
-                    {r}
+                    {formatRooms(r)}
                   </ChoiceChip>
                 ))}
               </div>
@@ -290,6 +292,7 @@ export function ActiveFilterChips({ query, preset, options }: { query: ListingQu
   const t = useT(ARAMA);
   const tIlan = useT(ILAN);
   const tKatalog = useT(KATALOG);
+  const { formatRooms } = useFormat();
   const { navigate } = useListingSearch();
   const bayrak = etiketHaritasi(ARAMA, 'bayrak', t);
   const isitma: Record<string, string> = etiketHaritasi(ILAN, 'isitma', tIlan);
@@ -313,7 +316,7 @@ export function ActiveFilterChips({ query, preset, options }: { query: ListingQu
     chips.push({ key: 'price', label: priceRangeLabel(query.minPrice, query.maxPrice, t) ?? '', remove: { minPrice: undefined, maxPrice: undefined } });
   if (query.minM2 || query.maxM2)
     chips.push({ key: 'm2', label: `${query.minM2 ?? 0} – ${query.maxM2 ?? '∞'} m²`, remove: { minM2: undefined, maxM2: undefined } });
-  for (const r of query.rooms ?? []) chips.push({ key: `r-${r}`, label: r, remove: { rooms: query.rooms?.filter((x) => x !== r) } });
+  for (const r of query.rooms ?? []) chips.push({ key: `r-${r}`, label: formatRooms(r) ?? r, remove: { rooms: query.rooms?.filter((x) => x !== r) } });
   if (query.maxAge !== undefined) chips.push({ key: 'age', label: query.maxAge === 0 ? t('yas.0') : t('yasEnCok', { yas: query.maxAge }), remove: { maxAge: undefined } });
   if (query.floor) chips.push({ key: 'floor', label: kat[query.floor] ?? query.floor, remove: { floor: undefined } });
   if (query.heating) chips.push({ key: 'heat', label: isitma[query.heating] ?? query.heating, remove: { heating: undefined } });

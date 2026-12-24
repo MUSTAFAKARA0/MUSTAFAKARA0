@@ -19,9 +19,10 @@ export function propertyLocation(p: Pick<PropertyCardData, 'neighborhoodName' | 
 function useSpecs(p: PropertyCardData): string[] {
   const t = useT(ILAN_KARTI);
   const etiket = useIlanEtiket();
-  const { formatArea } = useFormat();
+  const { formatArea, formatRooms } = useFormat();
   const list: string[] = [];
-  if (p.roomsLabel) list.push(p.roomsLabel);
+  const oda = formatRooms(p.roomsLabel);
+  if (oda) list.push(oda);
   const area = formatArea(p.netM2 ?? p.grossM2);
   if (area) list.push(p.netM2 ? t('netAlan', { alan: area }) : area);
   if (p.category === 'konut' || p.category === 'ticari') {

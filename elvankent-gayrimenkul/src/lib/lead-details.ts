@@ -1,7 +1,8 @@
 import { etiketHaritasi, trCevirici, type Modul, type Sozluk, type T } from '@/i18n/cekirdek';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { TALEP_AYRINTISI } from '@/i18n/tr/panel/talep-ayrintisi';
 import { DEGERLEME } from '@/i18n/tr/taksonomi/degerleme';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatRooms } from '@/lib/format';
 
 /** Değerleme formunun alanları: [kayıttaki ad (details.valuation), eski düz ad, etiketin sözlük anahtarı] */
 const VALUATION_FIELDS = [
@@ -35,7 +36,9 @@ export function leadDetailRows(details: unknown, cevir: <D extends Sozluk>(m: Mo
   if (d.locale === 'en') rows.push([t('ziyaretciDili'), t('ziyaretciDili.en')]);
   for (const [key, flat, label] of VALUATION_FIELDS) {
     const value = asText(valuation[key]) ?? asText(d[flat]);
-    if (value !== null) rows.push([t(label), key === 'condition' && Object.hasOwn(durumlar, value) ? durumlar[value] : value]);
+    if (value === null) continue;
+    const metin = key === 'condition' && Object.hasOwn(durumlar, value) ? durumlar[value] : key === 'rooms' ? formatRooms(value, 'tam', cevir(BICIM)) : value;
+    rows.push([t(label), metin ?? value]);
   }
   const appointment = asDate(d.appointment_at);
   if (appointment) rows.push([t('istenenRandevu'), formatDateTime(appointment, t.locale)]);

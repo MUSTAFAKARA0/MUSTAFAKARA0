@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceChip, SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Select } from '@/components/ui/form-controls';
 import { useLocale, useT } from '#i18n';
+import { useFormat } from '@/hooks/use-format';
 import { etiketHaritasi } from '@/i18n/cekirdek';
 import { KRITER } from '@/i18n/tr/ortak/kriter';
 import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
@@ -480,6 +481,7 @@ export function AreaField({ value, set, idPrefix, error }: { value: CriteriaInpu
 export function RoomPicker({ value, set, idPrefix }: { value: CriteriaInput; set: SetField; idPrefix: string }) {
   const t = useT(KRITER_FORMU);
   const tKriter = useT(KRITER);
+  const odaAdi = makeRoomLabel(tKriter, useFormat().formatRooms);
   if (!roomsApply(value.category)) return null;
   const any = Array.isArray(value.room_counts) && value.room_counts.length === 0;
   const selected = new Set(value.room_counts ?? []);
@@ -504,7 +506,7 @@ export function RoomPicker({ value, set, idPrefix }: { value: CriteriaInput; set
               set('room_counts', next.size ? [...next].sort((a, b) => a - b) : null);
             }}
           >
-            {makeRoomLabel(tKriter)(r)}
+            {odaAdi(r)}
           </ChoiceChip>
         ))}
       </div>

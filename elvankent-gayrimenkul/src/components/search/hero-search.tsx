@@ -49,7 +49,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
   const t = useT(ARAMA);
   const tIlan = useT(ILAN);
   const tKatalog = useT(KATALOG);
-  const { formatCompact } = useFormat();
+  const { formatCompact, formatRooms } = useFormat();
   const router = useSiteRouter();
   const [pending, startTransition] = useTransition();
   const [listingType, setListingType] = useState<ListingType>(initialListingType);
@@ -163,7 +163,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
             <option value="">{t('farketmez')}</option>
             {ROOM_FILTER_OPTIONS.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {formatRooms(r)}
               </option>
             ))}
           </select>

@@ -45,6 +45,6 @@ const en = {
   ekipUyesi: 'Team member',
   havuz: 'Pool',
   crmYok: 'CRM is not included in your plan',
-  crmYokAciklama: 'Upgrade your plan to use client records, appointments and selections. Leads are available in every plan.',
+  crmYokAciklama: 'Upgrade your plan to use client records, appointments and presentations. Leads are available in every plan.',
 } satisfies Ceviri<typeof MUSTERILER>;
 export default en;

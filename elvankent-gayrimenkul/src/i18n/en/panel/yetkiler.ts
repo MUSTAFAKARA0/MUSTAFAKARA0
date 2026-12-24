@@ -14,7 +14,7 @@ const en = {
   'yetki.leads.delete': 'Delete clients and leads',
   'yetki.appointments.read': 'View appointments',
   'yetki.appointments.manage': 'Manage appointments',
-  'yetki.collections.manage': 'Client collections',
+  'yetki.collections.manage': 'Client presentations',
   'yetki.content.manage': 'Blog, page and area content',
   'yetki.seo.manage': 'SEO settings and redirects',
   'yetki.settings.manage': 'Company and website settings',

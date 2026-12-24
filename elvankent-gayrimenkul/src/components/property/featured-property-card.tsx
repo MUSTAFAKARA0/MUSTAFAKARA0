@@ -17,10 +17,10 @@ export function FeaturedPropertyCard({ property: p }: { property: PropertyCard }
   const t = useT(ILAN_KARTI);
   const tAlan = useT(ILAN_ALANLARI);
   const etiket = useIlanEtiket();
-  const { formatArea, formatListingPrice } = useFormat();
+  const { formatArea, formatListingPrice, formatRooms } = useFormat();
   const metinDili = useIlanMetniDili();
   const facts = [
-    p.roomsLabel ? { label: tAlan('oda'), value: p.roomsLabel } : null,
+    p.roomsLabel ? { label: tAlan('oda'), value: formatRooms(p.roomsLabel) } : null,
     p.grossM2 ? { label: tAlan('brutAlan'), value: formatArea(p.grossM2) } : null,
     p.netM2 ? { label: tAlan('netAlan'), value: formatArea(p.netM2) } : null,
     p.floor ? { label: tAlan('kat'), value: etiket.kat(p.floor, p.totalFloors) } : null,

@@ -2,7 +2,7 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { SUNUM } from '@/i18n/tr/site/sunum';
 
 const en = {
-  sayfaBasligi: 'A selection of properties for you',
+  sayfaBasligi: 'Your property presentation',
   javascript: 'JavaScript must be enabled in your browser to see the presentation.',
   yukleniyor: 'Loading the presentation…',
   'durum.sold': 'Sold',

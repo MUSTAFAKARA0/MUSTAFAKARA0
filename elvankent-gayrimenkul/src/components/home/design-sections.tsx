@@ -73,9 +73,9 @@ export function SpotlightSection({ property: p, o }: { property: PropertyCard | 
   if (!p) return null;
   const t = getT(ANASAYFA);
   const ilan = getT(ILAN);
-  const { formatArea, formatListingPrice } = getFormat();
+  const { formatArea, formatListingPrice, formatRooms } = getFormat();
   const facts = [
-    p.roomsLabel ? { label: t('oda'), value: p.roomsLabel } : null,
+    p.roomsLabel ? { label: t('oda'), value: formatRooms(p.roomsLabel) } : null,
     p.grossM2 ? { label: t('brutAlan'), value: formatArea(p.grossM2) } : null,
     p.netM2 ? { label: t('netAlan'), value: formatArea(p.netM2) } : null,
     p.floor ? { label: t('kat'), value: floorLabel(p.floor, p.totalFloors, ilan) } : null,

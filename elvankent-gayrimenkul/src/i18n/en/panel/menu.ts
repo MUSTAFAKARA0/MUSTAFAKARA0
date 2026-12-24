@@ -27,7 +27,7 @@ const en = {
   'oge.satis': 'Sales board',
   'oge.takvim': 'Calendar',
   'oge.randevular': 'Appointments',
-  'oge.koleksiyonlar': 'Collections',
+  'oge.koleksiyonlar': 'Presentations',
   'oge.analitik': 'Analytics',
   'oge.marka': 'Brand and appearance',
   'oge.siteYonetimi': 'Website management',

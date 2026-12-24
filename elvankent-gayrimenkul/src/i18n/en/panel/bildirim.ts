@@ -15,7 +15,7 @@ const en = {
   ilan: 'Listing',
   randevu: 'Appointment',
   kriter: '{ref} · matches client criteria',
-  seckiAcildi: 'Your client opened the selection you shared',
+  seckiAcildi: 'Your client opened the presentation you shared',
   talepEkraninda: 'See the Leads screen for details',
   bildirim: 'Notification',
   erisilemez: 'This record is no longer available',

@@ -33,7 +33,7 @@ interface Row {
 
 type AlanT = T<typeof ILAN_ALANLARI.tr>;
 
-const satirlar = (t: AlanT, etiket: ReturnType<typeof useIlanEtiket>, { formatArea, formatListingPrice, formatNumber, formatPrice, yesNo }: ReturnType<typeof useFormat>): Row[] => [
+const satirlar = (t: AlanT, etiket: ReturnType<typeof useIlanEtiket>, { formatArea, formatListingPrice, formatNumber, formatPrice, formatRooms, yesNo }: ReturnType<typeof useFormat>): Row[] => [
   { id: 'fiyat', label: t('fiyat'), value: (p) => formatListingPrice(p.price, p.currency, p.listingType), best: 'min', numeric: (p) => p.price },
   {
     id: 'm2',
@@ -44,7 +44,7 @@ const satirlar = (t: AlanT, etiket: ReturnType<typeof useIlanEtiket>, { formatAr
   },
   { id: 'brut', label: t('brutAlan'), value: (p) => formatArea(p.grossM2), best: 'max', numeric: (p) => p.grossM2 },
   { id: 'net', label: t('netAlan'), value: (p) => formatArea(p.netM2), best: 'max', numeric: (p) => p.netM2 },
-  { id: 'oda', label: t('oda'), value: (p) => p.roomsLabel },
+  { id: 'oda', label: t('oda'), value: (p) => formatRooms(p.roomsLabel) },
   { id: 'banyo', label: t('banyo'), value: (p) => (p.bathroomCount ? String(p.bathroomCount) : null) },
   { id: 'kat', label: t('kat'), value: (p) => etiket.kat(p.floor, p.totalFloors) },
   {

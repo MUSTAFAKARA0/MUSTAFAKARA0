@@ -119,6 +119,22 @@ export function formatRelativeDate(value: string | Date, now: Date = new Date(),
   return formatDate(date, t.locale);
 }
 
+/**
+ * Oda bilgisi. Türkçede verideki yazım ("3+1") aynen döner. İngilizcede 'dar' (kart, tablo, rozet, süzgeç) "3 bed + 1 living",
+ * 'tam' "3 bedrooms + 1 living room"; "1+0" Studio, "5+" ucu açık seçenektir. Veri ve adres değeri değişmez.
+ */
+export function formatRooms(label: string | null | undefined, bicim: 'dar' | 'tam' = 'dar', t: BicimT = TR): string | null {
+  if (!label) return null;
+  const m = t.locale === 'tr' ? null : /^(\d+)\+(\d*)$/.exec(label.trim());
+  if (!m) return label;
+  const [oda, salon] = [Number(m[1]), Number(m[2])];
+  if (oda === 1 && m[2] === '0') return t('oda.studyo');
+  const acik = m[2] === ''; // "5+": tekil olamaz
+  const yatak = bicim === 'tam' ? t('oda.yatak', { n: oda, arti: acik ? '+' : '' }) : t('oda.yatakDar', { n: oda, arti: acik ? '+' : '' });
+  if (!salon) return yatak;
+  return t('oda.tam', { yatak, salon: t(bicim === 'tam' ? 'oda.salon' : 'oda.salonDar', { n: salon }) });
+}
+
 export function yesNo(value: boolean | null | undefined, t: BicimT = TR): string | null {
   if (value === null || value === undefined) return null;
   return t(value ? 'evet' : 'hayir');
@@ -160,6 +176,7 @@ export const formatlar = (t: BicimT) => ({
   formatFullDay: (value: string | Date) => formatFullDay(value, t.locale),
   formatMonthYear: (value: string | Date) => formatMonthYear(value, t.locale),
   formatRelativeDate: (value: string | Date, now?: Date) => formatRelativeDate(value, now, t),
+  formatRooms: (label: string | null | undefined, bicim?: 'dar' | 'tam') => formatRooms(label, bicim, t),
   yesNo: (value: boolean | null | undefined) => yesNo(value, t),
   formatPhoneDisplay: (raw: string | null | undefined) => formatPhoneDisplay(raw, t.locale),
 });

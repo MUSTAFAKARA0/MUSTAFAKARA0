@@ -33,7 +33,7 @@ const en = {
   'db.plan_limit_users': 'You have reached the user limit of your plan.',
   'db.plan_limit_storage': 'Your storage is full. Delete unused images or upgrade your plan.',
   'db.subscription_restricted': 'Your subscription is in restricted mode: you cannot add listings, users, media or client records, or publish listings. You can still view, edit, unpublish and download your records. Everything is restored as soon as you renew.',
-  'db.plan_feature_crm': 'This record type (appointment / selection) is not included in your plan.',
+  'db.plan_feature_crm': 'This record type (appointment / presentation) is not included in your plan.',
   'db.publish_forbidden': 'You do not have permission to change the status of this listing. You can use "Submit for approval" instead.',
   'db.delete_forbidden': 'You do not have permission to delete or restore.',
   'db.settings_forbidden': 'You do not have permission to change company settings.',

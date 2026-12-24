@@ -20,13 +20,13 @@ import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
 export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCount = 2 }: ListingResultsPatternProps) {
   const t = useT(ILAN_KARTI);
   const etiket = useIlanEtiket();
-  const { formatArea, formatListingPrice } = useFormat();
+  const { formatArea, formatListingPrice, formatRooms } = useFormat();
   const metinDili = useIlanMetniDili();
   return (
     <div data-pattern="karay-pattern:listing/gallery-wide">
       <ul className="kp-wide-grid grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
         {items.map((p, i) => {
-          const specs = [p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ');
+          const specs = [formatRooms(p.roomsLabel), formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ');
           return (
             <li key={p.id}>
               <article className="group relative">

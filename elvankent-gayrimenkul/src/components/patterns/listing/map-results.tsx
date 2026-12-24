@@ -38,7 +38,7 @@ export interface MapResultsProps {
 export default function MapResults({ items, points, attribution, maxZoom, children }: MapResultsProps) {
   const t = useT(HARITA);
   const etiket = useIlanEtiket();
-  const { formatArea, formatListingPrice } = useFormat();
+  const { formatArea, formatListingPrice, formatRooms } = useFormat();
   const metinDili = useIlanMetniDili();
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [active, setActive] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
                       </Link>
                     </h3>
                     <p className="mt-1 line-clamp-1 text-[12.5px] text-muted-foreground">
-                      {etiket.tur(p.listingType)} · {[p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ')}
+                      {etiket.tur(p.listingType)} · {[formatRooms(p.roomsLabel), formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-auto flex items-center gap-1 pt-1.5 text-[12.5px] text-muted-foreground">
                       <MapPin className="size-3.5 shrink-0" aria-hidden />
