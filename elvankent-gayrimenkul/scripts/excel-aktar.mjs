@@ -22,7 +22,11 @@ import { csvOku, Dur, SINIR, xlsxOku } from './excel-oku.mjs';
 const KOK = fileURLToPath(new URL('../', import.meta.url));
 /** Uygulamanın "@/…" adları (tsconfig paths): kurallar uygulamanın kendi şemalarını kullanır */
 registerHooks({
-  resolve: (ad, baglam, sonraki) => sonraki(ad.startsWith('@/') ? pathToFileURL(path.join(KOK, 'src', `${ad.slice(2)}.ts`)).href : ad, baglam),
+  resolve(ad, baglam, sonraki) {
+    if (!ad.startsWith('@/')) return sonraki(ad, baglam);
+    const dosya = path.join(KOK, 'src', `${ad.slice(2)}.ts`);
+    return sonraki(pathToFileURL(existsSync(dosya) ? dosya : path.join(KOK, 'src', ad.slice(2), 'index.ts')).href, baglam);
+  },
 });
 
 const BICIM = 'karays-excel-aktarim/1';
