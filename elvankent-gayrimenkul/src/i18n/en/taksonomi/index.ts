@@ -4,6 +4,7 @@ import degerleme from '@/i18n/en/taksonomi/degerleme';
 import ilan from '@/i18n/en/taksonomi/ilan';
 import katalog from '@/i18n/en/taksonomi/katalog';
 import tasarim from '@/i18n/en/taksonomi/tasarim';
+import tasarimAyrinti from '@/i18n/en/taksonomi/tasarim-ayrinti';
 
 export const EN_TAKSONOMI: Kayit = {
   'taksonomi/crm': crm,
@@ -11,4 +12,5 @@ export const EN_TAKSONOMI: Kayit = {
   'taksonomi/ilan': ilan,
   'taksonomi/katalog': katalog,
   'taksonomi/tasarim': tasarim,
+  'taksonomi/tasarim-ayrinti': tasarimAyrinti,
 };

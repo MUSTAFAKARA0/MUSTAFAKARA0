@@ -33,6 +33,8 @@ import kayitDevri from '@/i18n/en/panel/kayit-devri';
 import kriterPaneli from '@/i18n/en/panel/kriter-paneli';
 import kurulum from '@/i18n/en/panel/kurulum';
 import kurulumListesi from '@/i18n/en/panel/kurulum-listesi';
+import markaFormu from '@/i18n/en/panel/marka-formu';
+import markaGorseli from '@/i18n/en/panel/marka-gorseli';
 import menu from '@/i18n/en/panel/menu';
 import musteriEylem from '@/i18n/en/panel/musteri-eylem';
 import musteriFormu from '@/i18n/en/panel/musteri-formu';
@@ -50,6 +52,11 @@ import satisPanosu from '@/i18n/en/panel/satis-panosu';
 import seckiFormu from '@/i18n/en/panel/secki-formu';
 import seckiler from '@/i18n/en/panel/seckiler';
 import siteAdresi from '@/i18n/en/panel/site-adresi';
+import siteCubugu from '@/i18n/en/panel/site-cubugu';
+import siteFormlari from '@/i18n/en/panel/site-formlari';
+import siteIslem from '@/i18n/en/panel/site-islem';
+import siteTasarimi from '@/i18n/en/panel/site-tasarimi';
+import siteYonetimi from '@/i18n/en/panel/site-yonetimi';
 import takvim from '@/i18n/en/panel/takvim';
 import takvimKaydi from '@/i18n/en/panel/takvim-kaydi';
 import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
@@ -94,6 +101,8 @@ export const EN_PANEL: Kayit = {
   'panel/kriter-paneli': kriterPaneli,
   'panel/kurulum': kurulum,
   'panel/kurulum-listesi': kurulumListesi,
+  'panel/marka-formu': markaFormu,
+  'panel/marka-gorseli': markaGorseli,
   'panel/menu': menu,
   'panel/musteri-eylem': musteriEylem,
   'panel/musteri-formu': musteriFormu,
@@ -111,6 +120,11 @@ export const EN_PANEL: Kayit = {
   'panel/secki-formu': seckiFormu,
   'panel/seckiler': seckiler,
   'panel/site-adresi': siteAdresi,
+  'panel/site-cubugu': siteCubugu,
+  'panel/site-formlari': siteFormlari,
+  'panel/site-islem': siteIslem,
+  'panel/site-tasarimi': siteTasarimi,
+  'panel/site-yonetimi': siteYonetimi,
   'panel/takvim': takvim,
   'panel/takvim-kaydi': takvimKaydi,
   'panel/talep-ayrintisi': talepAyrintisi,

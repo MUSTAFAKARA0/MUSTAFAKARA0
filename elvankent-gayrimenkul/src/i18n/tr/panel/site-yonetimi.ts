@@ -88,6 +88,7 @@ export const SITE_YONETIMI = modul('panel/site-yonetimi', {
   sirketLogoIpucu: 'PNG (şeffaf zemin önerilir), JPG, WEBP veya AVIF. En fazla 1200×480 px\'e küçültülür. Yüklenmezse şirket adı yazı olarak gösterilir.',
   sirketSimgeIpucu: 'Kare görsel önerilir; 512×512 px PNG\'ye dönüştürülür. Tarayıcı sekmesinde ve ana ekrana eklemede görünür.',
   logo: 'Logo',
+  geriYukleNotu: 'Sürüm {surum} geri yüklendi',
   cerceveSeridi: 'Önizleme · {ad} · yayınlanmadı',
   ilanYok: 'Henüz yayında ilanınız yok',
   ilanYokAciklama: 'İlan detayı önizlemesi, sitenizde yayında olan ilanlarınızdan biriyle gösterilir.',
