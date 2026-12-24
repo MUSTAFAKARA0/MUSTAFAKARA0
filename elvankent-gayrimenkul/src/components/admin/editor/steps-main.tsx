@@ -1,11 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { Info, MapPin } from 'lucide-react';
 import { LazyMap } from '@/components/common/maps/lazy-map';
+import { NeighborhoodSelect } from '@/components/common/neighborhood-select';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/form-controls';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
+import { neighborhoodOptions, pinDistanceWarning } from '@/modules/properties/location-search';
 import { initialMapCity } from '@/modules/properties/map-city';
 import { cn } from '@/lib/utils';
 import {
@@ -28,7 +30,8 @@ import {
 } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
 import { PriceWarning } from './price-warning';
-import { MultiChips, NumberField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
+import { MissingNeighborhood } from './missing-neighborhood';
+import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
 
 export function StepBasics() {
   const { values, set, errors, taxonomy, readOnly } = useEditor();
@@ -115,60 +118,88 @@ export function StepBasics() {
 }
 
 export function StepLocation() {
-  const { values, set, errors, taxonomy, location, setLocation, map, readOnly } = useEditor();
-  const districts = taxonomy.districts.filter((d) => d.city_id === values.city_id);
-  const { items: neighborhoods, loading: hoodsLoading } = useDistrictNeighborhoods(values.district_id, taxonomy.neighborhoods);
+  const { values, set, errors, taxonomy, location, setLocation, map, perms, readOnly } = useEditor();
+  const hoodFieldId = useId();
+  const cities = useMemo(() => taxonomy.cities.map((c) => ({ value: c.id, label: c.name })), [taxonomy.cities]);
+  const districts = useMemo(
+    () => taxonomy.districts.filter((d) => d.city_id === values.city_id).map((d) => ({ value: d.id, label: d.name })),
+    [taxonomy.districts, values.city_id],
+  );
+  const places = useDistrictNeighborhoods(values.district_id, taxonomy.neighborhoods);
+  const hoodOptions = useMemo(() => neighborhoodOptions(places.items), [places.items]);
+  const district = taxonomy.districts.find((x) => x.id === values.district_id);
+  const neighborhood = places.items.find((x) => x.id === values.neighborhood_id);
   const fallbackCenter = useMemo(() => {
-    const n = neighborhoods.find((x) => x.id === values.neighborhood_id);
-    const d = taxonomy.districts.find((x) => x.id === values.district_id);
     const c = initialMapCity(taxonomy.cities, (x) => x.id === values.city_id);
-    const point = [n, d, c].find((x) => x?.latitude !== null && x?.latitude !== undefined && x?.longitude !== null);
+    const point = [neighborhood, district, c].find((x) => x?.latitude !== null && x?.latitude !== undefined && x?.longitude !== null);
     return point ? { lat: Number(point.latitude), lng: Number(point.longitude) } : { lat: 39.925, lng: 32.837 };
-  }, [taxonomy, neighborhoods, values.city_id, values.district_id, values.neighborhood_id]);
+  }, [taxonomy.cities, neighborhood, district, values.city_id]);
   const center = location.latitude !== null && location.longitude !== null ? { lat: location.latitude, lng: location.longitude } : fallbackCenter;
+  // Yalnız uyarır; kaydı ve yayını engellemez
+  const pinWarning = useMemo(
+    () => (location.latitude === null ? null : pinDistanceWarning({ pin: location, district, neighborhood, districts: taxonomy.districts })),
+    [location, district, neighborhood, taxonomy.districts],
+  );
+  const hoodWithoutPoint = Boolean(neighborhood && neighborhood.latitude === null && district && district.latitude !== null);
 
   return (
     <div className="space-y-8">
       <StepSection title="Bölge" description="İlanlar il, ilçe ve mahalleye göre listelenir ve filtrelenir.">
         <div className="grid gap-5 sm:grid-cols-3">
-          <SelectField
+          <SearchField
             label="İl"
             name="city_id"
             required
             value={values.city_id}
             onChange={(v) => {
-              set('city_id', v ? Number(v) : null);
+              set('city_id', v);
               set('district_id', null);
               set('neighborhood_id', null);
             }}
-            options={taxonomy.cities.map((c) => ({ value: c.id, label: c.name }))}
+            options={cities}
             errors={errors}
             disabled={readOnly}
           />
-          <SelectField
+          <SearchField
             label="İlçe"
             name="district_id"
             required
             value={values.district_id}
             onChange={(v) => {
-              set('district_id', v ? Number(v) : null);
+              set('district_id', v);
               set('neighborhood_id', null);
             }}
-            options={districts.map((d) => ({ value: d.id, label: d.name }))}
+            options={districts}
             errors={errors}
             disabled={readOnly || !values.city_id}
           />
-          <SelectField
+          <Field
             label="Mahalle"
-            name="neighborhood_id"
-            value={values.neighborhood_id}
-            onChange={(v) => set('neighborhood_id', v ? Number(v) : null)}
-            options={neighborhoods.map((n) => ({ value: n.id, label: n.name }))}
-            errors={errors}
-            disabled={readOnly || !values.district_id}
-            placeholder={hoodsLoading ? 'Yükleniyor…' : neighborhoods.length ? 'Seçin' : 'Bu ilçe için mahalle yok'}
-          />
+            htmlFor={hoodFieldId}
+            error={errors.neighborhood_id}
+            hint={hoodWithoutPoint ? 'Yaklaşık: ilçe merkezi. Bu mahallenin harita noktası henüz yok.' : undefined}
+          >
+            <NeighborhoodSelect
+              id={hoodFieldId}
+              places={places}
+              value={values.neighborhood_id}
+              onChange={(v) => set('neighborhood_id', v)}
+              disabled={readOnly || !values.district_id}
+              aria-invalid={Boolean(errors.neighborhood_id)}
+              aria-describedby={errors.neighborhood_id ? `${hoodFieldId}-error` : hoodWithoutPoint ? `${hoodFieldId}-hint` : undefined}
+            />
+          </Field>
         </div>
+        {!readOnly && values.district_id !== null && !places.loading && !places.failed && (
+          <MissingNeighborhood
+            key={values.district_id}
+            propertyId={values.id}
+            districtId={values.district_id}
+            options={hoodOptions}
+            canReport={perms.reportNeighborhood}
+            onReported={() => values.neighborhood_id !== null && set('neighborhood_id', null)}
+          />
+        )}
       </StepSection>
 
       <StepSection
@@ -203,6 +234,13 @@ export function StepLocation() {
               </button>
             )}
           </p>
+          <div role="status">
+            {pinWarning && (
+              <p className="mt-2 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-[12.5px] text-warning">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {pinWarning.message}
+              </p>
+            )}
+          </div>
         </div>
         <div className="mt-6">
           <p className="mb-2 text-[13px] font-semibold text-foreground/85">Sitede gösterim</p>
