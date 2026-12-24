@@ -34,6 +34,11 @@ export interface CustomerRow extends PlatformOrg {
   customer: CustomerStatus;
 }
 
+/** "İlk ofis": en eski kayıt. Süzülmemiş listeyle hesaplanır; arama sonucunda etiket başka ofise kaymaz */
+export function firstCustomerId(all: Pick<PlatformOrg, 'id' | 'created_at'>[]): string | undefined {
+  return [...all].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id;
+}
+
 export async function listCustomers(session: SessionUser, now: Date = new Date()): Promise<CustomerRow[]> {
   const [orgs, overview] = await Promise.all([
     listPlatformOrgs(session),

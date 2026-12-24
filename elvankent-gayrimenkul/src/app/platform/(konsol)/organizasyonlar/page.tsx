@@ -10,7 +10,7 @@ import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
 import { extensionAvailable } from '@/modules/billing/rpc-probe';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { CUSTOMER_STATUS_META } from '@/modules/platform/customer-status';
-import { CUSTOMER_FILTERS, filterCustomers, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
+import { CUSTOMER_FILTERS, filterCustomers, firstCustomerId, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
 import { listPlans, ORG_STATUS_LABELS } from '@/modules/platform/queries';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
@@ -90,7 +90,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
         {rows.length === 0 ? (
           <EmptyPanel icon={Building2} title="Bu filtrede müşteri yok" />
         ) : (
-          <OrgTable orgs={rows} plans={new Map(plans.map((p) => [p.id, p.name]))} />
+          <OrgTable orgs={rows} plans={new Map(plans.map((p) => [p.id, p.name]))} firstId={firstCustomerId(all)} />
         )}
       </Panel>
     </>
