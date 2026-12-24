@@ -1,6 +1,7 @@
 import Link from '@/components/common/site-link';
 import { ArrowDownRight, CalendarDays, EyeOff, Info, MapPin, PencilLine, RefreshCcw } from 'lucide-react';
 import { useT } from '#i18n';
+import { useIlanMetniDili } from '@/components/property/use-ilan-metni-dili';
 import { MapSurface } from '@/components/patterns/map/surface';
 import type { PatternView } from '@/components/patterns/resolver';
 import { PropertyBadges } from '@/components/property/property-badges';
@@ -41,6 +42,7 @@ export function useDetailModel(tenant: Tenant, p: PropertyDetail, mode: 'public'
   const tYol = useT(ILAN_YOLU);
   const tIletisim = useT(ILETISIM);
   const etiket = useIlanEtiket();
+  const metinDili = useIlanMetniDili();
   const { formatListingPrice, formatPhoneDisplay } = useFormat();
   const s = tenant.settings;
   const url = listingShareUrl(tenant, p.slug);
@@ -60,7 +62,7 @@ export function useDetailModel(tenant: Tenant, p: PropertyDetail, mode: 'public'
       { name: t('anaSayfa'), path: '/' },
       { name: etiket.tur(p.listingType), path: `/${LISTING_TYPE_TO_SLUG[p.listingType]}` },
       ...(p.typeSlug ? [{ name: tYol(`turTip.${p.listingType}`, { tip: tipListeAdi({ slug: p.typeSlug, name: p.typeName }, tYol) }), path: `/${LISTING_TYPE_TO_SLUG[p.listingType]}-${p.typeSlug}` }] : []),
-      { name: p.title, path: `/ilan/${p.slug}` },
+      { name: p.title, path: `/ilan/${p.slug}`, dil: metinDili(p) },
     ],
   };
 }

@@ -1,3 +1,4 @@
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { useT } from '#i18n';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
@@ -81,7 +82,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
         <section aria-label={t('iletisim')} className="kp-contact-band mt-16">
           <div className="kp-band-grid mx-auto grid max-w-5xl gap-8">
             <div>
-              <p className="kp-kicker text-muted-foreground">{tenant.settings.display_name}</p>
+              <p className="kp-kicker text-muted-foreground"><OfisMetni>{tenant.settings.display_name}</OfisMetni></p>
               <h2 className="mt-3 font-display text-display-lg text-foreground">{t('birlikteGorelim')}</h2>
               <p className="mt-3 max-w-md text-[15.5px] leading-relaxed text-muted-foreground">{t('birlikteGorelimNotu', { no: p.referenceNo })}</p>
             </div>

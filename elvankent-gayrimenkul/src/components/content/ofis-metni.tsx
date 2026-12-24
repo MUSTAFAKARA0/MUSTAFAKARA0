@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocale, useT } from '#i18n';
 import { ICERIK } from '@/i18n/tr/site/icerik';
+import { vurgula } from '@/i18n/vurgula';
 
 /** Ofisin yazdığı kısa metin: İngilizcesi girilmemişse (`ceviri` yok) Türkçe olmayan sayfada `lang="tr"` ile işaretlenir. Türkçede sarılmaz. */
 export function OfisMetni({ children, ceviri }: { children: ReactNode; ceviri?: 'en' }) {
@@ -17,4 +18,9 @@ export function OfisGovdesi({ children, ceviri }: { children: ReactNode; ceviri?
       <div lang="tr">{children}</div>
     </>
   );
+}
+
+/** Sitenin İngilizce cümlesi içinde geçen ofis metni ("Pictured: …"): yalnız o parça `lang="tr"` alır */
+export function CumledeOfisMetni({ cumle, metin, ceviri }: { cumle: string; metin: string; ceviri?: 'en' }) {
+  return useLocale() === 'tr' || ceviri ? cumle : vurgula(cumle, metin, <span lang="tr">{metin}</span>);
 }

@@ -3,6 +3,7 @@ import Link from '@/components/common/site-link';
 import { ArrowUpRight } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import { getT } from '#i18n';
+import { CumledeOfisMetni } from '@/components/content/ofis-metni';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
 import { HeroSearch } from '@/components/search/hero-search';
@@ -34,7 +35,7 @@ export function BlueprintHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/blueprint" className="kp-hero-blueprint container-page kp-pad-top">
       <div className="kp-rule-grid grid gap-y-10 lg:grid-cols-12">
         <div className="flex flex-col lg:col-span-5">
-          <p className="kp-kicker text-muted-foreground">
+          <p className="kp-kicker text-muted-foreground" lang={c.eyebrowDili}>
             <span className="numeric text-foreground">00</span> — {c.eyebrow}
           </p>
           <h1 id="hero-baslik" className="mt-5 font-display text-display-xl text-foreground">
@@ -67,9 +68,9 @@ export function BlueprintHero(props: HeroPatternProps) {
           {!c.heroImage && spotlight && (
             <figcaption className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-muted-foreground">
               <Link href={`/ilan/${spotlight.slug}`} className="line-clamp-1 hover:text-foreground">
-                {t('gorseldekiIlan', { baslik: spotlight.title })}
+                <CumledeOfisMetni cumle={t('gorseldekiIlan', { baslik: spotlight.title })} metin={spotlight.title} ceviri={spotlight.ceviri} />
               </Link>
-              {c.area && <span className="shrink-0">{c.area}</span>}
+              {c.area && <span className="shrink-0" lang={c.areaDili}>{c.area}</span>}
             </figcaption>
           )}
         </figure>

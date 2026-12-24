@@ -24,7 +24,7 @@ export function MapSearchHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/map-search" className="kp-hero-mapsearch container-page kp-pad-top">
       <div className="kp-map-canvas relative overflow-hidden border border-border bg-surface px-5 py-8 sm:px-10 sm:py-12">
         <div className="relative max-w-3xl">
-          <p className="kp-kicker flex items-center gap-2 text-primary-ink">
+          <p className="kp-kicker flex items-center gap-2 text-primary-ink" lang={c.area ? c.areaDili : c.eyebrowDili}>
             <MapPin className="size-4" aria-hidden /> {c.area ?? c.eyebrow}
           </p>
           <h1 id="hero-baslik" className="mt-3 font-display text-display-xl text-foreground">

@@ -104,7 +104,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
             { name: t('anaSayfa'), path: '/' },
             { name: etiket.tur(p.listingType), path: `/${LISTING_TYPE_TO_SLUG[p.listingType]}` },
             ...(p.typeSlug ? [{ name: tYol(`turTip.${p.listingType}`, { tip: tipListeAdi({ slug: p.typeSlug, name: p.typeName }, tYol) }), path: typePath }] : []),
-            { name: p.title, path: `/ilan/${p.slug}` },
+            { name: p.title, path: `/ilan/${p.slug}`, dil: metinDili(p) },
           ]}
         />
 

@@ -19,7 +19,7 @@ export function Breadcrumbs({ tenant, items, className, tone = 'default' }: { te
             return (
               <li key={`${item.path}-${i}`} className="flex min-w-0 items-center gap-1">
                 {last ? (
-                  <span aria-current="page" className={cn('line-clamp-1 font-medium', tone === 'light' ? 'text-white' : 'text-foreground/80')}>
+                  <span aria-current="page" lang={item.dil} className={cn('line-clamp-1 font-medium', tone === 'light' ? 'text-white' : 'text-foreground/80')}>
                     {item.name}
                   </span>
                 ) : (

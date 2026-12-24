@@ -34,7 +34,7 @@ export function TabbedHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/tabbed" className="kp-hero-tabbed">
       <div className="kp-tabbed-band bg-primary text-primary-fg">
         <div className="container-page kp-tabbed-top">
-          <p className="kp-kicker text-primary-fg/80">{c.area ?? c.eyebrow}</p>
+          <p className="kp-kicker text-primary-fg/80" lang={c.area ? c.areaDili : c.eyebrowDili}>{c.area ?? c.eyebrow}</p>
           <h1 id="hero-baslik" className="mt-3 max-w-3xl font-display text-display-xl text-primary-fg">
             {c.title}
           </h1>

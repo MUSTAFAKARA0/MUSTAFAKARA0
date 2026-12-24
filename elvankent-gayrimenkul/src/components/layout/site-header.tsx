@@ -1,4 +1,5 @@
 import { getT } from '#i18n';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { Logo } from '@/components/brand/logo';
 import { DilSecici } from '@/components/layout/dil-secici';
 import { HeaderActions, DesktopNav, MobileMenu } from '@/components/layout/header-client';
@@ -85,7 +86,7 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
       <header data-header-style={headerStyle} className={headerClass}>
         <div className="site-header-bar container-page">
           <div className={cn('flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6', h.height === 'compact' ? 'h-14 lg:h-16' : 'h-16 lg:h-[76px]')}>
-            <p className="hidden truncate text-[12px] font-semibold tracking-[0.16em] text-muted-foreground uppercase lg:block">{area}</p>
+            <p className="hidden truncate text-[12px] font-semibold tracking-[0.16em] text-muted-foreground uppercase lg:block"><OfisMetni>{area}</OfisMetni></p>
             {logo('max-w-full justify-self-start lg:justify-self-center')}
             {actions}
           </div>

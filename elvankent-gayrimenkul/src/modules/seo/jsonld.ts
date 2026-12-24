@@ -95,6 +95,8 @@ export function websiteJsonLd(tenant: Tenant) {
 }
 
 export interface Crumb {
+  /** Çevrilmemiş ofis metni (ilan, yazı başlığı): İngilizce sayfada `lang="tr"` */
+  dil?: 'tr';
   name: string;
   path: string;
 }

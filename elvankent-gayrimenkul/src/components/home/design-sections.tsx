@@ -1,6 +1,7 @@
 import Link from '@/components/common/site-link';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { getT } from '#i18n';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { propertyLocation } from '@/components/property/property-card';
@@ -99,7 +100,7 @@ export function SpotlightSection({ property: p, o }: { property: PropertyCard | 
         <div className="lg:col-span-5">
           <p className="eyebrow eyebrow-line">{o?.eyebrow ?? t('secilmisIlan')}</p>
           <h2 id="secilmis-ilan" className="mt-4 font-display text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.08] tracking-[-0.01em] text-balance text-foreground">
-            {o?.title ?? p.title}
+            {o?.title ?? <OfisMetni ceviri={p.ceviri}>{p.title}</OfisMetni>}
           </h2>
           <p className="mt-3 flex items-center gap-1.5 text-[15px] text-muted-foreground">
             <MapPin className="size-4 shrink-0" aria-hidden /> {propertyLocation(p)}

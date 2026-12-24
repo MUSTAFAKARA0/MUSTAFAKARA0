@@ -12,6 +12,9 @@ export function heroContent({ tenant, content: o }: Pick<HeroPatternProps, 'tena
   const s = tenant.settings;
   return {
     eyebrow: o?.eyebrow ?? s.display_name,
+    /** Ofis adı ve konum Türkçe özel addır: büyük harf CSS'i İngilizce sayfada da i → İ yapsın */
+    eyebrowDili: t.locale === 'tr' || o?.eyebrow ? undefined : ('tr' as const),
+    areaDili: t.locale === 'tr' ? undefined : ('tr' as const),
     title: o?.title ?? s.hero_title ?? t('heroBaslik'),
     subtitle: o?.description ?? s.hero_subtitle ?? (s.service_area ? t('heroAciklamaBolge', { bolge: s.service_area }) : t('heroAciklama')),
     heroImage: brandingUrl(s.hero_image_url),

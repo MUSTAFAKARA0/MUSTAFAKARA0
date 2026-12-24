@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from '@/components/common/site-link';
 import { ArrowUpRight, Clock, MapPin, Home } from 'lucide-react';
 import { getT } from '#i18n';
+import { CumledeOfisMetni } from '@/components/content/ofis-metni';
 import { MediaImage } from '@/components/common/media-image';
 import { HeroSearch } from '@/components/search/hero-search';
 import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
@@ -41,6 +42,8 @@ export function Hero({
   const heroImage = brandingUrl(s.hero_image_url);
   const hours = formatOpeningHours(parseOpeningHours(s.opening_hours));
   const officeArea = [s.address_district, s.address_city].filter(Boolean).join(', ');
+  // Ofis adı Türkçe özel addır: büyük harf CSS'i İngilizce sayfada da i → İ yapsın
+  const adDili = t.locale === 'tr' || o?.eyebrow ? undefined : 'tr';
   const title = o?.title ?? s.hero_title ?? t('heroBaslik');
   const subtitle =
     o?.description ?? s.hero_subtitle ?? (s.service_area ? t('heroAciklamaBolge', { bolge: s.service_area }) : t('heroAciklama'));
@@ -55,6 +58,7 @@ export function Hero({
   if (variant === 'cinematic' || variant === 'editorial' || variant === 'showcase') {
     const content: HeroContent = {
       eyebrow: s.service_area ? (o?.eyebrow ?? s.display_name) : null,
+      eyebrowDili: adDili,
       title,
       subtitle,
       locationLabel: officeArea || s.service_area || null,
@@ -82,7 +86,7 @@ export function Hero({
         <div className="site-media grid overflow-hidden rounded-[1.75rem] border border-border bg-surface lg:grid-cols-[1.05fr_1fr]">
           <div className="relative order-first min-h-[260px] bg-primary sm:min-h-[340px] lg:order-last lg:min-h-[560px]">{image}</div>
           <div className="flex flex-col justify-center px-5 py-8 sm:px-10 sm:py-12 lg:px-12">
-            {s.service_area && <p className="eyebrow eyebrow-line">{o?.eyebrow ?? s.display_name}</p>}
+            {s.service_area && <p className="eyebrow eyebrow-line" lang={adDili}>{o?.eyebrow ?? s.display_name}</p>}
             <h1 id="hero-baslik" className="mt-3 font-display text-display-xl text-foreground">
               {title}
             </h1>
@@ -135,7 +139,7 @@ export function Hero({
           )}
         >
           <div className={cn('max-w-3xl', centered && 'mx-auto text-center')}>
-            {s.service_area && <p className="eyebrow text-white/85">{o?.eyebrow ?? s.display_name}</p>}
+            {s.service_area && <p className="eyebrow text-white/85" lang={adDili}>{o?.eyebrow ?? s.display_name}</p>}
             <h1 id="hero-baslik" className="mt-4 font-display text-display-2xl text-balance text-white">
               {title}
             </h1>
@@ -162,7 +166,7 @@ export function Hero({
             href={`/ilan/${spotlight.slug}`}
             className="absolute top-4 right-4 hidden min-h-11 max-w-xs items-center gap-2 rounded-full bg-white/92 py-1.5 pr-3 pl-4 text-[12.5px] font-semibold text-foreground shadow-sm backdrop-blur transition hover:bg-white md:inline-flex"
           >
-            <span className="line-clamp-1">{t('gorseldekiIlan', { baslik: spotlight.title })}</span>
+            <span className="line-clamp-1"><CumledeOfisMetni cumle={t('gorseldekiIlan', { baslik: spotlight.title })} metin={spotlight.title} ceviri={spotlight.ceviri} /></span>
             <ArrowUpRight className="size-4 shrink-0" aria-hidden />
           </Link>
         )}

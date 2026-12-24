@@ -3,6 +3,7 @@ import Link from '@/components/common/site-link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import { getT } from '#i18n';
+import { CumledeOfisMetni } from '@/components/content/ofis-metni';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
 import { getFormat } from '@/hooks/use-format';
@@ -29,7 +30,7 @@ export function ImmersiveHero(props: HeroPatternProps) {
       ) : null}
       <div className="kp-immersive-scrim absolute inset-0 -z-10" aria-hidden />
       <div className="kp-immersive-inner container-page flex flex-col justify-end">
-        <p className="kp-kicker text-white/75">{c.eyebrow}</p>
+        <p className="kp-kicker text-white/75" lang={c.eyebrowDili}>{c.eyebrow}</p>
         <h1 id="hero-baslik" className="mt-5 max-w-4xl font-display text-display-2xl text-white">
           {c.title}
         </h1>
@@ -53,7 +54,7 @@ export function ImmersiveHero(props: HeroPatternProps) {
         </div>
         {!c.heroImage && spotlight && (
           <Link href={`/ilan/${spotlight.slug}`} className="kp-link-light kp-start mt-6 inline-flex max-w-md items-center gap-2 text-[13px]">
-            <span className="line-clamp-1">{t('gorseldekiIlan', { baslik: spotlight.title })}</span>
+            <span className="line-clamp-1"><CumledeOfisMetni cumle={t('gorseldekiIlan', { baslik: spotlight.title })} metin={spotlight.title} ceviri={spotlight.ceviri} /></span>
             <ArrowUpRight className="size-4 shrink-0" aria-hidden />
           </Link>
         )}

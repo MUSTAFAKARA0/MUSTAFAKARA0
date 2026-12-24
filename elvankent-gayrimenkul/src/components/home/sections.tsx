@@ -267,8 +267,8 @@ export function BlogSection({ posts, o }: { posts: PostSummary[]; o?: SectionOve
                 )}
               </div>
               <p className="mt-4 text-[13px] text-muted-foreground">{formatDate(p.publishedAt)}</p>
-              <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline">{p.title}</h3>
-              {p.excerpt && <p className="mt-2 line-clamp-2 text-[14.5px] text-muted-foreground">{p.excerpt}</p>}
+              <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-foreground group-hover:underline"><OfisMetni ceviri={p.ceviri}>{p.title}</OfisMetni></h3>
+              {p.excerpt && <p className="mt-2 line-clamp-2 text-[14.5px] text-muted-foreground"><OfisMetni ceviri={p.ceviri}>{p.excerpt}</OfisMetni></p>}
             </Link>
           </li>
         ))}

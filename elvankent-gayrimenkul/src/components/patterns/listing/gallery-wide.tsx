@@ -1,3 +1,4 @@
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { useT } from '#i18n';
 import Link from '@/components/common/site-link';
 import { Pagination } from '@/components/common/pagination';
@@ -49,7 +50,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
                 <div className="mt-5 flex items-start justify-between gap-6">
                   <div className="min-w-0">
                     <p className="kp-kicker text-muted-foreground">
-                      {etiket.tur(p.listingType)} · {etiket.tip(p)} · {propertyLocation(p)}
+                      {etiket.tur(p.listingType)} · {etiket.tip(p)} · <OfisMetni>{propertyLocation(p)}</OfisMetni>
                     </p>
                     <h3 className="mt-2 font-display text-[1.6rem] leading-tight text-foreground wrap-anywhere">
                       <Link href={`/ilan/${p.slug}`} className="after:absolute after:inset-0 after:z-[1] after:content-['']" lang={metinDili(p)}>

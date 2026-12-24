@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/bl
           items={[
             { name: getT(CERCEVE)('anaSayfa'), path: '/' },
             { name: getT(MENU)('rehber'), path: '/blog' },
-            { name: post.title, path: `/blog/${post.slug}` },
+            { name: post.title, path: `/blog/${post.slug}`, dil: tenant.locale === 'en' && !post.ceviri ? 'tr' : undefined },
           ]}
         />
         <h1 className="mt-8 font-display text-display-xl text-foreground"><OfisMetni ceviri={post.ceviri}>{post.title}</OfisMetni></h1>

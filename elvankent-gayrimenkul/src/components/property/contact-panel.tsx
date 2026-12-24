@@ -97,7 +97,8 @@ export function MobileContactBar({ propertyId, tel, whatsapp, priceLabel }: Pick
   const iconBtn = 'flex size-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-surface text-foreground';
   return (
     <div className="safe-bottom su-mbar fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-surface/96 px-3 pt-2 shadow-[0_-8px_24px_-12px_rgb(20_26_24/0.25)] backdrop-blur lg:hidden">
-      <p className="numeric min-w-0 flex-1 truncate text-[15px] leading-tight font-bold text-foreground">{priceLabel}</p>
+      {/* "₺42,000 / month" Türkçesinden uzundur: kesilmez, iki satıra iner */}
+      <p className={cn('numeric min-w-0 flex-1', t.locale === 'tr' && 'truncate', 'text-[15px] leading-tight font-bold text-foreground')}>{priceLabel}</p>
       {tel && (
         <a href={tel} aria-label={t('ara')} className={iconBtn} onClick={() => trackEvent(propertyId, 'phone_click')}>
           <Phone className="size-5" aria-hidden />

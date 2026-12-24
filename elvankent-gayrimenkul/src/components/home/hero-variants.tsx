@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from '@/components/common/site-link';
 import { ArrowUpRight, MapPin, type LucideIcon } from 'lucide-react';
 import { getT } from '#i18n';
+import { OfisMetni } from '@/components/content/ofis-metni';
 import { MediaImage } from '@/components/common/media-image';
 import { propertyLocation } from '@/components/property/property-card';
 import { HeroSearch } from '@/components/search/hero-search';
@@ -26,6 +27,8 @@ import type { PropertyCard } from '@/modules/properties/types';
  */
 export interface HeroContent {
   eyebrow: string | null;
+  /** `eyebrow` ofisin adıysa İngilizce sayfada 'tr' */
+  eyebrowDili?: 'tr';
   title: string;
   subtitle: string;
   /** "Ankara · Çankaya" gibi konum etiketi (ofis adresinden) */
@@ -78,7 +81,7 @@ function LocationPill({ text, tone }: { text: string; tone: 'light' | 'dark' }) 
       )}
     >
       <MapPin className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{text}</span>
+      <span className="truncate"><OfisMetni>{text}</OfisMetni></span>
     </p>
   );
 }
@@ -129,7 +132,7 @@ export function EditorialHero({ c }: { c: HeroContent }) {
   const s = c.spotlight;
   return (
     <section aria-labelledby="hero-baslik" className="hero-editorial container-page pt-10 pb-4 sm:pt-14 lg:pt-20">
-      {(c.eyebrow || c.locationLabel) && <p className="eyebrow eyebrow-line">{[c.eyebrow, c.locationLabel].filter(Boolean).join(' · ')}</p>}
+      {(c.eyebrow || c.locationLabel) && <p className="eyebrow eyebrow-line" lang={c.eyebrowDili}>{[c.eyebrow, c.locationLabel].filter(Boolean).join(' · ')}</p>}
       <h1 id="hero-baslik" className="mt-5 max-w-[16ch] font-display text-[clamp(2.6rem,8vw,6.75rem)] leading-[0.98] tracking-[-0.035em] text-balance text-foreground">
         {c.title}
       </h1>
@@ -149,7 +152,7 @@ export function EditorialHero({ c }: { c: HeroContent }) {
         {s && !c.heroImage && (
           <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px]">
             <span className="min-w-0 truncate text-muted-foreground">
-              {t('gorseldekiIlan', { baslik: '' })}<span className="font-semibold text-foreground">{s.title}</span>
+              {t('gorseldekiIlan', { baslik: '' })}<span className="font-semibold text-foreground"><OfisMetni ceviri={s.ceviri}>{s.title}</OfisMetni></span>
             </span>
             <Link href={`/ilan/${s.slug}`} className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline">
               {t('incele')} <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
@@ -202,7 +205,7 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
           </div>
           <article className="showcase-panel relative z-10 mx-3 -mt-10 rounded-[1.25rem] bg-surface p-5 shadow-[0_30px_60px_-30px_rgb(10_14_13/0.45)] ring-1 ring-black/5 sm:mx-6 sm:p-6 lg:absolute lg:bottom-6 lg:left-6 lg:mx-0 lg:mt-0 lg:w-[23rem]">
             <p className="text-[13px] font-semibold text-muted-foreground">{t('vitrindekiIlan')}</p>
-            <h2 className="mt-1.5 line-clamp-2 text-[17px] leading-snug font-semibold text-foreground">{p.title}</h2>
+            <h2 className="mt-1.5 line-clamp-2 text-[17px] leading-snug font-semibold text-foreground"><OfisMetni ceviri={p.ceviri}>{p.title}</OfisMetni></h2>
             <p className="mt-1.5 flex items-center gap-1 text-[13.5px] text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
               <span className="line-clamp-1">{propertyLocation(p)}</span>
@@ -212,7 +215,8 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
                 {facts.map((f) => (
                   <div key={f.label} className="min-w-0 bg-surface px-2.5 py-2">
                     <dt className="truncate text-[12px] text-muted-foreground">{f.label}</dt>
-                    <dd className="numeric mt-0.5 truncate text-[14px] font-semibold text-foreground">{f.value}</dd>
+                    {/* İngilizce emlak tipi uzundur: kesilmez, alt satıra iner */}
+                    <dd className={cn('numeric mt-0.5', t.locale === 'tr' ? 'truncate' : 'leading-snug [overflow-wrap:anywhere]', 'text-[14px] font-semibold text-foreground')}>{f.value}</dd>
                   </div>
                 ))}
               </dl>

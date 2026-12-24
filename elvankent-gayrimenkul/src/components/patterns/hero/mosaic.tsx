@@ -30,7 +30,7 @@ export function MosaicHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/mosaic" className="kp-hero-mosaic container-page kp-pad-top">
       <div className="kp-mosaic-layout">
         <div className="kp-mosaic-text">
-          <p className="kp-kicker flex items-center gap-2 text-primary-ink">
+          <p className="kp-kicker flex items-center gap-2 text-primary-ink" lang={c.area ? c.areaDili : c.eyebrowDili}>
             <MapPin className="size-4" aria-hidden /> {c.area ?? c.eyebrow}
           </p>
           <h1 id="hero-baslik" className="mt-4 font-display text-display-xl text-foreground">

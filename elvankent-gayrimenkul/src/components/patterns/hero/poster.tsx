@@ -3,6 +3,7 @@ import Link from '@/components/common/site-link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import { getT } from '#i18n';
+import { CumledeOfisMetni } from '@/components/content/ofis-metni';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
 import { getFormat } from '@/hooks/use-format';
@@ -33,7 +34,7 @@ export function PosterHero(props: HeroPatternProps) {
     <section aria-labelledby="hero-baslik" data-pattern="karay-pattern:hero/poster" className="kp-hero-poster bg-surface-inverse text-inverse-foreground">
       <div className="container-page kp-poster-grid">
         <div className="kp-poster-text">
-          <p className="kp-kicker text-inverse-foreground/70">{c.area ?? c.eyebrow}</p>
+          <p className="kp-kicker text-inverse-foreground/70" lang={c.area ? c.areaDili : c.eyebrowDili}>{c.area ?? c.eyebrow}</p>
           <h1 id="hero-baslik" className="mt-5 font-display text-display-2xl text-inverse-foreground">
             {c.title}
           </h1>
@@ -70,7 +71,7 @@ export function PosterHero(props: HeroPatternProps) {
           {!c.heroImage && spotlight && (
             <figcaption className="kp-poster-cap">
               <Link href={`/ilan/${spotlight.slug}`} className="line-clamp-1 hover:text-inverse-foreground">
-                {t('gorseldekiIlan', { baslik: spotlight.title })}
+                <CumledeOfisMetni cumle={t('gorseldekiIlan', { baslik: spotlight.title })} metin={spotlight.title} ceviri={spotlight.ceviri} />
               </Link>
             </figcaption>
           )}
