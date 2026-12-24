@@ -13,6 +13,7 @@ değişkeni açar).
 | Okuma | Profille aynı: kişinin kendisi ve ekip arkadaşları. Anonim okuyamaz |
 | Mevcut veri | **Değişmez**; sütun boş gelir, herkes Türkçede kalır |
 | Ofis sitesi | Etkilenmez: sitenin dili adresten gelir |
+| E-postalar | `PANEL_DIL` açıkken talep, şifre, davet ve sabah özeti e-postaları alıcının buradaki kaydına göre gider; kayıt ya da sütun yoksa Türkçe |
 | Kod sırası | Serbest: sütun yokken de, eski kod sürümünde de panel bugünkü gibi çalışır |
 | Bağımlılık | Yok |
 

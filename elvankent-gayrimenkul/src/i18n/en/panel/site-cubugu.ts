@@ -26,7 +26,7 @@ const en = {
   kaydedilmemis: 'You have unsaved changes — save them to the draft.',
   taslagaKaydedilir: 'Saves to draft',
   taslakAciklama: 'Changes are saved to the draft; the live site stays the same until you publish.',
-  kaydedilmemisKisa: 'Not saved yet',
+  kaydedilmemisKisa: 'Not saved',
   vazgec: 'Cancel',
   siteAyarlari: 'Website settings',
   sekmeTaslak: 'This section has unpublished changes',
