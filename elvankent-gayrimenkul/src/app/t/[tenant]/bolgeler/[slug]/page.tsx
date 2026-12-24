@@ -1,16 +1,20 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { getT } from '#i18n';
 import { notFound } from 'next/navigation';
 import { ChevronDown, Info } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
+import Link from '@/components/common/site-link';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { ContextEmptyState } from '@/components/common/empty-state-variants';
 import { PropertyGrid } from '@/components/property/property-grid';
-import { formatCompact, formatNumber } from '@/lib/format';
+import { formatlar } from '@/lib/format';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { BOLGE } from '@/i18n/tr/site/bolge';
+import { MENU } from '@/i18n/tr/site/menu';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { getRegionPageBySlug } from '@/modules/content/queries';
 import { Markdown } from '@/modules/content/markdown';
 import { publicMapConfig } from '@/modules/maps/providers';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { followRedirect } from '@/modules/seo/redirects';
@@ -33,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
   // İnce içerik koruması: ilan yoksa ve metin kısaysa dizine eklenmez
   const thin = result.total === 0 && region.body.length < 400;
-  const title = region.seoTitle ?? `${region.name} satılık ve kiralık gayrimenkuller`;
+  const title = region.seoTitle ?? getT(BOLGE)('bolgeBaslik', { bolge: region.name });
   const description = region.seoDescription ?? region.intro ?? undefined;
   return {
     title,
@@ -63,38 +67,43 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
   ]);
   const listingPath = regionListingPath(region.citySlug, region.districtSlug, region.neighborhoodSlug);
   const map = publicMapConfig();
+  const t = getT(BOLGE);
+  const tIlan = getT(ILAN);
+  const { formatCompact, formatNumber } = formatlar(getT(BICIM));
+  const bolge = region.name;
+  const birim = (kod: string) => (kod === 'TRY' ? '₺' : kod);
 
   return (
     <>
       <PageHeader
         tenant={tenant}
-        eyebrow="Bölge rehberi"
-        title={`${region.name} satılık ve kiralık gayrimenkuller`}
+        eyebrow={t('bolgeRehberi')}
+        title={t('bolgeBaslik', { bolge })}
         description={region.intro ?? undefined}
         crumbs={[
-          { name: 'Bölgeler', path: '/bolgeler' },
+          { name: getT(MENU)('bolgeler'), path: '/bolgeler' },
           { name: region.name, path: `/bolgeler/${region.slug}` },
         ]}
       />
       <div className="container-page space-y-16 py-12 sm:py-16">
         <section aria-labelledby="fiyatlar">
           <h2 id="fiyatlar" className="font-display text-2xl sm:text-3xl">
-            {region.name} fiyat aralıkları
+            {t('fiyatAraliklari', { bolge })}
           </h2>
           {stats.length > 0 ? (
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {stats.map((st) => (
                 <div key={`${st.listingType}-${st.currency}`} className="rounded-2xl border border-border bg-surface p-6">
                   <p className="text-sm font-semibold text-muted-foreground">
-                    {LISTING_TYPE_LABELS[st.listingType]} · <span className="numeric">{st.count} yayında ilan</span>
+                    {tIlan(`tur.${st.listingType}`)} · <span className="numeric">{t('yayindaIlan', { n: st.count })}</span>
                   </p>
                   <p className="numeric mt-2 font-display text-3xl">
-                    {formatNumber(st.median)} {st.currency === 'TRY' ? '₺' : st.currency}
-                    <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">medyan</span>
+                    {t('tutar', { sayi: formatNumber(st.median), birim: birim(st.currency) })}
+                    <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">{t('medyan')}</span>
                   </p>
                   <p className="numeric mt-2 text-sm text-muted-foreground">
-                    Aralık: {formatCompact(st.min)} – {formatCompact(st.max)} {st.currency === 'TRY' ? '₺' : st.currency}
-                    {st.medianPerM2 ? ` · m² medyanı ${formatNumber(st.medianPerM2)} ₺` : ''}
+                    {t('aralik', { enAz: formatCompact(st.min), enCok: t('tutar', { sayi: formatCompact(st.max), birim: birim(st.currency) }) })}
+                    {st.medianPerM2 ? ` · ${t('m2Medyani', { tutar: t('tutar', { sayi: formatNumber(st.medianPerM2), birim: '₺' }) })}` : ''}
                   </p>
                 </div>
               ))}
@@ -102,12 +111,11 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
           ) : (
             <p className="mt-4 flex items-start gap-2 text-[15px] text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Fiyat aralığı gösterebilmek için bu bölgede aynı türde en az 3 yayında ilan gerekir.
+              {t('azIlan')}
             </p>
           )}
           <p className="mt-4 text-[12.5px] text-muted-foreground">
-            Değerler yalnızca şu anda yayındaki ilanlarımızın fiyatlarından otomatik hesaplanır; bölgenin genel piyasa ortalamasını
-            temsil etmez.
+            {t('hesapNotu')}
           </p>
         </section>
 
@@ -120,11 +128,11 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
         <section aria-labelledby="bolge-ilanlari">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="bolge-ilanlari" className="font-display text-2xl sm:text-3xl">
-              {region.name} ilanları
+              {t('bolgeIlanlari', { bolge })}
             </h2>
             {listings.total > 0 && (
               <Link href={listingPath} className="text-[15px] font-semibold underline-offset-4 hover:underline">
-                Tüm {region.name} ilanları ({listings.total}) →
+                {t('tumIlanlari', { bolge, adet: listings.total })}
               </Link>
             )}
           </div>
@@ -139,7 +147,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
           {region.faqs.length > 0 && (
             <section aria-labelledby="sss">
               <h2 id="sss" className="font-display text-2xl sm:text-3xl">
-                Sık sorulan sorular
+                {t('sss')}
               </h2>
               <div className="mt-6 divide-y divide-border border-y border-border">
                 {region.faqs.map((f) => (
@@ -155,7 +163,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
             </section>
           )}
           {region.latitude !== null && region.longitude !== null && (
-            <section aria-label={`${region.name} haritası`}>
+            <section aria-label={t('harita', { bolge })}>
               <LazyMap
                 center={{ lat: region.latitude, lng: region.longitude }}
                 mode="area"
@@ -163,7 +171,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
                 zoom={region.neighborhoodId ? 14 : 12}
                 attribution={map.attribution}
                 maxZoom={map.maxZoom}
-                ariaLabel={`${region.name} bölgesi`}
+                ariaLabel={t('haritaEtiketi', { bolge })}
                 className="h-[360px] overflow-hidden rounded-2xl border border-border"
               />
             </section>

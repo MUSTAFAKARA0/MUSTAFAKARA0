@@ -3,6 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
 import { CEREZ } from '@/i18n/tr/site/cerez';
 import { KARAY_LEGAL } from '../../src/modules/karay/legal.ts';
 
@@ -73,7 +74,9 @@ describe('LC-04 yetki belgesi numarası ilan sayfasında', () => {
 
 describe('LC-05 özel nitelikli veri uyarısı (KVKK md.6)', () => {
   test('ziyaretçi mesajı ve CRM not alanlarında uyarı var', () => {
-    assert.match(read('src/components/forms/lead-form.tsx'), /hint=\{VISITOR_SENSITIVE_HINT\}/);
+    // Metin sözlükte (i18n › ortak/iletisim); iki ziyaretçi formu da onu çizer
+    for (const f of ['lead-form', 'search-request-form']) assert.match(read(`src/components/forms/${f}.tsx`), /hint=\{tIletisim\('ozelVeriZiyaretci'\)\}/, f);
+    assert.match(ILETISIM.tr.ozelVeriZiyaretci, /sağlık, din, etnik köken gibi özel nitelikli bilgilerinizi bu alana yazmayınız/);
     for (const f of ['src/components/admin/crm/customer-form.tsx', 'src/components/admin/crm/new-lead-dialog.tsx', 'src/components/admin/crm/lead-controls.tsx']) {
       assert.match(read(f), /STAFF_SENSITIVE_HINT/, f);
     }

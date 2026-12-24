@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -10,8 +11,10 @@ test('MT-01 eşleşme ekranı kategoriyi "Gayrimenkul türü", alt türü "Alt t
   assert.match(src, /category: 'Gayrimenkul türü',\n\s+property_type: 'Alt tür',/);
   assert.match(src, /const SHOWN: \(keyof MatchChecks\)\[\] = \['category', 'property_type',/);
   const form = read('src/components/crm/criteria-fields.tsx');
-  assert.match(form, />\n\s+Gayrimenkul türü\n\s+<\/p>/);
-  assert.match(form, /Alt tür <span/);
+  // Adlar sözlükte (i18n › ortak/kriter-formu); form onları çizer
+  assert.match(form, />\n\s+\{t\('tur'\)\}\n\s+<\/p>/);
+  assert.match(form, /\{t\('altTur'\)\} <span/);
+  assert.deepEqual([KRITER_FORMU.tr.tur, KRITER_FORMU.tr.altTur], ['Gayrimenkul türü', 'Alt tür']);
 });
 
 test('MT-02 eşleştirme kuralında kategori koşulu yalnız "uygun" ya da "fark etmez" olur (hiçbir kategoride "belirtilmemiş" değil)', () => {

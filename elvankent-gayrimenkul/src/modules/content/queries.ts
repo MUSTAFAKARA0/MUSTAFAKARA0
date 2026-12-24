@@ -135,6 +135,7 @@ export async function getPostsPage(orgId: string, page: number): Promise<{ items
   const total = count ?? 0;
   if (error) {
     if (error.code === 'PGRST103') return { items: [], total, pageCount: Math.ceil(total / POSTS_PAGE_SIZE) };
+    // i18n-disi: yalnız sunucu günlüğü
     throw new Error(`Yazılar yüklenemedi: ${error.message}`);
   }
   return {

@@ -2,9 +2,12 @@ import type { Metadata } from 'next';
 import { pageCanonical } from '@/modules/seo/og';
 import { Scale } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
-import { formatDate } from '@/lib/format';
+import { getT } from '#i18n';
+import { formatlar } from '@/lib/format';
+import { BICIM } from '@/i18n/tr/ortak/bicim';
+import { ICERIK } from '@/i18n/tr/site/icerik';
 import { getContentPage } from '@/modules/content/queries';
-import { Markdown, markdownToPlainText } from '@/modules/content/markdown';
+import { Markdown, MarkdownFragment, markdownToPlainText } from '@/modules/content/markdown';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import { requireSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
@@ -32,6 +35,8 @@ export async function ContentPageView({ tenantKey, pageKey, children }: { tenant
   const settings = managed ? await guardSitePage(tenant, managed) : undefined;
   const page = await getContentPage(tenant, pageKey);
   const title = settings?.title ?? page.title;
+  const t = getT(ICERIK);
+  const { formatDate } = formatlar(getT(BICIM));
   return (
     <>
       <PageHeader tenant={tenant} title={title} crumbs={[{ name: title, path: page.path }]} />
@@ -41,14 +46,12 @@ export async function ContentPageView({ tenantKey, pageKey, children }: { tenant
             <div role="note" className="mb-8 flex gap-3 rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-warning">
               <Scale className="mt-0.5 size-5 shrink-0" aria-hidden />
               <p>
-                <strong>Önemli:</strong> Bu metin genel bilgilendirme amaçlı bir taslaktır ve kesin hukuki tavsiye niteliği taşımaz.
-                Yayında kullanılmadan önce <strong>bir hukuk danışmanı tarafından doğrulanmalı</strong>, köşeli parantez içindeki
-                alanlar işletme bilgileriyle doldurulmalıdır.
+                <MarkdownFragment text={t('taslakUyarisi')} />
               </p>
             </div>
           )}
           <Markdown source={page.body} className="prose-content" />
-          {page.updatedAt && <p className="mt-10 text-sm text-muted-foreground">Son güncelleme: {formatDate(page.updatedAt)}</p>}
+          {page.updatedAt && <p className="mt-10 text-sm text-muted-foreground">{t('sonGuncelleme', { tarih: formatDate(page.updatedAt) })}</p>}
           {children}
         </div>
       </div>

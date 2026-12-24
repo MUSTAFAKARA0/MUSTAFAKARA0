@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { getT } from '#i18n';
 import { ArrowRight, MapPinned } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
+import Link from '@/components/common/site-link';
+import { BOLGE } from '@/i18n/tr/site/bolge';
+import { MENU } from '@/i18n/tr/site/menu';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getRegionPages } from '@/modules/content/queries';
 import { getRegionCounts } from '@/modules/properties/queries';
@@ -14,8 +17,8 @@ export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler'>): Promise<Metadata> {
   const tenant = await requireSiteTenant((await params).tenant, '/bolgeler');
-  const title = 'Bölgeler';
-  const description = `${tenant.settings.display_name} bölge rehberleri: güncel ilanlar ve yayındaki ilanlara göre fiyat aralıkları.`;
+  const title = getT(MENU)('bolgeler');
+  const description = getT(BOLGE)('metaAciklama', { ofis: tenant.settings.display_name });
   return applyPageSeo(await sitePageSettings(tenant, 'bolgeler'), {
     title,
     description,
@@ -27,6 +30,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
 export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant]/bolgeler'>) {
   const tenant = await requireSiteTenant((await params).tenant, '/bolgeler');
   await guardSitePage(tenant, 'bolgeler');
+  const t = getT(BOLGE);
+  const baslik = getT(MENU)('bolgeler');
   const [regions, counts] = await Promise.all([getRegionPages(tenant.id), getRegionCounts(tenant.id)]);
   const districtTotals = new Map<string, { name: string; path: string; count: number }>();
   for (const c of counts) {
@@ -44,14 +49,14 @@ export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant
     <>
       <PageHeader
         tenant={tenant}
-        eyebrow="Bölge rehberi"
-        title="Bölgeler"
-        description="Çalıştığımız bölgelerdeki güncel ilanlar ve yayındaki ilanlardan hesaplanan fiyat aralıkları."
-        crumbs={[{ name: 'Bölgeler', path: '/bolgeler' }]}
+        eyebrow={t('bolgeRehberi')}
+        title={baslik}
+        description={t('aciklama')}
+        crumbs={[{ name: baslik, path: '/bolgeler' }]}
       />
       <div className="container-page py-12 sm:py-16">
         {regions.length === 0 ? (
-          <EmptyState icon={MapPinned} title="Henüz bölge sayfası yok" description="Şu anda yayında bölge rehberi yok. Güncel ilanlara göz atabilirsiniz." />
+          <EmptyState icon={MapPinned} title={t('bosBaslik')} description={t('bosAciklama')} />
         ) : (
           <ul className="su-enter grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {regions.map((r) => (
@@ -61,7 +66,7 @@ export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant
                   <span className="mt-1 font-display text-[1.7rem] text-foreground">{r.name}</span>
                   {r.intro && <span className="mt-3 line-clamp-3 text-[14.5px] leading-relaxed text-muted-foreground">{r.intro}</span>}
                   <span className="mt-auto flex items-center justify-between pt-6 text-sm font-semibold">
-                    <span className="numeric rounded-full bg-primary-soft px-3 py-1 text-[13px] text-primary-ink">{countFor(r)} yayında ilan</span>
+                    <span className="numeric rounded-full bg-primary-soft px-3 py-1 text-[13px] text-primary-ink">{t('yayindaIlan', { n: countFor(r) })}</span>
                     <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden />
                   </span>
                 </Link>
@@ -72,7 +77,7 @@ export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant
         {districtTotals.size > 0 && (
           <section aria-labelledby="ilceler" className="mt-16">
             <h2 id="ilceler" className="font-display text-2xl">
-              İlçelere göre ilanlar
+              {t('ilcelereGore')}
             </h2>
             <ul className="mt-6 flex flex-wrap gap-2">
               {[...districtTotals.values()].map((d) => (
