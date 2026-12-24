@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { KABUK } from '@/i18n/tr/panel/kabuk';
 import Link from '@/components/common/intent-link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
@@ -57,13 +59,8 @@ const ICONS: Record<AdminIconKey, LucideIcon> = {
   security: ShieldCheck,
 };
 
-/** Ray düğmeleri: bölüm başlığına göre simge ve kısa ad (başlıksız ilk bölüm "Ofis") */
-const SECTION_META: Record<string, { icon: LucideIcon; short: string }> = {
-  '': { icon: Home, short: 'Ofis' },
-  'Müşteri ilişkileri': { icon: Users, short: 'Müşteri' },
-  'Web sitesi': { icon: Globe, short: 'Site' },
-  Yönetim: { icon: Settings2, short: 'Yönetim' },
-};
+/** Ray düğmeleri: bölüm simgesi (kısa ad menüyle gelir: nav-config) */
+const SECTION_ICONS: Record<AdminNavSection['key'], LucideIcon> = { ofis: Home, crm: Users, site: Globe, yonetim: Settings2 };
 
 export interface ShellProps {
   nav: AdminNavSection[];
@@ -86,7 +83,6 @@ function isActive(item: AdminNavItem, pathname: string): boolean {
   return prefixes.some((p) => (p === '/admin' ? pathname === '/admin' : pathname === p || pathname.startsWith(`${p}/`)));
 }
 
-const sectionKey = (s: AdminNavSection) => s.title ?? '';
 const sectionId = (i: number, idPrefix: string) => `${idPrefix}-bolum-${i}`;
 
 function SubLinks({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () => void }) {
@@ -111,12 +107,13 @@ function SubLinks({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () =>
 
 function NavList({ nav, badges, onNavigate, idPrefix }: { nav: AdminNavSection[]; badges?: Record<string, number>; onNavigate?: () => void; idPrefix: string }) {
   const pathname = usePathname();
+  const t = useT(KABUK);
   // Alt öğeler (durum süzgeçleri, ilan sekmeleriyle aynı) varsayılan kapalı; açma düğmesi ile gösterilir
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
-    <nav aria-label="Yönetim menüsü" className="pn-navlist">
+    <nav aria-label={t('yonetimMenusu')} className="pn-navlist">
       {nav.map((section, i) => (
-        <div key={section.title ?? i} className="pn-navsec" id={sectionId(i, idPrefix)}>
+        <div key={section.key} className="pn-navsec" id={sectionId(i, idPrefix)}>
           {section.title && <p className="pn-side-title">{section.title}</p>}
           <ul className="pn-navgroup">
             {section.items.map((item) => {
@@ -132,7 +129,7 @@ function NavList({ nav, badges, onNavigate, idPrefix }: { nav: AdminNavSection[]
                     {count > 0 && (
                       <span className="pn-count ks-num">
                         {count > 99 ? '99+' : count}
-                        <span className="sr-only"> yeni</span>
+                        <span className="sr-only">{` ${t('yeni')}`}</span>
                       </span>
                     )}
                     {hasChildren && <span className="w-9 shrink-0" aria-hidden />}
@@ -141,7 +138,7 @@ function NavList({ nav, badges, onNavigate, idPrefix }: { nav: AdminNavSection[]
                     <button
                       type="button"
                       aria-expanded={Boolean(expanded[item.href])}
-                      aria-label={`${item.label} alt menüsü`}
+                      aria-label={t('altMenu', { ad: item.label })}
                       onClick={() => setExpanded((e) => ({ ...e, [item.href]: !e[item.href] }))}
                       className="pn-side-btn"
                     >
@@ -177,13 +174,14 @@ function OrgMark({ org, size = 'md' }: { org: ShellProps['org']; size?: 'md' | '
 // Menü öğeleri sunucu eylemini doğrudan çağırır: menü seçimde kapanıp içeriğini
 // kaldırdığı için içindeki bir <form> gönderilmeden DOM'dan çıkar ("form is not connected").
 function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> & { userRole: string }) {
+  const t = useT(KABUK);
   const [pending, startTransition] = useTransition();
   const trigger = (
     <span className="flex w-full items-center gap-2 px-3 py-2 text-left">
       {/* Ofis kimliği: ofis adı + kullanıcının rolü. Platform (KARAYS) markası burada yer almaz. */}
       <span className="min-w-0 flex-1">
         <span className="pn-side-name block truncate">{org.name}</span>
-        <span className="pn-side-sub mt-0.5 block truncate">Ofis Yönetimi · {userRole}</span>
+        <span className="pn-side-sub mt-0.5 block truncate">{t('ofisRol', { rol: userRole })}</span>
       </span>
       {orgs.length > 1 && <ChevronsUpDown className="pn-side-sub size-4 shrink-0" aria-hidden />}
     </span>
@@ -191,11 +189,11 @@ function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> &
   if (orgs.length <= 1) return <div className="pn-orghead">{trigger}</div>;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="pn-side-trigger pn-orghead w-full" aria-label="Ofis değiştir">
+      <DropdownMenuTrigger className="pn-side-trigger pn-orghead w-full" aria-label={t('ofisDegistir')}>
         {trigger}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel>Ofisleriniz</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('ofisleriniz')}</DropdownMenuLabel>
         {orgs.map((o) => (
           <DropdownMenuItem
             key={o.id}
@@ -221,10 +219,11 @@ function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> &
 }
 
 function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
+  const t = useT(KABUK);
   const [pending, startTransition] = useTransition();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="pn-rail__btn pn-rail__user" aria-label="Hesap menüsü" title={`${user.name} · ${user.roleLabel}`}>
+      <DropdownMenuTrigger className="pn-rail__btn pn-rail__user" aria-label={t('hesapMenusu')} title={`${user.name} · ${user.roleLabel}`}>
         <span className="pn-avatar">{user.name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="right" className="w-64">
@@ -235,24 +234,24 @@ function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
         </DropdownMenuLabel>
         <DropdownMenuItem asChild>
           <Link href="/admin/hesap">
-            <UserRound /> Hesabım
+            <UserRound /> {t('hesabim')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/admin/hesap#sifre">
-            <KeyRound /> Şifre değiştir
+            <KeyRound /> {t('sifreDegistir')}
           </Link>
         </DropdownMenuItem>
         {siteUrl && (
           <DropdownMenuItem asChild>
             <a href={siteUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink /> Siteyi görüntüle
+              <ExternalLink /> {t('siteyiGoruntule')}
             </a>
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem destructive disabled={pending} onSelect={() => startTransition(() => signOut())}>
-          <LogOut /> {pending ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
+          <LogOut /> {pending ? t('cikisYapiliyor') : t('cikisYap')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -267,21 +266,23 @@ function subscribeNarrow(cb: () => void) {
 }
 
 function SearchBox({ className, id }: { className?: string; id: string }) {
+  const t = useT(KABUK);
   // Dar ekranda sığan kısa yer tutucu (uzun metin kesilirdi); etiket ve arama davranışı aynıdır
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   return (
     <form action="/admin/ara" method="get" role="search" className={cn('pn-search', className)}>
       <Search className="pn-search__icon" aria-hidden />
       <label htmlFor={id} className="sr-only">
-        Panelde ara
+        {t('paneldeAra')}
       </label>
-      <input id={id} name="q" type="search" placeholder={narrow ? 'İlan, müşteri, telefon ara' : 'İlan no, başlık, müşteri, telefon…'} maxLength={80} className="pn-input pn-search__input" />
+      <input id={id} name="q" type="search" placeholder={narrow ? t('araKisa') : t('araUzun')} maxLength={80} className="pn-input pn-search__input" />
     </form>
   );
 }
 
 /** Ray + menü sütunu (masaüstünde sabit, telefonda açılır sayfa içinde aynısı) */
 function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'> & { onNavigate?: () => void; idPrefix: string }) {
+  const t = useT(KABUK);
   const pathname = usePathname();
   const activeSection = nav.findIndex((s) => s.items.some((it) => isActive(it, pathname)));
   const jump = (i: number) => {
@@ -297,16 +298,15 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
         <span className="pn-rail__mark" title={org.name}>
           <OrgMark org={org} size="sm" />
         </span>
-        <ul className="pn-rail__list" aria-label="Menü bölümleri">
+        <ul className="pn-rail__list" aria-label={t('menuBolumleri')}>
           {nav.map((s, i) => {
-            const meta = SECTION_META[sectionKey(s)] ?? { icon: Home, short: sectionKey(s) || 'Ofis' };
-            const Icon = meta.icon;
+            const Icon = SECTION_ICONS[s.key];
             return (
-              <li key={sectionKey(s) || i}>
-                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={`${s.title ?? 'Ofis'} bölümüne git`} onClick={() => jump(i)}>
+              <li key={s.key}>
+                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={t('bolumeGit', { ad: s.title ?? s.short })} onClick={() => jump(i)}>
                   <Icon className="size-5" aria-hidden />
                   <span className="pn-rail__label" aria-hidden>
-                    {meta.short}
+                    {s.short}
                   </span>
                 </button>
               </li>
@@ -323,7 +323,7 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
           <NavList nav={nav} badges={badges} onNavigate={onNavigate} idPrefix={idPrefix} />
         </div>
         {/* Hiyerarşi: ofis, KARAYS altyapısının müşterisidir (platform yönetimine erişim yoktur); logo yok, yalnız küçük not */}
-        <p className="pn-side-sep pn-credit">KARAYS altyapısıyla çalışır</p>
+        <p className="pn-side-sep pn-credit">{t('altyapi')}</p>
       </div>
     </div>
   );
@@ -331,15 +331,16 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
 
 /** Telefon menüsü: açık/kapalı durumu burada tutulur; menü açılırken kabuğun geri kalanı (gizli masaüstü menüsü dahil) yeniden çizilmez */
 function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'>) {
+  const t = useT(KABUK);
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="pn-iconbtn inline-flex lg:hidden" aria-label="Menüyü aç">
+        <button type="button" className="pn-iconbtn inline-flex lg:hidden" aria-label={t('menuyuAc')}>
           <Menu className="size-6" />
         </button>
       </DialogTrigger>
-      <SheetContent side="left" title={org.name} description="Yönetim menüsü" hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
+      <SheetContent side="left" title={org.name} description={t('yonetimMenusu')} hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
         <div className="pn-side h-full">
           <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
         </div>
@@ -349,13 +350,14 @@ function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 
 }
 
 export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
+  const t = useT(KABUK);
   return (
     <div className="pn-shell">
       <a
         href="#admin-icerik"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-md"
       >
-        İçeriğe geç
+        {t('icerigeGec')}
       </a>
       <aside className="pn-side fixed inset-y-0 left-0 z-30 hidden lg:block">
         <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} idPrefix="masa" />
@@ -365,7 +367,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
         <div className="pn-top__row">
           <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
           {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
-          <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={`${org.name} – Ofis Yönetimi`}>
+          <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={t('ofisEtiketi', { ad: org.name })}>
             <OrgMark org={org} size="sm" />
             <span className="pn-top__name" aria-hidden>
               {org.name}
@@ -376,7 +378,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
             {siteUrl && (
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
                 <a href={siteUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Siteyi gör
+                  <ExternalLink /> {t('siteyiGor')}
                 </a>
               </Button>
             )}
@@ -384,8 +386,8 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
             <ThemeToggle />
             {canCreateListing && (
               <Button asChild size="sm" className="max-sm:h-11 max-sm:min-w-11">
-                <Link href="/admin/ilanlar/yeni" aria-label="Yeni ilan">
-                  <Plus /> <span className="hidden sm:inline">Yeni ilan</span>
+                <Link href="/admin/ilanlar/yeni" aria-label={t('yeniIlan')}>
+                  <Plus /> <span className="hidden sm:inline">{t('yeniIlan')}</span>
                 </Link>
               </Button>
             )}
@@ -393,9 +395,9 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
         </div>
         {passwordChangeRequired && (
           <div className="pn-top__notice">
-            Devam etmek için yeni şifrenizi belirleyin.{' '}
+            {t('sifreBelirleyin')}{' '}
             <Link href="/admin/hesap#sifre" className="font-bold underline underline-offset-2">
-              Şifreyi şimdi değiştir
+              {t('sifreSimdi')}
             </Link>
           </div>
         )}

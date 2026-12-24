@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { ABONELIK_SERIDI } from '@/i18n/tr/panel/abonelik';
+import { KABUK } from '@/i18n/tr/panel/kabuk';
+import { PANEL_MENU } from '@/i18n/tr/panel/menu';
+import { ROLLER } from '@/i18n/tr/panel/roller';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { OrgPanelScope } from '@/components/admin/org-panel-scope';
 import { SubscriptionStrip } from '@/components/admin/subscription-strip';
@@ -10,7 +14,7 @@ import { filterNav } from '@/components/admin/nav-config';
 import { brandingUrl } from '@/modules/media/variants';
 import { siteIconSvg } from '@/modules/seo/site-icon';
 import { ORG_PANEL_SCOPE_SCRIPT } from '@/lib/org-panel-scope';
-import { ROLE_LABELS } from '@/platform/auth/permissions';
+import { panelCevirici } from '@/platform/auth/panel-dili';
 import { panelThemeCss } from '@/platform/branding/panel-theme';
 import { buildTheme, themeCss } from '@/platform/branding/theme';
 import { getOrgBrand, requirePageContext } from '@/platform/auth/session';
@@ -31,6 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   // Düzen her panel sayfasını (Hesabım dahil) sarar: şifre değişikliği kapısı sayfaların kendisindedir (requirePageContext)
   const ctx = await requirePageContext(undefined, { allowPasswordChangePending: true });
+  const cevir = await panelCevirici();
+  const [t, tRol, tSerit] = [cevir(KABUK), cevir(ROLLER), cevir(ABONELIK_SERIDI)];
   // Marka (tema/logo) oturum bağlamıyla aynı çağrıda gelir (ek sorgu yok); rozet sayımı paralel
   const [tenant, newLeads, brand, subscription, setup, entitlement] = await Promise.all([
     getTenantFromRequest().catch(() => null),
@@ -64,8 +70,8 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   if (!ctx.profile.passwordChangeRequired && shouldRedirectToSetup(setup, ctx.can('settings.manage'))) redirect('/admin/kurulum');
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
   const canExport = ctx.can('data.export') && ctx.can('settings.manage');
-  const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });
-  const nav = filterNav(ctx.can, ctx.hasFeature);
+  const strip = entitlementNotice(entitlement, { canExport }, tSerit) ?? subscriptionStrip(subscription, { canExport }, tSerit);
+  const nav = filterNav(ctx.can, ctx.hasFeature, cevir(PANEL_MENU));
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;
   // Seçiciye yalnız doğrulanmış UUID girer (savunma derinliği; değer oturum bağlamındaki DB kimliği)
@@ -93,12 +99,12 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         orgs={ctx.memberships.map((m) => ({
           id: m.orgId,
           name: m.name,
-          roleLabel: ROLE_LABELS[m.role],
+          roleLabel: tRol(`rol.${m.role}`),
         }))}
         user={{
-          name: ctx.profile.fullName || ctx.user.email || 'Kullanıcı',
+          name: ctx.profile.fullName || ctx.user.email || t('kullanici'),
           email: ctx.user.email ?? '',
-          roleLabel: ROLE_LABELS[ctx.role],
+          roleLabel: tRol(`rol.${ctx.role}`),
         }}
         siteUrl={siteUrl}
         canCreateListing={ctx.can('properties.create')}

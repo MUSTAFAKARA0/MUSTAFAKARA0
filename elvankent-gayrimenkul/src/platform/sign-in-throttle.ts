@@ -15,9 +15,7 @@ const WINDOW_MS = 10 * 60_000;
 const SIGN_IN_MAX = 20;
 const MFA_MAX = 10;
 
-export const SIGN_IN_LIMITED_MESSAGE = 'Bu bağlantıdan kısa sürede çok fazla başarısız giriş denemesi yapıldı. Lütfen 10 dakika sonra tekrar deneyin.';
-export const MFA_LIMITED_MESSAGE = 'Kısa sürede çok fazla hatalı kod girildi. Lütfen 10 dakika sonra tekrar deneyin.';
-
+// Sınır iletileri: sözlük panel/oturum › girisSinir, kodSinir
 const signInThrottle = createAttemptThrottle({ max: SIGN_IN_MAX, windowMs: WINDOW_MS });
 const mfaThrottle = createAttemptThrottle({ max: MFA_MAX, windowMs: WINDOW_MS });
 

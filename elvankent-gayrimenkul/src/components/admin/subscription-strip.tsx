@@ -1,3 +1,5 @@
+import { getT } from '#i18n';
+import { ABONELIK_SERIDI } from '@/i18n/tr/panel/abonelik';
 import Link from '@/components/common/intent-link';
 import { Download } from 'lucide-react';
 import { EXPORT_HREF, type SubscriptionStrip as Strip } from '@/modules/billing/subscription-strip';
@@ -15,10 +17,11 @@ const TONES: Record<Strip['tone'], string> = {
  * gösterilmez; dayanılan karar `data-policy`, aşama `data-subscription-state` olarak işaretlenir.
  */
 export function SubscriptionStrip({ strip }: { strip: Strip | null }) {
+  const t = getT(ABONELIK_SERIDI);
   if (!strip) return null;
   return (
     <section
-      aria-label="Abonelik durumu"
+      aria-label={t('durum')}
       data-subscription-status={strip.status}
       data-subscription-state={strip.state}
       data-policy={strip.policy}
@@ -29,7 +32,7 @@ export function SubscriptionStrip({ strip }: { strip: Strip | null }) {
       </p>
       {strip.exportLink && (
         <Link href={EXPORT_HREF} className="inline-flex items-center gap-1.5 font-bold underline underline-offset-2">
-          <Download className="size-4" aria-hidden /> Verilerinizi indirin
+          <Download className="size-4" aria-hidden /> {t('indir')}
         </Link>
       )}
     </section>

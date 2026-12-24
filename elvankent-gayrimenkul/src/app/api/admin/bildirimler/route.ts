@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { BILDIRIM } from '@/i18n/tr/panel/bildirim';
+import { panelT } from '@/platform/auth/panel-dili';
 import { getOrgContext } from '@/platform/auth/session';
 import { loadNotifications, unreadCount } from '@/modules/crm/notifications';
 
@@ -17,6 +19,6 @@ export async function GET(request: Request) {
   if (!ctx) return json({ ok: false }, 401);
   const full = new URL(request.url).searchParams.get('tam') === '1';
   if (!full) return json({ ok: true, unread: await unreadCount(ctx) });
-  const result = await loadNotifications(ctx);
+  const result = await loadNotifications(ctx, await panelT(BILDIRIM));
   return json(result, result.ok ? 200 : 500);
 }

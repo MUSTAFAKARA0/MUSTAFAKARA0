@@ -13,6 +13,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import {
   parseOrgSetup,
@@ -170,8 +171,8 @@ describe('SU-09 palet adımı', () => {
     // Önizleme çerçevesi de aynı beyaz listeyi uygular
     assert.match(read('src/site-preview/office.ts'), /isPaletteAllowedForFamily\(paletteId, family\.palette\)/);
   });
-  test('palet adımı arayüzü: panel ve giriş tonları gerçek kuruculardan, CSS metni üretilmez; radyo grubu + klavye + 44 px', () => {
-    const ui = read('src/components/admin/setup-palette-step.tsx');
+  test('palet adımı arayüzü: panel ve giriş tonları gerçek kuruculardan, CSS metni üretilmez; radyo grubu + klavye + 44 px', async () => {
+    const ui = await turkceKaynak('src/components/admin/setup-palette-step.tsx');
     assert.match(ui, /buildPanelTheme\(primary, accent, 'light'\)/);
     assert.match(ui, /buildAuthTheme\(primary, accent\)/);
     assert.doesNotMatch(ui, /dangerouslySetInnerHTML|<style|innerHTML|cssText|setProperty/);

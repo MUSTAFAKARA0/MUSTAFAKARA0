@@ -19,6 +19,8 @@
  *    açar (platform_set_org_plan), doğrudan güncellemede updated_at tetikleyicisi zamanı yazar.
  *  - Ödenmiş dönemin sonu = renewal_at. İptal bildirimi = `active` + cancelled_at.
  */
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ABONELIK_SERIDI } from '@/i18n/tr/panel/abonelik';
 import { formatDate } from '@/lib/format';
 
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired';
@@ -102,37 +104,28 @@ export function trialEnded(trialEndsAt: string | null, now: Date): boolean {
   return !!end && end.getTime() <= now.getTime();
 }
 
-const exportHint = (canExport: boolean, withAdvice: string) =>
-  canExport ? withAdvice : 'Verilerinizin bir kopyası için ofis yöneticinizle görüşün.';
+type SeritT = T<typeof ABONELIK_SERIDI.tr>;
 
-function readOnlyStrip(status: SubscriptionStatus, periodEnd: Date | null, now: Date, canExport: boolean): SubscriptionStrip {
-  const base = { status, tone: 'danger' as const, title: 'Abonelik sona erdi', exportLink: canExport, policy: 'D-05' as const };
-  const advice = exportHint(canExport, 'Bu süre içinde verilerinizi indirmenizi öneririz.');
-  if (!periodEnd) {
-    return {
-      ...base,
-      state: 'read_only',
-      message: `Abonelik döneminiz sona erdi. Hesabınıza ${READ_ONLY_DAYS} gün boyunca salt okunur erişiminiz olur; ardından hesap askıya alınır. Verileriniz otomatik olarak silinmez. ${advice}`,
-    };
-  }
+function readOnlyStrip(status: SubscriptionStatus, periodEnd: Date | null, now: Date, canExport: boolean, t: SeritT): SubscriptionStrip {
+  const base = { status, tone: 'danger' as const, title: t('sonaErdi'), exportLink: canExport, policy: 'D-05' as const };
+  const oneri = canExport ? t('sureIcindeIndirin') : t('yoneticiyleGorusun');
+  if (!periodEnd) return { ...base, state: 'read_only', message: t('saltOkunur', { n: READ_ONLY_DAYS, oneri }) };
   const lastDay = calendarDay(periodEnd) + READ_ONLY_DAYS;
   const left = lastDay - calendarDay(now);
   if (left < 0) {
-    return {
-      ...base,
-      state: 'read_only_ended',
-      message: `Salt okunur erişim süresi doldu; hesabınız askıya alınacak. Verileriniz otomatik olarak silinmez. ${exportHint(canExport, 'Verilerinizi hâlâ indirebilirsiniz.')}`,
-    };
+    return { ...base, state: 'read_only_ended', message: t('saltOkunurBitti', { oneri: canExport ? t('halaIndirebilir') : t('yoneticiyleGorusun') }) };
   }
-  const when = left === 0 ? 'bugün bitiyor' : `${formatDate(dayToDate(lastDay))} tarihinde bitiyor (${left} gün kaldı)`;
   return {
     ...base,
     state: 'read_only',
-    message: `Abonelik döneminiz sona erdi. Hesabınızın ${READ_ONLY_DAYS} günlük salt okunur erişim süresi ${when}. Ardından hesap askıya alınır; verileriniz otomatik olarak silinmez. ${advice}`,
+    message:
+      left === 0
+        ? t('saltOkunurBugun', { toplam: READ_ONLY_DAYS, oneri })
+        : t('saltOkunurKalan', { toplam: READ_ONLY_DAYS, tarih: formatDate(dayToDate(lastDay), t.locale), n: left, oneri }),
   };
 }
 
-export function subscriptionStrip(row: SubscriptionRow | null, options: { canExport: boolean; now?: Date }): SubscriptionStrip | null {
+export function subscriptionStrip(row: SubscriptionRow | null, options: { canExport: boolean; now?: Date }, t: SeritT = trCevirici(ABONELIK_SERIDI)): SubscriptionStrip | null {
   if (!row) return null;
   const now = options.now ?? new Date();
   const { canExport } = options;
@@ -141,14 +134,14 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
       // D-05: iptal bildirildi (cancelled_at), abonelik ödenmiş dönem boyunca `active` kalır
       if (!parse(row.cancelled_at)) return null;
       const periodEnd = parse(row.renewal_at);
-      if (periodEnd && periodEnd.getTime() <= now.getTime()) return readOnlyStrip('active', periodEnd, now, canExport);
-      const until = periodEnd ? `${formatDate(periodEnd)} tarihinde` : 'ödenmiş dönemin sonunda';
+      if (periodEnd && periodEnd.getTime() <= now.getTime()) return readOnlyStrip('active', periodEnd, now, canExport, t);
+      const oneri = canExport ? t('dilediginizZaman') : t('yoneticiyleGorusun');
       return {
         state: 'cancel_scheduled',
         status: 'active',
         tone: 'warning',
-        title: 'Abonelik iptal edildi',
-        message: `Aboneliğiniz ${until} sona erecek. O zamana kadar tüm özellikler açık kalır; ardından ${READ_ONLY_DAYS} gün boyunca hesabınıza salt okunur erişiminiz olur. ${exportHint(canExport, 'Verilerinizi dilediğiniz zaman indirebilirsiniz.')}`,
+        title: t('iptalBaslik'),
+        message: periodEnd ? t('iptalTarihli', { tarih: formatDate(periodEnd, t.locale), n: READ_ONLY_DAYS, oneri }) : t('iptalDonemSonu', { n: READ_ONLY_DAYS, oneri }),
         exportLink: canExport,
         policy: 'D-05',
       };
@@ -160,8 +153,8 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
           state: 'trial_ended',
           status: 'trialing',
           tone: 'info',
-          title: 'Deneme süresi sona erdi',
-          message: 'Deneme süreniz sona erdi. Aboneliğinizle ilgili KARAYS sizinle iletişime geçecek; dilerseniz siz de KARAYS ile iletişime geçebilirsiniz.',
+          title: t('denemeBittiBaslik'),
+          message: t('denemeBitti'),
           exportLink: false,
           policy: 'D-03',
         };
@@ -171,8 +164,8 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
         state: 'trialing',
         status: 'trialing',
         tone: 'info',
-        title: 'Deneme süresi',
-        message: days === null ? 'Ofisiniz deneme sürümünde.' : days === 0 ? 'Deneme süreniz bugün bitiyor.' : `Deneme sürenizin bitmesine ${days} gün kaldı.`,
+        title: t('denemeBaslik'),
+        message: days === null ? t('denemede') : days === 0 ? t('denemeBugun') : t('denemeKalan', { n: days }),
         exportLink: false,
         policy: 'D-03',
       };
@@ -185,8 +178,8 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
           ...base,
           state: 'past_due_grace',
           tone: 'warning',
-          title: 'Ödeme bekleniyor',
-          message: `Aboneliğinizin ödemesi gecikti. ${PAST_DUE_GRACE_DAYS} günlük ek süre boyunca site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
+          title: t('odemeBekleniyor'),
+          message: t('odemeSuresiz', { n: PAST_DUE_GRACE_DAYS }),
         };
       }
       const lastDay = calendarDay(since) + PAST_DUE_GRACE_DAYS;
@@ -196,17 +189,16 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
           ...base,
           state: 'past_due_overdue',
           tone: 'danger',
-          title: 'Ödeme gecikti',
-          message: `Ödeme için tanınan ${PAST_DUE_GRACE_DAYS} günlük ek süre doldu. Hesabınıza kısıtlama uygulanabilir; verileriniz otomatik olarak silinmez. Lütfen ödemeyi en kısa sürede tamamlayın.`,
+          title: t('odemeGecikti'),
+          message: t('odemeDoldu', { n: PAST_DUE_GRACE_DAYS }),
         };
       }
-      const when = left === 0 ? 'Ek süreniz bugün sona eriyor' : `${left} gün ek süreniz var (${formatDate(dayToDate(lastDay))} tarihine kadar)`;
       return {
         ...base,
         state: 'past_due_grace',
         tone: 'warning',
-        title: 'Ödeme bekleniyor',
-        message: `Aboneliğinizin ödemesi gecikti. ${when}; bu sürede site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
+        title: t('odemeBekleniyor'),
+        message: left === 0 ? t('odemeBugun') : t('odemeKalan', { n: left, tarih: formatDate(dayToDate(lastDay), t.locale) }),
       };
     }
     case 'cancelled':
@@ -217,7 +209,7 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
         (renewal && renewal.getTime() <= now.getTime() ? renewal : null) ??
         (row.status === 'cancelled' ? parse(row.cancelled_at) : null) ??
         parse(row.updated_at);
-      return readOnlyStrip(row.status, periodEnd, now, canExport);
+      return readOnlyStrip(row.status, periodEnd, now, canExport, t);
     }
     default:
       return null;

@@ -9,6 +9,7 @@
  *     rengi ofis için KİLİTLİ (logo, favicon, ad, slogan, iletişim, metinler, menü, SEO serbest)
  *   • diğer durumlar → settings.manage yetkili kullanıcı /admin/kurulum'a yönlenir
  */
+import { KURULUM } from '@/i18n/tr/panel/kurulum';
 
 export const SETUP_STATES = ['setup_pending', 'theme_selection_pending', 'theme_selected', 'setup_completed', 'reopened_by_platform'] as const;
 export type SetupState = (typeof SETUP_STATES)[number];
@@ -25,15 +26,9 @@ export interface OrgSetup {
   reopenedAt: string | null;
 }
 
-/** Kurulum adımları (sıra = adım numarası) */
-export const SETUP_STEPS = [
-  { key: 'welcome', label: 'Hoş geldiniz' },
-  { key: 'office', label: 'Ofis bilgileri' },
-  { key: 'design', label: 'Tasarım' },
-  { key: 'palette', label: 'Palet' },
-  { key: 'preview', label: 'Önizleme' },
-  { key: 'confirm', label: 'Tamamla' },
-] as const;
+/** Kurulum adımları (sıra = adım numarası); etiket Türkçesidir, ekranda `t(`adim.${key}`)` (sözlük panel/kurulum) */
+const STEP_KEYS = ['welcome', 'office', 'design', 'palette', 'preview', 'confirm'] as const;
+export const SETUP_STEPS = STEP_KEYS.map((key) => ({ key, label: KURULUM.tr[`adim.${key}`] }));
 export const LAST_SETUP_STEP = SETUP_STEPS.length - 1;
 
 const FAMILY_ID = /^[a-z0-9-]{1,40}$/;

@@ -1632,13 +1632,22 @@
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
  ],
+ "src/platform/auth/panel-dili.ts": [
+  "panelBasligi",
+  "panelCevirici",
+  "panelDili",
+  "panelDiliAcik",
+  "panelDiliGiris",
+  "panelDiliSec",
+  "panelT"
+ ],
  "src/platform/auth/password-flag.ts": [
   "ClearFlagRpc",
-  "PASSWORD_FLAG_NOT_CLEARED_MESSAGE",
   "clearPasswordChangeFlag"
  ],
  "src/platform/auth/password-policy.ts": [
   "authPasswordErrorMessage",
+  "passwordRuleMessage",
   "passwordSchema"
  ],
  "src/platform/auth/permissions.ts": [

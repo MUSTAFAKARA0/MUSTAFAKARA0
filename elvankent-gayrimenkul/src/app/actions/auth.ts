@@ -7,6 +7,8 @@ import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { T } from '@/i18n/cekirdek';
+import { OTURUM } from '@/i18n/tr/panel/oturum';
 import { maskEmail } from '@/lib/format';
 import { getRequestFingerprint } from '@/lib/request';
 import { resolveIpHashSalt } from '@/lib/ip-hash-salt';
@@ -15,8 +17,9 @@ import { createServiceClient, createSessionClient } from '@/lib/supabase/server'
 import { isEmailConfigured } from '@/modules/notifications/email';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
-import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
-import { clearPasswordChangeFlag, PASSWORD_FLAG_NOT_CLEARED_MESSAGE } from '@/platform/auth/password-flag';
+import { panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
+import { authPasswordErrorMessage, passwordRuleMessage, passwordSchema } from '@/platform/auth/password-policy';
+import { clearPasswordChangeFlag } from '@/platform/auth/password-flag';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import {
   ACTIVE_ORG_COOKIE,
@@ -27,7 +30,7 @@ import {
 } from '@/platform/auth/session';
 import { requestHostSurface } from '@/platform/tenant/config';
 import { platformConsoleAllowed } from '@/platform/tenant/host';
-import { SIGN_IN_LIMITED_MESSAGE, throttleSignIn } from '@/platform/sign-in-throttle';
+import { throttleSignIn } from '@/platform/sign-in-throttle';
 import { getTenantFromRequest, trustedRequestOrigin } from '@/platform/tenant/tenant';
 
 export interface AuthFormState {
@@ -36,12 +39,14 @@ export interface AuthFormState {
   email?: string;
 }
 
-const emailField = z.email({ error: 'Geçerli bir e-posta adresi girin.' }).max(160);
+type OturumT = T<typeof OTURUM.tr>;
+const emailField = (t: OturumT) => z.email({ error: t('epostaGecersiz') }).max(160);
 
-const loginSchema = z.object({
-  email: emailField,
-  password: z.string().min(6, { error: 'Şifre en az 6 karakter olmalıdır.' }).max(200),
-});
+const loginSchema = (t: OturumT) =>
+  z.object({
+    email: emailField(t),
+    password: z.string().min(6, { error: t('sifreEnAz6') }).max(200),
+  });
 
 /** Ofis girişi yalnızca ofis paneli içine döner (platform adresine asla; açık yönlendirme de yok) */
 function safeNext(next: FormDataEntryValue | null): string {
@@ -56,8 +61,9 @@ async function setSessionScope(scope: SessionScope, userId: string, accessToken:
 }
 
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const t = await panelT(OTURUM);
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const parsed = loginSchema.safeParse({ email, password: String(formData.get('password') ?? '') });
+  const parsed = loginSchema(t).safeParse({ email, password: String(formData.get('password') ?? '') });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, email };
 
   const { ipHash } = await getRequestFingerprint();
@@ -66,7 +72,7 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   // platform çerezi müşteri alan adına yazılmaz (proxy de /platform'u burada 404 yapar).
   // Kimlik doğrulamadan önce reddedildiği için kayıt yazılmaz (kayıt tablosu doldurulamaz).
   if (platformLogin && !(await platformScopeAllowedHere())) {
-    return { error: 'Bu adreste platform girişi yapılamaz.', email };
+    return { error: t('platformBuradaYok'), email };
   }
   const tenant = await getTenantFromRequest().catch(() => null);
   const supabase = await createSessionClient();
@@ -84,15 +90,15 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
     }
     return result;
   });
-  if (attempt.limited) return { error: SIGN_IN_LIMITED_MESSAGE, email };
+  if (attempt.limited) return { error: t('girisSinir'), email };
   const { data, error } = attempt.value;
 
   if (error || !data.user) {
     return {
       error:
         error?.status === 429
-          ? 'Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.'
-          : 'E-posta veya şifre hatalı.',
+          ? t('cokDeneme')
+          : t('hatali'),
       email,
     };
   }
@@ -118,19 +124,20 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   if (platformLogin && !isSuperAdmin) {
     await logSecurityEvent({ orgId: null, action: 'auth.login_denied', actorId: data.user.id, metadata: { reason: 'not_platform_admin' }, ipHash });
     await supabase.auth.signOut();
-    return { error: 'Bu hesap platform yöneticisi değil. Ofis paneline ofisinizin giriş sayfasından girin.', email };
+    return { error: t('platformDegil'), email };
   }
 
   // Ofis girişi yalnızca bir ofise üye hesaplar içindir (platform yöneticisi de olsa)
   if (!platformLogin && activeOrgIds.length === 0) {
     await logSecurityEvent({ orgId: tenant?.id ?? null, action: 'auth.login_denied', actorId: data.user.id, metadata: { reason: 'no_membership' }, ipHash });
     await supabase.auth.signOut();
-    return { error: 'Bu hesabın aktif bir ofis üyeliği bulunmuyor. Yöneticinizle iletişime geçin.', email };
+    return { error: t('uyelikYok'), email };
   }
 
   const orgId = platformLogin ? null : activeOrgIds.includes(tenant?.id ?? '') ? (tenant?.id ?? null) : (activeOrgIds[0] ?? null);
   await logSecurityEvent({ orgId, action: 'auth.login_success', actorId: data.user.id, ipHash, metadata: { area: platformLogin ? 'platform' : 'office' } });
   await setSessionScope(platformLogin ? 'platform' : 'office', data.user.id, data.session?.access_token);
+  if (!platformLogin) await panelDiliGiris(data.user.id);
   const destination = platformLogin ? '/platform' : safeNext(formData.get('next'));
 
   // İki adımlı doğrulama kurulu ise şifreden sonra kod istenir
@@ -180,8 +187,6 @@ export async function switchOrganization(formData: FormData) {
   redirect('/admin');
 }
 
-const RESET_SENT_MESSAGE = 'Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.';
-
 /** Platform (KARAY) kapsamlı işlemler yalnızca KARAY/platform alan adlarında yapılır */
 async function platformScopeAllowedHere(): Promise<boolean> {
   return platformConsoleAllowed(await requestHostSurface());
@@ -205,7 +210,9 @@ function resetEmailHash(email: string): string {
  */
 export async function requestPasswordReset(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const parsed = emailField.safeParse(email);
+  const t = await panelT(OTURUM);
+  const RESET_SENT_MESSAGE = t('sifirlamaGonderildi');
+  const parsed = emailField(t).safeParse(email);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, email };
   const platformReset = formData.get('scope') === 'platform';
   // Kiracı alan adında platform sıfırlaması yapılmaz (bağlantı orada 404 olan sayfaya giderdi).
@@ -220,7 +227,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
   if (service && isEmailConfigured()) {
     const { data: allowed, error } = await service.rpc('auth_password_reset_allowed', { p_email_hash: resetEmailHash(parsed.data), p_ip_hash: ipHash });
     if (!error) {
-      if (!allowed) return { error: 'Çok fazla istek gönderildi. Lütfen biraz sonra tekrar deneyin.', email };
+      if (!allowed) return { error: t('cokIstek'), email };
       after(async () => {
         const { data, error: linkError } = await service.auth.admin.generateLink({ type: 'recovery', email: parsed.data });
         const tokenHash = data?.properties?.hashed_token;
@@ -242,24 +249,25 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${origin}/admin/auth/callback?next=${next}`,
   });
-  if (error?.status === 429) return { error: 'Çok fazla istek gönderildi. Lütfen biraz sonra tekrar deneyin.', email };
+  if (error?.status === 429) return { error: t('cokIstek'), email };
   await logSecurityEvent({ orgId: null, action: 'auth.password_reset_requested', metadata: { email: maskEmail(parsed.data) }, ipHash });
   return { message: RESET_SENT_MESSAGE };
 }
 
 /** Oturum açıkken (veya sıfırlama bağlantısıyla gelince) yeni şifre belirler */
 export async function updatePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const t = await panelT(OTURUM);
   const session = await getSessionUser();
-  if (!session) return { error: 'Oturumunuzun süresi dolmuş. Lütfen şifre yenileme bağlantısını tekrar isteyin.' };
+  if (!session) return { error: t('sifreOturumBitti') };
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm') ?? '');
   const parsed = passwordSchema.safeParse(password);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  if (password !== confirm) return { error: 'Şifreler birbiriyle eşleşmiyor.' };
+  if (!parsed.success) return { error: passwordRuleMessage(parsed.error, t) };
+  if (password !== confirm) return { error: t('sifreAyniDegil') };
 
   const { error } = await session.supabase.auth.updateUser({ password: parsed.data });
   if (error) {
-    return { error: authPasswordErrorMessage(error.message) };
+    return { error: authPasswordErrorMessage(error.message, t) };
   }
   // G-SEC-11 (M-2): bayrak temizlenemezse sessiz kalınmaz (kişi Hesabım'a kilitli kalırdı): bir kez yeniden denenir, olmazsa açık ileti
   // G-SEC-11 (C-1): bayrak yalnız sunucuda ve yalnız bu istekte şifre değişikliği başarılı olduktan sonra temizlenir (service_role).
@@ -273,17 +281,18 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
   );
   await logSecurityEvent({ orgId: null, action: 'auth.password_changed', actorId: session.user.id });
   revalidatePath('/admin', 'layout');
-  if (!cleared) return { error: PASSWORD_FLAG_NOT_CLEARED_MESSAGE };
-  return { message: 'Şifreniz güncellendi.' };
+  if (!cleared) return { error: t('sifre.bayrak') };
+  return { message: t('sifreGuncellendi') };
 }
 
 export async function updateProfileName(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const t = await panelT(OTURUM);
   const session = await getSessionUser();
-  if (!session) return { error: 'Oturumunuzun süresi dolmuş.' };
+  if (!session) return { error: t('oturumBitti') };
   const name = String(formData.get('fullName') ?? '').trim();
-  if (name.length < 2 || name.length > 100) return { error: 'Ad soyad 2–100 karakter olmalıdır.' };
+  if (name.length < 2 || name.length > 100) return { error: t('adUzunlugu') };
   const { error } = await session.supabase.from('profiles').update({ full_name: name.replace(/[<>]/g, '') }).eq('id', session.user.id);
-  if (error) return { error: 'Bilgiler kaydedilemedi. Lütfen tekrar deneyin.' };
+  if (error) return { error: t('bilgiKaydedilemedi') };
   revalidatePath('/admin', 'layout');
-  return { message: 'Bilgileriniz kaydedildi.' };
+  return { message: t('bilgiKaydedildi') };
 }

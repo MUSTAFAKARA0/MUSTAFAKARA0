@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
 import { AuthCard } from '@/components/panel/auth-card';
@@ -6,9 +6,10 @@ import { PlatformAuthCard } from '@/components/panel/platform-auth-card';
 import { MfaCodeForm, MfaEnrollForm } from '@/components/admin/mfa/mfa-forms';
 import { signOut, signOutPlatform } from '@/app/actions/auth';
 import { firstParam } from '@/lib/utils';
+import { panelBasligi, panelT } from '@/platform/auth/panel-dili';
 import { getMfaRequirement, getSessionUser } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'İki adımlı doğrulama', robots: { index: false } };
+export const generateMetadata = panelBasligi(IKI_ADIM, 'baslik', { robots: { index: false } });
 
 /** Yalnızca panel içi göreli adreslere dönülür (açık yönlendirme engeli) */
 function safeNext(value: string | undefined): string {
@@ -17,6 +18,7 @@ function safeNext(value: string | undefined): string {
 }
 
 export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrulama'>) {
+  const t = await panelT(IKI_ADIM);
   const session = await getSessionUser();
   const params = await searchParams;
   const next = safeNext(firstParam(params.next));
@@ -29,7 +31,7 @@ export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrul
   const signOutLink = (
     <form action={brand === 'platform' ? signOutPlatform : signOut} className="mt-6 text-center">
       <button type="submit" className="text-[13.5px] font-semibold text-muted-foreground hover:text-foreground">
-        Farklı hesapla giriş yap
+        {t('farkliHesap')}
       </button>
     </form>
   );
@@ -39,12 +41,12 @@ export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrul
 
   if (requirement === 'challenge') {
     return (
-      <Card title="Doğrulama kodu" description="Hesabınız iki adımlı doğrulama ile korunuyor.">
+      <Card title={t('kod')} description={t('korunuyor')}>
         <MfaCodeForm next={next} />
         <p className="mt-5 text-[12.5px] leading-relaxed text-muted-foreground">
           {brand === 'platform'
-            ? 'Telefonunuza erişemiyorsanız doğrulama faktörü Supabase › Authentication › Users bölümünden sıfırlanabilir.'
-            : 'Telefonunuza erişemiyorsanız ofis sahibinden iki adımlı doğrulamanızı sıfırlamasını isteyin.'}
+            ? t('telefonYokPlatform')
+            : t('telefonYok')}
         </p>
         {signOutLink}
       </Card>
@@ -52,7 +54,7 @@ export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrul
   }
   if (requirement === 'enroll' || voluntarySetup) {
     return (
-      <Card title="İki adımlı doğrulama" description="Şifrenize ek olarak telefonunuzdaki uygulamanın ürettiği kod istenir.">
+      <Card title={t('baslik')} description={t('kurulumAciklama')}>
         <MfaEnrollForm next={next} required={requirement === 'enroll'} />
         {signOutLink}
       </Card>

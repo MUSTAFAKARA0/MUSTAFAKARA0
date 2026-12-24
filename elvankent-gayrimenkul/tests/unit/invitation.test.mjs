@@ -261,7 +261,7 @@ describe('INV-18 mevcut kullanıcı uyumluluğu', () => {
     assert.match(auth, /supabase\.auth\.signInWithPassword\(parsed\.data\)/);
     assert.match(auth, /supabase\.auth\.resetPasswordForEmail\(parsed\.data, \{/);
     assert.match(read('src/app/admin/auth/callback/route.ts'), /const OTP_TYPES: EmailOtpType\[\] = \['recovery'/);
-    assert.match(auth, /import \{ authPasswordErrorMessage, passwordSchema \} from '@\/platform\/auth\/password-policy';/);
+    assert.match(auth, /import \{ authPasswordErrorMessage, passwordRuleMessage, passwordSchema \} from '@\/platform\/auth\/password-policy';/);
     assert.match(ACTIVATE, /const parsed = passwordSchema\.safeParse\(password\);/);
     // Davet tokenı şifre sıfırlama tokenı olarak kullanılmaz (Supabase OTP'si ayrı)
     assert.doesNotMatch(strip(ACTIVATE), /verifyOtp|resetPasswordForEmail|exchangeCodeForSession/);

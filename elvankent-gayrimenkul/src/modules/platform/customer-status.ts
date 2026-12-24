@@ -5,6 +5,8 @@
  * site yayın sürümü ve site durumu, alan adları, abonelik). Ofis paneli (kurulum listesi) ve KARAY
  * konsolu (müşteri listesi) AYNI hesabı kullanır. Bayraklar veritabanında _org_onboarding_flags'ten.
  */
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KURULUM_LISTESI } from '@/i18n/tr/panel/kurulum-listesi';
 
 export interface OnboardingFlags {
   company: boolean;
@@ -55,31 +57,19 @@ export function parseOnboardingFlags(raw: unknown): OnboardingFlags {
   return out;
 }
 
-export function onboardingSteps(flags: OnboardingFlags): OnboardingStep[] {
+/** Adım adı ve ipucu `t`nin dilindedir (konsol Türkçe okur) */
+export function onboardingSteps(flags: OnboardingFlags, t: T<typeof KURULUM_LISTESI.tr> = trCevirici(KURULUM_LISTESI)): OnboardingStep[] {
+  const adim = (key: OnboardingStepKey, done: boolean, required: boolean, href: string | null, hint = t(`ipucu.${key}`)): OnboardingStep => ({ key, label: t(`adim.${key}`), done, required, href, hint });
   return [
-    { key: 'company', label: 'Firma bilgileri', done: flags.company, required: true, href: '/admin/sirket', hint: 'Firma adı ve telefon veya e-posta' },
-    { key: 'logo', label: 'Logo', done: flags.logo, required: true, href: '/admin/sirket', hint: 'Sitede ve panelde görünen logo' },
-    { key: 'contact', label: 'İletişim ve adres', done: flags.contact, required: true, href: '/admin/sirket', hint: 'Telefon ve adres (il veya açık adres)' },
-    { key: 'design', label: 'Tasarım', done: flags.design, required: true, href: '/admin/site/tasarim', hint: 'Tasarım ailesi ve tema' },
-    { key: 'listing', label: 'İlk ilan', done: flags.listing, required: true, href: '/admin/ilanlar/yeni', hint: 'En az bir yayındaki gerçek ilan (demo sayılmaz)' },
-    { key: 'seo', label: 'Arama motoru (SEO)', done: flags.seo, required: true, href: '/admin/site/seo', hint: 'Site başlığı veya açıklaması' },
-    {
-      key: 'publish',
-      label: 'Değişiklikleri yayınla',
-      done: flags.published && !flags.pending_changes,
-      required: true,
-      href: '/admin/site',
-      hint: flags.published && flags.pending_changes ? 'Yayınlanmamış taslak değişiklikler var' : 'Site yönetimi › Değişiklikleri yayınla',
-    },
-    {
-      key: 'domain',
-      label: 'Alan adı',
-      done: flags.domain,
-      required: flags.domain_available,
-      href: flags.domain_available ? '/admin/site/alan-adi' : null,
-      hint: flags.domain_available ? 'Kendi alan adınızı bağlayın' : 'Planınızda özel alan adı yok; site KARAYS adresinde yayınlanır',
-    },
-    { key: 'live', label: 'Site yayına açıldı', done: flags.live, required: false, href: null, hint: 'KARAYS ekibi kontrol ettikten sonra siteyi ziyaretçilere açar' },
+    adim('company', flags.company, true, '/admin/sirket'),
+    adim('logo', flags.logo, true, '/admin/sirket'),
+    adim('contact', flags.contact, true, '/admin/sirket'),
+    adim('design', flags.design, true, '/admin/site/tasarim'),
+    adim('listing', flags.listing, true, '/admin/ilanlar/yeni'),
+    adim('seo', flags.seo, true, '/admin/site/seo'),
+    adim('publish', flags.published && !flags.pending_changes, true, '/admin/site', t(flags.published && flags.pending_changes ? 'ipucu.taslakVar' : 'ipucu.publish')),
+    adim('domain', flags.domain, flags.domain_available, flags.domain_available ? '/admin/site/alan-adi' : null, t(flags.domain_available ? 'ipucu.domain' : 'ipucu.domainYok')),
+    adim('live', flags.live, false, null),
   ];
 }
 

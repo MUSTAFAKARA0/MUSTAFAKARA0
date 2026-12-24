@@ -6,7 +6,9 @@ import { AlarmClock, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, In
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { markNotificationsRead } from '@/app/actions/admin-tasks';
 import type { NotificationItem } from '@/modules/crm/notifications';
-import { formatRelativeDate, formatTime } from '@/lib/format';
+import { useT } from '#i18n';
+import { useFormat } from '@/hooks/use-format';
+import { KABUK } from '@/i18n/tr/panel/kabuk';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<string, typeof Bell> = {
@@ -36,6 +38,8 @@ async function fetchFeed(full: boolean): Promise<Feed> {
  * kullanıcının kaydetme işlemlerini sıraya sokmaz. Dışarıya e-posta / SMS gönderilmez.
  */
 export function NotificationBell() {
+  const t = useT(KABUK);
+  const { formatRelativeDate, formatTime } = useFormat();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -53,10 +57,10 @@ export function NotificationBell() {
     unreadRef.current = n;
     setUnread(n);
     if (!initial && n > prev) {
-      setAnnounce(`${n} okunmamış bildirim`);
+      setAnnounce(t('bildirim.okunmamis', { n }));
       setNudge((k) => k + 1);
     }
-  }, []);
+  }, [t]);
 
   const load = useCallback(
     async (full: boolean) => {
@@ -126,10 +130,10 @@ export function NotificationBell() {
     apply(0, true);
     const r = await markNotificationsRead(null);
     if (r.ok) apply(r.unread, true);
-    setAnnounce('Bütün bildirimler okundu olarak işaretlendi');
+    setAnnounce(t('bildirim.hepsiOkundu'));
   }
 
-  const label = unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler';
+  const label = unread > 0 ? t('bildirim.etiket', { n: unread }) : t('bildirim.baslik');
   return (
     <>
       <span role="status" className="sr-only">
@@ -159,25 +163,25 @@ export function NotificationBell() {
             )}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" aria-label="Bildirimler" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+        <PopoverContent align="end" aria-label={t('bildirim.baslik')} className="w-[min(24rem,calc(100vw-2rem))] p-0">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <p className="text-[14.5px] font-bold">Bildirimler</p>
+            <p className="text-[14.5px] font-bold">{t('bildirim.baslik')}</p>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => void readAll()}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-semibold text-primary-ink hover:bg-primary-soft pointer-coarse:min-h-11"
               >
-                <CheckCheck aria-hidden className="size-4" /> Tümünü okundu say
+                <CheckCheck aria-hidden className="size-4" /> {t('bildirim.tumunuOku')}
               </button>
             )}
           </div>
           <div className="max-h-[min(28rem,70dvh)] overflow-y-auto">
             {state === 'error' && items.length === 0 && (
               <p className="px-4 py-6 text-center text-[13.5px] text-muted-foreground">
-                Bildirimler yüklenemedi.{' '}
+                {t('bildirim.yuklenemedi')}{' '}
                 <button type="button" className="font-semibold text-primary-ink underline underline-offset-2" onClick={() => void load(true)}>
-                  Tekrar dene
+                  {t('bildirim.tekrarDene')}
                 </button>
               </p>
             )}
@@ -191,12 +195,12 @@ export function NotificationBell() {
             {state === 'idle' && items.length === 0 && (
               <div className="flex flex-col items-center px-4 py-8 text-center">
                 <Bell aria-hidden className="size-8 text-muted-foreground/60" />
-                <p className="mt-2 text-[13.5px] font-medium">Bildirim yok</p>
-                <p className="text-[12.5px] text-muted-foreground">Size görev ya da talep atandığında burada görünür.</p>
+                <p className="mt-2 text-[13.5px] font-medium">{t('bildirim.yok')}</p>
+                <p className="text-[12.5px] text-muted-foreground">{t('bildirim.yokAciklama')}</p>
               </div>
             )}
             {items.length > 0 && (
-              <ul aria-label="Son bildirimler">
+              <ul aria-label={t('bildirim.son')}>
                 {items.map((n) => {
                   const Icon = ICONS[n.kind] ?? Bell;
                   return (
@@ -221,7 +225,7 @@ export function NotificationBell() {
                         <span className="min-w-0 flex-1">
                           <span className="block text-[13.5px] font-semibold">
                             {n.title}
-                            {!n.read && <span className="sr-only"> (okunmadı)</span>}
+                            {!n.read && <span className="sr-only">{` ${t('bildirim.okunmadi')}`}</span>}
                           </span>
                           {n.detail && <span className="block truncate text-[13px] text-foreground/80">{n.detail}</span>}
                           <span className="block text-[12px] text-muted-foreground">

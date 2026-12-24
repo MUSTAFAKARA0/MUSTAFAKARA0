@@ -3,6 +3,8 @@ import Link from '@/components/common/intent-link';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
+import { HESAP_MODULLERI } from '@/i18n/panel-moduller';
 import { PasswordForm } from '@/components/panel/password-form';
 import { ProfileForm } from '@/components/admin/profile-form';
 import { MorningDigestToggle } from '@/components/admin/morning-digest-toggle';
@@ -36,7 +38,9 @@ export default async function AccountPage() {
           )}
           <Panel id="sifre" title="Şifre değiştir" description="Güçlü ve başka sitelerde kullanmadığınız bir şifre seçin.">
             <div className="max-w-md">
-              <PasswordForm />
+              <PanelSozluk moduller={HESAP_MODULLERI}>
+                <PasswordForm />
+              </PanelSozluk>
             </div>
           </Panel>
           <Panel

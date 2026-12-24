@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useT } from '#i18n';
+import { getT, useT } from '#i18n';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { formatlar } from '@/lib/format';
 
@@ -8,5 +8,5 @@ export function useFormat() {
   const t = useT(BICIM);
   return useMemo(() => formatlar(t), [t]);
 }
-/** `useFormat` ile aynı; async sunucu bileşeninde (hook kuralı uyarmasın) */
-export const getFormat = useFormat;
+/** `useFormat` ile aynı; async sunucu bileşeninde. Orada `await`ten sonra React kancası (useMemo) çalışmaz, bu yüzden kanca kullanmaz. */
+export const getFormat = () => formatlar(getT(BICIM));

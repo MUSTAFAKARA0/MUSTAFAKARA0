@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { BRANDING_KINDS, BRANDING_MAX_INPUT_BYTES, BRANDING_PERMISSION, BrandingError, type BrandingKind } from '@/modules/media/branding';
-import { toActionFailure } from '@/platform/actions';
+import { panelHatasi } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
 import { getOrgContext } from '@/platform/auth/session';
 import { uploadBrandingDraft } from '@/site-editor/branding';
@@ -58,6 +58,6 @@ export async function POST(request: Request) {
     return json({ path: res.path, message: res.message }, 201);
   } catch (error) {
     if (error instanceof BrandingError) return json({ error: error.message }, 400);
-    return json({ error: toActionFailure(error).error }, 400);
+    return json({ error: (await panelHatasi(error)).error }, 400);
   }
 }

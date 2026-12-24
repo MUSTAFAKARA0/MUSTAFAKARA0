@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useT } from '#i18n';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { toast } from '@/components/ui/toast';
 import type { VariantProps } from 'class-variance-authority';
 import { Button, type buttonVariants } from '@/components/ui/button';
@@ -33,6 +35,7 @@ export function ActionButton({
   className?: string;
   disabled?: boolean;
 }) {
+  const t = useT(PANEL_ORTAK);
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [open, setOpen] = useState(false);
@@ -46,7 +49,7 @@ export function ActionButton({
         toast.error(res.error);
         return false;
       }
-      toast.success(successMessage ?? res.message ?? 'İşlem tamamlandı.');
+      toast.success(successMessage ?? res.message ?? t('islemTamam'));
       if (redirectTo) router.push(redirectTo);
       else startTransition(() => router.refresh());
       return true;
@@ -86,7 +89,7 @@ export function AutoSaveSelect({
   onSave,
   disabled,
   allowEmpty,
-  emptyLabel = 'Seçilmedi',
+  emptyLabel,
   className,
   confirm,
 }: {
@@ -100,6 +103,7 @@ export function AutoSaveSelect({
   className?: string;
   confirm?: Record<string, { title: string; description: string; confirmLabel: string }>;
 }) {
+  const t = useT(PANEL_ORTAK);
   const router = useRouter();
   const [current, setCurrent] = useState(value ?? '');
   const [pending, setPending] = useState(false);
@@ -119,7 +123,7 @@ export function AutoSaveSelect({
         toast.error(res.error);
         return false;
       }
-      toast.success(res.message ?? 'Kaydedildi.');
+      toast.success(res.message ?? t('kaydedildi'));
       startTransition(() => router.refresh());
       return true;
     } finally {
@@ -146,7 +150,7 @@ export function AutoSaveSelect({
           void save(next);
         }}
       >
-        {allowEmpty && <option value="">{emptyLabel}</option>}
+        {allowEmpty && <option value="">{emptyLabel ?? t('secilmedi')}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

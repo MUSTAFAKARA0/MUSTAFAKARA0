@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '#i18n';
+import { vurgula } from '@/i18n/vurgula';
+import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -9,6 +12,7 @@ import { setRequireAdminMfa } from '@/app/actions/mfa';
 
 /** Sahip ve yöneticiler için iki adımlı doğrulama zorunluluğu (yalnızca ofis sahibi değiştirir) */
 export function MfaPolicyToggle({ enabled, canChange, selfHasMfa }: { enabled: boolean; canChange: boolean; selfHasMfa: boolean }) {
+  const t = useT(IKI_ADIM_KURALI);
   const router = useRouter();
   const [value, setValue] = useState(enabled);
   const [pending, setPending] = useState(false);
@@ -23,20 +27,22 @@ export function MfaPolicyToggle({ enabled, canChange, selfHasMfa }: { enabled: b
           setPending(false);
           if (!res.ok) return toast.error(res.error);
           setValue(next);
-          toast.success(res.message ?? 'Kaydedildi.');
+          toast.success(res.message ?? t('kaydedildi'));
           router.refresh();
         }}
-        label="Sahip ve yöneticiler için iki adımlı doğrulama zorunlu"
-        description="Açıkken bu roldeki kişiler, doğrulamayı kurmadan ve girişte kodu girmeden panele erişemez. Kural veritabanında da uygulanır."
+        label={t('etiket')}
+        description={t('aciklama')}
       />
-      {!canChange && <p className="text-[12.5px] text-muted-foreground">Bu ayarı yalnızca ofis sahibi değiştirebilir.</p>}
+      {!canChange && <p className="text-[12.5px] text-muted-foreground">{t('yalnizSahip')}</p>}
       {canChange && !selfHasMfa && !value && (
         <p className="text-[12.5px] text-muted-foreground">
-          Önce kendi hesabınızda{' '}
-          <Link href="/admin/hesap#iki-adimli" className="font-semibold text-primary underline-offset-2 hover:underline">
-            iki adımlı doğrulamayı kurun
-          </Link>
-          ; böylece kendinizi panelin dışında bırakmazsınız.
+          {vurgula(
+            t('once', { baglanti: t('kurun') }),
+            t('kurun'),
+            <Link href="/admin/hesap#iki-adimli" className="font-semibold text-primary underline-offset-2 hover:underline">
+              {t('kurun')}
+            </Link>,
+          )}
         </p>
       )}
     </div>

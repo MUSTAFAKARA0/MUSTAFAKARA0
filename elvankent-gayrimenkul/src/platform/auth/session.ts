@@ -4,16 +4,18 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
+import { OZELLIKLER } from '@/i18n/tr/panel/ozellikler';
 import { signingKey } from '@/lib/signing-key';
 import { createSessionClient, type DB } from '@/lib/supabase/server';
 import { requestHostSurface } from '@/platform/tenant/config';
 import { platformConsoleAllowed } from '@/platform/tenant/host';
 import { getTenantFromRequest, getTenantKeyFromRequest } from '@/platform/tenant/tenant';
-import { ForbiddenError, UnauthenticatedError } from '@/platform/actions';
+import { ForbiddenError, UnauthenticatedError, type Ileti } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelDili } from '@/platform/auth/panel-dili';
 import { PERMISSIONS, type OrgRole, type Permission } from '@/platform/auth/permissions';
 import { resolvePlatformMfaRequired } from '@/platform/auth/platform-mfa';
-import { FEATURE_LABELS, type FeatureKey } from '@/platform/features/catalog';
+import type { FeatureKey } from '@/platform/features/catalog';
 import { resolveFeatureSet, type FeatureSource } from '@/platform/features/resolve';
 import type { Enums } from '@/types/supabase';
 
@@ -387,16 +389,16 @@ export const getOrgBrand = cache(async (): Promise<OrgBrand | null> => {
  * bu kapıdan geçmez; böylece kişi kilitlenmez: şifresini değiştirebilir ya da çıkış yapabilir.
  */
 export const PASSWORD_CHANGE_PATH = '/admin/hesap?sifre=degistir';
-export const PASSWORD_CHANGE_REQUIRED_MESSAGE = 'Devam etmeden önce Hesabım sayfasından yeni şifrenizi belirleyin.';
+export const PASSWORD_CHANGE_REQUIRED_MESSAGE: Ileti = (t) => t('sifreBelirleyin');
 
 /** Server action / route handler: oturum + organizasyon zorunlu. Şifre değişikliği bekleyen kullanıcı işlem yapamaz. */
 export async function requireOrgContext(): Promise<OrgContext> {
   const ctx = await loadOrgContext();
   if (!ctx) {
     if (!(await getSessionUser())) throw new UnauthenticatedError();
-    if ((await getSessionScope()) === 'platform') throw new ForbiddenError('Ofis paneli için ofis giriş sayfasından oturum açın.');
-    if (await getMfaRequirement()) throw new ForbiddenError('Bu işlem için iki adımlı doğrulama gerekiyor. Sayfayı yenileyip doğrulama kodunu girin.');
-    throw new ForbiddenError('Aktif bir organizasyon üyeliğiniz bulunmuyor.');
+    if ((await getSessionScope()) === 'platform') throw new ForbiddenError((t) => t('ofisGirisi'));
+    if (await getMfaRequirement()) throw new ForbiddenError((t) => t('ikiAdimYenile'));
+    throw new ForbiddenError((t) => t('uyelikYok'));
   }
   if (ctx.profile.passwordChangeRequired) throw new ForbiddenError(PASSWORD_CHANGE_REQUIRED_MESSAGE);
   return ctx;
@@ -426,8 +428,11 @@ export async function requirePermission(permission: Permission): Promise<OrgCont
  */
 export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
   if (!ctx.canUseFeature(key)) {
-    if (ctx.featureSource === 'degraded') throw new ForbiddenError('Paket yetkisi şu anda doğrulanamadı. Lütfen biraz sonra tekrar deneyin.');
-    throw new ForbiddenError(`${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`);
+    if (ctx.featureSource === 'degraded') throw new ForbiddenError((t) => t('paketBelirsiz'));
+    throw new ForbiddenError((_, cevir) => {
+      const t = cevir(OZELLIKLER);
+      return t('paketteYok', { ad: t(`ozellik.${key}`) });
+    });
   }
 }
 
@@ -438,6 +443,8 @@ export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
  * doğrulama ve şifre sayfaları bu kapıyı çağırmadığı için döngü oluşmaz.
  */
 export async function requirePageContext(next?: string, options: { allowPasswordChangePending?: boolean } = {}): Promise<OrgContext> {
+  // Panel dili sayfa çizilmeden önce kaydedilir (sunucu bileşenlerindeki useT / getT)
+  await panelDili();
   const ctx = await loadOrgContext();
   if (ctx) {
     if (ctx.profile.passwordChangeRequired && !options.allowPasswordChangePending) redirect(PASSWORD_CHANGE_PATH);
@@ -461,9 +468,9 @@ export async function requireSuperAdmin(): Promise<SessionUser> {
   const session = await getSessionUser();
   if (!session) throw new UnauthenticatedError();
   if (session.profile.isSuperAdmin && (await getSessionScope()) !== 'platform') {
-    throw new ForbiddenError('Platform işlemleri için platform girişinden oturum açın.');
+    throw new ForbiddenError((t) => t('platformGirisi'));
   }
-  if (session.profile.isSuperAdmin && (await getMfaRequirement())) throw new ForbiddenError('Bu işlem için iki adımlı doğrulama gerekiyor.');
+  if (session.profile.isSuperAdmin && (await getMfaRequirement())) throw new ForbiddenError((t) => t('ikiAdimGerekli'));
   if (!session.profile.isSuperAdmin) {
     await logSecurityEvent({ orgId: null, action: 'auth.forbidden', actorId: session.user.id, metadata: { area: 'platform' } });
     throw new ForbiddenError();

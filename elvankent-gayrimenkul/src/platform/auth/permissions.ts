@@ -1,3 +1,7 @@
+// '#i18n/…' (package.json › imports): bu dosya takma ad çözücüsü olmadan, düz Node ile de yüklenir (tests/security)
+import { etiketHaritasi } from '#i18n/cekirdek';
+import { ROLLER } from '#i18n/tr/panel/roller';
+import { YETKILER } from '#i18n/tr/panel/yetkiler';
 import type { Enums } from '@/types/supabase';
 
 /**
@@ -59,45 +63,12 @@ export const ROLE_PERMISSIONS: Record<OrgRole, readonly Permission[]> = {
 
 export const ROLES: readonly OrgRole[] = ['owner', 'admin', 'agent', 'editor', 'viewer'];
 
-export const ROLE_LABELS: Record<OrgRole, string> = {
-  owner: 'Sahip',
-  admin: 'Yönetici',
-  agent: 'Danışman',
-  editor: 'Editör',
-  viewer: 'İzleyici',
-};
+/* Etiketler sözlükten gelir (i18n/tr/panel/roller.ts, yetkiler.ts); buradakiler Türkçesidir. Başka dil: etiketHaritasi(ROLLER, 'rol', t). */
+export const ROLE_LABELS: Record<OrgRole, string> = /* @__PURE__ */ etiketHaritasi(ROLLER, 'rol');
 
-export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
-  owner: 'Tüm yetkiler, abonelik ve sahiplik işlemleri.',
-  admin: 'Kullanıcı, ayar ve tüm içerik yönetimi (abonelik hariç).',
-  agent: 'İlan ekler, yayınlar; müşteri, talep ve randevuları yönetir.',
-  editor: 'İlan ve içerik hazırlar; yayın için onaya gönderir.',
-  viewer: 'Sadece görüntüler; değişiklik yapamaz.',
-};
+export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = /* @__PURE__ */ etiketHaritasi(ROLLER, 'rolAciklama');
 
-export const PERMISSION_LABELS: Record<Permission, string> = {
-  'properties.read': 'İlanları görüntüleme',
-  'properties.create': 'İlan oluşturma',
-  'properties.update': 'İlan düzenleme',
-  'properties.publish': 'İlan yayınlama / yayından kaldırma',
-  'properties.delete': 'İlan silme ve geri yükleme',
-  'media.manage': 'Fotoğraf ve medya yönetimi',
-  'leads.read': 'Müşteri ve talepleri görüntüleme',
-  'leads.create': 'Müşteri / talep oluşturma',
-  'leads.update': 'Müşteri / talep güncelleme',
-  'leads.delete': 'Müşteri / talep silme',
-  'appointments.read': 'Randevuları görüntüleme',
-  'appointments.manage': 'Randevu yönetimi',
-  'collections.manage': 'Müşteri koleksiyonları',
-  'content.manage': 'Blog, sayfa ve bölge içerikleri',
-  'seo.manage': 'SEO ayarları ve yönlendirmeler',
-  'settings.manage': 'Şirket ve site ayarları',
-  'users.manage': 'Kullanıcı ve rol yönetimi',
-  'analytics.read': 'Analitik raporlar',
-  'audit.read': 'Güvenlik ve işlem kayıtları',
-  'data.export': 'Veri dışa aktarma (CSV/JSON)',
-  'billing.manage': 'Plan ve abonelik',
-};
+export const PERMISSION_LABELS: Record<Permission, string> = /* @__PURE__ */ etiketHaritasi(YETKILER, 'yetki');
 
 export function roleHasPermission(role: OrgRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);

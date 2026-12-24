@@ -1,20 +1,22 @@
-import type { Metadata } from 'next';
+import { GIRIS_SAYFASI } from '@/i18n/tr/panel/giris-sayfasi';
 import { LogOut } from 'lucide-react';
 import { AuthCard } from '@/components/panel/auth-card';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/app/actions/auth';
+import { panelBasligi, panelT } from '@/platform/auth/panel-dili';
 
-export const metadata: Metadata = { title: 'Erişim yok' };
+export const generateMetadata = panelBasligi(GIRIS_SAYFASI, 'erisim.sayfa');
 
-export default function NoAccessPage() {
+export default async function NoAccessPage() {
+  const t = await panelT(GIRIS_SAYFASI);
   return (
     <AuthCard
-      title="Aktif ofis üyeliğiniz yok"
-      description="Hesabınız herhangi bir ofise bağlı değil veya üyeliğiniz devre dışı bırakılmış. Ofis yöneticinizden sizi yeniden eklemesini isteyin."
+      title={t('erisim.baslik')}
+      description={t('erisim.aciklama')}
     >
       <form action={signOut}>
         <Button type="submit" variant="outline" className="w-full">
-          <LogOut /> Çıkış yap
+          <LogOut /> {t('cikisYap')}
         </Button>
       </form>
     </AuthCard>

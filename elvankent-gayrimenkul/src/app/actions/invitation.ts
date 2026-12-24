@@ -2,10 +2,13 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { OTURUM } from '@/i18n/tr/panel/oturum';
+import { ROLLER } from '@/i18n/tr/panel/roller';
 import { getRequestFingerprint } from '@/lib/request';
 import { createServiceClient, createSessionClient } from '@/lib/supabase/server';
 import { logSecurityEvent } from '@/platform/audit';
-import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
+import { panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
+import { authPasswordErrorMessage, passwordRuleMessage, passwordSchema } from '@/platform/auth/password-policy';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import { ACTIVE_ORG_COOKIE } from '@/platform/auth/session';
 import { hashInvitationToken, isInvitationTokenFormat } from '@/modules/platform/invitations/token';
@@ -27,10 +30,6 @@ import { answerMemberInvite, findMemberInvite } from '@/modules/platform/invitat
  * işlem modules/platform/invitations/member-accept.ts içinde yürür (kabul / ret, üyelik veritabanında oluşur).
  */
 
-const INVALID = 'Bu davet artık geçerli değil. Bağlantının süresi dolmuş, daha önce kullanılmış veya iptal edilmiş olabilir. Yeni davet için platform yöneticinizle iletişime geçin.';
-const RATE_LIMITED = 'Kısa sürede çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.';
-const UNAVAILABLE = 'Hesap etkinleştirme şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.';
-
 export type InvitationPreview =
   | { ok: true; kind: 'account'; email: string; organization: string; expiresAt: string }
   /** Ekip daveti: mode "create" → şifre belirlenir; "signin" → mevcut şifreyle onaylanır */
@@ -47,6 +46,8 @@ export interface ActivationState {
 }
 
 export async function inspectInvitation(token: unknown): Promise<InvitationPreview> {
+  const t = await panelT(OTURUM);
+  const [INVALID, RATE_LIMITED, UNAVAILABLE] = [t('davet.gecersiz'), t('davet.cokDeneme'), t('davet.yapilamiyor')];
   if (!isInvitationTokenFormat(token)) return { ok: false, error: INVALID };
   const service = createServiceClient();
   if (!service) return { ok: false, error: UNAVAILABLE };
@@ -54,7 +55,7 @@ export async function inspectInvitation(token: unknown): Promise<InvitationPrevi
   const member = await findMemberInvite(service, hashInvitationToken(token), ipHash);
   if (member === 'rate_limited') return { ok: false, error: RATE_LIMITED };
   if (member === 'unavailable') return { ok: false, error: UNAVAILABLE };
-  if (member) return { ok: true, kind: 'member', mode: member.mode, email: member.email, organization: member.organization, role: member.role, expiresAt: member.expiresAt };
+  if (member) return { ok: true, kind: 'member', mode: member.mode, email: member.email, organization: member.organization, role: (await panelT(ROLLER))(`rol.${member.role}`), expiresAt: member.expiresAt };
   const { data, error } = await service.rpc('invitation_lookup', { p_token_hash: hashInvitationToken(token), p_ip_hash: ipHash });
   const row = data?.[0];
   if (error || !row) return { ok: false, error: UNAVAILABLE };
@@ -64,6 +65,8 @@ export async function inspectInvitation(token: unknown): Promise<InvitationPrevi
 }
 
 export async function activateInvitation(_prev: ActivationState, formData: FormData): Promise<ActivationState> {
+  const t = await panelT(OTURUM);
+  const [INVALID, RATE_LIMITED, UNAVAILABLE] = [t('davet.gecersiz'), t('davet.cokDeneme'), t('davet.yapilamiyor')];
   const token = formData.get('token');
   if (!isInvitationTokenFormat(token)) return { error: INVALID, invalid: true };
   // Ekip daveti (G-4): kabul / ret ayrı modülde yürür; değilse sahip daveti yolu aşağıda aynen sürer
@@ -72,8 +75,8 @@ export async function activateInvitation(_prev: ActivationState, formData: FormD
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm') ?? '');
   const parsed = passwordSchema.safeParse(password);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  if (password !== confirm) return { error: 'Şifreler birbiriyle eşleşmiyor.' };
+  if (!parsed.success) return { error: passwordRuleMessage(parsed.error, t) };
+  if (password !== confirm) return { error: t('sifreAyniDegil') };
 
   const service = createServiceClient();
   if (!service) return { error: UNAVAILABLE };
@@ -91,7 +94,7 @@ export async function activateInvitation(_prev: ActivationState, formData: FormD
   if (updated.error) {
     // Telafi: davet yeniden bekler (hesap hâlâ etkinleştirilmemiş); kullanıcı başka şifreyle tekrar deneyebilir
     await service.rpc('invitation_release', { p_invitation: claim.invitation_id });
-    return { error: authPasswordErrorMessage(updated.error.message) };
+    return { error: authPasswordErrorMessage(updated.error.message, t) };
   }
   await service.from('profiles').update({ password_change_required: false }).eq('id', claim.user_id);
 
@@ -103,6 +106,7 @@ export async function activateInvitation(_prev: ActivationState, formData: FormD
   }
   await logSecurityEvent({ orgId: claim.organization_id, action: 'auth.login_success', actorId: claim.user_id, ipHash, metadata: { area: 'office', via: 'invitation' } });
   await writeSessionScopeCookie('office', claim.user_id, signIn.data.session?.access_token);
+  await panelDiliGiris(claim.user_id);
   // Aktif ofis: davetin organizasyonu (istemciden değil)
   (await cookies()).set(ACTIVE_ORG_COOKIE, claim.organization_id, {
     httpOnly: true,

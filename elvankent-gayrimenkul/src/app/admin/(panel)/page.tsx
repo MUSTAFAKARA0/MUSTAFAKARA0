@@ -1,4 +1,8 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
+import { vurgula } from '@/i18n/vurgula';
+import { GENEL_BAKIS } from '@/i18n/tr/panel/genel-bakis';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import Link from '@/components/common/intent-link';
 import { Building2, CalendarClock, CheckCircle2, Eye, FilePen, Inbox, Plus, Sparkles } from 'lucide-react';
 import { OnboardingChecklist } from '@/components/admin/onboarding-checklist';
@@ -10,15 +14,16 @@ import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
 import { MediaImage } from '@/components/common/media-image';
 import { Button } from '@/components/ui/button';
-import { formatDateTime, formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
 import { cn, firstParam, one } from '@/lib/utils';
-import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, LEAD_STATUS_TONES } from '@/modules/crm/constants';
+import { LEAD_STATUS_TONES } from '@/modules/crm/constants';
 import type { MediaSource } from '@/modules/media/variants';
 import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 
-export const metadata: Metadata = { title: 'Genel bakış' };
+export const generateMetadata = panelBasligi(GENEL_BAKIS, 'baslik');
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -62,6 +67,8 @@ interface DashboardData {
 
 export default async function DashboardPage({ searchParams }: PageProps<'/admin'>) {
   const ctx = await requirePageContext('/admin');
+  const [t, tOrtak, tCrm] = [getT(GENEL_BAKIS), getT(PANEL_ORTAK), getT(CRM)];
+  const { formatDateTime, formatListingPrice, formatNumber, formatRelativeDate } = getFormat();
   const requested = Number(firstParam((await searchParams).gun));
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const canLeads = ctx.can('leads.read');
@@ -112,12 +119,12 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
   const header = (
     <AdminPageHeader
-      title={firstName ? `Merhaba, ${firstName}` : 'Genel bakış'}
-      breadcrumbs={[{ label: ctx.org.name }, { label: 'Genel bakış' }]}
-      description={`${ctx.org.name} · son ${days} günün özeti`}
+      title={firstName ? t('merhaba', { ad: firstName }) : t('baslik')}
+      breadcrumbs={[{ label: ctx.org.name }, { label: t('baslik') }]}
+      description={t('ozet', { ofis: ctx.org.name, n: days })}
       overlap={Boolean(d && p)}
       actions={
-        <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label="Dönem">
+        <div className="inline-flex rounded-xl border border-border bg-surface p-1" role="group" aria-label={t('donem')}>
           {PERIODS.map((n) => (
             <Link
               key={n}
@@ -128,7 +135,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
                 n === days ? 'bg-primary text-primary-fg' : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {n} gün
+              {t('gun', { n })}
             </Link>
           ))}
         </div>
@@ -142,7 +149,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         {header}
         {checklist}
         <Panel>
-          <EmptyPanel icon={Sparkles} title="Özet yüklenemedi" description="Sayfayı yenileyerek tekrar deneyin." />
+          <EmptyPanel icon={Sparkles} title={t('ozetYok')} description={t('ozetYokAciklama')} />
         </Panel>
       </>
     );
@@ -183,52 +190,52 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
     <StatCard
       key="aktif"
       emphasis
-      label="Aktif ilan"
+      label={t('aktifIlan')}
       value={<CountUp value={p.published} when="mount" />}
       icon={CheckCircle2}
       tone="success"
       href="/admin/ilanlar?durum=published"
-      hint={`${formatNumber(p.total)} ilan içinde`}
+      hint={t('ilanIcinde', { sayi: formatNumber(p.total) })}
     />,
     canAnalytics ? (
       <StatCard
         key="views"
-        label={`Görüntülenme (${days} gün)`}
+        label={t('goruntulenmeDonem', { n: days })}
         value={<CountUp value={d.period.views} when="mount" />}
         icon={Eye}
         tone="primary"
         trend={deltaPercent(viewsSeries)}
-        trendLabel="son 14 gün"
-        sparkline={<Sparkline values={viewsSeries} label="Günlük görüntülenme" className="w-full" width={160} height={34} />}
+        trendLabel={t('son14')}
+        sparkline={<Sparkline values={viewsSeries} label={t('gunlukGoruntulenme')} className="w-full" width={160} height={34} />}
       />
     ) : null,
     canLeads ? (
       <StatCard
         key="leads"
-        label={`Talepler (${days} gün)`}
+        label={t('taleplerDonem', { n: days })}
         value={<CountUp value={d.leads.in_period} when="mount" />}
         icon={Inbox}
         tone="primary"
         href="/admin/talepler"
-        hint={`${formatNumber(d.leads.new)} yeni · ${formatNumber(d.leads.open)} açık`}
+        hint={t('yeniAcik', { yeni: formatNumber(d.leads.new), acik: formatNumber(d.leads.open) })}
         trend={deltaPercent(leadsSeries)}
-        trendLabel="son 14 gün"
-        sparkline={<Sparkline values={leadsSeries} label="Günlük talep" className="w-full" width={160} height={34} />}
+        trendLabel={t('son14')}
+        sparkline={<Sparkline values={leadsSeries} label={t('gunlukTalep')} className="w-full" width={160} height={34} />}
       />
     ) : null,
     canAppointments ? (
       <StatCard
         key="randevu"
-        label="Yaklaşan randevular"
+        label={t('yaklasanRandevular')}
         value={<CountUp value={d.appointments.upcoming} when="mount" />}
         icon={CalendarClock}
         href="/admin/randevular"
-        hint={d.appointments.requested ? `${d.appointments.requested} onay bekliyor` : 'Onay bekleyen yok'}
+        hint={d.appointments.requested ? t('onayBekliyor', { n: d.appointments.requested }) : t('onayYok')}
       />
     ) : null,
     <StatCard
       key="taslak"
-      label="Taslak / onay bekleyen"
+      label={t('taslakOnay')}
       value={`${formatNumber(p.draft)} / ${formatNumber(p.pending)}`}
       icon={FilePen}
       tone="warning"
@@ -257,11 +264,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
           className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/25 bg-warning-soft px-5 py-3.5 text-sm text-warning"
         >
           <p>
-            <strong>{p.demo} demo ilan</strong> bulunuyor. Gerçek ilanlarınızı ekledikten sonra demo içeriği tek tıkla kaldırabilirsiniz.
+            {vurgula(t('demoVar', { demo: t('demoIlan', { n: p.demo }) }), t('demoIlan', { n: p.demo }), <strong>{t('demoIlan', { n: p.demo })}</strong>)}
           </p>
           {ctx.can('settings.manage') && (
             <Link href="/admin/ayarlar#demo" className="font-semibold underline underline-offset-2">
-              Demo içeriği yönet
+              {t('demoYonet')}
             </Link>
           )}
         </div>
@@ -271,12 +278,12 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         <Panel className="mb-6">
           <EmptyPanel
             icon={Building2}
-            title="İlk ilanınızı ekleyin"
-            description="İlan sihirbazı sizi adım adım yönlendirir; yazarken otomatik kaydedilir."
+            title={t('ilkIlan')}
+            description={t('ilkIlanAciklama')}
             action={
               <Button asChild>
                 <Link href="/admin/ilanlar/yeni">
-                  <Plus /> Yeni ilan
+                  <Plus /> {t('yeniIlan')}
                 </Link>
               </Button>
             }
@@ -286,26 +293,26 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
       <div className="mt-4 grid gap-3 sm:gap-4 lg:grid-cols-2">
         <MetricStrip
-          title="Portföy"
+          title={t('portfoy')}
           items={[
             {
-              label: 'Toplam ilan',
+              label: t('toplamIlan'),
               value: p.total,
               href: '/admin/ilanlar',
-              hint: `${p.new_in_period} yeni`,
+              hint: t('yeniSayi', { n: p.new_in_period }),
             },
             {
-              label: 'Satılan / kiralanan',
+              label: t('satilanKiralanan'),
               value: `${formatNumber(p.sold)} / ${formatNumber(p.rented)}`,
               href: '/admin/ilanlar?durum=sold',
             },
             {
-              label: 'Taslak / onay bekleyen',
+              label: t('taslakOnay'),
               value: `${formatNumber(p.draft)} / ${formatNumber(p.pending)}`,
               href: p.pending > 0 ? '/admin/ilanlar?durum=pending' : '/admin/ilanlar?durum=draft',
             },
             {
-              label: 'Öne çıkan',
+              label: t('oneCikan'),
               value: p.featured,
               href: '/admin/ilanlar?durum=published',
             },
@@ -313,24 +320,24 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         />
         {canAnalytics && (
           <MetricStrip
-            title={`Etkileşim · son ${days} gün`}
+            title={t('etkilesim', { n: days })}
             items={[
               {
-                label: 'Favoriler',
+                label: t('favoriler'),
                 value: d.period.favorites,
-                hint: `Toplam ${formatNumber(d.totals.favorites)}`,
+                hint: t('toplam', { sayi: formatNumber(d.totals.favorites) }),
               },
               {
-                label: 'WhatsApp tıklaması',
+                label: t('whatsapp'),
                 value: d.period.whatsapp_clicks,
-                hint: `Toplam ${formatNumber(d.totals.whatsapp_clicks)}`,
+                hint: t('toplam', { sayi: formatNumber(d.totals.whatsapp_clicks) }),
               },
               {
-                label: 'Telefon tıklaması',
+                label: t('telefon'),
                 value: d.period.phone_clicks,
-                hint: `Toplam ${formatNumber(d.totals.phone_clicks)}`,
+                hint: t('toplam', { sayi: formatNumber(d.totals.phone_clicks) }),
               },
-              { label: 'Tekil ziyaretçi', value: d.period.unique_visitors },
+              { label: t('tekil'), value: d.period.unique_visitors },
             ]}
           />
         )}
@@ -338,28 +345,28 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
       {canAnalytics && (
         <div className="mt-6 grid gap-6 xl:grid-cols-3">
-          <Panel title="Görüntülenme ve talepler" description="Günlük ilan görüntülenmeleri ve gelen talepler" className="xl:col-span-2">
+          <Panel title={t('grafikBaslik')} description={t('grafikAciklama')} className="xl:col-span-2">
             <AreaChart
               primary={d.daily.map((x) => ({ label: x.day, value: x.views }))}
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
-              primaryLabel="Görüntülenme"
-              secondaryLabel={canLeads ? 'Talep' : undefined}
+              primaryLabel={t('goruntulenme')}
+              secondaryLabel={canLeads ? t('talep') : undefined}
               primaryTotal={Number(d.period.views)}
               secondaryTotal={canLeads ? Number(d.leads.in_period) : undefined}
-              caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
+              caption={t(canLeads ? 'grafikYaziTalep' : 'grafikYazi', { n: days })}
             />
           </Panel>
-          <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
+          <Panel title={t('kaynaklar')} description={t('sonGun', { n: days })}>
             <BarList
               tone="accent"
               // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
               total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
               items={(canLeads ? d.lead_sources : []).map((s) => ({
                 key: s.source,
-                label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
+                label: tCrm(`talepKaynagi.${s.source}`) ?? s.source,
                 value: Number(s.count),
               }))}
-              emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
+              emptyText={canLeads ? t('donemTalepYok') : t('talepYetkisiYok')}
             />
           </Panel>
         </div>
@@ -367,7 +374,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
       {canAnalytics && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <Panel title="En çok görüntülenen ilanlar">
+          <Panel title={t('cokGoruntulenen')}>
             <BarList
               items={d.top_viewed.map((t) => ({
                 key: t.id,
@@ -378,7 +385,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               }))}
             />
           </Panel>
-          <Panel title="En çok favorilenen ilanlar">
+          <Panel title={t('cokFavori')}>
             <BarList
               tone="accent"
               items={d.top_favorited.map((t) => ({
@@ -390,11 +397,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               }))}
             />
           </Panel>
-          <Panel title="Popüler konumlar" description="Görüntülenmelere göre">
+          <Panel title={t('konumlar')} description={t('konumAciklama')}>
             <BarList
               items={d.popular_locations.map((l, i) => ({
                 key: `${l.district}-${l.neighborhood}-${i}`,
-                label: [l.neighborhood, l.district].filter(Boolean).join(', ') || 'Belirtilmemiş',
+                label: [l.neighborhood, l.district].filter(Boolean).join(', ') || t('belirtilmemis'),
                 value: Number(l.views),
               }))}
             />
@@ -404,16 +411,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Panel
-          title="Son eklenen ilanlar"
+          title={t('sonIlanlar')}
           actions={
             <Link href="/admin/ilanlar" className="text-[13px] font-semibold text-primary-ink hover:underline">
-              Tümü
+              {tOrtak('tumu')}
             </Link>
           }
           bodyClassName="p-0 sm:p-0"
         >
           {recent.length === 0 ? (
-            <EmptyPanel icon={Building2} title="Henüz ilan yok" />
+            <EmptyPanel icon={Building2} title={t('ilanYok')} />
           ) : (
             <ul className="divide-y divide-border">
               {recent.map((r) => (
@@ -426,7 +433,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
                       <span className="block truncate text-[14px] font-semibold">{r.title}</span>
                       <span className="mt-0.5 block text-[12.5px] text-muted-foreground">
                         <span className="numeric">{r.reference_no}</span> · {formatRelativeDate(r.created_at)}
-                        {r.is_demo && ' · Demo'}
+                        {r.is_demo && ` · ${t('demo')}`}
                       </span>
                     </span>
                     <span className="hidden text-right sm:block">
@@ -444,16 +451,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
         {canLeads && (
           <Panel
-            title="Son talepler"
+            title={t('sonTalepler')}
             actions={
               <Link href="/admin/talepler" className="text-[13px] font-semibold text-primary-ink hover:underline">
-                Tümü
+                {tOrtak('tumu')}
               </Link>
             }
             bodyClassName="p-0 sm:p-0"
           >
             {leads.length === 0 ? (
-              <EmptyPanel icon={Inbox} title="Henüz talep yok" description="Sitedeki formlardan gelen talepler burada görünür." />
+              <EmptyPanel icon={Inbox} title={t('talepYok')} description={t('talepYokAciklama')} />
             ) : (
               <ul className="divide-y divide-border">
                 {leads.map((l) => {
@@ -462,13 +469,13 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
                     <li key={l.id}>
                       <Link href={`/admin/talepler/${l.id}`} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-muted/60 sm:px-6">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[14px] font-semibold">{one(l.customer)?.full_name ?? 'İsimsiz'}</span>
+                          <span className="block truncate text-[14px] font-semibold">{one(l.customer)?.full_name ?? t('isimsiz')}</span>
                           <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">
-                            {LEAD_SOURCE_LABELS[l.source]}
+                            {tCrm(`talepKaynagi.${l.source}`)}
                             {property ? ` · ${property.reference_no}` : ''} · {formatRelativeDate(l.created_at)}
                           </span>
                         </span>
-                        <ToneStatus tone={LEAD_STATUS_TONES[l.status]}>{LEAD_STATUS_LABELS[l.status]}</ToneStatus>
+                        <ToneStatus tone={LEAD_STATUS_TONES[l.status]}>{tCrm(`talepDurumu.${l.status}`)}</ToneStatus>
                       </Link>
                     </li>
                   );
@@ -479,14 +486,14 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         )}
 
         {canAppointments && appointments.length > 0 && (
-          <Panel title="Yaklaşan randevular" bodyClassName="p-0 sm:p-0">
+          <Panel title={t('yaklasanRandevular')} bodyClassName="p-0 sm:p-0">
             <ul className="divide-y divide-border">
               {appointments.map((a) => (
                 <li key={a.id} className="flex items-center gap-4 px-5 py-3.5 sm:px-6">
                   <CalendarClock className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold">{one(a.customer)?.full_name ?? 'Müşteri'}</span>
-                    <span className="block truncate text-[12.5px] text-muted-foreground">{one(a.property)?.title ?? 'Genel görüşme'}</span>
+                    <span className="block truncate text-[14px] font-semibold">{one(a.customer)?.full_name ?? t('musteri')}</span>
+                    <span className="block truncate text-[12.5px] text-muted-foreground">{one(a.property)?.title ?? t('genelGorusme')}</span>
                   </span>
                   <span className="numeric shrink-0 text-[13px] font-semibold">{formatDateTime(a.scheduled_at)}</span>
                 </li>

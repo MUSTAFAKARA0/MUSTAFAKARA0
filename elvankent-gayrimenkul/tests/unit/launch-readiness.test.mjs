@@ -25,6 +25,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -222,7 +223,7 @@ describe('LR-05 e-posta sağlayıcısı', async () => {
 });
 
 describe('LR-06 şifre sıfırlama', async () => {
-  const auth = read('src/app/actions/auth.ts');
+  const auth = await turkceKaynak('src/app/actions/auth.ts');
   const fn = auth.slice(auth.indexOf('export async function requestPasswordReset'), auth.indexOf('export async function updatePassword'));
   test('bağlantı güvenilir kök adresle üretilir; X-Forwarded-Host kullanılmaz', () => {
     assert.match(fn, /trustedRequestOrigin\(\)/);

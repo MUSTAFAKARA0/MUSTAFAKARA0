@@ -81,6 +81,9 @@ describe('I18N-S çekirdek', () => {
   });
 });
 
+/** Yalnız panelde çizilen ortak dosya; panel listeleri i18n-panel.test.mjs'te denetlenir */
+const PANEL_DISI = new Set(['src/components/common/panel-error.tsx']);
+
 describe('I18N-S sınırlar', () => {
   const src = list('src', /\.tsx?$/);
   test("sunucu.ts ve istemci.ts '#i18n' için aynı adları verir", () => {
@@ -96,7 +99,7 @@ describe('I18N-S sınırlar', () => {
   test("'use client' dosyasında kullanılan her modül istemci listesindedir", () => {
     const given = new Set(SITE_ISTEMCI_MODULLERI.map((m) => m.ad));
     const missing = src
-      .filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform)|components\/(admin|platform|presentation))\//.test(f))
+      .filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform)|components\/(admin|platform|presentation|panel))\//.test(f) && !PANEL_DISI.has(f))
       .flatMap((f) => [...read(f).matchAll(/from '@\/i18n\/tr\/([\w/-]+)'/g)].map((m) => [f, m[1]]))
       .filter(([, ad]) => !given.has(ad));
     assert.deepEqual(missing, []);
@@ -105,12 +108,12 @@ describe('I18N-S sınırlar', () => {
     const set = new Set(src);
     const file = (s) => [`src/${s}.ts`, `src/${s}.tsx`, `src/${s}/index.ts`].find((f) => set.has(f));
     const imports = (code) => [...code.matchAll(/(?:^|\n)(?:import|export)(?! type)[^;]*?from '(?:@\/|#(?=i18n\/))([^']+)'/g)].map((m) => file(m[1])).filter(Boolean);
-    const seen = new Set(src.filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform|karay)|components\/(admin|platform|presentation|karay|site-editor))\//.test(f)));
+    const seen = new Set(src.filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform|karay)|components\/(admin|platform|presentation|karay|site-editor|panel))\//.test(f) && !PANEL_DISI.has(f)));
     for (const f of seen) if (!/^'use server';/m.test(read(f))) imports(read(f)).forEach((x) => seen.add(x));
     assert.ok(seen.has('src/components/ui/form-controls.tsx'), 'ortak bileşene ulaşıldı');
     const given = new Set(SITE_ISTEMCI_MODULLERI.map((m) => m.ad));
     const missing = [...seen]
-      .filter((f) => /\b(useT|getT)\(/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')) && !f.startsWith('src/i18n/'))
+      .filter((f) => /\b(useT|getT)\(/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')) && !f.startsWith('src/i18n/') && !f.startsWith('src/components/panel/'))
       .flatMap((f) => [...read(f).matchAll(/from '(?:@\/|#)i18n\/tr\/([\w/-]+)'/g)].map((m) => [f, m[1]]))
       .filter(([, ad]) => !given.has(ad));
     assert.deepEqual(missing, []);

@@ -1,0 +1,32 @@
+import { modul } from '@/i18n/cekirdek';
+
+/** Paket özelliklerinin adları (platform/features/catalog.ts). Anahtar: ozellik.kod */
+export const OZELLIKLER = modul('panel/ozellikler', {
+  'ozellik.crm.leads': 'Talep yönetimi',
+  'ozellik.crm.customers': 'Müşteri kayıtları ve notlar',
+  'ozellik.crm.appointments': 'Randevu yönetimi',
+  'ozellik.crm.stages_standard': 'Standart satış aşamaları',
+  'ozellik.crm.requests': 'Yapılandırılmış müşteri talep kriterleri',
+  'ozellik.crm.stats_basic': 'Temel CRM istatistikleri',
+  'ozellik.crm.collections': 'Seçki (müşteriye ilan listesi)',
+  'ozellik.crm.kanban': 'Kanban CRM',
+  'ozellik.crm.stages_custom': 'Özelleştirilebilir satış aşamaları',
+  'ozellik.crm.timeline': 'Müşteri zaman çizelgesi',
+  'ozellik.crm.tasks': 'Görev ve hatırlatma yönetimi',
+  'ozellik.crm.calendar_advanced': 'Gelişmiş takvim',
+  'ozellik.notify.morning_digest': 'Sabah özeti e-postası',
+  'ozellik.analytics.engagement': 'Ziyaretçi etkileşim analitiği',
+  'ozellik.analytics.conversion': 'Satış dönüşüm analizi',
+  'ozellik.analytics.agent_performance': 'Danışman performans analizi',
+  'ozellik.analytics.demand': 'Talep Radar: bölgesel talep analizi',
+  'ozellik.reports.team': 'Ekip ve ofis raporlaması',
+  'ozellik.export.advanced': 'Gelişmiş operasyonel dışa aktarma',
+  'ozellik.pdf.brochure': 'PDF broşür',
+  'ozellik.domain.custom': 'Özel alan adı',
+  'ozellik.match.core': 'KARAYS Match',
+  'ozellik.org.demo': 'Demo / sentetik test ofisi',
+  paketteYok: '{ad} özelliği paketinizde bulunmuyor.',
+  kisitli: 'Aboneliğiniz kısıtlı: yeni kayıt ve düzenleme kapalı. Görüntüleme, dışa aktarma ve silme açıktır.',
+  ofisEtkinDegil: 'Ofis hesabı etkin değil.',
+  simdiOlmaz: 'Bu işlem şu anda yapılamıyor.',
+});

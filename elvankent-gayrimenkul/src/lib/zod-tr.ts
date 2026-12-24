@@ -43,4 +43,16 @@ export const zodMessageTr = (iss: Issue): string | undefined => ileti(iss, TR);
  */
 export const zodHatasi = (t: T<typeof DOGRULAMA.tr>) => (iss: Issue): string | undefined => ileti(iss, t) ?? (t.locale === 'tr' ? undefined : t('gecersiz'));
 
+/**
+ * Ayrıştırılmış bir sorunun iletisi istenen dilde: genel ileti (şemada `error:` yoksa z.config'in Türkçesi) çevrilir, şemanın
+ * kendi metni aynen döner (şema zaten `t` ile kurulur).
+ */
+export function zodIletisi(issue: z.core.$ZodIssue, t: T<typeof DOGRULAMA.tr>): string {
+  if (t.locale === 'tr') return issue.message;
+  // Ayrıştırmadan sonra `input` taşınmaz: "zorunlu" ile "yanlış tür" iletiden ayırt edilir
+  const olasi = [issue, { ...issue, input: '' }] as unknown as Issue[];
+  const i = olasi.find((x) => ileti(x, TR) === issue.message);
+  return i ? (ileti(i, t) ?? issue.message) : issue.message;
+}
+
 z.config({ ...tr(), customError: zodMessageTr });

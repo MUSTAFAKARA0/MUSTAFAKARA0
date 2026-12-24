@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import emblem from '@/platform/branding/assets/karays-amblem.webp';
+import { GIRIS_MODULLERI } from '@/i18n/panel-moduller';
 import { KaroMascot } from '@/components/brand/karo-mascot';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AuthFrame, authStyles } from '@/components/panel/auth-frame';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
@@ -67,7 +69,7 @@ export function PlatformAuthCard({ title, description, children }: { title: stri
           </div>
         }
       >
-        {children}
+        <PanelSozluk moduller={GIRIS_MODULLERI}>{children}</PanelSozluk>
       </AuthFrame>
     </div>
   );

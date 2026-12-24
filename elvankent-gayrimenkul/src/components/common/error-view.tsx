@@ -1,4 +1,4 @@
-import Link from '@/components/common/site-link';
+import SiteLink from '@/components/common/site-link';
 import { Home, Search } from 'lucide-react';
 import { getT } from '#i18n';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,13 @@ export function NotFoundView({
   title,
   description,
   children,
+  link: Link = SiteLink,
 }: {
   title?: string;
   description?: string;
   children?: React.ReactNode;
+  /** Panel 404'ü: panel dili ofis sitesinin adresini değiştirmesin diye öneksiz bağlantı verir */
+  link?: React.ElementType<{ href: string; children?: React.ReactNode }>;
 }) {
   const t = getT(CERCEVE);
   return (

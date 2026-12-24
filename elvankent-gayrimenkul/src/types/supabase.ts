@@ -2599,6 +2599,7 @@ export type Database = {
           updated_at: string
           is_super_admin: boolean
           password_change_required: boolean
+          panel_locale: string | null
         }
         Insert: {
           id: string
@@ -2608,6 +2609,7 @@ export type Database = {
           updated_at?: string
           is_super_admin?: boolean
           password_change_required?: boolean
+          panel_locale?: string | null
         }
         Update: {
           id?: string
@@ -2617,6 +2619,7 @@ export type Database = {
           updated_at?: string
           is_super_admin?: boolean
           password_change_required?: boolean
+          panel_locale?: string | null
         }
         Relationships: []
       }

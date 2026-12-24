@@ -6,6 +6,8 @@
  * Kavramlar ayrıdır: paket özelliği (burası) ≠ abonelik durumu (org_entitlement) ≠ rol/izin (permissions.ts) ≠ kota (plans.max_*)
  * ≠ yayın bayrağı (release_flags). Bilinmeyen anahtar hiçbir yerde hak vermez.
  */
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { OZELLIKLER } from '@/i18n/tr/panel/ozellikler';
 
 export const FEATURE_KEYS = [
   'crm.leads',
@@ -41,32 +43,8 @@ export function isFeatureKey(value: unknown): value is FeatureKey {
   return typeof value === 'string' && KNOWN.has(value);
 }
 
-/** Kullanıcıya gösterilen ad (yükseltme önerisi, hata mesajı) */
-export const FEATURE_LABELS: Record<FeatureKey, string> = {
-  'crm.leads': 'Talep yönetimi',
-  'crm.customers': 'Müşteri kayıtları ve notlar',
-  'crm.appointments': 'Randevu yönetimi',
-  'crm.stages_standard': 'Standart satış aşamaları',
-  'crm.requests': 'Yapılandırılmış müşteri talep kriterleri',
-  'crm.stats_basic': 'Temel CRM istatistikleri',
-  'crm.collections': 'Seçki (müşteriye ilan listesi)',
-  'crm.kanban': 'Kanban CRM',
-  'crm.stages_custom': 'Özelleştirilebilir satış aşamaları',
-  'crm.timeline': 'Müşteri zaman çizelgesi',
-  'crm.tasks': 'Görev ve hatırlatma yönetimi',
-  'crm.calendar_advanced': 'Gelişmiş takvim',
-  'notify.morning_digest': 'Sabah özeti e-postası',
-  'analytics.engagement': 'Ziyaretçi etkileşim analitiği',
-  'analytics.conversion': 'Satış dönüşüm analizi',
-  'analytics.agent_performance': 'Danışman performans analizi',
-  'analytics.demand': 'Talep Radar: bölgesel talep analizi',
-  'reports.team': 'Ekip ve ofis raporlaması',
-  'export.advanced': 'Gelişmiş operasyonel dışa aktarma',
-  'pdf.brochure': 'PDF broşür',
-  'domain.custom': 'Özel alan adı',
-  'match.core': 'KARAYS Match',
-  'org.demo': 'Demo / sentetik test ofisi',
-};
+/** Kullanıcıya gösterilen ad (yükseltme önerisi, hata mesajı); Türkçesi. Başka dil: etiketHaritasi(OZELLIKLER, 'ozellik', t) */
+export const FEATURE_LABELS: Record<FeatureKey, string> = /* @__PURE__ */ etiketHaritasi(OZELLIKLER, 'ozellik');
 
 export const PLAN_IDS = ['baslangic', 'profesyonel', 'kurumsal'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];

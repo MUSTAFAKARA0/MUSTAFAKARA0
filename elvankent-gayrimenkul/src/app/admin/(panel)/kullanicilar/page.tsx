@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { ShieldCheck, Users } from 'lucide-react';
 import { AutoSaveSelect } from '@/components/panel/action-controls';
 import { InviteActions, MemberMenu, NewMemberDialog } from '@/components/admin/users/member-controls';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
+import { HESAP_MODULLERI } from '@/i18n/panel-moduller';
 import { MfaPolicyToggle } from '@/components/admin/mfa/mfa-policy';
 import { AdminPageHeader, EmptyPanel, Panel, TableWrap, td, Th } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
@@ -182,11 +184,13 @@ export default async function UsersPage() {
         title="Güvenlik politikası"
         description="Sahip ve yönetici hesapları tüm ofis verisine erişir; bu hesaplarda iki adımlı doğrulama önerilir."
       >
-        <MfaPolicyToggle
-          enabled={org?.require_admin_mfa ?? false}
-          canChange={ctx.role === 'owner'}
-          selfHasMfa={Boolean(ctx.mfa.factorId)}
-        />
+        <PanelSozluk moduller={HESAP_MODULLERI}>
+          <MfaPolicyToggle
+            enabled={org?.require_admin_mfa ?? false}
+            canChange={ctx.role === 'owner'}
+            selfHasMfa={Boolean(ctx.mfa.factorId)}
+          />
+        </PanelSozluk>
       </Panel>
 
       <Panel className="mt-6" title="Roller ve yetkiler" description="Yetkiler veritabanında da uygulanır; bir düğmenin gizlenmesi tek başına koruma değildir.">

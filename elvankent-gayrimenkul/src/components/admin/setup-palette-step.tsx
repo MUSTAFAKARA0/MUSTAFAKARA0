@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
+import { useT } from '#i18n';
+import { KURULUM } from '@/i18n/tr/panel/kurulum';
 import { cn } from '@/lib/utils';
 import type { FamilyOption } from '@/components/site-editor/design-family-picker';
 import type { PaletteOption } from '@/modules/onboarding/palette-options';
@@ -31,6 +33,7 @@ export function SetupPaletteStep({
   darkAllowed: boolean;
   name: string;
 }) {
+  const t = useT(KURULUM);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = options.find((o) => o.id === selected) ?? options[0];
 
@@ -55,7 +58,7 @@ export function SetupPaletteStep({
   if (!current) {
     return (
       <p className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground" data-testid="setup-no-palettes">
-        Bu tasarım için palet bulunamadı. Bir önceki adımda başka bir tasarım seçin.
+        {t('paletYok')}
       </p>
     );
   }
@@ -63,14 +66,13 @@ export function SetupPaletteStep({
   return (
     <div className="space-y-5" data-testid="setup-palette-step">
       <div>
-        <h1 className="font-display text-[1.5rem] leading-tight">Rengi seçin</h1>
+        <h1 className="font-display text-[1.5rem] leading-tight">{t('rengiSecin')}</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-muted-foreground">
-          {family.name} tasarımına uygun paletler. Seçtiğiniz palet sitenizin, ofis panelinizin ve giriş ekranınızın rengini belirler; kurulum bittikten sonra
-          değiştirmek için KARAYS ile iletişime geçmeniz gerekir.
+          {t('rengiAciklama', { ad: family.name })}
         </p>
       </div>
 
-      <ul role="radiogroup" aria-label="Renk paletleri" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3" data-testid="setup-palettes">
+      <ul role="radiogroup" aria-label={t('paletler')} className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3" data-testid="setup-palettes">
         {options.map((o, i) => {
           const active = o.id === current.id;
           return (
@@ -98,7 +100,7 @@ export function SetupPaletteStep({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13.5px] leading-snug font-semibold">{o.name}</span>
-                  {o.isFamilyDefault && <span className="block text-[12px] text-muted-foreground">Tasarımın kendi paleti</span>}
+                  {o.isFamilyDefault && <span className="block text-[12px] text-muted-foreground">{t('kendiPaleti')}</span>}
                 </span>
                 {active && <Check className="size-4 shrink-0 text-primary-ink" aria-hidden />}
               </button>
@@ -109,9 +111,9 @@ export function SetupPaletteStep({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <figure className="min-w-0 space-y-2" data-testid="setup-palette-site">
-          <figcaption className="text-[12.5px] font-semibold text-muted-foreground">Siteniz</figcaption>
+          <figcaption className="text-[12.5px] font-semibold text-muted-foreground">{t('siteniz')}</figcaption>
           <div className="overflow-hidden rounded-xl ring-1 ring-border" aria-hidden>
-            <LivePreview config={siteConfig} brand={brand} darkAllowed={darkAllowed} name={name} variant="thumb" label={`${family.name} · ${current.name} site önizlemesi`} />
+            <LivePreview config={siteConfig} brand={brand} darkAllowed={darkAllowed} name={name} variant="thumb" label={t('siteOnizleme', { ad: family.name, palet: current.name })} />
           </div>
         </figure>
         <div className="grid min-w-0 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-1">
@@ -129,11 +131,12 @@ function initial(name: string): string {
 
 /** Ofis paneli: yan menü, başlık, birincil düğme, kart ve vurgu (buildPanelTheme açık teması) */
 function PanelMock({ primary, accent, name, paletteName }: { primary: string; accent: string; name: string; paletteName: string }) {
+  const ceviri = useT(KURULUM);
   const t = useMemo(() => buildPanelTheme(primary, accent, 'light'), [primary, accent]);
   return (
     <figure className="min-w-0 space-y-2" data-testid="setup-palette-panel">
-      <figcaption className="text-[12.5px] font-semibold text-muted-foreground">Ofis paneliniz</figcaption>
-      <div role="img" aria-label={`Ofis paneli önizlemesi, ${paletteName} paleti`} className="flex aspect-[16/10] w-full overflow-hidden rounded-xl" style={{ backgroundColor: t.bg, boxShadow: `inset 0 0 0 1px ${t.line}` }}>
+      <figcaption className="text-[12.5px] font-semibold text-muted-foreground">{ceviri('paneliniz')}</figcaption>
+      <div role="img" aria-label={ceviri('panelOnizleme', { palet: paletteName })} className="flex aspect-[16/10] w-full overflow-hidden rounded-xl" style={{ backgroundColor: t.bg, boxShadow: `inset 0 0 0 1px ${t.line}` }}>
         <div className="flex w-[30%] shrink-0 flex-col gap-1.5 p-2" style={{ backgroundColor: t.sideBg }} aria-hidden>
           <div className="flex items-center gap-1.5">
             <span className="grid size-4 place-items-center rounded-[4px] text-[8px] font-bold" style={{ backgroundColor: t.sideHi, color: t.sideHiFg }}>
@@ -154,7 +157,7 @@ function PanelMock({ primary, accent, name, paletteName }: { primary: string; ac
           <div className="flex items-center justify-between gap-2">
             <span className="h-2 w-16 rounded-full" style={{ backgroundColor: t.ink }} />
             <span className="rounded-[5px] px-2 py-1 text-[8px] font-semibold" style={{ backgroundColor: t.brand, color: t.onBrand }}>
-              Yeni ilan
+              {ceviri('yeniIlan')}
             </span>
           </div>
           {[0, 1].map((r) => (
@@ -165,7 +168,7 @@ function PanelMock({ primary, accent, name, paletteName }: { primary: string; ac
                 <span className="block h-1 w-1/2 rounded-full" style={{ backgroundColor: t.ink3 }} />
               </span>
               <span className="rounded-full px-1.5 py-0.5 text-[7px] font-semibold" style={{ backgroundColor: r === 0 ? t.liveSoft : t.sunSoft, color: r === 0 ? t.brandInk : t.sunInk }}>
-                {r === 0 ? 'Yayında' : 'Taslak'}
+                {r === 0 ? ceviri('yayinda') : ceviri('taslak')}
               </span>
             </div>
           ))}
@@ -177,17 +180,18 @@ function PanelMock({ primary, accent, name, paletteName }: { primary: string; ac
 
 /** Giriş ekranı: form + ofis renginde pafta (buildAuthTheme) */
 function AuthMock({ primary, accent, name, paletteName }: { primary: string; accent: string; name: string; paletteName: string }) {
+  const t = useT(KURULUM);
   const a = useMemo(() => buildAuthTheme(primary, accent), [primary, accent]);
   return (
     <figure className="min-w-0 space-y-2" data-testid="setup-palette-auth">
-      <figcaption className="text-[12.5px] font-semibold text-muted-foreground">Giriş ekranınız</figcaption>
-      <div role="img" aria-label={`Giriş ekranı önizlemesi, ${paletteName} paleti`} className="flex aspect-[16/10] w-full overflow-hidden rounded-xl" style={{ backgroundColor: a.bg, boxShadow: `inset 0 0 0 1px ${a.line}` }}>
+      <figcaption className="text-[12.5px] font-semibold text-muted-foreground">{t('girisEkraniniz')}</figcaption>
+      <div role="img" aria-label={t('girisOnizleme', { palet: paletteName })} className="flex aspect-[16/10] w-full overflow-hidden rounded-xl" style={{ backgroundColor: a.bg, boxShadow: `inset 0 0 0 1px ${a.line}` }}>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3" aria-hidden>
           <span className="h-2 w-14 rounded-full" style={{ backgroundColor: a.ink }} />
           <span className="h-4 rounded-[4px]" style={{ backgroundColor: a.surf, boxShadow: `inset 0 0 0 1px ${a.lineUi}` }} />
           <span className="h-4 rounded-[4px]" style={{ backgroundColor: a.surf, boxShadow: `inset 0 0 0 1px ${a.lineUi}` }} />
           <span className="mt-0.5 grid h-4 place-items-center rounded-[4px] text-[8px] font-semibold" style={{ backgroundColor: a.brand, color: a.onBrand }}>
-            Giriş yap
+            {t('girisYap')}
           </span>
         </div>
         <div className="relative grid w-[42%] shrink-0 place-items-center overflow-hidden" style={{ background: `linear-gradient(160deg, ${a.sideBg}, ${a.sideBg2})` }} aria-hidden>

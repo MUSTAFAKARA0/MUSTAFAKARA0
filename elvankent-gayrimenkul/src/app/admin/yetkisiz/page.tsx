@@ -1,32 +1,35 @@
-import type { Metadata } from 'next';
+import { vurgula } from '@/i18n/vurgula';
+import { GIRIS_SAYFASI } from '@/i18n/tr/panel/giris-sayfasi';
+import { YETKILER } from '@/i18n/tr/panel/yetkiler';
 import Link from '@/components/common/intent-link';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { firstParam } from '@/lib/utils';
-import { PERMISSION_LABELS, type Permission } from '@/platform/auth/permissions';
+import { panelBasligi, panelCevirici } from '@/platform/auth/panel-dili';
+import { PERMISSIONS } from '@/platform/auth/permissions';
 
-export const metadata: Metadata = { title: 'Yetkiniz yok' };
+export const generateMetadata = panelBasligi(GIRIS_SAYFASI, 'yetki.sayfa');
 
 export default async function ForbiddenPage({ searchParams }: PageProps<'/admin/yetkisiz'>) {
+  const cevir = await panelCevirici();
+  const [t, tYetki] = [cevir(GIRIS_SAYFASI), cevir(YETKILER)];
   const permission = firstParam((await searchParams).izin);
-  const label = permission === 'platform' ? 'Süper admin (platform yönetimi)' : PERMISSION_LABELS[permission as Permission];
+  const bilinen = PERMISSIONS.find((p) => p === permission);
+  const label = permission === 'platform' ? tYetki('platform') : bilinen && tYetki(`yetki.${bilinen}`);
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
       <div className="max-w-md text-center">
         <ShieldAlert className="mx-auto size-12 text-warning" aria-hidden />
-        <h1 className="mt-4 font-display text-2xl">Bu sayfa için yetkiniz yok</h1>
+        <h1 className="mt-4 font-display text-2xl">{t('yetki.baslik')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {label ? (
-            <>
-              Gerekli yetki: <strong className="text-foreground">{label}</strong>. Rolünüzde bu yetki bulunmuyor; gerekiyorsa ofis
-              yöneticinizle görüşün.
-            </>
+            vurgula(t('yetki.gerekli', { yetki: label }), label, <strong className="text-foreground">{label}</strong>)
           ) : (
-            'Rolünüz bu işlemi yapmaya izin vermiyor.'
+            t('yetki.rol')
           )}
         </p>
         <Button asChild className="mt-6">
-          <Link href="/admin">Panele dön</Link>
+          <Link href="/admin">{t('paneleDon')}</Link>
         </Button>
       </div>
     </main>

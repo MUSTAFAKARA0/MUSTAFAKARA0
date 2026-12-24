@@ -1,5 +1,7 @@
-import type { Metadata } from 'next';
+import { KURULUM } from '@/i18n/tr/panel/kurulum';
 import { notFound, redirect } from 'next/navigation';
+import { KURULUM_MODULLERI } from '@/i18n/panel-moduller';
+import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { Logo } from '@/components/brand/logo';
 import { SetupFlow } from '@/components/admin/setup-flow';
 import { brandingUrl } from '@/modules/media/variants';
@@ -7,11 +9,12 @@ import { getOrgSetup } from '@/site-editor/setup';
 import { initialFamily, resumeStep, shouldRedirectToSetup } from '@/modules/onboarding/setup-state';
 import { selectableFamilies } from '@/modules/platform/design-access';
 import { getSiteAdmin } from '@/modules/platform/sites';
+import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
 import { familyOptions } from '@/site-editor/families';
 import { previewBrand } from '@/app/admin/(panel)/site/site-data';
 
-export const metadata: Metadata = { title: 'İlk kurulum' };
+export const generateMetadata = panelBasligi(KURULUM, 'sayfa');
 
 /**
  * PILOT · İlk kurulum (/admin/kurulum). Panel menüsü olmadan odaklı akış. Yalnız kurulumu açık ofiste ve ayar yetkisi
@@ -35,14 +38,16 @@ export default async function SetupPage() {
       <div className="mb-8">
         <Logo name={site.brand.display_name || ctx.org.name} logoUrl={brandingUrl(site.brand.logo_url)} href="/admin/kurulum" />
       </div>
-      <SetupFlow
-        office={{ name: ctx.org.name, displayName: site.brand.display_name, phone: site.brand.phone, email: site.brand.email, address: address || null }}
-        families={families}
-        brand={previewBrand(site)}
-        darkAllowed={site.overrides.dark_mode === true}
-        initialStep={resumeStep(setup)}
-        initialFamily={initialFamily(allowed, setup.selectedFamily, site.published.style.origin?.family ?? null)}
-      />
+      <PanelSozluk moduller={KURULUM_MODULLERI}>
+        <SetupFlow
+          office={{ name: ctx.org.name, displayName: site.brand.display_name, phone: site.brand.phone, email: site.brand.email, address: address || null }}
+          families={families}
+          brand={previewBrand(site)}
+          darkAllowed={site.overrides.dark_mode === true}
+          initialStep={resumeStep(setup)}
+          initialFamily={initialFamily(allowed, setup.selectedFamily, site.published.style.origin?.family ?? null)}
+        />
+      </PanelSozluk>
     </main>
   );
 }

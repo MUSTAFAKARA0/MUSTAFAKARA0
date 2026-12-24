@@ -13,7 +13,7 @@ import {
   type PropertyPatch,
 } from '@/modules/properties/admin';
 import type { ListingStatus } from '@/modules/properties/constants';
-import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError, panelHatasi, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import type { TablesInsert } from '@/types/supabase';
 
@@ -89,7 +89,7 @@ export async function createProperty(_prev: CreatePropertyState, formData: FormD
     id = data.id;
     invalidate(ctx.org.id);
   } catch (error) {
-    return { error: toActionFailure(error).error };
+    return { error: (await panelHatasi(error)).error };
   }
   redirect(`/admin/ilanlar/${id}?adim=konum`);
 }
