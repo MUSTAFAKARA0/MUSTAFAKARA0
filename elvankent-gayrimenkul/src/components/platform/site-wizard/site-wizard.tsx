@@ -14,6 +14,7 @@ import { slugify } from '@/lib/slug';
 import { toUploadableLogo } from '@/lib/svg-logo';
 import { cn } from '@/lib/utils';
 import '@/lib/zod-tr';
+import { RESERVED_SLUGS } from '@/modules/platform/org-schema';
 import { encodePreviewPayload, siteInfoSchema, SOCIAL_KEYS, type SiteInfoInput } from '@/site-factory/site-info';
 import { FamilyFilters } from '@/components/site-editor/family-filters';
 import { DEFAULT_STATE, filterFamilies, resultText, segmentCounts, sortFamilies, type CatalogState } from '@/components/site-editor/family-catalog-logic';
@@ -148,6 +149,7 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
     const parsed = siteInfoSchema.safeParse(info);
     if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path.join('.')] ??= issue.message;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(account.slug) || account.slug.length < 3) next.slug = 'Kısa ad en az 3 karakter olmalıdır (harf, rakam, tire).';
+    else if (RESERVED_SLUGS.has(account.slug)) next.slug = 'Bu kısa ad sistem tarafından kullanılıyor.';
     if (!/^[A-Z]{2,5}$/.test(account.prefix)) next.prefix = 'İlan no öneki 2–5 büyük harf olmalıdır (ör. ABC).';
     if (account.owner_name.trim().length < 2) next.owner_name = 'Sahip adı en az 2 karakter olmalıdır.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.owner_email.trim())) next.owner_email = 'Sahip için geçerli bir e-posta girin.';
