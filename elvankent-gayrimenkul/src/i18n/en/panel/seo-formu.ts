@@ -2,8 +2,8 @@ import type { Ceviri } from '@/i18n/cekirdek';
 import type { SEO_FORMU } from '@/i18n/tr/panel/seo-formu';
 
 const en = {
-  'tur.308': 'Permanent (308) — the address has moved for good',
-  'tur.307': 'Temporary (307) — a short-term redirect',
+  'tur.308': 'Permanent (308): moved for good',
+  'tur.307': 'Temporary (307): short-term',
   duzenle: 'Edit',
   yeni: 'New redirect',
   duzenleBaslik: 'Edit redirect',

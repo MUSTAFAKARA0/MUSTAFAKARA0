@@ -8,7 +8,7 @@ const en = {
   'yazi.yayindanKalkti': 'Post unpublished.',
   'yazi.taslakKaydedildi': 'Draft saved.',
   baslik: 'Title',
-  'yazi.baslikOrnek': 'e.g. What to look for when buying a home',
+  'yazi.baslikOrnek': 'e.g. Tips for buying a home',
   'yazi.ozet': 'Summary',
   'yazi.ozetIpucu': 'Shown in the blog list and when the post is shared. If you leave it blank, it is taken from the content.',
   icerik: 'Content',

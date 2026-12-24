@@ -11,7 +11,7 @@ const en = {
   yonlendirmeler: 'Redirects',
   yonlendirmelerAciklama: 'Redirects are created automatically when the address of a listing, post or area page changes. You can add addresses from your old website here.',
   yonlendirmeAra: 'Search redirects',
-  adresAra: 'Search addresses (e.g. /ilan/)',
+  adresAra: 'Address, e.g. /ilan/',
   bosSuzgec: 'No matching redirects',
   bos: 'No redirects yet',
   bosAciklama: 'When the address of a listing changes or a listing is deleted permanently, the redirect appears here.',
