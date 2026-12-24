@@ -538,7 +538,10 @@ describe('TK görevler ve bildirimler', () => {
     await settings({ enforce_subscription_policy: true, restricted_edit_lock: true });
     try {
       assert.ok(rejectedWith(await save(O, { data: { organization_id: o.id, title: 'x' } }), 'subscription_restricted'), 'kısıtlı');
-      const del = await O.from('leads').delete().eq('id', lt.leadId).select('id');
+      // Oturumla doğrudan silme kapalı (20270615000003); talep yalnız müşterinin kalıcı silinmesiyle, zincirleme gider. Burada sınanan
+      // zincirin görevdeki bağı kısıtlı abonelikte de boşaltmasıdır: silmeyi sunucu yapar
+      assert.ok((await O.from('leads').delete().eq('id', lt.leadId).select('id')).error, 'oturumla silinemez');
+      const del = await service.from('leads').delete().eq('id', lt.leadId).select('id');
       assert.ifError(del.error);
       assert.equal(del.data.length, 1, 'talep silindi');
       assert.equal((await row(linked.data.id)).lead_id, null, 'görevdeki bağ boşaldı');
