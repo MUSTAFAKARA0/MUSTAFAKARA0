@@ -10,11 +10,12 @@ import { resolveListingRoute } from '@/modules/properties/routes';
 import { getSearchOptions } from '@/modules/properties/search-options';
 import { baseOpenGraph, pageCanonical, shareImages, shareUrl, siteOgImage } from '@/modules/seo/og';
 import { pageRobots } from '@/modules/seo/site-metadata';
-import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { getSiteView, openSiteTenant, siteIsNoindex } from '@/site-config/load';
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return {};
   const route = await resolveListingRoute(slug, tenant.settings.service_area);
   if (!route) return {};
   const query = parseListingQuery(await searchParams, route.preset);
@@ -33,7 +34,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   };
 }
 
-type Tenant = Awaited<ReturnType<typeof requireSiteTenant>>;
+type Tenant = NonNullable<Awaited<ReturnType<typeof openSiteTenant>>>;
 type Route = NonNullable<Awaited<ReturnType<typeof resolveListingRoute>>>;
 
 /**
@@ -83,7 +84,8 @@ async function ListingBody({ tenant, route, query }: { tenant: Tenant; route: Ro
 
 export default async function ListingPage({ params, searchParams }: PageProps<'/t/[tenant]/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
   const route = await resolveListingRoute(slug, tenant.settings.service_area);
 
   if (!route) {

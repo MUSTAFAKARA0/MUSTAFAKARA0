@@ -5,6 +5,7 @@ import { after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
 import { criteriaSchema } from '@/modules/crm/criteria-schema';
 import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
@@ -271,7 +272,8 @@ export async function getPublicCards(ids: unknown): Promise<{ ok: true; items: P
   if (!Array.isArray(ids)) return { ok: true, items: [] };
   try {
     const tenant = await getTenantFromRequest();
-    if (!tenant) return { ok: false };
+    // Yayında olmayan sitenin ilanları kimliği bilinse de gönderilmez (imzalı önizleme hariç)
+    if (!tenant || !(await isSiteOpen(tenant))) return { ok: false };
     const items = await getPropertiesByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 100));
     return { ok: true, items };
   } catch {
@@ -284,7 +286,8 @@ export async function getCompareDetails(ids: unknown): Promise<{ ok: true; items
   if (!Array.isArray(ids)) return { ok: true, items: [] };
   try {
     const tenant = await getTenantFromRequest();
-    if (!tenant) return { ok: false };
+    // Yayında olmayan sitenin ilanları kimliği bilinse de gönderilmez (imzalı önizleme hariç)
+    if (!tenant || !(await isSiteOpen(tenant))) return { ok: false };
     const items = await getPropertyDetailsByIds(tenant.id, ids.filter((x): x is string => typeof x === 'string').slice(0, 4));
     return { ok: true, items };
   } catch {

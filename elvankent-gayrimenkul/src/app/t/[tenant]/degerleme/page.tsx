@@ -3,13 +3,14 @@ import { CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
 import { LeadForm } from '@/components/forms/lead-form';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { getSiteView, openSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/degerleme'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return {};
   const title = 'Gayrimenkul değerleme talebi';
   const description = 'Satmak veya kiraya vermek istediğiniz gayrimenkulün bilgilerini paylaşın; bölgedeki güncel piyasa koşullarıyla birlikte değerlendirip size dönüş yapalım.';
   return applyPageSeo(await sitePageSettings(tenant, 'degerleme'), {
@@ -31,7 +32,8 @@ const POINTS = [
  * gerçek bir veri modeli olmadan rakam vermek yanıltıcı olur.
  */
 export default async function ValuationPage({ params }: PageProps<'/t/[tenant]/degerleme'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return null;
   await guardSitePage(tenant, 'degerleme');
   return (
     <>

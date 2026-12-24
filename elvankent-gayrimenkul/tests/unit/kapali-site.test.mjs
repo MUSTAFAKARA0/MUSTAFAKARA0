@@ -1,0 +1,87 @@
+// Yayında olmayan ofis sitesi ("çok yakında", bakım): sayfa, eylem ve rotalar içerik göndermez. Uçtan uca karşılığı: tests/e2e/kapali-site.spec.ts
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const root = new URL('../../', import.meta.url).pathname;
+const read = (p) => readFileSync(path.join(root, p), 'utf8');
+const SITE = 'src/app/t/[tenant]/';
+/** İçeriği ContentPageView / contentPageMetadata ile çizen sayfalar: kapı o bileşendedir */
+const ORTAK = 'src/components/content/content-page.tsx';
+
+describe('KPS-U kapalı site kapısı', () => {
+  test('KPS-U1 her site sayfası kapıdan geçer; requireSiteTenant yalnız düzende kalır', () => {
+    const sayfalar = globSync('src/app/t/**/page.tsx', { cwd: root });
+    assert.ok(sayfalar.length >= 20, `sayfa bulundu: ${sayfalar.length}`);
+    for (const f of [...sayfalar, ORTAK]) {
+      const src = read(f);
+      if (f !== ORTAK && /<ContentPageView tenantKey=/.test(src)) {
+        assert.match(src, /contentPageMetadata\(/, f);
+        assert.doesNotMatch(src, /queries'|getTenant/, `${f}: içeriği kendisi okumaz`);
+        continue;
+      }
+      assert.doesNotMatch(src, /requireSiteTenant|requireTenant|getTenant\b/, f);
+      // Kapı sorulduğu yerde hemen sonuçlanır: bileşen null, metadata {}
+      const cagri = src.match(/openSiteTenant\(/g)?.length ?? 0;
+      const kapi = src.match(/const tenant = await openSiteTenant\([^\n]+\n {2}if \(!tenant\) return (?:null|\{\});|if \(!\(await openSiteTenant\(key\)\)\) return null;/g)?.length ?? 0;
+      assert.ok(cagri > 0 && kapi === cagri, `${f}: ${cagri} çağrı, ${kapi} kapı`);
+      const islevler = src.match(/export (?:default )?async function (?!generateStaticParams)\w+/g) ?? [];
+      assert.equal(kapi, islevler.length, `${f}: her sunucu işlevi kapıdan geçer`);
+    }
+    assert.match(read(`${SITE}layout.tsx`), /requireSiteTenant/);
+  });
+
+  test('KPS-U2 düzen kapalı sitede alt sayfayı ve ofis içeriğini okumadan bilgi sayfasını döner', () => {
+    const src = read(`${SITE}layout.tsx`);
+    const kapi = src.indexOf('if (!open)');
+    assert.ok(kapi > 0);
+    for (const s of ['getPublishedPosts(tenant.id', 'getRegionPages(tenant.id', '{children}']) assert.ok(src.indexOf(s) > kapi, `${s} kapıdan sonra`);
+  });
+
+  test('KPS-U3 ilan verisi dönen eylem ve rotalar site durumuna bakar', () => {
+    const eylem = read('src/app/actions/public.ts');
+    for (const ad of ['getPublicCards', 'getCompareDetails']) {
+      const govde = eylem.slice(eylem.indexOf(`export async function ${ad}`)).split('\n}\n')[0];
+      assert.match(govde, /if \(!tenant \|\| !\(await isSiteOpen\(tenant\)\)\) return \{ ok: false \};/, ad);
+    }
+    assert.match(read('src/app/api/sunum/route.ts'), /if \(!tenant \|\| !\(await isSiteOpen\(tenant\)\)\) return reply\(\{ status: 'not_found' \}\);/);
+    assert.match(read(`${SITE}ilan/[slug]/og/route.tsx`), /tenant\.site\.status !== 'active'\) return new Response\('Not found', \{ status: 404 \}\)/);
+    assert.match(read(`${SITE}og/route.tsx`), /tenant\.site\.status !== 'active' && !preview\) return new Response\('Not found', \{ status: 404 \}\)/);
+  });
+
+  test('KPS-U4 kapalı sitenin metadata\'sı yalnız ofis adını taşır; önizleme ve yayın aynı kalır', async () => {
+    const { buildSiteMetadata } = await import('@/modules/seo/site-metadata');
+    const girdi = {
+      settings: { display_name: 'Örnek Ofis', description: 'gizli-tanıtım', service_area: 'gizli-bölge', favicon_url: null, og_image_url: null, google_site_verification: 'dogrulama-kodu', updated_at: '2026-01-01T00:00:00Z' },
+      seo: { title: 'gizli-başlık', description: 'gizli-açıklama', robots: 'index' },
+      baseUrl: 'https://ornek.example.test', indexable: true, active: true, preview: false, ownAddress: true,
+    };
+    const kapali = buildSiteMetadata({ ...girdi, active: false });
+    assert.deepEqual(kapali.title, { default: 'Örnek Ofis', template: '%s | Örnek Ofis' });
+    assert.deepEqual(kapali.robots, { index: false, follow: false });
+    assert.doesNotMatch(JSON.stringify(kapali), /gizli-/);
+    for (const k of ['description', 'openGraph', 'twitter', 'manifest']) assert.equal(k in kapali, false, k);
+    // Kısa bakım, arama motorundaki site sahipliği doğrulamasını düşürmez
+    assert.deepEqual(kapali.verification, { google: 'dogrulama-kodu' });
+    for (const acik of [girdi, { ...girdi, active: false, preview: true }]) {
+      const m = buildSiteMetadata(acik);
+      assert.equal(m.title.default, 'gizli-başlık');
+      assert.equal(m.description, 'gizli-açıklama');
+      assert.equal(m.openGraph.title, 'gizli-başlık');
+    }
+  });
+});
+
+describe('KGO-U konsol gösterimi', () => {
+  test('KGO-U1 "İlk ofis" süzülmemiş listedeki en eski kayıttır', async () => {
+    const { firstCustomerId } = await import('@/modules/platform/customers');
+    const liste = [{ id: 'b', created_at: '2026-02-01T00:00:00Z' }, { id: 'a', created_at: '2026-01-01T00:00:00Z' }];
+    assert.equal(firstCustomerId(liste), 'a');
+    assert.equal(firstCustomerId([]), undefined);
+    assert.match(read('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /<OrgTable orgs=\{rows\}[^\n]*firstId=\{firstCustomerId\(all\)\}/);
+  });
+  test('KGO-U2 konsol, abonelikleri üyelere açık tablodan okumaz', () => {
+    for (const f of globSync('src/app/platform/**/*.tsx', { cwd: root })) assert.doesNotMatch(read(f), /from\('subscriptions'\)/, f);
+  });
+});

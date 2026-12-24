@@ -14,7 +14,8 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   const manifest = {
     name: s.display_name,
     short_name: s.display_name.length > 12 ? s.display_name.split(/\s+/)[0] : s.display_name,
-    description: s.tagline ?? s.description ?? `${s.display_name} gayrimenkul ilanları`,
+    // Yayında olmayan sitede ofisin tanıtım metni yazılmaz
+    description: tenant.site.status === 'active' || preview ? (s.tagline ?? s.description ?? `${s.display_name} gayrimenkul ilanları`) : s.display_name,
     lang: 'tr',
     start_url: '/',
     scope: '/',

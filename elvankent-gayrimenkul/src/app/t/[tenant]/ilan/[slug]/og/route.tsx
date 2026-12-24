@@ -10,7 +10,8 @@ import { getTenant } from '@/platform/tenant/tenant';
 export async function GET(request: Request, { params }: RouteContext<'/t/[tenant]/ilan/[slug]/og'>) {
   const { tenant: key, slug } = await params;
   const tenant = await getTenant(decodeURIComponent(key));
-  if (!tenant) return new Response('Not found', { status: 404 });
+  // Yanıt paylaşılan önbelleğe girer: yayında olmayan sitede önizleme çerezi de görseli açmaz
+  if (!tenant || tenant.site.status !== 'active') return new Response('Not found', { status: 404 });
   const p = await getPublicPropertyBySlug(tenant.id, decodeURIComponent(slug));
   if (!p) return new Response('Not found', { status: 404 });
 

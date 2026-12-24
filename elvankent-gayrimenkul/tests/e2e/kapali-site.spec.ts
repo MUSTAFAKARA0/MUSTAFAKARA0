@@ -1,0 +1,213 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test } from '@playwright/test';
+import { freePrefix } from '../support/org-prefix.mjs';
+
+/**
+ * Yayında olmayan ofis sitesi ("çok yakında" ve bakım) ziyaretçiye yalnız bilgi sayfasını gönderir: ofisin içeriği ne ekranda,
+ * ne sayfa kaynağında, ne sayfa geçişi (RSC) verisinde, ne de ilan verisi dönen adreslerde bulunur.
+ *   KPS-01  bütün sayfa adresleri: HTML, geçiş ve ön yükleme verisi; yönlendirme hedefi de sızmaz
+ *   KPS-02  paylaşım görselleri, site haritası, robots.txt, manifest
+ *   KPS-03  favori / karşılaştırma eylemleri ve sunum adresi
+ *   KPS-04  imzalı site önizlemesi kapalı sitede çalışmaya devam eder
+ * Her denetim aynı içerikli YAYINDAKİ ofiste içeriği bulur (denetimin kendisi sınanır). Geçici ofisler sonda silinir. Yalnız yerel DB.
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+const PORT = new URL(baseURL).port || '80';
+
+test.describe.configure({ mode: 'serial' });
+test.skip(!url || !serviceKey, 'Supabase anahtarları tanımlı değil');
+test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızca yerel sunucuya karşı çalışır');
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP *.e2e.test 127.0.0.1'] } });
+
+const RUN = randomBytes(3).toString('hex');
+const DURUM = { yakinda: 'draft', bakim: 'maintenance', acik: 'active' } as const;
+type Ofis = keyof typeof DURUM;
+const KAPALI: Ofis[] = ['yakinda', 'bakim'];
+const host = (k: Ofis) => `kps-${k}-${RUN}.e2e.test`;
+const O = {} as Record<Ofis, { org: string; ilan: string; slug: string; sunum: string }>;
+/** Ofisin yazdığı her metin bu işareti taşır; fiyat ayrıca aranır */
+const ISARET = `zq${RUN}`;
+const IZ = new RegExp(`${ISARET}|7\\.654\\.321|7654321`, 'i');
+const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+
+function ok<T>(r: { data: T; error: unknown }): NonNullable<T> {
+  if (r.error) throw r.error;
+  return r.data as NonNullable<T>;
+}
+
+async function ofisKur(k: Ofis) {
+  const db = service!;
+  const simdi = new Date().toISOString();
+  const org = ok(await db.from('organizations').insert({ slug: `kps-${k}-${RUN}`, name: `Kapı ${k}`, reference_prefix: await freePrefix(db, 'K'), status: 'active' }).select('id').single()).id as string;
+  O[k] = { org, ilan: '', slug: '', sunum: randomBytes(32).toString('base64url') };
+  const seo = { title: `Başlık ${ISARET}`, description: `Arama açıklaması ${ISARET}` };
+  for (const [tablo, satir] of [
+    ['organization_settings', { display_name: `Kapı ${k}`, tagline: `Slogan ${ISARET}`, description: `Tanıtım ${ISARET}`, hero_title: `Karşılama ${ISARET}`, service_area: `Bölge ${ISARET}`, address_city: 'Ankara', address_line: `Adres ${ISARET}` }],
+    ['subscriptions', { plan_id: 'kurumsal', status: 'active' }],
+    ['organization_domains', { hostname: host(k), is_primary: true, verified_at: simdi, status: 'active', activated_at: simdi }],
+    ['site_configs', { draft: { seo }, published: { seo }, published_version: 1, site_status: DURUM[k] }],
+    ['redirects', { from_path: '/eski', to_path: `/ilan/${ISARET}-hedef`, status_code: 301 }],
+  ] as const) {
+    const { error } = await db.from(tablo).upsert({ organization_id: org, ...satir });
+    if (error) throw new Error(`${tablo}: ${error.message}`);
+  }
+  const tip = ok(await db.from('property_types').select('id').eq('slug', 'daire').single());
+  const ilce = ok(await db.from('districts').select('id, city_id').limit(1).single());
+  const ilan = ok(
+    await db
+      .from('properties')
+      .insert({ organization_id: org, title: `Satılık daire ${ISARET}`, description: `Bu test için yazılmış uydurma ilan açıklaması ${ISARET}; gerçek kayıt değildir.`, listing_type: 'sale', property_type_id: tip.id, category: 'konut', city_id: ilce.city_id, district_id: ilce.id, slug: '', reference_no: '', status: 'draft', price: 7654321, currency: 'TRY' })
+      .select('id')
+      .single(),
+  );
+  ok(await db.from('media_assets').insert({ organization_id: org, property_id: ilan.id, kind: 'property_photo', status: 'ready', public_base: '/demo/living-room', variant_widths: [320, 640, 960, 1440, 1920], width: 1920, height: 1280, sort_order: 0, is_cover: true }).select('id'));
+  O[k].ilan = ilan.id;
+  O[k].slug = ok(await db.from('properties').update({ status: 'published', published_at: simdi }).eq('id', ilan.id).select('slug').single()).slug;
+  const metin = `Bu test için yazılmış uydurma metin ${ISARET}. `.repeat(15);
+  for (const [tablo, satir] of [
+    ['region_pages', { slug: 'test-bolgesi', name: `Semt ${ISARET}`, city_id: ilce.city_id, district_id: ilce.id, body: metin, status: 'published' }],
+    ['posts', { slug: 'test-yazisi', title: `Yazı ${ISARET}`, excerpt: `Özet ${ISARET}`, body: metin, status: 'published', published_at: simdi }],
+  ] as const) ok(await db.from(tablo).insert({ organization_id: org, ...satir }).select('id'));
+  for (const key of ['about', 'services', 'kvkk', 'privacy', 'cookies', 'terms']) {
+    const { error } = await db.from('pages').upsert({ organization_id: org, key, title: `Sayfa ${ISARET}`, body: metin }, { onConflict: 'organization_id,key' });
+    if (error) throw new Error(`pages/${key}: ${error.message}`);
+  }
+  const sunum = ok(await db.from('collections').insert({ organization_id: org, title: `Sunum ${ISARET}`, token: O[k].sunum }).select('id').single());
+  ok(await db.from('collection_items').insert({ organization_id: org, collection_id: sunum.id, property_id: ilan.id }).select('property_id'));
+}
+
+test.beforeAll(async () => {
+  test.setTimeout(90_000);
+  for (const k of Object.keys(DURUM) as Ofis[]) await ofisKur(k);
+});
+
+test.afterAll(async () => {
+  if (!service) return;
+  for (const o of Object.values(O)) await service.from('organizations').delete().eq('id', o.org);
+});
+
+interface Yanit {
+  kod: number;
+  metin: string;
+  basliklar: Record<string, string | string[] | undefined>;
+}
+/** Tarayıcı araya girmeden, ofisin alan adıyla ham istek (yönlendirme izlenmez) */
+function iste(k: Ofis, yol: string, { headers = {}, govde }: { headers?: Record<string, string>; govde?: string } = {}): Promise<Yanit> {
+  return new Promise((coz, hata) => {
+    const r = httpRequest({ host: '127.0.0.1', port: Number(PORT), path: yol, method: govde === undefined ? 'GET' : 'POST', headers: { host: `${host(k)}:${PORT}`, ...headers } }, (y) => {
+      const parcalar: Buffer[] = [];
+      y.on('data', (p: Buffer) => parcalar.push(p));
+      y.on('end', () => coz({ kod: y.statusCode ?? 0, metin: Buffer.concat(parcalar).toString('utf8'), basliklar: y.headers }));
+    });
+    r.on('error', hata);
+    r.end(govde);
+  });
+}
+
+/** Next, geçiş isteğini önce doğrulama parametresi taşıyan aynı adrese (`_rsc`) yönlendirir; yalnız o yönlendirme izlenir */
+async function getir(k: Ofis, yol: string, headers: Record<string, string>): Promise<Yanit> {
+  const y = await iste(k, yol, { headers });
+  const hedef = String(y.basliklar.location ?? '');
+  return headers.RSC && y.kod === 307 && hedef.includes('_rsc') ? iste(k, hedef, { headers }) : y;
+}
+
+/** İstenen adresin kendisi yanıtta yankılanır (yol parametresi); içerik sızıntısı değildir */
+const izVar = (y: Yanit, yol: string) => IZ.test([y.metin, String(y.basliklar.location ?? ''), String(y.basliklar.link ?? '')].join('\n').replaceAll(yol.split('/').at(-1) || '\0', ''));
+
+const sayfalar = (k: Ofis) => [
+  '/', '/ilanlar', '/ilanlar?siralama=fiyat-artan', '/satilik', '/konut', `/ilan/${O[k].slug}`, '/bolgeler', '/bolgeler/test-bolgesi', '/blog', '/blog/test-yazisi',
+  '/hakkimizda', '/hizmetlerimiz', '/iletisim', '/degerleme', '/favoriler', '/karsilastir', '/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari',
+  '/s', `/koleksiyon/${O[k].sunum}`, '/eski',
+];
+const OLMAYAN = ['/ilan/olmayan-ilan', '/blog/olmayan-yazi', '/bolgeler/olmayan-bolge', '/olmayan', '/olmayan/alt/yol'];
+const KIPLER: [string, Record<string, string>][] = [
+  ['sayfa kaynağı', {}],
+  ['geçiş verisi', { RSC: '1' }],
+  ['ön yükleme verisi', { RSC: '1', 'Next-Router-Prefetch': '1' }],
+];
+
+test('KPS-01 kapalı sitede hiçbir sayfa adresi içerik göndermez', async () => {
+  test.setTimeout(180_000);
+  // Denetim gerçekten görüyor: aynı içerik yayındaki sitede kaynakta ve geçiş verisinde bulunur
+  for (const yol of ['/', '/satilik', `/ilan/${O.acik.slug}`, '/bolgeler/test-bolgesi', '/blog', '/blog/test-yazisi', '/hakkimizda', '/eski'])
+    for (const [kip, headers] of KIPLER.slice(0, 2)) expect(izVar(await getir('acik', yol, headers), yol), `açık · ${kip} · ${yol}`).toBe(true);
+
+  for (const k of KAPALI)
+    for (const [kip, headers] of KIPLER)
+      for (const yol of [...sayfalar(k), ...OLMAYAN]) {
+        const y = await getir(k, yol, headers);
+        const ad = `${k} · ${kip} · ${yol}`;
+        expect.soft(y.kod, ad).toBe(200);
+        expect.soft(izVar(y, yol), `${ad}: içerik gönderildi`).toBe(false);
+        if (kip !== 'sayfa kaynağı') continue;
+        expect.soft(y.metin, ad).toContain(k === 'yakinda' ? 'Sitemiz çok yakında yayında' : 'Sitemiz kısa bir bakımda');
+        expect.soft(y.metin, ad).toContain('noindex');
+      }
+});
+
+test('KPS-02 paylaşım görselleri, site haritası, robots.txt ve manifest', async () => {
+  expect((await iste('acik', '/og')).kod).toBe(200);
+  expect((await iste('acik', `/ilan/${O.acik.slug}/og`)).kod).toBe(200);
+  expect((await iste('acik', '/manifest.webmanifest')).metin).toContain(ISARET);
+  for (const k of KAPALI) {
+    for (const yol of ['/og', `/ilan/${O[k].slug}/og`]) {
+      const y = await iste(k, yol);
+      expect.soft(y.kod, `${k} ${yol}`).toBe(404);
+      expect.soft(String(y.basliklar['content-type']), `${k} ${yol}`).not.toContain('image');
+    }
+    for (const yol of ['/sitemap.xml', '/robots.txt', '/manifest.webmanifest']) {
+      const y = await iste(k, yol);
+      expect.soft(y.kod, `${k} ${yol}`).toBe(200);
+      expect.soft(y.metin, `${k} ${yol}`).not.toMatch(IZ);
+    }
+    expect.soft((await iste(k, '/sitemap.xml')).metin, k).not.toContain('<url>');
+  }
+});
+
+test('KPS-03 ilan verisi dönen eylemler ve sunum adresi', async ({ page }) => {
+  // Kapalı sitede eylemler ilan verisi döndürmez; aynı istek yayındaki sitede döndürür
+  const site = `http://${host('acik')}:${PORT}`;
+  await page.goto(`${site}/ilan/${O.acik.slug}`);
+  await page.evaluate((id) => {
+    localStorage.setItem('eg:favorites', JSON.stringify([id]));
+    localStorage.setItem('eg:compare', JSON.stringify([id]));
+  }, O.acik.ilan);
+  for (const yol of ['/favoriler', '/karsilastir']) {
+    const istek = page.waitForRequest((r) => r.method() === 'POST' && Boolean(r.headers()['next-action']) && (r.postData() ?? '').includes(O.acik.ilan));
+    await page.goto(`${site}${yol}`);
+    const r = await istek;
+    const gonder = (k: Ofis) =>
+      iste(k, yol, { govde: r.postData()!.replaceAll(O.acik.ilan, O[k].ilan), headers: { 'next-action': r.headers()['next-action'], 'content-type': r.headers()['content-type'], accept: 'text/x-component', origin: `http://${host(k)}:${PORT}` } });
+    expect((await gonder('acik')).metin, `açık ${yol}`).toMatch(IZ);
+    for (const k of KAPALI) expect.soft((await gonder(k)).metin, `${k} ${yol}`).not.toMatch(IZ);
+  }
+  const sunum = (k: Ofis) => iste(k, '/api/sunum', { govde: JSON.stringify({ action: 'get', token: O[k].sunum }), headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140 Safari/537.36', origin: `http://${host(k)}:${PORT}` } });
+  expect((await sunum('acik')).metin).toMatch(IZ);
+  for (const k of KAPALI) {
+    const y = await sunum(k);
+    expect.soft(y.metin, k).not.toMatch(IZ);
+    expect.soft(JSON.parse(y.metin), k).toEqual({ status: 'not_found' });
+  }
+});
+
+test('KPS-04 imzalı önizleme kapalı sitede sayfaları gösterir', async () => {
+  const anahtar = process.env.APP_SIGNING_SECRET || serviceKey!;
+  for (const k of KAPALI) {
+    const yuk = `${O[k].org}.${Math.floor(Date.now() / 1000) + 600}`;
+    const belirtec = `${yuk}.${createHmac('sha256', anahtar).update(`eg-site-preview|${yuk}`).digest('base64url')}`;
+    const giris = await iste(k, `/api/site-preview?token=${belirtec}&to=/`);
+    expect(giris.kod).toBe(307);
+    const cookie = [giris.basliklar['set-cookie'] ?? []].flat().map((c) => c.split(';')[0]).join('; ');
+    for (const yol of ['/', '/satilik', `/ilan/${O[k].slug}`, '/hakkimizda', '/og']) {
+      const y = await iste(k, yol, { headers: { cookie } });
+      expect.soft(y.kod, `${k} ${yol}`).toBe(200);
+      if (yol !== '/og') expect.soft(y.metin, `${k} ${yol}`).toMatch(IZ);
+    }
+    // Önizleme yalnız çerezi taşıyana açıktır
+    expect((await iste(k, `/ilan/${O[k].slug}`)).metin.replaceAll(O[k].slug, '')).not.toMatch(IZ);
+  }
+});

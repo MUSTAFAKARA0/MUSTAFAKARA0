@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PropertyDetailSurface } from '@/components/patterns/property-detail/surface';
 import { getPropertyForPreview } from '@/modules/properties/queries';
 import { getSessionUser } from '@/platform/auth/session';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { getSiteView, openSiteTenant } from '@/site-config/load';
 
 export const metadata: Metadata = {
   title: 'İlan önizleme',
@@ -18,7 +18,8 @@ export const metadata: Metadata = {
  */
 export default async function PropertyPreviewPage({ params }: PageProps<'/t/[tenant]/onizleme/ilan/[id]'>) {
   const { tenant: key, id } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
   const session = await getSessionUser();
   if (!session) redirect(`/admin/giris?next=${encodeURIComponent(`/onizleme/ilan/${id}`)}`);
 

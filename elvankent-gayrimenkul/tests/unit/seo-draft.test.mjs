@@ -234,7 +234,9 @@ describe('SEO-08: JSON-LD, sitemap, robots', () => {
     assert.equal(merged.phone, '2');
     const home = read('src/app/t/[tenant]/page.tsx');
     assert.match(home, /organizationJsonLd\(tenant,/);
-    assert.match(home, /requireSiteTenant\(/);
+    // Sayfanın kiracısı kapıdan (openSiteTenant) gelir; kapı önizleme markasını bindiren requireSiteTenant'ı kullanır
+    assert.match(home, /openSiteTenant\(/);
+    assert.match(read('src/site-config/load.ts'), /openSiteTenant\(rawKey: string\)[^\n]+\n  const tenant = await requireSiteTenant\(rawKey\);/);
   });
 
   test('sitemap ve robots yalnızca yayındaki kiracıyı okur (taslak / önizleme yok)', () => {

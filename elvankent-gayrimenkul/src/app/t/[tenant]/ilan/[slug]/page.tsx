@@ -11,7 +11,7 @@ import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, listingOgImage, pageCanonical, shareImages, shareUrl } from '@/modules/seo/og';
 import { pageRobots } from '@/modules/seo/site-metadata';
-import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { getSiteView, openSiteTenant, siteIsNoindex } from '@/site-config/load';
 
 export const revalidate = 300;
 
@@ -21,7 +21,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return {};
   const p = await getPublicPropertyBySlug(tenant.id, slug);
   if (!p) return { title: 'İlan bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
 
 export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
   const p = await getPublicPropertyBySlug(tenant.id, slug);
   if (!p) {
     const target = await findRedirect(tenant.id, `/ilan/${slug}`);

@@ -9,7 +9,7 @@ import { OrgTable } from '@/components/platform/org-table';
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { listPlans, listPlatformSites } from '@/modules/platform/queries';
-import { customerMetrics, listCustomers } from '@/modules/platform/customers';
+import { customerMetrics, firstCustomerId, listCustomers } from '@/modules/platform/customers';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { AuditList } from '@/components/panel/audit-list';
 import { requireSuperAdminPage } from '@/platform/auth/session';
@@ -178,7 +178,7 @@ async function OverviewBody() {
         </Panel>
       </div>
       <Panel className="mt-6" title="Müşteri ofisleri (organizasyonlar)" bodyClassName="p-0 sm:p-0">
-        <OrgTable orgs={orgs} plans={planNames} />
+        <OrgTable orgs={orgs} plans={planNames} firstId={firstCustomerId(orgs)} />
       </Panel>
     </>
   );

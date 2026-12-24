@@ -11,13 +11,14 @@ import { formatPhoneDisplay } from '@/lib/format';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { getSiteView, openSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletisim'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return {};
   const title = 'İletişim';
   const description = `${tenant.settings.display_name} iletişim bilgileri: telefon, WhatsApp, e-posta, ofis adresi ve çalışma saatleri.`;
   return applyPageSeo(await sitePageSettings(tenant, 'iletisim'), {
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/iletis
 }
 
 export default async function ContactPage({ params }: PageProps<'/t/[tenant]/iletisim'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return null;
   await guardSitePage(tenant, 'iletisim');
   const s = tenant.settings;
   const phone = telHref(s.phone);

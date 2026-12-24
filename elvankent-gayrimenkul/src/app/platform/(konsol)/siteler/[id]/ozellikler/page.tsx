@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isUuid } from '@/lib/utils';
 import { FeaturesForm, type FeatureRow } from '@/components/platform/site/features-form';
+import { listPlans, listPlatformOrgs } from '@/modules/platform/queries';
 import { getSiteAdmin } from '@/modules/platform/sites';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
@@ -12,19 +13,12 @@ export default async function Page({ params }: PageProps<'/platform/siteler/[id]
   const { id } = await params;
   if (!isUuid(id)) notFound();
   // Site kaydı ve plan varsayılanları (geçersiz kılma olmadan) paralel okunur
-  const [siteAdmin, { data: sub }] = await Promise.all([
-    getSiteAdmin(session, id),
-    session.supabase
-      .from('subscriptions')
-      .select('plan:plans(name, crm_enabled, analytics_enabled, pdf_enabled, custom_domain_enabled)')
-      .eq('organization_id', id)
-      .in('status', ['trialing', 'active', 'past_due'])
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const [siteAdmin, orgs, plans] = await Promise.all([getSiteAdmin(session, id), listPlatformOrgs(session), listPlans(session)]);
   if (!siteAdmin) notFound();
   const site = siteAdmin;
-  const plan = sub?.plan ?? null;
+  // Güncel abonelik platform_organizations'tan gelir: subscriptions tablosunu yalnız ofisin üyesi okur, üye olmayan yönetici "Plan yok" görürdü
+  const planId = orgs.find((o) => o.id === id)?.plan_id;
+  const plan = plans.find((p) => p.id === planId) ?? null;
   const planLabel = plan ? `Plan: ${plan.name}` : 'Plan yok';
   const rows: FeatureRow[] = [
     { key: 'crm', label: 'CRM', description: 'Müşteri, talep ve randevu yönetimi (ofis paneli).', base: plan?.crm_enabled ?? false, baseLabel: planLabel },
