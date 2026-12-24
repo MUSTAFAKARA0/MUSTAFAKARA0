@@ -98,6 +98,12 @@ describe('konum içe aktarma', () => {
     assert.equal(writes.flatMap((w) => w.rows).some((x) => 'latitude' in x && x.latitude === null), false);
   });
 
+  test('IL-06 adres_adi verilen mahalle var olan adrese yazılır, yinelenen kayıt oluşmaz', async () => {
+    const r = await run(`${HEAD.trim()};adres_adi\nAnkara;Etimesgut;Ahi Mesut;06;;;;;ahimesut\nAnkara;Etimesgut;Elvan;06;;;;;\n`, '--apply');
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(writes.filter((w) => w.table === 'neighborhoods').flatMap((w) => w.rows).map(({ name, slug }) => [name, slug]), [['Ahi Mesut', 'ahimesut'], ['Elvan', 'elvan']]);
+  });
+
   test('IL-04 hazır il ve ilçe dosyası hatasız okunur: 81 il, 973 ilçe; lisans metni yanında', async () => {
     const csv = readFileSync('supabase/data/konum/il_ilce.csv', 'utf8');
     const r = await run(csv);

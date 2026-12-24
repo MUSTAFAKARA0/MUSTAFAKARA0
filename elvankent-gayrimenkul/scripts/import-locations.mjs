@@ -6,9 +6,10 @@
  * kullanın. Hazır il/ilçe dosyası ve kaynak kuralları: docs/LOCATION_DATA.md
  *
  * CSV biçimi (UTF-8, başlık satırı zorunlu, ayraç ; veya ,):
- *   il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam
+ *   il;ilce;mahalle;il_kodu;ilce_kodu;mahalle_kodu;enlem;boylam[;adres_adi]
  *   Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
- * Yalnızca il, ilce, mahalle sütunları zorunludur. Mahallesi boş satır yalnız il ve
+ * Yalnızca il, ilce, mahalle sütunları zorunludur. adres_adi: mahallenin sitedeki adresi (slug) adından farklıysa.
+ * Mahallesi boş satır yalnız il ve
  * ilçeyi (koordinat ilçeye yazılır), ilçesi de boş satır yalnız ili ekler. Aynı adlar tekrar içe aktarılırsa
  * güncellenir (slug anahtarlı upsert); mevcut ilanların bağlantıları bozulmaz.
  *
@@ -56,7 +57,7 @@ lines.slice(1).forEach((line, i) => {
   const v = parseLine(line);
   const il = title(v[col('il')] ?? ''), ilce = title(v[col('ilce')] ?? ''), mah = title((v[col('mahalle')] ?? '').replace(/\s+(mah\.?|mahallesi)$/i, ''));
   if (il.length < 2 || ilce.length === 1 || mah.length === 1 || (mah && !ilce)) { errors.push(`satır ${i + 2}: eksik ad`); return; }
-  const c = slugify(il), d = slugify(ilce), n = slugify(mah);
+  const c = slugify(il), d = slugify(ilce), n = slugify((mah && col('adres_adi') >= 0 && v[col('adres_adi')]) || mah);
   const lat = num(v[col('enlem')]), lng = num(v[col('boylam')]);
   if (Number.isNaN(lat) || Number.isNaN(lng)) { errors.push(`satır ${i + 2}: koordinat sayı değil`); return; }
   if ((lat !== null && (lat < 35 || lat > 43)) || (lng !== null && (lng < 25 || lng > 45.5))) { errors.push(`satır ${i + 2}: koordinat Türkiye dışında`); return; }

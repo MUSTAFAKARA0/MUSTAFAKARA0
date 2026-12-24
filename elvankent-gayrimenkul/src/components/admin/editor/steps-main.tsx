@@ -6,6 +6,7 @@ import { LazyMap } from '@/components/common/maps/lazy-map';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/form-controls';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
+import { initialMapCity } from '@/modules/properties/map-city';
 import { cn } from '@/lib/utils';
 import {
   CATEGORY_LABELS,
@@ -120,7 +121,7 @@ export function StepLocation() {
   const fallbackCenter = useMemo(() => {
     const n = neighborhoods.find((x) => x.id === values.neighborhood_id);
     const d = taxonomy.districts.find((x) => x.id === values.district_id);
-    const c = taxonomy.cities.find((x) => x.id === values.city_id) ?? taxonomy.cities[0];
+    const c = initialMapCity(taxonomy.cities, (x) => x.id === values.city_id);
     const point = [n, d, c].find((x) => x?.latitude !== null && x?.latitude !== undefined && x?.longitude !== null);
     return point ? { lat: Number(point.latitude), lng: Number(point.longitude) } : { lat: 39.925, lng: 32.837 };
   }, [taxonomy, neighborhoods, values.city_id, values.district_id, values.neighborhood_id]);
