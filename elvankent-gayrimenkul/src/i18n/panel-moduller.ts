@@ -9,10 +9,13 @@ import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
 import { IKI_ADIM_KURALI } from '@/i18n/tr/panel/dogrulama-kurali';
+import { ESLESME_ISARETI } from '@/i18n/tr/panel/eslesme-isareti';
 import { GIRIS } from '@/i18n/tr/panel/giris';
 import { KABUK } from '@/i18n/tr/panel/kabuk';
 import { KAYIT_DEVRI } from '@/i18n/tr/panel/kayit-devri';
+import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
 import { KURULUM } from '@/i18n/tr/panel/kurulum';
+import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
 import { SATIS_PANOSU } from '@/i18n/tr/panel/satis-panosu';
@@ -35,8 +38,14 @@ export const KURULUM_MODULLERI: readonly Modul[] = [KURULUM];
 /** Talepler listesi: yeni talep penceresi */
 export const YENI_TALEP_MODULLERI: readonly Modul[] = [TALEP_FORMU, CRM, ILETISIM];
 /** Talep sayfası; pano modülü "Satış kaybedildi" penceresi içindir */
-export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU];
+export const TALEP_MODULLERI: readonly Modul[] = [TALEP_EKRANI, RANDEVU_FORMU, SATIS_PANOSU, CRM, ILETISIM, KRITER, KRITER_FORMU, KRITER_PANELI];
 export const SATIS_MODULLERI: readonly Modul[] = [SATIS_PANOSU, CRM];
 export const ASAMA_MODULLERI: readonly Modul[] = [ASAMA_YONETIMI];
 /** Kullanıcılar › Kayıt devri, Ayarlar › Danışman görünürlüğü */
 export const KAYIT_DEVRI_MODULLERI: readonly Modul[] = [KAYIT_DEVRI, CRM];
+/** Yeni müşteri penceresi; müşteri kartının Profil ve Yönetim sekmeleri */
+export const MUSTERI_FORMU_MODULLERI: readonly Modul[] = [MUSTERI_FORMU, ILETISIM, CRM];
+/** Arama kriteri listesi ve düzenleyicisi (müşteri kartı; talep ayrıntısı aynı düzenleyiciyi açar) */
+export const KRITER_MODULLERI: readonly Modul[] = [KRITER_PANELI, KRITER, KRITER_FORMU, CRM];
+/** "Müşteriye ilettim / İlgisiz" düğmeleri */
+export const ESLESME_MODULLERI: readonly Modul[] = [ESLESME_ISARETI];

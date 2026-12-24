@@ -6,8 +6,9 @@ import type { Locale } from '@/i18n/cekirdek';
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
-/** `/en` altında karşılığı olmayan yollar: bugünkü gibi 404 kalır (dilYolu bunları İngilizceye çevirmez) */
-const EN_DISI = ['/onizleme', '/site-onizleme', '/admin', '/api', '/platform', '/karay', '/t', '/robots.txt', '/sitemap.xml', '/site-haritasi-xml', '/manifest.webmanifest', '/site-icon'];
+/** `/en` altında karşılığı olmayan yollar: bugünkü gibi 404 kalır (dilYolu bunları İngilizceye çevirmez). Bu dosya ziyaretçi paketine girer:
+ *  yalnız konsolda olan önizleme yolu burada yazılmaz; ofis sitesinde `/en` altında da sayfası olmadığından zaten 404'tür. */
+const EN_DISI = ['/onizleme', '/admin', '/api', '/platform', '/karay', '/t', '/robots.txt', '/sitemap.xml', '/site-haritasi-xml', '/manifest.webmanifest', '/site-icon'];
 /** Resmî metin Türkçedir: site içi bağlantılar bu sayfalarda her dilde Türkçe adrese gider */
 export const YASAL_YOLLAR = ['/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari'] as const;
 

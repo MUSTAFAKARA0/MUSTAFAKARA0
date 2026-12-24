@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
+import { ESLESMELER } from '@/i18n/tr/panel/eslesmeler';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 test('MT-01 eşleşme ekranı kategoriyi "Gayrimenkul türü", alt türü "Alt tür" adıyla ve ikisini de gösterir', () => {
   const src = read('src/components/admin/crm/match-results.tsx');
-  assert.match(src, /category: 'Gayrimenkul türü',\n\s+property_type: 'Alt tür',/);
+  // Adlar sözlükte (i18n › panel/eslesmeler); liste her koşulu kendi adıyla çizer
+  assert.deepEqual([ESLESMELER.tr['kosul.category'], ESLESMELER.tr['kosul.property_type']], ['Gayrimenkul türü', 'Alt tür']);
+  assert.match(src, /: t\(`kosul\.\$\{k\}`\);/);
   assert.match(src, /const SHOWN: \(keyof MatchChecks\)\[\] = \['category', 'property_type',/);
   const form = read('src/components/crm/criteria-fields.tsx');
   // Adlar sözlükte (i18n › ortak/kriter-formu); form onları çizer

@@ -1,6 +1,9 @@
 import 'server-only';
+import { getT } from '#i18n';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { isUuid } from '@/lib/utils';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
+import { featureName, propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import type { OrgContext } from '@/platform/auth/session';
 import type { CriteriaCategory, CriteriaStatus } from './criteria-schema';
 
@@ -103,7 +106,7 @@ export async function getCustomerCriteria(ctx: OrgContext, customerId: string): 
     .limit(50);
   if (error) {
     if (LEGACY.has(error.code ?? '')) return { available: false, items: [] };
-    throw new Error(`Arama kriterleri yüklenemedi: ${error.message}`);
+    throw new Error(`Arama kriterleri yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   // Aktif önce, sonra beklemede, karşılandı, iptal
   const order: Record<CriteriaStatus, number> = { active: 0, on_hold: 1, fulfilled: 2, cancelled: 3 };
@@ -116,7 +119,7 @@ export async function getLeadCriteria(ctx: OrgContext, leadId: string): Promise<
   const { data, error } = await ctx.supabase.from('search_criteria').select(SELECT).eq('organization_id', ctx.org.id).eq('lead_id', leadId).limit(20);
   if (error) {
     if (LEGACY.has(error.code ?? '')) return { available: false, items: [] };
-    throw new Error(`Arama kriterleri yüklenemedi: ${error.message}`);
+    throw new Error(`Arama kriterleri yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   return { available: true, items: ((data ?? []) as unknown as Row[]).map(toCriteria) };
 }
@@ -142,7 +145,7 @@ export async function getCriteriaHistory(ctx: OrgContext, criteriaIds: string[])
     .limit(200);
   if (error) {
     if (LEGACY.has(error.code ?? '')) return [];
-    throw new Error(`Kriter geçmişi yüklenemedi: ${error.message}`);
+    throw new Error(`Kriter geçmişi yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   return (data ?? []).map((e) => ({
     id: e.id,
@@ -170,16 +173,17 @@ export function canReadCriteria(ctx: Pick<OrgContext, 'hasFeature' | 'can'>): bo
   return ctx.can('leads.read') && (ctx.hasFeature('crm.requests') || ctx.hasFeature('crm.leads'));
 }
 
-/** İstemciye gönderilen sade taksonomi (mahalleler gönderilmez; seçilen ilçe için ayrıca yüklenir) */
+/** İstemciye gönderilen sade taksonomi, tür ve özellik adları sayfa dilinde (mahalleler gönderilmez; seçilen ilçe için ayrıca yüklenir) */
 export async function getCriteriaTaxonomy() {
   const tax = await getTaxonomy();
+  const tKatalog = getT(KATALOG);
   return {
     tax,
     client: {
       cities: tax.cities.map((c) => ({ id: c.id, name: c.name })),
       districts: tax.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
-      propertyTypes: tax.propertyTypes.map((t) => ({ id: t.id, category: t.category, name: t.name })),
-      features: tax.features.map((f) => ({ id: f.id, label: f.label, feature_group: f.feature_group })),
+      propertyTypes: tax.propertyTypes.map((p) => ({ id: p.id, category: p.category, name: propertyTypeName(p, tKatalog) })),
+      features: tax.features.map((f) => ({ id: f.id, label: featureName(f, tKatalog), feature_group: f.feature_group })),
     },
   };
 }

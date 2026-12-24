@@ -1,8 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { STAFF_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { useState } from 'react';
+import { useT } from '#i18n';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+import { MUSTERI_FORMU } from '@/i18n/tr/panel/musteri-formu';
 import { toast } from '@/components/ui/toast';
 import { Plus, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,18 +21,20 @@ interface CustomerValues {
 }
 
 function CustomerFields({ initial, errors }: { initial?: CustomerValues; errors: Record<string, string> }) {
+  const t = useT(MUSTERI_FORMU);
+  const tIletisim = useT(ILETISIM);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Ad soyad" htmlFor="c-name" error={errors.full_name} required className="sm:col-span-2">
+      <Field label={t('adSoyad')} htmlFor="c-name" error={errors.full_name} required className="sm:col-span-2">
         <Input id="c-name" name="full_name" defaultValue={initial?.full_name} maxLength={100} required />
       </Field>
-      <Field label="Telefon" htmlFor="c-phone" error={errors.phone}>
+      <Field label={t('telefon')} htmlFor="c-phone" error={errors.phone}>
         <Input id="c-phone" name="phone" type="tel" inputMode="tel" defaultValue={initial?.phone ?? ''} maxLength={20} />
       </Field>
-      <Field label="E-posta" htmlFor="c-email" error={errors.email}>
+      <Field label={t('eposta')} htmlFor="c-email" error={errors.email}>
         <Input id="c-email" name="email" type="email" defaultValue={initial?.email ?? ''} maxLength={160} />
       </Field>
-      <Field label="Notlar (yalnızca ekip görür)" htmlFor="c-notes" error={errors.notes} hint={STAFF_SENSITIVE_HINT} className="sm:col-span-2">
+      <Field label={t('notlar')} htmlFor="c-notes" error={errors.notes} hint={tIletisim('ozelVeriEkip')} className="sm:col-span-2">
         <Textarea id="c-notes" name="notes" defaultValue={initial?.notes ?? ''} rows={4} maxLength={4000} />
       </Field>
     </div>
@@ -43,6 +48,7 @@ function readForm(form: HTMLFormElement): CustomerValues {
 }
 
 export function CustomerEditForm({ id, initial, disabled }: { id: string; initial: CustomerValues; disabled?: boolean }) {
+  const t = useT(MUSTERI_FORMU);
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -59,14 +65,14 @@ export function CustomerEditForm({ id, initial, disabled }: { id: string; initia
           return void toast.error(res.error);
         }
         setErrors({});
-        toast.success('Müşteri bilgileri kaydedildi.');
+        toast.success(t('bilgilerKaydedildi'));
         router.refresh();
       }}
     >
       <fieldset disabled={disabled} className="space-y-5">
         <CustomerFields initial={initial} errors={errors} />
         <Button type="submit" loading={pending}>
-          {!pending && <Save />} Kaydet
+          {!pending && <Save />} {t('kaydet')}
         </Button>
       </fieldset>
     </form>
@@ -74,6 +80,8 @@ export function CustomerEditForm({ id, initial, disabled }: { id: string; initia
 }
 
 export function NewCustomerDialog() {
+  const t = useT(MUSTERI_FORMU);
+  const tArayuz = useT(ARAYUZ);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -82,10 +90,10 @@ export function NewCustomerDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Plus /> Yeni müşteri
+          <Plus /> {t('yeni')}
         </Button>
       </DialogTrigger>
-      <DialogContent title="Yeni müşteri" description="Telefon veya e-posta alanlarından en az biri gerekli." size="lg">
+      <DialogContent title={t('yeni')} description={t('yeniAciklama')} size="lg">
         <form
           className="mt-5 space-y-5"
           onSubmit={async (e) => {
@@ -97,7 +105,7 @@ export function NewCustomerDialog() {
               setErrors(Object.fromEntries(Object.entries(res.fieldErrors ?? {}).map(([k, v]) => [k, v[0]])));
               return void toast.error(res.error);
             }
-            toast.success('Müşteri eklendi.');
+            toast.success(t('eklendi'));
             setOpen(false);
             router.push(`/admin/musteriler/${res.data.id}`);
           }}
@@ -105,10 +113,10 @@ export function NewCustomerDialog() {
           <CustomerFields errors={errors} />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Vazgeç
+              {tArayuz('vazgec')}
             </Button>
             <Button type="submit" loading={pending}>
-              Kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </form>

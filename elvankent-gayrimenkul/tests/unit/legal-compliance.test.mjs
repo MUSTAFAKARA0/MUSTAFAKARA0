@@ -84,7 +84,7 @@ describe('LC-05 özel nitelikli veri uyarısı (KVKK md.6)', () => {
     for (const f of ['src/components/admin/crm/customer-form.tsx', 'src/components/admin/crm/new-lead-dialog.tsx', 'src/components/admin/crm/lead-controls.tsx']) {
       assert.match(read(f), /\{STAFF_SENSITIVE_HINT\}|\{tIletisim\('ozelVeriEkip'\)\}/, f);
     }
-    assert.match(ILETISIM.tr.ozelVeriEkip, /özel nitelikli kişisel verileri bu alana yazmayınız \(KVKK md\.6\)/);
+    assert.match(ILETISIM.tr.ozelVeriEkip, /Sağlık, din, etnik köken, ceza mahkûmiyeti gibi özel nitelikli kişisel verileri bu alana yazmayınız \(KVKK md\.6\)/);
   });
 });
 

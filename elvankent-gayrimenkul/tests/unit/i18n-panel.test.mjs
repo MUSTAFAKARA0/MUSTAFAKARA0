@@ -147,7 +147,7 @@ describe('I18N-P istemci sözlükleri', () => {
     assert.deepEqual(eksik, []);
   });
   test('yalnız sunucuda okunan panel sözlükleri tarayıcı paketine girmez', () => {
-    const sunucu = ['abonelik', 'bildirim', 'bugun', 'eylem', 'genel-bakis', 'giris-sayfasi', 'kurulum-listesi', 'menu', 'oturum', 'satis', 'satis-islem', 'talep-islem', 'talepler', 'yetkiler'].map((x) => `src/i18n/tr/panel/${x}.ts`);
+    const sunucu = ['abonelik', 'bildirim', 'bugun', 'eslesmeler', 'eylem', 'genel-bakis', 'giris-sayfasi', 'kurulum-listesi', 'menu', 'musteri-eylem', 'musteri-karti', 'musteriler', 'oturum', 'satis', 'satis-islem', 'talep-islem', 'talepler', 'yetkiler'].map((x) => `src/i18n/tr/panel/${x}.ts`);
     for (const f of sunucu) assert.ok(existsSync(new URL(f, KOK)), f);
     const kabuktan = [...kaynak.keys()].filter((f) => /^src\/components\/(admin|panel)\//.test(f) && istemciMi(f) && !/members|member-controls/.test(f));
     const sizan = kabuktan.flatMap((k) => [...gez(k).keys()].filter((f) => sunucu.includes(f)).map((f) => `${k} › ${f}`));

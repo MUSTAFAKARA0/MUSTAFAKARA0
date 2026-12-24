@@ -1,7 +1,9 @@
+import { MUSTERI_EYLEM } from '@/i18n/tr/panel/musteri-eylem';
 import { isUuid } from '@/lib/utils';
 import { getRequestFingerprint } from '@/lib/request';
 import { collectPersonalData } from '@/modules/crm/personal-data';
 import { logSecurityEvent } from '@/platform/audit';
+import { panelT } from '@/platform/auth/panel-dili';
 import { getOrgContext } from '@/platform/auth/session';
 
 export const runtime = 'nodejs';
@@ -17,17 +19,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const ctx = await getOrgContext();
   if (!ctx) return new Response('Unauthorized', { status: 401 });
   const { id } = await params;
-  if (!isUuid(id)) return new Response('Not found', { status: 404 });
+  if (!isUuid(id)) return new Response('Not found', { status: 404 }); // i18n-disi: iki dilde aynı kısa HTTP yanıtı
   if (!ctx.can('data.export')) {
     await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission: 'data.export', entity: 'customer_personal_data' } });
     return new Response('Forbidden', { status: 403 });
   }
   const file = await collectPersonalData(ctx.supabase, ctx.org.id, id);
-  if (file.status === 'not_found') return new Response('Not found', { status: 404 });
+  if (file.status === 'not_found') return new Response('Not found', { status: 404 }); // i18n-disi: iki dilde aynı kısa HTTP yanıtı
   if (file.status === 'incomplete') {
     // Eksik dosya tam sanılmasın: bölüm okunamadıysa dosya verilmez (günlüğe yalnız bölüm adı ve hata kodu)
     console.error(JSON.stringify({ event: 'personal_data_export_incomplete', section: file.section, code: file.code }));
-    return new Response('Kişisel veri dosyası şu anda hazırlanamadı. Lütfen biraz sonra yeniden deneyin.', {
+    return new Response((await panelT(MUSTERI_EYLEM))('veriHazirlanamadi'), {
       status: 503,
       headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '30' },
     });
