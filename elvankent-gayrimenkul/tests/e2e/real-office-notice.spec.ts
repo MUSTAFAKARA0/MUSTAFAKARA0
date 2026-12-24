@@ -10,7 +10,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   ROE-02  gerçek ofis: şerit sitenin hiçbir sayfasında yazılmaz; noindex ve ilan üstündeki DEMO etiketi değişmez
  *   ROE-03  panel: şerit yalnız gerçek ofiste gizlenir (giriş sayfası, panel, yazdırma sayfası); yenilemeden giriş ve çıkışta da doğru
  *   ROE-04  iki ofisli kullanıcı ofis değiştirince şerit ofise göre görünür / gizlenir
- * İlk dört ofis canlıdaki ofislerin işaret durumlarını temsil eder. Geçici ofisler sonda silinir. Yalnızca yerel DB.
+ * Geçici ofisler sonda silinir. Yalnızca yerel DB.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -122,7 +122,9 @@ test('ROE-01 işaretsiz, demo işaretli ve süresi dolmuş ofislerin sitesinde �
       expect(await page.evaluate(() => [...document.body.children].find((e) => e.tagName !== 'SCRIPT' && e.getClientRects().length)?.className), `${k} ${path}`).toContain('demo-notice');
       expect((await strip(page).boundingBox())?.y).toBe(0);
     }
-    expect((await get(host(k), '/')).robots, k).toContain('noindex');
+    const ana = await get(host(k), '/');
+    expect(ana.robots, k).toContain('noindex');
+    expect(ana.body.includes('Sitemiz çok yakında yayında'), `${k}: çok yakında sayfası`).toBe(k === 'yakinda');
   }
   const yok = await get(`roe-yok-${RUN}.e2e.test`, '/');
   expect(yok.status).toBe(404);
@@ -157,12 +159,21 @@ test('ROE-03 panelde şerit yalnız gerçek ofiste gizlenir', async ({ browser }
     const kontrol = async (where: string) => (k === 'gercek' ? expect(strip(page), `${k} ${where}`).toBeHidden() : expect(strip(page), `${k} ${where}`).toBeVisible());
     await login(page, k);
     await kontrol('girişten sonra (yenilemeden)');
-    for (const path of ['/admin/bugun', '/admin/ilanlar', '/admin/hesap', `/admin/ilanlar/${O[k].prop}/brosur`]) {
-      await page.goto(path);
+    for (const path of ['/admin/bugun', '/admin/ilanlar', '/admin/hesap', '/admin/yetkisiz', `/admin/ilanlar/${O[k].prop}/brosur`]) {
+      expect((await page.goto(path))?.status(), `${k} ${path}`).toBe(200);
+      // Şerit gizli de olsa kök düzendedir: çöken sayfa "şerit yok" diye geçmesin
+      await expect(strip(page), `${k} ${path}`).toHaveCount(1);
       await kontrol(path);
     }
     await page.goto(`http://${host(k)}:${PORT}/admin/giris`);
     await kontrol('ofisin kendi adresindeki giriş');
+    if (k === 'gercek') {
+      await page.goto('/admin/bugun');
+      await page.getByRole('button', { name: 'Hesap menüsü' }).first().click();
+      await page.getByRole('menuitem', { name: /Çıkış yap/ }).click();
+      await expect(page).toHaveURL(/\/admin\/giris/);
+      await expect(strip(page), 'çıkıştan sonra (yenilemeden) ortak giriş').toBeVisible();
+    }
     await ctx.close();
   }
 });

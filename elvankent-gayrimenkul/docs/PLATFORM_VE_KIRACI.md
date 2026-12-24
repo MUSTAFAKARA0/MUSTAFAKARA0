@@ -112,15 +112,18 @@ Demo ortamında (`SITE_ENV=demo` ya da önizleme) her ofisin sitesinde ve paneli
 İşaret, ofis hakları tablosunda `org.demo` için kapalı bir kayıttır. Konsolda düğmesi yoktur; canlıda yazmak ayrı onay ve yedek ister:
 
 ```sql
--- Aç: şerit bu ofiste kapanır
+-- Aç: şerit bu ofiste kapanır. Beklenen: 1 satır. 0 satır: kısa ad yanlış ya da ofis kurgusal (org.demo açık); kurgusal ofise dokunulmaz
 insert into public.org_feature_grants (organization_id, feature_key, enabled, reason)
 select id, 'org.demo', false, 'Gerçek ofis: demo şeridi kapalı' from public.organizations where slug = 'OFIS-KISA-ADI'
-on conflict (organization_id, feature_key) do update set enabled = false, reason = excluded.reason, expires_at = null;
+on conflict (organization_id, feature_key) do update set enabled = false, reason = excluded.reason, expires_at = null
+  where not org_feature_grants.enabled;
 -- Geri al: şerit yeniden görünür
 delete from public.org_feature_grants g using public.organizations o where g.organization_id = o.id and o.slug = 'OFIS-KISA-ADI' and g.feature_key = 'org.demo' and not g.enabled;
 ```
 
-Sonuç en geç yaklaşık 5 dakikada görünür (ofis önbelleği). Kurgusal ofisin (`org.demo` açık) işareti kapatılırsa o ofisten gerçek kişilere e-posta gitmeye de başlar; bu yüzden örnek ofislerde kullanılmaz.
+Sonuç genelde 5–10 dakikada görünür (ofis verisi ve sayfa önbelleği); az açılan sayfa ilk ziyarette eski hâlini gösterebilir. Kurgusal ofisin `org.demo` kaydı ayrıca gerçek kişilere e-posta gitmesini engeller: bu kayıt kapatılmaz ya da silinmez, yanlışlıkla değişirse `enabled = true` geri yazılır.
+
+Örnek ofislerin de kullandığı ortak giriş adresi varsayılan ofise aittir; varsayılan ofis işaretlenirse şerit o giriş sayfasında da görünmez. Panelin "sayfa bulunamadı" ekranı ofisi bilmez, şerit orada her zaman görünür.
 
 ## Hesapları ayırma (demo için öneri)
 
