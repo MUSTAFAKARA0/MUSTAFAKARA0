@@ -191,8 +191,8 @@ test('SCV-04 site filtresinde ilçe ve mahalle yazarak aranır', async ({ page }
   await hood.fill('elvankent mah.');
   const liste = page.getByRole('listbox').getByRole('option');
   await expect(liste).toHaveCount(1);
-  const row = (await liste.boundingBox())!;
-  expect(row.height, 'dokunma hedefi').toBeGreaterThanOrEqual(44);
+  // Liste açılırken küçükten büyür: ölçü, açılma bitince alınır
+  await expect.poll(async () => (await liste.boundingBox())!.height, { message: 'dokunma hedefi' }).toBeGreaterThanOrEqual(44);
   await shot(page, 'scv-filtre');
   await liste.click();
   await noHorizontalOverflow(page);
