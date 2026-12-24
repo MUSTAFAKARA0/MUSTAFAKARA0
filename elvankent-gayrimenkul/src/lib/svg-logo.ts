@@ -10,6 +10,13 @@ export const SVG_LOGO_BOX: Record<SvgLogoKind, { width: number; height: number }
   favicon: { width: 512, height: 512 },
 };
 
+/** Sunucunun kabul ettiği en küçük ölçü (src/modules/media/branding.ts › MIN_SIZE ile aynı) */
+const SVG_LOGO_MIN: Record<SvgLogoKind, { width: number; height: number }> = {
+  logo: { width: 120, height: 40 },
+  logo_mobile: { width: 80, height: 30 },
+  favicon: { width: 512, height: 512 },
+};
+
 export const SVG_ONLY_LOGO_MESSAGE = 'SVG yalnızca logo ve site simgesi için kabul edilir. Bu alan için JPG, PNG veya WEBP yükleyin.';
 const CONVERT_MESSAGE = 'Bu SVG dönüştürülemedi. Logoyu PNG olarak kaydedip yükleyin.';
 const MAX_BYTES = 1024 * 1024;
@@ -45,6 +52,11 @@ export function fitInside(size: { width: number; height: number }, box: { width:
   return { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
 }
 
+/** Tuval ölçüsü: çok dik ya da çok yatay çizimde eksik kalan kenar saydam boşlukla en küçük ölçüye tamamlanır; site simgesi kare olur */
+export function svgLogoCanvas(out: { width: number; height: number }, kind: SvgLogoKind) {
+  return { width: Math.max(out.width, SVG_LOGO_MIN[kind].width), height: Math.max(out.height, SVG_LOGO_MIN[kind].height) };
+}
+
 /** SVG ise PNG dosyasına çevirir; değilse dosyayı olduğu gibi döndürür. Yalnız tarayıcıda çağrılır */
 export async function toUploadableLogo(file: File, kind: string): Promise<File> {
   if (!isSvgFile(file)) return file;
@@ -74,9 +86,7 @@ export async function toUploadableLogo(file: File, kind: string): Promise<File> 
       el.src = url;
     });
     const canvas = document.createElement('canvas');
-    // Site simgesi kare olmalı: boş kenar saydam kalır
-    canvas.width = kind === 'favicon' ? box.width : out.width;
-    canvas.height = kind === 'favicon' ? box.height : out.height;
+    Object.assign(canvas, svgLogoCanvas(out, kind as SvgLogoKind));
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new SvgLogoError(CONVERT_MESSAGE);
     ctx.drawImage(img, Math.round((canvas.width - out.width) / 2), Math.round((canvas.height - out.height) / 2), out.width, out.height);

@@ -19,7 +19,7 @@
 export const EARLY_INPUT_SCRIPT = `(function () {
   if (window.__earlyInput) return;
   window.__earlyInput = true;
-  var fields = new Map(), forms = new Map(), retries = new WeakMap(), composing = null, timer = 0, since = 0;
+  var fields = new Map(), forms = new Map(), retries = new WeakMap(), own = false, composing = null, timer = 0, since = 0;
   function key(el) { return Object.keys(el).find(function (k) { return k.indexOf('__reactProps') === 0; }); }
   function toggles(el) { return el.type === 'checkbox' || el.type === 'radio'; }
   function current(el) { return toggles(el) ? el.checked : el.value; }
@@ -91,7 +91,8 @@ export const EARLY_INPUT_SCRIPT = `(function () {
       if (!key(form) || Array.from(fields.keys()).some(function (el) { return el.form === form; })) return;
       if (f.skip-- > 0) return;
       forms.delete(form);
-      form.requestSubmit(submitter && submitter.isConnected && submitter.form === form ? submitter : undefined);
+      own = true;
+      try { form.requestSubmit(submitter && submitter.isConnected && submitter.form === form ? submitter : undefined); } finally { own = false; }
     });
     // Tur içinde yeniden sıraya alınan form zamanlayıcıyı kurmuş olabilir: ikincisi kurulmaz
     if (!timer && (fields.size || forms.size)) next();
@@ -106,12 +107,13 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   document.addEventListener('submit', function (e) { if (scripted(e.target) && !key(e.target)) hold(e, 0); }, true);
   // Öğe hazır görünse de formun işleyicisi henüz bağlanmamış olabilir: olay işlenmeden buraya ulaştıysa yeniden sıraya alınır
   window.addEventListener('submit', function (e) {
-    var form = e.target, tries = (retries.get(form) || 0) + 1;
+    var form = e.target, tries = (retries.get(form) || 0) + (own ? 1 : 0);
     retries.delete(form);
     if (e.defaultPrevented || !scripted(form) || !key(form) || typeof form[key(form)].onSubmit !== 'function') return;
-    // İşleyicisi gönderimi hiç durdurmayan form sürekli gönderilmez: aralığı açılan 20 denemeden (yaklaşık 10 sn) sonra tarayıcıya bırakılır
-    if (tries > 20) return;
+    // İşleyicisi gönderimi hiç durdurmayan form sürekli gönderilmez: aralığı açılan 20 denemeden (yaklaşık 10 sn; kullanıcının
+    // kendi gönderimleri sayılmaz) sonra tarayıcıya bırakılır
+    if (tries >= 20) return;
     retries.set(form, tries);
-    hold(e, tries - 1);
+    hold(e, tries);
   });
 })();`;

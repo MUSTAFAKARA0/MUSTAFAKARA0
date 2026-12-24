@@ -7,7 +7,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { fitInside, isSvgFile, SVG_LOGO_BOX, svgLogoProblem, svgLogoSize, toUploadableLogo } from '@/lib/svg-logo';
+import { fitInside, isSvgFile, SVG_LOGO_BOX, svgLogoCanvas, svgLogoProblem, svgLogoSize, toUploadableLogo } from '@/lib/svg-logo';
 import { processBranding, BrandingError } from '@/modules/media/branding';
 
 const svg = (inner, attrs = '') =>
@@ -79,10 +79,20 @@ describe('SVG güvenliği — sunucu', () => {
     const bom = Buffer.from([0xef, 0xbb, 0xbf]);
     const variants = [svg(PLAIN), ...['<?xml version="1.0"?>\n', '<!-- logo -->\n', ' \n\t'].map((p) => Buffer.concat([Buffer.from(p), svg(PLAIN)])), Buffer.concat([bom, svg(PLAIN)]), Buffer.concat([bom, Buffer.from('\n<!-- x -->'), svg(PLAIN)])];
     for (const kind of ['logo', 'logo_mobile', 'favicon', 'hero', 'og']) for (const v of variants) await assert.rejects(processBranding(kind, v), (e) => e instanceof BrandingError && /SVG/.test(e.message));
-    // İlk 1 KB'ın ötesine itilen, sıkıştırılmış ya da UTF-16 yazılmış SVG de çözücüye ulaşmaz
+    // Tanınmayan içerik de reddedilir
     const { gzipSync } = await import('node:zlib');
     const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(svg(PLAIN).toString('utf8'), 'utf16le')]);
     for (const v of [Buffer.concat([Buffer.alloc(2000, 0x20), svg(PLAIN)]), gzipSync(svg(PLAIN)), utf16]) await assert.rejects(processBranding('logo', v), BrandingError);
+  });
+  test('SVG-T çok dik ve çok yatay çizim saydam kenarla tamamlanır, sunucu en küçük ölçüden reddetmez', async () => {
+    for (const kind of ['logo', 'logo_mobile', 'favicon']) for (const [width, height] of [[1, 5], [40, 1], [1, 100], [100, 1], [3, 1]]) {
+      const out = fitInside({ width, height }, SVG_LOGO_BOX[kind]);
+      const canvas = svgLogoCanvas(out, kind);
+      assert.ok(canvas.width >= out.width && canvas.height >= out.height && canvas.width <= SVG_LOGO_BOX[kind].width && canvas.height <= SVG_LOGO_BOX[kind].height);
+      const png = await sharp({ create: { ...canvas, channels: 4, background: '#0a5' } }).png().toBuffer();
+      await assert.doesNotReject(processBranding(kind, png), `${kind} ${width}:${height}`);
+    }
+    assert.deepEqual(svgLogoCanvas({ width: 1200, height: 400 }, 'logo'), { width: 1200, height: 400 });
   });
   test('SVG-T dönüştürülen PNG sunucudan olduğu ölçüde geçer', async () => {
     const png = await sharp({ create: { width: 1200, height: 400, channels: 4, background: '#0a5' } }).png().toBuffer();
