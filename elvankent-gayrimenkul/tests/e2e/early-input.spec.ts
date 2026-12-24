@@ -11,6 +11,7 @@ import { createClient } from '@supabase/supabase-js';
  *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge)
  *   ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur
  *   ERK-12 işleyicisi gönderimi hiç durdurmayan form sürekli yeniden gönderilmez
+ *   ERK-13 beklerken yeniden gönderilen form bir kez işlenir
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -291,6 +292,35 @@ for (const [name, use] of [
       expect(await seen()).toEqual({ sent: 21, natural: 1 });
       await page.clock.runFor(60_000);
       expect(await seen(), 'sonra yeniden denenmez').toEqual({ sent: 21, natural: 1 });
+    });
+
+    test('ERK-13 gönderim beklerken kullanıcı yeniden gönderirse form bir kez işlenir', async ({ page }) => {
+      await page.clock.install();
+      await page.goto('/karay');
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<form id="erk13"></form>');
+        const form = document.getElementById('erk13') as HTMLFormElement;
+        const seen = { handled: 0, ready: false };
+        Object.assign(form, { __reactPropsErk13: { onSubmit() {} }, seen });
+        form.addEventListener('submit', (e) => {
+          if (!seen.ready) return;
+          e.preventDefault();
+          seen.handled++;
+        });
+      });
+      await page.clock.pauseAt(Date.now() + 60_000);
+      const submit = (ready: boolean) =>
+        page.evaluate((r) => {
+          const form = document.getElementById('erk13') as HTMLFormElement & { seen: { handled: number; ready: boolean } };
+          form.seen.ready = r;
+          form.requestSubmit();
+          return form.seen.handled;
+        }, ready);
+      expect(await submit(false)).toBe(0);
+      await page.clock.runFor(1_000);
+      expect(await submit(true), 'kullanıcının gönderimi işlenir').toBe(1);
+      await page.clock.runFor(30_000);
+      expect(await page.evaluate(() => (document.getElementById('erk13') as unknown as { seen: { handled: number } }).seen.handled), 'bekleyen gönderim yinelenmez').toBe(1);
     });
   });
 }

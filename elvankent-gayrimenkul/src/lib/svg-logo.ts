@@ -10,7 +10,7 @@ export const SVG_LOGO_BOX: Record<SvgLogoKind, { width: number; height: number }
   favicon: { width: 512, height: 512 },
 };
 
-/** Sunucunun kabul ettiği en küçük ölçü (src/modules/media/branding.ts › MIN_SIZE ile aynı) */
+/** En küçük tuval: logolarda sunucunun kabul ettiği en küçük ölçü (src/modules/media/branding.ts › MIN_SIZE), site simgesinde tam kare */
 const SVG_LOGO_MIN: Record<SvgLogoKind, { width: number; height: number }> = {
   logo: { width: 120, height: 40 },
   logo_mobile: { width: 80, height: 30 },
