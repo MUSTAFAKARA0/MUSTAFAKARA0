@@ -105,6 +105,23 @@ Platformun görünen adı KARAYS'tır (eski adı KARAY; `/karay` rotası, `KARAY
 
 Renkler: Lacivert `#0B1B3A` (butonlar, başlık zemini), Sinyal Mavisi `#2F6BFF` (vurgu), Bulut `#F4F7FB` (sayfa zemini); Turkuaz ve Arduvaz tanımlı. Yazı tipi: Poppins (yalnızca platform alanında yüklenir; kiracı sitelerinin yazı tipleri değişmez). Tümü `src/platform/branding/platform-brand.ts` içinde tanımlıdır.
 
+## Demo şeridi ve "gerçek ofis" işareti
+
+Demo ortamında (`SITE_ENV=demo` ya da önizleme) her ofisin sitesinde ve panelinde "DEMO ORTAMI" şeridi görünür. Şerit yalnız "gerçek ofis" diye **açıkça** işaretlenen ofiste kapanır; işaret yoksa, süresi dolmuşsa ya da okunamazsa görünür kalır. İlan üstündeki DEMO etiketi, arama motoru ayarı (noindex) ve platform konsolundaki şerit işaretten etkilenmez.
+
+İşaret, ofis hakları tablosunda `org.demo` için kapalı bir kayıttır. Konsolda düğmesi yoktur; canlıda yazmak ayrı onay ve yedek ister:
+
+```sql
+-- Aç: şerit bu ofiste kapanır
+insert into public.org_feature_grants (organization_id, feature_key, enabled, reason)
+select id, 'org.demo', false, 'Gerçek ofis: demo şeridi kapalı' from public.organizations where slug = 'OFIS-KISA-ADI'
+on conflict (organization_id, feature_key) do update set enabled = false, reason = excluded.reason, expires_at = null;
+-- Geri al: şerit yeniden görünür
+delete from public.org_feature_grants g using public.organizations o where g.organization_id = o.id and o.slug = 'OFIS-KISA-ADI' and g.feature_key = 'org.demo' and not g.enabled;
+```
+
+Sonuç en geç yaklaşık 5 dakikada görünür (ofis önbelleği). Kurgusal ofisin (`org.demo` açık) işareti kapatılırsa o ofisten gerçek kişilere e-posta gitmeye de başlar; bu yüzden örnek ofislerde kullanılmaz.
+
 ## Hesapları ayırma (demo için öneri)
 
 Demo kurulumu tek hesapla başladığı için sizin hesabınız hem süper admin hem Örnek Gayrimenkul sahibidir. Ayrım için:
