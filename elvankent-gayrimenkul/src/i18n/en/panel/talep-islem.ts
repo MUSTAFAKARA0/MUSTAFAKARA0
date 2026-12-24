@@ -36,8 +36,8 @@ const en = {
   'secki.kaydedildi': 'Selection saved.',
   'secki.bulunamadi': 'The selection was not found.',
   'secki.yeniBaglanti': 'New link created.',
-  'secki.baglantiIptal': 'The sharing link was cancelled.',
-  'secki.baglantiEtkin': 'The sharing link is active again.',
+  'secki.baglantiIptal': 'The sharing link was disabled.',
+  'secki.baglantiEtkin': 'The sharing link is enabled again.',
   'secki.silindi': 'Selection deleted.',
 } satisfies Ceviri<typeof TALEP_ISLEM>;
 export default en;

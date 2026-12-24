@@ -27,6 +27,7 @@ import icerik from '@/i18n/en/site/icerik';
 import iletisimSayfasi from '@/i18n/en/site/iletisim-sayfasi';
 import kurumsal from '@/i18n/en/site/kurumsal';
 import saatler from '@/i18n/en/site/saatler';
+import sunum from '@/i18n/en/site/sunum';
 import talepFormu from '@/i18n/en/site/talep-formu';
 import talepSonucu from '@/i18n/en/site/talep-sonucu';
 
@@ -60,6 +61,7 @@ export const EN_SITE: Kayit = {
   'site/iletisim-sayfasi': iletisimSayfasi,
   'site/kurumsal': kurumsal,
   'site/saatler': saatler,
+  'site/sunum': sunum,
   'site/talep-formu': talepFormu,
   'site/talep-sonucu': talepSonucu,
 };

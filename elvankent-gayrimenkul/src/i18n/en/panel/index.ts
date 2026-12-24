@@ -42,6 +42,8 @@ import roller from '@/i18n/en/panel/roller';
 import satis from '@/i18n/en/panel/satis';
 import satisIslem from '@/i18n/en/panel/satis-islem';
 import satisPanosu from '@/i18n/en/panel/satis-panosu';
+import seckiFormu from '@/i18n/en/panel/secki-formu';
+import seckiler from '@/i18n/en/panel/seckiler';
 import siteAdresi from '@/i18n/en/panel/site-adresi';
 import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
 import talepEkrani from '@/i18n/en/panel/talep-ekrani';
@@ -94,6 +96,8 @@ export const EN_PANEL: Kayit = {
   'panel/satis': satis,
   'panel/satis-islem': satisIslem,
   'panel/satis-panosu': satisPanosu,
+  'panel/secki-formu': seckiFormu,
+  'panel/seckiler': seckiler,
   'panel/site-adresi': siteAdresi,
   'panel/talep-ayrintisi': talepAyrintisi,
   'panel/talep-ekrani': talepEkrani,
