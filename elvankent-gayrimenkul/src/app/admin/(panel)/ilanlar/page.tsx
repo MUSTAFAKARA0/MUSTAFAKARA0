@@ -13,7 +13,6 @@ import { getFormat } from '@/hooks/use-format';
 import { etiketHaritasi } from '@/i18n/cekirdek';
 import { ILAN_LISTESI_MODULLERI } from '@/i18n/panel-moduller';
 import { ILANLAR } from '@/i18n/tr/panel/ilanlar';
-import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
@@ -33,7 +32,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
   const ctx = await requirePagePermission('properties.read');
   const t = getT(ILANLAR);
   const { formatNumber } = getFormat();
-  const etiketler: Record<AdminStatusFilter, string> = { all: getT(PANEL_ORTAK)('tumu'), ...etiketHaritasi(ILAN, 'durum', getT(ILAN)), cop: t('copKutusu') };
+  const etiketler: Record<AdminStatusFilter, string> = { all: t('tumu'), ...etiketHaritasi(ILAN, 'durum', getT(ILAN)), cop: t('copKutusu') };
   const sp = await searchParams;
   const status = ((TABS as string[]).includes(firstParam(sp.durum) ?? '') ? firstParam(sp.durum) : 'all') as AdminStatusFilter;
   const sort = (SORTS as readonly string[]).includes(firstParam(sp.sirala) ?? '') ? (firstParam(sp.sirala) as AdminListFilters['sort']) : 'guncel';

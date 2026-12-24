@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { NumberInput } from '@/components/ui/number-input';
 import { ChoiceChip } from '@/components/ui/choice';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { useFormat } from '@/hooks/use-format';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import { cn } from '@/lib/utils';
@@ -72,6 +73,7 @@ export function TextAreaField({
   placeholder,
   ...f
 }: FieldCommon & { value: string | null; onChange: (v: string) => void; maxLength: number; rows?: number; placeholder?: string }) {
+  const { formatNumber } = useFormat();
   const id = `${f.name}-${useId()}`;
   const length = (value ?? '').length;
   return (
@@ -85,7 +87,7 @@ export function TextAreaField({
         <span className="flex justify-between gap-3">
           <span>{f.hint}</span>
           <span className="numeric shrink-0">
-            {length.toLocaleString('tr-TR')}/{maxLength.toLocaleString('tr-TR')}
+            {formatNumber(length)}/{formatNumber(maxLength)}
           </span>
         </span>
       }

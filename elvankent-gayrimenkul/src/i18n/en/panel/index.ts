@@ -11,10 +11,19 @@ import dogrulamaKurali from '@/i18n/en/panel/dogrulama-kurali';
 import eslesmeIsareti from '@/i18n/en/panel/eslesme-isareti';
 import eslesmeler from '@/i18n/en/panel/eslesmeler';
 import eylem from '@/i18n/en/panel/eylem';
+import fotografHatasi from '@/i18n/en/panel/fotograf-hatasi';
+import fotografIslem from '@/i18n/en/panel/fotograf-islem';
+import fotograflar from '@/i18n/en/panel/fotograflar';
 import genelBakis from '@/i18n/en/panel/genel-bakis';
 import giris from '@/i18n/en/panel/giris';
 import girisSayfasi from '@/i18n/en/panel/giris-sayfasi';
 import grafik from '@/i18n/en/panel/grafik';
+import ilanDogrulama from '@/i18n/en/panel/ilan-dogrulama';
+import ilanDuzenleyici from '@/i18n/en/panel/ilan-duzenleyici';
+import ilanIslem from '@/i18n/en/panel/ilan-islem';
+import ilanListesi from '@/i18n/en/panel/ilan-listesi';
+import ilanlar from '@/i18n/en/panel/ilanlar';
+import ingilizceMetin from '@/i18n/en/panel/ingilizce-metin';
 import kabuk from '@/i18n/en/panel/kabuk';
 import kayitDevri from '@/i18n/en/panel/kayit-devri';
 import kriterPaneli from '@/i18n/en/panel/kriter-paneli';
@@ -33,6 +42,7 @@ import roller from '@/i18n/en/panel/roller';
 import satis from '@/i18n/en/panel/satis';
 import satisIslem from '@/i18n/en/panel/satis-islem';
 import satisPanosu from '@/i18n/en/panel/satis-panosu';
+import siteAdresi from '@/i18n/en/panel/site-adresi';
 import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
 import talepEkrani from '@/i18n/en/panel/talep-ekrani';
 import talepFormu from '@/i18n/en/panel/talep-formu';
@@ -53,10 +63,19 @@ export const EN_PANEL: Kayit = {
   'panel/eslesme-isareti': eslesmeIsareti,
   'panel/eslesmeler': eslesmeler,
   'panel/eylem': eylem,
+  'panel/fotograf-hatasi': fotografHatasi,
+  'panel/fotograf-islem': fotografIslem,
+  'panel/fotograflar': fotograflar,
   'panel/genel-bakis': genelBakis,
   'panel/giris': giris,
   'panel/giris-sayfasi': girisSayfasi,
   'panel/grafik': grafik,
+  'panel/ilan-dogrulama': ilanDogrulama,
+  'panel/ilan-duzenleyici': ilanDuzenleyici,
+  'panel/ilan-islem': ilanIslem,
+  'panel/ilan-listesi': ilanListesi,
+  'panel/ilanlar': ilanlar,
+  'panel/ingilizce-metin': ingilizceMetin,
   'panel/kabuk': kabuk,
   'panel/kayit-devri': kayitDevri,
   'panel/kriter-paneli': kriterPaneli,
@@ -75,6 +94,7 @@ export const EN_PANEL: Kayit = {
   'panel/satis': satis,
   'panel/satis-islem': satisIslem,
   'panel/satis-panosu': satisPanosu,
+  'panel/site-adresi': siteAdresi,
   'panel/talep-ayrintisi': talepAyrintisi,
   'panel/talep-ekrani': talepEkrani,
   'panel/talep-formu': talepFormu,

@@ -5,6 +5,7 @@ const en = {
   islemTamam: 'Done.',
   kaydedildi: 'Saved.',
   secilmedi: 'Not selected',
+  secin: 'Select',
   tumu: 'View all',
   tekrarDene: 'Try again',
   paneleDon: 'Back to the panel',

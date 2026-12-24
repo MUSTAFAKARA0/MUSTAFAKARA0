@@ -6,6 +6,7 @@ export const ILANLAR = modul('panel/ilanlar', {
   yeniIlan: 'Yeni ilan',
   duzenleBaslik: 'İlan düzenle',
   ofisPaneli: 'Ofis paneli',
+  tumu: 'Tümü',
   copKutusu: 'Çöp kutusu',
   ozet: '{toplam} ilan · {yayinda} yayında',
   ozetSonuclu: '{toplam} ilan · {yayinda} yayında · {sonuc} sonuç',

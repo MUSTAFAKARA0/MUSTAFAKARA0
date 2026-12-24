@@ -1,0 +1,36 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { INGILIZCE_METIN } from '@/i18n/tr/panel/ingilizce-metin';
+
+const en = {
+  bolum: 'English (optional)',
+  bolumAciklama: 'Shown on the /en version of your website. If you leave it blank, the Turkish text is shown there. Changes appear on the website as soon as you save.',
+  'alan.baslik': 'English title',
+  'alan.aciklama': 'English description',
+  'alan.ozet': 'English summary',
+  'alan.icerik': 'English content',
+  'alan.giris': 'English introduction',
+  'alan.rehber': 'English area guide',
+  'alan.soru': 'Question',
+  'alan.yanit': 'Answer',
+  bicimIpucu: 'Formatting works as in the Turkish content (## heading, - list).',
+  otomatikAlanIpucu: 'Automatic fields such as {sirket} work here too.',
+  eskidi: 'The Turkish text has changed since the English was saved. Review the English text and save it again.',
+  sss: 'Frequently asked questions',
+  sssAciklama: 'Questions without an English version do not appear on the English page.',
+  ingilizceSoru: 'Question in English',
+  ingilizceYanit: 'Answer in English',
+  kaydet: 'Save English',
+  kaydedilmemis: 'You have unsaved changes.',
+  kaldirildi: 'English text removed.',
+  kaydedildi: 'English text saved.',
+  enAzKarakter: '{alan} must be at least {n} characters.',
+  enFazlaKarakter: '{alan} must be {n} characters or fewer.',
+  icerikYok: 'Content not found.',
+  icerikYabanci: 'The content was not found or you do not have access to it.',
+  yanitEksik: 'If you add a question in English, add its answer too.',
+  girisEksik: 'Add the introduction in English too.',
+  rehberEksik: 'Add the area guide in English too.',
+  cokKisa: 'The English text must be at least 20 characters.',
+  etkinDegil: 'English text is not active on this database yet.',
+} satisfies Ceviri<typeof INGILIZCE_METIN>;
+export default en;
