@@ -1,17 +1,25 @@
 import type { Kayit } from '@/i18n/cekirdek';
 import abonelik from '@/i18n/en/panel/abonelik';
+import abonelikSayfasi from '@/i18n/en/panel/abonelik-sayfasi';
+import alanAdi from '@/i18n/en/panel/alan-adi';
+import alanAdiIslem from '@/i18n/en/panel/alan-adi-islem';
 import asama from '@/i18n/en/panel/asama';
 import asamaYonetimi from '@/i18n/en/panel/asama-yonetimi';
 import atama from '@/i18n/en/panel/atama';
+import ayarFormlari from '@/i18n/en/panel/ayar-formlari';
+import ayarIslem from '@/i18n/en/panel/ayar-islem';
+import ayarlar from '@/i18n/en/panel/ayarlar';
 import bildirim from '@/i18n/en/panel/bildirim';
 import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
 import denetim from '@/i18n/en/panel/denetim';
 import dogrulama from '@/i18n/en/panel/dogrulama';
 import dogrulamaKurali from '@/i18n/en/panel/dogrulama-kurali';
+import ekipIslem from '@/i18n/en/panel/ekip-islem';
 import eslesmeIsareti from '@/i18n/en/panel/eslesme-isareti';
 import eslesmeler from '@/i18n/en/panel/eslesmeler';
 import eylem from '@/i18n/en/panel/eylem';
+import faturaBilgisi from '@/i18n/en/panel/fatura-bilgisi';
 import fotografHatasi from '@/i18n/en/panel/fotograf-hatasi';
 import fotografIslem from '@/i18n/en/panel/fotograf-islem';
 import fotograflar from '@/i18n/en/panel/fotograflar';
@@ -22,6 +30,7 @@ import gorev from '@/i18n/en/panel/gorev';
 import gorevIslem from '@/i18n/en/panel/gorev-islem';
 import gorevler from '@/i18n/en/panel/gorevler';
 import grafik from '@/i18n/en/panel/grafik';
+import hesabim from '@/i18n/en/panel/hesabim';
 import ilanDogrulama from '@/i18n/en/panel/ilan-dogrulama';
 import ilanDuzenleyici from '@/i18n/en/panel/ilan-duzenleyici';
 import ilanIslem from '@/i18n/en/panel/ilan-islem';
@@ -31,6 +40,7 @@ import ingilizceMetin from '@/i18n/en/panel/ingilizce-metin';
 import kabuk from '@/i18n/en/panel/kabuk';
 import kayitDevri from '@/i18n/en/panel/kayit-devri';
 import kriterPaneli from '@/i18n/en/panel/kriter-paneli';
+import kullanicilar from '@/i18n/en/panel/kullanicilar';
 import kurulum from '@/i18n/en/panel/kurulum';
 import kurulumListesi from '@/i18n/en/panel/kurulum-listesi';
 import markaFormu from '@/i18n/en/panel/marka-formu';
@@ -64,22 +74,31 @@ import talepEkrani from '@/i18n/en/panel/talep-ekrani';
 import talepFormu from '@/i18n/en/panel/talep-formu';
 import talepIslem from '@/i18n/en/panel/talep-islem';
 import talepler from '@/i18n/en/panel/talepler';
+import uyeFormu from '@/i18n/en/panel/uye-formu';
 import yetkiler from '@/i18n/en/panel/yetkiler';
 
 export const EN_PANEL: Kayit = {
   'panel/abonelik': abonelik,
+  'panel/abonelik-sayfasi': abonelikSayfasi,
+  'panel/alan-adi': alanAdi,
+  'panel/alan-adi-islem': alanAdiIslem,
   'panel/asama': asama,
   'panel/asama-yonetimi': asamaYonetimi,
   'panel/atama': atama,
+  'panel/ayar-formlari': ayarFormlari,
+  'panel/ayar-islem': ayarIslem,
+  'panel/ayarlar': ayarlar,
   'panel/bildirim': bildirim,
   'panel/bugun': bugun,
   'panel/davet': davet,
   'panel/denetim': denetim,
   'panel/dogrulama': dogrulama,
   'panel/dogrulama-kurali': dogrulamaKurali,
+  'panel/ekip-islem': ekipIslem,
   'panel/eslesme-isareti': eslesmeIsareti,
   'panel/eslesmeler': eslesmeler,
   'panel/eylem': eylem,
+  'panel/fatura-bilgisi': faturaBilgisi,
   'panel/fotograf-hatasi': fotografHatasi,
   'panel/fotograf-islem': fotografIslem,
   'panel/fotograflar': fotograflar,
@@ -90,6 +109,7 @@ export const EN_PANEL: Kayit = {
   'panel/gorev-islem': gorevIslem,
   'panel/gorevler': gorevler,
   'panel/grafik': grafik,
+  'panel/hesabim': hesabim,
   'panel/ilan-dogrulama': ilanDogrulama,
   'panel/ilan-duzenleyici': ilanDuzenleyici,
   'panel/ilan-islem': ilanIslem,
@@ -99,6 +119,7 @@ export const EN_PANEL: Kayit = {
   'panel/kabuk': kabuk,
   'panel/kayit-devri': kayitDevri,
   'panel/kriter-paneli': kriterPaneli,
+  'panel/kullanicilar': kullanicilar,
   'panel/kurulum': kurulum,
   'panel/kurulum-listesi': kurulumListesi,
   'panel/marka-formu': markaFormu,
@@ -132,5 +153,6 @@ export const EN_PANEL: Kayit = {
   'panel/talep-formu': talepFormu,
   'panel/talep-islem': talepIslem,
   'panel/talepler': talepler,
+  'panel/uye-formu': uyeFormu,
   'panel/yetkiler': yetkiler,
 };

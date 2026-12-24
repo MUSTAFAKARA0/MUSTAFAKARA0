@@ -1,0 +1,35 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { FATURA_BILGISI } from '@/i18n/tr/panel/fatura-bilgisi';
+
+const en = {
+  kaydedildi: 'Saved.',
+  'alan.legal_name': 'Company name / full name',
+  numaraTuru: 'Number type',
+  kayitli: 'Saved: {numara}. To change it, enter the new number; if you leave this empty, the saved number is kept.',
+  tcknIpucu: '11 digits. Shown masked once saved.',
+  'alan.tax_office': 'Tax office',
+  'alan.billing_email': 'Billing email',
+  'alan.city': 'Province',
+  'alan.district': 'District',
+  'alan.address_line': 'Full address',
+  kaydet: 'Save',
+  vknIpucu: '10 digits.',
+  'tur.vkn': 'Company tax ID (VKN)',
+  'tur.tckn': 'Sole trader ID (TCKN)',
+  'turKisa.vkn': 'VKN',
+  'turKisa.tckn': 'TCKN',
+  zorunlu: '{alan} is required.',
+  enFazla: '{alan} can be at most {n} characters.',
+  enAz: '{alan} must be at least {n} characters.',
+  yonKarakteri: '{alan} contains an invisible text-direction character; type the text again.',
+  turSecin: 'Select the type of tax number.',
+  epostaUzun: 'The email can be at most 254 characters.',
+  epostaGecersiz: 'Enter a valid email address.',
+  vknHane: 'The VKN must have 10 digits.',
+  tcknHane: 'The TCKN must have 11 digits and be in a valid format.',
+  etkinDegil: 'Billing details are not available yet (pending database update).',
+  alanlariKontrol: 'Please check the highlighted fields.',
+  faturaKaydedildi: 'Billing details saved.',
+  faturaSilindi: 'Billing details deleted.',
+} satisfies Ceviri<typeof FATURA_BILGISI>;
+export default en;
