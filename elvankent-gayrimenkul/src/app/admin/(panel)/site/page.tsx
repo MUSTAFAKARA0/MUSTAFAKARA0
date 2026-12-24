@@ -12,7 +12,7 @@ import { getOrgSetup } from '@/site-editor/setup';
 
 export const metadata: Metadata = { title: 'Site yönetimi' };
 
-const FORMATS = 'PNG, JPG, WEBP veya güvenli SVG (sunucuda denetlenip optimize edilir).';
+const FORMATS = 'PNG, JPG, WEBP veya düz SVG (SVG, yüklerken PNG\'ye çevrilir).';
 
 /**
  * Genel: firma kimliği, marka renkleri ve marka görselleri. P0.2: görseller de TASLAĞA yüklenir;

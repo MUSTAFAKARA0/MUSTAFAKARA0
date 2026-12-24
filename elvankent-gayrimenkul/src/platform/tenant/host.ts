@@ -4,7 +4,7 @@
  *
  *  1. Varsayılan alan adları, localhost, IP adresleri ve *.vercel.app
  *     önizleme adresleri → varsayılan kiracı (DEFAULT_TENANT_SLUG).
- *  2. {slug}.{PLATFORM_ROOT_DOMAIN} → slug (SaaS alt alan adı).
+ *  2. {slug}.{PLATFORM_ROOT_DOMAIN} → slug (SaaS alt alan adı); biçimi ofis adına uymayan alt alan adı → hiçbir ofis (404).
  *  3. Diğer geçerli alan adları → alan adının kendisi (özel alan adı);
  *     organization_domains tablosunda sayfa katmanında çözülür.
  *
@@ -35,6 +35,9 @@ export function normalizeHost(host: string | null | undefined): string {
  */
 export const DEFAULT_TENANT_KEY = '_';
 
+/** Platform ad alanında ofis adı olamayacak alt alan adı (ör. a--b, a.b): hiçbir ofise çözülmez, sayfa 404'tür (isValidTenantKey: false) */
+const UNKNOWN_TENANT_KEY = '-';
+
 export function isValidTenantKey(key: string): boolean {
   return key === DEFAULT_TENANT_KEY || (SLUG.test(key) && key.length <= 40) || (HOSTNAME.test(key) && key.length <= 253);
 }
@@ -50,7 +53,7 @@ export function tenantKeyForHost(rawHost: string | null | undefined, config: Ten
   if (root && host.endsWith(`.${root}`)) {
     const sub = host.slice(0, -(root.length + 1));
     if (sub === 'www') return config.defaultSlug;
-    return SLUG.test(sub) && sub.length <= 40 ? sub : config.defaultSlug;
+    return SLUG.test(sub) && sub.length <= 40 ? sub : UNKNOWN_TENANT_KEY;
   }
 
   return HOSTNAME.test(host) ? host : config.defaultSlug;
