@@ -23,6 +23,8 @@ export interface SearchSelectProps<V extends string | number> {
   /** Hiç seçenek yokken listede görünen metin */
   emptyText?: string;
   className?: string;
+  /** Yazı alanının ölçüsü (ör. sık dizilmiş süzgeçlerde) */
+  inputClassName?: string;
   'aria-label'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
@@ -43,6 +45,7 @@ export function SearchSelect<V extends string | number>({
   placeholder = 'Seçin',
   emptyText = 'Seçilecek kayıt yok',
   className,
+  inputClassName,
   ...aria
 }: SearchSelectProps<V>) {
   const listId = React.useId();
@@ -130,7 +133,7 @@ export function SearchSelect<V extends string | number>({
             onClick={show}
             onKeyDown={onKeyDown}
             onBlur={leave}
-            className={cn('truncate pr-10', selected && !disabled && 'pr-20')}
+            className={cn('truncate pr-10', selected && !disabled && 'pr-16 pointer-coarse:pr-18', inputClassName)}
             {...aria}
           />
         </PopoverAnchor>
@@ -145,12 +148,13 @@ export function SearchSelect<V extends string | number>({
               pick(null);
               document.getElementById(id)?.focus();
             }}
-            className="absolute top-0 right-9 grid h-11 w-11 place-items-center rounded-lg text-muted-foreground transition hover:text-foreground"
+            // Dar alanda ortaya taşmasın: seçimi değiştirmek için ortaya basan, seçimi silmesin
+            className="absolute inset-y-0 right-7 grid w-9 pointer-coarse:w-11 place-items-center rounded-lg text-muted-foreground transition hover:text-foreground"
           >
             <X className="size-4" aria-hidden />
           </button>
         )}
-        <ChevronDown className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-muted-foreground" aria-hidden />
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <PopoverContent
           role="presentation"
           sideOffset={4}

@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { MapPoint } from './leaflet-map';
 
 const LeafletMapView = dynamic(() => import('./leaflet-map'), {
@@ -45,7 +46,8 @@ export function LazyMap({ className, ...props }: LazyMapProps) {
   }, []);
 
   return (
-    <div ref={ref} className={className}>
+    // isolate: harita katmanları (z-index 400-1000) üstüne açılan seçim listesini örtmesin
+    <div ref={ref} className={cn('isolate', className)}>
       {visible ? (
         <LeafletMapView {...props} className="h-full w-full" />
       ) : (

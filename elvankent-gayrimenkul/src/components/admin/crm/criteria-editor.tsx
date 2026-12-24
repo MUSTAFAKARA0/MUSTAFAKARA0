@@ -18,8 +18,8 @@ import {
   type CriteriaTaxonomy,
   type PendingLocation,
 } from '@/components/crm/criteria-fields';
+import { loadDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { saveCriteria } from '@/app/actions/admin-criteria';
-import { getDistrictNeighborhoods } from '@/app/actions/locations';
 import '@/lib/zod-tr';
 import { CRITERIA_FIELD_LABELS, criteriaSchema, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
@@ -176,10 +176,7 @@ export function CriteriaEditor({
               value={value}
               set={set}
               taxonomy={taxonomy}
-              loadNeighborhoods={async (d) => {
-                const r = await getDistrictNeighborhoods(d);
-                return r.ok ? r.data.map((n) => ({ id: n.id, name: n.name })) : [];
-              }}
+              loadNeighborhoods={loadDistrictNeighborhoods}
               onPendingChange={setPendingLoc}
               initialNames={neighborhoodNames}
             />
