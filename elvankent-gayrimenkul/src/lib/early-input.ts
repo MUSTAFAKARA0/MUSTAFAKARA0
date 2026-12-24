@@ -91,7 +91,8 @@ export const EARLY_INPUT_SCRIPT = `(function () {
       forms.delete(form);
       form.requestSubmit(submitter && submitter.isConnected && submitter.form === form ? submitter : undefined);
     });
-    if (fields.size || forms.size) next();
+    // Tur içinde yeniden sıraya alınan form zamanlayıcıyı kurmuş olabilir: ikincisi kurulmaz
+    if (!timer && (fields.size || forms.size)) next();
   }
   document.addEventListener('input', note, true);
   document.addEventListener('change', note, true);
