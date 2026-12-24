@@ -58,6 +58,7 @@ const en = {
   'olay.site.draft_saved': 'Edited the website draft',
   'olay.site.draft_saved.bolum': 'Edited the website draft ({bolum})',
   temaSatiri: 'Theme: {eski} → {yeni}',
+  surumAdi: 'Version {no}',
   'olay.site.published': 'Published website changes ({surum})',
   yeniSurum: 'new version',
   notSatiri: 'Note: {not}',

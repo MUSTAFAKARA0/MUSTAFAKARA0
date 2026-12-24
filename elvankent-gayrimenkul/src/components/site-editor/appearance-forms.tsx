@@ -226,7 +226,8 @@ const TOKEN_LABELS = (t: T<typeof SITE_TASARIMI.tr>): Record<keyof ColorTokens, 
   error: t('renk.error'),
 });
 
-export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+/** `paletler`: hazır paletlerin adı sayfanın dilinde (Türkçede verilmez, kaynaktaki ad gösterilir) */
+export function ColorsForm({ draft, brand, darkAllowed, name, paletler }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string; paletler?: Partial<Record<string, string>> }) {
   const t = useT(SITE_TASARIMI);
   const initial = draft.colors;
   const [colors, setColors] = useState<ColorsConfig>(initial);
@@ -283,7 +284,7 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
                           <span key={k} className="size-6" style={{ background: p.tokens[k] }} />
                         ))}
                       </span>
-                      <span className="text-[13.5px] font-semibold">{p.name}</span>
+                      <span className="text-[13.5px] font-semibold">{paletler?.[p.id] ?? p.name}</span>
                     </button>
                   );
                 })}

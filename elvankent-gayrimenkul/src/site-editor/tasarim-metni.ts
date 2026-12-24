@@ -4,6 +4,7 @@ import { TASARIM_AYRINTI } from '@/i18n/tr/taksonomi/tasarim-ayrinti';
 import { tasarimMetni } from '@/site-factory/tasarim-dili';
 import type { TemaMetinleri } from '@/components/site-editor/appearance-forms';
 import type { FamilyMeta } from '@/site-factory/catalog-segments';
+import { PALETTES } from '@/theme-engine/palettes';
 import { THEME_LIST } from '@/theme-engine/themes';
 
 /**
@@ -33,3 +34,7 @@ export function temaMetinleri(): TemaMetinleri | undefined {
   if (getT(TASARIM_AYRINTI).locale === 'tr') return undefined;
   return Object.fromEntries(THEME_LIST.map((x) => [x.id, { name: tasarimMetni(`tema.${x.id}`, x.name), description: ayrintiMetni(`tema.${x.id}.aciklama`, x.description), audience: ayrintiMetni(`tema.${x.id}.kime`, x.audience) }])) as TemaMetinleri;
 }
+
+/** Hazır paletlerin adları; Türkçede `undefined` (form kaynaktaki adı gösterir) */
+export const paletMetinleri = (): Partial<Record<string, string>> | undefined =>
+  getT(TASARIM_AYRINTI).locale === 'tr' ? undefined : Object.fromEntries(PALETTES.map((p) => [p.id, tasarimMetni(`palet.${p.id}`, p.name)]));

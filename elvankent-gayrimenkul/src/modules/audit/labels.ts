@@ -1,6 +1,7 @@
 import { etiketHaritasi, trCevirici, type Modul, type Sozluk, type T } from '@/i18n/cekirdek';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { DENETIM } from '@/i18n/tr/panel/denetim';
+import { SITE_ISLEM } from '@/i18n/tr/panel/site-islem';
 import { ROLLER } from '@/i18n/tr/panel/roller';
 import { YETKILER } from '@/i18n/tr/panel/yetkiler';
 import { CRM } from '@/i18n/tr/taksonomi/crm';
@@ -106,6 +107,17 @@ function bicimler(s: ReturnType<typeof adlar>, cevir: Cevir) {
     },
   };
 }
+
+/** Kayda Türkçe yazılan hazır etiketler ("Sürüm 3", "Logo (taslak)") başka dilde karşılığıyla gösterilir; tanınmayan etiket olduğu gibi kalır */
+const surumAdi = (etiket: string | null, t: T<typeof DENETIM.tr>) => etiket?.replace(/^Sürüm (\d+)$/, (_, no: string) => t('surumAdi', { no })) ?? null;
+function gorselAdi(ad: string, cevir: Cevir): string {
+  const kod = Object.entries(etiketHaritasi(SITE_ISLEM, 'gorsel')).find(([, tr]) => tr === ad)?.[0];
+  return kod ? (etiketHaritasi(SITE_ISLEM, 'gorsel', cevir(SITE_ISLEM)) as Record<string, string>)[kod] : ad;
+}
+const taslakGorseli = (etiket: string | null, cevir: Cevir) => {
+  const ad = etiket?.match(/^(.+) \(taslak\)$/)?.[1];
+  return ad ? `“${gorselAdi(ad, cevir)}”` : etiket ? `“${etiket}”` : '';
+};
 
 /** Kayıt için kısa bir cümle ve (varsa) ayrıntı satırı */
 export function describeAudit(row: AuditRow, cevir: Cevir = trCevirici): { text: string; detail: string | null; tone: 'neutral' | 'danger' | 'warning' | 'success' } {
@@ -232,12 +244,12 @@ export function describeAudit(row: AuditRow, cevir: Cevir = trCevirici): { text:
       };
     case 'site.published':
       return {
-        text: t('olay.site.published', { surum: row.target_label ?? t('yeniSurum') }),
+        text: t('olay.site.published', { surum: surumAdi(row.target_label, t) ?? t('yeniSurum') }),
         detail: m.old_theme !== m.new_theme && m.new_theme ? t('temaSatiri', { eski: theme(m.old_theme), yeni: theme(m.new_theme) }) : typeof m.note === 'string' && m.note ? t('notSatiri', { not: m.note }) : null,
         tone: 'success',
       };
     case 'site.rolled_back':
-      return { text: t('olay.site.rolled_back', { surum: String(row.target_label) }), detail: m.new_version ? t('yeniSurumSatiri', { no: String(m.new_version) }) : null, tone: 'warning' };
+      return { text: t('olay.site.rolled_back', { surum: String(surumAdi(row.target_label, t)) }), detail: m.new_version ? t('yeniSurumSatiri', { no: String(m.new_version) }) : null, tone: 'warning' };
     case 'site.draft_discarded':
       return { text: t('olay.site.draft_discarded'), detail: null, tone: 'neutral' };
     case 'site.status_changed':
@@ -249,8 +261,8 @@ export function describeAudit(row: AuditRow, cevir: Cevir = trCevirici): { text:
     case 'site.branding_uploaded': {
       // Kaldırma da aynı kodla yazılır (api/platform/branding DELETE); farkı yalnız etiketin sonu gösterir
       const removed = row.target_label?.match(/^(.+) kaldırıldı \(taslak\)$/);
-      if (removed) return { text: t('olay.site.branding_removed', { ad: removed[1] }), detail: null, tone: 'neutral' };
-      return { text: t('olay.site.branding_uploaded', { ad: target || t('markaGorseli') }), detail: null, tone: 'neutral' };
+      if (removed) return { text: t('olay.site.branding_removed', { ad: gorselAdi(removed[1], cevir) }), detail: null, tone: 'neutral' };
+      return { text: t('olay.site.branding_uploaded', { ad: (t.locale === 'tr' ? target : taslakGorseli(row.target_label, cevir)) || t('markaGorseli') }), detail: null, tone: 'neutral' };
     }
     case 'site.design_applied':
       return { text: t('olay.site.design_applied'), detail: m.version ? t('surumSatiri', { no: String(m.version) }) : null, tone: 'success' };

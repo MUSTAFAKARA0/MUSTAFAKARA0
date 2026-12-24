@@ -10,6 +10,10 @@ import { planAdi } from '@/i18n/konsol-plan';
 import { konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import * as listeler from '@/i18n/panel-moduller';
 import { ceviriciSunucu } from '@/i18n/sunucu';
+import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { extensionError } from '@/modules/billing/manual-extension';
+import { planChangeWarning } from '@/modules/billing/plan-change';
+import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
@@ -47,11 +51,11 @@ describe('I18N-K ekran sınırı', () => {
       const dil = govde.indexOf('await konsolDili()');
       const metin = govde.search(/\b(getT|getFormat)\(/);
       assert.ok(dil > 0 && (metin < 0 || dil < metin), yol);
-      assert.ok(konsolYoluCevrildi(yol), yol);
+      assert.ok(konsolYoluCevrildi(yol.replace('[id]', '00000000-0000-4000-8000-000000000001')), yol);
     }
   });
   test('yalnız konsol adresi konsol dilini kullanır', () => {
-    for (const y of ['/admin', '/platformx', '/', '', null]) assert.equal(konsolYoluCevrildi(y), false, String(y));
+    for (const y of ['/admin', '/platformx', '/platform//x.test', '/platform/../admin', '/', '', null]) assert.equal(konsolYoluCevrildi(y), false, String(y));
     for (const y of ['/platform', '/platform/', '/platform/organizasyonlar/00000000-0000-4000-8000-000000000001']) assert.equal(konsolYoluCevrildi(y), true, y);
   });
   test('sunucu eylemi dili istemciden almaz: işlemin yapıldığı ekrandan bulur, bilinmezse Türkçe', () => {
@@ -158,5 +162,29 @@ describe('I18N-K metinler', () => {
     assert.equal(describeAudit({ action: 'property.updated', target_label: 'KD-1', metadata: { fields: ['price'] } }, en).detail, 'Fields changed: price');
     const ing = auditCategories(en({ ad: 'panel/denetim', tr: EN['panel/denetim'] }));
     for (const [k, c] of Object.entries(AUDIT_CATEGORIES)) assert.deepEqual(ing[k].prefixes, c.prefixes, k);
+  });
+});
+
+describe('B4 konsolun kalan ekranları', () => {
+  test('abonelik kuralları: süre, sayı ve koşul iki dilde de yazılı', () => {
+    const t = en(ABONELIK_KURALI);
+    const p = (enforced) => termPolicy(enforced === null ? null : { enforced, paid_grace_days: 5, site_suspend_after_days: 21 });
+    assert.match(termRule('paid', p(true), t), /5-day grace period.*restricted.*21 days after the date.*No data is deleted\./);
+    assert.match(termRule('trial', p(true), t), /no grace period.*21 days/);
+    assert.match(termRule('trial', p(false), t), /currently off/);
+    assert.match(termRule('paid', p(null), t), /^If subscription restrictions are on.*If they are off, only a warning appears\.$/);
+    const now = new Date('2026-12-24T09:00:00Z');
+    const sub = { status: 'active', trialEndsAt: null, renewalAt: '2027-02-01T20:59:59Z' };
+    assert.match(planChangeWarning(sub, 'active', new Date('2027-01-05T20:59:59Z'), now, t), /5 January 2027.*period ends 1 February 2027.*loses its remaining days/);
+    assert.match(planChangeWarning(sub, 'trialing', null, now, t), /14-day trial starting today\. The current period end \(1 February 2027\) is deleted\./);
+    assert.equal(extensionError(new Date('2029-01-01T00:00:00Z'), null, now, t), 'The period end can be at most 400 days ahead.');
+  });
+  test('denetim kaydındaki hazır etiketler çevrilir, tanınmayan etiket ve Türkçe çıktı aynı kalır', () => {
+    const kayit = (action, target_label) => ({ action, target_label, metadata: {} });
+    assert.equal(describeAudit(kayit('site.published', 'Sürüm 3'), en).text, 'Published website changes (Version 3)');
+    assert.equal(describeAudit(kayit('site.published', 'Sürüm 3')).text, 'Web sitesi değişikliklerini yayınladı (Sürüm 3)');
+    assert.match(describeAudit(kayit('site.branding_uploaded', 'Mobil logo (taslak)'), en).text, /“Mobile logo”/);
+    assert.match(describeAudit(kayit('site.branding_uploaded', 'Mobil logo (taslak)')).text, /“Mobil logo \(taslak\)”/);
+    assert.match(describeAudit(kayit('site.branding_uploaded', 'Özel (taslak)'), en).text, /“Özel”/);
   });
 });

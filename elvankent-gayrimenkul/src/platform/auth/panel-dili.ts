@@ -16,7 +16,7 @@ import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
  * Anahtar: PANEL_DIL (i18n/panel-cerez.ts › panelDiliAcik); kapalıyken çerez hiç okunmaz.
  *
  * Çerez yalnız /admin ve /api/admin altında gönderilir: ofis sitesi bu değeri görmez. Platform konsolunun seçimi ayrı
- * çerezdedir ve yalnız /platform altında gönderilir; hesaptaki kayıt (profiles.panel_locale) ortaktır.
+ * çerezdedir ve yalnız /platform ve /api/platform altında gönderilir; hesaptaki kayıt (profiles.panel_locale) ortaktır.
  */
 export { panelDiliAcik };
 
@@ -24,7 +24,10 @@ const CEREZLER = [
   { ad: 'eg_panel_dil', yol: '/admin' },
   { ad: 'eg_panel_dil_api', yol: '/api/admin' },
 ] as const;
-const KONSOL_CEREZI = [{ ad: 'eg_konsol_dil', yol: '/platform' }] as const;
+const KONSOL_CEREZI = [
+  { ad: 'eg_konsol_dil', yol: '/platform' },
+  { ad: 'eg_konsol_dil_api', yol: '/api/platform' },
+] as const;
 type Cerezler = typeof CEREZLER | typeof KONSOL_CEREZI;
 const BIR_YIL = 60 * 60 * 24 * 365;
 
@@ -56,9 +59,10 @@ async function secim(cerezler: Cerezler): Promise<Locale> {
   return panelCerezDili(c, kisi && ozet(kisi));
 }
 
-/** Konsoldan gelen sunucu eylemi: işlemin yapıldığı ekran çevrildiyse konsol dili, değilse Türkçe; konsol isteği değilse null */
+/** Konsoldan gelen sunucu eylemi ya da /api/platform isteği: işlemin yapıldığı ekran çevrildiyse konsol dili, değilse Türkçe; konsol isteği değilse null */
 async function konsolEylemDili(): Promise<Locale | null> {
-  if (!(await cookies()).has(KONSOL_CEREZI[0].ad)) return null;
+  const depo = await cookies();
+  if (!KONSOL_CEREZI.some((c) => depo.has(c.ad))) return null;
   const ekran = (await headers()).get('referer') ?? '';
   return URL.canParse(ekran) && konsolYoluCevrildi(new URL(ekran).pathname) ? secim(KONSOL_CEREZI) : 'tr';
 }

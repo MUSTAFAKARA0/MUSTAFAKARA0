@@ -12,9 +12,9 @@ import {
   type BrandingKind,
 } from '@/modules/media/branding';
 import { logSecurityEvent } from '@/platform/audit';
-import { panelT } from '@/platform/auth/panel-dili';
+import { panelCevirici, panelT } from '@/platform/auth/panel-dili';
 import { requireSuperAdmin } from '@/platform/auth/session';
-import { toActionFailure } from '@/platform/actions';
+import { panelHatasi } from '@/platform/actions';
 import { removeBrandingDraft, uploadBrandingDraft } from '@/site-editor/branding';
 
 export const runtime = 'nodejs';
@@ -62,8 +62,8 @@ export async function POST(request: Request) {
   try {
     res = await uploadBrandingDraft({ db: session.supabase, storage: service, orgId, kind, input: Buffer.from(await file.arrayBuffer()) });
   } catch (error) {
-    if (error instanceof BrandingError) return json({ error: error.message }, 400);
-    return json({ error: toActionFailure(error).error }, 400);
+    if (error instanceof BrandingError) return json({ error: error.ileti(await panelCevirici()) }, 400);
+    return json({ error: (await panelHatasi(error)).error }, 400);
   }
   await logSecurityEvent({ orgId, action: 'site.branding_uploaded', actorId: session.user.id, targetType: 'branding', targetLabel: `${BRANDING_LABEL[kind]} (taslak)` }); // i18n-disi: denetim kaydına yazılan değer
   revalidatePath(`/platform/siteler/${orgId}`, 'layout');
@@ -88,7 +88,7 @@ export async function DELETE(request: Request) {
   try {
     message = await removeBrandingDraft(session.supabase, orgId, kind);
   } catch (error) {
-    return json({ error: toActionFailure(error).error }, 400);
+    return json({ error: (await panelHatasi(error)).error }, 400);
   }
   await logSecurityEvent({ orgId, action: 'site.branding_uploaded', actorId: session.user.id, targetType: 'branding', targetLabel: `${BRANDING_LABEL[kind]} kaldırıldı (taslak)` }); // i18n-disi: denetim kaydına yazılan değer
   revalidatePath(`/platform/siteler/${orgId}`, 'layout');

@@ -87,7 +87,7 @@ describe('I18N-P anahtar: PANEL_DIL kapalıysa panel Türkçedir', () => {
 describe('I18N-P bağımsızlık: panel dili ile site dili birbirini değiştirmez', () => {
   test('panel çerezi yalnız /admin ve /api/admin, konsolun ayrı çerezi yalnız /platform altında gönderilir; site ve proxy onları okumaz', () => {
     const s = read('src/platform/auth/panel-dili.ts');
-    assert.deepEqual([...s.matchAll(/ad: '(\w+)', yol: '([\w/]+)'/g)].map((m) => [m[1], m[2]]), [['eg_panel_dil', '/admin'], ['eg_panel_dil_api', '/api/admin'], ['eg_konsol_dil', '/platform']]);
+    assert.deepEqual([...s.matchAll(/ad: '(\w+)', yol: '([\w/]+)'/g)].map((m) => [m[1], m[2]]), [['eg_panel_dil', '/admin'], ['eg_panel_dil_api', '/api/admin'], ['eg_konsol_dil', '/platform'], ['eg_konsol_dil_api', '/api/platform']]);
     for (const f of ['src/proxy.ts', 'src/site-config/load.ts', 'src/app/t/[tenant]/layout.tsx', 'src/app/karay/layout.tsx']) assert.doesNotMatch(read(f), /panel-dili|panel_dil|konsol_dil/, f);
     assert.doesNotMatch(s, /eg:dil|x-site-locale|languages/);
   });

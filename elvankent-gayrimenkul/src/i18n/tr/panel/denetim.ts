@@ -57,6 +57,7 @@ export const DENETIM = modul('panel/denetim', {
   'olay.site.draft_saved': 'Web sitesi taslağını düzenledi',
   'olay.site.draft_saved.bolum': 'Web sitesi taslağını düzenledi ({bolum})',
   temaSatiri: 'Tema: {eski} → {yeni}',
+  surumAdi: 'Sürüm {no}',
   'olay.site.published': 'Web sitesi değişikliklerini yayınladı ({surum})',
   yeniSurum: 'yeni sürüm',
   notSatiri: 'Not: {not}',
