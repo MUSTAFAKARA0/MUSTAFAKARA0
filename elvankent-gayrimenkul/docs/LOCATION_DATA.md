@@ -2,7 +2,7 @@
 
 ## Mevcut durum
 
-- Model: `cities` → `districts` → `neighborhoods` (ad üst öğeye göre benzersiz; slug'lar URL'lerde kullanılır). Türkiye geneli veri için model değişikliği gerekmez.
+- Model: `cities` → `districts` → `neighborhoods` (ad üst öğeye göre benzersiz; slug'lar URL'lerde kullanılır). Kayıt türü (mahalle, köy, semt), semt adları ve "mahallem listede yok" bildirimi bekleyen `location_places` geçişiyle gelir ([runbook](../supabase/ops/location_places/README.md)); uygulama onsuz da çalışır.
 - Stage 3 eklemeleri:
   - Resmî kod alanları (`cities.code` = plaka kodu, `districts.code`, `neighborhoods.code`; migration `20260928000003`).
   - Ölçek düzeltmesi: API istek başına en fazla 1000 satır döndürdüğünden referans veriler 1000'erlik sayfalarla okunur. Panel, mahalleleri seçilen ilçeye göre sunucudan ister; ~50 bin mahallenin tamamı tarayıcıya gönderilmez.
@@ -31,7 +31,8 @@ Ankara;Etimesgut;Elvankent;06;;;39.9472;32.6231
 - Mahallesi boş satır yalnız ili ve ilçeyi, ilçesi de boş satır yalnız ili ekler.
 - Kodu ya da koordinatı boş bırakılan satır, kayıtlı kodu ve koordinatı silmez.
 - İsteğe bağlı 9. sütun `adres_adi`: mahallenin sitedeki adresi adından farklıysa yazılır (ör. `Ahi Mesut` → `ahimesut`); yinelenen kayıt oluşmaz.
-- BÜYÜK HARF adlar düzeltilir ("ANKARA" → "Ankara"), sondaki "Mah." / "Mahallesi" atılır.
+- İsteğe bağlı `tur` (mahalle, köy, semt; `location_places` geçişi gerekir) ve `belediye`: aynı ilçede aynı adlı iki yer bunlarla ayrılır (`Cumhuriyet (Besni)`, köyde adres `ad-koy`). Ayrılamıyorsa satır hata verir, biri ötekinin üstüne yazılmaz.
+- Tamamı BÜYÜK HARF adlar düzeltilir ("ANKARA" → "Ankara"); karışık yazılmış ad ("100.Yıl", "P.T.T") değişmez. Sondaki "Mah." / "Mahallesi" atılır.
 - Türkiye dışı koordinatlı satırlar reddedilir.
 - Kaynak Excel ise CSV (UTF-8) olarak kaydedin ve sütun adlarını yukarıdaki gibi yazın.
 
@@ -46,6 +47,19 @@ npm run import:locations -- --file=konumlar.csv --apply    # veritabanına yazar
 - Önce **demo projesinde** deneyin; sonra canlıda (öncesinde yedek).
 - Sitedeki listeler en geç 1 saat içinde güncellenir (referans veri önbelleği).
 - Mahalle merkez koordinatları kaynakta yoksa haritada ilçe/il merkezi kullanılır.
+
+## Türkiye geneli mahalle ve köy listesi
+
+Liste depoda yoktur ve kaynağı seçilmemiştir. Lisansı doğrulanınca canlı için geri alınabilir betikler üretilir:
+
+```bash
+node scripts/mahalle-paketi.mjs --dosya=liste.csv --cikti=<depo dışında klasör> --kaynak="Kurum, tarih"
+```
+
+- CSV: `il;ilce;ad;tur;belediye`. Koordinat alınmaz; harita ilçe merkezini "yaklaşık" yazısıyla gösterir.
+- Ankara Etimesgut ve Sincan satırları atlanır; bu iki ilçenin kayıtları değişmez.
+- Bilinmeyen ilçe, tür ya da ayrılamayan ad varsa dosya üretilmez.
+- Sıra: mahalleleri ilçeye göre okuyan uygulama sürümü → `location_data` → `location_places` → üretilen 01–05. Her adım ayrı onay ister.
 
 ## Lisans kaydı: il ve ilçe verisi
 

@@ -102,7 +102,7 @@ begin
     perform pg_advisory_xact_lock(hashtextextended('karays.missing_neighborhood:' || new.organization_id::text, 0));
     if (select count(*) from public.missing_neighborhood_reports r
          where r.organization_id = new.organization_id and r.created_at > now() - interval '1 day') >= 50 then
-      raise exception 'missing_neighborhood_limit' using errcode = 'P0001', hint = 'Bugün çok sayıda bildirim gönderildi. Yarın yeniden deneyin.';
+      raise exception 'rate_limited' using errcode = 'P0001';
     end if;
   end if;
   return new;

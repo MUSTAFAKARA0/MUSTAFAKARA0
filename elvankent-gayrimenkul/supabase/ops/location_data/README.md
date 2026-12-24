@@ -38,7 +38,7 @@ Elvankent semtindeki ilanlarda hangisini kullanacağına karar vermeli ve hep ay
 - **Çöp kutusundaki ilan** güncellenmez (veritabanı silinmiş ilanı değiştirtmez). Geri yüklenirse sitedeki noktası eski merkezde kalabilir;
   ilanın konum adımında adres ya da harita noktası değiştirilip kaydedilince yenilenir.
 - **Geri alıp yeniden uygulama:** geri alırken kullanıldığı için bırakılan satırın kaydı tutulmaz; ikinci geri alma o satırı silmez. Zararsızdır.
-- **Aynı adlı ilçeler** (51 ilde "Merkez", 3 ilde "Yenişehir"): bir ofisin iki ilde aynı adlı ilçede ilanı varsa sitedeki bölge seçicisi
-  ikisini karıştırabilir. Tek ilde çalışan ofisi etkilemez.
+- **Aynı adlı ilçeler** (25 ad birden çok ilde; 51 ilde "Merkez"): bölge seçicisi il ve ilçeyi birlikte tutar. Adreste yalnız ilçe varsa ve ofisin
+  birden çok ilde ilanı varsa ziyaretçiye il sorulur.
 
 Listeler sitede ve panelde en geç 1 saat içinde yenilenir (önbellek).
