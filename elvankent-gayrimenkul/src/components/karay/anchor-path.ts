@@ -6,7 +6,9 @@ export function karayPagePath(pathname: string): string {
   return pathname.replace(/^\/karay(?=\/|$)/, '').replace(/\/+$/, '') || '/';
 }
 
-/** İki yol aynı tanıtım sayfasını mı gösteriyor (yasal sayfalar ve diğer yollar ayrı sayılır) */
+const SAYFALAR = ['/', '/en'];
+
+/** İki yol aynı tanıtım sayfasını mı gösteriyor (İngilizcesi, yasal sayfalar ve diğer yollar ayrı sayılır) */
 export function sameKarayPage(a: string, b: string): boolean {
-  return a === b || (karayPagePath(a) === '/' && karayPagePath(b) === '/');
+  return a === b || (SAYFALAR.includes(karayPagePath(a)) && karayPagePath(a) === karayPagePath(b));
 }

@@ -5,11 +5,17 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
+import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
+import { KARAY_VITRIN } from '@/i18n/tr/karay/vitrin';
 import { planComparison } from '@/components/karay/plans';
 
 const dir = new URL('../../src/components/karay/', import.meta.url);
-const page = readFileSync(new URL('../../src/app/karay/page.tsx', import.meta.url), 'utf8');
-const files = [['page.tsx', page], ...readdirSync(dir).filter((f) => /\.(tsx|ts)$/.test(f) && !/(logic|karay-lead-form)/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')])];
+// Metin sözlükte: dosyalar Türkçe metinleriyle okunur (support/turkce-kaynak); sözlüğün kendisi de taranır
+const page = await turkceKaynak('src/app/karay/page.tsx');
+const sozluk = [KARAY_TANITIM, KARAY_VITRIN].map((m) => [`${m.ad}.ts`, Object.values(m.tr).map((v) => `'${v}'`).join('\n')]);
+const files = [['page.tsx', page], ...sozluk];
+for (const f of readdirSync(dir).filter((f) => /\.(tsx|ts)$/.test(f) && !/(logic|karay-lead-form)/.test(f))) files.push([f, await turkceKaynak(`src/components/karay/${f}`)]);
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 
 /** Okunur metin: tırnaklı dizgeler ve JSX metin düğümleri (sınıf adı gibi görünenler hariç) */
@@ -55,7 +61,7 @@ describe('rakamlar sabitlerden türetilir', () => {
   });
   test('hero ürün çizimi örnek olduğunu söyler; yorum/puan/yüzde içermez', () => {
     assert.match(page, /Örnek arayüz çizimi; ad ve sayılar örnektir\./);
-    const mock = readFileSync(new URL('hero-mock.tsx', dir), 'utf8');
+    const mock = files.find(([f]) => f === 'hero-mock.tsx')[1];
     assert.match(mock, /aria-hidden="true"/);
     for (const t of copyOf(mock)) assert.doesNotMatch(t, /%|★|puan|yorum/i, t);
   });

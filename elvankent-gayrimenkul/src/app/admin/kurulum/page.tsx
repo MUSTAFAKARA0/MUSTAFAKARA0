@@ -12,6 +12,7 @@ import { selectableFamilies } from '@/modules/platform/design-access';
 import { getSiteAdmin } from '@/modules/platform/sites';
 import { panelBasligi } from '@/platform/auth/panel-dili';
 import { requirePageContext } from '@/platform/auth/session';
+import { paletAdlari } from '@/site-factory/tasarim-dili';
 import { familyOptions } from '@/site-editor/families';
 import { previewBrand } from '@/app/admin/(panel)/site/site-data';
 
@@ -46,6 +47,7 @@ export default async function SetupPage() {
           families={families}
           brand={previewBrand(site)}
           darkAllowed={site.overrides.dark_mode === true}
+          paletAdlari={paletAdlari()}
           initialStep={resumeStep(setup)}
           initialFamily={initialFamily(allowed, setup.selectedFamily, site.published.style.origin?.family ?? null)}
         />

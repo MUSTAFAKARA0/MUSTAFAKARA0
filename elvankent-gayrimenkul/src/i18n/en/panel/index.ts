@@ -13,6 +13,7 @@ import ayarIslem from '@/i18n/en/panel/ayar-islem';
 import ayarlar from '@/i18n/en/panel/ayarlar';
 import bildirim from '@/i18n/en/panel/bildirim';
 import brosur from '@/i18n/en/panel/brosur';
+import brosurMetni from '@/i18n/en/panel/brosur-metni';
 import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
 import denetim from '@/i18n/en/panel/denetim';
@@ -105,6 +106,7 @@ export const EN_PANEL: Kayit = {
   'panel/ayarlar': ayarlar,
   'panel/bildirim': bildirim,
   'panel/brosur': brosur,
+  'panel/brosur-metni': brosurMetni,
   'panel/bugun': bugun,
   'panel/davet': davet,
   'panel/denetim': denetim,

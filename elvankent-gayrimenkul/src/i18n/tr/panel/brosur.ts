@@ -1,6 +1,6 @@
 import { modul } from '@/i18n/cekirdek';
 
-/** İlan broşürünün panel kısmı: araç çubuğu ve paket kartı. Yazdırılan broşür müşteriye verilen Türkçe belgedir */
+/** İlan broşürünün panel kısmı: araç çubuğu ve paket kartı. Yazdırılan broşürün metni ayrıdır (panel/brosur-metni) */
 export const BROSUR = modul('panel/brosur', {
   baslik: 'İlan broşürü',
   paketDisi: 'PDF broşür planınızda bulunmuyor',
@@ -9,4 +9,6 @@ export const BROSUR = modul('panel/brosur', {
   ilanaDon: 'İlana dön',
   yazdirmaNotu: 'Yazdırma penceresinde “PDF olarak kaydet” seçeneğini kullanabilirsiniz.',
   yazdir: 'Yazdır / PDF',
+  /** Yalnız panel dili ya da ofis sitesinin İngilizcesi açıkken */
+  brosurDili: 'Broşür dili',
 });

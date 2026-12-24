@@ -1,0 +1,38 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { KARAY_FORMU } from '@/i18n/tr/karay/form';
+
+const en = {
+  istegeBagli: '(optional)',
+  talepTuru: 'Type of enquiry',
+  bilgiAl: 'Request information',
+  demoTalep: 'Request a demo',
+  adSoyad: 'Full name',
+  emlakOfisi: 'Estate agency',
+  eposta: 'Email',
+  epostaIpucu: 'Please give an email address or a phone number.',
+  telefon: 'Phone',
+  sehir: 'City',
+  mesajiniz: 'Your message',
+  mesajOrnegi: 'Tell us briefly about your agency and what you need (for example number of listings, current website, domain).',
+  webSitesi: 'Website',
+  aydinlatmaMetni: 'personal data protection notice (KVKK)',
+  okudum: 'I have read the {metin} on how my personal data is processed in order to answer my enquiry. (The official text is in Turkish.)',
+  gonderiliyor: 'Sending…',
+  demoGonder: 'Send demo request',
+  bilgiGonder: 'Send enquiry',
+  basariAciklama: 'This enquiry goes to the KARAYS team; it is not shared with any estate agency.',
+  enFazla: 'At most {max} characters.',
+  adGerekli: 'Enter your full name.',
+  epostaGecersiz: 'Enter a valid email address.',
+  telefonGecersiz: 'Enter a valid phone number.',
+  kvkkGerekli: 'To continue, tick the box to say you have read the personal data protection notice (KVKK).',
+  iletisimGerekli: 'Enter an email address or a phone number.',
+  alindi: 'We have received your enquiry. We will contact you as soon as we can.',
+  demoAlindi: 'We have received your demo request. We will contact you to arrange a suitable time.',
+  cokHizli: 'The form was sent too quickly. Please wait a few seconds and try again.',
+  isaretliAlanlar: 'Please check the highlighted fields.',
+  kullanilamiyor: 'The form is not available at the moment. Please try again later.',
+  cokTalep: 'Too many enquiries were sent in a short time. Please try again later.',
+  gonderilemedi: 'Your enquiry could not be sent. Please try again.',
+} satisfies Ceviri<typeof KARAY_FORMU>;
+export default en;

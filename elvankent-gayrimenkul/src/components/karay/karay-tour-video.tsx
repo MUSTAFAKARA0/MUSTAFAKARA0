@@ -1,6 +1,9 @@
 'use client';
 
+import { useT } from '#i18n';
 import { useEffect, useRef, useState } from 'react';
+import { DIL_ADLARI } from '@/i18n/cekirdek';
+import { KARAY_VITRIN } from '@/i18n/tr/karay/vitrin';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
@@ -12,6 +15,7 @@ import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
  * Poster (~63 KB) sayfa açılırken inmez: video ekrana ~800 px kala (ya da odak/oynatma etkileşimiyle) yüklenir; ilk açılış baytları ve LCP korunur.
  */
 export function KarayTourVideo() {
+  const t = useT(KARAY_VITRIN);
   const v = PLATFORM_BRAND.video;
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
@@ -44,14 +48,14 @@ export function KarayTourVideo() {
         poster={near ? v.poster : undefined}
         width={v.width}
         height={v.height}
-        aria-label={`${PLATFORM_BRAND.name} ürün tanıtımı: bir müşteri mesajının talepten sunuma, randevudan satış takibine uzanan yolu (Türkçe seslendirmeli)`}
+        aria-label={t('videoAdi', { marka: PLATFORM_BRAND.name })}
         className="block aspect-video h-auto w-full"
       >
         <source src={v.mp4} type="video/mp4" />
-        <track kind="captions" src={v.captions} srcLang="tr" label="Türkçe" />
-        Tarayıcınız video oynatmayı desteklemiyor.{' '}
+        <track kind="captions" src={v.captions} srcLang="tr" label={DIL_ADLARI.tr.ad} />
+        {t('videoYok')}{' '}
         <a href={v.mp4} className="underline">
-          Videoyu indirin
+          {t('videoIndir')}
         </a>
         .
       </video>

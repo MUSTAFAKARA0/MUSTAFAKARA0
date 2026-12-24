@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
+import NextLink from 'next/link';
+import { getT } from '#i18n';
+import { NotFoundView } from '@/components/common/error-view';
 import { RootNotFound, rootNotFoundMetadata } from '@/components/common/root-not-found';
+import SiteLink from '@/components/common/site-link';
+import { GIRIS_SAYFASI } from '@/i18n/tr/panel/giris-sayfasi';
+import { kok404Dili } from '@/platform/auth/kok-404-dili';
 import './globals.css';
 
 /**
@@ -13,14 +20,28 @@ import './globals.css';
  * Bilerek next/font kullanılmaz (sistem yazı tipi): paketleyici bu dosyanın yazı
  * tiplerini TÜM rotaların ön yükleme listesine ekliyor, KARAY yüzeyleri de kiracı
  * yazı tiplerini indiriyordu.
+ *
+ * Dil: kok404Dili (İngilizce panel ve karays.com/en). Dil anahtarları kapalıyken sayfa derlemede üretilir.
  */
-export const metadata = rootNotFoundMetadata;
+export async function generateMetadata(): Promise<Metadata> {
+  const { dil } = await kok404Dili();
+  if (dil === 'tr') return rootNotFoundMetadata;
+  return { ...rootNotFoundMetadata, title: getT(GIRIS_SAYFASI)('yok.sayfa') };
+}
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const { dil, panel } = await kok404Dili();
+  const t = getT(GIRIS_SAYFASI);
   return (
-    <html lang="tr">
+    <html lang={dil}>
       <body className="min-h-dvh">
-        <RootNotFound />
+        {dil === 'tr' ? (
+          <RootNotFound />
+        ) : (
+          <main className="flex min-h-dvh items-center">
+            <NotFoundView title={t('yok.baslik')} description={t('yok.aciklama')} link={panel ? NextLink : SiteLink} />
+          </main>
+        )}
       </body>
     </html>
   );

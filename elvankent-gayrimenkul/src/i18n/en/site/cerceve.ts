@@ -15,6 +15,7 @@ const en = {
   yakinda: 'Our website is coming soon',
   bakimda: 'Our website is briefly down for maintenance',
   yakindaAciklama: 'We are getting our new website ready.',
+  askidaAciklama: 'This website is temporarily unavailable. Please try again later.',
   bakimdaAciklama: 'We will be back shortly. Thank you for your patience.',
   onizleme: 'PREVIEW · You are seeing unpublished changes; the live site is not affected.',
   onizlemedenCik: 'Exit preview',

@@ -11,6 +11,7 @@ import {
   tenantKeyForHost,
   type TenantHostConfig,
 } from '@/platform/tenant/host';
+import { KARAY_EN_IC_ROTA, karayEnAltindaMi, karayEnMi } from '@/i18n/karay-dil';
 import { dilYolu } from '@/i18n/yol';
 import { kiraciParcasi, SITE_LOCALE_HEADER } from '@/platform/tenant/dil-anahtari';
 import { hstsForHost } from '@/platform/tenant/hsts';
@@ -145,14 +146,24 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     return privateHeaders(response);
   }
 
+  // karays.com'un İngilizcesi (KARAY_DIL=1): /karay/en, ayrılmış alan adında /en. Kapalıyken yol olduğu gibi kalır ve 404 verir
+  if ((route.kind === 'karay' && karayEnMi(pathname)) || (route.kind === 'karay-rewrite' && karayEnMi(`/karay${pathname}`))) {
+    requestHeaders.set(SITE_LOCALE_HEADER, 'en');
+    const target = request.nextUrl.clone();
+    target.pathname = KARAY_EN_IC_ROTA;
+    return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
+  }
+
   // API rotaları yeniden yazılmaz; kiracı başlığı güvenilir değerle iletilir
   if (route.kind === 'api' || route.kind === 'karay') {
+    if (karayEnAltindaMi(pathname)) requestHeaders.set(SITE_LOCALE_HEADER, 'en');
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
   if (route.kind === 'karay-rewrite') {
     // KARAY'a ayrılmış alan adında kök ve diğer yollar KARAY sayfasına gider
     const target = request.nextUrl.clone();
     target.pathname = `/karay${pathname === '/' ? '' : pathname}`;
+    if (karayEnAltindaMi(target.pathname)) requestHeaders.set(SITE_LOCALE_HEADER, 'en');
     return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
   }
 

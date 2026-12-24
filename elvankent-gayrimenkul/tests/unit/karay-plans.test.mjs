@@ -17,10 +17,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX, PLAN_IDS } from '@/platform/features/catalog';
 import * as PLANS from '@/components/karay/plans';
+import { tanitimIcerigi } from '@/components/karay/content';
 const { CARD_PLAN_KEYS, PLAN_NAMES, isShownOnSite, planComparison, planPhrase, plansWith } = PLANS;
+import { ROLES as ROLE_IDS } from '@/platform/auth/permissions';
+import { trCevirici } from '@/i18n/cekirdek';
+import { KARAY_PAKET } from '@/i18n/tr/karay/paket';
+import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
+import { ROLLER } from '@/i18n/tr/panel/roller';
 import { LOCKED_DESIGN_KEYS } from '@/modules/onboarding/setup-state';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+// Metinler sözlükte (i18n/tr/karay/tanitim.ts); içerik dizileri sayfadaki gibi kurulur
+const sozluk = Object.values(KARAY_TANITIM.tr);
+const icerik = tanitimIcerigi(trCevirici(KARAY_TANITIM), trCevirici(KARAY_PAKET), trCevirici(ROLLER));
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 
 describe('KP paket karşılaştırması', () => {
@@ -82,12 +91,11 @@ describe('KP paket karşılaştırması', () => {
 
   test('KP-05 özel alan adı her pakette (kod); sayfa "Kurumsal\'a özel" demez', () => {
     assert.deepEqual(plansWith(['domain.custom']), [...PLAN_IDS]);
-    const content = strip(read('src/components/karay/content.ts'));
-    assert.doesNotMatch(content, /alan ad[ıi][^'`]*(yalnız|sadece)[^'`]*Kurumsal/i);
+    for (const metin of [...sozluk, strip(read('src/components/karay/content.ts'))]) assert.doesNotMatch(metin, /alan ad[ıi][^'`]*(yalnız|sadece)[^'`]*Kurumsal/i);
   });
 
   test('KP-06 elle kopyalanmış etiket / hücre ve fiyat rakamı yok', () => {
-    const files = ['src/components/karay/plan-table.tsx', 'src/components/karay/content.ts', 'src/app/karay/page.tsx'].map((f) => [f, strip(read(f))]);
+    const files = ['src/components/karay/plan-table.tsx', 'src/components/karay/content.ts', 'src/app/karay/page.tsx', 'src/i18n/tr/karay/tanitim.ts'].map((f) => [f, strip(read(f))]);
     for (const [f, src] of files) {
       // Paket adları ve paket kümeleri yalnız plans.ts'ten (PLAN_NAMES / planPhrase / plansWith); dosyada elle yazılmaz
       for (const name of ['Başlangıç', 'Profesyonel', 'Kurumsal'])
@@ -97,16 +105,16 @@ describe('KP paket karşılaştırması', () => {
     const table = files[0][1];
     // Tablo satır etiketlerini katalogdan okur
     for (const k of FEATURE_KEYS) assert.ok(!table.includes(FEATURE_LABELS[k]), `plan-table.tsx: "${FEATURE_LABELS[k]}" katalogdan okunmalı`);
-    assert.match(table, /planComparison\(\)/);
-    assert.match(table, /PLAN_NAMES/);
+    assert.match(table, /planComparison\(undefined, etiketHaritasi\(OZELLIKLER, 'ozellik', getT\(OZELLIKLER\)\)\)/);
+    assert.match(table, /PLAN_NAMES = planNames\(t\)/);
     assert.doesNotMatch(table, /baslangic:\s*(true|false)/);
   });
 
   test('KP-07 SSS ürünle çelişmez', () => {
-    const content = strip(read('src/components/karay/content.ts'));
-    const faq = content.slice(content.indexOf('export const FAQ'), content.indexOf('] as const', content.indexOf('export const FAQ')));
+    assert.ok(icerik.FAQ.length >= 8, `${icerik.FAQ.length} soru`);
+    const faq = icerik.FAQ.map((f) => `${f.q}\n${f.a}`).join('\n');
     // Eski çelişki: "Evet. N tema ... ayarlanabilir" (kodda kurulumdan sonra tema/aile/palet/yazı tipi kilitli: A10)
-    assert.doesNotMatch(faq, /Evet\.\s*\$\{THEME_LIST\.length\} tema/);
+    assert.doesNotMatch(faq, /Evet\.\s*\d+ tema/);
     assert.deepEqual(
       [...LOCKED_DESIGN_KEYS].sort(),
       ['brand.accent_color', 'brand.primary_color', 'colors', 'style.origin.family', 'theme', 'typography'].sort(),
@@ -127,8 +135,7 @@ describe('KP paket karşılaştırması', () => {
   });
 
   test('KP-08 hukuki vaat yok; paket bölümü katalogdan', () => {
-    const content = strip(read('src/components/karay/content.ts'));
-    assert.doesNotMatch(content, /silinmez|asla silin|kalıcı olarak saklan|garanti ed/i);
+    for (const metin of [...sozluk, strip(read('src/components/karay/content.ts'))]) assert.doesNotMatch(metin, /silinmez|asla silin|kalıcı olarak saklan|garanti ed/i);
     const page = strip(read('src/app/karay/page.tsx'));
     assert.match(page, /<PlanCards \/>/);
     assert.match(page, /<PlanTable \/>/);
@@ -154,15 +161,14 @@ describe('KP paket karşılaştırması', () => {
   });
 
   test('KP-10 modül rozeti katalogla birebir: paket dışı kısmı olan kart bunu rozetinde söyler (D-2)', () => {
-    const src = strip(read('src/components/karay/content.ts'));
-    // Kart metni bir planPhrase(...) içeriyorsa (özelliğin bir kısmı üst pakette), kartta "more" rozet eki olmalı
-    const cards = src.slice(src.indexOf('export const MODULES'), src.indexOf('];', src.indexOf('export const MODULES'))).split(/\n  \{\n/).slice(1);
+    // Kart metni bir paket adı içeriyorsa (özelliğin bir kısmı üst pakette), kartta "more" rozet eki olmalı
+    const cards = icerik.MODULES;
     assert.ok(cards.length >= 10, `${cards.length} kart`);
-    for (const c of cards) {
-      const key = c.match(/key: '(\w+)'/)?.[1];
-      const mixed = /planPhrase\(/.test(c.slice(c.indexOf('text:'), c.indexOf('\n', c.indexOf('text:'))));
-      if (mixed && !/\bplan: /.test(c)) assert.match(c, /more: \{/, `${key}: kart metni üst paketi anıyor ama rozet "Tüm paketler" diyor`);
-    }
+    const mixed = cards.filter((c) => Object.values(PLAN_NAMES).some((ad) => c.text.includes(ad)));
+    assert.ok(mixed.length >= 4, 'paket adı anan kartlar bulundu');
+    for (const c of mixed) if (!c.plan) assert.ok(c.more, `${c.key}: kart metni üst paketi anıyor ama rozet "Tüm paketler" diyor`);
+    for (const c of mixed) if (c.more) assert.ok(c.text.includes(planPhrase(c.more.keys)), `${c.key}: metindeki paketler rozettekiyle aynı`);
+    assert.deepEqual(icerik.ROLES.length, ROLE_IDS.length);
     const page = strip(read('src/app/karay/page.tsx'));
     assert.match(page, /m\.more/);
   });

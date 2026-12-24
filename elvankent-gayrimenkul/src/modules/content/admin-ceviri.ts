@@ -29,6 +29,14 @@ export async function kaynakMetni(ctx: OrgContext, tur: CeviriTuru, id: string):
   return { intro: intro ?? null, body: body ?? null, faqs: faqs ?? [], ozet: JSON.stringify(Object.entries(r).filter(([k]) => k !== 'organization_id').sort(([a], [b]) => a.localeCompare(b))) };
 }
 
+/** Broşür: ilanın kayıtlı İngilizcesi (oturum istemcisi: yayında olmayan ilanda da). Başlık ve açıklamanın ikisi de yazılmadıysa null, Türkçe metin gösterilir */
+export async function ilanCevirisi(ctx: OrgContext, id: string): Promise<{ title: string; description: string } | null> {
+  const { data, error } = await ctx.supabase.from('content_translations').select('fields').eq('organization_id', ctx.org.id).eq(CEVIRI_SUTUNU.ilan, id).eq('locale', 'en').maybeSingle();
+  if (error && !ceviriTablosuYok(error)) console.error('[ceviri] broşürde okunamadı', error.code);
+  const { title, description } = ceviriAlanlari(data?.fields);
+  return title && description ? { title, description } : null;
+}
+
 export interface CeviriPaneli {
   kaynak: KaynakMetin;
   kayit: CeviriAlanlari | null;

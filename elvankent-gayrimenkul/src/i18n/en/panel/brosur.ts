@@ -9,5 +9,6 @@ const en = {
   ilanaDon: 'Back to the listing',
   yazdirmaNotu: 'In the print window, you can choose “Save as PDF”.',
   yazdir: 'Print / PDF',
+  brosurDili: 'Brochure language',
 } satisfies Ceviri<typeof BROSUR>;
 export default en;

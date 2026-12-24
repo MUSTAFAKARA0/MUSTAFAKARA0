@@ -1,3 +1,5 @@
+import { etiketHaritasi, trCevirici, type T } from '@/i18n/cekirdek';
+import { KARAY_PAKET } from '@/i18n/tr/karay/paket';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX, PLAN_IDS, type FeatureKey, type PlanId } from '@/platform/features/catalog';
 
 /*
@@ -9,7 +11,13 @@ import { FEATURE_ENFORCEMENT, FEATURE_KEYS, FEATURE_LABELS, PLAN_FEATURE_MATRIX,
 type Matrix = Record<PlanId, readonly FeatureKey[]>;
 
 /** Paketlerin müşteriye gösterilen adı (panelin yükseltme mesajlarındaki adlarla aynı) */
-export const PLAN_NAMES: Record<PlanId, string> = { baslangic: 'Başlangıç', profesyonel: 'Profesyonel', kurumsal: 'Kurumsal' };
+export const PLAN_NAMES: Record<PlanId, string> = etiketHaritasi(KARAY_PAKET, 'paket');
+/** Paket adları sayfanın dilinde */
+export const planNames = (t: T<typeof KARAY_PAKET.tr>): Record<PlanId, string> => etiketHaritasi(KARAY_PAKET, 'paket', t);
+
+/** "A, B ve C" */
+export const joinNames = (names: readonly string[], t: T<typeof KARAY_PAKET.tr>): string =>
+  names.length > 1 ? t('veIle', { ilk: names.slice(0, -1).join(', '), son: names[names.length - 1] }) : (names[0] ?? '');
 
 /**
  * Sitede anlatılan haklar: AÇIK İZİN LİSTESİ. Katalog ana dalda büyüdükçe yeni bir anahtar kendiliğinden sayfaya düşmez;
@@ -57,20 +65,20 @@ export function plansWith(keys: readonly FeatureKey[], matrix: Matrix = PLAN_FEA
 }
 
 /** "Profesyonel ve Kurumsal", "Kurumsal" ya da "Tüm paketler" */
-export function planPhrase(keys: readonly FeatureKey[], matrix: Matrix = PLAN_FEATURE_MATRIX): string {
+export function planPhrase(keys: readonly FeatureKey[], matrix: Matrix = PLAN_FEATURE_MATRIX, t: T<typeof KARAY_PAKET.tr> = trCevirici(KARAY_PAKET)): string {
   const ids = plansWith(keys, matrix);
-  if (ids.length === PLAN_IDS.length) return 'Tüm paketler';
-  const names = ids.map((p) => PLAN_NAMES[p]);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ve ${names[names.length - 1]}` : (names[0] ?? '');
+  if (ids.length === PLAN_IDS.length) return t('tumPaketler');
+  const names = planNames(t);
+  return joinNames(ids.map((p) => names[p]), t);
 }
 
 export type PlanRow = { key: FeatureKey; label: string; plans: Record<PlanId, boolean> };
 
 /** Karşılaştırma tablosu: gösterilebilir her anahtar; önce her pakette olanlar, sonra üst paketlere eklenenler (katalog sırası korunur) */
-export function planComparison(matrix: Matrix = PLAN_FEATURE_MATRIX): PlanRow[] {
+export function planComparison(matrix: Matrix = PLAN_FEATURE_MATRIX, labels: Record<FeatureKey, string> = FEATURE_LABELS): PlanRow[] {
   const rows = FEATURE_KEYS.filter(isShownOnSite).map((key) => ({
     key,
-    label: FEATURE_LABELS[key],
+    label: labels[key],
     plans: Object.fromEntries(PLAN_IDS.map((p) => [p, matrix[p].includes(key)])) as Record<PlanId, boolean>,
   }));
   const first = (r: PlanRow) => {

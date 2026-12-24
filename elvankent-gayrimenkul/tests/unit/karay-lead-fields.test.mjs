@@ -17,7 +17,7 @@ describe('KARAYS formu', () => {
   test('KL-01 ad, ofis ve şehir tek satıra iner; form bu kuralları kullanır', () => {
     const d = parse({ fullName: ' Ayşe\r\nÖrnek ', company: 'Örnek\nEmlak', city: 'An\tkara' }).data;
     assert.deepEqual([d.fullName, d.company, d.city], ['Ayşe Örnek', 'Örnek Emlak', 'An kara']);
-    assert.match(readFileSync(new URL('../../src/app/actions/karay.ts', import.meta.url), 'utf8'), /\.\.\.karayLeadFields,/);
+    assert.match(readFileSync(new URL('../../src/app/actions/karay.ts', import.meta.url), 'utf8'), /\.\.\.makeKarayLeadFields\(t\),/);
     assert.equal(parse({ fullName: '\n a \n' }).success, false);
   });
   test('KL-02 e-posta: geçerli adres küçük harfe çevrilir; adres dışı parça içeren değer reddedilir; boş geçer', () => {

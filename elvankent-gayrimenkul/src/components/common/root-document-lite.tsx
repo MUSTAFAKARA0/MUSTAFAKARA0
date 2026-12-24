@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/cekirdek';
 import { VercelInsights } from '@/components/common/vercel-insights';
 import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 
@@ -6,9 +7,9 @@ import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
  * (KARAYS sayfası) için. Bir istemci bileşeni, render edilmese bile rotanın grafında statik içe aktarılıysa betik paketine girer;
  * bu yüzden Toaster bu dosyadan hiç içe aktarılmaz (ilk betik paketi ~13 KB gzip küçülür). Ölçüm yalnızca çerez onayıyla yüklenir.
  */
-export function RootDocumentLite({ children }: { children: React.ReactNode }) {
+export function RootDocumentLite({ children, lang = 'tr' }: { children: React.ReactNode; lang?: Locale }) {
   return (
-    <html lang="tr" data-scroll-behavior="smooth">
+    <html lang={lang} data-scroll-behavior="smooth">
       <body className="min-h-dvh">
         {/* Sayfa etkinleşmeden yazılanlar kaybolmasın (RootDocument ile aynı) */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
