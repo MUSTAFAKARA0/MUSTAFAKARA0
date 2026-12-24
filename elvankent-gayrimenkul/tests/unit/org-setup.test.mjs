@@ -13,6 +13,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
 import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import {
@@ -392,10 +393,14 @@ describe('SU-07 otomatik davet', () => {
     }
     assert.doesNotMatch(service, /deleteUser|delete\(\)/);
   });
-  test('arayüz "e-posta sağlayıcısı tarafından kabul edildi" der; "ulaştı" / "teslim edildi" demez', () => {
-    const card = read('src/components/platform/owner-invitation.tsx');
-    assert.match(card, /e-posta sağlayıcısı tarafından kabul edildi/);
-    assert.doesNotMatch(card, /ulaştı|teslim edildi/);
+  test('arayüz "e-posta sağlayıcısı tarafından kabul edildi" der; "ulaştı" / "teslim edildi" demez', async () => {
+    const card = await turkceKaynak('src/components/platform/owner-invitation.tsx');
+    const metinler = Object.values(SAHIP_DAVETI.tr).join('\n');
+    for (const k of ['kabul', 'ilkGonderildi']) {
+      assert.match(SAHIP_DAVETI.tr[k], /e-posta sağlayıcısı tarafından kabul edildi/);
+      assert.ok(card.includes(`t('${k}', {`), k);
+    }
+    assert.doesNotMatch(card + metinler, /ulaştı|teslim edildi/);
   });
   test('gönderildi işareti yazılamazsa uyarı döner', () => {
     assert.match(service, /const marked = await session\.supabase\.rpc\('platform_mark_invitation_sent'[\s\S]*?if \(marked\.error\) \{[\s\S]*?warning:/);

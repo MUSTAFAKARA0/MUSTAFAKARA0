@@ -1,24 +1,29 @@
 import 'server-only';
 import { FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
 
 export type PlatformOrg = Database['public']['Functions']['platform_organizations']['Returns'][number];
 
-export const ORG_STATUS_LABELS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' }> = {
-  active: { label: 'Aktif', tone: 'success' },
-  suspended: { label: 'Askıda', tone: 'warning' },
-  cancelled: { label: 'Kapatıldı', tone: 'danger' },
-};
+type DurumT = T<typeof KONSOL_DURUM.tr>;
+export const orgStatusLabels = (t: DurumT): Record<string, { label: string; tone: 'success' | 'warning' | 'danger' }> => ({
+  active: { label: t('ofis.active'), tone: 'success' },
+  suspended: { label: t('ofis.suspended'), tone: 'warning' },
+  cancelled: { label: t('ofis.cancelled'), tone: 'danger' },
+});
+export const ORG_STATUS_LABELS = orgStatusLabels(trCevirici(KONSOL_DURUM));
 
-export const SUBSCRIPTION_LABELS: Record<string, { label: string; tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral' }> = {
-  trialing: { label: 'Deneme', tone: 'info' },
-  active: { label: 'Aktif', tone: 'success' },
-  past_due: { label: 'Ödeme gecikmiş', tone: 'warning' },
-  cancelled: { label: 'İptal', tone: 'danger' },
-  expired: { label: 'Süresi doldu', tone: 'danger' },
-};
+export const subscriptionLabels = (t: DurumT): Record<string, { label: string; tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral' }> => ({
+  trialing: { label: t('abonelik.trialing'), tone: 'info' },
+  active: { label: t('abonelik.active'), tone: 'success' },
+  past_due: { label: t('abonelik.past_due'), tone: 'warning' },
+  cancelled: { label: t('abonelik.cancelled'), tone: 'danger' },
+  expired: { label: t('abonelik.expired'), tone: 'danger' },
+});
+export const SUBSCRIPTION_LABELS = subscriptionLabels(trCevirici(KONSOL_DURUM));
 
 export async function listPlatformOrgs(session: SessionUser): Promise<PlatformOrg[]> {
   const { data, error } = await fetchAll((from, to) =>

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { FORM_SOCIAL_URL_MESSAGE, isFormSocialUrl } from '@/lib/safe-url';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
+import { isFormSocialUrl } from '@/lib/safe-url';
 import { encodePreviewPayload as encodePayload } from '@/site-factory/preview-payload';
 import { parseSiteConfig, SECTION_SCHEMAS } from '@/site-config/schema';
 import { compileManifest, siteManifestSchema, type SiteManifest } from '@/site-factory/manifest';
@@ -16,44 +18,47 @@ const optionalText = (max: number) =>
   text(max)
     .transform((v) => v || undefined)
     .optional();
-const socialUrl = z
+type BilgiT = T<typeof SITE_BILGISI.tr>;
+const socialUrl = (t: BilgiT) => z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === '' || isFormSocialUrl(v), { message: FORM_SOCIAL_URL_MESSAGE })
+  .refine((v) => v === '' || isFormSocialUrl(v), { message: t('baglanti') })
   .transform((v) => v || undefined)
   .optional();
-const phone = z
+const phone = (t: BilgiT) => z
   .string()
   .trim()
   .max(30)
-  .refine((v) => v === '' || /^\+?[0-9 ()-]{7,20}$/.test(v), { message: 'Geçerli bir telefon numarası girin.' })
+  .refine((v) => v === '' || /^\+?[0-9 ()-]{7,20}$/.test(v), { message: t('telefon') })
   .transform((v) => v || undefined)
   .optional();
 
 export const SOCIAL_KEYS = ['instagram', 'facebook', 'x', 'youtube', 'linkedin', 'tiktok'] as const;
 export type SocialKey = (typeof SOCIAL_KEYS)[number];
 
-export const siteInfoSchema = z.object({
+/** Doğrulama iletileri `t`nin dilindedir; kurallar aynıdır */
+export const siteBilgiSemasi = (t: BilgiT) => z.object({
   /** Sitede görünen ad */
-  siteName: text(80).pipe(z.string().min(2, { message: 'Site adı en az 2 karakter olmalıdır.' })),
+  siteName: text(80).pipe(z.string().min(2, { message: t('siteAdi') })),
   /** Firma / ofis (ticari unvan) */
   companyName: optionalText(160),
   tagline: optionalText(160),
-  phone,
-  whatsapp: phone,
+  phone: phone(t),
+  whatsapp: phone(t),
   email: z
     .string()
     .trim()
     .toLowerCase()
     .max(160)
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: 'Geçerli bir e-posta adresi girin.' })
+    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: t('eposta') })
     .transform((v) => v || undefined)
     .optional(),
   address: z.object({ line: optionalText(240), district: optionalText(80), city: optionalText(80) }).default({}),
-  social: z.partialRecord(z.enum(SOCIAL_KEYS), socialUrl).default({}),
+  social: z.partialRecord(z.enum(SOCIAL_KEYS), socialUrl(t)).default({}),
   seo: z.object({ title: optionalText(70), description: optionalText(200) }).default({}),
 });
+export const siteInfoSchema = siteBilgiSemasi(trCevirici(SITE_BILGISI));
 export type SiteInfo = z.infer<typeof siteInfoSchema>;
 export type SiteInfoInput = z.input<typeof siteInfoSchema>;
 

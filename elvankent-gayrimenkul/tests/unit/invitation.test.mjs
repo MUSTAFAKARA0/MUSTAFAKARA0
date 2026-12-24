@@ -25,6 +25,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createInvitationToken, hashInvitationToken, invitationLink, isInvitationTokenFormat, INVITATION_TOKEN_BYTES, ACTIVATION_PATH } from '../../src/modules/platform/invitations/token.ts';
@@ -35,7 +36,7 @@ const read = (p) => readFileSync(root + p, 'utf8');
 const SQL = read('supabase/migrations/20261008000001_owner_invitations.sql');
 const ACTIVATE = read('src/app/actions/invitation.ts');
 const PROVISION = read('src/modules/platform/provisioning.ts');
-const SERVICE = read('src/modules/platform/invitations/service.ts');
+const SERVICE = await turkceKaynak('src/modules/platform/invitations/service.ts');
 const fn = (name) => {
   const start = SQL.indexOf(`create or replace function public.${name}(`);
   assert.ok(start >= 0, `${name} tanımı yok`);
@@ -60,9 +61,9 @@ describe('INV-01 oluşturma: geçici şifre yok', () => {
     // Organizasyon açılamazsa yeni hesap silinir (yarım müşteri kalmaz)
     assert.match(code, /if \(error\) \{\s*if \(createdUser\) await service\.auth\.admin\.deleteUser\(ownerId\);/);
   });
-  test('platform işlemleri ve ekranlar geçici şifre döndürmez / göstermez', () => {
+  test('platform işlemleri ve ekranlar geçici şifre döndürmez / göstermez', async () => {
     for (const p of ['src/app/actions/platform.ts', 'src/app/actions/site-create.ts', 'src/components/platform/org-controls.tsx', 'src/components/platform/site-wizard/site-wizard.tsx', 'src/components/platform/owner-invitation.tsx']) {
-      const code = strip(read(p));
+      const code = strip(await turkceKaynak(p));
       assert.doesNotMatch(code, /temporaryPassword|Geçici şifre|geçici şifre|select-all/, p);
     }
     const create = fn('platform_create_organization');

@@ -2,10 +2,12 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
 import * as domains from '@/modules/domains/service';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { getPlanMatrix } from '@/modules/platform/queries';
@@ -41,6 +43,7 @@ export async function createOrganization(
 ): Promise<ActionResult<{ id: string; ownerEmail: string; ownerAccount: OwnerAccountState; invitation: InitialInvitation; warnings: string[] }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
+    const t = await panelT(OFIS_ISLEM);
     const created = await provisionOrganization(session, raw);
     refreshTenants();
     // Organizasyon açıldı: bundan sonraki adımların hatası açılışı geri almaz, sonuç ekranında uyarı olarak gösterilir
@@ -53,11 +56,11 @@ export async function createOrganization(
         const grant = await session.supabase.rpc('platform_set_org_design_families', { p_org: created.id, p_families: families });
         if (grant.error) {
           console.warn('[setup] family grant failed', { org: created.id, code: grant.error.code });
-          warnings.push('Ofisin seçebileceği tasarımlar kaydedilemedi; sahip kurulumu tamamlayamaz. Site › Tema › "Ofisin seçebileceği tasarımlar" bölümünden kaydedin.');
+          warnings.push(t('tasarimlarKaydedilemedi'));
         }
       }
     } catch {
-      warnings.push('İlk kurulum durumu okunamadı; Site › Tema bölümünden ofisin seçebileceği tasarımları kontrol edin.');
+      warnings.push(t('kurulumOkunamadi'));
     }
     const invitation = await sendInitialOwnerInvitation(session, created.id, created.ownerAccount);
     if (invitation.status === 'sent' && invitation.warning) warnings.push(invitation.warning);
@@ -84,27 +87,29 @@ export async function reopenOrgSetupAction(orgId: string): Promise<ActionResult<
  * yalnızca organizasyon kimliği gelir; e-posta, kullanıcı ve rol veritabanında belirlenir.
  */
 export async function sendOwnerInvitationAction(orgId: string): Promise<ActionResult<{ email: string; expiresAt: string }>> {
+  const t = await panelT(OFIS_ISLEM);
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError(t('ofisYok'));
     try {
       return await sendOwnerInvitation(session, orgId);
     } finally {
       // E-posta gidemese de davet yenilenmiştir: durum ve gönderim zamanı ekranda güncellenir
       revalidatePath(`/platform/organizasyonlar/${orgId}`);
     }
-  }, 'Davet e-postası, e-posta sağlayıcısı tarafından kabul edildi. Önceki davet bağlantıları artık geçersiz.');
+  }, t('davetKabul'));
 }
 
 /** Bekleyen sahip davetini iptal eder (bağlantı geçersiz olur; hesap ve organizasyon silinmez) */
 export async function revokeOwnerInvitationAction(orgId: string): Promise<ActionResult<null>> {
+  const t = await panelT(OFIS_ISLEM);
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError(t('ofisYok'));
     await revokeOwnerInvitation(session, orgId);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return null;
-  }, 'Davet iptal edildi. Bağlantı artık çalışmaz.');
+  }, t('davetIptal'));
 }
 
 export async function setOrganizationStatus(orgId: string, status: 'active' | 'suspended' | 'cancelled'): Promise<ActionResult<null>> {

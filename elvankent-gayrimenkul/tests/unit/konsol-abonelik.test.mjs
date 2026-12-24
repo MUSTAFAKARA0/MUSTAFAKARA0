@@ -5,6 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { readFileSync } from 'node:fs';
 import { runAction } from '@/platform/actions';
 import { assignOrganizationPlan } from '@/modules/billing/plan-assign';
@@ -212,14 +213,14 @@ describe('G-03 uzatma fonksiyonu yoksa form kapalı görünür', () => {
     }
   });
 
-  test('panel ve iki süresiz abonelik uyarısı duruma göre çalışan yolu gösterir', () => {
+  test('panel ve iki süresiz abonelik uyarısı duruma göre çalışan yolu gösterir', async () => {
     const panel = read('src/components/platform/org-payments.tsx');
     assert.match(panel, /\{extensionReady \? \(\s+<ExtensionForm/);
     assert.match(panel, /data-testid="extension-unavailable"/);
     const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
     assert.match(detail, /extensionAvailable\(session\.supabase\)/);
     assert.match(detail, /durum Aktif iken bir dönem sonu seçip uygulayın/);
-    assert.match(read('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /extensionReady \? 'Ödemeler › Dönemi uzat/);
+    assert.match(await turkceKaynak('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /extensionReady \? '[^']*Ödemeler › Dönemi uzat[^']*' : '[^']*Plan ve abonelik bölümünde/);
   });
 });
 

@@ -5,6 +5,13 @@ import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
 import { KRITER } from '@/i18n/tr/ortak/kriter';
 import { KRITER_FORMU } from '@/i18n/tr/ortak/kriter-formu';
+import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
+import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
+import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
+import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
+import { SITE_MENUSU } from '@/i18n/tr/konsol/site-menusu';
+import { SITE_SIHIRBAZI } from '@/i18n/tr/konsol/site-sihirbazi';
+import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { ASAMA_YONETIMI } from '@/i18n/tr/panel/asama-yonetimi';
 import { DAVET } from '@/i18n/tr/panel/davet';
 import { IKI_ADIM } from '@/i18n/tr/panel/dogrulama';
@@ -76,3 +83,9 @@ export const ILAN_DUZENLEME_MODULLERI: readonly Modul[] = [ILAN_DUZENLEYICI, ILA
 export const SECKI_MODULLERI: readonly Modul[] = [SECKI_FORMU, SITE_ADRESI];
 /** İlan ve içerik ekranlarının altındaki isteğe bağlı İngilizce bölümü */
 export const INGILIZCE_METIN_MODULLERI: readonly Modul[] = [INGILIZCE_METIN];
+
+/** Platform konsolu: İngilizcesi hazır ekranların kabuğu (app/platform/layout.tsx) ve o ekranların kendi istemci metinleri */
+export const KONSOL_KABUK_MODULLERI: readonly Modul[] = [ARAYUZ, DOGRULAMA, BICIM, PANEL_ORTAK, KONSOL_KABUK];
+export const YENI_OFIS_MODULLERI: readonly Modul[] = [OFIS_FORMU, SAHIP_DAVETI];
+export const SITE_LISTESI_MODULLERI: readonly Modul[] = [SITE_MENUSU];
+export const SITE_SIHIRBAZI_MODULLERI: readonly Modul[] = [SITE_SIHIRBAZI, SITE_BILGISI, TASARIM_SUZGECI, ...YENI_OFIS_MODULLERI];

@@ -4,6 +4,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { turkceKaynak } from '../support/turkce-kaynak.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -50,8 +51,8 @@ describe('Platform konsolu: stil kapsamı', () => {
 });
 
 describe('Platform konsolu: menü ve içerik', () => {
-  test('PK-07 menü etiketleri ve adresleri değişmedi', () => {
-    const nav = read('src/components/platform/platform-nav.tsx');
+  test('PK-07 menü etiketleri ve adresleri değişmedi', async () => {
+    const nav = await turkceKaynak('src/components/platform/platform-nav.tsx');
     const pairs = [...nav.matchAll(/\{ href: '([^']+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(pairs, [
       ['/platform', 'Genel bakış'],
@@ -65,21 +66,21 @@ describe('Platform konsolu: menü ve içerik', () => {
     ]);
     assert.match(nav, /aria-label="Platform menüsü"/);
   });
-  test('PK-08 bileşenlerde uydurma sayı / örnek veri yok: sayılar yalnız veriden (formatNumber / alan) gelir', () => {
-    const files = ['office-map.tsx', 'status-badge.tsx', 'konsol-skeleton.tsx', 'platform-nav.tsx', 'org-table.tsx'].map((f) => `src/components/platform/${f}`).concat(['src/app/platform/(konsol)/page.tsx', 'src/app/platform/(konsol)/layout.tsx']);
+  test('PK-08 bileşenlerde uydurma sayı / örnek veri yok: sayılar yalnız veriden (formatNumber / alan) gelir', async () => {
+    const files = ['office-map.tsx', 'status-badge.tsx', 'konsol-skeleton.tsx', 'platform-nav.tsx', 'org-table.tsx'].map((f) => `src/components/platform/${f}`).concat(['src/app/platform/(konsol)/page.tsx', 'src/app/platform/(konsol)/layout.tsx', 'src/components/platform/konsol-kabugu.tsx']);
     for (const f of files) {
-      const src = read(f);
+      const src = await turkceKaynak(f);
       assert.doesNotMatch(src, /prototip|Örnek Ofis|lorem|\börnek\b/i, f);
       // JSX metin düğümünde çıplak rakam (ör. ">42<") yok
       assert.doesNotMatch(src, />\s*\d{2,}\s*</, `${f}: sabit sayı`);
     }
-    const map = read('src/components/platform/office-map.tsx');
+    const map = await turkceKaynak('src/components/platform/office-map.tsx');
     assert.match(map, /orgs\.length/);
     assert.match(map, /o\.progress\.done/);
     assert.match(map, /Henüz kayıt yok\./);
   });
-  test('PK-09 site durumu yalnız Taslak / Yayında / Bakımda', () => {
-    assert.match(read('src/components/platform/status-badge.tsx'), /\{ draft: 'Taslak', active: 'Yayında', maintenance: 'Bakımda' \}/);
+  test('PK-09 site durumu yalnız Taslak / Yayında / Bakımda', async () => {
+    assert.match(await turkceKaynak('src/components/platform/status-badge.tsx'), /\{ draft: 'Taslak', active: 'Yayında', maintenance: 'Bakımda' \}/);
   });
   test('PK-10 durum rozeti şekille de ayrılır (renk tek başına değil): her müşteri durumu için ayrı data-k kuralı', () => {
     const css = read('src/app/platform/konsol.css');

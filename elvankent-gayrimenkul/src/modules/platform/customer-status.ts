@@ -6,6 +6,7 @@
  * konsolu (müşteri listesi) AYNI hesabı kullanır. Bayraklar veritabanında _org_onboarding_flags'ten.
  */
 import { trCevirici, type T } from '@/i18n/cekirdek';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
 import { KURULUM_LISTESI } from '@/i18n/tr/panel/kurulum-listesi';
 
 export interface OnboardingFlags {
@@ -104,38 +105,43 @@ export interface CustomerStatus {
   issues: string[];
 }
 
-export const CUSTOMER_STATUS_META: Record<CustomerStatusKey, { label: string; tone: CustomerStatus['tone'] }> = {
-  suspended: { label: 'Askıda', tone: 'danger' },
-  invited: { label: 'Davet bekliyor', tone: 'neutral' },
-  setup: { label: 'Kurulumda', tone: 'primary' },
-  ready: { label: 'Yayına hazır', tone: 'warning' },
-  live: { label: 'Yayında', tone: 'success' },
-  attention: { label: 'Dikkat', tone: 'danger' },
-};
+type DurumT = T<typeof KONSOL_DURUM.tr>;
+const TR = trCevirici(KONSOL_DURUM);
+
+export const customerStatusMeta = (t: DurumT): Record<CustomerStatusKey, { label: string; tone: CustomerStatus['tone'] }> => ({
+  suspended: { label: t('musteri.suspended'), tone: 'danger' },
+  invited: { label: t('musteri.invited'), tone: 'neutral' },
+  setup: { label: t('musteri.setup'), tone: 'primary' },
+  ready: { label: t('musteri.ready'), tone: 'warning' },
+  live: { label: t('musteri.live'), tone: 'success' },
+  attention: { label: t('musteri.attention'), tone: 'danger' },
+});
+export const CUSTOMER_STATUS_META = customerStatusMeta(TR);
 
 /** Alan adı bu süreden uzun bekliyorsa (TXT / yönlendirme yapılmadı) dikkat ister */
 export const DOMAIN_WAIT_DAYS = 3;
 const DAY = 86_400_000;
 
-export function customerIssues(input: CustomerStatusInput, now: Date = new Date()): string[] {
+export function customerIssues(input: CustomerStatusInput, now: Date = new Date(), t: DurumT = TR): string[] {
   const issues: string[] = [];
   if (input.orgStatus !== 'active') return issues;
-  if (!input.hasOwner) issues.push('Aktif sahip hesabı yok');
-  if (input.ownerPending && input.invitationStatus === 'expired') issues.push('Sahip davetinin süresi doldu');
-  if (input.ownerPending && (!input.invitationStatus || input.invitationStatus === 'not_sent')) issues.push('Sahip daveti gönderilmedi');
-  if (input.subscriptionStatus === 'past_due') issues.push('Ödeme gecikmede');
-  if (input.subscriptionStatus === 'trialing' && input.trialEndsAt && new Date(input.trialEndsAt).getTime() <= now.getTime()) issues.push('Deneme süresi bitti');
-  if (!input.subscriptionStatus) issues.push('Aktif abonelik yok');
+  if (!input.hasOwner) issues.push(t('sorun.sahipYok'));
+  if (input.ownerPending && input.invitationStatus === 'expired') issues.push(t('sorun.davetDoldu'));
+  if (input.ownerPending && (!input.invitationStatus || input.invitationStatus === 'not_sent')) issues.push(t('sorun.davetYok'));
+  if (input.subscriptionStatus === 'past_due') issues.push(t('sorun.odeme'));
+  if (input.subscriptionStatus === 'trialing' && input.trialEndsAt && new Date(input.trialEndsAt).getTime() <= now.getTime()) issues.push(t('sorun.denemeBitti'));
+  if (!input.subscriptionStatus) issues.push(t('sorun.abonelikYok'));
   if (input.domainsWaiting > 0 && input.domainWaitingSince && now.getTime() - new Date(input.domainWaitingSince).getTime() > DOMAIN_WAIT_DAYS * DAY) {
-    issues.push(`Alan adı ${DOMAIN_WAIT_DAYS} günden uzun süredir bağlanmayı bekliyor`);
+    issues.push(t('sorun.alanAdi', { n: DOMAIN_WAIT_DAYS }));
   }
-  if (input.flags.live && !input.flags.published) issues.push('Site ziyaretçilere açık ama hiç yayınlanmadı');
+  if (input.flags.live && !input.flags.published) issues.push(t('sorun.yayinYok'));
   return issues;
 }
 
-export function customerStatus(input: CustomerStatusInput, now: Date = new Date()): CustomerStatus {
-  const issues = customerIssues(input, now);
-  const make = (key: CustomerStatusKey): CustomerStatus => ({ key, ...CUSTOMER_STATUS_META[key], issues });
+export function customerStatus(input: CustomerStatusInput, now: Date = new Date(), t: DurumT = TR): CustomerStatus {
+  const issues = customerIssues(input, now, t);
+  const meta = customerStatusMeta(t);
+  const make = (key: CustomerStatusKey): CustomerStatus => ({ key, ...meta[key], issues });
   if (input.orgStatus !== 'active') return make('suspended');
   if (issues.length > 0) return make('attention');
   if (input.ownerPending) return make('invited');

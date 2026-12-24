@@ -1,3 +1,5 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { SEGMENT_IDS, type FamilyMeta, type SegmentId } from '@/site-factory/catalog-segments';
 
 /**
@@ -93,6 +95,7 @@ export function serializeState(state: CatalogState): string {
 export const isDefaultState = (s: CatalogState) => serializeState(s) === '';
 
 // ----------------------------------------------------------------------------- Sayaç metni
+// i18n-disi: Türkçe iyelik eki
 const POSSESSIVE_UNITS = ['ı', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'] as const;
 const POSSESSIVE_TENS: Record<number, string> = { 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' };
 
@@ -104,8 +107,8 @@ export function withPossessive(n: number): string {
 }
 
 /** aria-live metni: "18 aileden 5'i gösteriliyor" */
-export function resultText(total: number, shown: number): string {
-  if (shown === 0) return 'Eşleşen aile yok';
-  if (shown === total) return `${total} aile gösteriliyor`;
-  return `${total} aileden ${withPossessive(shown)} gösteriliyor`;
+export function resultText(total: number, shown: number, t: T<typeof TASARIM_SUZGECI.tr> = trCevirici(TASARIM_SUZGECI)): string {
+  if (shown === 0) return t('sonucYok');
+  if (shown === total) return t('sonucTumu', { n: total });
+  return t('sonucKismi', { toplam: total, gosterilen: t.locale === 'tr' ? withPossessive(shown) : shown });
 }

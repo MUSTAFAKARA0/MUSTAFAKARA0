@@ -17,7 +17,7 @@ import { createServiceClient, createSessionClient } from '@/lib/supabase/server'
 import { isEmailConfigured } from '@/modules/notifications/email';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
-import { panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
+import { konsolDiliGiris, panelDiliGiris, panelT } from '@/platform/auth/panel-dili';
 import { authPasswordErrorMessage, passwordRuleMessage, passwordSchema } from '@/platform/auth/password-policy';
 import { clearPasswordChangeFlag } from '@/platform/auth/password-flag';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
@@ -137,7 +137,7 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   const orgId = platformLogin ? null : activeOrgIds.includes(tenant?.id ?? '') ? (tenant?.id ?? null) : (activeOrgIds[0] ?? null);
   await logSecurityEvent({ orgId, action: 'auth.login_success', actorId: data.user.id, ipHash, metadata: { area: platformLogin ? 'platform' : 'office' } });
   await setSessionScope(platformLogin ? 'platform' : 'office', data.user.id, data.session?.access_token);
-  if (!platformLogin) await panelDiliGiris(data.user.id);
+  await (platformLogin ? konsolDiliGiris : panelDiliGiris)(data.user.id);
   const destination = platformLogin ? '/platform' : safeNext(formData.get('next'));
 
   // İki adımlı doğrulama kurulu ise şifreden sonra kod istenir

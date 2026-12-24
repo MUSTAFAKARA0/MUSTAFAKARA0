@@ -1,4 +1,8 @@
-import type { Metadata } from 'next';
+import { getT } from '#i18n';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
+import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
+import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
 import Link from '@/components/common/intent-link';
 import { Building2, Plus, Search } from 'lucide-react';
 import { AdminPageHeader, EmptyPanel, Panel } from '@/components/panel/ui';
@@ -9,20 +13,24 @@ import { cn, firstParam } from '@/lib/utils';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
 import { extensionAvailable } from '@/modules/billing/rpc-probe';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
-import { CUSTOMER_STATUS_META } from '@/modules/platform/customer-status';
+import { customerStatusMeta } from '@/modules/platform/customer-status';
 import { CUSTOMER_FILTERS, filterCustomers, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
-import { listPlans, ORG_STATUS_LABELS } from '@/modules/platform/queries';
+import { listPlans, orgStatusLabels } from '@/modules/platform/queries';
+import { konsolBasligi, konsolDili } from '@/platform/auth/panel-dili';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Organizasyonlar' };
+export const generateMetadata = konsolBasligi(KONSOL_KABUK, 'bolum.organizasyonlar');
 
 export default async function PlatformOrgsPage({ searchParams }: PageProps<'/platform/organizasyonlar'>) {
+  await konsolDili();
+  const [t, d] = [getT(KONSOL_OFISLER), getT(KONSOL_DURUM)];
+  const [meta, orgStatus] = [customerStatusMeta(d), orgStatusLabels(d)];
   const session = await requireSuperAdminPage();
   const sp = await searchParams;
   const q = (firstParam(sp.q) ?? '').trim().slice(0, 80);
   const rawStatus = firstParam(sp.durum);
   const status = isCustomerFilter(rawStatus) ? rawStatus : null;
-  const [all, plans, openEndedIds] = await Promise.all([listCustomers(session), listPlans(session), listOpenEndedOrgIds(session)]);
+  const [all, plans, openEndedIds] = await Promise.all([listCustomers(session, undefined, d), listPlans(session), listOpenEndedOrgIds(session)]);
   const rows = filterCustomers(all, q, status);
   // ST: dönem sonu ve iptal bildirimi olmayan aktif abonelik süresiz tam haktır; veri değiştirilmez, yalnız görünür kılınır.
   // Ofis durumundan bağımsız (D-2): askıdaki ofis yeniden açılırsa süresiz tam hakla döner. Fonksiyon yoksa satır alanlarıyla.
@@ -42,39 +50,39 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
   return (
     <>
       <AdminPageHeader
-        title="Organizasyonlar"
-        description="Her müşteri ofisinin durumu: kurulumda, yayına hazır, yayında veya dikkat isteyen. Durum mevcut kayıtlardan (sahip hesabı, site, alan adı, abonelik) hesaplanır."
+        title={getT(KONSOL_KABUK)('bolum.organizasyonlar')}
+        description={t('aciklama')}
         actions={
           <Button asChild>
             <Link href="/platform/organizasyonlar/yeni">
-              <Plus /> Yeni organizasyon
+              <Plus /> {t('yeni')}
             </Link>
           </Button>
         }
       />
       {openEnded.length > 0 && (
         <div role="alert" data-testid="open-ended-list" className="mb-5 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
-          <p className="font-semibold">Süresiz aktif abonelik ({openEnded.length}): dönem sonu yok, ödeme olmadan süresiz tam hak.</p>
-          <p className="mt-1">Bilinçli istisna değilse ofis sayfasında {extensionReady ? 'Ödemeler › Dönemi uzat ile dönem sonu verin (abonelik satırı korunur)' : 'Plan ve abonelik bölümünde durum Aktif iken bir dönem sonu seçip uygulayın'}.</p>
+          <p className="font-semibold">{t('suresizBaslik', { n: openEnded.length })}</p>
+          <p className="mt-1">{extensionReady ? t('suresizUzat') : t('suresizPlan')}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {openEnded.map((r) => (
               <li key={r.id}>
                 <Link href={`/platform/organizasyonlar/${r.id}`} className="font-semibold underline underline-offset-2">
                   {r.name}
                 </Link>
-                {r.status !== 'active' && <span className="ml-1">({ORG_STATUS_LABELS[r.status]?.label ?? r.status})</span>}
+                {r.status !== 'active' && <span className="ml-1">({orgStatus[r.status]?.label ?? r.status})</span>}
               </li>
             ))}
           </ul>
         </div>
       )}
-      <nav aria-label="Müşteri durumu filtresi" className="mb-5 flex flex-wrap gap-2">
+      <nav aria-label={t('suzgec')} className="mb-5 flex flex-wrap gap-2">
         <Link href={href(null)} aria-current={!status ? 'page' : undefined} className={chip(!status)}>
-          Tümü <span className="numeric opacity-75">{all.length}</span>
+          {getT(PANEL_ORTAK)('tumu')} <span className="numeric opacity-75">{all.length}</span>
         </Link>
         {CUSTOMER_FILTERS.map((key) => (
           <Link key={key} href={href(key)} aria-current={status === key ? 'page' : undefined} className={chip(status === key)}>
-            {CUSTOMER_STATUS_META[key].label} <span className="numeric opacity-75">{count(key)}</span>
+            {meta[key].label} <span className="numeric opacity-75">{count(key)}</span>
           </Link>
         ))}
       </nav>
@@ -83,12 +91,12 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
           {status && <input type="hidden" name="durum" value={status} />}
           <Search className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-muted-foreground sm:left-9" aria-hidden />
           <label htmlFor="org-q" className="sr-only">
-            Ofis adı, kısa ad, alan adı veya sahip e-postası ile ara
+            {t('aramaEtiketi')}
           </label>
-          <Input id="org-q" name="q" defaultValue={q} placeholder="Ofis, alan adı veya e-posta" className="h-10 pl-10" />
+          <Input id="org-q" name="q" defaultValue={q} placeholder={t('aramaIpucu')} className="h-10 pl-10" />
         </form>
         {rows.length === 0 ? (
-          <EmptyPanel icon={Building2} title="Bu filtrede müşteri yok" />
+          <EmptyPanel icon={Building2} title={t('suzgecBos')} />
         ) : (
           <OrgTable orgs={rows} plans={new Map(plans.map((p) => [p.id, p.name]))} />
         )}

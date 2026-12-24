@@ -1,4 +1,8 @@
-import type { Metadata } from "next";
+import { getT } from "#i18n";
+import { SITE_LISTESI_MODULLERI } from "@/i18n/panel-moduller";
+import { KONSOL_DURUM } from "@/i18n/tr/konsol/durum";
+import { KONSOL_KABUK } from "@/i18n/tr/konsol/kabuk";
+import { KONSOL_SITELER } from "@/i18n/tr/konsol/siteler";
 import Link from "@/components/common/intent-link";
 import {
   ExternalLink,
@@ -14,15 +18,18 @@ import {
   td,
   Th,
 } from "@/components/panel/ui";
+import { PanelSozluk } from "@/components/panel/panel-sozluk";
+import { tasarimMetni } from "@/components/platform/site-wizard/tasarim-dili";
 import { PreviewButton } from "@/components/site-editor/site-actions";
 import { createSitePreviewLink } from "@/app/actions/site-builder";
 import { SiteRowMenu } from "@/components/platform/site/site-row-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatRelativeDate } from "@/lib/format";
-import { ORG_STATUS_LABELS } from "@/modules/platform/queries";
-import { SITE_STATUS_META } from "@/modules/platform/sites";
+import { getFormat } from "@/hooks/use-format";
+import { orgStatusLabels } from "@/modules/platform/queries";
+import { siteStatusMeta } from "@/modules/platform/sites";
 import { listPlatformSites } from "@/modules/platform/queries";
+import { konsolBasligi, konsolDili } from "@/platform/auth/panel-dili";
 import { requireSuperAdminPage } from "@/platform/auth/session";
 import { THEMES } from "@/theme-engine/themes";
 import type { ThemeId } from "@/site-config/schema";
@@ -30,10 +37,15 @@ import { publicEnv } from "@/lib/env";
 import { serverEnv } from "@/lib/server-env";
 import { tenantBaseUrls } from "@/platform/tenant/host";
 
-export const metadata: Metadata = { title: "Web Siteleri" };
+export const generateMetadata = konsolBasligi(KONSOL_KABUK, "bolum.siteler");
 
 /** Tüm kiracı web siteleri: durum, alan adı, tema, son yayın; her biri için Site Kontrol Merkezi */
 export default async function SitesPage() {
+  await konsolDili();
+  const [t, d] = [getT(KONSOL_SITELER), getT(KONSOL_DURUM)];
+  const [siteStatus, orgStatus] = [siteStatusMeta(d), orgStatusLabels(d)];
+  const { formatRelativeDate } = getFormat();
+  const temaAdi = (id: string) => tasarimMetni(`tema.${id}`, THEMES[id as ThemeId]?.name ?? id);
   const session = await requireSuperAdminPage();
   const sites = await listPlatformSites(session);
   // Kiracı çözümlemesiyle aynı kural (tenantBaseUrls): kendi adresi olmayan sitede bağlantı yok
@@ -53,16 +65,16 @@ export default async function SitesPage() {
   return (
     <>
       <AdminPageHeader
-        title="Web Siteleri"
-        description="Müşteri ofislerinin web sitelerinin görünümünü, sayfalarını, SEO'sunu ve yayın durumunu buradan yönetin. İlanlar ve CRM ofisin kendi panelindedir."
+        title={getT(KONSOL_KABUK)("bolum.siteler")}
+        description={t("aciklama")}
         actions={
           <>
           <Button asChild variant="outline">
-            <Link href="/platform/siteler/tasarim-katalogu">Tasarım kataloğu</Link>
+            <Link href="/platform/siteler/tasarim-katalogu">{t("katalog")}</Link>
           </Button>
           <Button asChild>
             <Link href="/platform/siteler/yeni">
-              <Plus /> Yeni site oluştur
+              <Plus /> {t("yeni")}
             </Link>
           </Button>
           </>
@@ -71,30 +83,30 @@ export default async function SitesPage() {
       {sites.length === 0 ? (
         <EmptyPanel
           icon={LayoutTemplate}
-          title="Henüz site yok"
-          description="Yeni bir müşteri (organizasyon) oluşturduğunuzda web sitesi otomatik olarak burada görünür."
+          title={t("bosBaslik")}
+          description={t("bosAciklama")}
         />
       ) : (
-        <>
+        <PanelSozluk moduller={SITE_LISTESI_MODULLERI}>
           {/* Masaüstü: tablo */}
-          <TableWrap caption="Web siteleri" zebra className="hidden rounded-2xl border border-border bg-surface shadow-xs md:block">
+          <TableWrap caption={t("tablo")} zebra className="hidden rounded-2xl border border-border bg-surface shadow-xs md:block">
             <thead className="border-b border-border bg-surface-muted/50">
               <tr>
-                <Th>Site</Th>
-                <Th>Durum</Th>
-                <Th>Alan adı</Th>
-                <Th>Tema</Th>
-                <Th>Yayın</Th>
-                <Th className="text-right">İşlemler</Th>
+                <Th>{t("sutun.site")}</Th>
+                <Th>{t("sutun.durum")}</Th>
+                <Th>{t("sutun.alanAdi")}</Th>
+                <Th>{t("sutun.tema")}</Th>
+                <Th>{t("sutun.yayin")}</Th>
+                <Th className="text-right">{t("sutun.islemler")}</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {sites.map((s) => {
                 const status =
-                  SITE_STATUS_META[
-                    (s.site_status as keyof typeof SITE_STATUS_META) ?? "active"
-                  ] ?? SITE_STATUS_META.active;
-                const org = ORG_STATUS_LABELS[s.org_status];
+                  siteStatus[
+                    (s.site_status as keyof typeof siteStatus) ?? "active"
+                  ] ?? siteStatus.active;
+                const org = orgStatus[s.org_status];
                 const url = siteUrl(s);
                 const domain = url ? new URL(url).host : null;
                 return (
@@ -118,7 +130,7 @@ export default async function SitesPage() {
                           <Badge variant={status.tone}>{status.label}</Badge>
                         )}
                         {s.has_unpublished_changes && (
-                          <Badge variant="info">Yayınlanmamış değişiklik</Badge>
+                          <Badge variant="info">{t("taslakVar")}</Badge>
                         )}
                       </div>
                     </td>
@@ -132,16 +144,16 @@ export default async function SitesPage() {
                           {domain}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">{s.org_status === "active" ? "Adres yok" : "—"}</span>
+                        <span className="text-muted-foreground">{s.org_status === "active" ? t("adresYok") : "—"}</span>
                       )}
                     </td>
                     <td className={td}>
-                      {THEMES[s.theme as ThemeId]?.name ?? s.theme}
+                      {temaAdi(s.theme)}
                     </td>
                     <td className={td}>
                       {s.published_version > 0 ? (
                         <span>
-                          Sürüm {s.published_version}
+                          {t("surum", { no: s.published_version })}
                           <span className="block text-[12.5px] text-muted-foreground">
                             {s.published_at
                               ? formatRelativeDate(s.published_at)
@@ -150,18 +162,18 @@ export default async function SitesPage() {
                         </span>
                       ) : (
                         <span className="text-muted-foreground">
-                          Varsayılan görünüm
+                          {t("varsayilan")}
                         </span>
                       )}
                     </td>
                     <td className={`${td} text-right`}>
                       <div className="flex justify-end gap-1.5">
                         {s.org_status === "active" && (
-                          <PreviewButton action={createSitePreviewLink.bind(null, s.organization_id)} size="xs" />
+                          <PreviewButton action={createSitePreviewLink.bind(null, s.organization_id)} size="xs" label={t("onizle")} />
                         )}
                         <Button asChild size="xs">
                           <Link href={`/platform/siteler/${s.organization_id}`}>
-                            <Settings2 /> Yönet
+                            <Settings2 /> {t("yonet")}
                           </Link>
                         </Button>
                         <SiteRowMenu
@@ -180,9 +192,9 @@ export default async function SitesPage() {
           <ul className="space-y-3 md:hidden">
             {sites.map((s) => {
               const status =
-                SITE_STATUS_META[
-                  (s.site_status as keyof typeof SITE_STATUS_META) ?? "active"
-                ] ?? SITE_STATUS_META.active;
+                siteStatus[
+                  (s.site_status as keyof typeof siteStatus) ?? "active"
+                ] ?? siteStatus.active;
               const url = siteUrl(s);
               const domain = url ? new URL(url).host : null;
               return (
@@ -205,22 +217,19 @@ export default async function SitesPage() {
                     <Badge variant={status.tone}>{status.label}</Badge>
                   </div>
                   <p className="mt-2 text-[13px] text-muted-foreground">
-                    Tema: {THEMES[s.theme as ThemeId]?.name ?? s.theme} ·{" "}
-                    {s.published_version > 0
-                      ? `Sürüm ${s.published_version}`
-                      : "Varsayılan görünüm"}
-                    {s.has_unpublished_changes
-                      ? " · yayınlanmamış değişiklik var"
-                      : ""}
+                    {t(s.has_unpublished_changes ? "kartSatiriTaslak" : "kartSatiri", {
+                      tema: temaAdi(s.theme),
+                      surum: s.published_version > 0 ? t("surum", { no: s.published_version }) : t("varsayilan"),
+                    })}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button asChild size="sm">
                       <Link href={`/platform/siteler/${s.organization_id}`}>
-                        <Settings2 /> Yönet
+                        <Settings2 /> {t("yonet")}
                       </Link>
                     </Button>
                     {s.org_status === "active" && (
-                      <PreviewButton action={createSitePreviewLink.bind(null, s.organization_id)} size="sm" />
+                      <PreviewButton action={createSitePreviewLink.bind(null, s.organization_id)} size="sm" label={t("onizle")} />
                     )}
                     <SiteRowMenu
                       orgId={s.organization_id}
@@ -234,11 +243,9 @@ export default async function SitesPage() {
             })}
           </ul>
           <p className="mt-4 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-            <ExternalLink className="size-3.5" aria-hidden /> Önizleme
-            bağlantısı yeni sekmede açılır ve yalnızca sizin tarayıcınızda
-            taslağı gösterir.
+            <ExternalLink className="size-3.5" aria-hidden /> {t("onizlemeNotu")}
           </p>
-        </>
+        </PanelSozluk>
       )}
     </>
   );

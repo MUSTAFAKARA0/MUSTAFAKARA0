@@ -1,9 +1,12 @@
+import { getT } from '#i18n';
+import { KONSOL_DURUM } from '@/i18n/tr/konsol/durum';
+import { KONSOL_OFISLER } from '@/i18n/tr/konsol/ofisler';
 import Image from 'next/image';
 import Link from '@/components/common/intent-link';
 import emblem from '@/platform/branding/assets/karays-amblem.webp';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
-import { formatNumber } from '@/lib/format';
-import { CUSTOMER_STATUS_META, type CustomerStatusKey } from '@/modules/platform/customer-status';
+import { getFormat } from '@/hooks/use-format';
+import { customerStatusMeta, type CustomerStatusKey } from '@/modules/platform/customer-status';
 import type { CustomerRow } from '@/modules/platform/customers';
 import { SiteStateBadge, StatusBadge } from '@/components/platform/status-badge';
 
@@ -16,33 +19,36 @@ const LEGEND: CustomerStatusKey[] = ['attention', 'invited', 'setup', 'ready', '
  * Örnek / uydurma değer yok; ofis yoksa gerçek boş metin gösterilir.
  */
 export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<string, string> }) {
+  const t = getT(KONSOL_OFISLER);
+  const { formatNumber } = getFormat();
+  const meta = customerStatusMeta(getT(KONSOL_DURUM));
   const sorted = [...orgs].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const shown = sorted.slice(0, MAX_PARCELS);
   const firstId = sorted[0]?.id;
   return (
-    <section aria-label="Platform yapısı" className="k-cad" data-count={shown.length}>
+    <section aria-label={t('harita.ad')} className="k-cad" data-count={shown.length}>
       <div className="k-cad__in">
         <div className="k-cad__h">
           <div className="k-cad__t">
             {/* KARAYS amblemi (01_LOGOLAR/karays-amblem.webp) */}
             <Image src={emblem} alt="" width={37} height={40} sizes="37px" className="k-cad__emb" />
             <div>
-              <h2>Müşteri ofisleri ({formatNumber(orgs.length)})</h2>
+              <h2>{t('harita.baslik', { sayi: formatNumber(orgs.length) })}</h2>
               <p>
-                Platform sahibi · {PLATFORM_BRAND.name} {PLATFORM_BRAND.product}. Her müşteri ofisi kendi sitesiyle ayrı bir parsel; üst şerit rengi ve rozet şekli durumu gösterir.
+                {t('harita.aciklama', { marka: `${PLATFORM_BRAND.name} ${PLATFORM_BRAND.product}` })}
               </p>
             </div>
           </div>
-          <ul className="k-legend" aria-label="Durum göstergesi">
+          <ul className="k-legend" aria-label={t('harita.gosterge')}>
             {LEGEND.map((k) => (
               <li key={k}>
-                <StatusBadge status={k} label={CUSTOMER_STATUS_META[k].label} />
+                <StatusBadge status={k} label={meta[k].label} />
               </li>
             ))}
           </ul>
         </div>
         {orgs.length === 0 ? (
-          <p className="k-cad__empty">Henüz kayıt yok.</p>
+          <p className="k-cad__empty">{t('harita.bos')}</p>
         ) : (
           <ul className="k-cad__map">
             {shown.map((o, i) => (
@@ -55,34 +61,34 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
                     </span>
                     <span className="k-parcel__name">
                       {o.name}
-                      {o.id === firstId && <span className="k-parcel__first"> · ilk ofis</span>}
+                      {o.id === firstId && <span className="k-parcel__first"> · {t('harita.ilkOfis')}</span>}
                     </span>
                     {o.customer.issues[0] && <span className="k-parcel__issue">{o.customer.issues[0]}</span>}
                     <dl>
                       <div>
-                        <dt>Site</dt>
+                        <dt>{t('harita.site')}</dt>
                         <dd>
                           {/* Üstteki müşteri durumu zaten "Yayında" ise aynı rozet ikinci kez çizilmez */}
-                          {o.customer.key === 'live' && o.siteStatus === 'active' ? <span data-site="active">Ziyaretçiye açık</span> : <SiteStateBadge state={o.siteStatus} />}
-                          <span className="k-dim"> {o.publishedVersion > 0 ? `v${o.publishedVersion}` : 'yayınlanmadı'}</span>
+                          {o.customer.key === 'live' && o.siteStatus === 'active' ? <span data-site="active">{t('site.active')}</span> : <SiteStateBadge state={o.siteStatus} />}
+                          <span className="k-dim"> {o.publishedVersion > 0 ? `v${o.publishedVersion}` : t('yayinlanmadi')}</span>
                         </dd>
                       </div>
                       <div>
-                        <dt>İlan (yayında)</dt>
+                        <dt>{t('sutun.ilanYayinda')}</dt>
                         <dd className="k-num">
                           {formatNumber(Number(o.property_count))} <span className="k-dim">({formatNumber(Number(o.published_count))})</span>
                         </dd>
                       </div>
                       <div>
-                        <dt>Plan</dt>
+                        <dt>{t('sutun.plan')}</dt>
                         <dd>{o.plan_id ? (plans.get(o.plan_id) ?? o.plan_id) : '—'}</dd>
                       </div>
                       <div>
-                        <dt>Alan adı</dt>
-                        <dd className="k-trunc">{o.primary_domain ?? (o.domainsWaiting > 0 ? `${o.domainsWaiting} alan adı bekliyor` : 'özel alan adı yok')}</dd>
+                        <dt>{t('harita.alanAdi')}</dt>
+                        <dd className="k-trunc">{o.primary_domain ?? (o.domainsWaiting > 0 ? t('alanAdiBekliyor', { n: o.domainsWaiting }) : t('alanAdiYok'))}</dd>
                       </div>
                       <div>
-                        <dt>Kurulum</dt>
+                        <dt>{t('sutun.kurulum')}</dt>
                         <dd className="k-num">
                           {o.progress.done}/{o.progress.total}
                         </dd>
@@ -100,7 +106,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
         {orgs.length > shown.length && (
           <p className="k-cad__more">
             <Link href="/platform/organizasyonlar" className="k-lnk">
-              Tüm organizasyonlar ({formatNumber(orgs.length)}) →
+              {t('harita.tumu', { sayi: formatNumber(orgs.length) })}
             </Link>
           </p>
         )}

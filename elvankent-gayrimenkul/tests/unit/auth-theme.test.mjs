@@ -92,7 +92,7 @@ describe('gerçek metinler, kimlikler ve davranış korunur', () => {
     assert.ok(g.includes('title="Yönetim paneli" description="Devam etmek için hesabınızla giriş yapın."'));
     assert.ok(g.includes('Ofis paneli ayrı bir giriş gerektirir. Ofis hesabınızla giriş yapın; açık olan diğer oturum kapanır.'));
     assert.ok((await turkceKaynak('src/app/admin/davet/page.tsx')).includes('Yönetim paneli için şifrenizi belirleyin.'));
-    assert.ok(read('src/app/platform/giris/page.tsx').includes('Platform yöneticisi hesabınızla giriş yapın.'));
+    assert.ok((await turkceKaynak('src/app/platform/giris/page.tsx')).includes('Platform yöneticisi hesabınızla giriş yapın.'));
   });
   test('Siteye dön bağlantısı ofis çerçevesinde korunur', async () => {
     assert.match(await turkceKaynak('src/components/panel/auth-card.tsx'), /← Siteye dön/);

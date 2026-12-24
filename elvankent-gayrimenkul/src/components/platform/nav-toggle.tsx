@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
@@ -11,6 +13,7 @@ import { Menu, X } from 'lucide-react';
  * kapanınca odak menü düğmesine döner.
  */
 export function NavToggle() {
+  const t = useT(KONSOL_KABUK);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [prevPath, setPrevPath] = useState(pathname);
@@ -60,7 +63,7 @@ export function NavToggle() {
   }, [open]);
   return (
     <>
-      <button ref={burgerRef} type="button" className="k-ib k-burger" aria-expanded={open} aria-controls="k-side" aria-label={open ? 'Menüyü kapat' : 'Menüyü aç'} onClick={() => setOpen((v) => !v)}>
+      <button ref={burgerRef} type="button" className="k-ib k-burger" aria-expanded={open} aria-controls="k-side" aria-label={open ? t('menuyuKapat') : t('menuyuAc')} onClick={() => setOpen((v) => !v)}>
         {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
       </button>
       {open && <button type="button" tabIndex={-1} aria-hidden className="k-scrim" onClick={() => setOpen(false)} />}

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
 import { slugify } from '@/lib/slug';
 
 /**
@@ -7,12 +9,12 @@ import { slugify } from '@/lib/slug';
  */
 export const RESERVED_SLUGS = new Set(['admin', 'api', 'platform', 'www', 'app', 'mail', 'static', 'assets', 't', 'onizleme', 'koleksiyon']);
 
-export const orgSchema = z.object({
+export const orgSemasi = (t: T<typeof OFIS_ISLEM.tr>) => z.object({
   name: z
     .string()
     .max(200)
     .transform((v) => v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(2, { error: 'Organizasyon adı en az 2 karakter olmalıdır.' }).max(80, { error: 'Organizasyon adı en fazla 80 karakter olabilir.' })),
+    .pipe(z.string().min(2, { error: t('form.adKisa') }).max(80, { error: t('form.adUzun') })),
   slug: z
     .string()
     .max(60)
@@ -20,27 +22,28 @@ export const orgSchema = z.object({
     .pipe(
       z
         .string()
-        .min(3, { error: 'Kısa ad en az 3 karakter olmalıdır (harf, rakam, tire).' })
-        .refine((v) => !RESERVED_SLUGS.has(v), { error: 'Bu kısa ad sistem tarafından kullanılıyor.' }),
+        .min(3, { error: t('form.kisaAd') })
+        .refine((v) => !RESERVED_SLUGS.has(v), { error: t('form.kisaAdAyrilmis') }),
     ),
   prefix: z
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{2,5}$/, { error: 'İlan no öneki 2–5 büyük harf olmalıdır (ör. ABC).' }),
-  plan: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/, { error: 'Plan seçin.' }),
+    .regex(/^[A-Z]{2,5}$/, { error: t('form.onek') }),
+  plan: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/, { error: t('form.plan') }),
   owner_email: z
     .string()
     .trim()
     .toLowerCase()
     .max(160)
-    .pipe(z.email({ error: 'Sahip için geçerli bir e-posta girin.' })),
+    .pipe(z.email({ error: t('form.sahipEposta') })),
   owner_name: z
     .string()
     .max(200)
     .transform((v) => v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(2, { error: 'Sahip adı en az 2 karakter olmalıdır.' }).max(100)),
+    .pipe(z.string().min(2, { error: t('form.sahipAdi') }).max(100)),
 });
+export const orgSchema = orgSemasi(trCevirici(OFIS_ISLEM));
 
 export type CreateOrgInput = z.input<typeof orgSchema>;
 
@@ -49,4 +52,5 @@ export const hostnameSchema = z
   .trim()
   .toLowerCase()
   .transform((v) => v.replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
+  // i18n-disi: çevrilmiş ekranlar kullanmaz
   .pipe(z.string().regex(/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, { error: 'Geçerli bir alan adı girin (ör. www.ornekemlak.com).' }));

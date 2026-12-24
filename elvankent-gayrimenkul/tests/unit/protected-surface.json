@@ -252,6 +252,7 @@
   "AUDIT_CATEGORIES",
   "AuditCategory",
   "AuditRow",
+  "auditCategories",
   "auditTargetHref",
   "describeAudit"
  ],
@@ -1269,6 +1270,7 @@
   "OnboardingStepKey",
   "customerIssues",
   "customerStatus",
+  "customerStatusMeta",
   "onboardingProgress",
   "onboardingSteps",
   "parseOnboardingFlags"
@@ -1354,7 +1356,8 @@
   "CreateOrgInput",
   "RESERVED_SLUGS",
   "hostnameSchema",
-  "orgSchema"
+  "orgSchema",
+  "orgSemasi"
  ],
  "src/modules/platform/plan-precheck.ts": [
   "PLAN_PRECHECK_MESSAGE",
@@ -1377,13 +1380,16 @@
   "getPlanMatrix",
   "listPlans",
   "listPlatformOrgs",
-  "listPlatformSites"
+  "listPlatformSites",
+  "orgStatusLabels",
+  "subscriptionLabels"
  ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",
   "SiteAdmin",
   "getSiteAdmin",
-  "getSiteOr404"
+  "getSiteOr404",
+  "siteStatusMeta"
  ],
  "src/modules/presentations/core.ts": [
   "ItemState",
@@ -1645,6 +1651,11 @@
   "DEFAULT_ADMIN_LANDING"
  ],
  "src/platform/auth/panel-dili.ts": [
+  "konsolBasligi",
+  "konsolDili",
+  "konsolDiliGiris",
+  "konsolDiliSec",
+  "konsolSecimi",
   "panelBasligi",
   "panelCevirici",
   "panelDili",

@@ -1,5 +1,7 @@
 import 'server-only';
-import { ActionError, assertNoDbError } from '@/platform/actions';
+import { OFIS_ISLEM } from '@/i18n/tr/konsol/ofis-islem';
+import { ActionError, assertNoDbError, panelHatasi } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import type { SessionUser } from '@/platform/auth/session';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
@@ -68,18 +70,19 @@ async function clearSentMark(invitationId: string, expiresAt: string): Promise<v
  * bekler durumda kalır (kabul durumu ile teslim ayrı) ve yönetici tekrar gönderebilir.
  */
 export async function sendOwnerInvitation(session: SessionUser, orgId: string): Promise<{ email: string; expiresAt: string; warning?: string }> {
+  const t = await panelT(OFIS_ISLEM);
   if (!isEmailConfigured()) {
-    throw new ActionError('E-posta gönderimi yapılandırılmamış (EMAIL_PROVIDER). Davet bekliyor; e-posta ayarlandıktan sonra gönderebilirsiniz.', 'config');
+    throw new ActionError(t('epostaAyari'), 'config');
   }
   const { data: org } = await session.supabase.from('organizations').select('slug, name').eq('id', orgId).maybeSingle();
   const tenant = org ? await getTenant(org.slug) : null;
-  if (!org || !tenant) throw new ActionError('Organizasyon bulunamadı veya aktif değil.', 'not_found');
+  if (!org || !tenant) throw new ActionError(t('ofisAktifDegil'), 'not_found');
 
   const { token, hash } = createInvitationToken();
   const { data, error } = await session.supabase.rpc('platform_send_owner_invitation', { p_org: orgId, p_token_hash: hash });
   assertNoDbError(error);
   const row = data?.[0];
-  if (!row) throw new ActionError('Davet oluşturulamadı. Lütfen tekrar deneyin.');
+  if (!row) throw new ActionError(t('davetOlusmadi'));
 
   const message = buildInvitationEmail({ organizationName: org.name, link: invitationLink(tenant.panelBaseUrl, token), expiresAt: row.expires_at });
   // Aynı token için yeniden deneme çift e-posta göndermez; "tekrar gönder" yeni token → yeni anahtar
@@ -89,27 +92,28 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
     // Demo ofis: gerçek adrese gönderim bilinçli olarak yapılmaz; davet bekler ve ekranda "gönderildi" görünmez
     console.info('[invitation] demo ofis: e-posta gönderilmedi', { invitation: row.invitation_id });
     await clearSentMark(row.invitation_id, row.expires_at);
-    throw new ActionError('Demo ofis: davet e-postası gerçek adrese gönderilmedi.', 'email_failed');
+    throw new ActionError(t('davetDemo'), 'email_failed');
   }
   const sent = await sendEmail({ ...message, to }, { idempotencyKey: `invitation/${row.invitation_id}/${hash.slice(0, 24)}` });
   if (!sent.ok) {
     // Ayrıntı yalnızca güvenli tanımlayıcılarla loglanır (token / bağlantı / e-posta yok)
     console.error('[invitation] email failed', { invitation: row.invitation_id, org: orgId, provider: sent.provider, error: sent.error });
     await clearSentMark(row.invitation_id, row.expires_at);
-    throw new ActionError('Davet e-postası gönderilemedi. Davet bekliyor; birazdan "Davet gönder" ile yeniden deneyin.', 'email_failed');
+    throw new ActionError(t('davetGitmedi'), 'email_failed');
   }
   // E-posta sağlayıcısı kabul etti; "gönderildi" işareti yazılamazsa davet yine geçerlidir, yalnız ekranda uyarı gösterilir
   const marked = await session.supabase.rpc('platform_mark_invitation_sent', { p_invitation: row.invitation_id });
   if (marked.error) {
     console.warn('[invitation] mark sent failed', { invitation: row.invitation_id, org: orgId, code: marked.error.code });
-    return { email: row.email, expiresAt: row.expires_at, warning: 'Davet e-postası gönderildi ancak gönderim zamanı kaydedilemedi; konsolda "gönderilmedi" görünebilir.' };
+    return { email: row.email, expiresAt: row.expires_at, warning: t('davetZamani') };
   }
   return { email: row.email, expiresAt: row.expires_at };
 }
 
 export async function revokeOwnerInvitation(session: SessionUser, orgId: string): Promise<void> {
+  const t = await panelT(OFIS_ISLEM);
   const { error } = await session.supabase.rpc('platform_revoke_owner_invitation', { p_org: orgId });
-  if (error?.code === 'P0002') throw new ActionError('İptal edilecek bekleyen davet yok.', 'not_found');
+  if (error?.code === 'P0002') throw new ActionError(t('davetYok'), 'not_found');
   assertNoDbError(error);
 }
 
@@ -132,6 +136,6 @@ export async function sendInitialOwnerInvitation(session: SessionUser, orgId: st
     const sent = await sendOwnerInvitation(session, orgId);
     return { status: 'sent', email: sent.email, expiresAt: sent.expiresAt, sentAt: new Date().toISOString(), ...(sent.warning ? { warning: sent.warning } : {}) };
   } catch (e) {
-    return { status: 'failed', error: e instanceof ActionError ? e.message : 'Davet e-postası gönderilemedi. Davet bekliyor; "Davet gönder" ile yeniden deneyin.' };
+    return { status: 'failed', error: e instanceof ActionError ? (await panelHatasi(e)).error : (await panelT(OFIS_ISLEM))('davetIlkGitmedi') };
   }
 }

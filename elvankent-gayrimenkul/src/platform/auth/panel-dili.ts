@@ -2,17 +2,21 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import type { Locale, Modul, Sozluk, T } from '@/i18n/cekirdek';
 import { dilMi, girisYapti, giristeSecildi, kisiSecti, panelCerezDili, panelCereziCoz, panelCereziYaz, panelDiliAcik, type PanelCerezi } from '@/i18n/panel-cerez';
+import { konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import { ceviriciSunucu, setLocale } from '@/i18n/sunucu';
+import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import { createSessionClient } from '@/lib/supabase/server';
+import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
  * Ofis panelinin dili (kullanıcıya özel, varsayılan Türkçe).
  * Anahtar: PANEL_DIL (i18n/panel-cerez.ts › panelDiliAcik); kapalıyken çerez hiç okunmaz.
  *
- * Çerez yalnız /admin ve /api/admin altında gönderilir: ofis sitesi ve konsol bu değeri görmez.
+ * Çerez yalnız /admin ve /api/admin altında gönderilir: ofis sitesi bu değeri görmez. Platform konsolunun seçimi ayrı
+ * çerezdedir ve yalnız /platform altında gönderilir; hesaptaki kayıt (profiles.panel_locale) ortaktır.
  */
 export { panelDiliAcik };
 
@@ -20,15 +24,17 @@ const CEREZLER = [
   { ad: 'eg_panel_dil', yol: '/admin' },
   { ad: 'eg_panel_dil_api', yol: '/api/admin' },
 ] as const;
+const KONSOL_CEREZI = [{ ad: 'eg_konsol_dil', yol: '/platform' }] as const;
+type Cerezler = typeof CEREZLER | typeof KONSOL_CEREZI;
 const BIR_YIL = 60 * 60 * 24 * 365;
 
-async function cerezOku(): Promise<PanelCerezi> {
+async function cerezOku(cerezler: Cerezler = CEREZLER): Promise<PanelCerezi> {
   const depo = await cookies();
-  return panelCereziCoz(CEREZLER.map((c) => depo.get(c.ad)?.value).find(Boolean));
+  return panelCereziCoz(cerezler.map((c) => depo.get(c.ad)?.value).find(Boolean));
 }
-async function cerezYaz(c: PanelCerezi): Promise<void> {
+async function cerezYaz(c: PanelCerezi, cerezler: Cerezler = CEREZLER): Promise<void> {
   const depo = await cookies();
-  for (const { ad, yol } of CEREZLER)
+  for (const { ad, yol } of cerezler)
     depo.set(ad, panelCereziYaz(c), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: yol, maxAge: BIR_YIL });
 }
 
@@ -45,14 +51,25 @@ async function oturumKisisi(): Promise<string | null> {
   }
 }
 
+async function secim(cerezler: Cerezler): Promise<Locale> {
+  const [c, kisi] = await Promise.all([cerezOku(cerezler), oturumKisisi()]);
+  return panelCerezDili(c, kisi && ozet(kisi));
+}
+
+/** Konsoldan gelen sunucu eylemi: işlemin yapıldığı ekran çevrildiyse konsol dili, değilse Türkçe; konsol isteği değilse null */
+async function konsolEylemDili(): Promise<Locale | null> {
+  if (!(await cookies()).has(KONSOL_CEREZI[0].ad)) return null;
+  const ekran = (await headers()).get('referer') ?? '';
+  return URL.canParse(ekran) && konsolYoluCevrildi(new URL(ekran).pathname) ? secim(KONSOL_CEREZI) : 'tr';
+}
+
 /**
  * Bu isteğin panel dili; sunucu bileşenleri için de kaydeder (`useT` / `getT` bu dili kullanır). Kök düzen ve
  * requirePageContext çağırır; oturumsuz sayfa, generateMetadata, sunucu eylemi ve /api/admin rotası kendisi çağırır.
  */
 export const panelDili = cache(async (): Promise<Locale> => {
   if (!panelDiliAcik()) return 'tr';
-  const [c, kisi] = await Promise.all([cerezOku(), oturumKisisi()]);
-  const dil = panelCerezDili(c, kisi && ozet(kisi));
+  const dil = (await konsolEylemDili()) ?? (await secim(CEREZLER));
   setLocale(dil);
   return dil;
 });
@@ -70,6 +87,25 @@ export const panelBasligi =
   <D extends Sozluk>(m: Modul<D>, anahtar: { [K in keyof D]: D[K] extends string ? K : never }[keyof D] & string, ek: Metadata = {}) =>
   async (): Promise<Metadata> => ({ title: ((await panelT(m)) as unknown as (k: string) => string)(anahtar), ...ek });
 
+/** Konsolda seçili dil. Ekranı etkilemez: kök düzen bütün konsol ekranlarında çalışır, dili yalnız çevrilmiş ekran uygular. */
+export const konsolSecimi = cache(async (): Promise<Locale> => (panelDiliAcik() ? secim(KONSOL_CEREZI) : 'tr'));
+
+/** Çevrilmiş konsol ekranı (i18n/konsol-yollari.ts) metin okumadan ÖNCE çağırır; öteki ekranlar çağırmaz ve Türkçe kalır */
+export async function konsolDili(): Promise<Locale> {
+  const dil = await konsolSecimi();
+  setLocale(dil);
+  return dil;
+}
+
+/** Çevrilmiş konsol ekranının başlığı. Kök düzenin şablonu Türkçedir; başka dilde başlığın tamamı burada kurulur. */
+export const konsolBasligi =
+  <D extends Sozluk>(m: Modul<D>, anahtar: { [K in keyof D]: D[K] extends string ? K : never }[keyof D] & string) =>
+  async (): Promise<Metadata> => {
+    const dil = await konsolDili();
+    const baslik = (ceviriciSunucu(m, dil) as unknown as (k: string) => string)(anahtar);
+    return { title: dil === 'tr' ? baslik : { absolute: `${baslik} | ${PLATFORM_BRAND.name} · ${ceviriciSunucu(KONSOL_KABUK, dil)('konsolAdi')}` } };
+  };
+
 /** Geçiş (panel_locale) uygulanmamışsa sütun yoktur: seçim yalnız çerezde kalır */
 const sutunYok = (kod: string | undefined) => kod === '42703' || kod === 'PGRST204';
 
@@ -84,18 +120,21 @@ async function hesabaYaz(kullanici: string, dil: Locale): Promise<void> {
 }
 
 /** Seçici: oturum varsa kişinin, yoksa giriş sayfasının dili */
-export async function panelDiliSec(dil: Locale): Promise<void> {
-  const [c, kisi] = await Promise.all([cerezOku(), oturumKisisi()]);
-  await cerezYaz(kisi ? kisiSecti(c, ozet(kisi), dil) : giristeSecildi(c, dil));
+export async function panelDiliSec(dil: Locale, cerezler: Cerezler = CEREZLER): Promise<void> {
+  const [c, kisi] = await Promise.all([cerezOku(cerezler), oturumKisisi()]);
+  await cerezYaz(kisi ? kisiSecti(c, ozet(kisi), dil) : giristeSecildi(c, dil), cerezler);
   if (kisi) await hesabaYaz(kisi, dil);
 }
 
 /** Giriş başarılı olunca (giriş, davet, şifre bağlantısı): giriş sayfasında seçilen ya da hesapta kayıtlı dil bu cihaza yazılır */
-export async function panelDiliGiris(kullanici: string): Promise<void> {
+export async function panelDiliGiris(kullanici: string, cerezler: Cerezler = CEREZLER): Promise<void> {
   if (!panelDiliAcik()) return;
-  const c = await cerezOku();
+  const c = await cerezOku(cerezler);
   const kisi = ozet(kullanici);
   const yeni = girisYapti(c, kisi, c.yeni && c.giris ? null : await hesaptaOku(kullanici));
-  await cerezYaz(yeni);
+  await cerezYaz(yeni, cerezler);
   if (c.yeni && c.giris) await hesabaYaz(kullanici, c.giris);
 }
+
+export const konsolDiliSec = (dil: Locale): Promise<void> => panelDiliSec(dil, KONSOL_CEREZI);
+export const konsolDiliGiris = (kullanici: string): Promise<void> => panelDiliGiris(kullanici, KONSOL_CEREZI);

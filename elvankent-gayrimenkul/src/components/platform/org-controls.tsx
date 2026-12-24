@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '#i18n';
+import { OFIS_FORMU } from '@/i18n/tr/konsol/ofis-formu';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -157,6 +159,7 @@ function PlanFields({
 }
 
 export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[] }) {
+  const t = useT(OFIS_FORMU);
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -166,7 +169,7 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
   if (done) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl bg-success-soft p-4 text-[14px] text-success">Organizasyon oluşturuldu.</p>
+        <p className="rounded-xl bg-success-soft p-4 text-[14px] text-success">{t('olusturuldu')}</p>
         {done.warnings.length > 0 && (
           <ul role="alert" className="space-y-1.5 rounded-xl bg-warning-soft p-4 text-[13.5px] text-warning" data-testid="create-warnings">
             {done.warnings.map((w) => (
@@ -177,12 +180,12 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
         {done.ownerAccount === 'invitation_pending' ? (
           <div className="rounded-xl border border-border p-4">
             <InitialInvitationResult orgId={done.id} email={done.email} invitation={done.invitation} />
-            <p className="mt-3 text-[12.5px] text-muted-foreground">Sahip şifresini davet e-postasındaki tek kullanımlık bağlantıyla kendisi belirler; şifre kimseye gösterilmez.</p>
+            <p className="mt-3 text-[12.5px] text-muted-foreground">{t('sahipSifresi')}</p>
           </div>
         ) : (
-          <p className="text-[13.5px] text-muted-foreground">{done.email} adresli mevcut hesap sahip olarak eklendi; mevcut şifresiyle giriş yapar. Hesabına ve şifresine dokunulmadı; davet e-postası gönderilmedi.</p>
+          <p className="text-[13.5px] text-muted-foreground">{t('mevcutHesap', { eposta: done.email })}</p>
         )}
-        <Button onClick={() => router.push(`/platform/organizasyonlar/${done.id}`)}>Organizasyona git</Button>
+        <Button onClick={() => router.push(`/platform/organizasyonlar/${done.id}`)}>{t('ofiseGit')}</Button>
       </div>
     );
   }
@@ -217,16 +220,16 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
         router.refresh();
       }}
     >
-      <Field label="Organizasyon adı" htmlFor="co-name" required error={errors.name} className="sm:col-span-2">
-        <Input id="co-name" name="name" maxLength={80} required placeholder="ör. Örnek Gayrimenkul" />
+      <Field label={t('ad')} htmlFor="co-name" required error={errors.name} className="sm:col-span-2">
+        <Input id="co-name" name="name" maxLength={80} required placeholder={t('adIpucu')} />
       </Field>
-      <Field label="Kısa ad (alt alan adı)" htmlFor="co-slug" required error={errors.slug} hint="ornek → ornek.platformadresi.com">
+      <Field label={t('kisaAd')} htmlFor="co-slug" required error={errors.slug} hint="ornek → ornek.platformadresi.com">
         <Input id="co-slug" name="slug" maxLength={40} required placeholder="ornek" autoComplete="off" spellCheck={false} />
       </Field>
-      <Field label="İlan no öneki" htmlFor="co-prefix" required error={errors.prefix} hint="2–5 harf; ilan numaraları ABC-2026-0001 biçiminde üretilir.">
+      <Field label={t('onek')} htmlFor="co-prefix" required error={errors.prefix} hint={t('onekIpucu')}>
         <Input id="co-prefix" name="prefix" maxLength={5} required placeholder="ABC" className="uppercase" autoComplete="off" />
       </Field>
-      <Field label="Plan" htmlFor="co-plan" error={errors.plan} hint="Yeni organizasyon 14 günlük deneme süresiyle başlar.">
+      <Field label={t('plan')} htmlFor="co-plan" error={errors.plan} hint={t('planIpucu')}>
         <Select id="co-plan" name="plan" defaultValue={plans[0]?.id}>
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
@@ -236,10 +239,10 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
         </Select>
       </Field>
       <div className="hidden sm:block" />
-      <Field label="Sahip adı soyadı" htmlFor="co-owner-name" required error={errors.owner_name}>
+      <Field label={t('sahipAdi')} htmlFor="co-owner-name" required error={errors.owner_name}>
         <Input id="co-owner-name" name="owner_name" maxLength={100} required autoComplete="off" />
       </Field>
-      <Field label="Sahip e-postası" htmlFor="co-owner-email" required error={errors.owner_email} hint="Hesap yoksa oluşturulur ve sahibe şifresini kendisinin belirleyeceği aktivasyon daveti açılışla birlikte otomatik gönderilir.">
+      <Field label={t('sahipEposta')} htmlFor="co-owner-email" required error={errors.owner_email} hint={t('sahipEpostaIpucu')}>
         <Input id="co-owner-email" name="owner_email" type="email" maxLength={160} required autoComplete="off" />
       </Field>
       {formError && (
@@ -249,7 +252,7 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
       )}
       <div className="sm:col-span-2">
         <Button type="submit" loading={pending}>
-          Organizasyonu oluştur
+          {t('olustur')}
         </Button>
       </div>
     </form>
