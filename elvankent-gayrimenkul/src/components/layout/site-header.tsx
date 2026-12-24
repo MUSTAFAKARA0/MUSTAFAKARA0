@@ -1,10 +1,13 @@
+import { getT } from '#i18n';
 import { Logo } from '@/components/brand/logo';
 import { DilSecici } from '@/components/layout/dil-secici';
 import { HeaderActions, DesktopNav, MobileMenu } from '@/components/layout/header-client';
 import { isHrefAvailable, resolveNav } from '@/site-config/nav';
+import { getFormat } from '@/hooks/use-format';
 import type { Locale } from '@/i18n/cekirdek';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
+import { MENU } from '@/i18n/tr/site/menu';
 import { telHref, whatsappHref } from '@/lib/contact-links';
-import { formatPhoneDisplay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { brandingUrl } from '@/modules/media/variants';
 import type { SiteView } from '@/site-config/load';
@@ -17,11 +20,13 @@ import type { Tenant } from '@/platform/tenant/tenant';
  * floating (ayrık, yarı saydam; yalnızca CSS — Theme Engine › design-css.ts).
  */
 export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog: boolean; view: SiteView }) {
+  const t = getT(CERCEVE);
+  const { formatPhoneDisplay } = getFormat();
   const s = tenant.settings;
   const h = view.config.header;
-  const nav = resolveNav(view, hasBlog);
+  const nav = resolveNav(view, hasBlog, getT(MENU));
   const phone = telHref(s.phone);
-  const whatsapp = view.features.whatsapp ? whatsappHref(s.whatsapp ?? s.phone, 'Merhaba, bilgi almak istiyorum.') : null;
+  const whatsapp = view.features.whatsapp ? whatsappHref(s.whatsapp ?? s.phone, t('whatsappMesaj')) : null;
   // Header zemini: Header ayarı boşsa temanın varsayılanı
   const headerStyle = view.style.header;
   const dark = headerStyle === 'dark';
@@ -97,7 +102,10 @@ export function SiteHeader({ tenant, hasBlog, view }: { tenant: Tenant; hasBlog:
       {/* Üç bölge: marka (sol) · menü (tam ortada) · aksiyonlar (sağ). Telefonda marka + aksiyonlar + menü düğmesi. */}
       <div
         className={cn(
-          'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6',
+          genis
+            ? // Seçici varken eylemler kendi genişliğinden dara inmez: menü ortadan biraz kayar, üstüne binilmez
+              'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] lg:gap-6'
+            : 'site-header-bar container-page flex items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6',
           h.height === 'compact' ? 'h-14 lg:h-16' : 'h-16 lg:h-[78px]',
         )}
       >

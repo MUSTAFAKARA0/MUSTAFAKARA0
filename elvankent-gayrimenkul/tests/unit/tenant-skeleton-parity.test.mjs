@@ -54,6 +54,6 @@ describe('Faz 2 › iskelet', () => {
     for (const hook of ['property-card', 'pc-media', 'site-media', 'pc-body', 'pc-price', 'pc-title']) assert.ok(card.includes(hook), hook);
     assert.ok(read('src/components/property/property-grid.tsx').includes('listing-grid'));
     const listing = read('src/components/site/site-listing.tsx');
-    assert.ok(listing.includes('id="sonuclar"') && listing.includes('Arama sonuçları'));
+    assert.ok(listing.includes('id="sonuclar"') && listing.includes("t('aramaSonuclari')") && read('src/i18n/tr/site/cerceve.ts').includes('Arama sonuçları'));
   });
 });

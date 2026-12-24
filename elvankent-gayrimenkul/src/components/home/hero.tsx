@@ -1,8 +1,10 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowUpRight, Clock, MapPin, Home } from 'lucide-react';
+import { getT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import { HeroSearch } from '@/components/search/hero-search';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
@@ -34,17 +36,18 @@ export function Hero({
   variant?: HeroLayout;
   o?: SectionOverride;
 }) {
+  const t = getT(ANASAYFA);
   const s = tenant.settings;
   const heroImage = brandingUrl(s.hero_image_url);
   const hours = formatOpeningHours(parseOpeningHours(s.opening_hours));
   const officeArea = [s.address_district, s.address_city].filter(Boolean).join(', ');
-  const title = o?.title ?? s.hero_title ?? 'Size uygun gayrimenkulü, güvenle bulun.';
+  const title = o?.title ?? s.hero_title ?? t('heroBaslik');
   const subtitle =
-    o?.description ?? s.hero_subtitle ?? `${s.service_area ? `${s.service_area} ` : ''}seçilmiş satılık ve kiralık gayrimenkuller.`;
+    o?.description ?? s.hero_subtitle ?? (s.service_area ? t('heroAciklamaBolge', { bolge: s.service_area }) : t('heroAciklama'));
 
   const trust = [
-    publishedCount > 0 ? { icon: Home, text: `${publishedCount} yayında ilan` } : null,
-    officeArea ? { icon: MapPin, text: `Ofis: ${officeArea}` } : null,
+    publishedCount > 0 ? { icon: Home, text: t('yayindaIlan', { n: publishedCount }) } : null,
+    officeArea ? { icon: MapPin, text: t('ofisKonumu', { konum: officeArea }) } : null,
     hours[0] ? { icon: Clock, text: hours[0] } : null,
   ].filter((x): x is { icon: typeof Home; text: string } => x !== null);
 
@@ -159,7 +162,7 @@ export function Hero({
             href={`/ilan/${spotlight.slug}`}
             className="absolute top-4 right-4 hidden min-h-11 max-w-xs items-center gap-2 rounded-full bg-white/92 py-1.5 pr-3 pl-4 text-[12.5px] font-semibold text-foreground shadow-sm backdrop-blur transition hover:bg-white md:inline-flex"
           >
-            <span className="line-clamp-1">Görseldeki ilan: {spotlight.title}</span>
+            <span className="line-clamp-1">{t('gorseldekiIlan', { baslik: spotlight.title })}</span>
             <ArrowUpRight className="size-4 shrink-0" aria-hidden />
           </Link>
         )}

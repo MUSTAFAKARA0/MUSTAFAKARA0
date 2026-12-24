@@ -13,9 +13,12 @@ export function TransparentHeader(props: HeaderPatternInput) {
   return (
     <header data-pattern="karay-pattern:header/transparent" className={cn('site-header kp-header-transparent top-0 z-40', m.h.sticky ? 'sticky' : 'relative')}>
       <div className="kp-hdr-bar container-page">
-        <div className="kp-hdr-left">{m.menu()}</div>
+        <div className="kp-hdr-left">{m.menu({ hepAcik: m.genis })}</div>
         {m.logo('kp-hdr-logo max-w-full')}
-        <div className="kp-hdr-right">{m.quick({ compact: true })}</div>
+        <div className="kp-hdr-right">
+          {m.dil('lg')}
+          {m.quick({ compact: true })}
+        </div>
       </div>
     </header>
   );

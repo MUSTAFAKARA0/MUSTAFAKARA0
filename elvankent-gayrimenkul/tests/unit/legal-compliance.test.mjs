@@ -3,6 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CEREZ } from '@/i18n/tr/site/cerez';
 import { KARAY_LEGAL } from '../../src/modules/karay/legal.ts';
 import { ILAN_DETAY } from '@/i18n/tr/site/ilan-detay';
 import { ILAN_KARTI } from '@/i18n/tr/site/ilan-karti';
@@ -56,8 +57,9 @@ describe('LC-02 EİDS: ofis sitesinde sosyal ağ paylaşım düğmesi yok', () =
 describe('LC-03 çerez bandı: reddetmek kabul etmek kadar kolay', () => {
   test('"Kabul et" ve "Reddet" aynı görünümde; politika bunu doğru anlatır', () => {
     const t = read('src/components/common/cookie-consent.tsx');
-    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(true\)\}>\s*Kabul et/);
-    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(false\)\}>\s*Reddet/);
+    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(true\)\}>\s*\{t\('kabul'\)\}/);
+    assert.match(t, /<Button size="sm" variant="outline" onClick=\{\(\) => saveConsent\(false\)\}>\s*\{t\('reddet'\)\}/);
+    assert.deepEqual([CEREZ.tr.kabul, CEREZ.tr.reddet], ['Kabul et', 'Reddet']);
     assert.match(doc('cerez-politikasi'), /"Kabul et" ve "Reddet" seçenekleri aynı görünüm ve büyüklükte/);
   });
 });

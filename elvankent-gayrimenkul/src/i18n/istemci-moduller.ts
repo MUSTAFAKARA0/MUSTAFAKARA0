@@ -13,6 +13,9 @@ import { KARSILASTIR } from '@/i18n/tr/site/karsilastir';
 import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { DIL } from '@/i18n/tr/site/dil';
+import { CEREZ } from '@/i18n/tr/site/cerez';
+import { HATA } from '@/i18n/tr/site/hata';
+import { UST_CUBUK } from '@/i18n/tr/site/ust-cubuk';
 
 /** İlan arama ve ilan sayfası (S2) */
 const ILAN_MODULLERI: readonly Modul[] = [BICIM, ARAMA, BOS_DURUM, GALERI, HARITA, ILAN_ALANLARI, ILAN_ILETISIM, ILAN_KARTI, KARSILASTIR, ILAN, KATALOG];
@@ -22,4 +25,8 @@ const ILAN_MODULLERI: readonly Modul[] = [BICIM, ARAMA, BOS_DURUM, GALERI, HARIT
  * dosyasının ve onun kullandığı ortak bileşen/kancanın modülü burada olmalıdır; eksikse birim testi düşer. Yalnız sunucuda
  * okunan modül eklenmez (sayfa verisini büyütür). Sunum gibi tek sayfalık metin kendi sağlayıcısıyla verilir.
  */
-export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [DIL, ARAYUZ, DOGRULAMA, ...ILAN_MODULLERI];
+export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [
+  DIL, ARAYUZ, DOGRULAMA,
+  UST_CUBUK, CEREZ, HATA,
+  ...ILAN_MODULLERI,
+];

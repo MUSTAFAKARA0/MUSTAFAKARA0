@@ -1,3 +1,5 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { MENU } from '@/i18n/tr/site/menu';
 import type { SiteView } from '@/site-config/load';
 import type { NavItemConfig, PageKey } from '@/site-config/schema';
 
@@ -11,15 +13,15 @@ export interface NavItem {
 }
 
 /** Varsayılan menü (yapılandırma yoksa; bugünkü site menüsü) */
-export function mainNav(hasBlog: boolean): NavItem[] {
+export function mainNav(hasBlog: boolean, t: T<typeof MENU.tr> = trCevirici(MENU)): NavItem[] {
   return [
-    { href: '/satilik', label: 'Satılık', match: ['/satilik'] },
-    { href: '/kiralik', label: 'Kiralık', match: ['/kiralik'] },
-    { href: '/bolgeler', label: 'Bölgeler', match: ['/bolgeler'] },
-    { href: '/hizmetlerimiz', label: 'Hizmetler', match: ['/hizmetlerimiz', '/degerleme'] },
-    ...(hasBlog ? [{ href: '/blog', label: 'Rehber', match: ['/blog'] }] : []),
-    { href: '/hakkimizda', label: 'Hakkımızda', match: ['/hakkimizda'] },
-    { href: '/iletisim', label: 'İletişim', match: ['/iletisim'] },
+    { href: '/satilik', label: t('satilik'), match: ['/satilik'] },
+    { href: '/kiralik', label: t('kiralik'), match: ['/kiralik'] },
+    { href: '/bolgeler', label: t('bolgeler'), match: ['/bolgeler'] },
+    { href: '/hizmetlerimiz', label: t('hizmetler'), match: ['/hizmetlerimiz', '/degerleme'] },
+    ...(hasBlog ? [{ href: '/blog', label: t('rehber'), match: ['/blog'] }] : []),
+    { href: '/hakkimizda', label: t('hakkimizda'), match: ['/hakkimizda'] },
+    { href: '/iletisim', label: t('iletisim'), match: ['/iletisim'] },
   ];
 }
 
@@ -61,7 +63,7 @@ function fromConfig(items: NavItemConfig[], view: SiteView, hasBlog: boolean): N
 }
 
 /** Sitenin menüsü: yapılandırma varsa o, yoksa varsayılan; gizli sayfalar ve kapalı özellikler çıkarılır */
-export function resolveNav(view: SiteView, hasBlog: boolean): NavItem[] {
+export function resolveNav(view: SiteView, hasBlog: boolean, t?: T<typeof MENU.tr>): NavItem[] {
   if (view.config.navigation && view.config.navigation.length > 0) return fromConfig(view.config.navigation, view, hasBlog);
-  return mainNav(hasBlog && view.features.blog).filter((i) => isHrefAvailable(i.href, view, hasBlog));
+  return mainNav(hasBlog && view.features.blog, t).filter((i) => isHrefAvailable(i.href, view, hasBlog));
 }

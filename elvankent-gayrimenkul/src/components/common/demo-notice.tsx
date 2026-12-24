@@ -1,3 +1,5 @@
+import { getT } from '#i18n';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { showsDemoNotice } from '@/lib/site-env';
 
 /**
@@ -9,7 +11,7 @@ export function DemoNotice() {
   if (!showsDemoNotice()) return null;
   return (
     <div role="note" className="demo-notice bg-warning-soft px-4 py-1.5 text-center text-[13px] leading-snug font-semibold text-warning">
-      DEMO ORTAMI · Bu sitedeki ilanlar, kişiler ve bilgiler örnektir; gerçek değildir.
+      {getT(CERCEVE)('demo')}
     </div>
   );
 }

@@ -39,11 +39,12 @@ export function StructuredHeader(props: HeaderPatternInput) {
       <div className="kp-hdr-main container-page">
         <div className="kp-hdr-brand">{m.logo('max-w-full')}</div>
         <div className="kp-hdr-nav">
-          <DesktopNav items={m.nav} />
+          <DesktopNav items={m.nav} genis={m.genis} />
         </div>
         <div className="kp-hdr-actions">
+          {m.dil('xl')}
           {m.quick()}
-          {m.menu()}
+          {m.menu({ genis: m.genis })}
         </div>
       </div>
     </header>
