@@ -185,7 +185,15 @@ for (const [id, key, label] of [
     const item = page.getByRole('menuitem', { name: /QR kodu indir/ });
     await expect(item).toContainText('Site adresi ayarlı değil');
     await expect(item).toHaveAttribute('aria-disabled', 'true');
-    for (let i = 0; i < 6 && !(await item.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowDown');
+    // Menü odağı ok tuşundan sonra zamanlayıcıyla taşır: her basışta sıradaki öğenin odaklanması beklenir, sonra yeniden basılır
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeFocused();
+    const rows = menu.getByRole('menuitem');
+    const target = await rows.evaluateAll((els) => els.findIndex((el) => el.textContent?.includes('QR kodu indir')));
+    for (let i = 0; i <= target; i++) {
+      await page.keyboard.press('ArrowDown');
+      await expect(rows.nth(i)).toBeFocused();
+    }
     await expect(item).toBeFocused();
 
     for (const path of panelPages(o)) expect(await serverHtml(page, path), path).not.toContain(DEFAULT_SITE);
