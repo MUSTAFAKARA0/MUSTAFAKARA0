@@ -14,7 +14,7 @@ eder; davranış `tests/security/location-data.test.mjs`, dosya ile SQL'in aynı
 | Etimesgut | 24 mahalle eklenir (38 resmî mahalle + Elvankent semti) |
 | Sincan | 57 mahalle eklenir |
 | Var olan 15 Etimesgut kaydı | Kimlik ve adres (slug) aynı. 4 nokta düzelir, 10 nokta **boşaltılır**, Elvankent aynı kalır; "Ahimesut" adı "Ahi Mesut" olur |
-| İlanlar | Konum bağı değişmez. Yalnız "mahalle bölgesi" gösterilen ilanların sitedeki noktası yeni merkeze taşınır |
+| İlanlar | Konum bağı değişmez. Yalnız "mahalle bölgesi" gösterilen ve merkezi değişen ilanların sitedeki noktası taşınır; bu ilanların güncellenme tarihi yenilenir |
 | Müşteri ölçütü, bölge sayfası | Değişmez |
 
 Noktası boş mahallede harita ilçe merkezini gösterir. Kaynak, lisans ve nokta kuralı: [LOCATION_DATA.md](../../../docs/LOCATION_DATA.md).
@@ -32,5 +32,13 @@ Elvankent semtindeki ilanlarda hangisini kullanacağına karar vermeli ve hep ay
 | Uygulama | `03_apply.sql` | Tek işlem; yerelde yarım saniye. Beklenen sayılar tutmazsa kendini geri alır; yeniden çalışırsa bir şey eklemez |
 | Son kontrol | `04_postflight.sql` | 2–4 numaralı satırlar 02 ile aynı, 5–10 `TAMAM` |
 | Geri alma | `05_rollback.sql` | Eski ad ve noktalar geri gelir; eklenen ve **kullanılmayan** satırlar silinir. Bu arada bir ilan, ölçüt ya da bölge sayfasında kullanılan satır yerinde kalır |
+
+## Bilinen sınırlar
+
+- **Çöp kutusundaki ilan** güncellenmez (veritabanı silinmiş ilanı değiştirtmez). Geri yüklenirse sitedeki noktası eski merkezde kalabilir;
+  ilanın konum adımında gösterim seçimi değiştirilip geri alınınca yenilenir.
+- **Geri alıp yeniden uygulama:** geri alırken kullanıldığı için bırakılan satırın kaydı tutulmaz; ikinci geri alma o satırı silmez. Zararsızdır.
+- **Aynı adlı ilçeler** (51 ilde "Merkez", 3 ilde "Yenişehir"): bir ofisin iki ilde aynı adlı ilçede ilanı varsa sitedeki bölge seçicisi
+  ikisini karıştırabilir. Tek ilde çalışan ofisi etkilemez.
 
 Listeler sitede ve panelde en geç 1 saat içinde yenilenir (önbellek).

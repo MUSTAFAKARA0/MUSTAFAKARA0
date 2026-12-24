@@ -6,7 +6,7 @@
 -- * İlk kurulumdaki 15 Etimesgut noktası düzeltilir; doğrulanamayan nokta boşaltılır (harita ilçe merkezine düşer).
 -- Hiçbir kayıt silinmez; ilan, bölge sayfası ve müşteri ölçütü aynı kimliğe bağlı kalır. Kaynak ve lisans: docs/LOCATION_DATA.md
 --
--- Bağımlılık: 20260926000003 ve 20260928000003. Önce panel haritasının başlangıç ilini düzelten uygulama sürümü yayında olmalı.
+-- Bağımlılık: 20260926000003, 20260926000005, 20260928000003 ve (yalnız 01, 02, 04 ve 05 için) 20261222000001_search_criteria. Önce panel haritasının başlangıç ilini düzelten uygulama sürümü yayında olmalı.
 --
 -- GERİ DÖNÜŞ: ops/location_data/05 eski ad ve noktaları kayıttan geri yazar, bu dosyanın eklediği ve kullanılmayan satırları siler, sonra
 --   drop table if exists public.location_data_log;
@@ -1236,8 +1236,11 @@ insert into public.location_data_log (kind, level, row_id) select 'insert', 'nei
 -- 6) Yalnız mahalle bölgesi gösterilen ilanların sitedeki noktası yeni merkeze taşınır (var olan tetikleyici yeniden çalışır)
 update public.property_locations l
    set precision = l.precision
-  from public.properties p
+  from public.properties p left join public.neighborhoods n on n.id = p.neighborhood_id, public.districts d
  where p.id = l.property_id
    and p.location_precision = 'neighborhood'
+   and p.deleted_at is null
+   and d.id = p.district_id
+   and (p.public_latitude, p.public_longitude) is distinct from (coalesce(n.latitude, d.latitude), coalesce(n.longitude, d.longitude))
    and (p.neighborhood_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'neighborhood')
         or p.district_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'district'));

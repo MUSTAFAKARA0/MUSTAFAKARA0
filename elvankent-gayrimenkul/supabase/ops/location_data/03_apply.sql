@@ -1296,9 +1296,12 @@ insert into public.location_data_log (kind, level, row_id) select 'insert', 'nei
 -- 6) Yalnız mahalle bölgesi gösterilen ilanların sitedeki noktası yeni merkeze taşınır (var olan tetikleyici yeniden çalışır)
 update public.property_locations l
    set precision = l.precision
-  from public.properties p
+  from public.properties p left join public.neighborhoods n on n.id = p.neighborhood_id, public.districts d
  where p.id = l.property_id
    and p.location_precision = 'neighborhood'
+   and p.deleted_at is null
+   and d.id = p.district_id
+   and (p.public_latitude, p.public_longitude) is distinct from (coalesce(n.latitude, d.latitude), coalesce(n.longitude, d.longitude))
    and (p.neighborhood_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'neighborhood')
         or p.district_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'district'));
 

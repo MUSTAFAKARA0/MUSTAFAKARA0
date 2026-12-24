@@ -16,6 +16,9 @@ begin
 end
 $koruma$;
 
+-- Bu sırada yeni mahalleye kayıt yazılmasın (mahalle silinince ilanın bağı boşalırdı); okumalar sürer
+lock table public.properties, public.region_pages, public.search_criteria_locations in share row exclusive mode;
+
 update public.districts d set latitude = k.old_latitude, longitude = k.old_longitude
   from (select distinct on (row_id) * from public.location_data_log where kind = 'update' and level = 'district' order by row_id, id) k
  where d.id = k.row_id;
@@ -25,9 +28,12 @@ update public.neighborhoods n set name = k.old_name, latitude = k.old_latitude, 
 
 update public.property_locations l
    set precision = l.precision
-  from public.properties p
+  from public.properties p left join public.neighborhoods n on n.id = p.neighborhood_id, public.districts d
  where p.id = l.property_id
    and p.location_precision = 'neighborhood'
+   and p.deleted_at is null
+   and d.id = p.district_id
+   and (p.public_latitude, p.public_longitude) is distinct from (coalesce(n.latitude, d.latitude), coalesce(n.longitude, d.longitude))
    and (p.neighborhood_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'neighborhood')
         or p.district_id in (select k.row_id from public.location_data_log k where k.kind = 'update' and k.level = 'district'));
 

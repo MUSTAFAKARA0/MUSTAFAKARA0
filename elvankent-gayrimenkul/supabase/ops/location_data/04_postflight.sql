@@ -34,9 +34,9 @@ select sira, ad as kontrol, deger, durum from (
              and sqrt(power((n.latitude - d.latitude) * 111.0, 2) + power((n.longitude - d.longitude) * 85.2, 2)) > case d.slug when 'etimesgut' then 25 else 50 end) = 0 then 'TAMAM' else 'HATA' end
   union all
   select 9, 'Sitedeki noktası eski merkezde kalan ilan', (select count(*) from public.properties p join public.property_locations l on l.property_id = p.id join public.districts d on d.id = p.district_id left join public.neighborhoods n on n.id = p.neighborhood_id
-           where p.location_precision = 'neighborhood' and d.slug in ('etimesgut', 'sincan')
+           where p.location_precision = 'neighborhood' and p.deleted_at is null and d.slug in ('etimesgut', 'sincan')
              and (p.public_latitude, p.public_longitude) is distinct from (coalesce(n.latitude, d.latitude), coalesce(n.longitude, d.longitude)))::text, case when (select count(*) from public.properties p join public.property_locations l on l.property_id = p.id join public.districts d on d.id = p.district_id left join public.neighborhoods n on n.id = p.neighborhood_id
-           where p.location_precision = 'neighborhood' and d.slug in ('etimesgut', 'sincan')
+           where p.location_precision = 'neighborhood' and p.deleted_at is null and d.slug in ('etimesgut', 'sincan')
              and (p.public_latitude, p.public_longitude) is distinct from (coalesce(n.latitude, d.latitude), coalesce(n.longitude, d.longitude))) = 0 then 'TAMAM' else 'HATA' end
   union all
   select 10, 'Geri dönüş kaydı istemciye kapalı', (exists (select 1 from pg_class t where t.oid = to_regclass('public.location_data_log') and t.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'location_data_log' and g.grantee in ('anon', 'authenticated', 'PUBLIC')))::text, case when (exists (select 1 from pg_class t where t.oid = to_regclass('public.location_data_log') and t.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'location_data_log' and g.grantee in ('anon', 'authenticated', 'PUBLIC'))) then 'TAMAM' else 'HATA' end

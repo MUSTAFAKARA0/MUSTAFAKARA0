@@ -3,12 +3,14 @@
 //   KV-01  ziyaretçi iki ilçenin mahallelerini okur; geri dönüş kaydını ziyaretçi de üye de okuyamaz
 //   KV-02  noktası boşaltılan mahalledeki "mahalle bölgesi" ilan ilçe merkezini, noktası doğrulanan mahalledeki kendi merkezini gösterir
 //   KV-03  geri dönüş: eski noktalar gelir; ilan ve müşteri ölçütünde KULLANILAN yeni mahalle yerinde kalır, kullanılmayanlar silinir
+//   KV-05  çöp kutusunda "mahalle bölgesi" ilan varken geri dönüş de uygulama da durmaz; merkezi değişmeyen ilana dokunulmaz (KV-03 ve KV-04 içinde)
 //   KV-04  bu durumdan yeniden uygulama çalışır; bağlar ve kimlikler aynı, son kontrolde HATA yok
 //
 // KV uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createClient } from '@supabase/supabase-js';
 import { crmFixture } from '../support/crm-fixture.mjs';
 
 const fx = crmFixture('kv');
@@ -27,6 +29,7 @@ let atakent;
 let torekent;
 let ilanAtakent;
 let ilanTorekent;
+let ilanCop;
 let musteri;
 
 const mahalle = async (ilce, slug) =>
@@ -63,6 +66,8 @@ before(async () => {
   torekent = await mahalle('sincan', 'torekent');
   ilanAtakent = await ilan(atakent, 'Atakent');
   ilanTorekent = await ilan(torekent, 'Törekent');
+  ilanCop = await ilan(atakent, 'çöp');
+  assert.ifError((await service.from('properties').update({ deleted_at: new Date().toISOString() }).eq('id', ilanCop)).error);
   musteri = await fx.customerFor(org.id);
   const c = await service.from('search_criteria').insert({ organization_id: org.id, customer_id: musteri.id, title: 'KV', listing_type: 'sale', currency: 'TRY' }).select('id').single();
   assert.ifError(c.error);
@@ -80,11 +85,14 @@ after(async () => {
 describe('KV konum verisi', () => {
   test('KV-01 mahalleler herkese açık, geri dönüş kaydı istemciye kapalı', async (t) => {
     if (skip) return t.skip(skip);
-    const list = await org.u.sahip.client.from('neighborhoods').select('id, district:districts!inner(slug)').eq('district.slug', 'sincan');
-    assert.equal(list.data?.length, 57);
+    const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+    for (const client of [anon, org.u.sahip.client]) {
+      const list = await client.from('neighborhoods').select('id, district:districts!inner(slug)').eq('district.slug', 'sincan');
+      assert.equal(list.data?.length, 57);
+      assert.ok((await client.from('location_data_log').select('id').limit(1)).error);
+    }
     for (const role of ['anon', 'authenticated'])
       assert.equal(psql('-c', `select has_table_privilege('${role}', 'public.location_data_log', 'select, insert, update, delete')`), 'f', role);
-    assert.ok((await org.u.sahip.client.from('location_data_log').select('id').limit(1)).error);
   });
 
   test('KV-02 noktası boş mahallede ilçe merkezi, dolu mahallede kendi merkezi gösterilir', async (t) => {
@@ -97,9 +105,12 @@ describe('KV konum verisi', () => {
     assert.deepEqual([b.public_latitude, b.public_longitude], [torekent.latitude, torekent.longitude]);
   });
 
-  test('KV-03 geri dönüş eski noktayı getirir, kullanılan yeni mahalleyi silmez', async (t) => {
+  test('KV-03 / KV-05 geri dönüş eski noktayı getirir, kullanılan yeni mahalleyi silmez; çöpteki ilan durdurmaz', async (t) => {
     if (skip) return t.skip(skip);
+    const once = psql('-c', `select updated_at from public.properties where id = '${ilanTorekent}'`);
     betik('05_rollback.sql');
+    assert.equal(psql('-c', `select updated_at from public.properties where id = '${ilanTorekent}'`), once, 'merkezi değişmeyen ilana dokunulmaz');
+    assert.equal(psql('-c', `select deleted_at is not null from public.properties where id = '${ilanCop}'`), 't');
     const a = await nokta(ilanAtakent);
     assert.deepEqual([a.public_latitude, a.public_longitude, a.neighborhood_id], [39.967, 32.688, atakent.id]);
     const b = await nokta(ilanTorekent);

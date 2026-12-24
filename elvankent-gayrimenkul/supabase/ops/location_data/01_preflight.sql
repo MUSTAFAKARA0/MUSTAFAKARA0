@@ -109,6 +109,14 @@ select sira, kontrol, deger, durum from (
   union all
   select 10, 'Sitedeki noktası tazelenecek ilan (yalnız mahalle bölgesi gösterilen, Etimesgut / Sincan)',
          (select count(*) from public.properties p join public.property_locations l on l.property_id = p.id join public.districts d on d.id = p.district_id
-           where p.location_precision = 'neighborhood' and d.slug in ('etimesgut', 'sincan'))::text, 'BİLGİ: en çok bu kadar'
+           where p.location_precision = 'neighborhood' and p.deleted_at is null and d.slug in ('etimesgut', 'sincan'))::text, 'BİLGİ: en çok bu kadar'
+  union all
+  select 11, 'Ankara''da listede olmayan ilçe', (select count(*) from public.districts d join public.cities c on c.id = d.city_id and c.slug = 'ankara' where d.slug <> all (array[
+    'akyurt', 'altindag', 'ayas', 'bala', 'beypazari', 'camlidere', 'cankaya', 'cubuk', 'elmadag', 'etimesgut', 'evren', 
+    'golbasi', 'gudul', 'haymana', 'kahramankazan', 'kalecik', 'kecioren', 'kizilcahamam', 'mamak', 'nallihan', 'polatli', 
+    'pursaklar', 'sereflikochisar', 'sincan', 'yenimahalle']))::text, case when (select count(*) from public.districts d join public.cities c on c.id = d.city_id and c.slug = 'ankara' where d.slug <> all (array[
+    'akyurt', 'altindag', 'ayas', 'bala', 'beypazari', 'camlidere', 'cankaya', 'cubuk', 'elmadag', 'etimesgut', 'evren', 
+    'golbasi', 'gudul', 'haymana', 'kahramankazan', 'kalecik', 'kecioren', 'kizilcahamam', 'mamak', 'nallihan', 'polatli', 
+    'pursaklar', 'sereflikochisar', 'sincan', 'yenimahalle'])) > 0 then 'DUR: farklı yazımla eklenmiş ilçe olabilir' else 'TAMAM' end
 ) kontroller
 order by sira;
