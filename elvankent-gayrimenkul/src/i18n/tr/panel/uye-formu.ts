@@ -46,6 +46,7 @@ export const UYE_FORMU = modul('panel/uye-formu', {
   yenidenGonder: 'Yeniden gönder',
   iptalEt: 'İptal et',
   davetIptalBaslik: 'Davet iptal edilsin mi?',
+  davetVazgec: 'Vazgeç',
   davetIptalAciklama: '{email} için oluşturulan davet bağlantısı hemen geçersiz olur ve ayrılan koltuk boşalır.',
   davetiIptalEt: 'Daveti iptal et',
   davetIptalEdildi: 'Davet iptal edildi.',

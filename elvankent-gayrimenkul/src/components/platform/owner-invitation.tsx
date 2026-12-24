@@ -90,7 +90,7 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
               size="sm"
               variant="danger-ghost"
               action={revoke}
-              confirm={{ title: t('iptalBaslik'), description: t('iptalAciklama'), confirmLabel: t('iptalEt'), destructive: true }}
+              confirm={{ title: t('iptalBaslik'), description: t('iptalAciklama'), confirmLabel: t('iptalEt'), cancelLabel: t('iptalVazgec'), destructive: true }}
             >
               <XCircle /> {t('iptalEt')}
             </ActionButton>

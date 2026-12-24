@@ -25,4 +25,5 @@ export const RANDEVU_FORMU = modul('panel/randevu-formu', {
   'islem.cancelled': 'İptal et',
   'islem.requested': 'Yeniden aç',
   iptalSoru: 'Randevu iptal edilsin mi?',
+  iptalVazgec: 'Vazgeç',
 });

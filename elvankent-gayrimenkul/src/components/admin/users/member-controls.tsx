@@ -351,6 +351,7 @@ export function InviteActions({ inviteId, email, canResend }: { inviteId: string
         title={t('davetIptalBaslik')}
         description={t('davetIptalAciklama', { email })}
         confirmLabel={t('davetiIptalEt')}
+        cancelLabel={t('davetVazgec')}
         destructive
         onConfirm={async () => {
           const res = await revokePendingInvite(inviteId);

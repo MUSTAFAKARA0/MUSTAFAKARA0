@@ -25,5 +25,6 @@ const en = {
   'islem.cancelled': 'Cancel appointment',
   'islem.requested': 'Reopen',
   iptalSoru: 'Cancel this appointment?',
+  iptalVazgec: 'Keep appointment',
 } satisfies Ceviri<typeof RANDEVU_FORMU>;
 export default en;

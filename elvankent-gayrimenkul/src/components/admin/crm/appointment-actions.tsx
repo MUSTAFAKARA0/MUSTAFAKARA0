@@ -17,7 +17,7 @@ export function AppointmentActions({ id, status }: { id: string; status: Appoint
           key={next}
           size="xs"
           variant={next === 'cancelled' ? 'danger-ghost' : next === 'confirmed' ? 'primary' : 'outline'}
-          confirm={next === 'cancelled' ? { title: t('iptalSoru'), confirmLabel: t('islem.cancelled') } : undefined}
+          confirm={next === 'cancelled' ? { title: t('iptalSoru'), confirmLabel: t('islem.cancelled'), cancelLabel: t('iptalVazgec') } : undefined}
           action={() => updateAppointment(id, { status: next })}
         >
           {islem[next] ?? next}

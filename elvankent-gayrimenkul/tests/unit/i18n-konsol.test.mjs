@@ -11,6 +11,10 @@ import { konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import * as listeler from '@/i18n/panel-moduller';
 import { ceviriciSunucu } from '@/i18n/sunucu';
 import { ABONELIK_KURALI } from '@/i18n/tr/konsol/abonelik-kurali';
+import { SAHIP_DAVETI } from '@/i18n/tr/konsol/sahip-daveti';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { RANDEVU_FORMU } from '@/i18n/tr/panel/randevu-formu';
+import { UYE_FORMU } from '@/i18n/tr/panel/uye-formu';
 import { extensionError } from '@/modules/billing/manual-extension';
 import { planChangeWarning } from '@/modules/billing/plan-change';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
@@ -178,6 +182,18 @@ describe('B4 konsolun kalan ekranları', () => {
     assert.match(planChangeWarning(sub, 'active', new Date('2027-01-05T20:59:59Z'), now, t), /5 January 2027.*period ends 1 February 2027.*loses its remaining days/);
     assert.match(planChangeWarning(sub, 'trialing', null, now, t), /14-day trial starting today\. The current period end \(1 February 2027\) will be removed\./);
     assert.equal(extensionError(new Date('2029-01-01T00:00:00Z'), null, now, t), 'The period end can be at most 400 days ahead.');
+  });
+  test('iptal pencereleri: İngilizcede vazgeç düğmesi "Cancel" değil, Türkçesi ortak düğmeyle aynı', () => {
+    for (const [m, k, keep, file, cancel] of [
+      [RANDEVU_FORMU, 'iptalVazgec', 'Keep appointment', 'src/components/admin/crm/appointment-actions.tsx', /cancelLabel: t\('iptalVazgec'\)/],
+      [UYE_FORMU, 'davetVazgec', 'Keep invitation', 'src/components/admin/users/member-controls.tsx', /cancelLabel=\{t\('davetVazgec'\)\}/],
+      [SAHIP_DAVETI, 'iptalVazgec', 'Keep invitation', 'src/components/platform/owner-invitation.tsx', /cancelLabel: t\('iptalVazgec'\)/],
+    ]) {
+      assert.equal(m.tr[k], ARAYUZ.tr.vazgec);
+      assert.equal(en(m)(k), keep);
+      assert.match(read(file), cancel);
+    }
+    assert.match(read('src/components/panel/action-controls.tsx'), /cancelLabel=\{confirm\.cancelLabel\}/);
   });
   test('denetim kaydındaki hazır etiketler çevrilir, tanınmayan etiket ve Türkçe çıktı aynı kalır', () => {
     const kayit = (action, target_label) => ({ action, target_label, metadata: {} });

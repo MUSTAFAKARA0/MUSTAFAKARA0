@@ -20,6 +20,7 @@ export const SAHIP_DAVETI = modul('konsol/sahip-daveti', {
   yeniGonder: 'Yeni davet gönder',
   yeni: 'Yeni davet',
   iptalBaslik: 'Davet iptal edilsin mi?',
+  iptalVazgec: 'Vazgeç',
   iptalAciklama: 'Davet bağlantısı hemen geçersiz olur. Hesap ve organizasyon silinmez; daha sonra yeni davet gönderebilirsiniz.',
   iptalEt: 'Daveti iptal et',
   ilkGonderildi: 'Aktivasyon daveti {eposta} adresine gönderildi: e-posta sağlayıcısı tarafından kabul edildi (gelen kutusuna teslim garantisi değildir).',

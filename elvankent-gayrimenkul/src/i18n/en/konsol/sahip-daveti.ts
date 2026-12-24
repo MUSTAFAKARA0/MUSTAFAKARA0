@@ -20,6 +20,7 @@ const en = {
   yeniGonder: 'Send new invitation',
   yeni: 'New invitation',
   iptalBaslik: 'Cancel this invitation?',
+  iptalVazgec: 'Keep invitation',
   iptalAciklama: 'The invitation link stops working immediately. The account and office are not deleted; you can send a new invitation later.',
   iptalEt: 'Cancel invitation',
   ilkGonderildi: 'Activation invitation sent to {eposta}: accepted by the email provider (this does not guarantee delivery to the inbox).',

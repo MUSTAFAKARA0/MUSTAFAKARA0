@@ -46,6 +46,7 @@ const en = {
   yenidenGonder: 'Resend',
   iptalEt: 'Cancel invitation',
   davetIptalBaslik: 'Cancel this invitation?',
+  davetVazgec: 'Keep invitation',
   davetIptalAciklama: 'The invitation link created for {email} stops working immediately and the reserved seat is freed.',
   davetiIptalEt: 'Cancel invitation',
   davetIptalEdildi: 'Invitation cancelled.',

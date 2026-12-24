@@ -27,7 +27,7 @@ export function ActionButton({
 }: {
   action: () => Promise<AnyResult>;
   children: React.ReactNode;
-  confirm?: { title: string; description?: string; confirmLabel?: string; destructive?: boolean };
+  confirm?: { title: string; description?: string; confirmLabel?: string; cancelLabel?: string; destructive?: boolean };
   successMessage?: string;
   redirectTo?: string;
   variant?: VariantProps<typeof buttonVariants>['variant'];
@@ -70,6 +70,7 @@ export function ActionButton({
           title={confirm.title}
           description={confirm.description}
           confirmLabel={confirm.confirmLabel}
+          cancelLabel={confirm.cancelLabel}
           destructive={confirm.destructive}
           onConfirm={run}
         />
