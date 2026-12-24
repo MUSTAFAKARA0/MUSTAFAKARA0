@@ -7,7 +7,7 @@ const en = {
   abonelikDurumu: 'Subscription status',
   deneme: 'Trial',
   denemeYeni: 'Trial (14 days from today)',
-  aktif: 'Active (period end required)',
+  aktif: 'Active (set end date)',
   gecikmis: 'Payment overdue',
   uygula: 'Apply',
   denemeKorunur: 'The trial end date stays the same when the plan changes ({tarih}).',

@@ -10,7 +10,7 @@ const en = {
   'kayitlar.aciklama': 'Audit records for every office and for the platform: sign-in attempts, unauthorised access, data changes and exports.',
   'kayitlar.suzgec': 'Log filters',
   'kayitlar.ara': 'Search the log',
-  'kayitlar.araIpucu': 'Search by target name',
+  'kayitlar.araIpucu': 'Search target',
   'kayitlar.ofis': 'Office',
   'kayitlar.tumOfisler': 'All offices',
   'kayitlar.yalnizPlatform': 'Platform only',
