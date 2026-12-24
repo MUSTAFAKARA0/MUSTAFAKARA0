@@ -130,8 +130,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  // Sunucunun alt süreci de aynı grupta
-  if (sunucu?.pid) process.kill(-sunucu.pid);
+  // Sunucunun alt süreci de aynı grupta; açılamayıp kendiliğinden kapandıysa yalnız kayıtlar silinir
+  if (sunucu?.pid && sunucu.exitCode === null) process.kill(-sunucu.pid);
   if (!service) return;
   if (S.org) await service.from('organizations').delete().eq('id', S.org);
   if (S.user) await service.auth.admin.deleteUser(S.user);
