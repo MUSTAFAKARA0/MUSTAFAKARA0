@@ -1,13 +1,18 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowUpRight, MapPin, type LucideIcon } from 'lucide-react';
+import { getT } from '#i18n';
 import { MediaImage } from '@/components/common/media-image';
 import { propertyLocation } from '@/components/property/property-card';
 import { HeroSearch } from '@/components/search/hero-search';
-import { formatArea, formatListingPrice } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
+import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
+import { sayidanSonra } from '@/lib/sayi-metni';
 import { cn } from '@/lib/utils';
-import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { SearchOptions } from '@/modules/properties/search-types';
+import { propertyTypeName } from '@/modules/properties/taxonomy-labels';
 import type { PropertyCard } from '@/modules/properties/types';
 
 /**
@@ -120,6 +125,7 @@ export function CinematicHero({ c }: { c: HeroContent }) {
  * (galeri etiketi gibi), en sonda arama. Telefonda aynı sıra; görsel 4:3.
  */
 export function EditorialHero({ c }: { c: HeroContent }) {
+  const t = getT(ANASAYFA);
   const s = c.spotlight;
   return (
     <section aria-labelledby="hero-baslik" className="hero-editorial container-page pt-10 pb-4 sm:pt-14 lg:pt-20">
@@ -132,7 +138,7 @@ export function EditorialHero({ c }: { c: HeroContent }) {
         {c.publishedCount > 0 && (
           <p className="flex items-baseline gap-3">
             <span className="numeric font-display text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-foreground">{c.publishedCount}</span>
-            <span className="text-[14px] font-medium text-muted-foreground">yayında ilan</span>
+            <span className="text-[14px] font-medium text-muted-foreground">{sayidanSonra(t('yayindaIlan', { n: c.publishedCount }), c.publishedCount).trim()}</span>
           </p>
         )}
       </div>
@@ -143,10 +149,10 @@ export function EditorialHero({ c }: { c: HeroContent }) {
         {s && !c.heroImage && (
           <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px]">
             <span className="min-w-0 truncate text-muted-foreground">
-              Görseldeki ilan: <span className="font-semibold text-foreground">{s.title}</span>
+              {t('gorseldekiIlan', { baslik: '' })}<span className="font-semibold text-foreground">{s.title}</span>
             </span>
             <Link href={`/ilan/${s.slug}`} className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline">
-              İncele <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+              {t('incele')} <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
             </Link>
           </figcaption>
         )}
@@ -167,10 +173,12 @@ export function EditorialHero({ c }: { c: HeroContent }) {
 export function ShowcaseHero({ c }: { c: HeroContent }) {
   const p = c.spotlight;
   if (!p) return <CinematicHero c={c} />;
+  const t = getT(ANASAYFA);
+  const { formatArea, formatListingPrice } = getFormat();
   const facts = [
-    p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
-    p.grossM2 ? { label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
-    { label: LISTING_TYPE_LABELS[p.listingType], value: p.typeName },
+    p.roomsLabel ? { label: t('oda'), value: p.roomsLabel } : null,
+    p.grossM2 ? { label: t('brutAlan'), value: formatArea(p.grossM2) } : null,
+    { label: getT(ILAN)(`tur.${p.listingType}`), value: propertyTypeName({ slug: p.typeSlug, name: p.typeName }, getT(KATALOG)) },
   ].filter((x): x is { label: string; value: string } => Boolean(x?.value));
   return (
     <section aria-labelledby="hero-baslik" className="hero-showcase container-page pt-8 pb-4 sm:pt-12">
@@ -183,7 +191,8 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
           <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-pretty text-muted-foreground">{c.subtitle}</p>
           {c.publishedCount > 0 && (
             <p className="mt-6 inline-flex items-baseline gap-2 text-[14px] font-medium text-muted-foreground">
-              <span className="numeric font-display text-[2rem] leading-none text-foreground">{c.publishedCount}</span> yayında ilan
+              <span className="numeric font-display text-[2rem] leading-none text-foreground">{c.publishedCount}</span>
+              {sayidanSonra(t('yayindaIlan', { n: c.publishedCount }), c.publishedCount)}
             </p>
           )}
         </div>
@@ -192,7 +201,7 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
             {p.cover && <MediaImage media={p.cover} alt={p.cover.alt_text ?? p.title} fill loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 720px, 100vw" className="object-cover" />}
           </div>
           <article className="showcase-panel relative z-10 mx-3 -mt-10 rounded-[1.25rem] bg-surface p-5 shadow-[0_30px_60px_-30px_rgb(10_14_13/0.45)] ring-1 ring-black/5 sm:mx-6 sm:p-6 lg:absolute lg:bottom-6 lg:left-6 lg:mx-0 lg:mt-0 lg:w-[23rem]">
-            <p className="text-[13px] font-semibold text-muted-foreground">Vitrindeki ilan</p>
+            <p className="text-[13px] font-semibold text-muted-foreground">{t('vitrindekiIlan')}</p>
             <h2 className="mt-1.5 line-clamp-2 text-[17px] leading-snug font-semibold text-foreground">{p.title}</h2>
             <p className="mt-1.5 flex items-center gap-1 text-[13.5px] text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
@@ -212,10 +221,10 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
               <p className="numeric text-[1.5rem] leading-tight font-bold tracking-tight text-primary-ink">{formatListingPrice(p.price, p.currency, p.listingType)}</p>
               <Link
                 href={`/ilan/${p.slug}`}
-                aria-label={`İlanı inceleyin: ${p.title}`}
+                aria-label={t('ilaniInceleyinAdli', { baslik: p.title })}
                 className="btn group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary py-1.5 pr-1.5 pl-4 text-[14px] font-semibold text-primary-fg transition active:scale-[0.98]"
               >
-                İlanı inceleyin
+                {t('ilaniInceleyin')}
                 <span className="flex size-8 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                   <ArrowUpRight className="size-4" aria-hidden />
                 </span>

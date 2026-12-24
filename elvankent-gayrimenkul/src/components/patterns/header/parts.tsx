@@ -1,7 +1,10 @@
+import { getT } from '#i18n';
 import { Logo } from '@/components/brand/logo';
 import { HeaderActions, MobileMenu } from '@/components/layout/header-client';
+import { getFormat } from '@/hooks/use-format';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
+import { MENU } from '@/i18n/tr/site/menu';
 import { telHref, whatsappHref } from '@/lib/contact-links';
-import { formatPhoneDisplay } from '@/lib/format';
 import { brandingUrl } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 import type { SiteView } from '@/site-config/load';
@@ -20,12 +23,14 @@ export interface HeaderPatternInput {
 }
 
 export function headerModel({ tenant, view, hasBlog }: HeaderPatternInput) {
+  const t = getT(CERCEVE);
+  const { formatPhoneDisplay } = getFormat();
   const s = tenant.settings;
   const h = view.config.header;
   const phone = telHref(s.phone);
-  const whatsapp = view.features.whatsapp ? whatsappHref(s.whatsapp ?? s.phone, 'Merhaba, bilgi almak istiyorum.') : null;
+  const whatsapp = view.features.whatsapp ? whatsappHref(s.whatsapp ?? s.phone, t('whatsappMesaj')) : null;
   const cta = h.cta && isHrefAvailable(h.cta.href, view, hasBlog) ? h.cta : null;
-  const nav = resolveNav(view, hasBlog);
+  const nav = resolveNav(view, hasBlog, getT(MENU));
   const address = [s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ') || null;
   return {
     s,

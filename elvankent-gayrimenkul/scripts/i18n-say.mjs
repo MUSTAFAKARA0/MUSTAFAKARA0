@@ -85,7 +85,7 @@ function classify(text, visible) {
 }
 
 const VISIBLE_ATTRS = new Set(['title', 'aria-label', 'ariaLabel', 'placeholder', 'alt', 'label', 'description', 'heading', 'eyebrow', 'hint', 'helper', 'help', 'message', 'caption', 'subtitle', 'text', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'confirmLabel', 'cancelLabel', 'emptyLabel', 'submitLabel', 'ctaLabel', 'note', 'summary', 'successMessage', 'pendingLabel', 'error', 'tooltip']);
-const HIDDEN_ATTRS = new Set(['className', 'class', 'href', 'src', 'id', 'key', 'name', 'type', 'value', 'htmlFor', 'rel', 'target', 'style', 'variant', 'size', 'tone', 'action', 'method', 'role', 'd', 'fill', 'viewBox', 'autoComplete', 'inputMode', 'pattern', 'accept', 'data-surface']);
+const HIDDEN_ATTRS = new Set(['className', 'class', 'href', 'src', 'id', 'key', 'name', 'type', 'value', 'htmlFor', 'aria-labelledby', 'rel', 'target', 'style', 'variant', 'size', 'tone', 'action', 'method', 'role', 'd', 'fill', 'viewBox', 'autoComplete', 'inputMode', 'pattern', 'accept', 'data-surface']);
 const VISIBLE_KEYS = new Set([...VISIBLE_ATTRS, 'error', 'errors', 'detail', 'details', 'body', 'subject', 'preheader', 'name', 'short_name', 'headline', 'question', 'answer', 'q', 'a', 'reason', 'badge', 'empty', 'warning', 'info', 'success', 'content', 'siteName']);
 const NON_UI_CALLS = /^(console\.\w+|require|import|cn|cx|clsx|cva|twMerge|querySelector\w*|getElementById|addEventListener|removeEventListener|matchMedia|createElement|setAttribute|getAttribute|localStorage\.\w+|sessionStorage\.\w+|rpc|from|select|eq|order|in|test|match|replace|replaceAll|split|includes|startsWith|endsWith|join|RegExp|headers\.\w+|searchParams\.\w+|Symbol|NumberFormat|DateTimeFormat|Collator|unstable_cache)$/;
 

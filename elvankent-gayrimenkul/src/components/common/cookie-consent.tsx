@@ -1,10 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ButtonHTMLAttributes } from 'react';
+import { useT } from '#i18n';
 import { buttonVariants, type ButtonVariantProps } from '@/components/ui/button-variants';
+import { CEREZ } from '@/i18n/tr/site/cerez';
 
 /** Radix Dialog yalnızca pencere ilk açıldığında yüklenir (ilk betik paketi küçük kalır) */
 const Switch = dynamic(() => import('@/components/ui/form-controls').then((m) => m.Switch));
@@ -81,9 +83,10 @@ export function hasAnalyticsConsent(): boolean {
 const SERVER_PLACEHOLDER: Consent = { v: 1, analytics: false, at: 'server' };
 
 export function CookiePreferencesLink({ className }: { className?: string }) {
+  const t = useT(CEREZ);
   return (
     <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
-      Çerez tercihleri
+      {t('tercihler')}
     </button>
   );
 }
@@ -93,6 +96,7 @@ export function CookiePreferencesLink({ className }: { className?: string }) {
  *   policyHref  "Çerez politikası" bağlantısı (kiracı sitesi: /cerez-politikasi; KARAYS: /karay/yasal/cerez-politikasi)
  */
 export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { raised?: boolean; policyHref?: string }) {
+  const t = useT(CEREZ);
   const consent = useSyncExternalStore(subscribeConsent, readConsent, () => SERVER_PLACEHOLDER);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
@@ -117,26 +121,26 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
       {consent === null && !dialogOpen && (
         <div
           role="region"
-          aria-label="Çerez bildirimi"
+          aria-label={t('bildirim')}
           className={`fixed inset-x-0 z-30 animate-fade-up border-t border-border bg-surface shadow-[0_-4px_16px_rgba(0,0,0,0.08)] ${raised ? 'bottom-24 lg:bottom-0' : 'bottom-0'}`}
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
             <p className="text-[12.5px] leading-snug text-foreground/85 sm:text-[13px]">
-              Yalnızca zorunlu çerezler kullanılır; anonim ölçüm (Vercel Web Analytics, Speed&nbsp;Insights) yalnızca izninizle çalışır.{' '}
+              {t('metin')}{' '}
               <Link href={policyHref} className="whitespace-nowrap font-semibold text-primary-ink underline underline-offset-2">
-                Çerez politikası
+                {t('politika')}
               </Link>
             </p>
             <div className="flex shrink-0 items-center gap-2">
               {/* KVKK Çerez Rehberi (2025): reddetmek kabul etmek kadar kolay ve görünür olmalı → iki düğme aynı görünüm ve büyüklükte */}
               <Button size="sm" variant="outline" onClick={() => saveConsent(true)}>
-                Kabul et
+                {t('kabul')}
               </Button>
               <Button size="sm" variant="outline" onClick={() => saveConsent(false)}>
-                Reddet
+                {t('reddet')}
               </Button>
               <Button size="sm" variant="ghost" onClick={openPreferences}>
-                Tercihler
+                {t('tercihlerDugme')}
               </Button>
             </div>
           </div>
@@ -149,19 +153,19 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
               checked
               disabled
               onCheckedChange={() => undefined}
-              label="Zorunlu"
-              description="Sitenin çalışması ve güvenliği için gereklidir (ör. çerez tercihinizin ve favorilerinizin tarayıcıda tutulması, yönetici oturumu). Kapatılamaz."
+              label={t('zorunlu')}
+              description={t('zorunluAciklama')}
             />
             <Switch
               checked={analytics}
               onCheckedChange={setAnalytics}
-              label="Analitik"
-              description="Vercel Web Analytics (anonim sayfa ziyareti istatistikleri) ve Vercel Speed Insights (sayfa hızı ölçümü). Çerez kullanmaz; ziyaretler kimliğinizle eşleştirilmeden toplu sayılır. Sağlayıcı Vercel Inc. (ABD). Yalnızca izin verirseniz yüklenir; izninizi buradan dilediğiniz zaman geri alabilirsiniz."
+              label={t('analitik')}
+              description={t('analitikAciklama')}
             />
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Vazgeç
+              {t('vazgec')}
             </Button>
             <Button
               onClick={() => {
@@ -169,7 +173,7 @@ export function CookieConsent({ raised, policyHref = '/cerez-politikasi' }: { ra
                 setDialogOpen(false);
               }}
             >
-              Tercihleri kaydet
+              {t('kaydet')}
             </Button>
           </div>
         </CookieDialogShell>

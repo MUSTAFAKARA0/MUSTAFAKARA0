@@ -42,8 +42,10 @@ describe('KVKK / çerez metinleri', () => {
   });
 
   test('KVKK-03: tercih penceresi analitiği doğru anlatır', () => {
-    const src = read('src/components/common/cookie-consent.tsx');
-    assert.doesNotMatch(src, /kullanılmamaktadır/);
+    // Metin sözlükte (i18n/tr/site/cerez.ts); pencere onu çizer
+    const src = read('src/i18n/tr/site/cerez.ts');
+    assert.match(read('src/components/common/cookie-consent.tsx'), /description=\{t\('analitikAciklama'\)\}/);
+    assert.doesNotMatch(src + read('src/components/common/cookie-consent.tsx'), /kullanılmamaktadır/);
     assert.match(src, /Vercel Web Analytics/);
     assert.match(src, /Speed Insights/);
     assert.match(src, /Yalnızca izin verirseniz yüklenir/);

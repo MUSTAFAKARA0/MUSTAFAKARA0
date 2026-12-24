@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
+import { getT } from '#i18n';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { emptySuggestions } from '@/components/common/empty-state-copy';
 import { ContextEmptyState } from '@/components/common/empty-state-variants';
@@ -8,7 +9,9 @@ import type { PatternView } from '@/components/patterns/resolver';
 import { ListingSearchSurface } from '@/components/patterns/search/surface';
 import { ListingResults, ListingSearchProvider } from '@/components/search/search-context';
 import { FLAG_KEYS } from '@/components/search/filter-state';
-import { formatNumber } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
+import { sayidanSonra } from '@/lib/sayi-metni';
 import { countActiveFilters, type ListingQuery } from '@/modules/properties/filters';
 import type { SearchResult } from '@/modules/properties/queries';
 import type { ListingRoute } from '@/modules/properties/routes';
@@ -33,6 +36,8 @@ export interface ListingPageData {
 }
 
 export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: PatternView | null; data: ListingPageData }) {
+  const t = getT(CERCEVE);
+  const total = getFormat().formatNumber(data.result.total);
   const { route, query, options, result, regionPage, hrefFor, mapPoints } = data;
   // Rota ön ayarı (/kiralik-arsa vb.) etkin filtredir; temizleme ön ayarı da kaldırır (yoksa aynı boş sayfaya döner)
   const extras = countActiveFilters(query, route.preset) > 0 || Boolean(query.q);
@@ -45,8 +50,8 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
           <Breadcrumbs
             tenant={tenant}
             items={[
-              { name: 'Ana sayfa', path: '/' },
-              ...(route.path !== '/ilanlar' ? [{ name: 'İlanlar', path: '/ilanlar' }] : []),
+              { name: t('anaSayfa'), path: '/' },
+              ...(route.path !== '/ilanlar' ? [{ name: t('ilanlar'), path: '/ilanlar' }] : []),
               { name: route.label, path: route.path },
             ]}
           />
@@ -54,14 +59,15 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
           <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-10">
             <h1 className="font-display text-display-xl text-balance text-foreground">{route.heading}</h1>
             <p className="numeric flex items-baseline gap-2 text-[15px] text-muted-foreground sm:flex-col sm:items-end sm:gap-0.5" aria-live="polite" aria-atomic="true">
-              <strong className="font-display text-[clamp(2rem,4vw,3rem)] leading-none font-semibold text-foreground">{formatNumber(result.total)}</strong> ilan
+              <strong className="font-display text-[clamp(2rem,4vw,3rem)] leading-none font-semibold text-foreground">{total}</strong>
+              {sayidanSonra(t('ilanSayisi', { n: total }), total)}
             </p>
           </div>
           <p className="mt-3 max-w-3xl border-t border-border pt-3 text-[15.5px] leading-relaxed text-muted-foreground">{route.description}</p>
           {regionPage && (
             <p className="mt-3 text-sm">
               <Link href={`/bolgeler/${regionPage.slug}`} className="font-semibold text-primary-ink hover:underline">
-                {regionPage.name} bölge rehberi →
+                {t('bolgeRehberi', { bolge: regionPage.name })}
               </Link>
             </p>
           )}
@@ -74,7 +80,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
       <section id="sonuclar" aria-labelledby="sonuclar-baslik" className="container-page scroll-mt-24 py-10 sm:py-14">
         {/* Başlık sırası h1 → h2 → (ilan kartı) h3: ekran okuyucu gezintisi için görünmez bölüm başlığı */}
         <h2 id="sonuclar-baslik" className="sr-only">
-          Arama sonuçları
+          {t('aramaSonuclari')}
         </h2>
         <ListingResults>
           {result.items.length > 0 ? (

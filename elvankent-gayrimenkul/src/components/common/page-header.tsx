@@ -1,4 +1,6 @@
+import { getT } from '#i18n';
 import { Breadcrumbs, type Crumb } from '@/components/common/breadcrumbs';
+import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import type { Tenant } from '@/platform/tenant/tenant';
 
 export function PageHeader({
@@ -20,7 +22,7 @@ export function PageHeader({
   return (
     <div className="page-head border-b border-border bg-surface-muted/60">
       <div className="container-page pt-7 pb-12 sm:pt-9 sm:pb-16">
-        <Breadcrumbs tenant={tenant} items={[{ name: 'Ana sayfa', path: '/' }, ...crumbs]} />
+        <Breadcrumbs tenant={tenant} items={[{ name: getT(CERCEVE)('anaSayfa'), path: '/' }, ...crumbs]} />
         <div className={`mt-10 grid gap-6 ${description ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end lg:gap-16' : ''}`}>
           <div className="min-w-0">
             {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}

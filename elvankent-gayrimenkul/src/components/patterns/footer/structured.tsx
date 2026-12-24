@@ -1,4 +1,6 @@
+import { getT } from '#i18n';
 import { FooterLinkItem, footerModel, LegalRow, SocialList, type FooterPatternInput } from '@/components/patterns/footer/parts';
+import { ALT_BILGI } from '@/i18n/tr/site/alt-bilgi';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -8,12 +10,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * Adres · Saatler), altta yasal satır. Bilgi düzenli ve hizalı.
  */
 export function StructuredFooter(props: FooterPatternInput) {
+  const t = getT(ALT_BILGI);
   const m = footerModel(props);
   const facts = [
-    m.phone && m.phoneLabel ? { k: 'Telefon', v: m.phoneLabel, href: m.phone } : null,
-    m.email ? { k: 'E-posta', v: m.email, href: `mailto:${m.email}` } : null,
-    m.address ? { k: 'Adres', v: m.address, href: null } : null,
-    m.hours[0] ? { k: 'Saatler', v: m.hours.join(' · '), href: null } : null,
+    m.phone && m.phoneLabel ? { k: t('telefon'), v: m.phoneLabel, href: m.phone } : null,
+    m.email ? { k: t('eposta'), v: m.email, href: `mailto:${m.email}` } : null,
+    m.address ? { k: t('adres'), v: m.address, href: null } : null,
+    m.hours[0] ? { k: t('saatler'), v: m.hours.join(' · '), href: null } : null,
   ].filter((x): x is { k: string; v: string; href: string | null } => x !== null);
   return (
     <footer data-pattern="karay-pattern:footer/structured" className="site-footer kp-footer-structured bg-surface-inverse text-inverse-foreground">

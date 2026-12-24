@@ -1,10 +1,13 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/site-link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
+import { getT } from '#i18n';
 import type { HeroPatternProps } from '@/components/patterns/contracts';
 import { heroContent } from '@/components/patterns/hero/content';
-import { formatNumber } from '@/lib/format';
+import { getFormat } from '@/hooks/use-format';
+import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 
 /**
  * Hero deseni · poster (Proje Lansman): afiş düzeni. Koyu zeminde iri başlık, tek birincil çağrı
@@ -13,13 +16,16 @@ import { formatNumber } from '@/lib/format';
  * uydurma sayı yok: yalnızca KARAY Web Sitesi Yönetimi'ndeki metinler ve yayındaki ilan sayıları.
  */
 export function PosterHero(props: HeroPatternProps) {
+  const t = getT(ANASAYFA);
+  const ilan = getT(ILAN);
+  const { formatNumber } = getFormat();
   const c = heroContent(props);
   const { spotlight, inventory } = props;
   const counters = [
-    { label: 'Yayında ilan', value: inventory.total },
-    { label: 'Satılık', value: inventory.byListingType.sale },
-    { label: 'Kiralık', value: inventory.byListingType.rent },
-    { label: 'Konut', value: inventory.byCategory.konut ?? 0 },
+    { label: t('yayindaIlanEtiket'), value: inventory.total },
+    { label: ilan('tur.sale'), value: inventory.byListingType.sale },
+    { label: ilan('tur.rent'), value: inventory.byListingType.rent },
+    { label: ilan('kategori.konut'), value: inventory.byCategory.konut ?? 0 },
   ]
     .filter((x) => x.value > 0)
     .slice(0, 4);
@@ -34,16 +40,16 @@ export function PosterHero(props: HeroPatternProps) {
           <p className="mt-5 max-w-xl text-[16.5px] leading-relaxed text-inverse-foreground/75">{c.subtitle}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link href="/ilanlar" className="kp-poster-cta">
-              İlanları inceleyin <ArrowRight className="size-4" aria-hidden />
+              {t('ilanlariInceleyin')} <ArrowRight className="size-4" aria-hidden />
             </Link>
             {spotlight && (
               <Link href={`/ilan/${spotlight.slug}`} className="kp-poster-link">
-                Öne çıkan ilan <ArrowUpRight className="size-4" aria-hidden />
+                {t('oneCikanIlan')} <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             )}
           </div>
           {counters.length > 0 && (
-            <dl className="kp-poster-counters" aria-label="Portföy sayıları">
+            <dl className="kp-poster-counters" aria-label={t('portfoySayilari')}>
               {counters.map((x) => (
                 <div key={x.label}>
                   <dt>{x.label}</dt>
@@ -64,7 +70,7 @@ export function PosterHero(props: HeroPatternProps) {
           {!c.heroImage && spotlight && (
             <figcaption className="kp-poster-cap">
               <Link href={`/ilan/${spotlight.slug}`} className="line-clamp-1 hover:text-inverse-foreground">
-                Görseldeki ilan: {spotlight.title}
+                {t('gorseldekiIlan', { baslik: spotlight.title })}
               </Link>
             </figcaption>
           )}
