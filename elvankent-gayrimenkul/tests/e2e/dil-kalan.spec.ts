@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
-import { KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI, SITE_ROTALARI } from '../support/dil-rotalari.mjs';
+import { KONSOL_AYRINTI, KONSOL_OTURUMSUZ, KONSOL_ROTALARI, KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI, SITE_ROTALARI } from '../support/dil-rotalari.mjs';
 import { ANASAYFA } from '@/i18n/tr/site/anasayfa';
 import { KURUMSAL } from '@/i18n/tr/site/kurumsal';
 import { MENU } from '@/i18n/tr/site/menu';
@@ -19,13 +19,14 @@ import { turkceIzi } from '../support/turkce-izi.mjs';
  *  DK-02  ofis paneli: bütün ekranlar (tests/support/dil-rotalari.mjs)
  *  DK-03  ofis sitesi (/en)
  *  DK-04  karays.com (/karay/en)
+ *  DK-05  platform konsolu: bütün ekranlar, yeni site sihirbazının adımları ve örnek içerikli önizlemenin kendi şeridi
  *  DK-06  ilk kurulum sihirbazının bütün adımları (palet adları dahil)
- *  DK-07  eşleşmeyen adresin 404'ü: panelde ve karays.com/en altında İngilizce, Türkçe adreste Türkçe. Bu sayfa dil anahtarları
+ *  DK-07  eşleşmeyen adresin 404'ü: panelde, konsolda ve karays.com/en altında İngilizce, Türkçe adreste Türkçe. Bu sayfa dil anahtarları
  *         kapalı derlemede durağandır ve Türkçe kalır (app/global-not-found.tsx); test derlemenin hangisi olduğunu kendisi okur
- *  Platform konsolu: İngilizcesi bitince KONSOL_ROTALARI doldurulur ve buraya DK-05 eklenir.
+ *  DK-08  demo şeridi: Türkçe ve İngilizce sitede, eşleşmeyen adresin 404'ünde ve kayıtsız alan adında sayfanın dilinde ve bir kez
  *
  * İzinli Türkçe: `lang="tr"` işaretli metin (hukuki metin, ofisin Türkçe içeriği), yer adları (veritabanından) ve OFIS_ICERIGI'nde
- * ekranıyla yazılı olan, düğme adına ya da ipucuna karışan site metni. Testin kendi ofis,
+ * ekranıyla yazılı olan, düğme adına ya da ipucuna karışan site metni; konsolda ayrıca öteki ofislerin ve kişilerin adları (veritabanından). Testin kendi ofis,
  * kişi ve ilan adları bilerek Türkçe harf ve sözcük taşımaz: bulunan her iz arayüzündür.
  *
  * PANEL_DIL ve KARAY_DIL canlıda kapalıdır; test aynı derlemeyi bu iki anahtarla ayrı bir kapıda açar, sonunda kapatır.
@@ -40,12 +41,13 @@ test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızc
 const RUN = randomBytes(3).toString('hex');
 const HOST = `dk-${RUN}.e2e.test`;
 const EMAIL = `dk-${RUN}@example.test`;
+const YONETICI = `dk-${RUN}-console@example.test`;
 const PASSWORD = `Dk-${randomBytes(6).toString('hex')}-9q`;
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const S = { org: '', user: '', kok: '', site: '', yerler: [] as string[], kimlik: {} as Record<string, string> };
+const S = { org: '', user: '', yonetici: '', kok: '', site: '', yerler: [] as string[], kimlik: {} as Record<string, string> };
 let sunucu: ChildProcess | null = null;
 
-test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`] } });
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP *.e2e.test 127.0.0.1`] } });
 
 /** Panelin gösterdiği Türkçe SİTE metni (menü öğesinin adı, ofis yazana kadar görünen varsayılan): yalnız o ekranda izinlidir */
 const OFIS_ICERIGI: Record<string, string[]> = {
@@ -54,6 +56,12 @@ const OFIS_ICERIGI: Record<string, string[]> = {
   '/admin/seo': [' | Satılık ve kiralık gayrimenkuller'],
   '/admin/ayarlar': [ANASAYFA.tr.heroBaslik, ANASAYFA.tr.heroAciklama],
   '/admin/icerikler/sayfa/[key]': [KURUMSAL.tr['baslik.about'], '{{telefon}}', '{{adres}}'],
+};
+
+/** Konsolda aynı durum; plan ekranı ayrıca planın kod değerini (`kurumsal`) yazar */
+const KONSOL_ICERIGI: Record<string, string[]> = {
+  '/platform/planlar': ['kurumsal'],
+  '/platform/siteler/[id]/menu': Object.values(MENU.tr),
 };
 
 const bosKapi = () =>
@@ -95,6 +103,12 @@ test.beforeAll(async () => {
   const uye = await service!.from('organization_members').insert({ organization_id: S.org, user_id: S.user, role: 'owner', status: 'active' });
   if (uye.error) throw uye.error;
 
+  const y = await service!.auth.admin.createUser({ email: YONETICI, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Casey Sample' } });
+  if (y.error) throw y.error;
+  S.yonetici = y.data.user.id;
+  const yetki = await service!.from('profiles').update({ full_name: 'Casey Sample', is_super_admin: true }).eq('id', S.yonetici);
+  if (yetki.error) throw yetki.error;
+
   const tip = (await service!.from('property_types').select('id, category').eq('slug', 'daire').single()).data!;
   const ilce = (await service!.from('districts').select('id, city_id').eq('slug', 'etimesgut').single()).data!;
   const ilan = await ekle('properties', {
@@ -134,7 +148,7 @@ test.afterAll(async () => {
   if (sunucu?.pid && sunucu.exitCode === null) process.kill(-sunucu.pid);
   if (!service) return;
   if (S.org) await service.from('organizations').delete().eq('id', S.org);
-  if (S.user) await service.auth.admin.deleteUser(S.user);
+  for (const id of [S.user, S.yonetici]) if (id) await service.auth.admin.deleteUser(id);
 });
 
 /** Ekrandaki metinler ve erişilebilir adlar, her biri bir satır; `lang="tr"` işaretli bölüm atlanır */
@@ -169,12 +183,12 @@ test('DK-01: tarama bilerek bırakılan Türkçeyi bulur, lang="tr" işaretli me
   expect(await izler(page)).toEqual(['Kaydet', 'Pencereyi kapat']);
 });
 
-async function ingilizceGiris(page: Page) {
-  await page.goto(`${S.kok}/admin/giris`);
-  await page.locator('[data-panel-dil] [value=en]').click();
+async function ingilizceGiris(page: Page, konsol = false) {
+  await page.goto(`${S.kok}/${konsol ? 'platform' : 'admin'}/giris`);
+  await page.locator(`[data-${konsol ? 'konsol' : 'panel'}-dil] [value=en]`).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect.soft(await izler(page), 'giriş').toEqual([]);
-  await page.locator('#email').fill(EMAIL);
+  await page.locator('#email').fill(konsol ? YONETICI : EMAIL);
   await page.locator('#password').fill(PASSWORD);
   await page.locator('#password').press('Enter');
   await expect(page).not.toHaveURL(/\/giris/);
@@ -203,6 +217,44 @@ test('DK-04: karays.com', async ({ page }) => {
   await page.locator('.ky-form button[type=submit]').click();
   await expect(page.locator('.ky-form .ky-alert')).toBeVisible();
   expect(await izler(page)).toEqual([]);
+});
+
+test('DK-05: platform konsolu', async ({ page }) => {
+  test.setTimeout(300_000);
+  // Liste ekranları bütün ofisleri gösterir: öteki ofislerin, kişilerin ve kayıt konularının adları veridir, çevrilmez
+  const adlar: string[] = [];
+  for (const [tablo, sutunlar] of [['organizations', 'name'], ['organization_settings', 'display_name'], ['profiles', 'full_name'], ['platform_leads', 'full_name, company, city, message'], ['audit_logs', 'actor_label, target_label']] as const) {
+    const { data, error } = await service!.from(tablo).select(sutunlar).order(tablo === 'organization_settings' ? 'organization_id' : 'created_at', { ascending: false }).limit(1000);
+    if (error) throw new Error(`${tablo}: ${error.message}`);
+    adlar.push(...(data as unknown as Record<string, string | null>[]).flatMap((r) => Object.values(r)).filter((x): x is string => !!x && x.length > 1));
+  }
+  await page.goto(`${S.kok}/platform/giris`);
+  await page.locator('[data-konsol-dil] [value=en]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  for (const y of KONSOL_OTURUMSUZ) await tara(page, S.kok + y);
+  await ingilizceGiris(page, true);
+  for (const y of KONSOL_ROTALARI) await tara(page, S.kok + y, [...adlar, ...(KONSOL_ICERIGI[y] ?? [])]);
+  for (const y of KONSOL_AYRINTI) await tara(page, S.kok + y.replace('[id]', S.org), KONSOL_ICERIGI[y]);
+
+  // Yeni site sihirbazı: site açılmaz, son adımda durur
+  await page.goto(`${S.kok}/platform/siteler/yeni`);
+  await page.locator('#w-site-name').fill('Sample Console Homes');
+  await page.locator('#w-slug').fill(`dk-${RUN}-w`);
+  await page.locator('#w-owner-name').fill('Robin Sample');
+  await page.locator('#w-owner-email').fill(`dk-${RUN}-owner@example.test`);
+  await page.locator('#w-prefix').fill('DKW');
+  for (const adim of ['Website type', 'Design family', 'Design options']) {
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { name: adim })).toBeVisible();
+    if (adim !== 'Design options') await page.getByRole('radiogroup', { name: adim }).getByRole('radio').first().click();
+    expect.soft(await izler(page), adim).toEqual([]);
+  }
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.frameLocator('iframe').getByRole('status').first()).toHaveText('Preview · sample content');
+  expect.soft(await izler(page), 'önizleme').toEqual([]);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Create website' })).toBeVisible();
+  expect.soft(await izler(page), 'özet').toEqual([]);
 });
 
 test('DK-06: ilk kurulum sihirbazı', async ({ page }) => {
@@ -248,4 +300,36 @@ test('DK-07: eşleşmeyen adresin 404 sayfası', async ({ page }) => {
   await ingilizceGiris(page);
   await bak('/admin/no-such-page', beklenen);
   await bak('/karay/no-such-page', 'tr');
+  // Dil kişiye bağlıdır: konsola başka bir kişi, temiz oturumla girer
+  await page.context().clearCookies();
+  await ingilizceGiris(page, true);
+  await bak('/platform/no-such-page', beklenen);
+  await bak('/platform/siteler/00000000-0000-4000-8000-000000000009', 'en');
+  await bak('/karay/no-such-page', 'tr');
+});
+
+test('DK-08: demo şeridi sayfanın dilinde ve bir kez', async ({ page }) => {
+  const SERIT = {
+    tr: 'DEMO ORTAMI · Bu sitedeki ilanlar, kişiler ve bilgiler örnektir; gerçek değildir.',
+    en: 'DEMO SITE · The listings, people and details on this site are examples, not real.',
+  };
+  const { data } = await service!.from('properties').select('slug').eq('organization_id', S.org).single();
+  const kayitsiz = S.site.replace(HOST, `dk-yok-${RUN}.e2e.test`);
+  for (const [adres, dil, durum] of [
+    [`${S.site}/`, 'tr', 200],
+    [`${S.site}/en`, 'en', 200],
+    [`${S.site}/ilan/${data!.slug}`, 'tr', 200],
+    [`${S.site}/en/ilan/${data!.slug}`, 'en', 200],
+    [`${S.site}/no-such-page`, 'tr', 404],
+    [`${S.site}/en/no-such-page`, 'en', 404],
+    [`${S.site}/ilan/no-such-listing`, 'tr', 404],
+    [`${S.site}/en/ilan/no-such-listing`, 'en', 404],
+    [`${kayitsiz}/`, 'tr', 404],
+  ] as const) {
+    expect((await page.goto(adres))!.status(), adres).toBe(durum);
+    await expect(page.locator('html'), adres).toHaveAttribute('lang', dil);
+    await expect(page.locator('.demo-notice'), adres).toHaveCount(1);
+    await expect(page.locator('.demo-notice'), adres).toHaveText(SERIT[dil]);
+    await expect(page.locator('.demo-notice'), adres).toBeVisible();
+  }
 });
