@@ -22,7 +22,7 @@ export function baslik(v) {
 
 /**
  * Aynı ilçede adresi (slug) aynı olan kayıtlara ayırt edici ekler: mahallede belediye, köyde "köy". Çakışmayan ad sade kalır.
- * Satır: { il, ilce, ad, tur, belediye, slug? }. Ayrılamayan çakışma sessiz geçilmez, `cakisan` içinde döner.
+ * Satır: { il, ilce, ad, tur, belediye, slug? }. Ayrılamayan çakışma sessiz geçilmez, `cakisan` içinde ({ anahtar: il/ilçe/adres, adet }) döner.
  */
 export function ayirtEt(satirlar) {
   const anahtar = (s) => `${slugify(s.il)}/${slugify(s.ilce)}/${s.slug}`;
@@ -37,7 +37,7 @@ export function ayirtEt(satirlar) {
     const ek = !cakisik.has(s) ? null : s.tur === 'koy' ? 'köy' : s.belediye || null;
     return ek ? { ...s, ad: s.tur === 'koy' ? s.ad : `${s.ad} (${ek})`, slug: slugify(`${s.ad} ${ek}`, 80) } : s;
   });
-  return { kayitlar, cakisan: [...grupla(kayitlar)].filter(([, g]) => g.length > 1).map(([k, g]) => `${k} (${g.length})`) };
+  return { kayitlar, cakisan: [...grupla(kayitlar)].filter(([, g]) => g.length > 1).map(([k, g]) => ({ anahtar: k, adet: g.length })) };
 }
 
 /** Ayraçlı metni satır nesnelerine çevirir; başlık adları sade yazılır ("İlçe" → "ilce") */

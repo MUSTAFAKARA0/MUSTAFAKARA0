@@ -13,6 +13,8 @@ export interface SearchOption<V extends string | number = string | number> {
   group?: string;
   /** Aranacak ad (verilmezse label) */
   search?: string;
+  /** Köy kaydı: "… Mahallesi" yazan köye bağlanmaz */
+  kind?: 'koy';
 }
 
 export interface PlaceRow {
@@ -70,11 +72,29 @@ export function filterOptions<O extends SearchOption>(options: readonly O[], q: 
   return found.length ? found : run([compact(slug.replace(PARTIAL_SUFFIX, ''))]);
 }
 
+/**
+ * Yazılan adın karşılayabileceği bütün kayıtlar. Aynı ilçede aynı adlı yerler "Ad (belediye)" ve köy olarak ayrı kayıtlardır:
+ * yalın ad hepsini getirir (belirsiz), "… Mahallesi" yazılınca köy elenir, "… Köyü" yazılınca varsa köy seçilir.
+ */
+export function placeMatches<T>(items: readonly T[], q: string, nameOf: (item: T) => string, isVillage: (item: T) => boolean): T[] {
+  const full = slugify(q);
+  if (!full) return [];
+  const suffix = KIND_SUFFIX.exec(full)?.[0];
+  const same = items.filter((x) => compact(slugify(nameOf(x))) === compact(full));
+  // Ekin kendisi adın parçasıysa ("Yeni Mahalle") ya da ayırt edici de yazıldıysa ("Cumhuriyet (Besni)") başka kayıt aranmaz
+  if (same.length && (suffix || /\(.+\)\s*$/.test(q))) return same;
+  const key = compact(placeKey(q));
+  const base = items.filter((x) => compact(placeKey(nameOf(x).replace(/\s*\([^()]*\)\s*$/, ''))) === key);
+  if (!suffix) return base;
+  if (suffix.startsWith('-m')) return base.filter((x) => !isVillage(x));
+  // Büyükşehirlerde eski köyler mahalledir: köy kaydı yoksa mahalle de olur
+  const villages = base.filter(isVillage);
+  return villages.length ? villages : base;
+}
+
 /** Yazılan ad listedeki tek bir kaydı tam karşılıyorsa o kayıt (aynı ad iki yerdeyse seçim kullanıcınındır) */
 export function exactOption<O extends SearchOption>(options: readonly O[], q: string): O | undefined {
-  const key = compact(placeKey(q));
-  if (!key) return undefined;
-  const hits = options.filter((o) => compact(placeKey(o.search ?? o.label)) === key);
+  const hits = placeMatches(options, q, (o) => o.search ?? o.label, (o) => o.kind === 'koy');
   return hits.length && hits.every((o) => o.value === hits[0]!.value) ? hits[0] : undefined;
 }
 
@@ -88,7 +108,7 @@ export function placeLabel(row: Pick<PlaceRow, 'name' | 'kind'>): string {
  * o MAHALLENİN kimliği yazılır ("Elvankent (semt) → Elvan"), eşleşme kuralları değişmez.
  */
 export function neighborhoodOptions(rows: readonly PlaceRow[]): SearchOption<number>[] {
-  const own = rows.map((r) => ({ value: r.id, label: placeLabel(r), search: r.name, ...(r.kind === 'semt' ? { group: SEMT_GROUP } : {}) }));
+  const own = rows.map((r) => ({ value: r.id, label: placeLabel(r), search: r.name, ...(r.kind === 'semt' ? { group: SEMT_GROUP } : {}), ...(r.kind === 'koy' ? { kind: r.kind } : {}) }));
   const aliases = rows.flatMap((r) =>
     (r.aliases ?? []).map((a) => ({ value: r.id, label: `${a.name} (semt) → ${placeLabel(r)}`, search: a.name, group: SEMT_GROUP })),
   );

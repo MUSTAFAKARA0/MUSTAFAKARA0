@@ -13,7 +13,7 @@ import { CUSTOMER_TYPE_LABELS } from '../src/modules/crm/constants.ts';
 import { emailField, phoneField } from '../src/modules/crm/validation.ts';
 import { locationSchema, propertyPatchSchema } from '../src/modules/properties/admin.ts';
 import { FLOOR_LABELS, LISTING_TYPE_LABELS } from '../src/modules/properties/constants.ts';
-import { placeKey } from '../src/modules/properties/location-search.ts';
+import { placeKey, placeMatches } from '../src/modules/properties/location-search.ts';
 import { Dur } from './excel-oku.mjs';
 
 export const SONUC = {
@@ -298,14 +298,12 @@ function yerBul(o, h, durumu, mahallesizKabul) {
   const bos = { city_id: null, district_id: null, neighborhood_id: null };
   const [il, ilce, mahalle] = ['il', 'ilce', 'mahalle'].map((k) => o.al(k));
   const ara = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
-  // Mahallede "Mah." / "Köyü" eki atılır; ilçede aynı adlı mahalle ve köy varsa yazılan tür belirler. Semt tek mahalleye bağlıysa o mahalle yazılır
+  // Aynı ilçede aynı adlı yerler varsa yazılan tür ("Mah.", "Köyü") belirler; yine de belirsizse satır hata verir. Semt tek mahalleye bağlıysa o mahalle yazılır
   const mahalleAra = (liste, ad) => {
-    const tam = ara(liste, ad);
-    if (tam.length) return tam;
-    const kok = liste.filter((x) => placeKey(x.name) === placeKey(ad));
-    const koy = /\sköyü?$/iu.test(ad.toLocaleLowerCase('tr-TR'));
-    const ayni = kok.length > 1 ? kok.filter((x) => (x.kind === 'koy') === koy) : kok;
+    const ayni = placeMatches(liste, ad, (x) => x.name, (x) => x.kind === 'koy');
     if (ayni.length) return ayni;
+    const adres = liste.filter((x) => x.slug === placeKey(ad));
+    if (adres.length) return adres.filter((x) => x.kind !== 'koy');
     const semt = new Set((durumu.semtler ?? []).filter((x) => x.slug === placeKey(ad)).map((x) => x.neighborhood_id));
     return liste.filter((x) => semt.has(x.id));
   };

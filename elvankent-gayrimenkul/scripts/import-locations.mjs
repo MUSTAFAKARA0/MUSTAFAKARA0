@@ -56,9 +56,11 @@ satirlar.forEach((v, i) => {
 });
 // Aynı ilçede aynı adlı iki yer birbirinin üstüne yazılmaz: belediye ya da "köy" ekiyle ayrılır, ayrılamıyorsa hatadır
 const { kayitlar, cakisan } = ayirtEt(ham);
-for (const k of cakisan) errors.push(`aynı ilçede yinelenen ad: ${k}; belediye ya da adres_adi sütunuyla ayırın`);
+const ayrilamayan = new Set(cakisan.map((k) => k.anahtar));
+for (const k of cakisan) errors.push(`aynı ilçede yinelenen ad: ${k.anahtar} (${k.adet}); belediye ya da adres_adi sütunuyla ayırın`);
 for (const k of kayitlar) {
   const c = slugify(k.il), d = slugify(k.ilce);
+  if (ayrilamayan.has(`${c}/${d}/${k.slug}`)) continue;
   hoods.set(`${c}/${d}/${k.slug}`, { citySlug: c, districtSlug: d, slug: k.slug, name: k.ad, kind: k.tur, code: k.code, latitude: k.latitude, longitude: k.longitude });
 }
 console.info(`CSV: ${cities.size} il, ${districts.size} ilçe, ${hoods.size} mahalle${errors.length ? `, ${errors.length} hatalı satır` : ''}`);

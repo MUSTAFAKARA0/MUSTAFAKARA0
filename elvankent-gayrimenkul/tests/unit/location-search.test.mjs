@@ -77,6 +77,19 @@ describe('konum araması', () => {
     assert.equal(exactOption(opts('Fatih', 'Fatih Köyü'), 'fatih'), undefined);
   });
 
+  test('KA-10 aynı ilçede aynı adlı mahalle ve köy: yazılan tür belirler, yalın ad belirsizdir', () => {
+    const o = neighborhoodOptions([
+      { id: 1, name: 'Yazıbeydilli', kind: 'koy' }, { id: 2, name: 'Yazıbeydilli (Besni)' }, { id: 3, name: 'Ova', kind: 'koy' }, { id: 4, name: 'Dere' },
+      { id: 5, name: 'Cumhuriyet (Besni)' }, { id: 6, name: 'Cumhuriyet (Şambayat)' }, { id: 7, name: 'Yeni' }, { id: 8, name: 'Yeni Mahalle' },
+    ]);
+    const bul = (q) => exactOption(o, q)?.value;
+    assert.deepEqual(['Yazıbeydilli Mahallesi', 'yazıbeydilli mah.', 'Yazıbeydilli Köyü', 'Yazıbeydilli (Besni)', 'Yazıbeydilli'].map(bul), [2, 2, 1, 2, undefined]);
+    // Yalnız köy varken "Mahallesi" yazan köye bağlanmaz; köy kaydı yoksa "Köyü" yazan mahalleyi bulur
+    assert.deepEqual(['Ova Mahallesi', 'Ova', 'Dere Köyü'].map(bul), [undefined, 3, 4]);
+    assert.deepEqual(['Cumhuriyet', 'Cumhuriyet Mah.', 'cumhuriyet (şambayat)'].map(bul), [undefined, undefined, 6]);
+    assert.deepEqual(['Yeni Mahalle', 'Yeni'].map(bul), [8, undefined]);
+  });
+
   test('KA-09 tarayıcıda çalışır: sunucuya özel içe aktarma yok', () => {
     for (const f of ['src/modules/properties/location-search.ts', 'src/components/ui/search-select-logic.ts', 'src/components/ui/search-select.tsx'])
       assert.doesNotMatch(readFileSync(f, 'utf8'), /server-only|taxonomy|supabase/, f);

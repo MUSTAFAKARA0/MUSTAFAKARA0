@@ -135,11 +135,16 @@ describe('KY konum kayıt türleri (20270616000004)', { concurrency: false }, ()
     dosya(b['05_rollback.sql']);
     assert.equal(ok(await service.from('properties').select('neighborhood_id').eq('id', O.a.ilan).single()).neighborhood_id, m.id);
     assert.equal(psql('select count(*) from public.neighborhoods'), '97');
-    assert.throws(() => dosya(b['03_apply.sql']), /DUR: öteki ilçelerde elle eklenmiş mahalle/);
+    // Elle eklenmiş, listede olmayan kayıt varken durur; yalnız geri almadan kalan satır varken yeniden uygulanır, bağ sürer
+    const elle = ok(await service.from('neighborhoods').insert({ district_id: ilce.id, name: 'Elle', slug: 'elle' }).select('id').single());
+    assert.throws(() => dosya(b['03_apply.sql']), /DUR: öteki ilçelerde listede olmayan mahalle/);
+    ok(await service.from('neighborhoods').delete().eq('id', elle.id));
+    dosya(b['03_apply.sql']);
+    assert.doesNotMatch(oku('04_postflight.sql'), /HATA/);
+    assert.equal(ok(await service.from('properties').select('neighborhood_id').eq('id', O.a.ilan).single()).neighborhood_id, m.id);
+    dosya(b['05_rollback.sql']);
     ok(await service.from('properties').update({ neighborhood_id: null }).eq('id', O.a.ilan).select('id'));
     ok(await service.from('neighborhoods').delete().eq('id', m.id));
-    dosya(b['03_apply.sql']);
-    dosya(b['05_rollback.sql']);
     assert.deepEqual(oku('01_preflight.sql').split('\n').slice(0, 4), on);
     assert.equal(psql('select count(*) from public.neighborhoods'), '96');
   });

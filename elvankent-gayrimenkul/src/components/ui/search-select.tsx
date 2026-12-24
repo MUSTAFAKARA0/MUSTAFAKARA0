@@ -126,11 +126,20 @@ export function SearchSelect<V extends string | number>({
             placeholder={loading ? 'Yükleniyor…' : placeholder}
             value={query ?? selected?.label ?? ''}
             onChange={(e) => {
+              // Sayfa etkinleşmeden yazılıp çıkılmış alan: liste açılmaz, tam yazılan ad seçilir
+              if (document.activeElement !== e.target) {
+                const early = loading ? undefined : exactOption(options, e.target.value);
+                return early ? pick(early.value) : close();
+              }
               setQuery(e.target.value);
               setOpen(true);
               setActiveIndex(e.target.value.trim() ? 0 : -1);
             }}
-            onClick={show}
+            onClick={(e) => {
+              // Seçili ad üstüne yazılınca değişir; eski ada eklenmez
+              if (!open && query === null) e.currentTarget.select();
+              show();
+            }}
             onKeyDown={onKeyDown}
             onBlur={leave}
             className={cn('truncate pr-10', selected && !disabled && 'pr-16 pointer-coarse:pr-18', inputClassName)}

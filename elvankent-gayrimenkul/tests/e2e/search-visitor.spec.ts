@@ -156,7 +156,7 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   const cities = await service!.from('cities').select('id', { count: 'exact', head: true });
   const html = await (await page.request.get('/iletisim')).text();
   // Eski listede tek il vardır: onun ilçeleri sayfayla gelir. Mahalle hiçbir durumda gelmez
-  if ((cities.count ?? 0) > 1) expect(html).not.toContain('Yenimahalle');
+  if ((cities.count ?? 0) > 1) expect(html).not.toContain('Şereflikoçhisar');
   expect(html).not.toContain('Şehit Osman Avcı');
 
   const answers: string[] = [];
@@ -189,16 +189,26 @@ test('SCV-04 site filtresinde ilçe ve mahalle yazarak aranır', async ({ page }
   await expect(hood).toBeEnabled();
   await hood.click();
   await hood.fill('elvankent mah.');
-  await expect(page.getByRole('option')).toHaveCount(1);
-  const row = (await page.getByRole('option').boundingBox())!;
+  const liste = page.getByRole('listbox').getByRole('option');
+  await expect(liste).toHaveCount(1);
+  const row = (await liste.boundingBox())!;
   expect(row.height, 'dokunma hedefi').toBeGreaterThanOrEqual(44);
   await shot(page, 'scv-filtre');
-  await page.getByRole('option').click();
+  await liste.click();
   await noHorizontalOverflow(page);
   await sheet.getByRole('button', { name: 'Sonuçları göster' }).click();
   await expect(page).toHaveURL(/[?&]il=ankara&ilce=etimesgut&mahalle=elvankent(&|$)/);
   await expect(page.getByRole('list', { name: 'Seçili filtreler' })).toContainText('Elvankent');
   await expect(page.locator('a[href^="/ilan/"]').first()).toBeVisible();
+
+  // Seçili ad üstüne yazılınca değişir, eski ada eklenmez (klavyeyle, harf harf)
+  await open.click();
+  await district.click();
+  await page.keyboard.type('etimes');
+  await expect(district).toHaveValue('etimes');
+  await expect(page.getByRole('listbox').getByRole('option', { name: /^Etimesgut/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(district).toHaveValue(/^Etimesgut/);
 
   // İl yazılmamış eski bağlantı da çözülür; Esc yalnız listeyi kapatır, panel açık kalır
   await page.goto('/ilanlar?ilce=etimesgut&mahalle=elvankent');

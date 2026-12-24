@@ -39,7 +39,7 @@ export function listeHazirla(csv, ilceler) {
     else ham.push({ il: slugify(r.il), ilce: slugify(r.ilce), ad, tur, belediye: adOku(r.belediye ?? '') });
   });
   const { kayitlar, cakisan } = ayirtEt(ham);
-  hatalar.push(...cakisan.map((k) => `aynı ilçede ayrılamayan ad: ${k}`));
+  hatalar.push(...cakisan.map((k) => `aynı ilçede ayrılamayan ad: ${k.anahtar} (${k.adet})`));
   hatalar.push(...kayitlar.filter((k) => k.ad.length > 80).map((k) => `ad ayırt edici ekle 80 karakteri aşıyor: ${k.il}/${k.ilce}/${k.slug}`));
   return { satirlar: kayitlar, atlanan, hatalar };
 }
@@ -68,13 +68,13 @@ export function betikler(satirlar, kaynak) {
   const kural = (kosul, dur) => `case when ${kosul} then 'TAMAM' else ${q(dur)} end`;
   const parca = [];
   for (let i = 0; i < satirlar.length; i += 5000) parca.push(`insert into yeni_liste (il, ilce, ad, slug, tur) values\n${satirlar.slice(i, i + 5000).map((s) => `(${[s.il, s.ilce, s.ad, s.slug, s.tur].map(q).join(',')})`).join(',\n')};`);
-  const eklenen = (t) => `(select count(*) from public.neighborhoods n join ${LOG} k on k.neighborhood_id = n.id where n.kind = '${t}')`;
+  const eklenen = (t) => `(select count(*) from public.neighborhoods n where n.district_id not in ${iki} and n.kind = '${t}')`;
   return {
     '01_preflight.sql': bas(1, 'ÖN KONTROL (KAPI)', okur) + tablo([
       ['Liste yüklü mü', `(${uygulanmis})::text`, `case when ${uygulanmis} then 'BİLGİ: zaten yüklü' else 'TAMAM: yüklü değil' end`],
       ['Tür sütunu (location_places)', `(${tur})::text`, kural(tur, "DUR: önce location_places runbook'u")],
       ['81 il, 973 ilçe (location_data)', `(select count(*) from public.cities)::text || ' / ' || (select count(*) from public.districts)::text`, kural('(select count(*) from public.cities) >= 81 and (select count(*) from public.districts) >= 973', "DUR: önce location_data runbook'u")],
-      ['Öteki ilçelerde elle eklenmiş mahalle', `${disarida}::text`, `case when ${uygulanmis} then 'BİLGİ: yüklü' when ${disarida} = 0 then 'TAMAM' else 'DUR: önce bu kayıtlara bakın; yinelenen ad oluşabilir' end`],
+      ['Öteki ilçelerde elle eklenmiş mahalle', `${disarida}::text`, `case when ${uygulanmis} then 'BİLGİ: yüklü' when ${disarida} = 0 then 'TAMAM' else 'BİLGİ: 03 bunları listeyle karşılaştırır; farklı kayıt varsa durur' end`],
       ['Mahalle tablosu / veritabanı boyutu', boyut, "'BİLGİ'"],
     ]),
     '02_save_state.sql': bas(2, 'DURUM KAYDI', `${okur}\n-- 04 ile karşılaştırılır: dört satır da aynı kalmalı.`) + tablo(kayit.map(([a, d]) => [a, d, "'KAYDET'"])),
@@ -87,13 +87,23 @@ begin
   if ${uygulanmis} then raise exception 'DUR: liste zaten yüklü'; end if;
   if not ${tur} then raise exception 'DUR: önce location_places runbook''u'; end if;
   if (select count(*) from public.cities) < 81 or (select count(*) from public.districts) < 973 then raise exception 'DUR: önce location_data runbook''u'; end if;
-  if ${disarida} > 0 then raise exception 'DUR: öteki ilçelerde elle eklenmiş mahalle var'; end if;
 end
 $koruma$;
 
 create temporary table liste_once on commit drop as select ${kayit.map(([, d], i) => `${d} as k${i}`).join(', ')};
 create temporary table yeni_liste (il text not null, ilce text not null, ad text not null, slug text not null, tur text not null) on commit drop;
 ${parca.join('\n')}
+
+-- Önceki geri almada kullanıldığı için kalan satır listedekiyle aynıysa yerinde kalır; başka elle eklenmiş kayıt varsa durulur
+do $elle$
+begin
+  if exists (
+    select 1 from public.neighborhoods n join public.districts d on d.id = n.district_id join public.cities c on c.id = d.city_id
+     where n.district_id not in ${iki}
+       and not exists (select 1 from yeni_liste v where v.il = c.slug and v.ilce = d.slug and v.slug = n.slug and v.ad = n.name and v.tur = n.kind)
+  ) then raise exception 'DUR: öteki ilçelerde listede olmayan mahalle var'; end if;
+end
+$elle$;
 
 create table ${LOG} (neighborhood_id integer primary key, created_at timestamptz not null default now());
 alter table ${LOG} enable row level security;
@@ -102,13 +112,14 @@ revoke all on ${LOG} from public, anon, authenticated;
 with eklenen as (
   insert into public.neighborhoods (district_id, name, slug, kind)
   select d.id, v.ad, v.slug, v.tur from yeni_liste v join public.cities c on c.slug = v.il join public.districts d on d.city_id = c.id and d.slug = v.ilce
+  on conflict (district_id, slug) do nothing
   returning id
 )
 insert into ${LOG} (neighborhood_id) select id from eklenen;
 
 do $kontrol$
 begin
-  if ${eklenen('mahalle')} <> ${mahalle} or ${eklenen('koy')} <> ${koy} then raise exception 'KONTROL: eklenen sayı beklenen değil; işlem geri alınıyor'; end if;
+  if ${eklenen('mahalle')} <> ${mahalle} or ${eklenen('koy')} <> ${koy} then raise exception 'KONTROL: mahalle ya da köy sayısı beklenen değil; işlem geri alınıyor'; end if;
   if not exists (select 1 from liste_once o where ${kayit.map(([, d], i) => `o.k${i} = ${d}`).join(' and ')}) then raise exception 'KONTROL: var olan kayıt ya da bağ değişti; işlem geri alınıyor'; end if;
 end
 $kontrol$;
@@ -118,13 +129,13 @@ analyze public.neighborhoods;
 `,
     '04_postflight.sql': bas(4, 'SON KONTROL', `${okur}\n-- 1–4, 02 ile AYNI; 5–8 TAMAM.`) + tablo([
       ...kayit.map(([a, d]) => [a, d, "'BİLGİ: 02 ile karşılaştırın'"]),
-      ['Eklenen mahalle / köy', `${eklenen('mahalle')}::text || ' / ' || ${eklenen('koy')}::text`, kural(`${eklenen('mahalle')} = ${mahalle} and ${eklenen('koy')} = ${koy}`, 'HATA')],
+      ['Listedeki mahalle / köy', `${eklenen('mahalle')}::text || ' / ' || ${eklenen('koy')}::text`, kural(`${eklenen('mahalle')} = ${mahalle} and ${eklenen('koy')} = ${koy}`, 'HATA')],
       ['Aynı ilçede yinelenen ad', `(select count(*) from (select 1 from public.neighborhoods group by district_id, name, kind having count(*) > 1) x)::text`, kural(`not exists (select 1 from public.neighborhoods group by district_id, name, kind having count(*) > 1)`, 'HATA')],
       ['Mahallesi olmayan ilçe', `(select count(*) from public.districts d where not exists (select 1 from public.neighborhoods n where n.district_id = d.id))::text`, kural('not exists (select 1 from public.districts d where not exists (select 1 from public.neighborhoods n where n.district_id = d.id))', 'HATA')],
       ['Günlük istemciye kapalı', `(select count(*) from information_schema.role_table_grants where table_name = 'location_nationwide_log' and grantee in ('anon', 'authenticated', 'PUBLIC'))::text`, kural(`not exists (select 1 from information_schema.role_table_grants where table_name = 'location_nationwide_log' and grantee in ('anon', 'authenticated', 'PUBLIC'))`, 'HATA')],
       ['Mahalle tablosu / veritabanı boyutu', boyut, "'BİLGİ'"],
     ]),
-    '05_rollback.sql': bas(5, 'GERİ DÖNÜŞ', '-- Listenin eklediği ve ilan, müşteri ölçütü, bölge sayfası ya da semt adında KULLANILMAYAN satırlar silinir; kullanılan kalır.') + `begin;
+    '05_rollback.sql': bas(5, 'GERİ DÖNÜŞ', '-- Listenin eklediği ve ilan, müşteri ölçütü, bölge sayfası ya da semt adında KULLANILMAYAN satırlar silinir; kullanılan kalır\n-- (yeniden uygulama bu satırları yerinde bırakır; ikinci geri alma onları silmez).') + `begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '120s';
 

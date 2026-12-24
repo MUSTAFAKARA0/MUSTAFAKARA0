@@ -151,7 +151,9 @@ test('KF-03 telefonda işaret parmakla sürüklenir', async ({ browser }) => {
     const page = await ctx.newPage();
     await open(page, id);
     const harita = page.getByRole('application', { name: 'İlan konumu seçimi' });
-    await harita.scrollIntoViewIfNeeded();
+    // Harita ekrana yaklaşınca yüklenir: önce altındaki alana inilir
+    await page.getByLabel(/^Açık adres/).scrollIntoViewIfNeeded();
+    await expect(harita).toBeVisible();
     const igne = harita.locator('.leaflet-marker-icon');
     await expect(igne).toBeVisible();
     // Seçim listesi haritanın altında kalmasın

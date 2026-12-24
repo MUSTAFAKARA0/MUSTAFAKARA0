@@ -1485,7 +1485,8 @@
   "neighborhoodOptions",
   "pinDistanceWarning",
   "placeKey",
-  "placeLabel"
+  "placeLabel",
+  "placeMatches"
  ],
  "src/modules/properties/map-city.ts": [
   "initialMapCity"

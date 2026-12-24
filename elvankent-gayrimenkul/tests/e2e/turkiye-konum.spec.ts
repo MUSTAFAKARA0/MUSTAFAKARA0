@@ -143,9 +143,9 @@ async function siteTuru(page: Page, cihaz: string) {
   const ilce = panel.getByRole('combobox', { name: 'İlçe' });
   await ilce.click();
   await ilce.fill('MERKEZ');
-  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(2);
   await shot(page, `tk-suzgec-${cihaz}`);
-  await page.getByRole('option', { name: /^Merkez, Bitlis/ }).click();
+  await page.getByRole('listbox').getByRole('option', { name: /^Merkez, Bitlis/ }).click();
   await panel.getByRole('button', { name: 'Sonuçları göster' }).click();
   await expect(page).toHaveURL(/[?&]il=bitlis&ilce=merkez(&|$)/);
   // İlsiz eski adres: tek ile çözülemez, il sorulur
