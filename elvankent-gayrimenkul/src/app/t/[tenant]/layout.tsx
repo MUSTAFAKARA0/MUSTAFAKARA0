@@ -4,7 +4,8 @@ import { RootDocument, rootMetadata, rootViewport } from '@/components/common/ro
 import { rootNotFoundMetadata } from '@/components/common/root-not-found';
 import { SITE_ISTEMCI_MODULLERI } from '@/i18n/istemci-moduller';
 import { DilSaglayici } from '@/i18n/saglayici';
-import { istemciSozlugu } from '@/i18n/sunucu';
+import { ceviriciSunucu, istemciSozlugu } from '@/i18n/sunucu';
+import { SEO } from '@/i18n/tr/site/seo';
 import { isIndexable } from '@/lib/site-env';
 import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { buildSiteMetadata } from '@/modules/seo/site-metadata';
@@ -43,6 +44,7 @@ const siteMetadata = (tenant: Tenant, view: SiteView) =>
     preview: view.preview,
     ownAddress: tenant.siteAddress !== null,
     envVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? null,
+    t: ceviriciSunucu(SEO, tenant.locale ?? 'tr'),
   });
 
 export default async function TenantLayout({ children, params }: LayoutProps<'/t/[tenant]'>) {

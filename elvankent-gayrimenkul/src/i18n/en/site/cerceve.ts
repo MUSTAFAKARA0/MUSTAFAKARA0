@@ -31,5 +31,6 @@ const en = {
   aramaSonuclari: 'Search results',
   bolgeler: 'Areas',
   tumBolgeler: 'All areas',
+  haritaAtfi: '{osm} contributors',
 } satisfies Ceviri<typeof CERCEVE>;
 export default en;

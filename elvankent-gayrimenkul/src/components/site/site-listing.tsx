@@ -10,6 +10,7 @@ import { ListingSearchSurface } from '@/components/patterns/search/surface';
 import { ListingResults, ListingSearchProvider } from '@/components/search/search-context';
 import { FLAG_KEYS } from '@/components/search/filter-state';
 import { getFormat } from '@/hooks/use-format';
+import { BOS_DURUM } from '@/i18n/tr/site/bos-durum';
 import { CERCEVE } from '@/i18n/tr/site/cerceve';
 import { sayidanSonra } from '@/lib/sayi-metni';
 import { countActiveFilters, type ListingQuery } from '@/modules/properties/filters';
@@ -89,7 +90,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
             <ContextEmptyState
               headingLevel={3}
               variant={filtered ? 'filtered' : 'no-listings'}
-              suggestions={filtered ? emptySuggestions({ ...query, flagCount: FLAG_KEYS.filter((k) => query[k]).length }) : []}
+              suggestions={filtered ? emptySuggestions({ ...query, flagCount: FLAG_KEYS.filter((k) => query[k]).length }, getT(BOS_DURUM)) : []}
               clearHref={extras ? route.path : presetOnly ? '/ilanlar' : undefined}
             />
           )}

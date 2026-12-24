@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { trCevirici, type T } from '@/i18n/cekirdek';
 import { SEO } from '@/i18n/tr/site/seo';
 import { brandingUrl } from '@/modules/media/variants';
+import { siteListsSitemap, siteNoindex, type DizinGirdisi } from '@/modules/seo/dizin';
 import { baseOpenGraph, shareImages, siteOgImage } from '@/modules/seo/og';
 import type { SeoConfig } from '@/site-config/schema';
 import type { OrgSettings } from '@/platform/tenant/tenant';
@@ -20,49 +21,30 @@ import type { OrgSettings } from '@/platform/tenant/tenant';
 type SeoT = T<typeof SEO.tr>;
 const TR = trCevirici(SEO);
 
-export interface SiteMetadataInput {
+export interface SiteMetadataInput extends DizinGirdisi {
   settings: Pick<OrgSettings, 'display_name' | 'description' | 'service_area' | 'favicon_url' | 'og_image_url' | 'google_site_verification' | 'updated_at'>;
   seo: Pick<SeoConfig, 'title' | 'description' | 'robots'>;
   /** Kiracının kanonik kök adresi (tenant.baseUrl) */
   baseUrl: string;
-  /** Ortam arama motorlarına açık mı (demo/önizleme dağıtımı kapalıdır) */
-  indexable: boolean;
-  /** Site yayında mı (bakım / yayında değil → noindex) */
-  active: boolean;
-  /** İmzalı taslak önizlemesi (her zaman noindex) */
-  preview: boolean;
-  /** Kiracı kendi adresinde mi açılıyor (Tenant.siteAddress dolu). false ise kanonik adres başka bir müşterinindir → noindex. Verilmezse true */
-  ownAddress?: boolean;
   /** Ortam düzeyindeki yedek doğrulama kodu */
   envVerification?: string | null;
-  /** Sayfa dilinin çeviricisi; verilmezse Türkçe */
+  /** Sayfa dilinin çeviricisi; verilmezse Türkçe. İngilizcede ofisin Türkçe yazdığı başlık ve açıklama kullanılmaz */
   t?: SeoT;
 }
 
 export function siteTitle(i: Pick<SiteMetadataInput, 'settings' | 'seo' | 't'>): string {
-  return i.seo.title ?? (i.t ?? TR)('siteBaslik', { ad: i.settings.display_name });
+  const t = i.t ?? TR;
+  return (t.locale === 'tr' ? i.seo.title : null) ?? t('siteBaslik', { ad: i.settings.display_name });
 }
 
 export function siteDescription(i: Pick<SiteMetadataInput, 'settings' | 'seo' | 't'>): string {
   const s = i.settings;
   const t = i.t ?? TR;
-  return i.seo.description ?? s.description ?? (s.service_area ? t('siteAciklamaBolge', { ad: s.display_name, bolge: s.service_area }) : t('siteAciklama', { ad: s.display_name }));
+  const ozel = t.locale === 'tr' ? (i.seo.description ?? s.description) : null;
+  return ozel ?? (s.service_area ? t('siteAciklamaBolge', { ad: s.display_name, bolge: s.service_area }) : t('siteAciklama', { ad: s.display_name }));
 }
 
-/** Önizleme ve taslak sayfaları her koşulda arama motorlarına kapalıdır */
-export function siteNoindex(i: Pick<SiteMetadataInput, 'indexable' | 'active' | 'preview' | 'seo' | 'ownAddress'>): boolean {
-  // Kendi adresi olmayan kiracının kanonik adresi başka müşterinin (varsayılan kiracının) alan adına düşer: dizine eklenmez
-  return i.preview || !i.indexable || !i.active || i.seo.robots === 'noindex' || i.ownAddress === false;
-}
-
-/**
- * Site haritası ve robots.txt'teki "Sitemap:" satırı için: yalnız yayındaki, kendi adresinde açılan ve ofisin dizine ekleme
- * ayarı kapatılmamış site listelenir. Aksi halde harita, sayfaların kendisinin noindex dediği adresleri (veya başka bir
- * müşterinin alan adını) listeler. Demo / önizleme ortamı kararı (isIndexable) çağıranda kalır.
- */
-export function siteListsSitemap(i: Pick<SiteMetadataInput, 'active' | 'seo' | 'ownAddress'>): boolean {
-  return i.active && i.ownAddress !== false && i.seo.robots !== 'noindex';
-}
+export { siteListsSitemap, siteNoindex };
 
 export interface PageRobots {
   index: boolean;
@@ -88,7 +70,7 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
   const title = siteTitle(i);
   const description = siteDescription(i);
   const hasOwnAddress = i.ownAddress !== false;
-  const images = shareImages(hasOwnAddress, [siteOgImage({ settings: s as never }, i.preview)]);
+  const images = shareImages(hasOwnAddress, [siteOgImage({ settings: s as never, locale: i.t?.locale }, i.preview)]);
   const favicon = brandingUrl(s.favicon_url);
   const verification = s.google_site_verification ?? i.envVerification ?? undefined;
   return {
@@ -97,7 +79,7 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
     description,
     applicationName: name,
     // Kanonik adres ve og:url sayfa düzeyindedir (düzende verilirse alt sayfalara yanlış miras kalır)
-    openGraph: { type: 'website', ...baseOpenGraph({ settings: s as never }), title, description, images },
+    openGraph: { type: 'website', ...baseOpenGraph({ settings: s as never, locale: i.t?.locale }), title, description, images },
     twitter: { card: 'summary_large_image', title, description, images },
     // Göreli manifest / otomatik simge adresleri metadataBase ile başka müşterinin alan adına çözülürdü: adressizde yazılmaz
     ...(hasOwnAddress ? { manifest: '/manifest.webmanifest' } : {}),

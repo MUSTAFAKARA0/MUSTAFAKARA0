@@ -6,7 +6,7 @@ import { useT } from '#i18n';
 import { GitCompareArrows, X } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { Button } from '@/components/ui/button';
-import { showFloatingWhatsApp } from '@/components/layout/floating-whatsapp-logic';
+import { showFloatingWhatsApp, stripTenantPrefix } from '@/components/layout/floating-whatsapp-logic';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
 import { UST_CUBUK } from '@/i18n/tr/site/ust-cubuk';
 import { sayidanSonra } from '@/lib/sayi-metni';
@@ -18,7 +18,7 @@ export function CompareBar() {
   const { items, clear } = useCompare();
   const hydrated = useHydrated();
   const pathname = usePathname();
-  if (!hydrated || items.length === 0 || pathname.startsWith('/karsilastir')) return null;
+  if (!hydrated || items.length === 0 || stripTenantPrefix(pathname).startsWith('/karsilastir')) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur safe-bottom lg:bottom-6 lg:left-auto lg:right-6 lg:w-auto lg:rounded-2xl lg:border lg:shadow-lg">
       <div className="flex items-center gap-3 px-4 pt-3 lg:px-4 lg:pb-3">

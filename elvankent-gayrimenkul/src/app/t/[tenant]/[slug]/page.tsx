@@ -27,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/t/[
   return {
     title: query.page > 1 ? getT(LISTE)('sayfaliBaslik', { baslik: route.heading, no: query.page }) : route.heading,
     description: route.description,
-    ...pageCanonical(tenant, canonical),
+    ...pageCanonical(tenant, canonical, { dizinDisi: filtered }),
     // Filtre kombinasyonları dizine eklenmez (yinelenen içerik önlenir); bağlantılar izlenir
     ...pageRobots(await siteIsNoindex(tenant), filtered ? { index: false, follow: true } : null),
     openGraph: { type: 'website', ...baseOpenGraph(tenant), title: route.heading, description: route.description, url: shareUrl(tenant, route.path), images: shareImages(tenant.siteAddress !== null, [og]) },

@@ -1537,6 +1537,18 @@
   "PropertyHighlight",
   "PropertyImage"
  ],
+ "src/modules/seo/diller.ts": [
+  "SayfaDili",
+  "dilBaglantilari",
+  "enYalnizIzlenir",
+  "hreflangYollari",
+  "ingilizceYayinda"
+ ],
+ "src/modules/seo/dizin.ts": [
+  "DizinGirdisi",
+  "siteListsSitemap",
+  "siteNoindex"
+ ],
  "src/modules/seo/jsonld-text.ts": [
   "jsonLdTelephone",
   "jsonLdUrl",

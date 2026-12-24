@@ -17,6 +17,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const { tenant, preview } = route;
   const s = tenant.settings;
   const t = ceviriciSunucu(SEO, tenant.locale ?? 'tr');
+  const en = t.locale === 'en';
   const theme = buildTheme(s.primary_color, s.accent_color);
 
   let photoSrc = brandingUrl(s.hero_image_url);
@@ -28,8 +29,9 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
 
   return renderSiteOgImage({
     brand: { name: s.display_name, primary: theme.primary, accent: theme.accent, domain: tenant.siteAddress && new URL(tenant.siteAddress).host },
-    headline: s.hero_title ?? s.tagline ?? t('gorselBaslik'),
-    subline: s.service_area ? t('gorselAciklama', { bolge: s.service_area }) : s.description,
+    // Ofisin yazdığı başlık ve tanıtım Türkçedir: İngilizce görselde hazır metin kullanılır
+    headline: (en ? null : (s.hero_title ?? s.tagline)) ?? t('gorselBaslik'),
+    subline: s.service_area ? t('gorselAciklama', { bolge: s.service_area }) : en ? null : s.description,
     photo,
     cacheControl: routeCacheControl(preview, OG_CACHE_PUBLIC),
   });

@@ -2,6 +2,7 @@ import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { LISTING_TYPE_TO_SLUG, type ListingType } from '@/modules/properties/constants';
 import { getInventoryCounts, getRegionCounts, getSitemapProperties } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
+import { hreflangYollari, ingilizceYayinda } from '@/modules/seo/diller';
 import { siteListsSitemap } from '@/modules/seo/site-metadata';
 import { publishedSiteView } from '@/site-config/load';
 import { isPageAvailable } from '@/site-config/pages';
@@ -12,6 +13,8 @@ interface Entry {
   path: string;
   lastModified?: string;
   priority?: number;
+  /** İngilizcesi açık ofiste iki dilde de dizine açık sayfanın dil karşılıkları */
+  diller?: Record<string, string>;
 }
 
 function escapeXml(value: string): string {
@@ -24,7 +27,8 @@ function escapeXml(value: string): string {
  * Vercel'de dinamik [tenant] altında bu rota [slug]'a düşüp 500 veriyordu. İç adres dışarıdan 404'tür (proxy).
  * Yalnızca dizine eklenmesi istenen, içeriği olan sayfalar listelenir: demo,
  * satılmış/kiralanmış ilanlar, favoriler, karşılaştırma, özel seçkiler ve
- * filtre kombinasyonları dahil edilmez.
+ * filtre kombinasyonları dahil edilmez. İngilizcesi açık ofiste iki dilde dizine açık her sayfa iki
+ * adresiyle ve karşılıklı xhtml:link satırlarıyla yazılır; kapalı ofiste çıktı değişmez.
  */
 export async function GET(_request: Request, { params }: RouteContext<'/t/[tenant]/site-haritasi-xml'>) {
   const tenant = await getTenant(decodeURIComponent((await params).tenant));
@@ -85,16 +89,27 @@ export async function GET(_request: Request, { params }: RouteContext<'/t/[tenan
   for (const key of ['hakkimizda', 'hizmetlerimiz', 'iletisim', 'degerleme'] as const) if (pageOn(key)) entries.push({ path: `/${key}`, priority: 0.5 });
   for (const path of ['/kvkk', '/gizlilik-politikasi', '/cerez-politikasi', '/kullanim-kosullari']) entries.push({ path, priority: 0.2 });
 
+  const cokDilli = listed && ingilizceYayinda(tenant);
+  if (cokDilli) {
+    for (const e of [...entries]) {
+      const diller = hreflangYollari(e.path);
+      if (!diller) continue;
+      e.diller = diller;
+      entries.push({ ...e, path: diller.en });
+    }
+  }
+
   const seen = new Set<string>();
   const urls = (listed ? entries : [])
     .filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)))
     .map((e) => {
       const lastmod = e.lastModified ? `<lastmod>${new Date(e.lastModified).toISOString()}</lastmod>` : '';
       const priority = e.priority !== undefined ? `<priority>${e.priority.toFixed(1)}</priority>` : '';
-      return `<url><loc>${escapeXml(tenantUrl(tenant, e.path))}</loc>${lastmod}${priority}</url>`;
+      const diller = Object.entries(e.diller ?? {}).map(([dil, yol]) => `<xhtml:link rel="alternate" hreflang="${dil}" href="${escapeXml(tenantUrl(tenant, yol))}"/>`).join('');
+      return `<url><loc>${escapeXml(tenantUrl(tenant, e.path))}</loc>${diller}${lastmod}${priority}</url>`;
     });
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${cokDilli ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ''}>\n${urls.join('\n')}\n</urlset>\n`;
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',

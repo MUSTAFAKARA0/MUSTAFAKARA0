@@ -1,9 +1,11 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { dildekiYol, dilliYol } from '@/i18n/yol';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { openingHoursSchema, parseOpeningHours } from '@/modules/content/hours';
 import { safeExternalHref } from '@/lib/safe-url';
 import { brandingUrl, mediaUrl } from '@/modules/media/variants';
 import { jsonLdTelephone, jsonLdUrl as tenantUrl, listingJsonLdDescription } from '@/modules/seo/jsonld-text';
 import { siteOgImage } from '@/modules/seo/og';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
 
@@ -27,12 +29,17 @@ function absolute(tenant: Tenant, pathOrUrl: string): string {
   return /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : tenantUrl(tenant, pathOrUrl);
 }
 
+/** Sayfanın kendi dilindeki adresi; kuruluş kimliği (@id) ve adresi iki dilde AYNIDIR */
+const dildekiUrl = (tenant: Tenant, path: string) => tenantUrl(tenant, dildekiYol(tenant.locale ?? 'tr', path));
+
 export function organizationId(tenant: Tenant): string {
   return tenantUrl(tenant, '/#organization');
 }
 
 export function organizationJsonLd(tenant: Tenant, seo?: { schemaType: 'RealEstateAgent' | 'LocalBusiness' | 'Organization'; priceRange?: string }) {
   const s = tenant.settings;
+  // Ofisin tanıtımı Türkçedir: İngilizce sayfada yazılmaz
+  const description = tenant.locale === 'en' ? null : (s.description ?? s.tagline);
   // M-01: yalnız http(s) adresleri (veritabanında kalmış başka şemalı değer yapılandırılmış veriye girmez)
   const sameAs = [s.instagram_url, s.facebook_url, s.x_url, s.youtube_url, s.linkedin_url, s.tiktok_url].map(safeExternalHref).filter((v): v is string => Boolean(v));
   const hasAddress = Boolean(s.address_line && s.address_city);
@@ -49,8 +56,8 @@ export function organizationJsonLd(tenant: Tenant, seo?: { schemaType: 'RealEsta
     ...(s.legal_name ? { legalName: s.legal_name } : {}),
     url: tenantUrl(tenant, '/'),
     ...(logo ? { logo: absolute(tenant, logo) } : {}),
-    image: absolute(tenant, siteOgImage(tenant).url),
-    ...(s.description || s.tagline ? { description: s.description ?? s.tagline } : {}),
+    image: absolute(tenant, siteOgImage({ settings: s }).url),
+    ...(description ? { description } : {}),
     ...(s.phone ? { telephone: jsonLdTelephone(s.phone) } : {}),
     ...(s.email ? { email: s.email } : {}),
     ...(hasAddress
@@ -75,13 +82,14 @@ export function organizationJsonLd(tenant: Tenant, seo?: { schemaType: 'RealEsta
 }
 
 export function websiteJsonLd(tenant: Tenant) {
+  const en = tenant.locale === 'en';
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': tenantUrl(tenant, '/#website'),
+    '@id': tenantUrl(tenant, en ? '/en#website' : '/#website'),
     name: tenant.settings.display_name,
-    url: tenantUrl(tenant, '/'),
-    inLanguage: 'tr-TR',
+    url: dildekiUrl(tenant, '/'),
+    inLanguage: en ? 'en-GB' : 'tr-TR', // i18n-disi: dil kodu
     publisher: { '@id': organizationId(tenant) },
   };
 }
@@ -99,10 +107,13 @@ export function breadcrumbJsonLd(tenant: Tenant, items: Crumb[]) {
       '@type': 'ListItem',
       position: i + 1,
       name: item.name,
-      item: tenantUrl(tenant, item.path),
+      item: tenantUrl(tenant, dilliYol(tenant.locale ?? 'tr', item.path)),
     })),
   };
 }
+
+/** Metni Türkçe kalan içeriğin İngilizce sayfasında içerik dili (Türkçe sayfanın çıktısı değişmez) */
+const turkceIcerik = (tenant: Tenant) => (tenant.locale === 'en' ? { inLanguage: 'tr-TR' } : {});
 
 function accommodationType(p: PropertyDetail): string {
   if (p.category !== 'konut') return 'Place';
@@ -111,8 +122,9 @@ function accommodationType(p: PropertyDetail): string {
   return 'Accommodation';
 }
 
-export function listingJsonLd(tenant: Tenant, p: PropertyDetail) {
-  const url = tenantUrl(tenant, `/ilan/${p.slug}`);
+/** `t`: sayfa dilinin etiket çeviricisi. İlanın başlığı ve açıklaması Türkçedir: İngilizce sayfada içeriğin dili ayrıca yazılır */
+export function listingJsonLd(tenant: Tenant, p: PropertyDetail, t: T<typeof ILAN.tr> = trCevirici(ILAN)) {
+  const url = dildekiUrl(tenant, `/ilan/${p.slug}`);
   const place: Record<string, unknown> = {
     '@type': accommodationType(p),
     name: p.title,
@@ -145,7 +157,8 @@ export function listingJsonLd(tenant: Tenant, p: PropertyDetail) {
     dateModified: p.updatedAt,
     image: p.images.slice(0, 8).map((img) => absolute(tenant, mediaUrl(img, 1440))),
     identifier: p.referenceNo,
-    category: `${LISTING_TYPE_LABELS[p.listingType]} ${CATEGORY_LABELS[p.category]}`,
+    category: `${t(`tur.${p.listingType}`)} ${t(`kategori.${p.category}`)}`,
+    ...turkceIcerik(tenant),
     about: place,
     ...(p.price
       ? {
@@ -172,8 +185,9 @@ export function articleJsonLd(
     '@type': 'BlogPosting',
     headline: post.title,
     ...(post.excerpt ? { description: post.excerpt } : {}),
-    url: tenantUrl(tenant, `/blog/${post.slug}`),
-    mainEntityOfPage: tenantUrl(tenant, `/blog/${post.slug}`),
+    url: dildekiUrl(tenant, `/blog/${post.slug}`),
+    mainEntityOfPage: dildekiUrl(tenant, `/blog/${post.slug}`),
+    ...turkceIcerik(tenant),
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     ...(post.imageUrl ? { image: [absolute(tenant, post.imageUrl)] } : {}),

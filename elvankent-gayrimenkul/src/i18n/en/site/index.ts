@@ -17,6 +17,7 @@ import cerceve from '@/i18n/en/site/cerceve';
 import cerez from '@/i18n/en/site/cerez';
 import hata from '@/i18n/en/site/hata';
 import menu from '@/i18n/en/site/menu';
+import seo from '@/i18n/en/site/seo';
 import ustCubuk from '@/i18n/en/site/ust-cubuk';
 
 /** Ofis sitesi: anahtar, modül adıdır (tr/site/dil.ts › modul('site/dil', …)) */
@@ -39,5 +40,6 @@ export const EN_SITE: Kayit = {
   'site/cerez': cerez,
   'site/hata': hata,
   'site/menu': menu,
+  'site/seo': seo,
   'site/ust-cubuk': ustCubuk,
 };

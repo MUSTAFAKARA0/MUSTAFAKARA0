@@ -7,6 +7,7 @@ import { PropertyDetailSurface } from '@/components/patterns/property-detail/sur
 import { BICIM } from '@/i18n/tr/ortak/bicim';
 import { LISTE } from '@/i18n/tr/site/liste';
 import { ILAN_YOLU } from '@/i18n/tr/site/ilan-yolu';
+import { ILAN } from '@/i18n/tr/taksonomi/ilan';
 import { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 import { formatListingPrice } from '@/lib/format';
 import { markdownToPlainText } from '@/modules/content/markdown';
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
   const tKatalog = getT(KATALOG);
   const tipAdi = propertyTypeName({ slug: p.typeSlug, name: p.typeName }, tKatalog);
   const tip = tKatalog.locale === 'tr' ? tipAdi.toLocaleLowerCase('tr-TR') : tipAdi;
-  const og = listingOgImage(p);
+  const og = listingOgImage(p, tenant.locale);
   const title = p.seoTitle ?? `${p.title} – ${formatListingPrice(p.price, p.currency, p.listingType, getT(BICIM))}`;
   const ozet = getT(ILAN_YOLU)(`ilanMeta.${p.listingType}`, { tip, konum: location });
   // Türkçe olmayan açıklamaya Türkçe ilan metni eklenmez
@@ -43,8 +44,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
     description,
     ...pageCanonical(tenant, `/ilan/${p.slug}`),
     // Demo ve satılmış/kiralanmış ilanlar dizine eklenmez (bağlantıları çalışmaya devam eder)
-    // İngilizce sayfada başlık ve açıklama henüz Türkçedir: çevirisi olmayan ilan dizine eklenmez (yinelenen içerik)
-    ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' || tenant.locale === 'en' ? { index: false, follow: true } : null),
+    // Çevirisi olmayan ilanın İngilizce sayfasındaki noindex, follow kararı pageCanonical'dan gelir
+    ...pageRobots(await siteIsNoindex(tenant), p.isDemo || p.status !== 'published' ? { index: false, follow: true } : null),
     openGraph: { type: 'website', ...baseOpenGraph(tenant), title: p.title, description, url: shareUrl(tenant, `/ilan/${p.slug}`), images: shareImages(tenant.siteAddress !== null, [og]) },
     twitter: { card: 'summary_large_image', title: p.title, description, images: shareImages(tenant.siteAddress !== null, [og]) },
   };
@@ -64,7 +65,7 @@ export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/il
   return (
     <>
       <ViewTracker propertyId={p.id} />
-      <JsonLd data={listingJsonLd(tenant, p)} />
+      <JsonLd data={listingJsonLd(tenant, p, getT(ILAN))} />
       <PropertyDetailSurface view={view} tenant={tenant} p={p} similar={similar} />
     </>
   );
