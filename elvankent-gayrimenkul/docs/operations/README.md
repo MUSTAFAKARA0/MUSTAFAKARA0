@@ -10,6 +10,7 @@ migration ve dağıtım ayrıntıları kopyalanmaz, ilgili ana belgeye bağlant�
 | [customer-handoff.md](customer-handoff.md) | Kurulum bitince siteyi ziyaretçiye açıp müşteriye teslim ederken |
 | [incident-response.md](incident-response.md) | Site / panel / e-posta / alan adı sorunu, şüpheli erişim; izleme ve eşikler |
 | [backup-restore.md](backup-restore.md) | Yedek, geri yükleme, tek müşteri verisinin kurtarılması |
+| [ofis-teslim-silme.md](ofis-teslim-silme.md) | Deneme bitince ofisin verisini teslim ederken ve silerken |
 
 Müşteri durumu (KARAY konsolu › Organizasyonlar) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
 
