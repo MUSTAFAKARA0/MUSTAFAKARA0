@@ -19,6 +19,7 @@ import {
 } from '@/modules/properties/constants';
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
+import { isDistrictCenter } from '@/modules/properties/location-display';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
 import { hasPublicPriceDrop, needsDropCurrency, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
 
@@ -36,6 +37,7 @@ const CARD_SELECT = [
 ].join(', ');
 
 type Named = { name: string; slug: string };
+type PlaceName = Named & { latitude: number | null; longitude: number | null };
 
 interface CardRow {
   id: string;
@@ -148,6 +150,8 @@ export interface SearchResult {
   total: number;
   page: number;
   pageCount: number;
+  /** İlçe adı birden çok ilde var, il seçilmemiş ve ofisin bu illerin birden çoğunda ilanı var: ziyaretçiye il sorulur */
+  cityChoices?: { slug: string; name: string }[];
 }
 
 /**
@@ -212,7 +216,16 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
     query = query.in('property_type_id', ids);
   }
 
-  const loc = resolveLocation(tax, f.city, f.district, f.neighborhood);
+  let loc = await resolveLocation(tax, f.city, f.district, f.neighborhood);
+  if (loc.ambiguousCities) {
+    // "?ilce=merkez": ofisin o ilçede ilanı olan tek il varsa odur, birden çoksa ziyaretçi seçer
+    const own = new Set(
+      (await getRegionCounts(orgId)).filter((r) => r.districtSlug === f.district && (!f.neighborhood || r.neighborhoodSlug === f.neighborhood)).map((r) => r.citySlug),
+    );
+    const cities = loc.ambiguousCities.filter((c) => own.has(c.slug));
+    if (cities.length > 1) return { ...EMPTY_RESULT(f.page), cityChoices: cities.map((c) => ({ slug: c.slug, name: c.name })) };
+    if (cities[0]) loc = await resolveLocation(tax, cities[0].slug, f.district, f.neighborhood);
+  }
   if (loc.invalid) return EMPTY_RESULT(f.page);
   if (loc.city) query = query.eq('city_id', loc.city.id);
   if (loc.district) query = query.eq('district_id', loc.district.id);
@@ -333,12 +346,12 @@ const DETAIL_SELECT = [
   'type:property_types(id, name, slug, category)',
   'city:cities(id, name, slug)',
   'district:districts(id, name, slug)',
-  'neighborhood:neighborhoods(id, name, slug)',
+  'neighborhood:neighborhoods(id, name, slug, latitude, longitude)',
   `images:media_assets!media_assets_property_id_fkey(${MEDIA_FIELDS})`,
   'features:property_features(feature:features(id, key, label, feature_group, sort_order))',
 ].join(', ');
 
-type DetailRow = CardRow &
+type DetailRow = Omit<CardRow, 'neighborhood'> &
   Record<string, unknown> & {
     organization_id: string;
     description: string | null;
@@ -371,6 +384,7 @@ type DetailRow = CardRow &
     og_media_id: string | null;
     images: PropertyImage[] | null;
     features: { feature: Feature | Feature[] | null }[] | null;
+    neighborhood: PlaceName | PlaceName[] | null;
   };
 
 export function sortImages(images: PropertyImage[]): PropertyImage[] {
@@ -406,6 +420,7 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
     latitude: toNumber(row.public_latitude),
     longitude: toNumber(row.public_longitude),
     locationPrecision: row.location_precision,
+    atDistrictCenter: isDistrictCenter(row.location_precision, neighborhood),
     livingRoomCount: row.living_room_count,
     bathroomCount: row.bathroom_count,
     balconyCount: row.balcony_count,
@@ -488,12 +503,12 @@ export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Pro
  * veritabanının yayın için ürettiği public_latitude/public_longitude okunur (ilan detayındaki
  * haritayla aynı veri ve aynı hassasiyet kuralı: kesin değilse yaklaşık nokta + bölge dairesi).
  */
-export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: string; lat: number; lng: number; precision: LocationPrecision }[]> {
+export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: string; lat: number; lng: number; precision: LocationPrecision; atDistrictCenter: boolean }[]> {
   const valid = ids.filter(isUuid).slice(0, 60);
   if (!valid.length || !isSupabaseConfigured()) return [];
   const { data, error } = await (await client(orgId))
     .from('properties')
-    .select('id, public_latitude, public_longitude, location_precision')
+    .select('id, public_latitude, public_longitude, location_precision, neighborhood:neighborhoods(latitude, longitude)')
     .eq('organization_id', orgId)
     .in('id', valid)
     .in('status', ['published', 'sold', 'rented'])
@@ -504,7 +519,7 @@ export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: 
   return (data ?? []).flatMap((r) => {
     const lat = toNumber(r.public_latitude);
     const lng = toNumber(r.public_longitude);
-    return lat === null || lng === null ? [] : [{ id: r.id, lat, lng, precision: r.location_precision }];
+    return lat === null || lng === null ? [] : [{ id: r.id, lat, lng, precision: r.location_precision, atDistrictCenter: isDistrictCenter(r.location_precision, one(r.neighborhood)) }];
   });
 }
 

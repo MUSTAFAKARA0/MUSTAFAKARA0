@@ -11,6 +11,7 @@ import { getRegionPageBySlug } from '@/modules/content/queries';
 import { Markdown } from '@/modules/content/markdown';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { DISTRICT_SCALE } from '@/modules/properties/location-display';
 import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/properties/queries';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { followRedirect } from '@/modules/seo/redirects';
@@ -65,6 +66,10 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
   ]);
   const listingPath = regionListingPath(region.citySlug, region.districtSlug, region.neighborhoodSlug);
   const map = publicMapConfig();
+  // Bölgenin kendi noktası yoksa üst düzeyin merkezi gösterilir ve bu yazılır
+  const ownLevel = region.neighborhoodId ? 'neighborhood' : region.districtId ? 'district' : 'city';
+  const approximate = region.pointLevel === ownLevel ? null : region.pointLevel === 'district' ? 'Yaklaşık: ilçe merkezi' : 'Yaklaşık: il merkezi';
+  const scale = region.pointLevel === 'neighborhood' ? { radiusMeters: 900, zoom: 14 } : DISTRICT_SCALE;
 
   return (
     <>
@@ -161,13 +166,14 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
               <LazyMap
                 center={{ lat: region.latitude, lng: region.longitude }}
                 mode="area"
-                radiusMeters={region.neighborhoodId ? 900 : 3500}
-                zoom={region.neighborhoodId ? 14 : 12}
+                radiusMeters={scale.radiusMeters}
+                zoom={scale.zoom}
                 attribution={map.attribution}
                 maxZoom={map.maxZoom}
                 ariaLabel={`${region.name} bölgesi`}
                 className="h-[360px] overflow-hidden rounded-2xl border border-border"
               />
+              {approximate && <p className="mt-2 text-sm text-muted-foreground">{approximate}</p>}
             </section>
           )}
         </div>

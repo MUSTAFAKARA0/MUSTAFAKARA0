@@ -41,14 +41,15 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
   const hasOffice = s.office_latitude !== null && s.office_longitude !== null;
   const map = publicMapConfig();
   // P2-D · arama talebi: yalnız kriter tabloları uygulanmışsa (canlı migration öncesi seçenek görünmez) ve ofis talep kabul
-  // ediyorsa. Taksonomi yüklenemezse yalnız mesaj formu; mahalleler seçilen ilçe için ayrıca yüklenir.
+  // ediyorsa. Taksonomi yüklenemezse yalnız mesaj formu; ilçeler seçilen il, mahalleler seçilen ilçe için ayrıca yüklenir.
   const searchAvailable = tenant.siteState === 'open' && (await searchCriteriaApplied());
   const searchTaxonomy = !searchAvailable
     ? null
     : await getTaxonomy()
     .then((t) => ({
       cities: t.cities.map((c) => ({ id: c.id, name: c.name })),
-      districts: t.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
+      // İl seçilince o ilin ilçeleri ayrıca yüklenir (getPublicDistricts); tek il varsa o zaten seçilidir
+      districts: (t.cities.length === 1 ? t.districts : []).map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
       propertyTypes: t.propertyTypes.map((p) => ({ id: p.id, category: p.category, name: p.name })),
       features: t.features.map((f) => ({ id: f.id, label: f.label, feature_group: f.feature_group })),
     }))

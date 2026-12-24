@@ -71,6 +71,8 @@ export interface PropertyDetail extends PropertyCard {
   latitude: number | null;
   longitude: number | null;
   locationPrecision: LocationPrecision;
+  /** Mahalle seçilmemiş ya da noktası yok: yayımlanan nokta ilçe merkezidir */
+  atDistrictCenter: boolean;
   livingRoomCount: number | null;
   bathroomCount: number | null;
   balconyCount: number | null;

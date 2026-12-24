@@ -6,7 +6,7 @@ import {
   LISTING_TYPE_SLUGS,
 } from '@/modules/properties/constants';
 import type { ListingPreset } from '@/modules/properties/filters';
-import { getTaxonomy, type City, type District, type Neighborhood, type Taxonomy } from '@/modules/properties/taxonomy';
+import { getTaxonomy, neighborhoodBySlug, type City, type District, type Neighborhood, type Taxonomy } from '@/modules/properties/taxonomy';
 
 export interface ResolvedRegion {
   city: City;
@@ -33,8 +33,11 @@ export function regionListingPath(city: string, district?: string | null, neighb
   return `/${[city, district, neighborhood].filter(Boolean).join('-')}`;
 }
 
-/** "ankara-cankaya-kizilay" → il/ilçe/mahalle (slug'lar tire içerebildiği için tüm bölmeler denenir) */
-export function resolveRegionSlug(slug: string, tax: Taxonomy): ResolvedRegion | null {
+/**
+ * "ankara-cankaya-kizilay" → il/ilçe/mahalle (slug'lar tire içerebildiği için tüm bölmeler denenir).
+ * Mahalle yalnız adresi "il-ilçe-" ile başlayan ilçede aranır; bütün mahalle listesi okunmaz.
+ */
+export async function resolveRegionSlug(slug: string, tax: Pick<Taxonomy, 'cities' | 'districts'>): Promise<ResolvedRegion | null> {
   for (const city of tax.cities) {
     if (slug === city.slug) return { city, name: city.name, fullName: city.name, path: regionListingPath(city.slug) };
     if (!slug.startsWith(`${city.slug}-`)) continue;
@@ -45,7 +48,7 @@ export function resolveRegionSlug(slug: string, tax: Taxonomy): ResolvedRegion |
       }
       if (!rest.startsWith(`${district.slug}-`)) continue;
       const nSlug = rest.slice(district.slug.length + 1);
-      const neighborhood = tax.neighborhoods.find((n) => n.district_id === district.id && n.slug === nSlug);
+      const neighborhood = await neighborhoodBySlug(district.id, nSlug);
       if (neighborhood) {
         return {
           city,
@@ -143,7 +146,7 @@ export async function resolveListingRoute(slug: string, serviceArea: string | nu
     return null;
   }
 
-  const region = resolveRegionSlug(slug, tax);
+  const region = await resolveRegionSlug(slug, tax);
   if (region) {
     return {
       kind: 'region',

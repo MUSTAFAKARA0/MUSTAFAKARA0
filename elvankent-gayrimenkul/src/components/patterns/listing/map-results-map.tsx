@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { LayerGroup, Map as LeafletMap, Marker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MapPoint } from '@/components/patterns/contracts';
+import { DISTRICT_SCALE, locationDisplay } from '@/modules/properties/location-display';
 import type { PropertyCard } from '@/modules/properties/types';
 
 /** Kısa fiyat etiketi: 18.500.000 → "18,5 M", 32.000 → "32 B" (para birimi ilanınki) */
@@ -65,10 +66,11 @@ export default function ResultsMap({
         const p = byId.get(pt.id);
         if (!p) continue;
         const exact = pt.precision === 'exact';
-        if (!exact) L.circle([pt.lat, pt.lng], { radius: pt.precision === 'neighborhood' ? 700 : 300, weight: 1, opacity: 0.5, fillOpacity: 0.08, className: 'kp-area' }).addTo(layer);
+        const place = locationDisplay(pt);
+        if (!exact) L.circle([pt.lat, pt.lng], { radius: place.radiusMeters, weight: 1, opacity: 0.5, fillOpacity: 0.08, className: 'kp-area' }).addTo(layer);
         const icon = L.divIcon({ className: 'kp-pin-wrap', html: `<span class="kp-pin${exact ? '' : ' kp-pin-approx'}">${esc(shortPrice(p))}</span>`, iconSize: undefined });
         const m = L.marker([pt.lat, pt.lng], { icon, title: p.title, keyboard: true, riseOnHover: true })
-          .bindPopup(`<a class="kp-pop" href="/ilan/${encodeURIComponent(p.slug)}"><strong>${esc(p.title)}</strong><span>${esc(shortPrice(p))}${exact ? '' : ' · yaklaşık konum'}</span></a>`)
+          .bindPopup(`<a class="kp-pop" href="/ilan/${encodeURIComponent(p.slug)}"><strong>${esc(p.title)}</strong><span>${esc(shortPrice(p))}${exact ? '' : pt.atDistrictCenter ? ` · ${esc(place.note ?? '')}` : ' · yaklaşık konum'}</span></a>`)
           .on('click', () => {
             selectRef.current(p.id);
             document.getElementById(`sonuc-${p.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -77,7 +79,8 @@ export default function ResultsMap({
         markers.current.set(p.id, m);
         bounds.push([pt.lat, pt.lng]);
       }
-      if (bounds.length === 1) map.setView(bounds[0], 15);
+      // Tek nokta ilçe merkeziyse sokak ölçeğine inilmez
+      if (bounds.length === 1) map.setView(bounds[0], points.find((pt) => byId.has(pt.id))?.atDistrictCenter ? DISTRICT_SCALE.zoom : 15);
       else if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
       setTimeout(() => map.invalidateSize(), 0);
     })();
