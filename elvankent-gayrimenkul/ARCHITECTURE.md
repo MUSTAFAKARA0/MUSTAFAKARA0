@@ -174,7 +174,7 @@ Tarayıcı ─(1) yetki + kota + sınır kontrolü, "pending" kayıt, imzalı y�
 - **Sınırlar:** dosya başına 50 MB, en az 600×400 px, en çok 100 MP, ilan başına 50 fotoğraf. JPG, PNG, WEBP, AVIF kabul edilir; HEIC tarayıcıda dönüştürülmeye çalışılır.
 - **Kovalar:** `media-originals` (özel; orijinal ve konum bilgisi burada kalır), `media` (herkese açık, üretilen boyutlar), `branding` (marka görselleri). `property-images` eski kovadır.
 - **Yollar** `organizations/{ofis}/…` ile başlar ve kullanıcının dosya adını içermez.
-- **Marka görselleri** sunucuda yeniden kodlanır. SVG yalnız logo, mobil logo ve site simgesinde, güvenlik denetiminden sonra kabul edilir ve PNG'ye çevrilir.
+- **Marka görselleri** sunucuda yeniden kodlanır. SVG yalnız logo, mobil logo ve site simgesinde seçilebilir; güvenlik denetiminden sonra yükleyenin tarayıcısında PNG'ye çevrilir, sunucu SVG kabul etmez.
 
 ## 8. Önbellek
 

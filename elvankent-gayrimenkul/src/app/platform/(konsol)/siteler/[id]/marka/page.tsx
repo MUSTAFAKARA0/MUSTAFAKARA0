@@ -9,7 +9,7 @@ import { requireSuperAdminPage } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Marka · Web Sitesi' };
 
-const FORMATS = 'PNG, JPG, WEBP veya güvenli SVG (sunucuda denetlenip optimize PNG\'ye çevrilir).';
+const FORMATS = 'PNG, JPG, WEBP veya düz SVG (SVG, yüklerken PNG\'ye çevrilir).';
 
 export default async function Page({ params }: PageProps<'/platform/siteler/[id]/marka'>) {
   const session = await requireSuperAdminPage();

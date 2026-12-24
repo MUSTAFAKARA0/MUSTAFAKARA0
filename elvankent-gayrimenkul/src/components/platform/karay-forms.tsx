@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
@@ -152,7 +153,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
           setPending(false);
           setErrors({});
           if (!res.ok) {
-            setErrors(firstFieldErrors(res.fieldErrors));
+            flushSync(() => setErrors(firstFieldErrors(res.fieldErrors)));
             focusFirstInvalid(rootRef.current);
             return void toast.error(res.error);
           }

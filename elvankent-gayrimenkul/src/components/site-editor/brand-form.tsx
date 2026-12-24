@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
 import { Panel } from "@/components/panel/ui";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
@@ -229,7 +230,7 @@ export function BrandForm({
           setPending(false);
           setErrors({});
           if (!res.ok) {
-            setErrors(firstFieldErrors(res.fieldErrors));
+            flushSync(() => setErrors(firstFieldErrors(res.fieldErrors)));
             focusFirstInvalid(rootRef.current);
             return void toast.error(res.error);
           }
