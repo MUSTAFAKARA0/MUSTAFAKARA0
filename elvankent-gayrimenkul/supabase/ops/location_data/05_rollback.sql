@@ -27,7 +27,7 @@ update public.neighborhoods n set name = k.old_name, latitude = k.old_latitude, 
  where n.id = k.row_id;
 
 update public.property_locations l
-   set precision = l.precision
+   set precision = 'neighborhood'
   from public.properties p left join public.neighborhoods n on n.id = p.neighborhood_id, public.districts d
  where p.id = l.property_id
    and p.location_precision = 'neighborhood'

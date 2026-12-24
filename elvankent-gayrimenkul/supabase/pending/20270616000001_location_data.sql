@@ -1235,7 +1235,7 @@ insert into public.location_data_log (kind, level, row_id) select 'insert', 'nei
 
 -- 6) Yalnız mahalle bölgesi gösterilen ilanların sitedeki noktası yeni merkeze taşınır (var olan tetikleyici yeniden çalışır)
 update public.property_locations l
-   set precision = l.precision
+   set precision = 'neighborhood'
   from public.properties p left join public.neighborhoods n on n.id = p.neighborhood_id, public.districts d
  where p.id = l.property_id
    and p.location_precision = 'neighborhood'

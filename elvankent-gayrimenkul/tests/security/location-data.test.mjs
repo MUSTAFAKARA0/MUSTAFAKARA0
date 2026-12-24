@@ -4,6 +4,7 @@
 //   KV-02  noktası boşaltılan mahalledeki "mahalle bölgesi" ilan ilçe merkezini, noktası doğrulanan mahalledeki kendi merkezini gösterir
 //   KV-03  geri dönüş: eski noktalar gelir; ilan ve müşteri ölçütünde KULLANILAN yeni mahalle yerinde kalır, kullanılmayanlar silinir
 //   KV-05  çöp kutusunda "mahalle bölgesi" ilan varken geri dönüş de uygulama da durmaz; merkezi değişmeyen ilana dokunulmaz (KV-03 ve KV-04 içinde)
+//   KV-06  ofisin son gösterim seçimi (mahalle bölgesi) korunur; ilan merkeze taşınır (KV-03 ve KV-04 içinde)
 //   KV-04  bu durumdan yeniden uygulama çalışır; bağlar ve kimlikler aynı, son kontrolde HATA yok
 //
 // KV uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
@@ -30,10 +31,12 @@ let torekent;
 let ilanAtakent;
 let ilanTorekent;
 let ilanCop;
+let ilanSecim;
 let musteri;
 
 const mahalle = async (ilce, slug) =>
   (await service.from('neighborhoods').select('id, latitude, longitude, district:districts!inner(id, slug, city_id, latitude, longitude)').eq('slug', slug).eq('district.slug', ilce).single()).data;
+const secim = () => psql('-c', `select location_precision, public_latitude, public_longitude from public.properties where id = '${ilanSecim}'`);
 const nokta = async (id) => {
   const { data, error } = await service.from('properties').select('public_latitude, public_longitude, neighborhood_id, district_id').eq('id', id).single();
   assert.ifError(error);
@@ -68,6 +71,10 @@ before(async () => {
   ilanTorekent = await ilan(torekent, 'Törekent');
   ilanCop = await ilan(atakent, 'çöp');
   assert.ifError((await service.from('properties').update({ deleted_at: new Date().toISOString() }).eq('id', ilanCop)).error);
+  // Ofis noktayı "tam konum" ile koymuş, sonra yalnız gösterim seçimini "mahalle bölgesi" yapmış
+  ilanSecim = await ilan(atakent, 'seçim');
+  assert.ifError((await service.from('property_locations').update({ precision: 'exact', latitude: 39.9511, longitude: 32.6122 }).eq('property_id', ilanSecim)).error);
+  assert.ifError((await service.from('properties').update({ location_precision: 'neighborhood' }).eq('id', ilanSecim)).error);
   musteri = await fx.customerFor(org.id);
   const c = await service.from('search_criteria').insert({ organization_id: org.id, customer_id: musteri.id, title: 'KV', listing_type: 'sale', currency: 'TRY' }).select('id').single();
   assert.ifError(c.error);
@@ -113,6 +120,7 @@ describe('KV konum verisi', () => {
     assert.equal(psql('-c', `select deleted_at is not null from public.properties where id = '${ilanCop}'`), 't');
     const a = await nokta(ilanAtakent);
     assert.deepEqual([a.public_latitude, a.public_longitude, a.neighborhood_id], [39.967, 32.688, atakent.id]);
+    assert.equal(secim(), 'neighborhood|39.967000|32.688000');
     const b = await nokta(ilanTorekent);
     assert.equal(b.neighborhood_id, torekent.id);
     const kalan = sincanSayisi();
@@ -129,5 +137,6 @@ describe('KV konum verisi', () => {
     assert.equal((await mahalle('sincan', 'torekent')).id, torekent.id);
     const a = await nokta(ilanAtakent);
     assert.deepEqual([a.public_latitude, a.public_longitude], [atakent.district.latitude, atakent.district.longitude]);
+    assert.equal(secim(), `neighborhood|${atakent.district.latitude.toFixed(6)}|${atakent.district.longitude.toFixed(6)}`);
   });
 });
