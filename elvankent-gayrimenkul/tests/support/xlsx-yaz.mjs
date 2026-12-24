@@ -38,7 +38,7 @@ const harf = (n) => (n >= 26 ? harf(Math.floor(n / 26) - 1) : '') + String.fromC
 const SERI = (d) => Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(1899, 11, 30)) / 86_400_000);
 
 /** @param {Record<string, any[][]>} sayfalar sayfa adı → satırlar */
-export function xlsxYaz(sayfalar, { ortakMetin = false, ek = '', parcalar = {} } = {}) {
+export function xlsxYaz(sayfalar, { ortakMetin = false, ek = '', parcalar = {}, gizli = [] } = {}) {
   const ortak = [];
   const hucre = (v, i, r) => {
     const yer = `${harf(i)}${r}`;
@@ -52,7 +52,7 @@ export function xlsxYaz(sayfalar, { ortakMetin = false, ek = '', parcalar = {} }
   };
   const adlar = Object.keys(sayfalar);
   const M = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
-  const govde = adlar.map((a) => `<worksheet ${M}><sheetData>${sayfalar[a].map((s, r) => `<row r="${r + 1}">${s.map((v, i) => hucre(v, i, r + 1)).join('')}</row>`).join('')}</sheetData>${ek}</worksheet>`);
+  const govde = adlar.map((a) => `<worksheet ${M}><sheetData>${sayfalar[a].map((s, r) => `<row r="${r + 1}"${gizli.includes(r + 1) ? ' hidden="1"' : ''}>${s.map((v, i) => hucre(v, i, r + 1)).join('')}</row>`).join('')}</sheetData>${ek}</worksheet>`);
   const icerik = {
     'xl/workbook.xml': `<?xml version="1.0"?><workbook ${M} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${adlar.map((a, i) => `<sheet name="${kac(a)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${adlar.map((_, i) => `<Relationship Id="rId${i + 1}" Type="x" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`,

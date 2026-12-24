@@ -116,7 +116,13 @@ export function* xml(s) {
         const ic = s.slice(a + 1, bos ? b - 1 : b);
         const ad = /^[^\s]+/.exec(ic)?.[0] ?? '';
         const oz = {};
-        for (const m of ic.slice(ad.length).matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) oz[yerel(m[1])] = coz(m[2] ?? m[3]);
+        // Yapışkan arama: beklenen biçim görülmediği yerde hemen durur, uzun etiketi baştan taramaz
+        const nitelik = /\s+([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
+        for (nitelik.lastIndex = ad.length; ic.slice(nitelik.lastIndex).trim(); ) {
+          const m = nitelik.exec(ic);
+          if (!m) throw new Dur('.xlsx içindeki XML bozuk');
+          oz[yerel(m[1])] = coz(m[2] ?? m[3]);
+        }
         yield { ac: yerel(ad), oz, bos };
       }
     }
@@ -129,6 +135,7 @@ const YERLESIK_TARIH = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, 50, 
 const YERLESIK_SAAT = new Set([18, 19, 20, 21, 45, 46, 47]);
 /** Sayı biçimi tarih mi: tırnaklı metin, köşeli ayraç ve kaçışlı karakter dışında gün / yıl harfi aranır */
 export function tarihBicimi(no, kod) {
+  if (kod?.length > 255) throw new Dur('.xlsx dosyası bozuk (sayı biçimi)');
   if (kod === undefined) return YERLESIK_TARIH.has(no) || YERLESIK_SAAT.has(no);
   return /[dmyhs]/i.test(kod.replace(/"[^"]*"|\[[^\]]*\]|\\.|_.|\*./g, '').replace(/general/gi, ''));
 }
@@ -140,11 +147,12 @@ export function seriTarih(seri, d1904 = false) {
   return new Date(Date.UTC(1899, 11, 30) + gun * 86_400_000).toISOString().slice(0, 10);
 }
 
+const hata = (v) => ({ t: 'hata', v });
 const metin = (v) => {
   const t = v.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-  return t.trim() === '' ? null : { t: 'metin', v: t };
+  if (t.trim() === '') return null;
+  return t.length > SINIR.hucre ? hata(`hücre çok uzun (en fazla ${SINIR.hucre} karakter)`) : { t: 'metin', v: t };
 };
-const hata = (v) => ({ t: 'hata', v });
 
 function hucre({ tip, deger, formul, stil }, { ortak, tarihStil, d1904 }) {
   if (formul) return hata('formül var; hücreyi kopyalayıp "değer olarak" yapıştırın');
@@ -156,7 +164,7 @@ function hucre({ tip, deger, formul, stil }, { ortak, tarihStil, d1904 }) {
     return metin(v);
   }
   if (tip === 'str') return metin(deger);
-  if (tip === 'e') return hata(`Excel hatası (${deger.slice(0, 20)})`);
+  if (tip === 'e') return hata('Excel hata değeri (#YOK, #DEĞER! gibi)');
   if (tip === 'b') return hata('DOĞRU / YANLIŞ değeri');
   if (tip === 'd') return /^\d{4}-\d\d-\d\d(T|$)/.test(deger) ? { t: 'tarih', v: deger.slice(0, 10) } : hata('okunamayan tarih');
   const n = Number(deger);
@@ -168,7 +176,7 @@ function hucre({ tip, deger, formul, stil }, { ortak, tarihStil, d1904 }) {
 
 const sutunNo = (harfler) => [...harfler].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
-/** Bir çalışma sayfası → [{ no, hucreler: Map<sütun, hücre> }]; boş satırlar atlanır, satır numarası Excel'dekidir */
+/** Bir çalışma sayfası → [{ no, hucreler: Map<sütun, hücre>, gizli }]; boş satırlar atlanır, satır numarası Excel'dekidir */
 function sayfaOku(s, baglam) {
   const satirlar = [];
   let satir = null;
@@ -182,7 +190,7 @@ function sayfaOku(s, baglam) {
     if (o.ac === 'row') {
       no = o.oz.r ? Number(o.oz.r) : no + 1;
       if (!Number.isInteger(no) || no < 1 || no <= (satirlar.at(-1)?.no ?? 0)) throw new Dur('.xlsx dosyası bozuk (satır sırası)');
-      satir = { no, hucreler: new Map() };
+      satir = { no, hucreler: new Map(), gizli: ['1', 'true'].includes(o.oz.hidden) };
       sutun = -1;
       if (o.bos) satir = null;
     } else if (o.ac === 'c' && satir) {
@@ -279,7 +287,7 @@ export function csvOku(buf) {
   let no = 1;
   let sutun = 0;
   const koy = (v) => {
-    const d = v.trim() === '' ? null : { t: 'metin', v };
+    const d = metin(v);
     if (d && sutun >= SINIR.sutun) throw new Dur(`${no}. satırda ${SINIR.sutun}. sütundan sonra veri var`);
     if (d) hucreler.set(sutun, d);
     sutun++;

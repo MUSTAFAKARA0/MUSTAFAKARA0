@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bayraklar, gizle, hedefReddi } from '../../scripts/excel-aktar.mjs';
 import { basliklar, fiyat, ilanKimligi, musteriKimligi, planla, raporSatirlari, tamSayi, tarihOku } from '../../scripts/excel-kurallar.mjs';
-import { csvOku, seriTarih, tarihBicimi, xlsxOku, xml } from '../../scripts/excel-oku.mjs';
+import { csvOku, seriTarih, SINIR, tarihBicimi, xlsxOku, xml } from '../../scripts/excel-oku.mjs';
 import { csvYaz, ILAN_BASLIK, ilanSatiri, MUSTERI_BASLIK, musteriSatiri, xlsxYaz, zipYaz } from '../support/xlsx-yaz.mjs';
 
 const OFIS = '11111111-1111-4111-8111-111111111111';
@@ -59,6 +59,27 @@ describe('EXK okuyucu', () => {
     assert.throws(() => xlsxOku(xlsxYaz({ S: [['a']] }, { ek: '<mergeCells><mergeCell ref="A1:B1"/></mergeCells>' }))[0].satirlar(), /birleştirilmiş/);
   });
 
+  test('EXK-29 hücre uzunluğu sınırı ve bozuk uzun etikette hızlı hata', () => {
+    const uzun = 'x'.repeat(SINIR.hucre + 1);
+    for (const s of [xlsxOku(xlsxYaz({ S: [[uzun]] }))[0].satirlar(), xlsxOku(xlsxYaz({ S: [[uzun]] }, { ortakMetin: true }))[0].satirlar(), csvOku(Buffer.from(uzun))]) {
+      const h = s[0].hucreler.get(0);
+      assert.equal(h.t, 'hata');
+      assert.match(h.v, /çok uzun/);
+    }
+    assert.equal(csvOku(Buffer.from('x'.repeat(SINIR.hucre)))[0].hucreler.get(0).t, 'metin');
+    // Eşittirsiz uzun etiket karesel aranırsa bu iş onlarca saniye işlemci süresi ister; doğrusal hâli milisaniyelerdir
+    const sure = (n) => {
+      const t = process.cpuUsage();
+      for (let i = 0; i < 20; i++) assert.throws(() => [...xml(`<a ${'b'.repeat(n)}>`)], /bozuk/);
+      const g = process.cpuUsage(t);
+      return g.user + g.system;
+    };
+    sure(60_000);
+    assert.ok(sure(60_000) < 2_000_000, 'bozuk etiket yavaş çözülüyor');
+    assert.throws(() => [...xml(`<a b="${'c'.repeat(70_000)}">`)], /çok uzun/);
+    assert.throws(() => tarihBicimi(164, '['.repeat(300)), /bozuk/);
+  });
+
   test('EXK-04 tarih biçimi ve seri numarası', () => {
     for (const [no, kod, beklenen] of [[14, undefined, true], [0, undefined, false], [4, undefined, false], [164, 'yyyy-mm-dd', true], [165, '#,##0.00 "gün"', false], [166, '[Red]0', false], [167, '[$-41F]d mmmm yyyy', true], [168, 'General', false], [49, '@', false]]) {
       assert.equal(tarihBicimi(no, kod), beklenen, `${no} ${kod}`);
@@ -78,17 +99,27 @@ describe('EXK okuyucu', () => {
 });
 
 describe('EXK değerler', () => {
-  test('EXK-06 fiyat: açık yazım okunur, belirsiz yazım hatadır', () => {
-    for (const [h, v] of [[S(4500000), 4500000], [S(1500.5), 1500.5], [M('4500000'), 4500000], [M('4.500.000'), 4500000], [M('4.500.000 TL'), 4500000], [M('45000,50 ₺'), 45000.5]]) assert.equal(fiyat(h, 'TRY').v, v, h.v);
-    for (const h of ['4,5 milyon', '4.5', '4,500,000', '45,000', '1.2345', '4500 USD', 'Görüşülür', '4-5', '0', '-5', '4 500 000'].map(M).concat(S(0), S(-1), S(1.005), { t: 'tarih', v: '2024-01-01' })) assert.ok(fiyat(h, 'TRY').hata, String(h.v));
-    assert.match(fiyat(M('45.000'), 'TRY').uyari, /45000 olarak okundu/, 'binlik nokta raporda görünür');
+  test('EXK-06 fiyat: açık yazım okunur; küsurat, kısaltma ve olamayacak kadar küçük değer hatadır, değer tahmin edilmez', () => {
+    for (const [h, v] of [[S(4500000), 4500000], [M('4500000'), 4500000], [M('4.500.000'), 4500000], [M('4.500.000 TL'), 4500000], [M('4.500.000,00 ₺'), 4500000], [M('4500000.00'), 4500000], [S(1000), 1000]]) assert.equal(fiyat(h, 'TRY').v, v, h.v);
+    for (const h of ['4,5 milyon', '4.5', '3,5', '4,500,000', '45,000', '1.2345', '4500 USD', 'Görüşülür', '4-5', '0', '-5', '4 500 000', '45000,50', '1.000.00', '45', '999', '45,00'].map(M).concat(S(0), S(-1), S(1.005), S(3.5), S(1500.5), S(4500000.5), S(45), S(999), { t: 'tarih', v: '2024-01-01' })) {
+      for (const tur of ['sale', 'rent']) assert.ok(fiyat(h, 'TRY', tur).hata, String(h.v));
+    }
+    assert.match(fiyat(M('45.000'), 'TRY', 'rent').uyari, /45000 olarak okundu/, 'binlik nokta raporda görünür');
+    assert.match(fiyat(S(45), 'TRY', 'rent').hata, /Excel.*noktayı ondalık/);
+    assert.match(fiyat(S(3.5), 'TRY', 'sale').hata, /milyon/);
+    for (const x of [fiyat(S(45), 'TRY'), fiyat(S(3.5), 'TRY')]) assert.doesNotMatch(x.hata, /45000|45\.000|3500000|3\.500\.000/, 'değer önerilmez');
+    // Alt sınır 1.000; yalnız dövizle kirada 100
+    assert.equal(fiyat(S(450), 'EUR', 'rent').v, 450);
+    for (const [h, birim, tur] of [[S(99), 'EUR', 'rent'], [S(450), 'EUR', 'sale'], [S(450), 'TRY', 'rent']]) assert.ok(fiyat(h, birim, tur).hata);
+    assert.match(fiyat(S(99999), 'TRY', 'sale').uyari, /satılık için çok düşük/);
+    for (const r of [fiyat(S(100000), 'TRY', 'sale'), fiyat(S(20000), 'TRY', 'rent'), fiyat(S(50000), 'USD', 'sale')]) assert.equal(r.uyari, undefined);
   });
 
   test('EXK-07 tam sayı: aralık, ondalık ve binlik nokta hatadır; m² eki yalnız alanda', () => {
     const m2 = /\s*(m2|m²)$/i;
     assert.equal(tamSayi(M('145 m²'), m2).v, 145);
     assert.equal(tamSayi(S(145), m2).v, 145);
-    for (const h of [M('145 m²'), M('5-10'), M('1.250'), M('12,5'), S(12.5), S(-3), M('beş')]) assert.ok(tamSayi(h).hata, String(h.v));
+    for (const h of [M('145 m²'), M('5-10'), M('1.250'), M('12,5'), S(12.5), S(1.25), S(-3), M('beş'), M(`1${' '.repeat(30000)}x`)]) assert.ok(tamSayi(h).hata, String(h.v));
   });
 
   test('EXK-08 tarih: gün/ay sırası belirsizse, ileriyse ya da yoksa hata', () => {
@@ -114,7 +145,7 @@ describe('EXK ilan', () => {
       [{ 'Portföy No': null }, 'Portföy No', /boş/], [{ 'İlan Türü': 'Devren' }, 'İlan Türü', /listede yok/], [{ 'Emlak Tipi': 'Dükkan' }, null], [{ 'Emlak Tipi': 'Arsa' }, 'Emlak Tipi', /listede yok/],
       [{ Başlık: 'ab' }, 'Başlık', /en az 3/], [{ Başlık: 'x'.repeat(121) }, 'Başlık', /en fazla 120/], [{ Fiyat: 'Görüşülür' }, 'Fiyat', /okunamadı/], [{ 'Para Birimi': null }, 'Para Birimi', /boş/], [{ 'Para Birimi': 'GBP' }, 'Para Birimi', /listede yok/],
       [{ İl: 'Ankra' }, 'İl', /yer listesinde yok/], [{ İlçe: 'Merkez' }, 'İlçe', /ilçe listesinde yok/], [{ İlçe: 'Sincan' }, 'İlçe', /bu ilin/], [{ Mahalle: 'Elvenkent' }, 'Mahalle', /mahalle listesinde yok/], [{ İl: null }, 'İl', /boş, ama/],
-      [{ 'Brüt m²': 0 }, 'Brüt m²', /en az 1/], [{ 'Bina Yaşı': '5-10' }, 'Bina Yaşı', /tek bir tam sayı/], [{ 'Oda Sayısı': '3+1', 'Salon Sayısı': 2 }, 'Salon Sayısı', /aynı değil/], [{ Kat: '-1' }, 'Kat', /listede yok/], [{ Kat: '0' }, 'Kat', /Zemin/], [{ Durum: null }, 'Durum', /boş/],
+      [{ 'Brüt m²': 0 }, 'Brüt m²', /10 m²'den küçük/], [{ 'Bina Yaşı': '5-10' }, 'Bina Yaşı', /tek bir tam sayı/], [{ 'Oda Sayısı': '3+1', 'Salon Sayısı': 2 }, 'Salon Sayısı', /aynı değil/], [{ Kat: '-1' }, 'Kat', /listede yok/], [{ Kat: '0' }, 'Kat', /Zemin/], [{ Durum: null }, 'Durum', /boş/],
       [{ Açıklama: { ham: '<f>A1</f><v>9</v>' } }, 'Açıklama', /formül/],
     ];
     const p = ilanlar(olgular.map(([d], i) => ilanSatiri(`P-${i}`, d)));
@@ -137,6 +168,27 @@ describe('EXK ilan', () => {
     assert.equal(ilanlar([ilanSatiri('P-1', { İlçe: 'Yok' })], {}, { mahallesizKabul: true }).satirlar[0].sonuc, 'hata', 'bayrak ilçeyi kapsamaz');
     const [b] = ilanlar([ilanSatiri('P-1', { Fiyat: null, İl: null, İlçe: null })]).satirlar;
     assert.deepEqual([b.sonuc, b.kayit.price, b.kayit.city_id, b.uyarilar.map((x) => x.sutun)], ['yeni', null, null, ['İl', 'Fiyat']]);
+  });
+
+  test('EXK-27 binlik noktası ondalık sayılmış m² ve öteki sayılar sessizce geçmez', () => {
+    const bir = (d) => ilanlar([ilanSatiri('P-1', d)]).satirlar[0];
+    // "1.250" → 1,25 ve "5.000" → 5: ilki tam sayı değil, ikincisi alan olamayacak kadar küçük
+    for (const d of [{ 'Brüt m²': 1.25 }, { 'Brüt m²': 5, 'Net m²': null }, { 'Net m²': 9 }, { 'Oda Sayısı': 3.1 }, { 'Salon Sayısı': 1.5 }, { 'Bina Yaşı': 2015 }, { 'Kat Sayısı': 8.5 }, { Kat: 3.5 }]) assert.equal(bir(d).sonuc, 'hata', JSON.stringify(d));
+    assert.match(bir({ 'Brüt m²': 5 }).hatalar[0].m, /10 m².*Excel/);
+    const arsa = ilanlar([ilanSatiri('P-1', { 'Emlak Tipi': 'Tarla', 'Brüt m²': 25, 'Net m²': null })], { tipler: [{ id: 13, slug: 'tarla', name: 'Tarla', category: 'arsa' }] }).satirlar[0];
+    assert.equal(arsa.sonuc, 'yeni');
+    assert.ok(arsa.uyarilar.some((x) => x.sutun === 'Brüt m²' && /arsa için çok küçük/.test(x.m)));
+    assert.ok(basliklar('ilan', oku([], [...ILAN_BASLIK, 'Aidat', 'Depozito'])[0]).okunmayan.join() === 'Fotoğraf Var mı,Aidat,Depozito', 'aidat ve depozito aktarılmaz');
+  });
+
+  test('EXK-28 gizli ya da süzülmüş satır aktarılır ve sayısı raporda uyarı olur', () => {
+    const p = planla({ ilan: xlsxOku(xlsxYaz({ S: [ILAN_BASLIK, ilanSatiri('P-1'), ilanSatiri('P-2'), ilanSatiri('P-3')] }, { gizli: [3, 4] }))[0].satirlar() }, durumu(), { simdi: SIMDI });
+    assert.equal(p.sayilar.ilan.yeni, 3);
+    const [r] = raporSatirlari(p).filter((x) => x.sonuc === 'Uyarı');
+    assert.equal(r.sayfa, 'İlanlar');
+    assert.match(r.aciklama, /^2 gizli ya da süzülmüş satır var \(3, 4\); .*aktarılır/);
+    assert.ok(p.notlar.some((x) => /2 gizli/.test(x)));
+    assert.equal(raporSatirlari(ilanlar([ilanSatiri('P-1')])).filter((x) => x.sonuc === 'Uyarı').length, 0);
   });
 
   test('EXK-12 yinelenen numara: aynı içerik bir kez yazılır, farklı içerikte ikisi de hatadır', () => {
@@ -171,9 +223,10 @@ describe('EXK müşteri', () => {
   });
 
   test('EXK-16 telefon ve e-posta: uygulamanın biçimi; eksik ya da iki numara hata; e-posta küçük harf', () => {
-    const iyi = ['0555 000 00 03', '05550000003', '+90 555 000 00 03', '(0555) 000-00-03', 5550000003, '+49 30 1234567'];
+    const iyi = ['0555 000 00 03', '05550000003', '+90 555 000 00 03', '905550000003', '(0555) 000-00-03', 5550000003, '+49 30 1234567'];
     for (const t of iyi) assert.equal(musteriler([musteriSatiri(1, { Telefon: t })]).satirlar[0].sonuc, 'yeni', String(t));
-    for (const t of ['555 007', '0555 00 12 34', '0555 000 11 22 / 0555 000 11 23', '1555 000 00 03 11', 'yok']) assert.equal(musteriler([musteriSatiri(1, { Telefon: t })]).satirlar[0].sonuc, 'hata', t);
+    for (const t of ['555 007', '0555 00 12 34', '0555 000 11 22 / 0555 000 11 23', '1555 000 00 03 11', 'yok', '+90 532 123 45', '9053212345', 9053212345, '0905 321 23 45', '+90 532 123 45 6', '90 532 123 45 678', '+49 30 123456']) assert.equal(musteriler([musteriSatiri(1, { Telefon: t })]).satirlar[0].sonuc, 'hata', String(t));
+    assert.equal(musteriler([musteriSatiri(1, { Telefon: '0555 700 00 01', 'Telefon 2': '+90 532 123 45' })]).satirlar[0].hatalar[0].sutun, 'Telefon 2');
     assert.equal(musteriler([musteriSatiri(1, { Telefon: null })]).satirlar[0].hatalar[0].sutun, 'Telefon');
     assert.equal(musteriler([musteriSatiri(1, { 'E-posta': `${'a'.repeat(160)}@b.test` })]).satirlar[0].hatalar[0].m, 'çok uzun');
     assert.equal(musteriler([musteriSatiri(1, { 'E-posta': 'a at b.test' })]).satirlar[0].hatalar[0].sutun, 'E-posta');
@@ -206,6 +259,13 @@ describe('EXK müşteri', () => {
     const r = JSON.stringify(raporSatirlari(p));
     assert.doesNotMatch(r, /Gizli|0555|gizli|5557|Yok Kişi/);
     assert.match(r, /3\. satırla aynı telefon/);
+  });
+
+  test('EXK-30 müşteri sayfasındaki hiçbir hata hücre değerini göstermez', () => {
+    const p = musteriler(MUSTERI_BASLIK.map((b, i) => musteriSatiri(i + 1, { [b]: b === 'Ad Soyad' ? 'Z' : b === 'Not' ? 'Zgizli'.repeat(800) : b === 'Bölge' ? 'Zgizli'.repeat(30) : 'Zgizli 0532' })));
+    assert.deepEqual(p.satirlar.map((s) => s.sonuc), MUSTERI_BASLIK.map(() => 'hata'));
+    assert.doesNotMatch(JSON.stringify([raporSatirlari(p), p.notlar]), /Zgizli|0532 0|"Z/);
+    assert.match(p.satirlar[4].hatalar[0].m, /listede yok \(Alıcı, /);
   });
 
   test('EXK-21 müşteri kuralları uygulamanın kaydetme eylemiyle aynı', () => {

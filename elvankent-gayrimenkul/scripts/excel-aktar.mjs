@@ -227,7 +227,7 @@ async function raporYaz(yol, satirlar) {
   dosyaYaz(yol, toCsv(sutun.map(([key, label]) => ({ key, label })), satirlar));
 }
 function listele(satirlar, n = 40) {
-  for (const s of satirlar.slice(0, n)) console.info(`  ${s.sayfa} ${s.satir}. satır · ${s.sonuc}${s.portfoy ? ` · ${s.portfoy}` : ''}${s.sutun ? ` · ${s.sutun}` : ''}: ${s.aciklama}`);
+  for (const s of satirlar.slice(0, n)) console.info(`  ${s.sayfa}${s.satir ? ` ${s.satir}. satır` : ''} · ${s.sonuc}${s.portfoy ? ` · ${s.portfoy}` : ''}${s.sutun ? ` · ${s.sutun}` : ''}: ${s.aciklama}`);
   if (satirlar.length > n) console.info(`  … ${satirlar.length - n} satır daha raporda`);
 }
 

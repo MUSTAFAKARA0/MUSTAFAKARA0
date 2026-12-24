@@ -107,29 +107,45 @@ const metinOku = (h) => {
 export function tamSayi(h, birim) {
   const m = metinOku(h);
   if (m.hata) return m;
-  const v = birim ? m.v.replace(birim, '') : m.v;
+  const v = birim && m.v.length < 30 ? m.v.replace(birim, '') : m.v;
   if (!/^\d{1,9}$/.test(v)) return olmaz(`${goster(m.v)} tek bir tam sayı değil`);
   return deger(Number(v));
 }
 
 const PARA = { try: 'TRY', tl: 'TRY', '₺': 'TRY', usd: 'USD', eur: 'EUR' };
 
-/** Fiyat: sayı hücresi, "4500000", "4.500.000" (binlik nokta), "4500000,50"; sonda yalnız para birimi sütunuyla aynı birim olabilir */
-export function fiyat(h, birim) {
+const NEDEN = 'Excel noktayı ondalık saymış ya da "bin" / "milyon" kısaltması kullanılmış olabilir; tutarı tam ve yalnız rakamla yazın';
+/**
+ * Fiyat: sayı hücresi, "4500000", "4.500.000" (binlik nokta); sonda ",00" ve para birimi sütunuyla aynı birim olabilir. Küsuratlı ya da
+ * gerçek olamayacak kadar küçük tutar hatadır: "45.000" yazılan hücreyi Excel 45, "3,5" milyonu 3,5 olarak saklar. Değer tahmin edilmez.
+ */
+export function fiyat(h, birim, tur) {
   const m = metinOku(h);
   if (m.hata) return m;
-  if (h.t === 'sayi') {
-    if (h.v <= 0) return olmaz('fiyat 0 ya da eksi olamaz; bilinmiyorsa boş bırakın');
-    return Math.round(h.v * 100) / 100 === h.v ? deger(h.v) : olmaz('fiyatta ikiden çok ondalık basamak var');
+  let v;
+  let binlik = false;
+  if (h.t === 'sayi') v = h.v;
+  else {
+    const p = /^([\d.,]+)\s*(TL|TRY|₺|USD|EUR)?$/i.exec(m.v);
+    const s = p && /^(?:(\d{1,3}(?:\.\d{3})+)(?:,00)?|(\d+)(?:[.,]00)?)$/.exec(p[1]);
+    if (!s) return olmaz(p && /^\d+[.,]\d+$/.test(p[1]) ? `${goster(m.v)} küsuratlı ya da belirsiz: ${NEDEN}` : `${goster(m.v)} okunamadı; yalnız rakam yazın`);
+    if (p[2] && birim && PARA[p[2].toLowerCase()] !== birim) return olmaz('fiyattaki para birimi, Para Birimi sütunundan farklı');
+    binlik = Boolean(s[1]);
+    v = Number((s[1] ?? s[2]).replaceAll('.', ''));
   }
-  const p = /^([\d.,]+)\s*(TL|TRY|₺|USD|EUR)?$/i.exec(m.v);
-  const s = p && /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(p[1]);
-  if (!s) return olmaz(`${goster(m.v)} okunamadı; yalnız rakam yazın`);
-  if (p[2] && birim && PARA[p[2].toLowerCase()] !== birim) return olmaz('fiyattaki para birimi, Para Birimi sütunundan farklı');
-  const v = Number(`${s[1].replaceAll('.', '')}.${s[2] ?? 0}`);
-  if (v <= 0) return olmaz('fiyat 0 olamaz; bilinmiyorsa boş bırakın');
-  return s[1].includes('.') ? { v, uyari: `${goster(m.v)} → ${v} olarak okundu` } : deger(v);
+  if (v <= 0) return olmaz('fiyat 0 ya da eksi olamaz; bilinmiyorsa boş bırakın');
+  if (!Number.isInteger(v)) return olmaz(`${goster(m.v)} küsuratlı: ${NEDEN}`);
+  const enAz = birim !== 'TRY' && tur === 'rent' ? 100 : 1000;
+  if (v < enAz) return olmaz(`${goster(m.v)} fiyat olamayacak kadar küçük (en az ${enAz}): ${NEDEN}`);
+  const uyari = [binlik && `${goster(m.v)} → ${v} olarak okundu`, birim === 'TRY' && tur === 'sale' && v < 100_000 && `${v} TL satılık için çok düşük; doğru mu bakın`].filter(Boolean).join('; ');
+  return uyari ? { v, uyari } : deger(v);
 }
+
+/** Alan: "5.000" yazılan hücreyi Excel 5 olarak saklar; 10 m²'den küçük değer bu yüzden hatadır */
+const alan = (h) => {
+  const r = tamSayi(h, /\s*(m2|m²)$/i);
+  return !r.hata && r.v < 10 ? olmaz("10 m²'den küçük; Excel noktayı ondalık saymış olabilir, yalnız rakam yazın") : r;
+};
 
 /** "3", 3 ya da "3+1" */
 function oda(h) {
@@ -139,18 +155,18 @@ function oda(h) {
   return p ? deger({ oda: Number(p[1]), salon: p[2] === undefined ? null : Number(p[2]) }) : olmaz(`${goster(m.v)} okunamadı; 3+1 için 3 yazın`);
 }
 
-const secenek = (etiketler) => {
+const secenek = (etiketler, gizli = false) => {
   const harita = new Map();
   for (const [k, ad] of Object.entries(etiketler)) for (const x of [k, ad]) harita.set(slugify(x), k);
   return (h) => {
     const m = metinOku(h);
     if (m.hata) return m;
     const v = harita.get(slugify(m.v));
-    return v === undefined ? olmaz(`${goster(m.v)} listede yok`) : deger(v);
+    return v === undefined ? olmaz(gizli ? `listede yok (${Object.values(etiketler).join(', ')})` : `${goster(m.v)} listede yok`) : deger(v);
   };
 };
 const ilanTuru = secenek(LISTING_TYPE_LABELS);
-const musteriTipi = secenek(CUSTOMER_TYPE_LABELS);
+const musteriTipi = secenek(CUSTOMER_TYPE_LABELS, true); // müşteri sayfasında hücre değeri rapora yazılmaz
 const KAT_ADLARI = { ...FLOOR_LABELS, bahce: 'Bahçe', giris: 'Giriş', zemin: 'Zemin', cati: 'Çatı', villa: 'Villa', bodrum: 'Bodrum' };
 const katAdi = secenek({ ...Object.fromEntries(Object.entries(FLOOR_LABELS).filter(([k]) => !/^\d/.test(k))) });
 const katKisa = secenek(Object.fromEntries(Object.entries(KAT_ADLARI).filter(([k]) => !/^\d/.test(k))));
@@ -240,8 +256,10 @@ const adresSemasi = locationSchema;
 /** Uygulamanın kabul ettiği numaradan eksik / fazla haneli olan ayrıca elenir: ör. "0555 00 12 34" uygulamada 10 hane sayılır */
 function telefonHatasi(v) {
   const n = normalizePhone(v);
-  if (/^\+(?!90)[1-9]/.test(v)) return n && n.length <= 15 ? null : 'hane sayısı yanlış';
-  return /^90[1-9]\d{9}$/.test(n ?? '') ? null : 'eksik ya da fazla hane var (ör. 0532 123 45 67; yurt dışı +49 …)';
+  // Uygulama 10 haneyi Türkiye numarası sayıp başına 90 koyar: 10 haneli yurt dışı numarası yanlış ülkeye dönerdi
+  if (/^\+(?!90)[1-9]/.test(v)) return n === v.replace(/\D/g, '') && n.length <= 15 ? null : 'hane sayısı yanlış';
+  // 90'dan sonra yine 90: "+90 532 123 45" gibi ülke koduyla yazılmış eksik numara uygulamada 10 haneli yerel numara sanılır
+  return /^90(?!90)[1-9]\d{9}$/.test(n ?? '') ? null : 'eksik ya da fazla hane var (ör. 0532 123 45 67; yurt dışı +49 …)';
 }
 
 /** Hücreleri okuyup `deger`leri toplar; hata ve uyarılar sütun adıyla satıra yazılır */
@@ -295,7 +313,7 @@ function yerBul(o, h, durumu, mahallesizKabul) {
   if (d.length !== 1) return o.hata('ilce', `${goster(ilce)} bu ilin ilçe listesinde yok`), bos;
   const yer = { ...bos, city_id: c[0].id, district_id: d[0].id };
   if (!mahalle) return yer;
-  const m = ara(durumu.mahalleler.filter((x) => x.district_id === d[0].id), mahalle.replace(/\s+(mah\.?|mahallesi)$/i, ''));
+  const m = ara(durumu.mahalleler.filter((x) => x.district_id === d[0].id), sade(mahalle).replace(/\s+(mah\.?|mahallesi)$/i, ''));
   if (m.length === 1) return { ...yer, neighborhood_id: m[0].id };
   const neden = `${goster(mahalle)} bu ilçenin mahalle listesinde ${m.length ? 'birden çok kez var' : 'yok'}`;
   if (mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);
@@ -322,7 +340,6 @@ function ilanSatiri(satir, durumu, secim) {
   const tipKodu = o.zorunlu('tip', tipler);
   const tip = durumu.tipler.find((t) => t.slug === tipKodu);
   const currency = o.zorunlu('currency', paraBirimi);
-  const m2 = (x) => tamSayi(x, /\s*(m2|m²)$/i);
   const odalar = o.al('room_count', oda);
   let salon = o.al('living_room_count', tamSayi);
   if (odalar && odalar.salon !== null) {
@@ -333,9 +350,9 @@ function ilanSatiri(satir, durumu, secim) {
   const veri = o.sema(ilanSemasi, {
     ...(baslik === null ? {} : { title: baslik }),
     description: o.al('description'),
-    price: o.al('price', (x) => fiyat(x, currency)),
-    gross_m2: o.al('gross_m2', m2),
-    net_m2: o.al('net_m2', m2),
+    price: o.al('price', (x) => fiyat(x, currency, listing_type)),
+    gross_m2: o.al('gross_m2', alan),
+    net_m2: o.al('net_m2', alan),
     room_count: odalar?.oda ?? null,
     living_room_count: salon,
     building_age: o.al('building_age', tamSayi),
@@ -349,6 +366,7 @@ function ilanSatiri(satir, durumu, secim) {
   if (veri.title !== baslik) o.uyari('title', 'HTML etiketi silindi');
   if (veri.title.length < 10) o.uyari('title', '10 karakterden kısa; bu hâliyle yayınlanamaz');
   if ((veri.description ?? '').length < 50) o.uyari('description', '50 karakterden kısa ya da boş; bu hâliyle yayınlanamaz');
+  if (tip.category === 'arsa' && veri.gross_m2 && veri.gross_m2 < 100) o.uyari('gross_m2', `${veri.gross_m2} m² arsa için çok küçük; doğru mu bakın`);
   if (veri.gross_m2 && veri.net_m2 > veri.gross_m2) o.uyari('net_m2', 'brüt alandan büyük');
   satir.kayit = { id: ilanKimligi(durumu.ofis.id, satir.portfoy), ...veri, listing_type, property_type_id: tip.id, category: tip.category, currency, ...yer, address: adres.address };
 }
@@ -397,10 +415,17 @@ const ORNEK = {
 export function planla(sayfalar, durumu, secim) {
   const satirlar = [];
   const notlar = [];
+  const sayfaUyarilari = [];
   for (const [sayfa, ham] of Object.entries(sayfalar)) {
     if (!ham) continue;
     const { harita, okunmayan } = basliklar(sayfa, ham[0]);
     if (okunmayan.length) notlar.push(`${SAYFALAR[sayfa].ad}: aktarılmayan sütunlar: ${okunmayan.map((x) => x.slice(0, 60)).join(', ')}`);
+    const gizli = ham.slice(1).filter((s) => s.gizli).map((s) => s.no);
+    if (gizli.length) {
+      const m = `${gizli.length} gizli ya da süzülmüş satır var (${gizli.slice(0, 20).join(', ')}${gizli.length > 20 ? ', …' : ''}); bunlar da denetlenir ve sağlamsa aktarılır. İstemiyorsanız dosyadan silin`;
+      sayfaUyarilari.push({ sayfa, m });
+      notlar.push(`${SAYFALAR[sayfa].ad}: ${m}`);
+    }
     for (const { no, hucreler } of ham.slice(1)) {
       const h = {};
       for (const [k, v] of hucreler) if (harita.has(k)) h[harita.get(k)] = v;
@@ -468,12 +493,12 @@ export function planla(sayfalar, durumu, secim) {
     if (sonuc !== 'yeni') s.uyarilar.length = 0;
   }
   const say = (sayfa) => Object.fromEntries(Object.keys(SONUC).map((k) => [k, satirlar.filter((s) => s.sayfa === sayfa && s.sonuc === k).length]));
-  return { satirlar, notlar, sayilar: { ilan: say('ilan'), musteri: say('musteri') } };
+  return { satirlar, notlar, sayfaUyarilari, sayilar: { ilan: say('ilan'), musteri: say('musteri') } };
 }
 
 /** Rapor satırları. Müşteri satırında ad, telefon ya da e-posta yazılmaz; yalnız satır numarası. */
-export function raporSatirlari({ satirlar }) {
-  const out = [];
+export function raporSatirlari({ satirlar, sayfaUyarilari }) {
+  const out = sayfaUyarilari.map(({ sayfa, m }) => ({ sayfa: SAYFALAR[sayfa].ad, satir: '', sonuc: 'Uyarı', portfoy: '', sutun: '', aciklama: m }));
   for (const s of satirlar) {
     const temel = { sayfa: SAYFALAR[s.sayfa].ad, satir: s.no, sonuc: SONUC[s.sonuc], portfoy: s.portfoy ?? '' };
     if (s.neden) out.push({ ...temel, sutun: '', aciklama: s.neden });
