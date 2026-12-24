@@ -1,0 +1,160 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
+
+/**
+ * Yavaş açılış: sayfanın betikleri bekletilir, alanlara sayfa etkinleşmeden yazılır, sonra betikler bırakılır
+ * (src/lib/early-input.ts). Ekranda görünen her değer kaydedilmiş ya da forma geçmiş olmalıdır.
+ *   ERK-01 ilan formu (metin, sayı, liste): kendiliğinden kaydedilir, yenilenince de görünür
+ *   ERK-02 talep notu ve türü · ERK-03 müşteri formu etkinleşmeden gönderilirse yazılanlar silinmez, adrese yazılmaz
+ *   ERK-04 ayarlar (metin, seçenek) · ERK-05 yazmaya devam edilirken imleç ve metin bozulmaz
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const email = process.env.E2E_ADMIN_EMAIL;
+const password = process.env.E2E_ADMIN_PASSWORD;
+test.skip(!url || !serviceKey || !email || !password, 'Supabase anahtarları ya da E2E yöneticisi tanımlı değil');
+
+const db = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null!;
+const RUN = Date.now().toString(36);
+const X = { org: '', listing: '', customer: '', lead: '' };
+
+test.use({ actionTimeout: 10_000 });
+
+test.beforeAll(async () => {
+  X.org = (await db.from('organizations').select('id').eq('is_default', true).single()).data!.id;
+  const type = (await db.from('property_types').select('id').eq('category', 'konut').limit(1).single()).data!;
+  const p = await db
+    .from('properties')
+    .insert({ organization_id: X.org, title: `Erken yazma ${RUN}`, description: 'Sentetik deneme ilanı; gerçek değildir.', listing_type: 'sale', property_type_id: type.id, category: 'konut', slug: '', reference_no: '', status: 'draft', price: 1_000_000, in_complex: true })
+    .select('id')
+    .single();
+  expect(p.error).toBeNull();
+  X.listing = p.data!.id;
+  const c = await db.from('customers').insert({ organization_id: X.org, full_name: `Erken Yazma ${RUN}`, phone: '05320004455' }).select('id').single();
+  expect(c.error).toBeNull();
+  X.customer = c.data!.id;
+  const l = await db.from('leads').insert({ organization_id: X.org, customer_id: X.customer, status: 'new', source: 'manual' }).select('id').single();
+  expect(l.error).toBeNull();
+  X.lead = l.data!.id;
+});
+
+test.afterAll(async () => {
+  if (X.lead) await db.from('leads').delete().eq('id', X.lead);
+  if (X.customer) await db.from('customers').delete().eq('id', X.customer);
+  if (X.listing) await db.from('properties').delete().eq('id', X.listing);
+});
+
+async function login(page: Page) {
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+}
+
+/** Sayfayı betikleri bekleterek açar; dönen işlev betikleri bırakır. Bırakılana kadar hiçbir alan etkin değildir */
+async function openSlowly(page: Page, path: string): Promise<() => Promise<void>> {
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  const pattern = /\/_next\/static\/.*\.js/;
+  await page.route(pattern, async (route) => {
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  await page.goto(path, { waitUntil: 'commit' });
+  return async () => {
+    expect(await page.evaluate(() => [...document.querySelectorAll('input,textarea,select')].some((el) => Object.keys(el).some((k) => k.startsWith('__react')))), 'alanlar henüz etkin olmamalı').toBe(false);
+    release();
+    await page.unroute(pattern);
+  };
+}
+
+const { viewport, isMobile, hasTouch, deviceScaleFactor } = devices['Pixel 7'];
+for (const [name, use] of [
+  ['masaüstü', {}],
+  ['telefon', { viewport, isMobile, hasTouch, deviceScaleFactor }],
+] as const) {
+  test.describe(name, () => {
+    test.use(use);
+
+    test('ERK-01 ilan formu: erken yazılan metin, sayı ve liste kaydedilir', async ({ page }) => {
+      await db.from('properties').update({ complex_name: null, gross_m2: null, heating: null }).eq('id', X.listing);
+      await login(page);
+      const activate = await openSlowly(page, `/admin/ilanlar/${X.listing}?adim=ozellikler`);
+      await page.getByLabel('Site adı').fill(`Deneme Sitesi ${name}`);
+      await page.getByLabel('Brüt alan').fill('1450');
+      const heating = page.getByLabel('Isıtma');
+      const choice = (await heating.locator('option').nth(1).getAttribute('value'))!;
+      await heating.selectOption(choice);
+      await activate();
+      await expect
+        .poll(async () => (await db.from('properties').select('complex_name, gross_m2, heating').eq('id', X.listing).single()).data, { timeout: 20_000 })
+        .toEqual({ complex_name: `Deneme Sitesi ${name}`, gross_m2: 1450, heating: choice });
+      await page.reload();
+      await expect(page.getByLabel('Site adı')).toHaveValue(`Deneme Sitesi ${name}`);
+      await expect(page.getByLabel('Brüt alan')).toHaveValue('1.450');
+      await expect(page.getByLabel('Isıtma')).toHaveValue(choice);
+    });
+
+    test('ERK-02 talep: erken yazılan not gönderilebilir, erken seçilen tür kaydedilir', async ({ page }) => {
+      await login(page);
+      const activate = await openSlowly(page, `/admin/talepler/${X.lead}`);
+      const note = `Erken not ${name} ${RUN}`;
+      await page.getByLabel('Kayıt türü').selectOption('call');
+      await page.locator('#activity-body').fill(note);
+      await activate();
+      await page.locator('form', { has: page.locator('#activity-body') }).getByRole('button', { name: 'Kaydet' }).click();
+      await expect.poll(async () => (await db.from('lead_activities').select('kind').eq('lead_id', X.lead).eq('body', note)).data, { timeout: 15_000 }).toEqual([{ kind: 'call' }]);
+    });
+
+    test('ERK-03 müşteri formu etkinleşmeden gönderilir: yazılanlar silinmez, adrese yazılmaz, bir kez kaydedilir', async ({ page }) => {
+      await login(page);
+      const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
+      const full = `Erken Yazma ${name === 'telefon' ? 'Tel' : 'Mas'} ${RUN}`;
+      const field = page.locator('input[name="full_name"]').first();
+      await field.fill(full);
+      await field.press('Enter');
+      await page.waitForTimeout(500);
+      expect(page.url()).not.toContain('full_name');
+      await expect(field).toHaveValue(full);
+      let posts = 0;
+      page.on('request', (r) => (posts += r.method() === 'POST' && r.url().includes(`/musteriler/${X.customer}`) ? 1 : 0));
+      await activate();
+      await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+      expect((await db.from('customers').select('full_name').eq('id', X.customer).single()).data).toEqual({ full_name: full });
+      expect(posts).toBe(1);
+      expect(page.url()).not.toContain('full_name');
+    });
+
+    test('ERK-04 ayarlar: erken yazılan metin ve işaretlenen seçenek forma geçer', async ({ page }) => {
+      await login(page);
+      const activate = await openSlowly(page, '/admin/ayarlar');
+      const title = page.getByLabel('Ana sayfa başlığı');
+      await title.fill('Erken başlık');
+      const other = page.locator('input[name="agent_scope"]:not(:checked)').first();
+      const value = await other.getAttribute('value');
+      await other.check();
+      await activate();
+      // Sayaç ve "Kaydet" formun kendi durumundan üretilir: kayıt yapılmadan değerin geçtiği görülür
+      await expect(page.getByText('12/120')).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator(`input[name="agent_scope"][value="${value}"]`)).toBeChecked();
+      await expect(page.locator('form', { has: page.locator('input[name="agent_scope"]') }).getByRole('button', { name: 'Kaydet' })).toBeEnabled();
+    });
+
+    test('ERK-05 açılış sürerken yazmaya devam edilir: metin ve imleç bozulmaz', async ({ page }) => {
+      await db.from('properties').update({ complex_name: null }).eq('id', X.listing);
+      await login(page);
+      const activate = await openSlowly(page, `/admin/ilanlar/${X.listing}?adim=ozellikler`);
+      const field = page.getByLabel('Site adı');
+      await field.click();
+      await page.keyboard.type('Baş son');
+      for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+      const release = activate();
+      const text = ' ortada yazılan uzunca bir metin';
+      await page.keyboard.type(text, { delay: 60 });
+      await release;
+      await expect(field).toHaveValue(`Baş${text} son`);
+      await expect.poll(async () => (await db.from('properties').select('complex_name').eq('id', X.listing).single()).data?.complex_name, { timeout: 20_000 }).toBe(`Baş${text} son`);
+    });
+  });
+}
