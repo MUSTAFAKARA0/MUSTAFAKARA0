@@ -1,11 +1,13 @@
 /**
  * Yavaş açılışta, sayfa etkinleşmeden (React öğeye bağlanmadan) yazılan değer ekranda kalıyor ama formun durumuna geçmiyordu:
- * otomatik kayıt başlamıyor, "Kaydet" eski değeri gönderiyordu. Bu betik gövdenin başında çalışır (RootDocument), böyle
+ * otomatik kayıt başlamıyor, "Kaydet" eski değeri gönderiyordu. Bu betik gövdenin başında çalışır (RootDocument, RootDocumentLite), böyle
  * değişen alanları not eder ve alan etkinleşince değişikliği olağan olayla forma aktarır.
  *
  *  - Metin / sayı / tarih alanları, çok satırlı alan, liste, onay kutusu, seçenek düğmesi ve dosya seçimi.
  *  - Gönderimi yalnız betikle yapılan (`action` ve POST'u olmayan) form etkinleşmeden gönderilirse sayfa yenilenip yazılanlar silinmez;
  *    gönderim, yazılanlar aktarıldıktan sonra bir kez yapılır.
+ *  - Seçenek grubunda yalnız son seçim aktarılır. Tarayıcının geri dönüşte koyduğu eski değer aktarılmaz, kayıtlı değere döner.
+ *  - Alan etkinleşene ya da sayfadan çıkılana kadar beklenir; son yazmadan bir dakika sonra yoklama saniyede bire iner.
  *  - Etkin alanlara karışmaz; ağa istek yapmaz, değer saklamaz.
  *
  * Bir alanın aktarılması formu yeniden çizdirir ve sırası gelmemiş alanları eski değerine döndürür; bu yüzden değer yazıldığı
@@ -17,7 +19,7 @@
 export const EARLY_INPUT_SCRIPT = `(function () {
   if (window.__earlyInput) return;
   window.__earlyInput = true;
-  var fields = new Map(), forms = new Map(), composing = null, timer = 0, until = 0;
+  var fields = new Map(), forms = new Map(), composing = null, timer = 0, since = 0;
   function key(el) { return Object.keys(el).find(function (k) { return k.indexOf('__reactProps') === 0; }); }
   function toggles(el) { return el.type === 'checkbox' || el.type === 'radio'; }
   function current(el) { return toggles(el) ? el.checked : el.value; }
@@ -27,10 +29,16 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     var set = Array.from(el.options).filter(function (o) { return o.defaultSelected; })[0] || el.options[0];
     return set ? set.value : '';
   }
-  function wait() { until = Date.now() + 60000; if (!timer) timer = setTimeout(run, 50); }
+  function next() { timer = setTimeout(run, Date.now() - since < 60000 ? 50 : 1000); }
+  function wait() { since = Date.now(); if (!timer) next(); }
   function note(e) {
     var el = e.target, f = fields.get(el);
-    if (f) { if (!f.applying) f.now = current(el); return; }
+    // Seçimi kalkan seçenek düğmesi olay üretmez: grupta yalnız son seçilen kalır
+    if (el && el.type === 'radio') fields.forEach(function (_, other) {
+      if (other !== el && other.type === 'radio' && other.name === el.name && other.form === el.form) fields.delete(other);
+    });
+    if (f && !f.restored) { if (!f.applying) f.now = current(el); return; }
+    if (f) fields.delete(el);
     if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || key(el)) return;
     fields.set(el, { before: initial(el), now: current(el), tries: 0 });
     wait();
@@ -38,6 +46,20 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   function missed(el, f) {
     var props = el[key(el)], held = props[toggles(el) ? 'checked' : 'value'];
     return held !== undefined && held !== null && f.now !== f.before && (toggles(el) ? held : String(held)) === f.before;
+  }
+  // Tarayıcının geri dönüşte koyduğu eski değer forma geçmez: alan, formun bildiği (kayıtlı) değere döner
+  function restored() {
+    document.querySelectorAll('input,textarea,select').forEach(function (el) {
+      if (el.type === 'file' || el.type === 'hidden' || fields.has(el) || current(el) === initial(el)) return;
+      fields.set(el, { restored: true });
+    });
+    if (fields.size) wait();
+  }
+  function reset(el) {
+    var props = el[key(el)], held = props[toggles(el) ? 'checked' : 'value'];
+    if (held === undefined || held === null) return;
+    if (toggles(el)) el.checked = held;
+    else if (el.value !== String(held)) el.value = String(held);
   }
   function apply(el, f) {
     var start = null, end = null;
@@ -56,6 +78,7 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     fields.forEach(function (f, el) {
       if (!el.isConnected) return void fields.delete(el);
       if (el === composing || !key(el)) return;
+      if (f.restored) { fields.delete(el); return void reset(el); }
       if (f.tries && (f.tries === 3 || !missed(el, f))) return void fields.delete(el);
       f.tries++;
       f.applying = true;
@@ -67,17 +90,19 @@ export const EARLY_INPUT_SCRIPT = `(function () {
       forms.delete(form);
       form.requestSubmit(submitter && submitter.isConnected && submitter.form === form ? submitter : undefined);
     });
-    if ((fields.size || forms.size) && Date.now() < until) timer = setTimeout(run, 50);
+    if (fields.size || forms.size) next();
   }
   document.addEventListener('input', note, true);
   document.addEventListener('change', note, true);
   document.addEventListener('compositionstart', function (e) { composing = e.target; }, true);
   document.addEventListener('compositionend', function () { composing = null; }, true);
-  document.addEventListener('submit', function (e) {
-    var form = e.target;
-    if (!form || form.hasAttribute('action') || form.method !== 'get' || key(form)) return;
-    e.preventDefault();
-    forms.set(form, e.submitter);
-    wait();
-  }, true);
+  window.addEventListener('pageshow', restored);
+  function hold(e) { e.preventDefault(); forms.set(e.target, e.submitter); wait(); }
+  function scripted(form) { return form && !form.hasAttribute('action') && form.method === 'get'; }
+  document.addEventListener('submit', function (e) { if (scripted(e.target) && !key(e.target)) hold(e); }, true);
+  // Öğe hazır görünse de formun işleyicisi henüz bağlanmamış olabilir: olay işlenmeden buraya ulaştıysa yeniden sıraya alınır
+  window.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || !scripted(e.target) || !key(e.target)) return;
+    if (typeof e.target[key(e.target)].onSubmit === 'function') hold(e);
+  });
 })();`;
