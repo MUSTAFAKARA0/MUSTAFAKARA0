@@ -128,6 +128,7 @@ export function SearchSelect<V extends string | number>({
             onChange={(e) => {
               // Sayfa etkinleşmeden yazılıp çıkılmış alan: liste açılmaz, tam yazılan ad seçilir
               if (document.activeElement !== e.target) {
+                if (!e.target.value.trim()) return pick(null);
                 const early = loading ? undefined : exactOption(options, e.target.value);
                 return early ? pick(early.value) : close();
               }

@@ -84,12 +84,21 @@ export function placeMatches<T>(items: readonly T[], q: string, nameOf: (item: T
   // Ekin kendisi adın parçasıysa ("Yeni Mahalle") ya da ayırt edici de yazıldıysa ("Cumhuriyet (Besni)") başka kayıt aranmaz
   if (same.length && (suffix || /\(.+\)\s*$/.test(q))) return same;
   const key = compact(placeKey(q));
-  const base = items.filter((x) => compact(placeKey(nameOf(x).replace(/\s*\([^()]*\)\s*$/, ''))) === key);
-  if (!suffix) return base;
-  if (suffix.startsWith('-m')) return base.filter((x) => !isVillage(x));
+  const bare = (x: T) => slugify(nameOf(x).replace(/\s*\([^()]*\)\s*$/, ''));
+  // Adın kendisindeki "Köy" / "Mahalle" korunur: "Orta" yazan "Orta Köy"e bağlanmaz; yalnız "Orta Köy" varsa ona düşülür
+  // ("Fatih Köyü" biçiminde yazılmış kayıtta ek yine türdür)
+  const exact = items.filter((x) => compact(bare(x).replace(/-(?:mah|mahallesi|koyu)$/, '')) === key);
+  const base = items.filter((x) => compact(bare(x).replace(KIND_SUFFIX, '')) === key);
+  const named = (x: T) => /-koyu?$/.test(bare(x));
+  if (!suffix) return exact.length ? exact : base;
+  if (suffix.startsWith('-m')) {
+    const hoods = exact.filter((x) => !isVillage(x));
+    return hoods.length ? hoods : base.filter((x) => !isVillage(x) && !named(x));
+  }
   // Büyükşehirlerde eski köyler mahalledir: köy kaydı yoksa mahalle de olur
-  const villages = base.filter(isVillage);
-  return villages.length ? villages : base;
+  const villages = base.filter((x) => isVillage(x) || named(x));
+  if (villages.length) return villages;
+  return exact.length ? exact : base;
 }
 
 /** Yazılan ad listedeki tek bir kaydı tam karşılıyorsa o kayıt (aynı ad iki yerdeyse seçim kullanıcınındır) */

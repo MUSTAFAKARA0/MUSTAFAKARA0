@@ -87,7 +87,10 @@ describe('konum araması', () => {
     // Yalnız köy varken "Mahallesi" yazan köye bağlanmaz; köy kaydı yoksa "Köyü" yazan mahalleyi bulur
     assert.deepEqual(['Ova Mahallesi', 'Ova', 'Dere Köyü'].map(bul), [undefined, 3, 4]);
     assert.deepEqual(['Cumhuriyet', 'Cumhuriyet Mah.', 'cumhuriyet (şambayat)'].map(bul), [undefined, undefined, 6]);
-    assert.deepEqual(['Yeni Mahalle', 'Yeni'].map(bul), [8, undefined]);
+    assert.deepEqual(['Yeni Mahalle', 'Yeni', 'Yeni Mah.'].map(bul), [8, 7, 7]);
+    // "Köy" adın parçasıysa: "Orta" ile "Orta Köy" karışmaz
+    const k = neighborhoodOptions([{ id: 1, name: 'Orta' }, { id: 2, name: 'Orta Köy' }, { id: 3, name: 'Uzak Köy' }]);
+    assert.deepEqual(['Orta', 'Orta Mah.', 'Orta Köy', 'Orta Köyü', 'Orta Köy Mah.', 'Uzak', 'Uzak Mahallesi'].map((q) => exactOption(k, q)?.value), [1, 1, 2, 2, 2, 3, undefined]);
   });
 
   test('KA-09 tarayıcıda çalışır: sunucuya özel içe aktarma yok', () => {
