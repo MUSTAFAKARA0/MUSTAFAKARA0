@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
  *   ERK-04 ayarlar (metin, seçenek) · ERK-05 yazmaya devam edilirken imleç ve metin bozulmaz
  *   ERK-07 seçenek grubunda fikir değiştirilirse yalnız son seçim geçer · ERK-08 hiçbir alan değiştirilmeden erken gönderim
  *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge)
+ *   ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -199,21 +200,25 @@ for (const [name, use] of [
       }
     });
 
-    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page, browserName }) => {
+    test('ERK-08 alan değiştirilmeden erken gönderilen form da gönderilir, sayfa yenilenmez', async ({ page, context, browserName }) => {
       await login(page);
-      // Yavaş cihaz: gönderim, formun işleyicisi bağlanmadan önce de denenir; sayfa donmamalı (yavaşlatma yalnız Chromium'da var)
-      if (browserName === 'chromium') await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      let posts = 0;
-      page.on('request', (r) => void (r.method() === 'POST' && r.url().includes('/admin/musteriler/') && posts++));
       for (let i = 0; i < 4; i++) {
-        const activate = await openSlowly(page, `/admin/musteriler/${X.customer}?sekme=profil`);
-        const field = page.locator('input[name="full_name"]').first();
+        // Her tur kendi sekmesinde: önceki kaydın yenileme isteği sürerken aynı sekmede adres açmak gezinmeyi keser (Firefox, WebKit)
+        const tab = await context.newPage();
+        // Yavaş cihaz: gönderim, formun işleyicisi bağlanmadan önce de denenir; sayfa donmamalı (yavaşlatma yalnız Chromium'da var)
+        if (browserName === 'chromium') await (await context.newCDPSession(tab)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+        let posts = 0;
+        tab.on('request', (r) => void (r.method() === 'POST' && r.url().includes('/admin/musteriler/') && posts++));
+        const activate = await openSlowly(tab, `/admin/musteriler/${X.customer}?sekme=profil`);
+        const field = tab.locator('input[name="full_name"]').first();
         await field.click(); // alan görünmeden basılan Enter hiçbir yere gitmez
         await field.press('Enter');
         await activate();
-        await expect(page.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
-        expect(posts, 'her gönderimde tek kayıt isteği').toBe(i + 1);
-        expect(page.url()).not.toContain('full_name');
+        await expect(tab.getByText('Müşteri bilgileri kaydedildi.')).toBeVisible({ timeout: 20_000 });
+        await tab.waitForTimeout(500); // ikinci bir istek gelecekse gelsin
+        expect(posts, 'tek kayıt isteği').toBe(1);
+        expect(tab.url()).not.toContain('full_name');
+        await tab.close();
       }
     });
 
@@ -236,6 +241,32 @@ for (const [name, use] of [
       await demo.evaluate((el) => (el as HTMLInputElement).click());
       await activate();
       await expect(page.locator('input[name="kind"]')).toHaveValue('demo', { timeout: 20_000 });
+    });
+
+    test('ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur', async ({ page }) => {
+      await page.clock.install();
+      await page.goto('/karay');
+      // Hazır görünen ama gönderimi henüz karşılamayan form; `ready` olunca olağan işleyici gibi durdurur
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<form id="erk11"></form>');
+        const form = document.getElementById('erk11') as HTMLFormElement;
+        const seen = { sent: 0, ready: false };
+        Object.assign(form, { __reactPropsErk11: { onSubmit() {} }, seen });
+        form.addEventListener('submit', (e) => {
+          seen.sent++;
+          if (seen.ready) e.preventDefault();
+        });
+      });
+      await page.clock.pauseAt(Date.now() + 60_000);
+      await page.evaluate(() => (document.getElementById('erk11') as HTMLFormElement).requestSubmit());
+      const sent = () => page.evaluate(() => (document.getElementById('erk11') as unknown as { seen: { sent: number } }).seen.sent);
+      await page.clock.runFor(1_000);
+      const before = await sent();
+      expect(before).toBeGreaterThan(1);
+      expect(before).toBeLessThanOrEqual(21);
+      await page.evaluate(() => void ((document.getElementById('erk11') as unknown as { seen: { ready: boolean } }).seen.ready = true));
+      await page.clock.runFor(30_000);
+      expect((await sent()) - before, 'bağlanınca tek gönderim').toBe(1);
     });
   });
 }
