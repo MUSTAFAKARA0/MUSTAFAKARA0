@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { konumSec } from '../support/konum-sec';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
@@ -285,9 +286,9 @@ test('PJ-4: alan adında sahip 2 fotoğraflı ilan oluşturup yayınlar; ilan of
   await expect(page).toHaveURL(/\/admin\/ilanlar\/[0-9a-f-]{36}/, { timeout: 60_000 });
   S.editorUrl = page.url().split('?')[0];
 
-  await page.getByLabel(/^İl\*?$/).selectOption({ label: 'Ankara' });
-  await page.getByLabel(/^İlçe\*?$/).selectOption({ label: 'Etimesgut' });
-  await page.getByLabel(/^Mahalle$/).selectOption({ label: 'Elvankent' });
+  await konumSec(page.getByLabel(/^İl\*?$/), 'Ankara');
+  await konumSec(page.getByLabel(/^İlçe\*?$/), 'Etimesgut');
+  await konumSec(page.getByLabel(/^Mahalle$/), 'Elvankent');
   await expect(page.getByText(/Kaydedildi/).first()).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole('button', { name: /Fotoğraflar/ }).first().click();

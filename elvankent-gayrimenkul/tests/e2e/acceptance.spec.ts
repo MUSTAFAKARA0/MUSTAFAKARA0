@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { konumSec } from '../support/konum-sec';
 
 /**
  * Telefon kabul testi (docs/DEMO_SETUP.md) — mobil görünümde (Android + iPhone profili).
@@ -246,9 +247,13 @@ test.describe('Yönetim paneli (telefon)', () => {
     await expect(page).toHaveURL(/\/admin\/ilanlar\/[0-9a-f-]{36}/, { timeout: 60_000 });
     const editorUrl = page.url().split('?')[0];
 
-    await page.getByLabel(/^İl\*?$/).selectOption({ label: 'Ankara' });
-    await page.getByLabel(/^İlçe\*?$/).selectOption({ label: 'Etimesgut' });
-    await page.getByLabel(/^Mahalle$/).selectOption({ label: 'Elvankent' });
+    await konumSec(page.getByLabel(/^İl\*?$/), 'Ankara');
+    await konumSec(page.getByLabel(/^İlçe\*?$/), 'Etimesgut');
+    // Listede olmayan mahalle: bildirim tablosu olsun olmasın ilanın mahallesiz kaydedilebileceği yazar
+    await page.getByRole('button', { name: 'Mahallem listede yok' }).click();
+    await expect(page.getByText(/İlanı mahallesiz kaydedebilirsiniz/)).toBeVisible();
+    await noOverflow(page, 'konum adımı');
+    await konumSec(page.getByLabel(/^Mahalle$/), 'Elvankent');
     await expect(page.getByText(/Kaydedildi/).first()).toBeVisible({ timeout: 30_000 });
 
     await page.goto(`${editorUrl}?adim=fotograflar`);

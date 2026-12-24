@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { konumSec } from '../support/konum-sec';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
@@ -137,8 +138,8 @@ test('SCU-01 müşteri › arama kriterleri: iki kriter, karşılaştırma, düz
   await d.getByRole('button', { name: 'Daire' }).click();
   await d.getByRole('button', { name: '3+1' }).click();
   await d.getByRole('button', { name: '4+1' }).click();
-  await d.getByRole('combobox', { name: 'İl', exact: true }).selectOption({ label: 'Ankara' });
-  await d.getByRole('combobox', { name: /^İlçe/ }).selectOption({ label: 'Etimesgut' });
+  await konumSec(d.getByRole('combobox', { name: 'İl', exact: true }), 'Ankara');
+  await konumSec(d.getByRole('combobox', { name: /^İlçe/ }), 'Etimesgut');
   await d.getByRole('button', { name: 'Konumu ekle' }).click();
   await d.getByRole('textbox', { name: /En az \(/ }).fill('4.000.000');
   await d.getByRole('textbox', { name: /En çok \(/ }).fill('6.000.000');

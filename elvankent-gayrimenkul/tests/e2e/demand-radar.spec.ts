@@ -509,12 +509,22 @@ test('TE-07 Erişilebilirlik: 360 / 390 px, klavye, tablo başlıkları', async 
   await expect(profil).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/bolum=profil/);
-  // Süzgeç formu klavyeyle: il seç → Uygula
+  // Süzgeç formu klavyeyle: il → ilçe → Uygula
   const form = page.getByRole('form', { name: 'Talep Radar süzgeçleri' });
-  await form.locator('select[name="il"]').focus();
-  await form.locator('select[name="il"]').selectOption(String(S.tax!.city));
+  // Yazarak il, ardından Uygula beklemeden ilçe
+  for (const [ad, yer] of [['İl', S.tax!.cityName], ['İlçe', S.tax!.d1Name]] as const) {
+    const alan = form.getByRole('combobox', { name: ad, exact: true });
+    await expect(alan).toBeEnabled();
+    await alan.focus();
+    await page.keyboard.type(yer);
+    await expect(alan).toHaveAttribute('aria-activedescendant', /.+/);
+    await page.keyboard.press('Enter');
+    await expect(alan).toHaveValue(yer);
+  }
   await form.getByRole('button', { name: 'Uygula' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`il=${S.tax!.city}`));
+  await expect(page).toHaveURL(new RegExp(`[?&]il=${S.tax!.city}(&|$)`));
+  await expect(page).toHaveURL(new RegExp(`[?&]ilce=${S.tax!.d1}(&|$)`));
   await expect(page).toHaveURL(/bolum=profil/);
+  await expect(page.getByRole('form', { name: 'Talep Radar süzgeçleri' }).getByRole('combobox', { name: 'İlçe', exact: true })).toHaveValue(S.tax!.d1Name);
 });
