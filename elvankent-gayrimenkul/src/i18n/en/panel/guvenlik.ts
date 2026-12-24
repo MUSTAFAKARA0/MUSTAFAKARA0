@@ -6,7 +6,7 @@ const en = {
   aciklama: 'Who did what, when and in which record. Entries cannot be changed; passwords and session details are not recorded. Entries are kept for 2 years.',
   suzgecler: 'Log filters',
   ara: 'Search the log',
-  araOrnek: 'Listing, person or content',
+  araOrnek: 'Record name',
   kategori: 'Category',
   tumIslemler: 'All actions',
   kisi: 'Person',

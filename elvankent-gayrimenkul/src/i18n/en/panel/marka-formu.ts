@@ -87,7 +87,7 @@ const en = {
   saatYok: 'No opening hours added.',
   satirEkle: 'Add row',
   not: 'Note',
-  notOrnek: 'e.g. Viewings on Sundays are by appointment.',
+  notOrnek: 'e.g. Sundays by appointment',
   sosyalMedyaSirket: 'Only the accounts you fill in are shown on the site.',
   kaydedilmemis: 'You have unsaved changes — save them to the draft.',
   kayitliTaslakFarkli: 'No unsaved changes. The draft is different from the live site; publish it to show it on your site.',

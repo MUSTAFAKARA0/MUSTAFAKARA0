@@ -12,7 +12,7 @@ const en = {
   markaAlani: 'Brand area',
   markaAlaniAciklama: 'The logo is scaled to fit without being stretched or cropped. If your logo does not include your company name, choose "Logo + company name".',
   gosterim: 'Display',
-  'gosterim.auto': 'Automatic (logo, else name)',
+  'gosterim.auto': 'Logo, else name',
   'gosterim.logo': 'Logo only',
   'gosterim.logoAd': 'Logo + company name',
   'gosterim.ad': 'Company name only',
