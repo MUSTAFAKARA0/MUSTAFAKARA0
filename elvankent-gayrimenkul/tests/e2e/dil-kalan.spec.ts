@@ -26,7 +26,7 @@ import { turkceIzi } from '../support/turkce-izi.mjs';
  *  DK-08  demo şeridi: Türkçe ve İngilizce sitede, eşleşmeyen adresin 404'ünde ve kayıtsız alan adında sayfanın dilinde ve bir kez
  *
  * İzinli Türkçe: `lang="tr"` işaretli metin (hukuki metin, ofisin Türkçe içeriği), yer adları (veritabanından) ve OFIS_ICERIGI'nde
- * ekranıyla yazılı olan, düğme adına ya da ipucuna karışan site metni; konsolda ayrıca öteki ofislerin ve kişilerin adları (veritabanından). Testin kendi ofis,
+ * ekranıyla yazılı olan, düğme adına ya da ipucuna karışan site metni; panelin giriş ekranında varsayılan ofisin adı; konsolda ayrıca öteki ofislerin ve kişilerin adları (veritabanından). Testin kendi ofis,
  * kişi ve ilan adları bilerek Türkçe harf ve sözcük taşımaz: bulunan her iz arayüzündür.
  *
  * PANEL_DIL ve KARAY_DIL canlıda kapalıdır; test aynı derlemeyi bu iki anahtarla ayrı bir kapıda açar, sonunda kapatır.
@@ -44,7 +44,7 @@ const EMAIL = `dk-${RUN}@example.test`;
 const YONETICI = `dk-${RUN}-console@example.test`;
 const PASSWORD = `Dk-${randomBytes(6).toString('hex')}-9q`;
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const S = { org: '', user: '', yonetici: '', kok: '', site: '', yerler: [] as string[], kimlik: {} as Record<string, string> };
+const S = { org: '', user: '', yonetici: '', kok: '', site: '', yerler: [] as string[], girisOfisi: [] as string[], kimlik: {} as Record<string, string> };
 let sunucu: ChildProcess | null = null;
 
 test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP *.e2e.test 127.0.0.1`] } });
@@ -128,6 +128,11 @@ test.beforeAll(async () => {
     '/admin/ilanlar/[id]': ilan, '/admin/ilanlar/[id]/brosur': ilan, '/admin/musteriler/[id]': musteri, '/admin/talepler/[id]': talep,
     '/admin/koleksiyonlar/[id]': secki, '/admin/icerikler/[id]': yazi, '/admin/icerikler/sayfa/[key]': 'about', '/admin/bolgeler/[id]': bolge,
   };
+  // Panelin giriş ekranı varsayılan ofisin adını ve baş harflerini gösterir: ofis verisidir, çevrilmez
+  const varsayilan = await service!.from('organizations').select('name, organization_settings(display_name)').eq('is_default', true).maybeSingle();
+  if (varsayilan.error) throw varsayilan.error;
+  const adlar = [varsayilan.data?.name, ...[varsayilan.data?.organization_settings].flat().map((a) => a?.display_name)].filter((a): a is string => Boolean(a));
+  S.girisOfisi = adlar.flatMap((ad) => [ad, ad.split(/\s+/).slice(0, 2).map((s) => s[0]).join('')]);
   // Yer adları çevrilmez
   for (const tablo of ['cities', 'districts']) {
     const { data } = await service!.from(tablo).select('name').limit(2000);
@@ -187,7 +192,7 @@ async function ingilizceGiris(page: Page, konsol = false) {
   await page.goto(`${S.kok}/${konsol ? 'platform' : 'admin'}/giris`);
   await page.locator(`[data-${konsol ? 'konsol' : 'panel'}-dil] [value=en]`).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  expect.soft(await izler(page), 'giriş').toEqual([]);
+  expect.soft(await izler(page, konsol ? [] : S.girisOfisi), 'giriş').toEqual([]);
   await page.locator('#email').fill(konsol ? YONETICI : EMAIL);
   await page.locator('#password').fill(PASSWORD);
   await page.locator('#password').press('Enter');
