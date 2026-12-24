@@ -50,7 +50,7 @@ const en = {
   formAciklama: 'Record what needs to be done, by when, and who it is assigned to.',
   kaydedilemedi: 'Not saved. Please check the following:',
   gorev: 'Task',
-  baslikOrnek: 'e.g. Call the buyer to confirm the title deed appointment',
+  baslikOrnek: 'e.g. Call the buyer about the title deed',
   sonTarih: 'Due date',
   saat: 'Time',
   saatIpucu: 'Empty = all day',

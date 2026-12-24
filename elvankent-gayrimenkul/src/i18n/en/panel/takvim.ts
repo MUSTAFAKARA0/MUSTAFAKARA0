@@ -30,7 +30,7 @@ const en = {
   'durum.iptal': 'Cancelled',
   'durum.hepsi': 'All',
   danisman: 'Agent',
-  herkes: 'Everyone you can see',
+  herkes: 'Everyone',
   yalnizBen: 'Only me',
   uygula: 'Apply',
   yuklenemedi: 'Part of the calendar could not be loaded. Refresh the page.',
