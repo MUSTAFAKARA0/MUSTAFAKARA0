@@ -18,8 +18,6 @@ const CONTROL_OR_SEPARATOR = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g;
 const INVISIBLE = /[\u200B\u2060-\u2064\uFEFF]/g;
 const BIDI_CONTROL = /[\u202A-\u202E\u2066-\u2069]/;
 
-export const BIDI_CONTROL_MESSAGE = 'görünmez yön denetim karakteri içeriyor; metni yeniden yazın.';
-
 export function singleLine(value: string): string {
   return value.replace(CONTROL_OR_SEPARATOR, ' ').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim();
 }

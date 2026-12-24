@@ -104,6 +104,7 @@ const en = {
   'sayfa.arama': 'Search',
   'sayfa.ilan': 'Listing page',
   onizlemeAciklama: 'Drawn with the real website components, the package you chose and sample content. The new website uses exactly this manifest.',
+  onizlemeSeridi: 'Preview · sample content',
   onizlenenSayfa: 'Previewed page',
   cihaz: 'Device',
   yeniSekmede: 'Open in new tab',

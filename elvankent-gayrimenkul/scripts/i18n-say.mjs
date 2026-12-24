@@ -244,10 +244,10 @@ if (opt('--yasak')) {
 }
 
 if (opt('--kalan')) {
-  const { bekleyen, istisnalar } = JSON.parse(readFileSync(args[args.indexOf('--kalan') + 1], 'utf8'));
+  const { istisnalar } = JSON.parse(readFileSync(args[args.indexOf('--kalan') + 1], 'utf8'));
   const sayi = new Map(istisnalar.map((i) => [i.yol, 0]));
   const bad = [];
-  for (const f of all.filter((x) => x.cls === 'evet' && x.kind !== 'geliştirici/günlük' && !x.file.startsWith('src/i18n/') && !bekleyen.includes(x.module))) {
+  for (const f of all.filter((x) => x.cls === 'evet' && x.kind !== 'geliştirici/günlük' && !x.file.startsWith('src/i18n/'))) {
     const i = istisnalar.find((x) => f.file === x.yol || f.file.startsWith(`${x.yol}/`));
     if (!i) bad.push(`${f.file}:${f.line}  [${f.kind}]  ${f.text.slice(0, 100)}`);
     else sayi.set(i.yol, sayi.get(i.yol) + 1);

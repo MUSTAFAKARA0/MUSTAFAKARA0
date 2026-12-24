@@ -63,5 +63,38 @@ export const KURULUM_ROTASI = '/admin/kurulum';
 
 export const SITE_ROTALARI = ['/', '/ilanlar', '/satilik', '/kiralik', '/hakkimizda', '/hizmetlerimiz', '/iletisim', '/degerleme', '/iletisim#arama', '/bolgeler', '/blog', '/favoriler', '/karsilastir'];
 
-/** Platform konsolu: İngilizcesi bitince ekranlar buraya eklenir (i18n/konsol-yollari.ts › KONSOL_CEVRILEN) */
-export const KONSOL_ROTALARI = [];
+/** Platform konsolu: parametresiz ekranlar */
+export const KONSOL_ROTALARI = [
+  '/platform',
+  '/platform/ayarlar',
+  '/platform/kayitlar',
+  '/platform/kullanicilar',
+  '/platform/odemeler',
+  '/platform/organizasyonlar',
+  '/platform/organizasyonlar/yeni',
+  '/platform/planlar',
+  '/platform/siteler',
+  '/platform/siteler/tasarim-katalogu',
+  '/platform/siteler/yeni',
+  '/platform/talepler',
+];
+/** Bir ofisin konsol ekranları: e2e testinin kendi ofisiyle açılır */
+export const KONSOL_AYRINTI = [
+  '/platform/organizasyonlar/[id]',
+  '/platform/siteler/[id]',
+  '/platform/siteler/[id]/alan-adi',
+  '/platform/siteler/[id]/ana-sayfa',
+  '/platform/siteler/[id]/footer',
+  '/platform/siteler/[id]/gecmis',
+  '/platform/siteler/[id]/header',
+  '/platform/siteler/[id]/marka',
+  '/platform/siteler/[id]/menu',
+  '/platform/siteler/[id]/ozellikler',
+  '/platform/siteler/[id]/renkler',
+  '/platform/siteler/[id]/sayfalar',
+  '/platform/siteler/[id]/seo',
+  '/platform/siteler/[id]/tema',
+  '/platform/siteler/[id]/tipografi',
+];
+/** Oturumsuz açılan konsol ekranları */
+export const KONSOL_OTURUMSUZ = ['/platform/giris', '/platform/sifremi-unuttum', '/platform/sifre-yenile'];

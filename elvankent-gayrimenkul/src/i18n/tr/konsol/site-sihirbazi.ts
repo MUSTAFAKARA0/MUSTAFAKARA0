@@ -101,6 +101,8 @@ export const SITE_SIHIRBAZI = modul('konsol/site-sihirbazi', {
   'sayfa.arama': 'Arama',
   'sayfa.ilan': 'İlan detayı',
   onizlemeAciklama: 'Sitenin gerçek bileşenleriyle, seçilen paketle ve örnek içerikle çizilir. Oluşturulan site bu manifestin aynısını kullanır.',
+  /** Örnek içerikli önizleme çerçevesinin (app/site-onizleme) kendi şeridi; çizilen site Türkçedir */
+  onizlemeSeridi: 'Önizleme · örnek içerik',
   onizlenenSayfa: 'Önizlenen sayfa',
   cihaz: 'Cihaz',
   yeniSekmede: 'Yeni sekmede',

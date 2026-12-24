@@ -25,7 +25,6 @@ import { SITE_BILGISI } from '@/i18n/tr/konsol/site-bilgisi';
 import { TASARIM_SUZGECI } from '@/i18n/tr/konsol/tasarim-suzgeci';
 import { TASARIM } from '@/i18n/tr/taksonomi/tasarim';
 import { resultText } from '@/components/site-editor/family-catalog-logic';
-import { FORM_SOCIAL_URL_MESSAGE } from '@/lib/safe-url';
 import { AUDIT_CATEGORIES, auditCategories, describeAudit } from '@/modules/audit/labels';
 import { ALAN_ADI_ISLEM } from '@/i18n/tr/panel/alan-adi-islem';
 import { DOMAIN_INPUT_MESSAGES } from '@/modules/domains/hostname';
@@ -124,7 +123,7 @@ describe('I18N-K metinler', () => {
     for (const [k, v] of Object.entries(DOMAIN_INPUT_MESSAGES)) assert.equal(OFIS_ISLEM.tr[`alanAdi.${k}`], v);
     assert.match(read('src/modules/domains/service.ts'), /const DB_MESSAGES: Record<string, Ileti> = iletiHaritasi\(ALAN_ADI_ISLEM, 'hata'\);/);
     for (const k of ['domain_taken', 'domain_exists', 'domain_limit']) assert.equal(ALAN_ADI_ISLEM.tr[`hata.${k}`], OFIS_ISLEM.tr[`alanAdi.${k}`], k);
-    assert.equal(SITE_BILGISI.tr.baglanti, FORM_SOCIAL_URL_MESSAGE);
+    assert.equal(SITE_BILGISI.tr.baglanti, 'Bağlantı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.');
     assert.equal(KONSOL_KABUK.tr.konsolAdi, PLATFORM_BRAND.consoleName);
   });
   test('müşteri durumu: kod ve ton iki dilde aynı, sorunlar çevrilir', () => {

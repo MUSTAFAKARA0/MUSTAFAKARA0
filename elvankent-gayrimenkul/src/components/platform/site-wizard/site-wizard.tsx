@@ -759,7 +759,7 @@ function PreviewStep({ manifest, info }: { manifest: object; info: Info }) {
   }, []);
   const [surface, setSurface] = useState<(typeof PREVIEW_PAGES)[number]['id']>('ana-sayfa');
   const d = DEVICES.find((x) => x.id === device)!;
-  const src = useMemo(() => `/site-onizleme?p=${encodePreviewPayload({ manifest: manifest as never, info: info as SiteInfoInput })}&s=${surface}`, [manifest, info, surface]);
+  const src = useMemo(() => `/site-onizleme?p=${encodePreviewPayload({ manifest: manifest as never, info: info as SiteInfoInput })}&s=${surface}${t.locale === 'tr' ? '' : `&dil=${t.locale}`}`, [manifest, info, surface, t.locale]);
   const scale = boxWidth ? Math.min(1, boxWidth / d.width) : 1;
   const height = 760;
   return (

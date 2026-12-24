@@ -1678,6 +1678,7 @@
   "DEFAULT_ADMIN_LANDING"
  ],
  "src/platform/auth/panel-dili.ts": [
+  "KONSOL_DIL_CEREZI",
   "PANEL_DIL_CEREZI",
   "konsolBasligi",
   "konsolDili",

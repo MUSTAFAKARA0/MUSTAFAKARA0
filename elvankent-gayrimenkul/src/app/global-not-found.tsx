@@ -21,7 +21,7 @@ import './globals.css';
  * tiplerini TÜM rotaların ön yükleme listesine ekliyor, KARAY yüzeyleri de kiracı
  * yazı tiplerini indiriyordu.
  *
- * Dil: kok404Dili (İngilizce panel ve karays.com/en). Dil anahtarları kapalıyken sayfa derlemede üretilir.
+ * Dil: kok404Dili (İngilizce panel, konsol ve karays.com/en). Dil anahtarları kapalıyken sayfa derlemede üretilir.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { dil } = await kok404Dili();

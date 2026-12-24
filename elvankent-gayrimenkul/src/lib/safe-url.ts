@@ -32,7 +32,6 @@ export function safeExternalHref(value: unknown): string | null {
  * bağlantı kaydedilir gibi görünüp sunucuda yanıltıcı mesajla reddedilir ya da sitede hiç görünmez.
  */
 export const isFormSocialUrl = (v: string): boolean => /^https:\/\//i.test(v) && safeExternalHref(v) === v;
-export const FORM_SOCIAL_URL_MESSAGE = 'Bağlantı https:// ile başlayan geçerli bir adres olmalıdır; boşluk, tırnak ve < > \\ işaretleri kullanılamaz.';
 
 /** Hata iletisinde alanın adı (form yalnız bildirim gösterirken hangi bağlantının hatalı olduğu anlaşılsın) */
 export const SOCIAL_URL_LABELS: Record<string, string> = {

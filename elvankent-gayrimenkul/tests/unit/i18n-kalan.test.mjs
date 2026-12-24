@@ -2,10 +2,10 @@
  * İngilizcede Türkçe kalmasını yakalayan kalıcı denetim (birim kısmı; ekranlar: tests/e2e/dil-kalan.spec.ts).
  *
  *  KAL-01  kaynakta sözlük dışında kalan HER sabit metin istisna listesindedir (src/i18n/tasinan/istisnalar.json); sayı artarsa düşer
- *  KAL-02  istisna listesi gerçek yolları ve nedenlerini taşır; bekleyen modül adları sayaçta vardır
+ *  KAL-02  istisna listesi gerçek yolları ve nedenlerini taşır; toptan atlanan (bekleyen) modül yoktur
  *  KAL-03  denetim gerçekten yakalar: bilerek bırakılan metin, artan sayı ve Türkçe kalmış çeviri
  *  KAL-04  İngilizce sözlükte Türkçe sözcük yok (Türkçe harfi olmayan "Kaydet" gibi)
- *  KAL-05  her panel ekranı e2e taramasının listesindedir
+ *  KAL-05  her panel ve konsol ekranı e2e taramasının listesindedir
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,13 +15,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EN } from '@/i18n/en';
-import { KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI } from '../support/dil-rotalari.mjs';
+import { KONSOL_AYRINTI, KONSOL_OTURUMSUZ, KONSOL_ROTALARI, KURULUM_ROTASI, PANEL_AYRINTI, PANEL_ROTALARI } from '../support/dil-rotalari.mjs';
 import { turkceIzi } from '../support/turkce-izi.mjs';
 
 const KOK = fileURLToPath(new URL('../../', import.meta.url));
 const LISTE = path.join(KOK, 'src/i18n/tasinan/istisnalar.json');
 const SAYAC = path.join(KOK, 'scripts/i18n-say.mjs');
-const { bekleyen, istisnalar } = JSON.parse(readFileSync(LISTE, 'utf8'));
+const liste = JSON.parse(readFileSync(LISTE, 'utf8'));
+const { istisnalar } = liste;
 const denetle = (kok, liste) => {
   const r = spawnSync('node', [SAYAC, kok, '--kalan', liste], { encoding: 'utf8' });
   return { kod: r.status, cikti: r.stderr };
@@ -32,25 +33,25 @@ test('KAL-01 sözlük dışındaki her metin istisna listesinde', () => {
   assert.equal(r.kod, 0, r.cikti);
 });
 
-test('KAL-02 istisna listesi: yol var, sayı ve neden yazılı, tekrar yok; bekleyen modüller sayaçta tanımlı', () => {
+test('KAL-02 istisna listesi: yol var, sayı ve neden yazılı, tekrar yok; toptan atlanan modül yok', () => {
   assert.equal(new Set(istisnalar.map((i) => i.yol)).size, istisnalar.length);
   for (const { yol, adet, neden } of istisnalar) {
     assert.ok(existsSync(path.join(KOK, yol)), yol);
     assert.ok(Number.isInteger(adet) && adet > 0, `${yol}: adet`);
     assert.ok(neden.trim().length >= 10, `${yol}: neden`);
   }
-  for (const m of bekleyen) assert.ok(readFileSync(SAYAC, 'utf8').includes(`['${m}',`), m);
+  assert.deepEqual(Object.keys(liste), ['aciklama', 'istisnalar']);
 });
 
 describe('KAL-03 denetim gerçekten yakalar', () => {
-  const dene = (kaynak, istisna, bekle = []) => {
+  const dene = (kaynak, istisna) => {
     const kok = mkdtempSync(path.join(tmpdir(), 'i18n-kalan-'));
     try {
       mkdirSync(path.join(kok, 'src/components/deneme'), { recursive: true });
       writeFileSync(path.join(kok, 'package.json'), '{}');
       symlinkSync(path.join(KOK, 'node_modules'), path.join(kok, 'node_modules'));
       writeFileSync(path.join(kok, 'src/components/deneme/x.tsx'), kaynak);
-      writeFileSync(path.join(kok, 'liste.json'), JSON.stringify({ bekleyen: bekle, istisnalar: istisna }));
+      writeFileSync(path.join(kok, 'liste.json'), JSON.stringify({ istisnalar: istisna }));
       return denetle(kok, path.join(kok, 'liste.json'));
     } finally {
       rmSync(kok, { recursive: true, force: true });
@@ -90,7 +91,7 @@ test('KAL-04 İngilizce sözlükte Türkçe sözcük yok', () => {
   assert.deepEqual(kalan, []);
 });
 
-test('KAL-05 her panel ekranı e2e dil taramasının listesinde', () => {
+test('KAL-05 her panel ve konsol ekranı e2e dil taramasının listesinde', () => {
   const admin = path.join(KOK, 'src/app/admin');
   const ekranlar = ['(panel)', '(print)', 'kurulum'].flatMap((g) =>
     readdirSync(path.join(admin, g), { recursive: true })
@@ -98,4 +99,8 @@ test('KAL-05 her panel ekranı e2e dil taramasının listesinde', () => {
       .map((f) => `/admin/${g.startsWith('(') ? '' : `${g}/`}${f.replace(/\/?page\.tsx$/, '')}`.replace(/\/$/, '')),
   );
   assert.deepEqual([...PANEL_ROTALARI, ...PANEL_AYRINTI, KURULUM_ROTASI].sort(), ekranlar.sort());
+  const konsol = readdirSync(path.join(KOK, 'src/app/platform'), { recursive: true })
+    .filter((f) => /(^|\/)page\.tsx$/.test(f))
+    .map((f) => `/platform/${f.replace(/\(konsol\)\/?/, '').replace(/\/?page\.tsx$/, '')}`.replace(/\/$/, ''));
+  assert.deepEqual([...KONSOL_ROTALARI, ...KONSOL_AYRINTI, ...KONSOL_OTURUMSUZ].sort(), konsol.sort());
 });

@@ -30,6 +30,8 @@ const KONSOL_CEREZI = [
   { ad: 'eg_konsol_dil', yol: '/platform' },
   { ad: 'eg_konsol_dil_api', yol: '/api/platform' },
 ] as const;
+/** Yalnız /platform altında gönderilir (kok-404-dili.ts) */
+export const KONSOL_DIL_CEREZI = KONSOL_CEREZI[0].ad;
 type Cerezler = typeof CEREZLER | typeof KONSOL_CEREZI;
 const BIR_YIL = 60 * 60 * 24 * 365;
 

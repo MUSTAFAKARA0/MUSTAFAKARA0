@@ -28,7 +28,7 @@ function previewSrc(real: RealPreview, familyId: string, surface: PageId, siteNa
     manifest: { siteType: real.siteType, designFamily: familyId, variants: {} },
     info: { siteName, address: real.city ? { city: real.city } : {}, social: {}, seo: {} },
   } as never);
-  return `/site-onizleme?p=${payload}&s=${surface}`;
+  return `/site-onizleme?p=${payload}&s=${surface}${dil === 'tr' ? '' : `&dil=${dil}`}`;
 }
 
 /**
