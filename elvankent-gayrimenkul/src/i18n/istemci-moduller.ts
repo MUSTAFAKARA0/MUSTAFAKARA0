@@ -1,4 +1,7 @@
 import type { Modul } from '@/i18n/cekirdek';
+import { KARAY_FORMU } from '@/i18n/tr/karay/form';
+import { KARAY_MENU } from '@/i18n/tr/karay/menu';
+import { KARAY_VITRIN } from '@/i18n/tr/karay/vitrin';
 import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { BICIM } from '@/i18n/tr/ortak/bicim';
@@ -40,3 +43,6 @@ export const SITE_ISTEMCI_MODULLERI: readonly Modul[] = [
   ...ILAN_MODULLERI,
   ...FORM_MODULLERI,
 ];
+
+/** karays.com İngilizce sayfası (app/karay/layout.tsx): üst menü, form, tema vitrini, çerez bildirimi */
+export const KARAY_ISTEMCI_MODULLERI: readonly Modul[] = [ARAYUZ, CEREZ, KARAY_MENU, KARAY_FORMU, KARAY_VITRIN];

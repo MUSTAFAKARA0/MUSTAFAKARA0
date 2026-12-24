@@ -1,9 +1,10 @@
 import Image from 'next/image';
+import { getT } from '#i18n';
 import { Fingerprint, KeyRound, ScrollText, ShieldCheck } from 'lucide-react';
 import { JsonLd } from '@/components/common/json-ld';
 import { AnchorGlide } from '@/components/karay/anchor-glide';
 import { HelperMascot } from '@/components/brand/helper-mascot';
-import { FAQ, JOURNEY, MODULES, ROLES, SECURITY, STEPS, WALK_STEPS } from '@/components/karay/content';
+import { tanitimIcerigi } from '@/components/karay/content';
 import { DesignGallery, GALLERY_FAMILIES } from '@/components/karay/design-gallery';
 import { HeroMock } from '@/components/karay/hero-mock';
 import { HeroScene } from '@/components/karay/hero-scene';
@@ -11,11 +12,15 @@ import { Journey } from '@/components/karay/journey';
 import { KarayKaro } from '@/components/karay/karay-karo';
 import { KarayLeadForm } from '@/components/karay/karay-lead-form';
 import { KarayTourVideo } from '@/components/karay/karay-tour-video';
+import { MODUL_SIMGELERI } from '@/components/karay/modul-simgeleri';
 import { PlanCards, PlanTable } from '@/components/karay/plan-table';
 import { planPhrase } from '@/components/karay/plans';
 import { ThemeStage } from '@/components/karay/theme-stage';
 import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
+import { KARAY_PAKET } from '@/i18n/tr/karay/paket';
+import { KARAY_TANITIM } from '@/i18n/tr/karay/tanitim';
+import { ROLLER } from '@/i18n/tr/panel/roller';
 import { MOTION_BOOT_SCRIPT } from '@/lib/motion/level';
 import { karaySiteUrl } from '@/modules/karay/site';
 import { getKarayProfile } from '@/modules/karay/profile';
@@ -43,15 +48,6 @@ function Arrow() {
   );
 }
 
-/** Rakam şeridi: yalnız dizi uzunlukları (uydurma istatistik yok) */
-const FACTS = [
-  { value: MODULES.length, label: 'modül, tek panelde' },
-  { value: THEME_LIST.length, label: 'site teması' },
-  { value: GALLERY_FAMILIES.length, label: 'tasarım ailesi' },
-  { value: ROLES.length, label: 'ekip rolü' },
-  { value: PLAN_IDS.length, label: 'paket' },
-] as const;
-
 const SECURITY_ICONS = [ShieldCheck, KeyRound, Fingerprint, ScrollText] as const;
 
 function SectionHead({ id, kicker, title, lead, align = 'start' }: { id: string; kicker: string; title: string; lead?: string; align?: 'start' | 'center' }) {
@@ -65,13 +61,24 @@ function SectionHead({ id, kicker, title, lead, align = 'start' }: { id: string;
 }
 
 export default async function KarayPage() {
+  const t = getT(KARAY_TANITIM);
+  const tPaket = getT(KARAY_PAKET);
+  const { FAQ, JOURNEY, MODULES, ROLES, rolListesi, SECURITY, STEPS, WALK_STEPS } = tanitimIcerigi(t, tPaket, getT(ROLLER));
+  /** Rakam şeridi: yalnız dizi uzunlukları (uydurma istatistik yok) */
+  const FACTS = [
+    { value: MODULES.length, label: t('rakam.modul') },
+    { value: THEME_LIST.length, label: t('rakam.tema') },
+    { value: GALLERY_FAMILIES.length, label: t('rakam.aile') },
+    { value: ROLES.length, label: t('rakam.rol') },
+    { value: PLAN_IDS.length, label: t('rakam.paket') },
+  ] as const;
   const profile = await getKarayProfile();
   const base = await karaySiteUrl();
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: profile.companyName,
-    description: 'Gayrimenkul teknolojileri ve SaaS platformu',
+    description: t('kurulusAciklama'),
     url: `${base.origin}${base.path('/')}`,
     logo: `${base.origin}${PLATFORM_BRAND.icons.app}`,
     ...(profile.email ? { email: profile.email } : {}),
@@ -102,20 +109,20 @@ export default async function KarayPage() {
               </svg>
               <div className="ky-hero__copy">
                 <p className="ky-hero__kicker" data-hero="kicker">
-                  Emlak ofisleri için yazılım altyapısı
+                  {t('heroUst')}
                 </p>
                 <h1 id="karay-hero">
-                  <span data-hero="line">Talepten satışa,</span> <span data-hero="line">ofisinizin bütün işi</span> <span data-hero="line">tek panelde.</span>
+                  <span data-hero="line">{t('heroSatir1')}</span> <span data-hero="line">{t('heroSatir2')}</span> <span data-hero="line">{t('heroSatir3')}</span>
                 </h1>
                 <p className="ky-hero__lead" data-hero="support">
-                  Müşteri takibi, satış aşamaları, görevler, ilan eşleştirme ve kendi markanızla bir web sitesi. Bir talebi ilk mesajdan sunuma ve randevuya kadar aynı yerden yürütürsünüz.
+                  {t('heroMetin')}
                 </p>
                 <div className="ky-hero__cta" data-hero="support">
                   <a className="ky-btn ky-btn--light" href="#demo">
-                    Demo iste <Arrow />
+                    {t('demoIste')} <Arrow />
                   </a>
                   <a className="ky-btn ky-btn--ghost" href="#yolculuk">
-                    Nasıl çalıştığını gör
+                    {t('nasilGor')}
                   </a>
                 </div>
               </div>
@@ -123,14 +130,14 @@ export default async function KarayPage() {
             </div>
             <figure className="ky-hero__stage">
               <HeroMock />
-              <figcaption className="ky-note">Örnek arayüz çizimi; ad ve sayılar örnektir.</figcaption>
+              <figcaption className="ky-note">{t('cizimNotu')}</figcaption>
             </figure>
           </div>
         </HeroScene>
       </section>
 
       {/* 2. Rakam şeridi: yalnız dizi uzunlukları */}
-      <section className="ky-facts" aria-label={`${PLATFORM_BRAND.name} kısaca`}>
+      <section className="ky-facts" aria-label={t('kisaca', { marka: PLATFORM_BRAND.name })}>
         <Reveal as="ul" className="ky-wrap ky-facts__list" each tone="marketing">
           {FACTS.map((f) => (
             <li key={f.label}>
@@ -149,22 +156,22 @@ export default async function KarayPage() {
           <div className="ky-split__aside">
             <SectionHead
               id="karay-yolculuk"
-              kicker="Nasıl çalışır"
-              title="Bir talep, tek bir yerde sonuçlanır."
-              lead="Sitenizden gelen mesaj kaybolmaz: kritere dönüşür, uyan ilanla buluşur, müşteriye sunulur ve takvimde takip edilir. Her adım aynı panelde."
+              kicker={t('yolUst')}
+              title={t('yolBaslik')}
+              lead={t('yolMetin')}
             />
           </div>
-          <Journey steps={JOURNEY.map((s) => ({ tag: s.tag, title: s.title, text: s.text, plan: s.plan ? planPhrase(s.plan) : undefined }))} />
+          <Journey steps={JOURNEY.map((s) => ({ tag: s.tag, title: s.title, text: s.text, plan: s.plan ? planPhrase(s.plan, undefined, tPaket) : undefined }))} />
         </div>
       </section>
 
       {/* 4. Modüller */}
       <section className="ky-sec ky-sec--tint" id="ozellikler" aria-labelledby="karay-ozellikler">
         <div className="ky-wrap">
-          <SectionHead id="karay-ozellikler" kicker="Özellikler" title="Ofisin her gün kullandığı araçlar, bir arada." lead="Yalnızca platformda bugün çalışan özellikler. Rozet, özelliğin hangi pakette olduğunu gösterir." />
+          <SectionHead id="karay-ozellikler" kicker={t('ozellikUst')} title={t('ozellikBaslik')} lead={t('ozellikMetin')} />
           <Reveal as="ul" className="ky-mods" each tone="marketing">
             {MODULES.map((m) => {
-              const Icon = m.icon;
+              const Icon = MODUL_SIMGELERI[m.key];
               return (
                 <li key={m.key} className="ky-mod" data-wide={m.wide ? '' : undefined} data-key={m.key}>
                   <span className="ky-mod__ic" aria-hidden="true">
@@ -173,14 +180,14 @@ export default async function KarayPage() {
                   <h3>{m.title}</h3>
                   <p>{m.text}</p>
                   <p className="ky-mod__plan">
-                    {m.plan ? planPhrase(m.plan) : 'Tüm paketler'}
-                    {m.more && ` · ${m.more.what}: ${planPhrase(m.more.keys)}`}
+                    {m.plan ? planPhrase(m.plan, undefined, tPaket) : tPaket('tumPaketler')}
+                    {m.more && ` · ${t('rozetEki', { ne: m.more.what, paket: planPhrase(m.more.keys, undefined, tPaket) })}`}
                   </p>
                   {m.key === 'match' && (
                     <div className="ky-mod__viz ky-mod__viz--match" aria-hidden="true">
-                      <span className="ky-chip">Kriter: 3+1 · bütçe · bölge</span>
+                      <span className="ky-chip">{t('kriterOrnegi')}</span>
                       <i />
-                      <span className="ky-chip ky-chip--on">Yayındaki uygun ilanlar</span>
+                      <span className="ky-chip ky-chip--on">{t('uygunIlanlar')}</span>
                     </div>
                   )}
                   {m.key === 'analitik' && (
@@ -202,18 +209,18 @@ export default async function KarayPage() {
       <section className="ky-sec ky-sec--navy" id="panel" aria-labelledby="karay-panel">
         <div className="ky-wrap ky-panelsec">
           <Reveal className="ky-panelsec__txt" tone="marketing">
-            <p className="ky-kicker ky-kicker--inv">Yönetim paneli</p>
-            <h2 id="karay-panel">Ofisinizin rengiyle, ofisinizin adıyla.</h2>
-            <p className="ky-head__lead">Panelde KARAYS değil sizin markanız görünür: menü, düğmeler ve grafikler ofisinizin rengini alır. Telefonda da aynı panel çalışır.</p>
+            <p className="ky-kicker ky-kicker--inv">{t('panelUst')}</p>
+            <h2 id="karay-panel">{t('panelBaslik')}</h2>
+            <p className="ky-head__lead">{t('panelMetin')}</p>
             <ul className="ky-tick">
-              <li>Girişte Bugün ekranı: günün görevleri ve randevuları</li>
-              <li>Talepler, müşteriler, ilanlar ve eşleşmeler aynı menüde</li>
-              <li>Her kişi kendi rolüyle: {ROLES.map((r) => r.toLocaleLowerCase('tr')).join(', ')}</li>
+              <li>{t('panelMadde1')}</li>
+              <li>{t('panelMadde2')}</li>
+              <li>{t('panelMadde3', { roller: rolListesi })}</li>
             </ul>
           </Reveal>
           <Reveal as="div" className="ky-shot" effect="wipe" tone="marketing">
-            <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli: ölçüm kartları, 30 günlük grafikler ve site kurulum adımları`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
-            <p className="ky-shot__cap">Gerçek ekran görüntüsü · örnek ofis verisi</p>
+            <Image src={panelShot} alt={t('panelGorselAdi', { marka: PLATFORM_BRAND.name })} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
+            <p className="ky-shot__cap">{t('panelGorselNotu')}</p>
           </Reveal>
         </div>
       </section>
@@ -223,9 +230,9 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <SectionHead
             id="karay-siteler"
-            kicker="Ofis siteleri"
-            title="Her ofise kendi sitesi, aynı sağlam altyapı."
-            lead={`${GALLERY_FAMILIES.length} tasarım ailesi ve ${THEME_LIST.length} tema: ana sayfa düzeni, yazı tipi, kartlar ve renk dili değişir. Görseller tasarım ailelerinin gerçek önizlemeleridir, içerik örnektir.`}
+            kicker={t('siteUst')}
+            title={t('siteBaslik')}
+            lead={t('siteMetin', { aile: GALLERY_FAMILIES.length, tema: THEME_LIST.length })}
           />
         </div>
         <div className="ky-wrap" id="tasarimlar">
@@ -233,20 +240,20 @@ export default async function KarayPage() {
         </div>
         <div className="ky-wrap ky-sub" id="temalar">
           <div className="ky-sub__head">
-            <h3>Temaları canlı deneyin</h3>
-            <p>Önizleme, ofis sitelerinin kullandığı gerçek tema motoruyla çizilir; örnek marka adı gerçek bir müşteri değildir.</p>
+            <h3>{t('temaBaslik')}</h3>
+            <p>{t('temaMetin')}</p>
           </div>
           <ThemeStage baseConfig={parseSiteConfig({})} />
         </div>
         <div className="ky-wrap ky-sub" id="akis">
           <div className="ky-sub__head">
-            <h3>Önce taslak, sonra yayın. Canlı site hiç bozulmaz.</h3>
-            <p>Logo, metin, menü ya da SEO: her değişiklik aynı {WALK_STEPS.length} adımdan geçer.</p>
+            <h3>{t('akisBaslik')}</h3>
+            <p>{t('akisMetin', { sayi: WALK_STEPS.length })}</p>
           </div>
           <Reveal as="ol" className="ky-walk" each tone="marketing">
             {WALK_STEPS.map((s) => (
               <li key={s.chip}>
-                <span className="ky-pill" data-status={s.chip}>
+                <span className="ky-pill" data-status={s.durum}>
                   {s.chip}
                 </span>
                 <h4>{s.title}</h4>
@@ -255,8 +262,8 @@ export default async function KarayPage() {
             ))}
           </Reveal>
           <figure className="ky-phone">
-            <Image src={mobileShot} alt="Örnek ofis sitesinin telefondaki hali" sizes="180px" loading="lazy" />
-            <figcaption className="ky-note">Telefonda örnek ofis sitesi · gerçek ekran görüntüsü</figcaption>
+            <Image src={mobileShot} alt={t('telefonGorselAdi')} sizes="180px" loading="lazy" />
+            <figcaption className="ky-note">{t('telefonGorselNotu')}</figcaption>
           </figure>
         </div>
       </section>
@@ -264,10 +271,10 @@ export default async function KarayPage() {
       {/* 7. Ürün turu videosu */}
       <section className="ky-sec ky-sec--tint" id="tanitim" aria-labelledby="karay-tanitim">
         <div className="ky-wrap ky-video">
-          <SectionHead id="karay-tanitim" kicker="Ürün turu" title="KARAYS'ı 2 dakikada görün" lead="Bir müşteri mesajının talepten sunuma, randevudan satış takibine uzanan yolu. Türkçe seslendirme ve altyazı var." />
+          <SectionHead id="karay-tanitim" kicker={t('videoUst')} title={t('videoBaslik')} lead={t('videoMetin')} />
           <figure className="ky-cinema-wrap">
             <KarayTourVideo />
-            <figcaption className="ky-note">Ürün turu · yaklaşık 2 dakika · örnek ofis verisi</figcaption>
+            <figcaption className="ky-note">{t('videoNotu')}</figcaption>
           </figure>
         </div>
       </section>
@@ -275,7 +282,7 @@ export default async function KarayPage() {
       {/* 8. Güvenlik */}
       <section className="ky-sec" id="guvenlik" aria-labelledby="karay-guvenlik">
         <div className="ky-wrap">
-          <SectionHead id="karay-guvenlik" kicker="Güvenlik" title="Her ofisin verisi yalnız kendisinin." lead="Yalıtım veritabanı düzeyindedir; yetki her işlemde sunucuda denetlenir." />
+          <SectionHead id="karay-guvenlik" kicker={t('guvenlikUst')} title={t('guvenlikBaslik')} lead={t('guvenlikMetin')} />
           <Reveal as="ul" className="ky-secu" each tone="marketing">
             {SECURITY.map(([title, text], i) => {
               const Icon = SECURITY_ICONS[i] ?? ShieldCheck;
@@ -290,7 +297,7 @@ export default async function KarayPage() {
               );
             })}
           </Reveal>
-          <ul className="ky-roles" aria-label="Rol bazlı yetki rolleri">
+          <ul className="ky-roles" aria-label={t('rollerAdi')}>
             {ROLES.map((r) => (
               <li key={r}>{r}</li>
             ))}
@@ -303,18 +310,18 @@ export default async function KarayPage() {
         <div className="ky-wrap">
           <SectionHead
             id="karay-paketler"
-            kicker="Paketler"
-            title="Ofis büyüdükçe paket de büyür."
-            lead="Her paket bir öncekini kapsar. Fiyat ve paket sınırları (kullanıcı, ilan, depolama) için ofisinizin ihtiyaçlarına göre bilgi veriyoruz."
+            kicker={t('paketUst')}
+            title={t('paketBaslik')}
+            lead={t('paketMetin')}
           />
           <PlanCards />
           <details className="ky-ptd">
-            <summary>Tüm özellikleri karşılaştır</summary>
+            <summary>{t('karsilastir')}</summary>
             <PlanTable />
           </details>
           <p className="ky-plans__cta">
             <a className="ky-btn ky-btn--pri" href="#bilgi">
-              Paketler için bilgi al <Arrow />
+              {t('paketBilgi')} <Arrow />
             </a>
           </p>
         </div>
@@ -323,7 +330,7 @@ export default async function KarayPage() {
       {/* 10. Kurulum (sıralı adımlar) */}
       <section className="ky-sec" id="kurulum" aria-labelledby="karay-kurulum">
         <div className="ky-wrap">
-          <SectionHead id="karay-kurulum" kicker="Kurulum" title={`Formdan yayına, ${STEPS.length} adımda.`} lead="Her adımda ne olacağı baştan bellidir." />
+          <SectionHead id="karay-kurulum" kicker={t('kurulumUst')} title={t('kurulumBaslik', { sayi: STEPS.length })} lead={t('kurulumMetin')} />
           <Reveal as="ol" className="ky-steps" each tone="marketing">
             {STEPS.map((s, i) => (
               <li key={s.title}>
@@ -342,9 +349,9 @@ export default async function KarayPage() {
       <section className="ky-sec ky-sec--tint" id="sss" aria-labelledby="karay-sss">
         <div className="ky-wrap ky-faq">
           <div className="ky-faq__h">
-            <SectionHead id="karay-sss" kicker="Sık sorulanlar" title="Akla gelenler, açık cevaplarla." />
+            <SectionHead id="karay-sss" kicker={t('sssUst')} title={t('sssBaslik')} />
             <p className="ky-faq__more">
-              Başka bir sorunuz mu var? <a href="#bilgi">Bize yazın</a>
+              {t('baskaSoru')} <a href="#bilgi">{t('bizeYazin')}</a>
             </p>
           </div>
           <div className="ky-faq__l">
@@ -364,16 +371,16 @@ export default async function KarayPage() {
         <span id="demo" className="sr-only" aria-hidden />
         <div className="ky-wrap ky-formsec">
           <div className="ky-formsec__txt">
-            <p className="ky-kicker ky-kicker--inv">Bilgi al</p>
-            <h2 id="karay-iletisim">Ofisinizi tanıyalım, sitenizi birlikte kuralım.</h2>
+            <p className="ky-kicker ky-kicker--inv">{t('iletisimUst')}</p>
+            <h2 id="karay-iletisim">{t('iletisimBaslik')}</h2>
             <p className="ky-head__lead">
-              Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım. Talebiniz yalnızca {PLATFORM_BRAND.name} ekibine iletilir; herhangi bir emlak ofisiyle paylaşılmaz.
+              {t('iletisimMetin', { marka: PLATFORM_BRAND.name })}
             </p>
             {(profile.email || profile.phone || profile.address) && (
               <dl className="ky-contact">
                 {profile.email && (
                   <div>
-                    <dt>E-posta</dt>
+                    <dt>{t('eposta')}</dt>
                     <dd>
                       <a href={`mailto:${profile.email}`}>{profile.email}</a>
                     </dd>
@@ -381,7 +388,7 @@ export default async function KarayPage() {
                 )}
                 {profile.phone && (
                   <div>
-                    <dt>Telefon</dt>
+                    <dt>{t('telefon')}</dt>
                     <dd>
                       <a href={`tel:${profile.phone.replace(/[^+0-9]/g, '')}`}>{profile.phone}</a>
                     </dd>
@@ -389,7 +396,7 @@ export default async function KarayPage() {
                 )}
                 {(profile.address || profile.city) && (
                   <div>
-                    <dt>Adres</dt>
+                    <dt>{t('adres')}</dt>
                     <dd>{[profile.address, profile.city].filter(Boolean).join(', ')}</dd>
                   </div>
                 )}

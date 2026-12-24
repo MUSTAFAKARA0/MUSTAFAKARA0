@@ -1,5 +1,9 @@
+import { getT } from '#i18n';
 import { ScrollFocus } from '@/components/karay/scroll-focus';
-import { PLAN_NAMES, planComparison, type PlanRow } from '@/components/karay/plans';
+import { planComparison, planNames, type PlanRow } from '@/components/karay/plans';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { KARAY_PAKET } from '@/i18n/tr/karay/paket';
+import { OZELLIKLER } from '@/i18n/tr/panel/ozellikler';
 import { PLAN_IDS, type PlanId } from '@/platform/features/catalog';
 
 /**
@@ -10,33 +14,39 @@ import { PLAN_IDS, type PlanId } from '@/platform/features/catalog';
  */
 const firstPlan = (r: PlanRow): PlanId | undefined => PLAN_IDS.find((p) => r.plans[p]);
 
+/** Karşılaştırma satırları, özellik adları sayfanın dilinde */
+const satirlar = () => planComparison(undefined, etiketHaritasi(OZELLIKLER, 'ozellik', getT(OZELLIKLER)));
+
 function Mark({ on }: { on: boolean }) {
+  const t = getT(KARAY_PAKET);
   return on ? (
     <span className="ky-pt__yes">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <path d="M3.5 8.5l3 3 6-7" />
       </svg>
-      <span className="sr-only">var</span>
+      <span className="sr-only">{t('var')}</span>
     </span>
   ) : (
     <span className="ky-pt__no">
       <span aria-hidden="true">–</span>
-      <span className="sr-only">yok</span>
+      <span className="sr-only">{t('yok')}</span>
     </span>
   );
 }
 
 export function PlanCards() {
-  const rows = planComparison();
+  const t = getT(KARAY_PAKET);
+  const PLAN_NAMES = planNames(t);
+  const rows = satirlar();
   return (
-    <ul className="ky-plans" aria-label="Paketler">
+    <ul className="ky-plans" aria-label={t('paketler')}>
       {PLAN_IDS.map((plan, i) => {
         const added = rows.filter((r) => firstPlan(r) === plan);
         const prev = i > 0 ? PLAN_NAMES[PLAN_IDS[i - 1]] : null;
         return (
           <li key={plan} className="ky-plan" data-plan={plan}>
             <h3>{PLAN_NAMES[plan]}</h3>
-            <p className="ky-plan__base">{prev ? `${prev} paketindeki her şey, ayrıca:` : 'Her pakette olanlar:'}</p>
+            <p className="ky-plan__base">{prev ? t('oncekininUstune', { paket: prev }) : t('herPakette')}</p>
             <ul className="ky-plan__list">
               {added.map((r) => (
                 <li key={r.key}>{r.label}</li>
@@ -50,15 +60,17 @@ export function PlanCards() {
 }
 
 export function PlanTable() {
-  const rows = planComparison();
+  const t = getT(KARAY_PAKET);
+  const PLAN_NAMES = planNames(t);
+  const rows = satirlar();
   return (
-    <div className="ky-pt" role="region" aria-label="Paket karşılaştırma tablosu">
+    <div className="ky-pt" role="region" aria-label={t('tabloAdi')}>
       <ScrollFocus />
       <table>
-        <caption className="sr-only">Hangi özellik hangi pakette</caption>
+        <caption className="sr-only">{t('tabloAciklamasi')}</caption>
         <thead>
           <tr>
-            <th scope="col">Özellik</th>
+            <th scope="col">{t('ozellik')}</th>
             {PLAN_IDS.map((p) => (
               <th key={p} scope="col">
                 {PLAN_NAMES[p]}

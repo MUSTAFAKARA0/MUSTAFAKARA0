@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cevirici, modul } from '@/i18n/cekirdek';
 import { EN } from '@/i18n/en';
-import { SITE_ISTEMCI_MODULLERI } from '@/i18n/istemci-moduller';
+import { KARAY_ISTEMCI_MODULLERI, SITE_ISTEMCI_MODULLERI } from '@/i18n/istemci-moduller';
 import { ceviriciSunucu, istemciSozlugu } from '@/i18n/sunucu';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -97,11 +97,12 @@ describe('I18N-S sınırlar', () => {
     assert.match(read('src/i18n/sunucu.ts'), /^import 'server-only';/);
   });
   test("'use client' dosyasında kullanılan her modül istemci listesindedir", () => {
-    const given = new Set(SITE_ISTEMCI_MODULLERI.map((m) => m.ad));
+    // karays.com kendi listesini verir (app/karay/layout.tsx)
+    const [given, karay] = [SITE_ISTEMCI_MODULLERI, KARAY_ISTEMCI_MODULLERI].map((l) => new Set(l.map((m) => m.ad)));
     const missing = src
       .filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform)|components\/(admin|platform|presentation|site-editor|panel))\//.test(f) && !PANEL_DISI.has(f))
       .flatMap((f) => [...read(f).matchAll(/from '@\/i18n\/tr\/([\w/-]+)'/g)].map((m) => [f, m[1]]))
-      .filter(([, ad]) => !given.has(ad));
+      .filter(([f, ad]) => !(f.startsWith('src/components/karay/') ? karay : given).has(ad));
     assert.deepEqual(missing, []);
   });
   test("'use client' dosyasından ulaşılan ortak bileşen ve kancaların modülleri de istemci listesindedir", () => {

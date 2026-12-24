@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useT } from '#i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
-import { KARAY_SECTIONS, KARAY_SHEET_EXTRA } from '@/components/karay/content';
+import { KARAY_BOLUMLERI, KARAY_MENU_EKI } from '@/components/karay/bolumler';
+import { KARAY_MENU } from '@/i18n/tr/karay/menu';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
@@ -15,6 +17,7 @@ const DESKTOP_MIN = 1180;
  * Kiracı sitesinin başlığından tamamen ayrıdır.
  */
 export function KarayHeader() {
+  const t = useT(KARAY_MENU);
   const [open, setOpen] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -71,17 +74,18 @@ export function KarayHeader() {
     };
   }, [open, close]);
 
-  const links = [...KARAY_SECTIONS, KARAY_SHEET_EXTRA];
+  const bolumler = KARAY_BOLUMLERI.map((b) => ({ href: `/karay#${b}`, label: t(`bolum.${b}`) }));
+  const links = [...bolumler, { href: `/karay#${KARAY_MENU_EKI}`, label: t(`bolum.${KARAY_MENU_EKI}`) }];
   return (
     <>
       <header className="ky-hd">
         <div className="ky-wrap ky-hd__in">
-          <Link href="/karay" prefetch={false} className="ky-logo" aria-label={`${PLATFORM_BRAND.name} ana sayfa`}>
+          <Link href="/karay" prefetch={false} className="ky-logo" aria-label={t('anaSayfa', { marka: PLATFORM_BRAND.name })}>
             <PlatformWordmark height={32} />
           </Link>
-          <nav className="ky-nav" aria-label={`${PLATFORM_BRAND.name} menüsü`}>
+          <nav className="ky-nav" aria-label={t('menusu', { marka: PLATFORM_BRAND.name })}>
             <ul>
-              {KARAY_SECTIONS.map((l) => (
+              {bolumler.map((l) => (
                 <li key={l.href}>
                   <a href={l.href}>{l.label}</a>
                 </li>
@@ -90,10 +94,10 @@ export function KarayHeader() {
           </nav>
           <div className="ky-hd__r">
             <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
-              Müşteri girişi
+              {t('musteriGirisi')}
             </Link>
             <a className="ky-btn ky-btn--pri ky-btn--sm" href="/karay#bilgi" data-magnetic>
-              Bilgi al
+              {t('bilgiAl')}
             </a>
             <button
               ref={burger}
@@ -101,7 +105,7 @@ export function KarayHeader() {
               type="button"
               aria-expanded={open}
               aria-controls="ky-sheet"
-              aria-label={open ? 'Menüyü kapat' : 'Menüyü aç'}
+              aria-label={open ? t('menuyuKapat') : t('menuyuAc')}
               onClick={() => (open ? close(true) : setOpen(true))}
             >
               <span>
@@ -112,14 +116,14 @@ export function KarayHeader() {
           </div>
         </div>
       </header>
-      <div ref={sheet} className="ky-sheet" id="ky-sheet" role="dialog" aria-modal="true" aria-label="Menü" hidden={!open}>
+      <div ref={sheet} className="ky-sheet" id="ky-sheet" role="dialog" aria-modal="true" aria-label={t('menu')} hidden={!open}>
         <div className="ky-sheet__top">
           <PlatformWordmark height={32} />
           <button className="ky-sheet__close" type="button" onClick={() => close(true)}>
-            Kapat
+            {t('kapat')}
           </button>
         </div>
-        <nav aria-label={`${PLATFORM_BRAND.name} mobil menü`}>
+        <nav aria-label={t('mobilMenu', { marka: PLATFORM_BRAND.name })}>
           <ul>
             {links.map((l, i) => (
               <li key={l.href}>
@@ -132,10 +136,10 @@ export function KarayHeader() {
         </nav>
         <div className="ky-sheet__foot">
           <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
-            Bilgi al
+            {t('bilgiAl')}
           </a>
           <Link href="/admin/giris" prefetch={false} className="ky-btn ky-btn--sec">
-            Müşteri girişi
+            {t('musteriGirisi')}
           </Link>
         </div>
       </div>
