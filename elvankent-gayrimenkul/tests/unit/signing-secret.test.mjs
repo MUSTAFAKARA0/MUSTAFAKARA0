@@ -188,6 +188,18 @@ describe('IS-07 · yapılandırma', () => {
     assert.ok(!bad.stderr.includes('kisa-deger'));
   });
 
+  test('derleme: yeni tür anahtarlar kabul edilir; yer değiştirmiş anahtar değeri yazılmadan durdurulur', () => {
+    const P = 'sb_publishable_ornek', G = 'sb_secret_ornek';
+    const ok = build({ NEXT_PUBLIC_SUPABASE_ANON_KEY: P, SUPABASE_SERVICE_ROLE_KEY: G });
+    assert.equal(ok.status, 0, ok.stderr);
+    for (const [env, name] of [[{ SUPABASE_SERVICE_ROLE_KEY: P }, 'SUPABASE_SERVICE_ROLE_KEY'], [{ NEXT_PUBLIC_SUPABASE_ANON_KEY: G }, 'NEXT_PUBLIC_SUPABASE_ANON_KEY']]) {
+      const bad = build(env);
+      assert.notEqual(bad.status, 0);
+      assert.match(bad.stderr, new RegExp(`${name} alanına`));
+      assert.ok(!bad.stderr.includes(P) && !bad.stderr.includes(G));
+    }
+  });
+
   test('ön kontrol: tanımsız = bilgi, kısa = hata, başka sırla aynı = uyarı, NEXT_PUBLIC_ = hata', () => {
     const pre = (env) => { const r = run(['scripts/prelaunch-check.mjs'], env); return r.stdout + r.stderr; };
     const line = (out) => out.split('\n').filter((l) => l.includes('APP_SIGNING_SECRET')).join('\n');

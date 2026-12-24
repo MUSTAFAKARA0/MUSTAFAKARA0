@@ -103,12 +103,12 @@ Sonuç `12 | 12` olmalı.
 | Supabase'deki ad | Vercel'deki değişken |
 | --- | --- |
 | Project URL: `https://xxxxxxxx.supabase.co` (Settings › Data API ya da API sayfasında) | `NEXT_PUBLIC_SUPABASE_URL` |
-| **Legacy API keys** sekmesi › `anon` `public` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| **Legacy API keys** sekmesi › `service_role` `secret` (**Reveal**) | `SUPABASE_SERVICE_ROLE_KEY` |
+| **Publishable key** (`sb_publishable_…`) | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| **Secret keys** (`sb_secret_…`, **Reveal**) | `SUPABASE_SERVICE_ROLE_KEY` |
 
-- Tercihen **Legacy** anahtarları kullanın; test edilen yol budur.
-- Yalnızca yeni tip anahtarlar varsa `sb_publishable_…` değerini ANON değişkenine, `sb_secret_…` değerini SERVICE_ROLE değişkenine yazın. Uygulama bunlarla da çalışacak şekilde yazıldı, ancak yerelde bu anahtar tipiyle test edilmedi.
-- `service_role` / `secret` anahtarı gizlidir. Yalnızca Vercel'e girilir; sohbete, e-postaya veya koda yazılmaz.
+- Yeni tür anahtarları kullanın; testler bu türle koşar. **Legacy API keys** (`anon`, `service_role`) Supabase tarafından 2027 başında kaldırılacak; o güne kadar onlar da çalışır.
+- Değişken adları tarihsel nedenle eski adlarını taşır; yalnız değer yeni türdendir.
+- Gizli (`sb_secret_…`) anahtar tarayıcıya gitmez. Yalnızca Vercel'e girilir; sohbete, e-postaya veya koda yazılmaz.
 
 ---
 
@@ -170,8 +170,8 @@ Vercel bu projenin ana adresine "Production" der. Bu yalnızca Vercel'in kulland
 | --- | --- |
 | `SITE_ENV` | `demo` |
 | `NEXT_PUBLIC_SUPABASE_URL` | 1.4'teki Project URL (`https://xxxxxxxx.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 1.4'teki anon / publishable anahtar |
-| `SUPABASE_SERVICE_ROLE_KEY` | 1.4'teki service_role / secret anahtar |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 1.4'teki publishable anahtar |
+| `SUPABASE_SERVICE_ROLE_KEY` | 1.4'teki secret anahtar |
 | `NEXT_PUBLIC_SITE_URL` | `https://ofis-demo-test.vercel.app` (Vercel farklı bir adres verirse 3.5'te düzeltilir) |
 | `DEFAULT_TENANT_SLUG` | `elvankent` |
 | `IP_HASH_SALT` | rastgele, en az 32 karakter (parola yöneticisi üreticisi veya `openssl rand -hex 32`) |

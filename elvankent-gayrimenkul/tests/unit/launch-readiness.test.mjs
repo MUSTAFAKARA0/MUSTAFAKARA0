@@ -297,7 +297,7 @@ describe('LR-08 CI E2E ortamı', () => {
     const block = database.match(/^( *)env_line\(\) \{\n[\s\S]*?^\1\} > \.env\.local$/m);
     assert.ok(block, ".env.local'ı yazan blok bulundu");
     const script = block[0].split('\n').map((l) => l.slice(block[1].length)).join('\n');
-    const env = { PATH: process.env.PATH, API_URL: 'http://127.0.0.1:54321', ANON_KEY: 'anon.ornek.imza', SERVICE_ROLE_KEY: 'servis.ornek.imza' };
+    const env = { PATH: process.env.PATH, API_URL: 'http://127.0.0.1:54321', ANON_KEY: 'anon.ornek.imza', SERVICE_ROLE_KEY: 'servis.ornek.imza', PUBLISHABLE_KEY: 'sb_publishable_ornek', SECRET_KEY: 'sb_secret_ornek' };
     const r = spawnSync('bash', ['--noprofile', '--norc', '-c', `set -euo pipefail\n${script}`], { cwd: dir, env, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return path.join(dir, '.env.local');
@@ -308,6 +308,9 @@ describe('LR-08 CI E2E ortamı', () => {
     assert.equal(text.match(/^SITE_ENV=/gm)?.length, 1, 'SITE_ENV bir kez yazılır');
     const env = parseEnv(text).SITE_ENV;
     assert.equal(env, 'demo');
+    // Ana test işi yeni tür Supabase anahtarlarıyla koşar (eski tür database-legacy-schema işinde sınanır)
+    assert.equal(parseEnv(text).NEXT_PUBLIC_SUPABASE_ANON_KEY, 'sb_publishable_ornek');
+    assert.equal(parseEnv(text).SUPABASE_SERVICE_ROLE_KEY, 'sb_secret_ornek');
     const prev = process.env.SITE_ENV;
     process.env.SITE_ENV = env;
     try {
