@@ -140,6 +140,18 @@ describe('EXK ilan', () => {
     assert.equal(p.sayilar.ilan.yeni, 1);
   });
 
+  test('EXK-09b köy, aynı adlı mahalle ve semt: yazılan tür belirler, belirsiz ad hata verir', () => {
+    const yerler = {
+      mahalleler: [{ id: 1, district_id: 60, slug: 'ova-koy', name: 'Ova', kind: 'koy' }, { id: 2, district_id: 60, slug: 'ova-besni', name: 'Ova (Besni)', kind: 'mahalle' }, { id: 3, district_id: 60, slug: 'dere', name: 'Dere', kind: 'koy' }, { id: 4, district_id: 60, slug: 'elvan', name: 'Elvan', kind: 'mahalle' }, { id: 5, district_id: 60, slug: 'altay', name: 'Altay', kind: 'mahalle' }, { id: 6, district_id: 60, slug: 'orta-koy', name: 'Orta Köy', kind: 'mahalle' }, { id: 7, district_id: 60, slug: 'yeni', name: 'Yeni', kind: 'mahalle' }, { id: 8, district_id: 60, slug: 'yeni-mahalle', name: 'Yeni Mahalle', kind: 'mahalle' }],
+      semtler: [{ neighborhood_id: 4, slug: 'elvankent' }, { neighborhood_id: 4, slug: 'genis-semt' }, { neighborhood_id: 5, slug: 'genis-semt' }],
+    };
+    const bul = (Mahalle) => {
+      const s = ilanlar([ilanSatiri('p-1', { Mahalle })], yerler).satirlar[0];
+      return s.kayit?.neighborhood_id ?? s.hatalar.map((h) => /yok|birden çok/.exec(JSON.stringify(h))?.[0])[0];
+    };
+    assert.deepEqual(['Ova Mahallesi', 'Ova Köyü', 'Ova', 'Dere Mah.', 'Dere', 'Elvankent', 'Geniş Semt', 'Orta Mahallesi', 'Orta Köyü', 'Yeni', 'Yeni Mahalle'].map(bul), [2, 1, 'birden çok', 'yok', 3, 4, 'birden çok', 'yok', 6, 7, 8]);
+  });
+
   test('EXK-10 her hata kendi satır numarası ve sütunuyla listelenir', () => {
     const olgular = [
       [{ 'Portföy No': null }, 'Portföy No', /boş/], [{ 'İlan Türü': 'Devren' }, 'İlan Türü', /listede yok/], [{ 'Emlak Tipi': 'Dükkan' }, null], [{ 'Emlak Tipi': 'Arsa' }, 'Emlak Tipi', /listede yok/],

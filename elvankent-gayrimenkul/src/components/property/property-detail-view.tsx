@@ -17,7 +17,8 @@ import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
 import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
+import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
+import { locationDisplay } from '@/modules/properties/location-display';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
@@ -58,6 +59,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
   const available = p.status === 'published';
   const map = publicMapConfig();
+  const place = locationDisplay({ precision: p.locationPrecision, atDistrictCenter: p.atDistrictCenter });
   const typePath = `/${LISTING_TYPE_TO_SLUG[p.listingType]}-${p.typeSlug}`;
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
@@ -208,14 +210,14 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
               <Section id="konum" title="Konum">
                 <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                   <MapPin className="size-4" aria-hidden /> {location}
-                  {p.locationPrecision !== 'exact' && <span>· {PRECISION_LABELS[p.locationPrecision]} gösterilmektedir.</span>}
+                  {place.note && <span>· {place.note}</span>}
                 </p>
                 <MapSurface
                   view={view}
                   center={{ lat: p.latitude as number, lng: p.longitude as number }}
-                  mode={p.locationPrecision === 'exact' ? 'pin' : 'area'}
-                  radiusMeters={p.locationPrecision === 'neighborhood' ? 700 : 300}
-                  zoom={p.locationPrecision === 'neighborhood' ? 14 : 15}
+                  mode={place.mode}
+                  radiusMeters={place.radiusMeters}
+                  zoom={place.zoom}
                   attribution={map.attribution}
                   maxZoom={map.maxZoom}
                   ariaLabel={`${p.title} konumu`}

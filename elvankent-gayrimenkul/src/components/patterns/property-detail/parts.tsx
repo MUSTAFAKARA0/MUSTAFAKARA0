@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
 import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, PRECISION_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
+import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
+import { locationDisplay } from '@/modules/properties/location-display';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
@@ -186,18 +187,19 @@ export function DetailSection({ id, title, children, className }: { id: string; 
 export function LocationMap({ p, m, view, className, area }: { p: PropertyDetail; m: DetailModel; view?: PatternView | null; className?: string; area?: boolean }) {
   if (p.latitude === null || p.longitude === null) return null;
   const map = publicMapConfig();
+  const place = locationDisplay({ precision: p.locationPrecision, atDistrictCenter: p.atDistrictCenter });
   return (
     <>
       <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
         <MapPin className="size-4" aria-hidden /> {m.location}
-        {p.locationPrecision !== 'exact' && <span>· {PRECISION_LABELS[p.locationPrecision]} gösterilmektedir.</span>}
+        {place.note && <span>· {place.note}</span>}
       </p>
       <MapSurface
         view={view}
         center={{ lat: p.latitude, lng: p.longitude }}
-        mode={p.locationPrecision === 'exact' ? 'pin' : 'area'}
-        radiusMeters={p.locationPrecision === 'neighborhood' ? 700 : 300}
-        zoom={p.locationPrecision === 'neighborhood' ? 14 : 15}
+        mode={place.mode}
+        radiusMeters={place.radiusMeters}
+        zoom={place.zoom}
         attribution={map.attribution}
         maxZoom={map.maxZoom}
         ariaLabel={`${p.title} konumu`}

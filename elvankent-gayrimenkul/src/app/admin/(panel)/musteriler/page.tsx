@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
 import { MapPin, Search, Users, X } from 'lucide-react';
 import { NewCustomerDialog } from '@/components/admin/crm/customer-form';
+import { CustomerRegionFields } from '@/components/admin/region-filter-fields';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Pagination } from '@/components/common/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -11,8 +12,10 @@ import { formatDate, formatPhoneDisplay } from '@/lib/format';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
 import { canReadCriteria, getCriteriaTaxonomy } from '@/modules/crm/criteria';
 import { getAssignableMembers, getCrmMode, listCustomersV2, listTags } from '@/modules/crm/customers';
-import { customerListHref, regionFromSearchParams, regionLabel } from '@/modules/crm/region-filter';
+import { customerListHref, parseRegionParams, regionFromSearchParams, regionLabel } from '@/modules/crm/region-filter';
 import { LEAD_SOURCE_LABELS, LIFECYCLE_LABELS, LIFECYCLE_STAGES, LIFECYCLE_TONES, isLifecycleStage } from '@/modules/crm/constants';
+import { placeLabel } from '@/modules/properties/location-search';
+import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { requirePagePermission } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Müşteriler' };
@@ -36,7 +39,10 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
   // Bölge süzgeci (il / ilçe / mahalle): yalnız kriterleri görebilen için; kimlikler hiyerarşiye göre doğrulanır (tutarsız alt düzey düşer)
   const regionEnabled = canReadCriteria(ctx);
   const tax = regionEnabled ? (await getCriteriaTaxonomy()).tax : null;
-  const resolved = regionFromSearchParams(sp, regionEnabled, tax);
+  // Yalnız seçili ilçenin mahalleleri okunur (hem doğrulama hem seçim listesi)
+  const wantedDistrict = tax ? parseRegionParams({ il: sp.il, ilce: sp.ilce })?.districtId : undefined;
+  const neighborhoods = wantedDistrict ? await neighborhoodsOfDistrict(wantedDistrict) : [];
+  const resolved = regionFromSearchParams(sp, regionEnabled, tax && { ...tax, neighborhoods: neighborhoods.map((n) => ({ ...n, name: placeLabel(n) })) });
   const region = resolved.region;
   const [{ rows, total, pageCount, regionUnavailable }, tags, members] = await Promise.all([
     listCustomersV2(ctx, { q, page, stage, tag, assigned, archived, region }),
@@ -46,8 +52,7 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
   const baseParams = { ...(q ? { q } : {}), ...(stage ? { asama: stage } : {}), ...(tag ? { etiket: tag } : {}), ...(assigned ? { sorumlu: assigned } : {}), ...(archived ? { arsiv: '1' } : {}) };
   const filtered = Boolean(q || stage || tag || assigned || archived || region);
   const withoutRegion = customerListHref(baseParams, undefined, 1);
-  const districtOptions = tax && region ? tax.districts.filter((d) => d.city_id === region.cityId) : [];
-  const neighborhoodOptions = tax && region?.districtId ? tax.neighborhoods.filter((nb) => nb.district_id === region.districtId) : [];
+  const withRegion = customerListHref(baseParams, region, 1);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
 
   return (
@@ -124,39 +129,16 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
           {tax && (
             <fieldset className="grid min-w-0 gap-2 sm:grid-cols-3 md:col-span-2">
               <legend className="mb-1.5 text-[12.5px] font-semibold text-muted-foreground">Bölge · etkin arama kriterine göre</legend>
-              <label className="min-w-0">
-                <span className="sr-only">İl</span>
-                <Select name="il" defaultValue={region ? String(region.cityId) : ''} aria-label="İl">
-                  <option value="">Tüm iller</option>
-                  {tax.cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className="min-w-0">
-                <span className="sr-only">İlçe</span>
-                <Select name="ilce" defaultValue={region?.districtId ? String(region.districtId) : ''} aria-label="İlçe" disabled={!region}>
-                  <option value="">{region ? 'Tüm ilçeler' : 'Önce il seçip uygulayın'}</option>
-                  {districtOptions.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className="min-w-0">
-                <span className="sr-only">Mahalle</span>
-                <Select name="mahalle" defaultValue={region?.neighborhoodId ? String(region.neighborhoodId) : ''} aria-label="Mahalle" disabled={!region?.districtId}>
-                  <option value="">{region?.districtId ? 'Tüm mahalleler' : 'Önce ilçe seçip uygulayın'}</option>
-                  {neighborhoodOptions.map((nb) => (
-                    <option key={nb.id} value={nb.id}>
-                      {nb.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <CustomerRegionFields
+                // Süzgeç değişince (çipten kaldırma, geri) seçimler adresle aynı olsun
+                key={withRegion}
+                cities={tax.cities.map((c) => ({ id: c.id, name: c.name }))}
+                districts={tax.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name }))}
+                cityId={region?.cityId ?? null}
+                districtId={region?.districtId ?? null}
+                neighborhoodId={region?.neighborhoodId ?? null}
+                neighborhoods={region?.districtId ? neighborhoods : []}
+              />
             </fieldset>
           )}
         </form>

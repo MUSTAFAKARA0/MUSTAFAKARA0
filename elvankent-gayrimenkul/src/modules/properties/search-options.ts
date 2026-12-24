@@ -7,7 +7,7 @@ import { getTaxonomy } from '@/modules/properties/taxonomy';
 export async function getSearchOptions(orgId: string): Promise<SearchOptions> {
   const [tax, counts] = await Promise.all([getTaxonomy(), getRegionCounts(orgId)]);
   const districts = new Map<string, { slug: string; name: string; citySlug: string; count: number }>();
-  const neighborhoods = new Map<string, { slug: string; name: string; districtSlug: string; count: number }>();
+  const neighborhoods = new Map<string, SearchOptions['neighborhoods'][number]>();
   const cities = new Map<string, { slug: string; name: string }>();
 
   for (const r of counts) {
@@ -18,7 +18,7 @@ export async function getSearchOptions(orgId: string): Promise<SearchOptions> {
     districts.set(dKey, d);
     if (r.neighborhoodSlug && r.neighborhoodName) {
       const nKey = `${dKey}/${r.neighborhoodSlug}`;
-      const n = neighborhoods.get(nKey) ?? { slug: r.neighborhoodSlug, name: r.neighborhoodName, districtSlug: r.districtSlug, count: 0 };
+      const n = neighborhoods.get(nKey) ?? { slug: r.neighborhoodSlug, name: r.neighborhoodName, citySlug: r.citySlug, districtSlug: r.districtSlug, count: 0 };
       n.count += r.count;
       neighborhoods.set(nKey, n);
     }

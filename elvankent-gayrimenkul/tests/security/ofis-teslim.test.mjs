@@ -143,6 +143,7 @@ async function doldur(o, kisi, isaret) {
     insert into public.posts (organization_id, slug, title, body, cover_media_id, author_id) values ('${o.id}', 'yazi', '${isaret} yazısı', 'Gövde', '${id.medya}', '${kisi}');
     insert into public.pages (organization_id, key, title, body) values ('${o.id}', 'about', 'Hakkımızda', '${isaret} sayfası') on conflict (organization_id, key) do update set body = excluded.body;
     insert into public.region_pages (organization_id, slug, name, city_id, intro) select '${o.id}', 'bolge', 'Bölge', city_id, '${isaret} bölgesi' from public.properties where id = '${id.ilan}';
+    ${psql("select to_regclass('public.missing_neighborhood_reports') is not null") === 't' ? `insert into public.missing_neighborhood_reports (organization_id, district_id, name, slug, property_id, created_by) select '${o.id}', d.id, '${isaret} mahalle', 'eksik-mahalle', p.id, '${o.u.sahip.id}' from public.properties p join lateral (select id from public.districts where city_id = p.city_id order by id limit 1) d on true where p.id = '${id.ilan}';` : ''}
     insert into public.redirects (organization_id, from_path, to_path, status_code) values ('${o.id}', '/eski', '/yeni', 301);
     insert into public.organization_domains (organization_id, hostname, created_by) values ('${o.id}', '${o.slug}.example.test', '${kisi}');
     insert into public.org_billing_profiles (organization_id, legal_name, tax_kind, tax_number, address_line, billing_email) values ('${o.id}', '${isaret} Emlak', 'vkn', '1234567890', 'Örnek Cadde 1', 'fatura@example.test');

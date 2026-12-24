@@ -36,6 +36,8 @@ export const GENEL_TABLOLAR = {
   payment_unmatched_events: 'ofisle eşleşmemiş ödeme bildirimleri',
   collection_rate: 'hız sınırı sayaçları',
   location_data_log: 'konum verisi günlüğü',
+  neighborhood_aliases: 'semt adları',
+  location_nationwide_log: 'Türkiye geneli mahalle listesi günlüğü',
   media_overwrite_window: 'bakım penceresi',
   media_stray_cursor: 'temizlik görevinin imleci',
 };

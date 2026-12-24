@@ -104,6 +104,13 @@ describe('konum içe aktarma', () => {
     assert.deepEqual(writes.filter((w) => w.table === 'neighborhoods').flatMap((w) => w.rows).map(({ name, slug }) => [name, slug]), [['Ahi Mesut', 'ahimesut'], ['Elvan', 'elvan']]);
   });
 
+  test('IL-07 aynı ilçede ayrılamayan iki ad yazılmaz; tür ve belediyeyle ayrılanlar ayrı kayıttır', async () => {
+    const r = await run('il;ilce;mahalle;tur;belediye\nAdıyaman;Besni;Yeni;mahalle;Besni\nAdıyaman;Besni;Yeni;mahalle;Besni\nAdıyaman;Besni;Ova;köy;\nAdıyaman;Besni;Ova;mahalle;Besni\nAdıyaman;Besni;100.Yıl;mezra;\n', '--apply');
+    assert.match(r.out, /yinelenen ad: adiyaman\/besni\/yeni-besni \(2\)/);
+    assert.match(r.out, /tür mahalle, köy ya da semt/);
+    assert.deepEqual(writes.filter((w) => w.table === 'neighborhoods').flatMap((w) => w.rows).map(({ name, slug, kind }) => [name, slug, kind]).sort((a, b) => a[0].length - b[0].length), [['Ova', 'ova-koy', 'koy'], ['Ova (Besni)', 'ova-besni', undefined]]);
+  });
+
   test('IL-04 hazır il ve ilçe dosyası hatasız okunur: 81 il, 973 ilçe; lisans metni yanında', async () => {
     const csv = readFileSync('supabase/data/konum/il_ilce.csv', 'utf8');
     const r = await run(csv);

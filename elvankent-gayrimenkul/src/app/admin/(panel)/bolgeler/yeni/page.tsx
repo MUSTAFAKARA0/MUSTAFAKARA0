@@ -19,7 +19,7 @@ export default async function NewRegionPage() {
         locations={{
           cities: taxonomy.cities.map((c) => ({ id: c.id, name: c.name })),
           districts: taxonomy.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
-          neighborhoods: [],
+          neighborhoods: { districtId: null, items: [] },
         }}
         siteBase={tenant?.siteAddress ?? null}
         siteHost={officeSiteHost(tenant?.siteAddress)}

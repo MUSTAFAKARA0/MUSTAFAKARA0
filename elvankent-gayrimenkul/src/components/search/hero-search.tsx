@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
+import { districtLabel, neighborhoodsOf } from '@/components/search/location-options';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import { formatCompact } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -103,10 +104,10 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
           <select id={`${id}-loc`} value={location} onChange={(e) => setLocation(e.target.value)} className={selectClass}>
             <option value="">Tüm bölgeler</option>
             {options.districts.map((d) => {
-              const hoods = options.neighborhoods.filter((n) => n.districtSlug === d.slug);
+              const hoods = neighborhoodsOf(options, d);
               return (
-                <optgroup key={`${d.citySlug}-${d.slug}`} label={d.name}>
-                  <option value={`d:${d.citySlug}:${d.slug}`}>Tüm {d.name}</option>
+                <optgroup key={`${d.citySlug}-${d.slug}`} label={districtLabel(options, d)}>
+                  <option value={`d:${d.citySlug}:${d.slug}`}>Tüm {districtLabel(options, d)}</option>
                   {hoods.map((n) => (
                     <option key={n.slug} value={`n:${d.citySlug}:${d.slug}:${n.slug}`}>
                       {n.name}

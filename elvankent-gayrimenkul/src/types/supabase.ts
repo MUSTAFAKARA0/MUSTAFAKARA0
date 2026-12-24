@@ -1611,6 +1611,39 @@ export type Database = {
           },
         ]
       }
+      missing_neighborhood_reports: {
+        Row: {
+          id: string
+          organization_id: string
+          district_id: number
+          name: string
+          slug: string
+          property_id: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          district_id: number
+          name: string
+          slug: string
+          property_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          district_id?: number
+          name?: string
+          slug?: string
+          property_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       notification_deliveries: {
         Row: {
           id: string

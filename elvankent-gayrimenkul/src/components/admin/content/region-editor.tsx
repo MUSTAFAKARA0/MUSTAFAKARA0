@@ -1,6 +1,5 @@
 'use client';
 
-import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/toast';
@@ -8,14 +7,18 @@ import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
 import { MarkdownEditor } from '@/components/admin/content/markdown-editor';
 import { SerpPreview } from '@/components/admin/content/serp-preview';
+import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
+import { NeighborhoodSelect } from '@/components/common/neighborhood-select';
 import { SiteLinkButton } from '@/components/panel/site-link-button';
 import { officeSiteHref } from '@/modules/properties/site-links';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { Field, Input, Textarea } from '@/components/ui/form-controls';
+import { SearchSelect } from '@/components/ui/search-select';
 import { deleteRegionPage, saveRegionPage } from '@/app/actions/admin-content';
 import { slugify } from '@/lib/slug';
+import type { DistrictNeighborhood } from '@/modules/properties/taxonomy';
 
 export interface RegionEditorInitial {
   id: string;
@@ -36,7 +39,8 @@ export interface RegionEditorInitial {
 interface LocationOptions {
   cities: { id: number; name: string }[];
   districts: { id: number; city_id: number; name: string }[];
-  neighborhoods: { id: number; district_id: number; name: string }[];
+  /** Sayfayla gelen ilçenin mahalleleri; öteki ilçeler seçilince istenir */
+  neighborhoods: { districtId: number | null; items: DistrictNeighborhood[] };
 }
 
 type Faq = { key: number; q: string; a: string };
@@ -75,8 +79,12 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
     return () => window.removeEventListener('beforeunload', handler);
   }, [dirty]);
 
-  const districts = useMemo(() => locations.districts.filter((d) => d.city_id === cityId), [locations.districts, cityId]);
-  const { items: neighborhoods } = useDistrictNeighborhoods(districtId, locations.neighborhoods);
+  const cityOptions = useMemo(() => locations.cities.map((c) => ({ value: c.id, label: c.name })), [locations.cities]);
+  const districtOptions = useMemo(
+    () => locations.districts.filter((d) => d.city_id === cityId).map((d) => ({ value: d.id, label: d.name })),
+    [locations.districts, cityId],
+  );
+  const places = useDistrictNeighborhoods(districtId, locations.neighborhoods);
 
   function updateFaq(key: number, patch: Partial<Faq>) {
     setFaqs((list) => list.map((f) => (f.key === key ? { ...f, ...patch } : f)));
@@ -147,50 +155,45 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
           />
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="İl" htmlFor="region-city" required error={errors.city_id}>
-              <Select
+              <SearchSelect
                 id="region-city"
-                value={cityId}
-                onChange={(e) => {
-                  setCityId(e.target.value ? Number(e.target.value) : '');
+                value={cityId === '' ? null : cityId}
+                onChange={(v) => {
+                  setCityId(v ?? '');
                   setDistrictId('');
                   setNeighborhoodId('');
                 }}
-              >
-                <option value="">Seçin</option>
-                {locations.cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
+                options={cityOptions}
+                aria-invalid={Boolean(errors.city_id)}
+                aria-describedby={errors.city_id ? 'region-city-error' : undefined}
+              />
             </Field>
             <Field label="İlçe" htmlFor="region-district" optional error={errors.district_id}>
-              <Select
+              <SearchSelect
                 id="region-district"
-                value={districtId}
+                value={districtId === '' ? null : districtId}
                 disabled={cityId === ''}
-                onChange={(e) => {
-                  setDistrictId(e.target.value ? Number(e.target.value) : '');
+                placeholder="Tüm il"
+                onChange={(v) => {
+                  setDistrictId(v ?? '');
                   setNeighborhoodId('');
                 }}
-              >
-                <option value="">Tüm il</option>
-                {districts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
+                options={districtOptions}
+                aria-invalid={Boolean(errors.district_id)}
+                aria-describedby={errors.district_id ? 'region-district-error' : undefined}
+              />
             </Field>
             <Field label="Mahalle" htmlFor="region-neighborhood" optional error={errors.neighborhood_id}>
-              <Select id="region-neighborhood" value={neighborhoodId} disabled={districtId === ''} onChange={(e) => setNeighborhoodId(e.target.value ? Number(e.target.value) : '')}>
-                <option value="">Tüm ilçe</option>
-                {neighborhoods.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.name}
-                  </option>
-                ))}
-              </Select>
+              <NeighborhoodSelect
+                id="region-neighborhood"
+                places={places}
+                value={neighborhoodId === '' ? null : neighborhoodId}
+                disabled={districtId === ''}
+                placeholder="Tüm ilçe"
+                onChange={(v) => setNeighborhoodId(v ?? '')}
+                aria-invalid={Boolean(errors.neighborhood_id)}
+                aria-describedby={errors.neighborhood_id ? 'region-neighborhood-error' : undefined}
+              />
             </Field>
           </div>
           <p className="-mt-2 text-[12.5px] text-muted-foreground">Sayfada bu konumdaki yayında ilanlar ve ilanlardan hesaplanan fiyat aralıkları otomatik gösterilir.</p>

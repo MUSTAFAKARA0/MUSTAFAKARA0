@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { konumListesi, konumSec } from '../support/konum-sec';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
@@ -100,25 +101,24 @@ async function login(page: Page) {
 const shot = async (page: Page, name: string) => {
   if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: true });
 };
-/** Seçimdeki etiketler (yer tutucu hariç) */
 const select = (page: Page, name: 'İl' | 'İlçe' | 'Mahalle') => page.getByRole('combobox', { name: new RegExp(`^${name}(\\s|\\*|$)`) });
-const labels = async (page: Page, name: 'İl' | 'İlçe' | 'Mahalle') => (await select(page, name).locator('option').allTextContents()).slice(1);
 
 test('KVE-01 ilan formunda il, ilçe ve mahalle seçilir', async ({ page }) => {
   test.skip(!S.applied, 'KV uygulanmamış');
   await login(page);
   await page.goto(`/admin/ilanlar/${S.prop}?adim=konum`);
   await expect(page.getByRole('heading', { name: 'Harita konumu ve adres' })).toBeVisible();
-  expect(await labels(page, 'İl')).toHaveLength(81);
-  await select(page, 'İl').selectOption({ label: 'Ankara' });
-  expect(await labels(page, 'İlçe')).toHaveLength(25);
-  await select(page, 'İlçe').selectOption({ label: 'Etimesgut' });
-  await expect.poll(async () => (await labels(page, 'Mahalle')).length).toBe(39);
-  const etimesgut = await labels(page, 'Mahalle');
-  for (const ad of ['Ahi Mesut', 'Elvan', 'Elvankent', 'Eryaman', 'Göksu', '30 Ağustos']) expect(etimesgut).toContain(ad);
-  await select(page, 'İlçe').selectOption({ label: 'Sincan' });
-  await expect.poll(async () => (await labels(page, 'Mahalle')).length).toBe(57);
-  await select(page, 'Mahalle').selectOption({ label: 'Törekent' });
+  expect((await konumListesi(select(page, 'İl'))).toplam).toBe(81);
+  await konumSec(select(page, 'İl'), 'Ankara');
+  expect((await konumListesi(select(page, 'İlçe'))).toplam).toBe(25);
+  await konumSec(select(page, 'İlçe'), 'Etimesgut');
+  const etimesgut = await konumListesi(select(page, 'Mahalle'));
+  expect(etimesgut.toplam).toBe(39);
+  for (const ad of ['Ahi Mesut', 'Elvan', 'Elvankent', 'Eryaman', 'Göksu', '30 Ağustos']) expect(etimesgut.adlar).toContain(ad);
+  await konumSec(select(page, 'İlçe'), 'Sincan');
+  await expect(select(page, 'Mahalle')).toHaveValue('');
+  expect((await konumListesi(select(page, 'Mahalle'))).toplam).toBe(57);
+  await konumSec(select(page, 'Mahalle'), 'Törekent');
   const [, d, n] = hood('sincan', 'torekent');
   await expect.poll(() => psql(`select district_id, neighborhood_id from public.properties where id = '${S.prop}'`), { timeout: 15_000 }).toBe(`${d}|${n}`);
   await shot(page, 'kv-ilan-formu');

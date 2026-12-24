@@ -3,6 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
+import { konumSec } from '../support/konum-sec';
 
 /**
  * Yönetici senaryoları (V2): giriş ve yetki, ilan sihirbazı (konum, fotoğraf
@@ -86,9 +87,9 @@ test('İlan sihirbazı: taslak, konum, fotoğraflar, fiyat, açıklama ve yayın
   editorUrl = page.url().split('?')[0];
 
   // Konum (otomatik kaydedilir)
-  await page.getByLabel(/^İl\*?$/).selectOption({ label: 'Ankara' });
-  await page.getByLabel(/^İlçe\*?$/).selectOption({ label: 'Etimesgut' });
-  await page.getByLabel(/^Mahalle$/).selectOption({ label: 'Elvankent' });
+  await konumSec(page.getByLabel(/^İl\*?$/), 'Ankara');
+  await konumSec(page.getByLabel(/^İlçe\*?$/), 'Etimesgut');
+  await konumSec(page.getByLabel(/^Mahalle$/), 'Elvankent');
   await expect(page.getByText(/Kaydedildi/).first()).toBeVisible({ timeout: 30_000 });
 
   // Fotoğraflar: doğrudan depolamaya yükleme + sunucuda WebP boyutları

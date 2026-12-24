@@ -128,6 +128,8 @@ export interface MapPoint {
   lng: number;
   /** 'exact' → işaret; diğerleri → yaklaşık bölge dairesi */
   precision: 'exact' | 'approximate' | 'neighborhood';
+  /** Nokta ilçe merkezidir (mahallenin noktası yok) */
+  atDistrictCenter?: boolean;
 }
 
 export interface MapPatternProps {

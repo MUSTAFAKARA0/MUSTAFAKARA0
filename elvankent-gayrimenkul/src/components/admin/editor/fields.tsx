@@ -4,6 +4,8 @@ import { useId } from 'react';
 import { NumberInput } from '@/components/ui/number-input';
 import { ChoiceChip } from '@/components/ui/choice';
 import { Field, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { SearchSelect } from '@/components/ui/search-select';
+import type { SearchOption } from '@/modules/properties/location-search';
 import { cn } from '@/lib/utils';
 
 type Errors = Record<string, string | undefined>;
@@ -167,6 +169,32 @@ export function SelectField({
               </option>
             ))}
       </Select>
+    </Field>
+  );
+}
+
+/** Uzun listeler için yazarak seçim (il, ilçe) */
+export function SearchField({
+  value,
+  onChange,
+  options,
+  placeholder,
+  ...f
+}: FieldCommon & { value: number | null; onChange: (v: number | null) => void; options: readonly SearchOption<number>[]; placeholder?: string }) {
+  const id = `${f.name}-${useId()}`;
+  const error = f.errors?.[f.name];
+  return (
+    <Field label={f.label} htmlFor={id} error={error} required={f.required} className={f.className} hint={f.hint}>
+      <SearchSelect
+        id={id}
+        value={value}
+        onChange={onChange}
+        options={options}
+        placeholder={placeholder}
+        disabled={f.disabled}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : f.hint ? `${id}-hint` : undefined}
+      />
     </Field>
   );
 }

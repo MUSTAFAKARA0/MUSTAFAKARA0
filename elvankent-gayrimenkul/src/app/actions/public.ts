@@ -8,7 +8,8 @@ import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
 import { criteriaSchema } from '@/modules/crm/criteria-schema';
-import { neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
+import type { PlaceRow } from '@/modules/properties/location-search';
+import { getTaxonomy, neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { z } from 'zod';
 import { notifyNewLead } from '@/modules/notifications/lead';
 import { getPropertiesByIds, getPropertyDetailsByIds } from '@/modules/properties/queries';
@@ -256,14 +257,25 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   return { status: 'success', message: 'Talebiniz alındı. Aradığınız özelliklere uygun gayrimenkuller için sizinle iletişime geçeceğiz.' };
 }
 
-/** Ziyaretçi formu: seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli) */
-export async function getPublicNeighborhoods(districtId: unknown): Promise<{ id: number; name: string }[]> {
+/** Ziyaretçi formu: yalnız seçilen ilçenin mahalleleri (herkese açık referans veri; önbellekli). Okunamazsa null */
+export async function getPublicNeighborhoods(districtId: unknown): Promise<PlaceRow[] | null> {
   const id = z.number().int().positive().safeParse(districtId);
-  if (!id.success) return [];
+  if (!id.success) return null;
   try {
-    return (await neighborhoodsOfDistrict(id.data)).map((n) => ({ id: n.id, name: n.name }));
+    return (await neighborhoodsOfDistrict(id.data)).map((n) => ({ id: n.id, name: n.name, kind: n.kind, aliases: n.aliases.map((a) => ({ name: a.name })) }));
   } catch {
-    return [];
+    return null;
+  }
+}
+
+/** Ziyaretçi formu: yalnız seçilen ilin ilçeleri. Okunamazsa null (boş liste "ilçe yok" sanılmasın) */
+export async function getPublicDistricts(cityId: unknown): Promise<{ id: number; city_id: number; name: string }[] | null> {
+  const id = z.number().int().positive().safeParse(cityId);
+  if (!id.success) return null;
+  try {
+    return (await getTaxonomy()).districts.filter((d) => d.city_id === id.data).map((d) => ({ id: d.id, city_id: d.city_id, name: d.name }));
+  } catch {
+    return null;
   }
 }
 

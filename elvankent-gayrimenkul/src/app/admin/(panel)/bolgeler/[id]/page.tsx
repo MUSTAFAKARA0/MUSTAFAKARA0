@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { RegionEditor } from '@/components/admin/content/region-editor';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { getAdminRegion } from '@/modules/content/admin-queries';
-import { getTaxonomy } from '@/modules/properties/taxonomy';
+import { getTaxonomy, neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { officeSiteHost } from '@/modules/properties/site-links';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -15,6 +15,8 @@ export default async function EditRegionPage({ params }: PageProps<'/admin/bolge
   const { id } = await params;
   const [region, taxonomy, tenant] = await Promise.all([getAdminRegion(ctx, id), getTaxonomy(), getTenant(ctx.org.slug)]);
   if (!region) notFound();
+  // Okunamazsa sayfa yine açılır; liste tarayıcıdan yeniden istenir
+  const neighborhoods = region.districtId === null ? [] : await neighborhoodsOfDistrict(region.districtId).catch(() => []);
   return (
     <>
       <AdminPageHeader title={region.name} description="Bölge sayfasını düzenleyin." back={{ href: '/admin/bolgeler', label: 'Bölge sayfaları' }} />
@@ -23,7 +25,7 @@ export default async function EditRegionPage({ params }: PageProps<'/admin/bolge
         locations={{
           cities: taxonomy.cities.map((c) => ({ id: c.id, name: c.name })),
           districts: taxonomy.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name })),
-          neighborhoods: taxonomy.neighborhoods.filter((n) => n.district_id === region.districtId).map((n) => ({ id: n.id, district_id: n.district_id, name: n.name })),
+          neighborhoods: { districtId: region.districtId, items: neighborhoods },
         }}
         siteBase={tenant?.siteAddress ?? null}
         siteHost={officeSiteHost(tenant?.siteAddress)}

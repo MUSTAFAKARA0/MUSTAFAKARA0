@@ -13,6 +13,7 @@ import { CUSTOMER_TYPE_LABELS } from '../src/modules/crm/constants.ts';
 import { emailField, phoneField } from '../src/modules/crm/validation.ts';
 import { locationSchema, propertyPatchSchema } from '../src/modules/properties/admin.ts';
 import { FLOOR_LABELS, LISTING_TYPE_LABELS } from '../src/modules/properties/constants.ts';
+import { placeKey, placeMatches } from '../src/modules/properties/location-search.ts';
 import { Dur } from './excel-oku.mjs';
 
 export const SONUC = {
@@ -297,6 +298,15 @@ function yerBul(o, h, durumu, mahallesizKabul) {
   const bos = { city_id: null, district_id: null, neighborhood_id: null };
   const [il, ilce, mahalle] = ['il', 'ilce', 'mahalle'].map((k) => o.al(k));
   const ara = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
+  // Aynı ilçede aynı adlı yerler varsa yazılan tür ("Mah.", "Köyü") belirler; yine de belirsizse satır hata verir. Semt tek mahalleye bağlıysa o mahalle yazılır
+  const mahalleAra = (liste, ad) => {
+    const ayni = placeMatches(liste, ad, (x) => x.name, (x) => x.kind === 'koy');
+    if (ayni.length) return ayni;
+    const adres = liste.filter((x) => x.slug === placeKey(ad));
+    if (adres.length) return adres.filter((x) => x.kind !== 'koy');
+    const semt = new Set((durumu.semtler ?? []).filter((x) => x.slug === placeKey(ad)).map((x) => x.neighborhood_id));
+    return liste.filter((x) => semt.has(x.id));
+  };
   if (!il) {
     if (h.ilce || h.mahalle) o.hata('il', 'boş, ama ilçe ya da mahalle yazılmış');
     else if (!h.il) o.uyari('il', 'boş; yayından önce panelde seçilmeli');
@@ -313,7 +323,7 @@ function yerBul(o, h, durumu, mahallesizKabul) {
   if (d.length !== 1) return o.hata('ilce', `${goster(ilce)} bu ilin ilçe listesinde yok`), bos;
   const yer = { ...bos, city_id: c[0].id, district_id: d[0].id };
   if (!mahalle) return yer;
-  const m = ara(durumu.mahalleler.filter((x) => x.district_id === d[0].id), sade(mahalle).replace(/\s+(mah\.?|mahallesi)$/i, ''));
+  const m = mahalleAra(durumu.mahalleler.filter((x) => x.district_id === d[0].id), sade(mahalle));
   if (m.length === 1) return { ...yer, neighborhood_id: m[0].id };
   const neden = `${goster(mahalle)} bu ilçenin mahalle listesinde ${m.length ? 'birden çok kez var' : 'yok'}`;
   if (mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);

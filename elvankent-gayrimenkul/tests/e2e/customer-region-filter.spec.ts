@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
@@ -52,25 +52,20 @@ test.beforeAll(async () => {
   const probe = await service!.from('search_criteria_locations').select('id').limit(1);
   S.available = !probe.error;
   if (!S.available) return;
-  // İki ilçesi olan bir il: d1 mahalleli; dEmpty hiçbir kriterde yok
-  const nb = (
-    await service!.from('neighborhoods').select('id, name, district_id, districts!inner(id, name, city_id, cities!inner(id, name))').limit(1).single()
-  ).data as unknown as {
-    id: number;
-    name: string;
-    district_id: number;
-    districts: { id: number; name: string; city_id: number; cities: { id: number; name: string } };
-  };
-  const others = (await service!.from('districts').select('id, name').eq('city_id', nb.districts.city_id).neq('id', nb.district_id).order('id').limit(2)).data!;
+  // Sabit yerler: sırasız "ilk mahalle" tam Türkiye listesinde her koşuda başka ile düşer. dEmpty hiçbir kriterde yok
+  const city = (await service!.from('cities').select('id, name').eq('slug', 'ankara').single()).data!;
+  const districts = (await service!.from('districts').select('id, name, slug').eq('city_id', city.id).in('slug', ['etimesgut', 'sincan', 'cankaya'])).data!;
+  const [d1, d2, dEmpty] = ['etimesgut', 'sincan', 'cankaya'].map((slug) => districts.find((d) => d.slug === slug)!);
+  const nb = (await service!.from('neighborhoods').select('id, name').eq('district_id', d1.id).eq('slug', 'eryaman').single()).data!;
   S.tax = {
-    city: nb.districts.city_id,
-    cityName: nb.districts.cities.name,
-    d1: nb.district_id,
-    d1Name: nb.districts.name,
-    d2: others[0].id,
-    d2Name: others[0].name,
-    dEmpty: others[1].id,
-    dEmptyName: others[1].name,
+    city: city.id,
+    cityName: city.name,
+    d1: d1.id,
+    d1Name: d1.name,
+    d2: d2.id,
+    d2Name: d2.name,
+    dEmpty: dEmpty.id,
+    dEmptyName: dEmpty.name,
     nb: nb.id,
     nbName: nb.name,
   };
@@ -139,6 +134,14 @@ async function login(page: Page, who: { email: string } = S.user!) {
   await expect(page).not.toHaveURL(/\/giris/);
 }
 
+/** Yazarak aranan seçim kutusu (ui/search-select): yaz, listeden dokun */
+async function pick(page: Page, box: Locator, text: string, option: string | RegExp = text) {
+  await box.click();
+  await box.fill(text);
+  await page.getByRole('option', typeof option === 'string' ? { name: option, exact: true } : { name: option }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
+
 async function shot(page: Page, name: string) {
   if (!SHOT_DIR) return;
   await page.screenshot({ path: `${SHOT_DIR}/${test.info().project.name}-${name}.png`, fullPage: true });
@@ -154,7 +157,9 @@ test('RGU-01 il → ilçe → mahalle süzgeci listeyi daraltır', async ({ page
   await expect(customerLinks(page)).toHaveCount(5);
   await expect(page.getByRole('combobox', { name: 'İlçe' })).toBeDisabled();
 
-  await page.getByRole('combobox', { name: 'İl', exact: true }).selectOption({ label: t.cityName });
+  await pick(page, page.getByRole('combobox', { name: 'İl', exact: true }), t.cityName);
+  // İlçe, il seçilir seçilmez açılır ("Uygula" beklemez)
+  await expect(page.getByRole('combobox', { name: 'İlçe' })).toBeEnabled();
   await page.getByRole('button', { name: 'Uygula' }).click();
   await expect(page).toHaveURL(new RegExp(`[?&]il=${t.city}(&|$)`));
   await expect(page.getByText(`Bölge: ${t.cityName}`, { exact: true })).toBeVisible();
@@ -163,7 +168,7 @@ test('RGU-01 il → ilçe → mahalle süzgeci listeyi daraltır', async ({ page
   await expect(page.getByText('Deneme Fark Etmez Alıcı')).toHaveCount(0);
   await expect(page.getByText(/“Konum fark etmez” kriterleri dahil değildir/)).toBeVisible();
 
-  await page.getByRole('combobox', { name: 'İlçe' }).selectOption({ label: t.d1Name });
+  await pick(page, page.getByRole('combobox', { name: 'İlçe' }), t.d1Name);
   await page.getByRole('button', { name: 'Uygula' }).click();
   await expect(page).toHaveURL(new RegExp(`ilce=${t.d1}`));
   await expect(page.getByText(`Bölge: ${t.cityName} / ${t.d1Name}`, { exact: true })).toBeVisible();
@@ -171,7 +176,7 @@ test('RGU-01 il → ilçe → mahalle süzgeci listeyi daraltır', async ({ page
   await expect(page.getByText('Deneme Diğer İlçe Alıcı')).toHaveCount(0);
   await shot(page, 'rgu-ilce');
 
-  await page.getByRole('combobox', { name: 'Mahalle' }).selectOption({ label: t.nbName });
+  await pick(page, page.getByRole('combobox', { name: 'Mahalle' }), `${t.nbName} Mah.`, t.nbName);
   await page.getByRole('button', { name: 'Uygula' }).click();
   await expect(page).toHaveURL(new RegExp(`mahalle=${t.nb}`));
   await expect(customerLinks(page)).toHaveCount(1);

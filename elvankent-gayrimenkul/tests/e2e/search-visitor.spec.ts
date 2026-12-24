@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * P2-D · Ziyaretçi arama talebi (İletişim › "Gayrimenkul arıyorum"). Masaüstü ve mobil projelerde koşar (dosya adı
@@ -9,6 +9,8 @@ import { expect, test, type Page } from '@playwright/test';
  *          kalır ve hatalı alana odaklanır (sunucu tarafı ret SC-02 / SC-08'de); gönderim talep + müşteri + kriter üretir
  *          (pazarlama izni ayrı)
  *  SCV-02  arsa seçilince oda sayısı alanı görünmez; mobilde yatay taşma yok
+ *  SCV-03  sayfayla ilçe ve mahalle listesi gelmez; il ve ilçe seçilince yalnız seçilenin listesi istenir
+ *  SCV-04  site filtresi: ilçe ve mahalle yazarak aranır (büyük harf, "Mah."), seçim adrese yazılır, geri açınca korunur
  *
  * Veritabanına sentetik bir test talebi yazar ve sonunda siler. Aynı IP'den kısa sürede tekrarlanan gönderimde hız sınırı
  * devreye girebilir; bu da beklenen bir sonuçtur.
@@ -18,6 +20,14 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SHOT_DIR = process.env.SHOT_DIR;
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 const created: string[] = [];
+
+/** Yazarak aranan seçim kutusu (ui/search-select): yaz, listeden dokun */
+async function pick(page: Page, box: Locator, text: string, option: string | RegExp = text) {
+  await box.click();
+  await box.fill(text);
+  await page.getByRole('option', typeof option === 'string' ? { name: option, exact: true } : { name: option }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
 
 async function noHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -63,10 +73,12 @@ test('SCV-01 aşamalı arama talebi formu', async ({ page }) => {
 
   // 2) Nerede, hangi bütçeyle?
   await expect(form.getByRole('heading', { name: /Nerede, hangi bütçeyle\?/ })).toBeFocused();
-  await form.getByRole('combobox', { name: 'İl', exact: true }).selectOption({ label: 'Ankara' });
-  await form.getByRole('combobox', { name: /^İlçe/ }).selectOption({ label: 'Etimesgut' });
+  // Tek il yüklüyse kendiliğinden seçilidir; yeniden seçmek zararsızdır
+  await pick(page, form.getByRole('combobox', { name: 'İl', exact: true }), 'ANKARA', 'Ankara');
+  await expect(form.getByText('İlçeler yükleniyor…')).toHaveCount(0);
+  await pick(page, form.getByRole('combobox', { name: /^İlçe/ }), 'etimesgut', 'Etimesgut');
   await expect(form.getByRole('combobox', { name: /^Mahalle/ })).toBeEnabled();
-  await form.getByRole('combobox', { name: /^Mahalle/ }).selectOption({ label: 'Eryaman' });
+  await pick(page, form.getByRole('combobox', { name: /^Mahalle/ }), 'eryaman mah.', 'Eryaman');
   await form.getByRole('button', { name: 'Konumu ekle' }).click();
   await expect(form.getByRole('list', { name: 'Seçilen konumlar' })).toContainText('Etimesgut › Eryaman');
   await form.getByRole('textbox', { name: /En az \(/ }).fill('5.000.000');
@@ -137,4 +149,76 @@ test('SCV-02 arsada oda sayısı yok; varsayılan mesaj formu değişmedi', asyn
   await expect(form.getByRole('button', { name: 'Daire' })).toHaveCount(0);
   await noHorizontalOverflow(page);
   await shot(page, 'scv-arsa');
+});
+
+test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', async ({ page }) => {
+  test.skip(!service, 'Supabase anahtarları tanımlı değil');
+  const cities = await service!.from('cities').select('id', { count: 'exact', head: true });
+  const html = await (await page.request.get('/iletisim')).text();
+  // Eski listede tek il vardır: onun ilçeleri sayfayla gelir. Mahalle hiçbir durumda gelmez
+  if ((cities.count ?? 0) > 1) expect(html).not.toContain('Şereflikoçhisar');
+  expect(html).not.toContain('Şehit Osman Avcı');
+
+  const answers: string[] = [];
+  page.on('response', async (r) => {
+    if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/iletisim') answers.push(await r.text().catch(() => ''));
+  });
+  await page.goto('/iletisim#arama');
+  const form = page.locator('form').filter({ has: page.getByRole('list', { name: 'Form adımları' }) });
+  await form.getByRole('button', { name: 'İleri' }).click();
+  await pick(page, form.getByRole('combobox', { name: 'İl', exact: true }), 'Ankara');
+  await expect(form.getByText('İlçeler yükleniyor…')).toHaveCount(0);
+  await pick(page, form.getByRole('combobox', { name: /^İlçe/ }), 'Etimesgut');
+  await form.getByRole('combobox', { name: /^Mahalle/ }).click();
+  await expect(page.getByRole('option', { name: 'Eryaman', exact: true })).toBeVisible();
+  const all = answers.join('\n');
+  expect(all).toContain('Eryaman');
+  for (const other of ['Törekent', 'Kadıköy']) expect(all, `${other} seçilen yerde değil`).not.toContain(other);
+  await noHorizontalOverflow(page);
+});
+
+test('SCV-04 site filtresinde ilçe ve mahalle yazarak aranır', async ({ page }) => {
+  await page.goto('/ilanlar');
+  const open = page.getByRole('button', { name: /^(Filtreler|Tüm filtreler)/ });
+  await open.click();
+  const sheet = page.getByRole('dialog', { name: 'Filtreler' });
+  const district = sheet.getByRole('combobox', { name: 'İlçe' });
+  const hood = sheet.getByRole('combobox', { name: 'Mahalle' });
+  await expect(hood).toBeDisabled();
+  await pick(page, district, 'ETİMES', /^Etimesgut \(\d+\)$/);
+  await expect(hood).toBeEnabled();
+  await hood.click();
+  await hood.fill('elvankent mah.');
+  const liste = page.getByRole('listbox').getByRole('option');
+  await expect(liste).toHaveCount(1);
+  // Liste açılırken küçükten büyür: ölçü, açılma bitince alınır
+  await expect.poll(async () => (await liste.boundingBox())!.height, { message: 'dokunma hedefi' }).toBeGreaterThanOrEqual(44);
+  await shot(page, 'scv-filtre');
+  await liste.click();
+  await noHorizontalOverflow(page);
+  await sheet.getByRole('button', { name: 'Sonuçları göster' }).click();
+  await expect(page).toHaveURL(/[?&]il=ankara&ilce=etimesgut&mahalle=elvankent(&|$)/);
+  await expect(page.getByRole('list', { name: 'Seçili filtreler' })).toContainText('Elvankent');
+  await expect(page.locator('a[href^="/ilan/"]').first()).toBeVisible();
+
+  // Seçili ad üstüne yazılınca değişir, eski ada eklenmez (klavyeyle, harf harf)
+  await open.click();
+  await district.click();
+  await page.keyboard.type('etimes');
+  await expect(district).toHaveValue('etimes');
+  await expect(page.getByRole('listbox').getByRole('option', { name: /^Etimesgut/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(district).toHaveValue(/^Etimesgut/);
+
+  // İl yazılmamış eski bağlantı da çözülür; Esc yalnız listeyi kapatır, panel açık kalır
+  await page.goto('/ilanlar?ilce=etimesgut&mahalle=elvankent');
+  await expect(page.locator('a[href^="/ilan/"]').first()).toBeVisible();
+  await open.click();
+  await expect(district).toHaveValue(/^Etimesgut/);
+  await expect(hood).toHaveValue(/^Elvankent/);
+  await hood.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(sheet).toBeVisible();
 });

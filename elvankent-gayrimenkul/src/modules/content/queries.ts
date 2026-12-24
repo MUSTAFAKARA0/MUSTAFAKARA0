@@ -199,6 +199,8 @@ export interface RegionPage {
   districtName: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Nokta hangi düzeyin: mahallenin noktası yoksa ilçe, o da yoksa il merkezi */
+  pointLevel: 'neighborhood' | 'district' | 'city' | null;
 }
 
 type Loc = { slug: string; name: string; latitude: number | null; longitude: number | null };
@@ -236,7 +238,9 @@ function toRegion(r: RegionRow): RegionPage {
   const city = one(r.city);
   const district = one(r.district);
   const neighborhood = one(r.neighborhood);
-  const point = neighborhood ?? district ?? city;
+  const point = ([['neighborhood', neighborhood], ['district', district], ['city', city]] as const).find(
+    ([, place]) => place && place.latitude !== null && place.longitude !== null,
+  );
   return {
     id: r.id,
     slug: r.slug,
@@ -254,8 +258,9 @@ function toRegion(r: RegionRow): RegionPage {
     neighborhoodSlug: neighborhood?.slug ?? null,
     cityName: city?.name ?? '',
     districtName: district?.name ?? null,
-    latitude: point?.latitude === null || point?.latitude === undefined ? null : Number(point.latitude),
-    longitude: point?.longitude === null || point?.longitude === undefined ? null : Number(point.longitude),
+    latitude: point ? Number(point[1]!.latitude) : null,
+    longitude: point ? Number(point[1]!.longitude) : null,
+    pointLevel: point?.[0] ?? null,
   };
 }
 

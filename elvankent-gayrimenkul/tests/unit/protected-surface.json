@@ -162,7 +162,8 @@
   "submitKarayLead"
  ],
  "src/app/actions/locations.ts": [
-  "getDistrictNeighborhoods"
+  "getDistrictNeighborhoods",
+  "reportMissingNeighborhood"
  ],
  "src/app/actions/media.ts": [
   "UploadTicket",
@@ -213,6 +214,7 @@
   "SearchRequestState",
   "getCompareDetails",
   "getPublicCards",
+  "getPublicDistricts",
   "getPublicNeighborhoods",
   "submitLead",
   "submitSearchRequest"
@@ -1446,6 +1448,11 @@
   "floorLabel",
   "roomsLabel"
  ],
+ "src/modules/properties/district-places.ts": [
+  "DistrictPlaces",
+  "DistrictPlacesStore",
+  "createDistrictPlaces"
+ ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",
   "ListingQuery",
@@ -1457,8 +1464,38 @@
   "parseListingQuery",
   "sanitizeSearchText"
  ],
+ "src/modules/properties/location-display.ts": [
+  "DISTRICT_SCALE",
+  "LocationDisplay",
+  "isDistrictCenter",
+  "locationDisplay"
+ ],
+ "src/modules/properties/location-search.ts": [
+  "NeighborhoodKind",
+  "PIN_WARNING",
+  "PinWarning",
+  "PlacePoint",
+  "PlaceRow",
+  "SEMT_GROUP",
+  "SearchOption",
+  "distanceKm",
+  "exactOption",
+  "filterOptions",
+  "matchLocations",
+  "neighborhoodOptions",
+  "pinDistanceWarning",
+  "placeKey",
+  "placeLabel",
+  "placeMatches"
+ ],
  "src/modules/properties/map-city.ts": [
   "initialMapCity"
+ ],
+ "src/modules/properties/missing-neighborhood.ts": [
+  "MissingNeighborhoodInput",
+  "missingNeighborhoodSchema",
+  "missingReportsAvailable",
+  "saveMissingNeighborhood"
  ],
  "src/modules/properties/price-drop.ts": [
   "PRICE_DROP_FILTER_LIMIT",
@@ -1515,12 +1552,15 @@
  "src/modules/properties/taxonomy.ts": [
   "City",
   "District",
+  "DistrictNeighborhood",
   "Feature",
   "LocationLookup",
   "Neighborhood",
   "PropertyType",
   "Taxonomy",
   "getTaxonomy",
+  "neighborhoodBySlug",
+  "neighborhoodsByIds",
   "neighborhoodsOfDistrict",
   "resolveLocation"
  ],

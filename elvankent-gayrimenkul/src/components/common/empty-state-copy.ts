@@ -2,7 +2,7 @@
  * Bağlama duyarlı boş durum metinleri (saf veri; test edilebilir). Metinler dürüsttür:
  * yanıt süresi, geri arama veya bildirim vaadi içermez.
  */
-export type EmptyVariant = 'filtered' | 'no-listings' | 'no-photos' | 'favorites' | 'no-region-listings';
+export type EmptyVariant = 'filtered' | 'no-listings' | 'no-photos' | 'favorites' | 'no-region-listings' | 'choose-city';
 
 export interface EmptyCopy {
   title: string;
@@ -29,6 +29,10 @@ export const EMPTY_COPY: Record<EmptyVariant, EmptyCopy> = {
   'no-region-listings': {
     title: 'Bu bölgede şu anda yayında ilan bulunmuyor.',
     description: 'Bölgeyle ilgili aradığınız özellikleri bize iletebilirsiniz.',
+  },
+  'choose-city': {
+    title: 'Hangi ildeki ilçe?',
+    description: 'Bu ilçe adı birden çok ilde var. İlanları görmek için ili seçin.',
   },
 };
 

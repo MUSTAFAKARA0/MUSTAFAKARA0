@@ -24,7 +24,7 @@ import { RADAR_TREND_MIN_DAYS, type RadarSnapshot, type RadarTrend } from '@/mod
 import { isGapSection, parseRadarQuery, radarMapPoints, radarRpcFilters, radarSearch, radarView, type RadarQuery } from '@/modules/crm/radar-view';
 import { RadarGapSection, RadarGapSkeleton } from '@/components/admin/radar/radar-gap';
 import { getCrmMode } from '@/modules/crm/customers';
-import { getTaxonomy, type Taxonomy } from '@/modules/properties/taxonomy';
+import { getTaxonomy, neighborhoodsByIds, type Neighborhood, type Taxonomy } from '@/modules/properties/taxonomy';
 import { publicMapConfig } from '@/modules/maps/providers';
 
 export const metadata: Metadata = { title: 'Analitik' };
@@ -506,16 +506,13 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     : q.filters.city_id !== null
       ? [{ id: q.filters.city_id, name: `İl #${q.filters.city_id}` }]
       : [];
-  const districtsOf =
-    q.filters.city_id === null
-      ? []
-      : tax
-        ? tax.districts.filter((d) => d.city_id === q.filters.city_id).map((d) => ({ id: d.id, name: d.name }))
-        : q.filters.district_id !== null
-          ? [{ id: q.filters.district_id, name: `İlçe #${q.filters.district_id}` }]
-          : [];
+  const districts = tax
+    ? tax.districts.map((d) => ({ id: d.id, city_id: d.city_id, name: d.name }))
+    : q.filters.city_id !== null && q.filters.district_id !== null
+      ? [{ id: q.filters.district_id, city_id: q.filters.city_id, name: `İlçe #${q.filters.district_id}` }]
+      : [];
   const cityName = cities.find((c) => c.id === q.filters.city_id)?.name ?? null;
-  const districtName = districtsOf.find((d) => d.id === q.filters.district_id)?.name ?? null;
+  const districtName = districts.find((d) => d.id === q.filters.district_id)?.name ?? null;
   const visibility = await visibilityText(ctx, q);
   const exportHref = canExportDemandRadar(ctx) ? `/api/admin/analitik/talep?${radarSearch(q, { bolum: null }, false).toString()}` : null;
   const keep: Record<string, string | undefined> = Object.fromEntries([['sekme', 'talep'], ...radarSearch(q, {}, false).entries()]);
@@ -549,13 +546,22 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     body = <RadarProfile data={snap.data} q={q} typeName={typeName} featureName={featureName} visibility={visibility} />;
   } else if (snap?.data) {
     const level = snap.data.meta.level;
+    // Mahalle düzeyinde yalnız tablodaki mahallelerin noktası okunur
+    let hoods: Neighborhood[] = [];
+    if (level === 'neighborhood') {
+      try {
+        hoods = await neighborhoodsByIds(snap.data.regions.map((r) => r.id));
+      } catch {
+        q.notices.push('Mahalle konumları şu anda yüklenemedi; harita gösterilemiyor, sayılar etkilenmez.');
+      }
+    }
     const coords = (id: number) => {
       const r =
         level === 'city'
           ? tax?.cities.find((c) => c.id === id)
           : level === 'district'
             ? tax?.districts.find((d) => d.id === id)
-            : tax?.neighborhoods.find((n) => n.id === id);
+            : hoods.find((n) => n.id === id);
       return r ? { lat: r.latitude, lng: r.longitude } : undefined;
     };
     const { points, missing } = radarMapPoints(snap.data.regions, coords);
@@ -583,7 +589,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
       {nav}
       <RadarSectionNav q={q} />
       {/* Anahtar: süzgeç değişince form yeniden kurulur (denetimsiz seçimler eski değerde kalmasın) */}
-      <RadarFilterForm key={radarSearch(q).toString()} q={q} cities={cities} districts={districtsOf} />
+      <RadarFilterForm key={radarSearch(q).toString()} q={q} cities={cities} districts={districts} />
       <RadarNotices notices={q.section === 'egilim' && periodError ? [...q.notices, periodError] : q.notices} />
       {body}
     </>
