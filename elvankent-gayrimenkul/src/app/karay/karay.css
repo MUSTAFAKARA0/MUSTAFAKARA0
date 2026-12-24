@@ -190,6 +190,10 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-dil a { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--ky-r-sm); font: 600 0.88rem var(--ky-font-display); color: var(--ky-ink-2); text-decoration: none; }
 .ky-dil a:hover { background: var(--ky-bg-2); color: var(--ky-brand); }
 .ky-dil a[aria-current] { font-weight: 800; color: var(--ky-ink); text-decoration: underline; text-decoration-color: var(--ky-brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* çok dar ekranda yalnız öteki dil: logo, "Bilgi al" ve menü düğmesi sığar */
+@media (max-width: 25.9rem) {
+  .ky-dil li:has([aria-current]) { display: none; }
+}
 .ky-burger { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1.5px solid var(--ky-line-2); border-radius: var(--ky-r-sm); background: var(--ky-surf); }
 .ky-burger span { display: grid; gap: 6px; }
 .ky-burger i { display: block; width: 1.15rem; height: 2px; border-radius: 2px; background: var(--ky-ink); }
