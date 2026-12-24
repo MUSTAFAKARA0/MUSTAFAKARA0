@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { pageCanonical } from '@/modules/seo/og';
 import { PageHeader } from '@/components/common/page-header';
 import { FavoritesView } from '@/components/property/favorites-view';
-import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { openSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favoriler'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return {};
   return {
     title: 'Favorilerim',
     description: 'Favorilerinize eklediğiniz ilanlar.',
@@ -17,7 +18,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/favori
 }
 
 export default async function FavoritesPage({ params }: PageProps<'/t/[tenant]/favoriler'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return null;
   return (
     <>
       <PageHeader

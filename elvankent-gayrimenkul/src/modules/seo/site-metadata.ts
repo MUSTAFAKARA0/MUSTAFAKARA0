@@ -83,6 +83,13 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
   const images = shareImages(hasOwnAddress, [siteOgImage({ settings: s as never }, i.preview)]);
   const favicon = brandingUrl(s.favicon_url);
   const verification = s.google_site_verification ?? i.envVerification ?? undefined;
+  // Ofisin yüklediği simge; yoksa ofis adından ve renginden üretilen otomatik simge
+  const icons: Metadata = favicon ? { icons: { icon: favicon, apple: favicon } } : hasOwnAddress ? { icons: { icon: { url: '/site-icon', type: 'image/svg+xml' }, apple: '/site-icon/apple' } } : {};
+  const verified: Metadata = verification && !i.preview ? { verification: { google: verification } } : {};
+  // Yayında olmayan sitede yalnız bilgi sayfasında da yazan ofis adı: açıklama, paylaşım metni ve görseli gönderilmez
+  if (!i.active && !i.preview) {
+    return { metadataBase: new URL(i.baseUrl), title: { default: name, template: `%s | ${name}` }, applicationName: name, robots: { index: false, follow: false }, ...icons, ...verified };
+  }
   return {
     metadataBase: new URL(i.baseUrl),
     title: { default: title, template: `%s | ${name}` },
@@ -94,8 +101,7 @@ export function buildSiteMetadata(i: SiteMetadataInput): Metadata {
     // Göreli manifest / otomatik simge adresleri metadataBase ile başka müşterinin alan adına çözülürdü: adressizde yazılmaz
     ...(hasOwnAddress ? { manifest: '/manifest.webmanifest' } : {}),
     ...(siteNoindex(i) ? { robots: { index: false, follow: false } } : {}),
-    // Ofisin yüklediği simge; yoksa ofis adından ve renginden üretilen otomatik simge
-    ...(favicon ? { icons: { icon: favicon, apple: favicon } } : hasOwnAddress ? { icons: { icon: { url: '/site-icon', type: 'image/svg+xml' }, apple: '/site-icon/apple' } } : {}),
-    ...(verification && !i.preview ? { verification: { google: verification } } : {}),
+    ...icons,
+    ...verified,
   };
 }

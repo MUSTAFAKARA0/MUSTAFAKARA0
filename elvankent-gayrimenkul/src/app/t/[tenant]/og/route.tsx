@@ -13,6 +13,7 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
   const route = await siteTenantForRoute(decodeURIComponent((await params).tenant));
   if (!route) return new Response('Not found', { status: 404 });
   const { tenant, preview } = route;
+  if (tenant.site.status !== 'active' && !preview) return new Response('Not found', { status: 404 });
   const s = tenant.settings;
   const theme = buildTheme(s.primary_color, s.accent_color);
 

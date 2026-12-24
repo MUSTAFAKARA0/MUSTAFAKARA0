@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PresentationView } from '@/components/presentation/presentation-view';
-import { requireSiteTenant } from '@/site-config/load';
+import { openSiteTenant } from '@/site-config/load';
 
 /**
  * Eski biçimli sunum bağlantısı (/koleksiyon/<anahtar>). Daha önce paylaşılmış bağlantılar çalışmaya devam eder; ancak
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function LegacyCollectionPage({ params }: PageProps<'/t/[tenant]/koleksiyon/[token]'>) {
   const { tenant: key } = await params;
-  await requireSiteTenant(key);
+  if (!(await openSiteTenant(key))) return null;
   return (
     <>
       <PresentationView />

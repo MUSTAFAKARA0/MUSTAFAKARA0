@@ -15,7 +15,7 @@ import { findRedirect, getRegionPriceStats, searchProperties } from '@/modules/p
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { followRedirect } from '@/modules/seo/redirects';
 import { regionListingPath } from '@/modules/properties/routes';
-import { getSiteView, requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { getSiteView, openSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
 
@@ -27,7 +27,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return {};
   const region = await getRegionPageBySlug(tenant.id, slug);
   if (!region) return pageRobots(await siteIsNoindex(tenant), { index: false });
   const result = await searchProperties(tenant.id, { city: region.citySlug, district: region.districtSlug ?? undefined, neighborhood: region.neighborhoodSlug ?? undefined, sort: 'yeni', page: 1 }, 1);
@@ -46,7 +47,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
 
 export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolgeler/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
   await guardSitePage(tenant, 'bolgeler');
   const region = await getRegionPageBySlug(tenant.id, slug);
   if (!region) {

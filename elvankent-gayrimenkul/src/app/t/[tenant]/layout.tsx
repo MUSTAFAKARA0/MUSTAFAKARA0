@@ -6,7 +6,7 @@ import { DemoNotice } from '@/components/common/demo-notice';
 import { MaintenancePage } from '@/components/layout/site-status';
 import { SiteFrame, siteRuntime } from '@/components/site/site-frame';
 import { isRealOffice } from '@/platform/tenant/real-office';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { getSiteView, isSiteOpen, requireSiteTenant } from '@/site-config/load';
 
 export async function generateMetadata({ params }: LayoutProps<'/t/[tenant]'>): Promise<Metadata> {
   // Önizlemede tenant taslak markayı, view taslak seo bölümünü taşır; yayında ikisi de canlıdır.
@@ -27,16 +27,15 @@ export async function generateMetadata({ params }: LayoutProps<'/t/[tenant]'>): 
 
 export default async function TenantLayout({ children, params }: LayoutProps<'/t/[tenant]'>) {
   const tenant = await requireSiteTenant((await params).tenant);
-  const [posts, regions, view, realOffice] = await Promise.all([getPublishedPosts(tenant.id, 1), getRegionPages(tenant.id), getSiteView(tenant), isRealOffice(tenant.id)]);
+  const [view, open, realOffice] = await Promise.all([getSiteView(tenant), isSiteOpen(tenant), isRealOffice(tenant.id)]);
   // Demo şeridi varsayılan olarak görünür; yalnız "gerçek ofis" diye işaretlenen ofiste yazılmaz
   const notice = realOffice ? null : <DemoNotice />;
   // Site Engine görsel sistemi kendisi çözmez: tema verisi (theme_id + ayarlar) Theme Engine'e
   // verilir (siteRuntime); dönen CSS, yazı tipi paketi ve öznitelikler olduğu gibi uygulanır.
   const version = view.preview ? 'onizleme' : tenant.site.version;
-  const hasBlog = posts.length > 0 && view.features.blog;
 
-  // Bakım / yayında değil: ziyaretçiye bakım sayfası (panel ve önizleme etkilenmez)
-  if (view.status !== 'active' && !view.preview) {
+  // Bakım / yayında değil: ziyaretçiye bakım sayfası (panel ve önizleme etkilenmez). Alt sayfa da boştur (openSiteTenant)
+  if (!open) {
     return (
       <>
         {notice}
@@ -46,6 +45,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
     );
   }
 
+  const [posts, regions] = await Promise.all([getPublishedPosts(tenant.id, 1), getRegionPages(tenant.id)]);
+  const hasBlog = posts.length > 0 && view.features.blog;
   return (
     <>
       {notice}

@@ -7,13 +7,14 @@ import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getRegionPages } from '@/modules/content/queries';
 import { getRegionCounts } from '@/modules/properties/queries';
 import { regionListingPath } from '@/modules/properties/routes';
-import { getSiteView, requireSiteTenant } from '@/site-config/load';
+import { getSiteView, openSiteTenant } from '@/site-config/load';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgeler'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return {};
   const title = 'Bölgeler';
   const description = `${tenant.settings.display_name} bölge rehberleri: güncel ilanlar ve yayındaki ilanlara göre fiyat aralıkları.`;
   return applyPageSeo(await sitePageSettings(tenant, 'bolgeler'), {
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/bolgel
 }
 
 export default async function RegionsIndexPage({ params }: PageProps<'/t/[tenant]/bolgeler'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return null;
   await guardSitePage(tenant, 'bolgeler');
   const [regions, counts] = await Promise.all([getRegionPages(tenant.id), getRegionCounts(tenant.id)]);
   const districtTotals = new Map<string, { name: string; path: string; count: number }>();

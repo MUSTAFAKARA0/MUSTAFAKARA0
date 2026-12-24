@@ -14,7 +14,7 @@ import { findRedirect } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { articleJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, pageCanonical, shareImages, shareUrl, siteOgImage } from '@/modules/seo/og';
-import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { openSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 import { guardSitePage } from '@/site-config/pages';
 
@@ -26,7 +26,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[slug]'>): Promise<Metadata> {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return {};
   const post = await getPostBySlug(tenant.id, slug);
   if (!post) return { title: 'Yazı bulunamadı', ...pageRobots(await siteIsNoindex(tenant), { index: false }) };
   const description = post.seoDescription ?? post.excerpt ?? markdownToPlainText(post.body, 160);
@@ -51,7 +52,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/blog/[
 
 export default async function BlogPostPage({ params }: PageProps<'/t/[tenant]/blog/[slug]'>) {
   const { tenant: key, slug } = await params;
-  const tenant = await requireSiteTenant(key);
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
   await guardSitePage(tenant, 'blog');
   const post = await getPostBySlug(tenant.id, slug);
   if (!post) {

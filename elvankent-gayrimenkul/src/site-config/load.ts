@@ -131,6 +131,25 @@ export const getSiteView = cache(async (tenant: Tenant): Promise<SiteView> => {
 });
 
 /**
+ * Site ziyaretçiye açık mı: yayında ya da imzalı önizleme bu kiracı için açık. "Çok yakında", bakım ve askıdaki sitede hayır.
+ * Kapalı sitede ofisin içeriği hiç gönderilmez: düzen (layout) bilgi sayfasını çizer, ama Next alt sayfayı yine hesaplayıp sayfa
+ * kaynağına ve geçiş verisine yazar. Bu yüzden karar sayfanın, eylemin ve rotanın kendisinde verilir.
+ */
+export async function isSiteOpen(tenant: Tenant): Promise<boolean> {
+  const view = await getSiteView(tenant);
+  return view.status === 'active' || view.preview;
+}
+
+/**
+ * Kiracı sitesi SAYFALARININ girişi: kiracı yoksa / askıdaysa 404, site kapalıysa null (sayfa hiçbir şey okumaz ve yazmaz:
+ * bileşen null, metadata {} döner). Düzen dışında requireSiteTenant kullanılmaz (tests/unit/kapali-site.test.mjs).
+ */
+export async function openSiteTenant(rawKey: string): Promise<Tenant | null> {
+  const tenant = await requireSiteTenant(rawKey);
+  return (await isSiteOpen(tenant)) ? tenant : null;
+}
+
+/**
  * Site düzeyinde dizine kapatma kararı (KT-12): düzenin meta verisiyle (buildSiteMetadata) aynı girdiler.
  * Kendi robots kararını veren sayfalar bunu pageRobots ile birleştirir.
  */

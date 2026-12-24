@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { pageCanonical } from '@/modules/seo/og';
 import { PageHeader } from '@/components/common/page-header';
 import { CompareView } from '@/components/property/compare-view';
-import { requireSiteTenant, siteIsNoindex } from '@/site-config/load';
+import { openSiteTenant, siteIsNoindex } from '@/site-config/load';
 import { pageRobots } from '@/modules/seo/site-metadata';
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsilastir'>): Promise<Metadata> {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return {};
   return {
     title: 'İlan karşılaştırma',
     description: 'Seçtiğiniz ilanları fiyat, alan, oda, kat, bina yaşı ve özelliklerine göre yan yana karşılaştırın.',
@@ -17,7 +18,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/karsil
 }
 
 export default async function ComparePage({ params }: PageProps<'/t/[tenant]/karsilastir'>) {
-  const tenant = await requireSiteTenant((await params).tenant);
+  const tenant = await openSiteTenant((await params).tenant);
+  if (!tenant) return null;
   return (
     <>
       <PageHeader

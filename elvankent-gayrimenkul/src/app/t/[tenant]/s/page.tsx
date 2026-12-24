@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PresentationView } from '@/components/presentation/presentation-view';
-import { requireSiteTenant } from '@/site-config/load';
+import { openSiteTenant } from '@/site-config/load';
 
 /**
  * P4 Akıllı Sunum · ziyaretçi sayfası kabuğu. Sunucuda ANAHTAR YOKTUR: bağlantı /s#<anahtar> biçimindedir ve parça sunucuya
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function PresentationPage({ params }: PageProps<'/t/[tenant]/s'>) {
   const { tenant: key } = await params;
-  await requireSiteTenant(key);
+  if (!(await openSiteTenant(key))) return null;
   return (
     <>
       <PresentationView />

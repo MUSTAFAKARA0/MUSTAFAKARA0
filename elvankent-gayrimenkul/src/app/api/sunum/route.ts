@@ -8,6 +8,7 @@ import { presentationSecretReady, requestContact, requestVisitor } from '@/modul
 import { getPropertiesByIds } from '@/modules/properties/queries';
 import type { PropertyCard } from '@/modules/properties/types';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { isSiteOpen } from '@/site-config/load';
 
 /**
  * P4 Akıllı Sunum · ziyaretçi uç noktası. Bağlantı anahtarı YALNIZ POST gövdesinde gelir (URL'de değil): istek günlüğüne,
@@ -77,7 +78,8 @@ async function handle(request: Request) {
   }
   const body = parsed.data;
   const tenant = await getTenantFromRequest();
-  if (!tenant) return reply({ status: 'not_found' });
+  // Yayında olmayan sitede sunum sayfası da kapalıdır: içerik bu adresten de verilmez
+  if (!tenant || !(await isSiteOpen(tenant))) return reply({ status: 'not_found' });
 
   const { visitor, userAgent, automated } = await requestVisitor();
   // Bağlantı önizlemeleri ve basit botlar hiçbir işlem yapamaz (kesin insan doğrulaması değildir)
