@@ -292,11 +292,12 @@ describe('Konum gizliliği (20270615000001)', { concurrency: false }, () => {
     let id;
     let secret;
     for (let i = 0; !secret; i++) {
-      assert.ok(i < 20, 'rastlantısız örnek ilan açıldı');
+      assert.ok(i < 20, 'herkese açık değer her denemede merkezi içeriyor: rastlantı değil, sızıntı olabilir');
       const point = { lat: Number((P.lat + 0.003 * i).toFixed(6)), lng: P.lng };
       id = await listing({ point });
       const [lat, lng, ...open] = psql(`select concat_ws('|', a.latitude, a.longitude, p.public_latitude, p.public_longitude)
         from public.location_anchor_links k join public.location_anchors a on a.id = k.anchor_id join public.properties p on p.id = k.property_id where k.property_id = '${id}'`).split('|');
+      assert.ok(metres({ lat: Number(lat), lng: Number(lng) }, { lat: Number(open[0]), lng: Number(open[1]) }) >= 100, 'yayın noktası merkezden uzak');
       const parts = centreParts([lat, lng]);
       if (!parts.some((v) => [...open, String(point.lat), String(point.lng)].some((x) => x.includes(v)))) secret = [lat, lng];
     }
