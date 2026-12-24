@@ -1,0 +1,42 @@
+import type { Ceviri } from '@/i18n/cekirdek';
+import type { PANEL_SEO } from '@/i18n/tr/panel/seo';
+import menu from '@/i18n/en/panel/menu';
+
+const en = {
+  aciklama: 'How your website appears in search engines and on social media. The SEO fields of listings, blog posts and area pages are in their own editors.',
+  taslakNotu: 'SEO changes are saved as a draft.',
+  yayinYetkisi: 'Office admins have permission to publish.',
+  genel: 'Home page and whole website',
+  genelAciklama: 'Fields you leave blank are created automatically from your company name.',
+  yonlendirmeler: 'Redirects',
+  yonlendirmelerAciklama: 'Redirects are created automatically when the address of a listing, post or area page changes. You can add addresses from your old website here.',
+  yonlendirmeAra: 'Search redirects',
+  adresAra: 'Search addresses (e.g. /ilan/)',
+  bosSuzgec: 'No matching redirects',
+  bos: 'No redirects yet',
+  bosAciklama: 'When the address of a listing changes or a listing is deleted permanently, the redirect appears here.',
+  denetim: 'SEO check',
+  eskiAdres: 'Old address',
+  yeniAdres: 'New address',
+  tur: 'Type',
+  tarih: 'Date',
+  islemler: 'Actions',
+  gecici: 'Temporary',
+  kalici: 'Permanent',
+  silSoru: 'Delete this redirect?',
+  silAciklama: 'Visitors who go to {adres} will no longer be redirected.',
+  sil: 'Delete',
+  yonlendirmeSayisi: { one: '{n} redirect', other: '{n} redirects' },
+  paylasimGorseli: 'Sharing image',
+  paylasimAciklama: 'Shown when a link to your website is shared on WhatsApp, Facebook, LinkedIn or X.',
+  sitePaylasimGorseli: 'Website sharing image',
+  paylasimIpucu: 'Cropped to 1200×630 px. If you do not upload one, an image is created automatically with your company name and colours. Listing pages use their own photos.{ek}',
+  paylasimTaslakta: ' · In draft: it is used for sharing once you publish.',
+  dosyalar: 'Search engine files',
+  siteHaritasi: 'Sitemap',
+  siteHaritasiAciklama: 'Live listings and category, area and blog pages. Submit this address to Search Console.',
+  robotsAciklama: 'The office panel, previews and private links are hidden from search engines.',
+  taslakYonlendirme: 'To preview, publish or undo them, use {yer}.',
+  siteYonetimi: `${menu['oge.siteYonetimi']}`,
+} satisfies Ceviri<typeof PANEL_SEO>;
+export default en;

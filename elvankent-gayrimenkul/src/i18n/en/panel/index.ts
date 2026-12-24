@@ -1,13 +1,16 @@
 import type { Kayit } from '@/i18n/cekirdek';
 import abonelik from '@/i18n/en/panel/abonelik';
 import analitik from '@/i18n/en/panel/analitik';
+import arama from '@/i18n/en/panel/arama';
 import asama from '@/i18n/en/panel/asama';
 import asamaYonetimi from '@/i18n/en/panel/asama-yonetimi';
 import atama from '@/i18n/en/panel/atama';
 import bildirim from '@/i18n/en/panel/bildirim';
+import brosur from '@/i18n/en/panel/brosur';
 import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
 import denetim from '@/i18n/en/panel/denetim';
+import disaAktarma from '@/i18n/en/panel/disa-aktarma';
 import dogrulama from '@/i18n/en/panel/dogrulama';
 import dogrulamaKurali from '@/i18n/en/panel/dogrulama-kurali';
 import eslesmeIsareti from '@/i18n/en/panel/eslesme-isareti';
@@ -23,6 +26,10 @@ import gorev from '@/i18n/en/panel/gorev';
 import gorevIslem from '@/i18n/en/panel/gorev-islem';
 import gorevler from '@/i18n/en/panel/gorevler';
 import grafik from '@/i18n/en/panel/grafik';
+import guvenlik from '@/i18n/en/panel/guvenlik';
+import icerikDuzenleyici from '@/i18n/en/panel/icerik-duzenleyici';
+import icerikIslem from '@/i18n/en/panel/icerik-islem';
+import icerikler from '@/i18n/en/panel/icerikler';
 import ilanDogrulama from '@/i18n/en/panel/ilan-dogrulama';
 import ilanDuzenleyici from '@/i18n/en/panel/ilan-duzenleyici';
 import ilanIslem from '@/i18n/en/panel/ilan-islem';
@@ -34,6 +41,7 @@ import kayitDevri from '@/i18n/en/panel/kayit-devri';
 import kriterPaneli from '@/i18n/en/panel/kriter-paneli';
 import kurulum from '@/i18n/en/panel/kurulum';
 import kurulumListesi from '@/i18n/en/panel/kurulum-listesi';
+import medya from '@/i18n/en/panel/medya';
 import menu from '@/i18n/en/panel/menu';
 import musteriEylem from '@/i18n/en/panel/musteri-eylem';
 import musteriFormu from '@/i18n/en/panel/musteri-formu';
@@ -51,6 +59,8 @@ import satisIslem from '@/i18n/en/panel/satis-islem';
 import satisPanosu from '@/i18n/en/panel/satis-panosu';
 import seckiFormu from '@/i18n/en/panel/secki-formu';
 import seckiler from '@/i18n/en/panel/seckiler';
+import seo from '@/i18n/en/panel/seo';
+import seoFormu from '@/i18n/en/panel/seo-formu';
 import siteAdresi from '@/i18n/en/panel/site-adresi';
 import takvim from '@/i18n/en/panel/takvim';
 import takvimKaydi from '@/i18n/en/panel/takvim-kaydi';
@@ -65,13 +75,16 @@ import yetkiler from '@/i18n/en/panel/yetkiler';
 export const EN_PANEL: Kayit = {
   'panel/abonelik': abonelik,
   'panel/analitik': analitik,
+  'panel/arama': arama,
   'panel/asama': asama,
   'panel/asama-yonetimi': asamaYonetimi,
   'panel/atama': atama,
   'panel/bildirim': bildirim,
+  'panel/brosur': brosur,
   'panel/bugun': bugun,
   'panel/davet': davet,
   'panel/denetim': denetim,
+  'panel/disa-aktarma': disaAktarma,
   'panel/dogrulama': dogrulama,
   'panel/dogrulama-kurali': dogrulamaKurali,
   'panel/eslesme-isareti': eslesmeIsareti,
@@ -87,6 +100,10 @@ export const EN_PANEL: Kayit = {
   'panel/gorev-islem': gorevIslem,
   'panel/gorevler': gorevler,
   'panel/grafik': grafik,
+  'panel/guvenlik': guvenlik,
+  'panel/icerik-duzenleyici': icerikDuzenleyici,
+  'panel/icerik-islem': icerikIslem,
+  'panel/icerikler': icerikler,
   'panel/ilan-dogrulama': ilanDogrulama,
   'panel/ilan-duzenleyici': ilanDuzenleyici,
   'panel/ilan-islem': ilanIslem,
@@ -98,6 +115,7 @@ export const EN_PANEL: Kayit = {
   'panel/kriter-paneli': kriterPaneli,
   'panel/kurulum': kurulum,
   'panel/kurulum-listesi': kurulumListesi,
+  'panel/medya': medya,
   'panel/menu': menu,
   'panel/musteri-eylem': musteriEylem,
   'panel/musteri-formu': musteriFormu,
@@ -115,6 +133,8 @@ export const EN_PANEL: Kayit = {
   'panel/satis-panosu': satisPanosu,
   'panel/secki-formu': seckiFormu,
   'panel/seckiler': seckiler,
+  'panel/seo': seo,
+  'panel/seo-formu': seoFormu,
   'panel/site-adresi': siteAdresi,
   'panel/takvim': takvim,
   'panel/takvim-kaydi': takvimKaydi,
