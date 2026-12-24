@@ -186,7 +186,7 @@ describe('SEO-05/06: metadata üretici (önizleme = taslak, yayın = canlı)', (
     assert.equal(m.openGraph.url, undefined);
     // Kod tabanında sabit kiracı alan adı yok
     for (const f of ['src/modules/seo/site-metadata.ts', 'src/modules/seo/og.ts', 'src/app/t/[tenant]/layout.tsx', 'src/app/t/[tenant]/site-haritasi-xml/route.ts', 'src/app/t/[tenant]/robots.txt/route.ts']) {
-      assert.doesNotMatch(read(f), /elvankentgayrimenkul\.com/, f);
+      assert.doesNotMatch(read(f), /elvankent|ornek-gayrimenkul/i, f);
     }
   });
 

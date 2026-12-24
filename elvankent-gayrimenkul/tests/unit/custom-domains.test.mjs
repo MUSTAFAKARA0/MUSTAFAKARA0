@@ -37,7 +37,7 @@ const fn = (name) => {
   assert.ok(start >= 0, `${name} tanımı yok`);
   return SQL.slice(start, SQL.indexOf('\n$$;', start));
 };
-const ENV = { PLATFORM_ROOT_DOMAIN: 'karayapp.com', KARAY_HOSTS: 'karay.com.tr,www.karay.com.tr', NEXT_PUBLIC_SITE_URL: 'https://www.elvankentgayrimenkul.com', DOMAIN_RESERVED_SUFFIXES: 'ic.karay.net' };
+const ENV = { PLATFORM_ROOT_DOMAIN: 'karayapp.com', KARAY_HOSTS: 'karay.com.tr,www.karay.com.tr', NEXT_PUBLIC_SITE_URL: 'https://www.ornek-gayrimenkul.example', DOMAIN_RESERVED_SUFFIXES: 'ic.karay.net' };
 const policy = domainConfigFromEnv(ENV).policy;
 const prodPolicy = domainConfigFromEnv({ ...ENV, SITE_ENV: 'production' }).policy;
 const ORG_A = '11111111-1111-4111-8111-111111111111';
@@ -102,7 +102,7 @@ describe('CD-02 kullanıcı girişi (katı)', () => {
 
 describe('CD-03 KARAY / platform ad alanı koruması', () => {
   test('platform kökü, KARAY alan adları, varsayılan site, barındırma önizlemesi ve ek liste (alt alan adları dâhil) reddedilir', () => {
-    for (const h of ['karayapp.com', 'ofis1.karayapp.com', 'www.karayapp.com', 'karay.com.tr', 'www.karay.com.tr', 'panel.karay.com.tr', 'elvankentgayrimenkul.com', 'www.elvankentgayrimenkul.com', 'proje.vercel.app', 'x.ic.karay.net']) {
+    for (const h of ['karayapp.com', 'ofis1.karayapp.com', 'www.karayapp.com', 'karay.com.tr', 'www.karay.com.tr', 'panel.karay.com.tr', 'ornek-gayrimenkul.example', 'www.ornek-gayrimenkul.example', 'proje.vercel.app', 'x.ic.karay.net']) {
       assert.equal(parseDomainInput(h, policy).error, 'reserved', h);
     }
     // Benzer ama farklı adlar ayrılmış sayılmaz
@@ -173,11 +173,11 @@ describe('CD-06 DNS soyutlaması', () => {
 
 describe('CD-07 kiracı çözümleme önceliği', () => {
   const surface = karayHostConfigFromEnv(ENV);
-  const hostCfg = { defaultSlug: DEFAULT_TENANT_KEY, platformRootDomain: 'karayapp.com', defaultHosts: ['elvankentgayrimenkul.com', 'www.elvankentgayrimenkul.com'] };
+  const hostCfg = { defaultSlug: DEFAULT_TENANT_KEY, platformRootDomain: 'karayapp.com', defaultHosts: ['ornek-gayrimenkul.example', 'www.ornek-gayrimenkul.example'] };
   test('KARAY → paylaşılan/varsayılan → platform alt alan adı → özel alan adı', () => {
     assert.equal(resolveRequestSurface('/', 'karay.com.tr', surface).route.kind, 'karay-rewrite');
     assert.equal(tenantKeyForHost('localhost:3000', hostCfg), DEFAULT_TENANT_KEY);
-    assert.equal(tenantKeyForHost('www.elvankentgayrimenkul.com', hostCfg), DEFAULT_TENANT_KEY);
+    assert.equal(tenantKeyForHost('www.ornek-gayrimenkul.example', hostCfg), DEFAULT_TENANT_KEY);
     assert.equal(tenantKeyForHost('ofis1.karayapp.com', hostCfg), 'ofis1');
     assert.equal(tenantKeyForHost('WWW.Ornek-Emlak.com.', hostCfg), 'www.ornek-emlak.com');
     // Platform ad alanında hiçbir ad özel alan adı olarak çözülmez; ofis adına uymayan ad başka ofisin sitesini de açmaz (404)

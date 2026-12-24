@@ -1,6 +1,6 @@
 # KARAYS
 
-Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi web sitesi, ilan yönetimi, CRM'i, alan adı, markası ve yalıtılmış verisi olur. "Elvankent Gayrimenkul" depodaki örnek (varsayılan) ofistir. Klasör adı tarihsel nedenlerle `elvankent-gayrimenkul` olarak kalmıştır.
+Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi web sitesi, ilan yönetimi, CRM'i, alan adı, markası ve yalıtılmış verisi olur. "Örnek Gayrimenkul" depodaki örnek (varsayılan) ofistir. Klasör adı tarihsel nedenlerle `elvankent-gayrimenkul` olarak kalmıştır.
 
 - **Ziyaretçi:** gelişmiş arama ve filtreler, SEO dostu kategori ve bölge sayfaları, 4K fotoğraflardan üretilen hızlı galeri (tam ekran, yakınlaştırma, klavye/kaydırma), gizlilik korumalı harita, WhatsApp/telefon, bilgi-randevu-değerleme formları, favoriler ve karşılaştırma (üyeliksiz), paylaşım, müşteriye özel ilan seçkileri, blog, dinamik paylaşım görselleri.
 - **Ofis paneli (`/admin`):** özet panel, otomatik kaydeden ilan sihirbazı, 4K fotoğraf yükleme (devam ettirilebilir), sıralama/kapak/döndürme, QR kod ve PDF broşür, CRM (talepler, müşteriler, arama kriterleri, görevler ve Bugün, satış panosu, takvim, randevular), KARAYS Match, Akıllı Sunum, Talep Radar, analitik, medya kütüphanesi, blog ve sayfalar, bölge sayfaları, SEO ve yönlendirmeler, şirket ayarları (white-label), kullanıcılar ve roller, güvenlik kayıtları, veri dışa aktarma.
