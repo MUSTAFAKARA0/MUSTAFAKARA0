@@ -17,6 +17,9 @@ import fotograflar from '@/i18n/en/panel/fotograflar';
 import genelBakis from '@/i18n/en/panel/genel-bakis';
 import giris from '@/i18n/en/panel/giris';
 import girisSayfasi from '@/i18n/en/panel/giris-sayfasi';
+import gorev from '@/i18n/en/panel/gorev';
+import gorevIslem from '@/i18n/en/panel/gorev-islem';
+import gorevler from '@/i18n/en/panel/gorevler';
 import grafik from '@/i18n/en/panel/grafik';
 import ilanDogrulama from '@/i18n/en/panel/ilan-dogrulama';
 import ilanDuzenleyici from '@/i18n/en/panel/ilan-duzenleyici';
@@ -38,6 +41,7 @@ import ortak from '@/i18n/en/panel/ortak';
 import oturum from '@/i18n/en/panel/oturum';
 import ozellikler from '@/i18n/en/panel/ozellikler';
 import randevuFormu from '@/i18n/en/panel/randevu-formu';
+import randevular from '@/i18n/en/panel/randevular';
 import roller from '@/i18n/en/panel/roller';
 import satis from '@/i18n/en/panel/satis';
 import satisIslem from '@/i18n/en/panel/satis-islem';
@@ -45,6 +49,8 @@ import satisPanosu from '@/i18n/en/panel/satis-panosu';
 import seckiFormu from '@/i18n/en/panel/secki-formu';
 import seckiler from '@/i18n/en/panel/seckiler';
 import siteAdresi from '@/i18n/en/panel/site-adresi';
+import takvim from '@/i18n/en/panel/takvim';
+import takvimKaydi from '@/i18n/en/panel/takvim-kaydi';
 import talepAyrintisi from '@/i18n/en/panel/talep-ayrintisi';
 import talepEkrani from '@/i18n/en/panel/talep-ekrani';
 import talepFormu from '@/i18n/en/panel/talep-formu';
@@ -71,6 +77,9 @@ export const EN_PANEL: Kayit = {
   'panel/genel-bakis': genelBakis,
   'panel/giris': giris,
   'panel/giris-sayfasi': girisSayfasi,
+  'panel/gorev': gorev,
+  'panel/gorev-islem': gorevIslem,
+  'panel/gorevler': gorevler,
   'panel/grafik': grafik,
   'panel/ilan-dogrulama': ilanDogrulama,
   'panel/ilan-duzenleyici': ilanDuzenleyici,
@@ -92,6 +101,7 @@ export const EN_PANEL: Kayit = {
   'panel/oturum': oturum,
   'panel/ozellikler': ozellikler,
   'panel/randevu-formu': randevuFormu,
+  'panel/randevular': randevular,
   'panel/roller': roller,
   'panel/satis': satis,
   'panel/satis-islem': satisIslem,
@@ -99,6 +109,8 @@ export const EN_PANEL: Kayit = {
   'panel/secki-formu': seckiFormu,
   'panel/seckiler': seckiler,
   'panel/site-adresi': siteAdresi,
+  'panel/takvim': takvim,
+  'panel/takvim-kaydi': takvimKaydi,
   'panel/talep-ayrintisi': talepAyrintisi,
   'panel/talep-ekrani': talepEkrani,
   'panel/talep-formu': talepFormu,

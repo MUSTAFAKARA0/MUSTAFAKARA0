@@ -20,5 +20,10 @@ const en = {
   not: 'Note',
   vazgec: 'Cancel',
   kaydet: 'Save appointment',
+  'islem.confirmed': 'Confirm',
+  'islem.completed': 'Mark as completed',
+  'islem.cancelled': 'Cancel appointment',
+  'islem.requested': 'Reopen',
+  iptalSoru: 'Cancel this appointment?',
 } satisfies Ceviri<typeof RANDEVU_FORMU>;
 export default en;
