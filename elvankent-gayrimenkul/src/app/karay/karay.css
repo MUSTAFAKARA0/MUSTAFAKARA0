@@ -194,6 +194,10 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 @media (max-width: 25.9rem) {
   .ky-dil li:has([aria-current]) { display: none; }
 }
+/* 352 px altında İngilizce "Contact us" sığmaz: aynı bağlantı menüde ve hero'da durur */
+@media (max-width: 21.9rem) {
+  .ky-dil:lang(en) ~ .ky-btn { display: none; }
+}
 .ky-burger { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1.5px solid var(--ky-line-2); border-radius: var(--ky-r-sm); background: var(--ky-surf); }
 .ky-burger span { display: grid; gap: 6px; }
 .ky-burger i { display: block; width: 1.15rem; height: 2px; border-radius: 2px; background: var(--ky-ink); }
