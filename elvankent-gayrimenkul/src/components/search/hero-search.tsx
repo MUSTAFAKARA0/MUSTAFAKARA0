@@ -147,7 +147,7 @@ export function HeroSearch({ options, tone = 'photo', initialListingType = 'sale
               if (!types.length) return null;
               return (
                 <optgroup key={cat} label={label}>
-                  <option value={`c:${cat}`}>{t('kategoriTumu', { ad: label.toLocaleLowerCase(t.locale === 'tr' ? 'tr-TR' : 'en-GB') })}</option>
+                  <option value={`c:${cat}`}>{t('kategoriTumu', { ad: t.locale === 'tr' ? label.toLocaleLowerCase('tr-TR') : label })}</option>
                   {types.map((tip) => (
                     <option key={tip.slug} value={`t:${tip.slug}`}>
                       {propertyTypeName(tip, tKatalog)}

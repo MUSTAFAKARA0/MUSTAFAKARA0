@@ -21,6 +21,7 @@ export const ILAN_ALANLARI = modul('site/ilan-alanlari', {
   takas: 'Takas',
   takasOlur: 'Değerlendirilir',
   yok: 'Yok',
+  balkonYok: 'Yok',
   alan: 'Alan',
   brutAlan: 'Brüt alan',
   netAlan: 'Net alan',

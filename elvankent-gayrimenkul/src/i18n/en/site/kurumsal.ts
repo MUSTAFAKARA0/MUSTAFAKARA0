@@ -11,18 +11,18 @@ const en = {
 ## How we work
 
 - We visit every property in person and share complete and accurate information.
-- We assess prices together with current listings and market conditions in the area.
+- We assess prices against current listings and market conditions in the area.
 - We keep buyers, sellers, tenants and owners regularly informed throughout.`,
   'baslik.services': 'Our services',
   'aciklama.services': 'Advice on selling, letting, pricing and title deed procedures.',
   'metin.services': `## Selling
 
-We manage the process with you, from the listing to the title deed, to bring your property together with the right buyer.
+We manage the process with you, from the listing to the title deed, to match your property with the right buyer.
 
 - Visiting the property and gathering complete information
 - Preparing the listing text and photos
 - Talking to prospective buyers and arranging viewings
-- Following the paperwork and each step up to the title deed transfer
+- Keeping track of the paperwork and each step up to the title deed transfer
 
 ## Letting
 

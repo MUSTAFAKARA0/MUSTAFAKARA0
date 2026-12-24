@@ -3,7 +3,7 @@ import type { TALEP_SONUCU } from '@/i18n/tr/site/talep-sonucu';
 
 const en = {
   'basari.contact': 'We have received your message. We will get back to you as soon as possible.',
-  'basari.listing': 'We have received your enquiry. We will call you about the listing as soon as possible.',
+  'basari.listing': 'We have received your enquiry. We will contact you about the listing as soon as possible.',
   'basari.appointment': 'We have received your viewing request. We will contact you to confirm availability.',
   'basari.valuation': 'We have received your valuation request. We will review the details and contact you.',
   'basari.arama': 'We have received your enquiry. We will contact you about properties that match what you are looking for.',

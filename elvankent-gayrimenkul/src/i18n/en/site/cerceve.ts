@@ -8,7 +8,7 @@ const en = {
   whatsappIleYazin: 'Message us on WhatsApp',
   calismaSaatleri: 'Opening hours',
   ilanAra: 'Search listings',
-  aramaOrnegi: 'Area, name or listing no.',
+  aramaOrnegi: 'Area, listing title or no.',
   ara: 'Search',
   hizliKesif: 'Quick links',
   haritadaAra: 'Search on the map',

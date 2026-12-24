@@ -21,6 +21,7 @@ const en = {
   takas: 'Part exchange',
   takasOlur: 'Considered',
   yok: 'No',
+  balkonYok: 'None',
   alan: 'Area',
   brutAlan: 'Gross area',
   netAlan: 'Net area',

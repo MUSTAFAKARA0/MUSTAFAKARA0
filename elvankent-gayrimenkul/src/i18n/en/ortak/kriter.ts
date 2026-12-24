@@ -3,7 +3,7 @@ import type { KRITER } from '@/i18n/tr/ortak/kriter';
 
 const en = {
   // Virgüllü örnek verilmez: sayı alanı virgülü yalnız parseWholeNumber(…, 'en') ile kabul eder
-  tutarRakam: 'Enter the amount in digits (e.g. 4500000).',
+  tutarRakam: 'Enter the amount in digits (e.g. 4,500,000).',
   tutarNegatif: 'The amount cannot be negative.',
   alanRakam: 'Enter the area in digits.',
   alanTamSayi: 'Enter the area as a whole number.',

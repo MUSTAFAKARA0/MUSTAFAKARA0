@@ -38,7 +38,8 @@ export function formatNumber(n: number, locale: Locale = 'tr'): string {
 }
 
 export function formatCompact(n: number, locale: Locale = 'tr'): string {
-  return sayi(locale, 'kisa', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  const metin = sayi(locale, 'kisa', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  return locale === 'tr' ? metin : metin.toUpperCase(); // İngilizcede "3m" metre gibi okunur → "3M"
 }
 
 export function formatArea(m2: number | null | undefined, locale: Locale = 'tr'): string | null {

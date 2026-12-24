@@ -3,7 +3,7 @@ import type { KATALOG } from '@/i18n/tr/taksonomi/katalog';
 
 const en = {
   'tip.daire': 'Apartment',
-  'tip.rezidans': 'Serviced residence',
+  'tip.rezidans': 'Residence apartment',
   'tip.mustakil-ev': 'Detached house',
   'tip.villa': 'Villa',
   'tip.dubleks': 'Duplex',

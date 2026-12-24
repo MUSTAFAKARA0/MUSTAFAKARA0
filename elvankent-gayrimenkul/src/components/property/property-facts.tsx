@@ -89,7 +89,7 @@ export function DetailsTable({ p }: { p: PropertyDetail }) {
             [t('netAlan'), formatArea(p.netM2)],
             [t('odaSayisi'), p.roomsLabel],
             [t('banyo'), p.bathroomCount ? String(p.bathroomCount) : null],
-            [t('balkon'), p.balconyCount ? String(p.balconyCount) : p.balconyCount === 0 ? t('yok') : null],
+            [t('balkon'), p.balconyCount ? String(p.balconyCount) : p.balconyCount === 0 ? t('balkonYok') : null],
             [t('bulunduguKat'), etiket.kat(p.floor)],
             [t('katSayisi'), p.totalFloors ? String(p.totalFloors) : null],
             [t('binaYasi'), p.buildingAge === null ? null : p.buildingAge === 0 ? t('sifirBina') : String(p.buildingAge)],

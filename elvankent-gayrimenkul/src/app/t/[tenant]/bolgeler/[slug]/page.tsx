@@ -109,7 +109,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
                     <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">{t('medyan')}</span>
                   </p>
                   <p className="numeric mt-2 text-sm text-muted-foreground">
-                    {t('aralik', { enAz: formatCompact(st.min), enCok: t('tutar', { sayi: formatCompact(st.max), birim: birim(st.currency) }) })}
+                    {t('aralik', { enAz: t.locale === 'tr' ? formatCompact(st.min) : t('tutar', { sayi: formatCompact(st.min), birim: birim(st.currency) }), enCok: t('tutar', { sayi: formatCompact(st.max), birim: birim(st.currency) }) })}
                     {st.medianPerM2 ? ` · ${t('m2Medyani', { tutar: t('tutar', { sayi: formatNumber(st.medianPerM2), birim: '₺' }) })}` : ''}
                   </p>
                 </div>
