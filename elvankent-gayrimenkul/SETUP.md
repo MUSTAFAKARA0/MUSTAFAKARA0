@@ -28,7 +28,7 @@ V1'de ilk dört dosya (`20260922000001…04`) zaten uygulanmıştır. **Bunları
 - **Supabase CLI (önerilir):** `supabase link --project-ref PROJE` ardından `supabase db push`. CLI hangi dosyaların uygulandığını takip eder, yalnızca eksik olanları çalıştırır.
 - **SQL Editor:** her dosyanın içeriğini sırayla yapıştırıp çalıştırın. Bir dosya hata verirse **sonrakilere geçmeyin**; hatayı giderin.
 
-Migration'lar V1 verisini korur ve taşır: ilanlar, fotoğraflar, iletişim talepleri, işletme ayarları ve yönlendirmeler varsayılan kiracıya (Elvankent Gayrimenkul) bağlanır. V1'deki yönetici hesapları varsayılan kiracının **sahibi (owner)** olur.
+Migration'lar V1 verisini korur ve taşır: ilanlar, fotoğraflar, iletişim talepleri, işletme ayarları ve yönlendirmeler varsayılan kiracıya (Örnek Gayrimenkul) bağlanır. V1'deki yönetici hesapları varsayılan kiracının **sahibi (owner)** olur.
 
 ### 3. Ortam değişkenlerini güncelleyin (Vercel › Project Settings › Environment Variables)
 
@@ -65,8 +65,8 @@ Supabase anahtarını yenileyecekseniz sırrı önce tanımlayın ve en az 7 gü
 
 Dashboard › **Authentication › URL Configuration**:
 
-- **Site URL:** `https://elvankentgayrimenkul.com`
-- **Redirect URLs:** `https://elvankentgayrimenkul.com/admin/auth/callback` (şifre sıfırlama bağlantıları bu adrese döner; özel alan adı eklenen her ofis için de ekleyin)
+- **Site URL:** `https://ornek-gayrimenkul.example`
+- **Redirect URLs:** `https://ornek-gayrimenkul.example/admin/auth/callback` (şifre sıfırlama bağlantıları bu adrese döner; özel alan adı eklenen her ofis için de ekleyin)
 
 Önerilen: Authentication › Providers › Email'de **"Allow new users to sign up" kapalı** olsun (kullanıcılar panelden eklenir).
 
@@ -108,6 +108,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
    - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
    - **Paket matrisini açın:** `supabase/ops/feature_matrix/06_activate.sql`. Açılana kadar paket hakları eski dört sütundan okunur: Başlangıç ve Profesyonel ofis kendi alan adını ekleyemez, tanıtım sayfasındaki paket tablosu ise matrisi gösterir. Durum: `/platform/planlar` ekranında kutular yerine özellik listesi görünüyorsa matris açıktır.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
+   - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Şirket Ayarları**'ndan değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
 

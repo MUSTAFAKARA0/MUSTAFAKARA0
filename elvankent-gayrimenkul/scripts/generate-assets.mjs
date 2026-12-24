@@ -489,8 +489,9 @@ const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="${brand.primary}"/>
   <path d="M0 630 L 1200 380 L 1200 630 Z" fill="${brand.primaryDark}"/>
-  <g transform="translate(96 150) scale(3)">${iconSvg.replace(/<\/?svg[^>]*>/g, '')}</g>
-  <text x="96" y="430" font-family="DejaVu Serif, Georgia, serif" font-size="76" fill="${brand.cream}">Elvankent Gayrimenkul</text>
+  <rect x="96" y="150" width="180" height="180" rx="40" fill="${brand.cream}"/>
+  <text x="186" y="268" text-anchor="middle" font-family="DejaVu Serif, Georgia, serif" font-size="80" font-weight="700" fill="${brand.primary}">ÖG</text>
+  <text x="96" y="430" font-family="DejaVu Serif, Georgia, serif" font-size="76" fill="${brand.cream}">Örnek Gayrimenkul</text>
   <text x="98" y="490" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" fill="#D8C49F" letter-spacing="2">Satılık ve kiralık konut, ticari gayrimenkul ve arsa</text>
 </svg>`;
 

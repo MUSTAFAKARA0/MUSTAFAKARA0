@@ -23,7 +23,7 @@ function traits(t: (typeof THEMES)[keyof typeof THEMES]): [string, string][] {
 
 /**
  * KARAY sayfasındaki tema vitrini (açık zemin). Önizleme, emlak ofisi sitelerinin kullandığı GERÇEK tema
- * motoruyla (aynı tokenlar, aynı CSS) çizilir; örnek marka adı "Örnek Gayrimenkul"dür
+ * motoruyla (aynı tokenlar, aynı CSS) çizilir; örnek marka adı "Örnek Ofis"tir
  * (gerçek bir müşteri değildir). Her tema kendi önerilen paletiyle gösterilir.
  * Varsayılan yapılandırma sunucuda üretilip verilir: şema doğrulayıcısı (zod) tarayıcıya gitmez.
  * Radyo grubu klavyeyle gezilir (ok tuşları, Home/End; "roving tabindex").
@@ -94,7 +94,7 @@ export function ThemeShowcase({ baseConfig }: { baseConfig: SiteConfig }) {
           {/* key: tema değişince önizleme yeniden bağlanır */}
           <div key={active}>
             <DeviceFrame title={`${theme.name} teması · örnek site`}>
-              <LivePreview config={config} brand={{ primary_color: null, accent_color: null }} darkAllowed name="Örnek Gayrimenkul" label={`${theme.name} teması örnek site önizlemesi`} />
+              <LivePreview config={config} brand={{ primary_color: null, accent_color: null }} darkAllowed name="Örnek Ofis" label={`${theme.name} teması örnek site önizlemesi`} />
             </DeviceFrame>
           </div>
         </div>

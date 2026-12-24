@@ -5,13 +5,13 @@
 **Akış:** web formu → `submit_lead` (veritabanı: müşteri + talep [+ randevu]) → CRM (Talepler) → panel menüsünde "yeni" rozeti → yanıt gönderildikten sonra e-posta → `notification_deliveries` kaydı (Ayarlar › Bildirimler › Son bildirimler).
 
 **Kurulum (Resend):**
-1. resend.com › Domains › alan adınızı ekleyin (ör. `elvankentgayrimenkul.com`; ayrı alt alan `bildirim.` da olur).
+1. resend.com › Domains › alan adınızı ekleyin (ör. `ornek-gayrimenkul.example`; ayrı alt alan `bildirim.` da olur).
 2. Resend'in verdiği kayıtları DNS sağlayıcınıza girin:
    - **SPF** (TXT, `send` alt alanı) — Resend'in gönderim sunucularına izin.
    - **DKIM** (TXT `resend._domainkey`) — e-postaların imzalanması.
    - **DMARC** (önerilir, TXT `_dmarc`): başlangıç için `v=DMARC1; p=none; rua=mailto:dmarc@alanadiniz.com`; birkaç hafta rapor izledikten sonra `p=quarantine`.
 3. Alan adı "Verified" olduktan sonra API anahtarı oluşturun (yalnızca "Sending access").
-4. Vercel ortam değişkenleri: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM="Elvankent Gayrimenkul <bildirim@alanadiniz.com>"`, isteğe bağlı `EMAIL_REPLY_TO`.
+4. Vercel ortam değişkenleri: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM="Örnek Gayrimenkul <bildirim@alanadiniz.com>"`, isteğe bağlı `EMAIL_REPLY_TO`.
 5. Panel › Ayarlar › Bildirimler: alıcı adresleri (en fazla 5; boşsa şirket e-postası) → **Test e-postası gönder**.
 6. Supabase Auth e-postaları (şifre sıfırlama) için de aynı hesabın SMTP bilgilerini girin: Supabase › Authentication › Emails › SMTP Settings (host `smtp.resend.com`, port 465, kullanıcı `resend`, şifre = API anahtarı). Supabase'in varsayılan e-posta servisi saatte birkaç e-postayla sınırlıdır ve canlı kullanım için değildir.
 

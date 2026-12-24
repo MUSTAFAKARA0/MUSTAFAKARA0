@@ -1,5 +1,5 @@
 -- =============================================================================
--- DEMO ilanları (varsayılan kiracı: Elvankent Gayrimenkul)
+-- DEMO ilanları (varsayılan kiracı: Örnek Gayrimenkul)
 --
 -- Bu dosyadaki TÜM ilanlar is_demo = true olarak işaretlidir, başlıkları "DEMO –"
 -- ile başlar ve GERÇEK BİR MÜLKÜ TEMSİL ETMEZ. Fiyatlar ve özellikler örnek
@@ -335,3 +335,15 @@ begin
   update public.properties set price = 2990000 where id = v_id;
 end;
 $$;
+
+-- Varsayılan ofisin görünen adı (geçişlerin kurduğu eski ad yerine örnek ad; kısa ad ve ilan no öneki değişmez)
+update public.organizations set name = 'Örnek Gayrimenkul'
+ where is_default and name = 'Elvankent Gayrimenkul';
+update public.organization_settings s
+   set display_name = replace(s.display_name, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul'),
+       description = replace(s.description, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
+  from public.organizations o
+ where o.id = s.organization_id and o.is_default;
+update public.pages p set body = replace(p.body, 'Elvankent Gayrimenkul', 'Örnek Gayrimenkul')
+  from public.organizations o
+ where o.id = p.organization_id and o.is_default and p.body like '%Elvankent Gayrimenkul%';

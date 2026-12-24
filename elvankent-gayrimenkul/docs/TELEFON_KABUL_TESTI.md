@@ -76,7 +76,7 @@ Bu işlemi siz yaparsınız; kimse sizin yerinize açamaz.
 6. Deneme: Çıkış yapın, tekrar girin. Şifreden sonra kod istenir › kodu girin › **Doğrula ve devam et**.
 
 **Yedekleme (önemli):** Bu sistemde ayrı "yedek kurtarma kodları" **yoktur**. Telefonunuzu kaybetme riskine karşı:
-- 4. adımda gösterilen **kurulum anahtarını** (QR'ın yanındaki metin) parola yöneticinize "Elvankent panel MFA anahtarı" başlığıyla kaydedin; yeni telefona aynı anahtarla kurabilirsiniz. Anahtarı ekran görüntüsü olarak galeride, e-postada veya mesajda saklamayın.
+- 4. adımda gösterilen **kurulum anahtarını** (QR'ın yanındaki metin) parola yöneticinize "Ofis paneli MFA anahtarı" başlığıyla kaydedin; yeni telefona aynı anahtarla kurabilirsiniz. Anahtarı ekran görüntüsü olarak galeride, e-postada veya mesajda saklamayın.
 - Google Authenticator'da Google hesabı yedeklemesini veya Microsoft Authenticator'da bulut yedeğini açabilirsiniz.
 - Son çare: Supabase › Authentication › Users › hesabınız › **MFA factors** › faktörü silin; sonra panelden yeniden kurun (yalnızca Supabase hesabınıza erişen kişi yapabilir).
 - Ofis çalışanları için: ofis sahibi Panel › Kullanıcılar › kişi › ⋯ › **İki adımlı doğrulamayı sıfırla**.

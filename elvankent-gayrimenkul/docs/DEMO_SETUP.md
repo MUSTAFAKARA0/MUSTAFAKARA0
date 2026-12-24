@@ -26,7 +26,7 @@ Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projes
 | `supabase/demo/01…05` SQL dosyaları: migration'lar doğru sırada; 12 DEMO ilan; yönetici yetkisi | Supabase'de yeni `ofis-demo-test` projesini açmak |
 | SQL dosyalarında koruma: 01 yalnızca **boş** veritabanında çalışır ve veritabanını "DEMO" olarak işaretler. 02–06 bu işaret yoksa hiçbir şey yapmadan durur. **Bu koruma yalnız işarete bakar:** "DEMO" işareti taşıyan bir veritabanı sonradan canlı kullanıma geçtiyse koruma durdurmaz; `supabase/demo/` dosyaları canlı kullanılan hiçbir veritabanında çalıştırılmaz. | SQL dosyalarını (01–06) SQL Editor'de sırayla çalıştırmak |
 | `SITE_ENV=demo`: bütün sayfalarda `noindex`, robots.txt'de site haritası yok, "DEMO ORTAMI" şeridi görünür | Demo yönetici kullanıcısını ve şifresini oluşturmak |
-| `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Elvankent) bağlanır | Vercel'de yeni `ofis-demo-test` projesini açmak ve ortam değişkenlerini girmek |
+| `*.vercel.app` adresleri otomatik olarak varsayılan ofise (Örnek Gayrimenkul) bağlanır | Vercel'de yeni `ofis-demo-test` projesini açmak ve ortam değişkenlerini girmek |
 | Demo görselleri kodun içinde (`public/demo`), ayrıca yükleme gerekmez | Supabase Auth adres ayarlarını yapmak |
 | Yerelde prova edildi: boş veritabanına 01→05 tek sorgu olarak uygulandı, 12 ilan ve yönetici oluştu, koruma testleri geçti | Telefon kabul testi |
 
@@ -34,7 +34,7 @@ Demo, canlıdan tamamen ayrı iki parçadan oluşur: **ayrı bir Supabase projes
 
 ## ⚠️ Başlamadan önce: mevcut canlı Vercel projeniz
 
-V1 için daha önce bir Vercel projesi oluşturduysanız (ör. `elvankentgayrimenkul.com`):
+V1 için daha önce bir Vercel projesi oluşturduysanız (ör. `ornek-gayrimenkul.example`):
 
 1. Açın: Vercel › o proje › **Settings › Environments › Production › Branch Tracking**.
 2. Orada `claude/elvankent-real-estate-platform-vxq9dj` yazıyorsa bu dala yapılan her gönderim canlıya dağıtılır. Bu durumda V2 kodu canlıdaki V1 veritabanıyla çalışıyor olabilir.
@@ -133,7 +133,7 @@ Supabase › **Authentication › Users** › **Add user** › **Create new user
 2. Hiçbir satırı değiştirmeyin; dosya demo veritabanındaki tek kullanıcıyı kendisi bulur. Metnin sonuna bir kez tıklayın (seçili bir yer kalmasın) → **Run**.
 3. Sonuç tablosunda `e-postanız | owner | true` görünmeli.
 
-Bu hesap demo ofisinin **sahibi** olur ve `/platform` (KARAY süper admin) ekranına da erişir. Bu, kurulumu tek hesapla başlatmak için geçicidir: platform sahibi (KARAY) ile müşteri ofisi (Elvankent) ayrı şirketlerdir. Elvankent için ayrı bir sahip hesabı açtıktan sonra kendi hesabınızın ofis üyeliğini kaldırmanız önerilir (docs/PLATFORM_VE_KIRACI.md › "Hesapları ayırma").
+Bu hesap demo ofisinin **sahibi** olur ve `/platform` (KARAY süper admin) ekranına da erişir. Bu, kurulumu tek hesapla başlatmak için geçicidir: platform sahibi (KARAY) ile müşteri ofisi (Örnek Gayrimenkul) ayrı şirketlerdir. Bu ofis için ayrı bir sahip hesabı açtıktan sonra kendi hesabınızın ofis üyeliğini kaldırmanız önerilir (docs/PLATFORM_VE_KIRACI.md › "Hesapları ayırma").
 
 ### 2.4 Sonradan eklenen güncellemeler (kurulu demo için)
 [06_platform_updates.sql](https://raw.githubusercontent.com/MUSTAFAKARA0/MUSTAFAKARA0/claude/elvankent-real-estate-platform-vxq9dj/elvankent-gayrimenkul/supabase/demo/06_platform_updates.sql): SQL Editor › New query › yapıştır › Run. Tekrar çalıştırılabilir; veri silmez. (Çalıştırılmasa da site çalışır; bu dosya ofis listesinin herkese açık anahtarla çekilmesini kapatır, panel hızlandırma fonksiyonunu, KARAY › Web Siteleri tablolarını ve marka taslak/yayın akışını ekler. Web Siteleri ekranında kayıt yapabilmek için gereklidir.)
