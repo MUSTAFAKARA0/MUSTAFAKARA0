@@ -122,7 +122,9 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     const kind = classifyRegionError(error);
     await reportError({
       kind: 'server',
+      // i18n-disi: yalnız sunucu günlüğü
       name: 'CustomerRegionFilterError',
+      // i18n-disi: yalnız sunucu günlüğü
       message: `Müşteri bölge süzgeci sorgusu başarısız (${kind === 'unavailable' ? 'şema eksik' : 'beklenmeyen'}): ${error.code ?? '-'} ${error.message}`,
       routePath: '/admin/musteriler',
       routeType: 'render',
@@ -130,7 +132,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     });
     if (kind === 'unavailable') return { rows: [], total: 0, pageCount: 0, regionUnavailable: true };
   }
-  if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`);
+  if (error && error.code !== 'PGRST103') throw new Error(`Müşteriler yüklenemedi: ${error.message}`); // i18n-disi: yalnız sunucu günlüğü
   type Row = {
     id: string;
     full_name: string;
@@ -218,7 +220,7 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
     .eq('organization_id', ctx.org.id)
     .is('deleted_at', null)
     .maybeSingle();
-  if (rawError) throw new Error(`Müşteri yüklenemedi: ${rawError.message}`);
+  if (rawError) throw new Error(`Müşteri yüklenemedi: ${rawError.message}`); // i18n-disi: yalnız sunucu günlüğü
   if (!raw) return null;
   const c = raw as unknown as Record<string, string | null> & { source: LeadSource | null };
   const customer: CustomerProfile = {
@@ -265,7 +267,7 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
   ]);
   for (const r of [leads, appointments, collections, contacts, links]) {
     const e = (r as { error?: { message: string } | null }).error;
-    if (e) throw new Error(`Müşteri ayrıntısı yüklenemedi: ${e.message}`);
+    if (e) throw new Error(`Müşteri ayrıntısı yüklenemedi: ${e.message}`); // i18n-disi: yalnız sunucu günlüğü
   }
   return {
     customer,

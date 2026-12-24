@@ -1,4 +1,6 @@
 import 'server-only';
+import { getT } from '#i18n';
+import { ESLESMELER } from '@/i18n/tr/panel/eslesmeler';
 import { isUuid } from '@/lib/utils';
 import { chunkIds } from '@/lib/supabase/fetch-all';
 import type { OrgContext } from '@/platform/auth/session';
@@ -104,7 +106,7 @@ export async function getCriteriaMatches(
     for (const c of Object.values(byCriteria)) {
       for (const m of c.items) {
         const p = byId.get(m.propertyId);
-        m.title = p?.title ?? 'İlan';
+        m.title = p?.title ?? getT(ESLESMELER)('ilan');
         m.referenceNo = p?.reference_no ?? '';
         m.roomsLabel = p?.rooms_label ?? null;
       }
@@ -131,7 +133,7 @@ export async function getPropertyMatches(ctx: OrgContext, propertyId: string): P
     items: d.matches.slice(0, MATCH_LIMIT).map((m) => ({
       criteriaId: String(m.criteria_id),
       customerId: String(m.customer_id),
-      customerName: String(m.customer_name ?? 'Müşteri'),
+      customerName: String(m.customer_name ?? getT(ESLESMELER)('musteri')),
       kind: m.kind as 'exact' | 'near',
       checks: m.checks as MatchChecks,
       preferredHit: Number(m.preferred_hit),

@@ -2,10 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { MUSTERI_EYLEM } from '@/i18n/tr/panel/musteri-eylem';
 import { isUuid } from '@/lib/utils';
 import { canWriteCriteria } from '@/modules/crm/criteria';
-import { CRITERIA_STATUSES, criteriaSchema, type CriteriaInput } from '@/modules/crm/criteria-schema';
+import { CRITERIA_STATUSES, makeCriteriaSchema, type CriteriaInput } from '@/modules/crm/criteria-schema';
 import { assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { panelT } from '@/platform/auth/panel-dili';
 import { requireFeatureKey, requirePermission } from '@/platform/auth/session';
 
 /**
@@ -30,6 +33,7 @@ export async function saveCriteria(
   meta: z.input<typeof saveSchema>,
   input: CriteriaInput,
 ): Promise<ActionResult<{ id: string; version: number; status: string }>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(
     async () => {
       const ctx = await requirePermission(meta.id ? 'leads.update' : 'leads.create');
@@ -37,7 +41,7 @@ export async function saveCriteria(
       const m = saveSchema.parse(meta);
       // Güncelleme sürümsüz gelemez (iyimser kilit atlanmasın)
       if (m.id && m.version === null) throw new NotFoundError();
-      const d = criteriaSchema.parse(input);
+      const d = makeCriteriaSchema(await panelT(KRITER)).parse(input);
       const { data, error } = await ctx.supabase.rpc('crm_save_criteria', {
         p_id: m.id,
         p_customer: m.id ? null : m.customerId,
@@ -72,7 +76,7 @@ export async function saveCriteria(
       refresh(m.customerId, m.leadId);
       return { id: r.id, version: Number(r.version ?? 1), status: String(r.status ?? 'created') };
     },
-    meta.id ? 'Arama kriteri güncellendi.' : 'Arama kriteri eklendi.',
+    t(meta.id ? 'kriterGuncellendi' : 'kriterEklendi'),
   );
 }
 
@@ -82,6 +86,7 @@ export async function setCriteriaStatus(
   status: (typeof CRITERIA_STATUSES)[number],
   customerId: string,
 ): Promise<ActionResult<{ version: number }>> {
+  const t = await panelT(MUSTERI_EYLEM);
   return runAction(async () => {
     const ctx = await requirePermission('leads.update');
     if (!isUuid(id) || !isUuid(customerId)) throw new NotFoundError();
@@ -90,5 +95,5 @@ export async function setCriteriaStatus(
     assertNoDbError(error);
     refresh(customerId);
     return { version: Number((data as { version?: number } | null)?.version ?? version + 1) };
-  }, 'Kriter durumu güncellendi.');
+  }, t('kriterDurumu'));
 }

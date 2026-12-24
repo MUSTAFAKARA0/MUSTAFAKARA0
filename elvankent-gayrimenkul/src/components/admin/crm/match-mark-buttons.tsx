@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { RotateCcw, Send, ThumbsDown } from 'lucide-react';
+import { useT } from '#i18n';
+import { ESLESME_ISARETI } from '@/i18n/tr/panel/eslesme-isareti';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { markMatch } from '@/app/actions/admin-match';
@@ -29,6 +31,7 @@ export function MatchMarkButtons({
   /** Ekran okuyucu için satırı ayırt eden ad (ilan no · müşteri) */
   label?: string;
 }) {
+  const t = useT(ESLESME_ISARETI);
   const router = useRouter();
   // Yenileme bitene kadar düğmeler kapalı kalır: eski sürümle ikinci tıklama kendi işlemiyle çakışmasın
   const [pending, start] = useTransition();
@@ -49,11 +52,11 @@ export function MatchMarkButtons({
         return;
       }
       toast.success(
-        next === 'forwarded' ? 'İletildi olarak işaretlendi (sizin beyanınız).' : next === 'dismissed' ? 'İlgisiz olarak işaretlendi.' : 'İşaret kaldırıldı.',
+        t(next === 'forwarded' ? 'iletildi' : next === 'dismissed' ? 'ilgisizOldu' : 'kaldirildi'),
       );
       start(() => router.refresh());
     } catch {
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglanti'));
     } finally {
       setSending(false);
     }
@@ -63,16 +66,16 @@ export function MatchMarkButtons({
     <div className="flex flex-wrap gap-2" aria-busy={busy}>
       {status === 'new' ? (
         <>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void set('forwarded')} aria-label={aria('Müşteriye ilettim')}>
-            <Send aria-hidden /> Müşteriye ilettim
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void set('forwarded')} aria-label={aria(t('ilettim'))}>
+            <Send aria-hidden /> {t('ilettim')}
           </Button>
-          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('dismissed')} aria-label={aria('İlgisiz')}>
-            <ThumbsDown aria-hidden /> İlgisiz
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('dismissed')} aria-label={aria(t('ilgisiz'))}>
+            <ThumbsDown aria-hidden /> {t('ilgisiz')}
           </Button>
         </>
       ) : (
-        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('new')} aria-label={aria('İşareti kaldır')}>
-          <RotateCcw aria-hidden /> İşareti kaldır
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void set('new')} aria-label={aria(t('kaldir'))}>
+          <RotateCcw aria-hidden /> {t('kaldir')}
         </Button>
       )}
     </div>

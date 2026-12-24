@@ -1,8 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState, useTransition } from 'react';
+import { useId, useMemo, useRef, useState, useTransition } from 'react';
 import { Save } from 'lucide-react';
+import { useT } from '#i18n';
+import { etiketHaritasi } from '@/i18n/cekirdek';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
+import { KRITER } from '@/i18n/tr/ortak/kriter';
+import { KRITER_PANELI } from '@/i18n/tr/panel/kriter-paneli';
+import { PANEL_ORTAK } from '@/i18n/tr/panel/ortak';
+import { CRM } from '@/i18n/tr/taksonomi/crm';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -21,7 +29,8 @@ import {
 import { saveCriteria } from '@/app/actions/admin-criteria';
 import { getDistrictNeighborhoods } from '@/app/actions/locations';
 import '@/lib/zod-tr';
-import { CRITERIA_FIELD_LABELS, criteriaSchema, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
+import { zodHatasi } from '@/lib/zod-tr';
+import { makeCriteriaSchema, newRequestId, type CriteriaInput } from '@/modules/crm/criteria-schema';
 
 /**
  * P2-D · Panel kriter düzenleyicisi (oluşturma / düzenleme / talepten dönüştürme). Kaydet tek bir sunucu eylemidir; istek kimliği
@@ -52,6 +61,14 @@ export function CriteriaEditor({
   /** Düzenlemede mevcut mahalle adları (konum etiketleri "Mahalle" diye görünmesin) */
   neighborhoodNames?: Record<number, string>;
 }) {
+  const t = useT(KRITER_PANELI);
+  const tArayuz = useT(ARAYUZ);
+  const tOrtak = useT(PANEL_ORTAK);
+  const tDogrulama = useT(DOGRULAMA);
+  const tKriter = useT(KRITER);
+  const tCrm = useT(CRM);
+  const sema = useMemo(() => makeCriteriaSchema(tKriter), [tKriter]);
+  const alanAdlari: Record<string, string> = etiketHaritasi(KRITER, 'alan', tKriter);
   const router = useRouter();
   const [refreshing, start] = useTransition();
   const uid = useId();
@@ -77,12 +94,12 @@ export function CriteriaEditor({
     if (busy) return;
     // Seçilip "Konumu ekle"ye basılmamış konum kaybolmaz
     const data = withPendingLocation(value, pendingLoc);
-    const parsed = criteriaSchema.safeParse(data);
+    const parsed = sema.safeParse(data, { error: zodHatasi(tDogrulama) });
     if (!parsed.success) {
       const e: Record<string, string> = {};
       for (const i of parsed.error.issues) e[String(i.path[0] ?? '_')] ??= i.message;
       setErrors(e);
-      toast.error('Lütfen işaretli alanları kontrol edin.');
+      toast.error(t('isaretliAlanlar'));
       focusFirstError();
       return;
     }
@@ -103,24 +120,24 @@ export function CriteriaEditor({
         }
         return;
       }
-      toast.success(res.message ?? 'Kaydedildi.');
+      toast.success(res.message ?? tOrtak('kaydedildi'));
       onClose();
       start(() => router.refresh());
     } catch {
-      toast.error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      toast.error(t('baglanti'));
     } finally {
       setSaving(false);
     }
   }
 
   const numberError = (k: 'budget_min' | 'budget_max' | 'm2_min' | 'm2_max') =>
-    Number.isNaN(value[k] as number) ? 'Tam sayı girin (ör. 4.500.000).' : undefined;
+    Number.isNaN(value[k] as number) ? t('tamSayi') : undefined;
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
-        title={criteriaId ? 'Arama kriterini düzenle' : leadId ? 'Talepten arama kriteri oluştur' : 'Yeni arama kriteri'}
-        description="Müşterinin aradığı gayrimenkulü yapılandırılmış olarak kaydedin. Boş bırakılan alan “belirtilmedi” olarak kalır."
+        title={t(criteriaId ? 'duzenleBaslik' : leadId ? 'taleptenBaslik' : 'yeniBaslik')}
+        description={t('aciklama')}
         size="xl"
       >
         <form
@@ -134,11 +151,11 @@ export function CriteriaEditor({
         >
           {Object.keys(errors).length > 0 && (
             <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13px] text-danger outline-none">
-              <p className="font-semibold">Kaydedilemedi; şunları kontrol edin:</p>
+              <p className="font-semibold">{t('kaydedilemedi')}</p>
               <ul className="mt-1 list-disc pl-5">
                 {Object.entries(errors).map(([k, m]) => (
                   <li key={k}>
-                    {CRITERIA_FIELD_LABELS[k] ? `${CRITERIA_FIELD_LABELS[k]}: ` : ''}
+                    {alanAdlari[k] ? `${alanAdlari[k]}: ` : ''}
                     {m}
                   </li>
                 ))}
@@ -147,7 +164,7 @@ export function CriteriaEditor({
           )}
           {reference && reference.length > 0 && (
             <div className="rounded-xl border border-dashed border-border bg-surface-muted/60 px-4 py-3 text-[13px]">
-              <p className="font-semibold">Talepteki serbest bilgiler (otomatik aktarılmaz, kontrol edip doldurun)</p>
+              <p className="font-semibold">{t('serbestBilgi')}</p>
               <dl className="mt-1.5 space-y-0.5 text-muted-foreground">
                 {reference.map((r) => (
                   <div key={r.label} className="flex gap-2">
@@ -158,19 +175,19 @@ export function CriteriaEditor({
               </dl>
             </div>
           )}
-          <Field label="Kısa başlık" htmlFor={`${uid}-title`} optional hint="ör. Yatırımlık daire, Okula yakın kiralık">
+          <Field label={t('kisaBaslik')} htmlFor={`${uid}-title`} optional hint={t('kisaBaslikIpucu')}>
             <Input id={`${uid}-title`} value={value.title ?? ''} maxLength={60} onChange={(e) => set('title', e.target.value)} />
           </Field>
           <section className="space-y-4" aria-labelledby={`${uid}-s1`}>
             <h3 id={`${uid}-s1`} className="text-[15px] font-bold">
-              Ne arıyor?
+              {t('neAriyor')}
             </h3>
             <PurposeFields value={value} set={set} idPrefix={uid} taxonomy={taxonomy} />
             <RoomPicker value={value} set={set} idPrefix={uid} />
           </section>
           <section className="space-y-4" aria-labelledby={`${uid}-s2`}>
             <h3 id={`${uid}-s2`} className="text-[15px] font-bold">
-              Nerede?
+              {t('nerede')}
             </h3>
             <LocationPicker
               value={value}
@@ -185,7 +202,7 @@ export function CriteriaEditor({
             />
             {errors.locations && <p className="text-[13px] font-medium text-danger">{errors.locations}</p>}
           </section>
-          <section className="grid gap-5 sm:grid-cols-2" aria-label="Bütçe ve alan">
+          <section className="grid gap-5 sm:grid-cols-2" aria-label={t('butceVeAlan')}>
             <BudgetField
               value={value}
               set={set}
@@ -196,10 +213,10 @@ export function CriteriaEditor({
           </section>
           <details className="group rounded-xl border border-border">
             <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-semibold">
-              Özellikler (zorunlu / tercih)
+              {t('ozellikler')}
               {(value.required_feature_ids.length > 0 || value.preferred_feature_ids.length > 0) && (
                 <span className="ml-2 text-[12.5px] font-normal text-muted-foreground">
-                  {value.required_feature_ids.length} zorunlu · {value.preferred_feature_ids.length} tercih
+                  {t('ozellikSayisi', { zorunlu: value.required_feature_ids.length, tercih: value.preferred_feature_ids.length })}
                 </span>
               )}
             </summary>
@@ -208,15 +225,15 @@ export function CriteriaEditor({
               {errors.preferred_feature_ids && <p className="mt-2 text-[13px] font-medium text-danger">{errors.preferred_feature_ids}</p>}
             </div>
           </details>
-          <section className="grid gap-4 sm:grid-cols-2" aria-label="Öncelik ve geçerlilik">
-            <Field label="Öncelik" htmlFor={`${uid}-priority`}>
+          <section className="grid gap-4 sm:grid-cols-2" aria-label={t('oncelikVeGecerlilik')}>
+            <Field label={t('oncelik')} htmlFor={`${uid}-priority`}>
               <Select id={`${uid}-priority`} value={value.priority} onChange={(e) => set('priority', e.target.value as CriteriaInput['priority'])}>
-                <option value="high">Yüksek</option>
-                <option value="normal">Normal</option>
-                <option value="low">Düşük</option>
+                <option value="high">{tCrm('oncelik.high')}</option>
+                <option value="normal">{tCrm('oncelik.normal')}</option>
+                <option value="low">{tCrm('oncelik.low')}</option>
               </Select>
             </Field>
-            <Field label="Geçerlilik tarihi" htmlFor={`${uid}-valid`} optional hint="Bu tarihten sonra kriter güncelliğini yitirmiş sayılır.">
+            <Field label={t('gecerlilikTarihi')} htmlFor={`${uid}-valid`} optional hint={t('gecerlilikIpucu')}>
               <Input
                 id={`${uid}-valid`}
                 type="date"
@@ -226,15 +243,15 @@ export function CriteriaEditor({
               />
             </Field>
           </section>
-          <Field label="Not" htmlFor={`${uid}-notes`} optional hint="Ekip içi not. Sağlık, din gibi özel nitelikli kişisel veri yazmayın.">
+          <Field label={t('not')} htmlFor={`${uid}-notes`} optional hint={t('notIpucu')}>
             <Textarea id={`${uid}-notes`} rows={3} maxLength={1000} value={value.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
           </Field>
           <div className="sticky bottom-0 -mx-6 flex flex-col-reverse gap-2 border-t border-border bg-surface px-6 py-3 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>
-              Vazgeç
+              {tArayuz('vazgec')}
             </Button>
             <Button type="submit" loading={busy}>
-              {!busy && <Save />} Kaydet
+              {!busy && <Save />} {t('kaydet')}
             </Button>
           </div>
         </form>
