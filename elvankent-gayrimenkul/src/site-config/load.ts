@@ -1,9 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
-import { cookies, draftMode } from 'next/headers';
 import { createServiceClient } from '@/lib/supabase/server';
 import { parseSiteConfig, type FeatureOverrides, type SiteConfig, type SiteStatus } from '@/site-config/schema';
-import { PREVIEW_COOKIE, verifyPreviewToken } from '@/site-config/preview';
+import { previewOrgId } from '@/site-config/preview-request';
 import { applyBrandDraft, hasBrandDraft } from '@/site-config/brand';
 import { getTenant, requireTenant, type Tenant } from '@/platform/tenant/tenant';
 import { resolveStyle, type ResolvedStyle } from '@/theme-engine/themes';
@@ -62,15 +61,7 @@ export function publishedSiteView(tenant: Tenant): SiteView {
  */
 /** Önizleme açıksa bu kiracının taslağı (istek başına bir kez; kiracı kimliğine göre tekilleştirilir) */
 const loadPreviewDraft = cache(async (orgId: string): Promise<unknown | null> => {
-  let enabled = false;
-  try {
-    enabled = (await draftMode()).isEnabled;
-  } catch {
-    return null; // istek bağlamı yok (derleme)
-  }
-  if (!enabled) return null;
-  const token = (await cookies()).get(PREVIEW_COOKIE)?.value;
-  if (verifyPreviewToken(token) !== orgId) return null;
+  if ((await previewOrgId()) !== orgId) return null;
   const service = createServiceClient();
   const { data } = service ? await service.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle() : { data: null };
   return data ? data.draft : null;

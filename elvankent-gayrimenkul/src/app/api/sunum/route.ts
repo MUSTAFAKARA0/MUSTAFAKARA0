@@ -99,7 +99,7 @@ async function handle(request: Request) {
       } else if (!missingFunction(r.error)) return reply({ status: 'error' }, 500);
     }
     if (!raw) {
-      const r = await createAnonClient().rpc('get_public_collection', { p_token: body.token });
+      const r = await (service ?? createAnonClient()).rpc('get_public_collection', { p_token: body.token });
       if (r.error) return reply({ status: 'error' }, 500);
       raw = (r.data ?? { status: 'not_found' }) as unknown as Raw;
     }

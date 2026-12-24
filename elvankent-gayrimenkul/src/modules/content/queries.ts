@@ -2,15 +2,22 @@ import 'server-only';
 import { cache } from 'react';
 import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
-import { createPublicClient } from '@/lib/supabase/server';
+import { siteReader } from '@/site-config/site-reader';
 import { one } from '@/lib/utils';
 import { fillPlaceholders } from '@/modules/content/markdown';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 
-function client(orgId: string, revalidate = 300) {
-  return createPublicClient([cacheTags.content(orgId)], revalidate);
+async function client(orgId: string) {
+  return (await siteReader(orgId, [cacheTags.content(orgId)])).db;
+}
+
+/** Yayındaki yazılar. İleri tarihli yazıyı ziyaretçiye RLS göstermez; önizlemede koşul burada yazılır (anonim istekte adres değişirdi, önbellek tutmazdı) */
+async function publishedPosts<const Q extends string>(orgId: string, columns: Q, options?: { count: 'exact' }) {
+  const { db, privileged } = await siteReader(orgId, [cacheTags.content(orgId)]);
+  const query = db.from('posts').select(columns, options).eq('organization_id', orgId).eq('status', 'published').is('deleted_at', null).eq('cover.status', 'ready');
+  return { query: privileged ? query.lte('published_at', new Date().toISOString()) : query };
 }
 
 export interface ContentPage {
@@ -52,7 +59,7 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
     legal_reviewed: boolean;
   } | null = null;
   if (isSupabaseConfigured()) {
-    const { data } = await client(tenant.id)
+    const { data } = await (await client(tenant.id))
       .from('pages')
       .select('title, body, seo_title, seo_description, updated_at, legal_reviewed')
       .eq('organization_id', tenant.id)
@@ -98,12 +105,8 @@ const POST_COVER = 'cover:media_assets!posts_cover_media_id_fkey(public_base, le
 
 export async function getPublishedPosts(orgId: string, limit = 24): Promise<PostSummary[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId)
-    .from('posts')
-    .select(`id, slug, title, excerpt, published_at, ${POST_COVER}`)
-    .eq('organization_id', orgId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+  const { query } = await publishedPosts(orgId, `id, slug, title, excerpt, published_at, ${POST_COVER}`);
+  const { data, error } = await query
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];
@@ -123,12 +126,8 @@ export const POSTS_PAGE_SIZE = 12;
 export async function getPostsPage(orgId: string, page: number): Promise<{ items: PostSummary[]; total: number; pageCount: number }> {
   if (!isSupabaseConfigured()) return { items: [], total: 0, pageCount: 0 };
   const from = (Math.max(1, page) - 1) * POSTS_PAGE_SIZE;
-  const { data, error, count } = await client(orgId)
-    .from('posts')
-    .select(`id, slug, title, excerpt, published_at, ${POST_COVER}`, { count: 'exact' })
-    .eq('organization_id', orgId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+  const { query } = await publishedPosts(orgId, `id, slug, title, excerpt, published_at, ${POST_COVER}`, { count: 'exact' });
+  const { data, error, count } = await query
     .order('published_at', { ascending: false })
     .order('id')
     .range(from, from + POSTS_PAGE_SIZE - 1);
@@ -159,14 +158,8 @@ export function readingMinutes(body: string): number {
 
 export const getPostBySlug = cache(async (orgId: string, slug: string): Promise<Post | null> => {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await client(orgId)
-    .from('posts')
-    .select(`id, slug, title, excerpt, body, published_at, updated_at, seo_title, seo_description, ${POST_COVER}`)
-    .eq('organization_id', orgId)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .maybeSingle();
+  const { query } = await publishedPosts(orgId, `id, slug, title, excerpt, body, published_at, updated_at, seo_title, seo_description, ${POST_COVER}`);
+  const { data } = await query.eq('slug', slug).maybeSingle();
   if (!data) return null;
   return {
     id: data.id,
@@ -268,7 +261,7 @@ function toRegion(r: RegionRow): RegionPage {
 
 export async function getRegionPages(orgId: string): Promise<RegionPage[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await client(orgId)
+  const { data, error } = await (await client(orgId))
     .from('region_pages')
     .select(REGION_SELECT)
     .eq('organization_id', orgId)
@@ -281,7 +274,7 @@ export async function getRegionPages(orgId: string): Promise<RegionPage[]> {
 
 export const getRegionPageBySlug = cache(async (orgId: string, slug: string): Promise<RegionPage | null> => {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await client(orgId)
+  const { data } = await (await client(orgId))
     .from('region_pages')
     .select(REGION_SELECT)
     .eq('organization_id', orgId)
