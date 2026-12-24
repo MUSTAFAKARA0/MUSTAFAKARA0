@@ -8,7 +8,7 @@ import { freshTotp } from '../security/totp.mjs';
 /**
  * Platform sahibi (KARAY) ↔ kiracı (emlak ofisi) ayrımı — TEST-OWNER-01…08.
  *
- *   KARAY (süper admin, /platform)  →  Kiracı 1: Elvankent Gayrimenkul (varsayılan ofis)
+ *   KARAY (süper admin, /platform)  →  Kiracı 1: Örnek Gayrimenkul (varsayılan ofis)
  *                                   →  Kiracı 2: bu test için geçici "B" ofisi
  *
  * Elvankent kullanıcısı olarak süper admin OLMAYAN geçici bir ofis sahibi hesabı
@@ -203,9 +203,9 @@ test('TEST-OWNER-03: URL / çerez manipülasyonu ile başka kiracıya geçilemez
   await context.addCookies([{ name: 'eg_active_org', value: S.bId!, domain: host, path: '/' }]);
   await page.goto('/admin');
   await expect(page.getByText(S.bName)).toHaveCount(0);
-  await expect(page.getByText('Elvankent Gayrimenkul').first()).toBeVisible();
+  await expect(page.getByText('Örnek Gayrimenkul').first()).toBeVisible();
   await page.goto('/admin/sirket');
-  await expect(page.getByLabel('Şirket adı')).toHaveValue(/Elvankent/);
+  await expect(page.getByLabel('Şirket adı')).toHaveValue(/Örnek Gayrimenkul/);
 });
 
 test("TEST-OWNER-04: Elvankent başka kiracının marka/ayar kaydını okuyamaz", async () => {
@@ -276,7 +276,7 @@ test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir; plan atamas
   await expect(p).toHaveURL(/\/platform$/);
   await expect(p.getByRole('banner').getByRole('img', { name: 'KARAYS', exact: true })).toBeVisible();
   await p.goto('/platform/organizasyonlar');
-  await expect(p.getByRole('link', { name: 'Elvankent Gayrimenkul' }).first()).toBeVisible();
+  await expect(p.getByRole('link', { name: 'Örnek Gayrimenkul' }).first()).toBeVisible();
   // Ofis tablosundaki satır bağlantısı (süresiz abonelik uyarı listesi aynı ada ikinci bir bağlantı verebilir)
   await p.locator('tr[data-customer-status]').getByRole('link', { name: S.bName }).click();
   await expect(p.getByRole('heading', { level: 1, name: S.bName })).toBeVisible();
@@ -301,7 +301,7 @@ test('TEST-OWNER-07: Süper admin (KARAY) kiracıları yönetebilir; plan atamas
   expect(end).toBeLessThan(before + 33 * 86_400_000);
   // Elvankent de yönetilebilir bir kiracıdır (ayrıntı sayfası açılır)
   await p.goto(`/platform/organizasyonlar/${S.elvankentId}`);
-  await expect(p.getByRole('heading', { level: 1, name: 'Elvankent Gayrimenkul' })).toBeVisible();
+  await expect(p.getByRole('heading', { level: 1, name: 'Örnek Gayrimenkul' })).toBeVisible();
   // Platform çıkışı platform girişine döner
   await p.getByRole('button', { name: /Çıkış/ }).click();
   await expect(p).toHaveURL(/\/platform\/giris/);
@@ -405,7 +405,7 @@ test('TEST-OWNER-10: KARAY şifre yenileme KARAY sayfalarında kalır; ofis pane
     await page.getByRole('link', { name: 'Şifremi unuttum' }).click();
     await expect(page).toHaveURL(/\/platform\/sifremi-unuttum$/);
     await expect(page.getByRole('img', { name: 'KARAYS', exact: true })).toBeVisible();
-    await expect(page.getByText('Elvankent')).toHaveCount(0);
+    await expect(page.getByText('Örnek Gayrimenkul')).toHaveCount(0);
     // Geçersiz bağlantı → KARAY sayfasına döner
     await page.goto('/admin/auth/callback?token_hash=gecersiz&type=recovery&next=/platform/sifre-yenile');
     await expect(page).toHaveURL(/\/platform\/sifremi-unuttum\?hata=gecersiz/);

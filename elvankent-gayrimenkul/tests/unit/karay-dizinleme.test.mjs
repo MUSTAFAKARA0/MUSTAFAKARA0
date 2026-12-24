@@ -28,7 +28,7 @@ const { getPathMatch } = require('next/dist/shared/lib/router/utils/path-match')
 const KARAY_HOSTS = 'karays.com,www.karays.com';
 const cfg = karayHostConfigFromEnv({ KARAY_HOSTS });
 const plain = karayHostConfigFromEnv({});
-const OFIS = ['ofis.example.test', 'ofis1.karayapp.test', 'elvankentgayrimenkul.com'];
+const OFIS = ['ofis.example.test', 'ofis1.karayapp.test', 'ornek-gayrimenkul.example'];
 const BENZER = ['karays.com.evil.test', 'xkarays.com', 'karays.com.tr', 'evilkarays.com', 'karays.co', 'sub.karays.com', 'karays.com.evil.test:443', 'karays.com@evil.test', 'karays.com,evil.test', 'karays.com evil.test'];
 const VERCEL = ['karays-abc123.vercel.app', 'KARAYS.vercel.app', 'karays.com.vercel.app'];
 

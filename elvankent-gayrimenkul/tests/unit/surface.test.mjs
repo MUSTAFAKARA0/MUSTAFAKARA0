@@ -21,7 +21,7 @@ describe('Alan adı yüzeyi', () => {
     for (const h of ['localhost:3000', 'app.localhost', '127.0.0.1', '[::1]:3000', 'proje-abc.vercel.app']) assert.equal(hostSurface(h, plain), 'shared', h);
   });
   test('müşteri alan adları ve alt alan adları kiracı yüzeyidir; boş alan adı kiracı sayılır', () => {
-    assert.equal(hostSurface('elvankentgayrimenkul.com', withKaray), 'tenant');
+    assert.equal(hostSurface('ornek-gayrimenkul.example', withKaray), 'tenant');
     assert.equal(hostSurface('www.ornekemlak.com.tr', plain), 'tenant');
     assert.equal(hostSurface('ofis1.karayapp.com', withRoot), 'tenant');
     assert.equal(hostSurface('', plain), 'tenant');

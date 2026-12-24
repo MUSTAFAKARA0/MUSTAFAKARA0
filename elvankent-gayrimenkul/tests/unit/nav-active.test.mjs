@@ -57,7 +57,7 @@ describe('Üst menü › etkin öğe kararı', () => {
   });
   test('NAV-07 sunucu (iç yol) ile istemci (dış yol) her rota ve öğe için aynı kararı verir', () => {
     const items = [{ href: '/', label: 'Ana sayfa' }, ...NAV];
-    for (const ext of ['/', '/bolgeler', '/bolgeler/elvankent', '/bolgeler/etimesgut', '/blog', '/blog/y', '/ilan/komple-bina', '/ilanlar', '/satilik', '/kiralik', '/hizmetlerimiz', '/hakkimizda', '/iletisim', '/karsilastir']) {
+    for (const ext of ['/', '/bolgeler', '/bolgeler/elvankent', '/bolgeler/etimesgut', '/blog', '/blog/y', '/ilan/ornek-ilan', '/ilanlar', '/satilik', '/kiralik', '/hizmetlerimiz', '/hakkimizda', '/iletisim', '/karsilastir']) {
       for (const p of PREFIXES.slice(1)) {
         const internal = withPrefix(p, ext);
         for (const item of items) {

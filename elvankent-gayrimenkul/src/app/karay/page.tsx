@@ -212,7 +212,7 @@ export default async function KarayPage() {
             </ul>
           </Reveal>
           <Reveal as="div" className="ky-shot" effect="wipe" tone="marketing">
-            <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli: ölçüm kartları, grafikler, son ilanlar ve gelen talepler`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
+            <Image src={panelShot} alt={`${PLATFORM_BRAND.name} yönetim paneli: ölçüm kartları, 30 günlük grafikler ve site kurulum adımları`} sizes="(min-width: 1000px) 56vw, 92vw" loading="lazy" />
             <p className="ky-shot__cap">Gerçek ekran görüntüsü · örnek ofis verisi</p>
           </Reveal>
         </div>
