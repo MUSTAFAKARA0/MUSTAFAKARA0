@@ -663,6 +663,8 @@
   "criteriaSchema",
   "formatMoney",
   "locationSchema",
+  "makeCriteriaSchema",
+  "makeRoomLabel",
   "newRequestId",
   "parseWholeNumber",
   "rangeText",
@@ -928,6 +930,9 @@
   "PublicLeadInput",
   "appointmentTimestamp",
   "emailField",
+  "makeEmailField",
+  "makePhoneField",
+  "makePublicLeadSchema",
   "phoneField",
   "publicLeadSchema"
  ],
@@ -1443,6 +1448,7 @@
   "ZONING_OPTIONS",
   "allowedTransitions",
   "floorLabel",
+  "floorOptions",
   "roomsLabel"
  ],
  "src/modules/properties/filters.ts": [
@@ -1507,6 +1513,10 @@
   "officeSiteHref",
   "presentationAddressMissing",
   "qrAddressMissing"
+ ],
+ "src/modules/properties/taxonomy-labels.ts": [
+  "featureName",
+  "propertyTypeName"
  ],
  "src/modules/properties/taxonomy.ts": [
   "City",

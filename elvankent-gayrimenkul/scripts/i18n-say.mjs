@@ -166,6 +166,9 @@ function developerOnly(node) {
   return false;
 }
 
+/** i18n-disi işaretli metinler: bulgu değildir ama kaynakta durur (--kayip bunları kayıp saymaz) */
+const muaf = [];
+
 export function scan() {
   const findings = [];
   for (const file of walk(SRC)) {
@@ -175,7 +178,7 @@ export function scan() {
     const lines = code.split('\n');
     const exempt = (line) => /i18n-disi:/.test(lines[line - 1] ?? '') || /i18n-disi:/.test(lines[line - 2] ?? '');
     const push = (line, kind, text, cls) => {
-      if (exempt(line)) return;
+      if (exempt(line)) return void muaf.push(clean(text));
       findings.push({ file: `src/${rel}`, line, module: moduleOf(rel), kind, text: clean(text), cls });
     };
     if (file.endsWith('.css')) {
@@ -222,7 +225,7 @@ if (opt('--json')) writeFileSync(args[args.indexOf('--json') + 1], JSON.stringif
 if (opt('--kayip')) {
   // Yer tutucular eşitlenir: `{…}` (şablon) ile {ad} (sözlük) aynı sayılır
   const norm = (t) => t.replace(/\{(?:…|\w+)\}/g, '{}').replace(/\s+/g, ' ').trim();
-  const now = new Set(all.map((f) => norm(f.text)));
+  const now = new Set([...all.map((f) => f.text), ...muaf].map(norm));
   const before = JSON.parse(readFileSync(args[args.indexOf('--kayip') + 1], 'utf8'));
   const lost = before.filter((f) => f.cls === 'evet' && f.kind !== 'geliştirici/günlük' && !now.has(norm(f.text)));
   for (const f of lost) console.log(`${f.file}:${f.line}  ${f.text.slice(0, 120)}`);

@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { X } from 'lucide-react';
+import { useT } from '#i18n';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 import { cn } from '@/lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
@@ -29,6 +31,7 @@ export function DialogContent({
   hideTitle?: boolean;
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
+  const t = useT(ARAYUZ);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClass} />
@@ -54,7 +57,7 @@ export function DialogContent({
           <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
         )}
         {children}
-        <DialogPrimitive.Close className={cn(closeButtonClass, 'absolute top-4 right-4')} aria-label="Kapat">
+        <DialogPrimitive.Close className={cn(closeButtonClass, 'absolute top-4 right-4')} aria-label={t('kapat')}>
           <X className="size-5" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
@@ -79,6 +82,7 @@ export function SheetContent({
   footer?: React.ReactNode;
   hideHeader?: boolean;
 }) {
+  const t = useT(ARAYUZ);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClass} />
@@ -100,7 +104,7 @@ export function SheetContent({
               {description ?? title}
             </DialogPrimitive.Description>
           </div>
-          <DialogPrimitive.Close className={cn(closeButtonClass, '-mr-1.5')} aria-label="Kapat">
+          <DialogPrimitive.Close className={cn(closeButtonClass, '-mr-1.5')} aria-label={t('kapat')}>
             <X className="size-5" />
           </DialogPrimitive.Close>
         </div>

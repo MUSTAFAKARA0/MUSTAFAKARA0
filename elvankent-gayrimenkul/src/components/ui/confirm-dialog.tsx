@@ -4,6 +4,8 @@ import * as React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { useT } from '#i18n';
+import { ARAYUZ } from '@/i18n/tr/ortak/arayuz';
 
 /**
  * Onay penceresi (silme, toplu işlem...). Onay işlemi sürerken butonlar
@@ -14,8 +16,8 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Onayla',
-  cancelLabel = 'Vazgeç',
+  confirmLabel,
+  cancelLabel,
   destructive,
   onConfirm,
   children,
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onConfirm: () => Promise<boolean | void> | boolean | void;
   children?: React.ReactNode;
 }) {
+  const t = useT(ARAYUZ);
   const [pending, setPending] = React.useState(false);
 
   async function handleConfirm() {
@@ -48,16 +51,16 @@ export function ConfirmDialog({
         {destructive && (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-danger-soft p-3 text-[13px] text-danger">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>Bu işlem geri alınamayabilir. Lütfen devam etmeden önce kontrol edin.</span>
+            <span>{t('geriAlinamaz')}</span>
           </div>
         )}
         {children}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-            {cancelLabel}
+            {cancelLabel ?? t('vazgec')}
           </Button>
           <Button variant={destructive ? 'danger' : 'primary'} loading={pending} onClick={handleConfirm}>
-            {confirmLabel}
+            {confirmLabel ?? t('onayla')}
           </Button>
         </div>
       </DialogContent>

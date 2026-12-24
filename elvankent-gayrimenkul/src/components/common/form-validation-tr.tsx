@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useT } from '#i18n';
+import type { T } from '@/i18n/cekirdek';
+import { DOGRULAMA } from '@/i18n/tr/ortak/dogrulama';
 import { validationMessageTr, type ValiditySnapshot } from '@/lib/form-validation-tr';
 
 /**
@@ -100,9 +103,9 @@ function clearError(el: Control) {
   else el.removeAttribute('aria-describedby');
 }
 
-function labelOf(el: Control): string {
+function labelOf(el: Control, t: T<typeof DOGRULAMA.tr>): string {
   const l = el.labels?.[0]?.textContent?.trim();
-  return l || el.getAttribute('aria-label') || el.name || 'adsız alan';
+  return l || el.getAttribute('aria-label') || el.name || t('adsizAlan');
 }
 
 /** Bayat işaretleri süpürür: geçerli ya da devre dışı alanların mesajı, sahipsiz mesaj düğümleri ve işaretsiz özetler silinir */
@@ -124,6 +127,7 @@ function clearSummary(form: HTMLFormElement | null) {
 }
 
 export function FormValidationTr() {
+  const t = useT(DOGRULAMA);
   useEffect(() => {
     let batch = false;
     const onInvalid = (e: Event) => {
@@ -132,7 +136,7 @@ export function FormValidationTr() {
       // Yerel kabarcık kapatılır; yerine Türkçe, alan altında mesaj (radyo grubu tek mesaj)
       e.preventDefault();
       const owner = ownerOf(el);
-      const msg = validationMessageTr(snapshot(owner));
+      const msg = validationMessageTr(snapshot(owner), t);
       if (msg) setError(owner, msg);
       // Tarayıcı kabarcığı kapatılınca ilk hatalı alana odağı biz veririz
       if (!batch) {
@@ -145,7 +149,7 @@ export function FormValidationTr() {
           p.setAttribute('role', 'alert');
           p.setAttribute(SUMMARY, '');
           p.className = 'mb-3 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger';
-          p.textContent = `Form gönderilemedi: ekranda görünmeyen bir alan (${labelOf(owner)}) geçerli değil. Sayfayı yenileyip tekrar deneyin.`;
+          p.textContent = t('gorunmeyenAlan', { alan: labelOf(owner, t) });
           el.form.prepend(p);
         }
         window.setTimeout(() => {
@@ -160,7 +164,7 @@ export function FormValidationTr() {
       if (owner.hasAttribute(MARK)) {
         if (owner.validity.valid) clearError(owner);
         else {
-          const msg = validationMessageTr(snapshot(owner));
+          const msg = validationMessageTr(snapshot(owner), t);
           if (msg) setError(owner, msg);
         }
       }
@@ -197,6 +201,6 @@ export function FormValidationTr() {
       document.removeEventListener('reset', onFormReset, true);
       document.removeEventListener('submit', onFormReset, true);
     };
-  }, []);
+  }, [t]);
   return null;
 }

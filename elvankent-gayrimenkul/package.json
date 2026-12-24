@@ -6,7 +6,8 @@
     "#i18n": {
       "react-server": "./src/i18n/sunucu.ts",
       "default": "./src/i18n/istemci.ts"
-    }
+    },
+    "#i18n/*": "./src/i18n/*.ts"
   },
   "scripts": {
     "dev": "next dev",

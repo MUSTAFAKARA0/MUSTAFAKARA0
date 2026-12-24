@@ -50,13 +50,14 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
   // Bu adreste kiracı yok / askıda: çerçevesiz kök; 404 sayfadan gelir (not-found.tsx › RootNotFound)
   if (!tenant) return <RootDocument>{children}</RootDocument>;
   const content = await siteContent(tenant, children);
+  const sozluk = locale === 'tr' ? undefined : istemciSozlugu(SITE_ISTEMCI_MODULLERI);
   return (
-    <RootDocument lang={locale}>
+    <RootDocument lang={locale} sozluk={sozluk}>
       {/* Türkçede sağlayıcı ÇİZİLMEZ: Türkçe sayfaya sözlük verisi eklenmez */}
       {locale === 'tr' ? (
         content
       ) : (
-        <DilSaglayici locale={locale} sozluk={istemciSozlugu(SITE_ISTEMCI_MODULLERI)}>
+        <DilSaglayici locale={locale} sozluk={sozluk ?? {}}>
           {content}
         </DilSaglayici>
       )}

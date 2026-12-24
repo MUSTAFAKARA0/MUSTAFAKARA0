@@ -29,13 +29,14 @@ export type Kayit = Record<string, Partial<Record<string, Mesaj>>>;
 type Ad<S> = S extends `${string}{${infer P}}${infer R}` ? P | Ad<R> : never;
 type AdM<M> = M extends string ? Ad<M> : M extends { other: infer O } ? Ad<O> : never;
 /** Yer tutucusu olan metinde parametre zorunludur (unutulursa tip hatası) */
-export type T<D extends Sozluk> = <K extends keyof D & string>(
-  k: K,
-  ...a: [AdM<D[K]>] extends [never] ? [] : [Record<AdM<D[K]> & string, string | number>]
-) => string;
+export type T<D extends Sozluk> = {
+  <K extends keyof D & string>(k: K, ...a: [AdM<D[K]>] extends [never] ? [] : [Record<AdM<D[K]> & string, string | number>]): string;
+  /** Sayı, tarih ve para biçimi de aynı dilde olsun diye çevirici dilini taşır */
+  readonly locale: Locale;
+};
 
 export function cevirici<D extends Sozluk>(m: Modul<D>, locale: Locale, ceviriler?: Partial<Record<string, Mesaj>>): T<D> {
-  return ((k: string, p?: Record<string, string | number>) => {
+  const t = (k: string, p?: Record<string, string | number>) => {
     const ceviri = locale === 'tr' ? undefined : ceviriler?.[k];
     let v: Mesaj = ceviri ?? m.tr[k];
     if (typeof v !== 'string') {
@@ -43,5 +44,23 @@ export function cevirici<D extends Sozluk>(m: Modul<D>, locale: Locale, cevirile
       v = (tur === 'one' ? v.one : undefined) ?? v.other;
     }
     return p ? v.replace(/\{(\w+)\}/g, (_, x: string) => String(p[x] ?? '')) : v;
-  }) as T<D>;
+  };
+  return Object.assign(t, { locale }) as T<D>;
+}
+
+/** Türkçe çevirici: `t` verilmeyen eski çağrıların varsayılanı */
+export const trCevirici = <D extends Sozluk>(m: Modul<D>): T<D> => cevirici(m, 'tr');
+
+type Kod<D, G extends string> = keyof D extends infer K ? (K extends `${G}.${infer X}` ? X : never) : never;
+const grupKodlari = (m: Modul, grup: string) => Object.keys(m.tr).filter((k) => k.startsWith(`${grup}.`));
+
+/** 'grup.kod' anahtarlarından kod → etiket haritası. Kod değeri (durum, rol, özellik anahtarı) çevrilmez. */
+export function etiketHaritasi<D extends Sozluk, G extends string>(m: Modul<D>, grup: G, t: T<D> = trCevirici(m)): Record<Kod<D, G>, string> {
+  const cevir = t as unknown as (k: string) => string;
+  return Object.fromEntries(grupKodlari(m, grup).map((k) => [k.slice(grup.length + 1), cevir(k)])) as Record<Kod<D, G>, string>;
+}
+/** Aynı gruptan seçenek listesi; sıra sözlükteki sıradır */
+export function etiketSecenekleri<D extends Sozluk, G extends string>(m: Modul<D>, grup: G, t: T<D> = trCevirici(m)): { value: Kod<D, G>; label: string }[] {
+  const cevir = t as unknown as (k: string) => string;
+  return grupKodlari(m, grup).map((k) => ({ value: k.slice(grup.length + 1) as Kod<D, G>, label: cevir(k) }));
 }

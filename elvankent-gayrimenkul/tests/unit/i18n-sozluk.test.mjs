@@ -101,6 +101,20 @@ describe('I18N-S sınırlar', () => {
       .filter(([, ad]) => !given.has(ad));
     assert.deepEqual(missing, []);
   });
+  test("'use client' dosyasından ulaşılan ortak bileşen ve kancaların modülleri de istemci listesindedir", () => {
+    const set = new Set(src);
+    const file = (s) => [`src/${s}.ts`, `src/${s}.tsx`, `src/${s}/index.ts`].find((f) => set.has(f));
+    const imports = (code) => [...code.matchAll(/(?:^|\n)(?:import|export)(?! type)[^;]*?from '(?:@\/|#(?=i18n\/))([^']+)'/g)].map((m) => file(m[1])).filter(Boolean);
+    const seen = new Set(src.filter((f) => /^'use client';/m.test(read(f)) && !/^src\/(app\/(admin|platform|karay)|components\/(admin|platform|presentation|karay|site-editor))\//.test(f)));
+    for (const f of seen) if (!/^'use server';/m.test(read(f))) imports(read(f)).forEach((x) => seen.add(x));
+    assert.ok(seen.has('src/components/ui/form-controls.tsx'), 'ortak bileşene ulaşıldı');
+    const given = new Set(SITE_ISTEMCI_MODULLERI.map((m) => m.ad));
+    const missing = [...seen]
+      .filter((f) => /\b(useT|getT)\(/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')) && !f.startsWith('src/i18n/'))
+      .flatMap((f) => [...read(f).matchAll(/from '(?:@\/|#)i18n\/tr\/([\w/-]+)'/g)].map((m) => [f, m[1]]))
+      .filter(([, ad]) => !given.has(ad));
+    assert.deepEqual(missing, []);
+  });
   test('Türkçe sayfada sağlayıcı çizilmez (sözlük verisi eklenmez)', () => {
     assert.match(read('src/app/t/[tenant]/layout.tsx'), /locale === 'tr' \? \(\s*content\s*\) : \(\s*<DilSaglayici/);
   });

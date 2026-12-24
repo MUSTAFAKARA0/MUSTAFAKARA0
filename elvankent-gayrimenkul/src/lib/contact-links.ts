@@ -1,3 +1,6 @@
+import { trCevirici, type T } from '@/i18n/cekirdek';
+import { ILETISIM } from '@/i18n/tr/ortak/iletisim';
+
 /** Telefon numarasını uluslararası biçime çevirir (90XXXXXXXXXX). */
 export function normalizePhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -37,7 +40,7 @@ export function listingShareUrl(tenant: { siteAddress: string | null }, slug: st
 }
 
 /** "Merhaba, [İLAN BAŞLIĞI] ilanı hakkında bilgi almak istiyorum." + ilan no + (varsa) adres */
-export function propertyWhatsappMessage(title: string, referenceNo: string, url?: string | null): string {
-  const head = `Merhaba, "${title}" ilanı hakkında bilgi almak istiyorum.\nİlan no: ${referenceNo}`;
+export function propertyWhatsappMessage(title: string, referenceNo: string, url?: string | null, t: T<typeof ILETISIM.tr> = trCevirici(ILETISIM)): string {
+  const head = t('whatsappIlan', { baslik: title, no: referenceNo });
   return url ? `${head}\n${url}` : head;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { cevirici, type Kayit, type Locale, type Modul, type Sozluk, type T } from '@/i18n/cekirdek';
 
 /**
@@ -12,6 +12,9 @@ export const DilBaglami = createContext<{ locale: Locale; sozluk: Kayit } | null
 export const useLocale = (): Locale => useContext(DilBaglami)?.locale ?? 'tr';
 export function useT<D extends Sozluk>(m: Modul<D>): T<D> {
   const c = useContext(DilBaglami);
-  return cevirici(m, c?.locale ?? 'tr', c?.sozluk[m.ad]);
+  const locale = c?.locale ?? 'tr';
+  const ceviriler = c?.sozluk[m.ad];
+  // Sabit kimlik: etki (useEffect) bağımlılığında kullanılabilir
+  return useMemo(() => cevirici(m, locale, ceviriler), [m, locale, ceviriler]);
 }
 export const getT = useT;

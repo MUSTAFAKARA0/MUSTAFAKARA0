@@ -2,7 +2,8 @@ import { Toaster } from 'sonner';
 import { AppToaster } from '@/components/ui/toaster';
 import { DemoNotice } from '@/components/common/demo-notice';
 import { VercelInsights } from '@/components/common/vercel-insights';
-import type { Locale } from '@/i18n/cekirdek';
+import type { Kayit, Locale } from '@/i18n/cekirdek';
+import { DilSaglayici } from '@/i18n/saglayici';
 import { FormValidationTr } from '@/components/common/form-validation-tr';
 
 /**
@@ -16,6 +17,7 @@ import { FormValidationTr } from '@/components/common/form-validation-tr';
  *   surface        <html data-surface>: panel / platform konsolu CSS'i yalnızca kendi kapsamında (kiracı sitesi ve ortak ui/* görünümü değişmez)
  *   headScript     içerikten önce çalışan satır içi betik (ofis paneli: tema + hareket seviyesi)
  *   lang           sayfa dili (yalnız İngilizcesi açık ofis sitesinde 'en')
+ *   sozluk         Türkçe dışındaki dilde, kabuğun kendi istemci metinleri (doğrulama iletileri) için; Türkçede verilmez
  */
 export function RootDocument({
   children,
@@ -25,6 +27,7 @@ export function RootDocument({
   surface,
   headScript,
   lang = 'tr',
+  sozluk,
 }: {
   children: React.ReactNode;
   fontClassName?: string;
@@ -33,6 +36,7 @@ export function RootDocument({
   surface?: 'panel' | 'platform';
   headScript?: string;
   lang?: Locale;
+  sozluk?: Kayit;
 }) {
   return (
     <html lang={lang} data-scroll-behavior="smooth" className={fontClassName} data-surface={surface} suppressHydrationWarning={headScript ? true : undefined}>
@@ -41,8 +45,14 @@ export function RootDocument({
         {headScript && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
         {demoNotice && <DemoNotice />}
         {children}
-        {/* KT-09: yerel doğrulama mesajları Türkçe ve alan altında */}
-        <FormValidationTr />
+        {/* KT-09: yerel doğrulama mesajları sayfa dilinde ve alan altında */}
+        {sozluk ? (
+          <DilSaglayici locale={lang} sozluk={sozluk}>
+            <FormValidationTr />
+          </DilSaglayici>
+        ) : (
+          <FormValidationTr />
+        )}
         {/* Vercel Speed Insights / Analytics yalnızca Vercel ortamında (VERCEL=1) */}
         {process.env.VERCEL === '1' && <VercelInsights />}
         {appToaster ? <AppToaster /> : <Toaster position="top-center" richColors closeButton toastOptions={{ classNames: { toast: 'font-sans rounded-xl' } }} />}
