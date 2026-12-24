@@ -175,21 +175,24 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
   test('PFB-06 depolama: bayraklı sahip ofis klasörüne yükleyemez, listeleyemez; bayraksızken yükler', async (t) => {
     if (skip) return t.skip(skip);
     const bucket = a.u.sahip.client.storage.from('branding');
-    const dir = `organizations/${a.id}`;
+    // Uygulamanın yol kalıbı (20270615000004 başka ad kabul etmez): red, ad kalıbından değil bayraktan gelmeli
+    const dir = `organizations/${a.id}/branding`;
+    const NORMAL = `logo-${'a'.repeat(16)}-1x1.png`;
+    const BAYRAKLI = `logo-${'b'.repeat(16)}-1x1.png`;
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     const put = (name) => bucket.upload(`${dir}/${name}`, png, { contentType: 'image/png' });
-    assert.ok((await put('pfb-bayrakli.png')).error, 'bayraklı yükleme reddedilir');
+    assert.ok((await put(BAYRAKLI)).error, 'bayraklı yükleme reddedilir');
     try {
       await setFlag(a.u.sahip.id, false);
-      assert.ifError((await put('pfb-normal.png')).error);
-      assert.deepEqual((await bucket.list(dir)).data.map((f) => f.name), ['pfb-normal.png']);
+      assert.ifError((await put(NORMAL)).error);
+      assert.deepEqual((await bucket.list(dir)).data.map((f) => f.name), [NORMAL]);
       await setFlag(a.u.sahip.id, true);
       assert.deepEqual((await bucket.list(dir)).data ?? [], [], 'bayraklıyken liste boş');
-      await bucket.remove([`${dir}/pfb-normal.png`]);
+      await bucket.remove([`${dir}/${NORMAL}`]);
       assert.equal((await service.storage.from('branding').list(dir)).data.length, 1, 'bayraklıyken silinemez');
     } finally {
       await setFlag(a.u.sahip.id, true);
-      await service.storage.from('branding').remove([`${dir}/pfb-normal.png`, `${dir}/pfb-bayrakli.png`]);
+      await service.storage.from('branding').remove([`${dir}/${NORMAL}`, `${dir}/${BAYRAKLI}`]);
     }
   });
 
@@ -270,7 +273,7 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       user_org_ids: 'kapı', set_require_admin_mfa: 'bayrak koşulu gövdede (PFB-05)',
       // Yalnız platform (süper yönetici; ofis üyesi giremez). Bayrağa bağlı değildir (README: kapsam dışı)
       is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_apply_payment_event: 'platform (aal2)', platform_extend_subscription: 'platform (aal2)', platform_change_trial_plan: 'platform (aal2)',
-      platform_record_payment_event: 'platform', platform_set_org_plan: 'platform (aal2)',
+      platform_set_org_plan: 'platform (aal2)',
       // Yalnız ofis ya da kayıt kimliği döndürür; veri politikaları ayrıca user_org_ids ister
       crm_all_org_ids: 'kimlik kümesi', crm_manager_org_ids: 'kimlik kümesi', crm_pool_org_ids: 'kimlik kümesi', crm_task_org_ids: 'kimlik kümesi',
       crm_match_org_ids: 'kimlik kümesi', crm_linked_customer_ids: 'kendi bağlantılarının kimlikleri', crm_customer_linked: 'evet / hayır', crm_lead_mine: 'evet / hayır',
@@ -278,7 +281,7 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       crm_mark_notifications_read: 'kendi bildirimi', crm_set_morning_digest: 'kendi tercihi', user_has_mfa: 'kendi faktörü',
       // Kişiye bağlı olmayan ayar / herkese açık (anon'a da açık) okuma
       crm_feature_check: 'paket denetimi', _crm_an_integrity_since: 'platform tarihi', platform_admin_mfa_required: 'platform ayarı', release_flag: 'yayın bayrağı',
-      active_org_ids: 'herkese açık', org_plan: 'herkese açık: site özellik bayrakları', get_public_collection: 'herkese açık', public_platform_profile: 'herkese açık', public_site_config: 'herkese açık',
+      active_org_ids: 'herkese açık', org_plan: 'herkese açık: yalnız site özellik bayrakları (paket / durum / sınır yalnız üyeye)', get_public_collection: 'herkese açık', public_platform_profile: 'herkese açık', public_site_config: 'herkese açık',
       public_site_state: 'herkese açık', public_tenant: 'herkese açık', public_tenant_domains: 'herkese açık', public_tenant_settings: 'herkese açık',
     };
     const rows = catalog();

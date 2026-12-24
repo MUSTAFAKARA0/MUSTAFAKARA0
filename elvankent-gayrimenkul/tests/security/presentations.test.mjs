@@ -748,13 +748,16 @@ describe('PS / PD olaylar, bildirim ve randevu', () => {
     const lead = await row(
       `select l.organization_id, l.customer_id, l.property_id, l.source, l.intent, l.details from public.leads l where l.details ->> 'collection_id' = '${c.id}'`,
     );
-    assert.deepEqual(lead, {
+    // Ziyaretçinin yazdığı ad karttakinden farklıdır: kart değişmez, yazılan ad ve bu gönderimin onay zamanı talepte durur (20270615000002)
+    const { submitted_consent_at: consentAt, ...details } = lead.details;
+    assert.ok(Math.abs(Date.now() - Date.parse(consentAt)) < 60_000, 'onay zamanı');
+    assert.deepEqual({ ...lead, details }, {
       organization_id: O.id,
       customer_id: CU.a,
       property_id: P.P1,
       source: 'appointment',
       intent: 'buy',
-      details: { presentation: true, collection_id: c.id },
+      details: { presentation: true, collection_id: c.id, submitted_name: 'Sentetik Ziyaretçi' },
     });
     assert.equal(await notifs('collection_appointment', `and entity_id = '${c.id}' and user_id = '${O.u.a.id}'`), 1);
     // PD-12: aynı istek kimliği (çift tıklama / ağ tekrarı)
