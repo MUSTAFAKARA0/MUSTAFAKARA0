@@ -57,7 +57,10 @@ function hesapSql(katalog, kapsam, kimlik) {
 
 /** Ofisten çıkarılmış ve ofise hiçbir bağı kalmamış hesaplar (işlem kaydından bulunur): silinmez, elle bakılması için yazılır */
 const eskiUyeSql = (kapsam, kimlik) =>
-  `select distinct u.id, u.email::text as eposta, 'eski üye, ofise bağı kalmamış: elle bakın' as kalma from public.audit_logs a join auth.users u on u.id::text = a.target_id
+  `select distinct u.id, u.email::text as eposta, case
+      when exists (select 1 from public.profiles p where p.id = u.id and p.is_super_admin) then 'eski üye, platform yöneticisi'
+      when exists (select 1 from public.organization_members m where m.user_id = u.id) then 'eski üye, bugün başka ofise üye'
+      else 'eski üye, ofise bağı kalmamış: elle bakın' end as kalma from public.audit_logs a join auth.users u on u.id::text = a.target_id
     where a.organization_id = ${metin(kimlik)} and a.action = 'member.removed' and ${HESAP_BAGI.filter(([t, s]) => sutunVar(kapsam, t, s)).map(([t, s]) => `not exists (select 1 from public.${ad(t)} t where t.${ad(s)} = u.id and t.organization_id = ${metin(kimlik)})`).join(' and ')}`;
 
 async function durumOku(katalog, kapsam, kimlik) {

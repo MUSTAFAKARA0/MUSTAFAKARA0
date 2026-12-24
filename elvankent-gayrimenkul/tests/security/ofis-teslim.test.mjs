@@ -212,7 +212,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   before(async () => {
     await vekilAc();
     await w.start();
-    A = await w.org('a', { sahip: 'owner', danisman: 'agent', ortak: 'agent', platform: 'agent', izli: 'agent', ekleyen: 'admin', ayrilan: 'agent' });
+    A = await w.org('a', { sahip: 'owner', danisman: 'agent', ortak: 'agent', platform: 'agent', izli: 'agent', ekleyen: 'admin', ayrilan: 'agent', gecen: 'agent' });
     B = await w.org('b', { sahip: 'owner' });
     ortakDosya = await yukle('property-images', ORTAK_YOL, 'image/webp', 1);
     for (const [o, harf] of [[A, 'a'], [B, 'b']]) {
@@ -227,6 +227,9 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       values ('${A.id}', '${A.eskiDavetli.email}', 'Eski Üye', 'agent', '${randomBytes(32).toString('hex')}', 'accepted', now(), now(), '${A.eskiDavetli.id}')`);
     ok(await service.from('organization_members').delete().eq('organization_id', A.id).eq('user_id', A.u.ayrilan.id));
     ok(await service.from('organization_members').insert({ organization_id: B.id, user_id: A.u.ortak.id, role: 'agent', status: 'active' }));
+    // Ofisten çıkarılıp öteki ofise geçmiş kişi: elle silinecek hesap gibi gösterilmez
+    ok(await service.from('organization_members').delete().eq('organization_id', A.id).eq('user_id', A.u.gecen.id));
+    ok(await service.from('organization_members').insert({ organization_id: B.id, user_id: A.u.gecen.id, role: 'agent', status: 'active' }));
     // Yalnız öteki ofiste: ödeme kaydı silinecek ofisi durdurur (OTS-04), kuyruk satırı da bekleyen gerçek iş sayılır
     psql(`insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status) values ('${B.id}', 'elle', 'ofis-testi-${B.id}', 'succeeded');
       insert into public.media_file_queue (org_id, bucket, path, claimed_at) values ('${B.id}', 'media', 'organizations/${B.id}/bekleyen.webp', now());`);
@@ -326,6 +329,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.match(r.cikti, /Silinecek hesaplar: 3\n/); // sahip + danışman + davetle gelmiş eski üye
     assert.match(r.cikti, new RegExp(`${A.eskiDavetli.id} · eski üye`));
     assert.match(r.cikti, new RegExp(`${A.u.ayrilan.id} · eski üye, ofise bağı kalmamış`));
+    assert.match(r.cikti, new RegExp(`${A.u.gecen.id} · eski üye, bugün başka ofise üye`));
     assert.match(r.cikti, new RegExp(`${A.u.ekleyen.id} · başka ofisin kaydında izi var`));
     assert.match(r.cikti, /Ortak dosya, silinmez: 1\n/);
     assert.match(r.cikti, new RegExp(`${A.u.ortak.id} · başka ofise üye`));

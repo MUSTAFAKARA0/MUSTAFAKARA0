@@ -66,7 +66,7 @@ Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır ve *
 | Başka ofise üye, platform yöneticisi ya da başka ofisin kaydında izi olan hesap | **Kalır**; nedeni yazılır |
 | Davetle gelmiş, sonra ofisten çıkarılmış üyenin hesabı | Başka bağı yoksa **silinir** (davet kaydı ofise aittir); kuru çalışmada "eski üye" yazar |
 | Davetli olup hiç üye olmamış hesap | Başka bağı yoksa **silinir**; "davetli, üye olmamış" yazar |
-| Ofisten çıkarılmış, davet kaydı da olmayan eski üyenin hesabı | **Kalır**; işlem kaydından bulunursa "eski üye, ofise bağı kalmamış" yazar. Supabase › Authentication'dan elle bakılır |
+| Ofisten çıkarılmış, davet kaydı da olmayan eski üyenin hesabı | **Kalır**; işlem kaydından bulunursa "eski üye, ofise bağı kalmamış" yazar ve Supabase › Authentication'dan elle bakılır. Bugün başka ofise üye ya da platform yöneticisi olan kişi de listede öyle yazar; ona dokunulmaz |
 | Ofise bağlı işlem kaydı | Ofisle birlikte silinir (pakette vardır) |
 | Ofise bağlanmamış platform işlem kaydı (ofisin açılışı, girişler) | **Kalır**, 2 yıl sonra kendiliğinden temizlenir; silinen hesabın kimliği boşalır |
 | Supabase'in kendi giriş günlükleri, Vercel ve e-posta sağlayıcısının kayıtları | Betiğin kapsamı dışında |
