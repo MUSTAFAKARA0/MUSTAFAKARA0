@@ -14,7 +14,7 @@ const webkit = { browserName: 'webkit' as const };
 const firefox = { browserName: 'firefox' as const };
 
 // Telefon genişliğinde de anlamlı olan mevcut dosyalar (geri kalanı masaüstü menüsüne dayanır)
-const TELEFON = /tests[\\/]webkit[\\/]akislar\.spec\.ts|webkit[\\/]erken\.spec\.ts|e2e-https[\\/](visitor|acceptance|responsive|presentation-visitor|search-visitor|invitation|session|auth-screens|platform-konsol|karay-site)\.spec\.ts/;
+const TELEFON = /tests[\\/]webkit[\\/]akislar\.spec\.ts|webkit[\\/](erken|odak|svg-logo)\.spec\.ts|e2e-https[\\/](visitor|acceptance|responsive|presentation-visitor|search-visitor|invitation|session|auth-screens|platform-konsol|karay-site)\.spec\.ts/;
 // Masaüstü üst menüsünü / kullanıcı düğmesini arayan iki test telefonda anlamsız (karşılığı: WK-01, WK-13)
 const MASAUSTU_MENUSU = /KARAY-01:|Hesap menüsünden çıkış yapılır/;
 // Tarayıcıdan bağımsız ya da ikinci (KARAY_HOSTS'lu) sunucu / eski şema isteyen dosyalar
