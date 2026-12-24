@@ -21,7 +21,7 @@ export default async function PlatformLoginPage() {
     redirect('/platform');
   }
   return (
-    <PlatformAuthCard title={k('konsolAdi')} description={t('aciklama')}>
+    <PlatformAuthCard dilDonusu="/platform/giris" title={k('konsolAdi')} description={t('aciklama')}>
       {session && (
         // Ofis panelinden açılmış oturum platforma geçemez: şifreyle yeniden giriş gerekir
         <p role="status" className="mb-5 rounded-xl bg-info-soft px-3.5 py-2.5 text-sm text-info">

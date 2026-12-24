@@ -15,7 +15,7 @@ export default async function PlatformForgotPasswordPage({ searchParams }: PageP
   const [t, g] = [getT(GIRIS_SAYFASI), getT(KONSOL_GIRIS)];
   const invalid = firstParam((await searchParams).hata) === 'gecersiz';
   return (
-    <PlatformAuthCard title={t('unuttumBaslik')} description={g('unuttumAciklama')}>
+    <PlatformAuthCard dilDonusu="/platform/sifremi-unuttum" title={t('unuttumBaslik')} description={g('unuttumAciklama')}>
       {invalid && (
         <p role="alert" className="mb-5 rounded-xl bg-warning-soft px-3.5 py-2.5 text-sm font-medium text-warning">
           {t('baglantiGecersiz')}

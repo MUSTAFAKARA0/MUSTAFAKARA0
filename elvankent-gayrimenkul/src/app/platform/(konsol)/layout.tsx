@@ -1,5 +1,6 @@
 import { KonsolKabugu } from '@/components/platform/konsol-kabugu';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
+import { panelDiliAcik } from '@/platform/auth/panel-dili';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
 /**
@@ -15,7 +16,7 @@ import { requireSuperAdminPage } from '@/platform/auth/session';
 export default async function PlatformConsoleLayout({ children }: LayoutProps<'/platform'>) {
   const session = await requireSuperAdminPage();
   return (
-    <KonsolKabugu eposta={session.user.email} logo={<PlatformWordmark tone="dark" height={26} className="k-plate" />}>
+    <KonsolKabugu eposta={session.user.email} logo={<PlatformWordmark tone="dark" height={26} className="k-plate" />} dilSecimi={panelDiliAcik()}>
       {children}
     </KonsolKabugu>
   );

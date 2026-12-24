@@ -18,7 +18,7 @@ export default async function PlatformResetPasswordPage() {
   const [t, g] = [getT(GIRIS_SAYFASI), getT(KONSOL_GIRIS)];
   const session = await getSessionUser();
   return (
-    <PlatformAuthCard title={t('yeniSifreBaslik')} description={session ? session.user.email : undefined}>
+    <PlatformAuthCard dilDonusu="/platform/sifre-yenile" title={t('yeniSifreBaslik')} description={session ? session.user.email : undefined}>
       {session ? (
         <PasswordForm onDoneHref="/platform/giris" onDoneLabel={g('giriseGit')} />
       ) : (

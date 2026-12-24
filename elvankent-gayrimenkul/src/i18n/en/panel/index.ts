@@ -6,6 +6,7 @@ import atama from '@/i18n/en/panel/atama';
 import bildirim from '@/i18n/en/panel/bildirim';
 import bugun from '@/i18n/en/panel/bugun';
 import davet from '@/i18n/en/panel/davet';
+import denetim from '@/i18n/en/panel/denetim';
 import dogrulama from '@/i18n/en/panel/dogrulama';
 import dogrulamaKurali from '@/i18n/en/panel/dogrulama-kurali';
 import eslesmeIsareti from '@/i18n/en/panel/eslesme-isareti';
@@ -66,6 +67,7 @@ export const EN_PANEL: Kayit = {
   'panel/bildirim': bildirim,
   'panel/bugun': bugun,
   'panel/davet': davet,
+  'panel/denetim': denetim,
   'panel/dogrulama': dogrulama,
   'panel/dogrulama-kurali': dogrulamaKurali,
   'panel/eslesme-isareti': eslesmeIsareti,

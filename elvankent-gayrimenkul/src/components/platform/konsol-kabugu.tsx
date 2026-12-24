@@ -2,10 +2,13 @@
 
 import { useT } from '#i18n';
 import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
+import { konsolYoluCevrildi } from '@/i18n/konsol-yollari';
 import Link from '@/components/common/intent-link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ExternalLink, LogOut } from 'lucide-react';
+import { KonsolDilSecimi } from '@/components/panel/konsol-dil-secimi';
 import { PlatformNav } from '@/components/platform/platform-nav';
 import { NavToggle } from '@/components/platform/nav-toggle';
 import emblem from '@/platform/branding/assets/karays-amblem.webp';
@@ -14,10 +17,12 @@ import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 /**
  * Konsol kabuğu: üst çubuk, yan menü, içerik alanı (app/platform/(konsol)/layout.tsx). İstemci bileşenidir: düzen gezinmede
- * yeniden çalışmaz, kabuğun dili ise bulunulan ekrana bağlıdır (KonsolDil). `logo` sunucuda çizilir.
+ * yeniden çalışmaz, kabuğun dili ise bulunulan ekrana bağlıdır (KonsolDil). `logo` sunucuda çizilir. Dil seçici yalnız çevrilmiş
+ * ekranda görünür (`dilSecimi`: PANEL_DIL açık).
  */
-export function KonsolKabugu({ eposta, logo, children }: { eposta?: string; logo: ReactNode; children: ReactNode }) {
+export function KonsolKabugu({ eposta, logo, dilSecimi = false, children }: { eposta?: string; logo: ReactNode; dilSecimi?: boolean; children: ReactNode }) {
   const t = useT(KONSOL_KABUK);
+  const yol = usePathname();
   return (
     <div className="konsol" data-konsol>
       <a href="#icerik" className="k-skip">
@@ -44,6 +49,7 @@ export function KonsolKabugu({ eposta, logo, children }: { eposta?: string; logo
       <div className="k-body">
         <aside id="k-side" className="k-side" aria-label={t('konsolAdi')}>
           <PlatformNav />
+          {dilSecimi && konsolYoluCevrildi(yol) && <KonsolDilSecimi don={yol} className="mt-4 px-2" />}
           <div className="k-side__foot">
             <Image src={emblem} alt="" width={28} height={30} sizes="28px" className="k-side__emb" />
             <span>

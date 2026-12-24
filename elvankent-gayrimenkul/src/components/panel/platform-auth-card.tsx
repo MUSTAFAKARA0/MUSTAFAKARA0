@@ -5,10 +5,12 @@ import { KONSOL_KABUK } from '@/i18n/tr/konsol/kabuk';
 import Image from 'next/image';
 import emblem from '@/platform/branding/assets/karays-amblem.webp';
 import { GIRIS_MODULLERI } from '@/i18n/panel-moduller';
+import { KonsolDilSecimi } from '@/components/panel/konsol-dil-secimi';
 import { KaroMascot } from '@/components/brand/karo-mascot';
 import { PanelSozluk } from '@/components/panel/panel-sozluk';
 import { AuthFrame, authStyles } from '@/components/panel/auth-frame';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
+import { panelDiliAcik } from '@/platform/auth/panel-dili';
 import { PLATFORM_BRAND, PLATFORM_SCOPE, platformThemeCss } from '@/platform/branding/platform-brand';
 import { platformFont } from '@/platform/branding/platform-font';
 
@@ -26,9 +28,9 @@ const PARCELS = (t: T<typeof KONSOL_KABUK.tr>): Array<{ label: string; path: str
 /**
  * KARAY platform girişi / şifre / doğrulama sayfalarının çerçevesi (UI-09, Gün Işığı): KARAYS markası (gerçek logo) ve
  * yazı tipi; ofis markası kullanılmaz. Sağ pafta: konsol bölümleri kesik köşeli parsel olarak + "Yalnız KARAYS ekibi" damgası.
- * (Ofis paneli için AuthCard.) KARO yalnız geniş ekranda paftanın köşesindedir (dar ekranda form öncelikli, gösterilmez ve indirilmez).
+ * `dilDonusu`: dil seçiminden sonra dönülecek sayfa; verilmezse seçici çizilmez. (Ofis paneli için AuthCard.) KARO yalnız geniş ekranda paftanın köşesindedir (dar ekranda form öncelikli, gösterilmez ve indirilmez).
  */
-export function PlatformAuthCard({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+export function PlatformAuthCard({ title, description, dilDonusu, children }: { title: string; description?: string; dilDonusu?: string; children: React.ReactNode }) {
   const [t, g] = [getT(KONSOL_KABUK), getT(KONSOL_GIRIS)];
   return (
     <div className={`${PLATFORM_SCOPE} ${platformFont.className} min-h-dvh bg-background`}>
@@ -41,9 +43,12 @@ export function PlatformAuthCard({ title, description, children }: { title: stri
         title={title}
         description={description}
         footer={
-          <span>
-            {PLATFORM_BRAND.name} · {PLATFORM_BRAND.product}
-          </span>
+          <>
+            <span>
+              {PLATFORM_BRAND.name} · {PLATFORM_BRAND.product}
+            </span>
+            {dilDonusu && panelDiliAcik() && <KonsolDilSecimi don={dilDonusu} />}
+          </>
         }
         panel={
           <div className={authStyles.panelIn}>
