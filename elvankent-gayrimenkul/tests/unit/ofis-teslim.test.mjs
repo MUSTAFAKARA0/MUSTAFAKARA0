@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bayraklar, gizle, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, teslimKarari, yedekReddi } from '../../scripts/ofis-ortak.mjs';
+import { bayraklar, gizle, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, teslimKarari, tutarsizKosulu, yedekReddi } from '../../scripts/ofis-ortak.mjs';
 
 const KIMLIK = '11111111-1111-4111-8111-111111111111';
 const jwt = (iss) => `e30.${Buffer.from(JSON.stringify({ iss, role: 'service_role' })).toString('base64url')}.imza`;
@@ -210,6 +210,20 @@ describe('OTS-U · saklanan ödeme bilgisi', () => {
     assert.match(secim.kosul, /coalesce\(t\.amount, 0\) > 0\)?$/);
   });
 
+  test('OTS-U19 · uzatma türü varsa: ücretsiz hiç kalmaz, havale seçimden bağımsız kalır, yalnız türsüz satır sorulur', () => {
+    const denetim = { audit_logs: ['id', 'organization_id', 'action', 'metadata'] };
+    const turlu = { ...KOLON, subscription_payment_events: [...KOLON.subscription_payment_events, 'extension_type'] };
+    for (const kolon of [turlu, { ...KOLON, ...denetim }, { ...turlu, ...denetim }]) {
+      const odeme = (tutarsiz) => saklananTanimi(kapsam(kolon), KIMLIK, { tutarsiz }).find((x) => x.tablo === 'subscription_payment_events');
+      assert.match(odeme('sakla').kosul, /is distinct from 'free'/);
+      assert.match(odeme('sil').kosul, /= 'bank_transfer'/);
+      assert.match(tutarsizKosulu(kapsam(kolon)), /is null/);
+      assert.equal(/t\.extension_type/.test(odeme('sil').kosul), kolon.subscription_payment_events.includes('extension_type'), 'olmayan sütun sorgulanmaz');
+      assert.equal(/audit_logs/.test(odeme('sil').kosul), 'audit_logs' in kolon);
+    }
+    assert.doesNotMatch(tutarsizKosulu(kapsam(KOLON)), /extension_type|audit_logs/);
+  });
+
   test('OTS-U18 · eski şemada tür, zaman ve fatura tablosu olmadan da çalışır; ödeme tablosu yoksa saklanan yoktur', () => {
     const eski = { organizations: KOLON.organizations, subscription_payment_events: KOLON.subscription_payment_events.slice(0, 12) };
     const t = saklananTanimi(kapsam(eski), KIMLIK);
@@ -230,6 +244,16 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
       assert.match(r.stderr, /--canli-onay=/);
       assert.doesNotMatch(r.stdout + r.stderr, /gizli|imza/);
     }
+  });
+
+  test('OTS-U20 · tanınmayan --tutarsiz-odeme değeri hedefe bakılmadan, kuru çalışmada da en başta durur', () => {
+    for (const env of [UZAK, YEREL])
+      for (const ek of [[], ['--gercekten-sil'], ['--paket=/yok']]) {
+        const r = kos('ofis-sil', ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, '--tutarsiz-odeme=evet', ...ek], env);
+        assert.equal(r.status, 2, r.stderr);
+        assert.match(r.stderr, /--tutarsiz-odeme=<sakla\|sil>/);
+        assert.equal(r.stdout, '', 'başka hiçbir adıma geçilmedi');
+      }
   });
 
   test('OTS-U13 · kısa ad ve kimlik birlikte yoksa; çıktı klasörü depo içindeyse durur', () => {

@@ -82,16 +82,20 @@ Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve s
 
 | Tablo | Kalan | Silinen ya da yer tutucu yazılan |
 | --- | --- | --- |
-| `subscription_payment_events` | Yalnız başarılı ödeme ve iade satırları: tutar ve para birimi (yazılmışsa), ödeme ve kayıt anı, durum, tür, dönem sonu, ödeme yolu | Başarısız ve bekleyen denemeler, sağlayıcının işlem kimliği ve gövde özeti, abonelik bağı, kaydı giren kişi |
+| `subscription_payment_events` | Yalnız başarılı ödeme ve iade satırları: tutar ve para birimi (yazılmışsa), ödeme ve kayıt anı, durum, tür, dönem sonu, ödeme yolu, elle uzatmada "havaleyle ödendi" işareti | **Ücretsiz elle uzatma**, başarısız ve bekleyen denemeler, sağlayıcının işlem kimliği ve gövde özeti, abonelik bağı, kaydı giren kişi |
 | `org_billing_profiles` | Unvan, vergi ya da kimlik numarası, vergi dairesi, adres | E-posta (`silindi@silindi.invalid` yazılır), son değiştiren kişi |
 | `organizations` | Kimlik; fatura bilgisi hiç girilmemişse ofisin adı | Ad (`Saklanan ödeme kaydı`), kısa ad (`saklanan-…`), ilan kodu |
 
 - Liste `scripts/ofis-ortak.mjs` › `saklananTanimi` içindedir. Orada adı geçmeyen sütun kalmaz; sonradan eklenen sütun da kendiliğinden silinir.
 - Başarılı ödeme ya da iade satırı yoksa hiçbir şey kalmaz. Türü ve tutarı boş, "iptal" durumundaki eski satır para hareketi sayılmaz.
-- **Tutarı yazılmamış ödeme.** Konsoldaki elle dönem uzatma, "başarılı ödeme" satırını tutar ve para birimi **boş** olarak yazar. Bu satır havaleyle alınmış bir ödeme de olabilir, ücretsiz uzatma da; betik ayıramaz. Kuru çalışma bu satırları ayrı sayar ve seçim yapılmadan silmez:
-  - `--tutarsiz-odeme=sakla`: satır tutarsız kalır; unvan, vergi ya da kimlik numarası ve adres de onunla kalır.
-  - `--tutarsiz-odeme=sil`: satır gider. Tutarı yazılı başka ödeme yoksa fatura bilgisi de gider, ofisten hiçbir şey kalmaz.
-  - Seçim ofisin bütün tutarsız satırları için geçerlidir ve tutanağa yazılır. Uzatma notu (KARAYS notları) iki durumda da silinir; havalenin tutarı yalnız o nottaysa silmeden önce muhasebeye yazın.
+- **Elle dönem uzatma.** Konsol her uzatmada türünü sorar ve tutar istemez; satır her zaman **tutarsız** yazılır:
+  - **Ücretsiz:** ödeme sayılmaz, satır silinir. Başka ödeme yoksa fatura bilgisi de kalmaz.
+  - **Havaleyle ödendi:** ödeme sayılır, satır ve fatura bilgisi kalır. Tutar kayıtlı değildir; muhasebeden bulunur. Saklanan satırın kimliği `saklanan-havale-…` diye başlar.
+  - Tür ödeme satırından, orada yoksa işlem kaydından okunur. `supabase/ops/extension_type` paketi uygulanmamışsa tür yalnız işlem kaydındadır ve **2 yıl sonra temizlenir**; o zaman satır aşağıdaki "türü seçilmemiş" satır gibi sorulur.
+- **Türü seçilmemiş, tutarı yazılmamış ödeme.** Tür sorulmaya başlamadan önce yapılmış uzatmalar böyledir. Satır havale de olabilir, ücretsiz uzatma da; betik ayıramaz, türünü tahmin etmez. Kuru çalışma bu satırları ayrı sayar ve seçim yapılmadan silmez:
+  - `--tutarsiz-odeme=sakla`: eski uzatmalar ödeme sayılır; satır tutarsız kalır; unvan, vergi ya da kimlik numarası ve adres de onunla kalır.
+  - `--tutarsiz-odeme=sil`: eski uzatmalar ücretsiz sayılır; satır gider. Başka ödeme (tutarı yazılı ya da "havaleyle ödendi") yoksa fatura bilgisi de gider, ofisten hiçbir şey kalmaz.
+  - Seçim ofisin türü bilinmeyen bütün tutarsız satırları için geçerlidir, türü seçilmiş uzatmaları **etkilemez** ve tutanağa yazılır. Tanınmayan değer en başta reddedilir. Uzatma notu (KARAYS notları) iki durumda da silinir; havalenin tutarı yalnız o nottaysa silmeden önce muhasebeye yazın.
 - Kalan satır konsolda "Kapatıldı" durumunda görünür; üyesi, sitesi ve girişi yoktur. Durumunu değiştirmeyin: değişirse süresi izlenmez ve silinmez; `ofis:saklanan` onu `!` ile ayrıca yazar.
 - Fatura, dekont ve sağlayıcı dökümü bu veritabanında değildir; onların saklanması ayrı iştir.
 
@@ -112,7 +116,7 @@ Liste her satır için 5 ve 10 yılın dolacağı günü yazar; süre, kaydın a
 - Yedek numarası ya da tarihi yok, yedek 24 saatten ya da paketten eski.
 - Veritabanı ile depo aynı kurulum değil.
 - Aboneliğin **ödeme sağlayıcısı bağı** duruyor (`subscriptions.provider_subscription_ref` dolu). Kayıtlı iptal bildirimi bu kapıyı açmaz: bildirim hangi sağlayıcı aboneliğine ait olduğunu taşımaz, sonradan başka abonelik bağlanmış olabilir. Bunu geçen bir bayrak ve üründe bağı kaldıran bir ekran yoktur. Önce sağlayıcıda iptal edin, iptali sağlayıcının panelinde görün, sonra bağı teknik sorumlu elle boşaltsın ve teslim paketi yeniden alınsın.
-- Tutarı yazılmamış ödeme satırı var ve `--tutarsiz-odeme` ile seçim yapılmamış.
+- Tutarı yazılmamış ve türü seçilmemiş ödeme satırı var ve `--tutarsiz-odeme` ile seçim yapılmamış.
 - Başka bir ofisin kaydı bu ofisin dosyasını gösteriyor.
 - Şemada kararı verilmemiş tablo var. Tablo ofise aitse `organization_id` ve silme bağı eklenmelidir; ofisle ilgisi yoksa `scripts/ofis-ortak.mjs` içindeki `GENEL_TABLOLAR` listesine nedeniyle yazılır.
 
