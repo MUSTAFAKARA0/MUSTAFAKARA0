@@ -159,9 +159,9 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   if ((cities.count ?? 0) > 1) expect(html).not.toContain('Şereflikoçhisar');
   expect(html).not.toContain('Şehit Osman Avcı');
 
-  const answers: string[] = [];
-  page.on('response', async (r) => {
-    if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/iletisim') answers.push(await r.text().catch(() => ''));
+  const answers: Promise<string>[] = [];
+  page.on('response', (r) => {
+    if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/iletisim') answers.push(r.text().catch(() => ''));
   });
   await page.goto('/iletisim#arama');
   const form = page.locator('form').filter({ has: page.getByRole('list', { name: 'Form adımları' }) });
@@ -171,7 +171,8 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   await pick(page, form.getByRole('combobox', { name: /^İlçe/ }), 'Etimesgut');
   await form.getByRole('combobox', { name: /^Mahalle/ }).click();
   await expect(page.getByRole('option', { name: 'Eryaman', exact: true })).toBeVisible();
-  const all = answers.join('\n');
+  // Liste ekrana, yanıtın gövdesi teste ulaşmadan önce gelebilir: bütün gövdeler beklenir
+  const all = (await Promise.all(answers)).join('\n');
   expect(all).toContain('Eryaman');
   for (const other of ['Törekent', 'Kadıköy']) expect(all, `${other} seçilen yerde değil`).not.toContain(other);
   await noHorizontalOverflow(page);

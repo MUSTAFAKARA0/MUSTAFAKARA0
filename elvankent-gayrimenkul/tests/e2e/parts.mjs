@@ -1,7 +1,7 @@
 /**
  * P2-F: CI'da E2E iki dengeli parçada koşar (elvankent-ci.yml, database işi, matris part 1/2; E2E_PART ortam değişkeni).
- * Parça 2 = aşağıdaki ağır site / tasarım / pilot dosyaları (CI #403 süreleri: ~1030 sn); parça 1 = geri kalan her şey
- * (~1070 sn). Yeni bir spec dosyası listeye eklenmedikçe parça 1'e düşer: hiçbir dosya iki parçanın dışında kalmaz.
+ * Parça 2 = aşağıdaki ağır dosyalar; parça 1 = geri kalan her şey + birim ve güvenlik testleri. 25.12.2026: parça 1 55 dk
+ * sınırına dayandığı, parça 2 ise 17–25 dk sürdüğü için erken yazma ve ekran testleri (~10 dk) parça 2'ye alındı. Yeni bir spec dosyası listeye eklenmedikçe parça 1'e düşer: hiçbir dosya iki parçanın dışında kalmaz.
  * E2E_PART tanımsızsa (yerel çalıştırma) bütün testler koşar.
  */
 export const PART2_FILES = [
@@ -14,6 +14,8 @@ export const PART2_FILES = [
   'karay-branding',
   'pilot-onboarding',
   'pilot-journey',
+  'early-input',
+  'ekranlar',
 ];
 
 const alt = PART2_FILES.map((f) => f.replace(/[-.]/g, (c) => `\\${c}`)).join('|');
