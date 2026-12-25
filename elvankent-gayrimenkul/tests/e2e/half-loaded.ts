@@ -76,26 +76,29 @@ export class HalfLoadedServer {
   }
 }
 
+/** Alan çizildi mi, olayı React'ten geçiyor mu. Yoklama, alanın değerine ve betiğe dokunmayan bir tuş olayıyla yapılır */
+const pathState = (field: Locator) =>
+  field.evaluate((el) => {
+    if (!Object.keys(el).some((k) => k.startsWith('__reactProps'))) return 'React alanı henüz çizmedi';
+    let through = false;
+    const seen = () => void (through = true);
+    document.documentElement.addEventListener('keyup', seen, true);
+    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+    document.documentElement.removeEventListener('keyup', seen, true);
+    return through ? 'olay geçiyor' : 'olay duruyor';
+  });
+
 /**
  * Alan "arada" mı: React öğeyi çizmiş (`__reactProps…`) ama olayları durduruyor. React'in bu davranışı ya da özellik adı değişirse
- * durum hiç görülmez ve çağıran test düşer. Yoklama, alanın değerine ve betiğe dokunmayan bir tuş olayıyla yapılır.
+ * durum hiç görülmez ve çağıran test düşer.
  */
 export async function expectBlocked(field: Locator) {
-  await expect
-    .poll(
-      () =>
-        field.evaluate((el) => {
-          if (!Object.keys(el).some((k) => k.startsWith('__reactProps'))) return 'React alanı henüz çizmedi';
-          let through = false;
-          const seen = () => void (through = true);
-          document.documentElement.addEventListener('keyup', seen, true);
-          el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-          document.documentElement.removeEventListener('keyup', seen, true);
-          return through ? 'olay geçiyor' : 'olay duruyor';
-        }),
-      { timeout: 30_000, message: 'alan çizilmiş ama olayları durdurulmuş olmalı' },
-    )
-    .toBe('olay duruyor');
+  await expect.poll(() => pathState(field), { timeout: 30_000, message: 'alan çizilmiş ama olayları durdurulmuş olmalı' }).toBe('olay duruyor');
+}
+
+/** Alan hazır mı: React sayfayı (ya da alanı saran parçayı) devralmıştır */
+export async function expectOpen(field: Locator) {
+  await expect.poll(() => pathState(field), { timeout: 30_000, message: 'alan hazır olmalı' }).toBe('olay geçiyor');
 }
 
 /** Next.js'in derlediği React'i tek betikte toplar: sınır davranışı, uygulamanın kullandığı React sürümüyle sınanır */

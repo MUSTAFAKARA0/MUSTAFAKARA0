@@ -1,11 +1,11 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { EARLY_INPUT_SCRIPT } from '../../src/lib/early-input';
-import { expectBlocked, HalfLoadedServer, reactBundle } from './half-loaded';
+import { expectBlocked, expectOpen, HalfLoadedServer, reactBundle } from './half-loaded';
 
 /**
  * Yavaş açılış: sayfanın betikleri bekletilir, alanlara sayfa etkinleşmeden yazılır, sonra betikler bırakılır
@@ -21,6 +21,8 @@ import { expectBlocked, HalfLoadedServer, reactBundle } from './half-loaded';
  *   ERK-14…21 yarı yüklü sayfa (half-loaded.ts): React alanı çizmiş ama sayfayı devralamamıştır, olayları durdurur. Telefonda ayrıca
  *   yavaş bağlantı ve yavaş işlemci: ERK-14 ayar (metin, liste, seçenek) · ERK-15 marka görseli · ERK-16 giriş · ERK-17 SEO
  *   ERK-18 ilan fotoğrafı · ERK-19 değerleme formu (ziyaretçi) · ERK-20 sürüklenen dosya · ERK-21 iç içe Suspense sınırı
+ *   ERK-22 kapalı parçadaki alan, hazır parçadaki alanı bekletmez · ERK-23 (küçük sayfa), ERK-24 (ayarlar) sayfa hazır olur olmaz
+ *   kaydetme: seçilenler gider; bekleyen gönderimin üstüne yeniden basılırsa kayıt bir kez gider
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,6 +35,7 @@ const db = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSe
 const RUN = Date.now().toString(36);
 const X = { org: '', listing: '', customer: '', lead: '' };
 const half = new HalfLoadedServer(process.env.E2E_BASE_URL || 'http://localhost:3000');
+let dragged = '';
 type Draft = { draft: unknown; has_unpublished_changes: boolean };
 let siteDraft: Draft | null = null;
 let precisionBefore: string | null = null;
@@ -70,6 +73,11 @@ test.afterAll(async () => {
   if (X.lead) await db.from('leads').delete().eq('id', X.lead);
   if (X.customer) await db.from('customers').delete().eq('id', X.customer);
   if (X.listing) await db.from('properties').delete().eq('id', X.listing);
+});
+
+test.afterEach(() => {
+  if (dragged) rmSync(dragged, { recursive: true, force: true });
+  dragged = '';
 });
 
 async function login(page: Page) {
@@ -113,6 +121,46 @@ async function openHalf(page: Page, path: string, slow: boolean): Promise<{ scri
   return { scripts: await openSlowly(page, half.url + path), rest };
 }
 const photo = () => sharp({ create: { width: 1600, height: 900, channels: 3, background: '#7a8c6e' } }).jpeg().toBuffer();
+/**
+ * Uygulamanın kullandığı React ile küçük sayfa: liste, onay kutusu, dosya ve iki kaydetme düğmesi olan form. `tek`: form (a) ile
+ * geç gelen parça köktedir. `iki`: geç gelen parça ayrı bir formla (k) aynı Suspense sınırındadır, form (a) hazır köktedir.
+ * window.saw forma geçenleri, window.saved kaydedilenleri tutar; window.release geç gelen parçayı bırakır.
+ */
+async function openSmall(page: Page, layout: 'tek' | 'iki') {
+  const form = (id: string) =>
+    `<form id="${id}"><input id="${id}-t" value=""><select id="${id}-s"><option value="1" selected="">1</option><option value="2">2</option></select><input id="${id}-c" type="checkbox"><input id="${id}-f" type="file"><button>Kaydet</button><button type="button">Hemen kaydet</button></form>`;
+  const html = layout === 'tek' ? `${form('a')}<p>x</p>` : `<!--$-->${form('k')}<p>x</p><!--/$-->${form('a')}`;
+  await page.route('**/kucuk-sayfa', (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!DOCTYPE html><html><head></head><body><script>${EARLY_INPUT_SCRIPT}</script><div>${html}</div></body></html>` }),
+  );
+  await page.goto('/kucuk-sayfa');
+  return () =>
+    page.addScriptTag({
+      content: `${reactBundle()}
+const React = req('react'), h = React.createElement, { hydrateRoot } = req('client');
+window.saw = []; window.saved = [];
+function Form({ id }) {
+  const [v, set] = React.useState({ t: '', s: '1', c: false, f: 0 });
+  const on = (k, x) => { saw.push(id + '.' + k + '=' + x); set((o) => ({ ...o, [k]: x })); };
+  const save = () => saved.push({ id, ...v });
+  return h('form', { id, onSubmit: (e) => { e.preventDefault(); save(); } },
+    h('input', { id: id + '-t', value: v.t, onChange: (e) => on('t', e.target.value) }),
+    h('select', { id: id + '-s', value: v.s, onChange: (e) => on('s', e.target.value) }, h('option', { value: '1' }, '1'), h('option', { value: '2' }, '2')),
+    h('input', { id: id + '-c', type: 'checkbox', checked: v.c, onChange: (e) => on('c', e.target.checked) }),
+    h('input', { id: id + '-f', type: 'file', onChange: (e) => on('f', e.target.files.length) }),
+    h('button', null, 'Kaydet'), h('button', { type: 'button', onClick: save }, 'Hemen kaydet'));
+}
+let done; const Late = React.lazy(() => new Promise((r) => (done = r)));
+const inner = ${layout === 'tek' ? "[h(Form, { id: 'a', key: 1 }), h(Late, { key: 2 })]" : "[h(React.Suspense, { key: 1 }, h(Form, { id: 'k' }), h(Late)), h(Form, { id: 'a', key: 2 })]"};
+React.startTransition(() => hydrateRoot(document, h('html', null, h('head'), h('body', null, h('script', { dangerouslySetInnerHTML: { __html: '' }, suppressHydrationWarning: true }), h('div', null, inner)))));
+window.release = () => done({ default: () => h('p', null, 'x') });`,
+    });
+}
+type Small = { saw: string[]; saved: object[]; release: () => void };
+const smallState = (page: Page) => page.evaluate(() => { const { saw, saved } = window as unknown as Small; return { saw, saved }; });
+const releaseSmall = (page: Page) => page.evaluate(() => (window as unknown as Small).release());
+const tinyFile = { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('x') };
+
 /** Betiğin olası bütün denemeleri için süre geçirilir (saat ilerletilir, gerçek bekleme yok) */
 const letRetry = (page: Page) => page.clock.runFor(3_000);
 
@@ -537,15 +585,7 @@ for (const [name, use] of [
       await letRetry(page);
       await rest();
       // Sayfa hazır olunca gönderilir: hazır olduğu, alanın olayı geçirmesinden anlaşılır
-      await expect
-        .poll(() => main.evaluate((el) => {
-          let through = false;
-          const seen = () => void (through = true);
-          document.documentElement.addEventListener('keyup', seen, { capture: true, once: true });
-          el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-          return through;
-        }), { timeout: 30_000 })
-        .toBe(true);
+      await expectOpen(main);
       await main.getByRole('button', { name: 'Değerleme talebi gönder' }).click();
       await expect(page.getByText('Değerleme talebiniz alındı', { exact: false })).toBeVisible({ timeout: 30_000 });
       const { data } = await db.from('customers').select('id, leads(details)').eq('organization_id', X.org).eq('full_name', full);
@@ -564,7 +604,8 @@ for (const [name, use] of [
       await db.from('media_assets').delete().eq('property_id', X.listing);
       await login(page);
       // Hata ayıklama kanalı Türkçe karakterli yolu dosya saymıyor: çıktı klasörü yerine düz adlı geçici klasör
-      const file = join(mkdtempSync(join(tmpdir(), 'erk20-')), 'suruklenen.jpg');
+      dragged = mkdtempSync(join(tmpdir(), 'erk20-'));
+      const file = join(dragged, 'suruklenen.jpg');
       await sharp(await photo()).toFile(file);
       const path = `/admin/ilanlar/${X.listing}?adim=fotograflar`;
       const { scripts, rest } = await openHalf(page, path, false);
@@ -596,7 +637,6 @@ for (const [name, use] of [
       expect(await seen(), 'sayfadan çıkılmadı').toBeGreaterThan(0);
       expect(page.url()).toBe(half.url + path);
       expect(page.context().pages(), 'dosya yeni sekmede de açılmadı').toHaveLength(1);
-      rmSync(dirname(file), { recursive: true });
     });
 
     test('ERK-21 iç içe Suspense sınırı ve kök: hazır olmayan parçadaki alan, parça hazır olunca bir kez aktarılır', async ({ page }) => {
@@ -645,6 +685,106 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
         await page.locator('#t').press('End');
         await page.locator('#t').pressSequentially('!?');
         expect((await seen()).t, where).toEqual(['erken', 'erken!', 'erken!?']);
+      }
+    });
+
+    test('ERK-22 hazır olmayan parçadaki alan, hazır parçadaki alanın aktarımını ve kaydını bekletmez', async ({ page }) => {
+      const hydrate = await openSmall(page, 'iki');
+      await page.fill('#k-t', 'kapalı');
+      await page.selectOption('#k-s', '2');
+      await page.selectOption('#a-s', '2');
+      await page.check('#a-c');
+      await page.setInputFiles('#a-f', tinyFile);
+      await hydrate();
+      await expect.poll(async () => (await smallState(page)).saw).toEqual(['a.s=2', 'a.c=true', 'a.f=1']);
+      await expectBlocked(page.locator('#k-t'));
+      await page.locator('#a').getByRole('button', { name: 'Kaydet', exact: true }).click();
+      expect((await smallState(page)).saved).toEqual([{ id: 'a', t: '', s: '2', c: true, f: 1 }]);
+      // Kapalı parçanın alanları beklemeyi sürdürür; açılınca yazıldıkları sırayla birer kez geçer
+      await releaseSmall(page);
+      await expect.poll(async () => (await smallState(page)).saw).toEqual(['a.s=2', 'a.c=true', 'a.f=1', 'k.t=kapalı', 'k.s=2']);
+      expect((await smallState(page)).saved).toHaveLength(1);
+    });
+
+    test('ERK-23 sayfa hazır olur olmaz kaydedilirse seçilenler gider; yeniden basılan form bir kez gider', async ({ page }) => {
+      const save = page.getByRole('button', { name: 'Kaydet', exact: true });
+      const picked = { id: 'a', t: '', s: '2', c: true, f: 1 };
+      const saw = ['a.s=2', 'a.c=true', 'a.f=1'];
+      await page.clock.install();
+      // Saat durdurulur: betiğin sonraki yoklaması gelmeden sayfa hazır olur
+      const open = async (early: boolean) => {
+        const hydrate = await openSmall(page, 'tek');
+        await hydrate();
+        await expectBlocked(page.locator('#a-s'));
+        await page.selectOption('#a-s', '2');
+        await page.check('#a-c');
+        await page.setInputFiles('#a-f', tinyFile);
+        if (early) await save.click();
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
+        await releaseSmall(page);
+        await expectOpen(page.locator('#a-s'));
+        expect(await smallState(page), 'henüz hiçbir şey aktarılmadı').toEqual({ saw: [], saved: [] });
+      };
+      const ways = {
+        gönder: () => save.click(),
+        düğme: () => page.getByRole('button', { name: 'Hemen kaydet' }).click(),
+        betik: () => page.evaluate(() => (document.getElementById('a') as HTMLFormElement).requestSubmit()),
+      };
+      for (const [way, act] of Object.entries(ways)) {
+        await open(false);
+        await act();
+        await letRetry(page);
+        expect(await smallState(page), way).toEqual({ saw, saved: [picked] });
+        await page.clock.resume();
+      }
+      // Arada gönderilmiş form: ikinci basış aktarımdan önce ve aktarımın hemen ardından, bekleyen gönderim çıkmadan
+      for (const after of [false, true]) {
+        await open(true);
+        if (after) {
+          for (let i = 0; i < 200 && !(await smallState(page)).saw.length; i++) await page.clock.runFor(10);
+          expect(await smallState(page), 'aktarıldı, bekleyen gönderim henüz çıkmadı').toEqual({ saw, saved: [] });
+        }
+        await save.click();
+        await letRetry(page);
+        expect(await smallState(page), `ikinci basış, aktarımdan ${after ? 'sonra' : 'önce'}`).toEqual({ saw, saved: [picked] });
+        await page.clock.resume();
+      }
+    });
+
+    test('ERK-24 ayarlar: sayfa hazır olur olmaz Kaydet seçileni gönderir; bekleyen gönderimle birlikte tek istek gider', async ({ page, browserName }) => {
+      test.slow();
+      await login(page);
+      const precision = page.locator('#default-precision');
+      const save = page.locator('form', { has: precision }).getByRole('button', { name: 'Kaydet' });
+      let posts: string[] = [];
+      page.on('request', (r) => void (r.method() === 'POST' && r.url().endsWith('/admin/ayarlar') && posts.push(r.postData() ?? '')));
+      for (const [i, twice] of [false, true].entries()) {
+        // Yavaş bağlantı ayarı sekmede kalır: bir kez verilir
+        const { scripts, rest } = await openHalf(page, '/admin/ayarlar', i === 0 && name === 'telefon' && browserName === 'chromium');
+        await scripts();
+        await expectBlocked(precision);
+        const choice = (await precision.locator('option:not(:checked)').first().getAttribute('value'))!;
+        await precision.selectOption(choice);
+        await precision.evaluate((el) => {
+          const seen = { moved: 0 };
+          Object.assign(window, { seen });
+          el.addEventListener('change', () => seen.moved++);
+        });
+        const moved = () => page.evaluate(() => (window as unknown as { seen: { moved: number } }).seen.moved);
+        posts = [];
+        if (twice) await save.click();
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
+        await rest();
+        await expectOpen(precision);
+        expect([await moved(), posts.length], 'henüz aktarılmadı ve gönderilmedi').toEqual([0, 0]);
+        if (twice) for (let n = 0; n < 200 && !(await moved()); n++) await page.clock.runFor(10);
+        await save.click();
+        await page.clock.resume();
+        await expect.poll(readPrecision, { timeout: 20_000 }).toBe(choice);
+        await letRetry(page);
+        expect(posts, twice ? 'yeniden basış' : 'tek basış').toHaveLength(1);
+        expect(posts[0]).toContain(`"default_location_precision":"${choice}"`);
+        await expect(precision).toHaveValue(choice);
       }
     });
   });
