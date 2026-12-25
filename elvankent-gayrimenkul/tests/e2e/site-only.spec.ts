@@ -115,10 +115,12 @@ test('SOE-01 ve SOE-02 konsol açar; önceden yüklenmiş form kayıt oluşturma
   // Ziyaretçi formu kip açılmadan önce açmış
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(site('kip', '/iletisim'));
-  await visitor.getByLabel(/Ad soyad/i).fill('Test Ziyaretçi');
-  await visitor.getByLabel(/Telefon/i).first().fill('0555 111 22 33');
-  await visitor.getByRole('textbox', { name: /Mesaj/i }).fill('Bilgi almak istiyorum, teşekkürler.');
-  await visitor.locator('input[name="kvkk"], [role="checkbox"][name="kvkk"]').first().check({ force: true });
+  const send = visitor.getByRole('button', { name: 'Mesajı gönder' });
+  const form = visitor.locator('main form').filter({ has: send });
+  await form.locator('[name="fullName"]').fill('Test Ziyaretçi');
+  await form.locator('[name="phone"]').fill('0555 111 22 33');
+  await form.locator('[name="message"]').fill('Bilgi almak istiyorum, teşekkürler.');
+  await form.locator('[name="kvkk"]').check();
 
   await login(page, '/platform/giris', adminEmail!, adminPassword!);
   await expect(page).toHaveURL(/\/platform$/);
@@ -138,7 +140,7 @@ test('SOE-01 ve SOE-02 konsol açar; önceden yüklenmiş form kayıt oluşturma
   await expect(card).toHaveAttribute('data-state', 'on');
   await expect(page.getByText('Ofisi yalnız site ve ilan kipine aldı').first()).toBeVisible();
 
-  await visitor.getByRole('button', { name: /Gönder/ }).click();
+  await send.click();
   await expect(visitor.getByText('Bu ofis form ile talep almıyor. Lütfen telefon veya WhatsApp ile ulaşın.').first()).toBeVisible();
   expect(await count('customers', 'kip')).toBe(0);
   expect(await count('leads', 'kip')).toBe(0);
@@ -154,6 +156,7 @@ test('SOE-03 panel: müşteri bölümleri menüde, adreste ve uçta kapalı; ila
   for (const name of ['Bugün', 'Müşteriler', 'Talepler', 'Görevler', 'Eşleşmeler', 'Satış panosu', 'Takvim', 'Randevular', 'Koleksiyonlar']) {
     await expect(nav.getByRole('link', { name, exact: true }), name).toHaveCount(0);
   }
+  await expect(nav).not.toContainText(/müşteri/i);
   await expect(page.getByRole('button', { name: /Bildirim/ })).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/talep|müşteri|randevu/i);
 

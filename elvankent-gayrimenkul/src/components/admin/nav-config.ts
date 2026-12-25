@@ -114,6 +114,8 @@ export function filterNav(
 ): AdminNavSection[] {
   const sections: AdminNavSection[] = ADMIN_NAV.map((section) => ({
     ...section,
+    // Müşteri bölümünde yalnız Analitik kalır
+    title: siteOnly && section.title === 'Müşteri ilişkileri' ? 'Raporlar' : section.title,
     items: section.items
       .filter((item) => (!item.permission || can(item.permission)) && (!item.feature || hasFeature(item.feature)) && !(siteOnly && item.customerArea))
       .map((item) => ({ ...item, children: item.children?.filter((c) => !c.permission || can(c.permission)) })),

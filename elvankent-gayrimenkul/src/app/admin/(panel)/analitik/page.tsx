@@ -191,6 +191,7 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
           <div className="mt-6 grid gap-6 xl:grid-cols-3">
             <Panel title="Günlük görüntülenme" description="İlan görüntülenmeleri ve tekil ziyaretçiler" className="xl:col-span-2">
               <AreaChart
+                emptyText={ctx.siteOnly ? 'Siteniz ziyaret edildikçe grafik burada görünür.' : undefined}
                 primary={d.daily.map((x) => ({ label: x.day, value: Number(x.views) }))}
                 secondary={d.daily.map((x) => ({ label: x.day, value: Number(x.visitors) }))}
                 primaryTotal={Number(p.views)}

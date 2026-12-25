@@ -344,6 +344,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
             className={ctx.siteOnly ? 'xl:col-span-3' : 'xl:col-span-2'}
           >
             <AreaChart
+              emptyText={ctx.siteOnly ? 'Siteniz ziyaret edildikçe grafik burada görünür.' : undefined}
               primary={d.daily.map((x) => ({ label: x.day, value: x.views }))}
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
               primaryLabel="Görüntülenme"

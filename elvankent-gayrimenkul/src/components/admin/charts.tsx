@@ -75,6 +75,7 @@ export function AreaChart({
   caption,
   primaryTotal,
   secondaryTotal,
+  emptyText = 'Sitenizde ziyaret ve talep oluştukça grafik burada görünür.',
 }: {
   primary: SeriesPoint[];
   secondary?: SeriesPoint[];
@@ -85,6 +86,7 @@ export function AreaChart({
   /** Dönem toplamı (sunucudaki gerçek değer). null: seri toplanamaz, toplam gösterilmez. Verilmezse günlükler toplanır. */
   primaryTotal?: number | null;
   secondaryTotal?: number | null;
+  emptyText?: string;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const W = 640;
@@ -95,7 +97,7 @@ export function AreaChart({
     return (
       <div role="status" className="pn-chart-empty flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 text-center" style={{ minHeight: height }}>
         <p className="text-[14.5px] font-semibold text-foreground">Henüz yeterli veri yok</p>
-        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">Sitenizde ziyaret ve talep oluştukça grafik burada görünür.</p>
+        <p className="mt-1 max-w-xs text-[13px] text-muted-foreground">{emptyText}</p>
       </div>
     );
   }

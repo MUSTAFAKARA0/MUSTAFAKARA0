@@ -105,6 +105,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         siteUrl={siteUrl}
         canCreateListing={ctx.can('properties.create')}
         passwordChangeRequired={ctx.profile.passwordChangeRequired}
+        siteOnly={ctx.siteOnly}
         badges={{ '/admin/talepler': newLeads }}
         // Bildirimler yalnız görev, talep, randevu ve sunumdan doğar: "yalnız site ve ilan" kipinde zil yok.
         // Şifre değişikliği beklerken bildirim ucu kapalı (getOrgContext → 401): zil hiç yüklenmez, boş yoklama olmaz

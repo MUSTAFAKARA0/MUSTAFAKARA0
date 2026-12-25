@@ -71,7 +71,9 @@ describe('SU yalnız site ve ilan kipi', () => {
     const open = hrefs(filterNav(() => true, (k) => all.has(k)));
     assert.ok(['/admin/bugun', '/admin/musteriler', '/admin/talepler', '/admin/randevular'].every((h) => open.includes(h)));
     const { permissions, readable, siteOnly } = applySiteOnly({ permissions: new Set(PERMISSIONS), readable: new Set(FEATURE_KEYS), writable: new Set() });
-    assert.deepEqual(hrefs(filterNav((p) => permissions.has(p), (k) => readable.has(k), siteOnly)), [
+    const nav = filterNav((p) => permissions.has(p), (k) => readable.has(k), siteOnly);
+    assert.deepEqual(nav.map((s) => s.title), [undefined, 'Raporlar', 'Web sitesi', 'Yönetim']);
+    assert.deepEqual(hrefs(nav), [
       '/admin', '/admin/ilanlar', '/admin/analitik', '/admin/sirket', '/admin/site', '/admin/icerikler', '/admin/bolgeler', '/admin/medya', '/admin/seo', '/admin/ayarlar', '/admin/kullanicilar', '/admin/guvenlik',
     ]);
   });

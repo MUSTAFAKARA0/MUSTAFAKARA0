@@ -61,6 +61,8 @@ const ICONS: Record<AdminIconKey, LucideIcon> = {
 const SECTION_META: Record<string, { icon: LucideIcon; short: string }> = {
   '': { icon: Home, short: 'Ofis' },
   'Müşteri ilişkileri': { icon: Users, short: 'Müşteri' },
+  // "Yalnız site ve ilan" kipinde bu bölümde yalnız Analitik kalır (nav-config.filterNav)
+  Raporlar: { icon: BarChart3, short: 'Rapor' },
   'Web sitesi': { icon: Globe, short: 'Site' },
   Yönetim: { icon: Settings2, short: 'Yönetim' },
 };
@@ -78,6 +80,8 @@ export interface ShellProps {
   headerExtra?: React.ReactNode;
   /** Menü öğesi yanında gösterilecek sayılar (ör. yeni talepler) */
   badges?: Record<string, number>;
+  /** "Yalnız site ve ilan" kipi: arama yalnız ilanda */
+  siteOnly?: boolean;
   children: React.ReactNode;
 }
 
@@ -266,7 +270,7 @@ function subscribeNarrow(cb: () => void) {
   return () => mq.removeEventListener('change', cb);
 }
 
-function SearchBox({ className, id }: { className?: string; id: string }) {
+function SearchBox({ className, id, siteOnly }: { className?: string; id: string; siteOnly?: boolean }) {
   // Dar ekranda sığan kısa yer tutucu (uzun metin kesilirdi); etiket ve arama davranışı aynıdır
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   return (
@@ -275,7 +279,7 @@ function SearchBox({ className, id }: { className?: string; id: string }) {
       <label htmlFor={id} className="sr-only">
         Panelde ara
       </label>
-      <input id={id} name="q" type="search" placeholder={narrow ? 'İlan, müşteri, telefon ara' : 'İlan no, başlık, müşteri, telefon…'} maxLength={80} className="pn-input pn-search__input" />
+      <input id={id} name="q" type="search" placeholder={siteOnly ? 'İlan no veya başlık ara' : narrow ? 'İlan, müşteri, telefon ara' : 'İlan no, başlık, müşteri, telefon…'} maxLength={80} className="pn-input pn-search__input" />
     </form>
   );
 }
@@ -348,7 +352,7 @@ function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 
   );
 }
 
-export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, children }: ShellProps) {
+export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, siteOnly, children }: ShellProps) {
   return (
     <div className="pn-shell">
       <a
@@ -371,7 +375,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
               {org.name}
             </span>
           </Link>
-          <SearchBox id="admin-search" className="hidden max-w-md min-w-0 flex-1 lg:flex" />
+          <SearchBox siteOnly={siteOnly} id="admin-search" className="hidden max-w-md min-w-0 flex-1 lg:flex" />
           <div className="ml-auto flex items-center gap-2">
             {siteUrl && (
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
@@ -402,7 +406,7 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
       </header>
       {/* Telefonda arama üst çubuğun altında tam genişlik (yapışkan değil; masaüstünde üst çubukta) */}
       <div className="pn-msearch lg:hidden">
-        <SearchBox id="admin-search-cep" className="flex" />
+        <SearchBox siteOnly={siteOnly} id="admin-search-cep" className="flex" />
       </div>
 
       <main id="admin-icerik" className="pn-main">
