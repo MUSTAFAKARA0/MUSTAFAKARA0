@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { karayLeadFields } from '@/lib/karay-lead-fields';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { notifyPlatformLead } from '@/modules/karay/notify';
 
 export interface KarayLeadState {
@@ -48,6 +49,8 @@ const schema = z
  * göre ve genel hız sınırı.
  */
 export async function submitKarayLead(_prev: KarayLeadState, formData: FormData): Promise<KarayLeadState> {
+  // Başvuru kapalı: form ekranda olmasa da eylem doğrudan çağrılabilir. Hiçbir alan okunmadan, IP özeti çıkarılmadan döner.
+  if (!KARAY_LEADS_OPEN) return { status: 'error', message: 'Bilgi ve demo başvuruları şu anda kapalı.' };
   const values: Record<string, string> = {};
   for (const [k, v] of formData.entries()) {
     if (typeof v === 'string' && !['website', 'elapsed', 'kind-choice'].includes(k) && !k.startsWith('$')) values[k] = v.slice(0, 3000);

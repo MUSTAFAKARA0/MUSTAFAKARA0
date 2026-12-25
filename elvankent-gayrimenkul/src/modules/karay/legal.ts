@@ -1,12 +1,12 @@
 /**
- * KARAYS sayfasının (karays.com) yasal metinleri. Bunlar TASLAKTIR: hukuk danışmanı onayı ve şirket bilgileri
- * (unvan, MERSİS/VKN, adres, KEP) girilmeden yayına hazır sayılmaz. Sayfada açıkça "taslak" olarak gösterilir ve
- * arama motorlarına kapalıdır. Kiracı (ofis) sitelerinin yasal metinlerinden ayrıdır: ofis siteleri için veri
+ * KARAYS sayfasının (karays.com) yasal metinleri. Tamamlanmamış çalışma metinleridir
+ * (eksik alanlar köşeli parantezlidir) ve SAYFADA GÖSTERİLMEZ: ziyaretçi yalnız legal-public.ts'teki metni görür. Bu dosya
+ * istemci bileşenine aktarılmaz. Kiracı (ofis) sitelerinin yasal metinlerinden ayrıdır: ofis siteleri için veri
  * sorumlusu ofistir, KARAYS veri işleyendir (ofis metinleri: src/modules/content/default-pages.ts).
  *
  * Kaynak: mevzuat taraması (22.11.2026: KVKK md.5, 6, 9,
  * 10, 11, 12, 13; Aydınlatma Yükümlülüğü Tebliği; Kurul İlke Kararı 2026/347; Çerez Uygulamaları Rehberi (2025); 6563 md.3;
- * TTK md.39; 5651 md.3) — avukat incelemesi için taslak, hukuki tavsiye değildir. İlke: metin yalnız gerçekte yapılanı
+ * TTK md.39; 5651 md.3). İlke: metin yalnız gerçekte yapılanı
  * söyler (ör. standart sözleşme imzalanmadan "imzalandı" denmez).
  * Şirket bilgileri TEK yerden doldurulur: KARAYS_COMPANY.
  */
@@ -16,10 +16,10 @@ export interface KarayLegalDoc {
   sections: { heading: string; body: string }[];
 }
 
-/** Şirket bilgileri (D-19): sahip bildirene kadar yer tutucu. Doldurulunca tüm metinlere yansır. */
+/** İşletme bilgileri: köşeli parantezli alanlar yer tutucudur. Doldurulunca tüm metinlere yansır. */
 export const KARAYS_COMPANY = {
   unvan: '[KARAYS ticaret unvanı]',
-  mersis: '[MERSİS no – ticaret siciline kayıtlı değilse bu alan kaldırılır]',
+  mersis: '[MERSİS no]',
   vergi: '[vergi dairesi ve vergi kimlik no]',
   adres: '[açık adres]',
   kep: '[KEP adresi]',
@@ -58,7 +58,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       { heading: 'Toplama yöntemi', body: "Kişisel verileriniz karays.com'daki formlar, KARAYS paneli, e-posta, telefon ve WhatsApp aracılığıyla elektronik ortamda; sözleşme süreçlerinde yazılı olarak toplanır." },
       {
         heading: 'Aktarım ve yurt dışına aktarım',
-        body: `Kişisel verileriniz yukarıdaki amaçlarla sınırlı olarak hizmet sağlayıcılarımıza (veri işleyenler) aktarılır: ${ALT_ISLEYENLER} Ayrıca müşteriler için mali müşavir, avukat ve bankalara; talep hâlinde yetkili kamu kurumlarına aktarılabilir. Bu sağlayıcıların sunucuları veya şirket merkezleri Türkiye dışında (Avrupa Birliği ve Amerika Birleşik Devletleri) bulunduğundan verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Türkiye için yeterlilik kararı bulunmadığından KARAYS, KVKK md.9 ve Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik uyarınca Kurul'un ilan ettiği standart sözleşmeleri sağlayıcılarla imzalamak ve imzadan itibaren beş iş günü içinde Kurum'a bildirmek için gerekli işlemleri yürütmektedir. Sağlayıcı bazında güncel durum: [imza/bildirim tarihi veya "süreç devam ediyor"]. [HUKUK DANIŞMANI: süreç tamamlanmadan bu metinle yayına çıkılıp çıkılmayacağına karar verilmelidir.]`,
+        body: `Kişisel verileriniz yukarıdaki amaçlarla sınırlı olarak hizmet sağlayıcılarımıza (veri işleyenler) aktarılır: ${ALT_ISLEYENLER} Ayrıca müşteriler için mali müşavir, avukat ve bankalara; talep hâlinde yetkili kamu kurumlarına aktarılabilir. Bu sağlayıcıların sunucuları veya şirket merkezleri Türkiye dışında (Avrupa Birliği ve Amerika Birleşik Devletleri) bulunduğundan verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Türkiye için yeterlilik kararı bulunmadığından KARAYS, KVKK md.9 ve Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik uyarınca Kurul'un ilan ettiği standart sözleşmeleri sağlayıcılarla imzalamak ve imzadan itibaren beş iş günü içinde Kurum'a bildirmek için gerekli işlemleri yürütmektedir. Sağlayıcı bazında güncel durum: [imza/bildirim tarihi veya "süreç devam ediyor"].`,
       },
       {
         heading: 'Saklama süresi',

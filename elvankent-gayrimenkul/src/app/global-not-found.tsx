@@ -20,7 +20,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="tr">
       <body className="min-h-dvh">
-        <RootNotFound />
+        <RootNotFound listings={false} />
       </body>
     </html>
   );

@@ -26,6 +26,7 @@ Mantık: `src/platform/tenant/host.ts › karayHostKind`, uygulama: `src/proxy.t
 
 ## KARAY talepleri (Bilgi al / Demo talep et)
 
+- **Başvuru şu anda kapalı.** Tek anahtar `src/modules/karay/availability.ts › KARAY_LEADS_OPEN` (`false`). Kapalıyken form ve satış çağrıları çizilmez, yerlerinde "Yakında" yazar; `submitKarayLead` doğrudan çağrılsa da kayıt yazmaz, IP özeti çıkarmaz, e-posta göndermez. Ortam değişkeni ya da tarihle açılmaz. Açmak için değer `true` yapılır; önce `legal-public.ts` metni formu anlatacak biçimde tamamlanır. Aşağıdaki maddeler açık hâli anlatır.
 - Form: `/karay#iletisim` (`#demo` bağlantısı "Demo talep et"i seçili açar).
 - Kayıt: **`platform_leads`** tablosu. Kiracıların `leads` / `customers` tablolarından tamamen ayrıdır; hiçbir ofisin CRM'ine düşmez, alan adından kiracı çözülmez, istemciden kiracı kimliği alınmaz (KARAY-04, RLS testleri).
 - Görüntüleme: `/platform/talepler` (Açık / Yeni / Kapananlar / Tümü), durum ve iç not güncelleme (`platform_update_lead`, denetim: `platform.lead_updated`, kiracısız).
@@ -45,13 +46,13 @@ Mantık: `src/platform/tenant/host.ts › karayHostKind`, uygulama: `src/proxy.t
 
 - `/karay` indekslenebilir (ayar ile kapatılabilir), kanonik adres, Open Graph görseli (`/karay/og-karays.png`), `Organization` JSON-LD, `/karay/sitemap.xml`, `/karay/robots.txt`.
 - Demo ortamında kiracı sayfalarındaki `X-Robots-Tag: noindex` aynen korunur; yalnızca `/karay` bu kuralın dışındadır (`next.config.ts`). Test: KARAY-02.
-- Yasal metinler (`/karay/yasal/*`) **TASLAK** olarak işaretlidir ve noindex'tir. Hukuk onayından ve gerçek şirket bilgileri girilmeden yayına alınmamalıdır.
+- Yasal sayfalar (`/karay/yasal/*`) noindex'tir ve yalnız `src/modules/karay/legal-public.ts` metnini gösterir: "hazırlanıyor" satırı ve kodla doğrulanabilen bilgiler. `legal.ts` tamamlanmamış çalışma metnidir; sayfaya, sayfa verisine ya da istemciye gitmez (testler: KYD-05, KYD-06, KYK-B03).
 
 ## Görseller
 
 Ürün ekran görüntüleri (`src/app/karay/_images/ekran-*.png`) gerçek Site Kontrol Merkezi ekranlarıdır; geçici "Örnek Gayrimenkul" kiracısıyla alınmış, kiracı sonra silinmiştir. Sahte müşteri, istatistik, yorum veya referans yoktur. Görseller `next/image` ile AVIF/WebP ve boyutlandırılmış sunulur. Sayfa bu dosyaları **statik import** ile kullanır (`/_next/static/media`): `/karay/` yolu proxy'de alan adına göre korunduğu için görsel iyileştiricinin Host başlığı taşımayan iç isteği bu yoldan görsel okuyamaz (P3-F1). Yeni KARAY sayfa görselleri de aynı yolla eklenmelidir; `images.localPatterns`'e korumalı bir yol eklenmez (birim testi: `surface.test.mjs`). `public/karay/` altında yalnızca paylaşım görseli (`og-karays.png`) kalır; o, tarayıcıların ve botların KARAYS adresinden doğrudan istediği bir dosyadır.
 
-KARAYS görsel paketi (K-16; `PLATFORM_VE_KIRACI.md` › KARAYS logosu ve maskotlar): KARO hero'da ekran görüntüsünün sol alt köşesinde ziyaretçiyi karşılar, yardımcı maskot iletişim bölümünde formun yanındadır. Paylaşım görseli onaylı yatay logo ile KARO'dan oluşur (pakette paylaşım görseli yoktur; logo ve KARO değiştirilmeden, oranları korunarak yerleştirildi).
+KARAYS görsel paketi (K-16; `PLATFORM_VE_KIRACI.md` › KARAYS logosu ve maskotlar): KARO hero'da ekran görüntüsünün sol alt köşesinde ziyaretçiyi karşılar, yardımcı maskot son bölümdedir. Paylaşım görseli onaylı yatay logo ile KARO'dan oluşur (pakette paylaşım görseli yoktur; logo ve KARO değiştirilmeden, oranları korunarak yerleştirildi).
 
 ## Ortam değişkenleri
 
@@ -95,5 +96,5 @@ Başlık yalnız `Host` başlığından belirlenir (`X-Forwarded-Host` vb. kulla
 | P2 | Site Kontrol Merkezi'nde yeni kiracı için ne eksik olduğu belli değildi | Eklendi: kurulum kontrol listesi (8 madde, ilgili sekmeye bağlantılı) |
 | P2 | Sürüm karşılaştırma (diff) arayüzü yok | Rapor: sürümler tam anlık görüntü sakladığı için altyapı hazır; arayüz sonraki aşamada |
 | P2 | KARAY sayfası çok dilli değil | Rapor: şimdilik yalnızca Türkçe |
-| P3 | Yasal metinler taslak | Rapor: hukuk onayı ve gerçek şirket bilgileri bekleniyor |
+| P3 | Yasal metinler tamamlanmadı | Sayfalarda yalnız doğrulanabilen bilgi gösterilir |
 | P3 | KARAY iletişim bilgileri boş | Rapor: Platform › KARAY ayarları'ndan girilecek (uydurulmadı) |
