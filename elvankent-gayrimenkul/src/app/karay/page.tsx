@@ -11,6 +11,7 @@ import { Journey } from '@/components/karay/journey';
 import { KarayKaro } from '@/components/karay/karay-karo';
 import { KarayLeadForm } from '@/components/karay/karay-lead-form';
 import { KarayTourVideo } from '@/components/karay/karay-tour-video';
+import { Soon } from '@/components/karay/soon';
 import { PlanCards, PlanTable } from '@/components/karay/plan-table';
 import { planPhrase } from '@/components/karay/plans';
 import { ThemeStage } from '@/components/karay/theme-stage';
@@ -18,6 +19,7 @@ import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
 import { MOTION_BOOT_SCRIPT } from '@/lib/motion/level';
 import { karaySiteUrl } from '@/modules/karay/site';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { getKarayProfile } from '@/modules/karay/profile';
 import { PLAN_IDS } from '@/platform/features/catalog';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
@@ -74,8 +76,9 @@ export default async function KarayPage() {
     description: 'Gayrimenkul teknolojileri ve SaaS platformu',
     url: `${base.origin}${base.path('/')}`,
     logo: `${base.origin}${PLATFORM_BRAND.icons.app}`,
-    ...(profile.email ? { email: profile.email } : {}),
-    ...(profile.phone ? { telephone: profile.phone } : {}),
+    // Başvuru kapalıyken arama motoruna iletişim kanalı bildirilmez
+    ...(KARAY_LEADS_OPEN && profile.email ? { email: profile.email } : {}),
+    ...(KARAY_LEADS_OPEN && profile.phone ? { telephone: profile.phone } : {}),
     ...(profile.socials.length ? { sameAs: profile.socials.map((s) => s.href) } : {}),
   };
   return (
@@ -111,9 +114,13 @@ export default async function KarayPage() {
                   Müşteri takibi, satış aşamaları, görevler, ilan eşleştirme ve kendi markanızla bir web sitesi. Bir talebi ilk mesajdan sunuma ve randevuya kadar aynı yerden yürütürsünüz.
                 </p>
                 <div className="ky-hero__cta" data-hero="support">
-                  <a className="ky-btn ky-btn--light" href="#demo">
-                    Demo iste <Arrow />
-                  </a>
+                  {KARAY_LEADS_OPEN ? (
+                    <a className="ky-btn ky-btn--light" href="#demo">
+                      Demo iste <Arrow />
+                    </a>
+                  ) : (
+                    <Soon what="Demo" className="ky-soon--hero" />
+                  )}
                   <a className="ky-btn ky-btn--ghost" href="#yolculuk">
                     Nasıl çalıştığını gör
                   </a>
@@ -305,25 +312,31 @@ export default async function KarayPage() {
             id="karay-paketler"
             kicker="Paketler"
             title="Ofis büyüdükçe paket de büyür."
-            lead="Her paket bir öncekini kapsar. Fiyat ve paket sınırları (kullanıcı, ilan, depolama) için ofisinizin ihtiyaçlarına göre bilgi veriyoruz."
+            lead={
+              KARAY_LEADS_OPEN
+                ? 'Her paket bir öncekini kapsar. Fiyat ve paket sınırları (kullanıcı, ilan, depolama) için ofisinizin ihtiyaçlarına göre bilgi veriyoruz.'
+                : 'Her paket bir öncekini kapsar. Karşılaştırma bilgi içindir; paketler henüz satışta değil.'
+            }
           />
           <PlanCards />
           <details className="ky-ptd">
             <summary>Tüm özellikleri karşılaştır</summary>
             <PlanTable />
           </details>
-          <p className="ky-plans__cta">
-            <a className="ky-btn ky-btn--pri" href="#bilgi">
-              Paketler için bilgi al <Arrow />
-            </a>
-          </p>
+          {KARAY_LEADS_OPEN && (
+            <p className="ky-plans__cta">
+              <a className="ky-btn ky-btn--pri" href="#bilgi">
+                Paketler için bilgi al <Arrow />
+              </a>
+            </p>
+          )}
         </div>
       </section>
 
       {/* 10. Kurulum (sıralı adımlar) */}
       <section className="ky-sec" id="kurulum" aria-labelledby="karay-kurulum">
         <div className="ky-wrap">
-          <SectionHead id="karay-kurulum" kicker="Kurulum" title={`Formdan yayına, ${STEPS.length} adımda.`} lead="Her adımda ne olacağı baştan bellidir." />
+          <SectionHead id="karay-kurulum" kicker="Kurulum" title={`${KARAY_LEADS_OPEN ? 'Formdan' : 'Hazırlıktan'} yayına, ${STEPS.length} adımda.`} lead="Her adımda ne olacağı baştan bellidir." />
           <Reveal as="ol" className="ky-steps" each tone="marketing">
             {STEPS.map((s, i) => (
               <li key={s.title}>
@@ -343,9 +356,11 @@ export default async function KarayPage() {
         <div className="ky-wrap ky-faq">
           <div className="ky-faq__h">
             <SectionHead id="karay-sss" kicker="Sık sorulanlar" title="Akla gelenler, açık cevaplarla." />
-            <p className="ky-faq__more">
-              Başka bir sorunuz mu var? <a href="#bilgi">Bize yazın</a>
-            </p>
+            {KARAY_LEADS_OPEN && (
+              <p className="ky-faq__more">
+                Başka bir sorunuz mu var? <a href="#bilgi">Bize yazın</a>
+              </p>
+            )}
           </div>
           <div className="ky-faq__l">
             {FAQ.map((f) => (
@@ -358,18 +373,20 @@ export default async function KarayPage() {
         </div>
       </section>
 
-      {/* 12. İletişim */}
+      {/* 12. İletişim formu; başvuru kapalıyken yerinde "Yakında" (eski #demo / #bilgi bağlantıları yine buraya iner) */}
       <section className="ky-sec ky-sec--form" id="iletisim" aria-labelledby="karay-iletisim">
         <span id="bilgi" className="sr-only" aria-hidden />
         <span id="demo" className="sr-only" aria-hidden />
-        <div className="ky-wrap ky-formsec">
+        <div className="ky-wrap ky-formsec" data-soon={KARAY_LEADS_OPEN ? undefined : ''}>
           <div className="ky-formsec__txt">
-            <p className="ky-kicker ky-kicker--inv">Bilgi al</p>
-            <h2 id="karay-iletisim">Ofisinizi tanıyalım, sitenizi birlikte kuralım.</h2>
+            <p className="ky-kicker ky-kicker--inv">{KARAY_LEADS_OPEN ? 'Bilgi al' : 'Yakında'}</p>
+            <h2 id="karay-iletisim">{KARAY_LEADS_OPEN ? 'Ofisinizi tanıyalım, sitenizi birlikte kuralım.' : `${PLATFORM_BRAND.name} yakında.`}</h2>
             <p className="ky-head__lead">
-              Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım. Talebiniz yalnızca {PLATFORM_BRAND.name} ekibine iletilir; herhangi bir emlak ofisiyle paylaşılmaz.
+              {KARAY_LEADS_OPEN
+                ? `Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım. Talebiniz yalnızca ${PLATFORM_BRAND.name} ekibine iletilir; herhangi bir emlak ofisiyle paylaşılmaz.`
+                : 'Şu anda bilgi ve demo başvurusu almıyoruz. Ürünü bu sayfadaki video ve tema önizlemeleriyle inceleyebilirsiniz.'}
             </p>
-            {(profile.email || profile.phone || profile.address) && (
+            {KARAY_LEADS_OPEN && (profile.email || profile.phone || profile.address) && (
               <dl className="ky-contact">
                 {profile.email && (
                   <div>
@@ -395,12 +412,14 @@ export default async function KarayPage() {
                 )}
               </dl>
             )}
-            {/* Yardımcı maskot: bu bölümün gerçek destek kanalının (iletişim formu) görsel yüzü; dekoratif */}
+            {/* Yardımcı maskot: bu bölümün gerçek destek kanalının (iletişim formu; kapalıyken "Yakında") görsel yüzü; dekoratif */}
             <HelperMascot width={120} sizes="(min-width: 640px) 104px, 88px" className="ky-helper" />
           </div>
-          <Reveal className="ky-formcard" tone="marketing">
-            <KarayLeadForm />
-          </Reveal>
+          {KARAY_LEADS_OPEN && (
+            <Reveal className="ky-formcard" tone="marketing">
+              <KarayLeadForm />
+            </Reveal>
+          )}
         </div>
       </section>
     </>

@@ -6,10 +6,15 @@ import { Button } from '@/components/ui/button';
 export function NotFoundView({
   title = 'Aradığınız gayrimenkul bulunamadı.',
   description = 'Sayfa taşınmış, ilan yayından kaldırılmış veya adres hatalı yazılmış olabilir. Güncel ilanlarımıza göz atabilirsiniz.',
+  homeHref = '/',
+  listings = true,
   children,
 }: {
   title?: string;
   description?: string;
+  homeHref?: string;
+  /** "İlanlara git" düğmesi; ilan listesi olmayan yüzeyde kapatılır */
+  listings?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -20,15 +25,17 @@ export function NotFoundView({
       <p className="mt-4 max-w-lg text-[15.5px] leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button asChild size="lg">
-          <Link href="/">
+          <Link href={homeHref}>
             <Home /> Ana sayfaya dön
           </Link>
         </Button>
-        <Button asChild size="lg" variant="outline">
-          <Link href="/ilanlar">
-            <Search /> İlanlara git
-          </Link>
-        </Button>
+        {listings && (
+          <Button asChild size="lg" variant="outline">
+            <Link href="/ilanlar">
+              <Search /> İlanlara git
+            </Link>
+          </Button>
+        )}
       </div>
       {children}
     </div>

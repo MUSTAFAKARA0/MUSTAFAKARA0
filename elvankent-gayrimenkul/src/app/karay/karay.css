@@ -173,6 +173,11 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-btn:disabled,
 .ky-btn[aria-disabled='true'] { background: var(--ky-sunk); color: var(--ky-ink-3); border-color: var(--ky-line); box-shadow: none; cursor: not-allowed; }
 
+/* "Yakında": düğme değil etiket (hap biçimi, küçük, gölgesiz, imleç değişmez) */
+.ky-soon { display: inline-flex; align-items: center; padding: 0.3rem 0.8rem; border-radius: var(--ky-r-pill); background: var(--ky-brand-soft); color: var(--ky-brand-ink); font: 700 0.85rem/1.4 var(--ky-font-display); white-space: nowrap; cursor: default; }
+/* mavi kartta dolgusuz: yanındaki gerçek düğmeyle karışmasın */
+.ky-soon--hero { align-self: center; padding-inline: 0 0.6rem; background: none; color: var(--ky-on-brand); font-size: 0.95rem; }
+
 /* ---------------------------------------------------------------- 3. Üst çubuk, menü */
 .ky-hd { position: sticky; top: 0; z-index: 50; background: var(--ky-bg); border-bottom: 1px solid var(--ky-line); }
 .ky-hd__in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
@@ -483,6 +488,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-plan { display: grid; gap: 0.75rem; align-content: start; padding: 1.75rem 1.5rem; border: 1px solid var(--ky-line); border-top: 4px solid var(--ky-brand-2); border-radius: var(--ky-r-lg); background: var(--ky-surf); box-shadow: var(--ky-shadow-1); }
 .ky-plan[data-plan='profesyonel'] { border-top-color: var(--ky-brand); }
 .ky-plan[data-plan='kurumsal'] { border-top-color: var(--ky-navy); }
+.ky-plan__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .ky-plan h3 { font-size: 1.5rem; letter-spacing: -0.02em; font-weight: 800; }
 .ky-plan__base { font-size: 0.9rem; font-weight: 600; color: var(--ky-ink-2); }
 .ky-plan__list { display: grid; gap: 0.55rem; }
@@ -586,6 +592,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-ok h3 { font-size: 1.35rem; letter-spacing: -0.02em; }
 .ky-ok p { color: var(--ky-ink-2); }
 @media (min-width: 1000px) { .ky-formsec { grid-template-columns: minmax(0, 5fr) minmax(0, 6.4fr); gap: 4rem; } }
+.ky-formsec[data-soon] { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------------------------------------------------------------- 16. Alt bilgi */
 .ky-ft { border-top: 1px solid var(--ky-line); background: var(--ky-bg-2); }
@@ -618,10 +625,10 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-legal__crumb a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ky-ink-2); }
 .ky-legal__crumb a:hover { color: var(--ky-brand); }
 .ky-legal h1 { margin-top: 0.5rem; font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.5rem); line-height: 1.1; letter-spacing: -0.025em; font-weight: 800; }
-.ky-legal__draft { margin-top: 1.25rem; padding: 0.85rem 1rem; border: 1px solid var(--ky-warn); border-radius: var(--ky-r-md); background: var(--ky-warn-soft); color: var(--ky-warn); font-size: 0.9rem; font-weight: 600; }
+.ky-legal__status { margin-top: 1.25rem; font-size: var(--ky-fs-lead); line-height: 1.6; color: var(--ky-ink-2); }
 .ky-legal__body { display: grid; gap: 1.75rem; margin-top: 2rem; }
 .ky-legal__body h2 { font-size: 1.1rem; }
-.ky-legal__body p { margin-top: 0.5rem; line-height: 1.7; color: var(--ky-ink-2); }
+.ky-legal__body p { margin-top: 0.5rem; line-height: 1.7; color: var(--ky-ink-2); overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- 18. Hareket (yalnızca "hareketi azalt" yokken) */
 @media (prefers-reduced-motion: no-preference) {
