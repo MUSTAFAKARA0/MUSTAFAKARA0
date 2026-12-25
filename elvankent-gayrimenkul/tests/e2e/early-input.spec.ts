@@ -254,6 +254,11 @@ for (const [name, use] of [
       const seen = () => page.evaluate(() => (document.getElementById('erk10') as unknown as { seen: string[] }).seen);
       await activate();
       expect(await seen()).toEqual([]);
+      // React sayfayı devralana kadar olayları kendi durdurur; gerçek alanda özellik ancak devralınırken eklenir, elle eklenende de öyle olmalı
+      await page.waitForFunction(() => {
+        const root = Object.entries(document).find(([k]) => k.startsWith('__reactContainer'))?.[1] as { stateNode: { current: { memoizedState: { isDehydrated: boolean } } } } | undefined;
+        return root?.stateNode.current.memoizedState.isDehydrated === false;
+      });
       await page.evaluate(() => {
         for (const el of (document.getElementById('erk10') as HTMLFormElement).elements) Object.assign(el, { __reactPropsErk10: {} });
       });
