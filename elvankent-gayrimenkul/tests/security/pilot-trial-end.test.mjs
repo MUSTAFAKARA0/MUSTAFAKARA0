@@ -15,6 +15,10 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
+import { setTrialEnd } from '../support/org-plan.mjs';
+import { psql } from '../support/security-org.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -66,7 +70,7 @@ before(async () => {
   await elevateToAal2(admin.client, 'trial');
   owner = await makeUser('owner');
   assert.ifError((await service.from('organization_members').insert({ organization_id: A, user_id: owner.id, role: 'owner', status: 'active' })).error);
-  const probe = await admin.client.rpc('platform_set_trial_end', { p_org: A, p_ends_at: days(20) });
+  const probe = await setTrialEnd(admin.client, { p_org: A, p_ends_at: days(20) });
   if (probe.error && /function|schema cache|PGRST202/i.test(`${probe.error.code} ${probe.error.message}`)) {
     if (process.env.CI) throw new Error('CI: PILOT bekleyen migration (H) uygulanmamış');
     skip = 'PILOT bekleyen migration (H) bu veritabanında uygulanmamış (supabase/pending)';
@@ -75,7 +79,8 @@ before(async () => {
 
 after(async () => {
   if (missing) return;
-  for (const id of orgs) await service.from('organizations').delete().eq('id', id);
+  // Bitişi ileri almak ödeme satırı yazar; o satırı olan ofis yalnız silme izniyle silinir
+  if (orgs.length) psql(ofisSilSql(orgs));
   for (const id of users) await service.auth.admin.deleteUser(id);
 });
 
@@ -84,7 +89,7 @@ describe('PT pilot deneme bitişi', () => {
     if (skip) return t.skip(skip);
     const before = await subs(A);
     const target = days(60);
-    const r = await admin.client.rpc('platform_set_trial_end', { p_org: A, p_ends_at: target });
+    const r = await setTrialEnd(admin.client, { p_org: A, p_ends_at: target });
     assert.ifError(r.error);
     const after = await subs(A);
     assert.equal(after.length, before.length, 'yeni abonelik satırı açılmamalı');
@@ -96,7 +101,7 @@ describe('PT pilot deneme bitişi', () => {
   test('PT-02 geçmiş, 1 günden yakın ve 365 günden uzak tarih reddedilir', async (t) => {
     if (skip) return t.skip(skip);
     for (const bad of [days(-1), days(0.5), days(366)]) {
-      const r = await admin.client.rpc('platform_set_trial_end', { p_org: A, p_ends_at: bad });
+      const r = await setTrialEnd(admin.client, { p_org: A, p_ends_at: bad });
       assert.ok(r.error, bad);
       assert.match(r.error.message, /invalid_trial_end/);
     }
@@ -105,7 +110,7 @@ describe('PT pilot deneme bitişi', () => {
   test('PT-03 deneme dışı (active) abonelikte reddedilir', async (t) => {
     if (skip) return t.skip(skip);
     const C = await makeOrg('c', 'active');
-    const r = await admin.client.rpc('platform_set_trial_end', { p_org: C, p_ends_at: days(30) });
+    const r = await setTrialEnd(admin.client, { p_org: C, p_ends_at: days(30) });
     assert.ok(r.error);
     assert.match(r.error.message, /no_trial_subscription/);
   });
@@ -113,17 +118,17 @@ describe('PT pilot deneme bitişi', () => {
   test('PT-04 ofis sahibi ve anon çağıramaz; başka ofisin aboneliği değişmez', async (t) => {
     if (skip) return t.skip(skip);
     const beforeB = await subs(B);
-    assert.ok((await owner.client.rpc('platform_set_trial_end', { p_org: A, p_ends_at: days(90) })).error, 'ofis sahibi çağırmamalı');
-    assert.ok((await owner.client.rpc('platform_set_trial_end', { p_org: B, p_ends_at: days(90) })).error, 'başka ofis için çağırmamalı');
-    assert.ok((await anon.rpc('platform_set_trial_end', { p_org: B, p_ends_at: days(90) })).error, 'anon çağırmamalı');
+    assert.ok((await setTrialEnd(owner.client, { p_org: A, p_ends_at: days(90) })).error, 'ofis sahibi çağırmamalı');
+    assert.ok((await setTrialEnd(owner.client, { p_org: B, p_ends_at: days(90) })).error, 'başka ofis için çağırmamalı');
+    assert.ok((await setTrialEnd(anon, { p_org: B, p_ends_at: days(90) })).error, 'anon çağırmamalı');
     assert.deepEqual(await subs(B), beforeB);
   });
 
   test('PT-05 denetim kaydı yazılır', async (t) => {
     if (skip) return t.skip(skip);
-    const log = await service.from('audit_logs').select('action, actor_id').eq('organization_id', A).eq('action', 'subscription.trial_end_set');
+    const log = await service.from('audit_logs').select('id, action, actor_id').eq('organization_id', A).eq('action', 'subscription.trial_end_set');
     assert.ifError(log.error);
     assert.ok(log.data.length >= 1);
-    assert.equal(log.data[0].actor_id, admin.id);
+    assert.equal(await platformActor(service, log.data[0].id, log.data[0]), admin.id);
   });
 });

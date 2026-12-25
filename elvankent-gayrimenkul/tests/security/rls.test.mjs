@@ -29,6 +29,8 @@ import { PERMISSIONS, ROLE_PERMISSIONS } from '../../src/platform/auth/permissio
 import { freshTotp } from './totp.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
+import { setOrgPlan } from '../support/org-plan.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -185,7 +187,9 @@ before(async () => {
 after(async () => {
   if (missing) return;
   for (const [bucket, path] of storageObjects) await service.storage.from(bucket).remove([path]);
-  for (const key of ['A', 'B']) if (T[key].orgId) await service.from('organizations').delete().eq('id', T[key].orgId);
+  // Dönemi ileri alan plan ataması ödeme satırı yazar; o satırı olan ofis yalnız silme izniyle silinir
+  const { psql } = await import('../support/security-org.mjs'); // burada yüklenir: dosyanın adres denetimi önce çalışsın
+  psql(ofisSilSql(['A', 'B'].map((key) => T[key].orgId).filter(Boolean)));
   for (const id of createdUsers) await service.auth.admin.deleteUser(id);
 });
 
@@ -386,7 +390,7 @@ describe('Yetki yükseltme ve IDOR', { skip }, () => {
   test('platform fonksiyonları yalnızca süper admin içindir', async () => {
     const ow = T.A.users.owner.client;
     assert.ok((await ow.rpc('platform_organizations')).error);
-    assert.ok((await ow.rpc('platform_set_org_plan', { p_org: T.A.orgId, p_plan: 'kurumsal', p_status: 'active' })).error);
+    for (const fn of ['platform_set_org_plan', 'platform_set_org_plan_typed']) assert.ok((await ow.rpc(fn, { p_org: T.A.orgId, p_plan: 'kurumsal', p_status: 'active' })).error);
     assert.ok((await ow.rpc('platform_set_org_status', { p_org: T.B.orgId, p_status: 'suspended' })).error);
   });
   test('denetim kayıtları değiştirilemez ve silinemez', async () => {
@@ -625,7 +629,7 @@ describe('Platform sahibi ↔ kiracı ayrımı', { skip }, () => {
     const list = await pa.rpc('platform_organizations');
     assert.ifError(list.error);
     assert.ok(list.data.some((o) => o.id === T.B.orgId));
-    assert.ifError((await pa.rpc('platform_set_org_plan', { p_org: T.B.orgId, p_plan: 'profesyonel', p_status: 'active' })).error);
+    assert.ifError((await setOrgPlan(pa, { p_org: T.B.orgId, p_plan: 'profesyonel', p_status: 'active' })).error);
     const sub = await service.from('subscriptions').select('plan_id').eq('organization_id', T.B.orgId).eq('status', 'active').single();
     assert.equal(sub.data.plan_id, 'profesyonel');
   });

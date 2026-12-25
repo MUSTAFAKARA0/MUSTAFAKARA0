@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -261,6 +261,25 @@ if [ -d "$OPS/extension_type" ]; then
   grep -q "extension_record_immutable" "$OUT/ut.del.out" || { cat "$OUT/ut.del.out" >&2; fail "extension_type: beklenen silme reddi gelmedi"; }
   sql -c "begin; select set_config('karays.ofis_silme', organization_id::text, true) from public.subscription_payment_events where provider_event_id = 'ut-prova'; delete from public.subscription_payment_events where provider_event_id = 'ut-prova'; commit;" >/dev/null || fail "extension_type: sentetik satir silinemedi"
   echo "  tamam: DUR, kayit izinsiz silinmedi"
+fi
+
+# IK: iade kaydi varken 05 durur; UT, ST ve H'nin 05'i bu paket kuruluyken durur; iade satiri izinsiz silinemez
+if [ -d "$OPS/payment_refund" ]; then
+  echo "== payment_refund: iade varken geri donus ve silinemezlik"
+  sql -c "with e as (insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, extension_type, amount, currency, paid_on) select id, 'manual', 'ik-prova', 'succeeded', 'bank_transfer', 100, 'TRY', '2026-01-02' from public.organizations limit 1 returning id, organization_id)
+    select 1 from e" >/dev/null || fail "payment_refund: sentetik odeme eklenemedi"
+  sql -c "insert into public.subscription_extension_refunds (organization_id, event_id, refund_id, seq, amount, currency, refunded_on) select organization_id, id, id, 0, 40, 'TRY', '2026-01-03' from public.subscription_payment_events where provider_event_id = 'ik-prova'" >/dev/null || fail "payment_refund: sentetik iade eklenemedi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/payment_refund/05_rollback.sql" >"$OUT/ik.guard.out" 2>&1; then fail "payment_refund/05 iade varken DURMADI"; fi
+  grep -q "DUR: 1 iade kaydı var" "$OUT/ik.guard.out" || { cat "$OUT/ik.guard.out" >&2; fail "payment_refund/05 beklenen DUR iletisini vermedi"; }
+  if sql -c "delete from public.subscription_extension_refunds where amount = 40" >"$OUT/ik.del.out" 2>&1; then fail "payment_refund: iade kaydi izinsiz silindi"; fi
+  grep -q "refund_record_immutable" "$OUT/ik.del.out" || { cat "$OUT/ik.del.out" >&2; fail "payment_refund: beklenen silme reddi gelmedi"; }
+  sql -c "begin; select set_config('karays.ofis_silme', organization_id::text, true) from public.subscription_payment_events where provider_event_id = 'ik-prova'; delete from public.subscription_payment_events where provider_event_id = 'ik-prova'; commit;" >/dev/null || fail "payment_refund: sentetik satir silinemedi"
+  # ST'nin 05'i daha once payment_provider yuzunden durur; H ve UT dogrudan bu paketi soyler
+  for rb in extension_type pilot_trial_end; do
+    if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/$rb/05_rollback.sql" >"$OUT/ik.$rb.out" 2>&1; then fail "$rb/05 payment_refund kuruluyken DURMADI"; fi
+    grep -q "DUR: önce payment_refund (IK) geri alınır" "$OUT/ik.$rb.out" || { cat "$OUT/ik.$rb.out" >&2; fail "$rb/05 beklenen DUR iletisini vermedi"; }
+  done
+  echo "  tamam: DUR, kayit izinsiz silinmedi, dayandigi paketler geri alinamadi"
 fi
 
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"

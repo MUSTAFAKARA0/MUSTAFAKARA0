@@ -52,6 +52,7 @@ import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 import { ofisSilSql } from '../support/ofis-temizle.mjs';
 
@@ -453,11 +454,11 @@ describe('PX elle dönem uzatma', () => {
       assert.equal(after.notes, before.notes, `${status}: not eklenmemeli`);
       assert.equal(after.notesAll, before.notesAll);
       assert.equal(after.audit, before.audit + 1, `${status}: yalnız 1 denetim satırı artar`);
-      const rej = await service.from('audit_logs').select('action, actor_id, target_type, target_id, metadata').eq('organization_id', a.id).eq('action', 'subscription.extension_rejected');
+      const rej = await service.from('audit_logs').select('id, action, actor_id, target_type, target_id, metadata').eq('organization_id', a.id).eq('action', 'subscription.extension_rejected');
       assert.ifError(rej.error);
       assert.equal(rej.data.length, 1);
       const m = rej.data[0].metadata;
-      assert.equal(rej.data[0].actor_id, admin.id);
+      assert.equal(await platformActor(service, rej.data[0].id, rej.data[0]), admin.id);
       assert.equal(m.reason, 'org_not_active');
       assert.equal(m.org_status, status);
       assert.equal(ms(m.period_end_requested), ms(end));

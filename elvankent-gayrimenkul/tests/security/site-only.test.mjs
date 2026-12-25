@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -137,8 +138,9 @@ describe('SO yalnız site ve ilan kipi', () => {
     assert.equal((await setMode(o.owner.client, o.id, false)).error?.code, '42501');
     await o.owner.client.from('org_feature_grants').delete().eq('organization_id', o.id);
     assert.equal(await marked(o.id), true);
-    const log = await service.from('audit_logs').select('action, actor_id').eq('organization_id', o.id).like('action', 'organization.site_only%');
-    assert.deepEqual(log.data, [{ action: 'organization.site_only_enabled', actor_id: admin.id }]);
+    const log = await service.from('audit_logs').select('id, action, actor_id').eq('organization_id', o.id).like('action', 'organization.site_only%');
+    assert.deepEqual(log.data.map((x) => x.action), ['organization.site_only_enabled']);
+    assert.equal(await platformActor(service, log.data[0].id, log.data[0]), admin.id);
   });
 
   test('SO-03 kipli ofiste müşteri verisi hiçbir yoldan yazılamaz; başka ofis etkilenmez', async (t) => {
