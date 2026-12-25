@@ -22,6 +22,7 @@ import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -102,7 +103,8 @@ after(async () => {
   const drop = psql(`drop table if exists public.${PROBE};`);
   if (drop.status !== 0) errors.push(`deneme tablosu: ${drop.out}`);
   if (orgs.length) check('denetim kayıtları', (await service.from('audit_logs').delete().in('organization_id', orgs)).error);
-  for (const id of orgs) check(`kurum ${id}`, (await service.from('organizations').delete().eq('id', id)).error);
+  const temizlik = orgs.length ? psql(ofisSilSql(orgs)) : { status: 0 };
+  if (temizlik.status !== 0) errors.push(`kurumlar: ${temizlik.out}`);
   for (const id of users) check(`kullanıcı ${id}`, (await service.auth.admin.deleteUser(id)).error);
   assert.deepEqual(errors, [], 'test verisi temizlenemedi');
 });
@@ -128,7 +130,7 @@ describe('PX ek', () => {
     const sub = await service.from('subscriptions').insert({ organization_id: org.data.id, plan_id: 'profesyonel', status: 'active', renewal_at: at(30) }).select('id').single();
     assert.ifError(sub.error);
     // UT (extension_type) kuruluysa eski fonksiyon oturuma kapalıdır; türlü fonksiyon onu içeriden çağırır
-    const typed = sql("select to_regprocedure('public.platform_extend_subscription_typed(uuid,timestamptz,text,text)') is not null") === 't';
+    const typed = sql("select to_regprocedure('public.platform_extend_subscription_typed(uuid,timestamptz,text,numeric,date,text,text)') is not null") === 't';
     const r = await admin.client.rpc(typed ? 'platform_extend_subscription_typed' : 'platform_extend_subscription', { p_org: org.data.id, p_period_end: at(60), ...(typed ? { p_type: 'free' } : {}) });
     assert.ifError(r.error);
     assert.equal(r.data.result, 'applied');

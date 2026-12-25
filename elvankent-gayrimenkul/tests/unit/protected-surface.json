@@ -142,6 +142,7 @@
   "updateProfileName"
  ],
  "src/app/actions/billing.ts": [
+  "correctExtension",
   "deleteBillingProfile",
   "extendSubscription",
   "saveBillingProfile"
@@ -281,14 +282,31 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
- "src/modules/billing/extension-apply.ts": [
-  "ExtensionClient",
-  "ExtensionInput",
-  "ExtensionTypeRecord",
-  "applyExtension"
+ "src/modules/billing/extension-payment.ts": [
+  "EMPTY_PAYMENT",
+  "ExtensionChain",
+  "ExtensionPayment",
+  "ExtensionPaymentInput",
+  "ExtensionRecord",
+  "FIRST_PAID_DAY",
+  "MAX_CORRECTION_REASON",
+  "MAX_DOCUMENT_NO",
+  "PAYMENT_ERRORS",
+  "PaymentErrorCode",
+  "PaymentField",
+  "accountNumberIn",
+  "amountInput",
+  "groupExtensionHistory",
+  "normalizeCorrectionReason",
+  "normalizeDocumentNo",
+  "paidOnError",
+  "parseExtensionPayment",
+  "parseTurkishAmount",
+  "paymentErrorField"
  ],
- "src/modules/billing/extension-types-read.ts": [
-  "fillExtensionTypes"
+ "src/modules/billing/extension-payments-read.ts": [
+  "CurrentPayment",
+  "withExtensionPayments"
  ],
  "src/modules/billing/istanbul-day.ts": [
   "ISTANBUL_TZ",
@@ -304,14 +322,13 @@
   "EXTENSION_TYPE_LABELS",
   "EXTENSION_TYPE_REQUIRED",
   "ExtensionType",
-  "ExtensionTypeSaved",
   "MAX_EXTENSION_DAYS",
   "MAX_EXTENSION_NOTE",
+  "NOTE_INVISIBLE",
   "extensionEndFromDay",
   "extensionError",
   "extensionOutcome",
   "extensionSuccessMessage",
-  "extensionTypeNotice",
   "normalizeExtensionNote",
   "parseExtensionType",
   "pastCancellation",

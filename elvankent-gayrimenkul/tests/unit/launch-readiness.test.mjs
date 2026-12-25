@@ -682,7 +682,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/location_places/', pending: '20270616000004_location_places.sql', first: 'alter table public.neighborhoods add column if not exists kind', fn: 'public.missing_neighborhood_reports_guard', hashFrom: 'create or replace function public.missing_neighborhood_reports_guard()' },
     // SO: "yalnız site ve ilan" kipi; 05 işaretli ofis varken durur
     { dir: 'supabase/ops/site_only/', pending: '20270617000001_site_only.sql', first: 'insert into public.feature_catalog (key, label, kind) values', fn: 'public.platform_set_site_only', hashFrom: 'create or replace function public.platform_set_site_only(' },
-    // UT: elle uzatmanın türü; türsüz eski fonksiyon oturuma kapanır, 05 işlem kaydında karşılığı olmayan tür varken durur
+    // UT: elle uzatmanın türü, ödeme bilgisi ve düzeltmesi; türsüz eski fonksiyon oturuma kapanır, 05 türü yazılı uzatma varken durur
     { dir: 'supabase/ops/extension_type/', pending: '20270618000001_extension_type.sql', first: 'alter table public.subscription_payment_events\n  add column if not exists extension_type', fn: 'public.platform_extend_subscription_typed', hashFrom: 'create or replace function public.platform_extend_subscription_typed(' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },

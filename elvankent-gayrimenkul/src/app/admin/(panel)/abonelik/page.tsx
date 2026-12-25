@@ -10,7 +10,7 @@ import { deleteBillingProfile } from '@/app/actions/billing';
 import { formatDate } from '@/lib/format';
 import { maskTaxNumber, type TaxKind } from '@/modules/billing/billing-profile';
 import { onlinePaymentStatus } from '@/modules/billing/online-status';
-import { fillExtensionTypes } from '@/modules/billing/extension-types-read';
+import { withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { ENTITLEMENT_PHASE_LABELS, eventLabel } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
 import { getPlatformContact } from '@/modules/platform/public-contact';
@@ -61,7 +61,8 @@ export default async function SubscriptionPage() {
   const rows = comparePlans(plans, featuresRes.error ? null : (featuresRes.data ?? []), sub?.plan_id ?? ctx.plan.id);
   const billingReady = !(profileRes.error && MISSING.includes(profileRes.error.code ?? ''));
   const profile = profileRes.data;
-  const events = await fillExtensionTypes(ctx.supabase, eventsRes.error ? [] : (eventsRes.data ?? []));
+  // Ofis geçerli türü, tutarı ve ödeme gününü görür; düzeltmenin kendisini, nedenini ve kimin yaptığını görmez
+  const { rows: events } = await withExtensionPayments(ctx.supabase, eventsRes.error ? [] : (eventsRes.data ?? []), ctx.org.id);
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
 
   return (
@@ -177,7 +178,8 @@ export default async function SubscriptionPage() {
                           <Badge variant={l.tone}>{l.label}</Badge>
                         </Td>
                         <Td label="Tutar">
-                          {e.extension_type === 'bank_transfer' && e.amount === null ? 'Tutar yazılmadı' : <span className="numeric">{money(e.amount, e.currency)}</span>}
+                          <span className="numeric">{money(e.amount, e.currency)}</span>
+                          {e.paid_on && <span className="block text-[12.5px] text-muted-foreground">Ödeme tarihi: {formatDate(e.paid_on)}</span>}
                         </Td>
                         <Td label="Dönem sonu">
                           <span className="numeric">{e.period_end ? formatDate(e.period_end) : '—'}</span>

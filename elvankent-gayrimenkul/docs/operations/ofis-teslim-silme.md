@@ -82,16 +82,18 @@ Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve s
 
 | Tablo | Kalan | Silinen ya da yer tutucu yazılan |
 | --- | --- | --- |
-| `subscription_payment_events` | Yalnız başarılı ödeme ve iade satırları: tutar ve para birimi (yazılmışsa), ödeme ve kayıt anı, durum, tür, dönem sonu, ödeme yolu, elle uzatmada "havaleyle ödendi" işareti | **Ücretsiz elle uzatma**, başarısız ve bekleyen denemeler, sağlayıcının işlem kimliği ve gövde özeti, abonelik bağı, kaydı giren kişi |
+| `subscription_payment_events` | Yalnız başarılı ödeme ve iade satırları: tutar ve para birimi (yazılmışsa), ödeme ve kayıt anı, durum, tür, dönem sonu, ödeme yolu; elle uzatmada tür, **ödeme tarihi**, dekont / fatura numarası | **Ücretsiz elle uzatma**, başarısız ve bekleyen denemeler, sağlayıcının işlem kimliği ve gövde özeti, abonelik bağı, kaydı giren kişi |
+| `subscription_extension_corrections` | Kalan uzatmanın bütün düzeltmeleri: sıra, tür, tutar, para birimi, ödeme tarihi, numara, düzeltme anı | Düzelten kişi ve neden (serbest metin); geçerli türü ücretsiz olan uzatmanın düzeltmeleri |
 | `org_billing_profiles` | Unvan, vergi ya da kimlik numarası, vergi dairesi, adres | E-posta (`silindi@silindi.invalid` yazılır), son değiştiren kişi |
 | `organizations` | Kimlik; fatura bilgisi hiç girilmemişse ofisin adı | Ad (`Saklanan ödeme kaydı`), kısa ad (`saklanan-…`), ilan kodu |
 
 - Liste `scripts/ofis-ortak.mjs` › `saklananTanimi` içindedir. Orada adı geçmeyen sütun kalmaz; sonradan eklenen sütun da kendiliğinden silinir.
 - Başarılı ödeme ya da iade satırı yoksa hiçbir şey kalmaz. Türü ve tutarı boş, "iptal" durumundaki eski satır para hareketi sayılmaz.
-- **Elle dönem uzatma.** Konsol her uzatmada türünü sorar ve tutar istemez; satır her zaman **tutarsız** yazılır:
-  - **Ücretsiz:** ödeme sayılmaz, satır silinir. Başka ödeme yoksa fatura bilgisi de kalmaz.
-  - **Havaleyle ödendi:** ödeme sayılır, satır ve fatura bilgisi kalır. Tutar kayıtlı değildir; muhasebeden bulunur. Saklanan satırın kimliği `saklanan-havale-…` diye başlar.
-  - Tür ödeme satırından, orada yoksa işlem kaydından okunur. `supabase/ops/extension_type` paketi uygulanmamışsa tür yalnız işlem kaydındadır ve **2 yıl sonra temizlenir**; o zaman satır aşağıdaki "türü seçilmemiş" satır gibi sorulur.
+- **Elle dönem uzatma.** Konsol her uzatmada türünü sorar. "Havaleyle ödendi"de KDV dahil toplam tutar ve ödeme tarihi zorunludur. Yanlış kayıt değiştirilmez; düzeltme ayrı satır olarak eklenir ve **son düzeltme geçerlidir**. Silme geçerli türe bakar:
+  - **Ücretsiz:** ödeme sayılmaz; özgün satır ve düzeltmeleri silinir. Başka ödeme yoksa fatura bilgisi de kalmaz. Havale diye girilip ücretsize düzeltilmiş kayıt da böyledir.
+  - **Havaleyle ödendi:** ödeme sayılır; özgün satır, bütün düzeltmeleri ve fatura bilgisi kalır. Kaydı giren ve düzelten kişi ile düzeltmenin nedeni saklanmaz: ödemeyi göstermek için gerekmez, neden serbest metindir. Kimin düzelttiği ofis silinene kadar konsolda görünür; gerekiyorsa silmeden önce alın.
+  - Bu kayıtları veritabanı korur: sunucu anahtarıyla da değiştirilemez ve silinemez, bu yüzden böyle bir uzatması olan ofis yalnız `ofis:sil` ile silinir. `supabase/ops/extension_type` paketi uygulanmamışsa konsolda elle uzatma kapalıdır, türü yazılı satır da yoktur.
+  - Teslim paketinde ödeme satırının özgün hâli vardır, düzeltmeler platformun iç kaydı sayılır ve yoktur. Düzeltilmiş uzatma varsa ofise geçerli tutarı ayrıca yazın (abonelik sayfasında görünür).
 - **Türü seçilmemiş, tutarı yazılmamış ödeme.** Tür sorulmaya başlamadan önce yapılmış uzatmalar böyledir. Satır havale de olabilir, ücretsiz uzatma da; betik ayıramaz, türünü tahmin etmez. Kuru çalışma bu satırları ayrı sayar ve seçim yapılmadan silmez:
   - `--tutarsiz-odeme=sakla`: eski uzatmalar ödeme sayılır; satır tutarsız kalır; unvan, vergi ya da kimlik numarası ve adres de onunla kalır.
   - `--tutarsiz-odeme=sil`: eski uzatmalar ücretsiz sayılır; satır gider. Başka ödeme (tutarı yazılı ya da "havaleyle ödendi") yoksa fatura bilgisi de gider, ofisten hiçbir şey kalmaz.
@@ -106,7 +108,7 @@ npm run ofis:saklanan
 npm run ofis:saklanan -- --kisa-ad=saklanan-… --kimlik=<kimlik> --saklama-yili=<5|10>
 ```
 
-Liste her satır için 5 ve 10 yılın dolacağı günü yazar; süre, kaydın ait olduğu takvim yılının bitiminden sayılır. **Hangi sürenin geçerli olduğuna betik karar vermez**; mali müşavire sorulup `--saklama-yili` ile yazılır. İkinci komuta `--gercekten-sil` eklenince yalnız süresi dolan satırlar silinir. Son satırla birlikte fatura bilgisi ve ofis satırı da gider.
+Liste her satır için 5 ve 10 yılın dolacağı günü yazar; süre, ödemenin ait olduğu takvim yılının bitiminden sayılır. Havaleyle ödenen uzatmada yıl, konsola giriş gününden değil yazılan (düzeltildiyse düzeltilen) **ödeme tarihinden** alınır. **Hangi sürenin geçerli olduğuna betik karar vermez**; mali müşavire sorulup `--saklama-yili` ile yazılır. İkinci komuta `--gercekten-sil` eklenince yalnız süresi dolan satırlar silinir. Son satırla birlikte fatura bilgisi ve ofis satırı da gider.
 
 ## Betik ne zaman durur
 

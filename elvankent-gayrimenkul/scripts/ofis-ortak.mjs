@@ -345,7 +345,8 @@ export const kabukAdi = (kimlik) => `saklanan-${kimlik.replaceAll('-', '').slice
  * Ödeme kaydı olan ofis silinirken KALANLAR; burada adı geçmeyen her tablo, satır ve sütun gider.
  *   `kalan`  olduğu gibi kalan sütun ve nedeni · `sabit` şema boş bırakmaya izin vermediği için yer tutucu yazılan sütun (SQL)
  * `t` eski satırdır. Yalnız para hareketi olan ödeme satırı kalır; başarısız ve bekleyen deneme gider.
- * Elle dönem uzatma tutarsız yazılır. Türü "ücretsiz" ise ödeme sayılmaz ve kalmaz, "havaleyle ödendi" ise kalır (turIfadesi).
+ * Elle dönem uzatmada geçerli kayıt son düzeltmedir (DUZELTMELER). Geçerli türü "ücretsiz" olan zincir ödeme sayılmaz ve kalmaz;
+ * "havaleyle ödendi" olan özgün satır ve bütün düzeltmeleri kalır (kişi ve neden boşalır).
  * Türü seçilmemiş, tutarı yazılmamış satır (eski uzatma) tahsilat olabilir de olmayabilir de; `tutarsiz: 'sil'` yalnız onları
  * dışarıda bırakır. Seçimi betik yapmaz, komutta yazılır (TUTARSIZ_SECIMLERI).
  */
@@ -353,18 +354,23 @@ export const TUTARSIZ_SECIMLERI = ['sakla', 'sil'];
 const TUTARLI = 'coalesce(t.amount, 0) > 0';
 const sutunuVar = (kapsam, t, s) => kapsam.kapsam.some((x) => x.ad === t && x.sutunlar.some((c) => c.ad === s));
 
+/** Elle uzatma kayıtlarının düzeltmeleri; seq en büyük olan geçerlidir */
+export const DUZELTMELER = 'subscription_extension_corrections';
 /**
- * Elle uzatmanın türü ('free' / 'bank_transfer') ya da null: önce satırdaki sütun, yoksa konsolun işlem kaydına yazdığı tür
- * (`subscription.extension_type`, olay kimliğiyle). Kayıtlar çelişirse tür bilinmiyor sayılır. İki kaynak da şemada yoksa null döner.
+ * Türü yazılı uzatma ve düzeltmeleri veritabanında silinemez (subscription_extension_guard). Yalnız ofis silme betikleri, işlem içinde
+ * o ofisin kimliğini bu ayara yazarak siler.
  */
-function turIfadesi(kapsam) {
-  const kaynak = [
-    sutunuVar(kapsam, 'subscription_payment_events', 'extension_type') && 't.extension_type',
-    sutunuVar(kapsam, 'audit_logs', 'metadata') &&
-      `(select case when count(distinct a.metadata ->> 'extension_type') = 1 then min(a.metadata ->> 'extension_type') end from public.audit_logs a where a.organization_id = t.organization_id and a.action = 'subscription.extension_type' and a.metadata ->> 'event_id' = t.provider_event_id and a.metadata ->> 'extension_type' in ('free', 'bank_transfer'))`,
-  ].filter(Boolean);
-  return kaynak.length ? `(case when t.provider = 'manual' then coalesce(${kaynak.join(', ')}) end)` : null;
+export const silmeIzni = (kimlik) => `set local karays.ofis_silme = ${metin(kimlik)};`;
+
+/** `t` ödeme satırının geçerli değeri (son düzeltme, yoksa özgün satır); sütun şemada yoksa null */
+export function gecerliIfade(kapsam, sutun, t = 't') {
+  if (!sutunuVar(kapsam, 'subscription_payment_events', 'extension_type')) return null;
+  const ozgun = `${t}.${ad(sutun)}`;
+  if (!sutunuVar(kapsam, DUZELTMELER, 'seq')) return ozgun;
+  const son = `from public.${DUZELTMELER} d where d.event_id = ${t}.id`;
+  return `(case when exists (select 1 ${son}) then (select d.${ad(sutun)} ${son} order by d.seq desc limit 1) else ${ozgun} end)`;
 }
+const turIfadesi = (kapsam) => gecerliIfade(kapsam, 'extension_type');
 /** Elle uzatmanın verilen türde olma koşulu */
 export const uzatmaKosulu = (kapsam, tur) => (turIfadesi(kapsam) ? `${turIfadesi(kapsam)} = ${metin(tur)}` : 'false');
 /** Ne olacağı sorulacak satır: tutarı yazılmamış ve türü bilinmiyor */
@@ -378,8 +384,9 @@ export function saklananTanimi(kapsam, kimlik, { tutarsiz = 'sakla' } = {}) {
   const faturaVar = sutun('org_billing_profiles', 'legal_name');
   // Türü boş eski iptal kaydı ancak tutarı varsa para hareketidir; tutarsızı yalnız "iptal edildi" bilgisidir
   const uzatma = turIfadesi(kapsam);
-  const secim = tutarsiz === 'sil' ? (uzatma ? ` and (${uzatma} = 'bank_transfer' or ${TUTARLI})` : ` and ${TUTARLI}`) : uzatma ? ` and (${uzatma} is distinct from 'free' or ${TUTARLI})` : '';
+  const secim = tutarsiz === 'sil' ? (uzatma ? ` and (${uzatma} = 'bank_transfer' or (${uzatma} is null and ${TUTARLI}))` : ` and ${TUTARLI}`) : uzatma ? ` and ${uzatma} is distinct from 'free'` : '';
   const harf = (i) => `'S' || translate(substr(md5(${metin(kimlik)} || ${i}), 1, 4), '0123456789abcdef', 'ABCDEFGHIJKLMNOP')`;
+  const odemeKosulu = `t.organization_id = ${K} and (t.status = 'succeeded'${tur ? ` or t.kind = 'refund' or (t.kind is null and t.status = 'cancelled' and ${TUTARLI})` : ` or (t.status = 'cancelled' and ${TUTARLI})`})${secim}`;
   const tanim = [
     {
       tablo: 'organizations',
@@ -395,23 +402,42 @@ export function saklananTanimi(kapsam, kimlik, { tutarsiz = 'sakla' } = {}) {
     },
     {
       tablo: 'subscription_payment_events',
-      kosul: `t.organization_id = ${K} and (t.status = 'succeeded'${tur ? ` or t.kind = 'refund' or (t.kind is null and t.status = 'cancelled' and ${TUTARLI})` : ` or (t.status = 'cancelled' and ${TUTARLI})`})${secim}`,
+      kosul: odemeKosulu,
       kalan: {
         id: 'satır kimliği',
         organization_id: 'ofis bağı',
         amount: 'tutar',
         currency: 'para birimi',
-        occurred_at: 'ödeme ya da iade anı',
+        occurred_at: 'ödeme ya da iade anı (elle uzatmada konsola giriş anı)',
         created_at: 'kayıt anı',
         status: 'başarılı / iptal',
         kind: 'ödeme mi iade mi',
         period_end: 'ödemenin karşıladığı dönemin sonu',
         provider: 'ödeme yolu (elle ya da sağlayıcı adı)',
         applied: 'aboneliğe işlendi mi',
-        extension_type: 'elle uzatmada: havaleyle ödendi',
+        extension_type: 'elle uzatmanın türü',
+        paid_on: 'havalenin günü',
+        document_no: 'dekont ya da fatura numarası',
       },
-      // Havale olduğu kimlikte de yazar: tür yalnız işlem kaydındaysa o kayıt ofisle birlikte silinir
-      sabit: { provider_event_id: uzatma ? `(case when ${uzatma} = 'bank_transfer' then 'saklanan-havale-' else 'saklanan-' end) || t.id::text` : "'saklanan-' || t.id::text" },
+      sabit: { provider_event_id: "'saklanan-' || t.id::text" },
+    },
+    {
+      tablo: DUZELTMELER,
+      kosul: `t.organization_id = ${K} and exists (select 1 from public.subscription_payment_events o where o.id = t.event_id and ${odemeKosulu.replace(/\bt\./g, 'o.')})`,
+      kalan: {
+        id: 'satır kimliği',
+        organization_id: 'ofis bağı',
+        event_id: 'düzelttiği ödeme satırı',
+        seq: 'düzeltme sırası; en büyüğü geçerli',
+        extension_type: 'düzeltilen tür',
+        amount: 'tutar',
+        currency: 'para birimi',
+        paid_on: 'havalenin günü',
+        document_no: 'dekont ya da fatura numarası',
+        created_at: 'düzeltme anı',
+      },
+      sabit: {},
+      not: 'düzelten kişi ve neden (serbest metin) kalmaz',
     },
     {
       tablo: 'org_billing_profiles',

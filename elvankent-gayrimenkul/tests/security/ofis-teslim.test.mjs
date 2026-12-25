@@ -17,8 +17,8 @@
  *   OTS-11  saklanan ödeme bilgisi: süresi dolmadan silinmez, dolan satır tek tek gider, sonuncusuyla fatura bilgisi ve ofis satırı da silinir
  *   OTS-12  yalnız başarısız ödeme denemesi ya da tutarsız iptal kaydı olan ofisten hiçbir şey kalmaz
  *   OTS-13  tutarı yazılmamış ödeme satırı (elle dönem uzatma): ayrı sayılır, seçim yapılmadan silinmez; "sil" ve "sakla" ayrı ayrı uygulanır
- *   OTS-14  uzatma türü: ücretsiz ödeme sayılmaz ve kalmaz; havale seçimden bağımsız kalır; aynı ofiste türsüz eski satır için soru sürer.
- *           Tür satırda da, geçiş uygulanmadan yalnız işlem kaydında da aynı sonucu verir
+ *   OTS-14  uzatma türü: geçerli türü ücretsiz olan kayıt ödeme sayılmaz ve kalmaz; havale tutarı, tarihi, numarası ve düzeltme zinciriyle
+ *           seçimden bağımsız kalır; kişi ve neden kalmaz; aynı ofiste türsüz eski satır için soru sürer; süre ödeme tarihinden sayılır
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -220,6 +220,13 @@ const imzala = (p, degis) => {
 };
 const dolular = (ozetler) => Object.entries(ozetler).filter(([, v]) => !v.startsWith('0|')).map(([t]) => t);
 
+/** extension_type geçişi uygulanmış mı (CI'da uygulanmış olmalı) */
+function uzatmaSutunu() {
+  const var_ = psql(`select to_regclass('public.subscription_extension_corrections') is not null`) === 't';
+  if (!var_ && process.env.CI) throw new Error('CI: extension_type geçişi uygulanmamış');
+  return var_;
+}
+
 describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   const isaret = {};
   before(async () => {
@@ -244,6 +251,9 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     ok(await service.from('organization_members').delete().eq('organization_id', A.id).eq('user_id', A.u.gecen.id));
     ok(await service.from('organization_members').insert({ organization_id: B.id, user_id: A.u.gecen.id, role: 'agent', status: 'active' }));
     // Yalnız öteki ofiste: ödeme kaydı silinecek ofisi durdurur (OTS-04), kuyruk satırı da bekleyen gerçek iş sayılır
+    if (uzatmaSutunu())
+      psql(`with e as (insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, extension_type) values ('${B.id}', 'manual', 'manual-ext-ofis-${B.id}', 'succeeded', 'free') returning id)
+        insert into public.subscription_extension_corrections (organization_id, event_id, seq, extension_type, amount, currency, paid_on, reason) select '${B.id}', id, 1, 'bank_transfer', 10, 'TRY', '2026-01-02', 'B düzeltmesi' from e;`);
     psql(`insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status) values ('${B.id}', 'elle', 'ofis-testi-${B.id}', 'succeeded');
       insert into public.media_file_queue (org_id, bucket, path, claimed_at) values ('${B.id}', 'media', 'organizations/${B.id}/bekleyen.webp', now());`);
     psql(`update public.organization_members set created_by = '${A.u.ekleyen.id}' where organization_id = '${B.id}' and user_id = '${B.u.sahip.id}'`);
@@ -274,6 +284,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     // Yeni bir tablo bu listeye girerse karar bilinçli verilsin: ofise teslim edilmeyecek mi?
     assert.deepEqual(k.kapsam.filter((t) => !teslimKarari(t).dahil).map((t) => t.ad), [
       'digest_runs', 'location_anchor_links', 'location_anchors', 'match_refresh_failures', 'media_file_queue', 'organization_counters', 'organization_member_invite_sends', 'platform_org_notes', 'property_public_prices',
+      ...(uzatmaSutunu() ? ['subscription_extension_corrections'] : []),
     ]);
   });
 
@@ -711,31 +722,42 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     }
   });
 
-  test('OTS-14 · ücretsiz uzatma ödeme sayılmaz, havale kalır; türü seçilmemiş eski satır yine sorulur', async (t) => {
-    const sutun = psql(`select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'subscription_payment_events' and column_name = 'extension_type'`) === '1';
-    if (!sutun && process.env.CI) throw new Error('CI: extension_type geçişi uygulanmamış');
-    // [harf, türler, tür nerede yazılı, seçim, kalan satır sayısı]; null: türü seçilmemiş eski uzatma
+  test('OTS-14 · ücretsiz uzatma ödeme sayılmaz, havale en az ödeme bilgisiyle kalır; türü seçilmemiş eski satır yine sorulur', async (t) => {
+    if (!uzatmaSutunu()) return t.skip('extension_type (bekleyen) bu veritabanında uygulanmamış');
+    const havale = (tutar, gun, no = null) => ['bank_transfer', tutar, gun, no];
+    const F = ['free', null, null, null];
+    // Her uzatma: [özgün kayıt, ...düzeltmeler]; null: türü seçilmemiş eski uzatma. kalan: [ödeme satırı, düzeltme]
     const durumlar = [
-      ['j', ['free'], 'islem', null, 0],
-      ['k', [null, 'free', 'bank_transfer'], 'islem', 'sil', 1],
-      ...(sutun ? [['m', ['free'], 'satir', null, 0], ['n', ['bank_transfer'], 'satir', null, 1], ['p', [null, 'free', 'bank_transfer'], 'satir', 'sil', 1], ['r', [null, 'free', 'bank_transfer'], 'satir', 'sakla', 2]] : []),
+      { harf: 'j', uzatmalar: [[F]], kalan: [0, 0] },
+      { harf: 'k', uzatmalar: [null, [F], [havale(1250.5, '2025-12-30', 'DK-1/2')]], secim: 'sil', kalan: [1, 0], yillar: [2025] },
+      { harf: 'm', uzatmalar: [null, [F], [havale(1250.5, '2025-12-30')]], secim: 'sakla', kalan: [2, 0] },
+      { harf: 'n', uzatmalar: [[F, havale(900, '2024-01-01', 'FT.7')]], kalan: [1, 1], yillar: [2024] },
+      { harf: 'p', uzatmalar: [[havale(900, '2025-01-01'), F]], kalan: [0, 0] },
+      { harf: 'r', uzatmalar: [[havale(900, '2025-01-01'), F, havale(950.25, '2020-06-01', 'A-1')]], kalan: [1, 2], yillar: [2020] },
     ];
-    if (!sutun) t.diagnostic('extension_type sütunu yok: yalnız işlem kaydı yolu sınandı');
-    for (const [harf, turler, yer, secim, kalan] of durumlar) {
+    const deger = (x) => x.map((v) => (v === null ? 'null' : `'${v}'`)).join(', ');
+    for (const { harf, uzatmalar, secim, kalan, yillar } of durumlar) {
       const o = await odemeliOfis(harf, []);
-      for (const [i, tur] of turler.entries()) {
+      for (const [i, zincir] of uzatmalar.entries()) {
         const olay = `manual-ext-${randomUUID()}`;
         ok(await service.rpc('platform_apply_payment_event', { p_provider: 'manual', p_event_id: olay, p_kind: 'payment_succeeded', p_occurred_at: new Date().toISOString(), p_org: o.id, p_period_end: new Date(Date.now() + (40 + i) * 864e5).toISOString() }));
-        if (tur && yer === 'satir') psql(`update public.subscription_payment_events set extension_type = '${tur}' where provider_event_id = '${olay}'`);
-        if (tur && yer === 'islem') ok(await service.rpc('write_audit', { p_org: o.id, p_action: 'subscription.extension_type', p_target_type: 'subscription', p_target_id: null, p_target_label: null, p_metadata: { event_id: olay, extension_type: tur } }));
+        if (!zincir) continue;
+        const para = (x) => (x[0] === 'free' ? 'null' : "'TRY'");
+        psql(`update public.subscription_payment_events set (extension_type, amount, paid_on, document_no, currency) = (select v.t, v.a::numeric, v.p::date, v.n, v.c::public.currency_code from (values (${deger(zincir[0])}, ${para(zincir[0])})) v (t, a, p, n, c)) where provider_event_id = '${olay}'`);
+        for (const [s, d] of zincir.slice(1).entries())
+          psql(`insert into public.subscription_extension_corrections (organization_id, event_id, seq, extension_type, amount, paid_on, document_no, currency, reason, created_by)
+            select organization_id, id, ${s + 1}, v.t, v.a::numeric, v.p::date, v.n, v.c::public.currency_code, 'NEDEN ${o.isaret}', '${o.u.sahip.id}' from public.subscription_payment_events, (values (${deger(d)}, ${para(d)})) v (t, a, p, n, c) where provider_event_id = '${olay}'`);
       }
+      const tablo = (ad) => oku(`select to_jsonb(t) from public.${ad} t where organization_id = '${o.id}' order by ${ad.endsWith('corrections') ? 'event_id, seq' : 'id'}`);
+      const satirOnce = tablo('subscription_payment_events');
+      const zincirOnce = tablo('subscription_extension_corrections');
       const p = await teslimEt(o, `paket-tur-${harf}`);
       const giden = [o.u.sahip.id, o.u.danisman.id];
       const once = disOzet(o, giden);
       const komut = (...ek) => kos('ofis-sil', [...kimlikli(o), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1', ...ek]);
       const kuru = await komut();
       assert.equal(kuru.kod, 0, kuru.cikti);
-      const say = (x) => turler.filter((y) => y === x).length;
+      const say = (tur) => uzatmalar.filter((z) => z && z.at(-1)[0] === tur).length;
       assert.match(kuru.cikti, new RegExp(`Elle dönem uzatma: ${say('free')} ücretsiz .*, ${say('bank_transfer')} havaleyle ödendi`));
       if (secim) {
         assert.match(kuru.cikti, /TUTARI YAZILMAMIŞ 1 ödeme satırı/, 'yalnız türü seçilmemiş satır sorulur');
@@ -747,16 +769,25 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       const r = await komut(...(secim ? [`--tutarsiz-odeme=${secim}`] : []), '--gercekten-sil');
       assert.equal(r.kod, 0, r.cikti);
       assert.deepEqual(disOzet(o, giden), once, 'öteki ofisler değişmedi');
-      const satirlar = oku(`select to_jsonb(t) from public.subscription_payment_events t where organization_id = '${o.id}'`);
-      assert.equal(satirlar.length, kalan, `${harf}: kalan satır`);
+
+      const satirlar = tablo('subscription_payment_events');
+      const zincirler = tablo('subscription_extension_corrections');
+      assert.deepEqual([satirlar.length, zincirler.length], kalan, `${harf}: kalan satır ve düzeltme`);
+      // Kalan satır ve düzeltme, boşaltılan alanlar dışında öncekiyle birebir
+      assert.deepEqual(satirlar, satirOnce.filter((x) => satirlar.some((y) => y.id === x.id)).map((x) => ({ ...x, provider_event_id: `saklanan-${x.id}`, subscription_id: null, created_by: null, payload_sha256: null })));
+      assert.deepEqual(zincirler, zincirOnce.filter((x) => zincirler.some((y) => y.id === x.id)).map((x) => ({ ...x, reason: null, created_by: null })));
       // Fatura bilgisi ancak kalan ödeme varsa durur; ücretsiz uzatma tek başına hiçbir şey bırakmaz
-      assert.deepEqual(dolular(ofisOzeti(o)), kalan ? ['org_billing_profiles', 'organizations', 'subscription_payment_events'] : []);
-      const havale = satirlar.filter((x) => x.provider_event_id === `saklanan-havale-${x.id}`);
-      assert.equal(havale.length, say('bank_transfer'), 'havale olduğu işlem kaydı silindikten sonra da okunur');
-      assert.ok(havale.every((x) => x.amount === null));
-      if (sutun) assert.deepEqual(havale.map((x) => x.extension_type), yer === 'satir' ? havale.map(() => 'bank_transfer') : havale.map(() => null));
-      assert.ok(satirlar.every((x) => x.extension_type !== 'free'));
-      if (havale.length) assert.match((await kos('ofis-saklanan', [])).cikti, new RegExp(`${o.id} [^]*?havaleyle ödendi · tutar yazılı değil`));
+      assert.deepEqual(dolular(ofisOzeti(o)), kalan[0] ? ['org_billing_profiles', 'organizations', ...(kalan[1] ? ['subscription_extension_corrections'] : []), 'subscription_payment_events'] : []);
+      if (!yillar) continue;
+      const liste = (await kos('ofis-saklanan', [`--kisa-ad=saklanan-${o.id.replaceAll('-', '').slice(0, 12)}`, `--kimlik=${o.id}`, '--saklama-yili=5'])).cikti;
+      for (const y of yillar) assert.match(liste, new RegExp(`${y} yılının kaydı · 5 yıl: ${y + 5}-12-31.* · havaleyle ödendi: [\\d.]+,\\d+ TL, ${y}-`), liste);
+      // Saklanan kayıt da elle silinemez; süresi dolunca yalnız betik siler
+      assert.throws(() => psql(`delete from public.organizations where id = '${o.id}'`), /extension_record_immutable/);
+      if (harf === 'r') {
+        const son = await kos('ofis-saklanan', [`--kisa-ad=saklanan-${o.id.replaceAll('-', '').slice(0, 12)}`, `--kimlik=${o.id}`, '--saklama-yili=5', '--gercekten-sil']);
+        assert.equal(son.kod, 0, son.cikti);
+        assert.deepEqual(dolular(ofisOzeti(o)), []);
+      }
     }
   });
 });

@@ -446,7 +446,13 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'subscription.extension_type':
       return {
         text: 'Uzatmanın türünü kaydetti',
-        detail: pick({ free: 'Ücretsiz uzatma', bank_transfer: 'Havaleyle ödendi (tutar kaydedilmez)' }, m.extension_type),
+        detail: pick({ free: 'Ücretsiz uzatma', bank_transfer: 'Havaleyle ödendi' }, m.extension_type),
+        tone: 'neutral',
+      };
+    case 'subscription.extension_corrected':
+      return {
+        text: 'Uzatma kaydına düzeltme ekledi',
+        detail: pick({ free: 'Yeni hâli: Ücretsiz uzatma', bank_transfer: 'Yeni hâli: Havaleyle ödendi' }, m.extension_type),
         tone: 'neutral',
       };
     case 'subscription.extension_rejected':

@@ -66,7 +66,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     org.subscription_status === 'trialing' ? trialPlanChangeAvailable(session.supabase) : Promise.resolve(true),
     siteOnlyAvailable(session.supabase),
     session.supabase.rpc('public_site_only', { p_org: id }),
-    // UT · yoksa uzatmanın türü yalnız işlem kaydına yazılır; form bunu söyler
+    // UT · yoksa tür ve ödeme bilgisi yazılamaz: uzatma kapalı gösterilir, nedeni yazılır
     extensionTypeAvailable(session.supabase),
   ]);
   const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
@@ -163,7 +163,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             {openEndedNow && (
               <p role="alert" data-testid="open-ended-warning" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
                 Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse{' '}
-                {extensionReady ? (
+                {extensionReady && extensionTypeReady ? (
                   <>
                     <a href="#odemeler" className="font-semibold underline underline-offset-2">
                       Ödemeler › Dönemi uzat

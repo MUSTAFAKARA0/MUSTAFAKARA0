@@ -10,8 +10,8 @@
  *
  * Kayıtlar ve hesaplar tek işlemde silinir. Aynı işlem, öteki ofislerin bütün satırlarının özetini silmeden önce ve sonra
  * karşılaştırır; tek satır değişmişse her şey geri alınır. Ofisin ödeme kaydı varsa yalnız saklanan ödeme bilgisi aynı işlemde
- * yeniden yazılır (ofis-ortak.mjs › saklananTanimi); süresi dolunca `npm run ofis:saklanan` siler. "Ücretsiz" elle uzatma
- * ödeme sayılmaz. Tutarı yazılmamış ve türü seçilmemiş satır (eski uzatma) varsa ne olacağı --tutarsiz-odeme=<sakla|sil> ile seçilir;
+ * yeniden yazılır (ofis-ortak.mjs › saklananTanimi); süresi dolunca `npm run ofis:saklanan` siler. Geçerli türü "ücretsiz"
+ * olan elle uzatma ödeme sayılmaz. Tutarı yazılmamış ve türü seçilmemiş satır (eski uzatma) varsa ne olacağı --tutarsiz-odeme=<sakla|sil> ile seçilir;
  * seçilmeden silinmez. Dosyalar bundan sonra paketteki listeden silinir. Yarıda kalırsa aynı komut kaldığı yerden sürer.
  * Yerel olmayan hedefte ayrıca --canli-onay=<ana makine> gerekir.
  *
@@ -20,7 +20,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { ad, ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerKosulu, digerOzetSql, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, hesapBaglari, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, saklananTanimi, sorgu, teslimKarari, TUTARSIZ_SECIMLERI, tutarsizKosulu, uuidDizisi, uzatmaKosulu, yedekReddi } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerKosulu, digerOzetSql, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, hesapBaglari, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, saklananTanimi, silmeIzni, sorgu, teslimKarari, TUTARSIZ_SECIMLERI, tutarsizKosulu, uuidDizisi, uzatmaKosulu, yedekReddi } from './ofis-ortak.mjs';
 
 /** Hesabı bu ofise bağlayan sütunlar; yalnız bu hesaplar silinmeye adaydır */
 const HESAP_BAGI = [['organization_members', 'user_id'], ['organization_invitations', 'user_id'], ['organization_member_invites', 'accepted_user_id']];
@@ -129,6 +129,7 @@ function silmeSql({ katalog, kapsam, kimlik, kisaAd, icerik, silinecek, saklanan
   });
   return `begin isolation level repeatable read;
 ${OTURUM}
+${silmeIzni(kimlik)}
 do $$ begin
   perform 1 from public.organizations where id = ${K} and slug = ${metin(kisaAd)} and not is_default and status = 'cancelled' for update;
   if not found then raise exception 'ofis bulunamadı ya da silinemez durumda'; end if;
@@ -234,11 +235,12 @@ await calistir(async () => {
       for (const x of saklanan) {
         console.info(`  ${x.tablo}: ${durum.saklanan[x.tablo]} satır`);
         console.info(`    kalan sütun: ${x.kalanlar.map((c) => `${c} (${x.kalan[c]})`).join(', ')}`);
-        console.info(`    yer tutucu yazılan: ${x.sabitler.map(([c]) => c).join(', ')}${x.not ? ` · ${x.not}` : ''}`);
+        const yer = [x.sabitler.length && `yer tutucu yazılan: ${x.sabitler.map(([c]) => c).join(', ')}`, x.not].filter(Boolean).join(' · ');
+        if (yer) console.info(`    ${yer}`);
         if (x.giden.length) console.info(`    silinen sütun: ${x.giden.join(', ')}`);
       }
     } else if (sutunVar(kapsam, 'subscription_payment_events', 'id')) console.info('Saklanacak ödeme kaydı yok; ofis bütünüyle silinir.');
-    if (durum.ucretsiz || durum.havale) console.info(`Elle dönem uzatma: ${durum.ucretsiz} ücretsiz (ödeme sayılmaz, silinir), ${durum.havale} havaleyle ödendi (kalır; tutarı kayıtlı değildir).`);
+    if (durum.ucretsiz || durum.havale) console.info(`Elle dönem uzatma: ${durum.ucretsiz} ücretsiz (ödeme sayılmaz, silinir), ${durum.havale} havaleyle ödendi (tutarı, ödeme tarihi, belge numarası ve düzeltmeleriyle kalır). Düzeltilmiş kayıtta son düzeltme sayılır.`);
     if (durum.tutarsiz) {
       console.info(`TUTARI YAZILMAMIŞ ${durum.tutarsiz} ödeme satırı var (tutarı boş ya da 0, türü seçilmemiş; eski elle dönem uzatmalar böyledir). Gerçek bir ödeme mi, ücretsiz uzatma mı olduğunu betik bilemez.`);
       console.info(`  seçim: ${secildi ? secim : `yapılmadı; yukarıdaki sayılar "sakla" seçilmiş gibi yazıldı`}`);

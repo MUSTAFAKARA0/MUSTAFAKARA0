@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { addMonthsDay, istanbulDay, istanbulDayPlus } from '../../src/modules/billing/istanbul-day';
 import { freshTotp } from '../security/totp.mjs';
@@ -15,8 +17,11 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-1  Süper yönetici (aal2): organizasyon › Ödemeler › "Dönemi uzat"; olay listede; /platform/odemeler genel liste, süzgeç
  *         ve ödeme modu kartı (manual, kapalı; açma düğmesi yok).
  *
- *  PAY-4  Elle uzatmanın türü: önceden seçili değil, seçilmeden gönderilmez; iki tür geçmişte ve işlem kaydında; "Ödeme alındı"
- *         süzgeci yalnız havaleyi getirir; yanıt seçimi satıra ya da (geçiş uygulanmamışsa) işlem kaydına yazıldığını söyler.
+ *  PAY-4  Elle uzatma: tür önceden seçili değil; havalede tutar ve ödeme tarihi zorunlu, IBAN reddedilir, "kişisel bilgi yazmayın"
+ *         uyarısı görünür; ücretsize dönünce tutar sorulmaz ve gönderilmez; "Ödeme alındı" süzgeci yalnız havaleyi getirir.
+ *  PAY-5  Düzeltme: özgün kayıt durur, düzeltme kim / ne zaman / neden ile altına eklenir, dönem değişmez; arada düzeltilmişse
+ *         çakışma söylenir; ofis sahibi geçerli tutarı görür, düzeltmeyi görmez.
+ *  PAY-6  extension_type geçişi yoksa uzatma kapalıdır ve nedeni yazar (yalnız geçişsiz yerel veritabanında).
  *
  *  PAY-2  Plan ataması: denemede yalnız paket değişince bitiş korunur; "+1 ay" mevcut bitişten sayar; geriye tarih onay ister.
  *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
@@ -38,6 +43,11 @@ const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Abo-${randomBytes(6).toString('hex')}-7c`;
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const service = url && serviceKey ? createClient(url, serviceKey, opts) : null;
+const dbUrl = process.env.DB_URL;
+const localDb = !!dbUrl && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl);
+if (process.env.CI && !localDb) throw new Error('CI: yerel DB_URL gerekli (uzatması olan ofis API\'den silinemez)');
+test.skip(!localDb, 'DB_URL yerel değil / yok');
+const psql = (sql: string) => execFileSync('psql', [dbUrl!, '-X', '-q', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
 const S: { orgId?: string; users: { id: string; email: string; role: string }[]; secret?: string; counter: number; pxReady: boolean; typeReady: boolean } = { users: [], counter: -1, pxReady: true, typeReady: true };
 const emailOf = (role: string) => S.users.find((u) => u.role === role)!.email;
 
@@ -86,7 +96,7 @@ test.afterAll(async () => {
   if (!service) return;
   if (S.orgId) {
     await service.from('audit_logs').delete().eq('organization_id', S.orgId);
-    await service.from('organizations').delete().eq('id', S.orgId);
+    psql(ofisSilSql([S.orgId]));
   }
   for (const u of S.users) await service.auth.admin.deleteUser(u.id);
 });
@@ -168,8 +178,21 @@ test('ABO-3: billing.manage olmayan yönetici bağlantıyı görmez, sayfaya gir
   await expect(page).toHaveURL(/\/admin\/yetkisiz\?izin=billing\.manage/);
 });
 
+test('PAY-6: ödeme bilgisinin yazılacağı yer yoksa uzatma kapalıdır ve nedeni yazar', async ({ page }) => {
+  test.skip(S.typeReady || !S.pxReady, 'extension_type uygulanmış: uzatma açık');
+  await platformLogin(page);
+  await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+  const panel = page.locator('#odemeler');
+  await expect(panel.getByTestId('extension-type-unavailable')).toContainText('extension_type');
+  await expect(panel.getByTestId('extension-form')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Dönemi uzat' })).toHaveCount(0);
+  await page.goto('/platform/odemeler?tur=payment_succeeded');
+  await expect(page.getByRole('heading', { name: 'Ödeme olayları' })).toBeVisible();
+  await expect(page.getByTestId('extension-read-failed')).toHaveCount(0);
+});
+
 test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste, süzgeç ve ödeme modu kartı', async ({ page }) => {
-  test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
+  test.skip(!S.typeReady, 'extension_type (bekleyen migration) uygulanmamış');
   test.setTimeout(120_000);
   await platformLogin(page);
 
@@ -214,7 +237,7 @@ test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste,
 });
 
 test('PAY-1b: ofis sahibi ödeme geçmişinde ücretsiz uzatmayı "Ücretsiz uzatma" görür', async ({ page }) => {
-  test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
+  test.skip(!S.typeReady, 'extension_type (bekleyen migration) uygulanmamış');
   await officeLogin(page, 'owner');
   await page.goto('/admin/abonelik');
   const row = page.locator('#odeme-gecmisi tr[data-payment-event]');
@@ -234,17 +257,20 @@ for (const size of [
   { name: 'masaüstü', viewport: { width: 1280, height: 720 } },
   { name: 'mobil', viewport: { width: 390, height: 844 } },
 ]) {
-  test(`PAY-4 (${size.name}): uzatmanın türü seçilmeden gönderilmez; iki tür geçmişte görünür, süzgeç yalnız havaleyi getirir`, async ({ page }) => {
-    test.skip(!S.pxReady, 'PX (bekleyen migration) uygulanmamış');
-    test.setTimeout(150_000);
+  test(`PAY-4 / PAY-5 (${size.name}): havalede tutar ve tarih zorunlu; ücretsizde sorulmaz; düzeltme ayrı kayıt olarak eklenir`, async ({ page, browser }) => {
+    test.skip(!S.typeReady, 'extension_type (bekleyen migration) uygulanmamış');
+    test.setTimeout(180_000);
     await page.setViewportSize(size.viewport);
     const db = service!;
+    // Türü yazılı uzatma API'den silinemez: önceki testin kayıtları silme izniyle temizlenir
+    psql(`begin; set local karays.ofis_silme = '${S.orgId}'; delete from public.subscription_payment_events where organization_id = '${S.orgId}'; commit;`);
     for (const r of [
       await db.from('organizations').update({ status: 'active' }).eq('id', S.orgId!),
-      await db.from('subscription_payment_events').delete().eq('organization_id', S.orgId!),
       await db.from('subscriptions').update({ status: 'active', trial_ends_at: null, renewal_at: new Date(Date.now() + 20 * 86_400_000).toISOString() }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']),
     ]) if (r.error) throw r.error;
-    const events = async () => (await db.from('subscription_payment_events').select('*').eq('organization_id', S.orgId!).order('created_at')).data as { provider_event_id: string; amount: number | null; extension_type?: string }[];
+    const events = async () => (await db.from('subscription_payment_events').select('*').eq('organization_id', S.orgId!).order('created_at')).data as { id: string; amount: number | null; currency: string | null; extension_type: string; paid_on: string | null; document_no: string | null }[];
+    const fields = (e: Awaited<ReturnType<typeof events>>[number]) => [e.extension_type, e.amount, e.currency, e.paid_on, e.document_no];
+    const today = istanbulDay(new Date());
 
     await platformLogin(page);
     await page.goto(`/platform/organizasyonlar/${S.orgId}`);
@@ -252,48 +278,127 @@ for (const size of [
     const form = panel.getByTestId('extension-form');
     const free = form.getByRole('radio', { name: /^Ücretsiz/ });
     const transfer = form.getByRole('radio', { name: /^Havaleyle ödendi/ });
+    const amount = form.getByLabel(/KDV dahil toplam tutar/);
+    const paidOn = form.getByLabel(/Ödeme tarihi/);
+    const docNo = form.getByLabel(/Dekont ya da fatura numarası/);
     const submit = form.getByRole('button', { name: 'Dönemi uzat' });
     await expect(free).not.toBeChecked();
     await expect(transfer).not.toBeChecked();
-    await expect(form.getByTestId('extension-type')).toContainText('Tutar kaydedilmez');
-    await expect(form.getByTestId('extension-type-audit-only')).toHaveCount(S.typeReady ? 0 : 1);
+    await expect(amount).toHaveCount(0);
     await submit.click();
     await expect(form.getByText('Uzatmanın ücretsiz mi, havaleyle mi ödendiğini seçin.')).toBeVisible();
     await expect(free).toBeFocused();
+
+    await transfer.check();
+    await expect(form.getByText(/Kişisel bilgi yazmayın: IBAN, kart numarası ve gönderenin adı/)).toBeVisible();
+    await expect(form.getByLabel(/IBAN|Gönderen|Kart/i)).toHaveCount(0);
+    await submit.click();
+    await expect(form.getByText('KDV dahil toplam tutarı yazın.')).toBeVisible();
+    await expect(amount).toBeFocused();
+    await amount.fill('1250.50');
+    await submit.click();
+    await expect(form.getByText(/Tutarı şöyle yazın: 1\.250,50/)).toBeVisible();
+    await amount.fill('1.250,50');
+    await submit.click();
+    await expect(form.getByText('Ödeme tarihini seçin.')).toBeVisible();
+    await expect(paidOn).toBeFocused();
+    await paidOn.fill(istanbulDayPlus(new Date(), 1));
+    await submit.click();
+    await expect(form.getByText('Ödeme tarihi bugünden ileri olamaz.')).toBeVisible();
+    await paidOn.fill(today);
+    await docNo.fill('TR33 0006 1005 1978 6457 8413 26');
+    await submit.click();
+    await expect(form.getByText(/IBAN gibi görünüyor/)).toBeVisible();
+    await expect(form.getByText(/Kişisel bilgi yazmayın/)).toBeVisible();
     expect(await events()).toHaveLength(0);
 
+    // Ücretsize dönünce ödeme alanları kaybolur ve değerleri gönderilmez
     await free.check();
+    await expect(amount).toHaveCount(0);
+    await expect(docNo).toHaveCount(0);
     await submit.click();
     const rows = panel.locator('tr[data-payment-event]');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Ücretsiz uzatma');
     // Başarıdan sonra seçim boşalır: sonraki uzatma eski seçimle gitmez
     await expect(free).not.toBeChecked();
-    if (!S.typeReady) await expect(form.getByTestId('extension-notice')).toContainText('işlem kaydına yazıldı');
     await form.getByRole('button', { name: '+1 ay' }).click();
     await transfer.check();
+    await expect(amount).toHaveValue('');
+    await amount.fill('1.250,50');
+    await expect(form.getByText('Kaydedilecek tutar: 1.250,50 TL')).toBeVisible();
+    await paidOn.fill(today);
+    await docNo.fill('DK-2027/15');
     await submit.click();
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText('Havaleyle ödendi');
-    await expect(rows.first()).toContainText('Tutar yazılmadı');
+    await expect(rows.first()).toContainText('1.250,50');
     await expect(page.getByText('Uzatmanın türünü kaydetti').first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-
     const written = await events();
-    const audit = await db.from('audit_logs').select('metadata').eq('organization_id', S.orgId!).eq('action', 'subscription.extension_type').order('id', { ascending: false }).limit(2);
-    expect(audit.data!.map((a) => a.metadata).reverse()).toEqual([
-      { event_id: written[0].provider_event_id, extension_type: 'free' },
-      { event_id: written[1].provider_event_id, extension_type: 'bank_transfer' },
-    ]);
-    expect(written.map((e) => e.amount)).toEqual([null, null]);
-    if (S.typeReady) expect(written.map((e) => e.extension_type)).toEqual(['free', 'bank_transfer']);
+    expect(written.map(fields)).toEqual([['free', null, null, null, null], ['bank_transfer', 1250.5, 'TRY', today, 'DK-2027/15']]);
 
+    // PAY-5 · düzeltme
+    const renewal = (await currentSub()).renewal_at;
+    const record = panel.locator(`[data-extension-record="${written[1].id}"]`);
+    await expect(record.getByTestId('extension-current')).toContainText('1.250,50 TL (KDV dahil)');
+    await expect(record).toContainText('Abonelik platform');
+    await record.getByRole('button', { name: 'Düzelt' }).click();
+    const fix = record.getByTestId('correction-form');
+    await expect(fix.getByLabel(/KDV dahil toplam tutar/)).toHaveValue('1.250,50');
+    await fix.getByLabel(/KDV dahil toplam tutar/).fill('1.350');
+    await fix.getByRole('button', { name: 'Düzeltmeyi ekle' }).click();
+    await expect(fix.getByText(/Düzeltmenin nedenini tek satırda/)).toBeVisible();
+    await fix.getByLabel(/Düzeltmenin nedeni/).fill(`Tutar yanlış yazıldı ${RUN}`);
+    await fix.getByRole('button', { name: 'Düzeltmeyi ekle' }).click();
+    await expect(record.getByTestId('extension-current')).toContainText('1.350,00 TL (KDV dahil)');
+    const chain = record.getByTestId('extension-chain').locator('li');
+    await expect(chain).toHaveCount(2);
+    await expect(chain.nth(0)).toContainText('Özgün kayıt: Havaleyle ödendi: 1.250,50 TL');
+    await expect(chain.nth(1)).toContainText('1. düzeltme');
+    await expect(chain.nth(1)).toContainText('Abonelik platform');
+    await expect(chain.nth(1)).toContainText(`Neden: Tutar yanlış yazıldı ${RUN}`);
+    await expect(rows.first()).toContainText('1.350,00');
+    expect(await events()).toEqual(written);
+    expect((await currentSub()).renewal_at).toBe(renewal);
+
+    // Ekran açıkken başkası düzeltirse eski ekran üstüne yazamaz
+    await record.getByRole('button', { name: 'Düzelt' }).click();
+    psql(`insert into public.subscription_extension_corrections (organization_id, event_id, seq, extension_type, amount, currency, paid_on, reason) values ('${S.orgId}', '${written[1].id}', 2, 'bank_transfer', 1400, 'TRY', '${today}', 'öteki ekran');`);
+    await fix.getByRole('radio', { name: /^Ücretsiz/ }).check();
+    await fix.getByLabel(/Düzeltmenin nedeni/).fill('ücretsiz olmalı');
+    await fix.getByRole('button', { name: 'Düzeltmeyi ekle' }).click();
+    await expect(page.getByText(/siz bakarken düzeltildi/)).toBeVisible();
+    await expect(record.getByTestId('extension-current')).toContainText('1.400,00 TL');
+    await expect(chain).toHaveCount(3);
+
+    // Ücretsiz kaydı havaleye çevirmek de olur; süzgeç geçerli türe bakar
+    const second = panel.locator(`[data-extension-record="${written[0].id}"]`);
+    await second.getByRole('button', { name: 'Düzelt' }).click();
+    const fix2 = second.getByTestId('correction-form');
+    await fix2.getByRole('radio', { name: /^Havaleyle ödendi/ }).check();
+    await fix2.getByLabel(/KDV dahil toplam tutar/).fill('700');
+    await fix2.getByLabel(/Ödeme tarihi/).fill(today);
+    await fix2.getByLabel(/Düzeltmenin nedeni/).fill('havale seçilecekti');
+    await fix2.getByRole('button', { name: 'Düzeltmeyi ekle' }).click();
+    await expect(second.getByTestId('extension-current')).toContainText('700,00 TL');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.goto('/platform/odemeler?tur=payment_succeeded');
     const org = page.locator('tr[data-payment-event]').filter({ hasText: `Abonelik E2E ${RUN}` });
-    await expect(page.getByRole('heading', { name: 'Ödeme olayları' })).toBeVisible();
-    await expect(org).toHaveCount(S.typeReady ? 1 : 0);
-    if (S.typeReady) await expect(org).toContainText('Havaleyle ödendi');
-    else await expect(page.getByTestId('extension-type-missing')).toBeVisible();
+    await expect(org).toHaveCount(2);
+    await expect(org.nth(0)).toContainText('1.400,00');
+    await expect(org.nth(1)).toContainText('700,00');
+
+    // Ofis sahibi geçerli tutarı ve tarihi görür; düzeltmeyi, nedenini ve yapanı görmez
+    const office = await browser.newContext({ baseURL, viewport: size.viewport });
+    const ownerPage = await office.newPage();
+    await officeLogin(ownerPage, 'owner');
+    await ownerPage.goto('/admin/abonelik');
+    const history = ownerPage.locator('#odeme-gecmisi');
+    await expect(history.locator('tr[data-payment-event]').first()).toContainText('1.400,00');
+    await expect(history.locator('tr[data-payment-event]').first()).toContainText('Ödeme tarihi');
+    const html = await ownerPage.content();
+    for (const secret of ['1.350,00', '1.250,50', 'Tutar yanlış yazıldı', 'öteki ekran', 'Abonelik platform', 'DK-2027/15', 'üzeltildi']) expect(html, secret).not.toContain(secret);
+    await office.close();
   });
 
   test(`PAY-2 (${size.name}): paket değişince deneme bitişi korunur; +1 ay mevcut bitişten sayar; geriye tarih onay ister`, async ({ page }) => {

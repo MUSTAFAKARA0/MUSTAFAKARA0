@@ -55,7 +55,9 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
 
 ### Yenileme ve ödeme gecikmesi (D-04)
 1. Ödeme gelince: organizasyon › Plan ve abonelik › aynı paket, durum **Aktif**, yeni dönem sonu. Yeni dönem sonu = mevcut bitiş (geçmişse
-   bugün) + ödenen süre; uygulamadan önce tarihi okuyun. "Ödemeler › Dönemi uzat" yalnız PX migration'ı uygulanmış ortamda çalışır; her uzatmada "Ücretsiz" ya da "Havaleyle ödendi" seçilir, tutar yazılmaz.
+   bugün) + ödenen süre; uygulamadan önce tarihi okuyun. "Ödemeler › Dönemi uzat" PX ve `extension_type` geçişleri uygulanmış
+   ortamda açılır; "Ücretsiz" ya da "Havaleyle ödendi" seçilir, havalede KDV dahil tutar ve ödeme tarihi zorunludur. Yanlış girilen kayıt aynı
+   bölümde "Düzelt" ile düzeltilir. "Plan ve abonelik" ödeme kaydı **oluşturmaz**; uzatma açıksa ödenen dönem için onu kullanın.
 2. Ödeme gecikince durumu değiştirmeyin: dönem sonu geçince ek süre kendiliğinden başlar. **Ödeme gecikmiş** seçeneği dönem sonunu siler ve
    7 günlük ek süreyi atama anından yeniden başlatır.
 3. Politika açıksa sonraki aşamalar (kısıtlama, site kapanışı) tabloya göre kendiliğinden işler; elle askıya alma gerekmez. Kapalıysa

@@ -53,6 +53,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -175,7 +176,9 @@ before(async () => {
 after(async () => {
   if (missing || skip) return;
   if (orgs.length) await service.from('audit_logs').delete().in('organization_id', orgs);
-  for (const id of orgs) await service.from('organizations').delete().eq('id', id);
+  // Türlü uzatması olan ofis API'den silinemez; DB_URL yoksa (yalnız yerel elle koşu) eski yol
+  if (orgs.length && localDb) assert.equal(psql(ofisSilSql(orgs)).status, 0, 'test ofisleri silinemedi');
+  else for (const id of orgs) await service.from('organizations').delete().eq('id', id);
   for (const id of users) await service.auth.admin.deleteUser(id);
 });
 

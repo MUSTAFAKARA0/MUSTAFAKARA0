@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { cn, firstParam } from '@/lib/utils';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
-import { extensionAvailable } from '@/modules/billing/rpc-probe';
+import { extensionTypeAvailable } from '@/modules/billing/rpc-probe';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { CUSTOMER_STATUS_META } from '@/modules/platform/customer-status';
 import { CUSTOMER_FILTERS, filterCustomers, firstCustomerId, isCustomerFilter, listCustomers } from '@/modules/platform/customers';
@@ -28,7 +28,7 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
   // Ofis durumundan bağımsız (D-2): askıdaki ofis yeniden açılırsa süresiz tam hakla döner. Fonksiyon yoksa satır alanlarıyla.
   const openEnded = all.filter((r) => (openEndedIds ? openEndedIds.has(r.id) : isOpenEndedActive(r)));
   // PX · uzatma fonksiyonu yoksa uyarı çalışan yola yönlendirir
-  const extensionReady = openEnded.length > 0 && (await extensionAvailable(session.supabase));
+  const extensionReady = openEnded.length > 0 && (await extensionTypeAvailable(session.supabase));
   const count = (key: (typeof CUSTOMER_FILTERS)[number]) => all.filter((r) => r.customer.key === key).length;
   const href = (durum: string | null) => {
     const p = new URLSearchParams();

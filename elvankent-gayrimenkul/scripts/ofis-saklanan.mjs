@@ -6,14 +6,15 @@
  *   npm run ofis:saklanan                                                     (bütün saklananlar ve sürelerinin dolacağı günler)
  *   npm run ofis:saklanan -- --kisa-ad=saklanan-… --kimlik=<kimlik> --saklama-yili=<5|10> [--gercekten-sil]
  *
- * Süre, kaydın ait olduğu takvim yılının bitiminden sayılır. Kaç yıl uygulanacağına betik karar vermez, her silmede yazılır.
+ * Süre, ödemenin ait olduğu takvim yılının bitiminden sayılır: elle uzatmada yazılan (düzeltilmişse düzeltilen) ödeme tarihinden, öteki
+ * satırda olay anından. Kaç yıl uygulanacağına betik karar vermez, her silmede yazılır.
  * Yalnız süresi dolan ödeme satırı silinir; satır kalmayınca fatura bilgisi ve ofis satırı da silinir. Aynı işlem öteki bütün
  * kayıtların özetini önce ve sonra karşılaştırır. Yaşayan ofise dokunamaz. Yerel olmayan hedefte --canli-onay=<ana makine> gerekir.
  *
  * Ortam: DB_URL, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. `psql` kurulu olmalı.
  */
 import { createClient } from '@supabase/supabase-js';
-import { ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerOzetSql, Dur, hedefReddi, kabukAdi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, OTURUM, SAKLAMA_YILLARI, sorgu } from './ofis-ortak.mjs';
+import { ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerOzetSql, Dur, gecerliIfade, hedefReddi, kabukAdi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, OTURUM, SAKLAMA_YILLARI, silmeIzni, sorgu } from './ofis-ortak.mjs';
 
 await calistir(async () => {
   const f = bayraklar(process.argv.slice(2), { 'kisa-ad': 'deger', kimlik: 'deger', 'saklama-yili': 'deger', 'gercekten-sil': 'anahtar', 'canli-onay': 'deger' }, { ofisli: false });
@@ -31,8 +32,11 @@ await calistir(async () => {
   const odeme = kapsam.kapsam.find((t) => t.ad === 'subscription_payment_events');
   if (!odeme) throw new Dur('ödeme tablosu bu kurulumda yok');
   const an = odeme.sutunlar.some((c) => c.ad === 'occurred_at') ? 'coalesce(p.occurred_at, p.created_at)' : 'p.created_at';
-  /** Kaydın ait olduğu takvim yılı (Türkiye saati) ve N yılın dolduğu gün */
-  const yil = `extract(year from ${an} at time zone 'Europe/Istanbul')::int`;
+  /** Geçerli tür, tutar, ödeme günü (son düzeltme); sütun yoksa null */
+  const gecerli = (sutun) => gecerliIfade(kapsam, sutun, 'p');
+  const gun = gecerli('paid_on') ? `coalesce(${gecerli('paid_on')}, (${an} at time zone 'Europe/Istanbul')::date)` : `(${an} at time zone 'Europe/Istanbul')::date`;
+  /** Ödemenin ait olduğu takvim yılı (Türkiye) ve N yılın dolduğu gün */
+  const yil = `extract(year from ${gun})::int`;
   const biter = (n) => `make_date(${yil} + ${Number(n)}, 12, 31)`;
   const bugun = "(now() at time zone 'Europe/Istanbul')::date";
   // Saklanan ofis satırı: kısa ad kimlikten türer, durum kapalı, üyesi ve aboneliği yok
@@ -40,7 +44,7 @@ await calistir(async () => {
     and not exists (select 1 from public.organization_members m where m.organization_id = o.id) and not exists (select 1 from public.subscriptions s where s.organization_id = o.id)`;
   const secili = f.kimlik ? ` and o.id = ${metin(f.kimlik)}::uuid` : '';
   const liste = (
-    await sorgu(`${OKUMA_BASI} select jsonb_build_object('id', o.id, 'slug', o.slug, 'silinme', o.created_at::date, 'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('yil', ${yil}, 'tutarsiz', coalesce(p.amount, 0) = 0, 'havale', p.provider_event_id like 'saklanan-havale-%', ${SAKLAMA_YILLARI.map((n) => `'${n}', ${biter(n)}, 'doldu${n}', ${biter(n)} < ${bugun}`).join(', ')}) order by ${an}), '[]') from public.subscription_payment_events p where p.organization_id = o.id))::text
+    await sorgu(`${OKUMA_BASI} select jsonb_build_object('id', o.id, 'slug', o.slug, 'silinme', o.created_at::date, 'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('yil', ${yil}, 'tutarsiz', coalesce(${gecerli('amount') ?? 'p.amount'}, 0) = 0, 'tutar', ${gecerli('amount') ?? 'p.amount'}, 'havale', ${gecerli('extension_type') ? `${gecerli('extension_type')} = 'bank_transfer'` : 'false'}, 'gun', ${gun}, ${SAKLAMA_YILLARI.map((n) => `'${n}', ${biter(n)}, 'doldu${n}', ${biter(n)} < ${bugun}`).join(', ')}) order by ${gun}, p.created_at), '[]') from public.subscription_payment_events p where p.organization_id = o.id))::text
       from public.organizations o where ${KABUK}${secili} order by o.created_at; rollback;`)
   ).map((x) => JSON.parse(x));
   // Kısa adı saklanan kayıt gibi olup koşula uymayan ofis (durumu değiştirilmiş, üye ya da abonelik eklenmiş) listeden sessizce düşmesin
@@ -54,7 +58,7 @@ await calistir(async () => {
   }
   for (const o of liste) {
     console.info(`${o.slug} · ${o.id} · ofis ${o.silinme} tarihinde silindi · ${o.satirlar.length} ödeme satırı`);
-    for (const p of o.satirlar) console.info(`  ${p.yil} yılının kaydı · ${SAKLAMA_YILLARI.map((n) => `${n} yıl: ${p[n]}${p[`doldu${n}`] ? ' (doldu)' : ''}`).join(' · ')}${p.havale ? ' · havaleyle ödendi' : ''}${p.tutarsiz ? ' · tutar yazılı değil ya da 0' : ''}`);
+    for (const p of o.satirlar) console.info(`  ${p.yil} yılının kaydı · ${SAKLAMA_YILLARI.map((n) => `${n} yıl: ${p[n]}${p[`doldu${n}`] ? ' (doldu)' : ''}`).join(' · ')}${p.havale ? ` · havaleyle ödendi: ${Number(p.tutar).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL, ${p.gun}` : ''}${p.tutarsiz ? ' · tutar yazılı değil ya da 0' : ''}`);
   }
   if (!f.kimlik) return 0;
 
@@ -75,6 +79,7 @@ await calistir(async () => {
   const digerleri = digerOzetSql({ katalog, kapsam, kimlik: o.id });
   const cikti = await sorgu(`begin isolation level repeatable read;
 ${OTURUM}
+${silmeIzni(o.id)}
 do $$ begin
   perform 1 from public.organizations o where ${KABUK}${secili} for update;
   if not found then raise exception 'saklanan ödeme kaydı bulunamadı'; end if;
