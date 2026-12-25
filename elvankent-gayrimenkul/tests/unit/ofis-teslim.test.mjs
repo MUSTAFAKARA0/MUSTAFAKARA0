@@ -204,6 +204,10 @@ describe('OTS-U · saklanan ödeme bilgisi', () => {
     }
     assert.match(t.subscription_payment_events.kosul, /'succeeded'/);
     assert.doesNotMatch(t.subscription_payment_events.kosul, /failed|pending/);
+    // Tutarı olmayan satır: "sil" seçilince koşuldan düşer; türü boş, tutarsız iptal kaydı hiç kalmaz
+    const secim = saklananTanimi(kapsam(KOLON), KIMLIK, { tutarsiz: 'sil' }).find((x) => x.tablo === 'subscription_payment_events');
+    assert.notEqual(secim.kosul, t.subscription_payment_events.kosul);
+    assert.match(secim.kosul, /coalesce\(t\.amount, 0\) > 0\)?$/);
   });
 
   test('OTS-U18 · eski şemada tür, zaman ve fatura tablosu olmadan da çalışır; ödeme tablosu yoksa saklanan yoktur', () => {

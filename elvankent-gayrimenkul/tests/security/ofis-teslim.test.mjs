@@ -7,7 +7,7 @@
  *   OTS-02  teslim: bütün kayıtlar, açıklamalar, fotoğraf ve logo pakette; BOM, formül koruması, özetler; sır ve başka ofis verisi yok
  *   OTS-03  kuru çalışma hiçbir şeyi değiştirmez; hesapları doğru ayırır
  *   OTS-04  korumalar: yanlış kimlik / kısa ad, varsayılan ofis, açık ofis, eksik / bozuk / eski / başka ofisin paketi, değişmiş veri, eski yedek,
- *           ödeme sağlayıcısında etkin abonelik
+ *           ödeme sağlayıcısında abonelik (iptal bildirimi, yeni bağ, sonraki başarısız / bekleyen çekim)
  *   OTS-05  veritabanı işlemi yarıda kesilirse hiçbir şey silinmez
  *   OTS-06  dosya silme yarıda kesilir, aynı komutla sürer; kayıt, dosya, logo ve yalnız bu ofisin hesabı gider
  *   OTS-07  öteki ofisin hiçbir satırı ve dosyası değişmez
@@ -15,7 +15,8 @@
  *   OTS-09  veritabanı ile API ayrı kurulumsa iki betik de durur
  *   OTS-10  ödemesi olan ofis: kuru çalışma kalanı satır ve sütun adıyla söyler; silmeden sonra yalnız ödeme bilgisi kalır, kişi ve sağlayıcı izi gider
  *   OTS-11  saklanan ödeme bilgisi: süresi dolmadan silinmez, dolan satır tek tek gider, sonuncusuyla fatura bilgisi ve ofis satırı da silinir
- *   OTS-12  yalnız başarısız ödeme denemesi olan ofisten hiçbir şey kalmaz
+ *   OTS-12  yalnız başarısız ödeme denemesi ya da tutarsız iptal kaydı olan ofisten hiçbir şey kalmaz
+ *   OTS-13  tutarı yazılmamış ödeme satırı (elle dönem uzatma): ayrı sayılır, seçim yapılmadan silinmez; "sil" ve "sakla" ayrı ayrı uygulanır
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,6 +86,11 @@ const teslimEt = async (o, isim) => {
 };
 /** Kurgudaki tek eksik dosya varsayılan olarak kabul edilir; `kabul` ile değiştirilir */
 const sil = (o, p, kabul = ['--eksik-dosya-kabul=1']) => kos('ofis-sil', [...kimlikli(o), ...(p ? [`--paket=${p}`] : []), ...YEDEK(), ...kabul, '--gercekten-sil']);
+const reddet = async (r, neden) => {
+  const { kod, cikti } = await r;
+  assert.equal(kod, 2, cikti);
+  assert.match(cikti, neden);
+};
 
 /** Eski kovada iki ofisin birden gösterdiği dosya */
 const ORTAK_YOL = `ofis-testi/ortak-${w.run}.webp`;
@@ -348,11 +354,6 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   });
 
   test('OTS-04 · korumalar: koşullardan biri eksikse hiçbir şey silinmez', async () => {
-    const reddet = async (r, neden) => {
-      const { kod, cikti } = await r;
-      assert.equal(kod, 2, cikti);
-      assert.match(cikti, neden);
-    };
     const kopya = (isim) => {
       const p = path.join(klasor, isim);
       cpSync(paket, p, { recursive: true });
@@ -403,21 +404,30 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     const paketAni = new Date(JSON.parse(readFileSync(path.join(paket, 'icerik.json'), 'utf8')).hazirlanma);
     await reddet(kos('ofis-sil', [...kimlikli(A), `--paket=${paket}`, '--yedek-no=1', `--yedek-tarihi=${new Date(paketAni - 1000).toISOString()}`, '--eksik-dosya-kabul=1', '--gercekten-sil']), /yedek paketten eski/);
 
-    // Sağlayıcı iptal bildirmedikçe abonelik orada sürüyor sayılır; iptalden sonra gelen ödeme de aboneliğin sürdüğünü gösterir
+    // Sağlayıcı bağı dururken silme her durumda durur: iptal olayı hangi sağlayıcı aboneliğine ait olduğunu taşımaz, bu yüzden kapıyı açamaz
     const abonelik = psql(`select row_to_json(t) from public.subscriptions t where organization_id = '${A.id}'`);
     const { id: aboneId, updated_at: aboneAni } = JSON.parse(abonelik);
-    const etkin = async () => /ödeme sağlayıcısında etkin aboneliği var/.test((await kos('ofis-sil', kimlikli(A))).cikti);
+    const DURUM = { payment_succeeded: 'succeeded', payment_failed: 'failed', payment_pending: 'pending', subscription_cancelled: 'cancelled' };
     const olay = (tur, saat) =>
       psql(`insert into public.subscription_payment_events (organization_id, subscription_id, provider, provider_event_id, status, kind, occurred_at)
-        values ('${A.id}', '${aboneId}', 'deneme', '${randomUUID()}', '${tur === 'payment_succeeded' ? 'succeeded' : 'cancelled'}', '${tur}', now() - interval '${saat} hours')`);
+        values ('${A.id}', '${aboneId}', 'deneme', '${randomUUID()}', '${DURUM[tur]}', '${tur}', now() - interval '${saat} hours')`);
+    const bagla = (ref, durum) => psql(`update public.subscriptions set billing_provider = 'deneme', provider_subscription_ref = ${ref ? `'${ref}-${A.id}'` : 'null'}, status = '${durum}' where id = '${aboneId}'`);
+    const etkin = async () => /ödeme sağlayıcısında aboneliği var/.test((await kos('ofis-sil', kimlikli(A))).cikti);
     assert.equal(await etkin(), false);
-    psql(`update public.subscriptions set billing_provider = 'deneme', provider_subscription_ref = 'ref-${A.id}', status = 'cancelled' where id = '${aboneId}'`);
-    await reddet(sil(A, paket), /ödeme sağlayıcısında etkin aboneliği var/);
+    bagla('ref1', 'cancelled');
+    await reddet(sil(A, paket), /ödeme sağlayıcısında aboneliği var/);
     olay('payment_succeeded', 9);
     olay('subscription_cancelled', 8);
-    assert.equal(await etkin(), false, 'sağlayıcı iptali bildirdi');
-    olay('payment_succeeded', 7);
-    assert.equal(await etkin(), true, 'iptalden sonra ödeme geldi');
+    assert.equal(await etkin(), true, 'iptal bildirimi tek başına yetmez; bağ duruyor');
+    bagla('ref2', 'active');
+    assert.equal(await etkin(), true, 'eski aboneliğin iptali yeni aboneliği iptal edilmiş saydırmaz');
+    olay('payment_failed', 7);
+    assert.equal(await etkin(), true, 'iptalden sonra başarısız çekim');
+    olay('payment_pending', 6);
+    assert.equal(await etkin(), true, 'iptalden sonra bekleyen çekim');
+    await reddet(sil(A, paket), /ödeme sağlayıcısında aboneliği var/);
+    bagla(null, 'cancelled');
+    assert.equal(await etkin(), false, 'bağ elle kaldırılınca bu engel kalkar');
     const sonKayit = JSON.parse(readFileSync(path.join(paket, 'json/audit_logs.json'), 'utf8')).reduce((m, x) => Math.max(m, x.id), 0);
     psql(`begin; set local session_replication_role = replica; delete from public.subscription_payment_events where organization_id = '${A.id}';
       update public.subscriptions set billing_provider = 'manual', provider_subscription_ref = null, status = 'active', updated_at = '${aboneAni}' where id = '${aboneId}';
@@ -638,7 +648,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   });
 
   test('OTS-12 · para hareketi yoksa hiçbir şey kalmaz', async () => {
-    const E = await odemeliOfis('e', [['payment_failed', 'failed', 10, 2025], ['payment_pending', 'pending', 10, 2025]]);
+    const E = await odemeliOfis('e', [['payment_failed', 'failed', 10, 2025], ['payment_pending', 'pending', 10, 2025], [null, 'cancelled', 'null', 2025]]);
     const p = await teslimEt(E, 'paket-basarisiz');
     const giden = [E.u.sahip.id, E.u.danisman.id];
     const once = disOzet(E, giden);
@@ -647,5 +657,48 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.match(r.cikti, /Saklanacak ödeme kaydı yok/);
     assert.deepEqual(dolular(ofisOzeti(E)), []);
     assert.deepEqual(disOzet(E, giden), once);
+  });
+
+  test('OTS-13 · tutarı yazılmamış ödeme satırı ayrı sayılır; ne olacağı seçilmeden silinmez', async () => {
+    for (const [harf, secim, odemeler] of [['f', 'sil', []], ['h', 'sil', [['payment_succeeded', 'succeeded', 500, 2025]]], ['g', 'sakla', []]]) {
+      const F = await odemeliOfis(harf, odemeler);
+      // Konsoldaki elle dönem uzatmanın yazdığı satırın aynısı: tutar ve para birimi boş
+      const { data, error } = await service.rpc('platform_apply_payment_event', { p_provider: 'manual', p_event_id: `manual-ext-${randomUUID()}`, p_kind: 'payment_succeeded', p_occurred_at: new Date().toISOString(), p_org: F.id, p_period_end: new Date(Date.now() + 40 * 864e5).toISOString() });
+      assert.equal(error, null);
+      assert.equal(data, 'applied');
+      const p = await teslimEt(F, `paket-tutarsiz-${harf}`);
+      const giden = [F.u.sahip.id, F.u.danisman.id];
+      const once = [disOzet(F, giden), ofisOzeti(F)];
+
+      const kuru = await kos('ofis-sil', [...kimlikli(F), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1']);
+      assert.equal(kuru.kod, 0, kuru.cikti);
+      assert.match(kuru.cikti, /TUTARI YAZILMAMIŞ 1 ödeme satırı/);
+      assert.match(kuru.cikti, /engeller:\n[^]*--tutarsiz-odeme=/);
+      await reddet(sil(F, p), /--tutarsiz-odeme=<sakla\|sil>/);
+      await reddet(kos('ofis-sil', [...kimlikli(F), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1', '--tutarsiz-odeme=evet', '--gercekten-sil']), /--tutarsiz-odeme=<sakla\|sil>/);
+      assert.deepEqual([disOzet(F, giden), ofisOzeti(F)], once, 'seçim yapılmadan hiçbir şey değişmedi');
+
+      const r = await kos('ofis-sil', [...kimlikli(F), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1', `--tutarsiz-odeme=${secim}`, '--gercekten-sil']);
+      assert.equal(r.kod, 0, r.cikti);
+      assert.deepEqual(disOzet(F, giden), once[0]);
+      assert.deepEqual(dolular(ofisOzeti(F)), secim === 'sil' && !odemeler.length ? [] : ['org_billing_profiles', 'organizations', 'subscription_payment_events']);
+      const tutanak = JSON.parse(readFileSync(`${p}.silme-tutanagi.json`, 'utf8'));
+      assert.deepEqual(tutanak.tutarsiz_odeme, { satir: 1, secim });
+      const satirlar = oku(`select to_jsonb(t) from public.subscription_payment_events t where organization_id = '${F.id}'`).map((x) => [x.kind, x.amount, x.currency]);
+      if (secim === 'sil') {
+        assert.deepEqual(satirlar, odemeler.map(() => ['payment_succeeded', 500, 'TRY']), 'yalnız tutarı yazılı ödeme kaldı');
+        continue;
+      }
+
+      assert.deepEqual(satirlar, [['payment_succeeded', null, null]]);
+      const liste = async () => (await kos('ofis-saklanan', [])).cikti;
+      assert.match(await liste(), /5 yıl: .* · tutar yazılı değil/);
+      // Durumu değiştirilen saklanan kayıt listeden sessizce düşmez
+      psql(`update public.organizations set status = 'active' where id = '${F.id}'`);
+      assert.match(await liste(), new RegExp(`! saklanan-${F.id.replaceAll('-', '').slice(0, 12)} · ${F.id} · durum: active`));
+      const degisik = await kos('ofis-saklanan', [`--kisa-ad=saklanan-${F.id.replaceAll('-', '').slice(0, 12)}`, `--kimlik=${F.id}`, '--saklama-yili=5', '--gercekten-sil']);
+      assert.equal(degisik.kod, 2, degisik.cikti);
+      assert.match(degisik.cikti, /saklanan ödeme kaydı koşuluna uymuyor/);
+    }
   });
 });

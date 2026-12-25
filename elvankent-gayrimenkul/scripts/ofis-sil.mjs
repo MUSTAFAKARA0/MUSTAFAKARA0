@@ -10,7 +10,8 @@
  *
  * Kayıtlar ve hesaplar tek işlemde silinir. Aynı işlem, öteki ofislerin bütün satırlarının özetini silmeden önce ve sonra
  * karşılaştırır; tek satır değişmişse her şey geri alınır. Ofisin ödeme kaydı varsa yalnız saklanan ödeme bilgisi aynı işlemde
- * yeniden yazılır (ofis-ortak.mjs › saklananTanimi); süresi dolunca `npm run ofis:saklanan` siler. Dosyalar bundan sonra
+ * yeniden yazılır (ofis-ortak.mjs › saklananTanimi); süresi dolunca `npm run ofis:saklanan` siler. Tutarı yazılmamış ödeme satırı
+ * varsa (elle dönem uzatma) ne olacağı --tutarsiz-odeme=<sakla|sil> ile seçilir; seçilmeden silinmez. Dosyalar bundan sonra
  * paketteki listeden silinir. Yarıda kalırsa aynı komut kaldığı yerden sürer. Yerel olmayan hedefte ayrıca
  * --canli-onay=<ana makine> gerekir.
  *
@@ -19,7 +20,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { ad, ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerKosulu, digerOzetSql, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, hesapBaglari, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, saklananTanimi, sorgu, teslimKarari, uuidDizisi, yedekReddi } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerKosulu, digerOzetSql, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, hesapBaglari, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, saklananTanimi, sorgu, teslimKarari, TUTARSIZ, TUTARSIZ_SECIMLERI, uuidDizisi, yedekReddi } from './ofis-ortak.mjs';
 
 /** Hesabı bu ofise bağlayan sütunlar; yalnız bu hesaplar silinmeye adaydır */
 const HESAP_BAGI = [['organization_members', 'user_id'], ['organization_invitations', 'user_id'], ['organization_member_invites', 'accepted_user_id']];
@@ -57,15 +58,13 @@ const eskiUyeSql = (kapsam, kimlik) =>
       else 'eski üye, ofise bağı kalmamış: elle bakın' end as kalma from public.audit_logs a join auth.users u on u.id::text = a.target_id
     where a.organization_id = ${metin(kimlik)} and a.action = 'member.removed' and ${HESAP_BAGI.filter(([t, s]) => sutunVar(kapsam, t, s)).map(([t, s]) => `not exists (select 1 from public.${ad(t)} t where t.${ad(s)} = u.id and t.organization_id = ${metin(kimlik)})`).join(' and ')}`;
 
-async function durumOku(katalog, kapsam, kimlik) {
+async function durumOku(katalog, kapsam, kimlik, tutarsiz) {
   const engel = [];
-  // Sağlayıcı iptali bildirmedikçe abonelik orada sürüyor sayılır: ofis silinirse çekim sürerken kaydı kalmazdı
-  if (sutunVar(kapsam, 'subscriptions', 'provider_subscription_ref')) {
-    const olay = (tur) => `from public.subscription_payment_events o where o.subscription_id = t.id and o.provider = t.billing_provider and o.kind = '${tur}'`;
-    const iptal = sutunVar(kapsam, 'subscription_payment_events', 'kind') ? ` and not exists (select 1 ${olay('subscription_cancelled')} and o.occurred_at >= coalesce((select max(x.occurred_at) from public.subscription_payment_events x where x.subscription_id = t.id and x.kind = 'payment_succeeded'), o.occurred_at))` : '';
-    engel.push(`select 'ödeme sağlayıcısında etkin aboneliği var' as neden from public.subscriptions t where t.organization_id = ${metin(kimlik)} and t.provider_subscription_ref is not null${iptal}`);
-  }
-  const saklanan = saklananTanimi(kapsam, kimlik);
+  // Sağlayıcı bağı dururken hep durulur: kayıtlı iptal olayı hangi sağlayıcı aboneliğine ait olduğunu taşımaz, "iptal edildi" sayılamaz.
+  // Yanlış geçilseydi ofis silinir, sağlayıcı çekmeye sürer, sonraki ödeme eşleşecek abonelik bulamazdı.
+  if (sutunVar(kapsam, 'subscriptions', 'provider_subscription_ref')) engel.push(`select 'ödeme sağlayıcısında aboneliği var' as neden from public.subscriptions t where t.organization_id = ${metin(kimlik)} and t.provider_subscription_ref is not null`);
+  const saklanan = saklananTanimi(kapsam, kimlik, { tutarsiz });
+  const hepsi = saklananTanimi(kapsam, kimlik).find((x) => x.tablo === 'subscription_payment_events'); // seçimden önce: tutarsızlar dâhil
   const capraz = kapsam.kapsam.filter((t) => t.ad !== DOSYA_KUYRUGU).map((t) => `select ${metin(t.ad)} as tablo where exists (select 1 from public.${ad(t.ad)} t where ${digerKosulu(kapsam, t, kimlik)} and position(${metin(`organizations/${kimlik}/`)} in t::text) > 0)`);
   const [d] = await tekJson(`select json_build_object(
     'ozetler', (select json_object_agg(tablo, json_build_object('n', n, 'h', h)) from (${kapsam.kapsam.map((t) => `select ${metin(t.ad)} as tablo, ${ozetSql(`public.${ad(t.ad)}`, ofisKosulu(kapsam, t.ad, 't', kimlik))}`).join('\n union all ')}) x),
@@ -73,6 +72,7 @@ async function durumOku(katalog, kapsam, kimlik) {
     'eskiUyeler', (select coalesce(json_agg(x order by x.id), '[]') from (${eskiUyeSql(kapsam, kimlik)}) x),
     'dosyalar', (select coalesce(json_agg(x.j::json), '[]') from (${dosyaSql(kapsam, kimlik)}) x (j)),
     'saklanan', json_build_object(${saklanan.map((x) => `${metin(x.tablo)}, (select count(*) from public.${ad(x.tablo)} t where ${x.kosul})`).join(', ')}),
+    'tutarsiz', ${hepsi ? `(select count(*) from public.subscription_payment_events t where ${hepsi.kosul} and ${TUTARSIZ})` : '0'},
     'muhasebe', (select coalesce(json_agg(distinct x.neden), '[]') from (${engel.join(' union all ') || "select null::text as neden where false"}) x),
     'capraz', (select coalesce(json_agg(x.tablo), '[]') from (${capraz.join('\n union all ')}) x),
     'alanlar', ${sutunVar(kapsam, 'organization_domains', 'hostname') ? `(select coalesce(json_agg(t.hostname), '[]') from public.organization_domains t where t.organization_id = ${metin(kimlik)})` : `'[]'::json`})::jsonb::text;`); // jsonb: sonuç tek satır olur (json_agg satır sonu koyar)
@@ -185,7 +185,7 @@ async function dosyalariSil(db, kapsam, kimlik, liste) {
 }
 
 await calistir(async () => {
-  const f = bayraklar(process.argv.slice(2), { 'kisa-ad': 'deger', kimlik: 'deger', paket: 'deger', 'yedek-no': 'deger', 'yedek-tarihi': 'deger', 'eksik-dosya-kabul': 'deger', 'gercekten-sil': 'anahtar', 'canli-onay': 'deger' });
+  const f = bayraklar(process.argv.slice(2), { 'kisa-ad': 'deger', kimlik: 'deger', paket: 'deger', 'yedek-no': 'deger', 'yedek-tarihi': 'deger', 'eksik-dosya-kabul': 'deger', 'gercekten-sil': 'anahtar', 'tutarsiz-odeme': 'deger', 'canli-onay': 'deger' });
   const ret = hedefReddi(process.env, f['canli-onay']);
   if (ret) throw new Dur(ret);
   const sil = f['gercekten-sil'] === true;
@@ -210,12 +210,15 @@ await calistir(async () => {
   };
 
   if (ofis) {
-    const durum = await durumOku(katalog, kapsam, kimlik);
+    const secim = f['tutarsiz-odeme'];
+    const secildi = TUTARSIZ_SECIMLERI.includes(secim);
+    const tutarsiz = secildi ? secim : 'sakla';
+    const durum = await durumOku(katalog, kapsam, kimlik, tutarsiz);
     const silinecek = durum.hesaplar.filter((h) => !h.kalma);
     const kalacak = [...durum.hesaplar.filter((h) => h.kalma), ...durum.eskiUyeler];
     const dosyalar = durum.dosyalar.filter((d) => !d.ortak);
     // Para hareketi yoksa saklanacak bir şey de yoktur: ofis bütünüyle silinir
-    const saklanan = durum.saklanan.subscription_payment_events ? saklananTanimi(kapsam, kimlik).filter((x) => durum.saklanan[x.tablo]) : [];
+    const saklanan = durum.saklanan.subscription_payment_events ? saklananTanimi(kapsam, kimlik, { tutarsiz }).filter((x) => durum.saklanan[x.tablo]) : [];
     console.info(`Ofis: ${ofis.name} · ${ofis.slug} · ${kimlik} · durum: ${ofis.status}`);
     console.info('Silinecek kayıtlar:');
     for (const t of kapsam.kapsam) if (durum.ozetler[t.ad].n) console.info(`  ${t.ad}: ${durum.ozetler[t.ad].n}`);
@@ -229,6 +232,12 @@ await calistir(async () => {
         if (x.giden.length) console.info(`    silinen sütun: ${x.giden.join(', ')}`);
       }
     } else if (sutunVar(kapsam, 'subscription_payment_events', 'id')) console.info('Saklanacak ödeme kaydı yok; ofis bütünüyle silinir.');
+    if (durum.tutarsiz) {
+      console.info(`TUTARI YAZILMAMIŞ ${durum.tutarsiz} ödeme satırı var (tutarı boş ya da 0; konsoldaki elle dönem uzatma böyle yazılır). Gerçek bir ödeme mi, ücretsiz uzatma mı olduğunu betik bilemez.`);
+      console.info(`  seçim: ${secildi ? secim : `yapılmadı${secim === undefined ? '' : ' (tanınmayan değer)'}; yukarıdaki sayılar "sakla" seçilmiş gibi yazıldı`}`);
+      console.info('  "sakla": satır tutarsız kalır, fatura bilgisi de onunla kalır · "sil": satır gider; başka ödeme yoksa fatura bilgisi de gider');
+      console.info('  Uzatma notu her iki durumda silinir. Havalenin tutarı yalnız o nottaysa silmeden önce muhasebeye yazın.');
+    }
     const kovalar = Object.entries(Object.groupBy(dosyalar, (d) => d.kova)).map(([k, l]) => `${k} ${l.length}`);
     console.info(`Silinecek dosyalar: ${dosyalar.length}${kovalar.length ? ` (${kovalar.join(', ')})` : ''}`);
     if (dosyalar.length < durum.dosyalar.length) console.info(`Ortak dosya, silinmez: ${durum.dosyalar.length - dosyalar.length}`);
@@ -241,7 +250,8 @@ await calistir(async () => {
     const engeller = [];
     if (ofis.is_default) engeller.push('varsayılan ofis silinemez');
     if (ofis.status !== 'cancelled') engeller.push('ofis önce konsoldan "Kapatıldı" yapılmalı');
-    for (const m of durum.muhasebe) engeller.push(`${m}: önce sağlayıcıda iptal edin; sağlayıcının iptal bildirimi gelmeden betik bu ofisi silmez`);
+    for (const m of durum.muhasebe) engeller.push(`${m}: önce sağlayıcıda iptal edin, iptali orada gördükten sonra aboneliğin sağlayıcı bağını kaldırtın`);
+    if (durum.tutarsiz && !secildi) engeller.push(`tutarı yazılmamış ${durum.tutarsiz} ödeme satırı için seçim yapılmadı: --tutarsiz-odeme=<${TUTARSIZ_SECIMLERI.join('|')}>`);
     if (durum.capraz.length) engeller.push(`başka ofisin kaydı bu ofisin dosyasını gösteriyor: ${durum.capraz.join(', ')}`);
     engeller.push(...paket.sorunlar);
     if (paket.icerik && !paket.sorunlar.length) engeller.push(...paketFarki(paket.icerik, durum, kapsam).map((x) => `veri paketten farklı, teslimi yeniden çalıştırın · ${x}`));
@@ -270,6 +280,7 @@ await calistir(async () => {
       yedek_beyani: { no: f['yedek-no'], tarih: f['yedek-tarihi'], dogrulandi: false },
       kayitlar: Object.fromEntries(kapsam.kapsam.filter((t) => durum.ozetler[t.ad].n).map((t) => [t.ad, durum.ozetler[t.ad].n])),
       saklanan_odeme_bilgisi: saklanan.map((x) => ({ tablo: x.tablo, satir: durum.saklanan[x.tablo], sutunlar: x.kalanlar, yer_tutucu: x.sabitler.map(([c]) => c) })),
+      ...(durum.tutarsiz ? { tutarsiz_odeme: { satir: durum.tutarsiz, secim } } : {}),
       dosya_sayisi: dosyalar.length,
       kabul_edilen_eksik_dosya: eksik,
       silinen_hesaplar: silinecek.map((h) => h.id),

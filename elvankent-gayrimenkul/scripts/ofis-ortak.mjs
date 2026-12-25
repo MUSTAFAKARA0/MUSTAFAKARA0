@@ -345,13 +345,19 @@ export const kabukAdi = (kimlik) => `saklanan-${kimlik.replaceAll('-', '').slice
  * Ödeme kaydı olan ofis silinirken KALANLAR; burada adı geçmeyen her tablo, satır ve sütun gider.
  *   `kalan`  olduğu gibi kalan sütun ve nedeni · `sabit` şema boş bırakmaya izin vermediği için yer tutucu yazılan sütun (SQL)
  * `t` eski satırdır. Yalnız para hareketi olan ödeme satırı kalır; başarısız ve bekleyen deneme gider.
+ * Tutarı yazılmamış başarılı ödeme / iade satırı (konsoldaki elle dönem uzatma böyle yazar) tahsilat olabilir de olmayabilir de;
+ * `tutarsiz: 'sil'` onları da dışarıda bırakır. Seçimi betik yapmaz, komutta yazılır (TUTARSIZ_SECIMLERI).
  */
-export function saklananTanimi(kapsam, kimlik) {
+export const TUTARSIZ_SECIMLERI = ['sakla', 'sil'];
+export const TUTARSIZ = 'coalesce(t.amount, 0) = 0';
+export function saklananTanimi(kapsam, kimlik, { tutarsiz = 'sakla' } = {}) {
   const sutun = (t, s) => kapsam.kapsam.some((x) => x.ad === t && x.sutunlar.some((c) => c.ad === s));
   if (!sutun('subscription_payment_events', 'id')) return [];
   const K = `${metin(kimlik)}::uuid`;
   const tur = sutun('subscription_payment_events', 'kind');
   const faturaVar = sutun('org_billing_profiles', 'legal_name');
+  // Türü boş eski iptal kaydı ancak tutarı varsa para hareketidir; tutarsızı yalnız "iptal edildi" bilgisidir
+  const TUTARLI = 'coalesce(t.amount, 0) > 0';
   const harf = (i) => `'S' || translate(substr(md5(${metin(kimlik)} || ${i}), 1, 4), '0123456789abcdef', 'ABCDEFGHIJKLMNOP')`;
   const tanim = [
     {
@@ -368,7 +374,7 @@ export function saklananTanimi(kapsam, kimlik) {
     },
     {
       tablo: 'subscription_payment_events',
-      kosul: `t.organization_id = ${K} and (t.status = 'succeeded'${tur ? " or t.kind = 'refund' or (t.kind is null and t.status = 'cancelled')" : " or t.status = 'cancelled'"})`,
+      kosul: `t.organization_id = ${K} and (t.status = 'succeeded'${tur ? ` or t.kind = 'refund' or (t.kind is null and t.status = 'cancelled' and ${TUTARLI})` : ` or (t.status = 'cancelled' and ${TUTARLI})`})${tutarsiz === 'sil' ? ` and ${TUTARLI}` : ''}`,
       kalan: {
         id: 'satır kimliği',
         organization_id: 'ofis bağı',

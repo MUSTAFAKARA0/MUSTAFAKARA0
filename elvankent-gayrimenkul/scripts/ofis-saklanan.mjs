@@ -40,17 +40,21 @@ await calistir(async () => {
     and not exists (select 1 from public.organization_members m where m.organization_id = o.id) and not exists (select 1 from public.subscriptions s where s.organization_id = o.id)`;
   const secili = f.kimlik ? ` and o.id = ${metin(f.kimlik)}::uuid` : '';
   const liste = (
-    await sorgu(`${OKUMA_BASI} select jsonb_build_object('id', o.id, 'slug', o.slug, 'silinme', o.created_at::date, 'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('yil', ${yil}, ${SAKLAMA_YILLARI.map((n) => `'${n}', ${biter(n)}, 'doldu${n}', ${biter(n)} < ${bugun}`).join(', ')}) order by ${an}), '[]') from public.subscription_payment_events p where p.organization_id = o.id))::text
+    await sorgu(`${OKUMA_BASI} select jsonb_build_object('id', o.id, 'slug', o.slug, 'silinme', o.created_at::date, 'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('yil', ${yil}, 'tutarsiz', coalesce(p.amount, 0) = 0, ${SAKLAMA_YILLARI.map((n) => `'${n}', ${biter(n)}, 'doldu${n}', ${biter(n)} < ${bugun}`).join(', ')}) order by ${an}), '[]') from public.subscription_payment_events p where p.organization_id = o.id))::text
       from public.organizations o where ${KABUK}${secili} order by o.created_at; rollback;`)
   ).map((x) => JSON.parse(x));
+  // Kısa adı saklanan kayıt gibi olup koşula uymayan ofis (durumu değiştirilmiş, üye ya da abonelik eklenmiş) listeden sessizce düşmesin
+  const uymayan = (await sorgu(`${OKUMA_BASI} select jsonb_build_object('id', o.id, 'slug', o.slug, 'status', o.status)::text from public.organizations o where o.slug like 'saklanan-%' and not (${KABUK})${secili} order by o.created_at; rollback;`)).map((x) => JSON.parse(x));
+  for (const o of uymayan) console.warn(`! ${o.slug} · ${o.id} · durum: ${o.status} · saklanan ödeme kaydı koşuluna uymuyor (durumu değişmiş ya da üye / abonelik eklenmiş); süresi izlenmez ve silinmez. Konsoldan bakıp "Kapatıldı" yapın.`);
   if (!liste.length) {
+    if (uymayan.length && f.kimlik) throw new Dur('silinmedi: kayıt saklanan ödeme kaydı koşuluna uymuyor');
     if (f.kimlik) throw new Dur('bu kimlikte saklanan ödeme kaydı yok');
     console.info('Saklanan ödeme kaydı yok.');
     return 0;
   }
   for (const o of liste) {
     console.info(`${o.slug} · ${o.id} · ofis ${o.silinme} tarihinde silindi · ${o.satirlar.length} ödeme satırı`);
-    for (const p of o.satirlar) console.info(`  ${p.yil} yılının kaydı · ${SAKLAMA_YILLARI.map((n) => `${n} yıl: ${p[n]}${p[`doldu${n}`] ? ' (doldu)' : ''}`).join(' · ')}`);
+    for (const p of o.satirlar) console.info(`  ${p.yil} yılının kaydı · ${SAKLAMA_YILLARI.map((n) => `${n} yıl: ${p[n]}${p[`doldu${n}`] ? ' (doldu)' : ''}`).join(' · ')}${p.tutarsiz ? ' · tutar yazılı değil ya da 0' : ''}`);
   }
   if (!f.kimlik) return 0;
 
