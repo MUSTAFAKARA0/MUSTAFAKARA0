@@ -11,7 +11,7 @@ eder; davranış `tests/security/listing-fields.test.mjs` (IA-01…) ile sınan�
 | Ziyaretçi ne görür | Süre dolunca ilan sayfası 404 olur; ilan, fotoğraf ve özellik satırları anonim API okumasında da yoktur |
 | Panel | İlan panelde, raporda ve müşteri kaydında kalır; silinmez |
 | Düzeltme | Yayın yetkisi olan tarihi düzeltebilir. Gelecek bir gün ve ilanın oluşturulduğu günden öncesi yazılamaz. Her düzeltme `property.closed_on_changed` olarak işlem kaydına düşer |
-| Bu paketten önce satılmış ilanlar | Gün, durumun değiştiği tarihtir (`status_changed_at`). O da yoksa ilan siteden kalkmış sayılır. **3 günü dolmuş olanlar `03` uygulanır uygulanmaz siteden kalkar**; sayıları `01`'in 6. satırındadır. Satırlara yazılmaz |
+| Bu paketten önce satılmış ilanlar | Gün, durumun değiştiği tarihtir (`status_changed_at`). O da yoksa ilan siteden kalkmış sayılır. **3 günü dolmuş olanlar `03` uygulanır uygulanmaz siteden kalkar**; sayıları `01`'in 6. satırındadır. Daha önce önbelleğe girmiş ilan sayfası bir ziyaret daha açılabilir; paketten hemen sonra siteyi yeniden yayınlayın ya da önbelleği yenileyin. Satırlara yazılmaz |
 | Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken yeni alanlar panelde görünmez, satılmış ilanlar bugünkü gibi sitede kalır |
 | Geri alma | `05_rollback.sql` yeni alanlardan biri doluysa ya da elle düzeltilmiş tarih varsa **DURUR**. Geri dönüşten sonra satılmış ilanlar sitede yeniden süresiz görünür |
 

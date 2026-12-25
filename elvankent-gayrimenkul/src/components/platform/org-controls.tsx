@@ -56,7 +56,12 @@ function usePeriodPayment(id: string) {
     const p = parseExtensionPayment(value);
     return p.ok || !reject(p.code, p.error);
   }
-  return { value, forced, reject, check, fields: <ExtensionPaymentFields id={id} legend="Bu dönem nasıl veriliyor?" value={value} errors={errors} onChange={setValue} /> };
+  /** Durum değişince önceki atamanın istediği seçim geçersizdir (ör. "Ödeme gecikmiş" seçim almaz) */
+  function release() {
+    setForced(false);
+    setErrors({});
+  }
+  return { value, forced, reject, check, release, fields: <ExtensionPaymentFields id={id} legend="Bu dönem nasıl veriliyor?" value={value} errors={errors} onChange={setValue} /> };
 }
 
 /** Seçimler mevcut paket, durum ve dönem sonuyla açılır; bu değerler değişince alanlar yeniden kurulur (key). */
@@ -142,7 +147,15 @@ function PlanFields({
         </Select>
       </Field>
       <Field label="Abonelik durumu" htmlFor="org-sub">
-        <Select id="org-sub" value={sub} disabled={busy} onChange={(e) => setSub(e.target.value)}>
+        <Select
+          id="org-sub"
+          value={sub}
+          disabled={busy}
+          onChange={(e) => {
+            setSub(e.target.value);
+            payment.release();
+          }}
+        >
           <option value="trialing">{status === 'trialing' ? 'Deneme' : 'Deneme (bugünden 14 gün)'}</option>
           <option value="active">Aktif (dönem sonu zorunlu)</option>
           <option value="past_due">Ödeme gecikmiş</option>
