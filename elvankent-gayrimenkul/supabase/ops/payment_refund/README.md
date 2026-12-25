@@ -12,7 +12,7 @@ eder; davranış `tests/security/payment-refund.test.mjs` (IK-01…) ile sınan�
 | Dönem | İade abonelik dönemini **değiştirmez** |
 | Değişmezlik | İade satırı sunucu anahtarıyla da güncellenemez, silinemez. Yalnız `ofis:sil` ve `ofis:saklanan` işlem içinde izin yazarak siler |
 | Dönemi ileri alan yollar | "Plan ve abonelik" ve "Deneme / pilot bitişi" dönem sonunu Türkiye günü olarak ileri alıyorsa tür zorunludur; ödeme satırı aynı işlemde yazılır. İleri almıyorsa sorulmaz. Türsüz eski `platform_set_org_plan` ve `platform_set_trial_end` oturuma **kapanır**. `platform_apply_payment_event` de kapanır (seçimsiz dönem yazardı); yalnız sunucu anahtarı ve "Dönemi uzat" fonksiyonunun içi çağırır |
-| "Ödeme gecikmiş" ataması | Dönem sonu yazmaz, tür sorulmaz; ek süre atama anından işler (eskisi gibi) |
+| "Ödeme gecikmiş" ataması | Tür sorulmaz. Ek süre aynı dönem için bir kez verilir: işlemeye başlamışsa ilk başlangıcı korunur (yeni satırın dönem sonuna yazılır), yoksa atama anında başlar |
 | Yönetici adı | Platform işleminde `audit_logs` satırında "KARAYS" yazar, kimlik boştur. Gerçek kişi `audit_platform_actors` tablosundadır; konsol oradan okur. Var olan satırlar da taşınır |
 | Yazanı olan ödeme satırı | Ofise kapanır; ofis aynı satırları `office_payments()` ile yazansız ve geçerli iadeleriyle okur |
 | Ofis ne görür | İadenin geçerli tutarı ve tarihi. Belge numarası, neden, düzeltme ve yazan görünmez |

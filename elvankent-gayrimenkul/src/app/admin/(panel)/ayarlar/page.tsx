@@ -260,7 +260,7 @@ export default async function SettingsPage() {
                   {subStatus && <Badge variant={subStatus.tone}>{subStatus.label}</Badge>}
                 </div>
                 {sub?.trial_ends_at && sub.status === 'trialing' && <p className="-mt-3 text-[12.5px] text-muted-foreground">Deneme süresi bitişi: {formatDate(sub.trial_ends_at)}</p>}
-                {sub?.renewal_at && <p className="-mt-3 text-[12.5px] text-muted-foreground">Yenileme: {formatDate(sub.renewal_at)}</p>}
+                {sub?.renewal_at && sub.status !== 'past_due' && <p className="-mt-3 text-[12.5px] text-muted-foreground">Yenileme: {formatDate(sub.renewal_at)}</p>}
                 <UsageRow label="Kullanıcı" used={usage.usage.users} limit={usage.limits.users} />
                 <UsageRow label="İlan" used={usage.usage.properties} limit={usage.limits.properties} />
                 <UsageRow label="Depolama" used={usage.usage.storage_bytes} limit={usage.limits.storage_mb ? usage.limits.storage_mb * 1024 * 1024 : null} format={formatBytes} />

@@ -331,6 +331,62 @@ describe('IK dönemi ileri alan yollar', () => {
     }
   });
 
+  test('IK-14 "Ödeme gecikmiş" ek süresi aynı dönem için bir kez verilir; yeniden seçmek ilk başlangıcı korur', async (t) => {
+    if (skip) return t.skip(skip);
+    const gecik = (org, x = {}) => plan(sup.client, org, { p_status: 'past_due', ...x });
+    const asama = async (org) => {
+      const [e] = ok(await sup.client.rpc('org_entitlement', { p_org: org }));
+      return [new Date(e.anchor).toISOString(), e.days_over, e.phase];
+    };
+    const planlar = ok(await service.from('plans').select('id')).map((p) => p.id);
+    const baska = planlar.find((p) => p !== 'profesyonel');
+    // [ad, güncel abonelik (renewal_at = korunacak başlangıç), gecikme günü, aşama]
+    for (const [i, [ad, sub, gunSayisi, faz]] of [
+      ['gecikmiş, 5 gün önce başlamış', { status: 'past_due', renewal_at: gun(-5) }, 6, 'grace'],
+      ['gecikmiş, ek süresi dolmuş', { status: 'past_due', renewal_at: gun(-10) }, 11, 'restricted'],
+      ['aktif, dönem sonu 3 gün önce geçmiş', { renewal_at: gun(-3) }, 4, 'grace'],
+      ['gecikmiş, ödenmiş dönemi sürüyor', { status: 'past_due', renewal_at: gun(4) }, 0, 'full'],
+      ['iptal edilmiş, dönem sonu geçmiş', { status: 'cancelled', renewal_at: gun(-9), cancelled_at: gun(-20) }, 10, 'restricted'],
+    ].entries()) {
+      const o = await kur(`geca${i}`, sub);
+      const beklenen = [new Date(sub.renewal_at).toISOString(), gunSayisi, faz];
+      for (const x of [{}, { p_plan: baska }, {}]) {
+        assert.equal(ok(await gecik(o.id, x)).extended, false, ad);
+        assert.deepEqual(await asama(o.id), beklenen, ad);
+      }
+      assert.deepEqual(await olaylar(o.id), [], `${ad}: ödeme satırı yazılmaz`);
+    }
+    // Dönem sonu yazılmamış eski gecikme satırı: ilk seçimin anı korunur
+    const eski = await kur('gecc', { status: 'past_due' });
+    const once = await asama(eski.id);
+    await new Promise((r) => setTimeout(r, 1100));
+    ok(await gecik(eski.id));
+    ok(await service.from('subscriptions').update({ plan_id: baska }).eq('organization_id', eski.id).eq('status', 'past_due').select('id'));
+    ok(await gecik(eski.id));
+    assert.deepEqual(await asama(eski.id), once, 'satıra dokunmak da ek süreyi yenilemez');
+    // Başlangıcı silecek durumlar doğrudan çağrıda da reddedilir
+    const izi = iz(eski.id);
+    for (const p_status of ['cancelled', 'expired']) await hata(plan(sup.client, eski.id, { p_status }), 'invalid_status');
+    assert.equal(iz(eski.id), izi);
+    // İlk seçim: ek süre o andan işler (süren dönem, deneme, süresiz abonelik, abonelik yok); ikinci seçim onu korur
+    for (const [i, sub] of [{ renewal_at: gun(20) }, DENEME(-3), DENEME(5), {}, { status: 'cancelled', cancelled_at: null }].entries()) {
+      const o = await kur(`gecb${i}`, sub);
+      const t0 = Date.now();
+      ok(await gecik(o.id));
+      const [bas, n, faz] = await asama(o.id);
+      if (i < 4) assert.ok(Math.abs(new Date(bas) - t0) < 30_000, JSON.stringify(sub));
+      assert.deepEqual([n, faz], [1, 'grace'], JSON.stringify(sub));
+      ok(await gecik(o.id));
+      assert.equal((await asama(o.id))[0], bas, JSON.stringify(sub));
+    }
+    // Yeni dönem yeni ek süredir: ücretsiz ya da havale seçilerek uzatılır, sonra gecikme yeniden başlar
+    const y = await kur('gecd', { status: 'past_due', renewal_at: gun(-10) });
+    await hata(plan(sup.client, y.id, { p_renewal_at: gun(20) }), 'extension_type_required');
+    ok(await plan(sup.client, y.id, { p_renewal_at: gun(20), ...UCRETSIZ }));
+    ok(await gecik(y.id));
+    assert.deepEqual((await asama(y.id)).slice(1), [1, 'grace']);
+  });
+
   test('IK-11 deneme bitişi ileri alınırken tür zorunlu; geri alınırken sorulmaz', async (t) => {
     if (skip) return t.skip(skip);
     const o = await kur('q', DENEME(10));

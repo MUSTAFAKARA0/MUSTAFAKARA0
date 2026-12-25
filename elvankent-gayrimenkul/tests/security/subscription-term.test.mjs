@@ -8,7 +8,7 @@
  *          aşama süresiz tam hak (active_open_ended) DEĞİL, dönemli tam haktır
  *   ST-02  verilen dönem sonu birebir yazılır (1 yıl); geçmiş/şimdi ve 400 günden uzak tarih reddedilir (invalid_renewal_at),
  *          reddedilen çağrı aboneliği değiştirmez
- *   ST-03  deneme ve ödeme gecikmesi davranışı aynı (deneme 14 gün, dönem sonu yok); bu durumlarda dönem sonu verilemez
+ *   ST-03  deneme ve ödeme gecikmesi davranışı aynı (deneme 14 gün, ileri dönem sonu yok); bu durumlarda dönem sonu verilemez
  *   ST-04  mevcut süresiz aktif abonelik (Elvankent benzeri) değişmez: tam hak, active_open_ended; başka kurumun ataması etkilemez
  *   ST-05  denetim kaydı (subscription.plan_set) plan, durum ve dönem sonuyla yazılır
  *   ST-06  ofis sahibi ve anon çağıramaz
@@ -160,7 +160,11 @@ describe('ST abonelik dönemi ve ödeme olayı görünürlüğü', () => {
     assert.ok(trialEnd > Date.now() + 13 * DAY && trialEnd < Date.now() + 15 * DAY, 'deneme 14 gün kalmalı');
     assert.ifError((await setPlan(admin.client, org.id, 'past_due')).error);
     sub = await current(org.id);
-    assert.deepEqual([sub.status, sub.renewal_at, sub.trial_ends_at], ['past_due', null, null]);
+    assert.deepEqual([sub.status, sub.trial_ends_at], ['past_due', null]);
+    // payment_refund (IK) uygulanmışsa ek sürenin başlangıcı (atama anı) yazılır; yeniden seçmek onu değiştirmez (IK-14)
+    const kept = (await service.from('subscription_extension_refunds').select('id').limit(1)).error === null;
+    if (kept) assert.ok(Math.abs(new Date(sub.renewal_at) - Date.now()) < 60_000, 'ek süre atama anında başlar');
+    else assert.equal(sub.renewal_at, null);
     for (const status of ['trialing', 'past_due']) {
       const r = await setPlan(admin.client, org.id, status, at(30));
       assert.ok(r.error && /invalid_renewal_at/.test(r.error.message), `${status}: dönem sonu kabul edildi`);

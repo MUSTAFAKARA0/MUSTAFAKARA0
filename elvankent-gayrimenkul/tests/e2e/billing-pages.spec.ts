@@ -29,6 +29,7 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-7  İade: tutar ve tarih zorunlu, toplam ödemeyi aşamaz, dönem değişmez; düzeltme ve geçersiz sayma ayrı kayıttır; ofis yalnız
  *         geçerli tutarı ve tarihi görür, işlem kaydında yönetici yerine "KARAYS" yazar; konsolda gerçek ad kalır.
  *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
+ *  PAY-8  Gecikmedeki ofiste "Ödeme gecikmiş" yeniden atanınca ek sürenin ilk başlangıcı korunur; geçiş yoksa kapalıdır.
  *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
  * Kendi geçici kiracısını ve kullanıcılarını oluşturur, sonunda siler. Platform bayraklarına dokunmaz: süper yönetici
@@ -664,6 +665,34 @@ for (const size of [
     const sub = await currentSub();
     expect(sub).toMatchObject({ plan_id: 'profesyonel', status: 'active', trial_ends_at: null });
     expect(new Date(sub.renewal_at!).getTime()).toBe(new Date(renewal).getTime());
+  });
+
+  test(`PAY-8 (${size.name}): "Ödeme gecikmiş" yeniden seçilince ek süre baştan başlamaz`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(120_000);
+    const since = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    const seed = await service!.from('subscriptions').update({ status: 'past_due', trial_ends_at: null, renewal_at: since, plan_id: 'kurumsal' }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
+    if (seed.error) throw seed.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const form = page.getByTestId('plan-form');
+    await expect(form.getByLabel('Abonelik durumu')).toHaveValue('past_due');
+    await form.getByLabel('Plan', { exact: true }).selectOption('profesyonel');
+    const apply = form.getByRole('button', { name: 'Uygula' });
+    const note = form.getByTestId('plan-late-kept');
+    if (!S.refundReady) {
+      await expect(note).toContainText('gecikme ek süresi zaten tanındı');
+      await expect(apply).toBeDisabled();
+    } else {
+      await expect(note).toContainText('yeniden başlamaz; ilk başlangıcı (');
+      await apply.click();
+      await expect(page.getByText('Plan güncellendi.').first()).toBeVisible();
+      await expect.poll(async () => (await currentSub()).plan_id).toBe('profesyonel');
+    }
+    const sub = await currentSub();
+    expect(sub.status).toBe('past_due');
+    expect(new Date(sub.renewal_at!).getTime(), 'ek sürenin ilk başlangıcı aynı').toBe(new Date(since).getTime());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
   test(`PAY-3 (${size.name}): askıya alma onaysız uygulanmaz`, async ({ page }) => {
