@@ -31,6 +31,7 @@ export const FEATURE_KEYS = [
   'domain.custom',
   'match.core',
   'org.demo',
+  'org.site_only',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -66,6 +67,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   'domain.custom': 'Özel alan adı',
   'match.core': 'KARAYS Match',
   'org.demo': 'Demo / sentetik test ofisi',
+  'org.site_only': 'Yalnız site ve ilan',
 };
 
 export const PLAN_IDS = ['baslangic', 'profesyonel', 'kurumsal'] as const;
@@ -128,7 +130,7 @@ export const ALWAYS_LEGACY: readonly FeatureKey[] = ['crm.leads'];
  *   all_plans     — her pakette var; ayrıca RLS + P1-C abonelik koruması (aa0)
  *   module_pending— modül henüz yok (P2-A…F / P3). Modülü getiren alt paket veritabanı korumasını EKLEMEK ZORUNDA (FU-07 bu
  *                   anahtar için tablo/RPC eklendiğinde 'db_trigger' ya da 'db_rpc' ister)
- *   marker        — paket hakkı değil, işaret (org.demo)
+ *   marker        — paket hakkı değil, işaret (org.demo, org.site_only)
  */
 export type FeatureEnforcement = 'db_trigger' | 'db_rpc' | 'all_plans' | 'read_only' | 'module_pending' | 'marker';
 
@@ -156,4 +158,5 @@ export const FEATURE_ENFORCEMENT: Record<FeatureKey, FeatureEnforcement> = {
   'domain.custom': 'db_rpc',
   'match.core': 'db_rpc', // P3-1: crm_match_for_criteria / crm_match_for_property → _crm_match_gate (okunur paket kümesi + leads.read; askı kapalı)
   'org.demo': 'marker',
+  'org.site_only': 'marker', // yazma aa0_site_only_guard ile kapanır (site-only.ts)
 };

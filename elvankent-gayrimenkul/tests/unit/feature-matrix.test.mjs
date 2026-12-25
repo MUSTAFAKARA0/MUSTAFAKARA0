@@ -24,8 +24,10 @@ const pending = read('supabase/pending/20261208000001_feature_matrix.sql');
 const cd = read('supabase/pending/20270105000001_calendar_digest.sql');
 // P5-1 (DR) Talep Radar anahtarını kendi bekleyen migration'ında ekler (analytics.demand; Profesyonel + Kurumsal)
 const dr = read('supabase/pending/20270510000001_demand_radar.sql');
+// SO "yalnız site ve ilan" işaretini kendi bekleyen migration'ında ekler (org.site_only)
+const so = read('supabase/pending/20270617000001_site_only.sql');
 const blockIn = (src, from) => src.slice(src.indexOf(from), src.indexOf(';', src.indexOf(from)));
-const block = (from) => blockIn(pending, from) + blockIn(cd, from) + blockIn(dr, from);
+const block = (from) => blockIn(pending, from) + blockIn(cd, from) + blockIn(dr, from) + (from.includes('feature_catalog') ? blockIn(so, from) : '');
 const LEGACY = { crm: false, analytics: false, pdf: false, customDomain: false };
 
 describe('FU merkezi özellik matrisi', () => {
@@ -43,6 +45,7 @@ describe('FU merkezi özellik matrisi', () => {
     assert.ok(!PLAN_FEATURE_MATRIX.profesyonel.includes('analytics.agent_performance'));
     assert.ok(!PLAN_FEATURE_MATRIX.baslangic.includes('crm.collections'));
     assert.ok(!Object.values(PLAN_FEATURE_MATRIX).flat().includes('org.demo'), 'demo işareti paketle verilmez');
+    assert.ok(!Object.values(PLAN_FEATURE_MATRIX).flat().includes('org.site_only'), 'kip işareti paketle verilmez');
   });
 
   test('FU-02 eski bayrak eşlemesi SQL ile aynı', () => {
@@ -139,8 +142,10 @@ describe('FU merkezi özellik matrisi', () => {
     for (const [key, layer] of Object.entries(FEATURE_ENFORCEMENT)) {
       // P2-0 tohumundaki ya da modülü getiren alt paketteki (P2-D: search_criteria, P2-C1: tasks) aa1 tetikleyicisi
       if (layer === 'db_trigger') assert.match(pending + read('supabase/pending/20261222000001_search_criteria.sql') + read('supabase/pending/20261229000001_tasks_today.sql'), new RegExp(`execute function public\\.feature_write_guard\\('${key.replace('.', '\\.')}'\\)`), `${key}: aa1 tetikleyicisi`);
-      if (layer === 'marker') assert.match(pending, new RegExp(`\\('${key.replace('.', '\\.')}', '[^']+', 'marker'\\)`), `${key}: işaret türü`);
+      if (layer === 'marker') assert.match(pending + so, new RegExp(`\\('${key.replace('.', '\\.')}', '[^']+', 'marker'\\)`), `${key}: işaret türü`);
     }
+    // Kip işareti hak vermez, yazmayı kapatır: tetikleyici müşteri tablolarında
+    for (const t of ['customers', 'leads', 'appointments', 'collections', 'search_criteria', 'tasks', 'customer_tags']) assert.match(so, new RegExp(`create trigger aa0_site_only_guard before insert or update of organization_id on public\\.${t}\\n`), t);
     assert.equal(FEATURE_ENFORCEMENT['domain.custom'], 'db_rpc');
     assert.match(read('supabase/migrations/20261009000001_custom_domains.sql'), /custom_domain_enabled from public\.org_plan\(p_org\)/, 'özel alan adı veritabanında paket denetimi');
     // P2-B: özel satış aşamaları veritabanında paket denetimli (istemci yazımında tetikleyici → crm_stage_write_check)
