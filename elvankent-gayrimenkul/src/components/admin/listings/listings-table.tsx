@@ -40,6 +40,8 @@ interface Permissions {
   delete: boolean;
   create: boolean;
   pdf: boolean;
+  /** Yalnız site ve ilan kipi: etkileşim sayıları gösterilmez */
+  siteOnly: boolean;
 }
 
 /**
@@ -264,7 +266,8 @@ export function ListingsTable({
               <Th className="px-3">Durum</Th>
               <Th className="px-3 text-right">Fiyat</Th>
               <Th className="hidden px-3 xl:table-cell">Konum</Th>
-              <Th className="hidden px-3 lg:table-cell">Etkileşim</Th>
+              {/* Yalnız site ve ilan kipinde sayaç yazılmaz */}
+              {!perms.siteOnly && <Th className="hidden px-3 lg:table-cell">Etkileşim</Th>}
               <Th className="px-3">{trash ? 'Silinme' : 'Güncelleme'}</Th>
               <th scope="col" className="w-12 px-3 py-3">
                 <span className="sr-only">İşlemler</span>
@@ -320,16 +323,18 @@ export function ListingsTable({
                 </td>
                 <td className="numeric px-3 py-3 text-right font-semibold whitespace-nowrap">{formatListingPrice(row.price, row.currency, row.listingType)}</td>
                 <td className="hidden px-3 py-3 text-[13px] text-muted-foreground xl:table-cell">{row.location || '—'}</td>
-                <td className="hidden px-3 py-3 text-[13px] text-muted-foreground lg:table-cell">
-                  <span className="numeric inline-flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1" title="Görüntülenme">
-                      <Eye className="size-3.5" aria-hidden /> {formatNumber(row.views)}
+                {!perms.siteOnly && (
+                  <td className="hidden px-3 py-3 text-[13px] text-muted-foreground lg:table-cell">
+                    <span className="numeric inline-flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1" title="Görüntülenme">
+                        <Eye className="size-3.5" aria-hidden /> {formatNumber(row.views)}
+                      </span>
+                      <span className="inline-flex items-center gap-1" title="Favori">
+                        <Heart className="size-3.5" aria-hidden /> {formatNumber(row.favorites)}
+                      </span>
                     </span>
-                    <span className="inline-flex items-center gap-1" title="Favori">
-                      <Heart className="size-3.5" aria-hidden /> {formatNumber(row.favorites)}
-                    </span>
-                  </span>
-                </td>
+                  </td>
+                )}
                 <td className="px-3 py-3 text-[13px] whitespace-nowrap text-muted-foreground">{formatRelativeDate(row.deletedAt ?? row.updatedAt)}</td>
                 <td className="px-3 py-3">
                   <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />

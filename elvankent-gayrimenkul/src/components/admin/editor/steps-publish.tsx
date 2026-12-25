@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { listingSiteLink, qrAddressMissing } from '@/modules/properties/site-links';
 import { CheckCircle2, Circle, Copy, ExternalLink, Eye, FileText, Heart, Phone, QrCode, Star, TrendingDown } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
+import { SiteOnlyCounterNote } from '@/components/admin/site-only-counter-note';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { MediaImage } from '@/components/common/media-image';
 import { Badge } from '@/components/ui/badge';
@@ -307,25 +308,29 @@ export function StepPublish({
             </Button>
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : qrAddressMissing(perms.site)}</p>
+        <p className="mt-3 text-[12.5px] text-muted-foreground">{siteLink.href ? perms.siteOnly ? 'QR kod ilan sayfasını açar.' : 'QR kod ilan sayfasını açar ve bu ziyaretler istatistiklerde “QR” kaynağıyla sayılır.' : qrAddressMissing(perms.site)}</p>
       </StepSection>
 
       <StepSection title="Performans">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: 'Görüntülenme', value: stats.views, icon: Eye },
-            { label: 'Favori', value: stats.favorites, icon: Heart },
-            { label: 'WhatsApp', value: stats.whatsapp, icon: WhatsAppIcon },
-            { label: 'Telefon', value: stats.phone, icon: Phone },
-          ].map((s) => (
-            <div key={s.label} className="rounded-xl bg-surface-muted p-3.5">
-              <dt className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
-                <s.icon className="size-3.5" aria-hidden /> {s.label}
-              </dt>
-              <dd className="numeric mt-1 text-xl font-bold">{formatNumber(s.value)}</dd>
-            </div>
-          ))}
-        </dl>
+        {perms.siteOnly ? (
+          <SiteOnlyCounterNote />
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: 'Görüntülenme', value: stats.views, icon: Eye },
+              { label: 'Favori', value: stats.favorites, icon: Heart },
+              { label: 'WhatsApp', value: stats.whatsapp, icon: WhatsAppIcon },
+              { label: 'Telefon', value: stats.phone, icon: Phone },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl bg-surface-muted p-3.5">
+                <dt className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
+                  <s.icon className="size-3.5" aria-hidden /> {s.label}
+                </dt>
+                <dd className="numeric mt-1 text-xl font-bold">{formatNumber(s.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </StepSection>
 
       {priceHistory.length > 0 && (

@@ -26,6 +26,7 @@ drop trigger if exists aa0_site_only_guard on public.search_criteria;
 drop trigger if exists aa0_site_only_guard on public.tasks;
 drop trigger if exists aa0_site_only_guard on public.customer_tags;
 drop trigger if exists aa0_site_only_guard on public.property_locations;
+drop trigger if exists aa0_site_only_guard on public.property_events;
 drop function if exists public.platform_set_site_only(uuid, boolean);
 drop function if exists public.site_only_guard();
 drop function if exists public.public_site_only(uuid);

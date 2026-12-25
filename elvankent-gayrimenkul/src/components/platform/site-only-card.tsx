@@ -16,8 +16,8 @@ export function SiteOnlyCard({ orgId, orgName, available, enabled }: { orgId: st
           <Badge variant={enabled ? 'warning' : 'neutral'}>{enabled ? 'Açık' : 'Kapalı'}</Badge>
           <p className="text-muted-foreground">
             {enabled
-              ? 'Müşteri, talep, eşleşme, sunum, randevu ve görev kapalı. Sitede form yerine telefon ve WhatsApp düğmesi var. İlanın gizli adres notu kaydedilmez.'
-              : 'Açılırsa ofis yalnız site ve ilan için çalışır: müşteri bölümleri ve ziyaretçi formları kapanır, telefon ve WhatsApp düğmesi kalır. Ofiste müşteri kaydı varsa açılmaz.'}
+              ? 'Müşteri, talep, eşleşme, sunum, randevu ve görev kapalı. Sitede form yerine telefon ve WhatsApp düğmesi var. İlanın gizli adres notu ve ilan görüntülenmesi kaydedilmez.'
+              : 'Açılırsa ofis yalnız site ve ilan için çalışır: müşteri bölümleri, ziyaretçi formları ve görüntülenme sayacı kapanır, telefon ve WhatsApp düğmesi kalır. Ofiste müşteri kaydı varsa açılmaz.'}
           </p>
           <ActionButton
             action={async () => {
@@ -27,7 +27,7 @@ export function SiteOnlyCard({ orgId, orgName, available, enabled }: { orgId: st
             confirm={
               enabled
                 ? { title: `${orgName}: müşteri bölümleri açılsın mı?`, description: 'Ofis yeniden müşteri ve talep kaydedebilir; sitedeki formlar açılır ve ziyaretçiden kişisel veri toplanmaya başlar.', confirmLabel: 'Müşteri bölümlerini aç' }
-                : { title: `${orgName}: yalnız site ve ilan kipine alınsın mı?`, description: 'Müşteri, talep, eşleşme, sunum, randevu, görev ve sitedeki formlar kapanır. Hiçbir kayıt silinmez; ofiste kayıt varsa işlem yapılmaz.', confirmLabel: 'Kipi aç' }
+                : { title: `${orgName}: yalnız site ve ilan kipine alınsın mı?`, description: 'Müşteri, talep, eşleşme, sunum, randevu, görev, sitedeki formlar ve görüntülenme sayacı kapanır. Hiçbir kayıt silinmez; ofiste kayıt varsa işlem yapılmaz.', confirmLabel: 'Kipi aç' }
             }
           >
             {enabled ? 'Kipi kapat' : 'Kipi aç'}

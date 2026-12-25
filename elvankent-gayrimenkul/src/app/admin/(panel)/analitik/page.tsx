@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import Link from '@/components/common/intent-link';
 import { BarChart3, Eye, Heart, Inbox, MessageCircle, Phone, QrCode, Share2, Users } from 'lucide-react';
 import { AreaChart, BarList } from '@/components/admin/charts';
+import { SiteOnlyCounterNote } from '@/components/admin/site-only-counter-note';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel, StatCard, TableWrap, td, Th } from '@/components/panel/ui';
 import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
@@ -118,6 +119,17 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
       </>
     );
   }
+  if (ctx.siteOnly) {
+    return (
+      <>
+        <AdminPageHeader title="Etkileşim analitiği" />
+        {nav}
+        <Panel>
+          <SiteOnlyCounterNote />
+        </Panel>
+      </>
+    );
+  }
   const requested = Number(firstParam(sp.gun));
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const sort: SortKey = (Object.keys(SORTS) as SortKey[]).includes(firstParam(sp.sirala) as SortKey) ? (firstParam(sp.sirala) as SortKey) : 'goruntulenme';
@@ -191,7 +203,6 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
           <div className="mt-6 grid gap-6 xl:grid-cols-3">
             <Panel title="Günlük görüntülenme" description="İlan görüntülenmeleri ve tekil ziyaretçiler" className="xl:col-span-2">
               <AreaChart
-                emptyText={ctx.siteOnly ? 'Siteniz ziyaret edildikçe grafik burada görünür.' : undefined}
                 primary={d.daily.map((x) => ({ label: x.day, value: Number(x.views) }))}
                 secondary={d.daily.map((x) => ({ label: x.day, value: Number(x.visitors) }))}
                 primaryTotal={Number(p.views)}
@@ -202,8 +213,8 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
                 caption={`Son ${days} günde günlük görüntülenme ve tekil ziyaretçi sayıları`}
               />
             </Panel>
-            <Panel title={ctx.siteOnly ? 'Diğer etkileşimler' : 'Talepler nereden geliyor?'} description={ctx.siteOnly ? `Son ${days} gün` : `Son ${days} gün · talep kaynağına göre`}>
-              {ctx.siteOnly ? null : canLeads ? (
+            <Panel title="Talepler nereden geliyor?" description={`Son ${days} gün · talep kaynağına göre`}>
+              {canLeads ? (
                 <BarList total={d.lead_sources.reduce((a, s) => a + Number(s.count), 0)} items={d.lead_sources.map((s) => ({ key: s.source, label: LEAD_SOURCE_LABELS[s.source] ?? s.source, value: Number(s.count) }))} />
               ) : (
                 <p className="py-6 text-center text-sm text-muted-foreground">Talepleri görüntüleme yetkiniz yok.</p>

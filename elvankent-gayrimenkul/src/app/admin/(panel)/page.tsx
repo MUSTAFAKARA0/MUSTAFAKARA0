@@ -4,6 +4,7 @@ import { Building2, CalendarClock, CheckCircle2, Eye, FilePen, Inbox, Plus, Spar
 import { OnboardingChecklist } from '@/components/admin/onboarding-checklist';
 import { parseOnboardingFlags } from '@/modules/platform/customer-status';
 import { AreaChart, BarList } from '@/components/admin/charts';
+import { SiteOnlyCounterNote } from '@/components/admin/site-only-counter-note';
 import { Sparkline } from '@/components/panel/sparkline';
 import { AdminPageHeader, EmptyPanel, ListingStatusBadge, MetricStrip, Panel, StatCard, ToneStatus } from '@/components/panel/ui';
 import { CountUp } from '@/components/motion/count-up';
@@ -65,7 +66,8 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   const requested = Number(firstParam((await searchParams).gun));
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const canLeads = ctx.can('leads.read');
-  const canAnalytics = ctx.can('analytics.read');
+  // Yalnız site ve ilan kipinde sayaç yazılmaz: sayı ve grafik yerine kısa açıklama (aşağıda)
+  const canAnalytics = ctx.can('analytics.read') && !ctx.siteOnly;
   const canAppointments = ctx.hasFeature('crm.appointments') && ctx.can('appointments.read');
 
   // Kurulum listesi yalnızca site ayarlarını yönetebilenlere (sahip / yönetici)
@@ -336,15 +338,16 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
         )}
       </div>
 
+      {ctx.siteOnly && ctx.can('analytics.read') && (
+        <Panel title="Görüntülenme" className="mt-6">
+          <SiteOnlyCounterNote />
+        </Panel>
+      )}
+
       {canAnalytics && (
         <div className="mt-6 grid gap-6 xl:grid-cols-3">
-          <Panel
-            title={ctx.siteOnly ? 'Görüntülenme' : 'Görüntülenme ve talepler'}
-            description={ctx.siteOnly ? 'Günlük ilan görüntülenmeleri' : 'Günlük ilan görüntülenmeleri ve gelen talepler'}
-            className={ctx.siteOnly ? 'xl:col-span-3' : 'xl:col-span-2'}
-          >
+          <Panel title="Görüntülenme ve talepler" description="Günlük ilan görüntülenmeleri ve gelen talepler" className="xl:col-span-2">
             <AreaChart
-              emptyText={ctx.siteOnly ? 'Siteniz ziyaret edildikçe grafik burada görünür.' : undefined}
               primary={d.daily.map((x) => ({ label: x.day, value: x.views }))}
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
               primaryLabel="Görüntülenme"
@@ -354,21 +357,19 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
             />
           </Panel>
-          {!ctx.siteOnly && (
-            <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
-              <BarList
-                tone="accent"
-                // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
-                total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
-                items={(canLeads ? d.lead_sources : []).map((s) => ({
-                  key: s.source,
-                  label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
-                  value: Number(s.count),
-                }))}
-                emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
-              />
-            </Panel>
-          )}
+          <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
+            <BarList
+              tone="accent"
+              // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
+              total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
+              items={(canLeads ? d.lead_sources : []).map((s) => ({
+                key: s.source,
+                label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
+                value: Number(s.count),
+              }))}
+              emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
+            />
+          </Panel>
         </div>
       )}
 

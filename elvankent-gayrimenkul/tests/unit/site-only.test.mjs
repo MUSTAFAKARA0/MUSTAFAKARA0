@@ -11,6 +11,7 @@
  *   SU-07  bekçi: ziyaretçi sitesinde form çizen her yer ve form eylemleri kipi sorar
  *   SU-08  ilanda gizli adres: form göstermez, eylem reddeder, kopyalama taşımaz
  *   SU-09  konsol reddi sayıları söyler
+ *   SU-10  görüntülenme sayacı: uç olayı yazmadan önce kipi sorar; panel sayaç yerine açıklama gösterir
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -176,5 +177,27 @@ describe('SU yalnız site ve ilan kipi', () => {
     const action = read('src/app/actions/platform.ts').split('function setOrganizationSiteOnly(')[1].split(/^export /m)[0];
     assert.ok(action.indexOf('requireSuperAdmin()') < action.indexOf("rpc('platform_set_site_only'"));
     assert.match(action, /PGRST202/);
+  });
+
+  test('SU-10 görüntülenme sayacı', () => {
+    const track = read('src/app/api/track/route.ts');
+    const gate = track.indexOf('if (!tenant || tenant.siteOnly) return noContent;');
+    assert.ok(gate > 0, 'kip kapısı');
+    assert.ok(gate < track.indexOf(".from('properties')") && gate < track.indexOf("rpc('track_event'"), 'kapı her sorgudan ve yazmadan önce');
+    // Ziyaretçi özetini yazan başka yol yok: olay tablosuna uygulama kodu doğrudan yazmaz
+    for (const f of files('src')) {
+      if (f.endsWith('types/supabase.ts')) continue;
+      assert.doesNotMatch(read(f), /from\('property_events'\)/, f);
+      if (!f.endsWith('api/track/route.ts')) assert.doesNotMatch(read(f), /rpc\('track_event'/, f);
+    }
+    // Sayaç okuyan her panel dosyası kipi sorar
+    for (const [f, gateRe] of Object.entries({
+      'src/app/admin/(panel)/page.tsx': /const canAnalytics = ctx\.can\('analytics\.read'\) && !ctx\.siteOnly;/,
+      'src/app/admin/(panel)/analitik/page.tsx': /if \(ctx\.siteOnly\) \{[\s\S]{0,600}<SiteOnlyCounterNote/,
+      'src/components/admin/listings/listings-table.tsx': /!perms\.siteOnly && \(/,
+      'src/components/admin/editor/steps-publish.tsx': /perms\.siteOnly \? \(\s*<SiteOnlyCounterNote/,
+    })) assert.match(read(f), gateRe, f);
+    const analytics = read('src/app/admin/(panel)/analitik/page.tsx');
+    assert.ok(analytics.indexOf('if (ctx.siteOnly) {') < analytics.indexOf("rpc('org_dashboard'"), 'kipte sayaç hiç okunmaz');
   });
 });

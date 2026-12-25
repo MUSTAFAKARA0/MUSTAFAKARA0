@@ -132,7 +132,7 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
             rows={rows}
             trash={trash}
             siteBase={tenant?.siteAddress ?? null}
-            perms={{ publish: ctx.can('properties.publish'), delete: ctx.can('properties.delete'), create: ctx.can('properties.create'), pdf: ctx.hasFeature('pdf.brochure') }}
+            perms={{ publish: ctx.can('properties.publish'), delete: ctx.can('properties.delete'), create: ctx.can('properties.create'), pdf: ctx.hasFeature('pdf.brochure'), siteOnly: ctx.siteOnly }}
           />
         )}
       </div>

@@ -16,6 +16,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  SOE-05  her tasarım ailesinde ilan ve iletişim sayfasında form yok, telefon ve WhatsApp var, sayfa taşmaz
  *  SOE-06  numarası olmayan ofiste bozuk ya da boş düğme yok
  *  SOE-07  işaretsiz ofiste panel ve site eskisi gibi
+ *  SOE-08  görüntülenme: kipli ofiste ziyaret olay yazmaz ve panel açıklama gösterir; işaretsiz ofiste sayılır ve grafik görünür
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -288,4 +289,55 @@ test('SOE-07 işaretsiz ofiste panel ve site eskisi gibi', async ({ page }) => {
   await page.goto(`/admin/ilanlar/${O.acik.prop}?adim=konum`);
   await expect(page.locator('#loc-address')).toBeVisible();
   await expect(page.getByText('Mal sahibinin adını')).toHaveCount(0);
+});
+
+test('SOE-08 görüntülenme sayacı kipte yazılmaz; işaretsiz ofiste sayılır', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const agent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+  const context = await browser.newContext({ userAgent: agent, viewport: DESKTOP });
+  const visitor = await context.newPage();
+  const visit = async (key: string) => {
+    const sent = visitor.waitForResponse((r) => r.url().endsWith('/api/track') && r.request().method() === 'POST');
+    await visitor.goto(site(key, `/ilan/${O[key].slug}`));
+    expect((await sent).status(), key).toBe(204);
+  };
+  await visit('acik');
+  await expect.poll(() => count('property_events', 'acik')).toBeGreaterThan(0);
+  const before = await count('property_events', 'kip');
+  await visit('kip');
+  // İstek gövdesi doğrudan da gönderilir: yanıt 204 döndüğünde yazma bitmiştir
+  for (const event of ['view', 'phone_click', 'whatsapp_click', 'share']) {
+    expect(await visitor.evaluate(async (b) => (await fetch('/api/track', { method: 'POST', body: JSON.stringify(b) })).status, { propertyId: O.kip.prop, event })).toBe(204);
+  }
+  expect(await count('property_events', 'kip')).toBe(before);
+  expect(before).toBe(0);
+  expect(await count('property_stats', 'kip')).toBe(0);
+  await context.close();
+
+  for (const size of [DESKTOP, PHONE]) {
+    const panel = await (await browser.newContext({ viewport: size })).newPage();
+    await login(panel, '/admin/giris', O.kip.email, PASSWORD);
+    await expect(panel).toHaveURL(/\/admin$/);
+    const note = panel.getByTestId('site-only-counter');
+    for (const path of ['', '/analitik', `/ilanlar/${O.kip.prop}?adim=yayin`]) {
+      await panel.goto(`/admin${path}`);
+      await expect(note, path).toBeVisible();
+      await expect(note).toContainText('Görüntülenme sayılmıyor');
+      await expect(panel.locator('main'), path).not.toContainText(/tekil ziyaretçi|WhatsApp tıklaması|En çok görüntülenen/i);
+      await noOverflow(panel, `kip ${path} ${size.width}`);
+    }
+    await panel.goto('/admin/ilanlar');
+    await expect(panel.getByText(`Kip ilanı kip satılık daire`).filter({ visible: true }).first()).toBeVisible();
+    await expect(panel.getByRole('columnheader', { name: 'Etkileşim' })).toHaveCount(0);
+    await panel.context().close();
+  }
+  const open = await (await browser.newContext({ viewport: DESKTOP })).newPage();
+  await login(open, '/admin/giris', O.acik.email, PASSWORD);
+  await expect(open).toHaveURL(/\/admin\/bugun$/);
+  await open.goto('/admin/analitik');
+  await expect(open.getByTestId('site-only-counter')).toHaveCount(0);
+  await expect(open.getByRole('heading', { name: 'Günlük görüntülenme' })).toBeVisible();
+  await open.goto('/admin/ilanlar');
+  await expect(open.getByRole('columnheader', { name: 'Etkileşim' })).toBeVisible();
+  await open.context().close();
 });

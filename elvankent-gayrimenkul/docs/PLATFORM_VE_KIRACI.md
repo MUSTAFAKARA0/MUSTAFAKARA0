@@ -135,11 +135,12 @@ Ofis bazında açılır; varsayılan kapalıdır. Konsol › Organizasyonlar ›
 | Site formları (iletişim, ilan, randevu, değerleme, arama talebi) | Yok. Yerinde ofisin yayımladığı telefon ve WhatsApp düğmesi durur; numara yoksa düğme de yoktur |
 | İlanda "Açık adres (gizli)" | Alan görünmez, değer reddedilir. Harita noktası ve ada/parsel kalır |
 | İlan metni | Kişi adı yazılması engellenemez; formda uyarı gösterilir |
-| Site, ilan, fotoğraf, ekip, ilan etkileşim sayıları, favori ve karşılaştırma | Aynen çalışır |
+| Görüntülenme ve tıklama sayacı | Yazılmaz (ziyaretçinin IP özeti de): uç kaydetmez, veritabanı reddeder. Genel bakış, Analitik ve ilanın yayın adımında sayı yerine kısa açıklama durur; ilan listesinde sütun çıkmaz |
+| Site, ilan, fotoğraf, ekip, favori ve karşılaştırma | Aynen çalışır |
 
 Ofiste bu kayıtlardan biri varsa (çöp kutusu dâhil) kip açılmaz, ekranda sayılar görünür, hiçbir kayıt silinmez. Kapalı izin ve özelliklerin tek listesi `src/platform/features/site-only.ts` dosyasındadır; müşteri verisi kullanan yeni bir özellik oraya eklenir (`tests/unit/site-only.test.mjs` denetler).
 
-İşaret okunamazsa sitede form gizlenir ve sabah özeti gönderilmez. Panel kısa süre müşteri bölümlerini gösterebilir; kayıt yine veritabanında reddedilir.
+İşaret okunamazsa sitede form gizlenir, görüntülenme sayılmaz ve sabah özeti gönderilmez. Panel kısa süre müşteri bölümlerini gösterebilir; kayıt yine veritabanında reddedilir.
 
 ## Hesapları ayırma (demo için öneri)
 
