@@ -338,7 +338,11 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
 
       {canAnalytics && (
         <div className="mt-6 grid gap-6 xl:grid-cols-3">
-          <Panel title="Görüntülenme ve talepler" description="Günlük ilan görüntülenmeleri ve gelen talepler" className="xl:col-span-2">
+          <Panel
+            title={ctx.siteOnly ? 'Görüntülenme' : 'Görüntülenme ve talepler'}
+            description={ctx.siteOnly ? 'Günlük ilan görüntülenmeleri' : 'Günlük ilan görüntülenmeleri ve gelen talepler'}
+            className={ctx.siteOnly ? 'xl:col-span-3' : 'xl:col-span-2'}
+          >
             <AreaChart
               primary={d.daily.map((x) => ({ label: x.day, value: x.views }))}
               secondary={canLeads ? d.daily.map((x) => ({ label: x.day, value: x.leads })) : undefined}
@@ -349,19 +353,21 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
               caption={`Son ${days} günde günlük görüntülenme${canLeads ? ' ve talep' : ''} sayıları`}
             />
           </Panel>
-          <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
-            <BarList
-              tone="accent"
-              // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
-              total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
-              items={(canLeads ? d.lead_sources : []).map((s) => ({
-                key: s.source,
-                label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
-                value: Number(s.count),
-              }))}
-              emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
-            />
-          </Panel>
+          {!ctx.siteOnly && (
+            <Panel title="Talep kaynakları" description={`Son ${days} gün`}>
+              <BarList
+                tone="accent"
+                // Kaynak listesi dönemin TAMAMIDIR (sınırsız gruplama): pay paydası listenin toplamı
+                total={(canLeads ? d.lead_sources : []).reduce((a, s) => a + Number(s.count), 0)}
+                items={(canLeads ? d.lead_sources : []).map((s) => ({
+                  key: s.source,
+                  label: LEAD_SOURCE_LABELS[s.source] ?? s.source,
+                  value: Number(s.count),
+                }))}
+                emptyText={canLeads ? 'Bu dönemde talep yok.' : 'Talepleri görüntüleme yetkiniz yok.'}
+              />
+            </Panel>
+          )}
         </div>
       )}
 

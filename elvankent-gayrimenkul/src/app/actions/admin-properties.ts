@@ -15,6 +15,7 @@ import {
 import type { ListingStatus } from '@/modules/properties/constants';
 import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
+import { SITE_ONLY_ADDRESS_MESSAGE } from '@/platform/features/site-only';
 import type { TablesInsert } from '@/types/supabase';
 
 function invalidate(orgId: string) {
@@ -132,6 +133,9 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
     }
 
     const patch = input.patch ? propertyPatchSchema.parse(input.patch) : {};
+    const location = input.location ? locationSchema.parse(input.location) : null;
+    // Kipte adres notu hiçbir alan yazılmadan reddedilir (veritabanı da reddeder)
+    if (ctx.siteOnly && location?.address) throw new ActionError(SITE_ONLY_ADDRESS_MESSAGE, 'site_only_mode');
     if ('is_featured' in patch || 'show_on_homepage' in patch) {
       if (!ctx.can('properties.publish')) throw new ActionError('Öne çıkarma ve ana sayfa vitrini için yayın yetkisi gerekir.', 'forbidden');
     }
@@ -151,8 +155,7 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
       if (!data?.length) throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi. Son hali yüklenecek.', 'conflict');
     }
 
-    if (input.location) {
-      const location = locationSchema.parse(input.location);
+    if (location) {
       const { data: prop } = await ctx.supabase.from('properties').select('location_precision').eq('id', id).single();
       const { error } = await ctx.supabase.from('property_locations').upsert(
         {
@@ -305,7 +308,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     if (features?.length) {
       await ctx.supabase.from('property_features').insert(features.map((f) => ({ property_id: created.id, feature_id: f.feature_id, organization_id: ctx.org.id })));
     }
-    if (location) await ctx.supabase.from('property_locations').insert({ ...location, property_id: created.id, organization_id: ctx.org.id });
+    if (location) await ctx.supabase.from('property_locations').insert({ ...location, ...(ctx.siteOnly ? { address: null } : {}), property_id: created.id, organization_id: ctx.org.id });
     invalidate(ctx.org.id);
     return { id: created.id };
   }, 'İlan kopyalandı. Fotoğrafları yeni taslağa ekleyebilirsiniz.');

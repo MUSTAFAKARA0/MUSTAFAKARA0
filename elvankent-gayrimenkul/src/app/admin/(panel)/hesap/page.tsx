@@ -22,7 +22,7 @@ export default async function AccountPage() {
   // P2-C2: sabah özeti tercihi (varsayılan kapalı; eski şemada bölüm gizli)
   const digest = await ctx.supabase.from('digest_prefs').select('morning_digest').eq('organization_id', ctx.org.id).eq('user_id', ctx.user.id).maybeSingle();
   // Sabah özeti tercihi şifre değişikliği beklerken gizli (eylemi getOrgContext ister; kapı onu reddeder)
-  const digestAvailable = !digest.error && !ctx.profile.passwordChangeRequired;
+  const digestAvailable = !ctx.siteOnly && !digest.error && !ctx.profile.passwordChangeRequired;
   const digestOn = Boolean(digest.data?.morning_digest);
   return (
     <>

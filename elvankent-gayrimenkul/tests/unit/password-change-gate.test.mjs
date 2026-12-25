@@ -134,8 +134,8 @@ describe('PCG-05 M-1 merkezi kapı: getOrgContext', () => {
     const login = read('src/app/admin/giris/page.tsx');
     assert.match(login, /if \(session && !platformSession && session\.profile\.passwordChangeRequired\) redirect\(PASSWORD_CHANGE_PATH\);/);
     assert.ok(login.indexOf('passwordChangeRequired) redirect') < login.indexOf('await getOrgContext()'));
-    assert.match(read('src/app/admin/(panel)/layout.tsx'), /headerExtra=\{ctx\.profile\.passwordChangeRequired \? null : <NotificationBell \/>\}/);
-    assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /const digestAvailable = !digest\.error && !ctx\.profile\.passwordChangeRequired;/);
+    assert.match(read('src/app/admin/(panel)/layout.tsx'), /headerExtra=\{ctx\.profile\.passwordChangeRequired \|\| ctx\.siteOnly \? null : <NotificationBell \/>\}/);
+    assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /const digestAvailable = !ctx\.siteOnly && !digest\.error && !ctx\.profile\.passwordChangeRequired;/);
     // Uyarı yalnız hesabın gerçek durumundan okunur: adresteki ?sifre=degistir şifre değiştikten sonra da kalır
     assert.match(read('src/app/admin/(panel)/hesap/page.tsx'), /\{ctx\.profile\.passwordChangeRequired && \(\s+<p role="alert"/);
     assert.doesNotMatch(read('src/app/admin/(panel)/hesap/page.tsx'), /searchParams|firstParam/);

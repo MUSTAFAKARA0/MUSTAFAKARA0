@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/modules/notifications/email';
 import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
 import { reportError } from '@/modules/monitoring/report';
+import { resolveSiteOnly } from '@/platform/features/site-only';
 import { getTenant } from '@/platform/tenant/tenant';
 
 export const runtime = 'nodejs';
@@ -65,6 +66,18 @@ export async function GET(request: Request) {
     return tenant?.panelBaseUrl ?? null;
   };
 
+  const siteOnlyOrgs = new Map<string, boolean>();
+  /** null = okunamadı (geçici): gönderilmez, sonraki tura bırakılır */
+  const siteOnlyFor = async (orgId: string): Promise<boolean | null> => {
+    const known = siteOnlyOrgs.get(orgId);
+    if (known !== undefined) return known;
+    const res = await service.rpc('public_site_only', { p_org: orgId });
+    const value = resolveSiteOnly(res);
+    if (res.error && value) return null;
+    siteOnlyOrgs.set(orgId, value);
+    return value;
+  };
+
   for (let pass = 0; pass < PASSES; pass++) {
     for (;;) {
       if (Date.now() - started > BUDGET_MS) {
@@ -95,6 +108,14 @@ export async function GET(request: Request) {
           // Kayıt kapanamadıysa (satır 10 dk sonra yeniden alınır; aynı tekillik anahtarıyla sağlayıcı ikinci e-postayı göndermez)
           if (r.error || r.data !== true) totals.finishErrors++;
         };
+        // "Yalnız site ve ilan" kipinde müşteri özeti gönderilmez
+        const siteOnly = await siteOnlyFor(run.organization_id);
+        if (siteOnly !== false) {
+          await finish(siteOnly ? 'skipped' : 'failed', siteOnly ? 'site_only' : 'site_only_check');
+          if (siteOnly) totals.skipped++;
+          else totals.failed++;
+          continue;
+        }
         const composed = await service.rpc('digest_compose', { p_run: run.run_id });
         const counts = composed.error ? null : parseDigestCounts(composed.data);
         if (!counts) {

@@ -66,7 +66,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
 
   return (
     <>
-      <AdminPageHeader title="Arama" description={q ? `“${q}” için sonuçlar` : 'İlan numarası, başlık, müşteri adı, telefon veya e-posta ile arayın.'} />
+      <AdminPageHeader title="Arama" description={q ? `“${q}” için sonuçlar` : ctx.siteOnly ? 'İlan numarası veya başlık ile arayın.' : 'İlan numarası, başlık, müşteri adı, telefon veya e-posta ile arayın.'} />
       {q.length < 2 ? (
         <Panel>
           <EmptyPanel icon={SearchX} title="Aramak için en az 2 karakter yazın" />

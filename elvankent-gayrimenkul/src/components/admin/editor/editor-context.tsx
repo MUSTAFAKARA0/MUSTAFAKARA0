@@ -27,6 +27,8 @@ export interface EditorPerms {
   site: boolean;
   /** Listede olmayan mahalle bildirilebiliyor mu (bildirim tablosu bu ortamda var) */
   reportNeighborhood: boolean;
+  /** "Yalnız site ve ilan" kipi: açık adres notu yok, kişisel bilgi uyarısı var */
+  siteOnly: boolean;
 }
 
 export interface EditorCtx {

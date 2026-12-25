@@ -6,7 +6,7 @@ import { isUuid } from '@/lib/utils';
 import { AGENT_SCOPES, CONTACT_KINDS, CUSTOMER_TYPES, LIFECYCLE_STAGES, PREFERRED_CONTACTS, PURGE_CONFIRMATION } from '@/modules/crm/constants';
 import { emailField, phoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
-import { requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
+import { requireCustomerArea, requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
 
 /**
  * P2-A · Müşteri yönetimi sunucu eylemleri. İnce sarmalayıcılar: yetki, paket ve görünürlük kuralının son sözü VERİTABANINDA
@@ -283,6 +283,7 @@ const transferSchema = z.object({
 export async function transferOwnership(input: z.input<typeof transferSchema>): Promise<ActionResult<{ customers: number; leads: number; appointments: number }>> {
   return runAction(async () => {
     const ctx = await requirePermission('users.manage');
+    requireCustomerArea(ctx);
     const data = transferSchema.parse(input);
     if (data.from === data.to) throw new ActionError('Kaynak ve hedef aynı kişi olamaz.');
     const { data: res, error } = await ctx.supabase.rpc('crm_transfer_ownership', {
@@ -306,6 +307,7 @@ export async function transferOwnership(input: z.input<typeof transferSchema>): 
 export async function setAgentScope(scope: (typeof AGENT_SCOPES)[number]): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
+    requireCustomerArea(ctx);
     const value = z.enum(AGENT_SCOPES).parse(scope);
     const { data, error } = await ctx.supabase.from('crm_settings').update({ agent_scope: value }).eq('organization_id', ctx.org.id).select('agent_scope');
     assertNoDbError(error);

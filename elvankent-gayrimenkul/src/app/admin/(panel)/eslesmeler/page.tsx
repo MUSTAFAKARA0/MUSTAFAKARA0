@@ -8,7 +8,7 @@ import { MatchMarkButtons } from '@/components/admin/crm/match-mark-buttons';
 import { formatNumber, formatPrice, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam } from '@/lib/utils';
 import { getMatchInbox, isMatchTab, MATCH_TAB_LABELS, MATCH_TABS, type MatchEventItem, type MatchTab } from '@/modules/crm/match-events';
-import { requirePageContext } from '@/platform/auth/session';
+import { requireCustomerAreaPage, requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Eşleşmeler' };
 
@@ -32,6 +32,7 @@ const EMPTY: Record<MatchTab, string> = {
  */
 export default async function MatchesPage({ searchParams }: PageProps<'/admin/eslesmeler'>) {
   const ctx = await requirePageContext('/admin/eslesmeler');
+  requireCustomerAreaPage(ctx);
   const sp = await searchParams;
   const raw = firstParam(sp.durum);
   const tab: MatchTab = raw && Object.hasOwn(TAB_PARAM, raw) && isMatchTab(TAB_PARAM[raw]) ? TAB_PARAM[raw] : 'new';

@@ -12,6 +12,7 @@ export async function GET(request: Request) {
   if (request.headers.get('sec-fetch-site') === 'cross-site') return json({ items: [] }, 403);
   const ctx = await getOrgContext();
   if (!ctx) return json({ items: [] }, 401);
+  if (ctx.siteOnly) return json({ items: [] }, 403);
   const params = new URL(request.url).searchParams;
   const tur = params.get('tur');
   if (tur !== 'musteri' && tur !== 'ilan') return json({ items: [] }, 400);

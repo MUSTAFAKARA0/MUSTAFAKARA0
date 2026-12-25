@@ -3,12 +3,13 @@ import { KanbanSquare } from 'lucide-react';
 import { StageManager } from '@/components/admin/crm/stage-manager';
 import { AdminPageHeader, EmptyPanel, Panel } from '@/components/panel/ui';
 import { getStages, openLeadCounts } from '@/modules/crm/pipeline';
-import { requirePagePermission } from '@/platform/auth/session';
+import { requireCustomerAreaPage, requirePagePermission } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Satış aşamaları' };
 
 export default async function StagesPage() {
   const ctx = await requirePagePermission('settings.manage');
+  requireCustomerAreaPage(ctx);
   const back = { href: '/admin/satis', label: 'Satış panosu' };
   if (!ctx.hasFeature('crm.stages_custom')) {
     return (

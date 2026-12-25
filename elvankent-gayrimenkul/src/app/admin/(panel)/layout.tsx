@@ -66,7 +66,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
   const canExport = ctx.can('data.export') && ctx.can('settings.manage');
   const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });
-  const nav = filterNav(ctx.can, ctx.hasFeature);
+  const nav = filterNav(ctx.can, ctx.hasFeature, ctx.siteOnly);
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;
   // Seçiciye yalnız doğrulanmış UUID girer (savunma derinliği; değer oturum bağlamındaki DB kimliği)
@@ -106,8 +106,9 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
         canCreateListing={ctx.can('properties.create')}
         passwordChangeRequired={ctx.profile.passwordChangeRequired}
         badges={{ '/admin/talepler': newLeads }}
+        // Bildirimler yalnız görev, talep, randevu ve sunumdan doğar: "yalnız site ve ilan" kipinde zil yok.
         // Şifre değişikliği beklerken bildirim ucu kapalı (getOrgContext → 401): zil hiç yüklenmez, boş yoklama olmaz
-        headerExtra={ctx.profile.passwordChangeRequired ? null : <NotificationBell />}
+        headerExtra={ctx.profile.passwordChangeRequired || ctx.siteOnly ? null : <NotificationBell />}
       >
         <SubscriptionStrip strip={strip} />
         {children}

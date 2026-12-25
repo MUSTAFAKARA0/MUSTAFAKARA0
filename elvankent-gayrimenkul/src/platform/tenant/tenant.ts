@@ -20,6 +20,7 @@ import {
 import { tenantHostConfig } from '@/platform/tenant/config';
 import { parseFeatureOverrides, type FeatureOverrides, type SiteStatus } from '@/platform/tenant/site-state';
 
+import { resolveSiteOnly } from '@/platform/features/site-only';
 import { resolveSiteState, SUSPENDED_SITE_MESSAGE, type SiteState } from '@/platform/tenant/subscription-site-state';
 export type { OrgSettings } from '@/platform/tenant/default-settings';
 export type { SiteState } from '@/platform/tenant/subscription-site-state';
@@ -71,6 +72,8 @@ export interface Tenant {
    * 'suspended' = ziyaretçi sitesi askıda (bakım sayfası). Politika bayrağı kapalıyken ya da fonksiyon yokken her zaman 'open'.
    */
   siteState: SiteState;
+  /** "Yalnız site ve ilan" kipi: form yoktur, yerinde telefon ve WhatsApp düğmesi durur. Okunamazsa true (platform/features/site-only.ts) */
+  siteOnly: boolean;
 }
 
 
@@ -135,14 +138,16 @@ async function loadTenant(key: string): Promise<Tenant | null> {
   if (!org || org.status !== 'active') return null;
 
   const orgClient = createPublicClient([cacheTags.tenants, cacheTags.org(org.id)], 300);
-  const [settingsRpc, domainsRpc, planRes, siteRes, stateRes] = await Promise.all([
+  const [settingsRpc, domainsRpc, planRes, siteRes, stateRes, siteOnlyRes] = await Promise.all([
     orgClient.rpc('public_tenant_settings', { p_org: org.id }, { get: true }),
     orgClient.rpc('public_tenant_domains', { p_org: org.id }, { get: true }),
     orgClient.rpc('org_plan', { p_org: org.id }, { get: true }),
     orgClient.rpc('public_site_config', { p_org: org.id }, { get: true }),
     orgClient.rpc('public_site_state', { p_org: org.id }, { get: true }),
+    orgClient.rpc('public_site_only', { p_org: org.id }, { get: true }),
   ]);
   const siteState = resolveSiteState(stateRes);
+  const siteOnly = resolveSiteOnly(siteOnlyRes);
   // Site yapılandırması yoksa (migration öncesi veya satır yok) varsayılan görünüm
   const siteRow = siteRes.error ? null : (siteRes.data?.[0] ?? null);
   const legacy = missingFunction(settingsRpc.error) || missingFunction(domainsRpc.error);
@@ -178,7 +183,7 @@ async function loadTenant(key: string): Promise<Tenant | null> {
     siteAddress: ownAddress ? baseUrl : null,
     features: {
       // Kısıtlı / askıdaki ofiste randevu formu kapanır (veritabanı da reddeder)
-      crm: (plan?.crm_enabled ?? false) && siteState === 'open',
+      crm: (plan?.crm_enabled ?? false) && siteState === 'open' && !siteOnly,
       analytics: plan?.analytics_enabled ?? false,
       pdf: plan?.pdf_enabled ?? false,
       customDomain: plan?.custom_domain_enabled ?? false,
@@ -191,6 +196,7 @@ async function loadTenant(key: string): Promise<Tenant | null> {
       overrides: parseFeatureOverrides(siteRow?.feature_overrides),
     },
     siteState,
+    siteOnly,
   };
 }
 

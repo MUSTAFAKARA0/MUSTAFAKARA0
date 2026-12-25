@@ -20,7 +20,7 @@ import {
 import { getCrmMode } from '@/modules/crm/customers';
 import { canWriteTasks, orgCanWrite, taskActorFor } from '@/modules/crm/tasks';
 import { localDate } from '@/modules/crm/tasks-schema';
-import { requirePageContext } from '@/platform/auth/session';
+import { requireCustomerAreaPage, requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Takvim' };
 
@@ -37,6 +37,7 @@ const asDate = (d: string) => new Date(`${d}T12:00:00Z`);
  */
 export default async function CalendarPage({ searchParams }: PageProps<'/admin/takvim'>) {
   const ctx = await requirePageContext('/admin/takvim');
+  requireCustomerAreaPage(ctx);
   const canSee = ctx.can('appointments.read') || ctx.can('leads.read');
   if (!canSee || !ctx.hasFeature('crm.calendar_advanced')) {
     return (

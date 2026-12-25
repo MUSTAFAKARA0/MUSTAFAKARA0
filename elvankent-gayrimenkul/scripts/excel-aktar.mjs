@@ -87,6 +87,7 @@ export const gizle = (yazi, env = process.env) =>
 
 const VT_HATASI = {
   plan_limit_properties: 'paketin ilan sınırı doldu',
+  site_only_mode: 'ofis yalnız site ve ilan kipinde; müşteri ve açık adres yazılamaz',
   subscription_restricted: 'ofisin aboneliği yeni kayda kapalı',
   plan_feature: 'ofisin paketi bu kayıt türüne kapalı',
   assignee_not_member: 'sorumlu danışman artık etkin değil',
@@ -162,6 +163,7 @@ async function durumOku(vt, ofis) {
     ...(await vt.json(`select json_build_object(
       'paket', json_build_object('sinir', (select p.max_properties from public.org_plan(${o}) p limit 1), 'kullanilan', (select count(*) from public.properties where organization_id = ${o} and deleted_at is null)),
       'yazabilir', (select e.can_write from public.org_entitlement_core(${o}) e),
+      'yalnizSiteIlan', exists (select 1 from public.org_feature_grants g where g.organization_id = ${o} and g.feature_key = 'org.site_only' and g.enabled and (g.expires_at is null or g.expires_at > now())),
       'musteriHakki', public.org_has_feature_core(${o}, 'crm.customers'),
       'konumGosterimi', coalesce((select default_location_precision::text from public.organization_settings where organization_id = ${o}), 'approximate'),
       'tipler', ${liste('select id, slug, name, category from public.property_types')},
@@ -313,7 +315,11 @@ async function aktar(b, vt) {
   const engel = [];
   if (ofis.status !== 'active') engel.push('ofis etkin değil');
   if (durumu.yazabilir === false) engel.push(VT_HATASI.subscription_restricted);
-  if (musteri.yeni && !durumu.musteriHakki) engel.push('ofisin paketinde müşteri kaydı yok');
+  // Kip: müşteri sayfası hiç alınmaz (sessizce atlanmaz), ilan sayfasında açık adres sütunu boş olmalı
+  const adresli = plan.satirlar.filter((s) => s.sayfa === 'ilan' && s.sonuc === 'yeni' && s.kayit.address).length;
+  if (durumu.yalnizSiteIlan && plan.satirlar.some((s) => s.sayfa === 'musteri')) engel.push('ofis yalnız site ve ilan kipinde: müşteri aktarılamaz, müşteri satırlarını dosyadan çıkarın');
+  if (durumu.yalnizSiteIlan && adresli) engel.push(`ofis yalnız site ve ilan kipinde: açık adres kaydedilmez, ${adresli} ilanda sütunu boşaltın`);
+  if (!durumu.yalnizSiteIlan && musteri.yeni && !durumu.musteriHakki) engel.push('ofisin paketinde müşteri kaydı yok');
   if (ilan.sinir) engel.push(`paketin ilan sınırı aşılıyor: ${ilan.sinir} ilana yer yok. Paketi yükseltin ya da dosyadan ilan çıkarın`);
   if (hatali && !b['hatalilari-atla']) engel.push(`${hatali} hatalı satır var. Dosyayı düzeltin ya da yalnız sağlam satırları yazmak için --hatalilari-atla ekleyin`);
   if (!b.yaz) {

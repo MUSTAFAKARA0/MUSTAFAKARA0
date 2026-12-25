@@ -9,6 +9,7 @@
  *   EXS-06  yarıda kesilen aktarımdan kayıt kalmaz
  *   EXS-07  aynı anda çalışan iki aktarım tek kopya üretir (CSV)
  *   EXS-08  paket sınırını veritabanı da uygular
+ *   EXS-09  yalnız site ve ilan kipi: müşteri satırı ya da açık adres varsa hiçbir şey yazılmaz; adressiz ilan yazılır
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -247,5 +248,29 @@ describe('EXS Excel aktarımı', { concurrency: false }, () => {
       select 'durdu';
       rollback;`);
     assert.equal(sonuc, 'durdu');
+  });
+
+  it('EXS-09 yalnız site ve ilan kipi', async () => {
+    const D = await W.org('kip', { sahip: 'owner' }, { plan_id: 'kurumsal' });
+    D.slug = ok(await service.from('organizations').select('slug').eq('id', D.id).single()).slug;
+    ok(await service.from('org_feature_grants').insert({ organization_id: D.id, feature_key: 'org.site_only', enabled: true, reason: 'Excel testi' }));
+    const adressiz = { ...yer, 'Açık Adres (gizli)': null };
+    for (const [ad, yol, neden] of [
+      ['müşteri satırı', kitap([ilanSatiri('K-1', adressiz)], [musteriSatiri(80)]), /müşteri aktarılamaz/],
+      ['açık adres', kitap([ilanSatiri('K-1', yer)], []), /açık adres kaydedilmez, 1 ilanda/],
+    ]) {
+      const kuru = await aktar(D, yol);
+      assert.equal(kuru.kod, 3, `${ad}: ${kuru.cikti}`);
+      assert.match(kuru.cikti, neden);
+      const r = await aktar(D, yol, '--yaz');
+      assert.equal(r.kod, 2, `${ad}: ${r.cikti}`);
+      assert.match(r.cikti, neden);
+      assert.equal((await ilanlar(D)).length + (await musteriler(D)).length, 0, ad);
+    }
+    // Şablonun boş müşteri sayfası engel değildir; ilan taslak yazılır
+    const r = await aktar(D, kitap([ilanSatiri('K-1', adressiz)], []), '--yaz');
+    assert.equal(r.kod, 0, r.cikti);
+    assert.equal((await ilanlar(D)).length, 1);
+    assert.equal((await musteriler(D)).length, 0);
   });
 });
