@@ -50,6 +50,8 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           site: ctx.can('settings.manage'),
           reportNeighborhood,
           siteOnly: ctx.siteOnly,
+          // Ofis ayarı okunamadıysa eksik denmez
+          hasLicense: !tenant || Boolean(tenant.settings.license_no),
         }}
         taxonomy={{
           cities: taxonomy.cities.map((c) => ({ id: c.id, name: c.name, latitude: c.latitude, longitude: c.longitude })),

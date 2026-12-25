@@ -29,6 +29,8 @@ export interface EditorPerms {
   reportNeighborhood: boolean;
   /** "Yalnız site ve ilan" kipi: açık adres notu yok, kişisel bilgi uyarısı var */
   siteOnly: boolean;
+  /** Ofisin yetki belgesi numarası yazılı mı (yayından önceki eksik listesi) */
+  hasLicense: boolean;
 }
 
 export interface EditorCtx {

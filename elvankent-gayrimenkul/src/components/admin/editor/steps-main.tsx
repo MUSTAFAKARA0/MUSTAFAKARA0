@@ -14,13 +14,16 @@ import {
   CATEGORY_LABELS,
   CURRENCY_LABELS,
   DEED_STATUS_OPTIONS,
+  ENERGY_OPTIONS,
   FACADE_OPTIONS,
   FEATURE_GROUP_LABELS,
   FLOOR_OPTIONS,
   HEATING_OPTIONS,
+  OCCUPANCY_OPTIONS,
   PARKING_OPTIONS,
   PRECISION_LABELS,
   roomsLabel,
+  SHARE_OPTIONS,
   USAGE_STATUS_OPTIONS,
   VIEW_OPTIONS,
   ZONING_OPTIONS,
@@ -28,6 +31,7 @@ import {
   type ListingType,
   type LocationPrecision,
 } from '@/modules/properties/constants';
+import { extrasAvailable, hasExtra, shareRatioOk, type ExtraField } from '@/modules/properties/listing-extras';
 import { useEditor } from './editor-context';
 import { SITE_ONLY_LISTING_HINT } from '@/platform/features/site-only';
 import { AreaWarning } from './area-warning';
@@ -292,6 +296,9 @@ export function StepDetails() {
       .map((g) => ({ key: g, label: FEATURE_GROUP_LABELS[g] ?? g, items: taxonomy.features.filter((f) => f.feature_group === g) }))
       .filter((g) => g.items.length > 0);
   }, [taxonomy.features, category, isLand]);
+  // Yeni alanlar yalnız sütunları varsa ve o türde anlamlıysa çıkar
+  const extras = extrasAvailable(values);
+  const extra = (field: ExtraField) => extras && hasExtra(category, field);
 
   return (
     <div className="space-y-8">
@@ -313,6 +320,7 @@ export function StepDetails() {
                 hint={roomsLabel(values.room_count, values.living_room_count) ? `Sitede: ${roomsLabel(values.room_count, values.living_room_count)}` : undefined}
               />
               <NumberField label="Banyo sayısı" name="bathroom_count" value={values.bathroom_count} max={20} onChange={(v) => set('bathroom_count', v)} errors={errors} disabled={readOnly} />
+              {extra('toilet') && <NumberField label="Tuvalet sayısı" name="toilet_count" value={values.toilet_count ?? null} max={20} onChange={(v) => set('toilet_count', v)} errors={errors} disabled={readOnly} />}
               <NumberField label="Balkon sayısı" name="balcony_count" value={values.balcony_count} max={20} onChange={(v) => set('balcony_count', v)} errors={errors} disabled={readOnly} />
             </>
           )}
@@ -364,6 +372,58 @@ export function StepDetails() {
             </Field>
             <TextField label="Gabari" name="height_limit" value={values.height_limit} onChange={(v) => set('height_limit', v)} maxLength={30} errors={errors} disabled={readOnly} hint="Ör. 12,50 m / Serbest" />
           </div>
+        </StepSection>
+      )}
+
+      {(extra('energy') || extra('share') || extra('transit')) && (
+        <StepSection title="Ek bilgiler" description="İsteğe bağlıdır. Boş bıraktığınız bilgi ilanda görünmez.">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {extra('energy') && <SelectField label="Enerji kimlik sınıfı" name="energy_class" value={values.energy_class ?? null} onChange={(v) => set('energy_class', v)} options={ENERGY_OPTIONS} errors={errors} disabled={readOnly} />}
+            {extra('occupancy') && (
+              <SelectField label="İskân (yapı kullanma izni)" name="occupancy_permit" value={values.occupancy_permit ?? null} onChange={(v) => set('occupancy_permit', v)} options={OCCUPANCY_OPTIONS} errors={errors} disabled={readOnly} />
+            )}
+            {extra('share') && (
+              <SelectField
+                label="Hisse durumu"
+                name="share_status"
+                value={values.share_status ?? null}
+                onChange={(v) => {
+                  set('share_status', v);
+                  if (v !== 'hisseli') {
+                    set('share_numerator', null);
+                    set('share_denominator', null);
+                  }
+                }}
+                options={SHARE_OPTIONS}
+                errors={errors}
+                disabled={readOnly}
+              />
+            )}
+            {extra('share') && values.share_status === 'hisseli' && (
+              <>
+                <NumberField label="Pay" name="share_numerator" value={values.share_numerator ?? null} onChange={(v) => set('share_numerator', v)} errors={errors} disabled={readOnly} hint="Ör. 120" />
+                <NumberField
+                  label="Payda"
+                  name="share_denominator"
+                  value={values.share_denominator ?? null}
+                  onChange={(v) => set('share_denominator', v)}
+                  errors={errors}
+                  disabled={readOnly}
+                  hint={values.share_numerator && values.share_denominator && !shareRatioOk(values.share_numerator, values.share_denominator) ? 'Pay, paydadan büyük olamaz; böyle kalırsa ilanda görünmez.' : 'Ör. 2.400'}
+                />
+              </>
+            )}
+            {extra('cropInfo') && <TextField label="Ekili / dikili ürün" name="crop_info" value={values.crop_info ?? null} onChange={(v) => set('crop_info', v || null)} maxLength={80} errors={errors} disabled={readOnly} hint="Ör. Buğday, 40 zeytin ağacı. Yoksa “Yok” yazın." />}
+            {extra('transit') && <NumberField label="Durağa mesafe" name="transit_distance_m" suffix="m" max={100_000} value={values.transit_distance_m ?? null} onChange={(v) => set('transit_distance_m', v)} errors={errors} disabled={readOnly} hint="En yakın durağa yaklaşık mesafe" />}
+          </div>
+          {extra('encumbrance') && (
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <TriState label="İpotek ya da haciz" yes="Var" no="Yok" value={values.has_encumbrance ?? null} onChange={(v) => set('has_encumbrance', v)} disabled={readOnly} />
+                <p className="mt-1.5 text-[12.5px] text-muted-foreground">Ayrıntı, alacaklı ya da kişi adı yazmayın.</p>
+              </div>
+            </div>
+          )}
         </StepSection>
       )}
 

@@ -23,8 +23,10 @@ describe('ada / parsel', () => {
     assert.deepEqual(users(/getPublishedParcel\(/), ['src/app/t/[tenant]/ilan/[slug]/page.tsx', 'src/modules/properties/public-parcel.ts']);
     assert.deepEqual(users(/block_no/), [
       'src/app/actions/admin-properties.ts', 'src/components/admin/editor/steps-main.tsx', 'src/modules/audit/labels.ts', 'src/modules/properties/admin-queries.ts',
-      'src/modules/properties/admin.ts', 'src/modules/properties/parcel-rows.ts', 'src/modules/properties/public-parcel.ts',
+      'src/modules/properties/admin.ts', 'src/modules/properties/missing-info.ts', 'src/modules/properties/parcel-rows.ts', 'src/modules/properties/public-parcel.ts',
     ], 'yeni bir okuma yolu gizlilik kuralını da ele almalı');
+    // missing-info yalnız panelde, değerin boş olup olmadığına bakar
+    assert.deepEqual(users(/properties\/missing-info'/), ['src/app/actions/admin-properties.ts', 'src/components/admin/editor/area-warning.tsx', 'src/components/admin/listings/listings-table.tsx']);
     const reader = read('src/modules/properties/public-parcel.ts');
     assert.match(reader, /^import 'server-only';/);
     assert.equal(reader.match(/\.eq\((?:'status'|'property\.status'), 'published'\)/g).length, 2, 'iki okumada da yalnız yayındaki ilan');

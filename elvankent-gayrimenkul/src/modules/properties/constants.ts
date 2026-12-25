@@ -128,6 +128,20 @@ export const VIEW_OPTIONS: Option[] = [
   { value: 'cadde', label: 'Cadde' },
 ];
 
+/** Enerji kimlik belgesindeki sınıf; "yok" belge olmadığını söyler (boş: bilgi girilmedi) */
+export const ENERGY_OPTIONS: Option[] = [...['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((v) => ({ value: v, label: v })), { value: 'yok', label: 'Belge yok' }];
+
+export const OCCUPANCY_OPTIONS: Option[] = [
+  { value: 'var', label: 'Var' },
+  { value: 'yok', label: 'Yok' },
+  { value: 'basvuruldu', label: 'Başvuruldu' },
+];
+
+export const SHARE_OPTIONS: Option[] = [
+  { value: 'tam', label: 'Tam' },
+  { value: 'hisseli', label: 'Hisseli' },
+];
+
 const SPECIAL_FLOORS: Option[] = [
   { value: 'kot-3', label: 'Kot 3' },
   { value: 'kot-2', label: 'Kot 2' },
@@ -181,7 +195,29 @@ export const USAGE_STATUS_LABELS = labelMap(USAGE_STATUS_OPTIONS);
 export const ZONING_LABELS = labelMap(ZONING_OPTIONS);
 export const FACADE_LABELS = labelMap(FACADE_OPTIONS);
 export const VIEW_LABELS = labelMap(VIEW_OPTIONS);
+export const ENERGY_LABELS = labelMap(ENERGY_OPTIONS);
+export const OCCUPANCY_LABELS = labelMap(OCCUPANCY_OPTIONS);
+export const SHARE_LABELS = labelMap(SHARE_OPTIONS);
 export const FLOOR_LABELS = labelMap(FLOOR_OPTIONS);
+
+/** Dışa aktarma ve teslim paketi sütunları (isteğe bağlı bilgiler ve satış günü); sütun yoksa hücre boştur */
+export const LISTING_EXTRA_EXPORT: { key: string; label: string; options?: Record<string, string> }[] = [
+  { key: 'energy_class', label: 'Enerji kimlik sınıfı', options: ENERGY_LABELS },
+  { key: 'occupancy_permit', label: 'İskân durumu', options: OCCUPANCY_LABELS },
+  { key: 'has_encumbrance', label: 'İpotek ya da haciz', options: { true: 'Var', false: 'Yok' } },
+  { key: 'toilet_count', label: 'Tuvalet' },
+  { key: 'share_status', label: 'Hisse durumu', options: SHARE_LABELS },
+  { key: 'share_numerator', label: 'Pay' },
+  { key: 'share_denominator', label: 'Payda' },
+  { key: 'crop_info', label: 'Ekili / dikili ürün' },
+  { key: 'transit_distance_m', label: 'Durağa mesafe (m)' },
+  { key: 'closed_on', label: 'Satış / kiralama tarihi' },
+];
+
+export function listingExtraCell(column: (typeof LISTING_EXTRA_EXPORT)[number], value: unknown): unknown {
+  if (value === null || value === undefined) return null;
+  return column.options ? (column.options[String(value)] ?? value) : value;
+}
 
 export function floorLabel(floor: string | null | undefined, totalFloors?: number | null): string | null {
   if (!floor) return null;

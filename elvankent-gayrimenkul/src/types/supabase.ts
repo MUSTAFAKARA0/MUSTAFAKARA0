@@ -2658,6 +2658,16 @@ export type Database = {
           price_changed_at: string | null
           price_dropped_at: string | null
           price_previous_currency: Database['public']['Enums']['currency_code'] | null
+          closed_on: string | null
+          energy_class: string | null
+          occupancy_permit: string | null
+          has_encumbrance: boolean | null
+          toilet_count: number | null
+          share_status: string | null
+          share_numerator: number | null
+          share_denominator: number | null
+          crop_info: string | null
+          transit_distance_m: number | null
           floor_position: string | null
           og_media_id: string | null
         }
@@ -2729,6 +2739,16 @@ export type Database = {
           price_changed_at?: string | null
           price_dropped_at?: string | null
           price_previous_currency?: Database['public']['Enums']['currency_code'] | null
+          closed_on?: string | null
+          energy_class?: string | null
+          occupancy_permit?: string | null
+          has_encumbrance?: boolean | null
+          toilet_count?: number | null
+          share_status?: string | null
+          share_numerator?: number | null
+          share_denominator?: number | null
+          crop_info?: string | null
+          transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
         }
@@ -2800,6 +2820,16 @@ export type Database = {
           price_changed_at?: string | null
           price_dropped_at?: string | null
           price_previous_currency?: Database['public']['Enums']['currency_code'] | null
+          closed_on?: string | null
+          energy_class?: string | null
+          occupancy_permit?: string | null
+          has_encumbrance?: boolean | null
+          toilet_count?: number | null
+          share_status?: string | null
+          share_numerator?: number | null
+          share_denominator?: number | null
+          crop_info?: string | null
+          transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
         }

@@ -201,6 +201,7 @@ export async function renderListingOgImage(opts: {
   referenceNo: string;
   statusLabel: string | null;
   photo: string | null;
+  cacheControl: string;
 }) {
   const { brand, kicker, title, price, facts, location, referenceNo, statusLabel, photo } = opts;
   return new ImageResponse(
@@ -255,6 +256,6 @@ export async function renderListingOgImage(opts: {
         </div>
       </div>
     ),
-    { ...OG_SIZE, fonts: await ogFonts(), headers: headers() },
+    { ...OG_SIZE, fonts: await ogFonts(), headers: headers(opts.cacheControl) },
   );
 }

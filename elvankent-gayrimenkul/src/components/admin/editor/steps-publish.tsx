@@ -14,9 +14,11 @@ import { formatDateTime, formatListingPrice, formatNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
 import { cn } from '@/lib/utils';
 import { PUBLISH_CHECKS, publishChecklist, seoChecklist } from '@/modules/properties/admin';
+import { isOffSite } from '@/modules/properties/closed-day';
 import { STATUS_LABELS, allowedTransitions, type ListingStatus } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
-import { AreaWarning } from './area-warning';
+import { MissingInfoNote } from './area-warning';
+import { ClosedDate } from './closed-date';
 import { PriceWarning } from './price-warning';
 import { StepSection, TextAreaField, TextField } from './fields';
 
@@ -171,6 +173,7 @@ export function StepPublish({
   stats,
   priceHistory,
   history,
+  onClosedDate,
 }: {
   /** KT-01 · ofisin kendi site adresi; yoksa null */
   siteBase: string | null;
@@ -179,6 +182,7 @@ export function StepPublish({
   stats: { views: number; favorites: number; whatsapp: number; phone: number };
   priceHistory: { old_price: number | null; new_price: number; currency: string; changed_at: string }[];
   history: { id: number; action: string; actor_label: string | null; created_at: string }[];
+  onClosedDate: (day: string, updatedAt: string) => void;
 }) {
   const { values, set, media, perms, readOnly } = useEditor();
   const ready = media.filter((m) => m.status === 'ready').length;
@@ -188,7 +192,7 @@ export function StepPublish({
     const visibility = ['published', 'sold', 'rented'].includes(s) || ['published', 'sold', 'rented'].includes(values.status);
     return visibility ? perms.publish : perms.update;
   });
-  const siteLink = listingSiteLink(siteBase, values);
+  const siteLink = listingSiteLink(siteBase, { ...values, offSite: isOffSite(values) });
   const isPublic = siteLink.kind === 'public';
 
   return (
@@ -212,7 +216,7 @@ export function StepPublish({
         </ul>
 
         <PriceWarning />
-        <AreaWarning />
+        <MissingInfoNote />
 
         {!readOnly && transitions.length > 0 && (
           <div className="mt-6 flex flex-wrap gap-2">
@@ -229,11 +233,18 @@ export function StepPublish({
             ))}
           </div>
         )}
+        {values.closed_on !== undefined && transitions.some((s) => s === 'sold' || s === 'rented') && (
+          <p className="mt-3 text-[13px] text-muted-foreground">
+            {values.listing_type === 'sale' ? 'Satıldı' : 'Kiralandı'} olarak işaretlenen ilan, o günden sonraki 3. günün sonunda (23.59) siteden kalkar; panelde durur.
+          </p>
+        )}
         {!perms.publish && !readOnly && (
           <p className="mt-3 text-[13px] text-muted-foreground">Yayınlama yetkiniz yok; ilanı “Onaya gönder” ile yetkili bir kullanıcıya iletebilirsiniz.</p>
         )}
         {!allOk && perms.publish && <p className="mt-3 text-[13px] text-muted-foreground">Yayınlamak için yukarıdaki eksikleri tamamlayın.</p>}
       </StepSection>
+
+      <ClosedDate key={values.closed_on ?? values.status} onSaved={onClosedDate} />
 
       {perms.publish && (
         <StepSection title="Vitrin">
@@ -387,6 +398,7 @@ const HISTORY_LABELS: Record<string, string> = {
   'property.updated': 'İlan güncellendi',
   'property.status_changed': 'Durum değişti',
   'property.price_changed': 'Fiyat değişti',
+  'property.closed_on_changed': 'Satış / kiralama tarihi düzeltildi',
   'property.deleted': 'Çöp kutusuna taşındı',
   'property.restored': 'Geri yüklendi',
 };
