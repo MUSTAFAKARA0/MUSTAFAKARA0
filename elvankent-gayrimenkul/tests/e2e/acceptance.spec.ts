@@ -274,6 +274,7 @@ test.describe('Yönetim paneli (telefon)', () => {
     await page.getByLabel('Satış fiyatı').fill('3100000');
     await step(/Özellikler/);
     await page.getByLabel('Brüt alan').fill('110');
+    await page.getByLabel('Net alan').fill('95');
     await page.getByLabel('Oda sayısı').fill('2');
     await page.getByLabel('Salon sayısı').fill('1');
     await step(/Açıklama/);

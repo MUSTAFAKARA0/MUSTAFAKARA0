@@ -3,12 +3,13 @@
 import Link from '@/components/common/intent-link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, CloudOff, ExternalLink, Eye, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, CloudOff, ExternalLink, Eye, Loader2, PencilLine, RefreshCw } from 'lucide-react';
 import { Breadcrumbs } from '@/components/panel/breadcrumbs';
 import { ListingStatusBadge } from '@/components/panel/ui';
 import { StickyActionBar } from '@/components/ui/form-section';
 import { MediaManager } from '@/components/admin/media/media-manager';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { saveProperty, setPropertyStatus } from '@/app/actions/admin-properties';
 import { formatTime } from '@/lib/format';
@@ -17,7 +18,9 @@ import type { AdminMedia } from '@/modules/media/server';
 import '@/lib/zod-tr';
 import { propertyPatchSchema, publishChecklist, type PropertyPatch } from '@/modules/properties/admin';
 import type { EditorData, EditorProperty } from '@/modules/properties/admin-queries';
+import { missingAreaText } from '@/modules/properties/area';
 import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/constants';
+import { editorMissingAreas } from './area-warning';
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
@@ -49,6 +52,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const [conflict, setConflict] = useState(false);
+  const [areaConfirm, setAreaConfirm] = useState<ListingStatus | null>(null);
   const [statusPending, setStatusPending] = useState<ListingStatus | null>(null);
 
   const readOnly = !perms.update || Boolean(values.deleted_at);
@@ -207,7 +211,16 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     void flush();
   }
 
-  async function changeStatus(status: ListingStatus) {
+  /** Alan bilgisi eksik konut yayına ya da onaya giderken bir kez sorulur; kullanıcı bilerek devam edebilir */
+  function changeStatus(status: ListingStatus) {
+    if ((status === 'published' || status === 'pending') && missing.length) {
+      setAreaConfirm(status);
+      return;
+    }
+    void applyStatus(status);
+  }
+
+  async function applyStatus(status: ListingStatus) {
     // Yazdıktan hemen sonra basılırsa süren otomatik kaydın bitmesi beklenir; aksi halde
     // kayıt "kaydedilmemiş değişiklik" sayılıp işlem yapılmıyordu
     setStatusPending(status);
@@ -237,6 +250,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     toast.success(status === 'published' ? 'İlan yayınlandı.' : status === 'pending' ? 'İlan onaya gönderildi.' : 'İlan durumu güncellendi.');
   }
 
+  const missing = editorMissingAreas({ values, taxonomy });
   const readyCount = media.filter((m) => m.status === 'ready').length;
   const publishChecks = publishChecklist({ ...values, readyPhotos: readyCount });
   const complete: Record<EditorStepId, boolean> = {
@@ -380,6 +394,28 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
           </StickyActionBar>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={areaConfirm !== null}
+        onOpenChange={(open) => !open && setAreaConfirm(null)}
+        title="Alan bilgisi eksik"
+        description={`${missingAreaText(missing)} Fiyatı görünen konut ilanında brüt ve net alan birlikte gösterilmelidir. İsterseniz bu hâliyle devam edebilirsiniz.`}
+        confirmLabel={areaConfirm === 'pending' ? 'Yine de onaya gönder' : 'Yine de yayınla'}
+        onConfirm={() => {
+          if (areaConfirm) void applyStatus(areaConfirm);
+        }}
+      >
+        <Button
+          variant="soft"
+          className="mt-4"
+          onClick={() => {
+            setAreaConfirm(null);
+            goTo('ozellikler');
+          }}
+        >
+          <PencilLine /> Alanı şimdi yaz
+        </Button>
+      </ConfirmDialog>
 
       <Dialog open={conflict} onOpenChange={() => undefined}>
         <DialogContent

@@ -31,6 +31,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { bulkPropertyAction, duplicateProperty, type BulkAction, type BulkResult } from '@/app/actions/admin-properties';
 import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { missingAreaText } from '@/modules/properties/area';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
 import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
@@ -195,6 +196,7 @@ export function ListingsTable({
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<{ ids: string[]; action: BulkAction } | null>(null);
+  const [areaConfirm, setAreaConfirm] = useState<{ ids: string[]; action: BulkAction; items: NonNullable<BulkResult['areaWarnings']> } | null>(null);
   const [failures, setFailures] = useState<{ result: BulkResult; action: BulkAction } | null>(null);
   const [pending, startTransition] = useTransition();
   const titles = useMemo(() => new Map(rows.map((r) => [r.id, `${r.referenceNo} · ${r.title}`])), [rows]);
@@ -208,11 +210,15 @@ export function ListingsTable({
       return next;
     });
 
-  async function run(ids: string[], action: BulkAction) {
-    const res = await bulkPropertyAction(ids, action);
+  async function run(ids: string[], action: BulkAction, areasSeen = false) {
+    const res = await bulkPropertyAction(ids, action, areasSeen);
     if (!res.ok) {
       toast.error(res.error);
       return false;
+    }
+    if (res.data.areaWarnings) {
+      setAreaConfirm({ ids, action, items: res.data.areaWarnings });
+      return true;
     }
     const { done, failed } = res.data;
     if (done > 0) toast.success(`${done} ilan ${ACTION_LABELS[action].done}.`);
@@ -424,6 +430,26 @@ export function ListingsTable({
               ))}
             </ul>
           )}
+        </ConfirmDialog>
+      )}
+
+      {areaConfirm && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setAreaConfirm(null)}
+          title="Alan bilgisi eksik"
+          description={`${areaConfirm.items.length} konut ilanında brüt ya da net alan yazılmamış. Fiyatı görünen konut ilanında ikisi birlikte gösterilmelidir. Henüz hiçbir ilana işlem yapılmadı.`}
+          confirmLabel={areaConfirm.action === 'restore' ? 'Yine de geri yükle' : 'Yine de yayınla'}
+          onConfirm={() => run(areaConfirm.ids, areaConfirm.action, true)}
+        >
+          <ul className="mt-4 max-h-60 space-y-2 overflow-y-auto text-[13px]">
+            {areaConfirm.items.map((x) => (
+              <li key={x.id} className="rounded-xl bg-warning-soft px-3 py-2 text-warning">
+                <span className="line-clamp-1 font-semibold">{x.label}</span>
+                {missingAreaText(x.missing)}
+              </li>
+            ))}
+          </ul>
         </ConfirmDialog>
       )}
 

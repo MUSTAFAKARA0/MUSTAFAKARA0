@@ -30,6 +30,7 @@ import {
 } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
 import { SITE_ONLY_LISTING_HINT } from '@/platform/features/site-only';
+import { AreaWarning } from './area-warning';
 import { PriceWarning } from './price-warning';
 import { MissingNeighborhood } from './missing-neighborhood';
 import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
@@ -316,6 +317,7 @@ export function StepDetails() {
             </>
           )}
         </div>
+        <AreaWarning />
       </StepSection>
 
       {isBuilding && (

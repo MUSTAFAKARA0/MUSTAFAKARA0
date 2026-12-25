@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { PUBLISH_CHECKS, publishChecklist, seoChecklist } from '@/modules/properties/admin';
 import { STATUS_LABELS, allowedTransitions, type ListingStatus } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
+import { AreaWarning } from './area-warning';
 import { PriceWarning } from './price-warning';
 import { StepSection, TextAreaField, TextField } from './fields';
 
@@ -211,6 +212,7 @@ export function StepPublish({
         </ul>
 
         <PriceWarning />
+        <AreaWarning />
 
         {!readOnly && transitions.length > 0 && (
           <div className="mt-6 flex flex-wrap gap-2">

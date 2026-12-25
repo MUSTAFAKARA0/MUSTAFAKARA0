@@ -169,7 +169,8 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
   if (!p) return <CinematicHero c={c} />;
   const facts = [
     p.roomsLabel ? { label: 'Oda', value: p.roomsLabel } : null,
-    p.grossM2 ? { label: 'Brüt alan', value: formatArea(p.grossM2) } : null,
+    p.grossM2 ? { label: p.category === 'arsa' ? 'Alan' : 'Brüt alan', value: formatArea(p.grossM2) } : null,
+    p.category !== 'arsa' && p.netM2 ? { label: 'Net alan', value: formatArea(p.netM2) } : null,
     { label: LISTING_TYPE_LABELS[p.listingType], value: p.typeName },
   ].filter((x): x is { label: string; value: string } => Boolean(x?.value));
   return (
@@ -199,7 +200,7 @@ export function ShowcaseHero({ c }: { c: HeroContent }) {
               <span className="line-clamp-1">{propertyLocation(p)}</span>
             </p>
             {facts.length > 0 && (
-              <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-border ring-1 ring-border">
+              <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-border ring-1 ring-border">
                 {facts.map((f) => (
                   <div key={f.label} className="min-w-0 bg-surface px-2.5 py-2">
                     <dt className="truncate text-[12px] text-muted-foreground">{f.label}</dt>

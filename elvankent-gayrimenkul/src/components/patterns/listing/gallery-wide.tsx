@@ -5,7 +5,8 @@ import type { ListingResultsPatternProps } from '@/components/patterns/contracts
 import { PropertyBadges } from '@/components/property/property-badges';
 import { FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
-import { formatArea, formatListingPrice } from '@/lib/format';
+import { formatListingPrice } from '@/lib/format';
+import { areaParts } from '@/modules/properties/area';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 
 /**
@@ -18,7 +19,7 @@ export function GalleryWideListing({ items, page, pageCount, hrefFor, priorityCo
     <div data-pattern="karay-pattern:listing/gallery-wide">
       <ul className="kp-wide-grid grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
         {items.map((p, i) => {
-          const specs = [p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ');
+          const specs = [p.roomsLabel, ...areaParts(p)].filter(Boolean).join(' · ');
           return (
             <li key={p.id}>
               <article className="group relative">

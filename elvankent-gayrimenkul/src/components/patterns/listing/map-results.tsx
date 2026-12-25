@@ -6,8 +6,9 @@ import { List, Map as MapIcon, MapPin } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { FavoriteButton } from '@/components/property/property-actions';
-import { formatArea, formatListingPrice } from '@/lib/format';
+import { formatListingPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { areaParts } from '@/modules/properties/area';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard } from '@/modules/properties/types';
 
@@ -89,7 +90,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
                       </Link>
                     </h3>
                     <p className="mt-1 line-clamp-1 text-[12.5px] text-muted-foreground">
-                      {LISTING_TYPE_LABELS[p.listingType]} · {[p.roomsLabel, formatArea(p.netM2 ?? p.grossM2)].filter(Boolean).join(' · ')}
+                      {LISTING_TYPE_LABELS[p.listingType]} · {[p.roomsLabel, ...areaParts(p)].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-auto flex items-center gap-1 pt-1.5 text-[12.5px] text-muted-foreground">
                       <MapPin className="size-3.5 shrink-0" aria-hidden />

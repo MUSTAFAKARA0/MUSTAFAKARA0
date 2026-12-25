@@ -106,6 +106,7 @@ test('İlan sihirbazı: taslak, konum, fotoğraflar, fiyat, açıklama ve yayın
   await page.getByLabel('Satış fiyatı').fill('4500000');
   await page.getByRole('button', { name: /Özellikler/ }).first().click();
   await page.getByLabel('Brüt alan').fill('145');
+  await page.getByLabel('Net alan').fill('120');
   await page.getByLabel('Oda sayısı').fill('3');
   await page.getByLabel('Salon sayısı').fill('1');
   await page.getByRole('button', { name: /Açıklama/ }).first().click();

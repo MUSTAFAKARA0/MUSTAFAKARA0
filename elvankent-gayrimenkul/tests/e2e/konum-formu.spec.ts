@@ -71,7 +71,7 @@ async function draft(name: string, district?: number, pin?: { latitude: number; 
       .from('properties')
       .insert({
         organization_id: S.org, title: `${name} deneme ilanı ${RUN}`, listing_type: 'sale', property_type_id: S.type, category: 'konut', slug: '', reference_no: '', status: 'draft',
-        price: 1500000, currency: 'TRY', gross_m2: 100, description: 'Sentetik konum denemesi ilanı açıklaması. '.repeat(4),
+        price: 1500000, currency: 'TRY', gross_m2: 100, net_m2: 85, description: 'Sentetik konum denemesi ilanı açıklaması. '.repeat(4),
         ...(district ? { city_id: S.place!.city, district_id: district } : {}),
       })
       .select('id')
