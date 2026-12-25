@@ -3,6 +3,7 @@ import { Panel } from '@/components/panel/ui';
 import { ExtensionForm } from '@/components/platform/extension-form';
 import { PaymentEventsTable, type PaymentEventRow } from '@/components/platform/payment-panels';
 import { formatDate } from '@/lib/format';
+import { fillExtensionTypes } from '@/modules/billing/extension-types-read';
 import { pastCancellation, type CancellationEvent } from '@/modules/billing/manual-extension';
 import type { SessionUser } from '@/platform/auth/session';
 
@@ -18,6 +19,7 @@ export async function OrgPaymentsPanel({
   subscriptionStatus,
   renewalAt,
   extensionReady,
+  extensionTypeReady,
 }: {
   session: SessionUser;
   orgId: string;
@@ -26,11 +28,13 @@ export async function OrgPaymentsPanel({
   renewalAt: string | null;
   /** platform_extend_subscription (bekleyen migration PX) bu ortamda var mı */
   extensionReady: boolean;
+  /** uzatmanın türünü ödeme satırına yazan fonksiyon (bekleyen geçiş UT) bu ortamda var mı */
+  extensionTypeReady: boolean;
 }) {
   const [eventsRes, cancelRes] = await Promise.all([
     session.supabase
       .from('subscription_payment_events')
-      .select('id, organization_id, provider, provider_event_id, status, kind, occurred_at, created_at, period_end, amount, currency, applied')
+      .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
       .eq('organization_id', orgId)
       .order('created_at', { ascending: false })
       .limit(50),
@@ -46,14 +50,14 @@ export async function OrgPaymentsPanel({
   ]);
   const sub = subscriptionStatus && ['trialing', 'active', 'past_due'].includes(subscriptionStatus) ? { renewal_at: renewalAt } : null;
   const ready = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
-  const rows = (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[];
+  const rows = await fillExtensionTypes(session.supabase, (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[]);
   const cancelledAt = sub && !cancelRes.error ? pastCancellation((cancelRes.data ?? []) as CancellationEvent[]) : null;
 
   return (
     <Panel
       id="odemeler"
       title="Ödemeler"
-      description="Ödeme olayları ve elle dönem uzatma (havale / EFT). Ödeme alınmaz; yalnız dönem sonu ileri alınır ve olay kaydı yazılır."
+      description="Ödeme olayları ve elle dönem uzatma. Buradan ödeme alınmaz; dönem sonu ileri alınır, uzatmanın ücretsiz mi havaleyle mi ödendiği kaydedilir."
       actions={
         <Link href="/platform/odemeler" className="text-[13px] font-semibold text-primary-ink hover:underline">
           Tüm ödemeler →
@@ -73,6 +77,7 @@ export async function OrgPaymentsPanel({
             orgId={orgId}
             currentEnd={sub?.renewal_at ?? null}
             canExtend={!!sub}
+            typeReady={extensionTypeReady}
             aal2={session.mfa.aal === 'aal2'}
             pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
           />

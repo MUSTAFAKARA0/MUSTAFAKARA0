@@ -127,7 +127,9 @@ describe('PX ek', () => {
     assert.ifError((await service.from('organization_settings').insert({ organization_id: org.data.id, display_name: 'PXE denetim' })).error);
     const sub = await service.from('subscriptions').insert({ organization_id: org.data.id, plan_id: 'profesyonel', status: 'active', renewal_at: at(30) }).select('id').single();
     assert.ifError(sub.error);
-    const r = await admin.client.rpc('platform_extend_subscription', { p_org: org.data.id, p_period_end: at(60) });
+    // UT (extension_type) kuruluysa eski fonksiyon oturuma kapalıdır; türlü fonksiyon onu içeriden çağırır
+    const typed = sql("select to_regprocedure('public.platform_extend_subscription_typed(uuid,timestamptz,text,text)') is not null") === 't';
+    const r = await admin.client.rpc(typed ? 'platform_extend_subscription_typed' : 'platform_extend_subscription', { p_org: org.data.id, p_period_end: at(60), ...(typed ? { p_type: 'free' } : {}) });
     assert.ifError(r.error);
     assert.equal(r.data.result, 'applied');
     const audit = await service.from('audit_logs').select('actor_id, target_type, target_id, metadata').eq('organization_id', org.data.id).eq('action', 'subscription.extended');

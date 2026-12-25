@@ -3,6 +3,7 @@ import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PaymentEventsTable, PaymentModeCard, UnmatchedEventsTable, type PaymentEventRow, type UnmatchedRow } from '@/components/platform/payment-panels';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
+import { fillExtensionTypes } from '@/modules/billing/extension-types-read';
 import { PAYMENT_KIND_LABELS, parsePaymentFilters, paymentModeSummary, PROVIDER_LABELS } from '@/modules/billing/payment-admin';
 import { selectPaymentProvider } from '@/modules/billing/provider/registry';
 import { PAYMENT_EVENT_KINDS } from '@/modules/billing/provider/types';
@@ -13,6 +14,8 @@ export const metadata: Metadata = { title: 'Ödemeler' };
 const MISSING = ['PGRST205', 'PGRST202', '42P01', '42703'];
 /** isManualExtension kuralının sorgu karşılığı (PostgREST `or`): elle uzatma OLMAYAN olaylar */
 const NOT_MANUAL_EXTENSION = 'provider.neq.manual,provider_event_id.not.like.manual-ext-*';
+/** Havaleyle ödenen uzatma ödemedir (sütun bekleyen geçiş UT ile gelir) */
+const BANK_TRANSFER = 'extension_type.eq.bank_transfer';
 
 /**
  * P6-2 · Konsol › Ödemeler (yalnız süper yönetici): tüm ödeme olayları (süzgeç: sağlayıcı, tür, kayıt tarihi), eşleşmeyen
@@ -23,20 +26,24 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
   const raw = await searchParams;
   const f = parsePaymentFilters(raw);
 
-  let q = session.supabase
-    .from('subscription_payment_events')
-    .select('id, organization_id, provider, provider_event_id, status, kind, occurred_at, created_at, period_end, amount, currency, applied')
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (f.provider) q = q.eq('provider', f.provider);
-  if (f.kind) q = q.eq('kind', f.kind);
-  // Elle uzatma aynı türle saklanır ama ödeme değildir
-  if (f.kind === 'payment_succeeded') q = q.or(NOT_MANUAL_EXTENSION);
-  if (f.from) q = q.gte('created_at', f.from);
-  if (f.to) q = q.lte('created_at', f.to);
+  const paidOnly = f.kind === 'payment_succeeded';
+  const readEvents = (typed: boolean) => {
+    let q = session.supabase
+      .from('subscription_payment_events')
+      .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (f.provider) q = q.eq('provider', f.provider);
+    if (f.kind) q = q.eq('kind', f.kind);
+    // Elle uzatma aynı türle saklanır; yalnız "havaleyle ödendi" seçilen ödemedir
+    if (paidOnly) q = q.or(typed ? `${NOT_MANUAL_EXTENSION},${BANK_TRANSFER}` : NOT_MANUAL_EXTENSION);
+    if (f.from) q = q.gte('created_at', f.from);
+    if (f.to) q = q.lte('created_at', f.to);
+    return q;
+  };
 
-  const [eventsRes, unmatchedRes, flagRes, lastRes, selection] = await Promise.all([
-    q,
+  const [typedRes, unmatchedRes, flagRes, lastRes, selection] = await Promise.all([
+    readEvents(true),
     session.supabase
       .from('payment_unmatched_events')
       .select('id, provider, kind, occurred_at, subscription_ref_sha256, attempts, first_seen_at, last_seen_at, resolved_at')
@@ -47,7 +54,10 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
     selectPaymentProvider(process.env),
   ]);
 
-  const rows = (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[];
+  // Tür sütunu yoksa (yalnız "Ödeme alındı" süzgecinde sorulur) uzatmalar süzgeç dışında kalır ve ekran bunu söyler
+  const typeMissing = paidOnly && typedRes.error?.code === '42703';
+  const eventsRes = typeMissing ? await readEvents(false) : typedRes;
+  const rows = await fillExtensionTypes(session.supabase, (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[]);
   const orgIds = [...new Set(rows.map((r) => r.organization_id))];
   const orgsRes = orgIds.length ? await session.supabase.from('organizations').select('id, name').in('id', orgIds) : { data: [] as { id: string; name: string }[] };
   const orgNames = new Map((orgsRes.data ?? []).map((o) => [o.id, o.name]));
@@ -97,6 +107,11 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
                 Süz
               </Button>
             </form>
+            {typeMissing && (
+              <p className="border-b border-border px-5 py-3 text-[13px] text-muted-foreground sm:px-6" data-testid="extension-type-missing">
+                &quot;Havaleyle ödendi&quot; seçilmiş elle uzatmalar bu süzgeçte henüz görünmez (bekleyen veritabanı güncellemesi). Hepsini görmek için türü &quot;Tümü&quot; yapın.
+              </p>
+            )}
             {eventsReady ? (
               <PaymentEventsTable rows={rows} orgNames={orgNames} empty="Bu süzgeçte ödeme olayı yok." />
             ) : (

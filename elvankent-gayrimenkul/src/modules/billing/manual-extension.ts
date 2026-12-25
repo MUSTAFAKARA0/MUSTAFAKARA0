@@ -19,6 +19,30 @@ export const EXTENSION_PRESETS = [
 
 const DAY_MS = 86_400_000;
 
+/** Uzatmanın türü: her uzatmada seçilir, varsayılanı yoktur. "Ücretsiz" ödeme sayılmaz; "havaleyle ödendi"nin tutarı kaydedilmez. */
+export const EXTENSION_TYPES = ['free', 'bank_transfer'] as const;
+export type ExtensionType = (typeof EXTENSION_TYPES)[number];
+export const EXTENSION_TYPE_REQUIRED = 'Uzatmanın ücretsiz mi, havaleyle mi ödendiğini seçin.';
+export const EXTENSION_TYPE_LABELS: Record<ExtensionType, { choice: string; hint: string; event: string }> = {
+  free: { choice: 'Ücretsiz', hint: 'Para alınmadı. Ödeme sayılmaz.', event: 'Ücretsiz uzatma' },
+  bank_transfer: { choice: 'Havaleyle ödendi', hint: 'Para hesaba geçti. Tutar kaydedilmez; muhasebenizde tutun.', event: 'Havaleyle ödendi' },
+};
+
+export function parseExtensionType(value: unknown): ExtensionType | null {
+  return typeof value === 'string' && (EXTENSION_TYPES as readonly string[]).includes(value) ? (value as ExtensionType) : null;
+}
+
+/** Türün yazıldığı yer: ödeme satırı · yalnız işlem kaydı (bekleyen geçiş uygulanmamış) · hiçbiri */
+export type ExtensionTypeSaved = 'row' | 'audit' | 'none';
+
+/** Tür ödeme satırına yazılmadıysa kullanıcıya söylenecek ileti; yazıldıysa null */
+export function extensionTypeNotice(type: ExtensionType, saved: ExtensionTypeSaved): string | null {
+  const choice = EXTENSION_TYPE_LABELS[type].choice;
+  if (saved === 'none') return `Dönem uzatıldı ama seçiminiz (${choice}) KAYDEDİLEMEDİ. Not alın: ödeme geçmişinde görünmez, ofis silinirken yeniden sorulur. Uzatmayı yinelemeyin.`;
+  if (saved === 'audit') return `Seçiminiz (${choice}) işlem kaydına yazıldı; ödeme satırına bekleyen veritabanı güncellemesiyle geçer.`;
+  return null;
+}
+
 /** Seçilen gün → o günün sonu (İstanbul). Geçersiz ya da takvimde olmayan gün: null. */
 export function extensionEndFromDay(day: string | null | undefined): Date | null {
   return istanbulDayEnd(day);

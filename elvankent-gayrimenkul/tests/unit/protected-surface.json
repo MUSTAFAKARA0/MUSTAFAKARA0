@@ -281,6 +281,15 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/extension-apply.ts": [
+  "ExtensionClient",
+  "ExtensionInput",
+  "ExtensionTypeRecord",
+  "applyExtension"
+ ],
+ "src/modules/billing/extension-types-read.ts": [
+  "fillExtensionTypes"
+ ],
  "src/modules/billing/istanbul-day.ts": [
   "ISTANBUL_TZ",
   "addMonthsDay",
@@ -291,13 +300,20 @@
  "src/modules/billing/manual-extension.ts": [
   "CancellationEvent",
   "EXTENSION_PRESETS",
+  "EXTENSION_TYPES",
+  "EXTENSION_TYPE_LABELS",
+  "EXTENSION_TYPE_REQUIRED",
+  "ExtensionType",
+  "ExtensionTypeSaved",
   "MAX_EXTENSION_DAYS",
   "MAX_EXTENSION_NOTE",
   "extensionEndFromDay",
   "extensionError",
   "extensionOutcome",
   "extensionSuccessMessage",
+  "extensionTypeNotice",
   "normalizeExtensionNote",
+  "parseExtensionType",
   "pastCancellation",
   "presetExtensionDay"
  ],
@@ -381,6 +397,7 @@
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
+  "extensionTypeAvailable",
   "siteOnlyAvailable",
   "trialPlanChangeAvailable"
  ],

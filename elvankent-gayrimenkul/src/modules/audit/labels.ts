@@ -443,6 +443,12 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Deneme planını değiştirdi', detail: joined(`${plan(m.plan_from)} → ${plan(m.plan_to)}`, `Deneme bitişi: ${day(m.trial_ends_at)}`), tone: 'neutral' };
     case 'subscription.extended':
       return { text: 'Abonelik dönemini uzattı', detail: `Dönem sonu: ${day(m.period_end_from)} → ${day(m.period_end_to)}`, tone: 'neutral' };
+    case 'subscription.extension_type':
+      return {
+        text: 'Uzatmanın türünü kaydetti',
+        detail: pick({ free: 'Ücretsiz uzatma', bank_transfer: 'Havaleyle ödendi (tutar kaydedilmez)' }, m.extension_type),
+        tone: 'neutral',
+      };
     case 'subscription.extension_rejected':
       return {
         text: 'Abonelik dönemini uzatma isteği reddedildi',

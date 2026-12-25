@@ -23,7 +23,7 @@ import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDa
 import { isUuid } from '@/lib/utils';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
-import { extensionAvailable, siteOnlyAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
+import { extensionAvailable, extensionTypeAvailable, siteOnlyAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
@@ -51,7 +51,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEnded = await listOpenEndedOrgIds(session, org.id);
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
-  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady, siteOnlyReady, siteOnlyRes] = await Promise.all([
+  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady, siteOnlyReady, siteOnlyRes, extensionTypeReady] = await Promise.all([
     session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT }),
     listAuditLogs(session.supabase, { orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
@@ -66,6 +66,8 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     org.subscription_status === 'trialing' ? trialPlanChangeAvailable(session.supabase) : Promise.resolve(true),
     siteOnlyAvailable(session.supabase),
     session.supabase.rpc('public_site_only', { p_org: id }),
+    // UT · yoksa uzatmanın türü yalnız işlem kaydına yazılır; form bunu söyler
+    extensionTypeAvailable(session.supabase),
   ]);
   const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
@@ -187,7 +189,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             {org.subscription_status === 'trialing' && <TrialEndForm key={org.trial_ends_at} orgId={org.id} endsAt={org.trial_ends_at} termRule={termRule('trial', policy)} />}
           </Panel>
 
-          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} extensionReady={extensionReady} />
+          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} extensionReady={extensionReady} extensionTypeReady={extensionTypeReady} />
 
           <Panel title="Alan adları" description="TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.">
             <PlatformDomainsPanel session={session} orgId={org.id} fallbackUrl={tenant?.siteAddress ?? null} />

@@ -202,9 +202,15 @@ describe('BU-05 ödeme olayı süzgeçleri', () => {
     assert.equal(eventLabel({ ...ext, provider_event_id: 'havale-2027-001' }).label, 'Ödeme alındı');
     assert.equal(eventLabel({ ...ext, provider: 'iyzico', provider_event_id: 'evt_1' }).label, 'Ödeme alındı');
     assert.equal(eventLabel({ ...ext, provider: 'iyzico' }).label, 'Ödeme alındı', 'başka sağlayıcının aynı önekli kimliği uzatma sayılmaz');
-    // Ofis sayfası ayrımı yapabilmek için iki sütunu da okur; konsolun "Ödeme alındı" süzgeci uzatmaları getirmez
-    assert.match(read('src/app/admin/(panel)/abonelik/page.tsx'), /\.from\('subscription_payment_events'\)\s+\.select\('[^']*\bprovider, provider_event_id\b/);
-    assert.match(read('src/app/platform/(konsol)/odemeler/page.tsx'), /if \(f\.kind === 'payment_succeeded'\) q = q\.or\(NOT_MANUAL_EXTENSION\)/);
+    // Üç ödeme listesi de türü okur (sütun yokken düşmeyen sorgu + işlem kaydı); konsolun "Ödeme alındı" süzgeci yalnız havaleyle ödenen
+    // uzatmayı getirir, tür sütunu yoksa hiçbirini
+    for (const f of ['src/app/admin/(panel)/abonelik/page.tsx', 'src/components/platform/org-payments.tsx', 'src/app/platform/(konsol)/odemeler/page.tsx']) {
+      assert.match(read(f), /\.from\('subscription_payment_events'\)\s+\.select\('\*'\)/, f);
+      assert.match(read(f), /fillExtensionTypes\(/, f);
+    }
+    const list = read('src/app/platform/(konsol)/odemeler/page.tsx');
+    assert.match(list, /const paidOnly = f\.kind === 'payment_succeeded';/);
+    assert.match(list, /if \(paidOnly\) q = q\.or\(typed \? `\$\{NOT_MANUAL_EXTENSION\},\$\{BANK_TRANSFER\}` : NOT_MANUAL_EXTENSION\)/);
   });
 });
 
@@ -254,8 +260,11 @@ describe('BU-07 yüzey kuralları', () => {
     const fn = body.slice(0, body.indexOf('\n}\n'));
     assert.match(fn, /requireSuperAdmin\(\)/);
     assert.match(fn, /mfa\.aal !== 'aal2'/);
-    assert.match(fn, /rpc\('platform_extend_subscription'/);
-    assert.doesNotMatch(fn, /p_event_id|platform_apply_payment_event/);
+    assert.match(fn, /applyExtension\(\s*session\.supabase,/, 'uzatma kişinin kendi oturumuyla');
+    const apply = read('src/modules/billing/extension-apply.ts');
+    assert.match(apply, /rpc\('platform_extend_subscription_typed'/);
+    assert.match(apply, /rpc\('platform_extend_subscription'/);
+    assert.doesNotMatch(fn + apply, /p_event_id|platform_apply_payment_event/);
   });
   test('çevrimiçi ödeme kilidi arayüzden değiştirilemez (salt gösterim)', () => {
     for (const f of ['src/app/actions/billing.ts', 'src/app/actions/platform.ts', 'src/app/platform/(konsol)/odemeler/page.tsx', 'src/components/platform/payment-panels.tsx']) {

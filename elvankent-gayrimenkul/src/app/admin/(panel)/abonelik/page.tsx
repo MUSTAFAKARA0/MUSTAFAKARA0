@@ -10,6 +10,7 @@ import { deleteBillingProfile } from '@/app/actions/billing';
 import { formatDate } from '@/lib/format';
 import { maskTaxNumber, type TaxKind } from '@/modules/billing/billing-profile';
 import { onlinePaymentStatus } from '@/modules/billing/online-status';
+import { fillExtensionTypes } from '@/modules/billing/extension-types-read';
 import { ENTITLEMENT_PHASE_LABELS, eventLabel } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
 import { getPlatformContact } from '@/modules/platform/public-contact';
@@ -42,7 +43,7 @@ export default async function SubscriptionPage() {
     ctx.supabase.from('org_billing_profiles').select('legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email, updated_at').eq('organization_id', ctx.org.id).maybeSingle(),
     ctx.supabase
       .from('subscription_payment_events')
-      .select('id, provider, provider_event_id, status, kind, occurred_at, created_at, amount, currency, period_end')
+      .select('*') // provider, provider_event_id ve bekleyen geçişle gelen extension_type etikete girer; adıyla istenirse sütun yokken sorgu düşer
       .eq('organization_id', ctx.org.id)
       .order('created_at', { ascending: false })
       .limit(50),
@@ -60,7 +61,7 @@ export default async function SubscriptionPage() {
   const rows = comparePlans(plans, featuresRes.error ? null : (featuresRes.data ?? []), sub?.plan_id ?? ctx.plan.id);
   const billingReady = !(profileRes.error && MISSING.includes(profileRes.error.code ?? ''));
   const profile = profileRes.data;
-  const events = eventsRes.error ? [] : (eventsRes.data ?? []);
+  const events = await fillExtensionTypes(ctx.supabase, eventsRes.error ? [] : (eventsRes.data ?? []));
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
 
   return (
@@ -176,7 +177,7 @@ export default async function SubscriptionPage() {
                           <Badge variant={l.tone}>{l.label}</Badge>
                         </Td>
                         <Td label="Tutar">
-                          <span className="numeric">{money(e.amount, e.currency)}</span>
+                          {e.extension_type === 'bank_transfer' && e.amount === null ? 'Tutar yazılmadı' : <span className="numeric">{money(e.amount, e.currency)}</span>}
                         </Td>
                         <Td label="Dönem sonu">
                           <span className="numeric">{e.period_end ? formatDate(e.period_end) : '—'}</span>

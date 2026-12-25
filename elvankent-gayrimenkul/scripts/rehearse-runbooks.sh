@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -250,6 +250,11 @@ guard_check demand_radar org_feature_grants \
 guard_check site_only org_feature_grants \
   "insert into public.org_feature_grants (organization_id, feature_key, enabled, reason) select id, 'org.site_only', true, 'so-prova' from public.organizations limit 1" \
   "reason = 'so-prova'" "yalnız site ve ilan kipinde ofis var"
+
+# UT: turu yalniz satirda yazili uzatma varken 05 durur (tur bilgisi sessizce silinmez)
+guard_check extension_type subscription_payment_events \
+  "insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, extension_type) select id, 'manual', 'ut-prova', 'succeeded', 'free' from public.organizations limit 1" \
+  "provider_event_id = 'ut-prova'" "1 uzatmanın türü yalnız satırda yazılı"
 
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
 echo "TAMAM: $ran runbook denendi; hepsi yeniden uygulanmis durumda"

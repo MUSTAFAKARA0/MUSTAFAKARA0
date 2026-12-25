@@ -23,6 +23,7 @@ export interface PaymentEventRow {
   amount: number | null;
   currency: string | null;
   applied: boolean;
+  extension_type?: string | null;
 }
 
 const money = (amount: number | null, currency: string | null) =>
@@ -65,7 +66,7 @@ export function PaymentEventsTable({ rows, orgNames, empty }: { rows: PaymentEve
                 <Badge variant={l.tone}>{l.label}</Badge>
               </Td>
               <Td label="Tutar">
-                <span className="numeric">{money(r.amount, r.currency)}</span>
+                {r.extension_type === 'bank_transfer' && r.amount === null ? 'Tutar yazılmadı' : <span className="numeric">{money(r.amount, r.currency)}</span>}
               </Td>
               <Td label="Dönem sonu">
                 <span className="numeric">{r.period_end ? formatDate(r.period_end) : '—'}</span>

@@ -22,7 +22,8 @@ Havale / EFT ile alınan ödemenin konsoldaki karşılığıdır. **Gerçek tahs
 | Değişmeyen | `platform_apply_payment_event`, `platform_record_payment_event`, `platform_set_org_plan`, ödeme olayı okuma kuralı, `accept_online_payments`, `enforce_*` bayrakları |
 | Mevcut veri | Güncellenmez (yalnız fonksiyon eklenir) |
 | Kod sırası | Serbest: fonksiyon yokken konsol formu "henüz etkin değil" der, hiçbir şey yazılmaz |
-| Geri alma | `05_rollback.sql` yalnız fonksiyonu kaldırır; yazılmış olaylar, notlar ve denetim kayıtları kalır (veri durağı gerekmez). **PP geri alınacaksa önce bu betik** |
+| Geri alma | `05_rollback.sql` yalnız fonksiyonu kaldırır; yazılmış olaylar, notlar ve denetim kayıtları kalır (veri durağı gerekmez). **PP geri alınacaksa önce bu betik**; `extension_type` kuruluysa önce o geri alınır (yoksa DUR) |
+| Sonraki paket | `extension_type` uygulanınca bu fonksiyon oturuma kapanır ve yalnız türü zorunlu isteyen fonksiyon içeriden çağırır; `04`'ün 2. satırı o zaman HATA verir. Bu paketin `03`'ü yeniden çalıştırılırsa `extension_type`'ın `03`'ü de yeniden çalıştırılır |
 
 **Sıra:** Taze yedek → 01 (DUR yok) → 02 (sakla) → 03 → 04 (1–4 TAMAM; 5. satır 02 ile aynı sayılar).
 

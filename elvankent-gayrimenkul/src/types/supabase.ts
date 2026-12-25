@@ -3374,6 +3374,7 @@ export type Database = {
           amount: number | null
           currency: Database["public"]["Enums"]["currency_code"] | null
           payload_sha256: string | null
+          extension_type?: string | null
           applied: boolean
           created_by: string | null
           created_at: string
@@ -4198,6 +4199,10 @@ export type Database = {
       }
       platform_extend_subscription: {
         Args: { p_org: string; p_period_end: string; p_note?: string }
+        Returns: Json
+      }
+      platform_extend_subscription_typed: {
+        Args: { p_org: string; p_period_end: string; p_type: string; p_note?: string }
         Returns: Json
       }
       platform_set_org_plan: {
