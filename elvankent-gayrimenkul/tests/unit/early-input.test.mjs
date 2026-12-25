@@ -15,6 +15,12 @@ test('ERY-01 betik geçerli, küçük ve satır içi yazılabilir', () => {
   assert.doesNotThrow(() => new Function(EARLY_INPUT_SCRIPT));
   assert.doesNotMatch(EARLY_INPUT_SCRIPT, /<\/script|<!--/i);
   assert.ok(Buffer.byteLength(EARLY_INPUT_SCRIPT) < 6 * 1024);
+  // Açıklama ve girinti sayfaya gitmez
+  assert.doesNotMatch(EARLY_INPUT_SCRIPT, /^\s*\/\/|^\s+/m);
+  // Boşluk kısaltması metinlere dokunmasın: kaynaktaki betikte boşluk içeren tırnaklı metin ya da desen yok
+  const source = readFileSync(new URL('../../src/lib/early-input.ts', import.meta.url), 'utf8').split('EARLY_INPUT_SCRIPT = `')[1].split('`')[0];
+  const code = source.replace(/^\s*\/\/.*$/gm, '');
+  assert.deepEqual((code.match(/'[^'\n]*'/g) ?? []).filter((t) => /\s/.test(t)), []);
   assert.doesNotMatch(EARLY_INPUT_SCRIPT, /fetch\(|localStorage|sessionStorage|document\.cookie/);
 });
 
