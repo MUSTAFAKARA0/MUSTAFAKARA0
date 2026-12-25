@@ -443,7 +443,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Deneme planını değiştirdi', detail: joined(`${plan(m.plan_from)} → ${plan(m.plan_to)}`, `Deneme bitişi: ${day(m.trial_ends_at)}`), tone: 'neutral' };
     case 'subscription.extended':
       return { text: 'Abonelik dönemini uzattı', detail: `Dönem sonu: ${day(m.period_end_from)} → ${day(m.period_end_to)}`, tone: 'neutral' };
-    // Bu iki kayıt yalnız konsolda okunur; ofis üyesine veritabanı kapatır (audit_extension_platform_only)
+    // Tür, düzeltme ve iade kayıtları yalnız konsolda okunur; ofis üyesine veritabanı kapatır (audit_extension_platform_only, audit_refund_platform_only)
     case 'subscription.extension_type':
       return {
         text: 'Uzatmanın türünü kaydetti',
@@ -456,6 +456,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
         detail: pick({ free: 'Yeni hâli: Ücretsiz uzatma', bank_transfer: 'Yeni hâli: Havaleyle ödendi' }, m.extension_type),
         tone: 'neutral',
       };
+    case 'subscription.refund_added':
+      return { text: 'Havale iadesi kaydetti', detail: null, tone: 'neutral' };
+    case 'subscription.refund_corrected':
+      return { text: 'İade kaydına düzeltme ekledi', detail: m.voided === true ? 'Yeni hâli: geçersiz sayıldı' : null, tone: 'neutral' };
     case 'subscription.extension_rejected':
       return {
         text: 'Abonelik dönemini uzatma isteği reddedildi',
