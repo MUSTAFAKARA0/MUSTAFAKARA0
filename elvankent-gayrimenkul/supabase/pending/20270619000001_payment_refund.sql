@@ -15,7 +15,8 @@
 -- 2) DÖNEMİ İLERİ ALAN YOLLAR
 --   * platform_set_org_plan_typed ve platform_set_trial_end_typed: dönem sonu / deneme bitişi (Türkiye günü olarak) ileri gidiyorsa tür
 --     zorunludur ve UT ile aynı ödeme satırı aynı işlemde yazılır. İleri gitmiyorsa tür sorulmaz; gönderilirse 'not_an_extension'.
---   * Türsüz eski iki fonksiyonun oturumla çağrılması kapatılır. Süren denemede paket değişikliği (TP) bitişi korur, sorulmaz. Yeni ofisin
+--   * Türsüz eski iki fonksiyonun oturumla çağrılması kapatılır. platform_apply_payment_event de oturuma kapanır: seçimsiz dönem yazardı;
+--     sağlayıcı bildirimi onu sunucu anahtarıyla, "Dönemi uzat" fonksiyonun içinden çağırır (ikisi de etkilenmez). Süren denemede paket değişikliği (TP) bitişi korur, sorulmaz. Yeni ofisin
 --     açılışındaki ilk deneme (platform_create_organization) uzatma değildir.
 -- 3) PLATFORM YÖNETİCİSİNİN KİMLİĞİ
 --   * Platformun ofis üzerinde yaptığı işlemde audit_logs satırına ad ve kimlik yerine "KARAYS" yazılır; gerçek kişi audit_platform_actors
@@ -23,7 +24,7 @@
 --     kodları ve ofisin üyesi olmayan süper yöneticinin her işlemi. Var olan satırlar da taşınır; 05 hepsini geri yazar.
 --   * Yazanı taşıyan ödeme satırı (created_by) ofise kapanır; ofis bu satırları office_payments() ile yazansız ve geçerli iadeleriyle okur.
 --
--- Tekrar çalıştırılabilir. UT'nin, ST'nin ya da H'nin 03'ü sonradan yeniden çalıştırılırsa bu dosya da yeniden çalıştırılır.
+-- Tekrar çalıştırılabilir. UT'nin, ST'nin, H'nin ya da PP'nin 03'ü sonradan yeniden çalıştırılırsa bu dosya da yeniden çalıştırılır.
 --
 -- GERİ DÖNÜŞ: (05_rollback.sql; iade kaydı varsa DURUR, önce yönetici adlarını işlem kaydına geri yazar)
 --   drop trigger if exists zz_audit_logs_platform_actor on public.audit_logs;
@@ -47,6 +48,7 @@
 --   drop function if exists public.extension_event_write(uuid, uuid, timestamptz, text, numeric, date, text);
 --   grant execute on function public.platform_set_org_plan(uuid, text, public.subscription_status, timestamptz) to authenticated;
 --   grant execute on function public.platform_set_trial_end(uuid, timestamptz) to authenticated;
+--   grant execute on function public.platform_apply_payment_event(text, text, public.payment_event_kind, timestamptz, text, uuid, timestamptz, numeric, public.currency_code, text) to authenticated;
 -- =============================================================================
 
 create table if not exists public.subscription_extension_refunds (
@@ -487,6 +489,7 @@ revoke all on function public.platform_set_trial_end_typed(uuid, timestamptz, te
 grant execute on function public.platform_set_trial_end_typed(uuid, timestamptz, text, numeric, date, text) to authenticated;
 revoke execute on function public.platform_set_org_plan(uuid, text, public.subscription_status, timestamptz) from authenticated;
 revoke execute on function public.platform_set_trial_end(uuid, timestamptz) from authenticated;
+revoke execute on function public.platform_apply_payment_event(text, text, public.payment_event_kind, timestamptz, text, uuid, timestamptz, numeric, public.currency_code, text) from authenticated;
 
 -- ---- Ofise kapalı okumalar
 drop policy if exists subscription_payment_events_actor_platform_only on public.subscription_payment_events;

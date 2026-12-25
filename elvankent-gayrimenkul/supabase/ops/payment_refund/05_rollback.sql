@@ -47,6 +47,7 @@ drop function if exists public.platform_set_trial_end_typed(uuid, timestamptz, t
 drop function if exists public.extension_event_write(uuid, uuid, timestamptz, text, numeric, date, text);
 grant execute on function public.platform_set_org_plan(uuid, text, public.subscription_status, timestamptz) to authenticated;
 grant execute on function public.platform_set_trial_end(uuid, timestamptz) to authenticated;
+grant execute on function public.platform_apply_payment_event(text, text, public.payment_event_kind, timestamptz, text, uuid, timestamptz, numeric, public.currency_code, text) to authenticated;
 notify pgrst, 'reload schema';
 
 do $kontrol$
@@ -55,7 +56,8 @@ begin
      or to_regclass('public.subscription_extension_refunds') is not null or to_regclass('public.audit_platform_actors') is not null
      or exists (select 1 from pg_policies where schemaname = 'public' and policyname in ('subscription_payment_events_actor_platform_only', 'audit_refund_platform_only'))
      or not has_function_privilege('authenticated', 'public.platform_set_org_plan(uuid,text,public.subscription_status,timestamp with time zone)', 'execute')
-     or not has_function_privilege('authenticated', 'public.platform_set_trial_end(uuid,timestamptz)', 'execute') then
+     or not has_function_privilege('authenticated', 'public.platform_set_trial_end(uuid,timestamptz)', 'execute')
+     or not coalesce(has_function_privilege('authenticated', to_regprocedure('public.platform_apply_payment_event(text,text,public.payment_event_kind,timestamptz,text,uuid,timestamptz,numeric,public.currency_code,text)'), 'execute'), false) then
     raise exception 'KONTROL: fonksiyon, tablo ya da okuma kuralı kaldı, ya da eski fonksiyonların yetkisi dönmedi; işlem geri alınıyor';
   end if;
 end

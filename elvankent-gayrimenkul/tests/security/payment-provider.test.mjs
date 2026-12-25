@@ -8,12 +8,12 @@
  *   PP-02  billing.manage olmayan (yönetici, danışman) ve anon fatura profiline erişemez; süper yönetici erişir
  *   PP-03  plan eşlemesi kiracıya ve anon'a kapalı; yalnız süper yönetici yazar
  *   PP-04  çevrimiçi ödeme kilidi: ofis sahibi ve service_role değiştiremez; süper yönetici değiştirir ve denetime düşer
- *   PP-05  platform_apply_payment_event yalnız service_role ve süper yönetici; kurum yalnız bizim eşlememizden bulunur
+ *   PP-05  platform_apply_payment_event yalnız service_role (payment_refund öncesinde aal2 süper yönetici de); kurum yalnız bizim eşlememizden bulunur
  *          (bilinmeyen referans satır yazmaz; kurum uyuşmazlığı reddedilir; sağlayıcı olayında referans zorunlu)
  *   PP-06  veritabanı = durum makinesi (src/modules/billing/state.ts): 5 olay × 5 durum
  *   PP-07  sırasız olay: eski başarısızlık past_due yapmaz; abonelik iptali dönem sonunda; iade yalnız kayıt; aşama doğru
  *   PP-08  tekrar ve eşzamanlı olay: tek uygulama; tür-durum tutarlılık kuralı; L'nin eski fonksiyonu değişmeden çalışır
- *   PP-12  (B-1) olay uygulama yalnız service_role ve aal2 süper yönetici: MFA bayrağı kapalıyken bile aal1 süper yönetici
+ *   PP-12  (B-1) olay uygulama yalnız service_role ve (payment_refund öncesinde) aal2 süper yönetici: MFA bayrağı kapalıyken bile aal1 süper yönetici
  *          reddedilir (bayrak yalnız geri alınan işlem içinde kapatılır)
  *   PP-13  (B-1 sınıfı) PP tablolarının süper yönetici dalı aal2 ister: MFA bayrağı kapalıyken aal1 süper yönetici fatura
  *          profili, plan eşlemesi ve eşleşmeyen olayları okuyamaz, plan eşlemesine / fatura profiline yazamaz; aal2 yapabilir;
@@ -92,6 +92,14 @@ async function addMember(org, role, label) {
 
 const profile = (org, extra = {}) => ({ organization_id: org, legal_name: 'Örnek Emlak Ltd. Şti.', tax_kind: 'vkn', tax_number: '1234567890', tax_office: 'Kadıköy', city: 'İstanbul', district: 'Kadıköy', address_line: 'Örnek Mah. Test Sk. No 1', billing_email: `fatura-${RUN}@example.test`, ...extra });
 const apply = (client, args) => client.rpc('platform_apply_payment_event', args);
+let serverOnly = false;
+/** aal2 süper yönetici oturumu: IK öncesi olayı işler; IK sonrası reddedilir ve satır yazılmaz */
+const superApply = async (args) => {
+  const r = await apply(superAdmin.client, args);
+  if (!serverOnly) return assert.equal(r.data, 'recorded');
+  assert.equal(r.error?.code, '42501');
+  assert.deepEqual((await service.from('subscription_payment_events').select('id').eq('provider_event_id', args.p_event_id)).data, []);
+};
 const ev = (ref, id, kind, extra = {}) => ({ p_provider: 'fake', p_event_id: `${RUN}-${id}`, p_kind: kind, p_occurred_at: at(-1), p_subscription_ref: ref, ...(kind === 'payment_succeeded' ? { p_period_end: at(40) } : {}), ...extra });
 const subRow = async (id) => {
   const r = await service.from('subscriptions').select('status, renewal_at, cancelled_at').eq('id', id).single();
@@ -116,6 +124,11 @@ before(async () => {
     return;
   }
   prevFlag = await flagValue();
+  // IK (payment_refund) uygulanmışsa olay fonksiyonu süper yönetici oturumuna da kapalıdır (seçimsiz dönem yazılmasın); yalnız sunucu anahtarı çağırır
+  const refund = await service.from('subscription_extension_refunds').select('id').limit(1);
+  if (refund.error && !/schema cache|PGRST20[0-9]|does not exist/i.test(`${refund.error.code} ${refund.error.message}`)) throw refund.error;
+  serverOnly = !refund.error;
+  if (!serverOnly && process.env.CI) throw new Error('CI: payment_refund geçişi uygulanmamış');
   superAdmin = await makeUser('platform');
   assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', superAdmin.id)).error);
   await elevateToAal2(superAdmin.client, `pp-${RUN}`);
@@ -233,12 +246,12 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     const before = await subRow(a.subId);
     assert.ok((await apply(anon, ev(ref, 'anon', 'payment_succeeded'))).error, 'anon olay uyguladı');
     const own = await apply(a.owner.client, ev(ref, 'own', 'payment_succeeded'));
-    assert.ok(own.error && /forbidden/.test(own.error.message), 'ofis sahibi kendi aboneliğini uzattı');
+    assert.equal(own.error?.code, '42501', 'ofis sahibi kendi aboneliğini uzattı');
     assert.deepEqual(await subRow(a.subId), before);
     assert.equal(((await service.from('subscription_payment_events').select('id').in('provider_event_id', [`${RUN}-anon`, `${RUN}-own`])).data ?? []).length, 0);
-    // service_role ve süper yönetici çağırır
+    // service_role çağırır; süper yönetici yalnız IK öncesinde
     assert.equal((await apply(service, ev(ref, 'svc', 'payment_pending'))).data, 'recorded');
-    assert.equal((await apply(superAdmin.client, ev(ref, 'sa', 'payment_pending'))).data, 'recorded');
+    await superApply(ev(ref, 'sa', 'payment_pending'));
     // Kurum gövdeden değil eşlemeden: başka kurum kimliği verilirse red; bilinmeyen referans satır yazmaz
     const mismatch = await apply(service, ev(ref, 'mm', 'payment_pending', { p_org: b.id }));
     assert.ok(mismatch.error && /org_mismatch/.test(mismatch.error.message));
@@ -249,7 +262,9 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     // Sağlayıcı olayında referans zorunlu (yalnız kurum kimliğiyle olmaz); manual olay kurum kimliğiyle
     const noRef = await apply(service, { p_provider: 'fake', p_event_id: `${RUN}-noref`, p_kind: 'payment_pending', p_occurred_at: at(-1), p_org: b.id });
     assert.ok(noRef.error && /subscription_ref_required/.test(noRef.error.message));
-    assert.equal((await apply(superAdmin.client, { p_provider: 'manual', p_event_id: `${RUN}-man`, p_kind: 'payment_pending', p_occurred_at: at(-1), p_org: b.id })).data, 'recorded');
+    const elle = { p_provider: 'manual', p_event_id: `${RUN}-man`, p_kind: 'payment_pending', p_occurred_at: at(-1), p_org: b.id };
+    await superApply(elle);
+    assert.equal((await apply(service, { ...elle, p_event_id: `${RUN}-man2` })).data, 'recorded');
     // Geçersiz girdi: gelecekte olay, eksik dönem sonu, bozuk özet
     for (const bad of [{ p_occurred_at: at(1) }, { p_period_end: null }, { p_payload_sha256: 'abc' }]) {
       assert.ok((await apply(service, { ...ev(ref, `bad-${Object.keys(bad)[0]}`, 'payment_succeeded'), ...bad })).error, JSON.stringify(bad));
@@ -427,7 +442,7 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     await service.from('payment_unmatched_events').delete().like('provider_event_id', `${RUN}-%`);
   });
 
-  test('PP-12 (B-1) olay uygulama: aal1 süper yönetici (MFA bayrağı kapalıyken) çağıramaz; aal2 süper yönetici ve service_role çağırır', async (t) => {
+  test('PP-12 (B-1) olay uygulama: aal1 süper yönetici (MFA bayrağı kapalıyken) çağıramaz; aal2 süper yönetici yalnız payment_refund öncesinde; service_role çağırır', async (t) => {
     if (skip) return t.skip(skip);
     if (!dbUrl || !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl)) return t.skip('DB_URL yerel değil / yok');
     const org = await makeOrg('aalapply', { status: 'past_due', renewal_at: at(-2) });
@@ -452,22 +467,26 @@ describe('PP ödeme sağlayıcısı çekirdeği', () => {
     const weakRun = psql(sql('aal1', 'aal1'));
     assert.equal(weakRun.status, 0, weakRun.out);
     assert.match(weakRun.out, /SA=true/, `ön koşul: MFA bayrağı kapalıyken aal1 süper yönetici is_super_admin() = true olmalı: ${weakRun.out}`);
-    assert.match(weakRun.out, /RED=42501 forbidden/, `aal1 süper yönetici olay uyguladı: ${weakRun.out}`);
+    assert.match(weakRun.out, serverOnly ? /RED=42501 permission denied/ : /RED=42501 forbidden/, `aal1 süper yönetici olay uyguladı: ${weakRun.out}`);
     assert.match(weakRun.out, /SATIR=0/, `aal1 çağrısı satır yazdı: ${weakRun.out}`);
     assert.match(weakRun.out, /DURUM=past_due/);
-    // Karşı kontrol: aynı kullanıcı aal2 oturumla uygular (işlem geri alınır)
+    // Karşı kontrol: aynı kullanıcı aal2 oturumla uygular (işlem geri alınır); IK sonrası o da reddedilir
     const strong = psql(sql('aal2', 'aal2'));
     assert.equal(strong.status, 0, strong.out);
-    assert.match(strong.out, /SONUC=applied/, strong.out);
-    assert.match(strong.out, /SATIR=1/);
-    assert.match(strong.out, /DURUM=active/);
+    assert.match(strong.out, serverOnly ? /RED=42501 permission denied/ : /SONUC=applied/, strong.out);
+    assert.match(strong.out, serverOnly ? /SATIR=0/ : /SATIR=1/);
+    assert.match(strong.out, serverOnly ? /DURUM=past_due/ : /DURUM=active/);
+    // Gövdedeki aal2 koşulu yetkiden bağımsız durur: yetki işlemin içinde geri verilse de aal1 reddedilir
+    const govde = psql(sql('aal1', 'aal1').replace('begin;', 'begin; grant execute on function public.platform_apply_payment_event(text, text, public.payment_event_kind, timestamptz, text, uuid, timestamptz, numeric, public.currency_code, text) to authenticated;'));
+    assert.match(govde.out, /RED=42501 forbidden/, govde.out);
+    assert.match(govde.out, /SATIR=0/);
     // Geri alınan işlemler kalıcı iz bırakmadı; bayrak açık
     assert.deepEqual(await subRow(org.subId), before);
     assert.equal(((await service.from('subscription_payment_events').select('id').in('provider_event_id', [`${RUN}-aal1`, `${RUN}-aal2`])).data ?? []).length, 0);
     assert.equal((await service.from('platform_settings').select('require_platform_admin_mfa').eq('id', true).single()).data.require_platform_admin_mfa, true);
     // API yolu: aal2 süper yönetici (gerçek TOTP) ve service_role (webhook yolu) çağırır
     const manual = (id) => ({ p_provider: 'manual', p_event_id: `${RUN}-${id}`, p_kind: 'payment_pending', p_occurred_at: at(-1), p_org: org.id });
-    assert.equal((await apply(superAdmin.client, manual('api-sa'))).data, 'recorded');
+    await superApply(manual('api-sa'));
     assert.equal((await apply(service, manual('api-svc'))).data, 'recorded');
     // aal1 API oturumu (bayrak açık): is_super_admin() zaten false → forbidden
     const weakApi = await apply(weak.client, manual('api-weak'));

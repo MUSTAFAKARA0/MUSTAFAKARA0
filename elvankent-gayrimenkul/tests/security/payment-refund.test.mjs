@@ -12,7 +12,7 @@
  *   IK-08  ofis sahibi yalnız geçerli tutar ve tarihi görür; ofis yöneticisi, danışman ve başka ofis hiçbirini göremez
  *   IK-10  plan ataması dönemi ileri alıyorsa tür zorunlu, ödeme satırı aynı işlemde; almıyorsa sorulmaz
  *   IK-11  deneme bitişi ileri alınırken de aynı
- *   IK-12  türsüz eski fonksiyonlar kapalı; yetkisizler ve iç fonksiyon
+ *   IK-12  türsüz eski fonksiyonlar ve ödeme olayı oturuma kapalı; yetkisizler ve iç fonksiyon
  *   IK-20  ofis, platform işleminin yapanını hiçbir okumada göremez; konsol görür
  *   IK-21  ofisin üyesi olan yöneticinin ofis işlemi kendi adıyla kalır; üye olmayanınki kapanır
  */
@@ -351,7 +351,7 @@ describe('IK dönemi ileri alan yollar', () => {
     assert.deepEqual(ikili.map((r) => r.error?.message ?? r.data.result).sort(), ['not_an_extension', 'updated']);
   });
 
-  test('IK-12 türsüz eski yollar oturuma kapalı; yetkisizler ve iç fonksiyon', async (t) => {
+  test('IK-12 türsüz yollar (plan, deneme, ödeme olayı) oturuma kapalı; yetkisizler ve iç fonksiyon', async (t) => {
     if (skip) return t.skip(skip);
     const o = await kur('r', DENEME(10));
     const once = iz(o.id);
@@ -359,6 +359,8 @@ describe('IK dönemi ileri alan yollar', () => {
       assert.equal((await c.rpc('platform_set_org_plan', { p_org: o.id, p_plan: 'profesyonel', p_status: 'active', p_renewal_at: gun(60) })).error?.code, '42501', `${kim} plan`);
       assert.equal((await c.rpc('platform_set_trial_end', { p_org: o.id, p_ends_at: gun(60) })).error?.code, '42501', `${kim} deneme`);
       assert.equal((await c.rpc('extension_event_write', { p_org: o.id, p_subscription: null, p_period_end: gun(60), p_type: 'free', p_amount: null, p_paid_on: null, p_document_no: null })).error?.code, '42501', `${kim} iç fonksiyon`);
+      // Ödeme olayı seçimsiz dönem yazar: yalnız sunucu anahtarı (sağlayıcı bildirimi) çağırır, süper yönetici oturumu da çağıramaz
+      if (c !== service) assert.equal((await c.rpc('platform_apply_payment_event', { p_provider: 'manual', p_event_id: `ik12-${randomUUID()}`, p_kind: 'payment_succeeded', p_occurred_at: new Date().toISOString(), p_org: o.id, p_period_end: gun(300) })).error?.code, '42501', `${kim} ödeme olayı`);
       if (c === sup.client) continue;
       assert.equal((await plan(c, o.id, { p_renewal_at: gun(60), ...UCRETSIZ })).error?.code, '42501', `${kim} yeni plan`);
       assert.equal((await deneme(c, o.id, 60, UCRETSIZ)).error?.code, '42501', `${kim} yeni deneme`);
@@ -366,6 +368,13 @@ describe('IK dönemi ileri alan yollar', () => {
     // Abonelik satırı oturumla doğrudan da değişmez
     for (const c of [sup.client, o.u.sahip.client]) assert.ok((await c.from('subscriptions').update({ trial_ends_at: gun(99) }).eq('organization_id', o.id).select('id')).error);
     assert.equal(iz(o.id), once);
+    // Kapalı küme: oturuma açık olup aboneliği yazan ya da türsüz iç yola giden her fonksiyon burada adıyla sayılır; yeni yol eklenirse düşer
+    const yazan = psql(`select string_agg(distinct proname, ' ' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute')
+      and prosrc ~* '(insert into|update|delete from)\\s+public\\.subscriptions\\M|public\\.(platform_apply_payment_event|platform_set_org_plan|platform_set_trial_end|platform_extend_subscription|platform_record_payment_event)\\s*\\('`);
+    assert.equal(yazan, 'platform_change_trial_plan platform_create_organization platform_extend_subscription_typed platform_set_org_plan_typed platform_set_trial_end_typed');
+    for (const n of ['subscriptions', 'subscription_payment_events']) assert.equal(psql(`select string_agg(privilege_type, ',') from information_schema.role_table_grants where table_schema = 'public' and table_name = '${n}' and grantee in ('authenticated', 'anon')`), 'SELECT', n);
+    // Sunucu anahtarının bildirim yolu çalışmaya devam eder
+    assert.equal(ok(await service.rpc('platform_apply_payment_event', { p_provider: 'manual', p_event_id: `ik12-${randomUUID()}`, p_kind: 'payment_pending', p_occurred_at: new Date(Date.now() - 60_000).toISOString(), p_org: o.id })), 'recorded');
   });
 });
 
