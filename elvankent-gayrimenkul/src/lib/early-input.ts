@@ -13,13 +13,28 @@
  * Bir alanın aktarılması formu yeniden çizdirir ve sırası gelmemiş alanları eski değerine döndürür; bu yüzden değer yazıldığı
  * anda saklanır ve aktarımın forma ulaştığı sonraki turda doğrulanır (ulaşmadıysa en çok üç kez yinelenir).
  *
- * Öğenin etkinleştiği, React'in öğeye eklediği `__reactProps…` özelliğinden anlaşılır. React'in bu davranışı değişirse
+ * React'in öğeyi çizdiği, öğeye eklediği `__reactProps…` özelliğinden anlaşılır; ama bu özellik sayfa (ya da alanı saran Suspense sınırı) devralınmadan
+ * önce eklenir ve React o arada gelen olayları belgede durdurur. Bu yüzden olayın gerçekten geçtiği ayrıca ölçülür: React'in
+ * dinleyicisi belgede, bizimki bir adım sonra <html> öğesindedir; olay oraya ulaştıysa React onu işlemiştir. Kullanıcının durdurulan
+ * olayı not edilir (geçeninki silinir); aktarımdan önce de aynı yol, uygulamanın görmediği bir deneme olayıyla yoklanır. Yol kapalıyken
+ * deneme hakkı harcanmaz, alana dokunulmaz, yoklama aralığı yarım saniyeye kadar açılır. React'in bu davranışları değişirse
  * tests/e2e/early-input.spec.ts düşer.
+ *
+ * React devralmayı her denediğinde (gelen her olayda da dener) dolu çok satırlı alana kayıtlı metni geri yazar. Yazılanlar aktarılana
+ * kadar bu alana betikle yazım yok sayılır; metin, imleç ve klavyenin birleştirme durumu bozulmaz.
+ *
+ * Sürüklenen dosya, onu karşılayan bir alan yoksa (ya da alan henüz hazır değilse) kabul edilmez: tarayıcı dosyayı açıp sayfadan çıkmaz.
  */
 export const EARLY_INPUT_SCRIPT = `(function () {
   if (window.__earlyInput) return;
   window.__earlyInput = true;
-  var fields = new Map(), forms = new Map(), retries = new WeakMap(), own = false, held = null, composing = null, timer = 0, since = 0;
+  var fields = new Map(), forms = new Map(), retries = new WeakMap(), since = 0, blocked = 0, timer, own, held, composing, probe, reached, stuck;
+  function on(target, type, run, capture) { target.addEventListener(type, run, capture); }
+  var area = HTMLTextAreaElement.prototype, native = Object.getOwnPropertyDescriptor(area, 'value');
+  Object.defineProperty(area, 'value', {
+    configurable: true, enumerable: true, get: native.get,
+    set: function (text) { var f = fields.get(this); if (!f || f.restored || f.tries) native.set.call(this, text); }
+  });
   function key(el) { return Object.keys(el).find(function (k) { return k.indexOf('__reactProps') === 0; }); }
   function toggles(el) { return el.type === 'checkbox' || el.type === 'radio'; }
   function current(el) { return toggles(el) ? el.checked : el.value; }
@@ -29,17 +44,35 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     var set = Array.from(el.options).filter(function (o) { return o.defaultSelected; })[0] || el.options[0];
     return set ? set.value : '';
   }
-  function next() { timer = setTimeout(run, Date.now() - since < 60000 ? 50 : 1000); }
+  function next() { timer = setTimeout(run, Date.now() - since < 60000 ? Math.min(50 + 50 * blocked, 500) : 1000); }
   function wait() { since = Date.now(); if (!timer) next(); }
+  // React'in alan için dinlediği olay: onay kutusu ve seçenekte tıklama, liste ve dosyada değişiklik, metinde ikisi de
+  function heard(el, type) {
+    if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return false;
+    return toggles(el) ? type === 'click' : type === 'change' || (type === 'input' && el.tagName !== 'SELECT' && el.type !== 'file');
+  }
+  function passed(e) {
+    var el = e.target, f = fields.get(el);
+    if (e === probe) { reached = true; return void e.stopImmediatePropagation(); }
+    if (f && !f.applying && heard(el, e.type) && key(el)) fields.delete(el);
+  }
+  function ready(el) {
+    if (stuck) return false;
+    reached = false;
+    probe = new Event('input', { bubbles: true });
+    try { el.dispatchEvent(probe); } finally { probe = null; }
+    stuck = !reached;
+    return reached;
+  }
   function note(e) {
     var el = e.target, f = fields.get(el);
+    if (e === probe || !heard(el, e.type)) return;
     // Seçimi kalkan seçenek düğmesi olay üretmez: grupta yalnız son seçilen kalır
-    if (el && el.type === 'radio') fields.forEach(function (_, other) {
+    if (el.type === 'radio') fields.forEach(function (_, other) {
       if (other !== el && other.type === 'radio' && other.name === el.name && other.form === el.form) fields.delete(other);
     });
     if (f && !f.restored) { if (!f.applying) f.now = current(el); return; }
     if (f) fields.delete(el);
-    if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || key(el)) return;
     fields.set(el, { before: initial(el), now: current(el), tries: 0 });
     wait();
   }
@@ -75,39 +108,51 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   }
   function run() {
     timer = 0;
-    fields.forEach(function (f, el) {
+    stuck = false;
+    Array.from(fields).forEach(function (entry) {
+      var el = entry[0], f = entry[1];
       if (!el.isConnected) return void fields.delete(el);
-      if (el === composing || !key(el)) return;
+      if (fields.get(el) !== f || el === composing || !key(el)) return;
       if (f.restored) { fields.delete(el); return void reset(el); }
       if (f.tries && (f.tries === 3 || !missed(el, f))) return void fields.delete(el);
+      // Kapalı yolda bekleyen alan sıranın sonuna geçer: başka sınırdaki alanı bekletmez
+      if (!f.tries && !ready(el)) { fields.delete(el); return void fields.set(el, f); }
       f.tries++;
       f.applying = true;
       try { apply(el, f); } finally { f.applying = false; }
     });
+    var closed = stuck;
+    stuck = false;
     // Kopya üzerinde gezilir: gönderim sırasında yeniden sıraya alınan form bu turda değil, sonraki turda denenir
     new Map(forms).forEach(function (f, form) {
-      var submitter = f.by;
+      var by = f.by;
       if (!form.isConnected) return void forms.delete(form);
       if (!key(form) || pending(form)) return;
       if (f.skip-- > 0) return;
+      if (!ready(form)) return void (f.skip = 0);
       forms.delete(form);
       own = true;
-      try { form.requestSubmit(submitter && submitter.isConnected && submitter.form === form ? submitter : undefined); } finally { own = false; }
+      try { form.requestSubmit(by && by.isConnected && by.form === form ? by : undefined); } finally { own = false; }
     });
+    blocked = closed || stuck ? blocked + 1 : 0;
     // Tur içinde yeniden sıraya alınan form zamanlayıcıyı kurmuş olabilir: ikincisi kurulmaz
     if (!timer && (fields.size || forms.size)) next();
   }
-  document.addEventListener('input', note, true);
-  document.addEventListener('change', note, true);
-  document.addEventListener('compositionstart', function (e) { composing = e.target; }, true);
-  document.addEventListener('compositionend', function () { composing = null; }, true);
-  window.addEventListener('pageshow', restored);
+  ['input', 'change', 'click'].forEach(function (type) { on(document, type, note, true); on(document.documentElement, type, passed, true); });
+  on(document, 'compositionstart', function (e) { composing = e.target; }, true);
+  on(document, 'compositionend', function () { composing = null; }, true);
+  on(window, 'pageshow', restored);
+  function foreign(e) {
+    return e.dataTransfer && e.dataTransfer.types.includes('Files') && !(e.target.closest && e.target.closest('input[type=file]'));
+  }
+  on(window, 'dragover', function (e) { if (!e.defaultPrevented && foreign(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } });
+  on(window, 'drop', function (e) { if (foreign(e)) e.preventDefault(); }, true);
   function pending(form) { return Array.from(fields.keys()).some(function (el) { return el.form === form; }); }
   function hold(e, skip) { held = e; e.preventDefault(); forms.set(e.target, { by: e.submitter, skip: skip }); wait(); }
   function scripted(form) { return form && !form.hasAttribute('action') && form.method === 'get'; }
-  document.addEventListener('submit', function (e) { if (scripted(e.target) && !key(e.target)) hold(e, 0); }, true);
+  on(document, 'submit', function (e) { if (scripted(e.target) && !key(e.target)) hold(e, 0); }, true);
   // Öğe hazır görünse de formun işleyicisi henüz bağlanmamış olabilir: olay işlenmeden buraya ulaştıysa yeniden sıraya alınır
-  window.addEventListener('submit', function (e) {
+  on(window, 'submit', function (e) {
     var form = e.target, tries = (retries.get(form) || 0) + (own ? 1 : 0);
     retries.delete(form);
     // Beklerken kullanıcının yeniden gönderdiği form işlendiyse bekleyen gönderim düşer: aynı kayıt iki kez gitmez
@@ -119,4 +164,6 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     retries.set(form, tries);
     hold(e, tries);
   });
-})();`;
+})();`.replace(/^\s+(\/\/.*\n\s*)*/gm, '')
+  // Açıklama, girinti ve işaretlerin yanındaki boşluklar sayfaya gitmez (betikte boşluk içeren metin yoktur; ERY-01 denetler)
+  .replace(/ ?([{}()=?:;,&|<>!]) ?/g, '$1');
