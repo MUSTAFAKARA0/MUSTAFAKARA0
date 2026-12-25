@@ -1,9 +1,10 @@
 # Deneme bitince: ofisin verisini teslim etme ve silme
 
-Kim yapar: veritabanı yetkisi olan teknik sorumlu, KARAYS sahibinin yazılı kararıyla. İki betik vardır:
+Kim yapar: veritabanı yetkisi olan teknik sorumlu, KARAYS sahibinin yazılı kararıyla. Üç betik vardır:
 
 - `ofis:teslim` tek ofisin bütün verisini bir klasöre çıkarır. Yalnız okur.
-- `ofis:sil` ofisi siler. Bayrak verilmezse yalnız sayar, hiçbir şeyi değiştirmez.
+- `ofis:sil` ofisi siler. Bayrak verilmezse yalnız sayar, hiçbir şeyi değiştirmez. Ofisin ödemesi varsa en az ödeme bilgisini bırakır.
+- `ofis:saklanan` bu bırakılan ödeme bilgisini listeler ve süresi dolunca siler. Bayrak verilmezse yalnız listeler.
 
 Betikler yerel kurulumda denendi. **Canlıda henüz çalıştırılmadı.** İlk canlı kullanımdan önce kopya bir projede deneyin.
 
@@ -24,7 +25,7 @@ Betikler yerel kurulumda denendi. **Canlıda henüz çalıştırılmadı.** İlk
    ```
 4. Paketi açıp bakın, klasörü sıkıştırıp ofise güvenli yoldan verin. Teslim alındığını yazılı alın.
 5. Yeni yedek alın (veritabanı ve dosyalar) ve bittiğini görün.
-6. Kuru çalışma. Sayıları ve silinecek hesapları okuyun:
+6. Kuru çalışma. Sayıları, silinecek hesapları ve varsa **KALACAK ödeme bilgisi** bölümünü (tablo ve sütun adıyla) okuyun:
    ```
    npm run ofis:sil -- --kisa-ad=ornek-ofis --kimlik=<ofis kimliği> --paket=/guvenli/klasor/ornek-ofis \
      --yedek-no=<yedek numarası> --yedek-tarihi=2026-12-24T01:30:00Z
@@ -59,7 +60,8 @@ Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır ve *
 
 | Ne | Sonuç |
 | --- | --- |
-| Ofisin bütün tablolardaki kayıtları | Silinir (tek işlem; hata olursa hepsi geri alınır) |
+| Ofisin bütün tablolardaki kayıtları | Silinir (tek işlem; hata olursa hepsi geri alınır). Ödemesi olan ofiste aşağıdaki ödeme bilgisi dışında |
+| Gerçekleşmiş ödeme ve iade satırları, fatura bilgisi | **Kalır** (aşağıdaki bölüm). Ödemesi olmayan ofiste hiçbir şey kalmaz |
 | Fotoğraflar, küçük görseller, logo | Kayıtlardan sonra, paketteki listeden silinir |
 | Başka ofisin de kullandığı eski dosya | **Kalır** |
 | Yalnız bu ofise bağlı hesaplar | Silinir |
@@ -74,6 +76,30 @@ Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır ve *
 
 Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve sonrasında karşılaştırır. Tek satır değişecekse silme geri alınır.
 
+## Ödemesi olan ofiste kalan
+
+Ödeme kayıtları için saklama yükümlülüğü olabilir. Bu yüzden ofis silinirken aynı işlemde yalnız şunlar bırakılır:
+
+| Tablo | Kalan | Silinen ya da yer tutucu yazılan |
+| --- | --- | --- |
+| `subscription_payment_events` | Yalnız başarılı ödeme ve iade satırları: tutar, para birimi, ödeme ve kayıt anı, durum, tür, dönem sonu, ödeme yolu | Başarısız ve bekleyen denemeler, sağlayıcının işlem kimliği ve gövde özeti, abonelik bağı, kaydı giren kişi |
+| `org_billing_profiles` | Unvan, vergi ya da kimlik numarası, vergi dairesi, adres | E-posta (`silindi@silindi.invalid` yazılır), son değiştiren kişi |
+| `organizations` | Kimlik; fatura bilgisi hiç girilmemişse ofisin adı | Ad (`Saklanan ödeme kaydı`), kısa ad (`saklanan-…`), ilan kodu |
+
+- Liste `scripts/ofis-ortak.mjs` › `saklananTanimi` içindedir. Orada adı geçmeyen sütun kalmaz; sonradan eklenen sütun da kendiliğinden silinir.
+- Gerçekleşmiş ödeme yoksa hiçbir şey kalmaz.
+- Kalan satır konsolda "Kapatıldı" durumunda görünür; üyesi, sitesi ve girişi yoktur. Durumunu değiştirmeyin.
+- Fatura, dekont ve sağlayıcı dökümü bu veritabanında değildir; onların saklanması ayrı iştir.
+
+**Süre dolunca.** Zamanlanmış iş yoktur, yılda bir elle bakılır:
+
+```
+npm run ofis:saklanan
+npm run ofis:saklanan -- --kisa-ad=saklanan-… --kimlik=<kimlik> --saklama-yili=<5|10>
+```
+
+Liste her satır için 5 ve 10 yılın dolacağı günü yazar; süre, kaydın ait olduğu takvim yılının bitiminden sayılır. **Hangi sürenin geçerli olduğuna betik karar vermez**; mali müşavire sorulup `--saklama-yili` ile yazılır. İkinci komuta `--gercekten-sil` eklenince yalnız süresi dolan satırlar silinir. Son satırla birlikte fatura bilgisi ve ofis satırı da gider.
+
 ## Betik ne zaman durur
 
 - Kısa ad ile kimlik aynı ofisi göstermiyor, ofis varsayılan ofis ya da "Kapatıldı" değil.
@@ -81,7 +107,7 @@ Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve s
 - Pakette eksik dosya var ve sayısı `--eksik-dosya-kabul` ile yazılmamış.
 - Yedek numarası ya da tarihi yok, yedek 24 saatten ya da paketten eski.
 - Veritabanı ile depo aynı kurulum değil.
-- Ofisin **ödeme kaydı** ya da ödeme sağlayıcısında aboneliği var. Saklama yükümlülüğü olabilir; önce mali müşavir ve hukukçu karar verir. Bunu geçen bir bayrak yoktur.
+- Ödeme sağlayıcısında **etkin aboneliği** var. Sağlayıcının iptal bildirimi gelmeden (ya da iptalden sonra yeni ödeme gelmişse) abonelik sürüyor sayılır. Bunu geçen bir bayrak yoktur; önce sağlayıcıda iptal edin.
 - Başka bir ofisin kaydı bu ofisin dosyasını gösteriyor.
 - Şemada kararı verilmemiş tablo var. Tablo ofise aitse `organization_id` ve silme bağı eklenmelidir; ofisle ilgisi yoksa `scripts/ofis-ortak.mjs` içindeki `GENEL_TABLOLAR` listesine nedeniyle yazılır.
 
@@ -97,6 +123,6 @@ Silme işlemi, öteki ofislerin bütün satırlarının özetini öncesinde ve s
 
 ## Yedekten geri dönülürse
 
-Yedek silinen ofisi geri getirir. `…silme-tutanagi.json` dosyalarını saklayın; geri yüklemeden sonra listedeki ofisler yeniden silinir.
+Yedek silinen ofisi geri getirir. `…silme-tutanagi.json` dosyalarını saklayın; geri yüklemeden sonra listedeki ofisler yeniden silinir. Daha eski bir yedekte, süresi dolup silinmiş ödeme bilgisi de geri gelebilir; `ofis:saklanan` ile yeniden bakın.
 
 Testler: `tests/unit/ofis-teslim.test.mjs`, `tests/security/ofis-teslim.test.mjs`.

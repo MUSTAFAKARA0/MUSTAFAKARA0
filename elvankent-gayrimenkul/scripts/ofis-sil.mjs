@@ -9,29 +9,23 @@
  *   npm run ofis:sil -- --kisa-ad=… --kimlik=… --paket=… --yedek-no=… --yedek-tarihi=<ISO 8601> --gercekten-sil
  *
  * Kayıtlar ve hesaplar tek işlemde silinir. Aynı işlem, öteki ofislerin bütün satırlarının özetini silmeden önce ve sonra
- * karşılaştırır; tek satır değişmişse her şey geri alınır. Dosyalar bundan sonra paketteki listeden silinir. Yarıda kalırsa aynı
- * komut kaldığı yerden sürer. Yerel olmayan hedefte ayrıca --canli-onay=<ana makine> gerekir.
+ * karşılaştırır; tek satır değişmişse her şey geri alınır. Ofisin ödeme kaydı varsa yalnız saklanan ödeme bilgisi aynı işlemde
+ * yeniden yazılır (ofis-ortak.mjs › saklananTanimi); süresi dolunca `npm run ofis:saklanan` siler. Dosyalar bundan sonra
+ * paketteki listeden silinir. Yarıda kalırsa aynı komut kaldığı yerden sürer. Yerel olmayan hedefte ayrıca
+ * --canli-onay=<ana makine> gerekir.
  *
  * Ortam: DB_URL, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. `psql` kurulu olmalı.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { ad, ayniKurulum, bayraklar, calistir, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, sorgu, teslimKarari, yedekReddi } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, DIGER_DENETIMI, digerKosulu, digerOzetSql, DOSYA_KUYRUGU, dosyaOzeti, dosyaSql, Dur, gizle, hedefReddi, hesapBaglari, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, OTURUM, ozetSql, paketDogrula, saklananTanimi, sorgu, teslimKarari, uuidDizisi, yedekReddi } from './ofis-ortak.mjs';
 
 /** Hesabı bu ofise bağlayan sütunlar; yalnız bu hesaplar silinmeye adaydır */
 const HESAP_BAGI = [['organization_members', 'user_id'], ['organization_invitations', 'user_id'], ['organization_member_invites', 'accepted_user_id']];
 const maske = (e) => (e ? e.replace(/^(.{1,2})[^@]*/, '$1***') : 'e-postasız');
-const uuidDizisi = (l) => `array[${l.map(metin).join(', ')}]::uuid[]`;
 const sutunVar = (kapsam, t, s) => kapsam.kapsam.some((x) => x.ad === t && x.sutunlar.some((c) => c.ad === s));
 const tekJson = async (sql) => (await sorgu(`${OKUMA_BASI}\n${sql}\nrollback;\n`)).map((x) => JSON.parse(x));
-
-/** Satırın başka bir ofise ait olma koşulu (ofissiz satır başka ofisin sayılmaz) */
-function digerKosulu(kapsam, t, kimlik) {
-  if (t.tur === 'dolayli') return `not ${ofisKosulu(kapsam, t.ad, 't', kimlik)}`;
-  return `t.${ad(t.sutun)} <> ${metin(kimlik)}::uuid`;
-}
-const hesapBaglari = (katalog) => katalog.baglar.filter((b) => b.sema === 'public' && b.sutunlar.length === 1 && b.tablo !== 'profiles' && ((b.hedefSema === 'auth' && b.hedef === 'users') || (b.hedefSema === 'public' && b.hedef === 'profiles')));
 
 /**
  * Ofise bağlı hesaplar ve kalma nedenleri. Başka ofise üyelik ve platform yöneticiliği dışında, başka bir ofisin kaydında izi olan
@@ -65,14 +59,20 @@ const eskiUyeSql = (kapsam, kimlik) =>
 
 async function durumOku(katalog, kapsam, kimlik) {
   const engel = [];
-  if (sutunVar(kapsam, 'subscription_payment_events', 'id')) engel.push(`select 'ödeme kaydı var' as neden from public.subscription_payment_events t where t.organization_id = ${metin(kimlik)}`);
-  if (sutunVar(kapsam, 'subscriptions', 'provider_subscription_ref')) engel.push(`select 'ödeme sağlayıcısında aboneliği var' from public.subscriptions t where t.organization_id = ${metin(kimlik)} and t.provider_subscription_ref is not null`);
+  // Sağlayıcı iptali bildirmedikçe abonelik orada sürüyor sayılır: ofis silinirse çekim sürerken kaydı kalmazdı
+  if (sutunVar(kapsam, 'subscriptions', 'provider_subscription_ref')) {
+    const olay = (tur) => `from public.subscription_payment_events o where o.subscription_id = t.id and o.provider = t.billing_provider and o.kind = '${tur}'`;
+    const iptal = sutunVar(kapsam, 'subscription_payment_events', 'kind') ? ` and not exists (select 1 ${olay('subscription_cancelled')} and o.occurred_at >= coalesce((select max(x.occurred_at) from public.subscription_payment_events x where x.subscription_id = t.id and x.kind = 'payment_succeeded'), o.occurred_at))` : '';
+    engel.push(`select 'ödeme sağlayıcısında etkin aboneliği var' as neden from public.subscriptions t where t.organization_id = ${metin(kimlik)} and t.provider_subscription_ref is not null${iptal}`);
+  }
+  const saklanan = saklananTanimi(kapsam, kimlik);
   const capraz = kapsam.kapsam.filter((t) => t.ad !== DOSYA_KUYRUGU).map((t) => `select ${metin(t.ad)} as tablo where exists (select 1 from public.${ad(t.ad)} t where ${digerKosulu(kapsam, t, kimlik)} and position(${metin(`organizations/${kimlik}/`)} in t::text) > 0)`);
   const [d] = await tekJson(`select json_build_object(
     'ozetler', (select json_object_agg(tablo, json_build_object('n', n, 'h', h)) from (${kapsam.kapsam.map((t) => `select ${metin(t.ad)} as tablo, ${ozetSql(`public.${ad(t.ad)}`, ofisKosulu(kapsam, t.ad, 't', kimlik))}`).join('\n union all ')}) x),
     'hesaplar', (select coalesce(json_agg(x order by x.id), '[]') from (${hesapSql(katalog, kapsam, kimlik)}) x),
     'eskiUyeler', (select coalesce(json_agg(x order by x.id), '[]') from (${eskiUyeSql(kapsam, kimlik)}) x),
     'dosyalar', (select coalesce(json_agg(x.j::json), '[]') from (${dosyaSql(kapsam, kimlik)}) x (j)),
+    'saklanan', json_build_object(${saklanan.map((x) => `${metin(x.tablo)}, (select count(*) from public.${ad(x.tablo)} t where ${x.kosul})`).join(', ')}),
     'muhasebe', (select coalesce(json_agg(distinct x.neden), '[]') from (${engel.join(' union all ') || "select null::text as neden where false"}) x),
     'capraz', (select coalesce(json_agg(x.tablo), '[]') from (${capraz.join('\n union all ')}) x),
     'alanlar', ${sutunVar(kapsam, 'organization_domains', 'hostname') ? `(select coalesce(json_agg(t.hostname), '[]') from public.organization_domains t where t.organization_id = ${metin(kimlik)})` : `'[]'::json`})::jsonb::text;`); // jsonb: sonuç tek satır olur (json_agg satır sonu koyar)
@@ -100,24 +100,30 @@ function paketFarki(icerik, durum, kapsam) {
 }
 
 /** Tek işlem: koşullar yeniden denetlenir, silinir, öteki ofislerin özeti karşılaştırılır, sonra kesinleşir */
-function silmeSql({ katalog, kapsam, kimlik, kisaAd, icerik, silinecek }) {
+function silmeSql({ katalog, kapsam, kimlik, kisaAd, icerik, silinecek, saklanan }) {
   const K = `${metin(kimlik)}::uuid`;
-  const hesapSutunlari = (tablo) => hesapBaglari(katalog).filter((b) => b.tablo === tablo).map((b) => b.sutunlar[0]);
-  const digerleri = [
-    ...kapsam.kapsam.flatMap((t) => {
-      const tam = `public.${ad(t.ad)}`;
-      const satirlar = [`select ${metin(t.ad)}, ${ozetSql(tam, digerKosulu(kapsam, t, kimlik))}`];
-      // Ofissiz satırlar (platform işlem kaydı): silinen hesabın kimliği boşalır, başka hiçbir alan değişmez
-      if (t.tur === 'dogrudan') satirlar.push(`select ${metin(`${t.ad} (ofissiz)`)}, ${ozetSql(tam, `t.${ad(t.sutun)} is null`, `(to_jsonb(t) - array[${hesapSutunlari(t.ad).map(metin).join(', ')}]::text[])::text`)}`);
-      return satirlar;
-    }),
-    ...kapsam.genel.map((t) => `select ${metin(t)}, ${ozetSql(`public.${ad(t)}`, 'true')}`),
-    `select 'profiles', ${ozetSql('public.profiles', `t.id <> all (${uuidDizisi(silinecek)})`)}`,
-    `select 'hesaplar', ${ozetSql('auth.users', `t.id <> all (${uuidDizisi(silinecek)})`, 't.id::text')}`,
-  ].join('\n union all ');
+  const digerleri = digerOzetSql({ katalog, kapsam, kimlik, silinecek });
   const beklenen = icerik.tablolar.filter((t) => t.teslim).map((t) => `(${metin(t.ad)}, ${Number(t.satir)}::bigint, ${metin(t.ozet)})`);
   const bugun = kapsam.kapsam.filter((t) => teslimKarari(t).dahil).map((t) => `select ${metin(t.ad)}, ${ozetSql(`public.${ad(t.ad)}`, ofisKosulu(kapsam, t.ad, 't', kimlik))}`);
-  const kalan = kapsam.kapsam.filter((t) => t.tur !== 'dolayli' && t.ad !== DOSYA_KUYRUGU).map((t) => `select ${metin(t.ad)} as tablo where exists (select 1 from public.${ad(t.ad)} t where ${ofisKosulu(kapsam, t.ad, 't', kimlik)})`);
+  const saklananAdlari = new Set(saklanan.map((x) => x.tablo));
+  const gidecek = kapsam.kapsam.filter((t) => t.tur !== 'dolayli' && t.ad !== DOSYA_KUYRUGU && !saklananAdlari.has(t.ad));
+  const kalan = gidecek.map((t) => `select ${metin(t.ad)} as tablo where exists (select 1 from public.${ad(t.ad)} t where ${ofisKosulu(kapsam, t.ad, 't', kimlik)})`);
+  const sutunlar = (x) => [...x.kalanlar, ...x.sabitler.map(([c]) => c)];
+  const sakla = saklanan.map((x) => `create temp table ${ad(`sakla_${x.tablo}`)} on commit drop as select ${[...x.kalanlar.map((c) => `t.${ad(c)}`), ...x.sabitler.map(([c, ifade]) => `(${ifade}) as ${ad(c)}`)].join(', ')} from public.${ad(x.tablo)} t where ${x.kosul};`);
+  // Ofis satırı yeniden yazılınca tetikleyicilerin kurduğu varsayılanlar (aşama, site ayarı, işlem kaydı) hemen silinir; işlem kaydı en sonda
+  const sirali = [...gidecek].sort((a, b) => Number(a.ad === 'audit_logs') - Number(b.ad === 'audit_logs'));
+  const geriYaz = saklanan.length
+    ? [
+        ...saklanan.map((x) => `insert into public.${ad(x.tablo)} (${sutunlar(x).map(ad).join(', ')}) select ${sutunlar(x).map(ad).join(', ')} from pg_temp.${ad(`sakla_${x.tablo}`)};`),
+        ...sirali.map((t) => `delete from public.${ad(t.ad)} t where ${ofisKosulu(kapsam, t.ad, 't', kimlik)};`),
+      ]
+    : [];
+  const saklananDenetimi = saklanan.map((x) => {
+    const s = sutunlar(x).map(ad).join(', ');
+    const gercek = `select ${s} from public.${ad(x.tablo)} t where t.${ad(kapsam.kapsam.find((k) => k.ad === x.tablo).sutun)} = ${K}`;
+    const beklenen = `select ${s} from pg_temp.${ad(`sakla_${x.tablo}`)}`;
+    return `if exists ((${gercek} except all ${beklenen}) union all (${beklenen} except all ${gercek})) then raise exception 'saklanan ödeme bilgisi beklenen değil: ${x.tablo}'; end if;`;
+  });
   return `begin isolation level repeatable read;
 ${OTURUM}
 do $$ begin
@@ -137,16 +143,17 @@ do $$ declare v text; begin
     raise exception 'silinecek hesapların listesi değişti';
   end if;
 end $$;
+${sakla.join('\n')}
 delete from public.organizations where id = ${K};
 delete from auth.users where id = any (${uuidDizisi(silinecek)});
+${geriYaz.join('\n')}
 set constraints all immediate;
 insert into pg_temp.ofis_ozet select 'sonra', * from (${digerleri}) v;
 do $$ declare v text; begin
-  select string_agg(coalesce(a.tablo, b.tablo), ', ') into v from (select * from pg_temp.ofis_ozet where asama = 'once') a
-    full join (select * from pg_temp.ofis_ozet where asama = 'sonra') b on b.tablo = a.tablo where (a.n, a.h) is distinct from (b.n, b.h);
-  if v is not null then raise exception 'silme başka kayıtları da değiştiriyordu: %', v; end if;
+  ${DIGER_DENETIMI}
   select string_agg(x.tablo, ', ') into v from (${kalan.join(' union all ')}) x;
   if v is not null then raise exception 'silinmeyen kayıt kaldı: %', v; end if;
+  ${saklananDenetimi.join('\n  ')}
   if exists (select 1 from auth.users where id = any (${uuidDizisi(silinecek)})) then raise exception 'silinmeyen hesap kaldı'; end if;
 end $$;
 commit;
@@ -190,7 +197,9 @@ await calistir(async () => {
 
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   await ayniKurulum(db);
-  const ofis = await ofisOku({ kimlik, kisaAd });
+  const okunan = await ofisOku({ kimlik, kisaAd, kabukOlur: Boolean(klasor) });
+  const kabuk = okunan?.kabuk === true;
+  const ofis = kabuk ? null : okunan;
   const katalog = await katalogOku();
   const kapsam = kapsamiDogrula(katalog);
   if (!ofis && !klasor) throw new Dur('bu kimlikte ofis yok (yarıda kalan bir silmeyi sürdürmek için --paket verin)');
@@ -205,10 +214,21 @@ await calistir(async () => {
     const silinecek = durum.hesaplar.filter((h) => !h.kalma);
     const kalacak = [...durum.hesaplar.filter((h) => h.kalma), ...durum.eskiUyeler];
     const dosyalar = durum.dosyalar.filter((d) => !d.ortak);
+    // Para hareketi yoksa saklanacak bir şey de yoktur: ofis bütünüyle silinir
+    const saklanan = durum.saklanan.subscription_payment_events ? saklananTanimi(kapsam, kimlik).filter((x) => durum.saklanan[x.tablo]) : [];
     console.info(`Ofis: ${ofis.name} · ${ofis.slug} · ${kimlik} · durum: ${ofis.status}`);
     console.info('Silinecek kayıtlar:');
     for (const t of kapsam.kapsam) if (durum.ozetler[t.ad].n) console.info(`  ${t.ad}: ${durum.ozetler[t.ad].n}`);
     console.info(`  toplam ${kapsam.kapsam.reduce((a, t) => a + durum.ozetler[t.ad].n, 0)} kayıt, ${kapsam.kapsam.length} tablo tarandı`);
+    if (saklanan.length) {
+      console.info('KALACAK ödeme bilgisi (saklama yükümlülüğü olabilir; süresi dolunca: npm run ofis:saklanan):');
+      for (const x of saklanan) {
+        console.info(`  ${x.tablo}: ${durum.saklanan[x.tablo]} satır`);
+        console.info(`    kalan sütun: ${x.kalanlar.map((c) => `${c} (${x.kalan[c]})`).join(', ')}`);
+        console.info(`    yer tutucu yazılan: ${x.sabitler.map(([c]) => c).join(', ')}${x.not ? ` · ${x.not}` : ''}`);
+        if (x.giden.length) console.info(`    silinen sütun: ${x.giden.join(', ')}`);
+      }
+    } else if (sutunVar(kapsam, 'subscription_payment_events', 'id')) console.info('Saklanacak ödeme kaydı yok; ofis bütünüyle silinir.');
     const kovalar = Object.entries(Object.groupBy(dosyalar, (d) => d.kova)).map(([k, l]) => `${k} ${l.length}`);
     console.info(`Silinecek dosyalar: ${dosyalar.length}${kovalar.length ? ` (${kovalar.join(', ')})` : ''}`);
     if (dosyalar.length < durum.dosyalar.length) console.info(`Ortak dosya, silinmez: ${durum.dosyalar.length - dosyalar.length}`);
@@ -221,7 +241,7 @@ await calistir(async () => {
     const engeller = [];
     if (ofis.is_default) engeller.push('varsayılan ofis silinemez');
     if (ofis.status !== 'cancelled') engeller.push('ofis önce konsoldan "Kapatıldı" yapılmalı');
-    for (const m of durum.muhasebe) engeller.push(`${m}: saklama yükümlülüğü için önce mali müşavir / hukukçu kararı gerekir, betik bu ofisi silmez`);
+    for (const m of durum.muhasebe) engeller.push(`${m}: önce sağlayıcıda iptal edin; sağlayıcının iptal bildirimi gelmeden betik bu ofisi silmez`);
     if (durum.capraz.length) engeller.push(`başka ofisin kaydı bu ofisin dosyasını gösteriyor: ${durum.capraz.join(', ')}`);
     engeller.push(...paket.sorunlar);
     if (paket.icerik && !paket.sorunlar.length) engeller.push(...paketFarki(paket.icerik, durum, kapsam).map((x) => `veri paketten farklı, teslimi yeniden çalıştırın · ${x}`));
@@ -249,18 +269,20 @@ await calistir(async () => {
       paket_ozeti: await dosyaOzeti(path.join(klasor, 'icerik.json')),
       yedek_beyani: { no: f['yedek-no'], tarih: f['yedek-tarihi'], dogrulandi: false },
       kayitlar: Object.fromEntries(kapsam.kapsam.filter((t) => durum.ozetler[t.ad].n).map((t) => [t.ad, durum.ozetler[t.ad].n])),
+      saklanan_odeme_bilgisi: saklanan.map((x) => ({ tablo: x.tablo, satir: durum.saklanan[x.tablo], sutunlar: x.kalanlar, yer_tutucu: x.sabitler.map(([c]) => c) })),
       dosya_sayisi: dosyalar.length,
       kabul_edilen_eksik_dosya: eksik,
       silinen_hesaplar: silinecek.map((h) => h.id),
       kalan_hesaplar: kalacak.map((h) => ({ id: h.id, neden: h.kalma })),
       elle_kaldirilacak_alan_adlari: durum.alanlar,
     });
-    const cikti = await sorgu(silmeSql({ katalog, kapsam, kimlik, kisaAd, icerik: paket.icerik, silinecek: silinecek.map((h) => h.id) }));
+    const cikti = await sorgu(silmeSql({ katalog, kapsam, kimlik, kisaAd, icerik: paket.icerik, silinecek: silinecek.map((h) => h.id), saklanan }));
     if (!cikti.includes('##tamam')) throw new Error('silme işleminin sonucu okunamadı; aynı komutu yeniden çalıştırın');
     console.info('✓ Kayıtlar ve hesaplar silindi; öteki ofislerin kayıtları işlem içinde karşılaştırıldı, değişmedi.');
+    if (saklanan.length) console.info(`✓ Yalnız ödeme bilgisi kaldı: ${saklanan.map((x) => `${x.tablo} ${durum.saklanan[x.tablo]}`).join(', ')}.`);
   } else {
     if (paket.sorunlar.length) throw new Dur(`ofis kaydı yok, silmenin devamı için paket geçerli değil:\n  - ${paket.sorunlar.join('\n  - ')}`);
-    console.info(`Ofis kaydı yok; yarıda kalan silme sürüyor (listede ${paket.icerik.depo_dosyalari.length} dosya).`);
+    console.info(`${kabuk ? 'Ofis silinmiş, yalnız saklanan ödeme bilgisi duruyor' : 'Ofis kaydı yok'}; yarıda kalan silme sürüyor (listede ${paket.icerik.depo_dosyalari.length} dosya).`);
     if (!sil) {
       console.info('Dosya silmeyi sürdürmek için --gercekten-sil ekleyin.');
       return 0;

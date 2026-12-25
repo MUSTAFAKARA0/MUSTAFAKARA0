@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bayraklar, gizle, hedefReddi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, teslimKarari, yedekReddi } from '../../scripts/ofis-ortak.mjs';
+import { bayraklar, gizle, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, teslimKarari, yedekReddi } from '../../scripts/ofis-ortak.mjs';
 
 const KIMLIK = '11111111-1111-4111-8111-111111111111';
 const jwt = (iss) => `e30.${Buffer.from(JSON.stringify({ iss, role: 'service_role' })).toString('base64url')}.imza`;
@@ -183,10 +183,44 @@ describe('OTS-U · paket doğrulaması', () => {
   });
 });
 
+describe('OTS-U · saklanan ödeme bilgisi', () => {
+  const KOLON = {
+    organizations: ['id', 'slug', 'name', 'reference_prefix', 'status', 'created_at', 'yeni_alan'],
+    subscription_payment_events: ['id', 'organization_id', 'subscription_id', 'provider', 'provider_event_id', 'status', 'period_end', 'amount', 'currency', 'applied', 'created_by', 'created_at', 'kind', 'occurred_at', 'payload_sha256', 'serbest_not'],
+    org_billing_profiles: ['organization_id', 'legal_name', 'tax_kind', 'tax_number', 'tax_office', 'city', 'district', 'address_line', 'billing_email', 'updated_by', 'telefon'],
+  };
+  const kapsam = (kolon) => ({ kapsam: Object.entries(kolon).map(([ad, s]) => ({ ad, tur: ad === 'organizations' ? 'kok' : 'dogrudan', sutun: ad === 'organizations' ? 'id' : 'organization_id', sutunlar: s.map((x) => sutun(x)) })) });
+
+  test('OTS-U17 · yalnız adı yazılan sütun kalır; yeni eklenen sütun kendiliğinden silinenlerdedir', () => {
+    const t = Object.fromEntries(saklananTanimi(kapsam(KOLON), KIMLIK).map((x) => [x.tablo, x]));
+    assert.deepEqual(Object.keys(t), ['organizations', 'subscription_payment_events', 'org_billing_profiles']);
+    assert.deepEqual(t.organizations.kalanlar, ['id']);
+    assert.deepEqual(t.organizations.giden, ['created_at', 'yeni_alan']);
+    assert.deepEqual(t.subscription_payment_events.giden, ['subscription_id', 'created_by', 'payload_sha256', 'serbest_not']);
+    assert.deepEqual(t.org_billing_profiles.giden, ['updated_by', 'telefon']);
+    for (const x of Object.values(t)) {
+      assert.equal(x.kalanlar.length + x.sabitler.length + x.giden.length, KOLON[x.tablo].length, x.tablo);
+      assert.ok(x.kalanlar.every((c) => x.kalan[c]), 'her kalan sütunun nedeni yazılı');
+    }
+    assert.match(t.subscription_payment_events.kosul, /'succeeded'/);
+    assert.doesNotMatch(t.subscription_payment_events.kosul, /failed|pending/);
+  });
+
+  test('OTS-U18 · eski şemada tür, zaman ve fatura tablosu olmadan da çalışır; ödeme tablosu yoksa saklanan yoktur', () => {
+    const eski = { organizations: KOLON.organizations, subscription_payment_events: KOLON.subscription_payment_events.slice(0, 12) };
+    const t = saklananTanimi(kapsam(eski), KIMLIK);
+    assert.deepEqual(t.map((x) => x.tablo), ['organizations', 'subscription_payment_events']);
+    assert.doesNotMatch(JSON.stringify(t.map((x) => [x.kosul, x.sabitler, x.kalanlar])), /kind|occurred_at|org_billing_profiles/);
+    assert.deepEqual(saklananTanimi(kapsam({ organizations: KOLON.organizations }), KIMLIK), []);
+    assert.equal(kabukAdi(KIMLIK), 'saklanan-111111111111');
+    assert.match(kabukAdi(KIMLIK), /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+});
+
 describe('OTS-U · betikler bağlantı kurmadan durur', () => {
   const kos = (ad, args, env) => spawnSync(process.execPath, [fileURLToPath(new URL(`../../scripts/${ad}.mjs`, import.meta.url)), ...args], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
   test('OTS-U12 · uzak hedefte onay bayrağı yoksa 2 ile çıkar, sır yazmaz', () => {
-    for (const [ad, ek] of [['ofis-teslim', [`--cikti=${path.join(tmpdir(), `ofis-yok-${process.pid}`)}`]], ['ofis-sil', []], ['ofis-sil', ['--gercekten-sil']]]) {
+    for (const [ad, ek] of [['ofis-teslim', [`--cikti=${path.join(tmpdir(), `ofis-yok-${process.pid}`)}`]], ['ofis-sil', []], ['ofis-sil', ['--gercekten-sil']], ['ofis-saklanan', ['--saklama-yili=10']], ['ofis-saklanan', ['--saklama-yili=10', '--gercekten-sil']]]) {
       const r = kos(ad, ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, ...ek], UZAK);
       assert.equal(r.status, 2, r.stderr);
       assert.match(r.stderr, /--canli-onay=/);

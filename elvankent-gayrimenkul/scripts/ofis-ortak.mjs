@@ -63,8 +63,8 @@ export async function dosyaOzeti(yol) {
 
 // ------------------------------------------------------------------ Bayraklar ve hedef
 
-/** @param {Record<string, 'deger' | 'anahtar'>} tanim */
-export function bayraklar(args, tanim) {
+/** @param {Record<string, 'deger' | 'anahtar'>} tanim · `ofisli: false`: kısa ad ve kimlik ikisi birden yazılmayabilir */
+export function bayraklar(args, tanim, { ofisli = true } = {}) {
   const out = {};
   for (const a of args) {
     const m = /^--([a-z-]+)(?:=(.*))?$/s.exec(a);
@@ -74,6 +74,7 @@ export function bayraklar(args, tanim) {
     if (tanim[isim] === 'anahtar' ? deger !== undefined : !deger) throw new Dur(tanim[isim] === 'anahtar' ? `--${isim} değer almaz` : `--${isim}=<değer> biçiminde yazılmalı`);
     out[isim] = deger ?? true;
   }
+  if (!ofisli && !out['kisa-ad'] && !out.kimlik) return out;
   if (!out['kisa-ad'] || !out.kimlik) throw new Dur('--kisa-ad=<kısa ad> ve --kimlik=<ofis kimliği> birlikte gerekli');
   if (!KISA_AD.test(out['kisa-ad'])) throw new Dur('kısa ad biçimi geçersiz');
   if (!UUID.test(out.kimlik)) throw new Dur('kimlik biçimi geçersiz (küçük harfli UUID)');
@@ -335,11 +336,108 @@ export function dosyaSql(kapsam, kimlik) {
     where coalesce((to_jsonb(o) ->> 'is_delete_marker')::boolean, false) = false and (${klasorde}${eski}) order by o.bucket_id, o.name`;
 }
 
-export async function ofisOku({ kimlik, kisaAd }, env) {
+/** Mevzuatta geçen saklama süreleri (yıl); hangisinin geçerli olduğu silme komutunda elle yazılır */
+export const SAKLAMA_YILLARI = ['5', '10'];
+/** Silinen ofisten yalnız saklanan ödeme kaydını taşıyan satırın kısa adı (ofisin adından iz taşımaz) */
+export const kabukAdi = (kimlik) => `saklanan-${kimlik.replaceAll('-', '').slice(0, 12)}`;
+
+/**
+ * Ödeme kaydı olan ofis silinirken KALANLAR; burada adı geçmeyen her tablo, satır ve sütun gider.
+ *   `kalan`  olduğu gibi kalan sütun ve nedeni · `sabit` şema boş bırakmaya izin vermediği için yer tutucu yazılan sütun (SQL)
+ * `t` eski satırdır. Yalnız para hareketi olan ödeme satırı kalır; başarısız ve bekleyen deneme gider.
+ */
+export function saklananTanimi(kapsam, kimlik) {
+  const sutun = (t, s) => kapsam.kapsam.some((x) => x.ad === t && x.sutunlar.some((c) => c.ad === s));
+  if (!sutun('subscription_payment_events', 'id')) return [];
+  const K = `${metin(kimlik)}::uuid`;
+  const tur = sutun('subscription_payment_events', 'kind');
+  const faturaVar = sutun('org_billing_profiles', 'legal_name');
+  const harf = (i) => `'S' || translate(substr(md5(${metin(kimlik)} || ${i}), 1, 4), '0123456789abcdef', 'ABCDEFGHIJKLMNOP')`;
+  const tanim = [
+    {
+      tablo: 'organizations',
+      kosul: `t.id = ${K}`,
+      kalan: { id: 'ödeme satırlarının bağlandığı kimlik' },
+      sabit: {
+        name: faturaVar ? `case when exists (select 1 from public.org_billing_profiles f where f.organization_id = t.id) then 'Saklanan ödeme kaydı' else t.name end` : 't.name',
+        slug: metin(kabukAdi(kimlik)),
+        reference_prefix: `(select x.p from (select g, ${harf('g')} as p from generate_series(1, 200) g) x where not exists (select 1 from public.organizations o where o.reference_prefix = x.p) order by x.g limit 1)`,
+        status: "'cancelled'::public.org_status",
+      },
+      not: 'ad yalnız fatura bilgisi hiç yazılmamışsa kalır (müşterinin adı)',
+    },
+    {
+      tablo: 'subscription_payment_events',
+      kosul: `t.organization_id = ${K} and (t.status = 'succeeded'${tur ? " or t.kind = 'refund' or (t.kind is null and t.status = 'cancelled')" : " or t.status = 'cancelled'"})`,
+      kalan: {
+        id: 'satır kimliği',
+        organization_id: 'ofis bağı',
+        amount: 'tutar',
+        currency: 'para birimi',
+        occurred_at: 'ödeme ya da iade anı',
+        created_at: 'kayıt anı',
+        status: 'başarılı / iptal',
+        kind: 'ödeme mi iade mi',
+        period_end: 'ödemenin karşıladığı dönemin sonu',
+        provider: 'ödeme yolu (elle ya da sağlayıcı adı)',
+        applied: 'aboneliğe işlendi mi',
+      },
+      sabit: { provider_event_id: "'saklanan-' || t.id::text" },
+    },
+    {
+      tablo: 'org_billing_profiles',
+      kosul: `t.organization_id = ${K}`,
+      kalan: { organization_id: 'ofis bağı', legal_name: 'müşterinin adı / unvanı', tax_kind: 'numara türü', tax_number: 'vergi ya da kimlik numarası', tax_office: 'vergi dairesi', city: 'adres', district: 'adres', address_line: 'adres' },
+      sabit: { billing_email: "'silindi@silindi.invalid'" },
+    },
+  ];
+  return tanim
+    .filter((x) => kapsam.kapsam.some((t) => t.ad === x.tablo))
+    .map((x) => {
+      const hepsi = kapsam.kapsam.find((t) => t.ad === x.tablo).sutunlar.map((c) => c.ad);
+      const kalan = Object.keys(x.kalan).filter((c) => hepsi.includes(c));
+      const sabit = Object.entries(x.sabit).filter(([c]) => hepsi.includes(c));
+      return { ...x, kalanlar: kalan, sabitler: sabit, giden: hepsi.filter((c) => !kalan.includes(c) && !Object.hasOwn(x.sabit, c)) };
+    });
+}
+
+/** Satırın başka bir ofise ait olma koşulu (ofissiz satır başka ofisin sayılmaz) */
+export function digerKosulu(kapsam, t, kimlik) {
+  if (t.tur === 'dolayli') return `not ${ofisKosulu(kapsam, t.ad, 't', kimlik)}`;
+  return `t.${ad(t.sutun)} <> ${metin(kimlik)}::uuid`;
+}
+/** Hesabı gösteren sütunlar (profiles dışında) */
+export const hesapBaglari = (katalog) => katalog.baglar.filter((b) => b.sema === 'public' && b.sutunlar.length === 1 && b.tablo !== 'profiles' && ((b.hedefSema === 'auth' && b.hedef === 'users') || (b.hedefSema === 'public' && b.hedef === 'profiles')));
+export const uuidDizisi = (l) => `array[${l.map(metin).join(', ')}]::uuid[]`;
+
+/** Ofisin DIŞINDA kalan her şeyin özeti: işlemden önce ve sonra karşılaştırılır, tek satır değişmişse işlem geri alınır */
+export function digerOzetSql({ katalog, kapsam, kimlik, silinecek = [] }) {
+  const hesapSutunlari = (tablo) => hesapBaglari(katalog).filter((b) => b.tablo === tablo).map((b) => b.sutunlar[0]);
+  return [
+    ...kapsam.kapsam.flatMap((t) => {
+      const tam = `public.${ad(t.ad)}`;
+      const satirlar = [`select ${metin(t.ad)}, ${ozetSql(tam, digerKosulu(kapsam, t, kimlik))}`];
+      // Ofissiz satırlar (platform işlem kaydı): silinen hesabın kimliği boşalır, başka hiçbir alan değişmez
+      if (t.tur === 'dogrudan') satirlar.push(`select ${metin(`${t.ad} (ofissiz)`)}, ${ozetSql(tam, `t.${ad(t.sutun)} is null`, `(to_jsonb(t) - array[${hesapSutunlari(t.ad).map(metin).join(', ')}]::text[])::text`)}`);
+      return satirlar;
+    }),
+    ...kapsam.genel.map((t) => `select ${metin(t)}, ${ozetSql(`public.${ad(t)}`, 'true')}`),
+    `select 'profiles', ${ozetSql('public.profiles', `t.id <> all (${uuidDizisi(silinecek)})`)}`,
+    `select 'hesaplar', ${ozetSql('auth.users', `t.id <> all (${uuidDizisi(silinecek)})`, 't.id::text')}`,
+  ].join('\n union all ');
+}
+export const DIGER_DENETIMI = `select string_agg(coalesce(a.tablo, b.tablo), ', ') into v from (select * from pg_temp.ofis_ozet where asama = 'once') a
+    full join (select * from pg_temp.ofis_ozet where asama = 'sonra') b on b.tablo = a.tablo where (a.n, a.h) is distinct from (b.n, b.h);
+  if v is not null then raise exception 'silme başka kayıtları da değiştiriyordu: %', v; end if;`;
+
+/** `kabukOlur`: silinmiş, yalnız ödeme kaydı saklanan ofis de kabul edilir (yarıda kalan dosya silmeyi sürdürmek için) */
+export async function ofisOku({ kimlik, kisaAd, kabukOlur = false }, env) {
   const [satir] = await sorgu(`${OKUMA_BASI} select json_build_object('id', id, 'slug', slug, 'name', name, 'is_default', is_default, 'status', status)::text from public.organizations where id = ${metin(kimlik)}; rollback;`, env);
   const ofis = satir ? JSON.parse(satir) : null;
-  if (ofis && ofis.slug !== kisaAd) throw new Dur('kısa ad ile kimlik aynı ofisi göstermiyor');
-  return ofis;
+  const kabuk = ofis?.slug === kabukAdi(kimlik);
+  if (kabuk && !kabukOlur) throw new Dur('bu ofis silinmiş, yalnız saklanan ödeme kaydı duruyor; süre dolunca ofis:saklanan komutu kullanılır');
+  if (ofis && !kabuk && ofis.slug !== kisaAd) throw new Dur('kısa ad ile kimlik aynı ofisi göstermiyor');
+  return ofis && { ...ofis, kabuk };
 }
 
 export function kapsamiDogrula(katalog) {
