@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
  *   ERK-02 talep notu ve türü · ERK-03 müşteri formu etkinleşmeden gönderilirse yazılanlar silinmez, adrese yazılmaz
  *   ERK-04 ayarlar (metin, seçenek) · ERK-05 yazmaya devam edilirken imleç ve metin bozulmaz
  *   ERK-07 seçenek grubunda fikir değiştirilirse yalnız son seçim geçer · ERK-08 hiçbir alan değiştirilmeden erken gönderim
- *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge)
+ *   ERK-09 tarayıcının geri dönüşte koyduğu eski değer ekranda kalmaz · ERK-10 KARAYS sayfası (ayrı kök belge; formu kapalı, alan elle eklenir)
  *   ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur
  *   ERK-12 işleyicisi gönderimi hiç durdurmayan form sürekli yeniden gönderilmez
  *   ERK-13 beklerken yeniden gönderilen form bir kez işlenir
@@ -236,13 +236,29 @@ for (const [name, use] of [
       await expect(title).toHaveValue(saved, { timeout: 20_000 });
     });
 
-    test('ERK-10 KARAYS formu: erken seçilen talep türü gönderilecek değere geçer', async ({ page }) => {
+    test('ERK-10 KARAYS sayfası: erken seçilen seçenek, alan etkinleşince forma geçer', async ({ page }) => {
+      // Sayfada form yok; kök belgedeki betik, sonradan etkinleşen (React özelliği eklenen) bir seçenek grubuyla sınanır
       const activate = await openSlowly(page, '/karay');
-      const demo = page.locator('input[name="kind-choice"][value="demo"]');
-      await demo.waitFor({ state: 'attached' });
-      await demo.evaluate((el) => (el as HTMLInputElement).click());
+      await page.locator('#iletisim').waitFor({ state: 'attached' });
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<form id="erk10"><input type="radio" name="tur" value="a" checked><input type="radio" name="tur" value="b"></form>');
+        const form = document.getElementById('erk10') as HTMLFormElement;
+        const seen: string[] = [];
+        Object.assign(form, { seen });
+        (form.elements[1] as HTMLInputElement).click();
+        // Form durumu yalnız etkinleştikten sonraki olayları görür
+        form.addEventListener('change', (e) => {
+          if (Object.keys(e.target as object).some((k) => k.startsWith('__reactProps'))) seen.push((e.target as HTMLInputElement).value);
+        });
+      });
+      const seen = () => page.evaluate(() => (document.getElementById('erk10') as unknown as { seen: string[] }).seen);
       await activate();
-      await expect(page.locator('input[name="kind"]')).toHaveValue('demo', { timeout: 20_000 });
+      expect(await seen()).toEqual([]);
+      await page.evaluate(() => {
+        for (const el of (document.getElementById('erk10') as HTMLFormElement).elements) Object.assign(el, { __reactPropsErk10: {} });
+      });
+      await expect.poll(seen).toEqual(['b']);
+      await expect(page.locator('#erk10 input[value="b"]')).toBeChecked();
     });
 
     test('ERK-11 işleyicisi geç bağlanan form saniyede en çok 20 kez denenir, bağlanınca durur', async ({ page }) => {

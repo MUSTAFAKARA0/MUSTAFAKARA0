@@ -998,8 +998,16 @@
   "exportFile",
   "loadExportRows"
  ],
+ "src/modules/karay/availability.ts": [
+  "KARAY_LEADS_OPEN"
+ ],
  "src/modules/karay/lead-status.ts": [
   "LEAD_STATUS"
+ ],
+ "src/modules/karay/legal-public.ts": [
+  "KARAY_LEGAL_LINKS",
+  "KarayPublicLegal",
+  "findKarayPublicLegal"
  ],
  "src/modules/karay/legal.ts": [
   "KARAYS_COMPANY",

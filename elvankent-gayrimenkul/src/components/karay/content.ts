@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { CARD_PLAN_KEYS, PLAN_NAMES, planPhrase } from '@/components/karay/plans';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { ROLES as ROLE_IDS, ROLE_LABELS } from '@/platform/auth/permissions';
 import { PLAN_IDS, type FeatureKey } from '@/platform/features/catalog';
 import { THEME_LIST } from '@/theme-engine/themes';
@@ -137,7 +138,9 @@ export const JOURNEY: readonly { title: string; text: string; tag: string; plan?
 ];
 
 export const STEPS = [
-  { title: 'Tanışma', text: 'Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım.' },
+  KARAY_LEADS_OPEN
+    ? { title: 'Tanışma', text: 'Formu doldurun; ofisinizi, ilan sayınızı ve ihtiyaçlarınızı konuşalım.' }
+    : { title: 'Hazırlık', text: 'Ofisinizin ekibi, ilan sayısı ve ihtiyaçları netleştirilir.' },
   { title: 'Kurulum', text: 'Ofisiniz platformda açılır; logo, renkler, tema ve iletişim bilgileriniz taslak olarak hazırlanır.' },
   { title: 'Önizleme ve alan adı', text: 'Sitenizi yayından önce önizlersiniz; alan adınız bağlanır.' },
   { title: 'Yayın ve yönetim', text: 'Site yayına alınır; ilanlarınızı, taleplerinizi ve müşterilerinizi kendi panelinizden yönetirsiniz.' },
@@ -168,11 +171,11 @@ export const FAQ = [
   { q: 'Verilerim diğer ofislerle karışır mı?', a: 'Hayır. Her ofisin ilanları, müşterileri ve talepleri veritabanı düzeyinde ayrıdır; bir ofis başka bir ofisin verisini göremez.' },
   {
     q: 'Sitenin görünümünü sonradan değiştirebilir miyim?',
-    a: 'Kısmen. Tasarım ailesi, tema, renk paleti, yazı tipi ile ana ve vurgu rengi kurulumda bir kez seçilir ve sonra kilitlenir; değiştirmek isterseniz KARAYS ile iletişime geçersiniz. Logo, ofis adı, slogan, iletişim bilgileri, sayfa metinleri, menü, header, footer ve SEO ayarlarını her zaman kendiniz değiştirirsiniz; değişiklikler önce taslakta önizlenir, sonra yayınlanır.',
+    a: 'Kısmen. Tasarım ailesi, tema, renk paleti, yazı tipi ile ana ve vurgu rengi kurulumda bir kez seçilir ve sonra kilitlenir; sonraki değişikliği KARAYS yapar. Logo, ofis adı, slogan, iletişim bilgileri, sayfa metinleri, menü, header, footer ve SEO ayarlarını her zaman kendiniz değiştirirsiniz; değişiklikler önce taslakta önizlenir, sonra yayınlanır.',
   },
   {
-    q: 'Paketler ve fiyatlandırma nasıl?',
-    a: `${PLAN_LIST} olmak üzere ${PLAN_IDS.length} paket var; hangi özelliğin hangi pakette olduğu Paketler tablosunda. Fiyat ve paket sınırları için ofisinizin ihtiyaçlarına göre bilgi veriyoruz; "Bilgi al" formunu doldurmanız yeterli.`,
+    q: KARAY_LEADS_OPEN ? 'Paketler ve fiyatlandırma nasıl?' : 'Hangi paketler var?',
+    a: `${PLAN_LIST} olmak üzere ${PLAN_IDS.length} paket var; hangi özelliğin hangi pakette olduğu Paketler tablosunda. ${KARAY_LEADS_OPEN ? 'Fiyat ve paket sınırları için ofisinizin ihtiyaçlarına göre bilgi veriyoruz; "Bilgi al" formunu doldurmanız yeterli.' : 'Paketler henüz satışta değil.'}`,
   },
   {
     q: 'İlan portallarındaki ilanlarım otomatik aktarılır mı?',

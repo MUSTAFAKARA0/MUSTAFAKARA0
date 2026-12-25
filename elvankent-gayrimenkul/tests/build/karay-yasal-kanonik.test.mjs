@@ -54,3 +54,21 @@ test('KYK-B02 KARAY ana sayfasının canonical\'ı değişmedi: kökte ya da /ka
   assert.equal(k.length, 1);
   assert.match(new URL(k[0]).pathname, /^\/(karay)?$/);
 });
+
+test('KYK-B03 tamamlanmamış yasal metin ziyaretçiye gitmez: HTML, sayfa verisi (RSC) ve istemci betikleri', () => {
+  const govde = KARAY_LEGAL.flatMap((d) => d.sections.map((s) => s.body));
+  // Yer tutucular ("[…]") ve her bölümün ilk 40 karakteri; JSON kaçışı değişmesin diye tırnaktan önce kesilir
+  const izler = new Set(['TASLAK', '(taslak)', ...govde.flatMap((b) => b.match(/\[[^\]]+\]/g) ?? []), ...govde.map((b) => b.split(/["'\n]/)[0].slice(0, 40)).filter((b) => b.length >= 20)]);
+  assert.ok(izler.size > 40, `${izler.size} iz`);
+  const temiz = (ad, metin) => assert.deepEqual([...izler].filter((i) => metin.includes(i)), [], ad);
+  for (const yol of ['karay', ...KARAY_LEGAL.map((d) => `karay/yasal/${d.slug}`)]) temiz(yol, oku(yol));
+  const statik = path.join(KOK, '.next', 'static');
+  const betikler = readdirSync(statik, { recursive: true }).map(String).filter((f) => f.endsWith('.js'));
+  assert.ok(betikler.length > 20, `${betikler.length} betik`);
+  const ofis = /\[[^\]]+\]|taslak/i;
+  for (const f of betikler) {
+    const metin = readFileSync(path.join(statik, f), 'utf8');
+    // Ofis paneli betiklerinde "(taslak)" gibi ürün sözcükleri olabilir: betikte yalnız KARAYS metninin cümleleri aranır
+    assert.deepEqual([...izler].filter((i) => !ofis.test(i) && metin.includes(i)), [], f);
+  }
+});

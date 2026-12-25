@@ -1,5 +1,7 @@
 import { ScrollFocus } from '@/components/karay/scroll-focus';
 import { PLAN_NAMES, planComparison, type PlanRow } from '@/components/karay/plans';
+import { Soon } from '@/components/karay/soon';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { PLAN_IDS, type PlanId } from '@/platform/features/catalog';
 
 /**
@@ -35,7 +37,10 @@ export function PlanCards() {
         const prev = i > 0 ? PLAN_NAMES[PLAN_IDS[i - 1]] : null;
         return (
           <li key={plan} className="ky-plan" data-plan={plan}>
-            <h3>{PLAN_NAMES[plan]}</h3>
+            <div className="ky-plan__top">
+              <h3>{PLAN_NAMES[plan]}</h3>
+              {!KARAY_LEADS_OPEN && <Soon what={`${PLAN_NAMES[plan]} paketi`} />}
+            </div>
             <p className="ky-plan__base">{prev ? `${prev} paketindeki her şey, ayrıca:` : 'Her pakette olanlar:'}</p>
             <ul className="ky-plan__list">
               {added.map((r) => (
