@@ -42,6 +42,8 @@
  * DB_URL (yerel psql) gerektiren testler (PX-01b, PX-15, PX-16, PX-17, PX-17b) yerelde DB_URL yoksa görünür biçimde atlanır;
  * CI'da (CI=true) atlanmaz, hata verir.
  *
+ * extension_type (UT) uygulanmışsa eski fonksiyon oturuma kapalıdır: aynı kurallar onu içeriden çağıran türlü fonksiyondan sınanır.
+ *
  * PX uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
 import { after, before, describe, test } from 'node:test';
@@ -51,6 +53,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -101,7 +104,12 @@ async function makeOrg(label, sub = { status: 'active', renewal_at: at(30) }) {
   return { id: org.data.id, subId, owner };
 }
 
-const extend = (client, org, end, note) => client.rpc('platform_extend_subscription', { p_org: org, p_period_end: end, ...(note === undefined ? {} : { p_note: note }) });
+/** UT kuruluysa { p_type } alan fonksiyon, değilse PX'in kendisi (before içinde belirlenir) */
+let FN = 'platform_extend_subscription';
+let TYPE = {};
+const extend = (client, org, end, note) => client.rpc(FN, { p_org: org, p_period_end: end, ...TYPE, ...(note === undefined ? {} : { p_note: note }) });
+/** Aynı çağrının SQL karşılığı (notsuz) */
+const extendSql = (org, end) => `public.${FN}('${org}'::uuid, ${end}, ${TYPE.p_type ? `'${TYPE.p_type}', ` : ''}null)`;
 const events = async (org) => (await service.from('subscription_payment_events').select('*').eq('organization_id', org)).data ?? [];
 const subRow = async (id) => (await service.from('subscriptions').select('status, renewal_at, plan_id, cancelled_at').eq('id', id).single()).data;
 const ms = (v) => (v ? new Date(v).getTime() : null);
@@ -155,6 +163,8 @@ before(async () => {
     skip = 'P6-2 bekleyen migration (PX) bu veritabanında uygulanmamış (supabase/pending)';
     return;
   }
+  const typed = await service.rpc('platform_extend_subscription_typed', { p_org: '00000000-0000-4000-8000-000000000000', p_period_end: at(1), p_type: 'free' });
+  if (typed.error?.code !== 'PGRST202') [FN, TYPE] = ['platform_extend_subscription_typed', { p_type: 'free' }];
   admin = await makeUser('platform');
   assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', admin.id)).error);
   await elevateToAal2(admin.client, `px-${RUN}`);
@@ -166,7 +176,9 @@ before(async () => {
 after(async () => {
   if (missing || skip) return;
   if (orgs.length) await service.from('audit_logs').delete().in('organization_id', orgs);
-  for (const id of orgs) await service.from('organizations').delete().eq('id', id);
+  // Türlü uzatması olan ofis API'den silinemez; DB_URL yoksa (yalnız yerel elle koşu) eski yol
+  if (orgs.length && localDb) assert.equal(psql(ofisSilSql(orgs)).status, 0, 'test ofisleri silinemedi');
+  else for (const id of orgs) await service.from('organizations').delete().eq('id', id);
   for (const id of users) await service.auth.admin.deleteUser(id);
 });
 
@@ -207,7 +219,7 @@ describe('PX elle dönem uzatma', () => {
       set local role authenticated;
       select 'SA=' || public.is_super_admin()::text;
       do $t$ declare h text; begin
-        raise notice 'SONUC=%', public.platform_extend_subscription('${a.id}'::uuid, now() + interval '60 days', null);
+        raise notice 'SONUC=%', ${extendSql(a.id, "now() + interval '60 days'")};
       exception when insufficient_privilege then
         get stacked diagnostics h = pg_exception_hint;
         raise notice 'RED=% % IPUCU=%', sqlstate, sqlerrm, h;
@@ -331,12 +343,18 @@ describe('PX elle dönem uzatma', () => {
     assert.ifError((await extend(admin.client, a.id, at(60))).error);
     const own = await a.owner.client.from('subscription_payment_events').select('id').eq('organization_id', a.id);
     assert.ifError(own.error);
-    assert.equal(own.data.length, 1, 'A sahibi kendi olayını görür');
+    // Türü yazılı satır ofise kapalıdır (UT); sahip geçerli değeri yalnız extension_payments ile okur
+    assert.equal(own.data.length, TYPE.p_type ? 0 : 1, 'A sahibinin ham satır okuması');
+    if (TYPE.p_type) {
+      const oku = async (c) => (await c.rpc('extension_payments', { p_org: a.id })).data?.map((r) => r.id);
+      assert.deepEqual(await oku(a.owner.client), (await events(a.id)).map((r) => r.id), 'A sahibi kendi uzatmasını görür');
+      assert.deepEqual(await oku(b.owner.client), [], 'B sahibi göremez');
+    }
     const other = await b.owner.client.from('subscription_payment_events').select('id').eq('organization_id', a.id);
     assert.equal(other.data?.length ?? 0, 0, 'B sahibi A\'nın olayını göremez');
     assert.equal((await anon.from('subscription_payment_events').select('id').eq('organization_id', a.id)).data?.length ?? 0, 0);
     // Olay kimliği parametresi yok: istemci kimlik veremez (PostgREST imza bulamaz)
-    const forged = await admin.client.rpc('platform_extend_subscription', { p_org: a.id, p_period_end: at(90), p_event_id: 'manual-ext-sahte' });
+    const forged = await admin.client.rpc(FN, { p_org: a.id, p_period_end: at(90), ...TYPE, p_event_id: 'manual-ext-sahte' });
     assert.ok(forged.error);
     assert.equal((await events(a.id)).length, 1);
   });
@@ -496,7 +514,7 @@ describe('PX elle dönem uzatma', () => {
     assert.equal(r.error?.code, '42501', `${r.error?.code} ${r.error?.message}`);
     assert.equal(r.error?.hint, PX_FORBIDDEN_HINT);
     assert.equal((await events(a.id)).length, 0);
-    const nul = await admin.client.rpc('platform_extend_subscription', { p_org: null, p_period_end: at(60) });
+    const nul = await admin.client.rpc(FN, { p_org: null, p_period_end: at(60), ...TYPE });
     assert.equal(nul.error?.message, 'not_found');
     assert.equal(nul.error?.code, 'P0001');
   });
@@ -549,7 +567,7 @@ describe('PX elle dönem uzatma', () => {
       select set_config('request.jwt.claims', '${claims}', true);
       set local role authenticated;
       do $t$ begin
-        raise notice '${tag}=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+        raise notice '${tag}=%', ${extendSql(a.id, `'${end}'::timestamptz`)};
       exception when others then
         raise notice '${tag}_HATA=% %', sqlstate, sqlerrm;
       end $t$;
@@ -638,7 +656,7 @@ describe('PX elle dönem uzatma', () => {
       select set_config('request.jwt.claims', '${claims}', true);
       set local role authenticated;
       do $t$ begin
-        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+        raise notice 'B=%', ${extendSql(a.id, `'${end}'::timestamptz`)};
       exception when others then
         raise notice 'B_HATA=% %', sqlstate, sqlerrm;
       end $t$;
@@ -674,7 +692,7 @@ describe('PX elle dönem uzatma', () => {
       select set_config('request.jwt.claims', '${claims}', true);
       set local role authenticated;
       do $t$ begin
-        raise notice 'B=%', public.platform_extend_subscription('${a.id}'::uuid, '${end}'::timestamptz, null);
+        raise notice 'B=%', ${extendSql(a.id, `'${end}'::timestamptz`)};
       exception when others then
         raise notice 'B_HATA=% %', sqlstate, sqlerrm;
       end $t$;

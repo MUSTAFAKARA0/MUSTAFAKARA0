@@ -14,7 +14,7 @@ davranış `tests/security/location-privacy.test.mjs` (KG-01…13), `tests/secur
 | Kim okur | Yayın noktasının kaynağını (`location_anchors`, `location_anchor_links`) hiçbir API rolü okuyamaz |
 | "Sitede gösterim" değişimi | Yayın noktası **aynı güncellemede** yeniden hesaplanır (panel, API, sunucu). Mahalle / ilçe değişince merkez de izler |
 | Noktası girilmemiş ya da yarım (tek koordinatlı) kayıt | Mahalle (yoksa ilçe) merkezi yayımlanır. `03` ve gösterim değişimi ofisin seçimini korur; koordinatsız konum kaydı yazılırsa gösterim "Sadece mahalle" olur. Konum kaydı ve yayın noktası hiç yoksa nokta üretilmez |
-| Ada / parsel | `property_parcels` tablosunda, yalnız ilanın ofisinin üyesi okur. `properties.block_no` / `parcel_no` yalnız giriş kapısıdır: `null` dokunmaz, `''` siler, dolu değer taşınır; sütun boş kalır |
+| Ada / parsel | `property_parcels` tablosunda, yalnız ilanın ofisinin üyesi okur. `properties.block_no` / `parcel_no` yalnız giriş kapısıdır: `null` dokunmaz, `''` siler, dolu değer taşınır; sütun boş kalır. Uygulama, yayındaki ilanın dolu değerini yalnız ilan sayfasında (sunucu çizimi) gösterir |
 | Kilit sırası | Konum kaydı → ilan. İlanı yazan işlem konum kaydını beklemez; iki yönden eşzamanlı yazma karşılıklı kilitlenmez (KG-18) |
 
 **Sınır:** ilan başlığına, açıklamasına ya da fotoğrafın içine yazılan adres bu paketin konusu değildir.

@@ -5,6 +5,7 @@
  * Çevrimiçi ödeme kilidi (accept_online_payments) burada yalnız okunur; açma / kapama arayüzü bu aşamada yoktur.
  */
 import { onlinePaymentsOpen, type FallbackReason, type ProviderSelection } from '@/modules/billing/provider/registry';
+import { EXTENSION_TYPE_LABELS, parseExtensionType } from '@/modules/billing/manual-extension';
 import { PAYMENT_EVENT_KINDS, type PaymentEventKind } from '@/modules/billing/provider/types';
 
 export type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
@@ -29,10 +30,13 @@ export const isManualExtension = (row: { provider: string; provider_event_id: st
 
 /**
  * Olay etiketi: türlü satırda türden, eski (türsüz, L) satırda durumdan. Elle uzatma veritabanında 'payment_succeeded' olarak
- * saklanır (dönemi uzatan tek yol) ama tahsilat değildir: "Ödeme alındı" denmez.
+ * saklanır (dönemi uzatan tek yol): kişinin seçtiği tür yazılır; türü seçilmemiş eski satırda "Ödeme alındı" denmez.
  */
-export function eventLabel(row: { kind: string | null; status: string; provider: string; provider_event_id: string }): { label: string; tone: Tone } {
-  if (isManualExtension(row)) return { label: 'Dönem uzatıldı', tone: 'info' };
+export function eventLabel(row: { kind: string | null; status: string; provider: string; provider_event_id: string; extension_type?: string | null }): { label: string; tone: Tone } {
+  if (isManualExtension(row)) {
+    const type = parseExtensionType(row.extension_type);
+    return type ? { label: EXTENSION_TYPE_LABELS[type].event, tone: type === 'free' ? 'info' : 'success' } : { label: 'Dönem uzatıldı', tone: 'info' };
+  }
   if (row.kind && (PAYMENT_EVENT_KINDS as readonly string[]).includes(row.kind)) return PAYMENT_KIND_LABELS[row.kind as PaymentEventKind];
   return STATUS_LABELS[row.status] ?? { label: row.status, tone: 'neutral' };
 }

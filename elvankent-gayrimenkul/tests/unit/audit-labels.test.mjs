@@ -167,6 +167,10 @@ describe('alan adları ve ayrıntı', () => {
     const rejected = describeRow('subscription.extension_rejected', { metadata: { reason: 'org_not_active', org_status: 'suspended' } });
     assert.match(rejected.text, /reddedildi/);
     assert.equal(rejected.detail, 'Ofis etkin değil (durum: Askıda)');
+    assert.equal(describeRow('subscription.extension_type', { metadata: { extension_type: 'free' } }).detail, 'Ücretsiz uzatma');
+    assert.equal(describeRow('subscription.extension_type', { metadata: { extension_type: 'bank_transfer' } }).detail, 'Havaleyle ödendi');
+    const duzeltme = describeRow('subscription.extension_corrected', { metadata: { extension_type: 'bank_transfer', seq: 1 } });
+    assert.deepEqual([duzeltme.text, duzeltme.detail], ['Uzatma kaydına düzeltme ekledi', 'Yeni hâli: Havaleyle ödendi']);
   });
 
   test('AL-22 davet kaydı e-postadan önce yazılır: "gönderdi" denmez', () => {

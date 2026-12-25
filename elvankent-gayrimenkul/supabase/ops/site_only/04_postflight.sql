@@ -12,7 +12,7 @@ select sira, kontrol, deger, durum from (
               and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '0241c0151d29ea2d2780cf61fc19ea8e')
     and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.site_only_guard()')
               and p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '9c8cb50617885564891eb8c4a512dc66')
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '425620343890af3aedff30badaac7ebc')
     and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.platform_set_site_only(uuid,boolean)')
               and p.prosecdef and p.proconfig @> array['search_path=""']
               and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '3e3eeb186a4d29f691005c69b8ba0fe2')
@@ -34,12 +34,12 @@ select sira, kontrol, deger, durum from (
   union all
   select 3, 'aa0_site_only_guard etkin tetikleyici sayısı', (select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid
             where not t.tgisinternal and t.tgenabled = 'O' and t.tgname = 'aa0_site_only_guard' and c.relnamespace = 'public'::regnamespace
-              and c.relname in ('customers', 'leads', 'appointments', 'collections', 'search_criteria', 'tasks', 'customer_tags', 'property_locations')
+              and c.relname in ('customers', 'leads', 'appointments', 'collections', 'search_criteria', 'tasks', 'customer_tags', 'property_locations', 'property_events')
               and t.tgfoid = to_regprocedure('public.site_only_guard()'))::text,
          case when (select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid
             where not t.tgisinternal and t.tgenabled = 'O' and t.tgname = 'aa0_site_only_guard' and c.relnamespace = 'public'::regnamespace
-              and c.relname in ('customers', 'leads', 'appointments', 'collections', 'search_criteria', 'tasks', 'customer_tags', 'property_locations')
-              and t.tgfoid = to_regprocedure('public.site_only_guard()')) = 8
+              and c.relname in ('customers', 'leads', 'appointments', 'collections', 'search_criteria', 'tasks', 'customer_tags', 'property_locations', 'property_events')
+              and t.tgfoid = to_regprocedure('public.site_only_guard()')) = 9
               then 'TAMAM' else 'HATA' end
   union all
   select 4, 'Katalog satırı (org.site_only)', case when to_regclass('public.feature_catalog') is null then 'tablo yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select count(*) as n from public.feature_catalog where key = ''org.site_only''', false, false, '') columns n text path 'n') x limit 1) end,

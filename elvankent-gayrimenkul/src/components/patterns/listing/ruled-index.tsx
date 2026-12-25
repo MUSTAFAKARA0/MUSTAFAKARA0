@@ -6,6 +6,7 @@ import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
 import { propertyLocation } from '@/components/property/property-card';
 import { formatArea, formatListingPrice } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { floorLabel, LISTING_TYPE_LABELS, PAGE_SIZE } from '@/modules/properties/constants';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -23,7 +24,12 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
         {items.map((p, i) => {
           const cells = [
             ['Oda', p.roomsLabel ?? '—'],
-            ['Alan', formatArea(p.netM2 ?? p.grossM2) ?? '—'],
+            ...(p.category === 'arsa'
+              ? [['Alan', formatArea(p.grossM2) ?? '—']]
+              : [
+                  ['Brüt', formatArea(p.grossM2) ?? '—'],
+                  ['Net', formatArea(p.netM2) ?? '—'],
+                ]),
             ['Kat', floorLabel(p.floor) ?? '—'],
           ];
           return (
@@ -59,7 +65,7 @@ export function RuledIndexListing({ items, page, pageCount, hrefFor, priorityCou
                   </Link>
                 </h3>
                 <p className="mt-1 line-clamp-1 text-[13.5px] text-muted-foreground">{propertyLocation(p)}</p>
-                <dl className="kp-cells mt-4 grid grid-cols-3">
+                <dl className={cn('kp-cells mt-4 grid', cells.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
                   {cells.map(([k, v]) => (
                     <div key={k}>
                       <dt className="kp-track text-[11px] text-muted-foreground uppercase">{k}</dt>

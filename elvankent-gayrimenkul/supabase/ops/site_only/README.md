@@ -6,7 +6,8 @@ eder; davranış `tests/security/site-only.test.mjs` (SO-01…) ile sınanır.
 **Ön koşul:** `feature_matrix`, `customer_management`, `search_criteria`, `tasks_today` canlıda olmalı (01'in 3. satırı).
 
 **Ne yapar:** Ofis bazında açılan bir işaret (`org.site_only`) ekler. İşaretli ofiste müşteri, talep, randevu, seçki (sunum), arama
-kriteri, görev ve müşteri etiketi **eklenemez**; ilanın gizli açık adres notu yazılamaz. Site, ilan, fotoğraf ve ekip işleri değişmez.
+kriteri, görev ve müşteri etiketi **eklenemez**; ilanın gizli açık adres notu yazılamaz. Görüntülenme olayı ve ziyaretçinin IP özeti de
+yazılmaz, sayaç artmaz. Site, ilan, fotoğraf ve ekip işleri değişmez.
 
 | Konu | Kural |
 |---|---|
@@ -17,6 +18,8 @@ kriteri, görev ve müşteri etiketi **eklenemez**; ilanın gizli açık adres n
 | Güncelleme ve silme | Var olan satırda engellenmez (kişisel veri silme yolu kapanmasın) |
 | Kod sırası | Serbest. Fonksiyon yokken konsol kipi açtırmaz, uygulama bugünkü gibi çalışır |
 | Geri alma | `05_rollback.sql`; işaretli ofis varken DURUR |
+
+**Eski sayaç kayıtları:** kip açılmadan önce yazılmış görüntülenme olayları silinmez, kipin açılmasını da engellemez.
 
 **Sınır:** ilan başlığına, açıklamasına ya da görsele yazılan kişi adı teknik olarak engellenemez.
 

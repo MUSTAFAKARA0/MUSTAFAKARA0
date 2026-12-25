@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -203,7 +203,7 @@ guard_check() { # runbook tablo ekleme_sql silme_kosulu beklenen_DUR_iletisi
   fi
   grep -q "DUR: $msg" "$OUT/$rb.guard.out" || { cat "$OUT/$rb.guard.out" >&2; fail "$rb/05 beklenen DUR iletisini vermedi ($msg)"; }
   [ "$(sql -Atc "select to_regclass('public.$tbl') is not null")" = t ] || fail "$rb/05 durdugu halde $tbl kaldirildi"
-  sql -c "delete from public.$tbl where $4" >/dev/null
+  sql -c "delete from public.$tbl where $4" >/dev/null || fail "$rb: sentetik satir silinemedi"
   echo "  tamam: DUR, $tbl yerinde"
 }
 guard_check feature_matrix org_feature_grants \
@@ -250,6 +250,18 @@ guard_check demand_radar org_feature_grants \
 guard_check site_only org_feature_grants \
   "insert into public.org_feature_grants (organization_id, feature_key, enabled, reason) select id, 'org.site_only', true, 'so-prova' from public.organizations limit 1" \
   "reason = 'so-prova'" "yalnız site ve ilan kipinde ofis var"
+
+# UT: odeme bilgisi yazili uzatma varken 05 durur; o satir silme izni (karays.ofis_silme) olmadan da silinemez
+if [ -d "$OPS/extension_type" ]; then
+  echo "== extension_type: veri varken geri donus ve silinemezlik"
+  sql -c "insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, extension_type, amount, currency, paid_on) select id, 'manual', 'ut-prova', 'succeeded', 'bank_transfer', 1250.50, 'TRY', '2026-01-02' from public.organizations limit 1" >/dev/null || fail "extension_type: sentetik satir eklenemedi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/extension_type/05_rollback.sql" >"$OUT/ut.guard.out" 2>&1; then fail "extension_type/05 veri varken DURMADI"; fi
+  grep -q "DUR: 1 elle uzatmanın ödeme bilgisi yazılı" "$OUT/ut.guard.out" || { cat "$OUT/ut.guard.out" >&2; fail "extension_type/05 beklenen DUR iletisini vermedi"; }
+  if sql -c "delete from public.subscription_payment_events where provider_event_id = 'ut-prova'" >"$OUT/ut.del.out" 2>&1; then fail "extension_type: uzatma kaydi izinsiz silindi"; fi
+  grep -q "extension_record_immutable" "$OUT/ut.del.out" || { cat "$OUT/ut.del.out" >&2; fail "extension_type: beklenen silme reddi gelmedi"; }
+  sql -c "begin; select set_config('karays.ofis_silme', organization_id::text, true) from public.subscription_payment_events where provider_event_id = 'ut-prova'; delete from public.subscription_payment_events where provider_event_id = 'ut-prova'; commit;" >/dev/null || fail "extension_type: sentetik satir silinemedi"
+  echo "  tamam: DUR, kayit izinsiz silinmedi"
+fi
 
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
 echo "TAMAM: $ran runbook denendi; hepsi yeniden uygulanmis durumda"

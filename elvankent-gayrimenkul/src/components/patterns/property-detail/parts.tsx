@@ -8,10 +8,12 @@ import { ContactPanel } from '@/components/property/contact-panel';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
-import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
+import { formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { publicMapConfig } from '@/modules/maps/providers';
+import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
 import { locationDisplay } from '@/modules/properties/location-display';
+import type { Parcel } from '@/modules/properties/parcel-rows';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
@@ -24,6 +26,8 @@ import type { Tenant } from '@/platform/tenant/tenant';
 export interface DetailLayoutProps {
   tenant: Tenant;
   p: PropertyDetail;
+  /** Yayındaki ilanın ada / parseli; yalnız ilan sayfası verir */
+  parcel?: Parcel | null;
   similar: PropertyCard[];
   mode?: 'public' | 'preview';
   deletedAt?: string | null;
@@ -220,7 +224,7 @@ export function ContactBlock({ tenant, p, m, summary = true }: { tenant: Tenant;
             {CATEGORY_LABELS[p.category]} · {p.referenceNo}
           </p>
           <p className="numeric mt-1 text-[1.6rem] font-bold tracking-tight">{m.priceLabel}</p>
-          <p className="numeric mt-1 text-sm text-muted-foreground">{[p.roomsLabel, formatArea(p.grossM2)].filter(Boolean).join(' · ')}</p>
+          <p className="numeric mt-1 text-sm text-muted-foreground">{[p.roomsLabel, ...areaParts(p)].filter(Boolean).join(' · ')}</p>
         </div>
       )}
       <div className={summary ? 'mt-3' : undefined}>

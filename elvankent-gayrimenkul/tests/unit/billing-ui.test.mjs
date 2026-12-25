@@ -202,9 +202,17 @@ describe('BU-05 ödeme olayı süzgeçleri', () => {
     assert.equal(eventLabel({ ...ext, provider_event_id: 'havale-2027-001' }).label, 'Ödeme alındı');
     assert.equal(eventLabel({ ...ext, provider: 'iyzico', provider_event_id: 'evt_1' }).label, 'Ödeme alındı');
     assert.equal(eventLabel({ ...ext, provider: 'iyzico' }).label, 'Ödeme alındı', 'başka sağlayıcının aynı önekli kimliği uzatma sayılmaz');
-    // Ofis sayfası ayrımı yapabilmek için iki sütunu da okur; konsolun "Ödeme alındı" süzgeci uzatmaları getirmez
-    assert.match(read('src/app/admin/(panel)/abonelik/page.tsx'), /\.from\('subscription_payment_events'\)\s+\.select\('[^']*\bprovider, provider_event_id\b/);
-    assert.match(read('src/app/platform/(konsol)/odemeler/page.tsx'), /if \(f\.kind === 'payment_succeeded'\) q = q\.or\(NOT_MANUAL_EXTENSION\)/);
+    // Üç ödeme listesi de geçerli türü ve tutarı okur (sütun yokken düşmeyen sorgu + düzeltmeler); konsolun "Ödeme alındı" süzgeci yalnız
+    // geçerli türü havale olan uzatmayı getirir
+    for (const f of ['src/app/admin/(panel)/abonelik/page.tsx', 'src/components/platform/org-payments.tsx', 'src/app/platform/(konsol)/odemeler/page.tsx']) {
+      assert.match(read(f), /\.from\('subscription_payment_events'\)\s+\.select\('\*'\)/, f);
+      assert.match(read(f), f.includes('abonelik') ? /officePayments\(/ : /withExtensionPayments\(/, f);
+    }
+    const list = read('src/app/platform/(konsol)/odemeler/page.tsx');
+    assert.match(list, /if \(paidOnly\) q = q\.or\(NOT_MANUAL_EXTENSION\)/);
+    assert.match(list, /rpc\('extension_payments'\)\.eq\('extension_type', 'bank_transfer'\)/);
+    // Ofis sayfası düzeltmenin ayrıntısını istemez
+    assert.doesNotMatch(read('src/app/admin/(panel)/abonelik/page.tsx'), /platform_extension_history|subscription_extension_corrections|document_no|corrections/);
   });
 });
 
@@ -254,7 +262,7 @@ describe('BU-07 yüzey kuralları', () => {
     const fn = body.slice(0, body.indexOf('\n}\n'));
     assert.match(fn, /requireSuperAdmin\(\)/);
     assert.match(fn, /mfa\.aal !== 'aal2'/);
-    assert.match(fn, /rpc\('platform_extend_subscription'/);
+    assert.match(fn, /session\.supabase\.rpc\('platform_extend_subscription_typed'/, 'uzatma kişinin kendi oturumuyla');
     assert.doesNotMatch(fn, /p_event_id|platform_apply_payment_event/);
   });
   test('çevrimiçi ödeme kilidi arayüzden değiştirilemez (salt gösterim)', () => {

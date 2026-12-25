@@ -12,6 +12,8 @@
 --     ve sunucu anahtarı aynı kurala takılır. Bağlı tablolar (iletişim bilgisi, talep geçmişi, seçki kalemi) üst kayıt olmadan
 --     yazılamaz. Var olan satırın güncellenmesi ve silinmesi engellenmez (kişisel veri silme yolu kapanmasın).
 --   * property_locations: işaretli ofiste ilanın gizli açık adres notu yazılamaz; harita noktası yazılır.
+--   * property_events: işaretli ofiste görüntülenme / tıklama olayı ve ziyaretçinin IP özeti yazılamaz (track_event ve doğrudan yazma);
+--     sayaç toplamı da artmaz. Eski özetin silinmesi serbesttir.
 --   * platform_set_site_only(ofis, aç): yalnız süper yönetici. Ofiste bu türden kayıt varsa açmaz ('site_only_has_records', sayılar
 --     ayrıntıda); hiçbir kayıt silmez. Açma ve kapama işlem kaydına yazılır.
 -- Eşzamanlılık: tetikleyici ofis satırını paylaşımlı kilitler, açma işlemi aynı satırı tek başına kilitler. Açma sürerken eklenen kayıt
@@ -29,6 +31,7 @@
 --   drop trigger if exists aa0_site_only_guard on public.tasks;
 --   drop trigger if exists aa0_site_only_guard on public.customer_tags;
 --   drop trigger if exists aa0_site_only_guard on public.property_locations;
+--   drop trigger if exists aa0_site_only_guard on public.property_events;
 --   drop function if exists public.platform_set_site_only(uuid, boolean);
 --   drop function if exists public.site_only_guard();
 --   drop function if exists public.public_site_only(uuid);
@@ -64,9 +67,16 @@ as $$
 declare
   v_org uuid := new.organization_id;
 begin
-  if tg_table_name = 'property_locations' then
-    if nullif(btrim(new.address), '') is null then
-      return new;
+  if tg_table_name in ('property_locations', 'property_events') then
+    if tg_table_name = 'property_locations' then
+      if nullif(btrim(new.address), '') is null then
+        return new;
+      end if;
+    elsif tg_op = 'UPDATE' then
+      -- Ziyaretçi özetini silmek serbesttir; yeni özet yazmak ve olayı başka ilana taşımak denetlenir
+      if new.session_hash is null and new.property_id = old.property_id then
+        return new;
+      end if;
     end if;
     -- Ofis ilandan okunur: istemcinin gönderdiği organization_id sonraki tetikleyicide düzeltilir, burada güvenilmez
     select p.organization_id into v_org from public.properties p where p.id = new.property_id;
@@ -75,8 +85,9 @@ begin
   perform 1 from public.organizations o where o.id = v_org for key share;
   if public.public_site_only(v_org) then
     raise exception 'site_only_mode' using errcode = 'P0001',
-      hint = case when tg_table_name = 'property_locations'
-        then 'Bu ofis yalnız site ve ilan kipinde: açık adres notu kaydedilmez.'
+      hint = case tg_table_name
+        when 'property_locations' then 'Bu ofis yalnız site ve ilan kipinde: açık adres notu kaydedilmez.'
+        when 'property_events' then 'Bu ofis yalnız site ve ilan kipinde: ilan görüntülenmesi sayılmaz.'
         else 'Bu ofis yalnız site ve ilan kipinde: müşteri, talep, randevu, sunum ve görev kaydı kapalıdır.' end;
   end if;
   return new;
@@ -108,6 +119,9 @@ create trigger aa0_site_only_guard before insert or update of organization_id on
   for each row execute function public.site_only_guard();
 drop trigger if exists aa0_site_only_guard on public.property_locations;
 create trigger aa0_site_only_guard before insert or update of address, property_id on public.property_locations
+  for each row execute function public.site_only_guard();
+drop trigger if exists aa0_site_only_guard on public.property_events;
+create trigger aa0_site_only_guard before insert or update of session_hash, property_id on public.property_events
   for each row execute function public.site_only_guard();
 
 create or replace function public.platform_set_site_only(p_org uuid, p_enabled boolean)

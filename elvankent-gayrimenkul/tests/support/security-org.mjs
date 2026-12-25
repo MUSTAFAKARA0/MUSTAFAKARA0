@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { ofisSilSql } from './ofis-temizle.mjs';
 import { freePrefix } from './org-prefix.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -70,7 +71,7 @@ export function makeWorld(tag) {
     async stop() {
       if (missing) return;
       if (prev) ok(await service.from('platform_settings').update(prev).eq('id', true));
-      for (const id of orgs) ok(await service.from('organizations').delete().eq('id', id));
+      if (orgs.length) psql(ofisSilSql(orgs));
       for (const id of users) await service.auth.admin.deleteUser(id);
     },
   };

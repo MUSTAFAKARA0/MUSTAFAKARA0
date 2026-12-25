@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
-import { isUuid } from '@/lib/utils';
+import { isUuid, toNumber } from '@/lib/utils';
 import {
   featureIdsSchema,
   locationSchema,
@@ -12,6 +12,7 @@ import {
   type PrivateLocation,
   type PropertyPatch,
 } from '@/modules/properties/admin';
+import { missingAreas } from '@/modules/properties/area';
 import type { ListingStatus } from '@/modules/properties/constants';
 import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
@@ -245,17 +246,27 @@ const BULK_PERMISSION: Record<BulkAction, 'properties.publish' | 'properties.del
 export interface BulkResult {
   done: number;
   failed: { id: string; error: string }[];
+  /** Doluysa hiçbir ilana işlem yapılmadı: fiyatlı konutta brüt / net alan eksik; onaylanırsa aynı istek `areasSeen` ile gelir */
+  areaWarnings?: { id: string; label: string; missing: string[] }[];
 }
 
 /** Toplu işlem: her ilan ayrı alt işlemde; başarısız olanlar gerekçesiyle raporlanır */
-export async function bulkPropertyAction(ids: string[], action: BulkAction): Promise<ActionResult<BulkResult>> {
+export async function bulkPropertyAction(ids: string[], action: BulkAction, areasSeen = false): Promise<ActionResult<BulkResult>> {
   return runAction(async () => {
     const act = z.enum(BULK_ACTIONS).parse(action);
     const list = z.array(z.uuid()).min(1, { error: 'İlan seçilmedi.' }).max(100, { error: 'Tek seferde en fazla 100 ilan seçilebilir.' }).parse(ids);
     const ctx = await requirePermission(BULK_PERMISSION[act]);
     // Yalnızca aktif organizasyonun ilanları işlenir
-    const { data: owned, error: ownedError } = await ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).in('id', list);
+    const { data: owned, error: ownedError } = await ctx.supabase.from('properties').select('id, reference_no, title, status, category, price, gross_m2, net_m2').eq('organization_id', ctx.org.id).in('id', list);
     assertNoDbError(ownedError);
+    // Siteye çıkacak ilanlar: yayınlanan ya da çöpten yayındaki hâline dönen
+    if ((act === 'publish' || act === 'restore') && areasSeen !== true) {
+      const areaWarnings = (owned ?? [])
+        .filter((r) => (act === 'publish') === (r.status !== 'published'))
+        .map((r) => ({ id: r.id, label: `${r.reference_no} · ${r.title}`, missing: missingAreas({ category: r.category, price: toNumber(r.price), grossM2: r.gross_m2, netM2: r.net_m2 }) }))
+        .filter((r) => r.missing.length > 0);
+      if (areaWarnings.length) return { done: 0, failed: [], areaWarnings };
+    }
     const ownedIds = (owned ?? []).map((r) => r.id);
     const { data, error } = await ctx.supabase.rpc('bulk_property_action', { p_ids: ownedIds, p_action: act });
     assertNoDbError(error);

@@ -7,12 +7,15 @@ import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form-controls';
 import { extendSubscription } from '@/app/actions/billing';
+import { ExtensionPaymentFields, focusPaymentField, type PaymentFieldErrors } from '@/components/platform/extension-payment-fields';
+import { EMPTY_PAYMENT, parseExtensionPayment, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { EXTENSION_PRESETS, MAX_EXTENSION_NOTE, extensionEndFromDay, extensionError, presetExtensionDay } from '@/modules/billing/manual-extension';
 
 /**
  * P6-2 · Konsol: elle dönem uzatma (havale / EFT). Ödeme alınmaz; yalnız dönem sonu ileri alınır. Asıl denetim
  * veritabanındadır (aal2 süper yönetici, sunucuda olay kimliği, yalnız ileri tarih, en çok 400 gün, askıdaki ofis reddedilir).
  * `pastCancelledLabel`: aboneliğin geçmiş tarihli iptal kaydı (biçimlenmiş gün); uzatma bu kaydı kaldırır, açıkça uyarılır.
+ * Tür (ücretsiz / havaleyle ödendi) önceden seçili gelmez ve seçilmeden gönderilmez; havalede tutar ve ödeme tarihi de zorunludur.
  */
 export function ExtensionForm({
   orgId,
@@ -30,6 +33,8 @@ export function ExtensionForm({
   const router = useRouter();
   const current = currentEnd ? new Date(currentEnd) : null;
   const [day, setDay] = useState(() => presetExtensionDay(current, 1));
+  const [payment, setPayment] = useState<ExtensionPaymentInput>({ ...EMPTY_PAYMENT, type: null });
+  const [paymentErrors, setPaymentErrors] = useState<PaymentFieldErrors>({});
   const [note, setNote] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,27 +48,39 @@ export function ExtensionForm({
     return <p className="text-[13px] text-muted-foreground">Dönem uzatma için iki adımlı doğrulanmış (aal2) oturum gerekir.</p>;
   }
 
+  /** Alanı belli olan ret o alanın altında gösterilir ve odak oraya gider */
+  function rejectPayment(code: string, message: string): boolean {
+    const field = paymentErrorField(code);
+    if (!field) return false;
+    setPaymentErrors({ [field]: message });
+    focusPaymentField(`ext-${orgId}`, field);
+    return true;
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const invalid = extensionError(extensionEndFromDay(day), current);
-    if (invalid) return void setError(invalid);
-    setError(null);
+    const p = parseExtensionPayment(payment);
+    setError(invalid);
+    setPaymentErrors({});
+    if (!p.ok) return void rejectPayment(p.code, p.error);
+    if (invalid) return;
     setNotice(null);
     setPending(true);
-    const res = await extendSubscription(orgId, day, note);
+    const res = await extendSubscription(orgId, day, payment, note);
     setPending(false);
     if (!res.ok) {
       setError(res.fieldErrors?.period_end?.[0] ?? null);
-      return void toast.error(res.error);
+      if (!rejectPayment(res.code ?? '', res.error)) toast.error(res.error);
+      return;
     }
-    // Uzatma uygulandı ama abonelik hâlâ gecikmede (uzatmadan sonra tarihli başarısız ödeme): başarı gibi gösterilmez
-    if (res.data.status === 'past_due') {
-      setNotice(res.message ?? 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor.');
-      toast.warning(res.message ?? 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor.');
-    } else {
-      toast.success(res.message ?? 'Dönem uzatıldı.');
-    }
+    // Uzatma uygulandı ama abonelik hâlâ gecikmede: ekranda kalan bildirimle söylenir
+    const overdue = res.data.status === 'past_due' ? (res.message ?? 'Dönem uzatıldı; abonelik hâlâ gecikmede görünüyor.') : null;
+    setNotice(overdue);
+    if (overdue) toast.warning(overdue);
+    else toast.success(res.message ?? 'Dönem uzatıldı.');
     setNote('');
+    setPayment(EMPTY_PAYMENT);
     startTransition(() => router.refresh());
   }
 
@@ -87,7 +104,8 @@ export function ExtensionForm({
           </Button>
         ))}
       </div>
-      <Field label="Not" htmlFor={`ext-note-${orgId}`} optional className="sm:col-span-2" hint="Örn. havale tarihi. KARAYS notlarına eklenir; denetim kaydına yazılmaz. Kişisel veri yazmayın.">
+      <ExtensionPaymentFields id={`ext-${orgId}`} legend="Bu uzatma nasıl yapılıyor?" value={payment} errors={paymentErrors} onChange={setPayment} />
+      <Field label="Not" htmlFor={`ext-note-${orgId}`} optional className="sm:col-span-2" hint="Örn. uzatmanın nedeni. KARAYS notlarına eklenir; denetim kaydına yazılmaz. Kişisel veri yazmayın.">
         <Textarea id={`ext-note-${orgId}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_EXTENSION_NOTE} rows={2} />
       </Field>
       {notice && (

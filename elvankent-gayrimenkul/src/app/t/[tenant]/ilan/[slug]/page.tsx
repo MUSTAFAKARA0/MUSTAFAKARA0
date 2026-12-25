@@ -6,6 +6,7 @@ import { PropertyDetailSurface } from '@/components/patterns/property-detail/sur
 import { formatListingPrice } from '@/lib/format';
 import { markdownToPlainText } from '@/modules/content/markdown';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { getPublishedParcel } from '@/modules/properties/public-parcel';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
@@ -52,13 +53,13 @@ export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/il
     if (target) followRedirect(target);
     notFound();
   }
-  const [similar, view] = await Promise.all([getSimilarProperties(tenant.id, p.id, 4), getSiteView(tenant)]);
+  const [similar, view, parcel] = await Promise.all([getSimilarProperties(tenant.id, p.id, 4), getSiteView(tenant), p.status === 'published' ? getPublishedParcel(tenant.id, p.id) : null]);
 
   return (
     <>
       <ViewTracker propertyId={p.id} />
       <JsonLd data={listingJsonLd(tenant, p)} />
-      <PropertyDetailSurface view={view} tenant={tenant} p={p} similar={similar} />
+      <PropertyDetailSurface view={view} tenant={tenant} p={p} parcel={parcel} similar={similar} />
     </>
   );
 }

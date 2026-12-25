@@ -10,6 +10,7 @@ import { deleteBillingProfile } from '@/app/actions/billing';
 import { formatDate } from '@/lib/format';
 import { maskTaxNumber, type TaxKind } from '@/modules/billing/billing-profile';
 import { onlinePaymentStatus } from '@/modules/billing/online-status';
+import { officePayments } from '@/modules/billing/extension-payments-read';
 import { ENTITLEMENT_PHASE_LABELS, eventLabel } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
 import { getPlatformContact } from '@/modules/platform/public-contact';
@@ -18,6 +19,7 @@ import { requirePagePermission } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Abonelik' };
 
+const HISTORY_LIMIT = 50;
 const MISSING = ['PGRST205', 'PGRST202', '42P01', '42703', '42883'];
 const money = (amount: number | null, currency: string | null) =>
   amount === null ? '—' : new Intl.NumberFormat('tr-TR', { style: 'currency', currency: currency && ['TRY', 'USD', 'EUR'].includes(currency) ? currency : 'TRY' }).format(amount);
@@ -42,10 +44,10 @@ export default async function SubscriptionPage() {
     ctx.supabase.from('org_billing_profiles').select('legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email, updated_at').eq('organization_id', ctx.org.id).maybeSingle(),
     ctx.supabase
       .from('subscription_payment_events')
-      .select('id, provider, provider_event_id, status, kind, occurred_at, created_at, amount, currency, period_end')
+      .select('*') // provider, provider_event_id ve bekleyen geçişle gelen extension_type etikete girer; adıyla istenirse sütun yokken sorgu düşer
       .eq('organization_id', ctx.org.id)
       .order('created_at', { ascending: false })
-      .limit(50),
+      .limit(HISTORY_LIMIT),
     onlinePaymentStatus(),
     getPlatformContact(),
   ]);
@@ -60,7 +62,8 @@ export default async function SubscriptionPage() {
   const rows = comparePlans(plans, featuresRes.error ? null : (featuresRes.data ?? []), sub?.plan_id ?? ctx.plan.id);
   const billingReady = !(profileRes.error && MISSING.includes(profileRes.error.code ?? ''));
   const profile = profileRes.data;
-  const events = eventsRes.error ? [] : (eventsRes.data ?? []);
+  // Ofis uzatmanın yalnız geçerli türünü, tutarını ve ödeme gününü görür; düzeltildiğini, eski değeri ve yazanı veritabanı vermez
+  const { rows: events, failed: extensionsFailed } = await officePayments(ctx.supabase, eventsRes.error ? [] : (eventsRes.data ?? []), ctx.org.id, HISTORY_LIMIT);
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
 
   return (
@@ -152,6 +155,11 @@ export default async function SubscriptionPage() {
           </Panel>
 
           <Panel id="odeme-gecmisi" title="Ödeme geçmişi" description="Olay tarihi, durum, tutar ve dönem." bodyClassName="p-0 sm:p-0">
+            {extensionsFailed && (
+              <p role="alert" className="border-b border-border px-5 py-3 text-[13px] text-danger sm:px-6">
+                Dönem uzatmaları şu anda okunamadı; listede eksik olabilir. Sayfayı yenileyin.
+              </p>
+            )}
             {events.length === 0 ? (
               <EmptyPanel icon={Receipt} title="Ödeme kaydı yok" description={eventsReady ? 'Ödeme alındığında ya da dönem uzatıldığında burada görünür.' : 'Ödeme geçmişi henüz etkin değil.'} />
             ) : (
@@ -177,6 +185,7 @@ export default async function SubscriptionPage() {
                         </Td>
                         <Td label="Tutar">
                           <span className="numeric">{money(e.amount, e.currency)}</span>
+                          {e.paid_on && <span className="block text-[12.5px] text-muted-foreground">Ödeme tarihi: {formatDate(e.paid_on)}</span>}
                         </Td>
                         <Td label="Dönem sonu">
                           <span className="numeric">{e.period_end ? formatDate(e.period_end) : '—'}</span>

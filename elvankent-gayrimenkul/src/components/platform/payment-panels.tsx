@@ -23,6 +23,10 @@ export interface PaymentEventRow {
   amount: number | null;
   currency: string | null;
   applied: boolean;
+  extension_type?: string | null;
+  paid_on?: string | null;
+  /** Uzatmaya eklenmiş düzeltme sayısı; türü ve tutarı geçerli (son) değerdir */
+  corrections?: number;
 }
 
 const money = (amount: number | null, currency: string | null) =>
@@ -66,6 +70,8 @@ export function PaymentEventsTable({ rows, orgNames, empty }: { rows: PaymentEve
               </Td>
               <Td label="Tutar">
                 <span className="numeric">{money(r.amount, r.currency)}</span>
+                {r.paid_on && <span className="block text-[12.5px] text-muted-foreground">Ödeme tarihi: {formatDate(r.paid_on)}</span>}
+                {!!r.corrections && <span className="block text-[12.5px] text-muted-foreground">Düzeltildi</span>}
               </Td>
               <Td label="Dönem sonu">
                 <span className="numeric">{r.period_end ? formatDate(r.period_end) : '—'}</span>

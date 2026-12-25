@@ -18,7 +18,7 @@ import * as crm from '../src/modules/crm/constants.ts';
 import { csvCell, toCsv } from '../src/modules/export/csv.ts';
 import * as ilan from '../src/modules/properties/constants.ts';
 import { ROLE_LABELS } from '../src/platform/auth/permissions.ts';
-import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari, teslimSatirKurali } from './ofis-ortak.mjs';
 
 const GOREV = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
 /** Okunur dosyalarda adla birleştirilen tablolar bellekte tutulur; geri kalanı satır satır diske yazılır */
@@ -51,11 +51,12 @@ async function kayitlariYaz(kok, kapsam, kimlik) {
   const sql = [OKUMA_BASI];
   for (const t of kapsam.kapsam) {
     const kosul = ofisKosulu(kapsam, t.ad, 't', kimlik);
-    sql.push(`\\echo ##ozet ${t.ad}`, `select json_build_object('n', n, 'h', h)::text from (select ${ozetSql(`public.${ad(t.ad)}`, kosul)}) x;`);
+    const kural = teslimSatirKurali(kapsam, t.ad);
+    sql.push(`\\echo ##ozet ${t.ad}`, `select json_build_object('n', n, 'h', h, 'disarida', ${kural.disarida ? `(select count(*) from public.${ad(t.ad)} t where ${kosul} and ${kural.disarida})` : '0'})::text from (select ${ozetSql(`public.${ad(t.ad)}`, kosul)}) x;`);
     const k = kararlar.get(t.ad);
     if (!k.dahil) continue;
     const sira = t.pk.length ? ` order by ${t.pk.map((c) => `t.${ad(c)}`).join(', ')}` : '';
-    sql.push(`\\echo ##tablo ${t.ad}`, `select to_jsonb(x)::text from (select ${k.sutunlar.map((c) => `t.${ad(c)}`).join(', ')} from public.${ad(t.ad)} t where ${kosul}${sira}) x;`);
+    sql.push(`\\echo ##tablo ${t.ad}`, `select to_jsonb(x)::text from (select ${k.sutunlar.map((c) => (kural.deger[c] ? `${kural.deger[c]} as ${ad(c)}` : `t.${ad(c)}`)).join(', ')} from public.${ad(t.ad)} t where ${kosul}${kural.disarida ? ` and not (${kural.disarida})` : ''}${sira}) x;`);
   }
   for (const [tablo, sutun] of Object.entries(ADLAR)) if (kapsam.genel.includes(tablo)) sql.push(`\\echo ##ad ${tablo}`, `select json_build_object('id', id, 'ad', ${ad(sutun)})::text from public.${ad(tablo)};`);
   sql.push(
@@ -104,7 +105,7 @@ async function kayitlariYaz(kok, kapsam, kimlik) {
   } finally {
     kapat();
   }
-  for (const [t, k] of kararlar) if (k.dahil && veri.yazilan.get(t) !== veri.ozetler.get(t)?.n) throw new Error(`${t}: yazılan satır sayısı veritabanındaki sayıyla uyuşmuyor`);
+  for (const [t, k] of kararlar) if (k.dahil && veri.yazilan.get(t) !== veri.ozetler.get(t).n - veri.ozetler.get(t).disarida) throw new Error(`${t}: yazılan satır sayısı veritabanındaki sayıyla uyuşmuyor`);
   return { ...veri, kararlar };
 }
 
@@ -289,8 +290,8 @@ await calistir(async () => {
     const { eksik, uygulama } = eksikDosyalar({ ...veri, dosyalar });
     const tablolar = kapsam.kapsam.map((t) => {
       const k = veri.kararlar.get(t.ad);
-      const { n, h } = veri.ozetler.get(t.ad);
-      return { ad: t.ad, satir: n, ozet: h, teslim: k.dahil, ...(k.neden ? { neden: k.neden } : {}), ...(k.haric.length ? { haric_sutunlar: k.haric } : {}) };
+      const { n, h, disarida } = veri.ozetler.get(t.ad);
+      return { ad: t.ad, satir: n, ozet: h, teslim: k.dahil, ...(k.neden ? { neden: k.neden } : {}), ...(k.haric.length ? { haric_sutunlar: k.haric } : {}), ...(k.dahil && disarida ? { haric_satir: disarida } : {}) };
     });
     const paketDosyalari = [];
     for (const g of readdirSync(gecici, { recursive: true, withFileTypes: true })) {
@@ -313,6 +314,7 @@ await calistir(async () => {
       uygulama_gorselleri: uygulama,
       disarida_birakilanlar: [
         'Platformun iç kayıtları ve ofis üyesinin üründe okuyamadığı alanlar (tablolar listesinde "teslim": false ve "haric_sutunlar")',
+        'Elle dönem uzatmanın platformdaki iç kaydı: tür ve düzeltme işlem kayıtları ("haric_satir"), özgün değer, belge numarası ve yazan; ödeme satırında geçerli tür, tutar ve ödeme tarihi vardır',
         'Parolalar, oturumlar, iki adımlı doğrulama kayıtları ve bütün jetonlar',
         'Başka ofislerin kayıtları; ortak üyelerin öteki ofislerdeki üyeliği ve verisi',
         'Üyelerin hesap telefonu (hesap sahibinin kendi bilgisi)',

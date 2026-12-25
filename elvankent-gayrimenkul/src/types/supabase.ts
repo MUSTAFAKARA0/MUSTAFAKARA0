@@ -3374,6 +3374,9 @@ export type Database = {
           amount: number | null
           currency: Database["public"]["Enums"]["currency_code"] | null
           payload_sha256: string | null
+          extension_type?: string | null
+          paid_on?: string | null
+          document_no?: string | null
           applied: boolean
           created_by: string | null
           created_at: string
@@ -4199,6 +4202,52 @@ export type Database = {
       platform_extend_subscription: {
         Args: { p_org: string; p_period_end: string; p_note?: string }
         Returns: Json
+      }
+      platform_extend_subscription_typed: {
+        Args: { p_org: string; p_period_end: string; p_type: string; p_amount?: string; p_paid_on?: string; p_document_no?: string; p_note?: string }
+        Returns: Json
+      }
+      platform_correct_extension: {
+        Args: {
+          p_event: string
+          p_expected_seq: number
+          p_type: string
+          p_amount: string | null
+          p_paid_on: string | null
+          p_document_no: string | null
+          p_reason: string
+        }
+        Returns: Json
+      }
+      platform_extension_history: {
+        Args: { p_org: string }
+        Returns: {
+          event_id: string
+          seq: number
+          extension_type: string
+          amount: number | null
+          currency: string | null
+          paid_on: string | null
+          document_no: string | null
+          reason: string | null
+          created_at: string
+          created_by_name: string | null
+        }[]
+      }
+      extension_payments: {
+        Args: { p_org?: string }
+        Returns: {
+          id: string
+          organization_id: string
+          created_at: string
+          occurred_at: string | null
+          period_end: string | null
+          extension_type: string
+          amount: number | null
+          currency: string | null
+          paid_on: string | null
+          corrections: number | null
+        }[]
       }
       platform_set_org_plan: {
         Args: {

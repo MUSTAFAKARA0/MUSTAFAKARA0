@@ -30,6 +30,7 @@ import {
 } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
 import { SITE_ONLY_LISTING_HINT } from '@/platform/features/site-only';
+import { AreaWarning } from './area-warning';
 import { PriceWarning } from './price-warning';
 import { MissingNeighborhood } from './missing-neighborhood';
 import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
@@ -316,6 +317,7 @@ export function StepDetails() {
             </>
           )}
         </div>
+        <AreaWarning />
       </StepSection>
 
       {isBuilding && (
@@ -348,8 +350,6 @@ export function StepDetails() {
         <StepSection title="Arsa ve imar">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <SelectField label="İmar durumu" name="zoning_status" value={values.zoning_status} onChange={(v) => set('zoning_status', v)} options={ZONING_OPTIONS} errors={errors} disabled={readOnly} />
-            <TextField label="Ada no" name="block_no" value={values.block_no} onChange={(v) => set('block_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
-            <TextField label="Parsel no" name="parcel_no" value={values.parcel_no} onChange={(v) => set('parcel_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
             <Field label="Emsal (KAKS)" htmlFor="far" error={errors.floor_area_ratio} hint="Ör. 1,50">
               <Input
                 id="far"
@@ -370,6 +370,19 @@ export function StepDetails() {
       <StepSection title="Tapu ve işlem">
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField label="Tapu durumu" name="deed_status" value={values.deed_status} onChange={(v) => set('deed_status', v)} options={DEED_STATUS_OPTIONS} errors={errors} disabled={readOnly} />
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <TextField label="Ada no" name="block_no" value={values.block_no} onChange={(v) => set('block_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
+          <TextField label="Parsel no" name="parcel_no" value={values.parcel_no} onChange={(v) => set('parcel_no', v)} maxLength={20} errors={errors} disabled={readOnly} />
+        </div>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">Doldurursanız ilan sayfasında görünür; taşınmazın yeri bulunabilir. Boş bırakırsanız satır çıkmaz.</p>
+        <div role="status" data-parcel-warning="">
+          {values.location_precision !== 'exact' && Boolean(values.block_no?.trim() || values.parcel_no?.trim()) && (
+            <p className="mt-2 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-[13px] text-warning">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>Sitede gösterim “{PRECISION_LABELS[values.location_precision]}” seçili. Ada ve parsel görünürse taşınmazın gerçek yeri yine de bulunabilir.</span>
+            </p>
+          )}
         </div>
         <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
           {values.listing_type === 'sale' && <TriState label="Krediye uygun" value={values.credit_eligible} onChange={(v) => set('credit_eligible', v)} disabled={readOnly} />}

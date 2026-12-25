@@ -4,8 +4,9 @@ import { LinkPendingOverlay } from '@/components/common/link-pending';
 import { MediaImage } from '@/components/common/media-image';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton } from '@/components/property/property-actions';
-import { formatArea, formatListingPrice, formatNumber, formatPrice } from '@/lib/format';
+import { formatListingPrice, formatNumber, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { areaParts } from '@/modules/properties/area';
 import { floorLabel, LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
 
@@ -16,14 +17,13 @@ export function propertyLocation(p: Pick<PropertyCardData, 'neighborhoodName' | 
 function specs(p: PropertyCardData): string[] {
   const list: string[] = [];
   if (p.roomsLabel) list.push(p.roomsLabel);
-  const area = formatArea(p.netM2 ?? p.grossM2);
-  if (area) list.push(p.netM2 ? `${area} net` : area);
+  list.push(...areaParts(p));
   if (p.category === 'konut' || p.category === 'ticari') {
     const floor = floorLabel(p.floor);
     if (floor) list.push(floor);
     if (p.buildingAge !== null) list.push(p.buildingAge === 0 ? 'Sıfır bina' : `${p.buildingAge} yaşında`);
   }
-  return list.slice(0, 4);
+  return list.slice(0, 5);
 }
 
 /**

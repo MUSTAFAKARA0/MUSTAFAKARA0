@@ -50,7 +50,8 @@ export async function POST(request: Request) {
   // P0-3 (KI-46 denetimi): olay yalnız isteğin geldiği sitenin (kiracının) ilanı için sayılır; A ofisinin sitesinden
   // B ofisinin ilan sayaçları şişirilemez. Kiracı, proxy'nin sunucuda hesapladığı başlıktan çözülür (istemci değiştiremez).
   const tenant = await getTenantFromRequest();
-  if (!tenant) return noContent;
+  // Yalnız site ve ilan kipi: ne olay ne ziyaretçi özeti yazılır; işaret okunamazsa tenant.siteOnly açık sayılır
+  if (!tenant || tenant.siteOnly) return noContent;
   const { data: owned, error: ownedError } = await supabase
     .from('properties')
     .select('id')

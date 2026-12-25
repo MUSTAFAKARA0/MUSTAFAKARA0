@@ -142,6 +142,7 @@
   "updateProfileName"
  ],
  "src/app/actions/billing.ts": [
+  "correctExtension",
   "deleteBillingProfile",
   "extendSubscription",
   "saveBillingProfile"
@@ -281,6 +282,34 @@
   "EntitlementRow",
   "entitlementNotice"
  ],
+ "src/modules/billing/extension-payment.ts": [
+  "EMPTY_PAYMENT",
+  "ExtensionChain",
+  "ExtensionPayment",
+  "ExtensionPaymentInput",
+  "ExtensionRecord",
+  "FIRST_PAID_DAY",
+  "MAX_CORRECTION_REASON",
+  "MAX_DOCUMENT_NO",
+  "PAYMENT_ERRORS",
+  "PaymentErrorCode",
+  "PaymentField",
+  "accountNumberIn",
+  "amountInput",
+  "groupExtensionHistory",
+  "normalizeCorrectionReason",
+  "normalizeDocumentNo",
+  "paidOnError",
+  "parseExtensionPayment",
+  "parseTurkishAmount",
+  "paymentErrorField"
+ ],
+ "src/modules/billing/extension-payments-read.ts": [
+  "CurrentPayment",
+  "OfficePayment",
+  "officePayments",
+  "withExtensionPayments"
+ ],
  "src/modules/billing/istanbul-day.ts": [
   "ISTANBUL_TZ",
   "addMonthsDay",
@@ -291,13 +320,19 @@
  "src/modules/billing/manual-extension.ts": [
   "CancellationEvent",
   "EXTENSION_PRESETS",
+  "EXTENSION_TYPES",
+  "EXTENSION_TYPE_LABELS",
+  "EXTENSION_TYPE_REQUIRED",
+  "ExtensionType",
   "MAX_EXTENSION_DAYS",
   "MAX_EXTENSION_NOTE",
+  "NOTE_INVISIBLE",
   "extensionEndFromDay",
   "extensionError",
   "extensionOutcome",
   "extensionSuccessMessage",
   "normalizeExtensionNote",
+  "parseExtensionType",
   "pastCancellation",
   "presetExtensionDay"
  ],
@@ -381,6 +416,7 @@
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
+  "extensionTypeAvailable",
   "siteOnlyAvailable",
   "trialPlanChangeAvailable"
  ],
@@ -1413,6 +1449,11 @@
   "publishChecklist",
   "seoChecklist"
  ],
+ "src/modules/properties/area.ts": [
+  "areaParts",
+  "missingAreaText",
+  "missingAreas"
+ ],
  "src/modules/properties/constants.ts": [
   "CATEGORY_LABELS",
   "CATEGORY_SLUGS",
@@ -1507,11 +1548,18 @@
   "missingReportsAvailable",
   "saveMissingNeighborhood"
  ],
+ "src/modules/properties/parcel-rows.ts": [
+  "Parcel",
+  "parcelRows"
+ ],
  "src/modules/properties/price-drop.ts": [
   "PRICE_DROP_FILTER_LIMIT",
   "PriceDropRow",
   "hasPublicPriceDrop",
   "needsDropCurrency"
+ ],
+ "src/modules/properties/public-parcel.ts": [
+  "getPublishedParcel"
  ],
  "src/modules/properties/queries.ts": [
   "RegionCount",

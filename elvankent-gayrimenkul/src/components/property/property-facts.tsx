@@ -13,6 +13,7 @@ import {
   VIEW_LABELS,
   ZONING_LABELS,
 } from '@/modules/properties/constants';
+import type { Parcel } from '@/modules/properties/parcel-rows';
 import type { PropertyDetail } from '@/modules/properties/types';
 
 /** 5 saniyede taranabilen temel bilgiler: m², oda, kat, yaş, ısıtma */
@@ -64,7 +65,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
   );
 }
 
-export function DetailsTable({ p }: { p: PropertyDetail }) {
+export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel | null }) {
   const land = p.category === 'arsa';
   const listFrom = (values: string[], labels: Record<string, string>) => values.map((v) => labels[v] ?? v).join(', ') || null;
   return (
@@ -119,6 +120,8 @@ export function DetailsTable({ p }: { p: PropertyDetail }) {
       <Group
         title="Tapu ve kullanım"
         rows={[
+          ['Ada', parcel?.block],
+          ['Parsel', parcel?.parcel],
           ['Tapu durumu', p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null],
           ['Kullanım durumu', p.usageStatus ? (USAGE_STATUS_LABELS[p.usageStatus] ?? p.usageStatus) : null],
           ['Krediye uygun', p.listingType === 'sale' ? yesNo(p.creditEligible) : null],

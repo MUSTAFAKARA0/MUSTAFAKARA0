@@ -19,6 +19,19 @@ export const EXTENSION_PRESETS = [
 
 const DAY_MS = 86_400_000;
 
+/** Uzatmanın türü: her uzatmada seçilir, varsayılanı yoktur. "Ücretsiz" ödeme sayılmaz; "havaleyle ödendi"de tutar ve ödeme tarihi zorunludur (extension-payment.ts). */
+export const EXTENSION_TYPES = ['free', 'bank_transfer'] as const;
+export type ExtensionType = (typeof EXTENSION_TYPES)[number];
+export const EXTENSION_TYPE_REQUIRED = 'Uzatmanın ücretsiz mi, havaleyle mi ödendiğini seçin.';
+export const EXTENSION_TYPE_LABELS: Record<ExtensionType, { choice: string; hint: string; event: string }> = {
+  free: { choice: 'Ücretsiz', hint: 'Para alınmadı. Ödeme sayılmaz.', event: 'Ücretsiz uzatma' },
+  bank_transfer: { choice: 'Havaleyle ödendi', hint: 'Para hesaba geçti. Tutar ve ödeme tarihi yazılır.', event: 'Havaleyle ödendi' },
+};
+
+export function parseExtensionType(value: unknown): ExtensionType | null {
+  return typeof value === 'string' && (EXTENSION_TYPES as readonly string[]).includes(value) ? (value as ExtensionType) : null;
+}
+
 /** Seçilen gün → o günün sonu (İstanbul). Geçersiz ya da takvimde olmayan gün: null. */
 export function extensionEndFromDay(day: string | null | undefined): Date | null {
   return istanbulDayEnd(day);
@@ -46,7 +59,7 @@ const NOTE_CONTROL = /[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 // işaretleri (U+200B–200F), satır / paragraf ayırıcı (U+2028, U+2029), kelime birleştirici ve görünmez işleçler (U+2060–2064),
 // eski biçim denetimleri (U+206A–206F), varyasyon seçicileri (U+FE00–FE0F), BOM (U+FEFF), satır arası ek açıklama (U+FFF9–FFFB)
 // ve etiket karakterleri (U+E0000–E007F)
-const NOTE_INVISIBLE = /[\u0080-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
+export const NOTE_INVISIBLE = /[\u0080-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
 
 /** Not isteğe bağlıdır; boş → null. Not denetim kaydına YAZILMAZ, yalnız KARAYS notlarına eklenir. */
 export function normalizeExtensionNote(note: string | null | undefined): { ok: true; value: string | null } | { ok: false; error: string } {

@@ -31,6 +31,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { bulkPropertyAction, duplicateProperty, type BulkAction, type BulkResult } from '@/app/actions/admin-properties';
 import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { missingAreaText } from '@/modules/properties/area';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
 import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
@@ -40,6 +41,8 @@ interface Permissions {
   delete: boolean;
   create: boolean;
   pdf: boolean;
+  /** Yalnız site ve ilan kipi: etkileşim sayıları gösterilmez */
+  siteOnly: boolean;
 }
 
 /**
@@ -193,6 +196,7 @@ export function ListingsTable({
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<{ ids: string[]; action: BulkAction } | null>(null);
+  const [areaConfirm, setAreaConfirm] = useState<{ ids: string[]; action: BulkAction; items: NonNullable<BulkResult['areaWarnings']> } | null>(null);
   const [failures, setFailures] = useState<{ result: BulkResult; action: BulkAction } | null>(null);
   const [pending, startTransition] = useTransition();
   const titles = useMemo(() => new Map(rows.map((r) => [r.id, `${r.referenceNo} · ${r.title}`])), [rows]);
@@ -206,11 +210,15 @@ export function ListingsTable({
       return next;
     });
 
-  async function run(ids: string[], action: BulkAction) {
-    const res = await bulkPropertyAction(ids, action);
+  async function run(ids: string[], action: BulkAction, areasSeen = false) {
+    const res = await bulkPropertyAction(ids, action, areasSeen);
     if (!res.ok) {
       toast.error(res.error);
       return false;
+    }
+    if (res.data.areaWarnings) {
+      setAreaConfirm({ ids, action, items: res.data.areaWarnings });
+      return true;
     }
     const { done, failed } = res.data;
     if (done > 0) toast.success(`${done} ilan ${ACTION_LABELS[action].done}.`);
@@ -264,7 +272,8 @@ export function ListingsTable({
               <Th className="px-3">Durum</Th>
               <Th className="px-3 text-right">Fiyat</Th>
               <Th className="hidden px-3 xl:table-cell">Konum</Th>
-              <Th className="hidden px-3 lg:table-cell">Etkileşim</Th>
+              {/* Yalnız site ve ilan kipinde sayaç yazılmaz */}
+              {!perms.siteOnly && <Th className="hidden px-3 lg:table-cell">Etkileşim</Th>}
               <Th className="px-3">{trash ? 'Silinme' : 'Güncelleme'}</Th>
               <th scope="col" className="w-12 px-3 py-3">
                 <span className="sr-only">İşlemler</span>
@@ -320,16 +329,18 @@ export function ListingsTable({
                 </td>
                 <td className="numeric px-3 py-3 text-right font-semibold whitespace-nowrap">{formatListingPrice(row.price, row.currency, row.listingType)}</td>
                 <td className="hidden px-3 py-3 text-[13px] text-muted-foreground xl:table-cell">{row.location || '—'}</td>
-                <td className="hidden px-3 py-3 text-[13px] text-muted-foreground lg:table-cell">
-                  <span className="numeric inline-flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1" title="Görüntülenme">
-                      <Eye className="size-3.5" aria-hidden /> {formatNumber(row.views)}
+                {!perms.siteOnly && (
+                  <td className="hidden px-3 py-3 text-[13px] text-muted-foreground lg:table-cell">
+                    <span className="numeric inline-flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1" title="Görüntülenme">
+                        <Eye className="size-3.5" aria-hidden /> {formatNumber(row.views)}
+                      </span>
+                      <span className="inline-flex items-center gap-1" title="Favori">
+                        <Heart className="size-3.5" aria-hidden /> {formatNumber(row.favorites)}
+                      </span>
                     </span>
-                    <span className="inline-flex items-center gap-1" title="Favori">
-                      <Heart className="size-3.5" aria-hidden /> {formatNumber(row.favorites)}
-                    </span>
-                  </span>
-                </td>
+                  </td>
+                )}
                 <td className="px-3 py-3 text-[13px] whitespace-nowrap text-muted-foreground">{formatRelativeDate(row.deletedAt ?? row.updatedAt)}</td>
                 <td className="px-3 py-3">
                   <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />
@@ -419,6 +430,26 @@ export function ListingsTable({
               ))}
             </ul>
           )}
+        </ConfirmDialog>
+      )}
+
+      {areaConfirm && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setAreaConfirm(null)}
+          title="Alan bilgisi eksik"
+          description={`${areaConfirm.items.length} konut ilanında brüt ya da net alan yazılmamış. Fiyatı görünen konut ilanında ikisi birlikte gösterilmelidir. Henüz hiçbir ilana işlem yapılmadı.`}
+          confirmLabel={areaConfirm.action === 'restore' ? 'Yine de geri yükle' : 'Yine de yayınla'}
+          onConfirm={() => run(areaConfirm.ids, areaConfirm.action, true)}
+        >
+          <ul className="mt-4 max-h-60 space-y-2 overflow-y-auto text-[13px]">
+            {areaConfirm.items.map((x) => (
+              <li key={x.id} className="rounded-xl bg-warning-soft px-3 py-2 text-warning">
+                <span className="line-clamp-1 font-semibold">{x.label}</span>
+                {missingAreaText(x.missing)}
+              </li>
+            ))}
+          </ul>
         </ConfirmDialog>
       )}
 

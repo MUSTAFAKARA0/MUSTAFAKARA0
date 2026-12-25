@@ -9,6 +9,7 @@
  *   SO-05  ofiste kayıt varsa (çöp kutusu dâhil) açılmaz: sayılar döner, hiçbir kayıt silinmez
  *   SO-06  kapatınca yazma yeniden açılır
  *   SO-07  açma ile eşzamanlı kayıt: "kip açık ve kayıt var" sonucu oluşmaz
+ *   SO-08  görüntülenme sayacı: kipli ofiste olay ve ziyaretçi özeti hiçbir yoldan yazılmaz; özet silme ve komşu ofis etkilenmez
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -246,5 +247,53 @@ describe('SO yalnız site ve ilan kipi', () => {
       else { assert.ok(customers > 0, `tur ${i}: kip reddedildiyse kayıt vardır`); first++; }
     }
     t.diagnostic(`8 turun ${first} tanesinde kayıt önce yazıldı`);
+  });
+
+  test('SO-08 kipli ofiste görüntülenme olayı ve ziyaretçi özeti yazılmaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const [o, other] = [await makeOrg('sayac'), await makeOrg('sayac-komsu')];
+    const publish = async (org) => {
+      const p = await service.from('properties').insert({ ...listing(org), price: 1000, currency: 'TRY', description: 'Sayaç denemesi için sentetik ilan açıklaması. '.repeat(4) }).select('id').single();
+      assert.ifError(p.error);
+      assert.ifError((await service.from('media_assets').insert({ organization_id: org, property_id: p.data.id, kind: 'property_photo', status: 'ready', public_base: '/demo/living-room', variant_widths: [320], width: 1920, height: 1280, sort_order: 0, is_cover: true })).error);
+      assert.ifError((await service.from('properties').update({ status: 'published' }).eq('id', p.data.id)).error);
+      return p.data.id;
+    };
+    const [mine, theirs] = [await publish(o.id), await publish(other.id)];
+    // Her çağrı yeni ziyaretçi: aynı ziyaretçinin tekrar süzgeci yazmayı zaten keserdi, burada kipin reddi ölçülür
+    let visitor = 0;
+    const track = (client, id, event = 'view') => client.rpc('track_event', { p_property_id: id, p_event: event, p_session_hash: `so-${RUN}-ziyaretci-${++visitor}` });
+    const state = async (org) => {
+      const [e, s] = await Promise.all([
+        service.from('property_events').select('event_type, session_hash').eq('organization_id', org).order('id'),
+        service.from('property_stats').select('view_count, phone_click_count, whatsapp_click_count, favorite_count, share_count').eq('organization_id', org),
+      ]);
+      assert.ifError(e.error ?? s.error);
+      return { events: e.data, stats: s.data };
+    };
+    // Kipten önce sayaç çalışır
+    assert.equal((await track(service, mine)).data, true);
+    const before = await state(o.id);
+    assert.equal(before.events.length, 1);
+    await enable(o.id);
+    for (const event of ['view', 'phone_click', 'whatsapp_click', 'favorite_add', 'share', 'qr_visit', 'compare_add']) blocked(await track(service, mine, event), `track_event ${event}`);
+    const row = { property_id: mine, organization_id: o.id, event_type: 'view', session_hash: 'dogrudan-yazma' };
+    blocked(await service.from('property_events').insert(row), 'sunucu › doğrudan');
+    blocked(await service.from('property_events').insert({ ...row, organization_id: other.id }), 'sahte ofis kimliği');
+    blocked(await service.from('property_events').insert({ ...row, session_hash: null }), 'özetsiz olay');
+    for (const [label, client] of [['ziyaretçi', anon], ['üye', o.owner.client]]) {
+      assert.ok((await track(client, mine)).error, `${label}: track_event`);
+      assert.ok((await client.from('property_events').insert(row)).error, `${label}: tablo`);
+    }
+    blocked(await service.from('property_events').update({ session_hash: 'yeni-ozet' }).eq('organization_id', o.id), 'özet güncelleme');
+    assert.deepEqual(await state(o.id), before, 'olay, özet ve sayaç değişmedi');
+    // Özeti silmek serbest; komşu ofisin sayacı çalışır, olayı kipli ofise taşınamaz
+    assert.ifError((await service.from('property_events').update({ session_hash: null }).eq('organization_id', o.id)).error);
+    assert.equal((await state(o.id)).events[0].session_hash, null);
+    assert.equal((await track(service, theirs)).data, true);
+    assert.equal((await state(other.id)).stats[0].view_count, 1);
+    blocked(await service.from('property_events').update({ property_id: mine }).eq('property_id', theirs), 'olay taşıma');
+    assert.equal((await setMode(admin.client, o.id, false)).data, 'changed');
+    assert.equal((await track(service, mine, 'share')).data, true);
   });
 });

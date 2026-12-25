@@ -50,6 +50,9 @@ export const SITE_ONLY_MESSAGE = 'Ofisiniz yalnız site ve ilan için açık: m�
 /** İlan formu: serbest metne kişi adı yazılması teknik olarak engellenemez, yalnız uyarılır */
 export const SITE_ONLY_LISTING_HINT = 'Mal sahibinin adını, telefonunu ya da kişisel bilgisini ilanın hiçbir alanına yazmayın.';
 export const SITE_ONLY_ADDRESS_MESSAGE = 'Ofisiniz yalnız site ve ilan için açık: açık adres notu kaydedilmez.';
+/** Görüntülenme sayacı kipte hiç yazılmaz: panelde boş grafik ya da 0 yerine bu açıklama durur */
+export const SITE_ONLY_COUNTER_TITLE = 'Görüntülenme sayılmıyor';
+export const SITE_ONLY_COUNTER_MESSAGE = 'Ofisiniz yalnız site ve ilan için açık: ziyaretçi görüntülenmesi ve tıklaması kaydedilmez, bu yüzden sayı gösterilmez.';
 /** Ziyaretçi formu gönderilirse (eski sekme, doğrudan istek) */
 export const SITE_ONLY_FORM_MESSAGE = 'Bu ofis form ile talep almıyor. Lütfen telefon veya WhatsApp ile ulaşın.';
 

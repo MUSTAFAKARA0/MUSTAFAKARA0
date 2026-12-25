@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
+import { accountNumberIn, normalizeCorrectionReason, parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
@@ -68,32 +69,55 @@ const EXTEND_ERRORS: Record<string, string> = {
   invalid_period_end: 'Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.',
   not_forward: 'Yeni dönem sonu mevcut dönem sonundan sonra olmalıdır.',
   no_active_subscription: 'Etkin abonelik yok (süresi bitmiş ya da iptal edilmiş). Önce "Plan ve abonelik" ile plan atayın.',
+  ...PAYMENT_ERRORS,
   invalid_note: 'Not en çok 500 karakter olabilir; görünmez denetim, yön denetim ya da görünmez biçim karakteri içeremez.',
+  note_personal: 'Notta IBAN ya da kart numarası var; kişisel bilgi yazmayın.',
   extension_not_applied: 'Uzatma uygulanmadı; hiçbir kayıt yazılmadı. Sayfayı yenileyip tekrar deneyin.',
 };
 
+/** Alanı belli olan ret, formda o alanın altında gösterilir */
+const paymentError = (code: string, message: string) => {
+  const field = paymentErrorField(code);
+  return new ActionError(message, code, field ? { [field]: [message] } : undefined);
+};
+const EXTENSION_UNAVAILABLE = 'Dönem uzatma kapalı: ödeme bilgisinin yazılacağı veritabanı güncellemesi (extension_type) henüz uygulanmadı. Hiçbir kayıt yazılmadı.';
+
 /**
  * Konsol: elle dönem uzatma (havale / EFT). Yalnız süper yönetici ve aal2 oturum. Olay kimliğini VERİTABANI üretir;
- * olay platform_apply_payment_event üzerinden uygulanır (bekleyen migration PX). Gün İstanbul günü, o günün sonu kaydedilir.
+ * olay platform_apply_payment_event üzerinden uygulanır (PX). Gün İstanbul günü, o günün sonu kaydedilir.
+ * Tür zorunludur; "havaleyle ödendi"de tutar ve ödeme tarihi de. Hepsi uzatmayla aynı işlemde yazılır (bekleyen geçiş UT);
+ * yazılacak yer yoksa uzatma da yapılmaz.
  */
-export async function extendSubscription(orgId: string, day: string, note?: string | null): Promise<ActionResult<{ periodEnd: string; status: string | null }>> {
+export async function extendSubscription(
+  orgId: string,
+  day: string,
+  payment: ExtensionPaymentInput,
+  note?: string | null,
+): Promise<ActionResult<{ periodEnd: string; status: string | null }>> {
   const res = await runAction(async () => {
     const session = await requireSuperAdmin();
     if (session.mfa.aal !== 'aal2') throw new ForbiddenError(EXTEND_ERRORS.forbidden);
     if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
+    const p = parseExtensionPayment(payment);
+    if (!p.ok) throw paymentError(p.code, p.error);
     const end = extensionEndFromDay(day);
     const invalid = extensionError(end, null);
     if (invalid || !end) throw new ActionError(invalid ?? 'Geçerli bir dönem sonu günü seçin.', 'invalid_period_end', { period_end: [invalid ?? ''] });
     const n = normalizeExtensionNote(note);
     if (!n.ok) throw new ActionError(n.error, 'invalid_note', { note: [n.error] });
-    const { data, error } = await session.supabase.rpc('platform_extend_subscription', {
+    if (n.value && accountNumberIn(n.value)) throw new ActionError(EXTEND_ERRORS.note_personal, 'note_personal', { note: [EXTEND_ERRORS.note_personal] });
+    const { data, error } = await session.supabase.rpc('platform_extend_subscription_typed', {
       p_org: orgId,
       p_period_end: end.toISOString(),
+      p_type: p.value.type,
+      ...(p.value.amount ? { p_amount: p.value.amount } : {}),
+      ...(p.value.paidOn ? { p_paid_on: p.value.paidOn } : {}),
+      ...(p.value.documentNo ? { p_document_no: p.value.documentNo } : {}),
       ...(n.value ? { p_note: n.value } : {}),
     });
-    if (error?.code === 'PGRST202') throw new ActionError('Dönem uzatma henüz etkin değil (bekleyen migration PX).', 'extension_unavailable');
+    if (error?.code === 'PGRST202') throw new ActionError(EXTENSION_UNAVAILABLE, 'extension_unavailable');
     const known = error?.message ? EXTEND_ERRORS[error.message] : undefined;
-    if (known) throw new ActionError(known, error!.message);
+    if (known) throw paymentError(error!.message, known);
     assertNoDbError(error);
     // İzin listesi: yalnız 'applied' başarıdır. Askıdaki ofis (ret denetime yazıldı, veri değişmedi) özel metinle; null /
     // bilinmeyen sonuç uygulanmamış sayılır. Önbellek tazeleme ve başarı yalnız 'applied' sonrası.
@@ -105,4 +129,43 @@ export async function extendSubscription(orgId: string, day: string, note?: stri
   }, 'Dönem uzatıldı.');
   // Uzatma sonrası gerçek durum: ileri tarihli başarısız ödeme varsa abonelik past_due kalabilir; kullanıcıya açıkça söylenir
   return res.ok ? { ...res, message: extensionSuccessMessage(res.data.status) } : res;
+}
+
+const CORRECT_ERRORS: Record<string, string> = {
+  ...PAYMENT_ERRORS,
+  forbidden: 'Düzeltme yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.',
+  not_correctable: 'Bu kayıt düzeltilemez (türü seçilmemiş eski uzatma ya da silinmiş ofisin saklanan kaydı).',
+  correction_conflict: 'Bu kayıt siz bakarken düzeltildi. Sayfa yenilendi; son hâline bakıp gerekirse yeniden düzeltin.',
+  correction_unchanged: 'Yeni değerler geçerli kayıtla aynı; düzeltme eklenmedi.',
+};
+
+/**
+ * Konsol: elle uzatmanın yanlış girilmiş ödeme bilgisini düzeltir. Özgün kayıt değişmez; düzeltme ayrı kayıt olarak eklenir ve dönemi
+ * değiştirmez. `expectedSeq`: ekranda görülen son düzeltmenin sırası (yoksa 0); arada başka düzeltme eklendiyse reddedilir.
+ */
+export async function correctExtension(eventId: string, expectedSeq: number, payment: ExtensionPaymentInput, reason: string): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const session = await requireSuperAdmin();
+    if (session.mfa.aal !== 'aal2') throw new ForbiddenError(CORRECT_ERRORS.forbidden);
+    if (!isUuid(eventId) || !Number.isSafeInteger(expectedSeq) || expectedSeq < 0) throw new ActionError(CORRECT_ERRORS.not_correctable, 'not_correctable');
+    const p = parseExtensionPayment(payment);
+    if (!p.ok) throw paymentError(p.code, p.error);
+    const r = normalizeCorrectionReason(reason);
+    if (!r.ok) throw paymentError(r.code, r.error);
+    const { error } = await session.supabase.rpc('platform_correct_extension', {
+      p_event: eventId,
+      p_expected_seq: expectedSeq,
+      p_type: p.value.type,
+      p_amount: p.value.amount,
+      p_paid_on: p.value.paidOn,
+      p_document_no: p.value.documentNo,
+      p_reason: r.value,
+    });
+    if (error?.code === 'PGRST202') throw new ActionError('Düzeltme henüz etkin değil (bekleyen veritabanı güncellemesi extension_type).', 'extension_unavailable');
+    const known = error?.message ? CORRECT_ERRORS[error.message] : undefined;
+    if (known) throw paymentError(error!.message, known);
+    assertNoDbError(error);
+    revalidatePath('/platform', 'layout');
+    return null;
+  }, 'Düzeltme eklendi. Özgün kayıt değişmedi.');
 }
