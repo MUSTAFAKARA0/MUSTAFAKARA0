@@ -350,7 +350,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
               )}
               {available('/iletisim') && (
                 <Link href="/iletisim" className="inline-flex min-h-12 items-center rounded-full border border-inverse-foreground/35 px-6 text-[15px] font-semibold text-inverse-foreground transition-colors hover:border-inverse-foreground">
-                  İletişim formu
+                  {tenant.siteOnly ? 'İletişim' : 'İletişim formu'}
                 </Link>
               )}
             </div>

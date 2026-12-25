@@ -218,7 +218,7 @@ export function OwnerCtaSection({ tenant, o, valuation = true, whatsapp = true }
           {(valuation || o?.ctaHref) && (
             <Button asChild size="lg" variant="inverse">
               <Link href={o?.ctaHref ?? '/degerleme'}>
-                {o?.ctaLabel ?? 'Değerleme talebi oluştur'} <ArrowRight />
+                {o?.ctaLabel ?? (tenant.siteOnly ? 'Değerleme için ulaşın' : 'Değerleme talebi oluştur')} <ArrowRight />
               </Link>
             </Button>
           )}
@@ -306,7 +306,7 @@ export function ContactBand({ tenant, o, whatsapp = true }: { tenant: Tenant; o?
               </Button>
             )}
             <Button asChild size="lg" variant="outline">
-              <Link href="/iletisim">İletişim formu</Link>
+              <Link href="/iletisim">{tenant.siteOnly ? 'İletişim bilgileri' : 'İletişim formu'}</Link>
             </Button>
           </div>
         </div>

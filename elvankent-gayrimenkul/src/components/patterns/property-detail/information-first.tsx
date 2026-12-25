@@ -70,7 +70,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
         </div>
         <SimilarSection p={p} m={m} similar={similar} columns={4} />
       </div>
-      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} />}
+      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} formEnabled={!tenant.siteOnly} />}
     </div>
   );
 }

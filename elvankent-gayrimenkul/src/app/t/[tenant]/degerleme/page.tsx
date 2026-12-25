@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
+import { DirectContact, officeContact } from '@/components/property/direct-contact';
 import { LeadForm } from '@/components/forms/lead-form';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getSiteView, openSiteTenant } from '@/site-config/load';
@@ -35,6 +36,7 @@ export default async function ValuationPage({ params }: PageProps<'/t/[tenant]/d
   const tenant = await openSiteTenant((await params).tenant);
   if (!tenant) return null;
   await guardSitePage(tenant, 'degerleme');
+  const contact = tenant.siteOnly ? officeContact(tenant, 'Merhaba, gayrimenkulüm için değerleme bilgisi almak istiyorum.') : null;
   return (
     <>
       <PageHeader
@@ -63,9 +65,15 @@ export default async function ValuationPage({ params }: PageProps<'/t/[tenant]/d
             sizi yönlendiririz.
           </p>
         </div>
-        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-sm sm:p-8">
-          <LeadForm kind="valuation" />
-        </div>
+        {!contact ? (
+          <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-sm sm:p-8">
+            <LeadForm kind="valuation" />
+          </div>
+        ) : contact.tel || contact.whatsapp ? (
+          <div className="self-start rounded-[1.5rem] border border-border bg-surface p-6 shadow-sm sm:p-8">
+            <DirectContact title="Bize ulaşın" text="Gayrimenkulünüzün konumunu ve özelliklerini telefonda ya da WhatsApp'ta anlatın; birlikte değerlendirelim." contact={contact} />
+          </div>
+        ) : null}
       </div>
     </>
   );

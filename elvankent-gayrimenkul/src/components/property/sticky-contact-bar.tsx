@@ -18,6 +18,7 @@ export function StickyContactBar({
   priceLabel,
   referenceNo,
   watchId,
+  formEnabled,
 }: {
   propertyId: string;
   tel: string | null;
@@ -26,6 +27,7 @@ export function StickyContactBar({
   referenceNo: string;
   /** İzlenen iletişim kutusunun id'si */
   watchId: string;
+  formEnabled: boolean;
 }) {
   const visible = useContactBar(watchId, true);
   useBarScrollPadding(visible, '5.5rem');
@@ -44,11 +46,13 @@ export function StickyContactBar({
             </a>
           </Button>
         )}
-        <Button asChild variant="outline" size="lg">
-          <a href="#bilgi-talep">
-            <MessageSquareText /> Bilgi al
-          </a>
-        </Button>
+        {formEnabled && (
+          <Button asChild variant="outline" size="lg">
+            <a href="#bilgi-talep">
+              <MessageSquareText /> Bilgi al
+            </a>
+          </Button>
+        )}
         {whatsapp && (
           <Button asChild variant="whatsapp" size="lg">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent(propertyId, 'whatsapp_click')}>

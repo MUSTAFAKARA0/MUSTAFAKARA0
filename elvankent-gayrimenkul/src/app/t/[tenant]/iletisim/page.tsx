@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/common/brand-icons';
 import { PageHeader } from '@/components/common/page-header';
+import { DirectContact, officeContact } from '@/components/property/direct-contact';
 import { ContactForms } from '@/components/forms/contact-forms';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -42,7 +43,8 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
   const map = publicMapConfig();
   // P2-D · arama talebi: yalnız kriter tabloları uygulanmışsa (canlı migration öncesi seçenek görünmez) ve ofis talep kabul
   // ediyorsa. Taksonomi yüklenemezse yalnız mesaj formu; ilçeler seçilen il, mahalleler seçilen ilçe için ayrıca yüklenir.
-  const searchAvailable = tenant.siteState === 'open' && (await searchCriteriaApplied());
+  const direct = tenant.siteOnly ? officeContact(tenant, 'Merhaba, bilgi almak istiyorum.') : null;
+  const searchAvailable = !direct && tenant.siteState === 'open' && (await searchCriteriaApplied());
   const searchTaxonomy = !searchAvailable
     ? null
     : await getTaxonomy()
@@ -77,11 +79,19 @@ export default async function ContactPage({ params }: PageProps<'/t/[tenant]/ile
       />
       <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14">
         {/* 2027: form önce (asıl eylem; DOM sırası = görsel sıra), ofis kartı geniş ekranda sağda, telefonda altta */}
-        <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10">
-          <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
-          <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
-          <ContactForms taxonomy={searchTaxonomy} />
-        </div>
+        {direct ? (
+          (direct.tel || direct.whatsapp) && (
+            <div className="self-start rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10">
+              <DirectContact title="Bize ulaşın" text="Aradığınız gayrimenkulü ya da ilgilendiğiniz ilanı telefonda veya WhatsApp'ta sorun." contact={direct} />
+            </div>
+          )
+        ) : (
+          <div className="rounded-[1.5rem] border border-border bg-surface p-6 shadow-[0_18px_40px_-30px_rgb(8_10_12/0.35)] sm:p-10">
+            <h2 className="font-display text-[1.75rem] leading-tight">Bize yazın</h2>
+            <p className="mt-2 text-[15px] text-muted-foreground">Mesajınızı bırakın ya da aradığınız gayrimenkulü anlatın; ofisimiz talebinizi değerlendirip size ulaşsın.</p>
+            <ContactForms taxonomy={searchTaxonomy} />
+          </div>
+        )}
         <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
           {/* Ofis bilgi kartı: yalnız ofisin girdiği veriler (olmayan satır gösterilmez); veri yoksa bile ofis adı, slogan ve hizmet bölgesi ile boş sütun kalmaz */}
           <section aria-label="İletişim bilgileri" className="overflow-hidden rounded-[1.5rem] border border-border bg-surface shadow-sm">

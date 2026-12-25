@@ -87,7 +87,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
         <SimilarSection p={p} m={m} similar={similar} title="Portföyden seçtiklerimiz" columns={2} />
       </article>
 
-      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} />}
+      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} formEnabled={!tenant.siteOnly} />}
     </div>
   );
 }

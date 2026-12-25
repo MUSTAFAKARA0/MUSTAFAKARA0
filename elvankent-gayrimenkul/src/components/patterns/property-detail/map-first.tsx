@@ -85,7 +85,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
         </div>
         <SimilarSection p={p} m={m} similar={similar} />
       </div>
-      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} />}
+      {m.available && !m.preview && <DetailContactBars propertyId={p.id} tel={m.tel} whatsapp={m.whatsapp} priceLabel={m.priceLabel} referenceNo={p.referenceNo} formEnabled={!tenant.siteOnly} />}
     </div>
   );
 }
