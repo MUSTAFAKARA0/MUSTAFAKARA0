@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * `url` açılınca sayfanın KENDİ adresine gönderdiği sunucu eyleminin (POST) yanıt metni.
  * Gövde sayfanın içinde kopyalanır: tarayıcı, araç bağlantısındaki gövdeyi saklamayı bırakabildiği için
- * `response.text()` "No data found for resource" ile rastlantıyla düşüyordu. Yanıt gelmezse bekleme süresi dolar ve test düşer.
+ * `response.text()` "No data found for resource" ile rastlantıyla düşüyordu. Yanıt gelmezse bekleme süresi dolar,
+ * yanıt başarısızsa ya da sayfa bu sırada kendiliğinden yeniden yüklenirse test düşer.
  */
 export async function actionAnswer(page: Page, url: string): Promise<string> {
   await page.addInitScript(() => {
@@ -19,7 +20,14 @@ export async function actionAnswer(page: Page, url: string): Promise<string> {
       return res;
     };
   });
+  let belge = 0;
+  const say = () => void belge++;
+  page.on('domcontentloaded', say);
   await page.goto(url);
   const answer = await page.waitForFunction(() => (window as typeof window & { __eylemYaniti?: { metin: string } }).__eylemYaniti);
-  return (await answer.jsonValue())!.metin;
+  const { metin } = (await answer.jsonValue())!;
+  page.off('domcontentloaded', say);
+  expect(belge, 'sayfa bir kez yüklendi').toBe(1);
+  expect(metin, 'eylem başarılı yanıt verdi').toContain('"ok":true');
+  return metin;
 }
