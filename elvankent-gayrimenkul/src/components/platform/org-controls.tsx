@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/format';
 import { EMPTY_PAYMENT, parseExtensionPayment, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { istanbulDay } from '@/modules/billing/istanbul-day';
-import { currentEnd, initialPlanSelection, isAssignable, movesPeriodForward, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { currentEnd, initialPlanSelection, isAssignable, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, renewalEndFromDay, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
@@ -104,6 +104,8 @@ function PlanFields({
   const target = isAssignable(sub) ? sub : 'active';
   const forward = !keptTrialEnd && ((sub !== 'active' || Boolean(renewal)) && movesPeriodForward(existing, target, sub === 'active' ? renewalEndFromDay(renewal) : null, now) || payment.forced);
   const periodClosed = forward && !periodPathsReady;
+  const lateStart = keptLateStart(existing, target, now);
+  const lateClosed = Boolean(lateStart) && !periodPathsReady;
   const base = end && end.getTime() > now.getTime() ? end : null;
 
   async function apply(confirmed: boolean): Promise<boolean> {
@@ -161,7 +163,7 @@ function PlanFields({
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed || periodClosed}>
+      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed || periodClosed || lateClosed}>
         Uygula
       </Button>
       {!aal2 && (
@@ -172,6 +174,11 @@ function PlanFields({
       {keptTrialEnd && (
         <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
           {trialPlanReady ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).` : TRIAL_PLAN_UNAVAILABLE}
+        </p>
+      )}
+      {lateStart && (
+        <p data-testid="plan-late-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
+          {lateClosed ? PAST_DUE_UNAVAILABLE : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
         </p>
       )}
       {sub === 'active' && (

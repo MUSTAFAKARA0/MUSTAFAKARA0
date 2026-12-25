@@ -62,8 +62,9 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
    - **İade:** parayı bankadan gönderdikten sonra "Ödemeler" bölümünde o havalenin altında "İade ekle". Tutar ve tarih zorunlu; toplam iade
      ödenen tutarı aşamaz. İade dönemi **değiştirmez**; dönem de kısalacaksa "Plan ve abonelik" bölümünden ayrıca yapılır. Yanlış iade
      "İadeyi düzelt" ile düzeltilir ya da geçersiz sayılır.
-2. Ödeme gecikince durumu değiştirmeyin: dönem sonu geçince ek süre kendiliğinden başlar. **Ödeme gecikmiş** seçeneği dönem sonunu siler ve
-   7 günlük ek süreyi atama anından yeniden başlatır.
+2. Ödeme gecikince durumu değiştirmeyin: dönem sonu geçince ek süre kendiliğinden başlar. **Ödeme gecikmiş** seçeneği 7 günlük
+   ek süreyi aynı dönem için bir kez verir: dönem sonu geçmişse ya da ofis zaten gecikmedeyse ilk başlangıç korunur, yeniden seçmek uzatmaz.
+   Süren dönemde seçilirse kalan günler silinir ve ek süre o gün başlar. `payment_refund` geçişi uygulanana kadar ek süresi işleyen ofiste kapalıdır.
 3. Politika açıksa sonraki aşamalar (kısıtlama, site kapanışı) tabloya göre kendiliğinden işler; elle askıya alma gerekmez. Kapalıysa
    kısıtlama uygulanmaz; ne yapılacağı sahibin yazılı talimatıyla belirlenir.
 4. Hatırlatmanın sayısı, gün/saati ve kanalı **açık karar**; o zamana kadar elle ve KARAY notuna kayıtla.

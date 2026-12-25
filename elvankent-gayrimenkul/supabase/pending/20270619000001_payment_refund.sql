@@ -18,6 +18,8 @@
 --   * Türsüz eski iki fonksiyonun oturumla çağrılması kapatılır. platform_apply_payment_event de oturuma kapanır: seçimsiz dönem yazardı;
 --     sağlayıcı bildirimi onu sunucu anahtarıyla, "Dönemi uzat" fonksiyonun içinden çağırır (ikisi de etkilenmez). Süren denemede paket değişikliği (TP) bitişi korur, sorulmaz. Yeni ofisin
 --     açılışındaki ilk deneme (platform_create_organization) uzatma değildir.
+--   * "Ödeme gecikmiş" ataması ek süreyi yeniden başlatmaz: gecikmenin ilk başlangıcı yeni satırın renewal_at'ine yazılır. Dönem sonu
+--     geçmişse başlangıç o tarihtir; ilk kez süren dönemde seçilirse seçim anıdır. Ücretsiz / havale seçilerek açılan yeni dönem yeni ek süredir.
 -- 3) PLATFORM YÖNETİCİSİNİN KİMLİĞİ
 --   * Platformun ofis üzerinde yaptığı işlemde audit_logs satırına ad ve kimlik yerine "KARAYS" yazılır; gerçek kişi audit_platform_actors
 --     tablosundadır ve yalnız süper yönetici okur. Platform işlemi: subscription. / organization. / platform. / design_family. / plan.
@@ -409,14 +411,33 @@ declare
   v_end timestamptz;
   v_forward boolean;
   v_event_id text;
+  v_late timestamptz;
 begin
   if not (coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2') then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('payment:' || p_org::text, 0));
+  -- "Ödeme gecikmiş": ek süre aynı dönem için bir kez verilir. İşlemeye başlamışsa başlangıcı (org_entitlement_core'un baktığı tarih)
+  -- korunur, yoksa şimdi başlar. Eski satır aşağıda kapanacağı için önce okunur.
+  if p_status = 'past_due' then
+    select case when s.status in ('past_due', 'cancelled') then coalesce(s.renewal_at, s.cancelled_at, s.updated_at)
+                when s.status = 'active' then coalesce(s.renewal_at, s.cancelled_at)
+                when s.status = 'expired' then s.renewal_at end
+      into v_late
+      from public.subscriptions s where s.organization_id = p_org
+     order by (s.status in ('trialing', 'active', 'past_due')) desc, s.started_at desc, s.created_at desc limit 1;
+    -- Ödenmiş dönemi süren gecikmede (sağlayıcı bildirimi) ek süre dönem sonunda başlar; o tarih de korunur
+    if v_late is null
+       or (v_late > now() and not exists (select 1 from public.subscriptions s where s.organization_id = p_org and s.status = 'past_due')) then
+      v_late := now();
+    end if;
+  end if;
   select s.id, s.status, s.trial_ends_at, s.renewal_at, s.cancelled_at into v_old
     from public.subscriptions s where s.organization_id = p_org and s.status in ('trialing', 'active', 'past_due') limit 1 for update;
   perform public.platform_set_org_plan(p_org, p_plan, p_status, p_renewal_at);
+  if p_status = 'past_due' then
+    update public.subscriptions set renewal_at = v_late where organization_id = p_org and status = 'past_due';
+  end if;
   select s.id, s.trial_ends_at, s.renewal_at into v_new
     from public.subscriptions s where s.organization_id = p_org and s.status in ('trialing', 'active', 'past_due') limit 1;
 

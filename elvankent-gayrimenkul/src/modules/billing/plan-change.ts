@@ -1,8 +1,8 @@
 /**
  * Konsol "Plan ve abonelik" atamasının mevcut süreye etkisi (saf; form ve sunucu eylemi ortak kullanır).
  *
- * platform_set_org_plan her atamada eski satırı kapatıp yenisini açar: "Deneme" her zaman 14 gün, "Ödeme gecikmiş" dönem
- * sonusuz yazılır, "Aktif" verilen tarihi alır. Bu yüzden süreyi kısaltan ya da baştan başlatan atama önce açıkça onaylatılır.
+ * platform_set_org_plan her atamada eski satırı kapatıp yenisini açar: "Deneme" her zaman 14 gün, "Ödeme gecikmiş" gecikmenin
+ * başlangıcını dönem sonu olarak yazar, "Aktif" verilen tarihi alır. Bu yüzden süreyi kısaltan ya da baştan başlatan atama önce açıkça onaylatılır.
  * Süren denemede yalnız paket değişiyorsa platform_set_org_plan HİÇ çağrılmaz: platform_change_trial_plan bitişi koruyarak tek
  * işlemde değiştirir (plan-assign.ts). Abonelik kuralı (org_entitlement_core) burada değişmez.
  */
@@ -29,6 +29,10 @@ export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu
 /** IK bekleyen migration'ı uygulanana kadar dönemi ileri alan plan ve deneme işlemi kapalıdır (form ve sunucu aynı metni kullanır) */
 export const PERIOD_PATHS_UNAVAILABLE =
   'Dönemi ileri alan değişiklik şimdilik kapalı: ücretsiz mi, havaleyle mi olduğunun yazılacağı veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
+
+/** IK bekleyen migration'ı uygulanana kadar ek süresi işleyen ofiste "Ödeme gecikmiş" kapalıdır: eski fonksiyon ek süreyi yeniden başlatırdı */
+export const PAST_DUE_UNAVAILABLE =
+  'Bu ofiste gecikme ek süresi zaten işliyor. Yeniden "Ödeme gecikmiş" atamak şimdilik kapalı: ilk başlangıcı koruyan veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
 
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
@@ -61,8 +65,19 @@ export function trialEndToKeep(sub: CurrentSubscription | null, target: Assignab
 }
 
 /**
+ * "Ödeme gecikmiş" seçilince korunacak ek süre başlangıcı var mı: ek süre aynı dönem için bir kez verilir (veritabanı: platform_set_org_plan_typed).
+ * since: bilinen başlangıç; null: başlangıç yazılmamış eski gecikme satırı. false: ek süre ilk kez, atama anından işler.
+ */
+export function keptLateStart(sub: CurrentSubscription | null, target: AssignableStatus, now: Date = new Date()): { since: Date | null } | false {
+  if (target !== 'past_due' || !sub) return false;
+  const end = currentEnd(sub);
+  if (sub.status === 'past_due') return { since: end };
+  return sub.status === 'active' && end && end.getTime() <= now.getTime() ? { since: end } : false;
+}
+
+/**
  * Atama dönem sonunu İLERİ alıyor mu (Türkiye günü olarak; veritabanı: platform_set_org_plan_typed). İleri alıyorsa ücretsiz / havale
- * seçimi zorunludur. Süresiz aboneliğe bitiş vermek ve dönem sonu yazmayan "Ödeme gecikmiş" ileri değildir; güncel abonelik ya da bilinen
+ * seçimi zorunludur. Süresiz aboneliğe bitiş vermek ve "Ödeme gecikmiş" ileri değildir; güncel abonelik ya da bilinen
  * bitiş yoksa verilen her dönem ileridir.
  */
 export function movesPeriodForward(sub: CurrentSubscription | null, target: AssignableStatus, renewalEnd: Date | null, now: Date = new Date()): boolean {
@@ -86,7 +101,10 @@ export function planChangeWarning(sub: CurrentSubscription | null, target: Assig
     return `Seçilen dönem sonu (${formatDate(renewalEnd)}) mevcut bitişten (${label} ${formatDate(ahead)}) önce: ofis kalan günlerini kaybeder.`;
   }
   const loses = ahead ? ` Mevcut ${label} (${formatDate(ahead)}) silinir.` : '';
-  if (target === 'past_due') return `"Ödeme gecikmiş" dönem sonunu yazmaz; gecikme ek süresi bu atama anından yeniden başlar.${loses} Dönem sonu geçen "Aktif" abonelikte ek süre kendiliğinden işler, bu seçim gerekmez.`;
+  if (target === 'past_due') {
+    if (keptLateStart(sub, target, now)) return null;
+    return `Gecikme ek süresi bugün başlar ve bu dönem için bir kez verilir; yeniden seçmek uzatmaz.${loses}`;
+  }
   if (trialEndToKeep(sub, target, now)) return null;
   if (sub.status === 'trialing') return `Deneme süresi bitmiş: bu atama bugünden ${NEW_TRIAL_DAYS} günlük yeni deneme açar.`;
   return `Ofis bugünden başlayan ${NEW_TRIAL_DAYS} günlük denemeye geçer.${loses}`;

@@ -9,7 +9,7 @@ import { runAction } from '@/platform/actions';
 import { officeActorLabel, PLATFORM_ACTOR } from '@/modules/audit/platform-actor';
 import { officePayments, withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { assignOrganizationPlan, setTrialEnd } from '@/modules/billing/plan-assign';
-import { movesPeriodForward, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
+import { keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
 import { groupRefundHistory, parseRefund, refundableAmount, REFUND_ERRORS, refundErrorField } from '@/modules/billing/refund';
 import { periodPathsAvailable } from '@/modules/billing/rpc-probe';
 import { PLATFORM_ISLEMLERI, PLATFORM_YAPAN } from '../../scripts/ofis-ortak.mjs';
@@ -29,6 +29,36 @@ function fake(errors = {}, aal = 'aal2') {
   const rpc = async (fn, args) => (calls.push([fn, args]), { data: null, error: errors[fn] ?? null });
   return { session: { supabase: { rpc }, mfa: { aal } }, calls };
 }
+
+describe('"Ödeme gecikmiş" ek süreyi yeniden başlatmaz', () => {
+  const gecik = (sub) => ({ status: 'past_due', planId: 'baslangic', trialEndsAt: null, renewalAt: sub });
+  const ata = (f, current) => runAction(() => assignOrganizationPlan(f.session, { orgId: ORG, plan: 'kurumsal', status: 'past_due', confirmed: true, readCurrent: async () => current }, NOW));
+
+  test('korunacak başlangıç: gecikmiş ya da dönem sonu geçmiş aktif abonelik; ötekilerde ilk kez başlar', () => {
+    const kept = (sub, target = 'past_due') => keptLateStart(sub, target, NOW);
+    assert.equal(kept(gecik(at(-5))).since.toISOString(), at(-5));
+    assert.equal(kept(gecik(at(4))).since.toISOString(), at(4), 'ödenmiş dönemi süren gecikme');
+    assert.deepEqual(kept(gecik(null)), { since: null }, 'başlangıcı yazılmamış eski satır');
+    assert.equal(kept(active(at(-3))).since.toISOString(), at(-3));
+    for (const sub of [active(at(3)), active(null), trial(at(-3)), trial(at(3)), null, { status: null, trialEndsAt: null, renewalAt: null }]) assert.equal(kept(sub), false);
+    assert.equal(kept(gecik(at(-5)), 'active'), false);
+  });
+
+  test('geçiş varken atanır; yokken ek süresi işleyen ofiste hiçbir şey yazılmaz, ilk seçim eskisi gibi çalışır', async () => {
+    for (const sub of [gecik(at(-5)), gecik(null), active(at(-3))]) {
+      const yeni = fake();
+      assert.equal((await ata(yeni, sub)).ok, true);
+      assert.deepEqual(yeni.calls.map(([fn]) => fn), ['platform_set_org_plan_typed']);
+      const eski = fake({ platform_set_org_plan_typed: { code: 'PGRST202' } });
+      const r = await ata(eski, sub);
+      assert.deepEqual([r.ok, r.code, r.error], [false, 'past_due_unavailable', PAST_DUE_UNAVAILABLE]);
+      assert.deepEqual(eski.calls.map(([fn]) => fn), ['platform_set_org_plan_typed'], 'eski fonksiyon çağrılmaz');
+    }
+    const ilk = fake({ platform_set_org_plan_typed: { code: 'PGRST202' } });
+    assert.equal((await ata(ilk, active(at(3)))).ok, true);
+    assert.deepEqual(ilk.calls.map(([fn]) => fn), ['platform_set_org_plan_typed', 'platform_set_org_plan']);
+  });
+});
 
 describe('IK-U dönemi ileri alan işlem', () => {
   test('IK-U1 ileri kuralı: Türkiye günü olarak daha geç bitiş; süresize bitiş ve gecikmişe atama ileri değildir', () => {

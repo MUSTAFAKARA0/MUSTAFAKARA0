@@ -178,7 +178,9 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
       };
     }
     case 'past_due': {
-      const since = parse(row.updated_at) ?? parse(row.started_at);
+      // Gecikmenin başlangıcı satırdaki geçmiş dönem sonudur; yazılmamışsa (eski satır) durumun değiştiği an
+      const lateFrom = parse(row.renewal_at);
+      const since = (lateFrom && lateFrom.getTime() <= now.getTime() ? lateFrom : null) ?? parse(row.updated_at) ?? parse(row.started_at);
       const base = { status: 'past_due' as const, exportLink: false, policy: 'D-04' as const };
       if (!since) {
         return {

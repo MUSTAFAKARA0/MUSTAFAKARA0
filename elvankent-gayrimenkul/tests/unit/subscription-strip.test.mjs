@@ -83,6 +83,8 @@ describe('KI-21 subscriptionStrip', () => {
     );
     // Başlangıç bilinmiyorsa (updated_at yok) started_at kullanılır
     assert.match(strip({ status: 'past_due', started_at: '2026-10-31T06:00:00Z' }).message, /7 gün ek süreniz var/);
+    // Gecikmenin başlangıcı satırda yazılıysa (geçmiş dönem sonu) satırın yeni açılması kalan günü değiştirmez
+    assert.match(strip({ status: 'past_due', renewal_at: '2026-10-29T07:00:00Z', updated_at: '2026-10-31T06:00:00Z' }).message, /5 gün ek süreniz var/);
     // Hiç tarih yoksa genel metin
     assert.match(strip({ status: 'past_due' }).message, /7 günlük ek süre boyunca site ve panel çalışmaya devam eder/);
     assertNoPromises(s);

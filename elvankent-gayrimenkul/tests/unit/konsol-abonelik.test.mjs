@@ -42,8 +42,11 @@ describe('G-02 hazır dönem mevcut bitişten sayar', () => {
   });
 
   test('ödeme gecikmiş ve denemeye dönüş her zaman onay ister', () => {
-    assert.match(planChangeWarning(active(at(20)), 'past_due', null, NOW), /yeniden başlar.*silinir/);
-    assert.match(planChangeWarning(active(at(-3)), 'past_due', null, NOW), /yeniden başlar/);
+    assert.match(planChangeWarning(active(at(20)), 'past_due', null, NOW), /bugün başlar.*bir kez.*silinir/);
+    assert.match(planChangeWarning(trial(at(-3)), 'past_due', null, NOW), /bugün başlar.*bir kez/);
+    // Ek süre zaten işliyorsa hiçbir şey kaybolmaz: onay istenmez
+    assert.equal(planChangeWarning(active(at(-3)), 'past_due', null, NOW), null);
+    assert.equal(planChangeWarning({ status: 'past_due', trialEndsAt: null, renewalAt: null }, 'past_due', null, NOW), null);
     assert.match(planChangeWarning(active(at(20)), 'trialing', null, NOW), /14 günlük denemeye geçer.*silinir/);
     assert.match(planChangeWarning(active(null), 'trialing', null, NOW), /14 günlük/);
   });
@@ -175,7 +178,7 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     const src = read('src/components/platform/org-controls.tsx');
     assert.match(src, /const seenTrial = status === 'trialing' && trialEndsAt \? \{ plan: current \?\? '', endsAt: trialEndsAt \} : null;/);
     assert.match(src, /const trialPlanClosed = Boolean\(keptTrialEnd\) && !trialPlanReady;/);
-    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed \|\| periodClosed\}/);
+    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed \|\| periodClosed \|\| lateClosed\}/);
     assert.match(src, /trialPlanReady \? `Paket değişse de deneme bitişi korunur[^\n]*: TRIAL_PLAN_UNAVAILABLE\}/);
     assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialPlanChangeAvailable\(session\.supabase\)/);
   });

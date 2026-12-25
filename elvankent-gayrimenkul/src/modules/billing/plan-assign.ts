@@ -3,7 +3,7 @@ import { isUuid } from '@/lib/utils';
 import { ActionError, ForbiddenError, assertNoDbError } from '@/platform/actions';
 import { parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { istanbulDay, istanbulDayEnd } from '@/modules/billing/istanbul-day';
-import { currentEnd, movesPeriodForward, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
+import { currentEnd, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/modules/billing/subscription-term';
 
 /**
@@ -122,6 +122,7 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
   let { error } = await session.supabase.rpc('platform_set_org_plan_typed', { ...args, ...payment });
   if (error?.code === 'PGRST202') {
     if (forward || endUnknown) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
+    if (keptLateStart(current, subStatus, now)) throw new ActionError(PAST_DUE_UNAVAILABLE, 'past_due_unavailable');
     ({ error } = await session.supabase.rpc('platform_set_org_plan', args));
   }
   throwPaymentError(error);

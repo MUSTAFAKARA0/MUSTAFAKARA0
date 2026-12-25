@@ -184,7 +184,7 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(form, /max=\{bounds\.max\}/);
     // O-1: aal1 oturumda form gönderilemez, neden yazılır
     assert.match(form, /data-testid="plan-aal2-required"/);
-    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed \|\| periodClosed\}/);
+    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed \|\| periodClosed \|\| lateClosed\}/);
   });
 
   test('organizasyon sayfası süresiz aktif aboneliği uyarır ve dönem sonunu gösterir', () => {
