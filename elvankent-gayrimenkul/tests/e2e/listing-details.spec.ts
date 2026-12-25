@@ -261,4 +261,12 @@ test('LD-05 ada / parsel yalnız yayındaki ilanın sayfasında', async ({ page,
   expect((await sold.goto(site('panel', `/ilan/${O.panel.props.Tam.slug}`)))?.status()).toBe(200);
   await expect.poll(() => facts(sold)).toEqual(['130 m²', '110 m²', null, null]);
   await sold.context().close();
+  // Yayında olmayan ilanın panel önizlemesi (oturumla) alanı gösterir, ada / parseli göstermez
+  await listing('panel', 'Taslak', { gross_m2: 150, net_m2: 125, block_no: BLOCK, parcel_no: PARCEL });
+  await login(page);
+  // Oturum çerezi Secure'dur; http deneme alan adı onu saklamaz. Aynı oturum ofisin alan adına elle taşınır
+  await page.context().addCookies((await page.context().cookies(baseURL)).map((c) => ({ name: c.name, value: c.value, domain: O.panel.host, path: '/', secure: false })));
+  expect((await page.goto(site('panel', `/onizleme/ilan/${O.panel.props.Taslak.id}`)))?.status()).toBe(200);
+  await expect.poll(() => facts(page)).toEqual(['150 m²', '125 m²', null, null]);
+  clean(await page.content(), 'panel önizlemesi');
 });
