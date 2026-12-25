@@ -57,7 +57,11 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
 1. Ödeme gelince: organizasyon › Plan ve abonelik › aynı paket, durum **Aktif**, yeni dönem sonu. Yeni dönem sonu = mevcut bitiş (geçmişse
    bugün) + ödenen süre; uygulamadan önce tarihi okuyun. "Ödemeler › Dönemi uzat" PX ve `extension_type` geçişleri uygulanmış
    ortamda açılır; "Ücretsiz" ya da "Havaleyle ödendi" seçilir, havalede KDV dahil tutar ve ödeme tarihi zorunludur. Yanlış girilen kayıt aynı
-   bölümde "Düzelt" ile düzeltilir. "Plan ve abonelik" ödeme kaydı **oluşturmaz**; uzatma açıksa ödenen dönem için onu kullanın.
+   bölümde "Düzelt" ile düzeltilir. "Plan ve abonelik" ve "Deneme / pilot bitişi" de dönemi ileri alırken aynı seçimi ister ve aynı kaydı
+   yazar; geri alırken ya da yalnız paket değişirken sormaz. `payment_refund` geçişi uygulanana kadar bu iki yoldan ileri almak kapalıdır.
+   - **İade:** parayı bankadan gönderdikten sonra "Ödemeler" bölümünde o havalenin altında "İade ekle". Tutar ve tarih zorunlu; toplam iade
+     ödenen tutarı aşamaz. İade dönemi **değiştirmez**; dönem de kısalacaksa "Plan ve abonelik" bölümünden ayrıca yapılır. Yanlış iade
+     "İadeyi düzelt" ile düzeltilir ya da geçersiz sayılır.
 2. Ödeme gecikince durumu değiştirmeyin: dönem sonu geçince ek süre kendiliğinden başlar. **Ödeme gecikmiş** seçeneği dönem sonunu siler ve
    7 günlük ek süreyi atama anından yeniden başlatır.
 3. Politika açıksa sonraki aşamalar (kısıtlama, site kapanışı) tabloya göre kendiliğinden işler; elle askıya alma gerekmez. Kapalıysa

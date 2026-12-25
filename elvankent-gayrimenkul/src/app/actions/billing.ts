@@ -6,6 +6,7 @@ import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
 import { accountNumberIn, normalizeCorrectionReason, parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
+import { parseRefund, REFUND_ERRORS, refundErrorField, type RefundInput } from '@/modules/billing/refund';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
 import { refreshPublicSite } from '@/site-editor/cache';
@@ -137,6 +138,9 @@ const CORRECT_ERRORS: Record<string, string> = {
   not_correctable: 'Bu kayıt düzeltilemez (türü seçilmemiş eski uzatma ya da silinmiş ofisin saklanan kaydı).',
   correction_conflict: 'Bu kayıt siz bakarken düzeltildi. Sayfa yenilendi; son hâline bakıp gerekirse yeniden düzeltin.',
   correction_unchanged: 'Yeni değerler geçerli kayıtla aynı; düzeltme eklenmedi.',
+  refund_blocks_free: 'Bu ödemenin iade kaydı var; ücretsize çevrilemez. İade yanlışsa önce onu geçersiz sayın.',
+  amount_below_refunds: 'Tutar, bu ödeme için yapılan iadelerin toplamından küçük olamaz.',
+  paid_on_after_refund: 'Ödeme tarihi, bu ödemenin ilk iadesinden sonra olamaz.',
 };
 
 /**
@@ -164,6 +168,71 @@ export async function correctExtension(eventId: string, expectedSeq: number, pay
     if (error?.code === 'PGRST202') throw new ActionError('Düzeltme henüz etkin değil (bekleyen veritabanı güncellemesi extension_type).', 'extension_unavailable');
     const known = error?.message ? CORRECT_ERRORS[error.message] : undefined;
     if (known) throw paymentError(error!.message, known);
+    assertNoDbError(error);
+    revalidatePath('/platform', 'layout');
+    return null;
+  }, 'Düzeltme eklendi. Özgün kayıt değişmedi.');
+}
+
+const REFUND_FORBIDDEN = 'İade kaydı yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
+const REFUND_UNAVAILABLE = 'İade kaydı henüz etkin değil (bekleyen veritabanı güncellemesi payment_refund). Hiçbir kayıt yazılmadı.';
+const refundError = (code: string, message: string) => {
+  const field = refundErrorField(code);
+  return new ActionError(message, code, field ? { [field]: [message] } : undefined);
+};
+/** İade fonksiyonlarının retleri; bilinmeyen hata assertNoDbError'a kalır */
+function throwRefundError(error: { code?: string; message?: string } | null) {
+  if (error?.code === 'PGRST202') throw new ActionError(REFUND_UNAVAILABLE, 'refund_unavailable');
+  if (error?.code === '42501') throw new ForbiddenError(REFUND_FORBIDDEN);
+  const code = error?.message ?? '';
+  if (Object.hasOwn(REFUND_ERRORS, code)) throw refundError(code, REFUND_ERRORS[code as keyof typeof REFUND_ERRORS]);
+}
+
+/**
+ * Konsol: havaleyle ödenmiş uzatmaya iade kaydı ekler. Para hareketi yapılmaz, abonelik dönemi değişmez. `refundId` formun ürettiği
+ * kimliktir: aynı form iki kez gelirse ikinci iade yazılmaz. Toplamın ödemeyi aşmaması veritabanında, ofis kilidi altında denetlenir.
+ */
+export async function addRefund(eventId: string, refundId: string, input: RefundInput): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const session = await requireSuperAdmin();
+    if (session.mfa.aal !== 'aal2') throw new ForbiddenError(REFUND_FORBIDDEN);
+    if (!isUuid(eventId) || !isUuid(refundId)) throw new ActionError(REFUND_ERRORS.refund_not_transfer, 'refund_not_transfer');
+    const p = parseRefund(input);
+    if (!p.ok) throw refundError(p.code, p.error);
+    const { error } = await session.supabase.rpc('platform_add_refund', {
+      p_event: eventId,
+      p_refund: refundId,
+      p_amount: p.value.amount,
+      p_refunded_on: p.value.refundedOn,
+      ...(p.value.documentNo ? { p_document_no: p.value.documentNo } : {}),
+    });
+    throwRefundError(error);
+    assertNoDbError(error);
+    revalidatePath('/platform', 'layout');
+    return null;
+  }, 'İade kaydedildi. Abonelik dönemi değişmedi.');
+}
+
+/** Konsol: iade kaydına düzeltme ekler; `input` null ise iade geçersiz sayılır. Özgün kayıt değişmez. */
+export async function correctRefund(refundId: string, expectedSeq: number, input: RefundInput | null, reason: string): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const session = await requireSuperAdmin();
+    if (session.mfa.aal !== 'aal2') throw new ForbiddenError(REFUND_FORBIDDEN);
+    if (!isUuid(refundId) || !Number.isSafeInteger(expectedSeq) || expectedSeq < 0) throw new ActionError(REFUND_ERRORS.refund_not_correctable, 'refund_not_correctable');
+    const p = input === null ? null : parseRefund(input);
+    if (p && !p.ok) throw refundError(p.code, p.error);
+    const r = normalizeCorrectionReason(reason);
+    if (!r.ok) throw refundError(r.code, r.error);
+    const { error } = await session.supabase.rpc('platform_correct_refund', {
+      p_refund: refundId,
+      p_expected_seq: expectedSeq,
+      p_voided: p === null,
+      p_amount: p?.value.amount ?? null,
+      p_refunded_on: p?.value.refundedOn ?? null,
+      p_document_no: p?.value.documentNo ?? null,
+      p_reason: r.value,
+    });
+    throwRefundError(error);
     assertNoDbError(error);
     revalidatePath('/platform', 'layout');
     return null;

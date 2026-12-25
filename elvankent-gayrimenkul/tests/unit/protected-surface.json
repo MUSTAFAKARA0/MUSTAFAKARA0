@@ -142,7 +142,9 @@
   "updateProfileName"
  ],
  "src/app/actions/billing.ts": [
+  "addRefund",
   "correctExtension",
+  "correctRefund",
   "deleteBillingProfile",
   "extendSubscription",
   "saveBillingProfile"
@@ -255,6 +257,10 @@
   "auditTargetHref",
   "describeAudit"
  ],
+ "src/modules/audit/platform-actor.ts": [
+  "PLATFORM_ACTOR",
+  "officeActorLabel"
+ ],
  "src/modules/audit/queries.ts": [
   "AUDIT_PAGE_SIZE",
   "AuditEntry",
@@ -360,17 +366,21 @@
   "PLAN_AAL2_REQUIRED",
   "PlanAssignInput",
   "PlanAssignOutcome",
-  "assignOrganizationPlan"
+  "TrialEndInput",
+  "assignOrganizationPlan",
+  "setTrialEnd"
  ],
  "src/modules/billing/plan-change.ts": [
   "AssignableStatus",
   "CurrentSubscription",
   "NEW_TRIAL_DAYS",
+  "PERIOD_PATHS_UNAVAILABLE",
   "PLAN_CONFIRM_CODE",
   "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
   "initialPlanSelection",
   "isAssignable",
+  "movesPeriodForward",
   "planChangeWarning",
   "trialEndToKeep"
  ],
@@ -413,10 +423,23 @@
   "ProviderSubscriptionState",
   "WebhookParseResult"
  ],
+ "src/modules/billing/refund.ts": [
+  "EMPTY_REFUND",
+  "REFUND_ERRORS",
+  "RefundChain",
+  "RefundInput",
+  "RefundRecord",
+  "groupRefundHistory",
+  "parseRefund",
+  "refundErrorField",
+  "refundableAmount",
+  "sumAmounts"
+ ],
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
   "extensionTypeAvailable",
+  "periodPathsAvailable",
   "siteOnlyAvailable",
   "trialPlanChangeAvailable"
  ],

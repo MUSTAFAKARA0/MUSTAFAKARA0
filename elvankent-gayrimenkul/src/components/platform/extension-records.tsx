@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { correctExtension } from '@/app/actions/billing';
 import { ExtensionPaymentFields, focusPaymentField, NO_PERSONAL_DATA, type PaymentFieldErrors } from '@/components/platform/extension-payment-fields';
+import { RefundRecords } from '@/components/platform/refund-records';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldHint, Input } from '@/components/ui/form-controls';
@@ -11,6 +12,7 @@ import { toast } from '@/components/ui/toast';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { amountInput, MAX_CORRECTION_REASON, normalizeCorrectionReason, parseExtensionPayment, paymentErrorField, type ExtensionChain, type ExtensionPaymentInput, type ExtensionRecord } from '@/modules/billing/extension-payment';
 import { EXTENSION_TYPE_LABELS, parseExtensionType } from '@/modules/billing/manual-extension';
+import type { RefundChain } from '@/modules/billing/refund';
 
 function describe(r: ExtensionRecord): string {
   if (r.extension_type !== 'bank_transfer') return EXTENSION_TYPE_LABELS.free.event;
@@ -20,9 +22,9 @@ const written = (r: ExtensionRecord) => `${r.created_by_name ?? 'Hesabı silinmi
 
 /**
  * Konsol: elle uzatma kayıtları ve düzeltmeleri. Kayıt değişmez ve silinmez; "Düzelt" yeni bir kayıt ekler, dönemi değiştirmez.
- * Geçerli değer üstte, zincirin tamamı (kim, ne zaman, neden) altındadır.
+ * Geçerli değer üstte, zincirin tamamı (kim, ne zaman, neden) altındadır. Havalede iadeler de burada; `refunds` null: iade kaydı kapalı.
  */
-export function ExtensionRecords({ chains }: { chains: ExtensionChain[] }) {
+export function ExtensionRecords({ chains, refunds }: { chains: ExtensionChain[]; refunds: Record<string, RefundChain[]> | null }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <ul className="space-y-3" data-testid="extension-records">
@@ -52,6 +54,9 @@ export function ExtensionRecords({ chains }: { chains: ExtensionChain[] }) {
             ))}
           </ol>
           {open === c.eventId && <CorrectionForm key={c.current.seq} chain={c} onDone={() => setOpen(null)} />}
+          {refunds && (c.current.extension_type === 'bank_transfer' || refunds[c.eventId]) && (
+            <RefundRecords eventId={c.eventId} paidAmount={c.current.amount} paidOn={c.current.paid_on} refunds={refunds[c.eventId] ?? []} />
+          )}
         </li>
       ))}
     </ul>

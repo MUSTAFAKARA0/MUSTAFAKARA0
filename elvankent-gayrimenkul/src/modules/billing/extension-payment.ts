@@ -42,9 +42,9 @@ const bad = (code: PaymentErrorCode, error: string = PAYMENT_ERRORS[code]): Bad 
 
 /** Ret kodunun ait olduğu form alanı */
 export function paymentErrorField(code: string): PaymentField | 'reason' | null {
-  if (code === 'extension_type_required' || code === 'free_with_payment') return 'type';
-  if (code === 'amount_required' || code === 'invalid_amount') return 'amount';
-  if (code === 'paid_on_required' || code === 'invalid_paid_on') return 'paidOn';
+  if (code === 'extension_type_required' || code === 'free_with_payment' || code === 'refund_blocks_free') return 'type';
+  if (code === 'amount_required' || code === 'invalid_amount' || code === 'amount_below_refunds') return 'amount';
+  if (code === 'paid_on_required' || code === 'invalid_paid_on' || code === 'paid_on_after_refund') return 'paidOn';
   if (code === 'invalid_document_no' || code === 'document_no_personal') return 'documentNo';
   return code === 'invalid_reason' || code === 'reason_personal' ? 'reason' : null;
 }
