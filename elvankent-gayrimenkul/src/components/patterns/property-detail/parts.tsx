@@ -13,6 +13,7 @@ import { publicMapConfig } from '@/modules/maps/providers';
 import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
 import { locationDisplay } from '@/modules/properties/location-display';
+import type { Parcel } from '@/modules/properties/parcel-rows';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
 import type { Tenant } from '@/platform/tenant/tenant';
@@ -25,6 +26,8 @@ import type { Tenant } from '@/platform/tenant/tenant';
 export interface DetailLayoutProps {
   tenant: Tenant;
   p: PropertyDetail;
+  /** Yayındaki ilanın ada / parseli; yalnız ilan sayfası verir */
+  parcel?: Parcel | null;
   similar: PropertyCard[];
   mode?: 'public' | 'preview';
   deletedAt?: string | null;

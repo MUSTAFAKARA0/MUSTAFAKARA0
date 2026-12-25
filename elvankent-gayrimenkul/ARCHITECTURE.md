@@ -121,7 +121,7 @@ Başlıca tablo grupları:
 Öne çıkan kurallar:
 
 - **İlan numarası** ofise özel öneklidir (ör. `ABC-2026-0001`). Yayındaki ilanın adresi değişirse eski adres yenisine yönlenir.
-- **Konum gizliliği:** açık adres ve kesin koordinat ayrı tablodadır (`property_locations`) ve ziyaretçiye gönderilmez. Herkese açık nokta *tam*, *yaklaşık (~200 m)* ya da *yalnız mahalle* olarak hesaplanır. Yaklaşık noktanın kaynağı API'ye kapalı tablolardadır (`location_privacy`); ada / parsel `property_parcels` tablosunda, ziyaretçiye ve başka ofise kapalıdır.
+- **Konum gizliliği:** açık adres ve kesin koordinat ayrı tablodadır (`property_locations`) ve ziyaretçiye gönderilmez. Herkese açık nokta *tam*, *yaklaşık (~200 m)* ya da *yalnız mahalle* olarak hesaplanır. Yaklaşık noktanın kaynağı API'ye kapalı tablolardadır (`location_privacy`); ada / parsel `property_parcels` tablosunda, ziyaretçiye ve başka ofise kapalıdır. Yayındaki ilanda doluysa yalnız ilan sayfasının sunucu çizimi gösterir (`src/modules/properties/public-parcel.ts`); liste, harita, karşılaştırma, sunum ve arama motoru verisi taşımaz.
 - **Denetim kaydı** tetikleyicilerle yazılır, panelden değiştirilemez; 730 günden eski kayıtları günlük görev siler.
 - **Eşzamanlı düzenleme:** ilan, talep, görev ve site taslağı kayıtları sürüm ya da zaman damgasıyla korunur; eski sürümün üzerine sessizce yazılmaz.
 

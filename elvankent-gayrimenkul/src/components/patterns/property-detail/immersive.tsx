@@ -13,7 +13,7 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
  * sakin fiyat, ölçülü teknik özet, geniş satır aralıklı açıklama. İletişim, içerikten ayrı
  * tam genişlik bir bantta. Aynı veri ve aynı iş kuralları; yalnızca hiyerarşi farklı.
  */
-export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
+export function ImmersiveDetail({ tenant, p, parcel, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const m = detailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
@@ -54,7 +54,7 @@ export function ImmersiveDetail({ tenant, p, similar, mode = 'public', deletedAt
             </section>
           )}
           <DetailSection id="ozellikler" title="Özellikler">
-            <DetailsTable p={p} />
+            <DetailsTable p={p} parcel={parcel} />
           </DetailSection>
           {p.features.length > 0 && (
             <DetailSection id="olanaklar" title="Olanaklar ve çevre">

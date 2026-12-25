@@ -11,7 +11,7 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
  * künye sütunu (başlık, konum, fiyat, iletişim); sağda galeri ve hemen ardından özellikler
  * tablosu, açıklama sonra. Kurumsal ve karşılaştırmacı okuyucu için: bilgi düzenli, hizalı.
  */
-export function InformationFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
+export function InformationFirstDetail({ tenant, p, parcel, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const m = detailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
@@ -49,7 +49,7 @@ export function InformationFirstDetail({ tenant, p, similar, mode = 'public', de
             </div>
             <DemoNote p={p} />
             <DetailSection id="ozellikler" title="Teknik künye">
-              <DetailsTable p={p} />
+              <DetailsTable p={p} parcel={parcel} />
             </DetailSection>
             {p.description && (
               <DetailSection id="aciklama" title="Açıklama">

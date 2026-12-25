@@ -13,7 +13,7 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
  * yana; altında bölge bağlantısı ("bu bölgedeki ilanlar"). Kullanıcı ilanı bölgesiyle birlikte
  * değerlendirir ve tek tıkla aynı bölgede aramaya döner. Konum yoksa galeri tam genişlik.
  */
-export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
+export function MapFirstDetail({ tenant, p, parcel, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const m = detailModel(tenant, p, mode);
   const hasMap = p.latitude !== null && p.longitude !== null;
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
@@ -70,7 +70,7 @@ export function MapFirstDetail({ tenant, p, similar, mode = 'public', deletedAt,
               </DetailSection>
             )}
             <DetailSection id="ozellikler" title="Özellikler">
-              <DetailsTable p={p} />
+              <DetailsTable p={p} parcel={parcel} />
             </DetailSection>
             {p.features.length > 0 && (
               <DetailSection id="olanaklar" title="Olanaklar ve çevre">

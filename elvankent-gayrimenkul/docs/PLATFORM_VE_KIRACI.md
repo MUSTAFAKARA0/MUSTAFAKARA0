@@ -133,7 +133,7 @@ Ofis bazında açılır; varsayılan kapalıdır. Konsol › Organizasyonlar ›
 |---|---|
 | Müşteri, talep, eşleşme, sunum, randevu, görev, sabah özeti | Kapalı: menüde yok, doğrudan adres açıklama sayfasına gider, sunucu eylemi ve dışa aktarma reddeder, veritabanı yazmaz |
 | Site formları (iletişim, ilan, randevu, değerleme, arama talebi) | Yok. Yerinde ofisin yayımladığı telefon ve WhatsApp düğmesi durur; numara yoksa düğme de yoktur |
-| İlanda "Açık adres (gizli)" | Alan görünmez, değer reddedilir. Harita noktası ve ada/parsel kalır |
+| İlanda "Açık adres (gizli)" | Alan görünmez, değer reddedilir. Harita noktası ve ada/parsel kalır (ada/parsel doluysa ilan sayfasında görünür) |
 | İlan metni | Kişi adı yazılması engellenemez; formda uyarı gösterilir |
 | Görüntülenme ve tıklama sayacı | Yazılmaz (ziyaretçinin IP özeti de): uç kaydetmez, veritabanı reddeder. Genel bakış, Analitik ve ilanın yayın adımında sayı yerine kısa açıklama durur; ilan listesinde sütun çıkmaz |
 | Site, ilan, fotoğraf, ekip, favori ve karşılaştırma | Aynen çalışır |
