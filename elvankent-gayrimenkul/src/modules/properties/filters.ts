@@ -173,12 +173,11 @@ export function listingQueryToParams(f: Partial<ListingQuery>, preset: ListingPr
   return p;
 }
 
-/** Kullanıcının yol dışında seçtiği filtre sayısı ("Filtreler (3)" rozeti) */
+/** Kullanıcının yol dışında seçtiği filtre sayısı ("Filtreler (3)" rozeti). İl, ilçe ve mahalle birlikte tek konum seçimidir */
 export function countActiveFilters(f: ListingQuery, preset: ListingPreset = {}): number {
   const p = listingQueryToParams({ ...f, sort: 'yeni', page: 1, q: undefined }, preset);
-  let n = 0;
-  p.forEach(() => n++);
-  return n;
+  const place = ['il', 'ilce', 'mahalle'].filter((k) => p.has(k));
+  return [...p.keys()].length - Math.max(0, place.length - 1);
 }
 
 /** Filtrelere göre en uygun SEO yolu (satılık + daire → /satilik-daire) */
