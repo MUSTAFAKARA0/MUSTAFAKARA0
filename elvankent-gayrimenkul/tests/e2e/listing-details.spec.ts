@@ -5,6 +5,7 @@ import { CATALOG } from '../../src/site-factory/catalog';
 import { compileManifest } from '../../src/site-factory/manifest';
 import { parseSiteConfig } from '../../src/site-config/schema';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { actionAnswer } from './action-answer';
 
 /**
  * İlan bilgileri: yayından önceki eksik listesi, isteğe bağlı bilgiler ve ada / parsel. Geçici ofisler test sonunda silinir; yalnız yerel veritabanı.
@@ -317,9 +318,7 @@ test('LD-05 ada / parsel yalnız yayındaki ilanın sayfasında', async ({ page,
   for (const text of await page.locator('script[type="application/ld+json"], head title, head meta').evaluateAll((els) => els.map((e) => e.outerHTML))) clean(text, 'baş bilgisi');
   // Karşılaştırma: sunucu eyleminin yanıtı
   await page.evaluate((x) => localStorage.setItem('eg:compare', JSON.stringify([x])), id);
-  const answer = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/karsilastir'));
-  await page.goto(site('aile0', '/karsilastir'));
-  const compare = await (await answer).text();
+  const compare = await actionAnswer(page, site('aile0', '/karsilastir'));
   expect(compare).toContain(slug);
   clean(compare, 'karşılaştırma');
   // Yayından kalkan (satılan) ilanın sayfası açıktır ama ada / parsel göstermez

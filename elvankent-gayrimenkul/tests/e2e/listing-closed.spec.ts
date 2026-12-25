@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { actionAnswer } from './action-answer';
 
 /**
  * Satılan ilanın siteden kalkması. Geçici ofis test sonunda silinir; yalnız yerel veritabanı. Saat sınırı (23.59 / 00.00) ve önbelleğin gün
@@ -53,9 +54,7 @@ async function visitorView(page: Page) {
   const og = await page.evaluate(async (p) => (await fetch(p)).status, `/ilan/${S.slug}/og`);
   const list = async (path: string, key: string) => {
     await page.evaluate(([k, id]) => localStorage.setItem(k, JSON.stringify([id])), [key, S.id]);
-    const answer = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes(path));
-    await page.goto(site(path));
-    return (await (await answer).text()).includes(S.slug);
+    return (await actionAnswer(page, site(path))).includes(S.slug);
   };
   const [favorite, compare] = [await list('/favoriler', 'eg:favorites'), await list('/karsilastir', 'eg:compare')];
   const sunum = await page.evaluate(async (token) => (await fetch('/api/sunum', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'get', token }) })).json(), TOKEN);
