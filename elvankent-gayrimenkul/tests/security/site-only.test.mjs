@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -88,6 +89,8 @@ before(async () => {
   assert.ifError((await service.from('platform_settings').update({ enforce_feature_matrix: true }).eq('id', true)).error);
   admin = await makeUser('platform');
   assert.ifError((await service.from('profiles').update({ is_super_admin: true }).eq('id', admin.id)).error);
+  // Süper yönetici yetkisi iki adımlı doğrulanmış oturumda geçerlidir
+  await elevateToAal2(admin.client, `so-${RUN}`);
 });
 
 after(async () => {
@@ -235,7 +238,9 @@ describe('SO yalnız site ve ilan kipi', () => {
       const add = (k) => service.from('customers').insert({ organization_id: o.id, full_name: `Yarış ${k}`, phone: `0555 100 00 ${10 + k}` });
       const open = () => setMode(admin.client, o.id, true);
       // Çift turda önce kayıt, tek turda önce kip isteği yola çıkar
-      await Promise.all(i % 2 ? [open(), add(1), add(2)] : [add(1), open(), add(2)]);
+      const [opened, ...rows] = i % 2 ? await Promise.all([open(), add(1), add(2)]) : await Promise.all([add(1), open(), add(2)]).then(([a, o2, b]) => [o2, a, b]);
+      if (opened.error) assert.equal(opened.error.message, 'site_only_has_records', `tur ${i}: başka hata`);
+      for (const r of rows) if (r.error) blocked(r, `tur ${i}`);
       const { customers } = await counts(o.id);
       if (await marked(o.id)) assert.equal(customers, 0, `tur ${i}`);
       else { assert.ok(customers > 0, `tur ${i}: kip reddedildiyse kayıt vardır`); first++; }
