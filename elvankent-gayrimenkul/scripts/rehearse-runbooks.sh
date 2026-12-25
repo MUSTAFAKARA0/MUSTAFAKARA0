@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund listing_fields)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -280,6 +280,21 @@ if [ -d "$OPS/payment_refund" ]; then
     grep -q "DUR: önce payment_refund (IK) geri alınır" "$OUT/ik.$rb.out" || { cat "$OUT/ik.$rb.out" >&2; fail "$rb/05 beklenen DUR iletisini vermedi"; }
   done
   echo "  tamam: DUR, kayit izinsiz silinmedi, dayandigi paketler geri alinamadi"
+fi
+
+# IA: yeni alanlardan biri dolu ya da satis gunu elle duzeltilmisken 05 durur (bilgi sessizce silinmez)
+if [ -d "$OPS/listing_fields" ]; then
+  echo "== listing_fields: veri varken geri donus"
+  pid="$(sql -Atc "select id from public.properties where deleted_at is null and status = 'published' order by created_at, id limit 1")"
+  [ -n "$pid" ] || fail "listing_fields: provada yayinda ilan yok"
+  sql -c "update public.properties set energy_class = 'B' where id = '$pid'" >/dev/null || fail "listing_fields: sentetik alan yazilamadi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/listing_fields/05_rollback.sql" >"$OUT/ia.guard.out" 2>&1; then fail "listing_fields/05 dolu alan varken DURMADI"; fi
+  grep -q "DUR: 1 ilanda yeni bilgi alanları dolu" "$OUT/ia.guard.out" || { cat "$OUT/ia.guard.out" >&2; fail "listing_fields/05 beklenen DUR iletisini vermedi"; }
+  sql -c "begin; set local session_replication_role = replica; update public.properties set energy_class = null, closed_on = '2020-01-02' where id = '$pid'; commit;" >/dev/null || fail "listing_fields: sentetik gun yazilamadi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/listing_fields/05_rollback.sql" >"$OUT/ia.guard2.out" 2>&1; then fail "listing_fields/05 duzeltilmis gun varken DURMADI"; fi
+  grep -q "DUR: 1 ilanda elle düzeltilmiş" "$OUT/ia.guard2.out" || { cat "$OUT/ia.guard2.out" >&2; fail "listing_fields/05 beklenen ikinci DUR iletisini vermedi"; }
+  sql -c "begin; set local session_replication_role = replica; update public.properties set closed_on = null where id = '$pid'; commit;" >/dev/null || fail "listing_fields: sentetik gun silinemedi"
+  echo "  tamam: iki durumda da DUR"
 fi
 
 [ "$ran" -gt 0 ] || fail "hicbir runbook calistirilmadi"
