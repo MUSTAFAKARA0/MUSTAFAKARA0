@@ -32,7 +32,7 @@ export const PERIOD_PATHS_UNAVAILABLE =
 
 /** IK bekleyen migration'ı uygulanana kadar ek süresi işleyen ofiste "Ödeme gecikmiş" kapalıdır: eski fonksiyon ek süreyi yeniden başlatırdı */
 export const PAST_DUE_UNAVAILABLE =
-  'Bu ofiste gecikme ek süresi zaten işliyor. Yeniden "Ödeme gecikmiş" atamak şimdilik kapalı: ilk başlangıcı koruyan veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
+  'Bu ofiste gecikme ek süresi zaten tanındı. Yeniden "Ödeme gecikmiş" atamak şimdilik kapalı: ilk başlangıcı koruyan veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
 
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;

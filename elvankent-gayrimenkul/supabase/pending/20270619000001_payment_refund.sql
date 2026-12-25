@@ -417,6 +417,10 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('payment:' || p_org::text, 0));
+  -- Konsolun üç durumu dışındakiler (iptal, süresi doldu) gecikmenin başlangıcını silerdi
+  if p_status is null or p_status not in ('trialing', 'active', 'past_due') then
+    raise exception 'invalid_status' using errcode = '22023';
+  end if;
   -- "Ödeme gecikmiş": ek süre aynı dönem için bir kez verilir. İşlemeye başlamışsa başlangıcı (org_entitlement_core'un baktığı tarih)
   -- korunur, yoksa şimdi başlar. Eski satır aşağıda kapanacağı için önce okunur.
   if p_status = 'past_due' then

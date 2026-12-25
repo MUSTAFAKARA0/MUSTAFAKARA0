@@ -364,6 +364,10 @@ describe('IK dönemi ileri alan yollar', () => {
     ok(await service.from('subscriptions').update({ plan_id: baska }).eq('organization_id', eski.id).eq('status', 'past_due').select('id'));
     ok(await gecik(eski.id));
     assert.deepEqual(await asama(eski.id), once, 'satıra dokunmak da ek süreyi yenilemez');
+    // Başlangıcı silecek durumlar doğrudan çağrıda da reddedilir
+    const izi = iz(eski.id);
+    for (const p_status of ['cancelled', 'expired']) await hata(plan(sup.client, eski.id, { p_status }), 'invalid_status');
+    assert.equal(iz(eski.id), izi);
     // İlk seçim: ek süre o andan işler (süren dönem, deneme, süresiz abonelik, abonelik yok); ikinci seçim onu korur
     for (const [i, sub] of [{ renewal_at: gun(20) }, DENEME(-3), DENEME(5), {}, { status: 'cancelled', cancelled_at: null }].entries()) {
       const o = await kur(`gecb${i}`, sub);

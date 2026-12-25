@@ -178,7 +178,7 @@ function PlanFields({
       )}
       {lateStart && (
         <p data-testid="plan-late-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          {lateClosed ? PAST_DUE_UNAVAILABLE : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
+          {lateClosed ? PAST_DUE_UNAVAILABLE : lateStart.since && lateStart.since.getTime() > now.getTime() ? `Gecikme ek süresi dönem sonunda (${formatDate(lateStart.since)}) başlar; yeniden seçmek değiştirmez.` : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
         </p>
       )}
       {sub === 'active' && (

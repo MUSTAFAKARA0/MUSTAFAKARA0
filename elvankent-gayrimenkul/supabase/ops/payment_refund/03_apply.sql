@@ -396,6 +396,10 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('payment:' || p_org::text, 0));
+  -- Konsolun üç durumu dışındakiler (iptal, süresi doldu) gecikmenin başlangıcını silerdi
+  if p_status is null or p_status not in ('trialing', 'active', 'past_due') then
+    raise exception 'invalid_status' using errcode = '22023';
+  end if;
   -- "Ödeme gecikmiş": ek süre aynı dönem için bir kez verilir. İşlemeye başlamışsa başlangıcı (org_entitlement_core'un baktığı tarih)
   -- korunur, yoksa şimdi başlar. Eski satır aşağıda kapanacağı için önce okunur.
   if p_status = 'past_due' then
@@ -568,7 +572,7 @@ notify pgrst, 'reload schema';
 
 do $kontrol$
 begin
-  if not coalesce((select count(*) from (values ('platform_set_org_plan_typed(uuid,text,public.subscription_status,timestamp with time zone,text,numeric,date,text)', true, 'c3330fc9d811cbeb984cf1255758377c'), ('platform_set_trial_end_typed(uuid,timestamptz,text,numeric,date,text)', true, 'ca10e7b8b7de7fe60fb47190e2039508'), ('extension_event_write(uuid,uuid,timestamptz,text,numeric,date,text)', true, 'c2e9837e7a0568804576e6c737ef6442'), ('platform_add_refund(uuid,uuid,numeric,date,text)', true, '0f724955e24856a41844964d793736ba'), ('platform_correct_refund(uuid,integer,boolean,numeric,date,text,text)', true, '4326c58145f67f155704748f83ff17e4'), ('platform_refund_history(uuid)', true, '9ce57abe7614af02e925fb7e926956d2'), ('extension_refunds(uuid)', true, '338a8dc46065b110bba33510096d6a86'), ('office_payments(uuid)', true, 'f6e6a075fd63ab2b6ce9262f01d2751a'), ('subscription_refund_guard()', false, 'abfec8ca29ebf2f77c22e32f1afa5a0a'), ('subscription_refund_check()', true, '09952dda2727225e052f1695acb2a04c'), ('subscription_payment_refund_floor()', true, '38d11a59149d0e29eeb8d8deed79f056'), ('audit_is_platform_action(uuid,uuid,text)', true, 'edbcd90c21a43ea0994596bed607e319'), ('audit_logs_platform_actor()', true, '7a70d56f9725b4391ce637fa98f08c49')) f (imza, tanimlayan, ozet)
+  if not coalesce((select count(*) from (values ('platform_set_org_plan_typed(uuid,text,public.subscription_status,timestamp with time zone,text,numeric,date,text)', true, '2508152246942a3a8104805486f989ed'), ('platform_set_trial_end_typed(uuid,timestamptz,text,numeric,date,text)', true, 'ca10e7b8b7de7fe60fb47190e2039508'), ('extension_event_write(uuid,uuid,timestamptz,text,numeric,date,text)', true, 'c2e9837e7a0568804576e6c737ef6442'), ('platform_add_refund(uuid,uuid,numeric,date,text)', true, '0f724955e24856a41844964d793736ba'), ('platform_correct_refund(uuid,integer,boolean,numeric,date,text,text)', true, '4326c58145f67f155704748f83ff17e4'), ('platform_refund_history(uuid)', true, '9ce57abe7614af02e925fb7e926956d2'), ('extension_refunds(uuid)', true, '338a8dc46065b110bba33510096d6a86'), ('office_payments(uuid)', true, 'f6e6a075fd63ab2b6ce9262f01d2751a'), ('subscription_refund_guard()', false, 'abfec8ca29ebf2f77c22e32f1afa5a0a'), ('subscription_refund_check()', true, '09952dda2727225e052f1695acb2a04c'), ('subscription_payment_refund_floor()', true, '38d11a59149d0e29eeb8d8deed79f056'), ('audit_is_platform_action(uuid,uuid,text)', true, 'edbcd90c21a43ea0994596bed607e319'), ('audit_logs_platform_actor()', true, '7a70d56f9725b4391ce637fa98f08c49')) f (imza, tanimlayan, ozet)
                            join pg_proc p on p.oid = to_regprocedure('public.' || f.imza)
                           where p.prosecdef = f.tanimlayan and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = f.ozet) = 13
           and (select count(*) from pg_trigger t where t.tgenabled = 'O' and (t.tgrelid, t.tgname::text) in ((to_regclass('public.subscription_extension_refunds'), 'subscription_refund_guard'), (to_regclass('public.subscription_extension_refunds'), 'subscription_refund_check'),

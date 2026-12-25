@@ -29,6 +29,7 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-7  İade: tutar ve tarih zorunlu, toplam ödemeyi aşamaz, dönem değişmez; düzeltme ve geçersiz sayma ayrı kayıttır; ofis yalnız
  *         geçerli tutarı ve tarihi görür, işlem kaydında yönetici yerine "KARAYS" yazar; konsolda gerçek ad kalır.
  *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
+ *  PAY-8  Gecikmedeki ofiste "Ödeme gecikmiş" yeniden atanınca ek sürenin ilk başlangıcı korunur; geçiş yoksa kapalıdır.
  *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
  * Kendi geçici kiracısını ve kullanıcılarını oluşturur, sonunda siler. Platform bayraklarına dokunmaz: süper yönetici
@@ -680,7 +681,7 @@ for (const size of [
     const apply = form.getByRole('button', { name: 'Uygula' });
     const note = form.getByTestId('plan-late-kept');
     if (!S.refundReady) {
-      await expect(note).toContainText('gecikme ek süresi zaten işliyor');
+      await expect(note).toContainText('gecikme ek süresi zaten tanındı');
       await expect(apply).toBeDisabled();
     } else {
       await expect(note).toContainText('yeniden başlamaz; ilk başlangıcı (');

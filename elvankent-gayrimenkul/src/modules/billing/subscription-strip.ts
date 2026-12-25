@@ -15,8 +15,8 @@
  *
  * Yalnız canlı şemadaki sütunlar kullanılır (subscriptions: status, trial_ends_at, renewal_at, cancelled_at,
  * started_at, updated_at). Ayrı bir "gecikme başlangıcı" ya da "dönem sonu" sütunu yoktur; yaklaşımlar:
- *  - Gecikme başlangıcı = satırın son değişimi (updated_at; yoksa started_at). KARAY konsolu durumu değiştirirken yeni satır
- *    açar (platform_set_org_plan), doğrudan güncellemede updated_at tetikleyicisi zamanı yazar.
+ *  - Gecikme başlangıcı = renewal_at: ek süre aynı dönem için bir kez verilir, yeniden atama onu korur (platform_set_org_plan_typed).
+ *    Yazılmamış eski satırda satırın son değişimi (updated_at; yoksa started_at).
  *  - Ödenmiş dönemin sonu = renewal_at. İptal bildirimi = `active` + cancelled_at.
  */
 import { formatDate } from '@/lib/format';
@@ -178,9 +178,8 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
       };
     }
     case 'past_due': {
-      // Gecikmenin başlangıcı satırdaki geçmiş dönem sonudur; yazılmamışsa (eski satır) durumun değiştiği an
-      const lateFrom = parse(row.renewal_at);
-      const since = (lateFrom && lateFrom.getTime() <= now.getTime() ? lateFrom : null) ?? parse(row.updated_at) ?? parse(row.started_at);
+      // Ek süre dönem sonundan (gecikmenin başlangıcı) sayılır; yazılmamışsa (eski satır) durumun değiştiği andan
+      const since = parse(row.renewal_at) ?? parse(row.updated_at) ?? parse(row.started_at);
       const base = { status: 'past_due' as const, exportLink: false, policy: 'D-04' as const };
       if (!since) {
         return {
