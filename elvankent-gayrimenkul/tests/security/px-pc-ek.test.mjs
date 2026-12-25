@@ -21,6 +21,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 import { ofisSilSql } from '../support/ofis-temizle.mjs';
 
@@ -134,10 +135,10 @@ describe('PX ek', () => {
     const r = await admin.client.rpc(typed ? 'platform_extend_subscription_typed' : 'platform_extend_subscription', { p_org: org.data.id, p_period_end: at(60), ...(typed ? { p_type: 'free' } : {}) });
     assert.ifError(r.error);
     assert.equal(r.data.result, 'applied');
-    const audit = await service.from('audit_logs').select('actor_id, target_type, target_id, metadata').eq('organization_id', org.data.id).eq('action', 'subscription.extended');
+    const audit = await service.from('audit_logs').select('id, actor_id, target_type, target_id, metadata').eq('organization_id', org.data.id).eq('action', 'subscription.extended');
     assert.ifError(audit.error);
     assert.equal(audit.data.length, 1);
-    assert.equal(audit.data[0].actor_id, admin.id, 'denetimin sahibi uzatmayı yapan kişi');
+    assert.equal(await platformActor(service, audit.data[0].id, audit.data[0]), admin.id, 'denetimin sahibi uzatmayı yapan kişi');
     assert.equal(audit.data[0].target_type, 'subscription');
     assert.equal(audit.data[0].target_id, sub.data.id);
     assert.equal(audit.data[0].metadata.event_id, r.data.event_id);

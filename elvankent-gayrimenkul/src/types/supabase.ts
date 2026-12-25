@@ -2658,6 +2658,16 @@ export type Database = {
           price_changed_at: string | null
           price_dropped_at: string | null
           price_previous_currency: Database['public']['Enums']['currency_code'] | null
+          closed_on: string | null
+          energy_class: string | null
+          occupancy_permit: string | null
+          has_encumbrance: boolean | null
+          toilet_count: number | null
+          share_status: string | null
+          share_numerator: number | null
+          share_denominator: number | null
+          crop_info: string | null
+          transit_distance_m: number | null
           floor_position: string | null
           og_media_id: string | null
         }
@@ -2729,6 +2739,16 @@ export type Database = {
           price_changed_at?: string | null
           price_dropped_at?: string | null
           price_previous_currency?: Database['public']['Enums']['currency_code'] | null
+          closed_on?: string | null
+          energy_class?: string | null
+          occupancy_permit?: string | null
+          has_encumbrance?: boolean | null
+          toilet_count?: number | null
+          share_status?: string | null
+          share_numerator?: number | null
+          share_denominator?: number | null
+          crop_info?: string | null
+          transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
         }
@@ -2800,6 +2820,16 @@ export type Database = {
           price_changed_at?: string | null
           price_dropped_at?: string | null
           price_previous_currency?: Database['public']['Enums']['currency_code'] | null
+          closed_on?: string | null
+          energy_class?: string | null
+          occupancy_permit?: string | null
+          has_encumbrance?: boolean | null
+          toilet_count?: number | null
+          share_status?: string | null
+          share_numerator?: number | null
+          share_denominator?: number | null
+          crop_info?: string | null
+          transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
         }
@@ -3359,6 +3389,12 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      audit_platform_actors: {
+        Row: { audit_id: number; actor_id: string | null; actor_label: string | null }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       subscription_payment_events: {
         Row: {
@@ -4233,6 +4269,78 @@ export type Database = {
           created_at: string
           created_by_name: string | null
         }[]
+      }
+      extension_refunds: {
+        Args: { p_org?: string }
+        Returns: { refund_id: string; event_id: string; organization_id: string; amount: number; currency: string; refunded_on: string }[]
+      }
+      office_payments: {
+        Args: { p_org: string }
+        Returns: {
+          id: string
+          organization_id: string
+          created_at: string
+          occurred_at: string | null
+          period_end: string | null
+          kind: string | null
+          status: string
+          provider: string
+          provider_event_id: string
+          extension_type: string | null
+          amount: number | null
+          currency: string | null
+          paid_on: string | null
+          refunds: Json
+        }[]
+      }
+      platform_add_refund: {
+        Args: { p_event: string; p_refund: string; p_amount: string; p_refunded_on: string; p_document_no?: string }
+        Returns: Json
+      }
+      platform_correct_refund: {
+        Args: {
+          p_refund: string
+          p_expected_seq: number
+          p_voided: boolean
+          p_amount: string | null
+          p_refunded_on: string | null
+          p_document_no: string | null
+          p_reason: string
+        }
+        Returns: Json
+      }
+      platform_refund_history: {
+        Args: { p_org: string }
+        Returns: {
+          event_id: string
+          refund_id: string
+          seq: number
+          voided: boolean
+          amount: number | null
+          currency: string | null
+          refunded_on: string | null
+          document_no: string | null
+          reason: string | null
+          created_at: string
+          created_by_name: string | null
+        }[]
+      }
+      platform_set_org_plan_typed: {
+        Args: {
+          p_org: string
+          p_plan: string
+          p_status: Database["public"]["Enums"]["subscription_status"]
+          p_renewal_at?: string
+          p_type?: string
+          p_amount?: string
+          p_paid_on?: string
+          p_document_no?: string
+        }
+        Returns: Json
+      }
+      platform_set_trial_end_typed: {
+        Args: { p_org: string; p_ends_at: string; p_type?: string; p_amount?: string; p_paid_on?: string; p_document_no?: string }
+        Returns: Json
       }
       extension_payments: {
         Args: { p_org?: string }

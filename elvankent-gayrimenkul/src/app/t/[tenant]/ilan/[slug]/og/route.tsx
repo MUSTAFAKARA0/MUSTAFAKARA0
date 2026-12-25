@@ -1,6 +1,7 @@
 import { formatListingPrice } from '@/lib/format';
 import { mediaUrl } from '@/modules/media/variants';
 import { areaParts } from '@/modules/properties/area';
+import { listingOgCache } from '@/modules/properties/closed-day';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { getPublicPropertyBySlug } from '@/modules/properties/queries';
 import { imageAsJpegDataUrl, OG_SIZE, renderListingOgImage } from '@/modules/seo/og-image';
@@ -32,5 +33,6 @@ export async function GET(request: Request, { params }: RouteContext<'/t/[tenant
     referenceNo: p.referenceNo,
     statusLabel: p.status === 'sold' ? 'Satıldı' : p.status === 'rented' ? 'Kiralandı' : p.isDemo ? 'Demo ilan' : null,
     photo,
+    cacheControl: listingOgCache(p.status, new Date()),
   });
 }

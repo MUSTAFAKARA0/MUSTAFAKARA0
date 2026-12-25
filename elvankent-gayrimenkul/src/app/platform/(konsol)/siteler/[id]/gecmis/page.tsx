@@ -18,7 +18,7 @@ export default async function Page({ params }: PageProps<'/platform/siteler/[id]
   const [site, revisions, logs] = await Promise.all([
     getSiteOr404(session, id),
     session.supabase.from('site_config_revisions').select('version, note, created_at, created_by').eq('organization_id', id).order('version', { ascending: false }).limit(50),
-    listAuditLogs(session.supabase, { orgId: id, category: 'site', page: 1 }),
+    listAuditLogs(session.supabase, { viewer: 'platform', orgId: id, category: 'site', page: 1 }),
   ]);
   const orgId = site.org.id;
   const rows = revisions.data ?? [];

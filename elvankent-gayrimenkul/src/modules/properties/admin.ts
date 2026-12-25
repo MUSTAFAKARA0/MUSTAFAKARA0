@@ -40,6 +40,9 @@ export const USAGE_CODES = ['bos', 'kiracili', 'mulk-sahibi'] as const;
 export const ZONING_CODES = ['konut', 'ticari', 'konut-ticari', 'sanayi', 'tarla', 'bag-bahce', 'turizm', 'diger'] as const;
 export const FACADE_CODES = ['kuzey', 'guney', 'dogu', 'bati'] as const;
 export const VIEW_CODES = ['sehir', 'doga', 'park', 'gol', 'dag', 'cadde', 'deniz'] as const;
+export const ENERGY_CODES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'yok'] as const;
+export const OCCUPANCY_CODES = ['var', 'yok', 'basvuruldu'] as const;
+export const SHARE_CODES = ['tam', 'hisseli'] as const;
 const FLOOR_PATTERN = /^([0-9]{1,3}|bodrum|kot-1|kot-2|kot-3|bahce|zemin|giris|yuksek-giris|villa|cati)$/;
 
 export const propertyPatchSchema = z
@@ -95,6 +98,15 @@ export const propertyPatchSchema = z
     floor_area_ratio: z.number().min(0).max(100, { error: 'Emsal değeri çok büyük.' }).nullable(),
     height_limit: optionalText(30, 'Gabari'),
     investment_suitable: z.boolean().nullable(),
+    energy_class: nullableEnum(ENERGY_CODES),
+    occupancy_permit: nullableEnum(OCCUPANCY_CODES),
+    has_encumbrance: z.boolean().nullable(),
+    toilet_count: nullableInt(0, 20, 'Tuvalet sayısı'),
+    share_status: nullableEnum(SHARE_CODES),
+    share_numerator: nullableInt(1, 999_999_999_999, 'Pay'),
+    share_denominator: nullableInt(1, 999_999_999_999, 'Payda'),
+    crop_info: optionalText(80, 'Ekili / dikili ürün'),
+    transit_distance_m: nullableInt(0, 100_000, 'Durağa mesafe'),
     seo_title: optionalText(70, 'SEO başlığı'),
     seo_description: optionalText(200, 'Meta açıklama'),
     slug: z

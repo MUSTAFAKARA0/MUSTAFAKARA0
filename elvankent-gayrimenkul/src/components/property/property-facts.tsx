@@ -13,6 +13,7 @@ import {
   VIEW_LABELS,
   ZONING_LABELS,
 } from '@/modules/properties/constants';
+import { extraRows } from '@/modules/properties/listing-extras';
 import type { Parcel } from '@/modules/properties/parcel-rows';
 import type { PropertyDetail } from '@/modules/properties/types';
 
@@ -67,6 +68,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
 
 export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel | null }) {
   const land = p.category === 'arsa';
+  const extra = extraRows(p);
   const listFrom = (values: string[], labels: Record<string, string>) => values.map((v) => labels[v] ?? v).join(', ') || null;
   return (
     <div className="grid gap-8 md:grid-cols-2">
@@ -82,6 +84,7 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
           ['Aidat', p.dues ? `${formatNumber(p.dues)} ₺ / ay` : null],
           ['Depozito', p.deposit ? `${formatNumber(p.deposit)} ₺` : null],
           ['Takas', p.swapAvailable === null ? null : p.swapAvailable ? 'Değerlendirilir' : 'Yok'],
+          ...extra.place,
         ]}
       />
       {!land ? (
@@ -92,6 +95,7 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
             ['Net alan', formatArea(p.netM2)],
             ['Oda sayısı', p.roomsLabel],
             ['Banyo', p.bathroomCount ? String(p.bathroomCount) : null],
+            ...extra.building.filter(([label]) => label === 'Tuvalet'),
             ['Balkon', p.balconyCount ? String(p.balconyCount) : p.balconyCount === 0 ? 'Yok' : null],
             ['Bulunduğu kat', floorLabel(p.floor)],
             ['Kat sayısı', p.totalFloors ? String(p.totalFloors) : null],
@@ -104,6 +108,7 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
             ['Site içinde', p.inComplex ? `Evet${p.complexName ? ` (${p.complexName})` : ''}` : yesNo(p.inComplex)],
             ['Cephe', listFrom(p.facades, FACADE_LABELS)],
             ['Manzara', listFrom(p.views, VIEW_LABELS)],
+            ...extra.building.filter(([label]) => label !== 'Tuvalet'),
           ]}
         />
       ) : (
@@ -114,6 +119,7 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
             ['İmar durumu', p.zoningStatus ? (ZONING_LABELS[p.zoningStatus] ?? p.zoningStatus) : null],
             ['Emsal (KAKS)', p.floorAreaRatio !== null ? String(p.floorAreaRatio) : null],
             ['Gabari', p.heightLimit],
+            ...extra.land,
           ]}
         />
       )}
@@ -123,6 +129,7 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
           ['Ada', parcel?.block],
           ['Parsel', parcel?.parcel],
           ['Tapu durumu', p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null],
+          ...extra.deed,
           ['Kullanım durumu', p.usageStatus ? (USAGE_STATUS_LABELS[p.usageStatus] ?? p.usageStatus) : null],
           ['Krediye uygun', p.listingType === 'sale' ? yesNo(p.creditEligible) : null],
           ['Yatırıma uygun', p.investmentSuitable ? 'Evet' : null],

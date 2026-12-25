@@ -160,7 +160,7 @@ Marka, renk, menü, sayfa, SEO ve alt/üst bölüm bu akıştan geçer; her yay�
 
 **Özel alan adı.** Ekle → TXT kaydıyla sahiplik doğrulaması → DNS yönlendirme kontrolü → aktif (`src/modules/domains/service.ts`). Site yalnız aktif alan adında açılır. Barındırma tarafındaki alan adı kaydı uygulama tarafından yapılmaz; elle eklenir.
 
-**Abonelik ve ödeme.** Abonelikler konsoldan elle yönetilir; dönem uzatma `subscription_payment_events` tablosuna olay olarak yazılır. **Çevrimiçi ödeme kapalıdır:** depoda gerçek bir ödeme sağlayıcısı sürücüsü yoktur, `/api/odeme/bildirim/*` 404 döner. Açılması için hem yapılandırılmış gerçek sürücü hem veritabanı bayrağı gerekir. Tasarım: [docs/BILLING_ARCHITECTURE.md](./docs/BILLING_ARCHITECTURE.md).
+**Abonelik ve ödeme.** Abonelikler konsoldan elle yönetilir; dönem uzatma `subscription_payment_events` tablosuna olay olarak yazılır. Dönemi ileri alan her konsol yolu (uzatma, plan ataması, deneme bitişi) "ücretsiz / havaleyle ödendi" seçimini aynı satıra yazar; havalenin iadesi `subscription_extension_refunds` tablosundadır ve dönemi değiştirmez. Platformun ofis üzerindeki işlemlerinde işlem kaydında yapan "KARAYS"tır; gerçek kişi `audit_platform_actors` tablosundadır (yalnız konsol). **Çevrimiçi ödeme kapalıdır:** depoda gerçek bir ödeme sağlayıcısı sürücüsü yoktur, `/api/odeme/bildirim/*` 404 döner. Açılması için hem yapılandırılmış gerçek sürücü hem veritabanı bayrağı gerekir. Tasarım: [docs/BILLING_ARCHITECTURE.md](./docs/BILLING_ARCHITECTURE.md).
 
 ## 7. Medya hattı
 

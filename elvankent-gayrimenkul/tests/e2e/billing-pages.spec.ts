@@ -24,6 +24,10 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-6  extension_type geçişi yoksa uzatma kapalıdır ve nedeni yazar (yalnız geçişsiz yerel veritabanında).
  *
  *  PAY-2  Plan ataması: denemede yalnız paket değişince bitiş korunur; "+1 ay" mevcut bitişten sayar; geriye tarih onay ister.
+ *         Dönemi ileri alan atama ve deneme bitişi "ücretsiz / havaleyle ödendi" seçimi ister ve aynı kaydı yazar; geri alan sormaz.
+ *         payment_refund geçişi yoksa ileri alma kapalıdır ve nedeni yazar.
+ *  PAY-7  İade: tutar ve tarih zorunlu, toplam ödemeyi aşamaz, dönem değişmez; düzeltme ve geçersiz sayma ayrı kayıttır; ofis yalnız
+ *         geçerli tutarı ve tarihi görür, işlem kaydında yönetici yerine "KARAYS" yazar; konsolda gerçek ad kalır.
  *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
  *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
@@ -48,7 +52,7 @@ const localDb = !!dbUrl && /^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost
 if (process.env.CI && !localDb) throw new Error('CI: yerel DB_URL gerekli (uzatması olan ofis API\'den silinemez)');
 test.skip(!localDb, 'DB_URL yerel değil / yok');
 const psql = (sql: string) => execFileSync('psql', [dbUrl!, '-X', '-q', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' });
-const S: { orgId?: string; users: { id: string; email: string; role: string }[]; secret?: string; counter: number; pxReady: boolean; typeReady: boolean } = { users: [], counter: -1, pxReady: true, typeReady: true };
+const S: { orgId?: string; users: { id: string; email: string; role: string }[]; secret?: string; counter: number; pxReady: boolean; typeReady: boolean; refundReady: boolean } = { users: [], counter: -1, pxReady: true, typeReady: true, refundReady: true };
 const emailOf = (role: string) => S.users.find((u) => u.role === role)!.email;
 
 async function makeUser(role: string) {
@@ -90,6 +94,8 @@ test.beforeAll(async () => {
   const typed = await service!.rpc('platform_extend_subscription_typed', { p_org: S.orgId, p_period_end: new Date(Date.now() + 86_400_000).toISOString(), p_type: 'free' });
   S.typeReady = typed.error?.code !== 'PGRST202';
   if (!S.typeReady && process.env.CI) throw new Error('CI: extension_type geçişi uygulanmamış');
+  S.refundReady = (await service!.from('subscription_extension_refunds').select('id').limit(1)).error === null;
+  if (!S.refundReady && process.env.CI) throw new Error('CI: payment_refund geçişi uygulanmamış');
 });
 
 test.afterAll(async () => {
@@ -246,6 +252,8 @@ test('PAY-1b: ofis sahibi ödeme geçmişinde ücretsiz uzatmayı "Ücretsiz uza
   await expect(row).not.toContainText('Ödeme alındı');
 });
 
+/** Türü yazılı ödeme satırı API'den silinemez: önceki testin kayıtları silme izniyle temizlenir */
+const clearPayments = () => psql(`begin; set local karays.ofis_silme = '${S.orgId}'; delete from public.subscription_payment_events where organization_id = '${S.orgId}'; commit;`);
 const currentSub = async () => {
   const r = await service!.from('subscriptions').select('plan_id, status, trial_ends_at, renewal_at').eq('organization_id', S.orgId!).in('status', ['trialing', 'active', 'past_due']).single();
   if (r.error) throw r.error;
@@ -262,8 +270,7 @@ for (const size of [
     test.setTimeout(180_000);
     await page.setViewportSize(size.viewport);
     const db = service!;
-    // Türü yazılı uzatma API'den silinemez: önceki testin kayıtları silme izniyle temizlenir
-    psql(`begin; set local karays.ofis_silme = '${S.orgId}'; delete from public.subscription_payment_events where organization_id = '${S.orgId}'; commit;`);
+    clearPayments();
     for (const r of [
       await db.from('organizations').update({ status: 'active' }).eq('id', S.orgId!),
       await db.from('subscriptions').update({ status: 'active', trial_ends_at: null, renewal_at: new Date(Date.now() + 20 * 86_400_000).toISOString() }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']),
@@ -408,7 +415,9 @@ for (const size of [
       await logs.goto('/admin/guvenlik');
       await expect(logs.getByText('Abonelik dönemini uzattı').first()).toBeVisible();
       const text = await logs.content();
-      for (const secret of ['Uzatma kaydına düzeltme ekledi', 'Uzatmanın türünü kaydetti', 'Yeni hâli', 'extension_corrected', 'Ücretsiz uzatma', 'Havaleyle ödendi']) expect(text, `${role}: ${secret}`).not.toContain(secret);
+      // Uzatan yöneticinin adı yerine KARAYS (konsolda gerçek ad: aşağıda PAY-7)
+      await expect(logs.locator('li').filter({ hasText: 'Abonelik dönemini uzattı' }).first()).toContainText('KARAYS');
+      for (const secret of ['Abonelik platform', 'Uzatma kaydına düzeltme ekledi', 'Uzatmanın türünü kaydetti', 'Yeni hâli', 'extension_corrected', 'Ücretsiz uzatma', 'Havaleyle ödendi']) expect(text, `${role}: ${secret}`).not.toContain(secret);
       await ctx.close();
     }
   });
@@ -419,6 +428,7 @@ for (const size of [
     const trialEnd = new Date(Date.now() + 60 * 86_400_000);
     const seed = await service!.from('subscriptions').update({ status: 'trialing', trial_ends_at: trialEnd.toISOString(), renewal_at: null }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
     if (seed.error) throw seed.error;
+    if (S.typeReady) clearPayments();
     await platformLogin(page);
     await page.goto(`/platform/organizasyonlar/${S.orgId}`);
     const form = page.getByTestId('plan-form');
@@ -440,8 +450,33 @@ for (const size of [
     const expected = addMonthsDay(istanbulDay(trialEnd), 1);
     await form.getByRole('button', { name: '+1 ay' }).click();
     await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
-    await apply.click();
-    await expect.poll(async () => (await currentSub()).status).toBe('active');
+    // Dönem ileri gidiyor: seçim zorunlu, önceden seçili değer yok
+    const rows = page.locator('#odemeler tr[data-payment-event]');
+    if (S.refundReady) {
+      const payment = form.getByTestId('plan-period-payment');
+      const transfer = payment.getByRole('radio', { name: /^Havaleyle ödendi/ });
+      await expect(transfer).not.toBeChecked();
+      await apply.click();
+      await expect(payment.getByText('Uzatmanın ücretsiz mi, havaleyle mi ödendiğini seçin.')).toBeVisible();
+      await transfer.check();
+      await apply.click();
+      await expect(payment.getByText('KDV dahil toplam tutarı yazın.')).toBeVisible();
+      await expect(payment.getByText(/Kişisel bilgi yazmayın/)).toBeVisible();
+      expect((await currentSub()).status).toBe('trialing');
+      await payment.getByLabel(/KDV dahil toplam tutar/).fill('12.000,50');
+      await payment.getByLabel(/Ödeme tarihi/).fill(istanbulDay(new Date()));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await apply.click();
+      await expect.poll(async () => (await currentSub()).status).toBe('active');
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText('Havaleyle ödendi');
+      await expect(rows.first()).toContainText('12.000,50');
+    } else {
+      await expect(form.getByTestId('plan-period-closed')).toContainText('payment_refund');
+      await expect(apply).toBeDisabled();
+      const next = await service!.from('subscriptions').update({ status: 'active', trial_ends_at: null, renewal_at: `${expected}T20:59:59Z` }).eq('organization_id', S.orgId!).eq('status', 'trialing');
+      if (next.error) throw next.error;
+    }
     sub = await currentSub();
     expect(istanbulDay(new Date(sub.renewal_at!))).toBe(expected);
 
@@ -451,6 +486,7 @@ for (const size of [
     await expect(form.getByLabel('Dönem sonu')).toHaveValue(expected);
     const tomorrow = istanbulDayPlus(new Date(), 1);
     await form.getByLabel('Dönem sonu').fill(tomorrow);
+    await expect(form.getByTestId('plan-period-payment'), 'geri alan değişiklik sormaz').toHaveCount(0);
     await apply.click();
     const dialog = page.getByRole('alertdialog', { name: 'Mevcut süre değişecek' });
     await expect(dialog).toContainText('kalan günlerini kaybeder');
@@ -460,6 +496,151 @@ for (const size of [
     await apply.click();
     await dialog.getByRole('button', { name: 'Yine de uygula' }).click();
     await expect.poll(async () => istanbulDay(new Date((await currentSub()).renewal_at!))).toBe(tomorrow);
+    if (S.refundReady) await expect(rows, 'geri almak ödeme kaydı yazmaz').toHaveCount(1);
+  });
+
+  test(`PAY-2c (${size.name}): deneme bitişi ileri alınırken seçim zorunlu, geri alınırken sorulmaz`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(120_000);
+    if (S.typeReady) clearPayments();
+    const seed = await service!.from('subscriptions').update({ status: 'trialing', trial_ends_at: new Date(Date.now() + 20 * 86_400_000).toISOString(), renewal_at: null }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']);
+    if (seed.error) throw seed.error;
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const form = page.getByTestId('trial-end-form');
+    const save = form.getByRole('button', { name: 'Bitişi kaydet' });
+    const day = form.getByLabel('Deneme / pilot bitişi');
+    const trialDay = async () => istanbulDay(new Date((await currentSub()).trial_ends_at!));
+    const [earlier, later] = [istanbulDayPlus(new Date(), 10), istanbulDayPlus(new Date(), 40)];
+    await day.fill(earlier);
+    await expect(form.getByTestId('trial-period-payment')).toHaveCount(0);
+    await save.click();
+    await expect.poll(trialDay).toBe(earlier);
+    await expect(day).toHaveValue(earlier);
+    await day.fill(later);
+    const payment = form.getByTestId('trial-period-payment');
+    if (!S.refundReady) {
+      await expect(payment).toContainText('payment_refund');
+      await expect(save).toBeDisabled();
+      return;
+    }
+    await save.click();
+    await expect(payment.getByText('Uzatmanın ücretsiz mi, havaleyle mi ödendiğini seçin.')).toBeVisible();
+    expect(await trialDay()).toBe(earlier);
+    await payment.getByRole('radio', { name: /^Ücretsiz/ }).check();
+    await save.click();
+    await expect.poll(trialDay).toBe(later);
+    const rows = page.locator('#odemeler tr[data-payment-event]');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Ücretsiz uzatma');
+  });
+
+  test(`PAY-7 (${size.name}): iade eklenir, düzeltilir, geçersiz sayılır; ofis yalnız geçerli tutarı görür, yönetici adı görünmez`, async ({ page, browser }) => {
+    test.skip(!S.refundReady, 'payment_refund (bekleyen migration) uygulanmamış');
+    test.setTimeout(180_000);
+    await page.setViewportSize(size.viewport);
+    clearPayments();
+    const [today, paid] = [istanbulDay(new Date()), istanbulDayPlus(new Date(), -10)];
+    for (const r of [
+      await service!.from('organizations').update({ status: 'active' }).eq('id', S.orgId!),
+      await service!.from('subscriptions').update({ status: 'active', trial_ends_at: null, renewal_at: new Date(Date.now() + 90 * 86_400_000).toISOString() }).eq('organization_id', S.orgId!).in('status', ['active', 'past_due', 'trialing']),
+    ]) if (r.error) throw r.error;
+    psql(`insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, kind, occurred_at, period_end, applied, extension_type, amount, currency, paid_on, created_by)
+      values ('${S.orgId}', 'manual', 'manual-ext-iade-${RUN}', 'succeeded', 'payment_succeeded', now(), now() + interval '90 days', true, 'bank_transfer', 1250.50, 'TRY', '${paid}', '${S.users.find((u) => u.role === 'platform')!.id}');`);
+    const renewal = (await currentSub()).renewal_at;
+
+    await platformLogin(page);
+    await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+    const panel = page.locator('#odemeler');
+    const refunds = panel.getByTestId('refunds');
+    await expect(refunds.getByTestId('refund-left')).toContainText('1.250,50 TL');
+    await refunds.getByRole('button', { name: 'İade ekle' }).click();
+    const form = refunds.getByTestId('refund-form');
+    const amount = form.getByLabel(/İade tutarı/);
+    const date = form.getByLabel(/İade tarihi/);
+    const docNo = form.getByLabel(/belge numarası/);
+    const save = form.getByRole('button', { name: 'İadeyi kaydet' });
+    await expect(form.getByText('İade kaydı abonelik dönemini değiştirmez;')).toBeVisible();
+    await expect(form.getByText(/Kişisel bilgi yazmayın: IBAN, kart numarası ve gönderenin adı/)).toBeVisible();
+    await expect(form.getByLabel(/^(IBAN|Kart|Ad)/i)).toHaveCount(0);
+    await save.click();
+    await expect(form.getByText('İade tutarını yazın (KDV dahil).')).toBeVisible();
+    await expect(amount).toBeFocused();
+    await amount.fill('1.250,51');
+    await save.click();
+    await expect(form.getByText('İade tarihini seçin.')).toBeVisible();
+    await date.fill(istanbulDayPlus(new Date(), -11));
+    await save.click();
+    await expect(form.getByText('İade tarihi ödeme tarihinden önce olamaz.')).toBeVisible();
+    await date.fill(paid);
+    await save.click();
+    await expect(form.getByText('Toplam iade ödenen tutarı aşamaz.')).toBeVisible();
+    await amount.fill('1.000');
+    await docNo.fill('TR33 0006 1005 1978 6457 8413 26');
+    await save.click();
+    await expect(form.getByText(/IBAN gibi görünüyor/)).toBeVisible();
+    await docNo.fill('IADE-GIZLI-1');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await save.click();
+    const items = refunds.locator('[data-refund]');
+    await expect(items).toHaveCount(1);
+    await expect(items.first().getByTestId('refund-current')).toContainText('1.000,00 TL');
+    await expect(items.first()).toContainText('Abonelik platform');
+    await expect(refunds.getByTestId('refund-left')).toContainText('250,50 TL');
+    await expect(panel.locator('tr[data-payment-event]').first()).toContainText('İade edilen: ₺1.000,00');
+
+    // İkinci iade, sonra düzeltme ve geçersiz sayma
+    await refunds.getByRole('button', { name: 'İade ekle' }).click();
+    await amount.fill('50,25');
+    await date.fill(today);
+    await save.click();
+    await expect(items).toHaveCount(2);
+    await items.nth(0).getByRole('button', { name: 'İadeyi düzelt' }).click();
+    const fix = items.nth(0).getByTestId('refund-form');
+    await expect(fix.getByLabel(/İade tutarı/)).toHaveValue('1.000,00');
+    await fix.getByLabel(/İade tutarı/).fill('800');
+    await fix.getByRole('button', { name: 'İade düzeltmesini ekle' }).click();
+    await expect(fix.getByText(/Düzeltmenin nedenini tek satırda/)).toBeVisible();
+    await fix.getByLabel(/Düzeltmenin nedeni/).fill(`gizli neden ${RUN}`);
+    await fix.getByRole('button', { name: 'İade düzeltmesini ekle' }).click();
+    await expect(items.nth(0).getByTestId('refund-current')).toContainText('800,00 TL');
+    await expect(items.nth(0).getByTestId('refund-chain').locator('li')).toHaveCount(2);
+    await items.nth(1).getByRole('button', { name: 'İadeyi düzelt' }).click();
+    const cancel = items.nth(1).getByTestId('refund-form');
+    await cancel.getByRole('checkbox', { name: /kaydı geçersiz say/ }).check();
+    await expect(cancel.getByLabel(/İade tutarı/)).toHaveCount(0);
+    await cancel.getByLabel(/Düzeltmenin nedeni/).fill('yanlış ödemeye girildi');
+    await cancel.getByRole('button', { name: 'İade düzeltmesini ekle' }).click();
+    await expect(items.nth(1).getByTestId('refund-current')).toContainText('Geçersiz sayıldı');
+    await expect(refunds.getByTestId('refund-left')).toContainText('450,50 TL');
+
+    // Ödeme, iadenin altına düzeltilemez
+    const record = panel.locator('[data-extension-record]');
+    await record.getByRole('button', { name: 'Düzelt', exact: true }).click();
+    const pay = record.getByTestId('correction-form');
+    await pay.getByLabel(/KDV dahil toplam tutar/).fill('799,99');
+    await pay.getByLabel(/Düzeltmenin nedeni/).fill('tutar yanlış');
+    await pay.getByRole('button', { name: 'Düzeltmeyi ekle' }).click();
+    await expect(pay.getByText(/iadelerin toplamından küçük olamaz/)).toBeVisible();
+    expect((await currentSub()).renewal_at, 'dönem değişmedi').toBe(renewal);
+    await expect(page.getByText('Havale iadesi kaydetti').first()).toBeVisible();
+
+    const office = await browser.newContext({ baseURL, viewport: size.viewport });
+    const owner = await office.newPage();
+    await officeLogin(owner, 'owner');
+    await owner.goto('/admin/abonelik');
+    const row = owner.locator('#odeme-gecmisi tr[data-payment-event]').first();
+    await expect(row.locator('[data-refund]')).toHaveCount(1);
+    await expect(row).toContainText('İade: ₺800,00');
+    const hidden = ['1.000,00', '50,25', 'IADE-GIZLI', 'gizli neden', 'yanlış ödemeye', 'eçersiz', 'Abonelik platform'];
+    let html = await owner.content();
+    for (const secret of hidden) expect(html, secret).not.toContain(secret);
+    await owner.goto('/admin/guvenlik');
+    await expect(owner.getByRole('heading', { name: 'Güvenlik ve işlem kayıtları' })).toBeVisible();
+    html = await owner.content();
+    for (const secret of [...hidden, 'iadesi kaydetti', 'İade kaydına', 'refund_']) expect(html, secret).not.toContain(secret);
+    await expect(owner.locator('li').filter({ hasText: /Abonelik (planını atadı|dönemini uzattı)/ }).first()).toContainText('KARAYS');
+    await office.close();
   });
 
   test(`PAY-2b (${size.name}): ekran açıkken ödenmişe geçen abonelik denemeye çevrilmez`, async ({ page }) => {

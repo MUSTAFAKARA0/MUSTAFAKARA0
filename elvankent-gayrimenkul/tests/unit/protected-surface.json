@@ -89,6 +89,7 @@
   "createProperty",
   "duplicateProperty",
   "saveProperty",
+  "setClosedDate",
   "setPropertyStatus"
  ],
  "src/app/actions/admin-settings.ts": [
@@ -142,7 +143,9 @@
   "updateProfileName"
  ],
  "src/app/actions/billing.ts": [
+  "addRefund",
   "correctExtension",
+  "correctRefund",
   "deleteBillingProfile",
   "extendSubscription",
   "saveBillingProfile"
@@ -255,6 +258,10 @@
   "auditTargetHref",
   "describeAudit"
  ],
+ "src/modules/audit/platform-actor.ts": [
+  "PLATFORM_ACTOR",
+  "officeActorLabel"
+ ],
  "src/modules/audit/queries.ts": [
   "AUDIT_PAGE_SIZE",
   "AuditEntry",
@@ -360,17 +367,21 @@
   "PLAN_AAL2_REQUIRED",
   "PlanAssignInput",
   "PlanAssignOutcome",
-  "assignOrganizationPlan"
+  "TrialEndInput",
+  "assignOrganizationPlan",
+  "setTrialEnd"
  ],
  "src/modules/billing/plan-change.ts": [
   "AssignableStatus",
   "CurrentSubscription",
   "NEW_TRIAL_DAYS",
+  "PERIOD_PATHS_UNAVAILABLE",
   "PLAN_CONFIRM_CODE",
   "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
   "initialPlanSelection",
   "isAssignable",
+  "movesPeriodForward",
   "planChangeWarning",
   "trialEndToKeep"
  ],
@@ -413,10 +424,23 @@
   "ProviderSubscriptionState",
   "WebhookParseResult"
  ],
+ "src/modules/billing/refund.ts": [
+  "EMPTY_REFUND",
+  "REFUND_ERRORS",
+  "RefundChain",
+  "RefundInput",
+  "RefundRecord",
+  "groupRefundHistory",
+  "parseRefund",
+  "refundErrorField",
+  "refundableAmount",
+  "sumAmounts"
+ ],
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
   "extensionTypeAvailable",
+  "periodPathsAvailable",
   "siteOnlyAvailable",
   "trialPlanChangeAvailable"
  ],
@@ -1432,13 +1456,16 @@
  ],
  "src/modules/properties/admin.ts": [
   "DEED_CODES",
+  "ENERGY_CODES",
   "FACADE_CODES",
   "HEATING_CODES",
+  "OCCUPANCY_CODES",
   "PARKING_CODES",
   "PUBLISH_CHECKS",
   "PrivateLocation",
   "PropertyPatch",
   "PublishCheckKey",
+  "SHARE_CODES",
   "SeoCheck",
   "USAGE_CODES",
   "VIEW_CODES",
@@ -1454,6 +1481,23 @@
   "missingAreaText",
   "missingAreas"
  ],
+ "src/modules/properties/closed-day.ts": [
+  "CLOSED_VISIBLE_DAYS",
+  "ClosedRow",
+  "closedDay",
+  "closedNote",
+  "dayKeyedPath",
+  "formatDayLong",
+  "formatDayShort",
+  "isClosedStatus",
+  "isOffSite",
+  "lastVisibleDay",
+  "listingOgCache",
+  "splitDayKey"
+ ],
+ "src/modules/properties/closed-read.ts": [
+  "withClosedOn"
+ ],
  "src/modules/properties/constants.ts": [
   "CATEGORY_LABELS",
   "CATEGORY_SLUGS",
@@ -1461,6 +1505,8 @@
   "CurrencyCode",
   "DEED_STATUS_LABELS",
   "DEED_STATUS_OPTIONS",
+  "ENERGY_LABELS",
+  "ENERGY_OPTIONS",
   "FACADE_LABELS",
   "FACADE_OPTIONS",
   "FEATURE_GROUP_LABELS",
@@ -1469,6 +1515,7 @@
   "FLOOR_OPTIONS",
   "HEATING_LABELS",
   "HEATING_OPTIONS",
+  "LISTING_EXTRA_EXPORT",
   "LISTING_TYPE_LABELS",
   "LISTING_TYPE_SLUGS",
   "LISTING_TYPE_TO_SLUG",
@@ -1476,6 +1523,8 @@
   "ListingType",
   "LocationPrecision",
   "NEW_LISTING_DAYS",
+  "OCCUPANCY_LABELS",
+  "OCCUPANCY_OPTIONS",
   "PAGE_SIZE",
   "PARKING_LABELS",
   "PARKING_OPTIONS",
@@ -1485,6 +1534,8 @@
   "PropertyCategory",
   "ROOM_FILTER_OPTIONS",
   "RoomFilter",
+  "SHARE_LABELS",
+  "SHARE_OPTIONS",
   "SORT_OPTIONS",
   "STATUS_LABELS",
   "STATUS_TRANSITIONS",
@@ -1497,6 +1548,7 @@
   "ZONING_OPTIONS",
   "allowedTransitions",
   "floorLabel",
+  "listingExtraCell",
   "roomsLabel"
  ],
  "src/modules/properties/district-places.ts": [
@@ -1514,6 +1566,17 @@
   "listingQueryToParams",
   "parseListingQuery",
   "sanitizeSearchText"
+ ],
+ "src/modules/properties/listing-extras.ts": [
+  "EXTRA_FIELDS",
+  "ExtraField",
+  "ExtraRow",
+  "LISTING_EXTRA_COLUMNS",
+  "ListingExtras",
+  "extraRows",
+  "extrasAvailable",
+  "hasExtra",
+  "shareRatioOk"
  ],
  "src/modules/properties/location-display.ts": [
   "DISTRICT_SCALE",
@@ -1541,6 +1604,12 @@
  ],
  "src/modules/properties/map-city.ts": [
   "initialMapCity"
+ ],
+ "src/modules/properties/missing-info.ts": [
+  "MissingInfoRow",
+  "MissingItem",
+  "missingInfo",
+  "missingInfoText"
  ],
  "src/modules/properties/missing-neighborhood.ts": [
   "MissingNeighborhoodInput",

@@ -123,7 +123,10 @@ with checks(sira, dosya, kosul) as (
   (88, 'pending/20270616000004_location_places.sql', to_regclass('public.missing_neighborhood_reports') is not null and to_regclass('public.neighborhood_aliases') is not null),
   (89, 'pending/20270617000001_site_only.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_set_site_only')),
   (90, 'pending/20270618000001_extension_type.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_extend_subscription_typed')
-                                                       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'subscription_payment_events' and column_name = 'extension_type'))
+                                                       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'subscription_payment_events' and column_name = 'extension_type')),
+  (91, 'pending/20270619000001_payment_refund.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_add_refund') and to_regclass('public.audit_platform_actors') is not null),
+  (92, 'pending/20270620000001_listing_fields.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'closed_on')
+                                                       and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'properties' and policyname = 'properties_public_read' and qual like '%listing_closed_visible%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

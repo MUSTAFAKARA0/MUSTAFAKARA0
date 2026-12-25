@@ -186,6 +186,11 @@ export default async function SubscriptionPage() {
                         <Td label="Tutar">
                           <span className="numeric">{money(e.amount, e.currency)}</span>
                           {e.paid_on && <span className="block text-[12.5px] text-muted-foreground">Ödeme tarihi: {formatDate(e.paid_on)}</span>}
+                          {e.refunds?.map((r, i) => (
+                            <span key={i} className="block text-[12.5px] text-muted-foreground" data-refund>
+                              İade: {money(r.amount, e.currency)} · {formatDate(r.refunded_on)}
+                            </span>
+                          ))}
                         </Td>
                         <Td label="Dönem sonu">
                           <span className="numeric">{e.period_end ? formatDate(e.period_end) : '—'}</span>

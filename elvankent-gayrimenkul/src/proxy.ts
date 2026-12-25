@@ -11,6 +11,7 @@ import {
   tenantKeyForHost,
   type TenantHostConfig,
 } from '@/platform/tenant/host';
+import { dayKeyedPath } from '@/modules/properties/closed-day';
 import { hstsForHost } from '@/platform/tenant/hsts';
 import { robotsTagForHost } from '@/platform/tenant/robots-tag';
 import { isIndexable } from '@/lib/site-env';
@@ -149,7 +150,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // KT-12: site haritası iç rotası "sitemap" adını taşımaz (Next bu adı her klasörde meta veri rotası sayar; Vercel'de
   // /t/[tenant] altında [slug]'a düşüp 500 veriyordu). Dış adres /sitemap.xml kalır; iç adres dışarıdan 404'tür.
   if (isUnderPath(pathname, SITEMAP_INTERNAL_PATH)) return notFound();
-  const internalPath = sitemapInternalPath(pathname);
+  // İlan sayfası gün anahtarıyla önbelleğe girer: siteden kalkma sınırından (gece yarısı) sonra dünkü sayfa verilmez
+  const internalPath = dayKeyedPath(sitemapInternalPath(pathname), new Date());
 
   const destination = request.nextUrl.clone();
   destination.pathname = `/t/${encodeURIComponent(tenantKey)}${internalPath === '/' ? '' : internalPath}`;

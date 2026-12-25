@@ -240,7 +240,7 @@ await calistir(async () => {
         if (x.giden.length) console.info(`    silinen sütun: ${x.giden.join(', ')}`);
       }
     } else if (sutunVar(kapsam, 'subscription_payment_events', 'id')) console.info('Saklanacak ödeme kaydı yok; ofis bütünüyle silinir.');
-    if (durum.ucretsiz || durum.havale) console.info(`Elle dönem uzatma: ${durum.ucretsiz} ücretsiz (ödeme sayılmaz, silinir), ${durum.havale} havaleyle ödendi (tutarı, ödeme tarihi, belge numarası ve düzeltmeleriyle kalır). Düzeltilmiş kayıtta son düzeltme sayılır.`);
+    if (durum.ucretsiz || durum.havale) console.info(`Elle dönem uzatma: ${durum.ucretsiz} ücretsiz (ödeme sayılmaz, silinir), ${durum.havale} havaleyle ödendi (tutarı, ödeme tarihi, belge numarası, düzeltmeleri ve iadeleriyle kalır). Düzeltilmiş kayıtta son düzeltme sayılır.`);
     if (durum.tutarsiz) {
       console.info(`TUTARI YAZILMAMIŞ ${durum.tutarsiz} ödeme satırı var (tutarı boş ya da 0, türü seçilmemiş; eski elle dönem uzatmalar böyledir). Gerçek bir ödeme mi, ücretsiz uzatma mı olduğunu betik bilemez.`);
       console.info(`  seçim: ${secildi ? secim : `yapılmadı; yukarıdaki sayılar "sakla" seçilmiş gibi yazıldı`}`);

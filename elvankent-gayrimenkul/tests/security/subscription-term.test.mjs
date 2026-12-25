@@ -29,6 +29,9 @@ import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { ofisSilSql } from '../support/ofis-temizle.mjs';
+import { setOrgPlan } from '../support/org-plan.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -91,7 +94,7 @@ const needDb = (t) => {
   return true;
 };
 const setPlan = (client, org, status, renewal) =>
-  client.rpc('platform_set_org_plan', { p_org: org, p_plan: 'profesyonel', p_status: status, ...(renewal === undefined ? {} : { p_renewal_at: renewal }) });
+  setOrgPlan(client, { p_org: org, p_plan: 'profesyonel', p_status: status, ...(renewal === undefined ? {} : { p_renewal_at: renewal }) });
 
 before(async () => {
   if (skip) return;
@@ -108,7 +111,8 @@ before(async () => {
 
 after(async () => {
   if (missing) return;
-  for (const id of orgs) await service.from('organizations').delete().eq('id', id);
+  // Dönemi ileri alan atama ödeme satırı yazar; o satırı olan ofis yalnız silme izniyle silinir
+  if (orgs.length && dbUrl) assert.equal(psql(ofisSilSql(orgs)).status, 0);
   for (const id of users) await service.auth.admin.deleteUser(id);
 });
 
@@ -179,10 +183,10 @@ describe('ST abonelik dönemi ve ödeme olayı görünürlüğü', () => {
     const org = await makeOrg('audit', { status: 'trialing', trial_ends_at: at(5) });
     const target = at(90);
     assert.ifError((await setPlan(admin.client, org.id, 'active', target)).error);
-    const log = await service.from('audit_logs').select('actor_id, action, metadata').eq('organization_id', org.id).eq('action', 'subscription.plan_set');
+    const log = await service.from('audit_logs').select('id, actor_id, action, metadata').eq('organization_id', org.id).eq('action', 'subscription.plan_set');
     assert.ifError(log.error);
     assert.equal(log.data.length, 1);
-    assert.equal(log.data[0].actor_id, admin.id);
+    assert.equal(await platformActor(service, log.data[0].id, log.data[0]), admin.id);
     assert.equal(log.data[0].metadata.plan, 'profesyonel');
     assert.equal(log.data[0].metadata.status, 'active');
     assert.equal(new Date(log.data[0].metadata.renewal_at).toISOString(), new Date(target).toISOString());

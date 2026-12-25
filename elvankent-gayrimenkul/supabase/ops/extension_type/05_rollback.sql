@@ -19,6 +19,9 @@ begin
   if n > 0 then
     raise exception 'DUR: % elle uzatmanın ödeme bilgisi yazılı; geri dönüş bu kayıtları ve düzeltmelerini silerdi', n;
   end if;
+  if to_regprocedure('public.office_payments(uuid)') is not null then
+    raise exception 'DUR: önce payment_refund (IK) geri alınır (bu paketin fonksiyonlarını kullanır)';
+  end if;
 end
 $koruma$;
 

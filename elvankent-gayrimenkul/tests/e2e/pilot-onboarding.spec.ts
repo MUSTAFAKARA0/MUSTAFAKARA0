@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { expect, test, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 
 /**
  * PILOT READY · Yeni ofisin ilk kurulumu (bekleyen migration I: supabase/pending/20261108000005_org_setup.sql).
@@ -500,9 +501,9 @@ test('PO-8: KARAY seçimi yeniden açar (denetim kaydı); sahip yeniden seçer',
   await card.getByRole('button', { name: 'Tasarım ve paleti yeniden aç' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yeniden aç' }).click();
   await expect(card).toHaveAttribute('data-state', 'reopened_by_platform', { timeout: 15_000 });
-  const { data: audit } = await service!.from('audit_logs').select('action, actor_id').eq('organization_id', S.orgId!).eq('action', 'site.setup_reopened');
+  const { data: audit } = await service!.from('audit_logs').select('id, action, actor_id').eq('organization_id', S.orgId!).eq('action', 'site.setup_reopened');
   expect(audit).toHaveLength(1);
-  expect(audit![0].actor_id).not.toBeNull();
+  expect(await platformActor(service!, audit![0].id, audit![0])).not.toBeNull();
 
   const ctx = await freshContext(browser);
   const owner = await ctx.newPage();

@@ -1,0 +1,37 @@
+-- =============================================================================
+-- İlana isteğe bağlı bilgiler ve satılan / kiralanan ilanın siteden kalkması (supabase/pending/20270620000001_listing_fields.sql, IA) — 4/5 SON KONTROL
+--
+-- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
+-- Beklenen: 1–5 TAMAM; 6–8 BİLGİ (02 çıktısıyla karşılaştırın).
+-- =============================================================================
+select sira, kontrol, deger, durum from (
+  select 1 as sira, 'Üç fonksiyon: boş search_path ve gövde özetleri' as kontrol, ((select count(*) from (values ('listing_closed_visible(date,timestamp with time zone)', false, 'f6fa8c3eb27b787ce62e34edce33e9a5'), ('properties_closed_on()', true, '8e8f94f076876cc6531989812e2f7c80'), ('properties_closed_on_audit()', true, 'e73b64e7fff176de9ad8cc927bba5064')) f (imza, tanimlayan, ozet)
+                           join pg_proc p on p.oid = to_regprocedure('public.' || f.imza)
+                          where p.prosecdef = f.tanimlayan and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = f.ozet) = 3)::text as deger,
+         case when (select count(*) from (values ('listing_closed_visible(date,timestamp with time zone)', false, 'f6fa8c3eb27b787ce62e34edce33e9a5'), ('properties_closed_on()', true, '8e8f94f076876cc6531989812e2f7c80'), ('properties_closed_on_audit()', true, 'e73b64e7fff176de9ad8cc927bba5064')) f (imza, tanimlayan, ozet)
+                           join pg_proc p on p.oid = to_regprocedure('public.' || f.imza)
+                          where p.prosecdef = f.tanimlayan and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = f.ozet) = 3 then 'TAMAM' else 'HATA' end as durum
+  union all
+  select 2, 'Yetkiler: gün kuralını herkes değerlendirir, tetikleyici fonksiyonları kapalı', (coalesce(has_function_privilege('anon', to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)'), 'execute')
+                and not has_function_privilege('anon', to_regprocedure('public.properties_closed_on()'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.properties_closed_on()'), 'execute')
+                and not has_function_privilege('anon', to_regprocedure('public.properties_closed_on_audit()'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.properties_closed_on_audit()'), 'execute'), false))::text,
+         case when coalesce(has_function_privilege('anon', to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)'), 'execute') and has_function_privilege('authenticated', to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)'), 'execute')
+                and not has_function_privilege('anon', to_regprocedure('public.properties_closed_on()'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.properties_closed_on()'), 'execute')
+                and not has_function_privilege('anon', to_regprocedure('public.properties_closed_on_audit()'), 'execute') and not has_function_privilege('authenticated', to_regprocedure('public.properties_closed_on_audit()'), 'execute'), false) then 'TAMAM' else 'HATA' end
+  union all
+  select 3, 'On yeni sütun ve sekiz kısıt', (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name in ('closed_on', 'energy_class', 'occupancy_permit', 'has_encumbrance', 'toilet_count', 'share_status', 'share_numerator', 'share_denominator', 'crop_info', 'transit_distance_m'))::text,
+         case when (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name in ('closed_on', 'energy_class', 'occupancy_permit', 'has_encumbrance', 'toilet_count', 'share_status', 'share_numerator', 'share_denominator', 'crop_info', 'transit_distance_m')) = 10 and (select count(*) from pg_constraint c where c.conrelid = to_regclass('public.properties') and c.contype = 'c' and c.convalidated and c.conname in ('properties_energy_class_check', 'properties_occupancy_permit_check', 'properties_toilet_count_check', 'properties_share_status_check', 'properties_share_numerator_check', 'properties_share_denominator_check', 'properties_crop_info_check', 'properties_transit_distance_m_check')) = 8 then 'TAMAM' else 'HATA' end
+  union all
+  select 4, 'İki tetikleyici: satış günü ve düzeltmenin işlem kaydı', ((select count(*) from pg_trigger t where t.tgenabled = 'O' and not t.tgisinternal and t.tgrelid = to_regclass('public.properties') and t.tgname in ('properties_closed_on', 'properties_closed_on_audit')) = 2)::text,
+         case when (select count(*) from pg_trigger t where t.tgenabled = 'O' and not t.tgisinternal and t.tgrelid = to_regclass('public.properties') and t.tgname in ('properties_closed_on', 'properties_closed_on_audit')) = 2 then 'TAMAM' else 'HATA' end
+  union all
+  select 5, 'Herkese açık okuma kuralı 3. günün sonunu denetliyor', (exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'properties' and policyname = 'properties_public_read' and cmd = 'SELECT' and permissive = 'PERMISSIVE' and qual like '%deleted_at IS NULL%' and qual like '%active_org_ids()%' and qual like '%listing_closed_visible(closed_on, status_changed_at)%'))::text,
+         case when exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'properties' and policyname = 'properties_public_read' and cmd = 'SELECT' and permissive = 'PERMISSIVE' and qual like '%deleted_at IS NULL%' and qual like '%active_org_ids()%' and qual like '%listing_closed_visible(closed_on, status_changed_at)%') then 'TAMAM' else 'HATA' end
+  union all
+  select 6, 'İlan sayısı (toplam / yayında) — 02''nin 2. satırıyla aynı olmalı', (select x.n from xmltable('/table/row' passing query_to_xml('select count(*)::text || '' / '' || count(*) filter (where status = ''published'' and deleted_at is null)::text as n from public.properties', false, false, '') columns n text path 'n') x limit 1), 'BİLGİ'
+  union all
+  select 7, 'Satılmış / kiralanmış ilan: sitede görünen / siteden kalkan', case when to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is null then 'fonksiyon yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select count(*) filter (where public.listing_closed_visible((to_jsonb(p) ->> ''closed_on'')::date, p.status_changed_at))::text || '' / '' || count(*) filter (where not public.listing_closed_visible((to_jsonb(p) ->> ''closed_on'')::date, p.status_changed_at))::text as n from public.properties p where p.status in (''sold'', ''rented'') and p.deleted_at is null', false, false, '') columns n text path 'n') x limit 1) end, 'BİLGİ'
+  union all
+  select 8, 'karay_schema_version() (değişmemeli)', case when to_regprocedure('public.karay_schema_version()') is null then 'fonksiyon yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select public.karay_schema_version() as n', false, false, '') columns n text path 'n') x limit 1) end, 'BİLGİ: 01''in 2. satırıyla aynı olmalı'
+) kontroller
+order by sira;

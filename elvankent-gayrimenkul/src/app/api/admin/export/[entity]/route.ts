@@ -1,6 +1,6 @@
 import { afterRow, exportFile, loadExportRows, type ExportRow } from '@/modules/export/rows';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from '@/modules/crm/constants';
-import { CATEGORY_LABELS, LISTING_TYPE_LABELS, STATUS_LABELS } from '@/modules/properties/constants';
+import { CATEGORY_LABELS, LISTING_EXTRA_EXPORT, LISTING_TYPE_LABELS, listingExtraCell, STATUS_LABELS } from '@/modules/properties/constants';
 import { logSecurityEvent } from '@/platform/audit';
 import { getOrgContext, type OrgContext } from '@/platform/auth/session';
 import type { Permission } from '@/platform/auth/permissions';
@@ -38,6 +38,7 @@ const COLUMNS: Record<Entity, Column[]> = {
     { key: 'rooms_label', label: 'Oda' },
     { key: 'building_age', label: 'Bina yaşı' },
     { key: 'floor', label: 'Kat' },
+    ...LISTING_EXTRA_EXPORT.map(({ key, label }) => ({ key, label })),
     { key: 'is_demo', label: 'Demo' },
     { key: 'in_trash', label: 'Çöp kutusunda' },
     { key: 'slug', label: 'Adres' },
@@ -73,21 +74,24 @@ const COLUMNS: Record<Entity, Column[]> = {
   ],
 };
 
+const LISTING_COLUMNS =
+  'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)';
+
 async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: ExportRow[]; truncated: boolean }> {
   const db = ctx.supabase;
   if (entity === 'ilanlar') {
-    const { rows, truncated } = await loadExportRows((after, limit) =>
-      afterRow(
-        db
-          .from('properties')
-          .select(
-            'id, reference_no, title, status, listing_type, category, price, currency, gross_m2, net_m2, rooms_label, building_age, floor, is_demo, deleted_at, slug, published_at, created_at, updated_at, type:property_types(name), city:cities(name), district:districts(name), neighborhood:neighborhoods(name)',
-          )
-          .eq('organization_id', ctx.org.id),
-        after,
-        limit,
-      ),
-    );
+    const extraColumns = LISTING_EXTRA_EXPORT.map((c) => c.key).join(', ');
+    // Sütunlar bekleyen geçişle gelir (20270620000001); yoksa onlarsız okunur ve hücreler boş kalır
+    let extras = true;
+    const { rows, truncated } = await loadExportRows(async (after, limit) => {
+      const read = () =>
+        // Tür bilgisi temel sütunlardan gelir; ek sütunlar aşağıda adıyla okunur
+        afterRow(db.from('properties').select(`${LISTING_COLUMNS}${extras ? `, ${extraColumns}` : ''}` as typeof LISTING_COLUMNS).eq('organization_id', ctx.org.id), after, limit);
+      const first = await read();
+      if (!extras || first.error?.code !== '42703') return first;
+      extras = false;
+      return read();
+    });
     const mapped = rows.map((r) => ({
       ...r,
       status: STATUS_LABELS[r.status] ?? r.status,
@@ -97,6 +101,7 @@ async function loadRows(ctx: OrgContext, entity: Entity): Promise<{ rows: Export
       city: one(r.city as Named)?.name ?? null,
       district: one(r.district as Named)?.name ?? null,
       neighborhood: one(r.neighborhood as Named)?.name ?? null,
+      ...Object.fromEntries(LISTING_EXTRA_EXPORT.map((c) => [c.key, listingExtraCell(c, (r as ExportRow)[c.key])])),
       is_demo: r.is_demo ? 'Evet' : 'Hayır',
       in_trash: r.deleted_at ? 'Evet' : 'Hayır',
       slug: `/ilan/${r.slug}`,

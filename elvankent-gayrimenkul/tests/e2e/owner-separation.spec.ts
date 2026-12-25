@@ -225,7 +225,7 @@ test("TEST-OWNER-04: Elvankent başka kiracının marka/ayar kaydını okuyamaz"
 test('TEST-OWNER-05: Elvankent KARAY platform ayarlarını (plan, durum, alan adı) değiştiremez', async () => {
   const e = S.eClient!;
   expect((await e.rpc('platform_update_plan', { p_id: 'baslangic', p_name: 'Hack', p_max_users: 999, p_max_properties: 999, p_max_storage_mb: 99999, p_crm: true, p_analytics: true, p_pdf: true, p_custom_domain: true, p_price: 0 })).error).not.toBeNull();
-  expect((await e.rpc('platform_set_org_plan', { p_org: S.elvankentId!, p_plan: 'kurumsal', p_status: 'active' })).error).not.toBeNull();
+  for (const fn of ['platform_set_org_plan', 'platform_set_org_plan_typed']) expect((await e.rpc(fn, { p_org: S.elvankentId!, p_plan: 'kurumsal', p_status: 'active' })).error).not.toBeNull();
   expect((await e.rpc('platform_set_org_status', { p_org: S.bId!, p_status: 'suspended' })).error).not.toBeNull();
   expect((await e.rpc('platform_add_domain', { p_org: S.elvankentId!, p_hostname: `hack-${RUN}.example.com`, p_primary: false })).error).not.toBeNull();
   expect((await e.from('plans').update({ max_users: 999 }).eq('id', 'baslangic').select('id')).data ?? []).toEqual([]);

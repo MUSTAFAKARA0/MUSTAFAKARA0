@@ -6,6 +6,7 @@ import { PropertyDetailSurface } from '@/components/patterns/property-detail/sur
 import { formatListingPrice } from '@/lib/format';
 import { markdownToPlainText } from '@/modules/content/markdown';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
+import { splitDayKey } from '@/modules/properties/closed-day';
 import { getPublishedParcel } from '@/modules/properties/public-parcel';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
 import { followRedirect } from '@/modules/seo/redirects';
@@ -21,7 +22,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>): Promise<Metadata> {
-  const { tenant: key, slug } = await params;
+  const { tenant: key, slug: segment } = await params;
+  const slug = splitDayKey(segment);
   const tenant = await openSiteTenant(key);
   if (!tenant) return {};
   const p = await getPublicPropertyBySlug(tenant.id, slug);
@@ -44,7 +46,8 @@ export async function generateMetadata({ params }: PageProps<'/t/[tenant]/ilan/[
 }
 
 export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/ilan/[slug]'>) {
-  const { tenant: key, slug } = await params;
+  const { tenant: key, slug: segment } = await params;
+  const slug = splitDayKey(segment);
   const tenant = await openSiteTenant(key);
   if (!tenant) return null;
   const p = await getPublicPropertyBySlug(tenant.id, slug);

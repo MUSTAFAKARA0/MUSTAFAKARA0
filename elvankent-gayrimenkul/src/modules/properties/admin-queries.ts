@@ -4,6 +4,8 @@ import { turkishMatch } from '@/lib/turkish-search';
 import type { AdminMedia } from '@/modules/media/server';
 import { ADMIN_MEDIA_FIELDS } from '@/modules/media/server';
 import type { MediaSource } from '@/modules/media/variants';
+import { closedNote, isOffSite } from '@/modules/properties/closed-day';
+import { withClosedOn } from '@/modules/properties/closed-read';
 import type { CurrencyCode, ListingStatus, ListingType, LocationPrecision, PropertyCategory } from '@/modules/properties/constants';
 import type { OrgContext } from '@/platform/auth/session';
 
@@ -41,6 +43,9 @@ export interface AdminListRow {
   updatedAt: string;
   createdAt: string;
   deletedAt: string | null;
+  /** Satılmış / kiralanmış ilanda siteden kalkma notu; geçiş yokken null */
+  closedNote: string | null;
+  offSite: boolean;
   cover: MediaSource | null;
   photos: number;
   views: number;
@@ -127,7 +132,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     photos: { count: number }[] | null;
     stats: { view_count: number; favorite_count: number } | { view_count: number; favorite_count: number }[] | null;
   };
-  const rows: AdminListRow[] = ((data ?? []) as unknown as Row[]).map((r) => {
+  const rows: AdminListRow[] = (await withClosedOn(ctx.supabase, ctx.org.id, (data ?? []) as unknown as Row[])).map((r) => {
     const stats = one(r.stats);
     return {
       id: r.id,
@@ -147,6 +152,8 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
       updatedAt: r.updated_at,
       createdAt: r.created_at,
       deletedAt: r.deleted_at,
+      closedNote: r.deleted_at ? null : closedNote(r),
+      offSite: isOffSite(r),
       cover: r.cover?.[0] ?? null,
       photos: r.photos?.[0]?.count ?? 0,
       views: stats?.view_count ?? 0,
@@ -229,6 +236,18 @@ export interface EditorProperty {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  status_changed_at: string | null;
+  /** Bekleyen geçişin sütunları (20270620000001): uygulanmamışsa satırda yoktur (undefined) */
+  closed_on?: string | null;
+  energy_class?: string | null;
+  occupancy_permit?: string | null;
+  has_encumbrance?: boolean | null;
+  toilet_count?: number | null;
+  share_status?: string | null;
+  share_numerator?: number | null;
+  share_denominator?: number | null;
+  crop_info?: string | null;
+  transit_distance_m?: number | null;
   price_previous: number | null;
   price_dropped_at: string | null;
 }

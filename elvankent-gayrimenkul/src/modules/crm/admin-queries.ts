@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { isOffSite } from '@/modules/properties/closed-day';
+import { withClosedOn } from '@/modules/properties/closed-read';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import type { OrgContext } from '@/platform/auth/session';
@@ -327,9 +329,13 @@ export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false } =
       : Promise.resolve({ data: [] }),
     props,
   ]);
+  type Prop = { id: string; title: string; reference_no: string; status: string };
+  let listings = (properties.data ?? []) as Prop[];
+  // Seçkiye, siteden kalkmış (satılalı 3 günü geçmiş) ilan eklenmez: müşteri onu zaten açamaz
+  if (onlyPublic) listings = (await withClosedOn(ctx.supabase, ctx.org.id, listings)).filter((p) => !isOffSite(p));
   return {
     customers: ((customers.data ?? []) as { id: string; full_name: string; phone: string | null }[]).map((c) => ({ id: c.id, label: c.phone ? `${c.full_name} · ${c.phone}` : c.full_name })),
-    properties: ((properties.data ?? []) as { id: string; title: string; reference_no: string; status: string }[]).map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}`, status: p.status })),
+    properties: listings.map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}`, status: p.status })),
   };
 }
 

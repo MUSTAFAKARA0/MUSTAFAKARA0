@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
-import { isUuid, toNumber } from '@/lib/utils';
+import { isUuid } from '@/lib/utils';
 import {
   featureIdsSchema,
   locationSchema,
@@ -12,11 +12,15 @@ import {
   type PrivateLocation,
   type PropertyPatch,
 } from '@/modules/properties/admin';
-import { missingAreas } from '@/modules/properties/area';
+import { istanbulDayEnd } from '@/modules/billing/istanbul-day';
+import { isClosedStatus } from '@/modules/properties/closed-day';
 import type { ListingStatus } from '@/modules/properties/constants';
+import { LISTING_EXTRA_COLUMNS } from '@/modules/properties/listing-extras';
+import { missingInfo, type MissingInfoRow, type MissingItem } from '@/modules/properties/missing-info';
 import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { SITE_ONLY_ADDRESS_MESSAGE } from '@/platform/features/site-only';
+import { getTenant } from '@/platform/tenant/tenant';
 import type { TablesInsert } from '@/types/supabase';
 
 function invalidate(orgId: string) {
@@ -230,6 +234,26 @@ export async function setPropertyStatus(id: string, status: ListingStatus, expec
   });
 }
 
+/** Satış / kiralama gününü düzeltir. Kurallar (gelecek olamaz, ilanın oluşturulduğu günden önce olamaz, yetki) veritabanındadır; işlem kaydına düşer */
+export async function setClosedDate(id: string, day: string, expectedUpdatedAt: string): Promise<ActionResult<{ updatedAt: string }>> {
+  return runAction(async () => {
+    if (!istanbulDayEnd(day)) throw new ActionError('Geçerli bir tarih seçin.', 'invalid_day');
+    const ctx = await requirePermission('properties.publish');
+    const current = await loadOwned(ctx, id);
+    if (!isClosedStatus(current.status)) throw new ActionError('Tarih yalnız satılmış ya da kiralanmış ilanda düzeltilir.');
+    const { data, error } = await ctx.supabase
+      .from('properties')
+      .update({ closed_on: day, updated_by: ctx.user.id })
+      .eq('id', id)
+      .eq('updated_at', expectedUpdatedAt)
+      .select('updated_at');
+    assertNoDbError(error);
+    if (!data?.length) throw new ActionError('Bu ilan başka bir oturumda değiştirildi. Sayfayı yenileyip tekrar deneyin.', 'conflict');
+    invalidate(ctx.org.id);
+    return { updatedAt: data[0].updated_at };
+  });
+}
+
 const BULK_ACTIONS = ['publish', 'archive', 'delete', 'restore', 'feature', 'unfeature', 'purge'] as const;
 export type BulkAction = (typeof BULK_ACTIONS)[number];
 
@@ -246,26 +270,43 @@ const BULK_PERMISSION: Record<BulkAction, 'properties.publish' | 'properties.del
 export interface BulkResult {
   done: number;
   failed: { id: string; error: string }[];
-  /** Doluysa hiçbir ilana işlem yapılmadı: fiyatlı konutta brüt / net alan eksik; onaylanırsa aynı istek `areasSeen` ile gelir */
-  areaWarnings?: { id: string; label: string; missing: string[] }[];
+  /** Doluysa hiçbir ilana işlem yapılmadı: ilan başına boş kalan bilgiler; onaylanırsa aynı istek `missingSeen` ile gelir */
+  missingInfo?: { id: string; label: string; missing: MissingItem[] }[];
+}
+
+const MISSING_COLUMNS = 'id, category, gross_m2, net_m2, block_no, parcel_no';
+
+/** İlan başına boş kalan bilgiler. Yeni sütunlar yoksa (geçiş uygulanmamış) onlarsız okunur ve sorulmaz */
+async function missingOf(ctx: OrgContext, ids: string[]): Promise<Map<string, MissingItem[]>> {
+  if (!ids.length) return new Map();
+  const read = (columns: string) => ctx.supabase.from('properties').select(columns).eq('organization_id', ctx.org.id).in('id', ids);
+  const [first, parcels, tenant] = await Promise.all([
+    read(`${MISSING_COLUMNS}, ${LISTING_EXTRA_COLUMNS.join(', ')}`),
+    ctx.supabase.from('property_parcels').select('property_id, block_no, parcel_no').in('property_id', ids),
+    getTenant(ctx.org.slug).catch(() => null),
+  ]);
+  const { data, error } = first.error?.code === '42703' ? await read(MISSING_COLUMNS) : first;
+  assertNoDbError(error);
+  const parcelOf = new Map((parcels.data ?? []).map((p) => [p.property_id, { block_no: p.block_no, parcel_no: p.parcel_no }]));
+  const rows = (data ?? []) as unknown as (MissingInfoRow & { id: string })[];
+  return new Map(rows.map((r) => [r.id, missingInfo({ ...r, ...parcelOf.get(r.id) }, { license: !tenant || Boolean(tenant.settings.license_no) })]));
 }
 
 /** Toplu işlem: her ilan ayrı alt işlemde; başarısız olanlar gerekçesiyle raporlanır */
-export async function bulkPropertyAction(ids: string[], action: BulkAction, areasSeen = false): Promise<ActionResult<BulkResult>> {
+export async function bulkPropertyAction(ids: string[], action: BulkAction, missingSeen = false): Promise<ActionResult<BulkResult>> {
   return runAction(async () => {
     const act = z.enum(BULK_ACTIONS).parse(action);
     const list = z.array(z.uuid()).min(1, { error: 'İlan seçilmedi.' }).max(100, { error: 'Tek seferde en fazla 100 ilan seçilebilir.' }).parse(ids);
     const ctx = await requirePermission(BULK_PERMISSION[act]);
     // Yalnızca aktif organizasyonun ilanları işlenir
-    const { data: owned, error: ownedError } = await ctx.supabase.from('properties').select('id, reference_no, title, status, category, price, gross_m2, net_m2').eq('organization_id', ctx.org.id).in('id', list);
+    const { data: owned, error: ownedError } = await ctx.supabase.from('properties').select('id, reference_no, title, status').eq('organization_id', ctx.org.id).in('id', list);
     assertNoDbError(ownedError);
     // Siteye çıkacak ilanlar: yayınlanan ya da çöpten yayındaki hâline dönen
-    if ((act === 'publish' || act === 'restore') && areasSeen !== true) {
-      const areaWarnings = (owned ?? [])
-        .filter((r) => (act === 'publish') === (r.status !== 'published'))
-        .map((r) => ({ id: r.id, label: `${r.reference_no} · ${r.title}`, missing: missingAreas({ category: r.category, price: toNumber(r.price), grossM2: r.gross_m2, netM2: r.net_m2 }) }))
-        .filter((r) => r.missing.length > 0);
-      if (areaWarnings.length) return { done: 0, failed: [], areaWarnings };
+    if ((act === 'publish' || act === 'restore') && missingSeen !== true) {
+      const listed = (owned ?? []).filter((r) => (act === 'publish') === (r.status !== 'published'));
+      const missing = await missingOf(ctx, listed.map((r) => r.id));
+      const warnings = listed.map((r) => ({ id: r.id, label: `${r.reference_no} · ${r.title}`, missing: missing.get(r.id) ?? [] })).filter((r) => r.missing.length > 0);
+      if (warnings.length) return { done: 0, failed: [], missingInfo: warnings };
     }
     const ownedIds = (owned ?? []).map((r) => r.id);
     const { data, error } = await ctx.supabase.rpc('bulk_property_action', { p_ids: ownedIds, p_action: act });
@@ -303,7 +344,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     if (!source) throw new NotFoundError();
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
-      'status_changed_at', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'og_media_id', 'is_featured', 'show_on_homepage',
+      'status_changed_at', 'closed_on', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'og_media_id', 'is_featured', 'show_on_homepage',
       'is_demo', 'floor_position', 'rooms_label', 'public_latitude', 'public_longitude', 'created_by',
     ]);
     const copy = Object.fromEntries(Object.entries(source).filter(([k]) => !omit.has(k)));

@@ -263,6 +263,9 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
     const GATE = /\bpublic\.(user_org_ids|has_org_permission|assert_site_editor|assert_super_admin)\s*\(/;
     const strip = (body) => body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '').replace(/'(?:[^']|'')*'/g, "''");
     const ungated = (rows) => [...new Set(rows.filter((r) => r.open && (r.anon || !GATE.test(strip(r.s)))).map((r) => r.n))].sort();
+    // IK (payment_refund) uygulanmışsa türsüz plan ataması ve ödeme olayı oturuma kapalıdır, yerine türlü yollar gelir
+    const ik = psql("select to_regclass('public.subscription_extension_refunds') is not null") === 't';
+    if (!ik && process.env.CI) throw new Error('CI: payment_refund geçişi uygulanmamış');
     const ALLOWED = {
       // Hesabım kabuğu: ofis adı / markası / özellik adları üyelikle okunur
       member_org_ids: 'ofis kimliği (kabuk)',
@@ -272,8 +275,8 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       // Kapının kendisi / koşulu kendi gövdesinde taşıyan (davranışı PFB-01 ve PFB-05 sınar)
       user_org_ids: 'kapı', set_require_admin_mfa: 'bayrak koşulu gövdede (PFB-05)',
       // Yalnız platform (süper yönetici; ofis üyesi giremez). Bayrağa bağlı değildir (README: kapsam dışı)
-      is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_apply_payment_event: 'platform (aal2)', platform_extend_subscription_typed: 'platform (aal2)', platform_correct_extension: 'platform (aal2)', platform_extension_history: 'platform (aal2)', platform_change_trial_plan: 'platform (aal2)',
-      platform_set_org_plan: 'platform (aal2)',
+      is_super_admin: 'platform yetkisi', media_storage_report: 'platform', platform_extend_subscription_typed: 'platform (aal2)', platform_correct_extension: 'platform (aal2)', platform_extension_history: 'platform (aal2)', platform_change_trial_plan: 'platform (aal2)',
+      ...(ik ? Object.fromEntries(['platform_set_org_plan_typed', 'platform_set_trial_end_typed', 'platform_add_refund', 'platform_correct_refund', 'platform_refund_history', 'extension_refunds'].map((n) => [n, 'platform (aal2)'])) : { platform_set_org_plan: 'platform (aal2)', platform_apply_payment_event: 'platform (aal2)' }),
       // Yalnız ofis ya da kayıt kimliği döndürür; veri politikaları ayrıca user_org_ids ister
       crm_all_org_ids: 'kimlik kümesi', crm_manager_org_ids: 'kimlik kümesi', crm_pool_org_ids: 'kimlik kümesi', crm_task_org_ids: 'kimlik kümesi',
       crm_match_org_ids: 'kimlik kümesi', crm_linked_customer_ids: 'kendi bağlantılarının kimlikleri', crm_customer_linked: 'evet / hayır', crm_lead_mine: 'evet / hayır',

@@ -19,6 +19,9 @@ set local statement_timeout = '30s';
 
 do $koruma$
 begin
+  if to_regprocedure('public.office_payments(uuid)') is not null then
+    raise exception 'DUR: önce payment_refund (IK) geri alınır (bu paketin fonksiyonlarını kullanır)';
+  end if;
   if to_regclass('public.org_billing_profiles') is not null or to_regclass('public.payment_unmatched_events') is not null
      or to_regclass('public.plan_provider_refs') is not null then
     raise exception 'DUR: payment_provider (P6 ödeme çekirdeği) kurulu; önce payment_provider/05 ile geri alın (PP, ST okuma kuralını varsayar)';

@@ -127,6 +127,16 @@ const FIELD_LABELS: Record<string, string> = {
   parcel_no: 'parsel no',
   floor_area_ratio: 'emsal (KAKS)',
   height_limit: 'gabari',
+  energy_class: 'enerji kimlik sınıfı',
+  occupancy_permit: 'iskân durumu',
+  has_encumbrance: 'ipotek ya da haciz',
+  toilet_count: 'tuvalet sayısı',
+  share_status: 'hisse durumu',
+  share_numerator: 'pay',
+  share_denominator: 'payda',
+  crop_info: 'ekili / dikili ürün',
+  transit_distance_m: 'durağa mesafe',
+  closed_on: 'satış / kiralama tarihi',
   og_media_id: 'paylaşım görseli',
   created_by: 'ilanı ekleyen',
 };
@@ -228,6 +238,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} ilanının durumunu değiştirdi`, detail: `${status(m.from)} → ${status(m.to)}`, tone: 'neutral' };
     case 'property.price_changed':
       return { text: `${target} ilanının fiyatını değiştirdi`, detail: `${money(m.from, m.currency)} → ${money(m.to, m.currency)}`, tone: 'neutral' };
+    case 'property.closed_on_changed':
+      return { text: `${target} ilanının satış / kiralama tarihini değiştirdi`, detail: `${day(m.from)} → ${day(m.to)}`, tone: 'neutral' };
     case 'property.deleted':
       return { text: `${target} ilanını çöp kutusuna taşıdı`, detail: null, tone: 'warning' };
     case 'property.restored':
@@ -443,7 +455,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Deneme planını değiştirdi', detail: joined(`${plan(m.plan_from)} → ${plan(m.plan_to)}`, `Deneme bitişi: ${day(m.trial_ends_at)}`), tone: 'neutral' };
     case 'subscription.extended':
       return { text: 'Abonelik dönemini uzattı', detail: `Dönem sonu: ${day(m.period_end_from)} → ${day(m.period_end_to)}`, tone: 'neutral' };
-    // Bu iki kayıt yalnız konsolda okunur; ofis üyesine veritabanı kapatır (audit_extension_platform_only)
+    // Tür, düzeltme ve iade kayıtları yalnız konsolda okunur; ofis üyesine veritabanı kapatır (audit_extension_platform_only, audit_refund_platform_only)
     case 'subscription.extension_type':
       return {
         text: 'Uzatmanın türünü kaydetti',
@@ -456,6 +468,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
         detail: pick({ free: 'Yeni hâli: Ücretsiz uzatma', bank_transfer: 'Yeni hâli: Havaleyle ödendi' }, m.extension_type),
         tone: 'neutral',
       };
+    case 'subscription.refund_added':
+      return { text: 'Havale iadesi kaydetti', detail: null, tone: 'neutral' };
+    case 'subscription.refund_corrected':
+      return { text: 'İade kaydına düzeltme ekledi', detail: m.voided === true ? 'Yeni hâli: geçersiz sayıldı' : null, tone: 'neutral' };
     case 'subscription.extension_rejected':
       return {
         text: 'Abonelik dönemini uzatma isteği reddedildi',

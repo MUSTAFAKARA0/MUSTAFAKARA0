@@ -6,6 +6,7 @@ import { PaymentEventsTable, type PaymentEventRow } from '@/components/platform/
 import { formatDate } from '@/lib/format';
 import { groupExtensionHistory } from '@/modules/billing/extension-payment';
 import { withExtensionPayments } from '@/modules/billing/extension-payments-read';
+import { groupRefundHistory } from '@/modules/billing/refund';
 import { pastCancellation, type CancellationEvent } from '@/modules/billing/manual-extension';
 import type { SessionUser } from '@/platform/auth/session';
 
@@ -22,6 +23,7 @@ export async function OrgPaymentsPanel({
   renewalAt,
   extensionReady,
   extensionTypeReady,
+  periodPathsReady,
 }: {
   session: SessionUser;
   orgId: string;
@@ -32,8 +34,10 @@ export async function OrgPaymentsPanel({
   extensionReady: boolean;
   /** tür ve ödeme bilgisini yazan fonksiyon (bekleyen geçiş UT) bu ortamda var mı; yoksa uzatma kapalıdır */
   extensionTypeReady: boolean;
+  /** havale iadesi (bekleyen geçiş IK) bu ortamda var mı; yoksa iade eklenemez */
+  periodPathsReady: boolean;
 }) {
-  const [eventsRes, cancelRes, historyRes] = await Promise.all([
+  const [eventsRes, cancelRes, historyRes, refundsRes] = await Promise.all([
     session.supabase
       .from('subscription_payment_events')
       .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
@@ -50,18 +54,20 @@ export async function OrgPaymentsPanel({
       .order('created_at', { ascending: false })
       .limit(500),
     extensionTypeReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_extension_history', { p_org: orgId }) : null,
+    periodPathsReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_refund_history', { p_org: orgId }) : null,
   ]);
   const sub = subscriptionStatus && ['trialing', 'active', 'past_due'].includes(subscriptionStatus) ? { renewal_at: renewalAt } : null;
   const ready = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
   const { rows, failed } = await withExtensionPayments(session.supabase, (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[], orgId);
   const chains = groupExtensionHistory(historyRes?.data ?? []);
+  const refunds = refundsRes && !refundsRes.error ? Object.fromEntries(groupRefundHistory(refundsRes.data ?? [])) : null;
   const cancelledAt = sub && !cancelRes.error ? pastCancellation((cancelRes.data ?? []) as CancellationEvent[]) : null;
 
   return (
     <Panel
       id="odemeler"
       title="Ödemeler"
-      description="Ödeme olayları ve elle dönem uzatma. Buradan ödeme alınmaz; dönem sonu ileri alınır, uzatmanın ücretsiz mi havaleyle mi ödendiği, havalede tutar ve ödeme tarihi kaydedilir."
+      description="Ödeme olayları ve elle dönem uzatma. Buradan ödeme alınmaz; dönem sonu ileri alınır, uzatmanın ücretsiz mi havaleyle mi ödendiği, havalede tutar ve ödeme tarihi kaydedilir. Havalenin iadesi de burada kaydedilir; iade dönemi değiştirmez."
       actions={
         <Link href="/platform/odemeler" className="text-[13px] font-semibold text-primary-ink hover:underline">
           Tüm ödemeler →
@@ -78,7 +84,7 @@ export async function OrgPaymentsPanel({
         </p>
         {!extensionReady ? (
           <p data-testid="extension-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
-            Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX). Yenilemeyi yukarıdaki &quot;Plan ve abonelik&quot; bölümünden yapın: aynı paket, durum Aktif, yeni dönem sonu.
+            Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX).
           </p>
         ) : !extensionTypeReady ? (
           <p data-testid="extension-type-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
@@ -94,15 +100,15 @@ export async function OrgPaymentsPanel({
           />
         )}
       </div>
-      {(chains.length > 0 || historyRes?.error || failed) && (
+      {(chains.length > 0 || historyRes?.error || refundsRes?.error || failed) && (
         <div className="border-t border-border pt-5">
-          <h3 className="mb-3 text-[14px] font-semibold">Uzatma kayıtları ve düzeltmeler</h3>
-          {historyRes?.error || failed ? (
+          <h3 className="mb-3 text-[14px] font-semibold">Uzatma kayıtları, düzeltmeler ve iadeler</h3>
+          {historyRes?.error || refundsRes?.error || failed ? (
             <p role="alert" data-testid="extension-read-failed" className="text-[13.5px] text-danger">
               Uzatma kayıtlarının geçerli hâli okunamadı. Sayfayı yenileyin; tutar ve tür bu yüzden boş görünebilir.
             </p>
           ) : (
-            <ExtensionRecords chains={chains} />
+            <ExtensionRecords chains={chains} refunds={refunds} />
           )}
         </div>
       )}

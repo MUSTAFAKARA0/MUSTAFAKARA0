@@ -147,9 +147,10 @@ describe('UT-U eylem ve ekran', () => {
 describe('UT-U ödeme geçmişi', () => {
   const ext = { kind: 'payment_succeeded', status: 'succeeded', provider: 'manual', provider_event_id: 'manual-ext-1', organization_id: ORG, created_at: '2027-03-01T00:00:00Z' };
   const satir = (id, alan = {}) => ({ ...ext, id, amount: null, currency: null, ...alan });
-  function istemci(yanit) {
+  function istemci(varsayilan, yanitlar = {}) {
     const calls = [];
     const q = (ad, args) => {
+      const yanit = yanitlar[ad] ?? varsayilan;
       const c = { ad, args, suzgec: [] };
       calls.push(c);
       const zincir = { eq: (...a) => (c.suzgec.push(['eq', ...a]), zincir), gte: (...a) => (c.suzgec.push(['gte', ...a]), zincir), then: (f, r) => Promise.resolve(yanit).then(f, r) };
@@ -166,12 +167,12 @@ describe('UT-U ödeme geçmişi', () => {
 
   test('UT-U13 geçerli değer son düzeltmedir; okunamazsa özgün değer doğruymuş gibi gösterilmez', async () => {
     const gecerli = { id: 'a', extension_type: 'bank_transfer', amount: 1250.5, currency: 'TRY', paid_on: '2027-02-28', corrections: 2 };
-    const c = istemci({ data: [gecerli], error: null });
+    const c = istemci({ data: [gecerli], error: null }, { extension_refunds: { data: null, error: { code: 'PGRST202' } } });
     const r = await withExtensionPayments(c, [satir('a', { extension_type: 'free' }), satir('b')], ORG);
     assert.equal(r.failed, false);
-    assert.deepEqual(r.rows[0], { ...satir('a'), ...gecerli });
+    assert.deepEqual(r.rows[0], { ...satir('a'), ...gecerli, refunded: 0 });
     assert.deepEqual(r.rows[1], { ...satir('b'), corrections: 0 });
-    assert.deepEqual(c.calls.map((x) => [x.ad, x.args]), [['extension_payments', { p_org: ORG }]]);
+    assert.deepEqual(c.calls.map((x) => [x.ad, x.args]), [['extension_payments', { p_org: ORG }], ['extension_refunds', { p_org: ORG }]]);
     // Türlü satır yoksa sorgu yapılmaz (geçiş uygulanmamış veritabanı)
     const bos = istemci({ data: null, error: { code: 'PGRST202' } });
     assert.deepEqual((await withExtensionPayments(bos, [satir('b')], ORG)).failed, false);
@@ -184,13 +185,17 @@ describe('UT-U ödeme geçmişi', () => {
   test('UT-U15 ofisin geçmişi: uzatma yalnız geçerli değeriyle gelir, tarih sırası ve sınır korunur; okunamazsa söylenir', async () => {
     const uzatma = (id, created_at) => ({ id, created_at, occurred_at: created_at, period_end: '2027-05-01T00:00:00Z', extension_type: 'bank_transfer', amount: 700, currency: 'TRY', paid_on: '2027-02-28', corrections: null });
     const eski = satir('eski', { created_at: '2027-03-02T00:00:00Z' });
+    // office_payments (IK) yokken: extension_payments okunur. IK varken: tests/unit/payment-refund.test.mjs IK-U20
     const oku = async (yanit, sinir = 50) => {
       const calls = [];
-      const q = { order: (...a) => (calls.push(a), q), limit: (n) => (calls.push(n), q), then: (f, r) => Promise.resolve(yanit).then(f, r) };
-      return { calls, ...(await officePayments({ rpc: (...a) => (calls.push(a), q) }, [eski, satir('ham', { extension_type: 'free' })], ORG, sinir)) };
+      const q = (y) => {
+        const z = { order: (...a) => (calls.push(a), z), limit: (n) => (calls.push(n), z), then: (f, r) => Promise.resolve(y).then(f, r) };
+        return z;
+      };
+      return { calls, ...(await officePayments({ rpc: (...a) => (calls.push(a), q(a[0] === 'office_payments' ? { data: null, error: { code: 'PGRST202' } } : yanit)) }, [eski, satir('ham', { extension_type: 'free' })], ORG, sinir)) };
     };
     const r = await oku({ data: [uzatma('yeni', '2027-03-03T00:00:00+00:00'), uzatma('ilk', '2027-03-01T00:00:00+00:00')], error: null });
-    assert.deepEqual(r.calls, [['extension_payments', { p_org: ORG }], ['created_at', { ascending: false }], 50]);
+    assert.deepEqual(r.calls, ['office_payments', 'extension_payments'].flatMap((fn) => [[fn, { p_org: ORG }], ['created_at', { ascending: false }], 50]));
     assert.deepEqual([r.failed, r.rows.map((x) => x.id)], [false, ['yeni', 'eski', 'ilk']], 'ham türlü satır listeye girmez');
     assert.equal(eventLabel(r.rows[0]).label, 'Havaleyle ödendi');
     assert.ok(!('corrections' in r.rows[0]));
@@ -200,9 +205,11 @@ describe('UT-U ödeme geçmişi', () => {
 
   test('UT-U16 ofise kapalı işlem kayıtları: geçişteki kural ile teslim paketinin listesi aynı; notta IBAN / kart reddedilir', () => {
     const sql = read('supabase/pending/20270618000001_extension_type.sql');
+    // Bu geçişin kendi iki kaydı; iadeninkiler: tests/unit/payment-refund.test.mjs IK-U23
+    const kapali = PLATFORM_ISLEMLERI.filter((x) => x.startsWith('subscription.extension_'));
     const kural = sql.match(/create policy audit_extension_platform_only[^;]*action not in \(([^)]*)\)/)[1];
-    assert.deepEqual([...kural.matchAll(/'([^']+)'/g)].map((m) => m[1]), PLATFORM_ISLEMLERI);
-    assert.deepEqual([...new Set([...sql.matchAll(/write_audit\([^,]+, '([^']+)'/g)].map((m) => m[1]))].sort(), [...PLATFORM_ISLEMLERI].sort(), 'geçişin yazdığı her kayıt kapalı');
+    assert.deepEqual([...kural.matchAll(/'([^']+)'/g)].map((m) => m[1]), kapali);
+    assert.deepEqual([...new Set([...sql.matchAll(/write_audit\([^,]+, '([^']+)'/g)].map((m) => m[1]))].sort(), [...kapali].sort(), 'geçişin yazdığı her kayıt kapalı');
     assert.match(eylem('extendSubscription'), /accountNumberIn\(n\.value\)[^]*rpc\(/);
   });
 

@@ -24,6 +24,9 @@ export const extensionAvailable = (client: ProbeClient) => exists(client, 'platf
 /** UT · uzatmanın türünü ödeme satırına yazan fonksiyon (platform_extend_subscription_typed) */
 export const extensionTypeAvailable = (client: ProbeClient) => exists(client, 'platform_extend_subscription_typed', { p_org: NO_ORG, p_period_end: PAST, p_type: '-' });
 
+/** IK · dönemi ileri alan plan / deneme işlemi ve havale iadesi (platform_set_org_plan_typed) */
+export const periodPathsAvailable = (client: ProbeClient) => exists(client, 'platform_set_org_plan_typed', { p_org: NO_ORG, p_plan: '-', p_status: 'active', p_renewal_at: PAST });
+
 /** TP · denemede paket değişikliği (platform_change_trial_plan) */
 export const trialPlanChangeAvailable = (client: ProbeClient) =>
   exists(client, 'platform_change_trial_plan', { p_org: NO_ORG, p_plan: '-', p_expected_plan: '-', p_expected_trial_end: PAST });

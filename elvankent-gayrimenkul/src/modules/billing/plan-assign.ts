@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
 import { ActionError, ForbiddenError, assertNoDbError } from '@/platform/actions';
-import { PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
+import { parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
+import { istanbulDay, istanbulDayEnd } from '@/modules/billing/istanbul-day';
+import { currentEnd, movesPeriodForward, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/modules/billing/subscription-term';
 
 /**
@@ -15,14 +17,24 @@ import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/module
  * Mevcut süreyi kısaltan ya da baştan başlatan atama `confirmed` olmadan yapılmaz (PLAN_CONFIRM_CODE). Süren denemede yalnız paket
  * değişiyorsa platform_change_trial_plan çağrılır (bekleyen migration TP): paket ve bitiş tek veritabanı işlemindedir. Fonksiyon
  * yoksa iki adımlı yola DÜŞÜLMEZ, hiçbir şey yazılmaz.
+ *
+ * Dönemi ileri alan atama ve deneme bitişi "ücretsiz / havaleyle ödendi" seçimi ister (elle uzatmayla aynı alanlar ve aynı kayıt; bekleyen
+ * migration IK, tek işlemde yazılır). IK yoksa ileri alma kapalıdır, türsüz eski fonksiyona düşülmez; ileri almayan değişiklik eskisi gibi çalışır.
  */
 
 export { PLAN_AAL2_REQUIRED };
 
 type RpcResult = PromiseLike<{ data?: unknown; error: { code?: string; message?: string } | null }>;
+/** Havalenin ödeme bilgisi; dönem ileri gitmiyorsa hiç gönderilmez */
+interface PaymentArgs { p_type?: string; p_amount?: string; p_paid_on?: string; p_document_no?: string }
+type PlanArgs = { p_org: string; p_plan: string; p_status: 'trialing' | 'active' | 'past_due'; p_renewal_at?: string };
+type TrialEndArgs = { p_org: string; p_ends_at: string };
 interface RpcClient {
   rpc: {
-    (fn: 'platform_set_org_plan', args: { p_org: string; p_plan: string; p_status: 'trialing' | 'active' | 'past_due'; p_renewal_at?: string }): RpcResult;
+    (fn: 'platform_set_org_plan_typed', args: PlanArgs & PaymentArgs): RpcResult;
+    (fn: 'platform_set_trial_end_typed', args: TrialEndArgs & PaymentArgs): RpcResult;
+    (fn: 'platform_set_trial_end', args: TrialEndArgs): RpcResult;
+    (fn: 'platform_set_org_plan', args: PlanArgs): RpcResult;
     (fn: 'platform_change_trial_plan', args: { p_org: string; p_plan: string; p_expected_plan: string; p_expected_trial_end: string }): RpcResult;
   };
 }
@@ -36,6 +48,8 @@ export interface PlanAssignInput {
   confirmed?: boolean;
   /** Yöneticinin ekranında görünen deneme (ekran denemede değilse null; bilinmiyorsa verilmez): arada değişmişse hiçbir şey yazılmaz */
   seenTrial?: { plan: string; endsAt: string } | null;
+  /** Dönem ileri gidiyorsa zorunlu tür ve ödeme bilgisi (form girdisi) */
+  payment?: ExtensionPaymentInput | null;
   /** Güncel abonelik; yetki ve girdi denetiminden SONRA okunur */
   readCurrent?: () => Promise<CurrentSubscription | null>;
 }
@@ -44,6 +58,28 @@ export interface PlanAssignInput {
 export type PlanAssignOutcome = { result: 'assigned' | 'changed' | 'unchanged' };
 
 const changedMeanwhile = () => new ActionError('Abonelik siz sayfayı açtıktan sonra değişti; hiçbir şey yazılmadı. Sayfayı yenileyip yeniden deneyin.', 'subscription_changed');
+
+/** Dönem ileri gidiyorsa seçim ve ödeme bilgisi zorunlu; gitmiyorsa gelmemelidir (ekran eskimiş demektir) */
+function paymentArgs(forward: boolean, payment: ExtensionPaymentInput | null | undefined, now: Date): PaymentArgs {
+  if (!forward) {
+    if (payment?.type) throw changedMeanwhile();
+    return {};
+  }
+  const p = parseExtensionPayment(payment, now);
+  if (!p.ok) throw paymentError(p.code, p.error);
+  const { type, amount, paidOn, documentNo } = p.value;
+  return { p_type: type, ...(amount ? { p_amount: amount } : {}), ...(paidOn ? { p_paid_on: paidOn } : {}), ...(documentNo ? { p_document_no: documentNo } : {}) };
+}
+const paymentError = (code: string, message: string) => {
+  const field = paymentErrorField(code);
+  return new ActionError(message, code, field ? { [field]: [message] } : undefined);
+};
+/** Ödeme bilgisinin veritabanı retleri; tanınmayan hata çağıranda kalır */
+function throwPaymentError(error: { message?: string } | null) {
+  const message = error?.message ?? '';
+  if (message === 'not_an_extension') throw changedMeanwhile();
+  if (Object.hasOwn(PAYMENT_ERRORS, message)) throw paymentError(message, PAYMENT_ERRORS[message as keyof typeof PAYMENT_ERRORS]);
+}
 
 /** Süren denemede paket değişikliği: bitiş aynı kalır; beklenen paket ya da bitiş tutmazsa veritabanı reddeder. Yinelenmesi güvenlidir. */
 async function changeTrialPlan(supabase: RpcClient, orgId: string, planId: string, expected: { plan: string; endsAt: string }): Promise<PlanAssignOutcome> {
@@ -76,17 +112,55 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
     if (input.seenTrial === null) throw changedMeanwhile();
     return changeTrialPlan(session.supabase, input.orgId, planId, input.seenTrial ?? { plan: current.planId ?? '', endsAt: current.trialEndsAt ?? '' });
   }
+  const forward = movesPeriodForward(current, subStatus, renewalEnd, now);
+  // Bitişi görünmeyen aktif abonelikte iptal bildirimi olabilir (konsol okumaz): seçim gelmişse ileri olup olmadığına veritabanı karar verir
+  const endUnknown = current?.status === 'active' && !currentEnd(current) && subStatus !== 'past_due' && !!input.payment?.type;
+  const payment = paymentArgs(forward || endUnknown, input.payment, now);
   const warning = planChangeWarning(current, subStatus, renewalEnd, now);
   if (warning && !input.confirmed) throw new ActionError(warning, PLAN_CONFIRM_CODE);
-  const { error } = await session.supabase.rpc('platform_set_org_plan', {
-    p_org: input.orgId,
-    p_plan: planId,
-    p_status: subStatus,
-    ...(renewalAt ? { p_renewal_at: renewalAt } : {}),
-  });
+  const args: PlanArgs = { p_org: input.orgId, p_plan: planId, p_status: subStatus, ...(renewalAt ? { p_renewal_at: renewalAt } : {}) };
+  let { error } = await session.supabase.rpc('platform_set_org_plan_typed', { ...args, ...payment });
+  if (error?.code === 'PGRST202') {
+    if (forward || endUnknown) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
+    ({ error } = await session.supabase.rpc('platform_set_org_plan', args));
+  }
+  throwPaymentError(error);
   if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
   if (error?.message?.includes('invalid_renewal_at')) throw new ActionError('Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.', 'invalid_renewal_at');
   if (error?.code === 'PGRST202') throw new ActionError('Dönem sonu ayarı henüz etkin değil (bekleyen migration ST); "Aktif" atama yapılamaz.', 'renewal_unavailable');
   assertNoDbError(error);
   return { result: 'assigned' };
+}
+
+export interface TrialEndInput {
+  orgId: string;
+  /** YYYY-MM-DD; o günün sonu (İstanbul) kaydedilir */
+  day: string;
+  payment?: ExtensionPaymentInput | null;
+  readCurrent: () => Promise<CurrentSubscription | null>;
+}
+
+/** Güncel denemenin bitişi (bekleyen migration H; plan, durum ve limit değişmez). İleri alınıyorsa tür ve ödeme bilgisi zorunludur. */
+export async function setTrialEnd(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: TrialEndInput, now: Date = new Date()): Promise<null> {
+  if (!isUuid(input.orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  const endsAt = istanbulDayEnd(input.day);
+  if (!endsAt) throw new ActionError('Geçerli bir tarih seçin.');
+  const current = await input.readCurrent();
+  const end = current?.status === 'trialing' ? currentEnd(current) : null;
+  const forward = !end || istanbulDay(endsAt) > istanbulDay(end);
+  if (forward && session.mfa.aal !== 'aal2') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
+  const payment = paymentArgs(forward, input.payment, now);
+  const args: TrialEndArgs = { p_org: input.orgId, p_ends_at: endsAt.toISOString() };
+  let { error } = await session.supabase.rpc('platform_set_trial_end_typed', { ...args, ...payment });
+  if (error?.code === 'PGRST202') {
+    if (forward) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
+    ({ error } = await session.supabase.rpc('platform_set_trial_end', args));
+  }
+  if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
+  throwPaymentError(error);
+  if (error?.message?.includes('invalid_trial_end')) throw new ActionError('Deneme bitişi en az 1 gün, en çok 365 gün sonrası olmalıdır.', 'invalid_trial_end');
+  if (error?.message?.includes('no_trial_subscription')) throw new ActionError('Bu ofisin etkin bir deneme aboneliği yok; önce planı "Deneme" durumunda atayın.', 'no_trial');
+  if (error?.code === 'PGRST202') throw new ActionError('Pilot süresi ayarı henüz etkin değil (bekleyen migration H).', 'trial_end_unavailable');
+  assertNoDbError(error);
+  return null;
 }

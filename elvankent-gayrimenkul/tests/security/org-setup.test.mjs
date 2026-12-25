@@ -30,6 +30,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -272,9 +273,9 @@ describe('OS ilk kurulum ve tasarım kilidi', () => {
     assert.ok(row.reopened_at);
     // Önceki tamamlanma satırdan temizlenir, denetim kaydında kalır
     assert.equal(row.completed_at, null);
-    const { data: audit } = await service.from('audit_logs').select('actor_id, metadata').eq('organization_id', O.A).eq('action', 'site.setup_reopened');
+    const { data: audit } = await service.from('audit_logs').select('id, actor_id, metadata').eq('organization_id', O.A).eq('action', 'site.setup_reopened');
     assert.equal(audit.length, 1);
-    assert.equal(audit[0].actor_id, U.admin.id);
+    assert.equal(await platformActor(service, audit[0].id, audit[0]), U.admin.id);
     assert.equal(audit[0].metadata.previous_state, 'setup_completed');
     assert.equal(audit[0].metadata.reason, 'müşteri talebi');
     assert.ok(audit[0].metadata.previous_completed_at);

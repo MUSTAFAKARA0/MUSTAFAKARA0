@@ -18,9 +18,10 @@ import type { AdminMedia } from '@/modules/media/server';
 import '@/lib/zod-tr';
 import { propertyPatchSchema, publishChecklist, type PropertyPatch } from '@/modules/properties/admin';
 import type { EditorData, EditorProperty } from '@/modules/properties/admin-queries';
-import { missingAreaText } from '@/modules/properties/area';
+import { istanbulDay } from '@/modules/billing/istanbul-day';
+import { isClosedStatus, isOffSite } from '@/modules/properties/closed-day';
 import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/constants';
-import { editorMissingAreas } from './area-warning';
+import { editorMissingInfo } from './area-warning';
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
@@ -52,7 +53,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const [conflict, setConflict] = useState(false);
-  const [areaConfirm, setAreaConfirm] = useState<ListingStatus | null>(null);
+  const [missingConfirm, setMissingConfirm] = useState<ListingStatus | null>(null);
   const [statusPending, setStatusPending] = useState<ListingStatus | null>(null);
 
   const readOnly = !perms.update || Boolean(values.deleted_at);
@@ -211,10 +212,10 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     void flush();
   }
 
-  /** Alan bilgisi eksik konut yayına ya da onaya giderken bir kez sorulur; kullanıcı bilerek devam edebilir */
+  /** Boş kalan bilgiler yayına ya da onaya giderken tek pencerede bir kez gösterilir; kullanıcı bu hâliyle devam edebilir */
   function changeStatus(status: ListingStatus) {
     if ((status === 'published' || status === 'pending') && missing.length) {
-      setAreaConfirm(status);
+      setMissingConfirm(status);
       return;
     }
     void applyStatus(status);
@@ -245,12 +246,20 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       status,
       slug: res.data.slug,
       updated_at: res.data.updatedAt,
+      status_changed_at: new Date().toISOString(),
+      // Geçiş uygulanmışsa veritabanı bugünün tarihini yazar, satıştan çıkınca siler
+      ...(v.closed_on === undefined ? {} : { closed_on: isClosedStatus(status) ? istanbulDay(new Date()) : null }),
       published_at: v.published_at ?? (status === 'published' ? new Date().toISOString() : null),
     }));
     toast.success(status === 'published' ? 'İlan yayınlandı.' : status === 'pending' ? 'İlan onaya gönderildi.' : 'İlan durumu güncellendi.');
   }
 
-  const missing = editorMissingAreas({ values, taxonomy });
+  function closedDateSaved(day: string, updatedAt: string) {
+    updatedAtRef.current = updatedAt;
+    setValues((v) => ({ ...v, closed_on: day, updated_at: updatedAt }));
+  }
+
+  const missing = editorMissingInfo({ values, taxonomy, perms });
   const readyCount = media.filter((m) => m.status === 'ready').length;
   const publishChecks = publishChecklist({ ...values, readyPhotos: readyCount });
   const complete: Record<EditorStepId, boolean> = {
@@ -264,7 +273,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   };
   const doneCount = EDITOR_STEPS.filter((s) => complete[s.id]).length;
   const stepIndex = EDITOR_STEPS.findIndex((s) => s.id === step);
-  const siteLink = listingSiteLink(siteBase, values);
+  const siteLink = listingSiteLink(siteBase, { ...values, offSite: isOffSite(values) });
   const isPublic = siteLink.kind === 'public';
 
   const ctx = useMemo<EditorCtx>(
@@ -374,7 +383,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
             {step === 'aciklama' && <StepDescription />}
             {step === 'seo' && <StepSeo siteHost={siteHost} />}
             {step === 'yayin' && (
-              <StepPublish siteBase={siteBase} onStatus={changeStatus} statusPending={statusPending} stats={data.stats} priceHistory={data.priceHistory} history={data.history} />
+              <StepPublish siteBase={siteBase} onStatus={changeStatus} statusPending={statusPending} stats={data.stats} priceHistory={data.priceHistory} history={data.history} onClosedDate={closedDateSaved} />
             )}
           </div>
 
@@ -396,24 +405,31 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       </div>
 
       <ConfirmDialog
-        open={areaConfirm !== null}
-        onOpenChange={(open) => !open && setAreaConfirm(null)}
-        title="Alan bilgisi eksik"
-        description={`${missingAreaText(missing)} Fiyatı görünen konut ilanında brüt ve net alan birlikte gösterilmelidir. İsterseniz bu hâliyle devam edebilirsiniz.`}
-        confirmLabel={areaConfirm === 'pending' ? 'Yine de onaya gönder' : 'Yine de yayınla'}
+        open={missingConfirm !== null}
+        onOpenChange={(open) => !open && setMissingConfirm(null)}
+        title="Boş kalan bilgiler"
+        description="Bu bilgileri yazmadınız; ilanda satırları çıkmaz. Bu bir hatırlatmadır, bu hâliyle devam edebilirsiniz."
+        confirmLabel={missingConfirm === 'pending' ? 'Yine de onaya gönder' : 'Yine de yayınla'}
         onConfirm={() => {
-          if (areaConfirm) void applyStatus(areaConfirm);
+          if (missingConfirm) void applyStatus(missingConfirm);
         }}
       >
+        <ul className="mt-4 max-h-64 list-disc space-y-1 overflow-y-auto rounded-xl bg-surface-muted py-3 pr-3 pl-8 text-[13.5px]">
+          {missing.map((m) => (
+            <li key={m.key} className="first-letter:uppercase">
+              {m.label}
+            </li>
+          ))}
+        </ul>
         <Button
           variant="soft"
           className="mt-4"
           onClick={() => {
-            setAreaConfirm(null);
+            setMissingConfirm(null);
             goTo('ozellikler');
           }}
         >
-          <PencilLine /> Alanı şimdi yaz
+          <PencilLine /> Eksikleri şimdi yaz
         </Button>
       </ConfirmDialog>
 

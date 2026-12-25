@@ -6,6 +6,7 @@ import type {
   LocationPrecision,
   PropertyCategory,
 } from '@/modules/properties/constants';
+import type { ListingExtras } from '@/modules/properties/listing-extras';
 import type { Feature } from '@/modules/properties/taxonomy';
 
 export interface PropertyImage extends MediaSource {
@@ -52,7 +53,7 @@ export interface PropertyCard {
 }
 
 /** İlan detay sayfası */
-export interface PropertyDetail extends PropertyCard {
+export interface PropertyDetail extends PropertyCard, ListingExtras {
   organizationId: string;
   description: string | null;
   seoTitle: string | null;

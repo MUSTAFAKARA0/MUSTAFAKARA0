@@ -17,6 +17,8 @@ import {
   type LocationPrecision,
   type PropertyCategory,
 } from '@/modules/properties/constants';
+import { isOffSite, type ClosedRow } from '@/modules/properties/closed-day';
+import { withClosedOn } from '@/modules/properties/closed-read';
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
 import { isDistrictCenter } from '@/modules/properties/location-display';
@@ -337,7 +339,8 @@ export async function getPropertiesByIds(orgId: string, ids: string[]): Promise<
   const { data, error } = await baseCardQuery(await client(orgId), orgId).in('status', ['published', 'sold', 'rented']).in('id', valid);
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  const cards = (await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now)).map((r) => toCard(r, now));
+  const rows = await withClosedOn(await client(orgId), orgId, await withDropCurrency(orgId, (data ?? []) as unknown as CardRow[], now));
+  const cards = rows.filter((r) => !isOffSite(r, new Date(now))).map((r) => toCard(r, now));
   return valid.map((id) => cards.find((c) => c.id === id)).filter((c): c is PropertyCard => Boolean(c));
 }
 
@@ -352,6 +355,7 @@ const DETAIL_SELECT = [
 ].join(', ');
 
 type DetailRow = Omit<CardRow, 'neighborhood'> &
+  Omit<ClosedRow, 'status'> &
   Record<string, unknown> & {
     organization_id: string;
     description: string | null;
@@ -381,6 +385,15 @@ type DetailRow = Omit<CardRow, 'neighborhood'> &
     zoning_status: string | null;
     floor_area_ratio: number | string | null;
     height_limit: string | null;
+    energy_class?: string | null;
+    occupancy_permit?: string | null;
+    has_encumbrance?: boolean | null;
+    toilet_count?: number | null;
+    share_status?: string | null;
+    share_numerator?: number | null;
+    share_denominator?: number | null;
+    crop_info?: string | null;
+    transit_distance_m?: number | null;
     og_media_id: string | null;
     images: PropertyImage[] | null;
     features: { feature: Feature | Feature[] | null }[] | null;
@@ -441,6 +454,15 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
     zoningStatus: row.zoning_status,
     floorAreaRatio: toNumber(row.floor_area_ratio),
     heightLimit: row.height_limit,
+    energyClass: row.energy_class ?? null,
+    occupancyPermit: row.occupancy_permit ?? null,
+    hasEncumbrance: row.has_encumbrance ?? null,
+    toiletCount: row.toilet_count ?? null,
+    shareStatus: row.share_status ?? null,
+    shareNumerator: row.share_numerator ?? null,
+    shareDenominator: row.share_denominator ?? null,
+    cropInfo: row.crop_info ?? null,
+    transitDistanceM: row.transit_distance_m ?? null,
     images,
     features: (row.features ?? [])
       .map((f) => one(f.feature))
@@ -451,7 +473,7 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
   };
 }
 
-/** Herkese açık ilan (yayında / satıldı / kiralandı) — istek başına tekilleştirilir */
+/** Herkese açık ilan (yayında ya da 3 günü dolmamış satılmış / kiralanmış) — istek başına tekilleştirilir */
 export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string): Promise<PropertyDetail | null> => {
   if (!isSupabaseConfigured()) return null;
   const { data, error } = await (await client(orgId))
@@ -464,7 +486,8 @@ export const getPublicPropertyBySlug = cache(async (orgId: string, slug: string)
     .eq('images.status', 'ready')
     .maybeSingle();
   if (error) throw new Error(`İlan yüklenemedi: ${error.message}`);
-  return data ? toDetail(data as unknown as DetailRow) : null;
+  const row = data as unknown as DetailRow | null;
+  return row && !isOffSite(row) ? toDetail(row) : null;
 });
 
 /**
@@ -494,7 +517,7 @@ export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Pro
     .eq('images.status', 'ready');
   if (error) throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   const now = Date.now();
-  const details = ((data ?? []) as unknown as DetailRow[]).map((r) => toDetail(r, now));
+  const details = ((data ?? []) as unknown as DetailRow[]).filter((r) => !isOffSite(r, new Date(now))).map((r) => toDetail(r, now));
   return valid.map((id) => details.find((d) => d.id === id)).filter((d): d is PropertyDetail => Boolean(d));
 }
 
@@ -511,7 +534,7 @@ export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: 
     .select('id, public_latitude, public_longitude, location_precision, neighborhood:neighborhoods(latitude, longitude)')
     .eq('organization_id', orgId)
     .in('id', valid)
-    .in('status', ['published', 'sold', 'rented'])
+    .eq('status', 'published')
     .is('deleted_at', null)
     .not('public_latitude', 'is', null)
     .not('public_longitude', 'is', null);

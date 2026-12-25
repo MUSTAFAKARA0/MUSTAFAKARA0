@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { mediaUrl } from '@/modules/media/variants';
 import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay } from '@/lib/format';
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
+import { extraRows } from '@/modules/properties/listing-extras';
 import { getPropertyForPreview } from '@/modules/properties/queries';
 import { brandingUrl } from '@/modules/media/variants';
 import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
@@ -49,6 +50,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
     { label: 'Otopark', value: p.parking ? (PARKING_LABELS[p.parking] ?? p.parking) : null },
     { label: 'Tapu', value: p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null },
     { label: 'Aidat', value: p.dues ? `${formatNumber(p.dues)} ₺` : null },
+    ...Object.values(extraRows(p)).flat().map(([label, value]) => ({ label, value })),
   ].filter((f): f is { label: string; value: string } => Boolean(f.value));
   const logo = brandingUrl(s?.logo_url);
 

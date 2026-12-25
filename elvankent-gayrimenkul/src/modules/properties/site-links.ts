@@ -39,9 +39,10 @@ export function officeSiteHost(siteBase: string | null | undefined): string {
 
 export function listingSiteLink(
   siteBase: string | null | undefined,
-  listing: { status: string; slug: string; id: string },
+  /** offSite: satılmış ve siteden kalkmış ilan (closed-day.ts); sitedeki sayfası 404'tür, önizleme verilir */
+  listing: { status: string; slug: string; id: string; offSite?: boolean },
 ): ListingSiteLink {
-  const kind = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(listing.status) ? 'public' : 'preview';
+  const kind = !listing.offSite && (PUBLIC_LISTING_STATUSES as readonly string[]).includes(listing.status) ? 'public' : 'preview';
   const path =
     kind === 'public' ? `/ilan/${encodeURIComponent(listing.slug)}` : `/onizleme/ilan/${encodeURIComponent(listing.id)}`;
   return { kind, href: officeSiteHref(siteBase, path) };

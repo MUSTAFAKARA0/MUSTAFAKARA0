@@ -270,6 +270,11 @@ export function ofisKosulu(kapsam, tabloAdi, takma, kimlik, derinlik = 0) {
  * platform yöneticisine açık tablo teslim edilmez. Okunabilse de sır / özet adlı ve ikili (bytea) sütunlar dışarıdadır.
  */
 export function teslimKarari(t) {
+  // İade tablosu yalnız konsola açıktır; ofis geçerli tutarı ve tarihi office_payments() ile okur, pakette de yalnız onlar vardır
+  if (t.ad === IADELER) {
+    const verilen = ['event_id', 'amount', 'currency', 'refunded_on'];
+    return { dahil: true, neden: null, sutunlar: verilen, haric: t.sutunlar.filter((s) => !verilen.includes(s.ad)).map((s) => ({ ad: s.ad, neden: 'platform iç alanı' })) };
+  }
   const ofiseAcik = t.politikalar.some((p) => !/is_super_admin/.test(p ?? '') || /org_ids|has_org_permission|organization_id|auth\.uid/.test(p));
   const haric = [];
   const sutunlar = [];
@@ -346,7 +351,7 @@ export const kabukAdi = (kimlik) => `saklanan-${kimlik.replaceAll('-', '').slice
  *   `kalan`  olduğu gibi kalan sütun ve nedeni · `sabit` şema boş bırakmaya izin vermediği için yer tutucu yazılan sütun (SQL)
  * `t` eski satırdır. Yalnız para hareketi olan ödeme satırı kalır; başarısız ve bekleyen deneme gider.
  * Elle dönem uzatmada geçerli kayıt son düzeltmedir (DUZELTMELER). Geçerli türü "ücretsiz" olan zincir ödeme sayılmaz ve kalmaz;
- * "havaleyle ödendi" olan özgün satır ve bütün düzeltmeleri kalır (kişi ve neden boşalır).
+ * "havaleyle ödendi" olan özgün satır, bütün düzeltmeleri ve iadeleri kalır (kişi ve neden boşalır).
  * Türü seçilmemiş, tutarı yazılmamış satır (eski uzatma) tahsilat olabilir de olmayabilir de; `tutarsiz: 'sil'` yalnız onları
  * dışarıda bırakır. Seçimi betik yapmaz, komutta yazılır (TUTARSIZ_SECIMLERI).
  */
@@ -370,22 +375,38 @@ export function gecerliIfade(kapsam, sutun, t = 't') {
   const son = `from public.${DUZELTMELER} d where d.event_id = ${t}.id`;
   return `(case when exists (select 1 ${son}) then (select d.${ad(sutun)} ${son} order by d.seq desc limit 1) else ${ozgun} end)`;
 }
+/** Havalenin iadeleri; refund_id başına seq en büyük olan geçerlidir, `voided` iade sayılmaz */
+export const IADELER = 'subscription_extension_refunds';
+/** Geçerli iade satırı olma koşulu (`t`: iade satırı) */
+export const gecerliIade = (t = 't') => `(not ${t}.voided and not exists (select 1 from public.${IADELER} y where y.refund_id = ${t}.refund_id and y.seq > ${t}.seq))`;
 const turIfadesi = (kapsam) => gecerliIfade(kapsam, 'extension_type');
-/** Yalnız platformun okuduğu işlem kayıtları (veritabanında audit_extension_platform_only); teslim paketine konmaz */
-export const PLATFORM_ISLEMLERI = ['subscription.extension_type', 'subscription.extension_corrected'];
+/** Yalnız platformun okuduğu işlem kayıtları (veritabanında audit_extension_platform_only, audit_refund_platform_only); teslim paketine konmaz */
+export const PLATFORM_ISLEMLERI = ['subscription.extension_type', 'subscription.extension_corrected', 'subscription.refund_added', 'subscription.refund_corrected'];
+/** Platformun yaptığı işlemin kodları (veritabanında audit_is_platform_action); teslim paketinde yapan "KARAYS" yazılır */
+export const PLATFORM_YAPAN = '^(subscription|organization|platform|design_family|plan)\\.';
 /**
  * Teslim paketinde satır düzeyi kural, ofisin üründe okuduğu gibi: `disarida` pakete girmeyen satırın koşulu (SQL), `deger` sütunun
  * yerine yazılacak ifade. Türü yazılı uzatmanın yalnız geçerli değeri verilir; belge numarası ve yazan verilmez.
  */
 export function teslimSatirKurali(kapsam, tablo) {
-  if (tablo === 'audit_logs') return { disarida: `t.action in (${PLATFORM_ISLEMLERI.map(metin).join(', ')})`, deger: {} };
-  if (tablo !== 'subscription_payment_events' || !turIfadesi(kapsam)) return { disarida: null, deger: {} };
+  if (tablo === IADELER) return { disarida: `not ${gecerliIade()}`, deger: {} };
+  if (tablo === 'audit_logs') {
+    // Geçiş (IK) uygulanmışsa satırda ad zaten yoktur; uygulanmamışsa paket yine vermez
+    const platform = `((t.actor_id is not null or t.actor_label is not null) and (t.action ~ ${metin(PLATFORM_YAPAN)} or (exists (select 1 from public.profiles p where p.id = t.actor_id and p.is_super_admin)
+      and not exists (select 1 from public.organization_members m where m.organization_id = t.organization_id and m.user_id = t.actor_id and m.status = 'active'))))`;
+    return { disarida: `t.action in (${PLATFORM_ISLEMLERI.map(metin).join(', ')})`, deger: { actor_id: `(case when ${platform} then null else t.actor_id end)`, actor_label: `(case when ${platform} then 'KARAYS' else t.actor_label end)` } };
+  }
+  // Ödeme satırını yazan her zaman platformdur; ofise verilmez
+  const yazan = sutunuVar(kapsam, tablo, 'created_by') ? { created_by: 'null::uuid' } : {};
+  if (tablo !== 'subscription_payment_events') return { disarida: null, deger: {} };
+  if (!turIfadesi(kapsam)) return { disarida: null, deger: yazan };
   const uzatmada = (s, ifade) => `(case when t.extension_type is null then t.${ad(s)} else ${ifade} end)`;
   return {
     disarida: null,
     deger: {
       ...Object.fromEntries(['extension_type', 'amount', 'currency', 'paid_on'].map((s) => [s, gecerliIfade(kapsam, s)])),
-      ...Object.fromEntries(['document_no', 'created_by'].filter((s) => sutunuVar(kapsam, tablo, s)).map((s) => [s, uzatmada(s, 'null')])),
+      ...yazan,
+      ...Object.fromEntries(['document_no'].filter((s) => sutunuVar(kapsam, tablo, s)).map((s) => [s, uzatmada(s, 'null')])),
     },
   };
 }
@@ -456,6 +477,25 @@ export function saklananTanimi(kapsam, kimlik, { tutarsiz = 'sakla' } = {}) {
       },
       sabit: {},
       not: 'düzelten kişi ve neden (serbest metin) kalmaz',
+    },
+    {
+      tablo: IADELER,
+      kosul: `t.organization_id = ${K} and exists (select 1 from public.subscription_payment_events o where o.id = t.event_id and ${odemeKosulu.replace(/\bt\./g, 'o.')})`,
+      kalan: {
+        id: 'satır kimliği',
+        organization_id: 'ofis bağı',
+        event_id: 'iadesi yapılan ödeme satırı',
+        refund_id: 'iadenin kimliği',
+        seq: 'düzeltme sırası; en büyüğü geçerli',
+        voided: 'iade geçersiz sayıldı mı',
+        amount: 'iade tutarı',
+        currency: 'para birimi',
+        refunded_on: 'iade günü',
+        document_no: 'dekont ya da belge numarası',
+        created_at: 'kayıt anı',
+      },
+      sabit: {},
+      not: 'yazan kişi ve neden (serbest metin) kalmaz',
     },
     {
       tablo: 'org_billing_profiles',

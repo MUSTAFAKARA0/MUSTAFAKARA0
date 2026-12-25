@@ -8,6 +8,14 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
+do $koruma$
+begin
+  if to_regprocedure('public.office_payments(uuid)') is not null then
+    raise exception 'DUR: önce payment_refund (IK) geri alınır (bu paketin fonksiyonlarını kullanır)';
+  end if;
+end
+$koruma$;
+
 drop function if exists public.platform_set_trial_end(uuid, timestamptz);
 notify pgrst, 'reload schema';
 

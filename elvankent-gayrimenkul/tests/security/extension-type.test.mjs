@@ -18,6 +18,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 import { anon, makeWorld, missing, ok, psql, service } from '../support/security-org.mjs';
 
@@ -36,7 +37,7 @@ const duzelt = (client, olay, sira, odeme, neden = 'yanlış girildi') =>
   client.rpc('platform_correct_extension', { p_event: olay, p_expected_seq: sira, p_type: null, p_amount: null, p_paid_on: null, p_document_no: null, p_reason: neden, ...odeme });
 const olaylar = async (org) => ok(await service.from('subscription_payment_events').select('*').eq('organization_id', org).order('created_at'));
 const duzeltmeler = async (org) => ok(await service.from('subscription_extension_corrections').select('*').eq('organization_id', org).order('seq'));
-const kayitlar = async (org, action) => ok(await service.from('audit_logs').select('actor_id, metadata').eq('organization_id', org).eq('action', action).order('id'));
+const kayitlar = async (org, action) => Promise.all(ok(await service.from('audit_logs').select('id, actor_id, metadata').eq('organization_id', org).eq('action', action).order('id')).map(async (x) => ({ actor_id: await platformActor(service, x.id, x), metadata: x.metadata })));
 /** Ofisin bu işle ilgili bütün izleri */
 const iz = async (org) => psql(`select json_build_array(
   (select json_agg(t order by t.id) from public.subscriptions t where organization_id = '${org}'), (select json_agg(t order by t.id) from public.subscription_payment_events t where organization_id = '${org}'),

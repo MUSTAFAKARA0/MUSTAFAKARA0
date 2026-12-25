@@ -1,5 +1,5 @@
 /**
- * İlanda brüt ve net alan: fiyatı görünen konutta ikisi de yazılmalı; eksikse yayından önce uyarılır (yayın engellenmez).
+ * İlanda brüt ve net alan: fiyatlı konutta eksikse alanların yanında not çıkar. Yayından önceki tek liste: listing-extras.test.mjs (LE-03).
  * Ekran davranışı: tests/e2e/listing-details.spec.ts
  */
 import { describe, test } from 'node:test';
@@ -39,11 +39,11 @@ describe('ilan alan bilgisi', () => {
 
   test('LA-03 yayına götüren her yol uyarıyı sorar', () => {
     const editor = read('src/components/admin/editor/property-editor.tsx');
-    assert.match(editor, /if \(\(status === 'published' \|\| status === 'pending'\) && missing\.length\) \{\s*setAreaConfirm\(status\);\s*return;/);
+    assert.match(editor, /if \(\(status === 'published' \|\| status === 'pending'\) && missing\.length\) \{\s*setMissingConfirm\(status\);\s*return;/);
     const callers = files('src').filter((f) => /setPropertyStatus\(/.test(read(f)) && !f.endsWith('actions/admin-properties.ts'));
     assert.deepEqual(callers, ['src/components/admin/editor/property-editor.tsx'], 'yeni durum çağrısı uyarıyı da sormalı');
     const action = read('src/app/actions/admin-properties.ts').split('export async function bulkPropertyAction(')[1];
-    assert.ok(action.indexOf('areaWarnings') > 0 && action.indexOf('areaWarnings') < action.indexOf("rpc('bulk_property_action'"), 'toplu yayın: uyarı işlemden önce');
+    assert.ok(action.indexOf('missingInfo: warnings') > 0 && action.indexOf('missingInfo: warnings') < action.indexOf("rpc('bulk_property_action'"), 'toplu yayın: uyarı işlemden önce');
     assert.match(action, /act === 'publish' \|\| act === 'restore'/);
   });
 });

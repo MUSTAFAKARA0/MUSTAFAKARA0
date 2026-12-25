@@ -127,6 +127,7 @@ test('KF-01 listede olmayan mahalle: mahallesiz kayıt ve yayın, ortak liste de
       values ('${S.org}', '${id}', 'property_photo', 'ready', '/demo/living-room', '{320,640,960,1440,1920}', 1920, 1280, 0, true); commit;`);
   await page.goto(`/admin/ilanlar/${id}?adim=yayin`);
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
+  await page.getByRole('alertdialog', { name: 'Boş kalan bilgiler' }).getByRole('button', { name: 'Yine de yayınla' }).click();
   await expect(page.getByText('İlan yayınlandı.')).toBeVisible({ timeout: 30_000 });
   expect(psql(`select status from public.properties where id = '${id}'`)).toBe('published');
 });

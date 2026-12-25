@@ -23,6 +23,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { platformActor } from '../support/platform-actor.mjs';
 import { elevateToAal2 } from '../support/platform-admin.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -74,7 +75,7 @@ const rows = async (org) => {
 };
 const current = async (org) => (await rows(org)).filter((s) => ['trialing', 'active', 'past_due'].includes(s.status));
 const audits = async (org) => {
-  const r = await service.from('audit_logs').select('actor_id, metadata').eq('organization_id', org).eq('action', 'subscription.trial_plan_changed');
+  const r = await service.from('audit_logs').select('id, actor_id, metadata').eq('organization_id', org).eq('action', 'subscription.trial_plan_changed');
   assert.ifError(r.error);
   return r.data;
 };
@@ -176,7 +177,7 @@ describe('TP denemede paket değişikliği tek işlemde', () => {
     assert.equal((await rows(org)).find((s) => s.id === old.id).status, 'cancelled');
     const log = await audits(org);
     assert.equal(log.length, 1);
-    assert.equal(log[0].actor_id, admin.id);
+    assert.equal(await platformActor(service, log[0].id, log[0]), admin.id);
     assert.equal(log[0].metadata.plan_from, 'baslangic');
     assert.equal(log[0].metadata.plan_to, 'kurumsal');
     assert.equal(new Date(log[0].metadata.trial_ends_at).getTime(), new Date(old.trial_ends_at).getTime());

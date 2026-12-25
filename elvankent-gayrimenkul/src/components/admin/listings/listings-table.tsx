@@ -31,7 +31,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { bulkPropertyAction, duplicateProperty, type BulkAction, type BulkResult } from '@/app/actions/admin-properties';
 import { formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { missingAreaText } from '@/modules/properties/area';
+import { missingInfoText } from '@/modules/properties/missing-info';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { AdminListRow } from '@/modules/properties/admin-queries';
 import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
@@ -196,7 +196,7 @@ export function ListingsTable({
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<{ ids: string[]; action: BulkAction } | null>(null);
-  const [areaConfirm, setAreaConfirm] = useState<{ ids: string[]; action: BulkAction; items: NonNullable<BulkResult['areaWarnings']> } | null>(null);
+  const [missingConfirm, setMissingConfirm] = useState<{ ids: string[]; action: BulkAction; items: NonNullable<BulkResult['missingInfo']> } | null>(null);
   const [failures, setFailures] = useState<{ result: BulkResult; action: BulkAction } | null>(null);
   const [pending, startTransition] = useTransition();
   const titles = useMemo(() => new Map(rows.map((r) => [r.id, `${r.referenceNo} · ${r.title}`])), [rows]);
@@ -210,14 +210,14 @@ export function ListingsTable({
       return next;
     });
 
-  async function run(ids: string[], action: BulkAction, areasSeen = false) {
-    const res = await bulkPropertyAction(ids, action, areasSeen);
+  async function run(ids: string[], action: BulkAction, missingSeen = false) {
+    const res = await bulkPropertyAction(ids, action, missingSeen);
     if (!res.ok) {
       toast.error(res.error);
       return false;
     }
-    if (res.data.areaWarnings) {
-      setAreaConfirm({ ids, action, items: res.data.areaWarnings });
+    if (res.data.missingInfo) {
+      setMissingConfirm({ ids, action, items: res.data.missingInfo });
       return true;
     }
     const { done, failed } = res.data;
@@ -326,6 +326,7 @@ export function ListingsTable({
                 </td>
                 <td className="px-3 py-3">
                   <ListingStatusBadge status={row.status} deleted={Boolean(row.deletedAt)} />
+                  {row.closedNote && <span className="mt-1 block max-w-[9.5rem] text-[12px] leading-tight text-muted-foreground">{row.closedNote}</span>}
                 </td>
                 <td className="numeric px-3 py-3 text-right font-semibold whitespace-nowrap">{formatListingPrice(row.price, row.currency, row.listingType)}</td>
                 <td className="hidden px-3 py-3 text-[13px] text-muted-foreground xl:table-cell">{row.location || '—'}</td>
@@ -380,6 +381,7 @@ export function ListingsTable({
                 <ListingStatusBadge status={row.status} deleted={Boolean(row.deletedAt)} />
                 {row.isDemo && <Badge variant="neutral">Demo</Badge>}
                 {row.isFeatured && <Badge variant="accent-soft">Öne çıkan</Badge>}
+                {row.closedNote && <span className="text-[12px] text-muted-foreground">{row.closedNote}</span>}
               </div>
             </div>
             <RowMenu row={row} trash={trash} siteBase={siteBase} perms={perms} onAction={request} onDuplicate={duplicate} />
@@ -433,20 +435,20 @@ export function ListingsTable({
         </ConfirmDialog>
       )}
 
-      {areaConfirm && (
+      {missingConfirm && (
         <ConfirmDialog
           open
-          onOpenChange={(open) => !open && setAreaConfirm(null)}
-          title="Alan bilgisi eksik"
-          description={`${areaConfirm.items.length} konut ilanında brüt ya da net alan yazılmamış. Fiyatı görünen konut ilanında ikisi birlikte gösterilmelidir. Henüz hiçbir ilana işlem yapılmadı.`}
-          confirmLabel={areaConfirm.action === 'restore' ? 'Yine de geri yükle' : 'Yine de yayınla'}
-          onConfirm={() => run(areaConfirm.ids, areaConfirm.action, true)}
+          onOpenChange={(open) => !open && setMissingConfirm(null)}
+          title="Boş kalan bilgiler"
+          description={`${missingConfirm.items.length} ilanda boş kalan bilgi var; ilanda satırları çıkmaz. Bu bir hatırlatmadır, bu hâliyle devam edebilirsiniz. Henüz hiçbir ilana işlem yapılmadı.`}
+          confirmLabel={missingConfirm.action === 'restore' ? 'Yine de geri yükle' : 'Yine de yayınla'}
+          onConfirm={() => run(missingConfirm.ids, missingConfirm.action, true)}
         >
           <ul className="mt-4 max-h-60 space-y-2 overflow-y-auto text-[13px]">
-            {areaConfirm.items.map((x) => (
+            {missingConfirm.items.map((x) => (
               <li key={x.id} className="rounded-xl bg-warning-soft px-3 py-2 text-warning">
                 <span className="line-clamp-1 font-semibold">{x.label}</span>
-                {missingAreaText(x.missing)}
+                {missingInfoText(x.missing)}
               </li>
             ))}
           </ul>

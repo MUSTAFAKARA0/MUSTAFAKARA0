@@ -26,7 +26,7 @@ export default async function PlatformLogsPage({ searchParams }: PageProps<'/pla
   const days = DAYS.includes(Number(firstParam(sp.tarih))) ? Number(firstParam(sp.tarih)) : undefined;
   const q = firstParam(sp.q);
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
-  const [orgs, { rows, total, pageCount }] = await Promise.all([listPlatformOrgs(session), listAuditLogs(session.supabase, { orgId, category, days, q, page })]);
+  const [orgs, { rows, total, pageCount }] = await Promise.all([listPlatformOrgs(session), listAuditLogs(session.supabase, { viewer: 'platform', orgId, category, days, q, page })]);
   const orgNames = new Map(orgs.map((o) => [o.id, o.name]));
   const hrefFor = (p: number) => {
     const params = new URLSearchParams();

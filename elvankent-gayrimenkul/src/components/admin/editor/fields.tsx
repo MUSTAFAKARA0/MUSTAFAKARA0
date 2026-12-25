@@ -200,7 +200,7 @@ export function SearchField({
 }
 
 /** Evet / Hayır / Belirtilmemiş seçimi (null = bilgi girilmedi) */
-export function TriState({ label, value, onChange, disabled }: { label: string; value: boolean | null; onChange: (v: boolean | null) => void; disabled?: boolean }) {
+export function TriState({ label, yes = 'Evet', no = 'Hayır', value, onChange, disabled }: { label: string; yes?: string; no?: string; value: boolean | null; onChange: (v: boolean | null) => void; disabled?: boolean }) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2.5">
@@ -209,8 +209,8 @@ export function TriState({ label, value, onChange, disabled }: { label: string; 
       </span>
       <span className="inline-flex shrink-0 rounded-lg bg-surface-muted p-0.5">
         {[
-          { v: true, l: 'Evet' },
-          { v: false, l: 'Hayır' },
+          { v: true, l: yes },
+          { v: false, l: no },
         ].map((o) => (
           <button
             key={o.l}

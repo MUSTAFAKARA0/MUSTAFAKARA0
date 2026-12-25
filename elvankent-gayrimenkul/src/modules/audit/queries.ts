@@ -1,10 +1,13 @@
 import 'server-only';
 import { AUDIT_CATEGORIES, type AuditCategory } from '@/modules/audit/labels';
+import { officeActorLabel, PLATFORM_ACTOR } from '@/modules/audit/platform-actor';
 import type { DB } from '@/lib/supabase/server';
 
 export const AUDIT_PAGE_SIZE = 50;
 
 export interface AuditFilters {
+  /** Kim okuyor: ofise platform işleminde "KARAYS", konsola gerçek ad gösterilir */
+  viewer: 'office' | 'platform';
   /** null → platform (organizasyonsuz) kayıtlar; undefined → tümü (yalnızca süper admin) */
   orgId?: string | null;
   category?: AuditCategory;
@@ -47,5 +50,20 @@ export async function listAuditLogs(db: DB, f: AuditFilters) {
   const { data, count, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + AUDIT_PAGE_SIZE - 1);
   if (error && error.code !== 'PGRST103') throw new Error(`Kayıtlar yüklenemedi: ${error.message}`);
   const total = count ?? 0;
-  return { rows: (data ?? []) as AuditEntry[], total, pageCount: Math.ceil(total / AUDIT_PAGE_SIZE) };
+  const entries = (data ?? []) as AuditEntry[];
+  const rows = f.viewer === 'office' ? entries.map((r) => ({ ...r, actor_label: officeActorLabel(r.action, r.actor_label) })) : await withRealActors(db, entries);
+  return { rows, total, pageCount: Math.ceil(total / AUDIT_PAGE_SIZE) };
+}
+
+/** Konsol: "KARAYS" yazılmış satırda gerçek yapan ayrı tablodadır (bekleyen geçiş IK; RLS: yalnız süper yönetici). Okunamazsa "KARAYS" kalır. */
+async function withRealActors(db: DB, rows: AuditEntry[]): Promise<AuditEntry[]> {
+  const ids = rows.filter((r) => r.actor_id === null && r.actor_label === PLATFORM_ACTOR).map((r) => r.id);
+  if (!ids.length) return rows;
+  const { data, error } = await db.from('audit_platform_actors').select('audit_id, actor_id, actor_label').in('audit_id', ids);
+  if (error) console.warn(JSON.stringify({ event: 'audit_platform_actors_read_failed', code: error.code ?? null }));
+  const real = new Map((data ?? []).map((a) => [a.audit_id, a]));
+  return rows.map((r) => {
+    const a = real.get(r.id);
+    return a ? { ...r, actor_id: a.actor_id, actor_label: a.actor_label ?? 'Hesabı silinmiş yönetici' } : r;
+  });
 }

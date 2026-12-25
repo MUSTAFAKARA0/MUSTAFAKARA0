@@ -311,6 +311,7 @@ test('PJ-4: alan adında sahip 2 fotoğraflı ilan oluşturup yayınlar; ilan of
 
   await page.getByRole('button', { name: /Yayınlama/ }).first().click();
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
+  await page.getByRole('alertdialog', { name: 'Boş kalan bilgiler' }).getByRole('button', { name: 'Yine de yayınla' }).click();
   await expect(page.getByText('İlan yayınlandı.')).toBeVisible({ timeout: 30_000 });
   const siteHref = (await page.locator('a[target="_blank"][href*="/ilan/"]:not([href*="/onizleme/"])').first().getAttribute('href')) ?? '';
   expect(siteHref).toMatch(/^https?:\/\/[^/]+\/ilan\/[a-z0-9-]+$/); // KT-01: bağlantı ofisin site adresine mutlak
