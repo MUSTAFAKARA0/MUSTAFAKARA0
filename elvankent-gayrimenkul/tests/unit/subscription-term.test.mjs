@@ -100,6 +100,9 @@ function fakeSession(aal, rpcResult = { data: null, error: null }) {
 }
 const ORG = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2027-01-15T07:00:00Z');
+const UCRETSIZ = { type: 'free', amount: '', paidOn: '', documentNo: '' };
+/** Süresiz abonelik: bitiş vermek dönemi ileri almaz, ödeme bilgisi istenmez */
+const ILERI_DEGIL = async () => ({ planId: 'profesyonel', status: 'active', trialEndsAt: null, renewalAt: null });
 
 describe('ST plan atama eylemi (sahte istemci)', () => {
   test('O-1 aal1 süper yönetici: veritabanına gidilmez, anlaşılır Türkçe hata', async () => {
@@ -116,25 +119,26 @@ describe('ST plan atama eylemi (sahte istemci)', () => {
     assert.deepEqual(calls, []);
   });
 
-  test('D-5 yeni kod + eski veritabanı (PGRST202): açık hata, tek çağrı, başka yazım yok', async () => {
+  test('D-5 yeni kod + eski veritabanı (PGRST202): açık hata, dönemi ileri almayan atama iki fonksiyonu sırayla yoklar, başka yazım yok', async () => {
     const { session, calls } = fakeSession('aal2', { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.platform_set_org_plan(p_org, p_plan, p_renewal_at, p_status) in the schema cache' } });
-    const res = await runAction(() => assignOrganizationPlan(session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15' }, NOW));
+    const res = await runAction(() => assignOrganizationPlan(session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15', readCurrent: ILERI_DEGIL }, NOW));
     assert.equal(res.ok, false);
     assert.equal(res.code, 'renewal_unavailable');
     assert.match(res.error, /bekleyen migration ST/);
-    assert.deepEqual(calls, [['rpc', 'platform_set_org_plan', { p_org: ORG, p_plan: 'profesyonel', p_status: 'active', p_renewal_at: '2027-02-15T20:59:59.000Z' }]]);
+    const args = { p_org: ORG, p_plan: 'profesyonel', p_status: 'active', p_renewal_at: '2027-02-15T20:59:59.000Z' };
+    assert.deepEqual(calls, [['rpc', 'platform_set_org_plan_typed', args], ['rpc', 'platform_set_org_plan', args]]);
   });
 
   test('aal2: Aktif dönem sonuyla, deneme dönem sonusuz gider; veritabanı reddi anlaşılır iletilir', async () => {
     const ok = fakeSession('aal2');
-    assert.equal((await runAction(() => assignOrganizationPlan(ok.session, { orgId: ORG, plan: 'profesyonel', status: 'trialing', renewalDay: '2027-02-15' }, NOW))).ok, true);
-    assert.deepEqual(ok.calls, [['rpc', 'platform_set_org_plan', { p_org: ORG, p_plan: 'profesyonel', p_status: 'trialing' }]]);
+    assert.equal((await runAction(() => assignOrganizationPlan(ok.session, { orgId: ORG, plan: 'profesyonel', status: 'trialing', renewalDay: '2027-02-15', payment: UCRETSIZ }, NOW))).ok, true);
+    assert.deepEqual(ok.calls, [['rpc', 'platform_set_org_plan_typed', { p_org: ORG, p_plan: 'profesyonel', p_status: 'trialing', p_type: 'free' }]]);
     const forbidden = fakeSession('aal2', { data: null, error: { code: '42501', message: 'forbidden' } });
-    const r = await runAction(() => assignOrganizationPlan(forbidden.session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15' }, NOW));
+    const r = await runAction(() => assignOrganizationPlan(forbidden.session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15', payment: UCRETSIZ }, NOW));
     assert.equal(r.code, 'forbidden');
     assert.equal(r.error, PLAN_AAL2_REQUIRED);
     const invalid = fakeSession('aal2', { data: null, error: { code: 'P0001', message: 'invalid_renewal_at' } });
-    assert.equal((await runAction(() => assignOrganizationPlan(invalid.session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15' }, NOW))).code, 'invalid_renewal_at');
+    assert.equal((await runAction(() => assignOrganizationPlan(invalid.session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15', payment: UCRETSIZ }, NOW))).code, 'invalid_renewal_at');
   });
 
   test('istemci doğrulaması veritabanından önce: "bugün", geçersiz kurum ve plan reddedilir', async () => {
@@ -157,8 +161,8 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     const fn = src.slice(src.indexOf('export async function setOrganizationPlan'), src.indexOf('export async function setOrganizationTrialEnd'));
     assert.match(fn, /setOrganizationPlan\(\s*orgId: string,\s*plan: string,\s*status: string,\s*renewalDay\?: string \| null,\s*confirmed\?: boolean,/);
     assert.match(fn, /^\s+const session = await requireSuperAdmin\(\);/m);
-    assert.match(fn, /await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, readCurrent \}\);/);
-    assert.ok(fn.indexOf('requireSuperAdmin()') < fn.indexOf('listPlatformOrgs(session)'), 'önce yetki');
+    assert.match(fn, /await assignOrganizationPlan\(session, \{ orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, payment, readCurrent \}\);/);
+    assert.ok(fn.includes('currentSubscription(session') && fn.indexOf('requireSuperAdmin()') < fn.indexOf('currentSubscription(session'), 'önce yetki');
     const mod = read('src/modules/billing/plan-assign.ts');
     assert.match(mod, /session\.mfa\.aal !== 'aal2'/);
     assert.match(mod, /p_renewal_at: renewalAt/);
@@ -173,14 +177,14 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(form, /sub === 'active'/);
     assert.match(form, /RENEWAL_PRESETS\.map/);
     assert.match(form, /presetRenewalDay\(/);
-    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null, confirmed, seenTrial\)/);
+    assert.match(form, /setOrganizationPlan\(orgId, plan, sub, sub === 'active' \? renewal : null, confirmed, seenTrial, forward \? payment\.value : null\)/);
     assert.match(form, /required/);
     // D-6: yarın … bugün+399 (sunucu sınırıyla aynı)
     assert.match(form, /min=\{bounds\.min\}/);
     assert.match(form, /max=\{bounds\.max\}/);
     // O-1: aal1 oturumda form gönderilemez, neden yazılır
     assert.match(form, /data-testid="plan-aal2-required"/);
-    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed\}/);
+    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed \|\| periodClosed\}/);
   });
 
   test('organizasyon sayfası süresiz aktif aboneliği uyarır ve dönem sonunu gösterir', () => {

@@ -14,7 +14,8 @@ import { siteOnlyRecordSummary } from '@/platform/features/site-only';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
-import { assignOrganizationPlan, type PlanAssignOutcome } from '@/modules/billing/plan-assign';
+import type { ExtensionPaymentInput } from '@/modules/billing/extension-payment';
+import { assignOrganizationPlan, setTrialEnd, type PlanAssignOutcome } from '@/modules/billing/plan-assign';
 import { listPlatformOrgs } from '@/modules/platform/queries';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
@@ -141,10 +142,17 @@ export async function setOrganizationSiteOnly(orgId: string, enabled: boolean): 
   }, enabled ? 'Ofis yalnız site ve ilan kipine alındı.' : 'Kip kapatıldı; müşteri bölümleri ve formlar yeniden açık.');
 }
 
+/** Güncel abonelik (süper yönetici subscriptions tablosunu doğrudan okuyamaz) */
+async function currentSubscription(session: Awaited<ReturnType<typeof requireSuperAdmin>>, orgId: string) {
+  const org = (await listPlatformOrgs(session)).find((o) => o.id === orgId);
+  if (!org) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
+  return { planId: org.plan_id ?? null, status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
+}
+
 /**
  * Plan ve abonelik durumu (yalnız süper admin, iki adımlı doğrulanmış (aal2) oturum; MFA zorunluluğu kapalı olsa bile).
  * "Aktif" atamada dönem sonu ZORUNLU (bekleyen migration ST): dönem sonu olmayan aktif abonelik veritabanında süresiz tam hak
- * sayılır. Süreyi kısaltan / baştan başlatan atama `confirmed` ister. Süren denemede paket değişikliği bitişi korur; `seenTrial` ekranda
+ * sayılır. Dönemi ileri alan atama ücretsiz / havale seçimi (`payment`) ister. Süreyi kısaltan / baştan başlatan atama `confirmed` ister. Süren denemede paket değişikliği bitişi korur; `seenTrial` ekranda
  * görünen denemedir, arada değişmişse hiçbir şey yazılmaz. Gövde ve hata eşlemesi: modules/billing/plan-assign.ts (birim testi sahte istemciyle). Sınır veritabanında da denetlenir.
  */
 export async function setOrganizationPlan(
@@ -154,16 +162,13 @@ export async function setOrganizationPlan(
   renewalDay?: string | null,
   confirmed?: boolean,
   seenTrial?: { plan: string; endsAt: string } | null,
+  payment?: ExtensionPaymentInput | null,
 ): Promise<ActionResult<PlanAssignOutcome>> {
   const res = await runAction(async () => {
     const session = await requireSuperAdmin();
     const seen = z.object({ plan: z.string().max(40), endsAt: z.string().max(40) }).nullish().parse(seenTrial);
-    const readCurrent = async () => {
-      const org = (await listPlatformOrgs(session)).find((o) => o.id === orgId);
-      if (!org) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
-      return { planId: org.plan_id ?? null, status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
-    };
-    const outcome = await assignOrganizationPlan(session, { orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, readCurrent });
+    const readCurrent = () => currentSubscription(session, orgId);
+    const outcome = await assignOrganizationPlan(session, { orgId, plan, status, renewalDay, confirmed: confirmed === true, seenTrial: seen, payment, readCurrent });
     refreshTenants(orgId);
     return outcome;
   }, 'Plan güncellendi.');
@@ -172,20 +177,14 @@ export async function setOrganizationPlan(
 
 /**
  * PILOT · güncel deneme aboneliğinin bitiş tarihini belirler (bekleyen migration H; plan/durum/limit değişmez).
- * Tarih yerel gün olarak gelir (YYYY-MM-DD) ve o günün sonu (İstanbul, UTC+3) olarak kaydedilir. Sınır veritabanında.
+ * Tarih yerel gün olarak gelir (YYYY-MM-DD) ve o günün sonu (İstanbul, UTC+3) olarak kaydedilir. Sınır veritabanında. Bitiş ileri
+ * alınıyorsa ücretsiz / havale seçimi zorunludur. Gövde: modules/billing/plan-assign.ts.
  */
-export async function setOrganizationTrialEnd(orgId: string, day: string): Promise<ActionResult<null>> {
+export async function setOrganizationTrialEnd(orgId: string, day: string, payment?: ExtensionPaymentInput | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
     if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
-    const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Geçerli bir tarih seçin.' }).parse(day);
-    const endsAt = new Date(`${date}T23:59:59+03:00`);
-    if (Number.isNaN(endsAt.getTime())) throw new ActionError('Geçerli bir tarih seçin.');
-    const { error } = await session.supabase.rpc('platform_set_trial_end', { p_org: orgId, p_ends_at: endsAt.toISOString() });
-    if (error?.message?.includes('invalid_trial_end')) throw new ActionError('Deneme bitişi en az 1 gün, en çok 365 gün sonrası olmalıdır.', 'invalid_trial_end');
-    if (error?.message?.includes('no_trial_subscription')) throw new ActionError('Bu ofisin etkin bir deneme aboneliği yok; önce planı "Deneme" durumunda atayın.', 'no_trial');
-    if (error?.code === 'PGRST202') throw new ActionError('Pilot süresi ayarı henüz etkin değil (bekleyen migration H).', 'trial_end_unavailable');
-    assertNoDbError(error);
+    await setTrialEnd(session, { orgId, day, payment, readCurrent: () => currentSubscription(session, orgId) });
     refreshTenants(orgId);
     return null;
   }, 'Deneme (pilot) bitiş tarihi güncellendi.');

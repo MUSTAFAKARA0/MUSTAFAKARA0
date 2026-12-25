@@ -6,11 +6,14 @@ import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
 import { createOrganization, setOrganizationPlan, setOrganizationTrialEnd } from '@/app/actions/platform';
+import { ExtensionPaymentFields, focusPaymentField, type PaymentFieldErrors } from '@/components/platform/extension-payment-fields';
 import { InitialInvitationResult } from '@/components/platform/owner-invitation';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/format';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
-import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
+import { EMPTY_PAYMENT, parseExtensionPayment, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
+import { istanbulDay } from '@/modules/billing/istanbul-day';
+import { currentEnd, initialPlanSelection, isAssignable, movesPeriodForward, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, renewalEndFromDay, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
 interface PlanFormProps {
@@ -24,8 +27,36 @@ interface PlanFormProps {
   termRule: string;
   /** platform_change_trial_plan bu ortamda var mı: yoksa süren denemede paket değişikliği kapalıdır */
   trialPlanReady: boolean;
+  /** platform_set_org_plan_typed bu ortamda var mı: yoksa dönemi ileri alan atama kapalıdır */
+  periodPathsReady: boolean;
   /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
   aal2: boolean;
+}
+
+/**
+ * Dönemi ileri alan işlemin "ücretsiz / havaleyle ödendi" seçimi ("Dönemi uzat" ile aynı alanlar ve aynı kayıt). `force`: veritabanı,
+ * ekranın ileri saymadığı bir değişiklikte seçim istedi (ör. iptal bildirimi olan süresiz abonelik).
+ */
+function usePeriodPayment(id: string) {
+  const [value, setValue] = useState<ExtensionPaymentInput>(EMPTY_PAYMENT);
+  const [errors, setErrors] = useState<PaymentFieldErrors>({});
+  const [forced, setForced] = useState(false);
+  /** Alanı belli olan ret o alanın altında gösterilir ve odak oraya gider */
+  function reject(code: string, message: string): boolean {
+    const field = paymentErrorField(code);
+    if (!field) return false;
+    if (code === 'extension_type_required') setForced(true);
+    setErrors({ [field]: message });
+    setTimeout(() => focusPaymentField(id, field));
+    return true;
+  }
+  /** Form gönderilmeden önceki denetim; geçerse true */
+  function check(): boolean {
+    setErrors({});
+    const p = parseExtensionPayment(value);
+    return p.ok || !reject(p.code, p.error);
+  }
+  return { value, forced, reject, check, fields: <ExtensionPaymentFields id={id} legend="Bu dönem nasıl veriliyor?" value={value} errors={errors} onChange={setValue} /> };
 }
 
 /** Seçimler mevcut paket, durum ve dönem sonuyla açılır; bu değerler değişince alanlar yeniden kurulur (key). */
@@ -43,8 +74,10 @@ function PlanFields({
   renewalAt,
   termRule,
   trialPlanReady,
+  periodPathsReady,
   aal2,
 }: PlanFormProps) {
+  const payment = usePeriodPayment('plan-payment');
   const router = useRouter();
   const [plan, setPlan] = useState(current ?? plans[0]?.id ?? '');
   const existing = { status, trialEndsAt, renewalAt };
@@ -63,18 +96,21 @@ function PlanFields({
   const busy = pending || refreshing;
   const keptTrialEnd = trialEndToKeep(existing, sub === 'trialing' ? 'trialing' : 'active', now);
   const trialPlanClosed = Boolean(keptTrialEnd) && !trialPlanReady;
+  const target = isAssignable(sub) ? sub : 'active';
+  const forward = !keptTrialEnd && ((sub !== 'active' || Boolean(renewal)) && movesPeriodForward(existing, target, sub === 'active' ? renewalEndFromDay(renewal) : null, now) || payment.forced);
+  const periodClosed = forward && !periodPathsReady;
   const base = end && end.getTime() > now.getTime() ? end : null;
 
   async function apply(confirmed: boolean): Promise<boolean> {
     setPending(true);
     try {
       const seenTrial = status === 'trialing' && trialEndsAt ? { plan: current ?? '', endsAt: trialEndsAt } : null;
-      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed, seenTrial);
+      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed, seenTrial, forward ? payment.value : null);
       if (!res.ok) {
         if (res.code === PLAN_CONFIRM_CODE && !confirmed) {
           setQuestion(res.error);
           setAsking(true);
-        } else toast.error(res.error);
+        } else if (!payment.reject(res.code ?? '', res.error)) toast.error(res.error);
         return false;
       }
       toast.success(res.message ?? 'Plan güncellendi.');
@@ -88,9 +124,11 @@ function PlanFields({
   return (
     <form
       data-testid="plan-form"
+      noValidate
       className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
       onSubmit={(e) => {
         e.preventDefault();
+        if (forward && !payment.check()) return;
         void apply(false);
       }}
     >
@@ -110,7 +148,7 @@ function PlanFields({
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed}>
+      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed || periodClosed}>
         Uygula
       </Button>
       {!aal2 && (
@@ -142,6 +180,17 @@ function PlanFields({
               );
             })}
           </div>
+        </div>
+      )}
+      {forward && aal2 && (
+        <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-2" data-testid="plan-period-payment">
+          {periodClosed ? (
+            <p data-testid="plan-period-closed" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground sm:col-span-2">
+              {PERIOD_PATHS_UNAVAILABLE}
+            </p>
+          ) : (
+            payment.fields
+          )}
         </div>
       )}
       <ConfirmDialog
@@ -257,31 +306,53 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
 }
 
 /** PILOT · deneme (pilot) bitiş tarihi; yalnız abonelik "Deneme" durumundayken gösterilir */
-export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsAt: string | null; termRule: string }) {
+export function TrialEndForm({ orgId, endsAt, termRule, periodPathsReady }: { orgId: string; endsAt: string | null; termRule: string; periodPathsReady: boolean }) {
   const router = useRouter();
-  const [day, setDay] = useState(endsAt ? new Date(endsAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : '');
+  const payment = usePeriodPayment('trial-payment');
+  const currentDay = endsAt ? istanbulDay(new Date(endsAt)) : '';
+  const [day, setDay] = useState(currentDay);
+  const forward = Boolean(day) && (day > currentDay || payment.forced);
+  const periodClosed = forward && !periodPathsReady;
   const [pending, setPending] = useState(false);
-  const [, startTransition] = useTransition();
+  // Kaydettikten sonraki tazeleme formu yeniden kurar (key): bitene kadar kilitli kalır ki arada yazılan tarih sessizce silinmesin
+  const [refreshing, startTransition] = useTransition();
+  const busy = pending || refreshing;
   return (
     <form
       data-testid="trial-end-form"
+      noValidate
       className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (forward && !payment.check()) return;
         setPending(true);
-        const res = await setOrganizationTrialEnd(orgId, day);
+        const res = await setOrganizationTrialEnd(orgId, day, forward ? payment.value : null);
         setPending(false);
-        if (!res.ok) return void toast.error(res.error);
+        if (!res.ok) {
+          if (!payment.reject(res.code ?? '', res.error)) toast.error(res.error);
+          return;
+        }
         toast.success(res.message ?? 'Güncellendi.');
         startTransition(() => router.refresh());
       }}
     >
       <Field label="Deneme / pilot bitişi" htmlFor="org-trial-end" hint={`Ödeme alınmaz; en çok 365 gün. ${termRule}`}>
-        <Input id="org-trial-end" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
+        <Input id="org-trial-end" type="date" value={day} disabled={busy} onChange={(e) => setDay(e.target.value)} required />
       </Field>
-      <Button type="submit" variant="outline" loading={pending} disabled={!day}>
+      <Button type="submit" variant="outline" loading={busy} disabled={!day || periodClosed}>
         Bitişi kaydet
       </Button>
+      {forward && (
+        <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2" data-testid="trial-period-payment">
+          {periodClosed ? (
+            <p data-testid="trial-period-closed" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground sm:col-span-2">
+              {PERIOD_PATHS_UNAVAILABLE}
+            </p>
+          ) : (
+            payment.fields
+          )}
+        </div>
+      )}
     </form>
   );
 }

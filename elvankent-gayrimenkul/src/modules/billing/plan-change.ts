@@ -26,6 +26,10 @@ export const PLAN_CONFIRM_CODE = 'plan_confirmation_required';
 /** TP bekleyen migration'ı uygulanana kadar süren denemede paket değişikliği kapalıdır (form ve sunucu aynı metni kullanır) */
 export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez.';
 
+/** IK bekleyen migration'ı uygulanana kadar dönemi ileri alan plan ve deneme işlemi kapalıdır (form ve sunucu aynı metni kullanır) */
+export const PERIOD_PATHS_UNAVAILABLE =
+  'Dönemi ileri alan değişiklik şimdilik kapalı: ücretsiz mi, havaleyle mi olduğunun yazılacağı veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
+
 /** platform_set_org_plan'ın yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
 
@@ -54,6 +58,21 @@ export function trialEndToKeep(sub: CurrentSubscription | null, target: Assignab
   if (target !== 'trialing' || sub?.status !== 'trialing') return null;
   const end = currentEnd(sub);
   return end && end.getTime() > now.getTime() ? end : null;
+}
+
+/**
+ * Atama dönem sonunu İLERİ alıyor mu (Türkiye günü olarak; veritabanı: platform_set_org_plan_typed). İleri alıyorsa ücretsiz / havale
+ * seçimi zorunludur. Süresiz aboneliğe bitiş vermek ve dönem sonu yazmayan "Ödeme gecikmiş" ileri değildir; güncel abonelik ya da bilinen
+ * bitiş yoksa verilen her dönem ileridir.
+ */
+export function movesPeriodForward(sub: CurrentSubscription | null, target: AssignableStatus, renewalEnd: Date | null, now: Date = new Date()): boolean {
+  if (target === 'past_due' || trialEndToKeep(sub, target, now)) return false;
+  const next = target === 'active' ? renewalEnd : new Date(now.getTime() + NEW_TRIAL_DAYS * 86_400_000);
+  if (!next) return false;
+  if (!sub || !isAssignable(sub.status)) return true;
+  const end = currentEnd(sub);
+  if (!end) return sub.status !== 'active';
+  return istanbulDay(next) > istanbulDay(end);
 }
 
 /** Atama mevcut süreyi kısaltıyor, siliyor ya da baştan başlatıyorsa onay metni; aksi hâlde null. */

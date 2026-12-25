@@ -71,6 +71,9 @@ describe('G-05 form mevcut durum ve tarihle açılır', () => {
   });
 });
 
+/** Dönemi ileri alan atamada zorunlu seçim (kuralları: tests/unit/payment-refund.test.mjs) */
+const UCRETSIZ = { type: 'free', amount: '', paidOn: '', documentNo: '' };
+
 /** Yanıtlar: fonksiyon adı → hata; data: fonksiyon adı → dönüş */
 function fake(errors = {}, aal = 'aal2', data = {}) {
   const calls = [];
@@ -113,14 +116,16 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
       assert.deepEqual(f.calls.map((c) => c[0]), ['platform_change_trial_plan']);
     }
     const src = read('src/modules/billing/plan-assign.ts');
-    assert.doesNotMatch(src, /platform_set_trial_end/, 'iki adımlı geri yazma yolu kodda kalmadı');
+    const degisiklik = src.slice(src.indexOf('async function changeTrialPlan'), src.indexOf('export interface TrialEndInput'));
+    assert.ok(degisiklik.length > 0);
+    assert.doesNotMatch(degisiklik, /platform_set_trial_end/, 'iki adımlı geri yazma yolu kodda kalmadı');
   });
 
   test('"Aktif" atama fonksiyon yokken de çalışır', async () => {
     const f = fake({ platform_change_trial_plan: { code: 'PGRST202' } });
-    const res = await assign(f, { status: 'active', renewalDay: '2027-04-20', seenTrial: seen, readCurrent: async () => trial(at(60)) });
+    const res = await assign(f, { status: 'active', renewalDay: '2027-04-20', seenTrial: seen, payment: UCRETSIZ, readCurrent: async () => trial(at(60)) });
     assert.deepEqual(res.data, { result: 'assigned' });
-    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_org_plan']);
+    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_org_plan_typed']);
   });
 
   test('abonelik arada değişmişse açıklanır, yazılmaz (veritabanı reddi ve sunucunun okuduğu durum)', async () => {
@@ -151,11 +156,11 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
 
   test('bitmiş denemede yeni 14 günlük deneme yalnız onayla açılır', async () => {
     const f = fake();
-    const ended = { status: 'trialing', seenTrial: { plan: 'baslangic', endsAt: at(-2) }, readCurrent: async () => trial(at(-2)) };
+    const ended = { status: 'trialing', payment: UCRETSIZ, seenTrial: { plan: 'baslangic', endsAt: at(-2) }, readCurrent: async () => trial(at(-2)) };
     assert.equal((await assign(f, ended)).code, PLAN_CONFIRM_CODE);
     assert.deepEqual(f.calls, []);
     assert.deepEqual((await assign(f, { ...ended, confirmed: true })).data, { result: 'assigned' });
-    assert.deepEqual(f.calls.map((c) => c[0]), ['platform_set_org_plan']);
+    assert.deepEqual(f.calls.map((c) => [c[0], c[1].p_type]), [['platform_set_org_plan_typed', 'free']]);
   });
 
   test('atamadan sonraki tazeleme bitene kadar form kilitli (arada yapılan seçim silinmez)', () => {
@@ -170,7 +175,7 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     const src = read('src/components/platform/org-controls.tsx');
     assert.match(src, /const seenTrial = status === 'trialing' && trialEndsAt \? \{ plan: current \?\? '', endsAt: trialEndsAt \} : null;/);
     assert.match(src, /const trialPlanClosed = Boolean\(keptTrialEnd\) && !trialPlanReady;/);
-    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed\}/);
+    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed \|\| periodClosed\}/);
     assert.match(src, /trialPlanReady \? `Paket değişse de deneme bitişi korunur[^\n]*: TRIAL_PLAN_UNAVAILABLE\}/);
     assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialPlanChangeAvailable\(session\.supabase\)/);
   });
