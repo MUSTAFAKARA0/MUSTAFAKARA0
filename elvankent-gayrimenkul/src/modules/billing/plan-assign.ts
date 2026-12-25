@@ -113,13 +113,15 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
     return changeTrialPlan(session.supabase, input.orgId, planId, input.seenTrial ?? { plan: current.planId ?? '', endsAt: current.trialEndsAt ?? '' });
   }
   const forward = movesPeriodForward(current, subStatus, renewalEnd, now);
-  const payment = paymentArgs(forward, input.payment, now);
+  // Bitişi görünmeyen aktif abonelikte iptal bildirimi olabilir (konsol okumaz): seçim gelmişse ileri olup olmadığına veritabanı karar verir
+  const endUnknown = current?.status === 'active' && !currentEnd(current) && subStatus !== 'past_due' && !!input.payment?.type;
+  const payment = paymentArgs(forward || endUnknown, input.payment, now);
   const warning = planChangeWarning(current, subStatus, renewalEnd, now);
   if (warning && !input.confirmed) throw new ActionError(warning, PLAN_CONFIRM_CODE);
   const args: PlanArgs = { p_org: input.orgId, p_plan: planId, p_status: subStatus, ...(renewalAt ? { p_renewal_at: renewalAt } : {}) };
   let { error } = await session.supabase.rpc('platform_set_org_plan_typed', { ...args, ...payment });
   if (error?.code === 'PGRST202') {
-    if (forward) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
+    if (forward || endUnknown) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
     ({ error } = await session.supabase.rpc('platform_set_org_plan', args));
   }
   throwPaymentError(error);

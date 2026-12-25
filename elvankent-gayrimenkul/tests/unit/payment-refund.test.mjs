@@ -103,6 +103,23 @@ describe('IK-U dönemi ileri alan işlem', () => {
     assert.equal((await assign(fake({ [NEW]: { code: '22023', message: 'not_an_extension' } }), { ...ILERI, payment: UCRETSIZ })).code, 'subscription_changed');
   });
 
+  test('IK-U5b bitişi görünmeyen aktif abonelik: kararı veritabanı verir; seçim gönderilince atama tamamlanır', async () => {
+    const suresiz = { ...ILERI, readCurrent: async () => ({ planId: 'kurumsal', status: 'active', trialEndsAt: null, renewalAt: null }) };
+    // İptal bildirimi olan abonelikte veritabanı seçim ister; form seçimi gösterir ve yeniden gönderir
+    assert.equal((await assign(fake({ [NEW]: { code: '22023', message: 'extension_type_required' } }), suresiz)).code, 'extension_type_required');
+    const f = fake();
+    assert.equal((await assign(f, { ...suresiz, payment: HAVALE })).ok, true);
+    assert.deepEqual(f.calls, [[NEW, { p_org: ORG, p_plan: 'kurumsal', p_status: 'active', p_renewal_at: '2027-03-20T20:59:59.000Z', ...SQL_HAVALE }]]);
+    // Gerçekten süresizse veritabanı reddeder; ödeme alanları burada da denetlenir; geçiş yoksa seçim sessizce düşürülmez
+    assert.equal((await assign(fake({ [NEW]: { code: '22023', message: 'not_an_extension' } }), { ...suresiz, payment: UCRETSIZ })).code, 'subscription_changed');
+    const g = fake();
+    assert.equal((await assign(g, { ...suresiz, payment: { ...HAVALE, amount: '' } })).code, 'amount_required');
+    assert.deepEqual(g.calls, []);
+    const h = fake({ [NEW]: { code: 'PGRST202' } });
+    assert.equal((await assign(h, { ...suresiz, payment: UCRETSIZ })).code, 'extension_unavailable');
+    assert.deepEqual(h.calls.map((c) => c[0]), [NEW]);
+  });
+
   test('IK-U6 deneme bitişi: aynı kural', async () => {
     const son = (f, day, payment, current = trial(at(20))) => runAction(() => setTrialEnd(f.session, { orgId: ORG, day, payment, readCurrent: async () => current }));
     const T = 'platform_set_trial_end_typed';
