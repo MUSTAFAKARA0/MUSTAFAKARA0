@@ -9,6 +9,7 @@ import { PlanForm, TrialEndForm } from '@/components/platform/org-controls';
 import { OrgNoteForm } from '@/components/platform/karay-forms';
 import { PlatformDomainsPanel } from '@/components/platform/domains-panel';
 import { OwnerInvitationCard } from '@/components/platform/owner-invitation';
+import { SiteOnlyCard } from '@/components/platform/site-only-card';
 import { OrgSetupCard } from '@/components/platform/org-setup-card';
 import { OrgPaymentsPanel } from '@/components/platform/org-payments';
 import { getOrgSetup } from '@/site-editor/setup';
@@ -22,7 +23,7 @@ import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDa
 import { isUuid } from '@/lib/utils';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
-import { extensionAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
+import { extensionAvailable, siteOnlyAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
@@ -50,7 +51,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEnded = await listOpenEndedOrgIds(session, org.id);
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
-  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady] = await Promise.all([
+  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady, siteOnlyReady, siteOnlyRes] = await Promise.all([
     session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT }),
     listAuditLogs(session.supabase, { orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
@@ -63,6 +64,8 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     extensionAvailable(session.supabase),
     // TP · yalnız denemedeki ofiste sorulur; fonksiyon yoksa paket değişikliği kapalı gösterilir
     org.subscription_status === 'trialing' ? trialPlanChangeAvailable(session.supabase) : Promise.resolve(true),
+    siteOnlyAvailable(session.supabase),
+    session.supabase.rpc('public_site_only', { p_org: id }),
   ]);
   const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
@@ -235,6 +238,10 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             <p className="mt-2 text-[12.5px] text-muted-foreground">
               {org.is_default ? 'Varsayılan kiracı askıya alınamaz.' : 'Askıdaki organizasyonun sitesi yayından kalkar ve üyeleri panele giremez; veriler silinmez.'}
             </p>
+          </Panel>
+          <Panel title="Yalnız site ve ilan" description="Müşteri verisi tutmayan ofis kipi.">
+            {/* Durum okunamadıysa düğme gösterilmez: yanlış yönde işlem yapılmasın */}
+            <SiteOnlyCard orgId={org.id} orgName={org.name} available={siteOnlyReady && !siteOnlyRes.error} enabled={siteOnlyRes.data === true} />
           </Panel>
           <Panel title="Sahip hesabı" description="Şifre kimseye gösterilmez; sahip tek kullanımlık davet bağlantısıyla kendisi belirler.">
             <OwnerInvitationCard

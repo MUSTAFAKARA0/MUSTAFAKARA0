@@ -10,6 +10,7 @@ import { requireSuperAdmin } from '@/platform/auth/session';
 import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { getPlanMatrix } from '@/modules/platform/queries';
 import { legacyFlagsFromMatrix } from '@/platform/features/resolve';
+import { siteOnlyRecordSummary } from '@/platform/features/site-only';
 import { provisionOrganization, type OwnerAccountState } from '@/modules/platform/provisioning';
 import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation, type InitialInvitation } from '@/modules/platform/invitations/service';
 import { disabledFamilies } from '@/modules/platform/design-access';
@@ -118,6 +119,26 @@ export async function setOrganizationStatus(orgId: string, status: 'active' | 's
     refreshTenants(orgId);
     return null;
   }, 'Organizasyon durumu güncellendi.');
+}
+
+/**
+ * "Yalnız site ve ilan" kipini açar / kapatır. Ofiste müşteri, talep, randevu, sunum gibi kayıt varsa veritabanı açmaz ve sayıları
+ * döndürür; hiçbir kayıt silinmez. Site önbelleği hemen yenilenir (form ↔ telefon düğmesi).
+ */
+export async function setOrganizationSiteOnly(orgId: string, enabled: boolean): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const session = await requireSuperAdmin();
+    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    const { error } = await session.supabase.rpc('platform_set_site_only', { p_org: orgId, p_enabled: z.boolean().parse(enabled) });
+    if (error?.code === 'PGRST202') throw new ActionError('Bu kip henüz kullanılamıyor: veritabanı güncellemesi uygulanmamış. Hiçbir şey değişmedi.');
+    if (error?.message === 'site_only_has_records') {
+      const found = siteOnlyRecordSummary(error.details);
+      throw new ActionError(`Kip açılmadı: ofiste kayıt var${found ? ` (${found})` : ''}. Hiçbir kayıt silinmedi ya da değiştirilmedi.`, 'has_records');
+    }
+    assertNoDbError(error);
+    refreshTenants(orgId);
+    return null;
+  }, enabled ? 'Ofis yalnız site ve ilan kipine alındı.' : 'Kip kapatıldı; müşteri bölümleri ve formlar yeniden açık.');
 }
 
 /**
