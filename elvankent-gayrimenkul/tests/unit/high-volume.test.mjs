@@ -248,7 +248,7 @@ describe('YH-5 dışa aktarma', async () => {
   });
   test('YH-5f uç bu yükleyiciyi kullanır; kesilme denetim kaydına da yazılır', () => {
     const route = readFileSync(new URL('../../src/app/api/admin/export/[entity]/route.ts', import.meta.url), 'utf8');
-    assert.equal(route.match(/loadExportRows\(\(after, limit\) =>/g).length, 3);
+    assert.equal(route.match(/loadExportRows\((?:async )?\(after, limit\) =>/g).length, 3);
     assert.match(route, /metadata: \{ entity, format, rows: rows\.length, truncated \}/);
     assert.doesNotMatch(route, /10_000/);
   });

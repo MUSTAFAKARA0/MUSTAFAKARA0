@@ -232,6 +232,13 @@ function uzatmaSutunu() {
   return var_;
 }
 
+/** listing_fields geçişi uygulanmış mı (CI'da uygulanmış olmalı) */
+function ilanAlanlari() {
+  const var_ = psql(`select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'energy_class'`) === '1';
+  if (!var_ && process.env.CI) throw new Error('CI: listing_fields geçişi uygulanmamış');
+  return var_;
+}
+
 /** payment_refund geçişi uygulanmış mı (CI'da uygulanmış olmalı) */
 function iadeTablosu() {
   const var_ = psql(`select to_regclass('public.subscription_extension_refunds') is not null`) === 't';
@@ -313,6 +320,8 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   });
 
   test('OTS-02 · teslim paketi eksiksiz, okunur ve yalnız bu ofisin verisi', async () => {
+    const ekAlan = ilanAlanlari();
+    if (ekAlan) psql(`update public.properties set energy_class = 'yok', has_encumbrance = false, toilet_count = 2, transit_distance_m = 350 where id = '${A.kayit.ilan}'`);
     const once = [ofisOzeti(A), ofisOzeti(B)];
     paket = await teslimEt(A, 'paket-acik');
     assert.deepEqual([ofisOzeti(A), ofisOzeti(B)], once, 'teslim yalnız okur');
@@ -348,6 +357,9 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.deepEqual([...ilanlar.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
     assert.match(ilanlar.toString(), new RegExp(`"Şömineli, ışıklı daire; ${isaret.a} açıklaması\nikinci satır"`));
     assert.match(ilanlar.toString(), /;39,947;32,632;/);
+    // İsteğe bağlı bilgiler: sütunlar yoksa başlık yine durur, hücre boştur
+    assert.match(ilanlar.toString(), /;Enerji kimlik sınıfı;İskân durumu;İpotek ya da haciz;Tuvalet;Hisse durumu;Pay;Payda;Ekili \/ dikili ürün;Durağa mesafe \(m\);Satış \/ kiralama tarihi;/);
+    assert.match(ilanlar.toString(), ekAlan ? /;Belge yok;;Yok;2;;;;;350;;/ : /;;;;;;;;;;/);
     for (const f of ['okunur/musteriler.csv', 'tablolar/customers.csv']) {
       const csv = readFileSync(path.join(paket, f), 'utf8');
       assert.match(csv, new RegExp(`'=1\\+1 ${isaret.a}`), f);

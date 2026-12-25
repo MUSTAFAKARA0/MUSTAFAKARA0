@@ -7,12 +7,14 @@ import { parseSiteConfig } from '../../src/site-config/schema';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
- * İlan bilgileri: brüt / net alan uyarısı ve ada / parsel. Geçici ofisler test sonunda silinir; yalnız yerel veritabanı.
+ * İlan bilgileri: yayından önceki eksik listesi, isteğe bağlı bilgiler ve ada / parsel. Geçici ofisler test sonunda silinir; yalnız yerel veritabanı.
+ * İsteğe bağlı bilgilerin sütunları bekleyen geçişle gelir (listing_fields); yoksa alanların HİÇ çıkmadığı sınanır.
  *
- *  LD-01  yayınla ve onaya gönder: eksik alanı adıyla söyler; vazgeçilirse durum değişmez, bilerek devam edilebilir
- *  LD-02  toplu yayın ve çöpten geri yükleme: eksik ilanlar listelenir, onaydan önce hiçbiri değişmez
+ *  LD-01  yayınla ve onaya gönder: boş kalan bütün bilgiler tek pencerede; vazgeçilirse durum değişmez, bilerek devam edilebilir
+ *  LD-02  toplu yayın ve çöpten geri yükleme: ilan başına eksik listesi, onaydan önce hiçbiri değişmez
  *  LD-03  ada / parsel panelde yazılınca ilan sayfasında görünür, silinince satır çıkmaz; panel uyarıyı gösterir
  *  LD-04  her tasarım ailesinde brüt, net, ada ve parsel görünür; boş alanın satırı çıkmaz; açık adres ve gerçek nokta sayfada yok
+ *  LD-06  isteğe bağlı bilgiler: türe göre alanlar, sitede ve broşürde satır, kopyada değer; geçiş yokken alan çıkmaz ve kayıt çalışır
  *  LD-05  ada / parsel liste, ana sayfa, harita, karşılaştırma, arama motoru verisi, önizleme ve yayından kalkan ilanda yok
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,6 +34,10 @@ const PARCEL = `PRS${RUN}`;
 const ADDRESS = `Gizli Sokak ${RUN}`;
 const POINT = { latitude: 39.951234, longitude: 32.654321 };
 interface Office { org: string; host: string; email: string; props: Record<string, { id: string; slug: string }> }
+const EXTRAS = { energy_class: 'C', occupancy_permit: 'var', has_encumbrance: false, toilet_count: 2, transit_distance_m: 350 };
+const EXTRA_ROWS = { 'Enerji kimlik sınıfı': 'C', 'İskân (yapı kullanma izni)': 'Var', Tuvalet: '2', 'İpotek ya da haciz': 'Yok', 'Durağa mesafe': 'Yaklaşık 350 m' };
+/** listing_fields geçişi uygulanmış mı (CI'da uygulanmış olmalı) */
+let ready = false;
 const O: Record<string, Office> = {};
 const users: string[] = [];
 
@@ -44,9 +50,10 @@ function ok<T>(r: { data: T; error: unknown }): NonNullable<T> {
 
 async function listing(key: string, name: string, row: Record<string, unknown>) {
   const db = service!;
-  const type = ok(await db.from('property_types').select('id').eq('slug', 'daire').single());
+
   const district = ok(await db.from('districts').select('id, city_id').limit(1).single());
-  const { status, ...rest } = row;
+  const { status, type: typeSlug = 'daire', ...rest } = row;
+  const type = ok(await db.from('property_types').select('id').eq('slug', typeSlug as string).single());
   const p = ok(
     await db.from('properties').insert({
       organization_id: O[key].org, title: `${name} deneme ilanı ${RUN}`, listing_type: 'sale', property_type_id: type.id, category: 'konut', city_id: district.city_id, district_id: district.id, slug: '', reference_no: '',
@@ -65,7 +72,7 @@ async function office(key: string, family?: string) {
   const now = new Date().toISOString();
   const org = ok(await db.from('organizations').insert({ slug: `ld-${key}-${RUN}`, name: `İlan ${key} ${RUN}`, reference_prefix: await freePrefix(db, 'L'), status: 'active' }).select('id').single()).id as string;
   O[key] = { org, host: `ld-${key}-${RUN}.e2e.test`, email: `ld-${key}-${RUN}@example.test`, props: {} };
-  ok(await db.from('organization_settings').insert({ organization_id: org, display_name: `İlan ${key} Gayrimenkul`, phone: '+903120000000', whatsapp: '+903120000000', address_city: 'Ankara', address_district: 'Çankaya' }).select('organization_id'));
+  ok(await db.from('organization_settings').insert({ organization_id: org, display_name: `İlan ${key} Gayrimenkul`, phone: '+903120000000', whatsapp: '+903120000000', address_city: 'Ankara', address_district: 'Çankaya', license_no: key === 'panel' ? '0600001' : null }).select('organization_id'));
   ok(await db.from('subscriptions').insert({ organization_id: org, plan_id: 'kurumsal', status: 'active' }).select('id'));
   ok(await db.from('organization_domains').insert({ organization_id: org, hostname: O[key].host, is_primary: true, verified_at: now, status: 'active', activated_at: now }).select('id'));
   if (family) {
@@ -91,19 +98,23 @@ async function login(page: Page) {
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
+  ready = !(await service!.from('properties').select('closed_on').limit(1)).error;
+  if (!ready && process.env.CI) throw new Error('CI: listing_fields geçişi uygulanmamış');
+  const filled = { block_no: '1', parcel_no: '2', ...(ready ? EXTRAS : {}) };
   await office('panel');
   const u = await service!.auth.admin.createUser({ email: O.panel.email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'İlan Deneme' } });
   if (u.error) throw u.error;
   users.push(u.data.user.id);
   ok(await service!.from('organization_members').insert({ organization_id: O.panel.org, user_id: u.data.user.id, role: 'owner', status: 'active' }).select('organization_id'));
-  await listing('panel', 'Netsiz', { gross_m2: 120 });
+  await listing('panel', 'Netsiz', { ...filled, gross_m2: 120 });
   await listing('panel', 'Alansiz', {});
-  await listing('panel', 'Brutsuz', { net_m2: 90 });
-  await listing('panel', 'Tam', { gross_m2: 130, net_m2: 110 });
+  await listing('panel', 'Brutsuz', { ...filled, net_m2: 90 });
+  await listing('panel', 'Tam', { ...filled, gross_m2: 130, net_m2: 110 });
   await listing('panel', 'Yayinda', { gross_m2: 140, net_m2: 115, status: 'published' });
+  await listing('panel', 'Tarla', { type: 'tarla', category: 'arsa', gross_m2: 5200, status: 'published' });
   for (const [i, f] of CATALOG.entries()) {
     await office(`aile${i}`, f.id);
-    await listing(`aile${i}`, 'Dolu', { gross_m2: 145, net_m2: 118, block_no: BLOCK, parcel_no: PARCEL, status: 'published' });
+    await listing(`aile${i}`, 'Dolu', { gross_m2: 145, net_m2: 118, block_no: BLOCK, parcel_no: PARCEL, ...(ready ? EXTRAS : {}), status: 'published' });
     await listing(`aile${i}`, 'Bos', { gross_m2: 99, status: 'published' });
   }
 });
@@ -112,33 +123,37 @@ test.afterAll(async () => {
   for (const id of users) await service!.auth.admin.deleteUser(id);
 });
 
-test('LD-01 yayınla ve onaya gönder eksik alanı sorar; bilerek devam edilebilir', async ({ page }) => {
+test('LD-01 yayınla ve onaya gönder boş kalan bilgileri tek pencerede sorar; bilerek devam edilebilir', async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
-  const dialog = page.getByRole('alertdialog', { name: 'Alan bilgisi eksik' });
+  const dialog = page.getByRole('alertdialog', { name: 'Boş kalan bilgiler' });
+  const note = page.locator('[data-missing-info]');
   await page.goto(`/admin/ilanlar/${O.panel.props.Netsiz.id}?adim=yayin`);
-  await expect(page.locator('[data-area-warning]')).toContainText('Net alan yazılmamış.');
+  await expect(note).toContainText('Boş kalan bilgiler: Net alan.');
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
-  await expect(dialog).toContainText('Net alan yazılmamış.');
-  await expect(dialog).not.toContainText(/brüt alan ve net alan yazılmamış/i);
+  await expect(dialog.getByRole('listitem')).toHaveText(['net alan']);
+  await expect(dialog).not.toContainText(/zorunlu|gösterilmelidir|yasa/i);
   await dialog.getByRole('button', { name: 'Vazgeç' }).click();
   await expect(dialog).toHaveCount(0);
   expect((await status('panel', 'Netsiz')).status).toBe('draft');
   // Alanı yazmaya götürür; yazılınca uyarı kalkar ve soru sorulmaz
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Alanı şimdi yaz' }).click();
+  await dialog.getByRole('button', { name: 'Eksikleri şimdi yaz' }).click();
   await expect(page.locator('[data-area-warning]')).toContainText('Net alan yazılmamış.');
   await page.getByLabel('Net alan').fill('100');
   await expect(page.locator('[data-area-warning]')).toBeEmpty();
   await page.getByRole('button', { name: /Yayınlama/ }).first().click();
+  await expect(note).toBeEmpty();
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
   await expect(page.getByText('İlan yayınlandı.')).toBeVisible({ timeout: 30_000 });
   await expect(dialog).toHaveCount(0);
 
-  // Onaya gönderirken iki alan da eksik; sonra bilerek yayın
+  // Onaya gönderirken hiçbir bilgi yok: hepsi aynı pencerede; sonra bilerek yayın
   await page.goto(`/admin/ilanlar/${O.panel.props.Alansiz.id}?adim=yayin`);
   await page.getByRole('button', { name: 'Onaya gönder', exact: true }).click();
-  await expect(dialog).toContainText('Brüt alan ve net alan yazılmamış.');
+  await expect(dialog.getByRole('listitem')).toHaveText([
+    'brüt alan', 'net alan', 'ada no', 'parsel no', ...(ready ? ['enerji kimlik sınıfı', 'iskân durumu', 'tuvalet sayısı', 'ipotek ya da haciz (var / yok)', 'durağa mesafe'] : []),
+  ]);
   await dialog.getByRole('button', { name: 'Yine de onaya gönder' }).click();
   await expect(page.getByText('İlan onaya gönderildi.')).toBeVisible({ timeout: 30_000 });
   expect((await status('panel', 'Alansiz')).status).toBe('pending');
@@ -157,11 +172,11 @@ test('LD-02 toplu yayın ve geri yükleme eksik ilanları sayar', async ({ page 
   await pick('Tam');
   const bar = page.getByRole('region', { name: 'Toplu işlemler' });
   await bar.getByRole('button', { name: 'Yayınla', exact: true }).click();
-  const dialog = page.getByRole('alertdialog', { name: 'Alan bilgisi eksik' });
-  await expect(dialog).toContainText('1 konut ilanında');
+  const dialog = page.getByRole('alertdialog', { name: 'Boş kalan bilgiler' });
+  await expect(dialog).toContainText('1 ilanda');
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
   await expect(dialog.getByRole('listitem')).toContainText('Brutsuz');
-  await expect(dialog.getByRole('listitem')).toContainText('Brüt alan yazılmamış.');
+  await expect(dialog.getByRole('listitem')).toContainText('Brüt alan');
   for (const name of ['Brutsuz', 'Tam']) expect((await status('panel', name)).status, name).toBe('draft');
   await dialog.getByRole('button', { name: 'Yine de yayınla' }).click();
   await expect(page.getByText('2 ilan yayınlandı.')).toBeVisible({ timeout: 30_000 });
@@ -172,7 +187,7 @@ test('LD-02 toplu yayın ve geri yükleme eksik ilanları sayar', async ({ page 
   await page.goto('/admin/ilanlar?durum=cop');
   await pick('Brutsuz');
   await bar.getByRole('button', { name: 'Geri yükle' }).click();
-  await expect(dialog).toContainText('Brüt alan yazılmamış.');
+  await expect(dialog.getByRole('listitem')).toContainText('Brüt alan');
   await dialog.getByRole('button', { name: 'Vazgeç' }).click();
   expect((await status('panel', 'Brutsuz')).deleted_at).not.toBeNull();
 });
@@ -214,13 +229,67 @@ test('LD-04 her tasarım ailesinde brüt, net, ada ve parsel', async ({ page }) 
       expect(res?.status(), where).toBe(200);
       await expect.poll(() => facts(page), { message: where }).toEqual(['145 m²', '118 m²', BLOCK, PARCEL]);
       for (const label of ['Brüt alan', 'Net alan', 'Ada', 'Parsel']) await expect(page.locator('main dt', { hasText: new RegExp(`^${label}$`) }).last(), `${where} ${label}`).toBeVisible();
+      for (const [label, value] of Object.entries(EXTRA_ROWS)) expect(await fact(page, label), `${where} ${label}`).toBe(ready ? value : null);
       const html = await res!.text();
       for (const secret of [ADDRESS, String(POINT.latitude), String(POINT.longitude)]) expect(html.includes(secret), `${where}: ${secret}`).toBe(false);
       await noOverflow(page, where);
     }
     await page.goto(site(key, `/ilan/${O[key].props.Bos.slug}`));
     await expect.poll(() => facts(page), { message: f.id }).toEqual(['99 m²', null, null, null]);
+    for (const label of Object.keys(EXTRA_ROWS)) expect(await fact(page, label), `${f.id} boş ${label}`).toBeNull();
   }
+});
+
+test('LD-06 isteğe bağlı bilgiler türe göre çıkar; site, broşür ve kopya aynı değeri taşır', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const { id, slug } = O.panel.props.Tarla;
+  await login(page);
+  await page.goto(`/admin/ilanlar/${id}?adim=ozellikler`);
+  await expect(page.getByRole('heading', { name: 'Tapu ve işlem' })).toBeVisible();
+  const visitor = await (await browser.newContext()).newPage();
+  const rows = async () => {
+    await visitor.goto(site('panel', `/ilan/${slug}`));
+    await expect.poll(() => fact(visitor, 'Alan')).toBe('5.200 m²');
+    return Promise.all(['Hisse durumu', 'Ekili / dikili ürün', 'İpotek ya da haciz', 'Durağa mesafe', 'Enerji kimlik sınıfı'].map((l) => fact(visitor, l)));
+  };
+  if (!ready) {
+    // Geçiş uygulanmamış: alan yok, kayıt çalışır
+    await expect(page.getByRole('heading', { name: 'Ek bilgiler' })).toHaveCount(0);
+    await page.getByLabel('Gabari').fill('Serbest');
+    await expect(page.getByText(/Kaydedildi/)).toBeVisible({ timeout: 30_000 });
+    expect(await rows()).toEqual([null, null, null, null, null]);
+    await visitor.context().close();
+    return;
+  }
+  // Arazide enerji, iskân ve tuvalet sorulmaz
+  for (const label of ['Enerji kimlik sınıfı', 'İskân (yapı kullanma izni)', 'Tuvalet sayısı']) await expect(page.getByLabel(label)).toHaveCount(0);
+  await expect(page.getByLabel('Payda', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Hisse durumu').selectOption('hisseli');
+  await page.getByLabel('Pay', { exact: true }).fill('3000');
+  await page.getByLabel('Payda', { exact: true }).fill('240');
+  await expect(page.getByText('Pay, paydadan büyük olamaz')).toBeVisible();
+  await page.getByLabel('Pay', { exact: true }).fill('120');
+  await page.getByLabel('Payda', { exact: true }).fill('2400');
+  await page.getByLabel('Ekili / dikili ürün').fill('Buğday');
+  await page.getByRole('group', { name: 'İpotek ya da haciz' }).getByRole('button', { name: 'Var', exact: true }).click();
+  await page.getByLabel('Durağa mesafe').fill('800');
+  await expect.poll(rows, { timeout: 30_000 }).toEqual(['Hisseli (120/2.400)', 'Buğday', 'Var', 'Yaklaşık 800 m', null]);
+  await noOverflow(page, 'özellikler adımı');
+  // Broşür aynı satırları basar
+  await page.goto(`/admin/ilanlar/${id}/brosur`);
+  for (const text of ['Hisseli (120/2.400)', 'Buğday', 'Yaklaşık 800 m']) await expect(page.locator('main dd', { hasText: text })).toBeVisible();
+  // Kopya: değerler gelir
+  await page.goto('/admin/ilanlar');
+  await page.getByRole('button', { name: `Tarla deneme ilanı ${RUN} için işlemler` }).filter({ visible: true }).click();
+  await page.getByRole('menuitem', { name: 'Kopyasını oluştur' }).click();
+  await expect(page).not.toHaveURL(/\/admin\/ilanlar(\?|$)/, { timeout: 30_000 });
+  const copy = ok(await service!.from('properties').select('status, share_status, share_numerator, share_denominator, crop_info, has_encumbrance, transit_distance_m, closed_on').eq('organization_id', O.panel.org).like('title', 'Tarla%(kopya)').single());
+  expect(copy).toEqual({ status: 'draft', share_status: 'hisseli', share_numerator: 120, share_denominator: 2400, crop_info: 'Buğday', has_encumbrance: true, transit_distance_m: 800, closed_on: null });
+  // Boşaltılan bilginin satırı kalkar
+  await page.goto(`/admin/ilanlar/${id}?adim=ozellikler`);
+  await page.getByLabel('Ekili / dikili ürün').fill('');
+  await expect.poll(async () => (await rows())[1], { timeout: 30_000 }).toBeNull();
+  await visitor.context().close();
 });
 
 test('LD-05 ada / parsel yalnız yayındaki ilanın sayfasında', async ({ page, browser }) => {
