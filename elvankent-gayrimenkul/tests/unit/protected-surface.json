@@ -1405,6 +1405,11 @@
   "publishChecklist",
   "seoChecklist"
  ],
+ "src/modules/properties/area.ts": [
+  "areaParts",
+  "missingAreaText",
+  "missingAreas"
+ ],
  "src/modules/properties/constants.ts": [
   "CATEGORY_LABELS",
   "CATEGORY_SLUGS",
@@ -1499,11 +1504,18 @@
   "missingReportsAvailable",
   "saveMissingNeighborhood"
  ],
+ "src/modules/properties/parcel-rows.ts": [
+  "Parcel",
+  "parcelRows"
+ ],
  "src/modules/properties/price-drop.ts": [
   "PRICE_DROP_FILTER_LIMIT",
   "PriceDropRow",
   "hasPublicPriceDrop",
   "needsDropCurrency"
+ ],
+ "src/modules/properties/public-parcel.ts": [
+  "getPublishedParcel"
  ],
  "src/modules/properties/queries.ts": [
   "RegionCount",
