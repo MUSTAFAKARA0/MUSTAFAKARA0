@@ -125,6 +125,22 @@ Sonuç genelde 5–10 dakikada görünür (ofis verisi ve sayfa önbelleği); az
 
 Örnek ofislerin de kullandığı ortak giriş adresi varsayılan ofise aittir; varsayılan ofis işaretlenirse şerit o giriş sayfasında da görünmez. Panelin "sayfa bulunamadı" ekranı ofisi bilmez, şerit orada her zaman görünür.
 
+## "Yalnız site ve ilan" kipi
+
+Ofis bazında açılır; varsayılan kapalıdır. Konsol › Organizasyonlar › ofis › "Yalnız site ve ilan". Ön koşul: `site_only` paketi (`supabase/ops/site_only/README.md`); uygulanmamışsa düğme görünmez ve hiçbir davranış değişmez.
+
+| Alan | Kipte |
+|---|---|
+| Müşteri, talep, eşleşme, sunum, randevu, görev, sabah özeti | Kapalı: menüde yok, doğrudan adres açıklama sayfasına gider, sunucu eylemi ve dışa aktarma reddeder, veritabanı yazmaz |
+| Site formları (iletişim, ilan, randevu, değerleme, arama talebi) | Yok. Yerinde ofisin yayımladığı telefon ve WhatsApp düğmesi durur; numara yoksa düğme de yoktur |
+| İlanda "Açık adres (gizli)" | Alan görünmez, değer reddedilir. Harita noktası ve ada/parsel kalır |
+| İlan metni | Kişi adı yazılması engellenemez; formda uyarı gösterilir |
+| Site, ilan, fotoğraf, ekip, ilan etkileşim sayıları, favori ve karşılaştırma | Aynen çalışır |
+
+Ofiste bu kayıtlardan biri varsa (çöp kutusu dâhil) kip açılmaz, ekranda sayılar görünür, hiçbir kayıt silinmez. Kapalı izin ve özelliklerin tek listesi `src/platform/features/site-only.ts` dosyasındadır; müşteri verisi kullanan yeni bir özellik oraya eklenir (`tests/unit/site-only.test.mjs` denetler).
+
+İşaret okunamazsa sitede form gizlenir ve sabah özeti gönderilmez. Panel kısa süre müşteri bölümlerini gösterebilir; kayıt yine veritabanında reddedilir.
+
 ## Hesapları ayırma (demo için öneri)
 
 Demo kurulumu tek hesapla başladığı için sizin hesabınız hem süper admin hem Örnek Gayrimenkul sahibidir. Ayrım için:

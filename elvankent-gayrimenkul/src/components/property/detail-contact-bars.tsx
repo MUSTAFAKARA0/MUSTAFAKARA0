@@ -8,17 +8,21 @@ export function DetailContactBars({
   whatsapp,
   priceLabel,
   referenceNo,
+  formEnabled,
 }: {
   propertyId: string;
   tel: string | null;
   whatsapp: string | null;
   priceLabel: string;
   referenceNo: string;
+  formEnabled: boolean;
 }) {
+  // Form yok, telefon ve WhatsApp da yoksa çubuğun yapacağı iş yoktur
+  if (!formEnabled && !tel && !whatsapp) return null;
   return (
     <>
-      <StickyContactBar propertyId={propertyId} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} referenceNo={referenceNo} watchId="iletisim-kutusu" />
-      <MobileContactBar propertyId={propertyId} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} />
+      <StickyContactBar propertyId={propertyId} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} referenceNo={referenceNo} watchId="iletisim-kutusu" formEnabled={formEnabled} />
+      <MobileContactBar propertyId={propertyId} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} formEnabled={formEnabled} />
     </>
   );
 }

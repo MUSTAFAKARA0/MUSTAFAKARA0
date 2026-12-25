@@ -80,6 +80,8 @@ async function handle(request: Request) {
   const tenant = await getTenantFromRequest();
   // Yayında olmayan sitede sunum sayfası da kapalıdır: içerik bu adresten de verilmez
   if (!tenant || !(await isSiteOpen(tenant))) return reply({ status: 'not_found' });
+  // "Yalnız site ve ilan" kipinde sunum yoktur
+  if (tenant.siteOnly) return reply({ status: 'not_found' });
 
   const { visitor, userAgent, automated } = await requestVisitor();
   // Bağlantı önizlemeleri ve basit botlar hiçbir işlem yapamaz (kesin insan doğrulaması değildir)

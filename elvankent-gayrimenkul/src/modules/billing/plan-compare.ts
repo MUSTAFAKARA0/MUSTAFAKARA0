@@ -25,7 +25,7 @@ export interface PlanRow {
   features: string[];
 }
 
-const HIDDEN: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['org.demo']);
+const HIDDEN: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['org.demo', 'org.site_only']);
 const nf = new Intl.NumberFormat('tr-TR');
 
 function price(plan: ComparablePlan): string {

@@ -238,8 +238,9 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
             <div className="mt-3">
               {preview ? (
                 <p className="rounded-2xl border border-dashed border-border-strong p-5 text-sm leading-relaxed text-muted-foreground">
-                  İletişim butonları ve talep formu önizlemede devre dışıdır. İlan yayınlandığında ziyaretçiler buradan arama,
-                  WhatsApp ve form ile ulaşabilir.
+                  {tenant.siteOnly
+                    ? 'İletişim butonları önizlemede devre dışıdır. İlan yayınlandığında ziyaretçiler buradan arama ve WhatsApp ile ulaşabilir.'
+                    : 'İletişim butonları ve talep formu önizlemede devre dışıdır. İlan yayınlandığında ziyaretçiler buradan arama, WhatsApp ve form ile ulaşabilir.'}
                 </p>
               ) : (
                 <ContactPanel
@@ -250,6 +251,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
                   whatsapp={whatsapp}
                   phoneLabel={s.phone ? formatPhoneDisplay(s.phone) : null}
                   appointmentsEnabled={tenant.features.crm}
+                  formEnabled={!tenant.siteOnly}
                   available={available}
                 />
               )}
@@ -286,7 +288,7 @@ export function PropertyDetailView({ tenant, p, similar, mode = 'public', delete
         )}
       </div>
 
-      {available && !preview && <DetailContactBars propertyId={p.id} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} referenceNo={p.referenceNo} />}
+      {available && !preview && <DetailContactBars propertyId={p.id} tel={tel} whatsapp={whatsapp} priceLabel={priceLabel} referenceNo={p.referenceNo} formEnabled={!tenant.siteOnly} />}
     </>
   );
 }

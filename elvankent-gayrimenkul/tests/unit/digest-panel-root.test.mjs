@@ -36,12 +36,13 @@ const ORGS = {
 const COUNTS = { org: 'Ofis', tasks_enabled: true, overdue_tasks: 1, today_tasks: 0, priority_tasks: 0, today_appointments: 0, new_leads: 0, follow_ups: 0 };
 
 /** claims: her digest_claim çağrısında dönecek satırlar */
-function setup(claims, getTenant) {
+function setup(claims, getTenant, siteOnly = () => ({ data: false, error: null })) {
   const log = { mails: [], finished: [], tenantCalls: [] };
   globalThis.__digest = {
     service: {
       rpc: async (fn, args) => {
         if (fn === 'digest_claim') return { data: claims.shift() ?? [], error: null };
+        if (fn === 'public_site_only') return siteOnly(args.p_org);
         if (fn === 'digest_compose') return { data: COUNTS, error: null };
         log.finished.push([args.p_run, args.p_status, args.p_error]);
         return { data: true, error: null };
@@ -97,6 +98,20 @@ describe('OSA-05 sabah özeti panel adresi', () => {
       assert.equal(totals.failed, 1);
       assert.equal(totals.sent, 1);
     });
+
+  test('OSA-05e yalnız site ve ilan kipinde özet gönderilmez; işaret okunamazsa gönderilmez, sonraki tura kalır', async () => {
+    skipLongWait();
+    let reads = 0;
+    const log = setup([[run(1, 'org-adresli'), run(2, 'org-adressiz')], [], [run(2, 'org-adressiz')]], undefined, (org) =>
+      org === 'org-adresli' ? { data: true, error: null } : ++reads === 1 ? { data: null, error: { code: '57014' } } : { data: false, error: null });
+    await call();
+    assert.deepEqual(log.finished, [[1, 'skipped', 'site_only'], [2, 'failed', 'site_only_check'], [2, 'sent', null]]);
+    assert.equal(log.mails.length, 1);
+    // Fonksiyon yoksa (geçiş uygulanmamış) bugünkü davranış
+    const old = setup([[run(3, 'org-adresli')]], undefined, () => ({ data: null, error: { code: 'PGRST202' } }));
+    await call();
+    assert.deepEqual(old.finished, [[3, 'sent', null]]);
+  });
 
   test('OSA-05d ofis satırı okunamazsa kiracı aranmaz ve e-posta gönderilmez', async () => {
     skipLongWait();

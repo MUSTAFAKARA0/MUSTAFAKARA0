@@ -203,6 +203,7 @@
   "rotateDomainVerificationAction",
   "sendOwnerInvitationAction",
   "setOrganizationPlan",
+  "setOrganizationSiteOnly",
   "setOrganizationStatus",
   "setOrganizationTrialEnd",
   "setPrimaryDomainAction",
@@ -380,6 +381,7 @@
  "src/modules/billing/rpc-probe.ts": [
   "ProbeClient",
   "extensionAvailable",
+  "siteOnlyAvailable",
   "trialPlanChangeAvailable"
  ],
  "src/modules/billing/state.ts": [
@@ -1684,6 +1686,8 @@
   "getSessionUser",
   "mfaUrl",
   "platformAdminMfaRequired",
+  "requireCustomerArea",
+  "requireCustomerAreaPage",
   "requireFeatureKey",
   "requireOrgContext",
   "requirePageContext",

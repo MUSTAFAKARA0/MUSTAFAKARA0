@@ -29,6 +29,7 @@ import {
   type LocationPrecision,
 } from '@/modules/properties/constants';
 import { useEditor } from './editor-context';
+import { SITE_ONLY_LISTING_HINT } from '@/platform/features/site-only';
 import { PriceWarning } from './price-warning';
 import { MissingNeighborhood } from './missing-neighborhood';
 import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
@@ -203,13 +204,15 @@ export function StepLocation() {
       </StepSection>
 
       <StepSection
-        title="Harita konumu ve adres"
-        description="Açık adres ve kesin nokta yalnızca ofis üyelerine görünür. Ziyaretçilere hangi hassasiyetle gösterileceğini aşağıdan seçin."
+        title={perms.siteOnly ? 'Harita konumu' : 'Harita konumu ve adres'}
+        description={`${perms.siteOnly ? 'Kesin nokta' : 'Açık adres ve kesin nokta'} yalnızca ofis üyelerine görünür. Ziyaretçilere hangi hassasiyetle gösterileceğini aşağıdan seçin.`}
       >
-        <Field label="Açık adres (gizli)" htmlFor="loc-address" hint="Sitede gösterilmez; yer gösterme ve randevular için ekibinize not.">
-          <Input id="loc-address" value={location.address ?? ''} maxLength={300} onChange={(e) => setLocation({ address: e.target.value })} disabled={readOnly} />
-        </Field>
-        <div className="mt-5">
+        {!perms.siteOnly && (
+          <Field label="Açık adres (gizli)" htmlFor="loc-address" hint="Sitede gösterilmez; yer gösterme ve randevular için ekibinize not.">
+            <Input id="loc-address" value={location.address ?? ''} maxLength={300} onChange={(e) => setLocation({ address: e.target.value })} disabled={readOnly} />
+          </Field>
+        )}
+        <div className={perms.siteOnly ? undefined : 'mt-5'}>
           <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-foreground/85">
             <MapPin className="size-4" aria-hidden /> Haritada işaretleyin
             <span className="font-normal text-muted-foreground">— haritaya tıklayın veya işareti sürükleyin</span>
@@ -402,13 +405,18 @@ export function StepDetails() {
 }
 
 export function StepDescription() {
-  const { values, set, errors, readOnly } = useEditor();
+  const { values, set, errors, readOnly, perms } = useEditor();
   const length = (values.description ?? '').trim().length;
   return (
     <StepSection
       title="Açıklama"
       description="Mülkü dürüst ve anlaşılır biçimde anlatın: öne çıkan özellikler, çevre, ulaşım, kullanım durumu. Abartılı veya doğrulanamayan ifadelerden kaçının."
     >
+      {perms.siteOnly && (
+        <p role="note" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13px] leading-relaxed text-warning">
+          {SITE_ONLY_LISTING_HINT}
+        </p>
+      )}
       <TextAreaField
         label="İlan açıklaması"
         name="description"

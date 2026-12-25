@@ -11,9 +11,9 @@ const PAST = '2000-01-01T00:00:00Z';
 export interface ProbeClient {
   rpc: (...args: never[]) => unknown;
 }
-type GetRpc = { rpc: (fn: string, args: Record<string, string>, options: { get: true }) => PromiseLike<{ error: { code?: string } | null }> };
+type GetRpc = { rpc: (fn: string, args: Record<string, string | boolean>, options: { get: true }) => PromiseLike<{ error: { code?: string } | null }> };
 
-async function exists(client: ProbeClient, fn: string, args: Record<string, string>): Promise<boolean> {
+async function exists(client: ProbeClient, fn: string, args: Record<string, string | boolean>): Promise<boolean> {
   const { error } = await (client as unknown as GetRpc).rpc(fn, args, { get: true });
   return error?.code !== 'PGRST202';
 }
@@ -24,3 +24,6 @@ export const extensionAvailable = (client: ProbeClient) => exists(client, 'platf
 /** TP · denemede paket değişikliği (platform_change_trial_plan) */
 export const trialPlanChangeAvailable = (client: ProbeClient) =>
   exists(client, 'platform_change_trial_plan', { p_org: NO_ORG, p_plan: '-', p_expected_plan: '-', p_expected_trial_end: PAST });
+
+/** SO · "yalnız site ve ilan" kipi (platform_set_site_only) */
+export const siteOnlyAvailable = (client: ProbeClient) => exists(client, 'platform_set_site_only', { p_org: NO_ORG, p_enabled: false });

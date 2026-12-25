@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { PresentationView } from '@/components/presentation/presentation-view';
 import { openSiteTenant } from '@/site-config/load';
 
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
 
 export default async function PresentationPage({ params }: PageProps<'/t/[tenant]/s'>) {
   const { tenant: key } = await params;
-  if (!(await openSiteTenant(key))) return null;
+  const tenant = await openSiteTenant(key);
+  if (!tenant) return null;
+  if (tenant.siteOnly) notFound();
   return (
     <>
       <PresentationView />

@@ -1,5 +1,5 @@
 import 'server-only';
-import { FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
+import { FEATURE_ENFORCEMENT, FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
@@ -62,5 +62,5 @@ export async function getPlanMatrix(session: SessionUser): Promise<Map<string, F
   if (rows.error) throw new Error(`Paket matrisi okunamadı: ${rows.error.message}`);
   const byPlan = new Map<string, Set<string>>();
   for (const r of rows.data) byPlan.set(r.plan_id, (byPlan.get(r.plan_id) ?? new Set()).add(r.feature_key));
-  return new Map([...byPlan].map(([plan, keys]) => [plan, FEATURE_KEYS.filter((k) => keys.has(k) && k !== 'org.demo')]));
+  return new Map([...byPlan].map(([plan, keys]) => [plan, FEATURE_KEYS.filter((k) => keys.has(k) && FEATURE_ENFORCEMENT[k] !== 'marker')]));
 }

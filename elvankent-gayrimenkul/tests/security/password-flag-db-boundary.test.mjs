@@ -282,7 +282,7 @@ describe('C-2 bayraklı oturuma veritabanı kapısı', { concurrency: false }, (
       // Kişiye bağlı olmayan ayar / herkese açık (anon'a da açık) okuma
       crm_feature_check: 'paket denetimi', _crm_an_integrity_since: 'platform tarihi', platform_admin_mfa_required: 'platform ayarı', release_flag: 'yayın bayrağı',
       active_org_ids: 'herkese açık', org_plan: 'herkese açık: yalnız site özellik bayrakları (paket / durum / sınır yalnız üyeye)', get_public_collection: 'herkese açık', public_platform_profile: 'herkese açık', public_site_config: 'herkese açık',
-      public_site_state: 'herkese açık', public_tenant: 'herkese açık', public_tenant_domains: 'herkese açık', public_tenant_settings: 'herkese açık',
+      public_site_only: 'herkese açık', public_site_state: 'herkese açık', public_tenant: 'herkese açık', public_tenant_domains: 'herkese açık', public_tenant_settings: 'herkese açık',
     };
     const rows = catalog();
     const open = new Set(rows.filter((r) => r.open).map((r) => r.n));

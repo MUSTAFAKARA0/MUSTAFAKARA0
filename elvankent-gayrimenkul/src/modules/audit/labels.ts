@@ -414,6 +414,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} organizasyonunu oluşturdu`, detail: null, tone: 'neutral' };
     case 'organization.status_changed':
       return { text: `${target} organizasyonunun durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
+    case 'organization.site_only_enabled':
+      return { text: 'Ofisi yalnız site ve ilan kipine aldı', detail: 'Müşteri bölümleri ve ziyaretçi formları kapandı', tone: 'warning' };
+    case 'organization.site_only_disabled':
+      return { text: 'Yalnız site ve ilan kipini kapattı', detail: 'Müşteri bölümleri ve ziyaretçi formları açıldı', tone: 'warning' };
     case 'plan.updated':
       return { text: `${target} planını güncelledi`, detail: null, tone: 'neutral' };
     case 'platform.lead_updated':

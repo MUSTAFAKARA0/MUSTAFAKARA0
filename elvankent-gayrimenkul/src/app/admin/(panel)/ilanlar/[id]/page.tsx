@@ -49,6 +49,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           pdf: ctx.hasFeature('pdf.brochure'),
           site: ctx.can('settings.manage'),
           reportNeighborhood,
+          siteOnly: ctx.siteOnly,
         }}
         taxonomy={{
           cities: taxonomy.cities.map((c) => ({ id: c.id, name: c.name, latitude: c.latitude, longitude: c.longitude })),

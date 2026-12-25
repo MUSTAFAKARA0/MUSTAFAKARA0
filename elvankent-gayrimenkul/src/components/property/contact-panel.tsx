@@ -18,6 +18,8 @@ interface ContactProps {
   whatsapp: string | null;
   phoneLabel: string | null;
   appointmentsEnabled: boolean;
+  /** Kapalıysa (yalnız site ve ilan kipi) form yok; telefon / WhatsApp düğmesi kalır */
+  formEnabled: boolean;
   available: boolean;
 }
 
@@ -48,10 +50,12 @@ export function ContactButtons({ propertyId, tel, whatsapp, phoneLabel }: Pick<C
 export function ContactPanel(props: ContactProps) {
   const [tab, setTab] = useState<'info' | 'appointment'>('info');
   const property = { id: props.propertyId, title: props.title, referenceNo: props.referenceNo };
+  // Boş kart çizilmez; galerideki "bize yazın" bağlantısının hedefi (bilgi-talep) her durumda vardır
+  if (!props.formEnabled && !props.tel && !props.whatsapp) return <div id="bilgi-talep" />;
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+    <div id={props.formEnabled ? undefined : 'bilgi-talep'} className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
       <ContactButtons propertyId={props.propertyId} tel={props.tel} whatsapp={props.whatsapp} phoneLabel={props.phoneLabel} />
-      {props.available && (
+      {props.available && props.formEnabled && (
         <div id="bilgi-talep" className={cn('scroll-mt-28', (props.tel || props.whatsapp) && 'mt-6 border-t border-border pt-6')}>
           {props.appointmentsEnabled ? (
             <SegmentedControl<'info' | 'appointment'>
@@ -83,7 +87,7 @@ export function ContactPanel(props: ContactProps) {
  * İletişim kutusu görünümdeyken gizlenir; görünürken sayfa kaydırma payı çubuk kadar artar
  * (odaklanan alan çubuğun altında kalmaz).
  */
-export function MobileContactBar({ propertyId, tel, whatsapp, priceLabel }: Pick<ContactProps, 'propertyId' | 'tel' | 'whatsapp'> & { priceLabel: string }) {
+export function MobileContactBar({ propertyId, tel, whatsapp, priceLabel, formEnabled }: Pick<ContactProps, 'propertyId' | 'tel' | 'whatsapp' | 'formEnabled'> & { priceLabel: string }) {
   const show = useContactBar('iletisim-kutusu', false);
   useBarScrollPadding(show, 'calc(4.5rem + env(safe-area-inset-bottom))');
   if (!show) return null;
@@ -101,11 +105,13 @@ export function MobileContactBar({ propertyId, tel, whatsapp, priceLabel }: Pick
           <WhatsAppIcon className="size-5" />
         </a>
       )}
-      <Button asChild variant="primary" size="lg" className="shrink-0 px-4">
-        <a href="#bilgi-talep">
-          <MessageSquareText /> Bilgi al
-        </a>
-      </Button>
+      {formEnabled && (
+        <Button asChild variant="primary" size="lg" className="shrink-0 px-4">
+          <a href="#bilgi-talep">
+            <MessageSquareText /> Bilgi al
+          </a>
+        </Button>
+      )}
     </div>
   );
 }

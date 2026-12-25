@@ -226,6 +226,7 @@ describe('BU-06 paket karşılaştırma', () => {
       { plan_id: 'kurumsal', feature_key: 'crm.tasks' },
       { plan_id: 'kurumsal', feature_key: 'gizli.anahtar' },
       { plan_id: 'kurumsal', feature_key: 'org.demo' },
+      { plan_id: 'kurumsal', feature_key: 'org.site_only' },
     ], null);
     assert.deepEqual(rows[1].features, ['Görev ve hatırlatma yönetimi']);
     assert.deepEqual(rows[0].features, []);

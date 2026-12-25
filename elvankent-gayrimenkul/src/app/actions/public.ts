@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
+import { SITE_ONLY_FORM_MESSAGE } from '@/platform/features/site-only';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
@@ -76,6 +77,8 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.', values };
   }
 
+  // "Yalnız site ve ilan" kipi: form yoktur (veritabanı da reddeder); yazılanlar geri yansıtılmaz
+  if (tenant.siteOnly) return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
   const d = parsed.data;
   // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
   if (tenant.siteState !== 'open') {
@@ -135,6 +138,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   });
 
   if (error) {
+    if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
     if (error.message === 'rate_limited') {
       return {
         status: 'error',
@@ -205,6 +209,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   const tenant = await getTenantFromRequest();
   const supabase = createServiceClient();
   if (!tenant || !supabase) return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.' };
+  if (tenant.siteOnly) return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
   if (tenant.siteState !== 'open') return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
   const d = k.data;
   const { ipHash, userAgent } = await getRequestFingerprint();
@@ -239,6 +244,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
     p_user_agent: userAgent,
   });
   if (error) {
+    if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
     if (error.message === 'rate_limited') return { status: 'error', message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.' };
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_missing' || error.message === 'invalid_organization') {
       return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };

@@ -17,6 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const ctx = await getOrgContext();
   if (!ctx) return new Response('Unauthorized', { status: 401 });
   const { id } = await params;
+  if (ctx.siteOnly) return new Response('Forbidden', { status: 403 });
   if (!isUuid(id)) return new Response('Not found', { status: 404 });
   if (!ctx.can('data.export')) {
     await logSecurityEvent({ orgId: ctx.org.id, action: 'auth.forbidden', actorId: ctx.user.id, metadata: { permission: 'data.export', entity: 'customer_personal_data' } });

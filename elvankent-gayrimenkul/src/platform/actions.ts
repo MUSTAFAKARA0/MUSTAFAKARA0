@@ -60,6 +60,7 @@ const DB_MESSAGES: Record<string, string> = {
   plan_limit_users: 'Planınızın kullanıcı limitine ulaşıldı.',
   plan_limit_storage: 'Depolama alanı kotanız doldu. Kullanılmayan görselleri silin veya planınızı yükseltin.',
   subscription_restricted: 'Aboneliğiniz kısıtlı modda: yeni ilan, kullanıcı, medya ve müşteri kaydı oluşturulamaz, ilan yayına alınamaz. Kayıtlarınızı görüntüleyebilir, düzenleyebilir, yayından kaldırabilir ve indirebilirsiniz. Aboneliği yenileyince haklar hemen geri gelir.',
+  site_only_mode: 'Ofisiniz yalnız site ve ilan için açık: bu kayıt türü kapalıdır.',
   plan_feature_crm: 'Bu kayıt türü (randevu / seçki) planınızda bulunmuyor.',
   publish_forbidden: 'Bu ilanın yayın durumunu değiştirme yetkiniz yok. "Onaya gönder" seçeneğini kullanabilirsiniz.',
   delete_forbidden: 'Silme / geri yükleme yetkiniz yok.',
@@ -131,6 +132,7 @@ export function mapDbError(error: DbErrorLike): string {
   }
   // Kısıtlı aşama: veritabanının işleme özel açıklaması (ör. düzenleme kilidi, birleştirme) genel mesajdan daha doğrudur
   if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
+  if (key === 'site_only_mode' && error.hint) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
   // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
   if (error.code === '23514' && key.includes('leads_budget_range')) return 'En fazla bütçe, en az bütçeden küçük olamaz.';

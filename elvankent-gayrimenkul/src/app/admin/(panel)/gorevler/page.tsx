@@ -9,7 +9,7 @@ import { TaskList, type TaskListPermissions } from '@/components/admin/crm/task-
 import { firstParam, isUuid } from '@/lib/utils';
 import { getTaskAccess, listTasks, type TaskFilters } from '@/modules/crm/tasks';
 import { TASK_PRIORITIES, TASK_PRIORITY_LABELS, type TaskPriority } from '@/modules/crm/tasks-schema';
-import { requirePageContext } from '@/platform/auth/session';
+import { requireCustomerAreaPage, requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Görevler' };
 
@@ -21,6 +21,7 @@ const PRIORITY_PARAM: Record<string, TaskPriority> = { yuksek: 'high', normal: '
 /** P2-C1 · Görev listesi: süzgeç ve sıralama adres çubuğunda (paylaşılabilir, geri tuşu çalışır). */
 export default async function TasksPage({ searchParams }: PageProps<'/admin/gorevler'>) {
   const ctx = await requirePageContext('/admin/gorevler');
+  requireCustomerAreaPage(ctx);
   const sp = await searchParams;
   const access = await getTaskAccess(ctx);
   if (!access.read) {

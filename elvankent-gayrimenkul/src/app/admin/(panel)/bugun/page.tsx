@@ -28,6 +28,7 @@ import { getTodayData, type Section, type TodayLead } from '@/modules/crm/today'
 import { getMatchNewCount } from '@/modules/crm/match-events';
 import { localDate } from '@/modules/crm/tasks-schema';
 import { requirePageContext } from '@/platform/auth/session';
+import { redirect } from 'next/navigation';
 import type { Enums } from '@/types/supabase';
 
 export const metadata: Metadata = { title: 'Bugün' };
@@ -52,6 +53,8 @@ const SUMMARY_ITEM = 'min-w-[9.5rem] flex-1 basis-[calc(50%-0.375rem)] sm:basis-
 
 export default async function TodayPage() {
   const ctx = await requirePageContext('/admin/bugun');
+  // Bugün yalnız talep, görev ve randevudan oluşur: "yalnız site ve ilan" kipinde giriş ekranı Genel bakıştır
+  if (ctx.siteOnly) redirect('/admin');
   const [d, matchNew] = await Promise.all([getTodayData(ctx), getMatchNewCount(ctx)]);
   const now = new Date();
   const perms: TaskListPermissions = {

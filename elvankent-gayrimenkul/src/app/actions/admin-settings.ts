@@ -10,7 +10,7 @@ import { BRANDING_KINDS, BRANDING_LABEL, BRANDING_PERMISSION, type BrandingKind 
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
 import { leadNotificationRecipients } from '@/modules/notifications/lead';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
-import { requirePermission } from '@/platform/auth/session';
+import { requireCustomerArea, requirePermission } from '@/platform/auth/session';
 import type { BrandDraft } from '@/site-config/schema';
 import { removeBrandingDraft } from '@/site-editor/branding';
 import { refreshPublicSite } from '@/site-editor/cache';
@@ -143,6 +143,7 @@ export type NotificationSettingsInput = z.input<typeof notificationSchema>;
 export async function saveNotificationSettings(raw: NotificationSettingsInput): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
+    requireCustomerArea(ctx);
     const input = notificationSchema.parse(raw);
     const { error } = await ctx.supabase.from('organization_notification_settings').upsert(
       {
@@ -163,6 +164,7 @@ export async function saveNotificationSettings(raw: NotificationSettingsInput): 
 export async function sendTestNotification(): Promise<ActionResult<null>> {
   return runAction(async () => {
     const ctx = await requirePermission('settings.manage');
+    requireCustomerArea(ctx);
     const db = createServiceClient();
     if (!db) throw new ActionError('Sunucu yapılandırması eksik.');
     const since = new Date(Date.now() - 60_000).toISOString();

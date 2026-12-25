@@ -37,6 +37,8 @@ export interface AdminNavItem extends AdminNavLink {
   feature?: FeatureKey;
   /** Aktif sayılacak yol önekleri (varsayılan: href) */
   match?: string[];
+  /** "Yalnız site ve ilan" kipinde menüde yok (izin ve özelliğe bağlı olmayan öğe) */
+  customerArea?: boolean;
   children?: AdminNavLink[];
 }
 
@@ -49,7 +51,7 @@ export interface AdminNavSection {
 export const ADMIN_NAV: AdminNavSection[] = [
   {
     items: [
-      { href: '/admin/bugun', label: 'Bugün', icon: 'today', match: ['/admin/bugun'] },
+      { href: '/admin/bugun', label: 'Bugün', icon: 'today', match: ['/admin/bugun'], customerArea: true },
       { href: '/admin', label: 'Genel bakış', icon: 'dashboard', match: ['/admin'] },
       {
         href: '/admin/ilanlar',
@@ -108,11 +110,14 @@ export const ADMIN_NAV: AdminNavSection[] = [
 export function filterNav(
   can: (p: Permission) => boolean,
   hasFeature: (key: FeatureKey) => boolean,
+  siteOnly = false,
 ): AdminNavSection[] {
   const sections: AdminNavSection[] = ADMIN_NAV.map((section) => ({
     ...section,
+    // Müşteri bölümünde yalnız Analitik kalır
+    title: siteOnly && section.title === 'Müşteri ilişkileri' ? 'Raporlar' : section.title,
     items: section.items
-      .filter((item) => (!item.permission || can(item.permission)) && (!item.feature || hasFeature(item.feature)))
+      .filter((item) => (!item.permission || can(item.permission)) && (!item.feature || hasFeature(item.feature)) && !(siteOnly && item.customerArea))
       .map((item) => ({ ...item, children: item.children?.filter((c) => !c.permission || can(c.permission)) })),
   })).filter((s) => s.items.length > 0);
   return sections;

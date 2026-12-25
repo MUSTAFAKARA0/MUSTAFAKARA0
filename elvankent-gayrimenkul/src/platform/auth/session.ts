@@ -15,6 +15,7 @@ import { PERMISSIONS, type OrgRole, type Permission } from '@/platform/auth/perm
 import { resolvePlatformMfaRequired } from '@/platform/auth/platform-mfa';
 import { FEATURE_LABELS, type FeatureKey } from '@/platform/features/catalog';
 import { resolveFeatureSet, type FeatureSource } from '@/platform/features/resolve';
+import { applySiteOnly, SITE_ONLY_CLOSED_FEATURES, SITE_ONLY_CLOSED_PERMISSIONS, SITE_ONLY_MESSAGE, SITE_ONLY_PATH } from '@/platform/features/site-only';
 import type { Enums } from '@/types/supabase';
 
 export const ACTIVE_ORG_COOKIE = 'eg_active_org';
@@ -100,6 +101,8 @@ export interface OrgContext extends SessionUser {
   featureSource: FeatureSource;
   hasFeature: (key: FeatureKey) => boolean;
   canUseFeature: (key: FeatureKey) => boolean;
+  /** "Yalnız site ve ilan" kipi: müşteri izin ve özellikleri `can` / `hasFeature` yanıtından zaten düşmüştür (site-only.ts) */
+  siteOnly: boolean;
 }
 
 /** Aktif ofisin marka bilgisi (panel başlığı, tema, simge) */
@@ -313,7 +316,7 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
  * Fonksiyon yoksa (FM uygulanmamış) bugünkü plan bayrakları; geçici hatada okuma bugünkü bayraklar, yazma kapalı; yetki
  * hatası = boş küme (fail-closed, teşhis kaydıyla).
  */
-type FeatureFields = 'features' | 'writableFeatures' | 'featureSource' | 'hasFeature' | 'canUseFeature';
+type FeatureFields = 'features' | 'writableFeatures' | 'featureSource' | 'hasFeature' | 'canUseFeature' | 'siteOnly';
 
 function withFeatures(ctx: Omit<OrgContext, FeatureFields>, res: { data: unknown; error: { code?: string } | null }): OrgContext {
   const resolved = resolveFeatureSet(res, ctx.plan.features);
@@ -321,13 +324,17 @@ function withFeatures(ctx: Omit<OrgContext, FeatureFields>, res: { data: unknown
     // Teşhis: yalnız güvenli tanımlayıcılar (hata kodu, ofis kimliği); kişisel veri ya da sır yok
     console.error('org_feature_set çağrısı başarısız', { code: res.error?.code ?? 'yok', org: ctx.org.id, source: resolved.source });
   }
+  const { permissions, readable, writable, siteOnly } = applySiteOnly({ permissions: ctx.permissions, readable: resolved.readable, writable: resolved.writable });
   return {
     ...ctx,
-    features: resolved.readable,
-    writableFeatures: resolved.writable,
+    permissions,
+    can: (permission) => permissions.has(permission),
+    features: readable,
+    writableFeatures: writable,
     featureSource: resolved.source,
-    hasFeature: (key) => resolved.readable.has(key),
-    canUseFeature: (key) => resolved.writable.has(key),
+    hasFeature: (key) => readable.has(key),
+    canUseFeature: (key) => writable.has(key),
+    siteOnly,
   };
 }
 
@@ -408,6 +415,7 @@ export async function requireOrgContext(): Promise<OrgContext> {
  */
 export async function requirePermission(permission: Permission): Promise<OrgContext> {
   const ctx = await requireOrgContext();
+  if (SITE_ONLY_CLOSED_PERMISSIONS.has(permission)) requireCustomerArea(ctx);
   if (!ctx.can(permission)) {
     await logSecurityEvent({
       orgId: ctx.org.id,
@@ -421,10 +429,24 @@ export async function requirePermission(permission: Permission): Promise<OrgCont
 }
 
 /**
+ * "Yalnız site ve ilan" kipinde müşteri alanı kapalıdır. `leads.*`, `appointments.*`, `collections.*` izni isteyen eylemler bunu
+ * requirePermission içinde alır; başka izinle (ayar, kullanıcı yönetimi) müşteri verisine dokunan eylemler ayrıca çağırır.
+ */
+export function requireCustomerArea(ctx: Pick<OrgContext, 'siteOnly'>): void {
+  if (ctx.siteOnly) throw new ForbiddenError(SITE_ONLY_MESSAGE);
+}
+
+/** Aynı kapı, sayfa için: açıklama sayfasına yönlendirir (doğrudan adres de kapalı) */
+export function requireCustomerAreaPage(ctx: Pick<OrgContext, 'siteOnly'>): void {
+  if (ctx.siteOnly) redirect(SITE_ONLY_PATH);
+}
+
+/**
  * Server action: yeni kayıt / düzenleme için özellik paketin (ya da etkin abonelikle ofis hakkının) içinde değilse reddeder.
  * Veritabanı korumaları ayrıca ve son olarak karar verir.
  */
 export function requireFeatureKey(ctx: OrgContext, key: FeatureKey): void {
+  if (SITE_ONLY_CLOSED_FEATURES.has(key)) requireCustomerArea(ctx);
   if (!ctx.canUseFeature(key)) {
     if (ctx.featureSource === 'degraded') throw new ForbiddenError('Paket yetkisi şu anda doğrulanamadı. Lütfen biraz sonra tekrar deneyin.');
     throw new ForbiddenError(`${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`);
@@ -452,6 +474,7 @@ export async function requirePageContext(next?: string, options: { allowPassword
 /** Sayfalar için yetki: yoksa yetkisiz sayfasına yönlendirir. */
 export async function requirePagePermission(permission: Permission): Promise<OrgContext> {
   const ctx = await requirePageContext();
+  if (SITE_ONLY_CLOSED_PERMISSIONS.has(permission)) requireCustomerAreaPage(ctx);
   if (!ctx.can(permission)) redirect(`/admin/yetkisiz?izin=${encodeURIComponent(permission)}`);
   return ctx;
 }

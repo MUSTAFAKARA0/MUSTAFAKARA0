@@ -9,6 +9,7 @@ Ofisin doldurduğu veri şablonunu (Excel ya da CSV) operatör bilgisayarından 
 - Ofisin kısa adı ve kimliği. İkisi birlikte yazılır; aynı ofisi göstermiyorsa betik durur.
 - **Danışman hesapları aktarımdan önce açılmalı** ve kullanıcılar etkin olmalı. Müşteri, adı aynen eşleşen kullanıcıya atanır; eşleşmeyen ad hatadır. Hücre boşsa müşteri ortak havuza girer.
 - Canlıda çalıştırmadan önce yedek alın. Dosya kişisel veri içerir; saklama ve silme kuralları aşağıda, "Kişisel veri" bölümünde.
+- Ofis "yalnız site ve ilan" kipindeyse yalnız ilan aktarılır: dosyada müşteri satırı ya da dolu "Açık Adres" hücresi varsa betik durur ve hiçbir şey yazmaz.
 
 ## Adımlar
 

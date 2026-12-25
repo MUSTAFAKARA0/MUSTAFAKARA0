@@ -4296,6 +4296,14 @@ export type Database = {
         Args: { p_key: string }
         Returns: boolean
       }
+      platform_set_site_only: {
+        Args: { p_enabled: boolean; p_org: string }
+        Returns: string
+      }
+      public_site_only: {
+        Args: { p_org: string }
+        Returns: boolean
+      }
       public_site_state: {
         Args: { p_org: string }
         Returns: string
