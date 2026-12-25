@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
@@ -199,8 +200,9 @@ test('KARAY-01: KARAY şirket sayfası açılır (kendi header, menü, bölümle
   // Kiracı (Elvankent) markası ve demo bandı KARAY sayfasında yok
   await expect(page.locator('main')).not.toContainText(S.elvName!);
   await expect(page.locator('.demo-notice')).toBeHidden();
-  // Sahte istatistik / yorum yok; iletişim bilgisi girilmediyse gösterilmez
-  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(S.settings!.contact_email ? 2 : 0);
+  // Sahte istatistik / yorum yok; iletişim bilgisi girilmediyse gösterilmez, girildiyse yalnız alt bilgide
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(S.settings!.contact_email ? 1 : 0);
+  await expect(page.locator('main a[href^="mailto:"], main a[href^="tel:"]')).toHaveCount(0);
 });
 
 test('KARAY-24: tanıtım videosu (poster, altyazı, oynatma ayarları) oturumsuz sunulur; kendiliğinden oynamaz; dar ekranda taşmaz', async ({ page, request, browser }) => {
@@ -291,42 +293,93 @@ test('KARAY-02: KARAY_HOSTS tanımsız paylaşılan adreste (/karay) production 
   else expect(sitemapText).not.toContain('<loc>');
   const robots = await request.get('/karay/robots.txt');
   expect(await robots.text()).toMatch(production ? /Allow: \// : /Disallow: \/\n/);
-  // Kiracı sayfaları: ortamın robots kuralı aynen devam eder; yasal taslaklar noindex
+  // Kiracı sayfaları: ortamın robots kuralı aynen devam eder; yasal sayfalar noindex
   const home = await request.get('/');
   const tenantRobots = home.headers()['x-robots-tag'] ?? '';
   if (!production) expect(tenantRobots).toContain('noindex');
   await page.goto('/karay/yasal/kvkk');
-  await expect(page.getByText('TASLAK', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Bu metin hazırlanıyor.', { exact: false })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 
-test('KARAY-03: iletişim formu doğrular ve talebi KARAY talep kaydına yazar', async ({ page }) => {
-  await page.goto('/karay#demo');
-  const form = page.locator('#iletisim form');
-  await expect(form.getByLabel('Demo talep et')).toBeChecked();
-  // Boş gönderim: doğrulama hataları
-  await page.waitForTimeout(2600);
-  await form.getByRole('button', { name: 'Demo talebini gönder' }).click();
-  await expect(form.getByRole('alert').filter({ hasText: 'işaretli alanları' })).toBeVisible();
-  await expect(form.getByText('Adınızı ve soyadınızı yazın.')).toBeVisible();
+test('KARAY-03: başvuru kapalı: form ve satış çağrısı yok; sunucu eylemi doğrudan çağrılsa da kayıt yazılmaz', async ({ page, browser }) => {
+  for (const width of [360, 390, 1440]) {
+    const m = await open(browser, '/karay#demo', { width, height: 800 });
+    await expect(m.page.locator('#iletisim').getByRole('heading', { level: 2 })).toBeInViewport();
+    await expect(m.page.locator('main form, main input:not([type="radio"]), main textarea')).toHaveCount(0);
+    await expect(m.page.locator('a[href$="#demo"], a[href$="#bilgi"], a[href$="#iletisim"]')).toHaveCount(0);
+    // "Yakında" etiketi bağlantı ya da düğme değildir, odaklanmaz
+    const soon = m.page.locator('.ky-soon');
+    await expect(soon).toHaveCount(5);
+    await expect(m.page.locator('.ky-plan .ky-soon')).toHaveCount(3);
+    for (const el of await soon.all()) {
+      await expect(el).toHaveText(/: Yakında$/);
+      expect(await el.evaluate((e) => e.closest('a, button, [role="button"], [tabindex]') === null && getComputedStyle(e).cursor === 'default')).toBe(true);
+    }
+    const text = await m.page.locator('body').innerText();
+    expect(text).not.toMatch(/bilgi al|demo iste|demo talep|teklif al|bize yaz|ücretsiz dene|fiyat ve/i);
+    // Sayfa içi her bağlantının hedefi var
+    const dead = await m.page.locator('a[href*="#"]').evaluateAll((els) => els.map((e) => new URL((e as HTMLAnchorElement).href).hash.slice(1)).filter((id) => id && !document.getElementById(id)));
+    expect(dead).toEqual([]);
+    await m.close();
+  }
+  await page.goto('/karay');
+  const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).join(' ');
+  expect(ld).not.toMatch(/Offer|ContactPoint|"email"|"telephone"|price/);
 
-  await form.getByLabel('Ad soyad').fill(LEAD_NAME);
-  await form.getByLabel('Emlak ofisi').fill('E2E Emlak');
-  await form.getByLabel('E-posta').fill(LEAD_EMAIL);
-  await form.getByLabel('Mesajınız').fill('E2E test talebi');
-  await form.getByRole('checkbox').check();
-  await page.waitForTimeout(2600);
-  await form.getByRole('button', { name: 'Demo talebini gönder' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Demo talebiniz alındı' })).toBeVisible();
+  // Eylem kimliği derleme çıktısından okunur; istek, sayfanın gönderdiği biçimde (Next-Action) yapılır
+  const manifest = JSON.parse(readFileSync('.next/server/server-reference-manifest.json', 'utf8')) as { node: Record<string, { exportedName?: string }> };
+  const [actionId] = Object.entries(manifest.node).find(([, v]) => v.exportedName === 'submitKarayLead') ?? [];
+  expect(actionId, 'submitKarayLead derlemede').toBeTruthy();
+  const fields = { kind: 'demo', fullName: LEAD_NAME, email: LEAD_EMAIL, phone: '', company: 'E2E Emlak', city: '', message: 'E2E test talebi', website: '', elapsed: '9000', kvkk: 'on' };
+  const multipart: Record<string, string> = { '0': '[{"status":"idle"},"$K1"]' };
+  for (const [k, v] of Object.entries(fields)) multipart[`1_${k}`] = v;
+  const before = await service!.from('platform_leads').select('id', { count: 'exact', head: true });
+  const res = await page.request.post('/karay', { headers: { 'next-action': actionId!, accept: 'text/x-component', origin: baseURL }, multipart });
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain('Bilgi ve demo başvuruları şu anda kapalı.');
+  const after = await service!.from('platform_leads').select('id', { count: 'exact', head: true });
+  expect(after.error).toBeNull();
+  expect(after.count).toBe(before.count);
+  expect((await service!.from('platform_leads').select('id').eq('email', LEAD_EMAIL)).data).toEqual([]);
+});
 
-  const { data } = await service!.from('platform_leads').select('kind, full_name, company, kvkk_consent, ip_hash, status').eq('email', LEAD_EMAIL);
-  expect(data).toHaveLength(1);
-  expect(data![0]).toMatchObject({ kind: 'demo', full_name: LEAD_NAME, company: 'E2E Emlak', kvkk_consent: true, status: 'new' });
-  expect(data![0].ip_hash).toBeTruthy();
-  expect(data![0].ip_hash).not.toContain(FAKE_IP);
+test('KARAY-03b: yasal sayfalar ve 404: iç not, köşeli parantez ve ölü bağlantı yok', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const INTERNAL = /taslak|[[\]●]|avukat|hukuk danışman|onaylanma|tarafından girilecek/i;
+  const slugs = ['kvkk', 'gizlilik', 'cerez-politikasi', 'kullanim-kosullari', 'veri-isleme-sozlesmesi', 'saklama-ve-imha', 'basvuru', 'kunye'];
+  for (const slug of slugs) {
+    const res = await page.goto(`/karay/yasal/${slug}`);
+    expect(res!.status(), slug).toBe(200);
+    expect(await res!.text(), slug).not.toMatch(/TASLAK|\(taslak\)|HUKUK DANIŞMANI|MERSİS|\[KARAYS|\[açık adres\]/);
+    expect(`${await page.title()} ${await page.locator('body').innerText()}`, slug).not.toMatch(INTERNAL);
+    await expect(page.locator('main').getByText(/hazırlanıyor\./)).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  }
+  for (const width of [360, 390, 1440]) {
+    for (const p of [...slugs, 'olmayan-belge']) {
+      const m = await open(browser, `/karay/yasal/${p}`, { width, height: 800 });
+      expect(await overflow(m.page), `${p} ${width}px`).toBeLessThanOrEqual(0);
+      await m.close();
+    }
+  }
+  // Bilinmeyen belge ve hiçbir rotayla eşleşmeyen adres: 404; ilan listesine düğme yok
+  for (const p of ['/karay/yasal/olmayan-belge', '/karay/olmayan-sayfa']) {
+    const res = await page.goto(p);
+    expect(res!.status(), p).toBe(404);
+    expect(await page.locator('body').innerText(), p).not.toMatch(INTERNAL);
+    await expect(page.getByRole('link', { name: 'Ana sayfaya dön' }), p).toBeVisible();
+    await expect(page.locator('a[href="/ilanlar"]'), p).toHaveCount(0);
+  }
+  await page.goto('/karay/yasal/olmayan-belge');
+  await page.getByRole('link', { name: 'Ana sayfaya dön' }).click();
+  await expect(page).toHaveURL(/\/karay$/);
 });
 
 test('KARAY-04: KARAY talebi ile kiracı talebi birbirine karışmaz', async ({ page, browser }) => {
+  // Başvuru formu kapalı: konsol ekranı ve yalıtım, veritabanı işleviyle yazılan bir taleple sınanır
+  const seed = await service!.rpc('submit_platform_lead', { p_kind: 'demo', p_full_name: LEAD_NAME, p_email: LEAD_EMAIL, p_phone: '', p_company: 'E2E Emlak', p_city: '', p_message: 'E2E test talebi', p_kvkk_consent: true, p_ip_hash: `ks-${RUN}`, p_user_agent: 'e2e' });
+  expect(seed.error).toBeNull();
   // KARAY talebi hiçbir kiracının CRM'ine düşmez
   const tenantLeads = await service!.from('customers').select('id').eq('full_name', LEAD_NAME);
   expect(tenantLeads.data).toHaveLength(0);
@@ -521,19 +574,22 @@ test('KARAY-12b: KARAYS ayarlarında hatalı bağlantı alanında işaretlenir, 
   await expect(page.locator('#kp-instagram_url-error')).toHaveCount(0);
 });
 
-test('KARAY-13: KARAY sayfası telefonda çalışır (menü, form, taşma yok)', async ({ browser }) => {
+test('KARAY-13: KARAY sayfası telefonda çalışır (menü, son bölüm, taşma yok)', async ({ browser }) => {
   const m = await open(browser, '/karay', { width: 390, height: 844 });
   await expect(m.page.getByRole('heading', { level: 1 })).toBeVisible();
   await m.page.getByRole('button', { name: 'Menüyü aç' }).click();
   const menu = m.page.getByRole('navigation', { name: 'KARAYS mobil menü' });
   await expect(menu).toBeVisible();
-  await m.page.getByRole('dialog', { name: 'Menü' }).getByRole('link', { name: 'Bilgi al' }).click();
+  const sheet = m.page.getByRole('dialog', { name: 'Menü' });
+  await expect(sheet.getByRole('link', { name: 'Müşteri girişi' })).toBeVisible();
+  await expect(sheet.getByText(/bilgi al/i)).toHaveCount(0);
+  await sheet.getByRole('link', { name: 'Paketler', exact: true }).click();
   await expect(menu).toBeHidden();
-  await expect(m.page.locator('#iletisim form')).toBeInViewport();
+  await expect(m.page.locator('#paketler')).toBeInViewport();
   await scrollThrough(m.page);
   expect(await overflow(m.page)).toBeLessThanOrEqual(0);
   // Dokunma hedefleri en az 44 px
-  const small = await m.page.locator('#iletisim form button[type=submit], header button').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).length);
+  const small = await m.page.locator('header a, header button, #paketler summary, footer nav a, footer nav button').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).length);
   expect(small).toBe(0);
   await m.close();
 });
@@ -652,7 +708,7 @@ test('KARAY-20: paylaşım görseli, simgeler ve yapılandırılmış veri KARAY
 const loaded = (img: Locator) => img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0));
 
 test('KARAY-21: KARO ve yardımcı maskot platform yüzeylerinde, boyutları sabit ve dekoratif', async ({ page, browser }) => {
-  // K-16: KARO /karay hero'sunda karşılar; yardımcı maskot gerçek destek kanalının (iletişim formu) yanında
+  // K-16: KARO /karay hero'sunda karşılar; yardımcı maskot son bölümde
   await page.goto('/karay');
   const karo = page.locator('[data-platform-brand="karo"]');
   const helper = page.locator('#iletisim [data-platform-brand="helper"]');
@@ -1059,10 +1115,10 @@ test('KARAY-36: karays.com alan adında (yol "/") sayfa içi bağlantılar sayfa
   await expect.poll(() => page.evaluate(() => location.pathname + location.hash)).toBe('/#paketler');
   expect(await page.evaluate(() => (window as unknown as { __ayniSayfa?: number }).__ayniSayfa)).toBe(1);
   await expect(page.locator('#paketler')).toBeFocused();
-  // Sayfa içi eylem (#demo) de yeniden yükleme yapmaz
+  // Sayfa içi eylem de yeniden yükleme yapmaz
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole('link', { name: 'Demo iste' }).click();
-  await expect(page.locator('#iletisim form')).toBeInViewport();
+  await page.getByRole('link', { name: 'Nasıl çalıştığını gör' }).click();
+  await expect(page.locator('#yolculuk')).toBeInViewport();
   expect(await page.evaluate(() => location.pathname)).toBe('/');
   expect(await page.evaluate(() => (window as unknown as { __ayniSayfa?: number }).__ayniSayfa)).toBe(1);
   // Yasal sayfa ayrı sayfadır: oradan menü bağlantısı tam gezinmeyle tanıtım sayfasına döner

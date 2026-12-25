@@ -4,6 +4,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { HelperMascot } from '@/components/brand/helper-mascot';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { KarayLeadEditor } from '@/components/platform/karay-forms';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
 import { Badge } from '@/components/ui/badge';
 import { mailtoHref } from '@/lib/contact-links';
@@ -41,9 +42,13 @@ export default async function KarayLeadsPage({ searchParams }: PageProps<'/platf
         title="KARAYS talepleri"
         description="KARAYS şirket sayfasındaki (/karay) Bilgi al / Demo talep et formundan gelen emlak ofisi adayları. Ofislerin kendi müşteri talepleriyle karışmaz."
         actions={
-          <a href="/karay#iletisim" target="_blank" rel="noopener noreferrer" className="text-[13.5px] font-semibold text-primary-ink hover:underline">
-            Formu görüntüle ↗
-          </a>
+          KARAY_LEADS_OPEN ? (
+            <a href="/karay#iletisim" target="_blank" rel="noopener noreferrer" className="text-[13.5px] font-semibold text-primary-ink hover:underline">
+              Formu görüntüle ↗
+            </a>
+          ) : (
+            <span className="text-[13.5px] text-muted-foreground">Form şu anda kapalı</span>
+          )
         }
       />
       <nav aria-label="Talep filtresi" className="mb-5 flex flex-wrap gap-2">

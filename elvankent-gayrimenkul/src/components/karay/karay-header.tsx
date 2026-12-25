@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { KARAY_SECTIONS, KARAY_SHEET_EXTRA } from '@/components/karay/content';
+import { Soon } from '@/components/karay/soon';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
@@ -11,7 +13,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,[tabindex]:not(
 const DESKTOP_MIN = 1180;
 
 /**
- * KARAYS sayfasının başlığı (APEX + SIGNATURE): beyaz yapışkan çubuk, logo, ürün menüsü, "Müşteri girişi" ve "Bilgi al". Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
+ * KARAYS sayfasının başlığı (APEX + SIGNATURE): beyaz yapışkan çubuk, logo, ürün menüsü, "Müşteri girişi" ve "Bilgi al" (başvuru kapalıyken "Yakında" etiketi). Dar ekranda tam ekran menü: odak tuzağı (Tab sayfada dolaşmaz), Esc kapatır ve odağı düğmeye verir, aria-modal.
  * Kiracı sitesinin başlığından tamamen ayrıdır.
  */
 export function KarayHeader() {
@@ -92,9 +94,13 @@ export function KarayHeader() {
             <Link href="/admin/giris" prefetch={false} className="ky-hd__login">
               Müşteri girişi
             </Link>
-            <a className="ky-btn ky-btn--pri ky-btn--sm" href="/karay#bilgi" data-magnetic>
-              Bilgi al
-            </a>
+            {KARAY_LEADS_OPEN ? (
+              <a className="ky-btn ky-btn--pri ky-btn--sm" href="/karay#bilgi" data-magnetic>
+                Bilgi al
+              </a>
+            ) : (
+              <Soon what="Başvuru" />
+            )}
             <button
               ref={burger}
               className="ky-burger"
@@ -131,9 +137,11 @@ export function KarayHeader() {
           </ul>
         </nav>
         <div className="ky-sheet__foot">
-          <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
-            Bilgi al
-          </a>
+          {KARAY_LEADS_OPEN && (
+            <a className="ky-btn ky-btn--pri" href="/karay#bilgi" onClick={() => close(false)}>
+              Bilgi al
+            </a>
+          )}
           <Link href="/admin/giris" prefetch={false} className="ky-btn ky-btn--sec">
             Müşteri girişi
           </Link>

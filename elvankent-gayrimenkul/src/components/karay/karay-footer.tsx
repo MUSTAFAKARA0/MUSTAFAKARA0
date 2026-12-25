@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import { CookiePreferencesLink } from '@/components/common/cookie-consent';
 import { KARAY_SECTIONS } from '@/components/karay/content';
-import { KARAY_LEGAL } from '@/modules/karay/legal';
+import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
+import { KARAY_LEGAL_LINKS } from '@/modules/karay/legal-public';
 import type { KarayProfile } from '@/modules/karay/profile';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 
@@ -42,9 +43,11 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
                 <a href={l.href}>{l.label}</a>
               </li>
             ))}
-            <li>
-              <a href="/karay#bilgi">Bilgi al</a>
-            </li>
+            {KARAY_LEADS_OPEN && (
+              <li>
+                <a href="/karay#bilgi">Bilgi al</a>
+              </li>
+            )}
             <li>
               <Link href="/admin/giris" prefetch={false}>
                 Müşteri girişi
@@ -55,7 +58,7 @@ export function KarayFooter({ profile }: { profile: KarayProfile }) {
         <nav className="ky-ft__nav" aria-label="Yasal">
           <p className="ky-ft__h">Yasal</p>
           <ul>
-            {KARAY_LEGAL.map((l) => (
+            {KARAY_LEGAL_LINKS.map((l) => (
               <li key={l.slug}>
                 <Link href={`/karay/yasal/${l.slug}`} prefetch={false}>{l.title}</Link>
               </li>
