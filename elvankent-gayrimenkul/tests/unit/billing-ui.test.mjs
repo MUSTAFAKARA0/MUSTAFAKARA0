@@ -206,13 +206,13 @@ describe('BU-05 ödeme olayı süzgeçleri', () => {
     // geçerli türü havale olan uzatmayı getirir
     for (const f of ['src/app/admin/(panel)/abonelik/page.tsx', 'src/components/platform/org-payments.tsx', 'src/app/platform/(konsol)/odemeler/page.tsx']) {
       assert.match(read(f), /\.from\('subscription_payment_events'\)\s+\.select\('\*'\)/, f);
-      assert.match(read(f), /withExtensionPayments\(/, f);
+      assert.match(read(f), f.includes('abonelik') ? /officePayments\(/ : /withExtensionPayments\(/, f);
     }
     const list = read('src/app/platform/(konsol)/odemeler/page.tsx');
     assert.match(list, /if \(paidOnly\) q = q\.or\(NOT_MANUAL_EXTENSION\)/);
     assert.match(list, /rpc\('extension_payments'\)\.eq\('extension_type', 'bank_transfer'\)/);
     // Ofis sayfası düzeltmenin ayrıntısını istemez
-    assert.doesNotMatch(read('src/app/admin/(panel)/abonelik/page.tsx'), /platform_extension_history|subscription_extension_corrections|document_no/);
+    assert.doesNotMatch(read('src/app/admin/(panel)/abonelik/page.tsx'), /platform_extension_history|subscription_extension_corrections|document_no|corrections/);
   });
 });
 

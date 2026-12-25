@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { isUuid } from '@/lib/utils';
 import { billingProfileSchema, resolveTaxNumber, type BillingProfileInput } from '@/modules/billing/billing-profile';
 import { writeBillingProfile } from '@/modules/billing/billing-profile-write';
-import { normalizeCorrectionReason, parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
+import { accountNumberIn, normalizeCorrectionReason, parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { extensionEndFromDay, extensionError, extensionOutcome, extensionSuccessMessage, normalizeExtensionNote } from '@/modules/billing/manual-extension';
 import { ActionError, ForbiddenError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, requireSuperAdmin } from '@/platform/auth/session';
@@ -71,6 +71,7 @@ const EXTEND_ERRORS: Record<string, string> = {
   no_active_subscription: 'Etkin abonelik yok (süresi bitmiş ya da iptal edilmiş). Önce "Plan ve abonelik" ile plan atayın.',
   ...PAYMENT_ERRORS,
   invalid_note: 'Not en çok 500 karakter olabilir; görünmez denetim, yön denetim ya da görünmez biçim karakteri içeremez.',
+  note_personal: 'Notta IBAN ya da kart numarası var; kişisel bilgi yazmayın.',
   extension_not_applied: 'Uzatma uygulanmadı; hiçbir kayıt yazılmadı. Sayfayı yenileyip tekrar deneyin.',
 };
 
@@ -104,6 +105,7 @@ export async function extendSubscription(
     if (invalid || !end) throw new ActionError(invalid ?? 'Geçerli bir dönem sonu günü seçin.', 'invalid_period_end', { period_end: [invalid ?? ''] });
     const n = normalizeExtensionNote(note);
     if (!n.ok) throw new ActionError(n.error, 'invalid_note', { note: [n.error] });
+    if (n.value && accountNumberIn(n.value)) throw new ActionError(EXTEND_ERRORS.note_personal, 'note_personal', { note: [EXTEND_ERRORS.note_personal] });
     const { data, error } = await session.supabase.rpc('platform_extend_subscription_typed', {
       p_org: orgId,
       p_period_end: end.toISOString(),

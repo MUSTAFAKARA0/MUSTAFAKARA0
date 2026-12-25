@@ -7,10 +7,11 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { accountNumberIn, groupExtensionHistory, normalizeCorrectionReason, normalizeDocumentNo, paidOnError, parseExtensionPayment, parseTurkishAmount } from '@/modules/billing/extension-payment';
-import { withExtensionPayments } from '@/modules/billing/extension-payments-read';
+import { officePayments, withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { EXTENSION_TYPES, parseExtensionType } from '@/modules/billing/manual-extension';
 import { eventLabel } from '@/modules/billing/payment-admin';
 import { extensionTypeAvailable } from '@/modules/billing/rpc-probe';
+import { PLATFORM_ISLEMLERI } from '../../scripts/ofis-ortak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -19,6 +20,13 @@ const HAVALE = { type: 'bank_transfer', amount: '1.250,50', paidOn: '2027-03-09'
 const kod = (girdi) => {
   const r = parseExtensionPayment(girdi, NOW);
   return r.ok ? r.value : r.code;
+};
+
+/** Eylem fonksiyonunun kaynağı */
+const eylem = (ad) => {
+  const actions = read('src/app/actions/billing.ts');
+  const body = actions.slice(actions.indexOf(`export async function ${ad}`));
+  return body.slice(0, body.indexOf('\n}\n'));
 };
 
 describe('UT-U seçim ve zorunlu alanlar', () => {
@@ -100,11 +108,6 @@ describe('UT-U seçim ve zorunlu alanlar', () => {
 });
 
 describe('UT-U eylem ve ekran', () => {
-  const eylem = (ad) => {
-    const actions = read('src/app/actions/billing.ts');
-    const body = actions.slice(actions.indexOf(`export async function ${ad}`));
-    return body.slice(0, body.indexOf('\n}\n'));
-  };
   test('UT-U8 ödeme bilgisi uzatmadan önce denetlenir; türsüz eski fonksiyona düşen yol ve ikinci adım yok', () => {
     const fn = eylem('extendSubscription');
     assert.ok(fn.indexOf('parseExtensionPayment(') > 0 && fn.indexOf('parseExtensionPayment(') < fn.indexOf("rpc('platform_extend_subscription_typed'"), 'denetim önce');
@@ -176,6 +179,31 @@ describe('UT-U ödeme geçmişi', () => {
     const hata = await withExtensionPayments(istemci({ data: null, error: { code: '57014' } }), [satir('a', { extension_type: 'free' })], null);
     assert.equal(hata.failed, true);
     assert.equal(hata.rows[0].extension_type, null, 'tür iddiası yok');
+  });
+
+  test('UT-U15 ofisin geçmişi: uzatma yalnız geçerli değeriyle gelir, tarih sırası ve sınır korunur; okunamazsa söylenir', async () => {
+    const uzatma = (id, created_at) => ({ id, created_at, occurred_at: created_at, period_end: '2027-05-01T00:00:00Z', extension_type: 'bank_transfer', amount: 700, currency: 'TRY', paid_on: '2027-02-28', corrections: null });
+    const eski = satir('eski', { created_at: '2027-03-02T00:00:00Z' });
+    const oku = async (yanit, sinir = 50) => {
+      const calls = [];
+      const q = { order: (...a) => (calls.push(a), q), limit: (n) => (calls.push(n), q), then: (f, r) => Promise.resolve(yanit).then(f, r) };
+      return { calls, ...(await officePayments({ rpc: (...a) => (calls.push(a), q) }, [eski, satir('ham', { extension_type: 'free' })], ORG, sinir)) };
+    };
+    const r = await oku({ data: [uzatma('yeni', '2027-03-03T00:00:00+00:00'), uzatma('ilk', '2027-03-01T00:00:00+00:00')], error: null });
+    assert.deepEqual(r.calls, [['extension_payments', { p_org: ORG }], ['created_at', { ascending: false }], 50]);
+    assert.deepEqual([r.failed, r.rows.map((x) => x.id)], [false, ['yeni', 'eski', 'ilk']], 'ham türlü satır listeye girmez');
+    assert.equal(eventLabel(r.rows[0]).label, 'Havaleyle ödendi');
+    assert.ok(!('corrections' in r.rows[0]));
+    assert.deepEqual((await oku({ data: [uzatma('yeni', '2027-03-03T00:00:00+00:00')], error: null }, 1)).rows.map((x) => x.id), ['yeni']);
+    assert.deepEqual([(await oku({ data: null, error: { code: 'PGRST202' } })).failed, (await oku({ data: null, error: { code: '57014' } })).failed], [false, true]);
+  });
+
+  test('UT-U16 ofise kapalı işlem kayıtları: geçişteki kural ile teslim paketinin listesi aynı; notta IBAN / kart reddedilir', () => {
+    const sql = read('supabase/pending/20270618000001_extension_type.sql');
+    const kural = sql.match(/create policy audit_extension_platform_only[^;]*action not in \(([^)]*)\)/)[1];
+    assert.deepEqual([...kural.matchAll(/'([^']+)'/g)].map((m) => m[1]), PLATFORM_ISLEMLERI);
+    assert.deepEqual([...new Set([...sql.matchAll(/write_audit\([^,]+, '([^']+)'/g)].map((m) => m[1]))].sort(), [...PLATFORM_ISLEMLERI].sort(), 'geçişin yazdığı her kayıt kapalı');
+    assert.match(eylem('extendSubscription'), /accountNumberIn\(n\.value\)[^]*rpc\(/);
   });
 
   test('UT-U14 düzeltme zinciri: özgün kayıt, sıra ve son geçerli değer', () => {

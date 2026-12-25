@@ -371,6 +371,24 @@ export function gecerliIfade(kapsam, sutun, t = 't') {
   return `(case when exists (select 1 ${son}) then (select d.${ad(sutun)} ${son} order by d.seq desc limit 1) else ${ozgun} end)`;
 }
 const turIfadesi = (kapsam) => gecerliIfade(kapsam, 'extension_type');
+/** Yalnız platformun okuduğu işlem kayıtları (veritabanında audit_extension_platform_only); teslim paketine konmaz */
+export const PLATFORM_ISLEMLERI = ['subscription.extension_type', 'subscription.extension_corrected'];
+/**
+ * Teslim paketinde satır düzeyi kural, ofisin üründe okuduğu gibi: `disarida` pakete girmeyen satırın koşulu (SQL), `deger` sütunun
+ * yerine yazılacak ifade. Türü yazılı uzatmanın yalnız geçerli değeri verilir; belge numarası ve yazan verilmez.
+ */
+export function teslimSatirKurali(kapsam, tablo) {
+  if (tablo === 'audit_logs') return { disarida: `t.action in (${PLATFORM_ISLEMLERI.map(metin).join(', ')})`, deger: {} };
+  if (tablo !== 'subscription_payment_events' || !turIfadesi(kapsam)) return { disarida: null, deger: {} };
+  const uzatmada = (s, ifade) => `(case when t.extension_type is null then t.${ad(s)} else ${ifade} end)`;
+  return {
+    disarida: null,
+    deger: {
+      ...Object.fromEntries(['extension_type', 'amount', 'currency', 'paid_on'].map((s) => [s, gecerliIfade(kapsam, s)])),
+      ...Object.fromEntries(['document_no', 'created_by'].filter((s) => sutunuVar(kapsam, tablo, s)).map((s) => [s, uzatmada(s, 'null')])),
+    },
+  };
+}
 /** Elle uzatmanın verilen türde olma koşulu */
 export const uzatmaKosulu = (kapsam, tur) => (turIfadesi(kapsam) ? `${turIfadesi(kapsam)} = ${metin(tur)}` : 'false');
 /** Ne olacağı sorulacak satır: tutarı yazılmamış ve türü bilinmiyor */

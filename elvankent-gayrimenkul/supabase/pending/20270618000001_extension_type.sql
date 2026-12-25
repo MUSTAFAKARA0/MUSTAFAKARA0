@@ -17,13 +17,18 @@
 --     değişmişse 'correction_conflict' döner.
 --   * Türü yazılı uzatma satırı ve düzeltmeler değiştirilemez ve silinemez (sunucu anahtarı dâhil). Yalnız ofis silme betikleri, silinen
 --     ofisin kimliğini işlem içinde karays.ofis_silme ayarına yazarak silebilir. Hesap ya da abonelik silinince bağ boşalabilir.
---   * Yetki: yazma ve düzeltme geçmişi yalnız iki adımlı doğrulanmış süper yönetici. Ofis sahibi geçerli türü, tutarı ve ödeme gününü
---     extension_payments() ile okur; düzeltmenin kendisini, nedenini ve kimin yaptığını okuyamaz.
---   * IBAN'a ya da kart numarasına benzeyen belge numarası ve neden reddedilir; gönderenin adı için alan yoktur.
+--   * Yetki: yazma ve düzeltme geçmişi yalnız iki adımlı doğrulanmış süper yönetici. Ofis sahibi geçerli türü, tutarı, ödeme gününü ve
+--     dönem sonunu yalnız extension_payments() ile okur; düzeltildiğini, eski değeri, belge numarasını, nedeni ve yazanı okuyamaz.
+--     Bunun için iki sınırlayıcı (restrictive) okuma kuralı eklenir: türü yazılı ödeme satırı ve bu paketin iki işlem kaydı
+--     (subscription.extension_type, subscription.extension_corrected) ofis üyesine kapalıdır. Uzatmanın kendisi (PX'in
+--     subscription.extended kaydı: yeni dönem sonu ve uzatan) ofisin işlem kaydında eskisi gibi görünür.
+--   * IBAN'a ya da kart numarasına benzeyen belge numarası, not ve neden reddedilir; gönderenin adı için alan yoktur.
 --
 -- Tekrar çalıştırılabilir. PX'in 03'ü sonradan yeniden çalıştırılırsa bu dosya da yeniden çalıştırılır (PX yetkiyi geri açar).
 --
 -- GERİ DÖNÜŞ: (05_rollback.sql; türü yazılı uzatma ya da düzeltme varsa DURUR)
+--   drop policy if exists audit_extension_platform_only on public.audit_logs;
+--   drop policy if exists subscription_payment_events_typed_platform_only on public.subscription_payment_events;
 --   drop trigger if exists subscription_extension_guard on public.subscription_payment_events;
 --   drop table if exists public.subscription_extension_corrections;
 --   drop function if exists public.platform_correct_extension(uuid, integer, text, numeric, date, text, text);
@@ -92,6 +97,19 @@ drop policy if exists subscription_extension_corrections_read on public.subscrip
 create policy subscription_extension_corrections_read on public.subscription_extension_corrections
   for select to authenticated
   using ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2');
+
+-- Türü yazılı satır özgün (düzeltilmiş olabilecek) değeri, belge numarasını ve yazanı taşır: ofis geçerli değeri extension_payments() ile okur
+drop policy if exists subscription_payment_events_typed_platform_only on public.subscription_payment_events;
+create policy subscription_payment_events_typed_platform_only on public.subscription_payment_events
+  as restrictive for select to authenticated
+  using (extension_type is null or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
+
+-- audit_org_read ofis sahibine ve yöneticisine ofisin bütün işlem kaydını açar; tür ve düzeltme platformun iç kaydıdır
+drop policy if exists audit_extension_platform_only on public.audit_logs;
+create policy audit_extension_platform_only on public.audit_logs
+  as restrictive for select to authenticated
+  using (action not in ('subscription.extension_type', 'subscription.extension_corrected')
+         or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
 
 create or replace function public.subscription_extension_guard()
 returns trigger
@@ -242,6 +260,9 @@ begin
       hint = 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
   end if;
   v_no := public.extension_payment_check(p_type, p_amount, p_paid_on, p_document_no);
+  if public.extension_text_problem(coalesce(p_note, '')) is not null then
+    raise exception 'note_personal' using errcode = '22023', hint = 'Nota IBAN ya da kart numarası yazılmaz.';
+  end if;
   v_result := public.platform_extend_subscription(p_org, p_period_end, p_note);
   -- Askıdaki ofis: ret PX tarafından denetime yazıldı, satır yok
   if v_result ->> 'result' is distinct from 'applied' then
@@ -327,19 +348,20 @@ end;
 $$;
 
 -- Uzatmaların GEÇERLİ değerleri (son düzeltme, yoksa özgün kayıt). Süper yönetici hepsini, ofis sahibi yalnız kendi ofisini okur.
+-- corrections (düzeltme sayısı) yalnız süper yöneticiye döner; ofis sahibinde null'dır.
 create or replace function public.extension_payments(p_org uuid default null)
-returns table (id uuid, organization_id uuid, created_at timestamptz, extension_type text, amount numeric, currency public.currency_code, paid_on date, corrections integer)
+returns table (id uuid, organization_id uuid, created_at timestamptz, occurred_at timestamptz, period_end timestamptz, extension_type text, amount numeric, currency public.currency_code, paid_on date, corrections integer)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select e.id, e.organization_id, e.created_at,
+  select e.id, e.organization_id, e.created_at, e.occurred_at, e.period_end,
          case when c.seq is null then e.extension_type else c.extension_type end,
          case when c.seq is null then e.amount else c.amount end,
          case when c.seq is null then e.currency else c.currency end,
          case when c.seq is null then e.paid_on else c.paid_on end,
-         coalesce(c.seq, 0)
+         case when coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2' then coalesce(c.seq, 0) end
     from public.subscription_payment_events e
     left join lateral (select x.* from public.subscription_extension_corrections x where x.event_id = e.id order by x.seq desc limit 1) c on true
    where e.extension_type is not null and (p_org is null or e.organization_id = p_org)

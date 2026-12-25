@@ -22,6 +22,8 @@ begin
 end
 $koruma$;
 
+drop policy if exists audit_extension_platform_only on public.audit_logs;
+drop policy if exists subscription_payment_events_typed_platform_only on public.subscription_payment_events;
 drop trigger if exists subscription_extension_guard on public.subscription_payment_events;
 drop table if exists public.subscription_extension_corrections;
 drop function if exists public.platform_correct_extension(uuid, integer, text, numeric, date, text, text);
@@ -42,8 +44,9 @@ do $kontrol$
 begin
   if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname in ('platform_extend_subscription_typed', 'platform_correct_extension', 'extension_payments', 'platform_extension_history', 'extension_payment_check', 'extension_text_problem', 'subscription_extension_guard'))
      or exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'subscription_payment_events' and c.column_name = 'extension_type') or to_regclass('public.subscription_extension_corrections') is not null
+     or exists (select 1 from pg_policies where schemaname = 'public' and policyname in ('subscription_payment_events_typed_platform_only', 'audit_extension_platform_only'))
      or not has_function_privilege('authenticated', 'public.platform_extend_subscription(uuid,timestamptz,text)', 'execute') then
-    raise exception 'KONTROL: fonksiyon, sütun ya da tablo kaldı, ya da eski fonksiyonun yetkisi dönmedi; işlem geri alınıyor';
+    raise exception 'KONTROL: fonksiyon, sütun, tablo ya da okuma kuralı kaldı, ya da eski fonksiyonun yetkisi dönmedi; işlem geri alınıyor';
   end if;
 end
 $kontrol$;

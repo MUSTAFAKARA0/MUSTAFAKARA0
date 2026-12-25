@@ -17,6 +17,7 @@
  *   OTS-11  saklanan ödeme bilgisi: süresi dolmadan silinmez, dolan satır tek tek gider, sonuncusuyla fatura bilgisi ve ofis satırı da silinir
  *   OTS-12  yalnız başarısız ödeme denemesi ya da tutarsız iptal kaydı olan ofisten hiçbir şey kalmaz
  *   OTS-13  tutarı yazılmamış ödeme satırı (elle dönem uzatma): ayrı sayılır, seçim yapılmadan silinmez; "sil" ve "sakla" ayrı ayrı uygulanır
+ *   OTS-15  teslim paketinde uzatmanın yalnız geçerli değeri vardır; özgün değer, belge numarası, yazan, tür ve düzeltme işlem kaydı yoktur
  *   OTS-14  uzatma türü: geçerli türü ücretsiz olan kayıt ödeme sayılmaz ve kalmaz; havale tutarı, tarihi, numarası ve düzeltme zinciriyle
  *           seçimden bağımsız kalır; kişi ve neden kalmaz; aynı ofiste türsüz eski satır için soru sürer; süre ödeme tarihinden sayılır
  */
@@ -720,6 +721,35 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       assert.equal(degisik.kod, 2, degisik.cikti);
       assert.match(degisik.cikti, /saklanan ödeme kaydı koşuluna uymuyor/);
     }
+  });
+
+  test('OTS-15 · teslim paketi düzeltmeyi, eski değeri ve yazanı ele vermez', async (t) => {
+    if (!uzatmaSutunu()) return t.skip('extension_type (bekleyen) bu veritabanında uygulanmamış');
+    const o = await odemeliOfis('s', []);
+    const olay = (no) => `manual-ext-${o.id}-${no}`;
+    psql(`insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, extension_type, amount, currency, paid_on, document_no, created_by) values
+        ('${o.id}', 'manual', '${olay(1)}', 'succeeded', 'bank_transfer', 4321.09, 'TRY', '2025-01-01', 'ESKI-NO', '${o.u.sahip.id}'), ('${o.id}', 'manual', '${olay(2)}', 'succeeded', 'bank_transfer', 60, 'TRY', '2025-01-02', 'BELGE-IKI', '${o.u.sahip.id}');
+      insert into public.subscription_payment_events (organization_id, provider, provider_event_id, status, created_by) values ('${o.id}', 'manual', '${olay(3)}', 'succeeded', '${o.u.sahip.id}');
+      insert into public.subscription_extension_corrections (organization_id, event_id, seq, extension_type, amount, currency, paid_on, reason) select organization_id, id, 1, 'bank_transfer', 5000.5, 'TRY', '2025-02-01', 'NEDEN' from public.subscription_payment_events where provider_event_id = '${olay(1)}';
+      insert into public.audit_logs (organization_id, actor_label, action) values ('${o.id}', 'Platform Kişisi', 'subscription.extension_type'), ('${o.id}', 'Platform Kişisi', 'subscription.extension_corrected'), ('${o.id}', null, 'subscription.extended');`);
+    const p = await teslimEt(o, 'paket-duzeltme');
+    const json = (ad) => JSON.parse(readFileSync(path.join(p, 'json', `${ad}.json`), 'utf8'));
+    const satir = (no) => json('subscription_payment_events').find((x) => x.provider_event_id === olay(no));
+    const alan = (x) => [x.extension_type, x.amount, x.currency, x.paid_on, x.document_no, x.created_by];
+    assert.deepEqual([1, 2, 3].map((n) => alan(satir(n))), [
+      ['bank_transfer', 5000.5, 'TRY', '2025-02-01', null, null],
+      ['bank_transfer', 60, 'TRY', '2025-01-02', null, null],
+      [null, null, null, null, null, o.u.sahip.id],
+    ]);
+    const islemler = json('audit_logs').map((x) => x.action);
+    assert.ok(islemler.includes('subscription.extended') && !islemler.some((x) => x.startsWith('subscription.extension_')));
+    const kayit = JSON.parse(readFileSync(path.join(p, 'icerik.json'), 'utf8')).tablolar.find((x) => x.ad === 'audit_logs');
+    assert.deepEqual([kayit.haric_satir, kayit.satir - islemler.length], [2, 2]);
+    for (const f of dosyalari(p).filter((x) => /\.(csv|json)$/.test(x))) assert.doesNotMatch(readFileSync(f, 'utf8'), /4321[.,]09|ESKI-NO|BELGE-IKI|Platform Kişisi|NEDEN/, f);
+    // Dışarıda bırakılan satırlar silmeyi durdurmaz
+    const kuru = await kos('ofis-sil', [...kimlikli(o), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1', '--tutarsiz-odeme=sil']);
+    assert.equal(kuru.kod, 0, kuru.cikti);
+    assert.match(kuru.cikti, /Engel yok/);
   });
 
   test('OTS-14 · ücretsiz uzatma ödeme sayılmaz, havale en az ödeme bilgisiyle kalır; türü seçilmemiş eski satır yine sorulur', async (t) => {

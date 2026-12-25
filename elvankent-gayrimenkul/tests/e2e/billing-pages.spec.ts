@@ -20,7 +20,7 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-4  Elle uzatma: tür önceden seçili değil; havalede tutar ve ödeme tarihi zorunlu, IBAN reddedilir, "kişisel bilgi yazmayın"
  *         uyarısı görünür; ücretsize dönünce tutar sorulmaz ve gönderilmez; "Ödeme alındı" süzgeci yalnız havaleyi getirir.
  *  PAY-5  Düzeltme: özgün kayıt durur, düzeltme kim / ne zaman / neden ile altına eklenir, dönem değişmez; arada düzeltilmişse
- *         çakışma söylenir; ofis sahibi geçerli tutarı görür, düzeltmeyi görmez.
+ *         çakışma söylenir; ofis sahibi geçerli tutarı görür, düzeltmeyi ne abonelik sayfasında ne işlem kayıtlarında görür.
  *  PAY-6  extension_type geçişi yoksa uzatma kapalıdır ve nedeni yazar (yalnız geçişsiz yerel veritabanında).
  *
  *  PAY-2  Plan ataması: denemede yalnız paket değişince bitiş korunur; "+1 ay" mevcut bitişten sayar; geriye tarih onay ister.
@@ -399,6 +399,18 @@ for (const size of [
     const html = await ownerPage.content();
     for (const secret of ['1.350,00', '1.250,50', 'Tutar yanlış yazıldı', 'öteki ekran', 'Abonelik platform', 'DK-2027/15', 'üzeltildi']) expect(html, secret).not.toContain(secret);
     await office.close();
+
+    // İşlem kayıtları: uzatmanın kendisi görünür; türü ve düzeltmesi sahibe de ofis yöneticisine de görünmez
+    for (const role of ['owner', 'admin']) {
+      const ctx = await browser.newContext({ baseURL, viewport: size.viewport });
+      const logs = await ctx.newPage();
+      await officeLogin(logs, role);
+      await logs.goto('/admin/guvenlik');
+      await expect(logs.getByText('Abonelik dönemini uzattı').first()).toBeVisible();
+      const text = await logs.content();
+      for (const secret of ['Uzatma kaydına düzeltme ekledi', 'Uzatmanın türünü kaydetti', 'Yeni hâli', 'extension_corrected', 'Ücretsiz uzatma', 'Havaleyle ödendi']) expect(text, `${role}: ${secret}`).not.toContain(secret);
+      await ctx.close();
+    }
   });
 
   test(`PAY-2 (${size.name}): paket değişince deneme bitişi korunur; +1 ay mevcut bitişten sayar; geriye tarih onay ister`, async ({ page }) => {

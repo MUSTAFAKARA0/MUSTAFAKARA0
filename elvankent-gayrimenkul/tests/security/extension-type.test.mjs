@@ -12,7 +12,8 @@
  *   UT-07  özgün satır ve düzeltme sunucu anahtarıyla da değişmez, silinmez; ofis satırı da silinemez; yönetici hesabı silinince bağ boşalır
  *   UT-08  düzeltme ayrı satırdır: dönem değişmez, zincir kim / ne zaman / neden taşır, tür iki yönde değişebilir
  *   UT-09  düzeltmenin retleri: aynı değer, eski sıra, eski türsüz satır, nedensiz; eşzamanlı iki düzeltmeden yalnız biri eklenir
- *   UT-10  ofis sahibi geçerli değeri görür; düzeltmeyi, nedenini ve yapanı göremez; başka ofis ve danışman hiçbirini göremez
+ *   UT-10  ofis sahibi yalnız geçerli değeri görür; düzeltildiğini, eski değeri, nedeni ve yapanı ne ödeme satırından ne işlem kaydından
+ *          okuyabilir; ofis yöneticisi, danışman ve başka ofis hiçbirini göremez
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -83,6 +84,7 @@ describe('UT elle uzatmanın türü ve ödeme bilgisi', () => {
       if (!('p_type' in girdi)) assert.equal(r.error?.code, 'PGRST202');
       else assert.deepEqual([r.error?.message, r.error?.code], [hata, '22023'], JSON.stringify(girdi));
     }
+    for (const not of ['TR33 0006 1005 1978 6457 8413 26', 'kart 4111 1111 1111 1111']) assert.equal((await uzat(sup.client, o.id, 60, { ...HAVALE, p_note: not })).error?.message, 'note_personal');
     assert.equal(await iz(o.id), once);
   });
 
@@ -244,22 +246,39 @@ describe('UT düzeltme', () => {
     assert.equal((await duzeltmeler(o.id)).length, 1);
   });
 
-  test('UT-10 ofis sahibi yalnız geçerli değeri, yalnız kendi ofisi için görür', async (t) => {
+  test('UT-10 ofis sahibi yalnız geçerli değeri, yalnız kendi ofisi için görür; işlem kaydında da iz yok', async (t) => {
     if (skip) return t.skip(skip);
-    const [x, y] = [await w.org('n', { sahip: 'owner', danisman: 'agent' }), await w.org('p', { sahip: 'owner' })];
+    const [x, y] = [await w.org('n', { sahip: 'owner', yonetici: 'admin', danisman: 'agent' }), await w.org('p', { sahip: 'owner' })];
     ok(await uzat(sup.client, x.id, 60, UCRETSIZ));
     ok(await uzat(sup.client, x.id, 90, HAVALE));
     const [bir, iki] = await olaylar(x.id);
     ok(await duzelt(sup.client, bir.id, 0, { ...HAVALE, p_amount: '700' }, 'gizli neden'));
     const oku = async (c, org) => ok(await c.rpc('extension_payments', org ? { p_org: org } : {})).filter((r) => [x.id, y.id].includes(r.organization_id)).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+    const an = (e) => ({ organization_id: x.id, created_at: e.created_at, occurred_at: e.occurred_at, period_end: e.period_end });
     const beklenen = [
-      { id: bir.id, organization_id: x.id, created_at: bir.created_at, extension_type: 'bank_transfer', amount: 700, currency: 'TRY', paid_on: '2026-01-02', corrections: 1 },
-      { id: iki.id, organization_id: x.id, created_at: iki.created_at, extension_type: 'bank_transfer', amount: 1250.5, currency: 'TRY', paid_on: '2026-01-02', corrections: 0 },
+      { id: bir.id, ...an(bir), extension_type: 'bank_transfer', amount: 700, currency: 'TRY', paid_on: '2026-01-02', corrections: 1 },
+      { id: iki.id, ...an(iki), extension_type: 'bank_transfer', amount: 1250.5, currency: 'TRY', paid_on: '2026-01-02', corrections: 0 },
     ];
-    for (const [c, org] of [[sup.client, null], [sup.client, x.id], [x.u.sahip.client, null], [x.u.sahip.client, x.id]]) assert.deepEqual(await oku(c, org), beklenen);
-    for (const c of [x.u.danisman.client, y.u.sahip.client, supAal1.client]) for (const org of [null, x.id]) assert.deepEqual(await oku(c, org), []);
+    for (const org of [null, x.id]) {
+      assert.deepEqual(await oku(sup.client, org), beklenen);
+      assert.deepEqual(await oku(x.u.sahip.client, org), beklenen.map((r) => ({ ...r, corrections: null })), 'düzeltildiği bile söylenmez');
+    }
+    for (const c of [x.u.yonetici.client, x.u.danisman.client, y.u.sahip.client, supAal1.client]) for (const org of [null, x.id]) assert.deepEqual(await oku(c, org), []);
     assert.equal((await anon.rpc('extension_payments', { p_org: x.id })).error?.code, '42501');
-    for (const c of [x.u.sahip.client, x.u.danisman.client, y.u.sahip.client, supAal1.client]) assert.deepEqual(ok(await c.from('subscription_extension_corrections').select('*')), []);
+    const ofistekiler = [x.u.sahip.client, x.u.yonetici.client, x.u.danisman.client, y.u.sahip.client];
+    for (const c of [...ofistekiler, supAal1.client]) assert.deepEqual(ok(await c.from('subscription_extension_corrections').select('*')), []);
     assert.equal((await anon.from('subscription_extension_corrections').select('id')).error?.code, '42501');
+
+    // Özgün satır (eski tutar, belge numarası, yazan) ofise kapalı; türü olmayan ödeme satırı açık kalır
+    ok(await service.rpc('platform_apply_payment_event', { p_provider: 'manual', p_event_id: `ut10-${w.run}`, p_kind: 'payment_succeeded', p_occurred_at: new Date().toISOString(), p_org: x.id, p_period_end: gun(100) }));
+    const satirlar = async (c) => ok(await c.from('subscription_payment_events').select('id, provider_event_id').eq('organization_id', x.id).order('created_at')).map((r) => r.provider_event_id);
+    assert.deepEqual(await satirlar(x.u.sahip.client), [`ut10-${w.run}`]);
+    assert.deepEqual(await satirlar(sup.client), [bir.provider_event_id, iki.provider_event_id, `ut10-${w.run}`]);
+
+    // İşlem kaydı: tür ve düzeltme platformundur; ofisin öteki kayıtları (uzatmanın kendisi dâhil) açık kalır
+    const islemler = async (c) => ok(await c.from('audit_logs').select('action, metadata').eq('organization_id', x.id).like('action', 'subscription.extension%'));
+    assert.deepEqual((await islemler(sup.client)).map((r) => r.action).sort(), ['subscription.extension_corrected', 'subscription.extension_type', 'subscription.extension_type']);
+    for (const c of [...ofistekiler, supAal1.client]) assert.deepEqual(await islemler(c), []);
+    for (const c of [x.u.sahip.client, x.u.yonetici.client]) assert.equal(ok(await c.from('audit_logs').select('id').eq('organization_id', x.id).eq('action', 'subscription.extended')).length, 2);
   });
 });

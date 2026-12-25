@@ -343,7 +343,13 @@ describe('PX elle dönem uzatma', () => {
     assert.ifError((await extend(admin.client, a.id, at(60))).error);
     const own = await a.owner.client.from('subscription_payment_events').select('id').eq('organization_id', a.id);
     assert.ifError(own.error);
-    assert.equal(own.data.length, 1, 'A sahibi kendi olayını görür');
+    // Türü yazılı satır ofise kapalıdır (UT); sahip geçerli değeri yalnız extension_payments ile okur
+    assert.equal(own.data.length, TYPE.p_type ? 0 : 1, 'A sahibinin ham satır okuması');
+    if (TYPE.p_type) {
+      const oku = async (c) => (await c.rpc('extension_payments', { p_org: a.id })).data?.map((r) => r.id);
+      assert.deepEqual(await oku(a.owner.client), (await events(a.id)).map((r) => r.id), 'A sahibi kendi uzatmasını görür');
+      assert.deepEqual(await oku(b.owner.client), [], 'B sahibi göremez');
+    }
     const other = await b.owner.client.from('subscription_payment_events').select('id').eq('organization_id', a.id);
     assert.equal(other.data?.length ?? 0, 0, 'B sahibi A\'nın olayını göremez');
     assert.equal((await anon.from('subscription_payment_events').select('id').eq('organization_id', a.id)).data?.length ?? 0, 0);

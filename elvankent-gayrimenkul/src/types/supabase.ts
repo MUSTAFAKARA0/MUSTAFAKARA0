@@ -4240,11 +4240,13 @@ export type Database = {
           id: string
           organization_id: string
           created_at: string
+          occurred_at: string | null
+          period_end: string | null
           extension_type: string
           amount: number | null
           currency: string | null
           paid_on: string | null
-          corrections: number
+          corrections: number | null
         }[]
       }
       platform_set_org_plan: {

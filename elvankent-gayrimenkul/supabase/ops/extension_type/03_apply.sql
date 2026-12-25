@@ -85,6 +85,19 @@ create policy subscription_extension_corrections_read on public.subscription_ext
   for select to authenticated
   using ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2');
 
+-- Türü yazılı satır özgün (düzeltilmiş olabilecek) değeri, belge numarasını ve yazanı taşır: ofis geçerli değeri extension_payments() ile okur
+drop policy if exists subscription_payment_events_typed_platform_only on public.subscription_payment_events;
+create policy subscription_payment_events_typed_platform_only on public.subscription_payment_events
+  as restrictive for select to authenticated
+  using (extension_type is null or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
+
+-- audit_org_read ofis sahibine ve yöneticisine ofisin bütün işlem kaydını açar; tür ve düzeltme platformun iç kaydıdır
+drop policy if exists audit_extension_platform_only on public.audit_logs;
+create policy audit_extension_platform_only on public.audit_logs
+  as restrictive for select to authenticated
+  using (action not in ('subscription.extension_type', 'subscription.extension_corrected')
+         or ((select public.is_super_admin()) and (select public.session_aal()) = 'aal2'));
+
 create or replace function public.subscription_extension_guard()
 returns trigger
 language plpgsql
@@ -234,6 +247,9 @@ begin
       hint = 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
   end if;
   v_no := public.extension_payment_check(p_type, p_amount, p_paid_on, p_document_no);
+  if public.extension_text_problem(coalesce(p_note, '')) is not null then
+    raise exception 'note_personal' using errcode = '22023', hint = 'Nota IBAN ya da kart numarası yazılmaz.';
+  end if;
   v_result := public.platform_extend_subscription(p_org, p_period_end, p_note);
   -- Askıdaki ofis: ret PX tarafından denetime yazıldı, satır yok
   if v_result ->> 'result' is distinct from 'applied' then
@@ -319,19 +335,20 @@ end;
 $$;
 
 -- Uzatmaların GEÇERLİ değerleri (son düzeltme, yoksa özgün kayıt). Süper yönetici hepsini, ofis sahibi yalnız kendi ofisini okur.
+-- corrections (düzeltme sayısı) yalnız süper yöneticiye döner; ofis sahibinde null'dır.
 create or replace function public.extension_payments(p_org uuid default null)
-returns table (id uuid, organization_id uuid, created_at timestamptz, extension_type text, amount numeric, currency public.currency_code, paid_on date, corrections integer)
+returns table (id uuid, organization_id uuid, created_at timestamptz, occurred_at timestamptz, period_end timestamptz, extension_type text, amount numeric, currency public.currency_code, paid_on date, corrections integer)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select e.id, e.organization_id, e.created_at,
+  select e.id, e.organization_id, e.created_at, e.occurred_at, e.period_end,
          case when c.seq is null then e.extension_type else c.extension_type end,
          case when c.seq is null then e.amount else c.amount end,
          case when c.seq is null then e.currency else c.currency end,
          case when c.seq is null then e.paid_on else c.paid_on end,
-         coalesce(c.seq, 0)
+         case when coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2' then coalesce(c.seq, 0) end
     from public.subscription_payment_events e
     left join lateral (select x.* from public.subscription_extension_corrections x where x.event_id = e.id order by x.seq desc limit 1) c on true
    where e.extension_type is not null and (p_org is null or e.organization_id = p_org)
@@ -381,7 +398,7 @@ notify pgrst, 'reload schema';
 
 do $kontrol$
 begin
-  if not ((select count(*) from (values ('platform_extend_subscription_typed(uuid,timestamptz,text,numeric,date,text,text)', true, '626bc63e3e395483c4adfc92ff3405dc'), ('platform_correct_extension(uuid,integer,text,numeric,date,text,text)', true, 'e94f82059104dc618183144a10bf5ef5'), ('extension_payments(uuid)', true, '290563c69d35e74af0931a20e02cfb12'), ('platform_extension_history(uuid)', true, '04fd41b126fe674d16ac365b42b0fc3e'), ('extension_payment_check(text,numeric,date,text)', false, 'f3b88565fbef89e64d19908b0e52775e'), ('extension_text_problem(text)', false, '9be6920011ded51b872a2f3d857bd35c'), ('subscription_extension_guard()', false, 'f758d43532c4f6e2afca5ec3c48b8243')) f (imza, tanimlayan, ozet)
+  if not ((select count(*) from (values ('platform_extend_subscription_typed(uuid,timestamptz,text,numeric,date,text,text)', true, '064f240196210ee0488568bf6dd9cef6'), ('platform_correct_extension(uuid,integer,text,numeric,date,text,text)', true, 'e94f82059104dc618183144a10bf5ef5'), ('extension_payments(uuid)', true, '392f8a33b99113b1046f5b65f14a7272'), ('platform_extension_history(uuid)', true, '04fd41b126fe674d16ac365b42b0fc3e'), ('extension_payment_check(text,numeric,date,text)', false, 'f3b88565fbef89e64d19908b0e52775e'), ('extension_text_problem(text)', false, '9be6920011ded51b872a2f3d857bd35c'), ('subscription_extension_guard()', false, 'f758d43532c4f6e2afca5ec3c48b8243')) f (imza, tanimlayan, ozet)
                            join pg_proc p on p.oid = to_regprocedure('public.' || f.imza)
                           where p.prosecdef = f.tanimlayan and p.proconfig @> array['search_path=""'] and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = f.ozet) = 7
           and exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'subscription_payment_events' and c.column_name = 'extension_type')
@@ -403,7 +420,10 @@ begin
                 and (select count(*) from pg_policies where schemaname = 'public' and tablename = 'subscription_extension_corrections') = 1
                 and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'subscription_extension_corrections' and cmd = 'SELECT' and qual like '%is_super_admin%' and qual like '%aal2%')
                 and not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and table_name = 'subscription_extension_corrections'
-                                  and (grantee in ('anon', 'PUBLIC') or (grantee in ('authenticated', 'service_role') and privilege_type <> 'SELECT'))), false) then
+                                  and (grantee in ('anon', 'PUBLIC') or (grantee in ('authenticated', 'service_role') and privilege_type <> 'SELECT')))
+          and (select count(*) from pg_policies where schemaname = 'public' and permissive = 'RESTRICTIVE' and cmd = 'SELECT' and roles = '{authenticated}' and qual like '%is_super_admin%' and qual like '%aal2%'
+                          and ((tablename = 'subscription_payment_events' and policyname = 'subscription_payment_events_typed_platform_only' and qual like '%extension_type IS NULL%')
+                            or (tablename = 'audit_logs' and policyname = 'audit_extension_platform_only' and qual like '%subscription.extension_type%' and qual like '%subscription.extension_corrected%'))) = 2, false) then
     raise exception 'KONTROL: yetkiler beklenen değil; işlem geri alınıyor';
   end if;
 end
