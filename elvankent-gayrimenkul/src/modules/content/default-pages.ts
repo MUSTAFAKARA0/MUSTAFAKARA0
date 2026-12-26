@@ -1,10 +1,11 @@
 /**
  * Düzenlenebilir sayfaların varsayılan şablonları. Yönetim panelinde bir
  * sayfa kaydedilene kadar bu şablonlar gösterilir. {{...}} alanları şirket
- * ayarlarından doldurulur; boş alanlar [KÖŞELİ PARANTEZ] ile belirtilir.
+ * ayarlarından doldurulur; ofisin karar vereceği yerler [köşeli parantez]
+ * içindedir (ziyaretçiye parantezli yazılmaz: modules/content/blanks.ts).
  *
- * HUKUKİ METİNLER TASLAKTIR: kesin hukuki tavsiye değildir ve yayından önce
- * bir hukuk danışmanı tarafından doğrulanmalıdır.
+ * YASAL METİNLER TASLAKTIR, hukuki tavsiye değildir. Ofis kendi bilgilerine göre
+ * düzeltip onaylayana kadar sitede taslak uyarısı durur.
  */
 export type PageKey = 'about' | 'services' | 'kvkk' | 'privacy' | 'cookies' | 'terms';
 
@@ -90,7 +91,7 @@ Alım-satım ve kiralama işlemlerinde gerekli belgeler ve resmi adımlar konusu
 
 ## 4. Hukuki sebepler
 
-Kişisel verileriniz KVKK'nın 5. maddesinin 2. fıkrasında yer alan "bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması", "veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi" ve "ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri" ve olası uyuşmazlıklar bakımından "bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması" hukuki sebeplerine dayanılarak işlenir. Talebinizin yanıtlanması için açık rızanız gerekmez; formdaki kutu yalnızca bu metni okuduğunuzu belirtir. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]
+Kişisel verileriniz KVKK'nın 5. maddesinin 2. fıkrasında yer alan "bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması", "veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi" ve "ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri" ve olası uyuşmazlıklar bakımından "bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması" hukuki sebeplerine dayanılarak işlenir. Talebinizin yanıtlanması için açık rızanız gerekmez; formdaki kutu yalnızca bu metni okuduğunuzu belirtir.
 
 ## 5. Aktarım
 
@@ -101,7 +102,7 @@ Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere a�
 - KARAYS'ın hizmeti sunarken kullandığı alt veri işleyenler: Supabase (veritabanı ve dosya depolama; sunucu konumu AB, Frankfurt / eu-central-1), Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel), Resend (yeni talep bildirim e-postalarının iletilmesi; gönderim AB/İrlanda, kayıtlar ABD'de saklanır), Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir), Cloudflare R2 (yedeklerin saklanması; depolanırken sağlayıcı tarafından şifrelenir) ve GitHub Actions (yedekleme işleminin çalıştırılması)
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
-Veritabanı ve uygulama sunucuları Türkiye dışında, Avrupa Birliği'nde (Almanya, Frankfurt) bulunur; bazı alt veri işleyenler ABD'de hizmet verir. Bu nedenle kişisel verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Bu aktarımlar, hizmet sağlayıcımız KARAYS tarafından KVKK'nın 9. maddesi uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşmeler esas alınarak yürütülmektedir; güncel imza ve bildirim durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR: güvence türü, sözleşme ve bildirim tarihleri]
+Veritabanı ve uygulama sunucuları Türkiye dışında, Avrupa Birliği'nde (Almanya, Frankfurt) bulunur; bazı alt veri işleyenler ABD'de hizmet verir. Bu nedenle kişisel verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Bu aktarımlar, hizmet sağlayıcımız KARAYS tarafından KVKK'nın 9. maddesi uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşmeler esas alınarak yürütülmektedir; güncel imza ve bildirim durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz.
 
 ## 6. Toplama yöntemi
 
@@ -158,7 +159,7 @@ Web sitemiz ve yönetim yazılımımız, KARAYS tarafından veri işleyen sıfat
 - Talep bildirim e-postası: Resend (gönderim AB/İrlanda; kayıtlar ABD'de saklanır)
 - Hata kaydı: Sentry (e-posta ve telefon bilgileri maskelenir)
 - Yedek saklama: Cloudflare R2; yedekleme işlemi: GitHub Actions
-- Harita görüntüleri: [HARİTA SAĞLAYICISI] (görüntüler sunucumuz üzerinden alınır, tarayıcınız sağlayıcıya doğrudan bağlanmaz)
+- Harita görüntüleri: sağlayıcının adı haritanın üzerinde yazar (görüntüler sunucumuz üzerinden alınır, tarayıcınız sağlayıcıya doğrudan bağlanmaz)
 - WhatsApp iletişim bağlantısı yalnızca tıkladığınızda WhatsApp'a yönlendirir; sitede sosyal medya paylaşım düğmesi bulunmaz.
 
 ## Güvenlik
@@ -210,7 +211,7 @@ Bu kayıtlar yalnızca tarayıcınızda tutulur ve sitenin istediğiniz işlevle
 | Vercel Web Analytics | Anonim sayfa ziyareti istatistikleri (hangi sayfaların görüntülendiği) | Vercel Inc. (ABD) |
 | Vercel Speed Insights | Sayfa hızı ve performans ölçümü (Core Web Vitals) | Vercel Inc. (ABD) |
 
-Bu hizmetler çerez kullanmaz; ziyaretler kimliğinizle eşleştirilmeden toplu olarak sayılır. Yalnızca çerez bildiriminde "Kabul et" demeniz veya "Çerez tercihleri" penceresinde "Analitik" seçeneğini açmanız hâlinde yüklenir; onay vermezseniz hiç çalıştırılmaz. Onayınızı sayfanın alt kısmındaki "Çerez tercihleri" bağlantısından dilediğiniz zaman geri alabilirsiniz. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]`,
+Bu hizmetler çerez kullanmaz; ziyaretler kimliğinizle eşleştirilmeden toplu olarak sayılır. Yalnızca çerez bildiriminde "Kabul et" demeniz veya "Çerez tercihleri" penceresinde "Analitik" seçeneğini açmanız hâlinde yüklenir; onay vermezseniz hiç çalıştırılmaz. Onayınızı sayfanın alt kısmındaki "Çerez tercihleri" bağlantısından dilediğiniz zaman geri alabilirsiniz.`,
   },
   terms: {
     key: 'terms',
@@ -240,7 +241,7 @@ Sitedeki metin, logo, tasarım ve fotoğrafların izinsiz kopyalanması, çoğal
 
 ## Sorumluluğun sınırlandırılması
 
-Site "olduğu gibi" sunulmaktadır; kesintisiz veya hatasız çalışacağı garanti edilmez. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]
+Site "olduğu gibi" sunulmaktadır; kesintisiz veya hatasız çalışacağı garanti edilmez.
 
 ## Uygulanacak hukuk
 

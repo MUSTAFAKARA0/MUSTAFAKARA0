@@ -193,7 +193,7 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 
 - **Blog yazıları:** **Yeni yazı**; **Taslağı kaydet**, **Yayınla** ya da ileri bir yayın tarihi seçin. Yayın için en az 200 karakter gerekir. Kapak görseli ve SEO alanları vardır.
 - **Sayfalar:** Hakkımızda, Hizmetler, KVKK, Gizlilik, Çerez, Kullanım koşulları. **Kaydet ve yayınla** değişikliği hemen siteye çıkarır, taslak yoktur. `{{sirket}}` gibi alanlar şirket bilgilerinizle dolar.
-- **Hukuki metinler taslaktır** ve hukuki tavsiye değildir. Hukuk danışmanınız inceleyene kadar sitede uyarı görünür. İnceleme sonrası onay kutusunu işaretleyin; metni değiştirirseniz onayı yeniden vermeniz gerekir.
+- **Yasal metinler taslaktır** ve hukuki tavsiye değildir. Metni okuyun, ofisinizin gerçekte yaptığına göre düzeltin, köşeli parantezli yerleri doldurun ve onay kutusunu işaretleyin; o zamana kadar sitede taslak uyarısı görünür. Boş yer kaldıkça onay verilemez; hangilerinin boş olduğu kutunun altında yazar. Metni değiştirirseniz onayı yeniden vermeniz gerekir. Onay ofisin kendi beyanıdır; KARAYS metni denetlemez.
 
 ### Bölgeler, Medya, SEO
 

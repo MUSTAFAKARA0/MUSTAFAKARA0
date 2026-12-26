@@ -1,6 +1,6 @@
 # Kişisel veri haritası (KVKK)
 
-> Bu belge teknik bir envanterdir; **hukuki görüş değildir.** Sitedeki KVKK, gizlilik, çerez ve kullanım koşulları metinleri taslaktır; panelde inceleme onayı verilene kadar sitede bu uyarı görünür.
+> Bu belge teknik bir envanterdir; **hukuki görüş değildir.** Sitedeki KVKK, gizlilik, çerez ve kullanım koşulları metinleri taslaktır; ofis panelde onaylayana kadar sitede taslak uyarısı görünür. Onay ofisin beyanıdır, hukuki inceleme değildir.
 
 ## Veri toplanan noktalar
 
@@ -27,7 +27,7 @@
 
 ## Teknik altyapı (hazır)
 
-- Hukuki sayfalar panelden düzenlenir (İçerik › Sayfalar); metin değişince inceleme onayı otomatik kalkar.
-- `npm run prelaunch -- --production` inceleme onayı verilmemiş metinleri kritik hata olarak gösterir.
+- Hukuki sayfalar panelden düzenlenir (İçerik › Sayfalar); metin değişince ofis onayı otomatik kalkar; doldurulmamış yer varken onay verilemez.
+- `npm run prelaunch -- --production` ofis onayı verilmemiş metinleri kritik hata olarak gösterir.
 - Veri dışa aktarma (erişim/taşınabilirlik talepleri): Ayarlar › Veri dışa aktarma.
 - Silme: müşteri/talep silme panelden; kalıcı silme ve denetim kaydı mevcut.

@@ -529,6 +529,11 @@
   "listRedirects",
   "postCounts"
  ],
+ "src/modules/content/blanks.ts": [
+  "PLACEHOLDER_LABELS",
+  "openBlanks",
+  "visitorText"
+ ],
  "src/modules/content/default-pages.ts": [
   "PAGE_DEFINITIONS",
   "PAGE_KEYS",

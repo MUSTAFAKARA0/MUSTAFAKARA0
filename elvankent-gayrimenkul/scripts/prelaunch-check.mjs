@@ -107,7 +107,7 @@ if (url && key) {
     const { data: pages } = await db.from('pages').select('key, legal_reviewed').eq('organization_id', org.id).in('key', legalKeys);
     const reviewed = new Set((pages ?? []).filter((p) => p.legal_reviewed).map((p) => p.key));
     const missing = legalKeys.filter((k) => !reviewed.has(k));
-    if (missing.length) add(production ? 'error' : 'info', 'hukuk', `Hukukçu onayı bekleyen metinler: ${missing.join(', ')}`);
+    if (missing.length) add(production ? 'error' : 'info', 'hukuk', `Ofis onayı bekleyen yasal metinler: ${missing.join(', ')}`);
 
     const { data: s } = await db.from('organization_settings').select('phone, email, address_line').eq('organization_id', org.id).maybeSingle();
     for (const [field, label] of [['phone', 'telefon'], ['email', 'e-posta'], ['address_line', 'adres']]) {

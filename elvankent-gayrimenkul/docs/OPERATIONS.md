@@ -57,4 +57,4 @@ bkz. docs/LOCATION_DATA.md.
 
 ## 7. Canlıya çıkış kontrolü
 
-`npm run prelaunch -- --production` (canlı değerlerle, yerel bilgisayarınızda): eksik ortam değişkenleri, `NEXT_PUBLIC_` ile sızan gizli değerler, demo ilanlar, hukukçu onayı, işletme bilgileri, bildirim alıcıları, sahip/süper admin, MFA politikası. Kritik bulgu varsa çıkış kodu 1'dir.
+`npm run prelaunch -- --production` (canlı değerlerle, yerel bilgisayarınızda): eksik ortam değişkenleri, `NEXT_PUBLIC_` ile sızan gizli değerler, demo ilanlar, yasal metinlerde ofis onayı, işletme bilgileri, bildirim alıcıları, sahip/süper admin, MFA politikası. Kritik bulgu varsa çıkış kodu 1'dir.

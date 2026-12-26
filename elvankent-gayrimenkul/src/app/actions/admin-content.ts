@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
 import { slugify } from '@/lib/slug';
 import { isUuid } from '@/lib/utils';
+import { openBlanks } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
+import { placeholderValues } from '@/modules/content/queries';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { saveSeoDraft } from '@/site-editor/service';
@@ -238,6 +240,13 @@ export async function savePage(key: string, raw: PageInput): Promise<ActionResul
     assertPageKey(key);
     const input = pageSchema.parse(raw);
     const legal = PAGE_DEFINITIONS[key].legal;
+    const approved = legal && input.legal_reviewed === true;
+    if (approved) {
+      const { data: settings, error: settingsError } = await ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle();
+      assertNoDbError(settingsError);
+      const blanks = openBlanks(input.body, settings ? placeholderValues({ settings }) : {});
+      if (blanks.length) throw new ActionError(`Metin onaylanamaz; boş kalan yerler: ${blanks.join(', ')}. Bunları doldurun ya da onayı kaldırıp taslak olarak kaydedin.`, 'page_has_blanks');
+    }
     const { data, error } = await ctx.supabase
       .from('pages')
       .upsert(
@@ -248,8 +257,8 @@ export async function savePage(key: string, raw: PageInput): Promise<ActionResul
           body: input.body,
           seo_title: input.seo_title ?? null,
           seo_description: input.seo_description ?? null,
-          // Hukuki metinlerde "hukuk danışmanı inceledi" onayı her kayıtta açıkça verilir
-          legal_reviewed: legal ? input.legal_reviewed === true : false,
+          // Ofisin "okudum, düzelttim, yayımlanmasını onaylıyorum" beyanı; her kayıtta yeniden verilir
+          legal_reviewed: approved,
           updated_by: ctx.user.id,
         },
         { onConflict: 'organization_id,key' },

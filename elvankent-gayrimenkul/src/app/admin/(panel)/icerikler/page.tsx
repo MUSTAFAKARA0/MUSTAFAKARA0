@@ -243,8 +243,8 @@ async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) 
         <div className="mb-5 flex gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-[13.5px] text-warning">
           <Scale className="mt-0.5 size-5 shrink-0" aria-hidden />
           <p>
-            <span className="font-semibold">{pendingLegal} hukuki metin inceleme bekliyor.</span>{' '}
-            <span className="text-foreground/80">Bu metinler taslaktır; bir hukuk danışmanı onaylayana kadar sitede uyarıyla gösterilir.</span>
+            <span className="font-semibold">{pendingLegal} yasal metin onayınızı bekliyor.</span>{' '}
+            <span className="text-foreground/80">Metni okuyup ofisinizin bilgilerine göre düzeltin ve onaylayın; o zamana kadar sitede taslak uyarısı görünür.</span>
           </p>
         </div>
       )}
@@ -258,7 +258,7 @@ async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) 
                     {p.title}
                   </Link>
                   {p.saved ? <Badge variant="success">Özelleştirildi</Badge> : <Badge>Varsayılan şablon</Badge>}
-                  {p.legal && (p.legalReviewed ? <Badge variant="info">Hukuken incelendi</Badge> : <Badge variant="warning">İnceleme bekliyor</Badge>)}
+                  {p.legal && (p.legalReviewed ? <Badge variant="info">Ofis onayladı</Badge> : <Badge variant="warning">Onayınızı bekliyor</Badge>)}
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
                   {p.path}
