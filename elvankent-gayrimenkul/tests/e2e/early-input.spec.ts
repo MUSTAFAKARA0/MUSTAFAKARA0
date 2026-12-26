@@ -26,6 +26,8 @@ import { expectBlocked, expectOpen, HalfLoadedServer, reactBundle } from './half
  *   ERK-25…28 (küçük sayfa) React'in, devralırken ekrandaki yeni değeri "bilinen değer" sayması: ERK-25 değer devralmanın başladığı anda
  *   yazılır · ERK-26 devralmayı olayın kendisi bitirir (kök ve Suspense sınırı) · ERK-27 erken yazılan alandan, sayfa hazır olunca ama
  *   betiğin yoklamasından önce çıkılır · ERK-28 çok satırlı alana betikle art arda yazılır · ERK-29 SEO ayarlarında ERK-27'nin durumu
+ *   ERK-30 (küçük sayfa) aktarılan değeri uygulama hemen temizlerse ya da form sıfırlanırsa alan yeniden dolmaz; aktarım kaybolmuşsa
+ *   doğrulamadan önce gelen olay onu düşürmez · ERK-31 (küçük sayfa) değerini alandan çıkılınca kaydeden alan, erken çıkılsa da kaydeder
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -171,8 +173,8 @@ const NEW = { t: 'yeni', n: '7', d: '2026-05-05', m: 'yeni', k: 'yeni', s: '2', 
 type Kind = keyof typeof NEW;
 const kinds = Object.keys(NEW) as Kind[];
 type Fields = { saw: string[]; begin: () => void; release: () => void; put: (id: string) => void; type: (id: string, text: string) => void; ready: () => Promise<void> };
-async function openFields(page: Page, layout: 'hazır' | 'kök' | 'sınır') {
-  const fields =
+async function openFields(page: Page, layout: 'hazır' | 'kök' | 'sınır', own?: { html: string; form: string }) {
+  const fields = own ? `<form id="a">${own.html}</form><p>x</p>` :
     '<form id="a"><input id="t" value=""><input id="n" type="number" value="1"><input id="d" type="date" value="2026-01-01"><textarea id="m"></textarea><textarea id="k">Kayıtlı</textarea>' +
     '<select id="s"><option value="1" selected="">1</option><option value="2">2</option></select><input id="c" type="checkbox"><input type="radio" name="r" value="a" checked=""><input id="r" type="radio" name="r" value="b">' +
     '<input id="f" type="file"><input id="u" value="ilk"><textarea id="w"></textarea><button>Kaydet</button></form><p>x</p>';
@@ -188,7 +190,7 @@ async function openFields(page: Page, layout: 'hazır' | 'kök' | 'sınır') {
     content: `${reactBundle()}
 const React = req('react'), h = React.createElement, { hydrateRoot } = req('client');
 window.saw = []; window.saved = [];
-function Form() {
+${own ? `function Form() { ${own.form} }` : `function Form() {
   const [v, set] = React.useState({ t: '', n: '1', d: '2026-01-01', m: '', k: 'Kayıtlı', s: '1', c: false, r: 'a' });
   const on = (k, x) => { saw.push(k + '=' + x); set((o) => ({ ...o, [k]: x })); };
   const text = (tag, id, type) => h(tag, { id, ...(type && { type }), value: v[id], onChange: (e) => on(id, e.target.value) });
@@ -198,7 +200,7 @@ function Form() {
     h('input', { id: 'c', type: 'checkbox', checked: v.c, onChange: (e) => on('c', e.target.checked) }), radio('a'), radio('b', 'r'),
     h('input', { id: 'f', type: 'file', onChange: (e) => on('f', e.target.files.length) }),
     h('input', { id: 'u', defaultValue: 'ilk', onChange: (e) => on('u', e.target.value) }), h('textarea', { id: 'w', defaultValue: '', onChange: (e) => on('w', e.target.value) }), h('button', null, 'Kaydet'));
-}
+}`}
 let done; const gone = new Promise((r) => (done = r)), Late = React.lazy(() => gone);
 const inner = [h(Form, { key: 1 }), ${layout === 'hazır' ? "h('p', { key: 2 }, 'x')" : 'h(Late, { key: 2 })'}];
 const tree = ${layout === 'sınır' ? 'h(React.Suspense, null, inner)' : 'inner'};
@@ -1028,6 +1030,24 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
         await expect(area).toHaveValue('Kayıtlı');
         await page.clock.resume();
       }
+      // İlk yazımın olayı durdurulmuştur, ikincisi devralmayı bitirir: React ikisinde de değişiklik görmez, yine de son metin geçer
+      for (const layout of ['kök', 'sınır'] as const) {
+        await openFields(page, layout);
+        await page.evaluate(() => (window as unknown as Fields).begin());
+        await expect.poll(() => page.locator('#t').evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true);
+        await page.evaluate(async () => {
+          const el = document.getElementById('t') as HTMLInputElement;
+          for (const text of ['bir', 'iki']) {
+            if (text === 'iki') await (window as unknown as Fields).ready();
+            el.value = text;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+        await letRetry(page);
+        expect(await sawFields(page), layout).toEqual(['t=iki']);
+        await expect(page.locator('#t')).toHaveValue('iki');
+        await page.clock.resume();
+      }
     });
 
     test('ERK-29 SEO ayarları: erken yazılan açıklama, sayfa hazır olur olmaz basılan Kaydet ile gider', async ({ page, browserName }) => {
@@ -1055,6 +1075,132 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
       expect([body.includes(first), body.includes(second)], 'başlık ve açıklama istekte').toEqual([true, true]);
       await page.clock.resume();
       await expect.poll(async () => ((await readDraft()).draft as { seo?: object }).seo, { timeout: 20_000 }).toMatchObject({ title: first, description: second });
+    });
+
+    test('ERK-30 aktarılan değeri uygulama hemen temizlerse ya da form sıfırlanırsa alan yeniden dolmaz; kaybolan aktarım yinelenir', async ({ page }) => {
+      await page.clock.install();
+      const own = {
+        html: '<input id="n" value=""><button type="button">Ekle</button><input id="u" value="ilk"><input id="x" value=""><input id="y" value=""><button type="reset">Sıfırla</button>',
+        // x: ilk aktarım kaybolur (başka alanın aktarımı formu eski değerle yeniden çizdirmiş gibi). y: değer forma olaydan sonra geçer
+        form: `const [v, set] = React.useState({ n: '', x: '', y: '' }), lost = React.useRef(false);
+          window.clear = () => set((o) => ({ ...o, n: '' }));
+          window.now = v;
+          const on = (k, keep = true) => (e) => { const x = e.target.value; saw.push(k + '=' + x); if (keep) set((o) => ({ ...o, [k]: x })); };
+          return h('form', { id: 'a' }, h('input', { id: 'n', value: v.n, onChange: on('n') }),
+            h('button', { type: 'button', onClick: () => { saved.push(v.n); set((o) => ({ ...o, n: '' })); } }, 'Ekle'),
+            h('input', { id: 'u', defaultValue: 'ilk', onChange: on('u') }),
+            h('input', { id: 'x', value: v.x, onChange: (e) => { on('x', lost.current)(e); lost.current = true; } }),
+            h('input', { id: 'y', value: v.y, onChange: (e) => { const y = e.target.value; saw.push('y=' + y); Promise.resolve().then(() => set((o) => ({ ...o, y }))); } }), h('button', { type: 'reset' }, 'Sıfırla'));`,
+      };
+      type Own = Fields & { saved: string[]; clear: () => void; now: Record<string, string> };
+      const own$ = () => page.evaluate(() => { const { saw, saved } = window as unknown as Own; return { saw, saved }; });
+      const begin = () => page.evaluate(() => (window as unknown as Fields).begin());
+      // Betiğin yoklaması alanı aktarana kadar saat küçük adımlarla ilerler
+      const transferred = async (n: number) => {
+        for (let i = 0; i < 100 && (await sawFields(page)).length < n; i++) await page.clock.runFor(10);
+        expect(await sawFields(page)).toHaveLength(n);
+      };
+      for (const by of ['düğme', 'uygulama'] as const) {
+        await openFields(page, 'hazır', own);
+        const field = page.locator('#n');
+        await field.pressSequentially('5000');
+        await begin();
+        await expectOpen(field);
+        if (by === 'düğme') await page.getByRole('button', { name: 'Ekle' }).click();
+        else {
+          await transferred(1);
+          await page.evaluate(() => (window as unknown as Own).clear());
+        }
+        await letRetry(page);
+        expect(await own$(), by).toEqual({ saw: ['n=5000'], saved: by === 'düğme' ? ['5000'] : [] });
+        await expect(field, by).toHaveValue('');
+        await page.clock.resume();
+      }
+      // Sayfa hazır olmadan sıfırlanan form: silinen değer geri yazılmaz. Sıfırlama durdurulmuşsa yazılan geçer
+      for (const stopped of [false, true]) {
+        await openFields(page, 'hazır', own);
+        const field = page.locator('#u');
+        await field.fill('erken');
+        if (stopped) await page.evaluate(() => document.addEventListener('reset', (e) => e.preventDefault()));
+        await page.getByRole('button', { name: 'Sıfırla' }).click();
+        await begin();
+        await expectOpen(field);
+        await letRetry(page);
+        expect(await sawFields(page), `durduruldu ${stopped}`).toEqual(stopped ? ['u=erken'] : []);
+        await expect(field).toHaveValue(stopped ? 'erken' : 'ilk');
+        await page.clock.resume();
+      }
+      // Aktarım formda kalmadıysa yinelenir; yoklamadan önce alandan çıkışın olayı gelirse de
+      await openFields(page, 'hazır', own);
+      await page.locator('#x').pressSequentially('erken');
+      await begin();
+      await expectOpen(page.locator('#x'));
+      await transferred(1);
+      await page.locator('#x').evaluate((el: HTMLInputElement) => {
+        (window as unknown as { native: Record<string, (v: string) => void> }).native.INPUT.call(el, 'erken');
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await letRetry(page);
+      expect(await page.evaluate(() => (window as unknown as Own).now.x)).toBe('erken');
+      await expect(page.locator('#x')).toHaveValue('erken');
+      await page.clock.resume();
+      // Forma geç de olsa geçen değer yeniden aktarılmaz
+      await openFields(page, 'hazır', own);
+      await page.locator('#y').pressSequentially('erken');
+      await begin();
+      await expectOpen(page.locator('#y'));
+      await transferred(1);
+      await expect.poll(() => page.evaluate(() => (window as unknown as Own).now.y)).toBe('erken');
+      await letRetry(page);
+      expect(await sawFields(page)).toEqual(['y=erken']);
+      await expect(page.locator('#y')).toHaveValue('erken');
+      await page.clock.resume();
+    });
+
+    test('ERK-31 değerini alandan çıkılınca kaydeden alan, sayfa hazır olmadan ya da yoklamadan önce çıkılsa da yazılanı kaydeder', async ({ page }) => {
+      await page.clock.install();
+      const own = {
+        html: '<input id="q" value=""><input id="e" value="ilk"><button type="button">Bitir</button>',
+        form: `const [q, set] = React.useState('');
+          const left = (k, x, e) => saw.push(k + '=' + x + '>' + (e.relatedTarget ? e.relatedTarget.id || 'Bitir' : ''));
+          return h('form', { id: 'a' }, h('input', { id: 'q', value: q, onChange: (e) => set(e.target.value), onBlur: (e) => left('q', q, e) }),
+            h('input', { id: 'e', defaultValue: 'ilk', onBlur: (e) => left('e', e.target.value, e) }), h('button', { type: 'button' }, 'Bitir'));`,
+      };
+      for (const layout of ['hazır', 'kök', 'sınır'] as const)
+        for (const id of ['q', 'e'] as const)
+          for (const leave of ['önce', 'arada', 'sonra', 'düğme', 'çıkılmadı', 'dönüldü'] as const) {
+            await openFields(page, layout, own);
+            const field = page.locator(`#${id}`), at = `${layout} ${id} ${leave}`;
+            const to = id === 'q' && leave !== 'düğme' ? 'e' : 'Bitir';
+            await field.press('ControlOrMeta+a');
+            await field.pressSequentially('erken');
+            if (leave === 'önce' || leave === 'dönüldü') await field.press('Tab');
+            if (leave === 'dönüldü') await field.focus();
+            await page.evaluate(() => (window as unknown as Fields).begin());
+            if (layout !== 'hazır') {
+              await expectBlocked(field);
+              if (leave === 'arada') await field.press('Tab');
+              await page.evaluate(() => (window as unknown as Fields).release());
+            } else if (leave === 'arada') await field.press('Tab');
+            await expectOpen(field);
+            if (leave === 'sonra') await field.press('Tab');
+            if (leave === 'düğme') await page.getByRole('button', { name: 'Bitir' }).click();
+            await letRetry(page);
+            const saw = await sawFields(page);
+            if (leave === 'çıkılmadı' || leave === 'dönüldü') expect(saw, at).toEqual([]);
+            else {
+              expect(saw.at(-1), at).toBe(`${id}=erken>${to}`);
+              // Tarayıcının kendi olayı React'e geçtiyse o eski değeri görmüş olabilir; yinelenen çıkış tektir
+              expect(saw.length, `${at}: ${saw}`).toBeLessThanOrEqual(2);
+            }
+            // Hazır alanda olağan çıkış bir kez bildirilir
+            await field.press('End');
+            await field.pressSequentially('!');
+            await field.press('Tab');
+            await letRetry(page);
+            expect((await sawFields(page)).slice(saw.length).filter((x) => x.startsWith(`${id}=`)), `${at}: hazır alan`).toEqual([`${id}=erken!>${id === 'q' ? 'e' : 'Bitir'}`]);
+            await page.clock.resume();
+          }
     });
   });
 }
