@@ -236,7 +236,7 @@ async function PostsTab({ sp, siteLink, ctx }: { sp: Record<string, string | str
 
 async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) => string | null }) {
   const pages = await listAdminPages(ctx);
-  const pendingLegal = pages.filter((p) => p.legal && !p.legalReviewed).length;
+  const pendingLegal = pages.filter((p) => p.legal && (!p.legalReviewed || p.hasBlanks)).length;
   return (
     <>
       {pendingLegal > 0 && (
@@ -259,6 +259,7 @@ async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) 
                   </Link>
                   {p.saved ? <Badge variant="success">Özelleştirildi</Badge> : <Badge>Varsayılan şablon</Badge>}
                   {p.legal && (p.legalReviewed ? <Badge variant="info">Ofis onayladı</Badge> : <Badge variant="warning">Onayınızı bekliyor</Badge>)}
+                  {p.hasBlanks && <Badge variant="warning">Boş yeri var</Badge>}
                   {p.outdated && <Badge variant="warning">Sitenizle uyuşmuyor</Badge>}
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">

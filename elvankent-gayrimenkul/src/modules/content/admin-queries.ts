@@ -1,7 +1,7 @@
 import 'server-only';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import { isUuid, one } from '@/lib/utils';
-import { modeMismatch } from '@/modules/content/blanks';
+import { modeMismatch, openBlanks, placeholderValues } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { OrgContext } from '@/platform/auth/session';
@@ -140,11 +140,16 @@ export interface AdminPageRow {
   legalReviewed: boolean;
   /** Kaydedilmiş yasal metin sitenin bugünkü hâlini anlatmıyor (kip sonradan değişti) */
   outdated: boolean;
+  /** Onaylanmış yasal metinde doldurulmamış yer kalmış; sitede taslak uyarısı görünür */
+  hasBlanks: boolean;
   updatedAt: string | null;
 }
 
 export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
-  const { data } = await ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id);
+  const [{ data }, { data: settings }] = await Promise.all([
+    ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id),
+    ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle(),
+  ]);
   const byKey = new Map((data ?? []).map((r) => [r.key, r]));
   return (Object.keys(PAGE_DEFINITIONS) as PageKey[]).map((key) => {
     const def = PAGE_DEFINITIONS[key];
@@ -156,6 +161,7 @@ export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
       legal: def.legal,
       saved: Boolean(row),
       legalReviewed: row?.legal_reviewed ?? false,
+      hasBlanks: def.legal && row?.legal_reviewed === true && settings !== null && openBlanks(row.body, placeholderValues({ settings })).length > 0,
       outdated: def.legal && row !== undefined && modeMismatch(row.body, ctx.siteOnly) !== null,
       updatedAt: row?.updated_at ?? null,
     };

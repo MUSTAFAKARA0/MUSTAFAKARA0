@@ -8,7 +8,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *
  *  YS-01  kipteki ofiste KVKK, gizlilik, çerez ve kullanım metni form ve sayaç anlatmaz; ziyaretçi köşeli parantez ve iç not görmez (masaüstü, telefon)
  *  YS-02  kip kapalı ofiste form bölümü eskisi gibi; boş yer düz ifadeyle yazılır, taslak uyarısı durur
- *  YS-03  panel: boş yer varken onay verilemez (sunucu da reddeder), doldurunca verilir, sitedeki uyarı kalkar; metin değişince onay düşer
+ *  YS-03  panel: boş yer varken onay verilemez (sunucu da reddeder), doldurunca verilir, sitedeki uyarı kalkar; metin değişince onay düşer; onaylı kayıttaki boş yer listede görünür
  *  YS-04  kipten önce kaydedilmiş metin değişmez; panel uyarır ve hazır metne döndürür
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -145,6 +145,12 @@ test('YS-03 boş yer varken onay verilemez; doldurunca sitedeki uyarı kalkar', 
   await page.goto('/admin/icerikler?sekme=sayfalar');
   await expect(page.getByText('3 yasal metin onayınızı bekliyor.')).toBeVisible();
   await expect(page.getByText('Ofis onayladı')).toHaveCount(1);
+  await expect(page.getByText('Boş yeri var')).toHaveCount(0);
+  // Önceden onaylanmış metinde boş yer kaldıysa liste de sitedeki uyarıyla aynı şeyi söyler
+  ok(await service!.from('pages').update({ body: text }).eq('organization_id', O.acik.org).eq('key', 'kvkk').select('id'));
+  await page.reload();
+  await expect(page.getByText('4 yasal metin onayınızı bekliyor.')).toBeVisible();
+  await expect(page.getByText('Boş yeri var')).toHaveCount(1);
   await visitor.context().close();
 });
 

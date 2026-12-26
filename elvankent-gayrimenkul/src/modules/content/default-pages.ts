@@ -210,12 +210,12 @@ ${HAKLAR}`,
 
 ## 2. İşlenen kişisel veriler
 
-Bu sitede kişisel bilgi gireceğiniz bir alan yoktur; bize telefon ya da WhatsApp ile ulaşırsınız. İlanların görüntülenmesi ve tıklanması sayılmaz.
+Bu sitede kişisel bilgi gireceğiniz bir alan yoktur; bize telefon, WhatsApp ya da e-posta ile ulaşırsınız. İlanların görüntülenmesi ve tıklanması sayılmaz.
 
 - Siteyi açtığınızda: IP adresiniz, tarayıcı bilginiz ve açtığınız sayfanın adresi. Bunlar sayfanın ve fotoğrafların size gönderilebilmesi için barındırma ve depolama sağlayıcılarına ulaşır.
 - Sitede bir hata oluştuğunda: hata iletisi ve sayfanın adresi (e-posta ve telefon bilgileri maskelenir).
 - Yalnız çerez bildiriminde onay verirseniz: sayfa ziyareti ve sayfa hızı ölçümü.
-- Telefonla ararsanız ya da WhatsApp'tan yazarsanız: telefon numaranız ve görüşmede paylaştığınız bilgiler. Bu görüşmeler web sitesi üzerinden kaydedilmez.
+- Telefonla ararsanız, WhatsApp'tan ya da e-postayla yazarsanız: telefon numaranız ya da e-posta adresiniz ve paylaştığınız bilgiler. Bu görüşme ve yazışmalar web sitesi üzerinden kaydedilmez.
 
 ## 3. İşleme amaçları
 
@@ -241,11 +241,11 @@ Bu sunucular Türkiye dışında, Avrupa Birliği'nde ve ABD'de bulunur; Avrupa 
 
 ## 6. Toplama yöntemi
 
-Bağlantı bilgileriniz siteyi açtığınızda elektronik ortamda kendiliğinden oluşur. Telefon ya da WhatsApp ile ulaşırsanız bilgileri siz paylaşırsınız. WhatsApp üzerinden yazmanız hâlinde mesajlarınız WhatsApp LLC / Meta Platforms altyapısında (yurt dışı) işlenir; bu kanalı kullanmak isteğinize bağlıdır.
+Bağlantı bilgileriniz siteyi açtığınızda elektronik ortamda kendiliğinden oluşur. Telefon, WhatsApp ya da e-posta ile ulaşırsanız bilgileri siz paylaşırsınız. WhatsApp üzerinden yazmanız hâlinde mesajlarınız WhatsApp LLC / Meta Platforms altyapısında (yurt dışı) işlenir; bu kanalı kullanmak isteğinize bağlıdır.
 
 ## 7. Saklama süresi
 
-Barındırma, depolama, ölçüm ve hata kayıtları, ilgili sağlayıcının belirlediği süre boyunca tutulur. Telefon ve WhatsApp görüşmelerinde paylaştığınız bilgilerin saklama süresi: [görüşme bilgilerinin saklama süresi].
+Barındırma, depolama, ölçüm ve hata kayıtları, ilgili sağlayıcının belirlediği süre boyunca tutulur. Telefon, WhatsApp ve e-posta görüşmelerinde paylaştığınız bilgilerin saklama süresi: [görüşme bilgilerinin saklama süresi].
 
 ${HAKLAR}`,
   },
@@ -290,7 +290,7 @@ Yurt dışına aktarım ve KVKK kapsamındaki haklarınızla ilgili ayrıntılar
 
 ## Hangi bilgiler oluşur
 
-Bu sitede kişisel bilgi gireceğiniz bir alan yoktur; bize telefon ya da WhatsApp ile ulaşırsınız.
+Bu sitede kişisel bilgi gireceğiniz bir alan yoktur; bize telefon, WhatsApp ya da e-posta ile ulaşırsınız.
 
 - Siteyi açtığınızda IP adresiniz, tarayıcı bilginiz ve açtığınız sayfanın adresi barındırma sağlayıcısına; ilan fotoğrafları yüklenirken IP adresiniz depolama sağlayıcısına ulaşır. Sağlayıcılar bunları kendi kayıtlarında bir süre tutabilir.
 - İlanların görüntülenmesi ve telefon ya da WhatsApp düğmelerine basılması sayılmaz.
