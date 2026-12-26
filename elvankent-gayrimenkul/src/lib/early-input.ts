@@ -20,8 +20,16 @@
  * deneme hakkı harcanmaz, alana dokunulmaz, yoklama aralığı yarım saniyeye kadar açılır. React'in bu davranışları değişirse
  * tests/e2e/early-input.spec.ts düşer.
  *
+ * Olayın geçmesi değerin forma geçtiğini göstermez: React alanı çizerken (onay kutusu ve seçenekte her devralma denemesinde) ekrandaki
+ * değeri "bilinen değer" sayar (`_valueTracker`) ve gelen olayda değişiklik görmediği için onChange'i çalıştırmaz. Devralmayı olayın
+ * kendisi tetiklediğinde ya da erken yazılan alandan yoklamadan önce çıkıldığında değer böyle kaybolurdu. Bu yüzden React'e bildirilmemiş
+ * (`fresh`: olaydan önce bilmediği ya da olayı durdurduğu) değer, olay geçerken bilinen değerle aynıysa alan listede kalır ve olağan
+ * yoldan aktarılır. Farklıysa onChange o olayda çalışır, alan silinir. React'in zaten işlediği değer (alandan olağan çıkış) ve dosya
+ * seçimi (React her değişiklikte çalışır) yeniden bildirilmez.
+ *
  * React devralmayı her denediğinde (gelen her olayda da dener) dolu çok satırlı alana kayıtlı metni geri yazar. Yazılanlar aktarılana
- * kadar bu alana betikle yazım yok sayılır; metin, imleç ve klavyenin birleştirme durumu bozulmaz.
+ * kadar yalnız bu yazım (alan çizilmişken kayıtlı metnin aynısı) yok sayılır; metin, imleç ve klavyenin birleştirme durumu bozulmaz.
+ * Başka bir metni yazan betik (eklenti, otomatik doldurma, uygulama) engellenmez.
  *
  * Yoklama aralığı açılmışken sayfa hazır olup hemen Kaydet'e basılabilir: düğmeye basılınca ve form gönderilince yazılanlar, uygulama olayı
  * görmeden aktarılır; yine de geçmeyen alan varsa gönderim bekletilir. Kullanıcının işlenen gönderimi, bekletilen gönderimin yerine geçer.
@@ -36,7 +44,10 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   var area = HTMLTextAreaElement.prototype, native = Object.getOwnPropertyDescriptor(area, 'value');
   Object.defineProperty(area, 'value', {
     configurable: true, enumerable: true, get: native.get,
-    set: function (text) { var f = fields.get(this); if (!f || f.restored || f.tries) native.set.call(this, text); }
+    set: function (text) {
+      var f = fields.get(this);
+      if (!f || f.restored || f.tries || !key(this) || text !== this.defaultValue) native.set.call(this, text);
+    }
   });
   function key(el) { return Object.keys(el).find(function (k) { return k.indexOf('__reactProps') === 0; }); }
   function toggles(el) { return el.type === 'checkbox' || el.type === 'radio'; }
@@ -54,10 +65,12 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return false;
     return toggles(el) ? type === 'click' : type === 'change' || (type === 'input' && el.tagName !== 'SELECT' && el.type !== 'file');
   }
+  // React'in bilinen değeri ekrandakiyle aynı mı: aynıysa gelen olayda onChange çalışmaz (dosyada her değişiklikte çalışır)
+  function told(el) { var t = el.type !== 'file' && el._valueTracker; return !!t && t.getValue() === String(current(el)); }
   function passed(e) {
     var el = e.target, f = fields.get(el);
     if (e === probe) { reached = true; return void e.stopImmediatePropagation(); }
-    if (f && !f.applying && heard(el, e.type) && key(el)) fields.delete(el);
+    if (f && !f.applying && heard(el, e.type) && key(el) && !(f.fresh && told(el))) fields.delete(el);
   }
   function ready(el) {
     reached = false;
@@ -72,15 +85,18 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     if (el.type === 'radio') fields.forEach(function (_, other) {
       if (other !== el && other.type === 'radio' && other.name === el.name && other.form === el.form) fields.delete(other);
     });
-    if (f && !f.restored) { if (!f.applying) f.now = current(el); return; }
-    if (f) fields.delete(el);
-    fields.set(el, { before: initial(el), now: current(el), tries: 0 });
-    wait();
+    if (f && f.applying) return;
+    if (!f || f.restored) {
+      fields.delete(el);
+      fields.set(el, f = { before: initial(el), tries: 0, fresh: !told(el) });
+      wait();
+    } else if (!f.tries) f.fresh = true;
+    f.now = current(el);
   }
   function known(el) { return el[key(el)][toggles(el) ? 'checked' : 'value']; }
   function missed(el, f) {
     var held = known(el);
-    return held !== undefined && held !== null && f.now !== f.before && (toggles(el) ? held : String(held)) === f.before;
+    return held != null && f.now !== f.before && (toggles(el) ? held : String(held)) === f.before;
   }
   // Tarayıcının geri dönüşte koyduğu eski değer forma geçmez: alan, formun bildiği (kayıtlı) değere döner
   function restored() {
@@ -92,7 +108,7 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   }
   function reset(el) {
     var held = known(el);
-    if (held === undefined || held === null) return;
+    if (held == null) return;
     if (toggles(el)) el.checked = held;
     else if (el.value !== String(held)) el.value = String(held);
   }
@@ -119,6 +135,7 @@ export const EARLY_INPUT_SCRIPT = `(function () {
       if (f.tries && (f.tries === 3 || !missed(el, f))) return void fields.delete(el);
       if (!f.tries && !ready(el)) return void closed++;
       f.tries++;
+      f.fresh = false;
       moved++;
       f.applying = true;
       try { apply(el, f); } finally { f.applying = false; }
@@ -194,5 +211,6 @@ export const EARLY_INPUT_SCRIPT = `(function () {
     hold(e, tries);
   });
 })();`.replace(/^\s+(\/\/.*\n\s*)*/gm, '')
-  // Açıklama, girinti ve işaretlerin yanındaki boşluklar sayfaya gitmez (betikte boşluk içeren metin yoktur; ERY-01 denetler)
-  .replace(/ ?([{}()=?:;,&|<>!]) ?/g, '$1');
+  // Açıklama, girinti, işaretlerin yanındaki boşluk ve satır sonları sayfaya gitmez (betikte boşluk içeren metin yoktur; ERY-01 denetler)
+  .replace(/\s?([{}()=?:;,&|<>!])\s?/g, '$1')
+  .replace(/;}/g, '}');

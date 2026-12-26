@@ -23,6 +23,9 @@ import { expectBlocked, expectOpen, HalfLoadedServer, reactBundle } from './half
  *   ERK-18 ilan fotoğrafı · ERK-19 değerleme formu (ziyaretçi) · ERK-20 sürüklenen dosya · ERK-21 iç içe Suspense sınırı
  *   ERK-22 kapalı parçadaki alan, hazır parçadaki alanı bekletmez · ERK-23 (küçük sayfa), ERK-24 (ayarlar) sayfa hazır olur olmaz
  *   kaydetme: seçilenler gider; bekleyen gönderimin üstüne yeniden basılırsa kayıt bir kez gider
+ *   ERK-25…28 (küçük sayfa) React'in, devralırken ekrandaki yeni değeri "bilinen değer" sayması: ERK-25 değer devralmanın başladığı anda
+ *   yazılır · ERK-26 devralmayı olayın kendisi bitirir (kök ve Suspense sınırı) · ERK-27 erken yazılan alandan, sayfa hazır olunca ama
+ *   betiğin yoklamasından önce çıkılır · ERK-28 çok satırlı alana betikle art arda yazılır · ERK-29 SEO ayarlarında ERK-27'nin durumu
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -159,6 +162,66 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
 type Small = { saw: string[]; saved: object[]; release: () => void };
 const smallState = (page: Page) => page.evaluate(() => { const { saw, saved } = window as unknown as Small; return { saw, saved }; });
 const releaseSmall = (page: Page) => page.evaluate(() => (window as unknown as Small).release());
+/**
+ * Her alan türünden bir tane: `late` ise geç gelen parça formla aynı köktedir ya da Suspense sınırındadır. Saat durdurulur: aktarımı
+ * betiğin yoklaması yaparsa görülür. window.put(id) alana, tuş olayı üretmeden (otomatik doldurma, eklenti) yeni değeri yazar;
+ * window.type(id, metin) odaktaki alana tarayıcının kendi yazma komutuyla yazar (yapıştırma, dikte). window.saw onChange'e ulaşanları tutar.
+ */
+const NEW = { t: 'yeni', n: '7', d: '2026-05-05', m: 'yeni', k: 'yeni', s: '2', c: true, r: 'b', f: 1, u: 'yeni', w: 'yeni' };
+type Kind = keyof typeof NEW;
+const kinds = Object.keys(NEW) as Kind[];
+type Fields = { saw: string[]; begin: () => void; release: () => void; put: (id: string) => void; type: (id: string, text: string) => void; ready: () => Promise<void> };
+async function openFields(page: Page, layout: 'hazır' | 'kök' | 'sınır') {
+  const fields =
+    '<form id="a"><input id="t" value=""><input id="n" type="number" value="1"><input id="d" type="date" value="2026-01-01"><textarea id="m"></textarea><textarea id="k">Kayıtlı</textarea>' +
+    '<select id="s"><option value="1" selected="">1</option><option value="2">2</option></select><input id="c" type="checkbox"><input type="radio" name="r" value="a" checked=""><input id="r" type="radio" name="r" value="b">' +
+    '<input id="f" type="file"><input id="u" value="ilk"><textarea id="w"></textarea><button>Kaydet</button></form><p>x</p>';
+  await page.route('**/alanlar', (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      // Yerleşik yazma yolu betikten önce alınır: eklentinin ayrı dünyası ve tarayıcının otomatik doldurması betiğin korumasından geçmez
+      body: `<!DOCTYPE html><html><head><script>window.native = Object.fromEntries(['Input', 'TextArea', 'Select'].map((n) => [n.toUpperCase(), Object.getOwnPropertyDescriptor(window['HTML' + n + 'Element'].prototype, 'value').set]))</script></head><body><script>${EARLY_INPUT_SCRIPT}</script><div>${layout === 'sınır' ? `<!--$-->${fields}<!--/$-->` : fields}</div></body></html>`,
+    }),
+  );
+  await page.goto('/alanlar');
+  await page.addScriptTag({
+    content: `${reactBundle()}
+const React = req('react'), h = React.createElement, { hydrateRoot } = req('client');
+window.saw = []; window.saved = [];
+function Form() {
+  const [v, set] = React.useState({ t: '', n: '1', d: '2026-01-01', m: '', k: 'Kayıtlı', s: '1', c: false, r: 'a' });
+  const on = (k, x) => { saw.push(k + '=' + x); set((o) => ({ ...o, [k]: x })); };
+  const text = (tag, id, type) => h(tag, { id, ...(type && { type }), value: v[id], onChange: (e) => on(id, e.target.value) });
+  const radio = (value, id) => h('input', { id, type: 'radio', name: 'r', value, checked: v.r === value, onChange: () => on('r', value) });
+  return h('form', { id: 'a', onSubmit: (e) => { e.preventDefault(); saved.push(v); } }, text('input', 't'), text('input', 'n', 'number'), text('input', 'd', 'date'), text('textarea', 'm'), text('textarea', 'k'),
+    h('select', { id: 's', value: v.s, onChange: (e) => on('s', e.target.value) }, h('option', { value: '1' }, '1'), h('option', { value: '2' }, '2')),
+    h('input', { id: 'c', type: 'checkbox', checked: v.c, onChange: (e) => on('c', e.target.checked) }), radio('a'), radio('b', 'r'),
+    h('input', { id: 'f', type: 'file', onChange: (e) => on('f', e.target.files.length) }),
+    h('input', { id: 'u', defaultValue: 'ilk', onChange: (e) => on('u', e.target.value) }), h('textarea', { id: 'w', defaultValue: '', onChange: (e) => on('w', e.target.value) }), h('button', null, 'Kaydet'));
+}
+let done; const gone = new Promise((r) => (done = r)), Late = React.lazy(() => gone);
+const inner = [h(Form, { key: 1 }), ${layout === 'hazır' ? "h('p', { key: 2 }, 'x')" : 'h(Late, { key: 2 })'}];
+const tree = ${layout === 'sınır' ? 'h(React.Suspense, null, inner)' : 'inner'};
+const raw = (tag) => h(tag, null, h('script', { dangerouslySetInnerHTML: { __html: '' }, suppressHydrationWarning: true }), ...(tag === 'body' ? [h('div', null, tree)] : []));
+window.begin = () => React.startTransition(() => hydrateRoot(document, h('html', null, raw('head'), raw('body'))));
+window.release = () => done({ default: () => h('p', null, 'x') });
+// React parçanın geldiğini öğrenir ama devralmayı kendisi sürdürmeden aynı görevde olay gönderilebilir
+window.ready = async () => { release(); for (let i = 0; i < 5; i++) await null; };
+const NEW = ${JSON.stringify(NEW)};
+window.put = (id) => {
+  const el = document.getElementById(id);
+  if (id === 'c' || id === 'r') return el.click();
+  if (id === 'f') { const d = new DataTransfer(); d.items.add(new File(['x'], 'a.txt')); el.files = d.files; }
+  else native[el.tagName].call(el, NEW[id]);
+  for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+};
+window.type = (id, text) => { if (document.activeElement.id !== id) throw new Error('odak ' + id + ' alanında değil'); document.execCommand('insertText', false, text); };`,
+  });
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
+}
+const sawFields = (page: Page) => page.evaluate(() => [...(window as unknown as Fields).saw]);
+const shown = (page: Page, id: Kind) =>
+  page.locator(`#${id}`).evaluate((el: HTMLInputElement) => (el.type === 'radio' ? (el.checked ? 'b' : 'a') : el.type === 'checkbox' ? el.checked : el.type === 'file' ? el.files!.length : el.value));
 const tinyFile = { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('x') };
 
 /** Betiğin olası bütün denemeleri için süre geçirilir (saat ilerletilir, gerçek bekleme yok) */
@@ -542,6 +605,7 @@ for (const [name, use] of [
       const [first, second] = [`Seo ${name} ${RUN}`, `Yarım yüklemede yazılan açıklama ${name} ${RUN}`];
       await title.fill(first);
       await scripts();
+      // Bu form yanıtın son satırını beklemez: açıklama yazılırken ya da hemen ardından devralınabilir (belirlenimli hâli ERK-29)
       await description.fill(second);
       await letRetry(page);
       await rest();
@@ -786,6 +850,211 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
         expect(posts[0]).toContain(`"default_location_precision":"${choice}"`);
         await expect(precision).toHaveValue(choice);
       }
+    });
+
+    test('ERK-25 devralmanın başladığı anda, tuş olayı olmadan yazılan her alan forma bir kez geçer', async ({ page }) => {
+      await page.clock.install();
+      for (const id of kinds)
+        for (const focused of [false, true]) {
+          await openFields(page, 'hazır');
+          if (focused) await page.locator(`#${id}`).focus();
+          // React alanı çizmeden, aynı görevde: devralmayı bu olay tetikler
+          const saw = await page.evaluate((field) => {
+            const w = window as unknown as Fields;
+            w.begin();
+            if (Object.keys(document.getElementById(field)!).some((k) => k.startsWith('__react'))) throw new Error('React alanı erken çizdi');
+            w.put(field);
+            return [...w.saw];
+          }, id);
+          const once = [`${id}=${NEW[id]}`];
+          expect(once, `${id}: olay sırasında en çok bir kez`).toEqual(expect.arrayContaining(saw));
+          await letRetry(page);
+          expect(await sawFields(page), `${id}, odak ${focused}`).toEqual(once);
+          expect(await shown(page, id)).toBe(NEW[id]);
+          await page.clock.resume();
+        }
+      // Yapıştırma ve dikte gibi tarayıcının kendi yazması, metnin ortasına: imleç yerinde kalır, yazmaya devam edilince metin geri sarmaz
+      for (const paste of [false, true])
+        for (const more of [false, true]) {
+          await openFields(page, 'hazır');
+          const field = page.locator('#u');
+          await field.focus();
+          await field.evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 2));
+          await page.evaluate((first) => {
+            const w = window as unknown as Fields;
+            w.begin();
+            if (first) document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+            w.type('u', 'ARA');
+          }, paste);
+          if (more) await field.pressSequentially('xy');
+          await letRetry(page);
+          const text = more ? 'iARAxyk' : 'iARAk';
+          const at = `yapıştırma olayı ${paste}, devam ${more}`;
+          const all = await sawFields(page);
+          expect(all.at(-1), at).toBe(`u=${text}`);
+          expect(new Set(all).size, `${at}: hiçbir değer iki kez bildirilmez`).toBe(all.length);
+          expect(await field.evaluate((el: HTMLInputElement) => [el.value, el.selectionStart, el.selectionEnd]), at).toEqual([text, more ? 6 : 4, more ? 6 : 4]);
+          await page.clock.resume();
+        }
+    });
+
+    test('ERK-26 alan çizilmiş ama olaylar durmuşken devralmayı olayın kendisi bitirirse değer bir kez geçer', async ({ page }) => {
+      await page.clock.install();
+      for (const layout of ['kök', 'sınır'] as const)
+        for (const id of kinds) {
+          await openFields(page, layout);
+          await page.evaluate(() => (window as unknown as Fields).begin());
+          // Yoklama olayı gönderilmez: gelen her olay React'in devralmayı öne almasına yol açar, sınanan aralık kaybolur
+          await expect.poll(() => page.locator(`#${id}`).evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps'))), { message: 'alan çizildi' }).toBe(true);
+          const saw = await page.evaluate(async (field) => {
+            const w = window as unknown as Fields;
+            await w.ready();
+            // Devralınmamış parçanın işareti: kökte belgenin, sınırda yorum düğümünün React kaydı
+            const node = [...document.querySelector('form')!.parentElement!.childNodes].find((x) => x.nodeType === 8) ?? document;
+            const state = Object.entries(node).find(([k]) => /^__react(Container|Fiber)/.test(k))![1].memoizedState;
+            if (!state?.dehydrated && !state?.isDehydrated) throw new Error('devralma yazmadan önce bitti');
+            w.put(field);
+            return [...w.saw];
+          }, id);
+          const once = [`${id}=${NEW[id]}`];
+          expect(once, `${layout} ${id}: olay sırasında en çok bir kez`).toEqual(expect.arrayContaining(saw));
+          await letRetry(page);
+          expect(await sawFields(page), `${layout} ${id}`).toEqual(once);
+          expect(await shown(page, id)).toBe(NEW[id]);
+          await page.clock.resume();
+        }
+    });
+
+    test('ERK-27 erken yazılan alandan, betiğin yoklaması gelmeden çıkılırsa değer kaybolmaz; olağan çıkışta yinelenmez', async ({ page, browserName }) => {
+      await page.clock.install();
+      const save = page.getByRole('button', { name: 'Kaydet' });
+      for (const layout of ['hazır', 'kök', 'sınır'] as const)
+        for (const id of ['t', 'm', 'k', 'u', 'w'] as const)
+          for (const leave of ['sekme', 'Kaydet'] as const) {
+            await openFields(page, layout);
+            const field = page.locator(`#${id}`);
+            await field.press('ControlOrMeta+a');
+            await field.pressSequentially('erken');
+            await page.evaluate(() => (window as unknown as Fields).begin());
+            if (layout !== 'hazır') {
+              await expectBlocked(field);
+              await page.evaluate(() => (window as unknown as Fields).release());
+            }
+            await expectOpen(field);
+            const at = `${layout} ${id} ${leave}`;
+            expect(await sawFields(page), `${at}: henüz aktarılmadı`).toEqual([]);
+            if (leave === 'sekme') await field.press('Tab');
+            else {
+              // Yoklama beklenmez: basılan Kaydet yazılanı götürür
+              await save.click();
+              expect(await sawFields(page), at).toEqual([`${id}=erken`]);
+              const saved = await page.evaluate(() => (window as unknown as { saved: Record<string, unknown>[] }).saved);
+              expect(saved, at).toHaveLength(1);
+              if (id !== 'u' && id !== 'w') expect(saved[0][id], at).toBe('erken');
+            }
+            await letRetry(page);
+            expect(await sawFields(page), `${at}: bir kez`).toEqual([`${id}=erken`]);
+            // Hazır alanda olağan yazma ve çıkış: her tuş bir kez işlenir, alandan çıkmak yinelemez
+            await field.press('End');
+            await field.pressSequentially('!');
+            await field.press('Tab');
+            await letRetry(page);
+            expect(await sawFields(page), `${at}: hazır alan`).toEqual([`${id}=erken`, `${id}=erken!`]);
+            await page.clock.resume();
+          }
+      // Yeniden seçilen dosya ve liste: React son seçimi kendisi işler, betik ikinci kez aktarmaz
+      await openFields(page, 'hazır');
+      await page.setInputFiles('#f', tinyFile);
+      await page.selectOption('#s', '2');
+      await page.evaluate(() => (window as unknown as Fields).begin());
+      await expectOpen(page.locator('#f'));
+      await page.setInputFiles('#f', [tinyFile]);
+      await page.selectOption('#s', '2');
+      await letRetry(page);
+      expect(await sawFields(page)).toEqual(['f=1', 's=2']);
+      await page.clock.resume();
+      // Klavyenin birleştirme durumu: devralma sürerken ve yoklamalarda bozulmaz (yalnız Chromium hata ayıklama kanalıyla kurulabiliyor)
+      if (browserName !== 'chromium') return;
+      await openFields(page, 'hazır');
+      const cdp = await page.context().newCDPSession(page);
+      const compose = (text: string) => cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+      await page.locator('#t').focus();
+      await compose('ka');
+      await page.evaluate(() => (window as unknown as Fields).begin());
+      await expectOpen(page.locator('#t'));
+      await letRetry(page);
+      await compose('kar');
+      await letRetry(page);
+      await cdp.send('Input.insertText', { text: 'karı' });
+      await letRetry(page);
+      await expect(page.locator('#t')).toHaveValue('karı');
+      expect(await sawFields(page)).toEqual(['t=kar', 't=karı']);
+    });
+
+    test('ERK-28 çok satırlı alana betikle art arda yazılırsa son metin kalır ve geçer; React kayıtlı metni geri yazamaz', async ({ page }) => {
+      await page.clock.install();
+      // Betiğin gördüğü olağan yol (el.value = …): eklenti ya da uygulama
+      const write = (text: string) =>
+        page.locator('#k').evaluate((el: HTMLTextAreaElement, value) => {
+          el.value = value;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          return el.value;
+        }, text);
+      for (const drawn of [false, true]) {
+        await openFields(page, 'kök');
+        const area = page.locator('#k');
+        if (drawn) {
+          await page.evaluate(() => (window as unknown as Fields).begin());
+          await expectBlocked(area);
+        }
+        for (const text of ['bir', 'iki', 'üç']) expect(await write(text), `çizilmiş ${drawn}`).toBe(text);
+        if (!drawn) {
+          expect(await write('Kayıtlı'), 'çizilmeden kayıtlı metne de dönülebilir').toBe('Kayıtlı');
+          await write('üç');
+          await page.evaluate(() => (window as unknown as Fields).begin());
+        }
+        // Gelen her olay React'e devralmayı yeniden denetir: kayıtlı metin geri gelmez
+        await expectBlocked(area);
+        await area.dispatchEvent('keydown', { key: 'a' });
+        await expect(area).toHaveValue('üç');
+        await page.evaluate(() => (window as unknown as Fields).release());
+        await expectOpen(area);
+        await letRetry(page);
+        expect(await sawFields(page), `çizilmiş ${drawn}`).toEqual(['k=üç']);
+        await expect(area).toHaveValue('üç');
+        // Aktarım bitince koruma kalkar: uygulama kayıtlı metni de yazabilir (form sıfırlama, kayıttan sonra yenileme)
+        expect(await write('Kayıtlı')).toBe('Kayıtlı');
+        await letRetry(page);
+        await expect(area).toHaveValue('Kayıtlı');
+        await page.clock.resume();
+      }
+    });
+
+    test('ERK-29 SEO ayarları: erken yazılan açıklama, sayfa hazır olur olmaz basılan Kaydet ile gider', async ({ page, browserName }) => {
+      test.slow();
+      await login(page);
+      // Kayıtlı başlık ve açıklama boştur: React dolu çok satırlı alana kayıtlı metni geri yazar, boş alana yazmaz
+      const draft = (await readDraft()).draft as { seo?: object };
+      await db.from('site_configs').update({ draft: { ...draft, seo: { ...draft.seo, title: '', description: '' } } }).eq('organization_id', X.org);
+      const { scripts, rest } = await openHalf(page, '/admin/seo', name === 'telefon' && browserName === 'chromium');
+      const title = page.locator('input[id^="seo_title-"]');
+      const description = page.locator('textarea[id^="seo_description-"]');
+      const [first, second] = [`Hemen ${name} ${RUN}`, `Hazır olmadan yazılan açıklama ${name} ${RUN}`];
+      await expect(description).toHaveValue('');
+      await title.fill(first);
+      await description.fill(second);
+      // Saat durdurulur: betiğin yoklaması gelmeden sayfa hazır olur; Kaydet'e basmak, odaktaki açıklamadan çıkılmasına yol açar
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
+      await scripts();
+      await rest();
+      await expectOpen(description);
+      await expect(description).toHaveValue(second);
+      const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/admin/seo'));
+      await page.locator('form', { has: title }).getByRole('button', { name: 'Taslağa kaydet' }).click();
+      const body = (await sent).postData() ?? '';
+      expect([body.includes(first), body.includes(second)], 'başlık ve açıklama istekte').toEqual([true, true]);
+      await page.clock.resume();
+      await expect.poll(async () => ((await readDraft()).draft as { seo?: object }).seo, { timeout: 20_000 }).toMatchObject({ title: first, description: second });
     });
   });
 }
