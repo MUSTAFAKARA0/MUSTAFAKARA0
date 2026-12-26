@@ -59,6 +59,7 @@ describe('KPS-U kapalı site kapısı', () => {
       const govde = eylem.slice(eylem.indexOf(`export async function ${ad}`)).split('\n}\n')[0];
       assert.match(govde, kapi, ad);
       assert.ok(govde.search(kapi) < govde.indexOf('.rpc('), `${ad}: kapı yazmadan önce`);
+      assert.match(govde, /office_rate_limited' *\) return \{ status: 'error', message: OFFICE_BUSY_MESSAGE/, ad);
     }
     const sayac = read('src/app/api/track/route.ts');
     assert.ok(sayac.indexOf('if (!(await isSiteOpen(tenant))) return noContent;') > 0 && sayac.indexOf('isSiteOpen(tenant)') < sayac.indexOf("rpc('track_event'"));

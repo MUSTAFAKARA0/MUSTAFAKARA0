@@ -127,7 +127,9 @@ with checks(sira, dosya, kosul) as (
   (91, 'pending/20270619000001_payment_refund.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_add_refund') and to_regclass('public.audit_platform_actors') is not null),
   (92, 'pending/20270620000001_listing_fields.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'closed_on')
                                                        and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'properties' and policyname = 'properties_public_read' and qual like '%listing_closed_visible%')
-                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_get' and prosrc like '%listing_closed_visible%'))
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_get' and prosrc like '%listing_closed_visible%')),
+  (93, 'pending/20270621000001_site_closed_guard.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'submit_lead' and prosrc like '%karay.form.org:%')
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'public_tenant_settings' and prosrc like '%active_org_ids%'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

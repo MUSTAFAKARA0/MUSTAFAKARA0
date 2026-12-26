@@ -27,6 +27,8 @@ export interface LeadFormState {
 
 const MIN_FILL_MS = 2500;
 const FORMS_CLOSED_MESSAGE = 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.';
+/** Ofis başına saatlik üst sınır dolu (submit_lead: office_rate_limited) */
+const OFFICE_BUSY_MESSAGE = 'Şu anda çok sayıda talep aldığımız için form geçici olarak kapalı. Lütfen bizi telefonla arayın.';
 
 const SUCCESS: Record<string, string> = {
   contact: 'Mesajınız alındı. En kısa sürede size dönüş yapacağız.',
@@ -141,6 +143,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
 
   if (error) {
     if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
+    if (error.message === 'office_rate_limited') return { status: 'error', message: OFFICE_BUSY_MESSAGE, values };
     if (error.message === 'rate_limited') {
       return {
         status: 'error',
@@ -247,6 +250,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   });
   if (error) {
     if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
+    if (error.message === 'office_rate_limited') return { status: 'error', message: OFFICE_BUSY_MESSAGE };
     if (error.message === 'rate_limited') return { status: 'error', message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.' };
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_missing' || error.message === 'invalid_organization') {
       return { status: 'error', message: FORMS_CLOSED_MESSAGE };

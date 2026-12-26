@@ -13,6 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   KPS-04  imzalı site önizlemesi kapalı sitede çalışmaya devam eder (ilan, bölge, yazı, sayfa, sunum)
  *   KPS-05  paneldeki tasarım önizlemesi kapalı sitede ofisin kendi ilanını gösterir
  *   KPS-06  ziyaretçi formları: aynı istek kapalı sitede kayıt oluşturmaz, yayındaki sitede ve imzalı önizlemede çalışır; sayaç da yazmaz
+ *   KPS-07  herkese açık ayar yanıtı kapalı sitede yalnız bilgi sayfasındaki alanlardır; panel bütün ayarları görür
  * Her denetim aynı içerikli YAYINDAKİ ofiste içeriği bulur (denetimin kendisi sınanır). Geçici ofisler sonda silinir. Yalnız yerel DB.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -314,4 +315,27 @@ test('KPS-06 formlar ve sayaç kapalı sitede kayıt oluşturmaz', async ({ page
   // İmzalı önizleme bugünkü gibi: önizleyen formu deneyebilir
   expect((await gonder('yakinda', talep, await onizlemeCerezi('yakinda'))).metin).toContain('Mesajınız alındı.');
   expect(await kayit('yakinda')).toMatchObject({ talep: 1, musteri: 1 });
+});
+
+test('KPS-07 kapalı sitenin herkese açık ayarları', async ({ page }) => {
+  const anon = createClient(url!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const oku = async (k: Ofis) => JSON.stringify(ok(await anon.rpc('public_tenant_settings', { p_org: O[k].org })));
+  expect(await oku('acik')).toMatch(IZ);
+  for (const k of KAPALI) {
+    expect.soft((await (await page.goto(`http://${host(k)}:${PORT}/`))!.text()), k).not.toMatch(IZ);
+    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(k === 'yakinda' ? 'Sitemiz çok yakında yayında' : 'Sitemiz kısa bir bakımda');
+      await expect(page.locator('a[href="tel:+903120000000"]')).toBeVisible();
+      await expect(page.locator('form, input, textarea')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  }
+  const uygulandi = !(await oku('yakinda')).includes(ISARET);
+  if (!uygulandi && process.env.CI) throw new Error('CI: site_closed_guard geçişi uygulanmamış');
+  test.skip(!uygulandi, 'site_closed_guard (bekleyen migration) uygulanmamış');
+  for (const k of KAPALI) {
+    expect(await oku(k), k).not.toMatch(IZ);
+    expect(await oku(k), k).toContain(`Kapı ${k}`);
+  }
 });
