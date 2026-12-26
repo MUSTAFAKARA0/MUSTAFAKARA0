@@ -113,3 +113,7 @@ npm run create-admin -- eposta@ornek.com '<yerel-test-parolasi>' --super-admin  
 ## Teknoloji
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix UI · Supabase (PostgreSQL + RLS, Auth, Storage) · Zod · sharp · tus-js-client · Leaflet · Playwright
+
+## Lisans
+
+Bu depo açık kaynak değildir ve kullanım izni verilmemiştir. Üçüncü taraf parçalar kendi lisansındadır: [LICENSE](../LICENSE) · [üçüncü taraf varlıklar](./docs/UCUNCU_TARAF_VARLIKLAR.md).

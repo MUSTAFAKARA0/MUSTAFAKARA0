@@ -22,7 +22,6 @@
 | C-3, C-4 | Aralıklı test düşmelerinin (PO-7, saate bağlı testler) kök neden kaydı | D | Kök neden ya da belirgin süre temiz koşu |
 | C-5 | Kalıcı salt okunur CI / durum otomasyonu | D | Sahip kararı |
 | OD-1 | Çevrimiçi ödeme kapalı; sağlayıcı seçilmedi | O | Sahip kararı |
-| LS-1 | Lisans dosyası yok | O | Sahip kararı |
 
 ## 15.12.2026'dan sonra kapananlar (numaralar eski listeye aittir)
 | Eski # | Konu | Kapatan |

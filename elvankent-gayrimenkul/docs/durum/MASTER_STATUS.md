@@ -11,7 +11,7 @@
 | KARAYS: emlak ofisleri için çok kiracılı SaaS. Ofis web siteleri, ofis yönetim paneli, CRM, platform konsolu | DOĞRULANDI (kod) |
 | Hedef: güvenli, sınanmış ve belgelenmiş ürün. Yeni özellik dönemi kapalıdır | Sahip kararı |
 | Uygulama `elvankent-gayrimenkul/` klasöründe. Ana ve production dalı `claude/elvankent-real-estate-platform-vxq9dj` (`main` yoktur). Bu dala her birleştirme canlı yayını başlatır | DOĞRULANDI 22.12 |
-| Depo herkese açık; LICENSE dosyası yok | DOĞRULANDI 22.12 (GitHub API) |
+| Depo herkese açık; kök `LICENSE`: açık kaynak değildir, kullanım izni verilmemiştir | DOĞRULANDI 26.12 |
 
 ## 2. Teknik yapı
 | Madde | Durum |
@@ -58,7 +58,6 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 | Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
 | Tanıtım videosunun yeni sürümü (taslak; yeni ses dosyası bekleniyor) | #146 |
 | Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |
-| Lisans bildirimi (taslak; sahip kararı bekliyor) | #111 |
 
 Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**. Veritabanı işlevi yoksa konsol, denemede kalan ofiste paket değişikliğini kapalı gösterir; ofisi "Aktif" ya da "Ödeme gecikmiş" yapan atama bu kapsamda değildir.
 
