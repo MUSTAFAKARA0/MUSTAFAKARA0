@@ -3,7 +3,11 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-do $sira$ begin if not exists (select 1 from pg_trigger t where not t.tgisinternal and t.tgname = 'ac_collection_link_guard' and t.tgrelid = to_regclass('public.collections')) then raise exception 'DUR: önce PARÇA 2 çalıştırılmalı'; end if; end $sira$;
+do $sira$ begin
+  if to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is not null then
+    raise exception 'DUR: listing_fields kurulu — bu dosya onun sunum kuralını eski tanıma döndürür; önce listing_fields/05';
+  end if;
+  if not exists (select 1 from pg_trigger t where not t.tgisinternal and t.tgname = 'ac_collection_link_guard' and t.tgrelid = to_regclass('public.collections')) then raise exception 'DUR: önce PARÇA 2 çalıştırılmalı'; end if; end $sira$;
 -- -----------------------------------------------------------------------------
 -- (4) Ortak iç fonksiyonlar (hiçbir role çalıştırma hakkı yok)
 -- -----------------------------------------------------------------------------

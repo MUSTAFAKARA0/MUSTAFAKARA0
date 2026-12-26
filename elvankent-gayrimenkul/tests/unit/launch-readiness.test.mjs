@@ -962,6 +962,17 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     const ortak = bekleyen.filter((x, i) => bekleyen.indexOf(x) !== i);
     assert.deepEqual(ortak, []);
   });
+  test('presentations: listing_fields kuruluyken 03 ve parçaları hiçbir şey yazmadan durur', () => {
+    const dir = 'supabase/ops/presentations/';
+    const yazan = readdirSync(new URL(dir, root)).filter((f) => /^03_/.test(f) && /create or replace function public\.(get_public_collection|_present_item_ok|present_get)\(/.test(read(dir + f)));
+    assert.deepEqual(yazan.sort(), ['03_apply.sql', '03_parca_2.sql', '03_parca_3.sql']);
+    for (const f of [...yazan, '03_parca_1.sql']) {
+      const sql = read(dir + f);
+      const kapi = sql.indexOf("if to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is not null then");
+      assert.ok(kapi > 0 && kapi < sql.search(/^(alter table|create )/m), f);
+      assert.match(sql.slice(kapi, kapi + 300), /raise exception 'DUR: listing_fields kurulu/, f);
+    }
+  });
   test('site_visibility: 05 iki fonksiyonu yürürlükteki tanımıyla kurar; dosyada başka ifade yok', () => {
     const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
     const pending = read('supabase/pending/20270616000003_site_visibility.sql');

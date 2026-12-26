@@ -16,6 +16,6 @@ eder; davranış `tests/security/listing-fields.test.mjs` (IA-01…) ile sınan�
 | Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken yeni alanlar panelde görünmez, satılmış ilanlar bugünkü gibi sitede kalır |
 | Geri alma | `05_rollback.sql` yeni alanlardan biri doluysa ya da elle düzeltilmiş tarih varsa **DURUR**. Geri dönüşten sonra satılmış ilanlar sitede ve sunumda yeniden süresiz görünür |
 
-Paket kuruluyken `presentations/04` sunum fonksiyonlarının özetini farklı bulur; bu beklenir. `presentations/03` çalıştırılacaksa önce bu paket geri alınır.
+Paket kuruluyken `presentations/04` sunum fonksiyonlarının özetini farklı bulur; bu beklenir. `presentations/03` ve parçaları bu paket kuruluyken DURUR; çalıştırılacaksa önce bu paket geri alınır.
 
 **Sıra:** Taze yedek → `01` (DUR yok; 6. satırı okuyun) → `02` (sakla) → `03` → `04` (1–5 ve 9 TAMAM; ilan sayısı `02` ile aynı).

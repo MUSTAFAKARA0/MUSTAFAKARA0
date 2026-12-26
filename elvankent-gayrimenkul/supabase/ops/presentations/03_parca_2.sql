@@ -3,7 +3,11 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-do $sira$ begin if to_regclass('public.collection_rate') is null then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
+do $sira$ begin
+  if to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is not null then
+    raise exception 'DUR: listing_fields kurulu — bu dosya onun sunum kuralını eski tanıma döndürür; önce listing_fields/05';
+  end if;
+  if to_regclass('public.collection_rate') is null then raise exception 'DUR: önce PARÇA 1 çalıştırılmalı'; end if; end $sira$;
 -- -----------------------------------------------------------------------------
 -- (2) Bağlantı tetikleyicisi, eski bağlantıların geçişi ve uyum fonksiyonu: düz anahtar saklanmaz, süresiz bağlantı olmaz
 -- -----------------------------------------------------------------------------
