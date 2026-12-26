@@ -130,6 +130,12 @@ export async function isSiteOpen(tenant: Tenant): Promise<boolean> {
   return view.status === 'active' || view.preview;
 }
 
+/** Ziyaretçi formu ve sayacı yazabilir mi: site açık ve durumu gerçekten okunmuş (okuma hatasında yazılmaz, ziyaretçi telefona yönlenir) */
+export async function acceptsVisitorWrites(tenant: Tenant): Promise<boolean> {
+  const view = await getSiteView(tenant);
+  return view.preview || (view.status === 'active' && !tenant.site.statusUnread);
+}
+
 /**
  * Kiracı sitesi SAYFALARININ girişi: kiracı yoksa / askıdaysa 404, site kapalıysa null (sayfa hiçbir şey okumaz ve yazmaz:
  * bileşen null, metadata {} döner). Düzen dışında requireSiteTenant kullanılmaz (tests/unit/kapali-site.test.mjs).

@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { SITE_ONLY_FORM_MESSAGE } from '@/platform/features/site-only';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
-import { isSiteOpen } from '@/site-config/load';
+import { acceptsVisitorWrites, isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
 import { criteriaSchema } from '@/modules/crm/criteria-schema';
 import type { PlaceRow } from '@/modules/properties/location-search';
@@ -85,7 +85,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   const d = parsed.data;
   // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
   // Yayında olmayan ya da bakımdaki sitede form kapalıdır: kayıt ve e-posta oluşmaz (imzalı önizleme hariç)
-  if (tenant.siteState !== 'open' || !(await isSiteOpen(tenant))) {
+  if (tenant.siteState !== 'open' || !(await acceptsVisitorWrites(tenant))) {
     return { status: 'error', message: FORMS_CLOSED_MESSAGE, values };
   }
   if (d.kind === 'appointment' && !tenant.features.crm) {
@@ -215,7 +215,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   const supabase = createServiceClient();
   if (!tenant || !supabase) return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.' };
   if (tenant.siteOnly) return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
-  if (tenant.siteState !== 'open' || !(await isSiteOpen(tenant))) return { status: 'error', message: FORMS_CLOSED_MESSAGE };
+  if (tenant.siteState !== 'open' || !(await acceptsVisitorWrites(tenant))) return { status: 'error', message: FORMS_CLOSED_MESSAGE };
   const d = k.data;
   const { ipHash, userAgent } = await getRequestFingerprint();
   const { data, error } = await supabase.rpc('submit_search_request', {

@@ -15,3 +15,8 @@ export function resolveSiteState(res: { data: unknown; error: { code?: string } 
   if (res.error) return 'open';
   return res.data === 'restricted' || res.data === 'suspended' ? res.data : 'open';
 }
+
+/** Site durumu (public_site_config) okunamadı mı. Fonksiyonu olmayan eski şema okunamamış sayılmaz: varsayılan görünüm geçerlidir */
+export function siteStatusUnread(res: { error: { code?: string } | null }): boolean {
+  return res.error !== null && !['PGRST202', '42883'].includes(res.error.code ?? '');
+}

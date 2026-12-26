@@ -21,7 +21,7 @@ import { tenantHostConfig } from '@/platform/tenant/config';
 import { parseFeatureOverrides, type FeatureOverrides, type SiteStatus } from '@/platform/tenant/site-state';
 
 import { resolveSiteOnly } from '@/platform/features/site-only';
-import { resolveSiteState, SUSPENDED_SITE_MESSAGE, type SiteState } from '@/platform/tenant/subscription-site-state';
+import { resolveSiteState, siteStatusUnread, SUSPENDED_SITE_MESSAGE, type SiteState } from '@/platform/tenant/subscription-site-state';
 export type { OrgSettings } from '@/platform/tenant/default-settings';
 export type { SiteState } from '@/platform/tenant/subscription-site-state';
 import { defaultSettings, type OrgSettings } from '@/platform/tenant/default-settings';
@@ -41,6 +41,8 @@ export interface TenantSite {
   status: SiteStatus;
   maintenanceMessage: string | null;
   overrides: FeatureOverrides;
+  /** Durum okunamadı: sayfalar yayında gibi açılır, ziyaretçi kaydı yazılmaz (acceptsVisitorWrites) */
+  statusUnread: boolean;
 }
 
 export interface Tenant {
@@ -206,6 +208,7 @@ async function loadTenant(key: string): Promise<Tenant | null> {
       status,
       maintenanceMessage: siteState === 'suspended' ? SUSPENDED_SITE_MESSAGE : (siteRow?.maintenance_message ?? null),
       overrides: parseFeatureOverrides(siteRow?.feature_overrides),
+      statusUnread: siteStatusUnread(siteRes),
     },
     siteState,
     siteOnly,
