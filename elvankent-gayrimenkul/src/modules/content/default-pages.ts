@@ -23,9 +23,6 @@ export interface PageDefinition {
   siteOnly?: string;
 }
 
-/** Kipteki yasal metinlerin ortak cümlesi; panel, kaydedilmiş metnin hangi hâl için yazıldığını bununla tanır */
-export const SITE_ONLY_STATEMENT = 'Bu sitede kişisel bilgi gireceğiniz bir alan yoktur';
-
 const cookiePage = (qrRow: string, statistics: string) => `Bu sayfa, web sitemizde kullanılan çerezler ve benzeri teknolojiler (tarayıcı depolaması, ölçüm betikleri) hakkında sizi bilgilendirmek amacıyla hazırlanmıştır. Web sitemiz reklam veya pazarlama amaçlı çerez **kullanmamaktadır**.
 
 ## Zorunlu çerezler

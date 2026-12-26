@@ -146,7 +146,7 @@ export interface AdminPageRow {
 }
 
 export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
-  const [{ data }, { data: settings }] = await Promise.all([
+  const [{ data }, { data: settings, error: settingsError }] = await Promise.all([
     ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id),
     ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle(),
   ]);
@@ -161,7 +161,7 @@ export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
       legal: def.legal,
       saved: Boolean(row),
       legalReviewed: row?.legal_reviewed ?? false,
-      hasBlanks: def.legal && row?.legal_reviewed === true && settings !== null && openBlanks(row.body, placeholderValues({ settings })).length > 0,
+      hasBlanks: def.legal && row?.legal_reviewed === true && !settingsError && openBlanks(row.body, settings ? placeholderValues({ settings }) : {}).length > 0,
       outdated: def.legal && row !== undefined && modeMismatch(row.body, ctx.siteOnly) !== null,
       updatedAt: row?.updated_at ?? null,
     };

@@ -531,6 +531,7 @@
  ],
  "src/modules/content/blanks.ts": [
   "PLACEHOLDER_LABELS",
+  "SITE_ONLY_STATEMENT",
   "modeMismatch",
   "openBlanks",
   "placeholderValues",
@@ -541,7 +542,6 @@
   "PAGE_KEYS",
   "PageDefinition",
   "PageKey",
-  "SITE_ONLY_STATEMENT",
   "pageTemplate"
  ],
  "src/modules/content/hours-schema.ts": [

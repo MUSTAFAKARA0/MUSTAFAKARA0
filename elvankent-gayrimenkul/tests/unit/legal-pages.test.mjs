@@ -12,8 +12,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { modeMismatch, openBlanks, visitorText } from '../../src/modules/content/blanks.ts';
-import { PAGE_DEFINITIONS, PAGE_KEYS, pageTemplate, SITE_ONLY_STATEMENT } from '../../src/modules/content/default-pages.ts';
+import { modeMismatch, openBlanks, visitorText, SITE_ONLY_STATEMENT } from '../../src/modules/content/blanks.ts';
+import { PAGE_DEFINITIONS, PAGE_KEYS, pageTemplate } from '../../src/modules/content/default-pages.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, 'utf8');
