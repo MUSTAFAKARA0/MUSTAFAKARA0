@@ -17,13 +17,13 @@ export const metadata: Metadata = { title: 'Seçki' };
 export default async function CollectionDetailPage({ params }: PageProps<'/admin/koleksiyonlar/[id]'>) {
   const ctx = await requirePagePermission('collections.manage');
   const { id } = await params;
-  const [collection, picker, tenant, activity] = await Promise.all([
-    getCollection(ctx, id),
-    getPickerOptions(ctx, { onlyPublic: true }),
+  const collection = await getCollection(ctx, id);
+  if (!collection) notFound();
+  const [picker, tenant, activity] = await Promise.all([
+    getPickerOptions(ctx, { onlyPublic: true, keep: collection.items.map((i) => i.property_id) }),
     getTenant(ctx.org.slug),
     getCollectionActivity(ctx, id),
   ]);
-  if (!collection) notFound();
   const linkBase = officeSiteHref(tenant?.siteAddress, '/s#');
   const propertyLabel = new Map(picker.properties.map((p) => [p.id, p.label]));
   const expired = collection.expires_at ? !isFutureDate(collection.expires_at) : false;

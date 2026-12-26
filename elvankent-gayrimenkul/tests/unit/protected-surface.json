@@ -529,11 +529,20 @@
   "listRedirects",
   "postCounts"
  ],
+ "src/modules/content/blanks.ts": [
+  "PLACEHOLDER_LABELS",
+  "SITE_ONLY_STATEMENT",
+  "modeMismatch",
+  "openBlanks",
+  "placeholderValues",
+  "visitorText"
+ ],
  "src/modules/content/default-pages.ts": [
   "PAGE_DEFINITIONS",
   "PAGE_KEYS",
   "PageDefinition",
-  "PageKey"
+  "PageKey",
+  "pageTemplate"
  ],
  "src/modules/content/hours-schema.ts": [
   "openingHoursSchema"
@@ -569,7 +578,6 @@
   "getPublishedPosts",
   "getRegionPageBySlug",
   "getRegionPages",
-  "placeholderValues",
   "readingMinutes"
  ],
  "src/modules/content/settings-schema.ts": [

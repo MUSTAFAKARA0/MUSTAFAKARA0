@@ -50,6 +50,33 @@ describe('KPS-U kapalı site kapısı', () => {
     assert.match(read(`${SITE}og/route.tsx`), /tenant\.site\.status !== 'active' && !preview\) return new Response\('Not found', \{ status: 404 \}\)/);
   });
 
+  test('KPS-U6 herkese açık yazma eylemleri site durumuna bakar; kapalı sitenin ayarları sunucu istemcisiyle tamamlanır', () => {
+    const eylem = read('src/app/actions/public.ts');
+    const kapi = /if \(tenant\.siteState !== 'open' \|\| !\(await acceptsVisitorWrites\(tenant\)\)\)/;
+    const yazan = [...eylem.matchAll(/export async function (\w+)/g)].map((m) => m[1]).filter((ad) => eylem.slice(eylem.indexOf(`export async function ${ad}`)).split('\n}\n')[0].includes('.rpc('));
+    assert.deepEqual(yazan, ['submitLead', 'submitSearchRequest'], 'yeni bir yazma eylemi eklenirse kapısı burada sınanır');
+    for (const ad of yazan) {
+      const govde = eylem.slice(eylem.indexOf(`export async function ${ad}`)).split('\n}\n')[0];
+      assert.match(govde, kapi, ad);
+      assert.ok(govde.search(kapi) < govde.indexOf('.rpc('), `${ad}: kapı yazmadan önce`);
+      assert.match(govde, /office_rate_limited' *\) return \{ status: 'error', message: OFFICE_BUSY_MESSAGE/, ad);
+    }
+    const sayac = read('src/app/api/track/route.ts');
+    assert.ok(sayac.indexOf('if (!(await acceptsVisitorWrites(tenant))) return noContent;') > 0 && sayac.indexOf('acceptsVisitorWrites(tenant)') < sayac.indexOf("rpc('track_event'"));
+    const kiraci = read('src/platform/tenant/tenant.ts');
+    assert.match(kiraci, /const full = status === 'active' \? null : await fullSettings\(org\.id\);\n {2}const settings = full \?\? settingsRes\.data \?\? defaultSettings/);
+  });
+
+  test('KPS-U7 site durumu okunamadıysa ziyaretçi kaydı yazılmaz; fonksiyonu olmayan eski şema etkilenmez', async () => {
+    const { siteStatusUnread } = await import('@/platform/tenant/subscription-site-state');
+    assert.equal(siteStatusUnread({ error: null }), false);
+    for (const code of ['PGRST202', '42883']) assert.equal(siteStatusUnread({ error: { code } }), false, code);
+    for (const error of [{ code: '57014' }, { code: '' }, {}]) assert.equal(siteStatusUnread({ error }), true);
+    const yukleyici = read('src/site-config/load.ts');
+    assert.match(yukleyici, /return view\.preview \|\| \(view\.status === 'active' && !tenant\.site\.statusUnread\);/);
+    assert.match(read('src/platform/tenant/tenant.ts'), /statusUnread: siteStatusUnread\(siteRes\)/);
+  });
+
   test('KPS-U5 yetkili okuma yalnız imzalı önizlemede ve panel oturumunda; sorgular süzgeçlerini kendileri yazar', () => {
     const okuyucu = read('src/site-config/site-reader.ts');
     const govde = okuyucu.slice(okuyucu.indexOf('export async function siteReader'));

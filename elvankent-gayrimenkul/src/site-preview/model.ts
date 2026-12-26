@@ -151,9 +151,10 @@ export function buildPreviewModel(payload: { manifest: PreviewPayload['manifest'
     panelBaseUrl: origin,
     siteAddress: null,
     features: { crm: false, analytics: false, pdf: false, customDomain: false },
-    site: { published: config, version: 0, status: 'active', maintenanceMessage: null, overrides: f },
+    site: { published: config, version: 0, status: 'active', maintenanceMessage: null, overrides: f, statusUnread: false },
     siteState: 'open',
     siteOnly: false,
+    siteOnlyConfirmed: false,
   };
   const view: SiteView = {
     config,

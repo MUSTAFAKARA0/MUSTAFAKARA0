@@ -92,7 +92,7 @@ Bu komut hesabı varsayılan kiracıya **owner** olarak da ekler. Yalnızca plat
 - [ ] İletişim formundan gönderilen test talebi **Talepler** ekranına düşüyor.
 - [ ] `/sitemap.xml` ve `/robots.txt` açılıyor; Google Search Console'a site haritası gönderildi.
 - [ ] **Güvenlik / Loglar** ekranında giriş kaydı görünüyor.
-- [ ] Hukuki metinler (KVKK, gizlilik, çerez, kullanım koşulları) bir hukuk danışmanına gözden geçirtildi ve panelde "incelendi" onayı verildi.
+- [ ] Hukuki metinler (KVKK, gizlilik, çerez, kullanım koşulları) ofisin bilgilerine göre düzeltildi ve panelde ofis onayı verildi (onay hukuki inceleme yerine geçmez).
 - [ ] Demo ilanlar, gerçek ilanlar eklendikten sonra **Ayarlar › Demo ilanlar** ekranından kaldırıldı.
 
 ### Geri dönüş (acil durum)

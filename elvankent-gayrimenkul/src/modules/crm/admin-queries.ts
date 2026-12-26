@@ -314,7 +314,7 @@ export async function listAppointments(ctx: OrgContext, view: 'upcoming' | 'past
 }
 
 /** Seçim listeleri (randevu/seçki formları): müşteriler ve ilanlar */
-export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false } = {}) {
+export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false, keep = [] }: { onlyPublic?: boolean; keep?: string[] } = {}) {
   let props = ctx.supabase
     .from('properties')
     .select('id, title, reference_no, status, listing_type, price, currency')
@@ -331,8 +331,8 @@ export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false } =
   ]);
   type Prop = { id: string; title: string; reference_no: string; status: string };
   let listings = (properties.data ?? []) as Prop[];
-  // Seçkiye, siteden kalkmış (satılalı 3 günü geçmiş) ilan eklenmez: müşteri onu zaten açamaz
-  if (onlyPublic) listings = (await withClosedOn(ctx.supabase, ctx.org.id, listings)).filter((p) => !isOffSite(p));
+  // Seçkiye, siteden kalkmış (satılalı 3 günü geçmiş) ilan eklenmez: müşteri onu zaten açamaz. Seçkide duran ilanın (keep) adı panelde kalır
+  if (onlyPublic) listings = (await withClosedOn(ctx.supabase, ctx.org.id, listings)).filter((p) => !isOffSite(p) || keep.includes(p.id));
   return {
     customers: ((customers.data ?? []) as { id: string; full_name: string; phone: string | null }[]).map((c) => ({ id: c.id, label: c.phone ? `${c.full_name} · ${c.phone}` : c.full_name })),
     properties: listings.map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}`, status: p.status })),

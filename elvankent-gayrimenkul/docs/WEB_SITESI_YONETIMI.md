@@ -73,7 +73,7 @@ Kontrol Merkezi'nin üstünde iki durum kartı vardır: **Canlı site** (yayınd
 
 ## Bakım modu
 
-Site durumu **Bakım** veya **Yayında değil** iken ziyaretçi kısa bir bilgi sayfası görür (iletişim bilgileriyle; `noindex`), site haritası boş döner. Ofis paneli (`/admin`) ve KARAY paneli çalışmaya devam eder. Önizleme bakımdayken de çalışır. Bu durumda ofisin ilanı, yazısı ve sayfa metni sayfa kaynağında, sayfa geçişi verisinde, paylaşım görselinde ve sunum bağlantısında da gönderilmez; yeni site sayfası `openSiteTenant` ile başlar (`src/site-config/load.ts`).
+Site durumu **Bakım** veya **Yayında değil** iken ziyaretçi kısa bir bilgi sayfası görür (iletişim bilgileriyle; `noindex`), site haritası boş döner. Ofis paneli (`/admin`) ve KARAY paneli çalışmaya devam eder. Önizleme bakımdayken de çalışır. Bu durumda ofisin ilanı, yazısı ve sayfa metni sayfa kaynağında, sayfa geçişi verisinde, paylaşım görselinde ve sunum bağlantısında da gönderilmez; yeni site sayfası `openSiteTenant` ile başlar (`src/site-config/load.ts`). Bu durumda ziyaretçi formları ve görüntülenme sayacı kayıt oluşturmaz (imzalı önizleme hariç); `site_closed_guard` paketi uygulanınca herkese açık ayar yanıtı da yalnız bu sayfadaki alanlara iner. Site formlarında bağlantı başına sınıra ek olarak ofis başına saatte 60 gönderim sınırı vardır; dolunca ziyaretçi telefona yönlenir.
 
 ## Denetim kaydı
 

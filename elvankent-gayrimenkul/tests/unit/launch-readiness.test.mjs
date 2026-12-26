@@ -688,6 +688,8 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     { dir: 'supabase/ops/payment_refund/', pending: '20270619000001_payment_refund.sql', first: 'create table if not exists public.subscription_extension_refunds (', fn: 'public.platform_set_org_plan_typed', hashFrom: 'create or replace function public.platform_set_org_plan_typed(' },
     // IA: isteğe bağlı ilan bilgileri ve satılan ilanın 3. günün sonunda siteden kalkması; 05 dolu alan ya da düzeltilmiş gün varken durur
     { dir: 'supabase/ops/listing_fields/', pending: '20270620000001_listing_fields.sql', first: 'alter table public.properties\n  add column if not exists closed_on', fn: 'public.properties_closed_on', hashFrom: 'create or replace function public.properties_closed_on(' },
+    // KS: yayında olmayan sitenin herkese açık ayarları ve ofis başına form sınırı; 05 iki fonksiyonu önceki tanımına birebir döndürür (aşağıda)
+    { dir: 'supabase/ops/site_closed_guard/', pending: '20270621000001_site_closed_guard.sql', first: 'create or replace function public.public_tenant_settings(', fn: 'public.submit_lead', hashFrom: 'create or replace function public.submit_lead(' },
     // 03b_validate.sql isteğe bağlı ayrı adım (VALIDATE tabloyu tarar); varsa aşağıda ayrıca denetlenir
     { dir: 'supabase/ops/company_name/', pending: '20261026000002_company_name_check.sql', first: 'alter table public.platform_settings drop constraint', fn: null, hashFrom: null, optional: ['03b_validate.sql'] },
   ];
@@ -820,7 +822,7 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       const def = v2.slice(v2.indexOf(`create policy "${name}"`)).match(/^[\s\S]*?\);/)[0];
       assert.ok(rollback.includes(norm(def)), `05: ${name} birebir`);
     }
-    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund listing_fields\)/);
+    assert.match(read('scripts/rehearse-runbooks.sh'), /RUNBOOKS=\([^)]*media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund listing_fields site_closed_guard\)/);
     // PR #80 O-3: PP, ST uygulanmamışsa 01 (8. satır) ve 03'te durur (okuma kuralı aal2 süper yönetici + billing.manage olmalı)
     for (const f of ['01_preflight.sql', '03_apply.sql']) {
       const sql = read(`supabase/ops/payment_provider/${f}`);
@@ -943,6 +945,34 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     const geri = read('supabase/ops/subscription_entitlements/05_rollback.sql');
     assert.ok(geri.indexOf('DUR: ödeme olayı') > 0 && geri.indexOf('DUR: ödeme olayı') < geri.indexOf('DUR: önce site_visibility'));
   });
+  test('site_closed_guard ve listing_fields: 05 değişen fonksiyonları yürürlükteki tanımıyla birebir kurar; iki paket ortak fonksiyon yazmaz', () => {
+    const adlar = (sql) => [...noComments(sql).matchAll(/create or replace function public\.(\w+)\(/g)].map((m) => m[1]);
+    const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); assert.ok(i >= 0, ad); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
+    const paket = {
+      site_closed_guard: { public_tenant_settings: 'supabase/migrations/20260929000001_platform_owner_isolation.sql', submit_lead: 'supabase/pending/20270615000002_form_safety.sql' },
+      listing_fields: Object.fromEntries(['get_public_collection', '_present_item_ok', 'present_get'].map((ad) => [ad, 'supabase/pending/20270301000001_presentations.sql'])),
+    };
+    for (const [ad, kaynak] of Object.entries(paket)) {
+      const geri = read(`supabase/ops/${ad}/05_rollback.sql`);
+      assert.deepEqual(adlar(geri).sort(), Object.keys(kaynak).sort(), ad);
+      for (const [fn, dosya] of Object.entries(kaynak)) assert.equal(norm(def(geri, fn)), norm(def(read(dosya), fn)), fn);
+    }
+    // Birlikte bekleyen beş paketin hiçbiri ötekinin fonksiyonunu yazmaz: her sırada geri alma doğru tanımı bırakır
+    const bekleyen = ['20270617000001_site_only', '20270618000001_extension_type', '20270619000001_payment_refund', '20270620000001_listing_fields', '20270621000001_site_closed_guard'].flatMap((f) => adlar(read(`supabase/pending/${f}.sql`)));
+    const ortak = bekleyen.filter((x, i) => bekleyen.indexOf(x) !== i);
+    assert.deepEqual(ortak, []);
+  });
+  test('presentations: listing_fields kuruluyken 03 ve parçaları hiçbir şey yazmadan durur', () => {
+    const dir = 'supabase/ops/presentations/';
+    const yazan = readdirSync(new URL(dir, root)).filter((f) => /^03_/.test(f) && /create or replace function public\.(get_public_collection|_present_item_ok|present_get)\(/.test(read(dir + f)));
+    assert.deepEqual(yazan.sort(), ['03_apply.sql', '03_parca_2.sql', '03_parca_3.sql']);
+    for (const f of [...yazan, '03_parca_1.sql']) {
+      const sql = read(dir + f);
+      const kapi = sql.indexOf("if to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is not null then");
+      assert.ok(kapi > 0 && kapi < sql.search(/^(alter table|create )/m), f);
+      assert.match(sql.slice(kapi, kapi + 300), /raise exception 'DUR: listing_fields kurulu/, f);
+    }
+  });
   test('site_visibility: 05 iki fonksiyonu yürürlükteki tanımıyla kurar; dosyada başka ifade yok', () => {
     const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
     const pending = read('supabase/pending/20270616000003_site_visibility.sql');
@@ -1021,13 +1051,16 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
       },
       'platform_exposure|20270615000004_platform_exposure.sql': { org_plan: 'pending/20261025000002_ops02_subscription_limits.sql' },
     };
+    // Sonraki paketlerin bilerek yeniden yazdığı fonksiyon (o paketin 05'i buradaki tanıma döner; yukarıdaki site_closed_guard sınaması)
+    const sonra = { submit_lead: ['pending/20270621000001_site_closed_guard.sql'] };
     const all = [...migrations.map((f) => `migrations/${f}`), ...readdirSync(new URL('supabase/pending/', root)).sort().map((f) => `pending/${f}`)];
     for (const [key, fns] of Object.entries(packs)) {
       const [name, pending] = key.split('|');
       for (const [fn, source] of Object.entries(fns)) {
         const head = `create or replace function public.${fn}(`;
         const defs = all.filter((f) => read(`supabase/${f}`).includes(`\n${head}`));
-        assert.deepEqual(defs.slice(-2), [source, `pending/${pending}`], `${fn}: önceki tanım değişti ya da sonradan yeniden tanımlandı`);
+        const ek = sonra[fn] ?? [];
+        assert.deepEqual(defs.slice(-2 - ek.length), [source, `pending/${pending}`, ...ek], `${fn}: önceki tanım değişti ya da sonradan yeniden tanımlandı`);
         const src = read(`supabase/${source}`);
         const def = src.slice(src.lastIndexOf(`\n${head}`) + 1).match(/^[\s\S]*?\n\$\$;/)[0];
         assert.ok(norm(read(`supabase/ops/${name}/05_rollback.sql`)).includes(norm(def)), `${fn}: tanım birebir`);
