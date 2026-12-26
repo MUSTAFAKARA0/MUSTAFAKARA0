@@ -130,6 +130,12 @@ async function defaultTenantSlug(): Promise<string | null> {
   return data?.slug ?? null;
 }
 
+async function fullSettings(orgId: string): Promise<OrgSettings | null> {
+  const service = createServiceClient({ tags: [cacheTags.tenants, cacheTags.org(orgId)], revalidateSeconds: 300 });
+  const res = await service?.rpc('public_tenant_settings', { p_org: orgId }, { get: true });
+  return res?.data?.[0] ?? null;
+}
+
 async function loadTenant(key: string): Promise<Tenant | null> {
   if (!isSupabaseConfigured() || !isValidTenantKey(key)) return null;
   const supabase = createPublicClient([cacheTags.tenants], 300);
@@ -160,7 +166,11 @@ async function loadTenant(key: string): Promise<Tenant | null> {
       ])
     : [{ data: settingsRpc.data?.[0] ?? null }, { data: domainsRpc.data }];
 
-  const settings = settingsRes.data ?? defaultSettings(org.id, org.name);
+  const status: SiteStatus = siteState === 'suspended' ? 'maintenance' : ((['active', 'maintenance', 'draft'] as const).find((x) => x === siteRow?.site_status) ?? 'active');
+  // Yayında olmayan sitenin herkese açık yanıtı yalnız bilgi sayfasındaki alanları taşır (site_closed_guard). Panel, imzalı önizleme ve
+  // e-postalar bütün ayarları kullanır: sunucu istemcisiyle okunur, okunamazsa dar yanıtla sürer. Ziyaretçiye giden sayfa değişmez.
+  const full = status === 'active' ? null : await fullSettings(org.id);
+  const settings = full ?? settingsRes.data ?? defaultSettings(org.id, org.name);
   const primaryDomain = domainsRes.data?.find((d) => d.is_primary)?.hostname;
   const { siteBaseUrl: baseUrl, panelBaseUrl, ownAddress } = tenantBaseUrls({
     primaryDomain,
@@ -193,7 +203,7 @@ async function loadTenant(key: string): Promise<Tenant | null> {
     site: {
       published: siteRow?.published ?? {},
       version: siteRow?.published_version ?? 0,
-      status: siteState === 'suspended' ? 'maintenance' : ((['active', 'maintenance', 'draft'] as const).find((x) => x === siteRow?.site_status) ?? 'active'),
+      status,
       maintenanceMessage: siteState === 'suspended' ? SUSPENDED_SITE_MESSAGE : (siteRow?.maintenance_message ?? null),
       overrides: parseFeatureOverrides(siteRow?.feature_overrides),
     },
