@@ -943,6 +943,22 @@ describe('LR-14 O-5 runbook\'ları: quota_lock, OPS-02, media_quota_lock, compan
     const geri = read('supabase/ops/subscription_entitlements/05_rollback.sql');
     assert.ok(geri.indexOf('DUR: ödeme olayı') > 0 && geri.indexOf('DUR: ödeme olayı') < geri.indexOf('DUR: önce site_visibility'));
   });
+  test('listing_fields: 05 değişen fonksiyonları yürürlükteki tanımıyla birebir kurar; bekleyen paketler ortak fonksiyon yazmaz', () => {
+    const adlar = (sql) => [...noComments(sql).matchAll(/create or replace function public\.(\w+)\(/g)].map((m) => m[1]);
+    const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); assert.ok(i >= 0, ad); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
+    const paket = {
+      listing_fields: Object.fromEntries(['get_public_collection', '_present_item_ok', 'present_get'].map((ad) => [ad, 'supabase/pending/20270301000001_presentations.sql'])),
+    };
+    for (const [ad, kaynak] of Object.entries(paket)) {
+      const geri = read(`supabase/ops/${ad}/05_rollback.sql`);
+      assert.deepEqual(adlar(geri).sort(), Object.keys(kaynak).sort(), ad);
+      for (const [fn, dosya] of Object.entries(kaynak)) assert.equal(norm(def(geri, fn)), norm(def(read(dosya), fn)), fn);
+    }
+    // Birlikte bekleyen dört paketin hiçbiri ötekinin fonksiyonunu yazmaz: her sırada geri alma doğru tanımı bırakır
+    const bekleyen = ['20270617000001_site_only', '20270618000001_extension_type', '20270619000001_payment_refund', '20270620000001_listing_fields'].flatMap((f) => adlar(read(`supabase/pending/${f}.sql`)));
+    const ortak = bekleyen.filter((x, i) => bekleyen.indexOf(x) !== i);
+    assert.deepEqual(ortak, []);
+  });
   test('site_visibility: 05 iki fonksiyonu yürürlükteki tanımıyla kurar; dosyada başka ifade yok', () => {
     const def = (sql, ad) => { const i = `\n${sql}`.indexOf(`\ncreate or replace function public.${ad}(`); return sql.slice(i, sql.indexOf('$$;', i) + 3); };
     const pending = read('supabase/pending/20270616000003_site_visibility.sql');

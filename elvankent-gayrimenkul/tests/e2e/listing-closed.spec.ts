@@ -28,7 +28,7 @@ const EMAIL = `lx-${RUN}@example.test`;
 const TITLE = `Kalkacak deneme ilanı ${RUN}`;
 const PRICE = '7.654.321';
 const TOKEN = randomBytes(32).toString('base64url');
-const S: { ready: boolean; org: string; user: string; id: string; slug: string } = { ready: false, org: '', user: '', id: '', slug: '' };
+const S: { ready: boolean; org: string; user: string; id: string; slug: string; collection: string } = { ready: false, org: '', user: '', id: '', slug: '', collection: '' };
 test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP *-${RUN}.e2e.test 127.0.0.1`] } });
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 function ok<T>(r: { data: T; error: unknown }): NonNullable<T> {
@@ -85,6 +85,7 @@ test.beforeAll(async () => {
   S.id = p.id;
   S.slug = ok(await db.from('properties').select('slug').eq('id', p.id).single()).slug;
   const col = ok(await db.from('collections').insert({ organization_id: S.org, title: `Kalkma seçkisi ${RUN}`, token_hash: `\\x${createHash('sha256').update(TOKEN).digest('hex')}`, expires_at: new Date(Date.now() + 86_400_000).toISOString() }).select('id').single());
+  S.collection = col.id;
   ok(await db.from('collection_items').insert({ organization_id: S.org, collection_id: col.id, property_id: p.id, note: 'Özel not', sort_order: 0 }).select('property_id'));
 });
 test.afterAll(async () => {
@@ -121,6 +122,18 @@ test('LX-01 satılan ilan 3. günün sonuna kadar sitede; tarih düzeltilince he
   await save.click();
   await expect(note).toHaveText(`Siteden kalktı: ${long(dayAgo(1))}, 23.59`);
   expect(await visitorView(visitor)).toEqual({ status: 404, leaks: false, og: 404, favorite: false, compare: false, sunum: [['unavailable', null, false]] });
+  // Sunum sayfası: hepsi kalkınca düzgün boş durum, not ve başlık yok (masaüstü ve telefon)
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await visitor.setViewportSize(size);
+    await visitor.goto('about:blank');
+    await visitor.goto(site(`/s#${TOKEN}`));
+    await expect(visitor.getByRole('heading', { name: 'Bu sunumdaki ilanlar artık yayında değil' })).toBeVisible();
+    await expect(visitor.locator('main')).not.toContainText(new RegExp(`Özel not|${TITLE}`));
+    await noOverflow(visitor, `boş sunum ${size.width}`);
+  }
+  // Danışman kendi sunumunu tam görür
+  await page.goto(`/admin/koleksiyonlar/${S.collection}`);
+  await expect(page.getByText(TITLE).filter({ visible: true }).first()).toBeVisible();
   // Panel: liste notu, önizleme bağlantısı, işlem kaydı
   await page.goto('/admin/ilanlar?durum=sold');
   await expect(page.getByText(/^Siteden kalktı: /).filter({ visible: true })).toBeVisible();
