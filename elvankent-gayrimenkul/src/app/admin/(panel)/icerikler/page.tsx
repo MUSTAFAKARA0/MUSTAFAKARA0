@@ -259,6 +259,7 @@ async function PagesTab({ ctx, siteLink }: { ctx: Ctx; siteLink: (path: string) 
                   </Link>
                   {p.saved ? <Badge variant="success">Özelleştirildi</Badge> : <Badge>Varsayılan şablon</Badge>}
                   {p.legal && (p.legalReviewed ? <Badge variant="info">Ofis onayladı</Badge> : <Badge variant="warning">Onayınızı bekliyor</Badge>)}
+                  {p.outdated && <Badge variant="warning">Sitenizle uyuşmuyor</Badge>}
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
                   {p.path}

@@ -531,6 +531,7 @@
  ],
  "src/modules/content/blanks.ts": [
   "PLACEHOLDER_LABELS",
+  "modeMismatch",
   "openBlanks",
   "visitorText"
  ],
@@ -538,7 +539,9 @@
   "PAGE_DEFINITIONS",
   "PAGE_KEYS",
   "PageDefinition",
-  "PageKey"
+  "PageKey",
+  "SITE_ONLY_STATEMENT",
+  "pageTemplate"
  ],
  "src/modules/content/hours-schema.ts": [
   "openingHoursSchema"

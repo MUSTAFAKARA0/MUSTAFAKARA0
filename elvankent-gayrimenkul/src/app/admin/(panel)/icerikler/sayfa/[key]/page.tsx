@@ -24,6 +24,7 @@ export default async function EditContentPage({ params }: PageProps<'/admin/icer
         pageKey={def.key}
         path={def.path}
         legal={def.legal}
+        siteOnly={ctx.siteOnly}
         initial={page}
         previewValues={tenant ? placeholderValues(tenant) : {}}
         siteBase={tenant?.siteAddress ?? null}

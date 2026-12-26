@@ -14,13 +14,14 @@ import { Checkbox } from '@/components/ui/form-controls';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { resetPage, savePage } from '@/app/actions/admin-content';
 import { formatDateTime } from '@/lib/format';
-import { openBlanks, PLACEHOLDER_LABELS } from '@/modules/content/blanks';
+import { modeMismatch, openBlanks, PLACEHOLDER_LABELS } from '@/modules/content/blanks';
 import { fillPlaceholders, markdownToPlainText } from '@/modules/content/markdown';
 
 export function PageEditor({
   pageKey,
   path,
   legal,
+  siteOnly,
   initial,
   previewValues,
   siteBase,
@@ -29,6 +30,7 @@ export function PageEditor({
   pageKey: string;
   path: string;
   legal: boolean;
+  siteOnly: boolean;
   initial: { title: string; body: string; seoTitle: string | null; seoDescription: string | null; legalReviewed: boolean; updatedAt: string | null; saved: boolean };
   previewValues: Record<string, string | null>;
   siteBase: string | null;
@@ -81,6 +83,7 @@ export function PageEditor({
 
   const saved = initial.saved || savedAt !== null;
   const blanks = useMemo(() => (legal ? openBlanks(body, previewValues) : []), [legal, body, previewValues]);
+  const mismatch = legal && saved ? modeMismatch(body, siteOnly) : null;
   const description = seoDescription || markdownToPlainText(fillPlaceholders(body, previewValues), 160);
 
   return (
@@ -96,6 +99,20 @@ export function PageEditor({
                 “Bu metin taslaktır” uyarısı görünür.
               </p>
             </div>
+          </div>
+        )}
+        {mismatch && (
+          <div role="note" data-testid="page-mode-mismatch" className="rounded-2xl border border-warning/30 bg-warning-soft p-4 text-[13.5px] leading-relaxed text-warning sm:p-5">
+            <p className="font-semibold">Kayıtlı metin sitenizle uyuşmuyor</p>
+            <p className="mt-1 text-foreground/80">
+              {mismatch === 'form'
+                ? 'Ofisiniz yalnız site ve ilan için açık; bu metin ise sitede olmayan formu ya da sayacı anlatıyor.'
+                : 'Sitenizde form açık; bu metin ise bilgi girilecek bir alan olmadığını söylüyor.'}{' '}
+              Metni düzeltin ya da güncel hazır metne dönün.
+            </p>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => setConfirmReset(true)}>
+              <RotateCcw /> Hazır metne dön
+            </Button>
           </div>
         )}
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">

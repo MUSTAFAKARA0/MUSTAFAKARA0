@@ -1,34 +1,55 @@
 /**
- * Yasal sayfalar: boş yerler ve ofis onayı.
+ * Yasal sayfalar: "yalnız site ve ilan" kipinin metni, boş yerler ve ofis onayı.
  *
+ *  YM-01  kipin metinleri form, talep / randevu / değerleme kaydı ve sayaç anlatmaz; gerçekte olanı anlatır. Kipsiz metin eskisi gibidir
  *  YM-02  boş yer bulunur: girilmemiş ayar ve köşeli parantez; bağlantı metni ve sayı dipnotu boş yer değildir
  *  YM-03  ziyaretçi köşeli parantez ve iç not görmez
+ *  YM-04  kaydedilmiş metin kiple uyuşmuyorsa panel bilir
  *  YM-05  onay ofisin beyanıdır: panelde ve sitede "hukuk danışmanı onayladı" izlenimi yoktur; sunucu boş yerle onay almaz
+ *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { openBlanks, visitorText } from '../../src/modules/content/blanks.ts';
-import { PAGE_DEFINITIONS, PAGE_KEYS } from '../../src/modules/content/default-pages.ts';
+import { modeMismatch, openBlanks, visitorText } from '../../src/modules/content/blanks.ts';
+import { PAGE_DEFINITIONS, PAGE_KEYS, pageTemplate, SITE_ONLY_STATEMENT } from '../../src/modules/content/default-pages.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, 'utf8');
+const LEGAL = PAGE_KEYS.filter((k) => PAGE_DEFINITIONS[k].legal);
 const DOLU = { sirket: 'Deneme Emlak', unvan: 'Deneme Emlak Ltd.', adres: 'Örnek Sk. 1, Ankara', eposta: 'bilgi@example.test', telefon: '0312 000 00 00', hizmet_bolgesi: 'Ankara' };
 const BOS = { sirket: 'Deneme Emlak', unvan: null, adres: '', eposta: null };
 
 describe('YM yasal sayfalar', () => {
+  test('YM-01 kipin metni', () => {
+    assert.deepEqual(LEGAL, ['kvkk', 'privacy', 'cookies', 'terms']);
+    for (const k of LEGAL) {
+      const t = pageTemplate(k, true);
+      assert.notEqual(t, pageTemplate(k, false), k);
+      assert.doesNotMatch(t, /\bform|randevu|değerleme|qr-source|Resend|takma adlı|geri döndürülemez özet|sözleşmeye dönüş/iu, k);
+      assert.equal(pageTemplate(k, false), PAGE_DEFINITIONS[k].template);
+    }
+    for (const k of ['kvkk', 'privacy', 'cookies']) assert.ok(pageTemplate(k, true).includes(SITE_ONLY_STATEMENT), k);
+    const kvkk = pageTemplate('kvkk', true);
+    for (const re of [/IP adresiniz/, /Vercel/, /Supabase/, /Sentry/, /WhatsApp LLC \/ Meta Platforms/, /yalnız çerez bildiriminde onay/i, /KVKK md\.14/, /yurt dışına aktarım/]) assert.match(kvkk, re);
+    for (const re of [/formdaki kutu yalnızca bu metni okuduğunuzu belirtir/, /değerleme talebinde/, /Resend/, /\[2 yıl\]/]) assert.match(pageTemplate('kvkk', false), re);
+    // Yasal olmayan sayfada kip metni değiştirmez
+    assert.equal(pageTemplate('about', true), pageTemplate('about', false));
+  });
+
   test('YM-02 boş yerler', () => {
     assert.deepEqual(openBlanks('A {{sirket}} {{ adres }} {{eposta}} {{adres}} [2 yıl] [KVKK](/kvkk) [1] [2 yıl]', BOS), ['Adres (şirket ayarları)', 'E-posta (şirket ayarları)', '[2 yıl]']);
     assert.deepEqual(openBlanks('Tamam {{sirket}} [KVKK](/kvkk)', DOLU), []);
-    assert.deepEqual(openBlanks(PAGE_DEFINITIONS.kvkk.template, DOLU), ['[2 yıl]', '[10 yıl]', '[90 gün]']);
-    assert.deepEqual(openBlanks(PAGE_DEFINITIONS.terms.template, DOLU), ['[İL]']);
-    for (const k of ['privacy', 'cookies']) assert.deepEqual(openBlanks(PAGE_DEFINITIONS[k].template, DOLU), [], k);
+    assert.deepEqual(openBlanks(pageTemplate('kvkk', false), DOLU), ['[2 yıl]', '[10 yıl]', '[90 gün]']);
+    assert.deepEqual(openBlanks(pageTemplate('kvkk', true), DOLU), ['[görüşme bilgilerinin saklama süresi]']);
+    assert.deepEqual(openBlanks(pageTemplate('terms', true), DOLU), ['[İL]']);
+    for (const k of ['privacy', 'cookies']) for (const m of [true, false]) assert.deepEqual(openBlanks(pageTemplate(k, m), DOLU), [], k);
     assert.deepEqual(openBlanks('Eski metin. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]', DOLU), ['[HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]'], 'eski not silinmeden onay yok');
   });
 
   test('YM-03 ziyaretçi parantez görmez', () => {
-    for (const k of PAGE_KEYS) for (const v of [DOLU, BOS]) {
-      const t = visitorText(PAGE_DEFINITIONS[k].template, v, PAGE_DEFINITIONS[k].legal);
+    for (const k of PAGE_KEYS) for (const m of [true, false]) for (const v of [DOLU, BOS]) {
+      const t = visitorText(pageTemplate(k, m), v, PAGE_DEFINITIONS[k].legal);
       assert.doesNotMatch(t.replace(/\[[^\]]+\]\([^)]+\)/g, ''), /[[\]]|\{\{|HUKUK DANIŞMANI/, k);
     }
     assert.equal(visitorText('Süre [2 yıl] olur. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR: tarih]', DOLU, true), 'Süre (henüz belirlenmedi) olur.');
@@ -36,6 +57,16 @@ describe('YM yasal sayfalar', () => {
     assert.equal(visitorText('Ofisin kendi [notu] kalır', DOLU, false), 'Ofisin kendi [notu] kalır');
     // Hazır metinlerde iç not hiç yok
     assert.doesNotMatch(read('src/modules/content/default-pages.ts'), /HUKUK DANIŞMANI|hukuk danışman/);
+  });
+
+  test('YM-04 kaydedilmiş metin ve kip', () => {
+    for (const k of LEGAL) {
+      assert.equal(modeMismatch(pageTemplate(k, false), true), 'form', k);
+      assert.equal(modeMismatch(pageTemplate(k, true), true), null, k);
+      assert.equal(modeMismatch(pageTemplate(k, false), false), null, k);
+    }
+    assert.equal(modeMismatch(pageTemplate('kvkk', true), false), 'no-form');
+    assert.equal(modeMismatch('Platform bilgisi, bilgi talep etme hakkı', true), null);
   });
 
   test('YM-05 onay beyanı', () => {
@@ -50,4 +81,8 @@ describe('YM yasal sayfalar', () => {
     assert.match(read('src/modules/content/queries.ts'), /!row\?\.legal_reviewed \|\| openBlanks\(source, values\)\.length > 0/);
   });
 
+  test('YM-06 okuma hatasında geniş metin', () => {
+    assert.match(read('src/platform/tenant/tenant.ts'), /siteOnlyConfirmed: !siteOnlyRes\.error && siteOnlyRes\.data === true/);
+    assert.match(read('src/modules/content/queries.ts'), /pageTemplate\(key, tenant\.siteOnlyConfirmed\)/);
+  });
 });

@@ -154,6 +154,7 @@ export function buildPreviewModel(payload: { manifest: PreviewPayload['manifest'
     site: { published: config, version: 0, status: 'active', maintenanceMessage: null, overrides: f },
     siteState: 'open',
     siteOnly: false,
+    siteOnlyConfirmed: false,
   };
   const view: SiteView = {
     config,

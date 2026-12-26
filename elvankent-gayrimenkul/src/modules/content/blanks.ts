@@ -1,3 +1,5 @@
+import { SITE_ONLY_STATEMENT } from '@/modules/content/default-pages';
+
 /**
  * Düzenlenebilir sayfaların boş yerleri. İki tür vardır: şirket ayarı girilmemiş otomatik alan ({{adres}}) ve ofisin karar vereceği,
  * köşeli parantezli yer ([2 yıl], [İL]). Biri kaldıkça yasal metin onaylanamaz (panel ve sunucu aynı listeyi kullanır); ziyaretçi
@@ -31,4 +33,15 @@ export function openBlanks(source: string, values: Values): string[] {
 export function visitorText(source: string, values: Values, legal: boolean): string {
   const text = legal ? source.replace(NOTE, '').replace(BRACKET, '(henüz belirlenmedi)') : source;
   return text.replace(FIELD, (_, key: string) => values[key]?.trim() || `(${(PLACEHOLDER_LABELS[key] ?? 'bilgi').toLocaleLowerCase('tr-TR')} henüz eklenmedi)`);
+}
+
+const FORM_TEXT = /\bform(?:lar|larla|larda|da|dan|u|un)?\b|değerleme taleb|randevu (?:taleb|tercih)|görüntülenme ve iletişim tıklama/iu;
+
+/**
+ * Kaydedilmiş yasal metin, sitenin bugünkü hâlinden farklı bir şey anlatıyor mu: kipte form ya da sayaç anlatan metin ('form'),
+ * kip kapalıyken "bilgi girilecek alan yoktur" diyen metin ('no-form'). Metin değiştirilmez; panel yalnız uyarır.
+ */
+export function modeMismatch(body: string, siteOnly: boolean): 'form' | 'no-form' | null {
+  if (siteOnly) return FORM_TEXT.test(body) ? 'form' : null;
+  return body.includes(SITE_ONLY_STATEMENT) ? 'no-form' : null;
 }

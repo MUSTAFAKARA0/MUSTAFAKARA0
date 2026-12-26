@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { siteReader } from '@/site-config/site-reader';
 import { one } from '@/lib/utils';
 import { openBlanks, visitorText } from '@/modules/content/blanks';
-import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
+import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 
@@ -67,7 +67,9 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
     row = data;
   }
   const values = placeholderValues(tenant);
-  const template = key === 'about' && !values.hizmet_bolgesi ? def.template.replace(', {{hizmet_bolgesi}}', '').replace(' {{hizmet_bolgesi}}', '') : def.template;
+  // Kip yalnız kesin okunduysa: okuma hatasında eksik değil, geniş metin gösterilir
+  const base = pageTemplate(key, tenant.siteOnlyConfirmed);
+  const template = key === 'about' && !values.hizmet_bolgesi ? base.replace(', {{hizmet_bolgesi}}', '').replace(' {{hizmet_bolgesi}}', '') : base;
   const source = row?.body ?? template;
   return {
     key,

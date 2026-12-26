@@ -1,6 +1,6 @@
 # Kişisel veri haritası (KVKK)
 
-> Bu belge teknik bir envanterdir; **hukuki görüş değildir.** Sitedeki KVKK, gizlilik, çerez ve kullanım koşulları metinleri taslaktır; ofis panelde onaylayana kadar sitede taslak uyarısı görünür. Onay ofisin beyanıdır, hukuki inceleme değildir.
+> Bu belge teknik bir envanterdir; **hukuki görüş değildir.** Sitedeki KVKK, gizlilik, çerez ve kullanım koşulları metinleri taslaktır; ofis panelde onaylayana kadar sitede taslak uyarısı görünür. Onay ofisin beyanıdır, hukuki inceleme değildir. "Yalnız site ve ilan" kipindeki ofiste aşağıdaki 1, 2, 3, 8, 10 ve 13. satırlar yoktur; hazır metinler de bunları anlatmaz.
 
 ## Veri toplanan noktalar
 

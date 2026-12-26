@@ -1,7 +1,8 @@
 import 'server-only';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import { isUuid, one } from '@/lib/utils';
-import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
+import { modeMismatch } from '@/modules/content/blanks';
+import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { OrgContext } from '@/platform/auth/session';
 
@@ -137,11 +138,13 @@ export interface AdminPageRow {
   legal: boolean;
   saved: boolean;
   legalReviewed: boolean;
+  /** Kaydedilmiş yasal metin sitenin bugünkü hâlini anlatmıyor (kip sonradan değişti) */
+  outdated: boolean;
   updatedAt: string | null;
 }
 
 export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
-  const { data } = await ctx.supabase.from('pages').select('key, title, legal_reviewed, updated_at').eq('organization_id', ctx.org.id);
+  const { data } = await ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id);
   const byKey = new Map((data ?? []).map((r) => [r.key, r]));
   return (Object.keys(PAGE_DEFINITIONS) as PageKey[]).map((key) => {
     const def = PAGE_DEFINITIONS[key];
@@ -153,6 +156,7 @@ export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
       legal: def.legal,
       saved: Boolean(row),
       legalReviewed: row?.legal_reviewed ?? false,
+      outdated: def.legal && row !== undefined && modeMismatch(row.body, ctx.siteOnly) !== null,
       updatedAt: row?.updated_at ?? null,
     };
   });
@@ -181,7 +185,7 @@ export async function getAdminPage(ctx: OrgContext, key: PageKey): Promise<Admin
   return {
     key,
     title: data?.title ?? def.title,
-    body: data?.body ?? def.template,
+    body: data?.body ?? pageTemplate(key, ctx.siteOnly),
     seoTitle: data?.seo_title ?? null,
     seoDescription: data?.seo_description ?? null,
     legalReviewed: data?.legal_reviewed ?? false,

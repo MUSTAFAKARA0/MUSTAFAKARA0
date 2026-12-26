@@ -74,6 +74,8 @@ export interface Tenant {
   siteState: SiteState;
   /** "Yalnız site ve ilan" kipi: form yoktur, yerinde telefon ve WhatsApp düğmesi durur. Okunamazsa true (platform/features/site-only.ts) */
   siteOnly: boolean;
+  /** Kip kesin olarak açık mı: okuma hatasında false. Yasal metin bununla seçilir (hatada az değil, geniş anlatan metin çıkar) */
+  siteOnlyConfirmed: boolean;
 }
 
 
@@ -197,6 +199,7 @@ async function loadTenant(key: string): Promise<Tenant | null> {
     },
     siteState,
     siteOnly,
+    siteOnlyConfirmed: !siteOnlyRes.error && siteOnlyRes.data === true,
   };
 }
 
