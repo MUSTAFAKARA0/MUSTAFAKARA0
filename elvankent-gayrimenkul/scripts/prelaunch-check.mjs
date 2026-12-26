@@ -11,9 +11,15 @@
  * Gizli değerler ekrana yazılmaz; yalnızca tanımlı olup olmadıkları raporlanır.
  */
 import { readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+
+// Boş yer kuralı panel ve siteyle aynıdır; uygulamanın "@/…" adları çözülür (tsconfig paths)
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+registerHooks({ resolve: (ad, baglam, sonraki) => sonraki(ad.startsWith('@/') ? pathToFileURL(path.join(SRC, `${ad.slice(2)}.ts`)).href : ad, baglam) });
+const { openBlanks, placeholderValues } = await import('@/modules/content/blanks');
 
 const flags = Object.fromEntries(
   process.argv
@@ -104,12 +110,16 @@ if (url && key) {
     if (production && !real.count) add('warn', 'içerik', 'Yayında gerçek ilan yok');
 
     const legalKeys = ['kvkk', 'privacy', 'cookies', 'terms'];
-    const { data: pages } = await db.from('pages').select('key, legal_reviewed').eq('organization_id', org.id).in('key', legalKeys);
+    const { data: s } = await db.from('organization_settings').select('display_name, legal_name, service_area, phone, email, address_line, address_district, address_city').eq('organization_id', org.id).maybeSingle();
+    const { data: pages } = await db.from('pages').select('key, body, legal_reviewed').eq('organization_id', org.id).in('key', legalKeys);
     const reviewed = new Set((pages ?? []).filter((p) => p.legal_reviewed).map((p) => p.key));
     const missing = legalKeys.filter((k) => !reviewed.has(k));
     if (missing.length) add(production ? 'error' : 'info', 'hukuk', `Ofis onayı bekleyen yasal metinler: ${missing.join(', ')}`);
+    // Onaylı metinde boş yer kaldıysa sitede taslak uyarısı sürer
+    const values = s ? placeholderValues({ settings: s }) : {};
+    const open = (pages ?? []).filter((p) => p.legal_reviewed && openBlanks(p.body, values).length > 0).map((p) => p.key);
+    if (open.length) add(production ? 'error' : 'info', 'hukuk', `Onaylı ama boş yeri kalan yasal metinler: ${open.join(', ')}`);
 
-    const { data: s } = await db.from('organization_settings').select('phone, email, address_line').eq('organization_id', org.id).maybeSingle();
     for (const [field, label] of [['phone', 'telefon'], ['email', 'e-posta'], ['address_line', 'adres']]) {
       if (!s?.[field]) add(production ? 'warn' : 'info', 'işletme', `Şirket ${label} bilgisi boş`);
     }

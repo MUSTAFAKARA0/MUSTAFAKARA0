@@ -4,7 +4,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { siteReader } from '@/site-config/site-reader';
 import { one } from '@/lib/utils';
-import { openBlanks, visitorText } from '@/modules/content/blanks';
+import { openBlanks, placeholderValues, visitorText } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
@@ -32,18 +32,6 @@ export interface ContentPage {
   /** Yasal metin taslak: ofis henüz onaylamadı (legal_reviewed) ya da içinde doldurulmamış yer var */
   needsLegalReview: boolean;
   isTemplate: boolean;
-}
-
-export function placeholderValues({ settings: s }: Pick<Tenant, 'settings'>): Record<string, string | null> {
-  const address = [s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ');
-  return {
-    sirket: s.display_name,
-    unvan: s.legal_name,
-    adres: address || null,
-    eposta: s.email,
-    telefon: s.phone,
-    hizmet_bolgesi: s.service_area ? `${s.service_area}` : null,
-  };
 }
 
 /** Düzenlenebilir sayfa (kayıt yoksa şablon) */

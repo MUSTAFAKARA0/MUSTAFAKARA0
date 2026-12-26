@@ -156,11 +156,12 @@ export function PageEditor({
                 checked={reviewed}
                 onChange={(e) => setReviewed(e.target.checked)}
                 disabled={blanks.length > 0 && !reviewed}
+                aria-describedby={blanks.length > 0 ? 'page-blanks' : undefined}
                 label="Metni okudum, ofisimin bilgilerine göre düzelttim ve yayımlanmasını onaylıyorum"
                 description="İşaretleyip kaydettiğinizde sitedeki taslak uyarısı kalkar. Metni değiştirirseniz yeniden onaylamanız gerekir."
               />
               {blanks.length > 0 && (
-                <div className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] text-warning" data-testid="page-blanks">
+                <div id="page-blanks" className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] text-warning" data-testid="page-blanks">
                   <p className="font-medium">Onaylamadan önce şu yerleri doldurun:</p>
                   <ul className="mt-1 list-disc pl-4">
                     {blanks.map((b) => (

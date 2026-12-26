@@ -6,6 +6,7 @@
  *  YM-03  ziyaretçi köşeli parantez ve iç not görmez
  *  YM-04  kaydedilmiş metin kiple uyuşmuyorsa panel bilir
  *  YM-05  onay ofisin beyanıdır: panelde ve sitede "hukuk danışmanı onayladı" izlenimi yoktur; sunucu boş yerle onay almaz
+ *  YM-07  canlıya çıkış denetimi onaylı metindeki boş yeri de bildirir
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -21,6 +22,12 @@ const DOLU = { sirket: 'Deneme Emlak', unvan: 'Deneme Emlak Ltd.', adres: 'Örne
 const BOS = { sirket: 'Deneme Emlak', unvan: null, adres: '', eposta: null };
 
 describe('YM yasal sayfalar', () => {
+  test('YM-07 canlıya çıkış denetimi: onaylı metinde boş yer kaldıysa söyler', () => {
+    const betik = read('scripts/prelaunch-check.mjs');
+    assert.match(betik, /from\('pages'\)\.select\('key, body, legal_reviewed'\)/);
+    assert.match(betik, /p\.legal_reviewed && openBlanks\(p\.body, values\)\.length/);
+  });
+
   test('YM-01 kipin metni', () => {
     assert.deepEqual(LEGAL, ['kvkk', 'privacy', 'cookies', 'terms']);
     for (const k of LEGAL) {
@@ -45,6 +52,8 @@ describe('YM yasal sayfalar', () => {
     assert.deepEqual(openBlanks(pageTemplate('terms', true), DOLU), ['[İL]']);
     for (const k of ['privacy', 'cookies']) for (const m of [true, false]) assert.deepEqual(openBlanks(pageTemplate(k, m), DOLU), [], k);
     assert.deepEqual(openBlanks('Eski metin. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]', DOLU), ['[HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR]'], 'eski not silinmeden onay yok');
+    // Yalnız nokta, çizgi ya da boşluktan oluşan parantez de boş yerdir; sayı dipnotu ve bağlantı değildir
+    assert.deepEqual(openBlanks('Süre [...], […], [____], [ - ] ve [1] [..](/kvkk)', DOLU), ['[...]', '[…]', '[____]', '[ - ]']);
   });
 
   test('YM-03 ziyaretçi parantez görmez', () => {
@@ -54,6 +63,7 @@ describe('YM yasal sayfalar', () => {
     }
     assert.equal(visitorText('Süre [2 yıl] olur. [HUKUK DANIŞMANI TARAFINDAN DOĞRULANMALIDIR: tarih]', DOLU, true), 'Süre (henüz belirlenmedi) olur.');
     assert.equal(visitorText('{{adres}} · {{eposta}} · [KVKK](/kvkk)', BOS, true), '(adres henüz eklenmedi) · (e-posta henüz eklenmedi) · [KVKK](/kvkk)');
+    assert.equal(visitorText('Süre [...] olur [1].', DOLU, true), 'Süre (henüz belirlenmedi) olur [1].');
     assert.equal(visitorText('Ofisin kendi [notu] kalır', DOLU, false), 'Ofisin kendi [notu] kalır');
     // Hazır metinlerde iç not hiç yok
     assert.doesNotMatch(read('src/modules/content/default-pages.ts'), /HUKUK DANIŞMANI|hukuk danışman/);
@@ -66,13 +76,16 @@ describe('YM yasal sayfalar', () => {
       assert.equal(modeMismatch(pageTemplate(k, false), false), null, k);
     }
     assert.equal(modeMismatch(pageTemplate('kvkk', true), false), 'no-form');
-    assert.equal(modeMismatch('Platform bilgisi, bilgi talep etme hakkı', true), null);
+    // Ofisin kendi yazdığı çekimler de tanınır; benzeyen sözcükler ve "form yoktur" uyarı vermez
+    for (const s of ['İletişim formunu doldurduğunuzda', 'formlardaki bilgiler', 'Formlardan gelen', 'iletişim formumuz', 'talep formuna', 'FORMU GÖNDERİNCE', 'form doldurunca', 'randevunuz', 'değerleme talebiniz']) assert.equal(modeMismatch(s, true), 'form', s);
+    for (const s of ['Platform bilgisi, bilgi talep etme hakkı', 'bir formülle hesaplanır', 'belge formatı', 'bilgi, performans', 'Bu sitede form yoktur.', 'Sitemizde form bulunmaz.']) assert.equal(modeMismatch(s, true), null, s);
   });
 
   test('YM-05 onay beyanı', () => {
     const editor = read('src/components/admin/content/page-editor.tsx');
     assert.match(editor, /label="Metni okudum, ofisimin bilgilerine göre düzelttim ve yayımlanmasını onaylıyorum"/);
-    assert.match(editor, /disabled=\{blanks\.length > 0 && !reviewed\}/);
+    assert.match(editor, /disabled=\{blanks\.length > 0 && !reviewed\}\n\s+aria-describedby=\{blanks\.length > 0 \? 'page-blanks' : undefined\}/);
+    assert.match(editor, /<div id="page-blanks"/);
     for (const f of globSync('src/**/*.{ts,tsx}', { cwd: root }).filter((x) => /content|icerikler/.test(x))) assert.doesNotMatch(read(f), /hukuk(?:i)? danışman|hukukçu|Hukuken incelendi/i, f);
     const eylem = read('src/app/actions/admin-content.ts');
     const govde = eylem.slice(eylem.indexOf('export async function savePage')).split('\n}\n')[0];

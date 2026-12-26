@@ -28,6 +28,6 @@
 ## Teknik altyapı (hazır)
 
 - Hukuki sayfalar panelden düzenlenir (İçerik › Sayfalar); metin değişince ofis onayı otomatik kalkar; doldurulmamış yer varken onay verilemez.
-- `npm run prelaunch -- --production` ofis onayı verilmemiş metinleri kritik hata olarak gösterir.
+- `npm run prelaunch -- --production` ofis onayı verilmemiş ya da onaylı olup boş yeri kalmış metinleri kritik hata olarak gösterir.
 - Veri dışa aktarma (erişim/taşınabilirlik talepleri): Ayarlar › Veri dışa aktarma.
 - Silme: müşteri/talep silme panelden; kalıcı silme ve denetim kaydı mevcut.

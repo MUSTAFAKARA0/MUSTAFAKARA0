@@ -17,7 +17,7 @@
     "assets": "node scripts/generate-assets.mjs",
     "db:types": "node --env-file-if-exists=.env.local scripts/gen-db-types.mjs",
     "create-admin": "node --env-file=.env.local scripts/create-admin.mjs",
-    "prelaunch": "node --env-file-if-exists=.env.local scripts/prelaunch-check.mjs",
+    "prelaunch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/prelaunch-check.mjs",
     "backup:storage": "node --env-file-if-exists=.env.local scripts/backup-storage.mjs",
     "restore:storage": "node --env-file-if-exists=.env.local scripts/restore-storage.mjs",
     "ofis:teslim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/ofis-teslim.mjs",

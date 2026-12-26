@@ -533,6 +533,7 @@
   "PLACEHOLDER_LABELS",
   "modeMismatch",
   "openBlanks",
+  "placeholderValues",
   "visitorText"
  ],
  "src/modules/content/default-pages.ts": [
@@ -577,7 +578,6 @@
   "getPublishedPosts",
   "getRegionPageBySlug",
   "getRegionPages",
-  "placeholderValues",
   "readingMinutes"
  ],
  "src/modules/content/settings-schema.ts": [

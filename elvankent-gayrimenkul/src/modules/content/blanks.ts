@@ -1,4 +1,5 @@
 import { SITE_ONLY_STATEMENT } from '@/modules/content/default-pages';
+import type { Tenant } from '@/platform/tenant/tenant';
 
 /**
  * Düzenlenebilir sayfaların boş yerleri. İki tür vardır: şirket ayarı girilmemiş otomatik alan ({{adres}}) ve ofisin karar vereceği,
@@ -16,9 +17,22 @@ export const PLACEHOLDER_LABELS: Record<string, string> = {
   hizmet_bolgesi: 'Hizmet bölgesi',
 };
 
+/** Otomatik alanların şirket ayarlarındaki karşılığı */
+export function placeholderValues({ settings: s }: Pick<Tenant, 'settings'>): Record<string, string | null> {
+  const address = [s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ');
+  return {
+    sirket: s.display_name,
+    unvan: s.legal_name,
+    adres: address || null,
+    eposta: s.email,
+    telefon: s.phone,
+    hizmet_bolgesi: s.service_area ? `${s.service_area}` : null,
+  };
+}
+
 const FIELD = /\{\{\s*([a-z_]+)\s*\}\}/g;
-/** Harf içeren köşeli parantez; bağlantı metni ([metin](adres)) değildir */
-const BRACKET = /\[([^[\]\n]*\p{L}[^[\]\n]*)\](?!\()/gu;
+/** Harf içeren ya da yalnız nokta / çizgi / boşluk olan köşeli parantez; bağlantı metni ([metin](adres)) ve [1] dipnotu değildir */
+const BRACKET = /\[([^[\]\n]*\p{L}[^[\]\n]*|[ \t.…_–—-]+)\](?!\()/gu;
 /** Eski hazır metinlerin iç notu: doldurulacak bir bilgi değildir, ziyaretçiye hiç yazılmaz */
 const NOTE = /[ \t]*\[HUKUK(?:ÇU| DANIŞMANI)[^[\]\n]*\](?!\()/gu;
 
@@ -35,7 +49,8 @@ export function visitorText(source: string, values: Values, legal: boolean): str
   return text.replace(FIELD, (_, key: string) => values[key]?.trim() || `(${(PLACEHOLDER_LABELS[key] ?? 'bilgi').toLocaleLowerCase('tr-TR')} henüz eklenmedi)`);
 }
 
-const FORM_TEXT = /\bform(?:lar|larla|larda|da|dan|u|un)?\b|değerleme taleb|randevu (?:taleb|tercih)|görüntülenme ve iletişim tıklama/iu;
+// "form" ve çekimleri (formül, format değil); "form yoktur / bulunmaz" sitede olanı anlatır
+const FORM_TEXT = /(?<!\p{L})form(?:lar\p{L}*|u\p{L}*|d[ae]\p{L}*|a)?(?!\p{L})(?!\s+(?:yok|bulunma|yer alma))|değerleme taleb|randevu(?:nuz|\s+(?:taleb|tercih))|görüntülenme ve iletişim tıklama/iu;
 
 /**
  * Kaydedilmiş yasal metin, sitenin bugünkü hâlinden farklı bir şey anlatıyor mu: kipte form ya da sayaç anlatan metin ('form'),
