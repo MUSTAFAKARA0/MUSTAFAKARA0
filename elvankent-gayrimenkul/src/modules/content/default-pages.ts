@@ -245,7 +245,7 @@ Bağlantı bilgileriniz siteyi açtığınızda elektronik ortamda kendiliğinde
 
 ## 7. Saklama süresi
 
-Barındırma, depolama, ölçüm ve hata kayıtları, ilgili sağlayıcının belirlediği süre boyunca tutulur. Telefon ve WhatsApp görüşmelerinde paylaştığınız bilgiler [görüşme bilgilerinin saklama süresi] boyunca saklanır.
+Barındırma, depolama, ölçüm ve hata kayıtları, ilgili sağlayıcının belirlediği süre boyunca tutulur. Telefon ve WhatsApp görüşmelerinde paylaştığınız bilgilerin saklama süresi: [görüşme bilgilerinin saklama süresi].
 
 ${HAKLAR}`,
   },
