@@ -7,6 +7,7 @@
  *  YM-04  kaydedilmiş metin kiple uyuşmuyorsa panel bilir
  *  YM-05  onay ofisin beyanıdır: panelde ve sitede "hukuk danışmanı onayladı" izlenimi yoktur; sunucu boş yerle onay almaz
  *  YM-07  canlıya çıkış denetimi onaylı metindeki boş yeri de bildirir
+ *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -42,6 +43,16 @@ describe('YM yasal sayfalar', () => {
     for (const re of [/formdaki kutu yalnızca bu metni okuduğunuzu belirtir/, /değerleme talebinde/, /Resend/, /\[2 yıl\]/]) assert.match(pageTemplate('kvkk', false), re);
     // Yasal olmayan sayfada kip metni değiştirmez
     assert.equal(pageTemplate('about', true), pageTemplate('about', false));
+  });
+
+  test('YM-08 hazır metin imzalanmamış aktarım sözleşmesine dayanmaz', () => {
+    for (const k of PAGE_KEYS) for (const siteOnly of [false, true]) assert.doesNotMatch(pageTemplate(k, siteOnly), /standart sözleşme|imza ve bildirim/i, `${k} ${siteOnly}`);
+    for (const siteOnly of [false, true]) {
+      const kvkk = pageTemplate('kvkk', siteOnly);
+      assert.match(kvkk, /Aktarımın dayanağı ve güncel durumu hakkında \{\{eposta\}\} adresinden bilgi alabilirsiniz\./);
+      assert.match(kvkk, /barındırma da (?:KVKK bakımından )?yurt dışına aktarımdır/);
+    }
+    assert.match(pageTemplate('kvkk', false), /kişisel verileriniz yurt dışına aktarılmaktadır/);
   });
 
   test('YM-02 boş yerler', () => {

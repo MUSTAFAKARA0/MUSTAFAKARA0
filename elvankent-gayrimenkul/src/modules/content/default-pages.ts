@@ -190,7 +190,7 @@ Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere a�
 - KARAYS'ın hizmeti sunarken kullandığı alt veri işleyenler: Supabase (veritabanı ve dosya depolama; sunucu konumu AB, Frankfurt / eu-central-1), Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel), Resend (yeni talep bildirim e-postalarının iletilmesi; gönderim AB/İrlanda, kayıtlar ABD'de saklanır), Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir), Cloudflare R2 (yedeklerin saklanması; depolanırken sağlayıcı tarafından şifrelenir) ve GitHub Actions (yedekleme işleminin çalıştırılması)
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
-Veritabanı ve uygulama sunucuları Türkiye dışında, Avrupa Birliği'nde (Almanya, Frankfurt) bulunur; bazı alt veri işleyenler ABD'de hizmet verir. Bu nedenle kişisel verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Bu aktarımlar, hizmet sağlayıcımız KARAYS tarafından KVKK'nın 9. maddesi uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşmeler esas alınarak yürütülmektedir; güncel imza ve bildirim durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz.
+Veritabanı ve uygulama sunucuları Türkiye dışında, Avrupa Birliği'nde (Almanya, Frankfurt) bulunur; bazı alt veri işleyenler ABD'de hizmet verir. Bu nedenle kişisel verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Aktarımın dayanağı ve güncel durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz.
 
 ## 6. Toplama yöntemi
 
