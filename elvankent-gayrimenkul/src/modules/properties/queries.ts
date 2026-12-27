@@ -292,10 +292,11 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
 
   let query = applyFilters(baseCardQuery(db, orgId, true));
   // Fiyat ₺ yazılır; kur çevrilmediği için dövizli ilan aralıkla karşılaştırılmaz
-  const priced = f.minPrice !== undefined || f.maxPrice !== undefined;
+  // 0, "süzgeç yok" demektir: adres, etiketler ve boş durum metni de böyle sayar
+  const priced = Boolean(f.minPrice || f.maxPrice);
   if (priced) query = query.eq('currency', 'TRY');
-  if (f.minPrice !== undefined) query = query.gte('price', f.minPrice);
-  if (f.maxPrice !== undefined) query = query.lte('price', f.maxPrice);
+  if (f.minPrice) query = query.gte('price', f.minPrice);
+  if (f.maxPrice) query = query.lte('price', f.maxPrice);
 
   switch (f.sort) {
     case 'fiyat-artan':

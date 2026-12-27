@@ -1,7 +1,7 @@
 /**
  * Fiyat süzgeci yalnız ₺ ilanlara bakar; yalnız para birimi yüzünden dışarıda kalan dövizli ilanlar ayrıca sayılır. Kural ofis
  * sitesinde (queries.ts) ve panelde (admin-queries.ts) aynıdır. Gerçek modüller ve istemci, sahte PostgREST.
- *   FS-01  fiyat yokken para birimi koşulu ve ek sayım yoktur
+ *   FS-01  fiyat yokken (ya da 0 iken) para birimi koşulu ve ek sayım yoktur
  *   FS-02  fiyat varken liste ₺ ile sınırlıdır; sayım aynı süzgeçleri taşır, tutara bakmaz
  *   FS-03  sayım okunamazsa liste yine gelir, not çıkmaz
  *   FS-04  not metni ve iki ekranın aynı metni kullanması
@@ -47,6 +47,15 @@ for (const where of ['site', 'panel']) {
       const { result, list, counts } = await run(where, FILTERS[where]);
       assert.equal(list.params.get('currency'), null);
       assert.deepEqual([counts.length, result.foreignCount, result.total], [0, 0, 5]);
+    });
+
+    test('FS-01 fiyata 0 yazmak süzgeç değildir: adres, etiketler ve boş durum da 0\'ı boş sayar', async () => {
+      for (const price of [{ minPrice: 0 }, { maxPrice: 0 }, { minPrice: 0, maxPrice: 0 }]) {
+        const { result, list, counts } = await run(where, { ...FILTERS[where], ...price });
+        assert.deepEqual([list.params.get('currency'), list.params.getAll('price'), counts.length, result.foreignCount], [null, [], 0, 0]);
+      }
+      const { list, counts } = await run(where, { ...FILTERS[where], minPrice: 0, maxPrice: 900 });
+      assert.deepEqual([list.params.get('currency'), list.params.getAll('price'), counts.length], ['eq.TRY', ['lte.900'], 1]);
     });
 
     test('FS-02 tek ya da iki uçta fiyat: liste yalnız ₺; dövizli ilanlar aynı süzgeçlerle, tutarına bakılmadan sayılır', async () => {

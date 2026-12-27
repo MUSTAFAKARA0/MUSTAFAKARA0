@@ -88,10 +88,11 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
 
   let query = applyFilters(listed);
   // Fiyat ₺ yazılır; kur çevrilmediği için dövizli ilan aralıkla karşılaştırılmaz (ofis sitesiyle aynı kural)
-  const priced = f.minPrice !== undefined || f.maxPrice !== undefined;
+  // 0, "süzgeç yok" demektir: adres, etiketler ve boş durum metni de böyle sayar
+  const priced = Boolean(f.minPrice || f.maxPrice);
   if (priced) query = query.eq('currency', 'TRY');
-  if (f.minPrice !== undefined) query = query.gte('price', f.minPrice);
-  if (f.maxPrice !== undefined) query = query.lte('price', f.maxPrice);
+  if (f.minPrice) query = query.gte('price', f.minPrice);
+  if (f.maxPrice) query = query.lte('price', f.maxPrice);
   // Yalnız para birimi yüzünden dışarıda kalanlar; fiyatı yazılmamış ilan sayılmaz
   const foreign = priced
     ? applyFilters(ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id) as unknown as typeof listed).neq('currency', 'TRY').not('price', 'is', null)

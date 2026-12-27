@@ -550,6 +550,12 @@ test('LD-11 fiyat süzgeci yalnız ₺ ilanlar; dövizli ilan dışarıda kaldı
     await expect(card('Yayinda')).toBeVisible();
     await expect(card('Dolarlı')).toHaveCount(0);
     await noOverflow(page, `panel fiyat ${size.width}`);
+    // 0 süzgeç değildir: dövizli ilan listede kalır, not çıkmaz
+    for (const path of [site('panel', '/ilanlar?fiyat_min=0'), '/admin/ilanlar?fiyat_min=0']) {
+      await page.goto(path);
+      await expect(card('Dolarlı')).toBeVisible();
+      await expect(note).toHaveCount(0);
+    }
     await page.goto('/admin/ilanlar?durum=published&fiyat_min=100');
     await expect(note).toHaveText(text(1));
     await page.goto('/admin/ilanlar?durum=published');
