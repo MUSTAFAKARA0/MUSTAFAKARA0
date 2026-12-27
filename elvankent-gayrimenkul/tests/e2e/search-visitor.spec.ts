@@ -170,7 +170,8 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   await form.getByRole('combobox', { name: /^Mahalle/ }).click();
   await expect(page.getByRole('option', { name: 'Eryaman', exact: true })).toBeVisible();
   const parts = await answers();
-  expect(parts, 'ilçe ve mahalle listesi ayrı ayrı istenir').toHaveLength(2);
+  // Tek illi eski listede ilçeler sayfayla gelir; yalnız mahalle istenir
+  expect(parts, 'ilçe ve mahalle listesi ayrı ayrı istenir').toHaveLength((cities.count ?? 0) > 1 ? 2 : 1);
   const all = parts.join('\n');
   expect(all).toContain('Eryaman');
   for (const other of ['Törekent', 'Kadıköy']) expect(all, `${other} seçilen yerde değil`).not.toContain(other);
