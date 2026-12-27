@@ -19,6 +19,7 @@ import { actionAnswer } from './action-answer';
  *  LD-05  ada / parsel liste, ana sayfa, harita, karşılaştırma, arama motoru verisi, önizleme ve yayından kalkan ilanda yok
  *  LD-07  ilan listesi süzgeci: art arda yapılan değişiklikler birbirini silmez, boş alandan çıkmak ikinci kez gezinmez, alanlar adresle uyumlu
  *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
+ *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -32,6 +33,7 @@ const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Ld-${randomBytes(6).toString('hex')}-7d`;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
+const LONG = `Satılık${'çokuzunbaşlık'.repeat(5)}`;
 const BLOCK = `ADA${RUN}`;
 const PARCEL = `PRS${RUN}`;
 const ADDRESS = `Gizli Sokak ${RUN}`;
@@ -467,4 +469,23 @@ test('LD-08 broşür telefonda okunur; masaüstü ve baskı üç sütun', async 
   await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize(DESKTOP);
   expect(await shape()).toMatchObject({ columns: 3, beside: true });
+});
+
+test('LD-09 çok uzun tek sözcüklü başlık 360 px ekranda taşmaz', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const bad: string[] = [];
+  for (const [i, f] of CATALOG.entries()) {
+    await listing(`aile${i}`, 'Uzun', { title: LONG, gross_m2: 99, status: 'published' });
+    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.Uzun.slug}`)))?.status(), f.id).toBe(200);
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toHaveText(LONG);
+    const over = await h1.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Math.max(range.getBoundingClientRect().right - document.documentElement.clientWidth, el.scrollWidth - el.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    });
+    if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
+  }
+  expect(bad).toEqual([]);
 });
