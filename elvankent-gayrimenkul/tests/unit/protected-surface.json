@@ -1789,6 +1789,7 @@
   "ROLE_LABELS",
   "ROLE_PERMISSIONS",
   "assignableRoles",
+  "roleDescription",
   "roleHasPermission"
  ],
  "src/platform/auth/platform-mfa.ts": [

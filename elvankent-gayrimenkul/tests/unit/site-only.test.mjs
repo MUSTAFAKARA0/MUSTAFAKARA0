@@ -12,12 +12,13 @@
  *   SU-08  ilanda gizli adres: form göstermez, eylem reddeder, kopyalama taşımaz
  *   SU-09  konsol reddi sayıları söyler
  *   SU-10  görüntülenme sayacı: uç olayı yazmadan önce kipi sorar; panel sayaç yerine açıklama gösterir
+ *   SU-11  rol açıklaması kipte kapalı işleri saymaz; kipsiz ofiste metin aynen
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { FEATURE_KEYS } from '@/platform/features/catalog';
-import { PERMISSIONS } from '@/platform/auth/permissions';
+import { PERMISSIONS, ROLE_DESCRIPTIONS, roleDescription, ROLES } from '@/platform/auth/permissions';
 import { applySiteOnly, resolveSiteOnly, SITE_ONLY_CLOSED_FEATURES, SITE_ONLY_CLOSED_PERMISSIONS, siteOnlyRecordSummary } from '@/platform/features/site-only';
 import { filterNav } from '@/components/admin/nav-config';
 
@@ -199,5 +200,18 @@ describe('SU yalnız site ve ilan kipi', () => {
     })) assert.match(read(f), gateRe, f);
     const analytics = read('src/app/admin/(panel)/analitik/page.tsx');
     assert.ok(analytics.indexOf('if (ctx.siteOnly) {') < analytics.indexOf("rpc('org_dashboard'"), 'kipte sayaç hiç okunmaz');
+  });
+});
+
+describe('SU kipte kalan yazılar', () => {
+  test('SU-11 rol açıklaması', () => {
+    for (const r of ROLES) {
+      assert.equal(roleDescription(r, false), ROLE_DESCRIPTIONS[r], r);
+      assert.doesNotMatch(roleDescription(r, true), /müşteri|talep|randevu/i, r);
+    }
+    assert.equal(ROLE_DESCRIPTIONS.agent, 'İlan ekler, yayınlar; müşteri, talep ve randevuları yönetir.');
+    assert.equal(roleDescription('agent', true), 'İlan ekler ve yayınlar.');
+    // Ekranlar metni doğrudan okumaz: kip sorulmadan açıklama yazılmaz
+    for (const f of [...files('src/app'), ...files('src/components')]) assert.doesNotMatch(read(f), /ROLE_DESCRIPTIONS/, f);
   });
 });

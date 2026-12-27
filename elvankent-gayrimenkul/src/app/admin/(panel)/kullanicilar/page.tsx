@@ -8,9 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { updateMemberRole } from '@/app/actions/admin-users';
 import { formatDate, formatDateTime, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { assignableRoles, PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
+import { assignableRoles, PERMISSION_LABELS, roleDescription, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePagePermission } from '@/platform/auth/session';
 import { memberResetDenial } from '@/modules/platform/member-reset';
+import { SITE_ONLY_CLOSED_PERMISSIONS } from '@/platform/features/site-only';
 import { memberInvitationsAvailable } from '@/modules/platform/invitations/member';
 import { listPendingMemberInvites } from '@/modules/platform/invitations/member-invite';
 import { TransferForm } from '@/components/admin/crm/transfer-form';
@@ -41,6 +42,8 @@ export default async function UsersPage() {
   const limit = ctx.plan.limits.users;
   const full = limit !== null && active + reserved >= limit;
   const roles = assignableRoles(ctx.role);
+  // Kipte kapalı izinler hiçbir rolde geçerli değildir (applySiteOnly): listede de yazılmaz
+  const permissionsOf = (r: OrgRole) => ROLE_PERMISSIONS[r].filter((p) => !(ctx.siteOnly && SITE_ONLY_CLOSED_PERMISSIONS.has(p)));
   const showTransfer = crmMode.available && ctx.hasFeature('crm.customers');
 
   return (
@@ -49,7 +52,7 @@ export default async function UsersPage() {
         title="Kullanıcılar"
         breadcrumbs={[{ label: 'Ayarlar', href: '/admin/ayarlar' }, { label: 'Kullanıcılar' }]}
         description={`Ekibinizdeki kişiler ve rolleri · ${active} aktif kullanıcı${reserved ? ` + ${reserved} bekleyen davet` : ''}${limit ? ` / plan sınırı ${limit}` : ''}`}
-        actions={<NewMemberDialog roles={roles} disabledReason={full ? 'Planınızın kullanıcı limitine ulaşıldı (bekleyen davetler de koltuk ayırır).' : undefined} />}
+        actions={<NewMemberDialog roles={roles} siteOnly={ctx.siteOnly} disabledReason={full ? 'Planınızın kullanıcı limitine ulaşıldı (bekleyen davetler de koltuk ayırır).' : undefined} />}
       />
       <Panel bodyClassName="p-0 sm:p-0">
         {error ? (
@@ -197,12 +200,12 @@ export default async function UsersPage() {
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary-ink" aria-hidden />
                 <span>
                   <span className="block text-[14.5px] font-bold">{ROLE_LABELS[r]}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{ROLE_DESCRIPTIONS[r]}</span>
-                  <span className="mt-1.5 block text-[12.5px] font-semibold text-primary-ink group-open:hidden">Yetkileri göster ({ROLE_PERMISSIONS[r].length})</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{roleDescription(r, ctx.siteOnly)}</span>
+                  <span className="mt-1.5 block text-[12.5px] font-semibold text-primary-ink group-open:hidden">Yetkileri göster ({permissionsOf(r).length})</span>
                 </span>
               </summary>
               <ul className="mt-3 space-y-1 pl-8 text-[13px] text-foreground/85">
-                {ROLE_PERMISSIONS[r].map((p) => (
+                {permissionsOf(r).map((p) => (
                   <li key={p} className="list-disc">
                     {PERMISSION_LABELS[p]}
                   </li>

@@ -9,7 +9,7 @@ import { MorningDigestToggle } from '@/components/admin/morning-digest-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { removeMyMfa } from '@/app/actions/mfa';
-import { PERMISSION_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/platform/auth/permissions';
+import { PERMISSION_LABELS, roleDescription, ROLE_LABELS } from '@/platform/auth/permissions';
 import { requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Hesabım' };
@@ -84,7 +84,7 @@ export default async function AccountPage() {
         <Panel title="Rolünüz ve yetkileriniz" description={ctx.org.name}>
           <p className="flex items-center gap-2">
             <Badge variant="primary-soft">{ROLE_LABELS[ctx.role]}</Badge>
-            <span className="text-[13px] text-muted-foreground">{ROLE_DESCRIPTIONS[ctx.role]}</span>
+            <span className="text-[13px] text-muted-foreground">{roleDescription(ctx.role, ctx.siteOnly)}</span>
           </p>
           <ul className="mt-4 space-y-1.5 text-[13.5px]">
             {[...ctx.permissions].map((p) => (
