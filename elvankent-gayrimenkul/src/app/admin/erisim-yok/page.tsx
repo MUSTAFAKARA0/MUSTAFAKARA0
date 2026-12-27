@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react';
 import { AuthCard } from '@/components/panel/auth-card';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/app/actions/auth';
+import { allOfficesClosed } from '@/platform/auth/no-access';
 import { getMemberships } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Erişim yok' };
@@ -18,8 +19,7 @@ const UNKNOWN = {
 
 /** Yalnız kişinin kendi etkin üyelikleri okunur (ofis adı yazılmaz). Üyelik okunamazsa ya da yoksa bütün olasılıkları anlatan metin kalır. */
 export default async function NoAccessPage() {
-  const memberships = await getMemberships();
-  const closed = memberships.length > 0 && memberships.every((m) => m.status !== 'active');
+  const closed = allOfficesClosed((await getMemberships()).map((m) => m.status));
   return (
     <AuthCard {...(closed ? CLOSED : UNKNOWN)}>
       <form action={signOut}>

@@ -380,6 +380,7 @@
   "PLAN_CONFIRM_CODE",
   "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
+  "endedLateNote",
   "initialPlanSelection",
   "isAssignable",
   "keptLateStart",
@@ -1769,6 +1770,10 @@
  ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
+ ],
+ "src/platform/auth/no-access.ts": [
+  "allOfficesClosed",
+  "noAccessMessage"
  ],
  "src/platform/auth/password-flag.ts": [
   "ClearFlagRpc",
