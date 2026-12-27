@@ -24,6 +24,10 @@ if (!skip && !dbUrl) skip = 'DB_URL tanımlı değil';
 const psql = (...args) => execFileSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const betik = (f) => psql('-f', `supabase/ops/location_data/${f}`);
 const uygulandi = () => psql('-c', "select to_regclass('public.location_data_log') is not null") === 't';
+// 12 mahallenin noktasını boşaltan sonraki paket (neighborhood_points) bu testler sürerken geri alınır, sonunda yeniden uygulanır
+const noktaBetigi = (f) => psql('-f', `supabase/ops/neighborhood_points/${f}`);
+const noktaBosaltilmis = () => psql('-c', "select to_regclass('public.neighborhood_points_log') is not null") === 't';
+let noktaGeriAlindi = false;
 
 let org;
 let atakent;
@@ -64,6 +68,10 @@ before(async () => {
     skip = 'KV uygulanmamış';
     return;
   }
+  if (noktaBosaltilmis()) {
+    noktaBetigi('05_rollback.sql');
+    noktaGeriAlindi = true;
+  }
   org = await fx.makeOrg('kv', { sahip: 'owner' });
   atakent = await mahalle('etimesgut', 'atakent');
   torekent = await mahalle('sincan', 'torekent');
@@ -86,6 +94,7 @@ after(async () => {
   if (fx.missing) return;
   // Bir test yarıda kaldıysa veritabanı diğer testler için uygulanmış hâle getirilir
   if (dbUrl && org && !uygulandi()) betik('03_apply.sql');
+  if (noktaGeriAlindi) noktaBetigi('03_apply.sql');
   await fx.cleanup();
 });
 
