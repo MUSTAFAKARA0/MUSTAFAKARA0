@@ -20,6 +20,7 @@ import { actionAnswer } from './action-answer';
  *  LD-07  ilan listesi süzgeci: art arda yapılan değişiklikler birbirini silmez, boş alandan çıkmak ikinci kez gezinmez, alanlar adresle uyumlu
  *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
  *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
+ *  LD-10  aynı başlık "benzer ilanlar" kartında da taşmaz; beş kart düzeninin hepsi denenir
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -487,5 +488,29 @@ test('LD-09 çok uzun tek sözcüklü başlık 360 px ekranda taşmaz', async ({
     });
     if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
   }
+  expect(bad).toEqual([]);
+});
+
+test('LD-10 çok uzun tek sözcüklü başlık benzer ilan kartında 360 px ekranda taşmaz', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const title = `Kiralık${'çokuzunbaşlık'.repeat(5)}`;
+  const bad: string[] = [];
+  const layouts = new Set<string>();
+  for (const [i, f] of CATALOG.entries()) {
+    await listing(`aile${i}`, 'UzunKart', { title, gross_m2: 99, status: 'published' });
+    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.Dolu.slug}`)))?.status(), f.id).toBe(200);
+    const heading = page.locator('section[aria-labelledby="benzer"] .property-card h3').filter({ hasText: title });
+    await expect(heading, f.id).toHaveCount(1);
+    layouts.add((await page.locator('[data-site-card-layout]').first().getAttribute('data-site-card-layout')) ?? 'yok');
+    const over = await heading.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('a')!.firstChild!);
+      const card = el.closest('.property-card')!.getBoundingClientRect();
+      return Math.max(range.getBoundingClientRect().right - card.right, card.right - document.documentElement.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    });
+    if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
+  }
+  expect([...layouts].sort()).toEqual(['compact', 'editorial', 'horizontal', 'overlay', 'standard']);
   expect(bad).toEqual([]);
 });
