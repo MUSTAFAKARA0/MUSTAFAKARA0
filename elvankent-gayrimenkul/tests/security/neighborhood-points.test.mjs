@@ -5,6 +5,7 @@
 //   MN-03  geri alma ve yeniden uygulama: noktalar döner / boşalır; ilanın kendi konumu, yayın noktası, güncellenme tarihi ve ölçüt bağı aynı
 //   MN-04  nokta beklenenden farklıysa ya da kayıt yoksa uygulama durur, hiçbir şey değişmez
 //   MN-05  bu arada nokta girilmiş mahalle varsa geri alma durur, girilen nokta silinmez
+//   MN-06  uygulamadan önce kayıtlı "mahalle bölgesi" ilanın yayın noktası konumu kaydedilene kadar aynı; kayıtla ilçe merkezine, geri almadan sonraki kayıtla mahalle noktasına geçer
 //
 // Paket uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
 import { after, before, describe, test } from 'node:test';
@@ -156,5 +157,35 @@ describe('MN mahalle noktaları', () => {
     } finally {
       psql('-c', `update public.neighborhoods set latitude = null, longitude = null where id = ${torekent.id}`);
     }
+  });
+
+  test('MN-06 önceden kayıtlı "mahalle bölgesi" ilan: yayın noktası yalnız konum kaydıyla değişir, geri alma onu taşımaz', async (t) => {
+    if (skip) return t.skip(skip);
+    const merkez = [torekent.district.latitude, torekent.district.longitude];
+    const yaz = async (tablo, sutun, id, deger) => assert.ifError((await service.from(tablo).update(deger).eq(sutun, id)).error);
+    betik('05_rollback.sql');
+    try {
+      const m = await service.from('neighborhoods').select('latitude, longitude').eq('id', torekent.id).single();
+      assert.ifError(m.error);
+      const mahalle = [m.data.latitude, m.data.longitude];
+      assert.notDeepEqual(mahalle, merkez);
+      const id = await ilan('önceden kayıtlı', { precision: 'neighborhood' });
+      assert.deepEqual(await nokta(id), mahalle);
+
+      betik('03_apply.sql');
+      assert.deepEqual(await nokta(id), mahalle);
+      await yaz('properties', 'id', id, { title: 'MN deneme ilanı yeni başlık' });
+      assert.deepEqual(await nokta(id), mahalle);
+      await yaz('property_locations', 'property_id', id, { address: 'Deneme adresi' });
+      assert.deepEqual(await nokta(id), merkez);
+
+      betik('05_rollback.sql');
+      assert.deepEqual(await nokta(id), merkez);
+      await yaz('property_locations', 'property_id', id, { address: 'Deneme adresi 2' });
+      assert.deepEqual(await nokta(id), mahalle);
+    } finally {
+      if (!uygulandi()) betik('03_apply.sql');
+    }
+    assert.equal(noktali(), '12|0|0');
   });
 });
