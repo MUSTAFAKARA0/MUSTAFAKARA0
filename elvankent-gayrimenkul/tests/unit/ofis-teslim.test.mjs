@@ -254,7 +254,7 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
     }
   });
 
-  test('OTS-U16 · tanınmayan --tutarsiz-odeme değeri hedefe bakılmadan, kuru çalışmada da en başta durur', () => {
+  test('OTS-U20 · tanınmayan --tutarsiz-odeme değeri hedefe bakılmadan, kuru çalışmada da en başta durur', () => {
     for (const env of [UZAK, YEREL])
       for (const ek of [[], ['--gercekten-sil'], ['--paket=/yok']]) {
         const r = kos('ofis-sil', ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, '--tutarsiz-odeme=evet', ...ek], env);
@@ -274,7 +274,7 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
 });
 
 describe('OTS-U · okuma notu', () => {
-  test('OTS-U16 · kipte müşteriden söz etmez; kipsiz ofiste metin aynen', () => {
+  test('OTS-U21 · kipte müşteriden söz etmez; kipsiz ofiste metin aynen', () => {
     assert.equal(gizlilikNotu(false), 'Bu klasör müşterilerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
     assert.equal(gizlilikNotu(true), 'Bu klasör ofisinizin kayıtlarını ve üyelerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
   });
