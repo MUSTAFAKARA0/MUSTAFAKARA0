@@ -9,7 +9,7 @@
 # Sıra (biri tutmazsa durur):
 #   1 Bağlantı adresi ve parçaları maskelenir (::add-mask::); set -x yok; ham hata metni yazılmaz.
 #   2 Paket bütünlüğü: dosyalar üreticiyle birebir (scripts/o5a-build.sh --check) ve 9 dosyanın sıralı SHA-256 listesinin
-#     özeti iş akışında sabitlenen O5A_PAKET_SHA256 ile aynı.
+#     özeti çağıranın verdiği O5A_PAKET_SHA256 ile aynı (onaylı değer: canli-sema-tespiti birim testi, KT-12).
 #   3 Ön kontrol (salt okunur işlem, BEGIN READ ONLY): canli_sema_tespiti.sql → ilk 21 migration VAR, TUTARLILIK TAMAM, uygulanacak
 #     dosyalar listenin SON kısmı (kesintiden sonra kalan yerden devam edilebilir). Hepsi zaten VAR ise hiçbir şey yapılmaz (çıkış 2).
 #   4 Her eksik dosya AYRI ve TEK işlemde: BEGIN → SET LOCAL lock_timeout 10 sn, statement_timeout 300 sn → dosya (gövde + geçmiş
