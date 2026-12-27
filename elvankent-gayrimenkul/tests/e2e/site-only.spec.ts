@@ -16,7 +16,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  SOE-05  her tasarım ailesinde ilan ve iletişim sayfasında form yok, telefon ve WhatsApp var, sayfa taşmaz
  *  SOE-06  numarası olmayan ofiste bozuk ya da boş düğme yok
  *  SOE-07  işaretsiz ofiste panel ve site eskisi gibi
- *  SOE-08  görüntülenme: kipli ofiste ziyaret olay yazmaz ve panel açıklama gösterir; işaretsiz ofiste sayılır ve grafik görünür
+ *  SOE-08  görüntülenme: kipli ofiste ziyaret olay ve QR kaydı yazmaz, panel açıklama gösterir; işaretsiz ofiste sayılır ve grafik görünür
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -296,15 +296,19 @@ test('SOE-08 görüntülenme sayacı kipte yazılmaz; işaretsiz ofiste sayılı
   const agent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
   const context = await browser.newContext({ userAgent: agent, viewport: DESKTOP });
   const visitor = await context.newPage();
+  // QR kodla açılan sayfanın sekme kaydı formda kullanılır: kipte form da kayıt da yoktur
+  const qrMark = () => visitor.evaluate(() => window.sessionStorage.getItem('eg:qr-source'));
   const visit = async (key: string) => {
     const sent = visitor.waitForResponse((r) => r.url().endsWith('/api/track') && r.request().method() === 'POST');
-    await visitor.goto(site(key, `/ilan/${O[key].slug}`));
+    await visitor.goto(site(key, `/ilan/${O[key].slug}?kaynak=qr`));
     expect((await sent).status(), key).toBe(204);
   };
   await visit('acik');
+  expect(await qrMark()).toBe('1');
   await expect.poll(() => count('property_events', 'acik')).toBeGreaterThan(0);
   const before = await count('property_events', 'kip');
   await visit('kip');
+  expect(await qrMark(), 'kipte tarayıcıya QR kaydı yazılmaz').toBeNull();
   // İstek gövdesi doğrudan da gönderilir: yanıt 204 döndüğünde yazma bitmiştir
   for (const event of ['view', 'phone_click', 'whatsapp_click', 'share']) {
     expect(await visitor.evaluate(async (b) => (await fetch('/api/track', { method: 'POST', body: JSON.stringify(b) })).status, { propertyId: O.kip.prop, event })).toBe(204);

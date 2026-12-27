@@ -119,17 +119,18 @@ export function MobileContactBar({ propertyId, tel, whatsapp, priceLabel, formEn
 /**
  * Görüntülenmeyi bir kez kaydeder. ?kaynak=qr ile gelinirse (basılı broşür
  * QR kodu) "QR ziyareti" olarak işaretler ve bu oturumdaki talepler "QR kod"
- * kaynağıyla kaydedilir.
+ * kaynağıyla kaydedilir. Form yoksa (yalnız site ve ilan kipi) bu işaret
+ * tarayıcıya yazılmaz.
  */
-export function ViewTracker({ propertyId }: { propertyId: string }) {
+export function ViewTracker({ propertyId, formEnabled }: Pick<ContactProps, 'propertyId' | 'formEnabled'>) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('kaynak') === 'qr') {
-      markQrSource();
+      if (formEnabled) markQrSource();
       trackEvent(propertyId, 'qr_visit');
     }
     trackEvent(propertyId, 'view');
-  }, [propertyId]);
+  }, [propertyId, formEnabled]);
   return null;
 }
 

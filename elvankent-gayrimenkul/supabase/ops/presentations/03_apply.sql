@@ -18,6 +18,9 @@ begin
   if to_regprocedure('public.karay_schema_version()') is null then
     raise exception 'DUR: karay_schema_version() yok (önceki migration''lar eksik)';
   end if;
+  if to_regprocedure('public.listing_closed_visible(date,timestamp with time zone)') is not null then
+    raise exception 'DUR: listing_fields kurulu — bu dosya onun sunum kuralını eski tanıma döndürür; önce listing_fields/05';
+  end if;
   execute 'select public.karay_schema_version()' into surum;
   if surum is null or surum < '20261018000001' then
     raise exception 'DUR: şema sürümü % — en az 20261018000001 gerekir', surum;

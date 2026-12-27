@@ -8,9 +8,11 @@
  *   IA-04  düzeltme: yetkili yapar, site hemen uyar, her düzeltme eski ve yeni günüyle işlem kaydına düşer; gün silinemez
  *   IA-05  gelecek gün, ilanın oluşturulduğu günden öncesi, yayın yetkisi olmayan, başka ofis ve ziyaretçi reddedilir
  *   IA-06  yeni bilgiler boş başlar, geçersiz değer reddedilir, başka ofis yazamaz; tetikleyici fonksiyonları çağrılamaz
+ *   IA-07  sunum bağlantısı ve paylaşılan koleksiyon aynı günü uygular: 4. gün kimlik, not, beğeni ve sayım yok; görüntüleme yazılmaz; panel görür
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { anon, denied, errText, makeWorld, missing, ok, psql, service } from '../support/security-org.mjs';
 
 const w = makeWorld('ia');
@@ -155,5 +157,47 @@ describe('IA satılan ilanın siteden kalkması', () => {
     }
     for (const c of [B.u.owner.client, anon]) assert.ok(denied(await c.from('properties').update({ energy_class: 'A' }).eq('id', p).select('id')));
     for (const fn of ['properties_closed_on', 'properties_closed_on_audit']) for (const c of [anon, A.u.owner.client]) assert.ok((await c.rpc(fn)).error, fn);
+  });
+
+  test('IA-07 sunum ve paylaşılan koleksiyon', async (t) => {
+    if (skip) return t.skip(skip);
+    const sha = (s) => createHash('sha256').update(s).digest('hex');
+    const v = `\\x${sha('ia-ziyaretci')}`;
+    const kur = async (ilanlar) => {
+      const token = randomBytes(32).toString('base64url');
+      const c = ok(await service.from('collections').insert({ organization_id: A.id, title: 'Satış günü sunumu', token }).select('id').single()).id;
+      for (const [i, p] of ilanlar.entries()) ok(await service.from('collection_items').insert({ organization_id: A.id, collection_id: c, property_id: p, note: `Not ${i}`, sort_order: i }).select('property_id'));
+      return { c, token };
+    };
+    const [acik, gun3, gun4] = [await listing(A.id), await sold(A.id, dayAgo(3)), await listing(A.id)];
+    const { c, token } = await kur([acik, gun3, gun4]);
+    const get = async (tk = token) => ok(await service.rpc('present_get', { p_token: tk, p_visitor: v }));
+    const eski = async (cl, tk = token) => ok(await cl.rpc('get_public_collection', { p_token: tk }));
+    // Beğeni ilan yayındayken bırakılır; ilan sonra satılır ve günü dolar
+    ok(await service.rpc('present_feedback', { p_token: token, p_visitor: v, p_property: gun4, p_reaction: 'like' }));
+    assert.equal((await get()).items[2].reaction, 'like');
+    ok(await service.from('properties').update({ status: 'sold' }).eq('id', gun4));
+    assert.deepEqual((await get()).items.map((i) => [i.property_id, i.state]), [[acik, 'active'], [gun3, 'sold'], [gun4, 'sold']]);
+    ok(await service.from('properties').update({ closed_on: dayAgo(4) }).eq('id', gun4));
+    const r = await get();
+    assert.deepEqual(r.items, [{ property_id: acik, note: 'Not 0', state: 'active', reaction: null }, { property_id: gun3, note: 'Not 1', state: 'sold', reaction: null }, { property_id: null, note: null, state: 'unavailable', reaction: null }]);
+    assert.equal(r.removed, 0);
+    for (const cl of [anon, B.u.owner.client, service]) assert.deepEqual((await eski(cl)).items, [{ property_id: acik, note: 'Not 0' }, { property_id: gun3, note: 'Not 1' }]);
+    // Görüntüleme, beğeni ve randevu hedefi olamaz
+    const olay = async () => ok(await service.from('collection_events').select('id').eq('collection_id', c).eq('property_id', gun4)).length;
+    const once = await olay();
+    const kapali = { status: 'property_unavailable' };
+    assert.deepEqual(ok(await service.rpc('present_view', { p_token: token, p_visitor: v, p_property: gun4 })), kapali);
+    assert.deepEqual(ok(await service.rpc('present_feedback', { p_token: token, p_visitor: v, p_property: gun4, p_reaction: 'clear' })), kapali);
+    assert.deepEqual(ok(await service.rpc('present_request_appointment', { p_token: token, p_visitor: v, p_request: randomUUID(), p_property: gun4, p_full_name: 'Sınama', p_phone: '0555 000 00 09', p_email: '', p_message: '', p_appointment_at: null, p_kvkk_consent: true, p_contact: `\\x${sha('ia-kisi')}`, p_ip_hash: sha('ia-ip').slice(0, 48), p_user_agent: 'sınama' })), kapali);
+    assert.equal(await olay(), once);
+    assert.deepEqual(ok(await service.rpc('present_view', { p_token: token, p_visitor: v, p_property: gun3 })), { status: 'ok' });
+    // Ofis kendi sunumunu tam görür
+    assert.deepEqual(ok(await A.u.owner.client.from('collection_items').select('property_id, note').eq('collection_id', c).order('sort_order')), [{ property_id: acik, note: 'Not 0' }, { property_id: gun3, note: 'Not 1' }, { property_id: gun4, note: 'Not 2' }]);
+    // Hepsi kalkmış sunum açılır, ilan vermez; ilan yeniden yayınlanınca geri gelir
+    const bos = await kur([gun4]);
+    assert.deepEqual([(await get(bos.token)).status, (await get(bos.token)).items.map((i) => i.property_id), (await eski(anon, bos.token)).items], ['ok', [null], []]);
+    ok(await service.from('properties').update({ status: 'published' }).eq('id', gun4));
+    assert.deepEqual((await get(bos.token)).items.map((i) => [i.property_id, i.note, i.state]), [[gun4, 'Not 0', 'active']]);
   });
 });

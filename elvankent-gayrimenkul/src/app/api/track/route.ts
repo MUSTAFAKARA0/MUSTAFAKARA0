@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { createFixedWindowLimiter, readBodyLimited } from '@/modules/monitoring/client-error-guard';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
+import { acceptsVisitorWrites } from '@/site-config/load';
 
 const bodySchema = z.object({
   propertyId: z.uuid(),
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
   const tenant = await getTenantFromRequest();
   // Yalnız site ve ilan kipi: ne olay ne ziyaretçi özeti yazılır; işaret okunamazsa tenant.siteOnly açık sayılır
   if (!tenant || tenant.siteOnly) return noContent;
+  // Yayında olmayan sitede ziyaretçi olayı yoktur
+  if (!(await acceptsVisitorWrites(tenant))) return noContent;
   const { data: owned, error: ownedError } = await supabase
     .from('properties')
     .select('id')

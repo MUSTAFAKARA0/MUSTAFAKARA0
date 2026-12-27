@@ -207,6 +207,8 @@ before(async () => {
     ${propSql(O.id, 'P2', 'published', 'rent')}
     ${propSql(O.id, 'PD', 'draft')}
     ${propSql(O.id, 'PSOLD', 'sold')}
+    -- Bugün satılmış: durum tarihi tetikleyici kapalıyken elle yazılır (tarihi bilinmeyen satış siteden kalkmış sayılır, IA-02)
+    update public.properties set status_changed_at = now() where id = '${P.PSOLD}';
     ${propSql(O.id, 'PDEL')}
     ${propSql(X.id, 'PX')}
     ${propSql(S.id, 'PS1')}

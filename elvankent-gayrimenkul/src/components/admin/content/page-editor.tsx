@@ -14,21 +14,14 @@ import { Checkbox } from '@/components/ui/form-controls';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { resetPage, savePage } from '@/app/actions/admin-content';
 import { formatDateTime } from '@/lib/format';
+import { modeMismatch, openBlanks, PLACEHOLDER_LABELS } from '@/modules/content/blanks';
 import { fillPlaceholders, markdownToPlainText } from '@/modules/content/markdown';
-
-const PLACEHOLDER_LABELS: Record<string, string> = {
-  sirket: 'Şirket adı',
-  unvan: 'Ticari unvan',
-  adres: 'Adres',
-  eposta: 'E-posta',
-  telefon: 'Telefon',
-  hizmet_bolgesi: 'Hizmet bölgesi',
-};
 
 export function PageEditor({
   pageKey,
   path,
   legal,
+  siteOnly,
   initial,
   previewValues,
   siteBase,
@@ -37,6 +30,7 @@ export function PageEditor({
   pageKey: string;
   path: string;
   legal: boolean;
+  siteOnly: boolean;
   initial: { title: string; body: string; seoTitle: string | null; seoDescription: string | null; legalReviewed: boolean; updatedAt: string | null; saved: boolean };
   previewValues: Record<string, string | null>;
   siteBase: string | null;
@@ -63,7 +57,7 @@ export function PageEditor({
     return () => window.removeEventListener('beforeunload', handler);
   }, [dirty]);
 
-  // Hukuki metin değiştiğinde önceki inceleme onayı geçerliliğini yitirir
+  // Yasal metin değiştiğinde önceki onay geçerliliğini yitirir
   function changeBody(value: string) {
     setBody(value);
     if (legal && reviewed) setReviewed(false);
@@ -87,6 +81,9 @@ export function PageEditor({
     router.refresh();
   }
 
+  const saved = initial.saved || savedAt !== null;
+  const blanks = useMemo(() => (legal ? openBlanks(body, previewValues) : []), [legal, body, previewValues]);
+  const mismatch = legal && saved ? modeMismatch(body, siteOnly) : null;
   const description = seoDescription || markdownToPlainText(fillPlaceholders(body, previewValues), 160);
 
   return (
@@ -96,12 +93,26 @@ export function PageEditor({
           <div className="flex gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-[13.5px] leading-relaxed text-warning sm:p-5">
             <Scale className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div>
-              <p className="font-semibold">Bu bir hukuki metin taslağıdır</p>
+              <p className="font-semibold">Bu metin hazır bir taslaktan gelir</p>
               <p className="mt-1 text-foreground/80">
-                Buradaki içerik kesin hukuki tavsiye değildir ve şirketinizin gerçek veri işleme süreçlerini yansıtacak şekilde bir hukuk danışmanı tarafından
-                doğrulanmalıdır. İnceleme onayı verilene kadar sitede “hukuki danışman tarafından doğrulanmalıdır” uyarısı gösterilir.
+                Hukuki tavsiye değildir. Ofisinizin gerçekte yaptığına göre düzeltin, köşeli parantezli yerleri doldurun. Siz onaylayana kadar sitede
+                “Bu metin taslaktır” uyarısı görünür.
               </p>
             </div>
+          </div>
+        )}
+        {mismatch && (
+          <div role="note" data-testid="page-mode-mismatch" className="rounded-2xl border border-warning/30 bg-warning-soft p-4 text-[13.5px] leading-relaxed text-warning sm:p-5">
+            <p className="font-semibold">Kayıtlı metin sitenizle uyuşmuyor</p>
+            <p className="mt-1 text-foreground/80">
+              {mismatch === 'form'
+                ? 'Ofisiniz yalnız site ve ilan için açık; bu metin ise sitede olmayan formu ya da sayacı anlatıyor.'
+                : 'Sitenizde form açık; bu metin ise bilgi girilecek bir alan olmadığını söylüyor.'}{' '}
+              Metni düzeltin ya da güncel hazır metne dönün.
+            </p>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => setConfirmReset(true)}>
+              <RotateCcw /> Hazır metne dön
+            </Button>
           </div>
         )}
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
@@ -137,16 +148,29 @@ export function PageEditor({
             paylaşım ayarları Site yönetimi › Sayfalar ekranında taslağa kaydedilir.
           </p>
           <p className="mt-2 text-[13px] text-muted-foreground">
-            {initial.saved || savedAt ? `Son kayıt: ${savedAt ? formatDateTime(savedAt) : '—'}` : 'Bu sayfa henüz özelleştirilmedi; sitede varsayılan şablon gösteriliyor.'}
+            {saved ? `Son kayıt: ${savedAt ? formatDateTime(savedAt) : '—'}` : 'Bu sayfa henüz özelleştirilmedi; sitede varsayılan şablon gösteriliyor.'}
           </p>
           {legal && (
             <div className="mt-4 rounded-xl border border-border p-3.5">
               <Checkbox
                 checked={reviewed}
                 onChange={(e) => setReviewed(e.target.checked)}
-                label="Metin bir hukuk danışmanı tarafından incelendi ve onaylandı"
-                description="İşaretlendiğinde sitedeki uyarı kalkar. Metni değiştirirseniz onayı yeniden vermeniz gerekir."
+                disabled={blanks.length > 0 && !reviewed}
+                aria-describedby={blanks.length > 0 ? 'page-blanks' : undefined}
+                label="Metni okudum, ofisimin bilgilerine göre düzelttim ve yayımlanmasını onaylıyorum"
+                description="İşaretleyip kaydettiğinizde sitedeki taslak uyarısı kalkar. Metni değiştirirseniz yeniden onaylamanız gerekir."
               />
+              {blanks.length > 0 && (
+                <div id="page-blanks" className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] text-warning" data-testid="page-blanks">
+                  <p className="font-medium">Onaylamadan önce şu yerleri doldurun:</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {blanks.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1">Köşeli parantezli yere değeri yazıp parantezi silin; parantezin içi yalnız bir notsa tamamını silin.</p>
+                </div>
+              )}
             </div>
           )}
           {dirty && (
@@ -161,7 +185,7 @@ export function PageEditor({
             <SiteLinkButton variant="ghost" href={officeSiteHref(siteBase, path)}>
               Sitede görüntüle
             </SiteLinkButton>
-            {(initial.saved || savedAt) && (
+            {saved && (
               <Button variant="danger-ghost" onClick={() => setConfirmReset(true)}>
                 <RotateCcw /> Varsayılan şablona dön
               </Button>
@@ -171,7 +195,7 @@ export function PageEditor({
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
           <h2 className="text-[15.5px] font-bold">Otomatik alanlar</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Metinde kullanıldığında şirket ayarlarındaki bilgiyle doldurulur. Boş olanlar sitede [KÖŞELİ PARANTEZ] ile görünür.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Metinde kullanıldığında şirket ayarlarındaki bilgiyle doldurulur. Boş olanlar burada [KÖŞELİ PARANTEZ] ile, sitede “henüz eklenmedi” diye görünür.</p>
           <ul className="mt-3 space-y-2 text-[13px]">
             {Object.entries(PLACEHOLDER_LABELS).map(([key, label]) => (
               <li key={key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

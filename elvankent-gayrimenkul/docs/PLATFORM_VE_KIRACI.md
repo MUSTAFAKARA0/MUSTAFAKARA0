@@ -136,6 +136,7 @@ Ofis bazında açılır; varsayılan kapalıdır. Konsol › Organizasyonlar ›
 | İlanda "Açık adres (gizli)" | Alan görünmez, değer reddedilir. Harita noktası ve ada/parsel kalır (ada/parsel doluysa ilan sayfasında görünür) |
 | İlan metni | Kişi adı yazılması engellenemez; formda uyarı gösterilir |
 | Görüntülenme ve tıklama sayacı | Yazılmaz (ziyaretçinin IP özeti de): uç kaydetmez, veritabanı reddeder. Genel bakış, Analitik ve ilanın yayın adımında sayı yerine kısa açıklama durur; ilan listesinde sütun çıkmaz |
+| Hazır yasal metinler (KVKK, gizlilik, çerez, kullanım) | Form, talep kaydı ve sayaç anlatmayan sürüm gösterilir. Ofisin kaydettiği metin değişmez; kiple uyuşmuyorsa panel uyarır. Kip okunamazsa geniş metin gösterilir |
 | Site, ilan, fotoğraf, ekip, favori ve karşılaştırma | Aynen çalışır |
 
 Ofiste bu kayıtlardan biri varsa (çöp kutusu dâhil) kip açılmaz, ekranda sayılar görünür, hiçbir kayıt silinmez. Kapalı izin ve özelliklerin tek listesi `src/platform/features/site-only.ts` dosyasındadır; müşteri verisi kullanan yeni bir özellik oraya eklenir (`tests/unit/site-only.test.mjs` denetler).

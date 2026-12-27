@@ -51,9 +51,9 @@ describe('ziyaretçi sitesi durumu', () => {
   });
   test('askıdaki site bakım sayfasına düşer; kısıtlıda randevu ve form kapalı', () => {
     const t = read('src/platform/tenant/tenant.ts');
-    assert.match(t, /status: siteState === 'suspended' \? 'maintenance'/);
+    assert.match(t, /const status: SiteStatus = siteState === 'suspended' \? 'maintenance'/);
     assert.match(t, /crm: \(plan\?\.crm_enabled \?\? false\) && siteState === 'open'/);
-    assert.match(read('src/app/actions/public.ts'), /if \(tenant\.siteState !== 'open'\) \{/);
+    assert.match(read('src/app/actions/public.ts'), /if \(tenant\.siteState !== 'open' \|\| !\(await acceptsVisitorWrites\(tenant\)\)\) \{/);
     assert.doesNotMatch(SUSPENDED_SITE_MESSAGE, /abonelik|ödeme/i, 'ziyaretçiye abonelik ayrıntısı söylenmez');
   });
   test('veritabanı hata kodları Türkçe mesaja çevrilir', () => {

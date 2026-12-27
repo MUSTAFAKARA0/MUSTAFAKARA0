@@ -12,6 +12,8 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   KPS-03  favori / karşılaştırma eylemleri ve sunum adresi
  *   KPS-04  imzalı site önizlemesi kapalı sitede çalışmaya devam eder (ilan, bölge, yazı, sayfa, sunum)
  *   KPS-05  paneldeki tasarım önizlemesi kapalı sitede ofisin kendi ilanını gösterir
+ *   KPS-06  ziyaretçi formları: aynı istek kapalı sitede kayıt oluşturmaz, yayındaki sitede ve imzalı önizlemede çalışır; sayaç da yazmaz
+ *   KPS-07  herkese açık ayar yanıtı kapalı sitede yalnız bilgi sayfasındaki alanlardır; panel bütün ayarları görür
  * Her denetim aynı içerikli YAYINDAKİ ofiste içeriği bulur (denetimin kendisi sınanır). Geçici ofisler sonda silinir. Yalnız yerel DB.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -47,7 +49,7 @@ async function ofisKur(k: Ofis) {
   O[k] = { org, ilan: '', slug: '', sunum: randomBytes(32).toString('base64url') };
   const seo = { title: `Başlık ${ISARET}`, description: `Arama açıklaması ${ISARET}` };
   for (const [tablo, satir] of [
-    ['organization_settings', { display_name: `Kapı ${k}`, tagline: `Slogan ${ISARET}`, description: `Tanıtım ${ISARET}`, hero_title: `Karşılama ${ISARET}`, service_area: `Bölge ${ISARET}`, address_city: 'Ankara', address_line: `Adres ${ISARET}` }],
+    ['organization_settings', { display_name: `Kapı ${k}`, tagline: `Slogan ${ISARET}`, description: `Tanıtım ${ISARET}`, hero_title: `Karşılama ${ISARET}`, service_area: `Bölge ${ISARET}`, address_city: 'Ankara', address_line: `Adres ${ISARET}`, phone: '+903120000000' }],
     ['subscriptions', { plan_id: 'kurumsal', status: 'active' }],
     ['organization_domains', { hostname: host(k), is_primary: true, verified_at: simdi, status: 'active', activated_at: simdi }],
     ['site_configs', { draft: { seo }, published: { seo }, published_version: 1, site_status: DURUM[k] }],
@@ -238,11 +240,102 @@ test('KPS-05 panel tasarım önizlemesi kapalı sitede ofisin kendi ilanıyla ç
     await page.getByLabel('Şifre', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Giriş yap' }).click();
     await expect(page).toHaveURL(/\/admin(?!\/giris)/);
+    // Panel, kapalı sitenin ayarlarını tam okur (yasal metnin otomatik alanları)
+    await page.goto('/admin/icerikler/sayfa/kvkk');
+    await expect(page.getByText(`Adres ${ISARET}`).first()).toBeVisible();
     for (const yuzey of ['ana-sayfa', 'ilanlar', 'ilan']) {
       await page.goto(`/site-onizleme/ofis?aile=klasik-guven&s=${yuzey}`);
       await expect(page.locator('[data-preview-family="klasik-guven"]')).toContainText(`Satılık daire ${ISARET}`);
     }
   } finally {
     await db.auth.admin.deleteUser(uye);
+  }
+});
+
+/** Kapalı ofis için imzalı site önizlemesinin çerezleri */
+async function onizlemeCerezi(k: Ofis): Promise<string> {
+  const yuk = `${O[k].org}.${Math.floor(Date.now() / 1000) + 600}`;
+  const belirtec = `${yuk}.${createHmac('sha256', process.env.APP_SIGNING_SECRET || serviceKey!).update(`eg-site-preview|${yuk}`).digest('base64url')}`;
+  const giris = await iste(k, `/api/site-preview?token=${belirtec}&to=/`);
+  return [giris.basliklar['set-cookie'] ?? []].flat().map((c) => c.split(';')[0]).join('; ');
+}
+const kayit = async (k: Ofis) => {
+  const say = async (t: string) => (await service!.from(t).select('*', { count: 'exact', head: true }).eq('organization_id', O[k].org)).count;
+  return { talep: await say('leads'), musteri: await say('customers'), olay: await say('property_events') };
+};
+
+test('KPS-06 formlar ve sayaç kapalı sitede kayıt oluşturmaz', async ({ page }) => {
+  test.setTimeout(150_000);
+  const site = `http://${host('acik')}:${PORT}`;
+  const yakala = async (gonder: () => Promise<void>) => {
+    const istek = page.waitForRequest((r) => r.method() === 'POST' && Boolean(r.headers()['next-action']) && (r.postData() ?? '').includes('Deneme Ziyaretçi'));
+    await gonder();
+    const r = await istek;
+    return { govde: r.postData()!, action: r.headers()['next-action'], type: r.headers()['content-type'] };
+  };
+  // Mesaj formu (en kısa doldurma süresi beklenmez: sayfanın saati ileri alınır)
+  await page.clock.install();
+  await page.goto(`${site}/iletisim`);
+  const mesaj = page.locator('main form').filter({ has: page.getByRole('button', { name: 'Mesajı gönder' }) });
+  await mesaj.locator('[name="fullName"]').fill('Deneme Ziyaretçi');
+  await mesaj.locator('[name="phone"]').fill('0555 111 22 33');
+  await mesaj.locator('[name="message"]').fill('Bilgi almak istiyorum, teşekkürler.');
+  await mesaj.locator('[name="kvkk"]').check();
+  await page.clock.fastForward(5000);
+  const talep = await yakala(() => mesaj.getByRole('button', { name: 'Mesajı gönder' }).click());
+  await expect(page.getByText('Mesajınız alındı.').first()).toBeVisible();
+  // Arama talebi formu (yalnız # değişirse sayfa yeniden yüklenmez)
+  await page.goto('about:blank');
+  await page.goto(`${site}/iletisim#arama`);
+  const arama = page.locator('form').filter({ has: page.getByRole('list', { name: 'Form adımları' }) });
+  await arama.getByRole('radio', { name: 'Satın almak' }).click();
+  await arama.getByRole('button', { name: 'Konut' }).click();
+  await arama.getByRole('button', { name: 'İleri' }).click();
+  await arama.getByLabel('Konum fark etmez').check();
+  await arama.getByLabel('Bütçe fark etmez').check();
+  await arama.getByLabel('Alan fark etmez').check();
+  await arama.getByRole('button', { name: 'İleri' }).click();
+  await arama.getByLabel(/^Ad soyad/).fill('Deneme Ziyaretçi');
+  await arama.getByLabel(/^Telefon/).fill('0555 111 22 34');
+  await arama.getByRole('checkbox').first().check();
+  await page.clock.fastForward(5000);
+  const aramaTalebi = await yakala(() => arama.getByRole('button', { name: 'Talebi gönder' }).click());
+  await expect(page.getByText('Teşekkürler!').first()).toBeVisible();
+  expect(await kayit('acik')).toMatchObject({ talep: 2, musteri: 2 });
+
+  const gonder = (k: Ofis, y: typeof talep, cookie = '') => iste(k, '/iletisim', { govde: y.govde, headers: { 'next-action': y.action, 'content-type': y.type, accept: 'text/x-component', origin: `http://${host(k)}:${PORT}`, ...(cookie ? { cookie } : {}) } });
+  const sayac = (k: Ofis, cookie = '') => iste(k, '/api/track', { govde: JSON.stringify({ propertyId: O[k].ilan, event: 'phone_click' }), headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 Chrome/140', ...(cookie ? { cookie } : {}) } });
+  for (const k of KAPALI) {
+    for (const y of [talep, aramaTalebi]) expect.soft((await gonder(k, y)).metin, k).toContain('Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.');
+    expect.soft((await sayac(k)).kod, k).toBe(204);
+    expect(await kayit(k), k).toEqual({ talep: 0, musteri: 0, olay: 0 });
+  }
+  await sayac('acik');
+  expect((await kayit('acik')).olay).toBeGreaterThan(0);
+  // İmzalı önizleme bugünkü gibi: önizleyen formu deneyebilir
+  expect((await gonder('yakinda', talep, await onizlemeCerezi('yakinda'))).metin).toContain('Mesajınız alındı.');
+  expect(await kayit('yakinda')).toMatchObject({ talep: 1, musteri: 1 });
+});
+
+test('KPS-07 kapalı sitenin herkese açık ayarları', async ({ page }) => {
+  const anon = createClient(url!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const oku = async (k: Ofis) => JSON.stringify(ok(await anon.rpc('public_tenant_settings', { p_org: O[k].org })));
+  expect(await oku('acik')).toMatch(IZ);
+  for (const k of KAPALI) {
+    expect.soft((await (await page.goto(`http://${host(k)}:${PORT}/`))!.text()), k).not.toMatch(IZ);
+    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(k === 'yakinda' ? 'Sitemiz çok yakında yayında' : 'Sitemiz kısa bir bakımda');
+      await expect(page.locator('a[href="tel:+903120000000"]')).toBeVisible();
+      await expect(page.locator('form, input, textarea')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  }
+  const uygulandi = !(await oku('yakinda')).includes(ISARET);
+  if (!uygulandi && process.env.CI) throw new Error('CI: site_closed_guard geçişi uygulanmamış');
+  test.skip(!uygulandi, 'site_closed_guard (bekleyen migration) uygulanmamış');
+  for (const k of KAPALI) {
+    expect(await oku(k), k).not.toMatch(IZ);
+    expect(await oku(k), k).toContain(`Kapı ${k}`);
   }
 });

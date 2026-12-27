@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getRequestFingerprint } from '@/lib/request';
 import { SITE_ONLY_FORM_MESSAGE } from '@/platform/features/site-only';
 import { getTenantFromRequest } from '@/platform/tenant/tenant';
-import { isSiteOpen } from '@/site-config/load';
+import { acceptsVisitorWrites, isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
 import { criteriaSchema } from '@/modules/crm/criteria-schema';
 import type { PlaceRow } from '@/modules/properties/location-search';
@@ -26,6 +26,9 @@ export interface LeadFormState {
 }
 
 const MIN_FILL_MS = 2500;
+const FORMS_CLOSED_MESSAGE = 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.';
+/** Ofis başına saatlik üst sınır dolu (submit_lead: office_rate_limited) */
+const OFFICE_BUSY_MESSAGE = 'Şu anda çok sayıda talep aldığımız için form geçici olarak kapalı. Lütfen bizi telefonla arayın.';
 
 const SUCCESS: Record<string, string> = {
   contact: 'Mesajınız alındı. En kısa sürede size dönüş yapacağız.',
@@ -81,8 +84,9 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   if (tenant.siteOnly) return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
   const d = parsed.data;
   // P1-C: abonelik kısıtlı/askıda ise herkese açık form kapalıdır (veritabanı da reddeder)
-  if (tenant.siteState !== 'open') {
-    return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+  // Yayında olmayan ya da bakımdaki sitede form kapalıdır: kayıt ve e-posta oluşmaz (imzalı önizleme hariç)
+  if (tenant.siteState !== 'open' || !(await acceptsVisitorWrites(tenant))) {
+    return { status: 'error', message: FORMS_CLOSED_MESSAGE, values };
   }
   if (d.kind === 'appointment' && !tenant.features.crm) {
     return { status: 'error', message: 'Online randevu şu anda kullanılamıyor. Lütfen bizi arayın.', values };
@@ -139,6 +143,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
 
   if (error) {
     if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
+    if (error.message === 'office_rate_limited') return { status: 'error', message: OFFICE_BUSY_MESSAGE, values };
     if (error.message === 'rate_limited') {
       return {
         status: 'error',
@@ -148,7 +153,7 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     }
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_crm') {
       // Site önbelleği (≤5 dk) eski durumu gösterirken veritabanı formu kapattıysa
-      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.', values };
+      return { status: 'error', message: FORMS_CLOSED_MESSAGE, values };
     }
     if (error.message === 'invalid_appointment_time') {
       return {
@@ -210,7 +215,7 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   const supabase = createServiceClient();
   if (!tenant || !supabase) return { status: 'error', message: 'Form şu anda kullanılamıyor. Lütfen telefon veya WhatsApp ile bize ulaşın.' };
   if (tenant.siteOnly) return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
-  if (tenant.siteState !== 'open') return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+  if (tenant.siteState !== 'open' || !(await acceptsVisitorWrites(tenant))) return { status: 'error', message: FORMS_CLOSED_MESSAGE };
   const d = k.data;
   const { ipHash, userAgent } = await getRequestFingerprint();
   const { data, error } = await supabase.rpc('submit_search_request', {
@@ -245,9 +250,10 @@ export async function submitSearchRequest(contact: unknown, criteria: unknown): 
   });
   if (error) {
     if (error.message === 'site_only_mode') return { status: 'error', message: SITE_ONLY_FORM_MESSAGE };
+    if (error.message === 'office_rate_limited') return { status: 'error', message: OFFICE_BUSY_MESSAGE };
     if (error.message === 'rate_limited') return { status: 'error', message: 'Kısa süre içinde çok sayıda talep gönderdiniz. Lütfen daha sonra tekrar deneyin veya bizi arayın.' };
     if (error.message === 'subscription_restricted' || error.message === 'plan_feature_missing' || error.message === 'invalid_organization') {
-      return { status: 'error', message: 'Bu ofis şu anda çevrimiçi talep kabul etmiyor. Lütfen telefonla ulaşın.' };
+      return { status: 'error', message: FORMS_CLOSED_MESSAGE };
     }
     if (error.message === 'invalid_criteria' || error.message === 'invalid_location') {
       return { status: 'error', message: error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint) ? error.hint : 'Arama bilgilerinden biri geçersiz. Lütfen kontrol edin.' };

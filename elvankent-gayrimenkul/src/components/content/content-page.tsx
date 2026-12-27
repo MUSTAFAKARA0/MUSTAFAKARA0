@@ -43,9 +43,8 @@ export async function ContentPageView({ tenantKey, pageKey, children }: { tenant
             <div role="note" className="mb-8 flex gap-3 rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-warning">
               <Scale className="mt-0.5 size-5 shrink-0" aria-hidden />
               <p>
-                <strong>Önemli:</strong> Bu metin genel bilgilendirme amaçlı bir taslaktır ve kesin hukuki tavsiye niteliği taşımaz.
-                Yayında kullanılmadan önce <strong>bir hukuk danışmanı tarafından doğrulanmalı</strong>, köşeli parantez içindeki
-                alanlar işletme bilgileriyle doldurulmalıdır.
+                <strong>Bu metin taslaktır.</strong> Ofisimiz metni henüz tamamlayıp onaylamadı; bazı bilgiler eksik olabilir. Sorularınız
+                için bizimle iletişime geçebilirsiniz.
               </p>
             </div>
           )}

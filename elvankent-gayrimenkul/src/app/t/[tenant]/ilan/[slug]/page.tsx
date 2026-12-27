@@ -60,7 +60,7 @@ export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/il
 
   return (
     <>
-      <ViewTracker propertyId={p.id} />
+      <ViewTracker propertyId={p.id} formEnabled={!tenant.siteOnly} />
       <JsonLd data={listingJsonLd(tenant, p)} />
       <PropertyDetailSurface view={view} tenant={tenant} p={p} parcel={parcel} similar={similar} />
     </>

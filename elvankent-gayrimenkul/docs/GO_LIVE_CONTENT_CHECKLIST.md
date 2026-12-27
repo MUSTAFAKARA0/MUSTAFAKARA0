@@ -22,7 +22,7 @@
 
 **İçerik**
 - [ ] Hakkımızda, Hizmetler
-- [ ] KVKK, Gizlilik, Çerez, Kullanım koşulları — hukukçu incelemesi + "incelendi" onayı
+- [ ] KVKK, Gizlilik, Çerez, Kullanım koşulları — ofisin bilgilerine göre düzeltildi, boş yer kalmadı, panelde ofis onayı verildi (onay hukuki inceleme yerine geçmez)
 - [ ] Bölge sayfaları (yalnızca doğrulanabilir bilgilerle)
 
 **SEO**

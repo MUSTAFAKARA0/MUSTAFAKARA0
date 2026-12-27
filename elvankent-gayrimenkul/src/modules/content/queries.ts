@@ -4,8 +4,8 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { siteReader } from '@/site-config/site-reader';
 import { one } from '@/lib/utils';
-import { fillPlaceholders } from '@/modules/content/markdown';
-import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
+import { openBlanks, placeholderValues, visitorText } from '@/modules/content/blanks';
+import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 
@@ -29,22 +29,9 @@ export interface ContentPage {
   seoTitle: string | null;
   seoDescription: string | null;
   updatedAt: string | null;
-  /** Hukuki metin ve henüz "hukuk danışmanı inceledi" işaretlenmemiş */
+  /** Yasal metin taslak: ofis henüz onaylamadı (legal_reviewed) ya da içinde doldurulmamış yer var */
   needsLegalReview: boolean;
   isTemplate: boolean;
-}
-
-export function placeholderValues(tenant: Tenant): Record<string, string | null> {
-  const s = tenant.settings;
-  const address = [s.address_line, s.address_district, s.address_city].filter(Boolean).join(', ');
-  return {
-    sirket: s.display_name,
-    unvan: s.legal_name,
-    adres: address || null,
-    eposta: s.email,
-    telefon: s.phone,
-    hizmet_bolgesi: s.service_area ? `${s.service_area}` : null,
-  };
 }
 
 /** Düzenlenebilir sayfa (kayıt yoksa şablon) */
@@ -68,19 +55,20 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
     row = data;
   }
   const values = placeholderValues(tenant);
-  const template = key === 'about' && !values.hizmet_bolgesi
-    ? def.template.replace(', {{hizmet_bolgesi}}', '').replace(' {{hizmet_bolgesi}}', '')
-    : def.template;
+  // Kip yalnız kesin okunduysa: okuma hatasında eksik değil, geniş metin gösterilir
+  const base = pageTemplate(key, tenant.siteOnlyConfirmed);
+  const template = key === 'about' && !values.hizmet_bolgesi ? base.replace(', {{hizmet_bolgesi}}', '').replace(' {{hizmet_bolgesi}}', '') : base;
+  const source = row?.body ?? template;
   return {
     key,
     path: def.path,
     title: row?.title ?? def.title,
-    body: fillPlaceholders(row?.body ?? template, values),
+    body: visitorText(source, values, def.legal),
     description: def.description,
     seoTitle: row?.seo_title ?? null,
     seoDescription: row?.seo_description ?? null,
     updatedAt: row?.updated_at ?? null,
-    needsLegalReview: def.legal && !(row?.legal_reviewed ?? false),
+    needsLegalReview: def.legal && (!row?.legal_reviewed || openBlanks(source, values).length > 0),
     isTemplate: !row,
   };
 });
