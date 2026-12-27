@@ -18,7 +18,7 @@ import * as crm from '../src/modules/crm/constants.ts';
 import { csvCell, toCsv } from '../src/modules/export/csv.ts';
 import * as ilan from '../src/modules/properties/constants.ts';
 import { ROLE_LABELS } from '../src/platform/auth/permissions.ts';
-import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, gizlilikNotu, hedefReddi, kapsamiDogrula, katalogOku, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari, teslimSatirKurali } from './ofis-ortak.mjs';
+import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, gizlilikNotu, hedefReddi, kapsamiDogrula, katalogOku, kimlikBosalt, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari, teslimSatirKurali, yabanciHesapSql } from './ofis-ortak.mjs';
 
 const GOREV = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
 /** Okunur dosyalarda adla birleştirilen tablolar bellekte tutulur; geri kalanı satır satır diske yazılır */
@@ -48,7 +48,8 @@ function ciktiReddi(cikti) {
 /** Kayıtları tek anlık görüntüden okur; tabloları okurken diske yazar */
 async function kayitlariYaz(kok, kapsam, kimlik) {
   const kararlar = new Map(kapsam.kapsam.map((t) => [t.ad, teslimKarari(t)]));
-  const sql = [OKUMA_BASI];
+  const sql = [OKUMA_BASI, '\\echo ##yabanci', `${yabanciHesapSql(kapsam, kimlik)};`];
+  const yabanci = new Set();
   for (const t of kapsam.kapsam) {
     const kosul = ofisKosulu(kapsam, t.ad, 't', kimlik);
     const kural = teslimSatirKurali(kapsam, t.ad);
@@ -80,10 +81,10 @@ async function kayitlariYaz(kok, kapsam, kimlik) {
     acik = null;
   };
   try {
-    for await (const satir of sorguSatirlari(sql.join('\n'))) {
-      if (satir.startsWith('##')) {
+    for await (const ham of sorguSatirlari(sql.join('\n'))) {
+      if (ham.startsWith('##')) {
         kapat();
-        [bolum, tablo] = satir.slice(2).split(' ');
+        [bolum, tablo] = ham.slice(2).split(' ');
         if (bolum === 'tablo') {
           acik = { tablo, n: 0, sutunlar: kararlar.get(tablo).sutunlar, json: openSync(path.join(kok, 'json', `${tablo}.json`), 'wx', 0o600), csv: openSync(path.join(kok, 'tablolar', `${tablo}.csv`), 'wx', 0o600) };
           writeSync(acik.json, '[');
@@ -92,6 +93,11 @@ async function kayitlariYaz(kok, kapsam, kimlik) {
         }
         continue;
       }
+      if (bolum === 'yabanci') {
+        yabanci.add(ham);
+        continue;
+      }
+      const satir = bolum === 'tablo' ? kimlikBosalt(ham, yabanci) : ham;
       const v = JSON.parse(satir);
       if (bolum === 'tablo') {
         writeSync(acik.json, `${acik.n++ ? ',' : ''}\n${satir}`); // veritabanının yazdığı metin: büyük sayılar yuvarlanmaz
@@ -319,6 +325,7 @@ await calistir(async () => {
         'Elle dönem uzatmanın platformdaki iç kaydı: tür ve düzeltme işlem kayıtları ("haric_satir"), özgün değer, belge numarası ve yazan; ödeme satırında geçerli tür, tutar ve ödeme tarihi vardır',
         'Parolalar, oturumlar, iki adımlı doğrulama kayıtları ve bütün jetonlar',
         'Başka ofislerin kayıtları; ortak üyelerin öteki ofislerdeki üyeliği ve verisi',
+        'Ofisin üyesi olmayan kişilerin (KARAYS yöneticisi gibi) kimlik numarası: alan boş bırakılır, satır ve sütun durur; ayrılmış üyenin numarası kalır',
         'Üyelerin hesap telefonu (hesap sahibinin kendi bilgisi)',
         'Ofise bağlanmamış platform işlem kayıtları (giriş denemeleri gibi)',
       ],

@@ -50,6 +50,8 @@ Paket ve yedek en çok 24 saatlik olabilir; yedek paketten **sonra** alınmış 
 - Platformun iç kayıtları ve ofis üyesinin üründe okuyamadığı alanlar (KARAYS'ın ofis notları, hak verme nedeni, temizlik kuyrukları gibi).
 - Parola, oturum, jeton, özet ve ziyaretçi izi alanları.
 - Başka ofislerin verisi; ortak üyenin öteki ofisleri.
+- Ofisin üyesi olmayan kişinin (KARAYS yöneticisi, davet edilip hiç üye olmamış kişi) kimlik numarası. Hangi tabloda olursa olsun alan boş bırakılır; satır, sütun ve sayımlar değişmez, silme denetimi veritabanındaki asıl kayda bakar. Üyelerin numaraları ve kayıt ilişkileri aynen kalır.
+  - Ofisten ayrılmış üye ofisin kendi kişisidir, numarası kalır. Ayrıldığı, işlem kaydındaki çıkarma satırından ya da kabul edilmiş davetinden anlaşılır; ikisi de yoksa ya da kişi bugün platform yöneticisiyse alan boş kalır.
 
 Dosyası depoda bulunamayan görseller `eksik_dosyalar` listesine yazılır ve **silmeyi durdurur**. Ofise yazılı bildirin; kabul ederse silme komutuna `--eksik-dosya-kabul=<listedeki sayı>` ekleyin. Sayı tutmazsa betik yine durur.
 
