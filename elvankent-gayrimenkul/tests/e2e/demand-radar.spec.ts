@@ -13,7 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  TE-03  Profil (bütçe bantları, medyan, oda, tür) ve eğilim (istenen / genişletilmiş pencere, son tamamlanan dönem, yalnız
  *         müşteri; kısa dönem invalid_range)
  *  TE-04  Roller ve paketler: danışman (own) yalnız kendi müşterileri ve "Görünürlüğünüz"; editör sayfayı göremez; Başlangıç
- *         paket kartı; askıdaki ofis "Abonelik askıda"
+ *         paket kartı; süresi 30 günden önce bitmiş ofis "Talep Radar şu anda kapalı"
  *  TE-05  CSV: sahip indirir (başlık notları, "<5", kişi verisi yok, denetim kaydı); danışman 403; başka köken 403
  *  TE-07  Erişilebilirlik: 360 / 390 px taşma yok, klavye ile bölüm gezinmesi, tablo başlıkları (caption, th scope)
  *  TE-06  Boşluk (P5-3; supabase/pending/20270517000001_demand_radar_gap.sql gerekli, yoksa atlanır): karşılanmamış talep (kartlar,
@@ -343,7 +343,7 @@ test('TE-04 Roller ve paketler', async ({ page }) => {
       .update({ status: 'expired', renewal_at: new Date(Date.now() - 60 * 86_400_000).toISOString() })
       .eq('organization_id', S.sus!);
     await page.goto('/admin/analitik?sekme=talep');
-    await expect(page.getByText('Abonelik askıda: Talep Radar kapalı')).toBeVisible();
+    await expect(page.getByText('Talep Radar şu anda kapalı')).toBeVisible();
   } finally {
     await service!
       .from('platform_settings')

@@ -58,7 +58,7 @@ const STATE: Record<Exclude<RadarGapView, 'ok'>, { title: string; text: string }
     text: "Bu bölüm müşteri kriterlerini ilanlarınızla KARAYS Match kuralıyla karşılaştırır. KARAYS Match paketinizde bulunmuyor; Profesyonel ya da Kurumsal pakete geçin. Talep Radar'ın diğer bölümleri çalışmaya devam ediyor.",
   },
   forbidden: { title: 'Bu bölümü görüntüleme yetkiniz yok', text: 'Karşılanmamış talep, talepleri görüntüleyebilen roller içindir.' },
-  suspended: { title: 'Abonelik askıda: bu bölüm kapalı', text: 'Abonelik yeniden etkinleştiğinde açılır. Kayıtlarınız silinmedi.' },
+  suspended: { title: 'Bu bölüm şu anda kapalı', text: 'Abonelik ya da deneme süreniz bittiği için bu bölüm kapalı. Aboneliği yenileyince açılır; kayıtlarınız silinmedi.' },
   too_broad: {
     title: 'Seçim bu analiz için çok geniş',
     text: 'Karşılanmamış talep her etkin kriteri her yayındaki ilanla karşılaştırır; bu seçimde hesap çok uzun sürer. Bir ilçe seçin ya da kapsamı "Kendi müşterilerim" yapın.',

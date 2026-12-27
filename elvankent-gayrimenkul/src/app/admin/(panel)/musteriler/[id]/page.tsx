@@ -391,7 +391,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
               {mode.canAssign && ctx.can('leads.update') && assignable.length > 0 && (
                 <Panel
                   title="Sorumlu danışman"
-                  description="Atama kısıtlı abonelikte de değiştirilebilir (kayıt devri). Açık talepler de yeni sorumluya geçer."
+                  description="Açık talepler de yeni sorumluya geçer."
                 >
                   <AutoSaveSelect
                     label="Sorumlu"

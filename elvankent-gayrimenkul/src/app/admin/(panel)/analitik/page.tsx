@@ -510,7 +510,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
     );
   if (view === 'forbidden') return <Upgrade nav={nav} title="Talep Radar'ı görüntüleme yetkiniz yok" text="Talep Radar, talepleri görüntüleyebilen roller içindir." />;
   if (view === 'suspended')
-    return <Upgrade nav={nav} title="Abonelik askıda: Talep Radar kapalı" text="Abonelik yeniden etkinleştiğinde Talep Radar açılır. Kayıtlarınız silinmedi." />;
+    return <Upgrade nav={nav} title="Talep Radar şu anda kapalı" text="Abonelik ya da deneme süreniz bittiği için bu bölüm kapalı. Aboneliği yenileyince açılır; kayıtlarınız silinmedi." />;
   if (view === 'failed') return <Failed nav={nav} title={title} />;
 
   // Referans veri yüklenemezse seçili il / ilçe formdan düşmez (kimlikle seçenek olarak kalır)

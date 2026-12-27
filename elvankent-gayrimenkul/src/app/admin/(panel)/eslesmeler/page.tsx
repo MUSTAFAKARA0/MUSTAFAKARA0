@@ -68,7 +68,7 @@ export default async function MatchesPage({ searchParams }: PageProps<'/admin/es
               box.locked
                 ? 'Eşleşme bildirimleri Profesyonel ve Kurumsal paketlerde. Müşterilerinizin arama kriterleri korunur.'
                 : box.suspended
-                  ? 'Abonelik askıda olduğu için eşleştirme ve eşleşme kutusu kapalı. Aboneliği yenileyince kayıtlarınız olduğu gibi geri gelir.'
+                  ? 'Abonelik ya da deneme süreniz bittiği için eşleştirme ve eşleşme kutusu şu anda kapalı. Aboneliği yenileyince kayıtlarınız olduğu gibi geri gelir.'
                   : 'İlgili güncelleme uygulandığında yeni eşleşmeler burada görünür. Uygun ilanlar müşterinin Kriterler sekmesinde görünmeye devam eder.'
             }
             action={
