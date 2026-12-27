@@ -291,7 +291,7 @@ export function RadarGeneral({
 
       <Panel
         title={tableTitle}
-        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir; müşteri listesi bölge süzgeci desteklemediği için sayılar listeye bağlanmaz."
+        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle süzgecini kullanın."
         bodyClassName="p-0 sm:p-0"
         actions={
           exportHref ? (

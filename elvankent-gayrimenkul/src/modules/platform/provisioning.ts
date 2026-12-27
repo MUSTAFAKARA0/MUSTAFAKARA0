@@ -63,7 +63,7 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
   }
   const draft = await session.supabase.rpc('site_set_status', { p_org: orgId as string, p_status: 'draft', p_message: undefined });
   if (draft.error) {
-    throw new ActionError(`Organizasyon oluşturuldu (${input.slug}) ancak site taslak durumuna alınamadı. Web Siteleri › Yayın durumu ekranından "Taslak" seçin.`);
+    throw new ActionError(`Organizasyon oluşturuldu (${input.slug}) ancak sitesi ziyaretçiye kapatılamadı. Web Siteleri'nden ofisi açın, "Site durumu" alanında "Yayında değil (yakında)" seçeneğini seçin ve kaydedin.`);
   }
   if (createdUser) {
     await logSecurityEvent({ orgId: orgId as string, action: 'user.created', actorId: session.user.id, targetType: 'user', targetId: ownerId, targetLabel: input.owner_name, metadata: { role: 'owner', activation: 'invitation' } });
