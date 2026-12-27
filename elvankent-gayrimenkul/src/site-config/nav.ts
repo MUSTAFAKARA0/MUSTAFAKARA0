@@ -47,7 +47,7 @@ export function isHrefAvailable(href: string, view: SiteView, hasBlog: boolean):
 }
 
 const VALUATION_LABEL = 'Değerleme talebi';
-/** Alt bilgi bağlantısının adı: "Yalnız site ve ilan" kipinde talep formu yoktur. Ofisin kendi yazdığı ad değişmez. */
+/** Alt bilgi bağlantısının (ve değerleme sayfasındaki gezinti satırının) adı: "Yalnız site ve ilan" kipinde talep formu yoktur. Ofisin kendi yazdığı ad değişmez. */
 export function footerLinkLabel(href: string, label: string, siteOnly: boolean): string {
   return siteOnly && href === '/degerleme' && label === VALUATION_LABEL ? 'Değerleme' : label;
 }
