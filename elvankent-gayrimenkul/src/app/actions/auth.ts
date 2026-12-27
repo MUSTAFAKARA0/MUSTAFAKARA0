@@ -15,6 +15,7 @@ import { createServiceClient, createSessionClient } from '@/lib/supabase/server'
 import { isEmailConfigured } from '@/modules/notifications/email';
 import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
+import { noAccessMessage } from '@/platform/auth/no-access';
 import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
 import { clearPasswordChangeFlag, PASSWORD_FLAG_NOT_CLEARED_MESSAGE } from '@/platform/auth/password-flag';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
@@ -106,12 +107,8 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
       .eq('user_id', data.user.id)
       .eq('status', 'active'),
   ]);
-  const activeOrgIds = (memberships ?? [])
-    .filter((m) => {
-      const org = Array.isArray(m.organization) ? m.organization[0] : m.organization;
-      return org?.status === 'active';
-    })
-    .map((m) => m.organization_id);
+  const orgStatus = (m: NonNullable<typeof memberships>[number]) => (Array.isArray(m.organization) ? m.organization[0] : m.organization)?.status;
+  const activeOrgIds = (memberships ?? []).filter((m) => orgStatus(m) === 'active').map((m) => m.organization_id);
   const isSuperAdmin = profile?.is_super_admin ?? false;
 
   // Platform (KARAY) girişi yalnızca süper admin içindir; ofis kullanıcısı buradan giremez
@@ -125,7 +122,8 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   if (!platformLogin && activeOrgIds.length === 0) {
     await logSecurityEvent({ orgId: tenant?.id ?? null, action: 'auth.login_denied', actorId: data.user.id, metadata: { reason: 'no_membership' }, ipHash });
     await supabase.auth.signOut();
-    return { error: 'Bu hesabın aktif bir ofis üyeliği bulunmuyor. Yöneticinizle iletişime geçin.', email };
+    // Şifre doğrulandı; kişiye yalnız KENDİ üyelikleri hakkında bilgi verilir
+    return { error: noAccessMessage((memberships ?? []).map(orgStatus)), email };
   }
 
   const orgId = platformLogin ? null : activeOrgIds.includes(tenant?.id ?? '') ? (tenant?.id ?? null) : (activeOrgIds[0] ?? null);

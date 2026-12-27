@@ -196,7 +196,9 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
                     <span className="absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-surface bg-primary" aria-hidden />
                     <p className="text-[13px] text-muted-foreground">
                       <span className="font-semibold text-foreground">{ACTIVITY_KIND_LABELS[a.kind]}</span> ·{' '}
-                      {a.created_by ? (memberName.get(a.created_by) ?? 'Ekip üyesi') : 'Sistem'} · {formatDateTime(a.created_at)}
+                      {/* Sistem kaydının tür adı da "Sistem": yapan ayrıca yazılmaz */}
+                      {a.created_by ? `${memberName.get(a.created_by) ?? 'Ekip üyesi'} · ` : a.kind === 'system' ? '' : 'Sistem · '}
+                      {formatDateTime(a.created_at)}
                     </p>
                     {readAssignment(a.kind, a.metadata) ? (
                       <p className="mt-0.5 text-[14px]">{assignmentText(readAssignment(a.kind, a.metadata)!, (id) => memberName.get(id))}</p>

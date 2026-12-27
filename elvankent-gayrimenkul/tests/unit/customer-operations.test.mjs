@@ -273,6 +273,9 @@ describe('CO-08 müşteri listesi arama / filtre / metrik', () => {
     assert.equal(m.domainsWaiting, 1);
     // Plan dağılımı kapatılmış müşteriyi saymaz
     assert.deepEqual(Object.fromEntries(m.plans), { kurumsal: 1, baslangic: 2 });
+    // Plansız ofis çizgi değil, konsolun öteki ekranlarındaki adla sayılır
+    assert.deepEqual(Object.fromEntries(customerMetrics([...rows, { ...rows[0], id: 'plansiz', status: 'active', plan_id: null }]).plans), { kurumsal: 1, baslangic: 2, 'Plan yok': 1 });
+    assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'Plan yok'/);
   });
 });
 

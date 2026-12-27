@@ -42,7 +42,7 @@ export default async function StagesPage() {
         title="Satış aşamaları"
         description="Aşamaları ofisinizin çalışma biçimine göre adlandırın ve sıralayın. Kazanıldı ve Kaybedildi sabittir; açık talebi olan aşama arşivlenemez."
       />
-      <Panel title="Aşamalar" description={writable ? undefined : 'Aboneliğiniz kısıtlı: aşamalar şu anda değiştirilemez.'}>
+      <Panel title="Aşamalar" description={writable ? undefined : 'Aşamalar şu anda değiştirilemez.'}>
         <StageManager
           stages={stages.map((s) => ({
             id: s.id,

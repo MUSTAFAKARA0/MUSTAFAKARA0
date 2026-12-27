@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bayraklar, gizle, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, silmeIzni, teslimKarari, tutarsizKosulu, yedekReddi } from '../../scripts/ofis-ortak.mjs';
+import { bayraklar, gizle, gizlilikNotu, hedefReddi, kimlikBosalt, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, silmeIzni, teslimKarari, tutarsizKosulu, yedekReddi } from '../../scripts/ofis-ortak.mjs';
 
 const KIMLIK = '11111111-1111-4111-8111-111111111111';
 const jwt = (iss) => `e30.${Buffer.from(JSON.stringify({ iss, role: 'service_role' })).toString('base64url')}.imza`;
@@ -270,5 +270,26 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
     const r = kos('ofis-teslim', ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, `--cikti=${fileURLToPath(new URL('../../yedek', import.meta.url))}`], YEREL);
     assert.equal(r.status, 2);
     assert.match(r.stderr, /depo/);
+  });
+});
+
+describe('OTS-U · okuma notu', () => {
+  test('OTS-U22 · ofisin üyesi olmayan kişinin numarası bütün alanlarda boşalır; öteki değerler harfi harfine kalır', () => {
+    const dis = '11111111-2222-4333-8444-555555555555';
+    const uye = '99999999-2222-4333-8444-555555555555';
+    const yabanci = new Set([dis]);
+    const satir = `{"id": 9007199254740993, "yeni_sutun": "${dis}", "uye": "${uye}", "ic": {"kisi": "${dis}", "liste": ["${dis}", "${uye}"], "${dis}": 1}, "metin": "a:${dis} \\"${uye}\\"", "fiyat": 1.50}`;
+    assert.equal(kimlikBosalt(satir, yabanci), `{"id": 9007199254740993, "yeni_sutun": null, "uye": "${uye}", "ic": {"kisi": null, "liste": [null, "${uye}"], "KARAYS": 1}, "metin": "a:KARAYS \\"${uye}\\"", "fiyat": 1.50}`);
+    assert.equal(kimlikBosalt(satir, new Set()), satir);
+    assert.doesNotThrow(() => JSON.parse(kimlikBosalt(satir, yabanci)));
+    assert.equal(JSON.parse(kimlikBosalt(JSON.stringify({ n: `"${dis}"` }), yabanci)).n, '"KARAYS"');
+    // Metin tırnak ve numarayla biterse ya da numarayla başlayıp tırnakla sürerse değer değil, metin sayılır
+    for (const [not, beklenen] of [[`kayit "${dis}`, 'kayit "KARAYS'], [`"${dis}`, '"KARAYS'], [`kayit \\"${dis}`, 'kayit \\"KARAYS'], [`${dis}" kayit`, 'KARAYS" kayit'], [`kayit \\${dis}`, 'kayit \\KARAYS']])
+      assert.deepEqual(JSON.parse(kimlikBosalt(JSON.stringify({ n: not, sonra: dis }), yabanci)), { n: beklenen, sonra: null });
+  });
+
+  test('OTS-U21 · kipte müşteriden söz etmez; kipsiz ofiste metin aynen', () => {
+    assert.equal(gizlilikNotu(false), 'Bu klasör müşterilerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
+    assert.equal(gizlilikNotu(true), 'Bu klasör ofisinizin kayıtlarını ve üyelerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
   });
 });

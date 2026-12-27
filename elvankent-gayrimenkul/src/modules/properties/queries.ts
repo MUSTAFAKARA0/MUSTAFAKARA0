@@ -154,6 +154,8 @@ export interface SearchResult {
   pageCount: number;
   /** İlçe adı birden çok ilde var, il seçilmemiş ve ofisin bu illerin birden çoğunda ilanı var: ziyaretçiye il sorulur */
   cityChoices?: { slug: string; name: string }[];
+  /** Fiyat süzgeci açıkken öteki süzgeçlere uyup yalnız para birimi yüzünden listeye girmeyen dövizli ilan sayısı */
+  foreignCount: number;
 }
 
 /**
@@ -175,7 +177,7 @@ async function withDropCurrency<T extends PriceDropRow & { id: string }>(orgId: 
   return rows.map((r) => (byId.has(r.id) ? { ...r, price_previous_currency: byId.get(r.id) } : r));
 }
 
-const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0 });
+const EMPTY_RESULT = (page = 1): SearchResult => ({ items: [], total: 0, page, pageCount: 0, foreignCount: 0 });
 
 /**
  * "Fiyatı düşenler" süzgeci: rozetle AYNI kural. PostgREST iki sütunu karşılaştıramadığı için son PRICE_DROP_DAYS günün adayları önce
@@ -204,18 +206,21 @@ async function publicPriceDrops(orgId: string): Promise<{ since: string; ids: st
   return { since, ids, others: rows.filter((r) => !valid.has(r.id)).map((r) => r.id) };
 }
 
+/** Fiyat süzgecine girmeyen dövizli ilanlar. Fiyatı yazılmamış ilan para biriminden değil, fiyatı olmadığı için dışarıdadır. Okunamazsa not çıkmaz. */
+async function countForeign(query: ReturnType<typeof baseCardQuery>): Promise<number> {
+  const { count, error } = await query.neq('currency', 'TRY').not('price', 'is', null);
+  if (error) console.error('[ilan] dövizli ilan sayısı okunamadı', error.code);
+  return error ? 0 : (count ?? 0);
+}
+
 /** Filtrelere göre sayfalı ilan araması (yalnızca yayındaki ilanlar) */
 export async function searchProperties(orgId: string, f: ListingQuery, pageSize = PAGE_SIZE): Promise<SearchResult> {
   if (!isSupabaseConfigured()) return EMPTY_RESULT(f.page);
   const tax = await getTaxonomy();
-  let query = baseCardQuery(await client(orgId), orgId, true).eq('status', 'published');
-
-  if (f.listingType) query = query.eq('listing_type', f.listingType);
-  if (f.category) query = query.eq('category', f.category);
+  let typeIds: number[] | undefined;
   if (f.types?.length) {
-    const ids = tax.propertyTypes.filter((t) => f.types?.includes(t.slug)).map((t) => t.id);
-    if (!ids.length) return EMPTY_RESULT(f.page);
-    query = query.in('property_type_id', ids);
+    typeIds = tax.propertyTypes.filter((t) => f.types?.includes(t.slug)).map((t) => t.id);
+    if (!typeIds.length) return EMPTY_RESULT(f.page);
   }
 
   let loc = await resolveLocation(tax, f.city, f.district, f.neighborhood);
@@ -229,53 +234,69 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
     if (cities[0]) loc = await resolveLocation(tax, cities[0].slug, f.district, f.neighborhood);
   }
   if (loc.invalid) return EMPTY_RESULT(f.page);
-  if (loc.city) query = query.eq('city_id', loc.city.id);
-  if (loc.district) query = query.eq('district_id', loc.district.id);
-  if (loc.neighborhood) query = query.eq('neighborhood_id', loc.neighborhood.id);
+  const drop = f.priceDrop ? await publicPriceDrops(orgId) : null;
+  const db = await client(orgId);
 
-  if (f.minPrice !== undefined) query = query.gte('price', f.minPrice);
-  if (f.maxPrice !== undefined) query = query.lte('price', f.maxPrice);
-  if (f.minM2 !== undefined) query = query.gte('gross_m2', f.minM2);
-  if (f.maxM2 !== undefined) query = query.lte('gross_m2', f.maxM2);
-  if (f.maxAge !== undefined) query = query.lte('building_age', f.maxAge);
-  if (f.heating) query = query.eq('heating', f.heating);
-  if (f.deed) query = query.eq('deed_status', f.deed);
-  if (f.floor) query = query.eq('floor_position', f.floor);
-  if (f.furnished) query = query.eq('is_furnished', true);
-  if (f.credit) query = query.eq('credit_eligible', true);
-  if (f.complex) query = query.eq('in_complex', true);
-  if (f.elevator) query = query.eq('has_elevator', true);
-  if (f.parking) query = query.not('parking', 'is', null).neq('parking', 'yok');
-  if (f.balcony) query = query.gt('balcony_count', 0);
-  if (f.seaView) query = query.contains('views', ['deniz']);
-  if (f.investment) query = query.eq('investment_suitable', true);
-  if (f.featured) query = query.eq('is_featured', true);
-  if (f.isNew) query = query.gte('published_at', new Date(Date.now() - NEW_LISTING_DAYS * 86_400_000).toISOString());
-  if (f.priceDrop) {
-    const drop = await publicPriceDrops(orgId);
-    // Kimlikler adreste taşınır: uyanlar sığmıyorsa aynı aday kümesi sorulup uymayanlar dışlanır. İkisi de sığmazsa en yeni düşüşler.
-    if (drop.ids.length > PRICE_DROP_FILTER_LIMIT && drop.others.length <= PRICE_DROP_FILTER_LIMIT) {
-      query = query.gte('price_dropped_at', drop.since);
-      if (drop.others.length) query = query.not('id', 'in', `(${drop.others.join(',')})`);
-    } else query = query.in('id', drop.ids.slice(0, PRICE_DROP_FILTER_LIMIT));
-  }
+  // Fiyat dışındaki süzgeçler: liste ve dövizli ilan sayımı aynı koşulları kullanır
+  const applyFilters = (base: ReturnType<typeof baseCardQuery>) => {
+    let query = base.eq('status', 'published');
+    if (f.listingType) query = query.eq('listing_type', f.listingType);
+    if (f.category) query = query.eq('category', f.category);
+    if (typeIds) query = query.in('property_type_id', typeIds);
+    if (loc.city) query = query.eq('city_id', loc.city.id);
+    if (loc.district) query = query.eq('district_id', loc.district.id);
+    if (loc.neighborhood) query = query.eq('neighborhood_id', loc.neighborhood.id);
 
-  if (f.rooms?.length) {
-    const exact = f.rooms.filter((r) => r !== '5+');
-    const parts: string[] = [];
-    if (exact.length) parts.push(`rooms_label.in.(${exact.join(',')})`);
-    if (f.rooms.includes('5+')) parts.push('room_count.gte.5');
-    query = query.or(parts.join(','));
-  }
-
-  if (f.q) {
-    if (/^[A-Z]{2,5}-\d{4}-\d{4,}$/.test(f.q)) {
-      query = query.eq('reference_no', f.q);
-    } else {
-      // Metin filtreleri parseListingQuery'de temizlenir (yalnızca harf/rakam/boşluk/tire)
-      query = query.or(`${turkishMatch('title', f.q)},${turkishMatch('description', f.q)}`);
+    if (f.minM2 !== undefined) query = query.gte('gross_m2', f.minM2);
+    if (f.maxM2 !== undefined) query = query.lte('gross_m2', f.maxM2);
+    if (f.maxAge !== undefined) query = query.lte('building_age', f.maxAge);
+    if (f.heating) query = query.eq('heating', f.heating);
+    if (f.deed) query = query.eq('deed_status', f.deed);
+    if (f.floor) query = query.eq('floor_position', f.floor);
+    if (f.furnished) query = query.eq('is_furnished', true);
+    if (f.credit) query = query.eq('credit_eligible', true);
+    if (f.complex) query = query.eq('in_complex', true);
+    if (f.elevator) query = query.eq('has_elevator', true);
+    if (f.parking) query = query.not('parking', 'is', null).neq('parking', 'yok');
+    if (f.balcony) query = query.gt('balcony_count', 0);
+    if (f.seaView) query = query.contains('views', ['deniz']);
+    if (f.investment) query = query.eq('investment_suitable', true);
+    if (f.featured) query = query.eq('is_featured', true);
+    if (f.isNew) query = query.gte('published_at', new Date(Date.now() - NEW_LISTING_DAYS * 86_400_000).toISOString());
+    if (drop) {
+      // Kimlikler adreste taşınır: uyanlar sığmıyorsa aynı aday kümesi sorulup uymayanlar dışlanır. İkisi de sığmazsa en yeni düşüşler.
+      if (drop.ids.length > PRICE_DROP_FILTER_LIMIT && drop.others.length <= PRICE_DROP_FILTER_LIMIT) {
+        query = query.gte('price_dropped_at', drop.since);
+        if (drop.others.length) query = query.not('id', 'in', `(${drop.others.join(',')})`);
+      } else query = query.in('id', drop.ids.slice(0, PRICE_DROP_FILTER_LIMIT));
     }
-  }
+
+    if (f.rooms?.length) {
+      const exact = f.rooms.filter((r) => r !== '5+');
+      const parts: string[] = [];
+      if (exact.length) parts.push(`rooms_label.in.(${exact.join(',')})`);
+      if (f.rooms.includes('5+')) parts.push('room_count.gte.5');
+      query = query.or(parts.join(','));
+    }
+
+    if (f.q) {
+      if (/^[A-Z]{2,5}-\d{4}-\d{4,}$/.test(f.q)) {
+        query = query.eq('reference_no', f.q);
+      } else {
+        // Metin filtreleri parseListingQuery'de temizlenir (yalnızca harf/rakam/boşluk/tire)
+        query = query.or(`${turkishMatch('title', f.q)},${turkishMatch('description', f.q)}`);
+      }
+    }
+    return query;
+  };
+
+  let query = applyFilters(baseCardQuery(db, orgId, true));
+  // Fiyat ₺ yazılır; kur çevrilmediği için dövizli ilan aralıkla karşılaştırılmaz
+  // 0, "süzgeç yok" demektir: adres, etiketler ve boş durum metni de böyle sayar
+  const priced = Boolean(f.minPrice || f.maxPrice);
+  if (priced) query = query.eq('currency', 'TRY');
+  if (f.minPrice) query = query.gte('price', f.minPrice);
+  if (f.maxPrice) query = query.lte('price', f.maxPrice);
 
   switch (f.sort) {
     case 'fiyat-artan':
@@ -293,9 +314,12 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   query = query.order('id', { ascending: true });
 
   const from = (f.page - 1) * pageSize;
-  const { data, error, count } = await query.range(from, from + pageSize - 1);
+  const [{ data, error, count }, foreignCount] = await Promise.all([
+    query.range(from, from + pageSize - 1),
+    priced ? countForeign(applyFilters(db.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('deleted_at', null) as unknown as ReturnType<typeof baseCardQuery>)) : 0,
+  ]);
   if (error) {
-    if (error.code === 'PGRST103') return { ...EMPTY_RESULT(f.page), total: count ?? 0, pageCount: Math.ceil((count ?? 0) / pageSize) };
+    if (error.code === 'PGRST103') return { ...EMPTY_RESULT(f.page), foreignCount, total: count ?? 0, pageCount: Math.ceil((count ?? 0) / pageSize) };
     throw new Error(`İlanlar yüklenemedi: ${error.message}`);
   }
   const total = count ?? 0;
@@ -305,6 +329,7 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
     total,
     page: f.page,
     pageCount: Math.ceil(total / pageSize),
+    foreignCount,
   };
 }
 

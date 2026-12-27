@@ -7,11 +7,13 @@
  *  SUU-04  saveBrandFields: değişen sosyal bağlantı http(s) değilse veritabanına gitmez; canlıdaki eski değer aynen gelirse dokunulmaz
  *  SUU-05  Bekleyen migration: tetikleyici altı sütun, yalnız değişen değer, izin listesi 01 / 04 / pending'de aynı
  *  SUU-06  Veritabanı hatası kullanıcıya açıklanır
+ *  SUU-07  Yazı metnindeki bağlantı denetimi: site içi, dış, posta ve telefon bağlantısı çalışır; bozuk bağlantı düz metin kalır
  * Çalıştırma: npm run test:unit
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { safeExternalHref, SOCIAL_URL_FIELDS } from '@/lib/safe-url';
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -180,5 +182,30 @@ describe('SUU-06 hata iletisi', () => {
     assert.match(mapDbError({ message: 'social_url_invalid', code: '23514' }), /https:\/\/ ile başlayan/);
     // Düzeltmenin yapıldığı bütün formlar yalnız https kabul eder: http:// önerilirse form yeniden reddeder
     assert.doesNotMatch(mapDbError({ message: 'social_url_invalid', code: '23514' }), /http:\/\//);
+  });
+});
+
+describe('SUU-07 · yazı metnindeki bağlantı denetimi', () => {
+  // Çizim modülü (.tsx) Node'da yüklenmez: derlenip çağrılır, dönen öğe ağacındaki bağlantılar okunur
+  const js = ts.transpileModule(read('src/modules/content/markdown.tsx'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  const element = (type, props) => ({ type, props });
+  const mod = { exports: {} };
+  new Function('module', 'exports', 'require', js)(mod, mod.exports, (id) => (id === 'react/jsx-runtime' ? { jsx: element, jsxs: element, Fragment: 'fragment' } : id === 'react' ? { Fragment: 'fragment' } : {}));
+  const parts = (href) => {
+    const all = [];
+    const walk = (n) => (Array.isArray(n) ? n.forEach(walk) : n && typeof n === 'object' ? (all.push(n), walk(n.props?.children)) : typeof n === 'string' && all.push(n));
+    walk(mod.exports.Markdown({ source: `Bakınız [yazı](${href}) devamı` }));
+    return { links: all.filter((n) => n.type === 'a').map((n) => n.props), text: all.filter((n) => typeof n === 'string').join('') };
+  };
+  test('kabul edilen bağlantılar', () => {
+    for (const href of ['/', '/satilik', '/blog/ilk-yazi?x=1#bolum', '#bolum', 'mailto:ofis@example.com', 'tel:+903120000000']) assert.deepEqual(parts(href).links.map((l) => [l.href, l.target]), [[href, undefined]], href);
+    for (const href of ['https://example.com/a', 'http://example.com']) assert.deepEqual(parts(href).links.map((l) => [l.href, l.target, l.rel]), [[href, '_blank', 'noopener noreferrer']], href);
+  });
+  test('bozuk bağlantı bağlantı olmaz, yazısı kalır', () => {
+    for (const href of ['//example.com', '/\\example.com', '/\\/example.com', '\\\\example.com', '\\/example.com', 'javascript:x', 'data:text/html,x', 'satilik']) {
+      const { links, text } = parts(href);
+      assert.deepEqual(links, [], href);
+      assert.equal(text, 'Bakınız yazı devamı', href);
+    }
   });
 });

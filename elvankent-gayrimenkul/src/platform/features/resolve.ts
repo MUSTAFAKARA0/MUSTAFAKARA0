@@ -76,7 +76,7 @@ export function orgCanMessage(reason: string, key: FeatureKey): string | null {
     case 'plan_feature_missing':
       return `${FEATURE_LABELS[key]} özelliği paketinizde bulunmuyor.`;
     case 'subscription_restricted':
-      return 'Aboneliğiniz kısıtlı: yeni kayıt ve düzenleme kapalı. Görüntüleme, dışa aktarma ve silme açıktır.';
+      return 'Aboneliğiniz kısıtlı: yeni kayıt eklenemez. Görüntüleme, dışa aktarma ve silme açıktır; ayrıca kapatılmadıysa düzenleme de açıktır.';
     case 'organization_inactive':
       return 'Ofis hesabı etkin değil.';
     default:

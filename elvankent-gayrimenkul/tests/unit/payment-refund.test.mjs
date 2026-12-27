@@ -9,7 +9,7 @@ import { runAction } from '@/platform/actions';
 import { officeActorLabel, PLATFORM_ACTOR } from '@/modules/audit/platform-actor';
 import { officePayments, withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { assignOrganizationPlan, setTrialEnd } from '@/modules/billing/plan-assign';
-import { keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
+import { endedLateNote, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
 import { groupRefundHistory, parseRefund, refundableAmount, REFUND_ERRORS, refundErrorField } from '@/modules/billing/refund';
 import { periodPathsAvailable } from '@/modules/billing/rpc-probe';
 import { PLATFORM_ISLEMLERI, PLATFORM_YAPAN } from '../../scripts/ofis-ortak.mjs';
@@ -42,6 +42,15 @@ describe('"Ödeme gecikmiş" ek süreyi yeniden başlatmaz', () => {
     assert.equal(kept(active(at(-3))).since.toISOString(), at(-3));
     for (const sub of [active(at(3)), active(null), trial(at(-3)), trial(at(3)), null, { status: null, trialEndsAt: null, renewalAt: null }]) assert.equal(kept(sub), false);
     assert.equal(kept(gecik(at(-5)), 'active'), false);
+  });
+
+  test('etkin aboneliği görünmeyen ofiste ek süre verilmeyebileceği yazılır; öteki seçimlerde yazılmaz', () => {
+    const biten = [null, 'cancelled', 'expired'].map((status) => ({ status, trialEndsAt: null, renewalAt: null }));
+    for (const sub of [null, ...biten]) {
+      assert.match(endedLateNote(sub, 'past_due'), /etkin aboneliği yok\. Önceki aboneliğinin süresi bittiyse yeniden ek süre verilmeyebilir\./);
+      for (const hedef of ['active', 'trialing']) assert.equal(endedLateNote(sub, hedef), null);
+    }
+    for (const sub of [gecik(at(-5)), gecik(null), active(at(3)), active(at(-3)), trial(at(3))]) assert.equal(endedLateNote(sub, 'past_due'), null);
   });
 
   test('geçiş varken atanır; yokken ek süresi işleyen ofiste hiçbir şey yazılmaz, ilk seçim eskisi gibi çalışır', async () => {

@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/format';
 import { EMPTY_PAYMENT, parseExtensionPayment, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { istanbulDay } from '@/modules/billing/istanbul-day';
-import { currentEnd, initialPlanSelection, isAssignable, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { currentEnd, endedLateNote, initialPlanSelection, isAssignable, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, renewalEndFromDay, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
@@ -105,6 +105,7 @@ function PlanFields({
   const forward = !keptTrialEnd && ((sub !== 'active' || Boolean(renewal)) && movesPeriodForward(existing, target, sub === 'active' ? renewalEndFromDay(renewal) : null, now) || payment.forced);
   const periodClosed = forward && !periodPathsReady;
   const lateStart = keptLateStart(existing, target, now);
+  const endedNote = endedLateNote(existing, target);
   const lateClosed = Boolean(lateStart) && !periodPathsReady;
   const base = end && end.getTime() > now.getTime() ? end : null;
 
@@ -179,6 +180,11 @@ function PlanFields({
       {lateStart && (
         <p data-testid="plan-late-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
           {lateClosed ? PAST_DUE_UNAVAILABLE : lateStart.since && lateStart.since.getTime() > now.getTime() ? `Gecikme ek süresi dönem sonunda (${formatDate(lateStart.since)}) başlar; yeniden seçmek değiştirmez.` : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
+        </p>
+      )}
+      {endedNote && (
+        <p data-testid="plan-late-ended" className="text-[13px] text-muted-foreground sm:col-span-3">
+          {endedNote}
         </p>
       )}
       {sub === 'active' && (

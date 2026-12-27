@@ -76,6 +76,15 @@ export function keptLateStart(sub: CurrentSubscription | null, target: Assignabl
 }
 
 /**
+ * "Ödeme gecikmiş" seçiliyken etkin aboneliği olmayan ofisin notu. Konsol sona ermiş aboneliğin tarihini görmez (platform_organizations yalnız
+ * etkin satırı döner); ek süresi dolmuşsa veritabanı yeniden vermez, bu yüzden kesin değil olasılık yazılır.
+ */
+export function endedLateNote(sub: CurrentSubscription | null, target: AssignableStatus): string | null {
+  if (target !== 'past_due' || isAssignable(sub?.status)) return null;
+  return 'Bu ofisin etkin aboneliği yok. Önceki aboneliğinin süresi bittiyse yeniden ek süre verilmeyebilir.';
+}
+
+/**
  * Atama dönem sonunu İLERİ alıyor mu (Türkiye günü olarak; veritabanı: platform_set_org_plan_typed). İleri alıyorsa ücretsiz / havale
  * seçimi zorunludur. Süresiz aboneliğe bitiş vermek ve "Ödeme gecikmiş" ileri değildir; güncel abonelik ya da bilinen
  * bitiş yoksa verilen her dönem ileridir.

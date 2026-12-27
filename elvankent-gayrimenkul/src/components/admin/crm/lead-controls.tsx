@@ -185,7 +185,7 @@ export function NewAppointmentDialog({
               <Input id="ap-date" name="date" type="date" required />
             </Field>
             <Field label="Saat" htmlFor="ap-time" required>
-              <Input id="ap-time" name="time" type="time" step={900} required />
+              <Input id="ap-time" name="time" type="time" required />
             </Field>
             <Field label="Süre" htmlFor="ap-duration">
               <Select id="ap-duration" name="duration" defaultValue="45">

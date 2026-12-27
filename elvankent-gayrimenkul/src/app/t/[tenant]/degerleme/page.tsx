@@ -5,6 +5,7 @@ import { DirectContact, officeContact } from '@/components/property/direct-conta
 import { LeadForm } from '@/components/forms/lead-form';
 import { pageCanonical, pageShare } from '@/modules/seo/og';
 import { getSiteView, openSiteTenant } from '@/site-config/load';
+import { footerLinkLabel } from '@/site-config/nav';
 import { applyPageSeo, guardSitePage, sitePageSettings } from '@/site-config/pages';
 
 export const revalidate = 300;
@@ -12,7 +13,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: PageProps<'/t/[tenant]/degerleme'>): Promise<Metadata> {
   const tenant = await openSiteTenant((await params).tenant);
   if (!tenant) return {};
-  const title = 'Gayrimenkul değerleme talebi';
+  const title = tenant.siteOnly ? 'Gayrimenkul değerleme' : 'Gayrimenkul değerleme talebi';
   const description = 'Satmak veya kiraya vermek istediğiniz gayrimenkulün bilgilerini paylaşın; bölgedeki güncel piyasa koşullarıyla birlikte değerlendirip size dönüş yapalım.';
   return applyPageSeo(await sitePageSettings(tenant, 'degerleme'), {
     title,
@@ -44,7 +45,7 @@ export default async function ValuationPage({ params }: PageProps<'/t/[tenant]/d
         eyebrow="Mülk sahipleri için"
         title="Gayrimenkulünüzün değerini birlikte belirleyelim"
         description="Satmak veya kiraya vermek istediğiniz gayrimenkulün bilgilerini paylaşın; uzman gözüyle değerlendirip size dönüş yapalım."
-        crumbs={[{ name: 'Değerleme talebi', path: '/degerleme' }]}
+        crumbs={[{ name: footerLinkLabel('/degerleme', 'Değerleme talebi', tenant.siteOnly), path: '/degerleme' }]}
       />
       <div className="container-page grid grid-cols-1 gap-12 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
         <div>

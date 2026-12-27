@@ -13,6 +13,7 @@ import { onlinePaymentStatus } from '@/modules/billing/online-status';
 import { officePayments } from '@/modules/billing/extension-payments-read';
 import { ENTITLEMENT_PHASE_LABELS, eventLabel } from '@/modules/billing/payment-admin';
 import { comparePlans } from '@/modules/billing/plan-compare';
+import { cancellationText } from '@/modules/billing/subscription-strip';
 import { getPlatformContact } from '@/modules/platform/public-contact';
 import { SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
 import { requirePagePermission } from '@/platform/auth/session';
@@ -57,6 +58,7 @@ export default async function SubscriptionPage() {
   const ent = entRes.error ? null : ((entRes.data as { phase: string; enforced: boolean }[] | null)?.[0] ?? null);
   const phase = ent ? ENTITLEMENT_PHASE_LABELS[ent.phase] : null;
   const subLabel = sub ? SUBSCRIPTION_LABELS[sub.status] : null;
+  const cancellation = sub ? cancellationText(sub) : null;
   const plans = plansRes.data ?? [];
   const planName = plans.find((p) => p.id === (sub?.plan_id ?? ctx.plan.id))?.name ?? sub?.plan_id ?? ctx.plan.id ?? 'Plan yok';
   const rows = comparePlans(plans, featuresRes.error ? null : (featuresRes.data ?? []), sub?.plan_id ?? ctx.plan.id);
@@ -211,12 +213,17 @@ export default async function SubscriptionPage() {
                 <span className="text-[17px] font-bold">{planName}</span>
                 {subLabel && <Badge variant={subLabel.tone}>{subLabel.label}</Badge>}
               </p>
-              {phase && (
-                <p data-phase={ent?.phase}>
-                  <span className="font-semibold">Aşama: </span>
-                  <Badge variant={phase.tone}>{phase.label}</Badge>
-                  <span className="mt-1 block text-[12.5px] text-muted-foreground">{ent?.enforced ? phase.hint : 'Abonelik kısıtlamaları şu anda uygulanmıyor.'}</span>
-                </p>
+              {ent && !ent.enforced ? (
+                // Aşama yine de hesaplanır ama uygulanmaz: "Kısıtlı" ya da "Askıda" yazılmaz
+                <p className="text-[12.5px] text-muted-foreground">Abonelik kısıtlamaları şu anda uygulanmıyor.</p>
+              ) : (
+                phase && (
+                  <p data-phase={ent?.phase}>
+                    <span className="font-semibold">Aşama: </span>
+                    <Badge variant={phase.tone}>{phase.label}</Badge>
+                    <span className="mt-1 block text-[12.5px] text-muted-foreground">{phase.hint}</span>
+                  </p>
+                )
               )}
               <dl className="space-y-1.5">
                 {sub?.status === 'trialing' && sub.trial_ends_at && (
@@ -231,10 +238,10 @@ export default async function SubscriptionPage() {
                     {sub?.renewal_at ? formatDate(sub.renewal_at) : '—'}
                   </dd>
                 </div>
-                {sub?.cancelled_at && (
+                {cancellation && (
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">İptal</dt>
-                    <dd>Dönem sonunda sona erecek</dd>
+                    <dd>{cancellation}</dd>
                   </div>
                 )}
               </dl>

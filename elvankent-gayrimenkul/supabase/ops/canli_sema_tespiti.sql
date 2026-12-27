@@ -129,7 +129,8 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'properties' and policyname = 'properties_public_read' and qual like '%listing_closed_visible%')
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_get' and prosrc like '%listing_closed_visible%')),
   (93, 'pending/20270621000001_site_closed_guard.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'submit_lead' and prosrc like '%karay.form.org:%')
-                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'public_tenant_settings' and prosrc like '%active_org_ids%'))
+                                                       and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'public_tenant_settings' and prosrc like '%active_org_ids%')),
+  (94, 'pending/20270622000001_neighborhood_points.sql', to_regclass('public.neighborhood_points_log') is not null)
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

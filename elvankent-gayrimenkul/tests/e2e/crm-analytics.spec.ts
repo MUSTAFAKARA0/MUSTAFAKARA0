@@ -13,6 +13,8 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  AN-E04  Profesyonel: Ekip yok; Başlangıç: Satış "paketinizde yok", Etkileşim çalışır
  *  AN-E05  Talep zaman çizelgesi: devir kayıtları (atandı / devredildi / işlemi yapan)
  *  AN-E06  Mobil (390 / 320 px), tablet (768 px) ve koyu tema: taşma yok
+ *  AN-E07  Yeni randevu penceresi 14.10 gibi saati kabul eder
+ *  AN-E08  Talep geçmişi: sistem kaydında "Sistem" bir kez yazar
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -269,4 +271,38 @@ test('AN-E06 mobil ve koyu tema', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/admin/analitik?sekme=satis');
   await shot(page, 'an-koyu');
+});
+
+test('AN-E07 randevu saati çeyreklere bağlı değil', async ({ page }) => {
+  test.skip(!S.available, 'AN uygulanmamış');
+  await login(page, 'owner');
+  for (const [size, date, time, saved] of [
+    [{ width: 1440, height: 900 }, '2030-03-04', '14:10', '2030-03-04T11:10:00.000Z'],
+    [{ width: 390, height: 844 }, '2030-03-05', '09:07', '2030-03-05T06:07:00.000Z'],
+  ] as const) {
+    await page.setViewportSize(size);
+    await page.goto(`/admin/talepler/${S.ids.l1}`);
+    await page.getByRole('button', { name: 'Ekle', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Yeni randevu' });
+    await dialog.getByLabel('Tarih').fill(date);
+    await dialog.getByLabel('Saat').fill(time);
+    await dialog.getByRole('button', { name: 'Randevuyu kaydet' }).click();
+    await expect(dialog).toHaveCount(0);
+    const rows = await service!.from('appointments').select('scheduled_at').eq('lead_id', S.ids.l1).gte('scheduled_at', `${date}T00:00:00Z`);
+    expect(rows.data?.map((r) => new Date(r.scheduled_at).toISOString())).toEqual([saved]);
+    await service!.from('appointments').delete().eq('lead_id', S.ids.l1).gte('scheduled_at', '2030-01-01T00:00:00Z');
+  }
+});
+
+test('AN-E08 sistem kaydı bir kez "Sistem" yazar', async ({ page }) => {
+  test.skip(!S.available, 'AN uygulanmamış');
+  await login(page, 'owner');
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto(`/admin/talepler/${S.ids.l1}`);
+    const assigned = page.locator('li', { hasText: 'Talep atandı: Deneme Analitik Danışman' }).last();
+    await expect(assigned).toBeVisible();
+    expect((await assigned.innerText()).match(/Sistem/g)).toHaveLength(1);
+    await expect(page.locator('main')).not.toContainText(/Sistem\s*·\s*Sistem/);
+  }
 });

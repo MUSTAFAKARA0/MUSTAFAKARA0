@@ -8,7 +8,7 @@
   - Ölçek düzeltmesi: API istek başına en fazla 1000 satır döndürdüğünden referans veriler 1000'erlik sayfalarla okunur. Panel, mahalleleri seçilen ilçeye göre sunucudan ister; ~50 bin mahallenin tamamı tarayıcıya gönderilmez.
 - Temel kurulumda yüklü veri: Ankara'nın bir bölümü (1 il, 5 ilçe, 15 mahalle). **Başka veri uydurulmadı.**
 - Hazır dosyalar: [il_ilce.csv](../supabase/data/konum/il_ilce.csv) (81 il, 973 ilçe, merkez koordinatlarıyla) ve [mahalle_etimesgut_sincan.csv](../supabase/data/konum/mahalle_etimesgut_sincan.csv) (Ankara Etimesgut 38, Sincan 57 resmî mahalle ve Elvankent semti).
-- İkisini birlikte yükleyen, geri alınabilir geçiş: `supabase/pending/20270616000001_location_data.sql`; canlı için [runbook](../supabase/ops/location_data/README.md). İlk kurulumdaki yanlış Etimesgut noktalarını da düzeltir. İçe aktarma komutu yanlış noktayı **boşaltamaz**; bu iki ilçe için geçişi kullanın.
+- İkisini birlikte yükleyen, geri alınabilir geçiş: `supabase/pending/20270616000001_location_data.sql`; canlı için [runbook](../supabase/ops/location_data/README.md). İlk kurulumdaki yanlış Etimesgut noktalarını da düzeltir. Ardından bekleyen `20270622000001_neighborhood_points.sql` 12 mahallenin noktasını boşaltır, o noktada duran "Sadece mahalle" ilanlarını ilçe merkezine alır ([runbook](../supabase/ops/neighborhood_points/README.md)); CSV dosyası son durumu taşır. İçe aktarma komutu yanlış noktayı **boşaltamaz**; bu iki ilçe için geçişi kullanın.
 
 ## Veri kaynağı (siz seçip indirmelisiniz)
 
@@ -106,7 +106,7 @@ Sorgu 1.055 öge döndürdü: 1.027'si 973 ilçeye eşlendi (54 ilçenin birden 
 | Lisans | Mahalle adı olgusal bilgidir; sayfadan yalnız adlar okundu. Kişi bilgisi ve sayfalardaki harita bağlantıları alınmadı | CC0 1.0: https://www.wikidata.org/wiki/Wikidata:Licensing |
 | Erişim | 2026-12-24 | 2026-12-23 |
 
-**Nokta kuralı:** nokta yalnız, yakınında aynı adlı ya da o mahalleye bağlı ikinci bir Wikidata ögesi varsa yazıldı: 19 mahalle. Kalan 76 mahalle **koordinatsızdır**; harita ilçe merkezini gösterir. Bunların 70'inde tek ve kaynağı belirtilmemiş bir Wikidata noktası, 5'inde Google Maps'e dayanan bir nokta vardı (kullanılmadı); 1'i komşularıyla tutarsızdı.
+**Nokta kuralı:** nokta yalnız, yakınında aynı adlı ya da o mahalleye bağlı ikinci bir Wikidata ögesi varsa yazıldı: 19 mahalle. Bunların 12'sinin noktası `neighborhood_points` geçişiyle boşaltılır; 7 mahalle ve Elvankent noktalı kalır, 88 mahalle **koordinatsızdır** ve harita ilçe merkezini gösterir. İlk yüklemede noktası yazılmayan 76 mahallenin 70'inde tek ve kaynağı belirtilmemiş bir Wikidata noktası, 5'inde Google Maps'e dayanan bir nokta vardı (kullanılmadı); 1'i komşularıyla tutarsızdı.
 
 **Bilinen sınırlar:**
 - Yazılan noktalardan dördü (Bacı, Hisarlıkaya, Malıköy, Türkobası) Wikidata'da GeoNames/GNS'e atıflıdır. GeoNames CC BY 4.0 ile yayımlanır; atıf: https://www.geonames.org

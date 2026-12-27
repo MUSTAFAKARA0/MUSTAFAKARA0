@@ -199,7 +199,7 @@ function sampleListing(cards: PropertyCard[], options: HomeData['options'], city
     route: { path: '/ilanlar', preset: {}, heading: 'Tüm ilanlar', label: 'Tüm ilanlar', description: `${area}satılık ve kiralık konut, ticari gayrimenkul ve arsa ilanları.`.trim() },
     query: parseListingQuery({}, {}),
     options,
-    result: { items: cards, total: cards.length, page: 1, pageCount: 1 },
+    result: { items: cards, total: cards.length, page: 1, pageCount: 1, foreignCount: 0 },
     regionPage: null,
     hrefFor: () => '/ilanlar',
   };

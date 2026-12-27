@@ -17,7 +17,7 @@ import { formatPhoneDisplay } from '@/lib/format';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
-import { isHrefAvailable } from '@/site-config/nav';
+import { footerLinkLabel, isHrefAvailable } from '@/site-config/nav';
 import { cn } from '@/lib/utils';
 import type { SiteView } from '@/site-config/load';
 
@@ -59,7 +59,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
   const companyLinks = [
     { href: '/hakkimizda', label: 'Hakkımızda' },
     { href: '/hizmetlerimiz', label: 'Hizmetlerimiz' },
-    { href: '/degerleme', label: 'Değerleme talebi' },
+    { href: '/degerleme', label: footerLinkLabel('/degerleme', 'Değerleme talebi', tenant.siteOnly) },
     ...(hasBlog ? [{ href: '/blog', label: 'Rehber' }] : []),
     { href: '/iletisim', label: 'İletişim' },
   ];
@@ -75,7 +75,7 @@ export function SiteFooter({ tenant, regions, hasBlog, view }: { tenant: Tenant;
     ? f.columns.map((c) => ({
         id: c.id,
         title: c.title,
-        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, external: /^https?:/.test(l.href) })),
+        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: footerLinkLabel(l.href, l.label, tenant.siteOnly), external: /^https?:/.test(l.href) })),
       }))
     : [
         { id: 'ilanlar', title: 'İlanlar', links: listingLinks },

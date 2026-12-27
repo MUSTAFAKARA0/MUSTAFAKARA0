@@ -8,6 +8,9 @@
  *   FU-05  demo e-posta koruması: demo ofiste yalnız ayrılmış test alan adları
  *   FU-06  sunucu katmanı bağlantısı: özellik kontrolleri merkezi anahtarlarla; eski plan bayrağı panelde kullanılmıyor
  *   FU-07  her anahtarın veritabanı sahibi tanımlı; 'db_trigger' anahtarları migration'da tetikleyiciyle korunuyor
+ *   FU-08  beş açıklama kurala ve ekrandaki adlara uyar: kısıtlı abonelikte düzenleme yalnız ayrıca kilitlenince kapalıdır
+ *   FU-09  süresi bitmiş ofiste kapanan bölümler "askıda" demez
+ *   FU-10  panel açıklamaları abonelik kısıtlamasından koşulsuz söz etmez
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -90,6 +93,49 @@ describe('FU merkezi özellik matrisi', () => {
     assert.equal(isFeatureKey('crm.leads'), true);
     assert.equal(isFeatureKey('crm.leads '), false);
     assert.equal(isFeatureKey(undefined), false);
+  });
+
+  test('FU-08 açıklamalar kurala ve ekrandaki adlara uyar', () => {
+    const src = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+    // Kısıtlı abonelik: düzenleme açıktır, yalnız restricted_edit_lock ile kapanır (docs/OPS02_ABONELIK_DURUMLARI.md §2)
+    const kisitli = orgCanMessage('subscription_restricted', 'crm.tasks');
+    const db = /subscription_restricted: '([^']+)'/.exec(src('platform/actions.ts'))[1];
+    for (const m of [kisitli, db]) {
+      assert.match(m, /ayrıca kapatılmadıysa/, m);
+      assert.doesNotMatch(m, /düzenleme kapalı|görüntüleyebilir, düzenleyebilir/, m);
+    }
+    assert.match(kisitli, /yeni kayıt eklenemez/);
+    // İki adımlı doğrulama: korunan şey şifredir, ele geçirilmiş hesap değil
+    const hesap = src('app/admin/(panel)/hesap/page.tsx');
+    assert.match(hesap, /Şifreniz başkasının eline geçse bile bu kod olmadan panele girilemez\./);
+    assert.doesNotMatch(hesap, /Hesabınız ele geçirilse bile/);
+    // Müşteriler sayfasının bölge süzgeci vardır
+    const radar = src('components/admin/radar/radar-sections.tsx');
+    assert.doesNotMatch(radar, /bölge süzgeci desteklemediği/);
+    assert.match(radar, /Müşteriler sayfasındaki il, ilçe ve mahalle süzgecini/);
+    for (const ad of ['il', 'ilce', 'mahalle']) assert.match(src('components/admin/region-filter-fields.tsx'), new RegExp(`name(: |=)['"]${ad}['"]`), ad);
+    // Konsolun kutusunda olmayan seçenek adı yazılmaz
+    const acilis = src('modules/platform/provisioning.ts');
+    const durum = src('components/platform/site/status-form.tsx');
+    const [, alan, secenek] = /"([^"]+)" alanında "([^"]+)" seçeneğini/.exec(acilis);
+    assert.ok(durum.includes(`label="${alan}"`) && durum.includes(`>${secenek}</option>`), `${alan} / ${secenek}`);
+  });
+
+  test('FU-09 süresi bitmiş ofiste kapanan bölümler "askıda" demez: kısıtlama kapalıyken de kapanırlar', () => {
+    const src = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+    for (const f of ['app/admin/(panel)/eslesmeler/page.tsx', 'app/admin/(panel)/analitik/page.tsx', 'components/admin/crm/match-results.tsx', 'components/admin/radar/radar-gap.tsx']) {
+      const text = src(f).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      assert.doesNotMatch(text, /askıda/i, f);
+      assert.match(text, /Abonelik ya da deneme süreniz bittiği için/, f);
+    }
+  });
+
+  test('FU-10 panel, abonelik kısıtlı mı bakmadan kısıtlamadan söz etmez', () => {
+    const src = (f) => readFileSync(new URL(`../../src/app/admin/(panel)/${f}`, import.meta.url), 'utf8');
+    for (const f of ['kullanicilar/page.tsx', 'musteriler/[id]/page.tsx', 'satis/asamalar/page.tsx']) assert.doesNotMatch(src(f), /['"][^'"\n]*kısıtlı[^'"\n]*['"]/i, f);
+    assert.match(src('musteriler/[id]/page.tsx'), /description="Açık talepler de yeni sorumluya geçer\."/);
+    // Yazılamamasının nedeni geçici okuma hatası da olabilir (platform/features/resolve.ts)
+    assert.match(src('satis/asamalar/page.tsx'), /'Aşamalar şu anda değiştirilemez\.'/);
   });
 
   test('FU-04 orgCanMessage', () => {

@@ -19,6 +19,8 @@
  *   OTS-13  tutarı yazılmamış ödeme satırı (elle dönem uzatma): ayrı sayılır, seçim yapılmadan silinmez; "sil" ve "sakla" ayrı ayrı uygulanır
  *   OTS-15  teslim paketinde uzatmanın yalnız geçerli değeri vardır; özgün değer, belge numarası, yazan, tür, düzeltme ve iade işlem kaydı yoktur;
  *           iadenin yalnız geçerli tutarı ve tarihi verilir, platform işleminin yapanı "KARAYS" yazar
+ *   OTS-16  "Yalnız site ve ilan" kipinde okuma notu müşteri verisinden söz etmez
+ *   OTS-17  ofisin üyesi olmayan kişinin kimlik numarası hiçbir tabloda pakete girmez; üyenin ve ayrılmış üyenin numarası, satır ve sütun sayısı aynen; silme geçer
  *   OTS-14  uzatma türü: geçerli türü ücretsiz olan kayıt ödeme sayılmaz ve kalmaz; havale tutarı, tarihi, numarası ve düzeltme zinciriyle
  *           seçimden bağımsız kalır; kişi ve neden kalmaz; aynı ofiste türsüz eski satır için soru sürer; süre ödeme tarihinden sayılır
  */
@@ -369,6 +371,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       assert.match(readFileSync(path.join(paket, `okunur/${f}.csv`), 'utf8'), new RegExp(`${isaret.a} ${yazi}`), f);
     assert.equal(readFileSync(path.join(paket, 'okunur/uyeler.csv'), 'utf8').trim().split('\r\n').length, 7);
 
+    assert.match(readFileSync(path.join(paket, 'OKU-BENI.txt'), 'utf8'), /Bu klasör müşterilerinizin kişisel verilerini içerir\./);
     const hepsi = dosyalari(paket).filter((f) => /\.(csv|json|txt)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
     const yasak = { 'sunum jetonu': A.jeton, özet: A.sirOzeti, 'öteki ofis': isaret.b, 'öteki ofis kimliği': B.id, 'servis anahtarı': process.env.SUPABASE_SERVICE_ROLE_KEY, 'parola özeti': '$2a$', 'iç not': 'PLATFORM-ICNOT' };
     for (const [ne, deger] of Object.entries(yasak)) assert.ok(!hepsi.includes(deger), `pakette olmamalı: ${ne}`);
@@ -377,6 +380,23 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
 
     const ikinci = await kos('ofis-teslim', [...kimlikli(A), `--cikti=${paket}`]);
     assert.equal(ikinci.kod, 2, 'var olan paketin üstüne yazılmaz');
+  });
+
+  test('OTS-16 · "Yalnız site ve ilan" kipindeki ofisin okuma notu müşteri verisinden söz etmez', async (t) => {
+    if (psql(`select to_regprocedure('public.public_site_only(uuid)') is not null`) !== 't') {
+      if (process.env.CI) throw new Error('CI: site_only geçişi uygulanmamış');
+      return t.skip('site_only (bekleyen) bu veritabanında uygulanmamış');
+    }
+    const o = await w.org('kipli', { sahip: 'owner' });
+    o.slug = `ofistest-${w.run}-kipli`;
+    ok(await service.from('org_feature_grants').insert({ organization_id: o.id, feature_key: 'org.site_only', enabled: true, reason: 'Teslim testi' }));
+    const paket = path.join(klasor, 'paket-kipli');
+    const r = await kos('ofis-teslim', [...kimlikli(o), `--cikti=${paket}`]);
+    assert.equal(r.kod, 0, r.cikti);
+    const not = readFileSync(path.join(paket, 'OKU-BENI.txt'), 'utf8');
+    assert.match(not, /Bu klasör ofisinizin kayıtlarını ve üyelerinizin kişisel verilerini içerir\./);
+    assert.doesNotMatch(not, /müşterilerinizin/);
+    rmSync(paket, { recursive: true, force: true });
   });
 
   test('OTS-03 · kuru çalışma sayar, engelleri yazar, hiçbir şeyi değiştirmez', async () => {
@@ -792,6 +812,87 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     const kuru = await kos('ofis-sil', [...kimlikli(o), `--paket=${p}`, ...YEDEK(), '--eksik-dosya-kabul=1', '--tutarsiz-odeme=sil']);
     assert.equal(kuru.kod, 0, kuru.cikti);
     assert.match(kuru.cikti, /Engel yok/);
+  });
+
+  test('OTS-17 · ofisin üyesi olmayan kişinin kimlik numarası pakete girmez; ofisin kişileri ve sayımlar aynen kalır', async () => {
+    const o = await w.org('y', { sahip: 'owner', danisman: 'agent', ayrilan: 'agent' });
+    o.slug = `ofistest-${w.run}-y`;
+    await doldur(o, o.u.danisman.id, `ISARETY${w.run}`);
+    const yonetici = await w.user('y-karays');
+    const eskiYonetici = await w.user('y-eski-karays');
+    psql(`update public.profiles set is_super_admin = true where id = '${yonetici.id}'`);
+    ok(await service.from('organization_members').delete().eq('organization_id', o.id).eq('user_id', o.u.ayrilan.id));
+    psql(`update public.pages set updated_by = '${o.u.ayrilan.id}' where organization_id = '${o.id}';
+      insert into public.audit_logs (organization_id, actor_id, actor_label, action, target_type, target_id, metadata) values
+        ('${o.id}', '${o.u.sahip.id}', 'Ofis Sahibi', 'member.updated', 'user', '${o.u.danisman.id}', jsonb_build_object('kisi', '${o.u.danisman.id}')),
+        ('${o.id}', '${o.u.sahip.id}', 'Ofis Sahibi', 'member.updated', 'user', '${yonetici.id}', jsonb_build_object('kisi', '${yonetici.id}', 'liste', jsonb_build_array('${eskiYonetici.id}', '${o.u.ayrilan.id}')));
+      update public.customers set notes = 'kayit "${yonetici.id}' where organization_id = '${o.id}';
+      update public.organizations set status = 'cancelled' where id = '${o.id}';`);
+    // Hesabı gösteren BÜTÜN sütunlar şemadan bulunur: elle tutulan liste yeni sütunu kaçırırdı
+    const sutunlar = psql(`select c.relname || ' ' || a.attname from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_attribute a on a.attrelid = c.oid and a.attnum = k.conkey[1]
+      where k.contype = 'f' and c.relnamespace = 'public'::regnamespace and k.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+        and exists (select 1 from pg_attribute s where s.attrelid = c.oid and s.attname = 'organization_id') and (c.relname, a.attname) <> ('organization_members', 'user_id') order by 1`).split('\n').map((x) => x.split(' '));
+    assert.ok(sutunlar.length > 40, `${sutunlar.length} sütun`);
+
+    const kontrol = async (isim, yabancilar) => {
+      const once = ofisOzeti(o);
+      const p = await teslimEt(o, isim);
+      assert.deepEqual(ofisOzeti(o), once, 'teslim yalnız okur');
+      for (const f of dosyalari(p).filter((x) => /\.(csv|json|txt)$/.test(x))) for (const y of yabancilar) assert.ok(!readFileSync(f, 'utf8').includes(y), `${path.relative(p, f)}: ofis dışından kişinin numarası`);
+      const icerik = JSON.parse(readFileSync(path.join(p, 'icerik.json'), 'utf8'));
+      const bosalan = [];
+      for (const t of icerik.tablolar.filter((x) => x.teslim)) {
+        const pakette = JSON.parse(readFileSync(path.join(p, 'json', `${t.ad}.json`), 'utf8'));
+        assert.equal(t.satir, Number(once[t.ad].split('|')[0]), t.ad);
+        assert.equal(pakette.length, t.satir - (t.haric_satir ?? 0), t.ad);
+        // Boşalan alan dışında satır veritabanındakiyle birebir; sütunlar eksilmez
+        const vt = new Map(oku(`select to_jsonb(x) from public."${t.ad}" x where ${t.ad === 'organizations' ? 'id' : 'organization_id'} = '${o.id}'`).map((x) => [JSON.stringify([x.id, x.key, x.feature_id, x.property_id]), x]));
+        for (const satir of pakette) {
+          const asil = vt.get(JSON.stringify([satir.id, satir.key, satir.feature_id, satir.property_id]));
+          if (!asil) continue;
+          for (const [k, v] of Object.entries(satir)) {
+            const uyeninki = asil[k];
+            if (yabancilar.includes(uyeninki)) {
+              assert.equal(v, null, `${t.ad}.${k}`);
+              bosalan.push(`${t.ad}.${k}`);
+            } else if (sutunlar.some(([a, b]) => a === t.ad && b === k) && t.ad !== 'audit_logs' && t.ad !== 'subscription_payment_events') assert.equal(v, uyeninki, `${t.ad}.${k}: ofisin kendi kişisi aynen`);
+          }
+        }
+        const [baslik] = readFileSync(path.join(p, 'tablolar', `${t.ad}.csv`), 'utf8').replace(/^\ufeff/, '').split('\r\n');
+        if (pakette.length) assert.deepEqual(baslik.split(';').sort(), Object.keys(pakette[0]).sort(), `${t.ad}: sütunlar`);
+      }
+      return { p, bosalan, json: (ad) => JSON.parse(readFileSync(path.join(p, 'json', `${ad}.json`), 'utf8')) };
+    };
+
+    const ilk = await kontrol('paket-yabanci-1', [yonetici.id, eskiYonetici.id]);
+    assert.equal(ilk.json('pages').find((x) => x.key === 'about').updated_by, o.u.ayrilan.id, 'ayrılmış üye ofisin kendi kişisidir');
+    assert.equal(ilk.json('customers')[0].created_by, o.u.danisman.id);
+    assert.deepEqual([...new Set(ilk.json('customers').map((x) => x.notes))], ['kayit "KARAYS'], 'metnin sonundaki numara paketi bozmaz');
+    const islem = ilk.json('audit_logs').filter((x) => x.action === 'member.updated' && x.metadata?.kisi !== undefined);
+    assert.deepEqual(islem.map((x) => [x.target_id, x.metadata]), [
+      [o.u.danisman.id, { kisi: o.u.danisman.id }],
+      [null, { kisi: null, liste: [null, o.u.ayrilan.id] }],
+    ]);
+
+    // Her "kim yaptı" sütununa ofis dışından biri yazılır: şu anki ve eski KARAYS yöneticisi sırayla (davetin hesabı
+    // silmeye adaydır, oraya silinmeyen şu anki yönetici yazılır)
+    const kim = (t, i) => (i % 2 || /invit/.test(t) ? yonetici.id : eskiYonetici.id);
+    psql(`begin; set local session_replication_role = replica;
+      ${sutunlar.map(([t, s], i) => `update public."${t}" set "${s}" = '${kim(t, i)}' where organization_id = '${o.id}';`).join('\n')}
+      update public.notifications set dedupe_key = 'ofis-testi:${yonetici.id}:' || id where organization_id = '${o.id}'; commit;`);
+    const son = await kontrol('paket-yabanci-2', [yonetici.id, eskiYonetici.id]);
+    for (const ad of ['organization_member_invites.invited_by', 'organization_design_families.granted_by', 'organization_settings.updated_by', 'organization_members.created_by', 'pages.updated_by', 'media_assets.created_by', 'favorites.user_id', 'notifications.user_id'])
+      assert.ok(son.bosalan.includes(ad), `${ad} boşalmalı`);
+    assert.equal(son.json('organization_members').length, 2);
+
+    // Boşalan alanlar silmenin sayım ve özet denetimini bozmaz
+    const giden = [o.u.sahip.id, o.u.danisman.id];
+    const dis = disOzet(o, giden);
+    const r = await sil(o, son.p);
+    assert.equal(r.kod, 0, r.cikti);
+    assert.deepEqual(dolular(ofisOzeti(o)), []);
+    assert.deepEqual(disOzet(o, giden), dis, 'öteki ofisler değişmedi');
+    assert.equal(psql(`select count(*) from auth.users where id in ('${[yonetici.id, eskiYonetici.id].join("', '")}')`), '2', 'ofis dışındaki hesaplar durur');
   });
 
   test('OTS-14 · ücretsiz uzatma ödeme sayılmaz, havale en az ödeme bilgisiyle kalır; türü seçilmemiş eski satır yine sorulur', async (t) => {

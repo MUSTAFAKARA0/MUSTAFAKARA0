@@ -21,7 +21,7 @@ import {
   setMemberStatus,
 } from '@/app/actions/admin-users';
 import { memberDialogTitle } from '@/components/admin/users/member-dialog-title';
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
+import { roleDescription, ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 
 /**
  * Geçici şifre: YALNIZ yalıtılmış eski şema test ortamındaki üye ekleme yolu (createMemberLegacy, e-posta yapılandırılmamış)
@@ -62,7 +62,7 @@ function TemporaryPassword({ email, password, label = 'E-posta' }: { email: stri
   );
 }
 
-export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; disabledReason?: string }) {
+export function NewMemberDialog({ roles, siteOnly, disabledReason }: { roles: OrgRole[]; siteOnly: boolean; disabledReason?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -163,7 +163,7 @@ export function NewMemberDialog({ roles, disabledReason }: { roles: OrgRole[]; d
             <Field label="E-posta" htmlFor="nm-email" required error={errors.email} hint="Giriş için kullanılır.">
               <Input id="nm-email" name="email" type="email" maxLength={160} autoComplete="off" required />
             </Field>
-            <Field label="Rol" htmlFor="nm-role" hint={ROLE_DESCRIPTIONS[role]} error={errors.role}>
+            <Field label="Rol" htmlFor="nm-role" hint={roleDescription(role, siteOnly)} error={errors.role}>
               <Select id="nm-role" value={role} onChange={(e) => setRole(e.target.value as OrgRole)}>
                 {roles.map((r) => (
                   <option key={r} value={r}>

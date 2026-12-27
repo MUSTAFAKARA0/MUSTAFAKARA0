@@ -17,6 +17,11 @@ import { actionAnswer } from './action-answer';
  *  LD-04  her tasarım ailesinde brüt, net, ada ve parsel görünür; boş alanın satırı çıkmaz; açık adres ve gerçek nokta sayfada yok
  *  LD-06  isteğe bağlı bilgiler: türe göre alanlar, sitede ve broşürde satır, kopyada değer; geçiş yokken alan çıkmaz ve kayıt çalışır
  *  LD-05  ada / parsel liste, ana sayfa, harita, karşılaştırma, arama motoru verisi, önizleme ve yayından kalkan ilanda yok
+ *  LD-07  ilan listesi süzgeci: art arda yapılan değişiklikler birbirini silmez, boş alandan çıkmak ikinci kez gezinmez, alanlar adresle uyumlu
+ *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
+ *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
+ *  LD-10  aynı başlık "benzer ilanlar" kartında da taşmaz; beş kart düzeninin hepsi denenir
+ *  LD-11  fiyat süzgeci yalnız ₺ ilanları gösterir; dışarıda dövizli ilan kaldıysa site ve panel aynı notu yazar
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -30,6 +35,7 @@ const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Ld-${randomBytes(6).toString('hex')}-7d`;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
+const LONG = `Satılık${'çokuzunbaşlık'.repeat(5)}`;
 const BLOCK = `ADA${RUN}`;
 const PARCEL = `PRS${RUN}`;
 const ADDRESS = `Gizli Sokak ${RUN}`;
@@ -337,4 +343,223 @@ test('LD-05 ada / parsel yalnız yayındaki ilanın sayfasında', async ({ page,
   expect((await page.goto(site('panel', `/onizleme/ilan/${O.panel.props.Taslak.id}`)))?.status()).toBe(200);
   await expect.poll(() => facts(page)).toEqual(['150 m²', '125 m²', null, null]);
   clean(await page.content(), 'panel önizlemesi');
+});
+
+test('LD-07 ilan listesi süzgecinde art arda yapılan değişikliklerin hepsi kalır', async ({ page }) => {
+  test.setTimeout(150_000);
+  // Süzgecin kendi gezinmeleri `gate` açılana kadar yanıtsız bekler: ikinci değişiklik kesin olarak ilki sürerken yapılır
+  let gate = Promise.resolve();
+  let open = () => {};
+  const asked: string[] = [];
+  const hold = () => {
+    asked.length = 0;
+    gate = new Promise<void>((resolve) => (open = resolve));
+  };
+  await page.clock.install();
+  await login(page);
+  await page.route((u) => u.pathname === '/admin/ilanlar', async (route) => {
+    const h = route.request().headers();
+    if (h.rsc && !h['next-router-prefetch']) {
+      asked.push(new URL(route.request().url()).search);
+      await gate;
+    }
+    await route.continue().catch(() => {}); // yerini yeni gezinmeye bırakan istek iptal edilmiştir
+  });
+  const [q, min, max] = [page.locator('#listing-search'), page.getByLabel('En düşük fiyat'), page.getByLabel('En yüksek fiyat')];
+  const [type, date, category] = ['İlan türü', 'Eklenme tarihi', 'Kategori'].map((l) => page.getByLabel(l, { exact: true }));
+  const visit = async (path: string) => {
+    await page.goto(path);
+    await expect(min).toBeVisible();
+    await page.waitForFunction(() => Object.keys(document.querySelector('#listing-search') ?? {}).some((k) => k.startsWith('__reactProps')));
+  };
+  const query = () => Object.fromEntries([...new URL(page.url()).searchParams].filter(([k]) => k !== '_rsc'));
+
+  for (const size of [DESKTOP, PHONE]) {
+    await page.setViewportSize(size);
+    const at = `${size.width}`;
+    // En düşük ve en yüksek art arda
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1000000');
+    await min.press('Tab');
+    await expect(max).toBeFocused();
+    await max.fill('2000000');
+    await max.press('Tab');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1000000', fiyat_max: '2000000' });
+    await expect(min).toHaveValue('1.000.000');
+    await expect(max).toHaveValue('2.000.000');
+
+    // Tek fiyat, iki kez Tab: uygulanır ve boş alandan çıkmak yeniden gezinmez
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1500000');
+    await min.press('Tab');
+    await max.press('Tab');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1500000' });
+    await expect(min).toHaveValue('1.500.000');
+    expect(asked.filter((s) => s.includes('fiyat_')), `${at}: tek gezinme`).toHaveLength(1);
+
+    // Fiyat, seçim kutuları ve arama birbirini silmez
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1200000');
+    await min.press('Tab');
+    await type.selectOption('sale');
+    await category.selectOption('konut');
+    await q.fill('deneme');
+    await page.clock.fastForward(1000);
+    await date.selectOption('30');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1200000', tip: 'sale', kategori: 'konut', q: 'deneme', tarih: '30' });
+
+    // Temizle: bekleyen gezinme ve bekleyen arama geri gelmez; durum sekmesi kalır
+    await visit('/admin/ilanlar?durum=published&tip=sale');
+    hold();
+    await category.selectOption('konut');
+    await q.fill('geri gelmesin');
+    await page.getByRole('button', { name: 'Filtreleri temizle' }).click();
+    await page.clock.fastForward(1000);
+    open();
+    await expect.poll(query, { message: at }).toEqual({ durum: 'published' });
+    await expect(q).toHaveValue('');
+    expect(asked.some((s) => s.includes('q=')), `${at}: temizlenen arama gönderilmez`).toBe(false);
+
+    // Adres dışarıdan değişirse (bağlantı, geri tuşu) alanlar ona uyar
+    await visit('/admin/ilanlar?fiyat_min=1100000&q=deneme');
+    hold();
+    open();
+    await page.evaluate(() => {
+      const a = [...document.querySelectorAll<HTMLAnchorElement>('main a[href*="durum=draft"]')][0];
+      a.click();
+    });
+    await expect.poll(query, { message: at }).toEqual({ durum: 'draft' });
+    await expect(min).toHaveValue('');
+    await expect(q).toHaveValue('');
+    await min.fill('1300000');
+    await min.press('Tab');
+    await expect.poll(() => query().fiyat_min, { message: at }).toBe('1300000');
+    await page.goBack();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1100000', q: 'deneme' });
+    await expect(min).toHaveValue('1.100.000');
+    await expect(q).toHaveValue('deneme');
+    await expect(max).toHaveValue('');
+  }
+});
+
+test('LD-08 broşür telefonda okunur; masaüstü ve baskı üç sütun', async ({ page }) => {
+  await login(page);
+  await page.goto(`/admin/ilanlar/${O.panel.props.Netsiz.id}/brosur`);
+  const facts = page.locator('main dl');
+  const qr = page.getByRole('img', { name: 'İlan sayfasının QR kodu' });
+  const shape = async () => {
+    const [box, code] = [(await facts.boundingBox())!, (await qr.boundingBox())!];
+    return { columns: await facts.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length), width: box.width, beside: code.x >= box.x + box.width };
+  };
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const s = await shape();
+    expect(s.columns, `${width}`).toBe(2);
+    expect(s.beside, `${width}: QR altta`).toBe(false);
+    expect(s.width, `${width}: kutu genişliği`).toBeGreaterThan(width * 0.65);
+    await noOverflow(page, `broşür ${width}`);
+  }
+  // Baskı, ekran telefon genişliğindeyken de aynı kalır
+  await page.emulateMedia({ media: 'print' });
+  expect(await shape()).toMatchObject({ columns: 3, beside: true });
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize(DESKTOP);
+  expect(await shape()).toMatchObject({ columns: 3, beside: true });
+});
+
+test('LD-09 çok uzun tek sözcüklü başlık 360 px ekranda taşmaz', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const bad: string[] = [];
+  for (const [i, f] of CATALOG.entries()) {
+    await listing(`aile${i}`, 'Uzun', { title: LONG, gross_m2: 99, status: 'published' });
+    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.Uzun.slug}`)))?.status(), f.id).toBe(200);
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toHaveText(LONG);
+    const over = await h1.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Math.max(range.getBoundingClientRect().right - document.documentElement.clientWidth, el.scrollWidth - el.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    });
+    if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
+  }
+  expect(bad).toEqual([]);
+});
+
+test('LD-10 çok uzun tek sözcüklü başlık benzer ilan kartında 360 px ekranda taşmaz', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const title = `Kiralık${'çokuzunbaşlık'.repeat(5)}`;
+  const bad: string[] = [];
+  const layouts = new Set<string>();
+  for (const [i, f] of CATALOG.entries()) {
+    await listing(`aile${i}`, 'UzunKart', { title, gross_m2: 99, status: 'published' });
+    // Sayfası daha önce açılmamış ilan: önbellekteki sayfada yeni kart görünmez
+    await listing(`aile${i}`, 'KartAna', { gross_m2: 99, status: 'published' });
+    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.KartAna.slug}`)))?.status(), f.id).toBe(200);
+    const heading = page.locator('section[aria-labelledby="benzer"] .property-card h3').filter({ hasText: title });
+    await expect(heading, f.id).toHaveCount(1);
+    layouts.add((await page.locator('[data-site-card-layout]').first().getAttribute('data-site-card-layout')) ?? 'yok');
+    const over = await heading.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('a')!.firstChild!);
+      const card = el.closest('.property-card')!.getBoundingClientRect();
+      return Math.max(range.getBoundingClientRect().right - card.right, card.right - document.documentElement.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    });
+    if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
+  }
+  expect([...layouts].sort()).toEqual(['compact', 'editorial', 'horizontal', 'overlay', 'standard']);
+  expect(bad).toEqual([]);
+});
+
+test('LD-11 fiyat süzgeci yalnız ₺ ilanlar; dövizli ilan dışarıda kaldıysa sitede ve panelde aynı not', async ({ page }) => {
+  await listing('panel', 'Dolarlı', { price: 1200000, currency: 'USD', gross_m2: 88, status: 'published' });
+  await listing('panel', 'Euro taslak', { price: 300, currency: 'EUR', gross_m2: 88 });
+  const note = page.getByTestId('currency-note');
+  const text = (n: number) => `Fiyat filtresi yalnız ₺ ilanları gösterir. Dövizli ${n} ilan sonuçlara girmedi.`;
+  const card = (name: string) => page.locator('main').getByRole('link', { name: new RegExp(`${name} deneme ilanı`) }).first();
+  await login(page);
+  for (const size of [DESKTOP, { width: 360, height: 800 }]) {
+    await page.setViewportSize(size);
+    // Site: tutarı aralıkta olan dolarlı ilan da ₺ aralığına girmez
+    await page.goto(site('panel', '/ilanlar?fiyat_min=1000000&fiyat_max=2000000'));
+    await expect(card('Yayinda')).toBeVisible();
+    await expect(note).toHaveText(text(1));
+    await expect(card('Dolarlı')).toHaveCount(0);
+    await noOverflow(page, `site fiyat ${size.width}`);
+    // Sonuç yokken de yazar; öteki süzgece uymayan dövizli ilan ve fiyatsız arama not çıkarmaz
+    await page.goto(site('panel', '/ilanlar?fiyat_min=999999999999'));
+    await expect(page.getByRole('heading', { name: 'Hiç ilan bulunamadı' })).toBeVisible();
+    await expect(note).toHaveText(text(1));
+    await page.goto(site('panel', '/arsa?fiyat_min=1000000'));
+    await expect(card('Tarla')).toBeVisible();
+    await expect(note).toHaveCount(0);
+    await page.goto(site('panel', '/ilanlar?m2_min=80&m2_max=90'));
+    await expect(card('Dolarlı')).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Panel: durum sekmesi sayımda da geçerli
+    await page.goto('/admin/ilanlar?fiyat_min=100&fiyat_max=2000000');
+    await expect(note).toHaveText(text(2));
+    await expect(card('Yayinda')).toBeVisible();
+    await expect(card('Dolarlı')).toHaveCount(0);
+    await noOverflow(page, `panel fiyat ${size.width}`);
+    // 0 süzgeç değildir: dövizli ilan listede kalır, not çıkmaz
+    for (const path of [site('panel', '/ilanlar?fiyat_min=0'), '/admin/ilanlar?fiyat_min=0']) {
+      await page.goto(path);
+      await expect(card('Dolarlı')).toBeVisible();
+      await expect(note).toHaveCount(0);
+    }
+    await page.goto('/admin/ilanlar?durum=published&fiyat_min=100');
+    await expect(note).toHaveText(text(1));
+    await page.goto('/admin/ilanlar?durum=published');
+    await expect(card('Dolarlı')).toBeVisible();
+    await expect(note).toHaveCount(0);
+  }
 });

@@ -65,7 +65,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   if (!ctx.profile.passwordChangeRequired && shouldRedirectToSetup(setup, ctx.can('settings.manage'))) redirect('/admin/kurulum');
   // "Verilerinizi indirin" Ayarlar › Veri dışa aktarma'ya gider: o sayfa settings.manage, dışa aktarma data.export ister
   const canExport = ctx.can('data.export') && ctx.can('settings.manage');
-  const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport });
+  const strip = entitlementNotice(entitlement, { canExport }) ?? subscriptionStrip(subscription, { canExport, policy: entitlement });
   const nav = filterNav(ctx.can, ctx.hasFeature, ctx.siteOnly);
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;

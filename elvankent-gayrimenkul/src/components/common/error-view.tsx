@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-/** Profesyonel 404 görünümü */
+/** Profesyonel 404 görünümü. Varsayılan metin genel sayfa içindir; ilan adresi kendi metnini verir (ilan/[slug]/not-found.tsx) */
 export function NotFoundView({
-  title = 'Aradığınız gayrimenkul bulunamadı.',
-  description = 'Sayfa taşınmış, ilan yayından kaldırılmış veya adres hatalı yazılmış olabilir. Güncel ilanlarımıza göz atabilirsiniz.',
+  title = 'Aradığınız sayfa bulunamadı.',
+  description = 'Sayfa taşınmış veya adres hatalı yazılmış olabilir. Güncel ilanlarımıza göz atabilirsiniz.',
   homeHref = '/',
   listings = true,
   children,

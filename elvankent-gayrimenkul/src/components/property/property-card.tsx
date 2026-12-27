@@ -87,7 +87,7 @@ export function PropertyCard({
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           <span className="line-clamp-1">{propertyLocation(p)}</span>
         </p>
-        <h3 className="pc-title mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold text-foreground">
+        <h3 className="pc-title mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold [overflow-wrap:break-word] text-foreground">
           <Link href={href} className="rounded-sm after:absolute after:inset-0 after:z-[1] after:rounded-[1.25rem] after:content-['']">
             {p.title}
             <LinkPendingOverlay />
