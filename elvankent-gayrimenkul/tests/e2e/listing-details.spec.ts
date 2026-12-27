@@ -18,6 +18,7 @@ import { actionAnswer } from './action-answer';
  *  LD-06  isteğe bağlı bilgiler: türe göre alanlar, sitede ve broşürde satır, kopyada değer; geçiş yokken alan çıkmaz ve kayıt çalışır
  *  LD-05  ada / parsel liste, ana sayfa, harita, karşılaştırma, arama motoru verisi, önizleme ve yayından kalkan ilanda yok
  *  LD-07  ilan listesi süzgeci: art arda yapılan değişiklikler birbirini silmez, boş alandan çıkmak ikinci kez gezinmez, alanlar adresle uyumlu
+ *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -441,4 +442,29 @@ test('LD-07 ilan listesi süzgecinde art arda yapılan değişikliklerin hepsi k
     await expect(q).toHaveValue('deneme');
     await expect(max).toHaveValue('');
   }
+});
+
+test('LD-08 broşür telefonda okunur; masaüstü ve baskı üç sütun', async ({ page }) => {
+  await login(page);
+  await page.goto(`/admin/ilanlar/${O.panel.props.Netsiz.id}/brosur`);
+  const facts = page.locator('main dl');
+  const qr = page.getByRole('img', { name: 'İlan sayfasının QR kodu' });
+  const shape = async () => {
+    const [box, code] = [(await facts.boundingBox())!, (await qr.boundingBox())!];
+    return { columns: await facts.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length), width: box.width, beside: code.x >= box.x + box.width };
+  };
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const s = await shape();
+    expect(s.columns, `${width}`).toBe(2);
+    expect(s.beside, `${width}: QR altta`).toBe(false);
+    expect(s.width, `${width}: kutu genişliği`).toBeGreaterThan(width * 0.65);
+    await noOverflow(page, `broşür ${width}`);
+  }
+  // Baskı, ekran telefon genişliğindeyken de aynı kalır
+  await page.emulateMedia({ media: 'print' });
+  expect(await shape()).toMatchObject({ columns: 3, beside: true });
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize(DESKTOP);
+  expect(await shape()).toMatchObject({ columns: 3, beside: true });
 });
