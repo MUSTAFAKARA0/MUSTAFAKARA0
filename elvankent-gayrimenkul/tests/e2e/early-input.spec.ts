@@ -28,6 +28,8 @@ import { expectBlocked, expectOpen, HalfLoadedServer, reactBundle } from './half
  *   betiğin yoklamasından önce çıkılır · ERK-28 çok satırlı alana betikle art arda yazılır · ERK-29 SEO ayarlarında ERK-27'nin durumu
  *   ERK-30 (küçük sayfa) aktarılan değeri uygulama hemen temizlerse ya da form sıfırlanırsa alan yeniden dolmaz; aktarım kaybolmuşsa
  *   doğrulamadan önce gelen olay onu düşürmez · ERK-31 (küçük sayfa) değerini alandan çıkılınca kaydeden alan, erken çıkılsa da kaydeder
+ *   ERK-32 (küçük sayfa) aktarım sırasında ekrandan kalkan alan öteki alanları ve bekleyen kaydı durdurmaz · ERK-33 (küçük sayfa) başka
+ *   alan aktarılırken odaktaki alanın imleci, seçimi ve klavye birleştirmesi bozulmaz
  *   ERK-06 betikler dakikalarca gelmezse de yazılan ve gönderilen form korunur (saat ilerletilir, gerçek bekleme yok)
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -220,6 +222,15 @@ window.put = (id) => {
 window.type = (id, text) => { if (document.activeElement.id !== id) throw new Error('odak ' + id + ' alanında değil'); document.execCommand('insertText', false, text); };`,
   });
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
+}
+/** Devralmayı başlatır, geç gelen parçayı bırakır ve alanın olayları geçirdiğini bekler */
+async function openForm(page: Page, layout: 'hazır' | 'kök' | 'sınır', field: ReturnType<Page['locator']>) {
+  await page.evaluate(() => (window as unknown as Fields).begin());
+  if (layout !== 'hazır') {
+    await expectBlocked(field);
+    await page.evaluate(() => (window as unknown as Fields).release());
+  }
+  await expectOpen(field);
 }
 const sawFields = (page: Page) => page.evaluate(() => [...(window as unknown as Fields).saw]);
 const shown = (page: Page, id: Kind) =>
@@ -1130,6 +1141,29 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
         await expect(field).toHaveValue(stopped ? 'erken' : 'ilk');
         await page.clock.resume();
       }
+      // Bekletilen gönderim de sıfırlanınca düşer: hazır olunca boş form kaydedilmez
+      await openFields(page, 'hazır', {
+        html: '<input id="n" value=""><button>Kaydet</button><button type="reset">Sıfırla</button>',
+        form: `const [n, set] = React.useState('');
+          return h('form', { id: 'a', onSubmit: (e) => { e.preventDefault(); saved.push(n); } }, h('input', { id: 'n', value: n, onChange: (e) => set(e.target.value) }), h('button', null, 'Kaydet'), h('button', { type: 'reset' }, 'Sıfırla'));`,
+      });
+      await page.locator('#n').fill('erken');
+      await page.getByRole('button', { name: 'Kaydet' }).click();
+      await page.getByRole('button', { name: 'Sıfırla' }).click();
+      await begin();
+      await expectOpen(page.locator('#n'));
+      await letRetry(page);
+      expect((await own$()).saved).toEqual([]);
+      await page.clock.resume();
+      // Uygulamanın kabul etmediği değer ekranda kalmaz: alan, formun bildiği değere döner
+      await openFields(page, 'hazır', { html: '<input id="n" value="ilk">', form: `return h('form', { id: 'a' }, h('input', { id: 'n', value: 'ilk', onChange: (e) => saw.push(e.target.value) }));` });
+      await page.locator('#n').fill('erken');
+      await begin();
+      await expectOpen(page.locator('#n'));
+      await letRetry(page);
+      expect(new Set(await sawFields(page))).toEqual(new Set(['erken']));
+      await expect(page.locator('#n')).toHaveValue('ilk');
+      await page.clock.resume();
       // Aktarım formda kalmadıysa yinelenir; yoklamadan önce alandan çıkışın olayı gelirse de
       await openFields(page, 'hazır', own);
       await page.locator('#x').pressSequentially('erken');
@@ -1201,6 +1235,115 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
             expect((await sawFields(page)).slice(saw.length).filter((x) => x.startsWith(`${id}=`)), `${at}: hazır alan`).toEqual([`${id}=erken!>${id === 'q' ? 'e' : 'Bitir'}`]);
             await page.clock.resume();
           }
+    });
+
+    test('ERK-32 aktarım sırasında ya da ardından ekrandan kalkan alan, öteki alanları ve bekleyen kaydı durdurmaz', async ({ page }) => {
+      await page.clock.install();
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      const own = {
+        html: '<input id="q" value=""><input id="f" type="file"><input id="g" value=""><select id="s"><option value="1" selected="">1</option><option value="2">2</option></select><input id="t" value=""><button>Kaydet</button>',
+        // q: başka alanın (liste) kaldırdığı alan · f: kendi onChange'inde kalkan dosya · g: değeri forma geçmeden, biraz sonra kalkan alan
+        form: `const [v, set] = React.useState({ s: '1', t: '', f: 0 }), [q, setQ] = React.useState(''), [g, setG] = React.useState(true);
+          const on = (k) => (e) => { const x = k === 'f' ? e.target.files.length : e.target.value; saw.push(k + '=' + x); set((o) => ({ ...o, [k]: x })); };
+          return h('form', { id: 'a', onSubmit: (e) => { e.preventDefault(); saved.push(v); } },
+            v.s === '1' && h('input', { id: 'q', value: q, onChange: (e) => { saw.push('q=' + e.target.value); setQ(e.target.value); } }),
+            !v.f && h('input', { id: 'f', type: 'file', onChange: on('f') }),
+            g && h('input', { id: 'g', value: '', onChange: () => setTimeout(() => setG(false), 10) }),
+            h('select', { id: 's', value: v.s, onChange: on('s') }, h('option', { value: '1' }, '1'), h('option', { value: '2' }, '2')),
+            h('input', { id: 't', value: v.t, onChange: on('t') }), h('button', null, 'Kaydet'));`,
+      };
+      for (const layout of ['hazır', 'kök', 'sınır'] as const)
+        for (const gone of ['q', 'f', 'g'] as const)
+          for (const save of ['önce', 'hemen', 'sonra'] as const) {
+            await openFields(page, layout, own);
+            const at = `${layout} ${gone} ${save}`, button = page.getByRole('button', { name: 'Kaydet' });
+            if (gone === 'f') await page.setInputFiles('#f', tinyFile);
+            else await page.locator(`#${gone}`).pressSequentially('5');
+            if (gone === 'q') await page.selectOption('#s', '2');
+            await page.locator('#t').pressSequentially('erken');
+            if (save === 'önce') await button.click();
+            await openForm(page, layout, page.locator('#t'));
+            if (save === 'sonra') await letRetry(page);
+            if (save !== 'önce') await button.click();
+            await letRetry(page);
+            const { saw, saved } = await page.evaluate(() => { const { saw, saved } = window as unknown as Fields & { saved: object[] }; return { saw, saved }; });
+            expect(saved, `${at}: ${saw}`).toEqual([{ s: gone === 'q' ? '2' : '1', t: 'erken', f: gone === 'f' ? 1 : 0 }]);
+            expect(saw.filter((x) => !x.startsWith('q=')).sort(), at).toEqual([...(gone === 'f' ? ['f=1'] : []), ...(gone === 'q' ? ['s=2'] : []), 't=erken']);
+            await expect(page.locator(`#${gone}`), at).toHaveCount(0);
+            expect(errors, at).toEqual([]);
+            await page.clock.resume();
+          }
+    });
+
+    test('ERK-33 önce başka alan aktarılırsa odaktaki alanın imleci, seçimi ve klavye birleştirmesi bozulmaz', async ({ page, browserName }) => {
+      await page.clock.install();
+      // React kök ya da sınır yarı yüklüyken alanı çizer; aktarımdan önce formu yeniden çizdiren alan: onay kutusu ya da metin
+      for (const layout of ['hazır', 'kök', 'sınır'] as const)
+        for (const id of ['t', 'n', 'm', 'k'] as const)
+          for (const first of ['c', 'u', 's'] as const) {
+            await openFields(page, layout);
+            const field = page.locator(`#${id}`), at = `${layout} ${id} ${first}`;
+            await page.evaluate((x) => (window as unknown as Fields).put(x), first);
+            await field.press('ControlOrMeta+a');
+            await field.pressSequentially('123');
+            if (id !== 'n') await field.press('ArrowLeft');
+            await openForm(page, layout, field);
+            await letRetry(page);
+            await page.keyboard.type('4');
+            const text = id === 'n' ? '1234' : '1243';
+            await expect(field, at).toHaveValue(text);
+            await letRetry(page);
+            const saw = await sawFields(page);
+            expect(saw.slice(1), at).toEqual([`${id}=123`, `${id}=${text}`]);
+            await page.clock.resume();
+          }
+      for (const id of ['t', 'm'] as const) {
+        await openFields(page, 'hazır');
+        const field = page.locator(`#${id}`);
+        await page.evaluate(() => (window as unknown as Fields).put('c'));
+        await field.pressSequentially('12345');
+        // Seçimin yönü: geriye doğru seçim aynı yönde genişler
+        await field.press('Shift+ArrowLeft');
+        await field.press('Shift+ArrowLeft');
+        await openForm(page, 'hazır', field);
+        await letRetry(page);
+        expect(await sawFields(page)).toEqual(['c=true', `${id}=12345`]);
+        await page.keyboard.press('Shift+ArrowLeft');
+        expect(await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd, el.selectionDirection]), id).toEqual([2, 5, 'backward']);
+        await page.clock.resume();
+        // Yoklamadan önce hazır bir alana yazılır, sonra erken yazılan alana dönülür: metin ekranda kalır, yazma sürer
+        await openFields(page, 'hazır');
+        await field.pressSequentially('ilk');
+        await openForm(page, 'hazır', field);
+        await page.locator('#d').fill('2026-05-05');
+        await expect(field).toHaveValue('ilk');
+        await field.press('End');
+        await page.keyboard.type('Z');
+        await letRetry(page);
+        await expect(field).toHaveValue('ilkZ');
+        const saw = await sawFields(page);
+        expect(saw.filter((x) => x === `${id}=ilkZ`), `${saw}`).toHaveLength(1);
+        expect(saw.at(-1)).toBe(`${id}=ilkZ`);
+        await page.clock.resume();
+        // Klavye birleştirmesi sürerken başka alan aktarılır: birleştirme kaldığı yerden sürer, değer bitince geçer (hata ayıklama kanalı ister)
+        if (browserName !== 'chromium') continue;
+        const cdp = await page.context().newCDPSession(page);
+        await openFields(page, 'hazır');
+        await page.evaluate(() => (window as unknown as Fields).put('c'));
+        await field.pressSequentially('ev ');
+        await cdp.send('Input.imeSetComposition', { text: 'ar', selectionStart: 2, selectionEnd: 2 });
+        await openForm(page, 'hazır', field);
+        await letRetry(page);
+        expect(await sawFields(page), id).toEqual(['c=true']);
+        await expect(field).toHaveValue('ev ar');
+        await cdp.send('Input.imeSetComposition', { text: 'arsa', selectionStart: 4, selectionEnd: 4 });
+        await cdp.send('Input.insertText', { text: 'arsa' });
+        await letRetry(page);
+        await expect(field).toHaveValue('ev arsa');
+        expect((await sawFields(page)).at(-1)).toBe(`${id}=ev arsa`);
+        await page.clock.resume();
+      }
     });
   });
 }
