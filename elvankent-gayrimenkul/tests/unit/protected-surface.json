@@ -544,6 +544,9 @@
   "PageKey",
   "pageTemplate"
  ],
+ "src/modules/content/hero-subtitle.ts": [
+  "defaultHeroSubtitle"
+ ],
  "src/modules/content/hours-schema.ts": [
   "openingHoursSchema"
  ],
