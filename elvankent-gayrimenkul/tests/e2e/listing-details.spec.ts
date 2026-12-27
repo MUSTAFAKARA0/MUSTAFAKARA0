@@ -499,7 +499,9 @@ test('LD-10 çok uzun tek sözcüklü başlık benzer ilan kartında 360 px ekra
   const layouts = new Set<string>();
   for (const [i, f] of CATALOG.entries()) {
     await listing(`aile${i}`, 'UzunKart', { title, gross_m2: 99, status: 'published' });
-    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.Dolu.slug}`)))?.status(), f.id).toBe(200);
+    // Sayfası daha önce açılmamış ilan: önbellekteki sayfada yeni kart görünmez
+    await listing(`aile${i}`, 'KartAna', { gross_m2: 99, status: 'published' });
+    expect((await page.goto(site(`aile${i}`, `/ilan/${O[`aile${i}`].props.KartAna.slug}`)))?.status(), f.id).toBe(200);
     const heading = page.locator('section[aria-labelledby="benzer"] .property-card h3').filter({ hasText: title });
     await expect(heading, f.id).toHaveCount(1);
     layouts.add((await page.locator('[data-site-card-layout]').first().getAttribute('data-site-card-layout')) ?? 'yok');
