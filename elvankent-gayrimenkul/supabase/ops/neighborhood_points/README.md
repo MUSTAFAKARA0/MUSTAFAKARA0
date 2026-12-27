@@ -33,7 +33,8 @@ herhangi bir ilan kaydedilir (o ilanın güncellenme tarihi değişir). Mahalle 
 
 ## Bilinen sınır
 
-- Taşınan ilanlar ilçe merkezinde üst üste durur: aynı ilçedeki "Sadece mahalle" ilanları haritada aynı noktadadır.
+- Taşınan ilanlar ilçe merkezinde üst üste durur: aynı ilçede noktası olmayan mahallelerdeki "Sadece mahalle" ilanları haritada aynı noktadadır.
+  Noktası olan mahallenin ilanı kendi mahallesinin noktasında kalır.
 - Paket uygulanmışken bu mahallelerde kaydedilen yeni "Sadece mahalle" ilanı da ilçe merkezindedir. Geri alma onu taşımaz; 05'in son satırında
   `ilce_merkezinde_kalan_ilan` içinde sayılır ve konumu yeniden kaydedilince mahalle noktasına geçer.
 - `location_data` paketinin 03 ya da 05'i ya da `location_privacy` paketinin 05'i gerekiyorsa önce bu paket geri alınır.
