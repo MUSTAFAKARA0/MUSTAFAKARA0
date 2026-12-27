@@ -10,6 +10,7 @@
  *  OS-07  Veritabanı: taslak/yayın/geri alma assert_site_editor; durum/özellik/platform süper admin
  *  OS-08  Önizleme = canlı: aynı Site Engine, önizlemede yalnızca yapılandırma kaynağı (taslak) farklı
  *  OS-09  Ofis Tasarım sekmesi yalnızca izinli aileleri istemciye gönderir
+ *  OS-10  Karşılama alt cümlesi: bölge doluyken de boşken de düzgün cümle; tek ortak işlev
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -292,5 +293,20 @@ describe('OS-09: ofis tasarım sekmesi yalnızca izinli aileleri gönderir', () 
     assert.deepEqual(familyOptions(parseSiteConfig({}), []), []);
     const page = read('src/app/admin/(panel)/site/tasarim/page.tsx');
     assert.match(page, /familyOptions\(d, access\.families\)/);
+  });
+});
+
+describe('OS-10 karşılama alt cümlesi', () => {
+  test('bölge adına ek yazılmaz; boşken büyük harfle başlar', async () => {
+    const { defaultHeroSubtitle } = await import('@/modules/content/hero-subtitle');
+    assert.equal(defaultHeroSubtitle('Etimesgut'), 'Etimesgut için seçilmiş satılık ve kiralık gayrimenkuller.');
+    assert.equal(defaultHeroSubtitle('Etimesgut ve çevresi'), 'Etimesgut ve çevresi için seçilmiş satılık ve kiralık gayrimenkuller.');
+    assert.equal(defaultHeroSubtitle(' Çankaya, Etimesgut, Sincan. '), 'Çankaya, Etimesgut, Sincan için seçilmiş satılık ve kiralık gayrimenkuller.');
+    for (const empty of [null, undefined, '', '  ', '.']) assert.equal(defaultHeroSubtitle(empty), 'Seçilmiş satılık ve kiralık gayrimenkuller.');
+  });
+  test('site, tasarım desenleri ve panel aynı işlevi kullanır', () => {
+    const files = readdirSync(root + 'src', { recursive: true }).filter((f) => /\.tsx?$/.test(f));
+    assert.deepEqual(files.filter((f) => /seçilmiş satılık ve kiralık/i.test(read(`src/${f}`))), ['modules/content/hero-subtitle.ts']);
+    for (const f of ['src/components/home/hero.tsx', 'src/components/patterns/hero/content.ts', 'src/app/admin/(panel)/ayarlar/page.tsx']) assert.match(read(f), /defaultHeroSubtitle\(s\??\.service_area\)/, f);
   });
 });

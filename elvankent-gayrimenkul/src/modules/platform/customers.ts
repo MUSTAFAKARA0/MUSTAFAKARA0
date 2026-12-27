@@ -103,7 +103,11 @@ export function filterCustomers(rows: CustomerRow[], q: string, status: Customer
 export function customerMetrics(rows: CustomerRow[]) {
   const by = (key: CustomerStatusKey) => rows.filter((r) => r.customer.key === key).length;
   const plans = new Map<string, number>();
-  for (const r of rows) if (r.status !== 'cancelled') plans.set(r.plan_id ?? '—', (plans.get(r.plan_id ?? '—') ?? 0) + 1);
+  for (const r of rows) {
+    if (r.status === 'cancelled') continue;
+    const plan = r.plan_id ?? 'Plan yok';
+    plans.set(plan, (plans.get(plan) ?? 0) + 1);
+  }
   return {
     total: rows.length,
     active: rows.filter((r) => r.status === 'active').length,

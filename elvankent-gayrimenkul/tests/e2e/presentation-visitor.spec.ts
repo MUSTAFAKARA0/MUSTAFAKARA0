@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
  *   PS-09  açılış yalnız tarayıcı kodu 2 sn görünür kaldıktan sonra sayılır; aynı gün ikinci açılış sayılmaz; TEK bildirim
  *   PS-08  bağlantı önizlemesi (WhatsApp kullanıcı ajanı) sunum verisi alamaz, olay üretmez
  *   PU-03  beğeni / fikir değişikliği; randevu isteği (doğrulama, KVKK onayı, çift gönderim); müşteriye ileti yok
+ *   PU-07  randevu isteği: hatalı alan işaretlenir, iletisi alana bağlanır ve odak ilk hatalı alana gider
  *   PS-12  eski biçimli bağlantı (/koleksiyon/anahtar) adres çubuğunda /s#anahtar'a çevrilir
  *   PS-05  iptal edilen sunum içerik göstermez
  *   PU-06  telefon (390 px): yatay taşma yok, düğmeler en az 44 px
@@ -228,6 +229,42 @@ test('PU-03 beğeni ve fikir değişikliği; randevu isteği: doğrulama, KVKK, 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   expect(w.leaks).toEqual([]);
+});
+
+test('PU-07 randevu isteğinde ilk hatalı alan işaretlenir ve odağı alır (masaüstü ve telefon)', async ({ page }) => {
+  test.skip(!S.available, 'P4 (presentations) uygulanmamış');
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto('about:blank');
+    await page.goto(`/s#${TOKEN}`);
+    await page.getByRole('list', { name: 'Sunumdaki ilanlar' }).locator('> li').last().getByRole('button', { name: 'Randevu iste' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Randevu isteyin' });
+    const [name, phone, email, kvkk] = [dialog.getByLabel('Ad soyad'), dialog.getByLabel('Telefon'), dialog.getByLabel('E-posta'), dialog.getByRole('checkbox')];
+    await expect(name).toBeFocused();
+    await expect(dialog.locator('[aria-invalid="true"]')).toHaveCount(0);
+    /** Gönderir; yalnız `field` işaretli, iletisi ona bağlı ve odak onda */
+    const rejected = async (field: typeof name, text: string) => {
+      await dialog.getByRole('button', { name: 'İsteği gönder' }).click();
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(field).toHaveAccessibleDescription(text);
+      await expect(field).toBeFocused();
+      await expect(dialog.locator('[aria-invalid="true"]')).toHaveCount(1);
+      await expect(dialog.getByRole('alert')).toHaveText(text);
+    };
+    await rejected(name, 'Adınızı ve soyadınızı yazın.');
+    await name.fill(`Sentetik Ziyaretçi ${RUN}`);
+    // Telefon ile onay birlikte eksikse önce telefon
+    await rejected(phone, 'Size ulaşabilmemiz için telefon veya e-posta girin.');
+    await phone.fill('123');
+    await rejected(phone, 'Geçerli bir telefon numarası yazın.');
+    await phone.fill('0555 600 41 42');
+    await email.fill('eksik@');
+    await rejected(email, 'Geçerli bir e-posta yazın.');
+    await email.fill('');
+    await rejected(kvkk, 'Devam etmek için KVKK aydınlatma metnini onaylayın.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+  }
 });
 
 test('PS-12 eski biçimli bağlantı /s#anahtar biçimine çevrilir; PS-05 iptal edilen sunum içerik göstermez', async ({ page }) => {

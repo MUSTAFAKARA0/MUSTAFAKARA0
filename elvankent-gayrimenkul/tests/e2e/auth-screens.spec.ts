@@ -12,6 +12,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  AUTH-5  klavye yolu: E-posta → Şifre → göster/gizle → Şifremi unuttum → Giriş yap; görünür odak halkası; göster/gizle etiketi değişir (aria-pressed yok)
  *  AUTH-6  hareketi azalt: çalışan animasyon yok; diğer ofis ekranları (şifremi unuttum/davet/şifre yenile) aynı çerçevede
  *  AUTH-7  KARO yalnız geniş ekranda (KARAY-21): 1280 px aside içinde var, 390 px hiç indirilmez
+ *  AUTH-8  ofisi kapatılmış üye "erişim yok" ekranında ofisin kapalı olduğunu görür; üyeliği kapalı kişi genel açıklamayı görür
  * Geçici ofis (alan adı au-<run>.e2e.test) test sonunda silinir. Yalnızca yerel/demo veritabanı.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -209,4 +210,66 @@ test('AUTH-6: hareketi azalt — çalışan animasyon yok; ofis şifre ekranlar�
   await expect(formAlert(page)).toContainText('Bağlantının süresi dolmuş veya daha önce kullanılmış.');
   await page.goto(`${SITE}/admin/davet`);
   await expect(page.getByTestId('invitation-invalid')).toBeVisible();
+});
+
+test('AUTH-8: kapatılmış ofisin üyesi ofisin kapalı olduğunu görür; ofis adı yazılmaz', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const password = `Au-${randomBytes(6).toString('hex')}-7d`;
+  const made: { users: string[]; org?: string } = { users: [] };
+  try {
+    const org = await service!.from('organizations').insert({ slug: `e2eaukapali-${RUN}`, name: `Kapalı Emlak ${RUN}`, reference_prefix: await freePrefix(service!, 'U'), status: 'active' }).select('id').single();
+    if (org.error) throw org.error;
+    made.org = org.data.id;
+    const settings = await service!.from('organization_settings').insert({ organization_id: made.org, display_name: `Kapalı Emlak ${RUN}` });
+    if (settings.error) throw settings.error;
+    const create = async (key: string) => {
+      const email = `au-${key}-${RUN}@example.test`;
+      const u = await service!.auth.admin.createUser({ email, password, email_confirm: true });
+      if (u.error) throw u.error;
+      made.users.push(u.data.user.id);
+      return { email, id: u.data.user.id };
+    };
+    const member = await create('uye');
+    const loose = await create('ayrilan');
+    const m = await service!.from('organization_members').insert({ organization_id: made.org, user_id: member.id, role: 'agent', status: 'active' });
+    if (m.error) throw m.error;
+    const l = await service!.from('organization_members').insert({ organization_id: made.org, user_id: loose.id, role: 'agent', status: 'active' });
+    if (l.error) throw l.error;
+    for (const state of ['suspended', 'cancelled'] as const) {
+      const set = async (status: string, access: string) => {
+        const r = await service!.from('organizations').update({ status }).eq('id', made.org);
+        const l = await service!.from('organization_members').update({ status: access }).eq('organization_id', made.org).eq('user_id', loose.id);
+        if (r.error || l.error) throw r.error ?? l.error;
+      };
+      await set('active', 'active');
+      const open = [];
+      for (const who of [member, loose]) {
+        const context = await browser.newContext({ viewport: state === 'suspended' ? { width: 1280, height: 800 } : { width: 390, height: 844 } });
+        const page = await context.newPage();
+        await page.goto(`${baseURL}/admin/giris`);
+        await page.getByLabel('E-posta').fill(who.email);
+        await page.getByLabel('Şifre', { exact: true }).fill(password);
+        await page.getByRole('button', { name: 'Giriş yap' }).click();
+        await expect(page).toHaveURL(/\/admin\/bugun$/);
+        open.push(page);
+      }
+      // Oturum açıkken ofis kapanır; ikinci kişinin üyeliği de devre dışıdır
+      await set(state, 'disabled');
+      for (const [page, title, text] of [
+        [open[0], 'Ofisinizin hesabı kapalı', 'bağlı olduğunuz ofisin hesabı şu anda kapalı'],
+        [open[1], 'Aktif ofis üyeliğiniz yok', 'ofis kapatılmış olabilir'],
+      ] as const) {
+        await page.goto(`${baseURL}/admin/ilanlar`);
+        await expect(page).toHaveURL(/\/admin\/erisim-yok$/);
+        await expect(page.getByRole('heading', { level: 1, name: title }), state).toBeVisible();
+        await expect(page.getByText(text, { exact: false })).toBeVisible();
+        await expect(page.locator('body')).not.toContainText(`Kapalı Emlak ${RUN}`);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await page.context().close();
+      }
+    }
+  } finally {
+    if (made.org) await service!.from('organizations').delete().eq('id', made.org);
+    for (const id of made.users) await service!.auth.admin.deleteUser(id);
+  }
 });

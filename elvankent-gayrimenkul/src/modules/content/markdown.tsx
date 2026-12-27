@@ -11,7 +11,7 @@ import { Fragment, type ReactNode } from 'react';
  * - / 1. listeler, > alıntı, | tablo |, --- ayırıcı.
  */
 
-const SAFE_URL = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
+const SAFE_URL = /^(https?:\/\/|mailto:|tel:|\/(?![\\/])|#)/i;
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];

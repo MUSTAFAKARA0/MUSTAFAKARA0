@@ -115,6 +115,16 @@ describe('IS: imza anahtarı', () => {
     assert.notEqual(sessionScopeValue('platform', 'k', 'o').slice(9), sessionScopeValue('office', 'k', 'o').slice(7));
   });
 
+  test('IS-10 · bozuk önizleme bağlantısı hata vermez, geçersiz sayılır; sağlam bağlantı çalışır', () => {
+    setKeys(SECRET);
+    const good = createPreviewToken(ORG, NOW);
+    const [org, exp, sig] = good.split('.');
+    const broken = [`${sig.slice(0, -1)}ş`, `${sig.slice(0, -1)}😀`, 'ü'.repeat(sig.length), sig.slice(0, -1), `${sig}a`, ''];
+    for (const s of broken) assert.equal(verifyPreviewToken(`${org}.${exp}.${s}`, NOW), null, s);
+    for (const t of ['', '.', '..', '...', 'ş.ş.ş', `${good}.x`]) assert.equal(verifyPreviewToken(t, NOW), null, t);
+    assert.equal(verifyPreviewToken(good, NOW), ORG);
+  });
+
   test('IS-05 · geçiş: eski platform oturumu ve eski önizleme belirteci geçersizleşir', () => {
     setKeys('');
     const before = actual();

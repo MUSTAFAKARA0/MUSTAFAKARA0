@@ -9,7 +9,7 @@ import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
 import type { Tenant } from '@/platform/tenant/tenant';
 import type { SiteView } from '@/site-config/load';
-import { isHrefAvailable } from '@/site-config/nav';
+import { footerLinkLabel, isHrefAvailable } from '@/site-config/nav';
 
 /**
  * Footer desenlerinin ORTAK verisi (D7.4): sütunlar, iletişim, sosyal medya, yasal bağlantılar
@@ -37,7 +37,7 @@ export function footerModel({ tenant, view, hasBlog, regions }: FooterPatternInp
     ? f.columns.map((c) => ({
         id: c.id,
         title: c.title,
-        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: l.label, external: /^https?:/.test(l.href) })),
+        links: c.links.filter((l) => l.visible && available(l.href)).map((l) => ({ href: l.href, label: footerLinkLabel(l.href, l.label, tenant.siteOnly), external: /^https?:/.test(l.href) })),
       }))
     : [
         {
@@ -59,7 +59,7 @@ export function footerModel({ tenant, view, hasBlog, regions }: FooterPatternInp
           links: [
             { href: '/hakkimizda', label: 'Hakkımızda' },
             { href: '/hizmetlerimiz', label: 'Hizmetlerimiz' },
-            { href: '/degerleme', label: 'Değerleme talebi' },
+            { href: '/degerleme', label: footerLinkLabel('/degerleme', 'Değerleme talebi', tenant.siteOnly) },
             ...(hasBlog ? [{ href: '/blog', label: 'Rehber' }] : []),
             { href: '/iletisim', label: 'İletişim' },
           ].filter((l) => available(l.href)),

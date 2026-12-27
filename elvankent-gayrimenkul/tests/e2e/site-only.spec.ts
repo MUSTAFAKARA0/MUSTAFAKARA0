@@ -179,6 +179,14 @@ test('SOE-03 panel: müşteri bölümleri menüde, adreste ve uçta kapalı; ila
   await expect(page.locator('#bildirimler')).toHaveCount(0);
   await page.goto('/admin/kullanicilar');
   await expect(page.getByRole('heading', { name: 'Kullanıcılar' }).first()).toBeVisible();
+  // Rol açıklamaları kapalı işleri saymaz (liste, açılan yetkiler, yeni kullanıcı penceresi, Hesabım)
+  await expect(page.getByText('İlan ekler ve yayınlar.', { exact: true })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/müşteri|talep|randevu/i);
+  await page.getByRole('button', { name: 'Yeni kullanıcı' }).click();
+  await expect(page.getByRole('dialog')).toContainText('İlan ekler ve yayınlar.');
+  await page.goto('/admin/hesap');
+  await expect(page.getByText('Tüm yetkiler, abonelik ve sahiplik işlemleri.')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/müşteri|talep|randevu/i);
 
   await page.goto(`/admin/ilanlar/${O.kip.prop}?adim=konum`);
   await expect(page.getByRole('heading', { name: 'Harita konumu', exact: true })).toBeVisible();
@@ -214,6 +222,7 @@ test('SOE-04 site: form yerine telefon ve WhatsApp (masaüstü ve telefon)', asy
     await page.goto(site('kip'));
     await expect(page.getByRole('link', { name: 'İletişim formu' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Değerleme talebi oluştur' })).toHaveCount(0);
+    await expect(page.locator('footer a[href="/degerleme"]')).toHaveText('Değerleme');
   }
   // Çubuk telefonda: Ara ve WhatsApp
   await page.goto(site('kip', `/ilan/${O.kip.slug}`));
@@ -245,6 +254,7 @@ test('SOE-05 her tasarım ailesinde form yok, telefon ve WhatsApp var', async ({
       }
       await page.goto(site(`aile${i}`));
       await expect(page.getByText('İletişim formu', { exact: true }), `${f.id} ana sayfa`).toHaveCount(0);
+      await expect(page.locator('footer'), `${f.id} alt bilgi`).not.toContainText('Değerleme talebi');
     }
   }
 });
@@ -275,6 +285,7 @@ test('SOE-07 işaretsiz ofiste panel ve site eskisi gibi', async ({ page }) => {
     await page.goto(site('acik', `/ilan/${O.acik.slug}`));
     await expect(page.locator('#bilgi-talep form')).toBeVisible();
     await expect(page.locator('#iletisim-kutusu a[href="tel:+903120000000"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/degerleme"]')).toHaveText('Değerleme talebi');
   }
   await page.setViewportSize(DESKTOP);
   await login(page, '/admin/giris', O.acik.email, PASSWORD);
@@ -286,6 +297,8 @@ test('SOE-07 işaretsiz ofiste panel ve site eskisi gibi', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   }
   expect((await page.request.get('/api/admin/export/musteriler')).status()).toBe(200);
+  await page.goto('/admin/kullanicilar');
+  await expect(page.getByText('İlan ekler, yayınlar; müşteri, talep ve randevuları yönetir.', { exact: true })).toBeVisible();
   await page.goto(`/admin/ilanlar/${O.acik.prop}?adim=konum`);
   await expect(page.locator('#loc-address')).toBeVisible();
   await expect(page.getByText('Mal sahibinin adını')).toHaveCount(0);

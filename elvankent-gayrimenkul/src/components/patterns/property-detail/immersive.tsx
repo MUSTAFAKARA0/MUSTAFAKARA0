@@ -30,7 +30,7 @@ export function ImmersiveDetail({ tenant, p, parcel, similar, mode = 'public', d
             {LISTING_TYPE_LABELS[p.listingType]}
             {p.typeName ? ` · ${p.typeName}` : ''}
           </p>
-          <h1 className="mt-4 font-display text-display-2xl text-foreground">{p.title}</h1>
+          <h1 className="mt-4 font-display text-display-2xl [overflow-wrap:break-word] text-foreground">{p.title}</h1>
           <LocationLine m={m} className="mt-4 flex items-center justify-center gap-1.5 text-[15.5px] text-muted-foreground" />
           <p className="numeric mt-8 text-[1.75rem] font-medium tracking-tight text-foreground">{m.priceLabel}</p>
           <div className="flex justify-center">

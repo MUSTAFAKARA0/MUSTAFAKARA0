@@ -103,9 +103,10 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
           </section>
         )}
 
-        <section className={qrSvg ? 'mt-5 grid grid-cols-[1fr_46mm] gap-6' : 'mt-5'}>
+        {/* Telefonda bilgi kutusu iki sütun ve QR altta; masaüstü ve baskı (print:) aynı düzende kalır */}
+        <section className={qrSvg ? 'mt-5 grid gap-6 sm:grid-cols-[1fr_46mm] print:grid-cols-[1fr_46mm]' : 'mt-5'}>
           <div>
-            <dl className="grid grid-cols-3 gap-x-4 gap-y-2.5 rounded-lg bg-[#f4f2ee] p-3.5">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-[#f4f2ee] p-3.5 sm:grid-cols-3 print:grid-cols-3">
               {facts.map((f) => (
                 <div key={f.label}>
                   <dt className="text-[9.5px] font-bold tracking-wide text-[#5b6563] uppercase">{f.label}</dt>

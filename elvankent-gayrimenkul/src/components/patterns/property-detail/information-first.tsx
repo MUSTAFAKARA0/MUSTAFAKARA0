@@ -24,9 +24,9 @@ export function InformationFirstDetail({ tenant, p, parcel, similar, mode = 'pub
         <div className="kp-info-grid mt-6 grid gap-10">
           {/* Mobilde künye başlığı önce, iletişim formu özellikler tablosundan sonra gelir (okuma sırası) */}
           <aside aria-label="Künye" className="kp-spec-sheet max-lg:contents lg:sticky lg:top-24 lg:self-start">
-            <div className="max-lg:order-1 max-lg:border-t-2 max-lg:border-foreground max-lg:pt-5">
+            <div className="min-w-0 max-lg:order-1 max-lg:border-t-2 max-lg:border-foreground max-lg:pt-5">
             <TypeLine p={p} />
-            <h1 className="mt-3 font-display text-display-lg text-foreground">{p.title}</h1>
+            <h1 className="mt-3 font-display text-display-lg [overflow-wrap:break-word] text-foreground">{p.title}</h1>
             <LocationLine m={m} />
             <MetaLine p={p} />
             <div className="kp-spec-price mt-6">

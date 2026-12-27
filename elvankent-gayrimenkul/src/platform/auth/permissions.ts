@@ -75,6 +75,11 @@ export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
   viewer: 'Sadece görüntüler; değişiklik yapamaz.',
 };
 
+/** Ekranda gösterilen rol açıklaması: "Yalnız site ve ilan" kipinde kapalı müşteri işleri sayılmaz */
+export function roleDescription(role: OrgRole, siteOnly: boolean): string {
+  return siteOnly && role === 'agent' ? 'İlan ekler ve yayınlar.' : ROLE_DESCRIPTIONS[role];
+}
+
 export const PERMISSION_LABELS: Record<Permission, string> = {
   'properties.read': 'İlanları görüntüleme',
   'properties.create': 'İlan oluşturma',

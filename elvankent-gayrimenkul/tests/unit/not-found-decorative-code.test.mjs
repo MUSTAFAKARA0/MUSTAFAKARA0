@@ -6,7 +6,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 const source = readFileSync(new URL('../../src/components/common/error-view.tsx', import.meta.url), 'utf8');
@@ -53,7 +53,13 @@ describe('404 görünümü: süs kodu', () => {
   });
   test('NFD-03 bilgi süse bağlı değil: başlık ve açıklama gerçek metin', () => {
     const texts = nodes.map((n) => n.text);
-    assert.ok(texts.includes('Aradığınız gayrimenkul bulunamadı.'));
+    assert.ok(texts.includes('Aradığınız sayfa bulunamadı.'));
     assert.ok(texts.some((t) => t.startsWith('Sayfa taşınmış')));
+  });
+  test('NFD-04 ilan cümlesi yalnız ilan adresinde: genel görünümde ilan geçmez, ilan 404’ü kendi metnini verir', () => {
+    assert.ok(!nodes.some((n) => /gayrimenkul|ilan yayından/i.test(n.text)), 'genel 404 ilandan söz etmez');
+    const app = new URL('../../src/app/', import.meta.url);
+    const users = readdirSync(app, { recursive: true }).filter((f) => /not-found\.tsx$/.test(f) && readFileSync(new URL(f, app), 'utf8').includes('Aradığınız gayrimenkul bulunamadı.'));
+    assert.deepEqual(users, ['t/[tenant]/ilan/[slug]/not-found.tsx']);
   });
 });

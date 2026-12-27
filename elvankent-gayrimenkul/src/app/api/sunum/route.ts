@@ -3,7 +3,7 @@ import { getRequestFingerprint } from '@/lib/request';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createAnonClient, createServiceClient } from '@/lib/supabase/server';
 import { readBodyLimited } from '@/modules/monitoring/client-error-guard';
-import { presentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
+import { appointmentFieldError, CONTACT_REQUIRED, presentationBody, stateOfStatus, type ItemState } from '@/modules/presentations/core';
 import { presentationSecretReady, requestContact, requestVisitor } from '@/modules/presentations/server';
 import { getPropertiesByIds } from '@/modules/properties/queries';
 import type { PropertyCard } from '@/modules/properties/types';
@@ -72,7 +72,8 @@ async function handle(request: Request) {
     // Anahtar biçimi bozuksa bulunamadı ile aynı yanıt; form hataları alan iletisiyle
     const body = json as { action?: unknown } | null;
     if (body?.action === 'appointment' && !parsed.error.issues.some((i) => i.path[0] === 'token' || i.path[0] === 'requestId' || i.path[0] === 'propertyId')) {
-      return reply({ status: 'invalid_form', message: parsed.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }, 400);
+      const first = appointmentFieldError(parsed.error.issues, body);
+      return reply({ status: 'invalid_form', message: first?.message ?? 'Bilgileri kontrol edin.', ...(first && { field: first.field }) }, 400);
     }
     return reply({ status: 'not_found' });
   }
@@ -171,7 +172,7 @@ async function handle(request: Request) {
   // Randevu isteği. Bal küpü doluysa sessizce "alındı" (bot bilgi edinmesin); talep açılmaz.
   if (body.trap) return reply({ status: 'ok', duplicate: false });
   const contact = requestContact(body.phone, body.email);
-  if (!contact) return reply({ status: 'invalid_form', message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }, 400);
+  if (!contact) return reply({ status: 'invalid_form', message: CONTACT_REQUIRED, field: 'phone' }, 400);
   const { ipHash } = await getRequestFingerprint();
   const r = await service.rpc('present_request_appointment', {
     p_token: body.token,
