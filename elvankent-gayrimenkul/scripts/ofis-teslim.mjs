@@ -325,7 +325,7 @@ await calistir(async () => {
         'Elle dönem uzatmanın platformdaki iç kaydı: tür ve düzeltme işlem kayıtları ("haric_satir"), özgün değer, belge numarası ve yazan; ödeme satırında geçerli tür, tutar ve ödeme tarihi vardır',
         'Parolalar, oturumlar, iki adımlı doğrulama kayıtları ve bütün jetonlar',
         'Başka ofislerin kayıtları; ortak üyelerin öteki ofislerdeki üyeliği ve verisi',
-        'Ofisin üyesi olmayan kişilerin (KARAYS yöneticisi gibi) kimlik numarası: alan boş bırakılır, satır ve sütun durur; ayrılmış üyenin numarası kalır',
+        'Ofisin üyesi olmayan kişilerin (KARAYS yöneticisi gibi) kimlik numarası: alan boş bırakılır, satır ve sütun durur; ayrılmış üyenin ve hesabı daha önce silinmiş kişinin kayıtta geçen numarası kalır',
         'Üyelerin hesap telefonu (hesap sahibinin kendi bilgisi)',
         'Ofise bağlanmamış platform işlem kayıtları (giriş denemeleri gibi)',
       ],
