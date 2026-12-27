@@ -134,12 +134,13 @@ test('SUB-03: iptal bildirimi ve biten dönem: kısıtlama söylenmez; sahip "Ve
   // Dönem geçti: durum kartı şeritle aynı şeyi söyler
   await setSubscription('active', { cancelled_at: daysFromNow(-30), renewal_at: daysFromNow(-20) });
   await page.reload();
-  await expect(strip(page)).toContainText('tarihinde sona erdi.');
+  // Karttaki bölümün adı da "Abonelik durumu": şerit özniteliğiyle seçilir
+  await expect(page.locator('[data-subscription-state]')).toContainText('tarihinde sona erdi.');
   await expect(card).toContainText('Sona erdi');
   await expect(card).not.toContainText('sona erecek');
 
   await setSubscription('cancelled', { cancelled_at: daysFromNow(-2) });
-  await page.reload();
+  await page.goto('/admin/ilanlar');
   await expect(strip(page)).toHaveAttribute('data-subscription-state', 'period_ended');
   await expect(strip(page)).toContainText('tarihinde sona erdi. Verileriniz otomatik olarak silinmez.');
   await expect(strip(page)).not.toContainText(RESTRICTION);
