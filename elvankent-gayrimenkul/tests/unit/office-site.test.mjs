@@ -304,6 +304,15 @@ describe('OS-10 karşılama alt cümlesi', () => {
     assert.equal(defaultHeroSubtitle(' Çankaya, Etimesgut, Sincan. '), 'Çankaya, Etimesgut, Sincan için seçilmiş satılık ve kiralık gayrimenkuller.');
     for (const empty of [null, undefined, '', '  ', '.']) assert.equal(defaultHeroSubtitle(empty), 'Seçilmiş satılık ve kiralık gayrimenkuller.');
   });
+  test('bölge zaten bulunma ekiyle bitiyorsa "için" yazılmaz; ek gibi biten yer adında yazılır', async () => {
+    const { defaultHeroSubtitle } = await import('@/modules/content/hero-subtitle');
+    const REST = 'seçilmiş satılık ve kiralık gayrimenkuller.';
+    for (const area of ['Etimesgut, Eryaman ve Ankara genelinde', "Ankara'da", 'Etimesgut ve Ankara’da', 'Çankaya bölgesinde', 'Batıkent ve çevresinde', 'Ankara ve etrafında', 'İç Anadolu’nun her yerinde', 'Kuzey sırtta']) {
+      assert.equal(defaultHeroSubtitle(area), `${area} ${REST}`);
+      assert.equal(defaultHeroSubtitle(` ${area}. , `), `${area} ${REST}`);
+    }
+    for (const area of ['Etimesgut', 'Niğde', 'Ünye', 'Bor ve Niğde', 'Etimesgut ve çevresi', 'Ankara geneli', 'Çankaya bölgesi', 'Isparta', 'Iğdır', 'İstanbul']) assert.equal(defaultHeroSubtitle(area), `${area} için ${REST}`);
+  });
   test('site, tasarım desenleri ve panel aynı işlevi kullanır', () => {
     const files = readdirSync(root + 'src', { recursive: true }).filter((f) => /\.tsx?$/.test(f));
     assert.deepEqual(files.filter((f) => /seçilmiş satılık ve kiralık/i.test(read(`src/${f}`))), ['modules/content/hero-subtitle.ts']);
