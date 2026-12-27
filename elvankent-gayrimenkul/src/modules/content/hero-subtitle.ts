@@ -1,12 +1,5 @@
-/** Son sözcük (ya da kesme işaretinden sonraki ek) küçük harfle başlayıp bulunma ekiyle biter: "genelinde", "Ankara'da". Niğde bir addır, ek değildir */
-const LOCATIVE = /(?:^|[\s,'’])(?=\p{Ll})\p{L}*[dt][ea]$/u;
-
 /**
- * Karşılama alanının varsayılan alt cümlesi (ofis kendi metnini yazmadıysa). Hizmet bölgesi serbest metindir ("Etimesgut ve çevresi",
- * birkaç ilçe): ad olduğu gibi yazılır, ek getirilmez. Bölge "… genelinde" gibi zaten ekliyse "için" yazılmaz.
+ * Karşılama alanının varsayılan alt cümlesi (ofis kendi metnini yazmadıysa). Hizmet bölgesi cümleye katılmaz: serbest metindir
+ * ("Etimesgut ve çevresi", "Ankara Genelinde", "Etimesgut merkezli") ve hepsine uyan bir ek ya da "için" kuralı yoktur.
  */
-export function defaultHeroSubtitle(serviceArea: string | null | undefined): string {
-  const area = (serviceArea ?? '').trim().replace(/[\s.,;:]+$/, '');
-  if (!area) return 'Seçilmiş satılık ve kiralık gayrimenkuller.';
-  return `${area}${LOCATIVE.test(area.normalize('NFC')) ? '' : ' için'} seçilmiş satılık ve kiralık gayrimenkuller.`;
-}
+export const DEFAULT_HERO_SUBTITLE = 'Seçilmiş satılık ve kiralık gayrimenkuller.';

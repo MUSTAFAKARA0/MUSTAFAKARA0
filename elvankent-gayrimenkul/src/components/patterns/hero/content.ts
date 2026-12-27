@@ -1,5 +1,5 @@
 import type { HeroPatternProps } from '@/components/patterns/contracts';
-import { defaultHeroSubtitle } from '@/modules/content/hero-subtitle';
+import { DEFAULT_HERO_SUBTITLE } from '@/modules/content/hero-subtitle';
 import { brandingUrl } from '@/modules/media/variants';
 
 /**
@@ -11,7 +11,7 @@ export function heroContent({ tenant, content: o }: Pick<HeroPatternProps, 'tena
   return {
     eyebrow: o?.eyebrow ?? s.display_name,
     title: o?.title ?? s.hero_title ?? 'Size uygun gayrimenkulü, güvenle bulun.',
-    subtitle: o?.description ?? s.hero_subtitle ?? defaultHeroSubtitle(s.service_area),
+    subtitle: o?.description ?? s.hero_subtitle ?? DEFAULT_HERO_SUBTITLE,
     heroImage: brandingUrl(s.hero_image_url),
     area: [s.address_district, s.address_city].filter(Boolean).join(', ') || s.service_area || null,
   };
