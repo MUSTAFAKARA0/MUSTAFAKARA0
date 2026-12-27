@@ -61,7 +61,7 @@ export function MatchUnavailable({ state }: { state: MatchState }) {
   const text = !state.available
     ? 'Eşleştirme, ilgili güncelleme uygulandığında burada görünür.'
     : state.suspended
-      ? 'Abonelik askıda olduğu için eşleştirme kapalı.'
+      ? 'Abonelik ya da deneme süreniz bittiği için eşleştirme şu anda kapalı.'
       : 'KARAYS Match, Profesyonel ve Kurumsal paketlerde bulunur. Arama kriterleriniz korunur.';
   return (
     <p className="flex items-start gap-2 text-[13.5px] text-muted-foreground">

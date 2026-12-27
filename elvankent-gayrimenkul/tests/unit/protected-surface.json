@@ -380,6 +380,7 @@
   "PLAN_CONFIRM_CODE",
   "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
+  "endedLateNote",
   "initialPlanSelection",
   "isAssignable",
   "keptLateStart",
@@ -459,13 +460,13 @@
  "src/modules/billing/subscription-strip.ts": [
   "EXPORT_ANCHOR",
   "EXPORT_HREF",
-  "PAST_DUE_GRACE_DAYS",
-  "READ_ONLY_DAYS",
+  "StripPolicy",
   "StripState",
   "SubscriptionRow",
   "SubscriptionStatus",
   "SubscriptionStrip",
   "calendarDay",
+  "cancellationText",
   "subscriptionStrip",
   "trialDaysLeft",
   "trialEnded"
@@ -545,7 +546,7 @@
   "pageTemplate"
  ],
  "src/modules/content/hero-subtitle.ts": [
-  "defaultHeroSubtitle"
+  "DEFAULT_HERO_SUBTITLE"
  ],
  "src/modules/content/hours-schema.ts": [
   "openingHoursSchema"
@@ -1567,6 +1568,9 @@
   "listingExtraCell",
   "roomsLabel"
  ],
+ "src/modules/properties/currency-note.ts": [
+  "foreignCurrencyNote"
+ ],
  "src/modules/properties/district-places.ts": [
   "DistrictPlaces",
   "DistrictPlacesStore",
@@ -1769,6 +1773,10 @@
  ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
+ ],
+ "src/platform/auth/no-access.ts": [
+  "allOfficesClosed",
+  "noAccessMessage"
  ],
  "src/platform/auth/password-flag.ts": [
   "ClearFlagRpc",

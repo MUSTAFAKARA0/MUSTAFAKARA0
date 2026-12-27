@@ -4,7 +4,7 @@ import { ArrowUpRight, Clock, MapPin, Home } from 'lucide-react';
 import { MediaImage } from '@/components/common/media-image';
 import { HeroSearch } from '@/components/search/hero-search';
 import type { SearchOptions } from '@/modules/properties/search-types';
-import { defaultHeroSubtitle } from '@/modules/content/hero-subtitle';
+import { DEFAULT_HERO_SUBTITLE } from '@/modules/content/hero-subtitle';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { brandingUrl } from '@/modules/media/variants';
 import type { PropertyCard } from '@/modules/properties/types';
@@ -40,7 +40,7 @@ export function Hero({
   const hours = formatOpeningHours(parseOpeningHours(s.opening_hours));
   const officeArea = [s.address_district, s.address_city].filter(Boolean).join(', ');
   const title = o?.title ?? s.hero_title ?? 'Size uygun gayrimenkulü, güvenle bulun.';
-  const subtitle = o?.description ?? s.hero_subtitle ?? defaultHeroSubtitle(s.service_area);
+  const subtitle = o?.description ?? s.hero_subtitle ?? DEFAULT_HERO_SUBTITLE;
 
   const trust = [
     publishedCount > 0 ? { icon: Home, text: `${publishedCount} yayında ilan` } : null,

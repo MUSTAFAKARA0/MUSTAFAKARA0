@@ -46,7 +46,10 @@ uygulanmıyor" yazıyorsa kapalı) gösterir.
 - `enforce_subscription_limits` (OPS-02) ayrı bir bayraktır: yalnız etkin aboneliği olmayan ofisin kotalarını belirler, bu tabloyu değiştirmez.
 - Süre bitmeden hatırlatma otomatik gönderilmez; elle yapılır ve KARAY notuna yazılır.
 
-## Ödeme gecikmesi ve iptal (sahip kararları D-04 / D-05, 01.11.2026)
+## Ödeme gecikmesi ve iptal (sahip kararları: D-04, 01.11.2026; aşamalar, 06.12.2026)
+
+> **D-05 (01.11.2026): GEÇERSİZ; yerine 06.12.2026 kararı.** Eski karar, iptalde dönem sonundan sonra 14 gün salt okunur erişim ve ardından
+> askı diyordu. Geçerli kural yukarıdaki tablodur. Süreler ayardan gelir ve yalnız politika açıkken işler; kapalıyken panel kısıtlama yazmaz.
 
 Teknik tasarım: [OPS02_ABONELIK_DURUMLARI.md §2](../OPS02_ABONELIK_DURUMLARI.md). Yukarıdaki tablo sistemin uyguladığı politikadır.
 
@@ -73,14 +76,15 @@ kapalıyken böyle bir ofisin kullanıcı, ilan ve depolama kotaları kalkar.
 Süren denemede yalnız paket değiştirilince deneme bitişi aynı kalır (tek veritabanı işlemi: `supabase/ops/trial_plan_change/`). Bu migration
 uygulanmamış ortamda konsol paket değişikliğini **kapalı** gösterir ve hiçbir şey yazmaz.
 
-### İptal (D-05)
+### İptal (06.12.2026 kararı; eski D-05 geçersiz)
 1. Müşteri iptal bildirince **ödenmiş dönemin sonuna kadar hiçbir şey değiştirmeyin** (tam erişim). İptal ve dönem sonu tarihini KARAY
    notuna yazın (konsol `cancelled_at` alanını doldurmaz).
 2. Müşteriden dönem sonuna kadar verisini **dışa aktarması** istenir: ofis panelinden ilanlar, müşteriler ve talepler. Görseller dahil
    değildir (talep üzerine elle; yöntem açık karar). Dışa aktarma kısıtlı aşamada da açıktır; organizasyon askıya alınınca kapanır.
-3. Politika açıkken dönem sonundan sonra tablodaki süreler kendiliğinden işler (7 gün ek süre, 30. günden sonra site kapanır); müşteriye
+3. Politika açıkken dönem sonundan sonra tablodaki süreler kendiliğinden işler (varsayılan: 7 gün ek süre, 30. günden sonra site kapanır; geçerli sayılar ayardadır); müşteriye
    başka süre vaat etmeyin.
-4. Politika kapalıysa dönem sonunda hiçbir şey kendiliğinden kapanmaz: dönem sonundan 14 gün sonra organizasyonu konsoldan **Askıya alın**. Site ve panel
-   kapanır, **veri silinmez**. Tarihi KARAY notuna yazın.
+4. Politika kapalıysa dönem sonunda hiçbir şey kendiliğinden kapanmaz ve panel de kapanma söylemez; ne yapılacağı sahibin yazılı talimatıyla
+   belirlenir. Tarihi KARAY notuna yazın. ~~Dönem sonundan 14 gün sonra organizasyonu konsoldan **Askıya alın**. Site ve panel kapanır, **veri
+   silinmez**.~~ (D-05: GEÇERSİZ; yerine 06.12.2026 kararı.)
 5. Askıdaki verinin saklama süresi ve nihai silme **hukuki değerlendirmeye bağlı** (D-10); silme yalnız sahibin yazılı talimatıyla, elle ve
    kayıtla yapılır.

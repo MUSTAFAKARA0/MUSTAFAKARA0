@@ -29,7 +29,7 @@ export function PropertyGrid({
       )}
     >
       {items.map((p, i) => (
-        <li key={p.id} className="flex">
+        <li key={p.id} className="flex min-w-0">
           <PropertyCard property={p} priority={i < priorityCount} sizes={sizes} className="w-full" />
         </li>
       ))}

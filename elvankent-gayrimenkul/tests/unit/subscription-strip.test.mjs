@@ -1,15 +1,15 @@
 /**
  * KI-21 · abonelik durum şeridi modeli (src/modules/billing/subscription-strip.ts).
- * Durum → metin eşlemesi D-04 (7 gün ek süre) ve D-05 (dönem sonu + 14 gün salt okunur + askı) kararlarına göre sınanır;
- * açık alt kararların (hatırlatma zamanı, kısıt türü, salt okunur kapsamı, saklama süresi) vaat edilmediği de denetlenir.
+ * Geçerli karar 06.12.2026: süreler ayardan okunur, kısıtlama yalnız enforce_subscription_policy açıkken uygulanır. Kapalıyken ya da
+ * ayar okunamadığında hiçbir metin kısıtlama söylemez. Gün sınırları veritabanındaki org_entitlement_core ile aynıdır.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   EXPORT_HREF,
-  PAST_DUE_GRACE_DAYS,
-  READ_ONLY_DAYS,
   calendarDay,
+  cancellationText,
   subscriptionStrip,
   trialDaysLeft,
   trialEnded,
@@ -18,7 +18,12 @@ import {
 // 31.10.2026 15:00 İstanbul
 const now = new Date('2026-10-31T12:00:00Z');
 const row = (fields) => ({ trial_ends_at: null, renewal_at: null, cancelled_at: null, started_at: null, updated_at: null, ...fields });
-const strip = (fields, canExport = true, at = now) => subscriptionStrip(row(fields), { canExport, now: at });
+const OFF = { enforced: false, paid_grace_days: 7, site_suspend_after_days: 30 };
+const ON = { ...OFF, enforced: true };
+const strip = (fields, canExport = true, at = now, policy = OFF) => subscriptionStrip(row(fields), { canExport, policy, now: at });
+const say = (fields, policy, at = now) => strip(fields, true, at, policy);
+/** Politika kapalıyken söylenmeyecek sözler */
+const RESTRICTION = /kısıt|askı|salt okunur|kapan|kesinti|o güne kadar|o zamana kadar/i;
 
 // Hiçbir metin açık alt kararları vaat etmemeli (saat, kanal, kısıt türü, saklama süresi, silme tarihi)
 const FORBIDDEN = [/saat\s*\d/i, /e-posta|sms|telefon/i, /bakım modu/i, /yeni kayıt/i, /\bsilinecek\b/i, /saklan(ır|acak)/i, /404/];
@@ -28,7 +33,7 @@ function assertNoPromises(s) {
 
 describe('KI-21 subscriptionStrip', () => {
   test('abonelik yoksa, aktifse (iptal bildirimi yoksa) ve bilinmeyen durumda şerit yok', () => {
-    assert.equal(subscriptionStrip(null, { canExport: true, now }), null);
+    assert.equal(subscriptionStrip(null, { canExport: true, policy: OFF, now }), null);
     assert.equal(strip({ status: 'active' }), null);
     assert.equal(strip({ status: 'active', renewal_at: '2026-12-01T00:00:00Z' }), null);
     assert.equal(strip({ status: 'bilinmeyen' }), null);
@@ -69,94 +74,130 @@ describe('KI-21 subscriptionStrip', () => {
     assert.equal(trialEnded(null, now), false);
   });
 
-  test('D-04 ödeme gecikmesi: 7 takvim günü ek süre, kalan gün ve tarih; site/panel çalışır; bağlantı yok', () => {
-    assert.equal(PAST_DUE_GRACE_DAYS, 7);
-    // Gecikme 29.10'da başladı → son gün 05.11 → 5 gün
+  test('ödeme gecikmesi, politika kapalı: ek süre ayardan; kısıtlama, kesinti ya da kapanma söylenmez', () => {
+    // Gecikme 29.10'da başladı → ek süre 05.11'de biter → 5 gün
     const s = strip({ status: 'past_due', updated_at: '2026-10-29T07:00:00Z' });
-    assert.equal(s.state, 'past_due_grace');
-    assert.equal(s.tone, 'warning');
-    assert.equal(s.policy, 'D-04');
-    assert.equal(s.exportLink, false);
-    assert.equal(
-      s.message,
-      'Aboneliğinizin ödemesi gecikti. 5 gün ek süreniz var (5 Kasım 2026 tarihine kadar); bu sürede site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.',
-    );
-    // Başlangıç bilinmiyorsa (updated_at yok) started_at kullanılır
-    assert.match(strip({ status: 'past_due', started_at: '2026-10-31T06:00:00Z' }).message, /7 gün ek süreniz var/);
-    // Gecikmenin başlangıcı satırda yazılıysa (geçmiş dönem sonu) satırın yeni açılması kalan günü değiştirmez
+    assert.deepEqual([s.state, s.tone, s.title, s.exportLink, s.policy], ['past_due_grace', 'warning', 'Ödeme bekleniyor', false, 'D-04']);
+    assert.equal(s.message, 'Aboneliğinizin ödemesi gecikti. Ödeme için 5 gün ek süreniz var (5 Kasım 2026 tarihine kadar). Lütfen ödemeyi tamamlayın.');
+    // Ayar değişince gün de değişir
+    assert.match(say({ status: 'past_due', updated_at: '2026-10-29T07:00:00Z' }, { ...OFF, paid_grace_days: 12 }).message, /10 gün ek süreniz var \(10 Kasım 2026 tarihine kadar\)/);
+    // Başlangıç: dönem sonu, yoksa iptal, yoksa satırın son değişimi
     assert.match(strip({ status: 'past_due', renewal_at: '2026-10-29T07:00:00Z', updated_at: '2026-10-31T06:00:00Z' }).message, /5 gün ek süreniz var/);
-    // Ödenmiş dönemi süren gecikmede ek süre dönem sonunda başlar; satırın değişmesi sonucu değiştirmez
-    for (const updated_at of ['2026-10-01T06:00:00Z', '2026-10-31T06:00:00Z']) assert.match(strip({ status: 'past_due', renewal_at: '2026-11-04T07:00:00Z', updated_at }).message, /11 Kasım 2026 tarihine kadar/);
-    // Hiç tarih yoksa genel metin
-    assert.match(strip({ status: 'past_due' }).message, /7 günlük ek süre boyunca site ve panel çalışmaya devam eder/);
-    assertNoPromises(s);
-  });
-
-  test('D-04: ek sürenin son günü "bugün"; ertesi gün kısıt "uygulanabilir" (türü/zamanı vaat edilmez)', () => {
-    const today = strip({ status: 'past_due', updated_at: '2026-10-24T09:00:00Z' });
-    assert.equal(today.state, 'past_due_grace');
-    assert.match(today.message, /Ek süreniz bugün sona eriyor; bu sürede site ve panel çalışmaya devam eder/);
+    assert.match(strip({ status: 'past_due', cancelled_at: '2026-10-30T07:00:00Z', updated_at: '2026-10-31T06:00:00Z' }).message, /6 gün ek süreniz var/);
+    assert.match(strip({ status: 'past_due', started_at: '2026-10-31T06:00:00Z' }).message, /7 gün ek süreniz var/);
     const over = strip({ status: 'past_due', updated_at: '2026-10-23T09:00:00Z' });
-    assert.equal(over.state, 'past_due_overdue');
-    assert.equal(over.tone, 'danger');
-    assert.equal(over.title, 'Ödeme gecikti');
-    assert.equal(
-      over.message,
-      'Ödeme için tanınan 7 günlük ek süre doldu. Hesabınıza kısıtlama uygulanabilir; verileriniz otomatik olarak silinmez. Lütfen ödemeyi en kısa sürede tamamlayın.',
-    );
-    assert.equal(over.exportLink, false);
-    assertNoPromises(over);
+    assert.deepEqual([over.state, over.tone, over.title, over.exportLink], ['past_due_overdue', 'danger', 'Ödeme gecikti', false]);
+    assert.equal(over.message, 'Ödeme için tanınan 7 günlük ek süre doldu. Verileriniz otomatik olarak silinmez. Lütfen ödemeyi en kısa sürede tamamlayın.');
+    for (const x of [s, over]) {
+      assertNoPromises(x);
+      assert.doesNotMatch(x.message, RESTRICTION);
+    }
   });
 
-  test('D-05 iptal bildirildi, dönem sürüyor (active + cancelled_at): tam erişim, sonra 14 gün salt okunur; dışa aktarma', () => {
-    const s = strip({ status: 'active', cancelled_at: '2026-10-20T10:00:00Z', renewal_at: '2026-11-15T09:00:00Z' });
-    assert.equal(s.state, 'cancel_scheduled');
-    assert.equal(s.policy, 'D-05');
-    assert.equal(s.tone, 'warning');
-    assert.equal(s.exportLink, true);
+  test('dönemi süren gecikme: dönem sonuna kadarki günler ek süre sayılmaz; kesinti yalnız politika açıkken söylenir', () => {
+    const fields = { status: 'past_due', renewal_at: '2026-11-04T07:00:00Z', updated_at: '2026-10-31T06:00:00Z' };
     assert.equal(
-      s.message,
-      'Aboneliğiniz 15 Kasım 2026 tarihinde sona erecek. O zamana kadar tüm özellikler açık kalır; ardından 14 gün boyunca hesabınıza salt okunur erişiminiz olur. Verilerinizi dilediğiniz zaman indirebilirsiniz.',
+      say(fields, ON).message,
+      'Aboneliğinizin ödemesi gecikti. Abonelik döneminiz 4 Kasım 2026 tarihine kadar sürüyor; ardından 7 gün ek süreniz olur (11 Kasım 2026 tarihine kadar). O güne kadar site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.',
     );
+    const off = say(fields, OFF);
+    assert.equal(off.message, 'Aboneliğinizin ödemesi gecikti. Abonelik döneminiz 4 Kasım 2026 tarihine kadar sürüyor; ardından ödeme için 7 gün ek süreniz olur (11 Kasım 2026 tarihine kadar). Lütfen ödemeyi tamamlayın.');
+    assert.doesNotMatch(off.message, RESTRICTION);
+    assert.doesNotMatch(say({ ...fields, renewal_at: '2026-12-02T07:00:00Z' }, OFF).message, /39/);
+    // Ek süresiz ayar: gün yazılmaz
+    assert.equal(say(fields, { ...ON, paid_grace_days: 0 }).message, 'Aboneliğinizin ödemesi gecikti. Abonelik döneminiz 4 Kasım 2026 tarihine kadar sürüyor. O güne kadar site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.');
+    assert.doesNotMatch(say({ ...fields, renewal_at: '2026-10-29T07:00:00Z' }, { ...OFF, paid_grace_days: 0 }).message, /0 gün|ek süre/);
+  });
+
+  test('gün sınırları veritabanındaki hesapla aynı: bitiş anından sayılan 24 saatlik günler', () => {
+    const sql = readFileSync(new URL('../../supabase/pending/20261207000001_subscription_entitlements.sql', import.meta.url), 'utf8');
+    assert.ok(sql.includes('days_over := floor(extract(epoch from (now() - anchor)) / 86400)::integer + 1;'));
+    assert.ok(sql.includes("if v_rule = 'paid' and days_over <= v_grace then phase := 'grace';"));
+    assert.ok(sql.includes('anchor := coalesce(v_sub.renewal_at, v_sub.cancelled_at, v_sub.updated_at)'));
+    const phase = (anchor, at, grace) => (anchor > at ? 'full' : Math.floor((at - anchor) / 86_400_000) + 1 <= grace ? 'grace' : 'over');
+    const states = { full: 'cancel', grace: 'past_due_grace', over: 'past_due_overdue' };
+    // Gün ortası, gece yarısından hemen önce ve sonra (İstanbul)
+    for (const end of ['2026-10-20T12:00:00Z', '2026-10-20T20:59:59Z', '2026-10-20T21:00:01Z']) {
+      for (const grace of [1, 7, 20]) {
+        for (const days of [0, 1, grace - 1, grace, grace + 1]) {
+          for (const ms of [-1, 0, 1]) {
+            const at = new Date(Date.parse(end) + days * 86_400_000 + ms);
+            const expected = phase(Date.parse(end), at.getTime(), grace);
+            const s = strip({ status: 'past_due', renewal_at: end }, true, at, { ...OFF, paid_grace_days: grace });
+            if (expected === 'full') assert.match(s.message, /tarihine kadar sürüyor/);
+            else assert.equal(s.state, states[expected], `${end} +${days}g ${ms}ms, ek süre ${grace}`);
+            assert.equal(say({ status: 'cancelled', renewal_at: end }, OFF, at).state, expected === 'full' ? 'cancel_scheduled' : 'period_ended');
+          }
+        }
+      }
+    }
+    assert.match(strip({ status: 'past_due', renewal_at: '2026-10-24T12:30:00Z' }).message, /Ödeme için ek süreniz bugün sona eriyor\./);
+  });
+
+  test('iptal bildirildi, dönem sürüyor: kapalıyken yalnız dönem sonu, veri ve indirme; açıkken aşamalar ayardan', () => {
+    const fields = { status: 'active', cancelled_at: '2026-10-20T10:00:00Z', renewal_at: '2026-11-15T09:00:00Z' };
+    const off = say(fields, OFF);
+    assert.deepEqual([off.state, off.tone, off.title, off.exportLink, off.policy], ['cancel_scheduled', 'warning', 'Abonelik iptal edildi', true, 'P1-C']);
+    assert.equal(off.message, 'Aboneliğiniz 15 Kasım 2026 tarihinde sona erecek. Verileriniz otomatik olarak silinmez. Verilerinizi dilediğiniz zaman indirebilirsiniz.');
+    assert.equal(
+      say(fields, ON).message,
+      'Aboneliğiniz 15 Kasım 2026 tarihinde sona erecek. O zamana kadar tüm özellikler açık kalır. Yenilemezseniz 7 gün ek süreniz olur (22 Kasım 2026 tarihine kadar), sonra panel kısıtlanır. Siteniz 15 Aralık 2026 tarihinde ziyaretçilere kapanır. Verileriniz otomatik olarak silinmez. Verilerinizi dilediğiniz zaman indirebilirsiniz.',
+    );
+    const other = say(fields, { enforced: true, paid_grace_days: 3, site_suspend_after_days: 20 }).message;
+    assert.match(other, /3 gün ek süreniz olur \(18 Kasım 2026 tarihine kadar\).*Siteniz 5 Aralık 2026 tarihinde/);
+    assert.match(say(fields, { ...ON, paid_grace_days: 0 }).message, /Yenilemezseniz bu tarihten sonra panel kısıtlanır\./);
     const noDate = strip({ status: 'active', cancelled_at: '2026-10-20T10:00:00Z' }, false);
-    assert.match(noDate.message, /^Aboneliğiniz ödenmiş dönemin sonunda sona erecek\./);
-    assert.match(noDate.message, /ofis yöneticinizle görüşün\.$/);
+    assert.equal(noDate.message, 'Aboneliğiniz ödenmiş dönemin sonunda sona erecek. Verileriniz otomatik olarak silinmez. Verilerinizin bir kopyası için ofis yöneticinizle görüşün.');
     assert.equal(noDate.exportLink, false);
-    assertNoPromises(s);
+    // Kapatılmış satırda dönem sürüyorsa bitti denmez; paket özelliklerinin açık kalacağı da söylenmez
+    const closed = say({ status: 'cancelled', cancelled_at: '2026-10-17T10:00:00Z', renewal_at: '2027-01-01T09:00:00Z' }, ON);
+    assert.match(closed.message, /^Aboneliğiniz 1 Ocak 2027 tarihinde sona erecek\. Yenilemezseniz/);
   });
 
-  test('D-05 salt okunur süre: dönem sonu + 14 takvim günü, kalan gün; sonra askı; otomatik silme yok', () => {
-    assert.equal(READ_ONLY_DAYS, 14);
-    // active + cancelled_at, dönem 25.10'da bitti → son gün 08.11 → 8 gün
-    const a = strip({ status: 'active', cancelled_at: '2026-10-01T10:00:00Z', renewal_at: '2026-10-25T09:00:00Z' });
-    assert.equal(a.state, 'read_only');
-    assert.equal(a.tone, 'danger');
-    assert.equal(a.exportLink, true);
-    assert.equal(
-      a.message,
-      'Abonelik döneminiz sona erdi. Hesabınızın 14 günlük salt okunur erişim süresi 8 Kasım 2026 tarihinde bitiyor (8 gün kaldı). Ardından hesap askıya alınır; verileriniz otomatik olarak silinmez. Bu süre içinde verilerinizi indirmenizi öneririz.',
-    );
-    // cancelled: dönem sonu = cancelled_at (renewal_at gelecekteyse kullanılmaz)
-    const c = strip({ status: 'cancelled', cancelled_at: '2026-10-17T10:00:00Z', renewal_at: '2027-01-01T00:00:00Z' });
-    assert.equal(c.state, 'read_only');
-    assert.match(c.message, /süresi bugün bitiyor\./);
-    // expired: dönem sonu = geçmişteki renewal_at, yoksa updated_at
-    assert.match(strip({ status: 'expired', renewal_at: '2026-10-30T00:00:00Z' }).message, /13 gün kaldı/);
-    assert.match(strip({ status: 'expired', updated_at: '2026-10-31T08:00:00Z' }).message, /14 gün kaldı/);
-    // Tarih hiç yoksa genel metin
-    assert.match(strip({ status: 'expired' }).message, /14 gün boyunca salt okunur erişiminiz olur; ardından hesap askıya alınır/);
-    for (const s of [a, c]) assertNoPromises(s);
+  test('dönem bitti: bitiş günü, verinin silinmeyeceği ve indirme önerisi; kısıtlama ve gün sayısı yok', () => {
+    const MESSAGE = 'Abonelik döneminiz 25 Ekim 2026 tarihinde sona erdi. Verileriniz otomatik olarak silinmez. Verilerinizin bir kopyasını indirmenizi öneririz.';
+    for (const fields of [
+      { status: 'active', cancelled_at: '2026-10-01T10:00:00Z', renewal_at: '2026-10-25T09:00:00Z' },
+      { status: 'cancelled', cancelled_at: '2026-10-25T10:00:00Z' },
+      { status: 'expired', renewal_at: '2026-10-25T10:00:00Z' },
+    ]) {
+      const s = strip(fields);
+      assert.deepEqual([s.state, s.tone, s.title, s.exportLink, s.policy, s.message], ['period_ended', 'danger', 'Abonelik sona erdi', true, 'P1-C', MESSAGE]);
+      // Aradan aylar geçse de metin askı ya da son gün söylemez
+      assert.equal(strip(fields, true, new Date('2027-03-01T09:00:00Z')).message, MESSAGE);
+    }
+    // Bitiş günü satırda yoksa (ya da ilerideyse) gün uydurulmaz
+    for (const fields of [{ status: 'expired', updated_at: '2026-10-31T08:00:00Z' }, { status: 'expired' }, { status: 'expired', renewal_at: '2027-01-01T00:00:00Z' }, { status: 'cancelled', updated_at: '2026-10-31T08:00:00Z' }])
+      assert.match(strip(fields).message, /^Abonelik döneminiz sona erdi\. Verileriniz/);
+    assert.match(strip({ status: 'expired', trial_ends_at: '2026-10-25T10:00:00Z' }).message, /^Deneme süreniz 25 Ekim 2026 tarihinde sona erdi\./);
   });
 
-  test('D-05 salt okunur süre bitti: askıya alınacak; dışa aktarma hâlâ önerilir', () => {
-    const s = strip({ status: 'cancelled', cancelled_at: '2026-10-10T10:00:00Z' });
-    assert.equal(s.state, 'read_only_ended');
-    assert.equal(
-      s.message,
-      'Salt okunur erişim süresi doldu; hesabınız askıya alınacak. Verileriniz otomatik olarak silinmez. Verilerinizi hâlâ indirebilirsiniz.',
-    );
-    assert.equal(s.exportLink, true);
-    assertNoPromises(s);
+  test('politika kapalı ya da ayar okunamadı: hiçbir durumda kısıtlama söylenmez; okunamadıysa gün sayısı da yok', () => {
+    const at = (days) => new Date(now.getTime() + days * 86_400_000).toISOString();
+    for (const status of ['trialing', 'active', 'past_due', 'cancelled', 'expired']) {
+      for (const days of [-90, -31, -30, -15, -14, -8, -7, -1, 0, 1, 20, null]) {
+        for (const cancelled_at of [null, at(-3)]) {
+          const end = days === null ? null : at(days);
+          const fields = { status, cancelled_at, renewal_at: status === 'trialing' ? null : end, trial_ends_at: status === 'trialing' ? end : null, updated_at: at(-2) };
+          for (const policy of [OFF, null]) {
+            const s = say(fields, policy);
+            if (!s) continue;
+            assert.doesNotMatch(`${s.title} ${s.message}`, RESTRICTION, JSON.stringify(fields));
+            assert.doesNotMatch(s.message, /null|NaN|undefined/);
+            assertNoPromises(s);
+            // Deneme sayacı ayardan değil, satırdaki tarihten gelir
+            if (!policy && status !== 'trialing') assert.doesNotMatch(s.message, /\d+ gün|ek süre/, JSON.stringify(fields));
+          }
+        }
+      }
+    }
+    assert.equal(say({ status: 'past_due', renewal_at: '2026-11-04T07:00:00Z' }, null).message, 'Aboneliğinizin ödemesi gecikti. Abonelik döneminiz 4 Kasım 2026 tarihine kadar sürüyor. Lütfen ödemeyi tamamlayın.');
+  });
+
+  test('gün sayıları kodda sabit değil; panel ayarı org_entitlement ile okur', () => {
+    const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    for (const f of ['subscription-strip', 'entitlement-notice', 'term-rules']) assert.doesNotMatch(read(`src/modules/billing/${f}.ts`).replace(/\/\*[\s\S]*?\*\//g, ''), /\b(7|14|30)\b/, f);
+    assert.match(read('src/app/admin/(panel)/layout.tsx'), /subscriptionStrip\(subscription, \{ canExport, policy: entitlement \}\)/);
   });
 
   test('"Verilerinizi indirin" yalnız dışa aktarma yetkisiyle; yetkisize yönetici yönlendirmesi', () => {
@@ -170,19 +211,38 @@ describe('KI-21 subscriptionStrip', () => {
     assert.equal(EXPORT_HREF, '/admin/ayarlar#veri-disa-aktarma');
   });
 
+  test('abonelik sayfasındaki "İptal" satırı şeritle çelişmez: dönem geçmişse sona ermiştir', () => {
+    const cut = '2026-10-10T10:00:00Z';
+    for (const [fields, text] of [
+      [{ status: 'active', cancelled_at: cut, renewal_at: '2026-10-31T12:00:01Z' }, 'Dönem sonunda sona erecek'],
+      [{ status: 'active', cancelled_at: cut, renewal_at: '2026-10-31T12:00:00Z' }, 'Sona erdi'],
+      [{ status: 'active', cancelled_at: cut }, 'Dönem sonunda sona erecek'],
+      [{ status: 'cancelled', cancelled_at: cut, renewal_at: '2026-12-01T00:00:00Z' }, 'Dönem sonunda sona erecek'],
+      [{ status: 'cancelled', cancelled_at: cut, renewal_at: '2026-10-20T00:00:00Z' }, 'Sona erdi'],
+      [{ status: 'cancelled', cancelled_at: cut }, 'Sona erdi'],
+      [{ status: 'expired', cancelled_at: cut, renewal_at: '2026-12-01T00:00:00Z' }, 'Sona erdi'],
+    ]) {
+      assert.equal(cancellationText(row(fields), now), text, JSON.stringify(fields));
+      assert.equal(strip(fields).state, text === 'Sona erdi' ? 'period_ended' : 'cancel_scheduled', JSON.stringify(fields));
+    }
+    assert.equal(cancellationText(row({ status: 'past_due', cancelled_at: cut, renewal_at: '2026-10-29T00:00:00Z' }), now), 'Sona erdi');
+    assert.equal(cancellationText(row({ status: 'active', renewal_at: '2026-10-20T00:00:00Z' }), now), null, 'iptal bildirimi yoksa satır yok');
+    assert.match(readFileSync(new URL('../../src/app/admin/(panel)/abonelik/page.tsx', import.meta.url), 'utf8'), /cancellationText\(sub\)/);
+  });
+
   test('müşteriye görünür taslak işareti yok; her şeridin dayandığı karar policy alanında', () => {
     const cases = [
       [{ status: 'trialing', trial_ends_at: '2026-11-07T12:00:00Z' }, 'D-03'],
       [{ status: 'trialing', trial_ends_at: '2026-10-01T00:00:00Z' }, 'D-03'],
       [{ status: 'past_due', updated_at: '2026-10-30T00:00:00Z' }, 'D-04'],
-      [{ status: 'active', cancelled_at: '2026-10-30T00:00:00Z' }, 'D-05'],
-      [{ status: 'cancelled', cancelled_at: '2026-10-30T00:00:00Z' }, 'D-05'],
+      [{ status: 'active', cancelled_at: '2026-10-30T00:00:00Z' }, 'P1-C'],
+      [{ status: 'cancelled', cancelled_at: '2026-10-30T00:00:00Z' }, 'P1-C'],
     ];
     for (const [fields, policy] of cases) {
       const s = strip(fields);
       assert.equal(s.policy, policy, fields.status);
       assert.equal('draft' in s, false);
-      assert.doesNotMatch(`${s.title} ${s.message}`, /taslak|D-0\d/i);
+      assert.doesNotMatch(`${s.title} ${s.message}`, /taslak|D-0\d|P1-C/i);
     }
   });
 

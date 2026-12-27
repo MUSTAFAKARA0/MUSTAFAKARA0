@@ -4,6 +4,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { allOfficesClosed, noAccessMessage } from '@/platform/auth/no-access';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -131,5 +132,27 @@ describe('G-3 yönetici başka yöneticiyi yönetemez', () => {
       assert.match(body, /assertPeerAdminRules\(ctx, member\.role\);/, name);
       assert.ok(body.indexOf('assertPeerAdminRules') < body.indexOf(".from('organization_members')"), `${name}: denetim yazmadan önce`);
     }
+  });
+});
+
+describe('erişimi olmayan kişiye açıklama', () => {
+  test('AZ-10 yalnız bütün üyelikleri kapalı ofisteyse "kapalı" denir; kesin değilse bütün olasılıklar yazılır', () => {
+    for (const kapali of [['suspended'], ['cancelled'], ['suspended', 'cancelled']]) {
+      assert.equal(allOfficesClosed(kapali), true);
+      assert.match(noAccessMessage(kapali), /ofisin hesabı şu anda kapalı/);
+    }
+    for (const belirsiz of [[], ['active'], ['suspended', 'active'], [null], ['suspended', undefined]]) {
+      assert.equal(allOfficesClosed(belirsiz), false, JSON.stringify(belirsiz));
+      assert.match(noAccessMessage(belirsiz), /bağlı değil, üyeliğiniz devre dışı bırakılmış ya da ofis kapatılmış olabilir/);
+    }
+  });
+  test('AZ-11 giriş: açıklama ancak şifre doğrulandıktan ve oturum kapatıldıktan sonra döner; erişim yok sayfası aynı kuralı kullanır', () => {
+    const src = read('src/app/actions/auth.ts');
+    const giris = src.slice(src.indexOf('export async function signIn('), src.indexOf('export async function signOut('));
+    assert.equal(giris.split('noAccessMessage(').length, 2);
+    const sira = ["'E-posta veya şifre hatalı.'", ".eq('user_id', data.user.id)", "reason: 'no_membership'", 'noAccessMessage('].map((x) => giris.indexOf(x));
+    assert.ok(sira.every((x, i) => x > (sira[i - 1] ?? 0)), sira.join());
+    assert.match(giris, /reason: 'no_membership' \}, ipHash \}\);\n\s+await supabase\.auth\.signOut\(\);/);
+    assert.match(read('src/app/admin/erisim-yok/page.tsx'), /allOfficesClosed\(/);
   });
 });

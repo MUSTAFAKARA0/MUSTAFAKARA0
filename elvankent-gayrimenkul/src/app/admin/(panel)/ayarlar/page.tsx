@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { trashDemoListings, removeBrandingImage } from '@/app/actions/admin-settings';
 import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
-import { defaultHeroSubtitle } from '@/modules/content/hero-subtitle';
+import { DEFAULT_HERO_SUBTITLE } from '@/modules/content/hero-subtitle';
 import { brandingUrl } from '@/modules/media/variants';
 import { isEmailConfigured } from '@/modules/notifications/email';
 import { getSiteAdmin } from '@/modules/platform/sites';
@@ -143,7 +143,7 @@ export default async function SettingsPage() {
                 }}
                 defaults={{
                   title: 'Size uygun gayrimenkulü, güvenle bulun.',
-                  subtitle: defaultHeroSubtitle(s?.service_area),
+                  subtitle: DEFAULT_HERO_SUBTITLE,
                 }}
               />
               <div className="border-t border-border pt-6">

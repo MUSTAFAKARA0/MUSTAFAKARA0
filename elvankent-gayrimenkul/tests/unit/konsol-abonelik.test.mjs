@@ -245,6 +245,9 @@ describe('G-01 süre dolunca ne olur: metin veritabanı bayrağına göre', () =
     assert.match(termRule('trial', termPolicy({ ...row, enforced: false })), /kapalı: tarih geçince ofis kısıtlanmaz/);
     const unknown = termRule('trial', termPolicy(null));
     assert.match(unknown, /açıksa.*kısıtlanır.*Kapalıysa yalnız uyarı/);
+    for (const kind of ['trial', 'paid']) assert.doesNotMatch(termRule(kind, termPolicy(null)), /\d|null/, 'ayar okunamadıysa gün sayısı yazılmaz');
+    assert.match(termRule('paid', termPolicy(null)), /tarih geçince ek süre işler, sonra ofis kısıtlanır.*ayarda yazan sürenin sonunda ziyaretçi sitesi kapanır/);
+    assert.match(termRule('paid', termPolicy({ ...row, paid_grace_days: 0 })), /^Tarih geçince ek süre olmadan ofis kısıtlanır/);
   });
   test('eski yanlış ipucu kalmadı', () => {
     assert.doesNotMatch(read('src/components/platform/org-controls.tsx'), /yalnız panelde gösterilen deneme süresi/);

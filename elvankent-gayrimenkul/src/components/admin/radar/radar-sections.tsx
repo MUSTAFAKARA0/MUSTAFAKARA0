@@ -34,7 +34,7 @@ import { DemandMap } from './demand-map';
 
 /**
  * P5-2 · Talep Radar bölümleri (sunucu bileşenleri). Sayılar yalnız veritabanı çıktısından yazılır; bastırılmış hücre "<5 ·
- * yetersiz veri" metnidir ve hiçbir zaman bağlantı değildir. Müşteri / talep listeleri bölge süzgeci desteklemediği için sayı
+ * yetersiz veri" metnidir ve hiçbir zaman bağlantı değildir. Sayının kapsamı liste süzgecinden farklı olduğu için sayı
  * hücreleri listeye bağlanmaz (yanlış süzgeçle farklı sayı gösteren bağlantı verilmez); bölge adı alt bölgeye iner.
  */
 
@@ -291,7 +291,7 @@ export function RadarGeneral({
 
       <Panel
         title={tableTitle}
-        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir; müşteri listesi bölge süzgeci desteklemediği için sayılar listeye bağlanmaz."
+        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle süzgecini kullanın."
         bodyClassName="p-0 sm:p-0"
         actions={
           exportHref ? (

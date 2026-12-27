@@ -9,6 +9,7 @@ import { ListingSearchSurface } from '@/components/patterns/search/surface';
 import { ListingResults, ListingSearchProvider } from '@/components/search/search-context';
 import { FLAG_KEYS } from '@/components/search/filter-state';
 import { formatNumber } from '@/lib/format';
+import { foreignCurrencyNote } from '@/modules/properties/currency-note';
 import { countActiveFilters, listingHref, type ListingQuery } from '@/modules/properties/filters';
 import type { SearchResult } from '@/modules/properties/queries';
 import type { ListingRoute } from '@/modules/properties/routes';
@@ -38,6 +39,7 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
   const extras = countActiveFilters(query, route.preset) > 0 || Boolean(query.q);
   const presetOnly = !extras && Boolean(route.preset.listingType || route.preset.category || route.preset.types?.length);
   const filtered = extras || presetOnly;
+  const currencyNote = foreignCurrencyNote(result.foreignCount);
   return (
     <ListingSearchProvider>
       <div className="listing-head border-b border-border bg-surface-muted/60">
@@ -77,6 +79,11 @@ export function SiteListing({ tenant, view, data }: { tenant: Tenant; view: Patt
           Arama sonuçları
         </h2>
         <ListingResults>
+          {currencyNote && (
+            <p className="mb-6 text-[14px] text-muted-foreground" data-testid="currency-note">
+              {currencyNote}
+            </p>
+          )}
           {result.items.length > 0 ? (
             <ListingResultsSurface view={view} items={result.items} mapPoints={mapPoints} page={result.page} pageCount={result.pageCount} hrefFor={hrefFor} priorityCount={2} />
           ) : result.cityChoices ? (
