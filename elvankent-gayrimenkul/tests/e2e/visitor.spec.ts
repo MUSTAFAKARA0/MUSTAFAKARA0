@@ -230,6 +230,11 @@ test.describe('Ziyaretçi', () => {
     expect((await request.get('/site-haritasi-xml')).status()).toBe(404);
     expect(xml).toMatch(/\/satilik<\/loc>/);
     expect((await request.get('/ilan/bu-ilan-yok-123456')).status()).toBe(404);
+    // Olmayan sayfada sayfa cümlesi, olmayan ilanda ilan cümlesi
+    for (const [path, title] of [['/bu-sayfa-yok-123456', 'Aradığınız sayfa bulunamadı.'], ['/blog/bu-yazi-yok-123456', 'Aradığınız sayfa bulunamadı.'], ['/ilan/bu-ilan-yok-123456', 'Aradığınız gayrimenkul bulunamadı.']]) {
+      expect((await page.goto(path))?.status(), path).toBe(404);
+      await expect(page.getByRole('heading', { level: 1 }), path).toHaveText(title);
+    }
     expect((await request.get('/admin/ilanlar', { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
   });
 });
