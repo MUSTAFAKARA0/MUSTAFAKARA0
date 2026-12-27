@@ -350,6 +350,12 @@ test('TE-04 Roller ve paketler', async ({ page }) => {
       .update({ enforce_subscription_policy: S.before?.enforce_subscription_policy ?? false })
       .eq('id', true);
   }
+  // Kısıtlama uygulanmıyorken de kapalıdır: yazı "askıda" demez
+  for (const path of ['/admin/analitik?sekme=talep', '/admin/eslesmeler']) {
+    await page.goto(path);
+    await expect(page.locator('main').getByText('Abonelik ya da deneme süreniz bittiği için')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/askıda/i);
+  }
 });
 
 test('TE-05 CSV', async ({ page }) => {
