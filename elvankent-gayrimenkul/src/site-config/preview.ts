@@ -29,8 +29,9 @@ export function verifyPreviewToken(token: string | null | undefined, now = Date.
   if (parts.length !== 3) return null;
   const [orgId, exp, sig] = parts;
   if (!/^[0-9a-f-]{36}$/.test(orgId) || !/^\d+$/.test(exp) || Number(exp) * 1000 < now) return null;
-  const expected = sign(`${orgId}.${exp}`, k);
-  if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) return null;
+  const expected = Buffer.from(sign(`${orgId}.${exp}`, k));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   return orgId;
 }
 
