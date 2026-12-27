@@ -44,6 +44,8 @@
 | K-41 | UptimeRobot etkinse GitHub kesinti izleme 6 saatte bire indirilebilir | 13–14.12 (gün kesin değil) | VERIFIED (koşul teyit edilmedi) |
 | K-42 | Sürekli çalışma: ilk aşamada yalnız iki salt okunur otomasyon tasarlanır; hiçbiri kurulmaz; otomatik birleştirme / yayın / migration / ücretli işlem / canlı veri değişikliği kalıcı olarak yasak | 15.12 | VERIFIED |
 | K-43 | P6: sağlayıcı ve komisyon araştırılmadan entegrasyon yapılmaz; ağ izni isteyen araştırma onaysız başlatılmaz; doğrulanmamış ücret yazılmaz | 15.12 | VERIFIED |
+| D-05 | İptalde dönem sonundan sonra 14 gün salt okunur erişim, ardından askı | 01.11 | **GEÇERSİZ; yerine 06.12.2026 kararı: K-72** |
+| K-72 | Abonelik bitince: ödenmiş dönemden sonra ek süre, sonra kısıtlı panel, sonra ziyaretçi sitesi kapalı; denemede ek süre yok. Süreler `paid_grace_days` ve `site_suspend_after_days` ayarındadır. `enforce_subscription_policy` kapalıyken panel kısıtlama söylemez (D-05'in yerine geçer) | 06.12; son teyit 27.12 | VERIFIED |
 
 ## D. Çalışma yöntemi
 | # | Karar | Tarih | Durum |
