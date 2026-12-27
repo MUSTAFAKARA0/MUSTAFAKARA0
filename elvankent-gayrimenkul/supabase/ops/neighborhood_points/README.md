@@ -26,4 +26,5 @@ yazısı çıkar; nokta ilçe merkezi olmadığı için **yazı bu ilanlarda yan
 ya da fiyat gibi öteki alanların kaydı noktayı değiştirmez. Sayısı 01'in 9. satırındadır; 0 değilse bu ilanların yayın noktasının taşınıp
 taşınmayacağına sahip ayrıca karar verir. Tam ya da yaklaşık konumu gösterilen ilanlar etkilenmez.
 
-`location_data` paketinin 03 ya da 05'i gerekiyorsa önce bu paket geri alınır.
+`location_data` paketinin 03 ya da 05'i ya da `location_privacy` paketinin 05'i gerekiyorsa önce bu paket geri alınır. `location_privacy`
+paketinin 03'ü yeniden çalıştırılırsa bu ilanların yayın noktası ilçe merkezine geçer.

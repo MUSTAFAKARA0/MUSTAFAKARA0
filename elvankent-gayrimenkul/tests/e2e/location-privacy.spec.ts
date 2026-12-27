@@ -26,8 +26,8 @@ test.beforeAll(async () => {
   const org = await db.from('organizations').select('id').eq('is_default', true).single();
   const type = await db.from('property_types').select('id').eq('slug', 'arsa').limit(1).maybeSingle();
   const anyLand = type.data ?? (await db.from('property_types').select('id').eq('category', 'arsa').limit(1).single()).data;
-  // Sabit mahalle (POINT'in ilçesi): sırasız "ilk mahalle" tam Türkiye listesinde başka ile düşer
-  const hood = await db.from('neighborhoods').select('id, district:districts!inner(id, city_id, city:cities!inner(slug))').eq('slug', 'eryaman').eq('district.slug', 'etimesgut').eq('district.city.slug', 'ankara').not('latitude', 'is', null).single();
+  // Sabit mahalle (POINT'in ilçesi): sırasız "ilk mahalle" tam Türkiye listesinde başka ile düşer. Mahallenin kendi noktası aranmaz: ilan POINT'i taşır, gizli gösterim mahalle ya da ilçe merkezidir
+  const hood = await db.from('neighborhoods').select('id, district:districts!inner(id, city_id, city:cities!inner(slug))').eq('slug', 'eryaman').eq('district.slug', 'etimesgut').eq('district.city.slug', 'ankara').single();
   const district = hood.data!.district as unknown as { id: number; city_id: number };
   const p = await db
     .from('properties')
