@@ -826,6 +826,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       insert into public.audit_logs (organization_id, actor_id, actor_label, action, target_type, target_id, metadata) values
         ('${o.id}', '${o.u.sahip.id}', 'Ofis Sahibi', 'member.updated', 'user', '${o.u.danisman.id}', jsonb_build_object('kisi', '${o.u.danisman.id}')),
         ('${o.id}', '${o.u.sahip.id}', 'Ofis Sahibi', 'member.updated', 'user', '${yonetici.id}', jsonb_build_object('kisi', '${yonetici.id}', 'liste', jsonb_build_array('${eskiYonetici.id}', '${o.u.ayrilan.id}')));
+      update public.customers set notes = 'kayit "${yonetici.id}' where organization_id = '${o.id}';
       update public.organizations set status = 'cancelled' where id = '${o.id}';`);
     // Hesabı gösteren BÜTÜN sütunlar şemadan bulunur: elle tutulan liste yeni sütunu kaçırırdı
     const sutunlar = psql(`select c.relname || ' ' || a.attname from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_attribute a on a.attrelid = c.oid and a.attnum = k.conkey[1]
@@ -866,6 +867,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     const ilk = await kontrol('paket-yabanci-1', [yonetici.id, eskiYonetici.id]);
     assert.equal(ilk.json('pages').find((x) => x.key === 'about').updated_by, o.u.ayrilan.id, 'ayrılmış üye ofisin kendi kişisidir');
     assert.equal(ilk.json('customers')[0].created_by, o.u.danisman.id);
+    assert.deepEqual([...new Set(ilk.json('customers').map((x) => x.notes))], ['kayit "KARAYS'], 'metnin sonundaki numara paketi bozmaz');
     const islem = ilk.json('audit_logs').filter((x) => x.action === 'member.updated' && x.metadata?.kisi !== undefined);
     assert.deepEqual(islem.map((x) => [x.target_id, x.metadata]), [
       [o.u.danisman.id, { kisi: o.u.danisman.id }],

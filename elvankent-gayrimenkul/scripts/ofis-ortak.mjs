@@ -426,7 +426,8 @@ export function yabanciHesapSql(kapsam, kimlik) {
   return `select u.id::text from auth.users u where not exists (select 1 from public.organization_members m where m.organization_id = ${K} and m.user_id = u.id)
     and ((${ayrilan}) is not true or exists (select 1 from public.profiles p where p.id = u.id and p.is_super_admin))`;
 }
-const HESAP_NO = /"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"(?!\s*:)|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+// Kaçışlı tırnak metnin parçasıdır, değerin açılışı sayılmaz
+const HESAP_NO = /(?<!\\)"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"(?!\s*:)|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 /**
  * JSON satırında o hesapların numarasını boşaltır. Tablo ve sütun adına bakmaz: yeni eklenen "kim yaptı" sütunu ve iç içe alan da
  * kapsanır. Numaranın kendisi olan değer null olur (sütun boş bırakılmış gibi; türü bozulmaz), başka metnin içindeyse "KARAYS" yazılır.

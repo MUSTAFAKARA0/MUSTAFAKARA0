@@ -283,6 +283,9 @@ describe('OTS-U · okuma notu', () => {
     assert.equal(kimlikBosalt(satir, new Set()), satir);
     assert.doesNotThrow(() => JSON.parse(kimlikBosalt(satir, yabanci)));
     assert.equal(JSON.parse(kimlikBosalt(JSON.stringify({ n: `"${dis}"` }), yabanci)).n, '"KARAYS"');
+    // Metin tırnak ve numarayla biterse ya da numarayla başlayıp tırnakla sürerse değer değil, metin sayılır
+    for (const [not, beklenen] of [[`kayit "${dis}`, 'kayit "KARAYS'], [`"${dis}`, '"KARAYS'], [`kayit \\"${dis}`, 'kayit \\"KARAYS'], [`${dis}" kayit`, 'KARAYS" kayit'], [`kayit \\${dis}`, 'kayit \\KARAYS']])
+      assert.deepEqual(JSON.parse(kimlikBosalt(JSON.stringify({ n: not, sonra: dis }), yabanci)), { n: beklenen, sonra: null });
   });
 
   test('OTS-U21 · kipte müşteriden söz etmez; kipsiz ofiste metin aynen', () => {
