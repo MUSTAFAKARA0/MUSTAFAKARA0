@@ -18,7 +18,12 @@ const SORTS = [
   { value: 'baslik', label: 'Başlık (A-Z)' },
 ];
 
-/** İlan tablosu filtreleri: tüm durum URL'de tutulur (paylaşılabilir, geri tuşu çalışır) */
+/**
+ * İlan tablosu filtreleri: tüm durum URL'de tutulur (paylaşılabilir, geri tuşu çalışır).
+ *
+ * Gezinme sürerken `params` eski adrestir. `target` istenen son sorgudur: her değişiklik onun üstüne yazılır, böylece art arda yapılan
+ * değişiklikler birbirini silmez; sonucu değiştirmeyen çıkış (boş fiyat alanından Tab) yeniden gezinmez.
+ */
 export function ListingsFilters() {
   const router = useRouter();
   const pathname = usePathname();
@@ -29,24 +34,50 @@ export function ListingsFilters() {
   const [maxPrice, setMaxPrice] = useState(params.get('fiyat_max') ?? '');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const target = useRef(params.toString());
+
+  function go(next: URLSearchParams) {
+    target.current = next.toString();
+    const qs = next.toString();
+    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+  }
+
   function update(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(target.current);
+    if (Object.entries(changes).every(([key, value]) => (next.get(key) ?? '') === (value ?? ''))) return;
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
     next.delete('sayfa');
-    const qs = next.toString();
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+    go(next);
   }
 
-  useEffect(() => () => {
+  function cancelSearch() {
     if (timer.current) clearTimeout(timer.current);
-  }, []);
+    timer.current = null;
+  }
+
+  // Bekleyen gezinme yokken adres istenenden farklıysa dışarıdan değişmiştir (bağlantı, geri tuşu): farklı olan alanlar adrese uyar
+  useEffect(() => {
+    const now = params.toString();
+    if (pending || now === target.current) return;
+    const before = new URLSearchParams(target.current);
+    target.current = now;
+    const changed = (key: string) => (params.get(key) ?? '') !== (before.get(key) ?? '');
+    if (changed('q')) {
+      cancelSearch();
+      setQ(params.get('q') ?? '');
+    }
+    if (changed('fiyat_min')) setMinPrice(params.get('fiyat_min') ?? '');
+    if (changed('fiyat_max')) setMaxPrice(params.get('fiyat_max') ?? '');
+  }, [params, pending]);
+
+  useEffect(() => cancelSearch, []);
 
   function onSearch(value: string) {
     setQ(value);
-    if (timer.current) clearTimeout(timer.current);
+    cancelSearch();
     timer.current = setTimeout(() => update({ q: value.trim() || null }), 350);
   }
 
@@ -117,9 +148,9 @@ export function ListingsFilters() {
               setQ('');
               setMinPrice('');
               setMaxPrice('');
-              const keep = new URLSearchParams();
-              if (params.get('durum')) keep.set('durum', params.get('durum') as string);
-              startTransition(() => router.replace(keep.size ? `${pathname}?${keep}` : pathname, { scroll: false }));
+              cancelSearch();
+              const status = new URLSearchParams(target.current).get('durum');
+              go(new URLSearchParams(status ? { durum: status } : {}));
             }}
           >
             <X /> Filtreleri temizle

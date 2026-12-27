@@ -17,6 +17,7 @@ import { actionAnswer } from './action-answer';
  *  LD-04  her tasarım ailesinde brüt, net, ada ve parsel görünür; boş alanın satırı çıkmaz; açık adres ve gerçek nokta sayfada yok
  *  LD-06  isteğe bağlı bilgiler: türe göre alanlar, sitede ve broşürde satır, kopyada değer; geçiş yokken alan çıkmaz ve kayıt çalışır
  *  LD-05  ada / parsel liste, ana sayfa, harita, karşılaştırma, arama motoru verisi, önizleme ve yayından kalkan ilanda yok
+ *  LD-07  ilan listesi süzgeci: art arda yapılan değişiklikler birbirini silmez, boş alandan çıkmak ikinci kez gezinmez, alanlar adresle uyumlu
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -337,4 +338,107 @@ test('LD-05 ada / parsel yalnız yayındaki ilanın sayfasında', async ({ page,
   expect((await page.goto(site('panel', `/onizleme/ilan/${O.panel.props.Taslak.id}`)))?.status()).toBe(200);
   await expect.poll(() => facts(page)).toEqual(['150 m²', '125 m²', null, null]);
   clean(await page.content(), 'panel önizlemesi');
+});
+
+test('LD-07 ilan listesi süzgecinde art arda yapılan değişikliklerin hepsi kalır', async ({ page }) => {
+  test.setTimeout(150_000);
+  // Süzgecin kendi gezinmeleri `gate` açılana kadar yanıtsız bekler: ikinci değişiklik kesin olarak ilki sürerken yapılır
+  let gate = Promise.resolve();
+  let open = () => {};
+  const asked: string[] = [];
+  const hold = () => {
+    asked.length = 0;
+    gate = new Promise<void>((resolve) => (open = resolve));
+  };
+  await page.clock.install();
+  await login(page);
+  await page.route((u) => u.pathname === '/admin/ilanlar', async (route) => {
+    const h = route.request().headers();
+    if (h.rsc && !h['next-router-prefetch']) {
+      asked.push(new URL(route.request().url()).search);
+      await gate;
+    }
+    await route.continue().catch(() => {}); // yerini yeni gezinmeye bırakan istek iptal edilmiştir
+  });
+  const [q, min, max] = [page.locator('#listing-search'), page.getByLabel('En düşük fiyat'), page.getByLabel('En yüksek fiyat')];
+  const [type, date, category] = ['İlan türü', 'Eklenme tarihi', 'Kategori'].map((l) => page.getByLabel(l, { exact: true }));
+  const visit = async (path: string) => {
+    await page.goto(path);
+    await expect(min).toBeVisible();
+    await page.waitForFunction(() => Object.keys(document.querySelector('#listing-search') ?? {}).some((k) => k.startsWith('__reactProps')));
+  };
+  const query = () => Object.fromEntries([...new URL(page.url()).searchParams].filter(([k]) => k !== '_rsc'));
+
+  for (const size of [DESKTOP, PHONE]) {
+    await page.setViewportSize(size);
+    const at = `${size.width}`;
+    // En düşük ve en yüksek art arda
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1000000');
+    await min.press('Tab');
+    await expect(max).toBeFocused();
+    await max.fill('2000000');
+    await max.press('Tab');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1000000', fiyat_max: '2000000' });
+    await expect(min).toHaveValue('1.000.000');
+    await expect(max).toHaveValue('2.000.000');
+
+    // Tek fiyat, iki kez Tab: uygulanır ve boş alandan çıkmak yeniden gezinmez
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1500000');
+    await min.press('Tab');
+    await max.press('Tab');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1500000' });
+    await expect(min).toHaveValue('1.500.000');
+    expect(asked.filter((s) => s.includes('fiyat_')), `${at}: tek gezinme`).toHaveLength(1);
+
+    // Fiyat, seçim kutuları ve arama birbirini silmez
+    await visit('/admin/ilanlar');
+    hold();
+    await min.fill('1200000');
+    await min.press('Tab');
+    await type.selectOption('sale');
+    await category.selectOption('konut');
+    await q.fill('deneme');
+    await page.clock.fastForward(1000);
+    await date.selectOption('30');
+    open();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1200000', tip: 'sale', kategori: 'konut', q: 'deneme', tarih: '30' });
+
+    // Temizle: bekleyen gezinme ve bekleyen arama geri gelmez; durum sekmesi kalır
+    await visit('/admin/ilanlar?durum=published&tip=sale');
+    hold();
+    await category.selectOption('konut');
+    await q.fill('geri gelmesin');
+    await page.getByRole('button', { name: 'Filtreleri temizle' }).click();
+    await page.clock.fastForward(1000);
+    open();
+    await expect.poll(query, { message: at }).toEqual({ durum: 'published' });
+    await expect(q).toHaveValue('');
+    expect(asked.some((s) => s.includes('q=')), `${at}: temizlenen arama gönderilmez`).toBe(false);
+
+    // Adres dışarıdan değişirse (bağlantı, geri tuşu) alanlar ona uyar
+    await visit('/admin/ilanlar?fiyat_min=1100000&q=deneme');
+    hold();
+    open();
+    await page.evaluate(() => {
+      const a = [...document.querySelectorAll<HTMLAnchorElement>('main a[href*="durum=draft"]')][0];
+      a.click();
+    });
+    await expect.poll(query, { message: at }).toEqual({ durum: 'draft' });
+    await expect(min).toHaveValue('');
+    await expect(q).toHaveValue('');
+    await min.fill('1300000');
+    await min.press('Tab');
+    await expect.poll(() => query().fiyat_min, { message: at }).toBe('1300000');
+    await page.goBack();
+    await expect.poll(query, { message: at }).toEqual({ fiyat_min: '1100000', q: 'deneme' });
+    await expect(min).toHaveValue('1.100.000');
+    await expect(q).toHaveValue('deneme');
+    await expect(max).toHaveValue('');
+  }
 });
