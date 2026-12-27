@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { actionAnswers } from './action-answer';
 
 /**
  * P2-D · Ziyaretçi arama talebi (İletişim › "Gayrimenkul arıyorum"). Masaüstü ve mobil projelerde koşar (dosya adı
@@ -159,10 +160,7 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   if ((cities.count ?? 0) > 1) expect(html).not.toContain('Şereflikoçhisar');
   expect(html).not.toContain('Şehit Osman Avcı');
 
-  const answers: Promise<string>[] = [];
-  page.on('response', (r) => {
-    if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/iletisim') answers.push(r.text().catch(() => ''));
-  });
+  const answers = await actionAnswers(page);
   await page.goto('/iletisim#arama');
   const form = page.locator('form').filter({ has: page.getByRole('list', { name: 'Form adımları' }) });
   await form.getByRole('button', { name: 'İleri' }).click();
@@ -171,8 +169,9 @@ test('SCV-03 ziyaretçiye yalnız seçtiği ilin ve ilçenin listesi gider', asy
   await pick(page, form.getByRole('combobox', { name: /^İlçe/ }), 'Etimesgut');
   await form.getByRole('combobox', { name: /^Mahalle/ }).click();
   await expect(page.getByRole('option', { name: 'Eryaman', exact: true })).toBeVisible();
-  // Liste ekrana, yanıtın gövdesi teste ulaşmadan önce gelebilir: bütün gövdeler beklenir
-  const all = (await Promise.all(answers)).join('\n');
+  const parts = await answers();
+  expect(parts, 'ilçe ve mahalle listesi ayrı ayrı istenir').toHaveLength(2);
+  const all = parts.join('\n');
   expect(all).toContain('Eryaman');
   for (const other of ['Törekent', 'Kadıköy']) expect(all, `${other} seçilen yerde değil`).not.toContain(other);
   await noHorizontalOverflow(page);

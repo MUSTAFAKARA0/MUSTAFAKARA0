@@ -31,3 +31,26 @@ export async function actionAnswer(page: Page, url: string): Promise<string> {
   expect(metin, 'eylem başarılı yanıt verdi').toContain('"ok":true');
   return metin;
 }
+
+/**
+ * Sayfanın KENDİ adresine gönderdiği bütün sunucu eylemlerinin yanıtları, gönderilme sırasıyla. `page.goto`dan önce çağrılır; dönen işlev,
+ * o ana kadar gönderilenlerin hepsi bitince metinleri verir. Gövde yukarıdaki nedenle sayfanın içinde kopyalanır; okunamayan yanıt testi düşürür.
+ */
+export async function actionAnswers(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const w = window as typeof window & { __eylemYanitlari?: Promise<string>[] };
+    const all = (w.__eylemYanitlari = [] as Promise<string>[]);
+    const fetchFn = w.fetch.bind(w);
+    w.fetch = (input, init) => {
+      const answer = fetchFn(input, init);
+      const to = new URL(input instanceof Request ? input.url : String(input), w.location.href);
+      if (init?.method === 'POST' && to.pathname === w.location.pathname) {
+        const text = answer.then((res) => res.clone().text());
+        text.catch(() => {});
+        all.push(text);
+      }
+      return answer;
+    };
+  });
+  return () => page.evaluate(() => Promise.all((window as typeof window & { __eylemYanitlari?: Promise<string>[] }).__eylemYanitlari!));
+}
