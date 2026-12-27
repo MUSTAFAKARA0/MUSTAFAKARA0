@@ -35,6 +35,8 @@ Elvankent semtindeki ilanlarda hangisini kullanacağına karar vermeli ve hep ay
 
 ## Bilinen sınırlar
 
+- **`neighborhood_points` uygulandıktan sonra** 12 mahallenin noktası boştur: buradaki `04`ün 6. ve 9. satırı `HATA` yazabilir, `03` ve `05` ise
+  hiçbir şey değiştirmeden durur. Bu paketin 03 ya da 05'i gerekiyorsa önce `neighborhood_points/05` çalıştırılır.
 - **Çöp kutusundaki ilan** güncellenmez (veritabanı silinmiş ilanı değiştirtmez). Geri yüklenirse sitedeki noktası eski merkezde kalabilir;
   ilanın konum adımında adres ya da harita noktası değiştirilip kaydedilince yenilenir.
 - **Geri alıp yeniden uygulama:** geri alırken kullanıldığı için bırakılan satırın kaydı tutulmaz; ikinci geri alma o satırı silmez. Zararsızdır.
