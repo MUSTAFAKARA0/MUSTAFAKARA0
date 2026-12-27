@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bayraklar, gizle, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, silmeIzni, teslimKarari, tutarsizKosulu, yedekReddi } from '../../scripts/ofis-ortak.mjs';
+import { bayraklar, gizle, gizlilikNotu, hedefReddi, kabukAdi, kapsamBelirle, kurulumFarki, ofisKosulu, paketDogrula, pgOrtami, saklananTanimi, silmeIzni, teslimKarari, tutarsizKosulu, yedekReddi } from '../../scripts/ofis-ortak.mjs';
 
 const KIMLIK = '11111111-1111-4111-8111-111111111111';
 const jwt = (iss) => `e30.${Buffer.from(JSON.stringify({ iss, role: 'service_role' })).toString('base64url')}.imza`;
@@ -254,7 +254,7 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
     }
   });
 
-  test('OTS-U20 · tanınmayan --tutarsiz-odeme değeri hedefe bakılmadan, kuru çalışmada da en başta durur', () => {
+  test('OTS-U16 · tanınmayan --tutarsiz-odeme değeri hedefe bakılmadan, kuru çalışmada da en başta durur', () => {
     for (const env of [UZAK, YEREL])
       for (const ek of [[], ['--gercekten-sil'], ['--paket=/yok']]) {
         const r = kos('ofis-sil', ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, '--tutarsiz-odeme=evet', ...ek], env);
@@ -270,5 +270,12 @@ describe('OTS-U · betikler bağlantı kurmadan durur', () => {
     const r = kos('ofis-teslim', ['--kisa-ad=ornek', `--kimlik=${KIMLIK}`, `--cikti=${fileURLToPath(new URL('../../yedek', import.meta.url))}`], YEREL);
     assert.equal(r.status, 2);
     assert.match(r.stderr, /depo/);
+  });
+});
+
+describe('OTS-U · okuma notu', () => {
+  test('OTS-U16 · kipte müşteriden söz etmez; kipsiz ofiste metin aynen', () => {
+    assert.equal(gizlilikNotu(false), 'Bu klasör müşterilerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
+    assert.equal(gizlilikNotu(true), 'Bu klasör ofisinizin kayıtlarını ve üyelerinizin kişisel verilerini içerir. Güvenli bir yerde saklayın.');
   });
 });

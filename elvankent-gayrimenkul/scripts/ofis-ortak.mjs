@@ -53,6 +53,8 @@ const KISA_AD = /^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/;
 export class Dur extends Error {}
 
 export const ad = (x) => `"${String(x).replaceAll('"', '""')}"`;
+/** Teslim paketinin okuma notundaki uyarı. "Yalnız site ve ilan" kipindeki ofiste müşteri kaydı tutulmaz. */
+export const gizlilikNotu = (kipli) => `Bu klasör ${kipli ? 'ofisinizin kayıtlarını ve üyelerinizin' : 'müşterilerinizin'} kişisel verilerini içerir. Güvenli bir yerde saklayın.`;
 export const metin = (x) => `'${String(x).replaceAll("'", "''")}'`;
 export const ozet = (x) => createHash('sha256').update(x).digest('hex');
 export async function dosyaOzeti(yol) {

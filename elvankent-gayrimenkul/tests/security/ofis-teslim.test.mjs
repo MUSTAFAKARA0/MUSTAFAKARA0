@@ -19,6 +19,7 @@
  *   OTS-13  tutarı yazılmamış ödeme satırı (elle dönem uzatma): ayrı sayılır, seçim yapılmadan silinmez; "sil" ve "sakla" ayrı ayrı uygulanır
  *   OTS-15  teslim paketinde uzatmanın yalnız geçerli değeri vardır; özgün değer, belge numarası, yazan, tür, düzeltme ve iade işlem kaydı yoktur;
  *           iadenin yalnız geçerli tutarı ve tarihi verilir, platform işleminin yapanı "KARAYS" yazar
+ *   OTS-16  "Yalnız site ve ilan" kipinde okuma notu müşteri verisinden söz etmez
  *   OTS-14  uzatma türü: geçerli türü ücretsiz olan kayıt ödeme sayılmaz ve kalmaz; havale tutarı, tarihi, numarası ve düzeltme zinciriyle
  *           seçimden bağımsız kalır; kişi ve neden kalmaz; aynı ofiste türsüz eski satır için soru sürer; süre ödeme tarihinden sayılır
  */
@@ -369,6 +370,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
       assert.match(readFileSync(path.join(paket, `okunur/${f}.csv`), 'utf8'), new RegExp(`${isaret.a} ${yazi}`), f);
     assert.equal(readFileSync(path.join(paket, 'okunur/uyeler.csv'), 'utf8').trim().split('\r\n').length, 7);
 
+    assert.match(readFileSync(path.join(paket, 'OKU-BENI.txt'), 'utf8'), /Bu klasör müşterilerinizin kişisel verilerini içerir\./);
     const hepsi = dosyalari(paket).filter((f) => /\.(csv|json|txt)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
     const yasak = { 'sunum jetonu': A.jeton, özet: A.sirOzeti, 'öteki ofis': isaret.b, 'öteki ofis kimliği': B.id, 'servis anahtarı': process.env.SUPABASE_SERVICE_ROLE_KEY, 'parola özeti': '$2a$', 'iç not': 'PLATFORM-ICNOT' };
     for (const [ne, deger] of Object.entries(yasak)) assert.ok(!hepsi.includes(deger), `pakette olmamalı: ${ne}`);
@@ -377,6 +379,23 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
 
     const ikinci = await kos('ofis-teslim', [...kimlikli(A), `--cikti=${paket}`]);
     assert.equal(ikinci.kod, 2, 'var olan paketin üstüne yazılmaz');
+  });
+
+  test('OTS-16 · "Yalnız site ve ilan" kipindeki ofisin okuma notu müşteri verisinden söz etmez', async (t) => {
+    if (psql(`select to_regprocedure('public.public_site_only(uuid)') is not null`) !== 't') {
+      if (process.env.CI) throw new Error('CI: site_only geçişi uygulanmamış');
+      return t.skip('site_only (bekleyen) bu veritabanında uygulanmamış');
+    }
+    const o = await w.org('kipli', { sahip: 'owner' });
+    o.slug = `ofistest-${w.run}-kipli`;
+    ok(await service.from('org_feature_grants').insert({ organization_id: o.id, feature_key: 'org.site_only', enabled: true, reason: 'Teslim testi' }));
+    const paket = path.join(klasor, 'paket-kipli');
+    const r = await kos('ofis-teslim', [...kimlikli(o), `--cikti=${paket}`]);
+    assert.equal(r.kod, 0, r.cikti);
+    const not = readFileSync(path.join(paket, 'OKU-BENI.txt'), 'utf8');
+    assert.match(not, /Bu klasör ofisinizin kayıtlarını ve üyelerinizin kişisel verilerini içerir\./);
+    assert.doesNotMatch(not, /müşterilerinizin/);
+    rmSync(paket, { recursive: true, force: true });
   });
 
   test('OTS-03 · kuru çalışma sayar, engelleri yazar, hiçbir şeyi değiştirmez', async () => {
