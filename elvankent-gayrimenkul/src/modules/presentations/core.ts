@@ -55,6 +55,8 @@ const phone = z
   .max(30)
   .refine((v) => v === '' || v.replace(/\D/g, '').length >= 10, { error: 'Geçerli bir telefon numarası yazın.' });
 
+export const CONTACT_REQUIRED = 'Size ulaşabilmemiz için telefon veya e-posta girin.';
+
 export const presentationBody = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get'), token }),
   z.object({ action: z.literal('seen'), token }),
@@ -74,9 +76,28 @@ export const presentationBody = z.discriminatedUnion('action', [
       /** Bal küpü: insanlar boş bırakır */
       trap: z.string().max(200).optional(),
     })
-    .refine((d) => d.phone !== '' || d.email !== '', { path: ['phone'], error: 'Size ulaşabilmemiz için telefon veya e-posta girin.' }),
+    .refine((d) => d.phone !== '' || d.email !== '', { path: ['phone'], error: CONTACT_REQUIRED }),
 ]);
 export type PresentationBody = z.infer<typeof presentationBody>;
+
+/** Randevu formunun alanları, ekrandaki sırayla */
+const APPOINTMENT_FIELDS = ['fullName', 'phone', 'email', 'message', 'kvkk'] as const;
+export type AppointmentField = (typeof APPOINTMENT_FIELDS)[number];
+
+/**
+ * Formdaki sıraya göre ilk hatalı alan ve iletisi. Başka alan da hatalıysa şema "telefon ya da e-posta" kuralına ulaşmaz; ikisi de
+ * boşsa eksik telefon burada eklenir.
+ */
+export function appointmentFieldError(issues: readonly { path: readonly PropertyKey[]; message: string }[], body: unknown): { field: AppointmentField; message: string } | null {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const blank = (v: unknown) => typeof v !== 'string' || !v.trim();
+  for (const field of APPOINTMENT_FIELDS) {
+    const issue = issues.find((i) => i.path[0] === field);
+    if (issue) return { field, message: issue.message };
+    if (field === 'phone' && blank(b.phone) && blank(b.email)) return { field, message: CONTACT_REQUIRED };
+  }
+  return null;
+}
 
 /** Eski biçimli bağlantı yolu: /koleksiyon/<anahtar> → anahtar (tarayıcıda /s#<anahtar>'a çevrilir) */
 export function tokenFromLegacyPath(pathname: string): string | null {

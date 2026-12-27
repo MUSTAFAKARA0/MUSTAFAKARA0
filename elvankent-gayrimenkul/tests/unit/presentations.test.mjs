@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   TOKEN_RE,
+  appointmentFieldError,
   contactKeyOf,
   isAutomated,
   istanbulDay,
@@ -30,6 +31,25 @@ const CHROME = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHT
 const TOKEN = randomBytes(32).toString('base64url');
 
 describe('P4-2 sunum yardımcıları', () => {
+  test('PS-30 randevu isteği: formdaki sıraya göre ilk hatalı alan ve iletisi', () => {
+    const base = { action: 'appointment', token: TOKEN, requestId: '11111111-1111-4111-8111-111111111111', propertyId: null, fullName: 'Deneme Kişi', phone: '0555 600 41 41', email: '', message: '', kvkk: true };
+    const first = (over) => {
+      const body = { ...base, ...over };
+      return appointmentFieldError(presentationBody.safeParse(body).error.issues, body);
+    };
+    const contact = { field: 'phone', message: 'Size ulaşabilmemiz için telefon veya e-posta girin.' };
+    assert.equal(presentationBody.safeParse(base).success, true);
+    assert.deepEqual(first({ fullName: ' ', phone: '', kvkk: false }), { field: 'fullName', message: 'Adınızı ve soyadınızı yazın.' });
+    assert.deepEqual(first({ phone: '' }), contact);
+    assert.deepEqual(first({ phone: ' ', kvkk: false }), contact, 'iletişim bilgisi de onay da eksik: önce telefon');
+    assert.deepEqual(first({ phone: '123', email: 'x', kvkk: false }), { field: 'phone', message: 'Geçerli bir telefon numarası yazın.' });
+    assert.deepEqual(first({ email: 'x' }), { field: 'email', message: 'Geçerli bir e-posta yazın.' });
+    assert.deepEqual(first({ phone: '', email: 'x' }), { field: 'email', message: 'Geçerli bir e-posta yazın.' });
+    assert.deepEqual(first({ kvkk: false }), { field: 'kvkk', message: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' });
+    assert.equal(appointmentFieldError([], base), null);
+    assert.match(read('src/app/api/sunum/route.ts'), /status: 'invalid_form', message: first\?\.message \?\? 'Bilgileri kontrol edin\.', \.\.\.\(first && \{ field: first\.field \}\)/, 'yanıt geriye uyumlu: durum ve ileti aynı, alan eklenir');
+  });
+
   test('PS-01 anahtar: 256 bit, 43 karakter, 1.000 üretimde tekrar yok; kaynakta randomBytes(32)', () => {
     const seen = new Set();
     for (let i = 0; i < 1000; i += 1) {

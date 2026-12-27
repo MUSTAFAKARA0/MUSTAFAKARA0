@@ -5,10 +5,11 @@ import { CalendarClock, CalendarPlus, Check, Heart, Link2Off, Phone, Sparkles, T
 import { EmptyState } from '@/components/common/empty-state';
 import { PropertyCard } from '@/components/property/property-card';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Textarea } from '@/components/ui/form-controls';
+import { Field, FieldError, Input, Textarea } from '@/components/ui/form-controls';
 import { telHref } from '@/lib/contact-links';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import type { AppointmentField } from '@/modules/presentations/core';
 import type { PropertyCard as PropertyCardData } from '@/modules/properties/types';
 
 /**
@@ -344,6 +345,14 @@ function PresentationItem({
   );
 }
 
+/** Yanıttaki alan; alan adı göndermeyen yanıtta durum kodundan çıkarılır */
+function errorField(d: Record<string, unknown>): AppointmentField | null {
+  if (d.status === 'consent_required') return 'kvkk';
+  if (d.status === 'contact_required') return 'phone';
+  const known: readonly unknown[] = ['fullName', 'phone', 'email', 'message', 'kvkk'] satisfies AppointmentField[];
+  return d.status === 'invalid_form' && known.includes(d.field) ? (d.field as AppointmentField) : null;
+}
+
 function AppointmentDialog({
   token,
   property,
@@ -358,7 +367,7 @@ function AppointmentDialog({
   const titleId = useId();
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: AppointmentField | null; message: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -368,6 +377,10 @@ function AppointmentDialog({
   useEffect(() => {
     if (done) doneRef.current?.focus();
   }, [done]);
+  // Hatalı alan odağı alır (her gönderimde yeniden)
+  useEffect(() => {
+    if (error?.field) formRef.current?.querySelector<HTMLElement>(`[name="${error.field}"]`)?.focus();
+  }, [error]);
   useEffect(() => {
     closeRef.current = onClose;
   });
@@ -420,7 +433,7 @@ function AppointmentDialog({
     setPending(false);
     if (d.status === 'ok') return setDone('Randevu isteğiniz alındı. Danışmanınız sizinle iletişime geçecek.');
     if (d.status === 'already_received') return setDone('Bu ilan için bugünkü randevu isteğiniz zaten alındı. Danışmanınız sizinle iletişime geçecek.');
-    setError(
+    const message =
       {
         invalid_form: String(d.message ?? 'Bilgileri kontrol edin.'),
         consent_required: 'Devam etmek için KVKK aydınlatma metnini onaylayın.',
@@ -431,9 +444,13 @@ function AppointmentDialog({
         unavailable: 'Randevu isteği şu anda alınamıyor. Lütfen ofisi arayın.',
         expired: 'Bu sunumun süresi doldu.',
         revoked: 'Bu sunum artık paylaşılmıyor.',
-      }[String(d.status)] ?? 'İstek gönderilemedi; lütfen yeniden deneyin.',
-    );
+      }[String(d.status)] ?? 'İstek gönderilemedi; lütfen yeniden deneyin.';
+    setError({ field: errorField(d), message });
   }
+
+  const err = (field: AppointmentField) => (error?.field === field ? error.message : null);
+  /** Hatalı alanın işareti ve iletisine bağı */
+  const marked = (field: AppointmentField, id: string) => ({ 'aria-invalid': Boolean(err(field)), 'aria-describedby': err(field) ? `${id}-error` : undefined });
 
   return (
     <div
@@ -464,34 +481,40 @@ function AppointmentDialog({
           </div>
         ) : (
           <form ref={formRef} onSubmit={submit} className="mt-5 space-y-4" noValidate>
-            <Field label="Ad soyad" htmlFor="ps-name" required>
-              <Input id="ps-name" name="fullName" autoComplete="name" required minLength={2} maxLength={100} />
+            <Field label="Ad soyad" htmlFor="ps-name" required error={err('fullName')}>
+              <Input id="ps-name" name="fullName" autoComplete="name" required minLength={2} maxLength={100} {...marked('fullName', 'ps-name')} />
             </Field>
-            <Field label="Telefon" htmlFor="ps-phone" hint="Telefon ya da e-posta gereklidir.">
-              <Input id="ps-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="05xx xxx xx xx" />
+            <Field label="Telefon" htmlFor="ps-phone" hint="Telefon ya da e-posta gereklidir." error={err('phone')}>
+              <Input id="ps-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="05xx xxx xx xx" {...marked('phone', 'ps-phone')} />
             </Field>
-            <Field label="E-posta" htmlFor="ps-email" optional>
-              <Input id="ps-email" name="email" type="email" autoComplete="email" maxLength={160} />
+            <Field label="E-posta" htmlFor="ps-email" optional error={err('email')}>
+              <Input id="ps-email" name="email" type="email" autoComplete="email" maxLength={160} {...marked('email', 'ps-email')} />
             </Field>
-            <Field label="Notunuz" htmlFor="ps-message" optional hint="Uygun olduğunuz gün ve saatleri yazabilirsiniz.">
-              <Textarea id="ps-message" name="message" rows={3} maxLength={1000} />
+            <Field label="Notunuz" htmlFor="ps-message" optional hint="Uygun olduğunuz gün ve saatleri yazabilirsiniz." error={err('message')}>
+              <Textarea id="ps-message" name="message" rows={3} maxLength={1000} {...marked('message', 'ps-message')} />
             </Field>
             <div className="hidden" aria-hidden>
               <label htmlFor="ps-extra">Bu alanı boş bırakın</label>
               <input id="ps-extra" name="ps_extra" tabIndex={-1} autoComplete="off" />
             </div>
-            <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
-              <input type="checkbox" name="kvkk" className="mt-0.5 size-5 shrink-0" required />
-              <span>
-                <a href="/kvkk" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                  KVKK aydınlatma metnini
-                </a>{' '}
-                okudum; iletişim bilgilerimin randevu isteğim için işlenmesini kabul ediyorum.
-              </span>
-            </label>
-            <p className={cn('text-[13.5px] text-danger', !error && 'sr-only')} role="alert">
-              {error ?? ''}
-            </p>
+            <div>
+              <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
+                <input type="checkbox" name="kvkk" className="mt-0.5 size-5 shrink-0" required {...marked('kvkk', 'ps-kvkk')} />
+                <span>
+                  <a href="/kvkk" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                    KVKK aydınlatma metnini
+                  </a>{' '}
+                  okudum; iletişim bilgilerimin randevu isteğim için işlenmesini kabul ediyorum.
+                </span>
+              </label>
+              <FieldError id="ps-kvkk-error" message={err('kvkk')} />
+            </div>
+            {/* Belli bir alana ait olmayan hata; alan hatası alanın altında yazar */}
+            {!error?.field && (
+              <p className={cn('text-[13.5px] text-danger', !error && 'sr-only')} role="alert">
+                {error?.message ?? ''}
+              </p>
+            )}
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               {/* Gönderim sürerken kapalı: çift dokunmada ikinci dokunuş, hata satırı kaybolunca aynı yere kayan bu düğmeye düşüp
                   pencereyi (ve gelecek onay iletisini) kapatmasın. Escape yine kapatır. */}

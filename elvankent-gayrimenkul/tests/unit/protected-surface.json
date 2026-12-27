@@ -1438,9 +1438,12 @@
   "getSiteOr404"
  ],
  "src/modules/presentations/core.ts": [
+  "AppointmentField",
+  "CONTACT_REQUIRED",
   "ItemState",
   "PresentationBody",
   "TOKEN_RE",
+  "appointmentFieldError",
   "contactKeyOf",
   "hmacBytea",
   "isAutomated",
