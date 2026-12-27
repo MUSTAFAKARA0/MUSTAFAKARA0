@@ -59,7 +59,7 @@ function sanitizeSearch(q: string | undefined): string | undefined {
 
 export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) {
   const q = sanitizeSearch(f.q);
-  let query = ctx.supabase
+  const listed = ctx.supabase
     .from('properties')
     .select(
       'id, reference_no, title, slug, status, listing_type, category, price, currency, is_featured, is_demo, show_on_homepage, created_at, updated_at, deleted_at, ' +
@@ -72,17 +72,30 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     .eq('cover.is_cover', true)
     .eq('photos.status', 'ready');
 
-  query = f.status === 'cop' ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
-  if (f.status !== 'cop' && f.status !== 'all') query = query.eq('status', f.status);
-  if (f.listingType) query = query.eq('listing_type', f.listingType);
-  if (f.category) query = query.eq('category', f.category);
-  if (f.days) query = query.gte('created_at', new Date(Date.now() - f.days * 86_400_000).toISOString());
+  // Fiyat dışındaki süzgeçler: liste ve dövizli ilan sayımı aynı koşulları kullanır
+  const applyFilters = (base: typeof listed) => {
+    let query = f.status === 'cop' ? base.not('deleted_at', 'is', null) : base.is('deleted_at', null);
+    if (f.status !== 'cop' && f.status !== 'all') query = query.eq('status', f.status);
+    if (f.listingType) query = query.eq('listing_type', f.listingType);
+    if (f.category) query = query.eq('category', f.category);
+    if (f.days) query = query.gte('created_at', new Date(Date.now() - f.days * 86_400_000).toISOString());
+    if (q) {
+      const upper = q.toLocaleUpperCase('tr-TR');
+      query = /^[A-Z]{2,5}-\d{4}-\d{2,}$/.test(upper) ? query.eq('reference_no', upper) : query.or(`${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`);
+    }
+    return query;
+  };
+
+  let query = applyFilters(listed);
+  // Fiyat ₺ yazılır; kur çevrilmediği için dövizli ilan aralıkla karşılaştırılmaz (ofis sitesiyle aynı kural)
+  const priced = f.minPrice !== undefined || f.maxPrice !== undefined;
+  if (priced) query = query.eq('currency', 'TRY');
   if (f.minPrice !== undefined) query = query.gte('price', f.minPrice);
   if (f.maxPrice !== undefined) query = query.lte('price', f.maxPrice);
-  if (q) {
-    const upper = q.toLocaleUpperCase('tr-TR');
-    query = /^[A-Z]{2,5}-\d{4}-\d{2,}$/.test(upper) ? query.eq('reference_no', upper) : query.or(`${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`);
-  }
+  // Yalnız para birimi yüzünden dışarıda kalanlar; fiyatı yazılmamış ilan sayılmaz
+  const foreign = priced
+    ? applyFilters(ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id) as unknown as typeof listed).neq('currency', 'TRY').not('price', 'is', null)
+    : null;
 
   switch (f.sort) {
     case 'yeni':
@@ -106,8 +119,10 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
   query = query.order('id');
 
   const from = (f.page - 1) * ADMIN_PAGE_SIZE;
-  const { data, count, error } = await query.range(from, from + ADMIN_PAGE_SIZE - 1);
+  const [{ data, count, error }, others] = await Promise.all([query.range(from, from + ADMIN_PAGE_SIZE - 1), foreign]);
   if (error && error.code !== 'PGRST103') throw new Error(`İlanlar yüklenemedi: ${error.message}`);
+
+  if (others?.error) console.error('[ilan] dövizli ilan sayısı okunamadı', others.error.code);
 
   type Row = {
     id: string;
@@ -161,7 +176,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     };
   });
   const total = count ?? 0;
-  return { rows, total, pageCount: Math.ceil(total / ADMIN_PAGE_SIZE) };
+  return { rows, total, pageCount: Math.ceil(total / ADMIN_PAGE_SIZE), foreignCount: others?.error ? 0 : (others?.count ?? 0) };
 }
 
 /** Durum sekmelerindeki sayılar */

@@ -1568,6 +1568,9 @@
   "listingExtraCell",
   "roomsLabel"
  ],
+ "src/modules/properties/currency-note.ts": [
+  "foreignCurrencyNote"
+ ],
  "src/modules/properties/district-places.ts": [
   "DistrictPlaces",
   "DistrictPlacesStore",

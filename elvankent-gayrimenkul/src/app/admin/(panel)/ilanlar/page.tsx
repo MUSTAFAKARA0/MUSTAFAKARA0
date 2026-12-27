@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/lib/format';
 import { cn, firstParam, parsePositiveInt } from '@/lib/utils';
 import { adminStatusCounts, listAdminProperties, type AdminListFilters, type AdminStatusFilter } from '@/modules/properties/admin-queries';
+import { foreignCurrencyNote } from '@/modules/properties/currency-note';
 import { STATUS_LABELS, type ListingType, type PropertyCategory } from '@/modules/properties/constants';
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -50,11 +51,12 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
     page: Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1),
   };
 
-  const [{ rows, total, pageCount }, counts, tenant] = await Promise.all([
+  const [{ rows, total, pageCount, foreignCount }, counts, tenant] = await Promise.all([
     listAdminProperties(ctx, filters),
     adminStatusCounts(ctx),
     getTenant(ctx.org.slug).catch(() => null),
   ]);
+  const currencyNote = foreignCurrencyNote(foreignCount);
   const trash = status === 'cop';
   const filtersActive = Boolean(filters.q || listingType || category || days || filters.minPrice || filters.maxPrice);
   const visibleTabs = TABS.filter((t) => t.value !== 'cop' || ctx.can('properties.delete') || counts.cop > 0);
@@ -105,6 +107,11 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
             <ListingsFilters />
           </Suspense>
         </div>
+        {currencyNote && (
+          <p className="border-b border-border px-5 py-2.5 text-[13px] text-muted-foreground" data-testid="currency-note">
+            {currencyNote}
+          </p>
+        )}
         {trash && rows.length > 0 && (
           <p className="border-b border-border bg-warning-soft px-5 py-2.5 text-[13px] text-warning">
             Çöp kutusundaki ilanlar sitede görünmez. Geri yükleyebilir veya kalıcı olarak silebilirsiniz.

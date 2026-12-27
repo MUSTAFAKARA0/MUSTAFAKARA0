@@ -21,6 +21,7 @@ import { actionAnswer } from './action-answer';
  *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
  *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
  *  LD-10  aynı başlık "benzer ilanlar" kartında da taşmaz; beş kart düzeninin hepsi denenir
+ *  LD-11  fiyat süzgeci yalnız ₺ ilanları gösterir; dışarıda dövizli ilan kaldıysa site ve panel aynı notu yazar
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -515,4 +516,44 @@ test('LD-10 çok uzun tek sözcüklü başlık benzer ilan kartında 360 px ekra
   }
   expect([...layouts].sort()).toEqual(['compact', 'editorial', 'horizontal', 'overlay', 'standard']);
   expect(bad).toEqual([]);
+});
+
+test('LD-11 fiyat süzgeci yalnız ₺ ilanlar; dövizli ilan dışarıda kaldıysa sitede ve panelde aynı not', async ({ page }) => {
+  await listing('panel', 'Dolarlı', { price: 1200000, currency: 'USD', gross_m2: 88, status: 'published' });
+  await listing('panel', 'Euro taslak', { price: 300, currency: 'EUR', gross_m2: 88 });
+  const note = page.getByTestId('currency-note');
+  const text = (n: number) => `Fiyat filtresi yalnız ₺ ilanları gösterir. Dövizli ${n} ilan sonuçlara girmedi.`;
+  const card = (name: string) => page.locator('main').getByRole('link', { name: new RegExp(`${name} deneme ilanı`) }).first();
+  await login(page);
+  for (const size of [DESKTOP, { width: 360, height: 800 }]) {
+    await page.setViewportSize(size);
+    // Site: tutarı aralıkta olan dolarlı ilan da ₺ aralığına girmez
+    await page.goto(site('panel', '/ilanlar?fiyat_min=1000000&fiyat_max=2000000'));
+    await expect(card('Yayinda')).toBeVisible();
+    await expect(note).toHaveText(text(1));
+    await expect(card('Dolarlı')).toHaveCount(0);
+    await noOverflow(page, `site fiyat ${size.width}`);
+    // Sonuç yokken de yazar; öteki süzgece uymayan dövizli ilan ve fiyatsız arama not çıkarmaz
+    await page.goto(site('panel', '/ilanlar?fiyat_min=999999999999'));
+    await expect(page.getByRole('heading', { name: 'Hiç ilan bulunamadı' })).toBeVisible();
+    await expect(note).toHaveText(text(1));
+    await page.goto(site('panel', '/arsa?fiyat_min=1000000'));
+    await expect(card('Tarla')).toBeVisible();
+    await expect(note).toHaveCount(0);
+    await page.goto(site('panel', '/ilanlar?m2_min=80&m2_max=90'));
+    await expect(card('Dolarlı')).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Panel: durum sekmesi sayımda da geçerli
+    await page.goto('/admin/ilanlar?fiyat_min=100&fiyat_max=2000000');
+    await expect(note).toHaveText(text(2));
+    await expect(card('Yayinda')).toBeVisible();
+    await expect(card('Dolarlı')).toHaveCount(0);
+    await noOverflow(page, `panel fiyat ${size.width}`);
+    await page.goto('/admin/ilanlar?durum=published&fiyat_min=100');
+    await expect(note).toHaveText(text(1));
+    await page.goto('/admin/ilanlar?durum=published');
+    await expect(card('Dolarlı')).toBeVisible();
+    await expect(note).toHaveCount(0);
+  }
 });
