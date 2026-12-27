@@ -14,6 +14,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  AN-E05  Talep zaman çizelgesi: devir kayıtları (atandı / devredildi / işlemi yapan)
  *  AN-E06  Mobil (390 / 320 px), tablet (768 px) ve koyu tema: taşma yok
  *  AN-E07  Yeni randevu penceresi 14.10 gibi saati kabul eder
+ *  AN-E08  Talep geçmişi: sistem kaydında "Sistem" bir kez yazar
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -290,5 +291,18 @@ test('AN-E07 randevu saati çeyreklere bağlı değil', async ({ page }) => {
     const rows = await service!.from('appointments').select('scheduled_at').eq('lead_id', S.ids.l1).gte('scheduled_at', `${date}T00:00:00Z`);
     expect(rows.data?.map((r) => new Date(r.scheduled_at).toISOString())).toEqual([saved]);
     await service!.from('appointments').delete().eq('lead_id', S.ids.l1).gte('scheduled_at', '2030-01-01T00:00:00Z');
+  }
+});
+
+test('AN-E08 sistem kaydı bir kez "Sistem" yazar', async ({ page }) => {
+  test.skip(!S.available, 'AN uygulanmamış');
+  await login(page, 'owner');
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto(`/admin/talepler/${S.ids.l1}`);
+    const assigned = page.locator('li', { hasText: 'Talep atandı: Deneme Analitik Danışman' }).last();
+    await expect(assigned).toBeVisible();
+    expect((await assigned.innerText()).match(/Sistem/g)).toHaveLength(1);
+    await expect(page.locator('main')).not.toContainText(/Sistem\s*·\s*Sistem/);
   }
 });
