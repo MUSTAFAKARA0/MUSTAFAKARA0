@@ -20,7 +20,7 @@
  *   SL-07  Yetkisiz ekleme başka kurumun kota kilidini BEKLEMEZ: kurum B'nin kilidi ayrı bir psql oturumunda
  *          tutulurken üye olmayanın eklemesi hemen RLS hatası alır; kurumun kendi sahibi kilidi bekler (kontrol).
  *          DB_URL (yerel) gerekir; yoksa yerelde atlanır, CI'da hata verir.
- *   SL-08  Sahip kararları D-04/D-05 (01.11.2026) bayrak AÇIKKEN de korunur: ödeme gecikmesi (`past_due`, 7 gün ek süre)
+ *   SL-08  Sahip kararları D-04/D-05 (01.11.2026; D-05'in dönem sonrası bölümü GEÇERSİZ, yerine 06.12.2026 kararı) bayrak AÇIKKEN de korunur: ödeme gecikmesi (`past_due`, 7 gün ek süre)
  *          ve iptali bildirilmiş ama ödenmiş dönemi süren abonelik (`active` + `cancelled_at`) plan limitleriyle TAM
  *          çalışır (yeni ilan, üye, yükleme, mevcut düzenleme). Kısıtlama yalnız dönem bitip abonelik `cancelled`/
  *          `expired` olduğunda başlar (SL-02).

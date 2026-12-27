@@ -211,12 +211,17 @@ export default async function SubscriptionPage() {
                 <span className="text-[17px] font-bold">{planName}</span>
                 {subLabel && <Badge variant={subLabel.tone}>{subLabel.label}</Badge>}
               </p>
-              {phase && (
-                <p data-phase={ent?.phase}>
-                  <span className="font-semibold">Aşama: </span>
-                  <Badge variant={phase.tone}>{phase.label}</Badge>
-                  <span className="mt-1 block text-[12.5px] text-muted-foreground">{ent?.enforced ? phase.hint : 'Abonelik kısıtlamaları şu anda uygulanmıyor.'}</span>
-                </p>
+              {ent && !ent.enforced ? (
+                // Aşama yine de hesaplanır ama uygulanmaz: "Kısıtlı" ya da "Askıda" yazılmaz
+                <p className="text-[12.5px] text-muted-foreground">Abonelik kısıtlamaları şu anda uygulanmıyor.</p>
+              ) : (
+                phase && (
+                  <p data-phase={ent?.phase}>
+                    <span className="font-semibold">Aşama: </span>
+                    <Badge variant={phase.tone}>{phase.label}</Badge>
+                    <span className="mt-1 block text-[12.5px] text-muted-foreground">{phase.hint}</span>
+                  </p>
+                )
               )}
               <dl className="space-y-1.5">
                 {sub?.status === 'trialing' && sub.trial_ends_at && (

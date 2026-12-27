@@ -5,19 +5,17 @@
  * hiçbir yetki/limit kararı buradan çıkmaz (platform_settings.enforce_subscription_limits kapalı kalır).
  * Durum tablosu: docs/OPS02_ABONELIK_DURUMLARI.md §2.
  *
- * Metinler sahip kararlarına dayanır (01.11.2026, K-33):
- *  - D-04: ödeme gecikmesinde 7 takvim günü ek süre; bu sürede site ve panel çalışır; sonra kısıtlama UYGULANABİLİR.
- *  - D-05: iptalde ödenmiş dönemin sonuna kadar tam erişim, ardından 14 gün salt okunur, sonra askı.
- *  - Her ikisinde de otomatik veri silme yok.
- * Kesinleşmemiş konular metinlerde VAAT EDİLMEZ: hatırlatma zamanları/kanalı, 7 gün sonrası kısıtın türü,
- * "salt okunur"un kapsamı, askıdaki sitenin görünümü, saklama süresi. Kesin metin sahibin onayına tabidir
- * (müşteriye görünür taslak etiketi yok; izlenebilirlik için `policy` alanı `data-policy` olarak işlenir).
+ * Metinler sahip kararlarına dayanır:
+ *  - Geçerli karar (06.12.2026): aşamalar ve süreler platform_settings'ten (paid_grace_days, site_suspend_after_days); yalnız
+ *    enforce_subscription_policy açıkken işler.
+ *  - D-04 (01.11.2026): ödeme gecikmesinde ek süre. Gün sayısı aynı ayardan okunur.
+ *  - D-05 (01.11.2026: dönem sonundan sonra 14 gün salt okunur, sonra askı): GEÇERSİZ; yerine 06.12.2026 kararı.
+ *  - Hiçbirinde otomatik veri silme yok.
+ * Politika kapalıyken kısıtlama uygulanmaz: metin kısıtlama, site kapanışı ya da kesinti söylemez. Politika açık ve süre dolmuşsa
+ * şeridi entitlement-notice.ts üretir. Ayar okunamadıysa metin gün sayısı da söylemez.
  *
- * Yalnız canlı şemadaki sütunlar kullanılır (subscriptions: status, trial_ends_at, renewal_at, cancelled_at,
- * started_at, updated_at). Ayrı bir "gecikme başlangıcı" ya da "dönem sonu" sütunu yoktur; yaklaşımlar:
- *  - Gecikme başlangıcı = renewal_at: ek süre aynı dönem için bir kez verilir, yeniden atama onu korur (platform_set_org_plan_typed).
- *    Yazılmamış eski satırda satırın son değişimi (updated_at; yoksa started_at).
- *  - Ödenmiş dönemin sonu = renewal_at. İptal bildirimi = `active` + cancelled_at.
+ * Gün hesabı veritabanındaki org_entitlement_core ile aynıdır: bitiş anından sayılan 24 saatlik günler. Bitiş anı = renewal_at,
+ * yoksa cancelled_at, yoksa updated_at. İptal bildirimi = `active` + cancelled_at.
  */
 import { formatDate } from '@/lib/format';
 
@@ -27,11 +25,11 @@ export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'cancelled
 export type StripState =
   | 'trialing'
   | 'trial_ended'
+  | 'past_due'
   | 'past_due_grace'
   | 'past_due_overdue'
   | 'cancel_scheduled'
-  | 'read_only'
-  | 'read_only_ended'
+  | 'period_ended'
   // P1-C: sunucuda uygulanan aşamalar (src/modules/billing/entitlement-notice.ts)
   | 'grace'
   | 'restricted'
@@ -55,17 +53,19 @@ export interface SubscriptionStrip {
   /** "Verilerinizi indirin" bağlantısı gösterilsin mi (yalnız dışa aktarma yetkisi olana) */
   exportLink: boolean;
   /** Metnin dayandığı karar (izlenebilirlik; arayüzde görünmez) */
-  policy: 'D-03' | 'D-04' | 'D-05' | 'P1-C';
+  policy: 'D-03' | 'D-04' | 'P1-C';
 }
 
 /** Ayarlar › Veri dışa aktarma bölümü (dışa aktarma rotası: /api/admin/export/[entity]) */
 export const EXPORT_ANCHOR = 'veri-disa-aktarma';
 export const EXPORT_HREF = `/admin/ayarlar#${EXPORT_ANCHOR}`;
 
-/** D-04: ödeme gecikmesinde ek süre (takvim günü) */
-export const PAST_DUE_GRACE_DAYS = 7;
-/** D-05: dönem sonundan sonra salt okunur süre (takvim günü) */
-export const READ_ONLY_DAYS = 14;
+/** Abonelik ayarları: org_entitlement() dönüşü (ofis üyesi platform_settings'i okuyamaz) */
+export interface StripPolicy {
+  enforced: boolean;
+  paid_grace_days: number;
+  site_suspend_after_days: number;
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const TZ = 'Europe/Istanbul';
@@ -80,11 +80,6 @@ function parse(value: string | null | undefined): Date | null {
 /** İstanbul takvimine göre gün numarası (takvim günü farkı için) */
 export function calendarDay(date: Date): number {
   return Math.round(Date.parse(`${dayKey.format(date)}T00:00:00Z`) / DAY);
-}
-
-/** Gün numarasını gösterilecek tarihe çevirir (öğlen UTC = İstanbul'da aynı gün) */
-function dayToDate(day: number): Date {
-  return new Date(day * DAY + 12 * 60 * 60 * 1000);
 }
 
 /**
@@ -105,53 +100,83 @@ export function trialEnded(trialEndsAt: string | null, now: Date): boolean {
 const exportHint = (canExport: boolean, withAdvice: string) =>
   canExport ? withAdvice : 'Verilerinizin bir kopyası için ofis yöneticinizle görüşün.';
 
-function readOnlyStrip(status: SubscriptionStatus, periodEnd: Date | null, now: Date, canExport: boolean): SubscriptionStrip {
-  const base = { status, tone: 'danger' as const, title: 'Abonelik sona erdi', exportLink: canExport, policy: 'D-05' as const };
-  const advice = exportHint(canExport, 'Bu süre içinde verilerinizi indirmenizi öneririz.');
-  if (!periodEnd) {
-    return {
-      ...base,
-      state: 'read_only',
-      message: `Abonelik döneminiz sona erdi. Hesabınıza ${READ_ONLY_DAYS} gün boyunca salt okunur erişiminiz olur; ardından hesap askıya alınır. Verileriniz otomatik olarak silinmez. ${advice}`,
-    };
-  }
-  const lastDay = calendarDay(periodEnd) + READ_ONLY_DAYS;
-  const left = lastDay - calendarDay(now);
-  if (left < 0) {
-    return {
-      ...base,
-      state: 'read_only_ended',
-      message: `Salt okunur erişim süresi doldu; hesabınız askıya alınacak. Verileriniz otomatik olarak silinmez. ${exportHint(canExport, 'Verilerinizi hâlâ indirebilirsiniz.')}`,
-    };
-  }
-  const when = left === 0 ? 'bugün bitiyor' : `${formatDate(dayToDate(lastDay))} tarihinde bitiyor (${left} gün kaldı)`;
+const KEPT = 'Verileriniz otomatik olarak silinmez.';
+const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY);
+
+/** `periodEnd` yalnız satırda yazılıysa verilir; satırın son değişim günü dönem sonu diye yazılmaz */
+function periodEndedStrip(status: SubscriptionStatus, periodEnd: Date | null, canExport: boolean, trial = false): SubscriptionStrip {
   return {
-    ...base,
-    state: 'read_only',
-    message: `Abonelik döneminiz sona erdi. Hesabınızın ${READ_ONLY_DAYS} günlük salt okunur erişim süresi ${when}. Ardından hesap askıya alınır; verileriniz otomatik olarak silinmez. ${advice}`,
+    state: 'period_ended',
+    status,
+    tone: 'danger',
+    title: trial ? 'Deneme süresi sona erdi' : 'Abonelik sona erdi',
+    message: `${trial ? 'Deneme süreniz' : 'Abonelik döneminiz'} ${periodEnd ? `${formatDate(periodEnd)} tarihinde ` : ''}sona erdi. ${KEPT} ${exportHint(canExport, 'Verilerinizin bir kopyasını indirmenizi öneririz.')}`,
+    exportLink: canExport,
+    policy: 'P1-C',
   };
 }
 
-export function subscriptionStrip(row: SubscriptionRow | null, options: { canExport: boolean; now?: Date }): SubscriptionStrip | null {
+function cancelledStrip(status: 'active' | 'cancelled', periodEnd: Date | null, policy: StripPolicy | null, canExport: boolean): SubscriptionStrip {
+  const sentences = [
+    periodEnd ? `Aboneliğiniz ${formatDate(periodEnd)} tarihinde sona erecek.` : 'Aboneliğiniz ödenmiş dönemin sonunda sona erecek.',
+    // Politika kapalıyken sonrasında da kapanan bir şey yoktur; `cancelled` satırda paket özellikleri dönem sonundan önce kapanabilir
+    ...(policy?.enforced && status === 'active' ? ['O zamana kadar tüm özellikler açık kalır.'] : []),
+  ];
+  if (policy?.enforced && periodEnd) {
+    const grace = policy.paid_grace_days;
+    sentences.push(
+      grace > 0
+        ? `Yenilemezseniz ${grace} gün ek süreniz olur (${formatDate(addDays(periodEnd, grace))} tarihine kadar), sonra panel kısıtlanır.`
+        : 'Yenilemezseniz bu tarihten sonra panel kısıtlanır.',
+      `Siteniz ${formatDate(addDays(periodEnd, policy.site_suspend_after_days))} tarihinde ziyaretçilere kapanır.`,
+    );
+  }
+  return {
+    state: 'cancel_scheduled',
+    status,
+    tone: 'warning',
+    title: 'Abonelik iptal edildi',
+    message: `${sentences.join(' ')} ${KEPT} ${exportHint(canExport, 'Verilerinizi dilediğiniz zaman indirebilirsiniz.')}`,
+    exportLink: canExport,
+    policy: 'P1-C',
+  };
+}
+
+function pastDueStrip(since: Date | null, policy: StripPolicy | null, now: Date): SubscriptionStrip {
+  const base = { status: 'past_due' as const, exportLink: false, policy: 'D-04' as const };
+  const waiting = { ...base, tone: 'warning' as const, title: 'Ödeme bekleniyor' };
+  const late = 'Aboneliğinizin ödemesi gecikti.';
+  const grace = policy && policy.paid_grace_days > 0 ? policy.paid_grace_days : null;
+  const running = !!since && since.getTime() > now.getTime();
+  // Kısıtlama uygulanmıyorsa ödenmediğinde kesinti olacağı söylenmez
+  const works = policy?.enforced ? ' O güne kadar site ve panel çalışmaya devam eder.' : '';
+  const ask = policy?.enforced ? 'Kesinti yaşamamak için ödemeyi tamamlayın.' : 'Lütfen ödemeyi tamamlayın.';
+  if (running) {
+    // Ek süre dönem bitince başlar; o güne kadarki günler ek süre değildir
+    const after = grace ? `; ardından ${policy?.enforced ? '' : 'ödeme için '}${grace} gün ek süreniz olur (${formatDate(addDays(since, grace))} tarihine kadar)` : '';
+    return { ...waiting, state: grace ? 'past_due_grace' : 'past_due', message: `${late} Abonelik döneminiz ${formatDate(since)} tarihine kadar sürüyor${after}.${works} ${ask}` };
+  }
+  if (!since || !grace) return { ...waiting, state: 'past_due', message: `${late} ${KEPT} Lütfen ödemeyi en kısa sürede tamamlayın.` };
+  const end = addDays(since, grace);
+  if (end.getTime() <= now.getTime()) {
+    return { ...base, state: 'past_due_overdue', tone: 'danger', title: 'Ödeme gecikti', message: `Ödeme için tanınan ${grace} günlük ek süre doldu. ${KEPT} Lütfen ödemeyi en kısa sürede tamamlayın.` };
+  }
+  const left = calendarDay(end) - calendarDay(now);
+  const when = left === 0 ? 'Ödeme için ek süreniz bugün sona eriyor.' : `Ödeme için ${left} gün ek süreniz var (${formatDate(end)} tarihine kadar).`;
+  return { ...waiting, state: 'past_due_grace', message: `${late} ${when}${works} ${ask}` };
+}
+
+/** `policy`: org_entitlement() dönüşü; okunamadıysa null (metin gün sayısı ve kısıtlama söylemez) */
+export function subscriptionStrip(row: SubscriptionRow | null, options: { canExport: boolean; policy: StripPolicy | null; now?: Date }): SubscriptionStrip | null {
   if (!row) return null;
   const now = options.now ?? new Date();
-  const { canExport } = options;
+  const { canExport, policy } = options;
+  const ended = (d: Date | null) => !!d && d.getTime() <= now.getTime();
   switch (row.status) {
     case 'active': {
-      // D-05: iptal bildirildi (cancelled_at), abonelik ödenmiş dönem boyunca `active` kalır
       if (!parse(row.cancelled_at)) return null;
       const periodEnd = parse(row.renewal_at);
-      if (periodEnd && periodEnd.getTime() <= now.getTime()) return readOnlyStrip('active', periodEnd, now, canExport);
-      const until = periodEnd ? `${formatDate(periodEnd)} tarihinde` : 'ödenmiş dönemin sonunda';
-      return {
-        state: 'cancel_scheduled',
-        status: 'active',
-        tone: 'warning',
-        title: 'Abonelik iptal edildi',
-        message: `Aboneliğiniz ${until} sona erecek. O zamana kadar tüm özellikler açık kalır; ardından ${READ_ONLY_DAYS} gün boyunca hesabınıza salt okunur erişiminiz olur. ${exportHint(canExport, 'Verilerinizi dilediğiniz zaman indirebilirsiniz.')}`,
-        exportLink: canExport,
-        policy: 'D-05',
-      };
+      return ended(periodEnd) ? periodEndedStrip('active', periodEnd, canExport) : cancelledStrip('active', periodEnd, policy, canExport);
     }
     case 'trialing': {
       // Deneme kendiliğinden `expired` olmaz; biten deneme kısıt vaat etmeyen nötr metin alır
@@ -177,58 +202,17 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
         policy: 'D-03',
       };
     }
-    case 'past_due': {
-      // Ek süre dönem sonundan (gecikmenin başlangıcı) sayılır; yazılmamışsa (eski satır) durumun değiştiği andan
-      const since = parse(row.renewal_at) ?? parse(row.updated_at) ?? parse(row.started_at);
-      const base = { status: 'past_due' as const, exportLink: false, policy: 'D-04' as const };
-      if (!since) {
-        return {
-          ...base,
-          state: 'past_due_grace',
-          tone: 'warning',
-          title: 'Ödeme bekleniyor',
-          message: `Aboneliğinizin ödemesi gecikti. ${PAST_DUE_GRACE_DAYS} günlük ek süre boyunca site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
-        };
-      }
-      const lastDay = calendarDay(since) + PAST_DUE_GRACE_DAYS;
-      const left = lastDay - calendarDay(now);
-      if (left < 0) {
-        return {
-          ...base,
-          state: 'past_due_overdue',
-          tone: 'danger',
-          title: 'Ödeme gecikti',
-          message: `Ödeme için tanınan ${PAST_DUE_GRACE_DAYS} günlük ek süre doldu. Hesabınıza kısıtlama uygulanabilir; verileriniz otomatik olarak silinmez. Lütfen ödemeyi en kısa sürede tamamlayın.`,
-        };
-      }
-      // Abonelik dönemi sürüyor (dönem sonu ileride): ek süre dönem bitince başlar, o güne kadarki günler ek süre değildir
-      if (left > PAST_DUE_GRACE_DAYS) {
-        return {
-          ...base,
-          state: 'past_due_grace',
-          tone: 'warning',
-          title: 'Ödeme bekleniyor',
-          message: `Aboneliğinizin ödemesi gecikti. Abonelik döneminiz ${formatDate(since)} tarihine kadar sürüyor; ardından ${PAST_DUE_GRACE_DAYS} gün ek süreniz olur (${formatDate(dayToDate(lastDay))} tarihine kadar). O güne kadar site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
-        };
-      }
-      const when = left === 0 ? 'Ek süreniz bugün sona eriyor' : `${left} gün ek süreniz var (${formatDate(dayToDate(lastDay))} tarihine kadar)`;
-      return {
-        ...base,
-        state: 'past_due_grace',
-        tone: 'warning',
-        title: 'Ödeme bekleniyor',
-        message: `Aboneliğinizin ödemesi gecikti. ${when}; bu sürede site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
-      };
+    case 'past_due':
+      return pastDueStrip(parse(row.renewal_at) ?? parse(row.cancelled_at) ?? parse(row.updated_at) ?? parse(row.started_at), policy, now);
+    case 'cancelled': {
+      const periodEnd = parse(row.renewal_at) ?? parse(row.cancelled_at);
+      return periodEnd && !ended(periodEnd) ? cancelledStrip('cancelled', periodEnd, policy, canExport) : periodEndedStrip('cancelled', periodEnd, canExport);
     }
-    case 'cancelled':
     case 'expired': {
-      // Dönem sonu: geçmişteki renewal_at; yoksa durumun değiştiği an (cancelled_at, updated_at)
-      const renewal = parse(row.renewal_at);
-      const periodEnd =
-        (renewal && renewal.getTime() <= now.getTime() ? renewal : null) ??
-        (row.status === 'cancelled' ? parse(row.cancelled_at) : null) ??
-        parse(row.updated_at);
-      return readOnlyStrip(row.status, periodEnd, now, canExport);
+      // Süresi bitmiş satırda ileri tarih dönem sonu sayılmaz
+      const paid = parse(row.renewal_at);
+      const periodEnd = paid ?? parse(row.trial_ends_at);
+      return periodEndedStrip('expired', ended(periodEnd) ? periodEnd : null, canExport, !paid && !!periodEnd);
     }
     default:
       return null;

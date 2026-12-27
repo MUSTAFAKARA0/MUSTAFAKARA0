@@ -4,11 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
 
 /**
- * KI-21 · ofis panelinde abonelik durum şeridi ve "verilerinizi indirin" bağlantısı (D-04 / D-05 metinleri).
+ * KI-21 · ofis panelinde abonelik durum şeridi ve "verilerinizi indirin" bağlantısı (ödeme gecikmesi ve iptal metinleri).
  *
  *  SUB-01  Aktif abonelikte şerit yok.
- *  SUB-02  Deneme: kalan gün; biten deneme "bugün bitiyor" demez; ödeme gecikmesi: 7 günlük ek süre (D-04). Dışa aktarma bağlantısı yok.
- *  SUB-03  İptal bildirimi (active + cancelled_at) ve salt okunur süre (D-05): sahip "Verilerinizi indirin" ile
+ *  SUB-02  Deneme: kalan gün; biten deneme "bugün bitiyor" demez; ödeme gecikmesi: ayardaki ek süre (D-04). Dışa aktarma bağlantısı yok.
+ *  SUB-03  İptal bildirimi (active + cancelled_at) ve biten dönem: politika kapalıyken kısıtlama söylenmez; sahip "Verilerinizi indirin" ile
  *          Ayarlar › Veri dışa aktarma bölümüne gider.
  *  SUB-04  Süre dolumu: settings.manage yetkisi olmayan danışman bağlantı görmez, yöneticisine yönlendirilir.
  *
@@ -51,6 +51,11 @@ async function setSubscription(status: string, fields: SubFields = {}) {
 }
 
 test.beforeAll(async () => {
+  // Metinler politika kapalıyken sınanır; açık bir veritabanında ayarı değiştirmek yerine durulur. Geçiş yoksa ayar da yoktur (gün yazılmaz)
+  const p = await service!.from('platform_settings').select('enforce_subscription_policy, paid_grace_days').eq('id', true).single();
+  if (p.error && p.error.code !== '42703') throw p.error;
+  if (p.data?.enforce_subscription_policy) throw new Error('Abonelik politikası açık');
+  settings.grace = p.data?.paid_grace_days ?? null;
   const org = await service!
     .from('organizations')
     .insert({ slug: `sub-${RUN}`, name: `Abonelik ${RUN}`, reference_prefix: await freePrefix(service!, 'S'), status: 'active' })
@@ -79,6 +84,9 @@ async function login(page: Page, email: string) {
   await expect(page).not.toHaveURL(/\/giris/);
 }
 
+/** Politika kapalıyken panelde yazılmayacak sözler */
+const RESTRICTION = /kısıt|askı|salt okunur|kapan|kesinti/i;
+const settings: { grace: number | null } = { grace: null };
 const strip = (page: Page) => page.getByRole('region', { name: 'Abonelik durumu' });
 
 test('SUB-01/02: aktifte şerit yok; deneme kalan gün / biten deneme; ödeme gecikmesi 7 gün ek süre; bağlantı yok', async ({ page }) => {
@@ -104,26 +112,33 @@ test('SUB-01/02: aktifte şerit yok; deneme kalan gün / biten deneme; ödeme ge
 
   await setSubscription('past_due');
   await page.reload();
-  await expect(strip(page)).toHaveAttribute('data-subscription-state', 'past_due_grace');
+  await expect(strip(page)).toHaveAttribute('data-subscription-state', settings.grace ? 'past_due_grace' : 'past_due');
   await expect(strip(page)).toHaveAttribute('data-policy', 'D-04');
-  await expect(strip(page)).toContainText('7 gün ek süreniz var');
-  await expect(strip(page)).toContainText('site ve panel çalışmaya devam eder');
+  await expect(strip(page)).toContainText(settings.grace ? `Ödeme için ${settings.grace} gün ek süreniz var` : 'Aboneliğinizin ödemesi gecikti.');
+  await expect(strip(page)).not.toContainText(RESTRICTION);
   await expect(strip(page).getByRole('link', { name: 'Verilerinizi indirin' })).toHaveCount(0);
 });
 
-test('SUB-03: iptal bildirimi ve salt okunur süre: sahip "Verilerinizi indirin" ile dışa aktarma bölümüne gider', async ({ page }) => {
+test('SUB-03: iptal bildirimi ve biten dönem: kısıtlama söylenmez; sahip "Verilerinizi indirin" ile dışa aktarma bölümüne gider', async ({ page }) => {
   await setSubscription('active', { cancelled_at: daysFromNow(-1), renewal_at: daysFromNow(10) });
   await login(page, emailOf('owner'));
   await page.goto('/admin/ilanlar');
   await expect(strip(page)).toHaveAttribute('data-subscription-state', 'cancel_scheduled');
-  await expect(strip(page)).toHaveAttribute('data-policy', 'D-05');
-  await expect(strip(page)).toContainText('tüm özellikler açık kalır');
+  await expect(strip(page)).toHaveAttribute('data-policy', 'P1-C');
+  await expect(strip(page)).toContainText('tarihinde sona erecek. Verileriniz otomatik olarak silinmez.');
+  await expect(strip(page)).not.toContainText(RESTRICTION);
   await expect(strip(page).getByRole('link', { name: 'Verilerinizi indirin' })).toBeVisible();
 
   await setSubscription('cancelled', { cancelled_at: daysFromNow(-2) });
   await page.reload();
-  await expect(strip(page)).toHaveAttribute('data-subscription-state', 'read_only');
-  await expect(strip(page)).toContainText('14 günlük salt okunur erişim süresi');
+  await expect(strip(page)).toHaveAttribute('data-subscription-state', 'period_ended');
+  await expect(strip(page)).toContainText('tarihinde sona erdi. Verileriniz otomatik olarak silinmez.');
+  await expect(strip(page)).not.toContainText(RESTRICTION);
+  // Abonelik sayfası da uygulanmayan aşamayı ("Kısıtlı", "Askıda") yazmaz
+  await setSubscription('cancelled', { cancelled_at: daysFromNow(-40) });
+  await page.goto('/admin/abonelik');
+  if (settings.grace !== null) await expect(page.getByTestId('subscription-status')).toContainText('Abonelik kısıtlamaları şu anda uygulanmıyor.');
+  await expect(page.getByTestId('subscription-status')).not.toContainText(/Aşama|Kısıtlı|Askıda/);
   await strip(page).getByRole('link', { name: 'Verilerinizi indirin' }).click();
   await expect(page).toHaveURL(/\/admin\/ayarlar#veri-disa-aktarma$/);
   const section = page.locator('#veri-disa-aktarma');

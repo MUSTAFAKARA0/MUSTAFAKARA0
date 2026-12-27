@@ -460,8 +460,7 @@
  "src/modules/billing/subscription-strip.ts": [
   "EXPORT_ANCHOR",
   "EXPORT_HREF",
-  "PAST_DUE_GRACE_DAYS",
-  "READ_ONLY_DAYS",
+  "StripPolicy",
   "StripState",
   "SubscriptionRow",
   "SubscriptionStatus",
