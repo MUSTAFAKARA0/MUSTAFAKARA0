@@ -52,18 +52,20 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   [HTMLInputElement, HTMLTextAreaElement].forEach((type) => {
     var native = Object.getOwnPropertyDescriptor(type.prototype, 'value').set;
     Object.defineProperty(type.prototype, 'value', {
-      set(text) {
+      set(v) {
         var f = fields.get(this);
-        if (!f || f.tries || !key(this) || text !== f.before) native.call(this, text);
+        if (!f || f.tries || !key(this) || lf(v) !== f.before) native.call(this, v);
       }
     });
   });
+  // Alan satır sonunu LF okutur; kayıtlı metin (ve React'in yazdığı) CRLF olabilir: karşılaştırma LF ile yapılır
+  function lf(v) { return ('' + v).replace(/\\r/g, ''); }
   function key(el) { return Object.keys(el).find((k) => k.startsWith('__reactProps')); }
   function toggles(el) { return /checkbox|radio/.test(el.type); }
   function current(el) { return toggles(el) ? el.checked : el.value; }
   function initial(el) {
     if (toggles(el)) return el.defaultChecked;
-    if (el.tagName !== 'SELECT') return el.defaultValue;
+    if (el.tagName !== 'SELECT') return lf(el.defaultValue);
     var set = [...el.options].find((o) => o.defaultSelected) || el.options[0];
     return set ? set.value : '';
   }
@@ -106,7 +108,7 @@ export const EARLY_INPUT_SCRIPT = `(function () {
   function known(el) { return (el[key(el)] || {})[toggles(el) ? 'checked' : 'value']; }
   function missed(el, f) {
     var held = known(el);
-    return held != null && f.now !== f.before && (toggles(el) ? held : '' + held) === f.before;
+    return held != null && f.now !== f.before && (toggles(el) ? held : lf(held)) === f.before;
   }
   // Tarayıcının geri dönüşte koyduğu eski değer forma geçmez: alan, formun bildiği (kayıtlı) değere döner
   function restored() {

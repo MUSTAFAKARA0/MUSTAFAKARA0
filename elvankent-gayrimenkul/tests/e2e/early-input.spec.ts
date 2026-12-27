@@ -1041,6 +1041,30 @@ window.release = () => done({ default: () => h('p', null, 'x') });`,
         await expect(area).toHaveValue('Kayıtlı');
         await page.clock.resume();
       }
+      // Kayıtlı metnin satır sonu CRLF olabilir: tarayıcı LF okutur, React kayıtlı hâliyle geri yazar. Yazılanlar yine korunur ve bir kez geçer
+      for (const layout of ['hazır', 'kök'] as const) {
+        const own = {
+          html: '<textarea id="k">bir\r\niki</textarea><button>Kaydet</button>',
+          form: `const [v, set] = React.useState('bir\\r\\niki');
+  return h('form', { id: 'a', onSubmit: (e) => { e.preventDefault(); saved.push({ k: v }); } }, h('textarea', { id: 'k', value: v, onChange: (e) => { saw.push(e.target.value); set(e.target.value); } }), h('button', null, 'Kaydet'));`,
+        };
+        await openFields(page, layout, own);
+        const area = page.locator('#k');
+        await area.press('Control+Home');
+        await page.keyboard.type('Yeni ');
+        await page.evaluate(() => (window as unknown as Fields).begin());
+        if (layout === 'kök') await expectBlocked(area);
+        else await expectOpen(area);
+        await page.keyboard.type('ilan ');
+        await expect(area, layout).toHaveValue('Yeni ilan bir\niki');
+        await page.evaluate(() => (window as unknown as Fields).release());
+        await expectOpen(area);
+        await page.locator('#a button').click();
+        await letRetry(page);
+        await expect(area).toHaveValue('Yeni ilan bir\niki');
+        expect(await page.evaluate(() => (window as unknown as Small).saved), layout).toEqual([{ k: 'Yeni ilan bir\niki' }]);
+        await page.clock.resume();
+      }
       // İlk yazımın olayı durdurulmuştur, ikincisi devralmayı bitirir: React ikisinde de değişiklik görmez, yine de son metin geçer
       for (const layout of ['kök', 'sınır'] as const) {
         await openFields(page, layout);
