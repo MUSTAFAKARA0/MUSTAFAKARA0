@@ -11,7 +11,7 @@ const TONES: Record<Strip['tone'], string> = {
 
 /**
  * KI-21 · panelin üstündeki abonelik durum şeridi (yalnız gösterim; yetki/limit değiştirmez).
- * Metinler D-04/D-05 kararlarına dayanır; kesin ifade sahibin onayına tabidir. Müşteriye görünür "taslak" etiketi
+ * Metinler D-04 ve 06.12.2026 kararlarına dayanır (eski D-05 geçersiz); kesin ifade sahibin onayına tabidir. Müşteriye görünür "taslak" etiketi
  * gösterilmez; dayanılan karar `data-policy`, aşama `data-subscription-state` olarak işaretlenir.
  */
 export function SubscriptionStrip({ strip }: { strip: Strip | null }) {

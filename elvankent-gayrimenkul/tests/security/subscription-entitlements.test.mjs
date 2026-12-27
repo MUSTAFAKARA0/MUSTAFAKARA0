@@ -17,6 +17,7 @@
  *          ek süre ≥ askı günü ayarı reddedilir
  *   SE-08  yetki: aşama yalnız üyeye ve süper admine; iç fonksiyon istemciye kapalı; ödeme kaydı yalnız service_role/süper admin;
  *          ödeme olayları yalnız sahibe (ST sonrası billing.manage; yönetici görmez — subscription-term ST-07) görünür
+ *   SE-10  panel şeridinin gün hesabı veritabanındaki aşamayla aynı: dönem sonu ve ek süre sınırlarının iki dakika öncesi ve sonrası
  *
  * L uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
  */
@@ -25,6 +26,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
+import '../unit/register-alias.mjs';
 import { freshTotp } from './totp.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -343,5 +345,28 @@ describe('SE abonelik ve paket hakları', () => {
     // Ek süre askı gününden kısa olmalı
     const bad = await service.from('platform_settings').update({ paid_grace_days: 40 }).eq('id', true);
     assert.ok(bad.error, 'ek süre (40) askı gününü (30) aştı');
+  });
+
+  test('SE-10 panel şeridi ve veritabanı aynı sınırda aynı şeyi söyler; ayarı ofis üyesi okuyabilir', async (t) => {
+    if (skip) return t.skip(skip);
+    await setFlag(false);
+    const { subscriptionStrip } = await import('@/modules/billing/subscription-strip');
+    const org = await makeOrg('strip', { status: 'past_due', renewal_at: at(1) });
+    const states = { full: /tarihine kadar sürüyor/, grace: /Ödeme için .*ek süreniz/, restricted: /ek süre doldu/, suspended: /ek süre doldu/ };
+    const seen = [];
+    const settings = (await org.owner.client.rpc('org_entitlement', { p_org: org.id })).data[0];
+    assert.equal(settings.enforced, false);
+    for (const days of [0, 1, settings.paid_grace_days, settings.site_suspend_after_days]) {
+      for (const minutes of [2, -2]) {
+        const renewal_at = new Date(Date.now() - days * DAY + minutes * 60_000).toISOString();
+        assert.ifError((await service.from('subscriptions').update({ renewal_at }).eq('organization_id', org.id)).error);
+        const { data, error } = await org.owner.client.rpc('org_entitlement', { p_org: org.id });
+        assert.ifError(error);
+        seen.push(data[0].phase);
+        const { message } = subscriptionStrip({ status: 'past_due', trial_ends_at: null, renewal_at }, { canExport: true, policy: data[0] });
+        assert.match(message, states[data[0].phase], `${days} gün, ${minutes} dk: ${data[0].phase}`);
+      }
+    }
+    assert.deepEqual(seen, ['full', 'grace', 'grace', 'grace', 'grace', 'restricted', 'restricted', 'suspended']);
   });
 });

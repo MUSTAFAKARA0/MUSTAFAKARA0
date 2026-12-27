@@ -412,6 +412,28 @@ export function teslimSatirKurali(kapsam, tablo) {
     },
   };
 }
+/**
+ * Pakete numarası konmayan hesaplar: ofisin üyesi olmayan herkes (KARAYS yöneticisi, davetli olup hiç üye olmamış kişi, başka ofisin
+ * kişisi). Ofisten ayrılmış üye ofisin kendi kişisidir, numarası kalır; ayrıldığı çıkarma kaydından ya da kabul edilmiş davetinden
+ * bilinir. Bugün platform yöneticisi olan eski üye ofisin kişisi sayılmaz.
+ */
+export function yabanciHesapSql(kapsam, kimlik) {
+  const K = metin(kimlik);
+  const kabul = [['organization_invitations', 'user_id'], ['organization_member_invites', 'accepted_user_id']]
+    .filter(([t, s]) => sutunuVar(kapsam, t, s))
+    .map(([t, s]) => `exists (select 1 from public.${ad(t)} t where t.organization_id = ${K} and t.${ad(s)} = u.id and t.status = 'accepted')`);
+  const ayrilan = [`exists (select 1 from public.audit_logs a where a.organization_id = ${K} and a.action = 'member.removed' and a.target_id = u.id::text)`, ...kabul].join(' or ');
+  return `select u.id::text from auth.users u where not exists (select 1 from public.organization_members m where m.organization_id = ${K} and m.user_id = u.id)
+    and ((${ayrilan}) is not true or exists (select 1 from public.profiles p where p.id = u.id and p.is_super_admin))`;
+}
+// Kaçışlı tırnak metnin parçasıdır, değerin açılışı sayılmaz
+const HESAP_NO = /(?<!\\)"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"(?!\s*:)|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+/**
+ * JSON satırında o hesapların numarasını boşaltır. Tablo ve sütun adına bakmaz: yeni eklenen "kim yaptı" sütunu ve iç içe alan da
+ * kapsanır. Numaranın kendisi olan değer null olur (sütun boş bırakılmış gibi; türü bozulmaz), başka metnin içindeyse "KARAYS" yazılır.
+ */
+export const kimlikBosalt = (satir, yabanci) => satir.replace(HESAP_NO, (tam, deger) => (yabanci.has(deger ?? tam) ? (deger ? 'null' : 'KARAYS') : tam));
+
 /** Elle uzatmanın verilen türde olma koşulu */
 export const uzatmaKosulu = (kapsam, tur) => (turIfadesi(kapsam) ? `${turIfadesi(kapsam)} = ${metin(tur)}` : 'false');
 /** Ne olacağı sorulacak satır: tutarı yazılmamış ve türü bilinmiyor */

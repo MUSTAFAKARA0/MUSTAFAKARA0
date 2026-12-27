@@ -42,7 +42,7 @@ export default async function AccountPage() {
           <Panel
             id="iki-adimli"
             title="İki adımlı doğrulama"
-            description="Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir. Hesabınız ele geçirilse bile panele erişilemez."
+            description="Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir. Şifreniz başkasının eline geçse bile bu kod olmadan panele girilemez."
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-center gap-2.5 text-[14.5px] font-semibold">

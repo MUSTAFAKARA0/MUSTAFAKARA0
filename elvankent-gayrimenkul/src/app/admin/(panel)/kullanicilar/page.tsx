@@ -174,7 +174,7 @@ export default async function UsersPage() {
         <Panel
           className="mt-6"
           title="Kayıt devri"
-          description="Ayrılan ya da görev değiştiren danışmanın müşteri, talep ve randevularını başka bir danışmana ya da ortak havuza toplu olarak aktarın. Abonelik kısıtlıyken de kullanılabilir."
+          description="Ayrılan ya da görev değiştiren danışmanın müşteri, talep ve randevularını başka bir danışmana ya da ortak havuza toplu olarak aktarın."
         >
           <TransferForm members={members.map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı', active: m.status === 'active' }))} />
         </Panel>

@@ -1,8 +1,5 @@
 /**
- * Karşılama alanının varsayılan alt cümlesi (ofis kendi metnini yazmadıysa). Hizmet bölgesi serbest metindir ("Etimesgut ve çevresi",
- * birkaç ilçe): ad olduğu gibi yazılır, ek getirilmez.
+ * Karşılama alanının varsayılan alt cümlesi (ofis kendi metnini yazmadıysa). Hizmet bölgesi cümleye katılmaz: serbest metindir
+ * ("Etimesgut ve çevresi", "Ankara Genelinde", "Etimesgut merkezli") ve hepsine uyan bir ek ya da "için" kuralı yoktur.
  */
-export function defaultHeroSubtitle(serviceArea: string | null | undefined): string {
-  const area = (serviceArea ?? '').trim().replace(/[\s.,;:]+$/, '');
-  return area ? `${area} için seçilmiş satılık ve kiralık gayrimenkuller.` : 'Seçilmiş satılık ve kiralık gayrimenkuller.';
-}
+export const DEFAULT_HERO_SUBTITLE = 'Seçilmiş satılık ve kiralık gayrimenkuller.';

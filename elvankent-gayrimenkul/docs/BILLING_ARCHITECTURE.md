@@ -43,9 +43,9 @@ Subscription 1──* PaymentEvent (provider_event_id UNIQUE, type, payload_hash
 - Erişim kararı (`site açık mı, panel açık mı`) yine `organizations.status` + abonelik durumundan
   türetilir; ödeme sağlayıcısına istek anında bağımlılık olmaz.
 - Durum geçişleri: `trialing → active` (ilk tahsilat), `active → past_due` (başarısız tahsilat),
-  `past_due → active` (yeniden deneme başarılı), ek süre sonunda kısıtlama (**7 takvim
-  günü** ek süre, bu sürede site ve panel açık), `* → cancelled` (**ödenmiş dönemin sonunda**), `cancelled → expired`.
-  Otomatik veri silme yok. Ödeme sağlayıcısının yeniden deneme takvimi 7 günlük ek süreyle uyumlu
+  `past_due → active` (yeniden deneme başarılı), ek süre sonunda, politika açıksa kısıtlama (ek süre `paid_grace_days` ayarındadır,
+  varsayılan **7 gün**; bu sürede site ve panel açık), `* → cancelled` (**ödenmiş dönemin sonunda**), `cancelled → expired`.
+  Otomatik veri silme yok. Ödeme sağlayıcısının yeniden deneme takvimi ek süreyle uyumlu
   seçilmeli. Aşamalar ve süreler: [OPS02_ABONELIK_DURUMLARI.md §2](OPS02_ABONELIK_DURUMLARI.md).
 - Mevcut `subscriptions` tablosu genişletilir; yeni tablo yalnızca `invoices` ve `payment_events`.
 - Sağlayıcı bağımlılığı tek dosyada (`BillingProvider` arayüzü), e-posta ve alan adı adaptörleriyle

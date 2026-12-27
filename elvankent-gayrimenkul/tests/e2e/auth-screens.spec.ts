@@ -13,6 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  AUTH-6  hareketi azalt: çalışan animasyon yok; diğer ofis ekranları (şifremi unuttum/davet/şifre yenile) aynı çerçevede
  *  AUTH-7  KARO yalnız geniş ekranda (KARAY-21): 1280 px aside içinde var, 390 px hiç indirilmez
  *  AUTH-8  ofisi kapatılmış üye "erişim yok" ekranında ofisin kapalı olduğunu görür; üyeliği kapalı kişi genel açıklamayı görür
+ *  AUTH-9  aynı kişiler yeniden giriş yaparken aynı ayrımı görür; yanlış şifrede yalnız genel hata; oturum açılmaz
  * Geçici ofis (alan adı au-<run>.e2e.test) test sonunda silinir. Yalnızca yerel/demo veritabanı.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -267,6 +268,65 @@ test('AUTH-8: kapatılmış ofisin üyesi ofisin kapalı olduğunu görür; ofis
         expect(await overflow(page)).toBeLessThanOrEqual(0);
         await page.context().close();
       }
+    }
+  } finally {
+    if (made.org) await service!.from('organizations').delete().eq('id', made.org);
+    for (const id of made.users) await service!.auth.admin.deleteUser(id);
+  }
+});
+
+test('AUTH-9: kapatılmış ofisin üyesi yeniden girişte ofisin kapalı olduğunu görür; yanlış şifre bunu söylemez', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const password = `Au-${randomBytes(6).toString('hex')}-7d`;
+  const name = `Kapanan Emlak ${RUN}`;
+  const made: { users: string[]; org?: string } = { users: [] };
+  const CLOSED = 'Bağlı olduğunuz ofisin hesabı şu anda kapalı; bu yüzden panel açılmıyor. Bilgi için ofis yöneticinizle görüşün.';
+  const UNKNOWN = 'Hesabınız bir ofise bağlı değil, üyeliğiniz devre dışı bırakılmış ya da ofis kapatılmış olabilir. Ofis yöneticinizle görüşün.';
+  const WRONG = 'E-posta veya şifre hatalı.';
+  try {
+    const org = await service!.from('organizations').insert({ slug: `e2eaugiris-${RUN}`, name, reference_prefix: await freePrefix(service!, 'U'), status: 'active' }).select('id').single();
+    if (org.error) throw org.error;
+    made.org = org.data.id;
+    const settings = await service!.from('organization_settings').insert({ organization_id: made.org, display_name: name });
+    if (settings.error) throw settings.error;
+    const create = async (key: string, access: 'active' | 'disabled' | null) => {
+      const email = `au-giris-${key}-${RUN}@example.test`;
+      const u = await service!.auth.admin.createUser({ email, password, email_confirm: true });
+      if (u.error) throw u.error;
+      made.users.push(u.data.user.id);
+      if (access) {
+        const m = await service!.from('organization_members').insert({ organization_id: made.org, user_id: u.data.user.id, role: 'agent', status: access });
+        if (m.error) throw m.error;
+      }
+      return email;
+    };
+    const member = await create('uye', 'active');
+    const disabled = await create('kapali-uye', 'disabled');
+    const loose = await create('uyesiz', null);
+    for (const [state, viewport] of [['suspended', { width: 1280, height: 800 }], ['cancelled', { width: 390, height: 844 }]] as const) {
+      const r = await service!.from('organizations').update({ status: state }).eq('id', made.org);
+      if (r.error) throw r.error;
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      for (const [email, pass, text] of [
+        [member, password, CLOSED],
+        [disabled, password, UNKNOWN],
+        [loose, password, UNKNOWN],
+        [member, `${password}x`, WRONG],
+        [`au-giris-yok-${RUN}@example.test`, password, WRONG],
+      ] as const) {
+        await page.goto(`${baseURL}/admin/giris`);
+        await page.getByLabel('E-posta').fill(email);
+        await page.getByLabel('Şifre', { exact: true }).fill(pass);
+        await page.getByRole('button', { name: 'Giriş yap' }).click();
+        await expect(formAlert(page), `${state} ${email}`).toHaveText(text);
+        await expect(page.locator('body')).not.toContainText(name);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+        // Oturum açılmadı
+        await page.goto(`${baseURL}/admin/ilanlar`);
+        await expect(page).toHaveURL(/\/admin\/giris/);
+      }
+      await context.close();
     }
   } finally {
     if (made.org) await service!.from('organizations').delete().eq('id', made.org);

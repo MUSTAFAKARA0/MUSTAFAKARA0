@@ -217,7 +217,7 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 
 Ayarlar içindeki **Abonelik, fatura bilgisi ve ödeme geçmişi** bağlantısıyla açılır: paket karşılaştırması, abonelik durumu, fatura bilgisi, ödeme geçmişi. **Çevrimiçi ödeme alınmaz**; yenileme ve paket değişikliği için ekrandaki iletişim bilgilerini kullanın.
 
-Abonelik süresi dolduğunda panel uyarı şeridi gösterir. Platformda abonelik kuralı açıksa kısıtlı modda yeni kayıt açılamaz ve sitedeki talep formları kapanır; görüntüleme ve dışa aktarma açık kalır. Süre daha da uzarsa ziyaretçi sitesi askıya alınır. Yenileyince haklar geri gelir; verileriniz otomatik silinmez.
+Abonelik süresi dolduğunda panel uyarı şeridi gösterir; kural kapalıysa şerit yalnız dönem sonunu ve veri indirme önerisini yazar. Platformda abonelik kuralı açıksa ek süreden sonra kısıtlı modda yeni kayıt açılamaz ve sitedeki talep formları kapanır; görüntüleme ve dışa aktarma açık kalır. Süre daha da uzarsa ziyaretçi sitesi askıya alınır. Yenileyince haklar geri gelir; verileriniz otomatik silinmez.
 
 ### Kullanıcılar
 

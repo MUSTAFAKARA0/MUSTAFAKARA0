@@ -1,7 +1,7 @@
 # OPS-02 abonelik limitleri runbook'u (O-5) — `supabase/pending/20261025000002_ops02_subscription_limits.sql`
 
 Bekleyen migration'ı canlıda **tek başına** uygulayan betikler. Yalnızca **sahip** (O-5), **yazılı onaydan sonra** çalıştırır.
-**Bayrak (`enforce_subscription_limits`) KAPALI kalır:** hiçbir betik onu açmaz; açma ayrı karardır (D-04/D-05).
+**Bayrak (`enforce_subscription_limits`) KAPALI kalır:** hiçbir betik onu açmaz; açma ayrı karardır (D-04/D-05; D-05 GEÇERSİZ, yerine 06.12.2026 kararı: K-72).
 
 **Sıra:** önce `../quota_lock/` uygulanmış olmalı. 01 (7–8. satır) ve 03, `aa_quota_lock` eksikse `DUR` der.
 

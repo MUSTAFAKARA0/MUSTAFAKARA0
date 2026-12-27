@@ -297,16 +297,26 @@ describe('OS-09: ofis tasarım sekmesi yalnızca izinli aileleri gönderir', () 
 });
 
 describe('OS-10 karşılama alt cümlesi', () => {
-  test('bölge adına ek yazılmaz; boşken büyük harfle başlar', async () => {
-    const { defaultHeroSubtitle } = await import('@/modules/content/hero-subtitle');
-    assert.equal(defaultHeroSubtitle('Etimesgut'), 'Etimesgut için seçilmiş satılık ve kiralık gayrimenkuller.');
-    assert.equal(defaultHeroSubtitle('Etimesgut ve çevresi'), 'Etimesgut ve çevresi için seçilmiş satılık ve kiralık gayrimenkuller.');
-    assert.equal(defaultHeroSubtitle(' Çankaya, Etimesgut, Sincan. '), 'Çankaya, Etimesgut, Sincan için seçilmiş satılık ve kiralık gayrimenkuller.');
-    for (const empty of [null, undefined, '', '  ', '.']) assert.equal(defaultHeroSubtitle(empty), 'Seçilmiş satılık ve kiralık gayrimenkuller.');
+  const FILES = ['src/components/home/hero.tsx', 'src/components/patterns/hero/content.ts', 'src/app/admin/(panel)/ayarlar/page.tsx'];
+  test('serbest metin olan bölge cümleye girmez: hangi değer yazılırsa yazılsın aynı doğru cümle', async () => {
+    const { DEFAULT_HERO_SUBTITLE } = await import('@/modules/content/hero-subtitle');
+    const { heroContent } = await import('@/components/patterns/hero/content');
+    assert.equal(DEFAULT_HERO_SUBTITLE, 'Seçilmiş satılık ve kiralık gayrimenkuller.');
+    const areas = [
+      ...['Etimesgut, Eryaman ve Ankara genelinde', 'Ankara Genelinde', 'ANKARA GENELİNDE', '(Ankara genelinde)', "Ankara'da", 'Etimesgut ve Ankara’da', 'Çankaya bölgesinde'],
+      ...['Etimesgut ve çevresi', 'Etimesgut merkezli', 'Ankara’ya hizmet veriyoruz', 'Etimesgut, Eryaman vb.', 'Etimesgut', 'Niğde', 'niğde', 'Ünye', '', '  ', '.', null],
+    ];
+    for (const service_area of areas) {
+      const settings = { display_name: 'Örnek Ofis', service_area };
+      assert.equal(heroContent({ tenant: { settings } }).subtitle, DEFAULT_HERO_SUBTITLE, String(service_area));
+      // Ofisin kendi yazısı önceliklidir
+      assert.equal(heroContent({ tenant: { settings: { ...settings, hero_subtitle: 'Kendi yazımız' } } }).subtitle, 'Kendi yazımız');
+    }
   });
-  test('site, tasarım desenleri ve panel aynı işlevi kullanır', () => {
+  test('site, tasarım desenleri ve panel aynı cümleyi kullanır', () => {
     const files = readdirSync(root + 'src', { recursive: true }).filter((f) => /\.tsx?$/.test(f));
     assert.deepEqual(files.filter((f) => /seçilmiş satılık ve kiralık/i.test(read(`src/${f}`))), ['modules/content/hero-subtitle.ts']);
-    for (const f of ['src/components/home/hero.tsx', 'src/components/patterns/hero/content.ts', 'src/app/admin/(panel)/ayarlar/page.tsx']) assert.match(read(f), /defaultHeroSubtitle\(s\??\.service_area\)/, f);
+    for (const f of FILES.slice(0, 2)) assert.match(read(f), /s\.hero_subtitle \?\? DEFAULT_HERO_SUBTITLE[;,]/, f);
+    assert.match(read(FILES[2]), /subtitle: DEFAULT_HERO_SUBTITLE,/, FILES[2]);
   });
 });

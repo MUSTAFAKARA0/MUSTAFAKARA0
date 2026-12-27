@@ -31,7 +31,8 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
     const src = readFileSync(new URL('../../src/modules/properties/queries.ts', import.meta.url), 'utf8');
     assert.match(src, /hasPriceDrop: hasPublicPriceDrop\(row, now\)/);
     // Süzgecin ürettiği istek davranışla da sınanır: high-volume.test.mjs YH-3
-    assert.match(src, /if \(f\.priceDrop\) \{\s+const drop = await publicPriceDrops\(orgId\);/);
+    assert.match(src, /const drop = f\.priceDrop \? await publicPriceDrops\(orgId\) : null;/);
+    assert.match(src, /if \(drop\) \{[\s\S]{0,700}query\.in\('id', drop\.ids\.slice\(/);
     assert.match(src, /const ids = rows\.filter\(\(r\) => hasPublicPriceDrop\(r, now\)\)/);
   });
   test('FDY-03c dövizli ilanda düşüş gösterilmez (önceki fiyatın para birimi bilinmiyor)', () => {

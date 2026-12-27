@@ -36,6 +36,12 @@ kaldırma ve kişisel veri silme çalışır. Dönem sonu ve iptal tarihi olmaya
 sayılır. Süreler `paid_grace_days` (7) ve `site_suspend_after_days` (30) ayarlarından gelir. Aşama saklanmaz, her sorguda hesaplanır:
 yenilemede haklar kendiliğinden döner. Hiçbir aşamada otomatik veri silme yoktur. Bayrak kapalıyken aşama yalnız hesaplanır.
 
+Bu bölüm geçerli sahip kararıdır (06.12.2026). İptal için verilen D-05 kararı (01.11.2026: dönem sonundan sonra 14 gün salt okunur, sonra
+askı) **GEÇERSİZ; yerine 06.12.2026 kararı**.
+
+Panel şeridi: günler ve bayrak `org_entitlement()` dönüşünden okunur. Bayrak kapalıyken ya da ayar okunamadığında metin kısıtlama ve kapanma
+söylemez; yalnız dönem sonunu, verinin silinmeyeceğini, indirme önerisini ve ödeme gecikmesinde (okunabildiyse) ek süreyi yazar.
+
 ## 3. Veritabanı dosyaları
 | Dosya | Ne yapar |
 | --- | --- |
