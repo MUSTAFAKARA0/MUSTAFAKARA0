@@ -423,34 +423,16 @@ describe('KT-11 fonksiyon farkı teşhisi (canli_fonksiyon_teshis.sql) ve KI-24 
   });
 });
 
-describe('KT-12 O-5a uygulama iş akışı (elvankent-o5a-uygula.yml) ve betiği', () => {
-  const wf = read('../.github/workflows/elvankent-o5a-uygula.yml');
+describe('KT-12 O-5a uygulama paketi ve betiği', () => {
+  // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
+  const PAKET = 'c42bb3971c5fa21670fc540a276cf82fdfc4d8edd557d2fa4dd5106e7b6e9725';
   const sh = read('scripts/o5a-uygula.sh');
   const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-  test('tetik: yalnız sahip, tek kullanımlık (kapalı → açık), Re-run yok, geliştirme commit\'i yok, onay ortamı', () => {
-    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
-    assert.equal(on, "\non:\n  push:\n    branches: ['claude/karays-mission-control-vn8g65']\n    paths: ['elvankent-gayrimenkul/ops-requests/o5a-uygula.request']\n");
-    assert.match(wf, /if: \$\{\{ github\.event_name == 'push' && github\.actor == github\.repository_owner && github\.triggering_actor == github\.repository_owner && github\.run_attempt == 1 && !contains\(github\.event\.head_commit\.message, 'Claude-Session:'\) \}\}/);
-    assert.match(wf, /environment: o5a-uygula\n/);
-    assert.match(wf, /TETIK_SIKI: '1'\n {10}TETIK_DOSYA: elvankent-gayrimenkul\/ops-requests\/o5a-uygula\.request\n {8}run: bash scripts\/ki23-tetik-kontrol\.sh "\$ONCEKI" "\$YENI"/);
-    const req = read('ops-requests/o5a-uygula.request').split('\n').filter((l) => /CALISTIR=evet/.test(l) && !/"# CALISTIR=evet"|"CALISTIR=evet"/.test(l));
-    assert.equal(req.length, 1);
-    assert.match(req[0], /^(# )?CALISTIR=evet$/);
-  });
-  test('sırayla kapılar: tetik → çalışan yedek yok → taze yedek (≤ 3 saat) → istemci → uygulama; sır yalnız son adımda; izinler dar', () => {
-    const order = ['ki23-tetik-kontrol.sh', 'o5-tek-kullanim.sh', 'Taze yedek kapısı', 'for d in queued in_progress waiting requested pending', '[ "$suren" -eq 0 ]', '[ "$yas" -le 10800 ]', 'PostgreSQL istemcisi', 'secrets.SUPABASE_DB_URL'];
-    let at = -1;
-    for (const o of order) { const i = wf.indexOf(o); assert.ok(i > at, `sıra: ${o}`); at = i; }
-    assert.match(wf, /\npermissions:\n  contents: read\n  actions: read\n\n/);
-    assert.deepEqual([...new Set([...code(wf).matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]))], ['SUPABASE_DB_URL']);
-    assert.doesNotMatch(code(wf), /upload-artifact|actions\/cache|set -x/);
-    assert.match(wf, /persist-credentials: false/);
-  });
   test('paket SHA-256 sabit ve bugünkü 9 dosyayla aynı', () => {
     const files = readdirSync(path.join(root, 'supabase/ops/o5a')).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort();
     assert.equal(files.length, 9);
     const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, 'supabase/ops/o5a', f))).digest('hex') + '\n').join('');
-    assert.equal(wf.match(/O5A_PAKET_SHA256: ([0-9a-f]{64})/)?.[1], createHash('sha256').update(list).digest('hex'));
+    assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
   });
   test('betik: paket + üretici kontrolü bağlantıdan önce; salt okunur ön/son kontrol; her dosya tek işlem; kilit/zaman sınırı; KARAYS yok', () => {
     const c = code(sh);
@@ -466,36 +448,17 @@ describe('KT-12 O-5a uygulama iş akışı (elvankent-o5a-uygula.yml) ve betiği
   });
 });
 
-describe('KT-13 O-5 Aşama 3 uygulama iş akışı (elvankent-o5b-uygula.yml) ve betiği', () => {
-  const wf = read('../.github/workflows/elvankent-o5b-uygula.yml');
-  const wfa = read('../.github/workflows/elvankent-o5a-uygula.yml');
+describe('KT-13 O-5 Aşama 3 uygulama paketi ve betiği', () => {
+  // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
+  const PAKET = 'dfecc8022572b743411c384950376f644cec9f0cae32f090e12348531f378a5c';
   const sh = read('scripts/o5b-uygula.sh');
   const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   const RB = ['quota_lock', 'ops02_limits', 'media_quota_lock', 'company_name'];
-  test('tetik: yalnız sahip, tek kullanımlık, Re-run yok, geliştirme commit\'i yok, onay ortamı; O-5a ile aynı anda çalışmaz', () => {
-    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
-    assert.equal(on, "\non:\n  push:\n    branches: ['claude/karays-mission-control-vn8g65']\n    paths: ['elvankent-gayrimenkul/ops-requests/o5b-uygula.request']\n");
-    assert.match(wf, /if: \$\{\{ github\.event_name == 'push' && github\.actor == github\.repository_owner && github\.triggering_actor == github\.repository_owner && github\.run_attempt == 1 && !contains\(github\.event\.head_commit\.message, 'Claude-Session:'\) \}\}/);
-    assert.match(wf, /environment: o5a-uygula\n/);
-    assert.match(wf, /TETIK_SIKI: '1'\n {10}TETIK_DOSYA: elvankent-gayrimenkul\/ops-requests\/o5b-uygula\.request\n {8}run: bash scripts\/ki23-tetik-kontrol\.sh "\$ONCEKI" "\$YENI"/);
-    for (const w of [wf, wfa]) assert.match(w, /concurrency:\n  group: elvankent-o5-canli-yazma\n  cancel-in-progress: false\n/);
-    const req = read('ops-requests/o5b-uygula.request').split('\n').filter((l) => /CALISTIR=evet/.test(l) && !/"# CALISTIR=evet"|"CALISTIR=evet"/.test(l));
-    assert.deepEqual(req, ['# CALISTIR=evet'], 'istek satırı kapalı teslim edilir');
-  });
-  test('kapılar sırayla: tetik → çalışan yedek yok → taze yedek → istemci → uygulama; sır yalnız son adımda; izinler dar', () => {
-    const order = ['ki23-tetik-kontrol.sh', 'o5-tek-kullanim.sh', 'Taze yedek kapısı', '[ "$suren" -eq 0 ]', '[ "$yas" -le 10800 ]', 'PostgreSQL istemcisi', 'secrets.SUPABASE_DB_URL', 'bash scripts/o5b-uygula.sh'];
-    let at = -1;
-    for (const o of order) { const i = wf.indexOf(o); assert.ok(i > at, `sıra: ${o}`); at = i; }
-    assert.match(wf, /\npermissions:\n  contents: read\n  actions: read\n\n/);
-    assert.deepEqual([...new Set([...code(wf).matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]))], ['SUPABASE_DB_URL']);
-    assert.doesNotMatch(code(wf), /upload-artifact|actions\/cache|set -x/);
-    assert.match(wf, /persist-credentials: false/);
-  });
   test('paket SHA-256 sabit ve bugünkü runbook dosyalarıyla aynı (01/03/03b/04; 02 ve 05 hariç)', () => {
     const files = RB.flatMap((rb) => readdirSync(path.join(root, 'supabase/ops', rb)).filter((f) => /^0[134].*\.sql$/.test(f)).sort().map((f) => `supabase/ops/${rb}/${f}`));
     assert.equal(files.length, 13);
     const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, f))).digest('hex') + '\n').join('');
-    assert.equal(wf.match(/O5B_PAKET_SHA256: ([0-9a-f]{64})/)?.[1], createHash('sha256').update(list).digest('hex'));
+    assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
   });
   test('betik: sıra, salt okunur kontroller, 02 çalıştırılmaz, son kontrolde bayrak false ve medya YOK, günlükte SQL/adres yok', () => {
     assert.match(sh, /RUNBOOKS=\(quota_lock ops02_limits media_quota_lock company_name\)/);
@@ -509,36 +472,17 @@ describe('KT-13 O-5 Aşama 3 uygulama iş akışı (elvankent-o5b-uygula.yml) ve
   });
 });
 
-describe('KT-14 O-5 Aşama 4 (medya) uygulama iş akışı (elvankent-o5c-uygula.yml) ve betiği', () => {
-  const wf = read('../.github/workflows/elvankent-o5c-uygula.yml');
-  const wfa = read('../.github/workflows/elvankent-o5b-uygula.yml');
+describe('KT-14 O-5 Aşama 4 (medya) uygulama paketi ve betiği', () => {
+  // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
+  const PAKET = '086e4c7a766416617e2a513a55e7a72956fad04dba7fd59e11178f05f19c03e2';
   const sh = read('scripts/o5c-uygula.sh');
   const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   const RB = ['media_finalize_rpc', 'media_privileges', 'media_storage_slots', 'media_stray_sweep'];
-  test('tetik: yalnız sahip, tek kullanımlık, Re-run yok, geliştirme commit\'i yok, onay ortamı; O-5a ile aynı anda çalışmaz', () => {
-    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
-    assert.equal(on, "\non:\n  push:\n    branches: ['claude/karays-mission-control-vn8g65']\n    paths: ['elvankent-gayrimenkul/ops-requests/o5c-uygula.request']\n");
-    assert.match(wf, /if: \$\{\{ github\.event_name == 'push' && github\.actor == github\.repository_owner && github\.triggering_actor == github\.repository_owner && github\.run_attempt == 1 && !contains\(github\.event\.head_commit\.message, 'Claude-Session:'\) \}\}/);
-    assert.match(wf, /environment: o5a-uygula\n/);
-    assert.match(wf, /TETIK_SIKI: '1'\n {10}TETIK_DOSYA: elvankent-gayrimenkul\/ops-requests\/o5c-uygula\.request\n {8}run: bash scripts\/ki23-tetik-kontrol\.sh "\$ONCEKI" "\$YENI"/);
-    for (const w of [wf, wfa]) assert.match(w, /concurrency:\n  group: elvankent-o5-canli-yazma\n  cancel-in-progress: false\n/);
-    const req = read('ops-requests/o5c-uygula.request').split('\n').filter((l) => /CALISTIR=evet/.test(l) && !/"# CALISTIR=evet"|"CALISTIR=evet"/.test(l));
-    assert.deepEqual(req, ['# CALISTIR=evet'], 'istek satırı kapalı teslim edilir');
-  });
-  test('kapılar sırayla: tetik → çalışan yedek yok → taze yedek → istemci → uygulama; sır yalnız son adımda; izinler dar', () => {
-    const order = ['ki23-tetik-kontrol.sh', 'o5-tek-kullanim.sh', 'Taze yedek kapısı', '[ "$suren" -eq 0 ]', '[ "$yas" -le 10800 ]', 'PostgreSQL istemcisi', 'secrets.SUPABASE_DB_URL', 'bash scripts/o5c-uygula.sh'];
-    let at = -1;
-    for (const o of order) { const i = wf.indexOf(o); assert.ok(i > at, `sıra: ${o}`); at = i; }
-    assert.match(wf, /\npermissions:\n  contents: read\n  actions: read\n\n/);
-    assert.deepEqual([...new Set([...code(wf).matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]))], ['SUPABASE_DB_URL']);
-    assert.doesNotMatch(code(wf), /upload-artifact|actions\/cache|set -x/);
-    assert.match(wf, /persist-credentials: false/);
-  });
   test('paket SHA-256 sabit ve bugünkü medya runbook dosyalarıyla aynı (01/03/04; 02 ve 05 hariç)', () => {
     const files = RB.flatMap((rb) => readdirSync(path.join(root, 'supabase/ops', rb)).filter((f) => /^0[134].*\.sql$/.test(f)).sort().map((f) => `supabase/ops/${rb}/${f}`));
     assert.equal(files.length, 12);
     const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, f))).digest('hex') + '\n').join('');
-    assert.equal(wf.match(/O5C_PAKET_SHA256: ([0-9a-f]{64})/)?.[1], createHash('sha256').update(list).digest('hex'));
+    assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
   });
   test('betik: sıra, salt okunur kontroller, 02 çalıştırılmaz, son kontrolde bayrak false ve 39 VAR, günlükte SQL/adres yok', () => {
     assert.match(sh, /RUNBOOKS=\(media_finalize_rpc media_privileges media_storage_slots media_stray_sweep\)/);
@@ -552,34 +496,7 @@ describe('KT-14 O-5 Aşama 4 (medya) uygulama iş akışı (elvankent-o5c-uygula
   });
 });
 
-describe('KT-15 canlıya yazan O-5 iş akışlarında tetik güvenliği (02.11 güvenlik incelemesi: workflow_dispatch atlatması)', () => {
-  const WF = ['o5a', 'o5b', 'o5c'].map((n) => ({ n, wf: read(`../.github/workflows/elvankent-${n}-uygula.yml`) }));
-  const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-  const steps = (wf) => wf.split('\n      - ').slice(1);
-  test('elle başlatma (workflow_dispatch) ve başka olaylar yok; iş yalnız push + sahip (aktör ve tetikleyen) + ilk deneme', () => {
-    for (const { n, wf } of WF) {
-      const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
-      assert.deepEqual(on.split('\n').filter((l) => /^  [a-z_]+:/.test(l)), ['  push:'], `${n}: yalnız push olayı`);
-      assert.doesNotMatch(code(wf), /workflow_dispatch/, `${n}: elle başlatma yok`);
-      assert.match(wf, /github\.event_name == 'push' && github\.actor == github\.repository_owner && github\.triggering_actor == github\.repository_owner && github\.run_attempt == 1/, `${n}: iş koşulu`);
-      assert.match(wf, /environment: o5a-uygula\n/, `${n}: onay ortamı`);
-    }
-  });
-  test('tek kullanım kapıları koşulsuz: hiçbir adımda olay türüne bağlı "if" yok; sıkı kip açık; sırdan önce çalışır', () => {
-    for (const { n, wf } of WF) {
-      for (const st of steps(wf)) assert.doesNotMatch(st, /^\s*if:/m, `${n}: adımda koşul (atlatılabilir kapı) olmamalı`);
-      const tetik = steps(wf).find((st) => st.includes('ki23-tetik-kontrol.sh'));
-      assert.match(tetik, /TETIK_SIKI: '1'/, `${n}: sıkı kip`);
-      const tek = steps(wf).find((st) => st.includes('o5-tek-kullanim.sh'));
-      assert.match(tek, new RegExp(`workflows/elvankent-${n}-uygula\\.yml/runs\\?head_sha=\\$YENI&per_page=100`), `${n}: kendi iş akışının koşuları`);
-      assert.match(tek, /bash scripts\/o5-tek-kullanim\.sh "\$RUN_ID" "\$YENI"/);
-      assert.ok(wf.indexOf('o5-tek-kullanim.sh') < wf.indexOf('secrets.SUPABASE_DB_URL'), `${n}: sırdan önce`);
-      assert.ok(wf.indexOf('o5-tek-kullanim.sh') < wf.indexOf('Taze yedek kapısı'), `${n}: yedek kapısından önce`);
-      assert.match(wf, /concurrency:\n  group: elvankent-o5-canli-yazma\n  cancel-in-progress: false\n/, `${n}: eşzamanlı canlı yazma yok`);
-      assert.match(wf, /O5[ABC]?_PAKET_SHA256: [0-9a-f]{64}/, `${n}: paket bütünlüğü`);
-    }
-  });
-
+describe('KT-15 tek kullanımlık istek ve tek koşu betikleri', () => {
   const gitRepo = () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'o5-tetik-'));
     const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
@@ -623,17 +540,7 @@ describe('KT-15 canlıya yazan O-5 iş akışlarında tetik güvenliği (02.11 g
     assert.equal(tek([ben], 'x').status, 1, 'geçersiz koşu kimliği');
     assert.equal(tek([ben], 7, 'zz').status, 1, 'geçersiz commit');
   });
-  test('Re-run, yetkisiz aktör, değiştirilmiş paket ve yedek kapıları iş akışında korunuyor', () => {
-    for (const { n, wf } of WF) {
-      assert.match(wf, /github\.run_attempt == 1/, `${n}: Re-run yeni uygulama başlatamaz`);
-      assert.match(wf, /github\.triggering_actor == github\.repository_owner/, `${n}: Re-run'ı başka biri tetikleyemez`);
-      assert.match(wf, /for d in queued in_progress waiting requested pending/, `${n}: çalışan/sırada yedek varken durur`);
-      assert.match(wf, /\[ "\$yas" -le 10800 \]/, `${n}: son 3 saatte başarılı yedek`);
-      assert.match(wf, /Başarılı yedek bulunamadı/, `${n}: yedeksiz çalışmaz`);
-      assert.match(wf, /actions\/runs\/\$kosu\/jobs\?per_page=100/, `${n}: koşunun işlerine bakılır`);
-      assert.match(wf, /any\(x\["name"\] == "backup" and x\["conclusion"\] == "success" for x in j\)/, `${n}: yalnız gerçek yedek işi sayılır (yedek kapalı koşusu değil)`);
-      assert.ok(wf.indexOf('$kosu/jobs') < wf.indexOf('[ "$yas" -le 10800 ]'), `${n}: iş denetimi yaş denetiminden önce`);
-    }
+  test('uygulama betikleri değiştirilmiş paketi reddeder', () => {
     for (const n of ['o5a', 'o5b', 'o5c']) assert.match(read(`scripts/${n}-uygula.sh`), /onaylanan sürüm değil/, `${n}: değiştirilmiş paket reddi`);
   });
 });

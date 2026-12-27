@@ -2,7 +2,7 @@
 # =============================================================================
 # O-5 AŞAMA 3 UYGULAMA — dört bekleyen runbook canlı veritabanına, SIRAYLA (ayrı sahip onayı gerekir):
 #   quota_lock (20261025000001) → ops02_limits (20261025000002) → media_quota_lock (20261026000001) → company_name (20261026000002)
-# İş akışı: .github/workflows/elvankent-o5b-uygula.yml (yalnız sahibin tek kullanımlık tetiklemesi + taze yedek kapısı).
+# Tek seferlik uygulama tamamlandı; iş akışı kaldırıldı. Betik, yerel provalarda sınandığı için durur.
 #
 #   O5B_DB_URL=<gizli> O5B_PAKET_SHA256=<onaylı paket özeti> bash scripts/o5b-uygula.sh
 #

@@ -3,7 +3,7 @@
 # O-5 AŞAMA 4 UYGULAMA — dört medya runbook'u canlı veritabanına, SIRAYLA (ayrı sahip onayı gerekir):
 #   media_finalize_rpc (20261027000001, A) → media_privileges (20261027000002, B) → media_storage_slots (20261027000003, C)
 #   → media_stray_sweep (20261031000001, D). Ön koşul: yeni medya kodu production'da (PR #4, 02.11) ve sahibin yükleme/döndürme denemesi.
-# İş akışı: .github/workflows/elvankent-o5c-uygula.yml (yalnız sahibin tek kullanımlık tetiklemesi + taze yedek kapısı).
+# Tek seferlik uygulama tamamlandı; iş akışı kaldırıldı. Betik, yerel provalarda sınandığı için durur.
 #
 #   O5C_DB_URL=<gizli> O5C_PAKET_SHA256=<onaylı paket özeti> bash scripts/o5c-uygula.sh
 #

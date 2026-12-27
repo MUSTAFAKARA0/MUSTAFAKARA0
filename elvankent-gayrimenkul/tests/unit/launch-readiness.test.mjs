@@ -387,11 +387,11 @@ describe('LR-08 CI E2E ortamı', () => {
 describe('LR-09 sabit çalıştırıcı imajı (K-16)', () => {
   // ubuntu-latest 19.10.2026'dan itibaren Ubuntu 26'ya taşınıyor. CI'nin doğruladığı ortam ubuntu-24.04'tür;
   // yeni imaj, CI'da doğrulanıp ayrı bir commit'le seçilir (etiket kendiliğinden kaymaz).
-  const LR09 = [['elvankent-ci.yml', 2], ['elvankent-backup.yml', 2], ['elvankent-security-candidate.yml', 1], ['elvankent-r2-diagnose.yml', 1], ['elvankent-restore-drill.yml', 1], ['elvankent-o4-onkontrol.yml', 1], ['elvankent-o4-e2e.yml', 1], ['elvankent-uretim-saglik.yml', 1], ['elvankent-ki23-canli-denetim.yml', 1], ['elvankent-o5a-uygula.yml', 1], ['elvankent-o5b-uygula.yml', 1], ['elvankent-o5c-uygula.yml', 1], ['elvankent-yedek-izleme.yml', 1], ['elvankent-kesinti-izleme.yml', 1], ['elvankent-ci-olcum.yml', 1]];
+  const LR09 = [['elvankent-ci.yml', 2], ['elvankent-backup.yml', 2], ['elvankent-r2-diagnose.yml', 1], ['elvankent-restore-drill.yml', 1], ['elvankent-uretim-saglik.yml', 1], ['elvankent-ki23-canli-denetim.yml', 1], ['elvankent-yedek-izleme.yml', 1], ['elvankent-kesinti-izleme.yml', 1]];
   const LR09_FILES = LR09.map(([f]) => f);
   test('depodaki her iş akışı LR-09 listesinde', () => {
-    const all = readdirSync(new URL('../.github/workflows/', root)).filter((f) => /^elvankent-.*\.yml$/.test(f));
-    assert.deepEqual(all.filter((f) => !LR09_FILES.includes(f)), []);
+    const all = readdirSync(new URL('../.github/workflows/', root)).sort();
+    assert.deepEqual(all, [...LR09_FILES].sort(), 'klasörde listede olmayan ya da listede olup klasörde olmayan dosya yok');
   });
   for (const [file, minJobs] of LR09) {
     test(`${file}: her iş ubuntu-24.04 üzerinde çalışır`, () => {
@@ -478,7 +478,7 @@ describe('LR-10 KARAYS migration runbook (K-17)', () => {
 describe('LR-11 CI tedarik zinciri (K-18)', () => {
   // Etiket (@v4) ve dal (@v1) taşınabilir: ele geçirilen bir etiket depodaki her iş akışında kod çalıştırır.
   // Tam commit SHA'sı çalışan kodu sabitler; yorumdaki sürüm güncelleme için okunur.
-  const workflows = ['elvankent-ci.yml', 'elvankent-backup.yml', 'elvankent-security-candidate.yml', 'elvankent-r2-diagnose.yml', 'elvankent-restore-drill.yml', 'elvankent-o4-onkontrol.yml', 'elvankent-o4-e2e.yml', 'elvankent-ki23-canli-denetim.yml', 'elvankent-o5a-uygula.yml', 'elvankent-o5b-uygula.yml', 'elvankent-o5c-uygula.yml'].map((f) => [f, read(`../.github/workflows/${f}`)]);
+  const workflows = ['elvankent-ci.yml', 'elvankent-backup.yml', 'elvankent-r2-diagnose.yml', 'elvankent-restore-drill.yml', 'elvankent-ki23-canli-denetim.yml'].map((f) => [f, read(`../.github/workflows/${f}`)]);
   test('her action tam commit SHA ile sabit ve sürüm yorumu taşır', () => {
     for (const [f, wf] of workflows) {
       const uses = [...wf.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)].map((m) => [m[1], m[2].trim()]);
@@ -515,27 +515,26 @@ describe('LR-11 CI tedarik zinciri (K-18)', () => {
 });
 
 describe('LR-12 yalnız güvenlik yaması adayı (K-19)', () => {
-  // Aday ayrı dal olarak itilmez (Preview açardı); patch doğrulama dalında saklanır ve ayrı iş akışında sınanır.
+  // Aday ayrı dal olarak itilmez (Preview açardı); patch bu klasörde saklanır; sınama iş akışı işi bitince kaldırıldı.
   const dir = 'release/security-only/';
-  const wf = read('../.github/workflows/elvankent-security-candidate.yml');
   test('patch özeti kayıtlı SHA-256 ile aynı', () => {
     const [hash, name] = read(`${dir}security-only-ff2f7da.patch.sha256`).trim().split(/\s+/);
     assert.equal(name, 'security-only-ff2f7da.patch');
     assert.equal(createHash('sha256').update(readFileSync(new URL(`../../${dir}${name}`, import.meta.url))).digest('hex'), hash);
   });
-  test('iş akışı, README ve patch aynı taban ve ağacı söyler', () => {
-    const base = wf.match(/BASE_SHA: ([0-9a-f]{40})/)?.[1];
-    const tree = wf.match(/CANDIDATE_TREE: ([0-9a-f]{40})/)?.[1];
+  test('README ve patch aynı taban ve ağacı söyler', () => {
+    const base = 'ff2f7da5444b39b837cf36af7d04526ba44e92e7';
+    const tree = '29f81af937b1f211c04b1d25db6e396c8b59a146';
     const readme = read(`${dir}README.md`);
-    assert.ok(base && tree);
     assert.ok(readme.includes(base) && readme.includes(tree));
     assert.match(read(`${dir}security-only-ff2f7da.patch`), /^From 57fdbb7/);
   });
-  test('yalnızca doğrulama dalında ve aday klasörü değişince çalışır; production\'a yazmaz', () => {
-    assert.match(wf, /branches: \[claude\/karay-ci-dogrulama\]/);
-    assert.match(wf, /paths: \['elvankent-gayrimenkul\/release\/security-only\/\*\*'/);
-    assert.match(wf, /permissions:\n {2}contents: read/);
-    assert.doesNotMatch(wf, /secrets\.|git push|vercel (deploy|--prod)|npx vercel/i);
+  test('hiçbir iş akışı aday klasörünü okumaz ya da değişince çalışmaz; dağıtım komutu yok', () => {
+    const dosyalar = readdirSync(new URL('../.github/workflows/', root));
+    assert.ok(dosyalar.length > 0);
+    for (const f of dosyalar) {
+      assert.doesNotMatch(read(`../.github/workflows/${f}`), /release\/security-only|claude\/karay-ci-dogrulama|git push|vercel (deploy|--prod)|npx vercel/i, f);
+    }
   });
 });
 

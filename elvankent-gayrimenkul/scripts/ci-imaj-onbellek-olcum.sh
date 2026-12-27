@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ÖLÇÜM (prototip): Supabase imajlarını önbellekten yüklemek, kayıt defterinden çekmeye göre ne kazandırır?
-# Yalnız .github/workflows/elvankent-ci-olcum.yml tarafından çağrılır; hiçbir test çalıştırmaz, kapıları etkilemez.
+# Ölçüm tamamlandı, iş akışı kaldırıldı; hiçbir iş akışı çağırmaz. Hiçbir test çalıştırmaz, kapıları etkilemez.
 #
 # Tur 1 (önbellek yok): imajları çeker (süre A), docker save + zstd ile /tmp/supabase-imajlar'a yazar (süre B, boyut).
 # Tur 2 (önbellek var): actions/cache geri yükler (süre adımın kendisinde), docker load (süre C), yığını başlatır (süre D).

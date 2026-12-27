@@ -1,6 +1,6 @@
 # Yalnız güvenlik yaması (A seçeneği) · production `ff2f7da` için
 
-Bu klasör, production koduna yalnızca güvenlik düzeltmelerini ekleyen yayın adayını taşır. Aday ayrı bir dal olarak itilmedi: production tabanlı yeni bir dalda Vercel koruma dosyası olmadığı için push bir Preview dağıtımı açardı. Patch bu doğrulama dalında (Vercel dağıtımı kapalı) saklanır ve CI'da sınanır.
+Bu klasör, production koduna yalnızca güvenlik düzeltmelerini ekleyen yayın adayını taşır. Aday ayrı bir dal olarak itilmedi: production tabanlı yeni bir dalda Vercel koruma dosyası olmadığı için push bir Preview dağıtımı açardı. Patch bu doğrulama dalında (Vercel dağıtımı kapalı) saklanır; CI'da sınandı.
 
 | Alan | Değer |
 | --- | --- |
@@ -11,13 +11,13 @@ Bu klasör, production koduna yalnızca güvenlik düzeltmelerini ekleyen yayın
 | İçerik | next 16.4.3, sharp ^0.35.5 (0.35.5), zod ^4.6.6 (4.6.7), source-map-js 1.2.2; `src/modules/media/processing.ts` uyumluluk düzeltmesi; `tests/unit/security-patch.test.mjs` (SP-01…SP-06) |
 | Migration | Yok. Yeni kod production veritabanı şemasıyla değişmeden çalışır |
 
-## CI
+## CI (tarihsel)
 
-`.github/workflows/elvankent-security-candidate.yml` bu klasör değişince yalnızca doğrulama dalında çalışır. İki kolu vardır:
+İşi biten `elvankent-security-candidate.yml` iş akışı kaldırıldı. İki kolu vardı:
 - `baseline`: değiştirilmemiş `ff2f7da`.
 - `candidate`: `ff2f7da` + patch.
 
-Her iki kolda typecheck, ESLint, birim testleri, build, yerel Supabase'de RLS/MFA/kiracı izolasyonu ve Playwright E2E çalışır. `npm audit` yalnızca adayda koşar; tabanın bu adımda kaldığı biliniyor (CI #78). Adayın baseline'dan ek bir başarısızlığı olmamalıdır.
+Her iki kolda typecheck, ESLint, birim testleri, build, yerel Supabase'de RLS/MFA/kiracı izolasyonu ve Playwright E2E çalışırdı. `npm audit` yalnızca adayda koşardı; tabanın bu adımda kaldığı biliniyor (CI #78). Adayın baseline'dan ek bir başarısızlığı olmamalıdır.
 
 ## Yayın dalını yeniden üretmek (onaydan sonra)
 

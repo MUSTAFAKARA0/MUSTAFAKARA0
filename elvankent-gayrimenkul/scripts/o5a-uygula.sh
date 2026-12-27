@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # O-5a UYGULAMA — supabase/ops/o5a/01…09 (9 temel migration + aynı işlemde geçmiş kaydı) canlı veritabanına, SIRAYLA.
-# İş akışı: .github/workflows/elvankent-o5a-uygula.yml (yalnız sahibin tek kullanımlık tetiklemesi + taze yedek kapısı).
+# Tek seferlik uygulama tamamlandı; iş akışı kaldırıldı. Betik, yerel provalarda sınandığı için durur.
 # Sahip onayı: "O-5a: supabase/ops/o5a altındaki 9 dosyanın sırayla canlıya uygulanmasını onaylıyorum." (02.11.2026)
 #
 #   O5A_DB_URL=<gizli> O5A_PAKET_SHA256=<onaylı paket özeti> bash scripts/o5a-uygula.sh
