@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import {
   EXPORT_HREF,
   calendarDay,
+  cancellationText,
   subscriptionStrip,
   trialDaysLeft,
   trialEnded,
@@ -208,6 +209,25 @@ describe('KI-21 subscriptionStrip', () => {
       assert.match(no.message, /ofis yöneticinizle görüşün/);
     }
     assert.equal(EXPORT_HREF, '/admin/ayarlar#veri-disa-aktarma');
+  });
+
+  test('abonelik sayfasındaki "İptal" satırı şeritle çelişmez: dönem geçmişse sona ermiştir', () => {
+    const cut = '2026-10-10T10:00:00Z';
+    for (const [fields, text] of [
+      [{ status: 'active', cancelled_at: cut, renewal_at: '2026-10-31T12:00:01Z' }, 'Dönem sonunda sona erecek'],
+      [{ status: 'active', cancelled_at: cut, renewal_at: '2026-10-31T12:00:00Z' }, 'Sona erdi'],
+      [{ status: 'active', cancelled_at: cut }, 'Dönem sonunda sona erecek'],
+      [{ status: 'cancelled', cancelled_at: cut, renewal_at: '2026-12-01T00:00:00Z' }, 'Dönem sonunda sona erecek'],
+      [{ status: 'cancelled', cancelled_at: cut, renewal_at: '2026-10-20T00:00:00Z' }, 'Sona erdi'],
+      [{ status: 'cancelled', cancelled_at: cut }, 'Sona erdi'],
+      [{ status: 'expired', cancelled_at: cut, renewal_at: '2026-12-01T00:00:00Z' }, 'Sona erdi'],
+    ]) {
+      assert.equal(cancellationText(row(fields), now), text, JSON.stringify(fields));
+      assert.equal(strip(fields).state, text === 'Sona erdi' ? 'period_ended' : 'cancel_scheduled', JSON.stringify(fields));
+    }
+    assert.equal(cancellationText(row({ status: 'past_due', cancelled_at: cut, renewal_at: '2026-10-29T00:00:00Z' }), now), 'Sona erdi');
+    assert.equal(cancellationText(row({ status: 'active', renewal_at: '2026-10-20T00:00:00Z' }), now), null, 'iptal bildirimi yoksa satır yok');
+    assert.match(readFileSync(new URL('../../src/app/admin/(panel)/abonelik/page.tsx', import.meta.url), 'utf8'), /cancellationText\(sub\)/);
   });
 
   test('müşteriye görünür taslak işareti yok; her şeridin dayandığı karar policy alanında', () => {

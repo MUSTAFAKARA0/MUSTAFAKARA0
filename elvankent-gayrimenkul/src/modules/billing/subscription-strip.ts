@@ -218,3 +218,11 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
       return null;
   }
 }
+
+/** Abonelik sayfasındaki "İptal" satırı: dönem geçmişse şerit gibi "sona erdi" der. İptal bildirimi yoksa null */
+export function cancellationText(row: SubscriptionRow, now: Date = new Date()): string | null {
+  const cancelled = parse(row.cancelled_at);
+  if (!cancelled) return null;
+  const end = row.status === 'trialing' ? parse(row.trial_ends_at) : (parse(row.renewal_at) ?? (row.status === 'cancelled' ? cancelled : null));
+  return row.status === 'expired' || (end && end.getTime() <= now.getTime()) ? 'Sona erdi' : 'Dönem sonunda sona erecek';
+}

@@ -466,6 +466,7 @@
   "SubscriptionStatus",
   "SubscriptionStrip",
   "calendarDay",
+  "cancellationText",
   "subscriptionStrip",
   "trialDaysLeft",
   "trialEnded"
