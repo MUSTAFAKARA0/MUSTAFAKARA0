@@ -25,7 +25,7 @@ kayit as (
          columns id integer path 'id', ozet text path 'ozet') k
 ),
 hedef as (
-  select b.ilce, b.slug, n.id, n.name, n.latitude, n.longitude,
+  select b.ilce, b.slug, b.ozet, n.id, n.latitude, n.longitude,
          case when n.id is null then 'yok'
               when md5(n.latitude::text || ',' || n.longitude::text) = b.ozet then 'dolu'
               when n.latitude is null and n.longitude is null and k.ozet = b.ozet then 'boş'
@@ -34,6 +34,22 @@ hedef as (
     left join (public.neighborhoods n join public.districts d on d.id = n.district_id join public.cities c on c.id = d.city_id and c.slug = 'ankara')
       on d.slug = b.ilce and n.slug = b.slug
     left join kayit k on k.id = n.id
+),
+ilan_kayit as (
+  select k.id, k.mahalle, k.enlem, k.boylam
+    from xmltable('/table/row' passing query_to_xml(case when to_regclass('public.neighborhood_points_listing_log') is null then 'select 0 as id, 0 as mahalle, 0 as enlem, 0 as boylam where false'
+           else 'select property_id as id, neighborhood_id as mahalle, new_latitude as enlem, new_longitude as boylam from public.neighborhood_points_listing_log' end, false, false, '')
+         columns id uuid path 'id', mahalle integer path 'mahalle', enlem numeric path 'enlem', boylam numeric path 'boylam') k
+),
+eski_noktada as (
+  select p.id, p.location_precision = 'neighborhood' as mahalle_gosterimi
+    from public.properties p join hedef h on h.id = p.neighborhood_id
+   where md5(p.public_latitude::text || ',' || p.public_longitude::text) = h.ozet
+),
+nokta_ilan as (
+  select id from eski_noktada where mahalle_gosterimi
+  union
+  select id from ilan_kayit
 )
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'Ortam işareti' as kontrol, case when to_regclass('elvankent_demo.environment') is not null then 'DEMO veritabanı' else 'İşaret yok (canlı ya da işaretsiz kopya)' end as deger, 'BİLGİ: uygulamanın kullandığı proje bu mu?' as durum
@@ -50,12 +66,17 @@ select sira, kontrol, deger, durum from (
   union all
   select 7, 'Noktası boşalınca haritanın düşeceği ilçe merkezi', (select count(*) from public.districts d join public.cities c on c.id = d.city_id and c.slug = 'ankara' where d.slug in ('etimesgut', 'sincan') and d.latitude is not null and d.longitude is not null)::text, case when (select count(*) from public.districts d join public.cities c on c.id = d.city_id and c.slug = 'ankara' where d.slug in ('etimesgut', 'sincan') and d.latitude is not null and d.longitude is not null) = 2 then 'TAMAM' else 'DUR: ilçe merkezi eksik' end
   union all
-  select 8, 'Bu mahallelerdeki ilan: toplam / yayında', concat_ws(' / ', (select count(*) from public.properties p join hedef h on h.id = p.neighborhood_id where p.deleted_at is null), (select count(*) from public.properties p join hedef h on h.id = p.neighborhood_id where p.deleted_at is null and p.status = 'published')), 'BİLGİ: ilan kaydı değişmez'
+  select 8, 'Bu mahallelerdeki ilan: toplam / yayında', concat_ws(' / ', (select count(*) from public.properties p join hedef h on h.id = p.neighborhood_id where p.deleted_at is null), (select count(*) from public.properties p join hedef h on h.id = p.neighborhood_id where p.deleted_at is null and p.status = 'published')), 'BİLGİ'
   union all
-  select 9, 'Bunlardan sitede mahalle noktasında gösterilen', (select count(*) from public.properties p join hedef h on h.id = p.neighborhood_id
-           where p.deleted_at is null and p.location_precision = 'neighborhood' and p.public_latitude is not null
-             and md5(p.public_latitude::text || ',' || p.public_longitude::text) = (select b.ozet from beklenen b where b.ilce = h.ilce and b.slug = h.slug))::text, 'BİLGİ: ilanın kayıtlı yayın noktası değişmez; README, Bilinen sınır'
+  select 9, 'İlçe merkezine alınacak "Sadece mahalle" ilanı: yayında / yayında değil / çöp kutusunda / ofis', (select concat_ws(' / ', count(*) filter (where p.deleted_at is null and p.status = 'published'), count(*) filter (where p.deleted_at is null and p.status <> 'published'), count(*) filter (where p.deleted_at is not null), count(distinct p.organization_id)) from public.properties p where p.id in (select e.id from eski_noktada e where e.mahalle_gosterimi)), 'BİLGİ: yalnız yayın noktası değişir; 02, 10. satırla aynı'
   union all
   select 10, 'Bu mahallelere bağlı müşteri ölçütü / bölge sayfası', concat_ws(' / ', (select count(*) from public.search_criteria_locations s join hedef h on h.id = s.neighborhood_id), (select count(*) from public.region_pages r join hedef h on h.id = r.neighborhood_id)), 'BİLGİ: değişmez'
+  union all
+  select 11, 'Eski mahalle noktasında duran "Tam konum" ya da "Yaklaşık" ilan', (select count(*) from eski_noktada where not mahalle_gosterimi)::text, 'BİLGİ: dokunulmaz'
+  union all
+  select 12, 'Aynı noktayı taşıyan başka kayıt: location_anchors merkez / yayın noktası, ilanın kendi konumu', concat_ws(' / ',
+           (select count(*) from public.location_anchors a where md5(a.latitude::text || ',' || a.longitude::text) in (select b.ozet from beklenen b)),
+           (select count(*) from public.location_anchors a where md5(a.public_latitude::text || ',' || a.public_longitude::text) in (select b.ozet from beklenen b)),
+           (select count(*) from public.property_locations l where md5(l.latitude::text || ',' || l.longitude::text) in (select b.ozet from beklenen b))), 'BİLGİ: değişmez; siteye çıkmaz'
 ) kontrol
 order by sira;

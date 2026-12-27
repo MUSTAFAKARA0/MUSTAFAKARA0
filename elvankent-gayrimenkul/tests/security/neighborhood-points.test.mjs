@@ -5,12 +5,16 @@
 //   MN-03  geri alma ve yeniden uygulama: noktalar döner / boşalır; ilanın kendi konumu, yayın noktası, güncellenme tarihi ve ölçüt bağı aynı
 //   MN-04  nokta beklenenden farklıysa ya da kayıt yoksa uygulama durur, hiçbir şey değişmez
 //   MN-05  bu arada nokta girilmiş mahalle varsa geri alma durur, girilen nokta silinmez
-//   MN-06  uygulamadan önce kayıtlı "mahalle bölgesi" ilanın yayın noktası konumu kaydedilene kadar aynı; kayıtla ilçe merkezine, geri almadan sonraki kayıtla mahalle noktasına geçer
+//   MN-06  eski mahalle noktasındaki "mahalle bölgesi" ilan (yayında, taslak, çöp kutusunda, başka ofiste) ilçe merkezine geçer; "tam" ve "yaklaşık"
+//          ilan aynı noktada bile olsa kalır; güncellenme tarihi, fiyat düşüşü ve işlem geçmişi aynı; geri alma hepsini başlangıca döndürür
+//   MN-07  arada noktası, gösterimi ya da mahallesi değişen ve silinen ilan geri almada atlanır ve sayılır; ötekiler geri yazılır
+//   MN-08  açık bir ilan kaydı varken uygulama onu bekler ve o ilanı da taşır; karşılıklı beklemede uygulama vazgeçer, ilan kaydı sürer
 //
 // Paket uygulanmamış veritabanında atlanır; CI'da (CI=true) atlanmaz, hata verir.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { crmFixture } from '../support/crm-fixture.mjs';
 
@@ -23,6 +27,10 @@ if (process.env.CI && !dbUrl) throw new Error('CI: DB_URL tanımlı değil');
 if (!skip && !dbUrl) skip = 'DB_URL tanımlı değil';
 const psql = (...args) => execFileSync('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const betik = (f) => psql('-f', `supabase/ops/neighborhood_points/${f}`);
+const geriAl = () => {
+  const [, , geri, atlanan, merkezde] = betik('05_rollback.sql').split('\n').at(-1).split('|').map(Number);
+  return { geri, atlanan, merkezde };
+};
 const uygulandi = () => psql('-c', "select to_regclass('public.neighborhood_points_log') is not null") === 't';
 const durdu = (f, ileti) =>
   assert.throws(() => betik(f), (e) => {
@@ -42,15 +50,15 @@ let torekent;
 let ilanMahalle;
 let ilanTam;
 
-async function ilan(ad, konum) {
+async function ilan(ad, konum, ofis = org, ek = {}) {
   const type = await service.from('property_types').select('id').eq('slug', 'daire').single();
   const p = await service
     .from('properties')
-    .insert({ organization_id: org.id, title: `MN deneme ilanı ${ad}`, listing_type: 'sale', property_type_id: type.data.id, city_id: torekent.district.city_id, district_id: torekent.district.id, neighborhood_id: torekent.id })
+    .insert({ ...ek, organization_id: ofis.id, title: `MN deneme ilanı ${ad}`, listing_type: 'sale', property_type_id: type.data.id, city_id: torekent.district.city_id, district_id: torekent.district.id, neighborhood_id: torekent.id })
     .select('id')
     .single();
   assert.ifError(p.error);
-  assert.ifError((await service.from('property_locations').upsert({ property_id: p.data.id, organization_id: org.id, ...konum }, { onConflict: 'property_id' })).error);
+  assert.ifError((await service.from('property_locations').upsert({ property_id: p.data.id, organization_id: ofis.id, ...konum }, { onConflict: 'property_id' })).error);
   return p.data.id;
 }
 const nokta = async (id) => {
@@ -81,6 +89,11 @@ after(async () => {
   // Bir test yarıda kaldıysa veritabanı diğer testler için uygulanmış hâle getirilir
   if (dbUrl && org && !uygulandi()) betik('03_apply.sql');
   await fx.cleanup();
+  // Silinen test ilanlarının kaydı kalmasın
+  if (dbUrl && org) {
+    betik('05_rollback.sql');
+    betik('03_apply.sql');
+  }
 });
 
 describe('MN mahalle noktaları', () => {
@@ -89,9 +102,11 @@ describe('MN mahalle noktaları', () => {
     assert.equal(noktali(), '12|0|0');
     assert.equal(torekent.name, 'Törekent');
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-    for (const client of [anon, org.u.sahip.client, service]) assert.ok((await client.from('neighborhood_points_log').select('neighborhood_id').limit(1)).error);
-    for (const role of ['anon', 'authenticated', 'service_role'])
-      assert.equal(psql('-c', `select has_table_privilege('${role}', 'public.neighborhood_points_log', 'select, insert, update, delete, truncate')`), 'f', role);
+    for (const tablo of ['neighborhood_points_log', 'neighborhood_points_listing_log']) {
+      for (const client of [anon, org.u.sahip.client, service]) assert.ok((await client.from(tablo).select('neighborhood_id').limit(1)).error, tablo);
+      for (const role of ['anon', 'authenticated', 'service_role'])
+        assert.equal(psql('-c', `select has_table_privilege('${role}', 'public.${tablo}', 'select, insert, update, delete, truncate')`), 'f', `${tablo} ${role}`);
+    }
     const once = mahalleler();
     betik('03_apply.sql');
     assert.equal(mahalleler(), once);
@@ -159,33 +174,141 @@ describe('MN mahalle noktaları', () => {
     }
   });
 
-  test('MN-06 önceden kayıtlı "mahalle bölgesi" ilan: yayın noktası yalnız konum kaydıyla değişir, geri alma onu taşımaz', async (t) => {
-    if (skip) return t.skip(skip);
-    const merkez = [torekent.district.latitude, torekent.district.longitude];
-    const yaz = async (tablo, sutun, id, deger) => assert.ifError((await service.from(tablo).update(deger).eq(sutun, id)).error);
+  /** Paketi geri alır, mahallenin eski noktasını okur, işi yapar; sonunda paket yine uygulanmış olur */
+  const geriAlinmisken = async (is, topla = () => {}) => {
     betik('05_rollback.sql');
     try {
       const m = await service.from('neighborhoods').select('latitude, longitude').eq('id', torekent.id).single();
       assert.ifError(m.error);
       const mahalle = [m.data.latitude, m.data.longitude];
+      const merkez = [torekent.district.latitude, torekent.district.longitude];
       assert.notDeepEqual(mahalle, merkez);
-      const id = await ilan('önceden kayıtlı', { precision: 'neighborhood' });
-      assert.deepEqual(await nokta(id), mahalle);
-
-      betik('03_apply.sql');
-      assert.deepEqual(await nokta(id), mahalle);
-      await yaz('properties', 'id', id, { title: 'MN deneme ilanı yeni başlık' });
-      assert.deepEqual(await nokta(id), mahalle);
-      await yaz('property_locations', 'property_id', id, { address: 'Deneme adresi' });
-      assert.deepEqual(await nokta(id), merkez);
-
-      betik('05_rollback.sql');
-      assert.deepEqual(await nokta(id), merkez);
-      await yaz('property_locations', 'property_id', id, { address: 'Deneme adresi 2' });
-      assert.deepEqual(await nokta(id), mahalle);
+      await is({ mahalle, merkez });
     } finally {
+      topla();
       if (!uygulandi()) betik('03_apply.sql');
     }
     assert.equal(noktali(), '12|0|0');
+  };
+  const yaz = async (tablo, sutun, id, deger) => assert.ifError((await service.from(tablo).update(deger).eq(sutun, id)).error);
+  const satir = (id, haric = '') => psql('-c', `select to_jsonb(p) ${haric} from public.properties p where p.id = '${id}'`);
+  const NOKTASIZ = "- 'public_latitude' - 'public_longitude'";
+
+  test('MN-06 eski noktadaki "mahalle bölgesi" ilan ilçe merkezine geçer, başka hiçbir şey değişmez; geri alma başlangıca döndürür', async (t) => {
+    if (skip) return t.skip(skip);
+    const baska = await fx.makeOrg('mn2', { sahip: 'owner' });
+    await geriAlinmisken(async ({ mahalle, merkez }) => {
+      const yayin = await ilan('yayında', { precision: 'neighborhood' }, org, { status: 'published', price: 900000, description: 'Deneme açıklaması. '.repeat(5) });
+      const cop = await ilan('çöp kutusunda', { precision: 'neighborhood' });
+      await yaz('properties', 'id', cop, { deleted_at: new Date().toISOString() });
+      const tasinan = [yayin, cop, await ilan('taslak', { precision: 'neighborhood', latitude: 39.9901, longitude: 32.5601 }), await ilan('başka ofis', { precision: 'neighborhood' }, baska)];
+      const tam = await ilan('tam', { precision: 'exact', latitude: mahalle[0], longitude: mahalle[1] });
+      const yaklasik = await ilan('yaklaşık', { precision: 'approximate', latitude: 39.9901, longitude: 32.5601 });
+      await yaz('properties', 'id', yaklasik, { public_latitude: mahalle[0], public_longitude: mahalle[1] });
+      psql('-c', `begin; set local session_replication_role = replica; update public.properties set updated_at = now() - interval '9 days', price_previous = 1000000, price_previous_currency = 'TRY', price_dropped_at = now() - interval '9 days' where id = '${yayin}'; commit;`);
+      const hepsi = [...tasinan, tam, yaklasik];
+      for (const id of hepsi) assert.deepEqual(await nokta(id), mahalle);
+
+      const yan = () =>
+        psql('-c', `select (select count(*) from public.audit_logs), (select count(*) from public.property_price_history), (select md5(string_agg(x::text, '' order by x.id)) from public.property_public_prices x), (select md5(string_agg(x::text, '' order by x.property_id)) from public.property_locations x)`);
+      const [tamSatir, noktasiz, yanda] = [hepsi.map((id) => satir(id)), hepsi.map((id) => satir(id, NOKTASIZ)), yan()];
+      assert.match(noktasiz[0], /"price_previous": 1000000/);
+
+      betik('03_apply.sql');
+      for (const id of tasinan) assert.deepEqual(await nokta(id), merkez);
+      for (const id of [tam, yaklasik]) assert.deepEqual(await nokta(id), mahalle);
+      assert.deepEqual(hepsi.map((id) => satir(id, NOKTASIZ)), noktasiz);
+      assert.equal(yan(), yanda);
+      assert.doesNotMatch(betik('04_postflight.sql'), /HATA|DUR/);
+      assert.equal(psql('-c', `select count(*) from public.neighborhood_points_listing_log where property_id in (${hepsi.map((id) => `'${id}'`).join(', ')})`), '4');
+
+      assert.equal(geriAl().atlanan, 0);
+      assert.deepEqual(hepsi.map((id) => satir(id)), tamSatir);
+      assert.equal(yan(), yanda);
+    });
+  });
+
+  test('MN-07 arada değişen ya da silinen ilanın üstüne yazılmaz ve sayılır; ötekiler geri yazılır', async (t) => {
+    if (skip) return t.skip(skip);
+    const oteki = await service.from('neighborhoods').select('id').eq('district_id', torekent.district.id).is('latitude', null).neq('id', torekent.id).limit(1).single();
+    assert.ifError(oteki.error);
+    await geriAlinmisken(async ({ mahalle, merkez }) => {
+      const m = {};
+      for (const ad of ['başlık', 'adres', 'gösterim', 'mahalle', 'elle', 'silinen']) m[ad] = await ilan(ad, { precision: 'neighborhood', latitude: 39.9901, longitude: 32.5601 });
+      betik('03_apply.sql');
+      await yaz('properties', 'id', m['başlık'], { title: 'MN deneme ilanı yeni başlık' });
+      await yaz('property_locations', 'property_id', m.adres, { address: 'Deneme adresi' });
+      await yaz('properties', 'id', m['gösterim'], { location_precision: 'exact' });
+      await yaz('properties', 'id', m.mahalle, { neighborhood_id: oteki.data.id });
+      await yaz('properties', 'id', m.elle, { public_latitude: 39.95, public_longitude: 32.55 });
+      assert.ifError((await service.from('properties').delete().eq('id', m.silinen)).error);
+      assert.deepEqual(await nokta(m.mahalle), merkez);
+      const elde = [m['gösterim'], m.mahalle, m.elle];
+      const once = elde.map((id) => satir(id));
+
+      const sonuc = geriAl();
+      assert.equal(sonuc.atlanan, 4);
+      assert.ok(sonuc.geri >= 2);
+      assert.deepEqual(elde.map((id) => satir(id)), once);
+      for (const id of [m['başlık'], m.adres]) assert.deepEqual(await nokta(id), mahalle);
+    });
+  });
+
+  test('MN-08 açık ilan kaydı: uygulama bekler ve o ilanı da taşır; karşılıklı beklemede uygulama vazgeçer, ilan kaydı sürer', async (t) => {
+    if (skip) return t.skip(skip);
+    const uygula = () => promisify(execFile)('psql', [dbUrl, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/ops/neighborhood_points/03_apply.sql']).then(() => 'tamam', (e) => String(e.stderr));
+    const bekliyor = async (tablo) => {
+      const son = Date.now() + 2500;
+      while (psql('-c', `select count(*) from pg_locks where relation = 'public.${tablo}'::regclass and mode = 'ShareRowExclusiveLock' and not granted`) !== '1')
+        assert.ok(Date.now() < son, `uygulama ${tablo} kilidinde beklemedi`);
+    };
+    const acik = []; // yarıda kalan testin açık işlemi kilidi tutmasın
+    const oturum = () => {
+      const p = spawn('psql', [dbUrl, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], { stdio: ['pipe', 'pipe', 'pipe'] });
+      acik.push(p);
+      let cikti = '';
+      let hata = '';
+      p.stdout.on('data', (d) => (cikti += d));
+      p.stderr.on('data', (d) => (hata += d));
+      const bitti = new Promise((r) => p.on('close', (kod) => r({ kod, hata })));
+      return {
+        yolla: (sql) => p.stdin.write(`${sql}\n`),
+        hazir: async (sql) => {
+          p.stdin.write(`${sql}\nselect 'HAZIR';\n`);
+          while (!cikti.includes('HAZIR')) {
+            assert.equal(p.exitCode, null, hata);
+            await new Promise((r) => p.stdout.once('data', r));
+          }
+        },
+        bitir: () => {
+          p.stdin.end();
+          return bitti;
+        },
+      };
+    };
+    await geriAlinmisken(async ({ mahalle, merkez }) => {
+      const id = await ilan('açık kayıt', { precision: 'exact', latitude: 39.9901, longitude: 32.5601 });
+      const a = oturum();
+      // Uygulama başlarken bu ilan henüz "tam konum" görünür; açık işlem onu eski mahalle noktasına almıştır
+      await a.hazir(`begin; update public.property_locations set precision = 'neighborhood' where property_id = '${id}';`);
+      const ilk = uygula();
+      await bekliyor('property_locations');
+      a.yolla('commit;');
+      assert.deepEqual(await a.bitir(), { kod: 0, hata: '' });
+      assert.equal(await ilk, 'tamam');
+      assert.deepEqual(await nokta(id), merkez);
+
+      betik('05_rollback.sql');
+      assert.deepEqual(await nokta(id), mahalle);
+      const b = oturum();
+      await b.hazir(`begin; update public.properties set title = 'MN deneme ilanı açık başlık' where id = '${id}';`);
+      const ikinci = uygula();
+      await bekliyor('properties');
+      b.yolla(`update public.property_locations set address = 'Deneme adresi' where property_id = '${id}'; commit;`);
+      assert.deepEqual(await b.bitir(), { kod: 0, hata: '' });
+      assert.match(await ikinci, /lock timeout/);
+      assert.equal(uygulandi(), false);
+      assert.deepEqual(await nokta(id), mahalle);
+    }, () => acik.forEach((p) => p.kill()));
   });
 });

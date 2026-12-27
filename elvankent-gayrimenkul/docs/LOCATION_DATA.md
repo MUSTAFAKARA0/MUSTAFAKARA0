@@ -8,7 +8,7 @@
   - Ölçek düzeltmesi: API istek başına en fazla 1000 satır döndürdüğünden referans veriler 1000'erlik sayfalarla okunur. Panel, mahalleleri seçilen ilçeye göre sunucudan ister; ~50 bin mahallenin tamamı tarayıcıya gönderilmez.
 - Temel kurulumda yüklü veri: Ankara'nın bir bölümü (1 il, 5 ilçe, 15 mahalle). **Başka veri uydurulmadı.**
 - Hazır dosyalar: [il_ilce.csv](../supabase/data/konum/il_ilce.csv) (81 il, 973 ilçe, merkez koordinatlarıyla) ve [mahalle_etimesgut_sincan.csv](../supabase/data/konum/mahalle_etimesgut_sincan.csv) (Ankara Etimesgut 38, Sincan 57 resmî mahalle ve Elvankent semti).
-- İkisini birlikte yükleyen, geri alınabilir geçiş: `supabase/pending/20270616000001_location_data.sql`; canlı için [runbook](../supabase/ops/location_data/README.md). İlk kurulumdaki yanlış Etimesgut noktalarını da düzeltir. Ardından bekleyen `20270622000001_neighborhood_points.sql` 12 mahallenin noktasını boşaltır ([runbook](../supabase/ops/neighborhood_points/README.md)); CSV dosyası son durumu taşır. İçe aktarma komutu yanlış noktayı **boşaltamaz**; bu iki ilçe için geçişi kullanın.
+- İkisini birlikte yükleyen, geri alınabilir geçiş: `supabase/pending/20270616000001_location_data.sql`; canlı için [runbook](../supabase/ops/location_data/README.md). İlk kurulumdaki yanlış Etimesgut noktalarını da düzeltir. Ardından bekleyen `20270622000001_neighborhood_points.sql` 12 mahallenin noktasını boşaltır, o noktada duran "Sadece mahalle" ilanlarını ilçe merkezine alır ([runbook](../supabase/ops/neighborhood_points/README.md)); CSV dosyası son durumu taşır. İçe aktarma komutu yanlış noktayı **boşaltamaz**; bu iki ilçe için geçişi kullanın.
 
 ## Veri kaynağı (siz seçip indirmelisiniz)
 

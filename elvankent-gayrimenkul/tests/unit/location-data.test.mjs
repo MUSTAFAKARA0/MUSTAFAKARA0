@@ -81,6 +81,17 @@ describe('konum verisi', () => {
     }
   });
 
+  test('MN-U3 tetikleyicisiz yazma yalnız ilanın iki yayın noktası sütununda; hemen ardından eski hâline döner', () => {
+    for (const f of [`supabase/pending/${noktaPaketi}.sql`, 'supabase/ops/neighborhood_points/03_apply.sql', 'supabase/ops/neighborhood_points/05_rollback.sql']) {
+      const metin = readFileSync(f, 'utf8').replace(/^\s*--.*$/gm, '');
+      assert.equal(metin.match(/session_replication_role/g)?.length, 2, f);
+      const ara = metin.match(/set local session_replication_role = replica;([\s\S]*?)set local session_replication_role = origin;/)?.[1].trim();
+      assert.match(ara ?? '', /^update public\.properties p set public_latitude = i\.\w+, public_longitude = i\.\w+ from mn_ilan i where p\.id = i\.id;$/, f);
+      assert.equal(metin.match(/update public\.properties\b/g)?.length, 1, f);
+      assert.doesNotMatch(metin, /disable trigger|\bdelete from\b/i, f);
+    }
+  });
+
   test('KV-U4 geçiş var olan ilçe ve mahalleyi silmez, adresini (slug) değiştirmez', () => {
     assert.doesNotMatch(sql.replace(/^--.*$/gm, ''), /\bdelete\b|\btruncate\b|set\s+slug/i);
   });

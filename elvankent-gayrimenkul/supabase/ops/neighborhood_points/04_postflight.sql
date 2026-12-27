@@ -2,7 +2,7 @@
 -- Mahalle noktaları (supabase/pending/20270622000001_neighborhood_points.sql, MN) — 4/5 SON KONTROL
 --
 -- YALNIZCA OKUR: tek bir SELECT.  psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f <dosya>
--- 1–7. satırlar 02'nin aynı numaralı satırlarıyla AYNI (arada kayıt değişmediyse); 9 ve 10 TAMAM olmalı.
+-- 1–7. satırlar 02'nin aynı numaralı satırlarıyla AYNI (arada kayıt değişmediyse); 9, 10 ve 12 TAMAM; 13 02'nin 10. satırıyla uyumlu.
 -- =============================================================================
 with beklenen (ilce, slug, ozet) as (values
   ('etimesgut', 'balikuyumcu', 'b14f0236e4098bbbae8ee30850dd4492'),
@@ -25,7 +25,7 @@ kayit as (
          columns id integer path 'id', ozet text path 'ozet') k
 ),
 hedef as (
-  select b.ilce, b.slug, n.id, n.name, n.latitude, n.longitude,
+  select b.ilce, b.slug, b.ozet, n.id, n.latitude, n.longitude,
          case when n.id is null then 'yok'
               when md5(n.latitude::text || ',' || n.longitude::text) = b.ozet then 'dolu'
               when n.latitude is null and n.longitude is null and k.ozet = b.ozet then 'boş'
@@ -34,11 +34,27 @@ hedef as (
     left join (public.neighborhoods n join public.districts d on d.id = n.district_id join public.cities c on c.id = d.city_id and c.slug = 'ankara')
       on d.slug = b.ilce and n.slug = b.slug
     left join kayit k on k.id = n.id
+),
+ilan_kayit as (
+  select k.id, k.mahalle, k.enlem, k.boylam
+    from xmltable('/table/row' passing query_to_xml(case when to_regclass('public.neighborhood_points_listing_log') is null then 'select 0 as id, 0 as mahalle, 0 as enlem, 0 as boylam where false'
+           else 'select property_id as id, neighborhood_id as mahalle, new_latitude as enlem, new_longitude as boylam from public.neighborhood_points_listing_log' end, false, false, '')
+         columns id uuid path 'id', mahalle integer path 'mahalle', enlem numeric path 'enlem', boylam numeric path 'boylam') k
+),
+eski_noktada as (
+  select p.id, p.location_precision = 'neighborhood' as mahalle_gosterimi
+    from public.properties p join hedef h on h.id = p.neighborhood_id
+   where md5(p.public_latitude::text || ',' || p.public_longitude::text) = h.ozet
+),
+nokta_ilan as (
+  select id from eski_noktada where mahalle_gosterimi
+  union
+  select id from ilan_kayit
 )
 select sira, kontrol, deger, durum from (
   select 1 as sira, 'Mahalle kayıtları, noktalar dışında' as kontrol, (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x) - 'latitude' - 'longitude')::text), '' order by x.id), '')) from public.neighborhoods x) as deger, 'KARŞILAŞTIR: 02, 1. satır' as durum
   union all
-  select 2, 'İlanlar', (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.id), '')) from public.properties x), 'KARŞILAŞTIR: 02, 2. satır'
+  select 2, 'İlanlar (ilçe merkezine alınanların yayın noktası dışında)', (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x) - case when x.id in (select i.id from nokta_ilan i) then '{public_latitude,public_longitude}'::text[] else '{}'::text[] end)::text), '' order by x.id), '')) from public.properties x), 'KARŞILAŞTIR: 02, 2. satır'
   union all
   select 3, 'İlanların kendi konum kayıtları', (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.property_id), '')) from public.property_locations x), 'KARŞILAŞTIR: 02, 3. satır'
   union all
@@ -54,8 +70,12 @@ select sira, kontrol, deger, durum from (
   union all
   select 9, '12 mahallenin noktası boş ve eski değeri kayıtlı', (select count(*) from hedef where durum = 'boş')::text, case when (select count(*) from hedef where durum = 'boş') = 12 and (select count(*) from kayit) = 12 then 'TAMAM' else 'HATA: 05 ile geri alın' end
   union all
-  select 10, 'Geri dönüş kaydı istemciye kapalı', (exists (select 1 from pg_class t where t.oid = to_regclass('public.neighborhood_points_log') and t.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'neighborhood_points_log' and g.grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')))::text, case when exists (select 1 from pg_class t where t.oid = to_regclass('public.neighborhood_points_log') and t.relrowsecurity) and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = 'neighborhood_points_log' and g.grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')) then 'TAMAM' else 'HATA: kayıt tablosunun yetkisi beklenen değil' end
+  select 10, 'İki geri dönüş kaydı da istemciye kapalı', ((select count(*) from pg_class t where t.oid in (to_regclass('public.neighborhood_points_log'), to_regclass('public.neighborhood_points_listing_log')) and t.relrowsecurity) = 2 and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name in ('neighborhood_points_log', 'neighborhood_points_listing_log') and g.grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')))::text, case when (select count(*) from pg_class t where t.oid in (to_regclass('public.neighborhood_points_log'), to_regclass('public.neighborhood_points_listing_log')) and t.relrowsecurity) = 2 and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name in ('neighborhood_points_log', 'neighborhood_points_listing_log') and g.grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')) then 'TAMAM' else 'HATA: kayıt tablosunun yetkisi beklenen değil' end
   union all
   select 11, 'karay_schema_version() (değişmemeli)', case when to_regprocedure('public.karay_schema_version()') is null then 'fonksiyon yok' else (select x.n from xmltable('/table/row' passing query_to_xml('select public.karay_schema_version() as n', false, false, '') columns n text path 'n') x limit 1) end, 'BİLGİ: 01''in 2. satırıyla aynı olmalı'
+  union all
+  select 12, 'Eski mahalle noktasında kalan "Sadece mahalle" ilanı', (select count(*) from eski_noktada where mahalle_gosterimi)::text, case when (select count(*) from eski_noktada where mahalle_gosterimi) = 0 then 'TAMAM' else 'HATA: 03''ü yeniden çalıştırın' end
+  union all
+  select 13, 'Kayıtlı ilan / ilçe merkezinde / sonradan değişmiş ya da silinmiş', (select concat_ws(' / ', count(*), count(p.id) filter (where p.location_precision = 'neighborhood' and p.neighborhood_id = k.mahalle and p.public_latitude = k.enlem and p.public_longitude = k.boylam), count(*) - count(p.id) filter (where p.location_precision = 'neighborhood' and p.neighborhood_id = k.mahalle and p.public_latitude = k.enlem and p.public_longitude = k.boylam)) from ilan_kayit k left join public.properties p on p.id = k.id), 'BİLGİ: ilk sayı 02, 10. satırın ilan toplamı; uygulamadan hemen sonra üçüncü sayı 0'
 ) kontrol
 order by sira;

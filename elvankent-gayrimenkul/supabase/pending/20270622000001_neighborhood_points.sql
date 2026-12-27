@@ -2,11 +2,14 @@
 -- Mahalle noktaları (MN) — BEKLEYEN: canlıya kendiliğinden uygulanmaz; runbook supabase/ops/neighborhood_points
 --
 -- * 12 mahallenin noktası boşaltılır; bu mahallelerde harita ilçe merkezini gösterir.
--- * Mahalle adı, adresi, türü ve bağları aynı kalır; ilan, müşteri ölçütü ve bölge sayfası kaydı değişmez.
+-- * O mahallelerde "Sadece mahalle" gösterilen ve yayın noktası mahallenin eski noktasıyla birebir aynı olan ilan ilçe merkezine alınır;
+--   ilanın başka hiçbir alanı değişmez. "Tam konum" ve "Yaklaşık" ilanlara dokunulmaz.
+-- * Mahalle adı, adresi, türü ve bağları aynı kalır; müşteri ölçütü ve bölge sayfası kaydı değişmez.
 --
 -- Bağımlılık: 20270616000001_location_data.
 --
--- GERİ DÖNÜŞ: eski noktalar kayıt tablosundan geri yazılır (05_rollback.sql), sonra
+-- GERİ DÖNÜŞ: eski noktalar iki kayıt tablosundan geri yazılır (05_rollback.sql), sonra
+--   drop table if exists public.neighborhood_points_listing_log;
 --   drop table if exists public.neighborhood_points_log;
 -- =============================================================================
 
@@ -20,25 +23,39 @@ create table if not exists public.neighborhood_points_log (
 alter table public.neighborhood_points_log enable row level security;
 revoke all on public.neighborhood_points_log from public, anon, authenticated, service_role;
 
--- 2) 12 mahallenin noktası boşaltılır. Satır, il / ilçe / adres (slug) ve bugünkü noktanın md5 özetiyle bulunur; biri tutmazsa hiçbiri değişmez
+-- İlan silinirken beklenmesin diye yabancı anahtar yok; silinen ilanın kaydı geri almada atlanır
+create table if not exists public.neighborhood_points_listing_log (
+  property_id uuid primary key,
+  neighborhood_id integer not null references public.neighborhoods (id),
+  old_latitude numeric(9, 6) not null,
+  old_longitude numeric(9, 6) not null,
+  new_latitude numeric(9, 6) not null,
+  new_longitude numeric(9, 6) not null,
+  created_at timestamptz not null default now()
+);
+alter table public.neighborhood_points_listing_log enable row level security;
+revoke all on public.neighborhood_points_listing_log from public, anon, authenticated, service_role;
+
+-- 2) 12 mahallenin noktası boşaltılır, o noktadaki "Sadece mahalle" ilanları ilçe merkezine alınır. Satır, il / ilçe / adres (slug) ve bugünkü noktanın md5 özetiyle bulunur; biri tutmazsa hiçbiri değişmez
 do $nokta$
 declare
   v_ozet constant text := $ozet$select concat_ws(E'\n',
       (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x) - 'latitude' - 'longitude')::text), '' order by x.id), '')) from public.neighborhoods x),
-      (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.id), '')) from public.properties x),
+      (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x) - case when exists (select 1 from mn_ilan i where i.id = x.id) then '{public_latitude,public_longitude}'::text[] else '{}'::text[] end)::text), '' order by x.id), '')) from public.properties x),
       (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.property_id), '')) from public.property_locations x),
       (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.id), '')) from public.search_criteria_locations x),
       (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.id), '')) from public.region_pages x),
       (select count(*)::text || ' · ' || md5(coalesce(string_agg(md5((to_jsonb(x))::text), '' order by x.id), '')) from public.districts x),
-      (select count(x.latitude)::text || ' · ' || md5(coalesce(string_agg(concat_ws(',', x.id, x.latitude, x.longitude), ';' order by x.id), '')) from public.neighborhoods x where not exists (select 1 from mn_hedef h where h.id = x.id)))$ozet$;
+      (select count(x.latitude)::text || ' · ' || md5(coalesce(string_agg(concat_ws(',', x.id, x.latitude, x.longitude), ';' order by x.id), '')) from public.neighborhoods x where not exists (select 1 from mn_hedef h where h.id = x.id)),
+      (select concat_ws(' · ', (select count(*) from public.audit_logs), (select count(*) from public.property_price_history), (select count(*) from public.property_public_prices), (select count(*) from public.match_events))))$ozet$;
   v_once text;
   v_sonra text;
   v_sorun text;
 begin
-  -- Mahalleye yazan bekler; okuyan ve ilan kaydeden beklemez
-  lock table public.neighborhoods in share row exclusive mode;
+  -- İlana ve mahalleye yazan bekler, okuyan beklemez: açık bir ilan kaydı eski noktayı sonradan yazamaz
+  lock table public.property_locations, public.properties, public.neighborhoods in share row exclusive mode;
   create temporary table mn_hedef on commit drop as
-  select b.ilce, b.slug, b.ozet, n.id, n.latitude, n.longitude,
+  select b.ilce, b.slug, b.ozet, n.id, n.latitude, n.longitude, round(d.latitude, 6) as merkez_enlem, round(d.longitude, 6) as merkez_boylam,
          case when n.id is null then 'yok'
               when md5(n.latitude::text || ',' || n.longitude::text) = b.ozet then 'dolu'
               when n.latitude is null and n.longitude is null and md5(k.old_latitude::text || ',' || k.old_longitude::text) = b.ozet then 'boş'
@@ -64,6 +81,14 @@ begin
   if v_sorun is not null then
     raise exception 'DUR: beklenmeyen mahalle kaydı: %', v_sorun;
   end if;
+  if exists (select 1 from mn_hedef where merkez_enlem is null or merkez_boylam is null) then
+    raise exception 'DUR: ilçe merkezi eksik (01''in 7. satırı)';
+  end if;
+  -- Koşul her ofiste ve her durumda (taslak, yayında, çöp kutusunda) aynıdır
+  create temporary table mn_ilan on commit drop as
+  select p.id, h.id as mahalle, p.public_latitude as enlem, p.public_longitude as boylam, h.merkez_enlem, h.merkez_boylam
+    from public.properties p join mn_hedef h on h.id = p.neighborhood_id
+   where p.location_precision = 'neighborhood' and md5(p.public_latitude::text || ',' || p.public_longitude::text) = h.ozet;
   execute v_ozet into v_once;
 
   insert into public.neighborhood_points_log (neighborhood_id, old_latitude, old_longitude)
@@ -71,14 +96,32 @@ begin
   on conflict (neighborhood_id) do nothing;
   update public.neighborhoods n set latitude = null, longitude = null from mn_hedef h where n.id = h.id and h.durum = 'dolu';
 
+  insert into public.neighborhood_points_listing_log as k (property_id, neighborhood_id, old_latitude, old_longitude, new_latitude, new_longitude)
+  select id, mahalle, enlem, boylam, merkez_enlem, merkez_boylam from mn_ilan
+  on conflict (property_id) do update
+    set neighborhood_id = excluded.neighborhood_id, old_latitude = excluded.old_latitude, old_longitude = excluded.old_longitude,
+        new_latitude = excluded.new_latitude, new_longitude = excluded.new_longitude, created_at = now();
+  if exists (select 1 from mn_ilan) then
+    -- Tetikleyicisiz tek güncelleme: updated_at oynamaz, çöp kutusundaki ilan da yazılabilir. Yalnız bu işlemde ve yalnız bu iki sütunda;
+    -- iki sütun da hiçbir anahtarda ya da kısıtta yer almaz
+    set local session_replication_role = replica;
+    update public.properties p set public_latitude = i.merkez_enlem, public_longitude = i.merkez_boylam from mn_ilan i where p.id = i.id;
+    set local session_replication_role = origin;
+  end if;
+
   execute v_ozet into v_sonra;
   if v_sonra is distinct from v_once then
-    raise exception 'KONTROL: 12 noktanın dışında bir kayıt değişti; işlem geri alınıyor';
+    raise exception 'KONTROL: beklenen noktaların dışında bir kayıt değişti; işlem geri alınıyor';
   end if;
   if (select count(*) from mn_hedef h join public.neighborhoods n on n.id = h.id and n.latitude is null and n.longitude is null
         join public.neighborhood_points_log k on k.neighborhood_id = h.id and md5(k.old_latitude::text || ',' || k.old_longitude::text) = h.ozet) <> 12
      or (select count(*) from public.neighborhood_points_log) <> 12 then
     raise exception 'KONTROL: boşalan ya da kaydı tutulan nokta sayısı 12 değil; işlem geri alınıyor';
+  end if;
+  if exists (select 1 from mn_ilan i left join public.properties p on p.id = i.id and p.public_latitude = i.merkez_enlem and p.public_longitude = i.merkez_boylam
+               left join public.neighborhood_points_listing_log k on k.property_id = i.id and k.old_latitude = i.enlem and k.old_longitude = i.boylam
+              where p.id is null or k.property_id is null) then
+    raise exception 'KONTROL: ilçe merkezine alınmayan ya da kaydı tutulmayan ilan var; işlem geri alınıyor';
   end if;
 end
 $nokta$;
