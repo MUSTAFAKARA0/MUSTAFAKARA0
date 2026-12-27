@@ -29,6 +29,7 @@ import { freshTotp } from '../security/totp.mjs';
  *  PAY-7  İade: tutar ve tarih zorunlu, toplam ödemeyi aşamaz, dönem değişmez; düzeltme ve geçersiz sayma ayrı kayıttır; ofis yalnız
  *         geçerli tutarı ve tarihi görür, işlem kaydında yönetici yerine "KARAYS" yazar; konsolda gerçek ad kalır.
  *  PAY-2b Ekran açıkken abonelik ödenmişe geçerse paket değişikliği yazılmaz, nedeni açıklanır; ödenmiş dönem kalır.
+ *  PAY-9  Etkin aboneliği olmayan ofiste "Ödeme gecikmiş" seçilince ek süre verilmeyebileceği yazar; öteki durumlarda yazmaz.
  *  PAY-8  Gecikmedeki ofiste "Ödeme gecikmiş" yeniden atanınca ek sürenin ilk başlangıcı korunur; geçiş yoksa kapalıdır.
  *  PAY-3  Hesap durumu: askıya alma onay penceresi olmadan uygulanmaz; vazgeçince seçim ve veritabanı değişmez.
  *
@@ -693,6 +694,29 @@ for (const size of [
     expect(sub.status).toBe('past_due');
     expect(new Date(sub.renewal_at!).getTime(), 'ek sürenin ilk başlangıcı aynı').toBe(new Date(since).getTime());
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test(`PAY-9 (${size.name}): süresi bitmiş abonelikte ek süre verilmeyebileceği seçimin yanında yazar`, async ({ page }) => {
+    await page.setViewportSize(size.viewport);
+    test.setTimeout(120_000);
+    const set = async (status: string) => {
+      const last = await service!.from('subscriptions').select('id').eq('organization_id', S.orgId!).order('started_at', { ascending: false }).order('created_at', { ascending: false }).limit(1).single();
+      const r = await service!.from('subscriptions').update({ status, trial_ends_at: null, renewal_at: new Date(Date.now() - 20 * 86_400_000).toISOString() }).eq('id', last.data!.id);
+      if (last.error || r.error) throw last.error ?? r.error;
+    };
+    await platformLogin(page);
+    const form = page.getByTestId('plan-form');
+    const note = form.getByTestId('plan-late-ended');
+    for (const status of ['expired', 'past_due']) {
+      await set(status);
+      await page.goto(`/platform/organizasyonlar/${S.orgId}`);
+      await form.getByLabel('Abonelik durumu').selectOption('active');
+      await expect(note).toHaveCount(0);
+      await form.getByLabel('Abonelik durumu').selectOption('past_due');
+      if (status === 'expired') await expect(note).toHaveText('Bu ofisin etkin aboneliği yok. Önceki aboneliğinin süresi bittiyse yeniden ek süre verilmeyebilir.');
+      else await expect(note).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
   });
 
   test(`PAY-3 (${size.name}): askıya alma onaysız uygulanmaz`, async ({ page }) => {

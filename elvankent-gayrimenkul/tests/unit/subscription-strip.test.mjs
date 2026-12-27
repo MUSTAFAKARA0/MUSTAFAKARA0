@@ -92,6 +92,22 @@ describe('KI-21 subscriptionStrip', () => {
     assertNoPromises(s);
   });
 
+  test('dönemi süren gecikme: dönem sonuna kadarki günler ek süre sayılmaz; son tarih aynı', () => {
+    const at = (renewal_at, now_ = now) => strip({ status: 'past_due', renewal_at, updated_at: '2026-10-31T06:00:00Z' }, true, now_);
+    const s = at('2026-11-04T07:00:00Z');
+    assert.equal(
+      s.message,
+      'Aboneliğinizin ödemesi gecikti. Abonelik döneminiz 4 Kasım 2026 tarihine kadar sürüyor; ardından 7 gün ek süreniz olur (11 Kasım 2026 tarihine kadar). O güne kadar site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.',
+    );
+    assert.deepEqual([s.state, s.tone, s.title, s.exportLink, s.policy], ['past_due_grace', 'warning', 'Ödeme bekleniyor', false, 'D-04']);
+    assertNoPromises(s);
+    // Uzun dönem: "39 gün ek süreniz var" yazmaz
+    assert.doesNotMatch(at('2026-12-02T07:00:00Z').message, /39/);
+    // Dönemin son günü ve sonrası: ek süre işlemeye başlar, sayı 7'yi geçmez
+    assert.match(at('2026-10-31T20:30:00Z').message, /\. 7 gün ek süreniz var \(7 Kasım 2026 tarihine kadar\)/);
+    assert.match(at('2026-11-04T07:00:00Z', new Date('2026-11-05T09:00:00Z')).message, /\. 6 gün ek süreniz var \(11 Kasım 2026 tarihine kadar\)/);
+  });
+
   test('D-04: ek sürenin son günü "bugün"; ertesi gün kısıt "uygulanabilir" (türü/zamanı vaat edilmez)', () => {
     const today = strip({ status: 'past_due', updated_at: '2026-10-24T09:00:00Z' });
     assert.equal(today.state, 'past_due_grace');

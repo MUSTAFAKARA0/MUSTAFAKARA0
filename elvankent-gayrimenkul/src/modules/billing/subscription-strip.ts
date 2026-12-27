@@ -201,6 +201,16 @@ export function subscriptionStrip(row: SubscriptionRow | null, options: { canExp
           message: `Ödeme için tanınan ${PAST_DUE_GRACE_DAYS} günlük ek süre doldu. Hesabınıza kısıtlama uygulanabilir; verileriniz otomatik olarak silinmez. Lütfen ödemeyi en kısa sürede tamamlayın.`,
         };
       }
+      // Abonelik dönemi sürüyor (dönem sonu ileride): ek süre dönem bitince başlar, o güne kadarki günler ek süre değildir
+      if (left > PAST_DUE_GRACE_DAYS) {
+        return {
+          ...base,
+          state: 'past_due_grace',
+          tone: 'warning',
+          title: 'Ödeme bekleniyor',
+          message: `Aboneliğinizin ödemesi gecikti. Abonelik döneminiz ${formatDate(since)} tarihine kadar sürüyor; ardından ${PAST_DUE_GRACE_DAYS} gün ek süreniz olur (${formatDate(dayToDate(lastDay))} tarihine kadar). O güne kadar site ve panel çalışmaya devam eder. Kesinti yaşamamak için ödemeyi tamamlayın.`,
+        };
+      }
       const when = left === 0 ? 'Ek süreniz bugün sona eriyor' : `${left} gün ek süreniz var (${formatDate(dayToDate(lastDay))} tarihine kadar)`;
       return {
         ...base,
