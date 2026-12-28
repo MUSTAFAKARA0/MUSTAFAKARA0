@@ -31,7 +31,7 @@ function envanter(file) {
   return { olaylar, isler };
 }
 
-// Bugünkü durum (02.11, K-64: KI-41 Aşama 1). Hassas sır kullanan her iş bir ortamda.
+// Bugünkü durum. Hassas sır kullanan her iş bir ortamda.
 const BEKLENEN = {
   'elvankent-backup.yml': { backup: { ortam: 'uretim-yedek', sirlar: ['BACKUP_S3_ACCESS_KEY_ID', 'BACKUP_S3_ENDPOINT', 'BACKUP_S3_REGION', 'BACKUP_S3_SECRET_ACCESS_KEY', 'SUPABASE_DB_URL', 'SUPABASE_S3_ACCESS_KEY_ID', 'SUPABASE_S3_ENDPOINT', 'SUPABASE_S3_REGION', 'SUPABASE_S3_SECRET_ACCESS_KEY'] } },
   'elvankent-r2-diagnose.yml': {
@@ -40,13 +40,10 @@ const BEKLENEN = {
   },
   'elvankent-restore-drill.yml': { 'restore-drill': { ortam: 'restore-drill', sirlar: ['BACKUP_S3_ENDPOINT', 'BACKUP_S3_REGION', 'RESTORE_S3_ACCESS_KEY_ID', 'RESTORE_S3_SECRET_ACCESS_KEY'] } },
   'elvankent-ki23-canli-denetim.yml': { denetim: { ortam: 'ki23-canli-denetim', sirlar: ['SUPABASE_DB_URL'] } },
-  'elvankent-o5a-uygula.yml': { uygula: { ortam: 'o5a-uygula', sirlar: ['SUPABASE_DB_URL'] } },
-  'elvankent-o5b-uygula.yml': { uygula: { ortam: 'o5a-uygula', sirlar: ['SUPABASE_DB_URL'] } },
-  'elvankent-o5c-uygula.yml': { uygula: { ortam: 'o5a-uygula', sirlar: ['SUPABASE_DB_URL'] } },
 };
 
 describe('KI-41 hassas sır envanteri (.github/workflows)', () => {
-  const dosyalar = readdirSync(dir).filter((f) => f.endsWith('.yml')).sort();
+  const dosyalar = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
   const hepsi = Object.fromEntries(dosyalar.map((f) => [f, envanter(f)]));
   test('hassas sır kullanan işler yalnız bilinen iş akışlarında ve beklenen ortamla', () => {
     const gercek = {};
@@ -61,10 +58,10 @@ describe('KI-41 hassas sır envanteri (.github/workflows)', () => {
       for (const [ad, is] of Object.entries(isler)) assert.deepEqual(is.sirlar, [], `${f}/${ad}`);
     }
   });
-  test('canlıya YAZAN iş akışları (O-5) onay ortamında ve canlı veritabanı adresi yalnız orada', () => {
-    for (const f of ['elvankent-o5a-uygula.yml', 'elvankent-o5b-uygula.yml', 'elvankent-o5c-uygula.yml']) {
-      assert.equal(hepsi[f].isler.uygula.ortam, 'o5a-uygula', f);
-    }
+  test('canlı veritabanı adresi yalnız iki okuyan işte (yedek, denetim); hassas sır kullanan her iş bir ortamda', () => {
+    const dbIsleri = Object.entries(hepsi).flatMap(([f, { isler }]) =>
+      Object.entries(isler).filter(([, is]) => is.sirlar.includes('SUPABASE_DB_URL')).map(([ad, is]) => `${f}/${ad} · ${is.ortam}`));
+    assert.deepEqual(dbIsleri, ['elvankent-backup.yml/backup · uretim-yedek', 'elvankent-ki23-canli-denetim.yml/denetim · ki23-canli-denetim'], 'başka iş canlı veritabanına bağlanmaz');
     const ortamsizDb = Object.entries(hepsi).flatMap(([f, { isler }]) =>
       Object.entries(isler).filter(([, is]) => is.sirlar.includes('SUPABASE_DB_URL') && !is.ortam).map(([ad]) => `${f}/${ad}`));
     assert.deepEqual(ortamsizDb, [], 'ortamsız veritabanı erişimi yok (KI-41 Aşama 1)');

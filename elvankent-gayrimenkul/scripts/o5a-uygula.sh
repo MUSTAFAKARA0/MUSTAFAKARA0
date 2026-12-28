@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # O-5a UYGULAMA — supabase/ops/o5a/01…09 (9 temel migration + aynı işlemde geçmiş kaydı) canlı veritabanına, SIRAYLA.
-# İş akışı: .github/workflows/elvankent-o5a-uygula.yml (yalnız sahibin tek kullanımlık tetiklemesi + taze yedek kapısı).
+# Tek seferlik uygulama tamamlandı; iş akışı kaldırıldı. Betik, yerel provalarda sınandığı için durur.
 # Sahip onayı: "O-5a: supabase/ops/o5a altındaki 9 dosyanın sırayla canlıya uygulanmasını onaylıyorum." (02.11.2026)
 #
 #   O5A_DB_URL=<gizli> O5A_PAKET_SHA256=<onaylı paket özeti> bash scripts/o5a-uygula.sh
@@ -9,7 +9,7 @@
 # Sıra (biri tutmazsa durur):
 #   1 Bağlantı adresi ve parçaları maskelenir (::add-mask::); set -x yok; ham hata metni yazılmaz.
 #   2 Paket bütünlüğü: dosyalar üreticiyle birebir (scripts/o5a-build.sh --check) ve 9 dosyanın sıralı SHA-256 listesinin
-#     özeti iş akışında sabitlenen O5A_PAKET_SHA256 ile aynı.
+#     özeti çağıranın verdiği O5A_PAKET_SHA256 ile aynı (onaylı değer: canli-sema-tespiti birim testi, KT-12).
 #   3 Ön kontrol (salt okunur işlem, BEGIN READ ONLY): canli_sema_tespiti.sql → ilk 21 migration VAR, TUTARLILIK TAMAM, uygulanacak
 #     dosyalar listenin SON kısmı (kesintiden sonra kalan yerden devam edilebilir). Hepsi zaten VAR ise hiçbir şey yapılmaz (çıkış 2).
 #   4 Her eksik dosya AYRI ve TEK işlemde: BEGIN → SET LOCAL lock_timeout 10 sn, statement_timeout 300 sn → dosya (gövde + geçmiş

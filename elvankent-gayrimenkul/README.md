@@ -39,7 +39,7 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 | [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
 | [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
 | [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
-| `ops-requests/` | Canlıya yazan **tek kullanımlık** tetik dosyaları. Sahip onayı olmadan düzenlenmez ve yeniden tetiklenmez |
+| `ops-requests/` | İş akışlarını başlatan **tek kullanımlık** istek dosyaları (denetim, geri yükleme provası); `r2-diagnose.request` artık tetik değildir. Sahip onayı olmadan düzenlenmez ve yeniden tetiklenmez |
 
 ## Hızlı başlangıç
 

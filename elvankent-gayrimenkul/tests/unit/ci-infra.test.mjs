@@ -4,7 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -137,7 +137,7 @@ describe('ci-playwright-chromium.sh — apt’siz kurulum, açılış doğrulama
 
 describe('İş akışı — kapılar ve kapsam değişmedi', () => {
   const ci = read(path.join(REPO, '.github', 'workflows', 'elvankent-ci.yml'));
-  const olcum = read(path.join(REPO, '.github', 'workflows', 'elvankent-ci-olcum.yml'));
+  const hepsi = readdirSync(path.join(REPO, '.github', 'workflows')).map((f) => [f, read(path.join(REPO, '.github', 'workflows', f))]);
 
   test('CI-W01 ci-gate dört işin hepsine bağlı ve her durumda koşuyor', () => {
     const gate = ci.slice(ci.indexOf('\n  ci-gate:'));
@@ -164,20 +164,15 @@ describe('İş akışı — kapılar ve kapsam değişmedi', () => {
   });
 
   test('CI-W04 eylemler commit kimliğiyle sabit; Supabase CLI sürümü sabit', () => {
-    for (const file of [ci, olcum]) {
-      for (const m of file.matchAll(/uses: ([^\s]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, m[1]);
-      assert.match(file, /version: 2\.121\.0/);
+    for (const [f, file] of hepsi) {
+      for (const m of file.matchAll(/uses: ([^\s]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `${f}: ${m[1]}`);
+      assert.equal(file.split('version: 2.121.0').length, file.split('supabase/setup-cli@').length, `${f}: Supabase CLI sürümü`);
     }
     assert.equal(ci.split('version: 2.121.0').length - 1, 2);
   });
 
-  test('CI-W05 ölçüm iş akışı ayrı: test çalıştırmaz, ci-gate onu beklemez', () => {
-    assert.doesNotMatch(ci, /elvankent-ci-olcum|ci-imaj-onbellek-olcum/);
-    const code = olcum
-      .split('\n')
-      .filter((l) => !l.trim().startsWith('#'))
-      .join('\n');
-    assert.doesNotMatch(code, /playwright test|npm (run )?test|ci-gate/);
-    assert.match(olcum, /paths:\n\s+- \.github\/workflows\/elvankent-ci-olcum\.yml\n\s+- elvankent-gayrimenkul\/scripts\/ci-imaj-onbellek-olcum\.sh/);
+  test('CI-W05 ölçüm işi kaldırıldı: hiçbir iş akışı ölçüm betiğini çağırmaz', () => {
+    assert.ok(!hepsi.some(([f]) => /olcum/.test(f)));
+    for (const [f, file] of hepsi) assert.doesNotMatch(file, /elvankent-ci-olcum|ci-imaj-onbellek-olcum/, f);
   });
 });
