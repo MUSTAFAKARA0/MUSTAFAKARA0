@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Info, MapPin } from 'lucide-react';
 import { LazyMap } from '@/components/common/maps/lazy-map';
 import { NeighborhoodSelect } from '@/components/common/neighborhood-select';
@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/form-controls';
 import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { neighborhoodOptions, pinDistanceWarning } from '@/modules/properties/location-search';
+import { DISTRICT_SCALE, listingPlace, placeTitle } from '@/modules/properties/location-display';
 import { initialMapCity } from '@/modules/properties/map-city';
 import { cn } from '@/lib/utils';
 import {
@@ -35,6 +36,7 @@ import { extrasAvailable, hasExtra, shareRatioOk, type ExtraField } from '@/modu
 import { useEditor } from './editor-context';
 import { SITE_ONLY_LISTING_HINT } from '@/platform/features/site-only';
 import { AreaWarning } from './area-warning';
+import { PlacePreview } from './place-preview';
 import { PriceWarning } from './price-warning';
 import { MissingNeighborhood } from './missing-neighborhood';
 import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
@@ -123,6 +125,8 @@ export function StepBasics() {
   );
 }
 
+const MAP_ACTION = 'inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-[13px] font-semibold text-foreground transition hover:border-border-strong hover:bg-surface-muted';
+
 export function StepLocation() {
   const { values, set, errors, taxonomy, location, setLocation, map, perms, readOnly } = useEditor();
   const hoodFieldId = useId();
@@ -146,6 +150,13 @@ export function StepLocation() {
     () => (location.latitude === null ? null : pinDistanceWarning({ pin: location, district, neighborhood, districts: taxonomy.districts })),
     [location, district, neighborhood, taxonomy.districts],
   );
+  const city = taxonomy.cities.find((x) => x.id === values.city_id);
+  const names = { neighborhoodName: neighborhood?.name ?? null, districtName: district?.name ?? '', cityName: city?.name ?? '' };
+  // Sitedeki kural: "Sadece mahalle" seçiliyse ya da nokta yoksa mahalle → ilçe → il merkezi (location-display)
+  const pinned = location.latitude !== null && values.location_precision !== 'neighborhood';
+  const place = listingPlace({ latitude: pinned ? location.latitude : null, longitude: pinned ? location.longitude : null, precision: values.location_precision, neighborhood, district, city });
+  const [focusOn, setFocusOn] = useState<{ lat: number; lng: number; zoom: number; key: number } | undefined>();
+  const emptyHint = !place ? 'Henüz nokta seçilmedi.' : `Henüz nokta seçilmedi. Sitede ${placeTitle({ place, ...names })} “yaklaşık” yazısıyla gösterilir.`;
   const hoodWithoutPoint = Boolean(neighborhood && neighborhood.latitude === null && district && district.latitude !== null);
 
   return (
@@ -227,6 +238,8 @@ export function StepLocation() {
             center={center}
             mode="pin"
             editable={!readOnly}
+            ghost={location.latitude === null}
+            focusOn={focusOn}
             onChange={(p) => setLocation({ latitude: Number(p.lat.toFixed(6)), longitude: Number(p.lng.toFixed(6)) })}
             zoom={location.latitude !== null ? 16 : 14}
             attribution={map.attribution}
@@ -234,14 +247,24 @@ export function StepLocation() {
             ariaLabel="İlan konumu seçimi"
             className="h-[340px] overflow-hidden rounded-2xl border border-border"
           />
-          <p className="numeric mt-2 text-[12.5px] text-muted-foreground">
-            {location.latitude !== null ? `Seçilen nokta: ${location.latitude}, ${location.longitude}` : 'Henüz nokta seçilmedi (mahalle/ilçe merkezi kullanılır).'}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="numeric mr-auto text-[12.5px] text-muted-foreground">{location.latitude !== null ? `Seçilen nokta: ${location.latitude}, ${location.longitude}` : emptyHint}</p>
+            {district && district.latitude !== null && district.longitude !== null && (
+              <button
+                type="button"
+                title="Yalnız haritayı kaydırır; seçtiğiniz nokta değişmez"
+                className={MAP_ACTION}
+                onClick={() => setFocusOn((f) => ({ lat: Number(district.latitude), lng: Number(district.longitude), zoom: DISTRICT_SCALE.zoom, key: (f?.key ?? 0) + 1 }))}
+              >
+                İlçe merkezine dön
+              </button>
+            )}
             {location.latitude !== null && !readOnly && (
-              <button type="button" className="ml-2 font-semibold text-primary-ink hover:underline" onClick={() => setLocation({ latitude: null, longitude: null })}>
+              <button type="button" className={MAP_ACTION} onClick={() => setLocation({ latitude: null, longitude: null })}>
                 Noktayı kaldır
               </button>
             )}
-          </p>
+          </div>
           <div role="status">
             {pinWarning && (
               <p className="mt-2 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-[12.5px] text-warning">
@@ -267,7 +290,7 @@ export function StepLocation() {
               >
                 <span className="block font-semibold">{PRECISION_LABELS[p]}</span>
                 <span className="mt-0.5 block text-muted-foreground">
-                  {p === 'approximate' && 'Önerilen: yaklaşık 200 m çaplı alan.'}
+                  {p === 'approximate' && 'Önerilen: noktanın çevresi daireyle gösterilir.'}
                   {p === 'neighborhood' && 'Yalnızca mahalle bölgesi gösterilir.'}
                   {p === 'exact' && 'Kesin nokta herkese açık olur.'}
                 </span>
@@ -279,6 +302,7 @@ export function StepLocation() {
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Kesin konum paylaşmadan önce mülk sahibinin onayını alın.
             </p>
           )}
+          <PlacePreview place={place} names={names} map={map} />
         </div>
       </StepSection>
     </div>
