@@ -9,6 +9,7 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import { splitDayKey } from '@/modules/properties/closed-day';
 import { getPublishedParcel } from '@/modules/properties/public-parcel';
 import { findRedirect, getPublicPropertyBySlug, getSimilarProperties } from '@/modules/properties/queries';
+import { getListingAround } from '@/modules/content/listing-around';
 import { followRedirect } from '@/modules/seo/redirects';
 import { listingJsonLd } from '@/modules/seo/jsonld';
 import { baseOpenGraph, listingOgImage, pageCanonical, shareImages, shareUrl } from '@/modules/seo/og';
@@ -56,13 +57,18 @@ export default async function PropertyPage({ params }: PageProps<'/t/[tenant]/il
     if (target) followRedirect(target);
     notFound();
   }
-  const [similar, view, parcel] = await Promise.all([getSimilarProperties(tenant.id, p.id, 4), getSiteView(tenant), p.status === 'published' ? getPublishedParcel(tenant.id, p.id) : null]);
+  const [similar, view, parcel, around] = await Promise.all([
+    getSimilarProperties(tenant.id, p.id, 4),
+    getSiteView(tenant),
+    p.status === 'published' ? getPublishedParcel(tenant.id, p.id) : null,
+    getListingAround(tenant.id, p),
+  ]);
 
   return (
     <>
       <ViewTracker propertyId={p.id} formEnabled={!tenant.siteOnly} />
       <JsonLd data={listingJsonLd(tenant, p)} />
-      <PropertyDetailSurface view={view} tenant={tenant} p={p} parcel={parcel} similar={similar} />
+      <PropertyDetailSurface view={view} tenant={tenant} p={p} parcel={parcel} similar={similar} around={around} />
     </>
   );
 }

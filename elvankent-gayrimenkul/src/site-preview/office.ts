@@ -1,5 +1,6 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
+import { getListingAround } from '@/modules/content/listing-around';
 import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { parseListingQuery } from '@/modules/properties/filters';
 import { getInventoryCounts, getLatestProperties, getMapPoints, getPublicPropertyBySlug, getRegionCounts, getShowcaseProperties, getSimilarProperties, searchProperties } from '@/modules/properties/queries';
@@ -82,7 +83,8 @@ export async function loadOfficePreview(familyId: unknown, surface: PreviewSurfa
       // Ofisin en son yayınlanan ilanı (gerçek veri); yoksa boş durum
       const [latest] = await getLatestProperties(tenant.id, 1);
       const property = latest ? await getPublicPropertyBySlug(tenant.id, latest.slug) : null;
-      content.detail = property ? { property, similar: await getSimilarProperties(tenant.id, property.id, 4) } : null;
+      const [similar, around] = property ? await Promise.all([getSimilarProperties(tenant.id, property.id, 4), getListingAround(tenant.id, property)]) : [[], null];
+      content.detail = property ? { property, similar, around } : null;
     }
     return { posts, regionPages, content };
   });
