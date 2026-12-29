@@ -15,6 +15,8 @@
  * token yalnız brand alt bilgide yazılır. Yalnızca brand alt bilgili dogal-yasam ve architectural CSS kayıtları değişti
  * (derlenmiş çıktı ve öznitelikler aynı). Ayrıntı: tests/unit/footer-inverse-contrast.test.mjs.
  * Aynı kapsamda ikinci değişiklik: brand alt bilgide harf kutusunun (.ftr-monogram) dolgusu saydam; yine yalnız bu iki aile.
+ * 29.12.2026 harita: sonuç haritasının işaret biçimleri harita koduyla inen common/maps/map.css'e taşındı, kullanılmayan kural kaldırıldı;
+ * yalnız map-first ailesinin ve listing/map-results ile property-detail/map-first desenlerinin CSS kayıtları değişti.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

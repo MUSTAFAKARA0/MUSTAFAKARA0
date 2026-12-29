@@ -33,7 +33,7 @@
   width: max-content !important;
   height: max-content !important;
   margin: 0 !important;
-  translate: -50% -100%;
+  translate: calc(-50% + var(--km-dx, 0px)) calc(-100% + var(--km-dy, 0px));
   background: none;
   border: 0;
 }
@@ -93,9 +93,34 @@
   padding: 2px 9px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md, 6px);
-  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  background: var(--surface);
   color: var(--muted-foreground);
   font: 600 12px/1.4 var(--font-sans);
+}
+/* Yeri dolu olduğu için kaydırılan etiketi noktasına bağlar */
+.km-lead {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 0;
+  border-top: 1.5px solid var(--border-strong);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.km-lead::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+/* Noktası görünümün dışında ya da çevresi dolu: klavyeyle gelince görünür */
+.km-near-off:not(:focus-visible) {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 /* Görünen iğne küçük, dokunma alanı 44 px */
 .km-near::before {
@@ -152,6 +177,9 @@
   content: '';
   position: absolute;
   inset: -9px -4px;
+}
+.km-root .kp-pin-approx {
+  border-style: dashed;
 }
 .km-root .km-cluster {
   border-color: var(--primary);
