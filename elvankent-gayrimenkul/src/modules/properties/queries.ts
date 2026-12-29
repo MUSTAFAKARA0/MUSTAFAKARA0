@@ -21,11 +21,11 @@ import { isOffSite, type ClosedRow } from '@/modules/properties/closed-day';
 import { withClosedOn } from '@/modules/properties/closed-read';
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
-import { isDistrictCenter } from '@/modules/properties/location-display';
+import { isDistrictCenter, listingPlace } from '@/modules/properties/location-display';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
 import { hasPublicPriceDrop, needsDropCurrency, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
 
-const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
+export const MEDIA_FIELDS = 'id, public_base, legacy_path, variant_widths, width, height, blur_data_url, alt_text, sort_order, is_cover';
 
 const CARD_SELECT = [
   'id, slug, reference_no, title, listing_type, category, status, is_featured, is_demo, price, currency',
@@ -372,14 +372,14 @@ export async function getPropertiesByIds(orgId: string, ids: string[]): Promise<
 const DETAIL_SELECT = [
   '*',
   'type:property_types(id, name, slug, category)',
-  'city:cities(id, name, slug)',
-  'district:districts(id, name, slug)',
+  'city:cities(id, name, slug, latitude, longitude)',
+  'district:districts(id, name, slug, latitude, longitude)',
   'neighborhood:neighborhoods(id, name, slug, latitude, longitude)',
   `images:media_assets!media_assets_property_id_fkey(${MEDIA_FIELDS})`,
   'features:property_features(feature:features(id, key, label, feature_group, sort_order))',
 ].join(', ');
 
-type DetailRow = Omit<CardRow, 'neighborhood'> &
+type DetailRow = Omit<CardRow, 'city' | 'district' | 'neighborhood'> &
   Omit<ClosedRow, 'status'> &
   Record<string, unknown> & {
     organization_id: string;
@@ -422,6 +422,8 @@ type DetailRow = Omit<CardRow, 'neighborhood'> &
     og_media_id: string | null;
     images: PropertyImage[] | null;
     features: { feature: Feature | Feature[] | null }[] | null;
+    city: PlaceName | PlaceName[] | null;
+    district: PlaceName | PlaceName[] | null;
     neighborhood: PlaceName | PlaceName[] | null;
   };
 
@@ -459,6 +461,7 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
     longitude: toNumber(row.public_longitude),
     locationPrecision: row.location_precision,
     atDistrictCenter: isDistrictCenter(row.location_precision, neighborhood),
+    place: listingPlace({ latitude: row.public_latitude, longitude: row.public_longitude, precision: row.location_precision, neighborhood, district, city }),
     livingRoomCount: row.living_room_count,
     bathroomCount: row.bathroom_count,
     balconyCount: row.balcony_count,
@@ -546,28 +549,37 @@ export async function getPropertyDetailsByIds(orgId: string, ids: string[]): Pro
   return valid.map((id) => details.find((d) => d.id === id)).filter((d): d is PropertyDetail => Boolean(d));
 }
 
+export interface ListingMapPoint {
+  id: string;
+  lat: number;
+  lng: number;
+  precision: LocationPrecision;
+  atDistrictCenter: boolean;
+  /** Yalnız yedek il merkezinde */
+  atCityCenter?: true;
+}
+
 /**
- * Harita konumları (Map First ilan listesi): verilen ilanların HERKESE AÇIK konumu. Yalnızca
- * veritabanının yayın için ürettiği public_latitude/public_longitude okunur (ilan detayındaki
- * haritayla aynı veri ve aynı hassasiyet kuralı: kesin değilse yaklaşık nokta + bölge dairesi).
+ * Harita konumları (Map First ilan listesi): verilen ilanların HERKESE AÇIK konumu. Veritabanının yayın için ürettiği
+ * public_latitude/public_longitude okunur; o yoksa ilan detayındaki yedekle aynı yer (mahalle, ilçe ya da il merkezi).
  */
-export async function getMapPoints(orgId: string, ids: string[]): Promise<{ id: string; lat: number; lng: number; precision: LocationPrecision; atDistrictCenter: boolean }[]> {
+export async function getMapPoints(orgId: string, ids: string[]): Promise<ListingMapPoint[]> {
   const valid = ids.filter(isUuid).slice(0, 60);
   if (!valid.length || !isSupabaseConfigured()) return [];
   const { data, error } = await (await client(orgId))
     .from('properties')
-    .select('id, public_latitude, public_longitude, location_precision, neighborhood:neighborhoods(latitude, longitude)')
+    .select('id, public_latitude, public_longitude, location_precision, city:cities(latitude, longitude), district:districts(latitude, longitude), neighborhood:neighborhoods(latitude, longitude)')
     .eq('organization_id', orgId)
     .in('id', valid)
     .eq('status', 'published')
-    .is('deleted_at', null)
-    .not('public_latitude', 'is', null)
-    .not('public_longitude', 'is', null);
+    .is('deleted_at', null);
   if (error) return [];
   return (data ?? []).flatMap((r) => {
-    const lat = toNumber(r.public_latitude);
-    const lng = toNumber(r.public_longitude);
-    return lat === null || lng === null ? [] : [{ id: r.id, lat, lng, precision: r.location_precision, atDistrictCenter: isDistrictCenter(r.location_precision, one(r.neighborhood)) }];
+    const place = listingPlace({ latitude: r.public_latitude, longitude: r.public_longitude, precision: r.location_precision, neighborhood: one(r.neighborhood), district: one(r.district), city: one(r.city) });
+    if (!place) return [];
+    const { lat, lng, level } = place;
+    const center = level === 'district' || level === 'city';
+    return [{ id: r.id, lat, lng, precision: center ? ('neighborhood' as const) : level, atDistrictCenter: level === 'district', ...(level === 'city' ? { atCityCenter: true as const } : {}) }];
   });
 }
 

@@ -232,6 +232,7 @@ function sampleDetail(cards: PropertyCard[], orgId: string): PreviewModel['detai
     longitude: null,
     locationPrecision: 'neighborhood',
     atDistrictCenter: false,
+    place: null,
     livingRoomCount: null,
     bathroomCount: null,
     balconyCount: null,

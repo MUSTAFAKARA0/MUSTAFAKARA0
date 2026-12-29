@@ -6,6 +6,7 @@ import type {
   LocationPrecision,
   PropertyCategory,
 } from '@/modules/properties/constants';
+import type { ListingPlace } from '@/modules/properties/location-display';
 import type { ListingExtras } from '@/modules/properties/listing-extras';
 import type { Feature } from '@/modules/properties/taxonomy';
 
@@ -74,6 +75,8 @@ export interface PropertyDetail extends PropertyCard, ListingExtras {
   locationPrecision: LocationPrecision;
   /** Mahalle seçilmemiş ya da noktası yok: yayımlanan nokta ilçe merkezidir */
   atDistrictCenter: boolean;
+  /** Haritada gösterilecek yer: yayın noktası, yoksa mahalle / ilçe / il merkezi. Arama motoru verisi bunu KULLANMAZ (geo yalnız kesin yayın noktasında) */
+  place: ListingPlace | null;
   livingRoomCount: number | null;
   bathroomCount: number | null;
   balconyCount: number | null;
