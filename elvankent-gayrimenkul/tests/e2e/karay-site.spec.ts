@@ -1126,5 +1126,7 @@ test('KARAY-36: karays.com alan adında (yol "/") sayfa içi bağlantılar sayfa
   await page.getByRole('navigation', { name: 'KARAYS menüsü' }).getByRole('link', { name: 'SSS', exact: true }).click();
   await expect(page).toHaveURL(/\/karay#sss$/);
   await expect(page.locator('#sss')).toBeAttached();
+  // Bütün beklentiler bitti: süren istekler kapanışta hata vermesin diye taklit yönlendirme önce kapatılır
+  await ctx.unrouteAll({ behavior: 'ignoreErrors' });
   await ctx.close();
 });
