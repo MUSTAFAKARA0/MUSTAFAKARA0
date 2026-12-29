@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { resolveSurfaces } from '@/components/patterns/resolver';
 import { PropertyDetailSurface } from '@/components/patterns/property-detail/surface';
+import type { ListingAround } from '@/components/property/listing-location';
 import { SiteFrame } from '@/components/site/site-frame';
 import { SiteHome, type HomeData } from '@/components/site/site-home';
 import { SiteListing, type ListingPageData } from '@/components/site/site-listing';
@@ -20,7 +21,7 @@ export interface PreviewContent {
   home?: HomeData;
   listing?: ListingPageData;
   /** null: gösterilecek ilan yok (uydurma ilan çizilmez) */
-  detail?: { property: PropertyDetail; similar: PropertyCard[] } | null;
+  detail?: { property: PropertyDetail; similar: PropertyCard[]; around?: ListingAround | null } | null;
 }
 
 export function PreviewPage(props: {
@@ -55,7 +56,7 @@ export function PreviewPage(props: {
         {surface === 'ana-sayfa' && content.home && <SiteHome tenant={tenant} view={view} data={content.home} />}
         {surface === 'ilanlar' && content.listing && <SiteListing tenant={tenant} view={view} data={content.listing} />}
         {surface === 'ilan' &&
-          (content.detail ? <PropertyDetailSurface view={view} tenant={tenant} p={content.detail.property} similar={content.detail.similar} /> : props.empty)}
+          (content.detail ? <PropertyDetailSurface view={view} tenant={tenant} p={content.detail.property} similar={content.detail.similar} around={content.detail.around} /> : props.empty)}
       </SiteFrame>
     </div>
   );

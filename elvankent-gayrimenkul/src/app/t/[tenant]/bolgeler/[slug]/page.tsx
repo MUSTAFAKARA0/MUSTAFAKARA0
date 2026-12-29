@@ -168,6 +168,7 @@ export default async function RegionPage({ params }: PageProps<'/t/[tenant]/bolg
                 mode="area"
                 radiusMeters={scale.radiusMeters}
                 zoom={scale.zoom}
+                label={region.name}
                 attribution={map.attribution}
                 maxZoom={map.maxZoom}
                 ariaLabel={`${region.name} bölgesi`}

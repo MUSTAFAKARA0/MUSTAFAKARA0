@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowDownRight, CalendarDays, EyeOff, Info, MapPin, PencilLine, RefreshCcw } from 'lucide-react';
-import { MapSurface } from '@/components/patterns/map/surface';
 import type { PatternView } from '@/components/patterns/resolver';
+import type { ListingAround } from '@/components/property/listing-location';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton, ShareButton } from '@/components/property/property-actions';
 import { ContactPanel } from '@/components/property/contact-panel';
@@ -9,10 +9,8 @@ import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
-import { publicMapConfig } from '@/modules/maps/providers';
 import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
-import { locationDisplay } from '@/modules/properties/location-display';
 import type { Parcel } from '@/modules/properties/parcel-rows';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
@@ -29,6 +27,8 @@ export interface DetailLayoutProps {
   /** Yayındaki ilanın ada / parseli; yalnız ilan sayfası verir */
   parcel?: Parcel | null;
   similar: PropertyCard[];
+  /** İlanın çevresi (öteki ilanlar, bölge sayfası); yalnız ilan sayfası verir */
+  around?: ListingAround | null;
   mode?: 'public' | 'preview';
   deletedAt?: string | null;
   view?: PatternView | null;
@@ -184,33 +184,6 @@ export function DetailSection({ id, title, children, className }: { id: string; 
       </h2>
       <div className="mt-6">{children}</div>
     </section>
-  );
-}
-
-/** Konum haritası (harita yüzeyi deseniyle); konum yoksa null */
-export function LocationMap({ p, m, view, className, area }: { p: PropertyDetail; m: DetailModel; view?: PatternView | null; className?: string; area?: boolean }) {
-  if (p.latitude === null || p.longitude === null) return null;
-  const map = publicMapConfig();
-  const place = locationDisplay({ precision: p.locationPrecision, atDistrictCenter: p.atDistrictCenter });
-  return (
-    <>
-      <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-        <MapPin className="size-4" aria-hidden /> {m.location}
-        {place.note && <span>· {place.note}</span>}
-      </p>
-      <MapSurface
-        view={view}
-        center={{ lat: p.latitude, lng: p.longitude }}
-        mode={place.mode}
-        radiusMeters={place.radiusMeters}
-        zoom={place.zoom}
-        attribution={map.attribution}
-        maxZoom={map.maxZoom}
-        ariaLabel={`${p.title} konumu`}
-        className={className ?? 'h-[340px] overflow-hidden rounded-2xl border border-border sm:h-[420px]'}
-        area={area ? { label: m.location, href: m.preview ? null : m.areaPath } : null}
-      />
-    </>
   );
 }
 

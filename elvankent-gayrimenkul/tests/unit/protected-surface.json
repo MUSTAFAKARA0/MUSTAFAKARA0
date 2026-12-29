@@ -560,6 +560,9 @@
   "openingHoursSchema",
   "parseOpeningHours"
  ],
+ "src/modules/content/listing-around.ts": [
+  "getListingAround"
+ ],
  "src/modules/content/markdown.tsx": [
   "Markdown",
   "MarkdownFragment",
@@ -1110,11 +1113,28 @@
   "karayIndexableHere",
   "karaySiteUrl"
  ],
+ "src/modules/maps/cluster.ts": [
+  "PinBox",
+  "PixelCluster",
+  "PixelPoint",
+  "clusterPixels"
+ ],
+ "src/modules/maps/label-layout.ts": [
+  "Box",
+  "Shift",
+  "layoutLabels"
+ ],
  "src/modules/maps/providers.ts": [
   "MapProvider",
   "MapProviderId",
   "getMapProvider",
   "publicMapConfig"
+ ],
+ "src/modules/maps/tile-health.ts": [
+  "tilesFailing"
+ ],
+ "src/modules/maps/types.ts": [
+  "MapListing"
  ],
  "src/modules/media/branding.ts": [
   "BRANDING_COLUMN",
@@ -1600,9 +1620,17 @@
  ],
  "src/modules/properties/location-display.ts": [
   "DISTRICT_SCALE",
+  "ListingPlace",
   "LocationDisplay",
+  "PlaceDisplay",
+  "PlaceLevel",
+  "externalMapLink",
   "isDistrictCenter",
-  "locationDisplay"
+  "listingPlace",
+  "locationDisplay",
+  "placeDisplay",
+  "placeLevelOf",
+  "placeTitle"
  ],
  "src/modules/properties/location-search.ts": [
   "NeighborhoodKind",
@@ -1624,6 +1652,10 @@
  ],
  "src/modules/properties/map-city.ts": [
   "initialMapCity"
+ ],
+ "src/modules/properties/map-price.ts": [
+  "clusterLabel",
+  "shortPrice"
  ],
  "src/modules/properties/missing-info.ts": [
   "MissingInfoRow",
@@ -1651,6 +1683,8 @@
   "getPublishedParcel"
  ],
  "src/modules/properties/queries.ts": [
+  "ListingMapPoint",
+  "MEDIA_FIELDS",
   "RegionCount",
   "RegionPriceStat",
   "SearchResult",
@@ -1695,6 +1729,11 @@
   "officeSiteHref",
   "presentationAddressMissing",
   "qrAddressMissing"
+ ],
+ "src/modules/properties/surroundings.ts": [
+  "ListingSurroundings",
+  "NEARBY_LIMIT",
+  "getListingSurroundings"
  ],
  "src/modules/properties/taxonomy.ts": [
   "City",

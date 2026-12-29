@@ -1,9 +1,10 @@
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
-import { Actions, ContactBlock, DemoNote, DetailSection, detailModel, LocationLine, LocationMap, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
+import { Actions, ContactBlock, DemoNote, DetailSection, detailModel, LocationLine, MetaLine, PreviewStrip, PriceFacts, SimilarSection, StatusNotice, type DetailLayoutProps } from '@/components/patterns/property-detail/parts';
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { hasLocation, ListingLocation } from '@/components/property/listing-location';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 
@@ -13,9 +14,9 @@ import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
  * sakin fiyat, ölçülü teknik özet, geniş satır aralıklı açıklama. İletişim, içerikten ayrı
  * tam genişlik bir bantta. Aynı veri ve aynı iş kuralları; yalnızca hiyerarşi farklı.
  */
-export function ImmersiveDetail({ tenant, p, parcel, similar, mode = 'public', deletedAt, view }: DetailLayoutProps) {
+export function ImmersiveDetail({ tenant, p, parcel, similar, around, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const m = detailModel(tenant, p, mode);
-  const hasMap = p.latitude !== null && p.longitude !== null;
+  const hasMap = hasLocation(p);
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
   const nav = navItems.length >= MIN_NAV_ITEMS ? <DetailSectionNav items={navItems} /> : null;
   return (
@@ -63,7 +64,7 @@ export function ImmersiveDetail({ tenant, p, parcel, similar, mode = 'public', d
           )}
           {hasMap && (
             <DetailSection id="konum" title="Konum">
-              <LocationMap p={p} m={m} view={view} />
+              <ListingLocation p={p} around={around} view={view} preview={m.preview} />
             </DetailSection>
           )}
           <div className="text-center">

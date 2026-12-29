@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { ArrowDownRight, CalendarDays, EyeOff, Info, MapPin, PencilLine, RefreshCcw } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { GallerySurface } from '@/components/patterns/gallery/surface';
-import { MapSurface } from '@/components/patterns/map/surface';
 import type { PatternView } from '@/components/patterns/resolver';
 import { PropertyBadges } from '@/components/property/property-badges';
 import { CompareToggle, FavoriteButton, ShareButton } from '@/components/property/property-actions';
@@ -11,15 +10,14 @@ import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { CopyReference } from '@/components/property/copy-reference';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { hasLocation, ListingLocation, type ListingAround } from '@/components/property/listing-location';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
-import { publicMapConfig } from '@/modules/maps/providers';
 import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
-import { locationDisplay } from '@/modules/properties/location-display';
 import type { Parcel } from '@/modules/properties/parcel-rows';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
@@ -45,6 +43,8 @@ interface PropertyDetailViewProps {
   /** Yayındaki ilanın ada / parseli; yalnız ilan sayfası verir */
   parcel?: Parcel | null;
   similar: PropertyCard[];
+  /** İlanın çevresi (öteki ilanlar, bölge sayfası); yalnız ilan sayfası verir */
+  around?: ListingAround | null;
   /** preview: yönetim paneli taslak önizlemesi (iletişim ve etkileşimler kapalı) */
   mode?: 'public' | 'preview';
   deletedAt?: string | null;
@@ -53,7 +53,7 @@ interface PropertyDetailViewProps {
 }
 
 /** İlan detay sayfasının gövdesi (herkese açık sayfa ve yönetim önizlemesi ortak kullanır) */
-export function PropertyDetailView({ tenant, p, parcel, similar, mode = 'public', deletedAt, view }: PropertyDetailViewProps) {
+export function PropertyDetailView({ tenant, p, parcel, similar, around, mode = 'public', deletedAt, view }: PropertyDetailViewProps) {
   const preview = mode === 'preview';
   const s = tenant.settings;
   const url = listingShareUrl(tenant, p.slug);
@@ -62,10 +62,8 @@ export function PropertyDetailView({ tenant, p, parcel, similar, mode = 'public'
   const priceLabel = formatListingPrice(p.price, p.currency, p.listingType);
   const location = [p.neighborhoodName, p.districtName, p.cityName].filter(Boolean).join(', ');
   const available = p.status === 'published';
-  const map = publicMapConfig();
-  const place = locationDisplay({ precision: p.locationPrecision, atDistrictCenter: p.atDistrictCenter });
   const typePath = `/${LISTING_TYPE_TO_SLUG[p.listingType]}-${p.typeSlug}`;
-  const hasMap = p.latitude !== null && p.longitude !== null;
+  const hasMap = hasLocation(p);
   const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
   const areaPath = p.citySlug && p.districtSlug ? regionListingPath(p.citySlug, p.districtSlug, p.neighborhoodSlug) : null;
 
@@ -212,21 +210,7 @@ export function PropertyDetailView({ tenant, p, parcel, similar, mode = 'public'
 
             {hasMap && (
               <Section id="konum" title="Konum">
-                <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                  <MapPin className="size-4" aria-hidden /> {location}
-                  {place.note && <span>· {place.note}</span>}
-                </p>
-                <MapSurface
-                  view={view}
-                  center={{ lat: p.latitude as number, lng: p.longitude as number }}
-                  mode={place.mode}
-                  radiusMeters={place.radiusMeters}
-                  zoom={place.zoom}
-                  attribution={map.attribution}
-                  maxZoom={map.maxZoom}
-                  ariaLabel={`${p.title} konumu`}
-                  className="h-[340px] overflow-hidden rounded-2xl border border-border sm:h-[420px]"
-                />
+                <ListingLocation p={p} around={around} view={view} preview={preview} />
               </Section>
             )}
           </div>
