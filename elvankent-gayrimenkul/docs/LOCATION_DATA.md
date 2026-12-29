@@ -46,7 +46,23 @@ npm run import:locations -- --file=konumlar.csv --apply    # veritabanına yazar
 - Tekrar çalıştırılabilir: aynı adlar güncellenir, yinelenmez; mevcut ilanların bağlantıları bozulmaz (yerelde doğrulandı).
 - Önce **demo projesinde** deneyin; sonra canlıda (öncesinde yedek).
 - Sitedeki listeler en geç 1 saat içinde güncellenir (referans veri önbelleği).
-- Mahalle merkez koordinatları kaynakta yoksa haritada ilçe/il merkezi kullanılır.
+- Mahalle merkez koordinatları kaynakta yoksa haritada ilçe/il merkezi kullanılır (aşağıda).
+
+## Haritada ne görünür
+
+İlan sayfası, sonuç haritası ve paneldeki önizleme aynı kuralı kullanır: `src/modules/properties/location-display.ts` › `listingPlace`.
+
+| Sıra | Yer | Rozet | Çizim |
+|---|---|---|---|
+| 1 | Yayın noktası (`public_latitude` / `public_longitude`) | Kesin konum · Yaklaşık konum · Yaklaşık: mahalle · Yaklaşık: ilçe merkezi | Kesinse iğne, değilse daire |
+| 2 | Yayın noktası yoksa mahallenin noktası | Yaklaşık: mahalle | 700 m daire |
+| 3 | O da yoksa ilçe merkezi | Yaklaşık: ilçe merkezi | 3,5 km daire |
+| 4 | O da yoksa il merkezi | Yaklaşık: il merkezi | 9 km daire |
+
+- 2–4 yalnız uygulamada seçilir, veritabanına yazılmaz. İli ve ilçesi olan ilanda konum bölümü her zaman vardır; hiç nokta yoksa harita çıkmaz, yazılı bilgi kalır.
+- Gerçek nokta (`property_locations`) ziyaretçi sayfalarında hiç okunmaz. Arama motoru verisine (`geo`) yalnız kesin yayın noktası yazılır.
+- Dış harita bağlantısı yalnız kesin konumda noktayı taşır; öteki düzeylerde mahalle / ilçe adını arar.
+- Çevredeki ilanlar (en çok 12): aynı ofisin aynı ilçede yayındaki ilanları, yalnız yayın noktalarıyla.
 
 ## Türkiye geneli mahalle ve köy listesi
 

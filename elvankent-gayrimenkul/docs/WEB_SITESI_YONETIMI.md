@@ -12,6 +12,10 @@ KARAY süper admin panelinin iki görevi vardır: **platform yönetimi** (organi
 
 **Tasarım önizlemesi (D7.2):** ofis yöneticisi **Site tasarımı › Önizle** (`/admin/tasarim/onizleme`) ile izinli bir aileyi YAYINLAMADAN kendi sitesinin gerçek ilanları ve içerikleriyle görür: Ana sayfa, Arama / ilanlar ve İlan detayı; masaüstü ve telefon genişliğinde. Önizleme hiçbir şeyi yazmaz; yalnızca ofise izinli ve global açık aileler listelenir; başka ofisin verisi veya örnek/uydurma içerik gösterilmez (yayında ilan yoksa boş durum). KARAY'ın Yeni Site Oluştur sihirbazındaki önizleme de aynı üç sayfayı (örnek içerikle) gösterir.
 
+**İlan sayfasında konum:** ili ve ilçesi olan her ilanda, bütün tasarımlarda vardır. Harita ve “Bu konum hakkında” birlikte durur: il, ilçe ve mahalle; haritanın neyi gösterdiği (Kesin konum, Yaklaşık konum, Yaklaşık: mahalle / ilçe merkezi / il merkezi); ilanda yazılıysa durağa mesafe, ulaşım, çevre ve manzara; ofisin bölge sayfası, ilçedeki ilanları ve Google Haritalar bağlantısı (yeni sekme). Boş bilgi için satır çıkmaz. Harita görüntüsü gelmezse bunu açıkça yazar; işaret ve bölge adı kalır.
+
+**Sonuç haritası (Map First):** ekranda üst üste gelen ilanlar tek işarette toplanır (“3 ilan · 4,2 M ₺'den”). Basınca yakınlaşır; aynı noktadaysalar liste açılır. Para birimi ya da satılık / kiralık karışıksa ya da fiyatı yazılmamış ilan varsa yalnız sayı yazar.
+
 ## Ekranlar
 
 `/platform/siteler` — tüm kiracı siteleri: durum, alan adı, tema, son yayın. Her satırda **Önizle**, **Yönet** ve ⋯ menüsü (Siteyi görüntüle, Site ayarları, Tema, Sayfalar, SEO, Alan adı, Gelişmiş, Yayından kaldır / bakım modu). Telefonda tablo yerine kart listesi.
