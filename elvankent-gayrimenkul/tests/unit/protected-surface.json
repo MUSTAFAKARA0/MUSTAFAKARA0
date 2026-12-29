@@ -1119,6 +1119,11 @@
   "PixelPoint",
   "clusterPixels"
  ],
+ "src/modules/maps/label-layout.ts": [
+  "Box",
+  "Shift",
+  "layoutLabels"
+ ],
  "src/modules/maps/providers.ts": [
   "MapProvider",
   "MapProviderId",
