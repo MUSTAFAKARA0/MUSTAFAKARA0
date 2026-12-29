@@ -5,12 +5,17 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { X } from 'lucide-react';
 
 /** Büyük harita: Esc kapatır, odak içeride tutulur ve kapanınca açan düğmeye döner (Radix) */
-export function MapDialog({ open, onClose, title, note, children }: { open: boolean; onClose: () => void; title: string; note?: ReactNode; children: ReactNode }) {
+export function MapDialog({ open, onClose, onClosed, title, note, children }: { open: boolean; onClose: () => void; /** Kapandı: odağı açan düğmeye verir */ onClosed: () => void; title: string; note?: ReactNode; children: ReactNode }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
+          onCloseAutoFocus={(e) => {
+            // Diyalog kendi tetikleyicisi olmadan açılır; odağın döneceği yeri açan bilir
+            e.preventDefault();
+            onClosed();
+          }}
           onEscapeKeyDown={(e) => {
             // Haritadaki ilan kartı açıksa Esc önce onu kapatır
             if ((e.target as HTMLElement | null)?.closest?.('.km-root')?.querySelector('[data-map-peek]')) e.preventDefault();

@@ -1,4 +1,4 @@
-import type { Map as LeafletMap, TileLayer } from 'leaflet';
+import type { Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import { tilesFailing } from '@/modules/maps/tile-health';
 
 type Leaflet = typeof import('leaflet');
@@ -16,6 +16,16 @@ export interface BaseMapOptions {
 }
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** İşarete basınca (fare, dokunma, Enter, boşluk). Leaflet Enter'ı yalnız kendi açılır kutusu olan işarette tıklama sayar */
+export function onPress(marker: Marker, press: () => void) {
+  marker.on('click', press);
+  marker.getElement()?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    press();
+  });
+}
 
 /** Bütün haritaların ortak kurulumu: /api/tiles döşemeleri, ölçek, kaynak yazısı, döşeme durumu. Düğmeler React'tedir (map-frame) */
 export function createBaseMap(L: Leaflet, el: HTMLElement, o: BaseMapOptions): { map: LeafletMap; tiles: TileLayer } {

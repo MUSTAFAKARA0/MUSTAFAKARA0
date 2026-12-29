@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayerGroup, Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import '@/components/common/maps/map.css';
-import { createBaseMap, prefersReducedMotion } from '@/components/common/maps/base-map';
+import { createBaseMap, onPress, prefersReducedMotion } from '@/components/common/maps/base-map';
 import { ListingPeek } from '@/components/common/maps/listing-peek';
 import { MapFrame } from '@/components/common/maps/map-frame';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { formatListingPrice } from '@/lib/format';
 import { clusterPixels } from '@/modules/maps/cluster';
 import type { MapListing } from '@/modules/maps/types';
-import { placeDisplay, placeLevelOf } from '@/modules/properties/location-display';
+import { DISTRICT_SCALE, placeDisplay, placeLevelOf } from '@/modules/properties/location-display';
 import { clusterLabel, shortPrice } from '@/modules/properties/map-price';
 import type { PropertyCard } from '@/modules/properties/types';
 
@@ -49,7 +49,7 @@ export default function ResultsMap({
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const tilesRef = useRef<TileLayer | null>(null);
-  const homeRef = useRef<(animate?: boolean) => void>(() => {});
+  const homeRef = useRef<() => void>(() => {});
   const drawn = useRef<Drawn[]>([]);
   const activeRef = useRef(active);
   const selectRef = useRef(onSelect);
@@ -119,7 +119,7 @@ export default function ResultsMap({
         const key = `${listing.lat},${listing.lng},${place.radiusMeters}`;
         if (place.mode !== 'area' || circles.has(key)) continue;
         circles.add(key);
-        L.circle([listing.lat, listing.lng], { radius: place.radiusMeters, interactive: false, className: 'km-area km-area-soft' }).addTo(layer);
+        L.circle([listing.lat, listing.lng], { radius: place.radiusMeters, interactive: false, className: `km-area km-area-soft${place.radiusMeters >= DISTRICT_SCALE.radiusMeters ? ' km-area-wide' : ''}` }).addTo(layer);
       }
       const groupsAt = (list: typeof listings, zoom: number) =>
         clusterPixels(
@@ -151,13 +151,19 @@ export default function ResultsMap({
           const marker = L.marker(map.unproject([group.x, group.y], zoom), { icon, keyboard: true, riseOnHover: true }).addTo(pins);
           const el = marker.getElement() ?? null;
           el?.setAttribute('aria-label', list.length > 1 ? label : `${list[0].listing.title}, ${list[0].listing.priceLabel}${list[0].listing.note ? `, ${list[0].listing.note}` : ''}`);
-          marker.on('click', () => {
+          onPress(marker, () => {
             if (list.length > 1 && groupsAt(list, CLOSEST_ZOOM).length > 1) {
               setPeek(null);
               const bounds = L.latLngBounds(list.map((x) => [x.listing.lat, x.listing.lng]));
               const next = Math.min(CLOSEST_ZOOM, Math.max(zoom + 1, map.getBoundsZoom(bounds, false, L.point(80, 80))));
               map.setView(bounds.getCenter(), next, { animate: !prefersReducedMotion() });
-            } else open(list, el);
+            } else {
+              open(list, el);
+              // Açılan liste işaretin üstünü örtmesin (alçak haritada olabildiğince)
+              const { x, y } = map.getSize();
+              const side = Math.min(90, x / 4);
+              map.panInside(marker.getLatLng(), { paddingTopLeft: [side, 60], paddingBottomRight: [side, Math.max(60, Math.min(350, y - 70))], animate: !prefersReducedMotion() });
+            }
           });
           return { marker, ids: group.ids };
         });
@@ -165,17 +171,28 @@ export default function ResultsMap({
         // Odaktaki küme yakınlaşınca yok olur; klavye kullanıcısı haritada kalsın
         if (focused) box.current?.focus({ preventScroll: true });
       };
-      homeRef.current = (animate = true) => {
-        const move = { animate: animate && !prefersReducedMotion() };
+      // Kenarda kesilen uzun küme yazısı: karşı kenarda yer varsa harita o kadar kaydırılır (ölçek değişmez)
+      const nudge = () => {
+        const frame = box.current?.getBoundingClientRect();
+        const rects = drawn.current.flatMap(({ marker }) => marker.getElement()?.getBoundingClientRect() ?? []);
+        if (!frame || !rects.length) return;
+        const left = Math.min(...rects.map((x) => x.left)) - frame.left - 8;
+        const right = frame.right - 8 - Math.max(...rects.map((x) => x.right));
+        const shift = left < 0 ? Math.max(left, -Math.max(right, 0)) : right < 0 ? Math.min(-right, left) : 0;
+        if (shift) map.panBy([shift, 0], { animate: false });
+      };
+      homeRef.current = () => {
+        const move = { animate: false };
         const bounds = L.latLngBounds(listings.map((x) => [x.listing.lat, x.listing.lng]));
         // Tek nokta (ya da hepsi aynı merkezde) ise o yerin kendi ölçeği: ilçe merkezinde sokak ölçeğine inilmez
         if (circles.size + listings.filter((x) => x.place.mode === 'pin').length === 1) map.setView(bounds.getCenter(), listings[0].place.zoom, move);
-        else if (listings.length) map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16, ...move });
+        else if (listings.length) map.fitBounds(bounds, { padding: [Math.min(88, map.getSize().x / 7.5), 52], maxZoom: 16, ...move });
+        nudge();
       };
       map.invalidateSize();
-      homeRef.current(false);
-      draw();
       map.on('zoomend', draw);
+      draw();
+      homeRef.current();
       detach = () => map.off('zoomend', draw);
     })();
     return () => {

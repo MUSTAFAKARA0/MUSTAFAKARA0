@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import './map.css';
 import { clusterPixels } from '@/modules/maps/cluster';
 import type { MapListing } from '@/modules/maps/types';
-import { createBaseMap, prefersReducedMotion } from './base-map';
+import { createBaseMap, onPress, prefersReducedMotion } from './base-map';
 import { ListingPeek } from './listing-peek';
 import { MapDialog } from './map-dialog';
 import { MapFrame } from './map-frame';
@@ -70,6 +70,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
   const [peek, setPeek] = useState<readonly MapListing[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
+  const expander = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -175,7 +176,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
         const marker = L.marker(map.unproject([c.x, c.y], map.getZoom()), { icon, keyboard: true, riseOnHover: true }).addTo(layer);
         const el = marker.getElement();
         el?.setAttribute('aria-label', items.length === 1 ? `${items[0].title}, ${items[0].priceLabel}` : `Öteki ${items.length} ilan`);
-        marker.on('click', () => openPeek(items, el ?? null));
+        onPress(marker, () => openPeek(items, el ?? null));
       }
     };
     draw();
@@ -197,7 +198,14 @@ export default function LeafletMapView(props: LeafletMapProps) {
         onRetry={() => tilesRef.current?.redraw()}
         onZoom={passive ? undefined : (d) => mapRef.current?.setZoom(mapRef.current.getZoom() + d, animate())}
         onHome={passive ? undefined : () => mapRef.current?.setView([center.lat, center.lng], zoom, animate())}
-        onExpand={expand ? () => setExpanded(true) : undefined}
+        onExpand={
+          expand
+            ? (from) => {
+                expander.current = from;
+                setExpanded(true);
+              }
+            : undefined
+        }
         onEscape={peek ? closePeek : undefined}
         toggle={
           nearby?.length
@@ -216,7 +224,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
         <div ref={box} role={passive ? 'img' : 'application'} aria-label={ariaLabel} className="h-full w-full" />
       </MapFrame>
       {expand && (
-        <MapDialog open={expanded} onClose={() => setExpanded(false)} title={expand.title} note={expand.note}>
+        <MapDialog open={expanded} onClose={() => setExpanded(false)} onClosed={() => expander.current?.focus()} title={expand.title} note={expand.note}>
           <LeafletMapView {...props} wheel expand={undefined} ariaLabel={`${ariaLabel}, büyük harita`} className="h-full w-full" />
         </MapDialog>
       )}

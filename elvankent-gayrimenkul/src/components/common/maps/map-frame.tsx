@@ -50,7 +50,7 @@ export function MapFrame({
   onZoom?: (delta: 1 | -1) => void;
   onHome?: () => void;
   homeLabel?: string;
-  onExpand?: () => void;
+  onExpand?: (from: HTMLElement) => void;
   onEscape?: () => void;
 }) {
   const dark = useDarkGround(mapRef);
@@ -112,7 +112,7 @@ export function MapFrame({
             </button>
           )}
           {onExpand && (
-            <button type="button" className={TOOL} aria-label="Büyük haritayı aç" title="Büyük haritayı aç" aria-haspopup="dialog" onClick={onExpand}>
+            <button type="button" className={TOOL} aria-label="Büyük haritayı aç" title="Büyük haritayı aç" aria-haspopup="dialog" onClick={(e) => onExpand(e.currentTarget)}>
               <Maximize2 className="size-[18px]" aria-hidden />
             </button>
           )}
