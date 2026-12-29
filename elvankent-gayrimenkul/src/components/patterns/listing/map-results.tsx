@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { List, Map as MapIcon, MapPin } from 'lucide-react';
+import { MAP_GROUND } from '@/components/common/maps/ground';
 import { MediaImage } from '@/components/common/media-image';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { FavoriteButton } from '@/components/property/property-actions';
@@ -30,8 +31,9 @@ export interface MapResultsProps {
 /**
  * İlan listesi deseni · map-results (Map First): LİSTE ↔ HARİTA ilişkisi.
  * Masaüstü: solda kompakt sonuçlar, sağda yapışkan harita; karta gelince haritadaki fiyat
- * işareti vurgulanır, işarete tıklanınca kart öne çıkar. Telefon: Liste / Harita geçişi.
- * Konumlar veri katmanından gelir (herkese açık konum; kesin değilse yaklaşık bölge).
+ * işareti vurgulanır, işarete tıklanınca kart öne çıkar. Çakışan işaretler tek kümede toplanır ve
+ * kümedeki ilan da vurgulanır. Telefon: Liste / Harita geçişi. Konumlar veri katmanından gelir
+ * (herkese açık konum; kesin değilse yaklaşık bölge, yayın noktası yoksa mahalle / ilçe / il merkezi).
  */
 export default function MapResults({ items, points, attribution, maxZoom, children }: MapResultsProps) {
   const [mode, setMode] = useState<'list' | 'map'>('list');
@@ -62,7 +64,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
             role="radio"
             aria-checked={mode === id}
             onClick={() => setMode(id)}
-            className={cn('inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold transition', mode === id ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('inline-flex items-center gap-2 min-h-11 rounded-full px-4 py-2 text-[14px] font-semibold transition', mode === id ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             <Icon className="size-4" aria-hidden /> {label}
           </button>
@@ -106,7 +108,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
           {children}
         </div>
         <div className={cn('min-w-0', mode === 'list' && 'hidden lg:block')}>
-          <div className="kp-map-pane relative overflow-hidden lg:sticky lg:top-24">
+          <div className="kp-map-pane relative isolate overflow-hidden lg:sticky lg:top-24">
             {showMap ? (
               <Suspense fallback={<MapPlaceholder />}>
                 <ResultsMap items={items} points={points} active={active} onSelect={setActive} attribution={attribution} maxZoom={maxZoom} />
@@ -115,7 +117,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
               <MapPlaceholder />
             )}
             {points.length === 0 && (
-              <p className="absolute inset-x-3 top-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-foreground shadow-sm">
+              <p className="absolute top-3 right-[4.25rem] left-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-foreground shadow-sm">
                 Bu sonuçlar için haritada gösterilebilecek konum yok.
               </p>
             )}
@@ -128,8 +130,6 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
 
 function MapPlaceholder() {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-muted text-muted-foreground">
-      <MapIcon className="size-8" aria-hidden />
-    </div>
+    <div className="h-full w-full" style={MAP_GROUND} aria-hidden />
   );
 }
