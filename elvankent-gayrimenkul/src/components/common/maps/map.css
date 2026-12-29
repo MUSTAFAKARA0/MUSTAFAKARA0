@@ -4,8 +4,15 @@
   background: none;
   font-family: var(--font-sans);
 }
+/* Döşemelerin arasında kalan ince çizgiyi kapatır: yarım piksel üst üste biner. Leaflet'in plus-lighter karışımı üst üste binen
+   kenarı aydınlatacağı için kapalıdır */
+.km-root .leaflet-container img.leaflet-tile {
+  width: 256.5px !important;
+  height: 256.5px !important;
+  mix-blend-mode: normal;
+}
 .km-dark .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.35);
+  filter: invert(1) hue-rotate(180deg) brightness(1.25) contrast(0.88) saturate(0.35);
 }
 .km-root path.km-area {
   stroke: var(--primary);
@@ -91,11 +98,12 @@
   min-height: 26px;
   white-space: nowrap;
   padding: 2px 9px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--muted-foreground);
   border-radius: var(--radius-md, 6px);
   background: var(--surface);
-  color: var(--muted-foreground);
+  color: var(--foreground);
   font: 600 12px/1.4 var(--font-sans);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 }
 /* Yeri dolu olduğu için kaydırılan etiketi noktasına bağlar */
 .km-lead {
@@ -131,6 +139,7 @@
   translate: calc(-50% + var(--km-dx, 0px)) calc(-50% + var(--km-dy, 0px));
 }
 .km-root .km-near-dot .km-near {
+  box-shadow: none;
   width: 24px;
   min-height: 24px;
   padding: 0;
@@ -178,12 +187,15 @@
 }
 /* Sonuç haritasının fiyat işaretleri ve kümeleri */
 .km-root path.km-area-soft {
-  stroke-width: 1;
-  stroke-opacity: 0.6;
+  stroke-width: 1.5;
+  stroke-opacity: 0.85;
   fill-opacity: 0.08;
 }
-/* İlçe ya da il merkezi: bütün haritayı boyamasın */
+/* İlçe ya da il merkezi geniştir: dolgu zemini boğmaz, çizgi yeri gösterir */
 .km-root path.km-area-wide {
+  fill-opacity: 0.06;
+}
+.km-root path.km-area-soft.km-area-wide {
   fill-opacity: 0.035;
 }
 .km-root .km-price {
@@ -208,6 +220,7 @@
 }
 .km-root .kp-pin-approx {
   border-style: dashed;
+  border-color: var(--muted-foreground);
 }
 .km-root .km-cluster {
   border-color: var(--primary);

@@ -55,6 +55,8 @@ const NEAR_HEIGHT = 32;
 const MAX_SHIFT = 110;
 /** Yazısız noktanın basılabilir kutusu */
 const DOT = 24;
+/** İlçe ve il merkezi dairesi bu yarıçaptan başlar */
+const WIDE_RADIUS = 3500;
 const METERS_PER_DEGREE = 111_320;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -143,7 +145,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
     }
     const layer = L.layerGroup().addTo(map);
     const still = { interactive: false, keyboard: false } as const;
-    if (mode === 'area') L.circle([center.lat, center.lng], { radius: radiusMeters, className: 'km-area', interactive: false }).addTo(layer);
+    if (mode === 'area') L.circle([center.lat, center.lng], { radius: radiusMeters, className: `km-area${radiusMeters >= WIDE_RADIUS ? ' km-area-wide' : ''}`, interactive: false }).addTo(layer);
     // Nokta seçilmemişse salt okunur haritada iğne yok: iğne "kesin konum" demektir
     else if (!ghost) L.marker([center.lat, center.lng], { ...still, zIndexOffset: 1000, icon: L.divIcon({ html: PIN_HTML, className: 'km-pin-icon' }) }).addTo(layer);
     if (label) {
