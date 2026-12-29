@@ -22,7 +22,9 @@ export function ListingPeek({ items, onClose, onActive }: { items: readonly MapL
     e.preventDefault();
     next.focus();
   };
-  const title = items.length === 1 ? 'Seçilen ilan' : `Bu noktada ${items.length} ilan`;
+  // "Bu noktada" yalnız hepsi aynı kesin noktadaysa: ortak bir merkez ya da ölçek yüzünden toplanan ilanlar aynı yerde değildir
+  const same = items.every((p) => !p.approximate && p.lat === items[0].lat && p.lng === items[0].lng);
+  const title = items.length === 1 ? 'Seçilen ilan' : `${same ? 'Bu noktada' : 'Bu çevrede'} ${items.length} ilan`;
   return (
     <div
       role="dialog"

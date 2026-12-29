@@ -5,8 +5,9 @@ import type { LayerGroup, Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './map.css';
 import { clusterPixels } from '@/modules/maps/cluster';
+import { layoutLabels } from '@/modules/maps/label-layout';
 import type { MapListing } from '@/modules/maps/types';
-import { createBaseMap, onPress, prefersReducedMotion } from './base-map';
+import { createBaseMap, labelMeasure, onPress, prefersReducedMotion } from './base-map';
 import { ListingPeek } from './listing-peek';
 import { MapDialog } from './map-dialog';
 import { MapFrame } from './map-frame';
@@ -47,7 +48,11 @@ export interface LeafletMapProps {
 
 const PIN_HTML =
   '<svg class="km-pin" width="40" height="50" viewBox="0 0 40 50" aria-hidden="true"><path class="km-pin-body" stroke-width="2" d="M20 48.5S36.5 31 36.5 18.5a16.5 16.5 0 1 0-33 0C3.5 31 20 48.5 20 48.5Z"/><path class="km-pin-glyph" d="M20 9.7 11.3 17a.9.9 0 0 0 .6 1.6h1.5v7a1 1 0 0 0 1 1h3.8v-5h3.6v5h3.8a1 1 0 0 0 1-1v-7h1.5a.9.9 0 0 0 .6-1.6Z"/></svg>';
-const NEAR_BOX = { width: 72, height: 30 };
+/** Yazının dışında kalan: iç boşluk, çerçeve ve aradaki en az boşluk */
+const NEAR_EXTRA = 26;
+const NEAR_HEIGHT = 32;
+/** Etiket boş yer ararken noktasından en çok bu kadar (px) uzaklaşır; noktasına ince çizgiyle bağlı kalır */
+const MAX_SHIFT = 110;
 const METERS_PER_DEGREE = 111_320;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -66,9 +71,12 @@ export default function LeafletMapView(props: LeafletMapProps) {
   const onChangeRef = useRef(onChange);
   const [ready, setReady] = useState(false);
   const [failing, setFailing] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [showNearby, setShowNearby] = useState(true);
   const [peek, setPeek] = useState<readonly MapListing[] | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const arrangeRef = useRef<() => void>(() => {});
   const opener = useRef<HTMLElement | null>(null);
   const expander = useRef<HTMLElement | null>(null);
 
@@ -79,7 +87,11 @@ export default function LeafletMapView(props: LeafletMapProps) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const L = (await import('leaflet')).default;
+      const L = await import('leaflet').then((m) => m.default, () => null);
+      if (!L) {
+        if (!cancelled) setBroken(true);
+        return;
+      }
       if (cancelled || !box.current || mapRef.current) return;
       const { map, tiles } = createBaseMap(L, box.current, { center: [center.lat, center.lng], zoom, attribution, maxZoom, passive, wheel, onTiles: setFailing });
       leafletRef.current = L;
@@ -101,9 +113,9 @@ export default function LeafletMapView(props: LeafletMapProps) {
       dragRef.current = null;
       setReady(false);
     };
-    // Harita yalnızca bir kez kurulur; sonraki değişiklikler aşağıdaki effect'lerle uygulanır.
+    // Harita yalnızca bir kez kurulur (kitaplık inmediyse yeniden denenince bir daha); sonraki değişiklikler aşağıdaki effect'lerle uygulanır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   // İşaret ya da daire (mahalle ya da gösterim değişince yeniden çizilir; sürüklenen iğne yerinde kalır)
   useEffect(() => {
@@ -125,7 +137,8 @@ export default function LeafletMapView(props: LeafletMapProps) {
     const layer = L.layerGroup().addTo(map);
     const still = { interactive: false, keyboard: false } as const;
     if (mode === 'area') L.circle([center.lat, center.lng], { radius: radiusMeters, className: 'km-area', interactive: false }).addTo(layer);
-    else L.marker([center.lat, center.lng], { ...still, zIndexOffset: 1000, icon: L.divIcon({ html: PIN_HTML, className: 'km-pin-icon' }) }).addTo(layer);
+    // Nokta seçilmemişse salt okunur haritada iğne yok: iğne "kesin konum" demektir
+    else if (!ghost) L.marker([center.lat, center.lng], { ...still, zIndexOffset: 1000, icon: L.divIcon({ html: PIN_HTML, className: 'km-pin-icon' }) }).addTo(layer);
     if (label) {
       // Dairenin alt kenarında: üstteki anahtar ve uyarı etiketi örtmez, ortadaki ilanlar da
       const edge = mode === 'area' ? radiusMeters / METERS_PER_DEGREE : 0;
@@ -166,26 +179,67 @@ export default function LeafletMapView(props: LeafletMapProps) {
     if (!ready || !L || !map || !nearby?.length || !showNearby) return;
     const layer: LayerGroup = L.layerGroup().addTo(map);
     const byId = new Map(nearby.map((n) => [n.id, n]));
+    const measure = labelMeasure(map.getContainer(), '600 12px');
+    const textOf = (ids: readonly string[]) => (ids.length === 1 ? byId.get(ids[0])!.price : `${ids.length} ilan`);
+    let drawn: { marker: Marker; el: HTMLElement }[] = [];
+    // Etiketler bölge adının, kendi iğnenin ve düğmelerin altında kalmaz: en yakın boş yere kayar, noktasına çizgiyle bağlanır
+    const arrange = () => {
+      const root = map.getContainer().parentElement;
+      if (!root) return;
+      for (const { el } of drawn) for (const v of ['--km-dx', '--km-dy']) el.style.removeProperty(v);
+      const frame = root.getBoundingClientRect();
+      const size = map.getSize();
+      const shown = drawn.filter(({ marker }) => {
+        const p = map.latLngToContainerPoint(marker.getLatLng());
+        return p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
+      });
+      const obstacles = [...root.querySelectorAll('.km-label, .km-pin, [data-map-ui], .leaflet-control-scale, .leaflet-control-attribution')].map((e) => e.getBoundingClientRect());
+      const shifts = layoutLabels(shown.map(({ el }, i) => ({ id: String(i), rect: el.getBoundingClientRect() })), obstacles, frame, MAX_SHIFT);
+      for (const { el } of drawn) el.classList.add('km-near-off');
+      shown.forEach(({ el }, i) => {
+        const shift = shifts.get(String(i));
+        if (!shift) return;
+        el.classList.remove('km-near-off');
+        el.style.setProperty('--km-dx', `${shift.dx}px`);
+        el.style.setProperty('--km-dy', `${shift.dy}px`);
+        const lead = el.querySelector<HTMLElement>('.km-lead');
+        if (!lead) return;
+        const [x, y] = [-shift.dx, el.offsetHeight / 2 - shift.dy];
+        lead.hidden = !shift.dx && !shift.dy;
+        lead.style.width = `${Math.hypot(x, y)}px`;
+        lead.style.rotate = `${Math.atan2(y, x)}rad`;
+      });
+    };
     const draw = () => {
       layer.clearLayers();
+      drawn = [];
       const pixels = nearby.map((n) => ({ id: n.id, ...xy(map.project([n.lat, n.lng], map.getZoom())) }));
-      for (const c of clusterPixels(pixels, NEAR_BOX)) {
+      for (const c of clusterPixels(pixels, (ids) => ({ width: measure(textOf(ids)) + NEAR_EXTRA, height: NEAR_HEIGHT }))) {
         const items = c.ids.map((id) => byId.get(id) as MapListing);
-        const text = items.length === 1 ? items[0].price : `${items.length} ilan`;
-        const icon = L.divIcon({ className: 'km-near-icon', html: `<span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
+        const text = textOf(c.ids);
+        const icon = L.divIcon({ className: 'km-near-icon', html: `<i class="km-lead" hidden></i><span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
         const marker = L.marker(map.unproject([c.x, c.y], map.getZoom()), { icon, keyboard: true, riseOnHover: true }).addTo(layer);
         const el = marker.getElement();
         el?.setAttribute('aria-label', items.length === 1 ? `${items[0].title}, ${items[0].priceLabel}` : `Öteki ${items.length} ilan`);
         onPress(marker, () => openPeek(items, el ?? null));
+        if (el) drawn.push({ marker, el });
       }
     };
     draw();
+    arrange();
+    arrangeRef.current = arrange;
     map.on('zoomend', draw);
+    map.on('moveend resize', arrange);
     return () => {
       map.off('zoomend', draw);
+      map.off('moveend resize', arrange);
+      arrangeRef.current = () => {};
       layer.remove();
     };
   }, [ready, nearby, showNearby, openPeek]);
+
+  // Uyarı çıkınca ya da bölge adı değişince engeller de değişir
+  useEffect(() => arrangeRef.current(), [failing, label, mode, center.lat, center.lng]);
 
   const animate = () => ({ animate: !prefersReducedMotion() });
   return (
@@ -195,7 +249,12 @@ export default function LeafletMapView(props: LeafletMapProps) {
         className={className}
         failing={failing}
         failText={mode === 'pin' ? 'İşaretin yeri doğrudur.' : 'Daire yaklaşık alanı gösterir.'}
-        onRetry={() => tilesRef.current?.redraw()}
+        broken={broken}
+        onRetry={() => {
+          if (!broken) return void tilesRef.current?.redraw();
+          setBroken(false);
+          setAttempt((n) => n + 1);
+        }}
         onZoom={passive ? undefined : (d) => mapRef.current?.setZoom(mapRef.current.getZoom() + d, animate())}
         onHome={passive ? undefined : () => mapRef.current?.setView([center.lat, center.lng], zoom, animate())}
         onExpand={

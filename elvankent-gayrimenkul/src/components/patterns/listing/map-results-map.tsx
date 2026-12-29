@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayerGroup, Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import '@/components/common/maps/map.css';
-import { createBaseMap, onPress, prefersReducedMotion } from '@/components/common/maps/base-map';
+import { createBaseMap, labelMeasure, onPress, prefersReducedMotion } from '@/components/common/maps/base-map';
 import { ListingPeek } from '@/components/common/maps/listing-peek';
 import { MapFrame } from '@/components/common/maps/map-frame';
 import type { MapPoint } from '@/components/patterns/contracts';
@@ -16,8 +16,9 @@ import { clusterLabel, shortPrice } from '@/modules/properties/map-price';
 import type { PropertyCard } from '@/modules/properties/types';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-/** Fiyat işaretinin ekranda kapladığı yer; küme yazısı daha uzundur ama ancak birleşince çizilir */
-const PIN_BOX = { width: 78, height: 34 };
+/** Yazının dışında kalan: iç boşluk, çerçeve, kümenin gölgesi ve iki işaret arasındaki en az boşluk */
+const PIN_EXTRA = 32;
+const PIN_HEIGHT = 36;
 /** Bu ölçekte de ayrılmayan ilanlar aynı noktadadır: yakınlaşmak yerine liste açılır */
 const CLOSEST_ZOOM = 17;
 
@@ -55,6 +56,8 @@ export default function ResultsMap({
   const selectRef = useRef(onSelect);
   const opener = useRef<HTMLElement | null>(null);
   const [failing, setFailing] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [peek, setPeek] = useState<readonly MapListing[] | null>(null);
 
   const listings = useMemo(() => {
@@ -102,7 +105,11 @@ export default function ResultsMap({
     let layer: LayerGroup | null = null;
     let detach = () => {};
     (async () => {
-      const L = (await import('leaflet')).default;
+      const L = await import('leaflet').then((m) => m.default, () => null);
+      if (!L) {
+        if (!cancelled) setBroken(true);
+        return;
+      }
       if (cancelled || !box.current) return;
       if (!mapRef.current) {
         const base = createBaseMap(L, box.current, { center: [39, 35], zoom: 5, attribution, maxZoom, onTiles: setFailing });
@@ -121,13 +128,15 @@ export default function ResultsMap({
         circles.add(key);
         L.circle([listing.lat, listing.lng], { radius: place.radiusMeters, interactive: false, className: `km-area km-area-soft${place.radiusMeters >= DISTRICT_SCALE.radiusMeters ? ' km-area-wide' : ''}` }).addTo(layer);
       }
+      const measure = labelMeasure(box.current, '600 12.5px');
+      const labelOf = (ids: readonly string[]) => (ids.length > 1 ? clusterLabel(ids.map((id) => byId.get(id)!.card)) : byId.get(ids[0])!.listing.price);
       const groupsAt = (list: typeof listings, zoom: number) =>
         clusterPixels(
           list.map(({ listing }) => {
             const { x, y } = map.project([listing.lat, listing.lng], zoom);
             return { id: listing.id, x, y };
           }),
-          PIN_BOX,
+          (ids) => ({ width: measure(labelOf(ids)) + PIN_EXTRA, height: PIN_HEIGHT }),
         );
       const open = (list: typeof listings, el: HTMLElement | null) => {
         opener.current = el;
@@ -143,7 +152,7 @@ export default function ResultsMap({
         drawn.current = groupsAt(listings, zoom).map((group) => {
           const list = group.ids.map((id) => byId.get(id) as (typeof listings)[number]);
           const approximate = list.every((x) => x.listing.approximate);
-          const label = list.length > 1 ? clusterLabel(list.map((x) => x.card)) : list[0].listing.price;
+          const label = labelOf(group.ids);
           const icon = L.divIcon({
             className: 'km-price-icon',
             html: list.length > 1 ? `<span class="km-price km-cluster">${esc(label)}</span>` : `<span class="km-price kp-pin${approximate ? ' kp-pin-approx' : ''}">${esc(label)}</span>`,
@@ -202,7 +211,7 @@ export default function ResultsMap({
       drawn.current = [];
       setPeek(null);
     };
-  }, [listings, attribution, maxZoom, highlight]);
+  }, [listings, attribution, maxZoom, highlight, attempt]);
 
   useEffect(
     () => () => {
@@ -224,7 +233,12 @@ export default function ResultsMap({
       className="h-full w-full"
       failing={failing}
       failText="İlan işaretleri doğrudur."
-      onRetry={() => tilesRef.current?.redraw()}
+      broken={broken}
+      onRetry={() => {
+        if (!broken) return void tilesRef.current?.redraw();
+        setBroken(false);
+        setAttempt((n) => n + 1);
+      }}
       onZoom={(d) => mapRef.current?.setZoom(mapRef.current.getZoom() + d, { animate: !prefersReducedMotion() })}
       onHome={listings.length ? () => homeRef.current() : undefined}
       homeLabel="Bütün ilanları göster"

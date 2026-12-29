@@ -1,19 +1,22 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { MAP_GROUND } from './ground';
 import type { LeafletMapProps } from './leaflet-map';
+import { MapUnavailable } from './map-unavailable';
+import { useChunk } from './use-chunk';
 
 const Placeholder = () => <div className="h-full w-full" style={MAP_GROUND} aria-hidden />;
 
-const LeafletMapView = dynamic(() => import('./leaflet-map'), { ssr: false, loading: Placeholder });
+const loadMap = () => import('./leaflet-map');
 
 /** Harita, görünüm alanına yaklaştığında yüklenir (ilk yükleme hızını korur). O ana kadar aynı boyutta desenli zemin durur */
 export function LazyMap({ className, isolation = 'isolate', ...props }: LeafletMapProps & { /** Katman yalıtımı sınıfı */ isolation?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const { chunk, failed, retry } = useChunk(loadMap, visible);
+  const LeafletMapView = chunk?.default;
 
   useEffect(() => {
     const el = ref.current;
@@ -33,8 +36,9 @@ export function LazyMap({ className, isolation = 'isolate', ...props }: LeafletM
 
   return (
     // isolate: harita katmanları (z-index 400-1000) üstüne açılan seçim listesini örtmesin
-    <div ref={ref} className={cn(isolation, className)}>
-      {visible ? <LeafletMapView {...props} className="h-full w-full" /> : <Placeholder />}
+    <div ref={ref} className={cn('relative', isolation, className)}>
+      {LeafletMapView ? <LeafletMapView {...props} className="h-full w-full" /> : <Placeholder />}
+      {failed && <MapUnavailable onRetry={retry} />}
     </div>
   );
 }

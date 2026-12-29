@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { LocateFixed, MapPinned, Maximize2, Minus, Plus, RotateCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MAP_GROUND } from './ground';
+import { MapUnavailable } from './map-unavailable';
 
 const TOOL =
   'grid size-11 place-items-center bg-surface text-foreground transition-colors hover:bg-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
@@ -29,6 +30,7 @@ export function MapFrame({
   overlay,
   toggle,
   failing,
+  broken,
   failText,
   onRetry,
   onZoom,
@@ -45,6 +47,8 @@ export function MapFrame({
   overlay?: ReactNode;
   toggle?: { label: string; pressed: boolean; onPress: () => void };
   failing: boolean;
+  /** Harita hiç kurulamadı: çalışmayacak düğmeler çıkmaz, işaretten söz edilmez */
+  broken: boolean;
   failText: string;
   onRetry: () => void;
   onZoom?: (delta: 1 | -1) => void;
@@ -63,11 +67,13 @@ export function MapFrame({
       }}
     >
       {children}
-      {(toggle || failing) && (
+      {broken && <MapUnavailable onRetry={onRetry} />}
+      {!broken && (toggle || failing) && (
         <div className="pointer-events-none absolute top-3 right-[4.25rem] left-3 z-[500] flex flex-col items-start gap-2">
           {toggle && (
             <button
               type="button"
+              data-map-ui=""
               aria-pressed={toggle.pressed}
               onClick={toggle.onPress}
               className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:bg-surface-muted"
@@ -83,7 +89,7 @@ export function MapFrame({
             </button>
           )}
           {failing && (
-            <div role="status" className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-lg border border-border bg-surface py-1.5 pr-1.5 pl-3 text-[13px] leading-snug text-foreground shadow-sm">
+            <div role="status" data-map-ui="" className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-lg border border-border bg-surface py-1.5 pr-1.5 pl-3 text-[13px] leading-snug text-foreground shadow-sm">
               <p>
                 <strong className="font-semibold">Harita görüntüsü yüklenemedi.</strong> <span className="text-muted-foreground">{failText}</span>
               </p>
@@ -94,8 +100,8 @@ export function MapFrame({
           )}
         </div>
       )}
-      {(onZoom || onHome || onExpand) && (
-        <div role="group" aria-label="Harita düğmeleri" className="absolute top-3 right-3 z-[500] flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+      {!broken && (onZoom || onHome || onExpand) && (
+        <div role="group" data-map-ui="" aria-label="Harita düğmeleri" className="absolute top-3 right-3 z-[500] flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
           {onZoom && (
             <>
               <button type="button" className={TOOL} aria-label="Yakınlaştır" title="Yakınlaştır" onClick={() => onZoom(1)}>

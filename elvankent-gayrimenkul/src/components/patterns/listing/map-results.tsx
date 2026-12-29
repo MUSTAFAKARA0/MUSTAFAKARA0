@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { List, Map as MapIcon, MapPin } from 'lucide-react';
 import { MAP_GROUND } from '@/components/common/maps/ground';
+import { MapUnavailable } from '@/components/common/maps/map-unavailable';
+import { useChunk } from '@/components/common/maps/use-chunk';
 import { MediaImage } from '@/components/common/media-image';
 import type { MapPoint } from '@/components/patterns/contracts';
 import { FavoriteButton } from '@/components/property/property-actions';
@@ -15,7 +17,7 @@ import type { PropertyCard } from '@/modules/properties/types';
 
 // Harita (Leaflet) bu desenin içinden ayrıca tembel yüklenir: liste anında çizilir, harita
 // masaüstünde hemen, telefonda yalnızca "Harita" seçilince indirilir
-const ResultsMap = lazy(() => import('@/components/patterns/listing/map-results-map'));
+const loadResultsMap = () => import('@/components/patterns/listing/map-results-map');
 
 const MARKER = 'karay-pattern:listing/map-results';
 
@@ -48,6 +50,8 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
   }, []);
   const located = new Set(points.map((p) => p.id));
   const showMap = desktop || mode === 'map';
+  const { chunk, failed, retry } = useChunk(loadResultsMap, showMap);
+  const ResultsMap = chunk?.default;
 
   return (
     <div data-pattern={MARKER} className="kp-map-results">
@@ -109,13 +113,12 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
         </div>
         <div className={cn('min-w-0', mode === 'list' && 'hidden lg:block')}>
           <div className="kp-map-pane relative isolate overflow-hidden lg:sticky lg:top-24">
-            {showMap ? (
-              <Suspense fallback={<MapPlaceholder />}>
-                <ResultsMap items={items} points={points} active={active} onSelect={setActive} attribution={attribution} maxZoom={maxZoom} />
-              </Suspense>
+            {showMap && ResultsMap ? (
+              <ResultsMap items={items} points={points} active={active} onSelect={setActive} attribution={attribution} maxZoom={maxZoom} />
             ) : (
               <MapPlaceholder />
             )}
+            {showMap && failed && <MapUnavailable onRetry={retry} />}
             {points.length === 0 && (
               <p className="absolute top-3 right-[4.25rem] left-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-foreground shadow-sm">
                 Bu sonuçlar için haritada gösterilebilecek konum yok.

@@ -27,6 +27,13 @@ export function onPress(marker: Marker, press: () => void) {
   });
 }
 
+/** İşaret yazısının ekrandaki genişliği (haritanın o anki yazı tipiyle). `css`: map.css'teki yazı boyu ve ağırlığı */
+export function labelMeasure(el: HTMLElement, css: string): (text: string) => number {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (ctx) ctx.font = `${css} ${getComputedStyle(el).fontFamily}`;
+  return (text) => ctx?.measureText(text).width ?? text.length * 8;
+}
+
 /** Bütün haritaların ortak kurulumu: /api/tiles döşemeleri, ölçek, kaynak yazısı, döşeme durumu. Düğmeler React'tedir (map-frame) */
 export function createBaseMap(L: Leaflet, el: HTMLElement, o: BaseMapOptions): { map: LeafletMap; tiles: TileLayer } {
   const still = prefersReducedMotion();
