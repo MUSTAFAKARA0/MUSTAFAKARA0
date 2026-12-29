@@ -31,6 +31,7 @@ export function MapFrame({
   toggle,
   failing,
   broken,
+  pending,
   failText,
   onRetry,
   onZoom,
@@ -49,6 +50,8 @@ export function MapFrame({
   failing: boolean;
   /** Harita hiç kurulamadı: çalışmayacak düğmeler çıkmaz, işaretten söz edilmez */
   broken: boolean;
+  /** Kurulum yeniden deneniyor */
+  pending: boolean;
   failText: string;
   onRetry: () => void;
   onZoom?: (delta: 1 | -1) => void;
@@ -67,7 +70,7 @@ export function MapFrame({
       }}
     >
       {children}
-      {broken && <MapUnavailable onRetry={onRetry} />}
+      <MapUnavailable failed={broken} pending={pending} onRetry={onRetry} />
       {!broken && (toggle || failing) && (
         <div className="pointer-events-none absolute top-3 right-[4.25rem] left-3 z-[500] flex flex-col items-start gap-2">
           {toggle && (

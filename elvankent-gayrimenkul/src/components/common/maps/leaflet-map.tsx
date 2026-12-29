@@ -5,7 +5,7 @@ import type { LayerGroup, Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './map.css';
 import { clusterPixels } from '@/modules/maps/cluster';
-import { layoutLabels } from '@/modules/maps/label-layout';
+import { layoutLabels, type Box } from '@/modules/maps/label-layout';
 import type { MapListing } from '@/modules/maps/types';
 import { createBaseMap, labelMeasure, onPress, prefersReducedMotion } from './base-map';
 import { ListingPeek } from './listing-peek';
@@ -51,8 +51,10 @@ const PIN_HTML =
 /** Yazının dışında kalan: iç boşluk, çerçeve ve aradaki en az boşluk */
 const NEAR_EXTRA = 26;
 const NEAR_HEIGHT = 32;
-/** Etiket boş yer ararken noktasından en çok bu kadar (px) uzaklaşır; noktasına ince çizgiyle bağlı kalır */
+/** Etiket boş yer ararken noktasından en çok bu kadar (px) uzaklaşır; noktasına ince çizgiyle bağlı kalır. Yer yoksa yazısız noktaya döner */
 const MAX_SHIFT = 110;
+/** Yazısız noktanın basılabilir kutusu */
+const DOT = 24;
 const METERS_PER_DEGREE = 111_320;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -72,6 +74,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
   const [ready, setReady] = useState(false);
   const [failing, setFailing] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [showNearby, setShowNearby] = useState(true);
   const [peek, setPeek] = useState<readonly MapListing[] | null>(null);
@@ -89,10 +92,14 @@ export default function LeafletMapView(props: LeafletMapProps) {
     (async () => {
       const L = await import('leaflet').then((m) => m.default, () => null);
       if (!L) {
-        if (!cancelled) setBroken(true);
+        if (cancelled) return;
+        setBroken(true);
+        setPending(false);
         return;
       }
       if (cancelled || !box.current || mapRef.current) return;
+      setBroken(false);
+      setPending(false);
       const { map, tiles } = createBaseMap(L, box.current, { center: [center.lat, center.lng], zoom, attribution, maxZoom, passive, wheel, onTiles: setFailing });
       leafletRef.current = L;
       mapRef.current = map;
@@ -186,29 +193,41 @@ export default function LeafletMapView(props: LeafletMapProps) {
     const arrange = () => {
       const root = map.getContainer().parentElement;
       if (!root) return;
-      for (const { el } of drawn) for (const v of ['--km-dx', '--km-dy']) el.style.removeProperty(v);
+      for (const { el } of drawn) {
+        el.classList.remove('km-near-dot');
+        for (const v of ['--km-dx', '--km-dy']) el.style.removeProperty(v);
+      }
       const frame = root.getBoundingClientRect();
       const size = map.getSize();
-      const shown = drawn.filter(({ marker }) => {
+      const shown = drawn.flatMap(({ marker, el }, i) => {
         const p = map.latLngToContainerPoint(marker.getLatLng());
-        return p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
+        const inside = p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
+        // Noktası görünümün dışında kalan etiket yarım görünmez; klavyeyle gelince harita ona kayar
+        el.classList.toggle('km-near-off', !inside);
+        return inside ? [{ id: String(i), el, x: frame.left + p.x, y: frame.top + p.y, rect: el.getBoundingClientRect() }] : [];
       });
-      const obstacles = [...root.querySelectorAll('.km-label, .km-pin, [data-map-ui], .leaflet-control-scale, .leaflet-control-attribution')].map((e) => e.getBoundingClientRect());
-      const shifts = layoutLabels(shown.map(({ el }, i) => ({ id: String(i), rect: el.getBoundingClientRect() })), obstacles, frame, MAX_SHIFT);
-      for (const { el } of drawn) el.classList.add('km-near-off');
-      shown.forEach(({ el }, i) => {
-        const shift = shifts.get(String(i));
-        if (!shift) return;
-        el.classList.remove('km-near-off');
-        el.style.setProperty('--km-dx', `${shift.dx}px`);
-        el.style.setProperty('--km-dy', `${shift.dy}px`);
+      const obstacles: Box[] = [...root.querySelectorAll('.km-label, .km-pin, [data-map-ui], .leaflet-control-scale, .leaflet-control-attribution')].map((e) => e.getBoundingClientRect());
+      const labels = layoutLabels(shown, obstacles, frame, MAX_SHIFT);
+      const placed = shown.flatMap(({ id, rect }) => {
+        const s = labels.get(id);
+        return s ? [{ left: rect.left + s.dx, right: rect.right + s.dx, top: rect.top + s.dy, bottom: rect.bottom + s.dy }] : [];
+      });
+      // Etikete yer yoksa ilan kaybolmaz: en yakın boşluğa basılabilir küçük nokta
+      const rest = shown.filter(({ id }) => !labels.get(id)).map(({ id, x, y }) => ({ id, rect: { left: x - DOT / 2, right: x + DOT / 2, top: y - DOT / 2, bottom: y + DOT / 2 } }));
+      const dots = layoutLabels(rest, [...obstacles, ...placed], frame, Infinity);
+      for (const { id, el } of shown) {
+        const label = labels.get(id);
+        const { dx, dy } = label ?? dots.get(id) ?? { dx: 0, dy: 0 };
+        el.classList.toggle('km-near-dot', !label);
+        el.style.setProperty('--km-dx', `${dx}px`);
+        el.style.setProperty('--km-dy', `${dy}px`);
         const lead = el.querySelector<HTMLElement>('.km-lead');
-        if (!lead) return;
-        const [x, y] = [-shift.dx, el.offsetHeight / 2 - shift.dy];
-        lead.hidden = !shift.dx && !shift.dy;
+        if (!lead) continue;
+        const [x, y] = [-dx, (label ? el.offsetHeight / 2 : 0) - dy];
+        lead.hidden = !dx && !dy;
         lead.style.width = `${Math.hypot(x, y)}px`;
         lead.style.rotate = `${Math.atan2(y, x)}rad`;
-      });
+      }
     };
     const draw = () => {
       layer.clearLayers();
@@ -217,9 +236,13 @@ export default function LeafletMapView(props: LeafletMapProps) {
       for (const c of clusterPixels(pixels, (ids) => ({ width: measure(textOf(ids)) + NEAR_EXTRA, height: NEAR_HEIGHT }))) {
         const items = c.ids.map((id) => byId.get(id) as MapListing);
         const text = textOf(c.ids);
-        const icon = L.divIcon({ className: 'km-near-icon', html: `<i class="km-lead" hidden></i><span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
-        const marker = L.marker(map.unproject([c.x, c.y], map.getZoom()), { icon, keyboard: true, riseOnHover: true }).addTo(layer);
+        const icon = L.divIcon({ className: 'km-near-icon', html: `<i class="km-lead${items.length === 1 && !items[0].approximate ? ' km-lead-exact' : ''}" hidden></i><span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
+        const marker = L.marker(map.unproject([c.x, c.y], map.getZoom()), { icon, keyboard: true, riseOnHover: true, autoPanOnFocus: false }).addTo(layer);
         const el = marker.getElement();
+        // Leaflet odaklanan işareti tam kenara getirir (düğmelerin altına); görünüm dışındaki ortalanır
+        el?.addEventListener('focus', () => {
+          if (el.classList.contains('km-near-off')) map.panTo(marker.getLatLng(), { animate: !prefersReducedMotion() });
+        });
         el?.setAttribute('aria-label', items.length === 1 ? `${items[0].title}, ${items[0].priceLabel}` : `Öteki ${items.length} ilan`);
         onPress(marker, () => openPeek(items, el ?? null));
         if (el) drawn.push({ marker, el });
@@ -248,11 +271,12 @@ export default function LeafletMapView(props: LeafletMapProps) {
         mapRef={box}
         className={className}
         failing={failing}
-        failText={mode === 'pin' ? 'İşaretin yeri doğrudur.' : 'Daire yaklaşık alanı gösterir.'}
+        failText={mode === 'area' ? 'Daire yaklaşık alanı gösterir.' : ghost ? '' : 'İşaretin yeri doğrudur.'}
         broken={broken}
+        pending={pending}
         onRetry={() => {
           if (!broken) return void tilesRef.current?.redraw();
-          setBroken(false);
+          setPending(true);
           setAttempt((n) => n + 1);
         }}
         onZoom={passive ? undefined : (d) => mapRef.current?.setZoom(mapRef.current.getZoom() + d, animate())}
@@ -280,7 +304,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
         }
         overlay={peek && <ListingPeek items={peek} onClose={closePeek} />}
       >
-        <div ref={box} role={passive ? 'img' : 'application'} aria-label={ariaLabel} className="h-full w-full" />
+        <div ref={box} data-map-canvas="" tabIndex={passive ? undefined : -1} role={passive ? 'img' : 'application'} aria-label={ariaLabel} className="h-full w-full" />
       </MapFrame>
       {expand && (
         <MapDialog open={expanded} onClose={() => setExpanded(false)} onClosed={() => expander.current?.focus()} title={expand.title} note={expand.note}>

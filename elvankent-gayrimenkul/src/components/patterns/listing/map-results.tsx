@@ -50,7 +50,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
   }, []);
   const located = new Set(points.map((p) => p.id));
   const showMap = desktop || mode === 'map';
-  const { chunk, failed, retry } = useChunk(loadResultsMap, showMap);
+  const { chunk, failed, pending, retry } = useChunk(loadResultsMap, showMap);
   const ResultsMap = chunk?.default;
 
   return (
@@ -118,7 +118,7 @@ export default function MapResults({ items, points, attribution, maxZoom, childr
             ) : (
               <MapPlaceholder />
             )}
-            {showMap && failed && <MapUnavailable onRetry={retry} />}
+            <MapUnavailable failed={showMap && failed} pending={pending} onRetry={retry} />
             {points.length === 0 && (
               <p className="absolute top-3 right-[4.25rem] left-3 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-foreground shadow-sm">
                 Bu sonuçlar için haritada gösterilebilecek konum yok.

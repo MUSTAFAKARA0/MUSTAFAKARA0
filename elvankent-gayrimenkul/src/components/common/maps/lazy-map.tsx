@@ -15,7 +15,7 @@ const loadMap = () => import('./leaflet-map');
 export function LazyMap({ className, isolation = 'isolate', ...props }: LeafletMapProps & { /** Katman yalıtımı sınıfı */ isolation?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const { chunk, failed, retry } = useChunk(loadMap, visible);
+  const { chunk, failed, pending, retry } = useChunk(loadMap, visible);
   const LeafletMapView = chunk?.default;
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function LazyMap({ className, isolation = 'isolate', ...props }: LeafletM
     // isolate: harita katmanları (z-index 400-1000) üstüne açılan seçim listesini örtmesin
     <div ref={ref} className={cn('relative', isolation, className)}>
       {LeafletMapView ? <LeafletMapView {...props} className="h-full w-full" /> : <Placeholder />}
-      {failed && <MapUnavailable onRetry={retry} />}
+      <MapUnavailable failed={failed} pending={pending} onRetry={retry} />
     </div>
   );
 }

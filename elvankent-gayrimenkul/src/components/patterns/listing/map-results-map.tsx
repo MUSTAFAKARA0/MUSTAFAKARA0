@@ -19,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Yazının dışında kalan: iç boşluk, çerçeve, kümenin gölgesi ve iki işaret arasındaki en az boşluk */
 const PIN_EXTRA = 32;
 const PIN_HEIGHT = 36;
-/** Bu ölçekte de ayrılmayan ilanlar aynı noktadadır: yakınlaşmak yerine liste açılır */
+/** Bu ölçekte de yazıları ayrılmayan ilanlar (aynı nokta ya da birkaç bina ara) için yakınlaşmak yerine liste açılır */
 const CLOSEST_ZOOM = 17;
 
 interface Drawn {
@@ -57,6 +57,7 @@ export default function ResultsMap({
   const opener = useRef<HTMLElement | null>(null);
   const [failing, setFailing] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [peek, setPeek] = useState<readonly MapListing[] | null>(null);
 
@@ -107,10 +108,14 @@ export default function ResultsMap({
     (async () => {
       const L = await import('leaflet').then((m) => m.default, () => null);
       if (!L) {
-        if (!cancelled) setBroken(true);
+        if (cancelled) return;
+        setBroken(true);
+        setPending(false);
         return;
       }
       if (cancelled || !box.current) return;
+      setBroken(false);
+      setPending(false);
       if (!mapRef.current) {
         const base = createBaseMap(L, box.current, { center: [39, 35], zoom: 5, attribution, maxZoom, onTiles: setFailing });
         mapRef.current = base.map;
@@ -232,11 +237,12 @@ export default function ResultsMap({
       mapRef={box}
       className="h-full w-full"
       failing={failing}
-      failText="İlan işaretleri doğrudur."
+      failText="İlan işaretleri yine de gösteriliyor."
       broken={broken}
+      pending={pending}
       onRetry={() => {
         if (!broken) return void tilesRef.current?.redraw();
-        setBroken(false);
+        setPending(true);
         setAttempt((n) => n + 1);
       }}
       onZoom={(d) => mapRef.current?.setZoom(mapRef.current.getZoom() + d, { animate: !prefersReducedMotion() })}
@@ -245,7 +251,7 @@ export default function ResultsMap({
       onEscape={peek ? closePeek : undefined}
       overlay={peek && <ListingPeek items={peek} onClose={closePeek} onActive={onSelect} />}
     >
-      <div ref={box} role="application" aria-label="İlanların haritası" className="h-full w-full" />
+      <div ref={box} data-map-canvas="" tabIndex={-1} role="application" aria-label="İlanların haritası" className="h-full w-full" />
     </MapFrame>
   );
 }
