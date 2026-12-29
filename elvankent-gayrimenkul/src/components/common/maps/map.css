@@ -1,0 +1,187 @@
+/* Harita katmanlarının biçimi. Yalnız harita koduyla birlikte iner (leaflet-map, map-results-map); renk, köşe ve yazı tipi tema
+   belirteçlerinden gelir, sitenin ana CSS'ine girmez. */
+.km-root .leaflet-container {
+  background: none;
+  font-family: var(--font-sans);
+}
+.km-dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.7);
+}
+.km-root path.km-area {
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 7 6;
+  stroke-linecap: round;
+  fill: var(--primary);
+  fill-opacity: 0.13;
+}
+.km-dark path.km-area {
+  stroke: var(--primary-ink);
+  fill: var(--primary-ink);
+}
+.km-pin-icon,
+.km-label-icon,
+.km-near-icon,
+.km-price-icon {
+  width: 0 !important;
+  height: 0 !important;
+  background: none;
+  border: 0;
+}
+.km-pin {
+  position: absolute;
+  left: -20px;
+  top: -50px;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.28));
+}
+.km-pin .km-pin-body {
+  fill: var(--primary);
+  stroke: var(--surface);
+}
+.km-pin .km-pin-glyph {
+  fill: var(--primary-fg);
+}
+.km-ghost .km-pin {
+  opacity: 0.55;
+}
+/* Sürüklenen iğnenin dokunma alanı */
+.km-grab {
+  width: 44px !important;
+  height: 54px !important;
+  background: none;
+  border: 0;
+  cursor: grab;
+}
+.km-grab .km-pin {
+  left: 2px;
+  top: 2px;
+}
+.km-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md, 6px);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 12.5px/1.45 var(--font-sans);
+}
+.km-label-pin {
+  transform: translate(-50%, 7px);
+  border-color: var(--border);
+}
+.km-near {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md, 6px);
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  color: var(--muted-foreground);
+  font: 600 12px/1.4 var(--font-sans);
+}
+/* Görünen iğne küçük, dokunma alanı 44 px */
+.km-near::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.km-near-approx {
+  border-style: dashed;
+}
+.km-near-icon:hover .km-near,
+.km-near-icon:focus-visible .km-near,
+.km-near-open .km-near {
+  border-color: var(--primary);
+  background: var(--surface);
+  color: var(--foreground);
+}
+.km-near-icon:focus-visible,
+.km-price-icon:focus-visible,
+.km-grab:focus-visible {
+  outline: none;
+}
+.km-near-icon:focus-visible .km-near,
+.km-grab:focus-visible .km-pin {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Sonuç haritasının fiyat işaretleri ve kümeleri */
+.km-root path.km-area-soft {
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+  fill-opacity: 0.08;
+}
+.km-root .km-price {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 12.5px/1.4 var(--font-sans);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+}
+.km-price::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.km-root .km-cluster {
+  border-color: var(--primary);
+  box-shadow:
+    3px 3px 0 -1px var(--surface),
+    3px 3px 0 0 var(--primary);
+}
+.km-root .kp-pin-active,
+.km-root .km-cluster-active,
+.km-price-icon:hover .km-price.km-price,
+.km-price-icon:focus-visible .km-price.km-price {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.km-price-icon:focus-visible .km-price {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.km-root .leaflet-container:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+.km-root .leaflet-control-attribution {
+  padding: 1px 7px;
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.km-root .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+.km-root .leaflet-control-scale {
+  margin: 0 0 9px 10px;
+}
+.km-root .leaflet-control-scale-line {
+  border-color: var(--foreground);
+  color: var(--foreground);
+  font: 600 11px/1.25 var(--font-sans);
+  text-shadow: none;
+  padding: 2px 6px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+}

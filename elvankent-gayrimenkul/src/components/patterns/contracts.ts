@@ -1,5 +1,6 @@
 import type { SectionOverride } from '@/components/home/sections';
 import type { HomeData } from '@/components/site/site-home';
+import type { MapListing } from '@/modules/maps/types';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
 import type { SearchOptions } from '@/modules/properties/search-types';
 import type { ListingPreset, ListingQuery } from '@/modules/properties/filters';
@@ -130,6 +131,8 @@ export interface MapPoint {
   precision: 'exact' | 'approximate' | 'neighborhood';
   /** Nokta ilçe merkezidir (mahallenin noktası yok) */
   atDistrictCenter?: boolean;
+  /** Nokta il merkezidir (ilçenin de noktası yok) */
+  atCityCenter?: boolean;
 }
 
 export interface MapPatternProps {
@@ -137,6 +140,12 @@ export interface MapPatternProps {
   mode: 'pin' | 'area';
   radiusMeters?: number;
   zoom?: number;
+  /** Bölgenin haritadaki adı */
+  label?: string;
+  /** Aynı ofisin çevredeki ilanları (soluk fiyat iğneleri) */
+  nearby?: readonly MapListing[];
+  /** Tam ekran haritanın başlığı ve açıklaması; yoksa düğme çıkmaz */
+  expand?: { title: string; note?: string };
   attribution: string;
   maxZoom?: number;
   ariaLabel: string;
