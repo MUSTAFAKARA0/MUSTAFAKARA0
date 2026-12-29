@@ -522,7 +522,10 @@ test('TT-07 G-6: müşterisi devredilen görevin bildirimi danışmanın zilinde
 
   await page.goto('/admin/bugun');
   await expect(page.getByRole('main')).not.toContainText('Deneme devredilen müşteri işi');
+  // Satırları zilin tam isteği siler: yanıt gelmeden zil hâlâ yükleniyordur ve veritabanı eskidir
+  const synced = page.waitForResponse((r) => r.url().endsWith('/api/admin/bildirimler?tam=1'));
   await page.getByRole('button', { name: /^Bildirimler/ }).click();
+  expect((await synced).ok()).toBe(true);
   await expect(page.getByRole('dialog', { name: 'Bildirimler' }).or(page.getByLabel('Bildirimler', { exact: true }).last())).toBeVisible();
   await expect(list.getByRole('button', { name: /Geciken görev/ })).toHaveCount(0);
   await expect(page.getByText('Deneme devredilen müşteri işi')).toHaveCount(0);
