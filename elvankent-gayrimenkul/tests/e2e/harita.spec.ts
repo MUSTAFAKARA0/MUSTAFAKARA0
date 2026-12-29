@@ -17,7 +17,8 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  HR-06  Panel önizlemesi seçime göre anında değişir; "Sadece mahalle"de gerçek nokta önizlemeye girmez; ilçe merkezine dönmek noktayı değiştirmez
  *  HR-08  Sonuç haritasında hiçbir ölçekte iki işaret üst üste binmez (ekrandaki gerçek genişlikle)
  *  HR-09  İlan sayfasında öteki ilan etiketleri bölge adının, kendi iğnenin, kutunun ve düğmelerin altında kalmaz; uzak ilanlar "Bu çevrede"
- *  HR-10  Harita kodu inmezse sayfa ayakta kalır: uyarı ve çalışan "yeniden dene"
+ *  HR-10  Harita kodu inmezse sayfa ayakta kalır: uyarı ve çalışan "yeniden dene"; başka yoldan toparlanınca da uyarı kalmaz
+ *  HR-12  Etikete yer yoksa ilan kaybolmaz: basılabilir, adı okunan küçük nokta kalır
  *  HR-11  Salt okunur panelde noktasız ilan iğne göstermez
  *  HR-07  Gizlilik: gerçek nokta ziyaretçiye giden hiçbir yanıtta (HTML, veri, döşeme adresi) yok
  */
@@ -33,7 +34,7 @@ test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızc
 test.skip(!!dbUrl && !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl), 'DB_URL yerel değil');
 
 const RUN = randomBytes(3).toString('hex');
-const HOST = { std: `hr-${RUN}.e2e.test`, map: `hrm-${RUN}.e2e.test`, sik: `hrs-${RUN}.e2e.test` };
+const HOST = { std: `hr-${RUN}.e2e.test`, map: `hrm-${RUN}.e2e.test`, sik: `hrs-${RUN}.e2e.test`, dar: `hrd-${RUN}.e2e.test` };
 const PASSWORD = `Hr-${randomBytes(6).toString('hex')}-7c`;
 const EMAIL = `hr-${RUN}@example.test`;
 const VIEWER = `hrv-${RUN}@example.test`;
@@ -108,6 +109,9 @@ test.beforeAll(async () => {
   const sik = await office('sik', 'map-first');
   for (let i = 0; i < 11; i++) await listing(sik, `sik${i}`, 18_500_000 + i * 100_000, { latitude: 39.94 + (i % 3) * 0.0042, longitude: 32.6 + i * 0.0047, precision: 'exact' });
   await listing(sik, 'yani', 9_000_000, { latitude: 39.94, longitude: 32.6, precision: 'exact' });
+  // Birbirine değmeyen ama küçük haritada hepsine yer olmayan ilanlar: 3 sütun, 4 satır; ortadaki kendi ilan
+  const dar = await office('dar', 'map-first');
+  for (let i = 0; i < 12; i++) await listing(dar, `dar${i}`, 18_500_000 + i * 100_000, { latitude: 39.95 + (Math.floor(i / 3) - 1) * 0.0013, longitude: 32.64 + ((i % 3) - 1) * 0.0036, precision: 'exact' });
   const v = await service!.auth.admin.createUser({ email: VIEWER, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Harita İzleyen' } });
   if (v.error) throw v.error;
   S.viewer = v.data.user.id;
@@ -308,6 +312,27 @@ test('HR-06 panel: "Ziyaretçi böyle görecek" seçime göre anında değişir'
   await expect(preview).toContainText('Yaklaşık: ilçe merkezi');
 });
 
+/** Öteki ilanların görünümdeki noktaları: `lost` ekranda izi olmayan ya da başka bir şeyin örttüğü işaretler */
+const nearbyInView = (page: Page) =>
+  page.evaluate(() => {
+    const box = document.querySelector('[role="application"]')!.getBoundingClientRect();
+    const pane = document.querySelector('.leaflet-map-pane')!.getBoundingClientRect();
+    const lost: string[] = [];
+    let count = 0;
+    let dots = 0;
+    for (const icon of document.querySelectorAll<HTMLElement>('.km-near-icon')) {
+      const at = new DOMMatrix(icon.style.transform);
+      const [x, y] = [pane.left + at.m41, pane.top + at.m42];
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      count += 1;
+      const mark = icon.querySelector('.km-near')!.getBoundingClientRect();
+      if (icon.classList.contains('km-near-dot')) dots += 1;
+      const top = document.elementFromPoint(mark.left + mark.width / 2, mark.top + mark.height / 2);
+      if (getComputedStyle(icon).opacity !== '1' || mark.width < 8 || !top || !icon.contains(top)) lost.push(icon.getAttribute('aria-label') ?? '?');
+    }
+    return { count, dots, lost };
+  });
+
 test('HR-08 sonuç haritasında hiçbir ölçekte iki işaret üst üste binmez', async ({ page }) => {
   await tiles(page, true);
   for (const width of [1440, 390]) {
@@ -336,10 +361,14 @@ test('HR-09 öteki ilan etiketleri hiçbir şeyin altında kalmaz; uzak ilanlar 
     const map = await openMap(page, 'sik0', 'sik');
     const own = map.getByRole('button', { name: /^Harita ilanı yani/ });
     await expect(own).toBeVisible();
+    await map.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const first = await nearbyInView(page);
+    expect(first.count).toBeGreaterThan(1);
+    expect(first.lost, `${width} px: görünümde olup görünmeyen öteki ilan`).toEqual([]);
     for (const step of ['', 'Uzaklaştır', 'Uzaklaştır', 'Uzaklaştır', 'Yakınlaştır', 'Konuma dön']) {
       if (step) await page.getByRole('button', { name: step }).click();
       await page.waitForTimeout(450);
-      expect(await overlaps(page, '.km-near', ui), `${width} px, ${step || 'ilk ölçek'}`).toEqual([]);
+      expect(await overlaps(page, '.km-near-icon', ui), `${width} px, ${step || 'ilk ölçek'}`).toEqual([]);
     }
     await expect(own).toHaveCSS('opacity', '1');
     // Kaydırınca da
@@ -347,14 +376,51 @@ test('HR-09 öteki ilan etiketleri hiçbir şeyin altında kalmaz; uzak ilanlar 
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(700);
-    expect(await overlaps(page, '.km-near', ui), `${width} px, kaydırınca`).toEqual([]);
+    expect(await overlaps(page, '.km-near-icon', ui), `${width} px, kaydırınca`).toEqual([]);
   }
+  // Görünüm dışındaki ilan klavyeyle gelince harita ona kayar; etiketi görünür ve örtülmez
+  const away = page.locator('.km-near-off').last();
+  const name = (await away.getAttribute('aria-label'))!;
+  await away.evaluate((e: HTMLElement) => e.focus());
+  await page.waitForTimeout(700);
+  await expect(page.getByRole('button', { name })).toHaveCSS('opacity', '1');
+  expect((await nearbyInView(page)).lost).toEqual([]);
+  expect(await overlaps(page, '.km-near-icon', ui)).toEqual([]);
   for (let i = 0; i < 3; i++) {
     await page.getByRole('button', { name: 'Uzaklaştır' }).click();
     await page.waitForTimeout(450);
   }
   await page.getByRole('button', { name: /^Öteki \d+ ilan$/ }).first().click();
   await expect(page.getByRole('dialog', { name: /^Bu çevrede \d+ ilan$/ })).toBeVisible();
+});
+
+test('HR-12 etikete yer yoksa ilan basılabilir noktaya döner, kaybolmaz', async ({ page }) => {
+  await tiles(page, false);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(site('dar', `/ilan/${S.slug.dar4}`));
+  // Alçak harita: düğmeler ve uyarı yerin çoğunu tutar
+  await page.locator('.kp-detail-mapbox').evaluate((e: HTMLElement) => e.style.setProperty('height', '300px', 'important'));
+  const map = page.getByRole('application', { name: /konumu$/ });
+  await expect(map).toBeVisible();
+  await map.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  let dots = 0;
+  for (const step of ['', 'Uzaklaştır', 'Uzaklaştır']) {
+    if (step) await page.getByRole('button', { name: step }).click();
+    await page.waitForTimeout(450);
+    const seen = await nearbyInView(page);
+    expect(seen.lost, step).toEqual([]);
+    expect(await overlaps(page, '.km-near-icon', '.km-label, .km-pin, [data-map-ui]'), step).toEqual([]);
+    if (!seen.dots || dots) continue;
+    dots = seen.dots;
+    const dot = page.locator('.km-near-dot').first();
+    await expect(dot).toHaveAttribute('aria-label', /ilan/);
+    const size = (await dot.boundingBox())!;
+    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(24);
+    await dot.click();
+    await expect(page.locator('[data-map-peek]')).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  expect(dots, 'dar haritada nokta oluşmadı: test bir şey sınamıyor').toBeGreaterThan(0);
 });
 
 for (const part of ['harita bileşeni', 'Leaflet'] as const) {
@@ -382,11 +448,44 @@ for (const part of ['harita bileşeni', 'Leaflet'] as const) {
       await expect(note).toBeVisible();
       await expect(note).not.toContainText('doğrudur');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-      await page.unroute(chunks);
-      await note.getByRole('button', { name: 'Yeniden dene' }).click();
       const map = page.getByRole('application', { name });
-      await expect(map.locator('.km-pin, .km-price').first()).toBeVisible();
+      const drawn = map.locator('.km-pin, .km-price').first();
+      // Yeniden de inmezse düğme ve odak yerinde kalır
+      const retry = note.getByRole('button');
+      await retry.focus();
+      await page.keyboard.press('Enter');
+      await expect(retry).toHaveText('Yeniden dene');
+      await expect(retry).toBeFocused();
+      await page.unroute(chunks);
+      await page.keyboard.press('Enter');
+      await expect(drawn).toBeVisible();
       await expect(note).toHaveCount(0);
+      // Odak sayfa başına düşmez, haritaya geçer
+      await expect(map).toBeFocused();
+      if (!results) continue;
+
+      // Liste → Harita ile toparlanınca uyarı kalmaz
+      await page.goto(site('map', '/ilanlar'), { waitUntil: 'networkidle' });
+      await block();
+      await open();
+      await expect(note).toBeVisible();
+      await page.unroute(chunks);
+      await page.getByRole('radio', { name: 'Liste' }).click();
+      await open();
+      await expect(drawn).toBeVisible();
+      await expect(note).toHaveCount(0);
+
+      // Süzgeç değişince harita yerinde kalır ve kitaplığı yeniden ister; toparlanınca uyarı kalmaz, düğmeler gelir
+      if (part !== 'Leaflet') continue;
+      await page.goto(site('map', '/ilanlar'), { waitUntil: 'networkidle' });
+      await block();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(note).toBeVisible();
+      await page.unroute(chunks);
+      await page.getByRole('radiogroup', { name: 'İlan türü' }).getByRole('radio', { name: 'Satılık' }).click();
+      await expect(drawn).toBeVisible();
+      await expect(note).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Yakınlaştır' })).toBeVisible();
     }
   });
 }
