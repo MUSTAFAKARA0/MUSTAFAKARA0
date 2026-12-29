@@ -111,12 +111,12 @@ function PlaceIdentity({ p, preview }: PanelProps) {
   return (
     <div>
       <h3 className="text-[13px] font-semibold text-muted-foreground">Bu konum hakkında</h3>
-      <ol aria-label="İl, ilçe ve mahalle" className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
+      <ol aria-label="İl, ilçe ve mahalle" className="mt-1 flex flex-wrap items-center gap-x-1.5">
         {parents.map((x, i) => (
-          <li key={x.name} className="flex items-baseline gap-x-1.5 text-[14px] text-muted-foreground">
+          <li key={x.name} className="flex min-h-11 items-center gap-x-1.5 text-[14px] text-muted-foreground">
             {i > 0 && <span aria-hidden>›</span>}
             {x.href && !preview ? (
-              <Link href={x.href} className="py-1 underline-offset-4 hover:text-foreground hover:underline">
+              <Link href={x.href} className="inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:text-foreground hover:underline">
                 {x.name}
               </Link>
             ) : (
@@ -124,7 +124,7 @@ function PlaceIdentity({ p, preview }: PanelProps) {
             )}
           </li>
         ))}
-        <li className="w-full font-display text-[1.6rem] leading-tight [overflow-wrap:anywhere]">{p.neighborhoodName ?? (p.districtName || p.cityName)}</li>
+        <li className="-mt-1.5 w-full font-display text-[1.6rem] leading-tight [overflow-wrap:anywhere]">{p.neighborhoodName ?? (p.districtName || p.cityName)}</li>
       </ol>
       {display ? (
         <>
