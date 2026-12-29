@@ -15,6 +15,10 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  HR-04  Öteki ilanlar: soluk fiyat iğnesi, aç / kapa, küçük kart; Esc yalnız kartı kapatır
  *  HR-05  Sonuç haritası: aynı noktadaki üç ilan tek küme, tıklayınca liste, oklarla gezilir; listede üstüne gelinen ilanın kümesi vurgulanır
  *  HR-06  Panel önizlemesi seçime göre anında değişir; "Sadece mahalle"de gerçek nokta önizlemeye girmez; ilçe merkezine dönmek noktayı değiştirmez
+ *  HR-08  Sonuç haritasında hiçbir ölçekte iki işaret üst üste binmez (ekrandaki gerçek genişlikle)
+ *  HR-09  İlan sayfasında öteki ilan etiketleri bölge adının, kendi iğnenin, kutunun ve düğmelerin altında kalmaz; uzak ilanlar "Bu çevrede"
+ *  HR-10  Harita kodu inmezse sayfa ayakta kalır: uyarı ve çalışan "yeniden dene"
+ *  HR-11  Salt okunur panelde noktasız ilan iğne göstermez
  *  HR-07  Gizlilik: gerçek nokta ziyaretçiye giden hiçbir yanıtta (HTML, veri, döşeme adresi) yok
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,9 +33,10 @@ test.skip(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseURL), 'Yalnızc
 test.skip(!!dbUrl && !/^postgres(ql)?:\/\/([^@/]*@)?(127\.0\.0\.1|localhost)(:\d+)?(\/\w+)?$/.test(dbUrl), 'DB_URL yerel değil');
 
 const RUN = randomBytes(3).toString('hex');
-const HOST = { std: `hr-${RUN}.e2e.test`, map: `hrm-${RUN}.e2e.test` };
+const HOST = { std: `hr-${RUN}.e2e.test`, map: `hrm-${RUN}.e2e.test`, sik: `hrs-${RUN}.e2e.test` };
 const PASSWORD = `Hr-${randomBytes(6).toString('hex')}-7c`;
 const EMAIL = `hr-${RUN}@example.test`;
+const VIEWER = `hrv-${RUN}@example.test`;
 test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: [`--host-resolver-rules=MAP *-${RUN}.e2e.test 127.0.0.1`] } });
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
@@ -43,13 +48,13 @@ function ok<T>(r: { data: T; error: unknown }): NonNullable<T> {
 /** Gerçek nokta: yalnız panelde görülebilir. Ondalıkları başka hiçbir yerde geçmez */
 const SECRET = { latitude: 39.953719, longitude: 32.617283 };
 const SECRET_RE = /39\.95371|32\.61728/;
-const S: { orgs: string[]; user?: string; district?: { id: number; city: number; lat: number; lng: number }; slug: Record<string, string>; id: Record<string, string> } = { orgs: [], slug: {}, id: {} };
+const S: { orgs: string[]; user?: string; district?: { id: number; city: number; lat: number; lng: number }; slug: Record<string, string>; id: Record<string, string>; viewer?: string } = { orgs: [], slug: {}, id: {} };
 
 /** 1×1 açık gri PNG: harita görüntüsünün yerine geçer */
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89ez/fwAJZAPkYrG4pQAAAABJRU5ErkJggg==', 'base64');
 const tiles = (page: Page, works: boolean) => page.route('**/api/tiles/**', (r) => (works ? r.fulfill({ contentType: 'image/png', body: TILE }) : r.fulfill({ status: 504 })));
 
-async function office(key: 'std' | 'map', family?: string): Promise<string> {
+async function office(key: keyof typeof HOST, family?: string): Promise<string> {
   const db = service!;
   const now = new Date().toISOString();
   const org = ok(await db.from('organizations').insert({ slug: `hr${key}-${RUN}`, name: `Harita ${key} ${RUN}`, reference_prefix: await freePrefix(db, 'H'), status: 'active' }).select('id').single()).id as string;
@@ -97,8 +102,16 @@ test.beforeAll(async () => {
   await listing(map, 'ayni1', 5_150_000, same);
   await listing(map, 'ayni2', 4_200_000, same);
   await listing(map, 'ayni3', 7_900_000, same);
-  await listing(map, 'uzak', 6_000_000, { latitude: 39.9871, longitude: 32.5512, precision: 'exact' });
+  await listing(map, 'uzak', 6_000_000, { latitude: 39.9791, longitude: 32.5852, precision: 'exact' });
   await listing(map, 'gizli', 8_000_000, { ...SECRET, precision: 'neighborhood' });
+  // Birbirine yakın, fiyat yazısı uzun ilanlar
+  const sik = await office('sik', 'map-first');
+  for (let i = 0; i < 11; i++) await listing(sik, `sik${i}`, 18_500_000 + i * 100_000, { latitude: 39.94 + (i % 3) * 0.0042, longitude: 32.6 + i * 0.0047, precision: 'exact' });
+  await listing(sik, 'yani', 9_000_000, { latitude: 39.94, longitude: 32.6, precision: 'exact' });
+  const v = await service!.auth.admin.createUser({ email: VIEWER, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Harita İzleyen' } });
+  if (v.error) throw v.error;
+  S.viewer = v.data.user.id;
+  ok(await service!.from('organization_members').insert({ organization_id: std, user_id: S.viewer, role: 'viewer', status: 'active' }).select('organization_id'));
   const u = await service!.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Harita Deneme' } });
   if (u.error) throw u.error;
   S.user = u.data.user.id;
@@ -108,18 +121,37 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!service) return;
   for (const id of S.orgs) await service.from('organizations').delete().eq('id', id);
-  if (S.user) await service.auth.admin.deleteUser(S.user);
+  for (const id of [S.user, S.viewer]) if (id) await service.auth.admin.deleteUser(id);
 });
 
-const site = (key: 'std' | 'map', path: string) => `http://${HOST[key]}:${PORT}${path}`;
-async function openMap(page: Page, listingKey: string) {
-  await page.goto(site('std', `/ilan/${S.slug[listingKey]}`));
+const site = (key: keyof typeof HOST, path: string) => `http://${HOST[key]}:${PORT}${path}`;
+async function openMap(page: Page, listingKey: string, key: keyof typeof HOST = 'std') {
+  await page.goto(site(key, `/ilan/${S.slug[listingKey]}`));
   await page.locator('#konum').scrollIntoViewIfNeeded();
   const map = page.getByRole('application', { name: /konumu$/ });
   await expect(map).toBeVisible();
   return map;
 }
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+async function login(page: Page, email: string) {
+  await page.goto('/admin/giris');
+  await page.getByLabel('E-posta').fill(email);
+  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+}
+/** Haritada ekranda görünen işaret yazılarının ve verilen engellerin üst üste binen çiftleri */
+const overlaps = (page: Page, labels: string, obstacles = '') =>
+  page.evaluate(
+    ([l, o]) => {
+      const seen = (sel: string) => (sel ? [...document.querySelectorAll<HTMLElement>(sel)] : []).filter((e) => getComputedStyle(e.closest('.leaflet-marker-icon') ?? e).opacity !== '0').map((e) => ({ t: e.textContent?.trim() || e.className.toString().slice(0, 30), r: e.getBoundingClientRect() }));
+      const a = seen(l!);
+      const all = [...a, ...seen(o!)];
+      return a.flatMap((x, i) => all.slice(i + 1).filter((y) => Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left) > 0.5 && Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top) > 0.5).map((y) => `${x.t} ~ ${y.t}`));
+    },
+    [labels, obstacles],
+  );
 
 test('HR-01 noktası girilmemiş ilanda konum bölümü dolu ve dürüst', async ({ page }) => {
   await tiles(page, true);
@@ -132,6 +164,10 @@ test('HR-01 noktası girilmemiş ilanda konum bölümü dolu ve dürüst', async
   await expect(section.getByText('Yaklaşık: ilçe merkezi')).toBeVisible();
   await expect(section.getByText(/ilanın yeri değildir/)).toBeVisible();
   await expect(section.getByRole('heading', { name: 'Manzara' })).toBeVisible();
+  for (const link of await section.getByRole('link').filter({ hasNotText: /Leaflet|OpenStreetMap/ }).all()) {
+    const size = (await link.boundingBox())!;
+    expect(Math.min(size.width, size.height), await link.innerText()).toBeGreaterThanOrEqual(44);
+  }
   // Girilmemiş bilgi satır üretmez
   await expect(section.getByRole('heading', { name: 'Ulaşım' })).toHaveCount(0);
   await expect(section.getByText('Durağa mesafe')).toHaveCount(0);
@@ -241,11 +277,7 @@ test('HR-05 sonuç haritası: aynı noktadaki üç ilan tek kümede', async ({ p
 
 test('HR-06 panel: "Ziyaretçi böyle görecek" seçime göre anında değişir', async ({ page }) => {
   await tiles(page, true);
-  await page.goto('/admin/giris');
-  await page.getByLabel('E-posta').fill(EMAIL);
-  await page.getByLabel('Şifre', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+  await login(page, EMAIL);
   await page.goto(`/admin/ilanlar/${S.id.yaklasik}?adim=konum`);
   const preview = page.getByRole('region', { name: 'Ziyaretçi böyle görecek' });
   await preview.scrollIntoViewIfNeeded();
@@ -276,6 +308,100 @@ test('HR-06 panel: "Ziyaretçi böyle görecek" seçime göre anında değişir'
   await expect(preview).toContainText('Yaklaşık: ilçe merkezi');
 });
 
+test('HR-08 sonuç haritasında hiçbir ölçekte iki işaret üst üste binmez', async ({ page }) => {
+  await tiles(page, true);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(site('sik', '/ilanlar'));
+    if (width < 1024) await page.getByRole('radio', { name: /Harita/ }).click();
+    const map = page.getByRole('application', { name: 'İlanların haritası' });
+    await expect(map.locator('.km-price').first()).toBeVisible();
+    let clusters = 0;
+    for (const step of ['', 'Uzaklaştır', 'Uzaklaştır', 'Yakınlaştır', 'Yakınlaştır', 'Yakınlaştır']) {
+      if (step) await page.getByRole('button', { name: step }).click();
+      await page.waitForTimeout(450);
+      clusters += await map.locator('.km-cluster').count();
+      expect(await overlaps(page, '.km-price'), `${width} px, ${step || 'ilk ölçek'}`).toEqual([]);
+    }
+    expect(clusters).toBeGreaterThan(0);
+  }
+});
+
+test('HR-09 öteki ilan etiketleri hiçbir şeyin altında kalmaz; uzak ilanlar için "Bu çevrede"', async ({ page }) => {
+  await tiles(page, true);
+  const ui = '.km-label, .km-pin, [data-map-ui]';
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // sik0 ile "yani" aynı noktada: öteki ilan kendi iğnenin altında kalmaz
+    const map = await openMap(page, 'sik0', 'sik');
+    const own = map.getByRole('button', { name: /^Harita ilanı yani/ });
+    await expect(own).toBeVisible();
+    for (const step of ['', 'Uzaklaştır', 'Uzaklaştır', 'Uzaklaştır', 'Yakınlaştır', 'Konuma dön']) {
+      if (step) await page.getByRole('button', { name: step }).click();
+      await page.waitForTimeout(450);
+      expect(await overlaps(page, '.km-near', ui), `${width} px, ${step || 'ilk ölçek'}`).toEqual([]);
+    }
+    await expect(own).toHaveCSS('opacity', '1');
+    // Kaydırınca da
+    await map.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(700);
+    expect(await overlaps(page, '.km-near', ui), `${width} px, kaydırınca`).toEqual([]);
+  }
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: 'Uzaklaştır' }).click();
+    await page.waitForTimeout(450);
+  }
+  await page.getByRole('button', { name: /^Öteki \d+ ilan$/ }).first().click();
+  await expect(page.getByRole('dialog', { name: /^Bu çevrede \d+ ilan$/ })).toBeVisible();
+});
+
+for (const part of ['harita bileşeni', 'Leaflet'] as const) {
+  test(`HR-10 ${part} inmezse sayfa ayakta, uyarı var, yeniden dene çalışır`, async ({ page }) => {
+    await tiles(page, true);
+    const chunks = '**/_next/static/chunks/**';
+    const block = () =>
+      page.route(chunks, async (r) => {
+        if (part !== 'Leaflet') return r.abort();
+        const res = await fetch(r.request().url().replace(/\/\/[^/]+/, `//127.0.0.1:${PORT}`));
+        const body = await res.text();
+        return body.includes('_leaflet_id') ? r.abort() : r.fulfill({ body, contentType: res.headers.get('content-type') ?? undefined });
+      });
+    for (const [open, name] of [
+      [() => page.locator('#konum').scrollIntoViewIfNeeded(), /konumu$/],
+      [() => page.getByRole('radio', { name: /Harita/ }).click(), 'İlanların haritası'],
+    ] as const) {
+      const results = typeof name === 'string';
+      await page.setViewportSize({ width: 390, height: 600 });
+      await page.goto(results ? site('map', '/ilanlar') : site('std', `/ilan/${S.slug.kesin}`), { waitUntil: 'networkidle' });
+      const title = await page.getByRole('heading', { level: 1 }).innerText();
+      await block();
+      await open();
+      const note = page.getByRole('status').filter({ hasText: 'Harita yüklenemedi' });
+      await expect(note).toBeVisible();
+      await expect(note).not.toContainText('doğrudur');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await page.unroute(chunks);
+      await note.getByRole('button', { name: 'Yeniden dene' }).click();
+      const map = page.getByRole('application', { name });
+      await expect(map.locator('.km-pin, .km-price').first()).toBeVisible();
+      await expect(note).toHaveCount(0);
+    }
+  });
+}
+
+test('HR-11 salt okunur panelde noktasız ilan iğne göstermez', async ({ page }) => {
+  await tiles(page, true);
+  await login(page, VIEWER);
+  await page.goto(`/admin/ilanlar/${S.id.noktasiz}?adim=konum`);
+  const map = page.getByRole('application', { name: 'İlan konumu seçimi' });
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator('.leaflet-tile-loaded').first()).toBeAttached();
+  await expect(page.getByText(/^Henüz nokta seçilmedi/)).toBeVisible();
+  await expect(map.locator('.km-pin')).toHaveCount(0);
+});
+
 test('HR-07 gerçek nokta ziyaretçiye giden hiçbir yanıtta yok', async ({ page }) => {
   // Önceki test noktayı kaldırmış olabilir: gerçek nokta geri yazılır
   ok(await service!.from('property_locations').upsert({ property_id: S.id.yaklasik, organization_id: S.orgs[0], ...SECRET, precision: 'approximate' }).select('property_id'));
@@ -291,12 +417,16 @@ test('HR-07 gerçek nokta ziyaretçiye giden hiçbir yanıtta yok', async ({ pag
     await page.getByRole('button', { name: 'Büyük haritayı aç' }).click();
     await expect(page.getByRole('dialog').getByRole('application')).toBeVisible();
     await page.keyboard.press('Escape');
+    // Yarım kalan yanıtın gövdesi okunamaz: her sayfada istekler bitmeden ötekine geçilmez
+    await page.waitForLoadState('networkidle');
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(site('map', '/ilanlar'));
   await expect(page.getByRole('application', { name: 'İlanların haritası' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await page.goto(site('map', `/ilan/${S.slug.gizli}`));
   await expect(page.getByRole('application', { name: /konumu$/ })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   const all = [...(await Promise.all(bodies)), await page.content()];
   expect(all.length).toBeGreaterThan(10);
   expect(all.filter((b) => SECRET_RE.test(b)).length, 'yanıt gövdesinde gerçek nokta').toBe(0);
