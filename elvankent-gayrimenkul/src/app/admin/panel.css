@@ -1228,7 +1228,7 @@ html[data-surface='panel'][data-motion='off'] body *::after {
 }
 
 /* ---- Sayfa geçişi: üstte ince çizgi (nav-progress.tsx). Hareket azaltılmışsa çizgi durağan görünür ---- */
-.pn-progress {
+html[data-surface='panel'] .pn-progress {
   position: fixed;
   inset: 0 0 auto;
   z-index: 70;
@@ -1237,7 +1237,7 @@ html[data-surface='panel'][data-motion='off'] body *::after {
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pn-progress {
+  html[data-surface='panel'] .pn-progress {
     transform-origin: left;
     animation: pn-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
   }
