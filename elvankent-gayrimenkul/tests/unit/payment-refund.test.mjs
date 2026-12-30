@@ -9,9 +9,8 @@ import { runAction } from '@/platform/actions';
 import { officeActorLabel, PLATFORM_ACTOR } from '@/modules/audit/platform-actor';
 import { officePayments, withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { assignOrganizationPlan, setTrialEnd } from '@/modules/billing/plan-assign';
-import { endedLateNote, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
+import { endedLateNote, keptLateStart, movesPeriodForward, PLAN_CONFIRM_CODE } from '@/modules/billing/plan-change';
 import { groupRefundHistory, parseRefund, refundableAmount, REFUND_ERRORS, refundErrorField } from '@/modules/billing/refund';
-import { periodPathsAvailable } from '@/modules/billing/rpc-probe';
 import { PLATFORM_ISLEMLERI, PLATFORM_YAPAN } from '../../scripts/ofis-ortak.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -53,19 +52,15 @@ describe('"Ödeme gecikmiş" ek süreyi yeniden başlatmaz', () => {
     for (const sub of [gecik(at(-5)), gecik(null), active(at(3)), active(at(-3)), trial(at(3))]) assert.equal(endedLateNote(sub, 'past_due'), null);
   });
 
-  test('geçiş varken atanır; yokken ek süresi işleyen ofiste hiçbir şey yazılmaz, ilk seçim eskisi gibi çalışır', async () => {
+  test('tek fonksiyonla atanır; fonksiyon yanıt vermezse hata döner, eski fonksiyona düşülmez', async () => {
     for (const sub of [gecik(at(-5)), gecik(null), active(at(-3))]) {
       const yeni = fake();
       assert.equal((await ata(yeni, sub)).ok, true);
       assert.deepEqual(yeni.calls.map(([fn]) => fn), ['platform_set_org_plan_typed']);
       const eski = fake({ platform_set_org_plan_typed: { code: 'PGRST202' } });
-      const r = await ata(eski, sub);
-      assert.deepEqual([r.ok, r.code, r.error], [false, 'past_due_unavailable', PAST_DUE_UNAVAILABLE]);
+      assert.equal((await ata(eski, sub)).ok, false);
       assert.deepEqual(eski.calls.map(([fn]) => fn), ['platform_set_org_plan_typed'], 'eski fonksiyon çağrılmaz');
     }
-    const ilk = fake({ platform_set_org_plan_typed: { code: 'PGRST202' } });
-    assert.equal((await ata(ilk, active(at(3)))).ok, true);
-    assert.deepEqual(ilk.calls.map(([fn]) => fn), ['platform_set_org_plan_typed', 'platform_set_org_plan']);
   });
 });
 
@@ -125,15 +120,12 @@ describe('IK-U dönemi ileri alan işlem', () => {
     assert.deepEqual(g.calls, []);
   });
 
-  test('IK-U4 geçiş yokken ileri almak kapalı, eski fonksiyona düşmez; ileri almayan değişiklik eskisi gibi çalışır', async () => {
-    const yok = { [NEW]: { code: 'PGRST202' } };
-    const f = fake(yok);
-    const r = await assign(f, { ...ILERI, payment: HAVALE });
-    assert.deepEqual([r.code, f.calls.map((c) => c[0])], ['extension_unavailable', [NEW]]);
-    assert.match(r.error, /payment_refund.*Hiçbir şey değişmedi/);
-    const g = fake(yok);
-    assert.equal((await assign(g, GERI)).ok, true);
-    assert.deepEqual(g.calls.map((c) => c[0]), [NEW, 'platform_set_org_plan']);
+  test('IK-U4 fonksiyon yanıt vermezse ileri alan da almayan da yazılmaz; eski fonksiyona düşülmez', async () => {
+    for (const girdi of [{ ...ILERI, payment: HAVALE }, GERI]) {
+      const f = fake({ [NEW]: { code: 'PGRST202' } });
+      assert.equal((await assign(f, girdi)).ok, false);
+      assert.deepEqual(f.calls.map((c) => c[0]), [NEW]);
+    }
   });
 
   test('IK-U5 veritabanının retleri: tür gerekli alanın altında; "ileri almıyor" sayfa eskidi demektir', async () => {
@@ -149,13 +141,13 @@ describe('IK-U dönemi ileri alan işlem', () => {
     const f = fake();
     assert.equal((await assign(f, { ...suresiz, payment: HAVALE })).ok, true);
     assert.deepEqual(f.calls, [[NEW, { p_org: ORG, p_plan: 'kurumsal', p_status: 'active', p_renewal_at: '2027-03-20T20:59:59.000Z', ...SQL_HAVALE }]]);
-    // Gerçekten süresizse veritabanı reddeder; ödeme alanları burada da denetlenir; geçiş yoksa seçim sessizce düşürülmez
+    // Gerçekten süresizse veritabanı reddeder; ödeme alanları burada da denetlenir; hatada seçim sessizce düşürülmez
     assert.equal((await assign(fake({ [NEW]: { code: '22023', message: 'not_an_extension' } }), { ...suresiz, payment: UCRETSIZ })).code, 'subscription_changed');
     const g = fake();
     assert.equal((await assign(g, { ...suresiz, payment: { ...HAVALE, amount: '' } })).code, 'amount_required');
     assert.deepEqual(g.calls, []);
     const h = fake({ [NEW]: { code: 'PGRST202' } });
-    assert.equal((await assign(h, { ...suresiz, payment: UCRETSIZ })).code, 'extension_unavailable');
+    assert.equal((await assign(h, { ...suresiz, payment: UCRETSIZ })).ok, false);
     assert.deepEqual(h.calls.map((c) => c[0]), [NEW]);
   });
 
@@ -168,23 +160,18 @@ describe('IK-U dönemi ileri alan işlem', () => {
     assert.equal((await son(f, '2027-03-20', UCRETSIZ)).ok, true);
     assert.equal((await son(f, '2027-01-25')).ok, true);
     assert.deepEqual(f.calls, [[T, { p_org: ORG, p_ends_at: '2027-03-20T20:59:59.000Z', p_type: 'free' }], [T, { p_org: ORG, p_ends_at: '2027-01-25T20:59:59.000Z' }]]);
-    const yok = { [T]: { code: 'PGRST202' } };
-    const g = fake(yok);
-    assert.equal((await son(g, '2027-03-20', UCRETSIZ)).code, 'extension_unavailable');
-    assert.deepEqual(g.calls.map((c) => c[0]), [T]);
-    const h = fake(yok);
-    assert.equal((await son(h, '2027-01-25')).ok, true);
-    assert.deepEqual(h.calls.map((c) => c[0]), [T, 'platform_set_trial_end']);
+    for (const [gun, secim] of [['2027-03-20', UCRETSIZ], ['2027-01-25', undefined]]) {
+      const g = fake({ [T]: { code: 'PGRST202' } });
+      assert.equal((await son(g, gun, secim)).ok, false);
+      assert.deepEqual(g.calls.map((c) => c[0]), [T], 'eski fonksiyona düşülmez');
+    }
     for (const [message, code] of [['invalid_trial_end', 'invalid_trial_end'], ['no_trial_subscription', 'no_trial']]) assert.equal((await son(fake({ [T]: { code: 'P0001', message } }), '2027-01-25')).code, code);
     assert.equal((await son(fake(), '2027-02-30', UCRETSIZ)).ok, false);
   });
 
-  test('IK-U7 yoklama salt okunur; dönemi ileri alan başka fonksiyon çağrısı kodda yok', async () => {
-    const seen = [];
-    const client = (code) => ({ rpc: async (...a) => (seen.push(a), { error: { code } }) });
-    assert.deepEqual([await periodPathsAvailable(client('PGRST202')), await periodPathsAvailable(client('42501'))], [false, true]);
-    assert.deepEqual([seen[0][0], seen[0][2]], [NEW, { get: true }]);
+  test('IK-U7 dönemi ileri alan başka fonksiyon çağrısı kodda yok', () => {
     assert.doesNotMatch(read('src/app/actions/platform.ts'), /rpc\('platform_set_(org_plan|trial_end)/, 'yalnız plan-assign.ts');
+    assert.doesNotMatch(read('src/modules/billing/plan-assign.ts'), /rpc\('platform_set_(org_plan|trial_end)'/, 'türsüz eski fonksiyon çağrılmaz');
   });
 });
 
@@ -242,16 +229,16 @@ describe('IK-U ofisin gördüğü', () => {
   };
   const satir = (id, x = {}) => ({ id, created_at: '2027-03-02T00:00:00Z', occurred_at: null, period_end: null, kind: 'payment_succeeded', status: 'succeeded', provider: 'manual', provider_event_id: `manual-ext-${id}`, extension_type: null, amount: null, currency: null, paid_on: null, ...x });
 
-  test('IK-U20 geçiş varken yazanı olan bütün satırlar ve iadeler office_payments ile gelir; yoksa eski okuma', async () => {
+  test('IK-U20 yazanı olan bütün satırlar ve iadeler office_payments ile gelir; okunamazsa sessiz kalmaz', async () => {
     const yeni = istemci({ office_payments: { data: [satir('eski'), satir('havale', { created_at: '2027-03-03T00:00:00Z', extension_type: 'bank_transfer', amount: 700, refunds: [{ amount: 100, refunded_on: '2027-03-04' }] })], error: null } });
     const r = await officePayments(yeni, [satir('saglayici', { provider: 'iyzico', created_at: '2027-03-01T00:00:00Z' }), satir('eski')], ORG, 50);
     assert.deepEqual(r.rows.map((x) => x.id), ['havale', 'eski', 'saglayici'], 'aynı satır iki kez gelmez');
     assert.deepEqual(r.rows[0].refunds, [{ amount: 100, refunded_on: '2027-03-04' }]);
     assert.deepEqual(yeni.calls, [['office_payments', { p_org: ORG }]]);
-    const eski = istemci({ office_payments: { data: null, error: { code: 'PGRST202' } }, extension_payments: { data: [], error: null } });
-    assert.deepEqual([(await officePayments(eski, [satir('a')], ORG, 50)).failed, eski.calls.map((c) => c[0])], [false, ['office_payments', 'extension_payments']]);
-    const hata = istemci({ office_payments: { data: null, error: { code: '57014' } } });
-    assert.equal((await officePayments(hata, [], ORG, 50)).failed, true);
+    for (const code of ['PGRST202', '57014']) {
+      const hata = istemci({ office_payments: { data: null, error: { code } } });
+      assert.deepEqual([(await officePayments(hata, [satir('a')], ORG, 50)).failed, hata.calls.map((c) => c[0])], [true, ['office_payments']], code);
+    }
   });
 
   test('IK-U21 konsol listesi geçerli iade toplamını gösterir; okunamazsa sessiz kalmaz', async () => {
@@ -260,7 +247,6 @@ describe('IK-U ofisin gördüğü', () => {
     const iade = (amount) => ({ refund_id: String(amount), event_id: 'a', amount, currency: 'TRY', refunded_on: '2027-03-04' });
     const r = await withExtensionPayments(istemci({ extension_payments: gecerli, extension_refunds: { data: [iade(0.1), iade(0.2)], error: null } }), satirlar, ORG);
     assert.deepEqual([r.failed, r.rows[0].refunded], [false, 0.3]);
-    assert.equal((await withExtensionPayments(istemci({ extension_payments: gecerli, extension_refunds: { data: null, error: { code: 'PGRST202' } } }), satirlar, ORG)).failed, false);
     assert.equal((await withExtensionPayments(istemci({ extension_payments: gecerli, extension_refunds: { data: null, error: { code: '57014' } } }), satirlar, ORG)).failed, true);
   });
 

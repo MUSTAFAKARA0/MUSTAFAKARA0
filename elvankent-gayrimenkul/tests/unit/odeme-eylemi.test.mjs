@@ -113,7 +113,7 @@ describe('OE-02 konsol: reddedilen yetki', () => {
     test(`${ad}: işlev yoksa ve ağ kesilirse başarı dönmez`, async () => {
       konsol();
       ortam.cevap[yer] = hata('PGRST202', 'Could not find the function', 404);
-      basarisiz(await calistir(), undefined, /güncellemesi/);
+      basarisiz(await calistir());
       ortam.cevap[yer] = hata('XX000', 'iç hata', 500);
       basarisiz(await calistir(), undefined, /Değişiklik kaydedilmedi/);
       ortam.cevap[yer] = kopuk;

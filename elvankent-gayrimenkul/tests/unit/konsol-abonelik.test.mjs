@@ -1,6 +1,6 @@
 /**
  * Konsol abonelik ekranı: mevcut süreyi koruyan plan ataması (plan-change.ts, plan-assign.ts), "süre dolunca ne olur" metinleri
- * (term-rules.ts), bekleyen fonksiyon yoklaması (rpc-probe.ts), askıya alma onayı ve ofise gösterilen KARAYS iletişimi.
+ * (term-rules.ts), askıya alma onayı ve ofise gösterilen KARAYS iletişimi.
  * Ekran akışları: tests/e2e/billing-pages.spec.ts PAY-2, PAY-3.
  */
 import { describe, test } from 'node:test';
@@ -8,8 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runAction } from '@/platform/actions';
 import { assignOrganizationPlan } from '@/modules/billing/plan-assign';
-import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
-import { extensionAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
+import { currentEnd, initialPlanSelection, PLAN_CONFIRM_CODE, planChangeWarning, trialEndToKeep } from '@/modules/billing/plan-change';
 import { presetRenewalDay } from '@/modules/billing/subscription-term';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 
@@ -110,12 +109,11 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.deepEqual(f.calls, [call]);
   });
 
-  test('fonksiyon yoksa (bekleyen migration) hiçbir şey yazılmaz; onaylı istek de iki adımlı yola düşmez', async () => {
+  test('fonksiyon yanıt vermezse hiçbir şey yazılmaz; onaylı istek de iki adımlı yola düşmez', async () => {
     for (const confirmed of [false, true]) {
       const f = fake({ platform_change_trial_plan: { code: 'PGRST202' } });
       const res = await assign(f, { ...input, confirmed });
-      assert.equal(res.code, 'trial_plan_unavailable');
-      assert.equal(res.error, TRIAL_PLAN_UNAVAILABLE);
+      assert.equal(res.ok, false);
       assert.deepEqual(f.calls.map((c) => c[0]), ['platform_change_trial_plan']);
     }
     const src = read('src/modules/billing/plan-assign.ts');
@@ -174,13 +172,10 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
     assert.match(form, /type="submit" loading=\{busy\}/);
   });
 
-  test('form: ekranda görünen deneme gönderilir; fonksiyon yoksa düğme kapalı ve nedeni yazılı', () => {
+  test('form: ekranda görünen deneme gönderilir; bitişin korunduğu yazılır', () => {
     const src = read('src/components/platform/org-controls.tsx');
     assert.match(src, /const seenTrial = status === 'trialing' && trialEndsAt \? \{ plan: current \?\? '', endsAt: trialEndsAt \} : null;/);
-    assert.match(src, /const trialPlanClosed = Boolean\(keptTrialEnd\) && !trialPlanReady;/);
-    assert.match(src, /disabled=\{[^}]*\|\| trialPlanClosed \|\| periodClosed \|\| lateClosed\}/);
-    assert.match(src, /trialPlanReady \? `Paket değişse de deneme bitişi korunur[^\n]*: TRIAL_PLAN_UNAVAILABLE\}/);
-    assert.match(read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx'), /'trialing' \? trialPlanChangeAvailable\(session\.supabase\)/);
+    assert.match(src, /Paket değişse de deneme bitişi korunur \(/);
   });
 
   test('G-02 geriye tarih onaysız yazılmaz, onayla yazılır', async () => {
@@ -203,33 +198,12 @@ describe('plan atama: onay ve deneme bitişinin korunması', () => {
   });
 });
 
-describe('G-03 uzatma fonksiyonu yoksa form kapalı görünür', () => {
-  test('yoklama salt okunur (GET) ve reddedilen değerlerle; yalnız PGRST202 "yok" sayılır', async () => {
-    for (const [probe, fn] of [[extensionAvailable, 'platform_extend_subscription'], [trialPlanChangeAvailable, 'platform_change_trial_plan']]) {
-      const seen = [];
-      const client = (error) => ({ rpc: async (...a) => (seen.push(a), { error }) });
-      assert.equal(await probe(client({ code: 'PGRST202' })), false);
-      assert.equal(await probe(client({ code: 'P0001' })), true);
-      assert.equal(await probe(client({ code: '42501' })), true);
-      for (const [name, args, options] of seen) {
-        assert.equal(name, fn);
-        assert.deepEqual(options, { get: true });
-        assert.equal(args.p_org, '00000000-0000-0000-0000-000000000000');
-        assert.ok(new Date(args.p_period_end ?? args.p_expected_trial_end) < NOW);
-      }
-    }
-  });
-
-  test('panel ve iki süresiz abonelik uyarısı duruma göre çalışan yolu gösterir', () => {
-    const panel = read('src/components/platform/org-payments.tsx');
-    assert.match(panel, /\{!extensionReady \? \([^]*?\) : !extensionTypeReady \? \([^]*?\) : \(\s+<ExtensionForm/);
-    assert.match(panel, /data-testid="extension-unavailable"/);
-    const detail = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
-    assert.match(detail, /extensionAvailable\(session\.supabase\)/);
-    assert.match(detail, /\{extensionReady && extensionTypeReady \? \(/, 'uzatma formu kapalıyken forma yönlendirilmez');
-    assert.match(detail, /durum Aktif iken bir dönem sonu seçip uygulayın/);
-    assert.match(read('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /await extensionTypeAvailable\(session\.supabase\)/);
-    assert.match(read('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /extensionReady \? 'Ödemeler › Dönemi uzat/);
+describe('G-03 süresiz abonelik uyarısı', () => {
+  test('iki ekranda da çalışan yolu gösterir: Ödemeler › Dönemi uzat', () => {
+    const detay = read('src/app/platform/(konsol)/organizasyonlar/[id]/page.tsx');
+    assert.match(detay, /href="#odemeler"[^]{0,120}Ödemeler › Dönemi uzat/);
+    assert.match(read('src/components/platform/org-payments.tsx'), /id="odemeler"[^]*<ExtensionForm/);
+    assert.match(read('src/app/platform/(konsol)/organizasyonlar/page.tsx'), /Ödemeler › Dönemi uzat ile dönem sonu verin/);
   });
 });
 

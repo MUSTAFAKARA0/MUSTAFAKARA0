@@ -158,6 +158,7 @@
  ],
  "src/app/actions/karay-admin.ts": [
   "addOrgNote",
+  "deleteKarayLead",
   "updateKarayLead",
   "updateKarayProfile"
  ],
@@ -250,6 +251,13 @@
  "src/modules/analytics/track.ts": [
   "TrackedEvent",
   "trackEvent"
+ ],
+ "src/modules/audit/day-filter.ts": [
+  "AUDIT_ALL_DAYS",
+  "AUDIT_DAYS",
+  "AUDIT_DEFAULT_DAYS",
+  "auditDays",
+  "auditDaysLabel"
  ],
  "src/modules/audit/labels.ts": [
   "AUDIT_CATEGORIES",
@@ -375,10 +383,7 @@
   "AssignableStatus",
   "CurrentSubscription",
   "NEW_TRIAL_DAYS",
-  "PAST_DUE_UNAVAILABLE",
-  "PERIOD_PATHS_UNAVAILABLE",
   "PLAN_CONFIRM_CODE",
-  "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
   "endedLateNote",
   "initialPlanSelection",
@@ -438,14 +443,6 @@
   "refundErrorField",
   "refundableAmount",
   "sumAmounts"
- ],
- "src/modules/billing/rpc-probe.ts": [
-  "ProbeClient",
-  "extensionAvailable",
-  "extensionTypeAvailable",
-  "periodPathsAvailable",
-  "siteOnlyAvailable",
-  "trialPlanChangeAvailable"
  ],
  "src/modules/billing/state.ts": [
   "ApplyResult",
@@ -1260,6 +1257,9 @@
  ],
  "src/modules/monitoring/client.ts": [
   "reportClientError"
+ ],
+ "src/modules/monitoring/detailed.ts": [
+  "detailedHealth"
  ],
  "src/modules/monitoring/health.ts": [
   "CheckState",
