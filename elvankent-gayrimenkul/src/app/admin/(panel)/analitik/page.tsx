@@ -9,6 +9,7 @@ import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
 import { formatNumber } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import type { ListingStatus } from '@/modules/properties/constants';
 import { requireCustomerAreaPage, requirePagePermission, type OrgContext } from '@/platform/auth/session';
@@ -136,14 +137,17 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
   const canLeads = ctx.can('leads.read');
 
   const [periodRes, statsRes] = await Promise.all([
-    ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days }),
-    ctx.supabase
-      .from('property_stats')
-      .select('property_id, view_count, phone_click_count, whatsapp_click_count, contact_form_count, favorite_count, share_count, property:properties(id, title, reference_no, status, deleted_at)')
-      .eq('organization_id', ctx.org.id)
-      .order(SORTS[sort].column, { ascending: false })
-      .order('property_id')
-      .limit(50),
+    readOrThrow('Özet', ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days })),
+    readOrThrow(
+      'İlan sayaçları',
+      ctx.supabase
+        .from('property_stats')
+        .select('property_id, view_count, phone_click_count, whatsapp_click_count, contact_form_count, favorite_count, share_count, property:properties(id, title, reference_no, status, deleted_at)')
+        .eq('organization_id', ctx.org.id)
+        .order(SORTS[sort].column, { ascending: false })
+        .order('property_id')
+        .limit(50),
+    ),
   ]);
   const d = periodRes.data as unknown as Period | null;
   const rows = (statsRes.data ?? []).map((r) => ({ ...r, property: one(r.property as PropertyRel | PropertyRel[] | null) })).filter((r) => r.property);
@@ -481,7 +485,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
   if (tax && q.filters.district_id !== null) {
     const d = tax.districts.find((x) => x.id === q.filters.district_id);
     if (!d || d.city_id !== q.filters.city_id) {
-      q.notices.push('Seçilen ilçe bu ile ait değil; ilçe süzgeci uygulanmadı.');
+      q.notices.push('Seçilen ilçe bu ile ait değil; ilçe filtresi uygulanmadı.');
       q.filters.district_id = null;
     }
   }
@@ -536,11 +540,11 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
       <Panel>
         <EmptyPanel
           icon={BarChart3}
-          title={view === 'invalid_range' ? 'Bu dönem için eğilim hesaplanamıyor' : 'Süzgeç geçersiz'}
+          title={view === 'invalid_range' ? 'Bu dönem için eğilim hesaplanamıyor' : 'Filtre geçersiz'}
           description={
             view === 'invalid_range'
               ? `Eğilim penceresi dönem sınırlarına genişletildikten sonra en az ${RADAR_TREND_MIN_DAYS} gün olmalı ve en az bir tamamlanmış dönem içermelidir. 30 gün ya da daha uzun bir dönem seçin.`
-              : 'Seçilen il, ilçe ya da kategori geçerli değil. Süzgeçleri temizleyip yeniden deneyin.'
+              : 'Seçilen il, ilçe ya da kategori geçerli değil. Filtreleri temizleyip yeniden deneyin.'
           }
         />
       </Panel>

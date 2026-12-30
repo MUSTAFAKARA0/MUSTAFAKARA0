@@ -355,7 +355,8 @@ export function TaskEditor({
             <Textarea id={`${uid}-notes`} rows={3} maxLength={2000} value={value.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
           </Field>
 
-          <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-2 border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
+          {/* Pencerenin iç boşluğu kadar aşağıda: kaydırılan yazı düğmelerin altından görünmez */}
+          <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-border bg-surface px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
             <Button type="button" variant="outline" onClick={onClose}>
               Vazgeç
             </Button>

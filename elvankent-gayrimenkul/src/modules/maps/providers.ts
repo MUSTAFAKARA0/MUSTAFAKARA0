@@ -32,6 +32,17 @@ function fill(template: string, z: number, x: number, y: number): string {
   return template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
 }
 
+let warned = false;
+
+/** Sağlayıcı seçili ama ayarı eksik: ücretsiz haritaya dönülür; kayda sunucu örneği başına tek satır düşer (değer yazılmaz) */
+function warnIncomplete(provider: string): void {
+  if (warned || provider === 'osm') return;
+  warned = true;
+  const known = ['maptiler', 'stadia', 'mapbox', 'custom'].includes(provider);
+  const missing = !known ? 'MAP_PROVIDER' : provider === 'custom' ? 'MAP_TILE_URL' : 'MAP_API_KEY';
+  console.warn(JSON.stringify({ level: 'warn', source: 'maps', message: 'Harita sağlayıcısının ayarı eksik ya da tanınmıyor; ücretsiz haritaya dönüldü', missing }));
+}
+
 export function getMapProvider(): MapProvider {
   const { provider, apiKey, style, tileUrl, attribution } = serverEnv.map;
   if (provider === 'maptiler' && apiKey) {
@@ -66,6 +77,7 @@ export function getMapProvider(): MapProvider {
   if (provider === 'custom' && tileUrl) {
     return { id: 'custom', attribution: attribution || OSM_ATTRIBUTION, maxZoom: 19, tileUrl: (z, x, y) => fill(tileUrl, z, x, y) };
   }
+  warnIncomplete(provider);
   return {
     id: 'osm',
     attribution: attribution || OSM_ATTRIBUTION,

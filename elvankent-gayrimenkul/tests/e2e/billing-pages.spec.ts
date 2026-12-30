@@ -737,7 +737,7 @@ for (const size of [
     expect(await status()).toBe('active');
     await select.selectOption('suspended');
     await dialog.getByRole('button', { name: 'Askıya al' }).click();
-    await expect(page.getByText('Organizasyon durumu güncellendi.').first()).toBeVisible();
+    await expect(page.getByText('Ofis durumu güncellendi.').first()).toBeVisible();
     await expect(select).toHaveValue('suspended');
     expect(await status()).toBe('suspended');
   });

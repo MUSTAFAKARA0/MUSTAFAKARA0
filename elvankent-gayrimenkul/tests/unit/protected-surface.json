@@ -569,6 +569,9 @@
   "fillPlaceholders",
   "markdownToPlainText"
  ],
+ "src/modules/content/move-address.ts": [
+  "moveRedirect"
+ ],
  "src/modules/content/plain-text.ts": [
   "markdownToPlainText"
  ],
@@ -821,7 +824,8 @@
   "getLeadStageHistory",
   "getPipelineSummary",
   "getStages",
-  "openLeadCounts"
+  "openLeadCounts",
+  "summaryTiles"
  ],
  "src/modules/crm/radar-cache.ts": [
   "RADAR_GAP_CACHE_MAX",
@@ -839,6 +843,8 @@
   "RADAR_OTHER_CURRENCIES_TEXT",
   "RADAR_RANGE_TEXT",
   "RADAR_SOURCE_LABELS",
+  "RADAR_SUPPRESSED_NOTE",
+  "RADAR_SUPPRESSED_SHORT",
   "RADAR_SUPPRESSED_TEXT",
   "RADAR_TREND_MIN_DAYS",
   "RadarBand",
@@ -1255,6 +1261,13 @@
  "src/modules/monitoring/client.ts": [
   "reportClientError"
  ],
+ "src/modules/monitoring/health.ts": [
+  "CheckState",
+  "HEALTH_TIMEOUT_MS",
+  "cachedFor",
+  "runCheck",
+  "runChecks"
+ ],
  "src/modules/monitoring/report.ts": [
   "ErrorReport",
   "MonitoringTestResult",
@@ -1295,6 +1308,7 @@
   "DigestCounts",
   "buildMorningDigestEmail",
   "digestIsEmpty",
+  "morningDigestSending",
   "parseDigestCounts"
  ],
  "src/modules/onboarding/palette-options.ts": [
@@ -1532,6 +1546,11 @@
  "src/modules/properties/closed-read.ts": [
   "withClosedOn"
  ],
+ "src/modules/properties/compare.ts": [
+  "COMPARE_ROWS",
+  "CompareRow",
+  "bestIndex"
+ ],
  "src/modules/properties/constants.ts": [
   "CATEGORY_LABELS",
   "CATEGORY_SLUGS",
@@ -1592,6 +1611,11 @@
   "DistrictPlaces",
   "DistrictPlacesStore",
   "createDistrictPlaces"
+ ],
+ "src/modules/properties/duplicate.ts": [
+  "ListingParts",
+  "readListingParts",
+  "writeListingParts"
  ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",
@@ -1665,6 +1689,10 @@
   "missingNeighborhoodSchema",
   "missingReportsAvailable",
   "saveMissingNeighborhood"
+ ],
+ "src/modules/properties/panel-search.ts": [
+  "PanelSearchRow",
+  "searchPanelListings"
  ],
  "src/modules/properties/parcel-rows.ts": [
   "Parcel",

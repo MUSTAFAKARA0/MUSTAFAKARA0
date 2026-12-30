@@ -63,7 +63,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
     });
     setPending(false);
     if (!res.ok) return void toast.error(res.error);
-    toast.success('Seçki kaydedildi.');
+    toast.success('Sunum kaydedildi.');
     if (!initial) {
       // Bağlantı yalnız şimdi gösterilir (veritabanında düz anahtar tutulmaz): sayfada kalınır
       setCreatedId(res.data.id);
@@ -93,7 +93,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
                       <Button size="icon-xs" variant="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label="Aşağı taşı">
                         <ArrowDown />
                       </Button>
-                      <Button size="icon-xs" variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.property_id !== item.property_id))} aria-label="Seçkiden çıkar">
+                      <Button size="icon-xs" variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.property_id !== item.property_id))} aria-label="Sunumdan çıkar">
                         <X />
                       </Button>
                     </div>
@@ -119,7 +119,7 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
       <div className="space-y-6">
         <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <Field label="Başlık" htmlFor="col-title" required hint="Müşterinin göreceği başlık">
-            <Input id="col-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="ör. Ayşe Hanım için 3+1 seçkisi" />
+            <Input id="col-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="ör. Ayşe Hanım için 3+1 sunumu" />
           </Field>
           <Field label="Mesaj" htmlFor="col-message" optional>
             <Textarea id="col-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} />
@@ -146,12 +146,12 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
           </Field>
           {!createdId && (
             <Button type="submit" className="w-full" loading={pending} disabled={items.length === 0 || title.trim().length < 3}>
-              {!pending && <Save />} {initial ? 'Kaydet' : 'Seçkiyi oluştur'}
+              {!pending && <Save />} {initial ? 'Kaydet' : 'Sunumu oluştur'}
             </Button>
           )}
           {createdId && (
             <div className="rounded-xl bg-success-soft p-3 text-[13px] text-success" role="status">
-              <p className="font-semibold">{siteBase ? 'Paylaşım bağlantısı hazır' : 'Seçki kaydedildi'}</p>
+              <p className="font-semibold">{siteBase ? 'Paylaşım bağlantısı hazır' : 'Sunum kaydedildi'}</p>
               {link ? (
                 <>
                   <p className="mt-1 break-all font-mono text-[12.5px]">{link}</p>
@@ -169,17 +169,17 @@ export function CollectionForm({ initial, customers, properties, siteBase, canMa
                   >
                     <Copy className="size-3.5" aria-hidden /> Kopyala
                   </button>
-                  <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Koleksiyonlar listesinden yeni bağlantı üretebilirsiniz.</p>
+                  <p className="mt-2 text-[12.5px]">Bu bağlantı yalnız şimdi gösterilir. Kaybederseniz Sunumlar listesinden yeni bağlantı üretebilirsiniz.</p>
                 </>
               ) : (
-                <p className="mt-1">{siteBase ? 'Bağlantıyı Koleksiyonlar listesinden üretebilirsiniz.' : presentationAddressMissing(canManageSite)}</p>
+                <p className="mt-1">{siteBase ? 'Bağlantıyı Sunumlar listesinden üretebilirsiniz.' : presentationAddressMissing(canManageSite)}</p>
               )}
               <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
                 <Link className="underline underline-offset-2" href="/admin/koleksiyonlar">
-                  Koleksiyonlara dön
+                  Sunumlara dön
                 </Link>
                 <Link className="underline underline-offset-2" href={`/admin/koleksiyonlar/${createdId}`}>
-                  Seçkiyi düzenle
+                  Sunumu düzenle
                 </Link>
               </div>
             </div>

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { bulkPropertyAction } from '@/app/actions/admin-properties';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { companySchema, licenseSchema, siteSchema, type CompanySettingsInput, type LicenseInput, type SiteSettingsInput } from '@/modules/content/settings-schema';
 import { BRANDING_KINDS, BRANDING_LABEL, BRANDING_PERMISSION, type BrandingKind } from '@/modules/media/branding';
 import { isEmailConfigured, sendEmail } from '@/modules/notifications/email';
@@ -168,12 +169,15 @@ export async function sendTestNotification(): Promise<ActionResult<null>> {
     const db = createServiceClient();
     if (!db) throw new ActionError('Sunucu yapılandırması eksik.');
     const since = new Date(Date.now() - 60_000).toISOString();
-    const { count } = await db
-      .from('notification_deliveries')
-      .select('id', { count: 'exact', head: true })
-      .eq('organization_id', ctx.org.id)
-      .eq('event', 'test')
-      .gte('created_at', since);
+    const { count } = await readOrThrow(
+      'Bildirim kayıtları',
+      db
+        .from('notification_deliveries')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', ctx.org.id)
+        .eq('event', 'test')
+        .gte('created_at', since),
+    );
     if ((count ?? 0) > 0) throw new ActionError('Bir dakika içinde yalnızca bir test e-postası gönderilebilir.');
 
     const { emails } = await leadNotificationRecipients(ctx.org.id);

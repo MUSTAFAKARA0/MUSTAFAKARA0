@@ -62,7 +62,7 @@ export function DesignFamilyPicker({
             <Sparkles className="size-4.5 text-primary-ink" aria-hidden /> Tasarım aileleri
           </h2>
           <p className="mt-1 max-w-2xl text-[13.5px] text-muted-foreground">
-            {description ?? 'Hazır bir tasarım birleşimi: tema, renk sistemi, hero, header, ilan kartı, footer, hareket dili ve ana sayfa kompozisyonu birlikte gelir. Uygulamak yalnızca taslağı değiştirir; metinler, menü ve marka korunur.'}
+            {description ?? 'Hazır bir tasarım birleşimi: tema, renk sistemi, karşılama alanı, üst bölüm, ilan kartı, alt bölüm, hareket dili ve ana sayfa kompozisyonu birlikte gelir. Uygulamak yalnızca taslağı değiştirir; metinler, menü ve marka korunur.'}
           </p>
         </div>
       </div>

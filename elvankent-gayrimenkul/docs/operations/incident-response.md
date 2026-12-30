@@ -72,7 +72,7 @@ Hata kayıtları, Sentry/webhook iletimi ve Speed Insights: [OPERATIONS.md](../O
 | Beklenen durum | **200** `{"status":"ok","db":"ok","latencyMs":…,"time":…}`, `Cache-Control: no-store` |
 | Hata durumu | **503** `{"status":"degraded","db":"error",…}` — veritabanına 3 sn içinde ulaşılamadı veya Supabase yapılandırılmamış |
 | Ne kontrol eder | Uygulama sunucusu ayakta + veritabanı (PostgREST) anonim sorguya yanıt veriyor. Gizli bilgi, sürüm, kiracı bilgisi DÖNDÜRMEZ |
-| Ne kontrol ETMEZ | E-posta sağlayıcısı, alan adı / sertifika, Storage, tek bir müşterinin sitesi |
+| Ne kontrol ETMEZ | E-posta sağlayıcısı, alan adı / sertifika, Storage, tek bir müşterinin sitesi. Sunucu anahtarı, dosya deposu ve e-posta ayarı: `GET /api/health/ayrinti` (`Authorization: Bearer CRON_SECRET`) |
 | İzleme aracı | UptimeRobot / Better Stack (harici; KARAY hesabıyla kurulur — anahtar uydurulmadı) |
 | Aralık | 5 dakika |
 | Alarm eşiği | **Art arda 2 başarısız kontrol** (≈10 dk) veya yanıt süresi > 5 sn → alarm. Tek seferlik 503 alarm değildir (geçici ağ) |

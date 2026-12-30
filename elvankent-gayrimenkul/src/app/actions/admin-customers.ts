@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { AGENT_SCOPES, CONTACT_KINDS, CUSTOMER_TYPES, LIFECYCLE_STAGES, PREFERRED_CONTACTS, PURGE_CONFIRMATION } from '@/modules/crm/constants';
 import { emailField, phoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
@@ -183,12 +184,12 @@ export async function addCustomerTag(customerId: string, name: string): Promise<
     const label = tagName.parse(name);
     // LIKE joker karakterleri (% _ \) kaçışlanır: "a_" adı başka etiketlerle eşleşmez
     const pattern = label.replace(/[\\%_]/g, (c) => `\\${c}`);
-    const { data: existing } = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
+    const { data: existing } = await readOrThrow('Etiketler', ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5));
     let tagId = (existing ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
     if (!tagId) {
       const created = await ctx.supabase.from('customer_tags').insert({ organization_id: ctx.org.id, name: label }).select('id').single();
       if (created.error?.code === '23505') {
-        const again = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5);
+        const again = await readOrThrow('Etiketler', ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).ilike('name', pattern).limit(5));
         tagId = (again.data ?? []).find((t) => t.name.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))?.id;
       } else {
         assertNoDbError(created.error);
@@ -229,7 +230,7 @@ export async function mergeCustomers(keepId: string, mergeId: string): Promise<A
     refreshCustomer(keepId);
     revalidatePath(`/admin/musteriler/${mergeId}`);
     return { keep: keepId };
-  }, 'Kayıtlar birleştirildi. Talepler, randevular ve seçkiler tek müşteride toplandı.');
+  }, 'Kayıtlar birleştirildi. Talepler, randevular ve sunumlar tek müşteride toplandı.');
 }
 
 // -----------------------------------------------------------------------------

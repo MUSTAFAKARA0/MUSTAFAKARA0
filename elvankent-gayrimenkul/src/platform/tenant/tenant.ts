@@ -6,6 +6,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured, publicEnv } from '@/lib/env';
 import { serverEnv } from '@/lib/server-env';
 import { createPublicClient, createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import {
   canonicalSiteUrlProblem,
   DEFAULT_TENANT_KEY,
@@ -107,7 +108,7 @@ async function findOrg(supabase: ReturnType<typeof createPublicClient>, key: str
   // Geriye uyumluluk: migration öncesi veritabanı
   let orgId: string | null = null;
   if (byHost) {
-    const { data } = await supabase.from('organization_domains').select('organization_id').eq('hostname', key).maybeSingle();
+    const { data } = await readOrThrow('Alan adları', supabase.from('organization_domains').select('organization_id').eq('hostname', key).maybeSingle());
     orgId = data?.organization_id ?? null;
     if (!orgId) return null;
   }
@@ -135,6 +136,7 @@ async function defaultTenantSlug(): Promise<string | null> {
 async function fullSettings(orgId: string): Promise<OrgSettings | null> {
   const service = createServiceClient({ tags: [cacheTags.tenants, cacheTags.org(orgId)], revalidateSeconds: 300 });
   const res = await service?.rpc('public_tenant_settings', { p_org: orgId }, { get: true });
+  if (res?.error) console.error('[tenant] tam ayarlar okunamadı', { code: res.error.code });
   return res?.data?.[0] ?? null;
 }
 
@@ -156,6 +158,10 @@ async function loadTenant(key: string): Promise<Tenant | null> {
     orgClient.rpc('public_site_state', { p_org: org.id }, { get: true }),
     orgClient.rpc('public_site_only', { p_org: org.id }, { get: true }),
   ]);
+  // Okunamayan bilgi varsayılanla değiştirilmez: ofisin adı olmayan bir sayfa çizilir ya da bakımdaki ve askıdaki site açık görünürdü
+  for (const { error } of [settingsRpc, domainsRpc, planRes, siteRes, stateRes]) {
+    if (error && !missingFunction(error)) throw new Error(`Site bilgisi yüklenemedi: ${error.message}`);
+  }
   const siteState = resolveSiteState(stateRes);
   const siteOnly = resolveSiteOnly(siteOnlyRes);
   // Site yapılandırması yoksa (migration öncesi veya satır yok) varsayılan görünüm
@@ -163,8 +169,8 @@ async function loadTenant(key: string): Promise<Tenant | null> {
   const legacy = missingFunction(settingsRpc.error) || missingFunction(domainsRpc.error);
   const [settingsRes, domainsRes] = legacy
     ? await Promise.all([
-        orgClient.from('organization_settings').select('*').eq('organization_id', org.id).maybeSingle(),
-        orgClient.from('organization_domains').select('hostname, is_primary').eq('organization_id', org.id),
+        readOrThrow('Ofis ayarları', orgClient.from('organization_settings').select('*').eq('organization_id', org.id).maybeSingle()),
+        readOrThrow('Alan adları', orgClient.from('organization_domains').select('hostname, is_primary').eq('organization_id', org.id)),
       ])
     : [{ data: settingsRpc.data?.[0] ?? null }, { data: domainsRpc.data }];
 

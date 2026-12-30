@@ -147,7 +147,7 @@ test('OBR-A: marka değişikliği taslak → önizleme → yayın → geri alma 
 
   // 1) Marka ve görünüm açılır (taslak durumu görünür)
   await page.goto('/admin/sirket');
-  await expect(page.getByRole('heading', { name: 'Marka ve görünüm', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Marka ve Görünüm', level: 1 })).toBeVisible();
   await expect(page.getByTestId('site-status')).toContainText('Taslak canlı siteyle aynı');
   // 2) Firma adı  3) Telefon
   await page.getByLabel('Şirket adı').fill(NEW_NAME);

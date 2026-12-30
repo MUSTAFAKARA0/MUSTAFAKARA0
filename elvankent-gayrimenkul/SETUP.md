@@ -121,16 +121,16 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
    - **Kurulu (içinde kayıt olan) bir veritabanında bu komut kullanılmaz.** Orada her paket `supabase/ops/<modül>/` runbook'uyla, tek tek ve sahibin onayıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Sonraki paketler yeni projede de bu yolla gelir.
    - **Paket matrisini açın:** `supabase/ops/feature_matrix/06_activate.sql`. Açılana kadar paket hakları eski dört sütundan okunur: Başlangıç ve Profesyonel ofis kendi alan adını ekleyemez, tanıtım sayfasındaki paket tablosu ise matrisi gösterir. Durum: `/platform/planlar` ekranında kutular yerine özellik listesi görünüyorsa matris açıktır.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
-   - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Şirket Ayarları**'ndan değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
+   - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Marka ve Görünüm** sayfasından değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
 
 ## C. Yeni bir emlak ofisi (kiracı) ekleme
 
-1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; davet e-postası kendiliğinden gider ve sahip şifresini o bağlantıdan belirler (`EMAIL_PROVIDER=resend` gerekir). E-posta gidemezse organizasyon sayfasındaki **Davet gönder** düğmesini kullanın.
-2. Özel alan adı kullanılacaksa: organizasyon sayfasında alan adını ekleyin (birincil işaretleyin), **Vercel › Domains** bölümüne aynı alan adını ekleyin ve DNS kaydını (CNAME/A) sağlayıcınızda tanımlayın. Supabase Auth › Redirect URLs listesine `https://ALANADI/admin/auth/callback` ekleyin.
+1. Süper admin hesabıyla `/platform` › **Yeni ofis**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; davet e-postası kendiliğinden gider ve sahip şifresini o bağlantıdan belirler (`EMAIL_PROVIDER=resend` gerekir). E-posta gidemezse organizasyon sayfasındaki **Davet gönder** düğmesini kullanın.
+2. Özel alan adı kullanılacaksa: ofis sayfasında alan adını ekleyin (birincil işaretleyin), **Vercel › Domains** bölümüne aynı alan adını ekleyin ve DNS kaydını (CNAME/A) sağlayıcınızda tanımlayın. Supabase Auth › Redirect URLs listesine `https://ALANADI/admin/auth/callback` ekleyin.
 3. Alt alan adı kullanılacaksa `PLATFORM_ROOT_DOMAIN` tanımlı olmalı ve Vercel'e joker alan adı (`*.platform.com`) eklenmelidir.
-4. Ofis sahibi giriş yapıp **Şirket Ayarları**'ndan logo, renk ve iletişim bilgilerini girer.
+4. Ofis sahibi giriş yapıp **Marka ve Görünüm** sayfasından logo, renk ve iletişim bilgilerini girer.
 
 ## D. Yerel geliştirme
 

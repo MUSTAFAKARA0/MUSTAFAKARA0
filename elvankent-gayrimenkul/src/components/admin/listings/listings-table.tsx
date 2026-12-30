@@ -239,7 +239,8 @@ export function ListingsTable({
       toast.error(res.error);
       return;
     }
-    toast.success(res.message ?? 'İlan kopyalandı.');
+    if (res.warning) toast.warning(res.warning);
+    else toast.success(res.message ?? 'İlan kopyalandı.');
     router.push(`/admin/ilanlar/${res.data.id}`);
   }
 

@@ -237,7 +237,12 @@ async function createMemberLegacy(ctx: OrgContext, input: z.output<typeof member
       await service.from('profiles').update({ full_name: input.full_name, password_change_required: !invite }).eq('id', userId);
     }
 
-    const { data: current } = await ctx.supabase.from('organization_members').select('status').eq('organization_id', ctx.org.id).eq('user_id', userId).maybeSingle();
+    const { data: current, error: currentError } = await ctx.supabase.from('organization_members').select('status').eq('organization_id', ctx.org.id).eq('user_id', userId).maybeSingle();
+    if (currentError) {
+      // Yeni açılan hesap üyeliksiz kalmasın
+      if (!existing) await service.auth.admin.deleteUser(userId);
+      assertNoDbError(currentError);
+    }
     if (current) {
       throw new ActionError(
         current.status === 'disabled' ? 'Bu kişi ekibinizde devre dışı durumda. Listeden yeniden etkinleştirebilirsiniz.' : 'Bu kişi zaten ekibinizde.',

@@ -33,5 +33,6 @@ export async function getPublishedParcel(orgId: string, propertyId: string): Pro
     .eq('status', 'published')
     .is('deleted_at', null)
     .maybeSingle();
+  if (legacy.error) console.warn(JSON.stringify({ event: 'property_parcel_public_read_failed', code: legacy.error.code ?? null }));
   return parcelRows(legacy.data);
 }

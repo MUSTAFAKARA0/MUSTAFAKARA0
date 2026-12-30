@@ -55,7 +55,7 @@ describe('Platform konsolu: menü ve içerik', () => {
     const pairs = [...nav.matchAll(/\{ href: '([^']+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(pairs, [
       ['/platform', 'Genel bakış'],
-      ['/platform/organizasyonlar', 'Organizasyonlar'],
+      ['/platform/organizasyonlar', 'Ofisler'],
       ['/platform/siteler', 'Web Siteleri'],
       ['/platform/talepler', 'KARAYS talepleri'],
       ['/platform/planlar', 'Planlar ve abonelikler'],

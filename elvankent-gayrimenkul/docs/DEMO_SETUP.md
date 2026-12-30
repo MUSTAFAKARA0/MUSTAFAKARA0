@@ -259,7 +259,7 @@ Adres: `https://DEMO-ADRESI` · Panel: `https://DEMO-ADRESI/admin/giris`
 Formlarda **gerçek kişi bilgisi kullanmayın**. Örnek: "Test Kişi", `0555 000 00 00`, `test@example.com`.
 
 **0. Hazırlık (bir kez)**
-- [ ] `/admin/giris` ile girin › **Şirket ayarları** › Telefon ve WhatsApp alanlarına **örnek** `0555 000 00 00` yazın › Kaydet.
+- [ ] `/admin/giris` ile girin › **Marka ve Görünüm** › Telefon ve WhatsApp alanlarına **örnek** `0555 000 00 00` yazın › Kaydet.
   Yeni demo veritabanında iletişim numarası yoktur; numara girilmezse ilan sayfasında WhatsApp ve Ara butonları görünmez (bu doğru davranıştır).
 - [ ] Çıkış yapın, ziyaretçi testlerine geçin.
 
@@ -297,9 +297,9 @@ Formlarda **gerçek kişi bilgisi kullanmayın**. Örnek: "Test Kişi", `0555 00
 21. [ ] **Müşteriler**: formdan gelen test kişisi oluşmuş. **Randevular**: randevu talebi görünüyor.
 22. [ ] **İlanlar › Yeni ilan**: sihirbaz; konum seçimi (il/ilçe/mahalle); **telefondan fotoğraf yükleme** (kamera veya galeri); sıralama; kapak seçimi; fiyat; **Yayınla** → ilan sitede görünüyor.
 23. [ ] Mevcut bir demo ilanı düzenleyin, durumunu "Satıldı" yapın → sitede rozet görünüyor.
-24. [ ] **Koleksiyonlar**: 2 ilanlık bir seçki oluşturun, bağlantısını telefonda açın.
+24. [ ] **Sunumlar**: 2 ilanlık bir sunum oluşturun, bağlantısını telefonda açın.
 25. [ ] **Hesabım › İki adımlı doğrulama**: Google Authenticator ile kurun, çıkış yapıp tekrar girişte kod isteniyor.
-26. [ ] **Ayarlar**, **Şirket ayarları**, **Kullanıcılar**, **Güvenlik kayıtları** sayfaları açılıyor; yana kayma yok.
+26. [ ] **Ayarlar**, **Marka ve Görünüm**, **Kullanıcılar**, **Güvenlik kayıtları** sayfaları açılıyor; yana kayma yok.
 27. [ ] `/platform` (süper admin): organizasyonlar listesi açılıyor.
 
 **G. Ayrım kontrolü**

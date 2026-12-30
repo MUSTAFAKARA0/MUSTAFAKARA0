@@ -127,7 +127,8 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
       setPublishedAt(data.publishedAt);
       setUpdatedAt(data.updatedAt);
       setDateTouched(false);
-      toast.success(nextStatus === 'published' ? (status === 'published' ? 'Yazı güncellendi.' : 'Yazı yayınlandı.') : status === 'published' ? 'Yazı yayından kaldırıldı.' : 'Taslak kaydedildi.');
+      if (res.warning) toast.warning(res.warning);
+      else toast.success(nextStatus === 'published' ? (status === 'published' ? 'Yazı güncellendi.' : 'Yazı yayınlandı.') : status === 'published' ? 'Yazı yayından kaldırıldı.' : 'Taslak kaydedildi.');
       if (!id) {
         setId(data.id);
         router.replace(`/admin/icerikler/${data.id}`);

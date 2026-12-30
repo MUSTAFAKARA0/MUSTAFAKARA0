@@ -42,7 +42,8 @@ export async function getListingSurroundings(orgId: string, p: Pick<PropertyDeta
       .order('published_at', { ascending: false, nullsFirst: false })
       .order('id')
       .limit(NEARBY_LIMIT),
-    getRegionCounts(orgId),
+    // Yan bilgi: okunamazsa ilan sayfası onsuz açılır
+    getRegionCounts(orgId).catch(() => []),
   ]);
   if (error) console.error('[ilan] çevredeki ilanlar okunamadı', error.code);
   return {

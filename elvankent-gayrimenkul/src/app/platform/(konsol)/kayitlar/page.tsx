@@ -41,7 +41,7 @@ export default async function PlatformLogsPage({ searchParams }: PageProps<'/pla
 
   return (
     <>
-      <AdminPageHeader title="Sistem kayıtları" description="Tüm organizasyonların ve platformun denetim kayıtları: giriş denemeleri, yetkisiz erişimler, veri değişiklikleri ve dışa aktarmalar." />
+      <AdminPageHeader title="Sistem kayıtları" description="Tüm ofislerin ve platformun denetim kayıtları: giriş denemeleri, yetkisiz erişimler, veri değişiklikleri ve dışa aktarmalar." />
       <Panel bodyClassName="p-0 sm:p-0">
         <form action="/platform/kayitlar" className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-5" aria-label="Kayıt filtreleri">
           <div>
@@ -52,10 +52,10 @@ export default async function PlatformLogsPage({ searchParams }: PageProps<'/pla
           </div>
           <div>
             <label htmlFor="pl-org" className="sr-only">
-              Organizasyon
+              Ofis
             </label>
             <Select id="pl-org" name="org" defaultValue={orgParam ?? ''} className="h-10">
-              <option value="">Tüm organizasyonlar</option>
+              <option value="">Tüm ofisler</option>
               <option value="platform">Yalnızca platform</option>
               {orgs.map((o) => (
                 <option key={o.id} value={o.id}>
