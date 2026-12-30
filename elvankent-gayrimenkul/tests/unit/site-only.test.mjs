@@ -162,7 +162,7 @@ describe('SU yalnız site ve ilan kipi', () => {
     const steps = read('src/components/admin/editor/steps-main.tsx');
     assert.match(steps, /\{!perms\.siteOnly && \(\s*<Field label="Açık adres \(gizli\)"/);
     assert.equal(steps.match(/id="loc-address"/g).length, 1);
-    assert.match(steps, /perms\.siteOnly && \([\s\S]{0,200}SITE_ONLY_LISTING_HINT/);
+    assert.match(steps, /id="aciklama-uyari"[\s\S]{0,200}perms\.siteOnly \? SITE_ONLY_LISTING_HINT/);
     const actions = read('src/app/actions/admin-properties.ts');
     const gate = actions.indexOf('if (ctx.siteOnly && location?.address) throw');
     assert.ok(gate > 0 && gate < actions.indexOf('.update({ ...patch,'), 'ret hiçbir alan yazılmadan önce');
