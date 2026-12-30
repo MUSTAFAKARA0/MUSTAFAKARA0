@@ -110,7 +110,7 @@ export function RadarFilterForm({
     <form
       method="get"
       action="/admin/analitik"
-      aria-label="Talep Radar süzgeçleri"
+      aria-label="Talep Radar filtreleri"
       className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]"
     >
       <input type="hidden" name="sekme" value="talep" />
@@ -167,7 +167,7 @@ export function RadarFilterForm({
           })}
           className="text-[13px] font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          Süzgeçleri temizle
+          Filtreleri temizle
         </Link>
         <p className="text-[12px] text-muted-foreground">
           Satılık ve kiralık talepler hiçbir zaman birlikte sayılmaz.
@@ -272,7 +272,7 @@ export function RadarGeneral({
             label="Konum fark etmez"
             value={cardValue(data.buckets.location_any)}
             icon={Globe2}
-            hint="Bölge tablosuna girmez; coğrafi süzgeçten bağımsız"
+            hint="Bölge tablosuna girmez; coğrafi filtreden bağımsız"
           />
           <StatCard
             label="Konumsuz"
@@ -291,7 +291,7 @@ export function RadarGeneral({
 
       <Panel
         title={tableTitle}
-        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle süzgecini kullanın."
+        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle filtresini kullanın."
         bodyClassName="p-0 sm:p-0"
         actions={
           exportHref ? (
@@ -328,7 +328,7 @@ export function RadarGeneral({
           </ol>
         </nav>
         {data.regions.length === 0 && !data.upper ? (
-          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">Bu süzgeçte bölgesel talep ya da yayında ilan yok.</p>
+          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">Bu filtrede bölgesel talep ya da yayında ilan yok.</p>
         ) : (
           <TableWrap caption={tableTitle} zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <thead className="border-b border-border bg-surface-muted/50">

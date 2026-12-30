@@ -189,7 +189,7 @@ test('RGU-02 çip kaldırma süzgeci temizler; boş durum', async ({ page }) => 
   await login(page);
   await page.goto(`/admin/musteriler?asama=prospect&il=${t.city}&ilce=${t.d1}`);
   await expect(customerLinks(page)).toHaveCount(2);
-  await page.getByRole('link', { name: 'Bölge süzgecini kaldır' }).click();
+  await page.getByRole('link', { name: 'Bölge filtresini kaldır' }).click();
   await expect(page).toHaveURL(/\/admin\/musteriler\?asama=prospect$/);
   await expect(page.getByTestId('region-filter')).toHaveCount(0);
   await expect(customerLinks(page)).toHaveCount(5);
@@ -247,7 +247,7 @@ test('RGU-04 kaldır bağlantısının dokunma hedefi en az 44 px', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await page.goto(`/admin/musteriler?il=${t.city}&ilce=${t.d1}`);
-  const link = page.getByRole('link', { name: 'Bölge süzgecini kaldır' });
+  const link = page.getByRole('link', { name: 'Bölge filtresini kaldır' });
   await expect(link).toBeVisible();
   // Gerçek isabet testi: merkezden ±21,5 px'teki noktalar (44 px kare içi) yine bu bağlantıya düşmeli
   const misses = await link.evaluate((el) => {

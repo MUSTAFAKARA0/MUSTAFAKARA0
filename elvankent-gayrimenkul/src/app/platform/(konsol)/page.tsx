@@ -27,7 +27,7 @@ export default function PlatformOverviewPage() {
         actions={
           <Button asChild>
             <Link href="/platform/organizasyonlar/yeni">
-              <Plus /> Yeni organizasyon
+              <Plus /> Yeni ofis
             </Link>
           </Button>
         }
@@ -177,7 +177,7 @@ async function OverviewBody() {
           </div>
         </Panel>
       </div>
-      <Panel className="mt-6" title="Müşteri ofisleri (organizasyonlar)" bodyClassName="p-0 sm:p-0">
+      <Panel className="mt-6" title="Müşteri ofisleri" bodyClassName="p-0 sm:p-0">
         <OrgTable orgs={orgs} plans={planNames} firstId={firstCustomerId(orgs)} />
       </Panel>
     </>

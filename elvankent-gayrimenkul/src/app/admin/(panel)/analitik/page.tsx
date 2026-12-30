@@ -481,7 +481,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
   if (tax && q.filters.district_id !== null) {
     const d = tax.districts.find((x) => x.id === q.filters.district_id);
     if (!d || d.city_id !== q.filters.city_id) {
-      q.notices.push('Seçilen ilçe bu ile ait değil; ilçe süzgeci uygulanmadı.');
+      q.notices.push('Seçilen ilçe bu ile ait değil; ilçe filtresi uygulanmadı.');
       q.filters.district_id = null;
     }
   }
@@ -536,11 +536,11 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
       <Panel>
         <EmptyPanel
           icon={BarChart3}
-          title={view === 'invalid_range' ? 'Bu dönem için eğilim hesaplanamıyor' : 'Süzgeç geçersiz'}
+          title={view === 'invalid_range' ? 'Bu dönem için eğilim hesaplanamıyor' : 'Filtre geçersiz'}
           description={
             view === 'invalid_range'
               ? `Eğilim penceresi dönem sınırlarına genişletildikten sonra en az ${RADAR_TREND_MIN_DAYS} gün olmalı ve en az bir tamamlanmış dönem içermelidir. 30 gün ya da daha uzun bir dönem seçin.`
-              : 'Seçilen il, ilçe ya da kategori geçerli değil. Süzgeçleri temizleyip yeniden deneyin.'
+              : 'Seçilen il, ilçe ya da kategori geçerli değil. Filtreleri temizleyip yeniden deneyin.'
           }
         />
       </Panel>

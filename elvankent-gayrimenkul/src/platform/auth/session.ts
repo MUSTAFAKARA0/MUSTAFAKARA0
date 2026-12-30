@@ -403,7 +403,7 @@ export async function requireOrgContext(): Promise<OrgContext> {
     if (!(await getSessionUser())) throw new UnauthenticatedError();
     if ((await getSessionScope()) === 'platform') throw new ForbiddenError('Ofis paneli için ofis giriş sayfasından oturum açın.');
     if (await getMfaRequirement()) throw new ForbiddenError('Bu işlem için iki adımlı doğrulama gerekiyor. Sayfayı yenileyip doğrulama kodunu girin.');
-    throw new ForbiddenError('Aktif bir organizasyon üyeliğiniz bulunmuyor.');
+    throw new ForbiddenError('Aktif bir ofis üyeliğiniz bulunmuyor.');
   }
   if (ctx.profile.passwordChangeRequired) throw new ForbiddenError(PASSWORD_CHANGE_REQUIRED_MESSAGE);
   return ctx;

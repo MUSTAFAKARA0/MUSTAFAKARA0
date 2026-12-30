@@ -70,7 +70,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   // Aktif organizasyonun sitesi: bulunulan alan adı aynı ofisse göreli kök, değilse yok
   const siteUrl = tenant?.id === ctx.org.id ? '/' : null;
   // Seçiciye yalnız doğrulanmış UUID girer (savunma derinliği; değer oturum bağlamındaki DB kimliği)
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ctx.org.id)) throw new Error('Geçersiz organizasyon kimliği');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ctx.org.id)) throw new Error('Geçersiz ofis kimliği');
   const scope = `[data-org-theme="${ctx.org.id}"],body:has([data-org-theme="${ctx.org.id}"])`;
   return (
     <div data-org-theme={ctx.org.id} className="contents">

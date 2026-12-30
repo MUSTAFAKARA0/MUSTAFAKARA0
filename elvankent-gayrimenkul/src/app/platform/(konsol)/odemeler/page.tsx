@@ -81,11 +81,11 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
       <AdminPageHeader
         title="Ödemeler"
         back={{ href: '/platform/planlar', label: 'Planlar ve abonelikler' }}
-        description="Ödeme olayları, eşleşmeyen olaylar ve ödeme modu. Elle dönem uzatma organizasyon sayfasındaki Ödemeler bölümündedir."
+        description="Ödeme olayları, eşleşmeyen olaylar ve ödeme modu. Elle dönem uzatma ofis sayfasındaki Ödemeler bölümündedir."
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
-          <Panel title="Ödeme olayları" description="En yeni 200 kayıt. Tarih süzgeci kayıt zamanına göredir." bodyClassName="p-0 sm:p-0">
+          <Panel title="Ödeme olayları" description="En yeni 200 kayıt. Tarih filtresi kayıt zamanına göredir." bodyClassName="p-0 sm:p-0">
             <form method="get" className="grid grid-cols-1 gap-3 border-b border-border px-5 py-4 sm:grid-cols-5 sm:items-end sm:px-6" data-testid="payment-filters">
               <Field label="Sağlayıcı" htmlFor="f-provider">
                 <Select id="f-provider" name="saglayici" defaultValue={f.provider ?? ''}>
@@ -123,7 +123,7 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
               </p>
             )}
             {eventsReady ? (
-              <PaymentEventsTable rows={rows} orgNames={orgNames} empty="Bu süzgeçte ödeme olayı yok." />
+              <PaymentEventsTable rows={rows} orgNames={orgNames} empty="Bu filtrede ödeme olayı yok." />
             ) : (
               <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">Ödeme olayları henüz etkin değil (bekleyen migration).</p>
             )}

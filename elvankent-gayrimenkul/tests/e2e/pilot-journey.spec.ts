@@ -199,7 +199,7 @@ const row = (page: Page) => page.locator(`[data-testid="domain-row"][data-hostna
 test('PJ-1: KARAY yöneticisi yeni ofisi açar; sahip daveti kendiliğinden gider', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(NAME);
+  await page.getByLabel('Ofis adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
   await page.getByLabel('İlan no öneki').fill(PREFIX);
   await page.getByLabel('Sahip adı soyadı').fill('Pilot Sahibi');
@@ -207,8 +207,8 @@ test('PJ-1: KARAY yöneticisi yeni ofisi açar; sahip daveti kendiliğinden gide
   await page.locator('#co-plan').selectOption('kurumsal');
   // Davet açılışla birlikte kendiliğinden gönderilir
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 30_000 });
   const { data: org } = await service!.from('organizations').select('id, status, is_default').eq('slug', SLUG).single();
   S.orgId = org!.id;
   expect(org).toMatchObject({ status: 'active', is_default: false });

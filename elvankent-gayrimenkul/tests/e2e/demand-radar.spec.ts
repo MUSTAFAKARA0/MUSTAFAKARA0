@@ -261,7 +261,7 @@ test('TE-02 Bölge inişi, ayrı "geneli" satırı, <5 bağlantı değil, satıl
   await page.getByRole('navigation', { name: 'Bölge düzeyi' }).getByRole('link', { name: cityName }).click();
   await expect(page.getByRole('table', { name: `${cityName} ilçelerine göre talep` })).toBeVisible();
   // Kiralık: form ile; 6 müşteri (satılıkla karışmaz)
-  const form = page.getByRole('form', { name: 'Talep Radar süzgeçleri' });
+  const form = page.getByRole('form', { name: 'Talep Radar filtreleri' });
   await form.getByLabel('İlan türü').selectOption('kiralik');
   await form.getByRole('button', { name: 'Uygula' }).click();
   await expect(page).toHaveURL(/tur=kiralik/);
@@ -271,7 +271,7 @@ test('TE-02 Bölge inişi, ayrı "geneli" satırı, <5 bağlantı değil, satıl
   await page.goto(`/admin/analitik?sekme=talep&tur=hepsi&ilce=${S.tax!.d1}&kapsam=herkes`);
   const notice = page.getByRole('status').filter({ hasText: 'Geçersiz ilan türü' });
   await expect(notice).toContainText('Geçersiz ilan türü; satılık gösteriliyor.');
-  await expect(notice).toContainText('İlçe süzgeci için önce il seçin');
+  await expect(notice).toContainText('İlçe filtresi için önce il seçin');
   await expect(notice).toContainText('Geçersiz kapsam; ofis geneli gösteriliyor.');
   await expect(card(page, 'Etkin müşteri')).toContainText('18');
   await expect(page.getByRole('table', { name: 'İllere göre talep' })).toBeVisible();
@@ -367,7 +367,7 @@ test('TE-05 CSV', async ({ page }) => {
   const csv = await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'));
   for (const h of [
     'Referans zamanı:',
-    'Süzgeç: ilan türü Satılık',
+    'Filtre: ilan türü Satılık',
     'k-anonimlik (k=5)',
     'Arz = ofisinizin yayındaki ilanları (piyasa değil).',
     'Kırılım toplamları toplanmaz',
@@ -408,7 +408,7 @@ test('TE-06 Boşluk: karşılanmamış talep, en çok aranan ilanlar, ayrı yük
   // Etkin 18; tam eşleşen: D1 8 + N1 2 + konum fark etmez 5 = 15 → karşılanmamış 3 (D2) → bastırılır
   await expect(card(page, 'Etkin müşteri')).toContainText('18');
   await expect(card(page, 'Hiçbir ilanla tam eşleşmeyen')).toContainText(SUP);
-  const form = page.getByRole('form', { name: 'Talep Radar süzgeçleri' });
+  const form = page.getByRole('form', { name: 'Talep Radar filtreleri' });
   await expect(form.getByLabel('Para birimi')).toHaveCount(0);
   const rt = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' });
   const cityRow = rt.getByRole('row', { name: new RegExp(cityName) });
@@ -459,7 +459,7 @@ test('TE-06 Boşluk: karşılanmamış talep, en çok aranan ilanlar, ayrı yük
     await expect(page.getByRole('heading', { name: 'Talep Radar', level: 1 })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Bu bölüm yüklenemedi' })).toBeVisible();
     await expect(page.getByText("Talep Radar'ın diğer bölümleri etkilenmedi")).toBeVisible();
-    await expect(page.getByRole('form', { name: 'Talep Radar süzgeçleri' })).toBeVisible();
+    await expect(page.getByRole('form', { name: 'Talep Radar filtreleri' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Talep Radar bölümleri' }).getByRole('link', { name: 'Genel' })).toBeVisible();
     await page.getByRole('navigation', { name: 'Talep Radar bölümleri' }).getByRole('link', { name: 'Genel' }).click();
     await expect(page.getByRole('table', { name: 'İllere göre talep' })).toBeVisible();
@@ -516,7 +516,7 @@ test('TE-07 Erişilebilirlik: 360 / 390 px, klavye, tablo başlıkları', async 
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/bolum=profil/);
   // Süzgeç formu klavyeyle: il → ilçe → Uygula
-  const form = page.getByRole('form', { name: 'Talep Radar süzgeçleri' });
+  const form = page.getByRole('form', { name: 'Talep Radar filtreleri' });
   // Yazarak il, ardından Uygula beklemeden ilçe
   for (const [ad, yer] of [['İl', S.tax!.cityName], ['İlçe', S.tax!.d1Name]] as const) {
     const alan = form.getByRole('combobox', { name: ad, exact: true });
@@ -532,5 +532,5 @@ test('TE-07 Erişilebilirlik: 360 / 390 px, klavye, tablo başlıkları', async 
   await expect(page).toHaveURL(new RegExp(`[?&]il=${S.tax!.city}(&|$)`));
   await expect(page).toHaveURL(new RegExp(`[?&]ilce=${S.tax!.d1}(&|$)`));
   await expect(page).toHaveURL(/bolum=profil/);
-  await expect(page.getByRole('form', { name: 'Talep Radar süzgeçleri' }).getByRole('combobox', { name: 'İlçe', exact: true })).toHaveValue(S.tax!.d1Name);
+  await expect(page.getByRole('form', { name: 'Talep Radar filtreleri' }).getByRole('combobox', { name: 'İlçe', exact: true })).toHaveValue(S.tax!.d1Name);
 });

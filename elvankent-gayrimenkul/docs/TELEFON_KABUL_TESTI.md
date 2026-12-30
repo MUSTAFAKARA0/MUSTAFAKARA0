@@ -33,7 +33,7 @@ Her testte sorun olursa gönderin: **test numarası + ekran görüntüsü + tele
 - Başarısız olursa: ekran kaydı (varsa) veya ekran görüntüsü.
 
 **TEST-05 · WhatsApp / Ara / Paylaş**
-- Önkoşul: Panel › Şirket ayarları'nda örnek numara (`0555 000 00 00`) girili olmalı.
+- Önkoşul: Panel › Marka ve Görünüm sayfasında örnek numara (`0555 000 00 00`) girili olmalı.
 - Ne yapacağım: İlan sayfasında WhatsApp, Ara ve Paylaş düğmelerine basın (mesajı göndermeyin, aramayı başlatmayın).
 - Beklenen: WhatsApp hazır mesajla açılıyor; telefon uygulaması numarayla açılıyor; telefonun paylaş menüsü açılıyor.
 - Başarısız olursa: ekran görüntüsü.

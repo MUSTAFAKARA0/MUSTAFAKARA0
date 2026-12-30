@@ -351,7 +351,7 @@ const collectionSchema = z.object({
   items: z
     .array(z.object({ property_id: z.uuid(), note: optionalText(500) }))
     .min(1, { error: 'En az bir ilan seçin.' })
-    .max(30, { error: 'Bir seçkiye en fazla 30 ilan eklenebilir.' }),
+    .max(30, { error: 'Bir sunuma en fazla 30 ilan eklenebilir.' }),
 });
 
 export type CollectionInput = z.input<typeof collectionSchema>;
@@ -413,7 +413,7 @@ export async function saveCollection(id: string | null, input: CollectionInput):
       assertNoDbError(error);
       collectionId = created?.id ?? null;
     }
-    if (!collectionId) throw new ActionError('Seçki kaydedilemedi.');
+    if (!collectionId) throw new ActionError('Sunum kaydedilemedi.');
     const { error: itemsError } = await ctx.supabase.from('collection_items').insert(
       data.items.map((item, index) => ({
         collection_id: collectionId as string,
@@ -426,7 +426,7 @@ export async function saveCollection(id: string | null, input: CollectionInput):
     assertNoDbError(itemsError);
     refresh('/admin/koleksiyonlar');
     return { id: collectionId, token };
-  }, 'Seçki kaydedildi.');
+  }, 'Sunum kaydedildi.');
 }
 
 /** Yeni bağlantı üretir; önceki bağlantı aynı anda geçersiz olur. Yeni bağlantı yalnız bu yanıtta döner. */
@@ -438,7 +438,7 @@ export async function regenerateCollectionLink(id: string): Promise<ActionResult
     const token = newCollectionToken();
     const { data, error } = await ctx.supabase.from('collections').update({ token }).eq('id', id).select('id').maybeSingle();
     assertNoDbError(error);
-    if (!data) throw new ActionError('Seçki bulunamadı.');
+    if (!data) throw new ActionError('Sunum bulunamadı.');
     refresh('/admin/koleksiyonlar');
     return { token };
   }, 'Yeni bağlantı üretildi.');
@@ -463,5 +463,5 @@ export async function deleteCollection(id: string): Promise<ActionResult<null>> 
     assertNoDbError(error);
     refresh('/admin/koleksiyonlar');
     return null;
-  }, 'Seçki silindi.');
+  }, 'Sunum silindi.');
 }

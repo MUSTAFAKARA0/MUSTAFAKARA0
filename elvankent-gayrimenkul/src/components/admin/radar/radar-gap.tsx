@@ -63,7 +63,7 @@ const STATE: Record<Exclude<RadarGapView, 'ok'>, { title: string; text: string }
     title: 'Seçim bu analiz için çok geniş',
     text: 'Karşılanmamış talep her etkin kriteri her yayındaki ilanla karşılaştırır; bu seçimde hesap çok uzun sürer. Bir ilçe seçin ya da kapsamı "Kendi müşterilerim" yapın.',
   },
-  invalid_filter: { title: 'Süzgeç geçersiz', text: 'Seçilen il, ilçe ya da kategori geçerli değil. Süzgeçleri temizleyip yeniden deneyin.' },
+  invalid_filter: { title: 'Filtre geçersiz', text: 'Seçilen il, ilçe ya da kategori geçerli değil. Filtreleri temizleyip yeniden deneyin.' },
   failed: {
     title: 'Bu bölüm yüklenemedi',
     text: "Talep Radar'ın diğer bölümleri etkilenmedi. Sayfayı yenileyerek tekrar deneyin.",
@@ -164,7 +164,7 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
         bodyClassName="p-0 sm:p-0"
       >
         {data.regions.length === 0 ? (
-          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">Bu süzgeçte bölgesel talep yok.</p>
+          <p className="px-5 py-8 text-center text-[13.5px] text-muted-foreground sm:px-6">Bu filtrede bölgesel talep yok.</p>
         ) : (
           <TableWrap caption="Bölgelere göre karşılanmamış talep" zebra className="[&_table]:min-w-0 [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <thead className="border-b border-border bg-surface-muted/50">
@@ -226,7 +226,7 @@ export function RadarGapListings({ data, visibility }: { data: RadarGap; visibil
         {data.listings.length === 0 ? (
           <EmptyPanel
             icon={Building2}
-            title="Bu süzgeçte tam eşleşen ilan yok"
+            title="Bu filtrede tam eşleşen ilan yok"
             description="Seçili bölgede, ilan türünde ve kategoride hiçbir yayındaki ilan bir müşteri kriterine tam uymuyor."
           />
         ) : (

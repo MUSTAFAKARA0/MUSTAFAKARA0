@@ -12,7 +12,7 @@ migration ve dağıtım ayrıntıları kopyalanmaz, ilgili ana belgeye bağlant�
 | [backup-restore.md](backup-restore.md) | Yedek, geri yükleme, tek müşteri verisinin kurtarılması |
 | [ofis-teslim-silme.md](ofis-teslim-silme.md) | Deneme bitince ofisin verisini teslim ederken ve silerken |
 
-Müşteri durumu (KARAY konsolu › Organizasyonlar) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
+Müşteri durumu (KARAY konsolu › Ofisler) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
 
 | Durum | Anlamı | KARAY ne yapar |
 | --- | --- | --- |

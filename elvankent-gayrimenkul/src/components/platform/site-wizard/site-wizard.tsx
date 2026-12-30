@@ -65,11 +65,11 @@ const STEPS = [
 const SOCIAL_LABELS: Record<(typeof SOCIAL_KEYS)[number], string> = { instagram: 'Instagram', facebook: 'Facebook', x: 'X (Twitter)', youtube: 'YouTube', linkedin: 'LinkedIn', tiktok: 'TikTok' };
 const VARIANT_GROUPS: [Exclude<VariantKey, 'headingFont' | 'bodyFont'>, string][] = [
   ['theme', 'Tema (yazı tipi, köşe, yoğunluk)'],
-  ['hero', 'Hero (üst bölüm)'],
-  ['header', 'Header'],
+  ['hero', 'Karşılama alanı'],
+  ['header', 'Üst bölüm'],
   ['cardLayout', 'İlan kartı düzeni'],
   ['card', 'İlan kartı yüzeyi'],
-  ['footer', 'Footer'],
+  ['footer', 'Alt bölüm'],
   ['motion', 'Hareket dili'],
   ['homepage', 'Ana sayfa kompozisyonu'],
 ];
@@ -561,7 +561,7 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
         <link key={f} rel="stylesheet" href={`/fonts/site/${f}/preview.css`} precedence="default" />
       ))}
       <p className="mb-5 max-w-2xl text-[14px] text-muted-foreground">
-        Tasarım ailesi sitenin <strong className="font-semibold text-foreground">görsel dilidir</strong>: renk, tipografi, hero, header, kartlar, footer ve hareket. Oluşturulan site yalnızca seçilen paketi taşır.
+        Tasarım ailesi sitenin <strong className="font-semibold text-foreground">görsel dilidir</strong>: renk, tipografi, karşılama alanı, üst bölüm, kartlar, alt bölüm ve hareket. Oluşturulan site yalnızca seçilen paketi taşır.
       </p>
       <div className="mb-4">
         <FamilyFilters
@@ -577,7 +577,7 @@ function FamilyStep({ families, recommended, value, onChange }: { families: Wiza
           showDark={items.some((f) => f.meta.contrast === 'dark')}
         />
       </div>
-      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">Bu süzgece uyan tasarım ailesi yok. Süzgeçleri temizleyin.</p>}
+      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">Bu filtreye uyan tasarım ailesi yok. Filtreleri temizleyin.</p>}
       <div role="radiogroup" aria-label="Tasarım ailesi" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((f) => (
           <ChoiceCard key={f.id} selected={value === f.id} onSelect={() => !f.disabled && onChange(f.id)} label={f.name} className={cn('p-0', f.disabled && 'cursor-not-allowed opacity-55')} disabled={f.disabled}>
@@ -866,12 +866,12 @@ function ConfirmStep(props: {
         </h3>
         <dl>
           <SummaryRow label="Tasarım ailesi">{family.name}</SummaryRow>
-          <SummaryRow label="Hero">{label('hero')}</SummaryRow>
-          <SummaryRow label="Header">{label('header')}</SummaryRow>
+          <SummaryRow label="Karşılama alanı">{label('hero')}</SummaryRow>
+          <SummaryRow label="Üst bölüm">{label('header')}</SummaryRow>
           <SummaryRow label="İlan kartı">
             {label('cardLayout')} · {label('card')}
           </SummaryRow>
-          <SummaryRow label="Footer">{label('footer')}</SummaryRow>
+          <SummaryRow label="Alt bölüm">{label('footer')}</SummaryRow>
           <SummaryRow label="Hareket">{label('motion')}</SummaryRow>
           <SummaryRow label="Ana sayfa">{label('homepage')}</SummaryRow>
           <SummaryRow label="Tipografi">

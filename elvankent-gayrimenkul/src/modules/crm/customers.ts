@@ -123,7 +123,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     await reportError({
       kind: 'server',
       name: 'CustomerRegionFilterError',
-      message: `Müşteri bölge süzgeci sorgusu başarısız (${kind === 'unavailable' ? 'şema eksik' : 'beklenmeyen'}): ${error.code ?? '-'} ${error.message}`,
+      message: `Müşteri bölge filtresi sorgusu başarısız (${kind === 'unavailable' ? 'şema eksik' : 'beklenmeyen'}): ${error.code ?? '-'} ${error.message}`,
       routePath: '/admin/musteriler',
       routeType: 'render',
       source: 'customer-region-filter',

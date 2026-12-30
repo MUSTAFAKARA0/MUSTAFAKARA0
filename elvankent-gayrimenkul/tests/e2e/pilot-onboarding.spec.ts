@@ -160,14 +160,14 @@ async function next(page: Page, step: string) {
 test('PO-1: yeni ofis açılır; davet kendiliğinden gider; kurulum bekler; izinli aileler daraltılır', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(NAME);
+  await page.getByLabel('Ofis adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
   await page.getByLabel('İlan no öneki').fill(PREFIX);
   await page.getByLabel('Sahip adı soyadı').fill('Kurulum Sahibi');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('initial-invitation')).toHaveAttribute('data-status', 'sent');
   await expect(page.getByTestId('initial-invitation')).toContainText('e-posta sağlayıcısı tarafından kabul edildi');
   await expect(page.getByTestId('initial-invitation')).not.toContainText('ulaştı');
@@ -208,14 +208,14 @@ test('PO-1: yeni ofis açılır; davet kendiliğinden gider; kurulum bekler; izi
 test('PO-2: tekrar açılış yinelenen davet üretmez; konsoldan tekrar gönder çalışır', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(NAME);
+  await page.getByLabel('Ofis adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
   await page.getByLabel('İlan no öneki').fill(PREFIX);
   await page.getByLabel('Sahip adı soyadı').fill('Kurulum Sahibi');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Bu kısa ad veya önek başka bir organizasyonda kullanılıyor.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Bu kısa ad veya önek başka bir ofiste kullanılıyor.')).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1_500);
   expect(mailsTo(OWNER, before)).toHaveLength(0);
   const { data: inv } = await service!.from('organization_invitations').select('id').eq('organization_id', S.orgId!);
@@ -529,7 +529,7 @@ test('PO-9: davet gönderilemezse ofis kalır, konsol uyarır; yeniden gönderim
   test.setTimeout(120_000);
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(`${NAME} Hata`);
+  await page.getByLabel('Ofis adı').fill(`${NAME} Hata`);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(FAIL_SLUG);
   await page.getByLabel('İlan no öneki').fill(FAIL_PREFIX);
   await page.getByLabel('Sahip adı soyadı').fill('Hata Sahibi');
@@ -537,8 +537,8 @@ test('PO-9: davet gönderilemezse ofis kalır, konsol uyarır; yeniden gönderim
   const before = mails.length;
   mailFailing = true;
   try {
-    await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-    await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+    await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('initial-invitation')).toHaveAttribute('data-status', 'failed');
     await expect(page.getByTestId('initial-invitation')).toContainText('davet e-postası gönderilemedi');
   } finally {

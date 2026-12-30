@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'miras-konak',
   name: 'Miras Konak',
   description:
-    'Geleneksel doku: kemerli görsel kadrajları, çini esinli yıldız deseni, serif başlıklar, ilk ilanı büyük gösteren seçki ve editoryal footer.',
+    'Geleneksel doku: kemerli görsel kadrajları, çini esinli yıldız deseni, serif başlıklar, ilk ilanı büyük gösteren liste ve editoryal alt bölüm.',
   audience: 'Tarihi doku, konak, yalı ve köklü semt portföyü sunan ofisler',
   theme: 'miras',
   palette: 'iznik-ink',

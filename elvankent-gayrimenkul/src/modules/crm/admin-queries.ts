@@ -360,7 +360,7 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
     .eq('organization_id', ctx.org.id)
     .order('created_at', { ascending: false })
     .limit(200);
-  if (error) throw new Error(`Seçkiler yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Sunumlar yüklenemedi: ${error.message}`);
   return ((data ?? []) as unknown as {
     id: string;
     title: string;

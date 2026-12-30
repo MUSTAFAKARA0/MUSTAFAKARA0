@@ -94,7 +94,7 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
       href = ref ? '/admin/eslesmeler' : null;
     } else if (r.kind === 'collection_opened' || r.kind === 'collection_appointment') {
       const visible = showIds.has(r.entity_id);
-      detail = visible ? (r.kind === 'collection_opened' ? 'Müşteriniz paylaştığınız seçkiyi açtı' : 'Talep ayrıntısı Talepler ekranında') : null;
+      detail = visible ? (r.kind === 'collection_opened' ? 'Müşteriniz paylaştığınız sunumu açtı' : 'Talep ayrıntısı Talepler ekranında') : null;
       href = visible ? `/admin/koleksiyonlar/${r.entity_id}` : null;
     } else if (r.kind === 'appointment_assigned') {
       detail = appt.get(r.entity_id) ?? null;

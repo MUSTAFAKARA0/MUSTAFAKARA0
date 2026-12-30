@@ -14,12 +14,12 @@ aşağıdaki "Kontrol" sütunu canlıda gözle yapılacak olanıdır.
 
 | # | Kim | Ekran / işlem | Kontrol |
 |---|---|---|---|
-| 1 | KARAY | Konsol › **Organizasyonlar › Yeni**: Organizasyon adı, Kısa ad, İlan no öneki, Sahip adı soyadı, Sahip e-postası › **Organizasyonu oluştur** | "Organizasyon oluşturuldu." Sahip daveti **kendiliğinden** gider (tek kullanımlık, 72 saat, e-postada şifre yok). Gönderim başarısızsa ofis kalır; organizasyon sayfasında **Daveti tekrar gönder** |
-| 2 | KARAY | Organizasyon › Plan ve abonelik: plan **Deneme**, **Deneme / pilot bitişi** (1–365 gün; ödeme alınmaz) | Sahip panelinde şerit doğru tarihi gösterir. Bitiş tarihini ofise yazılı bildirin: abonelik politikası açıkken bu tarih geçince ofis **ek süre olmadan kısıtlanır**, 30 gün sonra sitesi kapanır; politika kapalıyken yalnız uyarı görünür ([kurallar](README.md#süre-dolunca-ne-olur)) |
+| 1 | KARAY | Konsol › **Ofisler › Yeni**: Ofis adı, Kısa ad, İlan no öneki, Sahip adı soyadı, Sahip e-postası › **Ofisi oluştur** | "Ofis oluşturuldu." Sahip daveti **kendiliğinden** gider (tek kullanımlık, 72 saat, e-postada şifre yok). Gönderim başarısızsa ofis kalır; ofis sayfasında **Daveti tekrar gönder** |
+| 2 | KARAY | Ofis › Plan ve abonelik: plan **Deneme**, **Deneme / pilot bitişi** (1–365 gün; ödeme alınmaz) | Sahip panelinde şerit doğru tarihi gösterir. Bitiş tarihini ofise yazılı bildirin: abonelik politikası açıkken bu tarih geçince ofis **ek süre olmadan kısıtlanır**, 30 gün sonra sitesi kapanır; politika kapalıyken yalnız uyarı görünür ([kurallar](README.md#süre-dolunca-ne-olur)) |
 | 3 | KARAY | (İsteğe bağlı) Site › Tema: ofise açık tasarım aileleri daraltılır | Kurulumda yalnız izinli aileler görünür |
 | 4 | Ofis sahibi | E-postadaki bağlantı › Yeni şifre (iki kez) › **Hesabımı etkinleştir** | Giriş sonrası panel yerine `/admin/kurulum` açılır |
 | 5 | Ofis sahibi | Kurulum: Hoş geldiniz › Ofis bilgileri › **Tasarım** › Önizleme (masaüstü/mobil) › **Tamamla** | Yarıda bırakılırsa kaldığı adımdan devam eder. Önceden işaretli aile "seçim" sayılmaz; sahibin onayı gerekir |
-| 6 | Ofis sahibi | Tamamlayınca tasarım ailesi ve tema paketi **kilitlenir**; logo, renk, iletişim, metin, menü, ilan serbest | Site yönetimi › Tasarım kilitli görünür. Değişiklik isteğinde KARAY konsolu › Organizasyon › İlk kurulum › **Tasarım seçimini yeniden aç** (denetim kaydı yazılır) |
+| 6 | Ofis sahibi | Tamamlayınca tasarım ailesi ve tema paketi **kilitlenir**; logo, renk, iletişim, metin, menü, ilan serbest | Site yönetimi › Tasarım kilitli görünür. Değişiklik isteğinde KARAY konsolu › Ofis › İlk kurulum › **Tasarım seçimini yeniden aç** (denetim kaydı yazılır) |
 | 7 | Ofis sahibi | Marka ve görünüm › **Yasal bilgiler** › Yetki belgesi numarası | Ofis sitesinin alt bilgisinde "Yetki belgesi no: …". Yayımlanan ilanlarda gösterilmelidir |
 | 8 | Ofis sahibi | İlanlar › Yeni ilan (en az 2 fotoğraf) › **Yayınla** | İlan ofis sitesinde açılır; telefondan 6 MB üstü fotoğraf da yüklenir |
 | 9 | Ofis + KARAY | Site › Alan adı › **Alan adı ekle** › DNS kayıtları ofise iletilir › **Doğrula** › **Bağlantıyı kontrol et** ([domain-connection.md](domain-connection.md)) | Durum *Aktif*; HTTPS açılır; ofisin e-postası (MX) etkilenmez |
@@ -36,7 +36,7 @@ Pilot süresince: Sentry e-posta bildirimi ve günlük yedek sonucu izlenir; sor
 
 - **Web Siteleri › Yeni site oluştur** (önerilen): firma bilgisi, tasarım ailesi, renkler ve
   isteğe bağlı alan adı tek sihirbazda girilir; ilk sürüm hazırlanır.
-- **Organizasyonlar › Yeni organizasyon**: yalnızca hesap; site ayarlarını müşteri kendisi yapar.
+- **Ofisler › Yeni ofis**: yalnızca hesap; site ayarlarını müşteri kendisi yapar.
 
 Her iki yolda:
 
@@ -50,7 +50,7 @@ Her iki yolda:
 
 ## 2. Sahip davetini gönder
 
-Organizasyon sayfası › **Sahip hesabı** › *Davet gönder*.
+Ofis sayfası › **Sahip hesabı** › *Davet gönder*.
 
 - Bağlantı tek kullanımlıktır, 72 saat geçerlidir; her "tekrar gönder" önceki bağlantıyı geçersiz kılar.
 - Davet gönderilmeden müşteri listede **Dikkat: Sahip daveti gönderilmedi** görünür.
@@ -74,7 +74,7 @@ sahip ve yönetici rolünde). Adımlar ve ilgili ekranlar:
 | Alan adı | Site › Alan adı | Yalnızca planında özel alan adı varsa zorunlu |
 | Site yayına açıldı | — | KARAY'ın teslim adımı (zorunlu adımlara sayılmaz) |
 
-Aynı adımlar KARAY konsolunda organizasyon sayfasındaki **Müşteri durumu** panelinde görünür.
+Aynı adımlar KARAY konsolunda ofis sayfasındaki **Müşteri durumu** panelinde görünür.
 
 ## 4. Ekip kullanıcıları
 
@@ -85,5 +85,5 @@ görünür ve *Daveti tekrar gönder* ile yenilenir. E-posta yoksa eski yol: bir
 
 ## 5. Notlar
 
-Görüşme, destek ve teslim notları organizasyon sayfasındaki **KARAY notları** paneline yazılır.
+Görüşme, destek ve teslim notları ofis sayfasındaki **KARAY notları** paneline yazılır.
 Notları yalnızca KARAY ekibi görür; düzenlenmez ve silinmez.

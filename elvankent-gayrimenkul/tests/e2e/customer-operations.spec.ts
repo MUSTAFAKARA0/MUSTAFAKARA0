@@ -109,15 +109,15 @@ async function activate(page: Page, link: string) {
 test('CO-1: yeni müşteri listede "Dikkat"; arama ve filtre; detayda durum paneli; site taslak', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(NAME);
+  await page.getByLabel('Ofis adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
   await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'M'));
   await page.getByLabel('Sahip adı soyadı').fill('Musteri Sahibi');
   await page.getByLabel('Sahip e-postası').fill(OWNER);
   // PILOT: sahip daveti açılışla birlikte kendiliğinden gider
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 30_000 });
   const { data: org } = await service!.from('organizations').select('id').eq('slug', SLUG).single();
   S.orgId = org!.id;
   S.ownerLink = await linkFor(OWNER, before);

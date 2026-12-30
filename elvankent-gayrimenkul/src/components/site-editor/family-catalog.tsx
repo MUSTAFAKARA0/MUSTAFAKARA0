@@ -107,8 +107,8 @@ export function FamilyCatalog({
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center" data-testid="family-empty">
           <SearchX className="mx-auto size-6 text-muted-foreground" aria-hidden />
-          <p className="mt-3 text-[15px] font-semibold">Bu süzgece uyan tasarım ailesi yok</p>
-          <p className="mx-auto mt-1 max-w-md text-[13.5px] text-muted-foreground">Segmenti veya arama metnini değiştirin; ya da süzgeçleri temizleyip bütün aileleri görün.</p>
+          <p className="mt-3 text-[15px] font-semibold">Bu filtreye uyan tasarım ailesi yok</p>
+          <p className="mx-auto mt-1 max-w-md text-[13.5px] text-muted-foreground">Segmenti veya arama metnini değiştirin; ya da filtreleri temizleyip bütün aileleri görün.</p>
           <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setState({ segment: 'all', q: '', sort: 'recommended', dark: false })}>
             Filtreleri temizle
           </Button>

@@ -51,7 +51,7 @@ export async function updateKarayProfile(input: KarayProfileInput): Promise<Acti
  */
 export async function addOrgNote(orgId: string, body: string): Promise<ActionResult<null>> {
   return runAction(async () => {
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     const text = typeof body === 'string' ? body.trim() : '';
     if (!text) throw new ActionError('Not boş olamaz.', 'validation', { body: ['Not boş olamaz.'] });
     if (text.length > 2000) throw new ActionError('Not en fazla 2000 karakter olabilir.', 'validation', { body: ['Not en fazla 2000 karakter olabilir.'] });
