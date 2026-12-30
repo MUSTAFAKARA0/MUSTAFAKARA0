@@ -5,7 +5,8 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
 import { profileSchema, type KarayProfileInput } from '@/modules/karay/profile-schema';
 import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
-import { logSecurityEvent } from '@/platform/audit';
+import { createServiceClient } from '@/lib/supabase/server';
+import { logSecurityEvent, logSecurityEventStrict } from '@/platform/audit';
 import { requireSuperAdmin } from '@/platform/auth/session';
 
 /**
@@ -25,6 +26,29 @@ export async function updateKarayLead(id: string, status: string, note: string):
     revalidatePath('/platform');
     return null;
   }, 'Talep güncellendi.');
+}
+
+/**
+ * KARAYS talebini kalıcı olarak siler (kişisel veri). Önce kayıt yazılır, yazılamazsa silinmez; kayıtta yalnız talebin kimliği
+ * vardır. Tarayıcı oturumunun bu tabloda silme yetkisi yoktur: süper admin denetiminden sonra sunucu anahtarıyla silinir.
+ */
+export async function deleteKarayLead(id: string): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    if (!isUuid(id)) throw new ActionError('Talep bulunamadı.');
+    const session = await requireSuperAdmin();
+    const { data: lead, error: readError } = await session.supabase.from('platform_leads').select('id').eq('id', id).maybeSingle();
+    assertNoDbError(readError);
+    if (!lead) throw new ActionError('Talep bulunamadı. Daha önce silinmiş olabilir.', 'not_found');
+    const service = createServiceClient();
+    if (!service || !(await logSecurityEventStrict({ orgId: null, action: 'platform.lead_deleted', actorId: session.user.id, targetType: 'platform_lead', targetId: id }))) {
+      throw new ActionError('Talep silinmedi: işlem kaydı yazılamadı. Biraz sonra yeniden deneyin.', 'audit_unavailable');
+    }
+    const { error } = await service.from('platform_leads').delete().eq('id', id);
+    assertNoDbError(error);
+    revalidatePath('/platform/talepler');
+    revalidatePath('/platform');
+    return null;
+  }, 'Talep silindi.');
 }
 
 export async function updateKarayProfile(input: KarayProfileInput): Promise<ActionResult<null>> {

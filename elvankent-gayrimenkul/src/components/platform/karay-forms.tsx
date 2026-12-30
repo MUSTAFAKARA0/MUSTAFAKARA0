@@ -3,14 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
+import { Trash2 } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { SaveBar } from '@/components/site-editor/site-actions';
 import { STAFF_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { firstFieldErrors, focusFirstInvalid } from '@/lib/field-errors';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
-import { addOrgNote, updateKarayLead, updateKarayProfile } from '@/app/actions/karay-admin';
+import { addOrgNote, deleteKarayLead, updateKarayLead, updateKarayProfile } from '@/app/actions/karay-admin';
 import type { KarayProfileInput } from '@/modules/karay/profile-schema';
 
 
@@ -51,6 +53,37 @@ export function KarayLeadEditor({ id, status, note }: { id: string; status: stri
         Kaydet
       </Button>
     </form>
+  );
+}
+
+/** Talebi silme: iki adım (düğme, sonra onay penceresi) */
+export function KarayLeadDelete({ id }: { id: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [, startTransition] = useTransition();
+  return (
+    <>
+      <Button size="sm" variant="danger-ghost" onClick={() => setOpen(true)}>
+        <Trash2 /> Talebi sil
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Talep silinsin mi?"
+        description="Ad, iletişim bilgisi, mesaj ve iç not kalıcı olarak silinir; geri alınamaz. İşlem kaydında yalnız silindiği yazar."
+        confirmLabel="Kalıcı olarak sil"
+        destructive
+        onConfirm={async () => {
+          const res = await deleteKarayLead(id);
+          if (!res.ok) {
+            toast.error(res.error);
+            return false;
+          }
+          toast.success(res.message ?? 'Talep silindi.');
+          startTransition(() => router.refresh());
+        }}
+      />
+    </>
   );
 }
 
