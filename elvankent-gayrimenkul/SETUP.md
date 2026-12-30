@@ -145,7 +145,7 @@ Docker, psql ve Supabase CLI 2.121.0 kuruluysa (`npm i supabase@2.121.0` ayrı b
 npm run yerel:kur       # boş veritabanı + demo verisi + yönetici + taze derleme + 3000 ve 3001 sunucuları; sonunda TAMAM yazar
 npm run test:unit       # sonra testler
 npm run test:e2e
-npm run yerel:durdur    # sunucuları ve bu yerel veritabanını (verisiyle) kaldırır
+npm run yerel:durdur    # sunucuları ve bu yerel veritabanını (verisiyle) kaldırır; SUPABASE_BIN verdiyseniz burada da verin
 ```
 
 - `.env.local` yoksa yerel değerlerle yazılır; varsa ve başka bir projeyi gösteriyorsa betik durur. Dolu bir yerel veritabanında da durur.

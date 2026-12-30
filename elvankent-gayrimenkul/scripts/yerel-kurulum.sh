@@ -4,7 +4,8 @@
 #
 #   npm run yerel:kur                        hepsini kurar, sonunda "TAMAM" yazar
 #   npm run yerel:kur -- --yalniz-veritabani derleme ve sunucu yok
-#   npm run yerel:durdur                     sunucuları ve yerel veritabanını (verisiyle) kaldırır
+#   npm run yerel:durdur                     sunucuları ve yerel veritabanını (verisiyle) kaldırır; veritabanı
+#                                            kapatılamazsa hata verir (kurarken verdiğiniz SUPABASE_BIN burada da gerekir)
 #
 # Dolu bir yerel veritabanında durur; önce "npm run yerel:durdur". Uzak hiçbir adrese bağlanmaz: .env.local uzak bir
 # projeyi gösteriyorsa hiçbir şey yapmadan durur. Gerekenler: Docker, Node.js 22, psql, Supabase CLI 2.121.0.
@@ -13,7 +14,7 @@
 # SUPABASE_BIN: supabase komutu (varsayılan: supabase)
 # YEREL_PORT_ON: yerel yığının port başı (varsayılan 543 → 54321, 54322…); aynı bilgisayarda ikinci yığın için değiştirin
 # YEREL_SUNUCU: ilk sunucunun portu (varsayılan 3000; ikincisi bir fazlası)
-# İkinci sunucunun kopyası ve günlükler proje klasörünün yanında değil, geçici klasörde durur: /tmp/karays-yerel
+# İkinci sunucunun kopyası ve günlükler proje klasörünün yanında değil, geçici klasörde durur: ${TMPDIR:-/tmp}/karays-yerel
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -22,7 +23,7 @@ SB=${SUPABASE_BIN:-supabase}
 ON=${YEREL_PORT_ON:-543}
 P1=${YEREL_SUNUCU:-3000}
 P2=$((P1 + 1))
-DIR=/tmp/karays-yerel
+DIR=${TMPDIR:-/tmp}/karays-yerel
 KARAY_AD=karay.example.test
 dur() { echo "✗ $*" >&2; exit 1; }
 acik() { (exec 3<> "/dev/tcp/127.0.0.1/$1") 2> /dev/null; }
@@ -32,13 +33,16 @@ SUNUCULAR=1
 case "$EYLEM" in
   kur | --yalniz-veritabani) [ "$EYLEM" = kur ] || SUNUCULAR=0 ;;
   durdur)
-    for p in /tmp/karays-yerel/sunucu1.pid /tmp/karays-yerel/sunucu2.pid; do
+    for p in "$DIR/sunucu1.pid" "$DIR/sunucu2.pid"; do
       [ -f "$p" ] || continue
       # Sunucu kendi süreç grubunda başlatıldı: next'in alt süreci de kapanır
       kill -- "-$(cat "$p")" 2> /dev/null || true
     done
-    [ ! -f supabase/config.toml ] || "$SB" stop --no-backup > /dev/null 2>&1 || true
-    rm -rf /tmp/karays-yerel
+    rm -rf "$DIR"
+    if [ -f supabase/config.toml ]; then
+      command -v "$SB" > /dev/null || dur "Supabase CLI bulunamadı; yerel veritabanı kapatılmadı. Kurarken verdiğiniz SUPABASE_BIN ile yeniden çalıştırın."
+      "$SB" stop --no-backup > /dev/null || dur "Supabase CLI hata verdi; yerel veritabanı kapatılmadı."
+    fi
     echo "Yerel ortam kaldırıldı (.env.local ve supabase/config.toml yerinde)"
     exit 0 ;;
   *) dur "Bilinmeyen eylem: $EYLEM (kur | --yalniz-veritabani | durdur)" ;;
@@ -126,7 +130,7 @@ fi
 if [ $SUNUCULAR = 0 ]; then echo "TAMAM: yerel veritabanı hazır, şema depoyla aynı"; exit 0; fi
 
 # --- 5. Taze derleme ve iki sunucu (eski .next kullanılmaz)
-rm -rf ./.next /tmp/karays-yerel
+rm -rf ./.next "$DIR"
 mkdir -p "$DIR/ikinci"
 echo "== derleme (ikinci sunucu)"
 KARAY_HOSTS=$KARAY_AD npm run --silent build > "$DIR/derleme2.log" 2>&1 || dur "Derleme düştü: $DIR/derleme2.log"

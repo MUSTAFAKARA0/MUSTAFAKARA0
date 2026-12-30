@@ -4,6 +4,7 @@
  *   YK-01  boş kurulum betiği uzak adresi açık seçenek olmadan, sorgu parametreli adresi her durumda reddeder
  *   YK-02  boş kurulum betiği dolu veritabanında hiçbir dosya uygulamadan durur
  *   YK-03  yerel kurulum, .env.local başka bir projeyi gösterirken hiçbir şey başlatmaz
+ *   YK-04  yerel durdurma, veritabanı kapatılamadıysa "kaldırıldı" demez ve hata koduyla çıkar
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 /** Sahte psql ve supabase ile çalıştırır; çağrılar günlüğe düşer */
-function kos(betik, args, { env = {}, nesne = '0', hazirla } = {}) {
+function kos(betik, args, { env = {}, nesne = '0', supabase = 'echo 2.121.0', hazirla } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'yk-'));
   try {
     const kutu = path.join(dir, 'bin');
@@ -30,10 +31,10 @@ function kos(betik, args, { env = {}, nesne = '0', hazirla } = {}) {
     const gunluk = path.join(dir, 'gunluk');
     const sahte = (ad, govde) => { const p = path.join(kutu, ad); writeFileSync(p, `#!/bin/bash\necho "${ad} $*" >> "${gunluk}"\n${govde}\n`); chmodSync(p, 0o755); };
     sahte('psql', `case "$*" in *pg_class*) echo ${nesne} ;; *kurulum_son_kontrol.sql*) echo '1 · SONUÇ · TAMAM' ;; esac`);
-    sahte('supabase', 'echo 2.121.0');
+    sahte('supabase', supabase);
     sahte('docker', '');
     hazirla?.(app);
-    const r = spawnSync('bash', [path.join(app, 'scripts', betik), ...args], { env: { PATH: `${kutu}:${process.env.PATH}`, ...env }, encoding: 'utf8', timeout: 30_000 });
+    const r = spawnSync('bash', [path.join(app, 'scripts', betik), ...args], { env: { PATH: `${kutu}:${process.env.PATH}`, TMPDIR: dir, ...env }, encoding: 'utf8', timeout: 30_000 });
     return { kod: r.status, cikti: r.stdout + r.stderr, cagri: existsSync(gunluk) ? readFileSync(gunluk, 'utf8') : '' };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -66,4 +67,18 @@ test('YK-03 yerel kurulum: .env.local başka projeyi gösterirken hiçbir şey b
   assert.equal(r.kod, 1);
   assert.match(r.cikti, /\.env\.local bu yerel yığını/);
   assert.doesNotMatch(r.cagri, /supabase (init|start|db)/);
+});
+
+test('YK-04 yerel durdurma: Supabase komutu yoksa ya da durdurma düşerse açık hata; "kaldırıldı" yazılmaz', () => {
+  const hazirla = (app) => writeFileSync(path.join(app, 'supabase/config.toml'), 'project_id = "deneme"\n');
+  for (const secenek of [{ env: { SUPABASE_BIN: '/olmayan/supabase' } }, { supabase: 'exit 1' }]) {
+    const r = kos('yerel-kurulum.sh', ['durdur'], { ...secenek, hazirla });
+    assert.equal(r.kod, 1, r.cikti);
+    assert.match(r.cikti, /yerel veritabanı/);
+    assert.doesNotMatch(r.cikti, /kaldırıldı/);
+  }
+  const iyi = kos('yerel-kurulum.sh', ['durdur'], { hazirla });
+  assert.equal(iyi.kod, 0, iyi.cikti);
+  assert.match(iyi.cagri, /supabase stop --no-backup/);
+  assert.equal(kos('yerel-kurulum.sh', ['durdur'], { env: { SUPABASE_BIN: '/olmayan/supabase' } }).kod, 0, 'hiç kurulmamışsa kapatılacak yığın da yoktur');
 });
