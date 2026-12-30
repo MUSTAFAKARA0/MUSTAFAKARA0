@@ -107,23 +107,27 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'Karşılaştır' }).first().click();
     const bar = page.locator('div.fixed').filter({ hasText: 'ilan karşılaştırmada' });
     await expect(bar).toBeVisible();
-    await page.goto(site('/iletisim'));
-    await expect(bar).toBeVisible();
-    const fields = page.locator('main form').first().locator('input[type="text"], input[type="tel"], input[type="email"], textarea, select');
-    let met = 0;
-    for (const field of await fields.all()) {
-      if (!(await field.isVisible())) continue;
-      await field.evaluate((e: HTMLElement) => e.focus({ preventScroll: true }));
-      await toBottom(field);
-      // Kaydırma karesi bitsin: ölçüm bir sonraki karede yapılır
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      await expect.poll(() => covers(bar, field)).toBe(false);
-      await expect.poll(() => covers(whatsapp(page), field)).toBe(false);
-      if (await bar.isHidden()) met++;
+    // WhatsApp düğmesi ilan sayfasında yoktur; geniş ekranda çubuk yalnız ilan sayfasındaki formla aynı hizadadır
+    for (const path of ['/iletisim', `/ilan/${S.listings[0]!.slug}`]) {
+      await page.goto(site(path));
+      await expect(bar).toBeVisible();
+      const form = page.locator('main form').filter({ has: page.locator('[name="kvkk"]') }).first();
+      await expect(form.locator('textarea')).toBeVisible();
+      const met: string[] = [];
+      for (const field of await form.locator('input:not([type="hidden"], [tabindex="-1"], [type="checkbox"]), textarea, select').all()) {
+        const name = (await field.getAttribute('name')) ?? (await field.getAttribute('type'))!;
+        await field.evaluate((e: HTMLElement) => e.focus({ preventScroll: true }));
+        await toBottom(field);
+        // Kaydırma karesi bitsin: ölçüm bir sonraki karede yapılır
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await expect.poll(() => covers(bar, field), `${path}: çubuk "${name}" alanını örtüyor`).toBe(false);
+        await expect.poll(() => covers(whatsapp(page), field), `${path}: WhatsApp düğmesi "${name}" alanını örtüyor`).toBe(false);
+        if (await bar.isHidden()) met.push(name);
+      }
+      if (width === 390 || path !== '/iletisim') expect(met, `${path}: çubuğun yerine gelmesi gereken alanlar`).toEqual(expect.arrayContaining(['phone']));
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await expect(bar).toBeVisible();
     }
-    if (width === 390) expect(met, 'hiçbir alan çubuğun yerine gelmedi: test bir şey sınamıyor').toBeGreaterThan(0);
-    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-    await expect(bar).toBeVisible();
   });
 }
 
