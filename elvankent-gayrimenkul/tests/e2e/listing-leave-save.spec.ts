@@ -65,6 +65,19 @@ const leave = async (page: Page) => {
 };
 const isAction = (r: { method: () => string; url: () => string }) => r.method() === 'POST' && r.url().includes('/admin/ilanlar');
 
+/**
+ * Sıradaki sunucu eyleminin yanıtı sonuna kadar gelince döner. `response.finished()` kullanılmaz: yanıt başladıktan sonra
+ * bağlantı kesilirse (requestfailed) hiç dönmez. Yoklama da kullanılmaz: gecikmesi LS-04'teki eski sayfa durumunu kaçırır.
+ */
+function actionEnd(page: Page) {
+  const answer = page.waitForResponse((r) => isAction(r.request()));
+  const ended = Promise.race([page.waitForEvent('requestfinished', isAction), page.waitForEvent('requestfailed', isAction)]);
+  return async () => {
+    await ended;
+    expect((await answer).ok()).toBe(true);
+  };
+}
+
 /** İlk sunucu eylemi `release` çağrılana dek bekletilir */
 async function holdFirstAction(page: Page) {
   let release = () => {};
@@ -83,9 +96,9 @@ async function holdFirstAction(page: Page) {
 test('LS-01 yazıp hemen menüden çıkınca değer kaydedilir', async ({ page }) => {
   await title(page).fill('Hemen çıkışta yazılan başlık');
   await expect(page.getByText('Değişiklikler kaydedilecek')).toBeVisible();
-  const answer = page.waitForResponse((r) => isAction(r.request()));
+  const saved = actionEnd(page);
   await leave(page);
-  await (await answer).finished();
+  await saved();
   await expect.poll(savedTitle).toBe('Hemen çıkışta yazılan başlık');
   await page.goBack();
   await expect(title(page)).toHaveValue('Hemen çıkışta yazılan başlık');
@@ -159,9 +172,9 @@ test('LS-04 yeniden açılan sayfa kayıttan önce okunup sonra gelirse form yin
   );
   await page.locator(`a[href="/admin/ilanlar/${id}"]:visible`).last().click();
   await read;
-  const saved = page.waitForResponse((r) => isAction(r.request()));
+  const saved = actionEnd(page);
   releaseSave();
-  await (await saved).finished();
+  await saved();
   stale = false;
   releasePage();
   await expect(title(page)).toHaveValue('Çıkarken yazılan başlık');
