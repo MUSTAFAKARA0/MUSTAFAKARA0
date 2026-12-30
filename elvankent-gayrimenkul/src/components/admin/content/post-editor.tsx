@@ -127,7 +127,8 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
       setPublishedAt(data.publishedAt);
       setUpdatedAt(data.updatedAt);
       setDateTouched(false);
-      toast.success(nextStatus === 'published' ? (status === 'published' ? 'Yazı güncellendi.' : 'Yazı yayınlandı.') : status === 'published' ? 'Yazı yayından kaldırıldı.' : 'Taslak kaydedildi.');
+      if (res.warning) toast.warning(res.warning);
+      else toast.success(nextStatus === 'published' ? (status === 'published' ? 'Yazı güncellendi.' : 'Yazı yayınlandı.') : status === 'published' ? 'Yazı yayından kaldırıldı.' : 'Taslak kaydedildi.');
       if (!id) {
         setId(data.id);
         router.replace(`/admin/icerikler/${data.id}`);
@@ -224,7 +225,7 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
                 error={errors.slug}
                 hint={status === 'published' ? 'Yayındaki yazının adresi değişirse eski adres yeni adrese otomatik yönlendirilir.' : 'Boş bırakılırsa başlıktan oluşturulur.'}
               >
-                <div className="flex min-w-0 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
+                <div className="flex min-w-0 items-center rounded-xl border border-field bg-surface-muted pl-3.5 text-sm text-muted-foreground">
                   <span className="shrink-0">/blog/</span>
                   <Input
                     id="post-slug"
@@ -235,7 +236,7 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
                       set('slug', e.target.value.toLowerCase());
                     }}
                     onBlur={() => set('slug', slugify(draft.slug))}
-                    className="min-w-0 rounded-l-none border-0 bg-surface pl-1 focus:ring-0"
+                    className="min-w-0 rounded-l-none border-0 bg-surface pl-1"
                   />
                 </div>
               </Field>

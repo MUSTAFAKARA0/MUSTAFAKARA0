@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { isSameOrigin } from '@/lib/same-origin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import {
   BRANDING_KINDS,
   BRANDING_LABEL,
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
 
   const service = createServiceClient();
   if (!service) return json({ error: 'Depolama yapılandırılmamış.' }, 503);
-  const { data: before } = await service.from('organization_settings').select('organization_id').eq('organization_id', orgId).maybeSingle();
+  const { data: before } = await readOrThrow('Ofis ayarları', service.from('organization_settings').select('organization_id').eq('organization_id', orgId).maybeSingle());
   if (!before) return json({ error: 'Site bulunamadı.' }, 404);
   // Ortak çekirdek (ofisle aynı): doğrula → yeni yola yükle → taslağa bağla; eski dosya silinmez
   let res;

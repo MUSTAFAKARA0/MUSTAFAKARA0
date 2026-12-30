@@ -44,6 +44,10 @@
   background: none;
   border: 0;
 }
+/* Toplu etiket bir ilanın noktası değildir: haritanın kendi yer adı altından okunsun diye biraz yukarıda durur */
+.km-lift:not(.km-near-dot) {
+  translate: calc(-50% + var(--km-dx, 0px)) calc(-100% - 8px + var(--km-dy, 0px));
+}
 .km-pin {
   position: absolute;
   left: -20px;
@@ -155,6 +159,10 @@
   border: 2px solid var(--muted-foreground);
   border-radius: 50%;
   background: var(--surface);
+}
+/* Yaklaşık konum noktada da kesikli çizgiyle belli olur */
+.km-near-dot .km-near-approx::after {
+  border-style: dashed;
 }
 .km-near-dot:hover .km-near::after,
 .km-near-dot:focus-visible .km-near::after {

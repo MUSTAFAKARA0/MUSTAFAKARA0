@@ -9,7 +9,7 @@ import { openSiteTenant } from '@/site-config/load';
  * verisi görmez ve hiçbir olay üretmez. Bağlantı önizlemesinde yalnız ofis adı ve genel başlık bulunur.
  */
 export const metadata: Metadata = {
-  title: 'Size özel ilan seçkisi',
+  title: 'Size özel ilan sunumu',
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer',
 };

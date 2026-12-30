@@ -101,12 +101,12 @@ test('PU-01 seçki oluşturma: süresiz yok; bağlantı bir kez gösterilir; ver
   await page.getByLabel('İlan ara').fill(PROP);
   await page.getByRole('button', { name: new RegExp(PROP) }).click();
   await page.getByLabel('Başlık').fill(TITLE);
-  await page.getByRole('button', { name: 'Seçkiyi oluştur' }).click();
+  await page.getByRole('button', { name: 'Sunumu oluştur' }).click();
   const box = page.getByRole('status').filter({ hasText: 'Paylaşım bağlantısı hazır' });
   await expect(box).toBeVisible();
   await expect(box).toContainText('Bu bağlantı yalnız şimdi gösterilir');
   await expect(page).toHaveURL(/\/admin\/koleksiyonlar\/yeni$/);
-  await expect(page.getByRole('button', { name: 'Seçkiyi oluştur' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sunumu oluştur' })).toHaveCount(0);
   const token = tokenOf((await box.textContent()) ?? '');
   expect(token, 'bağlantı 43 karakterlik anahtar içerir').toBeTruthy();
   S.first = token!;

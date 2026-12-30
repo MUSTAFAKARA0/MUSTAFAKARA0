@@ -4,6 +4,7 @@
  *   FS-01  fiyat yokken (ya da 0 iken) para birimi koşulu ve ek sayım yoktur
  *   FS-02  fiyat varken liste ₺ ile sınırlıdır; sayım aynı süzgeçleri taşır, tutara bakmaz
  *   FS-03  sayım okunamazsa liste yine gelir, not çıkmaz
+ *   FS-05  fiyata göre sıralama iki yönde de önce para birimine bakar
  *   FS-04  not metni ve iki ekranın aynı metni kullanması
  */
 process.env.NEXT_PUBLIC_SUPABASE_URL ||= 'http://sahte.test';
@@ -75,6 +76,15 @@ for (const where of ['site', 'panel']) {
     test('FS-03 sayım okunamazsa liste yine gelir ve not çıkmaz', async () => {
       const { result } = await run(where, { minPrice: 100 }, { status: 500, body: { code: '57014', message: 'zaman aşımı' } });
       assert.deepEqual([result.foreignCount, result.total], [0, 5]);
+    });
+
+    test('FS-05 fiyata göre sıralama: iki yönde de önce ₺, sonra dövizli ilanlar', async () => {
+      for (const [sort, dir] of [['fiyat-artan', 'asc'], ['fiyat-azalan', 'desc']]) {
+        const { list } = await run(where, { sort });
+        assert.match(list.params.get('order'), new RegExp(`^currency\\.asc,price\\.${dir}\\.nullslast,id`), sort);
+      }
+      const { list } = await run(where, { sort: 'yeni' });
+      assert.doesNotMatch(list.params.get('order'), /currency/);
     });
   });
 }

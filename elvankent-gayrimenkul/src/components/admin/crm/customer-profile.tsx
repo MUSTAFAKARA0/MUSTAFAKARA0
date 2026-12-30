@@ -331,7 +331,7 @@ export function DuplicateMerge({
         open={open}
         onOpenChange={setOpen}
         title="Kayıtlar birleştirilsin mi?"
-        description={`"${candidate.fullName}" (${reasons}) kaydının talepleri, randevuları, seçkileri, etiketleri ve iletişim bilgileri "${keepName}" kaydına taşınır. Kopya kayıt çöp kutusuna alınır.`}
+        description={`"${candidate.fullName}" (${reasons}) kaydının talepleri, randevuları, sunumları, etiketleri ve iletişim bilgileri "${keepName}" kaydına taşınır. Kopya kayıt çöp kutusuna alınır.`}
         confirmLabel="Birleştir"
         onConfirm={async () => report(await mergeCustomers(keepId, candidate.id), refresh)}
       />
@@ -357,7 +357,7 @@ export function PurgeCustomerDialog({ id, name }: { id: string; name: string }) 
       </DialogTrigger>
       <DialogContent
         title="Müşteri kalıcı olarak silinsin mi?"
-        description={`"${name}" ve bağlı tüm talepler, notlar, randevular ve seçkiler geri alınamaz şekilde silinir. Silme kaydı (yalnız kayıt kimliği) KVKK defterinde tutulur; yedekten geri yüklemede yeniden uygulanır.`}
+        description={`"${name}" ve bağlı tüm talepler, notlar, randevular ve sunumlar geri alınamaz şekilde silinir. Silme kaydı (yalnız kayıt kimliği) KVKK defterinde tutulur; yedekten geri yüklemede yeniden uygulanır.`}
         size="sm"
         role="alertdialog"
       >

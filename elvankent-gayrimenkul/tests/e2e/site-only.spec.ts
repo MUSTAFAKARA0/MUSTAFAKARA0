@@ -154,7 +154,7 @@ test('SOE-03 panel: müşteri bölümleri menüde, adreste ve uçta kapalı; ila
   await expect(page).toHaveURL(/\/admin$/);
   const nav = page.getByRole('navigation', { name: 'Yönetim menüsü' }).first();
   await expect(nav.getByRole('link', { name: 'İlanlar', exact: true })).toBeVisible();
-  for (const name of ['Bugün', 'Müşteriler', 'Talepler', 'Görevler', 'Eşleşmeler', 'Satış panosu', 'Takvim', 'Randevular', 'Koleksiyonlar']) {
+  for (const name of ['Bugün', 'Müşteriler', 'Talepler', 'Görevler', 'Eşleşmeler', 'Satış panosu', 'Takvim', 'Randevular', 'Sunumlar']) {
     await expect(nav.getByRole('link', { name, exact: true }), name).toHaveCount(0);
   }
   await expect(nav).not.toContainText(/müşteri/i);
@@ -297,7 +297,7 @@ test('SOE-07 işaretsiz ofiste panel ve site eskisi gibi', async ({ page }) => {
   await login(page, '/admin/giris', O.acik.email, PASSWORD);
   await expect(page).toHaveURL(/\/admin\/bugun$/);
   const nav = page.getByRole('navigation', { name: 'Yönetim menüsü' }).first();
-  for (const name of ['Bugün', 'Müşteriler', 'Talepler', 'Randevular', 'Koleksiyonlar']) await expect(nav.getByRole('link', { name, exact: true }), name).toBeVisible();
+  for (const name of ['Bugün', 'Müşteriler', 'Talepler', 'Randevular', 'Sunumlar']) await expect(nav.getByRole('link', { name, exact: true }), name).toBeVisible();
   for (const [path, title] of [['musteriler', 'Müşteriler'], ['talepler', 'Talepler'], ['randevular', 'Randevular']] as const) {
     await page.goto(`/admin/${path}`);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

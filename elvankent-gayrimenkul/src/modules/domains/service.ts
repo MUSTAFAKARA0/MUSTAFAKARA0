@@ -57,7 +57,7 @@ function db() {
 
 const DB_MESSAGES: Record<string, string> = {
   forbidden: 'Bu alan adını yönetme yetkiniz yok.',
-  invalid_organization: 'Organizasyon bulunamadı veya aktif değil.',
+  invalid_organization: 'Ofis bulunamadı veya aktif değil.',
   plan_feature_disabled: 'Planınız özel alan adını içermiyor. Planınızı yükseltmek için KARAYS ile iletişime geçin.',
   domain_limit: 'En fazla 5 alan adı eklenebilir.',
   domain_taken: 'Bu alan adı başka bir sitede doğrulanmış / kullanımda.',

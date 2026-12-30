@@ -8,18 +8,17 @@ Lisans metinleri: `assets/fonts/OFL-<Aile>.txt`. Site yazı tiplerinde lisans ay
 
 | Aile | Kullanım | Telif bildirimi |
 |---|---|---|
-| Manrope | panel, site | The Manrope Project Authors |
-| Fraunces | panel, site | The Fraunces Project Authors |
-| Inter | site | The Inter Project Authors |
+| Manrope | panel, site, KARAYS | The Manrope Project Authors |
+| Fraunces | site | The Fraunces Project Authors |
+| Inter | panel, site, KARAYS | The Inter Project Authors |
 | Playfair Display | site | The Playfair Display Project Authors — ayrılmış ad "Playfair Display" |
-| DM Sans | site, KARAYS | The DM Sans Project Authors |
+| DM Sans | site | The DM Sans Project Authors |
 | Lora | site | The Lora Project Authors — ayrılmış ad "Lora" |
 | Cormorant Garamond | site | the Cormorant Project Authors |
 | Space Grotesk | site | The Space Grotesk Project Authors |
 | Outfit | site | The Outfit Project Authors |
 | Newsreader | site | The Newsreader Project Authors |
 | Poppins | KARAYS | The Poppins Project Authors |
-| Plus Jakarta Sans | KARAYS | The Plus Jakarta Sans Project Authors |
 | Geist Mono | KARAYS | The Geist Project Authors |
 | DM Serif Display | paylaşım görseli üretimi | Adobe (Source), Google LLC |
 
@@ -31,10 +30,13 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 ## 3. sharp / libvips (LGPL-3.0-or-later)
 - `sharp` ve `@img/sharp-linux-x64`: Apache-2.0.
 - `@img/sharp-libvips-linux-x64`: LGPL-3.0-or-later (libvips ve bağımlılıkları; sürümler paketin `versions.json` dosyasında). Kaynak: `github.com/lovell/sharp-libvips`.
-- KARAYS kütüphaneyi değiştirmeden, ayrı paylaşılan kütüphane olarak (dinamik bağlantı) ve yalnız sunucuda kullanır. Yazılım hizmet olarak sunulduğu sürece ikili müşteriye dağıtılmaz. Kurulum paketi olarak dağıtılırsa LGPL metni, telif bildirimleri ve kaynak bağlantısı pakete eklenmelidir.
+- KARAYS kütüphaneyi değiştirmeden, ayrı paylaşılan kütüphane olarak (dinamik bağlantı) ve yalnız sunucuda kullanır. Yazılım hizmet olarak sunulduğu sürece ikili müşteriye dağıtılmaz. Kurulum paketi olarak dağıtılırsa LGPL metni, telif bildirimleri ve kaynak bağlantısı pakete eklenmelidir. Metinler pakette yoktur; resmî kaynak: https://www.gnu.org/licenses/lgpl-3.0.txt ve https://www.gnu.org/licenses/gpl-3.0.txt (LGPL-3.0 metni GPL-3.0'a gönderme yaptığı için ikisi birlikte verilir).
 
 ## 4. Lisans alanı boş paket
-`combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor.
+`combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor. Telif satırı pakette ve resmî deposunda **bulunamadı**.
+
+## 4a. Next.js içindeki derlenmiş parçalar
+`next` paketi başka yazılımların derlenmiş kopyalarını taşır (`node_modules/next/dist/compiled`). Bu sürümde (16.4.6) 131 lisans dosyası aynı klasörlerdedir; 23 parçada ayrı lisans dosyası yoktur, lisans adı varsa kendi `package.json` dosyasındadır. Kaynak kod `node_modules` olmadan verildiğinde bunlar pakete girmez; derlenmiş kurulum paketi verilirse metinleri de eklenmelidir.
 
 ## 4b. GSAP (animasyon kütüphanesi)
 - Paketler: `gsap` ve `@gsap/react` (sürümler `package.json` ve `package-lock.json` içinde). Kullanım: kaydırmaya bağlı sahneler; yalnız istemcide (bkz. `docs/ui2/KARAYS_DESIGN_SYSTEM.md`).
@@ -47,7 +49,7 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 |---|---|---|
 | Demo ilan görselleri (13 sahne, 65 dosya) | `public/demo` | `scripts/generate-assets.mjs` kodla çizer; betik aynı dosyaları bayt bayt yeniden üretir |
 | karays.com örnek görselleri | `src/app/karay/_images/ornek` | demo görsellerinin kopyası |
-| Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri (`scripts/capture-family-shots.mjs`) |
+| Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri |
 | Tanıtım videosu (v2; MP4, kapak, altyazı) | `public/brand/karays/video` | dosyalar ürün sahibinden hazır geldi; ekranlar uygulamanın yerel gösterim ofisinden, kişi ve ilan verileri kurgusaldır. İçindeki varlıklar aşağıdaki tablolarda |
 
 Tanıtım videosunun (v2) içindeki varlıklar (kaynak: ürün sahibinin 23.12.2026 tarihli lisans listesi):

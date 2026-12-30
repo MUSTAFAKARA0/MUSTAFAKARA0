@@ -132,7 +132,7 @@ export const JOURNEY: readonly { title: string; text: string; tag: string; plan?
   { tag: 'Talep', title: 'Talep panele düşer', text: 'Sitenizdeki formlardan gelen her talep Talepler listesinde durumuyla görünür. Bildirim e-postası tanımlıysa e-posta da alırsınız; bunu ayarlardan kapatabilirsiniz.' },
   { tag: 'Kriter', title: 'Aradığı şey kayda geçer', text: 'Bölge, bütçe, oda, m² ve olmazsa olmaz özellikler müşterinin kriteri olur. Sitedeki "Aradığım gayrimenkul" formu kriteri doğrudan açar.' },
   { tag: 'Eşleşme', title: 'Uyan ilanlar bulunur', text: 'KARAYS Match kriteri yayındaki ilanlarla karşılaştırır; yeni bir ilan girdiğinizde uyan müşteriler de listelenir.', plan: CARD_PLAN_KEYS.match },
-  { tag: 'Sunum', title: 'Müşteriye özel seçki gider', text: 'Akıllı Sunum bağlantısını müşteri telefonundan açar; tepkileri ve randevu isteği panele döner.', plan: CARD_PLAN_KEYS.sunum },
+  { tag: 'Sunum', title: 'Müşteriye özel sunum gider', text: 'Akıllı Sunum bağlantısını müşteri telefonundan açar; tepkileri ve randevu isteği panele döner.', plan: CARD_PLAN_KEYS.sunum },
   { tag: 'Görev', title: 'Takip unutulmaz', text: 'Randevu ve takip görevi takvime girer; ertesi sabah Bugün ekranında karşınızdadır.', plan: CARD_PLAN_KEYS.gorev },
   { tag: 'Satış', title: 'İş sonuçlanır', text: 'Müşteri satış aşamalarında ilerler; kazanılan ve kaybedilen işler nedenleriyle analitiğe yansır.' },
 ];

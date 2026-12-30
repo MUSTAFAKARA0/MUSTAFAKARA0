@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "npm run test:unit && npm run test:rls",
     "test:unit": "node --import ./tests/unit/register-alias.mjs --conditions=react-server --test tests/unit/*.test.mjs",
+    "test:kapsam": "node scripts/test-kapsam.mjs",
     "test:rls": "node --env-file-if-exists=.env.local --test --test-concurrency=1 tests/security/*.test.mjs",
     "test:e2e": "playwright test",
     "test:build": "node --test tests/build/*.test.mjs",
@@ -25,7 +26,10 @@
     "ofis:saklanan": "node --env-file-if-exists=.env.local scripts/ofis-saklanan.mjs",
     "import:locations": "node --env-file-if-exists=.env.local scripts/import-locations.mjs",
     "excel:aktar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/excel-aktar.mjs",
-    "demo:sql": "node scripts/build-demo-sql.mjs"
+    "demo:sql": "node scripts/build-demo-sql.mjs",
+    "db:sema": "node --env-file-if-exists=.env.local scripts/sema-dokumu.mjs",
+    "yerel:kur": "bash scripts/yerel-kurulum.sh",
+    "yerel:durdur": "bash scripts/yerel-kurulum.sh durdur"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

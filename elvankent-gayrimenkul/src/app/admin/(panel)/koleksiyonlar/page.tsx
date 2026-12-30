@@ -15,15 +15,15 @@ import { officeSiteHref, presentationAddressMissing } from '@/modules/properties
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
-export const metadata: Metadata = { title: 'Koleksiyonlar' };
+export const metadata: Metadata = { title: 'Sunumlar' };
 
 export default async function CollectionsPage() {
   const ctx = await requirePagePermission('collections.manage');
   if (!ctx.hasFeature('crm.collections')) {
     return (
       <>
-        <AdminPageHeader title="Koleksiyonlar" />
-        <EmptyPanel icon={FolderHeart} title="Seçkiler planınızda bulunmuyor" description="Müşterilerinize özel ilan seçkisi paylaşmak için planınızı yükseltin." />
+        <AdminPageHeader title="Sunumlar" />
+        <EmptyPanel icon={FolderHeart} title="Sunumlar planınızda bulunmuyor" description="Müşterilerinize özel ilan sunumu paylaşmak için planınızı yükseltin." />
       </>
     );
   }
@@ -35,12 +35,12 @@ export default async function CollectionsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Koleksiyonlar"
-        description="Müşterilerinize özel ilan seçkileri. Bağlantıyı yalnızca paylaştığınız kişiler görebilir; arama motorlarında listelenmez. Bağlantı yalnız oluşturulurken gösterilir; gerekirse yenisini üretebilirsiniz."
+        title="Sunumlar"
+        description="Müşterilerinize özel ilan sunumları. Bağlantıyı yalnızca paylaştığınız kişiler görebilir; arama motorlarında listelenmez. Bağlantı yalnız oluşturulurken gösterilir; gerekirse yenisini üretebilirsiniz."
         actions={
           <Button asChild>
             <Link href="/admin/koleksiyonlar/yeni">
-              <Plus /> Yeni seçki
+              <Plus /> Yeni sunum
             </Link>
           </Button>
         }
@@ -52,7 +52,7 @@ export default async function CollectionsPage() {
       )}
       <div className="rounded-2xl border border-border bg-surface shadow-xs">
         {rows.length === 0 ? (
-          <EmptyPanel icon={FolderHeart} title="Henüz seçki yok" description="Müşterinin kriterlerine uyan ilanları seçip tek bir bağlantıyla paylaşın; açılma sayısını buradan takip edin." />
+          <EmptyPanel icon={FolderHeart} title="Henüz sunum yok" description="Müşterinin kriterlerine uyan ilanları seçip tek bir bağlantıyla paylaşın; açılma sayısını buradan takip edin." />
         ) : (
           <ul className="divide-y divide-border">
             {rows.map((c) => {
@@ -98,7 +98,7 @@ export default async function CollectionsPage() {
                       <ActionButton
                         size="xs"
                         variant="ghost"
-                        confirm={{ title: 'Paylaşım bağlantısı iptal edilsin mi?', description: 'Bağlantıyı açan kişiler seçkiyi göremez. Daha sonra yeniden etkinleştirebilirsiniz.', confirmLabel: 'İptal et' }}
+                        confirm={{ title: 'Paylaşım bağlantısı iptal edilsin mi?', description: 'Bağlantıyı açan kişiler sunumu göremez. Daha sonra yeniden etkinleştirebilirsiniz.', confirmLabel: 'İptal et' }}
                         action={async () => {
                           'use server';
                           return setCollectionRevoked(c.id, true);
@@ -110,7 +110,7 @@ export default async function CollectionsPage() {
                     <ActionButton
                       size="xs"
                       variant="danger-ghost"
-                      confirm={{ title: 'Seçki silinsin mi?', description: 'Seçki ve paylaşım bağlantısı kalıcı olarak silinir.', confirmLabel: 'Sil', destructive: true }}
+                      confirm={{ title: 'Sunum silinsin mi?', description: 'Sunum ve paylaşım bağlantısı kalıcı olarak silinir.', confirmLabel: 'Sil', destructive: true }}
                       action={async () => {
                         'use server';
                         return deleteCollection(c.id);

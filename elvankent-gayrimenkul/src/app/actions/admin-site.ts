@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission } from '@/platform/auth/session';
 import { selectableFamilies } from '@/modules/platform/design-access';
@@ -60,7 +61,7 @@ async function assertSectionAllowed(ctx: Awaited<ReturnType<typeof editor>>, sec
   if (!sectionTouchesLockedKeys(section)) return;
   const { setup } = await getOrgSetup(ctx.supabase, ctx.org.id);
   if (!designLocked(setup)) return;
-  const { data } = await ctx.supabase.from('site_configs').select('draft, published').eq('organization_id', ctx.org.id).maybeSingle();
+  const { data } = await readOrThrow('Site ayarları', ctx.supabase.from('site_configs').select('draft, published').eq('organization_id', ctx.org.id).maybeSingle());
   // Ham değerler (veritabanı tetikleyicisi de ham jsonb'yi karşılaştırır). colors / typography kayıtlı değerleri şemadan
   // geçirilip (varsayılanlar eklenmiş) karşılaştırılır: formun aynı değeri geri göndermesi değişiklik sayılmaz.
   type Raw = { theme?: unknown; colors?: unknown; typography?: unknown; style?: { origin?: { family?: unknown } } } | null;

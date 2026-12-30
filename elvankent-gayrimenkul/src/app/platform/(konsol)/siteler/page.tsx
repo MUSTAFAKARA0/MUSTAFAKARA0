@@ -72,7 +72,7 @@ export default async function SitesPage() {
         <EmptyPanel
           icon={LayoutTemplate}
           title="Henüz site yok"
-          description="Yeni bir müşteri (organizasyon) oluşturduğunuzda web sitesi otomatik olarak burada görünür."
+          description="Yeni bir ofis oluşturduğunuzda web sitesi otomatik olarak burada görünür."
         />
       ) : (
         <>

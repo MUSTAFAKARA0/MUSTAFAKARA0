@@ -52,7 +52,7 @@ export function FamilyCatalogAdmin({ available, families }: { available: boolean
           showDark={families.some((f) => f.meta.contrast === 'dark')}
         />
       </div>
-      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">Bu süzgece uyan tasarım ailesi yok. Süzgeçleri temizleyin.</p>}
+      {shown.length === 0 && <p className="rounded-2xl border border-dashed border-border-strong px-5 py-8 text-center text-[13.5px] text-muted-foreground">Bu filtreye uyan tasarım ailesi yok. Filtreleri temizleyin.</p>}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((f) => (
           <li key={f.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface">

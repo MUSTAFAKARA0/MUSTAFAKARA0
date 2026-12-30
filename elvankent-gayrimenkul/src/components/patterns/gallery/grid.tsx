@@ -41,7 +41,7 @@ export default function GridGallery({ images, title }: GalleryPatternProps) {
                 type="button"
                 onClick={() => openAt(i)}
                 className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-muted focus-visible:outline-offset-[-3px]"
-                aria-label={last ? `Tüm fotoğrafları gör (+${hidden})` : `Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}
+                aria-label={last ? `+${hidden} fotoğraf: tümünü gör` : `Fotoğraf ${i + 1} / ${images.length} – tam ekran aç`}
               >
                 <MediaImage
                   media={img}

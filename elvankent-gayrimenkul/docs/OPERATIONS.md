@@ -28,6 +28,7 @@
 | Log | her hata tek satır JSON (`"level":"error"`) → Vercel › Logs (veya Log Drains) |
 | İletim (isteğe bağlı) | `SENTRY_DSN` (Sentry, SDK'sız HTTP) ve/veya `ERROR_WEBHOOK_URL` (Slack/Discord) |
 | Uptime | `GET /api/health` → 200 `{"status":"ok","db":"ok"}`, veritabanı yoksa 503 |
+| Ayrıntılı sağlık | `GET /api/health/ayrinti`, `Authorization: Bearer CRON_SECRET` ile: `db`, `serverKey`, `storage`, `email` ayrı ayrı `ok` / `error`; biri bozuksa 503. Anahtarsız istek 401 |
 | Performans | Vercel Speed Insights (LCP/INP/CLS gerçek kullanıcı) + Web Analytics (yalnızca analitik çerez onayıyla) |
 
 Kurulum: Vercel › Project › Analytics ve Speed Insights'ı etkinleştirin; UptimeRobot/Better Stack'e `https://ALANADI/api/health` (5 dk) ekleyin; isteğe bağlı Sentry'de proje açıp DSN'i girin. Kişisel veri gönderilmez: sorgu parametreleri atılır, e-posta/telefon/anahtar benzeri değerler maskelenir, istek başlıkları ve çerezler hiç gönderilmez. Aynı hata 60 sn içinde tekrarlanırsa dışarı yalnızca bir kez iletilir.
@@ -44,7 +45,11 @@ Kurulum: Vercel › Project › Analytics ve Speed Insights'ı etkinleştirin; U
 
 Döşemeler sunucudaki `/api/tiles` vekilinden gelir; API anahtarı tarayıcıya gitmez; yanıtlar CDN'de 7 gün önbelleğe alınır; vekil yalnızca Türkiye ve çevresini ve yalnızca kendi sitesinden gelen istekleri sunar.
 
-**Değerlendirme:** OpenStreetMap'in ücretsiz döşeme sunucusu (tile.openstreetmap.org) gönüllülerce işletilir; kullanım politikası yoğun ve ticari kullanımı, kesintisiz erişim garantisini kapsamaz. Tek ofis ve önbellekli vekil ile düşük trafikte teknik olarak çalışır, ancak canlı ticari site için **MapTiler** (`MAP_PROVIDER=maptiler`) veya **Stadia Maps** (`MAP_PROVIDER=stadia`) önerilir; ikisinin de ücretsiz katmanı vardır. Sağlayıcı değiştirmek yalnızca ortam değişkenidir (`MAP_PROVIDER`, `MAP_API_KEY`, isteğe bağlı `MAP_STYLE`); kod değişmez. Anahtarı sağlayıcı panelinde alan adınızla kısıtlayın ve sağlayıcının önbellekleme/atıf koşullarını kontrol edin (atıf metni otomatik gösterilir).
+**Değerlendirme:** OpenStreetMap'in ücretsiz döşeme sunucusu (tile.openstreetmap.org) gönüllülerce işletilir; kullanım politikası yoğun ve ticari kullanımı, kesintisiz erişim garantisini kapsamaz. Tek ofis ve önbellekli vekil ile düşük trafikte teknik olarak çalışır, ancak canlı ticari site için **MapTiler** (`MAP_PROVIDER=maptiler`) veya **Stadia Maps** (`MAP_PROVIDER=stadia`) önerilir; ikisinin de ücretsiz katmanı vardır. Teknik geçiş yalnızca ortam değişkenidir (`MAP_PROVIDER`, `MAP_API_KEY`, isteğe bağlı `MAP_STYLE`).
+
+> **Saklama sınırı:** Bugünkü yol döşemeyi sunucuda alıp 7 gün saklar. MapTiler ve Stadia'nın standart plan koşulları bunu yasaklıyor (Aralık 2026 okuması). Birine geçmeden önce sağlayıcıdan **yazılı izin** alın ya da vekili o koşullara göre değiştirin; yalnız ayarı değiştirmek yetmez. karays.com bugün ücretsiz OpenStreetMap kullanır (25.12.2026'da bakıldı).
+
+Anahtarı sağlayıcı panelinde alan adınızla kısıtlayın ve sağlayıcının önbellekleme/atıf koşullarını kontrol edin (atıf metni otomatik gösterilir).
 
 ## 5. Özel alan adları (ofisler için)
 

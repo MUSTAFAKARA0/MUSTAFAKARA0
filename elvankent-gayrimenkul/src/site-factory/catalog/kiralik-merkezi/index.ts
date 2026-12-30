@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'kiralik-merkezi',
   name: 'Kiralık Merkezi',
   description:
-    'Kiralık odaklı hızlı tarama: sekmeli arama (daha çok ilanı olan tür önce), üst şeritli header, filtre çubuğu ve sıkı satır kartları.',
+    'Kiralık odaklı hızlı tarama: sekmeli arama (daha çok ilanı olan tür önce), şeritli üst bölüm, filtre çubuğu ve sıkı satır kartları.',
   audience: 'Kiralık portföyü ağırlıklı ofisler',
   theme: 'kent',
   palette: 'rental-coral',

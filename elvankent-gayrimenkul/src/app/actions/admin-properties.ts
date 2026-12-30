@@ -5,6 +5,7 @@ import { updateTag } from 'next/cache';
 import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import {
   featureIdsSchema,
   locationSchema,
@@ -15,9 +16,10 @@ import {
 import { istanbulDayEnd } from '@/modules/billing/istanbul-day';
 import { isClosedStatus } from '@/modules/properties/closed-day';
 import type { ListingStatus } from '@/modules/properties/constants';
+import { readListingParts, writeListingParts } from '@/modules/properties/duplicate';
 import { LISTING_EXTRA_COLUMNS } from '@/modules/properties/listing-extras';
 import { missingInfo, type MissingInfoRow, type MissingItem } from '@/modules/properties/missing-info';
-import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError, PartialSuccess, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { SITE_ONLY_ADDRESS_MESSAGE } from '@/platform/features/site-only';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -69,8 +71,8 @@ export async function createProperty(_prev: CreatePropertyState, formData: FormD
   try {
     const ctx = await requirePermission('properties.create');
     const [{ data: type }, { data: settings }] = await Promise.all([
-      ctx.supabase.from('property_types').select('category').eq('id', parsed.data.property_type_id).maybeSingle(),
-      ctx.supabase.from('organization_settings').select('default_location_precision').eq('organization_id', ctx.org.id).maybeSingle(),
+      readOrThrow('Emlak tipleri', ctx.supabase.from('property_types').select('category').eq('id', parsed.data.property_type_id).maybeSingle()),
+      readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('default_location_precision').eq('organization_id', ctx.org.id).maybeSingle()),
     ]);
     if (!type) return { fieldErrors: { property_type_id: 'Geçersiz emlak tipi.' } };
     const { data, error } = await ctx.supabase
@@ -145,7 +147,7 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
       if (!ctx.can('properties.publish')) throw new ActionError('Öne çıkarma ve ana sayfa vitrini için yayın yetkisi gerekir.', 'forbidden');
     }
     if (patch.og_media_id) {
-      const { data: media } = await ctx.supabase.from('media_assets').select('property_id, status').eq('id', patch.og_media_id).maybeSingle();
+      const { data: media } = await readOrThrow('Görseller', ctx.supabase.from('media_assets').select('property_id, status').eq('id', patch.og_media_id).maybeSingle());
       if (!media || media.property_id !== id || media.status !== 'ready') throw new ActionError('Paylaşım görseli bu ilana ait olmalıdır.');
     }
 
@@ -161,7 +163,7 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
     }
 
     if (location) {
-      const { data: prop } = await ctx.supabase.from('properties').select('location_precision').eq('id', id).single();
+      const { data: prop } = await readOrThrow('İlanlar', ctx.supabase.from('properties').select('location_precision').eq('id', id).single());
       const { error } = await ctx.supabase.from('property_locations').upsert(
         {
           property_id: id,
@@ -282,7 +284,7 @@ async function missingOf(ctx: OrgContext, ids: string[]): Promise<Map<string, Mi
   const read = (columns: string) => ctx.supabase.from('properties').select(columns).eq('organization_id', ctx.org.id).in('id', ids);
   const [first, parcels, tenant] = await Promise.all([
     read(`${MISSING_COLUMNS}, ${LISTING_EXTRA_COLUMNS.join(', ')}`),
-    ctx.supabase.from('property_parcels').select('property_id, block_no, parcel_no').in('property_id', ids),
+    readOrThrow('Ada ve parsel', ctx.supabase.from('property_parcels').select('property_id, block_no, parcel_no').in('property_id', ids), { pendingSchema: true }),
     getTenant(ctx.org.slug).catch(() => null),
   ]);
   const { data, error } = first.error?.code === '42703' ? await read(MISSING_COLUMNS) : first;
@@ -342,6 +344,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     // Yalnız "tablo yok" (geçişten önceki şema) yok sayılır; başka hatada ada / parselsiz kopya oluşmaz
     if (parcelError && !['42P01', 'PGRST205'].includes(parcelError.code)) assertNoDbError(parcelError);
     if (!source) throw new NotFoundError();
+    const parts = await readListingParts(ctx.supabase, id);
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
       'status_changed_at', 'closed_on', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'og_media_id', 'is_featured', 'show_on_homepage',
@@ -353,15 +356,12 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     const { data: created, error: insertError } = await ctx.supabase.from('properties').insert(insert).select('id').single();
     assertNoDbError(insertError);
     if (!created) throw new ActionError('İlan kopyalanamadı.');
-    const [{ data: features }, { data: location }] = await Promise.all([
-      ctx.supabase.from('property_features').select('feature_id').eq('property_id', id),
-      ctx.supabase.from('property_locations').select('address, latitude, longitude, precision').eq('property_id', id).maybeSingle(),
-    ]);
-    if (features?.length) {
-      await ctx.supabase.from('property_features').insert(features.map((f) => ({ property_id: created.id, feature_id: f.feature_id, organization_id: ctx.org.id })));
-    }
-    if (location) await ctx.supabase.from('property_locations').insert({ ...location, ...(ctx.siteOnly ? { address: null } : {}), property_id: created.id, organization_id: ctx.org.id });
+    const missing = await writeListingParts(ctx.supabase, ctx.org.id, created.id, {
+      ...parts,
+      location: parts.location && { ...parts.location, ...(ctx.siteOnly ? { address: null } : {}) },
+    });
     invalidate(ctx.org.id);
+    if (missing.length) return new PartialSuccess({ id: created.id }, `İlan kopyalandı ama şu bilgiler aktarılamadı: ${missing.join(', ')}. Yeni taslakta elle tamamlayın.`);
     return { id: created.id };
   }, 'İlan kopyalandı. Fotoğrafları yeni taslağa ekleyebilirsiniz.');
 }

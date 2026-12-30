@@ -1,6 +1,8 @@
 # KARAYS · Yeni sohbet başlangıç bağlamı
 
-> Tek başına okunur. Son güncelleme: **23.12.2026** (`45f53ec`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
+> **TARİHÎ KAYIT (23.12.2026, `45f53ec`).** Güncel durum: [MASTER_STATUS.md](MASTER_STATUS.md). Aşağısı o günün hâlidir, güncellenmez.
+>
+> Yeni yazılımcı için: [YENI_YAZILIMCI.md](../YENI_YAZILIMCI.md). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
 > [DECISIONS.md](DECISIONS.md), [CHANGELOG.md](CHANGELOG.md). Depo herkese açıktır: buraya sır, kişisel veri, canlı durum ayrıntısı yazılmaz.
 
 ## KARAYS nedir
@@ -13,7 +15,7 @@ sağlamlaştırma ve belgelemedir. Sahip Türkçe konuşur; yanıtlar kısa ve s
 - `claude/karays-mission-control-vn8g65` dalına push yapılmaz: canlıya dokunan iş akışlarını tetikleyebilir.
 - Next.js 16, React 19, TypeScript, Supabase / PostgreSQL 17, Vercel, GitHub Actions, Playwright.
 - Veritabanı değişikliği: `supabase/pending` + `supabase/ops/<modül>/`. Sıra: taze yedek → 01, 02 (salt okunur) → sahip onayı → 03 → 04.
-- CI: `changes`, `quality`, `database (1/2)`, `database (2/2)`, `database-legacy-schema`, `ci-gate`. Tam tur yaklaşık 45 dakika.
+- CI: `changes`, `quality`, `database (1/3)`, `database (2/3)`, `database (3/3)`, `database-legacy-schema`, `ci-gate`.
 - GitHub'a `gh api` (REST) ile erişilir. Kurulum: [SETUP.md](../../SETUP.md). Testler: [TESTLER.md](../TESTLER.md).
 
 ## Son durum

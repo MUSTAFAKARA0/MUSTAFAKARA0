@@ -9,6 +9,7 @@ import { parseOpeningHours } from '@/modules/content/hours';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { brandingUrl } from '@/modules/media/variants';
 import { slugify } from '@/lib/slug';
+import { readOrThrow } from '@/lib/supabase/read';
 import { initialMapCity } from '@/modules/properties/map-city';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { getSiteAdmin } from '@/modules/platform/sites';
@@ -17,7 +18,7 @@ import { designLocked } from '@/modules/onboarding/setup-state';
 import { getOrgSetup } from '@/site-editor/setup';
 import { pendingSectionLabels, SiteDraftStatus } from '@/components/admin/site-draft-status';
 
-export const metadata: Metadata = { title: 'Marka ve görünüm' };
+export const metadata: Metadata = { title: 'Marka ve Görünüm' };
 
 /**
  * Ofis › Marka ve görünüm. P0.2: değerler TASLAKTAN okunur (canlı + bekleyen değişiklikler) ve
@@ -30,7 +31,7 @@ export default async function CompanySettingsPage() {
     getSiteAdmin(ctx, ctx.org.id),
     getTaxonomy(),
     // P0-8: '*' — bekleyen migration G uygulanmamışsa sütun yoktur; o zaman kart gösterilmez (sorgu hata vermez)
-    ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle(),
+    readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle()),
   ]);
   const licenseNo = legal.data && 'license_no' in legal.data ? ((legal.data as { license_no: string | null }).license_no ?? '') : null;
   if (!site) notFound();
@@ -45,7 +46,7 @@ export default async function CompanySettingsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Marka ve görünüm"
+        title="Marka ve Görünüm"
         description="Sitenizin kimliği: marka, renkler, iletişim ve adres bilgileri. Değişiklikler önce taslağa kaydedilir; önizleyip yayınladığınızda sitede görünür."
       />
       <SiteDraftStatus site={site} labels={pendingSectionLabels(site)} />

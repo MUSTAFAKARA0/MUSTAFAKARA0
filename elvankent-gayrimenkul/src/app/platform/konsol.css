@@ -49,6 +49,7 @@ html[data-surface='platform'] .konsol {
   --muted-foreground: var(--k-ink-2);
   --border: var(--k-line);
   --border-strong: var(--k-line-ui);
+  --field-border: color-mix(in srgb, var(--k-ink-2) 65%, var(--k-surf));
   --primary: var(--k-brand);
   --primary-fg: var(--k-on-brand);
   --primary-hover: var(--k-brand-hover);
@@ -149,6 +150,7 @@ html[data-surface='platform'] .konsol {
     gap: 0.5rem;
     padding: 0 clamp(0.75rem, 2.4vw, 2rem);
     background: color-mix(in srgb, var(--k-surf) 90%, transparent);
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--k-line);
   }

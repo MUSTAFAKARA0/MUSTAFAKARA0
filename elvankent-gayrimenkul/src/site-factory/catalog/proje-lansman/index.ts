@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'proje-lansman',
   name: 'Proje Lansman',
   description:
-    'Afiş düzeni: koyu zeminde iri başlık, gerçek envanter sayaçları, görsel üstü kartlar, geniş görselli seçki, editoryal ilan detayı ve tam genişlik galeri.',
+    'Afiş düzeni: koyu zeminde iri başlık, gerçek envanter sayaçları, görsel üstü kartlar, geniş görselli liste, editoryal ilan detayı ve tam genişlik galeri.',
   audience: 'Yeni konut projesi ve müteahhit satışı yapan ofisler',
   theme: 'rezidans',
   palette: 'launch-indigo',

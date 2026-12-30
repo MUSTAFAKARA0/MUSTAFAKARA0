@@ -15,7 +15,7 @@ Menüde yalnızca rolünüzün ve paketinizin izin verdiği bölümler görünü
 | Müşteri, talep, görev, eşleşme görme | ✓ | ✓ | ✓ | – | ✓ |
 | Müşteri, talep, görev ekleme ve düzenleme | ✓ | ✓ | ✓ | – | – |
 | Müşteri ve talep silme, anonimleştirme | ✓ | ✓ | – | – | – |
-| Randevu yönetme, seçki hazırlama | ✓ | ✓ | ✓ | – | – |
+| Randevu yönetme, sunum hazırlama | ✓ | ✓ | ✓ | – | – |
 | Analitik | ✓ | ✓ | ✓ | – | ✓ |
 | Blog, sayfa ve bölge içerikleri; SEO | ✓ | ✓ | – | ✓ | – |
 | Site yönetimi, marka, ayarlar | ✓ | ✓ | – | – | – |
@@ -28,7 +28,7 @@ Danışmanın hangi müşteri, talep ve randevuları göreceğini ofis belirler 
 
 - **Sahip:** Bugün ekranı, analitik, ekip, abonelik.
 - **Yönetici:** ilan onayı, kayıt dağıtımı, site ve ayarlar.
-- **Danışman:** Bugün, talepler, müşteriler, eşleşmeler, seçkiler, kendi ilanları.
+- **Danışman:** Bugün, talepler, müşteriler, eşleşmeler, sunumlar, kendi ilanları.
 - **Editör:** ilan hazırlar ve **Onaya gönder** ile iletir; blog, bölge, medya ve SEO'yu yürütür. Müşteri bilgilerini görmez.
 - **İzleyici:** kayıtları görür, değiştiremez.
 
@@ -45,7 +45,7 @@ Danışmanın hangi müşteri, talep ve randevuları göreceğini ofis belirler 
 | Müşteri zaman çizelgesi | – | ✓ | ✓ |
 | Görevler, takvim | – | ✓ | ✓ |
 | KARAYS Match (Eşleşmeler) | – | ✓ | ✓ |
-| Koleksiyonlar (müşteriye özel sunum) | – | ✓ | ✓ |
+| Sunumlar (müşteriye özel ilan listesi) | – | ✓ | ✓ |
 | Satış analitiği, Talep Radar | – | ✓ | ✓ |
 | PDF broşür | – | ✓ | ✓ |
 | Ekip (danışman) analitiği ve ekip CSV'si | – | – | ✓ |
@@ -59,10 +59,10 @@ Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paket
 - **Şifremi unuttum:** e-postanıza tek kullanımlık bağlantı gelir. Şifre en az 10 karakter olmalı, harf ve rakam içermelidir.
 - **Hesabım** (menünün sol altındaki hesap simgesinden; telefonda önce menüyü açın): ad soyad, **Şifre değiştir**, **İki adımlı doğrulama** ve bildirim tercihleri.
 - **İki adımlı doğrulama kurma:** Hesabım › **Kur** › **Kuruluma başla**; telefonunuzdaki doğrulama uygulamasıyla QR kodu okutup kodu girin. Telefonunuzu kaybederseniz ofis sahibinden sıfırlamasını isteyin.
-- **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da tercih görünse de platform genelinde etkinleştirilmeden e-posta gönderilmez.
+- **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da "Yakında" yazar ve açılamaz; önceden açtıysanız kapatabilirsiniz.
 - Birden fazla ofise üyeyseniz sol üstteki **Ofis değiştir** ile geçiş yaparsınız.
 
-Üst çubukta arama kutusu (ilan no, başlık, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.
+Üst çubukta arama kutusu (ilan no, başlık, ilçe, mahalle, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.
 
 ## İlk kurulum (yeni ofis)
 
@@ -109,7 +109,7 @@ Aynı telefon ya da e-postayla gelen talepler mevcut müşteriye bağlanır. Lis
 Müşteri kartının sekmeleri:
 
 - **Özet:** açık talepler, son temas, yaklaşan randevular, hızlı iletişim.
-- **Talepler:** talepler, randevular, paylaşılan seçkiler.
+- **Talepler:** talepler, randevular, paylaşılan sunumlar.
 - **Arama kriterleri:** **Yeni kriter** ile müşterinin ne aradığını yazın (amaç, tür, bölge, bütçe, alan, oda, zorunlu ve tercih edilen özellikler). Eşleşmeler ve Talep Radar bu kriterlerle çalışır. **Uygun ilanlar** aynı sekmededir.
 - **Görevler** ve **Zaman çizelgesi:** Profesyonel ve Kurumsal.
 - **Profil:** müşteri tipi, yaşam döngüsü, etiketler, ek iletişim, sorumlu danışman.
@@ -148,9 +148,9 @@ Başlangıç paketinde pano yoktur; aşamayı talep sayfasından değiştirirsin
 - **Takvim:** randevu ve görevleri **Gün, Hafta, Ay, Liste** görünümünde birlikte gösterir. Kayda dokunup **Zamanı değiştir** ile taşıyın. Aynı danışmanın çakışan randevuları işaretlenir.
 - **Randevular:** Yaklaşan, Geçmiş ve İptal edilen listeleri. **Onayla, Tamamlandı, İptal et**; elle eklemek için **Yeni randevu**. Her pakette vardır.
 
-### Koleksiyonlar (müşteriye özel sunum)
+### Sunumlar (müşteriye özel ilan listesi)
 
-**Yeni seçki** ile ilanları seçin, sıralayın, her birine kısa not ekleyin ve bağlantı süresini belirleyin (7–180 gün).
+**Yeni sunum** ile ilanları seçin, sıralayın, her birine kısa not ekleyin ve bağlantı süresini belirleyin (7–180 gün).
 
 - Paylaşım bağlantısı **yalnız oluşturulduğunda gösterilir**; o anda kopyalayın. Kaybederseniz **Yeni bağlantı üret** deyin; eski bağlantı hemen geçersiz olur.
 - Müşteri bağlantıda ilanları görür, **Beğendim / İlgilenmiyorum** diyebilir ve **Randevu iste** formunu doldurabilir. Yanıtlar **Sunum etkinliği** bölümüne düşer, randevu isteği taleplere eklenir.
@@ -229,7 +229,7 @@ Abonelik süresi dolduğunda panel uyarı şeridi gösterir; kural kapalıysa ş
 
 ### Güvenlik / Loglar
 
-Kim, ne zaman, hangi kayıtta ne yaptı. Kategori, kişi ve tarihe göre süzülür. Kayıtlar değiştirilemez ve 2 yıl saklanır.
+Kim, ne zaman, hangi kayıtta ne yaptı. Kategori, kişi ve tarihe göre filtrelenir. Kayıtlar değiştirilemez ve 2 yıl saklanır.
 
 ## Platform yöneticisi (`/platform`)
 
@@ -238,7 +238,7 @@ KARAYS konsolu ofis panelinden ayrıdır ve kendi girişi vardır; ofis alan adl
 | Menü | İş |
 | --- | --- |
 | Genel bakış | Ofislerin durumu, bekleyen davet ve alan adları, son işlemler |
-| Organizasyonlar | **Yeni organizasyon**, sahip daveti, plan ve abonelik, dönem uzatma, alan adları, KARAYS notları, askıya alma |
+| Ofisler | **Yeni ofis**, sahip daveti, plan ve abonelik, dönem uzatma, alan adları, KARAYS notları, askıya alma |
 | Web Siteleri | **Yeni site oluştur**, tasarım kataloğu, her sitenin düzenleyicisi, yayın durumu ve özellikleri |
 | KARAYS talepleri | Tanıtım sayfasındaki formdan gelen başvurular |
 | Planlar ve abonelikler | Paket sınırları; ödeme olayları ve ödeme modu |
@@ -246,11 +246,11 @@ KARAYS konsolu ofis panelinden ayrıdır ve kendi girişi vardır; ofis alan adl
 | Sistem kayıtları | Bütün ofislerin denetim kayıtları |
 | KARAYS ayarları | Tanıtım sayfasının iletişim, SEO ve bildirim ayarları |
 
-- **Yeni ofis:** organizasyonu açın → sahibe davet otomatik gider → ofis kurulumu tamamlar → siteyi kontrol edip **Web Siteleri** içinden site durumunu **Yayında** yapın.
+- **Yeni ofis:** ofisi açın → sahibe davet otomatik gider → ofis kurulumu tamamlar → siteyi kontrol edip **Web Siteleri** içinden site durumunu **Yayında** yapın.
 - **Dönem uzatma** ödeme almaz; yalnız dönem sonunu ileri alır, kaydını tutar ve iki adımlı doğrulama ister.
 - **Askıya alma** ofisin sitesini ve panelini hemen kapatır, veriyi silmez. Varsayılan ofis askıya alınamaz.
 - **Site düzenleyicisi** ofisle aynı taslağı kullanır: birinin yayını, diğerinin bekleyen değişikliklerini de yayınlar.
-- **Tasarımı yeniden açma:** kurulumda kilitlenen tasarım, organizasyon sayfasındaki **Tasarım ve paleti yeniden aç** ile açılır.
+- **Tasarımı yeniden açma:** kurulumda kilitlenen tasarım, ofis sayfasındaki **Tasarım ve paleti yeniden aç** ile açılır.
 
 ## Sık sorulanlar
 

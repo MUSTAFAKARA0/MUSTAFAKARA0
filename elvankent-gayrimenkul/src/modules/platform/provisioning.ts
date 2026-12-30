@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
 import type { SessionUser } from '@/platform/auth/session';
@@ -30,7 +31,7 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
   const service = createServiceClient();
   if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
 
-  const { data: found } = await session.supabase.rpc('platform_users', { p_search: input.owner_email, p_limit: 20 });
+  const { data: found } = await readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_search: input.owner_email, p_limit: 20 }));
   let ownerId = (found ?? []).find((u) => u.email?.toLowerCase() === input.owner_email)?.user_id ?? null;
   let createdUser = false;
   if (!ownerId) {
@@ -58,12 +59,12 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
   });
   if (error) {
     if (createdUser) await service.auth.admin.deleteUser(ownerId);
-    if (error.code === '23505') throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Bu kısa ad veya önek başka bir organizasyonda kullanılıyor.'] });
+    if (error.code === '23505') throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Bu kısa ad veya önek başka bir ofiste kullanılıyor.'] });
     assertNoDbError(error);
   }
   const draft = await session.supabase.rpc('site_set_status', { p_org: orgId as string, p_status: 'draft', p_message: undefined });
   if (draft.error) {
-    throw new ActionError(`Organizasyon oluşturuldu (${input.slug}) ancak sitesi ziyaretçiye kapatılamadı. Web Siteleri'nden ofisi açın, "Site durumu" alanında "Yayında değil (yakında)" seçeneğini seçin ve kaydedin.`);
+    throw new ActionError(`Ofis oluşturuldu (${input.slug}) ancak sitesi ziyaretçiye kapatılamadı. Web Siteleri'nden ofisi açın, "Site durumu" alanında "Yayında değil (yakında)" seçeneğini seçin ve kaydedin.`);
   }
   if (createdUser) {
     await logSecurityEvent({ orgId: orgId as string, action: 'user.created', actorId: session.user.id, targetType: 'user', targetId: ownerId, targetLabel: input.owner_name, metadata: { role: 'owner', activation: 'invitation' } });

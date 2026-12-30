@@ -11,7 +11,7 @@
 --   AYNI           kayıt depodaki dosyayla aynı içerikle yapılmış
 --   FARKLI         ifade sayısı ya da özet farklı: dosya uygulandıktan sonra değişmiş, elle düzenlenmiş ya da farklı CLI
 --                  sürümü ifadeleri farklı bölmüş olabilir → HATA değil, elle inceleme gerekir
---   AYNI (O-5a kaydı)        supabase/ops/o5a dosyasıyla SQL Editor'den uygulanmış; ifade = dosyanın tamamı, özet aynı
+--   AYNI (O-5a kaydı)        SQL Editor'den uygulanmış; ifade = migration dosyasının tamamı, özet aynı
 --   AYNI (KARAYS runbook kaydı)  karays_brand/03_apply.sql'in yazdığı içeriksiz kayıt (beklenen)
 --   İÇERİKSİZ      ifade listesi boş (NULL / boş dizi): kayıt yalnız (version, name) ile yazılmış — ör. supabase/demo
 --                  kurulum paketleri; CLI 2.122.0'ın db push / migration repair'i ifadeleri DOLDURUR. Uygulandığının kanıtı DEĞİL:
@@ -54,7 +54,7 @@ with expected(version, name, n, md5) as (
     ('20261011000001', 'customer_operations', 33, '33a5468c1fd5c0f7219e78f0d7c3e87a'),
     ('20261018000001', 'karays_brand', 5, 'f05fcff320793863ab2b985f56c05681')
 ),
--- O-5a (supabase/ops/o5a, scripts/o5a-build.sh): SQL Editor ile uygulanan dosya, ifadeler = dosyanın tamamı tek parça
+-- O-5a: SQL Editor ile uygulanan 9 migration; ifadeler = migration dosyasının tamamı, tek parça
 o5a(version, dosya_md5) as (
   values
     ('20261002000001', '70c6d195784b3bc1ae9ced06e37b589a'),

@@ -76,8 +76,8 @@ export function parseRadarQuery(sp: Params): RadarQuery {
   const ilce = first(sp.ilce);
   let district_id: number | null = null;
   if (ilce) {
-    if (!ID.test(ilce)) notices.push('Geçersiz ilçe; ilçe süzgeci uygulanmadı.');
-    else if (city_id === null) notices.push('İlçe süzgeci için önce il seçin; ilçe süzgeci uygulanmadı.');
+    if (!ID.test(ilce)) notices.push('Geçersiz ilçe; ilçe filtresi uygulanmadı.');
+    else if (city_id === null) notices.push('İlçe filtresi için önce il seçin; ilçe filtresi uygulanmadı.');
     else district_id = Number(ilce);
   }
 

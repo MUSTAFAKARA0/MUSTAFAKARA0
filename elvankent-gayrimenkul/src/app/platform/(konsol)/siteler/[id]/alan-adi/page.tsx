@@ -26,7 +26,7 @@ export default async function Page({ params }: PageProps<'/platform/siteler/[id]
           ) : tenant ? (
             <p className="text-sm text-muted-foreground">Sitenin henüz bir adresi yok: alan adı bağlanana (veya KARAYS alt alan adı tanımlanana) kadar site hiçbir adreste açılmaz.</p>
           ) : (
-            <p className="text-sm text-muted-foreground">Organizasyon aktif değil; site yayında değil.</p>
+            <p className="text-sm text-muted-foreground">Ofis aktif değil; site yayında değil.</p>
           )}
           <p className="mt-3 text-[12.5px] text-muted-foreground">Birincil (aktif) alan adı; site haritası, kanonik adres ve paylaşım bağlantılarında kullanılır.</p>
         </Panel>

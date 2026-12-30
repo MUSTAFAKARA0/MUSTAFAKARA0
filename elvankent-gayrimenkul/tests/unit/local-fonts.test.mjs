@@ -1,8 +1,7 @@
 /**
  * K-13 — yerel yazı tipleri: build Google Fonts'a bağlanmaz.
  *
- * Ofis paneli (Manrope, Fraunces) ve KARAY (Poppins) yazı tipleri next/font/local ile depodaki
- * dosyalardan yüklenir (scripts/fonts/build-local-fonts.mjs üretir). Google'ın yanıtına bağlı
+ * Poppins (platform giriş ekranları) next/font/local ile depodaki dosyalardan yüklenir (scripts/fonts/build-local-fonts.mjs üretir). Google'ın yanıtına bağlı
  * aralıklı build hatası (next/font/google) bu sayede ortadan kalktı. Bu testler harici yazı tipi
  * kullanımının geri eklenmesini ve yerel tanımların bozulmasını yakalar.
  * Çalıştırma: npm run test:unit
@@ -12,7 +11,6 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { FONT_PACKAGES } from '@/theme-engine/typography/packages.generated';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const require = createRequire(import.meta.url);
@@ -31,8 +29,6 @@ const FORBIDDEN = [
 
 /** Ailenin tanım klasörü: [aile, klasör, birincil modülün değişkeni] */
 const FAMILIES = [
-  ['Manrope', 'src/components/ui/fonts', '--font-manrope'],
-  ['Fraunces', 'src/components/ui/fonts', '--font-fraunces'],
   ['Poppins', 'src/platform/branding/fonts', null],
 ];
 
@@ -136,26 +132,7 @@ describe('K-13 yerel yazı tipleri', () => {
     });
   }
 
-  // unicode-range karşılaştırılmaz: panel Google'ın güncel CSS'indeki aralıkları taşır (K-13 öncesi çıktıyla
-  // aynı); tema paketi build-site-fonts.mjs'in çalıştırıldığı günün kopyasıdır (latin-ext'te U+20C1-20C4 eksik;
-  // dosyada bu karakterlerin glifi yok, görünüm farkı yok).
-  test('LF-05: paneldeki Manrope ve Fraunces, Klasik tema paketiyle aynı dosyaları (ağırlık ve stilleriyle) kullanır', () => {
-    for (const [family, dir] of FAMILIES.filter(([f]) => f !== 'Poppins')) {
-      const id = family.toLowerCase();
-      const theme = [...FONT_PACKAGES[id].css.matchAll(/@font-face\{font-family:'([^']+)';font-style:([^;]+);font-weight:([^;]+);[^}]*src:url\(([^)]+)\)/g)]
-        .filter((m) => m[1] === family)
-        .map((m) => `${m[3]} ${m[2]} ${path.join(ROOT, 'public', m[4])}`);
-      const { order } = familyIndex(family, dir);
-      const local = order.flatMap((sub) => readModule(path.join(ROOT, dir, `${id}-${sub}.ts`)).srcs.map((s) => `${s.weight} ${s.style} ${s.path}`));
-      assert.ok(theme.length > 0, `${id}: tema paketi`);
-      assert.deepEqual([...local].sort(), [...theme].sort(), `${family}: panel ve Klasik tema farklı dosyalar kullanıyor — scripts/fonts/build-site-fonts.mjs ve build-local-fonts.mjs'i birlikte çalıştırın`);
-    }
-  });
-
-  test('LF-06: panel ve KARAY yazı tipi modülleri yerel tanımları kullanır', () => {
-    const base = readFileSync(path.join(ROOT, 'src/components/ui/base-fonts.ts'), 'utf8');
-    assert.match(base, /from '@\/components\/ui\/fonts\/manrope';/);
-    assert.match(base, /from '@\/components\/ui\/fonts\/fraunces';/);
+  test('LF-06: KARAY giriş ekranlarının yazı tipi modülü yerel tanımı kullanır', () => {
     assert.match(readFileSync(path.join(ROOT, 'src/platform/branding/platform-font.ts'), 'utf8'), /from '@\/platform\/branding\/fonts\/poppins';/);
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     assert.ok(!('@next/font' in { ...pkg.dependencies, ...pkg.devDependencies }), '@next/font bağımlılığı');

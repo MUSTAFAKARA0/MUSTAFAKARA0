@@ -93,7 +93,7 @@ async function changeTrialPlan(supabase: RpcClient, orgId: string, planId: strin
 
 export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: PlanAssignInput, now: Date = new Date()): Promise<PlanAssignOutcome> {
   if (session.mfa.aal !== 'aal2') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
-  if (!isUuid(input.orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  if (!isUuid(input.orgId)) throw new ActionError('Ofis bulunamadı.');
   const planId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/).parse(input.plan);
   const subStatus = z.enum(['trialing', 'active', 'past_due']).parse(input.status);
   let renewalAt: string | undefined;
@@ -143,7 +143,7 @@ export interface TrialEndInput {
 
 /** Güncel denemenin bitişi (bekleyen migration H; plan, durum ve limit değişmez). İleri alınıyorsa tür ve ödeme bilgisi zorunludur. */
 export async function setTrialEnd(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: TrialEndInput, now: Date = new Date()): Promise<null> {
-  if (!isUuid(input.orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  if (!isUuid(input.orgId)) throw new ActionError('Ofis bulunamadı.');
   const endsAt = istanbulDayEnd(input.day);
   if (!endsAt) throw new ActionError('Geçerli bir tarih seçin.');
   const current = await input.readCurrent();

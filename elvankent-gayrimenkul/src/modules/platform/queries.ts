@@ -1,6 +1,7 @@
 import 'server-only';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
 import { fetchAll } from '@/lib/supabase/fetch-all';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
 
@@ -24,7 +25,7 @@ export async function listPlatformOrgs(session: SessionUser): Promise<PlatformOr
   const { data, error } = await fetchAll((from, to) =>
     session.supabase.rpc('platform_organizations').order('is_default', { ascending: false }).order('created_at').order('id').range(from, to),
   );
-  if (error) throw new Error(`Organizasyonlar yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Ofisler yüklenemedi: ${error.message}`);
   return data;
 }
 
@@ -34,16 +35,19 @@ export async function listPlatformSites(session: SessionUser): Promise<PlatformS
   const { data, error } = await fetchAll((from, to) =>
     session.supabase.rpc('platform_sites').order('is_default', { ascending: false }).order('name').order('organization_id').range(from, to),
   );
-  if (error) console.error('site listesi okunamadı', { code: error.code ?? 'yok' });
-  return error ? [] : data;
+  if (error) throw new Error(`Siteler yüklenemedi: ${error.message}`);
+  return data;
 }
 
 export async function listPlans(session: SessionUser) {
-  const { data } = await session.supabase
-    .from('plans')
-    .select('id, name, description, max_users, max_properties, max_storage_mb, crm_enabled, analytics_enabled, pdf_enabled, custom_domain_enabled, price_monthly, currency, is_public, sort_order')
-    .order('sort_order')
-    .order('id');
+  const { data } = await readOrThrow(
+    'Paketler',
+    session.supabase
+      .from('plans')
+      .select('id, name, description, max_users, max_properties, max_storage_mb, crm_enabled, analytics_enabled, pdf_enabled, custom_domain_enabled, price_monthly, currency, is_public, sort_order')
+      .order('sort_order')
+      .order('id'),
+  );
   return data ?? [];
 }
 

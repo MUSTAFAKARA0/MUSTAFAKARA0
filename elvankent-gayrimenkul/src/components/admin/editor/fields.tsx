@@ -69,8 +69,9 @@ export function TextAreaField({
   maxLength,
   rows = 8,
   placeholder,
+  describedBy,
   ...f
-}: FieldCommon & { value: string | null; onChange: (v: string) => void; maxLength: number; rows?: number; placeholder?: string }) {
+}: FieldCommon & { value: string | null; onChange: (v: string) => void; maxLength: number; rows?: number; placeholder?: string; /** Alanın dışında duran uyarının kimliği */ describedBy?: string }) {
   const id = `${f.name}-${useId()}`;
   const length = (value ?? '').length;
   return (
@@ -96,6 +97,7 @@ export function TextAreaField({
         maxLength={maxLength}
         rows={rows}
         placeholder={placeholder}
+        aria-describedby={describedBy}
         disabled={f.disabled}
         aria-invalid={Boolean(f.errors?.[f.name])}
       />
