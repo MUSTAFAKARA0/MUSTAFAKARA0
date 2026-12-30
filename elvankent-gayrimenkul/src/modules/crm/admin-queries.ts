@@ -259,7 +259,7 @@ export async function getCustomerDetail(ctx: OrgContext, id: string) {
       ? readOrThrow('Randevular', ctx.supabase.from('appointments').select('id, scheduled_at, status, property:properties(title, reference_no)').eq('customer_id', id).order('scheduled_at', { ascending: false }).limit(20))
       : Promise.resolve({ data: [] }),
     ctx.can('collections.manage')
-      ? readOrThrow('Seçkiler', ctx.supabase.from('collections').select('id, title, token, view_count, created_at, revoked_at, expires_at').eq('customer_id', id).order('created_at', { ascending: false }))
+      ? readOrThrow('Sunumlar', ctx.supabase.from('collections').select('id, title, token, view_count, created_at, revoked_at, expires_at').eq('customer_id', id).order('created_at', { ascending: false }))
       : Promise.resolve({ data: [] }),
   ]);
   return {
@@ -368,7 +368,7 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
     .eq('organization_id', ctx.org.id)
     .order('created_at', { ascending: false })
     .limit(200);
-  if (error) throw new Error(`Seçkiler yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Sunumlar yüklenemedi: ${error.message}`);
   return ((data ?? []) as unknown as {
     id: string;
     title: string;
@@ -400,7 +400,7 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
 export async function getCollection(ctx: OrgContext, id: string) {
   if (!isUuid(id)) return null;
   const { data } = await readOrThrow(
-    'Seçkiler',
+    'Sunumlar',
     ctx.supabase
       .from('collections')
       .select('id, title, message, token, customer_id, expires_at, revoked_at, view_count, created_at, items:collection_items(property_id, note, sort_order)')
@@ -430,12 +430,12 @@ export async function getCollectionActivity(ctx: OrgContext, id: string): Promis
   if (!isUuid(id)) return none;
   const pending = { pendingSchema: true };
   const [col, opens, views, last, feedback, requests] = await Promise.all([
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collections').select('first_opened_at').eq('id', id).eq('organization_id', ctx.org.id).maybeSingle(), pending),
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'open'), pending),
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'view_property'), pending),
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collection_events').select('event_day').eq('collection_id', id).order('event_day', { ascending: false }).limit(1), pending),
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collection_feedback').select('property_id, reaction, updated_at').eq('collection_id', id).order('updated_at', { ascending: false }), pending),
-    readOrThrow('Seçki etkinliği', ctx.supabase.from('collection_appointment_requests').select('id, lead_id, property_id, created_at').eq('collection_id', id).order('created_at', { ascending: false }).limit(50), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collections').select('first_opened_at').eq('id', id).eq('organization_id', ctx.org.id).maybeSingle(), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'open'), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'view_property'), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('event_day').eq('collection_id', id).order('event_day', { ascending: false }).limit(1), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_feedback').select('property_id, reaction, updated_at').eq('collection_id', id).order('updated_at', { ascending: false }), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_appointment_requests').select('id, lead_id, property_id, created_at').eq('collection_id', id).order('created_at', { ascending: false }).limit(50), pending),
   ]);
   // Geçiş öncesi veritabanında sütun / tablo yoktur: bölüm gizlenir, sayfa çalışmaya devam eder
   if (col.error || opens.error || views.error || last.error || feedback.error || requests.error) return none;

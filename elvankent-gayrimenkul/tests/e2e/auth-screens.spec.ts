@@ -118,7 +118,7 @@ test('AUTH-2: platform girişi gerçek KARAYS logosu ve ekip damgasıyla; ofis m
   expect(box.width / box.height).toBeLessThan(3.2);
   await expect(page.getByRole('heading', { level: 1, name: 'Platform yönetimi' })).toBeVisible();
   await expect(shell.locator('aside')).toContainText('Yalnız KARAYS ekibi');
-  await expect(shell.locator('aside')).toContainText('Organizasyonlar');
+  await expect(shell.locator('aside')).toContainText('Ofisler');
   await expect(shell.locator('aside')).toHaveAttribute('aria-hidden', 'true');
   expect(await bg(page, 'button[type="submit"]')).toBe(KARAYS_BLUE);
   // yazı tipi yüzeyi: Poppins; ofis markası görünmez

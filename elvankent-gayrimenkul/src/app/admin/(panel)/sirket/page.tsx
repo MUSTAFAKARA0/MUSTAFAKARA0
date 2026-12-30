@@ -18,7 +18,7 @@ import { designLocked } from '@/modules/onboarding/setup-state';
 import { getOrgSetup } from '@/site-editor/setup';
 import { pendingSectionLabels, SiteDraftStatus } from '@/components/admin/site-draft-status';
 
-export const metadata: Metadata = { title: 'Marka ve görünüm' };
+export const metadata: Metadata = { title: 'Marka ve Görünüm' };
 
 /**
  * Ofis › Marka ve görünüm. P0.2: değerler TASLAKTAN okunur (canlı + bekleyen değişiklikler) ve
@@ -46,7 +46,7 @@ export default async function CompanySettingsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Marka ve görünüm"
+        title="Marka ve Görünüm"
         description="Sitenizin kimliği: marka, renkler, iletişim ve adres bilgileri. Değişiklikler önce taslağa kaydedilir; önizleyip yayınladığınızda sitede görünür."
       />
       <SiteDraftStatus site={site} labels={pendingSectionLabels(site)} />

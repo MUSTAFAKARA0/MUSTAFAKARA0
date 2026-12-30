@@ -170,7 +170,7 @@ test('TEST-KARAY-02: Ofis kullanıcısı Elvankent markasını görür (KARAY pl
   await expect(page.getByRole('img', { name: PLATFORM_BRAND.name })).toHaveCount(0);
   // Platform logosu ve maskotları (dekoratif, alt="") ofis panelinde yok
   await expect(page.locator('[data-platform-brand]')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /Web Siteleri|Organizasyonlar|Platform/i })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Web Siteleri|Ofisler|Platform/i })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Marka ve Görünüm' })).toBeVisible();
   expect(await bodyVar(page, '--primary')).not.toBe(PLATFORM_BRAND.primaryColor);
   expect(sidebar).toBeTruthy();
@@ -308,7 +308,7 @@ test('TEST-KARAY-08: Taslaktaki marka (ad, renk, logo) canlı siteyi değiştirm
   // Kontrol merkezi: yayınlanmamış değişiklik ve bölümleri görünür
   await page.goto(tabB());
   await expect(page.getByText('Taslak değişiklikler var')).toBeVisible();
-  await expect(page.getByText('Marka, Renkler, Header · önizleyip yayınlayın')).toBeVisible();
+  await expect(page.getByText('Marka, Renkler, Üst bölüm · önizleyip yayınlayın')).toBeVisible();
 
   const b = await liveB(browser);
   await expect(headerName(b.page)).toContainText(B_NAME);

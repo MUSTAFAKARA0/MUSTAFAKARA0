@@ -7,11 +7,12 @@
  *   CA-04  çakışma: yalnız aynı danışmanın üst üste binen ETKİN randevuları (görev, iptal, farklı danışman, uç uca değil)
  *   MD-01  e-posta yalnız sayı ve ofis adı içerir; HTML kaçışı; görev paketi yoksa görev satırı yok; boş özet gönderilmez
  *   MD-02  veritabanı yanıtı doğrulanır (negatif / sayı olmayan / dizi → gönderilmez)
+ *   MD-03  gönderim yalnız MORNING_DIGEST_ENABLED=1 iken açık sayılır (boş, 0, true kapalıdır)
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths, calendarRange, isLocalDay, markConflicts, parseCalendarParams, startOfWeek, weekdayIndex } from '@/modules/crm/calendar-schema';
-import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
+import { buildMorningDigestEmail, digestIsEmpty, morningDigestSending, parseDigestCounts } from '@/modules/notifications/morning-digest';
 
 describe('CA takvim', () => {
   test('CA-01 aralıklar ve geçişler', () => {
@@ -125,5 +126,16 @@ describe('MD sabah özeti', () => {
     assert.equal(ok.today_tasks, 2);
     assert.equal(ok.new_leads, 9999);
     assert.ok(!('extra' in ok));
+  });
+
+  test('MD-03 gönderim ayarı', (t) => {
+    const before = process.env.MORNING_DIGEST_ENABLED;
+    t.after(() => (before === undefined ? delete process.env.MORNING_DIGEST_ENABLED : (process.env.MORNING_DIGEST_ENABLED = before)));
+    for (const [value, open] of [['', false], ['0', false], ['true', false], ['1', true]]) {
+      process.env.MORNING_DIGEST_ENABLED = value;
+      assert.equal(morningDigestSending(), open, value);
+    }
+    delete process.env.MORNING_DIGEST_ENABLED;
+    assert.equal(morningDigestSending(), false);
   });
 });

@@ -41,7 +41,7 @@ Platform markası (platform_branding) kodla gelir ve yalnızca `.platform-scope`
 | Plan/abonelik, plan limitleri, alan adları | Evet | Hayır (yalnızca kendi planını görür) |
 | Tüm kullanıcılar, sistem kayıtları | Evet | Yalnızca kendi ofisinin kullanıcıları ve kayıtları |
 | Kiracının CRM/ilan verisi | Üye değilse doğrudan okuyamaz (platform yalnızca özet/kullanım görür) | Kendi ofisinin verisi (rolüne göre) |
-| Kendi markası | Kodla (platform-brand.ts) | Panel › Şirket Ayarları |
+| Kendi markası | Kodla (platform-brand.ts) | Panel › Marka ve Görünüm |
 
 Kontrol katmanları:
 1. **Sunucu:** `/platform` sayfaları `requireSuperAdminPage()` — süper admin değilse **404** (alanın varlığı bile gösterilmez) ve güvenlik kaydı. Platform işlemleri `requireSuperAdmin()`. Ofis paneli `requirePageContext()` / `requirePermission()`; aktif ofis, istemciden gelen değere göre değil kullanıcının veritabanındaki üyeliklerine göre seçilir (çerez yalnızca tercihtir).
@@ -127,7 +127,7 @@ Sonuç genelde 5–10 dakikada görünür (ofis verisi ve sayfa önbelleği); az
 
 ## "Yalnız site ve ilan" kipi
 
-Ofis bazında açılır; varsayılan kapalıdır. Konsol › Organizasyonlar › ofis › "Yalnız site ve ilan". Ön koşul: `site_only` paketi (`supabase/ops/site_only/README.md`); uygulanmamışsa düğme görünmez ve hiçbir davranış değişmez.
+Ofis bazında açılır; varsayılan kapalıdır. Konsol › Ofisler › ofis › "Yalnız site ve ilan". Ön koşul: `site_only` paketi (`supabase/ops/site_only/README.md`); uygulanmamışsa düğme görünmez ve hiçbir davranış değişmez.
 
 | Alan | Kipte |
 |---|---|
@@ -148,7 +148,7 @@ Ofiste bu kayıtlardan biri varsa (çöp kutusu dâhil) kip açılmaz, ekranda s
 Demo kurulumu tek hesapla başladığı için sizin hesabınız hem süper admin hem Örnek Gayrimenkul sahibidir. Ayrım için:
 1. Örnek Gayrimenkul paneli › **Kullanıcılar** › **Yeni kullanıcı** › rol **Sahip** ile bu ofise ayrı bir hesap açın.
 2. O hesapla giriş yapıp Kullanıcılar listesinde **kendi (KARAY) hesabınızı** ofisten kaldırın.
-3. Bundan sonra siz `/platform/giris` ile KARAY konsoluna girersiniz; bu ofisi Organizasyonlar › Örnek Gayrimenkul sayfasından (plan, durum, alan adı) yönetirsiniz.
+3. Bundan sonra siz `/platform/giris` ile KARAY konsoluna girersiniz; bu ofisi Ofisler › Örnek Gayrimenkul sayfasından (plan, durum, alan adı) yönetirsiniz.
 
 ## Testler
 

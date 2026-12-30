@@ -70,7 +70,7 @@ function describe(item: TimelineItem, who: (id: string | null) => string | null,
       return {
         icon: FolderHeart,
         tone: 'accent',
-        title: `Seçki paylaşıldı: ${item.title}`,
+        title: `Sunum paylaşıldı: ${item.title}`,
         body: d.revoked ? 'Bağlantı iptal edildi' : `${d.views ?? 0} görüntülenme`,
       };
   }

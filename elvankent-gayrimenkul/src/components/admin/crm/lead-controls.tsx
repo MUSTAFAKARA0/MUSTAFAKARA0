@@ -207,8 +207,8 @@ export function NewAppointmentDialog({
               ))}
             </Select>
           </Field>
-          <Field label="Not" htmlFor="ap-note" optional>
-            <Textarea id="ap-note" name="note" rows={2} maxLength={2000} />
+          <Field label="Not" htmlFor="ap-note" optional hint={STAFF_SENSITIVE_HINT}>
+            <Textarea id="ap-note" aria-describedby="ap-note-hint" name="note" rows={2} maxLength={2000} />
           </Field>
           {error && (
             <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">

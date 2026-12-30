@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'butik-ofis',
   name: 'Butik Ofis',
   description:
-    'Az ama seçkin portföy: ortalı hero ve logo, çizgili editoryal kartlar, ilk ilanı büyük gösteren seçki ve sade footer.',
+    'Az ama seçkin portföy: ortalı karşılama alanı ve logo, çizgili editoryal kartlar, ilk ilanı büyük gösteren liste ve sade alt bölüm.',
   audience: 'Seçkin portföy sunan, kişisel danışmanlık veren butik ofisler',
   theme: 'marble',
   palette: 'warm-beige',

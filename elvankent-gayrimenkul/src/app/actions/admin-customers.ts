@@ -230,7 +230,7 @@ export async function mergeCustomers(keepId: string, mergeId: string): Promise<A
     refreshCustomer(keepId);
     revalidatePath(`/admin/musteriler/${mergeId}`);
     return { keep: keepId };
-  }, 'Kayıtlar birleştirildi. Talepler, randevular ve seçkiler tek müşteride toplandı.');
+  }, 'Kayıtlar birleştirildi. Talepler, randevular ve sunumlar tek müşteride toplandı.');
 }
 
 // -----------------------------------------------------------------------------

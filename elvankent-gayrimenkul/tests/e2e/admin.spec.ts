@@ -248,7 +248,7 @@ test('Talepler listesi ve yönetim sayfaları hatasız açılır', async ({ page
     ['/admin/bolgeler', 'Bölge sayfaları'],
     ['/admin/seo', 'SEO'],
     ['/admin/ayarlar', 'Ayarlar'],
-    ['/admin/sirket', 'Marka ve görünüm'],
+    ['/admin/sirket', 'Marka ve Görünüm'],
     ['/admin/kullanicilar', 'Kullanıcılar'],
     ['/admin/guvenlik', 'Güvenlik ve işlem kayıtları'],
   ] as const) {
@@ -303,7 +303,7 @@ test('P0-8 yetki belgesi numarası: kayıt sitede alt bilgide görünür; sütun
   const probe = await createClient(url!, key!, { auth: { persistSession: false } }).from('organization_settings').select('license_no').limit(1);
   await login(page);
   await page.goto('/admin/sirket');
-  await expect(page.getByRole('heading', { name: 'Marka ve görünüm' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Marka ve Görünüm' })).toBeVisible();
   const form = page.getByTestId('license-form');
   if (probe.error) {
     // Bekleyen migration G uygulanmamış şema (CI database-legacy-schema): yeni kod formu bozmaz, kartı göstermez

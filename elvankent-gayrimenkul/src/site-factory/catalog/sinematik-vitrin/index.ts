@@ -4,7 +4,7 @@ import { defineFamily } from '@/site-factory/types';
 export default defineFamily({
   id: 'sinematik-vitrin',
   name: 'Sinematik Vitrin',
-  description: 'Kenardan kenara fotoğraf, büyük tipografi, yüzen arama paneli ve ayrık header; görsel üstü ilan kartları, gerçek veriden rakamlar.',
+  description: 'Kenardan kenara fotoğraf, büyük tipografi, yüzen arama paneli ve ayrık üst bölüm; görsel üstü ilan kartları, gerçek veriden rakamlar.',
   audience: 'Proje ve rezidans satışları, yüksek segment portföyler',
   theme: 'rezidans',
   palette: 'premium-gold',

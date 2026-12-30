@@ -137,7 +137,7 @@ async function createCollection(page: Page, key: string) {
   await page.getByLabel('İlan ara').fill(`Adres ilanı ${key}`);
   await page.getByRole('button', { name: new RegExp(`Adres ilanı ${key} ${RUN}`) }).click();
   await page.getByLabel('Başlık').fill(`Adres seçkisi ${RUN}`);
-  await page.getByRole('button', { name: 'Seçkiyi oluştur' }).click();
+  await page.getByRole('button', { name: 'Sunumu oluştur' }).click();
 }
 
 for (const [id, key, label] of [
@@ -166,7 +166,7 @@ for (const [id, key, label] of [
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`Adres ilanı ${key}`);
 
     await createCollection(page, key);
-    const box = page.getByRole('status').filter({ hasText: 'Seçki kaydedildi' });
+    const box = page.getByRole('status').filter({ hasText: 'Sunum kaydedildi' });
     await expect(box).toContainText(NOTE);
     await expect(box).not.toContainText('/s#');
     await page.goto('/admin/koleksiyonlar');
