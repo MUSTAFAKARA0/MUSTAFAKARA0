@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { trashDemoListings, removeBrandingImage } from '@/app/actions/admin-settings';
 import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { readOrThrow } from '@/lib/supabase/read';
 import { DEFAULT_HERO_SUBTITLE } from '@/modules/content/hero-subtitle';
 import { brandingUrl } from '@/modules/media/variants';
 import { isEmailConfigured } from '@/modules/notifications/email';
@@ -73,20 +74,23 @@ export default async function SettingsPage() {
   const [site, { data: usageRaw }, { data: sub }, { data: plan }, { count: demoCount }] = await Promise.all([
     // P0.2: ana sayfa metinleri ve görseli taslaktan okunur (canlı + bekleyen değişiklikler)
     getSiteAdmin(ctx, ctx.org.id),
-    ctx.supabase.rpc('org_usage', { p_org: ctx.org.id }),
-    ctx.supabase.from('subscriptions').select('status, trial_ends_at, renewal_at, started_at').eq('organization_id', ctx.org.id).in('status', ['trialing', 'active', 'past_due']).maybeSingle(),
-    ctx.plan.id ? ctx.supabase.from('plans').select('name').eq('id', ctx.plan.id).maybeSingle() : Promise.resolve({ data: null }),
-    ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('is_demo', true).is('deleted_at', null),
+    readOrThrow('Kullanım bilgisi', ctx.supabase.rpc('org_usage', { p_org: ctx.org.id })),
+    readOrThrow('Abonelik', ctx.supabase.from('subscriptions').select('status, trial_ends_at, renewal_at, started_at').eq('organization_id', ctx.org.id).in('status', ['trialing', 'active', 'past_due']).maybeSingle()),
+    ctx.plan.id ? readOrThrow('Paketler', ctx.supabase.from('plans').select('name').eq('id', ctx.plan.id).maybeSingle()) : Promise.resolve({ data: null }),
+    readOrThrow('İlanlar', ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('is_demo', true).is('deleted_at', null)),
   ]);
   const [{ data: notify }, { data: company }, { data: deliveries }] = await Promise.all([
-    ctx.supabase.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase.from('organization_settings').select('email').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase
-      .from('notification_deliveries')
-      .select('id, event, status, recipients, error, created_at')
-      .eq('organization_id', ctx.org.id)
-      .order('created_at', { ascending: false })
-      .limit(8),
+    readOrThrow('Bildirim ayarları', ctx.supabase.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', ctx.org.id).maybeSingle()),
+    readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('email').eq('organization_id', ctx.org.id).maybeSingle()),
+    readOrThrow(
+      'Bildirim kayıtları',
+      ctx.supabase
+        .from('notification_deliveries')
+        .select('id, event, status, recipients, error, created_at')
+        .eq('organization_id', ctx.org.id)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ),
   ]);
   const s = site?.brand ?? null;
   const pendingHero = site ? ['hero_title', 'hero_subtitle', 'hero_image_url'].some((k) => k in site.draft.brand) : false;

@@ -60,7 +60,8 @@ export async function GET(request: Request) {
   const panelRootFor = async (orgId: string): Promise<string | null> => {
     const known = panelRoots.get(orgId);
     if (known) return known;
-    const { data: org } = await service.from('organizations').select('slug').eq('id', orgId).maybeSingle();
+    const { data: org, error } = await service.from('organizations').select('slug').eq('id', orgId).maybeSingle();
+    if (error) console.error('[morning-digest] ofis okunamadı', { code: error.code });
     const tenant = org ? await getTenant(org.slug).catch(() => null) : null;
     if (tenant) panelRoots.set(orgId, tenant.panelBaseUrl);
     return tenant?.panelBaseUrl ?? null;

@@ -1,6 +1,7 @@
 import 'server-only';
 import { FEATURE_ENFORCEMENT, FEATURE_KEYS, type FeatureKey } from '@/platform/features/catalog';
 import { fetchAll } from '@/lib/supabase/fetch-all';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { SessionUser } from '@/platform/auth/session';
 import type { Database } from '@/types/supabase';
 
@@ -39,11 +40,14 @@ export async function listPlatformSites(session: SessionUser): Promise<PlatformS
 }
 
 export async function listPlans(session: SessionUser) {
-  const { data } = await session.supabase
-    .from('plans')
-    .select('id, name, description, max_users, max_properties, max_storage_mb, crm_enabled, analytics_enabled, pdf_enabled, custom_domain_enabled, price_monthly, currency, is_public, sort_order')
-    .order('sort_order')
-    .order('id');
+  const { data } = await readOrThrow(
+    'Paketler',
+    session.supabase
+      .from('plans')
+      .select('id, name, description, max_users, max_properties, max_storage_mb, crm_enabled, analytics_enabled, pdf_enabled, custom_domain_enabled, price_monthly, currency, is_public, sort_order')
+      .order('sort_order')
+      .order('id'),
+  );
   return data ?? [];
 }
 

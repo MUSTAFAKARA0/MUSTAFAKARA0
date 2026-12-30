@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { sendEmail } from '@/modules/notifications/email';
 
 function escapeHtml(value: string): string {
@@ -15,8 +16,8 @@ export async function notifyPlatformLead(leadId: string): Promise<void> {
   const service = createServiceClient();
   if (!service) return;
   const [{ data: settings }, { data: lead }] = await Promise.all([
-    service.from('platform_settings').select('lead_notify_emails').eq('id', true).maybeSingle(),
-    service.from('platform_leads').select('kind, full_name, email, phone, company, city, message').eq('id', leadId).maybeSingle(),
+    readOrThrow('Platform ayarları', service.from('platform_settings').select('lead_notify_emails').eq('id', true).maybeSingle()),
+    readOrThrow('KARAYS talepleri', service.from('platform_leads').select('kind, full_name, email, phone, company, city, message').eq('id', leadId).maybeSingle()),
   ]);
   const to = settings?.lead_notify_emails ?? [];
   if (!lead || to.length === 0) return;

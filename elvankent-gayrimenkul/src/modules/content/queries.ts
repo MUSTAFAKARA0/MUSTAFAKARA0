@@ -4,6 +4,7 @@ import { cacheTags } from '@/lib/cache-tags';
 import { isSupabaseConfigured } from '@/lib/env';
 import { siteReader } from '@/site-config/site-reader';
 import { one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { openBlanks, placeholderValues, visitorText } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
@@ -52,9 +53,9 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
       .eq('organization_id', tenant.id)
       .eq('key', key)
       .maybeSingle();
-    row = data;
     // Okunamayan sayfanın yerine şablon gösterilmez: ofisin yayımladığı metin değişmiş sanılırdı
     if (error) throw new Error(`Sayfa metni yüklenemedi: ${error.message}`);
+    row = data;
   }
   const values = placeholderValues(tenant);
   // Kip yalnız kesin okunduysa: okuma hatasında eksik değil, geniş metin gösterilir
@@ -99,7 +100,7 @@ export async function getPublishedPosts(orgId: string, limit = 24): Promise<Post
   const { data, error } = await query
     .order('published_at', { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) throw new Error(`Yazılar yüklenemedi: ${error.message}`);
   return (data ?? []).map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -149,7 +150,7 @@ export function readingMinutes(body: string): number {
 export const getPostBySlug = cache(async (orgId: string, slug: string): Promise<Post | null> => {
   if (!isSupabaseConfigured()) return null;
   const { query } = await publishedPosts(orgId, `id, slug, title, excerpt, body, published_at, updated_at, seo_title, seo_description, ${POST_COVER}`);
-  const { data } = await query.eq('slug', slug).maybeSingle();
+  const { data } = await readOrThrow('Yazılar', query.eq('slug', slug).maybeSingle());
   if (!data) return null;
   return {
     id: data.id,
@@ -263,18 +264,21 @@ export async function getRegionPages(orgId: string): Promise<RegionPage[]> {
     .eq('status', 'published')
     .order('sort_order')
     .order('name');
-  if (error) return [];
+  if (error) throw new Error(`Bölge sayfaları yüklenemedi: ${error.message}`);
   return ((data ?? []) as unknown as RegionRow[]).map(toRegion);
 }
 
 export const getRegionPageBySlug = cache(async (orgId: string, slug: string): Promise<RegionPage | null> => {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await (await client(orgId))
-    .from('region_pages')
-    .select(REGION_SELECT)
-    .eq('organization_id', orgId)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Bölge sayfaları',
+    (await client(orgId))
+      .from('region_pages')
+      .select(REGION_SELECT)
+      .eq('organization_id', orgId)
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle(),
+  );
   return data ? toRegion(data as unknown as RegionRow) : null;
 });

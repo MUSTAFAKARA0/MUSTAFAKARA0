@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { updateMemberRole } from '@/app/actions/admin-users';
 import { formatDate, formatDateTime, formatRelativeDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { assignableRoles, PERMISSION_LABELS, roleDescription, ROLE_LABELS, ROLE_PERMISSIONS, ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePagePermission } from '@/platform/auth/session';
 import { memberResetDenial } from '@/modules/platform/member-reset';
@@ -23,9 +24,9 @@ export default async function UsersPage() {
   const ctx = await requirePagePermission('users.manage');
   const [{ data, error }, { data: mfaRows }, { data: org }, { data: accountRows }, crmMode, invites] = await Promise.all([
     ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }),
-    ctx.supabase.rpc('org_member_mfa_status', { p_org: ctx.org.id }),
-    ctx.supabase.from('organizations').select('require_admin_mfa').eq('id', ctx.org.id).maybeSingle(),
-    ctx.supabase.rpc('org_member_account_states', { p_org: ctx.org.id }),
+    readOrThrow('İki adımlı doğrulama durumu', ctx.supabase.rpc('org_member_mfa_status', { p_org: ctx.org.id })),
+    readOrThrow('Ofis bilgisi', ctx.supabase.from('organizations').select('require_admin_mfa').eq('id', ctx.org.id).maybeSingle()),
+    readOrThrow('Hesap durumları', ctx.supabase.rpc('org_member_account_states', { p_org: ctx.org.id })),
     getCrmMode(ctx),
     // Bekleyen ekip davetleri (G-4); tablo yoksa (migration öncesi şema) boş
     listPendingMemberInvites(ctx),

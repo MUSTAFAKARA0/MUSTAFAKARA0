@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
 import { slugify } from '@/lib/slug';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { openBlanks, placeholderValues } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
 import { moveRedirect } from '@/modules/content/move-address';
@@ -79,12 +80,12 @@ async function moveAddress(ctx: OrgContext, fromPath: string, toPath: string): P
   if (fromPath === toPath || !ctx.can('seo.manage')) return true;
   const moved = await moveRedirect(ctx.supabase, ctx.org.id, fromPath, toPath);
   invalidateRedirects(ctx.org.id);
-}
   return moved;
+}
 
-// -----------------------------------------------------------------------------
 const REDIRECT_MISSING = 'eski adresin yönlendirmesi oluşturulamadı; eski bağlantı çalışmayabilir. SEO sayfasındaki Yönlendirmeler bölümünden ekleyin.';
 
+// -----------------------------------------------------------------------------
 // Blog yazıları
 // -----------------------------------------------------------------------------
 const postSchema = z
@@ -126,7 +127,7 @@ async function loadPost(ctx: OrgContext, id: string) {
 
 async function assertCover(ctx: OrgContext, mediaId: string | null | undefined) {
   if (!mediaId) return;
-  const { data } = await ctx.supabase.from('media_assets').select('organization_id, status').eq('id', mediaId).maybeSingle();
+  const { data } = await readOrThrow('Görseller', ctx.supabase.from('media_assets').select('organization_id, status').eq('id', mediaId).maybeSingle());
   if (!data || data.organization_id !== ctx.org.id) throw new ActionError('Seçilen görsel bu ofise ait değil.');
   if (data.status !== 'ready') throw new ActionError('Kapak görseli henüz hazır değil. İşleme tamamlanınca tekrar kaydedin.');
 }
@@ -430,18 +431,21 @@ export async function saveRedirect(id: number | null, raw: RedirectInput): Promi
     const db = ctx.supabase;
 
     // Döngü: hedef adres, kaynağa geri yönlenen bir kural ise reddedilir
-    const { data: loop } = await db
-      .from('redirects')
-      .select('id')
-      .eq('organization_id', ctx.org.id)
-      .eq('from_path', input.to_path.split(/[?#]/)[0])
-      .eq('to_path', input.from_path)
-      .maybeSingle();
+    const { data: loop } = await readOrThrow(
+      'Yönlendirmeler',
+      db
+        .from('redirects')
+        .select('id')
+        .eq('organization_id', ctx.org.id)
+        .eq('from_path', input.to_path.split(/[?#]/)[0])
+        .eq('to_path', input.from_path)
+        .maybeSingle(),
+    );
     if (loop) throw new ActionError('Bu kural bir yönlendirme döngüsü oluşturur (hedef adres tekrar kaynağa yönleniyor).', 'validation', { to_path: ['Döngü oluşuyor.'] });
 
     if (id !== null) {
       if (!Number.isSafeInteger(id) || id <= 0) throw new NotFoundError('Yönlendirme bulunamadı.');
-      const { data: row } = await db.from('redirects').select('id, organization_id').eq('id', id).maybeSingle();
+      const { data: row } = await readOrThrow('Yönlendirmeler', db.from('redirects').select('id, organization_id').eq('id', id).maybeSingle());
       if (!row || row.organization_id !== ctx.org.id) throw new NotFoundError('Yönlendirme bulunamadı veya erişim yetkiniz yok.');
     }
     const query = id !== null

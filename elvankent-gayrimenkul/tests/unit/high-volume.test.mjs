@@ -86,10 +86,10 @@ describe('YH-2 site haritası ve yayındaki ilan sayıları', async () => {
     assert.equal(result.combos['sale:daire'], 1150);
     for (const c of calls) assert.deepEqual([c.params.get('order'), c.params.get('status'), c.params.get('deleted_at')], ['id.asc', 'eq.published', 'is.null']);
   });
-  test('YH-2c sayfalardan biri okunamazsa yarım sayı gösterilmez (var olan boş durum)', async () => {
+  test('YH-2c sayfalardan biri okunamazsa yarım ya da sıfır sayı gösterilmez: hata verilir', async () => {
     const answer = ({ params }) => (params.get('offset') === '1000' ? { status: 500, body: { code: '57014', message: 'zaman aşımı' } } : times(2300, () => ({ slug: 'x', updated_at: 'y', listing_type: 'sale', category: 'konut', type: null })));
-    assert.deepEqual((await withPublicFake(answer, () => getSitemapProperties(ORG))).result, []);
-    assert.equal((await withPublicFake(answer, () => getInventoryCounts(ORG))).result.total, 0);
+    await assert.rejects(withPublicFake(answer, () => getSitemapProperties(ORG)), /yüklenemedi/);
+    await assert.rejects(withPublicFake(answer, () => getInventoryCounts(ORG)), /yüklenemedi/);
   });
   test('YH-2d tam 1.000 ilanda fazladan yalnız bir boş sayfa sorulur; daha azında tek istek', async () => {
     const run = (n) => withPublicFake(() => times(n, (i) => ({ slug: `i${i}`, updated_at: 'y' })), () => getSitemapProperties(ORG));

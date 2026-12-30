@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { readOrThrow } from '@/lib/supabase/read';
 import { History } from 'lucide-react';
 import { AuditList } from '@/components/panel/audit-list';
 import { EmptyPanel, Panel } from '@/components/panel/ui';
@@ -17,7 +18,7 @@ export default async function Page({ params }: PageProps<'/platform/siteler/[id]
   // Site kaydı, sürümler ve işlem kaydı paralel okunur.
   const [site, revisions, logs] = await Promise.all([
     getSiteOr404(session, id),
-    session.supabase.from('site_config_revisions').select('version, note, created_at, created_by').eq('organization_id', id).order('version', { ascending: false }).limit(50),
+    readOrThrow('Sürüm geçmişi', session.supabase.from('site_config_revisions').select('version, note, created_at, created_by').eq('organization_id', id).order('version', { ascending: false }).limit(50)),
     listAuditLogs(session.supabase, { viewer: 'platform', orgId: id, category: 'site', page: 1 }),
   ]);
   const orgId = site.org.id;

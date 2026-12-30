@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation';
 import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { signingKey } from '@/lib/signing-key';
 import { createSessionClient, type DB } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { requestHostSurface } from '@/platform/tenant/config';
 import { platformConsoleAllowed } from '@/platform/tenant/host';
 import { getTenantFromRequest, getTenantKeyFromRequest } from '@/platform/tenant/tenant';
@@ -169,7 +170,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const { supabase, user, context } = loaded;
   const profile =
     context?.profile ??
-    (context ? null : (await supabase.from('profiles').select('full_name, is_super_admin, password_change_required').eq('id', user.id).maybeSingle()).data);
+    (context ? null : (await readOrThrow('Profil', supabase.from('profiles').select('full_name, is_super_admin, password_change_required').eq('id', user.id).maybeSingle())).data);
   const factor = (user.factors ?? []).find((f) => f.factor_type === 'totp' && f.status === 'verified');
   return {
     supabase,
@@ -206,11 +207,14 @@ export const getMemberships = cache(async (): Promise<Membership[]> => {
   if (context) {
     return context.memberships.map((m) => ({ orgId: m.org_id, slug: m.slug, name: m.name, status: m.status, role: m.role, requireAdminMfa: m.require_admin_mfa }));
   }
-  const { data } = await session.supabase
-    .from('organization_members')
-    .select('role, status, organization:organizations(id, slug, name, status, require_admin_mfa)')
-    .eq('user_id', session.user.id)
-    .eq('status', 'active');
+  const { data } = await readOrThrow(
+    'Üyelikler',
+    session.supabase
+      .from('organization_members')
+      .select('role, status, organization:organizations(id, slug, name, status, require_admin_mfa)')
+      .eq('user_id', session.user.id)
+      .eq('status', 'active'),
+  );
   return (data ?? [])
     .map((m) => {
       const org = Array.isArray(m.organization) ? m.organization[0] : m.organization;
@@ -294,9 +298,9 @@ const loadOrgContext = cache(async (): Promise<OrgContext | null> => {
   }
 
   const [{ data: org }, { data: perms }, { data: plan }, featureRes] = await Promise.all([
-    session.supabase.from('organizations').select('id, slug, name, reference_prefix').eq('id', chosen.orgId).single(),
-    session.supabase.from('role_permissions').select('permission').eq('role', chosen.role),
-    session.supabase.rpc('org_plan', { p_org: chosen.orgId }),
+    readOrThrow('Ofis bilgisi', session.supabase.from('organizations').select('id, slug, name, reference_prefix').eq('id', chosen.orgId).single()),
+    readOrThrow('Yetkiler', session.supabase.from('role_permissions').select('permission').eq('role', chosen.role)),
+    readOrThrow('Paket bilgisi', session.supabase.rpc('org_plan', { p_org: chosen.orgId })),
     session.supabase.rpc('org_feature_set', { p_org: chosen.orgId }),
   ]);
   if (!org) return null;
@@ -386,7 +390,7 @@ export const getOrgBrand = cache(async (): Promise<OrgBrand | null> => {
   const b =
     context?.org?.id === ctx.org.id
       ? context.brand
-      : (await ctx.supabase.from('organization_settings').select('display_name, logo_url, favicon_url, primary_color, accent_color').eq('organization_id', ctx.org.id).maybeSingle()).data;
+      : (await readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('display_name, logo_url, favicon_url, primary_color, accent_color').eq('organization_id', ctx.org.id).maybeSingle())).data;
   if (!b) return null;
   return { displayName: b.display_name, logoUrl: b.logo_url, faviconUrl: b.favicon_url, primaryColor: b.primary_color, accentColor: b.accent_color };
 });

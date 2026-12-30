@@ -7,6 +7,7 @@ import type { DB } from '@/lib/supabase/server';
 import { siteReader } from '@/site-config/site-reader';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import {
   NEW_LISTING_DAYS,
   PAGE_SIZE,
@@ -611,7 +612,7 @@ export interface RegionCount {
 export async function getRegionCounts(orgId: string): Promise<RegionCount[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await (await client(orgId)).rpc('region_listing_counts', { p_org: orgId }, { get: true });
-  if (error) return [];
+  if (error) throw new Error(`Bölge ilan sayıları yüklenemedi: ${error.message}`);
   return (data ?? []).map((r) => ({
     citySlug: r.city_slug,
     cityName: r.city_name,
@@ -645,7 +646,7 @@ export async function getInventoryCounts(orgId: string): Promise<{
       .order('id')
       .range(from, to),
   );
-  if (error) return empty;
+  if (error) throw new Error(`İlan sayıları yüklenemedi: ${error.message}`);
   const result = {
     total: data.length,
     byListingType: { sale: 0, rent: 0 },
@@ -720,17 +721,21 @@ export async function getSitemapProperties(orgId: string): Promise<{ slug: strin
       .order('id')
       .range(from, to),
   );
-  return error ? [] : data;
+  if (error) throw new Error(`Site haritası ilanları yüklenemedi: ${error.message}`);
+  return data;
 }
 
 /** Eski/değişmiş adresler için yönlendirme (slug değişimi, silinen ilan) */
 export async function findRedirect(orgId: string, path: string): Promise<{ to_path: string; status_code: number } | null> {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await (await siteReader(orgId, [cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)).db
-    .from('redirects')
-    .select('to_path, status_code')
-    .eq('organization_id', orgId)
-    .eq('from_path', path)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Yönlendirmeler',
+    (await siteReader(orgId, [cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)).db
+      .from('redirects')
+      .select('to_path, status_code')
+      .eq('organization_id', orgId)
+      .eq('from_path', path)
+      .maybeSingle(),
+  );
   return data ?? null;
 }

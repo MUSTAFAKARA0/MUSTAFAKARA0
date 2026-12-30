@@ -105,7 +105,9 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   let intent: Enums<'lead_intent'> | undefined = d.kind === 'valuation' ? (d.valuationIntent === 'let' ? 'let' : 'sell') : undefined;
   if (!intent && d.propertyId) {
     // İlan talebinde tür, ilanın satılık/kiralık olmasından türetilir (yalnızca bu ofisin ilanı)
-    const { data: property } = await supabase.from('properties').select('listing_type').eq('id', d.propertyId).eq('organization_id', tenant.id).maybeSingle();
+    const { data: property, error: propertyError } = await supabase.from('properties').select('listing_type').eq('id', d.propertyId).eq('organization_id', tenant.id).maybeSingle();
+    // Okunamazsa talep yine alınır, yalnız türü boş kalır
+    if (propertyError) console.warn('[talep] ilan türü okunamadı', { code: propertyError.code });
     if (property) intent = property.listing_type === 'rent' ? 'rent' : 'buy';
   }
   const details: Record<string, Json> = {};

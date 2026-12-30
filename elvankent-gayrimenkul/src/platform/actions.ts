@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import '@/lib/zod-tr';
+import { ReadError } from '@/lib/supabase/read';
 
 /**
  * Sunucu işlemlerinin (server action) standart dönüş tipi. Kullanıcıya her
@@ -170,6 +171,10 @@ export function toActionFailure(error: unknown): { ok: false; error: string; cod
       (fieldErrors[key] ??= []).push(issue.message);
     }
     return { ok: false, error: 'Lütfen işaretli alanları kontrol edin.', code: 'validation', fieldErrors };
+  }
+  if (error instanceof ReadError) {
+    console.warn('[action] read error', { code: error.code, message: error.message });
+    return { ok: false, error: 'Kayıtlar şu anda okunamadı. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.', code: 'read_failed' };
   }
   if (error && typeof error === 'object' && 'message' in error && ('code' in error || 'details' in error)) {
     const e = error as DbErrorLike;

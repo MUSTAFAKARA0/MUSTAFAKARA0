@@ -2,6 +2,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { SessionUser } from '@/platform/auth/session';
 import { parseFeatureOverrides, parseSiteConfig, type FeatureOverrides, type SiteConfig, type SiteStatus } from '@/site-config/schema';
 import { applyBrandDraft } from '@/site-config/brand';
@@ -37,10 +38,10 @@ export interface SiteAdmin {
 export const getSiteAdmin = cache(async (session: SessionUser, orgId: string): Promise<SiteAdmin | null> => {
   const db = session.supabase;
   const [org, settings, site, domain] = await Promise.all([
-    db.from('organizations').select('id, slug, name, status, is_default').eq('id', orgId).maybeSingle(),
-    db.from('organization_settings').select('*').eq('organization_id', orgId).maybeSingle(),
-    db.from('site_configs').select('*').eq('organization_id', orgId).maybeSingle(),
-    db.from('organization_domains').select('hostname').eq('organization_id', orgId).eq('is_primary', true).maybeSingle(),
+    readOrThrow('Ofis bilgisi', db.from('organizations').select('id, slug, name, status, is_default').eq('id', orgId).maybeSingle()),
+    readOrThrow('Ofis ayarları', db.from('organization_settings').select('*').eq('organization_id', orgId).maybeSingle()),
+    readOrThrow('Site ayarları', db.from('site_configs').select('*').eq('organization_id', orgId).maybeSingle()),
+    readOrThrow('Alan adları', db.from('organization_domains').select('hostname').eq('organization_id', orgId).eq('is_primary', true).maybeSingle()),
   ]);
   if (!org.data || !settings.data) return null;
   const row = site.data;

@@ -1,6 +1,7 @@
 import 'server-only';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { AdminMedia } from '@/modules/media/server';
 import { ADMIN_MEDIA_FIELDS } from '@/modules/media/server';
 import type { MediaSource } from '@/modules/media/variants';
@@ -189,6 +190,7 @@ export async function adminStatusCounts(ctx: OrgContext): Promise<Record<AdminSt
     ...statuses.map((s) => base().is('deleted_at', null).eq('status', s)),
     base().not('deleted_at', 'is', null),
   ]);
+  for (const { error } of results) if (error) throw new Error(`İlan sayıları yüklenemedi: ${error.message}`);
   const counts = { all: results[0].count ?? 0, cop: results[results.length - 1].count ?? 0 } as Record<AdminStatusFilter, number>;
   statuses.forEach((s, i) => (counts[s] = results[i + 1].count ?? 0));
   return counts;
@@ -287,21 +289,24 @@ export async function getEditorData(ctx: OrgContext, id: string): Promise<Editor
   if (!property) return null;
 
   const [location, features, media, prices, history, stats, parcel] = await Promise.all([
-    ctx.supabase.from('property_locations').select('address, latitude, longitude').eq('property_id', id).maybeSingle(),
-    ctx.supabase.from('property_features').select('feature_id').eq('property_id', id),
-    ctx.supabase.from('media_assets').select(ADMIN_MEDIA_FIELDS).eq('property_id', id).order('sort_order').order('created_at'),
-    ctx.supabase.from('property_price_history').select('old_price, new_price, currency, changed_at').eq('property_id', id).order('changed_at', { ascending: false }).limit(10),
+    readOrThrow('İlan konumu', ctx.supabase.from('property_locations').select('address, latitude, longitude').eq('property_id', id).maybeSingle()),
+    readOrThrow('İlan özellikleri', ctx.supabase.from('property_features').select('feature_id').eq('property_id', id)),
+    readOrThrow('Görseller', ctx.supabase.from('media_assets').select(ADMIN_MEDIA_FIELDS).eq('property_id', id).order('sort_order').order('created_at')),
+    readOrThrow('Fiyat geçmişi', ctx.supabase.from('property_price_history').select('old_price, new_price, currency, changed_at').eq('property_id', id).order('changed_at', { ascending: false }).limit(10)),
     ctx.can('audit.read')
-      ? ctx.supabase
-          .from('audit_logs')
-          .select('id, action, actor_label, created_at, metadata')
-          .eq('organization_id', ctx.org.id)
-          .eq('target_type', 'property')
-          .eq('target_id', id)
-          .order('created_at', { ascending: false })
-          .limit(12)
+      ? readOrThrow(
+        'İşlem kayıtları',
+        ctx.supabase
+            .from('audit_logs')
+            .select('id, action, actor_label, created_at, metadata')
+            .eq('organization_id', ctx.org.id)
+            .eq('target_type', 'property')
+            .eq('target_id', id)
+            .order('created_at', { ascending: false })
+            .limit(12),
+      )
       : Promise.resolve({ data: [] }),
-    ctx.supabase.from('property_stats').select('view_count, favorite_count, whatsapp_click_count, phone_click_count').eq('property_id', id).maybeSingle(),
+    readOrThrow('İlan sayaçları', ctx.supabase.from('property_stats').select('view_count, favorite_count, whatsapp_click_count, phone_click_count').eq('property_id', id).maybeSingle()),
     // Ada / parsel kapalı tablodadır; tablo yoksa (geçiş uygulanmamış) değer ilan satırındadır
     ctx.supabase.from('property_parcels').select('block_no, parcel_no').eq('property_id', id).maybeSingle(),
   ]);

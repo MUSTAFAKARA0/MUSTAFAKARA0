@@ -15,6 +15,7 @@ import { AuditList } from '@/components/panel/audit-list';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import { cn } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 
 export const metadata: Metadata = { title: 'Genel bakış' };
 
@@ -45,7 +46,7 @@ async function OverviewBody() {
   const [orgs, plans, { data: users }, sites, leadsRes, logs] = await Promise.all([
     listCustomers(session),
     listPlans(session),
-    session.supabase.rpc('platform_users', { p_limit: 500 }),
+    readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_limit: 500 })),
     listPlatformSites(session),
     session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
     listAuditLogs(session.supabase, { viewer: 'platform', page: 1 }),

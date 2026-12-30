@@ -6,6 +6,7 @@ import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
 import { isDemoOrg } from '@/modules/notifications/demo-org';
 import { buildInvitationEmail } from '@/modules/platform/invitations/email';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { createInvitationToken, invitationLink } from '@/modules/platform/invitations/token';
 import { getTenant } from '@/platform/tenant/tenant';
 
@@ -71,7 +72,7 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
   if (!isEmailConfigured()) {
     throw new ActionError('E-posta gönderimi yapılandırılmamış (EMAIL_PROVIDER). Davet bekliyor; e-posta ayarlandıktan sonra gönderebilirsiniz.', 'config');
   }
-  const { data: org } = await session.supabase.from('organizations').select('slug, name').eq('id', orgId).maybeSingle();
+  const { data: org } = await readOrThrow('Ofis bilgisi', session.supabase.from('organizations').select('slug, name').eq('id', orgId).maybeSingle());
   const tenant = org ? await getTenant(org.slug) : null;
   if (!org || !tenant) throw new ActionError('Organizasyon bulunamadı veya aktif değil.', 'not_found');
 

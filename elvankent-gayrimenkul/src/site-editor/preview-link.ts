@@ -1,5 +1,6 @@
 import 'server-only';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -16,7 +17,7 @@ export const NO_SITE_ADDRESS =
  */
 export async function createPreviewUrl(db: SessionUser['supabase'], orgId: string, path = '/'): Promise<string> {
   if (!isUuid(orgId)) throw new ActionError('Geçersiz site.');
-  const { data: org } = await db.from('organizations').select('slug, status').eq('id', orgId).maybeSingle();
+  const { data: org } = await readOrThrow('Ofis bilgisi', db.from('organizations').select('slug, status').eq('id', orgId).maybeSingle());
   if (!org) throw new ActionError('Site bulunamadı.');
   if (org.status !== 'active') throw new ActionError('Askıdaki sitenin önizlemesi açılamaz.');
   const tenant = await getTenant(org.slug);

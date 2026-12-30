@@ -2,6 +2,7 @@ import 'server-only';
 import { formatDateTime } from '@/lib/format';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import { sendEmail, type EmailMessage } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
@@ -42,8 +43,8 @@ export async function leadNotificationRecipients(orgId: string): Promise<{ enabl
   const db = createServiceClient();
   if (!db) return { enabled: false, emails: [] };
   const [{ data: prefs }, { data: settings }, demo] = await Promise.all([
-    db.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', orgId).maybeSingle(),
-    db.from('organization_settings').select('email').eq('organization_id', orgId).maybeSingle(),
+    readOrThrow('Bildirim ayarları', db.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', orgId).maybeSingle()),
+    readOrThrow('Ofis ayarları', db.from('organization_settings').select('email').eq('organization_id', orgId).maybeSingle()),
     isDemoOrg(orgId),
   ]);
   const enabled = prefs?.notify_new_lead ?? true;
@@ -116,14 +117,17 @@ export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelB
       await record('skipped', serverEnv.email.provider, { error: 'disabled' });
       return;
     }
-    const { data: lead } = await db
-      .from('leads')
-      .select(
-        'id, source, intent, message, created_at, customer:customers!leads_customer_id_fkey(full_name, phone, email), property:properties!leads_property_id_fkey(title, reference_no), appointments!appointments_lead_id_fkey(scheduled_at)',
-      )
-      .eq('id', leadId)
-      .eq('organization_id', tenant.id)
-      .maybeSingle();
+    const { data: lead } = await readOrThrow(
+      'Talepler',
+      db
+        .from('leads')
+        .select(
+          'id, source, intent, message, created_at, customer:customers!leads_customer_id_fkey(full_name, phone, email), property:properties!leads_property_id_fkey(title, reference_no), appointments!appointments_lead_id_fkey(scheduled_at)',
+        )
+        .eq('id', leadId)
+        .eq('organization_id', tenant.id)
+        .maybeSingle(),
+    );
     if (!lead) return;
 
     const message = buildLeadEmail(tenant, lead as unknown as LeadForEmail, serverEnv.email.leadDetails);

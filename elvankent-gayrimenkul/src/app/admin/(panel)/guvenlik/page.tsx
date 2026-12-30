@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-controls';
 import { formatNumber } from '@/lib/format';
 import { firstParam, parsePositiveInt } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { AUDIT_CATEGORIES, type AuditCategory } from '@/modules/audit/labels';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { requirePagePermission } from '@/platform/auth/session';
@@ -26,7 +27,7 @@ export default async function SecurityLogPage({ searchParams }: PageProps<'/admi
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
   const [{ rows, total, pageCount }, { data: members }] = await Promise.all([
     listAuditLogs(ctx.supabase, { viewer: 'office', orgId: ctx.org.id, category, actorId, days, q, page }),
-    ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }),
+    readOrThrow('Ekip listesi', ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id })),
   ]);
   const filtered = Boolean(category || days || actorId || q);
   const hrefFor = (p: number) => {

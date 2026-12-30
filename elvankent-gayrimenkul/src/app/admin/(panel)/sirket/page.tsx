@@ -9,6 +9,7 @@ import { parseOpeningHours } from '@/modules/content/hours';
 import { publicMapConfig } from '@/modules/maps/providers';
 import { brandingUrl } from '@/modules/media/variants';
 import { slugify } from '@/lib/slug';
+import { readOrThrow } from '@/lib/supabase/read';
 import { initialMapCity } from '@/modules/properties/map-city';
 import { getTaxonomy } from '@/modules/properties/taxonomy';
 import { getSiteAdmin } from '@/modules/platform/sites';
@@ -30,7 +31,7 @@ export default async function CompanySettingsPage() {
     getSiteAdmin(ctx, ctx.org.id),
     getTaxonomy(),
     // P0-8: '*' — bekleyen migration G uygulanmamışsa sütun yoktur; o zaman kart gösterilmez (sorgu hata vermez)
-    ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle(),
+    readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle()),
   ]);
   const licenseNo = legal.data && 'license_no' in legal.data ? ((legal.data as { license_no: string | null }).license_no ?? '') : null;
   if (!site) notFound();
