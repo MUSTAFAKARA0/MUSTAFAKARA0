@@ -23,6 +23,13 @@ test.skip(!url || !serviceKey || !email || !password, 'Supabase anahtarları ya 
 const db = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 let id = '';
 
+const signIn = async (page: Page) => {
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+};
+
 test.beforeEach(async ({ page }) => {
   const org = await db!.from('organizations').select('id').eq('is_default', true).single();
   const type = await db!.from('property_types').select('id').eq('category', 'konut').limit(1).single();
@@ -35,10 +42,7 @@ test.beforeEach(async ({ page }) => {
   id = p.data!.id;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin/giris');
-  await page.getByLabel('E-posta').fill(email!);
-  await page.getByLabel('Şifre', { exact: true }).fill(password!);
-  await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await expect(page).toHaveURL(/\/admin\/bugun(\?|$)/);
+  await signIn(page);
   await page.goto(`/admin/ilanlar/${id}`);
 });
 
@@ -50,6 +54,8 @@ const savedTitle = async () => (await db!.from('properties').select('title').eq(
 const savedFeatures = async () => ((await db!.from('property_features').select('feature_id').eq('property_id', id)).data ?? []).length;
 const title = (page: Page) => page.getByLabel(/^İlan başlığı/);
 const message = (page: Page) => page.getByText('İlandaki son değişiklik kaydedilemedi.', { exact: false });
+/** Hata iletisi 8 sn kalır: beklemeden bakılır, yoksa kaybolması başarı sayılırdı */
+const noError = async (page: Page) => expect(await message(page).count()).toBe(0);
 const conflict = (page: Page) => page.getByRole('dialog', { name: 'İlan başka bir oturumda değiştirildi' });
 const step = (page: Page, name: string) => page.getByRole('navigation', { name: 'İlan adımları' }).getByRole('button', { name }).click();
 const feature = (page: Page, i: number) => page.getByRole('group').getByRole('checkbox').nth(i);
@@ -83,7 +89,7 @@ test('LS-01 yazıp hemen menüden çıkınca değer kaydedilir', async ({ page }
   await expect.poll(savedTitle).toBe('Hemen çıkışta yazılan başlık');
   await page.goBack();
   await expect(title(page)).toHaveValue('Hemen çıkışta yazılan başlık');
-  await expect(message(page)).toHaveCount(0);
+  await noError(page);
 });
 
 test('LS-02 önceki kayıt sürerken yazılıp çıkılınca son değer kaydedilir', async ({ page }) => {
@@ -96,7 +102,7 @@ test('LS-02 önceki kayıt sürerken yazılıp çıkılınca son değer kaydedil
   await expect.poll(savedTitle, { timeout: 15_000 }).toBe('Kayıt sürerken yazılan başlık');
   await page.goBack();
   await expect(title(page)).toHaveValue('Kayıt sürerken yazılan başlık');
-  await expect(message(page)).toHaveCount(0);
+  await noError(page);
 });
 
 test('LS-03 çıkışta gönderilemeyen ya da geçersiz değer için açık ileti çıkar', async ({ page }) => {
@@ -128,7 +134,7 @@ for (const [how, reopen] of [
     await expect.poll(savedTitle).toBe('Yeniden açınca yazılan başlık');
     await expect(page.getByText(/Kaydedildi ·/)).toBeVisible();
     await expect(conflict(page)).toHaveCount(0);
-    await expect(message(page)).toHaveCount(0);
+    await noError(page);
   });
 }
 
@@ -214,7 +220,7 @@ test('LS-08 durum değişikliği sürerken yazılıp çıkılınca ikisi de kayd
   release();
   await expect.poll(savedTitle, { timeout: 15_000 }).toBe('Durum sürerken yazılan başlık');
   expect((await db!.from('properties').select('status').eq('id', id).single()).data?.status).toBe('archived');
-  await expect(message(page)).toHaveCount(0);
+  await noError(page);
 });
 
 test('LS-08 durum değişikliği sürerken yazılan, formdan çıkmadan da çakışmasız kaydedilir', async ({ page }) => {
@@ -259,6 +265,8 @@ test('LS-10 gönderilemeyen değer varken "Çıkış yap" sorar; vazgeçince for
   await expect(page).toHaveURL(/\/admin\/giris/);
 });
 
+const photo = () => sharp({ create: { width: 900, height: 600, channels: 3, background: '#2f7c6e' } }).jpeg().toBuffer();
+
 /** Üç fotoğraf seçilir (aynı anda ikisi yüklenir, biri sırada bekler); depolamaya yükleme `release` çağrılana dek bekletilir */
 async function queuePhotos(page: Page) {
   let release = () => {};
@@ -267,7 +275,7 @@ async function queuePhotos(page: Page) {
     await held;
     await route.continue().catch(() => undefined); // sayfadan çıkılmış olabilir
   });
-  const buffer = await sharp({ create: { width: 900, height: 600, channels: 3, background: '#2f7c6e' } }).jpeg().toBuffer();
+  const buffer = await photo();
   await step(page, 'Fotoğraflar');
   await page.locator('input[type=file][multiple]').setInputFiles([1, 2, 3].map((n) => ({ name: `foto-${n}.jpg`, mimeType: 'image/jpeg', buffer })));
   await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' }).getByRole('listitem')).toHaveCount(3);
@@ -275,16 +283,41 @@ async function queuePhotos(page: Page) {
 }
 
 test('LS-11 fotoğraf kuyruğu adım değişince sürer', async ({ page }) => {
-  test.setTimeout(120_000);
   const release = await queuePhotos(page);
   await step(page, 'Temel bilgiler');
   await expect(title(page)).toBeVisible();
   await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' })).toHaveCount(0);
   release();
   const ready = async () => (await db!.from('media_assets').select('id').eq('property_id', id).eq('status', 'ready')).data?.length;
-  await expect.poll(ready, { timeout: 60_000 }).toBe(3);
+  await expect.poll(ready, { timeout: 30_000 }).toBe(3);
   await step(page, 'Fotoğraflar');
   await expect(page.locator('li[draggable="true"]')).toHaveCount(3);
+});
+
+test('LS-11 başka adımdayken yüklenemeyen fotoğraf bildirilir, çıkışta sorulur ve yeniden denenir', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let broken = true;
+  await page.route(/\/storage\/v1\/object\/upload\/sign\//, async (route) => {
+    if (!broken) return route.continue();
+    await held;
+    await route.abort();
+  });
+  await step(page, 'Fotoğraflar');
+  await page.locator('input[type=file][multiple]').setInputFiles([{ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: await photo() }]);
+  await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' }).getByRole('listitem')).toHaveCount(1);
+  await step(page, 'Temel bilgiler');
+  release();
+  await expect(page.getByText('Yüklenemeyen fotoğraf var. Fotoğraflar adımına bakın.')).toBeVisible();
+  const asked = page.waitForEvent('dialog');
+  const click = page.locator('nav a[href="/admin/ilanlar"]:visible').first().click();
+  await (await asked).dismiss();
+  await click;
+  broken = false;
+  await step(page, 'Fotoğraflar');
+  await page.getByRole('button', { name: 'Tekrar dene' }).click();
+  await expect(page.locator('li[draggable="true"]')).toHaveCount(1, { timeout: 30_000 });
+  await leave(page); // yüklendi: sorulmaz (sorulsaydı kendiliğinden vazgeçilir, sayfa değişmezdi)
 });
 
 test('LS-12 yükleme sürerken menüyle çıkışta sorulur; vazgeçince kuyruk durur', async ({ page }) => {

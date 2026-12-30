@@ -74,10 +74,12 @@ interface MediaManagerProps {
   propertyTitle: string;
   initialMedia: AdminMedia[];
   canManage: boolean;
+  /** Başka adım açıkken gizlidir: yükleme sürer, hata bildirimle söylenir */
+  hidden?: boolean;
   onMediaChange?: (media: AdminMedia[]) => void;
 }
 
-export function MediaManager({ propertyId, propertyTitle, initialMedia, canManage, onMediaChange }: MediaManagerProps) {
+export function MediaManager({ propertyId, propertyTitle, initialMedia, canManage, hidden = false, onMediaChange }: MediaManagerProps) {
   const [media, setMedia] = useState<AdminMedia[]>(initialMedia);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -102,10 +104,19 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
     onMediaChange?.(media);
   }, [media, onMediaChange]);
 
-  // Hazırlanan, sıradaki ya da yüklenen fotoğraf varken sayfadan ayrılma uyarısı
-  useDirtyGuard(queue.some((q) => q.status !== 'error'));
+  const hiddenRef = useRef(hidden);
+  useEffect(() => {
+    hiddenRef.current = hidden;
+    return () => {
+      hiddenRef.current = false;
+    };
+  }, [hidden]);
+
+  // Yüklenmesi bitmemiş ya da yeniden denenebilir fotoğraf varken sayfadan ayrılma uyarısı
+  useDirtyGuard(queue.some((q) => q.status !== 'error' || q.retryable));
 
   const patch = useCallback((key: string, changes: Partial<QueueItem>) => {
+    if (changes.status === 'error' && hiddenRef.current) toast.error('Yüklenemeyen fotoğraf var. Fotoğraflar adımına bakın.', { id: 'foto-yuklenemedi' });
     setQueue((q) => q.map((item) => (item.key === key ? { ...item, ...changes } : item)));
   }, []);
 
@@ -335,7 +346,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
   }
 
   return (
-    <div>
+    <div hidden={hidden}>
       {canManage && (
         <div
           onDragOver={(e) => {

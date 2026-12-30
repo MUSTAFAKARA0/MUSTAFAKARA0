@@ -480,9 +480,14 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
             {step === 'konum' && <StepLocation />}
             {step === 'ozellikler' && <StepDetails />}
             {photosOpened && (
-              <div hidden={step !== 'fotograflar'}>
-                <MediaManager propertyId={values.id} propertyTitle={values.title} initialMedia={media} canManage={perms.media && !values.deleted_at} onMediaChange={setMedia} />
-              </div>
+              <MediaManager
+                propertyId={values.id}
+                propertyTitle={values.title}
+                initialMedia={media}
+                canManage={perms.media && !values.deleted_at}
+                hidden={step !== 'fotograflar'}
+                onMediaChange={setMedia}
+              />
             )}
             {step === 'aciklama' && <StepDescription />}
             {step === 'seo' && <StepSeo siteHost={siteHost} />}
