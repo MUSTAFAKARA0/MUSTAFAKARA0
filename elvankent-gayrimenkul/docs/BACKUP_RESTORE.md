@@ -23,8 +23,9 @@
 1. `pg_dump --format=custom --no-owner` → `BACKUP_BUCKET/db/db-TARIH.dump` (okunabilirlik `pg_restore --list` ile doğrulanır). **Yetkiler (GRANT/REVOKE) yedekte kalır** — bkz. "Neden `--no-privileges` YOK".
 2. Kritik veri parmak izi (`supabase/ops/backup_fingerprint.sql`) → `db-TARIH.fingerprint.txt` ve tablo başına satır sayıları (`supabase/ops/backup_table_counts.sql`) → `db-TARIH.tables.txt`. **Dump ile aynı anlık görüntüden** alınır (`pg_export_snapshot` + `pg_dump --snapshot`): yedek sırasında yazılan veri karşılaştırmayı bozmaz. Anlık görüntü paylaşılamazsa (bağlantı havuzu işlem kipindeyse) yedek yine alınır, uyarı yazılır.
 3. `db-TARIH.sha256`: üç dosyanın SHA-256 özeti. Dört dosya depoya yüklendikten sonra `rclone check` ile depodakilerle karşılaştırılır.
-4. Storage kovaları (`media-originals`, `media`, `branding`, `property-images`) → `BACKUP_BUCKET/storage/current/…` (rclone sync; silinen/değişen dosyalar `storage/deleted/TARIH/…` altına taşınır).
-5. Saklama: veritabanı yedekleri (dört dosya birlikte) `BACKUP_RETENTION_DAYS` gün. Silinen dosyaların kopyaları 90 gün: süre dosyanın tarihinden değil, `storage/deleted/TARIH` klasör adındaki günden sayılır; 90 günü dolan klasör bütünüyle silinir. Adı bu biçimde olmayan klasöre dokunulmaz.
+4. Toplu silme denetimi: eşitlemeden önce canlı ile yedek listelenir. Bir gecede **toplam 500'den çok** dosya ya da bir kovada **20'den çok ve yedekteki dosyaların yarısından çok** dosya silinmişse iş kırmızı biter; hiçbir dosya taşınmaz, saklama temizliği de koşmaz (bkz. "Toplu silme uyarısı"). Yalnız silinen dosyalara bakar; içeriği değişen dosyayı saymaz.
+5. Storage kovaları (`media-originals`, `media`, `branding`, `property-images`) → `BACKUP_BUCKET/storage/current/…` (rclone sync; silinen/değişen dosyalar `storage/deleted/TARIH/…` altına taşınır).
+6. Saklama: veritabanı yedekleri (dört dosya birlikte) `BACKUP_RETENTION_DAYS` gün. Silinen dosyaların kopyaları 90 gün: süre dosyanın tarihinden değil, `storage/deleted/TARIH` klasör adındaki günden sayılır; 90 günü dolan klasör bütünüyle silinir. Adı bu biçimde olmayan klasöre dokunulmaz.
 
 İstemci sürümü (Backup #39 sonrası): iş akışı `postgresql-client-17` kurar, `/usr/lib/postgresql/17/bin`'i sonraki adımların PATH'ine ekler ve `psql`, `pg_dump`, `pg_restore`'un bu dizinden ve 17 ana sürümünden geldiğini denetler; değilse ya da sunucu ana sürümü istemciden yeniyse yedeğe **başlamadan** hata verir. Sunucu 18'e geçerse iş akışındaki `PG_MAJOR`/`PG_BIN` güncellenir.
 
@@ -35,6 +36,16 @@ Güvenlik ve görünürlük:
 - Log'a kayıt sayısı, dosya boyutu, bağlantı adresi, kullanıcı adı veya dosya içeriği yazılmaz (depo herkese açık olduğu sürece Actions logları da herkese açıktır). Hata mesajlarında bağlantı adresi, sunucu, kullanıcı, rol ve veritabanı adı `<gizlendi>` olarak yazılır.
 - Storage adımında rclone varsayılan `NOTICE` log düzeyinde çalışır; aktarım istatistikleri `INFO` düzeyinde olduğu için yazılmaz ([rclone: `--stats-log-level`](https://rclone.org/docs/#stats-log-level)). Hata satırları da günlüğe yazılmaz (Backup #43: yollar kurum ve ilan kimliklerini içeriyordu): rclone çıktısı geçici dosyaya gider, ekrana `scripts/rclone-log-summary.sh` ile yalnız hata türleri ve HTTP durum kodlarının sayısı basılır; yol, UUID, kova yolu ve adres maskelenir.
 - İzin: yalnızca `contents: read`. Yedek kovası **özel** olmalıdır (orijinal fotoğraflar `media-originals` dahil).
+
+### Toplu silme uyarısı
+"Toplu silme" hatası çıkan gecede veritabanı yedeği alınmıştır; fotoğraf yedeği bir önceki gecenin hâliyle durur ve o günkü yeni dosyalar yedeklenmez. Aynı gün bakın:
+
+1. Hangi dosyalar gitmiş, kendi bilgisayarınızda listeleyin (yalnız okur; `supa` ve `dest` uzakları iş akışındaki ayarlarla tanımlı olmalı). Her kova için:
+   ```bash
+   rclone check "dest:$BUCKET/storage/current/media" supa:media --one-way --size-only --missing-on-dst silinenler.txt
+   ```
+2. **Beklenmeyen kayıp:** iş akışını onay kutusuyla çalıştırmayın. Önce kayıp dosyaları `storage/current`'tan geri yükleyin ("Fotoğraflar ve marka görselleri"); sonraki gece iş kendiliğinden yeşile döner.
+3. **Bilerek yapılan silme** (ör. bir ofisin kapatılması): Actions › elvankent-backup › **Run workflow** › "Toplu silme bilerek yapıldı" kutusunu işaretleyip bir kez çalıştırın. Onay yalnız o koşu içindir; silinenler yine `storage/deleted/TARIH` altında 90 gün durur.
 
 Zamanlama kuralları (GitHub): zamanlanmış iş akışı yalnızca varsayılan dalda çalışır; yoğunlukta gecikebilir veya düşürülebilir (gözlenen: 01:23 UTC yerine 06:37–07:38 UTC, yani 5–6 saat gecikme); herkese açık depoda 60 gün hiç etkinlik olmazsa GitHub zamanlanmış iş akışlarını kendiliğinden kapatır. Gece yedeğinin alınıp alınmadığını bu yüzden `elvankent-yedek-izleme` iş akışı ayrıca denetler.
 

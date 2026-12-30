@@ -10,6 +10,7 @@ Tam prosedür, komutlar ve doğrulama kayıtları: **docs/BACKUP_RESTORE.md**. B
 | Tüm veritabanı bozuldu | Tam geri yükleme (yetkilerle birlikte; `--no-privileges` KULLANILMAZ) → `postflight_v2.sql` | BACKUP_RESTORE.md › Tam geri yükleme |
 | Tek müşterinin verisi silindi / bozuldu | Kopya projeye geri yükle → yalnızca o organizasyonun satırlarını taşı (diğer müşterilere dokunma) | BACKUP_RESTORE.md › Kısmi kurtarma |
 | Fotoğraf / logo kayboldu | Storage yedeğinden ilgili klasör | BACKUP_RESTORE.md › Fotoğraflar ve marka görselleri |
+| Gece yedeği "Toplu silme" hatasıyla durdu | Önce hangi dosyaların silindiğine bakın; kayıpsa geri yükleyin, bilerek silindiyse onay kutusuyla bir kez çalıştırın | BACKUP_RESTORE.md › Toplu silme uyarısı |
 | Site içeriği yanlış yayınlandı | Yedek gerekmez: Site › Geçmiş › *Geri yükle* | WEB_SITESI_YONETIMI.md |
 
 Geri yüklemeden sonra her zaman: `supabase/ops/postflight_v2.sql` (tüm satırlar TAMAM),

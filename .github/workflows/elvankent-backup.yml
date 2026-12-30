@@ -5,7 +5,7 @@
 #      kritik veri parmak izi, tablo satır sayıları ve SHA-256 özetleri — hepsi AYNI anlık görüntüden,
 #   2) Storage kovalarını (S3 uyumlu Supabase uç noktası üzerinden) sizin yedek
 #      deponuza (Cloudflare R2, Backblaze B2, AWS S3...) eşitler; silinen/değişen
-#      dosyalar tarihli "deleted" klasörüne taşınır,
+#      dosyalar tarihli "deleted" klasörüne taşınır; olağandan çok silme varsa eşitlemeden önce durur,
 #   3) saklama süresi dolan yedekleri siler.
 #
 # ÇALIŞMASI İÇİN (bkz. elvankent-gayrimenkul/docs/BACKUP_RESTORE.md):
@@ -27,7 +27,12 @@ name: elvankent-backup
 on:
   schedule:
     - cron: '23 1 * * *' # her gün 01:23 UTC (04:23 TR)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      toplu_silme_onayi:
+        description: Toplu silme bilerek yapıldı; bu koşuda silme sınırını uygulama
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -188,6 +193,47 @@ jobs:
           rclone copyto "db-$STAMP.sha256" "dest:$BUCKET/db/db-$STAMP.sha256" --s3-no-check-bucket
           # Depoya yazılan dört dosya yereldekilerle aynı mı (boyut + özet). -q: başarı özeti (kova adıyla) yazılmaz, yalnızca hatalar
           rclone check . "dest:$BUCKET/db" --one-way --include "db-$STAMP.*" --s3-no-check-bucket -q
+
+      # Canlıda bir gecede çok dosya kaybolduysa eşitleme kaybı yedeğe de taşır. Önce yalnız listelenir; sınır aşılırsa iş burada
+      # kırmızı biter: hiçbir dosya taşınmaz, saklama temizliği de koşmaz. Sayılar yazılmaz (günlük herkese açık).
+      - name: Toplu silme denetimi (Storage)
+        env:
+          TOPLU_SILME_ONAYI: ${{ inputs.toplu_silme_onayi }}
+        run: |
+          set -euo pipefail
+          TOPLAM_SINIR=500 # bütün kovalarda bir gecede
+          KOVA_SINIR=20    # bir kovada bu sayıdan çok VE yedekteki dosyaların yarısından çok
+          toplam=0
+          asan=""
+          # Listelenemeyen kova denetlenmiş sayılmaz: iş durur. rclone hatası maskelenmiş özetle yazılır
+          listele() { # <uzak yol> <kova> <çıktı dosyası>
+            local log="$RUNNER_TEMP/rclone-liste.log" rc=0
+            rclone lsf -R --files-only "$1" --s3-no-check-bucket --log-file "$log" --log-level NOTICE > "$3" || rc=$?
+            if [ "$rc" != 0 ]; then
+              bash elvankent-gayrimenkul/scripts/rclone-log-summary.sh "$log" "$2" | grep -v ': hata yok$' || true
+              echo "::error title=Toplu silme denetimi::$2 kovası listelenemedi (rclone çıkış kodu $rc); hiçbir dosya taşınmadı"
+              exit "$rc"
+            fi
+            rm -f "$log"
+            LC_ALL=C sort -o "$3" "$3"
+          }
+          for b in media-originals media branding property-images; do
+            listele "supa:$b" "$b" "$RUNNER_TEMP/canli.txt"
+            listele "dest:$BUCKET/storage/current/$b" "$b" "$RUNNER_TEMP/yedek.txt"
+            silinen=$(LC_ALL=C comm -13 "$RUNNER_TEMP/canli.txt" "$RUNNER_TEMP/yedek.txt" | wc -l)
+            yedekte=$(wc -l < "$RUNNER_TEMP/yedek.txt")
+            rm -f "$RUNNER_TEMP/canli.txt" "$RUNNER_TEMP/yedek.txt"
+            toplam=$((toplam + silinen))
+            if [ "$silinen" -gt "$KOVA_SINIR" ] && [ $((silinen * 2)) -gt "$yedekte" ]; then asan="$asan$b "; fi
+          done
+          if [ "$toplam" -gt "$TOPLAM_SINIR" ]; then asan="${asan}toplam "; fi
+          if [ -z "$asan" ]; then echo "Silinen dosya sayısı sınırın altında."; exit 0; fi
+          if [ "${TOPLU_SILME_ONAYI:-}" = true ]; then
+            echo "::warning title=Toplu silme onaylandı::${asan}için sınır aşıldı; elle verilen onayla devam ediliyor"
+            exit 0
+          fi
+          echo "::error title=Toplu silme::${asan}için bir gecede beklenenden çok dosya silinmiş; hiçbir dosya taşınmadı. Bkz. elvankent-gayrimenkul/docs/BACKUP_RESTORE.md (Toplu silme uyarısı)"
+          exit 1
 
       - name: Fotoğraf ve marka dosyaları (Storage)
         run: |

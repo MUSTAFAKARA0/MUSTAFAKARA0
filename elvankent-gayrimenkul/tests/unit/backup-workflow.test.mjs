@@ -282,6 +282,7 @@ function yedekOrtami(t) {
 }
 const ESITLE = 'Fotoğraf ve marka dosyaları (Storage)';
 const SAKLAMA = 'Saklama süresi';
+const DENETIM = 'Toplu silme denetimi (Storage)';
 
 describe('BK-03 silinen dosyanın kopyası silindiği günden sayılarak 90 gün durur', () => {
   test('100 gün önce yüklenip bugün silinen dosyanın kopyası temizlikten sonra durur', (t) => {
@@ -311,5 +312,69 @@ describe('BK-03 silinen dosyanın kopyası silindiği günden sayılarak 90 gün
     const o = yedekOrtami(t);
     assert.equal(o.kos(SAKLAMA).status, 0);
     assert.notEqual(o.kos(SAKLAMA, { LSF_HATA: 'storage/deleted' }).status, 0);
+  });
+});
+
+describe('BK-04 toplu dosya kaybında eşitleme başlamaz', () => {
+  const doldur = (o, kova, sayi, silinen) => {
+    for (let i = 0; i < sayi; i += 1) {
+      const ad = `organizations/kurum/${kova}-${i}.webp`;
+      o.yaz(`dest/yedek/storage/current/${kova}/${ad}`);
+      if (i >= silinen) o.yaz(`supa/${kova}/${ad}`);
+    }
+  };
+  const denetle = (t, hazirla, env) => {
+    const o = yedekOrtami(t);
+    hazirla(o);
+    const r = o.kos(DENETIM, env);
+    const komutlar = readFileSync(path.join(o.kok, 'komutlar'), 'utf8').trim().split('\n');
+    assert.deepEqual(komutlar.filter((k) => !k.startsWith('lsf ')), [], 'denetim yalnız listeler');
+    return r;
+  };
+  test('sıra: denetim eşitlemeden önce; eşitleme ve temizlik hatadan sonra koşmaz; iki adım aynı kovalara bakar', () => {
+    const wf = read('../.github/workflows/elvankent-backup.yml');
+    const sira = ['Veritabanı yedeği', DENETIM, ESITLE, SAKLAMA].map((n) => wf.indexOf(`- name: ${n}\n`));
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira);
+    assert.ok(sira[0] > 0);
+    assert.doesNotMatch(wf.slice(sira[1]), /\n {8}if:|always\(\)|failure\(\)/);
+    for (const adim of [DENETIM, ESITLE]) assert.match(stepRun(adim), new RegExp(`for b in ${KOVALAR.join(' ')}; do`), adim);
+  });
+  test('olağan gece: yeni dosyalar ve az silme geçer; ilk yedek (depo boş) geçer', (t) => {
+    const r = denetle(t, (o) => { doldur(o, 'media', 60, 20); o.yaz('supa/branding/yeni.svg'); });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const ilk = denetle(t, (o) => o.yaz('supa/media/ilk.webp'));
+    assert.equal(ilk.status, 0, ilk.stdout + ilk.stderr);
+  });
+  test('küçük kova tümüyle boşalsa da 20 dosyaya kadar geçer; 21 dosyada durur', (t) => {
+    assert.equal(denetle(t, (o) => doldur(o, 'branding', 20, 20)).status, 0);
+    assert.equal(denetle(t, (o) => doldur(o, 'branding', 21, 21)).status, 1);
+  });
+  test('kovanın yarısından çoğu silinmişse durur; günlükte sayı ve yol yazmaz', (t) => {
+    const r = denetle(t, (o) => doldur(o, 'media', 60, 31));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::media .*hiçbir dosya taşınmadı/);
+    assert.doesNotMatch(r.stdout + r.stderr, /organizations|\.webp|\b(31|60)\b/);
+    assert.equal(denetle(t, (o) => doldur(o, 'media', 60, 30)).status, 0, 'yarısı geçer');
+  });
+  test('bütün kovalarda toplam 500 silme geçer, 501 durur', (t) => {
+    const kur = (ek) => (o) => { doldur(o, 'media', 600, 300); doldur(o, 'media-originals', 600, 200 + ek); };
+    assert.equal(denetle(t, kur(0)).status, 0);
+    const r = denetle(t, kur(1));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::/);
+  });
+  test('kaynak ya da yedek listelenemezse durur', (t) => {
+    for (const LSF_HATA of ['supa/media', 'current/media']) {
+      assert.notEqual(denetle(t, (o) => doldur(o, 'media', 3, 0), { LSF_HATA }).status, 0, LSF_HATA);
+    }
+  });
+  test('elle başlatmada onay verilirse o koşu geçer; onay yalnız elle başlatmada ve varsayılan kapalı', (t) => {
+    const r = denetle(t, (o) => doldur(o, 'media', 60, 60), { TOPLU_SILME_ONAYI: 'true' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /::warning title=Toplu silme onaylandı::/);
+    assert.equal(denetle(t, (o) => doldur(o, 'media', 60, 60), { TOPLU_SILME_ONAYI: 'false' }).status, 1);
+    const wf = read('../.github/workflows/elvankent-backup.yml');
+    assert.match(wf, /\n {2}workflow_dispatch:\n {4}inputs:\n {6}toplu_silme_onayi:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: false\n/);
+    assert.match(wf, /\n {10}TOPLU_SILME_ONAYI: \$\{\{ inputs\.toplu_silme_onayi \}\}\n/);
   });
 });
