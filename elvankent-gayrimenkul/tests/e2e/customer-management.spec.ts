@@ -194,9 +194,9 @@ test('CMU-03 kişisel veri: indirme ve anonimleştirme', async ({ page }) => {
   expect(Array.isArray(json.presentation_link_feedback)).toBe(true);
   expect(Array.isArray(json.presentation_appointment_requests)).toBe(true);
   expect(JSON.stringify(json)).not.toMatch(/Deneme Ayşe|Deneme Bora|Deneme talep A/);
-  await page.getByRole('button', { name: /Anonimleştir \(KVKK\)/ }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Anonimleştir' }).click();
-  await expect(page.getByText(/anonimleştirildi/).first()).toBeVisible();
+  await page.getByRole('button', { name: /Kişisel bilgileri sil \(KVKK\)/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Kişisel bilgileri sil' }).click();
+  await expect(page.getByText(/tarihinde silindi/).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Anonim müşteri' })).toBeVisible();
   await expect(page.getByText('0555 000 55 66')).toHaveCount(0);
   await shot(page, 'cm-anonim');

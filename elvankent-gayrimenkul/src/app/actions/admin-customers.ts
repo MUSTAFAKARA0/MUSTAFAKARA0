@@ -243,7 +243,7 @@ export async function anonymizeCustomer(id: string): Promise<ActionResult<null>>
     assertNoDbError(error);
     refreshCustomer(id);
     return null;
-  }, 'Müşterinin kişisel verileri anonimleştirildi. Bu işlem geri alınamaz.');
+  }, 'Müşterinin kişisel bilgileri silindi. Bu işlem geri alınamaz.');
 }
 
 export async function purgeCustomer(id: string, confirmation: string): Promise<ActionResult<null>> {

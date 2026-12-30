@@ -37,6 +37,6 @@ test('formda karttan farklı yazılan bilgi "doğrulanmadı" etiketiyle gösteri
     ['Formda yazılan telefon (doğrulanmadı)', '05000000000'],
     ['Formda yazılan e-posta (doğrulanmadı)', 'deneme@example.test'],
   ]);
-  assert.equal(rows[3][0], 'Bu formdaki KVKK onayı');
+  assert.equal(rows[3][0], 'Bu formda aydınlatma metnini okudu');
   assert.equal(rows.length, 4);
 });

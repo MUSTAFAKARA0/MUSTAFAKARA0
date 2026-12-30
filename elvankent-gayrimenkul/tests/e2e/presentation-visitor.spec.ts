@@ -261,7 +261,7 @@ test('PU-07 randevu isteğinde ilk hatalı alan işaretlenir ve odağı alır (m
     await email.fill('eksik@');
     await rejected(email, 'Geçerli bir e-posta yazın.');
     await email.fill('');
-    await rejected(kvkk, 'Devam etmek için KVKK aydınlatma metnini onaylayın.');
+    await rejected(kvkk, 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await dialog.getByRole('button', { name: 'Vazgeç' }).click();
   }

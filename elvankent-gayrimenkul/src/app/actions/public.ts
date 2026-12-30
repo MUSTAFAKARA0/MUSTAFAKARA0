@@ -189,7 +189,7 @@ const searchContactSchema = z
     phone: phoneField,
     email: emailField,
     message: z.string().trim().max(1000, { error: 'Not en fazla 1000 karakter olabilir.' }).optional(),
-    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.' }),
     marketing: z.boolean(),
     requestId: z.uuid(),
     elapsed: z.number(),

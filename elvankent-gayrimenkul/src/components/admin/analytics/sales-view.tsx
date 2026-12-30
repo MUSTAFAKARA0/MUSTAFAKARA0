@@ -51,7 +51,7 @@ export function SalesView({ data, period, listBase }: { data: SalesAnalytics; pe
             sub={`${formatNumber(c.customers)} farklı müşteri`}
             how={
               <>
-                <p>Dönem içinde oluşturulan talep sayısı. Silinen talepler sayılmaz; anonimleştirilen ve birleştirilen müşterilerin talepleri sayılır.</p>
+                <p>Dönem içinde oluşturulan talep sayısı. Silinen talepler sayılmaz; kişisel bilgileri silinen ve birleştirilen müşterilerin talepleri sayılır.</p>
                 <p>Birim taleptir: aynı müşterinin iki talebi iki talep sayılır.</p>
               </>
             }
